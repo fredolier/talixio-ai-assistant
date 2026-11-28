@@ -6146,7 +6146,7 @@ function chartHover(chart) {
 
 async function loadActivity() {
   loadHeartbeats().catch(() => {});
-  const { usage, tools, budget, by_tier, by_source, memory, backup, calibration, billing } = await api('api/activity');
+  const { usage, tools, budget, by_tier, by_source, memory, backup, calibration, billing, incidents = [] } = await api('api/activity');
   const meter = (label, spent, limit) => {
     const pct = limit > 0 ? Math.min(100, spent / limit * 100) : 0;
     const cls = !limit ? '' : pct >= 100 ? 'blocked' : pct >= 80 ? 'low' : '';
@@ -6178,6 +6178,9 @@ async function loadActivity() {
     <div class="stat"><b class="no-i18n">${cost ? esc(usdf(cost)) : '–'}</b><span>${state.status?.provider === 'claude-code' ? 'API-equivalent cost (covered by your plan)' : 'reported cost'}</span></div>
     <div class="bars"><div class="bars-title">Tokens per day <span class="muted small">· last 30 days</span></div>${tokenChart(days, byDay, costDay)}</div>`;
   chartHover($('#usage .chart'));
+  $('#incidents tbody').innerHTML = incidents.length ? incidents.map(i => `<tr><td>${fmtTime(i.ts)}</td><td class="no-i18n">${esc(i.model)} <span class="muted small">${esc(t(i.tier))}</span></td>
+    <td>${esc(t(i.kind))}</td><td class="no-i18n"><code>${esc(i.detail.slice(0, 300))}</code></td><td class="no-i18n">${esc(t(i.outcome, { model: i.by_model }))}</td></tr>`).join('')
+    : `<tr><td colspan="5" class="muted">${esc(t('No problem recorded.'))}</td></tr>`;
   $('#tools tbody').innerHTML = tools.length ? tools.map(t => `<tr><td>${fmtTime(t.ts)}</td><td>${esc(t.tool)}</td><td><code>${esc(t.args.slice(0, 200))}</code></td><td>${esc(t.result.slice(0, 220))}</td></tr>`).join('')
     : '<tr><td colspan="4" class="muted">No tool calls yet.</td></tr>';
 }

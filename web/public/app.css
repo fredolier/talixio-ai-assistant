@@ -348,6 +348,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .x-axis{grid-column:2;display:flex;gap:2px;margin-top:6px}
 .x-axis span{flex:1;font-size:.72rem;color:var(--muted);white-space:nowrap;display:flex;justify-content:center;overflow:visible;width:0}
 .x-axis span.end{justify-content:flex-end}
+/* 1.64.0: a table right inside a page (a scrolling flex column) must not shrink: with its overflow, it went down to its border (Activity → Tool calls) */
+.page>.table-wrap{flex-shrink:0}
 .table-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
 table{border-collapse:collapse;width:100%;min-width:640px;font-size:.84rem}
 th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}

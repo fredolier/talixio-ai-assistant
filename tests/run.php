@@ -3878,6 +3878,29 @@ check('empty answer: asked once more, of a stronger tier, which answers', $r ===
 $fl = []; $r = $gag->chat('web', 'mute', 'fast');
 check('empty answer: still empty after that, "(no response)" once, without looping', str_contains($r, 'no response') && $fl === ['fast', 'standard'], json_encode([$fl, $r]));
 
+// 1.64.0: a model call that fails: another model answers when nothing was done yet; every problem is recorded
+$ga->store->q('DELETE FROM model_incidents');
+$fl = []; $fake->script = function ($last, $tools, $on, $ctx) use ($usage, &$fl) {
+    preg_match('/\((\w+) tier/', $ctx, $m); $fl[] = $m[1];
+    if ($m[1] === 'fast' && str_contains($last, 'after a tool')) { $tools->run('kb_save_note', ['name' => 'Avant.md', 'content' => 'x']); throw new \RuntimeException('API error 502: bad gateway'); }
+    if ($m[1] === 'fast' || str_contains($last, 'all down')) throw new \RuntimeException('API error 502: bad gateway');
+    $usage($on); return 'Réponse du modèle de secours.';
+};
+$r = $gag->chat('web', 'Bonjour, ça marche ?', 'fast');
+$inc = $ga->store->incidents(5);
+check('model error: another model answers, and the problem is recorded with what was done', $r === 'Réponse du modèle de secours.' && $fl === ['fast', 'standard']
+    && ($inc[0]['kind'] ?? '') === 'Error' && str_contains($inc[0]['detail'], '502') && $inc[0]['outcome'] === 'Answered by {model}' && $inc[0]['by_model'] !== '', json_encode([$fl, $r, $inc[0] ?? null]));
+$fl = []; $r = $gag->chat('web', 'Note-le, after a tool', 'fast');
+$inc = $ga->store->incidents(5);
+check('model error: after an action, not asked again (it would run twice); the reply names the action', $fl === ['fast'] && str_contains($r, '502') && str_contains($r, 'kb_save_note')
+    && $inc[0]['outcome'] === 'Not asked again: actions had already run', json_encode([$fl, $r, $inc[0] ?? null]));
+$fl = []; $r = $gag->chat('web', 'all down', 'fast');
+$inc = $ga->store->incidents(5);
+check('model error: the other model failing too gives the first error, once', count($fl) === 2 && str_contains($r, '502') && $inc[0]['outcome'] === 'The other model failed too', json_encode([$fl, $r, $inc[0] ?? null]));
+$fake->script = function ($last, $tools, $on, $ctx) use ($usage) { preg_match('/\((\w+) tier/', $ctx, $m); $usage($on); return $m[1] === 'fast' ? '' : 'Voilà.'; };
+$gag->chat('web', 'Une question', 'fast'); $inc = $ga->store->incidents(5);
+check('model problems: an empty answer is recorded too, with the model that answered instead', $inc[0]['kind'] === 'Empty answer' && $inc[0]['outcome'] === 'Answered by {model}', json_encode($inc[0] ?? null));
+
 exec('rm -rf ' . escapeshellarg($dir));
 // the more focused files, each also runnable alone
 foreach (glob(__DIR__ . '/more/*.php') as $more) (function () use ($more) { require $more; })();

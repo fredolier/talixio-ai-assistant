@@ -1207,7 +1207,7 @@ final class Web
         $s = $this->app->store;
         $month = strtotime('first day of this month 00:00');
         return ['usage' => $s->usageByDay(30), 'by_tier' => $s->usageBy('tier', $month), 'by_source' => $s->usageBy('source', $month),
-            'by_model' => $s->usageBy('model', $month), 'budget' => $this->app->budget()->status(), 'tools' => $s->toolLog(100),
+            'by_model' => $s->usageBy('model', $month), 'budget' => $this->app->budget()->status(), 'tools' => $s->toolLog(100), 'incidents' => $s->incidents(50),
             'calibration' => ['text' => $this->app->calibration()->describe(I18n::lang($this->app)), 'reports' => array_reverse($this->app->calibration()->reports()),
                 'last_month' => date('Y-m', strtotime('first day of last month'))],
             'billing' => $this->app->billing()->status(),

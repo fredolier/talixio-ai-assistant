@@ -3,6 +3,40 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.64.0 (2026-11-28)
+
+When a model breaks in a chat, another model takes over, and every such problem is listed in Activity and costs →
+Model problems.
+
+- **Why:** you asked for a fallback when a model call is broken or throws, or at least a log you can see. Until now an
+  error ended the answer with "I couldn't answer: …", and the details only went to the server's log (journald or
+  `docker logs`), which nothing in the app shows.
+- **What changed:**
+  - **Another model, not the same one again:** when a chat answer fails (an error from the provider, a timeout) before
+    any action ran, it is asked once of another tier that runs on a different model or account (the stronger tiers
+    first, then the others), shown as "Asking another model…". The empty-answer retry of 1.63.1 now picks its tier the
+    same way, so it no longer asks the same broken model again when another one is set. When no tier runs on another
+    model, nothing changes.
+  - **No double actions:** when actions had already run in that turn (a note saved, a mail sent), nothing is asked
+    again, since they would run twice. The error message then lists them ("Actions run before the error: …") so you
+    can check them.
+  - **Model problems:** each error, empty answer and link to a document never saved is recorded (the last 500), with
+    the model, the tier, the provider's error or why the answer was empty (finish_reason, tokens out, reasoning only),
+    and what Talixio did ("Answered by …", "No other model to ask", "The other model failed too"…). They are shown in
+    a new table on the Activity and costs page.
+  - **Activity page:** the **Tool calls** table at the bottom had been squeezed down to its border (a table right
+    inside a scrolling page could shrink to nothing), so it never showed. Fixed for every table placed like that.
+  - Jobs (routines, missions) are not changed: they have their own retries.
+- **About "recalling an agent to assess":** that is what the second model is: it gets the same question and answers
+  it. A diagnosis by a model would not know more than what is now recorded (the provider's error and its stop reason),
+  so no agent reads the list for now; if a model keeps failing, the list shows it and the FAQ says to change it.
+- **Tested:** 4 new PHP checks (an error before any action: another tier answers, and it is recorded; after an action:
+  not asked again, the reply names it; both models failing: the first error, once; an empty answer is recorded) and 1
+  browser check (both tables at the bottom of Activity are shown whole). All fail without the change. A look in the
+  app (French) at the new table with two problems. Both suites pass.
+- **Not tried:** a real outage at AKI.IO, and your setup: if all your tiers run on mistral4-119b, there is no other
+  model to ask, and the problem is only recorded.
+
 ## 1.63.1 (2026-11-28)
 
 An empty answer is no longer shown as "(no response)" straight away: the question is asked once more.

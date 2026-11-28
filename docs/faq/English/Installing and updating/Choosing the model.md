@@ -87,8 +87,14 @@ assistant is processed in Germany with no extra step. Choosing a non-TL5 model b
 Reasoning models such as **gpt-oss** sometimes finish their work without a word: what they meant to say stays in their
 reasoning. The assistant then asks them once for the answer. If they still say nothing, the reply lists the actions run
 (« Done, without a word from the model. Actions run: … »): check the result, for example the routine it changed.
-A model that answers nothing at all, without any action (seen with mistral4-119b), is asked once more, by the stronger
-tier when there is one (« Asking a stronger model… »); « (no response) » only shows if that is empty too (since 1.63.1).
+A model that answers nothing at all, without any action (seen with mistral4-119b), is asked once more (since 1.63.1);
+« (no response) » only shows if that is empty too. Since 1.64.0 that second try goes to **another model** when one of
+your tiers runs on one (the stronger tiers first, « Asking another model… »), and the same happens when the call fails
+(an error from the provider, a timeout) before anything was done. When actions had already run, nothing is asked again,
+since they would run twice: the reply names them, so you can check them.
+Each of these problems is listed in **Activity and costs → Model problems**: when, which model, what went wrong (the
+provider's error, or why the answer was empty) and what Talixio did. If the same model keeps showing up there, choose
+another one for that tier.
 
 ## Tiers and budget
 - Three tiers: **fast** (summaries, checks), **standard** (conversation), **deep** (hard reasoning).

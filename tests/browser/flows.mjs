@@ -1610,6 +1610,10 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     });
     check('activity: today\'s bar is as wide as the other days, and its label stays inside the chart',
       bars.n === 30 && Math.abs(bars.last - bars.first) < 1 && bars.y < bars.lh && bars.r <= bars.pr + 1, JSON.stringify(bars));
+    // 1.64.0: the tables at the bottom of the page were squeezed to their border (Tool calls), and Model problems is listed
+    await page.waitForSelector('#incidents tbody tr', { timeout: 4000 });
+    const tabs = await page.evaluate(() => ['#incidents', '#tools'].map(s => { const t = document.querySelector(s); return [s, t.parentElement.offsetHeight, t.offsetHeight, t.rows.length]; }));
+    check('activity: the Model problems and Tool calls tables are shown whole', tabs.every(([, w, h, n]) => n >= 2 && w >= h), JSON.stringify(tabs));
   },
 };
 
