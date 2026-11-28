@@ -2511,6 +2511,7 @@ window.I18N.fr = {
 "Outlook: {a}": "Outlook : {a}",
 "Outlook is not connected": "Outlook n'est pas connecté",
 "Asking a stronger model…": "Je passe à un modèle plus solide…",
+"Asking again…": "Je redemande…",
 "Finishing another task first (a scheduled task or a job report)… your message is queued.": "Je termine d'abord un autre travail (une routine ou le rapport d'une mission)… votre message est en attente.",
 "Reading the attachments…": "Lecture des pièces jointes…",
 "Transcribing your voice note…": "Transcription de votre message vocal…",

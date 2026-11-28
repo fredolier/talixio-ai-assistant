@@ -3,6 +3,22 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.63.1 (2026-11-28)
+
+An empty answer is no longer shown as "(no response)" straight away: the question is asked once more.
+
+- **Why:** you showed mistral4-119b (AKI.IO) answering "(pas de réponse)" twice in a row, to your question about the
+  missing files and then to "?", at 22k tokens each time.
+- **What changed:** when a chat answer comes back empty and no tool ran, the question is asked once more, of the next
+  tier up (fast → standard → deep), or of the same tier when there is none, with a note that the last attempt was empty.
+  "(no response)" only shows when that answer is empty too. Jobs are not changed. The server log now says why a first
+  step was empty (the `finish_reason`, the tokens out, and whether the model only reasoned), so the next case can be
+  diagnosed. Also, two code comments misplaced in 1.63.0 are back above their functions.
+- **Tested:** 2 new checks (an empty answer is retried on the stronger tier, which answers; still empty, "(no response)"
+  once, with no loop); both fail without the change. Both suites pass.
+- **Not tried:** mistral4-119b itself; why it answered nothing is not known yet: the new log line will say. Your
+  question about the files is the 1.63.0 fix (links to documents that were never saved): it needs the update.
+
 ## 1.63.0 (2026-11-28)
 
 A link to a document in a reply now opens it, or says plainly that it is not there; and Docker updates stop filling the

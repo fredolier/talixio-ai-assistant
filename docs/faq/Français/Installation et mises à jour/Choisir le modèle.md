@@ -91,6 +91,9 @@ Les modèles qui raisonnent, comme **gpt-oss**, terminent parfois leur travail s
 dans leur raisonnement. L'assistant leur demande alors une fois leur réponse. S'ils ne disent toujours rien, la réponse
 liste les actions lancées (« Fait, sans un mot du modèle. Actions lancées : … ») : vérifiez le résultat, par exemple la
 routine modifiée.
+Un modèle qui ne répond rien du tout, sans aucune action (vu avec mistral4-119b), est sollicité une seconde fois, par le
+niveau plus fort quand il y en a un (« Je passe à un modèle plus solide… ») ; « (pas de réponse) » ne s'affiche que si
+cette réponse est vide elle aussi (depuis 1.63.1).
 
 ## Niveaux et budget
 - Trois niveaux : **rapide** (résumés, vérifications), **standard** (conversation), **approfondi** (raisonnements difficiles).

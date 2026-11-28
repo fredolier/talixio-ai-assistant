@@ -3867,6 +3867,17 @@ check('file links: a link to a document never saved: once, a stronger tier saves
 $fl = []; $r = $gag->chat('web', 'Fais la veille, never', 'fast');
 check('file links: a link still dead after that is plain text that says so, and no longer opens the library', !str_contains($r, '/files/99998') && str_contains($r, '**Veille.md**') && str_contains($r, 'not in the library') && !\Talixio\Agent::deadFileLinks($ga, $r), json_encode([$fl, $r]));
 
+// 1.63.1: an empty answer without any tool (mistral4-119b on AKI.IO showed "(no response)" twice in a row)
+$fl = []; $fake->script = function ($last, $tools, $on, $ctx) use ($usage, &$fl) {
+    $usage($on); preg_match('/\((\w+) tier/', $ctx, $m); $fl[] = $m[1];
+    if (str_contains($last, 'mute') || !str_contains($ctx, 'came back empty')) return '';
+    return 'Les fichiers ne sont pas créés : voici pourquoi.';
+};
+$r = $gag->chat('web', 'Pourquoi les fichiers ne sont pas créés ?', 'fast');
+check('empty answer: asked once more, of a stronger tier, which answers', $r === 'Les fichiers ne sont pas créés : voici pourquoi.' && $fl === ['fast', 'standard'], json_encode([$fl, $r]));
+$fl = []; $r = $gag->chat('web', 'mute', 'fast');
+check('empty answer: still empty after that, "(no response)" once, without looping', str_contains($r, 'no response') && $fl === ['fast', 'standard'], json_encode([$fl, $r]));
+
 exec('rm -rf ' . escapeshellarg($dir));
 // the more focused files, each also runnable alone
 foreach (glob(__DIR__ . '/more/*.php') as $more) (function () use ($more) { require $more; })();
