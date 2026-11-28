@@ -295,6 +295,9 @@ $rules();
 $dlog(); $f->installed('release/2026'); $i1 = $f->state()['image']; $lg = $dlog();
 $f->installed('bad branch;'); $i2 = $f->state()['image'];
 check('fleet: what install-stack.sh built is recorded (tag, branch)', $has($lg, 'POST', '#^/images/talixio%3Acurrent/tag\?repo=talixio&tag=\d{8}-\d{6}#') && $i1['branch'] === 'release/2026' && $i2['branch'] === 'release/2026' && str_starts_with($i1['built'], 'talixio:'));
+$rules([['GET', '#^/images/json#', 200, [['Id' => 'sha256:i1', 'RepoTags' => ['talixio:current', 'talixio:20200101-000000']]]]]);
+$dlog(); $f->installed('release/2026'); $lg = $dlog(); $rules();
+check('fleet: an install from install-stack.sh removes the older dated builds too', $has($lg, 'DELETE', '#^/images/talixio%3A20200101-000000$#') && !$has($lg, 'DELETE', '#current#'), json_encode($lg));
 
 // remove
 $dlog(); $f->remove('dave', true); $lg = $dlog();
@@ -355,7 +358,9 @@ $admin = ['Id' => 'abcdef1234567890ffff', 'Name' => '/talixio-admin', 'Image' =>
     'HostConfig' => ['Memory' => 134217728, 'PortBindings' => []], 'NetworkSettings' => ['Networks' => ['talixio-control' => ['Aliases' => ['abcdef123456', 'talixio-admin', 'admin']]]]];
 $buildOk = ['POST', '#^/build\?#', 200, 'raw' => "{\"stream\":\"Step 1/2 : FROM debian:12\\n\"}\n{\"stream\":\" ---> abc\\n\"}\nnot json\n{\"stream\":\"Step 2/2 : RUN true\\n\"}\n"];
 $rules([['GET', '#^/images/talixio-base#', 404, ['message' => 'no such image']], $buildOk, ['GET', '#^/containers/talixio-admin/json#', 200, $admin],
-    ['GET', '#^/containers/talixio-agent/json#', 200, ['Image' => 'sha256:cur']]]);
+    ['GET', '#^/containers/talixio-agent/json#', 200, ['Image' => 'sha256:cur']],
+    ['GET', '#^/images/json#', 200, [['Id' => 'sha256:i1', 'RepoTags' => ['talixio:current', 'talixio:20260101-120000']], ['Id' => 'sha256:i2', 'RepoTags' => ['talixio:previous', 'talixio:20251231-090000']],
+        ['Id' => 'sha256:b1', 'RepoTags' => ['talixio-base:current', 'talixio-base:0123456789ab']], ['Id' => 'sha256:b0', 'RepoTags' => ['talixio-base:fedcba987654']], ['Id' => 'sha256:x', 'RepoTags' => ['debian:12', 'talixio:keep-me']]]]]);
 $dlog(); $tp = [];
 $f->update('main', $prog);
 $lg = $dlog();
@@ -369,6 +374,12 @@ check('fleet: update moves every instance and keeps the previous image', $img['p
     && in_array('rolling|Moving alice to the new version…', $tp, true) && end($tp) === 'done|Every instance runs the new version.', json_encode($tp));
 check('fleet: the admin page is made again from the new image, with its networks and aliases', ($rb['Image'] ?? '') === 'talixio:current' && !isset($rb['Hostname'])
     && ($rb['NetworkingConfig']['EndpointsConfig']['talixio-control']['Aliases'] ?? null) === ['admin'] && str_contains($respawn[0]['b'] ?? '', '"Labels":{}') && $has($lg, 'POST', '#^/containers/talixio-admin/start#'), $respawn[0]['b'] ?? '');
+// 1.63.0: each update used to leave its dated image behind (130 of them, 4 GB each, seen on a server)
+$dels = array_map(fn($x) => urldecode(substr($x['p'], 8)), array_values(array_filter($lg, fn($x) => $x['m'] === 'DELETE' && str_starts_with($x['p'], '/images/'))));
+sort($dels);
+$built = $img['built'] ?? '';
+$wantDels = array_values(array_filter(['talixio-base:fedcba987654', 'talixio:20251231-090000', 'talixio:20260101-120000'], fn($n) => $n !== $built));
+check('fleet: update removes the older dated builds and dependency images, keeping current, previous, the dependencies in use and other images', $dels === $wantDels, json_encode($dels));
 check('fleet: the sources are cleaned up after the build', !glob(sys_get_temp_dir() . '/talixio-src-*.tar'));
 
 // the build fails

@@ -59,6 +59,10 @@
 - **« Où est… ? »** : la recherche de la page montre d'abord les dossiers et fichiers dont le **nom** correspond
   (sans tenir compte des accents ni des majuscules ; un clic sur un dossier l'ouvre), puis ceux dont le contenu
   correspond. Dans la discussion, « où est le contrat Dupont ? » donne le chemin et le lien.
+- Un lien dans une réponse ouvre toujours un document qui existe : quand un modèle se trompe de numéro, le lien est
+  corrigé vers le document qu'il vient d'enregistrer ; quand il annonce un enregistrement qui n'a pas eu lieu, un modèle
+  plus fort est chargé de l'enregistrer. Si le document manque encore, son nom s'affiche en gras avec
+  *(absent de la bibliothèque)* au lieu d'un lien (depuis 1.63.0).
 - La recherche se fait en deux temps : les documents qui contiennent **les mots** s'affichent tout de suite,
   puis la recherche **par le sens** (modèle local) complète la liste quelques secondes plus tard. Un spinner
   l'indique ; *Annuler* (ou Échap) l'arrête en gardant ce qui est déjà trouvé. Changer de dossier ou lancer

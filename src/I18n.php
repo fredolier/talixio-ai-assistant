@@ -140,6 +140,7 @@ final class I18n
         'Your answer goes to the objective.' => 'Votre réponse part vers l’objectif.',
         'it waits for its usage limit to reset' => 'il attend que sa limite d’utilisation se réinitialise',
         'Claude Code hit its usage limit: the objective goes on at {time}.' => 'Claude Code a atteint sa limite d’utilisation : l’objectif reprend à {time}.',
+        '*(not in the library)*' => '*(absent de la bibliothèque)*',
         'Stop it first.' => 'Arrêtez-le d’abord.',
         'Fleet: autonomy raised' => 'Flotte : autonomie augmentée',
         'my answers matched yours often enough. A miss lowers it again at once; you can lower it yourself in Autonomy.' => 'mes réponses ont assez souvent été les vôtres. Une erreur la rabaisse aussitôt ; vous pouvez aussi la baisser vous-même dans Autonomie.',

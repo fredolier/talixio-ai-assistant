@@ -3,6 +3,35 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.63.0 (2026-11-28)
+
+A link to a document in a reply now opens it, or says plainly that it is not there; and Docker updates stop filling the
+disk with old images.
+
+- **Why:** you showed an answer (mistral4-119b) that linked "Comparatif imprimantes laser couleur.md"; clicking it gave
+  "This document is no longer in the library". The model had written the link itself: either with a wrong number, or
+  without the save it claimed ever happening. Separately, your server listed 130+ `talixio:<date>` images of 4.3 GB
+  each, and `docker image prune` freed nothing.
+- **What changed (links):**
+  - `kb_save_note`, `kb_make_document` and `shell_save` now hand the model the exact link to use
+    (`link: [name](/files/N)`), so it no longer has to make up the number. `tests/more/tools.php:353` was adapted on
+    purpose to that longer result.
+  - After each chat answer, every `/files/N` link is checked. A dead one is pointed at the document saved in this turn
+    with the same name (or the only one saved). If nothing was saved, a stronger tier is asked once to save it and give
+    its real link. A link still dead after that becomes the name in bold, followed by *(not in the library)*. Jobs
+    (routines, missions) are not changed.
+- **What changed (Docker):** `talixio:<date>` tags were made by every update and every `install-stack.sh`, and never
+  removed; `prune` only removes images without a name. Now, at the end of each update or install, the older dated tags
+  and the `talixio-base:<sha>` images not in use are removed; `talixio:current`, `talixio:previous`, the new build and
+  the dependencies `talixio-base:current` points to are kept (removing a name an image still shares with current or
+  previous only takes the name away). A failed removal never fails the update. The FAQ (Updating) gives the one-off
+  command for what is already there.
+- **Tested:** 3 new checks on the chat (a wrong number is repaired without asking again; a save that never happened
+  is redone by the stronger tier and its link works; a link still dead is shown as plain text that says so) and 2 on
+  the fleet (an update removes exactly the older dated and dependency images; an install does too). All 5 fail without
+  the change. Both suites pass.
+- **Not tried:** mistral4-119b itself, and the cleanup on your server: it runs at your next update.
+
 ## 1.62.1 (2026-11-28)
 
 The installed app no longer loses its assistant's address (`/fred-work/`), so you can sign in again.
