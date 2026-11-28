@@ -39,6 +39,9 @@ final class OpenAIProvider implements Provider
             if (empty($m['tool_calls'])) {
                 $text = self::text($m['content'] ?? '');
                 // 1.47.1: after its tools, gpt-oss (and other reasoning models) can end with nothing but reasoning: asked once for the answer
+                // 1.63.1: why a first step came back empty, for the logs (the agent asks once more)
+                if (trim($text) === '' && $i === 0) Log::warn("openai: {$this->tier->model} answered nothing (finish_reason " . ($r['choices'][0]['finish_reason'] ?? '?')
+                    . ', ' . (int)($usage['completion_tokens'] ?? 0) . ' tokens out' . (!empty($r['reasoned']) || !empty($m['reasoning_content']) || is_array($m['content'] ?? null) ? ', reasoning only' : '') . ')');
                 if (trim($text) !== '' || $i === 0) return $text;
                 return $this->finalAnswer($payload, [...$msgs, ['role' => 'user', 'content' => 'You ended without a word to the user. Tell them now, in their language and in a few lines, what you did with your tools (and what is left, if anything). No more tools.']], $onUsage, $onEvent);
             }
@@ -85,12 +88,14 @@ final class OpenAIProvider implements Provider
     /** Streamed chat completion reassembled into a normal response (tool call fragments merged, extra fields kept). */
     private function stream(array $payload, callable $onEvent): array
     {
-        $msg = ['role' => 'assistant', 'content' => '']; $calls = []; $usage = null;
+        $msg = ['role' => 'assistant', 'content' => '']; $calls = []; $usage = null; $finish = null; $reasoned = false;
         Http::sse("{$this->baseUrl}/chat/completions", $payload + ['stream' => true] + ($this->plainStream ? [] : ['stream_options' => ['include_usage' => true]]),
-            ['Authorization: Bearer ' . ($this->key ?: 'none')], function (string $ev, array $d) use (&$msg, &$calls, &$usage, $onEvent) {
+            ['Authorization: Bearer ' . ($this->key ?: 'none')], function (string $ev, array $d) use (&$msg, &$calls, &$usage, &$finish, &$reasoned, $onEvent) {
                 if (isset($d['usage'])) $usage = $d['usage'];
                 if (isset($d['error'])) throw new \RuntimeException('API error: ' . ($d['error']['message'] ?? json_encode($d['error'])));
                 $delta = $d['choices'][0]['delta'] ?? [];
+                if (isset($d['choices'][0]['finish_reason'])) $finish = $d['choices'][0]['finish_reason'];
+                if (!empty($delta['reasoning_content']) || !empty($delta['reasoning']) || (is_array($delta['content'] ?? null) && ($delta['content'] ?? []) !== [])) $reasoned = true;
                 if (($text = self::text($delta['content'] ?? '')) !== '') { $msg['content'] .= $text; $onEvent(['type' => 'text', 'text' => $text]); }
                 foreach ($delta['tool_calls'] ?? [] as $k => $tc) {
                     $idx = $tc['index'] ?? $k;
@@ -103,6 +108,6 @@ final class OpenAIProvider implements Provider
                 }
             }, 600, 3); // tried again only before the first event (Http::sse)
         if ($calls) { ksort($calls); $msg['tool_calls'] = array_values($calls); if ($msg['content'] === '') $msg['content'] = null; }
-        return ['choices' => [['message' => $msg]], 'usage' => $usage];
+        return ['choices' => [['message' => $msg, 'finish_reason' => $finish]], 'usage' => $usage, 'reasoned' => $reasoned];
     }
 }

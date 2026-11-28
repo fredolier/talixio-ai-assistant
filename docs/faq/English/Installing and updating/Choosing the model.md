@@ -87,6 +87,8 @@ assistant is processed in Germany with no extra step. Choosing a non-TL5 model b
 Reasoning models such as **gpt-oss** sometimes finish their work without a word: what they meant to say stays in their
 reasoning. The assistant then asks them once for the answer. If they still say nothing, the reply lists the actions run
 (« Done, without a word from the model. Actions run: … »): check the result, for example the routine it changed.
+A model that answers nothing at all, without any action (seen with mistral4-119b), is asked once more, by the stronger
+tier when there is one (« Asking a stronger model… »); « (no response) » only shows if that is empty too (since 1.63.1).
 
 ## Tiers and budget
 - Three tiers: **fast** (summaries, checks), **standard** (conversation), **deep** (hard reasoning).
