@@ -213,6 +213,9 @@ final class Store
                 param INTEGER NOT NULL DEFAULT 0, alias TEXT NOT NULL DEFAULT \'\', daily INTEGER NOT NULL DEFAULT 0, followed INTEGER NOT NULL DEFAULT 0, gone INTEGER NOT NULL DEFAULT 0,
                 last_mid TEXT NOT NULL DEFAULT \'\', last_ask INTEGER NOT NULL DEFAULT 0, last_value TEXT NOT NULL DEFAULT \'\', last_answer TEXT NOT NULL DEFAULT \'\', last_at INTEGER NOT NULL DEFAULT 0,
                 UNIQUE(peer, qid));');
+        // 1.64.0: what went wrong with a model in a chat (an error, an empty answer, a dead link) and what Talixio did about it
+        $this->db->exec("CREATE TABLE IF NOT EXISTS model_incidents(id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, space INTEGER NOT NULL DEFAULT 0,
+                model TEXT NOT NULL, tier TEXT NOT NULL, kind TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', outcome TEXT NOT NULL DEFAULT '', by_model TEXT NOT NULL DEFAULT '')");
         if ($this->get('briefing_v2') === '') { // the morning briefing becomes 5 rated lines; keep what the user added ("Also: …")
             foreach ($this->q("SELECT id, prompt FROM tasks WHERE title = 'Morning briefing' AND job IS NULL")->fetchAll() as $t) {
                 $i = strpos((string)$t['prompt'], "\nAlso: ");
@@ -503,6 +506,15 @@ final class Store
 
     /** The tool steps a background job took, oldest first. */
     public function jobSteps(int $jobId): array { return $this->q('SELECT tool, args, result FROM tool_log WHERE job_id = ? ORDER BY id', [$jobId])->fetchAll(); }
+
+    /** 1.64.0: a model problem in a chat, kept (the last 500) for Activity → Model problems. */
+    public function addIncident(int $space, string $model, string $tier, string $kind, string $detail, string $outcome, string $by = ''): void
+    {
+        $this->q('INSERT INTO model_incidents(ts, space, model, tier, kind, detail, outcome, by_model) VALUES(?,?,?,?,?,?,?,?)', [time(), $space, $model, $tier, $kind, mb_substr($detail, 0, 1000), $outcome, $by]);
+        $this->q('DELETE FROM model_incidents WHERE id <= (SELECT MAX(id) FROM model_incidents) - 500');
+    }
+
+    public function incidents(int $limit = 50): array { return $this->q('SELECT * FROM model_incidents ORDER BY id DESC LIMIT ?', [$limit])->fetchAll(); }
 
     public function toolLog(int $limit = 100): array { return $this->q('SELECT * FROM tool_log ORDER BY id DESC LIMIT ?', [$limit])->fetchAll(); }
 

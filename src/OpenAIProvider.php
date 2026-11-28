@@ -40,8 +40,11 @@ final class OpenAIProvider implements Provider
                 $text = self::text($m['content'] ?? '');
                 // 1.47.1: after its tools, gpt-oss (and other reasoning models) can end with nothing but reasoning: asked once for the answer
                 // 1.63.1: why a first step came back empty, for the logs (the agent asks once more)
-                if (trim($text) === '' && $i === 0) Log::warn("openai: {$this->tier->model} answered nothing (finish_reason " . ($r['choices'][0]['finish_reason'] ?? '?')
-                    . ', ' . (int)($usage['completion_tokens'] ?? 0) . ' tokens out' . (!empty($r['reasoned']) || !empty($m['reasoning_content']) || is_array($m['content'] ?? null) ? ', reasoning only' : '') . ')');
+                if (trim($text) === '' && $i === 0) {
+                    self::$emptyWhy = 'finish_reason ' . ($r['choices'][0]['finish_reason'] ?? '?') . ', ' . (int)($usage['completion_tokens'] ?? 0) . ' tokens out'
+                        . (!empty($r['reasoned']) || !empty($m['reasoning_content']) || is_array($m['content'] ?? null) ? ', reasoning only' : '');
+                    Log::warn("openai: {$this->tier->model} answered nothing (" . self::$emptyWhy . ')');
+                }
                 if (trim($text) !== '' || $i === 0) return $text;
                 return $this->finalAnswer($payload, [...$msgs, ['role' => 'user', 'content' => 'You ended without a word to the user. Tell them now, in their language and in a few lines, what you did with your tools (and what is left, if anything). No more tools.']], $onUsage, $onEvent);
             }
@@ -65,6 +68,9 @@ final class OpenAIProvider implements Provider
         $onUsage(['model' => $this->tier->model, 'in' => (int)($u['prompt_tokens'] ?? 0), 'out' => (int)($u['completion_tokens'] ?? 0), 'cache_read' => 0, 'cache_write' => 0, 'cost' => null]);
         return self::text($r['choices'][0]['message']['content'] ?? '') ?: '(stopped after too many tool steps)';
     }
+
+    /** 1.64.0: why the last first step came back empty (finish_reason, tokens out, reasoning only), for the model problems list. */
+    public static string $emptyWhy = '';
 
     /** One more request, tools off: the answer the model owes after its tool steps. */
     private function finalAnswer(array $payload, array $msgs, callable $onUsage, ?callable $onEvent): string

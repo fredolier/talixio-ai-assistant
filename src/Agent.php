@@ -274,6 +274,52 @@ final class Agent
         return mb_strlen($t) <= 40 && (bool)preg_match("/^(oui|ok|okay|yes|yep|go|vas[- ]y|allez[- ]y|d'accord|daccord|parfait|c'est bon|fais[- ]le|do it|go ahead|sure|bien sûr|exactement|je confirme|confirme|fais sans|sans (eux|elles|lui|les|mails?|e-mails?|adresses?|invitations?)|tant pis|peu importe|pas besoin|without)\\b/u", $t);
     }
 
+    /** 1.64.0: a tier that runs on another model than this one: the stronger ones first, then the others; null when they all run on it. */
+    private function otherTier(string $tierName, string $model): ?string
+    {
+        $i = (int)array_search($tierName, Tier::NAMES, true);
+        $order = [...array_slice(Tier::NAMES, $i + 1), ...array_reverse(array_slice(Tier::NAMES, 0, $i))];
+        [$c0] = $this->app->tierFor($tierName);
+        foreach ($order as $n) {
+            [$c, $t] = $this->app->tierFor($n);
+            if ($t->label() !== $model || $c->account !== $c0->account) return $n;
+        }
+        return null;
+    }
+
+    /** 1.64.0: a model problem in a chat, and what was done about it (Activity → Model problems). */
+    private function incident(?array $meta, string $kind, string $detail, string $outcome, string $by = ''): void
+    {
+        try { $this->app->store->addIncident($this->app->space, (string)($meta['model'] ?? '?'), (string)($meta['tier'] ?? '?'), $kind, $detail, $outcome, $by); }
+        catch (\Throwable $e) { Log::warn("incident: {$e->getMessage()}"); }
+    }
+
+    /** 1.64.0: the model call failed. When nothing was done yet in this turn, another model answers instead (once); either way it is recorded.
+     *  When actions had already run, nothing is asked again (they would run twice): the reply says which ones ran. */
+    private function recover(\Throwable $e, string $reply, string $channel, string $tier, ?array $meta, array $history, string $extra, int $toolsBefore, ?callable $onEvent): array
+    {
+        $kept = $meta;
+        if ($meta === null) { [, $t] = $this->app->tierFor($tier); $meta = ['tier' => $t->name, 'model' => $t->label()]; }
+        $ran = $this->app->store->q('SELECT tool FROM tool_log WHERE id > ? AND job_id IS NULL ORDER BY id', [$toolsBefore])->fetchAll(\PDO::FETCH_COLUMN);
+        $error = mb_substr($e->getMessage(), 0, 1000);
+        if ($ran) {
+            $this->incident($meta, 'Error', $error, 'Not asked again: actions had already run');
+            return [$reply . "\n\n" . I18n::t($this->app, 'Actions run before the error: {tools}. Check them before asking again.', ['tools' => implode(', ', array_unique($ran))]), $kept];
+        }
+        $fb = $channel === 'job' ? null : $this->otherTier($meta['tier'], $meta['model']);
+        if ($fb === null) { $this->incident($meta, 'Error', $error, 'No other model to ask'); return [$reply, $kept]; }
+        Log::warn("agent: {$meta['model']} failed, asking the $fb tier");
+        if ($onEvent) $onEvent(['type' => 'status', 'text' => 'Asking another model…']);
+        try {
+            [$text, $m2] = $this->run($channel, $fb, 'chat', $history, $extra, 'main', null, null, $onEvent);
+        } catch (\Throwable $e2) {
+            $this->incident($meta, 'Error', $error . "\n" . $fb . ': ' . mb_substr($e2->getMessage(), 0, 300), 'The other model failed too');
+            return [$reply, $kept];
+        }
+        $this->incident($meta, 'Error', $error, trim($text) !== '' ? 'Answered by {model}' : '{model} answered nothing too', $m2['model']);
+        return trim($text) === '' ? [$reply, $kept] : [$text, $m2];
+    }
+
     /** The reply when the model ended its turn without a word: the actions it ran, or "(no response)" when there were none (1.47.1). */
     public static function silentReply(App $app, array $tools): string
     {
@@ -477,12 +523,14 @@ final class Agent
                     $reply = $this->repairFileLinks($reply, $toolsBefore);
                     if (self::deadFileLinks($this->app, $reply) && !$this->savedThisTurn($toolsBefore)) {
                         Log::warn("agent: {$meta['model']} linked a document that is not in the library");
+                        $failed = $meta;
                         if ($onEvent) $onEvent(['type' => 'status', 'text' => 'Asking a stronger model…']);
                         [$reply, $meta] = $this->run($channel, $up ?? $meta['tier'], 'chat', $history, ($extra !== '' ? "$extra\n\n" : '')
                             . "Your last answer linked a document that does not exist in the library: nothing was saved. Save it now with kb_save_note "
                             . "(or kb_make_document for a PDF, Word or Excel file), then give the user the link its result gives; if saving fails, give them the error.",
                             'main', null, null, $onEvent);
                         $reply = $this->repairFileLinks($reply, $toolsBefore);
+                        $this->incident($failed, 'Link to a missing document', '', self::deadFileLinks($this->app, $reply) ? 'Still missing after {model}' : 'Saved by {model}', $meta['model']);
                     }
                     $reply = self::unlinkDead($this->app, $reply);
                 }
@@ -492,13 +540,16 @@ final class Agent
                     foreach ($store->q('SELECT tool, result FROM tool_log WHERE id > ? AND job_id IS NULL ORDER BY id', [$toolsBefore]) as $r) $last[$r['tool']] = str_starts_with((string)$r['result'], 'error');
                     $store->set("trouble_$space", in_array(true, $last, true) ? (string)time() : '0');
                 }
-                // 1.63.1: an empty answer and no tool run (seen with mistral4-119b on AKI.IO): asked once more, of a stronger model when there is one
+                // 1.63.1: an empty answer and no tool run (seen with mistral4-119b on AKI.IO): asked once more, of another model when there is one (1.64.0)
                 if (trim((string)$reply) === '' && $channel !== 'job' && (int)$store->q('SELECT COALESCE(MAX(id),0) FROM tool_log')->fetchColumn() === $toolsBefore) {
-                    Log::warn("agent: {$meta['model']} gave an empty answer, asking " . ($up ? "the $up tier" : 'again'));
-                    if ($onEvent) $onEvent(['type' => 'status', 'text' => $up ? 'Asking a stronger model…' : 'Asking again…']);
-                    [$reply, $meta] = $this->run($channel, $up ?? $meta['tier'], 'chat', $history, ($extra !== '' ? "$extra\n\n" : '')
+                    $failed = $meta; $why = OpenAIProvider::$emptyWhy; OpenAIProvider::$emptyWhy = '';
+                    $fb = $this->otherTier($meta['tier'], $meta['model']);
+                    Log::warn("agent: {$meta['model']} gave an empty answer, asking " . ($fb ? "the $fb tier" : 'again'));
+                    if ($onEvent) $onEvent(['type' => 'status', 'text' => $fb ? 'Asking another model…' : 'Asking again…']);
+                    [$reply, $meta] = $this->run($channel, $fb ?? $meta['tier'], 'chat', $history, ($extra !== '' ? "$extra\n\n" : '')
                         . "Your last attempt at this answer came back empty. Answer the user's last message now, in their language: do what it asks with your tools, "
                         . "or explain plainly what you cannot do and why.", 'main', null, null, $onEvent);
+                    $this->incident($failed, 'Empty answer', $why, trim((string)$reply) !== '' ? 'Answered by {model}' : '{model} answered nothing too', $meta['model']);
                 }
                 if (trim((string)$reply) === '') { // 1.47.1: the model said nothing (gpt-oss after its tools): say what was done rather than "(no response)"
                     $reply = self::silentReply($this->app, $store->q('SELECT tool FROM tool_log WHERE id > ? AND job_id IS NULL ORDER BY id', [$toolsBefore])->fetchAll(\PDO::FETCH_COLUMN));
@@ -519,6 +570,7 @@ final class Agent
             } catch (\Throwable $e) {
                 Log::error("agent: {$e->getMessage()}");
                 $reply = $this->failure($e);
+                [$reply, $meta] = $this->recover($e, $reply, $channel, $tier, $meta, $history, $extra ?? '', $toolsBefore, $onEvent);
             }
             $trace = Privacy::end();
             if ($trace) $meta = ($meta ?? []) + ['trace' => $trace, 'level' => $level];

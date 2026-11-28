@@ -91,9 +91,15 @@ Les modèles qui raisonnent, comme **gpt-oss**, terminent parfois leur travail s
 dans leur raisonnement. L'assistant leur demande alors une fois leur réponse. S'ils ne disent toujours rien, la réponse
 liste les actions lancées (« Fait, sans un mot du modèle. Actions lancées : … ») : vérifiez le résultat, par exemple la
 routine modifiée.
-Un modèle qui ne répond rien du tout, sans aucune action (vu avec mistral4-119b), est sollicité une seconde fois, par le
-niveau plus fort quand il y en a un (« Je passe à un modèle plus solide… ») ; « (pas de réponse) » ne s'affiche que si
-cette réponse est vide elle aussi (depuis 1.63.1).
+Un modèle qui ne répond rien du tout, sans aucune action (vu avec mistral4-119b), est sollicité une seconde fois (depuis
+1.63.1) ; « (pas de réponse) » ne s'affiche que si cette réponse est vide elle aussi. Depuis 1.64.0, ce second essai va à
+**un autre modèle** quand l'un de vos niveaux en utilise un (les niveaux plus forts d'abord, « Je demande à un autre
+modèle… »), et c'est pareil quand l'appel échoue (une erreur du fournisseur, un délai dépassé) avant que rien ne soit
+fait. Quand des actions avaient déjà été lancées, rien n'est redemandé, car elles le seraient deux fois : la réponse les
+nomme, pour que vous les vérifiiez.
+Chacun de ces problèmes est listé dans **Activité et coûts → Problèmes de modèle** : quand, quel modèle, ce qui n'a pas
+marché (l'erreur du fournisseur, ou pourquoi la réponse était vide) et ce que Talixio a fait. Si le même modèle y revient
+souvent, choisissez-en un autre pour ce niveau.
 
 ## Niveaux et budget
 - Trois niveaux : **rapide** (résumés, vérifications), **standard** (conversation), **approfondi** (raisonnements difficiles).
