@@ -247,7 +247,7 @@ final class Tools
                 if (isset($a['id'])) $folder = $this->readableFile((int)$a['id'])['folder'];
                 $this->noWriteDown($folder, $this->app->privacy()->effective());
                 $f = $this->app->library()->saveNote($folder, (string)($a['name'] ?? ''), $a['content'], isset($a['id']) ? (int)$a['id'] : null);
-                return 'saved ' . Library::join($f['folder'], $f['name']) . " (file #{$f['id']})";
+                return 'saved ' . Library::join($f['folder'], $f['name']) . " (file #{$f['id']}), link: [" . str_replace(['[', ']'], '', $f['name']) . "](/files/{$f['id']})";
             });
         $this->register('kb_make_document',
             "Make a real document file and save it to the user's library — PDF, Word (docx), Excel (xlsx), OpenDocument (odt/ods), HTML or Markdown — all on the server, nothing sent outside. "
@@ -262,7 +262,7 @@ final class Tools
                 $this->noWriteDown($folder, $this->app->privacy()->effective());
                 $id = $this->app->documents()->make((string)$a['content'], (string)$a['format'], (string)$a['name'], $folder, (string)($a['from'] ?? 'markdown'));
                 $f = $this->app->files()->get($id);
-                return 'made ' . Library::join((string)$f['folder'], (string)$f['name']) . " (file #{$id})";
+                return 'made ' . Library::join((string)$f['folder'], (string)$f['name']) . " (file #{$id}), link: [" . str_replace(['[', ']'], '', (string)$f['name']) . "](/files/{$id})";
             });
         $this->register('kb_move', "File a document in the user's library: move it to a folder (created if needed), optionally renaming it. Use to tidy attachments out of /Inbox when the user asks. "
             . "If the name is already used there, both are kept (\"name (2)\"); replace true instead makes this the new content of that file (its earlier content becomes a version).",
@@ -858,7 +858,7 @@ final class Tools
                     if ($folder === '') $folder = ($sf = $this->app->space ? (string)($this->app->spaces()->get($this->app->space)['folder'] ?? '') : '') !== '' ? $sf : Library::INBOX;
                     $this->noWriteDown(Library::normalize($folder), $this->app->privacy()->effective()); // what the commands read stays at its level (audit S7)
                     $f = $this->app->shell()->save($a['path'], $folder, (string)($a['name'] ?? ''));
-                    return 'saved ' . Library::join($f['folder'], $f['name']) . " (file #{$f['id']})";
+                    return 'saved ' . Library::join($f['folder'], $f['name']) . " (file #{$f['id']}), link: [" . str_replace(['[', ']'], '', $f['name']) . "](/files/{$f['id']})";
                 });
         }
     }

@@ -284,6 +284,42 @@ final class Agent
     }
 
     /** The answer says an app was made or saved (the caller checks the tool log for a real app_save). */
+    /** 1.63.0: the links of an answer to library documents (/files/N) whose document is not there: [[match, label, id], …]. */
+    public static function deadFileLinks(App $app, string $reply): array
+    {
+        preg_match_all('/\[([^\]]+)\]\(\/files\/(\d+)(?:#p\d+)?\)/', $reply, $m, PREG_SET_ORDER);
+        return array_values(array_filter(array_map(fn($x) => [$x[0], $x[1], (int)$x[2]], $m), fn($x) => $app->files()->get($x[2]) === null));
+    }
+
+    /** Whether a document was saved or made in this turn. */
+    private function savedThisTurn(int $toolsBefore): bool
+    {
+        return (bool)$this->app->store->q("SELECT 1 FROM tool_log WHERE id > ? AND tool IN ('kb_save_note', 'kb_make_document', 'shell_save') AND result LIKE '%(file #%'", [$toolsBefore])->fetchColumn();
+    }
+
+    /** A dead link points to the document saved this turn under its name (or the only one saved), when there is one. */
+    private function repairFileLinks(string $reply, int $toolsBefore): string
+    {
+        $saved = [];
+        foreach ($this->app->store->q("SELECT result FROM tool_log WHERE id > ? AND tool IN ('kb_save_note', 'kb_make_document', 'shell_save') ORDER BY id", [$toolsBefore]) as $r)
+            if (preg_match('/\(file #(\d+)\)/', (string)$r['result'], $mm) && ($f = $this->app->files()->get((int)$mm[1]))) $saved[(int)$f['id']] = (string)$f['name'];
+        if (!$saved) return $reply;
+        $key = fn(string $n) => mb_strtolower(trim(preg_replace('/\.[a-z0-9]{1,5}$/i', '', basename(str_replace('\\', '/', $n)))));
+        foreach (self::deadFileLinks($this->app, $reply) as [$all, $label, $id]) {
+            $to = array_search($key($label), array_map($key, $saved), true);
+            if ($to === false && count($saved) === 1) $to = array_key_first($saved);
+            if ($to !== false) $reply = str_replace($all, '[' . $label . '](/files/' . $to . ')', $reply);
+        }
+        return $reply;
+    }
+
+    /** A link still dead becomes its label, said to be missing, so it no longer opens "no longer in the library". */
+    public static function unlinkDead(App $app, string $reply): string
+    {
+        foreach (self::deadFileLinks($app, $reply) as [$all, $label]) $reply = str_replace($all, '**' . $label . '** ' . I18n::t($app, '*(not in the library)*'), $reply);
+        return $reply;
+    }
+
     public static function claimsApp(string $reply): bool
     {
         if (preg_match("/(*UCP)\\b(n['’]a pas|n['’]ont pas|pas été|pas pu|not been|wasn't|couldn't|could not|failed|échou\\w*|erreur|error)\\b/iu", $reply)) return false;
@@ -433,6 +469,22 @@ final class Agent
                         . "Your last answer said an app was created, but no app_save call succeeded: nothing was saved. Call app_save now (fix what its error says), "
                         . "and only then give the user the link it returns; if it keeps failing, give them the error.",
                         'main', null, null, $onEvent);
+                }
+                // 1.63.0: a link to a document that is not in the library (a wrong number, or a save that never happened):
+                // fixed from what this turn saved; else, when nothing was saved, once a stronger model saves it for real;
+                // a link still dead is shown as plain text that says the document is not in the library
+                if ($channel !== 'job' && self::deadFileLinks($this->app, $reply)) {
+                    $reply = $this->repairFileLinks($reply, $toolsBefore);
+                    if (self::deadFileLinks($this->app, $reply) && !$this->savedThisTurn($toolsBefore)) {
+                        Log::warn("agent: {$meta['model']} linked a document that is not in the library");
+                        if ($onEvent) $onEvent(['type' => 'status', 'text' => 'Asking a stronger model…']);
+                        [$reply, $meta] = $this->run($channel, $up ?? $meta['tier'], 'chat', $history, ($extra !== '' ? "$extra\n\n" : '')
+                            . "Your last answer linked a document that does not exist in the library: nothing was saved. Save it now with kb_save_note "
+                            . "(or kb_make_document for a PDF, Word or Excel file), then give the user the link its result gives; if saving fails, give them the error.",
+                            'main', null, null, $onEvent);
+                        $reply = $this->repairFileLinks($reply, $toolsBefore);
+                    }
+                    $reply = self::unlinkDead($this->app, $reply);
                 }
                 // a tool failed and stayed failed this turn: the next turn in this space goes to the stronger model
                 if ($this->app->cfg->escalates() && $channel !== 'schedule' && $channel !== 'job') {

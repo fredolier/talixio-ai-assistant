@@ -21,6 +21,11 @@
   update only copies the code and takes a few seconds, plus the restart of the assistants.
 - To rebuild the dependencies too (latest security updates for the packages, or a
   failed download): `sudo deploy/docker/install-stack.sh --rebuild-base`.
+- Disk space: since 1.63.0, each update (and each `install-stack.sh`) removes the older dated images
+  (`talixio:20260101-120000`) and the older `talixio-base` images, keeping `talixio:current`, `talixio:previous` and
+  the dependencies in use. Images left by earlier versions go at the next update, or by hand:
+  `docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^talixio:[0-9]{8}-[0-9]{6}$' | xargs -r docker rmi`,
+  then `docker builder prune` for the build cache. (`docker image prune` alone frees nothing: these images still have a name.)
 - From the command line: `git pull`, then `sudo deploy/docker/install-stack.sh` (no other option needed:
   the stack settings are kept in `deploy/docker/.env`).
 - Private GitHub repository: on GitHub, create a read-only token limited to the repository (*fine-grained token*,

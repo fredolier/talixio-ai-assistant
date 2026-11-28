@@ -56,6 +56,9 @@
 - **"Where is…?"**: the page's search first shows the folders and files whose **name** matches
   (ignoring accents and capitals; clicking a folder opens it), then those whose content
   matches. In the chat, "where is the Dupont contract?" gives the path and the link.
+- A link in a reply always opens a document that exists: when a model gets the number wrong, the link is corrected to
+  the document it just saved; when it claims a save that never happened, a stronger model is asked to save it. If the
+  document is still missing, its name shows in bold with *(not in the library)* instead of a link (since 1.63.0).
 - The search runs in two steps: documents that contain **the words** show up right away,
   then the search **by meaning** (local model) completes the list a few seconds later. A spinner
   shows it; *Cancel* (or Esc) stops it and keeps what has already been found. Switching folders or starting

@@ -350,7 +350,7 @@ check('tools: usage_report says when a cost is unknown', str_contains($x('usage_
 
 // notes, spaces and space notes
 $r = $x('kb_save_note', ['content' => '# Call with Alex', 'name' => 'Call']);
-check('tools: kb_save_note goes to /Notes in General', (bool)preg_match('#^saved /Notes/Call\.md \(file \#\d+\)$#', $r), $r);
+check('tools: kb_save_note goes to /Notes in General', (bool)preg_match('#^saved /Notes/Call\.md \(file \#(\d+)\), link: \[Call\.md\]\(/files/\1\)$#', $r), $r);
 $spA = $app->spaces()->save(['name' => 'Acme', 'folder' => '/Clients/Acme']);
 $spB = $app->spaces()->save(['name' => 'Beta']);
 $app->space = (int)$spA['id'];

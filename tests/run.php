@@ -3844,6 +3844,28 @@ $claim = []; $fake->script = function ($last, $tools, $on, $ctx) use ($usage, &$
 };
 $r = $gag->chat('web', 'Fais-moi une app du CAC 40', 'fast');
 check('made-up app: an answer saying an app was created without app_save goes once to a stronger tier', $r === 'The app could not be saved: error X.' && $claim === ['fast', 'standard'], json_encode([$claim, $r]));
+// 1.63.0: a link to a document that is not in the library
+$fl = []; $fake->script = function ($last, $tools, $on, $ctx) use ($usage, &$fl) {
+    $usage($on); preg_match('/\((\w+) tier/', $ctx, $m); $fl[] = $m[1];
+    if (str_contains($last, 'wrong number')) { // saved, but linked under another number
+        $r = $tools->run('kb_save_note', ['name' => 'Comparatif imprimantes.md', 'content' => '# Comparatif']);
+        return "📊 Fait : [Comparatif imprimantes.md](/files/99999)";
+    }
+    if (str_contains($ctx, 'linked a document that does not exist')) {
+        if (str_contains($last, 'never')) return 'Toujours : [Veille.md](/files/99998)'; // claims it again, still without saving
+        $r = $tools->run('kb_save_note', ['name' => 'Veille.md', 'content' => '# Veille']); preg_match('#\(/files/(\d+)\)#', $r, $mm);
+        return "Enregistré : [Veille.md](/files/{$mm[1]})";
+    }
+    return 'Voici le rapport : [Veille.md](/files/99998)'; // claims a save it never made
+};
+$r = $gag->chat('web', 'Compare les imprimantes (wrong number)', 'fast');
+$saved = $ga->store->q("SELECT id FROM files WHERE name = 'Comparatif imprimantes.md' AND deleted_at IS NULL")->fetchColumn();
+check('file links: a link with a wrong number points to the document saved this turn, without asking again', $saved && $r === "📊 Fait : [Comparatif imprimantes.md](/files/$saved)" && $fl === ['fast'], json_encode([$fl, $r, $saved]));
+$fl = []; $r = $gag->chat('web', 'Fais la veille', 'fast');
+$veille = $ga->store->q("SELECT id FROM files WHERE name = 'Veille.md' AND deleted_at IS NULL")->fetchColumn();
+check('file links: a link to a document never saved: once, a stronger tier saves it, and its link works', $veille && $r === "Enregistré : [Veille.md](/files/$veille)" && $fl === ['fast', 'standard'], json_encode([$fl, $r]));
+$fl = []; $r = $gag->chat('web', 'Fais la veille, never', 'fast');
+check('file links: a link still dead after that is plain text that says so, and no longer opens the library', !str_contains($r, '/files/99998') && str_contains($r, '**Veille.md**') && str_contains($r, 'not in the library') && !\Talixio\Agent::deadFileLinks($ga, $r), json_encode([$fl, $r]));
 
 exec('rm -rf ' . escapeshellarg($dir));
 // the more focused files, each also runnable alone

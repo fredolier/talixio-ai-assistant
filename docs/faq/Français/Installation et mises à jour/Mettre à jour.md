@@ -21,6 +21,11 @@
   à jour ordinaire ne recopie que le code et prend quelques secondes, plus le redémarrage des assistants.
 - Pour reconstruire aussi les dépendances (dernières mises à jour de sécurité des paquets, ou un
   téléchargement raté) : `sudo deploy/docker/install-stack.sh --rebuild-base`.
+- Place disque : depuis 1.63.0, chaque mise à jour (et chaque `install-stack.sh`) supprime les anciennes images datées
+  (`talixio:20260101-120000`) et les anciennes images `talixio-base`, en gardant `talixio:current`, `talixio:previous` et
+  les dépendances utilisées. Celles laissées par les versions précédentes partent à la mise à jour suivante, ou à la main :
+  `docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^talixio:[0-9]{8}-[0-9]{6}$' | xargs -r docker rmi`,
+  puis `docker builder prune` pour le cache de construction. (`docker image prune` seul ne libère rien : ces images ont encore un nom.)
 - En ligne de commande : `git pull`, puis `sudo deploy/docker/install-stack.sh` (sans autre option :
   les réglages de la pile sont gardés dans `deploy/docker/.env`).
 - Dépôt GitHub privé : créez sur GitHub un jeton à lecture seule limité au dépôt (*fine-grained token*,

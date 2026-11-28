@@ -97,6 +97,7 @@ final class Fleet
             $s['image'] = ['current' => self::IMAGE . ':current', 'previous' => $s['image']['previous'] ?? null, 'built' => self::IMAGE . ":$tag", 'built_at' => time(),
                 'branch' => preg_match('/^[A-Za-z0-9._\/-]{1,100}$/', $branch) ? $branch : ($s['image']['branch'] ?? '')];
         });
+        $this->pruneImages(self::IMAGE . ":$tag");
         $this->job(); // a job the restart cut short
     }
 
@@ -837,7 +838,26 @@ final class Fleet
             }
         }
         try { $this->reloadCaddy(); } catch (\Throwable $e) { error_log('caddy reload: ' . $e->getMessage()); }
+        $this->pruneImages($tag);
         $this->refreshStack($progress, 'Every instance runs the new version.');
+    }
+
+    /** After an update or an install: remove the older dated builds (talixio:20260101-120000) and the older dependency
+     *  images, keeping this build, current, previous and the dependencies current is built on (an update looks for them by
+     *  name, and would rebuild them otherwise). Removing a name that still shares its image with current or previous only
+     *  takes the name away; an image a container still uses is refused by Docker and stays. Never fails the update. */
+    private function pruneImages(string $keep): void
+    {
+        try {
+            [$code, $list] = $this->docker('GET', '/images/json');
+            if ($code !== 200 || !is_array($list)) return;
+            $baseNow = array_column(array_filter($list, fn($i) => in_array(self::BASE_IMAGE . ':current', (array)($i['RepoTags'] ?? []), true)), 'Id');
+            foreach ($list as $img) foreach ((array)($img['RepoTags'] ?? []) as $name) {
+                $dated = preg_match('#^' . preg_quote(self::IMAGE, '#') . ':\d{8}-\d{6}$#', $name) && $name !== $keep;
+                $oldBase = preg_match('#^' . preg_quote(self::BASE_IMAGE, '#') . ':[0-9a-f]{12}$#', $name) && !in_array($img['Id'] ?? '', $baseNow, true);
+                if ($dated || $oldBase) $this->docker('DELETE', '/images/' . rawurlencode($name));
+            }
+        } catch (\Throwable $e) { error_log('image cleanup: ' . $e->getMessage()); }
     }
 
     /** Back to the image before the last update. */
