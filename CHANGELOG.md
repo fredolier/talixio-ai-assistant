@@ -3,6 +3,25 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.67.1 (2026-11-30)
+
+The roadmap now has a backlog: everything explored, specified or promised and not built yet.
+
+- **Why:** you asked to track the features still to build, and to keep that list in mind with each new feature.
+- **What changed:**
+  - `docs/ROADMAP.md` gets three sections, each item with its source document:
+    - **Backlog: not built yet**, by area;
+    - **Open decisions (yours)**;
+    - **To check on a real setup**, from the CHANGELOG's *Not tried* lines.
+  - It was compiled from a pass over `docs/design/*.md`, `docs/audit/`, the CHANGELOG, and the code, which was
+    checked to confirm each item is really missing.
+  - Items still unsure are marked as such.
+  - The two stale steps of the autonomous pilot section are updated.
+  - `CLAUDE.md` asks every delivery to read the backlog first, and then to update it.
+- **Tested:** documentation only. Both suites pass.
+- **Not tried:** nothing else. The pass may have missed an idea that was only discussed in a conversation and never
+  written down.
+
 ## 1.67.0 (2026-11-30)
 
 Phase 3 of the pseudonymisation: the conversation and the activity log are now stored masked too, and the masked

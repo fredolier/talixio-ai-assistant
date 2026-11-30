@@ -2,6 +2,157 @@
 
 Features of Talixio, what is being built and what comes next. Kept up to date with each release.
 
+**How this file is used.** The **Backlog** below lists what was explored, specified or promised and is not built
+yet, with where it came from. Before each new feature, read it: build on what it records, and avoid redoing or
+contradicting an open item. With each delivery:
+- move what it completes to *Done (version)*;
+- add what it leaves for later (a "next phase", a "not built", a limit);
+- add every idea discussed and set aside.
+
+The **Open decisions** are yours. **To check on a real setup** lists what the tests could not prove.
+Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the CHANGELOG and the code.
+
+## Backlog: not built yet
+
+### Privacy and pseudonymisation (`docs/design/pseudonymisation.md`)
+- Done: 1.65.0 masking for the models, 1.66.0 "Mask the selection" in the rendered view, 1.67.0 conversation and
+  activity log stored masked, with highlights in chat.
+- **Phase 2, dictionaries:** INSEE first names, SIRENE and GLEIF companies (optional download); merge two values
+  into one.
+- **Phase 4, model-based detection** (PII Shield's GLiNER engine or a local Ollama model), at storage time only.
+- Pictures and scanned pages sent to a vision model are not masked.
+- Known limits (§10):
+  - a text that itself looks like a marker is shown with that marker's real value;
+  - a question made only of a masked name cites a less precise page.
+- Still stored real (masked only when sent): memory files, conversation summaries, message meta.
+
+### Library (`docs/design/bibliotheque.md`)
+- Regex-search results joining the main selection bar (they still have their own bar).
+- An agent's HTML page that needs its scripts (charts in JavaScript), opened with them in its own sandbox
+  (1.47.0: not built; 1.66.0 only added the selection script).
+- Knowledge freshness (audit 8.6, accepted in D10): "replaced by" links, dates in citations, contradictions
+  flagged.
+
+### Apps
+- **E.** Write actions with confirmation.
+- **F.** `talixio.ask()`.
+- **G.** Background watch with a threshold notification.
+- **H.** Read-only snapshot sharing. (Details under *Apps → Next* below.)
+
+### Pilot, fleet and agent board (`relay-retirement.md`, `pilotage.md`, `director-knowledge.md`)
+- **Per-agent quotas** ("agents may spend only X % of the quota per day"): needs each agent's consumption
+  reported. Today there is a daily cap on answers sent alone, but no per-agent tracking.
+- **Standing rules handed to the orchestrator** (step 5 of the autonomous pilot): partly covered by the deduced
+  rules (1.46.0).
+- **G5:** search, filters and grouping by machine on the agent board.
+- **G8:** check whether claude.ai cloud and Remote Control sessions can report to the board. Until it is checked,
+  they have no way to report.
+- **Step 7 of the relay retirement:** remove the 410 tombstones and the one-time relay cleanup code
+  (`src/Web.php`).
+- Board decisions grounded in the knowledge base (recall hits in the board prompt): to decide, then build.
+- Pilotage slice 7 leftovers:
+  - snooze a question;
+  - a one-line "next step for you" banner;
+  - what the pilot did alone versus what waits for you (unsure: the 1.49/1.51 board may cover part of it).
+- Voice in Pilotage: live transcription, "send on release" or read back (only record-then-transcribe exists).
+- The Director reads a project's dossier before starting agent work (`director-knowledge.md` §7).
+- Objectives: the "context commands and decision log" idea discussed for 1.60.0.
+- Board pairing token: rotation with a "last used" date (unsure).
+
+### Roles and the agent factory (`docs/design/agent-factory.md`)
+- Teams (`kind: team`, a saved set of roles).
+- Tier C, the disposable desktop environment (phase 5).
+- Raising a directive's priority actually slowing the others (today it is stored and shown only).
+- Hands-free "talk to the director" (send on silence).
+- A skill map (clusters, duplicates in red) and the Teams ▸ roles ▸ skills library level.
+- A "show individual workers" toggle on Activity.
+- A skill showing every role that uses it (unsure).
+
+### Orchestration and hub (`docs/design/orchestration.md`)
+- **Phase 3, the conductor on Claude Code's documented commands:** `--cloud`, `claude agents --json`, `logs`.
+  Local sessions are covered differently, by the agent board.
+- **Phase 6, "ask the company brain":** a hub turn scoped to its company knowledge base. Federation questions
+  (1.33.0) are person to person only.
+- One space linked to several hubs (the contractor case).
+- An audit log of each cross-edge message with the budget it carried (unsure whether it exists).
+
+### Federation (`docs/design/federation.md`)
+- More kinds of shares (a space's board, a document): today only the digest can be shared.
+- A per-message HMAC signature, needed only behind untrusted proxies.
+- Multi-hop forwarding: excluded by design. If it is ever added, it reuses the relay's envelope.
+
+### Models and budget
+- Forecast models marked *soon*: Granite TTM-r2, Toto, TiRex (`src/ModelCatalog.php`).
+- The Chronos-2 / TimesFM image, tried with real weights (audit 9.3).
+
+### Mail, calendar, contacts, channels
+- Audit 8.4 (D8): mail, calendar and contacts at the centre:
+  - follow-ups ("awaiting a reply", "promised by me");
+  - context per thread;
+  - meeting preparation from a person's card;
+  - easier own OAuth apps.
+- Discord, Slack, WhatsApp and Teams channels: only web, e-mail, Telegram and Signal exist.
+- Spoken replies (text to speech).
+
+### Quality and onboarding
+- Audit 8.3 (D7), answer quality:
+  - 👍/👎 and "wrong source" on chat answers (today only routine items are rated);
+  - a nightly replay of 50 questions.
+- Audit 8.7 (D10): a five-step first-run wizard, "a first useful briefing in 15 minutes", with provider and model
+  setup.
+
+### Interface (audit 5.4, 5.6, waiting for D9)
+- U17: one name per page (Utilisation/Activité, Fichiers/Bibliothèque, Calendrier/Agenda,
+  jobs/travaux/chantiers).
+- U30-U36:
+  - one tab component;
+  - one badge per Pilotage tab;
+  - a single mic button;
+  - the Library toolbar, the navigation and the Settings header;
+  - less wasted space.
+
+### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
+- 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.
+- 7.5: reproducible images, with pinned versions and checksums, and optional build failures made visible.
+- The agent board hook passes its token on `curl`'s command line (visible in the process list):
+  `deploy/agent-hook.sh`.
+- Q25: the silent `catch` blocks in app.js and the PHP `@` lines were never reviewed.
+- 4.5: the retention durations were chosen without you, and the Recall PHP fallback is capped at 20,000 vectors.
+- `php tests/run.php` redirected straight to a file loses its first lines (cause not found; piping works).
+- Internal: a bug hunt on the app.js lines no test runs (`MISSED=<file>`).
+
+## Open decisions (yours)
+- D9, page names (blocks U17 and U30-U36).
+- D6, the Pilotage target.
+- Signed commits for auto-update (it installs the branch as root).
+- Should project dossiers feed the library, or stay in Pilotage?
+- Agent factory §12:
+  - metric promotion (automatic or one click);
+  - map clustering;
+  - the library section's name;
+  - where teams live;
+  - status cadence;
+  - the voice default.
+- Hub (§10):
+  - may the curator approve low-risk assets alone?
+  - an explicit "new version of…" link, or the automatic supersede?
+- The monitoring routine waiting for a connector (audit 9.1).
+
+## To check on a real setup
+What the tests could not prove (the CHANGELOG's *Not tried* lines):
+- **Phones and browsers other than Chromium:** Safari and Firefox for the 1.62.0 layout and 1.66.0 selection.
+- **Pseudonymisation at scale:** the pass on thousands of messages (1.67.0); Telegram, e-mail and Signal end to
+  end.
+- **Real Claude Code sessions on your VM:**
+  - the listener, the hooks and auto mode (1.48.0-1.59.1);
+  - `claude -p --resume`;
+  - a skill run through `claude -p` (1.58.0);
+  - usage-limit messages.
+- **Real models:**
+  - mistral4-119b and gpt-oss-120b on AKI.IO, and a real outage there (1.47.1, 1.63.x, 1.64.0);
+  - the board's deduced rules and level descriptions (1.46.0, 1.52.0).
+- **Behind nginx or Apache:** the body size limit for large uploads (1.47.0).
+
 ## Library
 
 - Done (0.28.65): **Recent changes** — who changed which file and when (you, the assistant, a routine, the network
@@ -98,9 +249,9 @@ autonomous as it proves it understands you.
 4. **Done (1.27.0)**: **Learning**: before asking, the assistant **writes down what it expects you to answer, with a confidence**, then
    compares with your real answer. That gives an accuracy per ladder level, and similar past decisions are retrieved as
    precedents for new questions.
-5. **Done (1.27.0, standing rules still to come)**: **Graded autonomy**: per level, ask → decide and tell you afterwards once the accuracy is reliable → standing rules
+5. **Done (1.27.0; deduced rules 1.46.0; standing rules for the orchestrator still to come, see Backlog)**: **Graded autonomy**: per level, ask → decide and tell you afterwards once the accuracy is reliable → standing rules
    for the orchestrator. You can take it back at any time. A rule or decision that was corrected lowers the level again.
-6. **Constraints and priorities**: « the agents may spend only X % of the quota per day », an ordered list of priorities
+6. **Constraints and priorities** (priorities done; per-agent quotas in the Backlog): « the agents may spend only X % of the quota per day », an ordered list of priorities
    the assistant consults to arbitrate between agents. This needs the orchestrator to report each agent's consumption
    (a field in the roster); the assistant already refuses to dispatch when its own budget is exhausted.
 
