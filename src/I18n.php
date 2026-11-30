@@ -148,7 +148,7 @@ final class I18n
         'sent to the model as is' => 'envoyé tel quel au modèle', 'masked for the model' => 'masqué pour le modèle',
         'Select between 2 and 200 characters.' => 'Sélectionnez entre 2 et 200 caractères.', 'Select text on one line.' => 'Sélectionnez un texte sur une seule ligne.',
         'unknown type' => 'type inconnu', 'unknown policy' => 'choix inconnu', 'no such value' => 'valeur introuvable',
-        'Turn masking off and wait until every document is restored.' => 'Désactivez le masquage et attendez que tous les documents soient restaurés.',
+        'Turn masking off and wait until every document and message is restored.' => 'Désactivez le masquage et attendez que tous les documents et messages soient restaurés.',
         'Masking is set in the server configuration (TALIXIO_PII): change it there.' => 'Le masquage est défini dans la configuration du serveur (TALIXIO_PII) : changez-le là.',
         'Stop it first.' => 'Arrêtez-le d’abord.',
         'Fleet: autonomy raised' => 'Flotte : autonomie augmentée',

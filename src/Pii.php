@@ -500,10 +500,7 @@ final class Pii
         $s = $this->app->store;
         $on = $this->enabled();
         $rows = $s->q("SELECT id, text FROM files WHERE pii = ? AND status = 'ready' AND text IS NOT NULL AND text != '' ORDER BY id LIMIT $max", [$on ? 0 : 1])->fetchAll();
-        if (!$rows) {
-            if (!$on) return 0;
-            return 0;
-        }
+        if (!$rows) return $this->tickRows($max * 5); // then the conversation and the activity log (short rows: more at a time)
         $this->reload();
         $files = $this->app->files();
         foreach ($rows as $r) {
@@ -524,7 +521,8 @@ final class Pii
         $on = $this->enabled();
         $total = (int)$s->q("SELECT COUNT(*) FROM files WHERE status = 'ready' AND text IS NOT NULL AND text != ''")->fetchColumn();
         $left = (int)$s->q("SELECT COUNT(*) FROM files WHERE pii = ? AND status = 'ready' AND text IS NOT NULL AND text != ''", [$on ? 0 : 1])->fetchColumn();
-        return ['on' => $on, 'forced' => $this->forced(), 'total' => $total, 'left' => $left, 'doing' => $left === 0 ? '' : ($on ? 'masking' : 'restoring')];
+        $rows = (int)$s->q('SELECT (SELECT COUNT(*) FROM messages WHERE pii = ?) + (SELECT COUNT(*) FROM tool_log WHERE pii = ?)', [$on ? 0 : 1, $on ? 0 : 1])->fetchColumn();
+        return ['on' => $on, 'forced' => $this->forced(), 'total' => $total, 'left' => $left, 'rows_left' => $rows, 'doing' => $left + $rows === 0 ? '' : ($on ? 'masking' : 'restoring')];
     }
 
     /** A library file read for the model or the worker: masked if the switch is on and the pass hasn't reached it yet. */
@@ -536,17 +534,77 @@ final class Pii
         return [$this->maskStored($text, $file), 1];
     }
 
+    /**
+     * 1.67.0: a chat message or a tool result as Talixio keeps it: masked when the switch is on. Returns [text, 1 masked | 0 real].
+     * From the real text (a tool result can quote the masked library), so masking twice changes nothing.
+     */
+    public function storeRow(string $text, bool $fresh = true): array
+    {
+        $this->schema();
+        if (!$this->enabled()) return [$text, 0];
+        if (trim($text) === '') return [$text, 1];
+        if ($fresh) $this->reload(); // values added or changed by another process (the web app while the worker runs)
+        return [$this->mask($this->restore($text)), 1];
+    }
+
+    /** The string values of tool arguments as kept (1.67.0), masked one by one so the JSON stays valid. */
+    public function storeArgs(array $args): array
+    {
+        if (!$this->enabled()) return [$args, 0];
+        $this->reload();
+        array_walk_recursive($args, function (&$v) { if (is_string($v)) $v = $this->storeRow($v, false)[0]; });
+        return [$args, 1];
+    }
+
+    /** Tool arguments kept as JSON, with their real values (a value masked by hand can hold a quote: restored after decoding). */
+    public function realArgs(string $json): string
+    {
+        if (!preg_match('/(?:' . self::T . ')_\d/', $json)) return $json;
+        $a = json_decode($json, true);
+        if (!is_array($a)) return $this->restore($json);
+        array_walk_recursive($a, function (&$v) { if (is_string($v)) $v = $this->restore($v); });
+        return (string)json_encode($a, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /** Masks (switch on) or restores (switch off) a batch of chat messages and tool results (1.67.0). */
+    private function tickRows(int $max): int
+    {
+        $s = $this->app->store; $on = $this->enabled(); $want = $on ? 0 : 1; $n = 0;
+        $this->reload();
+        foreach ($s->q("SELECT id, role, channel, content, ts, space FROM messages WHERE pii = ? ORDER BY id LIMIT $max", [$want])->fetchAll() as $m) {
+            $real = $this->restore((string)$m['content']);
+            $new = $on ? $this->mask($real) : $real;
+            $s->q('UPDATE messages SET content = ?, pii = ? WHERE id = ?', [$new, $on ? 1 : 0, (int)$m['id']]);
+            if ($new !== $m['content']) { $s->deleteDocs(['message'], (int)$m['id']); $s->indexMessage((int)$m['id'], (string)$m['role'], (string)$m['channel'], $new, (int)$m['ts'], (int)$m['space']); }
+            $n++;
+        }
+        if ($n >= $max) return $n;
+        foreach ($s->q('SELECT id, args, result FROM tool_log WHERE pii = ? ORDER BY id LIMIT ' . ($max - $n), [$want])->fetchAll() as $t) {
+            $args = json_decode($this->realArgs((string)$t['args']), true);
+            $result = $this->restore((string)$t['result']);
+            if ($on) { $result = $this->mask($result); if (is_array($args)) array_walk_recursive($args, function (&$v) { if (is_string($v)) $v = $this->mask($v); }); }
+            $s->q('UPDATE tool_log SET args = ?, result = ?, pii = ? WHERE id = ?',
+                [is_array($args) ? json_encode($args, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : $t['args'], $result, $on ? 1 : 0, (int)$t['id']]);
+            $n++;
+        }
+        return $n;
+    }
+
     private static function unread(string $t): bool { return str_starts_with($t, '(could not read') || str_starts_with($t, '(No text found'); }
 
     /** Files containing this form, to be masked again (a value added, a value marked not personal). */
     private function redo(array $forms): int
     {
         $this->schema();
+        if (!$this->enabled()) return 0; // switched off, the pass restores everything: a row marked to redo would be skipped and stay masked
         $n = 0;
         foreach ($forms as $f) {
             if ($f === '') continue;
             $n += $this->app->store->q("UPDATE files SET pii = 0 WHERE pii = 1 AND (text LIKE ? ESCAPE '\\' OR text LIKE ? ESCAPE '\\')",
                 ['%' . addcslashes($f, '%_\\') . '%', '%' . addcslashes($this->placeholderOf($f) ?? "\0", '%_\\') . '%'])->rowCount();
+            foreach (['messages' => 'content', 'tool_log' => 'result'] as $t => $c) // 1.67.0: the conversation and the activity log too (not counted: the count is of documents)
+                $this->app->store->q("UPDATE $t SET pii = 0 WHERE pii = 1 AND ($c LIKE ? ESCAPE '\\' OR $c LIKE ? ESCAPE '\\')",
+                    ['%' . addcslashes($f, '%_\\') . '%', '%' . addcslashes($this->placeholderOf($f) ?? "\0", '%_\\') . '%']);
         }
         return $n;
     }
@@ -664,7 +722,7 @@ final class Pii
     /** Empties the tables: only once every file holds its real text again (the switch is off and the pass is done). */
     public function forget(): int
     {
-        if ($this->enabled() || $this->progress()['left'] > 0) throw new \InvalidArgumentException('Turn masking off and wait until every document is restored.');
+        if ($this->enabled() || ($p = $this->progress())['left'] + $p['rows_left'] > 0) throw new \InvalidArgumentException('Turn masking off and wait until every document and message is restored.');
         $n = (int)$this->app->store->q('SELECT COUNT(*) FROM pii_entities')->fetchColumn();
         $this->app->store->db->exec('DELETE FROM pii_forms; DELETE FROM pii_entities; DELETE FROM pii_doc_forms;');
         $this->reload();
@@ -707,6 +765,14 @@ final class Pii
     {
         $pv = $this->app->privacy();
         return Privacy::LEVELS[max(Privacy::rank($pv->folderLevel((string)$f['folder'])), Privacy::rank($pv->effective()))];
+    }
+
+    /** 1.67.0: the values masked in a stored chat message, for its highlights (placeholders without < >: the web answer would restore them). */
+    public function rowMarks(string $masked, int $space): array
+    {
+        if (!$this->hasAny()) return [];
+        return array_map(fn($m) => ['form' => $m['form'], 'type' => $m['type'], 'placeholder' => trim($m['placeholder'], '<>'), 'sent' => $m['sent']],
+            $this->marks($masked, $this->app->privacy()->spaceLevel($space)));
     }
 
     /** The values masked in a file, for the highlights and the "Masked data" panel of the viewer. */

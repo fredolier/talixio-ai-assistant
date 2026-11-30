@@ -161,6 +161,8 @@ final class Store
         $this->db->exec('CREATE TABLE IF NOT EXISTS egress(id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, service TEXT NOT NULL, purpose TEXT NOT NULL, bytes INTEGER NOT NULL,
                 space INTEGER NOT NULL DEFAULT 0, level TEXT NOT NULL, blocked INTEGER NOT NULL DEFAULT 0);
             CREATE INDEX IF NOT EXISTS egress_ts ON egress(ts);');
+        $this->addColumn('messages', 'pii', 'INTEGER NOT NULL DEFAULT 0'); // 1.67.0: 1 = stored masked (Pii), the pass masks or restores the others
+        $this->addColumn('tool_log', 'pii', 'INTEGER NOT NULL DEFAULT 0');
         if ($this->addColumn('tool_log', 'job_id', 'INTEGER')) $this->db->exec('CREATE INDEX IF NOT EXISTS tool_log_job ON tool_log(job_id) WHERE job_id IS NOT NULL');
         $this->addColumn('usage', 'tier', "TEXT NOT NULL DEFAULT ''");
         $this->addColumn('usage', 'job_id', 'INTEGER');
@@ -256,16 +258,61 @@ final class Store
     // --- messages (one conversation thread shared by every channel) ---
     public function addMessage(string $role, string $channel, string $content, ?array $meta = null, array $files = [], int $space = 0): int
     {
-        $this->q('INSERT INTO messages(role,channel,content,ts,meta,files,space) VALUES(?,?,?,?,?,?,?)',
-            [$role, $channel, $content, time(), $meta ? json_encode($meta) : null, $files ? json_encode(array_values(array_map('intval', $files))) : null, $space]);
+        [$stored, $masked] = $this->shield($content); // 1.67.0: personal data kept as placeholders (Pii), restored when read
+        $this->q('INSERT INTO messages(role,channel,content,ts,meta,files,space,pii) VALUES(?,?,?,?,?,?,?,?)',
+            [$role, $channel, $stored, time(), $meta ? json_encode($meta) : null, $files ? json_encode(array_values(array_map('intval', $files))) : null, $space, $masked]);
         $id = (int)$this->db->lastInsertId();
+        $this->indexMessage($id, $role, $channel, $stored, null, $space);
+        return $id;
+    }
+
+    /** The search entry of a message, from its text as stored. */
+    public function indexMessage(int $id, string $role, string $channel, string $content, ?int $ts, int $space): void
+    {
         [$label, $text] = match (true) { // index what was said, without our internal instructions
             $channel === 'job' && $role === 'user' => ['job report', preg_replace('/^\[[^\]]*\]\s*/', '', $content)],
             $channel === 'schedule' && $role === 'user' => ['scheduled task', preg_replace('/^\[[^\]]*\]\s*/', '', $content)],
             default => ["$role via $channel", $content],
         };
-        $this->addDoc('message', $id, $label, (string)$text, null, $space);
-        return $id;
+        $this->addDoc('message', $id, $label, (string)$text, $ts, $space);
+    }
+
+    /** Set by App: the pseudonymisation (1.67.0). Messages and tool results are stored masked when it is on. */
+    public ?\Closure $pii = null;
+
+    /** A text as kept: [text, 1 masked | 0 real]. Masking never stops a message from being saved. */
+    public function shield(string $text): array
+    {
+        if (!$this->pii) return [$text, 0];
+        try { return ($this->pii)()->storeRow($text); } catch (\Throwable $e) { Log::warn("pii: storing a message: {$e->getMessage()}"); return [$text, 0]; }
+    }
+
+    /** A stored text with its real values. */
+    public function real(string $text): string
+    {
+        if (!$this->pii || $text === '') return $text;
+        try { return ($this->pii)()->restore($text); } catch (\Throwable $e) { Log::warn("pii: restoring a message: {$e->getMessage()}"); return $text; }
+    }
+
+    /** Stored tool arguments (JSON) with their real values. */
+    public function realArgs(string $json): string
+    {
+        if (!$this->pii) return $json;
+        try { return ($this->pii)()->realArgs($json); } catch (\Throwable) { return $json; }
+    }
+
+    /** Rows of messages or tool_log with their real text (the columns given that are present). */
+    public function realRows(array $rows, bool $marks = false): array
+    {
+        if (!$this->pii) return $rows;
+        foreach ($rows as &$r) {
+            if ($marks && isset($r['content']) && is_string($r['content']) && str_contains($r['content'], '_')) { // the chat's highlights (1.67.0)
+                try { if ($mk = ($this->pii)()->rowMarks($r['content'], (int)($r['space'] ?? 0))) $r['pii_marks'] = $mk; } catch (\Throwable) {}
+            }
+            foreach (['content', 'result'] as $c) if (isset($r[$c]) && is_string($r[$c])) $r[$c] = $this->real($r[$c]);
+            if (isset($r['args']) && is_string($r['args'])) $r['args'] = $this->realArgs($r['args']);
+        }
+        return $rows;
     }
 
     /** Remove messages (the last turn, to retry or edit it) and their search entries. */
@@ -283,15 +330,15 @@ final class Store
     public function messagesAfter(int $after, int $limit = 200, ?int $space = 0): array
     {
         [$w, $a] = $space === null ? ['1=1', []] : ['space = ?', [$space]];
-        return $this->withFiles($after <= 0
+        return $this->withFiles($this->realRows($after <= 0
             ? array_reverse($this->q("SELECT * FROM messages WHERE $w ORDER BY id DESC LIMIT ?", [...$a, $limit])->fetchAll())
-            : $this->q("SELECT * FROM messages WHERE $w AND id > ? ORDER BY id LIMIT ?", [...$a, $after, $limit])->fetchAll());
+            : $this->q("SELECT * FROM messages WHERE $w AND id > ? ORDER BY id LIMIT ?", [...$a, $after, $limit])->fetchAll(), true));
     }
 
     /** Earlier messages, for scrolling back (oldest first). */
     public function messagesBefore(int $before, int $limit = 100, int $space = 0): array
     {
-        return $this->withFiles(array_reverse($this->q('SELECT * FROM messages WHERE space = ? AND id < ? ORDER BY id DESC LIMIT ?', [$space, $before, $limit])->fetchAll()));
+        return $this->withFiles($this->realRows(array_reverse($this->q('SELECT * FROM messages WHERE space = ? AND id < ? ORDER BY id DESC LIMIT ?', [$space, $before, $limit])->fetchAll()), true));
     }
 
     private function withFiles(array $rows): array
@@ -366,7 +413,7 @@ final class Store
      */
     public function history(int $limit, ?int &$oldestId = null, int $maxChars = 0, int $space = 0): array
     {
-        $rows = array_reverse($this->q('SELECT id, role, content FROM messages WHERE space = ? ORDER BY id DESC LIMIT ?', [$space, $limit])->fetchAll());
+        $rows = $this->realRows(array_reverse($this->q('SELECT id, role, content FROM messages WHERE space = ? ORDER BY id DESC LIMIT ?', [$space, $limit])->fetchAll()));
         if ($maxChars > 0 && $rows) {
             $keep = 6; $n = count($rows);
             $upto = (int)$this->get(self::summarizedKey($space), '0');
@@ -500,12 +547,17 @@ final class Store
     // --- audit and usage ---
     public function logTool(string $tool, array $args, string $result, ?int $jobId = null): void
     {
-        $this->q('INSERT INTO tool_log(ts,tool,args,result,job_id) VALUES(?,?,?,?,?)',
-            [time(), $tool, json_encode($args, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), mb_substr($result, 0, 2000), $jobId]);
+        $result = mb_substr($result, 0, 2000); $masked = 0;
+        if ($this->pii) { // 1.67.0: kept masked, like the conversation
+            try { $p = ($this->pii)(); [$args, $masked] = $p->storeArgs($args); if ($masked) $result = $p->storeRow($result, false)[0]; }
+            catch (\Throwable $e) { Log::warn("pii: storing a tool step: {$e->getMessage()}"); $masked = 0; }
+        }
+        $this->q('INSERT INTO tool_log(ts,tool,args,result,job_id,pii) VALUES(?,?,?,?,?,?)',
+            [time(), $tool, json_encode($args, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $result, $jobId, $masked]);
     }
 
     /** The tool steps a background job took, oldest first. */
-    public function jobSteps(int $jobId): array { return $this->q('SELECT tool, args, result FROM tool_log WHERE job_id = ? ORDER BY id', [$jobId])->fetchAll(); }
+    public function jobSteps(int $jobId): array { return $this->realRows($this->q('SELECT tool, args, result FROM tool_log WHERE job_id = ? ORDER BY id', [$jobId])->fetchAll()); }
 
     /** 1.64.0: a model problem in a chat, kept (the last 500) for Activity → Model problems. */
     public function addIncident(int $space, string $model, string $tier, string $kind, string $detail, string $outcome, string $by = ''): void
@@ -516,7 +568,7 @@ final class Store
 
     public function incidents(int $limit = 50): array { return $this->q('SELECT * FROM model_incidents ORDER BY id DESC LIMIT ?', [$limit])->fetchAll(); }
 
-    public function toolLog(int $limit = 100): array { return $this->q('SELECT * FROM tool_log ORDER BY id DESC LIMIT ?', [$limit])->fetchAll(); }
+    public function toolLog(int $limit = 100): array { return $this->realRows($this->q('SELECT * FROM tool_log ORDER BY id DESC LIMIT ?', [$limit])->fetchAll()); }
 
     public function addUsage(array $u, ?float $cost, string $source, string $tier, ?int $jobId, string $account = ''): void
     {

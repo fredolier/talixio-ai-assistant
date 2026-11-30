@@ -51,7 +51,7 @@ final class Summarizer
         $sent = $this->batch($force)->meta($key); // a stretch already sent to the batch API: the same messages
         $cut = $sent !== null ? (int)($sent['to'] ?? 0) : (int)($store->q('SELECT id FROM messages WHERE space = ? ORDER BY id DESC LIMIT 1 OFFSET ?', [$space, self::KEEP_RECENT])->fetchColumn() ?: 0);
         $idle = (int)$last['ts'] <= $now - $idleSeconds;
-        $rows = $store->q('SELECT * FROM messages WHERE space = ? AND id > ? AND id <= ? ORDER BY id LIMIT 120', [$space, $from, $cut])->fetchAll();
+        $rows = $store->realRows($store->q('SELECT * FROM messages WHERE space = ? AND id > ? AND id <= ? ORDER BY id LIMIT 120', [$space, $from, $cut])->fetchAll()); // the model call masks them again
         if (!$rows) { if ($sent !== null) $this->batch($force)->drop($key); return false; }
         if ($sent === null && !$force && count($rows) < $minMessages && !($idle && count($rows) >= 4)) return false;
         $transcript = '';

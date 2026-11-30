@@ -634,7 +634,7 @@ final class Agent
     {
         $c = $this->app->cfg;
         if (!$c->learn || $this->app->budget()->status()['state'] !== 'ok') return;
-        $steps = $this->app->store->q("SELECT tool, args FROM tool_log WHERE id > ? AND tool NOT LIKE 'skill_%' ORDER BY id", [$toolsBefore])->fetchAll();
+        $steps = $this->app->store->realRows($this->app->store->q("SELECT tool, args FROM tool_log WHERE id > ? AND tool NOT LIKE 'skill_%' ORDER BY id", [$toolsBefore])->fetchAll());
         if (count($steps) < $c->learnMinSteps) return;
         $used = $this->app->store->q("SELECT COUNT(*) FROM tool_log WHERE id > ? AND tool = 'skill_read'", [$toolsBefore])->fetchColumn();
         $trace = implode("\n", array_map(fn($s) => "- {$s['tool']} " . mb_substr($s['args'], 0, 200), $steps));

@@ -3681,6 +3681,8 @@ window.I18N.fr = {
   "Masking: {done} / {total} documents": "Masquage : {done} / {total} documents",
   "Restoring the real values: {done} / {total} documents": "Remise des vraies valeurs : {done} / {total} documents",
   "Every document is masked ({total}).": "Tous les documents sont masqués ({total}).",
+  "Masking the conversation and the activity log: {n} left": "Masquage de la conversation et du journal d’activité : {n} restants",
+  "Restoring the conversation and the activity log: {n} left": "Restauration de la conversation et du journal d’activité : {n} restants",
   "always sent": "toujours envoyées",
   "Off: documents hold their real values.": "Désactivé : les documents gardent leurs vraies valeurs.",
   "(set in the server configuration)": "(défini dans la configuration du serveur)",

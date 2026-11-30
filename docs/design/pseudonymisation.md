@@ -63,7 +63,9 @@ files.pii                                                     0/1: is files.text
 | Model answers, streamed text, tool-call events | **Restored** (lenient: `PERSON_12`, `[PERSON_12]` too) |
 | Tool arguments | **Restored before the tool runs** (approvals show real values) — except tools that send them to the web (below) |
 | Every JSON answer of the web app | **Restored** (safety net: no screen shows a placeholder) |
-| Chat history, memory stored | Real (phase 3: masked at storage) |
+| Chat messages (`messages.content`) and their search entries | **Stored masked** since 1.67.0 (`messages.pii = 1`); `Store` restores them in `messagesAfter/Before`, `history`, `realRows` (search, undo, summaries, space export) |
+| Tool steps (`tool_log.args`, `tool_log.result`) | **Stored masked** since 1.67.0 (`tool_log.pii = 1`; each string argument masked on its own, so the JSON stays valid); restored in `toolLog`, `jobSteps`, `realRows` |
+| Memory files (`workspace/*.md`), summaries, message `meta` | Real (memory files are edited by hand; meta holds model names, levels, links read) |
 
 Claude Code (CLI provider): the prompt is built from what `complete()` receives, so it is masked; its tools run in
 `talixio mcp`, which gets `TALIXIO_PII_SHIELD=1` and applies the same tool hook.
@@ -103,6 +105,13 @@ are kept when off (switching on again reuses placeholders and choices); "Forget 
 once everything is restored. Adding a value or marking one *not personal data* sets `pii = 0` on the files that
 contain it so the next ticks redo them.
 
+1.67.0: once every file is done, the same tick handles up to 200 chat messages and tool steps (`messages.pii`,
+`tool_log.pii`); a message's search entry is rebuilt from its new text (its vectors are dropped and computed
+again). Adding a value marks the messages and steps that hold it too. "Forget" waits for these rows as well
+(`progress().rows_left`). A change made while masking is off marks nothing to redo: the off-pass would skip it.
+A space moved to another assistant carries the real text and is masked again with the receiving assistant's
+placeholders.
+
 ## 8. UI (phase 1)
 
 - **Privacy page → Masked data**: the switch, the pass's progress, counts by type, the table (real value, type,
@@ -112,11 +121,15 @@ contain it so the next ticks redo them.
   document lists its values with their policy. **Mask the selection** (in the rendered view, Edit or Text only; since 1.66.0 the rendered view's frame runs one script, allowed by its hash, that posts the selected text: see §6): type +
   scope (everywhere / only this document). **As the model sees it** shows the text sent.
 
+- **Chat** (1.67.0): `GET /api/messages` rows carry `pii_marks` (form, type, placeholder without `< >`, sent);
+  `piiMarkNodes()` wraps the forms in the rendered bubble (not in code), same colours and tooltip.
+
 ## 9. Phases
 
 1. (1.65.0) all of the above.
 2. Dictionaries: INSEE first names, SIRENE and GLEIF companies (optional download); merge two values.
-3. Chat, memory and tool results masked at storage; highlighting in chat answers.
+3. (1.67.0) Chat and tool results masked at storage; highlighting in chat messages. Memory files stay real on
+   disk (the user edits them) and are masked when sent.
 4. Model-based detection (PII Shield's GLiNER engine or a local Ollama model), at storage time only.
 
 ## 10. Known limits of phase 1

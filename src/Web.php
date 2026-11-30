@@ -1149,8 +1149,12 @@ final class Web
         $q = trim($q);
         if (mb_strlen($q) < 2) return [];
         $s = $this->app->store; $out = [];
-        $like = '%' . addcslashes($q, '%_\\') . '%';
-        foreach ($s->q("SELECT id, role, channel, content, ts FROM messages WHERE space = ? AND content LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 40", [$space, $like])->fetchAll() as $r) {
+        $likes = ['%' . addcslashes($q, '%_\\') . '%'];
+        [, $masked] = $this->app->pii()->searchTerms($q); // 1.67.0: messages are stored masked: a known value is found by its placeholder (any variant)
+        if ($masked !== $q) $likes[] = '%' . preg_replace('/<([A-Z]+)\\\\_(\d+)>/', '<$1\\\\_$2%', addcslashes($masked, '%_\\')) . '%';
+        $where = implode(' OR ', array_fill(0, count($likes), "content LIKE ? ESCAPE '\\'"));
+        foreach ($s->realRows($s->q("SELECT id, role, channel, content, ts FROM messages WHERE space = ? AND ($where) ORDER BY id DESC LIMIT 80", [$space, ...$likes])->fetchAll()) as $r) {
+            if (count($out) >= 40 || mb_stripos($r['content'], $q) === false) continue;
             $out[(int)$r['id']] = ['id' => (int)$r['id'], 'role' => $r['role'], 'channel' => $r['channel'], 'ts' => (int)$r['ts'], 'snippet' => self::snippet($r['content'], $q), 'exact' => true];
         }
         if (count($out) < 40) {
@@ -1158,6 +1162,7 @@ final class Web
                 foreach (Privacy::forPerson(fn() => $this->app->recall()->search($q, 20, PHP_INT_MAX, ['message'], null, $space, $meaning)) as $h) {
                     $id = (int)$h['ref'];
                     if (isset($out[$id]) || !($r = $s->q('SELECT id, role, channel, content, ts FROM messages WHERE id = ?', [$id])->fetch())) continue;
+                    $r = $s->realRows([$r])[0];
                     $out[$id] = ['id' => $id, 'role' => $r['role'], 'channel' => $r['channel'], 'ts' => (int)$r['ts'], 'snippet' => self::snippet($r['content'], $q), 'exact' => false];
                 }
             } catch (\Throwable $e) { Log::warn("message search: {$e->getMessage()}"); }
@@ -1182,6 +1187,7 @@ final class Web
     {
         $s = $this->app->store;
         $msg = $s->q('SELECT * FROM messages WHERE id = ?', [$id])->fetch();
+        if ($msg) $msg = $s->realRows([$msg])[0];
         if (!$msg || $msg['role'] !== 'user') $this->fail(404, 'No such message.');
         $after = $s->q('SELECT id, role, channel FROM messages WHERE id > ? AND space = ? ORDER BY id', [$id, (int)$msg['space']])->fetchAll();
         foreach ($after as $a) if ($a['role'] !== 'assistant' || $a['channel'] !== $msg['channel']) $this->fail(409, 'Only the latest message can be changed.');
