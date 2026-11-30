@@ -1498,6 +1498,30 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
       (await page.evaluate(() => location.hash)) === '#privacy');
     await page.evaluate(() => { try { saveTheme({ ...themePref(), mode: '' }); } catch {} }); // leave the theme as later flows expect
   },
+  async pii({ page, check }) {
+    // 1.65.0: personal data masked for the models, real on screen, listed on the Privacy page
+    const id = await page.evaluate(async () => {
+      const r = await (await fetch('api/library/note', { method: 'POST', headers: { 'X-Talixio': '1', 'content-type': 'application/json' },
+        body: JSON.stringify({ folder: '/Inbox', name: 'pii-flow.md', content: 'Rendez-vous avec Mme Bérénice Quillard demain.\n\nÉcrire à bq.flow@exemple.fr.\n' }) })).json();
+      return r.file?.id || r.id;
+    });
+    await go(page, 'chat'); // a flow before may have left the page on #privacy: the hash must change to load it again
+    await go(page, 'privacy');
+    await page.waitForSelector('#pii-table tbody tr', { timeout: 10000 });
+    const table = await page.textContent('#pii-table');
+    check('pii: the Privacy page lists the masked values with their marker', table.includes('Bérénice Quillard') && /PERSON_\d+/.test(table) && table.includes('bq.flow@exemple.fr'));
+    await go(page, 'library');
+    await page.evaluate(id => openFile(id), id);
+    await page.waitForSelector('#viewer-pii', { timeout: 10000 });
+    await page.evaluate(() => { document.querySelector('#viewer-pii').open = true; });
+    check('pii: the document shows its masked values, with their real text', await page.evaluate(() =>
+      [...document.querySelectorAll('#viewer-pii mark.pii')].some(m => m.textContent === 'Bérénice Quillard')));
+    await page.click('#pii-model');
+    await page.waitForSelector('#pii-model-text:not([hidden])', { timeout: 6000 });
+    const seen = await page.textContent('#pii-model-text');
+    check('pii: "As the model sees it" shows markers instead of the name and the address', /PERSON_\d+/.test(seen) && !seen.includes('Quillard') && !seen.includes('bq.flow@'));
+    await page.evaluate(async id => { await fetch(`api/files/${id}/delete`, { method: 'POST', headers: { 'X-Talixio': '1', 'content-type': 'application/json' }, body: '{}' }); closeViewer(); }, id);
+  },
   async mobile({ page, check }) {
     await page.setViewportSize({ width: 400, height: 800 });
     for (const v of ['chat', 'pilotage', 'library', 'board', 'settings']) {

@@ -3,6 +3,67 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.65.0 (2026-11-30)
+
+Personal data is masked before it reaches an AI model: names, companies, e-mail addresses, phones, IBANs and other
+identifiers become markers such as `PERSON_12`, and you always see the real values. Phase 1 of
+`docs/design/pseudonymisation.md`.
+
+- **Why:** you asked that what Talixio sends to a provider hold as little personal data as possible, masked where it
+  is stored, put back where it is shown, with one marker per value for the whole server, a choice per value, a way to
+  turn it off and on again, and a view of what is masked.
+- **What changed:**
+  - **Detection** (rules and what Talixio already knows; no model): e-mails, French and international phones, IBAN
+    (mod 97), card numbers (Luhn), social security numbers (key), SIREN/SIRET, French street addresses; people after a
+    civility (M., Mme, Me, Dr…), a common first name and a surname, the name before an e-mail address, your contacts;
+    companies with their legal form (SAS, SARL, GmbH, Ltd…) or after "société / entreprise / cabinet". A surname or
+    short company name found with its full form is the same value (`PERSON_12a` gives back exactly "Dupont"). Nothing
+    in a web address is masked; a "never mask" list (Claude Code, Talixio…) is editable.
+  - **One marker per value, for good:** new tables `pii_entities`, `pii_forms`, `pii_doc_forms`; uniqueness is kept by
+    the database, so the web app and the worker cannot give one value two markers.
+  - **Stored masked:** the text Talixio keeps of library documents (`files.text`) and its search passages hold the
+    markers (`files.pii = 1`). Original files, previews, downloads and shares are untouched. A search for a name still
+    finds its documents; the search engine and the knowledge graph read the real text.
+  - **Every model call masked:** a wrapper around every provider (including Claude Code, whose tools run in
+    `talixio mcp` with the same hook) masks the instructions, the conversation, the documents and the tool results,
+    and restores the answer, the streamed text and the tool calls. A model on this server (Ollama) gets the real
+    values. Every JSON answer of the web app is restored too, as a safety net.
+  - **Policy per value:** Default, Always send, Always mask, Not personal data. Default masks everything except company
+    names in Internal spaces.
+  - **Security:** web searches, web pages, the browser and the legal databases never receive a masked value; the call
+    is refused and the model is told why (a page could otherwise make it put a marker in an address and get the real
+    value sent out). Other tools get the real values; those that ask your approval show them.
+  - **Reversible:** Privacy → Masked data → Mask personal data. Off puts the real values back in every stored text, on
+    masks them again with the same markers; the worker does it a few dozen documents a minute and the page shows the
+    progress. `TALIXIO_PII=0/1` overrides the switch. "Forget the masked values" empties the table once all is restored.
+  - **Privacy page → Masked data:** the switch, the progress, counts, the table of values (real value, type, marker,
+    other forms, documents, source, choice), search, type filter, "+ Add", the never-mask list.
+  - **Library viewer:** masked values highlighted (yellow: masked; blue dotted: sent as is) in the note view and Text
+    only; a **Masked data** panel lists them with their choice; **Mask the selection** (from Edit or Text only:
+    everywhere or only in this document); **As the model sees it** shows the text sent.
+  - FAQ: new page *Privacy → Masked personal data* / *Confidentialité → Données personnelles masquées*.
+- **Tested:** `tests/more/pii.php` (63 checks: byte-exact round trip, look-alike markers escaped, detection and
+  validators, one marker per value, policies, the web-tool refusal, provider masking of prompt, stream and tool
+  results, storage, search, highlights, model view, manual add everywhere / in one document, Not personal data,
+  switching off and on, the env override, two processes sharing the table). With `src/Tools.php`, `src/Files.php` and `src/Recall.php` put back to
+  1.64.0 it reports 6 failures (tool results not masked, text not stored masked, no marks); the remaining checks
+  need the new `Pii` class and cannot run without it. Found while testing and fixed in this release: the worker, which
+  runs for hours, kept its first copy of the table, so a value added or set to *Always mask* from the web app after
+  it started was not applied in its model calls, and a marker made by the web app was not restored there (the
+  model calls and the stored texts now reload it); and "Facturer Acme Industrie SAS" made a new company out of the
+  verb and the known one. The four checks for these fail with those fixes taken out and pass with them. New browser flow `pii` (Privacy table, viewer marks, model
+  view): with `web/public/app.js` put back to 1.64.0 it fails; with the change it passes. Both suites pass. The
+  Privacy section and the viewer were checked on screen with a sample meeting note.
+  **Test adapted:** the knowledge-graph test marked the earlier files as already read with the hash of their stored
+  text; the graph now hashes the real text (so masking a document does not make the graph read it again), and the
+  test hashes the same way.
+- **Not tried / limits:** conversations and memory are still stored with real values (masked when sent; phase 3).
+  Pictures and scanned pages sent to vision models are not masked. A name the rules do not recognise is sent as is
+  until you mask it. A text that already contains something written exactly like a marker shows that marker's real
+  value. Page citations of long passages may be less precise when the question is only a masked name. This lowers
+  what a provider sees; it does not relax the confidentiality levels. Not tried with a real provider key here (the
+  tests use a recording provider).
+
 ## 1.64.0 (2026-11-28)
 
 When a model breaks in a chat, another model takes over, and every such problem is listed in Activity and costs →

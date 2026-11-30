@@ -1073,7 +1073,7 @@ final class Tools
 
     /** What tools run in a separate process (Claude Code's MCP server) must know: the space of this turn, and whether we are in the worker. */
     public function env(): array { return ['TALIXIO_SPACE' => (string)$this->app->space, 'TALIXIO_IN_WORKER' => App::$inWorker ? '1' : '0', 'TALIXIO_JOB' => (string)($this->app->jobId ?? ''),
-        'TALIXIO_CONFINE' => Privacy::$confine, 'TALIXIO_ROUTINE' => (string)$this->app->routine]; } // the routine running: what you let it do (Routines::allows) // answering another person's assistant: the same folder limit there
+        'TALIXIO_CONFINE' => Privacy::$confine, 'TALIXIO_ROUTINE' => (string)$this->app->routine] + ($this->shield !== null ? ['TALIXIO_PII_SHIELD' => '1'] : []); } // pseudonymisation: the CLI's tools mask their results too // the routine running: what you let it do (Routines::allows) // answering another person's assistant: the same folder limit there
 
     /** A copy for one answer: repeated calls are counted from zero. */
     public function forAnswer(): self
@@ -1304,7 +1304,24 @@ final class Tools
     }
 
     /** Called by the model. Sensitive tools become approval requests. */
+    /** Set by ShieldedProvider while a model runs (pseudonymisation): arguments restored, results masked for it. */
+    public ?array $shield = null;
+
     public function run(string $name, array $args): string
+    {
+        if ($this->shield === null) return $this->runInner($name, $args);
+        $pii = $this->app->pii();
+        $level = $this->app->privacy()->effective();
+        $local = (bool)($this->shield['local'] ?? false);
+        $args = $pii->toolArgs($name, $args, $level, $local);
+        if (is_string($args)) return $args; // a masked value on its way to a web site
+        $shield = $this->shield;
+        $this->shield = null; // a tool that runs a model itself (a sub-agent) is wrapped again by its own provider
+        try { $out = $this->runInner($name, $args); } finally { $this->shield = $shield; }
+        return $pii->forModel($out, $this->app->privacy()->effective(), $local);
+    }
+
+    private function runInner(string $name, array $args): string
     {
         $key = $name . json_encode($args);
         if ($args && !str_starts_with($name, 'browser_') && ($this->seen[$key] = ($this->seen[$key] ?? 0) + 1) > 2) { // a page or a list read again can change

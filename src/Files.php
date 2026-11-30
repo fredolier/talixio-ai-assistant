@@ -188,7 +188,7 @@ final class Files
     public function text(int $id): string
     {
         $f = $this->get($id) ?? throw new \RuntimeException("no file $id");
-        if ($f['text'] !== null && $f['status'] === 'ready') return $f['text'];
+        if ($f['text'] !== null && $f['status'] === 'ready') return $this->app->pii()->restore((string)$f['text']); // stored masked (pseudonymisation): the caller gets the real text
         // claim it, so the worker and a chat request never read (and pay for) the same file twice
         $claimed = $this->app->store->q("UPDATE files SET status = 'processing' WHERE id = ? AND status != 'processing'", [$id])->rowCount() === 1;
         if (!$claimed) {
@@ -198,7 +198,7 @@ final class Files
                 $f = $this->get($id);
                 if (!$f || $f['status'] !== 'processing') break;
             }
-            if ($f && $f['status'] === 'ready') return (string)$f['text'];
+            if ($f && $f['status'] === 'ready') return $this->app->pii()->restore((string)$f['text']);
             if ($f && $f['status'] === 'failed') throw new \RuntimeException((string)$f['text']);
             $this->app->store->q("UPDATE files SET status = 'processing' WHERE id = ?", [$id]); // stale claim (crashed reader): take over
         }
@@ -207,9 +207,10 @@ final class Files
         try {
             $text = $this->extract($f);
             if (!mb_check_encoding($text, 'UTF-8')) $text = mb_convert_encoding($text, 'UTF-8', 'UTF-8, ISO-8859-1');
-            $this->app->store->q("UPDATE files SET text=?, status='ready' WHERE id=?", [$text, $id]);
+            [$stored, $masked] = $this->app->pii()->storeText($id, $text); // pseudonymisation: what Talixio keeps of it is masked
+            $this->app->store->q("UPDATE files SET text=?, status='ready', pii=? WHERE id=?", [$stored, $masked, $id]);
             $this->index($id);
-            return $text;
+            return $text; // the real text
         } catch (\Throwable $e) {
             $this->app->store->q("UPDATE files SET status='failed', text=? WHERE id=?", ['(could not read this file: ' . $e->getMessage() . ')', $id]);
             Log::warn("reading file #$id ({$f['kind']}): {$e->getMessage()}");

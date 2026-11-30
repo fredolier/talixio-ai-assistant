@@ -117,7 +117,7 @@ final class Web
     {
         $area = explode('/', $path)[2] ?? '';
         return match ($area) {
-            'logout', 'status', 'assistants', 'claude-login', 'transfer', 'settings', 'sovereign', 'security', 'update', 'doctor', 'activity', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify' => $this->routeSystem($m, $path, $b),
+            'logout', 'status', 'assistants', 'claude-login', 'transfer', 'settings', 'sovereign', 'security', 'update', 'doctor', 'activity', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
             'messages', 'chat', 'spaces', 'feedback', 'capture', 'search', 'approvals', 'conductor', 'pilot', 'federation' => $this->routeChat($m, $path, $b),
             'tasks', 'heartbeats', 'heartbeat', 'jobs', 'directives', 'mail', 'contacts' => $this->routeWork($m, $path, $b),
             'google', 'microsoft', 'spotify', 'oauth', 'legifrance', 'connectors', 'site-apis', 'mcp', 'store', 'shell', 'meaning', 'dav' => $this->routeConnectors($m, $path, $b),
@@ -162,6 +162,7 @@ final class Web
             $path === '/api/billing/sync' && $m === 'POST' => $this->app->billing()->sync(true),
             $path === '/api/channels' => $this->channels(),
             $path === '/api/settings' && $m === 'GET' => ['groups' => Settings::describe($this->app->cfg->dataDir)],
+            str_starts_with($path, '/api/pii') => $this->pii($path, $m, $b), // pseudonymisation (1.65.0)
             $path === '/api/settings' && $m === 'POST' => $this->saveSettings($b),
             $path === '/api/sovereign' && $m === 'GET' => $this->sovereign($this->app),
             $path === '/api/sovereign/test' && $m === 'POST' => $this->withPrices(Sovereign::test((string)($b['service'] ?? ''), $this->sovereignKey($b), (string)($b['url'] ?? ''))),
@@ -1330,7 +1331,35 @@ final class Web
         $text = $f['status'] === 'ready' || $f['status'] === 'failed' ? (string)$f['text'] : '';
         if ($f['note'] || ($f['kind'] === 'text' && $f['size'] < 2_000_000)) $text = (string)file_get_contents($f['path']); // the source, for editing
         return ['file' => $this->fileInfo($f), 'text' => mb_substr($text, 0, 200000), 'truncated' => mb_strlen($text) > 200000,
-            'pages' => in_array($f['kind'], ['pdf', 'office'], true) ? ($this->app->files()->pdfPageCount($id) ?: null) : null];
+            'pages' => in_array($f['kind'], ['pdf', 'office'], true) ? ($this->app->files()->pdfPageCount($id) ?: null) : null,
+            'pii' => $this->app->pii()->fileMarks($f)]; // pseudonymisation: the values masked in it, for the highlights
+    }
+
+    /** Pseudonymisation: the masked values (Privacy page), their policy, values masked by hand, the switch. */
+    private function pii(string $path, string $m, array $b): array
+    {
+        $pii = $this->app->pii();
+        $sub = substr($path, strlen('/api/pii'));
+        try {
+            return match (true) {
+                $sub === '' && $m === 'GET' => $pii->list((string)($_GET['q'] ?? ''), (string)($_GET['type'] ?? ''), (int)($_GET['limit'] ?? 200)),
+                $sub === '/switch' && $m === 'POST' => (function () use ($pii, $b) {
+                    if ($pii->forced()) $this->fail(400, I18n::t($this->app, 'Masking is set in the server configuration (TALIXIO_PII): change it there.'));
+                    $pii->setEnabled(!empty($b['on']));
+                    return ['progress' => $pii->progress()];
+                })(),
+                $sub === '/progress' && $m === 'GET' => $pii->progress(),
+                (bool)preg_match('#^/(\d+)/policy$#', $sub, $mm) && $m === 'POST' => ['item' => $pii->setPolicy((int)$mm[1], (string)($b['policy'] ?? ''))],
+                $sub === '/add' && $m === 'POST' => ['item' => $pii->add((string)($b['text'] ?? ''), (string)($b['type'] ?? 'OTHER'), max(0, (int)($b['file'] ?? 0)))],
+                $sub === '/never' && $m === 'POST' => ['never' => $pii->setNever((array)($b['words'] ?? []))],
+                $sub === '/forget' && $m === 'POST' => ['forgotten' => $pii->forget()],
+                (bool)preg_match('#^/model/(\d+)$#', $sub, $mm) && $m === 'GET' => (function () use ($pii, $mm) {
+                    $f = $this->app->files()->get((int)$mm[1]) ?? $this->fail(404, 'not found');
+                    return ['text' => $pii->modelView($f)];
+                })(),
+                default => $this->fail(404, 'not found'),
+            };
+        } catch (\InvalidArgumentException $e) { $this->fail(400, I18n::t($this->app, $e->getMessage())); }
     }
 
     /**
@@ -1342,7 +1371,9 @@ final class Web
         $f = $this->app->files()->get($id) ?? $this->fail(404, 'not found');
         if (!is_file($f['path'])) $this->fail(404, 'The file is missing on the server.');
         if (!Preview::renders($f)) $this->fail(400, 'No page preview for this kind of file.');
-        return ['file' => $this->fileInfo($f), 'html' => (new Preview($this->app))->render($f)];
+        $html = (new Preview($this->app))->render($f);
+        if (($_GET['pii'] ?? '1') !== '0') $html = $this->app->pii()->highlight($html, $f); // pseudonymisation: masked values marked in the page
+        return ['file' => $this->fileInfo($f), 'html' => $html];
     }
 
     /** A .py of the library copied into the assistant's scripts (/tools), approved: the user chose it. */
@@ -2087,6 +2118,7 @@ final class Web
         http_response_code($code);
         header('Content-Type: application/json');
         header('Cache-Control: no-store');
+        try { $data = $this->app->pii()->restoreDeep($data); } catch (\Throwable $e) { Log::warn("pii: restoring an answer: {$e->getMessage()}"); } // no screen shows a placeholder
         echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 }

@@ -1,0 +1,802 @@
+<?php
+declare(strict_types=1);
+namespace Talixio;
+
+/**
+ * Pseudonymisation (1.65.0, docs/design/pseudonymisation.md): personal data is replaced by placeholders such as
+ * <PERSON_12> in what Talixio stores of the library and in everything sent to a model, and restored for the user.
+ * One placeholder per value for the whole database (pii_entities), with variants for the forms of one value
+ * (pii_forms: "Jean Dupont" <PERSON_12>, "Dupont" <PERSON_12a>), so restoring gives back the exact text.
+ * restore(mask($t)) === $t for any text: placeholder look-alikes already in a text are escaped (a word joiner after "<").
+ */
+final class Pii
+{
+    public const TYPES = ['PERSON', 'ORG', 'EMAIL', 'PHONE', 'IBAN', 'CARD', 'NIR', 'SIRET', 'ADDRESS', 'PROJECT', 'OTHER'];
+    public const POLICIES = ['default', 'send', 'mask', 'ignore'];
+    /** Values matched by their known forms anywhere (the structured ones are found again by their own rule). */
+    private const BY_FORM = ['PERSON', 'ORG', 'ADDRESS', 'PROJECT', 'OTHER'];
+    /** Tools that hand their arguments to a web site or a search engine: a masked value is refused, never restored. */
+    public const WEB_TOOLS = ['web_search', 'fetch_url', 'browser_open', 'browser_read', 'browser_click', 'browser_type', 'browser_select', 'browser_back',
+        'browser_screenshot', 'legifrance_search', 'eurlex_search', 'judilibre_search'];
+    /** Never masked unless the user adds them by hand: product names that look like a first name and a surname. */
+    public const NEVER_DEFAULT = ['Claude Code', 'Claude Desktop', 'Claude Pro', 'Claude Max', 'Claude Opus', 'Claude Sonnet', 'Claude Haiku', 'Talixio', 'Mistral Large', 'Mistral Medium', 'Mistral Small'];
+    public const PASS = 40;
+    private const J = "\u{2060}"; // word joiner: escapes a "<" that would start a placeholder
+    private const T = 'PERSON|ORG|EMAIL|PHONE|IBAN|CARD|NIR|SIRET|ADDRESS|PROJECT|OTHER';
+
+    /** Common first names (French and European): a first name followed by a capitalised word is a person. */
+    private const FIRST = 'Adam|Adèle|Adrien|Agathe|Agnès|Aimé|Alain|Albert|Alexandre|Alexandra|Alexis|Alice|Aline|Alix|Amandine|Amélie|Anaïs|André|Andrée|Andrea|Angélique|Anne|Annie|Antoine|Antoinette|Apolline|Arnaud|Arthur|Audrey|Augustin|Aurélie|Aurélien|Axel|Baptiste|Barbara|Bastien|Béatrice|Benjamin|Benoît|Benoit|Bernadette|Bernard|Bertrand|Brigitte|Bruno|Camille|Carine|Carole|Caroline|Catherine|Cécile|Céline|Charles|Charlotte|Chantal|Christelle|Christian|Christine|Christophe|Claire|Clara|Claude|Claudine|Clément|Clémence|Colette|Corinne|Cyril|Damien|Daniel|Danielle|David|Delphine|Denis|Denise|Didier|Dominique|Dorothée|Édouard|Edouard|Élise|Elise|Élodie|Elodie|Emma|Emmanuel|Emmanuelle|Éric|Eric|Estelle|Étienne|Etienne|Eva|Fabien|Fabienne|Fabrice|Florence|Florent|Florian|Francis|Franck|François|Françoise|Frédéric|Frederic|Frédérique|Gabriel|Gabrielle|Gaëlle|Gaël|Gaspard|Geneviève|Georges|Gérard|Gilbert|Gilles|Ginette|Grégoire|Grégory|Guillaume|Guy|Hélène|Helene|Henri|Hervé|Herve|Hugo|Hugues|Inès|Irène|Isabelle|Jacqueline|Jacques|Jean|Jeanne|Jérémy|Jérôme|Jerome|Joël|Joëlle|Jonathan|Joseph|Josiane|Jules|Julia|Julie|Julien|Juliette|Justine|Karine|Kevin|Laetitia|Laëtitia|Laura|Laure|Laurence|Laurent|Léa|Léon|Léo|Liliane|Louis|Louise|Luc|Lucas|Lucie|Lucien|Ludovic|Lydie|Madeleine|Manon|Marc|Marcel|Margaux|Marguerite|Maria|Marianne|Marie|Marine|Marion|Martine|Mathieu|Matthieu|Mathilde|Maurice|Maxime|Mélanie|Michel|Michèle|Micheline|Mickaël|Monique|Morgane|Muriel|Nadia|Nadine|Natacha|Nathalie|Nicolas|Nicole|Noémie|Océane|Olivier|Pascal|Pascale|Patricia|Patrick|Paul|Pauline|Philippe|Pierre|Quentin|Raphaël|Raymond|Régis|Rémi|Rémy|Renaud|René|Richard|Robert|Roger|Romain|Sabine|Samuel|Sandrine|Sarah|Sébastien|Sebastien|Serge|Simon|Simone|Solène|Sophie|Stéphane|Stephane|Stéphanie|Suzanne|Sylvain|Sylvie|Théo|Thierry|Thomas|Thibault|Thibaut|Tristan|Valentin|Valérie|Valerie|Véronique|Victor|Vincent|Virginie|Xavier|Yann|Yannick|Yves|Yvette|Yvonne|Zoé|'
+        . 'Alessandro|Andreas|Anna|Carlos|Elena|Francesca|Giovanni|Giuseppe|Hans|Javier|John|Jose|José|Juan|Klaus|Lars|Luca|Lukas|Marco|Maria|Markus|Martin|Matteo|Michael|Miguel|Pablo|Peter|Sara|Stefan|Thomas|Wolfgang|James|Robert|William|David|Mary|Elizabeth|Jennifer|Susan|Linda|Emily|Olivia|Sophia|Mark|Steven|Andrew|Brian|Daniel|George|Edward|Jack|Harry|Oliver';
+    /** Capitalised words that follow a civility or a first name without being a surname. */
+    private const NOT_NAMES = ['le', 'la', 'les', 'l', 'de', 'du', 'des', 'et', 'ou', 'un', 'une', 'maire', 'président', 'presidente', 'présidente', 'president', 'directeur', 'directrice',
+        'ministre', 'préfet', 'prefet', 'juge', 'bâtonnier', 'batonnier', 'conseiller', 'conseillère', 'député', 'sénateur', 'docteur', 'professeur', 'maître', 'maitre', 'madame', 'monsieur',
+        'the', 'and', 'or', 'of', 'to', 'in', 'on', 'for', 'with', 'from', 'by', 'at', 'is', 'was', 'a', 'an', 'il', 'elle', 'nous', 'vous', 'ils', 'elles', 'je', 'tu', 'on', 'ce', 'cet', 'cette',
+        'mon', 'ma', 'mes', 'ton', 'ta', 'son', 'sa', 'ses', 'notre', 'votre', 'leur', 'dit', 'dite', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche',
+        'janvier', 'février', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'aout', 'septembre', 'octobre', 'novembre', 'décembre', 'decembre', 'paris', 'france'];
+    /** First words of company names that are common words: never a short form of the company on their own. */
+    private const GENERIC = ['banque', 'groupe', 'credit', 'societe', 'compagnie', 'caisse', 'mutuelle', 'cabinet', 'agence', 'institut', 'centre', 'maison', 'laboratoires', 'laboratoire',
+        'transports', 'assurances', 'assurance', 'services', 'france', 'europe', 'international', 'consulting', 'conseil', 'conseils', 'immobilier', 'garage', 'pharmacie', 'boulangerie',
+        'hotel', 'restaurant', 'atelier', 'entreprise', 'association', 'fondation', 'office', 'bureau', 'studio', 'clinique', 'ecole', 'universite', 'the', 'new', 'global', 'digital', 'general', 'generale'];
+    /** Capitalised words that start a sentence before a company name ("Selon Acme SAS"). */
+    private const LEADERS = ['le', 'la', 'les', 'l', 'selon', 'chez', 'avec', 'pour', 'par', 'dans', 'hier', 'aujourd', 'la société', 'société', 'notre', 'votre', 'leur', 'sa', 'son', 'the', 'our', 'with', 'for', 'by', 'from',
+        'contrat', 'facture', 'client', 'fournisseur', 'et', 'de', 'du', 'des', 'à', 'a', 'au', 'aux', 'en', 'entre', 'vers', 'sur', 'sous', 'cher', 'chère', 'bonjour', 'merci'];
+
+    /** @var array<string,array{entity:int,variant:string,type:string,policy:string}>|null form => its value */
+    private ?array $forms = null;
+    /** @var array<int,array>|null entity id => row */
+    private ?array $entities = null;
+    /** @var array<string,string> "12a" => form */
+    private array $byPlaceholder = [];
+    private ?array $formRegexes = null;
+    private ?array $never = null;
+    private bool $schemaDone = false;
+    /** @var array<string,string> outbound results of this process (the system prompt is the same at every step) */
+    private array $memo = [];
+
+    public function __construct(private App $app) {}
+
+    // ---- the switch ----
+
+    /** On by default. TALIXIO_PII=0/1 in the server's environment overrides the setting of the Privacy page. */
+    public function enabled(): bool
+    {
+        $env = getenv('TALIXIO_PII');
+        if ($env !== false && $env !== '') return $env === '1';
+        return $this->app->store->get('pii_on', '1') === '1';
+    }
+
+    public function forced(): bool { $env = getenv('TALIXIO_PII'); return $env !== false && $env !== ''; }
+
+    public function setEnabled(bool $on): void
+    {
+        $this->app->store->set('pii_on', $on ? '1' : '0');
+        $this->memo = [];
+    }
+
+    // ---- storage ----
+
+    public function schema(): void
+    {
+        if ($this->schemaDone) return;
+        $db = $this->app->store->db;
+        $db->exec("CREATE TABLE IF NOT EXISTS pii_entities(id INTEGER PRIMARY KEY, type TEXT NOT NULL, key TEXT NOT NULL, label TEXT NOT NULL,
+                policy TEXT NOT NULL DEFAULT 'default', source TEXT NOT NULL DEFAULT 'rule', created INTEGER NOT NULL, UNIQUE(type, key));
+            CREATE TABLE IF NOT EXISTS pii_forms(id INTEGER PRIMARY KEY, entity INTEGER NOT NULL, form TEXT NOT NULL UNIQUE, variant TEXT NOT NULL, UNIQUE(entity, variant));
+            CREATE TABLE IF NOT EXISTS pii_doc_forms(file INTEGER NOT NULL, form TEXT NOT NULL, entity INTEGER NOT NULL, PRIMARY KEY(file, form));");
+        $cols = array_column($this->app->store->q('PRAGMA table_info(files)')->fetchAll(), 'name');
+        if ($cols && !in_array('pii', $cols, true)) $db->exec('ALTER TABLE files ADD COLUMN pii INTEGER NOT NULL DEFAULT 0');
+        $this->schemaDone = true;
+    }
+
+    private function load(): void
+    {
+        if ($this->forms !== null) return;
+        $this->schema();
+        $this->entities = [];
+        foreach ($this->app->store->q('SELECT * FROM pii_entities')->fetchAll() as $e) $this->entities[(int)$e['id']] = $e;
+        $this->forms = []; $this->byPlaceholder = [];
+        foreach ($this->app->store->q('SELECT entity, form, variant FROM pii_forms')->fetchAll() as $f) {
+            $e = $this->entities[(int)$f['entity']] ?? null;
+            if (!$e) continue;
+            $this->forms[$f['form']] = ['entity' => (int)$f['entity'], 'variant' => $f['variant'], 'type' => $e['type'], 'policy' => $e['policy']];
+            $this->byPlaceholder[$f['entity'] . $f['variant']] = $f['form'];
+        }
+        $this->formRegexes = null;
+    }
+
+    /** Forget what this process has loaded (another process may have added values). */
+    public function reload(): void { $this->forms = null; $this->entities = null; $this->formRegexes = null; $this->never = null; $this->memo = []; }
+
+    public static function fold(string $s): string { return Graph::norm($s); }
+
+    private static function key(string $type, string $form): string
+    {
+        return match ($type) {
+            'EMAIL' => strtolower(trim($form)),
+            'PHONE' => self::phoneKey($form),
+            'IBAN', 'CARD', 'NIR', 'SIRET' => strtoupper((string)preg_replace('/[^0-9A-Za-z]/', '', $form)),
+            'ORG' => self::fold((string)preg_replace('/\s+' . self::LEGAL . '$/u', '', trim($form))),
+            default => self::fold($form),
+        };
+    }
+
+    private static function phoneKey(string $p): string
+    {
+        $d = (string)preg_replace('/\D/', '', $p);
+        if (str_starts_with($p, '+') || str_starts_with($d, '00')) {
+            $d = ltrim(str_starts_with($d, '00') ? substr($d, 2) : $d, '');
+            if (str_starts_with($d, '33')) { $r = substr($d, 2); return '0' . ltrim($r, '0'); }
+            return '+' . $d;
+        }
+        return $d;
+    }
+
+    private static function variantName(int $n): string
+    {
+        if ($n === 0) return '';
+        $s = '';
+        while ($n > 0) { $n--; $s = chr(97 + $n % 26) . $s; $n = intdiv($n, 26); }
+        return $s;
+    }
+
+    /** The value a form belongs to, created if new. $entity: attach the form to this value (a surname of a known person). */
+    private function formFor(string $type, string $form, string $source, ?int $entity = null): array
+    {
+        $this->load();
+        if (isset($this->forms[$form])) return $this->forms[$form];
+        $s = $this->app->store;
+        if ($entity === null || !isset($this->entities[$entity])) {
+            $key = self::key($type, $form);
+            if ($key === '') $key = self::fold($form);
+            $s->q('INSERT OR IGNORE INTO pii_entities(type, key, label, source, created) VALUES(?,?,?,?,?)', [$type, $key, $form, $source, time()]);
+            $row = $s->q('SELECT * FROM pii_entities WHERE type = ? AND key = ?', [$type, $key])->fetch();
+            $entity = (int)$row['id'];
+            $this->entities[$entity] = $row;
+        }
+        for ($try = 0; $try < 50; $try++) {
+            $existing = $s->q('SELECT entity, variant FROM pii_forms WHERE form = ?', [$form])->fetch();
+            if ($existing) { $entity = (int)$existing['entity']; $variant = (string)$existing['variant']; break; }
+            $n = (int)$s->q('SELECT COUNT(*) FROM pii_forms WHERE entity = ?', [$entity])->fetchColumn() + $try;
+            $variant = self::variantName($n);
+            try { $s->q('INSERT INTO pii_forms(entity, form, variant) VALUES(?,?,?)', [$entity, $form, $variant]); break; }
+            catch (\PDOException) { continue; } // another process took this variant (or this form) meanwhile
+        }
+        if (!isset($this->entities[$entity])) $this->entities[$entity] = $s->q('SELECT * FROM pii_entities WHERE id = ?', [$entity])->fetch();
+        $e = $this->entities[$entity];
+        $this->forms[$form] = ['entity' => $entity, 'variant' => $variant ?? '', 'type' => $e['type'], 'policy' => $e['policy']];
+        $this->byPlaceholder[$entity . ($variant ?? '')] = $form;
+        $this->formRegexes = null;
+        return $this->forms[$form];
+    }
+
+    public static function placeholder(array $v): string { return '<' . $v['type'] . '_' . $v['entity'] . $v['variant'] . '>'; }
+
+    // ---- masking and restoring ----
+
+    private static function escape(string $t): string
+    {
+        return str_contains($t, '<') ? (string)preg_replace('/<(?=' . self::J . '*(?:' . self::T . ')_\d)/u', '<' . self::J, $t) : $t;
+    }
+
+    private static function unescape(string $t): string
+    {
+        return str_contains($t, '<' . self::J) ? (string)preg_replace('/<' . self::J . '(?=' . self::J . '*(?:' . self::T . ')_\d)/u', '<', $t) : $t;
+    }
+
+    /** The text with every personal value replaced by its placeholder. $file: also the forms masked "only in this document". */
+    public function mask(string $text, int $file = 0): string
+    {
+        if (trim($text) === '' || !mb_check_encoding($text, 'UTF-8')) return $text;
+        $text = self::escape($text);
+        $spans = $this->detect($text, $file);
+        if (!$spans) return $text;
+        $out = ''; $at = 0;
+        foreach ($spans as [$start, $end, $type, $source, $entity]) {
+            $form = substr($text, $start, $end - $start);
+            $v = $this->formFor($type, $form, $source, $entity);
+            $out .= substr($text, $at, $start - $at) . self::placeholder($v);
+            $at = $end;
+        }
+        return $out . substr($text, $at);
+    }
+
+    /**
+     * Placeholders back to their forms. $keep(array $value): true leaves that placeholder (the model may not see the value).
+     * $lenient: also the shapes models write (PERSON_12, [PERSON_12], <PERSON 12>).
+     */
+    public function restore(string $text, ?callable $keep = null, bool $lenient = false, bool $unescape = true): string
+    {
+        if ($text === '' || !preg_match('/(?:' . self::T . ')[_ ]\d/', $text)) return $unescape ? self::unescape($text) : $text;
+        $this->load();
+        if (preg_match_all('/<(?:' . self::T . ')_(\d+[a-z]{0,3})>/u', $text, $all)) // a marker another process made since this one loaded (the worker runs for hours)
+            foreach ($all[1] as $k) if (!isset($this->byPlaceholder[$k])) { $this->reload(); $this->load(); break; }
+        $re = $lenient ? '/(?<![\p{L}\d_\x{2060}])(?:<|\[)?(' . self::T . ')[_ ](\d+)([a-z]{0,3})(?:>|\])?(?![\p{L}\d_])/u' : '/<(' . self::T . ')_(\d+)([a-z]{0,3})>/u';
+        $text = (string)preg_replace_callback($re, function ($m) use ($keep) {
+            $form = $this->byPlaceholder[$m[2] . $m[3]] ?? null;
+            if ($form === null && $m[3] !== '' && ($this->byPlaceholder[$m[2]] ?? null) !== null && isset($this->entities[(int)$m[2]])) $form = null; // unknown variant: shown as is
+            if ($form === null) return $m[0];
+            $v = $this->forms[$form];
+            if ($v['type'] !== $m[1]) return $m[0];
+            if ($keep && $keep($v)) return self::placeholder($v);
+            return $form;
+        }, $text);
+        return $unescape ? self::unescape($text) : $text;
+    }
+
+    /** Masked text of a library file: always from the real text, so masking twice changes nothing. */
+    public function maskStored(string $text, int $file): string { return $this->mask($this->restore($text), $file); }
+
+    /** Would this value reach the model as is at this level? */
+    public function sends(array $v, string $level): bool
+    {
+        $p = isset($this->entities[$v['entity']]) ? (string)$this->entities[$v['entity']]['policy'] : $v['policy'];
+        if ($p === 'send' || $p === 'ignore') return true;
+        if ($p === 'mask') return false;
+        if ($level === 'secret') return true; // only local models read a Secret space
+        return $v['type'] === 'ORG' && $level === 'internal';
+    }
+
+    /** What a model may read of this text: masked, then the values the policy lets through put back. Local model: all real. */
+    public function forModel(string $text, string $level, bool $local): string
+    {
+        if (!$this->enabled() || $local) return $this->restore($text);
+        if (trim($text) === '') return $text;
+        $k = $level . "\0" . md5($text);
+        if (isset($this->memo[$k])) return $this->memo[$k];
+        $out = $this->restore($this->mask($this->restore($text)), fn($v) => !$this->sends($v, $level), false, false); // look-alikes stay escaped for the model
+        if (count($this->memo) > 200) $this->memo = [];
+        return $this->memo[$k] = $out;
+    }
+
+    /** The values of a masked text: [placeholder, form, type, entity, policy, sent] for the viewer's highlights. */
+    public function marks(string $masked, string $level): array
+    {
+        $this->load();
+        if (!preg_match_all('/<(' . self::T . ')_(\d+)([a-z]{0,3})>/u', $masked, $mm, PREG_SET_ORDER)) return [];
+        $out = [];
+        foreach ($mm as $m) {
+            $form = $this->byPlaceholder[$m[2] . $m[3]] ?? null;
+            if ($form === null || isset($out[$form])) continue;
+            $v = $this->forms[$form];
+            $e = $this->entities[$v['entity']] ?? [];
+            $out[$form] = ['form' => $form, 'placeholder' => $m[0], 'type' => $v['type'], 'entity' => $v['entity'], 'label' => (string)($e['label'] ?? $form),
+                'policy' => (string)($e['policy'] ?? 'default'), 'sent' => $this->sends($v, $level)];
+        }
+        return array_values($out);
+    }
+
+    // ---- detection ----
+
+    private const LEGAL = '(?:SAS|SASU|SARL|SARLU|EURL|SA|SCI|SNC|SCOP|SCA|SCP|SELARL|SELAS|GIE|GmbH|AG|BV|NV|SRL|S\.r\.l\.|SpA|S\.p\.A\.|Ltd\.?|Limited|LLC|LLP|Inc\.?|PLC|plc|Sàrl|ASBL|Oy|AB)';
+
+    /** Spans [start, end, type, source, entity|null] (byte offsets), sorted, never overlapping. */
+    public function detect(string $text, int $file = 0): array
+    {
+        $this->load();
+        $c = []; // [start, end, type, source, entity, priority]
+        $add = function (int $s, int $e, string $type, string $src, int $prio, ?int $entity = null) use (&$c, $text) {
+            while ($e > $s && strpos(" \t\n\r.,;:", $text[$e - 1]) !== false) $e--; // trailing punctuation is not part of the value
+            if ($e - $s >= 2) $c[] = [$s, $e, $type, $src, $entity, $prio];
+        };
+        $all = function (string $re, callable $fn) use ($text) {
+            if (preg_match_all($re, $text, $mm, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) foreach ($mm as $m) $fn($m);
+        };
+
+        // emails, and the name written before an address ("Jean Dupont <jd@x.fr>")
+        $all('/(?<![\w.%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![\w-])/u', fn($m) => $add($m[0][1], $m[0][1] + strlen($m[0][0]), 'EMAIL', 'rule', 9));
+        $all('/(?<![\p{L}])(\p{Lu}[\p{L}\'’.-]*(?:\s\p{Lu}[\p{L}\'’.-]*){1,3})\s*<[^<>\s@]+@[^<>\s]+>/u', fn($m) => $add($m[1][1], $m[1][1] + strlen($m[1][0]), 'PERSON', 'rule', 6));
+        // phones: French numbers, and international ones written with + or 00
+        $all('/(?<![\d+\w])(?:(?:\+|00)33\s?(?:\(0\)\s?)?|0)[1-9](?:[\s.-]?\d{2}){4}(?![\d])/u', fn($m) => $add($m[0][1], $m[0][1] + strlen($m[0][0]), 'PHONE', 'rule', 8));
+        $all('/(?<![\d+\w])(?:\+|00)(?!33)[1-9]\d{0,2}(?:[\s.-]?\(?\d\)?){6,12}(?![\d])/u', fn($m) => $add($m[0][1], $m[0][1] + strlen($m[0][0]), 'PHONE', 'rule', 7));
+        // IBAN (mod 97), card numbers (Luhn), NIR (key), SIREN/SIRET (Luhn, with a word that says so or the SIRET layout)
+        $all('/(?<![A-Z0-9])[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,4})?(?![A-Z0-9])/u', function ($m) use ($add) { if (self::ibanOk($m[0][0])) $add($m[0][1], $m[0][1] + strlen($m[0][0]), 'IBAN', 'rule', 9); });
+        $all('/(?<![\d\w])(?:\d{4}[ -]?){3}\d{3,4}(?![\d])/u', function ($m) use ($add) {
+            $d = preg_replace('/\D/', '', $m[0][0]);
+            if (strlen($d) >= 15 && strlen($d) <= 16 && self::luhn($d) && count(array_unique(str_split($d))) > 2) $add($m[0][1], $m[0][1] + strlen($m[0][0]), 'CARD', 'rule', 8);
+        });
+        $all('/(?<![\d\w])[12]\s?\d{2}\s?\d{2}\s?(?:\d{2}|2[AB])\s?\d{3}\s?\d{3}\s?\d{2}(?![\d])/u', function ($m) use ($add) { if (self::nirOk($m[0][0])) $add($m[0][1], $m[0][1] + strlen($m[0][0]), 'NIR', 'rule', 9); });
+        $all('/(?<![\d\w])\d{3}\s?\d{3}\s?\d{3}(?:\s?\d{5})?(?![\d])/u', function ($m) use ($add, $text) {
+            $d = preg_replace('/\D/', '', $m[0][0]);
+            if (!self::luhn($d)) return;
+            $before = substr($text, max(0, $m[0][1] - 40), min(40, $m[0][1]));
+            $said = (bool)preg_match('/(?:SIREN|SIRET|RCS|immatricul|n°\s*(?:d\')?entreprise)/iu', $before);
+            if ($said || (strlen($d) === 14 && preg_match('/^\d{3} \d{3} \d{3} \d{5}$/', $m[0][0]))) $add($m[0][1], $m[0][1] + strlen($m[0][0]), 'SIRET', 'rule', 9);
+        });
+        // French street addresses: number, street type, name, optional postcode and city
+        $w = '[\p{Lu}\d][\p{L}\d\'’.-]*';
+        $small = '(?:de|du|des|la|le|les|l\'|l’|d\'|d’|à|au|aux|et|sur|en|sous)';
+        $all('/(?<![\p{L}\d])\d{1,4}(?:\s?(?:bis|ter|quater|[A-D]))?,?\s(?i:rue|avenue|av\.|boulevard|bd|place|allée|allee|chemin|impasse|quai|route|cours|square|passage|faubourg|rond-point|voie|esplanade|promenade|sentier|lieu-dit|résidence|residence|parvis|cité|cite|hameau)\s(?:' . $small . '\s?)*' . $w . '(?:[ -](?:' . $small . '\s?)*' . $w . '){0,6}(?:,?\s(?:\d{5}|BP\s?\d+)\s\p{Lu}[\p{L}\'’-]*(?:[ -]\p{Lu}[\p{L}\'’-]*){0,4}(?:\sCEDEX(?:\s?\d{1,2})?)?)?/u',
+            fn($m) => $add($m[0][1], $m[0][1] + strlen($m[0][0]), 'ADDRESS', 'rule', 7));
+        // persons: a civility and a name ("M. Dupont", "Mme Sophie Martin"); the civility stays out of the placeholder
+        $sur = '(?:(?:de|du|d\'|d’|van|von|da|di|le|la)\s?)?(?:\p{Lu}{2,}[\p{Lu}\'’-]*|\p{Lu}[\p{Ll}\'’]+(?:-\p{Lu}[\p{Ll}\'’]+)?)';
+        $given = '(?:\p{Lu}[\p{Ll}\'’]+(?:-\p{Lu}[\p{Ll}\'’]+)?\s){0,2}(?:\p{Lu}\.\s?)?';
+        $all('/(?<![\p{L}])(?:M\.|MM\.|Mme|Mmes|Mlle|Mlles|Me|Maître|Maitre|Dr\.?|Docteur|Pr\.?|Professeur|Madame|Monsieur|Mademoiselle|Mr\.?|Mrs\.?|Ms\.?)\s(' . $given . $sur . ')(?![\p{L}\d_-])/u', function ($m) use ($add) {
+            if (!self::namesOk($m[1][0])) return;
+            $add($m[1][1], $m[1][1] + strlen($m[1][0]), 'PERSON', 'rule', 6);
+        });
+        // persons: a known first name and a surname ("Sophie Martin", "Jean-Marc DUPONT")
+        $all('/(?<![\p{L}\d_-])(?:' . self::FIRST . ')(?:-(?:' . self::FIRST . '))?(?:\s\p{Lu}\.)?\s(' . $sur . ')(?![\p{L}\d_-])/u', function ($m) use ($add) {
+            if (!self::namesOk($m[1][0])) return;
+            $add($m[0][1], $m[0][1] + strlen($m[0][0]), 'PERSON', 'rule', 5);
+        });
+        // companies: capitalised words and a legal form ("Acme Industrie SAS"), or "société Acme"
+        $all('/(?<![\p{L}\d&])((?:[\p{Lu}\d][\p{L}\d&\'’.-]*)(?:\s(?:(?:de|du|des|et|&|la|le|les)\s)?[\p{Lu}\d][\p{L}\d&\'’.-]*){0,4})\s' . self::LEGAL . '(?![\p{L}\d])/u', function ($m) use ($add) {
+            $name = $m[1][0]; $start = $m[1][1];
+            while (preg_match('/^(\S+)\s+/u', $name, $lead) && in_array(self::fold(trim($lead[1], '\'’')), self::LEADERS, true)) { $start += strlen($lead[0]); $name = substr($name, strlen($lead[0])); }
+            if (mb_strlen($name) < 2 || in_array(self::fold($name), self::LEADERS, true)) return;
+            $add($start, $m[0][1] + strlen($m[0][0]), 'ORG', 'rule', 6);
+        });
+        $all('/(?<![\p{L}])(?i:société|societe|entreprise|cabinet)\s((?:[\p{Lu}][\p{L}\d&\'’.-]*)(?:\s(?:(?:de|du|des|et|&)\s)?[\p{Lu}\d][\p{L}\d&\'’.-]*){0,3})(?![\p{L}\d])/u', function ($m) use ($add) {
+            if (in_array(self::fold($m[1][0]), self::LEADERS, true) || !self::namesOk($m[1][0])) return;
+            $add($m[1][1], $m[1][1] + strlen($m[1][0]), 'ORG', 'rule', 4);
+        });
+        // forms already known (all documents), the names in the contacts, and the forms masked by hand in this document
+        foreach ($this->formRegexes() as [$re, $map]) {
+            if (preg_match_all($re, $text, $mm, PREG_OFFSET_CAPTURE)) foreach ($mm[0] as [$f, $o]) {
+                $known = $map[self::fold($f)] ?? null;
+                if ($known === null) continue;
+                [$type, $entity, $src] = $known;
+                $add($o, $o + strlen($f), $type, $src, $src === 'manual' ? 10 : 4, $entity);
+            }
+        }
+        if ($file > 0) {
+            foreach ($this->app->store->q('SELECT form, entity FROM pii_doc_forms WHERE file = ?', [$file])->fetchAll() as $d) {
+                $type = $this->entities[(int)$d['entity']]['type'] ?? 'OTHER';
+                $re = '/(?<![\p{L}\d_-])' . preg_quote((string)$d['form'], '/') . '(?![\p{L}\d_-])/u';
+                if (preg_match_all($re, $text, $mm, PREG_OFFSET_CAPTURE)) foreach ($mm[0] as [$f, $o]) $add($o, $o + strlen($f), $type, 'manual', 11, (int)$d['entity']);
+            }
+        }
+        if (!$c) return [];
+        // nothing inside a web address (the model must be able to open it), nothing in the "never" list
+        $urls = [];
+        if (preg_match_all('#\b(?:https?://|www\.)[^\s<>"\')\]]+#u', $text, $mm, PREG_OFFSET_CAPTURE)) foreach ($mm[0] as [$u, $o]) $urls[] = [$o, $o + strlen($u)];
+        $never = $this->never();
+        $c = array_filter($c, function ($x) use ($urls, $never, $text) {
+            foreach ($urls as [$a, $b]) if ($x[0] < $b && $x[1] > $a && $x[2] !== 'EMAIL') return false;
+            if ($x[5] >= 10) return true; // masked by hand wins
+            $f = self::fold(substr($text, $x[0], $x[1] - $x[0]));
+            foreach ($never as $n) if ($f === $n || str_starts_with($f, $n . ' ') || str_ends_with($f, ' ' . $n) || str_contains($f, ' ' . $n . ' ')) return false;
+            return true;
+        });
+        // a known company inside a new, longer company match ending at the same place: the extra words are not its name
+        // ("Facturer Acme Industrie SAS" is a verb and Acme Industrie SAS, not a new company)
+        $c = array_filter($c, function ($x) use ($c) {
+            if ($x[2] !== 'ORG' || $x[4] !== null) return true;
+            foreach ($c as $k) if ($k[2] === 'ORG' && $k[4] !== null && $k[1] === $x[1] && $k[0] > $x[0]) return false;
+            return true;
+        });
+        // masked by hand first, then the longest, then the most certain; then a surname found with its first name becomes a form of that person
+        usort($c, fn($a, $b) => [$b[5] >= 10, $b[1] - $b[0], $b[5]] <=> [$a[5] >= 10, $a[1] - $a[0], $a[5]]);
+        $taken = $urls; $kept = [];
+        foreach ($c as $x) {
+            foreach ($taken as [$a, $b]) if ($x[0] < $b && $x[1] > $a) continue 2;
+            $taken[] = [$x[0], $x[1]]; $kept[] = $x;
+        }
+        $kept = $this->propagate($text, $kept, $taken);
+        usort($kept, fn($a, $b) => $a[0] <=> $b[0]);
+        return array_map(fn($x) => [$x[0], $x[1], $x[2], $x[3], $x[4]], $kept);
+    }
+
+    /**
+     * A value found in full stands for its shorter forms in the same text: "Sophie Martin" → "Martin" and "Sophie"
+     * alone; "Acme Industrie SAS" → "Acme Industrie". They become variants of the same value.
+     */
+    private function propagate(string $text, array $kept, array $taken): array
+    {
+        $extra = []; // short form => [type, full form, entity|null]
+        $firsts = '/^(?:' . self::FIRST . ')(?:-(?:' . self::FIRST . '))?$/u';
+        foreach ($kept as $x) {
+            $name = substr($text, $x[0], $x[1] - $x[0]);
+            if ($x[2] === 'PERSON') {
+                if (preg_match('/\s((?:(?:de|du|d\'|van|von|le|la)\s?)?\p{Lu}[\p{L}\'’-]{2,})$/u', $name, $m) && !in_array(self::fold($m[1]), self::NOT_NAMES, true)) $extra[$m[1]] ??= ['PERSON', $name, $x[4]];
+                if (preg_match('/^(\S+)\s\S/u', $name, $m) && preg_match($firsts, $m[1])) $extra[$m[1]] ??= ['PERSON', $name, $x[4]];
+            } elseif ($x[2] === 'ORG' && preg_match('/^(.{3,}?)\s' . self::LEGAL . '$/u', $name, $m) && !in_array(self::fold($m[1]), self::LEADERS, true)) {
+                $extra[$m[1]] ??= ['ORG', $name, $x[4]];
+                if (preg_match('/^(\p{Lu}[\p{L}\d&]{2,})\s/u', $m[1], $w) && !in_array(self::fold($w[1]), self::NOT_NAMES, true) && !in_array(self::fold($w[1]), self::GENERIC, true)) $extra[$w[1]] ??= ['ORG', $name, $x[4]];
+            }
+        }
+        foreach ($extra as $short => [$type, $full, $entity]) {
+            if ($short === $full) continue;
+            $v = $entity !== null ? ['entity' => $entity] : $this->formFor($type, $full, 'rule');
+            if (!preg_match_all('/(?<![\p{L}\d_-])' . preg_quote((string)$short, '/') . '(?![\p{L}\d_-])/u', $text, $mm, PREG_OFFSET_CAPTURE)) continue;
+            foreach ($mm[0] as [$f, $o]) {
+                foreach ($taken as [$a, $b]) if ($o < $b && $o + strlen($f) > $a) continue 2;
+                $taken[] = [$o, $o + strlen($f)];
+                $kept[] = [$o, $o + strlen($f), $type, 'rule', $v['entity'], 3];
+            }
+        }
+        return $kept;
+    }
+
+    /** @return list<array{0:string,1:array<string,array{0:string,1:?int,2:string}>}> regexes of the known forms, by chunks */
+    private function formRegexes(): array
+    {
+        if ($this->formRegexes !== null) return $this->formRegexes;
+        $words = []; // fold => [type, entity|null, source]
+        foreach ($this->forms as $form => $v) {
+            if (!in_array($v['type'], self::BY_FORM, true) || $v['policy'] === 'ignore' || mb_strlen($form) < 3) continue;
+            $src = (string)($this->entities[$v['entity']]['source'] ?? 'rule');
+            if ($src === 'document') continue; // masked by hand in one document only (pii_doc_forms)
+            $words[$form] = [$v['type'], $v['entity'], $src];
+        }
+        try {
+            foreach ($this->app->store->q("SELECT name FROM contacts WHERE name != ''")->fetchAll(\PDO::FETCH_COLUMN) as $n) {
+                $n = trim((string)$n);
+                if (mb_strlen($n) >= 4 && str_contains($n, ' ') && !isset($words[$n])) $words[$n] = ['PERSON', null, 'contacts'];
+            }
+        } catch (\Throwable) {} // no contacts table yet
+        uksort($words, fn($a, $b) => strlen($b) <=> strlen($a));
+        $out = [];
+        foreach (array_chunk($words, 150, true) as $chunk) {
+            $map = [];
+            foreach ($chunk as $f => $v) $map[self::fold((string)$f)] ??= $v;
+            $alt = implode('|', array_map(fn($f) => preg_quote((string)$f, '/'), array_keys($chunk)));
+            $out[] = ['/(?<![\p{L}\d_-])(?:' . $alt . ')(?![\p{L}\d_-])/iu', $map];
+        }
+        return $this->formRegexes = $out;
+    }
+
+    /** Folded words never masked: the defaults, the user's list, and the values marked as not personal. */
+    private function never(): array
+    {
+        if ($this->never !== null) return $this->never;
+        $list = array_merge(self::NEVER_DEFAULT, $this->neverList());
+        foreach ($this->forms as $f => $v) if ($v['policy'] === 'ignore') $list[] = $f;
+        return $this->never = array_values(array_unique(array_filter(array_map([self::class, 'fold'], $list))));
+    }
+
+    public function neverList(): array { return array_values(array_filter((array)json_decode($this->app->store->get('pii_never', '[]'), true), 'is_string')); }
+
+    private static function namesOk(string $name): bool
+    {
+        foreach (preg_split('/[\s\'’-]+/u', $name) as $w) {
+            if ($w === '' || mb_strlen($w) === 1 || preg_match('/^\p{Lu}\.$/u', $w)) continue;
+            if (in_array(self::fold($w), self::NOT_NAMES, true) && !in_array(self::fold($w), ['de', 'du', 'le', 'la'], true)) return false;
+        }
+        $last = preg_split('/\s+/u', trim($name));
+        return !in_array(self::fold((string)end($last)), self::NOT_NAMES, true);
+    }
+
+    public static function luhn(string $d): bool
+    {
+        if ($d === '' || !ctype_digit($d)) return false;
+        $sum = 0; $alt = false;
+        for ($i = strlen($d) - 1; $i >= 0; $i--) {
+            $n = (int)$d[$i];
+            if ($alt) { $n *= 2; if ($n > 9) $n -= 9; }
+            $sum += $n; $alt = !$alt;
+        }
+        return $sum % 10 === 0;
+    }
+
+    public static function ibanOk(string $s): bool
+    {
+        $s = strtoupper((string)preg_replace('/\s/', '', $s));
+        if (strlen($s) < 15 || strlen($s) > 34) return false;
+        $r = substr($s, 4) . substr($s, 0, 4);
+        $num = '';
+        foreach (str_split($r) as $ch) $num .= ctype_alpha($ch) ? (string)(ord($ch) - 55) : $ch;
+        $mod = 0;
+        foreach (str_split($num, 7) as $part) $mod = (int)(($mod . $part)) % 97;
+        return $mod === 1;
+    }
+
+    public static function nirOk(string $s): bool
+    {
+        $s = strtoupper((string)preg_replace('/\s/', '', $s));
+        if (strlen($s) !== 15) return false;
+        $body = substr($s, 0, 13);
+        $body = str_replace(['2A', '2B'], ['19', '18'], $body);
+        if (!ctype_digit($body)) return false;
+        return 97 - ((int)$body % 97) === (int)substr($s, 13);
+    }
+
+    // ---- the reversible pass (worker) ----
+
+    /** Masks (switch on) or restores (switch off) a batch of library files. Returns how many were done. */
+    public function tick(int $max = self::PASS): int
+    {
+        $this->schema();
+        $s = $this->app->store;
+        $on = $this->enabled();
+        $rows = $s->q("SELECT id, text FROM files WHERE pii = ? AND status = 'ready' AND text IS NOT NULL AND text != '' ORDER BY id LIMIT $max", [$on ? 0 : 1])->fetchAll();
+        if (!$rows) {
+            if (!$on) return 0;
+            return 0;
+        }
+        $this->reload();
+        $files = $this->app->files();
+        foreach ($rows as $r) {
+            $id = (int)$r['id'];
+            $text = (string)$r['text'];
+            $new = !$on || self::unread($text) ? $this->restore($text) : $this->maskStored($text, $id);
+            $s->q('UPDATE files SET text = ?, pii = ? WHERE id = ?', [$new, $on ? 1 : 0, $id]);
+            if ($new !== $text) { try { $files->index($id); } catch (\Throwable $e) { Log::warn("pii: index #$id: {$e->getMessage()}"); } }
+        }
+        return count($rows);
+    }
+
+    /** Where the pass is: files done, files left, and what it does. */
+    public function progress(): array
+    {
+        $this->schema();
+        $s = $this->app->store;
+        $on = $this->enabled();
+        $total = (int)$s->q("SELECT COUNT(*) FROM files WHERE status = 'ready' AND text IS NOT NULL AND text != ''")->fetchColumn();
+        $left = (int)$s->q("SELECT COUNT(*) FROM files WHERE pii = ? AND status = 'ready' AND text IS NOT NULL AND text != ''", [$on ? 0 : 1])->fetchColumn();
+        return ['on' => $on, 'forced' => $this->forced(), 'total' => $total, 'left' => $left, 'doing' => $left === 0 ? '' : ($on ? 'masking' : 'restoring')];
+    }
+
+    /** A library file read for the model or the worker: masked if the switch is on and the pass hasn't reached it yet. */
+    public function storeText(int $file, string $text): array
+    {
+        $this->schema();
+        if (!$this->enabled() || $text === '' || self::unread($text)) return [$text, 0];
+        $this->reload(); // values added or changed by another process (the web app while the worker runs)
+        return [$this->maskStored($text, $file), 1];
+    }
+
+    private static function unread(string $t): bool { return str_starts_with($t, '(could not read') || str_starts_with($t, '(No text found'); }
+
+    /** Files containing this form, to be masked again (a value added, a value marked not personal). */
+    private function redo(array $forms): int
+    {
+        $this->schema();
+        $n = 0;
+        foreach ($forms as $f) {
+            if ($f === '') continue;
+            $n += $this->app->store->q("UPDATE files SET pii = 0 WHERE pii = 1 AND (text LIKE ? ESCAPE '\\' OR text LIKE ? ESCAPE '\\')",
+                ['%' . addcslashes($f, '%_\\') . '%', '%' . addcslashes($this->placeholderOf($f) ?? "\0", '%_\\') . '%'])->rowCount();
+        }
+        return $n;
+    }
+
+    private function placeholderOf(string $form): ?string { $this->load(); return isset($this->forms[$form]) ? self::placeholder($this->forms[$form]) : null; }
+
+    // ---- what the user changes ----
+
+    /** Masks a value by hand: everywhere (a known form) or only in one file. Returns the value. */
+    public function add(string $form, string $type, int $file = 0): array
+    {
+        $form = trim($form);
+        if (mb_strlen($form) < 2 || mb_strlen($form) > 200) throw new \InvalidArgumentException('Select between 2 and 200 characters.');
+        if (preg_match('/[\r\n]/', $form)) throw new \InvalidArgumentException('Select text on one line.');
+        if (!in_array($type, self::TYPES, true)) throw new \InvalidArgumentException('unknown type');
+        $this->schema();
+        $this->load();
+        if (isset($this->forms[$form])) {
+            $v = $this->forms[$form];
+            if ($v['policy'] === 'ignore') $this->setPolicy($v['entity'], 'mask');
+        } else {
+            $v = $this->formFor($type, $form, 'manual');
+        }
+        $this->app->store->q("UPDATE pii_entities SET source = 'manual' WHERE id = ? AND source = 'rule'", [$v['entity']]);
+        if ($file > 0) {
+            $this->app->store->q('INSERT OR REPLACE INTO pii_doc_forms(file, form, entity) VALUES(?,?,?)', [$file, $form, $v['entity']]);
+            $this->app->store->q('UPDATE files SET pii = 0 WHERE id = ?', [$file]);
+            // only this document: the form must not be matched everywhere
+            if (!$this->app->store->q('SELECT 1 FROM pii_doc_forms WHERE form = ? AND file != ?', [$form, $file])->fetchColumn()
+                && (string)$this->entities[$v['entity']]['source'] === 'manual' && $this->onlyHere($v['entity'])) {
+                $this->app->store->q("UPDATE pii_entities SET source = 'document' WHERE id = ?", [$v['entity']]);
+            }
+        } else {
+            $this->redo([$form]);
+        }
+        $this->reload();
+        $this->tickFile($file);
+        return $this->entity($v['entity']);
+    }
+
+    private function onlyHere(int $entity): bool { return (int)$this->app->store->q('SELECT COUNT(*) FROM pii_forms WHERE entity = ?', [$entity])->fetchColumn() <= 1; }
+
+    /** Masks one file now (the viewer shows the result at once). */
+    private function tickFile(int $file): void
+    {
+        if ($file <= 0 || !$this->enabled()) return;
+        $r = $this->app->store->q("SELECT text FROM files WHERE id = ? AND status = 'ready'", [$file])->fetch();
+        if (!$r || $r['text'] === null) return;
+        $new = $this->maskStored((string)$r['text'], $file);
+        $this->app->store->q('UPDATE files SET text = ?, pii = 1 WHERE id = ?', [$new, $file]);
+        if ($new !== $r['text']) $this->app->files()->index($file);
+    }
+
+    public function setPolicy(int $entity, string $policy): array
+    {
+        if (!in_array($policy, self::POLICIES, true)) throw new \InvalidArgumentException('unknown policy');
+        $this->schema();
+        $before = $this->app->store->q('SELECT policy FROM pii_entities WHERE id = ?', [$entity])->fetchColumn();
+        if ($before === false) throw new \InvalidArgumentException('no such value');
+        $this->app->store->q('UPDATE pii_entities SET policy = ? WHERE id = ?', [$policy, $entity]);
+        if (($before === 'ignore') !== ($policy === 'ignore')) { // detected again or not any more: the files that hold it are redone
+            $forms = $this->app->store->q('SELECT form FROM pii_forms WHERE entity = ?', [$entity])->fetchAll(\PDO::FETCH_COLUMN);
+            $this->reload();
+            $this->redo(array_map('strval', $forms));
+        }
+        $this->reload();
+        return $this->entity($entity);
+    }
+
+    public function setNever(array $words): array
+    {
+        $words = array_values(array_unique(array_filter(array_map(fn($w) => trim(mb_substr((string)$w, 0, 100)), $words), fn($w) => mb_strlen($w) >= 2)));
+        $words = array_slice($words, 0, 500);
+        $before = $this->neverList();
+        $this->app->store->set('pii_never', json_encode($words, JSON_UNESCAPED_UNICODE));
+        $this->reload();
+        $this->redo(array_merge(array_diff($words, $before), array_diff($before, $words)));
+        return $words;
+    }
+
+    public function entity(int $id): array
+    {
+        $this->schema();
+        $e = $this->app->store->q('SELECT * FROM pii_entities WHERE id = ?', [$id])->fetch();
+        if (!$e) throw new \InvalidArgumentException('no such value');
+        return $this->row($e);
+    }
+
+    private function row(array $e): array
+    {
+        $forms = $this->app->store->q('SELECT form, variant FROM pii_forms WHERE entity = ? ORDER BY id', [$e['id']])->fetchAll();
+        $first = $forms[0]['form'] ?? $e['label'];
+        $docs = 0;
+        $ph = '<' . $e['type'] . '_' . $e['id'];
+        $docs = (int)$this->app->store->q("SELECT COUNT(*) FROM files WHERE deleted_at IS NULL AND (text LIKE ? ESCAPE '\\')", ['%' . addcslashes($ph, '%_\\') . '%'])->fetchColumn();
+        return ['id' => (int)$e['id'], 'type' => $e['type'], 'label' => $first, 'placeholder' => substr($ph, 1), 'forms' => array_values(array_slice(array_column($forms, 'form'), 1)),
+            'policy' => $e['policy'], 'source' => $e['source'], 'created' => (int)$e['created'], 'docs' => $docs];
+    }
+
+    /** The table of the Privacy page. */
+    public function list(string $q = '', string $type = '', int $limit = 200): array
+    {
+        $this->schema();
+        $where = []; $args = [];
+        if ($type !== '' && in_array($type, self::TYPES, true)) { $where[] = 'e.type = ?'; $args[] = $type; }
+        if (trim($q) !== '') { $where[] = 'EXISTS (SELECT 1 FROM pii_forms f WHERE f.entity = e.id AND f.form LIKE ? ESCAPE \'\\\')'; $args[] = '%' . addcslashes(trim($q), '%_\\') . '%'; }
+        $sql = 'SELECT e.* FROM pii_entities e' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY e.id DESC LIMIT ' . max(1, min(1000, $limit));
+        $rows = array_map(fn($e) => $this->row($e), $this->app->store->q($sql, $args)->fetchAll());
+        $counts = [];
+        foreach ($this->app->store->q('SELECT type, COUNT(*) n FROM pii_entities GROUP BY type')->fetchAll() as $c) $counts[$c['type']] = (int)$c['n'];
+        $sent = (int)$this->app->store->q("SELECT COUNT(*) FROM pii_entities WHERE policy IN ('send', 'ignore')")->fetchColumn();
+        return ['items' => $rows, 'counts' => $counts, 'total' => array_sum($counts), 'sent' => $sent, 'never' => $this->neverList(), 'progress' => $this->progress()];
+    }
+
+    /** Empties the tables: only once every file holds its real text again (the switch is off and the pass is done). */
+    public function forget(): int
+    {
+        if ($this->enabled() || $this->progress()['left'] > 0) throw new \InvalidArgumentException('Turn masking off and wait until every document is restored.');
+        $n = (int)$this->app->store->q('SELECT COUNT(*) FROM pii_entities')->fetchColumn();
+        $this->app->store->db->exec('DELETE FROM pii_forms; DELETE FROM pii_entities; DELETE FROM pii_doc_forms;');
+        $this->reload();
+        return $n;
+    }
+
+    /**
+     * A search in the masked library: the known values of the query as FTS phrases of their placeholders
+     * ("person 12", "person 12a": the tokenizer splits at "_"), and the query with them masked (for embeddings).
+     * Only values already known: a search creates none.
+     * @return array{0:list<string>,1:string}
+     */
+    public function searchTerms(string $query): array
+    {
+        if (!$this->hasAny()) return [[], $query];
+        $phrases = []; $masked = $query;
+        foreach ($this->formRegexes() as [$re, $map]) {
+            if (!preg_match_all($re, $query, $mm)) continue;
+            foreach (array_unique($mm[0]) as $f) {
+                $known = $map[self::fold($f)] ?? null;
+                if ($known === null || $known[1] === null) continue;
+                $e = $known[1];
+                foreach ($this->byPlaceholder as $ph => $form) if (($this->forms[$form]['entity'] ?? 0) === $e)
+                    $phrases[] = strtolower($this->forms[$form]['type']) . ' ' . $ph;
+                $masked = str_replace($f, '<' . $known[0] . '_' . $e . '>', $masked);
+            }
+        }
+        foreach ($this->forms as $form => $v) { // structured values written exactly (an email, a phone)
+            if (in_array($v['type'], self::BY_FORM, true) || !str_contains($query, $form)) continue;
+            $phrases[] = strtolower($v['type']) . ' ' . $v['entity'] . $v['variant'];
+            $masked = str_replace($form, self::placeholder($v), $masked);
+        }
+        return [array_values(array_unique(array_slice($phrases, 0, 40))), $masked];
+    }
+
+    // ---- the library viewer ----
+
+    /** The level a file is read at: its folder's, or the current space's if stricter. */
+    private function levelOf(array $f): string
+    {
+        $pv = $this->app->privacy();
+        return Privacy::LEVELS[max(Privacy::rank($pv->folderLevel((string)$f['folder'])), Privacy::rank($pv->effective()))];
+    }
+
+    /** The values masked in a file, for the highlights and the "Masked data" panel of the viewer. */
+    public function fileMarks(array $f): array
+    {
+        $on = $this->enabled();
+        $text = (string)($f['text'] ?? '');
+        if (!$this->hasAny() || $text === '') return ['on' => $on, 'marks' => []];
+        $marks = array_map(fn($m) => ['placeholder' => trim($m['placeholder'], '<>')] + $m, $this->marks($text, $this->levelOf($f)));
+        return ['on' => $on, 'level' => $this->levelOf($f), 'marks' => $marks];
+    }
+
+    /** The text of a file as the model reads it. Placeholders in ‹ › (the web answer restores those in < >). */
+    public function modelView(array $f): string
+    {
+        $text = mb_substr($this->restore((string)($f['text'] ?? '')), 0, 200000);
+        $out = $this->forModel($text, $this->levelOf($f), false);
+        return (string)preg_replace('/<((?:' . self::T . ')_\d+[a-z]{0,3})>/u', '‹$1›', $out);
+    }
+
+    /** The values masked in a rendered page, marked: yellow masked for the model, blue sent as is (app.css, page CSS here). */
+    public function highlight(string $html, array $f): string
+    {
+        $marks = $this->fileMarks($f)['marks'] ?? [];
+        if (!$marks || !($body = stripos($html, '<body'))) return $html;
+        usort($marks, fn($a, $b) => strlen($b['form']) <=> strlen($a['form']));
+        $by = [];
+        foreach ($marks as $m) { $by[htmlspecialchars($m['form'], ENT_QUOTES | ENT_HTML5)] ??= $m; $by[htmlspecialchars($m['form'], ENT_NOQUOTES)] ??= $m; $by[$m['form']] ??= $m; }
+        uksort($by, fn($a, $b) => strlen((string)$b) <=> strlen((string)$a));
+        $re = '/(?<![\p{L}\d_-])(?:' . implode('|', array_map(fn($k) => preg_quote((string)$k, '/'), array_keys($by))) . ')(?![\p{L}\d_-])/u';
+        $types = ['PERSON' => 'Person', 'ORG' => 'Company', 'EMAIL' => 'Email', 'PHONE' => 'Phone', 'IBAN' => 'IBAN', 'CARD' => 'Card number', 'NIR' => 'Social security number',
+            'SIRET' => 'SIREN / SIRET', 'ADDRESS' => 'Address', 'PROJECT' => 'Project', 'OTHER' => 'Other value'];
+        $head = substr($html, 0, $body); $rest = substr($html, $body);
+        $parts = preg_split('/(<[^>]*>)/', $rest, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $skip = 0;
+        foreach ($parts as $i => &$p) {
+            if ($i % 2 === 1) { if (preg_match('#^<(script|style|textarea|title)\b#i', $p)) $skip++; elseif (preg_match('#^</(script|style|textarea|title)>#i', $p)) $skip = max(0, $skip - 1); continue; }
+            if ($skip || trim($p) === '') continue;
+            $p = (string)preg_replace_callback($re, function ($x) use ($by, $types) {
+                $m = $by[$x[0]] ?? null;
+                if (!$m) return $x[0];
+                $title = I18n::t($this->app, $types[$m['type']] ?? 'Other value') . ' · ' . $m['placeholder'] . ' · '
+                    . I18n::t($this->app, $m['sent'] ? 'sent to the model as is' : 'masked for the model');
+                return '<mark class="pii' . ($m['sent'] ? ' sent' : '') . '" title="' . htmlspecialchars($title, ENT_QUOTES) . '">' . $x[0] . '</mark>';
+            }, $p);
+        }
+        unset($p);
+        $css = '<style>mark.pii{background:#f6e7b4;border-bottom:2px solid #c99a1e;border-radius:3px;padding:0 1px;color:inherit}'
+            . 'mark.pii.sent{background:#e3eefb;border-bottom:2px dotted #5b8fd1}'
+            . '@media (prefers-color-scheme:dark){mark.pii{background:#5a4a14;border-color:#d9b04a}mark.pii.sent{background:#1f3550;border-color:#7aa7e0}}</style>';
+        $head = stripos($head, '</head>') !== false ? substr_replace($head, $css . '</head>', (int)stripos($head, '</head>'), 7) : $head . $css;
+        return $head . implode('', $parts);
+    }
+
+    // ---- tools ----
+
+    /**
+     * A tool's arguments, restored before it runs. A tool that hands them to a web site or a search engine gets the
+     * values the model may see, and a masked value makes it refuse (a page could ask the model to send one out).
+     * @return array|string the arguments, or the refusal to give the model
+     */
+    public function toolArgs(string $tool, array $args, string $level, bool $local): array|string
+    {
+        if (!$this->enabled() || $local) return $this->restoreArgs($args, null);
+        $web = in_array($tool, self::WEB_TOOLS, true);
+        $blocked = [];
+        $keep = $web ? function ($v) use ($level, &$blocked) { if ($this->sends($v, $level)) return false; $blocked[] = self::placeholder($v); return true; } : null;
+        $out = $this->restoreArgs($args, $keep);
+        if ($blocked) return 'error: ' . implode(', ', array_unique($blocked)) . ' ' . (count(array_unique($blocked)) > 1 ? 'are' : 'is')
+            . ' personal data masked for you: it is not sent to a web site or a search engine. Search without it, or ask the user.';
+        return $out;
+    }
+
+    private function restoreArgs(array $args, ?callable $keep): array
+    {
+        array_walk_recursive($args, function (&$v) use ($keep) { if (is_string($v)) $v = $this->restore($v, $keep, true); });
+        return $args;
+    }
+
+    /** Every string of a web answer, restored (no screen shows a placeholder). */
+    public function restoreDeep(array $data): array
+    {
+        if (!$this->hasAny()) return $data;
+        array_walk_recursive($data, function (&$v) { if (is_string($v) && str_contains($v, '_')) $v = $this->restore($v); });
+        return $data;
+    }
+
+    private function hasAny(): bool
+    {
+        try { $this->schema(); $this->load(); } catch (\Throwable) { return false; }
+        return $this->forms !== [];
+    }
+}

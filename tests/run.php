@@ -1883,7 +1883,7 @@ check('privacy: a folder has the level of its space', $pv->folderLevel('/Clients
 check('graph: off by default, no tool, nothing read', !$la->cfg->graph && !in_array('kb_related', array_column($la->tools->schemas(), 'name'), true) && $la->graph()->tick(time()) === 0);
 putenv('TALIXIO_GRAPH=1'); putenv('TALIXIO_GRAPH_DAILY=3'); $ga = App::fromEnv(); putenv('TALIXIO_GRAPH'); putenv('TALIXIO_GRAPH_DAILY');
 $ga->graph()->stats(); // the files of the tests above count as read
-foreach ($ga->store->q('SELECT id, text FROM files')->fetchAll() as $f) $ga->store->q('INSERT OR REPLACE INTO graph_files VALUES(?, ?, 0, 0)', [$f['id'], md5((string)$f['text'])]);
+foreach ($ga->store->q('SELECT id, text FROM files')->fetchAll() as $f) $ga->store->q('INSERT OR REPLACE INTO graph_files VALUES(?, ?, 0, 0)', [$f['id'], md5($ga->pii()->restore((string)$f['text']))]); // the graph hashes the real text (1.65.0: stored masked)
 $gAsked = 0;
 \Talixio\Graph::$fake = function (string $p) use (&$gAsked) { $gAsked++; return str_contains($p, 'Dupont') ? 'Here: [{"kind":"person","name":"Jean Dupont"},{"kind":"company","name":"Acme"},{"kind":"bogus","name":"x"}]' : '[{"kind":"company","name":"ACME "}]'; };
 $g1 = $ga->library()->saveNote('/Graph', 'offre.md', "Offre pour Jean Dupont chez Acme\n");

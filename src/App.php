@@ -24,6 +24,7 @@ final class App
     private ?AgentHub $agentHub = null;
     private ?Knowledge $knowledge = null;
     private ?Privacy $privacy = null;
+    private ?Pii $pii = null;
     /** Set in tests to replace the configured model. */
     public ?Provider $providerOverride = null;
     /** Set in tests to replace the Claude Code CLI the conductor drives (FakeClaudeCli). */
@@ -179,8 +180,16 @@ final class App
 
     public function provider(Tier $tier, ?Config $cfg = null): Provider
     {
-        if ($this->providerOverride) return $this->providerOverride;
         $c = $cfg ?? $this->cfg;
+        $p = $this->providerOverride ?? $this->rawProvider($tier, $c);
+        // pseudonymisation (1.65.0): masked for the model, restored for the user; a model on this server reads real values
+        return new ShieldedProvider($p, $this, $c->provider !== 'echo' && $this->privacy()->modelService($c) === 'local');
+    }
+
+    public function pii(): Pii { return $this->pii ??= new Pii($this); }
+
+    private function rawProvider(Tier $tier, Config $c): Provider
+    {
         return match ($c->provider) {
             'anthropic' => new AnthropicProvider($c->anthropicKey, $tier, $c->search === 'builtin' && $this->privacy()->effective() === 'internal', $c->anthropicBaseUrl), // the model's own search can't be checked here
             'openai', 'gemini' => new OpenAIProvider($c->openaiKey, $tier, $c->openaiBaseUrl),

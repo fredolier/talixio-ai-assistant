@@ -673,6 +673,7 @@ function traceDetail(tr) {
 }
 
 async function loadPrivacy() {
+  loadPii(); // pseudonymisation: its own request, so a slow table never holds the page
   const d = await api('api/privacy');
   const L = { local: ['Local', 'Nothing leaves your server.'], business: ['Business', 'Only services under business terms, which do not train on your data, receive anything.'],
     personal: ['Personal', 'Some services may use your data or read it: fine for personal use, not for clients\' data.'] };
@@ -708,6 +709,145 @@ async function loadPrivacy() {
   $('#pv-journal').innerHTML = `<h4>Today</h4>` + (j.today.length ? `<div class="pv-bars">${j.today.map(r => `<span class="no-i18n">${esc(shortService(r.name))} <span class="muted small">· ${esc(t(PURPOSE[r.purpose] || r.purpose))}</span></span>
       <i style="--w:${Math.max(4, Math.round(100 * r.calls / max))}%" class="${+r.blocked ? 'blocked' : ''}"></i><span class="no-i18n">${r.calls}${+r.blocked ? ` <span class="muted small">(${blk(r.blocked)})</span>` : ''}</span>`).join('')}</div>` : '<p class="muted small">Nothing went out today.</p>')
     + (j.spaces.length ? `<h4>Last 7 days, per space</h4><ul class="pv-perspace no-i18n">${j.spaces.map(s => `<li>${esc(names[s.space] || '#' + s.space)} <span class="muted small">· ${req(s.calls)}${+s.blocked ? ' · ' + blk(s.blocked) : ''}</span></li>`).join('')}</ul>` : '');
+}
+
+// ---- pseudonymisation (1.65.0): masked personal data, docs/design/pseudonymisation.md ----
+const PII_TYPES = { PERSON: 'Person', ORG: 'Company', EMAIL: 'Email', PHONE: 'Phone', IBAN: 'IBAN', CARD: 'Card number', NIR: 'Social security number', SIRET: 'SIREN / SIRET', ADDRESS: 'Address', PROJECT: 'Project', OTHER: 'Other value' };
+const PII_POLICIES = [['default', 'Default'], ['send', 'Always send'], ['mask', 'Always mask'], ['ignore', 'Not personal data']];
+const piiTypeSelect = (sel = 'PERSON', id = '') => `<select${id ? ` id="${id}"` : ''} class="pii-type" aria-label="Type">${Object.entries(PII_TYPES).map(([k, l]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(t(l))}</option>`).join('')}</select>`;
+const piiPolicySelect = (id, p) => `<select class="pii-policy ${p === 'send' || p === 'ignore' ? 's' : 'm'}" data-entity="${id}" aria-label="For the models">${PII_POLICIES.map(([k, l]) => `<option value="${k}"${k === p ? ' selected' : ''}>${esc(t(l))}</option>`).join('')}</select>`;
+const piiProgress = p => !p ? '' : p.doing === 'masking' ? t('Masking: {done} / {total} documents', { done: p.total - p.left, total: p.total })
+  : p.doing === 'restoring' ? t('Restoring the real values: {done} / {total} documents', { done: p.total - p.left, total: p.total })
+  : p.on ? t('Every document is masked ({total}).', { total: p.total }) : t('Off: documents hold their real values.');
+const piiPolicies = root => root.querySelectorAll('.pii-policy').forEach(s => s.onchange = async () => {
+  try { await post(`api/pii/${s.dataset.entity}/policy`, { policy: s.value }); s.className = `pii-policy ${s.value === 'send' || s.value === 'ignore' ? 's' : 'm'}`; toast('Saved.'); }
+  catch (e) { toast(e.message); }
+});
+let piiTimer = null;
+async function loadPii() {
+  const box = $('#pv-pii'); if (!box) return;
+  const q = $('#pii-q')?.value || '', type = $('#pii-filter')?.value || '';
+  let d;
+  try { d = await api(`api/pii?q=${encodeURIComponent(q)}&type=${encodeURIComponent(type)}`); } catch (e) { box.innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  const p = d.progress, c = d.counts || {};
+  const n = k => k.reduce((s, x) => s + (c[x] || 0), 0);
+  if (!box.dataset.built) {
+    box.dataset.built = '1';
+    box.innerHTML = `<div class="row pii-switch"><div class="spacer"><b>Mask personal data</b>
+        <p class="muted small">Names, e-mails, phones, IBANs, identification numbers… are replaced by markers (PERSON_12) in what Talixio stores and in everything sent to a model. You always see the real values; a model on this server reads them as they are. Turning it off puts the real values back everywhere.</p></div>
+        <label class="pii-toggle"><input type="checkbox" id="pii-on"> <span>On</span></label></div>
+      <div class="row pii-progress"><div class="pii-bar"><i id="pii-bar"></i></div><span id="pii-state" class="muted small"></span></div>
+      <div id="pii-stats" class="pii-stats"></div>
+      <div class="row wrap pii-tools"><input id="pii-q" type="search" placeholder="Search a value" aria-label="Search a value">
+        <select id="pii-filter" aria-label="Type"><option value="">All types</option>${Object.entries(PII_TYPES).map(([k, l]) => `<option value="${k}">${esc(t(l))}</option>`).join('')}</select>
+        <button id="pii-add-open" class="btn small" type="button">+ Add</button></div>
+      <form id="pii-add" class="row wrap pii-add" hidden><input id="pii-add-text" required placeholder="A name, a project, a word to mask everywhere" aria-label="Value to mask">${piiTypeSelect('PERSON', 'pii-add-type')}<button class="btn small primary" type="submit">Mask</button></form>
+      <div class="table-wrap"><table id="pii-table" class="pii-table"><thead><tr><th>Real value</th><th>Type</th><th>Marker</th><th>Other forms</th><th>Docs</th><th>Source</th><th>For the models</th></tr></thead><tbody></tbody></table></div>
+      <p id="pii-empty" class="muted small" hidden>No masked value yet: they appear as documents are read.</p>
+      <details class="pii-never"><summary>Never mask</summary><p class="muted small">One per line: words that look like names but are not (products, places). Built-in: Claude Code, Talixio, Mistral…</p>
+        <textarea id="pii-never" rows="4" class="no-i18n"></textarea><div class="row"><button id="pii-never-save" class="btn small" type="button">Save</button></div></details>
+      <div class="row"><button id="pii-forget" class="btn small ghost" type="button" hidden>Forget the masked values</button></div>`;
+    $('#pii-on').onchange = async e => {
+      try { await post('api/pii/switch', { on: e.target.checked }); toast(e.target.checked ? 'Masking personal data: documents are masked in the background.' : 'Masking off: the real values are put back in the background.'); loadPii(); }
+      catch (err) { e.target.checked = !e.target.checked; toast(err.message); }
+    };
+    $('#pii-q').oninput = () => { clearTimeout(piiTimer); piiTimer = setTimeout(loadPii, 250); };
+    $('#pii-filter').onchange = loadPii;
+    $('#pii-add-open').onclick = () => { $('#pii-add').hidden = !$('#pii-add').hidden; if (!$('#pii-add').hidden) $('#pii-add-text').focus(); };
+    $('#pii-add').onsubmit = async e => {
+      e.preventDefault();
+      try { await post('api/pii/add', { text: $('#pii-add-text').value, type: $('#pii-add-type').value }); $('#pii-add-text').value = ''; toast('Masked everywhere: the documents that hold it are redone in the background.'); loadPii(); }
+      catch (err) { toast(err.message); }
+    };
+    $('#pii-never-save').onclick = async () => {
+      try { await post('api/pii/never', { words: $('#pii-never').value.split('\n') }); toast('Saved.'); loadPii(); } catch (e) { toast(e.message); }
+    };
+    $('#pii-forget').onclick = async () => {
+      if (!confirm(t('Forget every masked value and the choices made for them? Turning masking on again starts from nothing.'))) return;
+      try { await post('api/pii/forget', {}); toast('Forgotten.'); loadPii(); } catch (e) { toast(e.message); }
+    };
+  }
+  $('#pii-on').checked = p.on; $('#pii-on').disabled = p.forced;
+  $('#pii-bar').style.width = (p.total ? Math.round(100 * (p.total - p.left) / p.total) : 100) + '%';
+  $('#pii-state').textContent = piiProgress(p) + (p.forced ? ' ' + t('(set in the server configuration)') : '');
+  $('#pii-stats').innerHTML = [[d.total, 'values'], [n(['PERSON']), 'persons'], [n(['ORG']), 'companies'], [n(['EMAIL', 'PHONE']), 'e-mails, phones'],
+    [n(['IBAN', 'CARD', 'NIR', 'SIRET', 'ADDRESS', 'PROJECT', 'OTHER']), 'IBAN, SIRET, addresses…'], [d.sent, 'always sent']].map(([v, l]) => `<div><b class="no-i18n">${v}</b><span class="muted small">${esc(t(l))}</span></div>`).join('');
+  const src = { rule: 'rule', manual: 'by hand', document: 'this document only', contacts: 'contacts' };
+  $('#pii-table tbody').innerHTML = d.items.map(r => `<tr><td><b class="no-i18n">${esc(r.label)}</b></td><td><span class="pill pii-t">${esc(t(PII_TYPES[r.type] || r.type))}</span></td>
+      <td><code class="no-i18n">${esc(r.placeholder)}</code></td><td class="small no-i18n">${esc(r.forms.join(' · ')) || '—'}</td><td class="no-i18n">${r.docs}</td>
+      <td class="small">${esc(t(src[r.source] || r.source))}</td><td>${piiPolicySelect(r.id, r.policy)}</td></tr>`).join('');
+  $('#pii-empty').hidden = d.items.length > 0;
+  piiPolicies($('#pii-table'));
+  if (document.activeElement !== $('#pii-never')) $('#pii-never').value = (d.never || []).join('\n');
+  $('#pii-forget').hidden = p.on || p.left > 0 || !d.total;
+  if (p.left > 0 && !$('#view-privacy').hidden) { clearTimeout(loadPii.poll); loadPii.poll = setTimeout(loadPii, 15000); }
+}
+
+/** A text with its masked values marked (the viewer's "Text only", the model view). */
+function piiMarked(text, marks) {
+  if (!marks?.length) return esc(text);
+  const by = new Map(marks.map(m => [m.form, m]));
+  const forms = [...by.keys()].sort((a, b) => b.length - a.length).map(f => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const re = new RegExp(`(?<![\\p{L}\\d_-])(?:${forms.join('|')})(?![\\p{L}\\d_-])`, 'gu');
+  let out = '', at = 0;
+  for (const m of text.matchAll(re)) {
+    const k = by.get(m[0]);
+    out += esc(text.slice(at, m.index)) + `<mark class="pii${k.sent ? ' sent' : ''}" title="${esc(t(PII_TYPES[k.type] || 'Other value') + ' · ' + k.placeholder + ' · ' + t(k.sent ? 'sent to the model as is' : 'masked for the model'))}">${esc(m[0])}</mark>`;
+    at = m.index + m[0].length;
+  }
+  return out + esc(text.slice(at));
+}
+
+/** The viewer's "Masked data" panel: the document's values, their choice, the model's view, and "Mask the selection". */
+function piiPanel(f, d) {
+  const old = $('#viewer-pii'); if (old) old.remove();
+  const p = d.pii; if (!p || (!p.on && !p.marks.length)) return;
+  const body = $('#viewer-body');
+  body.querySelectorAll('pre.extracted').forEach(pre => { pre.innerHTML = piiMarked(pre.textContent.replace(/\n…$/, ''), p.marks) + (d.truncated ? '\n…' : ''); });
+  const ro = isReadonly(f.folder);
+  body.insertAdjacentHTML('beforeend', `<details id="viewer-pii" class="pii-panel"${p.marks.length ? '' : ''}><summary>${esc(t(p.marks.length === 1 ? 'Masked data (1)' : 'Masked data ({n})', { n: p.marks.length }))}</summary>
+    <p class="muted small legend"><span><i class="sw"></i>masked for the model</span><span><i class="sw sent"></i>detected, sent as is</span></p>
+    ${p.marks.length ? `<ul class="pii-list">${p.marks.map(m => `<li><mark class="pii${m.sent ? ' sent' : ''} no-i18n">${esc(m.form)}</mark> <span class="pill pii-t">${esc(t(PII_TYPES[m.type] || m.type))}</span> <code class="no-i18n">${esc(m.placeholder)}</code><span class="spacer"></span>${piiPolicySelect(m.entity, m.policy)}</li>`).join('')}</ul>` : '<p class="muted small">Nothing masked in this document.</p>'}
+    <div class="row wrap">${p.on && !ro ? '<button id="pii-sel" class="btn small" type="button" title="Select a word in Edit or Text only first">Mask the selection</button>' : ''}<button id="pii-model" class="btn small ghost" type="button">As the model sees it</button></div>
+    <form id="pii-sel-form" class="pii-sel-form" hidden><b id="pii-sel-text" class="no-i18n"></b>
+      <div class="row wrap small">Type: ${piiTypeSelect('PERSON', 'pii-sel-type')}</div>
+      <div class="small"><label><input type="radio" name="pii-scope" value="all" checked> Everywhere: every document that holds it</label><br><label><input type="radio" name="pii-scope" value="doc"> Only in this document</label></div>
+      <div class="row"><button class="btn small primary" type="submit">Mask</button><button id="pii-sel-cancel" class="btn small ghost" type="button">Cancel</button></div></form>
+    <pre id="pii-model-text" class="pii-model" hidden></pre></details>`);
+  piiPolicies($('#viewer-pii'));
+  let picked = '';
+  const selection = () => {
+    const ed = $('#viewer-editor');
+    if (ed && document.activeElement === ed && ed.selectionEnd > ed.selectionStart) return ed.value.slice(ed.selectionStart, ed.selectionEnd);
+    return String(window.getSelection() || '');
+  };
+  document.onselectionchange = () => { const s = selection().trim(); if (s && $('#viewer-pii')) picked = s; };
+  $('#pii-sel')?.addEventListener('mousedown', () => { const s = selection().trim(); if (s) picked = s; });
+  $('#pii-sel')?.addEventListener('click', () => {
+    const s = picked.trim();
+    if (!s) { toast('Select a word in the text first (in Edit or Text only).'); return; }
+    if (s.length > 200 || /\n/.test(s)) { toast('Select text on one line.'); return; }
+    $('#pii-sel-text').textContent = t('Mask “{s}”', { s }); $('#pii-sel-form').dataset.text = s; $('#pii-sel-form').hidden = false;
+  });
+  $('#pii-sel-cancel')?.addEventListener('click', () => { $('#pii-sel-form').hidden = true; });
+  $('#pii-sel-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const scope = $('#pii-sel-form').querySelector('input[name="pii-scope"]:checked').value;
+    try {
+      const r = await post('api/pii/add', { text: $('#pii-sel-form').dataset.text, type: $('#pii-sel-type').value, file: scope === 'doc' ? f.id : 0 });
+      toast(t('Masked: the model will see {p}.', { p: r.item.placeholder }));
+      const nd = await api(`api/files/${f.id}/text`);
+      if (lib.file?.id !== f.id) return;
+      piiPanel(f, nd); $('#viewer-pii').open = true;
+      const fr = $('#viewer-frame'); if (fr) fillPreview(fr, f.id);
+    } catch (err) { toast(err.message); }
+  });
+  $('#pii-model').onclick = async () => {
+    const pre = $('#pii-model-text');
+    if (!pre.hidden) { pre.hidden = true; return; }
+    try { const r = await api(`api/pii/model/${f.id}`); pre.innerHTML = esc(r.text).replace(/‹([A-Z]+_\d+[a-z]{0,3})›/g, '<b>&lt;$1&gt;</b>'); pre.hidden = false; }
+    catch (e) { toast(e.message); }
+  };
 }
 
 /**
@@ -5888,6 +6028,7 @@ async function openFile(id, opts = {}) {
   body.classList.toggle('framed', rendered);
   if (rendered) fillPreview($('#viewer-frame'), f.id);
   showVersions(f, ro);
+  piiPanel(f, d); // pseudonymisation: the document's masked values
   const more = $('#pdf-more');
   if (more) more.onclick = () => {
     const from = +more.dataset.next, to = Math.min(d.pages, from + 9);
