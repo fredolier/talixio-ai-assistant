@@ -28,12 +28,12 @@ final class SpaceMove
             throw new \InvalidArgumentException('A job of this space is still running. Move it once the job has finished.');
         $rows = fn(string $sql, array $a = []) => $st->q($sql, $a)->fetchAll();
         $d = [];
-        $d['messages'] = $rows('SELECT * FROM messages WHERE space = ? ORDER BY id', [$id]);
+        $d['messages'] = $st->realRows($rows('SELECT * FROM messages WHERE space = ? ORDER BY id', [$id])); // real values: the other assistant has its own placeholders
         $d['summaries'] = $rows('SELECT * FROM summaries WHERE space = ? ORDER BY id', [$id]);
         $d['tasks'] = $rows('SELECT * FROM tasks WHERE space = ? ORDER BY id', [$id]);
         $d['jobs'] = $rows('SELECT * FROM jobs WHERE space = ? ORDER BY id', [$id]);
         $jobs = array_map('intval', array_column($d['jobs'], 'id'));
-        $d['tool_log'] = $jobs ? $rows('SELECT * FROM tool_log WHERE job_id IN (' . implode(',', $jobs) . ') ORDER BY id') : [];
+        $d['tool_log'] = $jobs ? $st->realRows($rows('SELECT * FROM tool_log WHERE job_id IN (' . implode(',', $jobs) . ') ORDER BY id')) : [];
         $d['cards'] = $rows('SELECT * FROM cards WHERE space = ? ORDER BY id', [$id]);
         $cards = array_map('intval', array_column($d['cards'], 'id'));
         $in = $cards ? implode(',', $cards) : '0';
@@ -203,6 +203,8 @@ final class SpaceMove
             foreach ($d['tool_log'] ?? [] as $t) {
                 if (!isset($jobs[(int)$t['job_id']])) continue;
                 unset($t['id']); $t['job_id'] = $jobs[(int)$t['job_id']];
+                [$t['result'], $t['pii']] = $st->shield((string)$t['result']); // 1.67.0: kept masked here (the arguments are a record of the call: masked as text)
+                if ($t['pii']) { $a = json_decode((string)$t['args'], true); if (is_array($a)) { array_walk_recursive($a, function (&$v) use ($st) { if (is_string($v)) $v = $st->shield($v)[0]; }); $t['args'] = json_encode($a, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); } }
                 $this->insert('tool_log', $t);
             }
             $tasks = [];
@@ -226,14 +228,10 @@ final class SpaceMove
                 $mm = json_decode((string)$m['meta'], true);
                 if (is_array($mm) && isset($mm['routine'])) { if (isset($tasks[(int)$mm['routine']])) $mm['routine'] = $tasks[(int)$mm['routine']]; else unset($mm['routine'], $mm['votes']); }
                 $m['meta'] = is_array($mm) ? json_encode($mm) : null;
+                [$m['content'], $m['pii']] = $st->shield($m['content']); // 1.67.0: masked with this assistant's placeholders
                 $nid = $this->insert('messages', $m);
                 $msgs[$old] = $nid;
-                [$label, $text] = match (true) { // indexed as Store::addMessage does
-                    $m['channel'] === 'job' && $m['role'] === 'user' => ['job report', preg_replace('/^\[[^\]]*\]\s*/', '', $m['content'])],
-                    $m['channel'] === 'schedule' && $m['role'] === 'user' => ['scheduled task', preg_replace('/^\[[^\]]*\]\s*/', '', $m['content'])],
-                    default => ["{$m['role']} via {$m['channel']}", $m['content']],
-                };
-                $st->addDoc('message', $nid, $label, (string)$text, (int)$m['ts'], $space);
+                $st->indexMessage($nid, (string)$m['role'], (string)$m['channel'], $m['content'], (int)$m['ts'], $space); // as Store::addMessage does
             }
             $mapMsg = function (int $old, bool $up) use ($msgs): int { // the nearest moved message (a summary may start on another space's id)
                 if (isset($msgs[$old])) return $msgs[$old];

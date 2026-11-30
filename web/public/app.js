@@ -147,12 +147,14 @@ function renderMessage(m) {
     const report = m.content.replace(/^\[[^\]]*\]\s*/, '');
     el.className = 'jobcard';
     el.innerHTML = `<details><summary><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span>${esc(t('Job {a}:', { a: t(status || 'finished') }))} <b>${esc(title || 'background job')}</b> · ${fmtTime(m.ts)} · show the full report</span></summary><div class="report doc">${md(report)}</div></details>`;
+    piiMarkNodes(el.querySelector('.report'), m.pii_marks);
     return el;
   }
   if (m.role === 'assistant' && m.channel === 'approval' && m.content.includes('\n\n')) { // a tool's raw result: folded, the chat stays for the conversation
     const i = m.content.indexOf('\n\n');
     el.className = 'jobcard'; if (m.id) el.dataset.id = m.id;
     el.innerHTML = `<details><summary><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg><span>${esc(m.content.slice(0, i))} · ${fmtTime(m.ts)} · ${esc(t('show the result'))}</span></summary><div class="report doc">${md(m.content.slice(i + 2))}</div></details>`;
+    piiMarkNodes(el.querySelector('.report'), m.pii_marks);
     return el;
   }
   el.className = `msg ${m.role}`;
@@ -171,6 +173,7 @@ function renderMessage(m) {
   const tr = mt && mt.trace;
   const trace = tr ? `<button type="button" class="trace-btn" aria-expanded="false" title="What left the server for this answer">${traceLine(tr)}</button>` : '';
   el.innerHTML = `${atts ? `<div class="attachments">${atts}</div>` : ''}${body ? `<div class="bubble">${m.role === 'user' ? esc(body) : md(body)}</div>` : ''}<div class="meta">${chip}<span>${fmtTime(m.ts)}</span>${usage}${trace}${acts}</div>${tr ? `<div class="trace-detail" hidden>${traceDetail(tr)}</div>` : ''}`;
+  piiMarkNodes(el.querySelector('.bubble'), m.pii_marks); // what the models read of this message as placeholders (Privacy → Masked data)
   if (mt?.routine && m.id && body) routineCards(el, m);
   el.querySelectorAll('.act').forEach(b => b.onclick = () => messageAction(b.dataset.act, m, el));
   el.querySelector('.trace-btn')?.addEventListener('click', e => { const dt = el.querySelector('.trace-detail'); dt.hidden = !dt.hidden; e.currentTarget.setAttribute('aria-expanded', String(!dt.hidden)); });
@@ -716,7 +719,9 @@ const PII_TYPES = { PERSON: 'Person', ORG: 'Company', EMAIL: 'Email', PHONE: 'Ph
 const PII_POLICIES = [['default', 'Default'], ['send', 'Always send'], ['mask', 'Always mask'], ['ignore', 'Not personal data']];
 const piiTypeSelect = (sel = 'PERSON', id = '') => `<select${id ? ` id="${id}"` : ''} class="pii-type" aria-label="Type">${Object.entries(PII_TYPES).map(([k, l]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(t(l))}</option>`).join('')}</select>`;
 const piiPolicySelect = (id, p) => `<select class="pii-policy ${p === 'send' || p === 'ignore' ? 's' : 'm'}" data-entity="${id}" aria-label="For the models">${PII_POLICIES.map(([k, l]) => `<option value="${k}"${k === p ? ' selected' : ''}>${esc(t(l))}</option>`).join('')}</select>`;
-const piiProgress = p => !p ? '' : p.doing === 'masking' ? t('Masking: {done} / {total} documents', { done: p.total - p.left, total: p.total })
+const piiProgress = p => !p ? '' : p.doing && !p.left && p.rows_left ? (p.doing === 'masking' ? t('Masking the conversation and the activity log: {n} left', { n: p.rows_left })
+    : t('Restoring the conversation and the activity log: {n} left', { n: p.rows_left }))
+  : p.doing === 'masking' ? t('Masking: {done} / {total} documents', { done: p.total - p.left, total: p.total })
   : p.doing === 'restoring' ? t('Restoring the real values: {done} / {total} documents', { done: p.total - p.left, total: p.total })
   : p.on ? t('Every document is masked ({total}).', { total: p.total }) : t('Off: documents hold their real values.');
 const piiPolicies = root => root.querySelectorAll('.pii-policy').forEach(s => s.onchange = async () => {
@@ -779,8 +784,22 @@ async function loadPii() {
   $('#pii-empty').hidden = d.items.length > 0;
   piiPolicies($('#pii-table'));
   if (document.activeElement !== $('#pii-never')) $('#pii-never').value = (d.never || []).join('\n');
-  $('#pii-forget').hidden = p.on || p.left > 0 || !d.total;
-  if (p.left > 0 && !$('#view-privacy').hidden) { clearTimeout(loadPii.poll); loadPii.poll = setTimeout(loadPii, 15000); }
+  $('#pii-forget').hidden = p.on || p.left + (p.rows_left || 0) > 0 || !d.total;
+  if (p.left + (p.rows_left || 0) > 0 && !$('#view-privacy').hidden) { clearTimeout(loadPii.poll); loadPii.poll = setTimeout(loadPii, 15000); }
+}
+
+/** 1.67.0: the masked values of a chat message marked in its rendered text (not in code, links' addresses stay as they are). */
+function piiMarkNodes(root, marks) {
+  if (!root || !marks?.length) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('code, pre, mark, button, .rate') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const nodes = []; for (let n; (n = w.nextNode());) nodes.push(n);
+  for (const n of nodes) {
+    const html = piiMarked(n.data, marks);
+    if (!html.includes('<mark')) continue;
+    const tpl = document.createElement('template'); tpl.innerHTML = html;
+    tpl.content.querySelectorAll('mark').forEach(x => x.classList.add('no-i18n'));
+    n.replaceWith(tpl.content);
+  }
 }
 
 /** A text with its masked values marked (the viewer's "Text only", the model view). */

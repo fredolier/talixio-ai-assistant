@@ -148,6 +148,54 @@ $web->pii()->setPolicy($acme, 'default');
 check('pii: a capitalised word before a known company is not part of its name', str_starts_with($pii->mask('Facturer Brocard Frères SAS.'), 'Facturer <ORG_' . $acme . '>'), $pii->mask('Facturer Brocard Frères SAS.'));
 $app->providerOverride = null;
 
+// 1.67.0: the conversation and the activity log are stored masked, every reader gets the real values
+$said = 'Rappeler Jean Dupont au 06 12 34 56 78 demain.';
+$mid = $app->store->addMessage('user', 'web', $said, null, [], 0);
+$raw = $app->store->q('SELECT content, pii FROM messages WHERE id = ?', [$mid])->fetch();
+check('pii: a chat message is stored masked', (int)$raw['pii'] === 1 && !str_contains($raw['content'], 'Jean Dupont') && !str_contains($raw['content'], '06 12') && str_contains($raw['content'], '<PERSON_'), $raw['content']);
+check('pii: ... and so is its search entry', !$app->store->q("SELECT 1 FROM docs WHERE kind = 'message' AND ref = ? AND text LIKE '%Dupont%'", [$mid])->fetchColumn()
+    && $app->store->q("SELECT 1 FROM docs WHERE kind = 'message' AND ref = ?", [$mid])->fetchColumn());
+$shown = array_values(array_filter($app->store->messagesAfter(0, 50, 0), fn($r) => (int)$r['id'] === $mid))[0] ?? [];
+check('pii: the chat shows the real text', ($shown['content'] ?? '') === $said, $shown['content'] ?? '');
+check('pii: ... with the values to highlight (no placeholder left for the web answer to restore)', in_array('Jean Dupont', array_column($shown['pii_marks'] ?? [], 'form'), true)
+    && !str_contains(json_encode($shown['pii_marks'] ?? []), '<'), json_encode($shown['pii_marks'] ?? null));
+check('pii: the history given to the agent holds the real text (the model call masks it)', str_contains(json_encode($app->store->history(20), JSON_UNESCAPED_UNICODE), 'Jean Dupont'));
+$found = (new \ReflectionMethod(\Talixio\Web::class, 'searchMessages'))->invoke(new \Talixio\Web($app), 'Dupont', 0, false);
+check('pii: "Find in the conversation" finds a masked message by a real name (a short form too)', in_array($mid, array_column($found, 'id'), true) && str_contains((string)($found[0]['snippet'] ?? ''), 'Dupont'), json_encode($found, JSON_UNESCAPED_UNICODE));
+$hits = $app->recall()->search('Jean Dupont', 5, PHP_INT_MAX, ['message'], null, 0, false);
+check('pii: ... and so does the assistant\'s memory search', in_array($mid, array_map('intval', array_column($hits, 'ref')), true), json_encode(array_column($hits, 'ref')));
+$app->store->logTool('kb_save_note', ['title' => 'Note "Jean Dupont"', 'body' => ['Jean Dupont', 'jean.dupont@example.fr']], 'saved note on Jean Dupont (file #7)');
+$tl = $app->store->q('SELECT args, result, pii FROM tool_log ORDER BY id DESC LIMIT 1')->fetch();
+check('pii: a tool step is stored masked, its arguments still valid JSON', (int)$tl['pii'] === 1 && !str_contains($tl['args'] . $tl['result'], 'Dupont') && is_array(json_decode($tl['args'], true)), $tl['args'] . ' | ' . $tl['result']);
+$lg = $app->store->toolLog(1)[0];
+check('pii: the activity log shows the real values', $lg['result'] === 'saved note on Jean Dupont (file #7)' && json_decode($lg['args'], true)['body'][1] === 'jean.dupont@example.fr', json_encode($lg, JSON_UNESCAPED_UNICODE));
+$pii->add('Projet "Orque"', 'PROJECT', 0);
+$app->store->logTool('kb_save_note', ['title' => 'Projet "Orque" lancé'], 'ok');
+check('pii: a value with a quote, masked by hand, is restored inside valid JSON', (json_decode($app->store->toolLog(1)[0]['args'], true)['title'] ?? '') === 'Projet "Orque" lancé', $app->store->toolLog(1)[0]['args']);
+// the history written before 1.67.0: masked by the pass, restored when switched off
+$app->store->q("INSERT INTO messages(role, channel, content, ts, space, pii) VALUES('user', 'web', 'Voir Sophie Martin vendredi.', ?, 0, 0)", [time()]);
+$old = (int)$app->store->db->lastInsertId();
+$app->store->indexMessage($old, 'user', 'web', 'Voir Sophie Martin vendredi.', null, 0);
+check('pii: the history written before is counted as left to mask', $pii->progress()['rows_left'] >= 1 && $pii->progress()['doing'] === 'masking', json_encode($pii->progress()));
+while ($pii->tick() > 0);
+check('pii: ... and masked by the pass, its search entry too', !str_contains((string)$app->store->q('SELECT content FROM messages WHERE id = ?', [$old])->fetchColumn(), 'Sophie Martin')
+    && !$app->store->q("SELECT 1 FROM docs WHERE kind = 'message' AND ref = ? AND text LIKE '%Sophie%'", [$old])->fetchColumn() && $pii->progress()['rows_left'] === 0);
+$pii->setEnabled(false);
+$pii->tick(1);
+try { $pii->forget(); check('pii: forgetting waits for the conversation to be restored', false); } catch (\InvalidArgumentException) { check('pii: forgetting waits for the conversation to be restored', true); }
+while ($pii->tick() > 0);
+check('pii: switched off, the conversation and the activity log hold the real values again',
+    (string)$app->store->q('SELECT content FROM messages WHERE id = ?', [$mid])->fetchColumn() === $said
+    && (string)$app->store->q('SELECT result FROM tool_log WHERE result LIKE ?', ['saved note on%'])->fetchColumn() === 'saved note on Jean Dupont (file #7)'
+    && (bool)$app->store->q("SELECT 1 FROM docs WHERE kind = 'message' AND ref = ? AND text LIKE '%Jean Dupont%'", [$mid])->fetchColumn());
+$m2 = $app->store->addMessage('user', 'web', 'Off: Jean Dupont.', null, [], 0);
+check('pii: off, a new message is stored as is', (int)$app->store->q('SELECT pii FROM messages WHERE id = ?', [$m2])->fetchColumn() === 0
+    && (string)$app->store->q('SELECT content FROM messages WHERE id = ?', [$m2])->fetchColumn() === 'Off: Jean Dupont.');
+$pii->add('Sophie', 'PERSON', 0); // a change made while off marks nothing to redo (the pass would skip it)
+$pii->setEnabled(true);
+while ($pii->tick() > 0);
+check('pii: switched on again, the same placeholders', (string)$app->store->q('SELECT content FROM messages WHERE id = ?', [$mid])->fetchColumn() === $raw['content']);
+
 // the viewer's selection script (1.66.0): allowed by its hash only, its policy first in the document
 $sel = \Talixio\Preview::withSelection(\Talixio\Preview::htmlPage('<script src="/app.js"></script><html><head><title>x</title></head><body><p>a</p><script>alert(1)</script></body></html>'));
 $cspAt = strpos($sel, 'http-equiv="Content-Security-Policy"');

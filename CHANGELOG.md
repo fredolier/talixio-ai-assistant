@@ -3,6 +3,55 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.67.0 (2026-11-30)
+
+Phase 3 of the pseudonymisation: the conversation and the activity log are now stored masked too, and the masked
+values of a chat message are highlighted.
+
+- **Why:** you asked to launch phase 3. Until now, what was sent to a model was masked, but the chat history and
+  the tool results were kept with real values in the database. What this adds is protection at rest: a backup or a
+  copy of the database holds markers instead of names. What a provider receives does not change; that was already
+  masked since 1.65.0.
+- **What changed:**
+  - Every chat message, in every space, is stored with markers, and so is its search entry. The same goes for each
+    tool step in Activity: the result, and each text argument masked on its own so the stored JSON stays valid.
+  - Everything that reads them gets the real values back: the chat, scrolling back, "Find in the conversation",
+    Activity, a job's steps, editing or retrying the last message, the history and summaries given to the
+    assistant (the model call masks them again), skill learning, and moving a space to another assistant. A moved
+    space carries the real text and is masked again with the receiving assistant's own markers.
+  - "Find in the conversation" finds a masked message by a real name, including a short form, for example the
+    surname alone.
+  - The history written before this version is masked by the background pass once the library is done, up to 200
+    messages and steps a minute. Turning masking off restores them the same way. The Privacy page shows this
+    progress, and "Forget the masked values" waits for it.
+  - Adding a value by hand also redoes the messages and steps that hold it.
+  - Fix: a change made to the "never mask" list or a value while masking was off could mark a document to redo
+    that the restore pass then skipped. It is no longer marked while off.
+  - In the chat, the masked values of a message are highlighted the same way as in the library viewer: yellow,
+    or blue dotted when sent as is, with the marker shown on hover.
+  - Memory files stay real on disk, because you edit them by hand; they are masked when sent, as before.
+    Conversation summaries and the details kept with a message (model, level, links read) also stay real.
+  - FAQ (both languages) and the spec updated.
+- **Tested:** `tests/more/pii.php` gets 16 checks:
+  - a message and its search entry are stored masked;
+  - the chat shows the real text with its highlights, and no placeholder is left for the web answer to restore;
+  - the agent's history holds the real text;
+  - "Find in the conversation" finds the message by its surname alone, and so does the memory search;
+  - a tool step is stored masked with valid JSON, and Activity shows it real;
+  - a value with a quote is restored inside valid JSON;
+  - older messages are counted, then masked by the pass along with their search entry;
+  - "Forget" waits for them;
+  - switched off, the conversation and the log are real again;
+  - a new message while off is stored as is;
+  - switched on again, the markers are the same.
+
+  Browser flow `pii` gets 1 check: a name in a chat message shows real and highlighted, with no marker on screen. The
+  PHP checks fail without the `src/` changes, and the browser check fails without the `app.js` change. Both suites
+  pass.
+- **Not tried:** a large existing history (the pass speed was not measured on thousands of messages), and the
+  Telegram, e-mail and Signal channels end to end. Their replies are sent from the text in memory, never re-read
+  from the database, but no test covers that path.
+
 ## 1.66.0 (2026-11-30)
 
 "Mask the selection" now works from the rendered view of a document, not only from Edit or Text only.

@@ -39,6 +39,7 @@ final class App
         $this->mainCfg = $cfg;
         Secrets::$dataDir = $cfg->dataDir; // where a transfer leaves the old server's key (audit S22)
         $this->store = new Store($cfg->dbPath());
+        $this->store->pii = fn() => $this->pii(); // 1.67.0: the conversation and the activity log are stored masked
         if ($this->store->get('data_dir', '') !== $cfg->dataDir) $this->relocate(); // the data was moved (Docker, another server)
         if ($cfg->provider === 'gemini') GeminiModels::apply($cfg, $this->store);
         if ($cfg->provider === 'sovereign') Sovereign::apply($cfg, $this->store);

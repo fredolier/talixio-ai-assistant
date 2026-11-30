@@ -1541,6 +1541,14 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     check('pii: a document\'s own scripts never run in the viewer (only the selection one, by its hash)', await page.evaluate(() => frameSelection === '') && blocked.length === 0, blocked.join(' | '));
     await page.evaluate(async id => { await fetch(`api/files/${id}/delete`, { method: 'POST', headers: { 'X-Talixio': '1', 'content-type': 'application/json' }, body: '{}' }); }, evil);
     await page.evaluate(async id => { await fetch(`api/files/${id}/delete`, { method: 'POST', headers: { 'X-Talixio': '1', 'content-type': 'application/json' }, body: '{}' }); closeViewer(); }, id);
+    // 1.67.0: the conversation is stored masked; on screen the real text, its masked values highlighted
+    await go(page, 'chat');
+    await page.fill('#input', 'Rappeler Mme Bérénice Quillard vendredi.');
+    await page.click('#send');
+    await page.waitForSelector('#thread .msg.user .bubble mark.pii', { timeout: 10000 }).catch(() => {});
+    check('pii: a name in a chat message is shown real and highlighted', await page.evaluate(() =>
+      [...document.querySelectorAll('#thread .msg.user .bubble mark.pii')].some(m => m.textContent === 'Bérénice Quillard' && /PERSON_\d+/.test(m.title))
+      && !document.querySelector('#thread').textContent.includes('PERSON_')));
   },
   async mobile({ page, check }) {
     await page.setViewportSize({ width: 400, height: 800 });
