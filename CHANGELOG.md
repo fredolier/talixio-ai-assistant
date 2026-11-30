@@ -3,6 +3,27 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.66.0 (2026-11-30)
+
+"Mask the selection" now works from the rendered view of a document, not only from Edit or Text only.
+
+- **Why:** you asked for a workaround to the 1.65.0 limit. The rendered view is a sandboxed frame, and the app could
+  not read what you selected in it.
+- **What changed:** the viewer's frame runs one small script of Talixio's that tells the app what is selected; the app
+  takes it only from that frame. The frame keeps its own isolated origin, so the script cannot read the app, your
+  session or your cookies. The page's own security policy is now the first thing in the document and allows that
+  script by its exact hash and nothing else; the app page allows the same hash. A document's own scripts (inline, event
+  handlers, or a script loaded from this server) are still blocked. Pages opened in a new tab and share links are not
+  changed (no script). FAQ and the spec updated.
+- **Tested:** `tests/more/pii.php` gets 4 checks (the policy comes before anything of the page, it allows only the
+  script's hash, the hash is the script's, after a doctype). Browser flow `pii` gets 2: a word double-clicked in the
+  rendered view opens the Mask form with it, and a saved web page with an inline script, a `<script src="/app.js">`
+  placed before its head and an `onerror` handler runs none of them (the flow checks that every console error it
+  causes is a security-policy block). With `web/public/app.js`, `src/Preview.php` and `src/Web.php` put back to
+  1.65.0, the selection check fails; with the change it passes. Both suites pass.
+- **Not tried:** browsers other than Chromium (the harness). Firefox and Safari also support hashes in policies and
+  `selectionchange`, but that was not checked here.
+
 ## 1.65.0 (2026-11-30)
 
 Personal data is masked before it reaches an AI model: names, companies, e-mail addresses, phones, IBANs and other

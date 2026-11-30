@@ -86,6 +86,12 @@ Per value: `default`, `send`, `mask`, `ignore` (not personal data: restored ever
   only (`Auth`, like Settings).
 - A misdetection never damages data: originals on disk are untouched; stored text is restored exactly; `ignore`
   undoes a false positive everywhere.
+- **The viewer's frame script (1.66.0).** The rendered view is a sandboxed srcdoc frame with its own opaque origin (never
+  `allow-same-origin`). For "Mask the selection" it gets `allow-scripts` and one script that posts the selected text to
+  the app. The frame's policy is the first thing in the document and allows that script by its SHA-256 hash only (no
+  `'self'`, no inline code, no event handlers); the app page's policy, which srcdoc frames inherit, adds the same hash.
+  Both policies apply, so a document's own scripts (inline, handlers, or one loaded from this server) never run. The
+  app accepts the message only from the viewer's frame and shows the text with `textContent`.
 - Limits: a missed name stays real; this lowers exposure but does **not** relax the levels (a Confidential space
   gains no model). Images and PDF page images sent to vision models are not masked.
 
@@ -103,7 +109,7 @@ contain it so the next ticks redo them.
   placeholder, forms, documents, source, policy selector), search and type filter, "+ Add", "never mask" list.
 - **Library viewer**: masked values highlighted (yellow: masked for the model; blue dotted: sent as is) in the
   rendered note view and in "Text only"; hover shows type and placeholder. A **Masked data** panel under the
-  document lists its values with their policy. **Mask the selection** (in Edit or Text only: the rendered view is a sandboxed frame whose selection the page cannot read): type +
+  document lists its values with their policy. **Mask the selection** (in the rendered view, Edit or Text only; since 1.66.0 the rendered view's frame runs one script, allowed by its hash, that posts the selected text: see §6): type +
   scope (everywhere / only this document). **As the model sees it** shows the text sent.
 
 ## 9. Phases

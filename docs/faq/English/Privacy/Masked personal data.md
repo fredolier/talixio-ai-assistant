@@ -34,8 +34,8 @@ in Internal spaces. A Secret space only uses a model on this server, so it reads
   marker, blue dotted when it is sent as is. Hover a value to see its marker.
 - **Masked data** under the document lists its values, with their choice. **As the model sees it** shows the
   text the model reads.
-- To mask something that was missed, select it in **Edit** or **Text only** and press **Mask the selection**:
-  choose its type, and whether it is masked everywhere or only in this document.
+- To mask something that was missed, select it in the document (the page, **Edit** or **Text only**) and press
+  **Mask the selection**: choose its type, and whether it is masked everywhere or only in this document.
 
 ## Turning it off and on
 **Privacy → Masked data → Mask personal data**. Turning it off puts the real values back in every stored text
