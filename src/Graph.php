@@ -54,14 +54,15 @@ final class Graph
         $done = 0;
         foreach ($rows as $f) {
             if ($done >= $left) break;
-            $hash = md5((string)$f['text']);
+            $text = $this->app->pii()->restore((string)$f['text']); // stored masked (pseudonymisation): the real text, so masking it again reads nothing twice
+            $hash = md5($text);
             if ($f['hash'] === $hash) continue;
             $level = $this->app->privacy()->folderLevel((string)$f['folder']);
             if (Library::readonly((string)$f['folder']) || $this->app->privacy()->modelBlocked($level) !== null || str_starts_with((string)$f['text'], '(')) {
                 $this->save((int)$f['id'], $hash, $now, []); // not read (FAQ, privacy, no text): kept out until it changes
                 continue;
             }
-            $this->save((int)$f['id'], $hash, $now, $this->extract((string)$f['name'], (string)$f['text']));
+            $this->save((int)$f['id'], $hash, $now, $this->extract((string)$f['name'], $text));
             $done++;
         }
         $s->set('graph_day', $day);

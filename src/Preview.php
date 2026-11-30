@@ -36,11 +36,11 @@ final class Preview
                 $ext === 'pptx' => self::page($f['name'], self::pptx($f['path'])),
                 in_array($ext, ['odt', 'ods', 'odp'], true) => self::page($f['name'], '<article class="doc">' . self::odf($f['path']) . '</article>'),
                 $f['kind'] === 'text' => self::page($f['name'], '<pre class="code">' . self::e(self::utf8($raw())) . '</pre>'),
-                default => self::page($f['name'], '<pre class="code">' . self::e((string)$f['text']) . '</pre>'),
+                default => self::page($f['name'], '<pre class="code">' . self::e($this->app->pii()->restore((string)$f['text'])) . '</pre>'),
             };
         } catch (\Throwable $e) {
             return self::page($f['name'], '<p class="muted">This file could not be shown (' . self::e($e->getMessage()) . '). Download it to open it.</p>'
-                . ($f['text'] ? '<h3>Text</h3><pre class="code">' . self::e((string)$f['text']) . '</pre>' : ''));
+                . ($f['text'] ? '<h3>Text</h3><pre class="code">' . self::e($this->app->pii()->restore((string)$f['text'])) . '</pre>' : ''));
         }
     }
 

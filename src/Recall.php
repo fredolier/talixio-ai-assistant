@@ -35,6 +35,11 @@ final class Recall
         if ($space !== null) { $only .= " AND (d.kind NOT IN ('message','summary') OR d.space = ?)"; $onlyArgs[] = $space; }
         $hits = [];
         $fq = self::ftsQuery($query);
+        $embedQuery = $query;
+        if ($this->app && $this->app->pii()->enabled()) { // documents are stored masked: their names are searched by placeholder
+            [$phrases, $embedQuery] = $this->app->pii()->searchTerms($query);
+            if ($phrases) $fq = implode(' OR ', array_filter([$fq, ...array_map(fn($p) => '"' . $p . '"', $phrases)]));
+        }
         if ($fq !== '') {
             $rows = $this->store->q("SELECT d.* FROM docs_fts f JOIN docs d ON d.id = f.rowid WHERE docs_fts MATCH ?$only ORDER BY bm25(docs_fts) LIMIT 40", [$fq, ...$onlyArgs])->fetchAll();
             $rank = 0;
@@ -45,7 +50,7 @@ final class Recall
         }
         if ($meaning && $this->emb->enabled()) { // without it: keywords only, instant (the library shows those first)
             try {
-                $q = $this->emb->embed([$query], 'query')[0];
+                $q = $this->emb->embed([$embedQuery], 'query')[0];
                 $sims = $this->similarities($q, $only, $onlyArgs);
                 $rank = 0;
                 foreach (array_slice($sims, 0, 60, true) as $id => $sim) {

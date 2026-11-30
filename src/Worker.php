@@ -117,6 +117,7 @@ final class Worker
         if ($now - $this->lastBatch >= 60) { // answers of the Mistral batches (summaries, the Mind)
             $this->lastBatch = $now;
             $this->guard('batch', fn() => (new Batch($app))->poll($now));
+            $this->guard('pii', fn() => $app->pii()->tick()); // pseudonymisation: masks (or restores) the library's stored texts, 40 files a minute
         }
         if (!$paused && $now - $this->lastSignal >= 5 && $app->signal()->enabled()) {
             $this->lastSignal = $now;

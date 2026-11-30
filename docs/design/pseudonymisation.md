@@ -1,0 +1,122 @@
+# Pseudonymisation — masking personal data before it reaches a model
+
+> Status: phase 1 delivered in 1.65.0 (2026-11-30). Phases 2–4 are forward plan.
+> Background study: PII Shield (github.com/gregmos/PII-Shield, MIT), read but not run here; its engine is the
+> candidate for phase 4. Mockup: `scratchpad/pii-mockup.png` (not in the repo).
+
+## 1. Decisions (from the owner)
+
+- **Global**, one switch for the whole server, **on by default**.
+- **Masked at storage, restored at display.** What Talixio keeps of a library document (its extracted text, search
+  chunks) holds placeholders such as `<PERSON_12>`; every screen shows the real values.
+- **One placeholder per value for the whole database**, all spaces, forever (never reused).
+- **Reversible**: switching off restores every stored text; switching on masks everything again; a background pass
+  with a progress bar does it, and nothing leaks while it runs.
+- **A send policy per value**: masked for the model, or sent as is. Default by type and space level; companies are
+  sent as is in Internal spaces.
+- **Visible**: the masked values are highlighted in documents, listed in a table, and a selection can be masked by
+  hand (in view and in edit).
+- **Rules and dictionaries first** (phase 1–2); a detection model later (phase 4).
+
+## 2. Model
+
+```
+pii_entities(id, type, key, label, policy, source, created)   UNIQUE(type, key)
+pii_forms(id, entity, form, variant)                          UNIQUE(form), UNIQUE(entity, variant)
+pii_doc_forms(file, form, entity)                             PRIMARY KEY(file, form)   -- "only in this document"
+files.pii                                                     0/1: is files.text masked
+```
+
+- Placeholder = `<TYPE_<entity id><variant>>`: `Jean Dupont` → `<PERSON_12>`, `M. Dupont`'s `Dupont` → `<PERSON_12a>`.
+  The variant gives back **exactly** the form the text had; the model sees one person.
+- Types: PERSON, ORG, EMAIL, PHONE, IBAN, CARD, NIR, SIRET, ADDRESS, PROJECT, OTHER. Placeholders are in English
+  whatever the UI language (they are for the model).
+- Uniqueness is the database's: `INSERT OR IGNORE` + `SELECT`, retried on a variant clash, so the web process and
+  the worker can't create two placeholders for one value.
+- Text that already looks like a placeholder is escaped at masking (a word joiner after `<`) and unescaped at
+  restoring: `restore(mask(t)) === t` byte for byte (tested).
+- Civility stays outside the placeholder (`M. <PERSON_12a>`): the model keeps the gender for French agreement.
+
+## 3. Detection (phase 1: PHP rules + what Talixio already knows)
+
+- Structured, validated: email; French phones (`06 12 34 56 78`, `+33 6…`, `0033…`) and `+xx` international;
+  IBAN (mod 97); card numbers (Luhn, 15–16 digits); NIR (key); SIREN/SIRET (Luhn, with "SIREN/SIRET/RCS" nearby or
+  the 3-3-3-5 layout); French street addresses (number + street type + name, optional postcode and city).
+- Persons: civility + name (`M.`, `Mme`, `Me`, `Dr`, `Madame`…, with a list of titles that are not names: Maire,
+  Président…); a list of common French and European first names + a capitalised surname; a display name before an
+  email address (`Jean Dupont <jd@…>`); the names in the contacts. A surname found with its first name becomes a
+  form of the same person, so `Dupont` alone is masked too.
+- Companies: capitalised words + legal form (SAS, SASU, SARL, EURL, SA, SCI, SNC, GmbH, BV, Ltd, LLC…), and
+  `société|entreprise|cabinet` + name; the name without its legal form becomes a form of the same entity.
+- Every form already in the table is masked wherever it appears (case-insensitive, whole words; a hyphen counts
+  as part of the word, so `Saint-Martin` is not `Martin`).
+- Nothing inside a web address is masked (it would break links the model must open).
+- A "never mask" list (Claude Code, Talixio…; editable) and values marked *not personal data* are never detected.
+
+## 4. Where it applies
+
+| Path | Phase 1 |
+|---|---|
+| Library extracted text (`files.text`) and its search chunks/embeddings | **Stored masked** (`files.pii = 1`), rebuilt by the pass |
+| Original files on disk, previews, downloads, shares, note sources | **Real** (never touched) |
+| Everything sent to a model (system prompt, context, history, tool results) | **Masked on the fly** by `ShieldedProvider` (in `App::provider()`), then the policy puts back what may be sent |
+| Model answers, streamed text, tool-call events | **Restored** (lenient: `PERSON_12`, `[PERSON_12]` too) |
+| Tool arguments | **Restored before the tool runs** (approvals show real values) — except tools that send them to the web (below) |
+| Every JSON answer of the web app | **Restored** (safety net: no screen shows a placeholder) |
+| Chat history, memory stored | Real (phase 3: masked at storage) |
+
+Claude Code (CLI provider): the prompt is built from what `complete()` receives, so it is masked; its tools run in
+`talixio mcp`, which gets `TALIXIO_PII_SHIELD=1` and applies the same tool hook.
+
+A local model (Ollama on this server) gets real values: nothing leaves the server.
+
+## 5. Policy
+
+Per value: `default`, `send`, `mask`, `ignore` (not personal data: restored everywhere and never detected again).
+`default` = mask, except **companies in Internal spaces: sent**. Secret spaces only use local models, so real values.
+
+## 6. Security
+
+- **Exfiltration through tools.** A page or a mail read by the model could ask it to put `<PERSON_12>` in a web
+  address or a search. Restoring would hand the real value to that site. So for `web_search`, `fetch_url`,
+  `browser_*`, `legifrance_search`, `eurlex_search`, `judilibre_search`, an argument holding a value the policy
+  masks is **refused** with an explanation; it is not restored. Other tools are restored: they act for the user and
+  the ones that send something out already ask for approval, which shows the real values.
+- The mapping holds the real values: same database, same backups, never sent anywhere. Its API is for the owner
+  only (`Auth`, like Settings).
+- A misdetection never damages data: originals on disk are untouched; stored text is restored exactly; `ignore`
+  undoes a false positive everywhere.
+- Limits: a missed name stays real; this lowers exposure but does **not** relax the levels (a Confidential space
+  gains no model). Images and PDF page images sent to vision models are not masked.
+
+## 7. Reversibility
+
+`Pii::tick()` (worker, every minute): when on, masks up to 40 files whose `files.pii = 0` and re-indexes them; when
+off, restores files whose `files.pii = 1` and re-indexes them. The Privacy page shows the progress. Mapping tables
+are kept when off (switching on again reuses placeholders and choices); "Forget the masked values" empties them
+once everything is restored. Adding a value or marking one *not personal data* sets `pii = 0` on the files that
+contain it so the next ticks redo them.
+
+## 8. UI (phase 1)
+
+- **Privacy page → Masked data**: the switch, the pass's progress, counts by type, the table (real value, type,
+  placeholder, forms, documents, source, policy selector), search and type filter, "+ Add", "never mask" list.
+- **Library viewer**: masked values highlighted (yellow: masked for the model; blue dotted: sent as is) in the
+  rendered note view and in "Text only"; hover shows type and placeholder. A **Masked data** panel under the
+  document lists its values with their policy. **Mask the selection** (in Edit or Text only: the rendered view is a sandboxed frame whose selection the page cannot read): type +
+  scope (everywhere / only this document). **As the model sees it** shows the text sent.
+
+## 9. Phases
+
+1. (1.65.0) all of the above.
+2. Dictionaries: INSEE first names, SIRENE and GLEIF companies (optional download); merge two values.
+3. Chat, memory and tool results masked at storage; highlighting in chat answers.
+4. Model-based detection (PII Shield's GLiNER engine or a local Ollama model), at storage time only.
+
+## 10. Known limits of phase 1
+
+- A real text that itself contains a look-alike written exactly like a marker (`<PERSON_12>`) is shown with the
+  real value of that marker: the screens' safety net restores every marker it sees.
+- Page citations: the page of a long passage is chosen by matching the question's words in the stored (masked)
+  text, so a question made only of a masked name may cite the passage's first page.
+- The cost of a stronger detection (dictionaries, a model) is phase 2 and 4.
