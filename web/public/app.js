@@ -808,7 +808,7 @@ function piiPanel(f, d) {
   body.insertAdjacentHTML('beforeend', `<details id="viewer-pii" class="pii-panel"${p.marks.length ? '' : ''}><summary>${esc(t(p.marks.length === 1 ? 'Masked data (1)' : 'Masked data ({n})', { n: p.marks.length }))}</summary>
     <p class="muted small legend"><span><i class="sw"></i>masked for the model</span><span><i class="sw sent"></i>detected, sent as is</span></p>
     ${p.marks.length ? `<ul class="pii-list">${p.marks.map(m => `<li><mark class="pii${m.sent ? ' sent' : ''} no-i18n">${esc(m.form)}</mark> <span class="pill pii-t">${esc(t(PII_TYPES[m.type] || m.type))}</span> <code class="no-i18n">${esc(m.placeholder)}</code><span class="spacer"></span>${piiPolicySelect(m.entity, m.policy)}</li>`).join('')}</ul>` : '<p class="muted small">Nothing masked in this document.</p>'}
-    <div class="row wrap">${p.on && !ro ? '<button id="pii-sel" class="btn small" type="button" title="Select a word in Edit or Text only first">Mask the selection</button>' : ''}<button id="pii-model" class="btn small ghost" type="button">As the model sees it</button></div>
+    <div class="row wrap">${p.on && !ro ? '<button id="pii-sel" class="btn small" type="button" title="Select a word in the document first">Mask the selection</button>' : ''}<button id="pii-model" class="btn small ghost" type="button">As the model sees it</button></div>
     <form id="pii-sel-form" class="pii-sel-form" hidden><b id="pii-sel-text" class="no-i18n"></b>
       <div class="row wrap small">Type: ${piiTypeSelect('PERSON', 'pii-sel-type')}</div>
       <div class="small"><label><input type="radio" name="pii-scope" value="all" checked> Everywhere: every document that holds it</label><br><label><input type="radio" name="pii-scope" value="doc"> Only in this document</label></div>
@@ -819,13 +819,17 @@ function piiPanel(f, d) {
   const selection = () => {
     const ed = $('#viewer-editor');
     if (ed && document.activeElement === ed && ed.selectionEnd > ed.selectionStart) return ed.value.slice(ed.selectionStart, ed.selectionEnd);
-    return String(window.getSelection() || '');
+    const fr = $('#viewer-frame');
+    const own = String(window.getSelection() || '');
+    if (own.trim()) return own;
+    if (fr && !fr.hidden && frameSelection.trim()) return frameSelection; // selected in the rendered view (still shown selected there)
+    return '';
   };
   document.onselectionchange = () => { const s = selection().trim(); if (s && $('#viewer-pii')) picked = s; };
   $('#pii-sel')?.addEventListener('mousedown', () => { const s = selection().trim(); if (s) picked = s; });
   $('#pii-sel')?.addEventListener('click', () => {
     const s = picked.trim();
-    if (!s) { toast('Select a word in the text first (in Edit or Text only).'); return; }
+    if (!s) { toast('Select a word in the document first.'); return; }
     if (s.length > 200 || /\n/.test(s)) { toast('Select text on one line.'); return; }
     $('#pii-sel-text').textContent = t('Mask “{s}”', { s }); $('#pii-sel-form').dataset.text = s; $('#pii-sel-form').hidden = false;
   });
@@ -5940,11 +5944,20 @@ const fileUrl = f => `api/files/${f.id}/file/${encodeURIComponent(f.name)}`;
 const previewUrl = f => `preview/${f.id}/${encodeURIComponent(f.name)}`;
 /** Rendered documents are fetched as data and shown in a sandboxed srcdoc frame (no scripts, own origin). */
 async function fillPreview(frame, id) {
+  frameSelection = ''; // a new page: nothing selected in it yet
   frame.srcdoc = '<p style="font:14px sans-serif;color:#5b6a66;padding:16px">Loading…</p>';
   try { frame.srcdoc = (await api(`api/files/${id}/preview`)).html; }
   catch (e) { frame.srcdoc = `<p style="font:14px sans-serif;color:#b42318;padding:16px">${esc(e.message)}</p>`; }
 }
 const FRAME_SANDBOX = 'allow-popups allow-popups-to-escape-sandbox';
+// 1.66.0: the viewer's frame may run scripts (never allow-same-origin: its own opaque origin) for the one script its page
+// allows by hash, which says what is selected in it ("Mask the selection")
+let frameSelection = '';
+addEventListener('message', e => {
+  const fr = document.getElementById('viewer-frame');
+  if (!fr || e.source !== fr.contentWindow || e.data?.talixio !== 'selection') return;
+  frameSelection = String(e.data.text || '').slice(0, 300);
+});
 const RENDERED = ['text', 'office'];
 /** A citation in an answer: open the document in the library, at its page. */
 document.addEventListener('click', async e => {
@@ -5998,7 +6011,7 @@ async function openFile(id, opts = {}) {
   };
   if (tabs.length > 1) html += `<div class="tabs" role="tablist">${tabs.map(([k, l], i) => `<button class="tab" data-tab="${k}" type="button" role="tab" aria-selected="${i === 0}">${l}</button>`).join('')}</div>`;
   if (paged) html += `<div data-pane="pages">${pagesHtml()}</div>`;
-  if (rendered) html += `<iframe id="viewer-frame" class="doc-frame" data-pane="view" title="${esc(f.name)}" sandbox="${FRAME_SANDBOX}" referrerpolicy="no-referrer"></iframe>`;
+  if (rendered) html += `<iframe id="viewer-frame" class="doc-frame" data-pane="view" title="${esc(f.name)}" sandbox="${FRAME_SANDBOX} allow-scripts" referrerpolicy="no-referrer"></iframe>`;
   const wysiwyg = editable && /\.(md|markdown)$/i.test(f.name);
   if (editable) html += `<div id="viewer-edit-box" class="viewer-edit" data-pane="edit" ${rendered ? 'hidden' : ''}>${wysiwyg ? '<div id="viewer-rte"></div>' : `<textarea id="viewer-editor" class="editor" spellcheck="true" aria-label="Content">${esc(d.text)}</textarea>`}<div class="row"><button id="viewer-save" class="btn primary" type="button">Save</button><span id="viewer-state" class="muted small"></span><span class="spacer"></span>${wysiwyg ? '<button id="viewer-src" class="btn small ghost" type="button" aria-pressed="false" title="Edit the Markdown source">Markdown</button>' : ''}<button id="viewer-full" class="btn small ghost" type="button" aria-pressed="false" title="Full screen (Esc to leave)">Full screen</button></div></div>`;
   html += '<details id="viewer-versions" class="versions" hidden></details>';

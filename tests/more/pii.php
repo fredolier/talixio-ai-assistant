@@ -148,6 +148,16 @@ $web->pii()->setPolicy($acme, 'default');
 check('pii: a capitalised word before a known company is not part of its name', str_starts_with($pii->mask('Facturer Brocard Frères SAS.'), 'Facturer <ORG_' . $acme . '>'), $pii->mask('Facturer Brocard Frères SAS.'));
 $app->providerOverride = null;
 
+// the viewer's selection script (1.66.0): allowed by its hash only, its policy first in the document
+$sel = \Talixio\Preview::withSelection(\Talixio\Preview::htmlPage('<script src="/app.js"></script><html><head><title>x</title></head><body><p>a</p><script>alert(1)</script></body></html>'));
+$cspAt = strpos($sel, 'http-equiv="Content-Security-Policy"');
+preg_match('/script-src ([^;]+);/', $sel, $sm);
+check('viewer: the page policy comes before anything of the page', $cspAt !== false && $cspAt < strpos($sel, '<script src="/app.js"'), substr($sel, 0, 200));
+check('viewer: it allows one script, by its hash: no inline code, nothing from this server', ($sm[1] ?? '') === \Talixio\Preview::selectionHash() && !str_contains($sel, \Talixio\Preview::CSP), $sm[1] ?? '');
+check('viewer: the hash is the script\'s', \Talixio\Preview::selectionHash() === "'sha256-" . base64_encode(hash('sha256', \Talixio\Preview::SELECTION_JS, true)) . "'" && str_contains($sel, '<script>' . \Talixio\Preview::SELECTION_JS . '</script>'));
+$selDoc = \Talixio\Preview::withSelection("<!doctype html><html><head></head><body>b</body></html>");
+check('viewer: after a doctype, the policy follows it (no quirks mode)', str_starts_with($selDoc, '<!doctype html><meta http-equiv="Content-Security-Policy"'));
+
 // validators
 check('pii: IBAN mod 97', Pii::ibanOk('FR76 3000 6000 0112 3456 7890 189') && !Pii::ibanOk('FR76 3000 6000 0112 3456 7890 188'));
 check('pii: Luhn', Pii::luhn('4970101234567899') === Pii::luhn('4970101234567899') && Pii::luhn('73282932000074') && !Pii::luhn('73282932000075'));

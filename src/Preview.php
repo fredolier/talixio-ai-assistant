@@ -52,6 +52,27 @@ final class Preview
      */
     public const CSP = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: \'self\'; style-src \'unsafe-inline\'; font-src data:">';
 
+    /**
+     * The viewer's one script (1.66.0): it tells the app what is selected in the page, for "Mask the selection".
+     * The frame has its own opaque origin (no allow-same-origin): the script reads nothing of the app and only posts the text.
+     */
+    public const SELECTION_JS = "document.addEventListener('selectionchange',function(){parent.postMessage({talixio:'selection',text:String(getSelection()).slice(0,300)},'*')})";
+
+    /** The CSP source that allows that script and nothing else. */
+    public static function selectionHash(): string { return "'sha256-" . base64_encode(hash('sha256', self::SELECTION_JS, true)) . "'"; }
+
+    /**
+     * A page for the viewer's frame with the selection script. Its policy comes first in the document, before anything of
+     * the page, and lets no other script run: not inline ones, not one loaded from this server.
+     */
+    public static function withSelection(string $html): string
+    {
+        $csp = '<meta http-equiv="Content-Security-Policy" content="script-src ' . self::selectionHash() . '; default-src \'none\'; img-src data: \'self\'; style-src \'unsafe-inline\'; font-src data:">';
+        $html = str_replace(self::CSP, '', $html); // the same policy, with the script's hash: two policies would both apply
+        $at = preg_match('/^\s*<!doctype[^>]*>/i', $html, $m) ? strlen($m[0]) : 0;
+        return substr($html, 0, $at) . $csp . substr($html, $at) . '<script>' . self::SELECTION_JS . '</script>';
+    }
+
     public static function page(string $title, string $body): string
     {
         return '<!doctype html><html><head><meta charset="utf-8">' . self::CSP . '<meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank">'

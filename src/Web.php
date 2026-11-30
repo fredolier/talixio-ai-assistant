@@ -20,9 +20,9 @@ final class Web
         if ($path === '/' || !str_starts_with($path, '/api/')) {
             header('Cache-Control: no-cache');
             header('Content-Type: text/html; charset=utf-8');
-            // previews of documents run in sandboxed srcdoc frames that inherit this policy: no inline scripts, web pictures and styles allowed
+            // previews of documents run in sandboxed srcdoc frames that inherit this policy: no inline scripts but the viewer's selection one (its hash), web pictures and styles allowed
             $connect = Links::origins() ? "; connect-src 'self' " . implode(' ', Links::origins()) : ''; // a space moved to another assistant goes there from this page
-            header("Content-Security-Policy: default-src 'self'$connect; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
+            header("Content-Security-Policy: default-src 'self'$connect; script-src 'self' " . Preview::selectionHash() . "; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
             header('X-Frame-Options: SAMEORIGIN'); // no other site can frame the app and trick a click (older browsers read this one)
             $html = (string)file_get_contents(dirname(__DIR__) . '/web/public/app.html');
             // data-session: whether this browser holds a session at all, so the page shows the sign-in without a refused request first (audit U14)
@@ -1373,7 +1373,7 @@ final class Web
         if (!Preview::renders($f)) $this->fail(400, 'No page preview for this kind of file.');
         $html = (new Preview($this->app))->render($f);
         if (($_GET['pii'] ?? '1') !== '0') $html = $this->app->pii()->highlight($html, $f); // pseudonymisation: masked values marked in the page
-        return ['file' => $this->fileInfo($f), 'html' => $html];
+        return ['file' => $this->fileInfo($f), 'html' => Preview::withSelection($html)]; // "Mask the selection" from the rendered view (1.66.0)
     }
 
     /** A .py of the library copied into the assistant's scripts (/tools), approved: the user chose it. */

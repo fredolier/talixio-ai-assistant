@@ -1498,7 +1498,7 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
       (await page.evaluate(() => location.hash)) === '#privacy');
     await page.evaluate(() => { try { saveTheme({ ...themePref(), mode: '' }); } catch {} }); // leave the theme as later flows expect
   },
-  async pii({ page, check }) {
+  async pii({ page, check, errors }) {
     // 1.65.0: personal data masked for the models, real on screen, listed on the Privacy page
     const id = await page.evaluate(async () => {
       const r = await (await fetch('api/library/note', { method: 'POST', headers: { 'X-Talixio': '1', 'content-type': 'application/json' },
@@ -1520,6 +1520,26 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     await page.waitForSelector('#pii-model-text:not([hidden])', { timeout: 6000 });
     const seen = await page.textContent('#pii-model-text');
     check('pii: "As the model sees it" shows markers instead of the name and the address', /PERSON_\d+/.test(seen) && !seen.includes('Quillard') && !seen.includes('bq.flow@'));
+    // 1.66.0: "Mask the selection" from the rendered view (a sandboxed frame: its one allowed script says what is selected)
+    const frame = await (await page.$('#viewer-frame')).contentFrame();
+    await frame.waitForFunction(() => document.body.textContent.includes('demain'), null, { timeout: 6000 });
+    const at = await frame.evaluate(() => { let n; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while ((n = w.nextNode())) { const i = n.data.indexOf('demain'); if (i >= 0) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 6); const b = r.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; } } });
+    const fb = await (await page.$('#viewer-frame')).boundingBox();
+    await page.mouse.dblclick(fb.x + at.x, fb.y + at.y);
+    await page.waitForFunction(() => frameSelection === 'demain', null, { timeout: 4000 }).catch(() => {});
+    await page.dispatchEvent('#pii-sel', 'mousedown'); await page.click('#pii-sel');
+    check('pii: a word selected in the rendered view can be masked', await page.isVisible('#pii-sel-form') && (await page.textContent('#pii-sel-text')).includes('demain'), await page.textContent('#pii-sel-text'));
+    await page.click('#pii-sel-cancel');
+    const evil = await page.evaluate(async () => { const fd = new FormData();
+      fd.append('file', new File(['<script src="/app.js"></script><script>parent.postMessage({talixio:"selection",text:"EVIL"},"*")</script><html><head><title>x</title></head><body><p>Hi <img src="x" onerror="parent.postMessage({talixio:\'selection\',text:\'EVIL\'},\'*\')"></p></body></html>'], 'pii-evil.html', { type: 'text/html' }));
+      fd.append('folder', '/Inbox'); const r = await (await fetch('api/files', { method: 'POST', headers: { 'X-Talixio': '1' }, body: fd })).json(); return r.id || r.file?.id; });
+    const before = errors.length;
+    await page.evaluate(id => openFile(id), evil);
+    await page.waitForTimeout(1500);
+    const blocked = errors.splice(before).filter(e => !/Content Security Policy/.test(e)); // the page's scripts blocked: expected, and checked below
+    check('pii: a document\'s own scripts never run in the viewer (only the selection one, by its hash)', await page.evaluate(() => frameSelection === '') && blocked.length === 0, blocked.join(' | '));
+    await page.evaluate(async id => { await fetch(`api/files/${id}/delete`, { method: 'POST', headers: { 'X-Talixio': '1', 'content-type': 'application/json' }, body: '{}' }); }, evil);
     await page.evaluate(async id => { await fetch(`api/files/${id}/delete`, { method: 'POST', headers: { 'X-Talixio': '1', 'content-type': 'application/json' }, body: '{}' }); closeViewer(); }, id);
   },
   async mobile({ page, check }) {

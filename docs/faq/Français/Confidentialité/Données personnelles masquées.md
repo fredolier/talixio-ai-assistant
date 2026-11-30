@@ -37,8 +37,8 @@ installé sur ce serveur, qui lit donc les vraies valeurs.
   son marqueur.
 - **Données masquées**, sous le document, liste ses valeurs avec leur choix. **Comme le modèle le voit** montre
   le texte que lit le modèle.
-- Pour masquer ce qui a été oublié, sélectionnez-le dans **Modifier** ou **Texte seulement** puis
-  **Masquer la sélection** : choisissez son type, et s'il est masqué partout ou seulement dans ce document.
+- Pour masquer ce qui a été oublié, sélectionnez-le dans le document (la page, **Modifier** ou **Texte seulement**)
+  puis **Masquer la sélection** : choisissez son type, et s'il est masqué partout ou seulement dans ce document.
 
 ## Désactiver et réactiver
 **Confidentialité → Données masquées → Masquer les données personnelles**. Désactiver remet les vraies valeurs
