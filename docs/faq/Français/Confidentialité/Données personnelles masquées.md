@@ -36,8 +36,9 @@ Rien n'est masqué à l'intérieur d'une adresse web, pour que le modèle puisse
 **Confidentialité → Données masquées** liste toutes les valeurs masquées : leur vrai texte, leur type, leur
 marqueur, leurs autres formes, les documents qui les contiennent et d'où elles viennent. Pour l'ouvrir
 directement : **Données masquées** dans le menu du compte (votre nom, en bas à gauche), ou **Réglages → Sécurité
-→ Voir les valeurs masquées**. Cherchez une valeur ou filtrez par type ; le tableau montre les 200 valeurs les
-plus récentes, et **Tout afficher** le reste.
+→ Voir les valeurs masquées**. Cherchez une valeur, filtrez par type, triez par date ou de A à Z, ou cliquez sur
+une lettre pour ne voir que les valeurs qui commencent par elle (les lettres grisées n'en ont aucune). Le
+tableau montre 50 valeurs par page ; les flèches en dessous passent d'une page à l'autre.
 
 Pour démasquer une valeur qui n'est pas personnelle (un mot courant, un nom de produit), choisissez *Pas une
 donnée personnelle* dans sa dernière colonne : elle est remise partout et n'est plus détectée. **Ne jamais

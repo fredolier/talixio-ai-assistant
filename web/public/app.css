@@ -1323,6 +1323,10 @@ mark.pii.sent{background:var(--pii-sent);border-bottom:2px dotted var(--pii-sent
 .pii-progress{gap:12px;align-items:center} .pii-bar{flex:1;height:8px;border-radius:4px;background:var(--sunk);overflow:hidden} .pii-bar i{display:block;height:100%;background:var(--accent);width:0}
 .pii-stats{display:flex;flex-wrap:wrap;gap:22px} .pii-stats b{display:block;font-size:1.25rem}
 .pii-tools{gap:8px} .pii-tools input[type=search]{flex:1;min-width:180px} .pii-add{gap:8px} .pii-add input{flex:1;min-width:200px}
+.pii-letters{display:flex;flex-wrap:wrap;gap:4px} /* 1.67.3: the table by first letter */
+.pii-letters button{min-width:30px;padding:3px 7px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:.82rem;cursor:pointer}
+.pii-letters button.on{background:var(--accent);border-color:var(--accent);color:#fff} .pii-letters button:disabled{opacity:.35;cursor:default}
+.pii-pager{gap:10px;align-items:center;justify-content:center} .pii-table td:first-child{white-space:nowrap}
 .pill.pii-t{background:var(--sunk);color:var(--muted);font-weight:500}
 .pii-table td{vertical-align:top} .pii-table code{font-size:.85rem;white-space:nowrap} .pii-table td{overflow-wrap:normal;word-break:normal} .pii-table select.pii-policy{max-width:100%}
 select.pii-policy{width:auto;max-width:100%;font-size:.85rem;padding:2px 6px;border-radius:8px} select.pii-policy.m{border-color:var(--pii-line)} select.pii-policy.s{border-color:var(--pii-sent-line)}

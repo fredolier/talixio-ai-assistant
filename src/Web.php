@@ -1348,7 +1348,8 @@ final class Web
         $sub = substr($path, strlen('/api/pii'));
         try {
             return match (true) {
-                $sub === '' && $m === 'GET' => $pii->list((string)($_GET['q'] ?? ''), (string)($_GET['type'] ?? ''), (int)($_GET['limit'] ?? 200)),
+                $sub === '' && $m === 'GET' => $pii->list((string)($_GET['q'] ?? ''), (string)($_GET['type'] ?? ''), (int)($_GET['limit'] ?? 50), (int)($_GET['offset'] ?? 0),
+                    (string)($_GET['letter'] ?? ''), (string)($_GET['sort'] ?? 'recent')),
                 $sub === '/switch' && $m === 'POST' => (function () use ($pii, $b) {
                     if ($pii->forced()) $this->fail(400, I18n::t($this->app, 'Masking is set in the server configuration (TALIXIO_PII): change it there.'));
                     $pii->setEnabled(!empty($b['on']));

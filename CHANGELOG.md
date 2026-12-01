@@ -3,6 +3,34 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.67.3 (2026-12-01)
+
+The list of masked values is wider, a page at a time, and by letter.
+
+- **Why:** with hundreds of values, the table was too narrow (it scrolled sideways and cut the first column) and
+  too long to read.
+- **What changed:**
+  - The Privacy page uses the wide layout, like the library and Pilotage.
+  - The table shows 50 values a page, with arrows and "Page 2 of 8 · 362 values".
+  - A letter bar (All, A to Z, #) keeps the values that start with a letter; letters with no value are greyed.
+  - An order: most recent first, or A to Z.
+  - The "Show all" button of 1.67.2 is gone (pages replace it).
+  - The *Other forms* column shows four forms and "+N".
+  - "Open", seen masked as a person in your screenshot, and a few other interface words ("connect", "login",
+    "share"…) join the everyday words.
+  - The one-time cleanup now runs again whenever that list changes, so values already stored with those words
+    are cleaned up too.
+  - The FAQ (both languages), `docs/design/pseudonymisation.md` and the roadmap are updated.
+- **Tested:**
+  - 4 new PHP checks: "Open" is not a surname; A to Z page after page; the letter counts; a letter filter.
+  - 3 new browser checks: the wide layout, no sideways scroll, a letter click.
+  - All fail without the change, except "no sideways scroll": it already passed in the test window with its few
+    values, so the wide-layout check covers the width. Both suites pass.
+  - One unrelated PHP check ("library: images not described with the echo provider") failed once and passed on
+    the next full run, with no change in between: it is intermittent, not caused by this delivery.
+- **Not tried:** a real list of several thousand values (all matching values are read to count the letters, only
+  the page shown is fully built).
+
 ## 1.67.2 (2026-12-01)
 
 Everyday words are no longer masked as names, and the list of masked values is one click away.

@@ -51,7 +51,8 @@ final class Pii
         'compte', 'rendu', 'annexe', 'page', 'total', 'date', 'version', 'bonjour', 'merci', 'cordialement', 'madame', 'monsieur',
         'about', 'after', 'before', 'with', 'without', 'into', 'over', 'under', 'between', 'this', 'that', 'these', 'those', 'here', 'there', 'and', 'the', 'for', 'from',
         'meeting', 'report', 'project', 'team', 'summary', 'update', 'new', 'all', 'some', 'more', 'most', 'other', 'such', 'only', 'same', 'also', 'very', 'just',
-        'then', 'than', 'when', 'where', 'which', 'who', 'what', 'how', 'why', 'because', 'while', 'during', 'until', 'against', 'among', 'through', 'dear', 'thanks', 'regards'];
+        'then', 'than', 'when', 'where', 'which', 'who', 'what', 'how', 'why', 'because', 'while', 'during', 'until', 'against', 'among', 'through', 'dear', 'thanks', 'regards',
+        'open', 'close', 'connect', 'login', 'share', 'send', 'save', 'edit', 'view', 'file', 'files', 'data', 'app', 'apps', 'web', 'online', 'free', 'premium', 'beta']; // 1.67.3: interface words
 
     /** @var array<string,array{entity:int,variant:string,type:string,policy:string}>|null form => its value */
     private ?array $forms = null;
@@ -555,12 +556,14 @@ final class Pii
     {
         $s = $this->app->store;
         $out = ['redone' => 0, 'dropped' => 0];
-        if ($s->get('pii_common', '') === '') {
-            $drop = [];
+        $ver = substr(md5(implode(',', self::COMMON)), 0, 8); // 1.67.3: again whenever the list of everyday words changes
+        if ($s->get('pii_common', '') !== $ver) {
+            $drop = array_values(array_filter((array)json_decode($s->get('pii_drop', '[]'), true), 'is_string')); // still waiting from a previous run
             foreach ($s->q("SELECT f.form, f.entity, f.variant, e.type FROM pii_forms f JOIN pii_entities e ON e.id = f.entity WHERE e.source NOT IN ('manual', 'document')")->fetchAll() as $f)
                 if (in_array($f['type'], self::BY_FORM, true) && self::oneWord((string)$f['form']) && self::common((string)$f['form'])) $drop[] = (string)$f['form'];
+            $drop = array_values(array_unique($drop));
             $s->set('pii_drop', json_encode($drop, JSON_UNESCAPED_UNICODE));
-            $s->set('pii_common', '1');
+            $s->set('pii_common', $ver);
             if ($drop && $this->enabled()) {
                 $this->reload();
                 foreach ($drop as $f) {
@@ -789,20 +792,37 @@ final class Pii
             'policy' => $e['policy'], 'source' => $e['source'], 'created' => (int)$e['created'], 'docs' => $docs];
     }
 
-    /** The table of the Privacy page. */
-    public function list(string $q = '', string $type = '', int $limit = 200): array
+    /**
+     * The table of the Privacy page, a page at a time (1.67.3): $letter keeps the values whose text starts with it
+     * (A-Z, '#' for the rest), $sort is 'recent' or 'alpha'. 'letters' counts the values per letter for the search and type.
+     */
+    public function list(string $q = '', string $type = '', int $limit = 50, int $offset = 0, string $letter = '', string $sort = 'recent'): array
     {
         $this->schema();
         $where = []; $args = [];
         if ($type !== '' && in_array($type, self::TYPES, true)) { $where[] = 'e.type = ?'; $args[] = $type; }
         if (trim($q) !== '') { $where[] = 'EXISTS (SELECT 1 FROM pii_forms f WHERE f.entity = e.id AND f.form LIKE ? ESCAPE \'\\\')'; $args[] = '%' . addcslashes(trim($q), '%_\\') . '%'; }
-        $from = ' FROM pii_entities e' . ($where ? ' WHERE ' . implode(' AND ', $where) : '');
-        $rows = array_map(fn($e) => $this->row($e), $this->app->store->q('SELECT e.*' . $from . ' ORDER BY e.id DESC LIMIT ' . max(1, min(5000, $limit)), $args)->fetchAll());
-        $matched = (int)$this->app->store->q('SELECT COUNT(*)' . $from, $args)->fetchColumn(); // 1.67.2: "Show all" when the table is cut
+        $all = $this->app->store->q('SELECT e.*, (SELECT form FROM pii_forms f WHERE f.entity = e.id ORDER BY f.id LIMIT 1) AS first FROM pii_entities e'
+            . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY e.id DESC', $args)->fetchAll();
+        $letters = [];
+        foreach ($all as &$e) {
+            $e['fold'] = self::fold((string)($e['first'] ?? $e['label']));
+            $c = substr($e['fold'], 0, 1);
+            $e['letter'] = $c !== '' && ctype_alpha($c) ? strtoupper($c) : '#';
+            $letters[$e['letter']] = ($letters[$e['letter']] ?? 0) + 1;
+        }
+        unset($e);
+        ksort($letters);
+        $letter = strtoupper(trim($letter));
+        if ($letter !== '') $all = array_values(array_filter($all, fn($e) => $e['letter'] === $letter));
+        if ($sort === 'alpha') usort($all, fn($a, $b) => [$a['fold'], (int)$a['id']] <=> [$b['fold'], (int)$b['id']]);
+        $limit = max(1, min(5000, $limit)); $offset = max(0, $offset);
+        $rows = array_map(function ($e) { unset($e['first'], $e['fold'], $e['letter']); return $this->row($e); }, array_slice($all, $offset, $limit));
         $counts = [];
         foreach ($this->app->store->q('SELECT type, COUNT(*) n FROM pii_entities GROUP BY type')->fetchAll() as $c) $counts[$c['type']] = (int)$c['n'];
         $sent = (int)$this->app->store->q("SELECT COUNT(*) FROM pii_entities WHERE policy IN ('send', 'ignore')")->fetchColumn();
-        return ['items' => $rows, 'matched' => $matched, 'counts' => $counts, 'total' => array_sum($counts), 'sent' => $sent, 'never' => $this->neverList(), 'progress' => $this->progress()];
+        return ['items' => $rows, 'matched' => count($all), 'offset' => $offset, 'limit' => $limit, 'letters' => $letters, 'counts' => $counts, 'total' => array_sum($counts),
+            'sent' => $sent, 'never' => $this->neverList(), 'progress' => $this->progress()];
     }
 
     /** Empties the tables: only once every file holds its real text again (the switch is off and the pass is done). */

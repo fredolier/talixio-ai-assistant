@@ -33,8 +33,9 @@ Nothing inside a web address is masked, so the model can still open links.
 ## The list of masked values
 **Privacy → Masked data** lists every masked value: its real text, its type, its marker, its other forms, the
 documents that hold it, and where it was found. To open it directly: **Masked data** in the account menu (your
-name, bottom left), or **Settings → Security → See the masked values**. Search a value or filter by type; the
-table shows the 200 most recent values, and **Show all** the rest.
+name, bottom left), or **Settings → Security → See the masked values**. Search a value, filter by type, sort
+by date or from A to Z, or click a letter to see only the values that start with it (greyed letters have none).
+The table shows 50 values a page; the arrows under it move from page to page.
 
 To unmask a value that is not personal (a common word, a product name), choose *Not personal data* in its last
 column: it is put back everywhere and no longer detected. **Never mask**, under the table, does the same for

@@ -122,7 +122,10 @@ placeholders.
 - **Privacy page → Masked data**: the switch, the pass's progress, counts by type, the table (real value, type,
   placeholder, forms, documents, source, policy selector), search and type filter, "+ Add", "never mask" list.
   Since 1.67.2: opened directly by `#privacy/masked` (account menu **Masked data**, Settings → Security card),
-  **Show all** past the 200 most recent values (`GET /api/pii` returns `matched`).
+  **Show all** past the 200 most recent values (`GET /api/pii` returns `matched`). Since 1.67.3: the wide page
+  layout, 50 values a page (`limit`, `offset`), a letter bar (`letter`; the response's `letters` counts per first
+  letter of the shown text, `#` for the rest) and an order (`sort=recent|alpha`). The everyday-word cleanup runs
+  again whenever `COMMON` changes (`pii_common` holds a hash of the list).
 - **Library viewer**: masked values highlighted (yellow: masked for the model; blue dotted: sent as is) in the
   rendered note view and in "Text only"; hover shows type and placeholder. A **Masked data** panel under the
   document lists its values with their policy. **Mask the selection** (in the rendered view, Edit or Text only; since 1.66.0 the rendered view's frame runs one script, allowed by its hash, that posts the selected text: see §6): type +

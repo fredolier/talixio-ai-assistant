@@ -16,11 +16,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ### Privacy and pseudonymisation (`docs/design/pseudonymisation.md`)
 - Done: 1.65.0 masking for the models, 1.66.0 "Mask the selection" in the rendered view, 1.67.0 conversation and
-  activity log stored masked, with highlights in chat, 1.67.2 everyday words never masked, the list one click away.
+  activity log stored masked, with highlights in chat, 1.67.2 everyday words never masked, the list one click away, 1.67.3 the list by page and by letter.
 - **Phase 2, dictionaries:** INSEE first names, SIRENE and GLEIF companies (optional download); merge two values
   into one.
 - **Phase 4, model-based detection** (PII Shield's GLiNER engine or a local Ollama model), at storage time only.
 - Pictures and scanned pages sent to a vision model are not masked.
+- Set aside in 1.67.3: grouping the table by value with collapsible sections (pages and letters were chosen).
 - Set aside in 1.67.2: unmasking several values at once (a checkbox per row), and a filter for one-word values;
   the everyday-word list is fixed in the code, not editable (the "never mask" list covers the rest).
 - Known limits (§10):
