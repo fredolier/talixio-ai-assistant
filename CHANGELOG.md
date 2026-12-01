@@ -3,6 +3,45 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.67.2 (2026-12-01)
+
+Everyday words are no longer masked as names, and the list of masked values is one click away.
+
+- **Why:** you found "avec" among the masked values, and had no easy way to see the whole list and unmask an entry.
+- **Cause:** a title-case heading such as "Marie Avec" was read as a first name and a surname. "Avec" alone then
+  became a short form of that person. The known forms were matched whatever the case, so every "avec" in every text
+  was masked.
+- **What changed:**
+  - A list of everyday words (French and English prepositions, articles, words of headings such as "réunion" or
+    "rapport") is never taken for a surname, a short name or a company's first word. This applies to every rule,
+    including the name written before an e-mail address.
+  - A one-word form found by the rules now matches only with its own case or in capitals ("Martin", "MARTIN", not
+    "martin"). Several words, or a value masked by hand, still match whatever the case.
+  - Values stored by an earlier version are cleaned up once:
+    - everyday-word forms that were not masked by hand are no longer detected;
+    - the texts that hold their markers are redone, so the word comes back;
+    - then each such form is dropped, as soon as no text holds it any more. A value left with no form is dropped too.
+  - The list of masked values:
+    - **Masked data** in the account menu, and a card in **Settings → Security**, open the Privacy page directly
+      on the list;
+    - **Show all** appears when there are more than 200 values;
+    - a line above the table says how to unmask a value (*Not personal data*).
+  - The FAQ (both languages) and `docs/design/pseudonymisation.md` describe the new matching and how to find the
+    list.
+- **Tested:**
+  - 9 new PHP checks in `tests/more/pii.php`:
+    - "avec" and "pour" are not masked after "Marie Avec" and "Jean Pour <e-mail>";
+    - one-word forms match with their case, several words whatever the case;
+    - the cleanup of old everyday-word values; a word masked by hand stays masked;
+    - the list's `matched` count.
+  - 2 new browser checks in the `pii` flow: the account-menu entry opens the page on the list, and the Settings
+    link.
+  - All of them fail without the change. Both suites pass.
+- **Not tried:**
+  - the cleanup on a real database with many values;
+  - whether the case rule now misses a surname written in lowercase in a real document. That form is no longer
+    matched unless it was masked by hand, or a lowercase form of it is already in the table.
+
 ## 1.67.1 (2026-11-30)
 
 The roadmap now has a backlog: everything explored, specified or promised and not built yet.

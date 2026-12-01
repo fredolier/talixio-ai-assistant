@@ -12,7 +12,10 @@ reads what you let through. It is on by default, for the whole server.
   or the first name alone in the same document is the same person.
 - Companies: a name followed by its legal form (SAS, SARL, SA, GmbH, Ltd…), or written after "société",
   "entreprise" or "cabinet". The name without its legal form then counts as the same company.
-- Anything you mask yourself (below), and every value already in the table, wherever it appears.
+- Anything you mask yourself (below), and every value already in the table, wherever it appears. A single
+  word found by the rules (a surname alone, a short company name) is only matched with its own capitals, or all
+  in capitals: "Martin" is masked, "martin" is not. Several words, or a value you masked yourself, match
+  whatever the case. Everyday words ("avec", "pour", "with"…) are never taken for a name.
 
 Nothing inside a web address is masked, so the model can still open links.
 
@@ -26,6 +29,16 @@ Nothing inside a web address is masked, so the model can still open links.
   results of tools. The answer is put back with the real values before you read it.
 - A model installed on this server (Ollama) reads the real values: nothing leaves the server.
 - The same value always has the same marker, in every document and every space.
+
+## The list of masked values
+**Privacy → Masked data** lists every masked value: its real text, its type, its marker, its other forms, the
+documents that hold it, and where it was found. To open it directly: **Masked data** in the account menu (your
+name, bottom left), or **Settings → Security → See the masked values**. Search a value or filter by type; the
+table shows the 200 most recent values, and **Show all** the rest.
+
+To unmask a value that is not personal (a common word, a product name), choose *Not personal data* in its last
+column: it is put back everywhere and no longer detected. **Never mask**, under the table, does the same for
+words that are not in the table yet.
 
 ## Sent as is or masked
 Each value has a choice in **Privacy → Masked data**: *Default*, *Always send*, *Always mask*, or *Not personal

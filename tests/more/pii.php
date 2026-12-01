@@ -212,4 +212,37 @@ check('pii: Luhn', Pii::luhn('4970101234567899') === Pii::luhn('4970101234567899
 check('pii: a random number is not a SIRET', !str_contains($pii->mask('Commande 123 456 789 livrée.'), '<SIRET_'));
 check('pii: a title after a civility is not a name', !str_contains($pii->mask('M. le Maire a signé.'), '<PERSON_'));
 
+// 1.67.2: an everyday word is never a name ("avec" was masked everywhere after a heading "Marie Avec")
+$pii->mask('Compte rendu : Marie Avec Les Équipes. Avec elle, on avance. Contact : Jean Pour <jp@exemple.fr>. Pour info.');
+$t = $pii->mask('On travaille avec Paul, pour le client.');
+check('pii: "avec" is not a surname, so not masked later', str_contains($t, 'On travaille avec Paul, pour le client.'), $t);
+check('pii: no everyday word becomes a form', !$app->store->q("SELECT 1 FROM pii_forms WHERE form IN ('Avec', 'avec', 'Pour', 'pour', 'Les')")->fetchColumn());
+$t = $pii->mask('Le mot dupont ; DUPONT a signé, Dupont aussi.');
+check('pii: a found one-word form is matched with its case, or in capitals', str_contains($t, 'mot dupont ;') && !str_contains($t, 'DUPONT') && !str_contains($t, 'Dupont'), $t);
+$t = $pii->mask('Note sur sophie martin.');
+check('pii: several words still match whatever the case', !str_contains($t, 'sophie martin'), $t);
+// values stored by an earlier version: forgotten once the texts hold the word again; a value masked by hand stays
+$s = $app->store;
+$s->q("INSERT INTO pii_entities(type, key, label, source, created) VALUES('PERSON', 'claire avec', 'Claire Avec', 'rule', 1)");
+$bad = (int)$s->q("SELECT id FROM pii_entities WHERE key = 'claire avec'")->fetchColumn();
+foreach (['Claire Avec' => '', 'Avec' => 'a', 'avec' => 'b'] as $f => $vv) $s->q('INSERT INTO pii_forms(entity, form, variant) VALUES(?,?,?)', [$bad, $f, $vv]);
+$s->q("INSERT INTO pii_entities(type, key, label, source, created) VALUES('ORG', 'sans', 'Sans', 'rule', 1)");
+$only = (int)$s->q("SELECT id FROM pii_entities WHERE key = 'sans'")->fetchColumn();
+$s->q("INSERT INTO pii_forms(entity, form, variant) VALUES(?, 'sans', '')", [$only]);
+$pii->add('Pour', 'OTHER', 0);
+$mid3 = $s->addMessage('user', 'web', 'placeholder', null, [], 0);
+$s->q('UPDATE messages SET content = ?, pii = 1 WHERE id = ?', ["On part <PERSON_{$bad}b> Paul, <ORG_{$only}> attendre.", $mid3]);
+$s->set('pii_common', '');
+$pii->reload();
+for ($i = 0; $i < 20 && $pii->tick() > 0; $i++);
+$pii->tick();
+check('pii: an old everyday-word marker is put back as the word', (string)$s->q('SELECT content FROM messages WHERE id = ?', [$mid3])->fetchColumn() === 'On part avec Paul, sans attendre.',
+    (string)$s->q('SELECT content FROM messages WHERE id = ?', [$mid3])->fetchColumn());
+check('pii: ... its forms are forgotten, the value kept for its other forms', !$s->q("SELECT 1 FROM pii_forms WHERE form IN ('Avec', 'avec', 'sans')")->fetchColumn()
+    && $s->q("SELECT 1 FROM pii_forms WHERE form = 'Claire Avec'")->fetchColumn());
+check('pii: ... a value left with no form is forgotten', !$s->q('SELECT 1 FROM pii_entities WHERE id = ?', [$only])->fetchColumn());
+check('pii: ... a word masked by hand stays masked', (bool)$s->q("SELECT 1 FROM pii_forms WHERE form = 'Pour'")->fetchColumn() && !str_contains($pii->mask('Merci Pour tout.'), 'Pour'));
+$l = $pii->list('', '', 2);
+check('pii: the list says how many values match when it is cut', count($l['items']) === 2 && $l['matched'] === $l['total'] && $l['total'] > 2, json_encode([$l['matched'], $l['total']]));
+
 foreach ($keep as $k => $v) putenv($v === false ? $k : "$k=$v");

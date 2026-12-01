@@ -48,8 +48,13 @@ files.pii                                                     0/1: is files.text
   form of the same person, so `Dupont` alone is masked too.
 - Companies: capitalised words + legal form (SAS, SASU, SARL, EURL, SA, SCI, SNC, GmbH, BV, Ltd, LLC…), and
   `société|entreprise|cabinet` + name; the name without its legal form becomes a form of the same entity.
-- Every form already in the table is masked wherever it appears (case-insensitive, whole words; a hyphen counts
-  as part of the word, so `Saint-Martin` is not `Martin`).
+- Every form already in the table is masked wherever it appears (whole words; a hyphen counts as part of the
+  word, so `Saint-Martin` is not `Martin`). Since 1.67.2: several words, or a value masked by hand, whatever the
+  case; one word found by the rules only with its own case or in capitals (`Martin`, `MARTIN`, not `martin`).
+- Everyday words (`COMMON`, with `NOT_NAMES` and `LEADERS`) are never a name, a surname variant or a short
+  company form (1.67.2: a heading "Marie Avec" had made `avec` a masked surname). Forms of that kind stored
+  before are no longer detected; the texts holding their markers are redone, then the forms are dropped once no
+  text holds them (`Pii::cleanCommon`, once, flag `pii_common`).
 - Nothing inside a web address is masked (it would break links the model must open).
 - A "never mask" list (Claude Code, Talixio…; editable) and values marked *not personal data* are never detected.
 
@@ -116,6 +121,8 @@ placeholders.
 
 - **Privacy page → Masked data**: the switch, the pass's progress, counts by type, the table (real value, type,
   placeholder, forms, documents, source, policy selector), search and type filter, "+ Add", "never mask" list.
+  Since 1.67.2: opened directly by `#privacy/masked` (account menu **Masked data**, Settings → Security card),
+  **Show all** past the 200 most recent values (`GET /api/pii` returns `matched`).
 - **Library viewer**: masked values highlighted (yellow: masked for the model; blue dotted: sent as is) in the
   rendered note view and in "Text only"; hover shows type and placeholder. A **Masked data** panel under the
   document lists its values with their policy. **Mask the selection** (in the rendered view, Edit or Text only; since 1.66.0 the rendered view's frame runs one script, allowed by its hash, that posts the selected text: see §6): type +
