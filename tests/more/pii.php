@@ -244,5 +244,16 @@ check('pii: ... a value left with no form is forgotten', !$s->q('SELECT 1 FROM p
 check('pii: ... a word masked by hand stays masked', (bool)$s->q("SELECT 1 FROM pii_forms WHERE form = 'Pour'")->fetchColumn() && !str_contains($pii->mask('Merci Pour tout.'), 'Pour'));
 $l = $pii->list('', '', 2);
 check('pii: the list says how many values match when it is cut', count($l['items']) === 2 && $l['matched'] === $l['total'] && $l['total'] > 2, json_encode([$l['matched'], $l['total']]));
+// 1.67.3: the table a page at a time, by first letter, in order
+$pii->mask('Réunion avec Pierre Open. Open est prêt.');
+check('pii: an interface word ("Open") is not a surname', !$app->store->q("SELECT 1 FROM pii_forms WHERE form IN ('Open', 'open')")->fetchColumn());
+$all = $pii->list('', '', 5000);
+$p1 = $pii->list('', '', 3, 0, '', 'alpha'); $p2 = $pii->list('', '', 3, 3, '', 'alpha');
+$labels = array_map(fn($r) => Pii::fold($r['label']), array_merge($p1['items'], $p2['items']));
+$sorted = $labels; sort($sorted);
+check('pii: A to Z, page after page', count($labels) === 6 && $labels === $sorted && !array_intersect(array_column($p1['items'], 'id'), array_column($p2['items'], 'id')), json_encode($labels));
+check('pii: the letters count every value', array_sum($all['letters']) === $all['matched'] && isset($all['letters']['J']), json_encode($all['letters']));
+$d = $pii->list('', '', 50, 0, 'j');
+check('pii: a letter keeps the values that start with it', $d['matched'] === $all['letters']['J'] && $d['items'] && !array_filter($d['items'], fn($r) => strtoupper(Pii::fold($r['label'])[0]) !== 'J'));
 
 foreach ($keep as $k => $v) putenv($v === false ? $k : "$k=$v");

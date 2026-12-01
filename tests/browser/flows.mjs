@@ -1518,6 +1518,15 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     await page.waitForTimeout(300);
     const top = await page.evaluate(() => document.querySelector('#pv-pii').getBoundingClientRect().top);
     check('pii: "Masked data" in the account menu opens the Privacy page on the masked values', top >= -5 && top < 250, String(top));
+    // 1.67.3: wide enough for the whole table, and a letter bar
+    const cardW = await page.evaluate(() => document.querySelector('#pv-pii').getBoundingClientRect().width);
+    check('pii: the Privacy page uses the wide layout (the table needs the room)', cardW > 880, String(cardW));
+    check('pii: the table fits the page, no sideways scroll', await page.evaluate(() => { const w = document.querySelector('#pv-pii .table-wrap'); return w.scrollWidth <= w.clientWidth + 1; }));
+    await page.click('#pii-letters [data-l="B"]');
+    await page.waitForFunction(() => document.querySelector('#pii-letters [data-l="B"]').classList.contains('on'), null, { timeout: 6000 });
+    const shown = await page.$$eval('#pii-table tbody tr td:first-child', tds => tds.map(td => td.textContent));
+    check('pii: a letter shows the values that start with it', shown.length > 0 && shown.every(x => /^b/i.test(x)) && shown.includes('Bérénice Quillard'), shown.join(' | '));
+    await page.click('#pii-letters [data-l=""]');
     check('pii: Settings → Security links to the masked values', await page.evaluate(() => document.querySelector('#set-pii-link')?.getAttribute('href') === '#privacy/masked'));
     await go(page, 'library');
     await page.evaluate(id => openFile(id), id);

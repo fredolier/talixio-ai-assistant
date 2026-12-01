@@ -733,8 +733,9 @@ let piiTimer = null;
 async function loadPii() {
   const box = $('#pv-pii'); if (!box) return;
   const q = $('#pii-q')?.value || '', type = $('#pii-filter')?.value || '';
+  const st = loadPii.st ||= { letter: '', sort: 'recent', page: 0 }, per = 50; // 1.67.3: a page at a time, by letter
   let d;
-  try { d = await api(`api/pii?q=${encodeURIComponent(q)}&type=${encodeURIComponent(type)}&limit=${loadPii.all ? 5000 : 200}`); } catch (e) { box.innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  try { d = await api(`api/pii?q=${encodeURIComponent(q)}&type=${encodeURIComponent(type)}&letter=${encodeURIComponent(st.letter)}&sort=${st.sort}&limit=${per}&offset=${st.page * per}`); } catch (e) { box.innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
   const p = d.progress, c = d.counts || {};
   const n = k => k.reduce((s, x) => s + (c[x] || 0), 0);
   if (!box.dataset.built) {
@@ -746,11 +747,14 @@ async function loadPii() {
       <div id="pii-stats" class="pii-stats"></div>
       <div class="row wrap pii-tools"><input id="pii-q" type="search" placeholder="Search a value" aria-label="Search a value">
         <select id="pii-filter" aria-label="Type"><option value="">All types</option>${Object.entries(PII_TYPES).map(([k, l]) => `<option value="${k}">${esc(t(l))}</option>`).join('')}</select>
+        <select id="pii-sort" aria-label="Order"><option value="recent">Most recent first</option><option value="alpha">A to Z</option></select>
         <button id="pii-add-open" class="btn small" type="button">+ Add</button></div>
+      <div id="pii-letters" class="pii-letters" role="group" aria-label="First letter"></div>
       <form id="pii-add" class="row wrap pii-add" hidden><input id="pii-add-text" required placeholder="A name, a project, a word to mask everywhere" aria-label="Value to mask">${piiTypeSelect('PERSON', 'pii-add-type')}<button class="btn small primary" type="submit">Mask</button></form>
       <p class="muted small">A value that is not personal (a common word, a product): choose “Not personal data” in the last column. It is put back everywhere and no longer masked.</p>
       <div class="table-wrap"><table id="pii-table" class="pii-table"><thead><tr><th>Real value</th><th>Type</th><th>Marker</th><th>Other forms</th><th>Docs</th><th>Source</th><th>For the models</th></tr></thead><tbody></tbody></table></div>
-      <div class="row"><button id="pii-more" class="btn small ghost" type="button" hidden></button></div>
+      <div id="pii-pager" class="row pii-pager" hidden><button id="pii-prev" class="btn small" type="button" aria-label="Previous page">‹</button>
+        <span id="pii-page" class="muted small"></span><button id="pii-next" class="btn small" type="button" aria-label="Next page">›</button></div>
       <p id="pii-empty" class="muted small" hidden>No masked value yet: they appear as documents are read.</p>
       <details class="pii-never"><summary>Never mask</summary><p class="muted small">One per line: words that look like names but are not (products, places). Built-in: Claude Code, Talixio, Mistral…</p>
         <textarea id="pii-never" rows="4" class="no-i18n"></textarea><div class="row"><button id="pii-never-save" class="btn small" type="button">Save</button></div></details>
@@ -759,9 +763,12 @@ async function loadPii() {
       try { await post('api/pii/switch', { on: e.target.checked }); toast(e.target.checked ? 'Masking personal data: documents are masked in the background.' : 'Masking off: the real values are put back in the background.'); loadPii(); }
       catch (err) { e.target.checked = !e.target.checked; toast(err.message); }
     };
-    $('#pii-q').oninput = () => { clearTimeout(piiTimer); piiTimer = setTimeout(loadPii, 250); };
-    $('#pii-filter').onchange = loadPii;
-    $('#pii-more').onclick = () => { loadPii.all = true; loadPii(); };
+    $('#pii-q').oninput = () => { clearTimeout(piiTimer); piiTimer = setTimeout(() => { st.page = 0; loadPii(); }, 250); };
+    $('#pii-filter').onchange = () => { st.page = 0; loadPii(); };
+    $('#pii-sort').onchange = e => { st.sort = e.target.value; st.page = 0; loadPii(); };
+    $('#pii-letters').onclick = e => { const b = e.target.closest('[data-l]'); if (!b || b.disabled) return; st.letter = b.dataset.l; st.page = 0; loadPii(); };
+    $('#pii-prev').onclick = () => { st.page = Math.max(0, st.page - 1); loadPii(); };
+    $('#pii-next').onclick = () => { st.page++; loadPii(); };
     $('#pii-add-open').onclick = () => { $('#pii-add').hidden = !$('#pii-add').hidden; if (!$('#pii-add').hidden) $('#pii-add-text').focus(); };
     $('#pii-add').onsubmit = async e => {
       e.preventDefault();
@@ -783,12 +790,17 @@ async function loadPii() {
     [n(['IBAN', 'CARD', 'NIR', 'SIRET', 'ADDRESS', 'PROJECT', 'OTHER']), 'IBAN, SIRET, addresses…'], [d.sent, 'always sent']].map(([v, l]) => `<div><b class="no-i18n">${v}</b><span class="muted small">${esc(t(l))}</span></div>`).join('');
   const src = { rule: 'rule', manual: 'by hand', document: 'this document only', contacts: 'contacts' };
   $('#pii-table tbody').innerHTML = d.items.map(r => `<tr><td><b class="no-i18n">${esc(r.label)}</b></td><td><span class="pill pii-t">${esc(t(PII_TYPES[r.type] || r.type))}</span></td>
-      <td><code class="no-i18n">${esc(r.placeholder)}</code></td><td class="small no-i18n">${esc(r.forms.join(' · ')) || '—'}</td><td class="no-i18n">${r.docs}</td>
+      <td><code class="no-i18n">${esc(r.placeholder)}</code></td><td class="small no-i18n">${esc(r.forms.slice(0, 4).join(' · ')) || '—'}${r.forms.length > 4 ? ` <span class="muted">+${r.forms.length - 4}</span>` : ''}</td><td class="no-i18n">${r.docs}</td>
       <td class="small">${esc(t(src[r.source] || r.source))}</td><td>${piiPolicySelect(r.id, r.policy)}</td></tr>`).join('');
   $('#pii-empty').hidden = d.items.length > 0;
-  const cut = (d.matched || 0) > d.items.length;
-  $('#pii-more').hidden = !cut;
-  if (cut) $('#pii-more').textContent = t('Show all ({n})', { n: d.matched });
+  const L = d.letters || {}, pages = Math.max(1, Math.ceil((d.matched || 0) / per));
+  if (st.page >= pages && st.page > 0) { st.page = pages - 1; return loadPii(); } // a value unmasked on the last page
+  $('#pii-letters').innerHTML = [['', t('All')], ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'.split('').map(l => [l, l])]
+    .map(([l, label]) => `<button type="button" data-l="${l}" class="${st.letter === l ? 'on' : ''}"${l && !L[l] ? ' disabled' : ''} title="${l ? esc(String(L[l] || 0)) : ''}">${esc(label)}</button>`).join('');
+  $('#pii-letters').classList.add('no-i18n');
+  $('#pii-pager').hidden = pages <= 1;
+  $('#pii-page').textContent = t('Page {p} of {n} · {m} values', { p: st.page + 1, n: pages, m: d.matched });
+  $('#pii-prev').disabled = st.page === 0; $('#pii-next').disabled = st.page >= pages - 1;
   piiPolicies($('#pii-table'));
   if (document.activeElement !== $('#pii-never')) $('#pii-never').value = (d.never || []).join('\n');
   $('#pii-forget').hidden = p.on || p.left + (p.rows_left || 0) > 0 || !d.total;
