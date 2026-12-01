@@ -712,6 +712,7 @@ async function loadPrivacy() {
   $('#pv-journal').innerHTML = `<h4>Today</h4>` + (j.today.length ? `<div class="pv-bars">${j.today.map(r => `<span class="no-i18n">${esc(shortService(r.name))} <span class="muted small">· ${esc(t(PURPOSE[r.purpose] || r.purpose))}</span></span>
       <i style="--w:${Math.max(4, Math.round(100 * r.calls / max))}%" class="${+r.blocked ? 'blocked' : ''}"></i><span class="no-i18n">${r.calls}${+r.blocked ? ` <span class="muted small">(${blk(r.blocked)})</span>` : ''}</span>`).join('')}</div>` : '<p class="muted small">Nothing went out today.</p>')
     + (j.spaces.length ? `<h4>Last 7 days, per space</h4><ul class="pv-perspace no-i18n">${j.spaces.map(s => `<li>${esc(names[s.space] || '#' + s.space)} <span class="muted small">· ${req(s.calls)}${+s.blocked ? ' · ' + blk(s.blocked) : ''}</span></li>`).join('')}</ul>` : '');
+  if (location.hash === '#privacy/masked') $('#pv-pii')?.scrollIntoView({ block: 'start' }); // the masked values, from Settings or the account menu (1.67.2)
 }
 
 // ---- pseudonymisation (1.65.0): masked personal data, docs/design/pseudonymisation.md ----
@@ -733,7 +734,7 @@ async function loadPii() {
   const box = $('#pv-pii'); if (!box) return;
   const q = $('#pii-q')?.value || '', type = $('#pii-filter')?.value || '';
   let d;
-  try { d = await api(`api/pii?q=${encodeURIComponent(q)}&type=${encodeURIComponent(type)}`); } catch (e) { box.innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  try { d = await api(`api/pii?q=${encodeURIComponent(q)}&type=${encodeURIComponent(type)}&limit=${loadPii.all ? 5000 : 200}`); } catch (e) { box.innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
   const p = d.progress, c = d.counts || {};
   const n = k => k.reduce((s, x) => s + (c[x] || 0), 0);
   if (!box.dataset.built) {
@@ -747,7 +748,9 @@ async function loadPii() {
         <select id="pii-filter" aria-label="Type"><option value="">All types</option>${Object.entries(PII_TYPES).map(([k, l]) => `<option value="${k}">${esc(t(l))}</option>`).join('')}</select>
         <button id="pii-add-open" class="btn small" type="button">+ Add</button></div>
       <form id="pii-add" class="row wrap pii-add" hidden><input id="pii-add-text" required placeholder="A name, a project, a word to mask everywhere" aria-label="Value to mask">${piiTypeSelect('PERSON', 'pii-add-type')}<button class="btn small primary" type="submit">Mask</button></form>
+      <p class="muted small">A value that is not personal (a common word, a product): choose “Not personal data” in the last column. It is put back everywhere and no longer masked.</p>
       <div class="table-wrap"><table id="pii-table" class="pii-table"><thead><tr><th>Real value</th><th>Type</th><th>Marker</th><th>Other forms</th><th>Docs</th><th>Source</th><th>For the models</th></tr></thead><tbody></tbody></table></div>
+      <div class="row"><button id="pii-more" class="btn small ghost" type="button" hidden></button></div>
       <p id="pii-empty" class="muted small" hidden>No masked value yet: they appear as documents are read.</p>
       <details class="pii-never"><summary>Never mask</summary><p class="muted small">One per line: words that look like names but are not (products, places). Built-in: Claude Code, Talixio, Mistral…</p>
         <textarea id="pii-never" rows="4" class="no-i18n"></textarea><div class="row"><button id="pii-never-save" class="btn small" type="button">Save</button></div></details>
@@ -758,6 +761,7 @@ async function loadPii() {
     };
     $('#pii-q').oninput = () => { clearTimeout(piiTimer); piiTimer = setTimeout(loadPii, 250); };
     $('#pii-filter').onchange = loadPii;
+    $('#pii-more').onclick = () => { loadPii.all = true; loadPii(); };
     $('#pii-add-open').onclick = () => { $('#pii-add').hidden = !$('#pii-add').hidden; if (!$('#pii-add').hidden) $('#pii-add-text').focus(); };
     $('#pii-add').onsubmit = async e => {
       e.preventDefault();
@@ -782,6 +786,9 @@ async function loadPii() {
       <td><code class="no-i18n">${esc(r.placeholder)}</code></td><td class="small no-i18n">${esc(r.forms.join(' · ')) || '—'}</td><td class="no-i18n">${r.docs}</td>
       <td class="small">${esc(t(src[r.source] || r.source))}</td><td>${piiPolicySelect(r.id, r.policy)}</td></tr>`).join('');
   $('#pii-empty').hidden = d.items.length > 0;
+  const cut = (d.matched || 0) > d.items.length;
+  $('#pii-more').hidden = !cut;
+  if (cut) $('#pii-more').textContent = t('Show all ({n})', { n: d.matched });
   piiPolicies($('#pii-table'));
   if (document.activeElement !== $('#pii-never')) $('#pii-never').value = (d.never || []).join('\n');
   $('#pii-forget').hidden = p.on || p.left + (p.rows_left || 0) > 0 || !d.total;
@@ -7543,6 +7550,7 @@ function openAccountMenu() {
     accountRow('settings', 'Settings', { attrs: ' data-go="settings"' })
     + accountRow('usage', 'Usage', { attrs: ' data-go="activity"' })
     + accountRow('privacy', 'Privacy', { attrs: ' data-go="privacy"' })
+    + accountRow('privacy', 'Masked data', { attrs: ' data-go="privacy/masked"' })
     + accountRow('memory', 'Memory', { attrs: ' data-go="memory"' })
     + '<hr>'
     + accountRow('lang', 'Language', { value: t(LANG_LABEL[langPref()]), attrs: ' data-sub="lang"' })

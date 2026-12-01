@@ -1510,6 +1510,15 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     await page.waitForSelector('#pii-table tbody tr', { timeout: 10000 });
     const table = await page.textContent('#pii-table');
     check('pii: the Privacy page lists the masked values with their marker', table.includes('Bérénice Quillard') && /PERSON_\d+/.test(table) && table.includes('bq.flow@exemple.fr'));
+    // 1.67.2: the list is one click away (account menu, Settings → Security), and the page opens on it
+    await go(page, 'chat');
+    await page.click('#account-btn');
+    await page.click('#account-menu [data-go="privacy/masked"]');
+    await page.waitForFunction(() => location.hash === '#privacy/masked' && document.querySelector('#pv-level')?.textContent.trim(), null, { timeout: 10000 });
+    await page.waitForTimeout(300);
+    const top = await page.evaluate(() => document.querySelector('#pv-pii').getBoundingClientRect().top);
+    check('pii: "Masked data" in the account menu opens the Privacy page on the masked values', top >= -5 && top < 250, String(top));
+    check('pii: Settings → Security links to the masked values', await page.evaluate(() => document.querySelector('#set-pii-link')?.getAttribute('href') === '#privacy/masked'));
     await go(page, 'library');
     await page.evaluate(id => openFile(id), id);
     await page.waitForSelector('#viewer-pii', { timeout: 10000 });

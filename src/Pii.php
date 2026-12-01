@@ -40,6 +40,18 @@ final class Pii
     /** Capitalised words that start a sentence before a company name ("Selon Acme SAS"). */
     private const LEADERS = ['le', 'la', 'les', 'l', 'selon', 'chez', 'avec', 'pour', 'par', 'dans', 'hier', 'aujourd', 'la société', 'société', 'notre', 'votre', 'leur', 'sa', 'son', 'the', 'our', 'with', 'for', 'by', 'from',
         'contrat', 'facture', 'client', 'fournisseur', 'et', 'de', 'du', 'des', 'à', 'a', 'au', 'aux', 'en', 'entre', 'vers', 'sur', 'sous', 'cher', 'chère', 'bonjour', 'merci'];
+    /**
+     * Everyday words (folded) that are never a name on their own (1.67.2): "Marie Avec" in a title-case heading made
+     * "Avec" a surname, and every "avec" was masked. With NOT_NAMES and LEADERS.
+     */
+    private const COMMON = ['avec', 'sans', 'pour', 'dans', 'chez', 'sur', 'sous', 'entre', 'vers', 'mais', 'donc', 'car', 'puis', 'alors', 'aussi', 'tres', 'plus', 'moins',
+        'bien', 'tout', 'tous', 'toute', 'toutes', 'comme', 'quand', 'lors', 'depuis', 'pendant', 'avant', 'apres', 'contre', 'selon', 'voici', 'voila', 'cela', 'ceci', 'celui',
+        'celle', 'ceux', 'qui', 'que', 'quoi', 'dont', 'oui', 'non', 'nos', 'vos', 'leurs', 'ces', 'aux', 'par', 'est', 'sont', 'etre', 'avoir', 'fait', 'faire', 'peut',
+        'nouveau', 'nouvelle', 'projet', 'reunion', 'rapport', 'objet', 'suite', 'partenariat', 'rencontre', 'equipe', 'equipes', 'point', 'points', 'note', 'notes',
+        'compte', 'rendu', 'annexe', 'page', 'total', 'date', 'version', 'bonjour', 'merci', 'cordialement', 'madame', 'monsieur',
+        'about', 'after', 'before', 'with', 'without', 'into', 'over', 'under', 'between', 'this', 'that', 'these', 'those', 'here', 'there', 'and', 'the', 'for', 'from',
+        'meeting', 'report', 'project', 'team', 'summary', 'update', 'new', 'all', 'some', 'more', 'most', 'other', 'such', 'only', 'same', 'also', 'very', 'just',
+        'then', 'than', 'when', 'where', 'which', 'who', 'what', 'how', 'why', 'because', 'while', 'during', 'until', 'against', 'among', 'through', 'dear', 'thanks', 'regards'];
 
     /** @var array<string,array{entity:int,variant:string,type:string,policy:string}>|null form => its value */
     private ?array $forms = null;
@@ -284,7 +296,7 @@ final class Pii
 
         // emails, and the name written before an address ("Jean Dupont <jd@x.fr>")
         $all('/(?<![\w.%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![\w-])/u', fn($m) => $add($m[0][1], $m[0][1] + strlen($m[0][0]), 'EMAIL', 'rule', 9));
-        $all('/(?<![\p{L}])(\p{Lu}[\p{L}\'’.-]*(?:\s\p{Lu}[\p{L}\'’.-]*){1,3})\s*<[^<>\s@]+@[^<>\s]+>/u', fn($m) => $add($m[1][1], $m[1][1] + strlen($m[1][0]), 'PERSON', 'rule', 6));
+        $all('/(?<![\p{L}])(\p{Lu}[\p{L}\'’.-]*(?:\s\p{Lu}[\p{L}\'’.-]*){1,3})\s*<[^<>\s@]+@[^<>\s]+>/u', fn($m) => self::namesOk($m[1][0]) && $add($m[1][1], $m[1][1] + strlen($m[1][0]), 'PERSON', 'rule', 6));
         // phones: French numbers, and international ones written with + or 00
         $all('/(?<![\d+\w])(?:(?:\+|00)33\s?(?:\(0\)\s?)?|0)[1-9](?:[\s.-]?\d{2}){4}(?![\d])/u', fn($m) => $add($m[0][1], $m[0][1] + strlen($m[0][0]), 'PHONE', 'rule', 8));
         $all('/(?<![\d+\w])(?:\+|00)(?!33)[1-9]\d{0,2}(?:[\s.-]?\(?\d\)?){6,12}(?![\d])/u', fn($m) => $add($m[0][1], $m[0][1] + strlen($m[0][0]), 'PHONE', 'rule', 7));
@@ -388,15 +400,15 @@ final class Pii
         foreach ($kept as $x) {
             $name = substr($text, $x[0], $x[1] - $x[0]);
             if ($x[2] === 'PERSON') {
-                if (preg_match('/\s((?:(?:de|du|d\'|van|von|le|la)\s?)?\p{Lu}[\p{L}\'’-]{2,})$/u', $name, $m) && !in_array(self::fold($m[1]), self::NOT_NAMES, true)) $extra[$m[1]] ??= ['PERSON', $name, $x[4]];
+                if (preg_match('/\s((?:(?:de|du|d\'|van|von|le|la)\s?)?\p{Lu}[\p{L}\'’-]{2,})$/u', $name, $m) && !self::common($m[1])) $extra[$m[1]] ??= ['PERSON', $name, $x[4]];
                 if (preg_match('/^(\S+)\s\S/u', $name, $m) && preg_match($firsts, $m[1])) $extra[$m[1]] ??= ['PERSON', $name, $x[4]];
             } elseif ($x[2] === 'ORG' && preg_match('/^(.{3,}?)\s' . self::LEGAL . '$/u', $name, $m) && !in_array(self::fold($m[1]), self::LEADERS, true)) {
                 $extra[$m[1]] ??= ['ORG', $name, $x[4]];
-                if (preg_match('/^(\p{Lu}[\p{L}\d&]{2,})\s/u', $m[1], $w) && !in_array(self::fold($w[1]), self::NOT_NAMES, true) && !in_array(self::fold($w[1]), self::GENERIC, true)) $extra[$w[1]] ??= ['ORG', $name, $x[4]];
+                if (preg_match('/^(\p{Lu}[\p{L}\d&]{2,})\s/u', $m[1], $w) && !self::common($w[1]) && !in_array(self::fold($w[1]), self::GENERIC, true)) $extra[$w[1]] ??= ['ORG', $name, $x[4]];
             }
         }
         foreach ($extra as $short => [$type, $full, $entity]) {
-            if ($short === $full) continue;
+            if ($short === $full || (self::oneWord($short) && self::common($short))) continue;
             $v = $entity !== null ? ['entity' => $entity] : $this->formFor($type, $full, 'rule');
             if (!preg_match_all('/(?<![\p{L}\d_-])' . preg_quote((string)$short, '/') . '(?![\p{L}\d_-])/u', $text, $mm, PREG_OFFSET_CAPTURE)) continue;
             foreach ($mm[0] as [$f, $o]) {
@@ -417,6 +429,7 @@ final class Pii
             if (!in_array($v['type'], self::BY_FORM, true) || $v['policy'] === 'ignore' || mb_strlen($form) < 3) continue;
             $src = (string)($this->entities[$v['entity']]['source'] ?? 'rule');
             if ($src === 'document') continue; // masked by hand in one document only (pii_doc_forms)
+            if ($src !== 'manual' && self::oneWord($form) && self::common($form)) continue; // "avec" found as a "surname" (1.67.2)
             $words[$form] = [$v['type'], $v['entity'], $src];
         }
         try {
@@ -426,12 +439,19 @@ final class Pii
             }
         } catch (\Throwable) {} // no contacts table yet
         uksort($words, fn($a, $b) => strlen($b) <=> strlen($a));
+        // 1.67.2: a found one-word form is matched with its case (and in capitals): "Martin" is not "martin", "Avec" not "avec";
+        // several words, or a value masked by hand, whatever the case
+        $exact = $any = [];
+        foreach ($words as $f => $v) {
+            if ($v[2] !== 'manual' && self::oneWord((string)$f)) { $exact[(string)$f] = $v; $exact[mb_strtoupper((string)$f)] ??= $v; }
+            else $any[(string)$f] = $v;
+        }
         $out = [];
-        foreach (array_chunk($words, 150, true) as $chunk) {
+        foreach ([[$any, 'iu'], [$exact, 'u']] as [$set, $flags]) foreach (array_chunk($set, 150, true) as $chunk) {
             $map = [];
             foreach ($chunk as $f => $v) $map[self::fold((string)$f)] ??= $v;
             $alt = implode('|', array_map(fn($f) => preg_quote((string)$f, '/'), array_keys($chunk)));
-            $out[] = ['/(?<![\p{L}\d_-])(?:' . $alt . ')(?![\p{L}\d_-])/iu', $map];
+            $out[] = ['/(?<![\p{L}\d_-])(?:' . $alt . ')(?![\p{L}\d_-])/' . $flags, $map];
         }
         return $this->formRegexes = $out;
     }
@@ -451,11 +471,22 @@ final class Pii
     {
         foreach (preg_split('/[\s\'’-]+/u', $name) as $w) {
             if ($w === '' || mb_strlen($w) === 1 || preg_match('/^\p{Lu}\.$/u', $w)) continue;
-            if (in_array(self::fold($w), self::NOT_NAMES, true) && !in_array(self::fold($w), ['de', 'du', 'le', 'la'], true)) return false;
+            if (self::common($w) && !in_array(self::fold($w), ['de', 'du', 'le', 'la'], true)) return false;
         }
         $last = preg_split('/\s+/u', trim($name));
-        return !in_array(self::fold((string)end($last)), self::NOT_NAMES, true);
+        return !self::common((string)end($last));
     }
+
+    /** A word that is never a name or a short form on its own (an article, a preposition, a common noun of headings). */
+    private static function common(string $w): bool
+    {
+        static $set = null;
+        $set ??= array_flip(array_map([self::class, 'fold'], array_merge(self::NOT_NAMES, self::LEADERS, self::COMMON)));
+        return isset($set[self::fold(trim($w, " \t'’.,;:-"))]);
+    }
+
+    /** One word, no space (a short form: matched with its case, and never a common word). */
+    private static function oneWord(string $f): bool { return !preg_match('/\s/u', trim($f)); }
 
     public static function luhn(string $d): bool
     {
@@ -497,6 +528,7 @@ final class Pii
     public function tick(int $max = self::PASS): int
     {
         $this->schema();
+        $this->cleanCommon();
         $s = $this->app->store;
         $on = $this->enabled();
         $rows = $s->q("SELECT id, text FROM files WHERE pii = ? AND status = 'ready' AND text IS NOT NULL AND text != '' ORDER BY id LIMIT $max", [$on ? 0 : 1])->fetchAll();
@@ -511,6 +543,59 @@ final class Pii
             if ($new !== $text) { try { $files->index($id); } catch (\Throwable $e) { Log::warn("pii: index #$id: {$e->getMessage()}"); } }
         }
         return count($rows);
+    }
+
+    /**
+     * 1.67.2, once: the everyday words found as a name ("avec" as the surname of "Marie Avec") are not detected any more
+     * (formRegexes); the texts that hold their markers are redone, so the pass puts the word back. Each such form is
+     * forgotten once no text holds its marker any more, and its value with it when it has no form left.
+     * Values masked by hand are kept as they are.
+     */
+    public function cleanCommon(): array
+    {
+        $s = $this->app->store;
+        $out = ['redone' => 0, 'dropped' => 0];
+        if ($s->get('pii_common', '') === '') {
+            $drop = [];
+            foreach ($s->q("SELECT f.form, f.entity, f.variant, e.type FROM pii_forms f JOIN pii_entities e ON e.id = f.entity WHERE e.source NOT IN ('manual', 'document')")->fetchAll() as $f)
+                if (in_array($f['type'], self::BY_FORM, true) && self::oneWord((string)$f['form']) && self::common((string)$f['form'])) $drop[] = (string)$f['form'];
+            $s->set('pii_drop', json_encode($drop, JSON_UNESCAPED_UNICODE));
+            $s->set('pii_common', '1');
+            if ($drop && $this->enabled()) {
+                $this->reload();
+                foreach ($drop as $f) {
+                    $ph = '%' . addcslashes((string)$this->placeholderOf($f), '%_\\') . '%';
+                    $out['redone'] += $s->q("UPDATE files SET pii = 0 WHERE pii = 1 AND text LIKE ? ESCAPE '\\'", [$ph])->rowCount();
+                    foreach (['messages' => 'content', 'tool_log' => 'result'] as $t => $c) $s->q("UPDATE $t SET pii = 0 WHERE pii = 1 AND $c LIKE ? ESCAPE '\\'", [$ph]);
+                }
+            }
+        }
+        $drop = array_values(array_filter((array)json_decode($s->get('pii_drop', '[]'), true), 'is_string'));
+        if (!$drop) return $out;
+        $p = $this->progress();
+        if ($p['left'] + $p['rows_left'] > 0) return $out; // the pass is not done: some texts may still hold the markers
+        $this->reload();
+        $keep = [];
+        foreach ($drop as $f) {
+            $ph = $this->placeholderOf($f);
+            if ($ph !== null) {
+                $like = ['%' . addcslashes($ph, '%_\\') . '%'];
+                $held = $s->q("SELECT 1 FROM files WHERE text LIKE ? ESCAPE '\\' LIMIT 1", $like)->fetchColumn()
+                    || $s->q("SELECT 1 FROM messages WHERE content LIKE ? ESCAPE '\\' LIMIT 1", $like)->fetchColumn()
+                    || $s->q("SELECT 1 FROM tool_log WHERE result LIKE ? ESCAPE '\\' OR args LIKE ? ESCAPE '\\' LIMIT 1", [$like[0], $like[0]])->fetchColumn();
+                if ($held) { $keep[] = $f; continue; } // masking is off and the text kept it, or a model wrote it: restorable still
+                $entity = $this->forms[$f]['entity'];
+                $s->q('DELETE FROM pii_forms WHERE form = ?', [$f]);
+                if (!$s->q('SELECT 1 FROM pii_forms WHERE entity = ?', [$entity])->fetchColumn()) {
+                    $s->q('DELETE FROM pii_doc_forms WHERE entity = ?', [$entity]);
+                    $s->q('DELETE FROM pii_entities WHERE id = ?', [$entity]);
+                }
+                $out['dropped']++;
+            }
+        }
+        $s->set('pii_drop', json_encode($keep, JSON_UNESCAPED_UNICODE));
+        $this->reload();
+        return $out;
     }
 
     /** Where the pass is: files done, files left, and what it does. */
@@ -711,12 +796,13 @@ final class Pii
         $where = []; $args = [];
         if ($type !== '' && in_array($type, self::TYPES, true)) { $where[] = 'e.type = ?'; $args[] = $type; }
         if (trim($q) !== '') { $where[] = 'EXISTS (SELECT 1 FROM pii_forms f WHERE f.entity = e.id AND f.form LIKE ? ESCAPE \'\\\')'; $args[] = '%' . addcslashes(trim($q), '%_\\') . '%'; }
-        $sql = 'SELECT e.* FROM pii_entities e' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY e.id DESC LIMIT ' . max(1, min(1000, $limit));
-        $rows = array_map(fn($e) => $this->row($e), $this->app->store->q($sql, $args)->fetchAll());
+        $from = ' FROM pii_entities e' . ($where ? ' WHERE ' . implode(' AND ', $where) : '');
+        $rows = array_map(fn($e) => $this->row($e), $this->app->store->q('SELECT e.*' . $from . ' ORDER BY e.id DESC LIMIT ' . max(1, min(5000, $limit)), $args)->fetchAll());
+        $matched = (int)$this->app->store->q('SELECT COUNT(*)' . $from, $args)->fetchColumn(); // 1.67.2: "Show all" when the table is cut
         $counts = [];
         foreach ($this->app->store->q('SELECT type, COUNT(*) n FROM pii_entities GROUP BY type')->fetchAll() as $c) $counts[$c['type']] = (int)$c['n'];
         $sent = (int)$this->app->store->q("SELECT COUNT(*) FROM pii_entities WHERE policy IN ('send', 'ignore')")->fetchColumn();
-        return ['items' => $rows, 'counts' => $counts, 'total' => array_sum($counts), 'sent' => $sent, 'never' => $this->neverList(), 'progress' => $this->progress()];
+        return ['items' => $rows, 'matched' => $matched, 'counts' => $counts, 'total' => array_sum($counts), 'sent' => $sent, 'never' => $this->neverList(), 'progress' => $this->progress()];
     }
 
     /** Empties the tables: only once every file holds its real text again (the switch is off and the pass is done). */

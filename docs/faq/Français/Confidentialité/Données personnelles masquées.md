@@ -12,7 +12,11 @@ valeurs ; le modèle ne lit que ce que vous laissez passer. C'est activé par d�
   dans le même document désigne la même personne.
 - Les sociétés : un nom suivi de sa forme juridique (SAS, SARL, SA, GmbH, Ltd…), ou écrit après « société »,
   « entreprise » ou « cabinet ». Le nom sans sa forme juridique désigne alors la même société.
-- Ce que vous masquez vous-même (voir plus bas), et toute valeur déjà dans la table, où qu'elle apparaisse.
+- Ce que vous masquez vous-même (voir plus bas), et toute valeur déjà dans la table, où qu'elle apparaisse. Un
+  seul mot trouvé par les règles (un nom seul, le nom court d'une société) n'est reconnu qu'avec ses majuscules,
+  ou tout en majuscules : « Martin » est masqué, « martin » non. Plusieurs mots, ou une valeur que vous avez
+  masquée vous-même, sont reconnus quelle que soit la casse. Les mots courants (« avec », « pour », « with »…)
+  ne sont jamais pris pour un nom.
 
 Rien n'est masqué à l'intérieur d'une adresse web, pour que le modèle puisse toujours ouvrir les liens.
 
@@ -27,6 +31,17 @@ Rien n'est masqué à l'intérieur d'une adresse web, pour que le modèle puisse
   résultats des outils. La réponse retrouve les vraies valeurs avant que vous la lisiez.
 - Un modèle installé sur ce serveur (Ollama) lit les vraies valeurs : rien ne sort du serveur.
 - Une même valeur a toujours le même marqueur, dans tous les documents et tous les espaces.
+
+## La liste des valeurs masquées
+**Confidentialité → Données masquées** liste toutes les valeurs masquées : leur vrai texte, leur type, leur
+marqueur, leurs autres formes, les documents qui les contiennent et d'où elles viennent. Pour l'ouvrir
+directement : **Données masquées** dans le menu du compte (votre nom, en bas à gauche), ou **Réglages → Sécurité
+→ Voir les valeurs masquées**. Cherchez une valeur ou filtrez par type ; le tableau montre les 200 valeurs les
+plus récentes, et **Tout afficher** le reste.
+
+Pour démasquer une valeur qui n'est pas personnelle (un mot courant, un nom de produit), choisissez *Pas une
+donnée personnelle* dans sa dernière colonne : elle est remise partout et n'est plus détectée. **Ne jamais
+masquer**, sous le tableau, fait de même pour des mots qui ne sont pas encore dans la table.
 
 ## Envoyé tel quel ou masqué
 Chaque valeur a un choix dans **Confidentialité → Données masquées** : *Par défaut*, *Toujours envoyer*,
