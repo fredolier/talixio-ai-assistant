@@ -35,6 +35,8 @@ batch D).
     *No answer from Talixio in time; ask again.* Resuming a turn inserts the message only if none is pending. A
     `PreToolUse` or the new `PostToolUse` event for the tool a permission card asked about sets it back to working.
   - `docs/ROADMAP.md` records the agent factory freeze. The comment at the top of `PermCheck.php` is updated.
+    `CLAUDE.md`'s first invariant now names `Http::request`/`Http::sse`/`Http::check` and what lies behind them
+    (`Privacy::outbound`: the level, the Europe lock, the outside-request journal).
 - **Deliberate differences from the assessor's brief:**
   - The auto mode is passed with `--settings` from the listener rather than written to each project's
     `.claude/settings.local.json`: nothing is written in your projects, and the sessions you start by hand there are

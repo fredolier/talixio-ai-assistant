@@ -62,7 +62,8 @@ step for the frontend — the files are served as-is. UI language is **French**
 
 ## Invariants (a change must keep them)
 
-- Every outbound call goes through `Http` (its address checks and the tests' hook).
+- Every outbound call goes through `Http::request`/`Http::sse`, or calls `Http::check` first: the level, the Europe
+  lock and the outside-request journal live behind it (`Privacy::outbound`).
 - `notify()` passes the level the text was written at and a type (`approval`, `agent`, `reminder`, `security`, `system`).
 - Every model call goes through `ShieldedProvider` (masking), the batch API included.
 - Every new tool is classified as read or act (`Tools::READS` / `EFFECTS`), and an act tool asks or is gated.
