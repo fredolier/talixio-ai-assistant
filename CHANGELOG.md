@@ -6,7 +6,7 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 ## 1.69.0 (2026-12-02)
 
 One scale for type, spacing and corners, one button with two fixed heights, a flat « EU · GDPR » badge, and new
-screenshots (the assessor's batch F).
+screenshots (the assessor's batch F). The browser tests wait for what they check instead of sleeping.
 
 - **Why:** `app.css` had about 40 font sizes (.62rem to .95rem, 11 to 15 px), 25 radii and 30 gap values. Buttons came
   in 26, 29, 38, 41 and 42 px; next to each other they did not line up, and a long label could wrap onto two lines. The
@@ -24,6 +24,12 @@ screenshots (the assessor's batch F).
     *Staying in Europe* (both languages) calls it a badge.
   - New screenshots in `docs/screenshots` (1440 × 900 at 2×, the phone in dark mode) and README captions that say what
     they show. The before pictures are in `docs/design/screens-1.69.0`. `CLAUDE.md` names the scale.
+  - The browser tests (`tests/browser/flows.mjs`, `smoke.mjs`): 167 fixed `waitForTimeout` delays replaced by waits on
+    a condition. Helpers at the top of `flows.mjs`: `idle` (no request, answer or stream read pending in the page, and
+    no script or style sheet still loading), `go` (the hash change, then `idle`), `answered` (the response of a given
+    API call, for the search boxes that wait before sending), `until` (polls a condition, then the check runs as
+    before) and `hookAsks` (the board's permission hook has asked the server). One delay stays, commented: a check that
+    nothing loads from rendered payloads within a time. The suite runs in about 165 s instead of 283 s.
 - **Deliberate differences from the assessor's brief:**
   - The brief named "Test" next to "Switch everything to Europe": that card has been hidden since the providers grid
     replaced it (the Europe lock lives there). "+ New task" and "Changes" measured the same (29 px) here; the mismatch
@@ -34,8 +40,12 @@ screenshots (the assessor's batch F).
     radius or gap, the button rules, the new class names, the flat badge).
   - `tests/browser/design.mjs` (5 checks, run between the smoke tests and the flows): 3 failed before (button heights,
     the old class names, the tilted badge); the « + New task » / « Changes » check passed before too.
-  - Both suites pass (browser: 358).
+  - Both suites pass (browser: 358). The browser suite, on its own on this machine: 283 s before the waits changed,
+    163 s and 168 s after, all checks passing each time; no check was added, removed or loosened by that change.
 - **Not tried:** every view on a phone; only the chat was looked at on a phone screen.
+- **Known gap:** in the board's permission flow, `hookAsks` for a second request of the same session can return
+  before the new hook has asked (the flag from the previous request lasts 20 s). A click a moment early is not lost:
+  the server keeps the answer until the hook collects it.
 
 ## 1.68.3 (2026-12-02)
 

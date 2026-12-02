@@ -67,7 +67,9 @@ const until = async (fn, ms = 8000, every = 100) => {
 const answered = async (page, path, act) => { await Promise.all([page.waitForResponse(r => r.url().includes(path)), act()]); await idle(page); };
 /** Goes to a view (or view/sub-path): the app routes on the hash change, then loads it. */
 /** A permission hook has asked the server for its answer at least once (it asks every 2 s): the session says "listening". */
-const hookAsks = (page, project) => until(async () => (await api(page, 'api/agents')).sessions.some(s => s.project === project && s.state === 'permission' && s.listening));
+// text: a word of the request it asks about, so a flag left by the previous request of the same session is not taken for it
+// (the server keeps an answer until the hook collects it, so a click a moment early is not lost either)
+const hookAsks = (page, project, text = '') => until(async () => (await api(page, 'api/agents')).sessions.some(s => s.project === project && s.state === 'permission' && s.listening && String(s.question || '').includes(text)));
 const go = async (page, v) => {
   await page.evaluate(h => new Promise(r => { if (location.hash === h) return r(); addEventListener('hashchange', () => r(), { once: true }); location.hash = h; }), '#' + v);
   await idle(page);
@@ -613,7 +615,7 @@ const flows = {
   },
   async notifyRoutes({ page, check }) { // 1.68.0: Settings → Channels → Notifications, a table of type × channel
     await go(page, 'settings');
-    await page.evaluate(() => { location.hash = '#settings/channels'; }); await page.waitForTimeout(700);
+    await go(page, 'settings/channels');
     const tab = page.locator('.set-sec[data-sec="channels"] .set-tabs .tab:has-text("Notifications")');
     if (await tab.count()) await tab.first().click();
     await page.waitForSelector('#set-TALIXIO_NOTIFY_ROUTES', { timeout: 10000 });
@@ -622,9 +624,9 @@ const flows = {
     check('routes: approvals go to app notifications only by default, security everywhere',
       await page.isChecked(box('approval', 'webpush')) && !(await page.isChecked(box('approval', 'email'))) && await page.isChecked(box('security', 'telegram')) && await page.isChecked(box('system', 'email')));
     check('routes: opening the table is not a change', await page.isHidden('#set-save'));
-    await page.check(box('approval', 'ntfy')); await page.waitForTimeout(200);
+    await page.check(box('approval', 'ntfy')); await page.waitForSelector('#set-save:not([hidden])', { timeout: 5000 }).catch(() => {});
     check('routes: ticking a box shows the save bar', await page.isVisible('#set-save'));
-    await page.click('#set-save-btn'); await page.waitForTimeout(800);
+    await answered(page, 'api/settings', () => page.click('#set-save-btn'));
     const val = (await api(page, 'api/settings')).groups.flatMap(g => g.fields).find(f => f.key === 'TALIXIO_NOTIFY_ROUTES').value;
     check('routes: saved as a table on the server', val.startsWith('approval=webpush+ntfy;agent=webpush;') && val.includes('system=webpush+email'), val);
   },
@@ -1196,7 +1198,7 @@ const flows = {
     const p2 = ask({ tool_input: { command: 'npx playwright test --list 2>&1 | tail -4' }, permission_suggestions: [sug('npx playwright test:*')] });
     await page.waitForSelector('#ab-detail .ab-perm [data-abact=always]', { timeout: 8000 });
     check('agent perm: « Always allow » shows the rule it saves', /npx playwright test:\*/.test(await page.textContent('#ab-detail .ab-perm .ab-rules')) && await page.$('#ab-detail .ab-perm .ab-risk') === null);
-    await hookAsks(page, 'vineyard');
+    await hookAsks(page, 'vineyard', 'playwright');
     await page.click('#ab-detail .ab-perm [data-abact=always]');
     const r2 = await p2;
     let dec = {}; try { dec = JSON.parse(r2.out).hookSpecificOutput.decision; } catch {}
@@ -1214,7 +1216,7 @@ const flows = {
     const p4 = ask({ tool_input: { command: 'ls /tmp/x' } });
     await page.waitForSelector('#ab-detail .ab-perm .ab-safe', { timeout: 8000 });
     check('agent perm: with « Always ask me », a read-only request waits, labelled safe', /Read-only: safe to allow/.test(await page.textContent('#ab-detail .ab-perm .ab-safe')));
-    await hookAsks(page, 'vineyard');
+    await hookAsks(page, 'vineyard', 'ls /tmp/x');
     await page.click('#ab-detail .ab-perm [data-abact=allow]');
     await p4;
     await page.selectOption('#ab-perms', 'learn'); await idle(page);

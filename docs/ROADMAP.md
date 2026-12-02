@@ -153,7 +153,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - Signal polling is journaled once every 10 minutes, not each poll;
   - the browser journals hosts per action, not per real navigation (a click that does not navigate counts as one).
 - Done 1.69.0: the assessor's batch F, Q8 (type, spacing and radius tokens; one button at two fixed heights,
-  `.btn-primary`/`.btn-quiet`; the flat EU badge; new screenshots).
+  `.btn-primary`/`.btn-quiet`; the flat EU badge; new screenshots) and Q6 (the browser tests wait on conditions: 283 s
+  to about 165 s).
 - Left from 1.69.0:
   - margins are not on the spacing scale yet; paddings above 24 px and display titles stay as they were;
   - the month calendar draws today's cell wrong (its first chip overflows into the next day, the day number sits at
