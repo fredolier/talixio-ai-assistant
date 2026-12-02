@@ -30,7 +30,8 @@ final class JsonFile
         $tmp = $path . '.tmp-' . bin2hex(random_bytes(4));
         try {
             if (self::$failHook) (self::$failHook)($path);
-            $n = @file_put_contents($tmp, $json);
+            $um = umask(0077); // 1.67.4: private from its first byte, not only after the chmod below
+            try { $n = @file_put_contents($tmp, $json); } finally { umask($um); }
             if ($n !== strlen($json)) throw new \RuntimeException('could not write ' . basename($path) . ' (disk full?)');
             @chmod($tmp, $mode);
             if (!@rename($tmp, $path)) throw new \RuntimeException('could not replace ' . basename($path));
@@ -50,6 +51,14 @@ final class JsonFile
         $fh = @fopen("$path.lock", 'c');
         if (!$fh || !flock($fh, LOCK_EX)) throw new \RuntimeException('could not lock ' . basename($path));
         try {
+            // 1.67.4: a file that is there but does not read (cut short, edited by hand) is not empty: changing it would lose
+            // everything in it. A copy is kept next to it (.bad) and nothing is written until it is mended or removed.
+            $raw = @file_get_contents($path);
+            if ($raw !== false && trim($raw) !== '' && !is_array(json_decode($raw, true))) {
+                if (!is_file("$path.bad")) { @copy($path, "$path.bad"); @chmod("$path.bad", 0600); }
+                Log::warn(basename($path) . ' does not read as JSON: not changed (a copy is in ' . basename($path) . '.bad)');
+                throw new \RuntimeException('could not read ' . basename($path) . ': not changed');
+            }
             [$data, $ret] = $fn(self::read($path));
             if ($data !== null) self::write($path, $data, $mode, $flags, $seal);
             return $ret;

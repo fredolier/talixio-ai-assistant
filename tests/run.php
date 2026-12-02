@@ -1394,6 +1394,7 @@ $sk->delete('researcher-x'); $sk->delete('writer-x');
 // ---- the conductor: a role runs as a delegated Tier-D code session, reusing the director's path (orchestration.md §5.4) ----
 $app->tools->run('role_save', ['name' => 'coder-x', 'purpose' => 'Implement a small code change end to end', 'content' => 'Read the repo, make the change, run the tests.', 'tier' => 'deep']);
 $cli = new Talixio\FakeClaudeCli(); $app->claudeCliOverride = $cli;
+$autoWas = $app->cfg->autoApprove; $app->cfg->autoApprove[] = 'conductor_dispatch'; // 1.67.4: it asks first; these checks follow what runs once approved
 check('conductor: a code session needs an existing role', str_contains($app->tools->run('conductor_dispatch', ['role' => 'ghost-coder', 'goal' => 'do a thing']), "no role 'ghost-coder'") && $cli->sessions === []);
 $app->providerOverride = $fake;
 $fake->script = function ($last, $tools, $on) use ($usage) { $usage($on); return 'Relayed the code session result to the user.'; };
@@ -1426,7 +1427,7 @@ $cjid3 = (int)$s->q("SELECT MAX(id) FROM jobs WHERE kind='conductor'")->fetchCol
 $app->tools->run('directive_steer', ['id' => (int)$s->job($cjid3)['directive'], 'action' => 'cancel']); $app->conductor()->poll();
 check('conductor: steering a directive to cancel stops its live session',
     $s->job($cjid3)['status'] === 'cancelled' && !empty($cli->sessions[$h3]['stopped']) && $s->job($cjid3)['session'] === '');
-$app->claudeCliOverride = null; $sk->delete('coder-x');
+$app->claudeCliOverride = null; $sk->delete('coder-x'); $app->cfg->autoApprove = $autoWas;
 
 // ---- the messaging backbone (orchestration.md §3, Relay): address + durable mailbox + consent + budget envelope + loop guard ----
 $relay = $app->relay();
@@ -2058,8 +2059,8 @@ check('privacy: a Secret file is not read from elsewhere', str_contains($la->too
 check('privacy: Confidential and Secret content is never indexed by a service outside', in_array((int)$la->store->q("SELECT id FROM docs WHERE kind='message' AND text LIKE '%zanzibar%'")->fetchColumn(), $pv->noOutsideEmbedding(), true));
 // shared links
 check('privacy: confidential: a link needs a password and 30 days at most', (function () use ($shs) { try { $shs->create(['folder' => '/Clients/Dupont'], ['days' => 30]); return false; } catch (\InvalidArgumentException $e) { return str_contains($e->getMessage(), 'password'); } })()
-    && (function () use ($shs) { try { $shs->create(['folder' => '/Clients/Dupont'], ['days' => 90, 'password' => 'abcd']); return false; } catch (\InvalidArgumentException $e) { return str_contains($e->getMessage(), '30 days'); } })()
-    && $shs->create(['folder' => '/Clients/Dupont'], ['days' => 7, 'password' => 'abcd'])['state'] === 'active');
+    && (function () use ($shs) { try { $shs->create(['folder' => '/Clients/Dupont'], ['days' => 90, 'password' => 'abcd-efgh-ij']); return false; } catch (\InvalidArgumentException $e) { return str_contains($e->getMessage(), '30 days'); } })()
+    && $shs->create(['folder' => '/Clients/Dupont'], ['days' => 7, 'password' => 'abcd-efgh-ij'])['state'] === 'active');
 check('privacy: secret: nothing is shared', (function () use ($shs) { try { $shs->create(['folder' => '/Clients/Secret Co'], ['password' => 'abcd', 'days' => 1]); return false; } catch (\InvalidArgumentException $e) { return str_contains($e->getMessage(), 'Secret'); } })());
 // a confidential space with a personal subscription: no model call, a clear answer
 $la->cfg->provider = 'claude-code';
@@ -2860,7 +2861,9 @@ $r = $aj('/api/login', ['password' => 'a-much-longer-password', 'code' => $code]
 check('totp: password and code sign in', $r['_code'] === 200 && $aj('/api/status', null, 'd')['_code'] === 200, json_encode($r));
 check('totp: turning off needs the password', $aj('/api/security/totp/disable', ['password' => 'nope', 'code' => $code], 'd', '203.0.113.12')['_code'] === 403);
 exec('TALIXIO_DATA_DIR=' . escapeshellarg($ad) . ' TALIXIO_PROVIDER=echo ' . PHP_BINARY . ' ' . escapeshellarg(dirname(__DIR__) . '/bin/talixio') . ' totp off 2>&1', $o, $rc);
-check('totp: "talixio totp off" for a lost phone', $rc === 0 && $aj('/api/security', null, 'd')['totp'] === false, implode("\n", $o));
+// 1.67.4 (W8): turning it off signs the sessions out; the password alone signs in again
+check('totp: "talixio totp off" for a lost phone', $rc === 0 && $aj('/api/security', null, 'd')['_code'] === 401
+    && $aj('/api/login', ['password' => 'a-much-longer-password'], 'd', '203.0.113.11')['_code'] === 200 && $aj('/api/security', null, 'd')['totp'] === false, implode("\n", $o));
 // chat comfort: take back the last turn, find in the conversation, scroll back
 $aj('/api/chat', ['text' => 'first question about the Dupont plumber'], 'd');
 $aj('/api/chat', ['text' => 'another question'], 'd');

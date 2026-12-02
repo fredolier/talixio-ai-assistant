@@ -38,7 +38,7 @@ final class ClaudeCodeProvider implements Provider
                 '--disallowedTools', 'Bash,Edit,Write,MultiEdit,NotebookEdit,Task,Agent,Glob,Grep,WebFetch',
                 '--append-system-prompt', $sys];
             if ($tools->names()) {
-                file_put_contents("$work/.mcp.json", json_encode(['mcpServers' => ['talixio' => ['command' => PHP_BINARY, 'args' => [$this->talixioBin, 'mcp'], 'env' => $tools->env() + ['TALIXIO_TRUST_FILE' => $trust]]]], JSON_UNESCAPED_SLASHES));
+                JsonFile::write("$work/.mcp.json", ['mcpServers' => ['talixio' => ['command' => PHP_BINARY, 'args' => [$this->talixioBin, 'mcp'], 'env' => $tools->env() + ['TALIXIO_TRUST_FILE' => $trust]]]]); // its env holds the tool token: private
                 array_push($cmd, '--mcp-config', "$work/.mcp.json", '--strict-mcp-config');
             }
             if ($allowed) array_push($cmd, '--allowedTools', implode(',', $allowed));

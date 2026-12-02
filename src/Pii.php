@@ -438,7 +438,9 @@ final class Pii
                 $n = trim((string)$n);
                 if (mb_strlen($n) >= 4 && str_contains($n, ' ') && !isset($words[$n])) $words[$n] = ['PERSON', null, 'contacts'];
             }
-        } catch (\Throwable) {} // no contacts table yet
+        } catch (\Throwable $e) { // no contacts table yet is normal; anything else is logged (1.67.4)
+            if (!str_contains($e->getMessage(), 'no such table')) Log::warn('pii: contacts not read for masking: ' . $e->getMessage());
+        }
         uksort($words, fn($a, $b) => strlen($b) <=> strlen($a));
         // 1.67.2: a found one-word form is matched with its case (and in capitals): "Martin" is not "martin", "Avec" not "avec";
         // several words, or a value masked by hand, whatever the case

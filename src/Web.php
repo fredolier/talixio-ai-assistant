@@ -976,7 +976,7 @@ final class Web
                 if (move_uploaded_file($tmps[$i], "$dir/$n")) $files[] = ['name' => (string)$name, 'type' => (string)((new \finfo(FILEINFO_MIME_TYPE))->file("$dir/$n") ?: 'application/octet-stream')];
             }
         }
-        file_put_contents("$dir/meta.json", json_encode(['owner' => $owner, 'text' => mb_substr($text, 0, 20000), 'files' => $files, 'skipped' => $skipped, 'max_mb' => intdiv($maxBytes, 1_000_000)]));
+        JsonFile::write("$dir/meta.json", ['owner' => $owner, 'text' => mb_substr($text, 0, 20000), 'files' => $files, 'skipped' => $skipped, 'max_mb' => intdiv($maxBytes, 1_000_000)], 0600, JSON_INVALID_UTF8_SUBSTITUTE);
         header('Location: ' . Config::basePath() . '/?share=' . $token . '#chat', true, 303);
     }
 
@@ -1056,11 +1056,11 @@ final class Web
         return $d;
     }
 
-    /** The key typed in, or the saved one when the provider has not changed. */
+    /** The key typed in, or the saved one when the provider and its address have not changed (1.67.4: never sent to another address). */
     private function sovereignKey(array $b): string
     {
-        $key = trim((string)($b['key'] ?? ''));
-        return $key === '' && (string)($b['service'] ?? '') === $this->app->cfg->sovereign ? $this->app->cfg->sovereignKey : $key;
+        $key = trim((string)($b['key'] ?? '')); $url = rtrim(trim((string)($b['url'] ?? '')), '/');
+        return $key === '' && (string)($b['service'] ?? '') === $this->app->cfg->sovereign && ($url === '' || $url === $this->app->cfg->sovereignUrl) ? $this->app->cfg->sovereignKey : $key;
     }
 
     /** One click: the model, transcription, memory search and web search to Europe (what runs on this server stays, unless asked). */
@@ -1129,11 +1129,13 @@ final class Web
             if (!$auth->checkCode($secret, (string)($b['code'] ?? ''))) $this->fail(400, 'Wrong code. Check the time on your phone and try the next code.');
             Settings::setTotp($dir, $secret);
             $st->set('totp_pending', '');
+            $this->renewSession(); // 1.67.4: this device stays signed in, the others sign in again with a code
             return ['ok' => true, 'totp' => true];
         }
         $this->checkSecret((string)($b['password'] ?? ''));
         if (!$auth->checkCode($auth->totpSecret(), (string)($b['code'] ?? ''))) $this->fail(403, 'Wrong code.');
         Settings::setTotp($dir, '');
+        $this->renewSession();
         return ['ok' => true, 'totp' => false];
     }
 

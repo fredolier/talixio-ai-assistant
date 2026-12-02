@@ -155,6 +155,8 @@ final class AgentHub
                     'rules' => $rules ? (string)json_encode($rules, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : '',
                     'pkeys' => $keys === null ? '' : (string)json_encode($keys, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]; $bump = true;
                 $this->log($id, 'agent', 'permission', $q);
+                // 1.67.4: an answer to an earlier request that never reached its hook is not this one's
+                $this->app->store->q("UPDATE agent_commands SET delivered = -1 WHERE session = ? AND delivered IS NULL AND kind IN ('allow','deny')", [$id]);
                 $goalSays = $this->goalPerm($id, (string)($e['tool_name'] ?? ''), (array)($e['tool_input'] ?? []), $safe, (string)($set['cwd'] ?? $s['cwd']));
                 $auto = $goalSays ?? $this->permAuto($keys, (string)($set['cwd'] ?? $s['cwd']));
                 if ($auto === '' && $this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An agent asks for permission'), self::label($s) . ': ' . mb_substr($q, 0, 200));

@@ -15,7 +15,7 @@ Comportement normal : les services configurés dans les Réglages sont utilisés
   Scaleway, OVHcloud, Infomaniak, AKI.IO). Une note vocale suit les règles de l'espace où elle est envoyée, et le
   modèle qui répond est celui réellement utilisé, même quand la demande est routée vers un autre compte (Réglages → Modèle et budget).
 - Notifications sans contenu, y compris pour une routine ou une tâche de fond d'un autre espace dont le travail a lu quelque chose de ce niveau.
-- Liens de partage : mot de passe obligatoire, 30 jours maximum.
+- Liens de partage : mot de passe d’au moins 10 caractères, 30 jours maximum.
 - L'espace n'est pas accessible depuis Telegram ni par e-mail (Signal fonctionne).
 - Un espace Confidentiel ou Secret a toujours son propre dossier (un dossier à son nom est créé si vous n'en donnez
   pas), pour que ce qui y est envoyé soit rangé à son niveau.

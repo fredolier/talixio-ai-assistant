@@ -3,6 +3,47 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.67.4 (2026-12-02)
+
+Security and reliability fixes from the assessor's audit (batch A).
+
+- **Why:** an audit of the code by the assessor session found leaks of confidential text into notifications,
+  permission checks that could be bypassed, and data written without care. Each item below was first reproduced
+  by a test that failed on 1.67.3.
+- **What changed:**
+  - **Notifications (P1, P8):** an approval asked during a confidential conversation is notified with neutral text,
+    like the others. Approving or refusing from Telegram or e-mail in a space above Internal answers "Done #N."
+    without repeating the summary.
+  - **Agent board (G1):** a late "allow" or "deny" no longer answers the next permission question: a new question
+    voids the answers still waiting.
+  - **Permission checks (G2, G3):** `env` and `xargs` are looked through (`env -i rm -rf ~` is a deletion);
+    `env -S` is refused; `sed` with `e`, `w` or `W` commands, `-f` scripts, and `git -c`/`--config-env`/`--output`
+    are no longer read-only; any command that names a `.claude` path is flagged as a settings change; a command
+    that cannot be learned safely (for example `xargs -0 rm`) gets no rule to remember.
+  - **Accounts (W1):** an account saved or tested with another address no longer reuses the saved key.
+  - **Sessions (W8):** turning two-step sign-in on or off signs out the other sessions.
+  - **The page (W4):** `/app.html` is served with the same protections (CSP, no framing) as `/`.
+  - **Shares (W6):** a link to a document of a Confidential space needs a password of at least 10 characters (was 4).
+  - **Batch (P3):** the batch requests mask names like the other model calls, and the answers are restored.
+  - **Claude Code sessions (P2):** starting one asks for approval and says the work goes to Anthropic; it is refused
+    when only European models are allowed.
+  - **Secret spaces (P4):** e-mail and calendar tools are refused there, even under an approval.
+  - **Settings files (Q1, Q2):** a settings file that does not decode is kept as `.bad` and no longer overwritten
+    with an empty one; JSON files are written through one helper, private to the owner (0600).
+  - **Masking (Q3):** a failure reading the contacts is logged, except when there is no contacts table yet.
+  - The FAQ (both languages) is updated for the 10-character share password.
+- **Tested:**
+  - A new test file, `tests/more/assess_a.php`, plus checks in `web2.php` and `batch.php`: one or more per item. Each
+    failed on 1.67.3 and passes now.
+  - Two existing fixtures were adapted, not weakened: the Confidential share passwords are now 10 characters, and
+    the Claude Code session test approves the new approval step. The "talixio totp off" check now expects the
+    session to be signed out (W8) and signs in again with the password alone.
+  - A board fixture was a date bomb: a task due 2026-12-01 became "overdue" on 2026-12-02 and failed a check. Its
+    dates moved to 2099, and the date-range check that counted it ends in 2099 too.
+  - Both suites pass.
+- **Not tried:** a real Telegram or e-mail approval round-trip, and a real Claude Code session on the agent board
+  (the tests use fakes).
+
 ## 1.67.3 (2026-12-01)
 
 The list of masked values is wider, a page at a time, and by letter.

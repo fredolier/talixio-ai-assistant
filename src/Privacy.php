@@ -453,6 +453,16 @@ final class Privacy
      */
     public function toolGate(string $name, array $args): ?string
     {
+        if ($name === 'conductor_dispatch' && $this->app->cfg->sovereignOnly) { // 1.67.4: Claude Code runs at Anthropic; no approval opens it
+            self::blocked('Start a code session');
+            return 'error: blocked: only European providers may be used (Settings → AI model), and a Claude Code session would send the work to Anthropic.';
+        }
+        // 1.67.4: the mail server and the calendar are outside the server: at the Secret level nothing goes there, and no
+        // approval opens it (an approval lets any request out, see outbound())
+        if ((str_starts_with($name, 'mail_') || str_starts_with($name, 'calendar_')) && $this->effective() === 'secret') {
+            self::blocked(str_starts_with($name, 'mail_') ? 'Email' : 'Calendar');
+            return "error: blocked: this is a Secret space, nothing may leave the server (the mail server and the calendar are outside it). Answer with what is on the server only.";
+        }
         if (self::$allowOnce) return null;
         // with internet in the sandbox, a command can send anything it reads: it is an outside tool too
         $outside = in_array($name, self::OUTSIDE_TOOLS, true) || str_starts_with($name, 'mcp_')

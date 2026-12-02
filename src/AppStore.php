@@ -42,7 +42,7 @@ final class AppStore
     {
         if (!$this->available()) throw new \InvalidArgumentException('This assistant has no store.');
         @mkdir($this->outDir(), 0700, true);
-        file_put_contents($this->outDir() . "/{$it['key']}.json", json_encode($it, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        JsonFile::write($this->outDir() . "/{$it['key']}.json", $it);
         return array_diff_key($it, ['package' => 1, 'recipe' => 1]);
     }
 
@@ -119,7 +119,7 @@ final class AppStore
         $it = json_decode((string)@file_get_contents($f), true);
         if (!is_array($it) || Catalog::hash($it) !== $hash) return false;
         $it['status'] = $status; $it['reason'] = mb_substr($note, 0, 300); $it['decided'] = time();
-        file_put_contents($f, json_encode($it, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        JsonFile::write($f, $it);
         return true;
     }
 

@@ -83,8 +83,7 @@ final class Fleet
         if ($pid === 0 && time() - (int)($job['updated'] ?? 0) < 120) return $job; // just started: its process has not written yet
         $msg = 'Interrupted: the process running it stopped (the agent restarted, or an update was made from the command line). Check the version in service, and start it again if needed.';
         $job = ['state' => 'failed', 'phase' => 'interrupted', 'message' => $msg, 'log' => array_merge(array_slice((array)($job['log'] ?? []), -39), [date('H:i:s') . ' ' . $msg]), 'updated' => time()] + $job;
-        @file_put_contents("$file.tmp", json_encode($job, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
-        @rename("$file.tmp", $file);
+        try { JsonFile::write($file, $job); } catch (\Throwable $e) { Log::warn("fleet job state: {$e->getMessage()}"); }
         return $job;
     }
 
@@ -1113,7 +1112,7 @@ final class Fleet
             } finally {
                 self::run(['rm', '-rf', $src]);
             }
-            @file_put_contents($cache, json_encode($latest));
+            try { JsonFile::write($cache, $latest, 0600, JSON_INVALID_UTF8_SUBSTITUTE); } catch (\Throwable $e) { Log::warn("update check cache: {$e->getMessage()}"); }
         }
         // the changelog's entries newer than what runs
         $changes = [];

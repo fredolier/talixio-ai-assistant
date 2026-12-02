@@ -5537,8 +5537,9 @@ function shareLevel(level) {
   const note = $('#sh-level'), days = $('#sh-days');
   note.hidden = level === 'internal'; note.className = 'sh-level ' + level;
   note.innerHTML = level === 'secret' ? SHIELD_SVG + '<span>Secret space: nothing from it can be shared outside.</span>'
-    : level === 'confidential' ? SHIELD_SVG + '<span>Confidential space: a password is required, and the link ends within 30 days.</span>' : '';
+    : level === 'confidential' ? SHIELD_SVG + '<span>Confidential space: a password of at least 10 characters is required, and the link ends within 30 days.</span>' : '';
   $('#sh-password').required = level === 'confidential';
+  $('#sh-password').minLength = level === 'confidential' ? 10 : 4;
   $('#sh-password').placeholder = level === 'confidential' ? 'Required' : 'Optional';
   for (const o of days.options) o.hidden = level !== 'internal' && (o.value === '0' || +o.value > 30);
   if (level !== 'internal' && (days.value === '0' || +days.value > 30)) days.value = '7';

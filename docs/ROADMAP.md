@@ -123,6 +123,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - 4.5: the retention durations were chosen without you, and the Recall PHP fallback is capped at 20,000 vectors.
 - `php tests/run.php` redirected straight to a file loses its first lines (cause not found; piping works).
 - Internal: a bug hunt on the app.js lines no test runs (`MISSED=<file>`).
+- Done 1.67.4: the assessor's batch A (notifications without confidential text, agent board answers voided, `env`/
+  `xargs`/`sed`/`git -c` permission bypasses, account keys, sessions after 2FA changes, `/app.html` headers,
+  10-character Confidential share passwords, batch masking, Claude Code approval and sovereignty, Secret space mail,
+  settings files kept when broken).
+- Next (assessor): batch B, notification types and channels per type, one approval per identical request,
+  read-only browser tools; batch C, CLAUDE.md invariants and dead code (relay tombstones, `learnAnswer`).
 
 ## Open decisions (yours)
 - D9, page names (blocks U17 and U30-U36).

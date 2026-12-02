@@ -80,7 +80,7 @@ final class AdminWeb
         $f = "$this->dir/throttle.json"; $t = json_decode((string)@file_get_contents($f), true) ?: [];
         foreach ($t as $k => $v) { $t[$k] = array_values(array_filter($v, fn($ts) => $ts > time() - 86400)); if (!$t[$k]) unset($t[$k]); }
         $t[$ip][] = time();
-        file_put_contents($f, json_encode($t), LOCK_EX);
+        JsonFile::write($f, $t);
     }
 
     /** Authenticator code, each 30 s step usable once. */

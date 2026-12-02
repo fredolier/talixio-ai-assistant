@@ -446,10 +446,10 @@ foreach ([[['folder' => '/'], 'whole library'], [['file' => $vaultFile], 'Secret
 }
 try { $sh->create(['folder' => '/Clients'], ['days' => 7]); $msg = 'created'; } catch (InvalidArgumentException $ex) { $msg = $ex->getMessage(); }
 check('web2 shares: a confidential folder needs a password', str_contains($msg, 'password is required'), $msg);
-try { $sh->create(['folder' => '/Clients'], ['days' => 0, 'password' => 'abcd']); $msg = 'created'; } catch (InvalidArgumentException $ex) { $msg = $ex->getMessage(); }
+try { $sh->create(['folder' => '/Clients'], ['days' => 0, 'password' => 'abcd-efgh-ij']); $msg = 'created'; } catch (InvalidArgumentException $ex) { $msg = $ex->getMessage(); }
 check('web2 shares: a confidential folder has an end date', str_contains($msg, '30 days'), $msg);
 $save('Alex.txt', 'client file', '/Clients');
-$conf = $sh->create(['folder' => '/Clients'], ['days' => 10, 'password' => 'abcd', 'by' => 'assistant', 'download' => false, 'notify' => false, 'label' => 'Alex']);
+$conf = $sh->create(['folder' => '/Clients'], ['days' => 10, 'password' => 'abcd-efgh-ij', 'by' => 'assistant', 'download' => false, 'notify' => false, 'label' => 'Alex']);
 check('web2 shares: a confidential link with password, made by the assistant', $conf['password'] === true && $conf['created_by'] === 'assistant' && $conf['download'] === false
     && $conf['notify'] === false && $conf['state'] === 'active' && $conf['name'] === 'Clients');
 check('web2 shares: a malformed token finds nothing', $sh->byToken('bad token!') === null);
@@ -514,7 +514,7 @@ $r = $visit('/s/' . $tok($conf));
 check('web2 share page: a password link asks for it', $r['code'] === 200 && str_contains($r['body'], 'type="password"'));
 $r = $visit('/s/' . $tok($conf), 'POST', http_build_query(['password' => 'nope']));
 check('web2 share page: a wrong password is a 403', $r['code'] === 403 && str_contains($r['body'], 'Wrong password.'));
-$r = $visit('/s/' . $tok($conf), 'POST', http_build_query(['password' => 'abcd']));
+$r = $visit('/s/' . $tok($conf), 'POST', http_build_query(['password' => 'abcd-efgh-ij']));
 check('web2 share page: the right password redirects with a cookie', $r['code'] === 303 && ($r['h']['location'] ?? '') === '/s/' . $tok($conf) && str_contains($r['h']['set-cookie'] ?? '', 'tlxs' . $conf['id']));
 $r = $visit('/s/' . $tok($conf));
 check('web2 share page: then the files show', $r['code'] === 200 && str_contains($r['body'], 'Alex.txt'));
@@ -746,6 +746,12 @@ check('web2 sovereign: the card shows it active with its models', $sv['active'] 
 $r = $webB('/api/sovereign/test', ['service' => 'mistral', 'url' => $turl], 'b');
 $log = (string)@file_get_contents("$d/tls.log");
 check('web2 sovereign: a test without a key uses the saved one', ($r['models'] ?? 0) === 4 && substr_count($log, 'Bearer demo-key') >= 4, $r['_raw'] . ' ' . $log);
+// 1.67.4 (W1): the saved key goes only to the saved address: a test or an apply to another one must be given its own key
+$r = $webB('/api/sovereign/test', ['service' => 'mistral', 'url' => 'https://127.0.0.1:1/v1'], 'b');
+check('web2 sovereign: a test without a key to another address does not send the saved one', $r['_code'] === 400 && ($r['error'] ?? '') === 'Paste your API key.', $r['_raw']);
+$r = $webB('/api/sovereign/apply', ['service' => 'mistral', 'key' => '', 'url' => 'https://127.0.0.1:1/v1'], 'b');
+check('web2 sovereign: an apply without a key to another address is refused, nothing saved', $r['_code'] === 400 && ($r['error'] ?? '') === 'Paste your API key.'
+    && ($webB('/api/sovereign', null, 'b')['url'] ?? '') === $turl, $r['_raw']);
 $r = $webB('/api/sovereign/apply', ['service' => 'mistral', 'key' => '', 'url' => $turl], 'b');
 check('web2 sovereign: applying again without light keeps the saved key', ($r['ok'] ?? false) === true && $r['has_key'] === true && $r['only'] === false, substr($r['_raw'], 0, 300));
 $r = $webB('/api/dav', null, 'b');
@@ -756,5 +762,10 @@ $r = $webB('/api/dav/password', ['current' => 'second-long-password'], 'b');
 check('web2 lockout: after 5 wrong passwords even the right one waits', $r['_code'] === 429 && str_contains($r['error'], '15 minutes'), $r['_raw']);
 $r = $webB('/api/login', ['password' => 'second-long-password'], 'c');
 check('web2 lockout: signing in from that address waits too', $r['_code'] === 429 && str_contains($r['error'], 'Too many failed attempts') && str_contains($r['error'], 'minutes'), $r['_raw']);
+
+// 1.67.4 (W4): the page asked by its file name gets the same protections as the app's address (no framing, the CSP)
+$pg = $w2raw('/app.html');
+check('web2 page: /app.html is served with the CSP and X-Frame-Options', $pg['code'] === 200 && ($pg['h']['x-frame-options'] ?? '') === 'SAMEORIGIN'
+    && str_contains($pg['h']['content-security-policy'] ?? '', "default-src 'self'"), json_encode($pg['h']));
 
 if (realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) tests_done();

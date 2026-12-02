@@ -43,7 +43,8 @@ final class Accounts
         $service = (string)($d['service'] ?? '');
         if ($kind === 'sovereign' && !isset(Sovereign::SERVICES[$service])) throw new \InvalidArgumentException('Choose the European provider.');
         if ($kind === 'sovereign' && $url === '' && Sovereign::SERVICES[$service]['url'] === '') throw new \InvalidArgumentException('Paste the address shown in the provider\'s dashboard.');
-        $same = $old && $old['kind'] === $kind && ($old['service'] ?? '') === ($kind === 'sovereign' ? $service : '');
+        // 1.67.4: a key left empty is kept only for the same provider at the same address: it is never sent somewhere new
+        $same = $old && $old['kind'] === $kind && ($old['service'] ?? '') === ($kind === 'sovereign' ? $service : '') && rtrim((string)($old['url'] ?? ''), '/') === $url;
         $key = trim((string)($d['key'] ?? ''));
         if ($key === '' && $same) $key = (string)($old['key'] ?? ''); // left empty: unchanged
         $token = trim((string)($d['token'] ?? ''));
@@ -102,7 +103,7 @@ final class Accounts
         $a = ['id' => 'test', 'name' => 'test', 'kind' => (string)($d['kind'] ?? $old['kind'] ?? ''), 'service' => (string)($d['service'] ?? $old['service'] ?? ''),
             'url' => rtrim(trim((string)($d['url'] ?? $old['url'] ?? '')), '/'), 'models' => (array)($d['models'] ?? $old['models'] ?? []), 'paid' => !empty($d['paid'])];
         if (!in_array($a['kind'], self::KINDS, true)) throw new \InvalidArgumentException('kind: ' . implode(', ', self::KINDS));
-        $same = $old && $old['kind'] === $a['kind'];
+        $same = $old && $old['kind'] === $a['kind'] && (string)($old['service'] ?? '') === $a['service'] && rtrim((string)($old['url'] ?? ''), '/') === $a['url']; // 1.67.4
         $a['key'] = trim((string)($d['key'] ?? '')) ?: ($same ? (string)$old['key'] : '');
         $a['token'] = trim((string)($d['token'] ?? '')) ?: ($same ? (string)$old['token'] : '');
         if ($a['kind'] === 'sovereign') return ['ok' => true, 'test' => Sovereign::test($a['service'], $a['key'], $a['url'])];

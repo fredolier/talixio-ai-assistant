@@ -48,7 +48,7 @@ final class Approvals
             // away from the app, the notice is all there is to judge by: the arguments go with it (the summary shortens long text)
             $json = json_encode($args, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
             $details = $args && mb_strlen($json) > 200 ? "\n\nDetails:\n" . mb_substr($json, 0, 1500) . (mb_strlen($json) > 1500 ? ' […]' : '') : '';
-            $this->app->notifier()->notify('Approval needed', "$summary$details\n\nApprove in the app, or reply \"yes $id\" (or \"no $id\").", $this->app->space);
+            $this->app->notifier()->notify('Approval needed', "$summary$details\n\nApprove in the app, or reply \"yes $id\" (or \"no $id\").", $this->app->space, $this->app->privacy()->effective());
         } catch (\Throwable $e) {
             Log::warn("approval notify: {$e->getMessage()}");
         }
@@ -74,12 +74,13 @@ final class Approvals
         if ($st->q("UPDATE approvals SET status=?, decided=? WHERE id=? AND status='pending'", [$approve ? 'approved' : 'rejected', time(), $id])->rowCount() !== 1) {
             return I18n::t($this->app, 'Request #{id} was already handled.', ['id' => $id]);
         }
+        $quiet = $channel !== 'web' && $this->app->privacy()->spaceLevel((int)$a['space']) !== 'internal'; // 1.67.4: a chat app outside gets no summary
         if (!$approve) {
             $msg = I18n::t($this->app, 'Cancelled: {what}', ['what' => $a['summary']]);
             $st->addMessage('assistant', 'approval', $msg, null, [], (int)$a['space']);
-            return $msg;
+            return $quiet ? I18n::t($this->app, 'Cancelled #{id}.', ['id' => $id]) : $msg;
         }
-        if ($a['mode'] === 'inline') return I18n::t($this->app, 'Approved: {what}. Continuing.', ['what' => $a['summary']]); // the waiting session carries on
+        if ($a['mode'] === 'inline') return $quiet ? I18n::t($this->app, 'Approved #{id}. Continuing.', ['id' => $id]) : I18n::t($this->app, 'Approved: {what}. Continuing.', ['what' => $a['summary']]); // the waiting session carries on
         $before = $this->app->space; $this->app->setSpace((int)$a['space']);
         $was = Privacy::snapshot(); Privacy::trustAgain(); // what this one action reads is recorded with its result
         try { $result = Privacy::approved(fn() => $this->app->tools->execute($a['tool'], json_decode($a['args'], true) ?: [])); } // you approved this one action
@@ -88,6 +89,8 @@ final class Approvals
         $st->q('UPDATE approvals SET result=?, status=? WHERE id=?', [mb_substr($result, 0, 20000), $ok ? 'done' : 'failed', $id]);
         $head = I18n::t($this->app, $ok ? 'Done: {what}' : 'Failed: {what}', ['what' => $a['summary']]);
         $this->record($a, $read['untrusted'] ? ['untrusted' => true, 'private' => $read['private'], 'links' => $read['links']] : null);
+        // 1.67.4: a chat app outside the app gets nothing of the action or its result above the Internal level (the app shows it all)
+        if ($quiet || $channel !== 'web' && (int)$read['taint'] > 0) return I18n::t($this->app, $ok ? 'Done #{id}.' : 'Failed #{id}.', ['id' => $id]);
         return $head . "\n\n" . mb_substr($result, 0, 600) . (mb_strlen($result) > 600 ? ' […]' : ''); // a chat app gets the start
     }
 

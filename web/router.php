@@ -19,7 +19,8 @@ if ($path === '/manifest.json' && trim((string)getenv('TALIXIO_BASE_PATH'), '/')
     echo json_encode($m, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     return true;
 }
-if ($path !== '/' && is_file(__DIR__ . '/public' . $path) && !str_contains($path, '..')) {
+// 1.67.4: the page itself (app.html) goes through Web::handle, which sends it with its CSP and X-Frame-Options
+if ($path !== '/' && is_file(__DIR__ . '/public' . $path) && !str_contains($path, '..') && !preg_match('#\.html?$#i', $path)) {
     return false; // static asset, served by the built-in server
 }
 // Warnings must never leak into JSON responses: log them (journald) instead of printing them.

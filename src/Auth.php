@@ -81,8 +81,8 @@ final class Auth
         return true;
     }
 
-    /** Changes with the password: sessions opened with an older one stop working. */
-    public function generation(): string { return substr(hash('sha256', $this->hash() . '|' . $this->app->cfg->webPassword), 0, 16); }
+    /** Changes with the password and the two-step secret (1.67.4): sessions opened before either changed stop working. */
+    public function generation(): string { return substr(hash('sha256', $this->hash() . '|' . $this->app->cfg->webPassword . '|' . $this->totpSecret()), 0, 16); }
 
     // --- failed attempts ---
     public function hit(string $key): void { $this->app->store->q('INSERT INTO throttle(k, ts) VALUES(?,?)', [$key, time()]); }

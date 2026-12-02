@@ -15,7 +15,7 @@ final class PermCheck
     private const READ = ['ls', 'cat', 'head', 'tail', 'grep', 'egrep', 'fgrep', 'rg', 'find', 'wc', 'diff', 'stat', 'du', 'df', 'echo',
         'printf', 'pwd', 'which', 'whereis', 'type', 'file', 'tree', 'realpath', 'readlink', 'basename', 'dirname', 'date', 'sort',
         'uniq', 'cut', 'tr', 'jq', 'sha256sum', 'sha1sum', 'md5sum', 'cksum', 'nl', 'column', 'true', 'false', 'test', 'cd', 'sed', 'id',
-        'uname', 'whoami', 'hostname', 'env', 'printenv', 'ps', 'lsof', 'comm', 'cmp', 'zcat', 'xxd', 'od', 'hexdump', 'strings'];
+        'uname', 'whoami', 'hostname', 'printenv', 'ps', 'lsof', 'comm', 'cmp', 'zcat', 'xxd', 'od', 'hexdump', 'strings'];
     /** git subcommands that only read. */
     private const GIT_READ = ['status', 'diff', 'log', 'show', 'branch', 'rev-parse', 'ls-files', 'blame', 'grep', 'describe', 'shortlog', 'remote', 'reflog', 'ls-tree', 'cat-file'];
     /** Wrappers Claude Code itself looks past (its permissions documentation). */
@@ -47,6 +47,8 @@ final class PermCheck
     {
         $parts = self::split($cmd);
         if ($parts === null) return ['level' => 'risk', 'why' => 'hidden'];
+        // 1.67.4: the agent's own folder (its settings, hooks, commands), named anywhere, even as a redirection's target
+        if (preg_match('#(?<![\w.-])\.claude(?=/|$|[\s\'"`;|&)])#', $cmd)) return ['level' => 'risk', 'why' => 'settings'];
         $read = $parts !== [];
         foreach ($parts as [$seg, $writes]) {
             $w = self::words($seg);
@@ -101,13 +103,32 @@ final class PermCheck
     private static function words(string $seg): array
     {
         preg_match_all('/"(?:\\\\.|[^"\\\\])*"|\'[^\']*\'|\S+/', $seg, $m);
-        $w = array_map(fn($x) => ($x[0] === '"' || $x[0] === "'") ? substr($x, 1, -1) : $x, $m[0]);
+        return self::past(array_map(fn($x) => ($x[0] === '"' || $x[0] === "'") ? substr($x, 1, -1) : $x, $m[0]));
+    }
+
+    /** Past leading VAR=value, the wrappers, env and xargs: the command that runs. */
+    private static function past(array $w): array
+    {
         while ($w && preg_match('/^[A-Za-z_][A-Za-z0-9_]*=/', $w[0])) array_shift($w);
         while ($w && in_array($w[0], self::WRAP, true)) {
             $wrap = array_shift($w);
             while ($w && ($w[0][0] === '-' || ($wrap === 'timeout' && preg_match('/^\d+(\.\d+)?[smhd]?$/', $w[0])) || ($wrap === 'nice' && is_numeric($w[0])))) array_shift($w);
         }
-        if ($w && $w[0] === 'xargs' && count($w) > 1 && $w[1][0] !== '-') array_shift($w);
+        // 1.67.4: env and xargs run the command after their options (env -i rm…, xargs -0 rm…): that command is what is judged
+        if ($w && $w[0] === 'env') {
+            array_shift($w);
+            while ($w && ($w[0] === '' || $w[0][0] === '-' || preg_match('/^[A-Za-z_][A-Za-z0-9_]*=/', $w[0]))) {
+                $o = array_shift($w);
+                if (preg_match('/^(-[a-zA-Z]*S|--split-string)/', $o)) return ['eval']; // env -S "…": a command line the card cannot show
+                if (in_array($o, ['-u', '--unset', '-C', '--chdir'], true)) array_shift($w);
+            }
+            return $w ? self::past($w) : ['printenv'];
+        }
+        if ($w && $w[0] === 'xargs') {
+            array_shift($w);
+            while ($w && $w[0] !== '' && $w[0][0] === '-') if (in_array(array_shift($w), ['-I', '-L', '-n', '-P', '-s', '-d', '-E', '-a'], true)) array_shift($w);
+            return $w ? self::past($w) : ['echo'];
+        }
         return $w;
     }
 
@@ -153,6 +174,9 @@ final class PermCheck
         $c = $w[0]; $args = array_slice($w, 1);
         if ($c === 'git') {
             $sub = self::gitSub($args);
+            // 1.67.4: a setting given on the command line can run anything (core.fsmonitor, core.pager…); --output writes a file
+            foreach ($args as $a) { if ($a === $sub) break; if (preg_match('/^(-c|--config|--exec-path)/', $a)) return false; }
+            if (preg_grep('/^--output/', $args)) return false;
             if (!in_array($sub, self::GIT_READ, true)) return $sub === 'stash' && in_array('list', $args, true) || $sub === 'config' && array_intersect($args, ['--get', '--list', '-l']);
             if ($sub === 'branch' && preg_grep('/^-(d|D|m|M|c|C|-delete|-move|-copy|-set-upstream-to|u)$/', $args)) return false;
             if ($sub === 'remote' && array_diff($args, ['remote', '-v', '--verbose', 'show', 'get-url', 'origin'])) return false;
@@ -160,9 +184,32 @@ final class PermCheck
         }
         if (!in_array($c, self::READ, true)) return false;
         if ($c === 'sed' && preg_grep('/^(-i|--in-place)/', $args)) return false;
-        if ($c === 'sed' && preg_grep('/(^|;)\s*w\s/', $args)) return false;
+        if ($c === 'sed' && !self::sedReads($args)) return false;
         if (in_array($c, ['sort'], true) && preg_grep('/^-o/', $args)) return false;
         if (in_array($c, ['env', 'command', 'time'], true) && $args && !preg_match('/^-/', $args[0])) return false; // env X runs X
+        return true;
+    }
+
+    /**
+     * 1.67.4: sed only reads when no script runs a command or writes a file: no e, w or W command, no s///e or s///w,
+     * no script from a file. What is left of a script once its s and y commands are taken out must hold none of e, w, W.
+     */
+    private static function sedReads(array $args): bool
+    {
+        $scripts = []; $next = false; $explicit = false;
+        foreach ($args as $a) {
+            if ($next) { $scripts[] = $a; $next = false; continue; }
+            if (in_array($a, ['-f', '--file'], true) || str_starts_with($a, '--file=') || preg_match('/^-[a-zA-Z]*f/', $a) && $a[1] !== '-') return false;
+            if (in_array($a, ['-e', '--expression'], true)) { $next = true; $explicit = true; continue; }
+            if (str_starts_with($a, '--expression=')) { $scripts[] = substr($a, 13); $explicit = true; continue; }
+            if ($a !== '' && $a[0] === '-') continue;
+            if (!$explicit && !$scripts) $scripts[] = $a;
+        }
+        foreach ($scripts as $sc) {
+            $re = '/([sy])([^\\\\\n])((?:\\\\.|(?!\2).)*)\2((?:\\\\.|(?!\2).)*)\2([a-zA-Z0-9]*)/s';
+            if (preg_match_all($re, $sc, $m, PREG_SET_ORDER)) foreach ($m as $x) if ($x[1] === 's' && preg_match('/[ewW]/', $x[5])) return false;
+            if (preg_match('/[ewW]/', (string)preg_replace($re, '', $sc))) return false;
+        }
         return true;
     }
 
@@ -198,6 +245,7 @@ final class PermCheck
                 if ($w[0] === 'cd') { $base = $base !== '' && isset($w[1]) && $w[1][0] !== '-' ? (self::resolve($base, $w[1]) ?? '') : ''; continue; }
                 if (!$writes && self::readOnly($w)) continue;
                 $l = array_map(fn($k) => mb_substr($k, 0, 200) . ($writes ? ' >' : ''), self::ladder($w, $base === '' ? '' : $cwd, $base));
+                if (!$l) return null;
                 $out[implode("\n", $l)] = $l;
             }
             return array_values($out) ?: null;
@@ -220,7 +268,10 @@ final class PermCheck
     private static function ladder(array $w, string $cwd, string $base): array
     {
         $two = function () use (&$w) { return implode(' ', array_slice($w, 0, 2)); };
-        if ($cwd === '') return [$two()];
+        // 1.67.4: a program that runs others is never learned by its options alone (xargs -0, git -c, sed -n): [] cannot be learned
+        $c0 = basename($w[0]);
+        $own = in_array($c0, self::BROAD, true) && !in_array($c0, self::INTERP, true) && (!isset($w[1]) || $w[1] === '' || $w[1][0] === '-') ? [] : null;
+        if ($cwd === '') return $own ?? [$two()];
         if (str_contains($w[0], '/')) {
             $p = self::inside($cwd, $base, $w[0]);
             if ($p === null || $p === '.') return [$two()];
@@ -247,10 +298,10 @@ final class PermCheck
                 if (!$script) { $script = true; continue; }
                 $paths[] = $x;
             }
-            foreach ($paths as $x) if (self::inside($cwd, $base, $x) === null) return [$two()];
-            return $paths ? ["$name (in project)", 'file changes (in project)'] : [$two()];
+            foreach ($paths as $x) if (self::inside($cwd, $base, $x) === null) return $own ?? [$two()];
+            return $paths ? ["$name (in project)", 'file changes (in project)'] : ($own ?? [$two()]);
         }
-        if (in_array($c, self::BROAD, true) || in_array($c, self::NARROW, true) || in_array($c, self::PKG, true)) return [$two()];
+        if (in_array($c, self::BROAD, true) || in_array($c, self::NARROW, true) || in_array($c, self::PKG, true)) return $own ?? [$two()];
         return array_values(array_unique([$two(), $c]));
     }
 

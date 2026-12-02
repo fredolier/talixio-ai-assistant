@@ -15,7 +15,7 @@ Normal behaviour: the services configured in Settings are used.
   OVHcloud, Infomaniak, AKI.IO). A voice note follows the rules of the space it is sent in, and the model that
   answers is the one actually used, even when the request is routed to another account (Settings → Model and budget).
 - Notifications without content, also for a routine or a job of another space whose work read something at this level.
-- Share links: password required, 30 days maximum.
+- Share links: a password of at least 10 characters, 30 days maximum.
 - The space cannot be used from Telegram or by e-mail (Signal works).
 - A Confidential or Secret space always has its own folder (one is created with its name if you give none), so
   what is sent in it is filed at its level.
