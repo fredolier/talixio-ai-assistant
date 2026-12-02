@@ -54,6 +54,22 @@ of going elsewhere:
 - search by meaning and transcription at a service outside Europe (word search is kept, and
   transcription on this server if it is installed).
 
+## Addresses that are not known to be in Europe (1.71.0)
+The lock refuses the services known to be outside Europe. Since 1.71.0 it also checks every other address a model, a web
+search, a transcription, search by meaning or a forecast is sent to. Allowed without asking: the European providers, your
+SearXNG, this server and its private network (Ollama, the models of a shared server), and the addresses you list in
+**Europe lock: allowed addresses** (`TALIXIO_EU_LOCK_HOSTS`, subdomains included). Reading a web page or a connector is
+not concerned.
+
+**Europe lock: unknown addresses** (`TALIXIO_EU_LOCK_MODE`) says what happens to the others:
+- **Observe** (the default): nothing more is refused than before. Each such request is noted, and the Privacy page lists
+  the addresses under **Would be refused by the Europe lock**, with how many requests and what for.
+- **Refuse** (`enforce`): the request is refused, with the same message as the lock's other refusals, and the journal
+  counts it as blocked.
+
+On the Privacy page, **Allow this host** adds an address you know is in Europe (your own model server, for example) to
+the list. Start in Observe, allow what you know, then switch to Refuse.
+
 ## A smaller server
 By default, what already runs on your server stays there: search by meaning with Ollama, and local transcription.
 To free the memory, choose the European provider's embedding model in Settings → *Search by meaning*: the library and memory

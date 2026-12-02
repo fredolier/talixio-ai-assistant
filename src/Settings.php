@@ -27,6 +27,8 @@ final class Settings
                 ['TALIXIO_SOVEREIGN_KEY', 'European provider API key', 'secret', 'See "Europe only" above for where to get one.'],
                 ['TALIXIO_SOVEREIGN_URL', 'European provider address', 'url', 'Empty = the provider\'s usual address. Infomaniak: the address from your AI Tools dashboard.'],
                 ['TALIXIO_SOVEREIGN_ONLY', 'Europe only', 'bool', 'Never send anything to an AI or search service outside Europe: what has no European option is turned off.'],
+                ['TALIXIO_EU_LOCK_MODE', 'Europe lock: unknown addresses', 'select', 'With Europe only on, a model, search, transcription or forecast address that is not known to be in Europe (a European provider, your SearXNG, this server or its network, an address listed below): Observe lets it through and notes it on the Privacy page; Refuse blocks it.', ['observe' => 'Observe (note them)', 'enforce' => 'Refuse']],
+                ['TALIXIO_EU_LOCK_HOSTS', 'Europe lock: allowed addresses', 'sites', 'Addresses you know are in Europe, e.g. your own model server. Subdomains included. "Allow this host" on the Privacy page adds one here.'],
                 ['TALIXIO_MISTRAL_BATCH', 'Mistral: background work at half price', 'bool', 'Summaries and the assistant\'s reflection go through Mistral\'s batch API: half the price, answers within a few hours.'],
                 ['ANTHROPIC_API_KEY', 'Claude API key', 'secret', 'console.anthropic.com'],
                 ['CLAUDE_CODE_OAUTH_TOKEN', 'Claude Code token', 'secret', 'From "claude setup-token" (see the README).'],
@@ -237,7 +239,7 @@ final class Settings
         'TALIXIO_APPROVAL_WAIT_SECONDS' => '600', 'TALIXIO_LEARN' => '1', 'TALIXIO_MIND' => '1', 'TALIXIO_GRAPH' => '0', 'TALIXIO_GRAPH_DAILY' => '100', 'TALIXIO_GEMINI_PAID' => '0', 'TALIXIO_NOTIFY_NEUTRAL' => '0', 'TALIXIO_LEARN_MIN_STEPS' => '4', 'TALIXIO_BACKUP_KEEP' => '7',
         'TALIXIO_BACKUP_FILES' => '1', 'TALIXIO_AUTO_UPDATE' => '0', 'TALIXIO_CLAUDE_BIN' => 'claude', 'TALIXIO_SIGNAL_CLI' => 'signal-cli',
         'TALIXIO_RECALL_MIN_SIMILARITY' => '0.5', 'TALIXIO_SHELL' => 'off', 'TALIXIO_AUTO_FILE' => 'suggest', 'TALIXIO_MAIL_TRIAGE' => '1', 'TALIXIO_SHELL_NETWORK' => '0', 'TALIXIO_SHELL_TIMEOUT' => '120', 'TALIXIO_DEEP_REASONING_EFFORT' => '',
-        'TALIXIO_SOVEREIGN' => 'ovhcloud', 'TALIXIO_SOVEREIGN_ONLY' => '0', 'TALIXIO_MISTRAL_BATCH' => '1', 'TALIXIO_TOOLS' => 'auto', 'TALIXIO_ESCALATE' => 'auto',
+        'TALIXIO_SOVEREIGN' => 'ovhcloud', 'TALIXIO_SOVEREIGN_ONLY' => '0', 'TALIXIO_EU_LOCK_MODE' => 'observe', 'TALIXIO_MISTRAL_BATCH' => '1', 'TALIXIO_TOOLS' => 'auto', 'TALIXIO_ESCALATE' => 'auto',
     ];
 
     /** @return array<string,array> key => field */

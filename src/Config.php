@@ -63,6 +63,8 @@ final class Config
     public string $sovereignUrl = '';
     public bool $mistralBatch = true;            // Mistral: background calls through the batch API (half price)
     public bool $sovereignOnly = false;          // never send anything to an AI or search service outside Europe
+    public string $euLockMode = 'observe';       // 1.71.0: observe (journal what enforce would refuse) | enforce (refuse what is not known to be in Europe)
+    /** @var string[] hosts the owner allows with the Europe lock on (subdomains included) */ public array $euLockHosts = [];
     public string $escalate = 'auto';            // auto | on | off: a stronger model takes over for scheduling, retries and after a failed tool
     public string $tools = 'auto';               // auto | all | focused: send only the tools a message seems to need
     /** @var array<string,Tier> */ public array $tiers = [];
@@ -409,6 +411,8 @@ final class Config
         $c->webBlocked = array_values(array_filter(array_map(fn($h) => self::siteOf($h), $list($e('TALIXIO_WEB_BLOCKED'))), 'strlen'));
         $c->webTrusted = array_values(array_filter(array_map(fn($h) => self::siteOf($h), $list($e('TALIXIO_WEB_TRUSTED'))), 'strlen'));
         $c->webSearchTrusted = $e('TALIXIO_WEB_SEARCH_TRUSTED', '0') === '1';
+        $c->euLockMode = strtolower($e('TALIXIO_EU_LOCK_MODE', 'observe')) === 'enforce' ? 'enforce' : 'observe';
+        $c->euLockHosts = array_values(array_unique(array_filter(array_map(fn($h) => self::siteOf($h), $list($e('TALIXIO_EU_LOCK_HOSTS'))), 'strlen')));
         $c->signalCli = $e('TALIXIO_SIGNAL_CLI', 'signal-cli');
         $c->browser = strtolower($e('TALIXIO_BROWSER', 'auto'));
         $c->chromeBin = $e('TALIXIO_CHROME_BIN');

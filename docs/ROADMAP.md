@@ -188,6 +188,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - the admin page's toggle has no browser test (its route and wording are checked from the source);
   - `tests/run.php`'s « a muted folder is left out of the digest » failed once, not reproduced: its detail now says
     what was counted.
+- Done 1.71.0: the Europe lock as an allowlist (P7), `TALIXIO_EU_LOCK_MODE` observe (default) or enforce, the Privacy
+  page's list with *Allow this host*.
+- Left from 1.71.0:
+  - switching the default to enforce, once owners have looked at their list;
+  - the Privacy list has no browser test (checked by hand); no way to remove an allowed host from the page (Settings
+    holds the list);
+  - connectors and web pages are not checked by the lock (as asked); a remote connector's address could be next.
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

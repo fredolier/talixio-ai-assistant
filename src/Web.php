@@ -556,7 +556,8 @@ final class Web
         return match (true) {
             $path === '/api/library' => $this->app->library()->list((string)($_GET['folder'] ?? '/'), !empty($_GET['flat'])) + ['stats' => $this->app->library()->stats(), 'shared' => $this->app->shares()->sharedIndex(),
                 'level' => $this->app->privacy()->folderLevel(Library::normalize((string)($_GET['folder'] ?? '/')))],
-            $path === '/api/privacy' => $this->app->privacy()->overview() + ['journal' => $this->app->privacy()->journal()],
+            $path === '/api/privacy/eu-allow' && $m === 'POST' => $this->euAllow($b),
+            $path === '/api/privacy' => $this->app->privacy()->overview() + ['journal' => $this->app->privacy()->journal(), 'eu_would' => $this->app->privacy()->euWould(), 'eu_lock' => ['on' => $this->app->cfg->sovereignOnly, 'mode' => $this->app->cfg->euLockMode]],
             $path === '/api/shares' && $m === 'GET' => ['shares' => $this->app->shares()->list((string)($_GET['scope'] ?? 'active'), isset($_GET['file']) ? (int)$_GET['file'] : null, isset($_GET['folder']) ? (string)$_GET['folder'] : null),
                 'base' => $this->app->shares()->baseUrl(),
                 'level' => $this->app->privacy()->folderLevel(isset($_GET['file']) ? (string)($this->app->files()->get((int)$_GET['file'])['folder'] ?? '/') : Library::normalize((string)($_GET['folder'] ?? '/')))],
@@ -1093,6 +1094,14 @@ final class Web
         $errors = Settings::save($this->app->cfg->dataDir, ['TALIXIO_SOVEREIGN_ONLY' => empty($b['only']) ? '0' : '1'], []);
         if ($errors) { return ['errors' => $errors, 'error' => 'Could not save the Europe lock.']; }
         return ['ok' => true] + $this->sovereign(new App(Config::fromEnv()));
+    }
+
+    /** 1.71.0: "Allow this host" on the Privacy page: the Europe lock lets it through from now on. */
+    private function euAllow(array $b): array
+    {
+        try { $hosts = $this->app->privacy()->allowEuHost((string)($b['host'] ?? '')); }
+        catch (\InvalidArgumentException $e) { $this->fail(400, 'Not a host name.'); }
+        return ['ok' => true, 'hosts' => $hosts];
     }
 
     private function changePassword(array $b): array

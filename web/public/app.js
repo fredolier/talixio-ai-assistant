@@ -652,7 +652,8 @@ const LEVELS = {
 const levelOf = sp => (sp && LEVELS[sp.privacy]) ? sp.privacy : 'internal';
 const PURPOSE = { model: 'answer', vision: 'reading images', transcription: 'transcription', embeddings: 'search by meaning', search: 'web search', web: 'web page',
   notify: 'notification', connector: 'connector', calendar: 'calendar', chat: 'chat app', music: 'music', other: 'other',
-  email: 'e-mail', code: 'code session', shell: 'commands', browser: 'browser' }; // 1.68.3: the ways out that are not Http
+  email: 'e-mail', code: 'code session', shell: 'commands', browser: 'browser', // 1.68.3: the ways out that are not Http
+  forecast: 'forecast', decision: 'decision' };
 const shortService = n => n.replace(/\s*\(.*\)$/, '');
 const kchars = n => n >= 1000 ? (n / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) + 'k' : String(n);
 $('#privacy-badge').onclick = () => { if (state.space) openSpaceEditor(spaceOf(state.space), { privacy: true }); else location.hash = '#privacy'; };
@@ -712,7 +713,15 @@ async function loadPrivacy() {
   const req = v => esc(t(+v === 1 ? '1 request' : '{n} requests', { n: v })), blk = v => esc(t(+v === 1 ? '1 blocked' : '{n} blocked', { n: v }));
   $('#pv-journal').innerHTML = `<h4>Today</h4>` + (j.today.length ? `<div class="pv-bars">${j.today.map(r => `<span class="no-i18n">${esc(shortService(r.name))} <span class="muted small">· ${esc(t(PURPOSE[r.purpose] || r.purpose))}</span></span>
       <i style="--w:${Math.max(4, Math.round(100 * r.calls / max))}%" class="${+r.blocked ? 'blocked' : ''}"></i><span class="no-i18n">${r.calls}${+r.blocked ? ` <span class="muted small">(${blk(r.blocked)})</span>` : ''}</span>`).join('')}</div>` : '<p class="muted small">Nothing went out today.</p>')
-    + (j.spaces.length ? `<h4>Last 7 days, per space</h4><ul class="pv-perspace no-i18n">${j.spaces.map(s => `<li>${esc(names[s.space] || '#' + s.space)} <span class="muted small">· ${req(s.calls)}${+s.blocked ? ' · ' + blk(s.blocked) : ''}</span></li>`).join('')}</ul>` : '');
+    + (j.spaces.length ? `<h4>Last 7 days, per space</h4><ul class="pv-perspace no-i18n">${j.spaces.map(s => `<li>${esc(names[s.space] || '#' + s.space)} <span class="muted small">· ${req(s.calls)}${+s.blocked ? ' · ' + blk(s.blocked) : ''}</span></li>`).join('')}</ul>` : '')
+    // 1.71.0: the addresses the Europe lock would refuse in enforce mode (observe notes them), each with a way to allow it
+    + ((d.eu_would || []).length ? `<h4>${esc(t('Would be refused by the Europe lock'))}</h4><p class="muted small">${esc(t(d.eu_lock?.mode === 'enforce'
+        ? 'Not known to be in Europe: the lock refuses them. Allow an address you know is in Europe.' : 'Not known to be in Europe: they went out (observe mode), refusing them is one setting away. Allow an address you know is in Europe.'))}</p>
+      <ul class="pv-eu">${d.eu_would.map(h => `<li><span class="no-i18n">${esc(h.host)}</span> <span class="muted small no-i18n">· ${esc(h.purposes.map(p => t(PURPOSE[p] || p)).join(', '))} · ${req(h.calls)}</span>
+        <button class="btn small btn-quiet" type="button" data-eu-allow="${esc(h.host)}">${esc(t('Allow this host'))}</button></li>`).join('')}</ul>` : '');
+  $('#pv-journal').querySelectorAll('[data-eu-allow]').forEach(b => b.onclick = async () => {
+    try { await post('api/privacy/eu-allow', { host: b.dataset.euAllow }); toast(t('Allowed: {host}', { host: b.dataset.euAllow })); loadPrivacy(); } catch (e) { toast(e.message); }
+  });
   if (location.hash === '#privacy/masked') $('#pv-pii')?.scrollIntoView({ block: 'start' }); // the masked values, from Settings or the account menu (1.67.2)
 }
 

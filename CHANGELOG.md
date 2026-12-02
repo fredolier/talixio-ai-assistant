@@ -3,6 +3,49 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.71.0 (2026-12-02)
+
+With the Europe lock on, an address that is not known to be in Europe is now noted, and can be refused (the assessor's
+P7, decided by the owner: an allowlist, observe mode first).
+
+- **Why:** the lock refused the services known to be outside Europe (Anthropic, OpenAI, Gemini, Voyage, Brave, Tavily).
+  Any other address went out: a model, a search or a transcription service set at an address of your choice was not
+  checked at all. A denylist says what is known to be bad; it does not say that the rest is in Europe.
+- **What changed:**
+  - with the lock on, a request for a model (and reading images), a web search, a transcription, search by meaning, a
+    forecast or a decision is checked against what is known to be in Europe or near: the European providers (the
+    provider list, each with its country), the configured SearXNG, this server and its private and fleet-internal
+    addresses (Ollama, a shared server's models), and the hosts the owner lists in a new setting, **Europe lock: allowed
+    addresses** (`TALIXIO_EU_LOCK_HOSTS`, subdomains included);
+  - a new setting, **Europe lock: unknown addresses** (`TALIXIO_EU_LOCK_MODE`): `observe` (the default) refuses nothing
+    more than before and notes each request that `enforce` would refuse; `enforce` refuses it, in the words of the
+    lock's other refusals, and the journal counts it as blocked;
+  - the journal (`egress`) keeps the host of each request and whether the lock would refuse it (two new columns);
+  - the Privacy page lists, under **Would be refused by the Europe lock**, the hosts of the last 30 days that are not
+    allowed, with their uses and request count, each with **Allow this host**, which adds it to the owner's list
+    (`POST /api/privacy/eu-allow`); an allowed host leaves the list;
+  - today's denylist is unchanged, and checked first, in both modes.
+- **Tested:** `tests/more/eulock.php` (new, 29 checks), written first: it failed before the change (the mode, the
+  journal flag, the list, the route, the refusal, the settings, the page and the FAQ). It checks that observe never
+  blocks a call that passes today (six purposes at unknown addresses), that enforce refuses an unknown host (model,
+  search, transcription) and lets through a listed host and its subdomains (not a look-alike such as
+  `allowed.example.evil.example`), local, private and fleet-internal addresses (127.0.0.1, ::1, 10.x, 192.168.x,
+  `talixio-caddy`, `*.internal`), the European providers and the configured SearXNG; that the denylist still refuses in
+  both modes; that a web page is not concerned; and, through the web server, that the route saves a host and refuses
+  what is not one. The page itself was checked by hand in Chromium (French): the list, then **Allow this host**, which
+  saved the host and took it off the list. On that check the route first answered 404: it had been put in a handler
+  the `privacy` paths never reach, and the first version of the test only read the source; the test now calls it.
+  Both suites pass.
+- **Not tried:** a real request to an outside host in enforce mode (the check is the one `Http` calls before every
+  request, tested directly); the Privacy list has no browser test.
+- **Deliberate differences from the assessor's brief:**
+  - the address set for the European provider (`TALIXIO_SOVEREIGN_URL`, with the European provider chosen) is allowed
+    too: Infomaniak needs an address of your own, and the owner set it as a European provider;
+  - reading images (`vision`) is checked with the model: it is the model, sent images;
+  - the refusal names the host and adds "which is not known to be in Europe (allow it on the Privacy page if it is)",
+    since there is no other service name to give;
+  - the settings say *Observe* and *Refuse* on screen; the values are `observe` and `enforce` as asked.
+
 ## 1.70.0 (2026-12-02)
 
 The relaxed container options that the sandbox needs are set for each assistant, not for the whole server (the

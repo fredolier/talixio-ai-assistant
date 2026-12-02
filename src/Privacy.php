@@ -24,6 +24,8 @@ final class Privacy
 
     /** AI and search services outside Europe: refused when TALIXIO_SOVEREIGN_ONLY is on, whatever the level. */
     public const NOT_SOVEREIGN = ['anthropic', 'openai', 'gemini', 'voyage', 'brave', 'tavily'];
+    /** 1.71.0: what the Europe lock checks against its allowlist (an AI or search service); a web page or a connector is not. */
+    public const EU_LOCK_PURPOSES = ['model', 'vision', 'search', 'transcription', 'embeddings', 'forecast', 'decision'];
 
     /** What the current request is for: model, transcription, embeddings, search, web, notify, connector, calendar, chat, music. */
     public static string $purpose = 'model';
@@ -408,6 +410,13 @@ final class Privacy
             self::blocked(self::label($svc, $purpose));
             throw new PrivacyBlocked('blocked: only European providers may be used (Settings → AI model): ' . self::label($svc, $purpose) . ' would send data to ' . $svc['name']);
         }
+        $would = $this->app->cfg->sovereignOnly && in_array($purpose, self::EU_LOCK_PURPOSES, true) && !$this->euAllowed($svc); // 1.71.0
+        if ($would && $this->app->cfg->euLockMode === 'enforce') {
+            $this->log($svc['id'], $purpose, $bytes, $this->effective(), true, $svc['host'], true);
+            self::blocked(self::label($svc, $purpose));
+            throw new PrivacyBlocked('blocked: only European providers may be used (Settings → AI model): ' . self::label($svc, $purpose) . ' would send data to ' . $svc['host']
+                . ', which is not known to be in Europe (allow it on the Privacy page if it is)');
+        }
         $level = $this->effective();
         $allowed = self::$allowOnce || $purpose === 'notify' // notifications say nothing at these levels
             || $purpose === 'billing' // reads the provider's own cost figures, sends no content
@@ -417,7 +426,7 @@ final class Privacy
             // what the user allowed for good (toolGate lets it through): the request must go out too, or a Confidential
             // space could read no trusted site at all (to 1.35.51)
             || ($level === 'confidential' && ($purpose === 'web' && $this->app->cfg->trustedSite($url) || $purpose === 'search' && $this->app->cfg->webSearchTrusted));
-        $this->log($svc['id'], $purpose, $bytes, $level, !$allowed);
+        $this->log($svc['id'], $purpose, $bytes, $level, !$allowed, $svc['host'], $would);
         if (!$allowed) {
             self::blocked(self::label($svc, $purpose));
             throw new PrivacyBlocked("blocked by the space's confidentiality level ($level): " . self::label($svc, $purpose) . ' would send data to ' . $svc['name']);
@@ -474,12 +483,62 @@ final class Privacy
             'connector' => 'Connector', 'calendar' => 'Calendar', 'music' => 'Music', 'chat' => 'Chat app', 'model' => 'Model', 'vision' => 'Reading images', 'billing' => 'Reading costs', 'assistants' => 'Other assistants'][$purpose] ?? ucfirst($purpose);
     }
 
-    private function log(string $service, string $purpose, int $bytes, string $level, bool $blocked): void
+    private function log(string $service, string $purpose, int $bytes, string $level, bool $blocked, string $host = '', bool $euWould = false): void
     {
         try {
-            $this->app->store->q('INSERT INTO egress(ts, service, purpose, bytes, space, level, blocked) VALUES(?,?,?,?,?,?,?)',
-                [time(), $service, $purpose, $bytes, $this->app->space, $level, $blocked ? 1 : 0]);
+            $this->app->store->q('INSERT INTO egress(ts, service, purpose, bytes, space, level, blocked, host, eu_would) VALUES(?,?,?,?,?,?,?,?,?)',
+                [time(), $service, $purpose, $bytes, $this->app->space, $level, $blocked ? 1 : 0, $host, $euWould ? 1 : 0]);
         } catch (\Throwable $e) { Log::warn("egress log: {$e->getMessage()}"); }
+    }
+
+    /**
+     * 1.71.0: whether the Europe lock lets this (not local) destination through: a European provider (Sovereign::SERVICES,
+     * each with its country), the configured SearXNG, the address set for the European provider, or a host the owner lists.
+     * This server and its private network never get here (service() says local).
+     */
+    public function euAllowed(array $svc): bool
+    {
+        $c = $this->app->cfg;
+        if (self::isSovereign($svc['id']) || $svc['id'] === 'searxng' || !empty($svc['local'])) return true;
+        $host = Config::siteOf((string)$svc['host']);
+        if ($host === '') return false;
+        if ($c->provider === 'sovereign' && $c->sovereignUrl !== '' && $host === Config::siteOf($c->sovereignUrl)) return true;
+        foreach ($c->euLockHosts as $h) if ($host === $h || str_ends_with($host, ".$h")) return true;
+        return false;
+    }
+
+    /** 1.71.0: the hosts the Europe lock would refuse in enforce mode (last $days days, not allowed since), most used first. */
+    public function euWould(int $days = 30): array
+    {
+        $rows = $this->app->store->q("SELECT host, service, purpose, COUNT(*) AS calls, MAX(ts) AS last FROM egress WHERE eu_would = 1 AND host <> '' AND ts >= ? GROUP BY host, service, purpose ORDER BY MIN(id)",
+            [time() - $days * 86400])->fetchAll();
+        $out = [];
+        foreach ($rows as $r) {
+            $h = (string)$r['host'];
+            if ($this->euAllowed(['id' => (string)$r['service'], 'host' => $h, 'local' => false])) continue;
+            $o = $out[$h] ?? ['host' => $h, 'calls' => 0, 'purposes' => [], 'last' => 0];
+            $o['calls'] += (int)$r['calls'];
+            if (!in_array($r['purpose'], $o['purposes'], true)) $o['purposes'][] = (string)$r['purpose'];
+            $o['last'] = max($o['last'], (int)$r['last']);
+            $out[$h] = $o;
+        }
+        $out = array_values($out);
+        usort($out, fn($a, $b) => $b['calls'] <=> $a['calls'] ?: strcmp($a['host'], $b['host']));
+        return $out;
+    }
+
+    /** 1.71.0: "Allow this host": adds it to the owner's list (TALIXIO_EU_LOCK_HOSTS). Returns the list. */
+    public function allowEuHost(string $host): array
+    {
+        $h = Config::siteOf(trim($host));
+        if (str_contains($host, '/') || !preg_match('/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]+$/', $h)) throw new \InvalidArgumentException('not a host name: ' . mb_substr($host, 0, 60));
+        $c = $this->app->cfg;
+        $cur = array_values(array_filter(array_map(fn($x) => Config::siteOf($x), explode(',', Settings::load($c->dataDir)['TALIXIO_EU_LOCK_HOSTS'] ?? implode(',', $c->euLockHosts))), 'strlen'));
+        $list = array_values(array_unique([...$cur, $h]));
+        $errors = Settings::save($c->dataDir, ['TALIXIO_EU_LOCK_HOSTS' => implode(',', $list)], []);
+        if ($errors) throw new \InvalidArgumentException('could not save: ' . implode(', ', $errors));
+        $c->euLockHosts = $list;
+        return $list;
     }
 
     /** Old journal lines go after 180 days. */
