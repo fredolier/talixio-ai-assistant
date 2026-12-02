@@ -3201,6 +3201,12 @@ function fieldInput(f) {
     const on = (eff || '').split(',');
     return `<div class="checks" id="${id}">${Object.entries(f.options).map(([v, l]) => `<label><input type="checkbox" value="${esc(v)}" ${on.includes(v) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>`;
   }
+  if (f.type === 'routes') { // 1.68.0: a kind of notification per row, a channel per column
+    const on = routesOf(eff, f.default), chs = Object.entries(f.options.channels);
+    return `<table class="routes" id="${id}"><thead><tr><th></th>${chs.map(([, l]) => `<th>${esc(t(l))}</th>`).join('')}</tr></thead><tbody>${
+      Object.entries(f.options.types).map(([ty, l]) => `<tr><th scope="row">${esc(t(l))}</th>${chs.map(([c, cl]) =>
+        `<td><input type="checkbox" data-type="${esc(ty)}" value="${esc(c)}" aria-label="${esc(t(l) + ' · ' + t(cl))}" ${(on[ty] || []).includes(c) ? 'checked' : ''}></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  }
   if (f.type === 'sites') return `<div class="sites" data-for="${f.key}"><input id="${id}" type="hidden" value="${esc(siteList(f.value).join(','))}">
     <div class="site-add"><input type="text" class="no-i18n" data-site-new autocomplete="off" placeholder="${esc(t('Add a site: lemonde.fr or a full address'))}"><button type="button" class="btn" data-site-add>${esc(t('Add'))}</button></div>
     <p class="err" data-site-err hidden></p>
@@ -3248,9 +3254,20 @@ function initSites(box) {
   txt.oninput = e => e.stopPropagation();
   draw();
 }
+/** 'approval=webpush;agent=' → {approval: ['webpush'], agent: []}; a type the value does not give takes the default's. */
+function routesOf(v, dflt = '') {
+  const parse = x => Object.fromEntries(String(x || '').split(';').map(p => p.split('=')).filter(p => p.length === 2 && p[0].trim()).map(([k, c]) => [k.trim(), c.split('+').map(s => s.trim()).filter(Boolean)]));
+  return { ...parse(dflt), ...parse(v) };
+}
+function routesString(f, on) { return Object.keys(f.options.types).map(ty => ty + '=' + Object.keys(f.options.channels).filter(c => (on[ty] || []).includes(c)).join('+')).join(';'); }
 function fieldValue(f) {
   const el = document.getElementById('set-' + f.key);
   if (f.type === 'bool') return el.checked ? '1' : '0';
+  if (f.type === 'routes') {
+    const on = {};
+    el.querySelectorAll('input[data-type]').forEach(i => { on[i.dataset.type] ??= []; if (i.checked) on[i.dataset.type].push(i.value); });
+    return routesString(f, on);
+  }
   if (f.type === 'multi') return [...el.querySelectorAll('input:checked')].map(i => i.value).join(',');
   return el.value.trim();
 }
@@ -3259,6 +3276,7 @@ function initialValue(f) {
   if (f.type === 'bool') return eff === '1' ? '1' : '0';
   if (f.type === 'multi') return (eff || '').split(',').filter(v => v && (!f.options || Object.prototype.hasOwnProperty.call(f.options, v))).join(','); // 'none' or a value not offered: not a change (audit U12)
   if (f.type === 'secret') return '';
+  if (f.type === 'routes') return routesString(f, routesOf(eff, f.default)); // the same table written the same way: not a change
   if (f.type === 'sites') return siteList(f.value).join(',');
   if (f.type === 'select') { // a value the list does not offer (set in the server's environment) shows as the list's choice: not an unsaved change (audit U12)
     const el = document.getElementById('set-' + f.key);

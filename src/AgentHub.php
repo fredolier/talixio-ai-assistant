@@ -159,7 +159,7 @@ final class AgentHub
                 $this->app->store->q("UPDATE agent_commands SET delivered = -1 WHERE session = ? AND delivered IS NULL AND kind IN ('allow','deny')", [$id]);
                 $goalSays = $this->goalPerm($id, (string)($e['tool_name'] ?? ''), (array)($e['tool_input'] ?? []), $safe, (string)($set['cwd'] ?? $s['cwd']));
                 $auto = $goalSays ?? $this->permAuto($keys, (string)($set['cwd'] ?? $s['cwd']));
-                if ($auto === '' && $this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An agent asks for permission'), self::label($s) . ': ' . mb_substr($q, 0, 200));
+                if ($auto === '' && $this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An agent asks for permission'), self::label($s) . ': ' . mb_substr($q, 0, 200), type: 'agent');
                 break;
             case 'Notification':
                 $msg = (string)($e['message'] ?? '');
@@ -170,7 +170,7 @@ final class AgentHub
                 $last = (string)($e['last_assistant_message'] ?? '');
                 $set += ['state' => 'waiting', 'question' => '', 'last_message' => mb_substr($last, 0, self::MAX_TEXT), 'seen' => 0, 'doing' => '']; $bump = true;
                 if ($last !== '') $this->log($id, 'agent', 'message', $last);
-                if ($this->notifyMode() === 'all' && !$stop) $this->app->notifier()->notify(I18n::t($this->app, 'An agent finished its turn'), self::label($s) . ': ' . mb_substr(trim($last), -300));
+                if ($this->notifyMode() === 'all' && !$stop) $this->app->notifier()->notify(I18n::t($this->app, 'An agent finished its turn'), self::label($s) . ': ' . mb_substr(trim($last), -300), type: 'agent');
                 break;
             case 'SessionEnd':
                 // 1.52.2: a session the board started runs claude -p, which ends with every turn: a turn that ended
@@ -230,7 +230,7 @@ final class AgentHub
         $f = $this->app->files()->get($fid);
         $this->log($id, 'agent', 'file', (string)json_encode(['file' => $fid, 'name' => $f['name'], 'size' => (int)$f['size'], 'folder' => $folder], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $this->bumpRev();
-        if ($this->notifyMode() === 'all') $this->app->notifier()->notify(I18n::t($this->app, 'An agent sent a file'), self::label($s) . ': ' . $f['name']);
+        if ($this->notifyMode() === 'all') $this->app->notifier()->notify(I18n::t($this->app, 'An agent sent a file'), self::label($s) . ': ' . $f['name'], type: 'agent');
         return [200, ['ok' => true, 'file' => $fid, 'name' => $f['name'], 'folder' => $folder]];
     }
 
@@ -833,7 +833,7 @@ final class AgentHub
             $s = $this->get($session);
             $this->goalSet((int)$g['id'], ['state' => 'done', 'why' => '']);
             $this->log($session, 'assistant', 'notice', I18n::t($this->app, 'Objective met: {title}.', ['title' => $g['title']]));
-            if ($this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective met: {title}', ['title' => $g['title']]), mb_substr(trim((string)($s['last_message'] ?? '')), 0, 1500));
+            if ($this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective met: {title}', ['title' => $g['title']]), mb_substr(trim((string)($s['last_message'] ?? '')), 0, 1500), type: 'agent');
             return;
         }
         $this->goalSet((int)$g['id'], ['state' => 'checking', 'sent' => 0, 'ask' => '', 'crash' => mb_substr($crash, -3000), 'wait_until' => 0]);
@@ -917,7 +917,7 @@ final class AgentHub
         if ($why !== '') {
             $this->goalSet($gid, ['state' => 'paused', 'why' => $why]);
             $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'Objective paused: {why}.', ['why' => I18n::t($this->app, $why)]));
-            if ($this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective paused: {title}', ['title' => $g['title']]), I18n::t($this->app, $why));
+            if ($this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective paused: {title}', ['title' => $g['title']]), I18n::t($this->app, $why), type: 'agent');
             return;
         }
         // 1.59.0: the assistant reads why it stopped (a question, a blocker, a stage done, an error) and writes the next run;
@@ -935,7 +935,7 @@ final class AgentHub
                 $this->goalSet($gid, ['state' => 'needs_you', 'why' => 'the agent asked something only you can answer', 'ask' => (string)json_encode($r, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]);
                 $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'This waits for you ({level}): {summary}', ['level' => $r['level'], 'summary' => $r['summary']]));
                 if ($this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An objective waits for you: {title}', ['title' => $g['title']]),
-                    ($r['question'] !== '' ? $r['question'] : $r['summary']) . "\n" . I18n::t($this->app, 'Proposed:') . ' ' . mb_substr($r['text'], 0, 300));
+                    ($r['question'] !== '' ? $r['question'] : $r['summary']) . "\n" . I18n::t($this->app, 'Proposed:') . ' ' . mb_substr($r['text'], 0, 300), type: 'agent');
                 return;
             }
         }

@@ -1229,7 +1229,7 @@ final class Tools
         try {
             $this->app->relay()->send(Relay::addr('worker', $jid), Relay::addr('director', $did), $question, ['scope' => 'ask']);
         } catch (\InvalidArgumentException $e) { return 'error: ' . $e->getMessage(); }
-        $this->app->notifier()->notify('A worker needs a decision — ' . ($j['role'] ?: $j['title']), $question, (int)$j['space'], $this->app->privacy()->effective());
+        $this->app->notifier()->notify('A worker needs a decision — ' . ($j['role'] ?: $j['title']), $question, (int)$j['space'], $this->app->privacy()->effective(), type: 'agent');
         return 'asked the director; carry on with the rest of your task — if it replies, you will see it with check_inbox.';
     }
 
@@ -1666,7 +1666,8 @@ final class Tools
         $cmd = trim((string)$a['command']);
         if ($cmd === '') return 'error: empty command';
         $files = $this->sandboxFiles((array)($a['files'] ?? []));
-        if ($this->app->cfg->shell === 'ask' && !in_array('shell_run', $this->app->cfg->autoApprove, true)) {
+        $approved = (Approvals::$current['tool'] ?? '') === 'shell_run' && trim((string)(Approvals::$current['args']['command'] ?? '')) === $cmd; // 1.68.0: you approved this very command
+        if ($this->app->cfg->shell === 'ask' && !$approved && !in_array('shell_run', $this->app->cfg->autoApprove, true)) {
             if (App::$inWorker) return "error: shell commands need the user's approval, which can't be awaited here. Use delegate to hand the task to a background job (it will ask the user and wait).";
             $summary = "Run in the sandbox" . ($this->app->cfg->shellNetwork ? ' (with internet)' : '') . ":\n" . mb_substr($cmd, 0, 3000) . ($files ? "\nWith files #" . implode(', #', $files) : '');
             if (!$this->app->approvals()->ask('shell_run', ['command' => mb_substr($cmd, 0, 3000)], $summary)) return 'error: the user did not approve this command (rejected or no answer in time). Nothing was run.';

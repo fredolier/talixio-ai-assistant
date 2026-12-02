@@ -98,7 +98,7 @@ final class Federation
         $this->app->store->set('fed_invite', ''); // single use
         $mine = self::secret(); // what they present when they call me
         $this->addPeer(mb_substr(trim((string)($msg['name'] ?? '')) ?: 'Assistant', 0, 80), $url, $theirSecret, $mine, (array)($inv['give'] ?? []), [], ['digest', 'message']);
-        $this->app->notifier()->notify('Assistant paired', 'Another assistant is now paired with yours: ' . mb_substr((string)($msg['name'] ?? ''), 0, 80) . '. Open Settings → Other assistants to choose what it can read.');
+        $this->app->notifier()->notify('Assistant paired', 'Another assistant is now paired with yours: ' . mb_substr((string)($msg['name'] ?? ''), 0, 80) . '. Open Settings → Other assistants to choose what it can read.', type: 'security');
         return [200, ['ok' => true, 'secret' => $mine, 'name' => $this->name(), 'give' => $inv['give'] ?? []]];
     }
 
@@ -268,7 +268,7 @@ final class Federation
         if ($s->q('SELECT 1 FROM fed_inbox WHERE peer = ? AND mid = ?', [(int)$p['id'], $mid])->fetchColumn()) return [200, ['ok' => true, 'duplicate' => true]];
         if ((int)$s->q('SELECT COUNT(*) FROM fed_inbox WHERE peer = ? AND ts > ?', [(int)$p['id'], time() - 3600])->fetchColumn() >= self::RATE_PER_HOUR) return [429, ['error' => 'too many messages this hour']];
         $this->store((int)$p['id'], $mid, $kind, (string)($msg['title'] ?? ''), (string)($msg['body'] ?? ''), (string)($msg['re'] ?? ''));
-        $this->app->notifier()->notify(($kind === 'digest' ? 'Digest from ' : ($kind === 'answer' ? 'Answer from ' : 'Message from ')) . $p['name'], mb_substr((string)($msg['body'] ?? ''), 0, 140));
+        $this->app->notifier()->notify(($kind === 'digest' ? 'Digest from ' : ($kind === 'answer' ? 'Answer from ' : 'Message from ')) . $p['name'], mb_substr((string)($msg['body'] ?? ''), 0, 140), type: 'agent');
         return [200, ['ok' => true]];
     }
 
@@ -302,7 +302,7 @@ final class Federation
         $p = $this->authenticate($bearer);
         if (!$p) return [401, ['error' => 'unauthorized']];
         $this->app->store->q("UPDATE fed_peers SET status = 'revoked', out_secret = '', in_hash = '' WHERE id = ?", [(int)$p['id']]);
-        $this->app->notifier()->notify('Assistant unpaired', $p['name'] . ' ended the pairing with your assistant.');
+        $this->app->notifier()->notify('Assistant unpaired', $p['name'] . ' ended the pairing with your assistant.', type: 'security');
         return [200, ['ok' => true]];
     }
 

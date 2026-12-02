@@ -228,7 +228,7 @@ final class Pilot
                 && !$this->app->store->q('SELECT 1 FROM agent_commands WHERE session = ? AND delivered IS NULL', [(string)$p['agent']])->fetchColumn();
             $sent[$k] = $open;
             if ($open && $hub->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Still waiting for your decision'), (string)($p['name'] ?? $p['agent']) . ' · ' . $p['level'] . ': '
-                . (($p['summary'] ?? '') !== '' ? $p['summary'] : mb_substr(trim((string)$p['question']), -300)) . "\n" . I18n::t($this->app, 'Proposed:') . ' ' . mb_substr((string)$p['answer'], 0, 300));
+                . (($p['summary'] ?? '') !== '' ? $p['summary'] : mb_substr(trim((string)$p['question']), -300)) . "\n" . I18n::t($this->app, 'Proposed:') . ' ' . mb_substr((string)$p['answer'], 0, 300), type: 'agent');
         }
         $this->mutate(function (array $s) use ($sent, $now) {
             foreach ($sent as $k => $open) {
@@ -360,14 +360,14 @@ final class Pilot
         });
         if ($sendable) {
             if ($mode === 'tell') $this->app->notifier()->notify(I18n::t($this->app, 'I answered an agent for you'), "$name: " . mb_substr(trim($msg), -300) . "\n→ " . mb_substr($answer, 0, 300)
-                . ' (' . (int)round($confidence * 100) . '%)');
+                . ' (' . (int)round($confidence * 100) . '%)', type: 'agent');
             return 'sent';
         }
         $hub->touch();
         // 1.51.0: the turn waits for the user's decision: say so, with the analysis and the proposal (one notice per turn)
         if ($hub->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An agent waits for your decision'), "$name: "
             . ($summary !== '' ? $summary : mb_substr(trim($msg), -300)) . "\n" . I18n::t($this->app, 'Proposed:') . ' ' . mb_substr($answer, 0, 300) . ' (' . (int)round($confidence * 100) . '%)'
-            . ($why !== '' ? "\n" . I18n::t($this->app, 'Not sent by itself:') . " $why" : ''));
+            . ($why !== '' ? "\n" . I18n::t($this->app, 'Not sent by itself:') . " $why" : ''), type: 'agent');
         return 'proposed';
     }
 
@@ -596,8 +596,8 @@ final class Pilot
             }
         } catch (\Throwable $e) { Log::warn("pilot learning: {$e->getMessage()}"); }
         if ($promoted) $this->app->notifier()->notify(I18n::t($this->app, 'Fleet: autonomy raised'), "{$p['level']} → « $mode »: "
-            . I18n::t($this->app, 'my answers matched yours often enough. A miss lowers it again at once; you can lower it yourself in Autonomy.'));
-        if ($demoted) $this->app->notifier()->notify('Fleet: autonomy lowered', "{$p['level']} goes back to « $mode » after a miss — I will propose and wait for you until my answers prove right again.");
+            . I18n::t($this->app, 'my answers matched yours often enough. A miss lowers it again at once; you can lower it yourself in Autonomy.'), type: 'agent');
+        if ($demoted) $this->app->notifier()->notify('Fleet: autonomy lowered', "{$p['level']} goes back to « $mode » after a miss — I will propose and wait for you until my answers prove right again.", type: 'agent');
     }
 
     /** Do two answers mean the same? Option text equal, one inside the other, or very close. */

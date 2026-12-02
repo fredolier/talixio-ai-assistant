@@ -749,7 +749,7 @@ final class Board
         foreach ($by as $space => $cards) {
             $text = "Due tomorrow:\n" . implode("\n", array_map(fn($c) => "- {$c['code']} {$c['title']} (P{$c['priority']}" . ($c['status'] !== 'todo' ? ', ' . mb_strtolower(self::STATUSES[$c['status']]) : '') . ')'
                 . (array_filter($this->warnings($c), fn($w) => $w['kind'] === 'waiting') ? ' ⚠ still waiting for another task' : ''), $cards));
-            try { $this->app->notifier()->notify(count($cards) === 1 ? 'Task due tomorrow' : count($cards) . ' tasks due tomorrow', $text, $space); }
+            try { $this->app->notifier()->notify(count($cards) === 1 ? 'Task due tomorrow' : count($cards) . ' tasks due tomorrow', $text, $space, type: 'reminder'); }
             catch (\Throwable $e) { Log::warn("task reminder: {$e->getMessage()}"); }
         }
         return count($rows);

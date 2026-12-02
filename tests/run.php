@@ -815,12 +815,12 @@ catch (\Throwable) { check('web push: refuses internal endpoints', true); }
 // notifier fans out to configured channels
 $c->notify = ['email', 'signal', 'webpush'];
 $port = $freePort(); $c->smtpPort = $port; $sp = $spawn('smtp.php', [(string)$port, $log]); $waitPort($port);
-$res = $app->notifier()->notify('Reminder', 'Call the bank');
+$res = $app->notifier()->notify('Reminder', 'Call the bank', type: 'reminder'); // 1.68.0: a reminder goes to the channels used
 proc_close($sp);
 check('notifier: email and signal sent, push skipped without devices', $res['email'] === 'sent' && $res['signal'] === 'sent' && $res['webpush'] === 'no device subscribed' && $res['ntfy'] === 'off (TALIXIO_NOTIFY)', json_encode($res));
 $nsp = $app->spaces()->save(['name' => 'Maison']);
 $c->notify = ['signal'];
-$app->notifier()->notify('Job finished', 'Report ready', (int)$nsp['id']);
+$app->notifier()->notify('Job finished', 'Report ready', (int)$nsp['id'], type: 'reminder');
 check('notifier: says which space a message comes from', str_contains((string)@file_get_contents("$dir/sent.log"), '[Maison] Report ready'));
 $ib = $app->notifier()->inbox();
 check('notifier: the app keeps every notification, newest first, unread', count($ib) >= 2 && $ib[0]['title'] === 'Job finished' && $ib[0]['body'] === 'Report ready'

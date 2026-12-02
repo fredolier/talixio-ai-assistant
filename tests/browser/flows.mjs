@@ -541,6 +541,23 @@ const flows = {
     await page.click('#set-save-btn'); await page.waitForTimeout(800);
     check('sites: the blocked list is saved on its own', await val('TALIXIO_WEB_BLOCKED') === 'tracker.example');
   },
+  async notifyRoutes({ page, check }) { // 1.68.0: Settings → Channels → Notifications, a table of type × channel
+    await go(page, 'settings');
+    await page.evaluate(() => { location.hash = '#settings/channels'; }); await page.waitForTimeout(700);
+    const tab = page.locator('.set-sec[data-sec="channels"] .set-tabs .tab:has-text("Notifications")');
+    if (await tab.count()) await tab.first().click();
+    await page.waitForSelector('#set-TALIXIO_NOTIFY_ROUTES', { timeout: 10000 });
+    const box = (ty, ch) => '#set-TALIXIO_NOTIFY_ROUTES input[data-type="' + ty + '"][value="' + ch + '"]';
+    check('routes: one row per kind of notification', (await page.$$('#set-TALIXIO_NOTIFY_ROUTES tbody tr')).length === 5);
+    check('routes: approvals go to app notifications only by default, security everywhere',
+      await page.isChecked(box('approval', 'webpush')) && !(await page.isChecked(box('approval', 'email'))) && await page.isChecked(box('security', 'telegram')) && await page.isChecked(box('system', 'email')));
+    check('routes: opening the table is not a change', await page.isHidden('#set-save'));
+    await page.check(box('approval', 'ntfy')); await page.waitForTimeout(200);
+    check('routes: ticking a box shows the save bar', await page.isVisible('#set-save'));
+    await page.click('#set-save-btn'); await page.waitForTimeout(800);
+    const val = (await api(page, 'api/settings')).groups.flatMap(g => g.fields).find(f => f.key === 'TALIXIO_NOTIFY_ROUTES').value;
+    check('routes: saved as a table on the server', val.startsWith('approval=webpush+ntfy;agent=webpush;') && val.includes('system=webpush+email'), val);
+  },
   async notifications({ page, check }) {
     await go(page, 'notifications');
     for (const b of ['#notif-all-read', '#notif-clear']) if (await page.isVisible(b) && await page.isEnabled(b)) await page.click(b);

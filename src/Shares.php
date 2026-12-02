@@ -233,7 +233,7 @@ final class Shares
             $i = $this->info($s);
             try {
                 $this->app->notifier()->notify(I18n::t($this->app, 'Shared link opened'), I18n::t($this->app, '"{name}"{who} was opened for the first time.',
-                    ['name' => $i['name'], 'who' => $i['label'] !== '' ? I18n::t($this->app, ' (for {label})', ['label' => $i['label']]) : '']));
+                    ['name' => $i['name'], 'who' => $i['label'] !== '' ? I18n::t($this->app, ' (for {label})', ['label' => $i['label']]) : '']), type: 'security');
             } catch (\Throwable $e) { Log::warn("share notify: {$e->getMessage()}"); }
         }
     }

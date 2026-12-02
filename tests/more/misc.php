@@ -668,6 +668,7 @@ if (!is_file(Updater::STATE_DIR . '/status.json')) {
     check('updater: available but no version named, nothing said; the status is read from the data folder', $notified() === '' && $up->status()['state'] === 'available');
     file_put_contents($ua->cfg->dataDir . '/update-status.json', json_encode(['state' => 'available', 'latest' => 'v9.9', 'commits' => [['subject' => 'Faster search'], ['subject' => 'Fixes']]]));
     $routes(['POST /ntfy' => [200, '{}']]);
+    $ua->cfg->notifyRoutes = ['system' => ['ntfy']]; // 1.68.0: an update is a system notice; ntfy is where the test watches
     $up->notifyIfNew();
     $up->notifyIfNew();
     $nc = $calls();

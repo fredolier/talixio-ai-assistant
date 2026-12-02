@@ -3,6 +3,43 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.68.0 (2026-12-02)
+
+Each kind of notification has its own channels, and an approval is asked once (the assessor's batch B).
+
+- **Why:** every notification went to every channel: an approval or an agent's finished turn reached Telegram and email
+  like a security alert. The approval notice also offered a "yes N" reply, which anyone reading the email could use.
+  The same action asked twice made two requests, and a sandbox command approved in a Confidential space was asked a
+  second time. Reading a page already open was treated as sending something out.
+- **What changed:**
+  - Every notification has a type: approval, agent, reminder, security or system (all 33 places in the code).
+  - **Settings → Channels → Notifications** has a table *Channels per kind of notification* (one row per type, one
+    column per channel), saved as `TALIXIO_NOTIFY_ROUTES`. Defaults: approvals and agents to app notifications only;
+    reminders, routines and briefings to the channels used; security to every channel; system to app notifications
+    and email.
+  - *Channels used* (`TALIXIO_NOTIFY`) still switches a channel off for every type: "security: every channel" means
+    every channel used. The assessor's plan said "all channels"; turning a channel off for good stays possible.
+  - The app's inbox keeps every notification, whatever the table says. *Send a test notification* tries every
+    channel used.
+  - The approval notice says to approve or refuse in the app, with the request's number; the "yes N" offer is gone
+    from it (a "yes N" typed in a chat still works).
+  - The same tool with the same arguments, in the same space, while a request waits, gives that request back.
+  - A `shell_run` command you approved runs without a second approval of the same command.
+  - `browser_read`, `browser_back` and `browser_screenshot` are no longer outside tools (they need no approval in a
+    Confidential space); opening, clicking, typing and choosing still do.
+  - The FAQ (both languages) explains the table and approvals.
+- **Tested:**
+  - A new test file, `tests/more/assess_b.php`: every `notify()` call in `src` names a known type; the default
+    channels of each type; a route set in Settings; a table refused or saved; the approval notice; one request for
+    the same action; the approved command not asked again; the read-only browser tools.
+  - A new browser flow, `notifyRoutes`: five rows, the defaults ticked, no change on opening, a tick saved.
+  - Each fails without the change (the browser flow without the app.js part). Both suites pass.
+  - Five existing checks watched a channel that a notice of their kind no longer reaches by default. They now say
+    the kind (a reminder, for the notifier and routine checks) or set the route to the channel they watch (the
+    approval and update checks); what they check is unchanged.
+- **Not tried:** a real Telegram, Signal or email delivery of each type (the tests watch the ntfy channel and the
+  results the notifier returns).
+
 ## 1.67.4 (2026-12-02)
 
 Security and reliability fixes from the assessor's audit (batch A).

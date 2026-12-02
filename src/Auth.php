@@ -136,7 +136,7 @@ final class Auth
         if ($this->count('login:*', 3600) === self::MAX_FAILS_ALL) Log::warn('web: sign-in paused for everyone after ' . self::MAX_FAILS_ALL . ' failed attempts within an hour');
         if ($this->count("login:$ip", self::WINDOW) === self::MAX_FAILS) {
             Log::warn("web: sign-in locked for $ip after " . self::MAX_FAILS . ' failed attempts');
-            try { $this->app->notifier()->notify('Failed sign-ins', "Someone failed to sign in to {$this->app->cfg->name} " . self::MAX_FAILS . " times from $ip. That address is blocked for a while. If it wasn't you, consider turning on two-step sign-in."); }
+            try { $this->app->notifier()->notify('Failed sign-ins', "Someone failed to sign in to {$this->app->cfg->name} " . self::MAX_FAILS . " times from $ip. That address is blocked for a while. If it wasn't you, consider turning on two-step sign-in.", type: 'security'); }
             catch (\Throwable $e) { Log::warn("notify: {$e->getMessage()}"); }
         }
     }

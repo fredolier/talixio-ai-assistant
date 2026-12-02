@@ -2142,3 +2142,10 @@ table.mb-table{border-collapse:collapse;width:100%;font-size:.82rem;min-width:72
 .sapi h5{margin:4px 0}
 .sapi-eps{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 .sapi-eps code{font-size:.85em}
+
+/* 1.68.0: Settings → Notifications, the channels of each kind of notification */
+.field table.routes { border-collapse: collapse; font-size: .92em; max-width: 100%; display: block; overflow-x: auto; }
+.field table.routes th, .field table.routes td { padding: 4px 8px; text-align: center; border-bottom: 1px solid var(--line); font-weight: 400; }
+.field table.routes thead th { font-size: .8rem; color: var(--muted); text-transform: none; letter-spacing: 0; vertical-align: bottom; max-width: 7em; }
+.field table.routes tbody th { text-align: left; text-transform: none; letter-spacing: 0; font-size: .88rem; color: var(--ink); }
+.field table.routes thead th { padding: 4px 6px; }

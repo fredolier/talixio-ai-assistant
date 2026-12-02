@@ -11,6 +11,23 @@ are unread; the app icon counts them too, with the approvals waiting. Tap one to
 mark it read, or *Mark all read*. Opening the page also clears them from the phone's lock screen.
 The last 200 are kept, for 60 days. In a Secret space, the list only says where to look.
 
+## Which notification goes where
+Since 1.68.0 each notification has a kind, and **Settings → Channels → Notifications → Channels per kind of notification**
+is a table: one row per kind, one column per channel. Tick where each kind may reach you. By default:
+- **Approvals** and **Agents** (an agent asks for permission, finished its turn, sent a file, an objective): app
+  notifications only;
+- **Reminders, routines and briefings**: the channels ticked in *Channels used*;
+- **Security** (failed sign-ins, a shared link opened, another assistant paired or unpaired): every channel;
+- **System** (an update, a failed backup, jobs interrupted by a restart, a transfer): app notifications and email.
+
+A channel not ticked in *Channels used* stays off for every kind. The **Notifications** page of the app keeps them all,
+whatever the table says. *Send a test notification* tries every channel used.
+
+## Approvals
+An approval notice says what is asked and its number: approve or refuse it in the app, under the
+conversation it comes from (the notification opens it). The same action asked again while the first request waits does not make a second request.
+A command you approved in a Confidential space (the sandbox with internet) runs without being asked a second time.
+
 ## Your coding agents
 The agent board (Pilotage → Agents) counts the sessions in *Needs you* on the **Pilotage** entry and on the **Agents**
 tab. **Notify me**, at the top of the board, chooses what is also sent as a notification: *Permission requests* (the

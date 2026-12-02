@@ -19,7 +19,8 @@ final class Privacy
 {
     public const LEVELS = ['internal', 'confidential', 'secret'];
     /** Tools that send something to the outside: an approval each time in a confidential space, never in a secret one. */
-    public const OUTSIDE_TOOLS = ['web_search', 'fetch_url', 'browser_open', 'browser_read', 'browser_click', 'browser_type', 'browser_select', 'browser_back', 'browser_screenshot'];
+    /** Tools that send something out. Reading the page already open, going back to one, a screenshot: not (1.68.0). */
+    public const OUTSIDE_TOOLS = ['web_search', 'fetch_url', 'browser_open', 'browser_click', 'browser_type', 'browser_select'];
 
     /** AI and search services outside Europe: refused when TALIXIO_SOVEREIGN_ONLY is on, whatever the level. */
     public const NOT_SOVEREIGN = ['anthropic', 'openai', 'gemini', 'voyage', 'brave', 'tavily'];

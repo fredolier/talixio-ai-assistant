@@ -336,7 +336,7 @@ final class Knowledge
         } catch (\Throwable $e) { $this->app->store->db->rollBack(); throw $e; }
         foreach ([$file, "$file.lock", "$file.tmp"] as $x) if (is_file($x)) @unlink($x);
         $this->app->notifier()->notify(I18n::t($this->app, 'The cloud orchestrator is switched off'),
-            I18n::t($this->app, 'Its pairing is deleted. What you answered through it is kept in Pilotage → Agents → What I know ({n} decisions, {t} agent threads). Your agents now report on the board.', ['n' => $nd, 't' => $nt]));
+            I18n::t($this->app, 'Its pairing is deleted. What you answered through it is kept in Pilotage → Agents → What I know ({n} decisions, {t} agent threads). Your agents now report on the board.', ['n' => $nd, 't' => $nt]), type: 'system');
         return ['decisions' => $nd, 'threads' => $nt];
     }
 

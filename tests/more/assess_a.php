@@ -14,13 +14,13 @@ $hookWas = Http::$hook;
 // ---- P1: an approval notice keeps to the level the work reached, not only its space's
 $sent = [];
 Http::$hook = function (string $url, int $bytes) use (&$sent) { $sent[] = $bytes; throw new \RuntimeException('offline in tests'); };
-$app->cfg->notify = ['ntfy']; $app->cfg->ntfyUrl = 'https://ntfy.example/t';
-$app->notifier()->notify('x', 'anything at all', 0, 'confidential'); // the neutral notice, whatever its text
+$app->cfg->notify = ['ntfy']; $app->cfg->ntfyUrl = 'https://ntfy.example/t'; $app->cfg->notifyRoutes = ['approval' => ['ntfy']]; // 1.68.0: where the test watches
+$app->notifier()->notify('x', 'anything at all', 0, 'confidential', type: 'approval'); // the neutral notice, whatever its text
 $was = Privacy::snapshot();
 Privacy::raise('confidential'); // the job read a Confidential file, in the Internal General space
 $app->approvals()->request('mail_send', ['to' => 'a@example.com', 'body' => 'The Acme merger closes on 4 March for 12 M€.'], 'Send the Acme merger date to a@example.com');
 check('assess P1: an approval asked by work that read Confidential content sends a neutral notice', count($sent) === 2 && $sent[1] === $sent[0], json_encode($sent));
-Http::$hook = $hookWas; $app->cfg->notify = [];
+Http::$hook = $hookWas; $app->cfg->notify = []; $app->cfg->notifyRoutes = [];
 (new \ReflectionProperty(Privacy::class, 'taint'))->setValue(null, (int)$was['taint']);
 
 // ---- G1: a late « Allow » meant for an earlier request is not handed to the next one

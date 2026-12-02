@@ -185,7 +185,7 @@ final class Web
                 return ['ok' => true];
             })(),
             $path === '/api/push/unsubscribe' && $m === 'POST' => (function () use ($b) { $this->app->webPush()->unsubscribe((string)($b['endpoint'] ?? '')); return ['ok' => true]; })(),
-            $path === '/api/notify/test' && $m === 'POST' => ['results' => $this->app->notifier()->notify($this->app->cfg->name, 'Test notification: this channel works.')],
+            $path === '/api/notify/test' && $m === 'POST' => ['results' => $this->app->notifier()->notify($this->app->cfg->name, 'Test notification: this channel works.', type: 'test')],
             default => $this->fail(404, 'not found'),
         };
     }
@@ -310,7 +310,7 @@ final class Web
                 set_time_limit(0);
                 if (!$this->app->ws->hasContent('HEARTBEAT.md')) $this->fail(400, 'The checklist (Memory → HEARTBEAT.md) is empty: write what to check first.');
                 $msg = $this->app->agent()->heartbeat();
-                if ($msg !== null) $this->app->notifier()->notify($this->app->cfg->name, $msg);
+                if ($msg !== null) $this->app->notifier()->notify($this->app->cfg->name, $msg, type: 'reminder');
                 return ['message' => $msg] + $this->heartbeats();
             })(),
             $path === '/api/jobs' => $this->jobList(),
@@ -1871,7 +1871,7 @@ final class Web
             if ($this->app->store->get('relay.tombstone_day') !== $day) {
                 $this->app->store->set('relay.tombstone_day', $day);
                 $this->app->notifier()->notify(I18n::t($this->app, 'An old cloud orchestrator is still running'),
-                    I18n::t($this->app, 'A cloud orchestrator session still calls Talixio, which no longer uses one. You can close that session; your agents now report on the board (Pilotage → Agents).'));
+                    I18n::t($this->app, 'A cloud orchestrator session still calls Talixio, which no longer uses one. You can close that session; your agents now report on the board (Pilotage → Agents).'), type: 'system');
             }
             $this->json(['error' => 'retired', 'message' => 'This Talixio no longer uses a fleet orchestrator. Stop your keep-warm loop and any polling, and tell the user: '
                 . 'connect each machine in Pilotage → Agents → Connect a machine instead; this session can then be closed.'], 410);

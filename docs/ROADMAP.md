@@ -127,8 +127,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   `xargs`/`sed`/`git -c` permission bypasses, account keys, sessions after 2FA changes, `/app.html` headers,
   10-character Confidential share passwords, batch masking, Claude Code approval and sovereignty, Secret space mail,
   settings files kept when broken).
-- Next (assessor): batch B, notification types and channels per type, one approval per identical request,
-  read-only browser tools; batch C, CLAUDE.md invariants and dead code (relay tombstones, `learnAnswer`).
+- Done 1.68.0: the assessor's batch B (a type per notification and channels per type in Settings, no "yes N" in the
+  approval notice, one request per identical action, an approved command not asked again, read-only browser tools).
+- Left from 1.68.0: only `shell_run` was checked for a second approval after the Confidential gate (`script_run` was
+  not looked at).
+- Next (assessor): batch C, CLAUDE.md invariants and dead code (relay tombstones, `learnAnswer`).
 
 ## Open decisions (yours)
 - D9, page names (blocks U17 and U30-U36).

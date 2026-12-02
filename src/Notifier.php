@@ -2,10 +2,31 @@
 declare(strict_types=1);
 namespace Talixio;
 
-/** Delivers messages the assistant starts (scheduled tasks, heartbeat, job reports) to every configured channel in TALIXIO_NOTIFY. */
+/**
+ * Delivers messages the assistant starts (scheduled tasks, heartbeat, job reports). Each has a type, and each type its
+ * channels (Settings → Channels → Notifications, TALIXIO_NOTIFY_ROUTES), among the channels used (TALIXIO_NOTIFY).
+ * The app's inbox keeps them all (1.68.0).
+ */
 final class Notifier
 {
+    /** type => what the Settings table calls it */
+    public const TYPES = ['approval' => 'Approvals', 'agent' => 'Agents', 'reminder' => 'Reminders, routines and briefings', 'security' => 'Security', 'system' => 'System'];
+    public const CHANNELS = ['webpush', 'email', 'signal', 'telegram', 'ntfy'];
+
     public function __construct(private App $app) {}
+
+    /** The channels of each type when none is set: approvals and agents in the app, reminders where you chose, security everywhere. */
+    public static function routesDefault(array $notify): array
+    {
+        return ['approval' => ['webpush'], 'agent' => ['webpush'], 'reminder' => array_values(array_intersect(self::CHANNELS, $notify)),
+            'security' => self::CHANNELS, 'system' => ['webpush', 'email']];
+    }
+
+    /** @return array<string,list<string>> type => channels, the setting over the defaults */
+    public function routes(): array
+    {
+        return array_replace(self::routesDefault($this->app->cfg->notify), array_intersect_key($this->app->cfg->notifyRoutes, self::TYPES));
+    }
 
     /** @return array<string,string> channel => "sent" | "not configured" | error */
     public function channels(): array
@@ -22,10 +43,12 @@ final class Notifier
 
     /** $space: the space the message belongs to (named in the title; the app notification opens it). */
     /** $level: the level the text was written at, when what it read raised it above its space's (1.41.3). */
-    public function notify(string $title, string $text, int $space = 0, string $level = 'internal'): array
+    /** $type: one of TYPES ('test': every channel used), which chooses the channels (1.68.0). */
+    public function notify(string $title, string $text, int $space = 0, string $level = 'internal', string $type = 'system'): array
     {
         $c = $this->app->cfg;
         $results = [];
+        $route = $type === 'test' ? self::CHANNELS : ($this->routes()[$type] ?? $this->routes()['system']);
         $sp = $this->app->spaces()->get($space) ?? $this->app->spaces()->general();
         $url = '#chat/' . $sp['slug']; // relative to the app (it may live under a prefix)
         $unread = $this->record($title, $text, $space, $url);
@@ -36,7 +59,9 @@ final class Notifier
         if ($space) $title = "{$sp['name']} · $title";
         $plain = $space && !str_contains($text, $sp['name']) ? "[{$sp['name']}] $text" : $text; // chat apps: say which space it comes from
         foreach ($this->channels() as $ch => $state) {
-            if (!in_array($ch, $c->notify, true) || $state !== 'on') { $results[$ch] = in_array($ch, $c->notify, true) ? $state : 'off (TALIXIO_NOTIFY)'; continue; }
+            if (!in_array($ch, $c->notify, true)) { $results[$ch] = 'off (TALIXIO_NOTIFY)'; continue; }
+            if (!in_array($ch, $route, true)) { $results[$ch] = 'off (not for this type)'; continue; }
+            if ($state !== 'on') { $results[$ch] = $state; continue; }
             try {
                 Privacy::as('notify', fn() => match ($ch) {
                     'webpush' => $this->app->webPush()->notify($title, $text, $url, $unread),

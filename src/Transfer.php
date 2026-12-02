@@ -95,7 +95,7 @@ final class Transfer
         try {
             $this->app->notifier()->notify(I18n::t($this->app, 'Transfer'), $final
                 ? I18n::t($this->app, 'Your assistant was moved to another server ({to}). This one is paused: it no longer answers or runs routines.', ['to' => $to])
-                : I18n::t($this->app, 'A copy of your assistant was taken for another server, from {ip}.', ['ip' => $ip]));
+                : I18n::t($this->app, 'A copy of your assistant was taken for another server, from {ip}.', ['ip' => $ip]), type: 'system');
         } catch (\Throwable $e) { Log::warn("notify: {$e->getMessage()}"); }
     }
 
