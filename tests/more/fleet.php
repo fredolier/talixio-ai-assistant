@@ -628,6 +628,10 @@ $al = $a('/api/allow-ips', ['list' => "203.0.113.0/24\n2001:db8::/32"]);
 check('admin: allowed addresses are saved', $al['allow_ips'] === ['203.0.113.0/24', '2001:db8::/32'] && $conf()['allow_ips'] === ['203.0.113.0/24', '2001:db8::/32']);
 $out = $a('/api/me', null, '198.51.100.20');
 check('admin: another address is turned away', $out['_code'] === 403 && $out['_raw'] === 'Not allowed from this address.');
+// 1.69.4: an allowed address that is a proxy's own (here loopback, the default) is flagged, when saved and on the page
+$pw = $a('/api/allow-ips', ['list' => "203.0.113.0/24\n127.0.0.1"]);
+check('admin: an allowed address that is a trusted proxy is flagged, when saved and in the state', ($pw['proxy_entries'] ?? null) === ['127.0.0.1']
+    && ($a('/api/state')['proxy_entries'] ?? null) === ['127.0.0.1'] && ($al['proxy_entries'] ?? null) === [], json_encode([$pw['proxy_entries'] ?? null, $al['proxy_entries'] ?? null]));
 $a('/api/allow-ips', ['list' => '']);
 $rm = $a('/api/instances/frank/remove', ['confirm' => 'frank', 'delete_data' => true]);
 check('admin: remove with the identifier confirmed', ($rm['ok'] ?? false) === true && $a('/api/state')['instances'] === []);

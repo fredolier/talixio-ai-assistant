@@ -3,6 +3,40 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.69.4 (2026-12-02)
+
+The admin page warns about an allowed address that is a proxy's own, and the server can empty the list when its owner
+is locked out (the assessor's report: an owner was locked out of the admin page after updating).
+
+- **Why: 1.68.3 changed which address the admin's allowed addresses see behind a second proxy.** The admin page runs
+  with `TALIXIO_TRUSTED_PROXIES=private`. Before 1.68.3, `Auth::clientIp` took the last `X-Forwarded-For` entry, so
+  behind an owner's own proxy in front of the server every visitor looked like that proxy. Since 1.68.3 it walks past
+  every private hop to the real visitor. **A list that holds the proxy's address, or a private range around it, now
+  refuses people it used to let in.** Before, that entry let in everyone who came through the proxy, from anywhere
+  (W2), which is why 1.68.3's behaviour stays. On the owner's server the list was `10.10.10.3, 192.168.0.0/24`, with
+  10.10.10.3 the proxy; the owner emptied it with `docker exec` to get back in.
+- **What changed:**
+  - *Security* tab: when a saved entry holds an address the page treats as a proxy (with `private`, any private address
+    or a range that holds some; with listed proxies, an entry holding one; by default, loopback), a warning names it and
+    says why it no longer lets in people coming through the proxy. It shows when the page opens and when the list is
+    saved (`proxy_entries`, in `/api/state` and in the answer to `/api/allow-ips`). Saving is not refused: a list
+    reached from that network is still a fair choice.
+  - On the server, `docker exec talixio-admin php /opt/talixio/deploy/docker/admin.php clear-allow-ips` empties the
+    list and keeps the rest of `admin.json` (written through `JsonFile::write`, 0600), says what it removed, and logs
+    « allowed addresses cleared from the server » in the activity log. On an empty list it changes nothing.
+  - The FAQ (*Several people on one server*, both languages) and `deploy/docker/README.md` give the command, next to
+    the allowed addresses, and explain the second proxy.
+  - `Auth::clientIp` is unchanged.
+- **Tested:** `tests/more/admin_allow.php` (9 checks): the entries flagged with `private` (private addresses, a range
+  holding private ones, IPv6 ULA; not public IPv4 or IPv6), with a listed proxy, with the default; the command empties
+  the list and keeps every other key, says what it removed, writes 0600, logs it, and succeeds again on an empty list;
+  both FAQ pages give the command. All 9 failed before the change. `tests/more/fleet.php`: a saved list with a proxy's
+  address is flagged in the save's answer and in the state, a list without one is not (failed before). Both suites
+  pass.
+- **Not tried:** the warning on a real server behind a second proxy; the command in a real container (it runs as the
+  image's user, the one that writes `/admin-data`). The warning is not covered by the browser suite (the admin page is
+  not in it); `admin.js` passes `node --check`.
+
 ## 1.69.3 (2026-12-02)
 
 The admin container is no longer reported « unhealthy » once allowed addresses are set (the assessor's report: 23 hours

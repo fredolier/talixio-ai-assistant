@@ -110,6 +110,7 @@
     <form id="ips" class="form"><fieldset><legend>Addresses allowed to open this page</legend>
       <p class="muted small">One per line (IP or range, e.g. 203.0.113.7 or 10.8.0.0/24). Empty = from anywhere (password and code still needed). Your address now: <code id="my-ip"></code></p>
       <textarea id="ips-list" rows="4"></textarea>
+      <p id="ips-warn" class="small" hidden></p>
       <button class="btn" type="submit">Save</button> <span id="ips-msg" class="muted small"></span></fieldset></form>
     <form id="pw" class="form"><fieldset><legend>Admin password</legend>
       <label>Current password<input id="pw-cur" type="password" autocomplete="current-password"></label>

@@ -174,6 +174,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from 1.69.3:
   - the *Services* list's own probe of the admin page still asks for `/icon.svg` and counts a 403 as answering; it
     says the page answers, not that it serves.
+- Done 1.69.4: the admin page warns about an allowed address that is a proxy's own (changed by 1.68.3), and
+  `admin.php clear-allow-ips` empties the list from the server.
+- Left from 1.69.4:
+  - the admin page has no browser test, so the warning is checked through its API only.
 
 ## Open decisions (yours)
 - D9, page names (blocks U17 and U30-U36).

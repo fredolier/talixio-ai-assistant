@@ -70,3 +70,4 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0} pre.out{background
 .store-list .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px;min-width:0}
 .store-list .card p{margin:0} .store-list details pre{max-height:320px;overflow:auto}
 #store-note .warn{color:var(--warn)}
+#ips-warn{color:var(--warn)}

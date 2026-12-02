@@ -53,6 +53,43 @@ final class AdminWeb
 
     // ---------- security ----------
 
+    /**
+     * 1.69.4: the allowed entries that hold an address of a proxy the page believes (TALIXIO_TRUSTED_PROXIES, as
+     * Auth::trustedProxy reads it). Since 1.68.3 the page looks past such a proxy to the visitor behind it, so such an
+     * entry lets in only someone on that network; before, it let in everyone who came through the proxy.
+     */
+    public static function proxyEntries(array $list): array
+    {
+        $probes = [];
+        foreach (preg_split('/[\s,]+/', strtolower(trim((string)getenv('TALIXIO_TRUSTED_PROXIES')) ?: 'loopback'), -1, PREG_SPLIT_NO_EMPTY) as $p)
+            array_push($probes, ...match ($p) { 'loopback' => ['127.0.0.1', '::1'], 'private' => ['10.0.0.1', '172.16.0.1', '192.168.0.1', 'fc00::1', 'fd00::1'], default => [explode('/', $p)[0]] });
+        return array_values(array_filter($list, function ($e) use ($probes) {
+            [$net, $bits] = array_pad(explode('/', trim((string)$e), 2), 2, null);
+            $a = @inet_pton((string)$net);
+            if ($a === false) return false;
+            $bits = $bits === null ? strlen($a) * 8 : max(0, min((int)$bits, strlen($a) * 8));
+            $lo = $hi = '';
+            for ($i = 0; $i < strlen($a); $i++) { // the first and the last address of the range
+                $keep = max(0, min(8, $bits - 8 * $i)); $mask = (0xFF << (8 - $keep)) & 0xFF;
+                $lo .= chr(ord($a[$i]) & $mask); $hi .= chr((ord($a[$i]) & $mask) | (~$mask & 0xFF));
+            }
+            if (Auth::trustedProxy((string)inet_ntop($lo)) || Auth::trustedProxy((string)inet_ntop($hi))) return true;
+            foreach ($probes as $x) if (self::ipAllowed($x, [$e])) return true; // a range that holds a proxy's address
+            return false;
+        }));
+    }
+
+    /** Locked out by the allowed addresses: "php admin.php clear-allow-ips" on the server empties them, nothing else. */
+    public function clearAllowIps(): void
+    {
+        $c = $this->conf();
+        $old = $c['allow_ips'] ?? [];
+        if (!$old) { echo "The list of allowed addresses is already empty: the page opens from any address.\n"; return; }
+        $c['allow_ips'] = []; $this->saveConf($c);
+        $this->audit('allowed addresses cleared from the server', ['list' => $old]);
+        echo 'Allowed addresses removed: ' . implode(', ', $old) . ". The page opens from any address (password and code still needed).\n";
+    }
+
     public static function ipAllowed(string $ip, array $list): bool
     {
         if (!$list) return true;
@@ -203,7 +240,7 @@ final class AdminWeb
         if ($path === '/api/logout' && $m === 'POST') { session_start(); session_destroy(); $this->json(['ok' => true]); return; }
         if ($path === '/api/state') {
             $inst = $this->agent('GET', '/instances');
-            $this->json($inst + ['server' => $this->agent('GET', '/server'), 'job' => $this->agent('GET', '/job'), 'allow_ips' => $this->conf()['allow_ips'] ?? [], 'my_ip' => Auth::clientIp(), 'version' => Version::get()]);
+            $this->json($inst + ['server' => $this->agent('GET', '/server'), 'job' => $this->agent('GET', '/job'), 'allow_ips' => $this->conf()['allow_ips'] ?? [], 'proxy_entries' => self::proxyEntries($this->conf()['allow_ips'] ?? []), 'my_ip' => Auth::clientIp(), 'version' => Version::get()]);
             return;
         }
         if ($path === '/api/check-update') { $this->json($this->agent('GET', '/check-update?' . http_build_query(['branch' => (string)($_GET['branch'] ?? 'main')]), null, 120)); return; }
@@ -267,7 +304,7 @@ final class AdminWeb
             if ($list && !self::ipAllowed(Auth::clientIp(), $list)) $this->fail(400, 'Your current address (' . Auth::clientIp() . ') is not in the list: you would lock yourself out.');
             $c = $this->conf(); $c['allow_ips'] = $list; $this->saveConf($c);
             $this->audit('allowed addresses changed', ['list' => $list]);
-            $this->json(['allow_ips' => $list]);
+            $this->json(['allow_ips' => $list, 'proxy_entries' => self::proxyEntries($list)]);
             return;
         }
         if ($path === '/api/password' && $m === 'POST') {

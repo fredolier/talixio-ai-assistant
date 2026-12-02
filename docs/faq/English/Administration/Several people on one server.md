@@ -20,6 +20,11 @@ Ollama, the agent and the admin page, then shows a **setup code**.
   limits, Ollama, Google client, the mail server's name for incoming email, shared European provider), **Security** (allowed addresses, password), **Activity** (log).
   The allowed addresses apply to every visitor; only the admin container's own health check, from inside the container,
   gets past them, and it receives nothing but « ok ».
+  Behind a second proxy (one of your own in front of the server), the page sees the address of the person, not the
+  proxy's: an entry with the proxy's address, or a private range around it, lets in only people on that network
+  (before 1.68.3 it let in everyone who came through the proxy). The page warns about such an entry.
+  Locked out? On the server, `docker exec talixio-admin php /opt/talixio/deploy/docker/admin.php clear-allow-ips` empties the list (and
+  only the list: the password and the code stay as they are); the change is in the activity log.
 
 ## Is the server the right size?
 At the top of the People tab, the **Server** panel shows:

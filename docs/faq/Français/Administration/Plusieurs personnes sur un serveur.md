@@ -20,6 +20,11 @@ Ollama, l'agent et la page d'administration, puis affiche un **code de mise en r
   défaut, Ollama, client Google, nom du serveur de mail pour l'e-mail entrant, fournisseur européen commun), **Sécurité** (adresses autorisées, mot de passe), **Activité** (journal).
   Les adresses autorisées s'appliquent à chaque visiteur ; seul le contrôle de santé du conteneur d'administration, depuis
   l'intérieur du conteneur, passe outre, et il ne reçoit que « ok ».
+  Derrière un second proxy (un des vôtres, devant le serveur), la page voit l'adresse de la personne, pas celle du
+  proxy : une entrée avec l'adresse du proxy, ou une plage privée qui la contient, ne laisse entrer que les personnes de
+  ce réseau (avant la 1.68.3, elle laissait entrer tous ceux qui passaient par le proxy). La page signale une telle entrée.
+  Bloqué dehors ? Sur le serveur, `docker exec talixio-admin php /opt/talixio/deploy/docker/admin.php clear-allow-ips` vide la liste (et
+  seulement la liste : le mot de passe et le code restent tels quels) ; le changement figure dans le journal d'activité.
 
 ## Le serveur est-il bien dimensionné ?
 En haut de l'onglet Personnes, le panneau **Serveur** montre :

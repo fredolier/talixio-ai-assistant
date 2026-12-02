@@ -279,6 +279,7 @@ window.I18N.fr = {
 "Address: <a href=\"{a}\" target=\"_blank\">{b}</a>": "Adresse : <a href=\"{a}\" target=\"_blank\">{b}</a>",
 "Addresses": "Adresses",
 "Addresses allowed to open this page": "Adresses autorisées à ouvrir cette page",
+"Warning: {list} is the address of a proxy in front of this page. Since version 1.68.3 the page sees the address of the person behind that proxy: such an entry lets in only people on that network, no longer everyone who comes through the proxy. Add the addresses people come from.": "Attention : {list} est l'adresse d'un proxy placé devant cette page. Depuis la version 1.68.3, la page voit l'adresse de la personne derrière ce proxy : une telle entrée ne laisse entrer que les personnes de ce réseau, et non plus tous ceux qui passent par le proxy. Ajoutez les adresses d'où viennent les personnes.",
 "Admin password": "Mot de passe administrateur",
 "Admin password (12 characters or more)": "Mot de passe administrateur (12 caractères ou plus)",
 "Advanced": "Avancé",
