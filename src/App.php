@@ -27,7 +27,7 @@ final class App
     private ?Pii $pii = null;
     /** Set in tests to replace the configured model. */
     public ?Provider $providerOverride = null;
-    /** Set in tests to replace the Claude Code CLI the conductor drives (FakeClaudeCli). */
+    /** Set in tests to replace the Claude Code CLI the conductor drives (tests/fakes/FakeClaudeCli.php). */
     public ?ClaudeCli $claudeCliOverride = null;
 
     /** The main settings; $cfg is the current space's AI account when it has one (setSpace). */

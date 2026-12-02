@@ -44,11 +44,8 @@ final class Web
         if ($path === '/api/microsoft/callback' && $method === 'GET') { $this->microsoftCallback(); return; }
         if ($path === '/api/spotify/callback' && $method === 'GET') { $this->spotifyCallback(); return; }
         if ($path === '/api/mcp/oauth/callback' && $method === 'GET') { $this->mcpOAuthCallback(); return; }
-        if ($path === '/api/conductor/inbox') { $this->conductorRetired(); return; } // the cloud orchestrator's route, retired in 1.45.0: 410 for an old session still running
-        if ($path === '/api/conductor/tick') { $this->conductorRetired(); return; } // the cloud orchestrator's route, retired in 1.45.0: 410 for an old session still running
         if ($path === '/api/agents/install' && $method === 'GET') { $this->agentInstall(); return; } // 1.48.0: curl … | sh with a one-time code, no session
         if (in_array($path, ['/api/agents/hook', '/api/agents/wait', '/api/agents/next', '/api/agents/job', '/api/agents/file', '/api/agents/check'], true)) { $this->agentHook($path, $method); return; } // a coding agent's hook script: the agents token, no session here
-        if ($path === '/api/conductor/pull') { $this->conductorRetired(); return; } // the cloud orchestrator's route, retired in 1.45.0: 410 for an old session still running
         if (str_starts_with($path, '/api/federation/') && in_array($path, ['/api/federation/pair', '/api/federation/push', '/api/federation/pull', '/api/federation/bye', '/api/federation/ask', '/api/federation/queries'], true)) { $this->federationPublic($path, $method); return; } // another person's assistant: its own secret, no session here
         ob_start(); // anything printed by accident is dropped, not mixed into the JSON
         $this->startSession();
@@ -1853,28 +1850,6 @@ final class Web
             $this->json(['space' => $this->importSpace('app')]);
         } catch (\InvalidArgumentException $e) {
             $this->json(['error' => $e->getMessage()], 400);
-        } catch (\Throwable $e) {
-            $this->json(['error' => self::internalError($e)], 500);
-        }
-    }
-
-    /**
-     * The three routes the cloud orchestrator called (inbox, tick, pull), retired in 1.45.0 with the relay
-     * (docs/design/relay-retirement.md). An old orchestrator session may still be running: it gets 410 and words its
-     * model reads, with no authentication needed and nothing stored for it. The user hears of it once a day.
-     */
-    private function conductorRetired(): void
-    {
-        ob_start();
-        try {
-            $day = date('Y-m-d');
-            if ($this->app->store->get('relay.tombstone_day') !== $day) {
-                $this->app->store->set('relay.tombstone_day', $day);
-                $this->app->notifier()->notify(I18n::t($this->app, 'An old cloud orchestrator is still running'),
-                    I18n::t($this->app, 'A cloud orchestrator session still calls Talixio, which no longer uses one. You can close that session; your agents now report on the board (Pilotage → Agents).'), type: 'system');
-            }
-            $this->json(['error' => 'retired', 'message' => 'This Talixio no longer uses a fleet orchestrator. Stop your keep-warm loop and any polling, and tell the user: '
-                . 'connect each machine in Pilotage → Agents → Connect a machine instead; this session can then be closed.'], 410);
         } catch (\Throwable $e) {
             $this->json(['error' => self::internalError($e)], 500);
         }

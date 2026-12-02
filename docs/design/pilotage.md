@@ -31,6 +31,22 @@
 > - **Chantiers** are launched from the chat composer ("Parler au pilote"), so there
 >   is no "+ Nouveau chantier" header button.
 
+## 0. Where it lives in the code (moved from CLAUDE.md in 1.68.1)
+
+`#view-pilotage`, 4 tabs (`.ptab[data-ptab]` → `.pilot-panel[data-ppanel]`):
+**kb, agents (pilot), roles, chantiers**. Loaders: `loadPilotage`, `pilotKb`,
+`pilotAgents`, `pilotRoles`, `pilotChantiers`, `pilotBadges`.
+
+- **Roles API** (`Web.php`): `GET /api/roles` (roles + overlaps + archived);
+  `POST /api/roles` (create → `role_save`, added 1.6.0); and per-role POSTs
+  `evaluate / publish / improve / specialization / archive / delete`. Protected
+  roles (the `assessor`, role #0) expose no lifecycle actions.
+- **How roles are created:** conversationally via the `role_save` tool
+  (`src/Tools.php`, runs a duplicate check), installed from the store
+  (`role_install`), seeded by the director/fleet, or from the Rôles tab's
+  **+ Nouveau rôle** form (`roleNew()` → `POST /api/roles`, since 1.6.0).
+- The deliberate divergences from the concept mockup are in the status note above.
+
 ## 1. Why — one place to steer the assistant's own work
 
 Today the pieces a person uses to *direct* their assistant are scattered: roles

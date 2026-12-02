@@ -149,12 +149,9 @@ final class Pilot
         $this->mutate(function (array $s) { $s['board_wake'] = time(); return [$s, null]; });
     }
 
-    /** Worker tick: the board's autonomy (the relay's triage went with the relay in 1.45.0, whose data moves into the knowledge once). */
+    /** Worker tick: the board's autonomy. */
     public function tick(int $now): void
     {
-        $f = $this->app->cfg->dataDir . '/pilot-status.md'; // the status file is retired (1.42.0): remove what an older version left
-        foreach ([$f, "$f.tmp"] as $x) if (is_file($x)) @unlink($x);
-        try { $this->app->knowledge()->retireRelay(); } catch (\Throwable $e) { Log::warn("knowledge: relay import: {$e->getMessage()}"); }
         $this->boardTick($now);
         try { $this->app->agentHub()->goalsTick(true); } catch (\Throwable $e) { Log::warn("objectives: {$e->getMessage()}"); } // 1.57.0
     }
@@ -537,12 +534,6 @@ final class Pilot
             . '|e-?mail|mail to|envoyer un mail|send|envo[iy]|subscriber|abonn|payment|paiement|invoice|factur|pay\b|buy|achet|purchas|subscription|upgrade the plan|pric|tarif|prix'
             . '|sign|signer|contract|contrat|hire|hiring|recrut|embauch|salar|skip|désactiv|disable|protection|install|dependenc|dépendanc|upload|téléver|curl|wget|https?:)/iu', $text)
             || (bool)preg_match('/\|\s*(sudo\s+)?(ba|z)?sh\b|[$€£]\s?\d|\d\s?[$€£]|\b(the|our|a|les?|aux|des|du) (clients?|customers?)\b/iu', $text);
-    }
-
-    /** The user answered a question the assistant had a prediction for: score it. */
-    public function learnAnswer(string $decisionId, string $answer): void
-    {
-        $this->score($decisionId, null, $answer, 'user');
     }
 
     /** The user confirms or corrects what the assistant sent (or proposed). A miss lowers that level at once. */

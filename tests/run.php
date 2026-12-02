@@ -2133,7 +2133,7 @@ check('the app cannot be framed by another site', str_contains($h, "frame-ancest
 // an installed app keeps the scripts in its cache: the page asks for those of its own version, so a newer page never runs older scripts
 $v = \Talixio\Web::assetVersion();
 // the chat's Markdown: links are made before any other formatting reaches them
-if (trim((string)shell_exec('command -v node')) !== '') {
+if (need('node', 'the chat Markdown checks')) {
     $js = (string)file_get_contents(dirname(__DIR__) . '/web/public/app.js');
     preg_match('/^const esc = .*$/m', $js, $e1); preg_match('/^const CITE_SVG = .*$/m', $js, $e2); preg_match('/^function md\(src\) \{.*?^\}$/ms', $js, $e3); preg_match('/^const INTENT_HREF = .*\n.*$/m', $js, $e4);
     $cases = ['[a](https://x.com/*b*/__c__)', '[*see* https://y.com](https://x.com)', 'https://x.com/a"onmouseover=alert(1)', 'go https://x.com/?a=1&b=2 now', '[**t**](tel:+33612345678)',
@@ -2147,7 +2147,7 @@ if (trim((string)shell_exec('command -v node')) !== '') {
     check('markdown: phone buttons keep their formatting', str_contains($mdo[4] ?? '', '<a href="tel:+33612345678" class="action"><strong>t</strong></a>'));
 }
 // the task list: due-date groups and the "waiting" view
-if (trim((string)shell_exec('command -v node')) !== '') {
+if (need('node', 'the task list checks')) {
     $js = (string)file_get_contents(dirname(__DIR__) . '/web/public/app.js');
     $grab = fn(string $re) => preg_match($re, $js, $m) ? $m[0] : '';
     $src = implode("\n", [$grab('/^const today = .*$/m'), $grab('/^const isoDay = .*$/m'), $grab('/^const addDays = .*$/m'), $grab('/^function listWaits\(c\) .*$/m'), $grab('/^function listDueGroup\(c\) \{.*?^\}$/ms')]);
@@ -3526,7 +3526,7 @@ $cp = new \Talixio\ConnectorPackage($app);
 $ci = $cp->inspect($zid);
 check('connector: found in the library and read (start file, settings it reads, name)', in_array($zid, array_column($cp->packages(), 'id'), true) && $ci['entry'] === 'src/server.js' && $ci['runtime'] === 'node'
     && $ci['name'] === 'talixio-tasks' && !array_diff(['TALIXIO_URL', 'TALIXIO_EMAIL', 'TALIXIO_PASSWORD'], $ci['env']) && !$ci['deps'], json_encode($ci));
-if (trim((string)shell_exec('command -v node')) !== '') {
+if (need('node', 'the connector install checks')) {
     $cp->install($zid, 'anki', ['TALIXIO_URL' => 'https://anki.example.com', 'TALIXIO_EMAIL' => 'me@example.com', 'TALIXIO_PASSWORD' => 's3cret', 'bad key' => 'x'], false);
     $cp->finish();
     $cs = $cp->status(); $srv = $app->mcp()->servers()['anki'] ?? [];

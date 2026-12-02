@@ -60,25 +60,16 @@ step for the frontend — the files are served as-is. UI language is **French**
 - Reuse existing class names carefully — `.prole-head` is the role *card's* top
   row; don't reuse it for unrelated containers.
 
-## Pilotage (`docs/design/pilotage.md`) — the director's cockpit
+## Invariants (a change must keep them)
 
-`#view-pilotage`, 4 tabs (`.ptab[data-ptab]` → `.pilot-panel[data-ppanel]`):
-**kb, agents (pilot), roles, chantiers**. Loaders: `loadPilotage`, `pilotKb`,
-`pilotAgents`, `pilotRoles`, `pilotChantiers`, `pilotBadges`.
+- Every outbound call goes through `Http` (its address checks and the tests' hook).
+- `notify()` passes the level the text was written at and a type (`approval`, `agent`, `reminder`, `security`, `system`).
+- Every model call goes through `ShieldedProvider` (masking), the batch API included.
+- Every new tool is classified as read or act (`Tools::READS` / `EFFECTS`), and an act tool asks or is gated.
+- Every security fix comes with a test that replays the attack and failed before the fix.
+- Nothing auto-allows a push, a deletion, an install or an edit of `.claude/settings*`.
 
-- **Deliberate divergences from the concept mockup** (`scratchpad/fleet-ui-mockups.html`;
-  not in the repo): KB tab is a *library-stats glance*, not a hub-resource list;
-  Rôles is a *grouped card grid* (`.pspec` headers + `.prole-grid`, each
-  `proleCard` with ring/metrics/sparkline/specialization editor/actions), not the
-  mockup's SVG ring-cluster; Chantiers launch from the chat composer.
-- **Roles API** (`Web.php`): `GET /api/roles` (roles + overlaps + archived);
-  `POST /api/roles` (create → `role_save`, added 1.6.0); and per-role POSTs
-  `evaluate / publish / improve / specialization / archive / delete`. Protected
-  roles (the `assessor`, role #0) expose no lifecycle actions.
-- **How roles are created:** conversationally via the `role_save` tool
-  (`src/Tools.php`, runs a duplicate check), installed from the store
-  (`role_install`), seeded by the director/fleet, or from the Rôles tab's
-  **+ Nouveau rôle** form (`roleNew()` → `POST /api/roles`, since 1.6.0).
+Pilotage (the director's cockpit, its tabs, loaders and the roles API): `docs/design/pilotage.md`.
 
 ## Workflow rules for this repo
 

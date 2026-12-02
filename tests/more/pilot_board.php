@@ -111,13 +111,10 @@ check('pilot: standing rules are cleaned, shown to the model, and the cap is cla
 $pilot->setPolicy(['daily_cap' => 999]);
 check('pilot: the daily cap is bounded', $pilot->overview()['daily_cap'] === 200);
 
-// the status file is retired (1.42.0): the pilot no longer writes it, and a leftover one is removed
+// the status file is retired (1.42.0): the pilot no longer writes it (1.68.1: nor removes an old one)
 $stf = $app->cfg->dataDir . '/pilot-status.md';
 $pilot->setPolicy(['rules' => ['Rule after the status file']]);
 check('pilot: a setting change writes no status file', !is_file($stf));
-file_put_contents($stf, "# old\n"); file_put_contents("$stf.tmp", 'x');
-$pilot->tick(time() + 14000);
-check('pilot: a status file left by an older version is removed by the worker', !is_file($stf) && !is_file("$stf.tmp"));
 check('pilot: the board autonomy no longer reaches into the relay for its status file', !str_contains((string)file_get_contents(__DIR__ . '/../../src/Pilot.php'), 'refreshStatusFile'));
 
 Pilot::$model = null;

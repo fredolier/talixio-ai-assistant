@@ -3,6 +3,34 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.68.1 (2026-12-02)
+
+Hygiene: the working notes state the project's invariants, the retired relay's code is removed, and a test that cannot
+run says so (the assessor's batch C).
+
+- **Why:** the rules every change must keep (outbound calls through `Http`, a type on each notification, masking on
+  every model call, tools classified, security fixes tested, nothing auto-allowed) were only in past changelogs. Code
+  kept for the cloud relay retired in 1.45.0 still ran on every worker tick. A compiled Python file was in the
+  repository and a test fake lived in `src`. Four checks that need node skipped without a word when node was missing.
+- **What changed:**
+  - `CLAUDE.md` has an *Invariants* section (six rules). The Pilotage detail moved to `docs/design/pilotage.md`
+    (section 0); `CLAUDE.md` is under 90 lines.
+  - Removed: the three `/api/conductor/inbox|tick|pull` routes that answered 410 (an old orchestrator now gets the
+    answer of an unknown, unsigned request), the one-time import of the relay's data (`Knowledge::retireRelay`), the
+    removal of a leftover `pilot-status.md` on each tick, and `Pilot::learnAnswer` (not called anywhere).
+    An install upgraded straight from a version older than 1.45.0 no longer gets its `conductor.json` deleted or its
+    relay answers imported.
+  - `deploy/models/__pycache__/` is out of git and ignored. `FakeClaudeCli` moved to `tests/fakes/`, loaded by
+    `tests/helpers.php`.
+  - A test helper `need()` prints `SKIP <what> (no <program>)` and the summary counts the skips
+    (`all passed (N skipped)`); the four node checks use it.
+- **Tested:**
+  - A new test file, `tests/more/assess_c.php`: each item above; all its checks failed before the change.
+  - Removed as obsolete (the code they tested is gone): in `tests/more/relay_off.php` the import checks and the 410
+    route checks; in `tests/more/pilot_board.php` the check that a leftover status file is removed.
+  - Both suites pass.
+- **Not tried:** upgrading a real install from a version older than 1.45.0.
+
 ## 1.68.0 (2026-12-02)
 
 Each kind of notification has its own channels, and an approval is asked once (the assessor's batch B).

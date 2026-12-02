@@ -959,7 +959,7 @@ $big = $zipOf('big.zip', ['server.py' => 'x', 'blob.bin' => ['size' => (80 << 20
 check('connector: a zip unpacking past 80 MB is refused and nothing is left', str_contains($err(fn() => $cp->install($big, 'big', [], false)), 'too big') && !glob("$cpDir/connectors/.big-*"));
 
 // audit S6: dependencies are installed without their scripts; a package's own install scripts never run either
-if (trim((string)shell_exec('command -v node')) !== '') {
+if (need('node', 'the connector dependency install checks')) {
     @mkdir("$d/npmbin", 0700);
     file_put_contents("$d/npmbin/npm", "#!/bin/sh\necho \"\$@\" >> " . escapeshellarg("$d/npm-args.txt") . "\n"); chmod("$d/npmbin/npm", 0755);
     $was = getenv('PATH'); putenv("PATH=$d/npmbin:$was");

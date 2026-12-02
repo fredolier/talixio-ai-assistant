@@ -2,8 +2,10 @@
 declare(strict_types=1);
 // Shared by tests/run.php and the files in tests/more/ (each of those also runs alone: php tests/more/<file>.php).
 require_once __DIR__ . '/../src/autoload.php';
+require_once __DIR__ . '/fakes/FakeClaudeCli.php'; // a test fake, kept out of src (1.68.1)
 
 $GLOBALS['fails'] ??= 0;
+$GLOBALS['skips'] ??= 0;
 // a PHP warning or notice in the code under test is a failure, not noise in the output (audit Q26); @-silenced ones are on purpose
 if (empty($GLOBALS['strictWarnings'])) {
     $GLOBALS['strictWarnings'] = true;
@@ -14,6 +16,14 @@ if (empty($GLOBALS['strictWarnings'])) {
         return true;
     });
 }
+/** Checks that need a program: false, with a SKIP line counted in the summary, when it is not on the PATH (1.68.1). */
+function need(string $bin, string $what): bool
+{
+    if (trim((string)shell_exec('command -v ' . escapeshellarg($bin) . ' 2>/dev/null')) !== '') return true;
+    echo "SKIP $what (no $bin)\n";
+    $GLOBALS['skips']++;
+    return false;
+}
 function tap_tmp(string $content): string { $t = tempnam(sys_get_temp_dir(), 'tt'); file_put_contents($t, $content); return $t; }
 function check(string $name, bool $ok, string $detail = ''): void {
     echo ($ok ? "ok   " : "FAIL ") . $name . ($ok || $detail === '' ? '' : "  -> $detail") . "\n";
@@ -22,7 +32,8 @@ function check(string $name, bool $ok, string $detail = ''): void {
 /** Ends a test file run on its own: prints the summary and sets the exit code. */
 function tests_done(): void
 {
-    echo $GLOBALS['fails'] ? "\n{$GLOBALS['fails']} FAILED\n" : "\nall passed\n";
+    $sk = $GLOBALS['skips'] ? " ({$GLOBALS['skips']} skipped)" : '';
+    echo $GLOBALS['fails'] ? "\n{$GLOBALS['fails']} FAILED$sk\n" : "\nall passed$sk\n";
     exit($GLOBALS['fails'] ? 1 : 0);
 }
 function free_port(): int // asks the OS for a free port instead of guessing
