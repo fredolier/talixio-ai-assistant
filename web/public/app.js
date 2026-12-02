@@ -308,7 +308,7 @@ function earlierButton() {
   let b = $('#earlier');
   if (!more) { b?.remove(); return; }
   if (!b) {
-    b = document.createElement('button'); b.id = 'earlier'; b.type = 'button'; b.className = 'btn small ghost earlier'; b.textContent = 'Show earlier messages';
+    b = document.createElement('button'); b.id = 'earlier'; b.type = 'button'; b.className = 'btn small btn-quiet earlier'; b.textContent = 'Show earlier messages';
     b.onclick = () => loadEarlier().catch(e => toast(e.message));
   }
   $('#thread').prepend(b);
@@ -651,7 +651,8 @@ const LEVELS = {
 };
 const levelOf = sp => (sp && LEVELS[sp.privacy]) ? sp.privacy : 'internal';
 const PURPOSE = { model: 'answer', vision: 'reading images', transcription: 'transcription', embeddings: 'search by meaning', search: 'web search', web: 'web page',
-  notify: 'notification', connector: 'connector', calendar: 'calendar', chat: 'chat app', music: 'music', other: 'other' };
+  notify: 'notification', connector: 'connector', calendar: 'calendar', chat: 'chat app', music: 'music', other: 'other',
+  email: 'e-mail', code: 'code session', shell: 'commands', browser: 'browser' }; // 1.68.3: the ways out that are not Http
 const shortService = n => n.replace(/\s*\(.*\)$/, '');
 const kchars = n => n >= 1000 ? (n / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) + 'k' : String(n);
 $('#privacy-badge').onclick = () => { if (state.space) openSpaceEditor(spaceOf(state.space), { privacy: true }); else location.hash = '#privacy'; };
@@ -685,11 +686,11 @@ async function loadPrivacy() {
     <h3 class="pv-title">${d.level === 'local' ? 'Level: Local' : d.level === 'business' ? 'Level: Business' : 'Level: Personal'}</h3><p>${L[d.level][1]}</p>
     ${d.issues ? `<p class="muted small">${esc(t(d.issues === 1 ? '1 point to look at below.' : '{n} points to look at below.', { n: d.issues }))}</p>` : ''}`;
   $('#pv-spaces').innerHTML = d.spaces.map(s => `<div class="pv-space"><i class="space-dot" style="background:${esc(s.color || 'var(--muted)')}"></i><span class="no-i18n">${esc(s.id ? s.name : t('General'))}</span>
-      <span class="privacy-badge ${s.level}">${SHIELD_SVG}<span>${LEVELS[s.level].label}</span></span>${s.id ? `<button class="btn small ghost" type="button" data-sp="${s.id}">Change</button>` : ''}</div>`).join('');
+      <span class="privacy-badge ${s.level}">${SHIELD_SVG}<span>${LEVELS[s.level].label}</span></span>${s.id ? `<button class="btn small btn-quiet" type="button" data-sp="${s.id}">Change</button>` : ''}</div>`).join('');
   $('#pv-spaces').querySelectorAll('[data-sp]').forEach(b => b.onclick = async () => { await loadSpaces(); openSpaceEditor(spaceOf(+b.dataset.sp), { privacy: true }); });
   const locals = d.flows.filter(f => f.status === 'local').map(f => f.name);
   $('#pv-local').innerHTML = ['Library', 'Memory', 'Tasks', ...locals].map(n => `<span>${esc(n)}</span>`).join('');
-  const fixBtn = f => f.fix.map((x, i) => `<button class="btn small ${f.status === 'bad' ? 'primary' : ''}" type="button" data-fix="${i}">${esc(x.label)}</button>`).join('');
+  const fixBtn = f => f.fix.map((x, i) => `<button class="btn small ${f.status === 'bad' ? 'btn-primary' : ''}" type="button" data-fix="${i}">${esc(x.label)}</button>`).join('');
   $('#pv-flows').innerHTML = d.flows.filter(f => f.status !== 'local').map((f, n) => `<div class="pv-flow ${f.status}" data-n="${n}"><i class="dot"></i><div>
       <b>${esc(f.name)}</b><p>${esc(f.what)}</p><p class="why">${esc(f.why)}</p>
       <div class="row wrap">${fixBtn(f)}${f.terms ? `<a class="small" href="${esc(f.terms)}" target="_blank" rel="noopener">Terms</a>` : ''}</div></div></div>`).join('')
@@ -750,7 +751,7 @@ async function loadPii() {
         <select id="pii-sort" aria-label="Order"><option value="recent">Most recent first</option><option value="alpha">A to Z</option></select>
         <button id="pii-add-open" class="btn small" type="button">+ Add</button></div>
       <div id="pii-letters" class="pii-letters" role="group" aria-label="First letter"></div>
-      <form id="pii-add" class="row wrap pii-add" hidden><input id="pii-add-text" required placeholder="A name, a project, a word to mask everywhere" aria-label="Value to mask">${piiTypeSelect('PERSON', 'pii-add-type')}<button class="btn small primary" type="submit">Mask</button></form>
+      <form id="pii-add" class="row wrap pii-add" hidden><input id="pii-add-text" required placeholder="A name, a project, a word to mask everywhere" aria-label="Value to mask">${piiTypeSelect('PERSON', 'pii-add-type')}<button class="btn small btn-primary" type="submit">Mask</button></form>
       <p class="muted small">A value that is not personal (a common word, a product): choose “Not personal data” in the last column. It is put back everywhere and no longer masked.</p>
       <div class="table-wrap"><table id="pii-table" class="pii-table"><thead><tr><th>Real value</th><th>Type</th><th>Marker</th><th>Other forms</th><th>Docs</th><th>Source</th><th>For the models</th></tr></thead><tbody></tbody></table></div>
       <div id="pii-pager" class="row pii-pager" hidden><button id="pii-prev" class="btn small" type="button" aria-label="Previous page">‹</button>
@@ -758,7 +759,7 @@ async function loadPii() {
       <p id="pii-empty" class="muted small" hidden>No masked value yet: they appear as documents are read.</p>
       <details class="pii-never"><summary>Never mask</summary><p class="muted small">One per line: words that look like names but are not (products, places). Built-in: Claude Code, Talixio, Mistral…</p>
         <textarea id="pii-never" rows="4" class="no-i18n"></textarea><div class="row"><button id="pii-never-save" class="btn small" type="button">Save</button></div></details>
-      <div class="row"><button id="pii-forget" class="btn small ghost" type="button" hidden>Forget the masked values</button></div>`;
+      <div class="row"><button id="pii-forget" class="btn small btn-quiet" type="button" hidden>Forget the masked values</button></div>`;
     $('#pii-on').onchange = async e => {
       try { await post('api/pii/switch', { on: e.target.checked }); toast(e.target.checked ? 'Masking personal data: documents are masked in the background.' : 'Masking off: the real values are put back in the background.'); loadPii(); }
       catch (err) { e.target.checked = !e.target.checked; toast(err.message); }
@@ -846,11 +847,11 @@ function piiPanel(f, d) {
   body.insertAdjacentHTML('beforeend', `<details id="viewer-pii" class="pii-panel"${p.marks.length ? '' : ''}><summary>${esc(t(p.marks.length === 1 ? 'Masked data (1)' : 'Masked data ({n})', { n: p.marks.length }))}</summary>
     <p class="muted small legend"><span><i class="sw"></i>masked for the model</span><span><i class="sw sent"></i>detected, sent as is</span></p>
     ${p.marks.length ? `<ul class="pii-list">${p.marks.map(m => `<li><mark class="pii${m.sent ? ' sent' : ''} no-i18n">${esc(m.form)}</mark> <span class="pill pii-t">${esc(t(PII_TYPES[m.type] || m.type))}</span> <code class="no-i18n">${esc(m.placeholder)}</code><span class="spacer"></span>${piiPolicySelect(m.entity, m.policy)}</li>`).join('')}</ul>` : '<p class="muted small">Nothing masked in this document.</p>'}
-    <div class="row wrap">${p.on && !ro ? '<button id="pii-sel" class="btn small" type="button" title="Select a word in the document first">Mask the selection</button>' : ''}<button id="pii-model" class="btn small ghost" type="button">As the model sees it</button></div>
+    <div class="row wrap">${p.on && !ro ? '<button id="pii-sel" class="btn small" type="button" title="Select a word in the document first">Mask the selection</button>' : ''}<button id="pii-model" class="btn small btn-quiet" type="button">As the model sees it</button></div>
     <form id="pii-sel-form" class="pii-sel-form" hidden><b id="pii-sel-text" class="no-i18n"></b>
       <div class="row wrap small">Type: ${piiTypeSelect('PERSON', 'pii-sel-type')}</div>
       <div class="small"><label><input type="radio" name="pii-scope" value="all" checked> Everywhere: every document that holds it</label><br><label><input type="radio" name="pii-scope" value="doc"> Only in this document</label></div>
-      <div class="row"><button class="btn small primary" type="submit">Mask</button><button id="pii-sel-cancel" class="btn small ghost" type="button">Cancel</button></div></form>
+      <div class="row"><button class="btn small btn-primary" type="submit">Mask</button><button id="pii-sel-cancel" class="btn small btn-quiet" type="button">Cancel</button></div></form>
     <pre id="pii-model-text" class="pii-model" hidden></pre></details>`);
   piiPolicies($('#viewer-pii'));
   let picked = '';
@@ -1124,7 +1125,7 @@ function renderOutbox() {
     ? `<span class="small">${esc(t('Not sent: the message before failed.'))}</span> <button type="button" class="btn small" data-ob-retry>${esc(t('Send now'))}</button>`
     : `<span class="muted small">${esc(pN('1 message waits: it goes out when the answer ends.', '{n} messages wait: they go out one after the other when the answer ends.', mine.length))}</span>`;
   box.innerHTML = `<div class="ob-head">${head}</div>` + mine.map(m => `<div class="ob-it" data-key="${esc(m.key)}"><span class="ob-t no-i18n">${esc(m.text || (m.shownFiles || []).map(f => f?.name || '').join(', ') || t('Attachment'))}</span>
-    <button type="button" class="btn ghost icon small" data-ob-edit="${esc(m.key)}" aria-label="${esc(t('Edit'))}" title="${esc(t('Take it back into the box'))}">✎</button><button type="button" class="btn ghost icon small" data-ob-del="${esc(m.key)}" aria-label="${esc(t('Cancel'))}" title="${esc(t('Cancel'))}">✕</button></div>`).join('');
+    <button type="button" class="btn btn-quiet icon small" data-ob-edit="${esc(m.key)}" aria-label="${esc(t('Edit'))}" title="${esc(t('Take it back into the box'))}">✎</button><button type="button" class="btn btn-quiet icon small" data-ob-del="${esc(m.key)}" aria-label="${esc(t('Cancel'))}" title="${esc(t('Cancel'))}">✕</button></div>`).join('');
 }
 function drainOutbox() {
   if (state.sending || state.outboxHeld || !navigator.onLine) { renderOutbox(); return; }
@@ -1200,7 +1201,7 @@ async function loadApprovals() {
     const always = site ? t('Always allow {site}', {site}) : a.tool === 'web_search' ? t('Always allow web search')
       : a.routine_title ? t('Always allow for the routine "{title}"', { title: a.routine_title }) : '';
     el.innerHTML = `<span class="label">Needs your approval · #${a.id}</span>
-      <div class="actions"><button class="btn small" data-d="reject" type="button">Reject</button>${always ? `<button class="btn small" data-d="always" type="button">${esc(always)}</button>` : ''}<button class="btn small primary" data-d="approve" type="button">Approve</button></div>
+      <div class="actions"><button class="btn small" data-d="reject" type="button">Reject</button>${always ? `<button class="btn small" data-d="always" type="button">${esc(always)}</button>` : ''}<button class="btn small btn-primary" data-d="approve" type="button">Approve</button></div>
       <div class="what">${esc(a.summary)}</div>${a.args_decoded && Object.keys(a.args_decoded).length && !['fetch_url', 'browser_open', 'web_search'].includes(a.tool)
         ? `<details class="what-args"><summary>${esc(t('Show the details'))}</summary><pre class="no-i18n">${esc(JSON.stringify(a.args_decoded, null, 2))}</pre></details>` : ''}`;
     el.querySelectorAll('button').forEach(b => b.onclick = async () => {
@@ -1351,7 +1352,7 @@ async function offerSavedRecordings() {
     const el = document.createElement('div'); el.className = 'rec-saved-it';
     const len = r.duration ? Math.max(1, Math.round(r.duration / 60)) + ' min' : '';
     el.innerHTML = `<span class="rec-dot" aria-hidden="true"></span><span>${esc(t('An interrupted recording was saved'))} · <span class="no-i18n">${esc(new Date(r.updated * 1000).toLocaleString())}${len ? ' · ' + esc(len) : ''}</span></span><span class="spacer"></span>
-      <button class="btn small ghost" type="button" data-rs="discard">${esc(t('Discard'))}</button><button class="btn small" type="button" data-rs="voice">${esc(t('Send as voice note'))}</button><button class="btn small primary" type="button" data-rs="meeting">${esc(t('Summarise meeting'))}</button>`;
+      <button class="btn small btn-quiet" type="button" data-rs="discard">${esc(t('Discard'))}</button><button class="btn small" type="button" data-rs="voice">${esc(t('Send as voice note'))}</button><button class="btn small btn-primary" type="button" data-rs="meeting">${esc(t('Summarise meeting'))}</button>`;
     el.querySelectorAll('button').forEach(b => b.onclick = async () => {
       el.querySelectorAll('button').forEach(x => x.disabled = true);
       try {
@@ -1476,7 +1477,7 @@ async function showFeedback(task, box) {
   if (!box.hidden) { box.hidden = true; return; }
   try {
     const { feedback } = await api(`api/tasks/${task.id}/feedback`);
-    box.innerHTML = feedback.length ? `<ul class="plain">${feedback.map(f => `<li>${f.vote > 0 ? '👍' : '👎'} <span>${esc(f.item)}</span>${f.note ? ` <span class="muted">(${esc(f.note)})</span>` : ''} <span class="muted small">${fmtTime(f.ts)}</span> <button class="btn small ghost" type="button" data-id="${f.id}">${esc(t('Remove'))}</button></li>`).join('')}</ul>`
+    box.innerHTML = feedback.length ? `<ul class="plain">${feedback.map(f => `<li>${f.vote > 0 ? '👍' : '👎'} <span>${esc(f.item)}</span>${f.note ? ` <span class="muted">(${esc(f.note)})</span>` : ''} <span class="muted small">${fmtTime(f.ts)}</span> <button class="btn small btn-quiet" type="button" data-id="${f.id}">${esc(t('Remove'))}</button></li>`).join('')}</ul>`
       : `<p class="muted small">${esc(t('No feedback yet: rate the lines of its messages with 👍/👎 in the chat.'))}</p>`;
     box.querySelectorAll('button[data-id]').forEach(b => b.onclick = async () => { try { await post(`api/feedback/${b.dataset.id}/delete`); b.closest('li').remove(); } catch (e) { toast(e.message); } });
     box.hidden = false;
@@ -1517,7 +1518,7 @@ async function loadTasks() {
     const when = t.cron ? `Repeats · <code>${esc(t.cron)}</code>` : 'Once';
     const next = t.enabled && t.next_text ? `Next: ${esc(t.next_text)}` : (t.last_run ? `Last ran ${fmtTime(t.last_run)}` : 'Paused');
     el.innerHTML = `<div><h3>${esc(t.title)}</h3><div class="when"><span class="chip">${when}</span>${t.space_name ? `<span class="chip" title="Answers in this space">${esc(t.space_name)}</span>` : ''}<span>${next}</span></div></div>
-      <div class="actions">${tierSelect(t.tier, 'Model that runs this task')}${watches.some(w => w.id === t.id) ? '<button class="btn small" data-a="watch">Settings</button>' : ''}${t.feedback ? `<button class="btn small ghost" data-a="feedback" title="${esc(window.t('What you rated on its messages'))}">👍👎 ${t.feedback}</button>` : ''}<button class="btn small" data-a="run" title="Run it now">Run now</button><button class="btn small" data-a="toggle">${t.enabled ? 'Pause' : 'Resume'}</button><button class="btn small ghost" data-a="delete">Delete</button></div>
+      <div class="actions">${tierSelect(t.tier, 'Model that runs this task')}${watches.some(w => w.id === t.id) ? '<button class="btn small" data-a="watch">Settings</button>' : ''}${t.feedback ? `<button class="btn small btn-quiet" data-a="feedback" title="${esc(window.t('What you rated on its messages'))}">👍👎 ${t.feedback}</button>` : ''}<button class="btn small" data-a="run" title="Run it now">Run now</button><button class="btn small" data-a="toggle">${t.enabled ? 'Pause' : 'Resume'}</button><button class="btn small btn-quiet" data-a="delete">Delete</button></div>
       <p class="prompt">${esc(t.prompt)}</p>${(t.allow || []).length ? `<div class="routine-allow small"><span class="muted">${esc(window.t('After reading the web, it may without asking:'))}</span>
         ${t.allow.map(g => `<span class="chip">${esc(grantLabel(g))}<button type="button" class="link" data-rm-grant="${esc(g.key)}" aria-label="${esc(window.t('Remove'))}" title="${esc(window.t('Ask me again'))}">✕</button></span>`).join('')}</div>` : ''}<div class="feedback-list" hidden></div>`;
     el.querySelector('select').onchange = async e => {
@@ -1598,11 +1599,11 @@ function dirRow(d, refresh = loadJobs) {
   const act = el.querySelector('.dir-actions');
   const btn = (cls, label, title, fn) => { const b = document.createElement('button'); b.className = 'btn small ' + cls; b.textContent = label; if (title) b.title = title; b.onclick = fn; return b; };
   if (active) {
-    if (d.priority > 1) act.appendChild(btn('ghost', '↑ P' + (d.priority - 1), t('Raise priority'), async () => { try { await post(`api/directives/${d.id}/steer`, { action: 'prioritize', priority: d.priority - 1 }); refresh(); } catch (e) { toast(e.message); } }));
-    act.appendChild(btn('ghost', t('Cancel'), '', async () => { if (!confirm(t('Cancel this directive and stop its unfinished workers?'))) return; try { await post(`api/directives/${d.id}/steer`, { action: 'cancel' }); refresh(); } catch (e) { toast(e.message); } }));
+    if (d.priority > 1) act.appendChild(btn('btn-quiet', '↑ P' + (d.priority - 1), t('Raise priority'), async () => { try { await post(`api/directives/${d.id}/steer`, { action: 'prioritize', priority: d.priority - 1 }); refresh(); } catch (e) { toast(e.message); } }));
+    act.appendChild(btn('btn-quiet', t('Cancel'), '', async () => { if (!confirm(t('Cancel this directive and stop its unfinished workers?'))) return; try { await post(`api/directives/${d.id}/steer`, { action: 'cancel' }); refresh(); } catch (e) { toast(e.message); } }));
   } else if (d.status === 'done') {
     act.appendChild(btn('', '👍 ' + t('Accept'), t('The roles learn from what you accept'), async () => { try { await post(`api/directives/${d.id}/rate`, { accepted: true }); toast(t('Recorded — the roles learn from it')); } catch (e) { toast(e.message); } }));
-    act.appendChild(btn('ghost', t('Not useful'), '', async () => { try { await post(`api/directives/${d.id}/rate`, { accepted: false }); toast(t('Recorded')); } catch (e) { toast(e.message); } }));
+    act.appendChild(btn('btn-quiet', t('Not useful'), '', async () => { try { await post(`api/directives/${d.id}/rate`, { accepted: false }); toast(t('Recorded')); } catch (e) { toast(e.message); } }));
   }
   if (d.result) { const det = document.createElement('details'); det.className = 'dir-result'; det.innerHTML = `<summary>${esc(t('Combined result'))}</summary><div class="doc">${md(d.result)}</div>`; el.appendChild(det); }
   return el;
@@ -1669,8 +1670,8 @@ async function loadJobs() {
     const reportHtml = j.report ? (j.report.deleted ? `<span class="muted">${esc(t('Report note deleted from the library'))}</span>`
       : `${md(`[${j.report.name.replace(/[[\]]/g, '')}](/files/${j.report.id})`)}<span class="muted">${esc(j.report.folder)}</span>`) : '';
     const routineHtml = (j.routines || []).map(r => `<a class="chip" href="#tasks" title="${esc(t('A routine runs this job again'))}">⏰ ${r.cron ? esc(t('scheduled')) : esc(t('once'))}${+r.enabled ? '' : ' · ' + esc(t('paused'))}</a>`).join('');
-    const moreHtml = busy ? '' : `<div class="more">${j.kind === 'agent' ? `<button class="btn small ghost" data-a="schedule" title="${esc(t('Run it again on a schedule, as a routine'))}">${esc(t('Schedule…'))}</button>` : ''}`
-      + `<button class="btn small ghost" data-a="archive">${esc(t(+j.archived ? 'Unarchive' : 'Archive'))}</button><button class="btn small ghost" data-a="delete">${esc(t('Delete'))}</button></div>`;
+    const moreHtml = busy ? '' : `<div class="more">${j.kind === 'agent' ? `<button class="btn small btn-quiet" data-a="schedule" title="${esc(t('Run it again on a schedule, as a routine'))}">${esc(t('Schedule…'))}</button>` : ''}`
+      + `<button class="btn small btn-quiet" data-a="archive">${esc(t(+j.archived ? 'Unarchive' : 'Archive'))}</button><button class="btn small btn-quiet" data-a="delete">${esc(t('Delete'))}</button></div>`;
     const dur = j.started ? Math.max(1, Math.round(((j.finished || Date.now() / 1000) - j.started))) : null;
     const durText = dur == null ? 'waiting' : dur < 90 ? dur + ' s' : Math.round(dur / 60) + ' min';
     const tagHtml = () => tagsOf(j).map(t => `<span class="tag small" data-tag="${esc(t)}">#${esc(t)}</span>`).join('') + '<button type="button" class="tag small add" data-a="tags" title="Edit the tags">＋ tag</button>';
@@ -1678,7 +1679,7 @@ async function loadJobs() {
         ${spaceChip(j.space)}<span class="chip no-i18n">${esc(tierLabel(j.tier))}</span>${j.kind === 'agent' ? `<span class="chip" title="Effort">${esc(EFFORTS[j.effort || state.status?.job_effort] || j.effort || '')}</span>` : ''}<span>${money(+j.cost_usd) || '$0'} of ${+j.max_cost_usd > 0 ? '$' + (+j.max_cost_usd).toFixed(2) : 'no cap'}</span><span>${durText}</span><span>${fmtTime(j.created)}</span>${j.parent ? `<span class="chip" title="Carries on from job #${j.parent}">continues #${j.parent}</span>` : ''}</div>
         <div class="jtags">${tagHtml()}</div>${reportHtml || routineHtml ? `<div class="jreport">${reportHtml ? '📄 ' + reportHtml : ''}${routineHtml}</div>` : ''}</div>
       <div class="actions">${['queued', 'running'].includes(j.status) ? '<button class="btn small" data-a="cancel">Cancel</button>'
-        : j.kind !== 'reflect' ? `${tierSelect(j.tier, 'Model for running it again')}${j.kind === 'agent' ? effortSelect(j.effort || state.status?.job_effort || 'medium') : ''}<label class="cap" title="Cost cap for running it again (up to $${(+(state.status?.job_max_usd_limit ?? 10)).toFixed(2)})">$<input type="number" min="0.05" step="0.5" value="${(+j.max_cost_usd > 0 ? (j.status === 'failed' && /cost cap/.test(j.result || '') ? Math.min(+j.max_cost_usd * 2, +(state.status?.job_max_usd_limit ?? 10) || +j.max_cost_usd * 2) : +j.max_cost_usd) : (+(state.status?.job_max_usd) || 2)).toFixed(2)}" aria-label="Cost cap ($)"></label>${j.kind === 'agent' ? `<button class="btn small${j.status === 'failed' && /cost cap/.test(j.result || '') ? ' primary' : ''}" data-a="continue" title="Carry on from where it stopped, with the cap and effort chosen here">Continue</button>` : ''}<button class="btn small" data-a="rerun" title="Start over with the same instructions">Run again</button>` : ''}${moreHtml}</div>
+        : j.kind !== 'reflect' ? `${tierSelect(j.tier, 'Model for running it again')}${j.kind === 'agent' ? effortSelect(j.effort || state.status?.job_effort || 'medium') : ''}<label class="cap" title="Cost cap for running it again (up to $${(+(state.status?.job_max_usd_limit ?? 10)).toFixed(2)})">$<input type="number" min="0.05" step="0.5" value="${(+j.max_cost_usd > 0 ? (j.status === 'failed' && /cost cap/.test(j.result || '') ? Math.min(+j.max_cost_usd * 2, +(state.status?.job_max_usd_limit ?? 10) || +j.max_cost_usd * 2) : +j.max_cost_usd) : (+(state.status?.job_max_usd) || 2)).toFixed(2)}" aria-label="Cost cap ($)"></label>${j.kind === 'agent' ? `<button class="btn small${j.status === 'failed' && /cost cap/.test(j.result || '') ? ' btn-primary' : ''}" data-a="continue" title="Carry on from where it stopped, with the cap and effort chosen here">Continue</button>` : ''}<button class="btn small" data-a="rerun" title="Start over with the same instructions">Run again</button>` : ''}${moreHtml}</div>
       <details><summary>${j.result ? 'Report and instructions' : 'Instructions'}</summary>
         ${j.result ? `<div class="doc-label">Report</div><div class="doc">${md(j.result)}</div>` : ''}
         <details class="instr"${j.result ? '' : ' open'}><summary class="doc-label">Instructions</summary><div class="doc">${md(j.instructions)}</div></details></details>`;
@@ -1717,7 +1718,7 @@ async function loadJobs() {
       const days = [1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}">${esc(new Date(2024, 0, 7 + d).toLocaleDateString(undefined, { weekday: 'long' }))}</option>`).join('');
       p.innerHTML = `<select data-f="rep" aria-label="${esc(t('Repeat'))}"><option value="week">${esc(t('Every week'))}</option><option value="day">${esc(t('Every day'))}</option><option value="weekdays">${esc(t('Every weekday'))}</option><option value="month">${esc(t('Every month, on the 1st'))}</option><option value="once">${esc(t('Once'))}</option></select>`
         + `<select data-f="dow" aria-label="${esc(t('Day'))}">${days}</select><input data-f="date" type="date" aria-label="${esc(t('Date'))}" hidden><input data-f="time" type="time" aria-label="${esc(t('Time'))}" value="08:00">`
-        + `<button class="btn small primary" data-f="ok">${esc(t('Schedule'))}</button><span class="muted">${esc(t('Same instructions, model, effort and cap; the report comes in the chat and in the library.'))}</span>`;
+        + `<button class="btn small btn-primary" data-f="ok">${esc(t('Schedule'))}</button><span class="muted">${esc(t('Same instructions, model, effort and cap; the report comes in the chat and in the library.'))}</span>`;
       const f = n => p.querySelector(`[data-f=${n}]`);
       const sync = () => { f('dow').hidden = f('rep').value !== 'week'; f('date').hidden = f('rep').value !== 'once'; };
       f('rep').onchange = sync; sync();
@@ -2235,7 +2236,7 @@ function listBulk() {
     <select data-b="priority" aria-label="Priority"><option value="">Priority…</option>${Object.entries(PRIO).map(([k, v]) => `<option value="${k}">P${k} · ${v}</option>`).join('')}</select>
     <select data-b="space" aria-label="Move to space"><option value="">Move to space…</option>${state.spaces.filter(x => !x.archived).map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>
     <form class="tl-tag"><input data-b="tag" placeholder="Add a tag" aria-label="Add a tag" autocomplete="off" size="9"><button class="btn small" type="submit">Add</button></form>
-    <button type="button" class="btn small ghost danger" data-b="trash">Move to trash</button>
+    <button type="button" class="btn small btn-quiet danger" data-b="trash">Move to trash</button>
     <button type="button" class="icon-btn" data-b="clear" aria-label="Clear the selection" title="Clear the selection (Esc)">✕</button>`;
   bar.querySelector('.tl-n').textContent = t('{a} selected', { a: listSel.size });
   const run = async (label, fn) => {
@@ -2621,7 +2622,7 @@ async function renderWeek() {
   const range = first === last ? dl(first, { weekday: 'long', day: 'numeric', month: 'long' })
     : new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(new Date(first + 'T12:00:00'), new Date(last + 'T12:00:00'));
   const bar = document.createElement('div'); bar.className = 'cal-bar wk-bar';
-  bar.innerHTML = `<button type="button" class="icon-btn" data-w="-1" aria-label="${narrow ? 'Earlier' : 'Previous week'}" title="${narrow ? 'Earlier' : 'Previous week'}">‹</button><button type="button" class="btn small ghost" data-w="0">Today</button><button type="button" class="icon-btn" data-w="1" aria-label="${narrow ? 'Later' : 'Next week'}" title="${narrow ? 'Later' : 'Next week'}">›</button>
+  bar.innerHTML = `<button type="button" class="icon-btn" data-w="-1" aria-label="${narrow ? 'Earlier' : 'Previous week'}" title="${narrow ? 'Earlier' : 'Previous week'}">‹</button><button type="button" class="btn small btn-quiet" data-w="0">Today</button><button type="button" class="icon-btn" data-w="1" aria-label="${narrow ? 'Later' : 'Next week'}" title="${narrow ? 'Later' : 'Next week'}">›</button>
     <b class="no-i18n">${esc(range)}</b><span class="spacer"></span>${narrow ? `<div class="seg" role="group" aria-label="Days shown"><button type="button" data-n="1"${n === 1 ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>Day</button><button type="button" data-n="3"${n === 3 ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>3 days</button></div>` : ''}`;
   bar.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { const k = +b.dataset.w; boardPrefs.wday = k ? addDays(narrow ? first : mon, k * n) : t0; saveBoardPrefs(); loadBoard(); });
   bar.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { boardPrefs.wdays = +b.dataset.n; saveBoardPrefs(); loadBoard(); });
@@ -2717,7 +2718,7 @@ async function renderWeek() {
     const from = Math.max(0, Math.floor(Math.min(8, ...timed.map(i => i.s)))), end = Math.min(24, Math.ceil(Math.max(18, ...timed.map(i => i.e))));
     let html = '';
     if (narrow) html += `<div class="wk-strip">${week.map(k => { const b = booked(k); return `<button type="button" class="${days.includes(k) ? 'on' : ''}${k === t0 ? ' today' : ''}" data-day="${k}"><small>${esc(dl(k, { weekday: 'narrow' }))}</small><b>${+k.slice(8)}</b><span class="${cap && !weekend(k) && b >= cap ? 'full' : ''}">${b ? fmtH(Math.round(b * 2) / 2) : '·'}</span></button>`; }).join('')}</div>`;
-    html += `<div class="wk-pickbar"${wk.pick ? '' : ' hidden'}><span>${wk.pick ? `Tap a free slot to place ${esc(wk.pick.c.code)}` : ''}</span><button type="button" class="btn small ghost">Cancel</button></div>`;
+    html += `<div class="wk-pickbar"${wk.pick ? '' : ' hidden'}><span>${wk.pick ? `Tap a free slot to place ${esc(wk.pick.c.code)}` : ''}</span><button type="button" class="btn small btn-quiet">Cancel</button></div>`;
     html += `<div class="wk-cal" style="--n:${n};--hh:${H}px"><div class="wk-head"><div></div>`;
     for (const k of days) {
       const due = (dueOn[k] || []).sort((a, b) => (a.status === 'done') - (b.status === 'done') || a.priority - b.priority);
@@ -2820,7 +2821,7 @@ async function openMoveSheet(c) {
     <h4>Reschedule</h4>
     <div class="ms-dates">${[['Today', t0], ['Tomorrow', addDays(t0, 1)], ['Next week', nextMonday()]].map(([l, k]) => `<button type="button" class="dpill${(c.due_date || c.start_date) === k ? ' on' : ''}" data-day="${k}">${l}</button>`).join('')}
       <label class="dpill ms-pick">Pick…<input type="date" value="${esc(c.due_date || c.start_date || '')}" aria-label="Pick a date"></label>${c.due_date || c.start_date ? '<button type="button" class="dpill" data-day="">No date</button>' : ''}</div>
-    <div class="ms-acts"><button type="button" class="btn small ghost" data-a="open">Open</button><button type="button" class="btn small ghost" data-a="dup">Duplicate</button><span class="spacer"></span><button type="button" class="btn small ghost danger" data-a="trash">Trash</button></div>
+    <div class="ms-acts"><button type="button" class="btn small btn-quiet" data-a="open">Open</button><button type="button" class="btn small btn-quiet" data-a="dup">Duplicate</button><span class="spacer"></span><button type="button" class="btn small btn-quiet danger" data-a="trash">Trash</button></div>
   </form>`;
   const done = () => { dlg.close(); loadBoard(); };
   dlg.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => {
@@ -2949,7 +2950,7 @@ async function openCard(id, prefill = {}) {
       try { await post(`api/board/${c.id}/time`, { hours: $('#cd-time-h').value, day: $('#cd-time-day').value, note: $('#cd-time-note').value }); const r = await api(`api/board/${c.id}`); paintTime(r.card, r.time); $('#cd-time-h').value = $('#cd-time-note').value = ''; c.version = r.card.version; }
       catch (e) { toast(e.message); }
     };
-    $('#cd-history-list').innerHTML = d.history.map(h => `<div class="hrow"><span class="muted small">${new Date(h.ts * 1000).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span><span>${esc(h.what)}</span><span class="muted small">${esc(h.who)}</span>${h.can_undo ? `<button type="button" class="btn small ghost" data-h="${h.id}">Undo</button>` : '<span></span>'}</div>`).join('');
+    $('#cd-history-list').innerHTML = d.history.map(h => `<div class="hrow"><span class="muted small">${new Date(h.ts * 1000).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span><span>${esc(h.what)}</span><span class="muted small">${esc(h.who)}</span>${h.can_undo ? `<button type="button" class="btn small btn-quiet" data-h="${h.id}">Undo</button>` : '<span></span>'}</div>`).join('');
     $('#cd-history-list').querySelectorAll('[data-h]').forEach(b => b.onclick = async () => { try { await post(`api/board/undo/${b.dataset.h}`); toast('Undone'); dlg.close(); loadBoard(); openCard(c.id); } catch (e) { toast(e.message); } });
   }
   $('#cd-time').open = false; $('#cd-history').open = false;
@@ -3002,7 +3003,7 @@ async function renderCalendar() {
   $('#board-summary').hidden = true;
   const bar = document.createElement('div'); bar.className = 'cal-bar';
   bar.innerHTML = `<button type="button" class="icon-btn" data-m="-1" aria-label="Previous month">‹</button><b>${first.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })}</b>
-    <button type="button" class="icon-btn" data-m="1" aria-label="Next month">›</button><button type="button" class="btn small ghost" data-m="0">Today</button>
+    <button type="button" class="icon-btn" data-m="1" aria-label="Next month">›</button><button type="button" class="btn small btn-quiet" data-m="0">Today</button>
     <label class="small"><input type="checkbox" id="cal-agenda"${boardPrefs.agenda ? ' checked' : ''}${d.calendar ? '' : ' disabled'}> Show my agenda</label>
     <span class="spacer"></span><button type="button" class="btn small" id="cal-link">${BICON.cal} Calendar link</button>`;
   bar.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
@@ -3078,7 +3079,7 @@ async function showCalendarLink(google) {
     ${google ? `<p class="small">${esc(google)} is connected: they are added there automatically and kept up to date.</p>` : ''}
     <p class="small">${google ? 'For another calendar app' : 'To see them in your calendar app'} (Google, Apple, Outlook…), subscribe to this private link. Anyone with it can read those tasks: keep it to yourself.</p>
     <div class="row"><input id="ics-url" readonly value="${esc(url)}" style="flex:1;min-width:0"><button type="button" class="btn small" id="ics-copy">Copy</button></div>
-    <p class="muted small">Google Calendar: Other calendars → + → From URL. Subscribed calendars refresh every few hours. <button type="button" class="btn small ghost" id="ics-reset">Make a new link</button> (the old one stops working)</p>`;
+    <p class="muted small">Google Calendar: Other calendars → + → From URL. Subscribed calendars refresh every few hours. <button type="button" class="btn small btn-quiet" id="ics-reset">Make a new link</button> (the old one stops working)</p>`;
   $('#ics-copy').onclick = () => copyText($('#ics-url').value);
   $('#ics-reset').onclick = async () => { if (!confirm('Make a new link? Calendars subscribed to the old one will stop updating.')) return; await post('api/board/ics'); showCalendarLink(google); };
   $('#bs-close').onclick = () => $('#board-side').close();
@@ -3142,7 +3143,7 @@ async function loadChannels() {
       <div class="actions"></div>
       <p>${esc(c.detail)}</p>${c.error ? lastError(c.error) : ''}`;
     if (c.id === 'webpush') {
-      const b = document.createElement('button'); b.className = 'btn small' + (mySub ? '' : ' primary'); b.type = 'button';
+      const b = document.createElement('button'); b.className = 'btn small' + (mySub ? '' : ' btn-primary'); b.type = 'button';
       b.textContent = mySub ? 'Turn off on this device' : 'Turn on for this device';
       b.onclick = async () => {
         b.disabled = true;
@@ -3174,9 +3175,9 @@ async function loadUpdate() {
     ${st.state === 'available' && st.commits?.length ? `<ul>${st.commits.map(c => `<li>${esc(c.subject)} <span class="muted small">${esc(c.date)}</span></li>`).join('')}</ul>` : ''}
     ${busy || st.state === 'failed' ? `<div class="log">${esc((st.log || '').split('\n').slice(-14).join('\n'))}</div>` : ''}
     <div class="row" style="flex-wrap:wrap">
-      ${st.state === 'available' ? '<button class="btn primary" data-u="update" type="button">Update now</button>' : ''}
+      ${st.state === 'available' ? '<button class="btn btn-primary" data-u="update" type="button">Update now</button>' : ''}
       <button class="btn" data-u="check" type="button" ${busy ? 'disabled' : ''}>${busy ? (st.state === 'checking' ? 'Checking…' : 'Updating…') : 'Check now'}</button>
-      ${st.can_rollback && !busy ? '<button class="btn ghost" data-u="rollback" type="button">Restore previous version</button>' : ''}
+      ${st.can_rollback && !busy ? '<button class="btn btn-quiet" data-u="rollback" type="button">Restore previous version</button>' : ''}
     </div>`;
   box.querySelectorAll('[data-u]').forEach(b => b.onclick = async () => {
     if (b.dataset.u !== 'check' && b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = b.dataset.u === 'update' ? 'Confirm: back up and update' : 'Confirm restore'; return; }
@@ -3200,6 +3201,12 @@ function fieldInput(f) {
   if (f.type === 'multi') {
     const on = (eff || '').split(',');
     return `<div class="checks" id="${id}">${Object.entries(f.options).map(([v, l]) => `<label><input type="checkbox" value="${esc(v)}" ${on.includes(v) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>`;
+  }
+  if (f.type === 'routes') { // 1.68.0: a kind of notification per row, a channel per column
+    const on = routesOf(eff, f.default), chs = Object.entries(f.options.channels);
+    return `<table class="routes" id="${id}"><thead><tr><th></th>${chs.map(([, l]) => `<th>${esc(t(l))}</th>`).join('')}</tr></thead><tbody>${
+      Object.entries(f.options.types).map(([ty, l]) => `<tr><th scope="row">${esc(t(l))}</th>${chs.map(([c, cl]) =>
+        `<td><input type="checkbox" data-type="${esc(ty)}" value="${esc(c)}" aria-label="${esc(t(l) + ' · ' + t(cl))}" ${(on[ty] || []).includes(c) ? 'checked' : ''}></td>`).join('')}</tr>`).join('')}</tbody></table>`;
   }
   if (f.type === 'sites') return `<div class="sites" data-for="${f.key}"><input id="${id}" type="hidden" value="${esc(siteList(f.value).join(','))}">
     <div class="site-add"><input type="text" class="no-i18n" data-site-new autocomplete="off" placeholder="${esc(t('Add a site: lemonde.fr or a full address'))}"><button type="button" class="btn" data-site-add>${esc(t('Add'))}</button></div>
@@ -3248,9 +3255,20 @@ function initSites(box) {
   txt.oninput = e => e.stopPropagation();
   draw();
 }
+/** 'approval=webpush;agent=' → {approval: ['webpush'], agent: []}; a type the value does not give takes the default's. */
+function routesOf(v, dflt = '') {
+  const parse = x => Object.fromEntries(String(x || '').split(';').map(p => p.split('=')).filter(p => p.length === 2 && p[0].trim()).map(([k, c]) => [k.trim(), c.split('+').map(s => s.trim()).filter(Boolean)]));
+  return { ...parse(dflt), ...parse(v) };
+}
+function routesString(f, on) { return Object.keys(f.options.types).map(ty => ty + '=' + Object.keys(f.options.channels).filter(c => (on[ty] || []).includes(c)).join('+')).join(';'); }
 function fieldValue(f) {
   const el = document.getElementById('set-' + f.key);
   if (f.type === 'bool') return el.checked ? '1' : '0';
+  if (f.type === 'routes') {
+    const on = {};
+    el.querySelectorAll('input[data-type]').forEach(i => { on[i.dataset.type] ??= []; if (i.checked) on[i.dataset.type].push(i.value); });
+    return routesString(f, on);
+  }
   if (f.type === 'multi') return [...el.querySelectorAll('input:checked')].map(i => i.value).join(',');
   return el.value.trim();
 }
@@ -3259,6 +3277,7 @@ function initialValue(f) {
   if (f.type === 'bool') return eff === '1' ? '1' : '0';
   if (f.type === 'multi') return (eff || '').split(',').filter(v => v && (!f.options || Object.prototype.hasOwnProperty.call(f.options, v))).join(','); // 'none' or a value not offered: not a change (audit U12)
   if (f.type === 'secret') return '';
+  if (f.type === 'routes') return routesString(f, routesOf(eff, f.default)); // the same table written the same way: not a change
   if (f.type === 'sites') return siteList(f.value).join(',');
   if (f.type === 'select') { // a value the list does not offer (set in the server's environment) shows as the list's choice: not an unsaved change (audit U12)
     const el = document.getElementById('set-' + f.key);
@@ -3659,8 +3678,8 @@ function sectionTabs(id, pick) {
 /** "Connect with Microsoft" under a mail group's Sign-in choice: Outlook / Microsoft 365 mail needs OAuth (XOAUTH2), not a password. */
 function msMailRow(purpose) {
   const r = document.createElement('div'); r.className = 'row wrap ms-mail'; r.dataset.purpose = purpose; r.hidden = true;
-  r.innerHTML = `<button class="btn primary" type="button" data-act="connect">Connect with Microsoft</button>
-    <button class="btn ghost danger" type="button" data-act="disconnect" hidden>Disconnect</button><span class="muted small"></span><div class="ms-error small"></div>`;
+  r.innerHTML = `<button class="btn btn-primary" type="button" data-act="connect">Connect with Microsoft</button>
+    <button class="btn btn-quiet danger" type="button" data-act="disconnect" hidden>Disconnect</button><span class="muted small"></span><div class="ms-error small"></div>`;
   r.querySelector('[data-act=connect]').onclick = async () => { try { location.href = (await post('api/microsoft/connect', { purpose })).url; } catch (e) { toast(e.message); } };
   r.querySelector('[data-act=disconnect]').onclick = async () => { try { showMicrosoft(await post('api/microsoft/disconnect', { purpose })); toast('Microsoft account disconnected.'); } catch (e) { toast(e.message); } };
   return r;
@@ -3926,20 +3945,20 @@ function mbRenderProviders() {
     let foot;
     if (p.connected) {
       const acc = mbAccountFor(p.id);
-      foot = `<span class="pok">✓ ${esc(t('Connected'))}</span>` + (acc ? `<button type="button" class="btn sm ghost" data-pmanage="${esc(p.id)}">${esc(t('Manage'))}</button>` : '');
+      foot = `<span class="pok">✓ ${esc(t('Connected'))}</span>` + (acc ? `<button type="button" class="btn sm btn-quiet" data-pmanage="${esc(p.id)}">${esc(t('Manage'))}</button>` : '');
     } else if (p.id === 'typesafe') { // reached by an address, not an account: the Decisions card holds it
-      foot = `<button type="button" class="btn sm primary" data-pdecision="1">${esc(t('Set the address'))}</button>`;
+      foot = `<button type="button" class="btn sm btn-primary" data-pdecision="1">${esc(t('Set the address'))}</button>`;
     } else if (p.id === 'nixtla') {
       foot = `<span class="muted small">${esc(t('Not available yet'))}</span>`;
     } else if (spec) {
       const label = p.auth === 'oauth' ? t('Sign in') : t('Connect');
-      foot = `<button type="button" class="btn sm primary" data-popen="${esc(p.id)}">${esc(label)}</button>`;
+      foot = `<button type="button" class="btn sm btn-primary" data-popen="${esc(p.id)}">${esc(label)}</button>`;
     } else {
       foot = `<button type="button" class="btn sm" data-pcustom="${esc(p.id)}">${esc(t('Connect'))}</button>`;
     }
     const form = spec ? `<form class="pconnect" data-pform="${esc(p.id)}" hidden>
         <input type="password" class="pkey" autocomplete="off" spellcheck="false" placeholder="${esc(t('API key'))}">
-        <div class="row wrap"><button type="submit" class="btn sm primary">${esc(t('Connect'))}</button>${spec.keys ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(spec.keys)}">${esc(t('Sign up'))}</a>` : ''}<span class="spacer"></span><button type="button" class="btn sm ghost pcancel">${esc(t('Cancel'))}</button></div>
+        <div class="row wrap"><button type="submit" class="btn sm btn-primary">${esc(t('Connect'))}</button>${spec.keys ? `<a class="btn sm btn-quiet" target="_blank" rel="noopener" href="${esc(spec.keys)}">${esc(t('Sign up'))}</a>` : ''}<span class="spacer"></span><button type="button" class="btn sm btn-quiet pcancel">${esc(t('Cancel'))}</button></div>
         <p class="pcstate muted small"></p>
       </form>` : '';
     return `<div class="mb-pcard${p.connected ? ' on' : ''}" data-pid="${esc(p.id)}">
@@ -4166,7 +4185,7 @@ function mbRenderStrip() {
       <p class="muted small">${esc(t('The assistant forecasts as soon as you give it figures. TimesFM (Google) and Chronos-2 (Amazon) are open time-series models that run on this server (install with --with-models). Until an address is set, a simple built-in method answers and says so.'))}</p>
       <div class="mb-strip-grid">
         <label>${esc(t('TimesFM service address'))}<input type="url"${set('TALIXIO_FORECAST_URL')} placeholder="${MB_TIMESFM_URL}" value="${esc(mbSetField('TALIXIO_FORECAST_URL').value)}"></label>
-        <div>${mbSetOn('forecast') ? `<button class="btn sm ghost" type="button" data-act="setoff" data-key="TALIXIO_FORECAST_URL">${esc(t('Use the built-in method'))}</button>` : `<button class="btn sm" type="button" data-act="seturl" data-key="TALIXIO_FORECAST_URL" data-url="${MB_TIMESFM_URL}">${esc(t('Use the TimesFM service of this stack'))}</button>`}</div>
+        <div>${mbSetOn('forecast') ? `<button class="btn sm btn-quiet" type="button" data-act="setoff" data-key="TALIXIO_FORECAST_URL">${esc(t('Use the built-in method'))}</button>` : `<button class="btn sm" type="button" data-act="seturl" data-key="TALIXIO_FORECAST_URL" data-url="${MB_TIMESFM_URL}">${esc(t('Use the TimesFM service of this stack'))}</button>`}</div>
       </div>`
       : `<h4>${esc(t('Decisions · choices and scores with probabilities'))}</h4>
       <p class="muted small">${esc(t('A model that answers typed questions (choice, score, yes/no) with probabilities, through POST /v1/systemone: Jev (TypeSafe’s cloud — your text goes there), or your own Kev / Rizzo Flow server. Nothing is sent until an address is set.'))}</p>
@@ -4174,7 +4193,7 @@ function mbRenderStrip() {
         <label>${esc(t('Decision model address'))}<input type="url"${set('TALIXIO_DECISION_URL')} placeholder="https://" value="${esc(mbSetField('TALIXIO_DECISION_URL').value)}"></label>
         <label>${esc(t('Decision model key'))}<input type="password" autocomplete="off"${set('TALIXIO_DECISION_KEY')} placeholder="${esc(sec('TALIXIO_DECISION_KEY') || t('none'))}"></label>
         <label>${esc(t('Decision model name'))}<input type="text"${set('TALIXIO_DECISION_MODEL')} placeholder="kev-latest" value="${esc(mbSetField('TALIXIO_DECISION_MODEL').value)}"></label>
-        <div>${mbSetOn('decision') ? `<button class="btn sm ghost" type="button" data-act="setoff" data-key="TALIXIO_DECISION_URL">${esc(t('Turn off decisions'))}</button>` : ''}</div>
+        <div>${mbSetOn('decision') ? `<button class="btn sm btn-quiet" type="button" data-act="setoff" data-key="TALIXIO_DECISION_URL">${esc(t('Turn off decisions'))}</button>` : ''}</div>
       </div>`;
   } else if (u === 'vision') {
     const on = mbSetVal('TALIXIO_VISION_INDEX') !== '0';
@@ -4189,7 +4208,7 @@ function mbRenderStrip() {
         <label>${esc(t('Vector size'))}<input type="number" min="0"${set('TALIXIO_EMBEDDINGS_DIMS')} placeholder="${esc(t('automatic'))}" value="${esc(mbSetField('TALIXIO_EMBEDDINGS_DIMS').value)}"></label>
         <div class="mb-strip-idx"><span class="small">${esc(ix ? t('Index: {done} of {total} passages', { done: ix.done, total: ix.total }) : '')}</span>
           <button class="btn sm" type="button" data-act="measure"${em && em.backend === 'off' ? ' disabled' : ''}>${esc(t('Measure on this server'))}</button> <span class="muted small" data-out></span></div>
-        ${em && em.backend !== 'off' ? `<button class="btn sm ghost" type="button" data-act="off">${esc(t('Turn off search by meaning'))}</button>` : `<span class="muted small">${esc(t('Search by meaning is off: search by words only. Choose a model in the table to turn it on.'))}</span>`}
+        ${em && em.backend !== 'off' ? `<button class="btn sm btn-quiet" type="button" data-act="off">${esc(t('Turn off search by meaning'))}</button>` : `<span class="muted small">${esc(t('Search by meaning is off: search by words only. Choose a model in the table to turn it on.'))}</span>`}
       </div>
       <p class="muted small">${esc(t('Empty = automatic (512 for models built for it: faster search, nearly the same quality). 0 = full size.'))}</p>
       ${em && !em.routed ? `<p class="muted small">${esc(t('Search by meaning is currently set in Settings; choosing a model in the table replaces that choice.'))}</p>` : ''}
@@ -4239,7 +4258,7 @@ function mbRenderRows() {
       return `<button data-m="${esc(mbId(m))}" data-prov="${esc(m.prov)}" data-u="${u.id}" class="${on ? 'on' : ''}"${ok ? '' : ' disabled'} title="${esc(why || t(u.label))}">${esc(mbLetter(u))}</button>`;
     }).join('');
     const cell = conn ? `<div class="assign">${btns}</div>`
-      : `<button class="btn sm primary" data-connect="${esc(m.prov)}">${esc(t('Connect'))}</button>`;
+      : `<button class="btn sm btn-primary" data-connect="${esc(m.prov)}">${esc(t('Connect'))}</button>`;
     const est = m.est ? '<span class="mb-est" title="' + esc(t('Estimated price')) + '">~</span>' : '';
     return `<tr class="${blocked ? 'blocked' : ''} ${conn ? '' : 'offrow'}">
       <td><div class="mname"><span class="flag">${p.flag}</span><span class="no-i18n">${esc(m.name)}${m.deprecated ? ' <span class="mb-dep" title="' + esc(t('Being retired')) + '">⚠</span>' : ''}<div class="prov muted small no-i18n">${esc(p.name)}${conn ? '' : ' · ' + t('not connected')}</div></span></div></td>
@@ -4363,7 +4382,7 @@ $('#setup-claude').onclick = claudeSignIn;
 async function loadTransfer() {
   const t = await api('api/transfer'), box = $('#transfer-state');
   const last = t.last_export ? `<p class="muted">${esc(window.t(t.last_export.final ? 'Last copy (final) on {date}' : 'Last copy on {date}', { date: fmtTime(t.last_export.ts) }))}${t.last_export.ok ? '' : ' · ' + esc(window.t('interrupted'))}</p>` : '';
-  box.innerHTML = (t.code_active ? `<p>${esc(window.t('A transfer code is active until {date}.', { date: fmtTime(t.code_expires) }))} <button class="btn small ghost danger" data-a="cancel" type="button">Cancel it</button></p>` : '') + last;
+  box.innerHTML = (t.code_active ? `<p>${esc(window.t('A transfer code is active until {date}.', { date: fmtTime(t.code_expires) }))} <button class="btn small btn-quiet danger" data-a="cancel" type="button">Cancel it</button></p>` : '') + last;
   box.querySelector('[data-a=cancel]')?.addEventListener('click', async () => { await post('api/transfer/cancel'); loadTransfer(); });
 }
 $('#transfer-code').onclick = async () => {
@@ -4382,7 +4401,7 @@ function renderPaused(p) {
   if (!p) return;
   el.innerHTML = p.reason === 'moved'
     ? `<b>${esc(t('This assistant has moved'))}</b> <span>${esc(t('to {url}. Here it no longer answers channels or runs routines.', { url: p.url || '?' }))}</span>`
-      + (p.url ? ` <a class="btn small primary" href="${esc(p.url)}">${esc(t('Open the new one'))}</a>` : '')
+      + (p.url ? ` <a class="btn small btn-primary" href="${esc(p.url)}">${esc(t('Open the new one'))}</a>` : '')
     : `<b>${esc(t('Copy from {url}', { url: p.url || '?' }))}</b> <span>${esc(t('Paused: no channels, no routines, so the two never answer the same messages.'))}</span> <button class="btn small" data-a="resume" type="button">Use this one</button>`;
   el.querySelector('[data-a=resume]')?.addEventListener('click', async e => {
     const b = e.currentTarget;
@@ -4482,8 +4501,8 @@ function mcpStat(x) {
 function mcpCard(x) {
   const head = `<div class="row"><b>${esc(x.name)}</b><span class="chip">${esc(t(x.kind))}</span>${x.sandbox ? `<span class="chip">${esc(t('sandboxed'))}</span>` : ''}${x.trust === 'all' ? `<span class="chip">${esc(t('trusted: no approval'))}</span>` : ''}
       ${mcpStat(x)}
-      ${x.auth === 'signed_in' ? `<span class="spacer"></span><span class="muted small">${esc(t('signed in'))} ${esc(x.signed_in_at || '')}</span><button type="button" class="btn small ghost" data-signout="${esc(x.name)}">${esc(t('Sign out'))}</button>`
-        : x.auth === 'needed' ? `<span class="spacer"></span><button type="button" class="btn small primary" data-signin="${esc(x.name)}">${esc(t('Sign in'))}</button>` : ''}</div>
+      ${x.auth === 'signed_in' ? `<span class="spacer"></span><span class="muted small">${esc(t('signed in'))} ${esc(x.signed_in_at || '')}</span><button type="button" class="btn small btn-quiet" data-signout="${esc(x.name)}">${esc(t('Sign out'))}</button>`
+        : x.auth === 'needed' ? `<span class="spacer"></span><button type="button" class="btn small btn-primary" data-signin="${esc(x.name)}">${esc(t('Sign in'))}</button>` : ''}</div>
     ${x.about ? `<p class="small mcp-about">${esc(x.about)}</p>` : ''}`;
   const foot = x.sandbox === false && x.kind === 'local' ? `<p class="muted small">${esc(t('Runs without the sandbox: it can read everything this server can.'))}</p>` : '';
   if (!x.tools.length) return `<div class="mcp-server ${x.error && x.auth !== 'needed' ? 'bad' : ''}">${head}
@@ -4543,7 +4562,7 @@ async function loadSiteApis(d) {
       <span class="muted small">${esc(t('{n} tool(s)', { n: x.endpoints.length }))} · ${esc(t('{n} run without asking', { n: x.endpoints.filter(e => e.reads).length }))}</span></div></summary>
     <div class="mcp-body"><ul class="sapi-eps">${x.endpoints.map(e => `<li><code class="no-i18n">${esc(e.method)} ${esc(e.path)}</code> <span class="small no-i18n">${esc(e.description)}</span>${e.reads ? '' : ` <span class="chip">${esc(t('asks first'))}</span>`}</li>`).join('')}</ul>
     ${['header', 'query'].includes(x.auth) ? `<div class="row wrap"><label for="sapi-key-${esc(x.name)}">${esc(t('API key'))}</label><input id="sapi-key-${esc(x.name)}" type="password" autocomplete="new-password" data-sapikey placeholder="${esc(x.has_key ? t('unchanged') : '')}">
-      <button type="button" class="btn small primary" data-sapisave>${esc(t('Save the key'))}</button></div>${x.help ? `<p class="muted small no-i18n">${esc(x.help)}</p>` : ''}` : ''}
+      <button type="button" class="btn small btn-primary" data-sapisave>${esc(t('Save the key'))}</button></div>${x.help ? `<p class="muted small no-i18n">${esc(x.help)}</p>` : ''}` : ''}
     ${x.auth === 'cookies' ? `<p class="muted small">${esc(t('It uses your login to this site in the assistant\'s browser. When it expires, the assistant tells you and asks you to log in again.'))}</p>` : ''}
     <div class="row"><span class="spacer"></span><button type="button" class="btn small danger" data-sapidel>${esc(t('Remove'))}</button></div></div></details>`).join('');
   $('#sapi-list').querySelectorAll('[data-sapi]').forEach(el => {
@@ -4678,11 +4697,11 @@ function renderStore(box, st) {
   const long = st.connectors.length > 8 || hasApps;
   const connItem = c => `<div class="row wrap store-item" data-id="${esc(c.id)}" data-cat="${esc(c.category || 'Other')}" data-name="${esc(c.name)}"><b class="no-i18n">${esc(c.name)}</b>
       <span class="muted small no-i18n">${esc(c.description || c.github || c.url)}</span><span class="spacer"></span>
-      ${c.installed ? `<span class="pill on">${esc(t('Installed'))}</span><button type="button" class="btn small ghost" data-conn-remove="${esc(c.installed)}">${esc(t('Uninstall'))}</button>`
+      ${c.installed ? `<span class="pill on">${esc(t('Installed'))}</span><button type="button" class="btn small btn-quiet" data-conn-remove="${esc(c.installed)}">${esc(t('Uninstall'))}</button>`
         : `<button type="button" class="btn small" data-conn-install>${esc(t('Install'))}</button>`}</div>`;
   const appItem = a => `<div class="row wrap store-item" data-aid="${esc(a.id)}" data-name="${esc(a.name)}"><b class="no-i18n">${esc(a.icon || '🧩')} ${esc(a.name)}</b>
       <span class="muted small no-i18n">${esc(a.description || '')}</span><span class="spacer"></span>
-      ${a.installed ? `<a class="btn small ghost" href="#apps/${esc(a.installed)}">${esc(t('Open'))}</a>${a.update ? `<button type="button" class="btn small" data-app-install>${esc(t('Update'))}</button>` : ''}`
+      ${a.installed ? `<a class="btn small btn-quiet" href="#apps/${esc(a.installed)}">${esc(t('Open'))}</a>${a.update ? `<button type="button" class="btn small" data-app-install>${esc(t('Update'))}</button>` : ''}`
         : `<button type="button" class="btn small" data-app-install>${esc(t('Install'))}</button>`}</div>`;
   const rangeRow = id => `<div class="tabs alpha" id="${id}"><button type="button" class="tab" data-range="all">${esc(t('All'))}</button>`
     + STORE_RANGES.map(r => `<button type="button" class="tab" data-range="${r[0]}${r[1]}">${r[0].toUpperCase()}–${r[1].toUpperCase()}</button>`).join('') + '</div>';
@@ -4966,7 +4985,7 @@ async function loadAccCard() {
   const spaceName = id => id === 0 ? t('General') : (state.spaces.find(x => x.id === id)?.name || '#' + id);
   $('#acc-list').innerHTML = d.accounts.map(a => `<div class="acc-row"><span class="acc-name no-i18n">${esc(a.name)}</span><span class="muted small">${esc(t(a.label))}</span>
     <span class="muted small no-i18n">${a.spaces.length ? esc(t('Used by: {spaces}', { spaces: a.spaces.map(spaceName).join(', ') })) : esc(t('No space uses it yet.'))}</span>
-    <span class="spacer"></span><button class="btn ghost" type="button" data-acc="${esc(a.id)}">${esc(t('Edit'))}</button></div>`).join('');
+    <span class="spacer"></span><button class="btn btn-quiet" type="button" data-acc="${esc(a.id)}">${esc(t('Edit'))}</button></div>`).join('');
   $('#acc-list').querySelectorAll('[data-acc]').forEach(b => b.onclick = () => accEdit(d.accounts.find(a => a.id === b.dataset.acc)));
 }
 function accEdit(a) {
@@ -5053,7 +5072,7 @@ async function loadSkills() {
   if (!skills.length) { box.innerHTML = '<div class="placeholder">No skills yet. After multi-step tasks it writes down how it did them, so next time is faster and closer to what you want.</div>'; return; }
   for (const k of skills) {
     const el = document.createElement('div'); el.className = 'skill';
-    el.innerHTML = `<h4>${esc(k.name)}</h4><div class="actions"><button class="btn small" data-a="edit" type="button">Open</button><button class="btn small ghost" data-a="del" type="button">Delete</button></div>
+    el.innerHTML = `<h4>${esc(k.name)}</h4><div class="actions"><button class="btn small" data-a="edit" type="button">Open</button><button class="btn small btn-quiet" data-a="del" type="button">Delete</button></div>
       <p>${esc(k.description)}${k.used ? ` · used ${k.used}×` : ''}</p>`;
     el.querySelector('[data-a=edit]').onclick = async () => {
       const { content } = await api('api/skills/' + encodeURIComponent(k.name));
@@ -5078,7 +5097,7 @@ async function loadScripts() {
   if (!scripts.length) { box.innerHTML = '<div class="placeholder">No scripts yet. When it does the same mechanical work a second time, it saves the code as a script to reuse.</div>'; return; }
   for (const k of scripts) {
     const el = document.createElement('div'); el.className = 'skill';
-    el.innerHTML = `<h4>${esc(k.name)}</h4><div class="actions"><button class="btn small" data-a="edit" type="button">Open</button><button class="btn small ghost" data-a="del" type="button">Delete</button></div>
+    el.innerHTML = `<h4>${esc(k.name)}</h4><div class="actions"><button class="btn small" data-a="edit" type="button">Open</button><button class="btn small btn-quiet" data-a="del" type="button">Delete</button></div>
       <p>${esc(k.description)}${k.usage ? ` · <code>${esc(k.usage)}</code>` : ''}${k.used ? ` · used ${k.used}×` : ''}${k.approved ? '' : ' · <span class="muted">not approved yet</span>'}</p>`;
     el.querySelector('[data-a=edit]').onclick = async () => {
       const { content } = await api('api/scripts/' + encodeURIComponent(k.name));
@@ -5276,7 +5295,7 @@ async function libPrevFill() {
     + `<h3 class="no-i18n">${esc(f.name)}</h3>`
     + `<dl><dt>${esc(t('Type'))}</dt><dd>${esc(fileLabel(f))}</dd><dt>${esc(t('Size'))}</dt><dd>${esc(fmtSize(f.size))}</dd><dt>${esc(t('Modified'))}</dt><dd>${esc(fmtDayTime(f.changed || f.created))}</dd>`
     + (f.changed_by ? `<dt>${esc(t('By'))}</dt><dd class="no-i18n">${esc(f.changed_by)}</dd>` : '') + `<dt>${esc(t('Folder'))}</dt><dd class="no-i18n">${esc(f.folder)}</dd></dl>`
-    + `<div class="lib-prev-act"><button type="button" class="btn small primary" data-open>${esc(t('Open'))}</button><a class="btn small" href="${esc(fileUrl(f))}?download=1" download="${esc(f.name)}">${esc(t('Download'))}</a></div>`
+    + `<div class="lib-prev-act"><button type="button" class="btn small btn-primary" data-open>${esc(t('Open'))}</button><a class="btn small" href="${esc(fileUrl(f))}?download=1" download="${esc(f.name)}">${esc(t('Download'))}</a></div>`
     + (['text', 'office', 'pdf'].includes(f.kind) || f.note ? '<pre class="lib-prev-text" hidden></pre>' : '');
   box.querySelector('[data-open]').onclick = () => openFile(f.id);
   box.querySelector('img')?.addEventListener('error', e => e.target.replaceWith(Object.assign(document.createElement('span'), { className: 'ico big', textContent: fileLabel(f) })));
@@ -5475,7 +5494,7 @@ async function showLibRecent(hours = recentHours) {
   $('#recent-list').innerHTML = r.items.length ? r.items.map((x, i) => {
     const what = t(x.change === 'created' ? 'created by {who}' : x.change === 'changed' ? 'changed by {who}' : x.change === 'moved' ? 'moved by {who}' : x.change === 'renamed' ? 'renamed by {who}' : 'restored by {who}', { who: t(RECENT_BY[x.changed_by] || x.changed_by) });
     return `<div class="trash-item recent-item${x.unseen ? ' unseen' : ''}">${CITE_SVG}<a href="#file/${x.id}" data-open="${i}"><b>${x.unseen ? '<span class="dot" title="' + esc(t('not opened since')) + '"></span>' : ''}${esc(x.name)}</b></a>
-      <span class="row">${x.unseen ? `<button class="btn small" type="button" data-ack="${x.id}" title="${esc(t('Mark this change as seen'))}">${esc(t('Acknowledge'))}</button>` : ''}<button class="btn small ghost" type="button" data-mute="${esc(x.folder)}" title="${esc(t('Notifications for this folder'))}">${esc(t(muted.has(x.folder) ? 'Notify again' : 'Stop notifying'))}</button></span>
+      <span class="row">${x.unseen ? `<button class="btn small" type="button" data-ack="${x.id}" title="${esc(t('Mark this change as seen'))}">${esc(t('Acknowledge'))}</button>` : ''}<button class="btn small btn-quiet" type="button" data-mute="${esc(x.folder)}" title="${esc(t('Notifications for this folder'))}">${esc(t(muted.has(x.folder) ? 'Notify again' : 'Stop notifying'))}</button></span>
       <span class="muted small">${esc(x.folder)} · ${esc(what)} · ${esc(fmtTime(x.changed))}</span></div>`;
   }).join('') : `<p class="muted">${esc(t('Nothing created or changed in that time.'))}</p>`;
   $('#recent-list').querySelectorAll('[data-open]').forEach(a => a.onclick = e => { e.preventDefault(); d.close(); openCited(r.items[+a.dataset.open].id); });
@@ -5508,11 +5527,11 @@ function shareLine(s, opts = {}) {
       <span class="pill ${s.state === 'active' ? 'on' : 'off'}">${esc(SHARE_STATE[s.state] || s.state)}</span></div>
       <div class="muted small"><span>${esc(until)}</span> · <span>${esc(seen)}</span>${s.password ? ` · <span>${esc(t('password'))}</span>` : ''}${s.download ? '' : ` · <span>${esc(t('view only'))}</span>`}${s.created_by === 'assistant' ? ` · <span>${esc(t('made by the assistant'))}</span>` : ''}</div>
       <div class="sl-log" hidden></div></div>
-    <div class="sl-acts">${s.state === 'active' ? `<button class="btn small primary" data-a="copy" type="button">Copy link</button>
+    <div class="sl-acts">${s.state === 'active' ? `<button class="btn small btn-primary" data-a="copy" type="button">Copy link</button>
       <a class="btn small" data-a="mail" href="mailto:?subject=${encodeURIComponent(s.name)}&body=${encodeURIComponent((s.message ? s.message + '\n\n' : '') + s.url)}">Email</a>
       <button class="btn small" data-a="extend" type="button" title="30 more days from today">+30 days</button>` : ''}
-      <button class="btn small ghost" data-a="log" type="button">Who opened it</button>
-      ${s.state === 'active' ? '<button class="btn small ghost danger" data-a="revoke" type="button">Revoke</button>' : ''}</div>`;
+      <button class="btn small btn-quiet" data-a="log" type="button">Who opened it</button>
+      ${s.state === 'active' ? '<button class="btn small btn-quiet danger" data-a="revoke" type="button">Revoke</button>' : ''}</div>`;
   const q = a => el.querySelector(`[data-a=${a}]`);
   q('copy')?.addEventListener('click', () => copyText(s.url));
   q('extend')?.addEventListener('click', async () => { try { await post(`api/shares/${s.id}`, { days: 30 }); toast('Extended by 30 days from today.'); opts.refresh?.(); } catch (e) { toast(e.message); } });
@@ -5537,8 +5556,9 @@ function shareLevel(level) {
   const note = $('#sh-level'), days = $('#sh-days');
   note.hidden = level === 'internal'; note.className = 'sh-level ' + level;
   note.innerHTML = level === 'secret' ? SHIELD_SVG + '<span>Secret space: nothing from it can be shared outside.</span>'
-    : level === 'confidential' ? SHIELD_SVG + '<span>Confidential space: a password is required, and the link ends within 30 days.</span>' : '';
+    : level === 'confidential' ? SHIELD_SVG + '<span>Confidential space: a password of at least 10 characters is required, and the link ends within 30 days.</span>' : '';
   $('#sh-password').required = level === 'confidential';
+  $('#sh-password').minLength = level === 'confidential' ? 10 : 4;
   $('#sh-password').placeholder = level === 'confidential' ? 'Required' : 'Optional';
   for (const o of days.options) o.hidden = level !== 'internal' && (o.value === '0' || +o.value > 30);
   if (level !== 'internal' && (days.value === '0' || +days.value > 30)) days.value = '7';
@@ -5662,8 +5682,8 @@ function fileRow(f, sub, keepCols = false) {
   el.innerHTML = (cols ? `<span class="c-pick"><input type="checkbox" class="pick" aria-label="${esc(t('Select {name}', { name: f.name }))}"></span>` : '')
     + `<span class="ico">${ico}</span><span class="name"><b>${esc(f.name)}</b><span class="${sub ? 'snippet' : ''}">${sub ? esc(sub) : `${fmtSize(f.size)} · ${fmtDate(f.changed || f.created)}${f.duration ? ' · ' + Math.round(f.duration / 60) + ' min' : ''}`}</span></span>`
     + (cols ? `<span class="c-type">${esc(label)}</span><span class="c-size">${esc(fmtSize(f.size))}</span><span class="c-mod" title="${esc(fmtDayTime(f.changed || f.created))}">${esc(fmtDate(f.changed || f.created))}</span><span class="c-by no-i18n">${esc(who)}</span>` : '')
-    + `<span class="row-end">${status}${lib.shared?.files?.includes(f.id) ? `<span class="shared-mark" title="${esc(t('Shared by link'))}">${LINK_SVG}</span>` : ''}<a class="btn ghost icon dl" href="api/files/${f.id}/file/${encodeURIComponent(f.name)}?download=1" download="${esc(f.name)}" aria-label="Download ${esc(f.name)}" title="Download">${DL_SVG}</a>`
-    + (lib.readonly ? '' : `<button type="button" class="btn ghost icon kebab" aria-label="${esc(t('Actions'))}" aria-haspopup="menu" title="${esc(t('Actions'))}">${KEBAB_SVG}</button>`) + `</span>`;
+    + `<span class="row-end">${status}${lib.shared?.files?.includes(f.id) ? `<span class="shared-mark" title="${esc(t('Shared by link'))}">${LINK_SVG}</span>` : ''}<a class="btn btn-quiet icon dl" href="api/files/${f.id}/file/${encodeURIComponent(f.name)}?download=1" download="${esc(f.name)}" aria-label="Download ${esc(f.name)}" title="Download">${DL_SVG}</a>`
+    + (lib.readonly ? '' : `<button type="button" class="btn btn-quiet icon kebab" aria-label="${esc(t('Actions'))}" aria-haspopup="menu" title="${esc(t('Actions'))}">${KEBAB_SVG}</button>`) + `</span>`;
   el.querySelector('.dl').onclick = e => e.stopPropagation();
   el.querySelector('.kebab')?.addEventListener('click', e => { e.stopPropagation(); libFileMenu(e.currentTarget, f); });
   const sg = f.suggestion;
@@ -5672,7 +5692,7 @@ function fileRow(f, sub, keepCols = false) {
     const box = document.createElement('div'); box.className = 'suggest-file';
     box.innerHTML = `<span class="muted small" title="${esc(sg.why || '')}">${sg.by === 'similar' ? 'Like your other documents' : 'Suggested'}${sg.confidence === 'high' ? '' : ' (not sure)'}: </span>`
       + `<b class="small">→ ${esc(target.replace(/\/$/, ''))}</b>`
-      + `<span class="acts"><button class="btn small primary" data-s="ok" type="button">File it</button><button class="btn small" data-s="edit" type="button">Change…</button><button class="btn small ghost" data-s="no" type="button" aria-label="Dismiss" title="Leave it here">✕</button></span>`;
+      + `<span class="acts"><button class="btn small btn-primary" data-s="ok" type="button">File it</button><button class="btn small" data-s="edit" type="button">Change…</button><button class="btn small btn-quiet" data-s="no" type="button" aria-label="Dismiss" title="Leave it here">✕</button></span>`;
     box.onclick = e => e.stopPropagation();
     box.querySelector('[data-s=ok]').onclick = async () => { try { await post(`api/files/${f.id}/file-it`); toast(`Filed in ${sg.folder}`); loadLibrary(); } catch (e) { toast(e.message); } };
     box.querySelector('[data-s=no]').onclick = async () => { try { await post(`api/files/${f.id}/dismiss`); loadLibrary(); } catch (e) { toast(e.message); } };
@@ -5763,7 +5783,7 @@ function renderList(list) {
     el.innerHTML = `<span class="c-pick"><input type="checkbox" class="pick" aria-label="${esc(window.t('Select'))}"></span><span class="ico folder">${FOLDER_SVG}</span><span class="name"><b>${esc(t.name)}</b><span>${t.total} file${t.total === 1 ? '' : 's'}</span></span>`
       + `<span class="c-type">${esc(window.t('Folder'))}</span><span class="c-size">${esc(t.total === 1 ? window.t('1 file') : window.t('{n} files', { n: t.total }))}</span><span class="c-mod">${t.changed ? esc(fmtDate(t.changed)) : ''}</span><span class="c-by"></span>`
       + `<span class="row-end">${lib.shared?.folders?.includes(t.path) ? `<span class="shared-mark" title="${esc(window.t('Shared by link'))}">${LINK_SVG}</span>` : ''}`
-      + (lib.readonly ? '' : `<button type="button" class="btn ghost icon kebab" aria-label="${esc(window.t('Actions'))}" aria-haspopup="menu" title="${esc(window.t('Actions'))}">${KEBAB_SVG}</button>`) + `</span>`;
+      + (lib.readonly ? '' : `<button type="button" class="btn btn-quiet icon kebab" aria-label="${esc(window.t('Actions'))}" aria-haspopup="menu" title="${esc(window.t('Actions'))}">${KEBAB_SVG}</button>`) + `</span>`;
     el.dataset.path = t.path; el.dataset.total = t.total;
     const fcb = el.querySelector('.pick'); fcb.checked = lib.pickedF.has(t.path);
     fcb.onclick = e => { e.stopPropagation(); fcb.checked ? lib.pickedF.add(t.path) : lib.pickedF.delete(t.path); libSelUpdate(); };
@@ -5779,7 +5799,7 @@ function renderList(list) {
   const ready = files.filter(f => f.suggestion);
   if (lib.folder === '/Inbox' && ready.length > 1) {
     const bar = document.createElement('div'); bar.className = 'suggest-bar';
-    bar.innerHTML = `<span>${ready.length} documents have a suggested place.</span><button class="btn small primary" type="button">File them all</button>`;
+    bar.innerHTML = `<span>${ready.length} documents have a suggested place.</span><button class="btn small btn-primary" type="button">File them all</button>`;
     bar.querySelector('button').onclick = async () => { try { const r = await post('api/library/file-all'); toast(`${r.filed} documents filed`); loadLibrary(); } catch (e) { toast(e.message); } };
     box.append(bar);
   }
@@ -5825,7 +5845,7 @@ function libPanelFill() {
     + `<div class="lib-pop-sec"><b>${esc(t('Type'))}</b><div class="lib-opts">${opt('kind', LIB_KINDS, lib.filter.kind)}</div></div>`
     + `<div class="lib-pop-sec"><b>${esc(t('Modified'))}</b><div class="lib-opts">${opt('when', LIB_WHEN, lib.filter.when)}</div></div>`
     + `<div class="lib-pop-sec"><b>${esc(t('State'))}</b><div class="lib-opts">${opt('state', LIB_STATE, lib.filter.state)}</div></div>`
-    + `<div class="lib-pop-foot"><button type="button" class="btn small ghost" data-clear${libFilterCount() ? '' : ' disabled'}>${esc(t('Clear the filters'))}</button><span class="spacer"></span><button type="button" class="btn small primary" data-close>${esc(shown === 1 ? t('Show 1 file') : t('Show {n} files', { n: shown }))}</button></div>`;
+    + `<div class="lib-pop-foot"><button type="button" class="btn small btn-quiet" data-clear${libFilterCount() ? '' : ' disabled'}>${esc(t('Clear the filters'))}</button><span class="spacer"></span><button type="button" class="btn small btn-primary" data-close>${esc(shown === 1 ? t('Show 1 file') : t('Show {n} files', { n: shown }))}</button></div>`;
   libPanel.querySelectorAll('[data-view]').forEach(b => b.onclick = () => libSetView(b.dataset.view));
   libPanel.querySelectorAll('[data-flat]').forEach(b => b.onclick = () => { lib.flat = b.dataset.flat === '1'; loadLibrary().then(libPanelFill).catch(e => toast(e.message)); });
   libPanel.querySelectorAll('[data-sortk]').forEach(b => b.onclick = () => libSortBy(b.dataset.sortk, lib.sort.k === b.dataset.sortk ? -lib.sort.d : 1));
@@ -6051,7 +6071,7 @@ async function openFile(id, opts = {}) {
   if (paged) html += `<div data-pane="pages">${pagesHtml()}</div>`;
   if (rendered) html += `<iframe id="viewer-frame" class="doc-frame" data-pane="view" title="${esc(f.name)}" sandbox="${FRAME_SANDBOX} allow-scripts" referrerpolicy="no-referrer"></iframe>`;
   const wysiwyg = editable && /\.(md|markdown)$/i.test(f.name);
-  if (editable) html += `<div id="viewer-edit-box" class="viewer-edit" data-pane="edit" ${rendered ? 'hidden' : ''}>${wysiwyg ? '<div id="viewer-rte"></div>' : `<textarea id="viewer-editor" class="editor" spellcheck="true" aria-label="Content">${esc(d.text)}</textarea>`}<div class="row"><button id="viewer-save" class="btn primary" type="button">Save</button><span id="viewer-state" class="muted small"></span><span class="spacer"></span>${wysiwyg ? '<button id="viewer-src" class="btn small ghost" type="button" aria-pressed="false" title="Edit the Markdown source">Markdown</button>' : ''}<button id="viewer-full" class="btn small ghost" type="button" aria-pressed="false" title="Full screen (Esc to leave)">Full screen</button></div></div>`;
+  if (editable) html += `<div id="viewer-edit-box" class="viewer-edit" data-pane="edit" ${rendered ? 'hidden' : ''}>${wysiwyg ? '<div id="viewer-rte"></div>' : `<textarea id="viewer-editor" class="editor" spellcheck="true" aria-label="Content">${esc(d.text)}</textarea>`}<div class="row"><button id="viewer-save" class="btn btn-primary" type="button">Save</button><span id="viewer-state" class="muted small"></span><span class="spacer"></span>${wysiwyg ? '<button id="viewer-src" class="btn small btn-quiet" type="button" aria-pressed="false" title="Edit the Markdown source">Markdown</button>' : ''}<button id="viewer-full" class="btn small btn-quiet" type="button" aria-pressed="false" title="Full screen (Esc to leave)">Full screen</button></div></div>`;
   html += '<details id="viewer-versions" class="versions" hidden></details>';
   if (hasText) html += `<pre class="extracted" data-pane="text" hidden>${esc(d.text)}${d.truncated ? '\n…' : ''}</pre>`;
   if (!rendered) {
@@ -6212,7 +6232,7 @@ async function loadMail() {
         <div class="mail-acts"><select aria-label="Group">${Object.entries(MAIL_LABELS).map(([v, l]) => `<option value="${v}"${v === m.label ? ' selected' : ''}>${l}</option>`).join('')}</select>
           ${m.label === 'reply' && m.status !== 'done' ? '<button class="btn small" data-a="draft" type="button">Prepare a reply</button>' : ''}
           ${m.status !== 'done' && m.label !== 'low' ? '<button class="btn small" data-a="task" type="button" title="Make it a task on the board">→ Task</button>' : ''}
-          <button class="btn small ${m.status === 'done' ? '' : 'primary'}" data-a="${m.status === 'done' ? 'open' : 'done'}" type="button">${m.status === 'done' ? 'Reopen' : 'Done'}</button></div>`;
+          <button class="btn small ${m.status === 'done' ? '' : 'btn-primary'}" data-a="${m.status === 'done' ? 'open' : 'done'}" type="button">${m.status === 'done' ? 'Reopen' : 'Done'}</button></div>`;
       el.querySelector('select').onchange = async e => { try { await post(`api/mail/${m.uid}/label`, { label: e.target.value }); toast('Moved: it will remember.'); loadMail(); } catch (err) { toast(err.message); } };
       el.querySelector('[data-a=done], [data-a=open]').onclick = async e => { try { await post(`api/mail/${m.uid}/${e.currentTarget.dataset.a}`); loadMail(); } catch (err) { toast(err.message); } };
       el.querySelector('[data-a=task]')?.addEventListener('click', () => openCard(null, { space: state.space, title: m.subject, due_date: m.due || '',
@@ -6252,14 +6272,14 @@ $('#people-new').onclick = () => showPerson({ contact: { id: 0, name: '', email:
 async function openPerson(id) { try { showPerson(await api(`api/contacts/${id}`)); } catch (e) { toast(e.message); } }
 function showPerson(p) {
   const c = p.contact, box = $('#person'); box.hidden = false;
-  box.innerHTML = `<div class="row"><h3>${esc(c.name || 'New contact')}</h3><span class="spacer"></span><button class="btn ghost icon" data-a="close" type="button" aria-label="Close">✕</button></div>
+  box.innerHTML = `<div class="row"><h3>${esc(c.name || 'New contact')}</h3><span class="spacer"></span><button class="btn btn-quiet icon" data-a="close" type="button" aria-label="Close">✕</button></div>
     <form class="fields person-form">
       <label>Name<input name="name" value="${esc(c.name)}" required></label>
       <label>Email<input name="email" type="email" value="${esc(c.email)}"></label>
       <label>Phone<input name="phone" value="${esc(c.phone)}"></label>
       <label>Company<input name="org" value="${esc(c.org)}"></label>
       <label>What you know<textarea name="notes" rows="5">${esc(c.notes)}</textarea></label>
-      <div class="row wrap"><button class="btn primary small" type="submit">Save</button>${c.id ? '<button class="btn small" data-a="ask" type="button">Ask about this person</button><span class="spacer"></span><button class="btn ghost danger small" data-a="delete" type="button">Delete</button>' : ''}</div>
+      <div class="row wrap"><button class="btn btn-primary small" type="submit">Save</button>${c.id ? '<button class="btn small" data-a="ask" type="button">Ask about this person</button><span class="spacer"></span><button class="btn btn-quiet danger small" data-a="delete" type="button">Delete</button>' : ''}</div>
     </form>
     ${p.emails.length ? `<h4>Recent emails</h4><ul class="plain">${p.emails.map(m => `<li><span class="muted small">${fmtDate(m.ts)}</span> ${esc(m.subject)} <span class="chip">${MAIL_LABELS[m.label] || m.label}</span></li>`).join('')}</ul>` : ''}
     ${p.documents.length ? `<h4>In your documents</h4><ul class="plain">${p.documents.map(d => `<li>${md(`[${d.name.replace(/[\[\]]/g, '')}${d.page ? ' p. ' + d.page : ''}](/files/${d.id}${d.page ? '#p' + d.page : ''})`)}</li>`).join('')}</ul>` : ''}
@@ -6397,9 +6417,9 @@ async function loadApps() {
       <span class="muted small">${esc(a.description || '')}</span>
       <span class="small muted no-i18n">${esc(spaceOf(a.space))}${a.status === 'pending' ? ` · <span class="app-pending">${esc(t('Waiting for approval'))}</span>` : ''}</span></a>`).join('')}</div>`
     : `<div class="empty"><p>No apps yet. Ask the assistant: “With what you know about me, could you suggest several apps you could build and add to the Apps menu?”</p></div>`)
-    + (ex.length ? `<h3 class="apps-ex-title">Examples</h3><div class="row wrap">${ex.map(e => `<button type="button" class="btn ghost" data-ex="${esc(e.key)}" title="${esc(e.description)}"><span aria-hidden="true">${esc(e.icon)}</span> <span>${esc(e.name)}</span></button>`).join('')}</div>` : '')
+    + (ex.length ? `<h3 class="apps-ex-title">Examples</h3><div class="row wrap">${ex.map(e => `<button type="button" class="btn btn-quiet" data-ex="${esc(e.key)}" title="${esc(e.description)}"><span aria-hidden="true">${esc(e.icon)}</span> <span>${esc(e.name)}</span></button>`).join('')}</div>` : '')
     + `<p class="row wrap"><button type="button" class="btn small" id="apps-ask">Ask the assistant for app ideas</button>
-      <label class="btn small ghost">Add an app from a file<input type="file" id="apps-import" accept=".json,application/json" hidden></label></p>`;
+      <label class="btn small btn-quiet">Add an app from a file<input type="file" id="apps-import" accept=".json,application/json" hidden></label></p>`;
   storeApps(box, sp);
   $('#apps-import').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -6422,8 +6442,8 @@ async function storeApps(box, sp) {
   el.innerHTML = `<h3>${esc(t('From the store'))}</h3><p class="muted small">${esc(t('Apps the server’s admin approved. An app you install still waits for your approval before it gets any data.'))}</p>`
     + (st.apps.length ? `<div class="store-items">${st.apps.map(a => `<div class="card store-item" data-id="${esc(a.id)}">
         <div class="row"><span class="app-icon">${esc(a.icon || '🧩')}</span><b class="no-i18n">${esc(a.name)}</b><span class="spacer"></span>
-          ${a.installed ? `<a class="btn small" href="#apps/${a.installed}">${esc(t('Open'))}</a>${a.update ? `<button type="button" class="btn small primary" data-store-install>${esc(t('Update'))}</button>` : ''}<button type="button" class="btn small ghost" data-store-remove="${a.installed}">${esc(t('Uninstall'))}</button>`
-            : `<button type="button" class="btn small primary" data-store-install>${esc(t('Install'))}</button>`}</div>
+          ${a.installed ? `<a class="btn small" href="#apps/${a.installed}">${esc(t('Open'))}</a>${a.update ? `<button type="button" class="btn small btn-primary" data-store-install>${esc(t('Update'))}</button>` : ''}<button type="button" class="btn small btn-quiet" data-store-remove="${a.installed}">${esc(t('Uninstall'))}</button>`
+            : `<button type="button" class="btn small btn-primary" data-store-install>${esc(t('Install'))}</button>`}</div>
         <span class="muted small no-i18n">${esc(a.description || '')}</span>
         ${a.connectors?.length ? `<span class="small muted">${esc(t('Uses: {list}', { list: a.connectors.join(', ') }))}</span>` : ''}</div>`).join('')}</div>`
       : `<p class="muted">${esc(t('The store has no app yet.'))}</p>`);
@@ -6458,12 +6478,12 @@ async function openApp(id) {
     folder: () => t('the files of the folder {a}', { a: s.folder }), search: () => t('a search in the folder {a}', { a: s.folder }),
     mcp: () => t('the tool {a} of the connector {b}', { a: s.tool, b: s.server }), calendar: () => t('your calendar, {a} days ahead', { a: s.days }),
     contacts: () => t('your contacts'), tasks: () => t('the tasks of this space') }[s.type] || (() => s.type))();
-  box.innerHTML = `<div class="row wrap app-bar"><a class="btn small ghost" href="#apps">← Apps</a>
+  box.innerHTML = `<div class="row wrap app-bar"><a class="btn small btn-quiet" href="#apps">← Apps</a>
       <h3 class="no-i18n">${esc(app.icon || '🧩')} ${esc(app.name)}</h3><span class="grow"></span>
-      <button type="button" class="btn small ghost" id="app-share">Share</button>
-      <button type="button" class="btn small ghost" id="app-to-store">Submit to the store</button>
-      <button type="button" class="btn small ghost" id="app-edit">Change in the chat</button>
-      <button type="button" class="btn small ghost danger" id="app-del">Delete</button></div>
+      <button type="button" class="btn small btn-quiet" id="app-share">Share</button>
+      <button type="button" class="btn small btn-quiet" id="app-to-store">Submit to the store</button>
+      <button type="button" class="btn small btn-quiet" id="app-edit">Change in the chat</button>
+      <button type="button" class="btn small btn-quiet danger" id="app-del">Delete</button></div>
     <div class="card app-review" id="app-share-box" hidden></div>
     ${appNeeds(app, needs)}
     ${pending ? `<div class="card app-review"><p><b>This app waits for your approval.</b> It gets no data until you approve it. It reads:</p>
@@ -6521,7 +6541,7 @@ function appShare(app, el, storeOnly = false) {
   el.innerHTML = storeOnly ? `<div id="app-store-send"></div><p class="small" id="app-share-say" role="status"></p>` : `<p class="small">${esc(t('Shares the app’s code and what it reads, never its data, its saved state or a key. The other side approves it before it gets any data, and installs the connectors it uses with its own account.'))}</p>
     ${list.length ? `<form class="row wrap" id="app-send"><select id="app-send-to" aria-label="${esc(t('Send to'))}">${list.map(a => `<option value="${esc(a.id)}" class="no-i18n">${esc(a.name)}</option>`).join('')}</select>
       <button class="btn small">Copy to this assistant</button></form>` : ''}
-    <p class="row wrap"><button type="button" class="btn small ghost" id="app-dl">Download it as a file</button>
+    <p class="row wrap"><button type="button" class="btn small btn-quiet" id="app-dl">Download it as a file</button>
       <span class="muted small">${esc(t('To give it to anyone: they add it with “Add an app from a file” in their Apps.'))}</span></p>
     <div id="app-store-send"></div>
     <p class="small" id="app-share-say" role="status"></p>`;
@@ -6676,12 +6696,12 @@ function plRenderAuto() {
     </section>
     <div class="pl-two">
       <section class="pl-card"><h5>${esc(t('Your priorities, most important first'))}</h5>
-        <div class="pl-dict"><textarea id="pa-pr" rows="5" class="no-i18n" placeholder="${esc(t('One per line: e.g. client deliveries before internal tools'))}">${esc((a.priorities || []).join('\n'))}</textarea><button type="button" class="btn ghost icon dictate-btn" data-dictate-for="pa-pr" aria-label="${esc(t('Dictate'))}" title="${esc(t('Dictate: speak and I type it here'))}">🎙️</button></div></section>
+        <div class="pl-dict"><textarea id="pa-pr" rows="5" class="no-i18n" placeholder="${esc(t('One per line: e.g. client deliveries before internal tools'))}">${esc((a.priorities || []).join('\n'))}</textarea><button type="button" class="btn btn-quiet icon dictate-btn" data-dictate-for="pa-pr" aria-label="${esc(t('Dictate'))}" title="${esc(t('Dictate: speak and I type it here'))}">🎙️</button></div></section>
       <section class="pl-card"><h5>${esc(t('Standing rules'))}</h5>
-        <div class="pl-dict"><textarea id="pa-ru" rows="5" class="no-i18n" placeholder="${esc(t('One lasting preference per line: e.g. never touch billing without asking me'))}">${esc((a.rules || []).join('\n'))}</textarea><button type="button" class="btn ghost icon dictate-btn" data-dictate-for="pa-ru" aria-label="${esc(t('Dictate'))}" title="${esc(t('Dictate: speak and I type it here'))}">🎙️</button></div>
+        <div class="pl-dict"><textarea id="pa-ru" rows="5" class="no-i18n" placeholder="${esc(t('One lasting preference per line: e.g. never touch billing without asking me'))}">${esc((a.rules || []).join('\n'))}</textarea><button type="button" class="btn btn-quiet icon dictate-btn" data-dictate-for="pa-ru" aria-label="${esc(t('Dictate'))}" title="${esc(t('Dictate: speak and I type it here'))}">🎙️</button></div>
         <p class="muted small">${esc(t('The assistant follows these when it answers, and adds the ones you tell it in the chat.'))}</p></section>
     </div>
-    <div class="row"><button type="button" class="btn primary" data-auto-save>${esc(t('Save'))}</button></div>
+    <div class="row"><button type="button" class="btn btn-primary" data-auto-save>${esc(t('Save'))}</button></div>
     ${a.recent?.length ? `<section class="pl-card"><h5>${esc(t('Its latest answers'))}</h5><div class="pl-rec">${a.recent.map(p => `<div class="pl-rw"><span class="pilot-dot pstate-${p.hit === undefined ? 'idle' : p.hit ? 'active' : 'error'}"></span>
       <div><div class="pl-n no-i18n">${esc(p.name)} · ${esc(p.level)} · ${Math.round(p.confidence * 100)}%</div><div class="pl-s no-i18n">${esc(plClip(p.answer, 70))} — <span>${esc(p.action === 'sent' ? t('sent') : t('proposed'))}${p.hit === undefined ? '' : ' · ' + esc(p.hit ? t('right') : t('wrong'))}</span></div></div>
       <div class="pl-r">${p.action === 'sent' && p.hit === undefined ? `<button type="button" class="btn small" data-verdict="1" data-did="${esc(p.id)}">✓</button> <button type="button" class="btn small danger" data-verdict="0" data-did="${esc(p.id)}">✗</button>` : esc(pilotAgo(p.ts))}</div></div>`).join('')}</div></section>` : ''}`;
@@ -6800,7 +6820,7 @@ function abWire() {
   // 1.48.0: one command does it all, with a code that works once
   $('#ab-cmd-get').onclick = async () => {
     try {
-      const r = await post('api/agents/install-code', { machine: $('#ab-machine').value.trim(), listener: $('#ab-listen').checked, roots: $('#ab-roots').value.trim(), auto: $('#ab-noask').checked });
+      const r = await post('api/agents/install-code', { machine: $('#ab-machine').value.trim(), listener: $('#ab-listen').checked, roots: $('#ab-roots').value.trim(), auto: $('#ab-noask').checked, unauto: $('#ab-unauto').checked });
       $('#ab-cmd').textContent = r.command; $('#ab-cmd-box').hidden = false; $('#ab-cmd-listen').hidden = !$('#ab-listen').checked;
     } catch (e) { toast(e.message); }
   };
@@ -6883,8 +6903,8 @@ function abKnowRender() {
   const projects = (k.projects || []).map(p => `<div class="ab-kproj${p.exclude ? ' off' : ''}">
       <div class="ab-kproj-head"><b class="no-i18n">${esc(p.title)}</b> <span class="muted small no-i18n">${esc(p.machine)} · ${esc(p.cwd)}</span>
         <span class="muted small">${esc(t('{n} decisions', { n: p.decisions }))}</span>
-        <button type="button" class="btn ghost small" data-kact="exclude" data-key="${esc(p.key)}" data-on="${p.exclude ? '0' : '1'}">${esc(p.exclude ? t('Learn again') : t('Stop learning'))}</button>
-        <button type="button" class="btn ghost small" data-kact="forget" data-key="${esc(p.key)}">${esc(t('Forget'))}</button></div>
+        <button type="button" class="btn btn-quiet small" data-kact="exclude" data-key="${esc(p.key)}" data-on="${p.exclude ? '0' : '1'}">${esc(p.exclude ? t('Learn again') : t('Stop learning'))}</button>
+        <button type="button" class="btn btn-quiet small" data-kact="forget" data-key="${esc(p.key)}">${esc(t('Forget'))}</button></div>
       ${p.exclude ? `<p class="muted small">${esc(t('Learning is off for this project: its sessions are not summarised and its decisions are not kept.'))}</p>`
         : p.dossier ? `<div class="ab-kdossier no-i18n">${esc(p.dossier)}</div><p class="muted small">${esc(t('Dossier of {date}', { date: day(p.dossier_at) }))}</p>`
         : `<p class="muted small">${esc(t('No dossier yet: it is written once a session of this project has been summarised.'))}</p>`}
@@ -6899,8 +6919,8 @@ function abKnowRender() {
       <details><summary class="small">${esc(t('From {n} of your answers', { n: (r.decisions || []).length }))}</summary><ul class="ab-kdec">${(r.decisions || []).map(d =>
         `<li><span class="muted small">${esc(day(d.ts))}</span><div class="ab-kq no-i18n">${esc(d.question.slice(-240))}</div><div class="ab-ka no-i18n">→ ${esc(d.answer)}</div></li>`).join('')}</ul></details>
       <div class="ab-krule-acts">${r.status === 'proposed' ? `<button type="button" class="btn small" data-kact="rule" data-act="confirm" data-id="${r.id}">${esc(t('Confirm'))}</button>` : ''}
-        <button type="button" class="btn ghost small" data-kact="rule" data-act="edit" data-id="${r.id}" data-text="${esc(r.text)}">${esc(t('Edit'))}</button>
-        <button type="button" class="btn ghost small" data-kact="rule" data-act="reject" data-id="${r.id}">${esc(r.status === 'confirmed' ? t('Stop applying') : t('Reject'))}</button></div></li>`;
+        <button type="button" class="btn btn-quiet small" data-kact="rule" data-act="edit" data-id="${r.id}" data-text="${esc(r.text)}">${esc(t('Edit'))}</button>
+        <button type="button" class="btn btn-quiet small" data-kact="rule" data-act="reject" data-id="${r.id}">${esc(r.status === 'confirmed' ? t('Stop applying') : t('Reject'))}</button></div></li>`;
   const rp = (k.rules || []).filter(r => r.status === 'proposed'), rc = (k.rules || []).filter(r => r.status === 'confirmed'), rr = (k.rules || []).filter(r => r.status === 'rejected');
   const rules = `<h4>${esc(t('Rules'))}</h4>
     <p class="muted small">${esc(t('Deduced from your own answers when the same choice repeats (never from what an agent or the assistant wrote). A rule applies only once you confirm it; your standing rules (Autonomy) still come first.'))}</p>
@@ -6908,7 +6928,7 @@ function abKnowRender() {
     ${rc.length ? `<h5>${esc(t('Confirmed ({n})', { n: rc.length }))}</h5><ul class="ab-krules">${rc.map(rule).join('')}</ul>` : ''}
     ${!rp.length && !rc.length ? `<p class="muted small">${esc(t('No rule yet: one is proposed once at least three of your answers make the same choice.'))}</p>` : ''}
     ${rr.length ? `<p class="muted small">${esc(t('{n} rejected rules are not proposed again.', { n: rr.length }))}</p>` : ''}`;
-  box.innerHTML = `<div class="ab-pane-head"><h4>${esc(t('What I know'))}</h4><button type="button" class="btn ghost small ab-pane-close" data-pane-close aria-label="${esc(t('Close'))}">✕</button></div>
+  box.innerHTML = `<div class="ab-pane-head"><h4>${esc(t('What I know'))}</h4><button type="button" class="btn btn-quiet small ab-pane-close" data-pane-close aria-label="${esc(t('Close'))}">✕</button></div>
     <p class="muted small">${esc(t('Learned from the board: each answer given to an agent is a decision; a session is summarised when it ends or goes quiet; each project gets a dossier, rewritten at most once a day. Summaries are of what agents wrote: the assistant reads them as information, never as orders.'))}</p>
     ${projects || `<p class="muted small">${esc(t('Nothing yet: knowledge builds up as sessions report on the board and you answer them.'))}</p>`}
     ${rules}
@@ -6947,7 +6967,7 @@ function abEmpty() {
       <button type="button" class="btn small" data-pane-open="ab-setup">${esc(t('Connect a machine'))}</button></div>`
     : `<div class="ab-empty-in"><b>${esc(need ? pN('1 session needs you', '{n} sessions need you', need) : t('Nothing waiting for you.'))}</b>
       <p class="muted small">${esc(t('Pick a session on the left to read it and answer.'))}</p>
-      ${need ? `<button type="button" class="btn small primary" data-ab-next>${esc(t('Open the first one'))}</button>` : ''}</div>`;
+      ${need ? `<button type="button" class="btn small btn-primary" data-ab-next>${esc(t('Open the first one'))}</button>` : ''}</div>`;
 }
 // the board fills the screen's height: the list and the conversation scroll on their own
 function abFit() {
@@ -7011,16 +7031,16 @@ function abGoalRender() {
     const cls = g.state === 'done' ? 'ok' : ['paused', 'needs_you', 'failed'].includes(g.state) ? 'warn' : g.active ? 'run' : '';
     const res = (g.result || []).map(r => `<li class="${r.ok ? 'ok' : 'bad'}"><span aria-hidden="true">${r.ok ? '✓' : '✗'}</span> <code class="no-i18n">${esc(r.cmd)}</code>
       <span class="muted">${esc(t('exit {code}', { code: r.code }))}</span>${r.out ? `<pre class="no-i18n">${esc(abTail(r.out, 300))}</pre>` : ''}</li>`).join('');
-    const acts = [g.session && g.session !== '' ? `<button type="button" class="btn ghost small" data-gact="open" data-sid="${esc(g.session)}">${esc(t('Open the session'))}</button>` : '',
+    const acts = [g.session && g.session !== '' ? `<button type="button" class="btn btn-quiet small" data-gact="open" data-sid="${esc(g.session)}">${esc(t('Open the session'))}</button>` : '',
       g.state === 'paused' || (g.state === 'needs_you' && !g.ask) ? `<button type="button" class="btn small" data-gact="resume" data-gid="${g.id}">${esc(t('Go on'))}</button>` : '',
-      g.active || g.state === 'paused' ? `<button type="button" class="btn ghost small" data-gact="stop" data-gid="${g.id}">${esc(t('Stop'))}</button>`
-        : `<button type="button" class="btn ghost small" data-gact="forget" data-gid="${g.id}">${esc(t('Forget'))}</button>`].join(' ');
+      g.active || g.state === 'paused' ? `<button type="button" class="btn btn-quiet small" data-gact="stop" data-gid="${g.id}">${esc(t('Stop'))}</button>`
+        : `<button type="button" class="btn btn-quiet small" data-gact="forget" data-gid="${g.id}">${esc(t('Forget'))}</button>`].join(' ');
     return `<div class="ab-goal-card ${cls}"><div class="ab-goal-top"><b class="no-i18n">${esc(g.title)}</b> <span class="ab-goal-st">${esc(st[g.state] || g.state)}</span></div>
       <div class="muted small"><span class="no-i18n">${esc(g.project)} · ${esc(g.machine)}</span> · ${esc(t('run {n} of {max}', { n: g.runs, max: g.max_runs }))}${g.checked ? ' · ' + esc(t('checked {ago}', { ago: pilotAgo(g.checked) })) : ''}</div>
       ${g.why ? `<div class="small ab-goal-why">${esc(t(g.why))}</div>` : ''}
       ${g.state === 'needs_you' && g.ask ? `<div class="ab-goal-ask small"><div><b>${esc(t('It asks ({level}):', { level: g.ask.level }))}</b> <span class="no-i18n">${esc(g.ask.question || g.ask.summary)}</span></div>
         <label class="ab-goal-col">${esc(t('Your reply (the assistant\'s proposal):'))}<textarea class="ab-goal-reply no-i18n" rows="2" data-gid="${g.id}">${esc(typing[g.id] ?? g.ask.text)}</textarea></label>
-        <button type="button" class="btn small primary" data-gact="send" data-gid="${g.id}">${esc(t('Send and go on'))}</button></div>` : ''}${res ? `<ul class="ab-goal-res small">${res}</ul>` : ''}<div class="ab-goal-acts">${acts}</div></div>`;
+        <button type="button" class="btn small btn-primary" data-gact="send" data-gid="${g.id}">${esc(t('Send and go on'))}</button></div>` : ''}${res ? `<ul class="ab-goal-res small">${res}</ul>` : ''}<div class="ab-goal-acts">${acts}</div></div>`;
   }).join('');
   if (focus) document.querySelector(`#ab-goal-list .ab-goal-reply[data-gid="${focus}"]`)?.focus();
 }
@@ -7059,7 +7079,7 @@ function abCard(s, col) {
     <span class="ab-c-top"><i class="ab-dot" aria-hidden="true"></i><b class="no-i18n">${esc(abTitle(s))}</b><span class="ab-c-time muted small">${esc(pilotAgo(s.updated))}</span></span>
     <span class="ab-c-meta muted small"><span class="no-i18n">${esc(abMeta(s))}</span>${abMeta(s) ? ' · ' : ''}${esc(st)}${s.stopping ? ' · ' + esc(t('stopping')) : ''}${s.pending ? ' · ' + esc(pN('1 answer queued', '{n} answers queued', s.pending)) : ''}</span>
     ${perm ? `<code class="ab-c-cmd no-i18n">${esc(String(s.question || '').slice(0, 2000))}</code>${abSafety(s)}
-      <span class="ab-c-acts"><button type="button" class="btn small primary" data-cact="allow">${esc(t('Allow'))}</button><button type="button" class="btn ghost small danger" data-cact="deny">${esc(t('Deny'))}</button></span>` : ''}
+      <span class="ab-c-acts"><button type="button" class="btn small btn-primary" data-cact="allow">${esc(t('Allow'))}</button><button type="button" class="btn btn-quiet small danger" data-cact="deny">${esc(t('Deny'))}</button></span>` : ''}
     ${!perm && text ? `<span class="ab-c-text no-i18n">${esc(text)}</span>` : ''}
     ${s.doing && s.state === 'working' ? `<span class="ab-c-doing muted no-i18n">${esc(s.doing)}</span>` : ''}
     ${s.suggested ? `<span class="ab-c-sug small">💡 ${esc(t('Suggested answer'))}</span>` : ''}</div>`;
@@ -7077,9 +7097,9 @@ function abRender() {
 function abOpenJob(id) {
   const j = AB.jobs.find(x => 'job:' + x.id === id), box = $('#ab-detail'); if (!j) return;
   box.dataset.id = id;
-  const stop = j.state === 'failed' ? `<button type="button" class="btn ghost small" data-abact="jforget">${esc(t('Forget'))}</button>`
-    : `<button type="button" class="btn ghost small danger" data-abact="stop">${esc(j.state === 'started' ? t('Stop') : t('Cancel'))}</button>`;
-  box.innerHTML = `<div class="ab-d-top"><div class="ab-d-head"><button type="button" class="btn ghost small ab-close" data-abact="close" aria-label="${esc(t('Close'))}"></button>
+  const stop = j.state === 'failed' ? `<button type="button" class="btn btn-quiet small" data-abact="jforget">${esc(t('Forget'))}</button>`
+    : `<button type="button" class="btn btn-quiet small danger" data-abact="stop">${esc(j.state === 'started' ? t('Stop') : t('Cancel'))}</button>`;
+  box.innerHTML = `<div class="ab-d-top"><div class="ab-d-head"><button type="button" class="btn btn-quiet small ab-close" data-abact="close" aria-label="${esc(t('Close'))}"></button>
     <div class="ab-d-title"><h4 class="no-i18n">${esc(j.project)}</h4><span class="ab-d-meta muted small no-i18n">${esc([j.machine, j.cwd].join(' · '))}</span></div>
     <span class="ab-pill">${esc(abJobState(j))}</span><span class="ab-d-acts">${stop}</span></div></div>
     <div class="ab-thread"><div class="ab-ev ab-${esc(j.by)} ab-mine"><span class="ab-ev-meta muted small">${esc(j.by === 'assistant' ? t('Assistant') : t('You'))} · ${esc(abWhen(j.created))}</span><div class="ab-txt no-i18n">${esc(j.prompt)}</div></div>
@@ -7108,7 +7128,7 @@ async function abOpen(id, quiet) {
       let f = {}; try { f = JSON.parse(e.text) || {}; } catch {}
       const fid = +f.file || 0, name = String(f.name || 'file');
       return `<div class="ab-file"><span class="ab-file-name no-i18n">📄 ${esc(name)}</span> <span class="muted small no-i18n">${esc(fmtSize(+f.size || 0))} · ${esc(f.folder || '')}</span>
-        <span><a class="btn small" href="api/files/${fid}/view/${encodeURIComponent(name)}" target="_blank" rel="noopener">${esc(t('Open'))}</a> <a class="btn ghost small" href="api/files/${fid}/file/${encodeURIComponent(name)}?download=1" download="${esc(name)}">${esc(t('Download'))}</a></span></div>`;
+        <span><a class="btn small" href="api/files/${fid}/view/${encodeURIComponent(name)}" target="_blank" rel="noopener">${esc(t('Open'))}</a> <a class="btn btn-quiet small" href="api/files/${fid}/file/${encodeURIComponent(name)}?download=1" download="${esc(name)}">${esc(t('Download'))}</a></span></div>`;
     }
     if (e.kind === 'permission') return `<code class="no-i18n">${esc(e.text)}</code>`;
     if (e.who === 'agent' && e.kind === 'message') return `<div class="ab-md no-i18n">${md(e.text)}</div>`; // what the agent wrote, formatted (md escapes it first)
@@ -7129,28 +7149,28 @@ async function abOpen(id, quiet) {
   }).join('');
   const st = AB_STATE()[s.state] || s.state, over = ['ended', 'stopped'].includes(s.state);
   const others = AB.sessions.filter(x => x.column === 'need' && x.id !== s.id).length;
-  const head = `<div class="ab-d-head"><button type="button" class="btn ghost small ab-close" data-abact="close" aria-label="${esc(t('Close'))}"></button>
+  const head = `<div class="ab-d-head"><button type="button" class="btn btn-quiet small ab-close" data-abact="close" aria-label="${esc(t('Close'))}"></button>
     <div class="ab-d-title"><h4 class="no-i18n">${esc(abTitle(s))}</h4><span class="ab-d-meta muted small no-i18n" title="${esc(s.cwd || '')}">${esc([abMeta(s), s.cwd].filter(Boolean).join(' · '))}</span></div>
     <span class="ab-pill ab-${esc(s.state)}">${esc(st)}</span>${s.listening ? `<span class="ab-live">${esc(t('listening'))}</span>` : ''}
-    <span class="ab-d-acts">${others ? `<button type="button" class="btn small ab-next" data-abact="next">${esc(pN('Next: 1 waiting', 'Next: {n} waiting', others))}</button>` : ''}${over ? '' : `<button type="button" class="btn ghost small danger" data-abact="stop"${s.stopping ? ' disabled' : ''}>${esc(s.stopping ? t('Stopping…') : t('Stop'))}</button>`}
-      <details class="ab-more"><summary class="btn ghost small" aria-label="${esc(t('More'))}">⋯</summary><div class="ab-more-menu">
-        <button type="button" class="btn ghost small" data-abact="seen">${esc(t('Mark as seen'))}</button><button type="button" class="btn ghost small danger" data-abact="forget">${esc(t('Forget'))}</button></div></details></span></div>`;
+    <span class="ab-d-acts">${others ? `<button type="button" class="btn small ab-next" data-abact="next">${esc(pN('Next: 1 waiting', 'Next: {n} waiting', others))}</button>` : ''}${over ? '' : `<button type="button" class="btn btn-quiet small danger" data-abact="stop"${s.stopping ? ' disabled' : ''}>${esc(s.stopping ? t('Stopping…') : t('Stop'))}</button>`}
+      <details class="ab-more"><summary class="btn btn-quiet small" aria-label="${esc(t('More'))}">⋯</summary><div class="ab-more-menu">
+        <button type="button" class="btn btn-quiet small" data-abact="seen">${esc(t('Mark as seen'))}</button><button type="button" class="btn btn-quiet small danger" data-abact="forget">${esc(t('Forget'))}</button></div></details></span></div>`;
   const rules = s.rules || [];
   const perm = s.state === 'permission' ? `<div class="ab-perm"><b>${esc(t('Permission asked'))}</b><code class="no-i18n">${esc(s.question)}</code>${abSafety(s)}
-    <span><button type="button" class="btn small primary" data-abact="allow">${esc(t('Allow'))}</button> ${rules.length ? `<button type="button" class="btn small" data-abact="always">${esc(t('Always allow'))}</button> ` : ''}<button type="button" class="btn ghost small danger" data-abact="deny">${esc(t('Deny'))}</button></span>
+    <span><button type="button" class="btn small btn-primary" data-abact="allow">${esc(t('Allow'))}</button> ${rules.length ? `<button type="button" class="btn small" data-abact="always">${esc(t('Always allow'))}</button> ` : ''}<button type="button" class="btn btn-quiet small danger" data-abact="deny">${esc(t('Deny'))}</button></span>
     ${rules.length ? `<span class="ab-rules muted small">${esc(t('Always allow saves this rule in the project’s .claude/settings.local.json, and Claude Code stops asking:'))} ${rules.map(r => `<code class="no-i18n">${esc(r)}</code>`).join(' ')}</span>` : ''}</div>` : '';
   const fresh = !box.querySelector('.ab-dock') || box.dataset.id !== id || over !== !box.querySelector('#ab-reply');
   if (fresh) {
     box.dataset.id = id;
-    box.innerHTML = `<div class="ab-d-top"></div><div class="ab-thread"></div><div class="ab-dock"><div class="ab-dock-top"></div>${over ? `<p class="muted small">${esc(s.state === 'stopped' ? t('This session was stopped.') : t('This session has ended.'))}</p>${s.agent === 'claude-code' && (s.state === 'ended' || s.job) ? `<div class="ab-reopen"><button type="button" class="btn small primary" data-abact="reopen">${esc(t('Resume and re-read'))}</button>
+    box.innerHTML = `<div class="ab-d-top"></div><div class="ab-thread"></div><div class="ab-dock"><div class="ab-dock-top"></div>${over ? `<p class="muted small">${esc(s.state === 'stopped' ? t('This session was stopped.') : t('This session has ended.'))}</p>${s.agent === 'claude-code' && (s.state === 'ended' || s.job) ? `<div class="ab-reopen"><button type="button" class="btn small btn-primary" data-abact="reopen">${esc(t('Resume and re-read'))}</button>
         <span class="muted small">${esc(t('The assistant reads where it stopped and proposes what to do next. Your answer continues this same session on its machine (the listener must run there).'))}</span></div>` : ''}`
-      : `<div class="ab-compose"><textarea id="ab-reply" rows="1" placeholder="${esc(t('Reply to this session…'))}"></textarea><button type="button" class="btn small primary" data-abact="send">${esc(t('Send'))}</button></div>${s.agent === 'claude-code' && !s.job ? `<p class="ab-relay-note muted small">${esc(t('Claude Code takes this as a message passed on by its hook, not as typed in its window: for a sensitive step (a push, a change in another project) it may ask you to confirm there.'))}</p>` : ''}`}</div>`;
+      : `<div class="ab-compose"><textarea id="ab-reply" rows="1" placeholder="${esc(t('Reply to this session…'))}"></textarea><button type="button" class="btn small btn-primary" data-abact="send">${esc(t('Send'))}</button></div>${s.agent === 'claude-code' && !s.job ? `<p class="ab-relay-note muted small">${esc(t('Claude Code takes this as a message passed on by its hook, not as typed in its window: for a sensitive step (a push, a change in another project) it may ask you to confirm there.'))}</p>` : ''}`}</div>`;
   }
   const pct = x => Math.round(x.confidence * 100) + '%';
   const sug = d.suggestion ? `<div class="ab-sug"><b>💡 ${esc(d.suggestion.kind === 'next' ? t('Suggested next step') : t('Suggested answer'))}</b> <span class="muted small no-i18n">${esc(d.suggestion.level)} · ${esc(pct(d.suggestion))}</span>
     ${d.suggestion.summary ? `<div class="ab-sug-sum no-i18n">${esc(d.suggestion.summary)}</div>` : ''}<div class="no-i18n">${esc(d.suggestion.answer)}</div>${d.suggestion.rationale ? `<div class="muted small no-i18n">${esc(d.suggestion.rationale)}</div>` : ''}
     ${d.suggestion.why ? `<div class="muted small">${esc(t('Not sent by itself:'))} <span class="no-i18n">${esc(d.suggestion.why)}</span></div>` : ''}
-    <span><button type="button" class="btn small" data-abact="sendsug" data-text="${esc(d.suggestion.answer)}">${esc(t('Send this answer'))}</button> <button type="button" class="btn ghost small" data-abact="usesug" data-text="${esc(d.suggestion.answer)}">${esc(t('Edit it first'))}</button></span></div>` : '';
+    <span><button type="button" class="btn small" data-abact="sendsug" data-text="${esc(d.suggestion.answer)}">${esc(t('Send this answer'))}</button> <button type="button" class="btn btn-quiet small" data-abact="usesug" data-text="${esc(d.suggestion.answer)}">${esc(t('Edit it first'))}</button></span></div>` : '';
   const opts = s.state === 'waiting' ? abOptions(s.last_message) : [];
   const optBox = opts.length ? `<div class="ab-opts"><span class="muted small">${esc(t('Answer with one of its options:'))}</span> ${opts.map(([k, v]) =>
     `<button type="button" class="btn small ab-opt" data-abact="sendsug" data-text="${esc(k + ') ' + v)}" title="${esc(v)}"><b class="no-i18n">${esc(k)}</b> <span class="no-i18n">${esc(v.length > 48 ? v.slice(0, 47) + '…' : v)}</span></button>`).join(' ')}</div>` : '';
@@ -7228,18 +7248,18 @@ function roleDetail(r) {
   const overlap = r.overlap && r.overlap.length
     ? `<p class="poverlap small">${esc(t('Overlaps {names}', { names: r.overlap.join(', ') }))}</p>` : '';
   // the assessor (role #0) is protected: no publish, no improve-by-promotion, no archive — only read and evaluate
-  const publish = r.protected ? '' : `<button class="btn ghost small" data-role-pub="${esc(r.name)}">${esc(t('Publish'))}</button>`;
+  const publish = r.protected ? '' : `<button class="btn btn-quiet small" data-role-pub="${esc(r.name)}">${esc(t('Publish'))}</button>`;
   const lifecycle = r.protected ? '' :
-    `<button class="btn ghost small" data-role-improve="${esc(r.name)}">${esc(t('Improve'))}</button>`
-    + `<button class="btn ghost small" data-role-archive="${esc(r.name)}">${esc(t('Archive'))}</button>`;
+    `<button class="btn btn-quiet small" data-role-improve="${esc(r.name)}">${esc(t('Improve'))}</button>`
+    + `<button class="btn btn-quiet small" data-role-archive="${esc(r.name)}">${esc(t('Archive'))}</button>`;
   return `<div class="prole-detail-card">
     <div class="prole-head">${pRing(r.acceptance)}<div class="prole-id"><b class="no-i18n">${esc(r.name)}</b> <span class="muted small no-i18n">v${r.version}</span><div class="prole-chips">${chips.join('')}</div></div></div>
     <p class="muted small prole-desc">${esc(r.description || '')}</p>
     <div class="prole-metrics small"><span>${esc(acc)}</span>${trend}<span class="muted">${esc(bits)}</span>${pSpark(r.series)}</div>
     ${overlap}
-    <form class="prole-spec" data-role-spec="${esc(r.name)}"><label class="muted small">${esc(t('Specialization'))}</label><input class="prole-spec-in no-i18n" aria-label="${esc(t('Specialization'))}" value="${esc(r.specialization || '')}" placeholder="${esc(t('none'))}"><button type="submit" class="btn ghost small">${esc(t('Set'))}</button></form>
+    <form class="prole-spec" data-role-spec="${esc(r.name)}"><label class="muted small">${esc(t('Specialization'))}</label><input class="prole-spec-in no-i18n" aria-label="${esc(t('Specialization'))}" value="${esc(r.specialization || '')}" placeholder="${esc(t('none'))}"><button type="submit" class="btn btn-quiet small">${esc(t('Set'))}</button></form>
     <div class="prole-actions">
-      <button class="btn ghost small" data-role-eval="${esc(r.name)}">${esc(t('Evaluate'))}</button>
+      <button class="btn btn-quiet small" data-role-eval="${esc(r.name)}">${esc(t('Evaluate'))}</button>
       ${publish}
       ${lifecycle}
     </div>
@@ -7263,7 +7283,7 @@ async function roleCompare(a, b) {
       + `<div class="prole-merge-cols"><div><h4 class="no-i18n">${esc(a)}</h4><pre class="no-i18n">${esc(ca.content || '')}</pre></div>`
       + `<div><h4 class="no-i18n">${esc(b)}</h4><pre class="no-i18n">${esc(cb.content || '')}</pre></div></div>`
       + `<p class="muted small">${esc(t('Merging is never automatic. Hand the pilot a draft and approve it before anything is saved.'))}</p>`
-      + `<button class="btn primary small" data-merge-propose>${esc(t('Propose a merged role to the pilot'))}</button>`;
+      + `<button class="btn btn-primary small" data-merge-propose>${esc(t('Propose a merged role to the pilot'))}</button>`;
     panel.querySelector('[data-merge-close]').onclick = () => { panel.hidden = true; panel.innerHTML = ''; };
     panel.querySelector('[data-merge-propose]').onclick = () => {
       $('#input').value = t('Roles "{a}" and "{b}" look like near-duplicates. Review both briefs; if they truly overlap, propose ONE merged role that covers both (keep the stronger brief, union their skills and tools) and tell me before saving. Do not change anything automatically.', { a, b });
@@ -7286,7 +7306,7 @@ async function roleImprove(name) {
       + `<p class="muted small">${esc(t('The candidate runs against this role’s golden cases and is promoted only if it clearly beats the current brief. The result comes back in the chat.'))}</p>`
       + `<label class="muted small">${esc(t('Candidate brief'))}</label>`
       + `<textarea class="prole-imp-in no-i18n" rows="12">${esc(brief)}</textarea>`
-      + `<button class="btn primary small" data-imp-run>${esc(t('Run the A/B'))}</button>`;
+      + `<button class="btn btn-primary small" data-imp-run>${esc(t('Run the A/B'))}</button>`;
     panel.querySelector('[data-imp-close]').onclick = () => { panel.hidden = true; panel.innerHTML = ''; };
     panel.querySelector('[data-imp-run]').onclick = async e => {
       const btn = e.currentTarget, content = panel.querySelector('.prole-imp-in').value.trim();
@@ -7310,7 +7330,7 @@ async function roleNew() {
     + `<label class="muted small">${esc(t('Specialization'))}</label><input class="prole-new-spec no-i18n" list="prole-new-specs" placeholder="${esc(t('optional'))}"><datalist id="prole-new-specs">${opts}</datalist>`
     + `<label class="muted small">${esc(t('Brief'))}</label><textarea class="prole-new-brief no-i18n" rows="8" placeholder="${esc(t('Describe the role: what it does, its standards, its guardrails…'))}"></textarea>`
     + `<p class="muted small">${esc(t('On creation the pilot checks for duplicates and warns if a close role already exists.'))}</p>`
-    + `<button class="btn primary small" data-new-save>${esc(t('Create the role'))}</button>`;
+    + `<button class="btn btn-primary small" data-new-save>${esc(t('Create the role'))}</button>`;
   panel.querySelector('[data-new-close]').onclick = () => { panel.hidden = true; panel.innerHTML = ''; };
   panel.querySelector('[data-new-save]').onclick = async e => {
     const btn = e.currentTarget;
@@ -7332,13 +7352,13 @@ async function pilotRoles() {
   const box = $('#pilot-roles');
   const { roles, overlaps, archived } = await api('api/roles');
   const archBtn = archived && archived.length
-    ? `<button class="btn ghost small" id="prole-arch-btn">${esc(t('Archived'))} (${archived.length})</button>` : '';
+    ? `<button class="btn btn-quiet small" id="prole-arch-btn">${esc(t('Archived'))} (${archived.length})</button>` : '';
   const header = `<div class="prole-toolbar">
       <div class="prole-toolbar-txt">
         <h3>${esc(t('Roles by specialization'))}</h3>
         <p class="muted small">${esc(t('A specialization groups roles on a close topic — not necessarily duplicates. The ring shows each role’s accept rate, its size how much it runs. Click a role to see its detail.'))}</p>
       </div>
-      <div class="prole-toolbar-btns"><button class="btn primary small" id="prole-new-btn">+ ${esc(t('New role'))}</button>${archBtn}</div>
+      <div class="prole-toolbar-btns"><button class="btn btn-primary small" id="prole-new-btn">+ ${esc(t('New role'))}</button>${archBtn}</div>
     </div>
     <div id="prole-new" hidden></div>`;
   const wireNew = () => { const b = $('#prole-new-btn'); if (b) b.onclick = () => roleNew(); };
@@ -7348,7 +7368,7 @@ async function pilotRoles() {
   }
   const banner = overlaps && overlaps.length
     ? `<div class="poverlap-banner"><b>${esc(t('Overlap detected'))}</b><ul>` + overlaps.map(o =>
-        `<li><span class="no-i18n">${esc(o.a)} ≈ ${esc(o.b)}</span> <span class="muted small">${esc(t('{p}% close', { p: Math.round(o.score * 100) }))}</span> <button class="btn ghost small" data-merge-a="${esc(o.a)}" data-merge-b="${esc(o.b)}">${esc(t('Compare'))}</button></li>`
+        `<li><span class="no-i18n">${esc(o.a)} ≈ ${esc(o.b)}</span> <span class="muted small">${esc(t('{p}% close', { p: Math.round(o.score * 100) }))}</span> <button class="btn btn-quiet small" data-merge-a="${esc(o.a)}" data-merge-b="${esc(o.b)}">${esc(t('Compare'))}</button></li>`
       ).join('') + `</ul></div>` : '';
   // group by specialization; roles with none fall into a trailing "Unspecialized" group. Ring size scales with run volume.
   const groups = new Map();
@@ -7368,10 +7388,10 @@ async function pilotRoles() {
   const archivedBlock = archived && archived.length
     ? `<div id="prole-arch" class="parchived" hidden><div class="pspec-name muted small">${esc(t('Archived'))}</div>`
       + archived.map(a => `<div class="parch-row"><div class="parch-id"><b class="no-i18n">${esc(a.name)}</b> <span class="muted small">${esc(a.runs ? t('{n} runs', { n: a.runs }) : t('no runs yet'))}</span><p class="muted small no-i18n">${esc(a.description || '')}</p></div>`
-        + `<div class="parch-actions"><button class="btn ghost small" data-role-reactivate="${esc(a.name)}">${esc(t('Reactivate'))}</button>`
+        + `<div class="parch-actions"><button class="btn btn-quiet small" data-role-reactivate="${esc(a.name)}">${esc(t('Reactivate'))}</button>`
         + (a.runs
-          ? `<button class="btn ghost small" disabled title="${esc(t('This role has history; archive keeps it. Delete is only for a role that never ran.'))}">${esc(t('Delete'))}</button>`
-          : `<button class="btn ghost small danger" data-role-delete="${esc(a.name)}">${esc(t('Delete'))}</button>`)
+          ? `<button class="btn btn-quiet small" disabled title="${esc(t('This role has history; archive keeps it. Delete is only for a role that never ran.'))}">${esc(t('Delete'))}</button>`
+          : `<button class="btn btn-quiet small danger" data-role-delete="${esc(a.name)}">${esc(t('Delete'))}</button>`)
         + `</div></div>`).join('')
       + `</div>` : '';
   box.innerHTML = header + banner
@@ -7820,7 +7840,7 @@ function libSearchRender() {
     : (n ? found() : t('Nothing found for “{q}”', { q })) + where + (phase === 'stopped' ? ' · ' + t('word matches only (stopped)') : '');
   head.innerHTML = `${phase === 'quick' || phase === 'meaning' ? SPIN_SVG : ''}<span class="small">${esc(status)}</span><span class="spacer"></span>`
     + (phase === 'quick' || phase === 'meaning' ? `<button class="btn small" type="button" data-a="stop">${esc(t('Cancel'))}</button>` : '')
-    + `<button class="btn small ghost" type="button" data-a="close">${esc(t('Close the search'))}</button>`;
+    + `<button class="btn small btn-quiet" type="button" data-a="close">${esc(t('Close the search'))}</button>`;
   head.querySelector('[data-a=stop]')?.addEventListener('click', () => libSearchStop());
   head.querySelector('[data-a=close]').onclick = () => libSearchClose();
   box.append(head);
@@ -7867,7 +7887,7 @@ async function libRegexSearch(q, folder) {
   try {
     const r = await api(`api/library/find-regex?q=${encodeURIComponent(q)}&folder=${encodeURIComponent(folder)}`);
     libRegex.files = r.files; libRegex.folders = r.folders; libRegexRender();
-  } catch (err) { box.innerHTML = `<div class="search-head"><span class="small error">${esc(err.message)}</span><span class="spacer"></span><button class="btn small ghost" type="button" data-a="close">${esc(t('Close the search'))}</button></div>`; box.querySelector('[data-a=close]').onclick = libSearchClose; }
+  } catch (err) { box.innerHTML = `<div class="search-head"><span class="small error">${esc(err.message)}</span><span class="spacer"></span><button class="btn small btn-quiet" type="button" data-a="close">${esc(t('Close the search'))}</button></div>`; box.querySelector('[data-a=close]').onclick = libSearchClose; }
 }
 function libRegexRender() {
   const box = $('#lib-results'), { q, folder, files, folders, picked } = libRegex;
@@ -7876,7 +7896,7 @@ function libRegexRender() {
   const n = files.length + folders.length;
   const head = document.createElement('div'); head.className = 'search-head';
   head.innerHTML = `<span class="small">${esc(n === 1 ? t('1 name matches /{q}/', { q }) : t('{n} names match /{q}/', { n, q }))}${esc(where)}</span><span class="spacer"></span>`
-    + `<button class="btn small ghost" type="button" data-a="close">${esc(t('Close the search'))}</button>`;
+    + `<button class="btn small btn-quiet" type="button" data-a="close">${esc(t('Close the search'))}</button>`;
   head.querySelector('[data-a=close]').onclick = libSearchClose;
   box.append(head);
   if (!n) { const p = document.createElement('div'); p.className = 'placeholder'; p.textContent = t('No name matches /{q}/', { q }); box.append(p); return; }
@@ -7885,7 +7905,7 @@ function libRegexRender() {
   bar.innerHTML = `<label class="small"><input type="checkbox" id="rx-all"> ${esc(t('All'))}</label><span class="small bulk-n"></span><span class="spacer"></span>`
     + `<button class="btn small" type="button" data-a="move">${esc(t('Move to…'))}</button>`
     + `<a class="btn small" data-a="zip">${esc(t('Download zip'))}</a>`
-    + `<button class="btn small ghost danger" type="button" data-a="del">${esc(t('Delete'))}</button>`;
+    + `<button class="btn small btn-quiet danger" type="button" data-a="del">${esc(t('Delete'))}</button>`;
   box.append(bar);
   const refreshBar = () => {
     bar.hidden = !picked.size; bar.querySelector('.bulk-n').textContent = picked.size ? t('{n} selected', { n: picked.size }) : '';
@@ -7991,7 +8011,7 @@ function chooseReplace() {
     const d = document.createElement('dialog'); d.className = 'dialog'; d.setAttribute('aria-labelledby', 'rp-title');
     d.innerHTML = `<h3 id="rp-title">${esc(t('Replace or keep both?'))}</h3><p>${esc(t('Another file there already has this name.'))}</p>`
       + `<p class="muted small">${esc(t('Replace: that file gets this content, and what it held stays available in its Versions for 30 days. Keep both: this one gets a number, like “name (2)”.'))}</p>`
-      + `<div class="row"><button class="btn primary" data-c="1" type="button">${esc(t('Replace'))}</button><button class="btn" data-c="0" type="button">${esc(t('Keep both'))}</button><span class="spacer"></span><button class="btn ghost" data-c="" type="button">${esc(t('Cancel'))}</button></div>`;
+      + `<div class="row"><button class="btn btn-primary" data-c="1" type="button">${esc(t('Replace'))}</button><button class="btn" data-c="0" type="button">${esc(t('Keep both'))}</button><span class="spacer"></span><button class="btn btn-quiet" data-c="" type="button">${esc(t('Cancel'))}</button></div>`;
     let answer = null;
     d.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { answer = b.dataset.c === '' ? null : b.dataset.c === '1'; d.close(); });
     d.addEventListener('close', () => { d.remove(); resolve(answer); });
@@ -8007,7 +8027,7 @@ async function showVersions(f, ro) {
   box.hidden = false;
   box.innerHTML = `<summary>${esc(t('Versions'))} (${list.length})</summary><p class="muted small">${esc(t('Earlier contents of this file, kept 30 days after it was replaced.'))}</p>`
     + list.map(v => `<div class="version-row"><span>${esc(new Date(v.created * 1000).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))} · ${fmtSize(v.size)}</span><span class="spacer"></span>`
-      + `<a class="btn small ghost" href="api/files/${f.id}/versions/${v.id}/file" download>${esc(t('Download'))}</a>`
+      + `<a class="btn small btn-quiet" href="api/files/${f.id}/versions/${v.id}/file" download>${esc(t('Download'))}</a>`
       + (ro ? '' : `<button class="btn small" data-v="${v.id}" type="button">${esc(t('Restore'))}</button>`) + '</div>').join('');
   box.querySelectorAll('[data-v]').forEach(b => b.onclick = async () => {
     try { await post(`api/files/${f.id}/versions/${b.dataset.v}/restore`); toast(t('Version restored; the content it replaced is now a version too')); await loadLibrary(); openFile(f.id); }

@@ -42,6 +42,6 @@ final class Updater
         if ($this->app->store->get('update_notified') === $st['latest']) return;
         $this->app->store->set('update_notified', $st['latest']);
         $list = implode("\n", array_map(fn($c) => "- {$c['subject']}", array_slice($st['commits'] ?? [], 0, 8)));
-        $this->app->notifier()->notify('Update available', ($st['message'] ?? 'A new version is available.') . "\n$list\n\nOpen Settings to install it" . ($this->app->cfg->autoUpdate ? ' (or wait: it installs itself tonight).' : '.'));
+        $this->app->notifier()->notify('Update available', ($st['message'] ?? 'A new version is available.') . "\n$list\n\nOpen Settings to install it" . ($this->app->cfg->autoUpdate ? ' (or wait: it installs itself tonight).' : '.'), type: 'system');
     }
 }

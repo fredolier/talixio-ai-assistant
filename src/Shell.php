@@ -68,6 +68,7 @@ final class Shell
             copy($f['path'], $this->workDir() . "/in/$name");
             $copied[] = "in/$name";
         }
+        if ($this->app->cfg->shellNetwork) Privacy::note('sandbox', 'shell', strlen($command)); // 1.68.3: with internet, whatever it reads can leave
         $proc = proc_open($this->argv($command, $this->app->cfg->shellNetwork), [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes);
         if (!is_resource($proc)) throw new \RuntimeException('could not start the sandbox');
         stream_set_blocking($pipes[1], false);

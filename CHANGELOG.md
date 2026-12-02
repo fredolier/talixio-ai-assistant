@@ -3,6 +3,300 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.69.1 (2026-12-02)
+
+Five layout fixes the assessor found in the 1.69.0 screenshots, and the screenshots retaken with the worker running.
+
+- **Why:** in *Settings → Model and budget → Models*, the « 🔒 Europe lock (GDPR) » chip wrapped onto three lines,
+  with its checkbox apart on the left; the model table was wider than its card, so « Assign to… » was cut at the right;
+  the values in the routing cards sat 8 px to the right of their labels. On the board at 1440 px, the fifth column was
+  cut at the right, and the buttons took a row of their own. The month calendar drew today's cell as a two-column grid
+  (its chip overflowing into the next day, the day number at the bottom left). The README screenshots showed « Worker
+  offline » and a second review point about it.
+- **What changed (`web/public/app.css`):**
+  - The chip: the global `input` rule (`width:100%`, padding) reached the chip's checkbox. `.mb-lock input` now resets
+    width, margin and padding, and the chip does not wrap. Both chips are the same `.mb-lock` component, one line each.
+  - The model table: the global `td:first-child{white-space:nowrap}` (meant for date columns) kept model names on one
+    line. In this table the model name now wraps (long ids break), the other cells stay on one line, the cells' side
+    padding is 8 px instead of 12, and the « Assign to… » buttons are narrower (4 px side padding, 20 px at least).
+    The table fits its card at 1440 px; it still scrolls inside its card on narrower screens, as before.
+  - The routing cards: the value's flag span is hidden when it is empty, so the value lines up with its label.
+  - The board: columns shrink from 230 px down to 200 px (`flex:1 1 210px`), so the five fit at 1440 px; below that the
+    board scrolls inside the page padding, as before. On phones the columns keep their 84 % width. « + New task »,
+    « Changes » and « Trash » are on the title row, right-aligned; the filters are on the row below. On phones the
+    buttons keep a row of their own.
+  - The calendar: the Today view's grid rule was the bare class `.today`, which also matched the calendar's
+    `.cal-day.today` (and the week view's day header and column). It is now `#board.today`.
+  - New screenshots in `docs/screenshots`, taken with the worker's heartbeat set for the capture only: the rail
+    reads « Running » and the review banner lists only « Two-step sign-in is off », as on a fresh install.
+- **Deliberate differences from the assessor's brief:**
+  - The chip break was not caused by 1.69.0: a capture of 1.68.3 shows it the same (three lines, the checkbox apart).
+    The check was added to `design.mjs` anyway, as the failing test for this fix.
+  - The model table header was already wider than its card in 1.68.3 (901 px for 800); 1.69.0's padding made it
+    945 px, so « Assign to… » went from just fitting to cut. The table now fits rather than only scrolling.
+  - No FAQ page describes where the board's buttons sit, so none changed.
+- **Tested:**
+  - `tests/browser/design.mjs`, 7 new checks at 1440 × 900: the lock chip as tall as « Available », the model table
+    fits its card, the routing values line up with their labels, the five board columns fit, « Trash » inside the
+    page padding, « + New task » on the title row, today's calendar cell drawn like the others. Six failed before the
+    change (71.7 vs 30.6 px; 945 > 800; 8 px off; 1198 > 1188; 45 px off; grid, number at 79 vs 4 px); the « Trash »
+    check passed before too (the button was inside the padding; the column was what was cut).
+  - Looked at after the change: the board on a phone (iPhone 13), the Today and Week views at 1440 px.
+  - Both suites pass (browser: 365).
+- **Not tried:** the model table on a tablet width; a space with very long model names from a live catalogue.
+
+## 1.69.0 (2026-12-02)
+
+One scale for type, spacing and corners, one button with two fixed heights, a flat « EU · GDPR » badge, and new
+screenshots (the assessor's batch F). The browser tests wait for what they check instead of sleeping.
+
+- **Why:** `app.css` had about 40 font sizes (.62rem to .95rem, 11 to 15 px), 25 radii and 30 gap values. Buttons came
+  in 26, 29, 38, 41 and 42 px; next to each other they did not line up, and a long label could wrap onto two lines. The
+  « 100% Europe · GDPR » badge was tilted. The README screenshots showed version 0.27.
+- **What changed:**
+  - Tokens in `:root`: `--fs-1`…`--fs-5` (.72, .83, .92, 1, 1.45 rem), `--sp-1`…`--sp-6` (4 to 24 px, 4 px apart),
+    `--r-sm` (6 px), `--r` (12 px), `--r-pill`, and `--h-btn` (36 px) / `--h-btn-sm` (28 px).
+  - Every font size, radius and gap in `app.css`, and the paddings, now use them: 351 font sizes, 246 radii, 465 gaps
+    and 398 paddings, each rounded to the nearest step. Hairlines of 1 or 2 px stay, and so do paddings above 24 px,
+    relative sizes (em, %) and the display titles above 1.15rem.
+  - The button: `.btn` has a fixed height and does not wrap, `.btn.small` (defined once now) and `.btn.sm` the small
+    height, and the variants are named `.btn-primary` and `.btn-quiet` (formerly `.btn.primary` and `.btn.ghost`;
+    229 uses in `app.html` and `app.js` renamed). Icon buttons are 40 px (36 px in the library toolbar).
+  - The « ★ EU · GDPR » badge and the Settings stamp are flat, a pill with a 1 px border, as the owner chose. The FAQ
+    *Staying in Europe* (both languages) calls it a badge.
+  - New screenshots in `docs/screenshots` (1440 × 900 at 2×, the phone in dark mode) and README captions that say what
+    they show. The before pictures are in `docs/design/screens-1.69.0`. `CLAUDE.md` names the scale.
+  - The browser tests (`tests/browser/flows.mjs`, `smoke.mjs`): 167 fixed `waitForTimeout` delays replaced by waits on
+    a condition. Helpers at the top of `flows.mjs`: `idle` (no request, answer or stream read pending in the page, and
+    no script or style sheet still loading), `go` (the hash change, then `idle`), `answered` (the response of a given
+    API call, for the search boxes that wait before sending), `until` (polls a condition, then the check runs as
+    before) and `hookAsks` (the board's permission hook has asked the server). One delay stays, commented: a check that
+    nothing loads from rendered payloads within a time. The suite runs in about 165 s instead of 283 s.
+- **Deliberate differences from the assessor's brief:**
+  - The brief named "Test" next to "Switch everything to Europe": that card has been hidden since the providers grid
+    replaced it (the Europe lock lives there). "+ New task" and "Changes" measured the same (29 px) here; the mismatch
+    was between other buttons (26, 29, 41 px). The new check measures every button in 14 views.
+  - The paddings are mapped too; margins are not (left for later).
+- **Tested:**
+  - `tests/more/assess_f.php`: 11 checks, all failed before the change, all pass after (tokens, no stray size,
+    radius or gap, the button rules, the new class names, the flat badge).
+  - `tests/browser/design.mjs` (5 checks, run between the smoke tests and the flows): 3 failed before (button heights,
+    the old class names, the tilted badge); the « + New task » / « Changes » check passed before too.
+  - Both suites pass (browser: 358). The browser suite, on its own on this machine: 283 s before the waits changed,
+    163 s and 168 s after, all checks passing each time; no check was added, removed or loosened by that change.
+- **Not tried:** every view on a phone; only the chat was looked at on a phone screen.
+- **Known gap:** in the board's permission flow, `hookAsks` for a second request of the same session can return
+  before the new hook has asked (the flag from the previous request lasts 20 s). A click a moment early is not lost:
+  the server keeps the answer until the hook collects it.
+
+## 1.68.3 (2026-12-02)
+
+The outside-request journal covers the ways out that are not web requests, every curl call goes through `Http`, and
+three sign-in and library fixes (the assessor's batch E).
+
+- **Why:**
+  - The journal only saw requests made with `Http`. Mail servers, Signal, Claude Code starts, the sandbox with internet,
+    local MCP servers and the web browser's own requests left no line, so the journal could not show where data went.
+  - Six `curl_init` calls outside `Http.php` (Fleet, Transfer, AdminWeb, Mcp, Transcriber) skipped the check or the
+    journal, or relied on calling `Http::check` by hand.
+  - Behind two proxies (a front proxy, then Caddy), the visitor's address was the front proxy's: one lockout for
+    everyone.
+  - Every request, even anonymous, started a PHP session and left a session file; a session id chosen by the visitor
+    was adopted.
+  - `Library::within` used `LIKE`, which ignores the case of ASCII letters: a share of `/Clients/Acme` also gave
+    `/clients/acme/…`.
+- **What changed:**
+  - `Privacy::note()` writes a journal line (service, purpose, size, space, level; never the content) for: each
+    connection to an SMTP or IMAP server (`mail:<host>`, *e-mail*); each Signal message sent, and its polling at most
+    once every 10 minutes (*Signal*, *chat*); each Claude Code start, an answer (`ClaudeCodeProvider`, *model*) or a
+    code session (`ShellClaudeCli`, *code session*); each sandbox command when the sandbox has internet (*Sandbox with
+    internet*, *commands*); each start of a local MCP server (`mcp:<name>`, *connector*); and, for the web browser, the
+    first request to each host in a page load (*browser*). Hosts on this machine get no line, as for `Http`.
+  - `Http::raw($url, $curlOpts, $bytes)` runs `Http::check` (gate, Europe lock, journal) and then curl with the
+    caller's options. The Fleet probe and health checks, the transfer download, the admin's agent calls, MCP over HTTP
+    and the OpenAI transcription upload use it. The two Docker-socket calls in `Fleet.php` stay raw, each with a
+    `// raw:` comment.
+  - `Auth::clientIp()` reads `X-Forwarded-For` from the right and skips every proxy in `TALIXIO_TRUSTED_PROXIES`.
+  - A session starts only with its cookie or on the sign-in route; an empty one is destroyed on 401.
+    `session.use_strict_mode` is on in the app and the admin.
+  - `Library::within`, the recent-changes list, the file relocation in `App.php` and the FAQ filter in `Filing.php`
+    compare folder prefixes with `substr`, in their case, and `_`/`%` are plain characters.
+  - The FAQ pages *Where my data goes* and *Staying in Europe* (both languages) list what the journal now covers.
+- **Deliberate differences from the assessor's brief:**
+  - Signal polling runs every 5 seconds, so it is journaled at most once every 10 minutes; each message sent is
+    journaled.
+  - A browser "page load" is each browser action (open, back, click, type, select): requests start again from no
+    hosts.
+  - `note()` does not block anything: the gates are where they already were (batch A); it only records.
+  - The transfer download runs from the command line, where no app is wired to the journal: it is checked but not
+    journaled.
+  - Fleet's probes to its own containers now pass through `Http::raw`; they are local, so they get no line.
+  - `ConnectorPackage` keeps a `LIKE` on `folder`: it is only used to sort, not to choose rows.
+- **Tested:**
+  - A new test file, `tests/more/assess_e.php`: 16 of its checks failed before the change; all pass after. It
+    includes a scan that fails on any `curl_init` outside `Http.php` other than the two commented Docker-socket calls.
+  - Both suites pass.
+- **Not tried:** a real mail server, a real Signal account and a real browser page through the journal; two real
+  proxies in front of the app.
+
+## 1.68.2 (2026-12-02)
+
+The agent board: « Work without asking » applies only to the sessions the board starts, an objective cannot push a
+deletion or delete outside its project, and a board session no longer waits forever for an answer (the assessor's
+batch D).
+
+- **Why:**
+  - « Work without asking » wrote Claude Code's auto mode into `~/.claude/settings.json`, so every session on the
+    machine, the ones you start by hand included, worked in auto mode. `rm -r -f`, `rm --recursive` and installs did not
+    ask.
+  - An objective with *push* ticked could run `git push --delete`, `git push origin :branch` or `git push --mirror`;
+    with *delete* ticked, it could delete outside its project. The replies an objective sent by itself did not follow
+    the board's limits: a reply about a deploy went out, and there was no daily cap.
+  - A session the listener started has no terminal: when nobody answered on the board, the hook let Claude Code fall
+    back to a prompt nobody could see. Two worker ticks could resume the same turn twice. A permission answered in
+    the session itself left the card on *waiting for you*.
+- **What changed:**
+  - « Work without asking » saves the mode and its *ask* rules in `~/.talixio/auto-settings.json`; the listener starts
+    sessions with `claude -p --settings` on that file. `~/.claude/settings.json` is not changed. Unticked, the file is
+    removed. An older install's machine-wide mode is left in place and the installer says so; a new board checkbox,
+    *Remove the machine-wide auto mode an older install set*, removes only that mode and the rules it added. The
+    *ask* list gains the other `rm` spellings and installs (`npm`, `pnpm`, `yarn`, `pip`, `brew`, `apt`, …).
+  - Objectives: a push matching `--delete`, `-d`, `:ref`, `+ref`, `--mirror`, `--all`, `--prune`, `--force`, or `main`/
+    `master` is refused whatever is ticked. A ticked deletion is allowed only when every path given to `rm`, `rmdir`,
+    `unlink`, `shred` or `truncate` is inside the project; after a `cd`, or with `find`, `dd` or `mkfs`, it is refused.
+    Each segment of a chained command is checked (`PermCheck::risks`).
+  - The reply an objective sends by itself waits for you when it touches something you always decide (`sensitive()`)
+    or once the daily cap is reached; the cap counts board answers and objective replies together. The card says why.
+  - The hook, in a session the board started (`TALIXIO_JOB`), waits up to 100 s (`TALIXIO_JOB_WAIT`) and then answers
+    *No answer from Talixio in time; ask again.* Resuming a turn inserts the message only if none is pending. A
+    `PreToolUse` or the new `PostToolUse` event for the tool a permission card asked about sets it back to working.
+  - `docs/ROADMAP.md` records the agent factory freeze. The comment at the top of `PermCheck.php` is updated.
+    `CLAUDE.md`'s first invariant now names `Http::request`/`Http::sse`/`Http::check` and what lies behind them
+    (`Privacy::outbound`: the level, the Europe lock, the outside-request journal).
+- **Deliberate differences from the assessor's brief:**
+  - The auto mode is passed with `--settings` from the listener rather than written to each project's
+    `.claude/settings.local.json`: nothing is written in your projects, and the sessions you start by hand there are
+    not affected.
+  - The objective guard runs `sensitive()` on the assistant's reply only, not on the agent's message: nearly every
+    agent message contains a word such as *remove* or *send*, which would stop every objective. It does not need the
+    pilot to be enabled, since each objective is its own opt-in.
+  - The resume guard applies to resuming a turn, not to asking for the final report.
+- **Tested:**
+  - A new test file, `tests/more/assess_d.php`: 22 of its checks failed before the change; all pass after.
+  - Adapted fixtures in `tests/more/agent_install.php`: the « Work without asking » checks now read
+    `~/.talixio/auto-settings.json`, and check that `~/.claude/settings.json` keeps only your own rules; the hook
+    merge checks expect your own `PostToolUse` hook first and Talixio's after it, since Talixio now has one. The
+    browser check of the board's install command (`tests/browser/flows.mjs`) reads the mode from the new file too.
+  - Both suites pass.
+- **Not tried:** `claude -p --settings` with a real Claude Code, and the 100 s answer against Claude Code's real hook
+  timeout.
+
+## 1.68.1 (2026-12-02)
+
+Hygiene: the working notes state the project's invariants, the retired relay's code is removed, and a test that cannot
+run says so (the assessor's batch C).
+
+- **Why:** the rules every change must keep (outbound calls through `Http`, a type on each notification, masking on
+  every model call, tools classified, security fixes tested, nothing auto-allowed) were only in past changelogs. Code
+  kept for the cloud relay retired in 1.45.0 still ran on every worker tick. A compiled Python file was in the
+  repository and a test fake lived in `src`. Four checks that need node skipped without a word when node was missing.
+- **What changed:**
+  - `CLAUDE.md` has an *Invariants* section (six rules). The Pilotage detail moved to `docs/design/pilotage.md`
+    (section 0); `CLAUDE.md` is under 90 lines.
+  - Removed: the three `/api/conductor/inbox|tick|pull` routes that answered 410 (an old orchestrator now gets the
+    answer of an unknown, unsigned request), the one-time import of the relay's data (`Knowledge::retireRelay`), the
+    removal of a leftover `pilot-status.md` on each tick, and `Pilot::learnAnswer` (not called anywhere).
+    An install upgraded straight from a version older than 1.45.0 no longer gets its `conductor.json` deleted or its
+    relay answers imported.
+  - `deploy/models/__pycache__/` is out of git and ignored. `FakeClaudeCli` moved to `tests/fakes/`, loaded by
+    `tests/helpers.php`.
+  - A test helper `need()` prints `SKIP <what> (no <program>)` and the summary counts the skips
+    (`all passed (N skipped)`); the four node checks use it.
+- **Tested:**
+  - A new test file, `tests/more/assess_c.php`: each item above; all its checks failed before the change.
+  - Removed as obsolete (the code they tested is gone): in `tests/more/relay_off.php` the import checks and the 410
+    route checks; in `tests/more/pilot_board.php` the check that a leftover status file is removed.
+  - Both suites pass.
+- **Not tried:** upgrading a real install from a version older than 1.45.0.
+
+## 1.68.0 (2026-12-02)
+
+Each kind of notification has its own channels, and an approval is asked once (the assessor's batch B).
+
+- **Why:** every notification went to every channel: an approval or an agent's finished turn reached Telegram and email
+  like a security alert. The approval notice also offered a "yes N" reply, which anyone reading the email could use.
+  The same action asked twice made two requests, and a sandbox command approved in a Confidential space was asked a
+  second time. Reading a page already open was treated as sending something out.
+- **What changed:**
+  - Every notification has a type: approval, agent, reminder, security or system (all 33 places in the code).
+  - **Settings → Channels → Notifications** has a table *Channels per kind of notification* (one row per type, one
+    column per channel), saved as `TALIXIO_NOTIFY_ROUTES`. Defaults: approvals and agents to app notifications only;
+    reminders, routines and briefings to the channels used; security to every channel; system to app notifications
+    and email.
+  - *Channels used* (`TALIXIO_NOTIFY`) still switches a channel off for every type: "security: every channel" means
+    every channel used. The assessor's plan said "all channels"; turning a channel off for good stays possible.
+  - The app's inbox keeps every notification, whatever the table says. *Send a test notification* tries every
+    channel used.
+  - The approval notice says to approve or refuse in the app, with the request's number; the "yes N" offer is gone
+    from it (a "yes N" typed in a chat still works).
+  - The same tool with the same arguments, in the same space, while a request waits, gives that request back.
+  - A `shell_run` command you approved runs without a second approval of the same command.
+  - `browser_read`, `browser_back` and `browser_screenshot` are no longer outside tools (they need no approval in a
+    Confidential space); opening, clicking, typing and choosing still do.
+  - The FAQ (both languages) explains the table and approvals.
+- **Tested:**
+  - A new test file, `tests/more/assess_b.php`: every `notify()` call in `src` names a known type; the default
+    channels of each type; a route set in Settings; a table refused or saved; the approval notice; one request for
+    the same action; the approved command not asked again; the read-only browser tools.
+  - A new browser flow, `notifyRoutes`: five rows, the defaults ticked, no change on opening, a tick saved.
+  - Each fails without the change (the browser flow without the app.js part). Both suites pass.
+  - Five existing checks watched a channel that a notice of their kind no longer reaches by default. They now say
+    the kind (a reminder, for the notifier and routine checks) or set the route to the channel they watch (the
+    approval and update checks); what they check is unchanged.
+- **Not tried:** a real Telegram, Signal or email delivery of each type (the tests watch the ntfy channel and the
+  results the notifier returns).
+
+## 1.67.4 (2026-12-02)
+
+Security and reliability fixes from the assessor's audit (batch A).
+
+- **Why:** an audit of the code by the assessor session found leaks of confidential text into notifications,
+  permission checks that could be bypassed, and data written without care. Each item below was first reproduced
+  by a test that failed on 1.67.3.
+- **What changed:**
+  - **Notifications (P1, P8):** an approval asked during a confidential conversation is notified with neutral text,
+    like the others. Approving or refusing from Telegram or e-mail in a space above Internal answers "Done #N."
+    without repeating the summary.
+  - **Agent board (G1):** a late "allow" or "deny" no longer answers the next permission question: a new question
+    voids the answers still waiting.
+  - **Permission checks (G2, G3):** `env` and `xargs` are looked through (`env -i rm -rf ~` is a deletion);
+    `env -S` is refused; `sed` with `e`, `w` or `W` commands, `-f` scripts, and `git -c`/`--config-env`/`--output`
+    are no longer read-only; any command that names a `.claude` path is flagged as a settings change; a command
+    that cannot be learned safely (for example `xargs -0 rm`) gets no rule to remember.
+  - **Accounts (W1):** an account saved or tested with another address no longer reuses the saved key.
+  - **Sessions (W8):** turning two-step sign-in on or off signs out the other sessions.
+  - **The page (W4):** `/app.html` is served with the same protections (CSP, no framing) as `/`.
+  - **Shares (W6):** a link to a document of a Confidential space needs a password of at least 10 characters (was 4).
+  - **Batch (P3):** the batch requests mask names like the other model calls, and the answers are restored.
+  - **Claude Code sessions (P2):** starting one asks for approval and says the work goes to Anthropic; it is refused
+    when only European models are allowed.
+  - **Secret spaces (P4):** e-mail and calendar tools are refused there, even under an approval.
+  - **Settings files (Q1, Q2):** a settings file that does not decode is kept as `.bad` and no longer overwritten
+    with an empty one; JSON files are written through one helper, private to the owner (0600).
+  - **Masking (Q3):** a failure reading the contacts is logged, except when there is no contacts table yet.
+  - The FAQ (both languages) is updated for the 10-character share password.
+- **Tested:**
+  - A new test file, `tests/more/assess_a.php`, plus checks in `web2.php` and `batch.php`: one or more per item. Each
+    failed on 1.67.3 and passes now.
+  - Two existing fixtures were adapted, not weakened: the Confidential share passwords are now 10 characters, and
+    the Claude Code session test approves the new approval step. The "talixio totp off" check now expects the
+    session to be signed out (W8) and signs in again with the password alone.
+  - A board fixture was a date bomb: a task due 2026-12-01 became "overdue" on 2026-12-02 and failed a check. Its
+    dates moved to 2099, and the date-range check that counted it ends in 2099 too.
+  - Both suites pass.
+- **Not tried:** a real Telegram or e-mail approval round-trip, and a real Claude Code session on the agent board
+  (the tests use fakes).
+
 ## 1.67.3 (2026-12-01)
 
 The list of masked values is wider, a page at a time, and by letter.

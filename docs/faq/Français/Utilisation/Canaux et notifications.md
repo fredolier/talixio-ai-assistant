@@ -12,6 +12,25 @@ une pour ouvrir sa conversation et la marquer comme lue, ou *Tout marquer comme 
 aussi de l'écran verrouillé du téléphone. Les 200 dernières sont gardées, pendant 60 jours. Dans un espace
 Secret, la liste dit seulement où regarder.
 
+## Quelle notification va où
+Depuis la 1.68.0, chaque notification a un type, et **Réglages → Canaux → Notifications → Canaux par type de notification**
+est un tableau : une ligne par type, une colonne par canal. Cochez où chaque type peut vous joindre. Par défaut :
+- **Validations** et **Agents** (un agent demande une permission, a fini son tour, a envoyé un fichier, un objectif) :
+  notifications de l'app seulement ;
+- **Rappels, routines et briefings** : les canaux cochés dans *Canaux utilisés* ;
+- **Sécurité** (connexions échouées, un lien partagé ouvert, un autre assistant appairé ou désappairé) : tous les canaux ;
+- **Système** (une mise à jour, une sauvegarde échouée, des missions interrompues par un redémarrage, un transfert) :
+  notifications de l'app et e-mail.
+
+Un canal non coché dans *Canaux utilisés* reste coupé pour tous les types. La page **Notifications** de l'app les garde
+toutes, quoi que dise le tableau. *Envoyer une notification de test* essaie tous les canaux utilisés.
+
+## Validations
+Une demande de validation dit ce qui est demandé et son numéro : validez-la ou refusez-la dans l'app, sous la
+conversation d'où elle vient (la notification l'ouvre). La même action redemandée pendant que la première demande attend ne crée pas de seconde demande.
+Une commande que vous avez validée dans un espace Confidentiel (le bac à sable avec internet) s'exécute sans vous être
+redemandée.
+
 ## Vos agents de code
 Le tableau des agents (Pilotage → Agents) compte les sessions dans *À vous* sur l'entrée **Pilotage** et sur l'onglet
 **Agents**. **Me notifier**, en haut du tableau, choisit ce qui est aussi envoyé en notification : *Demandes

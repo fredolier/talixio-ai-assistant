@@ -6,7 +6,12 @@ La page **Confidentialité** montre :
 - chaque service utilisé, avec ce qu'il reçoit, ce qu'il peut en faire, et un bouton pour corriger quand c'est possible ;
 - la sécurité : HTTPS, connexion en deux étapes, sauvegardes ;
 - le **journal** de chaque envoi vers l'extérieur (service, usage, taille, espace ; jamais le contenu),
-  exportable en CSV, conservé 180 jours ;
+  exportable en CSV, conservé 180 jours. Depuis 1.68.3, il note aussi ce qui sort autrement que par une requête web :
+  chaque connexion à vos serveurs de mail (envoi et lecture), chaque message envoyé par Signal (et sa relève, une fois
+  toutes les 10 minutes), chaque lancement de Claude Code (une réponse ou une session de code, chez Anthropic), chaque
+  commande lancée dans le bac à sable quand il a internet, chaque démarrage d'un connecteur local et, pour le navigateur
+  web, une ligne par site d'où une page se charge (pas une par requête). Rien de ce qui reste sur ce serveur (un relais
+  mail sur cette machine, Ollama) n'y figure ;
 - ce que l'assistant a fait dans la conversation (ses outils et leurs résultats, dans *Activité*) est gardé 90 jours
   (Réglages → Budget, *Garder le journal des actions de l'assistant*) ; les messages échangés avec d'autres assistants
   et entre agents sont supprimés quelques mois après leur livraison ; les coûts restent, additionnés par jour après 90 jours ;

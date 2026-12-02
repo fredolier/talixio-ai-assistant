@@ -87,23 +87,23 @@ final class Worker
             catch (\Throwable $e) { // a schedule that cannot be read (imported, restored): this routine is paused and said once, the others go on (audit Q11)
                 $store->updateTask((int)$t['id'], ['enabled' => 0, 'next_run' => null]);
                 Log::error("task {$t['id']}: bad schedule \"{$t['cron']}\": {$e->getMessage()}");
-                $this->guard("task {$t['id']}", fn() => $app->notifier()->notify($t['title'], I18n::t($app, 'This routine was paused: its schedule "{cron}" cannot be read ({e}). Fix it in Routines.', ['cron' => $t['cron'], 'e' => $e->getMessage()]), (int)($t['space'] ?? 0)));
+                $this->guard("task {$t['id']}", fn() => $app->notifier()->notify($t['title'], I18n::t($app, 'This routine was paused: its schedule "{cron}" cannot be read ({e}). Fix it in Routines.', ['cron' => $t['cron'], 'e' => $e->getMessage()]), (int)($t['space'] ?? 0), type: 'reminder'));
                 continue;
             }
             $store->updateTask((int)$t['id'], $t['cron'] ? ['next_run' => $next, 'last_run' => $now] : ['enabled' => 0, 'next_run' => null, 'last_run' => $now]);
             if (!empty($t['job'])) { // a scheduled job: start it, its report comes when it is done
                 try { $app->jobs()->runScheduled($t); }
-                catch (\Throwable $e) { $this->guard("task {$t['id']}", fn() => $app->notifier()->notify($t['title'], I18n::t($app, 'The scheduled job could not start: {e}', ['e' => $e->getMessage()]), (int)($t['space'] ?? 0))); }
+                catch (\Throwable $e) { $this->guard("task {$t['id']}", fn() => $app->notifier()->notify($t['title'], I18n::t($app, 'The scheduled job could not start: {e}', ['e' => $e->getMessage()]), (int)($t['space'] ?? 0), type: 'reminder')); }
                 continue;
             }
-            $this->guard("task {$t['id']}", fn() => $app->notifier()->notify($t['title'], $app->agent()->runTask($t['title'], $t['prompt'], (string)($t['tier'] ?? 'standard'), (int)($t['space'] ?? 0), (int)$t['id']), (int)($t['space'] ?? 0), Agent::$lastLevel));
+            $this->guard("task {$t['id']}", fn() => $app->notifier()->notify($t['title'], $app->agent()->runTask($t['title'], $t['prompt'], (string)($t['tier'] ?? 'standard'), (int)($t['space'] ?? 0), (int)$t['id']), (int)($t['space'] ?? 0), Agent::$lastLevel, type: 'reminder'));
         }
         $every = $app->cfg->heartbeatMinutes * 60;
         if (!$paused && $every > 0 && $now - (int)$store->get('heartbeat_last', '0') >= $every && $app->ws->hasContent('HEARTBEAT.md')) {
             $store->set('heartbeat_last', (string)$now);
             $this->guard('heartbeat', function () use ($app) {
                 $msg = $app->agent()->heartbeat();
-                if ($msg !== null) $app->notifier()->notify($app->cfg->name, $msg);
+                if ($msg !== null) $app->notifier()->notify($app->cfg->name, $msg, type: 'reminder');
             });
         }
         if (!$paused && $now - $this->lastSummary >= 600) {

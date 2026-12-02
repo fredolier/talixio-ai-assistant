@@ -61,6 +61,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - The Director reads a project's dossier before starting agent work (`director-knowledge.md` §7).
 - Objectives: the "context commands and decision log" idea discussed for 1.60.0.
 - Board pairing token: rotation with a "last used" date (unsure).
+- Agent factory frozen (assessor, 2026-12-02): spawning and orchestrating teams of agents is to come from
+  talixio-ai-agent-network; the assistant keeps the board, hook, listener and objectives. Decide later: connect to the
+  agent network's API, then retire Director/Assessor/Relay/Conductor.
 
 ### Roles and the agent factory (`docs/design/agent-factory.md`)
 - Teams (`kind: team`, a saved set of roles).
@@ -123,6 +126,44 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - 4.5: the retention durations were chosen without you, and the Recall PHP fallback is capped at 20,000 vectors.
 - `php tests/run.php` redirected straight to a file loses its first lines (cause not found; piping works).
 - Internal: a bug hunt on the app.js lines no test runs (`MISSED=<file>`).
+- Done 1.67.4: the assessor's batch A (notifications without confidential text, agent board answers voided, `env`/
+  `xargs`/`sed`/`git -c` permission bypasses, account keys, sessions after 2FA changes, `/app.html` headers,
+  10-character Confidential share passwords, batch masking, Claude Code approval and sovereignty, Secret space mail,
+  settings files kept when broken).
+- Done 1.68.0: the assessor's batch B (a type per notification and channels per type in Settings, no "yes N" in the
+  approval notice, one request per identical action, an approved command not asked again, read-only browser tools).
+- Left from 1.68.0: only `shell_run` was checked for a second approval after the Confidential gate (`script_run` was
+  not looked at).
+- Done 1.68.1: the assessor's batch C (CLAUDE.md invariants, the relay's tombstone routes, import and status-file
+  cleanup removed, `learnAnswer` removed, no `.pyc` in git, `FakeClaudeCli` in `tests/fakes`, node skips counted).
+- Done 1.68.2: the assessor's batch D (« Work without asking » only for the board's sessions, with a way to remove the
+  older machine-wide mode, and more asks; objectives refuse pushes that delete and deletions outside the project, and
+  their replies follow the board's limits and daily cap; a board session is told no after 100 s; one resume per turn;
+  a permission answered in the session sets the card back to working).
+- Left from 1.68.2:
+  - a deletion is judged on its paths as written: a link inside the project that points out of it is not followed;
+  - deletions with `find`, `dd` or `mkfs`, or after a `cd`, are refused rather than judged;
+  - machines installed before 1.68.2 need a new install command for the auto-settings file, the 100 s answer and the
+    `PostToolUse` hook.
+- Done 1.68.3: the assessor's batch E (journal lines for mail servers, Signal, Claude Code starts, the sandbox with
+  internet, local MCP servers and the browser's sites; `Http::raw` for every curl call but the Docker socket;
+  `X-Forwarded-For` read from the right; sessions only with a cookie, strict mode; case-sensitive folder prefixes).
+- Left from 1.68.3:
+  - the transfer download (command line) is checked but not journaled;
+  - Signal polling is journaled once every 10 minutes, not each poll;
+  - the browser journals hosts per action, not per real navigation (a click that does not navigate counts as one).
+- Done 1.69.0: the assessor's batch F, Q8 (type, spacing and radius tokens; one button at two fixed heights,
+  `.btn-primary`/`.btn-quiet`; the flat EU badge; new screenshots) and Q6 (the browser tests wait on conditions: 283 s
+  to about 165 s).
+- Left from 1.69.0:
+  - margins are not on the spacing scale yet; paddings above 24 px and display titles stay as they were;
+  - the selects in the privacy page's masked-data toolbar are unstyled.
+- Done 1.69.1: the assessor's follow-up (the Europe lock chip on one line, the model table fits its card, the routing
+  values aligned, the board's five columns fit at 1440 px with its buttons on the title row, the month calendar's today
+  cell; screenshots with the worker running).
+- Left from 1.69.1:
+  - other bare state classes (`.on`, `.off`, `.sel`) may still match rules meant for other components; only `.today`
+    was checked.
 
 ## Open decisions (yours)
 - D9, page names (blocks U17 and U30-U36).
@@ -148,6 +189,7 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   end.
 - **Real Claude Code sessions on your VM:**
   - the listener, the hooks and auto mode (1.48.0-1.59.1);
+  - `claude -p --settings ~/.talixio/auto-settings.json` and the hook's deny after 100 s (1.68.2);
   - `claude -p --resume`;
   - a skill run through `claude -p` (1.58.0);
   - usage-limit messages.

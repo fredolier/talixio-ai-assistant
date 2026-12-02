@@ -38,7 +38,7 @@ final class ClaudeCodeProvider implements Provider
                 '--disallowedTools', 'Bash,Edit,Write,MultiEdit,NotebookEdit,Task,Agent,Glob,Grep,WebFetch',
                 '--append-system-prompt', $sys];
             if ($tools->names()) {
-                file_put_contents("$work/.mcp.json", json_encode(['mcpServers' => ['talixio' => ['command' => PHP_BINARY, 'args' => [$this->talixioBin, 'mcp'], 'env' => $tools->env() + ['TALIXIO_TRUST_FILE' => $trust]]]], JSON_UNESCAPED_SLASHES));
+                JsonFile::write("$work/.mcp.json", ['mcpServers' => ['talixio' => ['command' => PHP_BINARY, 'args' => [$this->talixioBin, 'mcp'], 'env' => $tools->env() + ['TALIXIO_TRUST_FILE' => $trust]]]]); // its env holds the tool token: private
                 array_push($cmd, '--mcp-config', "$work/.mcp.json", '--strict-mcp-config');
             }
             if ($allowed) array_push($cmd, '--allowedTools', implode(',', $allowed));
@@ -47,6 +47,7 @@ final class ClaudeCodeProvider implements Provider
 
             $errFile = "$work/.stderr";
             $cmd = array_map(fn($a) => str_replace("\0", '', (string)$a), $cmd); // a stray null byte (e.g. from fetched binary in the context) would make proc_open reject the whole command
+            Privacy::note('anthropic', 'model', strlen($prompt) + strlen($sys)); // 1.68.3: Claude Code sends the turn to Anthropic (refused before under the Europe lock)
             $proc = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', $errFile, 'w']], $pipes, $work, $this->env());
             if (!is_resource($proc)) throw new \RuntimeException("cannot run {$this->bin}");
             fwrite($pipes[0], $prompt);

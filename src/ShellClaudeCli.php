@@ -30,6 +30,7 @@ final class ShellClaudeCli implements ClaudeCli
         // nohup exec's claude in place, so $! is the claude pid and it ignores SIGHUP when the tick returns.
         $shell = 'cd ' . escapeshellarg($cwd) . ' && exec nohup ' . implode(' ', array_map('escapeshellarg', $cmd))
             . ' </dev/null >' . escapeshellarg($log) . ' 2>&1 & echo $!';
+        Privacy::note('anthropic', 'code', strlen($prompt)); // 1.68.3: a code session works at Anthropic (refused before under the Europe lock)
         $pid = (int)trim((string)@shell_exec('/bin/sh -c ' . escapeshellarg($shell) . ' 2>/dev/null'), " \n");
         if ($pid <= 0) return json_encode(['pid' => 0, 'log' => $log, 'error' => "could not start {$this->bin}"]);
         return json_encode(['pid' => $pid, 'log' => $log, 'started' => time()]);

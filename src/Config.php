@@ -12,6 +12,23 @@ final class Config
         return $p === '' || !preg_match('#^[A-Za-z0-9._~-]+(/[A-Za-z0-9._~-]+)*$#', $p) ? '' : '/' . $p;
     }
 
+    /** 'approval=webpush;agent=;system=webpush+email' → type => channels. What is not of that form is left out. */
+    public static function routes(string $v): array
+    {
+        $out = [];
+        foreach (explode(';', $v) as $part) {
+            if (!preg_match('/^\s*(\w+)\s*=\s*([\w+ ]*)$/', $part, $m)) continue;
+            $out[$m[1]] = array_values(array_unique(array_filter(array_map('trim', explode('+', $m[2])), 'strlen')));
+        }
+        return $out;
+    }
+
+    /** routes() the other way. */
+    public static function routesString(array $routes): string
+    {
+        return implode(';', array_map(fn($t, $chs) => $t . '=' . implode('+', $chs), array_keys($routes), $routes));
+    }
+
     /** One of several assistants on a shared server (the Docker stack): its owner is not the server's administrator. */
     /** 'https://www.lemonde.fr/x' or 'lemonde.fr' -> 'lemonde.fr'. */
     public static function siteOf(string $url): string
@@ -138,6 +155,8 @@ final class Config
     public float $recallMinSim = 0.5;
     /** @var string[] channels for messages the assistant starts (ntfy, webpush, telegram, email, signal) */
     public array $notify = [];
+    /** @var array<string,list<string>> notification type => channels (TALIXIO_NOTIFY_ROUTES, 1.68.0); a type not set has its default */
+    public array $notifyRoutes = [];
     public string $smtpHost = '';
     public int $smtpPort = 587;
     public string $smtpSecurity = 'auto';       // auto | starttls | tls | none
@@ -413,6 +432,7 @@ final class Config
         $c->signalNumber = $e('TALIXIO_SIGNAL_NUMBER');
         $c->signalAllowed = array_values(array_filter(array_map('trim', explode(',', $e('TALIXIO_SIGNAL_ALLOWED'))), 'strlen'));
         $c->notify = $list($e('TALIXIO_NOTIFY', 'ntfy,webpush,telegram,email,signal'));
+        $c->notifyRoutes = self::routes($e('TALIXIO_NOTIFY_ROUTES'));
         date_default_timezone_set($c->timezone);
         return $c;
     }

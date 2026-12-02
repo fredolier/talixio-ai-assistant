@@ -37,7 +37,7 @@ const location = () => { try { return new URL(page.url()).hash || '/'; } catch {
 await page.coverage.startJSCoverage({ resetOnNavigation: false });
 
 const ctx = { browser, page, base, check, errors, root, data };
-const suites = ['smoke', 'flows'];
+const suites = ['smoke', 'design', 'flows'];
 try {
   for (const s of suites) await (await import(`./${s}.mjs`)).default(ctx);
 } catch (e) { failed++; console.log('FAIL ' + (e.stack || e)); }

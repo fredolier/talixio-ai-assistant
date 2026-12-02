@@ -21,19 +21,24 @@ final class Auth
     }
 
     /**
-     * The visitor's address. Behind a trusted reverse proxy (TALIXIO_TRUSTED_PROXIES; by default only one on this
-     * machine), the last X-Forwarded-For entry is used: the one that proxy added. Anyone else's header is ignored.
+     * The visitor's address. Behind trusted reverse proxies (TALIXIO_TRUSTED_PROXIES; by default only one on this
+     * machine), X-Forwarded-For is read from the right: each trusted proxy's entry names who it got the request from,
+     * so the first address that is not one of ours is the visitor (1.68.3: front proxy → Caddy → the app gave the front
+     * proxy, and one lockout for everyone). Entries left of it can be forged by the client; anyone else's header is ignored.
      */
     public static function clientIp(): string
     {
         $remote = (string)($_SERVER['REMOTE_ADDR'] ?? '');
         $fwd = trim((string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''));
+        $ip = $remote;
         if ($fwd !== '' && self::trustedProxy($remote)) {
-            $parts = array_map('trim', explode(',', $fwd));
-            $last = end($parts); // added by our own proxy; earlier entries can be forged by the client
-            if (filter_var($last, FILTER_VALIDATE_IP)) return $last;
+            foreach (array_reverse(array_map('trim', explode(',', $fwd))) as $hop) {
+                if (!filter_var($hop, FILTER_VALIDATE_IP)) break; // a broken entry: the last proxy we trust is all we know
+                $ip = $hop;
+                if (!self::trustedProxy($hop)) break;
+            }
         }
-        return $remote !== '' ? $remote : 'unknown';
+        return $ip !== '' ? $ip : 'unknown';
     }
 
     /** Is this the address of a proxy whose X-Forwarded-* headers we believe? "loopback", "private" or addresses/CIDR, comma-separated. */
@@ -81,8 +86,8 @@ final class Auth
         return true;
     }
 
-    /** Changes with the password: sessions opened with an older one stop working. */
-    public function generation(): string { return substr(hash('sha256', $this->hash() . '|' . $this->app->cfg->webPassword), 0, 16); }
+    /** Changes with the password and the two-step secret (1.67.4): sessions opened before either changed stop working. */
+    public function generation(): string { return substr(hash('sha256', $this->hash() . '|' . $this->app->cfg->webPassword . '|' . $this->totpSecret()), 0, 16); }
 
     // --- failed attempts ---
     public function hit(string $key): void { $this->app->store->q('INSERT INTO throttle(k, ts) VALUES(?,?)', [$key, time()]); }
@@ -136,7 +141,7 @@ final class Auth
         if ($this->count('login:*', 3600) === self::MAX_FAILS_ALL) Log::warn('web: sign-in paused for everyone after ' . self::MAX_FAILS_ALL . ' failed attempts within an hour');
         if ($this->count("login:$ip", self::WINDOW) === self::MAX_FAILS) {
             Log::warn("web: sign-in locked for $ip after " . self::MAX_FAILS . ' failed attempts');
-            try { $this->app->notifier()->notify('Failed sign-ins', "Someone failed to sign in to {$this->app->cfg->name} " . self::MAX_FAILS . " times from $ip. That address is blocked for a while. If it wasn't you, consider turning on two-step sign-in."); }
+            try { $this->app->notifier()->notify('Failed sign-ins', "Someone failed to sign in to {$this->app->cfg->name} " . self::MAX_FAILS . " times from $ip. That address is blocked for a while. If it wasn't you, consider turning on two-step sign-in.", type: 'security'); }
             catch (\Throwable $e) { Log::warn("notify: {$e->getMessage()}"); }
         }
     }

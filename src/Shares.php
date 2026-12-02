@@ -11,6 +11,9 @@ namespace Talixio;
  */
 final class Shares
 {
+    /** 1.67.4: a link to a Confidential space's content is guessed offline from its page: at least this long. */
+    private const CONFIDENTIAL_PW = 10;
+
     public const EXPIRY_DAYS = [1, 7, 30, 90, 0]; // 0 = no end date
     private const MAX_TRIES_LINK = 30;           // wrong passwords per link from all addresses, per 15 minutes (1.41.4)
     private const MAX_TRIES = 10;                 // wrong passwords per link and address, per 15 minutes
@@ -42,6 +45,7 @@ final class Shares
         if ($level === 'secret') throw new \InvalidArgumentException('This belongs to a Secret space: it cannot be shared outside.');
         if ($level === 'confidential') {
             if ($pw === '') throw new \InvalidArgumentException('This belongs to a Confidential space: a password is required.');
+            if (mb_strlen($pw) < self::CONFIDENTIAL_PW) throw new \InvalidArgumentException('This belongs to a Confidential space: the password needs at least 10 characters.');
             if ($days === 0 || $days > 30) throw new \InvalidArgumentException('This belongs to a Confidential space: 30 days at most.');
         }
         $token = rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');
@@ -105,6 +109,7 @@ final class Shares
         if (array_key_exists('password', $o) && $o['password'] !== null) {
             $pw = (string)$o['password'];
             if ($pw !== '' && mb_strlen($pw) < 4) throw new \InvalidArgumentException('The password needs at least 4 characters.');
+            if ($level !== 'internal' && mb_strlen($pw) < self::CONFIDENTIAL_PW) throw new \InvalidArgumentException('This belongs to a Confidential space: the password needs at least 10 characters.');
             $set['password'] = $pw !== '' ? password_hash($pw, PASSWORD_DEFAULT) : null;
         }
         if (array_key_exists('download', $o)) $set['download'] = $o['download'] ? 1 : 0;
@@ -228,7 +233,7 @@ final class Shares
             $i = $this->info($s);
             try {
                 $this->app->notifier()->notify(I18n::t($this->app, 'Shared link opened'), I18n::t($this->app, '"{name}"{who} was opened for the first time.',
-                    ['name' => $i['name'], 'who' => $i['label'] !== '' ? I18n::t($this->app, ' (for {label})', ['label' => $i['label']]) : '']));
+                    ['name' => $i['name'], 'who' => $i['label'] !== '' ? I18n::t($this->app, ' (for {label})', ['label' => $i['label']]) : '']), type: 'security');
             } catch (\Throwable $e) { Log::warn("share notify: {$e->getMessage()}"); }
         }
     }

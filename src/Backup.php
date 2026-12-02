@@ -47,7 +47,7 @@ final class Backup
             $st->set('backup_error', json_encode(['ts' => $now, 'error' => mb_substr($e->getMessage(), 0, 500)]));
             if ($st->get('backup_fail_notified', '') === '') {
                 $st->set('backup_fail_notified', (string)$now);
-                try { $this->app->notifier()->notify('Backup failed', I18n::t($this->app, 'The nightly backup failed: {e}. It is tried again in a few hours; the Privacy page shows its state.', ['e' => mb_substr($e->getMessage(), 0, 300)])); }
+                try { $this->app->notifier()->notify('Backup failed', I18n::t($this->app, 'The nightly backup failed: {e}. It is tried again in a few hours; the Privacy page shows its state.', ['e' => mb_substr($e->getMessage(), 0, 300)]), type: 'system'); }
                 catch (\Throwable $n) { Log::warn("backup notify: {$n->getMessage()}"); }
             }
             throw $e;

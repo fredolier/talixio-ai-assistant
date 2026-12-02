@@ -64,10 +64,12 @@ then untick Ollama in the admin page: it is what uses the most memory.
 With the lock, every request to Anthropic, OpenAI, Gemini, Voyage, Brave or Tavily is **refused at the
 moment it would leave**, even if a key is saved. The attempt is recorded in **Privacy →
 journal**: you can check that it never happens. Without the lock, a key is only used if a service
-is explicitly set to that provider.
+is explicitly set to that provider. Since 1.68.3 the journal also lists each start of Claude Code (refused with the
+lock), and the other ways out that are not web requests (mail servers, Signal, the sandbox with internet, local
+connectors, the web browser's sites): see *Where my data goes*.
 
 ## How to know everything stays in Europe
-- At the top of **Settings**, a **★ 100% Europe · GDPR** stamp shows as soon as nothing leaves
+- At the top of **Settings**, a **★ 100% Europe · GDPR** badge shows as soon as nothing leaves
   Europe any more (hover over it to see the provider and the country). If something still does, it turns
   orange and says how many services still go outside.
 - **Run checks** adds an *EU · GDPR* step: it confirms that everything stays in Europe, with

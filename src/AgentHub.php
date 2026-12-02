@@ -140,9 +140,13 @@ final class AgentHub
                 }
                 break;
             case 'PreToolUse': // 1.38.0: what it is doing now, and the moment a stop asked from the board takes effect
+            case 'PostToolUse': // 1.68.2: the tool ran
                 if (!$stop) {
-                    $set += ['doing' => mb_substr(self::describeTool((string)($e['tool_name'] ?? ''), (array)($e['tool_input'] ?? [])), 0, 300), 'updated' => $now];
-                    if ($s['state'] !== 'permission') $set += ['state' => 'working'];
+                    $tq = self::describeTool((string)($e['tool_name'] ?? ''), (array)($e['tool_input'] ?? []));
+                    if ($kind === 'PreToolUse') $set += ['doing' => mb_substr($tq, 0, 300), 'updated' => $now];
+                    if ($s['state'] !== 'permission') { if ($kind === 'PreToolUse') $set += ['state' => 'working']; }
+                    // 1.68.2: the same tool as the one it asked for: answered in the terminal, it goes on (the card left « asks permission » only at Stop)
+                    elseif ($tq === $s['question']) { $set += ['state' => 'working', 'question' => '', 'rules' => '']; $bump = true; }
                 }
                 break;
             case 'PermissionRequest':
@@ -155,9 +159,11 @@ final class AgentHub
                     'rules' => $rules ? (string)json_encode($rules, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : '',
                     'pkeys' => $keys === null ? '' : (string)json_encode($keys, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]; $bump = true;
                 $this->log($id, 'agent', 'permission', $q);
+                // 1.67.4: an answer to an earlier request that never reached its hook is not this one's
+                $this->app->store->q("UPDATE agent_commands SET delivered = -1 WHERE session = ? AND delivered IS NULL AND kind IN ('allow','deny')", [$id]);
                 $goalSays = $this->goalPerm($id, (string)($e['tool_name'] ?? ''), (array)($e['tool_input'] ?? []), $safe, (string)($set['cwd'] ?? $s['cwd']));
                 $auto = $goalSays ?? $this->permAuto($keys, (string)($set['cwd'] ?? $s['cwd']));
-                if ($auto === '' && $this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An agent asks for permission'), self::label($s) . ': ' . mb_substr($q, 0, 200));
+                if ($auto === '' && $this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An agent asks for permission'), self::label($s) . ': ' . mb_substr($q, 0, 200), type: 'agent');
                 break;
             case 'Notification':
                 $msg = (string)($e['message'] ?? '');
@@ -168,7 +174,7 @@ final class AgentHub
                 $last = (string)($e['last_assistant_message'] ?? '');
                 $set += ['state' => 'waiting', 'question' => '', 'last_message' => mb_substr($last, 0, self::MAX_TEXT), 'seen' => 0, 'doing' => '']; $bump = true;
                 if ($last !== '') $this->log($id, 'agent', 'message', $last);
-                if ($this->notifyMode() === 'all' && !$stop) $this->app->notifier()->notify(I18n::t($this->app, 'An agent finished its turn'), self::label($s) . ': ' . mb_substr(trim($last), -300));
+                if ($this->notifyMode() === 'all' && !$stop) $this->app->notifier()->notify(I18n::t($this->app, 'An agent finished its turn'), self::label($s) . ': ' . mb_substr(trim($last), -300), type: 'agent');
                 break;
             case 'SessionEnd':
                 // 1.52.2: a session the board started runs claude -p, which ends with every turn: a turn that ended
@@ -228,7 +234,7 @@ final class AgentHub
         $f = $this->app->files()->get($fid);
         $this->log($id, 'agent', 'file', (string)json_encode(['file' => $fid, 'name' => $f['name'], 'size' => (int)$f['size'], 'folder' => $folder], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $this->bumpRev();
-        if ($this->notifyMode() === 'all') $this->app->notifier()->notify(I18n::t($this->app, 'An agent sent a file'), self::label($s) . ': ' . $f['name']);
+        if ($this->notifyMode() === 'all') $this->app->notifier()->notify(I18n::t($this->app, 'An agent sent a file'), self::label($s) . ': ' . $f['name'], type: 'agent');
         return [200, ['ok' => true, 'file' => $fid, 'name' => $f['name'], 'folder' => $folder]];
     }
 
@@ -817,10 +823,25 @@ final class AgentHub
         if (in_array($tool, ['WebFetch', 'WebSearch'], true)) return in_array('network', $allow, true) ? 'goal' : $no('network');
         if ($safe['level'] !== 'risk') return 'goal';
         $why = (string)$safe['why'];
-        if ($why === 'git' && preg_match('/\bgit\b.*\bpush\b.*(\s(-f|--force\S*|--mirror|--delete|-d)\b|[\s:+](main|master)\b)/', (string)($in['command'] ?? ''))) return 'goal-deny:git';
+        if ($tool === 'Bash') { // 1.68.2: every risk of the command, not only its first
+            $cmd = (string)($in['command'] ?? '');
+            foreach (PermCheck::risks($cmd) ?? [$why] as $w) {
+                if ($w === 'git' && preg_match(self::PUSH_NEVER, $cmd)) return 'goal-deny:git';
+                if (!in_array($w, self::GOAL_ALLOW, true)) return "goal-deny:$w";
+                if (!in_array($w, $allow, true)) return $no($w);
+                if ($w === 'delete' && !PermCheck::deletesInside($cmd, $cwd, (string)$g['cwd'])) return $no('a deletion outside the project');
+            }
+            return 'goal';
+        }
         if (in_array($why, self::GOAL_ALLOW, true) && in_array($why, $allow, true)) return 'goal';
         return in_array($why, self::GOAL_ALLOW, true) ? $no($why) : "goal-deny:$why";
     }
+
+    /**
+     * A push an objective never makes, even with « git » ticked: forced (-f, --force…, a +ref), to main or master, or one
+     * that deletes a branch or a tag (--delete, -d, :ref, --prune) or pushes them all (--mirror, --all) (1.68.2).
+     */
+    private const PUSH_NEVER = '/\bgit\b.*\bpush\b.*(\s(-f|--force\S*|--mirror|--all|--prune|--delete|-d)\b|\s[:+]\S|[\s:+](main|master)\b)/';
 
     /** A turn of an objective's session ended: the checks run next (on its listener). */
     private function goalTurnEnded(string $session, string $crash = ''): void
@@ -831,7 +852,7 @@ final class AgentHub
             $s = $this->get($session);
             $this->goalSet((int)$g['id'], ['state' => 'done', 'why' => '']);
             $this->log($session, 'assistant', 'notice', I18n::t($this->app, 'Objective met: {title}.', ['title' => $g['title']]));
-            if ($this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective met: {title}', ['title' => $g['title']]), mb_substr(trim((string)($s['last_message'] ?? '')), 0, 1500));
+            if ($this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective met: {title}', ['title' => $g['title']]), mb_substr(trim((string)($s['last_message'] ?? '')), 0, 1500), type: 'agent');
             return;
         }
         $this->goalSet((int)$g['id'], ['state' => 'checking', 'sent' => 0, 'ask' => '', 'crash' => mb_substr($crash, -3000), 'wait_until' => 0]);
@@ -915,7 +936,7 @@ final class AgentHub
         if ($why !== '') {
             $this->goalSet($gid, ['state' => 'paused', 'why' => $why]);
             $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'Objective paused: {why}.', ['why' => I18n::t($this->app, $why)]));
-            if ($this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective paused: {title}', ['title' => $g['title']]), I18n::t($this->app, $why));
+            if ($this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective paused: {title}', ['title' => $g['title']]), I18n::t($this->app, $why), type: 'agent');
             return;
         }
         // 1.59.0: the assistant reads why it stopped (a question, a blocker, a stage done, an error) and writes the next run;
@@ -930,10 +951,10 @@ final class AgentHub
                     $this->goalNudge($g, $this->goalRun($g, $r['text']), true);
                     return;
                 }
-                $this->goalSet($gid, ['state' => 'needs_you', 'why' => 'the agent asked something only you can answer', 'ask' => (string)json_encode($r, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]);
+                $this->goalSet($gid, ['state' => 'needs_you', 'why' => $r['why'] !== '' ? $r['why'] : 'the agent asked something only you can answer', 'ask' => (string)json_encode($r, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]);
                 $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'This waits for you ({level}): {summary}', ['level' => $r['level'], 'summary' => $r['summary']]));
                 if ($this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An objective waits for you: {title}', ['title' => $g['title']]),
-                    ($r['question'] !== '' ? $r['question'] : $r['summary']) . "\n" . I18n::t($this->app, 'Proposed:') . ' ' . mb_substr($r['text'], 0, 300));
+                    ($r['question'] !== '' ? $r['question'] : $r['summary']) . "\n" . I18n::t($this->app, 'Proposed:') . ' ' . mb_substr($r['text'], 0, 300), type: 'agent');
                 return;
             }
         }
@@ -979,7 +1000,12 @@ final class AgentHub
     {
         $s = $this->get((string)$g['session']);
         if (!$s || !in_array($s['state'], ['waiting', 'working', 'ready'], true)) { $this->goalSet((int)$g['id'], ['state' => 'stopped', 'why' => 'its session is not running']); return; }
-        $this->app->store->q('INSERT INTO agent_commands(session, ts, kind, text, by) VALUES(?,?,?,?,?)', [$s['id'], time(), 'reply', mb_substr($text, 0, self::MAX_TEXT), 'assistant']);
+        // 1.68.2: a listener's poll and the worker may both get here for the same turn: the resume is written once, in one
+        // statement (no gap between « is one waiting? » and the insert), and only that one counts a run
+        $st = $this->app->store->q("INSERT INTO agent_commands(session, ts, kind, text, by) SELECT ?, ?, 'reply', ?, 'assistant'"
+            . ($run ? " WHERE NOT EXISTS (SELECT 1 FROM agent_commands WHERE session = ? AND delivered IS NULL AND kind = 'reply')" : ''),
+            [$s['id'], time(), mb_substr($text, 0, self::MAX_TEXT), ...($run ? [$s['id']] : [])]);
+        if ($st->rowCount() === 0) return;
         $this->log($s['id'], 'assistant', 'queued', mb_substr($text, 0, self::MAX_TEXT));
         if ((int)$s['job'] > 0) $this->app->store->q("UPDATE agent_jobs SET state = 'resume', updated = ? WHERE id = ? AND state = 'exited'", [time(), $s['job']]);
         $this->goalSet((int)$g['id'], ($g['state'] === 'reporting' ? [] : ['state' => 'working']) + ($run ? ['runs' => (int)$g['runs'] + 1] : []) + ['why' => '', 'ask' => '']);
@@ -1066,20 +1092,28 @@ final class AgentHub
      * for INSTALL_TTL seconds, and only its hash is kept.
      */
     /**
-     * 1.54.0: what « Work without asking » adds to ~/.claude/settings.json: Claude Code's auto mode (a model checks each
-     * action and refuses the risky ones, instead of asking you each time), and the steps that still ask you whatever the mode.
+     * 1.54.0: « Work without asking »: Claude Code's auto mode (a model checks each action and refuses the risky ones,
+     * instead of asking you each time), and the steps that still ask you whatever the mode. 1.68.2: saved in
+     * ~/.talixio/auto-settings.json, which the listener gives the sessions it starts (claude -p --settings): the sessions
+     * you start yourself keep your own settings. Before, it went into ~/.claude/settings.json, for every session.
      */
     public const AUTO_PERMISSIONS = ['defaultMode' => 'auto', 'ask' => ['Bash(git push:*)', 'Bash(git reset --hard:*)', 'Bash(git clean:*)', 'Bash(rm -rf:*)',
         'Bash(sudo:*)', 'Bash(npm publish:*)', 'Edit(.claude/settings.json)', 'Edit(.claude/settings.local.json)', 'Write(.claude/settings.json)',
-        'Write(.claude/settings.local.json)', 'Edit(~/.claude/settings.json)', 'Write(~/.claude/settings.json)']];
+        'Write(.claude/settings.local.json)', 'Edit(~/.claude/settings.json)', 'Write(~/.claude/settings.json)',
+        // 1.68.2: the other ways of writing rm -rf, and installs
+        'Bash(rm -fr:*)', 'Bash(rm -Rf:*)', 'Bash(rm -r -f:*)', 'Bash(rm -f -r:*)', 'Bash(rm --recursive:*)', 'Bash(rm -r:*)', 'Bash(rm -R:*)',
+        'Bash(npm install:*)', 'Bash(npm i:*)', 'Bash(npm ci:*)', 'Bash(pnpm install:*)', 'Bash(pnpm add:*)', 'Bash(pnpm i:*)', 'Bash(yarn add:*)', 'Bash(yarn install:*)',
+        'Bash(bun add:*)', 'Bash(bun install:*)', 'Bash(pip install:*)', 'Bash(pip3 install:*)', 'Bash(python -m pip install:*)', 'Bash(python3 -m pip install:*)',
+        'Bash(uv pip install:*)', 'Bash(uv add:*)', 'Bash(poetry add:*)', 'Bash(cargo install:*)', 'Bash(cargo add:*)', 'Bash(go install:*)', 'Bash(gem install:*)',
+        'Bash(composer require:*)', 'Bash(apt install:*)', 'Bash(apt-get install:*)', 'Bash(brew install:*)', 'Bash(dnf install:*)', 'Bash(yum install:*)', 'Bash(apk add:*)']];
 
-    public function installCode(string $machine, bool $listener, string $roots = '', bool $auto = false): array
+    public function installCode(string $machine, bool $listener, string $roots = '', bool $auto = false, bool $unauto = false): array
     {
         $machine = mb_substr(trim(preg_replace('/[^\w .@-]+/u', '', $machine)), 0, 40);
         $codes = array_filter($this->installCodes(), fn($c) => $c['exp'] > time());
         if (count($codes) >= 20) array_shift($codes); // at most 20 waiting: the oldest goes
         $code = rtrim(strtr(base64_encode(random_bytes(18)), '+/', '-_'), '=');
-        $codes[hash('sha256', $code)] = ['machine' => $machine, 'listener' => $listener, 'roots' => self::roots($roots), 'auto' => $auto, 'exp' => time() + self::INSTALL_TTL];
+        $codes[hash('sha256', $code)] = ['machine' => $machine, 'listener' => $listener, 'roots' => self::roots($roots), 'auto' => $auto, 'unauto' => $unauto, 'exp' => time() + self::INSTALL_TTL];
         $this->app->store->set('agents.install', (string)json_encode($codes));
         $url = rtrim($this->app->shares()->baseUrl(), '/') . '/api/agents/install?c=' . $code;
         return ['code' => $code, 'url' => $url, 'command' => "curl -fsSL '$url' | sh", 'expires' => time() + self::INSTALL_TTL];
@@ -1102,10 +1136,12 @@ final class AgentHub
         }
         $tpl = (string)file_get_contents(dirname(__DIR__) . '/deploy/agent-install.sh');
         $auto = !empty($c['auto']);
-        return strtr($tpl, ['@TOKEN_LINE@' => "TALIXIO_TOKEN='" . $this->token() . "'", '@HOOK@' => $hook, '@LISTEN@' => $listen, '@LISTENER@' => $c['listener'] ? '1' : '0', '@AUTO@' => $auto ? '1' : '0',
+        return strtr($tpl, ['@TOKEN_LINE@' => "TALIXIO_TOKEN='" . $this->token() . "'", '@HOOK@' => $hook, '@LISTEN@' => $listen, '@LISTENER@' => $c['listener'] ? '1' : '0', '@AUTO@' => $auto ? '1' : '0', '@UNAUTO@' => !empty($c['unauto']) ? '1' : '0',
+            '@AUTO_JSON@' => (string)json_encode(['permissions' => self::AUTO_PERMISSIONS], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
             '@MACHINE_SHOWN@' => preg_replace('/[^\w .@-]/u', '', $machine),
             '@ROOTS_SHOWN@' => ($c['roots'] ?? '') !== '' ? preg_replace('#[^\w ./~:@+-]#u', '', $c['roots']) : 'your home folder',
-            '@HOOKS_JSON@' => (string)json_encode(self::claudeSettings() + ($auto ? ['permissions' => self::AUTO_PERMISSIONS] : []), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)]);
+            // 1.68.2: « Remove it »: the mode an older install set for every session, and the asks it added (yours stay)
+            '@HOOKS_JSON@' => (string)json_encode(self::claudeSettings() + (!empty($c['unauto']) ? ['unauto' => self::AUTO_PERMISSIONS['ask']] : []), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)]);
     }
 
     /** The waiting install codes: sha256 of the code => machine, listener, expiry. */
@@ -1122,6 +1158,7 @@ final class AgentHub
         return ['hooks' => [
             'SessionStart' => $h('event', 15), 'UserPromptSubmit' => $h('event', 15), 'Notification' => $h('event', 15),
             'PreToolUse' => $h('event', 10), // 1.38.0: what it is doing now; a stop asked from the board takes effect here
+            'PostToolUse' => $h('event', 10), // 1.68.2: a tool ran: a request answered in the terminal is over
             'PermissionRequest' => $h('permission', 120),
             'Stop' => $h('reply', 86400, true), // reports the turn's last message, then waits in the background: a reply from Talixio wakes the session
             'SessionEnd' => $h('event', 15),

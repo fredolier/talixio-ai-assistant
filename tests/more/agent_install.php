@@ -32,6 +32,7 @@ $ours = fn(array $s) => array_sum(array_map(fn($ev) => count(array_filter(array_
     fn($h) => str_contains($h['command'] ?? '', '.talixio/agent-hook.sh'))), $s['hooks'] ?? []));
 
 // a machine with settings of its own: another hook, an old Talixio hook, other keys
+// 1.68.2: Talixio has a PostToolUse hook too: yours stays first, ours comes after it
 $home = "$d/home1"; @mkdir("$home/.claude", 0777, true);
 $mine = ['model' => 'opus', 'permissions' => ['allow' => ['Bash(npm test)']], 'hooks' => [
     'Stop' => [['hooks' => [['type' => 'command', 'command' => 'say done']]], ['hooks' => [['type' => 'command', 'command' => 'sh ~/.talixio/agent-hook.sh reply', 'timeout' => 9]]]],
@@ -47,7 +48,7 @@ check('agent install: the token is not in the script, but in ~/.talixio/agent.en
 $sh("printf '%s' '{\"session_id\":\"inst1\",\"hook_event_name\":\"SessionStart\",\"cwd\":\"/w\"}' | sh \"\$HOME/.talixio/agent-hook.sh\" event", $home);
 check('agent install: the installed hook reaches the board with the token from that file', $hub->get('claude-code:inst1') !== null);
 check('agent install: the hooks are merged: yours stay, the old Talixio one is replaced, each event has ours once',
-    $s['model'] === 'opus' && $s['permissions'] === $mine['permissions'] && $s['hooks']['PostToolUse'] === $mine['hooks']['PostToolUse']
+    $s['model'] === 'opus' && $s['permissions'] === $mine['permissions'] && $s['hooks']['PostToolUse'][0] === $mine['hooks']['PostToolUse'][0] && count($s['hooks']['PostToolUse']) === 2
     && $s['hooks']['Stop'][0]['hooks'][0]['command'] === 'say done' && count($s['hooks']['Stop']) === 2
     && $ours($s) === count(AgentHub::claudeSettings()['hooks']) && !is_file("$home/.talixio/agent-listen.sh"), json_encode($s));
 check('agent install: your settings were backed up first, and it says so', json_decode(file_get_contents("$home/.claude/settings.json.talixio-backup"), true) === $mine
@@ -62,14 +63,15 @@ foreach (['python3', 'node', 'jq'] as $tool) {
     [$rc, $o, $e] = $sh($c, $home, ['TALIXIO_MERGE' => $tool]);
     $s2 = json_decode((string)file_get_contents("$home/.claude/settings.json"), true) ?: [];
     check("agent install: with $tool, a second install keeps one set of Talixio hooks and your own", $rc === 0 && $ours($s2) === count(AgentHub::claudeSettings()['hooks'])
-        && $s2['hooks']['PostToolUse'] === $mine['hooks']['PostToolUse'] && $s2['hooks']['Stop'][0]['hooks'][0]['command'] === 'say done' && $s2['model'] === 'opus'
+        && $s2['hooks']['PostToolUse'][0] === $mine['hooks']['PostToolUse'][0] && count($s2['hooks']['PostToolUse']) === 2 && $s2['hooks']['Stop'][0]['hooks'][0]['command'] === 'say done' && $s2['model'] === 'opus'
         && str_contains($o, "merged with $tool"), "$rc $o $e " . json_encode($s2));
 }
 check('agent install: the listener is installed when asked, and the machine name is the one given', is_file("$home/.talixio/agent-listen.sh")
     && str_contains(file_get_contents("$home/.talixio/agent-listen.sh"), "M='box'") && str_contains(file_get_contents("$home/.talixio/agent-hook.sh"), "M='box'")
     && !str_contains(file_get_contents("$home/.talixio/agent-listen.sh"), $hub->token()));
 
-// 1.54.0: « Work without asking »: Claude Code's auto mode, and the steps that still ask; your own rules stay, ours once
+// 1.54.0: « Work without asking »: Claude Code's auto mode, and the steps that still ask; your own rules stay.
+// 1.68.2: in ~/.talixio/auto-settings.json, for the sessions the listener starts; ~/.claude/settings.json keeps yours (assess_d.php)
 $fake = "$d/fakebin"; @mkdir($fake);
 file_put_contents("$fake/claude-auto", "#!/bin/sh\necho '  --permission-mode <mode>  (choices: \"acceptEdits\", \"auto\", \"default\", \"plan\")'\n"); chmod("$fake/claude-auto", 0755);
 file_put_contents("$fake/claude-old", "#!/bin/sh\necho '  --permission-mode <mode>  (choices: \"acceptEdits\", \"default\", \"plan\") auto-update'\n"); chmod("$fake/claude-old", 0755);
@@ -78,23 +80,24 @@ foreach (['python3', 'node', 'jq'] as $tool) {
     file_put_contents("$h/.claude/settings.json", json_encode(['permissions' => ['defaultMode' => 'default', 'allow' => ['Bash(npm test)'], 'ask' => ['Bash(git push:*)', 'Bash(make deploy)']]]));
     [$rc, $o, $e] = $sh($hub->installCode('box', false, '', true)['command'], $h, ['TALIXIO_MERGE' => $tool, 'TALIXIO_CLAUDE' => "$fake/claude-auto"]);
     $p = (json_decode((string)file_get_contents("$h/.claude/settings.json"), true) ?: [])['permissions'] ?? [];
-    check("agent install: with $tool, « Work without asking » sets auto mode, keeps your rules and adds the asks once", $rc === 0 && $p['defaultMode'] === 'auto'
-        && $p['allow'] === ['Bash(npm test)'] && array_slice($p['ask'], 0, 2) === ['Bash(git push:*)', 'Bash(make deploy)']
-        && count($p['ask']) === count(array_unique([...['Bash(make deploy)'], ...AgentHub::AUTO_PERMISSIONS['ask']])) && in_array('Edit(.claude/settings.json)', $p['ask'], true)
-        && str_contains($o, 'auto mode'), "$rc $o $e " . json_encode($p));
+    $a = (json_decode((string)@file_get_contents("$h/.talixio/auto-settings.json"), true) ?: [])['permissions'] ?? [];
+    check("agent install: with $tool, « Work without asking » saves auto mode and the asks for the board's sessions, and keeps your rules", $rc === 0 && $a['defaultMode'] === 'auto'
+        && $p === ['defaultMode' => 'default', 'allow' => ['Bash(npm test)'], 'ask' => ['Bash(git push:*)', 'Bash(make deploy)']]
+        && $a['ask'] === AgentHub::AUTO_PERMISSIONS['ask'] && in_array('Edit(.claude/settings.json)', $a['ask'], true)
+        && str_contains($o, 'auto mode'), "$rc $o $e " . json_encode([$p, $a]));
 }
 $h = "$d/home-auto-old"; @mkdir($h);
 [$rc, $o, $e] = $sh($hub->installCode('box', false, '', true)['command'], $h, ['TALIXIO_CLAUDE' => "$fake/claude-old"]);
-$p = (json_decode((string)@file_get_contents("$h/.claude/settings.json"), true) ?: [])['permissions'] ?? [];
+$p = (json_decode((string)@file_get_contents("$h/.talixio/auto-settings.json"), true) ?: [])['permissions'] ?? [];
 check('agent install: a Claude Code without auto mode gets acceptEdits, and is told why', $rc === 0 && ($p['defaultMode'] ?? '') === 'acceptEdits'
     && in_array('Bash(git push:*)', $p['ask'] ?? [], true) && str_contains($o, 'does not offer auto mode'), "$rc $o $e " . json_encode($p));
 $h = "$d/home-noauto"; @mkdir($h);
 $sh($hub->installCode('box', false)['command'], $h, ['TALIXIO_CLAUDE' => "$fake/claude-auto"]);
-check('agent install: without it, no permission is set', !isset((json_decode((string)@file_get_contents("$h/.claude/settings.json"), true) ?: [])['permissions']));
+check('agent install: without it, no permission is set', !isset((json_decode((string)@file_get_contents("$h/.claude/settings.json"), true) ?: [])['permissions']) && !is_file("$h/.talixio/auto-settings.json"));
 $r = $web('/api/agents/install-code', ['machine' => 'webbox', 'listener' => false, 'auto' => true]);
 $h = "$d/home-auto-web"; @mkdir($h);
 $sh($r['command'], $h, ['TALIXIO_CLAUDE' => "$fake/claude-auto"]);
-check('agent install: the board\'s checkbox reaches the installer', ((json_decode((string)@file_get_contents("$h/.claude/settings.json"), true) ?: [])['permissions']['defaultMode'] ?? '') === 'auto');
+check('agent install: the board\'s checkbox reaches the installer', ((json_decode((string)@file_get_contents("$h/.talixio/auto-settings.json"), true) ?: [])['permissions']['defaultMode'] ?? '') === 'auto');
 
 // a machine with no settings yet, and one whose settings are not JSON
 $home2 = "$d/home2"; @mkdir($home2);

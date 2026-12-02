@@ -44,7 +44,7 @@ final class Pilot
         $s['autonomy'] = array_merge(array_fill_keys(self::LEVELS, 'ask'), array_intersect_key((array)($s['autonomy'] ?? []), array_flip(self::LEVELS)));
         foreach (self::KEPT as $l) $s['autonomy'][$l] = 'ask';
         $s += ['enabled' => false, 'analyse' => true, 'threshold' => 0.75, 'priorities' => [], 'rules' => [], 'daily_cap' => 20, 'predictions' => [], 'outcomes' => [], 'pending' => 0, 'last_wake' => 0,
-            'board_wake' => 0, 'board_last' => 0, 'board_seen' => [],
+            'board_wake' => 0, 'board_last' => 0, 'board_seen' => [], 'goal_sent' => [],
             'self_promote' => true, 'promote_at' => 0.85, 'promote_po' => false];
         return $s;
     }
@@ -127,7 +127,8 @@ final class Pilot
     private function sentToday(array $s): int
     {
         $t0 = strtotime('today');
-        return count(array_filter($s['predictions'], fn($p) => ($p['action'] ?? '') === 'sent' && (int)($p['ts'] ?? 0) >= $t0));
+        return count(array_filter($s['predictions'], fn($p) => ($p['action'] ?? '') === 'sent' && (int)($p['ts'] ?? 0) >= $t0))
+            + count(array_filter($s['goal_sent'], fn($t) => (int)$t >= $t0)); // 1.68.2: an objective's resumes count too
     }
 
     public function rules(): array { return $this->state()['rules']; }
@@ -149,12 +150,9 @@ final class Pilot
         $this->mutate(function (array $s) { $s['board_wake'] = time(); return [$s, null]; });
     }
 
-    /** Worker tick: the board's autonomy (the relay's triage went with the relay in 1.45.0, whose data moves into the knowledge once). */
+    /** Worker tick: the board's autonomy. */
     public function tick(int $now): void
     {
-        $f = $this->app->cfg->dataDir . '/pilot-status.md'; // the status file is retired (1.42.0): remove what an older version left
-        foreach ([$f, "$f.tmp"] as $x) if (is_file($x)) @unlink($x);
-        try { $this->app->knowledge()->retireRelay(); } catch (\Throwable $e) { Log::warn("knowledge: relay import: {$e->getMessage()}"); }
         $this->boardTick($now);
         try { $this->app->agentHub()->goalsTick(true); } catch (\Throwable $e) { Log::warn("objectives: {$e->getMessage()}"); } // 1.57.0
     }
@@ -228,7 +226,7 @@ final class Pilot
                 && !$this->app->store->q('SELECT 1 FROM agent_commands WHERE session = ? AND delivered IS NULL', [(string)$p['agent']])->fetchColumn();
             $sent[$k] = $open;
             if ($open && $hub->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Still waiting for your decision'), (string)($p['name'] ?? $p['agent']) . ' · ' . $p['level'] . ': '
-                . (($p['summary'] ?? '') !== '' ? $p['summary'] : mb_substr(trim((string)$p['question']), -300)) . "\n" . I18n::t($this->app, 'Proposed:') . ' ' . mb_substr((string)$p['answer'], 0, 300));
+                . (($p['summary'] ?? '') !== '' ? $p['summary'] : mb_substr(trim((string)$p['question']), -300)) . "\n" . I18n::t($this->app, 'Proposed:') . ' ' . mb_substr((string)$p['answer'], 0, 300), type: 'agent');
         }
         $this->mutate(function (array $s) use ($sent, $now) {
             foreach ($sent as $k => $open) {
@@ -360,14 +358,14 @@ final class Pilot
         });
         if ($sendable) {
             if ($mode === 'tell') $this->app->notifier()->notify(I18n::t($this->app, 'I answered an agent for you'), "$name: " . mb_substr(trim($msg), -300) . "\n→ " . mb_substr($answer, 0, 300)
-                . ' (' . (int)round($confidence * 100) . '%)');
+                . ' (' . (int)round($confidence * 100) . '%)', type: 'agent');
             return 'sent';
         }
         $hub->touch();
         // 1.51.0: the turn waits for the user's decision: say so, with the analysis and the proposal (one notice per turn)
         if ($hub->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An agent waits for your decision'), "$name: "
             . ($summary !== '' ? $summary : mb_substr(trim($msg), -300)) . "\n" . I18n::t($this->app, 'Proposed:') . ' ' . mb_substr($answer, 0, 300) . ' (' . (int)round($confidence * 100) . '%)'
-            . ($why !== '' ? "\n" . I18n::t($this->app, 'Not sent by itself:') . " $why" : ''));
+            . ($why !== '' ? "\n" . I18n::t($this->app, 'Not sent by itself:') . " $why" : ''), type: 'agent');
         return 'proposed';
     }
 
@@ -446,8 +444,13 @@ final class Pilot
         $confidence = max(0.0, min(1.0, (float)($j['confidence'] ?? 0)));
         $n = (int)$level[1];
         $send = empty($j['needs_person']) && ($n <= 3 || ($n === 4 && $confidence >= 0.5));
+        // 1.68.2: what the assistant writes goes through the board's limits: nothing it always leaves to you, and the daily cap
+        $why = '';
+        if ($send && self::sensitive($resume)) [$send, $why] = [false, 'it touches something you always decide (a push, a deploy, a deletion, an e-mail, a credential, a payment)'];
+        if ($send && $this->sentToday($s) >= (int)$s['daily_cap']) [$send, $why] = [false, 'the daily cap of answers sent by itself is reached'];
+        if ($send) $this->mutate(function (array $s) { $t0 = strtotime('today'); $s['goal_sent'] = [...array_values(array_filter($s['goal_sent'], fn($t) => $t >= $t0)), time()]; return [$s, null]; });
         $situation = in_array($j['situation'] ?? '', self::GOAL_SITUATIONS, true) ? (string)$j['situation'] : 'other';
-        return ['send' => $send, 'text' => $resume, 'situation' => $situation, 'summary' => mb_substr(trim((string)($j['summary'] ?? '')), 0, 600),
+        return ['send' => $send, 'why' => $why, 'text' => $resume, 'situation' => $situation, 'summary' => mb_substr(trim((string)($j['summary'] ?? '')), 0, 600),
             'question' => mb_substr(trim((string)($j['question'] ?? '')), 0, 600), 'level' => $level, 'confidence' => round($confidence, 2)];
     }
 
@@ -539,12 +542,6 @@ final class Pilot
             || (bool)preg_match('/\|\s*(sudo\s+)?(ba|z)?sh\b|[$€£]\s?\d|\d\s?[$€£]|\b(the|our|a|les?|aux|des|du) (clients?|customers?)\b/iu', $text);
     }
 
-    /** The user answered a question the assistant had a prediction for: score it. */
-    public function learnAnswer(string $decisionId, string $answer): void
-    {
-        $this->score($decisionId, null, $answer, 'user');
-    }
-
     /** The user confirms or corrects what the assistant sent (or proposed). A miss lowers that level at once. */
     public function verdict(string $decisionId, bool $ok, string $note = ''): array|string
     {
@@ -596,8 +593,8 @@ final class Pilot
             }
         } catch (\Throwable $e) { Log::warn("pilot learning: {$e->getMessage()}"); }
         if ($promoted) $this->app->notifier()->notify(I18n::t($this->app, 'Fleet: autonomy raised'), "{$p['level']} → « $mode »: "
-            . I18n::t($this->app, 'my answers matched yours often enough. A miss lowers it again at once; you can lower it yourself in Autonomy.'));
-        if ($demoted) $this->app->notifier()->notify('Fleet: autonomy lowered', "{$p['level']} goes back to « $mode » after a miss — I will propose and wait for you until my answers prove right again.");
+            . I18n::t($this->app, 'my answers matched yours often enough. A miss lowers it again at once; you can lower it yourself in Autonomy.'), type: 'agent');
+        if ($demoted) $this->app->notifier()->notify('Fleet: autonomy lowered', "{$p['level']} goes back to « $mode » after a miss — I will propose and wait for you until my answers prove right again.", type: 'agent');
     }
 
     /** Do two answers mean the same? Option text equal, one inside the other, or very close. */

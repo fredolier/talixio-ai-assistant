@@ -80,7 +80,7 @@ final class AdminWeb
         $f = "$this->dir/throttle.json"; $t = json_decode((string)@file_get_contents($f), true) ?: [];
         foreach ($t as $k => $v) { $t[$k] = array_values(array_filter($v, fn($ts) => $ts > time() - 86400)); if (!$t[$k]) unset($t[$k]); }
         $t[$ip][] = time();
-        file_put_contents($f, json_encode($t), LOCK_EX);
+        JsonFile::write($f, $t);
     }
 
     /** Authenticator code, each 30 s step usable once. */
@@ -105,6 +105,7 @@ final class AdminWeb
         session_set_cookie_params(['lifetime' => 0, 'path' => Config::basePath() . '/', 'httponly' => true, 'samesite' => 'Strict',
             'secure' => Auth::https()]);
         ini_set('session.gc_maxlifetime', '43200');
+        ini_set('session.use_strict_mode', '1'); // 1.68.3: an id this server did not make is replaced, never adopted
         session_start();
     }
 
@@ -112,14 +113,10 @@ final class AdminWeb
 
     private function agent(string $method, string $path, ?array $body = null, int $timeout = 300): array
     {
-        $ch = curl_init(rtrim($this->agentUrl, '/') . $path);
-        curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Agent-Token: ' . $this->agentToken]]);
-        if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body));
-        $out = curl_exec($ch);
-        if ($out === false) { $e = curl_error($ch); curl_close($ch); $this->fail(502, "The agent is not reachable: $e"); }
-        $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
-        $d = json_decode((string)$out, true) ?: [];
+        [$code, $out, $e] = Http::raw(rtrim($this->agentUrl, '/') . $path, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_TIMEOUT => $timeout,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Agent-Token: ' . $this->agentToken]] + ($body !== null ? [CURLOPT_POSTFIELDS => json_encode($body)] : []));
+        if ($code === 0) $this->fail(502, "The agent is not reachable: $e");
+        $d = json_decode($out, true) ?: [];
         if ($code === 404 && ($d['error'] ?? '') === 'not found') $this->fail(502, 'The agent runs an older version than this page: run the update again from this page, or install-stack.sh on the server.');
         if ($code >= 400) $this->fail($code === 400 ? 400 : 502, $d['error'] ?? "agent error $code");
         return $d;

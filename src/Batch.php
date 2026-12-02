@@ -110,8 +110,16 @@ final class Batch
     {
         $c = $this->app->cfg;
         $tier = $c->tier($tierName);
+        $system = $this->app->agent()->systemPrompt($role);
+        $pii = $this->app->pii();
+        if ($pii->enabled()) { // 1.67.4: masked like any call to a model outside (ShieldedProvider); collect() restores the answer
+            $pii->reload();
+            $level = $this->app->privacy()->effective();
+            $system = $pii->forModel($system, $level, false) . ShieldedProvider::NOTE;
+            $prompt = $pii->forModel($prompt, $level, false);
+        }
         $line = json_encode(['custom_id' => '0', 'body' => ['max_tokens' => 4000, 'messages' => [
-            ['role' => 'system', 'content' => $this->app->agent()->systemPrompt($role)],
+            ['role' => 'system', 'content' => $system],
             ['role' => 'user', 'content' => $prompt],
         ]]], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $b = '----talixio' . bin2hex(random_bytes(8));
@@ -155,6 +163,7 @@ final class Batch
             }
         }
         if ($text === null) { $this->set($r['key'], 'failed'); return; }
+        $text = $this->app->pii()->restore($text, null, true); // what was sent masked comes back with the real values
         if (is_array($usage)) {
             $u = ['model' => (string)$r['model'], 'in' => (int)($usage['prompt_tokens'] ?? 0), 'out' => (int)($usage['completion_tokens'] ?? 0), 'cache_read' => 0, 'cache_write' => 0];
             $cost = $this->app->pricing()->cost($u);

@@ -23,6 +23,8 @@ final class Browser
     /** @var resource|null */
     private $profileLock = null;
     private array $hostCheck = [];
+    /** @var array<string,true> 1.68.3: the hosts already in the journal for this page load */
+    private array $noted = [];
     /** @var resource|null */
     private $proxy = null;
     private array $proxyPipes = [];
@@ -171,6 +173,7 @@ final class Browser
         if ($m['method'] === 'Fetch.requestPaused') {
             $p = $m['params'];
             $allowed = $this->allowedUrl($p['request']['url']);
+            if ($allowed) $this->saw($p['request']['url']);
             $reply = ['id' => ++$this->id, 'sessionId' => $m['sessionId'] ?? $this->session, 'method' => $allowed ? 'Fetch.continueRequest' : 'Fetch.failRequest',
                 'params' => $allowed ? ['requestId' => $p['requestId']] : ['requestId' => $p['requestId'], 'errorReason' => 'AccessDenied']];
             $this->ws->send(json_encode($reply, JSON_UNESCAPED_SLASHES));
@@ -237,6 +240,20 @@ final class Browser
         return implode('; ', array_map(fn($c) => $c['name'] . '=' . $c['value'], $cs));
     }
 
+    /** 1.68.3: a page (or a click, a form) starts: its requests are new journal lines, one per host. */
+    private function newPage(): void { $this->noted = []; }
+
+    /** A request the page makes: the first one to each host in this page load is a journal line (no address, no content). */
+    private function saw(string $url): void
+    {
+        if (!in_array(strtolower((string)parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)) return;
+        $host = strtolower((string)parse_url($url, PHP_URL_HOST));
+        if ($host === '' || isset($this->noted[$host])) return;
+        $this->noted[$host] = true;
+        $svc = $this->app->privacy()->service("https://$host/")['id'];
+        Privacy::note($svc === 'web' ? $host : $svc, 'browser', 0, $host);
+    }
+
     /** Only public http(s) addresses (plus data/blob URLs created by the page itself). */
     private function allowedUrl(string $url): bool
     {
@@ -281,6 +298,7 @@ final class Browser
 
     public function open(string $url): string
     {
+        $this->newPage();
         if (!preg_match('#^https?://#i', $url)) $url = 'https://' . $url;
         if (!$this->allowedUrl($url)) return 'error: that address is not allowed (only public websites)';
         $r = $this->call('Page.navigate', ['url' => $url]);
@@ -289,7 +307,7 @@ final class Browser
         return $this->snapshot();
     }
 
-    public function back(): string { $this->js('history.back()'); $this->waitForLoad(10); return $this->snapshot(); }
+    public function back(): string { $this->newPage(); $this->js('history.back()'); $this->waitForLoad(10); return $this->snapshot(); }
 
     /** Page text plus numbered interactive elements the model can refer to. */
     public function snapshot(int $maxText = 12000): string
@@ -317,6 +335,7 @@ final class Browser
 
     public function click(int $ref): string
     {
+        $this->newPage();
         $pos = $this->js("(() => { const el = document.querySelector('[data-tx-ref=\"$ref\"]'); if (!el) return null; el.scrollIntoView({block: 'center'});
             const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()");
         if (!is_array($pos)) throw new \RuntimeException("no element [$ref] on the page: call browser_read to refresh the numbers");
@@ -329,6 +348,7 @@ final class Browser
 
     public function type(int $ref, string $text, bool $enter): string
     {
+        $this->newPage();
         $ok = $this->js("(() => { const el = document.querySelector('[data-tx-ref=\"$ref\"]'); if (!el) return false; el.scrollIntoView({block: 'center'}); el.focus();
             if ('value' in el) { el.value = ''; el.dispatchEvent(new Event('input', {bubbles: true})); } return true; })()");
         if (!$ok) throw new \RuntimeException("no element [$ref] on the page: call browser_read to refresh the numbers");
@@ -344,6 +364,7 @@ final class Browser
 
     public function select(int $ref, string $value): string
     {
+        $this->newPage();
         $r = $this->js("(() => { const el = document.querySelector('[data-tx-ref=\"$ref\"]'); if (!el || el.tagName !== 'SELECT') return 'not a select';
             const v = " . json_encode($value) . "; const o = [...el.options].find(o => o.value === v || o.text.trim() === v); if (!o) return 'no option ' + v;
             el.value = o.value; el.dispatchEvent(new Event('change', {bubbles: true})); return 'ok'; })()");

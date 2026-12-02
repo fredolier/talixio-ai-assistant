@@ -95,7 +95,7 @@ final class Transfer
         try {
             $this->app->notifier()->notify(I18n::t($this->app, 'Transfer'), $final
                 ? I18n::t($this->app, 'Your assistant was moved to another server ({to}). This one is paused: it no longer answers or runs routines.', ['to' => $to])
-                : I18n::t($this->app, 'A copy of your assistant was taken for another server, from {ip}.', ['ip' => $ip]));
+                : I18n::t($this->app, 'A copy of your assistant was taken for another server, from {ip}.', ['ip' => $ip]), type: 'system');
         } catch (\Throwable $e) { Log::warn("notify: {$e->getMessage()}"); }
     }
 
@@ -118,8 +118,7 @@ final class Transfer
         $say("Downloading from {$source}…");
         $tar = popen('tar -xzf - -C ' . escapeshellarg($in) . ' >/dev/null 2>&1', 'w');
         $status = 0; $bytes = 0; $last = 0;
-        $ch = curl_init("$source/api/transfer/export?" . http_build_query(['final' => $final ? 1 : 0, 'to' => $publicUrl]));
-        curl_setopt_array($ch, [CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . trim($code)], CURLOPT_FOLLOWLOCATION => true, CURLOPT_CONNECTTIMEOUT => 20,
+        [, , $err] = Http::raw("$source/api/transfer/export?" . http_build_query(['final' => $final ? 1 : 0, 'to' => $publicUrl]), [CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . trim($code)], CURLOPT_FOLLOWLOCATION => true, CURLOPT_CONNECTTIMEOUT => 20,
             CURLOPT_REDIR_PROTOCOLS => str_starts_with($source, 'https:') ? CURLPROTO_HTTPS : CURLPROTO_HTTP | CURLPROTO_HTTPS, // never down to http
             CURLOPT_LOW_SPEED_LIMIT => 1, CURLOPT_LOW_SPEED_TIME => 300, CURLOPT_FAILONERROR => false,
             CURLOPT_HEADERFUNCTION => function ($ch, string $h) use (&$status) { if (preg_match('#^HTTP/\S+ (\d+)#', $h, $m)) $status = (int)$m[1]; return strlen($h); },
@@ -129,9 +128,6 @@ final class Transfer
                 if ($bytes - $last > 50 << 20) { $last = $bytes; $say(sprintf('%d MB received…', $bytes >> 20)); }
                 return fwrite($tar, $chunk);
             }]);
-        curl_exec($ch);
-        $err = curl_error($ch);
-        curl_close($ch);
         $tarOk = pclose($tar) === 0;
         if ($status === 403) throw new \RuntimeException('The old server refused the code: it is wrong, expired (a day), already used for a copy, or was replaced by a newer one.');
         if ($status === 429) throw new \RuntimeException('The old server blocks this address for a while after wrong codes.');

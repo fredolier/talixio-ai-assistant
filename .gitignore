@@ -2,3 +2,4 @@
 data/
 *.deb
 /pid
+__pycache__/

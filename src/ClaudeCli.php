@@ -10,7 +10,7 @@ namespace Talixio;
  *
  * This is the narrow surface the conductor needs. The real implementation drives the local
  * `claude` CLI (B-local — a background session on Talixio's host, read back from its log);
- * FakeClaudeCli drives tests. A handle is an opaque string the conductor stores on the worker
+ * FakeClaudeCli (tests/fakes) drives tests. A handle is an opaque string the conductor stores on the worker
  * job (jobs.session) and passes back to poll/stop — never parsed by the conductor.
  */
 interface ClaudeCli

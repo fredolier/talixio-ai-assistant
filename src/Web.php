@@ -44,21 +44,22 @@ final class Web
         if ($path === '/api/microsoft/callback' && $method === 'GET') { $this->microsoftCallback(); return; }
         if ($path === '/api/spotify/callback' && $method === 'GET') { $this->spotifyCallback(); return; }
         if ($path === '/api/mcp/oauth/callback' && $method === 'GET') { $this->mcpOAuthCallback(); return; }
-        if ($path === '/api/conductor/inbox') { $this->conductorRetired(); return; } // the cloud orchestrator's route, retired in 1.45.0: 410 for an old session still running
-        if ($path === '/api/conductor/tick') { $this->conductorRetired(); return; } // the cloud orchestrator's route, retired in 1.45.0: 410 for an old session still running
         if ($path === '/api/agents/install' && $method === 'GET') { $this->agentInstall(); return; } // 1.48.0: curl … | sh with a one-time code, no session
         if (in_array($path, ['/api/agents/hook', '/api/agents/wait', '/api/agents/next', '/api/agents/job', '/api/agents/file', '/api/agents/check'], true)) { $this->agentHook($path, $method); return; } // a coding agent's hook script: the agents token, no session here
-        if ($path === '/api/conductor/pull') { $this->conductorRetired(); return; } // the cloud orchestrator's route, retired in 1.45.0: 410 for an old session still running
         if (str_starts_with($path, '/api/federation/') && in_array($path, ['/api/federation/pair', '/api/federation/push', '/api/federation/pull', '/api/federation/bye', '/api/federation/ask', '/api/federation/queries'], true)) { $this->federationPublic($path, $method); return; } // another person's assistant: its own secret, no session here
         ob_start(); // anything printed by accident is dropped, not mixed into the JSON
-        $this->startSession();
+        // 1.68.3: a session only with its cookie, or to sign in: an anonymous request leaves no session file
+        if (isset($_COOKIE[self::cookie('talixio')]) || $path === '/api/login') $this->startSession();
         try {
             if ($method === 'POST' && ($_SERVER['HTTP_X_TALIXIO'] ?? '') !== '1') $this->fail(403, 'missing request header');
             $package = $path === '/api/spaces/import' && $method === 'POST'; // a .zip, read as a stream below
             $piece = $method === 'POST' && preg_match('#^/api/recordings/([a-f0-9]{16})/chunk$#', $path, $rm); // audio, not JSON
             $body = $package || $piece ? [] : (json_decode((string)file_get_contents('php://input'), true) ?: []);
             if ($path === '/api/login' && $method === 'POST') { $this->login((string)($body['password'] ?? ''), (string)($body['code'] ?? '')); return; }
-            if (empty($_SESSION['ok']) || ($_SESSION['gen'] ?? '') !== $this->auth()->generation()) $this->fail(401, 'Please sign in.');
+            if (empty($_SESSION['ok']) || ($_SESSION['gen'] ?? '') !== $this->auth()->generation()) {
+                if (session_status() === PHP_SESSION_ACTIVE && !$_SESSION) session_destroy(); // an unknown or empty one: no file left
+                $this->fail(401, 'Please sign in.');
+            }
             session_write_close(); // don't hold the session lock during long model calls
             if ($method === 'GET') Shares::remember($this->app); // the address for links sent outside: only as seen by the signed-in user, never by a stranger's Host header
             if ($path === '/api/chat' && $method === 'POST' && !empty($body['stream'])) { $this->chatStream($body); return; }
@@ -185,7 +186,7 @@ final class Web
                 return ['ok' => true];
             })(),
             $path === '/api/push/unsubscribe' && $m === 'POST' => (function () use ($b) { $this->app->webPush()->unsubscribe((string)($b['endpoint'] ?? '')); return ['ok' => true]; })(),
-            $path === '/api/notify/test' && $m === 'POST' => ['results' => $this->app->notifier()->notify($this->app->cfg->name, 'Test notification: this channel works.')],
+            $path === '/api/notify/test' && $m === 'POST' => ['results' => $this->app->notifier()->notify($this->app->cfg->name, 'Test notification: this channel works.', type: 'test')],
             default => $this->fail(404, 'not found'),
         };
     }
@@ -310,7 +311,7 @@ final class Web
                 set_time_limit(0);
                 if (!$this->app->ws->hasContent('HEARTBEAT.md')) $this->fail(400, 'The checklist (Memory → HEARTBEAT.md) is empty: write what to check first.');
                 $msg = $this->app->agent()->heartbeat();
-                if ($msg !== null) $this->app->notifier()->notify($this->app->cfg->name, $msg);
+                if ($msg !== null) $this->app->notifier()->notify($this->app->cfg->name, $msg, type: 'reminder');
                 return ['message' => $msg] + $this->heartbeats();
             })(),
             $path === '/api/jobs' => $this->jobList(),
@@ -976,7 +977,7 @@ final class Web
                 if (move_uploaded_file($tmps[$i], "$dir/$n")) $files[] = ['name' => (string)$name, 'type' => (string)((new \finfo(FILEINFO_MIME_TYPE))->file("$dir/$n") ?: 'application/octet-stream')];
             }
         }
-        file_put_contents("$dir/meta.json", json_encode(['owner' => $owner, 'text' => mb_substr($text, 0, 20000), 'files' => $files, 'skipped' => $skipped, 'max_mb' => intdiv($maxBytes, 1_000_000)]));
+        JsonFile::write("$dir/meta.json", ['owner' => $owner, 'text' => mb_substr($text, 0, 20000), 'files' => $files, 'skipped' => $skipped, 'max_mb' => intdiv($maxBytes, 1_000_000)], 0600, JSON_INVALID_UTF8_SUBSTITUTE);
         header('Location: ' . Config::basePath() . '/?share=' . $token . '#chat', true, 303);
     }
 
@@ -1056,11 +1057,11 @@ final class Web
         return $d;
     }
 
-    /** The key typed in, or the saved one when the provider has not changed. */
+    /** The key typed in, or the saved one when the provider and its address have not changed (1.67.4: never sent to another address). */
     private function sovereignKey(array $b): string
     {
-        $key = trim((string)($b['key'] ?? ''));
-        return $key === '' && (string)($b['service'] ?? '') === $this->app->cfg->sovereign ? $this->app->cfg->sovereignKey : $key;
+        $key = trim((string)($b['key'] ?? '')); $url = rtrim(trim((string)($b['url'] ?? '')), '/');
+        return $key === '' && (string)($b['service'] ?? '') === $this->app->cfg->sovereign && ($url === '' || $url === $this->app->cfg->sovereignUrl) ? $this->app->cfg->sovereignKey : $key;
     }
 
     /** One click: the model, transcription, memory search and web search to Europe (what runs on this server stays, unless asked). */
@@ -1129,11 +1130,13 @@ final class Web
             if (!$auth->checkCode($secret, (string)($b['code'] ?? ''))) $this->fail(400, 'Wrong code. Check the time on your phone and try the next code.');
             Settings::setTotp($dir, $secret);
             $st->set('totp_pending', '');
+            $this->renewSession(); // 1.67.4: this device stays signed in, the others sign in again with a code
             return ['ok' => true, 'totp' => true];
         }
         $this->checkSecret((string)($b['password'] ?? ''));
         if (!$auth->checkCode($auth->totpSecret(), (string)($b['code'] ?? ''))) $this->fail(403, 'Wrong code.');
         Settings::setTotp($dir, '');
+        $this->renewSession();
         return ['ok' => true, 'totp' => false];
     }
 
@@ -1763,6 +1766,7 @@ final class Web
         session_set_cookie_params(['lifetime' => 60 * 60 * 24 * 30, 'httponly' => true, 'samesite' => 'Strict', 'path' => $base . '/',
             'secure' => Auth::secureCookies($this->app->cfg->publicUrl)]);
         ini_set('session.gc_maxlifetime', (string)(60 * 60 * 24 * 30));
+        ini_set('session.use_strict_mode', '1'); // 1.68.3: an id this server did not make is replaced, never adopted
         session_start();
     }
 
@@ -1851,28 +1855,6 @@ final class Web
             $this->json(['space' => $this->importSpace('app')]);
         } catch (\InvalidArgumentException $e) {
             $this->json(['error' => $e->getMessage()], 400);
-        } catch (\Throwable $e) {
-            $this->json(['error' => self::internalError($e)], 500);
-        }
-    }
-
-    /**
-     * The three routes the cloud orchestrator called (inbox, tick, pull), retired in 1.45.0 with the relay
-     * (docs/design/relay-retirement.md). An old orchestrator session may still be running: it gets 410 and words its
-     * model reads, with no authentication needed and nothing stored for it. The user hears of it once a day.
-     */
-    private function conductorRetired(): void
-    {
-        ob_start();
-        try {
-            $day = date('Y-m-d');
-            if ($this->app->store->get('relay.tombstone_day') !== $day) {
-                $this->app->store->set('relay.tombstone_day', $day);
-                $this->app->notifier()->notify(I18n::t($this->app, 'An old cloud orchestrator is still running'),
-                    I18n::t($this->app, 'A cloud orchestrator session still calls Talixio, which no longer uses one. You can close that session; your agents now report on the board (Pilotage → Agents).'));
-            }
-            $this->json(['error' => 'retired', 'message' => 'This Talixio no longer uses a fleet orchestrator. Stop your keep-warm loop and any polling, and tell the user: '
-                . 'connect each machine in Pilotage → Agents → Connect a machine instead; this session can then be closed.'], 410);
         } catch (\Throwable $e) {
             $this->json(['error' => self::internalError($e)], 500);
         }
@@ -1970,7 +1952,7 @@ final class Web
         $id = fn(string $p) => preg_match('#^/api/agents/s/([\w.:-]+)/' . $p . '$#', $path, $mm) ? $mm[1] : null;
         return match (true) {
             $path === '/api/agents' && $m === 'GET' => $hub->board(),
-            $path === '/api/agents/install-code' && $m === 'POST' => (function () use ($hub, $b) { Shares::remember($this->app); return $hub->installCode((string)($b['machine'] ?? ''), !empty($b['listener']), (string)($b['roots'] ?? ''), !empty($b['auto'])); })(), // 1.48.0: the address as this signed-in user reaches it
+            $path === '/api/agents/install-code' && $m === 'POST' => (function () use ($hub, $b) { Shares::remember($this->app); return $hub->installCode((string)($b['machine'] ?? ''), !empty($b['listener']), (string)($b['roots'] ?? ''), !empty($b['auto']), !empty($b['unauto'])); })(), // 1.48.0: the address as this signed-in user reaches it
             $path === '/api/agents/setup' && $m === 'GET' => ['settings' => AgentHub::claudeSettings(), 'connected' => $hub->board()['connected']],
             ($path === '/api/agents/hook.sh' || $path === '/api/agents/listen.sh') && $m === 'GET' => (function () use ($hub, $path) {
                 $file = $path === '/api/agents/listen.sh' ? 'agent-listen.sh' : 'agent-hook.sh';

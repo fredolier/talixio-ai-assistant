@@ -85,6 +85,7 @@ final class Conductor
      */
     private function guard(): ?string
     {
+        if ($this->app->cfg->sovereignOnly) return 'error: not started: only European providers may be used (Settings → AI model), and a Claude Code session runs at Anthropic.'; // 1.67.4
         $level = $this->app->privacy()->effective();
         if ($level === 'internal') return null;
         Privacy::blocked('Start a code session');

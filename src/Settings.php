@@ -60,6 +60,7 @@ final class Settings
             ]],
             'notify' => ['Notifications', 'Where the assistant reaches you (reminders, briefings, job results, approvals).', [
                 ['TALIXIO_NOTIFY', 'Channels used', 'multi', 'Only configured channels are used.', ['webpush' => 'App notifications', 'email' => 'Email', 'signal' => 'Signal', 'telegram' => 'Telegram', 'ntfy' => 'ntfy']],
+                ['TALIXIO_NOTIFY_ROUTES', 'Channels per kind of notification', 'routes', 'Among the channels used above. The app\'s bell keeps every notification.', ['types' => Notifier::TYPES, 'channels' => ['webpush' => 'App notifications', 'email' => 'Email', 'signal' => 'Signal', 'telegram' => 'Telegram', 'ntfy' => 'ntfy']]],
                 ['TALIXIO_NOTIFY_NEUTRAL', 'Notifications without content', 'bool', 'Only "New message in General": the content stays in the app. Always so for Confidential and Secret spaces.'],
                 ['TALIXIO_HEARTBEAT_MINUTES', 'Periodic check (minutes)', 'number', 'Reads the HEARTBEAT.md checklist and tells you if something needs attention. 0 = off. Each check is a model call.'],
                 ['TALIXIO_NTFY_URL', 'ntfy address', 'secret', 'https://ntfy.sh/<long-random-topic>'],
@@ -305,7 +306,7 @@ final class Settings
                 $locked = $key === 'TALIXIO_NAME' && ($admin = (string)getenv('TALIXIO_INSTANCE_NAME')) !== '';
                 if ($locked) { $value = $admin; $f[3] = 'Set on the admin page (Actions → Name and email…), so every linked assistant shows the same name.'; }
                 $source = array_key_exists($key, $over) ? 'app' : ((self::$original[$key] ?? getenv($key)) ? 'file' : 'default');
-                $items[] = ['key' => $key, 'label' => $label, 'type' => $type, 'help' => $f[3] ?? '', 'options' => $f[4] ?? null, 'default' => self::DEFAULTS[$key] ?? '',
+                $items[] = ['key' => $key, 'label' => $label, 'type' => $type, 'help' => $f[3] ?? '', 'options' => $f[4] ?? null, 'default' => $type === 'routes' ? Config::routesString(Notifier::routesDefault(array_map('trim', explode(',', (string)(getenv('TALIXIO_NOTIFY') ?: self::DEFAULTS['TALIXIO_NOTIFY']))))) : (self::DEFAULTS[$key] ?? ''),
                     'value' => $type === 'secret' ? '' : $value, 'set' => $value !== '', 'source' => $source, 'advanced' => in_array($key, self::ADVANCED, true), 'locked' => $locked,
                     'hint' => $type === 'secret' && $value !== '' ? '•••• ' . (mb_strlen($value) > 12 ? mb_substr($value, -4) : '') : ''];
             }
@@ -351,6 +352,13 @@ final class Settings
                 }
                 if ($bad !== '') { $errors[$k] = 'not a web site address: ' . mb_substr($bad, 0, 60); continue; }
                 $v = implode(',', array_keys($sites));
+            }
+            if ($f['type'] === 'routes' && $v !== '') { // 'approval=webpush;agent=;security=webpush+email' (1.68.0)
+                $parts = array_filter(array_map('trim', explode(';', $v)), 'strlen');
+                $routes = Config::routes($v);
+                $wrong = array_merge(array_diff(array_keys($routes), array_keys(Notifier::TYPES)), array_diff(array_merge([], ...array_values($routes)), Notifier::CHANNELS));
+                if (count($routes) !== count($parts) || $wrong) { $errors[$k] = 'not one of the choices' . ($wrong ? ': ' . mb_substr(implode(', ', $wrong), 0, 60) : ''); continue; }
+                $v = Config::routesString($routes);
             }
             if ($f['type'] === 'list') $v = implode(',', array_filter(array_map('trim', preg_split('/[,\n]+/', $v)), 'strlen'));
             if ($f['type'] === 'url' && $v !== '' && !preg_match('#^https?://#i', $v)) { $errors[$k] = 'an http(s) address is expected'; continue; }

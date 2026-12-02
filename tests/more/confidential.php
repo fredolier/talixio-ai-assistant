@@ -48,11 +48,11 @@ check('confidential: a turn in General that read a Confidential file is known to
 $sent = [];
 Http::$hook = function (string $url, int $bytes) use (&$sent) { $sent[] = $bytes; throw new \RuntimeException('offline in tests'); };
 $app->cfg->notify = ['ntfy']; $app->cfg->ntfyUrl = 'https://ntfy.example/t'; $app->cfg->notifyNeutral = true;
-$app->notifier()->notify('Acme summary', $reply, 0);
+$app->notifier()->notify('Acme summary', $reply, 0, type: 'reminder'); // 1.68.0: a routine's notice
 $app->cfg->notifyNeutral = false;
-$app->notifier()->notify('Acme summary', $reply, 0, Talixio\Agent::$lastLevel);
+$app->notifier()->notify('Acme summary', $reply, 0, Talixio\Agent::$lastLevel, type: 'reminder');
 check('confidential: its notice says only that there is a new message, as for a Confidential space', count($sent) === 2 && $sent[0] === $sent[1], json_encode($sent));
-$app->notifier()->notify('Acme summary', $reply, 0);
+$app->notifier()->notify('Acme summary', $reply, 0, type: 'reminder');
 check('confidential: a notice at the Internal level still carries its text', count($sent) === 3 && $sent[2] > $sent[0], json_encode($sent));
 Http::$hook = $hookWas; $app->cfg->notify = [];
 

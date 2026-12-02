@@ -613,7 +613,10 @@ final class Tools
                 'goal' => ['type' => 'string', 'description' => 'the overall goal the session serves'],
                 'tier' => ['type' => 'string', 'enum' => Tier::NAMES, 'description' => "override the role's default model tier"]],
             ['role', 'goal'],
-            fn(array $a) => $this->app->conductor()->dispatch((string)$a['role'], (string)($a['task'] ?? ''), (string)$a['goal'], (string)($a['tier'] ?? ''), (int)$this->app->space));
+            fn(array $a) => $this->app->conductor()->dispatch((string)$a['role'], (string)($a['task'] ?? ''), (string)$a['goal'], (string)($a['tier'] ?? ''), (int)$this->app->space),
+            // 1.67.4: the session runs Claude Code: the role's brief, the task and what it reads go to Anthropic, unmasked
+            fn(array $a) => 'Start a Claude Code session for the role "' . mb_substr((string)($a['role'] ?? ''), 0, 80) . '" (its work goes to Anthropic): '
+                . mb_substr(trim((string)($a['task'] ?? '') ?: (string)($a['goal'] ?? '')), 0, 200));
         $this->register('peer_list', "The other people's assistants paired with this one: who, what each may read of ours, what we accept from each, unread count.",
             [], [], function () {
                 $p = $this->app->federation()->peers();
@@ -1226,7 +1229,7 @@ final class Tools
         try {
             $this->app->relay()->send(Relay::addr('worker', $jid), Relay::addr('director', $did), $question, ['scope' => 'ask']);
         } catch (\InvalidArgumentException $e) { return 'error: ' . $e->getMessage(); }
-        $this->app->notifier()->notify('A worker needs a decision — ' . ($j['role'] ?: $j['title']), $question, (int)$j['space']);
+        $this->app->notifier()->notify('A worker needs a decision — ' . ($j['role'] ?: $j['title']), $question, (int)$j['space'], $this->app->privacy()->effective(), type: 'agent');
         return 'asked the director; carry on with the rest of your task — if it replies, you will see it with check_inbox.';
     }
 
@@ -1556,8 +1559,7 @@ final class Tools
         }
         $data = is_array($old) && isset($old['cookies']) ? ['cookies' => $cookies, 'origins' => $old['origins'] ?? []] : $cookies;
         if (!is_dir(dirname($file))) mkdir(dirname($file), 0700, true);
-        file_put_contents($file, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
-        chmod($file, 0600);
+        JsonFile::write($file, $data, 0600, JSON_PRETTY_PRINT); // 1.67.4: private from its first byte, whole or not at all
         return 'saved ' . count($cookies) . " cookies to $file. Now check the connector's login status.";
     }
 
@@ -1664,7 +1666,8 @@ final class Tools
         $cmd = trim((string)$a['command']);
         if ($cmd === '') return 'error: empty command';
         $files = $this->sandboxFiles((array)($a['files'] ?? []));
-        if ($this->app->cfg->shell === 'ask' && !in_array('shell_run', $this->app->cfg->autoApprove, true)) {
+        $approved = (Approvals::$current['tool'] ?? '') === 'shell_run' && trim((string)(Approvals::$current['args']['command'] ?? '')) === $cmd; // 1.68.0: you approved this very command
+        if ($this->app->cfg->shell === 'ask' && !$approved && !in_array('shell_run', $this->app->cfg->autoApprove, true)) {
             if (App::$inWorker) return "error: shell commands need the user's approval, which can't be awaited here. Use delegate to hand the task to a background job (it will ask the user and wait).";
             $summary = "Run in the sandbox" . ($this->app->cfg->shellNetwork ? ' (with internet)' : '') . ":\n" . mb_substr($cmd, 0, 3000) . ($files ? "\nWith files #" . implode(', #', $files) : '');
             if (!$this->app->approvals()->ask('shell_run', ['command' => mb_substr($cmd, 0, 3000)], $summary)) return 'error: the user did not approve this command (rejected or no answer in time). Nothing was run.';

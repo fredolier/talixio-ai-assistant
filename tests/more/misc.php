@@ -278,8 +278,8 @@ check('board: moved to another space, a new code, the old one still found', $m['
     && $bd->find('#' . $c2['id'])['id'] === $c2['id'] && $bd->find((string)$c2['id'])['id'] === $c2['id'] && $bd->find('ZZZ-9') === null && str_contains($bd->history($c2['id'])[0]['what'], 'moved to space Maintenance'));
 check('board: an unknown task is said', str_contains($err(fn() => $bd->need('ZZZ-1')), 'no task ZZZ-1') && str_contains($err(fn() => $bd->update(99999, ['title' => 'x'])), 'no task 99999'));
 // dependencies
-$d1 = $bd->create(['title' => 'Step one', 'due_date' => '2026-12-10'], $A);
-$d2 = $bd->create(['title' => 'Step two', 'due_date' => '2026-12-01', 'depends_on' => [$d1['code']]], $A);
+$d1 = $bd->create(['title' => 'Step one', 'due_date' => '2099-12-10'], $A);
+$d2 = $bd->create(['title' => 'Step two', 'due_date' => '2099-12-01', 'depends_on' => [$d1['code']]], $A);
 check('board: a task cannot wait for itself, nor make a loop', str_contains($err(fn() => $bd->update($d2['id'], ['add_depends_on' => [$d2['code']]])), 'cannot depend on itself')
     && str_contains($err(fn() => $bd->update($d1['id'], ['depends_on' => [$d2['code']]])), 'That would make a loop: ' . $d1['code'] . ' → ' . $d2['code'] . ' → ' . $d1['code']));
 $w = array_column($bd->warnings($bd->get($d2['id'])), 'kind');
@@ -317,7 +317,7 @@ check('board: lists by tag, search, open, trash, overall order', array_column($b
     && count($bd->list(['global' => true, 'space' => ''])) === count($bd->list()));
 $rec = $bd->recent((int)$spB['id']);
 check('board: recent changes of one space', count($rec) >= 1 && array_unique(array_column($rec, 'space')) === [(int)$spB['id']] && count($bd->recent(null, 3)) === 3);
-check('board: dates of a space', array_column($bd->inRange('2026-11-01', '2026-12-31', (int)$spB['id']), 'id') === [$c2['id']] && count($bd->inRange('2026-11-01', '2026-12-31')) >= 3);
+check('board: dates of a space', array_column($bd->inRange('2026-11-01', '2026-12-31', (int)$spB['id']), 'id') === [$c2['id']] && count($bd->inRange('2026-11-01', '2099-12-31')) >= 3);
 // lines and full description
 $dS = date('Y-m-d', strtotime('+30 days')); $dD = date('Y-m-d', strtotime('+31 days')); // never overdue, whatever the day
 $full = $bd->create(['title' => 'Everything', 'start_date' => $dS, 'due_date' => $dD, 'start_time' => '09:00', 'end_time' => '10:00', 'estimate_hours' => '3h', 'tags' => 'a,b',
@@ -668,6 +668,7 @@ if (!is_file(Updater::STATE_DIR . '/status.json')) {
     check('updater: available but no version named, nothing said; the status is read from the data folder', $notified() === '' && $up->status()['state'] === 'available');
     file_put_contents($ua->cfg->dataDir . '/update-status.json', json_encode(['state' => 'available', 'latest' => 'v9.9', 'commits' => [['subject' => 'Faster search'], ['subject' => 'Fixes']]]));
     $routes(['POST /ntfy' => [200, '{}']]);
+    $ua->cfg->notifyRoutes = ['system' => ['ntfy']]; // 1.68.0: an update is a system notice; ntfy is where the test watches
     $up->notifyIfNew();
     $up->notifyIfNew();
     $nc = $calls();
@@ -958,7 +959,7 @@ $big = $zipOf('big.zip', ['server.py' => 'x', 'blob.bin' => ['size' => (80 << 20
 check('connector: a zip unpacking past 80 MB is refused and nothing is left', str_contains($err(fn() => $cp->install($big, 'big', [], false)), 'too big') && !glob("$cpDir/connectors/.big-*"));
 
 // audit S6: dependencies are installed without their scripts; a package's own install scripts never run either
-if (trim((string)shell_exec('command -v node')) !== '') {
+if (need('node', 'the connector dependency install checks')) {
     @mkdir("$d/npmbin", 0700);
     file_put_contents("$d/npmbin/npm", "#!/bin/sh\necho \"\$@\" >> " . escapeshellarg("$d/npm-args.txt") . "\n"); chmod("$d/npmbin/npm", 0755);
     $was = getenv('PATH'); putenv("PATH=$d/npmbin:$was");

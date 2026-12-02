@@ -31,7 +31,7 @@ final class Recordings
     private function put(string $id, array $m): void
     {
         $f = $this->dir() . "/$id.json";
-        file_put_contents("$f.tmp", json_encode($m)); rename("$f.tmp", $f);
+        JsonFile::write($f, $m, 0600, JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
     public function start(string $name, string $mime, string $folder, bool $meeting): array

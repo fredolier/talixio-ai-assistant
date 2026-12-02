@@ -68,10 +68,12 @@ tourner. En multi-utilisateur, décochez ensuite Ollama dans l'administration : 
 Avec le verrou, chaque requête vers Anthropic, OpenAI, Gemini, Voyage, Brave ou Tavily est **refusée au
 moment de partir**, même si une clé est enregistrée. La tentative est notée dans **Confidentialité →
 journal** : vous pouvez vérifier qu'elle n'a jamais lieu. Sans verrou, une clé ne sert que si un service
-est explicitement réglé sur ce fournisseur.
+est explicitement réglé sur ce fournisseur. Depuis 1.68.3, le journal note aussi chaque lancement de Claude Code (refusé
+avec le verrou) et ce qui sort autrement que par une requête web (serveurs de mail, Signal, bac à sable avec internet,
+connecteurs locaux, sites chargés par le navigateur web) : voir *Où vont mes données*.
 
 ## Comment savoir que tout reste en Europe
-- En haut des **Réglages**, un tampon **★ 100 % Europe · RGPD** s'affiche dès que plus rien ne sort
+- En haut des **Réglages**, un badge **★ 100 % Europe · RGPD** s'affiche dès que plus rien ne sort
   d'Europe (survolez-le pour voir le fournisseur et le pays). S'il reste quelque chose, il devient
   orange et indique combien de services sortent encore.
 - **Lancer les vérifications** ajoute une étape *UE · RGPD* : elle confirme que tout reste en Europe, chez

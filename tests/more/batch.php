@@ -154,6 +154,22 @@ $m->mind()->thinkNow(time());
 check('batch: "think it over now" never waits', $calls('POST /v1/files') === [] && count($calls('POST /v1/chat/completions')) >= 1
     && (int)$ms->q('SELECT COUNT(*) FROM mind_obs WHERE processed = 0')->fetchColumn() === 0);
 
+// ---- 1.67.4 (P3): what goes out by batch is masked like any model call, and its answer restored
+$pa = App::fromEnv();
+$routes(['GET /v1/batch/jobs/job-1' => [200, ['id' => 'job-1', 'status' => 'RUNNING']]]);
+$clear();
+[$state] = (new Batch($pa))->ask('pii:1', 'summary', 'summary', 'fast', 'Summarise: Jean Dupont (jean.dupont@acme.example) signs the Acme contract on Monday.');
+$line = json_decode(json_decode($calls('POST /v1/files')[0]['body'] ?? '{}', true)['file'] ?? '', true) ?: [];
+$sentText = json_encode($line['body']['messages'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+preg_match('/<EMAIL_\d+[a-z]*>/', (string)($line['body']['messages'][1]['content'] ?? ''), $ph); // the user's text (the note's examples aside)
+check('batch: the request sent by batch is masked', $state === 'waiting' && $sentText !== '[]' && !str_contains($sentText, 'jean.dupont@acme.example') && $ph !== []
+    && str_contains($sentText, 'placeholders'), $sentText);
+$routes(['GET /v1/batch/jobs/job-1' => [200, ['status' => 'SUCCESS', 'output_file' => 'file-out']], 'GET /v1/files/file-out/content' => [200, $output('Contact: ' . ($ph[0] ?? '<EMAIL_0>') . '.')]]);
+$pa->store->q('UPDATE batches SET checked = 0');
+(new Batch($pa))->poll(time());
+[$state, $text] = (new Batch($pa))->ask('pii:1', 'summary', 'summary', 'fast', 'unused');
+check('batch: its answer comes back with the real values', $state === 'done' && $text === 'Contact: jean.dupont@acme.example.', (string)$text);
+
 // ---- the setting is on the Settings page
 check('batch: the setting is listed', str_contains((string)file_get_contents(dirname(__DIR__, 2) . '/src/Settings.php'), "'TALIXIO_MISTRAL_BATCH', 'Mistral: background work at half price'"));
 foreach ($keep as $k => $v) putenv($v === false ? $k : "$k=$v");

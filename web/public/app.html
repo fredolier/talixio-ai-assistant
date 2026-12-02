@@ -30,7 +30,7 @@
       <label for="login-code">Code from your authenticator app</label>
       <input id="login-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="123456">
     </div>
-    <button class="btn primary" type="submit">Sign in</button>
+    <button class="btn btn-primary" type="submit">Sign in</button>
     <p id="login-error" class="error" role="alert"></p>
   </form>
 </div>
@@ -69,13 +69,13 @@
         <a href="#memory" data-view="memory" class="only-mobile">Memory</a>
         <a href="#privacy" data-view="privacy" class="only-mobile">Privacy</a>
         <a href="#settings" data-view="settings" class="only-mobile">Settings</a>
-        <button id="more-install" class="btn primary only-mobile" type="button" hidden>Install app</button>
+        <button id="more-install" class="btn btn-primary only-mobile" type="button" hidden>Install app</button>
         <button id="more-logout" class="btn only-mobile" type="button">Sign out</button>
         <p id="more-version" class="app-version only-mobile"></p>
       </div>
     </div>
     <div class="rail-foot">
-      <button id="install-btn" class="btn small primary" type="button" hidden>Install app</button>
+      <button id="install-btn" class="btn small btn-primary" type="button" hidden>Install app</button>
       <div id="status" class="status" title="Background worker"><i></i><span>…</span></div>
       <div class="account">
         <button id="account-btn" class="account-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Account and settings" title="Account and settings">
@@ -103,21 +103,21 @@
         </div>
         <div class="topbar-actions">
           <button id="privacy-badge" class="privacy-badge" type="button" title="Confidentiality of this space"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg><span></span></button>
-          <a id="notify-btn" class="btn ghost small" href="#settings" hidden>Turn on notifications</a>
-          <button id="capture-btn" class="btn ghost icon" type="button" aria-label="Quick capture" title="Quick capture: a task or a note"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-          <button id="chat-search-btn" class="btn ghost icon" type="button" aria-label="Find in the conversation" title="Find in the conversation"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button>
+          <a id="notify-btn" class="btn btn-quiet small" href="#settings" hidden>Turn on notifications</a>
+          <button id="capture-btn" class="btn btn-quiet icon" type="button" aria-label="Quick capture" title="Quick capture: a task or a note"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button id="chat-search-btn" class="btn btn-quiet icon" type="button" aria-label="Find in the conversation" title="Find in the conversation"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button>
         </div>
       </header>
       <div id="chat-search" class="chat-search" hidden>
-        <div class="row"><input id="chat-search-q" type="search" placeholder="Find in the conversation…" aria-label="Find in the conversation"><button id="chat-search-close" class="btn ghost small" type="button">Close</button></div>
+        <div class="row"><input id="chat-search-q" type="search" placeholder="Find in the conversation…" aria-label="Find in the conversation"><button id="chat-search-close" class="btn btn-quiet small" type="button">Close</button></div>
         <div id="chat-search-results" class="sresults"></div>
       </div>
       <div id="paused" class="paused-note" role="status" hidden></div>
-      <div id="archived-note" class="paused-note" role="status" hidden><b>This space is archived</b> <span>It is no longer in the spaces list; its conversation, notes and tasks are kept.</span> <button id="archived-restore" class="btn small primary" type="button">Restore</button></div>
+      <div id="archived-note" class="paused-note" role="status" hidden><b>This space is archived</b> <span>It is no longer in the spaces list; its conversation, notes and tasks are kept.</span> <button id="archived-restore" class="btn small btn-primary" type="button">Restore</button></div>
       <div id="setup-model" class="setup-model" role="status" hidden>
         <b>No AI model is set up yet</b>
         <p class="small">The assistant needs one to answer. The simplest: sign in with your Claude account (Pro or Max plan). Or paste an API key (Claude, Gemini or OpenAI).</p>
-        <div class="row wrap"><button id="setup-claude" class="btn primary" type="button">Sign in with Claude</button><a class="btn" href="#settings/brain">Use an API key</a></div>
+        <div class="row wrap"><button id="setup-claude" class="btn btn-primary" type="button">Sign in with Claude</button><a class="btn" href="#settings/brain">Use an API key</a></div>
       </div>
       <div id="thread" class="thread" aria-live="polite"></div>
       <div id="approvals" class="approvals" hidden></div>
@@ -125,9 +125,9 @@
         <span class="rec-dot" aria-hidden="true"></span><b id="rec-time">0:00</b>
         <span id="rec-hint" class="muted small">Recording… keep this page open</span>
         <span class="spacer"></span>
-        <button id="rec-cancel" class="btn small ghost" type="button">Cancel</button>
+        <button id="rec-cancel" class="btn small btn-quiet" type="button">Cancel</button>
         <button id="rec-voice" class="btn small" type="button">Send as voice note</button>
-        <button id="rec-meeting" class="btn small primary" type="button">Summarise meeting</button>
+        <button id="rec-meeting" class="btn small btn-primary" type="button">Summarise meeting</button>
       </div>
       <button id="dir-bar" type="button" hidden title="Open the Activity view"></button>
       <div id="rec-saved" class="rec-saved" hidden></div>
@@ -136,11 +136,11 @@
         <div id="pending-files" class="pending" hidden></div>
         <div class="composer-row">
           <input id="file-input" type="file" multiple hidden accept="image/*,application/pdf,audio/*,video/mp4,text/*,.md,.csv,.json,.eml,.docx,.xlsx,.pptx,.odt,.ods,.odp">
-          <button id="attach" class="btn ghost icon" type="button" aria-label="Attach a file" title="Attach photos, PDFs, audio"><svg viewBox="0 0 24 24"><path d="M21 12l-8.5 8.5a5 5 0 0 1-7-7L14 5a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 8"/></svg></button>
-          <button id="mic" class="btn ghost icon" type="button" aria-label="Record a voice note or a meeting" title="Record a voice note or a meeting"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-          <button class="btn ghost icon dictate-btn" type="button" data-dictate-for="input" aria-label="Dictate" title="Dictate: speak and I type it here">🎙️</button>
+          <button id="attach" class="btn btn-quiet icon" type="button" aria-label="Attach a file" title="Attach photos, PDFs, audio"><svg viewBox="0 0 24 24"><path d="M21 12l-8.5 8.5a5 5 0 0 1-7-7L14 5a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 8"/></svg></button>
+          <button id="mic" class="btn btn-quiet icon" type="button" aria-label="Record a voice note or a meeting" title="Record a voice note or a meeting"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+          <button class="btn btn-quiet icon dictate-btn" type="button" data-dictate-for="input" aria-label="Dictate" title="Dictate: speak and I type it here">🎙️</button>
           <textarea id="input" class="no-i18n" rows="1" placeholder="Message Talixio…" aria-label="Message"></textarea>
-          <button id="send" class="btn primary icon" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-6z"/></svg></button>
+          <button id="send" class="btn btn-primary icon" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-6z"/></svg></button>
         </div>
       </form>
     </section>
@@ -163,10 +163,10 @@
             <div class="ab-title"><h3>Your agents</h3><span class="muted small no-i18n" id="ab-sub"></span></div>
             <div class="ab-tools">
               <button type="button" id="ab-new-btn" class="btn small" aria-expanded="false">New session</button>
-              <button type="button" id="ab-goal-btn" class="btn ghost small" aria-expanded="false" title="Give a session an objective: it keeps going until the checks you set pass, then writes its report">Objectives</button>
-              <button type="button" id="ab-connect" class="btn ghost small" aria-expanded="false">Connect a machine</button>
-              <button type="button" id="ab-auto-btn" class="btn ghost small" aria-expanded="false">Autonomy</button>
-              <button type="button" id="ab-know-btn" class="btn ghost small" aria-expanded="false" title="What the assistant learned from your agents: a dossier per project, the sessions summarised, and who decided what">What I know</button>
+              <button type="button" id="ab-goal-btn" class="btn btn-quiet small" aria-expanded="false" title="Give a session an objective: it keeps going until the checks you set pass, then writes its report">Objectives</button>
+              <button type="button" id="ab-connect" class="btn btn-quiet small" aria-expanded="false">Connect a machine</button>
+              <button type="button" id="ab-auto-btn" class="btn btn-quiet small" aria-expanded="false">Autonomy</button>
+              <button type="button" id="ab-know-btn" class="btn btn-quiet small" aria-expanded="false" title="What the assistant learned from your agents: a dossier per project, the sessions summarised, and who decided what">What I know</button>
               <label class="small ab-notify" title="What the board sends to your phone and your notifications"><span class="ab-notify-l">Notify me</span>
                 <select id="ab-notify">
                   <option value="permission">Permission requests</option>
@@ -187,7 +187,7 @@
               <div class="ab-empty" id="ab-empty"></div>
               <div class="ab-detail" id="ab-detail" hidden></div>
             <div class="ab-tool ab-new" id="ab-new" hidden>
-              <div class="ab-pane-head"><h4>New session</h4><button type="button" class="btn ghost small ab-pane-close" data-pane-close aria-label="Close">✕</button></div>
+              <div class="ab-pane-head"><h4>New session</h4><button type="button" class="btn btn-quiet small ab-pane-close" data-pane-close aria-label="Close">✕</button></div>
               <p class="small muted" id="ab-new-none">No machine is listening for new work yet. On the machine, start the listener (Connect a machine, step 4); a session can start only in a folder where a session already ran there.</p>
               <div class="ab-new-form" id="ab-new-form" hidden>
                 <label class="small">Machine <select id="ab-new-machine"></select></label>
@@ -197,7 +197,7 @@
               </div>
             </div>
             <div class="ab-tool ab-goal" id="ab-goal" hidden>
-              <div class="ab-pane-head"><h4>Objectives</h4><button type="button" class="btn ghost small ab-pane-close" data-pane-close aria-label="Close">✕</button></div>
+              <div class="ab-pane-head"><h4>Objectives</h4><button type="button" class="btn btn-quiet small ab-pane-close" data-pane-close aria-label="Close">✕</button></div>
               <p class="small muted">A session works towards an objective on its own. After each of its turns the listener runs your checks in the project; until they all pass, the session is told what they show and goes on. Then it writes its report. Its permission requests follow the rules below, so it does not wait for you.</p>
               <div class="ab-goal-list" id="ab-goal-list"></div>
               <p class="small muted" id="ab-goal-none">No machine is listening for new work yet. On the machine, start the listener (Connect a machine, step 4); a session can start only in a folder where a session already ran there.</p>
@@ -229,12 +229,13 @@
               </div>
             </div>
             <div class="ab-tool ab-setup" id="ab-setup" hidden>
-              <div class="ab-pane-head"><h4>Connect a machine</h4><button type="button" class="btn ghost small ab-pane-close" data-pane-close aria-label="Close">✕</button></div>
+              <div class="ab-pane-head"><h4>Connect a machine</h4><button type="button" class="btn btn-quiet small ab-pane-close" data-pane-close aria-label="Close">✕</button></div>
               <p class="small">Each coding agent reports to this board by itself, word for word and as it happens, and picks up your answers. No model sits in between. For Claude Code on macOS, Linux or WSL:</p>
               <div class="ab-quick small">
                 <label>Name of this machine <input type="text" id="ab-machine" maxlength="40" placeholder="laptop"></label>
                 <label class="check"><input type="checkbox" id="ab-listen"> Also install the listener (to start and stop sessions from here)</label>
-                <label class="check"><input type="checkbox" id="ab-noask" checked> Work without asking (Claude Code's auto mode: a model checks each step and refuses the risky ones; pushes, rm -rf, sudo and its own settings still ask you)</label>
+                <label class="check"><input type="checkbox" id="ab-noask" checked> Work without asking in the sessions started from here (Claude Code's auto mode: a model checks each step and refuses the risky ones; pushes, rm -rf, installs, sudo and its own settings still ask you)</label>
+                <label class="check"><input type="checkbox" id="ab-unauto"> Remove the machine-wide auto mode an older install set (in ~/.claude/settings.json)</label>
                 <label class="ab-roots-row">Folders it may start sessions in <input type="text" id="ab-roots" maxlength="500" placeholder="~ (your home folder)">
                   <span class="muted">Several: separate them with “:”, e.g. ~:/app/projects</span></label>
                 <div><button type="button" class="btn small" id="ab-cmd-get">Get the install command</button></div>
@@ -264,10 +265,10 @@
               </ol>
               </details>
               <p class="muted small">A permission request waits 30 seconds for your answer here, then the usual prompt shows in the terminal. A reply wakes a session that finished its turn. Another agent can report the same way: see the FAQ.</p>
-              <button type="button" class="btn ghost small danger" id="ab-token">New token</button>
+              <button type="button" class="btn btn-quiet small danger" id="ab-token">New token</button>
             </div>
             <div class="ab-tool ab-auto" id="ab-auto" hidden>
-              <div class="ab-pane-head"><h4>Autonomy</h4><button type="button" class="btn ghost small ab-pane-close" data-pane-close aria-label="Close">✕</button></div>
+              <div class="ab-pane-head"><h4>Autonomy</h4><button type="button" class="btn btn-quiet small ab-pane-close" data-pane-close aria-label="Close">✕</button></div>
               <div class="pl-auto" id="pl-auto"></div></div>
             <div class="ab-tool ab-know" id="ab-know" hidden></div>
             </div>
@@ -294,13 +295,13 @@
       <input id="lib-upload-input" type="file" multiple hidden>
       <div class="lib-toolbar" id="lib-toolbar">
         <div class="lib-navbtns">
-          <button id="lib-tree-btn" class="btn ghost icon" type="button" aria-pressed="true" aria-label="Folder tree" title="Folder tree"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></svg></button>
-          <button id="lib-back" class="btn ghost icon" type="button" aria-label="Back" title="Back (Alt+←)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-          <button id="lib-up" class="btn ghost icon" type="button" aria-label="Up one folder" title="Up one folder (Alt+↑)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+          <button id="lib-tree-btn" class="btn btn-quiet icon" type="button" aria-pressed="true" aria-label="Folder tree" title="Folder tree"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></svg></button>
+          <button id="lib-back" class="btn btn-quiet icon" type="button" aria-label="Back" title="Back (Alt+←)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button id="lib-up" class="btn btn-quiet icon" type="button" aria-label="Up one folder" title="Up one folder (Alt+↑)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
         </div>
         <ol id="lib-crumbs" class="crumbs" aria-label="Current folder"></ol>
         <form id="lib-search" class="search" role="search">
-          <button id="lib-search-toggle" class="btn ghost icon lib-search-toggle" type="button" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg></button>
+          <button id="lib-search-toggle" class="btn btn-quiet icon lib-search-toggle" type="button" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg></button>
           <input id="lib-q" type="search" placeholder="Search your library…" aria-label="Search the library">
           <button class="btn icon lib-search-go" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg></button>
           <div class="search-opts">
@@ -313,24 +314,24 @@
           <button type="button" data-view="list" aria-label="Compact list" title="Compact list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h12M8 9.5h12M8 14h12M8 18.5h12M4 5h.01M4 9.5h.01M4 14h.01M4 18.5h.01"/></svg></button>
           <button type="button" data-view="tiles" aria-label="Tiles" title="Tiles"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
         </div>
-        <button id="lib-prev-btn" class="btn ghost icon lib-prev-btn" type="button" aria-pressed="false" aria-label="Preview pane" title="Preview pane"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15"/></svg></button>
+        <button id="lib-prev-btn" class="btn btn-quiet icon lib-prev-btn" type="button" aria-pressed="false" aria-label="Preview pane" title="Preview pane"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15"/></svg></button>
         <span id="lib-chips" class="lib-chips"></span>
         <button id="lib-view-btn" class="btn lib-view-btn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Sort, group and filter the list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="lbl">View</span><b id="lib-view-n" hidden></b></button>
-        <button id="lib-folder-menu" class="btn ghost icon" type="button" aria-haspopup="menu" aria-label="This folder" title="This folder"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
-        <button id="lib-add" class="btn primary lib-add" type="button" aria-haspopup="menu" aria-label="Add">＋ <span>New</span></button>
+        <button id="lib-folder-menu" class="btn btn-quiet icon" type="button" aria-haspopup="menu" aria-label="This folder" title="This folder"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
+        <button id="lib-add" class="btn btn-primary lib-add" type="button" aria-haspopup="menu" aria-label="Add">＋ <span>New</span></button>
       </div>
       <div class="lib-toolbar lib-selbar" id="lib-selbar" hidden>
-        <button id="lib-sel-clear" class="btn ghost icon" type="button" aria-label="Clear the selection" title="Clear the selection">✕</button>
+        <button id="lib-sel-clear" class="btn btn-quiet icon" type="button" aria-label="Clear the selection" title="Clear the selection">✕</button>
         <b id="lib-sel-n"></b>
         <span class="spacer"></span>
         <button id="lib-sel-move" class="btn small" type="button">Move to…</button>
         <a id="lib-sel-zip" class="btn small">Download zip</a>
-        <button id="lib-sel-del" class="btn small ghost danger" type="button">Delete</button>
+        <button id="lib-sel-del" class="btn small btn-quiet danger" type="button">Delete</button>
       </div>
       <div class="lib">
         <nav id="lib-tree" class="lib-tree" aria-label="Folders"></nav>
         <div id="lib-main" class="lib-main">
-          <form id="lib-inline" class="lib-inline" hidden><input id="lib-inline-input" required><button class="btn primary small" type="submit">OK</button><button id="lib-inline-cancel" class="btn small" type="button">Cancel</button></form>
+          <form id="lib-inline" class="lib-inline" hidden><input id="lib-inline-input" required><button class="btn btn-primary small" type="submit">OK</button><button id="lib-inline-cancel" class="btn small" type="button">Cancel</button></form>
           <div id="lib-results" class="results" hidden></div>
           <div id="lib-list" class="lib-list"></div>
           <div class="lib-status"><span id="lib-count" aria-live="polite"></span><span class="lib-drop-hint">Drop files here to add them to this folder.</span><span id="lib-stats" class="muted">Your documents, notes and recordings. Everything is searchable, by you and by the assistant.</span></div>
@@ -346,10 +347,10 @@
           <div class="seg" role="tablist" aria-label="View"><button type="button" data-mode="today" role="tab">Today</button><button type="button" data-mode="board" role="tab">Board</button><button type="button" data-mode="list" role="tab">List</button><button type="button" data-mode="week" role="tab">Week</button><button type="button" data-mode="calendar" role="tab">Month</button><button type="button" data-mode="overall" role="tab">Overall order</button></div>
         </div>
         <div class="board-tools">
-          <button id="board-new" class="btn primary small" type="button">+ New task</button>
-          <button id="board-changes" class="btn small ghost" type="button" title="What changed recently, and who did it">Changes</button>
-          <button id="board-trash" class="btn small ghost" type="button">Trash</button>
-          <button id="board-filter-btn" class="btn small ghost" type="button" aria-expanded="false" aria-controls="board-filters">Filters</button>
+          <button id="board-new" class="btn btn-primary small" type="button">+ New task</button>
+          <button id="board-changes" class="btn small btn-quiet" type="button" title="What changed recently, and who did it">Changes</button>
+          <button id="board-trash" class="btn small btn-quiet" type="button">Trash</button>
+          <button id="board-filter-btn" class="btn small btn-quiet" type="button" aria-expanded="false" aria-controls="board-filters">Filters</button>
         </div>
         <div id="board-filters" class="bfilters" role="search">
           <input id="board-q" type="search" placeholder="Search tasks" aria-label="Search tasks">
@@ -357,7 +358,7 @@
           <select id="board-prio" aria-label="Priority"><option value="">Any priority</option><option value="1">P1 · Critical</option><option value="2">P2 and above</option><option value="3">P3 and above</option><option value="4">P4 and above</option></select>
           <select id="board-sort" aria-label="Sort cards"><option value="">Manual order</option><option value="prio">By priority</option><option value="due">By due date</option><option value="title">By title</option></select>
           <span id="board-tag-top" class="bf-top"></span>
-          <button id="board-clear" class="btn small ghost" type="button" hidden>Clear filters</button>
+          <button id="board-clear" class="btn small btn-quiet" type="button" hidden>Clear filters</button>
           <span id="board-count" class="muted small" aria-live="polite"></span>
         </div>
       </header>
@@ -377,7 +378,7 @@
         <div class="row wrap">
           <label class="small">At <input id="brief-time" type="time" value="07:30"></label>
           <select id="brief-days" aria-label="Days"><option value="1-5">weekdays</option><option value="*">every day</option><option value="1-6">Monday to Saturday</option></select>
-          <button id="brief-save" class="btn primary small" type="button">Set up</button>
+          <button id="brief-save" class="btn btn-primary small" type="button">Set up</button>
           <button id="brief-run" class="btn small" type="button" hidden>Send it now</button>
         </div>
       </div>
@@ -387,7 +388,7 @@
           <select id="weekly-day" aria-label="Day"><option value="0">Sunday</option><option value="1">Monday</option><option value="5">Friday</option><option value="6">Saturday</option></select>
           <label class="small">At <input id="weekly-time" type="time" value="18:00"></label>
           <label class="small">In <input id="weekly-folder" placeholder="/Notes/Weekly reviews" size="18"></label>
-          <button id="weekly-save" class="btn primary small" type="button">Set up</button>
+          <button id="weekly-save" class="btn btn-primary small" type="button">Set up</button>
           <button id="weekly-run" class="btn small" type="button" hidden>Run now</button>
         </div>
       </div>
@@ -406,7 +407,7 @@
             <label class="small">At <input id="watch-time" type="time" value="08:00"></label>
             <label class="small">Drafts in <input id="watch-folder" placeholder="/Drafts/Fil IA" size="18"></label>
           </div>
-          <div class="row wrap"><button id="watch-save" class="btn primary small" type="submit">Set up</button><button id="watch-new" class="btn small ghost" type="button" hidden>New watch</button><span id="watch-state" class="muted small"></span></div>
+          <div class="row wrap"><button id="watch-save" class="btn btn-primary small" type="submit">Set up</button><button id="watch-new" class="btn small btn-quiet" type="button" hidden>New watch</button><span id="watch-state" class="muted small"></span></div>
         </form>
       </details>
       <div id="tasks" class="list"></div>
@@ -444,7 +445,7 @@
         <input id="jobs-search" type="search" placeholder="Search jobs" aria-label="Search jobs">
         <select id="jobs-space" aria-label="Space"></select>
         <select id="jobs-archived" aria-label="Active or archived jobs"><option value="">Active</option><option value="1">Archived</option></select>
-        <button type="button" class="btn small ghost" id="jobs-archive-all" title="Put away every finished job shown here; their reports stay in the library">Archive finished</button>
+        <button type="button" class="btn small btn-quiet" id="jobs-archive-all" title="Put away every finished job shown here; their reports stay in the library">Archive finished</button>
         <div id="jobs-tags" class="tagbar"></div>
       </div>
       <div id="directives" class="list dir-list" hidden></div>
@@ -481,17 +482,17 @@
             <div id="skills" class="list"></div>
             <div id="skill-edit" class="card skill-edit" hidden>
               <textarea id="skill-editor" class="editor" spellcheck="false" aria-label="Skill"></textarea>
-              <div class="row"><button id="skill-save" class="btn primary" type="button">Save skill</button><button id="skill-cancel" class="btn" type="button">Close</button><span id="skill-state" class="muted small"></span></div>
+              <div class="row"><button id="skill-save" class="btn btn-primary" type="button">Save skill</button><button id="skill-cancel" class="btn" type="button">Close</button><span id="skill-state" class="muted small"></span></div>
             </div>
           </div>
 
           <div class="set-sec" data-sec="scripts" id="scripts-sec" hidden>
             <header><h3>Scripts</h3><p class="muted small">Python scripts it wrote for mechanical tasks it does again (converting an export, tidying a table, a recurring calculation). They run in the sandbox, which sees only its work folder. When commands need your approval, you approve a script's code once; saving it here counts as approving it.</p></header>
             <div id="scripts" class="list"></div>
-            <div class="row"><button id="script-new" class="btn small" type="button">New script</button><label class="btn small ghost">Upload a .py<input id="script-upload" type="file" accept=".py,text/x-python" hidden></label></div>
+            <div class="row"><button id="script-new" class="btn small" type="button">New script</button><label class="btn small btn-quiet">Upload a .py<input id="script-upload" type="file" accept=".py,text/x-python" hidden></label></div>
             <div id="script-edit" class="card skill-edit" hidden>
               <textarea id="script-editor" class="editor" spellcheck="false" aria-label="Script"></textarea>
-              <div class="row"><button id="script-save" class="btn primary" type="button">Save script</button><button id="script-cancel" class="btn" type="button">Close</button><span id="script-state" class="muted small"></span></div>
+              <div class="row"><button id="script-save" class="btn btn-primary" type="button">Save script</button><button id="script-cancel" class="btn" type="button">Close</button><span id="script-state" class="muted small"></span></div>
             </div>
           </div>
 
@@ -509,7 +510,7 @@
               <div class="tabs" id="mem-tabs" role="tablist"></div>
               <p class="muted small" id="mem-help"></p>
               <textarea id="mem-editor" class="editor" spellcheck="false" aria-label="File content"></textarea>
-              <div class="row"><button id="mem-save" class="btn primary" type="button">Save</button><button id="mem-revert" class="btn" type="button" hidden>Undo changes</button><span id="mem-state" class="muted small"></span></div>
+              <div class="row"><button id="mem-save" class="btn btn-primary" type="button">Save</button><button id="mem-revert" class="btn" type="button" hidden>Undo changes</button><span id="mem-state" class="muted small"></span></div>
             </div>
           </div>
 
@@ -550,7 +551,7 @@
             </div>
           </div>
             <div class="card set-card" id="install-card">
-              <div class="row between"><h4>App on your devices</h4><button id="install-card-btn" class="btn primary" type="button">Install the app</button></div>
+              <div class="row between"><h4>App on your devices</h4><button id="install-card-btn" class="btn btn-primary" type="button">Install the app</button></div>
               <p class="muted small" id="install-card-text">Install Talixio like a native app on your computer and phone: its own window and icon, notifications, and "Share to Talixio" from other apps on Android.</p>
             </div>
           </div>
@@ -578,7 +579,7 @@
                 <div id="eu-url-row" hidden><label for="eu-url">Address</label><input id="eu-url" type="url" placeholder="https://…/v1" spellcheck="false"></div>
                 <label class="check"><input id="eu-only" type="checkbox"> Lock: never send anything to an AI or search service outside Europe</label>
                 <div id="eu-light-row" hidden><label class="check"><input id="eu-light" type="checkbox"> <span id="eu-light-text"></span></label></div>
-                <div class="row"><button id="eu-test" class="btn" type="button">Test</button><button id="eu-apply" class="btn primary" type="submit">Switch everything to Europe</button><span id="eu-state" class="muted small"></span></div>
+                <div class="row"><button id="eu-test" class="btn" type="button">Test</button><button id="eu-apply" class="btn btn-primary" type="submit">Switch everything to Europe</button><span id="eu-state" class="muted small"></span></div>
                 <div id="eu-tiers" class="small"></div>
                 <div id="eu-outside"></div>
               </form>
@@ -620,7 +621,7 @@
                   <label for="acc-m-standard">standard</label><input id="acc-m-standard" spellcheck="false">
                   <label for="acc-m-deep">deep</label><input id="acc-m-deep" spellcheck="false">
                 </details>
-                <div class="row wrap"><button id="acc-test" class="btn" type="button">Test</button><button id="acc-save" class="btn primary" type="submit">Save</button><button id="acc-cancel" class="btn ghost" type="button">Cancel</button><span class="spacer"></span><button id="acc-delete" class="btn ghost danger" type="button" hidden>Delete</button></div>
+                <div class="row wrap"><button id="acc-test" class="btn" type="button">Test</button><button id="acc-save" class="btn btn-primary" type="submit">Save</button><button id="acc-cancel" class="btn btn-quiet" type="button">Cancel</button><span class="spacer"></span><button id="acc-delete" class="btn btn-quiet danger" type="button" hidden>Delete</button></div>
                 <p id="acc-state" class="muted small"></p>
               </form>
             </div>
@@ -652,7 +653,7 @@
                 <div id="sapi-list" class="mcp-servers"></div></div>
               <details class="adv" id="mcp-config"><summary>Configuration (JSON)</summary>
               <textarea id="mcp-raw" class="editor mono" rows="10" spellcheck="false" placeholder='{"mcpServers": {"github": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-github"], "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "…"}}}}'></textarea>
-              <div class="row"><button id="mcp-save" class="btn primary" type="button">Save and connect</button><button id="mcp-refresh" class="btn" type="button">Check again</button><span id="mcp-state" class="muted small"></span></div>
+              <div class="row"><button id="mcp-save" class="btn btn-primary" type="button">Save and connect</button><button id="mcp-refresh" class="btn" type="button">Check again</button><span id="mcp-state" class="muted small"></span></div>
               </details>
               <p class="muted small">Sandboxed shell: <span id="shell-state">…</span> <button id="shell-test" class="btn small" type="button">Test the sandbox</button></p>
             </div>
@@ -670,7 +671,7 @@
               </div>
               <div id="fed-invite-box" class="fed-box" hidden>
                 <label class="check"><input type="checkbox" id="fed-invite-digest" checked> <span>Let them read my daily digest</span></label>
-                <div class="row"><button id="fed-invite-make" class="btn primary" type="button">Create the invitation</button></div>
+                <div class="row"><button id="fed-invite-make" class="btn btn-primary" type="button">Create the invitation</button></div>
                 <textarea id="fed-invite-code" class="editor mono" rows="3" readonly hidden></textarea>
                 <p id="fed-invite-note" class="muted small" hidden>Give this code to the other person yourself (message, mail, in person). It works once and expires in 24 hours.</p>
               </div>
@@ -678,7 +679,7 @@
                 <label for="fed-have-code">The invitation you received</label>
                 <textarea id="fed-have-code" class="editor mono" rows="3" spellcheck="false" placeholder="tlx1.…"></textarea>
                 <label class="check"><input type="checkbox" id="fed-have-digest"> <span>Let them read my daily digest in return</span></label>
-                <div class="row"><button id="fed-have-go" class="btn primary" type="button">Pair</button></div>
+                <div class="row"><button id="fed-have-go" class="btn btn-primary" type="button">Pair</button></div>
               </div>
             </div>
             <div class="card set-card" id="fed-overview-card" data-id="fed-overview">
@@ -696,7 +697,7 @@
               <label for="fed-note">A line of your own (optional)</label>
               <input id="fed-note" type="text" maxlength="600" placeholder="Today I focused on…">
               <label class="check"><input type="checkbox" id="fed-auto"> <span>Send it every evening to the assistants I share it with</span></label>
-              <div class="row wrap"><button id="fed-publish" class="btn primary" type="button">Send it now</button><span id="fed-publish-state" class="muted small"></span></div>
+              <div class="row wrap"><button id="fed-publish" class="btn btn-primary" type="button">Send it now</button><span id="fed-publish-state" class="muted small"></span></div>
             </div>
             <div class="card set-card" id="fed-q-card" data-id="fed-questions">
               <h4>Questions they can ask</h4>
@@ -713,7 +714,7 @@
                   <label for="fed-q-gap">Minutes between fresh answers (0 = none)</label><input id="fed-q-gap" type="number" min="0" max="10080" value="0" style="width:6em"></div>
                 <p class="muted small">Beyond these limits the other assistant gets your last answer again, marked as unchanged, and it costs you nothing.</p>
                 <label>Who may ask</label><div id="fed-q-peers" class="fed-peers"></div>
-                <div class="row"><button id="fed-q-save" class="btn primary" type="button">Save the question</button></div>
+                <div class="row"><button id="fed-q-save" class="btn btn-primary" type="button">Save the question</button></div>
               </div>
             </div>
             <div class="card set-card" id="fed-inbox-card" data-id="fed-inbox">
@@ -738,7 +739,7 @@
               <p class="muted small">The drive has its own password (a drive keeps it in the system's keychain and can't ask for a two-step code). It is shown once: creating a new one stops the old one.</p>
               <form id="dav-pw" class="fields">
                 <label for="dav-current">App password</label><input id="dav-current" type="password" autocomplete="current-password" required>
-                <div class="row"><button class="btn primary" type="submit">Create a new drive password</button><span id="dav-state" class="muted small"></span></div>
+                <div class="row"><button class="btn btn-primary" type="submit">Create a new drive password</button><span id="dav-state" class="muted small"></span></div>
               </form>
               <p id="dav-new" class="small" hidden>Drive password: <code id="dav-secret"></code> <button id="dav-secret-copy" class="btn small" type="button">Copy</button><br><span class="muted">Write it in your device now: it won't be shown again.</span></p>
               <details class="small"><summary>How to connect</summary>
@@ -769,7 +770,7 @@
             <form id="pw-form" class="fields">
               <label for="pw-current">Current password</label><input id="pw-current" type="password" autocomplete="current-password" required>
               <label for="pw-new">New password (12+ characters)</label><input id="pw-new" type="password" autocomplete="new-password" minlength="12" required>
-              <div class="row"><button class="btn primary" type="submit">Change password</button><span id="pw-state" class="muted small"></span></div>
+              <div class="row"><button class="btn btn-primary" type="submit">Change password</button><span id="pw-state" class="muted small"></span></div>
             </form>
           </div>
             <div class="card set-card" id="totp-card">
@@ -777,7 +778,7 @@
             <div class="fields">
               <p class="muted small">After your password, the app asks for a 6-digit code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password, Aegis…). Someone who learns your password still can't get in.</p>
               <div id="totp-off">
-                <button id="totp-setup" class="btn primary" type="button">Turn on</button>
+                <button id="totp-setup" class="btn btn-primary" type="button">Turn on</button>
               </div>
               <form id="totp-enable" hidden>
                 <p class="small">1. Scan this code with your authenticator app (or tap the link on this phone, or type the key).</p>
@@ -785,7 +786,7 @@
                 <p class="small">Key: <code id="totp-secret"></code> · <a id="totp-link" href="#">Open in an authenticator app</a></p>
                 <label for="totp-code">2. Type the code it shows</label><input id="totp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required>
                 <label for="totp-pw">Password</label><input id="totp-pw" type="password" autocomplete="current-password" required>
-                <div class="row"><button class="btn primary" type="submit">Confirm and turn on</button><span id="totp-state" class="muted small"></span></div>
+                <div class="row"><button class="btn btn-primary" type="submit">Confirm and turn on</button><span id="totp-state" class="muted small"></span></div>
               </form>
               <form id="totp-disable" hidden>
                 <p class="small">On. Lost your phone? On the server: <code>sudo talixio totp off</code>.</p>
@@ -827,7 +828,7 @@
                 <li><a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Create an OAuth client</a>: type <i>Web application</i>, authorised redirect URI: <code id="google-redirect"></code> <button id="google-copy" class="btn small" type="button">Copy</button></li>
                 <li>Paste its client ID and secret in the fields below, save, then press Connect.</li>
               </ol>
-              <div class="row"><button id="google-connect" class="btn primary" type="button">Connect Google Calendar</button><button id="google-disconnect" class="btn ghost danger" type="button" hidden>Disconnect</button></div>
+              <div class="row"><button id="google-connect" class="btn btn-primary" type="button">Connect Google Calendar</button><button id="google-disconnect" class="btn btn-quiet danger" type="button" hidden>Disconnect</button></div>
             </div>
           </div>
             <div class="connect" id="microsoft-card">
@@ -841,7 +842,7 @@
                 <li><b>Certificates &amp; secrets</b> → New client secret (24 months). Copy its <i>Value</i> right away.</li>
                 <li>Paste the Application (client) ID and the secret in the fields below, save, then press Connect.</li>
               </ol>
-              <div class="row"><button id="microsoft-connect" class="btn primary" type="button">Connect Outlook</button><button id="microsoft-disconnect" class="btn ghost danger" type="button" hidden>Disconnect</button></div>
+              <div class="row"><button id="microsoft-connect" class="btn btn-primary" type="button">Connect Outlook</button><button id="microsoft-disconnect" class="btn btn-quiet danger" type="button" hidden>Disconnect</button></div>
             </div>
           </div>
             <div class="connect" id="spotify-card">
@@ -854,7 +855,7 @@
                 <li>In the app's <b>Settings</b>, copy the <i>Client ID</i> and press <i>View client secret</i>.</li>
                 <li>Paste both in the fields below, save, then press Connect.</li>
               </ol>
-              <div class="row"><button id="spotify-connect" class="btn primary" type="button">Connect Spotify</button><button id="spotify-disconnect" class="btn ghost danger" type="button" hidden>Disconnect</button></div>
+              <div class="row"><button id="spotify-connect" class="btn btn-primary" type="button">Connect Spotify</button><button id="spotify-disconnect" class="btn btn-quiet danger" type="button" hidden>Disconnect</button></div>
             </div>
           </div>
           <div class="connect" id="legifrance-card">
@@ -873,7 +874,7 @@
 
       <div id="set-save" class="set-save" hidden>
         <span id="set-save-n" class="small"></span><span class="spacer"></span>
-        <button id="set-cancel" class="btn ghost" type="button">Cancel</button><button id="set-save-btn" class="btn primary" type="button">Save</button>
+        <button id="set-cancel" class="btn btn-quiet" type="button">Cancel</button><button id="set-save-btn" class="btn btn-primary" type="button">Save</button>
       </div>
     </section>
 
@@ -898,7 +899,7 @@
 
     <section id="view-notifications" class="view page" hidden>
       <header class="page-head"><h2>Notifications</h2><p class="muted">What the assistant sent to your phone and other channels: reminders, scheduled tasks, job reports and approvals.</p></header>
-      <div class="notif-bar"><button id="notif-all-read" class="btn small" type="button">Mark all read</button><button id="notif-clear" class="btn small ghost" type="button">Clear</button></div>
+      <div class="notif-bar"><button id="notif-all-read" class="btn small" type="button">Mark all read</button><button id="notif-clear" class="btn small btn-quiet" type="button">Clear</button></div>
       <ul id="notif-list" class="notif-list"></ul>
       <p id="notif-empty" class="muted empty" hidden>No notifications yet.</p>
     </section>
@@ -935,21 +936,21 @@
       <div class="seg" role="tablist" aria-label="Kind"><button type="button" data-kind="task" role="tab" class="on">Task</button><button type="button" data-kind="note" role="tab">Note</button></div></div>
     <textarea id="cap-text" rows="4" required placeholder="Call the bank about the loan !2"></textarea>
     <p id="cap-hint" class="muted small"></p>
-    <div class="row wrap"><button id="cap-save" class="btn primary" type="submit">Add</button><button id="cap-close" class="btn" type="button">Close</button></div>
+    <div class="row wrap"><button id="cap-save" class="btn btn-primary" type="submit">Add</button><button id="cap-close" class="btn" type="button">Close</button></div>
   </form>
 </dialog>
 <dialog id="trash-dialog" class="dialog trash-dialog" aria-labelledby="trash-title">
   <h3 id="trash-title">Trash</h3>
   <p id="trash-note" class="muted small"></p>
   <div id="trash-list" class="trash-list"></div>
-  <div class="row wrap"><button id="trash-empty" class="btn ghost danger" type="button">Empty the trash</button><span class="spacer"></span><button id="trash-close" class="btn" type="button">Close</button></div>
+  <div class="row wrap"><button id="trash-empty" class="btn btn-quiet danger" type="button">Empty the trash</button><span class="spacer"></span><button id="trash-close" class="btn" type="button">Close</button></div>
 </dialog>
 <dialog id="recent-dialog" class="dialog trash-dialog" aria-labelledby="recent-title">
   <h3 id="recent-title">Recent changes</h3>
   <div id="recent-range" class="row wrap chips" role="group" aria-label="Period"></div>
   <div id="recent-list" class="trash-list"></div>
   <div class="row wrap"><label class="small muted" for="recent-notify">Notify me</label><select id="recent-notify"><option value="hourly">at most hourly</option><option value="daily">once a day</option><option value="off">never</option></select>
-    <span class="spacer"></span><button id="recent-seen" class="btn ghost" type="button">Mark all as seen</button><button id="recent-close" class="btn" type="button">Close</button></div>
+    <span class="spacer"></span><button id="recent-seen" class="btn btn-quiet" type="button">Mark all as seen</button><button id="recent-close" class="btn" type="button">Close</button></div>
   <p id="recent-muted" class="muted small"></p>
 </dialog>
 <dialog id="conn-dialog" class="dialog" aria-labelledby="conn-title">
@@ -963,7 +964,7 @@
     <label for="conn-name">Name</label><input id="conn-name" required maxlength="40" pattern="[a-z0-9-]+" placeholder="anki">
     <div id="conn-env" class="fields"></div>
     <p id="conn-state" class="small" role="status"></p>
-    <div class="row wrap"><button id="conn-go" class="btn primary" type="submit">Install</button><button id="conn-close" class="btn" type="button">Close</button></div>
+    <div class="row wrap"><button id="conn-go" class="btn btn-primary" type="submit">Install</button><button id="conn-close" class="btn" type="button">Close</button></div>
   </form>
 </dialog>
 <dialog id="move-dialog" class="dialog">
@@ -973,8 +974,8 @@
     <div id="move-to-row"><label for="move-to">To</label><select id="move-to"></select></div>
     <p id="move-help" class="muted small" hidden>Download the package, then in the other assistant open the space menu → Import a space…. Once it is there, remove it here.</p>
     <p id="move-state" class="small" role="status"></p>
-    <div class="row wrap"><button id="move-go" class="btn primary" type="submit">Move</button><button id="move-open" class="btn primary" type="button" hidden>Open it there</button><button id="move-download" class="btn" type="button">Download the package</button>
-      <button id="move-remove" class="btn ghost danger" type="button" hidden>Remove it here</button><span class="spacer"></span><button id="move-close" class="btn" type="button">Cancel</button></div>
+    <div class="row wrap"><button id="move-go" class="btn btn-primary" type="submit">Move</button><button id="move-open" class="btn btn-primary" type="button" hidden>Open it there</button><button id="move-download" class="btn" type="button">Download the package</button>
+      <button id="move-remove" class="btn btn-quiet danger" type="button" hidden>Remove it here</button><span class="spacer"></span><button id="move-close" class="btn" type="button">Cancel</button></div>
   </form>
 </dialog>
 <input id="space-import" type="file" accept=".zip,application/zip" hidden>
@@ -1001,8 +1002,8 @@
     <label for="sp-notes">Notes <span class="muted small">(the assistant keeps them up to date; you can edit)</span></label>
     <textarea id="sp-notes" rows="4"></textarea>
     <p id="sp-history" class="muted small" hidden></p>
-    <div class="row wrap"><button class="btn primary" type="submit">Save</button><button id="sp-cancel" class="btn" type="button">Cancel</button>
-      <span class="spacer"></span><button id="sp-move" class="btn ghost" type="button">Move…</button><button id="sp-archive" class="btn ghost" type="button">Archive</button><button id="sp-delete" class="btn ghost danger" type="button">Delete</button></div>
+    <div class="row wrap"><button class="btn btn-primary" type="submit">Save</button><button id="sp-cancel" class="btn" type="button">Cancel</button>
+      <span class="spacer"></span><button id="sp-move" class="btn btn-quiet" type="button">Move…</button><button id="sp-archive" class="btn btn-quiet" type="button">Archive</button><button id="sp-delete" class="btn btn-quiet danger" type="button">Delete</button></div>
   </form>
 </dialog>
 <dialog id="card-dialog" class="dialog card-dialog" aria-labelledby="cd-title" tabindex="-1">
@@ -1026,7 +1027,7 @@
       <label class="cd-tags">Guests<input id="cd-guests" type="text" inputmode="email" placeholder="Email addresses, separated by commas" autocomplete="off"></label>
       <label class="cd-tags">Place<input id="cd-loc" maxlength="300" placeholder="Room, address or video link" autocomplete="off"></label>
       <div id="cd-invite" class="row wrap cd-invite" hidden><span id="cd-invite-state" class="muted small"></span><span class="spacer"></span>
-        <button id="cd-invite-cancel" class="btn small ghost danger" type="button">Cancel the meeting</button><button id="cd-invite-send" class="btn small" type="button">Send the invitations</button></div>
+        <button id="cd-invite-cancel" class="btn small btn-quiet danger" type="button">Cancel the meeting</button><button id="cd-invite-send" class="btn small" type="button">Send the invitations</button></div>
     </div>
     <div class="cd-label">Description</div>
     <div id="cd-rte" class="rte"></div>
@@ -1038,17 +1039,17 @@
       <div class="row wrap"><input id="cd-time-h" placeholder="1h30" size="6" aria-label="Time"><input id="cd-time-day" type="date" aria-label="Day"><input id="cd-time-note" placeholder="What was done (optional)" aria-label="Note"><button id="cd-time-add" class="btn small" type="button">Add</button></div>
       <div id="cd-time-list"></div></details>
     <details id="cd-history" class="cd-sec"><summary>History</summary><div id="cd-history-list"></div></details>
-    <div class="row wrap cd-foot"><button class="btn primary" type="submit">Save</button><button id="cd-cancel" class="btn" type="button">Cancel</button>
-      <span class="spacer"></span><button id="cd-delete" class="btn ghost danger" type="button">Move to trash</button></div>
+    <div class="row wrap cd-foot"><button class="btn btn-primary" type="submit">Save</button><button id="cd-cancel" class="btn" type="button">Cancel</button>
+      <span class="spacer"></span><button id="cd-delete" class="btn btn-quiet danger" type="button">Move to trash</button></div>
   </form>
 </dialog>
 <dialog id="claude-dialog" class="dialog" aria-labelledby="cl-title">
   <h3 id="cl-title">Sign in with Claude</h3>
   <ol class="cl-steps small">
     <li>Open Claude's sign-in page and accept (your Pro or Max plan is used; Talixio never sees your password).<br>
-      <a id="cl-link" class="btn primary" target="_blank" rel="noopener" hidden>Open Claude's sign-in page</a><span id="cl-wait" class="muted">Preparing the link…</span></li>
+      <a id="cl-link" class="btn btn-primary" target="_blank" rel="noopener" hidden>Open Claude's sign-in page</a><span id="cl-wait" class="muted">Preparing the link…</span></li>
     <li>Claude then shows a code: copy it and paste it here.
-      <form id="cl-form" class="row"><input id="cl-code" required autocomplete="off" spellcheck="false" placeholder="Code from Claude's page" aria-label="Code from Claude's page"><button class="btn primary" type="submit">Connect</button></form></li>
+      <form id="cl-form" class="row"><input id="cl-code" required autocomplete="off" spellcheck="false" placeholder="Code from Claude's page" aria-label="Code from Claude's page"><button class="btn btn-primary" type="submit">Connect</button></form></li>
   </ol>
   <p id="cl-state" class="small" role="status"></p>
   <div class="row"><span class="spacer"></span><button id="cl-close" class="btn" type="button">Close</button></div>
@@ -1069,7 +1070,7 @@
     <label class="check"><input id="sh-download" type="checkbox" checked> Allow downloading</label>
     <p class="muted small">Without it, they can only view the documents in their browser (a determined person can still save what they see).</p>
     <label class="check"><input id="sh-notify" type="checkbox" checked> Tell me when it is opened the first time</label>
-    <div class="row"><button class="btn primary" type="submit">Create the link</button><span class="spacer"></span><button id="sh-close" class="btn" type="button">Close</button></div>
+    <div class="row"><button class="btn btn-primary" type="submit">Create the link</button><span class="spacer"></span><button id="sh-close" class="btn" type="button">Close</button></div>
   </form>
 </dialog>
 <dialog id="shares-dialog" class="dialog shares-dialog" aria-labelledby="shs-title">
@@ -1094,7 +1095,7 @@
 <div id="preview-page" class="preview-page" hidden>
   <header class="pp-bar">
     <div class="pp-title"><b id="pp-name">…</b><span id="pp-path" class="muted small"></span></div>
-    <a id="pp-library" class="btn small ghost" href="./#library">Library</a>
+    <a id="pp-library" class="btn small btn-quiet" href="./#library">Library</a>
     <a id="pp-download" class="btn small" download>Download</a>
   </header>
   <iframe id="pp-frame" class="pp-frame" title="Document" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" hidden></iframe>
@@ -1102,23 +1103,23 @@
 <aside id="viewer" class="viewer" hidden aria-labelledby="viewer-name">
   <header class="viewer-head">
     <div class="viewer-title"><h3 id="viewer-name"></h3><p id="viewer-path" class="muted small"></p></div>
-    <button id="viewer-close" class="btn ghost icon" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button id="viewer-close" class="btn btn-quiet icon" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </header>
   <div class="viewer-actions">
-    <button id="viewer-ask" class="btn primary small" type="button">Ask about this</button>
+    <button id="viewer-ask" class="btn btn-primary small" type="button">Ask about this</button>
     <a id="viewer-download" class="btn small" download>Download</a>
     <button id="viewer-more" class="btn small viewer-more" type="button" aria-expanded="false">More</button>
     <a id="viewer-open" class="btn small" target="_blank" rel="noopener">Open in a new tab</a>
     <button id="viewer-share" class="btn small" type="button">Share</button>
     <button id="viewer-rename" class="btn small" type="button">Rename</button>
     <button id="viewer-move" class="btn small" type="button">Move</button>
-    <button id="viewer-reindex" class="btn small ghost" type="button">Read again</button>
+    <button id="viewer-reindex" class="btn small btn-quiet" type="button">Read again</button>
     <button id="viewer-connector" class="btn small" type="button" hidden>Install as a connector</button>
     <button id="viewer-script" class="btn small" type="button" hidden>Use as a script</button>
     <button id="viewer-contribute" class="btn small" type="button" hidden>Share to the company knowledge base</button>
-    <button id="viewer-delete" class="btn small ghost danger" type="button">Delete</button>
+    <button id="viewer-delete" class="btn small btn-quiet danger" type="button">Delete</button>
   </div>
-  <form id="viewer-form" class="lib-inline" hidden><input id="viewer-input" list="folder-list" required><button class="btn primary small" type="submit">OK</button><button id="viewer-form-cancel" class="btn small" type="button">Cancel</button></form>
+  <form id="viewer-form" class="lib-inline" hidden><input id="viewer-input" list="folder-list" required><button class="btn btn-primary small" type="submit">OK</button><button id="viewer-form-cancel" class="btn small" type="button">Cancel</button></form>
   <div id="viewer-body" class="viewer-body"></div>
 </aside>
 <datalist id="folder-list"></datalist>
