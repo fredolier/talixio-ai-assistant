@@ -46,6 +46,22 @@ keep them apart: someone who can run code in their own assistant could reach ano
 Choose **subdomains** unless everyone on the server trusts each other. Local connectors always run in
 the sandbox on a shared server.
 
+## The sandbox, assistant by assistant
+The sandboxed shell and local connectors run in a sandbox (bubblewrap) inside the assistant's
+container. For it to start, the container needs a weaker kernel boundary: no AppArmor profile, a
+seccomp profile that allows the sandbox, and its own `/proc`. So it is set for each assistant:
+Actions → *Sandbox…*.
+- **On**: the shell and local connectors work. The container has those weaker protections.
+- **Off** (the default for a new assistant): the container keeps Docker's own protections. The shell
+  and local connectors are refused, with a message telling the person to ask you to turn the sandbox on.
+  Remote connectors (an address) and the browser still work.
+- The change applies when the assistant is made again: Actions → *Rebuild the container*, or the next
+  update. Its row says *applies when rebuilt* until then.
+
+Assistants that existed before version 1.70.0 kept what the old server-wide AppArmor setting gave them
+(on, unless you had turned it off). Every capability stays dropped, with no new privileges, a read-only
+system and an unprivileged user, whether the sandbox is on or off.
+
 ## Several assistants for one person, one sign-in
 A person can have more than one assistant: a work one and a private one, for example, each with its
 own data, keys and provider. Talixio then has two levels: the **assistant** (a separate container,

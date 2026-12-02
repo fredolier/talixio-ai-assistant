@@ -3,6 +3,65 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.70.0 (2026-12-02)
+
+The relaxed container options that the sandbox needs are set for each assistant, not for the whole server (the
+assessor's W3, decided by the owner).
+
+- **Why:** the shell and local connectors run in bubblewrap inside the assistant's container. For it to start, every
+  assistant's container had no AppArmor profile, a seccomp profile that allows user namespaces and mounts, and no
+  masked or read-only `/proc` paths: a weaker kernel boundary for all, including people who never use the shell.
+- **What changed:**
+  - `fleet.json` has a `sandbox` setting per assistant. On, the container gets today's options (`apparmor=unconfined`,
+    `seccomp-sandbox.json`, empty `MaskedPaths`/`ReadonlyPaths`). Off, it gets Docker's defaults: the default seccomp
+    profile, the default AppArmor profile where the host has AppArmor, Docker's masked and read-only paths. Both keep
+    `CapDrop ALL`, `no-new-privileges`, a read-only root and the image's user (uid 1000).
+  - Migration: every existing assistant gets `sandbox` = the global `apparmor_unconfined` (on when it was on, or when
+    the file never set it, its default). New assistants (created, adopted or transferred in) start off. **Chosen:**
+    the global setting is folded in and removed, not kept as a default for new assistants: one setting, one place. Its
+    checkbox is gone from the admin Settings, which now say where the sandbox is set; sending it changes nothing.
+  - An assistant whose sandbox is on gets a byte-identical container spec, so the upgrade does not rebuild it (checked
+    by computing the spec label with 1.69.5 and with this version: the same).
+  - The admin page: Actions → *Sandbox…* on each person, with one sentence on what it allows (the sandboxed shell and
+    local connectors) and what it costs (a weaker kernel boundary), and that it applies when the assistant is made
+    again (*Rebuild the container*, or the next update). The row shows *sandbox on/off*, and *applies when rebuilt*
+    while the running container differs. The change is stored only, and logged in the activity log.
+  - Sandbox off, the container gets `TALIXIO_SANDBOX=off`. `Shell::blocked()` then gives « The sandbox is off for
+    this assistant, so commands and local connectors cannot run. Ask your administrator to turn on the sandbox for your
+    assistant (admin page, Actions, Sandbox). » `Shell::enabled()` is false, `Shell::run()` and `check()` throw it,
+    `Mcp::sandboxed()` throws it for a local connector (a remote one is not concerned), and with the shell asked for in
+    Settings the assistant gets a `shell_run` that answers with it, so it can tell the person. Settings → Connectors
+    shows it as the shell's state. Nothing runs without the sandbox.
+  - FAQ (both languages): *The sandbox, assistant by assistant*.
+- **Tested:**
+  - `tests/more/sandbox.php`, 23 checks, 18 of which failed before (the 5 others check what both versions share:
+    on gets today's options, the kept protections, uid 1000): the two specs; the migration from on, from a file
+    without the setting and from off; the first change writes it and removes the global setting; `setSandbox` stores
+    and needs no Docker; the shell, the shell tool and a local connector give the message; a remote connector and an
+    assistant outside a shared server are not concerned; the agent and admin routes, the admin page's sentence, the
+    FAQ. `tests/more/fleet.php`: 2 checks (a created and an adopted assistant start off), both failed before.
+  - **On real Docker** (29.9.2, cgroup v1, seccomp; this host has no AppArmor): containers made from `Fleet::spec`'s
+    own HostConfig on an Ubuntu 24.04 image with bubblewrap 0.9.0, running the shell's bubblewrap command line as uid
+    1000. Sandbox off (Docker gave 12 masked and 5 read-only paths): « bwrap: No permissions to create new namespace »,
+    exit 1. Sandbox on: « sandbox-ok », its own `/proc`, exit 0. `CapDrop ALL` and a read-only root in both.
+  - Fixture adapted: `tests/run.php`'s locked-template check reads the sandbox's seccomp profile from the spec; its
+    assistant now has `sandbox => true` (without the key it is now off, with no profile to read).
+  - Both suites pass.
+- **Fixed on the way (the board):** the browser suite failed once in `tests/browser/design.mjs` (today's calendar cell
+  never came, 30 s). Not a flake: a board load still on its way when another view is chosen (the 30 s refresh, a
+  second click) drew its view over the newer one, so the kanban came back over the calendar. A load whose view is no
+  longer the chosen one now draws nothing (`boardMode()`, checked after each load in `loadBoard`, `renderCalendar`,
+  `renderToday`, `renderWeek`). New check in `design.mjs`: the board's answer held 1.2 s, the calendar chosen
+  meanwhile; it failed before (« cal: false, kanban: true, on: calendar ») and passes. Browser suite: 366.
+- **Seen once, not reproduced:** `tests/run.php`'s « a muted folder is left out of the digest » failed on one PHP run
+  and passed on the next, unchanged. Not root-caused; the check now prints what the digest counted, so a next failure
+  names the file.
+- **Not tried:** the AppArmor half on a host that has AppArmor (Ubuntu): there, off also brings `docker-default`,
+  which forbids bubblewrap's mounts on its own; the result for the shell is the same refusal.
+- **Deliberate differences from the assessor's brief:** a feature, so a minor version (1.70.0), not a patch. The
+  browser is not refused when the sandbox is off: it already starts Chromium without its own sandbox when that cannot
+  start (`Browser.php`), so it keeps working, held by the container's default protections instead.
+
 ## 1.69.5 (2026-12-02)
 
 The allowed-addresses warning of 1.69.4 fires only on an entry that holds a proxy the request came through (the

@@ -177,6 +177,7 @@ final class Mcp
     public static function sandboxed(array $s): bool
     {
         if (isset($s['url'])) return false;
+        if (($why = Shell::blocked()) !== null) throw new \RuntimeException($why); // its sandbox is off on this shared server (1.70.0)
         $can = Shell::binary() !== null;
         if (Config::inFleet() && !$can) throw new \RuntimeException('local connectors need the sandbox (bubblewrap) on a shared server');
         return $can && (Config::inFleet() || ($s['sandbox'] ?? true) !== false);

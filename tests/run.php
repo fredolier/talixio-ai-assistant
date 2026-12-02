@@ -1775,7 +1775,9 @@ check('recent changes: nothing to say about your own changes', $lib->digest(time
 $la->store->set('library_notify_last', (string)(time() - 1));
 $la->tools->run('kb_save_note', ['id' => (int)$rc['id'], 'content' => "v3\n"]);
 $lib->changeSettings(['mute' => '/Recent']);
-check('recent changes: a muted folder is left out of the digest', $lib->digest(time() + 3600) === 0 && $lib->changeSettings()['muted'] === ['/Recent']);
+$dg = $lib->digest(time() + 3600); // seen failing once (1.70.0), not reproduced: the detail names what it counted
+check('recent changes: a muted folder is left out of the digest', $dg === 0 && $lib->changeSettings()['muted'] === ['/Recent'],
+    "$dg " . json_encode(array_map(fn($r) => [$r['folder'], $r['name'] ?? '', $r['changed'], $r['changed_by'] ?? ''], $lib->recent(3, false))));
 $lib->changeSettings(['unmute' => '/Recent', 'notify' => 'daily']);
 check('recent changes: daily at most', $lib->digest(time() + 3600) === 0 && $lib->changeSettings()['notify'] === 'daily');
 $lib->changeSettings(['notify' => 'hourly']);
@@ -3382,7 +3384,7 @@ $jb3 = $fl->job(); // this process is not fleet-job.php: a reused pid
 check('fleet: an old job without pid is interrupted, a new one is not, a reused pid is not mistaken for the job', $jb1['state'] === 'failed' && $jb2['state'] === 'running' && $jb3['state'] === 'failed');
 @unlink($jf);
 $fs = $fl->state(); $fs['settings']['domain'] = 'assistant.example.com';
-$fs['instances']['alice'] = ['name' => 'Alice', 'email' => '', 'memory_mb' => 1024, 'cpus' => 1.5, 'created' => time(), 'password_hash' => '$2y$x', 'reset' => '', 'timezone' => 'Europe/Paris'];
+$fs['instances']['alice'] = ['name' => 'Alice', 'email' => '', 'memory_mb' => 1024, 'cpus' => 1.5, 'created' => time(), 'password_hash' => '$2y$x', 'reset' => '', 'timezone' => 'Europe/Paris', 'sandbox' => true]; // the seccomp profile below is the sandbox's (1.70.0)
 $spec = $fl->spec('alice', $fs);
 $hc = $spec['HostConfig'];
 check('fleet: containers are locked down (no privileges, read-only, limits, own network)', $hc['Privileged'] === false && $hc['CapDrop'] === ['ALL'] && $hc['ReadonlyRootfs'] && $hc['Memory'] === 1024 * 1048576

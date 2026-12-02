@@ -41,8 +41,13 @@ final class Fleet
 
     private static function defaults(array $s): array
     {
+        // 1.70.0: the global "apparmor_unconfined" is folded into each assistant's "sandbox". An assistant made before keeps
+        // what the global setting gave it (on by default); one made from now on starts with it off.
+        $legacy = (bool)($s['settings']['apparmor_unconfined'] ?? true);
+        foreach ($s['instances'] ?? [] as $id => $i) if (is_array($i) && !array_key_exists('sandbox', $i)) $s['instances'][$id]['sandbox'] = $legacy;
+        unset($s['settings']['apparmor_unconfined']);
         $s['settings'] = ($s['settings'] ?? []) + ['domain' => getenv('TALIXIO_DOMAIN') ?: 'localhost', 'mode' => 'path', 'memory_mb' => 1024, 'cpus' => 1.5,
-            'ollama' => true, 'ollama_model' => 'qwen3-embedding:0.6b', 'google_client_id' => '', 'google_client_secret' => '', 'email_authserv' => '', 'apparmor_unconfined' => true,
+            'ollama' => true, 'ollama_model' => 'qwen3-embedding:0.6b', 'google_client_id' => '', 'google_client_secret' => '', 'email_authserv' => '',
             'eu_provider' => '', 'eu_key' => '', 'eu_url' => '', 'eu_only' => false];
         $s['instances'] = $s['instances'] ?? [];
         $s['image'] = $s['image'] ?? ['current' => self::IMAGE . ':current', 'previous' => null];
@@ -117,7 +122,6 @@ final class Fleet
         if (isset($d['ollama_model'])) { $m = trim((string)$d['ollama_model']); if (!preg_match('/^[a-z0-9][a-z0-9._:\/-]{0,80}$/i', $m)) throw new \InvalidArgumentException('Unexpected model name.'); $set['ollama_model'] = $m; }
         foreach (['google_client_id', 'google_client_secret'] as $k) if (isset($d[$k])) $set[$k] = mb_substr(trim((string)$d[$k]), 0, 300);
         if (isset($d['email_authserv'])) { $a = strtolower(trim((string)$d['email_authserv'])); if ($a !== '' && !preg_match('/^[a-z0-9][a-z0-9.-]{0,200}$/', $a)) throw new \InvalidArgumentException('The mail server\'s name looks like mx.example.com.'); $set['email_authserv'] = $a; }
-        if (isset($d['apparmor_unconfined'])) $set['apparmor_unconfined'] = (bool)$d['apparmor_unconfined'];
         if (isset($d['eu_provider'])) { if ($d['eu_provider'] !== '' && !isset(Sovereign::SERVICES[$d['eu_provider']])) throw new \InvalidArgumentException('Unknown European provider.'); $set['eu_provider'] = (string)$d['eu_provider']; }
         if (isset($d['eu_key'])) $set['eu_key'] = mb_substr(trim((string)$d['eu_key']), 0, 300);
         if (isset($d['eu_url'])) { $u = rtrim(trim((string)$d['eu_url']), '/'); if ($u !== '' && !preg_match('#^https://\S{4,300}$#', $u)) throw new \InvalidArgumentException('The European provider\'s address starts with https://.'); $set['eu_url'] = $u; }
@@ -180,8 +184,13 @@ final class Fleet
             if ($set['eu_key'] !== '') $env[] = 'TALIXIO_SOVEREIGN_KEY=' . $set['eu_key'];
             if ($set['eu_url'] !== '') $env[] = 'TALIXIO_SOVEREIGN_URL=' . $set['eu_url'];
         }
-        $secOpt = ['no-new-privileges', 'seccomp=' . (string)file_get_contents(dirname(__DIR__) . '/deploy/docker/seccomp-sandbox.json')];
-        if ($set['apparmor_unconfined']) $secOpt[] = 'apparmor=unconfined'; // Ubuntu: Docker's profile forbids the sandboxes' mounts (seccomp and no privileges still apply)
+        // The sandbox (bubblewrap, for the shell and local connectors) needs a weaker kernel boundary: a seccomp profile that
+        // allows user namespaces and mounts, no AppArmor profile (Ubuntu's forbids the mounts), and its own /proc. Only an
+        // assistant whose sandbox the admin turned on gets them; the others keep Docker's defaults (1.70.0, W3).
+        $sandbox = !empty($i['sandbox']);
+        $secOpt = ['no-new-privileges'];
+        if ($sandbox) array_push($secOpt, 'seccomp=' . (string)file_get_contents(dirname(__DIR__) . '/deploy/docker/seccomp-sandbox.json'), 'apparmor=unconfined');
+        else $env[] = 'TALIXIO_SANDBOX=off'; // the shell and local connectors say to ask the admin, instead of failing
         $spec = [
             'Image' => $image ?? $s['image']['current'],
             'Hostname' => $id,
@@ -200,13 +209,14 @@ final class Fleet
                 'Tmpfs' => ['/tmp' => 'rw,nosuid,nodev,size=512m'],
                 'CapDrop' => ['ALL'],
                 'SecurityOpt' => $secOpt,
-                'MaskedPaths' => [], 'ReadonlyPaths' => [], // = systempaths=unconfined: bubblewrap mounts its own /proc
+                'MaskedPaths' => [], 'ReadonlyPaths' => [], // = systempaths=unconfined: bubblewrap mounts its own /proc (removed below without the sandbox)
                 'Privileged' => false,
                 'RestartPolicy' => ['Name' => 'unless-stopped'],
                 'LogConfig' => ['Type' => 'json-file', 'Config' => ['max-size' => '10m', 'max-file' => '3']],
                 'NetworkMode' => self::PREFIX . 'i-' . $id,
             ],
         ];
+        if (!$sandbox) unset($spec['HostConfig']['MaskedPaths'], $spec['HostConfig']['ReadonlyPaths']); // Docker's own lists
         $spec['Labels']['talixio.spec'] = substr(sha1(json_encode($spec, JSON_UNESCAPED_SLASHES)), 0, 16); // sync() remakes a container made from another spec
         return $spec;
     }
@@ -339,7 +349,7 @@ final class Fleet
             if (isset($s['instances'][$id])) throw new \InvalidArgumentException("\"$id\" already exists.");
             $s['secret_root'] ??= bin2hex(random_bytes(32));
             $s['instances'][$id] = ['name' => mb_substr(trim($name), 0, 80), 'email' => mb_substr(trim($email), 0, 200), 'memory_mb' => $memoryMb ?? $s['settings']['memory_mb'],
-                'cpus' => $cpus ?? $s['settings']['cpus'], 'created' => time(), 'password_hash' => $hash, 'reset' => '', 'timezone' => 'Europe/Paris'];
+                'cpus' => $cpus ?? $s['settings']['cpus'], 'created' => time(), 'password_hash' => $hash, 'reset' => '', 'timezone' => 'Europe/Paris', 'sandbox' => false];
             return $s;
         });
         try { $this->createAndStart($id, $s); }
@@ -355,7 +365,7 @@ final class Fleet
         $s = $this->mutate(function (array &$s) use ($id, $name) {
             $s['secret_root'] ??= bin2hex(random_bytes(32));
             $s['instances'][$id] = ($s['instances'][$id] ?? []) + ['name' => $name, 'email' => '', 'memory_mb' => $s['settings']['memory_mb'], 'cpus' => $s['settings']['cpus'],
-                'created' => time(), 'password_hash' => '', 'reset' => '', 'timezone' => 'Europe/Paris'];
+                'created' => time(), 'password_hash' => '', 'reset' => '', 'timezone' => 'Europe/Paris', 'sandbox' => false];
             return $s;
         });
         $this->removeContainer($id);
@@ -375,7 +385,7 @@ final class Fleet
         $s = $this->mutate(function (array &$s) use ($id, $name) {
             $s['secret_root'] ??= bin2hex(random_bytes(32));
             $s['instances'][$id] = ($s['instances'][$id] ?? []) + ['name' => mb_substr(trim($name), 0, 80), 'email' => '', 'memory_mb' => $s['settings']['memory_mb'], 'cpus' => $s['settings']['cpus'],
-                'created' => time(), 'password_hash' => '', 'reset' => '', 'timezone' => 'Europe/Paris'];
+                'created' => time(), 'password_hash' => '', 'reset' => '', 'timezone' => 'Europe/Paris', 'sandbox' => false];
             return $s;
         });
         $progress('stopping', "Stopping {$id}…");
@@ -447,6 +457,15 @@ final class Fleet
             $s['instances'][$id]['cpus'] = max(0.25, min(16.0, round($cpus, 2)));
         });
         $this->recreate($id);
+    }
+
+    /**
+     * The sandbox of one assistant on or off (1.70.0). Stored only: it applies when its container is made again (Rebuild the
+     * container, or the next update), so a running assistant is not cut off by a click.
+     */
+    public function setSandbox(string $id, bool $on): void
+    {
+        $this->mutate(function (array &$s) use ($id, $on) { self::has($s, $id); $s['instances'][$id]['sandbox'] = $on; });
     }
 
     /** A new name or email; its container and its linked assistants' are made again (they carry the name). */
@@ -571,13 +590,14 @@ final class Fleet
     {
         $s = $this->state(); $out = [];
         foreach ($s['instances'] as $id => $i) {
-            $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s['settings']), 'links' => $i['links'] ?? [],
+            $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s['settings']), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null,
                 'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
             if ($code === 200) {
                 $row['state'] = $c['State']['Status'] ?? '?';
                 $row['health'] = $c['State']['Health']['Status'] ?? '';
                 $row['image'] = $c['Config']['Image'] ?? '';
+                $row['sandbox_running'] = in_array('apparmor=unconfined', (array)($c['HostConfig']['SecurityOpt'] ?? []), true); // what the container has now
                 $row['started'] = $c['State']['StartedAt'] ?? null;
                 $row += self::healthOf($c);
                 if ($row['state'] === 'running') {

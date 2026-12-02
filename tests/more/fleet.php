@@ -138,6 +138,8 @@ check('fleet: create makes the network, the volume and the container, then joins
     && $has($lg, 'POST', '#^/containers/create\?name=talixio-alice#') && $has($lg, 'POST', '#^/containers/talixio-alice/start#') && $has($lg, 'POST', '#^/networks/talixio-i-alice/connect#'), json_encode($lg));
 check('fleet: create returns a first password that the template carries hashed', strlen($r['password']) === 20 && $r['url'] === 'https://localhost/alice/' && $si['name'] === 'Alice Martin'
     && $si['memory_mb'] === 512 && (float)$si['cpus'] === 2.0 && password_verify($r['password'], $si['password_hash']), json_encode($si));
+check('fleet: a new assistant starts with its sandbox off, so its container keeps Docker\'s defaults (1.70.0)', ($si['sandbox'] ?? null) === false
+    && !in_array('apparmor=unconfined', json_decode((string)(array_values(array_filter($lg, fn($x) => str_starts_with($x['p'], '/containers/create')))[0]['b'] ?? '{}'), true)['HostConfig']['SecurityOpt'] ?? ['apparmor=unconfined'], true));
 check('fleet: an identifier is used once', str_contains($throws(fn() => $f->create('alice')), 'already exists') && str_contains($throws(fn() => $f->create('Bad Id')), 'lower-case'));
 $rules([['POST', '#^/containers/create#', 500, ['message' => 'no space left on device']], ['DELETE', '#^/containers/talixio-bob#', 500, 'raw' => 'daemon busy']]);
 $e = $throws(fn() => $f->create('bob'));
@@ -157,6 +159,7 @@ $f->adopt('dave', 'Dave');
 $lg = $dlog();
 check('fleet: adopt keeps the volume, makes the container and reloads Caddy', $has($lg, 'DELETE', '#^/containers/talixio-dave\?force=true#') && $has($lg, 'POST', '#^/containers/create\?name=talixio-dave#')
     && $has($lg, 'POST', '#^/containers/talixio-caddy/exec#') && $f->state()['instances']['dave']['password_hash'] === '' && str_contains($throws(fn() => $f->adopt('x')), 'invalid identifier'));
+check('fleet: an adopted install starts with its sandbox off (1.70.0)', ($f->state()['instances']['dave']['sandbox'] ?? null) === false);
 putenv('CADDY_CONFIG_DIR'); if ($envKeep['CADDY_CONFIG_DIR'] !== false) putenv('CADDY_CONFIG_DIR=' . $envKeep['CADDY_CONFIG_DIR']);
 putenv("CADDY_CONFIG_DIR=$d/no-caddy");
 

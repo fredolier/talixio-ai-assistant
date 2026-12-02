@@ -269,18 +269,19 @@ final class AdminWeb
             $this->json($r);
             return;
         }
-        if (preg_match('#^/api/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|rename|remove)$#', $path, $mm) && $m === 'POST') {
+        if (preg_match('#^/api/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|rename|remove|sandbox)$#', $path, $mm) && $m === 'POST') {
             [, $id, $act] = $mm;
             if ($act === 'remove' && ($b['confirm'] ?? '') !== $id) $this->fail(400, "Type the identifier ($id) to confirm.");
-            $r = $this->agent('POST', "/instances/$id/$act", array_intersect_key($b, array_flip(['memory_mb', 'cpus', 'delete_data', 'all', 'links', 'name', 'email'])), 1000);
+            $r = $this->agent('POST', "/instances/$id/$act", array_intersect_key($b, array_flip(['memory_mb', 'cpus', 'delete_data', 'all', 'links', 'name', 'email', 'on'])), 1000);
             $this->audit("instance $act", ['id' => $id] + ($act === 'remove' ? ['delete_data' => !empty($b['delete_data'])] : []) + ($act === 'limits' ? array_intersect_key($b, array_flip(['memory_mb', 'cpus'])) : [])
                 + ($act === 'rename' ? ['name' => mb_substr(trim((string)($b['name'] ?? '')), 0, 80)] : [])
-                + ($act === 'links' ? ['links' => array_values(array_map('strval', (array)($b['links'] ?? [])))] : []));
+                + ($act === 'links' ? ['links' => array_values(array_map('strval', (array)($b['links'] ?? [])))] : [])
+                + ($act === 'sandbox' ? ['on' => !empty($b['on'])] : []));
             $this->json($r);
             return;
         }
         if ($path === '/api/settings' && $m === 'POST') {
-            $r = $this->agent('POST', '/settings', array_intersect_key($b, array_flip(['domain', 'mode', 'memory_mb', 'cpus', 'ollama', 'ollama_model', 'google_client_id', 'google_client_secret', 'email_authserv', 'apparmor_unconfined', 'eu_provider', 'eu_key', 'eu_url', 'eu_only'])), 1000);
+            $r = $this->agent('POST', '/settings', array_intersect_key($b, array_flip(['domain', 'mode', 'memory_mb', 'cpus', 'ollama', 'ollama_model', 'google_client_id', 'google_client_secret', 'email_authserv', 'eu_provider', 'eu_key', 'eu_url', 'eu_only'])), 1000);
             $this->audit('settings changed', ['keys' => array_keys($b)]); // names only, never the values
             $this->json($r);
             return;

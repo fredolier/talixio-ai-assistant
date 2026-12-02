@@ -830,6 +830,11 @@ final class Tools
     /** Tools for the sandboxed shell and scripts, when enabled. */
     private function registerShell(): void
     {
+        if ($this->app->cfg->shell !== 'off' && ($why = Shell::blocked()) !== null) { // asked for, but the admin left this assistant's sandbox off
+            $this->register('shell_run', "Unavailable on this assistant: $why Tell the user so if they ask for a command.",
+                ['command' => ['type' => 'string']], ['command'], fn(array $a) => "error: $why");
+            return;
+        }
         if ($this->app->shell()->enabled()) {
             $net = $this->app->cfg->shellNetwork ? 'Internet access is on (pip install --user works).' : 'No internet access.';
             $ask = $this->app->cfg->shell === 'ask' ? ' Each command waits for the user\'s approval: run few, meaningful commands (combine steps in one script).' : '';

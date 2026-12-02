@@ -24,7 +24,18 @@ final class Shell
         return null;
     }
 
-    public function enabled(): bool { return $this->app->cfg->shell !== 'off' && self::binary() !== null; }
+    public function enabled(): bool { return $this->app->cfg->shell !== 'off' && self::binary() !== null && self::blocked() === null; }
+
+    /**
+     * Why the sandbox cannot run here, or null. On a shared server the admin turns the sandbox on per assistant (1.70.0):
+     * without it the container keeps Docker's default protections, under which bubblewrap cannot start. Commands and local
+     * connectors are then refused with this, never run without the sandbox.
+     */
+    public static function blocked(): ?string
+    {
+        if (!Config::inFleet() || getenv('TALIXIO_SANDBOX') !== 'off') return null;
+        return 'The sandbox is off for this assistant, so commands and local connectors cannot run. Ask your administrator to turn on the sandbox for your assistant (admin page, Actions, Sandbox).';
+    }
 
     public function workDir(): string
     {
@@ -58,6 +69,7 @@ final class Shell
      */
     public function run(string $command, array $files = [], ?int $timeout = null): string
     {
+        if (($why = self::blocked()) !== null) throw new \RuntimeException($why);
         if (!$this->enabled()) throw new \RuntimeException('the sandboxed shell is off (TALIXIO_SHELL) or bubblewrap is not installed (install.sh --with-shell)');
         $timeout ??= $this->app->cfg->shellTimeout;
         $copied = [];
@@ -113,6 +125,7 @@ final class Shell
     public function check(): string
     {
         if (self::binary() === null) throw new \RuntimeException('bubblewrap is not installed (install.sh --with-shell)');
+        if (($why = self::blocked()) !== null) throw new \RuntimeException($why);
         $out = $this->run('echo sandbox-ok; python3 --version 2>&1 || true', [], 20);
         if (!str_contains($out, 'sandbox-ok')) throw new \RuntimeException('bubblewrap cannot start: ' . mb_substr($out, 0, 300));
         return trim(preg_replace('/^\[exit code 0\]\n/', '', $out));

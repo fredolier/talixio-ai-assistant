@@ -48,6 +48,8 @@ step for the frontend — the files are served as-is. UI language is **French**
 - **Backlog (`docs/ROADMAP.md`):** the list of what was explored or promised and is not built yet. Read it before
   starting a feature. Each delivery moves what it completes to *Done (version)*, and adds what it leaves for later
   and the ideas set aside.
+- **`src/Tools.php`** is split as we go, not in a dedicated task: see the rule in `docs/ROADMAP.md` (Operations and
+  security leftovers).
 - **i18n:** every user-facing string goes through `t('English')`. When you add
   one, add `"English": "Français"` to `web/public/i18n/fr.js` with the **exact**
   English key; `{placeholders}` must match on both sides (a test checks this).

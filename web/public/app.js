@@ -1936,6 +1936,9 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 const dueClass = c => { if (!c.due_date || c.status === 'done') return ''; const t = today(); if (c.due_date < t) return 'late'; const soon = new Date(); soon.setDate(soon.getDate() + 3); return c.due_date <= soon.toISOString().slice(0, 10) ? 'soon' : ''; };
 const board = { cards: [], refs: {}, statuses: {} };
 
+// The board view chosen now. A load still on its way when another view is chosen (the 30 s refresh, a quick second
+// click) draws nothing: it used to draw its view over the newer one (1.70.0).
+const boardMode = () => ['overall', 'calendar', 'today', 'week', 'list'].includes(boardPrefs.mode) ? boardPrefs.mode : 'board';
 async function loadBoard() {
   if ([...document.querySelectorAll('#board-filters input, #board-filters select')].some(e => e.value && e.selectedIndex !== 0)) $('#board-filters').classList.add('open'); // a filter in use stays in sight on a phone
   if (!state.spaces.length) await loadSpaces();
@@ -1945,19 +1948,20 @@ async function loadBoard() {
   if (![...sel.options].some(o => o.value === boardPrefs.space)) boardPrefs.space = '0';
   sel.value = boardPrefs.space;
   sel.onchange = () => { boardPrefs.space = sel.value; boardPrefs.tag = ''; saveBoardPrefs(); loadBoard(); };
-  const mode = ['overall', 'calendar', 'today', 'week', 'list'].includes(boardPrefs.mode) ? boardPrefs.mode : 'board';
+  const mode = boardMode();
   document.querySelectorAll('#view-board .seg button[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === mode); b.setAttribute('aria-selected', b.dataset.mode === mode); b.onclick = () => { boardPrefs.mode = b.dataset.mode; saveBoardPrefs(); loadBoard(); }; });
   bindBoardFilters(mode);
   $('#board-new').onclick = () => openCard(null, { space: boardPrefs.space === '' ? state.space : +boardPrefs.space });
   $('#board-trash').onclick = showBoardTrash;
   $('#board-changes').onclick = showBoardChanges;
   const sp = boardPrefs.space === '' ? '' : `space=${boardPrefs.space}`;
-  if (mode === 'overall') await renderOverall(await api('api/board/portfolio')); // arbitration is across all spaces
+  if (mode === 'overall') { const d = await api('api/board/portfolio'); if (boardMode() !== mode) return; await renderOverall(d); } // arbitration is across all spaces
   else if (mode === 'calendar') await renderCalendar();
   else if (mode === 'today') await renderToday();
   else if (mode === 'week') await renderWeek();
   else {
     const d = await api(`api/board?${sp}`);
+    if (boardMode() !== mode) return;
     Object.assign(board, d);
     boardTags(d.tags || {});
     mode === 'list' ? renderTaskList() : renderBoard();
@@ -2475,6 +2479,7 @@ function quickAdd(opts) {
 async function renderToday() {
   const t0 = today(), sp = boardPrefs.space === '' ? '' : `space=${boardPrefs.space}`;
   const [pf, cal] = await Promise.all([api(`api/board/portfolio?${sp}`), api(`api/board/calendar?from=${t0}&to=${t0}${sp ? '&' + sp : ''}`)]);
+  if (boardMode() !== 'today') return;
   board.refs = { ...(board.refs || {}), ...pf.refs };
   boardTags(tagCounts(pf.cards)); pf.cards = filterCards(pf.cards); cal.cards = cal.cards.filter(cardMatches);
   const byId = new Map();
@@ -2609,6 +2614,7 @@ async function renderWeek() {
   const days = Array.from({ length: n }, (_, i) => addDays(first, i)), week = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
   const all = boardPrefs.space === '', sp = all ? '' : `&space=${boardPrefs.space}`, to = last > sun ? last : sun;
   const [pf, cal] = await Promise.all([api(`api/board/portfolio?${sp.slice(1)}`), api(`api/board/calendar?from=${mon}&to=${to}${sp}`)]);
+  if (boardMode() !== 'week') return;
   board.refs = { ...(board.refs || {}), ...pf.refs };
   boardTags(tagCounts(pf.cards)); pf.cards = filterCards(pf.cards); cal.cards = cal.cards.filter(cardMatches);
   board.cards = pf.cards;
@@ -2997,6 +3003,7 @@ async function renderCalendar() {
   const gridEnd = new Date(last); gridEnd.setDate(last.getDate() + (7 - ((last.getDay() + 6) % 7) - 1));
   const sp = boardPrefs.space === '' ? '' : `&space=${boardPrefs.space}`;
   const d = await api(`api/board/calendar?from=${iso(gridStart)}&to=${iso(gridEnd)}${sp}${boardPrefs.agenda ? '&events=1' : ''}`);
+  if (boardMode() !== 'calendar') return;
   board.refs = board.refs || {};
   boardTags(tagCounts(d.cards)); d.cards = filterCards(d.cards); if (boardFiltered()) d.events = (d.events || []).filter(eventMatches);
   const root = $('#board'); root.className = 'calendar'; root.innerHTML = '';
@@ -4489,7 +4496,7 @@ function showConnectors(d) {
     try { location.href = (await post('api/mcp/oauth/start', { server: b.dataset.signin })).url; } catch (e) { $('#mcp-state').textContent = e.message; b.disabled = false; }
   });
   $('#mcp-servers').querySelectorAll('[data-signout]').forEach(b => b.onclick = ev => { ev.preventDefault(); mcpAction('api/mcp/oauth/forget', { server: b.dataset.signout }); });
-  $('#shell-state').textContent = !d.shell.installed ? 'not installed (install.sh --with-shell).' : d.shell.mode === 'off' ? 'installed, off (Settings → Security → Sandboxed shell).' : d.shell.mode === 'ask' ? 'on, asks before each command.' : 'on, runs without asking.';
+  $('#shell-state').textContent = d.shell.blocked ? t(d.shell.blocked) : !d.shell.installed ? 'not installed (install.sh --with-shell).' : d.shell.mode === 'off' ? 'installed, off (Settings → Security → Sandboxed shell).' : d.shell.mode === 'ask' ? 'on, asks before each command.' : 'on, runs without asking.';
 }
 // A connector: folded to one line (what it is, how many tools, how many run without asking); open, its tools in a table by what they seem to do.
 state.mcpOpen = new Set(); state.mcpQ = {};

@@ -618,7 +618,7 @@ final class Web
                     'tool' => (string)$t['name'], 'read_only' => in_array((string)$t['name'], $reads, true), 'says_read_only' => Mcp::saysReadOnly($t),
                     'kind' => Mcp::guessKind($t), 'description' => mb_substr(trim((string)($t['description'] ?? '')), 0, 400)], $c['tools'] ?? [])];
         }
-        return ['raw' => $mcp->raw(), 'servers' => $out, 'shell' => ['mode' => $this->app->cfg->shell, 'installed' => Shell::binary() !== null]];
+        return ['raw' => $mcp->raw(), 'servers' => $out, 'shell' => ['mode' => $this->app->cfg->shell, 'installed' => Shell::binary() !== null, 'blocked' => Shell::blocked()]];
     }
 
     private function googleState(): array

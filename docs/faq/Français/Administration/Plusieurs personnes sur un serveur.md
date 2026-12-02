@@ -46,6 +46,22 @@ navigateur ne les sépare pas, et quelqu'un qui peut exécuter du code dans son 
 atteindre la session d'une autre personne. Choisissez les **sous-domaines** sauf si tout le monde sur le
 serveur se fait confiance. Sur un serveur partagé, les connecteurs locaux tournent toujours dans le bac à sable.
 
+## Le bac à sable, assistant par assistant
+Le shell en bac à sable et les connecteurs locaux tournent dans un bac à sable (bubblewrap) à
+l'intérieur du conteneur de l'assistant. Pour qu'il démarre, le conteneur a besoin d'une frontière
+avec le noyau plus faible : pas de profil AppArmor, un profil seccomp qui permet le bac à sable, et
+son propre `/proc`. Il se règle donc pour chaque assistant : Actions → *Bac à sable…*.
+- **Activé** : le shell et les connecteurs locaux fonctionnent. Le conteneur a ces protections plus faibles.
+- **Désactivé** (par défaut pour un nouvel assistant) : le conteneur garde les protections de Docker.
+  Le shell et les connecteurs locaux sont refusés, avec un message qui dit à la personne de vous demander
+  d'activer le bac à sable. Les connecteurs distants (une adresse) et le navigateur fonctionnent toujours.
+- Le changement s'applique quand l'assistant est recréé : Actions → *Reconstruire le conteneur*, ou à la
+  prochaine mise à jour. Sa ligne affiche *s'applique à la reconstruction* jusque-là.
+
+Les assistants qui existaient avant la version 1.70.0 gardent ce que leur donnait l'ancien réglage AppArmor
+du serveur (activé, sauf si vous l'aviez désactivé). Toutes les capacités restent retirées, sans nouveaux
+privilèges, avec un système en lecture seule et un utilisateur sans privilèges, bac à sable activé ou non.
+
 ## Plusieurs assistants pour une personne, une seule connexion
 Une personne peut avoir plusieurs assistants : un pour le travail et un privé, par exemple, chacun
 avec ses données, ses clés et son fournisseur. Talixio a alors deux niveaux : l'**assistant** (un
