@@ -1,8 +1,77 @@
 // The main things a person does in the app, each one checked against the page and the server.
 import { execFileSync, spawn } from 'node:child_process';
 import { join } from 'node:path';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-const go = async (page, v) => { await page.evaluate(h => { location.hash = h; }, '#' + v); await page.waitForTimeout(500); };
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+// Waiting on the page, not on the clock. `track` runs in the page before the app: it counts what is on its way to the
+// server (fetch and XHR, then the reading of their answer), so `idle` can wait until nothing is and the app has drawn
+// what came back (a few quiet frames).
+export const track = () => {
+  if (window !== window.top || window.__tlxIdle) return; // the app's page only, not the documents it frames
+  let n = 0, k = 0; const urls = new Map();
+  const hold = u => { const id = ++k; n++; urls.set(id, String(u).slice(0, 120)); return () => { if (urls.delete(id)) n--; }; };
+  const of = window.fetch;
+  window.fetch = function (input, init) {
+    const done = hold(input?.url || input);
+    let p; try { p = of.call(this, input, init); } catch (e) { done(); throw e; }
+    return p.finally(done);
+  };
+  for (const m of ['text', 'json', 'blob', 'arrayBuffer', 'formData']) {
+    const o = Response.prototype[m];
+    Response.prototype[m] = function () { const done = hold(this.url + ' (' + m + ')'); return o.call(this).finally(done); };
+  }
+  const read = ReadableStreamDefaultReader.prototype.read; // a streamed answer (the chat), read piece by piece
+  ReadableStreamDefaultReader.prototype.read = function () { const done = hold('stream'); return read.call(this).finally(done); };
+  const send = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send = function (...a) { const done = hold('xhr'); this.addEventListener('loadend', done, { once: true }); return send.apply(this, a); };
+  const frame = () => new Promise(r => { const t = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r, 0); }); });
+  window.__tlxIdle = async ms => {
+    const end = Date.now() + ms;
+    for (let quiet = 0; quiet < 3;) {
+      if (Date.now() > end) return [...urls.values()].join(', ') || '?';
+      await frame(); quiet = n ? 0 : quiet + 1;
+    }
+    return '';
+  };
+};
+// The scripts and style sheets the page loads by itself (an editor imported on first use) are seen from here.
+const loading = new WeakMap();
+const loads = page => {
+  let s = loading.get(page);
+  if (!s) {
+    loading.set(page, s = new Set());
+    page.on('request', r => { if (['script', 'stylesheet'].includes(r.resourceType())) s.add(r); });
+    for (const ev of ['requestfinished', 'requestfailed']) page.on(ev, r => s.delete(r));
+  }
+  return s;
+};
+/** Waits until the page has nothing on its way to the server, no script or style sheet loading, and has drawn what came back. */
+export const idle = async (page, ms = 20000) => {
+  const end = Date.now() + ms, s = loads(page);
+  for (let nav = 0; ;) {
+    try {
+      const left = await page.evaluate(ms => window.__tlxIdle ? window.__tlxIdle(ms) : 'no tracker in this page', Math.max(1000, end - Date.now()));
+      if (left) throw new Error('idle: still waiting for ' + left);
+      if (!s.size) return;
+      if (Date.now() > end) throw new Error('idle: still loading ' + [...s].map(r => r.url()).join(', '));
+      await new Promise(r => setTimeout(r, 30));
+    } catch (e) { if (nav++ < 3 && /context was destroyed|navigat/i.test(e.message)) { await page.waitForLoadState(); continue; } throw e; }
+  }
+};
+/** Polls `fn` (in Node) until it gives something truthy, at most `ms`; the check that follows says if it never did. */
+const until = async (fn, ms = 8000, every = 100) => {
+  const end = Date.now() + ms; let v;
+  while (!(v = await fn()) && Date.now() < end) await new Promise(r => setTimeout(r, every));
+  return v;
+};
+/** Does `act`, waits for the answer of the request it leads to (one the app sends after a pause, like a search box), then idle. */
+const answered = async (page, path, act) => { await Promise.all([page.waitForResponse(r => r.url().includes(path)), act()]); await idle(page); };
+/** Goes to a view (or view/sub-path): the app routes on the hash change, then loads it. */
+/** A permission hook has asked the server for its answer at least once (it asks every 2 s): the session says "listening". */
+const hookAsks = (page, project) => until(async () => (await api(page, 'api/agents')).sessions.some(s => s.project === project && s.state === 'permission' && s.listening));
+const go = async (page, v) => {
+  await page.evaluate(h => new Promise(r => { if (location.hash === h) return r(); addEventListener('hashchange', () => r(), { once: true }); location.hash = h; }), '#' + v);
+  await idle(page);
+};
 const api = (page, path) => page.evaluate(p => fetch(p).then(r => r.json()), path);
 
 const flows = {
@@ -82,7 +151,7 @@ const flows = {
     page.on('request', onReq);
     await page.click('#rec-saved [data-rs=meeting]');
     await page.waitForFunction(() => document.querySelector('#rec-saved').hidden, null, { timeout: 10000 });
-    await page.waitForTimeout(500);
+    await idle(page);
     const lib = sent.length ? JSON.stringify(await api(page, `api/files/${sent[0].files[0]}/text`)) : '';
     check('recording: summarised, it becomes a meeting file sent to the chat', sent.length === 1 && sent[0].meeting === true && sent[0].files?.length === 1 && /meeting-[\d-]+\.webm/.test(lib)
       && (await api(page, 'api/recordings')).recordings.length === 0, JSON.stringify(sent) + lib.slice(0, 300));
@@ -94,7 +163,7 @@ const flows = {
     await pieces(2);
     await page.click('#rec-voice');
     await page.waitForFunction(() => !rec.id && !rec.media, null, { timeout: 10000 });
-    await page.waitForTimeout(800);
+    await idle(page);
     check('recording: sent as a voice note from the pieces on the server, not uploaded again', urls.some(u => /\/api\/recordings\/[a-f0-9]+\/finish$/.test(u)) && !urls.includes('/api/files')
       && sent.length === 2 && sent[1].meeting === false, urls.join(' '));
     // cancelled: nothing kept
@@ -102,7 +171,8 @@ const flows = {
     await page.waitForFunction(() => rec.id, null, { timeout: 8000 });
     await pieces(1);
     await page.click('#rec-cancel');
-    await page.waitForTimeout(800);
+    await page.waitForFunction(() => !rec.id && !rec.media, null, { timeout: 10000 }); // the recorder has stopped and asked to discard
+    await idle(page);
     check('recording: cancelled, nothing is kept on the server', (await api(page, 'api/recordings')).recordings.length === 0 && urls.some(u => /\/discard$/.test(u)));
     page.off('request', onReq); page.off('request', onUrl);
   },
@@ -126,7 +196,7 @@ const flows = {
     await page.fill('#sp-name', 'Acme');
     await page.fill('#sp-folder', '/Clients/Acme');
     await page.click('#space-form [type=submit]');
-    await page.waitForTimeout(800);
+    await idle(page);
     check('spaces: the new space is saved', JSON.stringify(await api(page, 'api/spaces')).includes('Acme'));
   },
   async library({ page, check }) {
@@ -134,57 +204,57 @@ const flows = {
     await page.click('#lib-add'); await page.click('.row-menu-item >> text=New folder');
     await page.fill('#lib-inline-input', '/Clients/Alex');
     await page.press('#lib-inline-input', 'Enter');
-    await page.waitForTimeout(800);
+    await idle(page);
     check('library: the new folder shows', (await page.textContent('#lib-tree')).includes('Alex'));
-    await page.evaluate(() => { location.hash = '#library'; }); await page.waitForTimeout(500);
+    await go(page, 'library');
     await page.hover('#lib-list .lib-row');
     await page.click('#lib-list .lib-row .kebab');
-    await page.waitForTimeout(200);
+    await idle(page);
     check('library: a row action menu opens', await page.isVisible('.row-menu') && (await page.textContent('.row-menu')).includes('New file here'));
     await page.keyboard.press('Escape');
     await page.click('#lib-add'); await page.click('.row-menu-item >> text=New note');
-    await page.waitForTimeout(1000);
+    await idle(page);
     check('library: a new note opens', await page.isVisible('#viewer-body'));
     await page.keyboard.press('Escape');
     await go(page, 'library');
     await page.click('#lib-q'); await page.check('#lib-regex');
     await page.fill('#lib-q', '\\.md$');
     await page.click('#lib-search button[type=submit]');
-    await page.waitForTimeout(600);
+    await idle(page);
     check('library: regex name search lists matches with checkboxes', await page.isVisible('#lib-results .rx-pick'));
     await page.click('#lib-results .rx-pick');
-    await page.waitForTimeout(150);
+    await idle(page);
     check('library: ticking a match shows the bulk bar', await page.isVisible('#lib-results .bulk-bar:not([hidden])'));
     // a unique file, found by regex, ticked and bulk-deleted: the results must refresh (no stale rows)
     await page.evaluate(async () => { const fd = new FormData(); fd.append('file', new File(['x'], 'rxdelme-unique.md')); fd.append('folder', '/Inbox'); await fetch('api/files', { method: 'POST', headers: { 'X-Talixio': '1' }, body: fd }); });
     await page.fill('#lib-q', 'rxdelme-unique');
     await page.click('#lib-search button[type=submit]');
-    await page.waitForTimeout(500);
+    await idle(page);
     check('library: regex finds the unique file', (await page.$$eval('#lib-results .rx-item', e => e.length)) === 1);
     await page.click('#lib-results .rx-pick');
-    await page.waitForTimeout(100);
+    await idle(page);
     await page.click('#lib-results .bulk-bar [data-a=del]'); // confirm
     await page.click('#lib-results .bulk-bar [data-a=del]'); // delete
-    await page.waitForTimeout(600);
+    await idle(page);
     check('library: after bulk delete the regex results refresh (no stale rows)', (await page.$$eval('#lib-results .rx-item', e => e.length)) === 0);
     await page.fill('#lib-q', '');
     await page.click('#lib-search button[type=submit]'); // empty: closes the search and shows the folder again
     await page.click('#lib-q'); await page.uncheck('#lib-regex');
-    await page.waitForTimeout(300);
+    await idle(page);
     await go(page, 'library');
     await page.fill('#lib-q', 'note');
-    await page.waitForTimeout(800);
-    await page.click('#lib-tree [data-trash]'); await page.waitForTimeout(500); await page.keyboard.press('Escape');
+    await idle(page);
+    await page.click('#lib-tree [data-trash]'); await idle(page); await page.keyboard.press('Escape');
     for (const label of ['Recent changes', 'Shares']) {
-      await page.click('#lib-folder-menu'); await page.click('.row-menu-item >> text=' + label); await page.waitForTimeout(500); await page.keyboard.press('Escape');
+      await page.click('#lib-folder-menu'); await page.click('.row-menu-item >> text=' + label); await idle(page); await page.keyboard.press('Escape');
     }
     check('library: trash, recent and shares open', true);
-    await page.setViewportSize({ width: 390, height: 780 }); await page.waitForTimeout(150);
+    await page.setViewportSize({ width: 390, height: 780 }); await idle(page);
     check('library mobile: toolbar is one + button', await page.isVisible('#lib-add') && !(await page.isVisible('.lib-cols')));
-    await page.click('#lib-add'); await page.waitForTimeout(150);
+    await page.click('#lib-add'); await idle(page);
     check('library mobile: the + opens every action', await page.isVisible('.row-menu') && (await page.textContent('.row-menu')).includes('New folder'));
     await page.keyboard.press('Escape');
-    await page.setViewportSize({ width: 1280, height: 860 }); await page.waitForTimeout(100);
+    await page.setViewportSize({ width: 1280, height: 860 }); await idle(page);
   },
   async board({ page, check }) {
     await go(page, 'board');
@@ -192,11 +262,11 @@ const flows = {
     await page.waitForSelector('#card-dialog[open]');
     await page.fill('#cd-title', 'Send the quote to acme.example');
     await page.click('#card-form [type=submit]');
-    await page.waitForTimeout(800);
+    await idle(page);
     check('board: the new card shows', (await page.textContent('#view-board')).includes('Send the quote'));
-    await page.fill('#board-q', 'quote'); await page.waitForTimeout(400);
+    await answered(page, 'api/board?', () => page.fill('#board-q', 'quote'));
     check('board: the search keeps the card', (await page.textContent('#view-board')).includes('Send the quote'));
-    await page.fill('#board-q', ''); await page.waitForTimeout(400);
+    await answered(page, 'api/board?', () => page.fill('#board-q', ''));
   },
   async people({ page, check }) {
     await go(page, 'people');
@@ -204,21 +274,21 @@ const flows = {
     await page.fill('#person input[name=name]', 'Alex Martin');
     await page.fill('#person input[name=email]', 'alex@acme.example');
     await page.click('#person [type=submit]');
-    await page.waitForTimeout(800);
+    await idle(page);
     check('people: the contact is saved', JSON.stringify(await api(page, 'api/contacts')).includes('Alex Martin'));
   },
   async settings({ page, check }) {
     await go(page, 'settings');
     await page.fill('#set-search', 'theme');
-    await page.waitForTimeout(400);
+    await idle(page);
     await page.press('#set-search', 'Escape');
     await page.click('.set-sec[data-sec="essentials"] .set-tabs .tab:has-text("Appearance")');
     check('settings: one card per tab', await page.isVisible('#theme-mode') && !(await page.isVisible('#install-card')));
     await page.selectOption('#theme-mode', 'dark');
-    await page.waitForTimeout(400);
+    await idle(page);
     check('settings: the dark theme applies', await page.evaluate(() => document.documentElement.outerHTML.includes('dark')));
     await page.selectOption('#theme-mode', '');
-    if (await page.isVisible('#doctor-run')) { await page.click('#doctor-run'); await page.waitForTimeout(1500); }
+    if (await page.isVisible('#doctor-run')) { await page.click('#doctor-run'); await idle(page); }
   },
   async routineAllow({ page, check, data, root }) {
     // a routine asked, after reading the web, to add a task: "Always allow for the routine" grants it, its card lists it
@@ -226,15 +296,15 @@ const flows = {
       + "$a->approvals()->request('board_add',['title'=>'apache2 DSA-6620-1'],'Run board_add: apache2',$t);";
     execFileSync('php', ['-r', "require '" + join(root, 'src/autoload.php') + "';" + php],
       { env: { ...process.env, TALIXIO_DATA_DIR: data, TALIXIO_STORE: join(data, 'store'), TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw' } });
-    await go(page, 'chat'); await page.reload(); await page.waitForTimeout(800);
+    await go(page, 'chat'); await page.reload(); await idle(page);
     const btn = '#approvals .approval [data-d="always"]';
     await page.waitForSelector(btn, { timeout: 8000 });
     check('routine allow: a routine\'s request offers "Always allow for the routine"', /Security watch/.test(await page.textContent(btn)), await page.textContent(btn));
-    await page.click(btn); await page.waitForTimeout(800);
-    await go(page, 'tasks'); await page.waitForTimeout(600);
+    await page.click(btn); await idle(page);
+    await go(page, 'tasks');
     const card = page.locator('#tasks .task', { hasText: 'Security watch' });
     check('routine allow: the routine\'s card lists what it may do without asking', /Add tasks to the board|Ajouter des tâches/.test(await card.textContent()));
-    await card.locator('[data-rm-grant="board_add"]').click(); await page.waitForTimeout(800);
+    await card.locator('[data-rm-grant="board_add"]').click(); await idle(page);
     check('routine allow: ✕ takes it back', (await page.locator('#tasks .task', { hasText: 'Security watch' }).locator('.routine-allow').count()) === 0);
   },
   async approvalNoise({ page, check, data, root }) {
@@ -243,7 +313,7 @@ const flows = {
       + "foreach([1,2] as $n)$a->approvals()->request('board_add',['title'=>\"CVE-$n\",'notes'=>$c],\\Talixio\\Tools::brief('board_add',['title'=>\"CVE-$n\",'notes'=>$c]));";
     execFileSync('php', ['-r', "require '" + join(root, 'src/autoload.php') + "';" + php],
       { env: { ...process.env, TALIXIO_DATA_DIR: data, TALIXIO_STORE: join(data, 'store'), TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw' } });
-    await go(page, 'chat'); await page.reload(); await page.waitForTimeout(800);
+    await go(page, 'chat'); await page.reload(); await idle(page);
     await page.waitForSelector('#approvals .approval', { timeout: 8000 });
     const first = page.locator('#approvals .approval').first();
     const what = await first.locator('.what').textContent();
@@ -252,7 +322,7 @@ const flows = {
     await first.locator('details.what-args summary').click();
     check('approval noise: they open on a click', /echo kernel/.test(await first.locator('details.what-args pre').textContent()));
     const before = await page.locator('#thread .jobcard').count();
-    for (let i = 0; i < 2; i++) { await page.locator('#approvals .approval [data-d="approve"]').first().click(); await page.waitForTimeout(900); }
+    for (let i = 0; i < 2; i++) { await page.locator('#approvals .approval [data-d="approve"]').first().click(); await idle(page); }
     const cards = page.locator('#thread .jobcard');
     check('approval noise: two approvals leave one message in the chat', (await cards.count()) === before + 1 && /2 approved actions|2 actions validées/.test(await cards.last().textContent()), before + ' ' + (await cards.allTextContents()).join(' | ') + ' approvals left: ' + await page.locator('#approvals .approval').count());
     const rows = execFileSync('php', ['-r', "$p=new PDO('sqlite:" + join(data, 'talixio.db') + "');echo json_encode($p->query(\"select content from messages where channel='approval' and content like '%CVE-%'\")->fetchAll(PDO::FETCH_COLUMN));"]).toString();
@@ -264,7 +334,7 @@ const flows = {
     await page.click('#doctor-run');
     await page.waitForSelector('#doctor [data-a="clean-dumps"]', { timeout: 20000 });
     check('doctor: crash dumps are listed with a button to delete them', /crash dump/.test(await page.textContent('#doctor')));
-    await page.click('#doctor [data-a="clean-dumps"]'); await page.waitForTimeout(800);
+    await page.click('#doctor [data-a="clean-dumps"]'); await idle(page);
     check('doctor: the button deletes them and says so', !existsSync(join(data, 'core.4242')) && /1 crash dump|1 fichier/.test(await page.textContent('#doctor')), await page.textContent('#doctor'));
   },
   async otherAssistants({ page, check }) {
@@ -301,12 +371,12 @@ const flows = {
     await page.waitForSelector('#mb-strip input[data-set="TALIXIO_DECISION_URL"]', { timeout: 5000 });
     await page.fill('#mb-strip input[data-set="TALIXIO_DECISION_URL"]', 'https://kev.example');
     await page.dispatchEvent('#mb-strip input[data-set="TALIXIO_DECISION_URL"]', 'change');
-    await page.waitForTimeout(600);
+    await idle(page);
     check('cockpit: the decision address is saved from the card and the Decisions card shows it is on',
       (await api(page, 'api/settings')).groups.some(g => g.fields.some(f => f.key === 'TALIXIO_DECISION_URL' && f.value === 'https://kev.example')));
     await page.fill('#mb-strip input[data-set="TALIXIO_DECISION_URL"]', '');
     await page.dispatchEvent('#mb-strip input[data-set="TALIXIO_DECISION_URL"]', 'change');
-    await page.waitForTimeout(400);
+    await idle(page);
     await page.selectOption('#mb-ftype', '');
     check('cockpit: the catalogue API returns providers and models', (cat.providers?.length || 0) >= 8 && (cat.models?.length || 0) >= 20);
     // Nothing is "connected" in echo mode, so untick Available to see the whole seeded catalogue.
@@ -318,21 +388,21 @@ const flows = {
     // AKI.IO (German sovereign, TL5) is in the catalogue and the provider filter can single it out.
     check('cockpit: AKI.IO is offered as a sovereign (TL5) provider', !!cat.providers.find(p => p.id === 'aki' && p.tl === 5));
     await page.selectOption('#mb-fprov', 'aki');
-    await page.waitForTimeout(300);
+    await idle(page);
     const akiRows = await page.$$eval('#mb-models .mb-table tbody tr .tl', els => els.map(e => e.textContent.trim()));
     check('cockpit: the provider filter narrows the table to AKI.IO sovereign models', akiRows.length > 0 && akiRows.every(t => t === '5'));
     await page.selectOption('#mb-fprov', '');
-    await page.waitForTimeout(300);
+    await idle(page);
     check('cockpit: a card per usage (fast, standard, deep, voice, images, embeddings, forecast, decisions)', (await page.$$('#mb-usages .ucard')).length === 8);
     check('cockpit: the provider count badge is filled', (await page.textContent('#mb-prov-c')).trim() === String(cat.providers.length));
     // Filter the catalogue down to voice models, then clear it.
     const before = (await page.$$('#mb-models .mb-table tbody tr')).length;
     await page.selectOption('#mb-ftype', 'Voice');
-    await page.waitForTimeout(300);
+    await idle(page);
     const voiceRows = await page.$$eval('#mb-models .mb-table tbody tr .ty', els => els.every(e => /voice|voix/i.test(e.textContent)));
     check('cockpit: the type filter narrows the table to one type', voiceRows);
     await page.selectOption('#mb-ftype', '');
-    await page.waitForTimeout(300);
+    await idle(page);
     check('cockpit: clearing the filter brings the models back', (await page.$$('#mb-models .mb-table tbody tr')).length === before);
     // Voice, Images and Embeddings are chosen from the table like the chat usages; their cards open what is left to set by hand.
     await page.click('#mb-usages .ucard[data-u="voice"]');
@@ -348,15 +418,15 @@ const flows = {
     check('cockpit: deselecting the card clears the extra settings', !(await page.isVisible('#mb-strip .mb-strip')));
     // The Europe (GDPR) lock raises the trust floor to level 5.
     await page.click('#mb-lock');
-    await page.waitForTimeout(400);
+    await idle(page);
     check('cockpit: the Europe lock sets the trust floor to 5', await page.inputValue('#mb-ftl') === '5');
     const locked = await page.$$eval('#mb-models .mb-table tbody tr:not(.blocked) .tl', els => els.map(e => e.textContent.trim()));
     check('cockpit: under the lock only sovereign/local models remain assignable', locked.every(t => t === '5' || /loc/i.test(t)));
     await page.click('#mb-lock');
-    await page.waitForTimeout(300);
+    await idle(page);
     // The Providers tab reveals the provider/account cards; Budget reveals the budget card.
     await page.click('#mb-tabs .mb-tab[data-mtab="providers"]');
-    await page.waitForTimeout(300);
+    await idle(page);
     check('cockpit: the Fournisseurs tab shows the provider grid and hides the catalogue, Europe form and brain card',
       await page.isVisible('#mb-pgrid') && !(await page.isVisible('#mb-models')) && !(await page.isVisible('#eu-card')));
     // The Fournisseurs tab leads with a provider-card grid (one card per catalogue provider, plus the add card).
@@ -365,19 +435,19 @@ const flows = {
       (await page.$$('#mb-pgrid .mb-pcard:not(.add)')).length === cat.providers.length && await page.isVisible('#mb-pcard-add'));
     // A known provider connects inline with just its key — clicking Connect reveals a key field on the card itself.
     await page.click('#mb-pgrid .mb-pcard[data-pid="mistral"] [data-popen]');
-    await page.waitForTimeout(200);
+    await idle(page);
     check('cockpit: a provider card connects inline — Connect reveals a key field on the card',
       await page.isVisible('#mb-pgrid .mb-pcard[data-pid="mistral"] .pconnect .pkey'));
     // The add card still opens the advanced custom-provider form (the escape hatch for exotic providers).
     await page.click('#mb-pcard-add');
-    await page.waitForTimeout(300);
+    await idle(page);
     check('cockpit: the add-provider card opens the advanced account form', await page.isVisible('#acc-form'));
     await page.click('#mb-tabs .mb-tab[data-mtab="budget"]');
-    await page.waitForTimeout(300);
+    await idle(page);
     check('cockpit: the Budget tab shows the budget card', await page.evaluate(() =>
       !!document.querySelector('#view-settings .set-groups[data-groups="model"] .group-card[data-id="budget"]:not([hidden])')));
     await page.click('#mb-tabs .mb-tab[data-mtab="models"]');
-    await page.waitForTimeout(200);
+    await idle(page);
     // "Actualiser maintenant" refreshes the catalogue in place (no provider is connected in echo mode, so it stays the seed).
     await page.click('#mb-refresh');
     await page.waitForSelector('#mb-models .mb-table tbody tr .mname', { timeout: 10000 });
@@ -391,114 +461,114 @@ const flows = {
       }
     });
     await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.endsWith('talixio.lib.sort')) localStorage.removeItem(k); });
-    await page.evaluate(() => { location.hash = '#library/Explorer'; }); await page.waitForTimeout(900);
+    await go(page, 'library/Explorer');
     const names = () => page.$$eval('#lib-list .lib-row[data-id] .name b', e => e.map(x => x.textContent));
     check('explorer: files are listed by name', JSON.stringify(await names()) === JSON.stringify(['a-small.md', 'b-medium.md', 'c-large.md']));
     check('explorer: the page above the list is one slim toolbar (< 70 px)', (await page.evaluate(() => document.querySelector('#lib-list').getBoundingClientRect().top - document.querySelector('#view-library').getBoundingClientRect().top)) < 130);
-    await page.click('.lib-cols [data-sort=size]'); await page.waitForTimeout(150);
+    await page.click('.lib-cols [data-sort=size]'); await idle(page);
     check('explorer: a click on Size sorts by size', JSON.stringify(await names()) === JSON.stringify(['a-small.md', 'b-medium.md', 'c-large.md']));
-    await page.click('.lib-cols [data-sort=size]'); await page.waitForTimeout(150);
+    await page.click('.lib-cols [data-sort=size]'); await idle(page);
     check('explorer: a second click reverses the order', JSON.stringify(await names()) === JSON.stringify(['c-large.md', 'b-medium.md', 'a-small.md']) && (await page.getAttribute('.lib-cols [data-sort=size]', 'aria-sort')) === 'descending');
-    await page.reload(); await page.waitForTimeout(900);
+    await page.reload(); await idle(page);
     check('explorer: the sort is remembered', (await page.getAttribute('.lib-cols [data-sort=size]', 'aria-sort')) === 'descending');
-    await page.click('.lib-cols [data-sort=name]'); await page.waitForTimeout(150);
+    await page.click('.lib-cols [data-sort=name]'); await idle(page);
     await page.hover('#lib-list .lib-row[data-id]');
     await page.check('#lib-list .lib-row[data-id] .pick');
     check('explorer: ticking a file replaces the toolbar with the selection bar', await page.isVisible('#lib-selbar') && !(await page.isVisible('#lib-toolbar')) && (await page.textContent('#lib-sel-n')).includes('1'));
     await page.click('#lib-list .lib-row[data-id]:nth-of-type(4) .name', { modifiers: ['Shift'] });
-    await page.waitForTimeout(150);
+    await idle(page);
     check('explorer: Shift-click selects the range', (await page.textContent('#lib-sel-n')).includes('3'));
     check('explorer: the zip link carries the selected ids', /ids=\d+,\d+,\d+/.test(await page.getAttribute('#lib-sel-zip', 'href')));
-    await page.click('#lib-sel-clear'); await page.waitForTimeout(100);
+    await page.click('#lib-sel-clear'); await idle(page);
     check('explorer: clearing brings the toolbar back', await page.isVisible('#lib-toolbar') && !(await page.isVisible('#lib-selbar')));
     await page.click('#lib-list .lib-row[data-id]', { modifiers: ['Control'] });
-    await page.click('#lib-sel-del'); await page.waitForTimeout(100);
+    await page.click('#lib-sel-del'); await idle(page);
     check('explorer: delete asks for a second click', await page.isVisible('.lib-confirm'));
-    await page.click('.lib-confirm [data-y]'); await page.waitForTimeout(800);
+    await page.click('.lib-confirm [data-y]'); await idle(page);
     check('explorer: the selection is deleted', (await names()).length === 2);
-    await page.click('#lib-view-btn'); await page.waitForTimeout(150);
+    await page.click('#lib-view-btn'); await idle(page);
     check('explorer: the View panel opens with sort, group and filters', await page.isVisible('.lib-pop') && (await page.textContent('.lib-pop')).includes('Text and notes'));
-    await page.click('.lib-pop [data-kind=image]'); await page.waitForTimeout(150);
+    await page.click('.lib-pop [data-kind=image]'); await idle(page);
     check('explorer: a filter shows its chip, the count, and an empty message', await page.isVisible('.lib-chip') && (await page.textContent('#lib-view-n')) === '1' && (await names()).length === 0 && (await page.textContent('#lib-list')).includes('No file matches'));
-    await page.click('.lib-pop [data-kind=text]'); await page.waitForTimeout(150);
+    await page.click('.lib-pop [data-kind=text]'); await idle(page);
     check('explorer: another type brings the files back', (await names()).length === 2);
-    await page.click('.lib-pop [data-group=kind]'); await page.waitForTimeout(150);
+    await page.click('.lib-pop [data-group=kind]'); await idle(page);
     check('explorer: grouping by type adds a header', await page.isVisible('#lib-list .lib-group'));
-    await page.click('.lib-pop [data-clear]'); await page.click('.lib-pop [data-group=""]'); await page.waitForTimeout(150);
+    await page.click('.lib-pop [data-clear]'); await page.click('.lib-pop [data-group=""]'); await idle(page);
     check('explorer: clearing removes the chip and the groups', !(await page.isVisible('.lib-chip')) && !(await page.isVisible('#lib-list .lib-group')));
     await page.keyboard.press('Escape');
-    await page.click('.lib-views [data-view=tiles]'); await page.waitForTimeout(150);
+    await page.click('.lib-views [data-view=tiles]'); await idle(page);
     check('explorer: Tiles view lays the files out as a grid without a column header',
       await page.evaluate(() => getComputedStyle(document.querySelector('#lib-list')).display === 'grid') && !(await page.isVisible('.lib-cols')) && (await page.$$('#lib-list .lib-row[data-id]')).length === 2);
-    await page.click('.lib-views [data-view=list]'); await page.waitForTimeout(150);
+    await page.click('.lib-views [data-view=list]'); await idle(page);
     check('explorer: Compact list view hides Type and By', !(await page.isVisible('#lib-list .c-by')) && (await page.$$('#lib-list .lib-row[data-id]')).length === 2);
-    await page.reload(); await page.waitForTimeout(900);
+    await page.reload(); await idle(page);
     check('explorer: the layout is remembered', await page.evaluate(() => document.querySelector('.lib-views [data-view=list]').classList.contains('on')));
-    await page.click('.lib-views [data-view=details]'); await page.waitForTimeout(150);
+    await page.click('.lib-views [data-view=details]'); await idle(page);
     check('explorer: Details brings the column header back', await page.isVisible('.lib-cols'));
     // slice 4: tree toggle, up/back, context menu, keyboard
     check('explorer: the folder tree is shown on a wide screen', await page.isVisible('#lib-tree'));
-    await page.click('#lib-tree-btn'); await page.waitForTimeout(100);
+    await page.click('#lib-tree-btn'); await idle(page);
     check('explorer: the tree toggle hides the tree', !(await page.isVisible('#lib-tree')));
-    await page.click('#lib-tree-btn'); await page.waitForTimeout(100);
+    await page.click('#lib-tree-btn'); await idle(page);
     check('explorer: and brings it back', await page.isVisible('#lib-tree'));
     check('explorer: Up is enabled in a sub-folder', await page.isEnabled('#lib-up'));
-    await page.click('#lib-up'); await page.waitForTimeout(700);
+    await page.click('#lib-up'); await idle(page);
     check('explorer: Up goes to the parent folder', (await page.evaluate(() => location.hash)) === '#library' && !(await page.isEnabled('#lib-up')));
     check('explorer: Back is enabled after navigating', await page.isEnabled('#lib-back'));
-    await page.click('#lib-back'); await page.waitForTimeout(700);
+    await page.click('#lib-back'); await idle(page);
     check('explorer: Back returns to the folder', (await page.evaluate(() => location.hash)).startsWith('#library/Explorer'));
-    await page.click('#lib-list .lib-row[data-id]', { button: 'right' }); await page.waitForTimeout(150);
+    await page.click('#lib-list .lib-row[data-id]', { button: 'right' }); await idle(page);
     check('explorer: right click opens the file menu and selects the row', await page.isVisible('.row-menu') && (await page.textContent('.row-menu')).includes('Rename') && await page.isVisible('#lib-selbar'));
-    await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+    await page.keyboard.press('Escape'); await idle(page);
     await page.click('#lib-sel-clear');
     await page.click('#lib-list', { button: 'right', position: { x: 5, y: 3 } }).catch(() => {}); await page.keyboard.press('Escape');
-    await page.focus('#lib-list .lib-row[data-id]'); await page.keyboard.press('Control+a'); await page.waitForTimeout(150);
+    await page.focus('#lib-list .lib-row[data-id]'); await page.keyboard.press('Control+a'); await idle(page);
     check('explorer: Ctrl+A selects every file', (await page.textContent('#lib-sel-n')).startsWith('2'));
-    await page.keyboard.press('Escape'); await page.waitForTimeout(100);
-    await page.keyboard.press('ArrowDown'); await page.waitForTimeout(100);
+    await page.keyboard.press('Escape'); await idle(page);
+    await page.keyboard.press('ArrowDown'); await idle(page);
     check('explorer: arrow keys move between rows', await page.evaluate(() => document.activeElement.classList.contains('lib-row')));
     // 1.24.0: folder dates, pins, everything below, folders in a selection
     await page.evaluate(async () => { await fetch('api/library/folder', { method: 'POST', headers: { 'X-Talixio': '1', 'content-type': 'application/json' }, body: JSON.stringify({ path: '/Explorer/Sub' }) });
       const fd = new FormData(); fd.append('file', new File(['deep'], 'deep.md')); fd.append('folder', '/Explorer/Sub'); await fetch('api/files', { method: 'POST', headers: { 'X-Talixio': '1' }, body: fd }); });
-    await page.evaluate(() => { location.hash = '#library'; }); await page.waitForTimeout(500);
-    await page.evaluate(() => { location.hash = '#library/Explorer'; }); await page.waitForTimeout(900);
+    await go(page, 'library');
+    await go(page, 'library/Explorer');
     check('explorer: a folder row shows the date of its newest file', (await page.textContent('#lib-list .lib-folder .c-mod')).trim().length > 0);
-    await page.click('#lib-view-btn'); await page.click('.lib-pop [data-flat="1"]'); await page.waitForTimeout(500);
+    await page.click('#lib-view-btn'); await page.click('.lib-pop [data-flat="1"]'); await idle(page);
     check('explorer: Everything below lists the files of subfolders too, with their folder', (await names()).includes('deep.md') && !(await page.isVisible('#lib-list .lib-folder')));
-    await page.click('.lib-pop [data-flat=""]'); await page.waitForTimeout(500); await page.keyboard.press('Escape');
+    await page.click('.lib-pop [data-flat=""]'); await idle(page); await page.keyboard.press('Escape');
     check('explorer: This folder brings the subfolders back', await page.isVisible('#lib-list .lib-folder') && !(await names()).includes('deep.md'));
-    await page.click('#lib-list .lib-folder .pick'); await page.waitForTimeout(150);
+    await page.click('#lib-list .lib-folder .pick'); await idle(page);
     check('explorer: a folder can be selected; the bar offers zip and move but not delete', await page.isVisible('#lib-selbar') && !(await page.isVisible('#lib-sel-del')) && (await page.getAttribute('#lib-sel-zip', 'href')).includes('paths=%2FExplorer%2FSub'));
     await page.click('#lib-sel-clear');
-    await page.click('#lib-list .lib-folder .kebab'); await page.click('.row-menu-item:has-text("Pin to the tree")'); await page.waitForTimeout(200);
+    await page.click('#lib-list .lib-folder .kebab'); await page.click('.row-menu-item:has-text("Pin to the tree")'); await idle(page);
     check('explorer: a pinned folder appears in the tree favourites', await page.isVisible('.tree-pins a[data-path="/Explorer/Sub"]'));
-    await page.click('.tree-pins [data-unpin]'); await page.waitForTimeout(150);
+    await page.click('.tree-pins [data-unpin]'); await idle(page);
     check('explorer: and can be unpinned', !(await page.isVisible('.tree-pins')));
     // slice 5: preview pane
     check('explorer: the preview pane is off by default', !(await page.isVisible('#lib-prev')));
-    await page.click('#lib-prev-btn'); await page.waitForTimeout(150);
+    await page.click('#lib-prev-btn'); await idle(page);
     check('explorer: the preview button opens an empty pane', await page.isVisible('#lib-prev') && (await page.textContent('#lib-prev')).includes('Select a file'));
-    await page.click('#lib-list .lib-row[data-id] .name'); await page.waitForTimeout(500);
+    await page.click('#lib-list .lib-row[data-id] .name'); await idle(page);
     check('explorer: a click previews the file instead of opening it', await page.isVisible('#lib-prev h3') && !(await page.isVisible('#viewer')) && await page.isVisible('#lib-list .lib-row.cur'));
     check('explorer: the pane shows an excerpt of a text file', await page.isVisible('#lib-prev .lib-prev-text'));
-    await page.dblclick('#lib-list .lib-row[data-id] .name'); await page.waitForTimeout(500);
+    await page.dblclick('#lib-list .lib-row[data-id] .name'); await idle(page);
     check('explorer: a double click opens the file', await page.isVisible('#viewer'));
-    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
-    await page.click('#lib-prev-btn'); await page.waitForTimeout(100);
+    await page.keyboard.press('Escape'); await idle(page);
+    await page.click('#lib-prev-btn'); await idle(page);
     check('explorer: the pane closes again', !(await page.isVisible('#lib-prev')));
-    await page.reload(); await page.waitForTimeout(900);
-    await page.setViewportSize({ width: 390, height: 780 }); await page.waitForTimeout(200);
+    await page.reload(); await idle(page);
+    await page.setViewportSize({ width: 390, height: 780 }); await idle(page);
     check('explorer mobile: no column header, list starts under 130 px', !(await page.isVisible('.lib-cols')) && (await page.evaluate(() => document.querySelector('#lib-list').getBoundingClientRect().top)) < 190);
-    await page.click('#lib-list .lib-row[data-id] .ico'); await page.waitForTimeout(150);
+    await page.click('#lib-list .lib-row[data-id] .ico'); await idle(page);
     check('explorer mobile: tapping the icon selects', await page.isVisible('#lib-selbar'));
     await page.click('#lib-sel-clear');
-    await page.setViewportSize({ width: 1280, height: 860 }); await page.waitForTimeout(100);
+    await page.setViewportSize({ width: 1280, height: 860 }); await idle(page);
   },
   async libraryMemory({ page, check }) {
     await go(page, 'settings');
     // Bibliothèque et mémoire: Search, Documents, Network drive; the knowledge graph lives in its own Learning section.
-    await page.evaluate(() => { location.hash = '#settings/library'; }); await page.waitForTimeout(700);
+    await go(page, 'settings/library');
     const libTabs = await page.$$eval('.set-sec[data-sec="library"] .set-tabs .tab', els => els.map(e => e.textContent.trim()));
     check('settings: Library and memory has Search, Documents and Network drive tabs', libTabs.length === 3 && /search|recherche/i.test(libTabs[0]) && /documents/i.test(libTabs[1]) && /drive|réseau/i.test(libTabs[2]), libTabs.join('|'));
     check('settings: Search shows the model in use and a way to choose it, not the old list of presets',
@@ -506,12 +576,12 @@ const flows = {
     await page.click('.set-sec[data-sec="library"] .set-tabs .tab:nth-child(2)');
     check('settings: Documents holds filing and image reading, and no transcription fields',
       await page.isVisible('#set-TALIXIO_AUTO_FILE') && await page.isVisible('#set-TALIXIO_VISION_INDEX') && !(await page.isVisible('#set-TALIXIO_TRANSCRIBE')));
-    await page.evaluate(() => { location.hash = '#settings/learning'; }); await page.waitForTimeout(700);
+    await go(page, 'settings/learning');
     check('settings: the knowledge graph is in the Learning section', await page.isVisible('#set-TALIXIO_GRAPH') || await page.isVisible('.set-sec[data-sec="learning"] [data-key="TALIXIO_GRAPH"]'));
   },
   async sites({ page, check }) {
     await go(page, 'settings');
-    await page.evaluate(() => { location.hash = '#settings/security'; }); await page.waitForTimeout(700);
+    await go(page, 'settings/security');
     const box = '.field[data-key="TALIXIO_WEB_TRUSTED"] .sites';
     await page.click('.set-sec[data-sec="security"] .set-tabs .tab:has-text("Browser")');
     await page.waitForSelector(box, { timeout: 10000 });
@@ -526,19 +596,19 @@ const flows = {
     check('sites: the search filters the chips', (await page.$$(`${box} .site-chip`)).length === 1);
     await page.fill(`${box} [data-site-find]`, '');
     await page.click(`${box} [data-rm="gouv.fr"]`);
-    await page.click('#set-save-btn'); await page.waitForTimeout(800);
+    await page.click('#set-save-btn'); await idle(page);
     const val = async k => (await api(page, 'api/settings')).groups.flatMap(g => g.fields).find(f => f.key === k).value;
     check('sites: saved on the server, normalised', await val('TALIXIO_WEB_TRUSTED') === 'lemonde.fr');
     const chipsOf = async () => JSON.stringify(await page.$$eval(`${box} .site-chip`, e => e.map(x => x.firstChild.textContent.trim()).sort()));
     check('sites: after saving, the saved site is still shown', await chipsOf() === '["lemonde.fr"]', await chipsOf());
-    await page.reload(); await page.evaluate(() => { location.hash = '#settings/security'; }); await page.waitForTimeout(700);
+    await page.reload(); await go(page, 'settings/security');
     await page.click('.set-sec[data-sec="security"] .set-tabs .tab:has-text("Browser")'); await page.waitForSelector(box, { timeout: 10000 });
     check('sites: on opening the page again, the saved sites are shown', await chipsOf() === '["lemonde.fr"]', await chipsOf());
     await page.fill(`${box} [data-site-new]`, 'gouv.fr'); await page.click(`${box} [data-site-add]`);
-    await page.click('#set-save-btn'); await page.waitForTimeout(800);
+    await page.click('#set-save-btn'); await idle(page);
     check('sites: a site added later keeps the ones saved before', await val('TALIXIO_WEB_TRUSTED') === 'lemonde.fr,gouv.fr' || await val('TALIXIO_WEB_TRUSTED') === 'gouv.fr,lemonde.fr', await val('TALIXIO_WEB_TRUSTED'));
     await page.fill('.field[data-key="TALIXIO_WEB_BLOCKED"] [data-site-new]', 'tracker.example'); await page.click('.field[data-key="TALIXIO_WEB_BLOCKED"] [data-site-add]');
-    await page.click('#set-save-btn'); await page.waitForTimeout(800);
+    await page.click('#set-save-btn'); await idle(page);
     check('sites: the blocked list is saved on its own', await val('TALIXIO_WEB_BLOCKED') === 'tracker.example');
   },
   async notifyRoutes({ page, check }) { // 1.68.0: Settings → Channels → Notifications, a table of type × channel
@@ -561,20 +631,20 @@ const flows = {
   async notifications({ page, check }) {
     await go(page, 'notifications');
     for (const b of ['#notif-all-read', '#notif-clear']) if (await page.isVisible(b) && await page.isEnabled(b)) await page.click(b);
-    await page.waitForTimeout(400);
+    await idle(page);
     check('notifications: the buttons work', true);
   },
   async boardViews({ page, check }) {
     await go(page, 'board');
-    await page.click('#view-board [data-mode=list]'); await page.waitForTimeout(500);
+    await page.click('#view-board [data-mode=list]'); await idle(page);
     await page.fill('#view-board .qa-in', 'Call Alex tomorrow 9am p1 #sales');
-    await page.waitForTimeout(200);
+    await idle(page);
     check('quick add: the date and priority are read', (await page.textContent('#view-board .qa-chips')).length > 0);
     await page.press('#view-board .qa-in', 'Enter');
-    await page.waitForTimeout(800);
+    await idle(page);
     check('quick add: the task shows in the list', (await page.textContent('#view-board')).includes('Call Alex'));
     for (const m of ['today', 'week', 'calendar', 'overall', 'board']) {
-      await page.click(`#view-board [data-mode=${m}]`); await page.waitForTimeout(600);
+      await page.click(`#view-board [data-mode=${m}]`); await idle(page);
       check(`board: the ${m} view shows`, (await page.textContent('#view-board')).length > 0);
     }
     await page.click('#view-board .kcard');
@@ -582,7 +652,7 @@ const flows = {
     await page.fill('#cd-title', 'Call Alex about the renewal');
     await page.selectOption('#cd-status', { index: 2 });
     await page.click('#card-form [type=submit]');
-    await page.waitForTimeout(800);
+    await idle(page);
     check('board: the edited card is saved', (await page.textContent('#view-board')).includes('about the renewal'));
   },
   async chatSearch({ page, check }) {
@@ -591,8 +661,7 @@ const flows = {
     await page.click('#send');
     await page.waitForSelector('#thread :text("kiwi order")');
     await page.click('#chat-search-btn');
-    await page.fill('#chat-search-q', 'kiwi');
-    await page.waitForTimeout(1200);
+    await answered(page, 'api/messages/search', () => page.fill('#chat-search-q', 'kiwi'));
     check('chat search: the message is found', (await page.textContent('#chat-search-results')).includes('kiwi'));
     await page.keyboard.press('Escape');
   },
@@ -608,41 +677,44 @@ const flows = {
       + "$a->store->updateJob($w1,['status'=>'done','cost_usd'=>0.4]);$a->store->updateJob($w2,['status'=>'running']);";
     execFileSync('php', ['-r', "require '" + join(root, 'src/autoload.php') + "';" + php],
       { env: { ...process.env, TALIXIO_DATA_DIR: data, TALIXIO_STORE: join(data, 'store'), TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw' } });
-    await page.reload(); await page.waitForTimeout(500); // already on #jobs, so a hash change won't refetch — reload to pick up the seed
+    await page.reload(); await idle(page); // already on #jobs, so a hash change won't refetch — reload to pick up the seed
     await page.waitForSelector('#directives .task.dir', { timeout: 5000 });
     check('jobs: a directive shows as a row with its workers', (await page.textContent('#directives')).includes('Browser directive'));
-    await page.click('#directives .task.dir .dir-exp'); await page.waitForTimeout(200);
+    await page.click('#directives .task.dir .dir-exp'); await idle(page);
     check('jobs: the directive expands to show its worker roles', /researcher/.test(await page.textContent('#directives .dir-workers')));
     check('jobs: the in-thread directive bar is activated while a worker runs', (await page.getAttribute('#dir-bar', 'hidden')) === null);
     check('voice: a dictation mic sits on the composer', await page.locator('#composer .dictate-btn[data-dictate-for="input"]').count() === 1);
-    await page.fill('#jobs-search', 'x'); await page.waitForTimeout(400); await page.fill('#jobs-search', '');
-    await page.click('#jobs-archived'); await page.waitForTimeout(400);
+    await answered(page, 'api/jobs?', () => page.fill('#jobs-search', 'x')); await page.fill('#jobs-search', '');
+    await page.click('#jobs-archived'); await idle(page);
     check('jobs: the filters work', true);
   },
   async french({ browser, base, check }) {
     const ctx = await browser.newContext({ locale: 'fr-FR' }), p = await ctx.newPage();
+    await ctx.addInitScript(track);
     await p.goto(base + '/');
     await p.fill('#password', 'pw'); await p.press('#password', 'Enter');
     await p.waitForSelector('#shell:not([hidden])');
-    await p.evaluate(() => { location.hash = '#library'; }); await p.waitForTimeout(800);
+    await go(p, 'library');
     check('french: the interface is translated', /Bibliothèque|Corbeille|Nouveau/.test(await p.textContent('body')));
     await ctx.close();
     // the account menu's "Langue" pins a language that persists: an English browser, pinned to French, must come up in French
     const ctx2 = await browser.newContext({ locale: 'en-US' }), p2 = await ctx2.newPage();
+    await ctx2.addInitScript(track);
     await p2.goto(base + '/');
     await p2.evaluate(() => { try { const b = new URL(document.baseURI).pathname.replace(/\/$/, ''); localStorage.setItem((b ? b.slice(1) + ':' : '') + 'talixio.lang', 'fr'); } catch {} });
     await p2.goto(base + '/');
     await p2.fill('#password', 'pw'); await p2.press('#password', 'Enter');
     await p2.waitForSelector('#shell:not([hidden])');
-    await p2.evaluate(() => { location.hash = '#library'; }); await p2.waitForTimeout(800);
+    await go(p2, 'library');
     check('french: a pinned language overrides the browser default and persists across reloads',
       /Bibliothèque|Corbeille|Nouveau/.test(await p2.textContent('body')));
     await ctx2.close();
   },
   async oauthLink({ page, base, check }) {
     // audit, lot 6: a link made elsewhere, as if back from a sign-in page, cannot show its own words in the app
+    const back = page.waitForResponse(r => r.url().includes('api/oauth/back')); // the app reads the sign-in's own message from the server
     await page.goto(base + '/?google=' + encodeURIComponent('Your account is locked: call 555-0100') + '#chat');
-    await page.waitForSelector('#shell:not([hidden])'); await page.waitForTimeout(1200);
+    await page.waitForSelector('#shell:not([hidden])'); await back; await idle(page);
     const shown = await page.evaluate(() => document.querySelector('#toast')?.textContent || '');
     check('oauth: the words of a forged sign-in link are not shown', !shown.includes('555'), shown);
     check('oauth: the address is cleaned', !(await page.evaluate(() => location.search)).includes('google'));
@@ -650,30 +722,31 @@ const flows = {
   async firstLook({ browser, base, check }) {
     // audit 5.1: what a French user sees first, the language pinned as the account menu does
     const ctx = await browser.newContext({ locale: 'fr-FR' }), p = await ctx.newPage();
+    await ctx.addInitScript(track);
     await p.goto(base + '/');
     await p.evaluate(() => { try { const b = new URL(document.baseURI).pathname.replace(/\/$/, ''); localStorage.setItem((b ? b.slice(1) + ':' : '') + 'talixio.lang', 'fr'); } catch {} });
     const refused = []; p.on('response', r => { if (r.status() === 401) refused.push(new URL(r.url()).pathname); });
-    await p.goto(base + '/'); await p.waitForSelector('#password'); await p.waitForTimeout(500);
+    await p.goto(base + '/'); await p.waitForSelector('#password'); await idle(p);
     check('first look: the sign-in page asks the server nothing it would refuse (audit U14)', refused.length === 0, refused.join(' '));
     await p.fill('#password', 'pw'); await p.press('#password', 'Enter');
     await p.waitForSelector('#shell:not([hidden])');
-    await p.evaluate(() => { location.hash = '#library'; }); await p.waitForTimeout(600); await p.evaluate(() => { location.hash = '#chat'; }); await p.waitForTimeout(1500);
+    await go(p, 'library'); await go(p, 'chat');
     const ph = await p.getAttribute('#input', 'placeholder');
     check('first look: the message box says "Écrire à …" once, not translated twice (audit U3)', /^Écrire à /.test(ph) && !/à à/.test(ph), ph);
-    await p.evaluate(() => { location.hash = '#memory'; }); await p.waitForTimeout(800);
+    await go(p, 'memory');
     check('first look: Memory lists no role among the skills, so no "Delete" on the protected assessor (audit U13)', !(await p.textContent('#skills')).includes('assessor'));
     await ctx.close();
   },
   async keyboard({ page, check }) {
     // audit 5.5: a menu takes the keyboard when it opens, the arrows move in it; Pilotage's tabs name their panels
     await go(page, 'chat');
-    await page.focus('#account-btn'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+    await page.focus('#account-btn'); await page.keyboard.press('Enter'); await idle(page);
     const first = await page.evaluate(() => [document.activeElement?.closest('#account-menu') !== null, document.activeElement?.getAttribute('role'), document.activeElement?.textContent.trim()]);
     check('keyboard: the account menu takes the focus when it opens, on an item that says it is one', first[0] && first[1] === 'menuitem', JSON.stringify(first));
-    await page.keyboard.press('ArrowDown'); await page.waitForTimeout(100);
+    await page.keyboard.press('ArrowDown'); await idle(page);
     const next = await page.evaluate(() => document.activeElement?.textContent.trim());
     check('keyboard: the arrow moves to the next item', next !== first[2] && await page.evaluate(() => document.activeElement?.closest('#account-menu') !== null), next);
-    await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    await page.keyboard.press('Escape'); await idle(page);
     await go(page, 'pilotage');
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.ptab')].every(t => { const p = document.getElementById(t.getAttribute('aria-controls') || '-'); return p && p.getAttribute('role') === 'tabpanel'; }));
     check('keyboard: each Pilotage tab names the panel it shows', tabs);
@@ -682,6 +755,7 @@ const flows = {
     // audit S16: a saved page or an email with a picture from outside: previewing it loads nothing from outside.
     // Its own page: the blocked requests are written in that page's console, which is the point here.
     const ctx = await browser.newContext(), page = await ctx.newPage();
+    await ctx.addInitScript(track);
     await page.goto(base + '/'); await page.fill('#password', 'pw'); await page.press('#password', 'Enter'); await page.waitForSelector('#shell:not([hidden])');
     const sent = [];
     const spy = r => { if (r.url().includes('tracker.example') && r.failure()?.errorText !== 'csp') sent.push(r.url() + ' ' + (r.failure()?.errorText || 'loaded')); };
@@ -695,35 +769,36 @@ const flows = {
     });
     await page.evaluate(async id => {
       const f = document.createElement('iframe'); f.sandbox = 'allow-popups'; document.body.appendChild(f);
-      f.srcdoc = (await (await fetch(`api/files/${id}/preview`)).json()).html;
+      const html = (await (await fetch(`api/files/${id}/preview`)).json()).html;
+      await new Promise(r => { f.onload = r; f.srcdoc = html; }); // loaded: its picture and style sheet were tried, or not
     }, id);
-    await page.waitForTimeout(1200);
+    await idle(page);
     check('preview: a page with a picture from outside shows without loading it', sent.length === 0, sent.join(' '));
     await ctx.close();
   },
   async files({ page, check }) {
     const closeAll = () => page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await go(page, 'library');
-    await page.click('#lib-tree >> text=Inbox'); await page.waitForTimeout(600);
-    await page.click('#lib-list >> text=Idea for the newsletter'); await page.waitForTimeout(800);
+    await page.click('#lib-tree >> text=Inbox'); await idle(page);
+    await page.click('#lib-list >> text=Idea for the newsletter'); await idle(page);
     check('files: the note opens', (await page.textContent('#viewer-body')).includes('newsletter'));
     for (const b of ['#viewer-share', '#viewer-move', '#viewer-rename']) {
       await page.click('#viewer-more').catch(() => {});
-      if (await page.isVisible(b)) { await page.click(b); await page.waitForTimeout(600); await closeAll(); }
+      if (await page.isVisible(b)) { await page.click(b); await idle(page); await closeAll(); }
     }
     await page.click('#viewer-close').catch(() => {});
     await go(page, 'library');
-    await page.fill('#lib-q', 'newsletter'); await page.press('#lib-q', 'Enter'); await page.waitForTimeout(1200);
+    await page.fill('#lib-q', 'newsletter'); await page.press('#lib-q', 'Enter'); await idle(page);
     check('files: the search finds the note', (await page.textContent('#view-library')).includes('newsletter'));
   },
   async boardActions({ page, check }) {
     await go(page, 'board');
-    await page.click('#view-board [data-mode=list]'); await page.waitForTimeout(500);
+    await page.click('#view-board [data-mode=list]'); await idle(page);
     await page.click('#view-board .tl-head input[type=checkbox]');
     check('list: selecting shows the bulk bar', await page.isVisible('#list-bulk'));
     await page.click('#view-board .tl-head input[type=checkbox]');
-    await page.click('#view-board [data-mode=board]'); await page.waitForTimeout(500);
-    await page.click('#view-board .kcard .kmore'); await page.waitForTimeout(500);
+    await page.click('#view-board [data-mode=board]'); await idle(page);
+    await page.click('#view-board .kcard .kmore'); await idle(page);
     check('board: the card menu opens', await page.isVisible('#move-sheet'));
     await page.keyboard.press('Escape');
   },
@@ -731,13 +806,13 @@ const flows = {
     await go(page, 'settings');
     // nothing touched: no "unsaved change" (it used to show one for a server value the list does not offer: audit U12)
     check('settings: opening them shows no unsaved change', await page.isHidden('#set-save'));
-    await page.fill('#set-search', 'heartbeat'); await page.waitForTimeout(400);
+    await page.fill('#set-search', 'heartbeat'); await idle(page);
     const f = page.locator('#set-TALIXIO_HEARTBEAT_MINUTES');
-    await f.fill(String((+(await f.inputValue()) || 0) + 30)); await f.dispatchEvent('input'); await page.waitForTimeout(200);
+    await f.fill(String((+(await f.inputValue()) || 0) + 30)); await f.dispatchEvent('input'); await idle(page);
     check('settings: a change shows the save bar', await page.isVisible('#set-save'));
-    await page.click('#set-save-btn'); await page.waitForTimeout(800);
+    await page.click('#set-save-btn'); await idle(page);
     check('settings: saving works', await page.isHidden('#set-save'));
-    await page.fill('#set-search', ''); await page.waitForTimeout(200);
+    await page.fill('#set-search', ''); await idle(page);
   },
   async markdown({ page, check }) {
     await go(page, 'chat');
@@ -765,7 +840,7 @@ const flows = {
       const links = [...box.querySelectorAll('a')].map(a => [a.getAttribute('href'), a.closest('strong') ? 'b' : '', a.textContent]);
       return { out, links };
     }, payloads);
-    await page.waitForTimeout(800); // the rendered payloads stay on screen: a background image would load now
+    await page.waitForTimeout(800); // a real delay: the rendered payloads stay on screen, and nothing may load from them in this time
     page.off('request', spy);
     await page.evaluate(() => document.querySelectorAll('.md-probe').forEach(b => b.remove()));
     check('markdown: no style or on* attribute comes out of a crafted link', res.out.every(a => a.length === 0), JSON.stringify(res.out));
@@ -800,18 +875,18 @@ const flows = {
     await page.keyboard.type('First step: call Sam');
     await page.keyboard.press('Enter');
     await page.keyboard.type('- check the price');
-    await page.click('#card-form [type=submit]'); await page.waitForTimeout(800);
+    await page.click('#card-form [type=submit]'); await idle(page);
     await page.click('#view-board .kcard'); await page.waitForSelector('#card-dialog[open]');
     check('card: the description is kept', (await page.textContent('#cd-rte')).includes('call Sam'));
   },
   async shareLink({ page, check }) {
     await go(page, 'library');
-    await page.click('#lib-tree >> text=Inbox'); await page.waitForTimeout(600);
-    await page.click('#lib-list >> text=Idea for the newsletter'); await page.waitForTimeout(800);
+    await page.click('#lib-tree >> text=Inbox'); await idle(page);
+    await page.click('#lib-list >> text=Idea for the newsletter'); await idle(page);
     await page.click('#viewer-more').catch(() => {});
     await page.click('#viewer-share'); await page.waitForSelector('#share-dialog[open]');
     await page.fill('#sh-label', 'For Sam');
-    await page.click('#sh-form [type=submit]'); await page.waitForTimeout(800);
+    await page.click('#sh-form [type=submit]'); await idle(page);
     check('share: the link is made', (await page.textContent('#share-dialog')).includes('For Sam'));
   },
   async spaceEdit({ page, check }) {
@@ -820,7 +895,7 @@ const flows = {
     await page.click('#space-menu [data-act=edit]');
     await page.waitForSelector('#space-dialog[open]');
     await page.fill('#sp-instructions', 'Answer briefly.');
-    await page.click('#space-form [type=submit]'); await page.waitForTimeout(800);
+    await page.click('#space-form [type=submit]'); await idle(page);
     check('spaces: the instructions are saved', JSON.stringify(await api(page, 'api/spaces')).includes('Answer briefly.'));
     // 1.45.0: the cloud orchestrator's panel is gone from the space editor
     await page.click('#space-btn');
@@ -909,13 +984,13 @@ const flows = {
     check('agent board: the tab and rail badges count the sessions that need you', nCards > 0 && await page.textContent('#pilot-tab-agents') === String(nCards) && await page.textContent('#pilot-rail-badge') === String(nCards),
       `${nCards} / ${await page.textContent('#pilot-tab-agents')} / ${await page.textContent('#pilot-rail-badge')}`);
     check('agent board: /api/status says the same', (await api(page, 'api/status')).agents_need === nCards);
-    await page.selectOption('#ab-notify', 'all'); await page.waitForTimeout(500);
+    await page.selectOption('#ab-notify', 'all'); await idle(page);
     check('agent board: Notify me is kept', (await api(page, 'api/agents')).notify === 'all');
-    await page.selectOption('#ab-notify', 'permission'); await page.waitForTimeout(300);
+    await page.selectOption('#ab-notify', 'permission'); await idle(page);
     await page.click('#ab-cols [data-col=need] .ab-card');
     await page.waitForSelector('#ab-detail #ab-reply', { timeout: 6000 });
     check('agent board: the thread shows what was typed in the session and the answer', /Fix the cart/.test(await page.textContent('#ab-detail .ab-thread')));
-    await page.waitForTimeout(1500);
+    await idle(page); await until(async () => (await api(page, 'api/status')).agents_need === nCards - 1);
     check('agent board: opening it takes it off the count', (await api(page, 'api/status')).agents_need === nCards - 1);
     await page.fill('#ab-reply', 'No, wait for Monday.');
     await page.click('#ab-detail [data-abact=send]');
@@ -928,12 +1003,12 @@ const flows = {
     const perm = run('permission', { hook_event_name: 'PermissionRequest', tool_name: 'Bash', tool_input: { command: 'npm run deploy' } });
     await page.waitForSelector('#ab-detail .ab-perm [data-abact=deny]', { timeout: 8000 });
     check('agent board: a permission request shows what it is about', /npm run deploy/.test(await page.textContent('#ab-detail .ab-perm')));
-    await page.waitForTimeout(2500); // the hook asks every 2 s
+    await hookAsks(page, 'webshop');
     await page.click('#ab-detail .ab-perm [data-abact=deny]');
     const p2 = await late(perm, 15000);
     let dec = null; try { dec = JSON.parse(p2.out).hookSpecificOutput.decision.behavior; } catch {}
     check('agent board: Deny answers the hook in Claude Code\'s own format', p2.code === 0 && dec === 'deny', JSON.stringify(p2));
-    await page.waitForTimeout(4500);
+    await page.waitForFunction(() => /webshop/.test(document.querySelector('#ab-cols [data-col=working]')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
     check('agent board: the board follows by itself (no reload): the session is working again', /webshop/.test(await page.textContent('#ab-cols [data-col=working]')), await page.textContent('#ab-cols'));
     // 1.47.0: the agent sends a file it made; the thread shows it, and Open shows it on its sandboxed viewer
     const rep = join(data, 'sales report.html'); writeFileSync(rep, '<!doctype html><h1>Q3 sales</h1><script>document.title="ran"</script>');
@@ -964,7 +1039,7 @@ const flows = {
     const second = await page.textContent('#ab-detail .ab-d-title h4');
     check('agent board: Open the first one, then Next, go through the sessions that need you', ['api', 'blog'].includes(first) && ['api', 'blog'].includes(second) && first !== second, `${first} → ${second}`);
     await page.click('#ab-detail [data-abact=close]');
-    await page.waitForTimeout(2500); // the hook asks every 2 s
+    await hookAsks(page, 'api');
     await page.click('#ab-cols [data-col=need] .ab-card [data-cact=allow]');
     const p3 = await late(perm2, 15000);
     let dec3 = null; try { dec3 = JSON.parse(p3.out).hookSpecificOutput.decision.behavior; } catch {}
@@ -1034,7 +1109,7 @@ const flows = {
     await page.selectOption('#ab-auto [data-auto-lv=L1]', 'tell');
     await page.check('#ab-auto #pa-po'); await page.selectOption('#ab-auto #pa-pa', '90');
     await page.click('#ab-auto [data-auto-save]');
-    await page.waitForTimeout(800);
+    await idle(page);
     const pol = await api(page, 'api/pilot');
     check('agent autonomy: Save turns it on, with the mode per level', pol.enabled === true && pol.analyse === true && pol.levels.L1.mode === 'tell', JSON.stringify(pol.levels));
     check('agent autonomy: and the self-promotion settings', pol.self_promote === true && pol.promote_po === true && pol.promote_at === 0.9, JSON.stringify(pol));
@@ -1063,7 +1138,7 @@ const flows = {
     check('agent autonomy: the session shows the suggestion, its level, confidence and why it was not sent', /Yes, sort the seeds too\./.test(sug) && /L2/.test(sug) && /60%/.test(sug) && /75%/.test(sug), sug);
     check('agent autonomy: and asks about what it sent by itself', /Go on\./.test(await page.textContent('#ab-detail .ab-judge')));
     await page.click('#ab-detail .ab-judge [data-abact=judge][data-ok="1"]');
-    await page.waitForTimeout(800);
+    await idle(page);
     await page.click('#ab-detail [data-abact=sendsug]');
     await page.waitForFunction(() => !document.querySelector('#ab-detail .ab-sug'), null, { timeout: 6000 });
     const rec = (await api(page, 'api/pilot')).recent;
@@ -1115,34 +1190,34 @@ const flows = {
     await page.click('#ab-cols .ab-card:has-text("vineyard")');
     await page.waitForSelector('#ab-detail .ab-perm [data-abact=deny]', { timeout: 6000 });
     check('agent perm: a push offers no « Always allow »', await page.$('#ab-detail .ab-perm [data-abact=always]') === null);
-    await page.waitForTimeout(2500); // the hook asks every 2 s
+    await hookAsks(page, 'vineyard');
     await page.click('#ab-detail .ab-perm [data-abact=deny]');
     await p1;
     const p2 = ask({ tool_input: { command: 'npx playwright test --list 2>&1 | tail -4' }, permission_suggestions: [sug('npx playwright test:*')] });
     await page.waitForSelector('#ab-detail .ab-perm [data-abact=always]', { timeout: 8000 });
     check('agent perm: « Always allow » shows the rule it saves', /npx playwright test:\*/.test(await page.textContent('#ab-detail .ab-perm .ab-rules')) && await page.$('#ab-detail .ab-perm .ab-risk') === null);
-    await page.waitForTimeout(2500);
+    await hookAsks(page, 'vineyard');
     await page.click('#ab-detail .ab-perm [data-abact=always]');
     const r2 = await p2;
     let dec = {}; try { dec = JSON.parse(r2.out).hookSpecificOutput.decision; } catch {}
     check('agent perm: the hook allows it and hands Claude Code the rule to save', dec.behavior === 'allow' && dec.updatedPermissions?.[0]?.rules?.[0]?.ruleContent === 'npx playwright test:*'
       && dec.updatedPermissions[0].destination === 'localSettings', r2.out);
     // 1.55.0: with « The assistant allows read-only », a read-only request is answered without you
-    await page.selectOption('#ab-perms', 'read'); await page.waitForTimeout(400);
+    await page.selectOption('#ab-perms', 'read'); await idle(page);
     const r3 = await ask({ tool_input: { command: 'head -c 3000 /tmp/x/ask-base.jsonl; ls /tmp/x' } });
     let dec3 = {}; try { dec3 = JSON.parse(r3.out).hookSpecificOutput.decision; } catch {}
     check('agent perm: a read-only request is allowed by the assistant, no click', dec3.behavior === 'allow', r3.out);
     await page.waitForFunction(() => /Allowed by the assistant: it only reads/.test(document.querySelector('#ab-detail .ab-thread')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
     check('agent perm: the thread says the assistant allowed it, and why', /Allowed by the assistant: it only reads/.test(await page.textContent('#ab-detail .ab-thread')));
     // « Always ask me »: it waits for you, labelled
-    await page.selectOption('#ab-perms', 'off'); await page.waitForTimeout(400);
+    await page.selectOption('#ab-perms', 'off'); await idle(page);
     const p4 = ask({ tool_input: { command: 'ls /tmp/x' } });
     await page.waitForSelector('#ab-detail .ab-perm .ab-safe', { timeout: 8000 });
     check('agent perm: with « Always ask me », a read-only request waits, labelled safe', /Read-only: safe to allow/.test(await page.textContent('#ab-detail .ab-perm .ab-safe')));
-    await page.waitForTimeout(2500);
+    await hookAsks(page, 'vineyard');
     await page.click('#ab-detail .ab-perm [data-abact=allow]');
     await p4;
-    await page.selectOption('#ab-perms', 'learn'); await page.waitForTimeout(400);
+    await page.selectOption('#ab-perms', 'learn'); await idle(page);
     check('agent perm: the choice is kept', (await api(page, 'api/agents')).perms === 'learn');
     await page.click('#ab-detail [data-abact=close]');
   },
@@ -1194,7 +1269,7 @@ sleep 300
       await page.click('#ab-detail [data-abact=stop]');
       await page.waitForFunction(() => /stopped|arrêtée/i.test(document.querySelector('#ab-detail')?.textContent || '') && !document.querySelector('#ab-detail [data-abact=stop]'), null, { timeout: 20000 });
       let alive = true;
-      for (let i = 0; i < 40 && alive; i++) { try { process.kill(pid, 0); await page.waitForTimeout(250); } catch { alive = false; } } // the listener asks every 3 s
+      alive = !(await until(() => { try { process.kill(pid, 0); return false; } catch { return true; } }, 10000, 250)); // the listener asks every 3 s
       check('agent start: Stop ends the process the listener started, and the session shows stopped', !alive && /shop/.test(await page.textContent('#ab-cols [data-col=quiet]')));
     } finally { lis.kill(); }
   },
@@ -1236,7 +1311,9 @@ ev SessionEnd ",\\"reason\\":\\"other\\""
       await page.waitForFunction(() => /Done: Plan the release/.test(document.querySelector('#ab-cols [data-col=need]')?.textContent || ''), null, { timeout: 20000 });
       // claude -p has ended with its turn: the listener reports it, and the session stays answerable
       await page.waitForFunction(() => fetch('api/agents').then(r => r.json()).then(d => d.sessions.some(s => s.project === 'site' && s.state === 'waiting')), null, { timeout: 8000 }).catch(() => {});
-      await page.waitForTimeout(4000);
+      // claude -p has exited (after its SessionEnd) and the listener has reported it: it removes the job's pid file then
+      await until(() => !(ex(join(lh, 'jobs')) && readdirSync(join(lh, 'jobs')).some(f => f.endsWith('.pid'))), 15000, 200);
+      await idle(page);
       const st = (await api(page, 'api/agents')).sessions.find(s => s.project === 'site' && s.job > 0);
       check('agent resume: when claude -p ends with its turn, the session waits for you instead of ending', st?.state === 'waiting', JSON.stringify(st));
       await page.click('#ab-cols [data-col=need] .ab-card:has-text("Done: Plan the release")');
@@ -1312,7 +1389,7 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
       check('agent goal: the objective shows in its pane, running', /Close E06c/.test(await page.textContent('#ab-goal-list')) && /·\s*1/.test(await page.textContent('#ab-goal-btn')));
       const g = () => api(page, 'api/agents').then(d => d.goals.find(x => x.title === 'Close E06c'));
       let x;
-      for (let i = 0; i < 120 && (x = await g())?.state !== 'done'; i++) await page.waitForTimeout(500);
+      await until(async () => (x = await g())?.state === 'done', 60000, 500);
       check('agent goal: it went on by itself until the check passed, then wrote its report and is done', x?.state === 'done' && x.runs === 1 && x.result[0]?.ok === true, JSON.stringify(x));
       await page.waitForFunction(() => /objective met|objectif atteint/i.test(document.querySelector('#ab-goal-list')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
       check('agent goal: the pane shows it met, its check passing, with a way to forget it', /objective met|objectif atteint/i.test(await page.textContent('#ab-goal-list'))
@@ -1339,7 +1416,7 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
         && await page.inputValue('#ab-goal-list .ab-goal-reply') === 'Keep it.' && !(await page.$('#ab-goal-list [data-gact=resume]')));
       await page.fill('#ab-goal-list .ab-goal-reply', 'Keep it, and simplify it.');
       await page.click('#ab-goal-list [data-gact=send]');
-      for (let i = 0; i < 20 && !sent; i++) await page.waitForTimeout(100);
+      await until(() => sent, 2000, 50);
       check('agent goal: Send and go on sends your words', sent?.text === 'Keep it, and simplify it.', JSON.stringify(sent));
       await page.unroute('**/api/agents'); await page.unroute('**/api/agents/goals/77/send');
       await page.evaluate(() => { AB.rev = -1; return abRefresh(); });
@@ -1365,13 +1442,13 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     await page.waitForSelector('#pl-auto .pl-lv', { timeout: 6000 });
     check('pilotage: Autonomy lists the six levels, L6 is always the user\'s', (await page.$$('#pl-auto .pl-lv tbody tr')).length === 6 && (await page.$$('#pl-auto [data-auto-lv]')).length === 5);
     await page.check('#pa-on'); await page.selectOption('#pl-auto [data-auto-lv=L2]', 'tell'); await page.fill('#pa-pr', 'Client work first\nInternal tools later');
-    await page.click('#pl-auto [data-auto-save]'); await page.waitForTimeout(700);
+    await page.click('#pl-auto [data-auto-save]'); await idle(page);
     const pol = await api(page, 'api/pilot');
     check('pilotage: the autonomy settings are saved on the server', pol.enabled === true && pol.levels.L2.mode === 'tell' && pol.levels.L4.mode === 'ask' && pol.priorities.join('|') === 'Client work first|Internal tools later');
     const st = await api(page, 'api/status');
     check('pilotage: the status poll no longer carries the relay\'s unread count', !('fleet_unread' in st));
     // tab switching reveals the Worksites/Chantiers board (the Director's directives)
-    await page.click('#view-pilotage .ptab[data-ptab=chantiers]'); await page.waitForTimeout(400);
+    await page.click('#view-pilotage .ptab[data-ptab=chantiers]'); await idle(page);
     check('pilotage: Worksites tab opens', await page.isVisible('.pilot-panel[data-ppanel=chantiers]'));
     await page.click('#view-pilotage .ptab[data-ptab=roles]');
     await page.waitForSelector('#pilot-roles .pnode', { timeout: 6000 });
@@ -1534,7 +1611,7 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     await page.click('#account-btn');
     await page.click('#account-menu [data-go="privacy/masked"]');
     await page.waitForFunction(() => location.hash === '#privacy/masked' && document.querySelector('#pv-level')?.textContent.trim(), null, { timeout: 10000 });
-    await page.waitForTimeout(300);
+    await idle(page);
     const top = await page.evaluate(() => document.querySelector('#pv-pii').getBoundingClientRect().top);
     check('pii: "Masked data" in the account menu opens the Privacy page on the masked values', top >= -5 && top < 250, String(top));
     // 1.67.3: wide enough for the whole table, and a letter bar
@@ -1573,7 +1650,12 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
       fd.append('folder', '/Inbox'); const r = await (await fetch('api/files', { method: 'POST', headers: { 'X-Talixio': '1' }, body: fd })).json(); return r.id || r.file?.id; });
     const before = errors.length;
     await page.evaluate(id => openFile(id), evil);
-    await page.waitForTimeout(1500);
+    await idle(page);
+    // the document has loaded in the viewer's frame (its scripts had their chance to run), and what it might have
+    // posted to the page has been handled
+    await until(async () => { for (const f of page.frames().filter(f => f !== page.mainFrame())) {
+      try { if (await f.evaluate(() => document.readyState === 'complete' && /\bHi\b/.test(document.body?.textContent || ''))) return true; } catch {} } return false; });
+    await idle(page);
     const blocked = errors.splice(before).filter(e => !/Content Security Policy/.test(e)); // the page's scripts blocked: expected, and checked below
     check('pii: a document\'s own scripts never run in the viewer (only the selection one, by its hash)', await page.evaluate(() => frameSelection === '') && blocked.length === 0, blocked.join(' | '));
     await page.evaluate(async id => { await fetch(`api/files/${id}/delete`, { method: 'POST', headers: { 'X-Talixio': '1', 'content-type': 'application/json' }, body: '{}' }); }, evil);
@@ -1635,13 +1717,14 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
       up.on('error', () => { res.writeHead(502); res.end(); }); req.pipe(up);
     }).listen(front, '127.0.0.1');
     const ctx = await browser.newContext({ viewport: { width: 400, height: 800 } }); const p = await ctx.newPage();
+    await ctx.addInitScript(track);
     try {
       for (let i = 0; i < 50; i++) { try { const r = await fetch(`http://127.0.0.1:${front}/fred-work/manifest.json`); if (r.ok) break; } catch {} await new Promise(r => setTimeout(r, 100)); }
       await p.goto(`http://127.0.0.1:${front}/fred-work/?source=app#chat`); await p.waitForSelector('#password', { timeout: 6000 });
       await p.fill('#password', 'pw'); await p.click('#login-form button[type=submit]');
-      await p.waitForSelector('#shell:not([hidden])', { timeout: 6000 }); await p.waitForTimeout(300);
+      await p.waitForSelector('#shell:not([hidden])', { timeout: 6000 }); await idle(p);
       const after = new URL(p.url()).pathname;
-      await ctx.clearCookies(); await p.reload(); await p.waitForTimeout(800);
+      await ctx.clearCookies(); await p.reload(); await idle(p);
       const lost = { path: new URL(p.url()).pathname, login: await p.$('#login:not([hidden])') !== null };
       check('base path: opened as the installed app, the address stays in the assistant\'s folder', after === '/fred-work/', after);
       check('base path: a lost session shows this assistant\'s sign-in, not the bare domain', lost.path === '/fred-work/' && lost.login, JSON.stringify(lost));
@@ -1650,7 +1733,7 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
   async chatTable({ page, check }) {
     // 1.62.0: a table in a reply keeps its words whole (it scrolls when too wide), and the reply gets more width
     await page.setViewportSize({ width: 1600, height: 860 });
-    await page.evaluate(() => { location.hash = '#chat'; }); await page.waitForTimeout(300);
+    await go(page, 'chat');
     const r = await page.evaluate(() => {
       const md = '| CVE | Component | Debian versions concerned | CVSS | Fix (DSA/DLA) | Recommended action | Status |\n|---|---|---|---|---|---|---|\n'
         + '| CVE-2026-98432 | kernel (linux) | trixie >= 6.12.118-1 | 9.8 | DSA-6652-1 (6.12.118-1) | Restart the trixie VMs outside the window | Ready |\n';
@@ -1671,14 +1754,14 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     // 1.61.0: the message box fits its text: no scroll arrows with one line (the 2px border of a Confidential space
     // counted), sized again when the chat shows after text was put in it from another view, and taller for long text
     await page.setViewportSize({ width: 1280, height: 860 });
-    await page.evaluate(() => { location.hash = '#chat'; }); await page.waitForTimeout(300);
+    await go(page, 'chat');
     const m = () => page.evaluate(() => { const i = document.querySelector('#input'); return { h: i.offsetHeight, sh: i.scrollHeight, ch: i.clientHeight, vh: innerHeight }; });
     await page.evaluate(() => { document.querySelector('#composer').dataset.level = 'confidential'; const i = document.querySelector('#input'); i.value = 'One line'; autosize(); });
     let r = await m();
     check('composer: one line in a Confidential space has no scrollbar', r.sh <= r.ch && r.h < 60, JSON.stringify(r));
-    await page.evaluate(() => { location.hash = '#library'; }); await page.waitForTimeout(400);
+    await go(page, 'library');
     await page.evaluate(() => { const i = document.querySelector('#input'); i.value = 'a\nb\nc\nd'; autosize(); });
-    await page.evaluate(() => { location.hash = '#chat'; }); await page.waitForTimeout(400);
+    await go(page, 'chat');
     r = await m();
     check('composer: text put in from another view is sized when the chat shows', r.sh <= r.ch && r.h > 80, JSON.stringify(r));
     await page.fill('#input', Array.from({ length: 40 }, (_, k) => 'line ' + k).join('\n'));
