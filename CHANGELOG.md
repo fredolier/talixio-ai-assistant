@@ -3,6 +3,46 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.69.2 (2026-12-02)
+
+The image every assistant runs no longer takes the stack's `.env` or the agent's state from the clone it is built
+from (the assessor's report).
+
+- **Why:** `install-stack.sh` builds `talixio:current` with `COPY . /opt/talixio` from the git clone, and
+  `.dockerignore` did not exclude `fleet.json` (the agent's state: its `secret_root` makes every assistant's key).
+  Checking which other files the stack writes into the clone found a second one: `install-stack.sh` writes
+  `deploy/docker/.env` there (the agent's token, and `GIT_TOKEN` when one is set), and the `.env` line of
+  `.dockerignore` only matches a `.env` at the root of the clone. A test build with Docker 29 confirmed both files
+  were copied into the image (as root, mode 0600: the assistants run as `talixio`, so a running assistant cannot read
+  them; anyone holding the image, or root in a container, can). Images that `install-stack.sh` built before this
+  version hold the `.env` of their time; an update from the admin page builds from a fresh fetch and does not.
+- **What changed:**
+  - `.dockerignore` leaves out, wherever they are: `.env` and `.env.*` (the copies `talixio-hostbackup.sh restore`
+    moves aside, `.env.before-restore-<date>`), `fleet.json`, `fleet.json.*` (its lock and temporary files),
+    `sync.lock`, `heal.log`; and at the root of the clone: `job.json`, `job.json.*`, `job.out`, `latest.json`,
+    `store.json` (the agent's other state files, should its state folder ever be the clone).
+  - `.gitignore` lists the same names, so they are never committed by mistake.
+- **What writes into the clone (asked by the assessor):**
+  - `install-stack.sh` writes `deploy/docker/.env` (its `STACK` folder is `deploy/docker`, inside the clone).
+    `talixio-hostbackup.sh restore --stack` writes it back, and moves the one it replaces to
+    `deploy/docker/.env.before-restore-<date>`. Nothing else in `install-stack.sh` writes into the clone.
+  - `fleet.json` and the agent's other state files are written to `TALIXIO_STATE_DIR`, `/state` when it is not set
+    (`agent.php`, `fleet-job.php`, `fleetctl.php`), and `compose.yml` mounts the `talixio-agent-state` volume there.
+    `install-stack.sh` only reaches the agent through `docker exec`, inside the container. The tests use temporary
+    folders. No code or doc found writes or copies `fleet.json` into the clone. How the untracked `fleet.json` came to
+    be in the owner's clone cannot be told from the repository: a command run by hand on the host with
+    `TALIXIO_STATE_DIR` pointing there, or a manual copy, would do it; no doc describes either.
+- **Tested:** `tests/more/dockerignore.php` (4 checks). It matches paths the way Docker does (checked against a real
+  `docker build`: before the change with `fleet.json` and the `.env` files, after it with all 14 paths). Before the change, 2 failed: 13 of 14 secret or state paths
+  went into the image (`fleet.json`, `deploy/docker/.env`, …; only the root `.env` was left out), and 9 names were not
+  ignored by git. After it, all pass, and no tracked file of `src`, `bin`, `web`, `deploy`, `config` (and `VERSION`,
+  `Dockerfile`, `install.sh`) is left out. A scratch `docker build` of this repository copies the app's files as
+  before. Both suites pass.
+- **Not tried:** a full build of `talixio:current` (the base image needs the network); a real stack install.
+- **For the owner:** the images built by `install-stack.sh` until now hold `deploy/docker/.env`. Making a new
+  `AGENT_TOKEN` (and a new `GIT_TOKEN` if one is set) and removing the old images would close that; nothing here does
+  it.
+
 ## 1.69.1 (2026-12-02)
 
 Five layout fixes the assessor found in the 1.69.0 screenshots, and the screenshots retaken with the worker running.

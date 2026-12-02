@@ -164,6 +164,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from 1.69.1:
   - other bare state classes (`.on`, `.off`, `.sel`) may still match rules meant for other components; only `.today`
     was checked.
+- Done 1.69.2: the stack's `.env` and the agent's state files (`fleet.json`, …) stay out of the image and out of git.
+- Left from 1.69.2:
+  - images built by `install-stack.sh` before 1.69.2 hold `deploy/docker/.env`: a new agent token and removing those
+    images is the owner's call;
+  - a build from a developer's checkout also copies `.claude/` (agents' worktrees); not excluded, as no server has it.
 
 ## Open decisions (yours)
 - D9, page names (blocks U17 and U30-U36).

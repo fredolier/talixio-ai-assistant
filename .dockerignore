@@ -5,3 +5,17 @@ tests/fakes/*.json
 *.deb
 .env
 docs/screenshots
+# 1.69.2: what the stack and the agent write into a clone never goes into the image every assistant runs
+# (install-stack.sh builds with COPY . from the clone): the stack's .env (the agent's token) and the copies
+# restore moves aside, the agent's state (fleet.json holds secret_root, the root of every assistant's key)
+**/.env
+**/.env.*
+**/fleet.json
+**/fleet.json.*
+**/sync.lock
+**/heal.log
+job.json
+job.json.*
+job.out
+latest.json
+store.json
