@@ -3,6 +3,48 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.69.1 (2026-12-02)
+
+Five layout fixes the assessor found in the 1.69.0 screenshots, and the screenshots retaken with the worker running.
+
+- **Why:** in *Settings → Model and budget → Models*, the « 🔒 Europe lock (GDPR) » chip wrapped onto three lines,
+  with its checkbox apart on the left; the model table was wider than its card, so « Assign to… » was cut at the right;
+  the values in the routing cards sat 8 px to the right of their labels. On the board at 1440 px, the fifth column was
+  cut at the right, and the buttons took a row of their own. The month calendar drew today's cell as a two-column grid
+  (its chip overflowing into the next day, the day number at the bottom left). The README screenshots showed « Worker
+  offline » and a second review point about it.
+- **What changed (`web/public/app.css`):**
+  - The chip: the global `input` rule (`width:100%`, padding) reached the chip's checkbox. `.mb-lock input` now resets
+    width, margin and padding, and the chip does not wrap. Both chips are the same `.mb-lock` component, one line each.
+  - The model table: the global `td:first-child{white-space:nowrap}` (meant for date columns) kept model names on one
+    line. In this table the model name now wraps (long ids break), the other cells stay on one line, the cells' side
+    padding is 8 px instead of 12, and the « Assign to… » buttons are narrower (4 px side padding, 20 px at least).
+    The table fits its card at 1440 px; it still scrolls inside its card on narrower screens, as before.
+  - The routing cards: the value's flag span is hidden when it is empty, so the value lines up with its label.
+  - The board: columns shrink from 230 px down to 200 px (`flex:1 1 210px`), so the five fit at 1440 px; below that the
+    board scrolls inside the page padding, as before. On phones the columns keep their 84 % width. « + New task »,
+    « Changes » and « Trash » are on the title row, right-aligned; the filters are on the row below. On phones the
+    buttons keep a row of their own.
+  - The calendar: the Today view's grid rule was the bare class `.today`, which also matched the calendar's
+    `.cal-day.today` (and the week view's day header and column). It is now `#board.today`.
+  - New screenshots in `docs/screenshots`, taken with the worker's heartbeat set for the capture only: the rail
+    reads « Running » and the review banner lists only « Two-step sign-in is off », as on a fresh install.
+- **Deliberate differences from the assessor's brief:**
+  - The chip break was not caused by 1.69.0: a capture of 1.68.3 shows it the same (three lines, the checkbox apart).
+    The check was added to `design.mjs` anyway, as the failing test for this fix.
+  - The model table header was already wider than its card in 1.68.3 (901 px for 800); 1.69.0's padding made it
+    945 px, so « Assign to… » went from just fitting to cut. The table now fits rather than only scrolling.
+  - No FAQ page describes where the board's buttons sit, so none changed.
+- **Tested:**
+  - `tests/browser/design.mjs`, 7 new checks at 1440 × 900: the lock chip as tall as « Available », the model table
+    fits its card, the routing values line up with their labels, the five board columns fit, « Trash » inside the
+    page padding, « + New task » on the title row, today's calendar cell drawn like the others. Six failed before the
+    change (71.7 vs 30.6 px; 945 > 800; 8 px off; 1198 > 1188; 45 px off; grid, number at 79 vs 4 px); the « Trash »
+    check passed before too (the button was inside the padding; the column was what was cut).
+  - Looked at after the change: the board on a phone (iPhone 13), the Today and Week views at 1440 px.
+  - Both suites pass (browser: 365).
+- **Not tried:** the model table on a tablet width; a space with very long model names from a live catalogue.
+
 ## 1.69.0 (2026-12-02)
 
 One scale for type, spacing and corners, one button with two fixed heights, a flat « EU · GDPR » badge, and new

@@ -28,4 +28,39 @@ export default async ({ page, check }) => {
   check('design: « + New task » and « Changes » are the same height', a > 0 && a === b, `${a} vs ${b}`);
   const tf = await page.evaluate(() => { const e = document.createElement('span'); e.className = 'eu-seal'; document.body.appendChild(e); const t = getComputedStyle(e).transform; e.remove(); return t; });
   check('design: the « EU · GDPR » badge is not tilted', tf === 'none', tf);
+
+  // 1.69.1 (the assessor's follow-up), at the width of the README screenshots
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => { location.hash = '#settings/model'; });
+  await page.waitForSelector('#mb-lock'); await page.waitForLoadState('networkidle');
+  const mb = await page.evaluate(() => {
+    const r = s => document.querySelector(s).getBoundingClientRect(), ts = document.querySelector('.mb-models .tscroll');
+    const off = [...document.querySelectorAll('#mb-usages .ucard')].map(c => Math.round(c.querySelector('.nm').getBoundingClientRect().left - c.querySelector('.ut').getBoundingClientRect().left)).filter(d => Math.abs(d) > 1);
+    return { lock: r('#mb-lock').height, avail: r('#mb-avail').height, fit: [ts.scrollWidth, ts.clientWidth], off };
+  });
+  check('design: the « Europe lock » chip is the same height as « Available » (one line)', Math.abs(mb.lock - mb.avail) < 1, `${mb.lock} vs ${mb.avail}`);
+  check('design: the model table fits its card at 1440 px (nothing cut at the right)', mb.fit[0] <= mb.fit[1], mb.fit.join(' > '));
+  check('design: in the routing cards the value lines up with its label', mb.off.length === 0, mb.off.join(','));
+  await page.evaluate(() => { location.hash = '#board'; });
+  await page.waitForSelector('#board-new'); await page.click('#view-board .seg button[data-mode=board]');
+  await page.waitForSelector('#board .kcol'); await page.waitForLoadState('networkidle');
+  const bd = await page.evaluate(() => {
+    const v = document.querySelector('#view-board'), b = document.querySelector('#board'), vr = v.getBoundingClientRect();
+    const right = vr.right - parseFloat(getComputedStyle(v).paddingRight), mid = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+    return { fit: [b.scrollWidth, b.clientWidth], trash: [Math.round(document.querySelector('#board-trash').getBoundingClientRect().right), Math.round(right)],
+      row: Math.round(Math.abs(mid(document.querySelector('#board-new')) - mid(document.querySelector('.board-title h2')))) };
+  });
+  check('design: the five board columns fit at 1440 px', bd.fit[0] <= bd.fit[1], bd.fit.join(' > '));
+  check('design: « Trash » stays inside the page padding', bd.trash[0] <= bd.trash[1], bd.trash.join(' > '));
+  check('design: « + New task » sits on the title row', bd.row < 12, `${bd.row}px off`);
+  await page.click('#view-board .seg button[data-mode=calendar]');
+  await page.waitForSelector('.cal-day.today', { state: 'attached' }); await page.waitForLoadState('networkidle');
+  const cal = await page.evaluate(() => {
+    const d = document.querySelector('.cal-day.today'), o = [...document.querySelectorAll('.cal-day:not(.today)')].find(x => x.parentElement === d.parentElement);
+    const top = c => Math.round(c.querySelector('.cal-num').getBoundingClientRect().top - c.getBoundingClientRect().top);
+    return { disp: getComputedStyle(d).display, num: [top(d), top(o)] };
+  });
+  check('design: the month calendar draws today like the other days', cal.disp === 'flex' && cal.num[0] === cal.num[1], `${cal.disp}, number at ${cal.num.join(' vs ')}px`);
+  await page.click('#view-board .seg button[data-mode=board]');
+  await page.setViewportSize({ width: 1280, height: 860 });
 };

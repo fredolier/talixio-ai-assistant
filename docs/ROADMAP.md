@@ -157,9 +157,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   to about 165 s).
 - Left from 1.69.0:
   - margins are not on the spacing scale yet; paddings above 24 px and display titles stay as they were;
-  - the month calendar draws today's cell wrong (its first chip overflows into the next day, the day number sits at
-    the bottom left); seen before 1.69.0 too;
   - the selects in the privacy page's masked-data toolbar are unstyled.
+- Done 1.69.1: the assessor's follow-up (the Europe lock chip on one line, the model table fits its card, the routing
+  values aligned, the board's five columns fit at 1440 px with its buttons on the title row, the month calendar's today
+  cell; screenshots with the worker running).
+- Left from 1.69.1:
+  - other bare state classes (`.on`, `.off`, `.sel`) may still match rules meant for other components; only `.today`
+    was checked.
 
 ## Open decisions (yours)
 - D9, page names (blocks U17 and U30-U36).
