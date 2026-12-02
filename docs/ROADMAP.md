@@ -176,6 +176,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     says the page answers, not that it serves.
 - Done 1.69.4: the admin page warns about an allowed address that is a proxy's own (changed by 1.68.3), and
   `admin.php clear-allow-ips` empties the list from the server.
+- Done 1.69.5: the warning flags only an entry that holds a proxy the request came through.
 - Left from 1.69.4:
   - the admin page has no browser test, so the warning is checked through its API only.
 

@@ -7,22 +7,29 @@ declare(strict_types=1);
 require_once __DIR__ . '/../helpers.php';
 
 use Talixio\AdminWeb;
+use Talixio\Auth;
 
 $root = dirname(__DIR__, 2);
 require_once "$root/src/autoload.php";
 $was = getenv('TALIXIO_TRUSTED_PROXIES');
 
-// which entries cover an address the page treats as a proxy
+// 1.69.5 (the assessor): only the hops this request came through as a trusted proxy are flagged, not every private
+// entry. The owner's list, behind their proxy 10.10.10.3, then Caddy (172.18.0.2): only 10.10.10.3 is a proxy's own.
+$srv = $_SERVER;
 putenv('TALIXIO_TRUSTED_PROXIES=private');
-$pe = method_exists(AdminWeb::class, 'proxyEntries') ? AdminWeb::proxyEntries(['10.10.10.3', '192.168.0.0/24', '203.0.113.0/24', '2001:4860::/32', 'fd12::/16', '192.0.0.0/8']) : null;
-check('admin allowlist: with "private" proxies, private addresses and ranges (and ranges that hold some) are flagged, public ones are not',
-    $pe === ['10.10.10.3', '192.168.0.0/24', 'fd12::/16', '192.0.0.0/8'], json_encode($pe));
-putenv('TALIXIO_TRUSTED_PROXIES=10.10.10.3');
-$pe = method_exists(AdminWeb::class, 'proxyEntries') ? AdminWeb::proxyEntries(['10.10.10.0/24', '10.10.20.0/24', '203.0.113.7']) : null;
-check('admin allowlist: with listed proxies, an entry holding one of them is flagged', $pe === ['10.10.10.0/24'], json_encode($pe));
-putenv('TALIXIO_TRUSTED_PROXIES');
-$pe = method_exists(AdminWeb::class, 'proxyEntries') ? AdminWeb::proxyEntries(['127.0.0.1', '10.10.10.3']) : null;
-check('admin allowlist: with the default (loopback) only loopback entries are flagged', $pe === ['127.0.0.1'], json_encode($pe));
+$_SERVER['REMOTE_ADDR'] = '172.18.0.2'; $_SERVER['HTTP_X_FORWARDED_FOR'] = '192.168.0.5, 10.10.10.3';
+$hops = method_exists(Auth::class, 'proxyHops') ? Auth::proxyHops() : null;
+check('admin allowlist: the proxies a request came through are Caddy and the outer proxy, not the visitor', $hops === ['172.18.0.2', '10.10.10.3'] && Auth::clientIp() === '192.168.0.5', json_encode([$hops, Auth::clientIp()]));
+$pe = fn(array $l) => $hops === null ? null : AdminWeb::proxyEntries($l, $hops);
+check('admin allowlist: the owner\'s list through 10.10.10.3 flags only 10.10.10.3, not 192.168.0.0/24', $pe(['10.10.10.3', '192.168.0.0/24']) === ['10.10.10.3'], json_encode($pe(['10.10.10.3', '192.168.0.0/24'])));
+check('admin allowlist: a range holding a hop is flagged; a list without the proxy flags nothing', $pe(['10.10.10.0/24']) === ['10.10.10.0/24'] && $pe(['192.168.0.0/24', '203.0.113.0/24', 'fd12::/16']) === [], json_encode([$pe(['10.10.10.0/24']), $pe(['192.168.0.0/24', '203.0.113.0/24', 'fd12::/16'])]));
+$_SERVER['HTTP_X_FORWARDED_FOR'] = '';
+check('admin allowlist: with no forwarded header, nothing was walked past', method_exists(Auth::class, 'proxyHops') && Auth::proxyHops() === []);
+$_SERVER['REMOTE_ADDR'] = '203.0.113.9'; $_SERVER['HTTP_X_FORWARDED_FOR'] = '10.10.10.3';
+check('admin allowlist: an untrusted sender\'s forwarded header names no proxy', method_exists(Auth::class, 'proxyHops') && Auth::proxyHops() === [] && Auth::clientIp() === '203.0.113.9');
+$_SERVER['REMOTE_ADDR'] = '172.18.0.2'; $_SERVER['HTTP_X_FORWARDED_FOR'] = '10.0.0.7, 10.10.10.3';
+check('admin allowlist: when every hop is private, the address settled on is not counted as a proxy', method_exists(Auth::class, 'proxyHops') && Auth::proxyHops() === ['172.18.0.2', '10.10.10.3'] && Auth::clientIp() === '10.0.0.7', json_encode(method_exists(Auth::class, 'proxyHops') ? Auth::proxyHops() : null));
+$_SERVER = $srv;
 $was === false ? putenv('TALIXIO_TRUSTED_PROXIES') : putenv("TALIXIO_TRUSTED_PROXIES=$was");
 
 // locked out: the server empties the list and keeps the rest

@@ -55,11 +55,13 @@ export default async ({ page, check }) => {
   check('design: « + New task » sits on the title row', bd.row < 12, `${bd.row}px off`);
   await page.click('#view-board .seg button[data-mode=calendar]');
   await page.waitForSelector('.cal-day.today', { state: 'attached' }); await page.waitForLoadState('networkidle');
-  const cal = await page.evaluate(() => {
-    const d = document.querySelector('.cal-day.today'), o = [...document.querySelectorAll('.cal-day:not(.today)')].find(x => x.parentElement === d.parentElement);
+  // measured once today's cell and a day of its week are both drawn (the calendar can be drawn again after its data loads)
+  const cal = await (await page.waitForFunction(() => {
+    const d = document.querySelector('.cal-day.today'), o = d && [...document.querySelectorAll('.cal-day:not(.today)')].find(x => x.parentElement === d.parentElement);
+    if (!o || !d.querySelector('.cal-num') || !o.querySelector('.cal-num')) return null;
     const top = c => Math.round(c.querySelector('.cal-num').getBoundingClientRect().top - c.getBoundingClientRect().top);
     return { disp: getComputedStyle(d).display, num: [top(d), top(o)] };
-  });
+  })).jsonValue();
   check('design: the month calendar draws today like the other days', cal.disp === 'flex' && cal.num[0] === cal.num[1], `${cal.disp}, number at ${cal.num.join(' vs ')}px`);
   await page.click('#view-board .seg button[data-mode=board]');
   await page.setViewportSize({ width: 1280, height: 860 });

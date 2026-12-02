@@ -88,10 +88,10 @@ async function load() {
   proxyWarning(state.proxy_entries);
 }
 
-/** 1.69.4: allowed entries that are a proxy's own address now let in only people on that network (since 1.68.3). */
+/** 1.69.5: allowed entries holding a proxy this request came through no longer let in everyone behind it (since 1.68.3). */
 function proxyWarning(list) {
   const w = $('#ips-warn'); w.hidden = !list?.length;
-  w.textContent = list?.length ? t('Warning: {list} is the address of a proxy in front of this page. Since version 1.68.3 the page sees the address of the person behind that proxy: such an entry lets in only people on that network, no longer everyone who comes through the proxy. Add the addresses people come from.', { list: list.join(', ') }) : '';
+  w.textContent = list?.length ? t('Warning: {list} is the address of a proxy this request came through. Since version 1.68.3 the page sees the address of the person behind that proxy, so this entry no longer lets in everyone who comes through it. Add the addresses people come from.', { list: list.join(', ') }) : '';
 }
 
 /** The machine: memory, processors, disk, and whether it is big enough for the people on it. */

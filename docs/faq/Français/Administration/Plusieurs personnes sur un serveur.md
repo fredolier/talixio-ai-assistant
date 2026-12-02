@@ -22,7 +22,8 @@ Ollama, l'agent et la page d'administration, puis affiche un **code de mise en r
   l'intérieur du conteneur, passe outre, et il ne reçoit que « ok ».
   Derrière un second proxy (un des vôtres, devant le serveur), la page voit l'adresse de la personne, pas celle du
   proxy : une entrée avec l'adresse du proxy, ou une plage privée qui la contient, ne laisse entrer que les personnes de
-  ce réseau (avant la 1.68.3, elle laissait entrer tous ceux qui passaient par le proxy). La page signale une telle entrée.
+  ce réseau (avant la 1.68.3, elle laissait entrer tous ceux qui passaient par le proxy). La page signale une entrée qui
+  contient l'adresse d'un proxy par lequel votre propre requête est passée.
   Bloqué dehors ? Sur le serveur, `docker exec talixio-admin php /opt/talixio/deploy/docker/admin.php clear-allow-ips` vide la liste (et
   seulement la liste : le mot de passe et le code restent tels quels) ; le changement figure dans le journal d'activité.
 

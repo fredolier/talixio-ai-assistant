@@ -3,6 +3,35 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.69.5 (2026-12-02)
+
+The allowed-addresses warning of 1.69.4 fires only on an entry that holds a proxy the request came through (the
+assessor's review of 1.69.4).
+
+- **Why:** with `TALIXIO_TRUSTED_PROXIES=private`, 1.69.4 flagged every private entry. On the owner's list
+  (`10.10.10.3, 192.168.0.0/24`) it flagged both, and told the owner that `192.168.0.0/24` « is the address of a proxy
+  in front of this page », which is false: a visitor at 192.168.0.5 coming through 10.10.10.3 is seen as 192.168.0.5
+  and let in. A warning that fires on a correct setup teaches people to ignore it.
+- **What changed:**
+  - `Auth::proxyHops()` gives the trusted proxies the current request came through: `REMOTE_ADDR` (Caddy) and each
+    `X-Forwarded-For` hop `clientIp()` walked past, without the address it settled on; nothing when no forwarded
+    header was believed. `clientIp()` and `proxyHops()` share the same walk; `clientIp()` returns what it did before.
+  - `AdminWeb::proxyEntries($list, $hops)` flags an entry only when it holds one of those hops, on `/api/state` and on
+    save, from the request being served. The sample addresses and the first/last-address test of 1.69.4 are gone.
+  - The warning says what is known: « {list} is the address of a proxy this request came through… » (French too).
+    The FAQ (both languages) says the same.
+- **Tested:** `tests/more/admin_allow.php`, 6 checks in place of 1.69.4's 3: through Caddy then 10.10.10.3, the hops
+  are those two and the visitor is 192.168.0.5; the owner's list flags only `10.10.10.3`, not `192.168.0.0/24`; a
+  range holding a hop is flagged, a list without the proxy flags nothing; no forwarded header, or one from an untrusted
+  sender, gives no hop; when every hop is private, the address settled on is not counted. All 6 failed before.
+  `tests/more/fleet.php`'s check (a list with the loopback proxy is flagged on save and in the state, one without it
+  is not) passes unchanged. Both suites pass.
+- **Test fixed on the way:** `tests/browser/design.mjs`'s month-calendar check (1.69.1) failed once on this run:
+  today's cell was gone between the wait for it and the measure (the calendar is drawn again after its data loads).
+  It now measures inside a wait that returns only once today's cell and a day of its week are both drawn; what it
+  measures and expects is unchanged.
+- **Not tried:** the warning on the owner's server.
+
 ## 1.69.4 (2026-12-02)
 
 The admin page warns about an allowed address that is a proxy's own, and the server can empty the list when its owner

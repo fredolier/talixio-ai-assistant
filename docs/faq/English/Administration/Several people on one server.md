@@ -22,7 +22,8 @@ Ollama, the agent and the admin page, then shows a **setup code**.
   gets past them, and it receives nothing but « ok ».
   Behind a second proxy (one of your own in front of the server), the page sees the address of the person, not the
   proxy's: an entry with the proxy's address, or a private range around it, lets in only people on that network
-  (before 1.68.3 it let in everyone who came through the proxy). The page warns about such an entry.
+  (before 1.68.3 it let in everyone who came through the proxy). The page warns about an entry that holds the
+  address of a proxy your own request came through.
   Locked out? On the server, `docker exec talixio-admin php /opt/talixio/deploy/docker/admin.php clear-allow-ips` empties the list (and
   only the list: the password and the code stay as they are); the change is in the activity log.
 
