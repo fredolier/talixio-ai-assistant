@@ -21,19 +21,24 @@ final class Auth
     }
 
     /**
-     * The visitor's address. Behind a trusted reverse proxy (TALIXIO_TRUSTED_PROXIES; by default only one on this
-     * machine), the last X-Forwarded-For entry is used: the one that proxy added. Anyone else's header is ignored.
+     * The visitor's address. Behind trusted reverse proxies (TALIXIO_TRUSTED_PROXIES; by default only one on this
+     * machine), X-Forwarded-For is read from the right: each trusted proxy's entry names who it got the request from,
+     * so the first address that is not one of ours is the visitor (1.68.3: front proxy → Caddy → the app gave the front
+     * proxy, and one lockout for everyone). Entries left of it can be forged by the client; anyone else's header is ignored.
      */
     public static function clientIp(): string
     {
         $remote = (string)($_SERVER['REMOTE_ADDR'] ?? '');
         $fwd = trim((string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''));
+        $ip = $remote;
         if ($fwd !== '' && self::trustedProxy($remote)) {
-            $parts = array_map('trim', explode(',', $fwd));
-            $last = end($parts); // added by our own proxy; earlier entries can be forged by the client
-            if (filter_var($last, FILTER_VALIDATE_IP)) return $last;
+            foreach (array_reverse(array_map('trim', explode(',', $fwd))) as $hop) {
+                if (!filter_var($hop, FILTER_VALIDATE_IP)) break; // a broken entry: the last proxy we trust is all we know
+                $ip = $hop;
+                if (!self::trustedProxy($hop)) break;
+            }
         }
-        return $remote !== '' ? $remote : 'unknown';
+        return $ip !== '' ? $ip : 'unknown';
     }
 
     /** Is this the address of a proxy whose X-Forwarded-* headers we believe? "loopback", "private" or addresses/CIDR, comma-separated. */

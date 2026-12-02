@@ -35,6 +35,7 @@ final class Signal
     public function send(string $to, string $text): void
     {
         $plain = preg_replace(['/\*\*([^*]+)\*\*/', '/`([^`]+)`/', '/\[([^\]]+)\]\((https?:[^)]+)\)/'], ['$1', '$1', '$1 ($2)'], $text);
+        Privacy::note('signal', 'chat', strlen($plain)); // 1.68.3: each message sent is in the journal
         [$code, , $err] = $this->cli(['send', '-m', $plain, $to]);
         if ($code !== 0) throw new \RuntimeException('signal send failed: ' . mb_substr(trim($err), 0, 300));
     }
@@ -48,6 +49,9 @@ final class Signal
     public function poll(): int
     {
         if (!$this->enabled()) return 0;
+        // 1.68.3: the polling (every 5 s) is a journal line every 10 minutes, not 17,000 a day
+        $st = $this->app->store;
+        if ((int)$st->get('signal_noted', '0') < time() - 600) { $st->set('signal_noted', (string)time()); Privacy::note('signal', 'chat'); }
         [$code, $out, $err] = $this->cli(['--output=json', 'receive', '--timeout', '1'], 90);
         if ($code !== 0) throw new \RuntimeException('signal receive failed: ' . mb_substr(trim($err), 0, 300));
         $n = 0;

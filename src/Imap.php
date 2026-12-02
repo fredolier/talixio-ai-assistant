@@ -133,6 +133,7 @@ final class Imap
     {
         $mode = $this->security === 'auto' ? ($this->port === 143 ? 'starttls' : 'tls') : $this->security;
         $ctx = stream_context_create(['ssl' => ['peer_name' => $this->host]]);
+        Privacy::note('mail:' . strtolower($this->host), 'email', 0, $this->host); // 1.68.3: in the journal
         $s = @stream_socket_client(($mode === 'tls' ? 'tls://' : 'tcp://') . "{$this->host}:{$this->port}", $errno, $err, 20, STREAM_CLIENT_CONNECT, $ctx);
         if (!$s) throw new \RuntimeException("IMAP connect to {$this->host}:{$this->port} failed: $err");
         stream_set_timeout($s, 30);

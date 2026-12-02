@@ -48,6 +48,7 @@ final class App
         $this->tools = new Tools($this);
         Content::$imageLoader = fn(int $id) => $this->files()->imagePart($id);
         Http::$hook = fn(string $url, int $bytes) => $this->privacy()->outbound($url, $bytes); // every request to the outside is checked and logged
+        Privacy::$noteHook = fn(string $service, string $purpose, int $bytes) => $this->privacy()->record($service, $purpose, $bytes); // and the other ways out (1.68.3)
     }
 
     /**
@@ -57,7 +58,7 @@ final class App
     private function relocate(): void
     {
         $st = $this->store; $dir = $this->cfg->filesDir(); $n = 0;
-        foreach ($st->q("SELECT id, path FROM files WHERE path != '' AND path NOT LIKE ? ESCAPE '\\'", [addcslashes($dir, '%_\\') . '/%'])->fetchAll() as $f) {
+        foreach ($st->q("SELECT id, path FROM files WHERE path != '' AND NOT " . Library::under('path'), Library::underArgs($dir))->fetchAll() as $f) {
             if (!preg_match('#/files/(\d{4}/\d{2}/[^/]+)$#', (string)$f['path'], $m) || !is_file("$dir/{$m[1]}")) continue;
             $st->q('UPDATE files SET path = ? WHERE id = ?', ["$dir/{$m[1]}", $f['id']]);
             $n++;

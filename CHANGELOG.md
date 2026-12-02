@@ -3,6 +3,56 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.68.3 (2026-12-02)
+
+The outside-request journal covers the ways out that are not web requests, every curl call goes through `Http`, and
+three sign-in and library fixes (the assessor's batch E).
+
+- **Why:**
+  - The journal only saw requests made with `Http`. Mail servers, Signal, Claude Code starts, the sandbox with internet,
+    local MCP servers and the web browser's own requests left no line, so the journal could not show where data went.
+  - Six `curl_init` calls outside `Http.php` (Fleet, Transfer, AdminWeb, Mcp, Transcriber) skipped the check or the
+    journal, or relied on calling `Http::check` by hand.
+  - Behind two proxies (a front proxy, then Caddy), the visitor's address was the front proxy's: one lockout for
+    everyone.
+  - Every request, even anonymous, started a PHP session and left a session file; a session id chosen by the visitor
+    was adopted.
+  - `Library::within` used `LIKE`, which ignores the case of ASCII letters: a share of `/Clients/Acme` also gave
+    `/clients/acme/…`.
+- **What changed:**
+  - `Privacy::note()` writes a journal line (service, purpose, size, space, level; never the content) for: each
+    connection to an SMTP or IMAP server (`mail:<host>`, *e-mail*); each Signal message sent, and its polling at most
+    once every 10 minutes (*Signal*, *chat*); each Claude Code start, an answer (`ClaudeCodeProvider`, *model*) or a
+    code session (`ShellClaudeCli`, *code session*); each sandbox command when the sandbox has internet (*Sandbox with
+    internet*, *commands*); each start of a local MCP server (`mcp:<name>`, *connector*); and, for the web browser, the
+    first request to each host in a page load (*browser*). Hosts on this machine get no line, as for `Http`.
+  - `Http::raw($url, $curlOpts, $bytes)` runs `Http::check` (gate, Europe lock, journal) and then curl with the
+    caller's options. The Fleet probe and health checks, the transfer download, the admin's agent calls, MCP over HTTP
+    and the OpenAI transcription upload use it. The two Docker-socket calls in `Fleet.php` stay raw, each with a
+    `// raw:` comment.
+  - `Auth::clientIp()` reads `X-Forwarded-For` from the right and skips every proxy in `TALIXIO_TRUSTED_PROXIES`.
+  - A session starts only with its cookie or on the sign-in route; an empty one is destroyed on 401.
+    `session.use_strict_mode` is on in the app and the admin.
+  - `Library::within`, the recent-changes list, the file relocation in `App.php` and the FAQ filter in `Filing.php`
+    compare folder prefixes with `substr`, in their case, and `_`/`%` are plain characters.
+  - The FAQ pages *Where my data goes* and *Staying in Europe* (both languages) list what the journal now covers.
+- **Deliberate differences from the assessor's brief:**
+  - Signal polling runs every 5 seconds, so it is journaled at most once every 10 minutes; each message sent is
+    journaled.
+  - A browser "page load" is each browser action (open, back, click, type, select): requests start again from no
+    hosts.
+  - `note()` does not block anything: the gates are where they already were (batch A); it only records.
+  - The transfer download runs from the command line, where no app is wired to the journal: it is checked but not
+    journaled.
+  - Fleet's probes to its own containers now pass through `Http::raw`; they are local, so they get no line.
+  - `ConnectorPackage` keeps a `LIKE` on `folder`: it is only used to sort, not to choose rows.
+- **Tested:**
+  - A new test file, `tests/more/assess_e.php`: 16 of its checks failed before the change; all pass after. It
+    includes a scan that fails on any `curl_init` outside `Http.php` other than the two commented Docker-socket calls.
+  - Both suites pass.
+- **Not tried:** a real mail server, a real Signal account and a real browser page through the journal; two real
+  proxies in front of the app.
+
 ## 1.68.2 (2026-12-02)
 
 The agent board: « Work without asking » applies only to the sessions the board starts, an objective cannot push a

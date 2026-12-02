@@ -22,6 +22,25 @@ final class Http
 
     public static function check(string $url, int $bytes): void { if (self::$hook) (self::$hook)($url, $bytes); }
 
+    /**
+     * 1.68.3: a request that needs curl options of its own (a stream written as it comes, a file upload, a header
+     * callback), checked and logged like any other. $bytes: what it sends, when known.
+     * @return array{0:int,1:string,2:string} status (0: no answer), body ('' when a write callback took it), curl's error
+     */
+    public static function raw(string $url, array $curlOpts, int $bytes = 0): array
+    {
+        if ($bytes === 0 && is_string($curlOpts[CURLOPT_POSTFIELDS] ?? null)) $bytes = strlen($curlOpts[CURLOPT_POSTFIELDS]);
+        self::check($url, $bytes);
+        $ch = curl_init($url);
+        // the defaults first, so the caller's own win (RETURNTRANSFER set after a WRITEFUNCTION would undo it)
+        curl_setopt_array($ch, [CURLOPT_USERAGENT => 'Talixio/0.2'] + (isset($curlOpts[CURLOPT_WRITEFUNCTION]) ? [] : [CURLOPT_RETURNTRANSFER => true]));
+        curl_setopt_array($ch, $curlOpts);
+        $out = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); $err = curl_error($ch);
+        curl_close($ch);
+        return [$code, is_string($out) ? $out : '', $err];
+    }
+
     /** @return array{0:int,1:string,2:array<string,string>} status, body, lowercase headers */
     public static function request(string $method, string $url, array $headers = [], ?string $body = null,
                                    int $timeout = 60, array $curlOpts = []): array

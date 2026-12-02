@@ -161,12 +161,9 @@ final class Transcriber
     {
         if (filesize($path) > 25_000_000) throw new \RuntimeException("recording too large for $name transcription (25 MB max); use Gemini or local transcription");
         $url = rtrim($base, '/') . '/audio/transcriptions';
-        Http::check($url, (int)filesize($path));
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 900,
+        [$code, $out] = Http::raw($url, [CURLOPT_POST => true, CURLOPT_TIMEOUT => 900,
             CURLOPT_HTTPHEADER => $key !== '' ? ['Authorization: Bearer ' . $key] : [],
-            CURLOPT_POSTFIELDS => ['model' => $model, 'file' => new \CURLFile($path)]]);
-        $out = (string)curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
+            CURLOPT_POSTFIELDS => ['model' => $model, 'file' => new \CURLFile($path)]], (int)filesize($path));
         $text = json_decode($out, true)['text'] ?? null;
         if ($code >= 400 || $text === null) throw new \RuntimeException("$name transcription failed ($code): " . mb_substr($out, 0, 200));
         return trim($text);

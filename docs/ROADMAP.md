@@ -145,6 +145,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - deletions with `find`, `dd` or `mkfs`, or after a `cd`, are refused rather than judged;
   - machines installed before 1.68.2 need a new install command for the auto-settings file, the 100 s answer and the
     `PostToolUse` hook.
+- Done 1.68.3: the assessor's batch E (journal lines for mail servers, Signal, Claude Code starts, the sandbox with
+  internet, local MCP servers and the browser's sites; `Http::raw` for every curl call but the Docker socket;
+  `X-Forwarded-For` read from the right; sessions only with a cookie, strict mode; case-sensitive folder prefixes).
+- Left from 1.68.3:
+  - the transfer download (command line) is checked but not journaled;
+  - Signal polling is journaled once every 10 minutes, not each poll;
+  - the browser journals hosts per action, not per real navigation (a click that does not navigate counts as one).
 
 ## Open decisions (yours)
 - D9, page names (blocks U17 and U30-U36).

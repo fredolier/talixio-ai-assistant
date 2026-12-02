@@ -6,7 +6,11 @@ The **Privacy** page shows:
 - each service in use, with what it receives, what it may do with it, and a button to fix it when possible;
 - security: HTTPS, two-step sign-in, backups;
 - the **journal** of every request to the outside (service, purpose, size, space; never the content),
-  exportable as CSV, kept for 180 days;
+  exportable as CSV, kept for 180 days. Since 1.68.3 it also has the ways out that are not web requests: each
+  connection to your mail servers (sending and reading), each message sent through Signal (and its polling, once every
+  10 minutes), each start of Claude Code (an answer or a code session, at Anthropic), each command run in the sandbox
+  when it has internet, each start of a local connector, and, for the web browser, one line per site a page loads from
+  (not one per request). Nothing on this server itself (a mail relay on this machine, Ollama) is listed;
 - what the assistant did in the conversation (its tools and their results, in *Activity*) is kept 90 days
   (Settings → Budget, *Keep the log of the assistant's actions*); messages exchanged with other assistants and
   between agents are removed some months after they were delivered; costs stay, summed per day after 90 days;

@@ -332,6 +332,7 @@ final class Mcp
         $cwd = $cwd === '' ? ($sandbox ? $home : $this->app->cfg->dataDir) : ($cwd[0] === '/' ? $cwd : $this->app->cfg->dataDir . '/' . $cwd);
         if (isset($s['source']['library_file']) && $method === 'tools/call') $this->browserFor($cwd);
         if ($sandbox) $cmd = $this->sandboxArgv($cmd, $cwd, $home, $env, isset($s['source']['library_file']));
+        Privacy::note('mcp:' . ($s['_name'] ?? preg_replace('/[^a-z0-9]+/', '_', strtolower(basename((string)$s['command'])))), 'connector', is_array($params) ? strlen((string)json_encode($params)) : 0); // 1.68.3: a local connector can reach out on its own
         $proc = @proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', $err, 'w']], $pipes, $cwd, $env); // a missing command: said by the exception below, not as a PHP warning too
         if (!is_resource($proc)) throw new \RuntimeException("could not start {$s['command']}");
         try {
@@ -396,14 +397,9 @@ final class Mcp
             if ($token !== null) $headers[] = "Authorization: Bearer $token";
             if ($session) $headers[] = "Mcp-Session-Id: $session";
             $respHeaders = [];
-            Http::check((string)$s['url'], 1000);
-            $ch = curl_init((string)$s['url']);
-            curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_HTTPHEADER => $headers,
+            [$code, $body, $err] = Http::raw((string)$s['url'], [CURLOPT_POST => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_HTTPHEADER => $headers,
                 CURLOPT_POSTFIELDS => json_encode(['jsonrpc' => '2.0'] + $msg, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), CURLOPT_USERAGENT => 'Talixio',
                 CURLOPT_HEADERFUNCTION => function ($c, $h) use (&$respHeaders) { if (str_contains($h, ':')) { [$k, $v] = explode(':', $h, 2); $respHeaders[strtolower(trim($k))] = trim($v); } return strlen($h); }]);
-            $body = (string)curl_exec($ch);
-            $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); $err = curl_error($ch);
-            curl_close($ch);
             if ($code === 0) throw new \RuntimeException("cannot reach {$s['url']}: $err");
             if ($code === 401) { // sign-in needed (or the token was refused): where to sign in is in WWW-Authenticate
                 preg_match('/resource_metadata="?([^",\s]+)/i', $respHeaders['www-authenticate'] ?? '', $mm);

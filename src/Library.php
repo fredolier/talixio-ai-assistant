@@ -47,8 +47,8 @@ final class Library
     {
         $hours = max(1, min(24 * 31, $hours));
         $rows = $this->app->store->q("SELECT id, name, folder, kind, changed, changed_by, change, seen FROM files
-            WHERE deleted_at IS NULL AND changed >= ? AND folder <> ? AND folder NOT LIKE ?" . ($mine ? '' : " AND changed_by <> 'you'") . ' ORDER BY changed DESC',
-            [time() - $hours * 3600, self::FAQ, self::FAQ . '/%']);
+            WHERE deleted_at IS NULL AND changed >= ? AND folder <> ? AND NOT " . self::under('folder') . ($mine ? '' : " AND changed_by <> 'you'") . ' ORDER BY changed DESC',
+            [time() - $hours * 3600, self::FAQ, ...self::underArgs(self::FAQ)]);
         $p = $this->app->privacy();
         $out = [];
         while ($r = $rows->fetch()) {
@@ -144,11 +144,20 @@ final class Library
         foreach ($paths as $p) if (self::readonly($p)) throw new \InvalidArgumentException('The FAQ is read-only: it is kept up to date with each version of Talixio. Copy a page into another folder to change it.');
     }
 
+    /**
+     * The folder and everything under it, as SQL. 1.68.3: compared as written: LIKE ignored the case of ASCII letters,
+     * so a share of /Clients/Acme also gave /clients/acme/….
+     */
     public static function within(string $folder, string $col = 'folder'): array
     {
         if ($folder === '/') return ['1=1', []];
-        return ["($col = ? OR $col LIKE ? ESCAPE '\\')", [$folder, addcslashes($folder, '%_\\') . '/%']];
+        return ["($col = ? OR " . self::under($col) . ')', [$folder, ...self::underArgs($folder)]];
     }
+
+    /** SQL: $col starts with the given folder + '/', in its case (with underArgs). */
+    public static function under(string $col): string { return "substr($col, 1, ?) = ?"; }
+
+    public static function underArgs(string $folder): array { $p = rtrim($folder, '/') . '/'; return [mb_strlen($p), $p]; }
 
     public function ensureFolder(string $path): void
     {

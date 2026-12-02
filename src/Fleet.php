@@ -256,7 +256,7 @@ final class Fleet
     /** @return array{0:int,1:mixed} status, decoded body (or raw string) */
     public function docker(string $method, string $path, ?array $body = null, array $query = [], int $timeout = 60, ?string $raw = null, array $headers = []): array
     {
-        $ch = curl_init('http://docker/v1.44' . $path . ($query ? '?' . http_build_query($query) : ''));
+        $ch = curl_init('http://docker/v1.44' . $path . ($query ? '?' . http_build_query($query) : '')); // raw: the Docker socket on this machine, not a request to anyone
         curl_setopt_array($ch, [CURLOPT_UNIX_SOCKET_PATH => $this->socket, CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout,
             CURLOPT_HTTPHEADER => array_merge(['Content-Type: application/json'], $headers)]);
         if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_SLASHES));
@@ -646,9 +646,7 @@ final class Fleet
     public function services(): array
     {
         $probe = function (string $url): array {
-            $ch = curl_init($url);
-            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_NOBODY => false]);
-            $t = microtime(true); curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); $err = curl_error($ch); curl_close($ch);
+            $t = microtime(true); [$code, , $err] = Http::raw($url, [CURLOPT_TIMEOUT => 5, CURLOPT_CONNECTTIMEOUT => 3]);
             return ['answers' => $code > 0 && $code < 500, 'http' => $code, 'ms' => (int)round((microtime(true) - $t) * 1000), 'error' => $code ? '' : $err];
         };
         $list = [
@@ -909,10 +907,7 @@ final class Fleet
             $this->respawn(self::withStore($c), $agent, $image);
             for ($t = 0; $t < 45; $t++) {
                 sleep(2);
-                $ch = curl_init("http://$agent:8090/health");
-                curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 3]);
-                $ok = curl_exec($ch) !== false && curl_getinfo($ch, CURLINFO_RESPONSE_CODE) === 200;
-                curl_close($ch);
+                $ok = Http::raw("http://$agent:8090/health", [CURLOPT_TIMEOUT => 3])[0] === 200;
                 if ($ok) {
                     // the routes (Caddyfile) of the new version, written by its own code
                     try { $this->exec($agent, ['php', '/opt/talixio/deploy/docker/fleetctl.php', 'reload'], 60); } catch (\Throwable $e) { error_log('caddy reload: ' . $e->getMessage()); }
@@ -1139,7 +1134,7 @@ final class Fleet
     /** Build an image from a tar of the sources (the classic builder of the Docker API: its cache is kept between updates). */
     private function build(string $context, array $query, callable $progress): void
     {
-        $ch = curl_init('http://docker/v1.44/build?' . http_build_query($query + ['rm' => '1', 'forcerm' => '1']));
+        $ch = curl_init('http://docker/v1.44/build?' . http_build_query($query + ['rm' => '1', 'forcerm' => '1'])); // raw: the Docker socket on this machine
         $buf = ''; $err = null;
         $fh = fopen($context, 'rb');
         curl_setopt_array($ch, [CURLOPT_UNIX_SOCKET_PATH => $this->socket, CURLOPT_POST => true, CURLOPT_TIMEOUT => 3600,

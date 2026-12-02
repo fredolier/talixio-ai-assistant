@@ -55,6 +55,8 @@ final class Privacy
     public static ?array $trace = null;
     /** Told about each request as it leaves (live pills in the app). */
     public static $onEvent = null;
+    /** 1.68.3: where note() writes (App sets it: this server's journal). */
+    public static $noteHook = null;
 
     private const SERVICES = [
         'anthropic' => ['name' => 'Anthropic (Claude API)', 'hosts' => ['api.anthropic.com'], 'terms' => 'https://www.anthropic.com/legal/commercial-terms'],
@@ -420,13 +422,50 @@ final class Privacy
             self::blocked(self::label($svc, $purpose));
             throw new PrivacyBlocked("blocked by the space's confidentiality level ($level): " . self::label($svc, $purpose) . ' would send data to ' . $svc['name']);
         }
+        self::went($svc['id'], $svc['name'], $purpose, $bytes);
+    }
+
+    /** What this answer sent out (its pills) and the live event. */
+    private static function went(string $id, string $name, string $purpose, int $bytes): void
+    {
         if (self::$trace !== null) {
-            $k = $svc['id'] . '|' . $purpose;
-            $o = self::$trace['out'][$k] ?? ['service' => $svc['name'], 'purpose' => $purpose, 'calls' => 0, 'bytes' => 0];
+            $k = $id . '|' . $purpose;
+            $o = self::$trace['out'][$k] ?? ['service' => $name, 'purpose' => $purpose, 'calls' => 0, 'bytes' => 0];
             $o['calls']++; $o['bytes'] += $bytes;
             self::$trace['out'][$k] = $o;
         }
-        if (self::$onEvent) (self::$onEvent)(['type' => 'privacy', 'local' => false, 'label' => $svc['name'], 'purpose' => $purpose]);
+        if (self::$onEvent) (self::$onEvent)(['type' => 'privacy', 'local' => false, 'label' => $name, 'purpose' => $purpose]);
+    }
+
+    /**
+     * 1.68.3: a way out that is not an HTTP request through Http (a mail server, signal-cli, Claude Code, the sandbox with
+     * internet, a local connector, the browser's own requests): one journal line per connection or start, never what was
+     * sent. $host: left out when it is this machine. What may not go out is refused before (toolGate, the Europe lock).
+     */
+    public static function note(string $service, string $purpose, int $bytes = 0, string $host = ''): void
+    {
+        if ($host !== '' && self::isLocalHost($host)) return;
+        if (self::$noteHook) (self::$noteHook)($service, $purpose, $bytes);
+    }
+
+    /** note() for this server: the journal line, at the level the space is at. */
+    public function record(string $service, string $purpose, int $bytes): void
+    {
+        $this->log($service, $purpose, $bytes, $this->effective(), false);
+        self::went($service, self::serviceName($service), $purpose, $bytes);
+    }
+
+    /** The name the journal shows for a service id. */
+    public static function serviceName(string $id): string
+    {
+        return self::SERVICES[$id]['name'] ?? match (true) {
+            str_starts_with($id, 'mcp:') => 'Connector ' . substr($id, 4),
+            str_starts_with($id, 'model:') => substr($id, 6),
+            str_starts_with($id, 'mail:') => 'Mail server ' . substr($id, 5),
+            $id === 'sandbox' => 'Sandbox with internet',
+            $id === 'signal' => 'Signal',
+            default => $id,
+        };
     }
 
     private static function label(array $svc, string $purpose): string
@@ -608,7 +647,7 @@ final class Privacy
         $st = $this->app->store;
         $since = strtotime('today');
         $sum = fn(int $from) => $st->q('SELECT service, purpose, COUNT(*) AS calls, SUM(bytes) AS bytes, SUM(blocked) AS blocked FROM egress WHERE ts >= ? GROUP BY service, purpose ORDER BY calls DESC', [$from])->fetchAll();
-        $names = fn(array $rows) => array_map(fn($r) => $r + ['name' => self::SERVICES[$r['service']]['name'] ?? (str_starts_with($r['service'], 'mcp:') ? 'Connector ' . substr($r['service'], 4) : (str_starts_with($r['service'], 'model:') ? substr($r['service'], 6) : $r['service']))], $rows);
+        $names = fn(array $rows) => array_map(fn($r) => $r + ['name' => self::serviceName((string)$r['service'])], $rows);
         $spaces = $st->q("SELECT space, COUNT(*) AS calls, SUM(blocked) AS blocked, GROUP_CONCAT(DISTINCT service) AS services FROM egress WHERE ts >= ? GROUP BY space", [time() - $days * 86400])->fetchAll();
         return ['today' => $names($sum($since)), 'week' => $names($sum(time() - $days * 86400)), 'spaces' => $spaces];
     }
