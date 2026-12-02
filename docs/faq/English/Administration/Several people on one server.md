@@ -59,7 +59,9 @@ Actions → *Sandbox…*.
   update. Its row says *applies when rebuilt* until then.
 
 Assistants that existed before version 1.70.0 kept what the old server-wide AppArmor setting gave them
-(on, unless you had turned it off). Every capability stays dropped, with no new privileges, a read-only
+(on, unless you had turned it off). If you had turned it off, turn the sandbox on for the assistants that use the
+shell or local connectors: before 1.70.0 they still had the seccomp profile and their own `/proc`, which is enough for
+the sandbox on a server without AppArmor, so their shell worked; it is refused now. Every capability stays dropped, with no new privileges, a read-only
 system and an unprivileged user, whether the sandbox is on or off.
 
 ## Several assistants for one person, one sign-in

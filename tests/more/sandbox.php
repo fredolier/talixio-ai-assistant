@@ -91,3 +91,6 @@ check('sandbox: the admin page says what it allows, what it costs, and when it a
 check('sandbox: the global AppArmor checkbox is gone from the settings', !str_contains((string)file_get_contents("$root/web/admin/admin.html"), 'st-apparmor') && !str_contains($js, 'apparmor_unconfined'));
 foreach (['English/Administration/Several people on one server.md' => '## The sandbox, assistant by assistant', 'Français/Administration/Plusieurs personnes sur un serveur.md' => '## Le bac à sable, assistant par assistant'] as $faq => $head)
     check("sandbox: the FAQ ($faq) explains the per-assistant sandbox", str_contains($t = (string)file_get_contents("$root/docs/faq/$faq"), $head) && str_contains($t, 'AppArmor') && str_contains($t, '1.70.0'));
+// 1.71.1 (the assessor): with the old setting off, a server without AppArmor still had a working sandbox; it is off now
+foreach (['English/Administration/Several people on one server.md' => 'turn the sandbox on for the assistants that use the', 'Français/Administration/Plusieurs personnes sur un serveur.md' => 'activez le bac à sable pour les assistants qui se'] as $faq => $words)
+    check("sandbox: the FAQ ($faq) tells whoever had turned the old setting off to turn the sandbox on where the shell is used", str_contains((string)file_get_contents("$root/docs/faq/$faq"), $words));

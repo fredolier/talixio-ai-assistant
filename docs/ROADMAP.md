@@ -195,6 +195,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - the Privacy list has no browser test (checked by hand); no way to remove an allowed host from the page (Settings
     holds the list);
   - connectors and web pages are not checked by the lock (as asked); a remote connector's address could be next.
+- Done 1.71.1: the note for installs that had turned the old AppArmor setting off (their sandbox is off since 1.70.0).
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

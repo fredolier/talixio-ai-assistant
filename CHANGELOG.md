@@ -3,6 +3,21 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.71.1 (2026-12-02)
+
+A note on the 1.70.0 migration that was missing (found by the assessor).
+
+- **Why:** before 1.70.0, every assistant got the sandbox's seccomp profile and its own `/proc`; only AppArmor
+  followed the server-wide setting. On a server without AppArmor, an install that had turned that setting off still had
+  a working sandbox. 1.70.0 migrates it to *sandbox off* for every assistant, so their shell and local connectors are
+  refused after the next rebuild.
+- **What changed:** if you had turned off `apparmor_unconfined`, turn the sandbox on (admin page, Actions, *Sandbox…*)
+  for the assistants that use the shell or local connectors. The FAQ (*Several people on one server*, both languages)
+  says so. No code changed: turning everyone on would weaken the boundary on AppArmor hosts, where the old setting off
+  did protect them.
+- **Tested:** two checks in `tests/more/sandbox.php` (the FAQ, in both languages), failing before. Both suites pass.
+- **Not tried:** nothing to try: a note, no change in behaviour.
+
 ## 1.71.0 (2026-12-02)
 
 With the Europe lock on, an address that is not known to be in Europe is now noted, and can be refused (the assessor's

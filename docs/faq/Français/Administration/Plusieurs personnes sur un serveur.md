@@ -59,7 +59,9 @@ son propre `/proc`. Il se règle donc pour chaque assistant : Actions → *Bac �
   prochaine mise à jour. Sa ligne affiche *s'applique à la reconstruction* jusque-là.
 
 Les assistants qui existaient avant la version 1.70.0 gardent ce que leur donnait l'ancien réglage AppArmor
-du serveur (activé, sauf si vous l'aviez désactivé). Toutes les capacités restent retirées, sans nouveaux
+du serveur (activé, sauf si vous l'aviez désactivé). Si vous l'aviez désactivé, activez le bac à sable pour les assistants qui se
+servent du shell ou des connecteurs locaux : avant 1.70.0, ils gardaient le profil seccomp et leur propre `/proc`, ce qui
+suffit au bac à sable sur un serveur sans AppArmor, et leur shell marchait ; il est refusé maintenant. Toutes les capacités restent retirées, sans nouveaux
 privilèges, avec un système en lecture seule et un utilisateur sans privilèges, bac à sable activé ou non.
 
 ## Plusieurs assistants pour une personne, une seule connexion
