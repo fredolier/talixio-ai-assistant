@@ -3,6 +3,52 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.69.3 (2026-12-02)
+
+The admin container is no longer reported « unhealthy » once allowed addresses are set (the assessor's report: 23 hours
+« unhealthy » on the owner's server).
+
+- **Why:** the admin service's healthcheck in `deploy/docker/compose.yml` curls `http://127.0.0.1:8080/icon.svg` from
+  inside the container, and `AdminWeb::handle` applies the allowed addresses before anything else. Once an owner set a
+  list, loopback was refused (403) like any other address, so the check failed every 30 seconds.
+- **What reads that health (asked by the assessor):**
+  - The admin page's *Services* list (`Fleet::services`) shows the container's Docker health: « unhealthy » reads
+    « not answering » for « This admin page », even though the page is answering the person who reads it. Its own probe
+    of the admin page (from the agent, `http://talixio-admin:8080/icon.svg`) counts any answer below 500, a 403
+    included, as answering, so it was not affected.
+  - Nothing else does. An update waits on health only for each person's assistant (`waitHealthy`, which reads their
+    containers, not the admin one); the admin page is made again without waiting on its health (`refreshStack`), and
+    the agent is waited on through its own `/health`. `install-stack.sh` and the backup scripts do not read it.
+    `restart: unless-stopped` does not restart an unhealthy container, so nothing restarted the admin page in a loop.
+- **What changed:**
+  - `AdminWeb::handle` answers `GET /health` with `200 ok` (text, no data) before the address check, only when
+    `REMOTE_ADDR` itself is `127.0.0.1` or `::1`. It reads `REMOTE_ADDR`, not `Auth::clientIp()`, so no forwarded header
+    can reach it. Everyone else meets the address check first, the health path included.
+  - The admin healthcheck in `compose.yml` uses `/health`.
+  - An update from the admin page makes the admin container again with the healthcheck it had (`respawn` copies its
+    configuration), so a container made by `install-stack.sh` before this version would have kept `/icon.svg`, and
+    only a new run of `install-stack.sh` would have fixed the owner's server. When the old check is exactly the one
+    `compose.yml` used to set, it now moves to `/health`, the rest of the container staying as it was, in two places:
+    - when an update makes the admin container again (`refreshStack`);
+    - at the agent's start (`heal`), because the update that brings 1.69.3 is run by the code before it, which keeps
+      the old check. The new agent makes the admin container again once, on the image it already runs (a few seconds
+      without the admin page); an admin container that already checks `/health` is left alone.
+- **Deliberate differences from the assessor's brief:**
+  - A request that carries an `X-Forwarded-For` header does not get the health answer, even from loopback: a proxy
+    running inside the container's own network would come from loopback. None does in this stack (Caddy is another
+    container), so this changes nothing for the healthcheck, which sends no such header.
+  - The update and the agent's start also move an existing container's healthcheck (above); the brief named only
+    `compose.yml`.
+- **Tested:** `tests/more/admin_health.php` (6 checks), on a real `php -S` bound to every address, with allowed
+  addresses set: loopback gets `200 ok` on `/health`; loopback still gets 403 on `/`; a request forwarded through
+  loopback gets 403 on `/health`; from this machine's other address (not loopback), `/health`, `/`, `/icon.svg` and
+  `/api/me` all get 403; the compose healthcheck uses `/health`. Before the change, 2 failed (loopback got 403 on
+  `/health`; compose used `/icon.svg`). `tests/more/fleet.php`: the admin page made again by an update checks its
+  health on `/health` (failed before: it kept `/icon.svg`); at the agent's start, an admin container with the old
+  check is made again with `/health` on its own image (failed before: nothing was done), one that already has it is not
+  touched. The update's admin fixture now carries the old healthcheck. Both suites pass.
+- **Not tried:** a real Docker healthcheck on the stack; an update on a real server.
+
 ## 1.69.2 (2026-12-02)
 
 The image every assistant runs no longer takes the stack's `.env` or the agent's state from the clone it is built

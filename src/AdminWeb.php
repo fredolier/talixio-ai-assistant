@@ -126,6 +126,12 @@ final class AdminWeb
 
     public function handle(string $method, string $path): void
     {
+        // 1.69.3: the container's own healthcheck, from inside it. REMOTE_ADDR itself (never a forwarded header), and no
+        // forwarded header at all: Caddy is another container, so nothing from outside arrives from loopback. No data.
+        $remote = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+        if ($path === '/health' && in_array($remote, ['127.0.0.1', '::1'], true) && !isset($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+            header('Content-Type: text/plain; charset=utf-8'); header('Cache-Control: no-store'); echo 'ok'; return;
+        }
         $c = $this->conf();
         if (!self::ipAllowed(Auth::clientIp(), $c['allow_ips'] ?? [])) { http_response_code(403); echo 'Not allowed from this address.'; return; }
         header('X-Frame-Options: DENY');

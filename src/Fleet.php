@@ -882,6 +882,7 @@ final class Fleet
         [$code, $c] = $this->docker('GET', "/containers/$admin/json");
         if ($code === 200 && $want !== '' && $c['Image'] !== $want) {
             $progress('rolling', 'Moving the admin page to the new version…');
+            $c = self::adminHealthcheck($c);
             $this->docker('POST', "/containers/$admin/stop", null, ['t' => 10], 30);
             $this->ok($this->docker('DELETE', "/containers/$admin", null, ['force' => 'true']), "remove $admin");
             try { $this->respawn($c, $admin, self::IMAGE . ':current'); } catch (\Throwable $e) { $this->respawn($c, $admin, $c['Image']); throw $e; }
@@ -937,7 +938,31 @@ final class Fleet
             if ($code === 200 && is_array($c) && self::withStore($c) !== $c) { $this->replaceAgent($c, $c['Image']); return []; }
         }
         try { $this->catalog()?->addFaq(self::faqList(), true); } catch (\Throwable $e) { error_log('store: ' . $e->getMessage()); } // new FAQ connectors, once each
+        try { $this->healAdmin(); } catch (\Throwable $e) { error_log('admin healthcheck: ' . $e->getMessage()); }
         return $this->sync();
+    }
+
+    /** 1.69.3: the admin page's old healthcheck (/icon.svg) is refused once allowed addresses are set; /health answers
+     *  loopback before them. Only the exact check compose.yml used to set is moved; any other is left as it is. */
+    private static function adminHealthcheck(array $c): array
+    {
+        if (($c['Config']['Healthcheck']['Test'] ?? null) === ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:8080/icon.svg'])
+            $c['Config']['Healthcheck']['Test'][5] = 'http://127.0.0.1:8080/health';
+        return $c;
+    }
+
+    /** The update that brings 1.69.3 is run by the code before it, which keeps the admin page's old check: the new
+     *  agent's start makes the admin page again with the new one, on the image it runs. */
+    private function healAdmin(): void
+    {
+        $admin = self::PREFIX . 'admin';
+        [$code, $c] = $this->docker('GET', "/containers/$admin/json");
+        if ($code !== 200 || !is_array($c) || self::adminHealthcheck($c) === $c) return;
+        $this->exclusive(function () use ($admin, $c) {
+            $this->docker('POST', "/containers/$admin/stop", null, ['t' => 10], 30);
+            $this->ok($this->docker('DELETE', "/containers/$admin", null, ['force' => 'true']), "remove $admin");
+            try { $this->respawn(self::adminHealthcheck($c), $admin, $c['Image']); } catch (\Throwable $e) { $this->respawn($c, $admin, $c['Image']); throw $e; }
+        });
     }
 
     /** The agent as inspected, with the store's volume (an agent installed before the store had none). */

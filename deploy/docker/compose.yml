@@ -96,7 +96,7 @@ services:
       TALIXIO_TRUSTED_PROXIES: private   # only Caddy reaches it
     volumes: [admin-data:/admin-data]
     networks: [control]
-    healthcheck: { test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/icon.svg"], interval: 30s }
+    healthcheck: { test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/health"], interval: 30s }   # served to loopback before the allowed addresses (1.69.3)
     read_only: true
     tmpfs: [/tmp]
     mem_limit: 128m
