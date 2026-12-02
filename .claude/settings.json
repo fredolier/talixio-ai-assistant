@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *auto_merge*)"
+    ]
+  }
+}
