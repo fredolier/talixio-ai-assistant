@@ -1,0 +1,51 @@
+<?php
+// The assessor's batch F (1.69.0), Q8: one type, spacing and radius scale, and one button with a fixed height.
+// Static checks on app.css; the browser suite measures the buttons themselves (tests/browser/design.mjs).
+declare(strict_types=1);
+require_once __DIR__ . '/../helpers.php';
+
+$root = dirname(__DIR__, 2);
+$css = (string)file_get_contents("$root/web/public/app.css");
+$html = (string)file_get_contents("$root/web/public/app.html");
+$js = (string)file_get_contents("$root/web/public/app.js");
+$noComments = preg_replace('~/\*.*?\*/~s', '', $css);
+
+// the tokens, once, in :root
+$root1 = preg_match('/:root\{([^}]*--fs-1[^}]*)\}/', $noComments, $m) ? $m[1] : '';
+$want = ['--fs-1', '--fs-2', '--fs-3', '--fs-4', '--fs-5', '--sp-1', '--sp-2', '--sp-3', '--sp-4', '--sp-5', '--sp-6', '--r-sm', '--r', '--r-pill', '--h-btn', '--h-btn-sm'];
+$missing = array_values(array_filter($want, fn($t) => !preg_match('/' . preg_quote($t, '/') . ':/', $root1)));
+check('assess Q8: the type, spacing, radius and button-height tokens are defined in :root', $missing === [], json_encode($missing));
+preg_match_all('/--sp-(\d):(\d+)px/', $root1, $sp, PREG_SET_ORDER);
+check('assess Q8: the spacing steps are 4 px apart', count($sp) === 6 && array_reduce($sp, fn($ok, $s) => $ok && (int)$s[2] === 4 * (int)$s[1], true), json_encode($sp));
+check('assess Q8: --r-sm is 6px, --r 12px, --r-pill a pill', (bool)preg_match('/--r-sm:6px/', $root1) && (bool)preg_match('/--r:12px/', $root1) && (bool)preg_match('/--r-pill:\d{3,}px/', $root1));
+
+// every font size is a token, except relative sizes (em, %) and the few display titles above the scale
+preg_match_all('/font-size:\s*([^;}!]+)/', $noComments, $fs);
+$raw = array_values(array_unique(array_filter(array_map('trim', $fs[1]), fn($v) => !preg_match('/^(var\(--fs-\d\)|inherit|[\d.]+em|[\d.]+%|0)$/', $v)
+    && !(preg_match('/^([\d.]+)rem$/', $v, $r) && (float)$r[1] >= 1.15))));
+check('assess Q8: every font size in the app is on the scale (no stray .7rem, .74rem, 13px…)', $raw === [], json_encode($raw));
+
+// radii: a token, a circle or none
+preg_match_all('/border-radius:\s*([^;}!]+)/', $noComments, $br);
+$rawR = array_values(array_unique(array_filter(array_map('trim', $br[1]), fn($v) => !preg_match('/^((var\(--r(-sm|-pill)?\)|0|50%)\s*){1,4}$/', $v))));
+check('assess Q8: every border radius is --r-sm, --r, --r-pill, a circle or none', $rawR === [], json_encode($rawR));
+
+// gaps: on the scale (1 and 2 px hairlines aside)
+preg_match_all('/(?<![\w-])gap:\s*([^;}!]+)/', $noComments, $gp);
+$rawG = array_values(array_unique(array_filter(array_map('trim', $gp[1]), fn($v) => !preg_match('/^((var\(--sp-\d\)|0|[12]px)\s*){1,2}$/', $v))));
+check('assess Q8: every gap is a spacing step', $rawG === [], json_encode($rawG));
+
+// the button: one component, a fixed height, the variants named as the brief asks
+$btn = preg_match('/(?:^|\})\s*\.btn\{([^}]*)\}/', $noComments, $b) ? $b[1] : '';
+check('assess Q8: .btn has a fixed height and does not wrap', str_contains($btn, 'height:var(--h-btn)') && str_contains($btn, 'white-space:nowrap'), $btn);
+check('assess Q8: .btn-primary and .btn-quiet exist', (bool)preg_match('/\.btn-primary\b[^{]*\{/', $noComments) && (bool)preg_match('/\.btn-quiet\b[^{]*\{/', $noComments));
+check('assess Q8: the small button has its own fixed height, defined once', preg_match_all('/\.btn\.small\b[^{]*\{[^}]*height:var\(--h-btn-sm\)/', $noComments) >= 1
+    && preg_match_all('/(?:^|[},])\s*\.btn\.small\{/', $noComments) === 1);
+check('assess Q8: the markup uses btn-primary and btn-quiet, not the old primary and ghost',
+    !preg_match('/class="[^"]*\bbtn\b[^"]*(?<![\w-])(primary|ghost)(?![\w-])/', $html) && !preg_match('/class="[^"]*\bbtn\b[^"]*(?<![\w-])(primary|ghost)(?![\w-])/', $js));
+
+// the badge is straight, on the tokens (the owner's choice, 1.69.0)
+$seal = preg_match('/\.eu-seal,\.eu-stamp\{([^}]*)\}/', $noComments, $s) ? $s[1] : '';
+check('assess Q8: the « EU · GDPR » badge is flat, no longer tilted', $seal !== '' && !str_contains($seal, 'rotate') && str_contains($seal, 'var(--r-pill)'), $seal);
+
+if (realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) tests_done();

@@ -73,7 +73,7 @@ avec le verrou) et ce qui sort autrement que par une requête web (serveurs de m
 connecteurs locaux, sites chargés par le navigateur web) : voir *Où vont mes données*.
 
 ## Comment savoir que tout reste en Europe
-- En haut des **Réglages**, un tampon **★ 100 % Europe · RGPD** s'affiche dès que plus rien ne sort
+- En haut des **Réglages**, un badge **★ 100 % Europe · RGPD** s'affiche dès que plus rien ne sort
   d'Europe (survolez-le pour voir le fournisseur et le pays). S'il reste quelque chose, il devient
   orange et indique combien de services sortent encore.
 - **Lancer les vérifications** ajoute une étape *UE · RGPD* : elle confirme que tout reste en Europe, chez

@@ -69,7 +69,7 @@ lock), and the other ways out that are not web requests (mail servers, Signal, t
 connectors, the web browser's sites): see *Where my data goes*.
 
 ## How to know everything stays in Europe
-- At the top of **Settings**, a **★ 100% Europe · GDPR** stamp shows as soon as nothing leaves
+- At the top of **Settings**, a **★ 100% Europe · GDPR** badge shows as soon as nothing leaves
   Europe any more (hover over it to see the provider and the country). If something still does, it turns
   orange and says how many services still go outside.
 - **Run checks** adds an *EU · GDPR* step: it confirms that everything stays in Europe, with

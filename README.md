@@ -7,7 +7,7 @@ It runs 24/7 on your server. You chat with it from a web app (desktop or phone) 
 keeps your tasks, documents and calendar, searches the web, and can message you first with reminders, briefings
 and periodic checks.
 
-![Chat: morning briefing and a recurring meeting set up after approval](docs/screenshots/chat.png)
+![Chat: what is on the plate today, from the task board](docs/screenshots/chat.png)
 
 ## 🇪🇺 European and GDPR-friendly
 
@@ -29,7 +29,7 @@ and periodic checks.
 
 | Europe only, locked | Where your data goes |
 |---|---|
-| ![Settings: Europe only, OVHcloud, locked](docs/screenshots/settings.png) | ![Privacy page: level, spaces, and where data goes](docs/screenshots/privacy.png) |
+| ![Settings: the AI providers, with where each one is hosted](docs/screenshots/settings.png) | ![Privacy page: level, spaces, and masked personal data](docs/screenshots/privacy.png) |
 
 Claude, OpenAI and Gemini are still available if you choose them (API key, or your Claude Pro/Max subscription
 through Claude Code). The Privacy page then shows exactly what goes to them.

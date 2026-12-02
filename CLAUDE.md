@@ -59,6 +59,9 @@ step for the frontend — the files are served as-is. UI language is **French**
   `.rail`, etc.), not by reordering.
 - Reuse existing class names carefully — `.prole-head` is the role *card's* top
   row; don't reuse it for unrelated containers.
+- **Scale (1.69.0):** sizes come from the tokens in `:root`: `--fs-1…5`, `--sp-1…6` (4 px steps), `--r-sm`/`--r`/
+  `--r-pill`. Buttons are `.btn` (+ `.btn-primary`, `.btn-quiet`, `.small`) at fixed heights (`--h-btn`,
+  `--h-btn-sm`). `tests/more/assess_f.php` and `tests/browser/design.mjs` fail on a stray value.
 
 ## Invariants (a change must keep them)
 

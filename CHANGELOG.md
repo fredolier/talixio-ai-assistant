@@ -3,6 +3,40 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.69.0 (2026-12-02)
+
+One scale for type, spacing and corners, one button with two fixed heights, a flat « EU · GDPR » badge, and new
+screenshots (the assessor's batch F).
+
+- **Why:** `app.css` had about 40 font sizes (.62rem to .95rem, 11 to 15 px), 25 radii and 30 gap values. Buttons came
+  in 26, 29, 38, 41 and 42 px; next to each other they did not line up, and a long label could wrap onto two lines. The
+  « 100% Europe · GDPR » badge was tilted. The README screenshots showed version 0.27.
+- **What changed:**
+  - Tokens in `:root`: `--fs-1`…`--fs-5` (.72, .83, .92, 1, 1.45 rem), `--sp-1`…`--sp-6` (4 to 24 px, 4 px apart),
+    `--r-sm` (6 px), `--r` (12 px), `--r-pill`, and `--h-btn` (36 px) / `--h-btn-sm` (28 px).
+  - Every font size, radius and gap in `app.css`, and the paddings, now use them: 351 font sizes, 246 radii, 465 gaps
+    and 398 paddings, each rounded to the nearest step. Hairlines of 1 or 2 px stay, and so do paddings above 24 px,
+    relative sizes (em, %) and the display titles above 1.15rem.
+  - The button: `.btn` has a fixed height and does not wrap, `.btn.small` (defined once now) and `.btn.sm` the small
+    height, and the variants are named `.btn-primary` and `.btn-quiet` (formerly `.btn.primary` and `.btn.ghost`;
+    229 uses in `app.html` and `app.js` renamed). Icon buttons are 40 px (36 px in the library toolbar).
+  - The « ★ EU · GDPR » badge and the Settings stamp are flat, a pill with a 1 px border, as the owner chose. The FAQ
+    *Staying in Europe* (both languages) calls it a badge.
+  - New screenshots in `docs/screenshots` (1440 × 900 at 2×, the phone in dark mode) and README captions that say what
+    they show. The before pictures are in `docs/design/screens-1.69.0`. `CLAUDE.md` names the scale.
+- **Deliberate differences from the assessor's brief:**
+  - The brief named "Test" next to "Switch everything to Europe": that card has been hidden since the providers grid
+    replaced it (the Europe lock lives there). "+ New task" and "Changes" measured the same (29 px) here; the mismatch
+    was between other buttons (26, 29, 41 px). The new check measures every button in 14 views.
+  - The paddings are mapped too; margins are not (left for later).
+- **Tested:**
+  - `tests/more/assess_f.php`: 11 checks, all failed before the change, all pass after (tokens, no stray size,
+    radius or gap, the button rules, the new class names, the flat badge).
+  - `tests/browser/design.mjs` (5 checks, run between the smoke tests and the flows): 3 failed before (button heights,
+    the old class names, the tilted badge); the « + New task » / « Changes » check passed before too.
+  - Both suites pass (browser: 358).
+- **Not tried:** every view on a phone; only the chat was looked at on a phone screen.
+
 ## 1.68.3 (2026-12-02)
 
 The outside-request journal covers the ways out that are not web requests, every curl call goes through `Http`, and
