@@ -44,7 +44,7 @@ final class Pilot
         $s['autonomy'] = array_merge(array_fill_keys(self::LEVELS, 'ask'), array_intersect_key((array)($s['autonomy'] ?? []), array_flip(self::LEVELS)));
         foreach (self::KEPT as $l) $s['autonomy'][$l] = 'ask';
         $s += ['enabled' => false, 'analyse' => true, 'threshold' => 0.75, 'priorities' => [], 'rules' => [], 'daily_cap' => 20, 'predictions' => [], 'outcomes' => [], 'pending' => 0, 'last_wake' => 0,
-            'board_wake' => 0, 'board_last' => 0, 'board_seen' => [],
+            'board_wake' => 0, 'board_last' => 0, 'board_seen' => [], 'goal_sent' => [],
             'self_promote' => true, 'promote_at' => 0.85, 'promote_po' => false];
         return $s;
     }
@@ -127,7 +127,8 @@ final class Pilot
     private function sentToday(array $s): int
     {
         $t0 = strtotime('today');
-        return count(array_filter($s['predictions'], fn($p) => ($p['action'] ?? '') === 'sent' && (int)($p['ts'] ?? 0) >= $t0));
+        return count(array_filter($s['predictions'], fn($p) => ($p['action'] ?? '') === 'sent' && (int)($p['ts'] ?? 0) >= $t0))
+            + count(array_filter($s['goal_sent'], fn($t) => (int)$t >= $t0)); // 1.68.2: an objective's resumes count too
     }
 
     public function rules(): array { return $this->state()['rules']; }
@@ -443,8 +444,13 @@ final class Pilot
         $confidence = max(0.0, min(1.0, (float)($j['confidence'] ?? 0)));
         $n = (int)$level[1];
         $send = empty($j['needs_person']) && ($n <= 3 || ($n === 4 && $confidence >= 0.5));
+        // 1.68.2: what the assistant writes goes through the board's limits: nothing it always leaves to you, and the daily cap
+        $why = '';
+        if ($send && self::sensitive($resume)) [$send, $why] = [false, 'it touches something you always decide (a push, a deploy, a deletion, an e-mail, a credential, a payment)'];
+        if ($send && $this->sentToday($s) >= (int)$s['daily_cap']) [$send, $why] = [false, 'the daily cap of answers sent by itself is reached'];
+        if ($send) $this->mutate(function (array $s) { $t0 = strtotime('today'); $s['goal_sent'] = [...array_values(array_filter($s['goal_sent'], fn($t) => $t >= $t0)), time()]; return [$s, null]; });
         $situation = in_array($j['situation'] ?? '', self::GOAL_SITUATIONS, true) ? (string)$j['situation'] : 'other';
-        return ['send' => $send, 'text' => $resume, 'situation' => $situation, 'summary' => mb_substr(trim((string)($j['summary'] ?? '')), 0, 600),
+        return ['send' => $send, 'why' => $why, 'text' => $resume, 'situation' => $situation, 'summary' => mb_substr(trim((string)($j['summary'] ?? '')), 0, 600),
             'question' => mb_substr(trim((string)($j['question'] ?? '')), 0, 600), 'level' => $level, 'confidence' => round($confidence, 2)];
     }
 

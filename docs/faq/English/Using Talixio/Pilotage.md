@@ -126,8 +126,14 @@ The board updates by itself every few seconds while you look at it.
     allowed: a push to its branch, deletions, installs, the network, downloaded or inline scripts. What you did not tick
     is refused, and the agent is told to do it another way or leave it for you in its report (tick *Ask me* to be asked
     instead). Never allowed, ticked or not: a push to `main`/`master` or a forced push, a file outside the project, its
-    own settings (`.claude/`), a deploy, `sudo`. The thread says *Allowed by the objective's rules* or *Refused…* and why.
-    What it allows teaches the assistant nothing.
+    own settings (`.claude/`), a deploy, `sudo`. Since 1.68.2 a push that deletes or pushes everything (`--delete`,
+    `:branch`, `--mirror`, `--all`, `--prune`) is never allowed either, and a ticked deletion is allowed only when every
+    path is inside the project (a deletion with `find`, `dd` or after a `cd` is refused). The thread says *Allowed by the
+    objective's rules* or *Refused…* and why. What it allows teaches the assistant nothing.
+  - **The replies it sends by itself** (1.68.2) follow the same limits as the board's: a reply that touches something
+    you always decide (a push, a deploy, a deletion, an e-mail, a credential, a payment) waits for you instead, and so
+    does any reply once the day's cap of replies sent by itself is reached (*At most … answers sent by itself per day* in *Autonomy*, shared with the
+    board's answers). Its card says why.
   - **When it stops.** It pauses by itself when the checks give the same results 3 times in a row and the project did not
     change either (no progress: since 1.59.1 the listener also notes the project's git state, so a workflow that takes
     its steps while the final check still shows the same goes on), when it
@@ -164,14 +170,21 @@ The board updates by itself every few seconds while you look at it.
   the board. **Install by hand** keeps the old way: download the script, save it as `~/.talixio/agent-hook.sh`, and merge
   the hooks shown into `~/.claude/settings.json` yourself. The script holds the board's address and a token: keep it on
   your own machines. **New token** cancels the old one (each machine then needs the install command again).
-- **Work without asking** (1.54.0, ticked by default in *Connect a machine*): the install command also turns on Claude
-  Code's **auto mode** for every session on that machine (`permissions.defaultMode` in `~/.claude/settings.json`). It is
-  the way the assistant's own cloud sessions work: instead of asking you at each step, a model checks each one and
-  refuses the risky ones. Some steps still ask you, whatever the mode, on the board: `git push`, `git reset --hard`,
-  `git clean`, `rm -rf`, `sudo`, `npm publish`, and changes to Claude Code's own settings files (the command adds them as
-  *ask* rules, next to yours, which stay). A Claude Code too old for auto mode gets *acceptEdits* instead (it edits files
-  without asking; the rest still asks), and the command says so: update it and run a new command. To go back, untick it
-  and run a new command, then set `defaultMode` back to `default` in that file (a new command does not remove it).
+- **Work without asking** (1.54.0, ticked by default in *Connect a machine*): the sessions the board starts on that
+  machine (through the listener) work in Claude Code's **auto mode**. It is the way the assistant's own cloud sessions
+  work: instead of asking you at each step, a model checks each one and refuses the risky ones. Some steps still ask
+  you, whatever the mode, on the board: `git push`, `git reset --hard`, `git clean`, `rm -rf` (and `rm -r -f`,
+  `rm --recursive`…), installs (`npm install`, `pip install`, `brew install`…), `sudo`, `npm publish`, and changes to
+  Claude Code's own settings files. Since 1.68.2 the mode and these rules are saved in `~/.talixio/auto-settings.json`,
+  which the listener gives the sessions it starts (`claude -p --settings`): the sessions you start yourself keep your
+  own settings, and `~/.claude/settings.json` is not changed. A Claude Code too old for auto mode gets *acceptEdits*
+  instead (it edits files without asking; the rest still asks), and the command says so: update it and run a new
+  command. To go back, untick it and run a new command: the file is removed. An install before 1.68.2 set the mode for
+  every session, in `~/.claude/settings.json`: a new command leaves it there and says so; tick **Remove the
+  machine-wide auto mode** and run the new command to remove it (only that mode and the rules it added; yours stay).
+  A session the board started waits up to 100 seconds for your answer to a permission request, then is told *No
+  answer from Talixio in time; ask again.*, since it has no terminal to ask you in. Install again for these, and for
+  the board to see a session go back to work after a permission was answered in the session itself.
   Hook scripts set up before version 1.38.0: install again, or a stop only takes effect at the session's next permission
   request or end of turn.
 - **The listener** (optional, *Also install the listener* in *Connect a machine*, or step 4 of *Install by hand*):

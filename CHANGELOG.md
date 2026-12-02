@@ -3,6 +3,56 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.68.2 (2026-12-02)
+
+The agent board: « Work without asking » applies only to the sessions the board starts, an objective cannot push a
+deletion or delete outside its project, and a board session no longer waits forever for an answer (the assessor's
+batch D).
+
+- **Why:**
+  - « Work without asking » wrote Claude Code's auto mode into `~/.claude/settings.json`, so every session on the
+    machine, the ones you start by hand included, worked in auto mode. `rm -r -f`, `rm --recursive` and installs did not
+    ask.
+  - An objective with *push* ticked could run `git push --delete`, `git push origin :branch` or `git push --mirror`;
+    with *delete* ticked, it could delete outside its project. The replies an objective sent by itself did not follow
+    the board's limits: a reply about a deploy went out, and there was no daily cap.
+  - A session the listener started has no terminal: when nobody answered on the board, the hook let Claude Code fall
+    back to a prompt nobody could see. Two worker ticks could resume the same turn twice. A permission answered in
+    the session itself left the card on *waiting for you*.
+- **What changed:**
+  - « Work without asking » saves the mode and its *ask* rules in `~/.talixio/auto-settings.json`; the listener starts
+    sessions with `claude -p --settings` on that file. `~/.claude/settings.json` is not changed. Unticked, the file is
+    removed. An older install's machine-wide mode is left in place and the installer says so; a new board checkbox,
+    *Remove the machine-wide auto mode an older install set*, removes only that mode and the rules it added. The
+    *ask* list gains the other `rm` spellings and installs (`npm`, `pnpm`, `yarn`, `pip`, `brew`, `apt`, …).
+  - Objectives: a push matching `--delete`, `-d`, `:ref`, `+ref`, `--mirror`, `--all`, `--prune`, `--force`, or `main`/
+    `master` is refused whatever is ticked. A ticked deletion is allowed only when every path given to `rm`, `rmdir`,
+    `unlink`, `shred` or `truncate` is inside the project; after a `cd`, or with `find`, `dd` or `mkfs`, it is refused.
+    Each segment of a chained command is checked (`PermCheck::risks`).
+  - The reply an objective sends by itself waits for you when it touches something you always decide (`sensitive()`)
+    or once the daily cap is reached; the cap counts board answers and objective replies together. The card says why.
+  - The hook, in a session the board started (`TALIXIO_JOB`), waits up to 100 s (`TALIXIO_JOB_WAIT`) and then answers
+    *No answer from Talixio in time; ask again.* Resuming a turn inserts the message only if none is pending. A
+    `PreToolUse` or the new `PostToolUse` event for the tool a permission card asked about sets it back to working.
+  - `docs/ROADMAP.md` records the agent factory freeze. The comment at the top of `PermCheck.php` is updated.
+- **Deliberate differences from the assessor's brief:**
+  - The auto mode is passed with `--settings` from the listener rather than written to each project's
+    `.claude/settings.local.json`: nothing is written in your projects, and the sessions you start by hand there are
+    not affected.
+  - The objective guard runs `sensitive()` on the assistant's reply only, not on the agent's message: nearly every
+    agent message contains a word such as *remove* or *send*, which would stop every objective. It does not need the
+    pilot to be enabled, since each objective is its own opt-in.
+  - The resume guard applies to resuming a turn, not to asking for the final report.
+- **Tested:**
+  - A new test file, `tests/more/assess_d.php`: 22 of its checks failed before the change; all pass after.
+  - Adapted fixtures in `tests/more/agent_install.php`: the « Work without asking » checks now read
+    `~/.talixio/auto-settings.json`, and check that `~/.claude/settings.json` keeps only your own rules; the hook
+    merge checks expect your own `PostToolUse` hook first and Talixio's after it, since Talixio now has one. The
+    browser check of the board's install command (`tests/browser/flows.mjs`) reads the mode from the new file too.
+  - Both suites pass.
+- **Not tried:** `claude -p --settings` with a real Claude Code, and the 100 s answer against Claude Code's real hook
+  timeout.
+
 ## 1.68.1 (2026-12-02)
 
 Hygiene: the working notes state the project's invariants, the retired relay's code is removed, and a test that cannot

@@ -7,7 +7,8 @@ namespace Talixio;
  * What a coding agent's permission request does, read without a model (1.53.0): "read" (it only reads: safe to allow),
  * "risk" with a reason (deletes, network, push, install, a script the card cannot show…), or "" (it changes things in
  * its project: your call). And which of Claude Code's "always allow" suggestions are narrow enough to save from the
- * board. It only labels: nothing is allowed without your click, and a rule is never saved without it.
+ * board. It only labels: what it says is allowed by itself is what you set (the board's assistant on reads and on what you
+ * allowed before, an objective's rules), and a rule is never saved without your click.
  */
 final class PermCheck
 {
@@ -58,6 +59,51 @@ final class PermCheck
             if ($writes || !self::readOnly($w)) $read = false;
         }
         return ['level' => $read ? 'read' : '', 'why' => ''];
+    }
+
+    /**
+     * 1.68.2: every risk the command holds, one per risky segment (bash() gives the first only): an objective's rules weigh
+     * them all, so a step it may take does not carry another one along. null: code the card cannot show.
+     */
+    public static function risks(string $cmd): ?array
+    {
+        $parts = self::split($cmd);
+        if ($parts === null) return null;
+        if (preg_match('#(?<![\w.-])\.claude(?=/|$|[\s\'"`;|&)])#', $cmd)) return ['settings'];
+        $out = [];
+        foreach ($parts as [$seg]) if (($w = self::words($seg)) && ($why = self::risk($w)) !== '') $out[] = $why;
+        return array_values(array_unique($out));
+    }
+
+    /**
+     * 1.68.2: does every deletion in the command name only paths inside the project (never the project itself)? Relative
+     * paths are read from the session's folder; a cd, a variable, a ~, or a deleting command not judged by its paths (dd,
+     * mkfs, find) is a no. The paths are read as written: a link inside the project that points out is not followed here.
+     */
+    public static function deletesInside(string $cmd, string $cwd, string $project): bool
+    {
+        $parts = self::split($cmd);
+        if ($parts === null) return false;
+        $proj = rtrim($project, '/');
+        if ($proj === '') return false;
+        foreach ($parts as [$seg]) {
+            $w = self::words($seg);
+            if (!$w) continue;
+            $c = basename($w[0]);
+            if (in_array($c, ['cd', 'pushd', 'popd'], true)) return false;
+            if (self::risk($w) !== 'delete') continue;
+            if ($c === 'git') { if (preg_grep('/^(-C|--git-dir|--work-tree)/', $w)) return false; continue; } // in the repository of its folder
+            if (!in_array($c, ['rm', 'rmdir', 'unlink', 'shred', 'truncate'], true)) return false;
+            $paths = []; $opts = true;
+            foreach (array_slice($w, 1) as $a) {
+                if ($opts && $a === '--') { $opts = false; continue; }
+                if ($opts && $a !== '' && $a[0] === '-') continue;
+                $paths[] = $a;
+            }
+            if (!$paths) return false;
+            foreach ($paths as $p) if (in_array(self::inside($proj, rtrim($cwd, '/'), $p), [null, '.'], true)) return false; // outside, or the project itself
+        }
+        return true;
     }
 
     /**

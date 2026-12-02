@@ -15,6 +15,9 @@ T=@TOKEN@
 M=@MACHINE@
 A="${TALIXIO_AGENT:-claude-code}"
 WAIT="${TALIXIO_WAIT:-30}"
+# 1.68.2: a session the board started (claude -p) has no terminal to fall back on: it waits nearly as long as Claude Code
+# lets this hook run (120 s), then is told no, so it goes on instead of losing the request
+[ -n "${TALIXIO_JOB:-}" ] && WAIT="${TALIXIO_JOB_WAIT:-100}"
 mode="${1:-event}"
 if [ "$mode" = send ]; then
   f="$2"; sid="${3:-}"
@@ -56,6 +59,7 @@ if [ "$mode" = permission ]; then
       *) exit 0 ;;   # answered in the session itself, or Talixio unreachable: the usual prompt shows
     esac
   done
+  [ -n "${TALIXIO_JOB:-}" ] && printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"No answer from Talixio in time; ask again."}}}'
   exit 0
 fi
 # reply: in the background (asyncRewake) for up to a day, until the session moves on

@@ -140,9 +140,15 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
     que vous avez cochées le sont : pousser sur sa branche, supprimer, installer, le réseau, les scripts téléchargés ou en
     ligne. Ce que vous n'avez pas coché est refusé, et l'agent doit s'y prendre autrement ou vous le laisser dans son
     rapport (cochez *Me demander* pour qu'on vous le demande plutôt). Jamais autorisé, coché ou non : un push sur
-    `main`/`master` ou en force, un fichier hors du projet, ses propres réglages (`.claude/`), un déploiement, `sudo`. Le
-    fil dit *Autorisé par les règles de l'objectif* ou *Refusé…* et pourquoi. Ce qu'il autorise n'apprend rien à
-    l'assistant.
+    `main`/`master` ou en force, un fichier hors du projet, ses propres réglages (`.claude/`), un déploiement, `sudo`.
+    Depuis 1.68.2, un push qui supprime ou pousse tout (`--delete`, `:branche`, `--mirror`, `--all`, `--prune`) n'est
+    jamais autorisé non plus, et une suppression cochée n'est autorisée que si chaque chemin est dans le projet (une
+    suppression avec `find`, `dd` ou après un `cd` est refusée). Le fil dit *Autorisé par les règles de l'objectif* ou
+    *Refusé…* et pourquoi. Ce qu'il autorise n'apprend rien à l'assistant.
+  - **Les réponses qu'elle envoie seule** (1.68.2) suivent les mêmes limites que celles du tableau : une réponse qui
+    touche à ce que vous décidez toujours (un push, un déploiement, une suppression, un e-mail, un identifiant, un
+    paiement) vous attend, de même que toute réponse une fois atteint le plafond du jour de réponses envoyées seul
+    (le réglage *Au plus … réponses envoyées seul par jour* dans *Autonomie*, partagé avec les réponses du tableau). Sa carte dit pourquoi.
   - **Quand elle s'arrête.** Elle se met en pause seule quand les vérifications donnent les mêmes résultats 3 fois de
     suite et que le projet n'a pas changé non plus (aucun progrès : depuis 1.59.1 l'écouteur relève aussi l'état git du
     projet, donc un workflow qui avance ses étapes pendant que la vérification finale montre la même chose continue), quand elle a utilisé tous ses tours (20 par défaut) ou son temps (12 heures par défaut) ; vous
@@ -183,16 +189,23 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   `~/.talixio/agent-hook.sh`, et fusionnez vous-même les hooks affichés dans `~/.claude/settings.json`. Le script contient
   l'adresse du tableau et un jeton : gardez-le sur vos propres machines. **Nouveau jeton** annule l'ancien (chaque machine a
   alors besoin d'une nouvelle commande d'installation).
-- **Travailler sans demander** (1.54.0, coché par défaut dans *Connecter une machine*) : la commande d'installation active
-  aussi le **mode auto** de Claude Code pour toutes les sessions de cette machine (`permissions.defaultMode` dans
-  `~/.claude/settings.json`). C'est ainsi que fonctionnent les sessions cloud de l'assistant : au lieu de vous demander à
-  chaque étape, un modèle vérifie chacune et refuse les risquées. Certaines étapes vous demandent toujours, quel que soit le
-  mode, sur le tableau : `git push`, `git reset --hard`, `git clean`, `rm -rf`, `sudo`, `npm publish`, et les modifications
-  des fichiers de réglages de Claude Code lui-même (la commande les ajoute comme règles *ask*, à côté des vôtres, qui
-  restent). Un Claude Code trop ancien pour le mode auto reçoit *acceptEdits* à la place (il modifie les fichiers sans
-  demander ; le reste demande toujours), et la commande le dit : mettez-le à jour et lancez une nouvelle commande. Pour
-  revenir en arrière, décochez la case et lancez une nouvelle commande, puis remettez `defaultMode` à `default` dans ce
-  fichier (une nouvelle commande ne le retire pas). Les scripts installés avant la version 1.38.0 : réinstallez, sinon
+- **Travailler sans demander** (1.54.0, coché par défaut dans *Connecter une machine*) : les sessions que le tableau lance
+  sur cette machine (par l'écouteur) travaillent en **mode auto** de Claude Code. C'est ainsi que fonctionnent les
+  sessions cloud de l'assistant : au lieu de vous demander à chaque étape, un modèle vérifie chacune et refuse les
+  risquées. Certaines étapes vous demandent toujours, quel que soit le mode, sur le tableau : `git push`,
+  `git reset --hard`, `git clean`, `rm -rf` (et `rm -r -f`, `rm --recursive`…), les installations (`npm install`,
+  `pip install`, `brew install`…), `sudo`, `npm publish`, et les modifications des fichiers de réglages de Claude Code
+  lui-même. Depuis 1.68.2, le mode et ces règles sont enregistrés dans `~/.talixio/auto-settings.json`, que l'écouteur
+  donne aux sessions qu'il lance (`claude -p --settings`) : les sessions que vous lancez vous-même gardent vos réglages,
+  et `~/.claude/settings.json` n'est pas modifié. Un Claude Code trop ancien pour le mode auto reçoit *acceptEdits* à la
+  place (il modifie les fichiers sans demander ; le reste demande toujours), et la commande le dit : mettez-le à jour et
+  lancez une nouvelle commande. Pour revenir en arrière, décochez la case et lancez une nouvelle commande : le fichier est
+  retiré. Une installation d'avant 1.68.2 activait le mode pour toutes les sessions, dans `~/.claude/settings.json` : une
+  nouvelle commande le laisse et le dit ; cochez **Retirer le mode auto pour toute la machine** et lancez la nouvelle
+  commande pour le retirer (seulement ce mode et les règles qu'il avait ajoutées ; les vôtres restent). Une session lancée
+  par le tableau attend votre réponse à une demande d'autorisation jusqu'à 100 secondes, puis reçoit *No answer from
+  Talixio in time; ask again.*, faute de terminal où vous demander. Réinstallez pour cela, et pour que le tableau voie une
+  session se remettre au travail après une autorisation donnée dans la session elle-même. Les scripts installés avant la version 1.38.0 : réinstallez, sinon
   un arrêt ne s'applique qu'à la prochaine demande d'autorisation ou fin de tour de la session.
 - **L'écouteur** (facultatif, *Installer aussi l'écouteur* dans *Connecter une machine*, ou étape 4 d'*Installer à la
   main*) : laissez `sh ~/.talixio/agent-listen.sh` tourner sur cette machine (un terminal, tmux,

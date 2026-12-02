@@ -61,6 +61,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - The Director reads a project's dossier before starting agent work (`director-knowledge.md` §7).
 - Objectives: the "context commands and decision log" idea discussed for 1.60.0.
 - Board pairing token: rotation with a "last used" date (unsure).
+- Agent factory frozen (assessor, 2026-12-02): spawning and orchestrating teams of agents is to come from
+  talixio-ai-agent-network; the assistant keeps the board, hook, listener and objectives. Decide later: connect to the
+  agent network's API, then retire Director/Assessor/Relay/Conductor.
 
 ### Roles and the agent factory (`docs/design/agent-factory.md`)
 - Teams (`kind: team`, a saved set of roles).
@@ -133,6 +136,15 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   not looked at).
 - Done 1.68.1: the assessor's batch C (CLAUDE.md invariants, the relay's tombstone routes, import and status-file
   cleanup removed, `learnAnswer` removed, no `.pyc` in git, `FakeClaudeCli` in `tests/fakes`, node skips counted).
+- Done 1.68.2: the assessor's batch D (« Work without asking » only for the board's sessions, with a way to remove the
+  older machine-wide mode, and more asks; objectives refuse pushes that delete and deletions outside the project, and
+  their replies follow the board's limits and daily cap; a board session is told no after 100 s; one resume per turn;
+  a permission answered in the session sets the card back to working).
+- Left from 1.68.2:
+  - a deletion is judged on its paths as written: a link inside the project that points out of it is not followed;
+  - deletions with `find`, `dd` or `mkfs`, or after a `cd`, are refused rather than judged;
+  - machines installed before 1.68.2 need a new install command for the auto-settings file, the 100 s answer and the
+    `PostToolUse` hook.
 
 ## Open decisions (yours)
 - D9, page names (blocks U17 and U30-U36).
@@ -158,6 +170,7 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   end.
 - **Real Claude Code sessions on your VM:**
   - the listener, the hooks and auto mode (1.48.0-1.59.1);
+  - `claude -p --settings ~/.talixio/auto-settings.json` and the hook's deny after 100 s (1.68.2);
   - `claude -p --resume`;
   - a skill run through `claude -p` (1.58.0);
   - usage-limit messages.

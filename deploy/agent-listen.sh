@@ -10,6 +10,8 @@
 # A reply from the board to a session it started continues it with `claude -p --resume <session>`: the reply is
 # the session's next prompt, as the first one was.
 # Settings: TALIXIO_CLAUDE (the claude command), TALIXIO_ROOT, TALIXIO_CLAUDE_ARGS (e.g. --permission-mode acceptEdits).
+# With « Work without asking » (1.68.2), the sessions it starts read ~/.talixio/auto-settings.json (claude -p --settings):
+# the mode and the steps that still ask are for them, not for the sessions you start yourself.
 U=@URL@
 T=@TOKEN@
 # 1.56.1: installed by the one-line command, the token is not in this file but in ~/.talixio/agent.env (yours only, 600)
@@ -43,6 +45,11 @@ if [ "$1" = --check ]; then
   refused "$2"; exit 1
 fi
 D="${TALIXIO_HOME:-$HOME/.talixio}/jobs"
+AS="${TALIXIO_HOME:-$HOME/.talixio}/auto-settings.json"
+run_claude() { # claude -p [--settings <the board's mode>] <args> [TALIXIO_CLAUDE_ARGS]
+  # shellcheck disable=SC2086
+  if [ -f "$AS" ]; then exec "$CLAUDE" -p --settings "$AS" "$@" $TALIXIO_CLAUDE_ARGS; else exec "$CLAUDE" -p "$@" $TALIXIO_CLAUDE_ARGS; fi
+}
 mkdir -p "$D" || exit 1
 out=$(mktemp 2>/dev/null || echo "/tmp/talixio-listen.$$")
 trap 'rm -f "$out"; exit 0' INT TERM
@@ -105,9 +112,9 @@ while :; do
         else
           # shellcheck disable=SC2086
           if [ -n "$sid" ]; then
-            (cd "$real" && TALIXIO_JOB=$id && export TALIXIO_JOB && exec "$CLAUDE" -p --resume "$sid" $TALIXIO_CLAUDE_ARGS < "$D/$id.prompt" > "$D/$id.log" 2>&1) &
+            (cd "$real" && TALIXIO_JOB=$id && export TALIXIO_JOB && run_claude --resume "$sid" < "$D/$id.prompt" > "$D/$id.log" 2>&1) &
           else
-            (cd "$real" && TALIXIO_JOB=$id && export TALIXIO_JOB && exec "$CLAUDE" -p $TALIXIO_CLAUDE_ARGS < "$D/$id.prompt" > "$D/$id.log" 2>&1) &
+            (cd "$real" && TALIXIO_JOB=$id && export TALIXIO_JOB && run_claude < "$D/$id.prompt" > "$D/$id.log" 2>&1) &
           fi
           pid=$!
           echo "$pid" > "$D/$id.pid"
