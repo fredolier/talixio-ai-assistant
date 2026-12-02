@@ -1771,10 +1771,14 @@ $lib->saveNote('/Recent', 'mine.md', "x\n");
 check('recent changes: one digest an hour, never two', $lib->digest(time() + 60) === 0);
 $la->store->set('library_notify_last', (string)time());
 check('recent changes: nothing to say about your own changes', $lib->digest(time() + 3600) === 0);
-$la->store->set('library_notify_last', (string)(time() - 1));
+// the digest counts what others changed strictly after library_notify_last; files the assistant changed a moment ago
+// (the trash restored with kb_trash, outside /Recent) may share this second: start at it and wait for the next one
+$t = time(); $la->store->set('library_notify_last', (string)$t);
+while (time() <= $t) usleep(20_000);
 $la->tools->run('kb_save_note', ['id' => (int)$rc['id'], 'content' => "v3\n"]);
 $lib->changeSettings(['mute' => '/Recent']);
-check('recent changes: a muted folder is left out of the digest', $lib->digest(time() + 3600) === 0 && $lib->changeSettings()['muted'] === ['/Recent']);
+$after = array_values(array_filter($lib->recent(2, false), fn($r) => $r['changed'] > $t));
+check('recent changes: a muted folder is left out of the digest', array_column($after, 'id') === [(int)$rc['id']] && $lib->digest(time() + 3600) === 0 && $lib->changeSettings()['muted'] === ['/Recent'], json_encode($after));
 $lib->changeSettings(['unmute' => '/Recent', 'notify' => 'daily']);
 check('recent changes: daily at most', $lib->digest(time() + 3600) === 0 && $lib->changeSettings()['notify'] === 'daily');
 $lib->changeSettings(['notify' => 'hourly']);
@@ -1818,15 +1822,18 @@ if (\Talixio\Files::officeBinary()) {
 } else { fwrite(STDERR, "note: LibreOffice not installed, documents office formats not tested here\n"); }
 // images: described by the fast model when allowed (skipped with the echo provider)
 $png = (function () { $im = imagecreatetruecolor(40, 30); ob_start(); imagepng($im); return (string)ob_get_clean(); })();
+// the worker takes pending files oldest first within a time budget: the documents made just above (LibreOffice reads the
+// office ones) are still queued ahead of the image, so one pass may end before reaching it. Run it until this file is done.
+$indexFile = function (int $id) use ($lf) { $until = microtime(true) + 120; while (in_array($lf->get($id)['status'] ?? '', ['pending', 'processing'], true) && microtime(true) < $until) $lf->processPending(10); };
 $idImg = $lf->save($mk('x', $png), 'ticket.png', 'image/png', '/Perso/Admin/Budget');
-$lf->processPending(10);
+$indexFile($idImg);
 check('library: images not described with the echo provider', $lf->get($idImg)['status'] === 'ready' && (string)$lf->get($idImg)['text'] === '');
 $la->cfg->provider = 'gemini';
 $fake->calls = [];
 $fake->script = function ($last, $tools, $on) use ($usage) { $usage($on, 'gemini-x', 900, 40); return 'Receipt from Boulangerie Martin, 12,50 EUR, 3 October 2026.'; };
 $lib->deleteFile($idImg);
 $idImg = $lf->save($mk('x', $png), 'ticket.png', 'image/png', '/Perso/Admin/Budget');
-$lf->processPending(10);
+$indexFile($idImg);
 check('library: photos described by the fast model and searchable', str_contains($lf->get($idImg)['text'], 'Boulangerie Martin') && array_column($lib->search('boulangerie'), 'id') === [$idImg]
     && ($fake->calls[0]['messages'][0]['content'][1]['type'] ?? '') === 'image' && $fake->calls[0]['tools'] === []);
 check('library: indexing cost is tracked', (bool)array_filter($la->store->usageBy('source', strtotime('today')), fn($r) => $r['name'] === 'indexing'));

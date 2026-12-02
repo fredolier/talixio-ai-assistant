@@ -3,6 +3,24 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.67.4 (2026-12-02)
+
+Three tests of the suite that could fail without any code change are now deterministic. No change for users.
+
+- **Why:** `library: images not described with the echo provider` failed once in a full run and passed on the
+  next. The documents made just before it (a PDF, a Word file and two spreadsheets, with LibreOffice installed)
+  were still waiting to be read, ahead of the image; the worker takes waiting files oldest first within a time
+  budget (`processPending(10)` is 10 seconds, not 10 files), and reading office files starts LibreOffice, so on a
+  slow or busy machine the budget ran out before the image. Separately, `board: waiting on a task due later is
+  warned` used a due date of 2026-12-01, which is now in the past, so the task was also reported overdue. And
+  `recent changes: a muted folder is left out of the digest` counted the changes made after "one second ago": the
+  file the assistant had just restored from the trash (outside the muted folder) was sometimes in that second.
+- **What changed:** the two image checks run the worker until that image is read (at most two minutes), then check
+  the same thing as before. The board dependency test uses dates in 2099, and the range that counts the dates of
+  every space reaches 2099 so it still counts the same three tasks. The muted-folder test starts its window at the
+  current second and waits for the next one before the change it checks, and also checks that this change is the only
+  one in the window (so muting is what leaves it out).
+
 ## 1.67.3 (2026-12-01)
 
 The list of masked values is wider, a page at a time, and by letter.
