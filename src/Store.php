@@ -92,6 +92,9 @@ final class Store
         $this->addColumn('files', 'change', "TEXT NOT NULL DEFAULT 'created'");
         $this->addColumn('files', 'seen', 'INTEGER');
         if ($this->addColumn('files', 'changed', 'INTEGER')) $this->db->exec("UPDATE files SET changed = created");
+        // 1.72.2: where its content came from, set when the content is stored. 'upload' = the person uploaded it from the
+        // app; '' = anything else, and every file from before (not recorded then): written by others for the guard
+        $this->addColumn('files', 'origin', "TEXT NOT NULL DEFAULT ''");
         // earlier contents of a file, kept Library::TRASH_DAYS days when it is replaced (Files::replace); ids of files merged into another
         $this->db->exec('CREATE TABLE IF NOT EXISTS file_versions(id INTEGER PRIMARY KEY, file_id INTEGER NOT NULL, path TEXT NOT NULL, size INTEGER NOT NULL,
                 mime TEXT NOT NULL, created INTEGER NOT NULL, replaced INTEGER NOT NULL);

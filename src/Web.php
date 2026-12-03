@@ -1310,7 +1310,7 @@ final class Web
         // from the library, a name already in the folder: that file gets the new content (the earlier one stays as a version); chat attachments keep both
         $folder = (string)($_POST['folder'] ?? Library::INBOX); $replace = !empty($_POST['replace']);
         $replaced = $replace && $this->app->library()->taken(Library::normalize($folder), Library::cleanName((string)$f['name'])) !== null;
-        $id = $this->app->files()->save($f['tmp_name'], (string)$f['name'], (string)($f['type'] ?? ''), $folder, $replace);
+        $id = $this->app->files()->save($f['tmp_name'], (string)$f['name'], (string)($f['type'] ?? ''), $folder, $replace, 'upload'); // uploaded by the person: their own (1.72.2)
         return ['file' => $this->fileInfo($this->app->files()->get($id)), 'replaced' => $replaced];
     }
 

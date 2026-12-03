@@ -3,6 +3,34 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.2 (2026-12-03)
+
+Documents you upload yourself count as yours (the assessor's A4, decided by the owner).
+
+- **Why:** once an answer has read content written by others, everything that changes or sends something asks first
+  (the main defence against text planted in that content). Reading a document from the library counted as such content,
+  even one you uploaded yourself, so working on your own documents asked again and again. Only the notes you write in
+  the app counted as yours.
+- **What changes for you:** reading a document you uploaded from the app (Library → Upload, or a new version you
+  upload) no longer makes what follows ask. Fewer asks when the assistant works on your own documents.
+- **What does not change:** documents that came another way still count as written by others: mail, a chat app (Signal,
+  Telegram), a connector, the network drive, a share, the web (screenshots), an agent, an install, a routine's or the
+  assistant's own writing. So does every document from before this version: where a document came from was not recorded
+  until now (upload it again to make it yours). A document you uploaded whose content was then replaced another way (the
+  network drive, the assistant) counts as written by others again. Attaching a file to a chat message still counts as
+  reading content written by others at that moment, as before. The guard itself is unchanged.
+- **How:** the library had no record of where a document came from: `changed_by` says who changed it last, defaults to
+  *you*, and is overwritten by every move or rename. A new `origin` column is set when content is stored: `upload` only
+  by the app's upload route, empty (unknown, written by others) for the 17 other ways a file is stored and for every
+  older file. New content replaces the origin. The guard (`Tools::ownWriting`) and memory recall (`Recall::byOthers`)
+  share the rule (`Files::OWN`).
+- **Tested:** `tests/more/ownupload.php`, new, 16 checks through a real upload over HTTP: written first, it failed before
+  the change (an uploaded document tripped the guard, then it stopped on the missing column). It checks that an upload
+  doesn't trip the guard, that mail/chat-app, connector or routine, network-drive and older documents still do, that
+  content replaced another way trips it again, that a new version you upload keeps it yours, and that a lasting change
+  after an outside document still asks. FAQ: *Confidentiality levels*, both languages. Both suites pass.
+- **Not tried:** the browser flow of the upload (the same route is called over HTTP in the test).
+
 ## 1.72.1 (2026-12-03)
 
 A local connector's sandbox could be given the assistant's whole data folder (found during 1.72.0, fix approved by the

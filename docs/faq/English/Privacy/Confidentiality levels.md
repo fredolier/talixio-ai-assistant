@@ -44,14 +44,19 @@ If a question asked in General reads a confidential document, the rest of the an
 - **Web search**: the provider's own web search is turned off as soon as the work is above
   Internal; Talixio's web search asks for your approval (Confidential) or is refused (Secret).
 - **Content written by others**: once an answer has read an email, a web page (the model's own web search
-  included), a document you imported or attached, your calendar, a connector's result or a message from another
+  included), a document that came another way than your own upload, a file attached to a message, your calendar, a connector's result or a message from another
   assistant or a worker, text planted in it cannot act on its own: from then on only reading runs freely (searching,
   reading files, mail, the calendar, the board; preparing a mail draft), and everything that changes or sends something
   (memory, skills, routines, tasks, contacts, notes, jobs, the code fleet, messages to other assistants, shell commands,
   opening a web address that was not in that content) waits for your approval. In the browser, typing, clicking and
   choosing go ahead on a site you named in your request or trust, unless the answer has read your own data (it could be
   typed into the page); otherwise you approve that one action at once. Your own notes,
-  written and last changed by you in the app, do not count. A routine you allowed to do one of these things
+  written and last changed by you in the app, do not count, nor (since 1.72.2) the documents you uploaded yourself from
+  the app (Library → Upload): reading them no longer makes what follows ask. Documents that came by mail, a chat app
+  (Signal, Telegram), a connector, the network drive, a share, the web or an agent still count, and so does every
+  document from before 1.72.2 (where it came from was not recorded then; upload it again to make it yours). A document
+  whose content something else replaced (the network drive, the assistant) counts again. Attaching a file to a message
+  still counts as reading content written by others at that moment. A routine you allowed to do one of these things
   (*Always allow for the routine*, see *Tasks and routines*) does that one without asking.
   A request is one line (the tool, short values, and the length of long text such as a note's content);
   *Show the details* under it shows everything it would write, and an e-mail or chat notice includes it.

@@ -1477,8 +1477,9 @@ final class Tools
     }
 
     /**
-     * Library reads that only reached the user's own writing: notes made in the app and last changed by the person
-     * (not imported files, emails, or notes the assistant or a routine wrote). Those do not make the work untrusted.
+     * Library reads that only reached the user's own writing: notes made in the app and last changed by the person, and
+     * documents they uploaded from the app (1.72.2); not emails, synced, shared or installed files, nor notes the assistant
+     * or a routine wrote. Those do not make the work untrusted.
      */
     private function ownWriting(string $name, array $args, string $out): bool
     {
@@ -1487,7 +1488,7 @@ final class Tools
         else return false;
         if (!$ids) return true; // nothing found: nothing read
         $ids = array_values(array_unique($ids));
-        $own = $this->app->store->q('SELECT COUNT(*) FROM files WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ") AND note = 1 AND changed_by = 'you'", $ids)->fetchColumn();
+        $own = $this->app->store->q('SELECT COUNT(*) FROM files WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') AND ' . Files::OWN, $ids)->fetchColumn();
         return (int)$own === count($ids);
     }
 
