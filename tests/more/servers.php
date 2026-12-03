@@ -113,6 +113,11 @@ $loginFails = function (string $dir) {
 $f = $start("$d/f");
 $req($f['port'], '/api/login', ['password' => 'wrong'], '', ['X-Forwarded-For: 203.0.113.9']);
 check("servers ($server): from a trusted proxy (this machine, by default), X-Forwarded-For names the visitor", $loginFails("$d/f") === ['login:203.0.113.9'], json_encode($loginFails("$d/f")));
+// 1.72.19 (the assessor): Talixio's own lines reach the log the admin page shows on both servers, while Caddy's own is
+// kept at WARN (a Log::info line: tests/more/agent_files.php)
+for ($i = 0; $i < Talixio\Auth::MAX_FAILS; $i++) $req($f['port'], '/api/login', ['password' => 'wrong'], '', ['X-Forwarded-For: 203.0.113.7']);
+$flog = (string)file_get_contents("$d/f/web.log");
+check("servers ($server): a Log::warn line reaches the log", str_contains($flog, 'WARN web: sign-in locked for 203.0.113.7'), substr($flog, -400));
 $stop($f);
 $g = $start("$d/g", ['TALIXIO_TRUSTED_PROXIES' => '10.9.9.9']);
 $req($g['port'], '/api/login', ['password' => 'wrong'], '', ['X-Forwarded-For: 203.0.113.9']);

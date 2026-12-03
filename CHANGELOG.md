@@ -3,6 +3,22 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.19 (2026-12-03)
+
+Two checks that Talixio's own log lines reach the server's log on each web server, at the assessor's request: the
+admin page's log view and any incident review read them, and the Caddyfile keeps Caddy's own log at WARN.
+
+- **What changed (tests only):**
+  - `tests/more/servers.php`: five wrong passwords from one address must leave "WARN web: sign-in locked for …"
+    (a `Log::warn` line) in the log;
+  - `tests/more/agent_files.php`: the file over the agent limit must leave "INFO agents file: refused, … bytes
+    announced" (a `Log::info` line, added in 1.72.16).
+- **Why no fix:** in the CI run on 1.72.16, both kinds of line were already in FrankenPHP's log (`Log` writes to
+  `php://stderr` on both servers, not through Caddy's logger). These checks keep it so.
+- **Tested:** both checks failed with `Log` writing nothing (on purpose, then put back), and pass as it is. Both suites
+  pass here, on `php -S`.
+- **Not tried:** FrankenPHP (the next CI run).
+
 ## 1.72.18 (2026-12-03)
 
 The cause of the FrankenPHP failure of "agent files: a file over the limit is refused", found from the detail 1.72.15

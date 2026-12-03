@@ -93,6 +93,9 @@ if (!$bigOk) {
     $bigWhy .= ' | server log: ' . implode(' / ', array_slice(preg_grep('/agents file|could not be sent|PHP |Warning|Fatal/i', file("$dw/web.log", FILE_IGNORE_NEW_LINES) ?: []), -12));
 }
 check('agent files: a file over the limit is refused, and nothing is kept', $bigOk, preg_replace('/\s*\r?\n\s*/', ' ; ', trim($bigWhy)));
+// 1.72.19 (the assessor): a Log::info line reaches the server's log, on both servers (Log::warn: tests/more/servers.php)
+check('agent files: the refusal is in the server log (a Log::info line)', str_contains((string)file_get_contents("$dw/web.log"), 'INFO agents file: refused, ' . (AgentHub::MAX_FILE + 1) . ' bytes announced'),
+    substr((string)file_get_contents("$dw/web.log"), -400));
 // 1.72.17: a 200 that does not name the file (the FrankenPHP answer above, or anything else in the way) is not a send:
 // the hook says so and fails, instead of "Sent to Talixio: , in ."
 $fakeDir = "$d/fake200"; @mkdir($fakeDir, 0777, true);
