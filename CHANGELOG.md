@@ -3,6 +3,32 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.14 (2026-12-03)
+
+Three points of 1.72.13 made firmer after the assessor's review, before its CI run ended.
+
+- **Why, and what changed:**
+  - **Sandbox (a fix to existing behaviour):** a command-line file is judged by its real path alone: one under `/usr`
+    (which the sandbox already shows) is never bound again, whatever link leads there, not only `/bin`, `/lib`,
+    `/lib64` or `/sbin`; one that leads into the data folder is never bound. 1.72.13 skipped the `/usr` case only for
+    those four links.
+  - **rag:** the new check now names the right chunk: the Clause 7 chunk must score strictly higher than any other
+    text. The old pass (with `php -S` here) depended on the order among four texts tied at 1.0; 1.72.13's check only
+    compared the first two scores, whichever texts they were.
+  - **Browser suite, root cause found:** Playwright's `unroute()` does not wait for a handler in flight. The board's
+    poll, still fetching the real `/api/agents` inside the mock, was let go when the route was removed, and its
+    `fulfill` then threw "Route is already handled", unhandled, which ended the suite on FrankenPHP. Reproduced here
+    with a slow answer. 1.72.13 caught that one error in the handler; the flow now removes its routes with
+    `unrouteAll({ behavior: 'ignoreErrors' })`, Playwright's remedy for it (no error in the reproduction).
+    `behavior: 'wait'` was tried first: it left a later poll hanging, and six later flows failed waiting for
+    `api/agents`.
+  - **web2:** no variable of the image was involved; the cause was the PHP 8.3 path alone (1.72.13).
+  - **web1 (seen once here):** "the app reads the last sign-in message … without the words of the address" looked for
+    `555` in the whole answer, headers included; the test server's port that run was 45551. It looks in the body only.
+- **Tested:** both suites pass here (PHP: 1 skipped; browser: 366). The `tests/more/mcpcwd.php` checks of 1.72.13 pass
+  with the simpler rule.
+- **Not tried:** FrankenPHP itself, as before; the CI run shows it.
+
 ## 1.72.13 (2026-12-03)
 
 The second CI run (on 1.72.12) got through both suites: the sandbox works in the CI container. The PHP suite had 22

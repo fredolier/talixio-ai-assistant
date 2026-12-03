@@ -251,6 +251,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from 1.72.13: why "agent files: a file over the limit is refused" fails on FrankenPHP (the next CI run shows the
   detail); the per-server log check allows 3 lines and FrankenPHP still logs 3 at start and stop ("admin endpoint
   disabled", "$HOME is empty" in the test, "exiting"): decide whether the admin page should filter them.
+- Done 1.72.14: the sandbox judges command-line files by their real path alone; the rag check names the right chunk;
+  the browser flow's route race (Playwright's unroute does not wait for a handler in flight).
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

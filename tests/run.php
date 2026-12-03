@@ -1675,8 +1675,12 @@ $ragWhy = function () use ($oa, $hits) {
 };
 // 1.72.13: the fake vectors gave every text naming a contract the same vector, so the right chunk tied with others at 1 and
 // the engine's order among ties decided (sqlite-vec in CI). The query and Clause 7 now share a second meaning ("deadline").
-$ragTop = array_values($oa->recall()->similarities($oa->embeddings->embed(['deadline for the contract?'], 'query')[0]));
-check('rag: the right chunk is the one best match, not a tie', count($ragTop) > 1 && $ragTop[0] - $ragTop[1] > 0.05, json_encode(array_slice($ragTop, 0, 4)));
+// The check below passed before only because of the order among ties.
+$ragSims = $oa->recall()->similarities($oa->embeddings->embed(['deadline for the contract?'], 'query')[0]);
+$clause7 = (int)$oa->store->q("SELECT id FROM docs WHERE ref = 999 AND kind = 'file' AND text LIKE '%Clause 7%'")->fetchColumn();
+$ragOthers = array_diff_key($ragSims, [$clause7 => 0]);
+check('rag: the Clause 7 chunk scores strictly higher than any other text, no tie', isset($ragSims[$clause7]) && $ragOthers !== [] && $ragSims[$clause7] - max($ragOthers) > 0.05,
+    json_encode(['clause7' => $ragSims[$clause7] ?? null, 'next' => array_slice($ragOthers, 0, 3, true)]));
 check('rag: semantic search ranks the right chunk of the document first', str_contains($docHits[0]['text'] ?? '', 'Clause 7'), str_contains($docHits[0]['text'] ?? '', 'Clause 7') ? '' : $ragWhy());
 putenv('TALIXIO_EMBEDDINGS_DIMS=256');
 $ob = App::fromEnv();
