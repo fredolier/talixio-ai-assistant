@@ -255,6 +255,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   the browser flow's route race (Playwright's unroute does not wait for a handler in flight).
 - Done 1.72.16 to 1.72.18: the FrankenPHP 200 in place of a 413 (PHP's warnings printed before the status: the
   Caddyfile turns display_errors off from the start of each request); the agent hook fails on a 200 that names no file.
+- Done 1.72.22: every request body read whole is read up to a limit (src/Body.php, Web::jsonBody's approach): the admin
+  page 1 MB, WebDAV PROPPATCH 1 MB, a recording piece 16 MB, an agent event 16 MB, a job report 1 MB, 413 above; a
+  check report is read up to 1 MB and kept as before (its first 40,000 characters).
+- Left from 1.72.22: Caddy's request_body still caps a WebDAV PUT at 510 MB where php -S does not; the agent hook and
+  listener say nothing when an event or a report gets 413 (they go on, as on any refusal).
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

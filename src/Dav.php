@@ -13,6 +13,9 @@ namespace Talixio;
  */
 final class Dav
 {
+    /** 1.72.22: PROPPATCH's XML names a few properties: read up to 1 MB (Body::read) */
+    public const MAX_XML = 1 << 20;
+
     public const MODES = ['off', 'read', 'write'];
     public const USER = 'talixio';
     private const MAX_FAILS = 10; // wrong passwords per address within Auth::WINDOW
@@ -495,7 +498,8 @@ final class Dav
     {
         if ($path !== '/' && !self::junk(basename($path)) && !$this->resolve($path)) { $this->status404(); return; }
         $props = '';
-        $xml = (string)file_get_contents('php://input');
+        $xml = Body::read(self::MAX_XML);
+        if ($xml === null) { $this->send(413, 'Request too large.'); return; }
         $doc = new \DOMDocument();
         if ($xml !== '' && @$doc->loadXML($xml, LIBXML_NONET)) {
             foreach (['set', 'remove'] as $op) foreach ($doc->getElementsByTagNameNS('DAV:', $op) as $el) foreach ($el->getElementsByTagNameNS('DAV:', 'prop') as $prop)

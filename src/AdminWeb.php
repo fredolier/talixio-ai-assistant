@@ -10,6 +10,9 @@ namespace Talixio;
  */
 final class AdminWeb
 {
+    /** 1.72.22: the admin page's requests are small JSON (settings, a password): read up to 1 MB (Body::read) */
+    public const MAX_BODY = 1 << 20;
+
     private string $file;
 
     public function __construct(private string $dir, private string $agentUrl, private string $agentToken)
@@ -173,7 +176,7 @@ final class AdminWeb
         $this->startSession();
         try {
             if ($method === 'POST' && ($_SERVER['HTTP_X_TALIXIO'] ?? '') !== '1') $this->fail(403, 'missing request header');
-            $b = json_decode((string)file_get_contents('php://input'), true) ?: [];
+            $b = json_decode(Body::read(self::MAX_BODY) ?? $this->fail(413, 'Request too large.'), true) ?: [];
             $ip = Auth::clientIp();
             $configured = !empty($c['password_hash']);
             // ----- first visit: setup -----

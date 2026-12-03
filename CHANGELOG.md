@@ -3,6 +3,34 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.22 (2026-12-03)
+
+Item 2 of the assessor's night plan: the request bodies still read whole into memory are read up to a limit, the
+approach `Web::jsonBody` has used since 1.72.6. Before, any of these routes read whatever it was sent: the admin page
+before signing in, the others once signed in or with an agent token.
+
+- **What changed:**
+  - `src/Body.php`, one shared reader: a body whose announced length is over the limit is refused, and none is read
+    past the limit plus one byte, announced or not (chunked). `Web::jsonBody` uses it too.
+  - The limits, each answered with 413 above it:
+    - the admin page (`AdminWeb::MAX_BODY`): **1 MB**; its requests are small JSON (settings, a password), and it is the
+      one reachable before signing in;
+    - WebDAV `PROPPATCH` (`Dav::MAX_XML`): **1 MB**; its XML names a few properties;
+    - a recording piece (`Web::MAX_RECORDING_PIECE`): **16 MB**; the recorder sends one every 5 s, about 20 KB at
+      32 kbit/s;
+    - an agent hook event (`Web::MAX_AGENT_EVENT`): **16 MB**; it carries the tool's input, such as a file the agent
+      writes (the board keeps 8,000 characters of a message);
+    - a job report (`Web::MAX_AGENT_REPORT`): **1 MB**; the listener sends the last 4,000 bytes of a log.
+  - A check report (`/api/agents/check`) is read up to 1 MB and not refused: the board keeps its first 40,000
+    characters, as before, and a long test output still reports.
+  - Not changed: the routes that stream to a file (uploads, agent files, WebDAV `PUT`), and the space import, already
+    read up to 1 MB.
+- **Tested:** `tests/more/bodycap.php` sends each route a body one byte over its limit, with and without a
+  `Content-Length`, and one under it. The 12 refusals failed before the routes used the reader (200, 207, 400 or 404,
+  and a 16 MB recording piece was kept); they pass now, and the bodies under the limits go through as before. Both
+  suites pass here, on `php -S`.
+- **Not tried:** FrankenPHP (the next CI run).
+
 ## 1.72.21 (2026-12-03)
 
 The CI run on 1.72.18, FrankenPHP job: the PHP suite passed whole, the agent-files check included (the 1.72.18 fix

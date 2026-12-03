@@ -1324,7 +1324,7 @@ final class Web
     /** POST /api/recordings/<id>/chunk?seq=n: one piece of a recording being made, the raw audio as the body. */
     private function recordingPiece(string $id): array
     {
-        $data = (string)file_get_contents('php://input');
+        $data = Body::read(self::MAX_RECORDING_PIECE) ?? $this->fail(413, 'Request too large.');
         if ($data === '' || !isset($_GET['seq'])) $this->fail(400, I18n::t($this->app, 'An empty piece of recording.'));
         try { return $this->app->recordings()->chunk($id, (int)$_GET['seq'], $data); }
         catch (\DomainException $e) { $this->fail(404, I18n::t($this->app, $e->getMessage())); }
@@ -1794,11 +1794,15 @@ final class Web
     /** 1.72.6: a JSON request's body, read only up to MAX_JSON: a bigger one is refused before it fills the memory (a 400 MB
      *  body under post_max_size was read whole by anyone, signed in or not, and the request died out of memory). */
     public const MAX_JSON = 64 << 20;
+    /** 1.72.22: the bodies read whole (Body::read): a recording piece is about 20 KB (5 s at 32 kbit/s); an agent hook event
+     * carries the tool's input (a file the agent writes); a job report is the last 4,000 bytes of a log, a check's output
+     * is kept up to 40,000 characters (the rest is not read) */
+    public const MAX_RECORDING_PIECE = 16 << 20;
+    public const MAX_AGENT_EVENT = 16 << 20;
+    public const MAX_AGENT_REPORT = 1 << 20;
     private function jsonBody(): mixed
     {
-        if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > self::MAX_JSON) $this->fail(413, 'Request too large.');
-        $raw = (string)file_get_contents('php://input', false, null, 0, self::MAX_JSON + 1);
-        if (strlen($raw) > self::MAX_JSON) $this->fail(413, 'Request too large.');
+        $raw = Body::read(self::MAX_JSON) ?? $this->fail(413, 'Request too large.');
         return json_decode($raw, true) ?: [];
     }
 
@@ -1917,7 +1921,7 @@ final class Web
             $machine = $who['machine'] ?? (string)($_SERVER['HTTP_X_TALIXIO_MACHINE'] ?? '');
             if ($path === '/api/agents/hook') {
                 if ($method !== 'POST') $this->fail(405, 'POST only');
-                $e = json_decode((string)file_get_contents('php://input'), true);
+                $e = json_decode(Body::read(self::MAX_AGENT_EVENT) ?? $this->fail(413, 'Request too large.'), true);
                 if (!is_array($e)) $this->fail(400, 'JSON object expected');
                 if (isset($_GET['agent'])) $e['agent'] = (string)$_GET['agent'];
                 $e['talixio_job'] = (int)($_GET['job'] ?? 0); // set by agent-listen.sh for the sessions it started (1.38.0)
@@ -1945,13 +1949,13 @@ final class Web
             }
             if ($path === '/api/agents/check') { // 1.57.0: the listener sends an objective's check results
                 if ($method !== 'POST') $this->fail(405, 'POST only');
-                [$code, $resp] = $hub->goalReport($machine, (int)($_GET['id'] ?? 0), mb_substr((string)file_get_contents('php://input'), 0, 40000));
+                [$code, $resp] = $hub->goalReport($machine, (int)($_GET['id'] ?? 0), mb_substr(Body::head(self::MAX_AGENT_REPORT), 0, 40000));
                 $this->json($resp, $code);
                 return;
             }
             if ($path === '/api/agents/job') { // the listener reports on a session it started
                 if ($method !== 'POST') $this->fail(405, 'POST only');
-                [$code, $resp] = $hub->jobReport($machine, (int)($_GET['id'] ?? 0), (string)($_GET['state'] ?? ''), (int)($_GET['pid'] ?? 0), (string)file_get_contents('php://input'));
+                [$code, $resp] = $hub->jobReport($machine, (int)($_GET['id'] ?? 0), (string)($_GET['state'] ?? ''), (int)($_GET['pid'] ?? 0), Body::read(self::MAX_AGENT_REPORT) ?? $this->fail(413, 'Request too large.'));
                 $this->json($resp, $code);
                 return;
             }
