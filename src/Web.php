@@ -9,6 +9,12 @@ final class Web
 
     public function handle(string $method, string $path): void
     {
+        // 1.72.6: a multipart form (an upload) over post_max_size is refused with what happened. PHP leaves such a body unparsed, and
+        // it was then read whole as JSON: a 500 after a 512 MB allocation, per request, with no sign-in needed. JSON bodies
+        // have their own limit (jsonBody), and the routes that stream a body to disk theirs. FrankenPHP's Caddy refuses
+        // anything over 510 MB before PHP runs (request_body max_size).
+        if ($method === 'POST' && preg_match('#^multipart/form-data#i', (string)($_SERVER['CONTENT_TYPE'] ?? ''))
+            && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > self::iniBytes((string)ini_get('post_max_size'))) $this->fail(413, 'File too large.');
         if ($path === '/sw.js') { $this->serviceWorker(); return; }
         if ($method === 'PROPFIND' && $path === '/') { http_response_code(207); header('Content-Type: application/xml; charset=utf-8'); echo str_replace('<d:href>/</d:href>', '<d:href>' . htmlspecialchars(Config::basePath() . '/', ENT_XML1) . '</d:href>', Fleet::DAV_ROOT); return; } // Windows looks at the folder above /dav/ too
         if ($method === 'OPTIONS' && $path === '/') { header('DAV: 1, 2'); header('MS-Author-Via: DAV'); header('Allow: OPTIONS, GET, HEAD, POST'); header('Content-Length: 0'); return; } // Windows asks the root before /dav/
@@ -54,7 +60,8 @@ final class Web
             if ($method === 'POST' && ($_SERVER['HTTP_X_TALIXIO'] ?? '') !== '1') $this->fail(403, 'missing request header');
             $package = $path === '/api/spaces/import' && $method === 'POST'; // a .zip, read as a stream below
             $piece = $method === 'POST' && preg_match('#^/api/recordings/([a-f0-9]{16})/chunk$#', $path, $rm); // audio, not JSON
-            $body = $package || $piece ? [] : (json_decode((string)file_get_contents('php://input'), true) ?: []);
+            $form = str_starts_with(strtolower((string)($_SERVER['CONTENT_TYPE'] ?? '')), 'multipart/form-data'); // parsed by PHP into $_POST and $_FILES
+            $body = $package || $piece || $form ? [] : $this->jsonBody();
             if ($path === '/api/login' && $method === 'POST') { $this->login((string)($body['password'] ?? ''), (string)($body['code'] ?? '')); return; }
             if (empty($_SESSION['ok']) || ($_SESSION['gen'] ?? '') !== $this->auth()->generation()) {
                 if (session_status() === PHP_SESSION_ACTIVE && !$_SESSION) session_destroy(); // an unknown or empty one: no file left
@@ -1784,6 +1791,26 @@ final class Web
         session_start();
     }
 
+    /** 1.72.6: a JSON request's body, read only up to MAX_JSON: a bigger one is refused before it fills the memory (a 400 MB
+     *  body under post_max_size was read whole by anyone, signed in or not, and the request died out of memory). */
+    public const MAX_JSON = 64 << 20;
+    private function jsonBody(): mixed
+    {
+        if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > self::MAX_JSON) $this->fail(413, 'Request too large.');
+        $raw = (string)file_get_contents('php://input', false, null, 0, self::MAX_JSON + 1);
+        if (strlen($raw) > self::MAX_JSON) $this->fail(413, 'Request too large.');
+        return json_decode($raw, true) ?: [];
+    }
+
+    /** A php.ini size ("510M", "2G", "8388608") in bytes; 0 (no limit) as the largest integer. */
+    private static function iniBytes(string $v): int
+    {
+        $v = trim($v);
+        if ($v === '' || $v === '0') return PHP_INT_MAX;
+        $n = (int)$v;
+        return match (strtoupper(substr($v, -1))) { 'G' => $n << 30, 'M' => $n << 20, 'K' => $n << 10, default => $n };
+    }
+
     /** Password, then the authenticator code when two-step sign-in is on. Failed attempts lock the address for a while. */
     private function login(string $password, string $code): void
     {
@@ -2046,7 +2073,7 @@ final class Web
         try {
             $fed = $this->app->federation();
             $bearer = (string)preg_replace('/^Bearer\s+/i', '', (string)($_SERVER['HTTP_AUTHORIZATION'] ?? ''));
-            $body = $method === 'POST' ? (json_decode((string)file_get_contents('php://input'), true) ?: []) : [];
+            $body = $method === 'POST' ? $this->jsonBody() : [];
             if (!is_array($body)) $this->fail(400, 'JSON object expected');
             [$code, $resp] = match (true) {
                 $path === '/api/federation/pair' && $method === 'POST' => $fed->pair($body),

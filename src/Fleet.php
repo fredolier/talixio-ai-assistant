@@ -591,10 +591,17 @@ final class Fleet
         [$code, $raw] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/logs', null, ['stdout' => 'true', 'stderr' => 'true', 'tail' => $all ? '500' : '5000', 'timestamps' => 'true'], 20);
         if ($code !== 200 || !is_string($raw)) throw new \RuntimeException("logs: HTTP $code");
         $lines = explode("\n", rtrim(self::demux($raw)));
-        // php -S writes Accepted/Closing and one line per request: keep only failed requests
-        if (!$all) $lines = array_filter($lines, fn($l) => !preg_match('/\]\s\S+:\d+ (Accepted|Closing)$|\]\s\S+:\d+ \[[23]\d\d\]: /', $l));
+        if (!$all) $lines = self::quiet($lines);
         $lines = array_map(fn($l) => preg_replace('/^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)\.\d+Z/', '$1Z', $l), array_slice(array_values($lines), -300));
         return implode("\n", $lines);
+    }
+
+    /** The log without the web server's request noise. php -S writes Accepted/Closing and one line per request: only failed
+     *  requests are kept. FrankenPHP writes no line per request (deploy/frankenphp/Caddyfile: no access log, warnings and up),
+     *  so its lines are all kept. */
+    public static function quiet(array $lines): array
+    {
+        return array_values(array_filter($lines, fn($l) => !preg_match('/\]\s\S+:\d+ (Accepted|Closing)$|\]\s\S+:\d+ \[[23]\d\d\]: /', $l)));
     }
 
     public function doctor(string $id): string { $this->need($id); return $this->exec($this->containerName($id), ['php', '/opt/talixio/bin/talixio', 'doctor'], 120)[1]; }

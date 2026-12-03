@@ -1710,8 +1710,8 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     const free = () => new Promise(r => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
     const data = mkdtempSync(join(tmpdir(), 'talixio-base-')); mkdirSync(join(data, 'store'));
     const port = await free(), front = await free();
-    const php = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', join(root, 'web/public'), join(root, 'web/router.php')],
-      { env: { ...process.env, TALIXIO_BASE_PATH: 'fred-work', TALIXIO_DATA_DIR: data, TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw', TALIXIO_NOTIFY: 'none', TALIXIO_STORE: join(data, 'store') }, stdio: 'ignore' });
+    const { startWeb } = await import('./server.mjs');
+    const php = startWeb(root, port, data, { ...process.env, TALIXIO_BASE_PATH: 'fred-work', TALIXIO_DATA_DIR: data, TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw', TALIXIO_NOTIFY: 'none', TALIXIO_STORE: join(data, 'store') });
     // like Caddy: /fred-work/... goes to the assistant without its prefix, anything else is the bare domain
     const proxy = http.createServer((req, res) => {
       if (!req.url.startsWith('/fred-work/')) { res.writeHead(404, { 'Content-Type': 'text/html' }); return res.end('<p id="bare">Open the address you were given.</p>'); }

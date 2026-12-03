@@ -1570,6 +1570,8 @@ window.I18N.fr = {
 "Updating…": "Mise à jour…",
 "Upload": "Importer",
 "Upload failed": "Échec de l'import",
+"File too large.": "Fichier trop volumineux.",
+"Request too large.": "Requête trop volumineuse.",
 "Upload failed (HTTP {a})": "Échec de l'import (HTTP {a})",
 "Upload failed: network error": "Échec de l'import : erreur réseau",
 "Uploading the recording…": "Import de l'enregistrement…",

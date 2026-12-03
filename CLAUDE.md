@@ -29,6 +29,9 @@ step for the frontend — the files are served as-is. UI language is **French**
 - **Browser suite:** `node tests/browser/run.mjs` — prints `all passed (N)`.
   Flows live in `tests/browser/flows.mjs`. Harness boots `php -S` with
   `TALIXIO_PROVIDER=echo`, `TALIXIO_WEB_PASSWORD=pw`; logs in with password `pw`.
+- **Web server (1.72.6):** `TALIXIO_TEST_SERVER=frankenphp` runs both suites on FrankenPHP instead of `php -S`
+  (default `php`); needs a `frankenphp` binary (`TALIXIO_FRANKENPHP`). `tests/more/servers.php` holds the per-server
+  checks; `TALIXIO_SLOW=1` adds the 400 MB upload and the 150 s request.
 - Ad-hoc Playwright: `require('/opt/node-tools/node_modules/playwright')`,
   `chromium.launch({ executablePath:'/opt/pw-browsers/chromium' })`. Put scripts
   in the scratchpad.

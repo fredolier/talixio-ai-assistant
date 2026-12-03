@@ -221,6 +221,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from 1.72.5: FrankenPHP neither run nor built here (docker run refused by the session's safety check); a switch
   per assistant on the admin page (the fleet agent writes each container's environment); the router's headers outside
   php -S, checked over HTTP in 1.72.6.
+- Done 1.72.6: FrankenPHP step 1c: TALIXIO_TEST_SERVER=php|frankenphp in both harnesses, tests/more/servers.php (routes and
+  headers, sessions across a restart, stream timing, forwarded headers, egress, logs, size limits); oversized posts and
+  JSON bodies get 413 instead of running out of memory.
+- Left from 1.72.6: both suites run against FrankenPHP (not run here); the SLOW checks again on both servers; the admin
+  page (AdminWeb.php) and WebDAV (Dav.php) still read a whole body into memory; Caddy's request_body caps a WebDAV PUT
+  at 510 MB where php -S does not; a switch per assistant on the admin page.
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

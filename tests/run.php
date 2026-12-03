@@ -2,6 +2,7 @@
 declare(strict_types=1);
 // Run: php tests/run.php   (no network, no API key needed)
 require __DIR__ . '/helpers.php';
+if (test_server() !== 'php') echo 'web server: ' . test_server() . "\n"; // 1.72.6: TALIXIO_TEST_SERVER
 use Talixio\{App, Config, Cron, Email, GeminiModels, Skills, Http, Imap, Markdown, McpServer, Mime, Pricing, Smtp, WebPush, Provider, Recall, Store, Summarizer, Tools, Worker, Privacy};
 use Talixio\{Calendar, Embeddings, Meaning, Settings};
 
@@ -1551,9 +1552,10 @@ check('backup: due once a day at night', !$app->backup()->due(time()) && $app->b
 $webPort = $freePort();
 $env = ['TALIXIO_DATA_DIR' => "$dir/web", 'TALIXIO_PROVIDER' => 'gemini', 'GEMINI_API_KEY' => 'k', 'GEMINI_BASE_URL' => 'http://127.0.0.1:1/v1beta',
     'TALIXIO_WEB_PASSWORD' => 'pw', 'PATH' => getenv('PATH'), 'TALIXIO_NOTIFY' => 'none'];
-$ws = proc_open([PHP_BINARY, '-S', "127.0.0.1:$webPort", '-t', dirname(__DIR__) . '/web/public', dirname(__DIR__) . '/web/router.php'],
-    [0 => ['file', '/dev/null', 'r'], 1 => ['file', "$dir/web.log", 'w'], 2 => ['file', "$dir/web.log", 'a']], $pp, null, $env);
-$waitPort($webPort);
+[$wsCmd, $wsEnv] = web_server_cmd($webPort, "$dir"); // 1.72.6: php -S, or FrankenPHP with TALIXIO_TEST_SERVER
+$ws = proc_open($wsCmd,
+    [0 => ['file', '/dev/null', 'r'], 1 => ['file', "$dir/web.log", 'w'], 2 => ['file', "$dir/web.log", 'a']], $pp, null, $wsEnv + $env);
+wait_web($webPort);
 $ck = "$dir/cookies";
 $req = function (string $path, ?array $body = null) use ($webPort, $ck) {
     $ch = curl_init("http://127.0.0.1:$webPort$path");
@@ -2084,9 +2086,10 @@ $la->space = 0;
 // web API
 $webPort = $freePort();
 $env = ['TALIXIO_DATA_DIR' => $ld, 'TALIXIO_PROVIDER' => 'echo', 'TALIXIO_EMBEDDINGS' => 'off', 'TALIXIO_WEB_PASSWORD' => 'pw', 'PATH' => getenv('PATH'), 'TALIXIO_NOTIFY' => 'none'];
-$ws = proc_open([PHP_BINARY, '-S', "127.0.0.1:$webPort", '-t', dirname(__DIR__) . '/web/public', dirname(__DIR__) . '/web/router.php'],
-    [0 => ['file', '/dev/null', 'r'], 1 => ['file', "$dir/web2.log", 'w'], 2 => ['file', "$dir/web2.log", 'a']], $pp, null, $env);
-$waitPort($webPort);
+[$wsCmd, $wsEnv] = web_server_cmd($webPort, "$dir"); // 1.72.6: php -S, or FrankenPHP with TALIXIO_TEST_SERVER
+$ws = proc_open($wsCmd,
+    [0 => ['file', '/dev/null', 'r'], 1 => ['file', "$dir/web2.log", 'w'], 2 => ['file', "$dir/web2.log", 'a']], $pp, null, $wsEnv + $env);
+wait_web($webPort);
 $ck = "$dir/cookies2";
 $wj = fn(string $path, ?array $body = null) => json_decode($req($path, $body), true);
 $req = function (string $path, ?array $body = null, ?array $multipart = null) use ($webPort, $ck) {
@@ -2825,10 +2828,11 @@ $au->clear('login:*');
 check('totp: base32 round trip', Auth::base32Decode(Auth::base32('hello world!')) === 'hello world!' && strlen(Auth::newSecret()) === 32);
 $ad = "$dir/auth"; @mkdir($ad);
 $webPort = $freePort();
-$ws = proc_open([PHP_BINARY, '-S', "127.0.0.1:$webPort", '-t', dirname(__DIR__) . '/web/public', dirname(__DIR__) . '/web/router.php'],
+[$wsCmd, $wsEnv] = web_server_cmd($webPort, "$ad"); // 1.72.6: php -S, or FrankenPHP with TALIXIO_TEST_SERVER
+$ws = proc_open($wsCmd,
     [0 => ['file', '/dev/null', 'r'], 1 => ['file', "$ad/web.log", 'w'], 2 => ['file', "$ad/web.log", 'a']], $pp, null,
-    ['TALIXIO_DATA_DIR' => $ad, 'TALIXIO_PROVIDER' => 'echo', 'TALIXIO_EMBEDDINGS' => 'off', 'TALIXIO_WEB_PASSWORD' => 'initial-password', 'PATH' => getenv('PATH'), 'TALIXIO_NOTIFY' => 'none']);
-$waitPort($webPort);
+    $wsEnv + ['TALIXIO_DATA_DIR' => $ad, 'TALIXIO_PROVIDER' => 'echo', 'TALIXIO_EMBEDDINGS' => 'off', 'TALIXIO_WEB_PASSWORD' => 'initial-password', 'PATH' => getenv('PATH'), 'TALIXIO_NOTIFY' => 'none']);
+wait_web($webPort);
 $aj = function (string $path, ?array $body = null, string $jar = 'a', string $ip = '203.0.113.7') use ($webPort, $ad) {
     $ch = curl_init("http://127.0.0.1:$webPort$path");
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEJAR => "$ad/ck-$jar", CURLOPT_COOKIEFILE => "$ad/ck-$jar", CURLOPT_TIMEOUT => 20,
@@ -3653,10 +3657,11 @@ $sa->ws->write('USER.md', '- Name: Fred (transfer test)');
 $code = (new Transfer($sa))->create()['code'];
 putenv("TALIXIO_DATA_DIR=$dir");
 $tPort = $freePort();
-$tws = proc_open([PHP_BINARY, '-S', "127.0.0.1:$tPort", '-t', dirname(__DIR__) . '/web/public', dirname(__DIR__) . '/web/router.php'],
+[$wsCmd, $wsEnv] = web_server_cmd($tPort, "$td"); // 1.72.6: php -S, or FrankenPHP with TALIXIO_TEST_SERVER
+$tws = proc_open($wsCmd,
     [0 => ['file', '/dev/null', 'r'], 1 => ['file', "$td/web.log", 'w'], 2 => ['file', "$td/web.log", 'a']], $pp, null,
-    ['TALIXIO_DATA_DIR' => "$td/src", 'TALIXIO_PROVIDER' => 'echo', 'TALIXIO_EMBEDDINGS' => 'off', 'PATH' => getenv('PATH'), 'TALIXIO_NOTIFY' => 'none', 'TALIXIO_SECRET_KEY' => $tK1]);
-$waitPort($tPort);
+    $wsEnv + ['TALIXIO_DATA_DIR' => "$td/src", 'TALIXIO_PROVIDER' => 'echo', 'TALIXIO_EMBEDDINGS' => 'off', 'PATH' => getenv('PATH'), 'TALIXIO_NOTIFY' => 'none', 'TALIXIO_SECRET_KEY' => $tK1]);
+wait_web($tPort);
 putenv("TALIXIO_SECRET_KEY=$tK2"); \Talixio\Secrets::reset(); // here: the new server
 $quiet = fn() => null;
 $refused = function (string $src, bool $allow) use ($td, $code, $quiet) { try { Transfer::pull("$td/dst", $src, $code, false, '', $quiet, $allow); return ''; } catch (\InvalidArgumentException $e) { return $e->getMessage(); } };

@@ -1,12 +1,12 @@
 // Browser tests of the web app: a real Chromium drives the page against a local server with the "echo" model.
 // Run: node tests/browser/run.mjs   (needs Playwright; prints the share of app.js the run executed)
-import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import net from 'node:net';
+import { startWeb, testServer } from './server.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -16,11 +16,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const data = mkdtempSync(join(tmpdir(), 'talixio-browser-'));
 mkdirSync(join(data, 'store')); // the server's shared store, as on a server run from the admin page
 const port = await new Promise(r => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
-const server = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', join(root, 'web/public'), join(root, 'web/router.php')],
-  { env: { ...process.env, TALIXIO_DATA_DIR: data, TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw', TALIXIO_NOTIFY: 'none', TALIXIO_STORE: join(data, 'store') }, stdio: 'ignore' });
+const server = startWeb(root, port, data, { ...process.env, TALIXIO_DATA_DIR: data, TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw', TALIXIO_NOTIFY: 'none', TALIXIO_STORE: join(data, 'store') });
 const base = `http://127.0.0.1:${port}`;
+if (testServer !== 'php') console.log(`web server: ${testServer}`);
 // readiness: a plain TCP connect (a fetch() here intermittently crashed Node's HTTP parser against php -S)
-for (let i = 0; i < 80; i++) {
+for (let i = 0; i < 200; i++) { // php -S starts in milliseconds, FrankenPHP in about a second
   if (await new Promise(r => { const c = net.connect(port, '127.0.0.1', () => { c.destroy(); r(true); }); c.on('error', () => r(false)); })) break;
   await new Promise(r => setTimeout(r, 100));
 }

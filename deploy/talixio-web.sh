@@ -18,6 +18,7 @@ case "${TALIXIO_WEB_SERVER:-php}" in
     export TALIXIO_ROOT="$root" TALIXIO_WEB_HOST="$host" TALIXIO_WEB_PORT="$port"
     # Caddy's own folders, outside the data folder: with admin off, persist_config off and no certificates, it keeps nothing
     export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-/tmp/talixio-caddy}" XDG_DATA_HOME="${XDG_DATA_HOME:-/tmp/talixio-caddy}"
-    exec "${TALIXIO_FRANKENPHP:-frankenphp}" run --config "$root/deploy/frankenphp/Caddyfile" --adapter caddyfile ;;
+    # TALIXIO_CADDYFILE: another config, for the tests only (tests/helpers.php web_server_cmd)
+    exec "${TALIXIO_FRANKENPHP:-frankenphp}" run --config "${TALIXIO_CADDYFILE:-$root/deploy/frankenphp/Caddyfile}" --adapter caddyfile ;;
   *) echo "TALIXIO_WEB_SERVER must be php or frankenphp, not '${TALIXIO_WEB_SERVER}'" >&2; exit 2 ;;
 esac

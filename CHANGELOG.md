@@ -3,6 +3,65 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.6 (2026-12-03)
+
+FrankenPHP step 1c: the test suites can run against either web server, and new tests check what the server change
+could break (`docs/design/frankenphp.md`, "What can break"). **The default does not change:** assistants still run on
+`php -S`, and the suites still run against `php -S` unless told otherwise. Along the way, a crash on oversized requests
+was found and fixed.
+
+- **Why:** the plan asks for both suites to pass against both servers before anyone moves, and for a test per risk in
+  its table.
+- **What changed:**
+  - The test harness: `TALIXIO_TEST_SERVER=php|frankenphp` (default `php`) picks the server `web_app()`
+    (`tests/helpers.php`), the four servers `tests/run.php` starts itself, and the browser suite
+    (`tests/browser/server.mjs`, used by `run.mjs` and `flows.mjs`) run the app on. FrankenPHP is started through
+    `deploy/talixio-web.sh`, as in production. Any other value stops the run (exit 2). A run that is not on `php -S`
+    says which server it used.
+  - The harness keeps the limits the existing tests rely on (2 MB uploads, 8 MB posts, the command-line defaults): on
+    FrankenPHP it writes a copy of our Caddyfile with those two values into the test's data folder, and the launcher
+    takes it from `TALIXIO_CADDYFILE` (tests only). The new server tests start the server with the production limits.
+  - `tests/more/servers.php`, the per-server tests, run against the server the harness names:
+    - routes and headers: `app.html` and `/` get the CSP and never the raw file; the versioned `app.js` gets
+      `no-cache`; static files get their type; `sw.js` is answered; paths with `..` and dot files are refused; the
+      image's `HEALTHCHECK` command succeeds;
+    - sessions: a sign-in survives a server restart; another instance with its own data folder does not accept it;
+    - the stream: the first event of `/api/chat/stream` arrives well before `done` (the echo model slowed down);
+    - forwarded headers: a forged `X-Forwarded-For` from an untrusted address is ignored by the sign-in throttle, and
+      one from a trusted proxy is believed;
+    - egress: with the proxy variables pointed at a local trap, the server serves, the trap is never reached and the
+      outside-request journal stays empty;
+    - logs: once `Fleet::quiet` has removed the request noise, a few lines are left and none is a PHP error;
+    - size: 600 MB posted to an upload, the chat and the sign-in, and 300 MB of JSON posted to the sign-in, the chat
+      and the federation, each get 413, and the server keeps answering;
+    - with `TALIXIO_SLOW=1` only: a 400 MB upload goes through, and a request longer than 150 s answers. Without it,
+      the test prints a SKIP line.
+  - **Security fix (no sign-in needed):** a request over the post size limit, or a very big JSON body, made the server
+    read the whole body into memory and fail with a 500 after a 512 MB allocation, once per request. Now:
+    - a multipart upload over `post_max_size` is refused with 413 "File too large." before any route runs;
+    - a JSON body is read only up to 64 MB (`Web::MAX_JSON`); a bigger one gets 413 "Request too large.". The
+      federation's public route reads its body the same way.
+    The routes that stream a body to disk (agent files, space import, recording chunks) keep their own limits and
+    messages.
+  - `src/EchoProvider.php`: `TALIXIO_ECHO_DELAY_MS` (0 to 10000) pauses between streamed words, for the stream timing
+    test. Unset, nothing changes.
+  - `src/Fleet.php`: the filter that drops `php -S` request lines from the logs is now `Fleet::quiet()`, so it can be
+    tested on its own. Same rule as before.
+  - Two French strings for the new messages.
+- **Tested:**
+  - `tests/more/servers.php` on `php -S`: all pass. Before the `Web.php` fix, the seven size checks failed: six 500s,
+    and the server log showed "Allowed memory size" exhausted.
+  - With `TALIXIO_SLOW=1` on `php -S`: the 400 MB upload and the 150 s request passed. That run was made before the
+    64 MB JSON cap was added; the cap does not touch uploads or the streamed chat.
+  - A typo in `TALIXIO_TEST_SERVER` stops both the PHP and the browser harness.
+  - `php tests/run.php`: all passed (1 skipped, the SLOW checks). `node tests/browser/run.mjs`: all passed (366).
+    Both against `php -S`.
+- **Not tried:**
+  - **Neither suite has run against FrankenPHP.** Running the FrankenPHP image here was refused by this session's
+    safety check (1.72.5), and the binary was not run any other way. The FrankenPHP branches of the harness are
+    written but untested.
+  - The SLOW checks after the final `Web.php` change.
+
 ## 1.72.5 (2026-12-03)
 
 FrankenPHP step 1b: the image carries both web servers, and a setting picks one (`docs/design/frankenphp.md`). **The
