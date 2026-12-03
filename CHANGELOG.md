@@ -3,6 +3,20 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.17 (2026-12-03)
+
+The agent hook's `send` mode no longer reports a send that did not happen, at the assessor's request.
+
+- **Why:** on FrankenPHP (CI, 1.72.13 and 1.72.14), sending a file over the limit got a 200 that named no file; the
+  hook exited 0 and told the agent "Sent to Talixio: , in .", though nothing was kept.
+- **What changed (`deploy/agent-hook.sh`):** a 200 whose answer does not name the file is a failure: the hook says
+  "not sent: the answer (200) did not name the file", with the answer's first 200 bytes, and exits 1. The server side is
+  unchanged, and so is the check that expects its 413 ("a file over the limit is refused"): it still needs the size
+  error, so it still fails on FrankenPHP until the cause is found.
+- **Tested:** a new check in `tests/more/agent_files.php` sends a file to a stand-in server that answers 200 with
+  `{"ok":true}`; it failed before the change (exit 0, "Sent to Talixio: , in .") and passes now. Both suites pass.
+- **Not tried:** hooks already installed on agents' machines keep the old script until they are installed again.
+
 ## 1.72.16 (2026-12-03)
 
 More detail for the FrankenPHP failure of "agent files: a file over the limit is refused" (1.72.15), at the assessor's

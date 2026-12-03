@@ -93,6 +93,19 @@ if (!$bigOk) {
     $bigWhy .= ' | server log: ' . implode(' / ', array_slice(preg_grep('/agents file|could not be sent|PHP |Warning|Fatal/i', file("$dw/web.log", FILE_IGNORE_NEW_LINES) ?: []), -12));
 }
 check('agent files: a file over the limit is refused, and nothing is kept', $bigOk, preg_replace('/\s*\r?\n\s*/', ' ; ', trim($bigWhy)));
+// 1.72.17: a 200 that does not name the file (the FrankenPHP answer above, or anything else in the way) is not a send:
+// the hook says so and fails, instead of "Sent to Talixio: , in ."
+$fakeDir = "$d/fake200"; @mkdir($fakeDir, 0777, true);
+file_put_contents("$fakeDir/r.php", '<?php header("Content-Type: application/json"); echo "{\"ok\":true}";');
+$fakePort = free_port();
+$fake = proc_open([PHP_BINARY, '-S', "127.0.0.1:$fakePort", "$fakeDir/r.php"], [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $fpp);
+wait_port($fakePort);
+$fakeHook = "$d/agent-hook-fake.sh"; file_put_contents($fakeHook, preg_replace("/^U=.*$/m", "U='http://127.0.0.1:$fakePort'", $sh));
+$p = proc_open(['sh', $fakeHook, 'send', $pdf, 'w1'], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pp);
+$fo = stream_get_contents($pp[1]); $fe = stream_get_contents($pp[2]); $frc = proc_close($p);
+proc_terminate($fake); proc_close($fake);
+check('agent files: a 200 that does not name the file is a failure, said as such', $frc !== 0 && !str_contains($fo, 'Sent to Talixio')
+    && str_contains($fe, 'did not name the file'), "exit $frc, out: $fo, err: $fe");
 $ch = curl_init("http://127.0.0.1:$port/api/agents/file?agent=claude-code&session=w1"); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_POSTFIELDS => 'x', CURLOPT_HTTPHEADER => ['X-Talixio-Name: a.txt', 'X-Talixio-Machine: laptop']]);
 curl_exec($ch);
 check('agent files: without the agents token, nothing is accepted', curl_getinfo($ch, CURLINFO_HTTP_CODE) === 401);
