@@ -3,6 +3,29 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.21 (2026-12-03)
+
+The CI run on 1.72.18, FrankenPHP job: the PHP suite passed whole, the agent-files check included (the 1.72.18 fix
+works there). The browser suite failed one check (363 passed): the pii flow's rendered view, again.
+
+- **What the 1.72.15 detail said:** the frame was not replaced and was not detached; it still showed "Loading…" after
+  6 s. So the page's request for the rendered view (`api/files/<id>/preview`) had not answered. That route renders a
+  Markdown note and marks its values: nothing slow, and it needs no model.
+- **Not reproduced here:** neither with `php -S` alone nor with `PHP_CLI_SERVER_WORKERS=8` (requests served at the same
+  time, as FrankenPHP does). The cause is not found.
+- **What changed (test only, `tests/browser/flows.mjs`):** on failure, the error now also lists the preview requests
+  (when sent, status, time taken, or still open) and every request still in flight. It tells a slow server from a
+  browser with no free connection. The check is unchanged.
+- **Tested:** the detail was checked by making the wait fail on purpose (then put back): "preview: api/files/1/preview
+  at 158ms: 200 in 22ms; in flight at 6333ms: none". Both suites pass here.
+- **Also (test only, `tests/run.php`):** a run of the PHP suite here failed 9 checks and stopped on a fatal error ("A
+  space called "Clients Pro" already exists"), the first being "schedule once" ("scheduled task #3" where #1 was
+  expected). The suite's data folder was named by its process id alone, and was removed only at the very end: 12 such
+  folders were left in `/tmp` by earlier runs that were stopped, and this run had the process id of one of them, so it
+  started on that run's database. The folder now has a random part too, a new first check says it did not exist yet,
+  and it is also removed after a fatal error. The run that failed this way could not be repeated on purpose (it needs
+  the same process id); the full suite passes again.
+
 ## 1.72.20 (2026-12-03)
 
 A browser check that raced, found by the CI run on 1.72.17 (`php -S` job: 1 failed, 365 passed).

@@ -36,7 +36,11 @@ check('tests: a PHP warning makes the run fail', $wcode === 1 && str_contains(im
 check('tests: an @-silenced warning does not', $scode === 0, implode(' | ', $sout));
 
 // isolated app in a temp dir
-$dir = sys_get_temp_dir() . '/talixio-test-' . getmypid();
+// 1.72.21: never a folder an earlier run left (killed, or stopped by a fatal error, it keeps its folder; a later run with
+// the same process id started on its database: "scheduled task #3" where #1 was expected, then a cascade of failures)
+$dir = sys_get_temp_dir() . '/talixio-test-' . getmypid() . '-' . bin2hex(random_bytes(4));
+check('suite: it starts on a data folder of its own, empty', !file_exists($dir), $dir);
+register_shutdown_function(fn() => exec('rm -rf ' . escapeshellarg($dir))); // also after a fatal error
 // a single-server install, even inside the Docker image (whose TALIXIO_MANAGED=1 changes the update and transcription
 // messages): the managed side is tested in tests/more/misc.php (1.72.12, the first CI run inside the image)
 putenv('TALIXIO_MANAGED');

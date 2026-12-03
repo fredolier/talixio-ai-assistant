@@ -1632,6 +1632,17 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     await page.click('#pii-letters [data-l=""]');
     check('pii: Settings → Security links to the masked values', await page.evaluate(() => document.querySelector('#set-pii-link')?.getAttribute('href') === '#privacy/masked'));
     await go(page, 'library');
+    // 1.72.21: the rendered view stayed on "Loading…" for 6 s on FrankenPHP (CI on 1.72.13 and 1.72.18): on failure, the
+    // error lists the preview requests (status, time taken) and every request still in flight, slow server or no free
+    // connection in the browser
+    const reqs = new Map(); const t0 = Date.now();
+    const onReq = r => reqs.set(r, { url: r.url().replace(/^https?:\/\/[^/]+\//, ''), at: Date.now() - t0 });
+    const onEnd = async r => { const x = reqs.get(r); if (!x) return; x.ms = Date.now() - t0 - x.at; x.status = r.failure() ? 'failed: ' + r.failure().errorText : (await r.response())?.status(); };
+    page.on('request', onReq); page.on('requestfinished', onEnd); page.on('requestfailed', onEnd);
+    const traffic = () => { const all = [...reqs.values()];
+      const pv = all.filter(x => /\/preview\b/.test(x.url)).map(x => `${x.url} at ${x.at}ms: ${x.ms === undefined ? 'still open' : x.status + ' in ' + x.ms + 'ms'}`);
+      const open = all.filter(x => x.ms === undefined).map(x => `${x.url} (since ${x.at}ms)`);
+      return `preview: ${pv.join(', ') || 'none sent'}; in flight at ${Date.now() - t0}ms: ${open.join(', ') || 'none'}`; };
     await page.evaluate(id => openFile(id), id);
     await page.waitForSelector('#viewer-pii', { timeout: 10000 });
     await page.evaluate(() => { document.querySelector('#viewer-pii').open = true; });
@@ -1650,8 +1661,9 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
       const same = await page.evaluate(() => window.__tlxFrame === document.querySelector('#viewer-frame'));
       const body = f => f ? f.evaluate(() => document.body?.textContent || '(no body)').then(x => x.slice(0, 120), x => String(x).split('\n')[0]) : '(none)';
       const now = await (await page.$('#viewer-frame'))?.contentFrame();
-      throw new Error(`${e.message.split('\n')[0]} [same frame element: ${same}; detached: ${frame.isDetached()}; it shows: ${await body(frame)}; the frame now shows: ${await body(now)}]`);
+      throw new Error(`${e.message.split('\n')[0]} [same frame element: ${same}; detached: ${frame.isDetached()}; it shows: ${await body(frame)}; the frame now shows: ${await body(now)}; ${traffic()}]`);
     });
+    page.off('request', onReq); page.off('requestfinished', onEnd); page.off('requestfailed', onEnd);
     const at = await frame.evaluate(() => { let n; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       while ((n = w.nextNode())) { const i = n.data.indexOf('demain'); if (i >= 0) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 6); const b = r.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; } } });
     const fb = await (await page.$('#viewer-frame')).boundingBox();
