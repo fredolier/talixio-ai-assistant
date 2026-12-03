@@ -153,7 +153,7 @@ final class Recall
     public function byOthers(array $h): bool
     {
         return match ($h['kind']) {
-            'file', 'transcript' => !$this->store->q("SELECT 1 FROM files WHERE id = ? AND note = 1 AND changed_by = 'you'", [(int)$h['ref']])->fetchColumn(),
+            'file', 'transcript' => !$this->store->q('SELECT 1 FROM files WHERE id = ? AND ' . Files::OWN, [(int)$h['ref']])->fetchColumn(),
             'summary' => str_starts_with((string)$h['label'], 'meeting summary'),
             'message' => str_contains((string)$this->store->q('SELECT meta FROM messages WHERE id = ?', [(int)$h['ref']])->fetchColumn(), '"trust"'),
             default => true,

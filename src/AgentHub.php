@@ -8,7 +8,9 @@ namespace Talixio;
  * in Talixio (a reply, allow, deny). No model sits in between: what the board shows is what the agent said, with
  * its real time. The assistant reads the board and can answer through it, like the person (agents_* tools).
  *
- * Machines authenticate with one Bearer token (kv "agents.token"), never with the web session.
+ * Machines authenticate with a Bearer token, never with the web session: since 1.72.3 one per machine (agent_tokens, only
+ * its hash kept), issued at install and revocable one by one on the board. The token every machine shared before (kv
+ * "agents.token") keeps working until the owner revokes it, and is never made again after that.
  */
 final class AgentHub
 {
@@ -37,6 +39,8 @@ final class AgentHub
                 listening TEXT NOT NULL DEFAULT '', seen INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE IF NOT EXISTS agent_events(id INTEGER PRIMARY KEY, session TEXT NOT NULL, ts INTEGER NOT NULL, who TEXT NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL);
             CREATE INDEX IF NOT EXISTS agent_events_s ON agent_events(session, id);
+            CREATE TABLE IF NOT EXISTS agent_tokens(id INTEGER PRIMARY KEY, machine TEXT NOT NULL, hash TEXT NOT NULL UNIQUE, created INTEGER NOT NULL,
+                used INTEGER NOT NULL DEFAULT 0, revoked INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE IF NOT EXISTS agent_commands(id INTEGER PRIMARY KEY, session TEXT NOT NULL, ts INTEGER NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL,
                 by TEXT NOT NULL DEFAULT 'you', delivered INTEGER);
             CREATE INDEX IF NOT EXISTS agent_commands_s ON agent_commands(session, delivered);
@@ -75,17 +79,102 @@ final class AgentHub
 
     // ---------- the machine side (Bearer token) ----------
 
-    public function token(bool $renew = false): string
+    /**
+     * The token every machine shared before 1.72.3 (kv agents.token). Only installs from then still hold it, and the tests
+     * that act as one; '' once the owner revoked it: it is never made again after that.
+     */
+    public function token(): string
     {
+        if ($this->app->store->get('agents.shared_revoked') === '1') return '';
         $t = (string)$this->app->store->get('agents.token');
-        if ($t === '' || $renew) { $t = bin2hex(random_bytes(24)); $this->app->store->set('agents.token', $t); }
+        if ($t === '') { $t = bin2hex(random_bytes(24)); $this->app->store->set('agents.token', $t); }
         return $t;
+    }
+
+    /** 1.72.3: a token of its own for one machine. Only its hash is kept; the token goes into that machine's agent.auth. */
+    public function issue(string $machine): string
+    {
+        $t = bin2hex(random_bytes(24));
+        $this->app->store->q('INSERT INTO agent_tokens(machine, hash, created) VALUES(?, ?, ?)', [self::machineName($machine), hash('sha256', $t), time()]);
+        return $t;
+    }
+
+    /**
+     * Who a Bearer token speaks for: ['machine' => name] for a machine token (the name it was issued to wins over the
+     * header the script sends), ['machine' => null, 'shared' => true] for the old shared token, null for nothing valid.
+     */
+    public function who(string $bearer, string $header = ''): ?array
+    {
+        if (!preg_match('/^[0-9a-f]{48}$/', $bearer)) return null;
+        $row = $this->app->store->q('SELECT id, machine, used FROM agent_tokens WHERE hash = ? AND revoked = 0', [hash('sha256', $bearer)])->fetch();
+        if ($row) {
+            if (time() - (int)$row['used'] > 60) $this->app->store->q('UPDATE agent_tokens SET used = ? WHERE id = ?', [time(), $row['id']]);
+            return ['machine' => (string)$row['machine'], 'shared' => false];
+        }
+        $t = $this->app->store->get('agents.shared_revoked') === '1' ? '' : (string)$this->app->store->get('agents.token');
+        if ($t === '' || !hash_equals($t, $bearer)) return null;
+        // which machines still use it: the board shows them, so the owner knows which to install again before revoking it
+        $seen = json_decode((string)$this->app->store->get('agents.shared_seen'), true) ?: [];
+        $name = self::machineName($header) ?: '?';
+        if (time() - (int)($seen[$name] ?? 0) > 60) {
+            $seen[$name] = time(); arsort($seen);
+            $this->app->store->set('agents.shared_seen', (string)json_encode(array_slice($seen, 0, 50, true)));
+        }
+        return ['machine' => null, 'shared' => true];
     }
 
     public function authorized(string $bearer): bool
     {
-        $t = (string)$this->app->store->get('agents.token');
-        return $t !== '' && $bearer !== '' && hash_equals($t, $bearer);
+        return $this->who($bearer) !== null;
+    }
+
+    /** The machine tokens in use (never the tokens: only their hashes are kept), and the shared token's state. */
+    public function tokens(): array
+    {
+        $rows = $this->app->store->q('SELECT id, machine, created, used FROM agent_tokens WHERE revoked = 0 ORDER BY machine, id')->fetchAll();
+        $seen = json_decode((string)$this->app->store->get('agents.shared_seen'), true) ?: [];
+        $active = $this->app->store->get('agents.shared_revoked') !== '1' && (string)$this->app->store->get('agents.token') !== '';
+        return ['tokens' => array_map(fn($r) => ['id' => (int)$r['id'], 'machine' => (string)$r['machine'], 'created' => (int)$r['created'], 'used' => (int)$r['used']], $rows),
+            'shared' => ['active' => $active, 'machines' => $active ? array_map(fn($m, $ts) => ['machine' => (string)$m, 'used' => (int)$ts], array_keys($seen), array_values($seen)) : []]];
+    }
+
+    public function revokeToken(int $id): array
+    {
+        $n = $this->app->store->q('UPDATE agent_tokens SET revoked = ? WHERE id = ? AND revoked = 0', [time(), $id])->rowCount();
+        if (!$n) throw new \InvalidArgumentException('No such token.');
+        $this->bumpRev();
+        return ['ok' => true];
+    }
+
+    /** The old shared token: refused from now on, and never made again. */
+    public function revokeShared(): array
+    {
+        $this->app->store->set('agents.shared_revoked', '1');
+        $this->app->store->set('agents.token', '');
+        $this->app->store->set('agents.shared_seen', '');
+        $this->bumpRev();
+        return ['ok' => true];
+    }
+
+    /** A machine's name as the board keeps it: letters, digits, space . @ _ -, at most 40. */
+    public static function machineName(string $machine): string
+    {
+        return mb_substr(trim((string)preg_replace('/[^\w .@-]+/u', '', $machine)), 0, 40);
+    }
+
+    /**
+     * 1.72.3: the address the token is sent to must be https, except on this machine itself (loopback): over plain
+     * http, a token would cross the network in clear. Throws with the reason, shown on the board.
+     */
+    public function secureBase(): string
+    {
+        $url = rtrim($this->app->shares()->baseUrl(), '/');
+        if ($url === '') return ''; // no address known yet: the script reaches nothing, so no token crosses anything
+        $p = parse_url($url) ?: [];
+        $host = strtolower(trim((string)($p['host'] ?? ''), '[]'));
+        $scheme = strtolower((string)($p['scheme'] ?? ''));
+        if ($scheme === 'https' || ($scheme === 'http' && in_array($host, ['127.0.0.1', '::1', 'localhost'], true))) return $url;
+        throw new \InvalidArgumentException('Connecting a machine needs this assistant on https: over plain http, the token would cross the network in clear.');
     }
 
     /**
@@ -373,7 +462,14 @@ final class AgentHub
         try { $sug = $this->app->pilot()->boardProposals(); } catch (\Throwable) {}
         return ['rev' => (int)$this->app->store->get('agents.rev'), 'sessions' => array_map(fn($s) => $this->shape($s) + ['suggested' => $s['state'] === 'waiting' && isset($sug[Pilot::boardKey($s['id'], (int)$s['seq'])])], $rows),
             'jobs' => array_map(fn($j) => $this->shapeJob($j), $jobs), 'machines' => $this->machines(),
-            'connected' => (string)$this->app->store->get('agents.token') !== '', 'notify' => $this->notifyMode(), 'perms' => $this->permMode(), 'goals' => $this->goals()];
+            'connected' => $this->connected(), 'notify' => $this->notifyMode(), 'perms' => $this->permMode(), 'goals' => $this->goals()] + $this->tokens();
+    }
+
+    /** A machine can report: a machine token not revoked, or the old shared token still in force. */
+    public function connected(): bool
+    {
+        $t = $this->tokens();
+        return $t['tokens'] !== [] || $t['shared']['active'];
     }
 
     /** Sessions in « Needs you » (the same rule as shape()): the badges on the rail and on the Agents tab. */
@@ -1057,15 +1153,16 @@ final class AgentHub
 
     /**
      * The hook script a machine saves (it carries the address and the token: the person's own machine only). With
-     * $inline false (the installer, 1.56.1) the token is left out: the script reads it from ~/.talixio/agent.env.
+     * $inline false (the installer, 1.56.1) the token is left out: the script reads it from ~/.talixio/agent.auth.
+     * 1.72.3: inline (downloaded by hand), it carries a token of its own for that machine, revocable on the board.
      */
     public function script(string $machine, string $file = 'agent-hook.sh', string $roots = '', bool $inline = true): string
     {
         $roots = self::roots($roots);
-        $url = rtrim($this->app->shares()->baseUrl(), '/');
+        $url = $this->secureBase();
         $q = fn(string $v) => "'" . str_replace("'", "'\\''", $v) . "'";
-        $machine = mb_substr(trim(preg_replace('/[^\w .@-]+/u', '', $machine)), 0, 40) ?: (string)gethostname();
-        return (string)preg_replace(['/@URL@/', '/@TOKEN@/', '/@MACHINE@/', '/@ROOTS@/'], array_map(fn($v) => str_replace(['\\', '$'], ['\\\\', '\\$'], $v), [$q($url), $q($inline ? $this->token() : ''), $q($machine), $q($roots)]),
+        $machine = self::machineName($machine) ?: (string)gethostname();
+        return (string)preg_replace(['/@URL@/', '/@TOKEN@/', '/@MACHINE@/', '/@ROOTS@/'], array_map(fn($v) => str_replace(['\\', '$'], ['\\\\', '\\$'], $v), [$q($url), $q($inline ? $this->issue($machine) : ''), $q($machine), $q($roots)]),
             (string)file_get_contents(dirname(__DIR__) . '/deploy/' . (in_array($file, ['agent-hook.sh', 'agent-listen.sh'], true) ? $file : 'agent-hook.sh')));
     }
 
@@ -1109,14 +1206,17 @@ final class AgentHub
 
     public function installCode(string $machine, bool $listener, string $roots = '', bool $auto = false, bool $unauto = false): array
     {
-        $machine = mb_substr(trim(preg_replace('/[^\w .@-]+/u', '', $machine)), 0, 40);
+        $machine = self::machineName($machine);
+        $base = $this->secureBase();
         $codes = array_filter($this->installCodes(), fn($c) => $c['exp'] > time());
         if (count($codes) >= 20) array_shift($codes); // at most 20 waiting: the oldest goes
         $code = rtrim(strtr(base64_encode(random_bytes(18)), '+/', '-_'), '=');
         $codes[hash('sha256', $code)] = ['machine' => $machine, 'listener' => $listener, 'roots' => self::roots($roots), 'auto' => $auto, 'unauto' => $unauto, 'exp' => time() + self::INSTALL_TTL];
         $this->app->store->set('agents.install', (string)json_encode($codes));
-        $url = rtrim($this->app->shares()->baseUrl(), '/') . '/api/agents/install?c=' . $code;
-        return ['code' => $code, 'url' => $url, 'command' => "curl -fsSL '$url' | sh", 'expires' => time() + self::INSTALL_TTL];
+        $url = $base . '/api/agents/install?c=' . $code;
+        // 1.72.3: over https, curl may not follow a redirect down to http
+        $proto = str_starts_with($url, 'https:') ? "--proto '=https' " : '';
+        return ['code' => $code, 'url' => $url, 'command' => "curl {$proto}-fsSL '$url' | sh", 'expires' => time() + self::INSTALL_TTL];
     }
 
     /** The installer for a one-time code, which is used up; null when the code is unknown, used or expired. */
@@ -1128,6 +1228,7 @@ final class AgentHub
         unset($codes[$key]);
         $this->app->store->set('agents.install', (string)json_encode(array_filter($codes, fn($x) => $x['exp'] > time())));
         if ($code === '' || !$c || $c['exp'] <= time()) return null;
+        try { $this->secureBase(); } catch (\InvalidArgumentException) { return null; }
         $machine = $c['machine'] !== '' ? $c['machine'] : (string)gethostname();
         $hook = rtrim($this->script($machine, 'agent-hook.sh', '', false), "\n");
         $listen = $c['listener'] ? rtrim($this->script($machine, 'agent-listen.sh', (string)($c['roots'] ?? ''), false), "\n") : '';
@@ -1136,7 +1237,7 @@ final class AgentHub
         }
         $tpl = (string)file_get_contents(dirname(__DIR__) . '/deploy/agent-install.sh');
         $auto = !empty($c['auto']);
-        return strtr($tpl, ['@TOKEN_LINE@' => "TALIXIO_TOKEN='" . $this->token() . "'", '@HOOK@' => $hook, '@LISTEN@' => $listen, '@LISTENER@' => $c['listener'] ? '1' : '0', '@AUTO@' => $auto ? '1' : '0', '@UNAUTO@' => !empty($c['unauto']) ? '1' : '0',
+        return strtr($tpl, ['@AUTH_LINE@' => 'Authorization: Bearer ' . $this->issue($machine), '@HOOK@' => $hook, '@LISTEN@' => $listen, '@LISTENER@' => $c['listener'] ? '1' : '0', '@AUTO@' => $auto ? '1' : '0', '@UNAUTO@' => !empty($c['unauto']) ? '1' : '0',
             '@AUTO_JSON@' => (string)json_encode(['permissions' => self::AUTO_PERMISSIONS], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
             '@MACHINE_SHOWN@' => preg_replace('/[^\w .@-]/u', '', $machine),
             '@ROOTS_SHOWN@' => ($c['roots'] ?? '') !== '' ? preg_replace('#[^\w ./~:@+-]#u', '', $c['roots']) : 'your home folder',

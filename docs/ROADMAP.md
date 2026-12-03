@@ -204,6 +204,15 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   or goes up is refused at save time.
 - Left from 1.72.1: no test with a real bubblewrap here (the stand-in records the command line); a `cwd` saved earlier
   as an absolute path on a self-hosted server without the sandbox is accepted until the file is saved again.
+- Done 1.72.2: documents uploaded by the person count as their own for the guard (A4); the library records where a
+  document's content came from (`files.origin`).
+- Left from 1.72.2: a file attached to a chat message still counts as outside content when attached (kept as is; to
+  decide); documents from before 1.72.2 count as outside content until uploaded again.
+- Done 1.72.3: one agent token per machine, issued at install, revocable one by one on the board; the scripts hand it to
+  curl from a 600 file (-H @file), never on a command line; no install command over plain http except loopback; the
+  old shared token works until the owner revokes it (G6).
+- Left from 1.72.3: the shared token is not revoked automatically once no machine uses it (the owner decides); a token
+  is not rotated on its own (revoke and reinstall); old machine tokens are kept (revoked) in the table.
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

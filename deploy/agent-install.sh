@@ -10,7 +10,8 @@
 # yourself keep your settings. An older install put the mode in ~/.claude/settings.json: it is left there until you
 # remove it (« Remove the machine-wide auto mode » on the board, then run the new command).
 # The code works once, for 15 minutes. This script holds the board's address and token: keep it to your machines.
-# The token is saved in ~/.talixio/agent.env (mode 600), not in the scripts (1.56.1).
+# The token is saved in ~/.talixio/agent.auth (mode 600), not in the scripts (1.56.1). 1.72.3: it is this machine's own
+# token (revocable on the board), written as the header curl reads with -H @file, so it never shows on a command line.
 # Everything runs in main(), called on the last line: a download cut short runs nothing.
 
 main() {
@@ -21,12 +22,13 @@ main() {
   umask 077
   mkdir -p "$D" "$C"
 
-  # 1.56.1: the token in a file of its own, readable by you only; the scripts read it from there
-  rm -f "$D/agent.env"
-  cat > "$D/agent.env" <<'TALIXIO_ENV_EOF'
-@TOKEN_LINE@
+  # 1.56.1: the token in a file of its own, readable by you only; the scripts read it from there. 1.72.3: the machine's
+  # own token replaces the shared one an older install saved in agent.env
+  rm -f "$D/agent.env" "$D/agent.auth"
+  cat > "$D/agent.auth" <<'TALIXIO_ENV_EOF'
+@AUTH_LINE@
 TALIXIO_ENV_EOF
-  chmod 600 "$D/agent.env"
+  chmod 600 "$D/agent.auth"
   cat > "$D/agent-hook.sh" <<'TALIXIO_HOOK_EOF'
 @HOOK@
 TALIXIO_HOOK_EOF

@@ -46,14 +46,20 @@ Si une question posée dans Général lit un document confidentiel, la suite de 
 - **Recherche web** : la recherche web propre au fournisseur est coupée dès que le travail dépasse
   Interne ; celle de Talixio demande votre validation (Confidentiel) ou est refusée (Secret).
 - **Contenu écrit par d'autres** : dès qu'une réponse a lu un e-mail, une page web (y compris la recherche web
-  propre au modèle), un document que vous avez importé ou joint, votre agenda, le résultat d'un connecteur ou un
+  propre au modèle), un document arrivé autrement que par votre propre import, un fichier joint à un message, votre agenda, le résultat d'un connecteur ou un
   message d'un autre assistant ou d'un agent, un texte glissé dedans ne peut pas agir seul : dès lors, seule la lecture
   se fait librement (recherche, lecture de fichiers, du mail, de l'agenda, du tableau ; préparation d'un brouillon de
   mail), et tout ce qui modifie ou envoie quelque chose (mémoire, compétences, routines, tâches, contacts, notes, missions,
   flotte de code, messages à d'autres assistants, commandes shell, ouverture d'une adresse web absente de ce contenu)
   attend votre validation. Dans le navigateur, saisir, cliquer et choisir se font sans demander sur un site que vous
   avez nommé dans votre demande ou mis en confiance, sauf si la réponse a lu vos propres données (elles pourraient être
-  saisies dans la page) ; sinon vous validez cette action sur le moment. Vos propres notes, écrites et modifiées en dernier par vous dans l'app, ne comptent pas.
+  saisies dans la page) ; sinon vous validez cette action sur le moment. Vos propres notes, écrites et modifiées en dernier par vous dans l'app, ne comptent pas,
+  ni (depuis 1.72.2) les documents importés vous-même depuis l'app (Bibliothèque → Importer) : les lire ne fait plus
+  demander la suite. Les documents arrivés par mail, une messagerie (Signal, Telegram), un connecteur, le lecteur réseau,
+  un partage, le web ou un agent comptent toujours, comme tout document d'avant 1.72.2 (sa provenance n'était pas notée ;
+  importez-le de nouveau pour qu'il soit le vôtre). Un document dont le contenu a été remplacé autrement (lecteur réseau,
+  assistant) compte de nouveau. Joindre un fichier à un message compte toujours comme lire un contenu écrit par d'autres
+  à ce moment-là.
   Une routine que vous avez autorisée à faire l'une de ces choses (*Toujours autoriser pour la routine*, voir *Tâches et
   routines*) la fait sans demander.
   Une demande tient en une ligne (l'outil, les valeurs courtes, et la longueur d'un long texte comme le contenu

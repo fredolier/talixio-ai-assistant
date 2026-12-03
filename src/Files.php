@@ -39,6 +39,12 @@ final class Files
         return $declared;
     }
 
+    /**
+     * A library file that is the person's own writing (SQL, on the files table): a note they wrote in the app and last
+     * changed, or a document they uploaded from the app (1.72.2). Anything else is written by others for the guard.
+     */
+    public const OWN = "((note = 1 AND changed_by = 'you') OR origin = 'upload')";
+
     public const VERSIONS_MAX = 20; // earlier contents kept per file (and each for Library::TRASH_DAYS days)
 
     /**
@@ -46,7 +52,7 @@ final class Files
      * with $replace, a file of that name gets the new content (same id and links; what it held becomes a version),
      * otherwise the new file is named "name (2).ext".
      */
-    public function save(string $tmp, string $name, string $mime = '', string $folder = '/Inbox', bool $replace = false): int
+    public function save(string $tmp, string $name, string $mime = '', string $folder = '/Inbox', bool $replace = false, string $origin = ''): int
     {
         $folder = Library::normalize($folder);
         Library::guard($folder);
@@ -55,7 +61,7 @@ final class Files
         if ($name === '' || $name === '.' || $name === '..') $name = 'file';
         $lib = $this->app->library();
         if (($same = $lib->taken($folder, $name)) !== null) {
-            if ($replace) { $this->replace($same, $tmp, $mime); return $same; }
+            if ($replace) { $this->replace($same, $tmp, $mime, false, $origin); return $same; }
             $name = $lib->freeName($folder, $name);
         }
         $mime = self::storedType($mime, (string)((new \finfo(FILEINFO_MIME_TYPE))->file($tmp) ?: 'application/octet-stream'));
@@ -64,8 +70,8 @@ final class Files
         $kind = self::kind($mime, $name);
         $st = $this->app->store;
         $lib->ensureFolder($folder);
-        $st->q('INSERT INTO files(name, mime, kind, size, path, created, folder, status) VALUES(?,?,?,?,?,?,?,?)',
-            [$name, $mime, $kind, filesize($tmp), '', time(), $folder, $kind === 'other' ? 'ready' : 'pending']);
+        $st->q('INSERT INTO files(name, mime, kind, size, path, created, folder, status, origin) VALUES(?,?,?,?,?,?,?,?,?)',
+            [$name, $mime, $kind, filesize($tmp), '', time(), $folder, $kind === 'other' ? 'ready' : 'pending', $origin]);
         $id = (int)$st->db->lastInsertId();
         $path = "$dir/$id" . (preg_match('/\.([A-Za-z0-9]{1,10})$/', $name, $x) ? '.' . strtolower($x[1]) : ''); // the name lives in the database
         if (!@rename($tmp, $path) && !copy($tmp, $path)) throw new \RuntimeException('could not store the file');
@@ -81,7 +87,7 @@ final class Files
      * What it held is kept as a version (none when the content is the same). $quiet: a burst of saves (a note being
      * edited) keeps only the content from before the burst.
      */
-    public function replace(int $id, string $tmp, string $mime = '', bool $quiet = false): array
+    public function replace(int $id, string $tmp, string $mime = '', bool $quiet = false, string $origin = ''): array
     {
         $f = $this->get($id) ?? throw new \InvalidArgumentException("no file $id");
         Library::guard((string)$f['folder']);
@@ -95,8 +101,8 @@ final class Files
         if ($mime === 'application/octet-stream' || $mime === 'text/plain' || $mime === 'application/x-empty') $mime = $f['mime']; // a guess no better than the one kept
         $kind = self::kind($mime, (string)$f['name']);
         $this->app->store->deleteDocs(['file', 'transcript'], $id);
-        $this->app->store->q('UPDATE files SET size = ?, mime = ?, kind = ?, text = NULL, status = ?, duration = ? WHERE id = ?',
-            [filesize($path), $mime, $kind, $kind === 'other' ? 'ready' : 'pending', $kind === 'audio' ? self::duration($path) : null, $id]);
+        $this->app->store->q('UPDATE files SET size = ?, mime = ?, kind = ?, text = NULL, status = ?, duration = ?, origin = ? WHERE id = ?', // new content: its origin is the new one's
+            [filesize($path), $mime, $kind, $kind === 'other' ? 'ready' : 'pending', $kind === 'audio' ? self::duration($path) : null, $origin, $id]);
         $this->dropPreviews($id);
         $this->app->library()->touch($id, 'changed');
         return $this->get($id);

@@ -178,17 +178,22 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   `~/.talixio/agent-hook.sh` (et l'écouteur à côté) et ajoute pour vous les hooks du tableau à `~/.claude/settings.json` :
   vos autres hooks et réglages restent, une copie du fichier est gardée avant sous `settings.json.talixio-backup`, et une
   nouvelle commande lancée plus tard remplace les hooks Talixio au lieu de les ajouter deux fois. Si le fichier n'est pas du
-  JSON valide, il est laissé tel quel, et la commande le dit. Le jeton du tableau est enregistré à part, dans
-  `~/.talixio/agent.env`, lisible par vous seul (depuis la 1.56.1) ; les scripts le lisent là (ou dans `TALIXIO_TOKEN`
-  s'il est défini) et ne contiennent donc aucun secret. Une machine installée avant la 1.56.1 en profite en relançant
-  une nouvelle commande d'installation. La commande sert **une fois, pendant 15 minutes** : elle
+  JSON valide, il est laissé tel quel, et la commande le dit. Chaque machine reçoit un **jeton à elle** (depuis
+  la 1.72.3), enregistré à part dans `~/.talixio/agent.auth`, lisible par vous seul ; les scripts le passent à `curl`
+  depuis ce fichier : il n'est ni dans les scripts ni sur une ligne de commande (où `ps` le montrerait aux autres
+  utilisateurs de la machine). Sous *Jetons des machines*, le panneau liste le jeton de chaque machine (jamais le jeton
+  lui-même) et sa dernière utilisation : **Révoquer** coupe cette machine seule ; réinstallez-la pour la reconnecter.
+  Avant la 1.72.3, toutes les machines partageaient un jeton. Il fonctionne jusqu'à ce que vous le révoquiez : le panneau
+  dit quelles machines s'en servent encore. Lancez une nouvelle commande d'installation sur chacune, puis
+  **Révoquer le jeton partagé**. La commande n'est donnée que si cet assistant est joint en **https** (ou sur la machine
+  elle-même, à `localhost`) : en http simple, le jeton traverserait le réseau en clair. La commande sert **une fois, pendant 15 minutes** : elle
   contient un code à usage unique, pas le jeton, on peut donc la coller sans risque ; prenez-en une nouvelle pour chaque
   machine. Il faut `sh`, `curl`, et `python3`, `node` ou `jq` pour fusionner les réglages (macOS, Linux, ou WSL sous
   Windows), et la machine doit joindre l'adresse de cet assistant. La prochaine session Claude Code sur cette machine
   apparaît sur le tableau. **Installer à la main** garde l'ancienne façon : téléchargez le script, enregistrez-le sous
   `~/.talixio/agent-hook.sh`, et fusionnez vous-même les hooks affichés dans `~/.claude/settings.json`. Le script contient
-  l'adresse du tableau et un jeton : gardez-le sur vos propres machines. **Nouveau jeton** annule l'ancien (chaque machine a
-  alors besoin d'une nouvelle commande d'installation).
+  l'adresse du tableau et un jeton à lui pour cette machine (listé et révocable comme les autres) : gardez-le sur cette
+  machine.
 - **Travailler sans demander** (1.54.0, coché par défaut dans *Connecter une machine*) : les sessions que le tableau lance
   sur cette machine (par l'écouteur) travaillent en **mode auto** de Claude Code. C'est ainsi que fonctionnent les
   sessions cloud de l'assistant : au lieu de vous demander à chaque étape, un modèle vérifie chacune et refuse les

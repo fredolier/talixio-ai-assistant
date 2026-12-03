@@ -2094,6 +2094,9 @@ table.mb-table{border-collapse:collapse;width:100%;font-size:var(--fs-2);min-wid
 .ab-setup .ab-quick #ab-roots{width:16em} .ab-roots-row .muted{display:block;margin-top:2px}
 .ab-quick #ab-cmd{white-space:pre-wrap;word-break:break-all;margin:6px 0}
 .ab-manual{margin-bottom:10px} .ab-manual summary{cursor:pointer;color:var(--muted)} .ab-manual ol{margin-top:8px}
+.ab-tokens{margin-top:var(--sp-3)}
+.ab-token-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-1)}
+.ab-token-list li{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
 .ab-snippet{max-height:220px;overflow:auto;background:var(--sunk);border-radius:var(--r-sm);padding:var(--sp-2);font-size:var(--fs-1);white-space:pre}
 .ab-live{font-size:var(--fs-1);font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:var(--r-pill);padding:1px var(--sp-2)}
 .ab-perm code{white-space:pre-wrap;word-break:break-word;font-size:var(--fs-2)}
