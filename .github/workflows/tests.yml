@@ -34,7 +34,8 @@ jobs:
       - name: Build the app image
         run: docker build -t talixio:ci --build-arg BASE_IMAGE=talixio-base:ci .
 
-      # Playwright for the browser suite, driving the image's own Chromium (tests only, never in the app image)
+      # Playwright for the browser suite, driving the image's own Chromium; jq for the install checks that merge with it;
+      # git trusts the checkout, which belongs to the runner's user while the suites run as root (tests only, never in the app image)
       - name: Add Playwright for the tests
         run: |
           docker build -t talixio-test:ci - <<'DOCKERFILE'
@@ -43,6 +44,8 @@ jobs:
           ENV NODE_PATH=/usr/local/lib/node_modules
           RUN npm install -g --omit=dev playwright@1.63.0 && mkdir -p /opt/pw-browsers && ln -s /usr/bin/chromium /opt/pw-browsers/chromium \
               && node -e "require('playwright')" && frankenphp version && php -v
+          RUN apt-get update && apt-get install -y --no-install-recommends jq && rm -rf /var/lib/apt/lists/* && jq --version \
+              && git config --system --add safe.directory /src
           DOCKERFILE
 
       # Ubuntu 24.04 forbids unprivileged user namespaces to programs without an AppArmor profile that allows them; the

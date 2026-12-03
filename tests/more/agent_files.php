@@ -72,8 +72,10 @@ check('agent files: without a session id it says what to give', $rc !== 0 && str
 [$rc, , $e] = $runSh(['send', $pdf, 'nope']);
 check('agent files: a refusal from Talixio is passed on, with a failing exit code', $rc !== 0 && str_contains($e, 'no such agent session'), $e);
 $big = "$d/big.bin"; $h = fopen($big, 'w'); ftruncate($h, AgentHub::MAX_FILE + 1); fclose($h);
-[$rc, , $e] = $runSh(['send', $big, 'w1']);
-check('agent files: a file over the limit is refused, and nothing is kept', $rc !== 0 && str_contains($e, 'MB') && count(array_filter($wa->agentHub()->thread('claude-code:w1')['events'], fn($x) => $x['kind'] === 'file')) === 1, $e);
+[$rc, $o, $e] = $runSh(['send', $big, 'w1']);
+$kept = count(array_filter($wa->agentHub()->thread('claude-code:w1')['events'], fn($x) => $x['kind'] === 'file'));
+// the detail gives the exit code, both outputs and the files kept: on FrankenPHP (CI, 1.72.12) it failed with an empty stderr
+check('agent files: a file over the limit is refused, and nothing is kept', $rc !== 0 && str_contains($e, 'MB') && $kept === 1, "exit $rc, files $kept, out: $o, err: $e");
 $ch = curl_init("http://127.0.0.1:$port/api/agents/file?agent=claude-code&session=w1"); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_POSTFIELDS => 'x', CURLOPT_HTTPHEADER => ['X-Talixio-Name: a.txt', 'X-Talixio-Machine: laptop']]);
 curl_exec($ch);
 check('agent files: without the agents token, nothing is accepted', curl_getinfo($ch, CURLINFO_HTTP_CODE) === 401);

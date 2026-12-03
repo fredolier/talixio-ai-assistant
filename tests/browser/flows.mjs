@@ -1410,7 +1410,9 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
         d.rev = 'mock-' + Date.now(); d.goals = [{ id: 77, machine: 'goalbox', cwd: work, project: 'shop3', title: 'Price page', guide: '', checks: [], allow: [], session: '', job: 0,
           state: 'needs_you', active: true, runs: 2, max_runs: 20, deadline: 0, result: [], checked: 0, why: 'the agent asked something only you can answer',
           ask: { text: 'Keep it.', question: 'Drop the pricing page?', summary: 'It asks about pricing.', level: 'L6', situation: 'question' }, created: 0, updated: 0 }];
-        await r.fulfill({ response: res, json: d }); });
+        // 1.72.13: the board polls; a poll still in this handler when the route is removed below is already answered by
+        // Playwright, and fulfilling it again threw "Route is already handled" (seen once on FrankenPHP in CI)
+        await r.fulfill({ response: res, json: d }).catch(e => { if (!/already handled/.test(String(e))) throw e; }); });
       await page.route('**/api/agents/goals/77/send', r => { sent = r.request().postDataJSON(); r.fulfill({ json: { goal: {} } }); });
       await page.evaluate(() => { AB.rev = -1; return abRefresh(); });
       await page.waitForSelector('#ab-goal-list .ab-goal-reply', { timeout: 6000 });

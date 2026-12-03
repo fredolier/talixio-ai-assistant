@@ -1642,7 +1642,7 @@ $req = json_decode(file_get_contents("php://input"), true); header("Content-Type
 if (str_ends_with($_SERVER["REQUEST_URI"], "/api/tags")) { echo json_encode(["models" => [["name" => "qwen3-embedding:0.6b"]]]); return; }
 file_put_contents(__DIR__ . "/ollama-req.jsonl", json_encode($req) . "\n", FILE_APPEND);
 // deterministic 1024-d vectors: topic words light up dimensions
-$vec = function ($t) { $v = array_fill(0, 1024, 0.001); foreach (["contrat" => 3, "signer" => 3, "contract" => 3, "dentiste" => 7, "dentist" => 7, "facture" => 11] as $w => $i) if (stripos($t, $w) !== false) $v[$i] += 1; return $v; };
+$vec = function ($t) { $v = array_fill(0, 1024, 0.001); foreach (["contrat" => 3, "signer" => 3, "contract" => 3, "dentiste" => 7, "dentist" => 7, "facture" => 11, "deadline" => 5, "avant le" => 5] as $w => $i) if (stripos($t, $w) !== false) $v[$i] += 1; return $v; };
 echo json_encode(["model" => $req["model"], "embeddings" => array_map($vec, (array)$req["input"])]);');
 $ollama = proc_open([PHP_BINARY, '-S', "127.0.0.1:$op", "$dir/ollama.php"], [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pp);
 $waitPort($op);
@@ -1673,6 +1673,10 @@ $ragWhy = function () use ($oa, $hits) {
     return json_encode(['hits' => array_column($hits, 'label'), 'engine' => Recall::vecEngine($oa->store->path), 'model' => $oa->embeddings->model(), 'vec' => $vec, 'php' => $php,
         'stored' => $oa->store->q('SELECT model, COUNT(*) n FROM embeddings GROUP BY model')->fetchAll()]);
 };
+// 1.72.13: the fake vectors gave every text naming a contract the same vector, so the right chunk tied with others at 1 and
+// the engine's order among ties decided (sqlite-vec in CI). The query and Clause 7 now share a second meaning ("deadline").
+$ragTop = array_values($oa->recall()->similarities($oa->embeddings->embed(['deadline for the contract?'], 'query')[0]));
+check('rag: the right chunk is the one best match, not a tie', count($ragTop) > 1 && $ragTop[0] - $ragTop[1] > 0.05, json_encode(array_slice($ragTop, 0, 4)));
 check('rag: semantic search ranks the right chunk of the document first', str_contains($docHits[0]['text'] ?? '', 'Clause 7'), str_contains($docHits[0]['text'] ?? '', 'Clause 7') ? '' : $ragWhy());
 putenv('TALIXIO_EMBEDDINGS_DIMS=256');
 $ob = App::fromEnv();

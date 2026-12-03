@@ -3,6 +3,53 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.13 (2026-12-03)
+
+The second CI run (on 1.72.12) got through both suites: the sandbox works in the CI container. The PHP suite had 22
+failures with `php -S` and 12 with FrankenPHP; the browser suite passed with `php -S` (366) and stopped with an uncaught
+error on FrankenPHP. One cause is a bug in the app; the others are tests that had never met the image.
+
+- **Why, and what changed:**
+  - **Bug: no local connector could run in its sandbox on Debian trixie** (the image), nor be installed, nor could a
+    sandboxed shell command that the tests start with `/bin/sh`. Where `/bin` is a link to `usr/bin`, the sandbox makes
+    `/bin` that link, and `Mcp::sandboxArgv` then bound the command's `/bin/sh` read-only on top of it: bubblewrap stopped
+    with "Can't mount on symlink destination /bin/sh" (6 checks). A path the sandbox already shows through such a link
+    is no longer bound. And a command-line file is now judged by what it leads to: a link to a file of the data folder
+    was bound read-only before, because only how the path starts was checked; it no longer is.
+  - **rag: the cause is found, in the test.** Its fake embedding model gave every text naming a contract the same
+    vector, so the right chunk tied at 1 with three others, and each engine's order among ties decided (sqlite-vec put
+    others first). The fixture now gives the question and the right chunk a second meaning in common ("deadline"); a new
+    check says the right chunk is the one best match, not a tie. Recall is unchanged.
+  - **Tests that start a second PHP** pointed it at `/etc/php/8.3/cli/conf.d` for its extensions; the image has PHP 8.4,
+    so that server ran without SQLite or curl (11 `web2` checks). They use PHP's own `PHP_CONFIG_FILE_SCAN_DIR` now.
+  - **The CI test image** has `jq` (2 install checks merge settings with it) and lets git read the checkout, which
+    belongs to the runner's user while the suites run as root (the C3 and `.dockerignore` checks found nothing tracked).
+    The app image is unchanged.
+  - **Fixtures adapted, now that bubblewrap is there:** the stand-in `npm` lives in the connector's home, which its
+    sandbox shows (in a temporary folder it was out of sight, and the real npm ran); the "ask" shell check attaches a
+    file that exists (file #1 did not, so the tool refused before asking, which is right).
+  - **FrankenPHP speaks HTTP/1.1 only**, as `php -S` does: TLS, and so HTTP/2 and HTTP/3, stay with the Caddy in front.
+    Each start logged that HTTP/2 and HTTP/3 were skipped, in the log the admin page shows (servers check: 5 lines kept
+    after 40 requests, 3 allowed).
+  - **Browser suite on FrankenPHP:** a mocked `/api/agents` answer could be fulfilled after its route was removed while
+    the board was polling ("Route is already handled"). The mock now lets that one case go.
+- **Tested:**
+  - `tests/more/mcpcwd.php`, 2 more checks (`/bin/sh` is not bound over the `/bin` link; a link into the data folder is
+    not bound, a script outside it still is); both failed before. bubblewrap is now installed in this session, so the
+    sandbox checks of both suites ran here for the first time.
+  - `tests/run.php`: "rag: the right chunk is the one best match" failed before the fixture change (four results at 1.0).
+  - `tests/more/ci_workflow.php` (git and jq in the test image) and `tests/more/frankenphp_config.php` (HTTP/1.1 only):
+    one check each, both failed before.
+  - The 11 `web2` failures and the PHP warning came back here exactly when the test pointed at a missing
+    `/etc/php/8.4/cli/conf.d`, and pass with the change.
+  - The shell, npm and connector checks failed here once bubblewrap was installed, and pass with the fixture changes.
+- **Not tried, or not found:**
+  - FrankenPHP itself still has not run in this session. The HTTP/1.1 change and the browser fix are checked by the next
+    CI run only; the Route error could not be made to happen here.
+  - **"agent files: a file over the limit is refused"** failed on FrankenPHP only, with nothing on the script's error
+    output. The cause is not found; the check now shows the exit code, both outputs and the files kept. Unchanged
+    otherwise.
+
 ## 1.72.12 (2026-12-03)
 
 The first CI run past the image build (on 1.72.10): the browser suite passed on both servers (366), FrankenPHP included.

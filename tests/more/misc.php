@@ -960,15 +960,17 @@ check('connector: a zip unpacking past 80 MB is refused and nothing is left', st
 
 // audit S6: dependencies are installed without their scripts; a package's own install scripts never run either
 if (need('node', 'the connector dependency install checks')) {
-    @mkdir("$d/npmbin", 0700);
-    file_put_contents("$d/npmbin/npm", "#!/bin/sh\necho \"\$@\" >> " . escapeshellarg("$d/npm-args.txt") . "\n"); chmod("$d/npmbin/npm", 0755);
-    $was = getenv('PATH'); putenv("PATH=$d/npmbin:$was");
+    // 1.72.13: the stand-in npm lives in the connector's home, the one folder outside its own that its sandbox shows; in a
+    // temporary folder it was out of sight once bubblewrap was there (the CI image), and the real npm ran instead
+    $npmDir = "$cpDir/connectors-home/scripted/npmbin"; @mkdir($npmDir, 0700, true);
+    file_put_contents("$npmDir/npm", "#!/bin/sh\necho \"\$@\" >> " . escapeshellarg("$npmDir/npm-args.txt") . "\n"); chmod("$npmDir/npm", 0755);
+    $was = getenv('PATH'); putenv("PATH=$npmDir:$was");
     $zs = $zipOf('scripts.zip', ['package.json' => json_encode(['name' => 'scripted', 'main' => 'index.js', 'dependencies' => ['left-pad' => '1'], 'scripts' => ['postinstall' => 'touch PWNED']]),
         'index.js' => 'process.exit(0);']); // a server that ends at once: only the install matters here
     $cp->install($zs, 'scripted', [], false);
     try { $cp->finish(); } catch (\Throwable $e) {}
     putenv("PATH=$was");
-    $npmArgs = (string)@file_get_contents("$d/npm-args.txt");
+    $npmArgs = (string)@file_get_contents("$npmDir/npm-args.txt");
     check('connector: npm installs dependencies with --ignore-scripts', str_contains($npmArgs, 'install') && str_contains($npmArgs, '--ignore-scripts'), $npmArgs);
     check('connector: the package\'s own postinstall did not run', !glob("$cpDir/connectors/*scripted*/PWNED") && !glob("$cpDir/connectors/.scripted-*/PWNED"));
 }

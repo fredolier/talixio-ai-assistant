@@ -46,3 +46,10 @@ preg_match('/--entrypoint php\s[^\n]*(\n[^\n]*){0,3}tests\/run\.php/', $code, $p
 check('ci: the PHP suite runs with the sandbox\'s protections, like a sandbox-on assistant', str_contains($phpRun[0] ?? '', '--security-opt seccomp=deploy/docker/seccomp-sandbox.json')
     && str_contains($phpRun[0] ?? '', '--security-opt apparmor=unconfined') && str_contains($phpRun[0] ?? '', '--security-opt systempaths=unconfined'), $phpRun[0] ?? '');
 check('ci: the runner allows the sandbox\'s user namespaces', (bool)preg_match('/sudo sysctl -w kernel\.apparmor_restrict_unprivileged_userns=0/', $code));
+
+// 1.72.13: in that run, the checks that ask git (assess C3, dockerignore) found nothing tracked: the checkout belongs to the
+// runner's user and the suite runs as root, so git refused /src ("dubious ownership"); and the install checks that merge
+// settings with jq found no jq. The test image trusts /src for git and has jq; the app image is unchanged.
+preg_match('/docker build -t talixio-test:ci - <<.DOCKERFILE.\n(.*?)\n\s*DOCKERFILE\n/s', $code, $testImage);
+check('ci: the test image lets git read the checkout and has jq', str_contains($testImage[1] ?? '', 'git config --system --add safe.directory /src')
+    && (bool)preg_match('/apt-get install -y --no-install-recommends[^\n&]*\bjq\b/', $testImage[1] ?? '') && str_contains($testImage[1] ?? '', 'jq --version'), $testImage[1] ?? '');

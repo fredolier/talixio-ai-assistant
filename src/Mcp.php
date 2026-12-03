@@ -344,8 +344,12 @@ final class Mcp
         $home = $this->ownFolder($home, $name, 'home folder');
         foreach (array_unique(array_merge([$home, $cwd], array_map(fn($w) => $this->ownFolder($w, $name, 'folder'), $writable))) as $d) array_push($a, '--bind', $d, $d);
         if ($browsers) array_push($a, '--ro-bind-try', ConnectorPackage::browsers($this->app->cfg->dataDir), ConnectorPackage::browsers($this->app->cfg->dataDir));
+        $realData = rtrim((string)(realpath($data) ?: $data), '/') . '/';
         foreach ($cmd as $part) { // a script given by its path (node /opt/x/server.js): visible, read-only; never something of the data folder
             if ($part === '' || $part[0] !== '/' || !is_file($part) || str_starts_with($part, $data) || str_starts_with($part, '/usr/')) continue;
+            $real = (string)realpath($part); // 1.72.13: what it leads to counts, not how it is written (tests/more/mcpcwd.php)
+            if ($real === '' || str_starts_with($real, $realData)) continue;
+            if (preg_match('#^/(bin|lib|lib64|sbin)/#', $part, $top) && is_link('/' . $top[1]) && str_starts_with($real, '/usr/')) continue; // shown by the sandbox's own link
             array_push($a, '--ro-bind', $part, $part);
         }
         array_push($a, '--chdir', $cwd, '--clearenv');

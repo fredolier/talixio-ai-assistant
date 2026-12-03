@@ -246,6 +246,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from 1.72.12: why the rag check fails with sqlite-vec (CI shows the detail); on a fleet host with Ubuntu 24.04+,
   `install-stack.sh` does not allow bubblewrap's user namespaces the way `install.sh` does: check whether a sandbox-on
   assistant's sandbox starts there.
+- Done 1.72.13: local connectors and their installs run in the sandbox on usr-merged systems (Debian trixie); the rag
+  check's tie; the CI test image (git, jq); FrankenPHP speaks HTTP/1.1 only.
+- Left from 1.72.13: why "agent files: a file over the limit is refused" fails on FrankenPHP (the next CI run shows the
+  detail); the per-server log check allows 3 lines and FrankenPHP still logs 3 at start and stop ("admin endpoint
+  disabled", "$HOME is empty" in the test, "exiting"): decide whether the admin page should filter them.
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

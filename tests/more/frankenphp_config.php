@@ -27,6 +27,10 @@ check('frankenphp: every request goes to web/router.php, and only it runs', (boo
     && !preg_match('/\b(file_server|php_server|php_fastcgi|reverse_proxy)\b/', $caddy));
 check('frankenphp: no access log, errors to the container output', !preg_match('/^\s*log\s*\{/m', $caddy) && (bool)preg_match('/log default\s*\{[^}]*output stderr[^}]*level WARN/s', $caddy));
 
+// 1.72.13: the CI run on FrankenPHP showed "HTTP/2 skipped because it requires TLS" and the same for HTTP/3 at each start,
+// in the log the admin page shows. TLS is the Caddy in front's; this server speaks HTTP/1.1, as php -S does.
+check('frankenphp: HTTP/1.1 only, so no warning about HTTP/2 or HTTP/3 at each start', (bool)preg_match('/^\s*servers\s*\{\s*protocols h1\s*\}/m', $caddy));
+
 // the launcher, with stand-ins for php and frankenphp that record how they were started
 $bin = "$d/bin"; @mkdir($bin);
 foreach (['php', 'frankenphp'] as $b) {

@@ -723,7 +723,7 @@ if (!@fsockopen('127.0.0.1', $tport)) { // openssl built in: no extension line n
     wait_port($tport);
 }
 $webB = web_app($db, ['TALIXIO_WEB_PASSWORD' => 'second-long-password', 'TALIXIO_BASE_PATH' => '/t', 'TALIXIO_PUBLIC_URL' => 'https://talixio.acme.example/t',
-    'PHP_INI_SCAN_DIR' => (getenv('PHP_INI_SCAN_DIR') ?: '/etc/php/8.3/cli/conf.d') . ":$db/ini"]);
+    'PHP_INI_SCAN_DIR' => (getenv('PHP_INI_SCAN_DIR') ?: PHP_CONFIG_FILE_SCAN_DIR) . ":$db/ini"]); // 1.72.13: was /etc/php/8.3/…, which PHP 8.4 (the image) lacks
 $r = $webB('/api/login', ['password' => 'second-long-password'], 'b');
 $ck = (string)@file_get_contents("$db/ck-b");
 // the cookie is for /t/ over https only; this test server answers plain http at the root, so hand it back that way

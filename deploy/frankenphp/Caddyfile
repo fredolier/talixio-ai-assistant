@@ -14,6 +14,11 @@
 	skip_install_trust
 	# no trusted_proxies: REMOTE_ADDR stays the address that connected, and Auth::clientIp() walks X-Forwarded-For
 	# itself, from the proxies Talixio trusts (TALIXIO_TRUSTED_PROXIES)
+	# HTTP/1.1 only, as php -S: TLS (and HTTP/2, HTTP/3) is the Caddy in front's; without this, each start warns that
+	# HTTP/2 and HTTP/3 are skipped, in the log the admin page shows
+	servers {
+		protocols h1
+	}
 	log default {
 		output stderr
 		format console
