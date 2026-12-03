@@ -58,6 +58,22 @@ if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; t
   systemctl enable -q --now docker
 fi
 
+# the sandbox (admin page → an assistant → Sandbox): its bubblewrap makes user namespaces, which Ubuntu 24.04 and later
+# refuse to a program without an AppArmor profile. The same profile as install.sh, only on such a host; the setting
+# itself is never changed (a host without it, such as Debian, is left as it is)
+if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null)" = 1 ] && ! grep -rqs 'bwrap' /etc/apparmor.d/ 2>/dev/null; then
+  say "Allowing the sandbox's bubblewrap to create user namespaces (AppArmor)"
+  cat > /etc/apparmor.d/talixio-bwrap <<'AA'
+abi <abi/4.0>,
+include <tunables/global>
+profile talixio-bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+  include if exists <local/talixio-bwrap>
+}
+AA
+  apparmor_parser -r /etc/apparmor.d/talixio-bwrap || echo "    AppArmor did not load the profile: the sandbox may not start (the admin page says so)" >&2
+fi
+
 ENV="$STACK/.env"
 if [ ! -f "$ENV" ]; then
   [ -n "$DOMAIN" ] || { echo "First run: give --domain (and --email)." >&2; exit 2; }

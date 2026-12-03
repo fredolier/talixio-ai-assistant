@@ -631,7 +631,7 @@ final class Fleet
     {
         $s = $this->state(); $out = [];
         foreach ($s['instances'] as $id => $i) {
-            $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s['settings']), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null,
+            $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s['settings']), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null, 'sandbox_works' => null,
                 'web_server' => self::webServer($i), 'web_server_running' => null,
                 'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
@@ -643,6 +643,7 @@ final class Fleet
                 $row['web_server_running'] = in_array('TALIXIO_WEB_SERVER=frankenphp', (array)($c['Config']['Env'] ?? []), true) ? 'frankenphp' : 'php';
                 $row['started'] = $c['State']['StartedAt'] ?? null;
                 $row += self::healthOf($c);
+                if ($row['state'] === 'running' && $row['sandbox_running']) $row['sandbox_works'] = $this->sandboxWorks($id, (string)($c['State']['StartedAt'] ?? ''));
                 if ($row['state'] === 'running') {
                     [, $st] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/stats', null, ['stream' => 'false', 'one-shot' => 'true'], 10);
                     if (is_array($st) && isset($st['memory_stats']['usage'])) $row['mem_used_mb'] = (int)round(($st['memory_stats']['usage'] - ($st['memory_stats']['stats']['inactive_file'] ?? 0)) / 1048576);
@@ -652,6 +653,27 @@ final class Fleet
             $out[] = $row;
         }
         return $out;
+    }
+
+    /**
+     * Whether bubblewrap can make its sandbox in this assistant's container (1.72.23): a host that restricts unprivileged user
+     * namespaces (Ubuntu 24.04 and later) refuses it without the AppArmor profile install-stack.sh installs. Tried once per
+     * start of the container (the answer is kept with its start time); null when it cannot be told (no bubblewrap in the image,
+     * Docker not answering).
+     */
+    private function sandboxWorks(string $id, string $started): ?bool
+    {
+        $file = "$this->stateDir/sandbox-probe.json";
+        $seen = json_decode((string)@file_get_contents($file), true) ?: [];
+        if ($started !== '' && ($seen[$id]['started'] ?? null) === $started) return $seen[$id]['works'];
+        try {
+            [$code] = $this->exec($this->containerName($id), ['bwrap', '--ro-bind', '/usr', '/usr', '--symlink', 'usr/bin', '/bin', '--symlink', 'usr/lib', '/lib',
+                '--proc', '/proc', '--dev', '/dev', '--unshare-all', '--die-with-parent', '/bin/true'], 20);
+        } catch (\Throwable) { return null; }
+        $works = in_array($code, [126, 127, -1], true) ? null : $code === 0; // 126/127: no bubblewrap to run
+        $seen[$id] = ['started' => $started, 'works' => $works];
+        try { JsonFile::write($file, $seen); } catch (\Throwable) {} // only a cache: tried again next time
+        return $works;
     }
 
     /** When the person last used their assistant: the last request that came through Caddy (not the health checks). */

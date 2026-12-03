@@ -57,6 +57,11 @@ Actions → *Sandbox…*.
   Remote connectors (an address) and the browser still work.
 - The change applies when the assistant is made again: Actions → *Rebuild the container*, or the next
   update. Its row says *applies when rebuilt* until then.
+- Ubuntu 24.04 and later refuse the sandbox's user namespaces to a program without an AppArmor profile.
+  Since 1.72.23, `install-stack.sh` installs one for bubblewrap on such a server (the same as `install.sh`); it never
+  changes the server's setting, and does nothing on a server without it (Debian). An assistant whose sandbox still
+  cannot start says *the sandbox cannot start on this server* on its row: run `install-stack.sh` once, then rebuild
+  its container.
 
 Assistants that existed before version 1.70.0 kept what the old server-wide AppArmor setting gave them
 (on, unless you had turned it off). If you had turned it off, turn the sandbox on for the assistants that use the

@@ -1205,6 +1205,8 @@ window.I18N.fr = {
 "sandbox on": "bac à sable activé",
 "sandbox off": "bac à sable désactivé",
 "applies when rebuilt": "s'applique à la reconstruction",
+"the sandbox cannot start on this server": "le bac à sable ne peut pas démarrer sur ce serveur",
+"run install-stack.sh once": "lancez install-stack.sh une fois",
 "Sandbox on for this assistant": "Bac à sable activé pour cet assistant",
 "Web server of {id}": "Serveur web de {id}",
 "web server: FrankenPHP": "serveur web : FrankenPHP",

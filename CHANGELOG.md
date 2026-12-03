@@ -3,6 +3,34 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.23 (2026-12-03)
+
+Item 3 of the assessor's night plan: on Ubuntu 24.04 and later (`kernel.apparmor_restrict_unprivileged_userns=1`), the
+kernel refuses user namespaces to a program without an AppArmor profile, so the sandbox's bubblewrap cannot start. Since
+the sandboxed shell came, `install.sh` installs a profile for it; `install-stack.sh` (Docker) did not, and nothing said
+why the shell failed.
+
+- **What changed:**
+  - `deploy/docker/install-stack.sh` installs the same profile as `install.sh` (`/etc/apparmor.d/talixio-bwrap`, then
+    `apparmor_parser -r`), under the same condition: the host restricts user namespaces and has no profile for
+    bubblewrap yet. The setting itself is never changed; a host without it (Debian) is left as it is. A profile AppArmor
+    does not load is reported, and the install goes on.
+  - The admin page: for an assistant whose container has the sandbox, the agent tries bubblewrap in the container once
+    per start (`Fleet::list`, the answer kept with the start time in `sandbox-probe.json`). When it cannot start, the
+    row says *the sandbox cannot start on this server (run install-stack.sh once)*. No bubblewrap in the image counts as
+    unknown, not as failing.
+  - FAQ (*Several people on one server*, both languages): the paragraph on this.
+- **Tested:** `tests/more/stack_apparmor.php` compares the profile with `install.sh`'s, checks the script never writes
+  the setting, and runs the block with the host's files in a test folder: the profile written and loaded on a
+  restricting host; nothing done on a host that does not restrict, one without the setting, or one that already has a
+  bubblewrap profile. `tests/more/fleet.php`: a failing probe (exit 1) is reported, it runs once per start, again
+  after a restart, and exit 127 is unknown. These checks failed before the change (the block was missing; the list
+  had no `sandbox_works`). Both suites pass here.
+- **Not tried:** a real Ubuntu 24.04 host. In particular, whether the host's profile attaches to `/usr/bin/bwrap` run
+  inside a container started with `apparmor=unconfined` is not verified; the row's warning is there to say so if it
+  does not.
+- **CI:** 1.72.21 passed on both jobs (php and FrankenPHP).
+
 ## 1.72.22 (2026-12-03)
 
 Item 2 of the assessor's night plan: the request bodies still read whole into memory are read up to a limit, the

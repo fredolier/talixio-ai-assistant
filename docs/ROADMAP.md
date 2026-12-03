@@ -260,6 +260,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   check report is read up to 1 MB and kept as before (its first 40,000 characters).
 - Left from 1.72.22: Caddy's request_body still caps a WebDAV PUT at 510 MB where php -S does not; the agent hook and
   listener say nothing when an event or a report gets 413 (they go on, as on any refusal).
+- Done 1.72.23: install-stack.sh installs install.sh's bubblewrap AppArmor profile on a host that restricts user namespaces
+  (the setting is never changed; Debian untouched); the admin page tries bubblewrap once per start of a sandboxed container
+  and says on its row when the sandbox cannot start.
+- Left from 1.72.23: whether the host profile attaches to bubblewrap run inside a container started with apparmor=unconfined
+  is not tried on a real Ubuntu 24.04 host (the row's warning says if it does not); the admin warning does not yet suggest
+  the fix itself beyond running install-stack.sh.
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 
