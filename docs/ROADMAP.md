@@ -238,6 +238,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done 1.72.9: the per-assistant web server switch (admin page, Actions → Web server…; fleet.json `web_server`, read by
   Fleet::spec; php by default, the same container as before).
 - Left from 1.72.9: an assistant of the owner's run on FrankenPHP for one version (the condition for step 2).
+- Done 1.72.10: the image build skips usr-merge "diversion" lines when it looks up FrankenPHP's library packages (the
+  first CI run stopped there).
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

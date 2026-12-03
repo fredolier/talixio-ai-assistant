@@ -95,3 +95,27 @@ foreach (['/app.js', '/icon.svg', '/manifest.json', '/app.css', '/i18n/fr.js'] a
 $raw = (string)file_get_contents("$root/web/public/app.html");
 check('frankenphp: never the raw app.html: it goes through Web::handle', $route('/app.html') !== $raw);
 check('frankenphp: nothing outside web/public with ..', !str_contains($route('/../src/App.php'), 'namespace Talixio') && !str_contains($route('/../router.php'), 'Front controller'));
+
+// 1.72.10: the build looks up which Debian package owns each of FrankenPHP's libraries. On trixie, `dpkg -S` on a path
+// that usr-merge diverted (/lib/…/libreadline.so.8) exits 0 and prints only "diversion by … from/to" lines: the first
+// CI build put "diversion by libreadline8t64 from" in packages.txt and apt-get stopped. Here the loop's own lines run with
+// a stand-in dpkg that answers like trixie's.
+$fake = "$d/dpkg-bin"; @mkdir($fake);
+file_put_contents("$fake/dpkg", "#!/bin/sh\ncase \"\$2\" in\n"
+    . "  /lib/x86_64-linux-gnu/libreadline.so.8) printf 'diversion by libreadline8t64 from: %s\\ndiversion by libreadline8t64 to: %s.usr-is-merged\\n' \"\$2\" \"\$2\"; exit 0 ;;\n"
+    . "  /usr/lib/x86_64-linux-gnu/libreadline.so.8) echo \"libreadline8t64:amd64: \$2\"; exit 0 ;;\n"
+    . "  /lib/x86_64-linux-gnu/libz.so.1) echo \"zlib1g:amd64: \$2\"; exit 0 ;;\n"
+    . "esac\necho \"dpkg-query: no path found matching pattern \$2\" >&2; exit 1\n");
+file_put_contents("$fake/readlink", "#!/bin/sh\necho \"\$2\"\n"); // the path as given: the test does not depend on this machine's /lib
+chmod("$fake/dpkg", 0755); chmod("$fake/readlink", 0755);
+$body = preg_match('#case "\$l" in /usr/local/\*\) continue ;; esac; \\\\\n(.*?)\n\s*done > /tmp/packages#s', $base, $m) ? str_replace("\\\n", "\n", $m[1]) : '';
+$owners = function (array $libs) use ($body, $fake) {
+    $p = proc_open(['/bin/sh', '-euc', 'for l in ' . implode(' ', $libs) . "; do\n$body\ndone"], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pp, null, ['PATH' => "$fake:/usr/bin:/bin"]);
+    $out = stream_get_contents($pp[1]); $err = stream_get_contents($pp[2]); $rc = proc_close($p);
+    return [$rc, array_values(array_filter(explode("\n", $out))), $err];
+};
+check('frankenphp: the library lookup is there', $body !== '');
+[$rc, $o, $e] = $owners(['/lib/x86_64-linux-gnu/libz.so.1', '/lib/x86_64-linux-gnu/libreadline.so.8']);
+check('frankenphp: a library diverted by usr-merge gives its package, not the words of the diversion', $rc === 0 && $o === ['zlib1g', 'libreadline8t64'], json_encode([$rc, $o, $e]));
+[$rc, , $e] = $owners(['/lib/x86_64-linux-gnu/libnone.so.1']);
+check('frankenphp: a library no package owns still stops the build', $rc !== 0 && str_contains($e, 'no Debian package owns /lib/x86_64-linux-gnu/libnone.so.1'), $e);

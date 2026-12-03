@@ -26,7 +26,8 @@ RUN set -eux; mkdir -p /out; \
 # whose content does not match), with the two extensions it lacks (gd, zip). Its files are copied next to the system PHP:
 # the frankenphp binary, libphp.so, its extensions (/usr/local/lib/php) and ini folder (/usr/local/etc/php), and its
 # PHP command line as /usr/local/lib/frankenphp/bin/php, off the PATH so `php` stays the system's. packages.txt lists
-# the Debian packages its libraries come from, installed below (both images are Debian trixie).
+# the Debian packages its libraries come from, installed below (both images are Debian trixie). `dpkg -S` on a path that
+# usr-merge diverted (/lib/…) prints only "diversion by …" lines: those are skipped and the next path is tried (1.72.10).
 FROM ${FRANKENPHP_IMAGE} AS frankenphp
 RUN set -eux; \
     install-php-extensions gd zip; \
@@ -38,9 +39,9 @@ RUN set -eux; \
     cp -a /usr/local/etc/php /out/usr/local/etc/; \
     for l in $(ldd /usr/local/bin/frankenphp /usr/local/bin/php /usr/local/lib/libphp.so /usr/local/lib/php/extensions/*/*.so | awk '/=> \//{print $3}' | sort -u); do \
       case "$l" in /usr/local/*) continue ;; esac; \
-      p="$(dpkg -S "$l" 2>/dev/null || dpkg -S "$(readlink -f "$l")" 2>/dev/null || dpkg -S "/usr$l" 2>/dev/null || true)"; \
+      p="$(for f in "$l" "$(readlink -f "$l")" "/usr$l"; do dpkg -S "$f" 2>/dev/null | grep -v '^diversion ' | head -1 | cut -d: -f1; done | head -1)"; \
       [ -n "$p" ] || { echo "FrankenPHP: no Debian package owns $l" >&2; exit 1; }; \
-      echo "$p" | head -1 | cut -d: -f1; \
+      echo "$p"; \
     done > /tmp/packages; sort -u /tmp/packages > /out/usr/local/lib/frankenphp/packages.txt; \
     test -s /out/usr/local/lib/frankenphp/packages.txt; cat /out/usr/local/lib/frankenphp/packages.txt
 

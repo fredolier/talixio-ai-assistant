@@ -3,6 +3,23 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.10 (2026-12-03)
+
+The image build stopped in CI, on both servers, before any test ran.
+
+- **Why:** the first run of `.github/workflows/tests.yml` (on 1.72.8) failed at `apt-get install`: "Unable to locate
+  package diversion", "by", "from". To list the Debian packages FrankenPHP's libraries need, the build asks `dpkg -S`
+  which package owns each library. On Debian trixie, for a path that usr-merge diverted
+  (`/lib/x86_64-linux-gnu/libreadline.so.8`), `dpkg -S` succeeds but prints only "diversion by libreadline8t64 from: …"
+  lines. The build took that line for a package name, and never tried the other paths. The FrankenPHP image build was
+  never run before CI (this session may not build it).
+- **What changed:** `deploy/docker/base.Dockerfile` skips the "diversion" lines and tries the library's path, its real
+  path, then `/usr` + its path, until one names a package. A library no package owns still stops the build.
+- **Tested:** `tests/more/frankenphp_config.php`, 3 more checks that run the build's own lookup lines with a stand-in
+  `dpkg` answering like trixie's: before the fix, the readline library came out as "diversion by libreadline8t64 from";
+  after, as `libreadline8t64`.
+- **Not tried:** the image build itself: CI builds it on the next push.
+
 ## 1.72.9 (2026-12-03)
 
 FrankenPHP step 1: the admin page moves one assistant at a time to FrankenPHP, and back. **The default does not
