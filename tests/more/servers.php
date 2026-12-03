@@ -157,6 +157,12 @@ foreach (['/api/login', '/api/chat', '/api/federation/push'] as $path) {
         [CURLOPT_UPLOAD => true, CURLOPT_CUSTOMREQUEST => 'POST', CURLOPT_INFILE => fopen($big, 'r'), CURLOPT_INFILESIZE => filesize($big), CURLOPT_TIMEOUT => 120]);
     check("servers ($server): 300 MB of JSON posted to $path is refused with 413", $c === 413, "$c " . substr($b, 0, 120));
 }
+// 1.72.18: a warning PHP raises while it reads a request (here: more form fields than max_input_vars) went into the body on
+// FrankenPHP, before the status: the answer turned into a 200 carrying the warning (CI, the agent file over the limit)
+[$c, , $b] = $req($l['port'], '/api/login', null, '', ['Content-Type: application/x-www-form-urlencoded'],
+    [CURLOPT_POST => true, CURLOPT_POSTFIELDS => http_build_query(array_fill_keys(array_map(fn($i) => "f$i", range(1, 1100)), 'x'))]);
+check("servers ($server): a warning while PHP reads the request stays out of the answer, and the status stands", $c !== 200
+    && is_array(json_decode($b, true)) && !preg_match('/Warning|<br/', $b), "$c " . substr($b, 0, 200));
 unlink($big);
 $req($l['port'], '/api/login', ['password' => 'pw'], $lj);
 [$c2] = $req($l['port'], '/api/settings', null, $lj);

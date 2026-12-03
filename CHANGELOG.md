@@ -3,6 +3,28 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.18 (2026-12-03)
+
+The cause of the FrankenPHP failure of "agent files: a file over the limit is refused", found from the detail 1.72.15
+added (CI run on 1.72.15), and fixed.
+
+- **Why:** the answer was `HTTP/1.1 200 OK`, `Content-Type: text/html`, with a body that began with PHP's own warning
+  ("PHP Request Startup: POST Content-Length of 25000001 bytes exceeds the limit of 8388608 bytes"), then the expected
+  `{"error":"file too large (25 MB at most)"}`. The log had "http_response_code(): Cannot set response code - headers
+  already sent" at `src/Web.php`. PHP raises that warning while it reads the request, before `web/router.php` runs
+  and turns `display_errors` off; FrankenPHP printed it into the answer, so the 413 could not be set. `php -S`, started
+  from the command line, writes such warnings to its log instead. Any warning raised while a request is read does the
+  same, from someone not signed in: more form fields than `max_input_vars` is another one.
+- **What changed (`deploy/frankenphp/Caddyfile`):** `php_ini display_errors 0`, `display_startup_errors 0` and
+  `log_errors 1`: PHP's warnings go to the log from the start of each request. `php -S` is unchanged.
+- **Tested:**
+  - `tests/more/frankenphp_config.php`: a new check for those three lines; it failed before the change.
+  - `tests/more/servers.php`: a new check posts 1,100 form fields to `/api/login` (PHP's limit is 1,000) and expects a
+    JSON answer without the warning, and not a 200. It passes on `php -S`, before and after (the warning was confirmed
+    in its log); on FrankenPHP it is the replay, for the next CI run.
+  - Both suites pass here, on `php -S`.
+- **Not tried:** FrankenPHP (not run in this session); the next CI run shows whether both checks pass there.
+
 ## 1.72.17 (2026-12-03)
 
 The agent hook's `send` mode no longer reports a send that did not happen, at the assessor's request.

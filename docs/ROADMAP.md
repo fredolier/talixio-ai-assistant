@@ -248,11 +248,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   assistant's sandbox starts there.
 - Done 1.72.13: local connectors and their installs run in the sandbox on usr-merged systems (Debian trixie); the rag
   check's tie; the CI test image (git, jq); FrankenPHP speaks HTTP/1.1 only.
-- Left from 1.72.13 and 1.72.15: why, on FrankenPHP, a file over the agent limit gets a 200 without a name instead of
-  a 413, and why the pii flow's rendered view once showed nothing in 6 s (the next CI run shows the detail of both); the per-server log check allows 3 lines and FrankenPHP still logs 3 at start and stop ("admin endpoint
+- Left from 1.72.13 and 1.72.15: why the pii flow's rendered view once showed nothing in 6 s on FrankenPHP (it passed
+  in the 1.72.14 and 1.72.15 runs; the detail shows if it comes back); the per-server log check allows 3 lines and FrankenPHP still logs 3 at start and stop ("admin endpoint
   disabled", "$HOME is empty" in the test, "exiting"): decide whether the admin page should filter them.
 - Done 1.72.14: the sandbox judges command-line files by their real path alone; the rag check names the right chunk;
   the browser flow's route race (Playwright's unroute does not wait for a handler in flight).
+- Done 1.72.16 to 1.72.18: the FrankenPHP 200 in place of a 413 (PHP's warnings printed before the status: the
+  Caddyfile turns display_errors off from the start of each request); the agent hook fails on a 200 that names no file.
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

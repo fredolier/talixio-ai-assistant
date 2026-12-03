@@ -35,6 +35,12 @@
 		php_ini max_execution_time 0
 		php_ini output_buffering 0
 		php_ini expose_php 0
+		# 1.72.18: PHP's warnings go to the log, never into an answer. web/router.php says so too, but only once it runs: a
+		# warning raised while PHP reads the request (a body over post_max_size, too many form fields) came before, and was
+		# printed ahead of the status, turning a 413 into a 200 (php -S's command line writes them to its log)
+		php_ini display_errors 0
+		php_ini display_startup_errors 0
+		php_ini log_errors 1
 	}
 }
 

@@ -23,6 +23,10 @@ check('frankenphp: request bodies up to 510 MB', (bool)preg_match('/request_body
 preg_match_all('/-d ([a-z_.]+)=(\S+)/', (string)file_get_contents($launcher), $dm, PREG_SET_ORDER);
 $missing = array_filter($dm, fn($x) => !preg_match('/php_ini ' . preg_quote($x[1], '/') . ' ' . preg_quote($x[2], '/') . '\s*$/m', $caddy));
 check('frankenphp: the php.ini values are the -d flags php -S gets', count($dm) >= 6 && $missing === [], json_encode(array_column($missing, 0)));
+// 1.72.18: web/router.php turns display_errors off, but only once it runs: a warning PHP raises while it reads the
+// request (a body over post_max_size, too many form fields) came first and was printed into the answer, before its status
+check('frankenphp: PHP never prints its warnings into an answer, from the start of a request', (bool)preg_match('/^\s*php_ini display_errors 0\s*$/m', $caddy)
+    && (bool)preg_match('/^\s*php_ini display_startup_errors 0\s*$/m', $caddy) && (bool)preg_match('/^\s*php_ini log_errors 1\s*$/m', $caddy));
 check('frankenphp: every request goes to web/router.php, and only it runs', (bool)preg_match('#root \* \{\$TALIXIO_ROOT:/opt/talixio\}/web\s*\n\s*rewrite \* /router\.php\?\{query\}\s*\n\s*php\s*\n#', $caddy)
     && !preg_match('/\b(file_server|php_server|php_fastcgi|reverse_proxy)\b/', $caddy));
 check('frankenphp: no access log, errors to the container output', !preg_match('/^\s*log\s*\{/m', $caddy) && (bool)preg_match('/log default\s*\{[^}]*output stderr[^}]*level WARN/s', $caddy));
