@@ -64,6 +64,16 @@ servent du shell ou des connecteurs locaux : avant 1.70.0, ils gardaient le prof
 suffit au bac à sable sur un serveur sans AppArmor, et leur shell marchait ; il est refusé maintenant. Toutes les capacités restent retirées, sans nouveaux
 privilèges, avec un système en lecture seule et un utilisateur sans privilèges, bac à sable activé ou non.
 
+## Le serveur web, assistant par assistant
+Depuis 1.72.9, chaque assistant peut être servi par FrankenPHP au lieu de `php -S`, un assistant à la
+fois : Actions → *Serveur web…*, puis cochez *FrankenPHP pour cet assistant*.
+- **php -S** (par défaut, et le réglage de tout assistant créé avant 1.72.9) : rien ne change.
+- **FrankenPHP** : la même image, les mêmes limites et protections ; seul le serveur web change.
+- Le changement s'applique quand l'assistant est recréé : *Reconstruire le conteneur*, ou la prochaine
+  mise à jour. D'ici là, sa ligne indique *s'applique à la reconstruction*.
+- Pour revenir : décochez, puis reconstruisez le conteneur. La personne ne peut pas le changer depuis
+  son propre assistant.
+
 ## Plusieurs assistants pour une personne, une seule connexion
 Une personne peut avoir plusieurs assistants : un pour le travail et un privé, par exemple, chacun
 avec ses données, ses clés et son fournisseur. Talixio a alors deux niveaux : l'**assistant** (un

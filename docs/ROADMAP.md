@@ -234,7 +234,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done 1.72.8: GitHub Actions runs both suites against both servers (.github/workflows/tests.yml); the delegated Claude
   Code session and `talixio signal` get the keys saved in the app; FrankenPHP adopted (decision recorded, step 2 waits).
 - Left from 1.72.8: the CI's first results on FrankenPHP; caching the dependencies image build in CI; the frankenphp
-  job made required (owner); the per-assistant switch (1.72.9); step 2 once its conditions are met.
+  job made required (owner); step 2 once its conditions are met.
+- Done 1.72.9: the per-assistant web server switch (admin page, Actions → Web server…; fleet.json `web_server`, read by
+  Fleet::spec; php by default, the same container as before).
+- Left from 1.72.9: an assistant of the owner's run on FrankenPHP for one version (the condition for step 2).
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

@@ -3,6 +3,33 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.9 (2026-12-03)
+
+FrankenPHP step 1: the admin page moves one assistant at a time to FrankenPHP, and back. **The default does not
+change:** every assistant stays on `php -S` until the admin moves it.
+
+- **Why:** step 2 waits for the owner's assistants to run one version on FrankenPHP without a regression. Until now the
+  only way was the whole server (`TALIXIO_WEB_SERVER`); this lets the owner try it on one assistant first.
+- **What changed:**
+  - Admin page, Actions → *Web server…*: a checkbox *FrankenPHP for this assistant*. Modelled on the 1.70.0 sandbox:
+    `fleet.json` stores `web_server` (`php` or `frankenphp`) for each assistant, the fleet agent's new
+    `POST /instances/<id>/web-server` sets it (anything else is refused), and the admin log records it.
+  - `Fleet::spec` only reads it: `frankenphp` adds `TALIXIO_WEB_SERVER=frankenphp` to the container's environment;
+    `php`, a missing setting or an unknown value add nothing. So an assistant on php keeps its container exactly as it
+    was: the upgrade rebuilds no one.
+  - Like the sandbox, the change applies when the container is made again (*Rebuild the container*, or the next
+    update). The row says *web server: FrankenPHP*, and *applies when rebuilt* while the running container differs.
+  - New, adopted and transferred assistants start on `php`. The person cannot change it: it is in the container's
+    environment, not in their Settings.
+  - FAQ (*Several people on one server*, both languages): a new section, *The web server, assistant by assistant*.
+- **Tested:** `tests/more/web_server_switch.php`, 21 checks: the spec with each value (and the same spec hash for php
+  and no setting), the setter's checks, new assistants, the list, the agent and admin routes, the admin page and the
+  FAQ. Before the change, 13 failed.
+  `tests/more/sandbox.php` is adapted: its route pattern now allows `web-server` after `sandbox` in the action list,
+  and the admin page's passthrough list may name `server` after `on`.
+- **Not tried:** a real assistant rebuilt on FrankenPHP: this session does not run FrankenPHP (that is the CI's job,
+  `.github/workflows/tests.yml`, and the owner's trial).
+
 ## 1.72.8 (2026-12-03)
 
 FrankenPHP step 1c, continued: GitHub Actions runs both suites against both web servers, and the check of every

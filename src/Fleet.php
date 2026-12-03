@@ -206,6 +206,9 @@ final class Fleet
         $secOpt = ['no-new-privileges'];
         if ($sandbox) array_push($secOpt, 'seccomp=' . (string)file_get_contents(dirname(__DIR__) . '/deploy/docker/seccomp-sandbox.json'), 'apparmor=unconfined');
         else $env[] = 'TALIXIO_SANDBOX=off'; // the shell and local connectors say to ask the admin, instead of failing
+        // The web server (1.72.9, FrankenPHP step 1): php -S unless the admin moved this assistant to FrankenPHP. php adds
+        // nothing, so an assistant on php keeps the container it had (same spec, no rebuild on upgrade).
+        if (self::webServer($i) === 'frankenphp') $env[] = 'TALIXIO_WEB_SERVER=frankenphp';
         $spec = [
             'Image' => $image ?? $s['image']['current'],
             'Hostname' => $id,
@@ -364,7 +367,7 @@ final class Fleet
             if (isset($s['instances'][$id])) throw new \InvalidArgumentException("\"$id\" already exists.");
             $s['secret_root'] ??= bin2hex(random_bytes(32));
             $s['instances'][$id] = ['name' => mb_substr(trim($name), 0, 80), 'email' => mb_substr(trim($email), 0, 200), 'memory_mb' => $memoryMb ?? $s['settings']['memory_mb'],
-                'cpus' => $cpus ?? $s['settings']['cpus'], 'created' => time(), 'password_hash' => $hash, 'reset' => '', 'timezone' => 'Europe/Paris', 'sandbox' => false];
+                'cpus' => $cpus ?? $s['settings']['cpus'], 'created' => time(), 'password_hash' => $hash, 'reset' => '', 'timezone' => 'Europe/Paris', 'sandbox' => false, 'web_server' => 'php'];
             return $s;
         });
         try { $this->createAndStart($id, $s); }
@@ -380,7 +383,7 @@ final class Fleet
         $s = $this->mutate(function (array &$s) use ($id, $name) {
             $s['secret_root'] ??= bin2hex(random_bytes(32));
             $s['instances'][$id] = ($s['instances'][$id] ?? []) + ['name' => $name, 'email' => '', 'memory_mb' => $s['settings']['memory_mb'], 'cpus' => $s['settings']['cpus'],
-                'created' => time(), 'password_hash' => '', 'reset' => '', 'timezone' => 'Europe/Paris', 'sandbox' => false];
+                'created' => time(), 'password_hash' => '', 'reset' => '', 'timezone' => 'Europe/Paris', 'sandbox' => false, 'web_server' => 'php'];
             return $s;
         });
         $this->removeContainer($id);
@@ -400,7 +403,7 @@ final class Fleet
         $s = $this->mutate(function (array &$s) use ($id, $name) {
             $s['secret_root'] ??= bin2hex(random_bytes(32));
             $s['instances'][$id] = ($s['instances'][$id] ?? []) + ['name' => mb_substr(trim($name), 0, 80), 'email' => '', 'memory_mb' => $s['settings']['memory_mb'], 'cpus' => $s['settings']['cpus'],
-                'created' => time(), 'password_hash' => '', 'reset' => '', 'timezone' => 'Europe/Paris', 'sandbox' => false];
+                'created' => time(), 'password_hash' => '', 'reset' => '', 'timezone' => 'Europe/Paris', 'sandbox' => false, 'web_server' => 'php'];
             return $s;
         });
         $progress('stopping', "Stopping {$id}…");
@@ -481,6 +484,22 @@ final class Fleet
     public function setSandbox(string $id, bool $on): void
     {
         $this->mutate(function (array &$s) use ($id, $on) { self::has($s, $id); $s['instances'][$id]['sandbox'] = $on; });
+    }
+
+    /**
+     * The web server of one assistant: php (php -S) or frankenphp (1.72.9). Stored only, like the sandbox: it applies when
+     * its container is made again. The assistant itself cannot change it (it is in the container's environment).
+     */
+    public function setWebServer(string $id, string $server): void
+    {
+        if (!in_array($server, ['php', 'frankenphp'], true)) throw new \RuntimeException('The web server is php or frankenphp.');
+        $this->mutate(function (array &$s) use ($id, $server) { self::has($s, $id); $s['instances'][$id]['web_server'] = $server; });
+    }
+
+    /** What fleet.json says, read safely: anything but frankenphp (missing, old, unknown) is php. */
+    private static function webServer(array $i): string
+    {
+        return ($i['web_server'] ?? 'php') === 'frankenphp' ? 'frankenphp' : 'php';
     }
 
     /** A new name or email; its container and its linked assistants' are made again (they carry the name). */
@@ -613,6 +632,7 @@ final class Fleet
         $s = $this->state(); $out = [];
         foreach ($s['instances'] as $id => $i) {
             $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s['settings']), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null,
+                'web_server' => self::webServer($i), 'web_server_running' => null,
                 'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
             if ($code === 200) {
@@ -620,6 +640,7 @@ final class Fleet
                 $row['health'] = $c['State']['Health']['Status'] ?? '';
                 $row['image'] = $c['Config']['Image'] ?? '';
                 $row['sandbox_running'] = in_array('apparmor=unconfined', (array)($c['HostConfig']['SecurityOpt'] ?? []), true); // what the container has now
+                $row['web_server_running'] = in_array('TALIXIO_WEB_SERVER=frankenphp', (array)($c['Config']['Env'] ?? []), true) ? 'frankenphp' : 'php';
                 $row['started'] = $c['State']['StartedAt'] ?? null;
                 $row += self::healthOf($c);
                 if ($row['state'] === 'running') {

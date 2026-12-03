@@ -64,6 +64,16 @@ shell or local connectors: before 1.70.0 they still had the seccomp profile and 
 the sandbox on a server without AppArmor, so their shell worked; it is refused now. Every capability stays dropped, with no new privileges, a read-only
 system and an unprivileged user, whether the sandbox is on or off.
 
+## The web server, assistant by assistant
+Since 1.72.9, each assistant can be served by FrankenPHP instead of `php -S`, one assistant at a time:
+Actions → *Web server…*, then tick *FrankenPHP for this assistant*.
+- **php -S** (the default, and the setting of every assistant made before 1.72.9): nothing changes.
+- **FrankenPHP**: the same image, the same limits and protections; only the web server differs.
+- The change applies when the assistant is made again: *Rebuild the container*, or the next update.
+  Until then, its row says *applies when rebuilt*.
+- The way back: untick it, then rebuild the container. The person cannot change it from their own
+  assistant.
+
 ## Several assistants for one person, one sign-in
 A person can have more than one assistant: a work one and a private one, for example, each with its
 own data, keys and provider. Talixio then has two levels: the **assistant** (a separate container,

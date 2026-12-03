@@ -84,8 +84,8 @@ foreach ($keep as $k => $v) $v === false ? putenv($k) : putenv("$k=$v");
 $agent = (string)file_get_contents("$root/deploy/docker/agent.php");
 $aw = (string)file_get_contents("$root/src/AdminWeb.php");
 $js = (string)file_get_contents("$root/web/admin/admin.js");
-check('sandbox: the agent and the admin page have a per-assistant sandbox action', (bool)preg_match('/\|rename\|remove\|sandbox\)\$#/', $agent) && str_contains($agent, "'sandbox' => \$fleet->setSandbox(\$id, !empty(\$b['on']))")
-    && (bool)preg_match('/\|rename\|remove\|sandbox\)\$#/', $aw) && str_contains($aw, "'email', 'on']"));
+check('sandbox: the agent and the admin page have a per-assistant sandbox action', (bool)preg_match('/\|rename\|remove\|sandbox(\|web-server)?\)\$#/', $agent) && str_contains($agent, "'sandbox' => \$fleet->setSandbox(\$id, !empty(\$b['on']))")
+    && (bool)preg_match('/\|rename\|remove\|sandbox(\|web-server)?\)\$#/', $aw) && str_contains($aw, "'email', 'on'"));
 check('sandbox: the admin page says what it allows, what it costs, and when it applies',
     str_contains($js, 'value="sandbox"') && str_contains($js, 'the sandboxed shell and local connectors') && str_contains($js, 'weaker kernel boundary') && str_contains($js, 'when the assistant is made again'));
 check('sandbox: the global AppArmor checkbox is gone from the settings', !str_contains((string)file_get_contents("$root/web/admin/admin.html"), 'st-apparmor') && !str_contains($js, 'apparmor_unconfined'));
