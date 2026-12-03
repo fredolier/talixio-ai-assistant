@@ -1087,7 +1087,8 @@ const flows = {
     const wp = k.projects.find(p => p.title === 'webshop');
     check('agent knowledge: Stop learning turns it off and forgets what was learned', wp && wp.exclude === true && !k.decisions.some(d => d.project === wp.key), JSON.stringify(wp));
     await page.click('#ab-know .ab-kproj:has-text("webshop") [data-kact=exclude]');
-    await page.waitForSelector('#ab-know .ab-kproj:not(.off)', { timeout: 6000 });
+    // 1.72.20: the webshop row itself (any other project's row is not off either: the wait returned before the click had acted)
+    await page.waitForSelector('#ab-know .ab-kproj:not(.off):has-text("webshop")', { timeout: 6000 });
     check('agent knowledge: Learn again turns it back on', (await api(page, 'api/agents/knowledge')).projects.find(p => p.title === 'webshop')?.exclude === false);
     await page.click('#ab-know-btn');
   },

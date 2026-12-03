@@ -3,6 +3,17 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.20 (2026-12-03)
+
+A browser check that raced, found by the CI run on 1.72.17 (`php -S` job: 1 failed, 365 passed).
+
+- **Why:** "agent knowledge: Learn again turns it back on" clicked Learn again on the webshop project, then waited for
+  any project row that is not off. Another project's row already matched (counted here: 1 while webshop was off), so the
+  wait returned at once and the check read the list before the click had acted.
+- **What changed (test only, `tests/browser/flows.mjs`):** the wait names the webshop row. The check is unchanged.
+- **Tested:** both suites pass here. The race was not reproduced here; the count above shows why the old wait could not
+  wait.
+
 ## 1.72.19 (2026-12-03)
 
 Two checks that Talixio's own log lines reach the server's log on each web server, at the assessor's request: the
