@@ -3,6 +3,22 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.15 (2026-12-03)
+
+The CI run on 1.72.13: the `php -S` job passed (both suites). The FrankenPHP job failed one check in each suite. Neither
+cause is found yet, and FrankenPHP cannot run in this session; both checks now say more when they fail. Neither check
+is changed otherwise.
+
+- **"agent files: a file over the limit is refused"** (PHP suite): with the detail added in 1.72.13, the send of a file
+  1 byte over 25 MB exited 0 and printed "Sent to Talixio: , in .": the server answered 200 without a file name, and
+  kept nothing (1 file, as before). With `php -S` the answer is a 413 with the error. On failure, the check now sends
+  the file again with curl keeping the answer's status line, headers and body, and adds the server log's last lines.
+- **"pii: … frame.waitForFunction: Timeout 6000ms exceeded"** (browser suite, 363 passed): the rendered view never
+  showed the document's text within 6 s. It passed on FrankenPHP in the 1.72.10 run, and here, even with every API
+  answer slowed by 1.5 s. On failure, the error now says whether the frame was replaced, and what the frame waited on
+  and the current one show.
+- **Tested:** both suites pass here; both diagnostics were checked by making each check fail on purpose (then put back).
+
 ## 1.72.14 (2026-12-03)
 
 Three points of 1.72.13 made firmer after the assessor's review, before its CI run ended.

@@ -1641,8 +1641,16 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     const seen = await page.textContent('#pii-model-text');
     check('pii: "As the model sees it" shows markers instead of the name and the address', /PERSON_\d+/.test(seen) && !seen.includes('Quillard') && !seen.includes('bq.flow@'));
     // 1.66.0: "Mask the selection" from the rendered view (a sandboxed frame: its one allowed script says what is selected)
+    await page.evaluate(() => { window.__tlxFrame = document.querySelector('#viewer-frame'); });
     const frame = await (await page.$('#viewer-frame')).contentFrame();
-    await frame.waitForFunction(() => document.body.textContent.includes('demain'), null, { timeout: 6000 });
+    // 1.72.14: this wait timed out once on FrankenPHP in CI (passed in 1.72.10, not reproduced here, even with the API
+    // slowed by 1.5 s); the error now says whether the frame was replaced and what each one shows
+    await frame.waitForFunction(() => document.body.textContent.includes('demain'), null, { timeout: 6000 }).catch(async e => {
+      const same = await page.evaluate(() => window.__tlxFrame === document.querySelector('#viewer-frame'));
+      const body = f => f ? f.evaluate(() => document.body?.textContent || '(no body)').then(x => x.slice(0, 120), x => String(x).split('\n')[0]) : '(none)';
+      const now = await (await page.$('#viewer-frame'))?.contentFrame();
+      throw new Error(`${e.message.split('\n')[0]} [same frame element: ${same}; detached: ${frame.isDetached()}; it shows: ${await body(frame)}; the frame now shows: ${await body(now)}]`);
+    });
     const at = await frame.evaluate(() => { let n; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       while ((n = w.nextNode())) { const i = n.data.indexOf('demain'); if (i >= 0) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 6); const b = r.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; } } });
     const fb = await (await page.$('#viewer-frame')).boundingBox();

@@ -248,8 +248,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   assistant's sandbox starts there.
 - Done 1.72.13: local connectors and their installs run in the sandbox on usr-merged systems (Debian trixie); the rag
   check's tie; the CI test image (git, jq); FrankenPHP speaks HTTP/1.1 only.
-- Left from 1.72.13: why "agent files: a file over the limit is refused" fails on FrankenPHP (the next CI run shows the
-  detail); the per-server log check allows 3 lines and FrankenPHP still logs 3 at start and stop ("admin endpoint
+- Left from 1.72.13 and 1.72.15: why, on FrankenPHP, a file over the agent limit gets a 200 without a name instead of
+  a 413, and why the pii flow's rendered view once showed nothing in 6 s (the next CI run shows the detail of both); the per-server log check allows 3 lines and FrankenPHP still logs 3 at start and stop ("admin endpoint
   disabled", "$HOME is empty" in the test, "exiting"): decide whether the admin page should filter them.
 - Done 1.72.14: the sandbox judges command-line files by their real path alone; the rag check names the right chunk;
   the browser flow's route race (Playwright's unroute does not wait for a handler in flight).
