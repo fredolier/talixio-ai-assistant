@@ -27,6 +27,9 @@ sudo install -m 755 /tmp/frankenphp /usr/local/bin/frankenphp
 ```
 On an ARM server: `frankenphp-linux-aarch64`, checksum
 `8b9c6be633f7ac5bb6d42cb60bba519d6c31b3ca33b3fb0d0118f2dd77500b3d`. If `sha256sum` does not say `OK`, stop.
+These two checksums were computed from one download of each file, when this page was written. Compare them also with
+the digest GitHub shows for the file on https://github.com/php/frankenphp/releases/tag/v1.14.0 (under *Assets*): if
+they differ, stop and do not install it.
 Then run `sudo ./install.sh --web-server frankenphp`. Before restarting anything, the installer checks that the binary's
 PHP can run Talixio: thread-safe, recent enough, with the extensions it needs. If not, it says what is missing and
 leaves the server as it was. To go back: `sudo ./install.sh --web-server php`. Your data is the same with both.

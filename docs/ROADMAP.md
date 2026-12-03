@@ -240,6 +240,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from 1.72.9: an assistant of the owner's run on FrankenPHP for one version (the condition for step 2).
 - Done 1.72.10: the image build skips usr-merge "diversion" lines when it looks up FrankenPHP's library packages (the
   first CI run stopped there).
+- Done 1.72.11: the FAQ asks to compare the FrankenPHP checksums with GitHub's release page too (they come from one download).
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

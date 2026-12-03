@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.11 (2026-12-03)
+
+The FAQ's FrankenPHP checksums are now one of two checks, not the only one.
+
+- **Why:** the sha256 sums in *Installing Talixio* (1.72.8) were computed from a single download of each file. GitHub's
+  published digests could not be read from this session, nor from the assessor's, to compare them.
+- **What changed:** the FAQ (both languages) says so, and asks the owner to also compare the sum with the digest GitHub
+  shows on the v1.14.0 release page, and to stop and not install the binary if they differ.
+- **Tested:** `tests/more/web_systemd.php`, 2 more checks (one per language); both failed before the change.
+
 ## 1.72.10 (2026-12-03)
 
 The image build stopped in CI, on both servers, before any test ran.

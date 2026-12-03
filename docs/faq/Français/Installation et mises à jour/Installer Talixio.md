@@ -28,6 +28,10 @@ sudo install -m 755 /tmp/frankenphp /usr/local/bin/frankenphp
 ```
 Sur un serveur ARM : `frankenphp-linux-aarch64`, somme de contrôle
 `8b9c6be633f7ac5bb6d42cb60bba519d6c31b3ca33b3fb0d0118f2dd77500b3d`. Si `sha256sum` n'affiche pas `OK`, arrêtez-vous.
+Ces deux sommes ont été calculées à partir d'un seul téléchargement de chaque fichier, à la rédaction de cette page.
+Comparez-les aussi avec l'empreinte (digest) que GitHub affiche pour le fichier sur
+https://github.com/php/frankenphp/releases/tag/v1.14.0 (sous *Assets*) : si elles diffèrent, arrêtez-vous et ne
+l'installez pas.
 Lancez ensuite `sudo ./install.sh --web-server frankenphp`. Avant de redémarrer quoi que ce soit, l'installateur
 vérifie que le PHP du binaire peut faire tourner Talixio : compatible threads, assez récent, avec les extensions
 nécessaires. Sinon, il dit ce qui manque et laisse le serveur tel quel. Pour revenir : `sudo ./install.sh --web-server

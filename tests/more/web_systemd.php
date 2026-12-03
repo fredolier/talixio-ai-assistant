@@ -82,3 +82,14 @@ check('web systemd: install.sh checks the chosen server before it restarts anyth
 check('web systemd: install.sh never downloads FrankenPHP', !preg_match('/(curl|wget)[^\n]*frankenphp/i', $inst));
 $ex = (string)file_get_contents("$root/config/talixio.env.example");
 check('web systemd: the example config documents the setting, commented out (php -S stays the default)', (bool)preg_match('/^# TALIXIO_WEB_SERVER=php$/m', $ex) && !preg_match('/^TALIXIO_WEB_SERVER=/m', $ex));
+
+// 1.72.11: the FAQ's checksums come from one download made while writing it; the owner also compares them with the
+// digest GitHub shows on the release page, and stops if they differ.
+foreach (['English/Installing and updating/Installing Talixio.md' => ['releases/tag/v1.14.0', 'digest', 'stop', 'one download'],
+          'Français/Installation et mises à jour/Installer Talixio.md' => ['releases/tag/v1.14.0', 'empreinte', 'arrêtez', 'un seul téléchargement']] as $faq => $words) {
+    $t = (string)@file_get_contents("$root/docs/faq/$faq");
+    $at = strpos($t, 'releases/tag/v1.14.0');
+    $near = $at === false ? '' : substr($t, max(0, $at - 400), 800);
+    check("web systemd: the FAQ ($faq) asks to compare the checksum with GitHub's release page, and to stop if they differ",
+        $near !== '' && !array_filter($words, fn($w) => stripos($near, $w) === false), $near);
+}
