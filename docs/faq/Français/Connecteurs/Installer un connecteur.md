@@ -56,6 +56,11 @@ Pour un serveur qui n'est pas sur GitHub (ou dans un dépôt privé) :
 - Le connecteur tourne dans un bac à sable quand bubblewrap est installé (toujours sous Docker) : il voit
   son propre dossier, les programmes du système et le réseau, pas vos documents, vos e-mails ni vos clés.
   Il atteint toutefois ce que ses réglages lui donnent : n'installez que du code dont vous connaissez l'origine.
+- Son dossier de travail (`cwd` dans `mcp.json`) reste dans ses propres dossiers (1.72.1) : un dossier du
+  dossier de données comme `connectors/<nom>`, jamais un chemin absolu ni `..`. Un connecteur dont le dossier de
+  travail est le dossier de données, un dossier qui le contient ou une autre partie de celui-ci (même par un lien)
+  ne démarre pas, et dit pourquoi ; il ne tourne jamais hors de son bac à sable à la place. Avant 1.72.1, un tel
+  `cwd` donnait au connecteur tout votre dossier de données, en écriture.
 - Un projet TypeScript qui doit être compilé l'est (`npm run build`) si le paquet n'a pas de fichier prêt.
 - Son installation se fait dans le même bac à sable : les dépendances viennent de npm sans leurs scripts
   d'installation (un connecteur dont les dépendances en ont besoin ne peut pas être installé ainsi, et le dit),

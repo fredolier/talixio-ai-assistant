@@ -2733,7 +2733,8 @@ if (\Talixio\Shell::binary()) {
     putenv('TALIXIO_INSTANCE=bob');
     check('mcp: on a shared server, no way out of the sandbox', \Talixio\Mcp::sandboxed(['command' => 'x', 'sandbox' => false]));
     putenv('TALIXIO_INSTANCE');
-    $argv = $ma->mcp()->sandboxArgv(['/usr/bin/php', __FILE__, $ma->cfg->dataDir . '/settings.json'], $ma->cfg->dataDir, '/tmp/home-x', []);
+    @mkdir('/tmp/home-x', 0700); @mkdir($ma->cfg->dataDir . '/connectors/t', 0700, true); // 1.72.1: the data folder itself is no longer a cwd (tests/more/mcpcwd.php)
+    $argv = $ma->mcp()->sandboxArgv(['/usr/bin/php', __FILE__, $ma->cfg->dataDir . '/settings.json'], $ma->cfg->dataDir . '/connectors/t', '/tmp/home-x', [], false, [], 't');
     $binds = array_values(array_filter(array_keys($argv), fn($i) => in_array($argv[$i], ['--bind', '--ro-bind'], true)));
     $bound = array_map(fn($i) => $argv[$i + 1], $binds);
     check('mcp: the sandbox shows the script named, never the data folder', in_array(__FILE__, $bound, true) && in_array('/tmp/home-x', $bound, true)

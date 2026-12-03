@@ -3,6 +3,46 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.1 (2026-12-03)
+
+A local connector's sandbox could be given the assistant's whole data folder (found during 1.72.0, fix approved by the
+assessor).
+
+- **Why:** a local connector runs in a bubblewrap sandbox that binds its working folder (`cwd` in `mcp.json`)
+  writable. The only check was on how the path starts, so `"cwd": "."` bound the whole data folder writable, and
+  `".."` bound the folder that holds it. A symbolic link made by the shell in its own folder (`ln -s <data folder> lnk`,
+  then `"cwd": "sandbox/work/lnk"`) did the same. The person can edit `mcp.json` in Settings → Connectors, which saved
+  any `cwd`.
+- **What a connector could reach before the fix:** with such a `cwd`, everything in the assistant's data folder, read
+  and write: the database (conversations, memory, journals), the library's documents, mail, `settings.json`, the
+  connectors' sealed secrets, the keys and sessions. With `..`, the folder holding the data folder too. Everything the
+  connector's own code chose to do with it, over the network included (connectors have the network). On a shared
+  server that is the assistant's own data, not the other assistants' (each container mounts only its own folder).
+  The binding code dates from 0.28.25; before 1.70.0 the sandbox was on for every assistant of a shared server, so it
+  was reachable there by whoever could edit the connectors (the person, from Settings).
+- **What changed:**
+  - every folder a sandboxed connector may write (its working folder, its home and the extra folders of its install
+    steps, the browsers' folder) is resolved (links followed) before it is bound. The connector is refused if a folder
+    does not exist, is the data folder or holds it, or is a part of the data folder other than its own folders
+    (`connectors/<name>`, its install folder `connectors/.<name>-…`, `connectors-home/<name>`, `ms-playwright`). The
+    refusal says why, is logged, and the connector never runs without its sandbox instead. The resolved folders are what
+    is bound and where it starts;
+  - at save time (`mcp.json` is only written through `Mcp::saveRaw`: the Settings route, removal, *read only*, and the
+    install from the library), a `cwd` that is absolute or contains `..` is refused;
+  - FAQ, *Installing a connector* (both languages).
+- **Tested:** `tests/more/mcpcwd.php`, new, 17 checks, written first: it replays the three cases (`.`, `..`, a link made
+  in the shell's folder) through a connector start with a stand-in for bubblewrap that writes down what it is told to
+  bind. It failed before the fix (13 of 17), the data folder bound writable in each case. It also checks that a
+  connector in its own folder still starts, that another connector's folder is refused, the install steps and their
+  refusal (no run without the sandbox), the save-time refusal and that store recipes carry no `cwd`. One call adapted
+  in `tests/run.php` (it runs only where bubblewrap is installed, not here): it used the data folder itself as a
+  connector's `cwd`, which is now refused; it now uses a connector folder. Both suites pass.
+- **Not tried:** a real bubblewrap (not installed here: the stand-in records the command line instead). An absolute
+  `cwd` already saved in `mcp.json` on a self-hosted server without the sandbox still works (no bind there) until the
+  file is saved again, which then asks for a relative one.
+- **Store:** a connector shared through the admin's store carries no `cwd`: a recipe is a GitHub address or an https
+  address (`Apps::cleanRecipe`), and an install from GitHub sets `connectors/<name>` itself.
+
 ## 1.72.0 (2026-12-03)
 
 The Europe lock, when the administrator sets it, can no longer be undone by the person (the assessor's batch K).

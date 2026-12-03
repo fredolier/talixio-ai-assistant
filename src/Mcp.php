@@ -86,6 +86,8 @@ final class Mcp
         foreach ($d['mcpServers'] as $n => $s) {
             if (!is_array($s) || (!isset($s['command']) && !isset($s['url']))) throw new \InvalidArgumentException("server \"$n\": give a command (local) or a url (remote)");
             if (isset($s['url']) && !preg_match('#^https?://#i', (string)$s['url'])) throw new \InvalidArgumentException("server \"$n\": the url must start with http(s)://");
+            if (isset($s['cwd']) && (!is_string($s['cwd']) || str_starts_with($s['cwd'], '/') || preg_match('#(^|/)\.\.(/|$)#', $s['cwd']))) // 1.72.1: inside the data folder, never above it
+                throw new \InvalidArgumentException("server \"$n\": the cwd is a folder inside the data folder, such as connectors/$n (not an absolute path, no \"..\")");
         }
         JsonFile::write($this->file(), self::secrets($d, true), 0600, JSON_PRETTY_PRINT); // whole or not at all (audit Q12), secrets sealed (S22)
     }
@@ -280,7 +282,7 @@ final class Mcp
         $home = $this->homeOf(['_name' => $name]);
         $env = ['PATH' => getenv('PATH') ?: '/usr/local/bin:/usr/bin:/bin', 'HOME' => $home, 'LANG' => 'C.UTF-8', 'PLAYWRIGHT_BROWSERS_PATH' => ConnectorPackage::browsers($this->app->cfg->dataDir)];
         foreach ($writable as $w) if (!is_dir($w)) @mkdir($w, 0700, true);
-        $argv = Shell::binary() !== null ? $this->sandboxArgv(['/bin/sh', '-c', $cmd], $cwd, $home, $env, false, $writable) : null;
+        $argv = Shell::binary() !== null ? $this->sandboxArgv(['/bin/sh', '-c', $cmd], $cwd, $home, $env, false, $writable, $name) : null;
         $line = $argv ? implode(' ', array_map('escapeshellarg', $argv)) : 'cd ' . escapeshellarg($cwd) . " && $cmd";
         $out = [];
         exec("$line 2>&1", $out, $code);
@@ -296,11 +298,40 @@ final class Mcp
     }
 
     /**
+     * A folder a sandboxed connector may write (1.72.1), resolved (links followed): never the data folder or a folder
+     * holding it, and inside the data folder only the connector's own folders (connectors/<name>, its install folder
+     * connectors/.<name>-…, connectors-home/<name>) and the browsers' folder. Anything else stops the connector before it
+     * starts: it never runs without its sandbox instead. Outside the data folder (a self-hosted server's own path), as before.
+     */
+    public function ownFolder(string $path, string $name, string $what = 'folder'): string
+    {
+        $data = realpath($this->app->cfg->dataDir) ?: rtrim($this->app->cfg->dataDir, '/');
+        $real = realpath($path);
+        $no = function (string $why) use ($path, $name, $what): never {
+            Log::warn("connector $name: not started, its $what $path $why");
+            throw new \RuntimeException("The connector's $what ($path) $why: it is not started. Set its cwd to its own folder (connectors/<name>) in Settings → Connectors.");
+        };
+        if ($real === false || !is_dir($real)) $no('does not exist');
+        if (str_starts_with("$data/", rtrim($real, '/') . '/')) $no('is the data folder or holds it');
+        if (!str_starts_with($real, "$data/")) return $real;
+        $n = fn(string $s) => trim(preg_replace('/[^a-z0-9]+/', '_', strtolower($s)), '_');
+        $rel = explode('/', substr($real, strlen("$data/")));
+        $ok = match ($rel[0]) {
+            'ms-playwright' => true,
+            'connectors-home' => isset($rel[1]) && $n($rel[1]) === $n($name),
+            'connectors' => isset($rel[1]) && ($n($rel[1]) === $n($name) || (preg_match('/^\.(.+)-[0-9a-f]+$/', $rel[1], $t) && $n($t[1]) === $n($name))), // its folder, or its install folder
+            default => false,
+        };
+        if (!$ok) $no('is a part of the data folder that is not its own');
+        return $real;
+    }
+
+    /**
      * The bubblewrap command line for a local server: system programs read-only, network on (connectors talk to
      * services), its folder and home writable, the files named on its command line read-only; the rest of the
      * data folder (keys, mail, documents) out of sight.
      */
-    public function sandboxArgv(array $cmd, string $cwd, string $home, array $env, bool $browsers = false, array $writable = []): array
+    public function sandboxArgv(array $cmd, string $cwd, string $home, array $env, bool $browsers = false, array $writable = [], string $name = ''): array
     {
         $a = [Shell::binary(), '--die-with-parent', '--new-session', '--unshare-all', '--share-net',
             '--ro-bind', '/usr', '/usr', '--ro-bind-try', '/opt', '/opt', '--proc', '/proc', '--dev', '/dev', '--tmpfs', '/dev/shm', '--tmpfs', '/tmp'];
@@ -308,8 +339,10 @@ final class Mcp
         foreach (['/etc/alternatives', '/etc/ssl', '/etc/ca-certificates', '/etc/fonts', '/etc/localtime', '/etc/mime.types', '/etc/passwd', '/etc/group',
                   '/etc/resolv.conf', '/etc/hosts', '/etc/nsswitch.conf', '/etc/gai.conf', '/etc/php', '/etc/python3'] as $e) array_push($a, '--ro-bind-try', $e, $e);
         $data = rtrim($this->app->cfg->dataDir, '/') . '/';
-        $writable = array_unique(array_merge([$home, $cwd], $writable));
-        foreach ($writable as $d) if (!str_starts_with($data, rtrim($d, '/') . '/')) array_push($a, '--bind', $d, $d); // never a folder holding the data folder
+        $name = $name !== '' ? $name : basename($home);
+        $cwd = $this->ownFolder($cwd, $name, 'working folder');
+        $home = $this->ownFolder($home, $name, 'home folder');
+        foreach (array_unique(array_merge([$home, $cwd], array_map(fn($w) => $this->ownFolder($w, $name, 'folder'), $writable))) as $d) array_push($a, '--bind', $d, $d);
         if ($browsers) array_push($a, '--ro-bind-try', ConnectorPackage::browsers($this->app->cfg->dataDir), ConnectorPackage::browsers($this->app->cfg->dataDir));
         foreach ($cmd as $part) { // a script given by its path (node /opt/x/server.js): visible, read-only; never something of the data folder
             if ($part === '' || $part[0] !== '/' || !is_file($part) || str_starts_with($part, $data) || str_starts_with($part, '/usr/')) continue;
@@ -332,7 +365,7 @@ final class Mcp
         $cwd = (string)($s['cwd'] ?? ''); // relative: inside the data folder (connectors installed from the library)
         $cwd = $cwd === '' ? ($sandbox ? $home : $this->app->cfg->dataDir) : ($cwd[0] === '/' ? $cwd : $this->app->cfg->dataDir . '/' . $cwd);
         if (isset($s['source']['library_file']) && $method === 'tools/call') $this->browserFor($cwd);
-        if ($sandbox) $cmd = $this->sandboxArgv($cmd, $cwd, $home, $env, isset($s['source']['library_file']));
+        if ($sandbox) { $cmd = $this->sandboxArgv($cmd, $cwd, $home, $env, isset($s['source']['library_file']), [], (string)($s['_name'] ?? '')); $cwd = $this->ownFolder($cwd, (string)($s['_name'] ?? ''), 'working folder'); }
         Privacy::note('mcp:' . ($s['_name'] ?? preg_replace('/[^a-z0-9]+/', '_', strtolower(basename((string)$s['command'])))), 'connector', is_array($params) ? strlen((string)json_encode($params)) : 0); // 1.68.3: a local connector can reach out on its own
         $proc = @proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', $err, 'w']], $pipes, $cwd, $env); // a missing command: said by the exception below, not as a PHP warning too
         if (!is_resource($proc)) throw new \RuntimeException("could not start {$s['command']}");
