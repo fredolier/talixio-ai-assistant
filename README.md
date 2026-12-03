@@ -74,6 +74,9 @@ Options:
   }
   ```
   Allow port 8080 only from the proxy (`ufw allow from <proxy-ip> to any port 8080`).
+- `sudo ./install.sh --web-server frankenphp` runs the app on FrankenPHP instead of PHP's built-in server (the
+  default, `php`). Put the binary at `/usr/local/bin/frankenphp` first: the installer checks it and never downloads
+  it. `--web-server php` goes back.
 - HTTPS (either way) is needed to add the web app to your phone's home screen.
 - `sudo ./install.sh --with-claude-code` installs the Claude Code CLI for the `talixio` user.
 - `sudo ./install.sh --with-ollama` installs [Ollama](https://ollama.com) (official script, systemd

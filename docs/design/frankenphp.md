@@ -1,6 +1,7 @@
 # Moving the web server from `php -S` to FrankenPHP (U2)
 
-Status: plan, written at 1.72.3 from a code reading. No code yet. Line numbers drift; the names do not.
+Status: plan, written at 1.72.3 from a code reading. Step 1 built in 1.72.4 to 1.72.7, with `php -S` still the default;
+FrankenPHP not yet run (see those changelog entries). Line numbers drift; the names do not.
 
 Today every assistant serves HTTP with PHP's built-in server: `php -S <bind> -t web/public web/router.php`, with
 `PHP_CLI_SERVER_WORKERS=10` forked workers and the limits passed as `-d` flags. The same command is in three places:

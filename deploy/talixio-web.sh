@@ -4,12 +4,13 @@
 #   frankenphp  FrankenPHP with deploy/frankenphp/Caddyfile
 # Moving back is the same: set the variable to php and restart. The data folder is the same for both.
 # Used by deploy/docker/entrypoint.sh and deploy/talixio-web.service. TALIXIO_ROOT is the code (/opt/talixio).
+# TALIXIO_PHP and TALIXIO_FRANKENPHP name the programs (default: found on the PATH); the systemd unit gives full paths.
 set -eu
 root="${TALIXIO_ROOT:-/opt/talixio}"
 bind="${TALIXIO_WEB_BIND:-127.0.0.1:8080}"
 case "${TALIXIO_WEB_SERVER:-php}" in
   php)
-    exec php -d variables_order=EGPCS -d upload_max_filesize=500M -d post_max_size=510M -d memory_limit=512M -d session.upload_progress.enabled=0 -d max_execution_time=0 \
+    exec "${TALIXIO_PHP:-php}" -d variables_order=EGPCS -d upload_max_filesize=500M -d post_max_size=510M -d memory_limit=512M -d session.upload_progress.enabled=0 -d max_execution_time=0 \
       -S "$bind" -t "$root/web/public" "$root/web/router.php" ;;
   frankenphp)
     port="${bind##*:}"; host="${bind%:*}"; host="${host#[}"; host="${host%]}"

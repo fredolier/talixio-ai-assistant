@@ -227,6 +227,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from 1.72.6: both suites run against FrankenPHP (not run here); the SLOW checks again on both servers; the admin
   page (AdminWeb.php) and WebDAV (Dav.php) still read a whole body into memory; Caddy's request_body caps a WebDAV PUT
   at 510 MB where php -S does not; a switch per assistant on the admin page.
+- Done 1.72.7: FrankenPHP step 1d: the systemd unit starts deploy/talixio-web.sh; install.sh --web-server php|frankenphp,
+  checked before any restart (deploy/web-server-check.sh, deploy/frankenphp/check.php); FrankenPHP is never downloaded.
+- Left from 1.72.7: install.sh and the unit run in a clean Debian VM with each choice; the stack smoke test; how a single
+  server gets the FrankenPHP binary (the image route does not apply without Docker: the owner decides).
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

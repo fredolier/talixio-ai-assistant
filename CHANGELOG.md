@@ -3,6 +3,44 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.7 (2026-12-03)
+
+FrankenPHP step 1d: on a single server (`install.sh`, systemd), the same setting picks the web server
+(`docs/design/frankenphp.md`). **The default does not change:** with no setting, the unit runs exactly the `php -S`
+command it ran before. Nothing switches anyone, and the installer never downloads FrankenPHP.
+
+- **Why:** step 1 of the plan puts the systemd unit and `install.sh` behind `TALIXIO_WEB_SERVER`, like the container.
+- **What changed:**
+  - `deploy/talixio-web.service` starts `deploy/talixio-web.sh`, the launcher the container uses. It gives the
+    programs by full path (`TALIXIO_PHP=/usr/bin/php`, `TALIXIO_FRANKENPHP=/usr/local/bin/frankenphp`), as the unit
+    did before with `/usr/bin/php`: a program in the `talixio` user's own folder, first on the unit's `PATH`, is never
+    the one run. User, config file, `ProtectSystem`, `PrivateTmp` and the 10 workers are unchanged.
+  - The launcher takes `TALIXIO_PHP` (default `php`, as before).
+  - `install.sh --web-server php|frankenphp` writes `TALIXIO_WEB_SERVER` to `/etc/talixio/talixio.env`. Another value is
+    refused before anything is installed. The setting can also be edited in the config file by hand.
+  - Before restarting the services, `install.sh` runs `deploy/web-server-check.sh`. `php` needs nothing more.
+    `frankenphp` needs `/usr/local/bin/frankenphp`, put there by the owner, and its PHP must pass
+    `deploy/frankenphp/check.php`: the extensions the image build asks for, thread-safe, 8.4.27 or later (PHP2Shell).
+    Otherwise the install stops with what is missing and how to go back, and the running services are not restarted.
+  - `config/talixio.env.example` documents the setting, commented out, so existing configs get nothing new.
+  - FAQ (*Installing Talixio*, both languages) and `README.md`: how to try FrankenPHP and go back.
+- **Tested:** `tests/more/web_systemd.php`, 18 checks. Before the change, 15 failed.
+  - The unit's lines: the launcher, the paths, no server chosen, the same user and confinement.
+  - The unit's environment run through the launcher with stand-in programs: by default, the exact command of the old
+    `ExecStart`, run with the system PHP and not with a `php` placed first on the `PATH`; with `frankenphp`, FrankenPHP
+    at its full path with our Caddyfile.
+  - `web-server-check.sh`: `php` passes; another name is refused; a missing binary is refused with the way back; a
+    stand-in whose PHP is this machine's (not thread-safe) is refused; a stand-in that passes is accepted.
+  - `check.php` with this machine's PHP: refused as not thread-safe. Its extension list is the image build's.
+  - `install.sh`, read: the option, the check before the restart, no download of FrankenPHP.
+  - `php tests/run.php`: all passed (1 skipped). `node tests/browser/run.mjs`: all passed (366). Both against `php -S`.
+- **Not tried:**
+  - `install.sh` itself was not run (it needs root and a clean Debian machine), and no systemd unit was started.
+  - No stack smoke test: it needs the images running, and running the FrankenPHP image was refused by this session's
+    safety check (1.72.5).
+  - FrankenPHP has still not run here, under either harness or the unit. `check.php` has only run on a PHP that is
+    not thread-safe.
+
 ## 1.72.6 (2026-12-03)
 
 FrankenPHP step 1c: the test suites can run against either web server, and new tests check what the server change
