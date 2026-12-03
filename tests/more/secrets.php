@@ -55,7 +55,7 @@ $raw = (string)file_get_contents(Settings::file($d)) . file_get_contents("$d/mcp
 check('secrets: a new API key, the two-step secret, an account key, a connector token are sealed when saved', !str_contains($raw, 'sk-openai-new') && !str_contains($raw, 'JBSWY3DPEHPK3PXP')
     && !str_contains($raw, 'sk-acc-new') && !str_contains($raw, 'env-secret-value'));
 Settings::apply($d);
-check('secrets: the app reads them in clear', getenv('OPENAI_API_KEY') === 'sk-openai-new' && (new \Talixio\Auth($app))->totpSecret() === 'JBSWY3DPEHPK3PXP'
+check('secrets: the app reads them in clear', \Talixio\Env::get('OPENAI_API_KEY') === 'sk-openai-new' // 1.72.4: saved settings are in Env, no longer in the process environment && (new \Talixio\Auth($app))->totpSecret() === 'JBSWY3DPEHPK3PXP'
     && ($app->accounts()->get($acc['id'], true)['key'] ?? '') === 'sk-acc-new' && $app->mcp()->servers()['x']['env']['X_TOKEN'] === 'env-secret-value');
 putenv('OPENAI_API_KEY'); putenv('ANTHROPIC_API_KEY');
 

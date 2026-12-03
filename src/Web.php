@@ -1044,7 +1044,7 @@ final class Web
     {
         $c = $app->cfg;
         return $this->withPrices(['services' => Sovereign::catalog(), 'service' => $c->sovereign, 'has_key' => $c->sovereignKey !== '',
-            'url' => getenv('TALIXIO_SOVEREIGN_URL') ?: '', 'active' => $c->provider === 'sovereign', 'only' => $c->sovereignOnly, 'locked' => in_array('TALIXIO_SOVEREIGN_ONLY', Settings::locked(), true),
+            'url' => Env::get('TALIXIO_SOVEREIGN_URL') ?: '', 'active' => $c->provider === 'sovereign', 'only' => $c->sovereignOnly, 'locked' => in_array('TALIXIO_SOVEREIGN_ONLY', Settings::locked(), true),
             'tiers' => $c->provider === 'sovereign' ? array_map(fn(Tier $t) => $t->model, $c->tiers) : [], 'outside' => Sovereign::outside($app),
             'on_server' => array_keys(array_filter(['embeddings' => $c->embeddings === 'ollama', 'transcribe' => $c->transcribe === 'local']))]);
     }

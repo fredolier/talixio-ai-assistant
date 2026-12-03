@@ -115,7 +115,7 @@ final class ClaudeCodeProvider implements Provider
      */
     public function env(): ?array
     {
-        $env = getenv();
+        $env = Env::all(); // 1.72.4: the keys saved in the app too (they are no longer in the process environment)
         unset($env['ANTHROPIC_ADMIN_KEY'], $env['OPENAI_ADMIN_KEY']); // billing keys stay with the server
         if ($this->token === '') return $env;
         unset($env['ANTHROPIC_API_KEY'], $env['ANTHROPIC_AUTH_TOKEN']);

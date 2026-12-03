@@ -278,9 +278,6 @@ final class Settings
         return true;
     }
 
-    /** @var array<string,string|false> environment values before overrides, to restore when an override is removed */
-    private static array $original = [];
-
     /**
      * 1.72.0: the settings the admin of a shared server set for this assistant, which the person cannot change: those
      * TALIXIO_ADMIN_LOCKED lists (the Europe lock, when the admin turned it on), and the name when the admin page gives it.
@@ -293,23 +290,22 @@ final class Settings
         return array_values(array_intersect(array_keys(self::fields()), $keys));
     }
 
-    /** Put the saved overrides into the process environment (called by Config). */
+    /**
+     * Put the saved overrides in force for this request (called by Config). 1.72.4: in Env, the request's own memory, no
+     * longer in the process environment with putenv(), which a threaded server shares between requests (Env).
+     */
     public static function apply(string $dataDir): void
     {
         $over = self::load($dataDir);
         $locked = array_flip(self::locked());
-        foreach (self::$original as $k => $orig) {
-            if (!array_key_exists($k, $over)) { putenv($orig === false ? $k : "$k=$orig"); unset(self::$original[$k]); }
-        }
+        $fields = self::fields();
+        $in = [];
         foreach ($over as $k => $v) {
-            if (!isset(self::fields()[$k]) && $k !== 'TALIXIO_WEB_PASSWORD') continue; // the hash and the TOTP secret stay out of the environment
-            if (isset($locked[$k])) { // the admin's value wins over one saved before the lock (1.72.0)
-                if (array_key_exists($k, self::$original)) { if (getenv($k) === $v) putenv(self::$original[$k] === false ? $k : "$k=" . self::$original[$k]); unset(self::$original[$k]); }
-                continue;
-            }
-            if (!array_key_exists($k, self::$original)) self::$original[$k] = getenv($k);
-            putenv("$k=$v");
+            if (!isset($fields[$k]) && $k !== 'TALIXIO_WEB_PASSWORD') continue; // the hash and the TOTP secret stay out of the environment
+            if (isset($locked[$k])) continue; // the admin's value wins over one saved before the lock (1.72.0)
+            $in[$k] = (string)$v;
         }
+        Env::set($in);
     }
 
     /** What the web app shows: values (secrets masked) and where they come from. */
@@ -322,12 +318,12 @@ final class Settings
             $items = [];
             foreach ($fields as $f) {
                 [$key, $label, $type] = $f;
-                $value = (string)(getenv($key) !== false ? getenv($key) : '');
+                $value = (string)(Env::get($key) !== false ? Env::get($key) : '');
                 $locked = isset($lockedKeys[$key]);
                 if ($locked && $key === 'TALIXIO_NAME') { $value = (string)getenv('TALIXIO_INSTANCE_NAME'); $f[3] = 'Set on the admin page (Actions → Name and email…), so every linked assistant shows the same name.'; }
                 elseif ($locked) $f[3] = 'Set by your administrator on the admin page: it cannot be changed here.';
-                $source = array_key_exists($key, $over) ? 'app' : ((self::$original[$key] ?? getenv($key)) ? 'file' : 'default');
-                $items[] = ['key' => $key, 'label' => $label, 'type' => $type, 'help' => $f[3] ?? '', 'options' => $f[4] ?? null, 'default' => $type === 'routes' ? Config::routesString(Notifier::routesDefault(array_map('trim', explode(',', (string)(getenv('TALIXIO_NOTIFY') ?: self::DEFAULTS['TALIXIO_NOTIFY']))))) : (self::DEFAULTS[$key] ?? ''),
+                $source = array_key_exists($key, $over) ? 'app' : (getenv($key) ? 'file' : 'default');
+                $items[] = ['key' => $key, 'label' => $label, 'type' => $type, 'help' => $f[3] ?? '', 'options' => $f[4] ?? null, 'default' => $type === 'routes' ? Config::routesString(Notifier::routesDefault(array_map('trim', explode(',', (string)(Env::get('TALIXIO_NOTIFY') ?: self::DEFAULTS['TALIXIO_NOTIFY']))))) : (self::DEFAULTS[$key] ?? ''),
                     'value' => $type === 'secret' ? '' : $value, 'set' => $value !== '', 'source' => $source, 'advanced' => in_array($key, self::ADVANCED, true), 'locked' => $locked,
                     'hint' => $type === 'secret' && $value !== '' ? '•••• ' . (mb_strlen($value) > 12 ? mb_substr($value, -4) : '') : ''];
             }

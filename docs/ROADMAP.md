@@ -213,6 +213,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   old shared token works until the owner revokes it (G6).
 - Left from 1.72.3: the shared token is not revoked automatically once no machine uses it (the owner decides); a token
   is not rotated on its own (revoke and reinstall); old machine tokens are kept (revoked) in the table.
+- Done 1.72.4: FrankenPHP step 1a: saved settings in the request's memory (Env), no putenv() or umask() in src/.
+- Left from 1.72.4: FrankenPHP step 1 goes on in 1.72.5 to 1.72.7 (Caddyfile and image, test harness, systemd and
+  install.sh); the default stays php -S until the owner switches.
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 
@@ -235,6 +238,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## To check on a real setup
 What the tests could not prove (the CHANGELOG's *Not tried* lines):
+- **Watch: the two suites run in parallel** (seen once, during 1.72.2): the browser suite failed 26 flows ("idle:
+  still waiting for api/approvals", one shard ran 1/7945 lines of app.js), then passed alone and in every parallel
+  run since. Cause not found; note it if it comes back.
 - **Phones and browsers other than Chromium:** Safari and Firefox for the 1.62.0 layout and 1.66.0 selection.
 - **Pseudonymisation at scale:** the pass on thousands of messages (1.67.0); Telegram, e-mail and Signal end to
   end.

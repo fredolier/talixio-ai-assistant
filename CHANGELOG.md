@@ -3,6 +3,46 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.4 (2026-12-03)
+
+FrankenPHP step 1a: a request no longer changes the whole process (`docs/design/frankenphp.md`). **The web server does
+not change:** every assistant still runs on `php -S`, and nothing changes for running assistants.
+
+- **Why:** `php -S` runs each request in a process of its own; FrankenPHP runs requests as threads of one process.
+  Two calls changed the process for every request beside them:
+  - `Settings::apply` put the settings saved in the app into the process environment with `putenv()`, on every
+    request. PHP undoes a request's `putenv()` when the request ends. Under threads, one request ending would put the
+    config file's value back while another was still reading the saved one.
+  - `JsonFile::write` switched the process umask around its write, so a file another thread created in that window
+    got the wrong mode.
+  These calls are harmless under `php -S`, and are fixed now, before any server change.
+- **What changed:**
+  - The saved settings live in the request's own memory (`src/Env.php`). Every place that read one through `getenv()`
+    reads it through `Env::get()`: the config, the settings page, the provider's status, web search. `putenv()` is no
+    longer called anywhere in `src/`.
+  - The Claude Code CLI gets the process environment with the saved settings over it (`Env::all()`), as it did through
+    `putenv()`.
+  - The other programs the server starts no longer inherit the saved settings, the API keys included: the shell
+    outside the sandbox, the browser, signal-cli, and the background commands. These are `bin/talixio` commands, which
+    read the saved settings themselves. Before, all of them inherited every saved key, which they did not need.
+  - `JsonFile::write` creates its temporary file, makes it 0600 with `chmod` while it is still empty, then writes. The
+    file is private before its first byte, without touching the umask. `umask()` is no longer called anywhere in
+    `src/`.
+- **Tested:** `tests/more/threadsafe.php`, 16 checks.
+  - 4 failed before the change (no `putenv`, no `umask`, `Env` exists, the process environment left alone) and pass
+    after.
+  - It also checks:
+    - a saved setting still wins over the environment;
+    - a reset setting falls back to the environment;
+    - the settings page still says where each value comes from;
+    - the CLI still gets a saved key;
+    - a JSON file is 0600 even with a zero umask.
+  - 20 requests at once against `php -S` with 8 workers, half saving a setting and half reading it: all answer, each
+    sees a value someone saved, every JSON file the server wrote is private, and no PHP error is logged. This part
+    passed before too, as `php -S` uses processes. It is the check 1.72.6 runs against FrankenPHP.
+  - `tests/more/secrets.php` was adapted: it read a saved key back with `getenv()`; it now reads it with `Env::get()`.
+- **Not tried:** a threaded server. That is 1.72.5 and 1.72.6.
+
 ## 1.72.3 (2026-12-03)
 
 One agent token per machine, revocable one by one (the assessor's G6).
