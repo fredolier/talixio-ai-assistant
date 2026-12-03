@@ -1884,18 +1884,20 @@ final class Web
         try {
             $hub = $this->app->agentHub();
             $bearer = (string)preg_replace('/^Bearer\s+/i', '', (string)($_SERVER['HTTP_AUTHORIZATION'] ?? ''));
-            if (!$hub->authorized($bearer)) $this->fail(401, 'unauthorized');
+            // 1.72.3: a machine token names its machine, whatever the header says; the old shared token takes the header's
+            $who = $hub->who($bearer, (string)($_SERVER['HTTP_X_TALIXIO_MACHINE'] ?? ''));
+            if ($who === null) $this->fail(401, 'unauthorized');
+            $machine = $who['machine'] ?? (string)($_SERVER['HTTP_X_TALIXIO_MACHINE'] ?? '');
             if ($path === '/api/agents/hook') {
                 if ($method !== 'POST') $this->fail(405, 'POST only');
                 $e = json_decode((string)file_get_contents('php://input'), true);
                 if (!is_array($e)) $this->fail(400, 'JSON object expected');
                 if (isset($_GET['agent'])) $e['agent'] = (string)$_GET['agent'];
                 $e['talixio_job'] = (int)($_GET['job'] ?? 0); // set by agent-listen.sh for the sessions it started (1.38.0)
-                [$code, $resp] = $hub->event($e, (string)($_SERVER['HTTP_X_TALIXIO_MACHINE'] ?? ''));
+                [$code, $resp] = $hub->event($e, $machine);
                 $this->json($resp, $code);
                 return;
             }
-            $machine = (string)($_SERVER['HTTP_X_TALIXIO_MACHINE'] ?? '');
             if ($path === '/api/agents/file') { // 1.47.0: a file the agent made (agent-hook.sh send), the bytes as the body, the name in a header
                 if ($method !== 'POST') $this->fail(405, 'POST only');
                 if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > AgentHub::MAX_FILE) $this->fail(413, 'file too large (' . intdiv(AgentHub::MAX_FILE, 1_000_000) . ' MB at most)');
@@ -1966,15 +1968,21 @@ final class Web
         $id = fn(string $p) => preg_match('#^/api/agents/s/([\w.:-]+)/' . $p . '$#', $path, $mm) ? $mm[1] : null;
         return match (true) {
             $path === '/api/agents' && $m === 'GET' => $hub->board(),
-            $path === '/api/agents/install-code' && $m === 'POST' => (function () use ($hub, $b) { Shares::remember($this->app); return $hub->installCode((string)($b['machine'] ?? ''), !empty($b['listener']), (string)($b['roots'] ?? ''), !empty($b['auto']), !empty($b['unauto'])); })(), // 1.48.0: the address as this signed-in user reaches it
+            $path === '/api/agents/install-code' && $m === 'POST' => (function () use ($hub, $b) {
+                Shares::remember($this->app); // 1.48.0: the address as this signed-in user reaches it
+                try { return $hub->installCode((string)($b['machine'] ?? ''), !empty($b['listener']), (string)($b['roots'] ?? ''), !empty($b['auto']), !empty($b['unauto'])); }
+                catch (\InvalidArgumentException $e) { $this->fail(400, I18n::t($this->app, $e->getMessage())); } // 1.72.3: not over plain http
+            })(),
             $path === '/api/agents/setup' && $m === 'GET' => ['settings' => AgentHub::claudeSettings(), 'connected' => $hub->board()['connected']],
             ($path === '/api/agents/hook.sh' || $path === '/api/agents/listen.sh') && $m === 'GET' => (function () use ($hub, $path) {
                 $file = $path === '/api/agents/listen.sh' ? 'agent-listen.sh' : 'agent-hook.sh';
+                try { $body = $hub->script((string)($_GET['machine'] ?? ''), $file, (string)($_GET['roots'] ?? '')); }
+                catch (\InvalidArgumentException $e) { $this->fail(400, I18n::t($this->app, $e->getMessage())); }
                 while (ob_get_level() > 0) ob_end_clean();
                 header('Content-Type: text/x-shellscript; charset=utf-8');
                 header('Content-Disposition: attachment; filename="' . $file . '"');
                 header('Cache-Control: no-store');
-                echo $hub->script((string)($_GET['machine'] ?? ''), $file, (string)($_GET['roots'] ?? ''));
+                echo $body;
                 exit;
             })(),
             $path === '/api/agents/start' && $m === 'POST' => (function () use ($hub, $b) {
@@ -2010,7 +2018,12 @@ final class Web
                 catch (\InvalidArgumentException $e) { $this->fail(400, I18n::t($this->app, $e->getMessage())); }
             })(),
             $path === '/api/agents/knowledge/forget' && $m === 'POST' => $this->app->knowledge()->forgetProject((string)($b['key'] ?? '')),
-            $path === '/api/agents/token' && $m === 'POST' => (function () use ($hub) { $hub->token(true); return ['ok' => true, 'message' => I18n::t($this->app, 'New token: download the hook script again on each machine.')]; })(),
+            // 1.72.3: one token per machine, revoked one by one; the old shared token, revoked once for all
+            $path === '/api/agents/tokens/revoke' && $m === 'POST' => (function () use ($hub, $b) {
+                try { return $hub->revokeToken((int)($b['id'] ?? 0)); }
+                catch (\InvalidArgumentException $e) { $this->fail(400, I18n::t($this->app, $e->getMessage())); }
+            })(),
+            $path === '/api/agents/shared/revoke' && $m === 'POST' => $hub->revokeShared(),
             $id('thread') !== null && $m === 'GET' => $hub->thread($id('thread')),
             $id('seen') !== null && $m === 'POST' => $hub->markSeen($id('seen')),
             $id('forget') !== null && $m === 'POST' => $hub->forget($id('forget')),

@@ -18,7 +18,9 @@ $ev = fn(array $e) => $hub->event($e + ['session_id' => 's1', 'cwd' => '/home/me
 check('agent hub: no token until a machine is connected, and none is accepted', !$hub->authorized('') && !$hub->authorized('x'));
 $tok = $hub->token();
 check('agent hub: the token issued is the one accepted', $hub->authorized($tok) && !$hub->authorized($tok . 'x') && $hub->token() === $tok);
-check('agent hub: a new token replaces the old one', $hub->token(true) !== $tok && !$hub->authorized($tok));
+// 1.72.3: the shared token is no longer renewed (each machine has its own, agent_tokens.php); revoked, it is refused for good
+$hub->revokeShared();
+check('agent hub: a revoked shared token is refused, and not made again', !$hub->authorized($tok) && $hub->token() === '');
 
 [$code, $r] = $ev(['hook_event_name' => 'SessionStart']);
 check('agent hub: a session appears on its first event, named by its folder and machine', $code === 200 && $r['id'] === 'claude-code:s1'
@@ -94,9 +96,10 @@ check('agent hub: the summary names the session, its state and its last words', 
     && str_contains($hub->summary(), 'Done.'), $hub->summary());
 
 // the hook script and the settings block
+$app->cfg->publicUrl = 'https://talixio.test'; // 1.72.3: a script with a token only for https (or loopback)
 $sh = $hub->script("lap'top");
-check('agent hub: the script carries the address, the token and the machine (no quote can break out)', str_contains($sh, "T='" . $hub->token() . "'")
-    && str_contains($sh, "M='laptop'") && !str_contains($sh, '@TOKEN@') && !str_contains($sh, '@URL@'));
+check('agent hub: the script carries the address, the token and the machine (no quote can break out)', preg_match("/^T='([0-9a-f]{48})'$/m", $sh, $tm)
+    && ($hub->who($tm[1])['machine'] ?? '') === 'laptop' && str_contains($sh, "M='laptop'") && !str_contains($sh, '@TOKEN@') && !str_contains($sh, '@URL@'));
 $f = "$d/hook.sh"; file_put_contents($f, $sh); $o = []; exec('sh -n ' . escapeshellarg($f) . ' 2>&1', $o, $rc);
 check('agent hub: the script is valid sh', $rc === 0, implode("\n", $o));
 $st = AgentHub::claudeSettings();

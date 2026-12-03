@@ -9,9 +9,21 @@
 # Other agents: pipe {"session_id":"…","hook_event_name":"Stop","last_assistant_message":"…","cwd":"…"} with TALIXIO_AGENT=<name>.
 U=@URL@
 T=@TOKEN@
-# 1.56.1: installed by the one-line command, the token is not in this file but in ~/.talixio/agent.env (yours only, 600)
+# 1.72.3: curl reads the token from a file (-H @file), never from its command line, where ps shows it to every user of
+# this machine. Installed by the one-line command, that file is ~/.talixio/agent.auth (this machine's own token, yours
+# only, 600). A token given above, in TALIXIO_TOKEN or in an older install's agent.env goes into a private file of the
+# same kind, removed on exit (printf is the shell's own: no command line either).
+AUTH="${TALIXIO_HOME:-$HOME/.talixio}/agent.auth"
 [ -n "$T" ] || T="${TALIXIO_TOKEN:-}"
-[ -n "$T" ] || T=$(sed -n "s/^TALIXIO_TOKEN='\([0-9a-f]*\)'\$/\1/p" "$HOME/.talixio/agent.env" 2>/dev/null)
+[ -n "$T" ] || [ -f "$AUTH" ] || T=$(sed -n "s/^TALIXIO_TOKEN='\([0-9a-f]*\)'\$/\1/p" "$HOME/.talixio/agent.env" 2>/dev/null)
+TA=
+if [ -n "$T" ]; then
+  TA=$(umask 077; mktemp 2>/dev/null) || TA="$HOME/.talixio-auth.$$"
+  (umask 077; printf 'Authorization: Bearer %s\n' "$T" > "$TA") || exit 0
+  AUTH=$TA
+  trap 'rm -f "$TA"' EXIT
+fi
+T=
 M=@MACHINE@
 A="${TALIXIO_AGENT:-claude-code}"
 WAIT="${TALIXIO_WAIT:-30}"
@@ -24,8 +36,8 @@ if [ "$mode" = send ]; then
   [ -f "$f" ] || { echo "talixio: no such file: $f" >&2; exit 1; }
   [ -n "$sid" ] || { echo "talixio: give the session id too: sh $0 send <file> <session_id>" >&2; exit 1; }
   out=$(mktemp 2>/dev/null || echo "/tmp/talixio-send.$$")
-  trap 'rm -f "$out"' EXIT
-  code=$(curl -sS -m 300 -o "$out" -w '%{http_code}' -H "Authorization: Bearer $T" -H "X-Talixio-Machine: $M" -H "X-Talixio-Name: $(basename "$f")" \
+  trap 'rm -f "$out" ${TA:+"$TA"}' EXIT
+  code=$(curl -sS -m 300 -o "$out" -w '%{http_code}' -H @"$AUTH" -H "X-Talixio-Machine: $M" -H "X-Talixio-Name: $(basename "$f")" \
     -H 'Content-Type: application/octet-stream' --data-binary @"$f" "$U/api/agents/file?agent=$A&session=$sid" 2>&1) || { echo "talixio: Talixio could not be reached: $code" >&2; exit 1; }
   if [ "$code" = 200 ]; then
     printf 'Sent to Talixio: %s, in %s. The user can open it from the agent board.\n' \
@@ -38,7 +50,7 @@ fi
 in=$(cat)
 sid=$(printf '%s' "$in" | tr '\n' ' ' | sed -n 's/.*"session_id" *: *"\([^"]*\)".*/\1/p')
 [ -n "$sid" ] || exit 0
-r=$(printf '%s' "$in" | curl -sS -m 10 -H "Authorization: Bearer $T" -H "X-Talixio-Machine: $M" -H 'Content-Type: application/json' \
+r=$(printf '%s' "$in" | curl -sS -m 10 -H @"$AUTH" -H "X-Talixio-Machine: $M" -H 'Content-Type: application/json' \
   --data-binary @- "$U/api/agents/hook?agent=$A&job=${TALIXIO_JOB:-}" 2>/dev/null) || exit 0
 seq=$(printf '%s' "$r" | sed -n 's/.*"seq" *: *\([0-9][0-9]*\).*/\1/p')
 [ -n "$seq" ] || exit 0
@@ -48,8 +60,8 @@ case "$r" in *'"stop":true'*) printf '%s\n' '{"continue":false,"stopReason":"Sto
 case "$in" in *'"hook_event_name"'*'"SessionStart"'*) [ "$mode" = event ] && printf 'Talixio: to show the user a file you made (a report, an HTML page, a PDF, a picture), run: sh %s send <file> %s\n' "$0" "$sid" ;; esac
 [ "$mode" = event ] && exit 0
 out=$(mktemp 2>/dev/null || echo "/tmp/talixio-hook.$$")
-trap 'rm -f "$out"' EXIT
-ask() { curl -sS -m 15 -o "$out" -w '%{http_code}' -H "Authorization: Bearer $T" "$U/api/agents/wait?agent=$A&session=$sid&for=$1&seq=$seq" 2>/dev/null; }
+trap 'rm -f "$out" ${TA:+"$TA"}' EXIT
+ask() { curl -sS -m 15 -o "$out" -w '%{http_code}' -H @"$AUTH" "$U/api/agents/wait?agent=$A&session=$sid&for=$1&seq=$seq" 2>/dev/null; }
 if [ "$mode" = permission ]; then
   end=$(( $(date +%s) + WAIT ))
   while [ "$(date +%s)" -lt "$end" ]; do

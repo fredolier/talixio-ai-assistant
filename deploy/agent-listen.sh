@@ -14,9 +14,21 @@
 # the mode and the steps that still ask are for them, not for the sessions you start yourself.
 U=@URL@
 T=@TOKEN@
-# 1.56.1: installed by the one-line command, the token is not in this file but in ~/.talixio/agent.env (yours only, 600)
+# 1.72.3: curl reads the token from a file (-H @file), never from its command line, where ps shows it to every user of
+# this machine. Installed by the one-line command, that file is ~/.talixio/agent.auth (this machine's own token, yours
+# only, 600). A token given above, in TALIXIO_TOKEN or in an older install's agent.env goes into a private file of the
+# same kind, removed on exit (printf is the shell's own: no command line either).
+AUTH="${TALIXIO_HOME:-$HOME/.talixio}/agent.auth"
 [ -n "$T" ] || T="${TALIXIO_TOKEN:-}"
-[ -n "$T" ] || T=$(sed -n "s/^TALIXIO_TOKEN='\([0-9a-f]*\)'\$/\1/p" "$HOME/.talixio/agent.env" 2>/dev/null)
+[ -n "$T" ] || [ -f "$AUTH" ] || T=$(sed -n "s/^TALIXIO_TOKEN='\([0-9a-f]*\)'\$/\1/p" "$HOME/.talixio/agent.env" 2>/dev/null)
+TA=
+if [ -n "$T" ]; then
+  TA=$(umask 077; mktemp 2>/dev/null) || TA="$HOME/.talixio-auth.$$"
+  (umask 077; printf 'Authorization: Bearer %s\n' "$T" > "$TA") || exit 0
+  AUTH=$TA
+  trap 'rm -f "$TA"' EXIT
+fi
+T=
 M=@MACHINE@
 CLAUDE="${TALIXIO_CLAUDE:-claude}"
 R=@ROOTS@
@@ -52,10 +64,10 @@ run_claude() { # claude -p [--settings <the board's mode>] <args> [TALIXIO_CLAUD
 }
 mkdir -p "$D" || exit 1
 out=$(mktemp 2>/dev/null || echo "/tmp/talixio-listen.$$")
-trap 'rm -f "$out"; exit 0' INT TERM
-trap 'rm -f "$out"' EXIT
+trap 'rm -f "$out" ${TA:+"$TA"}; exit 0' INT TERM
+trap 'rm -f "$out" ${TA:+"$TA"}' EXIT
 report() { # job state [file with the output] [pid]
-  if [ -n "$3" ] && [ -f "$3" ]; then tail -c 4000 "$3"; fi | curl -sS -m 10 -o "$out.r" -H "Authorization: Bearer $T" -H "X-Talixio-Machine: $M" \
+  if [ -n "$3" ] && [ -f "$3" ]; then tail -c 4000 "$3"; fi | curl -sS -m 10 -o "$out.r" -H @"$AUTH" -H "X-Talixio-Machine: $M" \
     --data-binary @- "$U/api/agents/job?id=$1&state=$2&pid=${4:-0}" 2>/dev/null
   grep -q '"stop":true' "$out.r" 2>/dev/null && [ -n "$4" ] && kill "$4" 2>/dev/null
   rm -f "$out.r"
@@ -68,7 +80,7 @@ while :; do
     kill -0 "$(cat "$f")" 2>/dev/null && continue
     report "$id" exited "$D/$id.log"; rm -f "$f" "$D/$id.prompt"
   done
-  code=$(curl -sS -m 20 -o "$out" -w '%{http_code}' -H "Authorization: Bearer $T" -H "X-Talixio-Machine: $M" "$U/api/agents/next" 2>/dev/null)
+  code=$(curl -sS -m 20 -o "$out" -w '%{http_code}' -H @"$AUTH" -H "X-Talixio-Machine: $M" "$U/api/agents/next" 2>/dev/null)
   case "$code" in
     200)
       kind=$(sed -n 1p "$out"); id=$(sed -n 2p "$out")
@@ -90,7 +102,7 @@ while :; do
           if [ -n "$real" ] && allowed "$real"; then
             printf '=== git\n%s\n' "$(cd "$real" && { git rev-parse HEAD; git status --porcelain; git diff; } 2>/dev/null | cksum)" >> "$D/check-$id.out"
           fi
-          curl -sS -m 20 -o /dev/null -H "Authorization: Bearer $T" -H "X-Talixio-Machine: $M" --data-binary @"$D/check-$id.out" "$U/api/agents/check?id=$id" 2>/dev/null
+          curl -sS -m 20 -o /dev/null -H @"$AUTH" -H "X-Talixio-Machine: $M" --data-binary @"$D/check-$id.out" "$U/api/agents/check?id=$id" 2>/dev/null
           rm -f "$D/check-$id.cmds" "$D/check-$id.out"
         ) &
         echo "Checking objective $id in $dir."
@@ -124,7 +136,7 @@ while :; do
       fi
       continue ;;
     204) ;;
-    401) echo "The board refused this listener's token: download it again (Connect a machine)." >&2; sleep 60 ;;
+    401) echo "The board refused this listener's token (revoked?): install this machine again (Connect a machine)." >&2; sleep 60 ;;
     *) sleep 10 ;;
   esac
   sleep 3

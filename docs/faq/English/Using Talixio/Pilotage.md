@@ -161,15 +161,20 @@ The board updates by itself every few seconds while you look at it.
   the listener next to it) and adds the board's hooks to `~/.claude/settings.json` for you: your other hooks and settings
   stay, a copy of the file is kept first as `settings.json.talixio-backup`, and running a new command later replaces the
   Talixio hooks instead of adding them twice. If the file is not valid JSON it is left as it was, and the command says so.
-  The board's token is saved apart, in `~/.talixio/agent.env`, readable by you only (since 1.56.1); the scripts read it
-  from there (or from `TALIXIO_TOKEN`, if set), so they hold no secret. A machine installed before 1.56.1 gets this by
-  running a new install command.
+  Each machine gets a **token of its own** (since 1.72.3), saved apart in `~/.talixio/agent.auth`, readable by you only;
+  the scripts hand it to `curl` from that file, so it is neither in the scripts nor on a command line (where `ps` would
+  show it to the machine's other users). Under *Machine tokens* the panel lists each machine's token (never the token
+  itself) with when it was last used: **Revoke** cuts that machine off alone; install it again to reconnect it.
+  Before 1.72.3, all machines shared one token. It keeps working until you revoke it: the panel says which machines
+  still use it. Run a new install command on each of them, then press **Revoke the shared token**.
+  The command is only given when this assistant is reached over **https** (or on the machine itself, at `localhost`):
+  over plain http, the token would cross the network in clear.
   The command works **once, for 15 minutes**: it holds a one-time code, not the token, so it is safe to paste; get a new one
   for each machine. It needs `sh`, `curl`, and `python3`, `node` or `jq` to merge the settings (macOS, Linux, or WSL on
   Windows), and the machine must reach this assistant's address. The next Claude Code session on that machine appears on
   the board. **Install by hand** keeps the old way: download the script, save it as `~/.talixio/agent-hook.sh`, and merge
-  the hooks shown into `~/.claude/settings.json` yourself. The script holds the board's address and a token: keep it on
-  your own machines. **New token** cancels the old one (each machine then needs the install command again).
+  the hooks shown into `~/.claude/settings.json` yourself. The script holds the board's address and a token of its own
+  for that machine (listed and revocable like the others): keep it on that machine.
 - **Work without asking** (1.54.0, ticked by default in *Connect a machine*): the sessions the board starts on that
   machine (through the listener) work in Claude Code's **auto mode**. It is the way the assistant's own cloud sessions
   work: instead of asking you at each step, a model checks each one and refuses the risky ones. Some steps still ask

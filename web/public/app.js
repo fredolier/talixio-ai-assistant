@@ -6845,9 +6845,14 @@ function abWire() {
     } catch (e) { toast(e.message); }
   };
   $('#ab-cmd-copy').onclick = () => copyText($('#ab-cmd').textContent);
-  $('#ab-token').onclick = async () => {
-    if (!confirm(t('Machines using the current token stop reporting until they get the new script. Continue?'))) return;
-    try { const r = await post('api/agents/token', {}); toast(r.message); } catch (e) { toast(e.message); }
+  // 1.72.3: each machine's token, revoked one by one; the shared token from before, revoked once for all
+  $('#ab-tokens').onclick = async e => {
+    const b = e.target.closest('[data-tok]'); if (!b) return;
+    const shared = b.dataset.tok === 'shared';
+    if (!confirm(shared ? t('Machines still using the shared token stop reporting until they are installed again. Revoke it?')
+      : t('{machine} stops reporting until it is installed again. Revoke its token?', { machine: b.dataset.machine || '' }))) return;
+    try { await post(shared ? 'api/agents/shared/revoke' : 'api/agents/tokens/revoke', shared ? {} : { id: +b.dataset.tok }); toast(t('Token revoked.')); await abTokens(); }
+    catch (err) { toast(err.message); }
   };
   // a card opens its session; Allow / Deny on a card answers a permission without opening it (1.49.0)
   $('#ab-cols').onclick = async e => {
@@ -7019,7 +7024,20 @@ async function abRefresh() {
   else if (AB.pane === 'ab-empty' || !AB.pane) abPane(AB.pane || 'ab-empty');
 }
 async function abSetupLoad() {
-  try { const r = await api('api/agents/setup'); $('#ab-snippet').textContent = JSON.stringify(r.settings, null, 2); } catch (e) { toast(e.message); }
+  try { const r = await api('api/agents/setup'); $('#ab-snippet').textContent = JSON.stringify(r.settings, null, 2); await abTokens(); } catch (e) { toast(e.message); }
+}
+// 1.72.3: the machines' tokens (never the tokens themselves), and the shared one from before with who still uses it
+async function abTokens() {
+  const r = await api('api/agents'), ts = r.tokens || [], sh = r.shared || {};
+  const when = x => x ? new Date(x * 1000).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : t('never');
+  $('#ab-tokens').innerHTML = `<h5>${esc(t('Machine tokens'))}</h5>`
+    + (ts.length ? `<ul class="ab-token-list">${ts.map(x => `<li><span class="no-i18n">${esc(x.machine || '?')}</span> <span class="muted">${esc(t('last used: {when}', { when: when(x.used) }))}</span>
+        <button type="button" class="btn btn-quiet small danger" data-tok="${x.id}" data-machine="${esc(x.machine)}">${esc(t('Revoke'))}</button></li>`).join('')}</ul>`
+      : `<p class="muted">${esc(t('No machine has a token of its own yet: install one above.'))}</p>`)
+    + (sh.active ? `<p>${esc(t('The token all machines shared before 1.72.3 still works.'))} ${esc((sh.machines || []).length
+        ? t('Still used by: {machines}.', { machines: sh.machines.map(m => m.machine).join(', ') }) : t('No machine used it lately.'))}
+        ${esc(t('Install each machine again, then revoke it.'))}</p>
+        <button type="button" class="btn btn-quiet small danger" data-tok="shared">${esc(t('Revoke the shared token'))}</button>` : '');
 }
 function abNewForm() {
   const ms = AB.machines.filter(m => m.listening), sel = $('#ab-new-machine'), cur = sel.value;

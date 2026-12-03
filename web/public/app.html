@@ -253,7 +253,7 @@
               <ol>
                 <li><a class="btn small" id="ab-dl" href="api/agents/hook.sh" download="agent-hook.sh">Download the script</a>
                   <br><span class="muted">Save it as:</span> <code class="no-i18n">~/.talixio/agent-hook.sh</code>
-                  <br><span class="muted">It holds this board’s address and token: keep it to your own machines.</span></li>
+                  <br><span class="muted">It holds this board’s address and a token of its own for that machine: keep it to that machine.</span></li>
                 <li><span>Add these hooks to ~/.claude/settings.json (merge them with the hooks already there):</span>
                   <pre class="ab-snippet no-i18n" id="ab-snippet"></pre>
                   <button type="button" class="btn small" id="ab-copy">Copy</button></li>
@@ -265,7 +265,7 @@
               </ol>
               </details>
               <p class="muted small">A permission request waits 30 seconds for your answer here, then the usual prompt shows in the terminal. A reply wakes a session that finished its turn. Another agent can report the same way: see the FAQ.</p>
-              <button type="button" class="btn btn-quiet small danger" id="ab-token">New token</button>
+              <div class="ab-tokens small" id="ab-tokens"></div>
             </div>
             <div class="ab-tool ab-auto" id="ab-auto" hidden>
               <div class="ab-pane-head"><h4>Autonomy</h4><button type="button" class="btn btn-quiet small ab-pane-close" data-pane-close aria-label="Close">✕</button></div>

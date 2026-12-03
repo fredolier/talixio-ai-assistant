@@ -3,6 +3,43 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.3 (2026-12-03)
+
+One agent token per machine, revocable one by one (the assessor's G6).
+
+- **Why:** every machine connected to the agent board shared one token. A script copied from one machine spoke for all
+  of them, and the only way to cut one off was a new token for every machine at once. The hook and the listener also put
+  the token on curl's command line (`-H "Authorization: Bearer …"`), where `ps` shows it to every user of the machine.
+  And the install command was given over plain http too, where the token crosses the network in clear.
+- **What changed:**
+  - Each install issues a token for that machine alone (`agent_tokens`, only its hash kept). It is saved in
+    `~/.talixio/agent.auth` (mode 600) as the header line curl reads with `-H @file`, so it is in neither script and
+    never on a command line. A token given inline, in `TALIXIO_TOKEN` or in an older `agent.env` goes into a private
+    temporary file of the same kind (written with the shell's own `printf`), removed on exit.
+  - A machine token names its machine: the name it was issued to wins over the `X-Talixio-Machine` header.
+  - Connect a machine lists the machine tokens (never the tokens) with when each was last used; **Revoke** cuts that
+    machine off alone. A script downloaded by hand also gets a token of its own, listed the same way.
+  - The old shared token keeps working until you revoke it. The panel says which machines still use it, with
+    **Revoke the shared token**; once revoked it is refused and never made again. The **New token** button and its
+    route (`/api/agents/token`), which renewed the shared token, are gone.
+  - No install command, and no script with a token, unless this assistant is reached over https or on loopback
+    (`127.0.0.1`, `::1`, `localhost`); the board says why. Over https the command is `curl --proto '=https' …`.
+- **What you do:** on each connected machine, get a new install command (Pilotage → Agents → Connect a machine) and run
+  it, so the machine gets its own token; when the panel no longer lists a machine using the shared token, reinstall any
+  you missed, then press **Revoke the shared token**.
+- **Tested:** `tests/more/agent_tokens.php` (30 checks) failed before the change (21 failures in its first form; an ftp address
+  case was added afterwards) and passes after: a per-machine
+  token works and names its machine; a revoked one is refused while the others go on; the shared token works until
+  revoked, is then refused and not made again; a curl that records its arguments shows the token is never on its
+  command line (installed hook, and a script downloaded by hand); every curl line in both scripts uses `-H @"$AUTH"`;
+  http install refused (in the hub and through the board), loopback and https given. Three tests were adapted:
+  `agent_install.php` checked the shared token in `agent.env`, it now checks the machine's own token in `agent.auth`;
+  `agent_hub.php` checked that a new shared token replaced the old one, it now checks that a revoked one is refused and
+  not made again; `agent_hub.php` and `agent_start.php` checked the shared token inside a downloaded script, they now
+  check a machine token naming that machine (with an https address set, as scripts with a token now need).
+- **Not tried:** a real macOS machine. `curl -H @file` needs curl 7.55 (2017) or later; macOS has shipped a newer one
+  for years, but an older curl would send no token and the board would answer 401.
+
 ## 1.72.2 (2026-12-03)
 
 Documents you upload yourself count as yours (the assessor's A4, decided by the owner).

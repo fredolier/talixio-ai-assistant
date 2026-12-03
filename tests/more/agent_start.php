@@ -123,8 +123,9 @@ check('agent start: answering a permission carries no content: still possible th
 $app->space = $was;
 
 // the scripts
+$app->cfg->publicUrl = 'https://talixio.test'; // 1.72.3: a script with a token only for https (or loopback)
 $sh = $hub->script('laptop', 'agent-listen.sh');
-check('agent start: the listener carries the address, the token and the machine', str_contains($sh, "T='" . $hub->token() . "'") && str_contains($sh, "M='laptop'") && !str_contains($sh, '@URL@'));
+check('agent start: the listener carries the address, the token and the machine', preg_match("/^T='([0-9a-f]{48})'$/m", $sh, $tm) && ($hub->who($tm[1])['machine'] ?? '') === 'laptop' && str_contains($sh, "M='laptop'") && !str_contains($sh, '@URL@'));
 $f = "$d/listen.sh"; file_put_contents($f, $sh); exec('sh -n ' . escapeshellarg($f) . ' 2>&1', $o2, $rc);
 check('agent start: the listener is valid sh', $rc === 0, implode("\n", $o2));
 check('agent start: the hooks now include PreToolUse (where a stop takes effect), and the hook script passes its job', isset(AgentHub::claudeSettings()['hooks']['PreToolUse'])

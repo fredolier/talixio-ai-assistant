@@ -42,9 +42,12 @@ file_put_contents("$home/.claude/settings.json", json_encode($mine, JSON_PRETTY_
 $s = json_decode((string)@file_get_contents("$home/.claude/settings.json"), true) ?: [];
 check('agent install: the command installs the hook script, as the board would give it', $rc === 0 && is_file("$home/.talixio/agent-hook.sh")
     && file_get_contents("$home/.talixio/agent-hook.sh") === rtrim($hub->script("lap'top", 'agent-hook.sh', '', false), "\n") . "\n" && (fileperms("$home/.talixio/agent-hook.sh") & 0777) === 0700, "$rc $o $e");
-// 1.56.1: the token is kept apart, in a file only you can read, and the installed hook still reaches the board with it
-check('agent install: the token is not in the script, but in ~/.talixio/agent.env, yours only', !str_contains(file_get_contents("$home/.talixio/agent-hook.sh"), $hub->token())
-    && trim((string)@file_get_contents("$home/.talixio/agent.env")) === "TALIXIO_TOKEN='" . $hub->token() . "'" && (fileperms("$home/.talixio/agent.env") & 0777) === 0600);
+// 1.56.1: the token is kept apart, in a file only you can read, and the installed hook still reaches the board with it.
+// 1.72.3: the machine's own token, in ~/.talixio/agent.auth as the header curl reads (agent_tokens.php)
+$auth = (string)@file_get_contents("$home/.talixio/agent.auth");
+check('agent install: the token is not in the script, but in ~/.talixio/agent.auth, yours only', preg_match('/^Authorization: Bearer ([0-9a-f]{48})\n$/', $auth, $am)
+    && !str_contains(file_get_contents("$home/.talixio/agent-hook.sh"), $am[1]) && ($hub->who($am[1])['machine'] ?? '') === "laptop"
+    && (fileperms("$home/.talixio/agent.auth") & 0777) === 0600 && !is_file("$home/.talixio/agent.env"));
 $sh("printf '%s' '{\"session_id\":\"inst1\",\"hook_event_name\":\"SessionStart\",\"cwd\":\"/w\"}' | sh \"\$HOME/.talixio/agent-hook.sh\" event", $home);
 check('agent install: the installed hook reaches the board with the token from that file', $hub->get('claude-code:inst1') !== null);
 check('agent install: the hooks are merged: yours stay, the old Talixio one is replaced, each event has ours once',
