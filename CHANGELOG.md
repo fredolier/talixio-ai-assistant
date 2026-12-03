@@ -3,6 +3,59 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.5 (2026-12-03)
+
+FrankenPHP step 1b: the image carries both web servers, and a setting picks one (`docs/design/frankenphp.md`). **The
+default does not change:** with no setting, or `TALIXIO_WEB_SERVER=php`, every assistant runs on `php -S` exactly as
+before. Nothing switches anyone; the owner moves an assistant when they choose.
+
+- **Why:** the owner decided to try FrankenPHP next to `php -S`, using the official image's thread-safe PHP with its
+  version pinned and its digest checked (not the static binary).
+- **What changed:**
+  - `deploy/talixio-web.sh` starts the web app with the server `TALIXIO_WEB_SERVER` names:
+    - `php`, the default: the same `php -S` command and flags as before;
+    - `frankenphp`: `frankenphp run` with our Caddyfile.
+    Any other value, or a `TALIXIO_WEB_BIND` that is not `host:port`, is refused and nothing starts. The container's
+    `entrypoint.sh` uses it; the systemd unit follows in 1.72.7.
+  - `deploy/frankenphp/Caddyfile`:
+    - no admin API (`admin off`) and no saved config;
+    - no certificates and no ACME (`auto_https off`, plain `http://`), so the server never calls out;
+    - no `trusted_proxies`;
+    - 16 PHP threads (`TALIXIO_WEB_THREADS`);
+    - request bodies up to 510 MB;
+    - the same php.ini values as the `-d` flags `php -S` gets, plus `output_buffering 0`;
+    - no access log, warnings and errors to the container output.
+    Every request is rewritten to `web/router.php`, under `web/`: no other PHP file runs, and `src/` is outside the
+    root.
+  - `web/router.php`: outside `php -S` it sends static files itself, with their type, under the same rules as before:
+    nothing with `..`, never an `.html` page (`app.html` still goes through `Web::handle` for its CSP).
+  - `deploy/docker/base.Dockerfile` has a new stage built from `dunglas/frankenphp:1.14.0-php8.4.28-trixie`, pinned by
+    digest. It:
+    - adds `gd` and `zip`;
+    - stops the build if an extension the app uses is missing, if its PHP is not thread-safe or older than 8.4.27
+      (PHP2Shell), or if a library has no Debian package;
+    - copies FrankenPHP next to the system PHP. Its own PHP command line is at `/usr/local/lib/frankenphp/bin/php`,
+      off the `PATH`, so `php` is still Debian's. It gets the same upload-progress switch-off and sqlite-vec setting
+      as the system PHP.
+    Changing this file makes `install-stack.sh` and the fleet build a new dependencies image.
+  - `deploy/check-php2shell.sh` takes `PHP_BIN` to check another PHP by its own version.
+  - `deploy/docker/README.md` says how to switch, and that the stack has no switch per assistant yet.
+- **Tested:** `tests/more/frankenphp_config.php`, 34 checks. Before the change, 30 failed.
+  - The Caddyfile's settings and the php.ini values, compared flag by flag with the `php -S` command.
+  - The launcher, run with stand-in `php` and `frankenphp` programs: the default starts `php -S`; `frankenphp`
+    starts FrankenPHP with our config, the host and port split (IPv6 too); a bad value is refused.
+  - No image or compose file sets `TALIXIO_WEB_SERVER`.
+  - The image's pin and its build checks, read from the Dockerfile.
+  - `check-php2shell.sh` with `PHP_BIN`.
+  - The router's FrankenPHP branch, run outside `php -S`: it sends the files, never the raw `app.html`, and nothing
+    through `..`.
+- **Not tried:**
+  - FrankenPHP itself was not run. The image was pulled and its files listed, but running it here was refused by this
+    session's safety check, and it was not worked around. The same goes for building the image: neither
+    `base.Dockerfile`'s new stage nor the whole image was built.
+  - The router's headers outside `php -S`: the command line drops headers. 1.72.6 checks them over HTTP.
+  - A switch per assistant on the admin page.
+
 ## 1.72.4 (2026-12-03)
 
 FrankenPHP step 1a: a request no longer changes the whole process (`docs/design/frankenphp.md`). **The web server does

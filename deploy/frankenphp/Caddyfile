@@ -1,0 +1,46 @@
+# Talixio's web app on FrankenPHP (docs/design/frankenphp.md, step 1). Used when TALIXIO_WEB_SERVER=frankenphp; the
+# default is still php -S. The same file for Docker (deploy/docker/entrypoint.sh) and systemd (deploy/talixio-web.sh).
+# Started as: frankenphp run --config <this file> --adapter caddyfile, with these variables set by the wrapper:
+#   TALIXIO_ROOT       the code (/opt/talixio)
+#   TALIXIO_WEB_HOST   the address to listen on, from TALIXIO_WEB_BIND (0.0.0.0, 127.0.0.1)
+#   TALIXIO_WEB_PORT   the port, from TALIXIO_WEB_BIND (8080)
+#   TALIXIO_WEB_THREADS PHP threads, 16 by default: a chat stream holds its thread for minutes
+{
+	# no admin API on port 2019: it would be a local door to reconfigure the server
+	admin off
+	persist_config off
+	# no certificates and no ACME: this server never calls out. TLS stays with the Caddy in front.
+	auto_https off
+	skip_install_trust
+	# no trusted_proxies: REMOTE_ADDR stays the address that connected, and Auth::clientIp() walks X-Forwarded-For
+	# itself, from the proxies Talixio trusts (TALIXIO_TRUSTED_PROXIES)
+	log default {
+		output stderr
+		format console
+		level WARN
+	}
+	frankenphp {
+		num_threads {$TALIXIO_WEB_THREADS:16}
+		# the -d flags php -S gets today
+		php_ini variables_order EGPCS
+		php_ini upload_max_filesize 500M
+		php_ini post_max_size 510M
+		php_ini memory_limit 512M
+		php_ini session.upload_progress.enabled 0
+		php_ini max_execution_time 0
+		php_ini output_buffering 0
+		php_ini expose_php 0
+	}
+}
+
+http://:{$TALIXIO_WEB_PORT:8080} {
+	bind {$TALIXIO_WEB_HOST:127.0.0.1}
+	request_body {
+		max_size 510MB
+	}
+	# every request goes to web/router.php, as with php -S: it serves the static files, refuses .html and '..', and
+	# hands the rest to Web::handle. Nothing else under web/ runs, and src/ is outside the root.
+	root * {$TALIXIO_ROOT:/opt/talixio}/web
+	rewrite * /router.php?{query}
+	php
+}

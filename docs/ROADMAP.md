@@ -216,6 +216,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done 1.72.4: FrankenPHP step 1a: saved settings in the request's memory (Env), no putenv() or umask() in src/.
 - Left from 1.72.4: FrankenPHP step 1 goes on in 1.72.5 to 1.72.7 (Caddyfile and image, test harness, systemd and
   install.sh); the default stays php -S until the owner switches.
+- Done 1.72.5: FrankenPHP step 1b: the image carries both servers, TALIXIO_WEB_SERVER=php|frankenphp (default php),
+  deploy/frankenphp/Caddyfile, the router's static-file branch.
+- Left from 1.72.5: FrankenPHP neither run nor built here (docker run refused by the session's safety check); a switch
+  per assistant on the admin page (the fleet agent writes each container's environment); the router's headers outside
+  php -S, checked over HTTP in 1.72.6.
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 
