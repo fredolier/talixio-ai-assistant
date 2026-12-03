@@ -37,3 +37,12 @@ $run = function (array $env) use ($root) {
 check('ci: without Playwright, the browser suite still says SKIP by default', $rc === 0 && str_contains($o, 'SKIP'), $o);
 [$rc, $o] = $run(['TALIXIO_REQUIRE_BROWSER' => '1']);
 check('ci: with TALIXIO_REQUIRE_BROWSER=1, it fails instead', $rc === 1 && str_contains($o, 'Playwright'), $o);
+
+// 1.72.12: the first run that got past the image build stopped in the PHP suite: bubblewrap (the shell, local connectors)
+// could not create its namespaces in a plain `docker run` on Ubuntu 24.04. The suite runs as a sandbox-on assistant does
+// (Fleet::spec: the sandbox's seccomp profile, no AppArmor profile, its own /proc), on a runner that allows unprivileged
+// user namespaces as install.sh does for bubblewrap.
+preg_match('/--entrypoint php\s[^\n]*(\n[^\n]*){0,3}tests\/run\.php/', $code, $phpRun);
+check('ci: the PHP suite runs with the sandbox\'s protections, like a sandbox-on assistant', str_contains($phpRun[0] ?? '', '--security-opt seccomp=deploy/docker/seccomp-sandbox.json')
+    && str_contains($phpRun[0] ?? '', '--security-opt apparmor=unconfined') && str_contains($phpRun[0] ?? '', '--security-opt systempaths=unconfined'), $phpRun[0] ?? '');
+check('ci: the runner allows the sandbox\'s user namespaces', (bool)preg_match('/sudo sysctl -w kernel\.apparmor_restrict_unprivileged_userns=0/', $code));

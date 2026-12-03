@@ -241,6 +241,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done 1.72.10: the image build skips usr-merge "diversion" lines when it looks up FrankenPHP's library packages (the
   first CI run stopped there).
 - Done 1.72.11: the FAQ asks to compare the FrankenPHP checksums with GitHub's release page too (they come from one download).
+- Done 1.72.12: the PHP suite runs in CI with the sandbox's protections and as a single-server install; the digest test
+  no longer depends on timing.
+- Left from 1.72.12: why the rag check fails with sqlite-vec (CI shows the detail); on a fleet host with Ubuntu 24.04+,
+  `install-stack.sh` does not allow bubblewrap's user namespaces the way `install.sh` does: check whether a sandbox-on
+  assistant's sandbox starts there.
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

@@ -3,6 +3,34 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.12 (2026-12-03)
+
+The first CI run past the image build (on 1.72.10): the browser suite passed on both servers (366), FrankenPHP included.
+The PHP suite failed on both servers, the same way, and stopped before `tests/more/` (so `servers.php` has not run in
+CI yet). Each cause below is a difference between this session and the image that the suite had never met.
+
+- **Why, and what changed:**
+  - **The sandbox could not start** (18 checks, then an uncaught exception at `tests/run.php:3546` that ended the run):
+    bubblewrap could not create its namespaces in a plain `docker run` on Ubuntu 24.04. The workflow now:
+    - allows unprivileged user namespaces on the runner, as `install.sh` does for bubblewrap on a single server;
+    - runs the PHP suite with what `Fleet::spec` gives a sandbox-on assistant: the sandbox's seccomp profile, no
+      AppArmor profile, its own `/proc`.
+  - **`TALIXIO_MANAGED=1` from the image** changed two messages (updates, local transcription) to their managed form.
+    `tests/run.php` tests a single-server install, so it now clears it at the start; the managed side is tested in
+    `tests/more/misc.php`.
+  - **"recent changes: a muted folder is left out of the digest"** depended on timing: on a fast machine, files from
+    earlier steps shared the second of the reference time and were counted (it was "seen failing once" in 1.70.0). The
+    test now waits for the next second before setting it. The digest itself is unchanged.
+  - **"rag: semantic search ranks the right chunk first"** failed in CI only, where sqlite-vec compares the vectors. The
+    cause is not found: this session has no sqlite-vec, and fetching it here was refused by the session's safety check.
+    The check's detail now says which engine ran, what each engine finds, and which vectors are stored, so the next
+    CI run shows it. The check itself is unchanged.
+- **Tested:** `tests/more/ci_workflow.php`, 2 more checks (the suite's security options, the runner's setting); both
+  failed before. The PHP suite also passes here with `TALIXIO_MANAGED=1` set, as in the image.
+- **Not tried:** the sandbox inside the CI container (the next run shows it); a fleet host on Ubuntu 24.04 or later:
+  `install-stack.sh` does not install the AppArmor profile for bubblewrap that `install.sh` installs, so a sandbox-on
+  assistant there may not start its sandbox (listed in `docs/ROADMAP.md`).
+
 ## 1.72.11 (2026-12-03)
 
 The FAQ's FrankenPHP checksums are now one of two checks, not the only one.

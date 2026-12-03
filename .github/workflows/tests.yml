@@ -45,9 +45,17 @@ jobs:
               && node -e "require('playwright')" && frankenphp version && php -v
           DOCKERFILE
 
+      # Ubuntu 24.04 forbids unprivileged user namespaces to programs without an AppArmor profile that allows them; the
+      # sandbox (bubblewrap) needs one. install.sh installs such a profile on a single server; this runner is thrown away.
+      - name: Allow the sandbox's user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      # The shell and local-connector tests start bubblewrap: the container gets what Fleet::spec gives an assistant whose
+      # sandbox is on (its seccomp profile, no AppArmor profile, its own /proc).
       - name: PHP suite
         run: >-
           docker run --rm --user root -v "$PWD:/src" -w /src --entrypoint php
+          --security-opt seccomp=deploy/docker/seccomp-sandbox.json --security-opt apparmor=unconfined --security-opt systempaths=unconfined
           -e TALIXIO_TEST_SERVER=${{ matrix.server }} -e TALIXIO_SLOW=1
           talixio-test:ci tests/run.php
 

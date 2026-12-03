@@ -37,6 +37,9 @@ check('tests: an @-silenced warning does not', $scode === 0, implode(' | ', $sou
 
 // isolated app in a temp dir
 $dir = sys_get_temp_dir() . '/talixio-test-' . getmypid();
+// a single-server install, even inside the Docker image (whose TALIXIO_MANAGED=1 changes the update and transcription
+// messages): the managed side is tested in tests/more/misc.php (1.72.12, the first CI run inside the image)
+putenv('TALIXIO_MANAGED');
 putenv("TALIXIO_DATA_DIR=$dir"); putenv('TALIXIO_PROVIDER=echo'); putenv('TALIXIO_NOTIFY=none'); putenv('TALIXIO_TIMEZONE=Europe/Paris');
 $app = App::fromEnv();
 $s = $app->store;
@@ -1662,7 +1665,15 @@ $n = $oa->recall()->embedPending(16, 30);
 check('ollama: whole memory indexed in the background', $n > 0 && $done === $total, "$done/$total");
 $hits = $oa->recall()->search('deadline for the contract?', 3); // English question, French document: only meaning can match
 $docHits = array_values(array_filter($hits, fn($h) => str_contains($h['label'], 'accord.pdf')));
-check('rag: semantic search ranks the right chunk of the document first', str_contains($docHits[0]['text'] ?? '', 'Clause 7'), json_encode(array_column($hits, 'label')));
+// the detail says which engine compared the vectors and what each engine finds (it failed in CI with sqlite-vec, 1.72.12)
+$ragWhy = function () use ($oa, $hits) {
+    $qv = $oa->embeddings->embed(['deadline for the contract?'], 'query')[0];
+    $top = fn(array $x) => array_slice(array_map(fn($v) => round($v, 3), $x), 0, 3, true);
+    $vec = $top($oa->recall()->similarities($qv)); putenv('TALIXIO_SQLITE_VEC=0'); $php = $top($oa->recall()->similarities($qv)); putenv('TALIXIO_SQLITE_VEC');
+    return json_encode(['hits' => array_column($hits, 'label'), 'engine' => Recall::vecEngine($oa->store->path), 'model' => $oa->embeddings->model(), 'vec' => $vec, 'php' => $php,
+        'stored' => $oa->store->q('SELECT model, COUNT(*) n FROM embeddings GROUP BY model')->fetchAll()]);
+};
+check('rag: semantic search ranks the right chunk of the document first', str_contains($docHits[0]['text'] ?? '', 'Clause 7'), str_contains($docHits[0]['text'] ?? '', 'Clause 7') ? '' : $ragWhy());
 putenv('TALIXIO_EMBEDDINGS_DIMS=256');
 $ob = App::fromEnv();
 check('embeddings: changing the size re-indexes (old vectors ignored)', $ob->recall()->coverage()[0] === 0 && $ob->recall()->embedPending(16, 30) === $total && $ob->recall()->coverage()[0] === $total);
@@ -1774,6 +1785,9 @@ $lib->saveNote('/Recent', 'mine.md', "x\n");
 check('recent changes: one digest an hour, never two', $lib->digest(time() + 60) === 0);
 $la->store->set('library_notify_last', (string)time());
 check('recent changes: nothing to say about your own changes', $lib->digest(time() + 3600) === 0);
+// what earlier steps changed must be older than the reference time: wait for the next second (on a fast machine they
+// shared its second and were counted, CI 1.72.12; "seen failing once" in 1.70.0)
+for ($t = time(); time() === $t;) usleep(20_000);
 $la->store->set('library_notify_last', (string)(time() - 1));
 $la->tools->run('kb_save_note', ['id' => (int)$rc['id'], 'content' => "v3\n"]);
 $lib->changeSettings(['mute' => '/Recent']);
