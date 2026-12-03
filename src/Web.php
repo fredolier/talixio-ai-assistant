@@ -1927,7 +1927,12 @@ final class Web
             }
             if ($path === '/api/agents/file') { // 1.47.0: a file the agent made (agent-hook.sh send), the bytes as the body, the name in a header
                 if ($method !== 'POST') $this->fail(405, 'POST only');
-                if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > AgentHub::MAX_FILE) $this->fail(413, 'file too large (' . intdiv(AgentHub::MAX_FILE, 1_000_000) . ' MB at most)');
+                if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > AgentHub::MAX_FILE) {
+                    // 1.72.16: logged, to find why FrankenPHP answered 200 here in CI (tests/more/agent_files.php)
+                    Log::info('agents file: refused, ' . (int)$_SERVER['CONTENT_LENGTH'] . ' bytes announced' . (isset($_SERVER['HTTP_EXPECT']) ? ', Expect: ' . mb_substr((string)$_SERVER['HTTP_EXPECT'], 0, 40) : ''));
+                    $this->fail(413, 'file too large (' . intdiv(AgentHub::MAX_FILE, 1_000_000) . ' MB at most)');
+                }
+                if (!isset($_SERVER['CONTENT_LENGTH'])) Log::info('agents file: no Content-Length');
                 $tmp = tempnam(sys_get_temp_dir(), 'tlx-agent');
                 $in = fopen('php://input', 'rb'); $outF = fopen($tmp, 'wb');
                 $n = stream_copy_to_stream($in, $outF, AgentHub::MAX_FILE + 1); fclose($in); fclose($outF);
@@ -2158,6 +2163,7 @@ final class Web
             $stray = ob_get_clean();
             if ($stray !== '' && $stray !== false) Log::warn('web: dropped unexpected output: ' . mb_substr(trim($stray), 0, 300));
         }
+        if (headers_sent($hf, $hl)) Log::warn("web: the answer's status $code could not be sent: output started at $hf:$hl"); // 1.72.16
         http_response_code($code);
         header('Content-Type: application/json');
         header('Cache-Control: no-store');

@@ -3,6 +3,24 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.16 (2026-12-03)
+
+More detail for the FrankenPHP failure of "agent files: a file over the limit is refused" (1.72.15), at the assessor's
+request: what the server saw, not only what curl got back. No behaviour changes; the check itself is unchanged.
+
+- **Server (`src/Web.php`):**
+  - when an agent file is refused for its announced size, the log says how many bytes were announced, and whether the
+    request carried `Expect:`; a send with no `Content-Length` is logged too;
+  - before setting any answer's status, if output has already started (`headers_sent`), the log says at which file and
+    line: then the status cannot be set, which would explain a 200 in place of a 413.
+- **Check (`tests/more/agent_files.php`), on failure only:** the send is repeated twice with `curl -v`, as the hook sends
+  it and with `-H 'Expect:'`; each attempt records the request lines curl sent (POST, `Content-Length`, `Expect`), the
+  answer's status line, headers and body; then the server log lines about the agent file, the status and PHP warnings.
+- **Tested:** both suites pass here. The failure path was run here by making the check fail on purpose (then put back):
+  with `php -S`, curl sent `Expect: 100-continue` in the first attempt and not in the second; both got the 413, and the
+  log showed "refused, 25000001 bytes announced" with no "could not be sent" line.
+- **Not tried:** FrankenPHP (not run in this session); the next CI run shows its detail.
+
 ## 1.72.15 (2026-12-03)
 
 The CI run on 1.72.13: the `php -S` job passed (both suites). The FrankenPHP job failed one check in each suite. Neither

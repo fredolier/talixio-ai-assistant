@@ -79,12 +79,18 @@ $kept = count(array_filter($wa->agentHub()->thread('claude-code:w1')['events'], 
 $bigOk = $rc !== 0 && str_contains($e, 'MB') && $kept === 1;
 $bigWhy = "exit $rc, files $kept, out: $o, err: $e";
 if (!$bigOk) {
-    $dbg = "$d/agent-hook-debug.sh";
-    file_put_contents($dbg, str_replace('code=$(curl -sS -m 300 -o "$out"', 'code=$(curl -sS -m 300 -D ' . escapeshellarg("$d/big.head") . ' -o ' . escapeshellarg("$d/big.body"), $sh));
-    $p = proc_open(['sh', $dbg, 'send', $big, 'w1'], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pp);
-    stream_get_contents($pp[1]); stream_get_contents($pp[2]); proc_close($p);
-    $bigWhy .= ' | answer: ' . trim((string)@file_get_contents("$d/big.head")) . ' | body: ' . mb_substr((string)@file_get_contents("$d/big.body"), 0, 500)
-        . ' | server log: ' . implode(' / ', array_slice(file("$dw/web.log", FILE_IGNORE_NEW_LINES) ?: [], -12));
+    // 1.72.16 (the assessor): the same send twice, curl verbose (to see whether it sent Expect: 100-continue), with and
+    // without that header; the server logs what it was announced and whether its output had started before the status
+    foreach (['as sent' => '', 'without Expect' => "-H 'Expect:' "] as $how => $extra) {
+        $dbg = "$d/agent-hook-debug.sh";
+        file_put_contents($dbg, str_replace('code=$(curl -sS -m 300 -o "$out"', 'code=$(curl -v -sS -m 300 ' . $extra . '-D ' . escapeshellarg("$d/big.head") . ' -o ' . escapeshellarg("$d/big.body") . ' --stderr ' . escapeshellarg("$d/big.verbose"), $sh));
+        @unlink("$d/big.head"); @unlink("$d/big.body"); @unlink("$d/big.verbose");
+        $p = proc_open(['sh', $dbg, 'send', $big, 'w1'], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pp);
+        stream_get_contents($pp[1]); stream_get_contents($pp[2]); proc_close($p);
+        $sentHead = implode(' ; ', preg_grep('/^> (POST|Expect|Content-Length|Content-Type)/i', file("$d/big.verbose", FILE_IGNORE_NEW_LINES) ?: []));
+        $bigWhy .= " | $how: request: $sentHead | answer: " . trim((string)@file_get_contents("$d/big.head")) . ' | body: ' . mb_substr((string)@file_get_contents("$d/big.body"), 0, 500);
+    }
+    $bigWhy .= ' | server log: ' . implode(' / ', array_slice(preg_grep('/agents file|could not be sent|PHP |Warning|Fatal/i', file("$dw/web.log", FILE_IGNORE_NEW_LINES) ?: []), -12));
 }
 check('agent files: a file over the limit is refused, and nothing is kept', $bigOk, preg_replace('/\s*\r?\n\s*/', ' ; ', trim($bigWhy)));
 $ch = curl_init("http://127.0.0.1:$port/api/agents/file?agent=claude-code&session=w1"); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_POSTFIELDS => 'x', CURLOPT_HTTPHEADER => ['X-Talixio-Name: a.txt', 'X-Talixio-Machine: laptop']]);
