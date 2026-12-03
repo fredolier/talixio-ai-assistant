@@ -31,7 +31,11 @@ final class ShellClaudeCli implements ClaudeCli
         $shell = 'cd ' . escapeshellarg($cwd) . ' && exec nohup ' . implode(' ', array_map('escapeshellarg', $cmd))
             . ' </dev/null >' . escapeshellarg($log) . ' 2>&1 & echo $!';
         Privacy::note('anthropic', 'code', strlen($prompt)); // 1.68.3: a code session works at Anthropic (refused before under the Europe lock)
-        $pid = (int)trim((string)@shell_exec('/bin/sh -c ' . escapeshellarg($shell) . ' 2>/dev/null'), " \n");
+        // 1.72.8: the environment ClaudeCodeProvider gives (the token and the saved key were not passed before)
+        $p = @proc_open(['/bin/sh', '-c', $shell], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, null,
+            ClaudeCodeProvider::childEnv($this->token));
+        $pid = 0;
+        if (is_resource($p)) { $pid = (int)trim((string)stream_get_contents($pipes[1]), " \n"); fclose($pipes[1]); proc_close($p); }
         if ($pid <= 0) return json_encode(['pid' => 0, 'log' => $log, 'error' => "could not start {$this->bin}"]);
         return json_encode(['pid' => $pid, 'log' => $log, 'started' => time()]);
     }

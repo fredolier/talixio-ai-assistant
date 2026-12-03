@@ -231,6 +231,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   checked before any restart (deploy/web-server-check.sh, deploy/frankenphp/check.php); FrankenPHP is never downloaded.
 - Left from 1.72.7: install.sh and the unit run in a clean Debian VM with each choice; the stack smoke test; how a single
   server gets the FrankenPHP binary (the image route does not apply without Docker: the owner decides).
+- Done 1.72.8: GitHub Actions runs both suites against both servers (.github/workflows/tests.yml); the delegated Claude
+  Code session and `talixio signal` get the keys saved in the app; FrankenPHP adopted (decision recorded, step 2 waits).
+- Left from 1.72.8: the CI's first results on FrankenPHP; caching the dependencies image build in CI; the frankenphp
+  job made required (owner); the per-assistant switch (1.72.9); step 2 once its conditions are met.
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

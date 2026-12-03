@@ -16,11 +16,22 @@ Il démarre en mode « écho » (sans modèle) pour vérifier l'installation.
 - `--bind 10.0.0.5:8080` quand votre proxy est sur une autre machine ; dans son Caddyfile :
   `assistant.example.com { reverse_proxy 10.0.0.5:8080 }`. N'ouvrez le port 8080 qu'au proxy.
 
-## Le serveur web (pour essayer)
-L'app tourne sur le serveur intégré de PHP ; cela ne change pas sans votre demande. Pour essayer FrankenPHP, placez
-vous-même son binaire dans `/usr/local/bin/frankenphp` (l'installateur ne le télécharge jamais), puis lancez
-`sudo ./install.sh --web-server frankenphp`. L'installateur vérifie que son PHP peut faire tourner Talixio avant de
-redémarrer quoi que ce soit. Pour revenir : `sudo ./install.sh --web-server php`. Vos données sont les mêmes avec les deux.
+## Le serveur web (pour essayer, non testé)
+L'app tourne sur le serveur intégré de PHP ; cela ne change pas sans votre demande. FrankenPHP sur une installation
+simple n'a **pas encore été testé** sur une Debian vierge : essayez-le sur un serveur que vous pouvez redémarrer. Pour
+l'essayer, installez vous-même le binaire statique de FrankenPHP 1.14.0 (l'installateur ne le télécharge jamais), en
+vérifiant sa somme de contrôle :
+```
+curl -fL -o /tmp/frankenphp https://github.com/php/frankenphp/releases/download/v1.14.0/frankenphp-linux-x86_64
+echo "b6cb8617a176387e6b7f1020a776de549e994373b0107b01ba26afad969eb309  /tmp/frankenphp" | sha256sum -c -
+sudo install -m 755 /tmp/frankenphp /usr/local/bin/frankenphp
+```
+Sur un serveur ARM : `frankenphp-linux-aarch64`, somme de contrôle
+`8b9c6be633f7ac5bb6d42cb60bba519d6c31b3ca33b3fb0d0118f2dd77500b3d`. Si `sha256sum` n'affiche pas `OK`, arrêtez-vous.
+Lancez ensuite `sudo ./install.sh --web-server frankenphp`. Avant de redémarrer quoi que ce soit, l'installateur
+vérifie que le PHP du binaire peut faire tourner Talixio : compatible threads, assez récent, avec les extensions
+nécessaires. Sinon, il dit ce qui manque et laisse le serveur tel quel. Pour revenir : `sudo ./install.sh --web-server
+php`. Vos données sont les mêmes avec les deux.
 
 ## Ensuite
 - Ouvrez l'app, connectez-vous avec le mot de passe de `talixio.env`, puis réglez tout dans **Réglages**.

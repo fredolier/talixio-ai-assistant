@@ -10,7 +10,11 @@ import { startWeb, testServer } from './server.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
-try { ({ chromium } = require('playwright')); } catch { console.log('SKIP browser tests: Playwright is not installed'); process.exit(0); }
+try { ({ chromium } = require('playwright')); } catch {
+  // 1.72.8: the CI asks for the browser suite (TALIXIO_REQUIRE_BROWSER=1): there, a missing Playwright is a failure, not a skip
+  if (process.env.TALIXIO_REQUIRE_BROWSER === '1') { console.log('FAIL browser tests: Playwright is not installed'); process.exit(1); }
+  console.log('SKIP browser tests: Playwright is not installed'); process.exit(0);
+}
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const data = mkdtempSync(join(tmpdir(), 'talixio-browser-'));

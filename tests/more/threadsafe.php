@@ -12,7 +12,7 @@ declare(strict_types=1);
 // chmod before writing anything to it. The concurrency check at the end runs against php -S for now; 1.72.6 runs it
 // against FrankenPHP as well.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{App, ClaudeCodeProvider, Env, JsonFile, Settings};
+use Talixio\{App, ClaudeCodeProvider, Env, JsonFile, Settings, ShellClaudeCli, Tier};
 
 $root = dirname(__DIR__, 2);
 $src = implode("\n", array_map(fn($f) => (string)file_get_contents($f), glob("$root/src/*.php")));
@@ -90,3 +90,30 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dw, Files
 }
 check('threadsafe: every JSON file the server wrote is private', $loose === [], implode(' ', $loose));
 check('threadsafe: the server logged no PHP error', !preg_match('/PHP (Fatal|Warning)/', (string)@file_get_contents("$dw/web.log")), (string)@file_get_contents("$dw/web.log"));
+
+// 1.72.8: the delegated Claude Code session (ShellClaudeCli, a detached `claude -p`) gets the same environment as the
+// chat's Claude Code (ClaudeCodeProvider::env): the key saved in the app (no longer in the process environment since
+// 1.72.4), never the billing keys, and an AI account's subscription token instead of the API key.
+$fake = "$d/claude-env"; file_put_contents($fake, "#!/bin/sh\nenv > \"\$PWD/env.txt\"\n"); chmod($fake, 0755);
+putenv('ANTHROPIC_ADMIN_KEY=sk-ant-admin-proc');
+Env::set(['ANTHROPIC_API_KEY' => 'sk-ant-saved-cli', 'OPENAI_ADMIN_KEY' => 'sk-admin-saved']);
+$seenEnv = function (string $token) use ($fake, $d): array {
+    $w = "$d/cli-" . ($token === '' ? 'key' : 'token'); @mkdir($w, 0700, true); @unlink("$w/env.txt");
+    $h = json_decode((new ShellClaudeCli($fake, "$d/cli-logs", $token))->start('go', new Tier('standard', 'sonnet', 5), $w), true);
+    for ($i = 0; $i < 100 && !is_file("$w/env.txt"); $i++) usleep(50_000);
+    usleep(50_000);
+    $e = []; foreach (explode("\n", (string)@file_get_contents("$w/env.txt")) as $l) if (str_contains($l, '=')) { [$k, $v] = explode('=', $l, 2); $e[$k] = $v; }
+    return [$h, $e];
+};
+[$h, $e] = $seenEnv('');
+check('threadsafe: a delegated Claude Code session starts', ($h['pid'] ?? 0) > 0 && $e !== [], json_encode($h));
+check('threadsafe: it gets the API key saved in the app', ($e['ANTHROPIC_API_KEY'] ?? '') === 'sk-ant-saved-cli', $e['ANTHROPIC_API_KEY'] ?? '(none)');
+check('threadsafe: it never gets a billing key', !isset($e['ANTHROPIC_ADMIN_KEY']) && !isset($e['OPENAI_ADMIN_KEY']));
+[$h, $e] = $seenEnv('sk-ant-oat-account');
+check('threadsafe: with an AI account, its subscription token and no API key', ($e['CLAUDE_CODE_OAUTH_TOKEN'] ?? '') === 'sk-ant-oat-account' && !isset($e['ANTHROPIC_API_KEY']), json_encode(array_intersect_key($e, array_flip(['CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY']))));
+Env::set([]); putenv('ANTHROPIC_ADMIN_KEY');
+// 1.72.8: `sudo talixio signal …` on a single server read the number from talixio.env only, so a number saved in the app
+// never reached it. The wrapper now hands it to the app's own command, which reads both (Cli.php `signal`).
+$cli = (string)file_get_contents("$root/deploy/talixio-cli");
+check('threadsafe: the talixio wrapper leaves signal to the app, which knows the saved number', !str_contains($cli, 'TALIXIO_SIGNAL_NUMBER') && !str_contains($cli, 'TALIXIO_SIGNAL_CLI')
+    && str_contains($cli, 'exec runuser -u talixio -- /usr/bin/php /opt/talixio/bin/talixio "$@"'));

@@ -3,6 +3,69 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.8 (2026-12-03)
+
+FrankenPHP step 1c, continued: GitHub Actions runs both suites against both web servers, and the check of every
+program the app starts found two that missed a key saved in the app. **The default web server does not change:**
+assistants still run on `php -S`.
+
+- **Why:** the owner chose GitHub Actions to run FrankenPHP, which this session may not run. The owner has also
+  adopted FrankenPHP (step 2), dated 2026-12-03 in `docs/design/frankenphp.md`; step 2 starts only after step 1 is
+  merged and the owner's assistants have run one version on FrankenPHP without a regression.
+- **What changed:**
+  - `.github/workflows/tests.yml`, on pull requests and pushes to `main`:
+    - one job per server, `php` and `frankenphp`; neither cancels the other;
+    - builds the dependencies image (whisper.cpp, signal-cli and Claude Code left out) and the app image;
+    - runs `tests/run.php` with `TALIXIO_SLOW=1` and the browser suite inside the image, with `TALIXIO_TEST_SERVER` set
+      to the job's server;
+    - its token can only read the code; there is no `pull_request_target` and no secret; `actions/checkout` is pinned
+      by commit (v5.1.0);
+    - no step may fail quietly.
+    Making the `frankenphp` job required for merging is a branch setting the owner chooses.
+  - `tests/browser/run.mjs`: with `TALIXIO_REQUIRE_BROWSER=1` (the CI), a missing Playwright is a failure, no longer a
+    SKIP that passes.
+  - **A delegated Claude Code session** (`ShellClaudeCli`, the conductor's background `claude -p`) now gets the same
+    environment as the chat's Claude Code:
+    - the API key saved in the app (lost since 1.72.4, which took the saved keys out of the process environment);
+    - an AI account's subscription token instead of the API key (never passed before, although the class said so);
+    - never a billing key (they were passed before).
+    The environment is built in one place, `ClaudeCodeProvider::childEnv()`.
+  - `sudo talixio signal …` on a single server read the Signal number from `talixio.env` only. A number saved in
+    Settings never reached it. It now goes to the app's own `signal` command, which reads both, as the container does.
+  - The FAQ (*Installing Talixio*, both languages) and `README.md` say that FrankenPHP on a single server is **not
+    tested** yet. The FAQ gives FrankenPHP 1.14.0's static binary to install by hand, with its sha256 for x86_64 and
+    arm64. Those two sums were computed here from one download of each file: GitHub's own published digests could not
+    be read from this session to compare. The installer still never downloads it, and the check still refuses a
+    binary whose PHP fails.
+  - `docs/design/frankenphp.md`: the owner's decisions of 2026-12-03 are recorded (adopted, the build route, CI in
+    GitHub Actions).
+- **The check of every program the app starts,** for keys saved in the app:
+  - The app's own commands (`bin/talixio job`, `index`, `browser-proxy`, `claude-login`, `connector-install`,
+    `embeddings-pull`) load the saved settings themselves (`Config.php`, `Settings::apply`).
+  - Programs that get their values as arguments, not from the environment:
+    - signal-cli (`Signal.php`, `Cli.php` `signal`);
+    - whisper and ffmpeg (`Transcriber.php`);
+    - the browser (`Browser.php`), the shell sandbox (`Shell.php`, `--clearenv`), MCP connectors (`Mcp.php`, their own
+      variables) and the Claude login (`ClaudeLogin.php`).
+  - The scripts in `deploy/` (the agent hook and listener, the launcher, the backup, the updater) run outside the app,
+    with their own environment.
+  - Two missed a saved key: `ShellClaudeCli` and `deploy/talixio-cli` `signal`, both fixed above.
+- **Tested:**
+  - `tests/more/ci_workflow.php`, 11 checks: the workflow's triggers, token, pins, both servers, no hidden failure, and
+    the browser suite failing without Playwright when required. Before the change, 8 failed.
+  - `tests/more/threadsafe.php`, 5 more checks, run through a stand-in `claude` that records its environment: the saved
+    key, no billing key, the subscription token; and the wrapper's `signal`. 4 failed before the change (the fifth
+    only checks that the session starts).
+  - With `TALIXIO_SLOW=1` on `php -S`: the 400 MB upload and the 150 s request pass, after the 1.72.6 changes to
+    `Web.php`.
+  - `php tests/run.php`: all passed (1 skipped). `node tests/browser/run.mjs`: all passed (366).
+- **Not tried:**
+  - The workflow has not run yet: it runs on this branch's pull request. Its result, FrankenPHP's included, is reported
+    as it comes.
+  - FrankenPHP has still not run in this session, as the owner asked.
+  - The static binary was downloaded but neither run nor inspected for its PHP version; `check.php` decides on the
+    server.
+
 ## 1.72.7 (2026-12-03)
 
 FrankenPHP step 1d: on a single server (`install.sh`, systemd), the same setting picks the web server

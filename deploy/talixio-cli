@@ -7,12 +7,7 @@ set -e
 set -a; . /etc/talixio/talixio.env; set +a
 export HOME=/var/lib/talixio PATH="/var/lib/talixio/.local/bin:/usr/local/bin:$PATH"
 cd /var/lib/talixio
-if [ "$1" = signal ]; then
-  shift
-  [ -n "$TALIXIO_SIGNAL_NUMBER" ] || { echo "Set TALIXIO_SIGNAL_NUMBER (e.g. +33612345678) in /etc/talixio/talixio.env first." >&2; exit 1; }
-  install -d -o talixio -g talixio -m 700 /var/lib/talixio/signal
-  exec runuser -u talixio -- "${TALIXIO_SIGNAL_CLI:-signal-cli}" --config /var/lib/talixio/signal -a "$TALIXIO_SIGNAL_NUMBER" "$@"
-fi
+# `talixio signal` goes to the app's own command below: it knows a number saved in Settings too (1.72.8)
 if [ "$1" = transfer-pull ]; then # the copy replaces the data: the app is stopped meanwhile
   systemctl stop talixio-web talixio-worker
   code=0; runuser -u talixio -- /usr/bin/php /opt/talixio/bin/talixio "$@" || code=$?
