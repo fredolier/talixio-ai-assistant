@@ -55,12 +55,28 @@ export default async ({ page, check }) => {
   check('design: « + New task » sits on the title row', bd.row < 12, `${bd.row}px off`);
   await page.click('#view-board .seg button[data-mode=calendar]');
   await page.waitForSelector('.cal-day.today', { state: 'attached' }); await page.waitForLoadState('networkidle');
-  const cal = await page.evaluate(() => {
-    const d = document.querySelector('.cal-day.today'), o = [...document.querySelectorAll('.cal-day:not(.today)')].find(x => x.parentElement === d.parentElement);
+  // measured once today's cell and a day of its week are both drawn (the calendar can be drawn again after its data loads)
+  const cal = await (await page.waitForFunction(() => {
+    const d = document.querySelector('.cal-day.today'), o = d && [...document.querySelectorAll('.cal-day:not(.today)')].find(x => x.parentElement === d.parentElement);
+    if (!o || !d.querySelector('.cal-num') || !o.querySelector('.cal-num')) return null;
     const top = c => Math.round(c.querySelector('.cal-num').getBoundingClientRect().top - c.getBoundingClientRect().top);
     return { disp: getComputedStyle(d).display, num: [top(d), top(o)] };
-  });
+  })).jsonValue();
   check('design: the month calendar draws today like the other days', cal.disp === 'flex' && cal.num[0] === cal.num[1], `${cal.disp}, number at ${cal.num.join(' vs ')}px`);
+  // 1.70.0: a board load still on its way when another view is chosen (the 30 s refresh, a quick second click) does not
+  // draw over that view. It did: the kanban came back over the calendar, and today's cell never showed.
+  const isBoard = u => u.pathname.endsWith('/api/board'); // a route gets a URL, a response wait a Response
+  await page.route(isBoard, async r => { await new Promise(f => setTimeout(f, 1200)); await r.continue(); });
+  const late = page.waitForResponse(r => isBoard(new URL(r.url())));
+  await page.click('#view-board .seg button[data-mode=board]');
+  await page.click('#view-board .seg button[data-mode=calendar]');
+  await page.waitForSelector('.cal-day.today', { state: 'attached' });
+  await late; await page.waitForLoadState('networkidle');
+  await page.evaluate(() => new Promise(f => setTimeout(f, 300))); // the late answer is read and would be drawn now
+  const after = await page.evaluate(() => ({ cal: !!document.querySelector('.cal-day.today'), kanban: !!document.querySelector('#board .kcol'),
+    on: document.querySelector('#view-board .seg button.on')?.dataset.mode }));
+  await page.unroute(isBoard);
+  check('design: a board load that ends after the calendar was chosen does not draw the kanban over it', after.cal && !after.kanban && after.on === 'calendar', JSON.stringify(after));
   await page.click('#view-board .seg button[data-mode=board]');
   await page.setViewportSize({ width: 1280, height: 860 });
 };

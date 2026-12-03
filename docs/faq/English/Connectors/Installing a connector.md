@@ -55,6 +55,10 @@ For a server that is not on GitHub (or in a private repository):
 - The connector runs in a sandbox when bubblewrap is installed (always under Docker): it sees its own
   folder, the system programs and the network, not your documents, mail or keys. Still, it can reach
   what its settings give it: only install code whose origin you know.
+- Its working folder (`cwd` in `mcp.json`) stays in its own folders (1.72.1): a folder inside the data folder such
+  as `connectors/<name>`, never an absolute path or `..`. A connector whose working folder is the data folder, a
+  folder holding it, or another part of it (even through a link) is not started, and says why; it never runs
+  without its sandbox instead. Before 1.72.1, such a `cwd` gave the connector your whole data folder, writable.
 - A TypeScript project that needs building is built (`npm run build`) if the package has no ready-made file.
 - Its installation runs in the same sandbox: the dependencies come from npm without their install scripts
   (a connector whose dependencies need them cannot be installed this way, and says so), a `node_modules`

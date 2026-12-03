@@ -652,7 +652,8 @@ const LEVELS = {
 const levelOf = sp => (sp && LEVELS[sp.privacy]) ? sp.privacy : 'internal';
 const PURPOSE = { model: 'answer', vision: 'reading images', transcription: 'transcription', embeddings: 'search by meaning', search: 'web search', web: 'web page',
   notify: 'notification', connector: 'connector', calendar: 'calendar', chat: 'chat app', music: 'music', other: 'other',
-  email: 'e-mail', code: 'code session', shell: 'commands', browser: 'browser' }; // 1.68.3: the ways out that are not Http
+  email: 'e-mail', code: 'code session', shell: 'commands', browser: 'browser', // 1.68.3: the ways out that are not Http
+  forecast: 'forecast', decision: 'decision' };
 const shortService = n => n.replace(/\s*\(.*\)$/, '');
 const kchars = n => n >= 1000 ? (n / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) + 'k' : String(n);
 $('#privacy-badge').onclick = () => { if (state.space) openSpaceEditor(spaceOf(state.space), { privacy: true }); else location.hash = '#privacy'; };
@@ -712,7 +713,16 @@ async function loadPrivacy() {
   const req = v => esc(t(+v === 1 ? '1 request' : '{n} requests', { n: v })), blk = v => esc(t(+v === 1 ? '1 blocked' : '{n} blocked', { n: v }));
   $('#pv-journal').innerHTML = `<h4>Today</h4>` + (j.today.length ? `<div class="pv-bars">${j.today.map(r => `<span class="no-i18n">${esc(shortService(r.name))} <span class="muted small">· ${esc(t(PURPOSE[r.purpose] || r.purpose))}</span></span>
       <i style="--w:${Math.max(4, Math.round(100 * r.calls / max))}%" class="${+r.blocked ? 'blocked' : ''}"></i><span class="no-i18n">${r.calls}${+r.blocked ? ` <span class="muted small">(${blk(r.blocked)})</span>` : ''}</span>`).join('')}</div>` : '<p class="muted small">Nothing went out today.</p>')
-    + (j.spaces.length ? `<h4>Last 7 days, per space</h4><ul class="pv-perspace no-i18n">${j.spaces.map(s => `<li>${esc(names[s.space] || '#' + s.space)} <span class="muted small">· ${req(s.calls)}${+s.blocked ? ' · ' + blk(s.blocked) : ''}</span></li>`).join('')}</ul>` : '');
+    + (j.spaces.length ? `<h4>Last 7 days, per space</h4><ul class="pv-perspace no-i18n">${j.spaces.map(s => `<li>${esc(names[s.space] || '#' + s.space)} <span class="muted small">· ${req(s.calls)}${+s.blocked ? ' · ' + blk(s.blocked) : ''}</span></li>`).join('')}</ul>` : '')
+    // 1.71.0: the addresses the Europe lock would refuse in enforce mode (observe notes them), each with a way to allow it
+    + ((d.eu_would || []).length ? `<h4>${esc(t('Would be refused by the Europe lock'))}</h4><p class="muted small">${esc(t(d.eu_lock?.mode === 'enforce'
+        ? 'Not known to be in Europe: the lock refuses them. Allow an address you know is in Europe.' : 'Not known to be in Europe: they went out (observe mode), refusing them is one setting away. Allow an address you know is in Europe.'))}</p>
+      <ul class="pv-eu">${d.eu_would.map(h => `<li><span class="no-i18n">${esc(h.host)}</span> <span class="muted small no-i18n">· ${esc(h.purposes.map(p => t(PURPOSE[p] || p)).join(', '))} · ${req(h.calls)}</span>
+        ${d.eu_lock?.locked ? `<span class="muted small">${esc(t('Ask your administrator to allow this address'))}</span>` // the admin set the lock (1.72.0)
+          : `<button class="btn small btn-quiet" type="button" data-eu-allow="${esc(h.host)}">${esc(t('Allow this host'))}</button>`}</li>`).join('')}</ul>` : '');
+  $('#pv-journal').querySelectorAll('[data-eu-allow]').forEach(b => b.onclick = async () => {
+    try { await post('api/privacy/eu-allow', { host: b.dataset.euAllow }); toast(t('Allowed: {host}', { host: b.dataset.euAllow })); loadPrivacy(); } catch (e) { toast(e.message); }
+  });
   if (location.hash === '#privacy/masked') $('#pv-pii')?.scrollIntoView({ block: 'start' }); // the masked values, from Settings or the account menu (1.67.2)
 }
 
@@ -1936,6 +1946,9 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 const dueClass = c => { if (!c.due_date || c.status === 'done') return ''; const t = today(); if (c.due_date < t) return 'late'; const soon = new Date(); soon.setDate(soon.getDate() + 3); return c.due_date <= soon.toISOString().slice(0, 10) ? 'soon' : ''; };
 const board = { cards: [], refs: {}, statuses: {} };
 
+// The board view chosen now. A load still on its way when another view is chosen (the 30 s refresh, a quick second
+// click) draws nothing: it used to draw its view over the newer one (1.70.0).
+const boardMode = () => ['overall', 'calendar', 'today', 'week', 'list'].includes(boardPrefs.mode) ? boardPrefs.mode : 'board';
 async function loadBoard() {
   if ([...document.querySelectorAll('#board-filters input, #board-filters select')].some(e => e.value && e.selectedIndex !== 0)) $('#board-filters').classList.add('open'); // a filter in use stays in sight on a phone
   if (!state.spaces.length) await loadSpaces();
@@ -1945,19 +1958,20 @@ async function loadBoard() {
   if (![...sel.options].some(o => o.value === boardPrefs.space)) boardPrefs.space = '0';
   sel.value = boardPrefs.space;
   sel.onchange = () => { boardPrefs.space = sel.value; boardPrefs.tag = ''; saveBoardPrefs(); loadBoard(); };
-  const mode = ['overall', 'calendar', 'today', 'week', 'list'].includes(boardPrefs.mode) ? boardPrefs.mode : 'board';
+  const mode = boardMode();
   document.querySelectorAll('#view-board .seg button[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === mode); b.setAttribute('aria-selected', b.dataset.mode === mode); b.onclick = () => { boardPrefs.mode = b.dataset.mode; saveBoardPrefs(); loadBoard(); }; });
   bindBoardFilters(mode);
   $('#board-new').onclick = () => openCard(null, { space: boardPrefs.space === '' ? state.space : +boardPrefs.space });
   $('#board-trash').onclick = showBoardTrash;
   $('#board-changes').onclick = showBoardChanges;
   const sp = boardPrefs.space === '' ? '' : `space=${boardPrefs.space}`;
-  if (mode === 'overall') await renderOverall(await api('api/board/portfolio')); // arbitration is across all spaces
+  if (mode === 'overall') { const d = await api('api/board/portfolio'); if (boardMode() !== mode) return; await renderOverall(d); } // arbitration is across all spaces
   else if (mode === 'calendar') await renderCalendar();
   else if (mode === 'today') await renderToday();
   else if (mode === 'week') await renderWeek();
   else {
     const d = await api(`api/board?${sp}`);
+    if (boardMode() !== mode) return;
     Object.assign(board, d);
     boardTags(d.tags || {});
     mode === 'list' ? renderTaskList() : renderBoard();
@@ -2475,6 +2489,7 @@ function quickAdd(opts) {
 async function renderToday() {
   const t0 = today(), sp = boardPrefs.space === '' ? '' : `space=${boardPrefs.space}`;
   const [pf, cal] = await Promise.all([api(`api/board/portfolio?${sp}`), api(`api/board/calendar?from=${t0}&to=${t0}${sp ? '&' + sp : ''}`)]);
+  if (boardMode() !== 'today') return;
   board.refs = { ...(board.refs || {}), ...pf.refs };
   boardTags(tagCounts(pf.cards)); pf.cards = filterCards(pf.cards); cal.cards = cal.cards.filter(cardMatches);
   const byId = new Map();
@@ -2609,6 +2624,7 @@ async function renderWeek() {
   const days = Array.from({ length: n }, (_, i) => addDays(first, i)), week = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
   const all = boardPrefs.space === '', sp = all ? '' : `&space=${boardPrefs.space}`, to = last > sun ? last : sun;
   const [pf, cal] = await Promise.all([api(`api/board/portfolio?${sp.slice(1)}`), api(`api/board/calendar?from=${mon}&to=${to}${sp}`)]);
+  if (boardMode() !== 'week') return;
   board.refs = { ...(board.refs || {}), ...pf.refs };
   boardTags(tagCounts(pf.cards)); pf.cards = filterCards(pf.cards); cal.cards = cal.cards.filter(cardMatches);
   board.cards = pf.cards;
@@ -2997,6 +3013,7 @@ async function renderCalendar() {
   const gridEnd = new Date(last); gridEnd.setDate(last.getDate() + (7 - ((last.getDay() + 6) % 7) - 1));
   const sp = boardPrefs.space === '' ? '' : `&space=${boardPrefs.space}`;
   const d = await api(`api/board/calendar?from=${iso(gridStart)}&to=${iso(gridEnd)}${sp}${boardPrefs.agenda ? '&events=1' : ''}`);
+  if (boardMode() !== 'calendar') return;
   board.refs = board.refs || {};
   boardTags(tagCounts(d.cards)); d.cards = filterCards(d.cards); if (boardFiltered()) d.events = (d.events || []).filter(eventMatches);
   const root = $('#board'); root.className = 'calendar'; root.innerHTML = '';
@@ -3196,8 +3213,9 @@ async function loadUpdate() {
 function fieldInput(f) {
   const id = 'set-' + f.key;
   const eff = f.value !== '' ? f.value : f.default;
-  if (f.type === 'bool') return `<input id="${id}" type="checkbox" ${eff === '1' ? 'checked' : ''}>`;
-  if (f.type === 'select') return `<select id="${id}">${Object.entries(f.options).map(([v, l]) => `<option value="${esc(v)}" ${v === eff ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  const off = f.locked ? ' disabled' : ''; // set by the administrator (1.72.0)
+  if (f.type === 'bool') return `<input id="${id}" type="checkbox" ${eff === '1' ? 'checked' : ''}${off}>`;
+  if (f.type === 'select') return `<select id="${id}"${off}>${Object.entries(f.options).map(([v, l]) => `<option value="${esc(v)}" ${v === eff ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   if (f.type === 'multi') {
     const on = (eff || '').split(',');
     return `<div class="checks" id="${id}">${Object.entries(f.options).map(([v, l]) => `<label><input type="checkbox" value="${esc(v)}" ${on.includes(v) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>`;
@@ -3208,6 +3226,7 @@ function fieldInput(f) {
       Object.entries(f.options.types).map(([ty, l]) => `<tr><th scope="row">${esc(t(l))}</th>${chs.map(([c, cl]) =>
         `<td><input type="checkbox" data-type="${esc(ty)}" value="${esc(c)}" aria-label="${esc(t(l) + ' · ' + t(cl))}" ${(on[ty] || []).includes(c) ? 'checked' : ''}></td>`).join('')}</tr>`).join('')}</tbody></table>`;
   }
+  if (f.type === 'sites' && f.locked) return `<input id="${id}" type="hidden" value="${esc(siteList(f.value).join(','))}"><p class="no-i18n">${esc(siteList(f.value).join(', ') || '—')}</p>`;
   if (f.type === 'sites') return `<div class="sites" data-for="${f.key}"><input id="${id}" type="hidden" value="${esc(siteList(f.value).join(','))}">
     <div class="site-add"><input type="text" class="no-i18n" data-site-new autocomplete="off" placeholder="${esc(t('Add a site: lemonde.fr or a full address'))}"><button type="button" class="btn" data-site-add>${esc(t('Add'))}</button></div>
     <p class="err" data-site-err hidden></p>
@@ -3611,7 +3630,7 @@ function fieldHtml(f) {
     ${f.type === 'bool' ? fieldInput(f) : ''}
     <div class="fbody">
       <div class="top"><label for="set-${f.key}">${esc(f.label)}</label>
-        ${f.source === 'app' ? `<span class="src">set in the app · <button type="button" data-reset="${f.key}">reset</button></span>` : f.source === 'file' ? '<span class="src">from the config file</span>' : ''}</div>
+        ${f.locked && f.key !== 'TALIXIO_NAME' ? `<span class="src">${esc(t('Set by your administrator'))}</span>` : f.source === 'app' ? `<span class="src">set in the app · <button type="button" data-reset="${f.key}">reset</button></span>` : f.source === 'file' ? '<span class="src">from the config file</span>' : ''}</div>
       ${f.type !== 'bool' ? fieldInput(f) : ''}
       ${f.help ? `<p class="help">${esc(f.help)}</p>` : ''}<p class="err" hidden></p>
     </div></div>`;
@@ -4093,7 +4112,7 @@ function mbRender() {
         <option value="5"${state.mb.ftl === 5 ? ' selected' : ''}>${esc(t('Level ≥ 5 (sovereign / local)'))}</option>
       </select>
       <label class="mb-lock ${state.mb.avail ? 'on' : 'off'}" id="mb-avail"><input type="checkbox" id="mb-avail-cb"${state.mb.avail ? ' checked' : ''}> ${esc(t('Available'))}</label>
-      <label class="mb-lock ${state.mb.lock ? 'on' : 'off'}" id="mb-lock"><input type="checkbox" id="mb-lock-cb"${state.mb.lock ? ' checked' : ''}> 🔒 ${esc(t('Europe lock (GDPR)'))}</label>
+      <label class="mb-lock ${state.mb.lock ? 'on' : 'off'}" id="mb-lock"><input type="checkbox" id="mb-lock-cb"${state.mb.lock ? ' checked' : ''}${state.eu?.locked ? ` disabled title="${esc(t('Set by your administrator'))}"` : ''}> 🔒 ${esc(t('Europe lock (GDPR)'))}</label>
     </div>
     <p class="note small muted">${esc(state.mb.cat.source === 'live' && upd
       ? t('Catalogue updated {d} — from connected providers + a seed.', { d: upd })
@@ -4489,7 +4508,7 @@ function showConnectors(d) {
     try { location.href = (await post('api/mcp/oauth/start', { server: b.dataset.signin })).url; } catch (e) { $('#mcp-state').textContent = e.message; b.disabled = false; }
   });
   $('#mcp-servers').querySelectorAll('[data-signout]').forEach(b => b.onclick = ev => { ev.preventDefault(); mcpAction('api/mcp/oauth/forget', { server: b.dataset.signout }); });
-  $('#shell-state').textContent = !d.shell.installed ? 'not installed (install.sh --with-shell).' : d.shell.mode === 'off' ? 'installed, off (Settings → Security → Sandboxed shell).' : d.shell.mode === 'ask' ? 'on, asks before each command.' : 'on, runs without asking.';
+  $('#shell-state').textContent = d.shell.blocked ? t(d.shell.blocked) : !d.shell.installed ? 'not installed (install.sh --with-shell).' : d.shell.mode === 'off' ? 'installed, off (Settings → Security → Sandboxed shell).' : d.shell.mode === 'ask' ? 'on, asks before each command.' : 'on, runs without asking.';
 }
 // A connector: folded to one line (what it is, how many tools, how many run without asking); open, its tools in a table by what they seem to do.
 state.mcpOpen = new Set(); state.mcpQ = {};
@@ -4894,7 +4913,8 @@ function showEu(d) {
   const sel = $('#eu-service');
   if (!sel.options.length) sel.innerHTML = d.services.map(s => `<option value="${esc(s.id)}">${esc(window.t(s.name))} (${esc(window.t(s.country))})</option>`).join('');
   sel.value = d.service; $('#eu-url').value = d.url || '';
-  $('#eu-only').checked = d.active ? d.only : true;
+  $('#eu-only').checked = d.active || d.locked ? d.only : true;
+  $('#eu-only').disabled = !!d.locked; $('#eu-only').title = d.locked ? t('Set by your administrator') : ''; // 1.72.0
   $('#eu-badge').textContent = d.active ? '· ' + window.t(d.only ? 'on, locked' : 'on') : '';
   $('#eu-badge').className = d.active ? 'ok small' : 'muted small';
   const out = $('#eu-outside');
@@ -4920,7 +4940,7 @@ function mbSyncLock() {
   if (!state.mb) return;
   const only = !!state.eu?.only; state.mb.lock = only;
   const cb = $('#mb-lock-cb'); if (!cb) return;
-  cb.checked = only;
+  cb.checked = only; cb.disabled = !!state.eu?.locked; cb.title = state.eu?.locked ? t('Set by your administrator') : ''; // 1.72.0
   $('#mb-lock')?.classList.toggle('on', only); $('#mb-lock')?.classList.toggle('off', !only);
   if (only && state.mb.ftl < 5) { state.mb.ftl = 5; const f = $('#mb-ftl'); if (f) f.value = '5'; }
   if (state.mb.cat) mbRenderRows();

@@ -20,7 +20,8 @@ Internet ──► Caddy (HTTPS) ── /admin/ ──► admin page ──► a
   container from one locked template (`src/Fleet.php`): no privileges, read-only system, memory and
   CPU limits, its own volume and network. The admin page can't pass it any Docker option.
 - **The admin page** talks to the agent only. Password and authenticator code are both required;
-  optional list of allowed addresses; every action is logged (Activity tab).
+  optional list of allowed addresses; every action is logged (Activity tab). Locked out by that list:
+  `docker exec talixio-admin php /opt/talixio/deploy/docker/admin.php clear-allow-ips` empties it.
 
 ## Install
 

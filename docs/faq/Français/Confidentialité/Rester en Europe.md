@@ -58,6 +58,35 @@ de partir ailleurs :
 - la recherche par le sens et la transcription chez un service hors d'Europe (on garde la recherche
   par les mots, et la transcription sur ce serveur si elle est installée).
 
+## Les adresses dont on ne sait pas qu'elles sont en Europe (1.71.0)
+Le verrou refuse les services connus pour être hors d'Europe. Depuis 1.71.0, il vérifie aussi toute autre adresse à
+laquelle partent un modèle, une recherche web, une transcription, la recherche par le sens ou une prévision. Passent sans
+question : les fournisseurs européens, votre SearXNG, ce serveur et son réseau privé (Ollama, les modèles d'un serveur
+partagé), et les adresses que vous listez dans **Verrou Europe : adresses autorisées** (`TALIXIO_EU_LOCK_HOSTS`,
+sous-domaines compris). La lecture d'une page web et les connecteurs ne sont pas concernés.
+
+**Verrou Europe : adresses inconnues** (`TALIXIO_EU_LOCK_MODE`) dit ce qui arrive aux autres :
+- **Observer** (par défaut) : rien de plus n'est refusé qu'avant. Chaque requête de ce genre est notée, et la page
+  Confidentialité liste les adresses sous **Serait refusé par le verrou Europe**, avec le nombre de requêtes et leur usage.
+- **Refuser** (`enforce`) : la requête est refusée, avec le même message que les autres refus du verrou, et le journal
+  la compte comme bloquée.
+
+Sur la page Confidentialité, **Autoriser cette adresse** ajoute à la liste une adresse dont vous savez qu'elle est en
+Europe (votre propre serveur de modèles, par exemple). Commencez en Observer, autorisez ce que vous connaissez, puis
+passez à Refuser.
+
+## Sur un serveur partagé : un verrou réglé dans l'administration (1.72.0)
+Quand l'administrateur active le verrou Europe pour les assistants (page d'administration, Réglages, *Verrou*), il est
+réglé dans l'administration et la personne ne peut pas le défaire : dans les Réglages, **Europe uniquement**, **Verrou
+Europe : adresses inconnues** et **Verrou Europe : adresses autorisées** montrent les valeurs de l'administrateur, en
+lecture seule, avec *Réglé par votre administrateur*. Le bouton du verrou de l'onglet *Modèles* et celui de *Utiliser un
+fournisseur européen* ne peuvent pas le couper, et sur la page Confidentialité **Autoriser cette adresse** devient
+*Demandez à votre administrateur d'autoriser cette adresse*. Une valeur enregistrée avant le verrou ne compte plus.
+
+L'administrateur choisit le mode (Observer ou Refuser) et les adresses autorisées à côté du verrou. Le fournisseur reste
+le choix de la personne parmi les européens : le verrou refuse les autres de toute façon. Le verrou n'a plus besoin qu'un
+fournisseur soit réglé dans l'administration pour s'appliquer.
+
 ## Un serveur plus petit
 Par défaut, ce qui tourne déjà sur votre serveur y reste : la recherche par le sens avec Ollama, et la transcription
 locale. Pour libérer de la mémoire, choisissez le modèle d'embeddings du fournisseur européen dans Réglages → *Recherche par le

@@ -41,9 +41,14 @@ final class Fleet
 
     private static function defaults(array $s): array
     {
+        // 1.70.0: the global "apparmor_unconfined" is folded into each assistant's "sandbox". An assistant made before keeps
+        // what the global setting gave it (on by default); one made from now on starts with it off.
+        $legacy = (bool)($s['settings']['apparmor_unconfined'] ?? true);
+        foreach ($s['instances'] ?? [] as $id => $i) if (is_array($i) && !array_key_exists('sandbox', $i)) $s['instances'][$id]['sandbox'] = $legacy;
+        unset($s['settings']['apparmor_unconfined']);
         $s['settings'] = ($s['settings'] ?? []) + ['domain' => getenv('TALIXIO_DOMAIN') ?: 'localhost', 'mode' => 'path', 'memory_mb' => 1024, 'cpus' => 1.5,
-            'ollama' => true, 'ollama_model' => 'qwen3-embedding:0.6b', 'google_client_id' => '', 'google_client_secret' => '', 'email_authserv' => '', 'apparmor_unconfined' => true,
-            'eu_provider' => '', 'eu_key' => '', 'eu_url' => '', 'eu_only' => false];
+            'ollama' => true, 'ollama_model' => 'qwen3-embedding:0.6b', 'google_client_id' => '', 'google_client_secret' => '', 'email_authserv' => '',
+            'eu_provider' => '', 'eu_key' => '', 'eu_url' => '', 'eu_only' => false, 'eu_lock_mode' => 'observe', 'eu_lock_hosts' => ''];
         $s['instances'] = $s['instances'] ?? [];
         $s['image'] = $s['image'] ?? ['current' => self::IMAGE . ':current', 'previous' => null];
         return $s;
@@ -117,11 +122,20 @@ final class Fleet
         if (isset($d['ollama_model'])) { $m = trim((string)$d['ollama_model']); if (!preg_match('/^[a-z0-9][a-z0-9._:\/-]{0,80}$/i', $m)) throw new \InvalidArgumentException('Unexpected model name.'); $set['ollama_model'] = $m; }
         foreach (['google_client_id', 'google_client_secret'] as $k) if (isset($d[$k])) $set[$k] = mb_substr(trim((string)$d[$k]), 0, 300);
         if (isset($d['email_authserv'])) { $a = strtolower(trim((string)$d['email_authserv'])); if ($a !== '' && !preg_match('/^[a-z0-9][a-z0-9.-]{0,200}$/', $a)) throw new \InvalidArgumentException('The mail server\'s name looks like mx.example.com.'); $set['email_authserv'] = $a; }
-        if (isset($d['apparmor_unconfined'])) $set['apparmor_unconfined'] = (bool)$d['apparmor_unconfined'];
         if (isset($d['eu_provider'])) { if ($d['eu_provider'] !== '' && !isset(Sovereign::SERVICES[$d['eu_provider']])) throw new \InvalidArgumentException('Unknown European provider.'); $set['eu_provider'] = (string)$d['eu_provider']; }
         if (isset($d['eu_key'])) $set['eu_key'] = mb_substr(trim((string)$d['eu_key']), 0, 300);
         if (isset($d['eu_url'])) { $u = rtrim(trim((string)$d['eu_url']), '/'); if ($u !== '' && !preg_match('#^https://\S{4,300}$#', $u)) throw new \InvalidArgumentException('The European provider\'s address starts with https://.'); $set['eu_url'] = $u; }
         if (isset($d['eu_only'])) $set['eu_only'] = (bool)$d['eu_only'];
+        if (isset($d['eu_lock_mode'])) { if (!in_array($d['eu_lock_mode'], ['observe', 'enforce'], true)) throw new \InvalidArgumentException('The Europe lock\'s mode is observe or enforce.'); $set['eu_lock_mode'] = $d['eu_lock_mode']; }
+        if (isset($d['eu_lock_hosts'])) { // addresses the lock lets through, as Settings' sites (1.72.0)
+            $hosts = [];
+            foreach (preg_split('/[\s,;]+/', (string)$d['eu_lock_hosts'], -1, PREG_SPLIT_NO_EMPTY) as $x) {
+                $h = Config::siteOf($x);
+                if (!preg_match('/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]+$/', $h)) throw new \InvalidArgumentException('not a host name: ' . mb_substr($x, 0, 60));
+                $hosts[$h] = true;
+            }
+            $set['eu_lock_hosts'] = implode(',', array_keys($hosts));
+        }
         $s['settings'] = $set;
         return $set;
         });
@@ -180,8 +194,18 @@ final class Fleet
             if ($set['eu_key'] !== '') $env[] = 'TALIXIO_SOVEREIGN_KEY=' . $set['eu_key'];
             if ($set['eu_url'] !== '') $env[] = 'TALIXIO_SOVEREIGN_URL=' . $set['eu_url'];
         }
-        $secOpt = ['no-new-privileges', 'seccomp=' . (string)file_get_contents(dirname(__DIR__) . '/deploy/docker/seccomp-sandbox.json')];
-        if ($set['apparmor_unconfined']) $secOpt[] = 'apparmor=unconfined'; // Ubuntu: Docker's profile forbids the sandboxes' mounts (seccomp and no privileges still apply)
+        if (!empty($set['eu_only'])) { // 1.72.0: the admin's Europe lock, with or without a provider; the person cannot undo it (Settings::locked)
+            if ($set['eu_provider'] === '') $env[] = 'TALIXIO_SOVEREIGN_ONLY=1';
+            array_push($env, 'TALIXIO_EU_LOCK_MODE=' . ($set['eu_lock_mode'] ?? 'observe'), 'TALIXIO_EU_LOCK_HOSTS=' . ($set['eu_lock_hosts'] ?? ''),
+                'TALIXIO_ADMIN_LOCKED=TALIXIO_SOVEREIGN_ONLY,TALIXIO_EU_LOCK_MODE,TALIXIO_EU_LOCK_HOSTS');
+        }
+        // The sandbox (bubblewrap, for the shell and local connectors) needs a weaker kernel boundary: a seccomp profile that
+        // allows user namespaces and mounts, no AppArmor profile (Ubuntu's forbids the mounts), and its own /proc. Only an
+        // assistant whose sandbox the admin turned on gets them; the others keep Docker's defaults (1.70.0, W3).
+        $sandbox = !empty($i['sandbox']);
+        $secOpt = ['no-new-privileges'];
+        if ($sandbox) array_push($secOpt, 'seccomp=' . (string)file_get_contents(dirname(__DIR__) . '/deploy/docker/seccomp-sandbox.json'), 'apparmor=unconfined');
+        else $env[] = 'TALIXIO_SANDBOX=off'; // the shell and local connectors say to ask the admin, instead of failing
         $spec = [
             'Image' => $image ?? $s['image']['current'],
             'Hostname' => $id,
@@ -200,13 +224,14 @@ final class Fleet
                 'Tmpfs' => ['/tmp' => 'rw,nosuid,nodev,size=512m'],
                 'CapDrop' => ['ALL'],
                 'SecurityOpt' => $secOpt,
-                'MaskedPaths' => [], 'ReadonlyPaths' => [], // = systempaths=unconfined: bubblewrap mounts its own /proc
+                'MaskedPaths' => [], 'ReadonlyPaths' => [], // = systempaths=unconfined: bubblewrap mounts its own /proc (removed below without the sandbox)
                 'Privileged' => false,
                 'RestartPolicy' => ['Name' => 'unless-stopped'],
                 'LogConfig' => ['Type' => 'json-file', 'Config' => ['max-size' => '10m', 'max-file' => '3']],
                 'NetworkMode' => self::PREFIX . 'i-' . $id,
             ],
         ];
+        if (!$sandbox) unset($spec['HostConfig']['MaskedPaths'], $spec['HostConfig']['ReadonlyPaths']); // Docker's own lists
         $spec['Labels']['talixio.spec'] = substr(sha1(json_encode($spec, JSON_UNESCAPED_SLASHES)), 0, 16); // sync() remakes a container made from another spec
         return $spec;
     }
@@ -339,7 +364,7 @@ final class Fleet
             if (isset($s['instances'][$id])) throw new \InvalidArgumentException("\"$id\" already exists.");
             $s['secret_root'] ??= bin2hex(random_bytes(32));
             $s['instances'][$id] = ['name' => mb_substr(trim($name), 0, 80), 'email' => mb_substr(trim($email), 0, 200), 'memory_mb' => $memoryMb ?? $s['settings']['memory_mb'],
-                'cpus' => $cpus ?? $s['settings']['cpus'], 'created' => time(), 'password_hash' => $hash, 'reset' => '', 'timezone' => 'Europe/Paris'];
+                'cpus' => $cpus ?? $s['settings']['cpus'], 'created' => time(), 'password_hash' => $hash, 'reset' => '', 'timezone' => 'Europe/Paris', 'sandbox' => false];
             return $s;
         });
         try { $this->createAndStart($id, $s); }
@@ -355,7 +380,7 @@ final class Fleet
         $s = $this->mutate(function (array &$s) use ($id, $name) {
             $s['secret_root'] ??= bin2hex(random_bytes(32));
             $s['instances'][$id] = ($s['instances'][$id] ?? []) + ['name' => $name, 'email' => '', 'memory_mb' => $s['settings']['memory_mb'], 'cpus' => $s['settings']['cpus'],
-                'created' => time(), 'password_hash' => '', 'reset' => '', 'timezone' => 'Europe/Paris'];
+                'created' => time(), 'password_hash' => '', 'reset' => '', 'timezone' => 'Europe/Paris', 'sandbox' => false];
             return $s;
         });
         $this->removeContainer($id);
@@ -375,7 +400,7 @@ final class Fleet
         $s = $this->mutate(function (array &$s) use ($id, $name) {
             $s['secret_root'] ??= bin2hex(random_bytes(32));
             $s['instances'][$id] = ($s['instances'][$id] ?? []) + ['name' => mb_substr(trim($name), 0, 80), 'email' => '', 'memory_mb' => $s['settings']['memory_mb'], 'cpus' => $s['settings']['cpus'],
-                'created' => time(), 'password_hash' => '', 'reset' => '', 'timezone' => 'Europe/Paris'];
+                'created' => time(), 'password_hash' => '', 'reset' => '', 'timezone' => 'Europe/Paris', 'sandbox' => false];
             return $s;
         });
         $progress('stopping', "Stopping {$id}…");
@@ -447,6 +472,15 @@ final class Fleet
             $s['instances'][$id]['cpus'] = max(0.25, min(16.0, round($cpus, 2)));
         });
         $this->recreate($id);
+    }
+
+    /**
+     * The sandbox of one assistant on or off (1.70.0). Stored only: it applies when its container is made again (Rebuild the
+     * container, or the next update), so a running assistant is not cut off by a click.
+     */
+    public function setSandbox(string $id, bool $on): void
+    {
+        $this->mutate(function (array &$s) use ($id, $on) { self::has($s, $id); $s['instances'][$id]['sandbox'] = $on; });
     }
 
     /** A new name or email; its container and its linked assistants' are made again (they carry the name). */
@@ -571,13 +605,14 @@ final class Fleet
     {
         $s = $this->state(); $out = [];
         foreach ($s['instances'] as $id => $i) {
-            $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s['settings']), 'links' => $i['links'] ?? [],
+            $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s['settings']), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null,
                 'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
             if ($code === 200) {
                 $row['state'] = $c['State']['Status'] ?? '?';
                 $row['health'] = $c['State']['Health']['Status'] ?? '';
                 $row['image'] = $c['Config']['Image'] ?? '';
+                $row['sandbox_running'] = in_array('apparmor=unconfined', (array)($c['HostConfig']['SecurityOpt'] ?? []), true); // what the container has now
                 $row['started'] = $c['State']['StartedAt'] ?? null;
                 $row += self::healthOf($c);
                 if ($row['state'] === 'running') {
@@ -882,6 +917,7 @@ final class Fleet
         [$code, $c] = $this->docker('GET', "/containers/$admin/json");
         if ($code === 200 && $want !== '' && $c['Image'] !== $want) {
             $progress('rolling', 'Moving the admin page to the new version…');
+            $c = self::adminHealthcheck($c);
             $this->docker('POST', "/containers/$admin/stop", null, ['t' => 10], 30);
             $this->ok($this->docker('DELETE', "/containers/$admin", null, ['force' => 'true']), "remove $admin");
             try { $this->respawn($c, $admin, self::IMAGE . ':current'); } catch (\Throwable $e) { $this->respawn($c, $admin, $c['Image']); throw $e; }
@@ -937,7 +973,31 @@ final class Fleet
             if ($code === 200 && is_array($c) && self::withStore($c) !== $c) { $this->replaceAgent($c, $c['Image']); return []; }
         }
         try { $this->catalog()?->addFaq(self::faqList(), true); } catch (\Throwable $e) { error_log('store: ' . $e->getMessage()); } // new FAQ connectors, once each
+        try { $this->healAdmin(); } catch (\Throwable $e) { error_log('admin healthcheck: ' . $e->getMessage()); }
         return $this->sync();
+    }
+
+    /** 1.69.3: the admin page's old healthcheck (/icon.svg) is refused once allowed addresses are set; /health answers
+     *  loopback before them. Only the exact check compose.yml used to set is moved; any other is left as it is. */
+    private static function adminHealthcheck(array $c): array
+    {
+        if (($c['Config']['Healthcheck']['Test'] ?? null) === ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:8080/icon.svg'])
+            $c['Config']['Healthcheck']['Test'][5] = 'http://127.0.0.1:8080/health';
+        return $c;
+    }
+
+    /** The update that brings 1.69.3 is run by the code before it, which keeps the admin page's old check: the new
+     *  agent's start makes the admin page again with the new one, on the image it runs. */
+    private function healAdmin(): void
+    {
+        $admin = self::PREFIX . 'admin';
+        [$code, $c] = $this->docker('GET', "/containers/$admin/json");
+        if ($code !== 200 || !is_array($c) || self::adminHealthcheck($c) === $c) return;
+        $this->exclusive(function () use ($admin, $c) {
+            $this->docker('POST', "/containers/$admin/stop", null, ['t' => 10], 30);
+            $this->ok($this->docker('DELETE', "/containers/$admin", null, ['force' => 'true']), "remove $admin");
+            try { $this->respawn(self::adminHealthcheck($c), $admin, $c['Image']); } catch (\Throwable $e) { $this->respawn($c, $admin, $c['Image']); throw $e; }
+        });
     }
 
     /** The agent as inspected, with the store's volume (an agent installed before the store had none). */

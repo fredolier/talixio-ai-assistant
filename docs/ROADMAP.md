@@ -164,6 +164,48 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from 1.69.1:
   - other bare state classes (`.on`, `.off`, `.sel`) may still match rules meant for other components; only `.today`
     was checked.
+- Done 1.69.2: the stack's `.env` and the agent's state files (`fleet.json`, …) stay out of the image and out of git.
+- Left from 1.69.2:
+  - images built by `install-stack.sh` before 1.69.2 hold `deploy/docker/.env`: a new agent token and removing those
+    images is the owner's call;
+  - a build from a developer's checkout also copies `.claude/` (agents' worktrees); not excluded, as no server has it.
+- Done 1.69.3: the admin container's healthcheck answers through allowed addresses (loopback only, `/health`, no data),
+  and an update or the agent's start moves an existing admin container's healthcheck to it.
+- Left from 1.69.3:
+  - the *Services* list's own probe of the admin page still asks for `/icon.svg` and counts a 403 as answering; it
+    says the page answers, not that it serves.
+- Done 1.69.4: the admin page warns about an allowed address that is a proxy's own (changed by 1.68.3), and
+  `admin.php clear-allow-ips` empties the list from the server.
+- Done 1.69.5: the warning flags only an entry that holds a proxy the request came through.
+- Left from 1.69.4:
+  - the admin page has no browser test, so the warning is checked through its API only.
+- Done 1.70.0: the sandbox's relaxed container options are set per assistant (W3); new assistants start without them.
+- Left from 1.70.0:
+  - checked on real Docker without AppArmor only; on an AppArmor host (Ubuntu), check that *off* gets `docker-default`
+    and that the shell gives the message;
+  - with the sandbox off, Chromium runs without its own sandbox (its fallback), held by the container's defaults; a
+    per-assistant browser switch was not asked for;
+  - the admin page's toggle has no browser test (its route and wording are checked from the source);
+  - `tests/run.php`'s « a muted folder is left out of the digest » failed once, not reproduced: its detail now says
+    what was counted.
+- Done 1.71.0: the Europe lock as an allowlist (P7), `TALIXIO_EU_LOCK_MODE` observe (default) or enforce, the Privacy
+  page's list with *Allow this host*.
+- Left from 1.71.0:
+  - switching the default to enforce, once owners have looked at their list;
+  - the Privacy list has no browser test (checked by hand); no way to remove an allowed host from the page (Settings
+    holds the list);
+  - connectors and web pages are not checked by the lock (as asked); a remote connector's address could be next.
+- Done 1.71.1: the note for installs that had turned the old AppArmor setting off (their sandbox is off since 1.70.0).
+- Done 1.72.0: the admin's Europe lock can no longer be undone by the person (general `TALIXIO_ADMIN_LOCKED`, the lock's
+  mode and hosts on the admin page, `eu_only` without a provider, the routes refused).
+- Left from 1.72.0:
+  - no browser test for the locked fields (routes and source checked).
+- Done 1.72.1: a local connector's writable folders are resolved and kept to its own folders; a `cwd` that is absolute
+  or goes up is refused at save time.
+- Left from 1.72.1: no test with a real bubblewrap here (the stand-in records the command line); a `cwd` saved earlier
+  as an absolute path on a self-hosted server without the sandbox is accepted until the file is saved again.
+- Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
+  split.
 
 ## Open decisions (yours)
 - D9, page names (blocks U17 and U30-U36).

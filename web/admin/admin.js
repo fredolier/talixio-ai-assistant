@@ -85,6 +85,13 @@ async function load() {
   const br = $('#branch'); if (!br.dataset.edited) br.value = img.branch || s.git_branch || 'main';
   br.oninput = () => { br.dataset.edited = '1'; };
   $('#ips-list').value = (state.allow_ips || []).join('\n'); $('#my-ip').textContent = state.my_ip || '';
+  proxyWarning(state.proxy_entries);
+}
+
+/** 1.69.5: allowed entries holding a proxy this request came through no longer let in everyone behind it (since 1.68.3). */
+function proxyWarning(list) {
+  const w = $('#ips-warn'); w.hidden = !list?.length;
+  w.textContent = list?.length ? t('Warning: {list} is the address of a proxy this request came through. Since version 1.68.3 the page sees the address of the person behind that proxy, so this entry no longer lets in everyone who comes through it. Add the addresses people come from.', { list: list.join(', ') }) : '';
 }
 
 /** The machine: memory, processors, disk, and whether it is big enough for the people on it. */
@@ -144,12 +151,13 @@ function renderPeople() {
       <div class="st"><span class="pill ${healthWords(p)[0]}" title="${esc(p.check_error || '')}">${esc(healthWords(p)[1])}</span>
         <div class="muted small">${esc([p.state === 'running' && p.check_ms != null ? t('checked in {ms} ms', { ms: p.check_ms }) : '', p.restarts ? t('{n} restarts', { n: p.restarts }) : '',
           p.oom && healthWords(p)[0] === 'off' ? t('stopped once for lack of memory') : ''].filter(Boolean).join(' · '))}</div></div>
-      <div class="small"><div>${p.mem_used_mb != null ? p.mem_used_mb + ' MB' : '—'} <span class="muted">/ ${p.memory_mb} MB · ${p.cpus} CPU</span></div><div class="muted">${p.last_activity ? 'active ' + ago(p.last_activity) : (p.state === 'running' ? 'not used for hours' : '')}</div></div>
+      <div class="small"><div>${p.mem_used_mb != null ? p.mem_used_mb + ' MB' : '—'} <span class="muted">/ ${p.memory_mb} MB · ${p.cpus} CPU</span></div><div class="muted">${p.last_activity ? 'active ' + ago(p.last_activity) : (p.state === 'running' ? 'not used for hours' : '')}</div>
+        <div class="muted">${esc(t(p.sandbox ? 'sandbox on' : 'sandbox off'))}${p.sandbox_running != null && p.sandbox_running !== p.sandbox ? ' · ' + esc(t('applies when rebuilt')) : ''}</div></div>
       <div class="acts"><select aria-label="Action"><option value="">Actions…</option>
         ${p.state === 'running' ? '<option value="restart">Restart</option><option value="stop">Stop</option>' : '<option value="start">Start</option>'}
         <option value="rename">Name and email…</option><option value="reset-password">New password (forgotten)</option><option value="reset-totp">Turn off two-step sign-in (lost phone)</option>
         ${list.length > 1 ? '<option value="links">Their other assistants (one sign-in)…</option>' : ''}
-        <option value="limits">Memory and CPU…</option><option value="doctor">Check (doctor)</option><option value="logs">Log</option><option value="backup">Back up now</option>
+        <option value="limits">Memory and CPU…</option><option value="sandbox">Sandbox…</option><option value="doctor">Check (doctor)</option><option value="logs">Log</option><option value="backup">Back up now</option>
         <option value="recreate">Rebuild the container</option><option value="remove">Remove…</option></select></div>`;
     el.querySelector('select').onchange = e => { const a = e.target.value; e.target.value = ''; if (a) act(p, a); };
     box.append(el);
@@ -174,6 +182,12 @@ async function act(p, a) {
     } else if (a === 'limits') {
       const v = await ask(`Limits for ${p.id}`, { fields: [{ id: 'memory_mb', label: 'Memory (MB)', type: 'number', value: p.memory_mb }, { id: 'cpus', label: 'CPUs', type: 'number', value: p.cpus, attrs: ' step="0.25"' }], ok: 'Apply (restarts it)' });
       if (!v) return; await run({ memory_mb: +v.memory_mb, cpus: +v.cpus }); toast('Applied');
+    } else if (a === 'sandbox') {
+      const v = await ask(t('Sandbox of {id}', { id: p.name || p.id }), { ok: 'Save',
+        html: `<p>${esc(t('On, the assistant can use the sandboxed shell and local connectors; the cost is a weaker kernel boundary for its container (no AppArmor profile, a seccomp profile that allows the sandbox, its own /proc).'))}</p>
+          <p class="muted small">${esc(t('The change applies when the assistant is made again: Rebuild the container, or the next update.'))}</p>`,
+        fields: [{ id: 'on', type: 'checkbox', value: !!p.sandbox, label: esc(t('Sandbox on for this assistant')) }] });
+      if (!v) return; await run({ on: v.on }); toast(t('Saved. It applies when the container is rebuilt.'));
     } else if (a === 'links') {
       const others = state.instances.filter(x => x.id !== p.id);
       const v = await ask(t('Assistants {name} opens without signing in again', { name: p.name || p.id }), { ok: 'Apply (restarts them)',
@@ -280,16 +294,16 @@ function renderSettings() {
   if (document.activeElement?.closest('#settings')) return; // don't overwrite what is being typed
   $('#st-domain').value = s.domain; document.querySelectorAll('[name=mode]').forEach(r => r.checked = r.value === s.mode);
   $('#st-mem').value = s.memory_mb; $('#st-cpus').value = s.cpus; $('#st-ollama').checked = !!s.ollama; renderModels(s.ollama_model);
-  $('#st-gid').value = s.google_client_id; $('#st-authserv').value = s.email_authserv || ''; $('#st-apparmor').checked = !!s.apparmor_unconfined;
-  $('#st-eu').value = s.eu_provider || ''; $('#st-eu-url').value = s.eu_url || ''; $('#st-eu-only').checked = !!s.eu_only;
+  $('#st-gid').value = s.google_client_id; $('#st-authserv').value = s.email_authserv || '';
+  $('#st-eu').value = s.eu_provider || ''; $('#st-eu-url').value = s.eu_url || ''; $('#st-eu-only').checked = !!s.eu_only; $('#st-eu-mode').value = s.eu_lock_mode || 'observe'; $('#st-eu-hosts').value = (s.eu_lock_hosts || '').split(',').filter(Boolean).join(', ');
   $('#st-gsecret').placeholder = t(s.google_client_secret ? 'unchanged' : 'not set'); $('#st-eu-key').placeholder = t(s.eu_key ? 'unchanged' : 'not set');
   $('#st-redirects').textContent = state.instances.map(p => p.url + 'api/google/callback').join('\n') || '(add people first)';
 }
 $('#settings').onsubmit = async e => {
   e.preventDefault();
   const body = { domain: $('#st-domain').value.trim(), mode: document.querySelector('[name=mode]:checked')?.value, memory_mb: +$('#st-mem').value, cpus: +$('#st-cpus').value,
-    ollama: $('#st-ollama').checked, ollama_model: $('#st-model').value.trim(), google_client_id: $('#st-gid').value.trim(), email_authserv: $('#st-authserv').value.trim(), apparmor_unconfined: $('#st-apparmor').checked,
-    eu_provider: $('#st-eu').value, eu_url: $('#st-eu-url').value.trim(), eu_only: $('#st-eu-only').checked };
+    ollama: $('#st-ollama').checked, ollama_model: $('#st-model').value.trim(), google_client_id: $('#st-gid').value.trim(), email_authserv: $('#st-authserv').value.trim(),
+    eu_provider: $('#st-eu').value, eu_url: $('#st-eu-url').value.trim(), eu_only: $('#st-eu-only').checked, eu_lock_mode: $('#st-eu-mode').value, eu_lock_hosts: $('#st-eu-hosts').value.trim() };
   if ($('#st-gsecret').value) body.google_client_secret = $('#st-gsecret').value;
   if ($('#st-eu-key').value) body.eu_key = $('#st-eu-key').value.trim();
   $('#st-msg').textContent = 'Saving…';
@@ -310,7 +324,7 @@ function renderModels(current) {
 $('#pull-btn').onclick = async () => { try { await api('api/pull-model', { model: $('#st-model').value }); document.querySelector('[data-tab=update]').click(); renderJob(await api('api/job')); } catch (e) { toast(e.message); } };
 
 // ---- security ----
-$('#ips').onsubmit = async e => { e.preventDefault(); try { await api('api/allow-ips', { list: $('#ips-list').value }); $('#ips-msg').textContent = 'Saved.'; } catch (err) { $('#ips-msg').textContent = err.message; } };
+$('#ips').onsubmit = async e => { e.preventDefault(); try { const r = await api('api/allow-ips', { list: $('#ips-list').value }); $('#ips-msg').textContent = t('Saved.'); proxyWarning(r.proxy_entries); } catch (err) { $('#ips-msg').textContent = err.message; } };
 $('#pw').onsubmit = async e => {
   e.preventDefault();
   try { await api('api/password', { current: $('#pw-cur').value, new: $('#pw-new').value, code: $('#pw-code').value }); $('#pw-msg').textContent = 'Changed: sign in again.'; setTimeout(() => location.reload(), 1500); }

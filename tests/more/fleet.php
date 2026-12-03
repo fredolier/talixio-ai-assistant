@@ -138,6 +138,8 @@ check('fleet: create makes the network, the volume and the container, then joins
     && $has($lg, 'POST', '#^/containers/create\?name=talixio-alice#') && $has($lg, 'POST', '#^/containers/talixio-alice/start#') && $has($lg, 'POST', '#^/networks/talixio-i-alice/connect#'), json_encode($lg));
 check('fleet: create returns a first password that the template carries hashed', strlen($r['password']) === 20 && $r['url'] === 'https://localhost/alice/' && $si['name'] === 'Alice Martin'
     && $si['memory_mb'] === 512 && (float)$si['cpus'] === 2.0 && password_verify($r['password'], $si['password_hash']), json_encode($si));
+check('fleet: a new assistant starts with its sandbox off, so its container keeps Docker\'s defaults (1.70.0)', ($si['sandbox'] ?? null) === false
+    && !in_array('apparmor=unconfined', json_decode((string)(array_values(array_filter($lg, fn($x) => str_starts_with($x['p'], '/containers/create')))[0]['b'] ?? '{}'), true)['HostConfig']['SecurityOpt'] ?? ['apparmor=unconfined'], true));
 check('fleet: an identifier is used once', str_contains($throws(fn() => $f->create('alice')), 'already exists') && str_contains($throws(fn() => $f->create('Bad Id')), 'lower-case'));
 $rules([['POST', '#^/containers/create#', 500, ['message' => 'no space left on device']], ['DELETE', '#^/containers/talixio-bob#', 500, 'raw' => 'daemon busy']]);
 $e = $throws(fn() => $f->create('bob'));
@@ -157,6 +159,7 @@ $f->adopt('dave', 'Dave');
 $lg = $dlog();
 check('fleet: adopt keeps the volume, makes the container and reloads Caddy', $has($lg, 'DELETE', '#^/containers/talixio-dave\?force=true#') && $has($lg, 'POST', '#^/containers/create\?name=talixio-dave#')
     && $has($lg, 'POST', '#^/containers/talixio-caddy/exec#') && $f->state()['instances']['dave']['password_hash'] === '' && str_contains($throws(fn() => $f->adopt('x')), 'invalid identifier'));
+check('fleet: an adopted install starts with its sandbox off (1.70.0)', ($f->state()['instances']['dave']['sandbox'] ?? null) === false);
 putenv('CADDY_CONFIG_DIR'); if ($envKeep['CADDY_CONFIG_DIR'] !== false) putenv('CADDY_CONFIG_DIR=' . $envKeep['CADDY_CONFIG_DIR']);
 putenv("CADDY_CONFIG_DIR=$d/no-caddy");
 
@@ -354,7 +357,8 @@ check('fleet: a private repository without a token gets an explanation, the addr
 check('fleet: with a token, the token never shows in the error', str_contains($e2, 'Could not fetch the code') && !str_contains($e2, 'GIT_TOKEN in deploy') && !str_contains($e2, base64_encode('x-access-token:ghp_secret123')) === false || !str_contains($e2, 'ghp_secret123'), $e2);
 
 // a full update: dependencies built (the base image is new), the new image, each instance moved, the admin page respawned
-$admin = ['Id' => 'abcdef1234567890ffff', 'Name' => '/talixio-admin', 'Image' => 'sha256:old', 'Config' => ['Hostname' => 'abcdef123456', 'Image' => 'talixio:current', 'Labels' => [], 'ExposedPorts' => ['8080/tcp' => []]],
+$admin = ['Id' => 'abcdef1234567890ffff', 'Name' => '/talixio-admin', 'Image' => 'sha256:old', 'Config' => ['Hostname' => 'abcdef123456', 'Image' => 'talixio:current', 'Labels' => [], 'ExposedPorts' => ['8080/tcp' => []],
+    'Healthcheck' => ['Test' => ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:8080/icon.svg'], 'Interval' => 30000000000]],
     'HostConfig' => ['Memory' => 134217728, 'PortBindings' => []], 'NetworkSettings' => ['Networks' => ['talixio-control' => ['Aliases' => ['abcdef123456', 'talixio-admin', 'admin']]]]];
 $buildOk = ['POST', '#^/build\?#', 200, 'raw' => "{\"stream\":\"Step 1/2 : FROM debian:12\\n\"}\n{\"stream\":\" ---> abc\\n\"}\nnot json\n{\"stream\":\"Step 2/2 : RUN true\\n\"}\n"];
 $rules([['GET', '#^/images/talixio-base#', 404, ['message' => 'no such image']], $buildOk, ['GET', '#^/containers/talixio-admin/json#', 200, $admin],
@@ -374,6 +378,21 @@ check('fleet: update moves every instance and keeps the previous image', $img['p
     && in_array('rolling|Moving alice to the new version…', $tp, true) && end($tp) === 'done|Every instance runs the new version.', json_encode($tp));
 check('fleet: the admin page is made again from the new image, with its networks and aliases', ($rb['Image'] ?? '') === 'talixio:current' && !isset($rb['Hostname'])
     && ($rb['NetworkingConfig']['EndpointsConfig']['talixio-control']['Aliases'] ?? null) === ['admin'] && str_contains($respawn[0]['b'] ?? '', '"Labels":{}') && $has($lg, 'POST', '#^/containers/talixio-admin/start#'), $respawn[0]['b'] ?? '');
+// 1.69.3: a container made before keeps its own healthcheck when it is made again: the old one (/icon.svg) is refused
+// once allowed addresses are set, so it moves to the loopback health path; the rest of the check stays as it was
+check('fleet: the admin page made again checks its health on /health', ($rb['Healthcheck'] ?? null) === ['Test' => ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:8080/health'], 'Interval' => 30000000000], json_encode($rb['Healthcheck'] ?? null));
+// the update that brings 1.69.3 is run by the previous code, which keeps the old check: the new agent's start moves it
+// (on the image the admin page runs), and leaves alone an admin page that already has the new one
+$rules([['GET', '#^/containers/talixio-admin/json#', 200, $admin], ['GET', '#^/containers/talixio-agent/json#', 404, []], ['GET', '#^/containers/talixio-[a-z]+/json#', 404, []]]);
+$dlog(); $f->heal(); $hlg = $dlog();
+$hre = array_values(array_filter($hlg, fn($x) => str_starts_with($x['p'], '/containers/create?name=talixio-admin')));
+$hb = json_decode($hre[0]['b'] ?? '{}', true);
+check('fleet: at the agent\'s start, an admin page with the old healthcheck is made again with /health, on its own image', count($hre) === 1
+    && ($hb['Healthcheck']['Test'][5] ?? '') === 'http://127.0.0.1:8080/health' && ($hb['Image'] ?? '') === 'sha256:old' && $has($hlg, 'POST', '#^/containers/talixio-admin/start#'), json_encode(array_column($hlg, 'p')));
+$newAdmin = $admin; $newAdmin['Config']['Healthcheck']['Test'][5] = 'http://127.0.0.1:8080/health';
+$rules([['GET', '#^/containers/talixio-admin/json#', 200, $newAdmin], ['GET', '#^/containers/talixio-agent/json#', 404, []], ['GET', '#^/containers/talixio-[a-z]+/json#', 404, []]]);
+$dlog(); $f->heal(); $hlg = $dlog();
+check('fleet: an admin page that already checks /health is left as it is', !array_filter($hlg, fn($x) => $x['m'] !== 'GET'), json_encode(array_column($hlg, 'p')));
 // 1.63.0: each update used to leave its dated image behind (130 of them, 4 GB each, seen on a server)
 $dels = array_map(fn($x) => urldecode(substr($x['p'], 8)), array_values(array_filter($lg, fn($x) => $x['m'] === 'DELETE' && str_starts_with($x['p'], '/images/'))));
 sort($dels);
@@ -612,6 +631,10 @@ $al = $a('/api/allow-ips', ['list' => "203.0.113.0/24\n2001:db8::/32"]);
 check('admin: allowed addresses are saved', $al['allow_ips'] === ['203.0.113.0/24', '2001:db8::/32'] && $conf()['allow_ips'] === ['203.0.113.0/24', '2001:db8::/32']);
 $out = $a('/api/me', null, '198.51.100.20');
 check('admin: another address is turned away', $out['_code'] === 403 && $out['_raw'] === 'Not allowed from this address.');
+// 1.69.4: an allowed address that is a proxy's own (here loopback, the default) is flagged, when saved and on the page
+$pw = $a('/api/allow-ips', ['list' => "203.0.113.0/24\n127.0.0.1"]);
+check('admin: an allowed address that is a trusted proxy is flagged, when saved and in the state', ($pw['proxy_entries'] ?? null) === ['127.0.0.1']
+    && ($a('/api/state')['proxy_entries'] ?? null) === ['127.0.0.1'] && ($al['proxy_entries'] ?? null) === [], json_encode([$pw['proxy_entries'] ?? null, $al['proxy_entries'] ?? null]));
 $a('/api/allow-ips', ['list' => '']);
 $rm = $a('/api/instances/frank/remove', ['confirm' => 'frank', 'delete_data' => true]);
 check('admin: remove with the identifier confirmed', ($rm['ok'] ?? false) === true && $a('/api/state')['instances'] === []);

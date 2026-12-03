@@ -3,3 +3,14 @@ data/
 *.deb
 /pid
 __pycache__/
+# 1.69.2: the stack's .env copies and the agent's state, never committed (see .dockerignore)
+.env.*
+fleet.json
+fleet.json.*
+sync.lock
+heal.log
+/job.json
+/job.json.*
+/job.out
+/latest.json
+/store.json

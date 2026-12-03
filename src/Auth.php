@@ -28,17 +28,31 @@ final class Auth
      */
     public static function clientIp(): string
     {
+        $ip = self::walk()[0];
+        return $ip !== '' ? $ip : 'unknown';
+    }
+
+    /** 1.69.5: the trusted proxies this request came through, nearest first (REMOTE_ADDR, then each X-Forwarded-For
+     *  hop clientIp() walked past), without the address it settled on. Empty when no forwarded header was believed. */
+    public static function proxyHops(): array { return self::walk()[1]; }
+
+    /** [the address settled on, the trusted hops walked past to reach it] */
+    private static function walk(): array
+    {
         $remote = (string)($_SERVER['REMOTE_ADDR'] ?? '');
         $fwd = trim((string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''));
-        $ip = $remote;
+        $ip = $remote; $hops = [];
         if ($fwd !== '' && self::trustedProxy($remote)) {
+            $hops[] = $remote;
             foreach (array_reverse(array_map('trim', explode(',', $fwd))) as $hop) {
                 if (!filter_var($hop, FILTER_VALIDATE_IP)) break; // a broken entry: the last proxy we trust is all we know
                 $ip = $hop;
                 if (!self::trustedProxy($hop)) break;
+                $hops[] = $hop;
             }
+            if (end($hops) === $ip) array_pop($hops); // settled on a trusted hop (the list ran out): it is the visitor
         }
-        return $ip !== '' ? $ip : 'unknown';
+        return [$ip, $hops];
     }
 
     /** Is this the address of a proxy whose X-Forwarded-* headers we believe? "loopback", "private" or addresses/CIDR, comma-separated. */

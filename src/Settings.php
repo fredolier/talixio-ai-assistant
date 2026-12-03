@@ -27,6 +27,8 @@ final class Settings
                 ['TALIXIO_SOVEREIGN_KEY', 'European provider API key', 'secret', 'See "Europe only" above for where to get one.'],
                 ['TALIXIO_SOVEREIGN_URL', 'European provider address', 'url', 'Empty = the provider\'s usual address. Infomaniak: the address from your AI Tools dashboard.'],
                 ['TALIXIO_SOVEREIGN_ONLY', 'Europe only', 'bool', 'Never send anything to an AI or search service outside Europe: what has no European option is turned off.'],
+                ['TALIXIO_EU_LOCK_MODE', 'Europe lock: unknown addresses', 'select', 'With Europe only on, a model, search, transcription or forecast address that is not known to be in Europe (a European provider, your SearXNG, this server or its network, an address listed below): Observe lets it through and notes it on the Privacy page; Refuse blocks it.', ['observe' => 'Observe (note them)', 'enforce' => 'Refuse']],
+                ['TALIXIO_EU_LOCK_HOSTS', 'Europe lock: allowed addresses', 'sites', 'Addresses you know are in Europe, e.g. your own model server. Subdomains included. "Allow this host" on the Privacy page adds one here.'],
                 ['TALIXIO_MISTRAL_BATCH', 'Mistral: background work at half price', 'bool', 'Summaries and the assistant\'s reflection go through Mistral\'s batch API: half the price, answers within a few hours.'],
                 ['ANTHROPIC_API_KEY', 'Claude API key', 'secret', 'console.anthropic.com'],
                 ['CLAUDE_CODE_OAUTH_TOKEN', 'Claude Code token', 'secret', 'From "claude setup-token" (see the README).'],
@@ -237,7 +239,7 @@ final class Settings
         'TALIXIO_APPROVAL_WAIT_SECONDS' => '600', 'TALIXIO_LEARN' => '1', 'TALIXIO_MIND' => '1', 'TALIXIO_GRAPH' => '0', 'TALIXIO_GRAPH_DAILY' => '100', 'TALIXIO_GEMINI_PAID' => '0', 'TALIXIO_NOTIFY_NEUTRAL' => '0', 'TALIXIO_LEARN_MIN_STEPS' => '4', 'TALIXIO_BACKUP_KEEP' => '7',
         'TALIXIO_BACKUP_FILES' => '1', 'TALIXIO_AUTO_UPDATE' => '0', 'TALIXIO_CLAUDE_BIN' => 'claude', 'TALIXIO_SIGNAL_CLI' => 'signal-cli',
         'TALIXIO_RECALL_MIN_SIMILARITY' => '0.5', 'TALIXIO_SHELL' => 'off', 'TALIXIO_AUTO_FILE' => 'suggest', 'TALIXIO_MAIL_TRIAGE' => '1', 'TALIXIO_SHELL_NETWORK' => '0', 'TALIXIO_SHELL_TIMEOUT' => '120', 'TALIXIO_DEEP_REASONING_EFFORT' => '',
-        'TALIXIO_SOVEREIGN' => 'ovhcloud', 'TALIXIO_SOVEREIGN_ONLY' => '0', 'TALIXIO_MISTRAL_BATCH' => '1', 'TALIXIO_TOOLS' => 'auto', 'TALIXIO_ESCALATE' => 'auto',
+        'TALIXIO_SOVEREIGN' => 'ovhcloud', 'TALIXIO_SOVEREIGN_ONLY' => '0', 'TALIXIO_EU_LOCK_MODE' => 'observe', 'TALIXIO_MISTRAL_BATCH' => '1', 'TALIXIO_TOOLS' => 'auto', 'TALIXIO_ESCALATE' => 'auto',
     ];
 
     /** @return array<string,array> key => field */
@@ -279,15 +281,32 @@ final class Settings
     /** @var array<string,string|false> environment values before overrides, to restore when an override is removed */
     private static array $original = [];
 
+    /**
+     * 1.72.0: the settings the admin of a shared server set for this assistant, which the person cannot change: those
+     * TALIXIO_ADMIN_LOCKED lists (the Europe lock, when the admin turned it on), and the name when the admin page gives it.
+     * Only settings can be listed; the list itself is not a setting, so nothing saved in the app can change it.
+     */
+    public static function locked(): array
+    {
+        $keys = array_map('trim', explode(',', (string)getenv('TALIXIO_ADMIN_LOCKED')));
+        if ((string)getenv('TALIXIO_INSTANCE_NAME') !== '') $keys[] = 'TALIXIO_NAME';
+        return array_values(array_intersect(array_keys(self::fields()), $keys));
+    }
+
     /** Put the saved overrides into the process environment (called by Config). */
     public static function apply(string $dataDir): void
     {
         $over = self::load($dataDir);
+        $locked = array_flip(self::locked());
         foreach (self::$original as $k => $orig) {
             if (!array_key_exists($k, $over)) { putenv($orig === false ? $k : "$k=$orig"); unset(self::$original[$k]); }
         }
         foreach ($over as $k => $v) {
             if (!isset(self::fields()[$k]) && $k !== 'TALIXIO_WEB_PASSWORD') continue; // the hash and the TOTP secret stay out of the environment
+            if (isset($locked[$k])) { // the admin's value wins over one saved before the lock (1.72.0)
+                if (array_key_exists($k, self::$original)) { if (getenv($k) === $v) putenv(self::$original[$k] === false ? $k : "$k=" . self::$original[$k]); unset(self::$original[$k]); }
+                continue;
+            }
             if (!array_key_exists($k, self::$original)) self::$original[$k] = getenv($k);
             putenv("$k=$v");
         }
@@ -297,14 +316,16 @@ final class Settings
     public static function describe(string $dataDir): array
     {
         $over = self::load($dataDir);
+        $lockedKeys = array_flip(self::locked());
         $groups = [];
         foreach (self::schema() as $g => [$title, $intro, $fields]) {
             $items = [];
             foreach ($fields as $f) {
                 [$key, $label, $type] = $f;
                 $value = (string)(getenv($key) !== false ? getenv($key) : '');
-                $locked = $key === 'TALIXIO_NAME' && ($admin = (string)getenv('TALIXIO_INSTANCE_NAME')) !== '';
-                if ($locked) { $value = $admin; $f[3] = 'Set on the admin page (Actions → Name and email…), so every linked assistant shows the same name.'; }
+                $locked = isset($lockedKeys[$key]);
+                if ($locked && $key === 'TALIXIO_NAME') { $value = (string)getenv('TALIXIO_INSTANCE_NAME'); $f[3] = 'Set on the admin page (Actions → Name and email…), so every linked assistant shows the same name.'; }
+                elseif ($locked) $f[3] = 'Set by your administrator on the admin page: it cannot be changed here.';
                 $source = array_key_exists($key, $over) ? 'app' : ((self::$original[$key] ?? getenv($key)) ? 'file' : 'default');
                 $items[] = ['key' => $key, 'label' => $label, 'type' => $type, 'help' => $f[3] ?? '', 'options' => $f[4] ?? null, 'default' => $type === 'routes' ? Config::routesString(Notifier::routesDefault(array_map('trim', explode(',', (string)(getenv('TALIXIO_NOTIFY') ?: self::DEFAULTS['TALIXIO_NOTIFY']))))) : (self::DEFAULTS[$key] ?? ''),
                     'value' => $type === 'secret' ? '' : $value, 'set' => $value !== '', 'source' => $source, 'advanced' => in_array($key, self::ADVANCED, true), 'locked' => $locked,
@@ -331,7 +352,7 @@ final class Settings
         $errors = [];
         foreach ($changes as $k => $v) {
             if (!isset($fields[$k])) { $errors[$k] = 'unknown setting'; continue; }
-            if ($k === 'TALIXIO_NAME' && (string)getenv('TALIXIO_INSTANCE_NAME') !== '') { $errors[$k] = 'set on the admin page'; continue; }
+            if (in_array($k, self::locked(), true)) { $errors[$k] = 'set on the admin page'; continue; } // the name, the Europe lock (1.72.0)
             $f = $fields[$k];
             $v = is_array($v) ? implode(',', array_map('strval', $v)) : trim((string)$v);
             if ($f['type'] === 'secret' && $v === '') continue;

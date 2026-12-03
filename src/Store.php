@@ -161,6 +161,8 @@ final class Store
         $this->db->exec('CREATE TABLE IF NOT EXISTS egress(id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, service TEXT NOT NULL, purpose TEXT NOT NULL, bytes INTEGER NOT NULL,
                 space INTEGER NOT NULL DEFAULT 0, level TEXT NOT NULL, blocked INTEGER NOT NULL DEFAULT 0);
             CREATE INDEX IF NOT EXISTS egress_ts ON egress(ts);');
+        $this->addColumn('egress', 'host', "TEXT NOT NULL DEFAULT ''");          // 1.71.0: the address it went to
+        $this->addColumn('egress', 'eu_would', 'INTEGER NOT NULL DEFAULT 0');      // 1.71.0: 1 = the Europe lock in enforce mode would refuse it
         $this->addColumn('messages', 'pii', 'INTEGER NOT NULL DEFAULT 0'); // 1.67.0: 1 = stored masked (Pii), the pass masks or restores the others
         $this->addColumn('tool_log', 'pii', 'INTEGER NOT NULL DEFAULT 0');
         if ($this->addColumn('tool_log', 'job_id', 'INTEGER')) $this->db->exec('CREATE INDEX IF NOT EXISTS tool_log_job ON tool_log(job_id) WHERE job_id IS NOT NULL');

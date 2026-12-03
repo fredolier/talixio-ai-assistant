@@ -44,7 +44,7 @@ try {
         $path === '/instances' && $method === 'GET' => $json(['instances' => $fleet->list(), 'settings' => Fleet::publicSettings($fleet->state()['settings'])]),
         $path === '/instances' && $method === 'POST' => $json($fleet->create((string)($b['id'] ?? ''), (string)($b['name'] ?? ''), (string)($b['email'] ?? ''),
             isset($b['memory_mb']) ? (int)$b['memory_mb'] : null, isset($b['cpus']) ? (float)$b['cpus'] : null)),
-        (bool)preg_match('#^/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|rename|remove)$#', $path, $m) && $method === 'POST' => (function () use ($fleet, $m, $b, $json) {
+        (bool)preg_match('#^/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|rename|remove|sandbox)$#', $path, $m) && $method === 'POST' => (function () use ($fleet, $m, $b, $json) {
             [, $id, $act] = $m;
             $r = match ($act) {
                 'start' => $fleet->start($id), 'stop' => $fleet->stop($id), 'restart' => $fleet->restart($id), 'recreate' => $fleet->recreate($id),
@@ -57,6 +57,7 @@ try {
                 'links' => ['links' => $fleet->setLinks($id, array_map('strval', (array)($b['links'] ?? [])))],
                 'rename' => $fleet->rename($id, (string)($b['name'] ?? ''), (string)($b['email'] ?? '')),
                 'remove' => $fleet->remove($id, !empty($b['delete_data'])),
+                'sandbox' => $fleet->setSandbox($id, !empty($b['on'])),
             };
             $json(is_array($r) ? $r : ['ok' => true]);
         })(),
@@ -66,7 +67,7 @@ try {
             $fleet->reloadCaddy();
             if (($before['ollama'] ?? true) !== $after['ollama']) { try { $fleet->setOllama($after['ollama']); } catch (\Throwable $e) { error_log('ollama: ' . $e->getMessage()); } }
             // what instances get from these settings changed: make their containers again
-            $keys = ['mode', 'ollama', 'ollama_model', 'google_client_id', 'google_client_secret', 'email_authserv', 'apparmor_unconfined', 'domain', 'eu_provider', 'eu_key', 'eu_url', 'eu_only'];
+            $keys = ['mode', 'ollama', 'ollama_model', 'google_client_id', 'google_client_secret', 'email_authserv', 'domain', 'eu_provider', 'eu_key', 'eu_url', 'eu_only', 'eu_lock_mode', 'eu_lock_hosts'];
             $redo = array_filter($keys, fn($k) => ($before[$k] ?? null) !== ($after[$k] ?? null));
             if ($redo) foreach (array_keys($fleet->state()['instances']) as $id) $fleet->recreate($id);
             $json(['settings' => Fleet::publicSettings($after), 'recreated' => (bool)$redo]);

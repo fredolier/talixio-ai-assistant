@@ -17,7 +17,15 @@ Ollama, the agent and the admin page, then shows a **setup code**.
   reset two-step sign-in, remove (with or without their data).
 - *From another server*: bring in an existing assistant (see *Moving an assistant to another server*).
 - **Updates**, **Settings** (domain, addresses as /person or as subdomains, default
-  limits, Ollama, Google client, the mail server's name for incoming email, shared European provider), **Security** (allowed addresses, password), **Activity** (log).
+  limits, Ollama, Google client, the mail server's name for incoming email, shared European provider, and the Europe lock with its mode and allowed addresses: the people cannot undo it, see *Staying in Europe*), **Security** (allowed addresses, password), **Activity** (log).
+  The allowed addresses apply to every visitor; only the admin container's own health check, from inside the container,
+  gets past them, and it receives nothing but « ok ».
+  Behind a second proxy (one of your own in front of the server), the page sees the address of the person, not the
+  proxy's: an entry with the proxy's address, or a private range around it, lets in only people on that network
+  (before 1.68.3 it let in everyone who came through the proxy). The page warns about an entry that holds the
+  address of a proxy your own request came through.
+  Locked out? On the server, `docker exec talixio-admin php /opt/talixio/deploy/docker/admin.php clear-allow-ips` empties the list (and
+  only the list: the password and the code stay as they are); the change is in the activity log.
 
 ## Is the server the right size?
 At the top of the People tab, the **Server** panel shows:
@@ -37,6 +45,24 @@ With one address, every assistant and the admin page share one web origin, so th
 keep them apart: someone who can run code in their own assistant could reach another person's session.
 Choose **subdomains** unless everyone on the server trusts each other. Local connectors always run in
 the sandbox on a shared server.
+
+## The sandbox, assistant by assistant
+The sandboxed shell and local connectors run in a sandbox (bubblewrap) inside the assistant's
+container. For it to start, the container needs a weaker kernel boundary: no AppArmor profile, a
+seccomp profile that allows the sandbox, and its own `/proc`. So it is set for each assistant:
+Actions → *Sandbox…*.
+- **On**: the shell and local connectors work. The container has those weaker protections.
+- **Off** (the default for a new assistant): the container keeps Docker's own protections. The shell
+  and local connectors are refused, with a message telling the person to ask you to turn the sandbox on.
+  Remote connectors (an address) and the browser still work.
+- The change applies when the assistant is made again: Actions → *Rebuild the container*, or the next
+  update. Its row says *applies when rebuilt* until then.
+
+Assistants that existed before version 1.70.0 kept what the old server-wide AppArmor setting gave them
+(on, unless you had turned it off). If you had turned it off, turn the sandbox on for the assistants that use the
+shell or local connectors: before 1.70.0 they still had the seccomp profile and their own `/proc`, which is enough for
+the sandbox on a server without AppArmor, so their shell worked; it is refused now. Every capability stays dropped, with no new privileges, a read-only
+system and an unprivileged user, whether the sandbox is on or off.
 
 ## Several assistants for one person, one sign-in
 A person can have more than one assistant: a work one and a private one, for example, each with its

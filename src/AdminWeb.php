@@ -53,6 +53,30 @@ final class AdminWeb
 
     // ---------- security ----------
 
+    /**
+     * 1.69.5: the allowed entries that hold an address this request came through as a trusted proxy (Auth::proxyHops).
+     * Since 1.68.3 the page looks past such a proxy to the visitor behind it, so such an entry no longer lets in everyone
+     * who comes through it (1.69.4 flagged every private entry, a correct one included).
+     */
+    public static function proxyEntries(array $list, array $hops): array
+    {
+        return array_values(array_filter($list, function ($e) use ($hops) {
+            foreach ($hops as $h) if (self::ipAllowed((string)$h, [(string)$e])) return true;
+            return false;
+        }));
+    }
+
+    /** Locked out by the allowed addresses: "php admin.php clear-allow-ips" on the server empties them, nothing else. */
+    public function clearAllowIps(): void
+    {
+        $c = $this->conf();
+        $old = $c['allow_ips'] ?? [];
+        if (!$old) { echo "The list of allowed addresses is already empty: the page opens from any address.\n"; return; }
+        $c['allow_ips'] = []; $this->saveConf($c);
+        $this->audit('allowed addresses cleared from the server', ['list' => $old]);
+        echo 'Allowed addresses removed: ' . implode(', ', $old) . ". The page opens from any address (password and code still needed).\n";
+    }
+
     public static function ipAllowed(string $ip, array $list): bool
     {
         if (!$list) return true;
@@ -126,6 +150,12 @@ final class AdminWeb
 
     public function handle(string $method, string $path): void
     {
+        // 1.69.3: the container's own healthcheck, from inside it. REMOTE_ADDR itself (never a forwarded header), and no
+        // forwarded header at all: Caddy is another container, so nothing from outside arrives from loopback. No data.
+        $remote = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+        if ($path === '/health' && in_array($remote, ['127.0.0.1', '::1'], true) && !isset($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+            header('Content-Type: text/plain; charset=utf-8'); header('Cache-Control: no-store'); echo 'ok'; return;
+        }
         $c = $this->conf();
         if (!self::ipAllowed(Auth::clientIp(), $c['allow_ips'] ?? [])) { http_response_code(403); echo 'Not allowed from this address.'; return; }
         header('X-Frame-Options: DENY');
@@ -197,7 +227,7 @@ final class AdminWeb
         if ($path === '/api/logout' && $m === 'POST') { session_start(); session_destroy(); $this->json(['ok' => true]); return; }
         if ($path === '/api/state') {
             $inst = $this->agent('GET', '/instances');
-            $this->json($inst + ['server' => $this->agent('GET', '/server'), 'job' => $this->agent('GET', '/job'), 'allow_ips' => $this->conf()['allow_ips'] ?? [], 'my_ip' => Auth::clientIp(), 'version' => Version::get()]);
+            $this->json($inst + ['server' => $this->agent('GET', '/server'), 'job' => $this->agent('GET', '/job'), 'allow_ips' => $this->conf()['allow_ips'] ?? [], 'proxy_entries' => self::proxyEntries($this->conf()['allow_ips'] ?? [], Auth::proxyHops()), 'my_ip' => Auth::clientIp(), 'version' => Version::get()]);
             return;
         }
         if ($path === '/api/check-update') { $this->json($this->agent('GET', '/check-update?' . http_build_query(['branch' => (string)($_GET['branch'] ?? 'main')]), null, 120)); return; }
@@ -239,18 +269,19 @@ final class AdminWeb
             $this->json($r);
             return;
         }
-        if (preg_match('#^/api/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|rename|remove)$#', $path, $mm) && $m === 'POST') {
+        if (preg_match('#^/api/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|rename|remove|sandbox)$#', $path, $mm) && $m === 'POST') {
             [, $id, $act] = $mm;
             if ($act === 'remove' && ($b['confirm'] ?? '') !== $id) $this->fail(400, "Type the identifier ($id) to confirm.");
-            $r = $this->agent('POST', "/instances/$id/$act", array_intersect_key($b, array_flip(['memory_mb', 'cpus', 'delete_data', 'all', 'links', 'name', 'email'])), 1000);
+            $r = $this->agent('POST', "/instances/$id/$act", array_intersect_key($b, array_flip(['memory_mb', 'cpus', 'delete_data', 'all', 'links', 'name', 'email', 'on'])), 1000);
             $this->audit("instance $act", ['id' => $id] + ($act === 'remove' ? ['delete_data' => !empty($b['delete_data'])] : []) + ($act === 'limits' ? array_intersect_key($b, array_flip(['memory_mb', 'cpus'])) : [])
                 + ($act === 'rename' ? ['name' => mb_substr(trim((string)($b['name'] ?? '')), 0, 80)] : [])
-                + ($act === 'links' ? ['links' => array_values(array_map('strval', (array)($b['links'] ?? [])))] : []));
+                + ($act === 'links' ? ['links' => array_values(array_map('strval', (array)($b['links'] ?? [])))] : [])
+                + ($act === 'sandbox' ? ['on' => !empty($b['on'])] : []));
             $this->json($r);
             return;
         }
         if ($path === '/api/settings' && $m === 'POST') {
-            $r = $this->agent('POST', '/settings', array_intersect_key($b, array_flip(['domain', 'mode', 'memory_mb', 'cpus', 'ollama', 'ollama_model', 'google_client_id', 'google_client_secret', 'email_authserv', 'apparmor_unconfined', 'eu_provider', 'eu_key', 'eu_url', 'eu_only'])), 1000);
+            $r = $this->agent('POST', '/settings', array_intersect_key($b, array_flip(['domain', 'mode', 'memory_mb', 'cpus', 'ollama', 'ollama_model', 'google_client_id', 'google_client_secret', 'email_authserv', 'eu_provider', 'eu_key', 'eu_url', 'eu_only', 'eu_lock_mode', 'eu_lock_hosts'])), 1000);
             $this->audit('settings changed', ['keys' => array_keys($b)]); // names only, never the values
             $this->json($r);
             return;
@@ -261,7 +292,7 @@ final class AdminWeb
             if ($list && !self::ipAllowed(Auth::clientIp(), $list)) $this->fail(400, 'Your current address (' . Auth::clientIp() . ') is not in the list: you would lock yourself out.');
             $c = $this->conf(); $c['allow_ips'] = $list; $this->saveConf($c);
             $this->audit('allowed addresses changed', ['list' => $list]);
-            $this->json(['allow_ips' => $list]);
+            $this->json(['allow_ips' => $list, 'proxy_entries' => self::proxyEntries($list, Auth::proxyHops())]);
             return;
         }
         if ($path === '/api/password' && $m === 'POST') {

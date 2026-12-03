@@ -556,7 +556,8 @@ final class Web
         return match (true) {
             $path === '/api/library' => $this->app->library()->list((string)($_GET['folder'] ?? '/'), !empty($_GET['flat'])) + ['stats' => $this->app->library()->stats(), 'shared' => $this->app->shares()->sharedIndex(),
                 'level' => $this->app->privacy()->folderLevel(Library::normalize((string)($_GET['folder'] ?? '/')))],
-            $path === '/api/privacy' => $this->app->privacy()->overview() + ['journal' => $this->app->privacy()->journal()],
+            $path === '/api/privacy/eu-allow' && $m === 'POST' => $this->euAllow($b),
+            $path === '/api/privacy' => $this->app->privacy()->overview() + ['journal' => $this->app->privacy()->journal(), 'eu_would' => $this->app->privacy()->euWould(), 'eu_lock' => ['on' => $this->app->cfg->sovereignOnly, 'mode' => $this->app->cfg->euLockMode, 'locked' => in_array('TALIXIO_EU_LOCK_HOSTS', Settings::locked(), true)]],
             $path === '/api/shares' && $m === 'GET' => ['shares' => $this->app->shares()->list((string)($_GET['scope'] ?? 'active'), isset($_GET['file']) ? (int)$_GET['file'] : null, isset($_GET['folder']) ? (string)$_GET['folder'] : null),
                 'base' => $this->app->shares()->baseUrl(),
                 'level' => $this->app->privacy()->folderLevel(isset($_GET['file']) ? (string)($this->app->files()->get((int)$_GET['file'])['folder'] ?? '/') : Library::normalize((string)($_GET['folder'] ?? '/')))],
@@ -618,7 +619,7 @@ final class Web
                     'tool' => (string)$t['name'], 'read_only' => in_array((string)$t['name'], $reads, true), 'says_read_only' => Mcp::saysReadOnly($t),
                     'kind' => Mcp::guessKind($t), 'description' => mb_substr(trim((string)($t['description'] ?? '')), 0, 400)], $c['tools'] ?? [])];
         }
-        return ['raw' => $mcp->raw(), 'servers' => $out, 'shell' => ['mode' => $this->app->cfg->shell, 'installed' => Shell::binary() !== null]];
+        return ['raw' => $mcp->raw(), 'servers' => $out, 'shell' => ['mode' => $this->app->cfg->shell, 'installed' => Shell::binary() !== null, 'blocked' => Shell::blocked()]];
     }
 
     private function googleState(): array
@@ -1043,7 +1044,7 @@ final class Web
     {
         $c = $app->cfg;
         return $this->withPrices(['services' => Sovereign::catalog(), 'service' => $c->sovereign, 'has_key' => $c->sovereignKey !== '',
-            'url' => getenv('TALIXIO_SOVEREIGN_URL') ?: '', 'active' => $c->provider === 'sovereign', 'only' => $c->sovereignOnly,
+            'url' => getenv('TALIXIO_SOVEREIGN_URL') ?: '', 'active' => $c->provider === 'sovereign', 'only' => $c->sovereignOnly, 'locked' => in_array('TALIXIO_SOVEREIGN_ONLY', Settings::locked(), true),
             'tiers' => $c->provider === 'sovereign' ? array_map(fn(Tier $t) => $t->model, $c->tiers) : [], 'outside' => Sovereign::outside($app),
             'on_server' => array_keys(array_filter(['embeddings' => $c->embeddings === 'ollama', 'transcribe' => $c->transcribe === 'local']))]);
     }
@@ -1068,10 +1069,13 @@ final class Web
     private function sovereignApply(array $b): array
     {
         $service = (string)($b['service'] ?? ''); $url = trim((string)($b['url'] ?? ''));
+        $lockedOnly = in_array('TALIXIO_SOVEREIGN_ONLY', Settings::locked(), true); // 1.72.0: the provider stays free, the lock does not
+        if ($lockedOnly && empty($b['only']) !== !$this->app->cfg->sovereignOnly) $this->fail(403, 'The Europe lock is set by your administrator.');
         $test = Sovereign::test($service, $this->sovereignKey($b), $url); // nothing is saved when the provider says no
         $c = $this->app->cfg;
         $changes = ['TALIXIO_PROVIDER' => 'sovereign', 'TALIXIO_SOVEREIGN' => $service, 'TALIXIO_SOVEREIGN_URL' => $url,
             'TALIXIO_SOVEREIGN_ONLY' => empty($b['only']) ? '0' : '1', 'TALIXIO_MODEL_FAST' => '', 'TALIXIO_MODEL' => '', 'TALIXIO_MODEL_DEEP' => ''];
+        if ($lockedOnly) unset($changes['TALIXIO_SOVEREIGN_ONLY']);
         if (trim((string)($b['key'] ?? '')) !== '') $changes['TALIXIO_SOVEREIGN_KEY'] = trim((string)$b['key']);
         $light = !empty($b['light']); // what runs on this server moves to the provider too: a smaller server is enough
         if ($light && $test['transcribe']) $changes['TALIXIO_TRANSCRIBE'] = 'sovereign';
@@ -1090,9 +1094,19 @@ final class Web
     // It is a standalone runtime guard (Privacy refuses any non-European AI/search service when it is on).
     private function sovereignLock(array $b): array
     {
+        if (in_array('TALIXIO_SOVEREIGN_ONLY', Settings::locked(), true)) $this->fail(403, 'The Europe lock is set by your administrator.'); // 1.72.0
         $errors = Settings::save($this->app->cfg->dataDir, ['TALIXIO_SOVEREIGN_ONLY' => empty($b['only']) ? '0' : '1'], []);
         if ($errors) { return ['errors' => $errors, 'error' => 'Could not save the Europe lock.']; }
         return ['ok' => true] + $this->sovereign(new App(Config::fromEnv()));
+    }
+
+    /** 1.71.0: "Allow this host" on the Privacy page: the Europe lock lets it through from now on. */
+    private function euAllow(array $b): array
+    {
+        if (in_array('TALIXIO_EU_LOCK_HOSTS', Settings::locked(), true)) $this->fail(403, 'The Europe lock is set by your administrator. Ask your administrator to allow this address.'); // 1.72.0
+        try { $hosts = $this->app->privacy()->allowEuHost((string)($b['host'] ?? '')); }
+        catch (\InvalidArgumentException $e) { $this->fail(400, 'Not a host name.'); }
+        return ['ok' => true, 'hosts' => $hosts];
     }
 
     private function changePassword(array $b): array

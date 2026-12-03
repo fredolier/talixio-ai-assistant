@@ -17,7 +17,15 @@ Ollama, l'agent et la page d'administration, puis affiche un **code de mise en r
   réinitialiser la connexion en deux étapes, retirer (avec ou sans ses données).
 - *Depuis un autre serveur* : faire venir un assistant existant (voir *Transférer un assistant*).
 - **Mises à jour**, **Réglages** (domaine, adresses en /personne ou en sous-domaines, limites par
-  défaut, Ollama, client Google, nom du serveur de mail pour l'e-mail entrant, fournisseur européen commun), **Sécurité** (adresses autorisées, mot de passe), **Activité** (journal).
+  défaut, Ollama, client Google, nom du serveur de mail pour l'e-mail entrant, fournisseur européen commun, et le verrou Europe avec son mode et ses adresses autorisées : les personnes ne peuvent pas le défaire, voir *Rester en Europe*), **Sécurité** (adresses autorisées, mot de passe), **Activité** (journal).
+  Les adresses autorisées s'appliquent à chaque visiteur ; seul le contrôle de santé du conteneur d'administration, depuis
+  l'intérieur du conteneur, passe outre, et il ne reçoit que « ok ».
+  Derrière un second proxy (un des vôtres, devant le serveur), la page voit l'adresse de la personne, pas celle du
+  proxy : une entrée avec l'adresse du proxy, ou une plage privée qui la contient, ne laisse entrer que les personnes de
+  ce réseau (avant la 1.68.3, elle laissait entrer tous ceux qui passaient par le proxy). La page signale une entrée qui
+  contient l'adresse d'un proxy par lequel votre propre requête est passée.
+  Bloqué dehors ? Sur le serveur, `docker exec talixio-admin php /opt/talixio/deploy/docker/admin.php clear-allow-ips` vide la liste (et
+  seulement la liste : le mot de passe et le code restent tels quels) ; le changement figure dans le journal d'activité.
 
 ## Le serveur est-il bien dimensionné ?
 En haut de l'onglet Personnes, le panneau **Serveur** montre :
@@ -37,6 +45,24 @@ Avec une seule adresse, tous les assistants et la page d'administration partagen
 navigateur ne les sépare pas, et quelqu'un qui peut exécuter du code dans son propre assistant pourrait
 atteindre la session d'une autre personne. Choisissez les **sous-domaines** sauf si tout le monde sur le
 serveur se fait confiance. Sur un serveur partagé, les connecteurs locaux tournent toujours dans le bac à sable.
+
+## Le bac à sable, assistant par assistant
+Le shell en bac à sable et les connecteurs locaux tournent dans un bac à sable (bubblewrap) à
+l'intérieur du conteneur de l'assistant. Pour qu'il démarre, le conteneur a besoin d'une frontière
+avec le noyau plus faible : pas de profil AppArmor, un profil seccomp qui permet le bac à sable, et
+son propre `/proc`. Il se règle donc pour chaque assistant : Actions → *Bac à sable…*.
+- **Activé** : le shell et les connecteurs locaux fonctionnent. Le conteneur a ces protections plus faibles.
+- **Désactivé** (par défaut pour un nouvel assistant) : le conteneur garde les protections de Docker.
+  Le shell et les connecteurs locaux sont refusés, avec un message qui dit à la personne de vous demander
+  d'activer le bac à sable. Les connecteurs distants (une adresse) et le navigateur fonctionnent toujours.
+- Le changement s'applique quand l'assistant est recréé : Actions → *Reconstruire le conteneur*, ou à la
+  prochaine mise à jour. Sa ligne affiche *s'applique à la reconstruction* jusque-là.
+
+Les assistants qui existaient avant la version 1.70.0 gardent ce que leur donnait l'ancien réglage AppArmor
+du serveur (activé, sauf si vous l'aviez désactivé). Si vous l'aviez désactivé, activez le bac à sable pour les assistants qui se
+servent du shell ou des connecteurs locaux : avant 1.70.0, ils gardaient le profil seccomp et leur propre `/proc`, ce qui
+suffit au bac à sable sur un serveur sans AppArmor, et leur shell marchait ; il est refusé maintenant. Toutes les capacités restent retirées, sans nouveaux
+privilèges, avec un système en lecture seule et un utilisateur sans privilèges, bac à sable activé ou non.
 
 ## Plusieurs assistants pour une personne, une seule connexion
 Une personne peut avoir plusieurs assistants : un pour le travail et un privé, par exemple, chacun

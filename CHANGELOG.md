@@ -3,6 +3,346 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.1 (2026-12-03)
+
+A local connector's sandbox could be given the assistant's whole data folder (found during 1.72.0, fix approved by the
+assessor).
+
+- **Why:** a local connector runs in a bubblewrap sandbox that binds its working folder (`cwd` in `mcp.json`)
+  writable. The only check was on how the path starts, so `"cwd": "."` bound the whole data folder writable, and
+  `".."` bound the folder that holds it. A symbolic link made by the shell in its own folder (`ln -s <data folder> lnk`,
+  then `"cwd": "sandbox/work/lnk"`) did the same. The person can edit `mcp.json` in Settings → Connectors, which saved
+  any `cwd`.
+- **What a connector could reach before the fix:** with such a `cwd`, everything in the assistant's data folder, read
+  and write: the database (conversations, memory, journals), the library's documents, mail, `settings.json`, the
+  connectors' sealed secrets, the keys and sessions. With `..`, the folder holding the data folder too. Everything the
+  connector's own code chose to do with it, over the network included (connectors have the network). On a shared
+  server that is the assistant's own data, not the other assistants' (each container mounts only its own folder).
+  The binding code dates from 0.28.25; before 1.70.0 the sandbox was on for every assistant of a shared server, so it
+  was reachable there by whoever could edit the connectors (the person, from Settings).
+- **What changed:**
+  - every folder a sandboxed connector may write (its working folder, its home and the extra folders of its install
+    steps, the browsers' folder) is resolved (links followed) before it is bound. The connector is refused if a folder
+    does not exist, is the data folder or holds it, or is a part of the data folder other than its own folders
+    (`connectors/<name>`, its install folder `connectors/.<name>-…`, `connectors-home/<name>`, `ms-playwright`). The
+    refusal says why, is logged, and the connector never runs without its sandbox instead. The resolved folders are what
+    is bound and where it starts;
+  - at save time (`mcp.json` is only written through `Mcp::saveRaw`: the Settings route, removal, *read only*, and the
+    install from the library), a `cwd` that is absolute or contains `..` is refused;
+  - FAQ, *Installing a connector* (both languages).
+- **Tested:** `tests/more/mcpcwd.php`, new, 17 checks, written first: it replays the three cases (`.`, `..`, a link made
+  in the shell's folder) through a connector start with a stand-in for bubblewrap that writes down what it is told to
+  bind. It failed before the fix (13 of 17), the data folder bound writable in each case. It also checks that a
+  connector in its own folder still starts, that another connector's folder is refused, the install steps and their
+  refusal (no run without the sandbox), the save-time refusal and that store recipes carry no `cwd`. One call adapted
+  in `tests/run.php` (it runs only where bubblewrap is installed, not here): it used the data folder itself as a
+  connector's `cwd`, which is now refused; it now uses a connector folder. Both suites pass.
+- **Not tried:** a real bubblewrap (not installed here: the stand-in records the command line instead). An absolute
+  `cwd` already saved in `mcp.json` on a self-hosted server without the sandbox still works (no bind there) until the
+  file is saved again, which then asks for a relative one.
+- **Store:** a connector shared through the admin's store carries no `cwd`: a recipe is a GitHub address or an https
+  address (`Apps::cleanRecipe`), and an install from GitHub sets `connectors/<name>` itself.
+
+## 1.72.0 (2026-12-03)
+
+The Europe lock, when the administrator sets it, can no longer be undone by the person (the assessor's batch K).
+
+- **Why:** on a shared server, the admin's *Lock* (`eu_only`) set `TALIXIO_SOVEREIGN_ONLY=1` in the container, but a
+  setting saved by the person on their own Settings page went over it: they could turn it off, change its mode, or
+  allow any host from the Privacy page. And the lock only applied when the admin had also chosen a shared European
+  provider.
+- **What changed:**
+  - a general lock: the container gets `TALIXIO_ADMIN_LOCKED` (the Europe lock, its mode, its allowed hosts) when the
+    admin's lock is on. A locked key cannot be saved (*set on the admin page*), Settings shows the admin's value
+    read-only (*Set by your administrator*), and a value the person saved before is ignored when the settings load;
+  - the name lock (`TALIXIO_NAME`, when the admin set the name) now goes through the same mechanism; its behaviour and
+    its help text are unchanged;
+  - the admin page edits the lock's mode (Observe by default, or Refuse) and its allowed addresses next to *Lock*; they
+    reach the containers as `TALIXIO_EU_LOCK_MODE` and `TALIXIO_EU_LOCK_HOSTS`;
+  - `eu_only` without a shared provider now sets `TALIXIO_SOVEREIGN_ONLY=1` and the lock, without forcing a provider;
+  - the routes refuse the locked keys with a 403: `/api/sovereign/lock`, the lock part of `/api/sovereign/apply` (the
+    provider stays the person's choice among the European ones), `/api/privacy/eu-allow`. In the app, the lock
+    toggles are disabled, and the Privacy list says *Ask your administrator to allow this address*;
+  - FAQ, both languages: *Staying in Europe* and *Several people on one server*.
+  - **Containers re-created:** the spec of an assistant with `eu_only` changes (new variables), so its container is
+    re-created at the next update, and when the admin changes the lock, its mode or its addresses.
+- **Tested:** `tests/more/adminlock.php`, new, 29 checks, written first and failing before (the container's variables
+  with and without the lock and with no provider, the admin settings and their validation, the save refusals, an
+  override saved earlier ignored, describe, the name lock as before, each route refused with the lock and allowed
+  without, the app and the FAQ). One expectation adapted in `tests/more/eulock.php`: the `eu_lock` object of
+  `/api/privacy` now also carries `locked` (false there). Both suites pass.
+- **Not tried:** the locked fields have no browser test (checked through the routes and the source); the admin page's
+  new fields were not tried against a real agent.
+- **Found and not fixed (reported, waiting for the assessor's decision):** a local connector's working folder (`cwd`
+  in `mcp.json`, which the person can edit) is bound writable in its sandbox after a prefix check only: `.`, `..` or a
+  symlink made by the shell can bind the assistant's data folder or its parent. The shell's own binds are safe.
+
+## 1.71.1 (2026-12-02)
+
+A note on the 1.70.0 migration that was missing (found by the assessor).
+
+- **Why:** before 1.70.0, every assistant got the sandbox's seccomp profile and its own `/proc`; only AppArmor
+  followed the server-wide setting. On a server without AppArmor, an install that had turned that setting off still had
+  a working sandbox. 1.70.0 migrates it to *sandbox off* for every assistant, so their shell and local connectors are
+  refused after the next rebuild.
+- **What changed:** if you had turned off `apparmor_unconfined`, turn the sandbox on (admin page, Actions, *Sandbox…*)
+  for the assistants that use the shell or local connectors. The FAQ (*Several people on one server*, both languages)
+  says so. No code changed: turning everyone on would weaken the boundary on AppArmor hosts, where the old setting off
+  did protect them.
+- **Tested:** two checks in `tests/more/sandbox.php` (the FAQ, in both languages), failing before. Both suites pass.
+- **Not tried:** nothing to try: a note, no change in behaviour.
+
+## 1.71.0 (2026-12-02)
+
+With the Europe lock on, an address that is not known to be in Europe is now noted, and can be refused (the assessor's
+P7, decided by the owner: an allowlist, observe mode first).
+
+- **Why:** the lock refused the services known to be outside Europe (Anthropic, OpenAI, Gemini, Voyage, Brave, Tavily).
+  Any other address went out: a model, a search or a transcription service set at an address of your choice was not
+  checked at all. A denylist says what is known to be bad; it does not say that the rest is in Europe.
+- **What changed:**
+  - with the lock on, a request for a model (and reading images), a web search, a transcription, search by meaning, a
+    forecast or a decision is checked against what is known to be in Europe or near: the European providers (the
+    provider list, each with its country), the configured SearXNG, this server and its private and fleet-internal
+    addresses (Ollama, a shared server's models), and the hosts the owner lists in a new setting, **Europe lock: allowed
+    addresses** (`TALIXIO_EU_LOCK_HOSTS`, subdomains included);
+  - a new setting, **Europe lock: unknown addresses** (`TALIXIO_EU_LOCK_MODE`): `observe` (the default) refuses nothing
+    more than before and notes each request that `enforce` would refuse; `enforce` refuses it, in the words of the
+    lock's other refusals, and the journal counts it as blocked;
+  - the journal (`egress`) keeps the host of each request and whether the lock would refuse it (two new columns);
+  - the Privacy page lists, under **Would be refused by the Europe lock**, the hosts of the last 30 days that are not
+    allowed, with their uses and request count, each with **Allow this host**, which adds it to the owner's list
+    (`POST /api/privacy/eu-allow`); an allowed host leaves the list;
+  - today's denylist is unchanged, and checked first, in both modes.
+- **Tested:** `tests/more/eulock.php` (new, 29 checks), written first: it failed before the change (the mode, the
+  journal flag, the list, the route, the refusal, the settings, the page and the FAQ). It checks that observe never
+  blocks a call that passes today (six purposes at unknown addresses), that enforce refuses an unknown host (model,
+  search, transcription) and lets through a listed host and its subdomains (not a look-alike such as
+  `allowed.example.evil.example`), local, private and fleet-internal addresses (127.0.0.1, ::1, 10.x, 192.168.x,
+  `talixio-caddy`, `*.internal`), the European providers and the configured SearXNG; that the denylist still refuses in
+  both modes; that a web page is not concerned; and, through the web server, that the route saves a host and refuses
+  what is not one. The page itself was checked by hand in Chromium (French): the list, then **Allow this host**, which
+  saved the host and took it off the list. On that check the route first answered 404: it had been put in a handler
+  the `privacy` paths never reach, and the first version of the test only read the source; the test now calls it.
+  Both suites pass.
+- **Not tried:** a real request to an outside host in enforce mode (the check is the one `Http` calls before every
+  request, tested directly); the Privacy list has no browser test.
+- **Deliberate differences from the assessor's brief:**
+  - the address set for the European provider (`TALIXIO_SOVEREIGN_URL`, with the European provider chosen) is allowed
+    too: Infomaniak needs an address of your own, and the owner set it as a European provider;
+  - reading images (`vision`) is checked with the model: it is the model, sent images;
+  - the refusal names the host and adds "which is not known to be in Europe (allow it on the Privacy page if it is)",
+    since there is no other service name to give;
+  - the settings say *Observe* and *Refuse* on screen; the values are `observe` and `enforce` as asked.
+
+## 1.70.0 (2026-12-02)
+
+The relaxed container options that the sandbox needs are set for each assistant, not for the whole server (the
+assessor's W3, decided by the owner).
+
+- **Why:** the shell and local connectors run in bubblewrap inside the assistant's container. For it to start, every
+  assistant's container had no AppArmor profile, a seccomp profile that allows user namespaces and mounts, and no
+  masked or read-only `/proc` paths: a weaker kernel boundary for all, including people who never use the shell.
+- **What changed:**
+  - `fleet.json` has a `sandbox` setting per assistant. On, the container gets today's options (`apparmor=unconfined`,
+    `seccomp-sandbox.json`, empty `MaskedPaths`/`ReadonlyPaths`). Off, it gets Docker's defaults: the default seccomp
+    profile, the default AppArmor profile where the host has AppArmor, Docker's masked and read-only paths. Both keep
+    `CapDrop ALL`, `no-new-privileges`, a read-only root and the image's user (uid 1000).
+  - Migration: every existing assistant gets `sandbox` = the global `apparmor_unconfined` (on when it was on, or when
+    the file never set it, its default). New assistants (created, adopted or transferred in) start off. **Chosen:**
+    the global setting is folded in and removed, not kept as a default for new assistants: one setting, one place. Its
+    checkbox is gone from the admin Settings, which now say where the sandbox is set; sending it changes nothing.
+  - An assistant whose sandbox is on gets a byte-identical container spec, so the upgrade does not rebuild it (checked
+    by computing the spec label with 1.69.5 and with this version: the same).
+  - The admin page: Actions → *Sandbox…* on each person, with one sentence on what it allows (the sandboxed shell and
+    local connectors) and what it costs (a weaker kernel boundary), and that it applies when the assistant is made
+    again (*Rebuild the container*, or the next update). The row shows *sandbox on/off*, and *applies when rebuilt*
+    while the running container differs. The change is stored only, and logged in the activity log.
+  - Sandbox off, the container gets `TALIXIO_SANDBOX=off`. `Shell::blocked()` then gives « The sandbox is off for
+    this assistant, so commands and local connectors cannot run. Ask your administrator to turn on the sandbox for your
+    assistant (admin page, Actions, Sandbox). » `Shell::enabled()` is false, `Shell::run()` and `check()` throw it,
+    `Mcp::sandboxed()` throws it for a local connector (a remote one is not concerned), and with the shell asked for in
+    Settings the assistant gets a `shell_run` that answers with it, so it can tell the person. Settings → Connectors
+    shows it as the shell's state. Nothing runs without the sandbox.
+  - FAQ (both languages): *The sandbox, assistant by assistant*.
+- **Tested:**
+  - `tests/more/sandbox.php`, 23 checks, 18 of which failed before (the 5 others check what both versions share:
+    on gets today's options, the kept protections, uid 1000): the two specs; the migration from on, from a file
+    without the setting and from off; the first change writes it and removes the global setting; `setSandbox` stores
+    and needs no Docker; the shell, the shell tool and a local connector give the message; a remote connector and an
+    assistant outside a shared server are not concerned; the agent and admin routes, the admin page's sentence, the
+    FAQ. `tests/more/fleet.php`: 2 checks (a created and an adopted assistant start off), both failed before.
+  - **On real Docker** (29.9.2, cgroup v1, seccomp; this host has no AppArmor): containers made from `Fleet::spec`'s
+    own HostConfig on an Ubuntu 24.04 image with bubblewrap 0.9.0, running the shell's bubblewrap command line as uid
+    1000. Sandbox off (Docker gave 12 masked and 5 read-only paths): « bwrap: No permissions to create new namespace »,
+    exit 1. Sandbox on: « sandbox-ok », its own `/proc`, exit 0. `CapDrop ALL` and a read-only root in both.
+  - Fixture adapted: `tests/run.php`'s locked-template check reads the sandbox's seccomp profile from the spec; its
+    assistant now has `sandbox => true` (without the key it is now off, with no profile to read).
+  - Both suites pass.
+- **Fixed on the way (the board):** the browser suite failed once in `tests/browser/design.mjs` (today's calendar cell
+  never came, 30 s). Not a flake: a board load still on its way when another view is chosen (the 30 s refresh, a
+  second click) drew its view over the newer one, so the kanban came back over the calendar. A load whose view is no
+  longer the chosen one now draws nothing (`boardMode()`, checked after each load in `loadBoard`, `renderCalendar`,
+  `renderToday`, `renderWeek`). New check in `design.mjs`: the board's answer held 1.2 s, the calendar chosen
+  meanwhile; it failed before (« cal: false, kanban: true, on: calendar ») and passes. Browser suite: 366.
+- **Seen once, not reproduced:** `tests/run.php`'s « a muted folder is left out of the digest » failed on one PHP run
+  and passed on the next, unchanged. Not root-caused; the check now prints what the digest counted, so a next failure
+  names the file.
+- **Not tried:** the AppArmor half on a host that has AppArmor (Ubuntu): there, off also brings `docker-default`,
+  which forbids bubblewrap's mounts on its own; the result for the shell is the same refusal.
+- **Deliberate differences from the assessor's brief:** a feature, so a minor version (1.70.0), not a patch. The
+  browser is not refused when the sandbox is off: it already starts Chromium without its own sandbox when that cannot
+  start (`Browser.php`), so it keeps working, held by the container's default protections instead.
+
+## 1.69.5 (2026-12-02)
+
+The allowed-addresses warning of 1.69.4 fires only on an entry that holds a proxy the request came through (the
+assessor's review of 1.69.4).
+
+- **Why:** with `TALIXIO_TRUSTED_PROXIES=private`, 1.69.4 flagged every private entry. On the owner's list
+  (`10.10.10.3, 192.168.0.0/24`) it flagged both, and told the owner that `192.168.0.0/24` « is the address of a proxy
+  in front of this page », which is false: a visitor at 192.168.0.5 coming through 10.10.10.3 is seen as 192.168.0.5
+  and let in. A warning that fires on a correct setup teaches people to ignore it.
+- **What changed:**
+  - `Auth::proxyHops()` gives the trusted proxies the current request came through: `REMOTE_ADDR` (Caddy) and each
+    `X-Forwarded-For` hop `clientIp()` walked past, without the address it settled on; nothing when no forwarded
+    header was believed. `clientIp()` and `proxyHops()` share the same walk; `clientIp()` returns what it did before.
+  - `AdminWeb::proxyEntries($list, $hops)` flags an entry only when it holds one of those hops, on `/api/state` and on
+    save, from the request being served. The sample addresses and the first/last-address test of 1.69.4 are gone.
+  - The warning says what is known: « {list} is the address of a proxy this request came through… » (French too).
+    The FAQ (both languages) says the same.
+- **Tested:** `tests/more/admin_allow.php`, 6 checks in place of 1.69.4's 3: through Caddy then 10.10.10.3, the hops
+  are those two and the visitor is 192.168.0.5; the owner's list flags only `10.10.10.3`, not `192.168.0.0/24`; a
+  range holding a hop is flagged, a list without the proxy flags nothing; no forwarded header, or one from an untrusted
+  sender, gives no hop; when every hop is private, the address settled on is not counted. All 6 failed before.
+  `tests/more/fleet.php`'s check (a list with the loopback proxy is flagged on save and in the state, one without it
+  is not) passes unchanged. Both suites pass.
+- **Test fixed on the way:** `tests/browser/design.mjs`'s month-calendar check (1.69.1) failed once on this run:
+  today's cell was gone between the wait for it and the measure (the calendar is drawn again after its data loads).
+  It now measures inside a wait that returns only once today's cell and a day of its week are both drawn; what it
+  measures and expects is unchanged.
+- **Not tried:** the warning on the owner's server.
+
+## 1.69.4 (2026-12-02)
+
+The admin page warns about an allowed address that is a proxy's own, and the server can empty the list when its owner
+is locked out (the assessor's report: an owner was locked out of the admin page after updating).
+
+- **Why: 1.68.3 changed which address the admin's allowed addresses see behind a second proxy.** The admin page runs
+  with `TALIXIO_TRUSTED_PROXIES=private`. Before 1.68.3, `Auth::clientIp` took the last `X-Forwarded-For` entry, so
+  behind an owner's own proxy in front of the server every visitor looked like that proxy. Since 1.68.3 it walks past
+  every private hop to the real visitor. **A list that holds the proxy's address, or a private range around it, now
+  refuses people it used to let in.** Before, that entry let in everyone who came through the proxy, from anywhere
+  (W2), which is why 1.68.3's behaviour stays. On the owner's server the list was `10.10.10.3, 192.168.0.0/24`, with
+  10.10.10.3 the proxy; the owner emptied it with `docker exec` to get back in.
+- **What changed:**
+  - *Security* tab: when a saved entry holds an address the page treats as a proxy (with `private`, any private address
+    or a range that holds some; with listed proxies, an entry holding one; by default, loopback), a warning names it and
+    says why it no longer lets in people coming through the proxy. It shows when the page opens and when the list is
+    saved (`proxy_entries`, in `/api/state` and in the answer to `/api/allow-ips`). Saving is not refused: a list
+    reached from that network is still a fair choice.
+  - On the server, `docker exec talixio-admin php /opt/talixio/deploy/docker/admin.php clear-allow-ips` empties the
+    list and keeps the rest of `admin.json` (written through `JsonFile::write`, 0600), says what it removed, and logs
+    « allowed addresses cleared from the server » in the activity log. On an empty list it changes nothing.
+  - The FAQ (*Several people on one server*, both languages) and `deploy/docker/README.md` give the command, next to
+    the allowed addresses, and explain the second proxy.
+  - `Auth::clientIp` is unchanged.
+- **Tested:** `tests/more/admin_allow.php` (9 checks): the entries flagged with `private` (private addresses, a range
+  holding private ones, IPv6 ULA; not public IPv4 or IPv6), with a listed proxy, with the default; the command empties
+  the list and keeps every other key, says what it removed, writes 0600, logs it, and succeeds again on an empty list;
+  both FAQ pages give the command. All 9 failed before the change. `tests/more/fleet.php`: a saved list with a proxy's
+  address is flagged in the save's answer and in the state, a list without one is not (failed before). Both suites
+  pass.
+- **Not tried:** the warning on a real server behind a second proxy; the command in a real container (it runs as the
+  image's user, the one that writes `/admin-data`). The warning is not covered by the browser suite (the admin page is
+  not in it); `admin.js` passes `node --check`.
+
+## 1.69.3 (2026-12-02)
+
+The admin container is no longer reported « unhealthy » once allowed addresses are set (the assessor's report: 23 hours
+« unhealthy » on the owner's server).
+
+- **Why:** the admin service's healthcheck in `deploy/docker/compose.yml` curls `http://127.0.0.1:8080/icon.svg` from
+  inside the container, and `AdminWeb::handle` applies the allowed addresses before anything else. Once an owner set a
+  list, loopback was refused (403) like any other address, so the check failed every 30 seconds.
+- **What reads that health (asked by the assessor):**
+  - The admin page's *Services* list (`Fleet::services`) shows the container's Docker health: « unhealthy » reads
+    « not answering » for « This admin page », even though the page is answering the person who reads it. Its own probe
+    of the admin page (from the agent, `http://talixio-admin:8080/icon.svg`) counts any answer below 500, a 403
+    included, as answering, so it was not affected.
+  - Nothing else does. An update waits on health only for each person's assistant (`waitHealthy`, which reads their
+    containers, not the admin one); the admin page is made again without waiting on its health (`refreshStack`), and
+    the agent is waited on through its own `/health`. `install-stack.sh` and the backup scripts do not read it.
+    `restart: unless-stopped` does not restart an unhealthy container, so nothing restarted the admin page in a loop.
+- **What changed:**
+  - `AdminWeb::handle` answers `GET /health` with `200 ok` (text, no data) before the address check, only when
+    `REMOTE_ADDR` itself is `127.0.0.1` or `::1`. It reads `REMOTE_ADDR`, not `Auth::clientIp()`, so no forwarded header
+    can reach it. Everyone else meets the address check first, the health path included.
+  - The admin healthcheck in `compose.yml` uses `/health`.
+  - An update from the admin page makes the admin container again with the healthcheck it had (`respawn` copies its
+    configuration), so a container made by `install-stack.sh` before this version would have kept `/icon.svg`, and
+    only a new run of `install-stack.sh` would have fixed the owner's server. When the old check is exactly the one
+    `compose.yml` used to set, it now moves to `/health`, the rest of the container staying as it was, in two places:
+    - when an update makes the admin container again (`refreshStack`);
+    - at the agent's start (`heal`), because the update that brings 1.69.3 is run by the code before it, which keeps
+      the old check. The new agent makes the admin container again once, on the image it already runs (a few seconds
+      without the admin page); an admin container that already checks `/health` is left alone.
+- **Deliberate differences from the assessor's brief:**
+  - A request that carries an `X-Forwarded-For` header does not get the health answer, even from loopback: a proxy
+    running inside the container's own network would come from loopback. None does in this stack (Caddy is another
+    container), so this changes nothing for the healthcheck, which sends no such header.
+  - The update and the agent's start also move an existing container's healthcheck (above); the brief named only
+    `compose.yml`.
+- **Tested:** `tests/more/admin_health.php` (6 checks), on a real `php -S` bound to every address, with allowed
+  addresses set: loopback gets `200 ok` on `/health`; loopback still gets 403 on `/`; a request forwarded through
+  loopback gets 403 on `/health`; from this machine's other address (not loopback), `/health`, `/`, `/icon.svg` and
+  `/api/me` all get 403; the compose healthcheck uses `/health`. Before the change, 2 failed (loopback got 403 on
+  `/health`; compose used `/icon.svg`). `tests/more/fleet.php`: the admin page made again by an update checks its
+  health on `/health` (failed before: it kept `/icon.svg`); at the agent's start, an admin container with the old
+  check is made again with `/health` on its own image (failed before: nothing was done), one that already has it is not
+  touched. The update's admin fixture now carries the old healthcheck. Both suites pass.
+- **Not tried:** a real Docker healthcheck on the stack; an update on a real server.
+
+## 1.69.2 (2026-12-02)
+
+The image every assistant runs no longer takes the stack's `.env` or the agent's state from the clone it is built
+from (the assessor's report).
+
+- **Why:** `install-stack.sh` builds `talixio:current` with `COPY . /opt/talixio` from the git clone, and
+  `.dockerignore` did not exclude `fleet.json` (the agent's state: its `secret_root` makes every assistant's key).
+  Checking which other files the stack writes into the clone found a second one: `install-stack.sh` writes
+  `deploy/docker/.env` there (the agent's token, and `GIT_TOKEN` when one is set), and the `.env` line of
+  `.dockerignore` only matches a `.env` at the root of the clone. A test build with Docker 29 confirmed both files
+  were copied into the image (as root, mode 0600: the assistants run as `talixio`, so a running assistant cannot read
+  them; anyone holding the image, or root in a container, can). Images that `install-stack.sh` built before this
+  version hold the `.env` of their time; an update from the admin page builds from a fresh fetch and does not.
+- **What changed:**
+  - `.dockerignore` leaves out, wherever they are: `.env` and `.env.*` (the copies `talixio-hostbackup.sh restore`
+    moves aside, `.env.before-restore-<date>`), `fleet.json`, `fleet.json.*` (its lock and temporary files),
+    `sync.lock`, `heal.log`; and at the root of the clone: `job.json`, `job.json.*`, `job.out`, `latest.json`,
+    `store.json` (the agent's other state files, should its state folder ever be the clone).
+  - `.gitignore` lists the same names, so they are never committed by mistake.
+- **What writes into the clone (asked by the assessor):**
+  - `install-stack.sh` writes `deploy/docker/.env` (its `STACK` folder is `deploy/docker`, inside the clone).
+    `talixio-hostbackup.sh restore --stack` writes it back, and moves the one it replaces to
+    `deploy/docker/.env.before-restore-<date>`. Nothing else in `install-stack.sh` writes into the clone.
+  - `fleet.json` and the agent's other state files are written to `TALIXIO_STATE_DIR`, `/state` when it is not set
+    (`agent.php`, `fleet-job.php`, `fleetctl.php`), and `compose.yml` mounts the `talixio-agent-state` volume there.
+    `install-stack.sh` only reaches the agent through `docker exec`, inside the container. The tests use temporary
+    folders. No code or doc found writes or copies `fleet.json` into the clone. How the untracked `fleet.json` came to
+    be in the owner's clone cannot be told from the repository: a command run by hand on the host with
+    `TALIXIO_STATE_DIR` pointing there, or a manual copy, would do it; no doc describes either.
+- **Tested:** `tests/more/dockerignore.php` (4 checks). It matches paths the way Docker does (checked against a real
+  `docker build`: before the change with `fleet.json` and the `.env` files, after it with all 14 paths). Before the change, 2 failed: 13 of 14 secret or state paths
+  went into the image (`fleet.json`, `deploy/docker/.env`, …; only the root `.env` was left out), and 9 names were not
+  ignored by git. After it, all pass, and no tracked file of `src`, `bin`, `web`, `deploy`, `config` (and `VERSION`,
+  `Dockerfile`, `install.sh`) is left out. A scratch `docker build` of this repository copies the app's files as
+  before. Both suites pass.
+- **Not tried:** a full build of `talixio:current` (the base image needs the network); a real stack install.
+- **For the owner:** the images built by `install-stack.sh` until now hold `deploy/docker/.env`. Making a new
+  `AGENT_TOKEN` (and a new `GIT_TOKEN` if one is set) and removing the old images would close that; nothing here does
+  it.
+
 ## 1.69.1 (2026-12-02)
 
 Five layout fixes the assessor found in the 1.69.0 screenshots, and the screenshots retaken with the worker running.
