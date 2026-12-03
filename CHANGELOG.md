@@ -3,6 +3,40 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.0 (2026-12-03)
+
+The Europe lock, when the administrator sets it, can no longer be undone by the person (the assessor's batch K).
+
+- **Why:** on a shared server, the admin's *Lock* (`eu_only`) set `TALIXIO_SOVEREIGN_ONLY=1` in the container, but a
+  setting saved by the person on their own Settings page went over it: they could turn it off, change its mode, or
+  allow any host from the Privacy page. And the lock only applied when the admin had also chosen a shared European
+  provider.
+- **What changed:**
+  - a general lock: the container gets `TALIXIO_ADMIN_LOCKED` (the Europe lock, its mode, its allowed hosts) when the
+    admin's lock is on. A locked key cannot be saved (*set on the admin page*), Settings shows the admin's value
+    read-only (*Set by your administrator*), and a value the person saved before is ignored when the settings load;
+  - the name lock (`TALIXIO_NAME`, when the admin set the name) now goes through the same mechanism; its behaviour and
+    its help text are unchanged;
+  - the admin page edits the lock's mode (Observe by default, or Refuse) and its allowed addresses next to *Lock*; they
+    reach the containers as `TALIXIO_EU_LOCK_MODE` and `TALIXIO_EU_LOCK_HOSTS`;
+  - `eu_only` without a shared provider now sets `TALIXIO_SOVEREIGN_ONLY=1` and the lock, without forcing a provider;
+  - the routes refuse the locked keys with a 403: `/api/sovereign/lock`, the lock part of `/api/sovereign/apply` (the
+    provider stays the person's choice among the European ones), `/api/privacy/eu-allow`. In the app, the lock
+    toggles are disabled, and the Privacy list says *Ask your administrator to allow this address*;
+  - FAQ, both languages: *Staying in Europe* and *Several people on one server*.
+  - **Containers re-created:** the spec of an assistant with `eu_only` changes (new variables), so its container is
+    re-created at the next update, and when the admin changes the lock, its mode or its addresses.
+- **Tested:** `tests/more/adminlock.php`, new, 29 checks, written first and failing before (the container's variables
+  with and without the lock and with no provider, the admin settings and their validation, the save refusals, an
+  override saved earlier ignored, describe, the name lock as before, each route refused with the lock and allowed
+  without, the app and the FAQ). One expectation adapted in `tests/more/eulock.php`: the `eu_lock` object of
+  `/api/privacy` now also carries `locked` (false there). Both suites pass.
+- **Not tried:** the locked fields have no browser test (checked through the routes and the source); the admin page's
+  new fields were not tried against a real agent.
+- **Found and not fixed (reported, waiting for the assessor's decision):** a local connector's working folder (`cwd`
+  in `mcp.json`, which the person can edit) is bound writable in its sandbox after a prefix check only: `.`, `..` or a
+  symlink made by the shell can bind the assistant's data folder or its parent. The shell's own binds are safe.
+
 ## 1.71.1 (2026-12-02)
 
 A note on the 1.70.0 migration that was missing (found by the assessor).

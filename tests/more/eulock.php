@@ -64,7 +64,7 @@ $web = web_app($w, ['TALIXIO_WEB_PASSWORD' => 'a-long-password-123', 'TALIXIO_SO
 $web('/api/login', ['password' => 'a-long-password-123']);
 $r1 = $web('/api/privacy/eu-allow', ['host' => 'Models.Example.org']); $r2 = $web('/api/privacy/eu-allow', ['host' => 'not a host']); $r3 = $web('/api/privacy');
 check('eu lock: the route allows a host from the Privacy page, refuses what is not one, and the page gets the list', $r1['_code'] === 200 && $r1['hosts'] === ['models.example.org']
-    && ($r2['_code'] ?? 0) === 400 && is_array($r3['eu_would'] ?? null) && ($r3['eu_lock'] ?? null) === ['on' => true, 'mode' => 'observe'], json_encode([$r1['_code'], $r1['hosts'] ?? null, $r2['_code'], $r3['eu_lock'] ?? null]));
+    && ($r2['_code'] ?? 0) === 400 && is_array($r3['eu_would'] ?? null) && ($r3['eu_lock'] ?? null) === ['on' => true, 'mode' => 'observe', 'locked' => false], json_encode([$r1['_code'], $r1['hosts'] ?? null, $r2['_code'], $r3['eu_lock'] ?? null]));
 $c->euLockHosts = ['llm.unknown.example', 'stt.unknown.example'];
 check('eu lock: an allowed host leaves the list', array_column($pv->euWould(), 'host') === ['forecast.unknown.example', 'search.unknown.example']);
 

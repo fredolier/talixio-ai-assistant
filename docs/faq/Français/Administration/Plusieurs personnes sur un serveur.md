@@ -17,7 +17,7 @@ Ollama, l'agent et la page d'administration, puis affiche un **code de mise en r
   réinitialiser la connexion en deux étapes, retirer (avec ou sans ses données).
 - *Depuis un autre serveur* : faire venir un assistant existant (voir *Transférer un assistant*).
 - **Mises à jour**, **Réglages** (domaine, adresses en /personne ou en sous-domaines, limites par
-  défaut, Ollama, client Google, nom du serveur de mail pour l'e-mail entrant, fournisseur européen commun), **Sécurité** (adresses autorisées, mot de passe), **Activité** (journal).
+  défaut, Ollama, client Google, nom du serveur de mail pour l'e-mail entrant, fournisseur européen commun, et le verrou Europe avec son mode et ses adresses autorisées : les personnes ne peuvent pas le défaire, voir *Rester en Europe*), **Sécurité** (adresses autorisées, mot de passe), **Activité** (journal).
   Les adresses autorisées s'appliquent à chaque visiteur ; seul le contrôle de santé du conteneur d'administration, depuis
   l'intérieur du conteneur, passe outre, et il ne reçoit que « ok ».
   Derrière un second proxy (un des vôtres, devant le serveur), la page voit l'adresse de la personne, pas celle du

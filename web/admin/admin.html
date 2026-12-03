@@ -96,6 +96,9 @@
         <label>API key<input id="st-eu-key" type="password" autocomplete="off" placeholder="unchanged"></label>
         <label>Address (optional; Infomaniak: from your AI Tools dashboard)<input id="st-eu-url" type="url" placeholder="https://…/v1"></label>
         <label class="check"><input id="st-eu-only" type="checkbox"> <span>Lock: assistants never send anything to an AI or search service outside Europe.</span></label>
+        <label>Lock: addresses not known to be in Europe<select id="st-eu-mode"><option value="observe">Observe (let them through, list them on each assistant's Privacy page)</option><option value="enforce">Refuse</option></select></label>
+        <label>Lock: allowed addresses (your own model servers…; subdomains included)<input id="st-eu-hosts" type="text" class="no-i18n" placeholder="llm.example.eu, models.example.org"></label>
+        <p class="muted small">With the lock on, the people cannot turn it off, change its mode or its addresses; they can still choose another European provider.</p>
         <p class="muted small">Usage is billed to this one account. Set each person's budget in their Settings.</p>
       </fieldset>
       <fieldset><legend>Sandboxes</legend>

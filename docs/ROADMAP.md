@@ -196,6 +196,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     holds the list);
   - connectors and web pages are not checked by the lock (as asked); a remote connector's address could be next.
 - Done 1.71.1: the note for installs that had turned the old AppArmor setting off (their sandbox is off since 1.70.0).
+- Done 1.72.0: the admin's Europe lock can no longer be undone by the person (general `TALIXIO_ADMIN_LOCKED`, the lock's
+  mode and hosts on the admin page, `eu_only` without a provider, the routes refused).
+- Left from 1.72.0:
+  - a local connector's `cwd` can bind the data folder writable in its sandbox (found in 1.72.0, reported, waiting for a
+    decision before a fix);
+  - no browser test for the locked fields (routes and source checked).
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

@@ -70,6 +70,17 @@ not concerned.
 On the Privacy page, **Allow this host** adds an address you know is in Europe (your own model server, for example) to
 the list. Start in Observe, allow what you know, then switch to Refuse.
 
+## On a shared server: a lock set on the admin page (1.72.0)
+When the administrator turns on the Europe lock for the assistants (admin page, Settings, *Lock*), it is set on the admin
+page and the person cannot undo it: in Settings, **Europe only**, **Europe lock: unknown addresses** and **Europe lock:
+allowed addresses** show the administrator's values, read-only, marked *Set by your administrator*. The lock toggle of the
+*Models* tab and of *Use a European provider* cannot turn it off, and on the Privacy page **Allow this host** becomes
+*Ask your administrator to allow this address*. A value saved before the lock no longer counts.
+
+The administrator chooses the mode (Observe or Refuse) and the allowed addresses next to the lock. The provider stays the
+person's choice among the European ones: the lock refuses the others anyway. The lock no longer needs a provider set on
+the admin page to apply.
+
 ## A smaller server
 By default, what already runs on your server stays there: search by meaning with Ollama, and local transcription.
 To free the memory, choose the European provider's embedding model in Settings → *Search by meaning*: the library and memory

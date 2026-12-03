@@ -17,7 +17,7 @@ Ollama, the agent and the admin page, then shows a **setup code**.
   reset two-step sign-in, remove (with or without their data).
 - *From another server*: bring in an existing assistant (see *Moving an assistant to another server*).
 - **Updates**, **Settings** (domain, addresses as /person or as subdomains, default
-  limits, Ollama, Google client, the mail server's name for incoming email, shared European provider), **Security** (allowed addresses, password), **Activity** (log).
+  limits, Ollama, Google client, the mail server's name for incoming email, shared European provider, and the Europe lock with its mode and allowed addresses: the people cannot undo it, see *Staying in Europe*), **Security** (allowed addresses, password), **Activity** (log).
   The allowed addresses apply to every visitor; only the admin container's own health check, from inside the container,
   gets past them, and it receives nothing but « ok ».
   Behind a second proxy (one of your own in front of the server), the page sees the address of the person, not the

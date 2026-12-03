@@ -48,7 +48,7 @@ final class Fleet
         unset($s['settings']['apparmor_unconfined']);
         $s['settings'] = ($s['settings'] ?? []) + ['domain' => getenv('TALIXIO_DOMAIN') ?: 'localhost', 'mode' => 'path', 'memory_mb' => 1024, 'cpus' => 1.5,
             'ollama' => true, 'ollama_model' => 'qwen3-embedding:0.6b', 'google_client_id' => '', 'google_client_secret' => '', 'email_authserv' => '',
-            'eu_provider' => '', 'eu_key' => '', 'eu_url' => '', 'eu_only' => false];
+            'eu_provider' => '', 'eu_key' => '', 'eu_url' => '', 'eu_only' => false, 'eu_lock_mode' => 'observe', 'eu_lock_hosts' => ''];
         $s['instances'] = $s['instances'] ?? [];
         $s['image'] = $s['image'] ?? ['current' => self::IMAGE . ':current', 'previous' => null];
         return $s;
@@ -126,6 +126,16 @@ final class Fleet
         if (isset($d['eu_key'])) $set['eu_key'] = mb_substr(trim((string)$d['eu_key']), 0, 300);
         if (isset($d['eu_url'])) { $u = rtrim(trim((string)$d['eu_url']), '/'); if ($u !== '' && !preg_match('#^https://\S{4,300}$#', $u)) throw new \InvalidArgumentException('The European provider\'s address starts with https://.'); $set['eu_url'] = $u; }
         if (isset($d['eu_only'])) $set['eu_only'] = (bool)$d['eu_only'];
+        if (isset($d['eu_lock_mode'])) { if (!in_array($d['eu_lock_mode'], ['observe', 'enforce'], true)) throw new \InvalidArgumentException('The Europe lock\'s mode is observe or enforce.'); $set['eu_lock_mode'] = $d['eu_lock_mode']; }
+        if (isset($d['eu_lock_hosts'])) { // addresses the lock lets through, as Settings' sites (1.72.0)
+            $hosts = [];
+            foreach (preg_split('/[\s,;]+/', (string)$d['eu_lock_hosts'], -1, PREG_SPLIT_NO_EMPTY) as $x) {
+                $h = Config::siteOf($x);
+                if (!preg_match('/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]+$/', $h)) throw new \InvalidArgumentException('not a host name: ' . mb_substr($x, 0, 60));
+                $hosts[$h] = true;
+            }
+            $set['eu_lock_hosts'] = implode(',', array_keys($hosts));
+        }
         $s['settings'] = $set;
         return $set;
         });
@@ -183,6 +193,11 @@ final class Fleet
             array_push($env, 'TALIXIO_PROVIDER=sovereign', 'TALIXIO_SOVEREIGN=' . $set['eu_provider'], 'TALIXIO_SOVEREIGN_ONLY=' . ($set['eu_only'] ? '1' : '0'));
             if ($set['eu_key'] !== '') $env[] = 'TALIXIO_SOVEREIGN_KEY=' . $set['eu_key'];
             if ($set['eu_url'] !== '') $env[] = 'TALIXIO_SOVEREIGN_URL=' . $set['eu_url'];
+        }
+        if (!empty($set['eu_only'])) { // 1.72.0: the admin's Europe lock, with or without a provider; the person cannot undo it (Settings::locked)
+            if ($set['eu_provider'] === '') $env[] = 'TALIXIO_SOVEREIGN_ONLY=1';
+            array_push($env, 'TALIXIO_EU_LOCK_MODE=' . ($set['eu_lock_mode'] ?? 'observe'), 'TALIXIO_EU_LOCK_HOSTS=' . ($set['eu_lock_hosts'] ?? ''),
+                'TALIXIO_ADMIN_LOCKED=TALIXIO_SOVEREIGN_ONLY,TALIXIO_EU_LOCK_MODE,TALIXIO_EU_LOCK_HOSTS');
         }
         // The sandbox (bubblewrap, for the shell and local connectors) needs a weaker kernel boundary: a seccomp profile that
         // allows user namespaces and mounts, no AppArmor profile (Ubuntu's forbids the mounts), and its own /proc. Only an

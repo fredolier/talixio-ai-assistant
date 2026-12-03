@@ -718,7 +718,8 @@ async function loadPrivacy() {
     + ((d.eu_would || []).length ? `<h4>${esc(t('Would be refused by the Europe lock'))}</h4><p class="muted small">${esc(t(d.eu_lock?.mode === 'enforce'
         ? 'Not known to be in Europe: the lock refuses them. Allow an address you know is in Europe.' : 'Not known to be in Europe: they went out (observe mode), refusing them is one setting away. Allow an address you know is in Europe.'))}</p>
       <ul class="pv-eu">${d.eu_would.map(h => `<li><span class="no-i18n">${esc(h.host)}</span> <span class="muted small no-i18n">· ${esc(h.purposes.map(p => t(PURPOSE[p] || p)).join(', '))} · ${req(h.calls)}</span>
-        <button class="btn small btn-quiet" type="button" data-eu-allow="${esc(h.host)}">${esc(t('Allow this host'))}</button></li>`).join('')}</ul>` : '');
+        ${d.eu_lock?.locked ? `<span class="muted small">${esc(t('Ask your administrator to allow this address'))}</span>` // the admin set the lock (1.72.0)
+          : `<button class="btn small btn-quiet" type="button" data-eu-allow="${esc(h.host)}">${esc(t('Allow this host'))}</button>`}</li>`).join('')}</ul>` : '');
   $('#pv-journal').querySelectorAll('[data-eu-allow]').forEach(b => b.onclick = async () => {
     try { await post('api/privacy/eu-allow', { host: b.dataset.euAllow }); toast(t('Allowed: {host}', { host: b.dataset.euAllow })); loadPrivacy(); } catch (e) { toast(e.message); }
   });
@@ -3212,8 +3213,9 @@ async function loadUpdate() {
 function fieldInput(f) {
   const id = 'set-' + f.key;
   const eff = f.value !== '' ? f.value : f.default;
-  if (f.type === 'bool') return `<input id="${id}" type="checkbox" ${eff === '1' ? 'checked' : ''}>`;
-  if (f.type === 'select') return `<select id="${id}">${Object.entries(f.options).map(([v, l]) => `<option value="${esc(v)}" ${v === eff ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  const off = f.locked ? ' disabled' : ''; // set by the administrator (1.72.0)
+  if (f.type === 'bool') return `<input id="${id}" type="checkbox" ${eff === '1' ? 'checked' : ''}${off}>`;
+  if (f.type === 'select') return `<select id="${id}"${off}>${Object.entries(f.options).map(([v, l]) => `<option value="${esc(v)}" ${v === eff ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   if (f.type === 'multi') {
     const on = (eff || '').split(',');
     return `<div class="checks" id="${id}">${Object.entries(f.options).map(([v, l]) => `<label><input type="checkbox" value="${esc(v)}" ${on.includes(v) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>`;
@@ -3224,6 +3226,7 @@ function fieldInput(f) {
       Object.entries(f.options.types).map(([ty, l]) => `<tr><th scope="row">${esc(t(l))}</th>${chs.map(([c, cl]) =>
         `<td><input type="checkbox" data-type="${esc(ty)}" value="${esc(c)}" aria-label="${esc(t(l) + ' · ' + t(cl))}" ${(on[ty] || []).includes(c) ? 'checked' : ''}></td>`).join('')}</tr>`).join('')}</tbody></table>`;
   }
+  if (f.type === 'sites' && f.locked) return `<input id="${id}" type="hidden" value="${esc(siteList(f.value).join(','))}"><p class="no-i18n">${esc(siteList(f.value).join(', ') || '—')}</p>`;
   if (f.type === 'sites') return `<div class="sites" data-for="${f.key}"><input id="${id}" type="hidden" value="${esc(siteList(f.value).join(','))}">
     <div class="site-add"><input type="text" class="no-i18n" data-site-new autocomplete="off" placeholder="${esc(t('Add a site: lemonde.fr or a full address'))}"><button type="button" class="btn" data-site-add>${esc(t('Add'))}</button></div>
     <p class="err" data-site-err hidden></p>
@@ -3627,7 +3630,7 @@ function fieldHtml(f) {
     ${f.type === 'bool' ? fieldInput(f) : ''}
     <div class="fbody">
       <div class="top"><label for="set-${f.key}">${esc(f.label)}</label>
-        ${f.source === 'app' ? `<span class="src">set in the app · <button type="button" data-reset="${f.key}">reset</button></span>` : f.source === 'file' ? '<span class="src">from the config file</span>' : ''}</div>
+        ${f.locked && f.key !== 'TALIXIO_NAME' ? `<span class="src">${esc(t('Set by your administrator'))}</span>` : f.source === 'app' ? `<span class="src">set in the app · <button type="button" data-reset="${f.key}">reset</button></span>` : f.source === 'file' ? '<span class="src">from the config file</span>' : ''}</div>
       ${f.type !== 'bool' ? fieldInput(f) : ''}
       ${f.help ? `<p class="help">${esc(f.help)}</p>` : ''}<p class="err" hidden></p>
     </div></div>`;
@@ -4109,7 +4112,7 @@ function mbRender() {
         <option value="5"${state.mb.ftl === 5 ? ' selected' : ''}>${esc(t('Level ≥ 5 (sovereign / local)'))}</option>
       </select>
       <label class="mb-lock ${state.mb.avail ? 'on' : 'off'}" id="mb-avail"><input type="checkbox" id="mb-avail-cb"${state.mb.avail ? ' checked' : ''}> ${esc(t('Available'))}</label>
-      <label class="mb-lock ${state.mb.lock ? 'on' : 'off'}" id="mb-lock"><input type="checkbox" id="mb-lock-cb"${state.mb.lock ? ' checked' : ''}> 🔒 ${esc(t('Europe lock (GDPR)'))}</label>
+      <label class="mb-lock ${state.mb.lock ? 'on' : 'off'}" id="mb-lock"><input type="checkbox" id="mb-lock-cb"${state.mb.lock ? ' checked' : ''}${state.eu?.locked ? ` disabled title="${esc(t('Set by your administrator'))}"` : ''}> 🔒 ${esc(t('Europe lock (GDPR)'))}</label>
     </div>
     <p class="note small muted">${esc(state.mb.cat.source === 'live' && upd
       ? t('Catalogue updated {d} — from connected providers + a seed.', { d: upd })
@@ -4910,7 +4913,8 @@ function showEu(d) {
   const sel = $('#eu-service');
   if (!sel.options.length) sel.innerHTML = d.services.map(s => `<option value="${esc(s.id)}">${esc(window.t(s.name))} (${esc(window.t(s.country))})</option>`).join('');
   sel.value = d.service; $('#eu-url').value = d.url || '';
-  $('#eu-only').checked = d.active ? d.only : true;
+  $('#eu-only').checked = d.active || d.locked ? d.only : true;
+  $('#eu-only').disabled = !!d.locked; $('#eu-only').title = d.locked ? t('Set by your administrator') : ''; // 1.72.0
   $('#eu-badge').textContent = d.active ? '· ' + window.t(d.only ? 'on, locked' : 'on') : '';
   $('#eu-badge').className = d.active ? 'ok small' : 'muted small';
   const out = $('#eu-outside');
@@ -4936,7 +4940,7 @@ function mbSyncLock() {
   if (!state.mb) return;
   const only = !!state.eu?.only; state.mb.lock = only;
   const cb = $('#mb-lock-cb'); if (!cb) return;
-  cb.checked = only;
+  cb.checked = only; cb.disabled = !!state.eu?.locked; cb.title = state.eu?.locked ? t('Set by your administrator') : ''; // 1.72.0
   $('#mb-lock')?.classList.toggle('on', only); $('#mb-lock')?.classList.toggle('off', !only);
   if (only && state.mb.ftl < 5) { state.mb.ftl = 5; const f = $('#mb-ftl'); if (f) f.value = '5'; }
   if (state.mb.cat) mbRenderRows();
