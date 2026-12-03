@@ -1642,7 +1642,10 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     const traffic = () => { const all = [...reqs.values()];
       const pv = all.filter(x => /\/preview\b/.test(x.url)).map(x => `${x.url} at ${x.at}ms: ${x.ms === undefined ? 'still open' : x.status + ' in ' + x.ms + 'ms'}`);
       const open = all.filter(x => x.ms === undefined).map(x => `${x.url} (since ${x.at}ms)`);
-      return `preview: ${pv.join(', ') || 'none sent'}; in flight at ${Date.now() - t0}ms: ${open.join(', ') || 'none'}`; };
+      // 1.72.24: and the requests in PHP on the server at that moment (src/InFlight.php): a server with no free worker or thread
+      const dir = process.env.TALIXIO_TEST_INFLIGHT; const now = Date.now();
+      const php = dir && existsSync(dir) ? readdirSync(dir).map(f => { try { const [m, u, at] = readFileSync(join(dir, f), 'utf8').split(' '); return `${m} ${u} for ${now - Number(at)}ms`; } catch { return null; } }).filter(Boolean) : null;
+      return `preview: ${pv.join(', ') || 'none sent'}; in flight at ${Date.now() - t0}ms: ${open.join(', ') || 'none'}; in PHP: ${php === null ? 'not recorded' : php.length + (php.length ? ' (' + php.join(', ') + ')' : '')}`; };
     await page.evaluate(id => openFile(id), id);
     await page.waitForSelector('#viewer-pii', { timeout: 10000 });
     await page.evaluate(() => { document.querySelector('#viewer-pii').open = true; });

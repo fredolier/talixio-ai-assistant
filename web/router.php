@@ -2,6 +2,7 @@
 declare(strict_types=1);
 // Front controller for `php -S ... -t web/public web/router.php`, and for FrankenPHP (deploy/frankenphp/Caddyfile).
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+if (getenv('TALIXIO_TEST_INFLIGHT')) { require_once __DIR__ . '/../src/autoload.php'; Talixio\InFlight::enter(); } // browser tests only: the requests in PHP now
 // the app's scripts and styles under their version (v/<version>/app.js): a new address for every version
 if (preg_match('#^/v/[0-9a-f]{12}/((?:i18n/)?[a-z0-9]+\.(js|css))$#', $path, $m) && is_file(__DIR__ . '/public/' . $m[1])) {
     header('Content-Type: ' . ($m[2] === 'css' ? 'text/css' : 'text/javascript') . '; charset=utf-8');
@@ -41,5 +42,5 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 ini_set('error_log', 'php://stderr');
 set_time_limit(0); // model calls with tools can take minutes
-require __DIR__ . '/../src/autoload.php';
+require_once __DIR__ . '/../src/autoload.php';
 (new Talixio\Web(Talixio\App::fromEnv()))->handle($_SERVER['REQUEST_METHOD'] ?? 'GET', $path);

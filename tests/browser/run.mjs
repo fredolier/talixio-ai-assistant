@@ -20,6 +20,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const data = mkdtempSync(join(tmpdir(), 'talixio-browser-'));
 mkdirSync(join(data, 'store')); // the server's shared store, as on a server run from the admin page
 const port = await new Promise(r => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
+// 1.72.24: the requests in PHP at any moment, one file each (src/InFlight.php), for flows that report a slow answer
+process.env.TALIXIO_TEST_INFLIGHT = join(data, 'inflight'); mkdirSync(process.env.TALIXIO_TEST_INFLIGHT, { recursive: true });
 const server = startWeb(root, port, data, { ...process.env, TALIXIO_DATA_DIR: data, TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw', TALIXIO_NOTIFY: 'none', TALIXIO_STORE: join(data, 'store') });
 const base = `http://127.0.0.1:${port}`;
 if (testServer !== 'php') console.log(`web server: ${testServer}`);

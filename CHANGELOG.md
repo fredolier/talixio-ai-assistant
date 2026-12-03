@@ -3,6 +3,29 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.24 (2026-12-03)
+
+The pii browser flow still fails now and then (its rendered view stays on "Loading…"). The assessor's lead: the server
+has no free worker or thread, so the preview request waits. That would be a production risk, not a test flake. This
+release records what is needed to confirm or rule it out; nothing is fixed yet.
+
+- **What changed:**
+  - `src/InFlight.php`: with `TALIXIO_TEST_INFLIGHT` naming a folder, each request writes a file there while it is in
+    PHP (method, address, start) and removes it when it ends. `web/router.php` calls it first, before the static files.
+    Unset (production), it does nothing; the browser harness sets it.
+  - When the pii flow's wait times out, its message now also lists the requests in PHP at that moment, with how long each
+    has run, next to the browser's own list of requests still open (1.72.21).
+- **What is known so far:**
+  - The app keeps no `EventSource` or long poll open. The chat's answer is a stream that ends with the answer.
+  - The browser suite drives one page.
+  - The harness starts `php -S` without `PHP_CLI_SERVER_WORKERS`, so it serves one request at a time. FrankenPHP has 16
+    threads (`TALIXIO_WEB_THREADS`).
+- **Tested:** `tests/more/inflight.php` failed before `src/InFlight.php` existed. It now shows a request listed while it
+  runs and removed when it ends, and nothing written without the variable. With the pii wait forced to time out here, the
+  message read: `preview: api/files/1/preview at 213ms: 200 in 23ms; in flight at 710ms: none; in PHP: 0`. That forced
+  timeout was reverted. Both suites pass.
+- **Not tried:** a real failure (none since 1.72.21). The next one in CI will say whether the server was busy.
+
 ## 1.72.23 (2026-12-03)
 
 Item 3 of the assessor's night plan: on Ubuntu 24.04 and later (`kernel.apparmor_restrict_unprivileged_userns=1`), the
