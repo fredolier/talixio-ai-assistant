@@ -54,7 +54,7 @@ final class Shell
             '--bind', $this->workDir(), '/work', '--ro-bind', $this->app->scripts()->dir(), '/tools', '--chdir', '/work', '--clearenv',
             '--setenv', 'HOME', '/work', '--setenv', 'PATH', '/work/.local/bin:/usr/local/bin:/usr/bin:/bin', '--setenv', 'LANG', 'C.UTF-8',
             '--setenv', 'TZ', $this->app->cfg->timezone, '--setenv', 'MPLBACKEND', 'Agg', '--setenv', 'PYTHONUNBUFFERED', '1');
-        foreach (['bin', 'lib', 'lib64', 'sbin'] as $l) if (is_link("/$l")) array_push($a, '--symlink', "usr/$l", "/$l");
+        array_push($a, ...self::links());
         // what programs commonly need from /etc (certificates for https, time zones, fonts for charts); nothing secret
         foreach (['/etc/alternatives', '/etc/ssl', '/etc/ca-certificates', '/etc/fonts', '/etc/localtime', '/etc/mime.types', '/etc/python3', '/etc/matplotlibrc'] as $e) array_push($a, '--ro-bind-try', $e, $e);
         if ($network) foreach (['/etc/resolv.conf', '/etc/hosts', '/etc/nsswitch.conf', '/etc/gai.conf'] as $e) array_push($a, '--ro-bind-try', $e, $e);
@@ -119,6 +119,34 @@ final class Shell
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($real) ?: 'application/octet-stream';
         $id = $this->app->files()->save($tmp, $name !== '' ? $name : basename($real), $mime, $folder !== '' ? $folder : (($sf = $this->app->space ? (string)($this->app->spaces()->get($this->app->space)['folder'] ?? '') : '') !== '' ? $sf : Library::INBOX), true);
         return $this->app->files()->get($id);
+    }
+
+    /** A merged-/usr system's top folders, which are links into /usr: the sandbox makes the same links (shared with Mcp::sandboxArgv). */
+    public static function links(): array
+    {
+        $a = [];
+        foreach (['bin', 'lib', 'lib64', 'sbin'] as $l) if (is_link("/$l")) array_push($a, '--symlink', "usr/$l", "/$l");
+        return $a;
+    }
+
+    /**
+     * Can bubblewrap make its sandbox here (1.72.26, "talixio sandbox-check", run by the admin page in the assistant's
+     * container)? It runs the real sandbox's command line (argv) with an empty command, so the check and the sandbox
+     * cannot drift apart again. [true, ''] it starts; [false, bubblewrap's words] bubblewrap itself was refused (a
+     * namespace, a mount, a permission); [null, why] it cannot be told: no bubblewrap, the sandbox turned off, or it
+     * started and then something inside failed (a program not found is not "cannot start").
+     */
+    public static function probe(App $app): array
+    {
+        if (self::binary() === null) return [null, 'bubblewrap is not installed'];
+        if (($why = self::blocked()) !== null) return [null, $why];
+        $out = []; $code = -1;
+        exec(implode(' ', array_map('escapeshellarg', (new self($app))->argv('exit 0', false))) . ' 2>&1 </dev/null', $out, $code);
+        $out = trim(implode("\n", $out));
+        if ($code === 0) return [true, ''];
+        // bubblewrap's own messages start with "bwrap: "; "bwrap: execvp X" is the program inside not being found
+        if (preg_match('/^bwrap: (?!execvp )/m', $out)) return [false, mb_substr($out, 0, 300)];
+        return [null, mb_substr($out, 0, 300) ?: "exit $code"];
     }
 
     /** Can the sandbox start here (user namespaces allowed)? */

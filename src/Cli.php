@@ -22,6 +22,11 @@ final class Cli
             if ($cmd === 'browser-proxy') { BrowserProxy::run(); return 0; } // started by the browser: its only way out
             if ($cmd === 'claude-login') { ClaudeLogin::run(Config::fromEnv()); return 0; } // started by the web app (Sign in with Claude)
             $app = App::fromEnv();
+            if ($cmd === 'sandbox-check') { // run by the admin page in the assistant's container: 0 starts, 1 cannot start, 3 cannot be told
+                [$works, $why] = Shell::probe($app);
+                echo $works ? 'the sandbox starts' : $why, "\n"; // the admin page shows these words when it cannot start
+                return $works ? 0 : ($works === false ? 1 : 3);
+            }
             switch ($cmd) {
                 case 'worker':
                     (new Worker($app))->run();
@@ -109,7 +114,7 @@ final class Cli
                     $p = proc_open(array_merge([$c->signalCli, '--config', $c->dataDir . '/signal', '-a', $c->signalNumber], array_slice($argv, 2)), [STDIN, STDOUT, STDERR], $pipes);
                     return is_resource($p) ? proc_close($p) : 1;
                 default:
-                    fwrite(STDERR, "usage: talixio version|worker|chat|doctor|cleanup|backup|password|totp [off]|signal ARGS|transfer-pull URL CODE [--final] [--url URL]|mcp|index|job ID|drain [off]|store-outbox [done KEY HASH STATUS NOTE]\n");
+                    fwrite(STDERR, "usage: talixio version|worker|chat|doctor|sandbox-check|cleanup|backup|password|totp [off]|signal ARGS|transfer-pull URL CODE [--final] [--url URL]|mcp|index|job ID|drain [off]|store-outbox [done KEY HASH STATUS NOTE]\n");
                     return 2;
             }
         } catch (\Throwable $e) {

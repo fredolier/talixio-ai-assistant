@@ -335,7 +335,7 @@ final class Mcp
     {
         $a = [Shell::binary(), '--die-with-parent', '--new-session', '--unshare-all', '--share-net',
             '--ro-bind', '/usr', '/usr', '--ro-bind-try', '/opt', '/opt', '--proc', '/proc', '--dev', '/dev', '--tmpfs', '/dev/shm', '--tmpfs', '/tmp'];
-        foreach (['bin', 'lib', 'lib64', 'sbin'] as $l) if (is_link("/$l")) array_push($a, '--symlink', "usr/$l", "/$l");
+        array_push($a, ...Shell::links());
         foreach (['/etc/alternatives', '/etc/ssl', '/etc/ca-certificates', '/etc/fonts', '/etc/localtime', '/etc/mime.types', '/etc/passwd', '/etc/group',
                   '/etc/resolv.conf', '/etc/hosts', '/etc/nsswitch.conf', '/etc/gai.conf', '/etc/php', '/etc/python3'] as $e) array_push($a, '--ro-bind-try', $e, $e);
         $data = rtrim($this->app->cfg->dataDir, '/') . '/';

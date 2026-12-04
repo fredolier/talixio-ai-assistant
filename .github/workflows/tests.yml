@@ -68,3 +68,10 @@ jobs:
           docker run --rm --user root -v "$PWD:/src" -w /src --entrypoint node
           -e TALIXIO_TEST_SERVER=${{ matrix.server }} -e TALIXIO_REQUIRE_BROWSER=1
           talixio-test:ci tests/browser/run.mjs
+
+      # 1.72.25: the image started as the fleet starts an assistant (src/Fleet.php spec(): no capabilities, no new
+      # privileges, its own user, the sandbox's options when it is on), which the suites above do not do; on this runner
+      # user namespaces are allowed, as on a Debian host
+      - name: Start the app as the fleet does
+        if: ${{ !cancelled() }}
+        run: tests/fleet-smoke.sh talixio:ci ${{ matrix.server }}

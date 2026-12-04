@@ -127,3 +127,10 @@ check('frankenphp: the library lookup is there', $body !== '');
 check('frankenphp: a library diverted by usr-merge gives its package, not the words of the diversion', $rc === 0 && $o === ['zlib1g', 'libreadline8t64'], json_encode([$rc, $o, $e]));
 [$rc, , $e] = $owners(['/lib/x86_64-linux-gnu/libnone.so.1']);
 check('frankenphp: a library no package owns still stops the build', $rc !== 0 && str_contains($e, 'no Debian package owns /lib/x86_64-linux-gnu/libnone.so.1'), $e);
+
+// 1.72.25: the official image gives its frankenphp a file capability (cap_net_bind_service, for ports under 1024). An
+// assistant's container drops every capability (Fleet::spec), so the kernel refused to run it: "exec: frankenphp: Operation
+// not permitted", in a loop. Talixio listens on 8080: the binary is copied without it, and the build checks that
+$cpLine = preg_match('/^.*\/usr\/local\/bin\/frankenphp \/out\/usr\/local\/bin\/.*$/m', $base, $mm) ? $mm[0] : '';
+check('frankenphp: the binary is copied without its file capability (an assistant has none to give it)', str_contains($cpLine, 'cp -a --no-preserve=xattr /usr/local/bin/frankenphp '), $cpLine);
+check('frankenphp: and the build stops if it still has one', (bool)preg_match('/getcap \/out\/usr\/local\/bin\/frankenphp/', $base) && str_contains($base, 'FrankenPHP: the binary still has a file capability'));
