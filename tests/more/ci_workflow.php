@@ -53,3 +53,19 @@ check('ci: the runner allows the sandbox\'s user namespaces', (bool)preg_match('
 preg_match('/docker build -t talixio-test:ci - <<.DOCKERFILE.\n(.*?)\n\s*DOCKERFILE\n/s', $code, $testImage);
 check('ci: the test image lets git read the checkout and has jq', str_contains($testImage[1] ?? '', 'git config --system --add safe.directory /src')
     && (bool)preg_match('/apt-get install -y --no-install-recommends[^\n&]*\bjq\b/', $testImage[1] ?? '') && str_contains($testImage[1] ?? '', 'jq --version'), $testImage[1] ?? '');
+
+// 1.72.25: an assistant moved to FrankenPHP failed to start in production (no capabilities, no new privileges), which the
+// suites, run as root with Docker's defaults, could not see: CI also starts the image as Fleet::spec does
+check('ci: the image is also started as the fleet starts an assistant, on both servers', (bool)preg_match('/run: tests\/fleet-smoke\.sh talixio:ci \$\{\{ matrix\.server \}\}/', $code));
+$smoke = (string)@file_get_contents(dirname(__DIR__, 2) . '/tests/fleet-smoke.sh');
+$spec = (new \Talixio\Fleet(test_dir('ci_smoke')))->spec('a', ['instances' => ['a' => ['memory_mb' => 512, 'cpus' => 1, 'sandbox' => true, 'web_server' => 'frankenphp']],
+    'settings' => ['mode' => 'path', 'ollama' => false, 'google_client_id' => '', 'eu_provider' => '', 'domain' => 'x'], 'image' => ['current' => 'talixio:current']]);
+check('ci: with the options Fleet::spec gives (no capabilities, no new privileges, read-only, the sandbox\'s seccomp and AppArmor)',
+    $spec['HostConfig']['CapDrop'] === ['ALL'] && str_contains($smoke, '--cap-drop ALL') && in_array('no-new-privileges', $spec['HostConfig']['SecurityOpt'], true) && str_contains($smoke, '--security-opt no-new-privileges')
+    && $spec['HostConfig']['ReadonlyRootfs'] === true && str_contains($smoke, '--read-only') && in_array('apparmor=unconfined', $spec['HostConfig']['SecurityOpt'], true)
+    && str_contains($smoke, 'seccomp=$root/deploy/docker/seccomp-sandbox.json') && str_contains($smoke, 'TALIXIO_WEB_SERVER=frankenphp') && !str_contains($smoke, '--user'));
+check('ci: and tries the admin page\'s sandbox check, read from the image', str_contains($smoke, 'Talixio\\Fleet::SANDBOX_PROBE')
+    && str_contains((string)file_get_contents(dirname(__DIR__, 2) . '/src/Fleet.php'), '$this->exec($this->containerName($id), self::SANDBOX_PROBE'));
+exec('bash -n ' . escapeshellarg(dirname(__DIR__, 2) . '/tests/fleet-smoke.sh') . ' 2>&1', $o2, $rc2);
+check('ci: the smoke script parses', $rc2 === 0, implode("\n", $o2));
+

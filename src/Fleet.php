@@ -316,6 +316,10 @@ final class Fleet
         return [(int)($info['ExitCode'] ?? -1), $out];
     }
 
+    /** The sandbox's smallest start, tried in an assistant's container (sandboxWorks; tests/fleet-smoke.sh runs the same in CI). */
+    public const SANDBOX_PROBE = ['bwrap', '--ro-bind', '/usr', '/usr', '--symlink', 'usr/bin', '/bin', '--symlink', 'usr/lib', '/lib',
+        '--proc', '/proc', '--dev', '/dev', '--unshare-all', '--die-with-parent', '/bin/true'];
+
     private function containerName(string $id): string { return self::PREFIX . $id; }
 
     private function ensureNetwork(string $name): void
@@ -667,8 +671,7 @@ final class Fleet
         $seen = json_decode((string)@file_get_contents($file), true) ?: [];
         if ($started !== '' && ($seen[$id]['started'] ?? null) === $started) return $seen[$id]['works'];
         try {
-            [$code] = $this->exec($this->containerName($id), ['bwrap', '--ro-bind', '/usr', '/usr', '--symlink', 'usr/bin', '/bin', '--symlink', 'usr/lib', '/lib',
-                '--proc', '/proc', '--dev', '/dev', '--unshare-all', '--die-with-parent', '/bin/true'], 20);
+            [$code] = $this->exec($this->containerName($id), self::SANDBOX_PROBE, 20);
         } catch (\Throwable) { return null; }
         $works = in_array($code, [126, 127, -1], true) ? null : $code === 0; // 126/127: no bubblewrap to run
         $seen[$id] = ['started' => $started, 'works' => $works];
