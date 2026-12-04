@@ -72,8 +72,43 @@ check('agent files: without a session id it says what to give', $rc !== 0 && str
 [$rc, , $e] = $runSh(['send', $pdf, 'nope']);
 check('agent files: a refusal from Talixio is passed on, with a failing exit code', $rc !== 0 && str_contains($e, 'no such agent session'), $e);
 $big = "$d/big.bin"; $h = fopen($big, 'w'); ftruncate($h, AgentHub::MAX_FILE + 1); fclose($h);
-[$rc, , $e] = $runSh(['send', $big, 'w1']);
-check('agent files: a file over the limit is refused, and nothing is kept', $rc !== 0 && str_contains($e, 'MB') && count(array_filter($wa->agentHub()->thread('claude-code:w1')['events'], fn($x) => $x['kind'] === 'file')) === 1, $e);
+[$rc, $o, $e] = $runSh(['send', $big, 'w1']);
+$kept = count(array_filter($wa->agentHub()->thread('claude-code:w1')['events'], fn($x) => $x['kind'] === 'file'));
+// On FrankenPHP (CI, 1.72.13) the send exited 0: the answer was a 200 without the file's name. When it fails, the detail
+// gives the answer's status line, headers and body (the same send, with curl keeping them) and the server log's last lines.
+$bigOk = $rc !== 0 && str_contains($e, 'MB') && $kept === 1;
+$bigWhy = "exit $rc, files $kept, out: $o, err: $e";
+if (!$bigOk) {
+    // 1.72.16 (the assessor): the same send twice, curl verbose (to see whether it sent Expect: 100-continue), with and
+    // without that header; the server logs what it was announced and whether its output had started before the status
+    foreach (['as sent' => '', 'without Expect' => "-H 'Expect:' "] as $how => $extra) {
+        $dbg = "$d/agent-hook-debug.sh";
+        file_put_contents($dbg, str_replace('code=$(curl -sS -m 300 -o "$out"', 'code=$(curl -v -sS -m 300 ' . $extra . '-D ' . escapeshellarg("$d/big.head") . ' -o ' . escapeshellarg("$d/big.body") . ' --stderr ' . escapeshellarg("$d/big.verbose"), $sh));
+        @unlink("$d/big.head"); @unlink("$d/big.body"); @unlink("$d/big.verbose");
+        $p = proc_open(['sh', $dbg, 'send', $big, 'w1'], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pp);
+        stream_get_contents($pp[1]); stream_get_contents($pp[2]); proc_close($p);
+        $sentHead = implode(' ; ', preg_grep('/^> (POST|Expect|Content-Length|Content-Type)/i', file("$d/big.verbose", FILE_IGNORE_NEW_LINES) ?: []));
+        $bigWhy .= " | $how: request: $sentHead | answer: " . trim((string)@file_get_contents("$d/big.head")) . ' | body: ' . mb_substr((string)@file_get_contents("$d/big.body"), 0, 500);
+    }
+    $bigWhy .= ' | server log: ' . implode(' / ', array_slice(preg_grep('/agents file|could not be sent|PHP |Warning|Fatal/i', file("$dw/web.log", FILE_IGNORE_NEW_LINES) ?: []), -12));
+}
+check('agent files: a file over the limit is refused, and nothing is kept', $bigOk, preg_replace('/\s*\r?\n\s*/', ' ; ', trim($bigWhy)));
+// 1.72.19 (the assessor): a Log::info line reaches the server's log, on both servers (Log::warn: tests/more/servers.php)
+check('agent files: the refusal is in the server log (a Log::info line)', str_contains((string)file_get_contents("$dw/web.log"), 'INFO agents file: refused, ' . (AgentHub::MAX_FILE + 1) . ' bytes announced'),
+    substr((string)file_get_contents("$dw/web.log"), -400));
+// 1.72.17: a 200 that does not name the file (the FrankenPHP answer above, or anything else in the way) is not a send:
+// the hook says so and fails, instead of "Sent to Talixio: , in ."
+$fakeDir = "$d/fake200"; @mkdir($fakeDir, 0777, true);
+file_put_contents("$fakeDir/r.php", '<?php header("Content-Type: application/json"); echo "{\"ok\":true}";');
+$fakePort = free_port();
+$fake = proc_open([PHP_BINARY, '-S', "127.0.0.1:$fakePort", "$fakeDir/r.php"], [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $fpp);
+wait_port($fakePort);
+$fakeHook = "$d/agent-hook-fake.sh"; file_put_contents($fakeHook, preg_replace("/^U=.*$/m", "U='http://127.0.0.1:$fakePort'", $sh));
+$p = proc_open(['sh', $fakeHook, 'send', $pdf, 'w1'], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pp);
+$fo = stream_get_contents($pp[1]); $fe = stream_get_contents($pp[2]); $frc = proc_close($p);
+proc_terminate($fake); proc_close($fake);
+check('agent files: a 200 that does not name the file is a failure, said as such', $frc !== 0 && !str_contains($fo, 'Sent to Talixio')
+    && str_contains($fe, 'did not name the file'), "exit $frc, out: $fo, err: $fe");
 $ch = curl_init("http://127.0.0.1:$port/api/agents/file?agent=claude-code&session=w1"); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_POSTFIELDS => 'x', CURLOPT_HTTPHEADER => ['X-Talixio-Name: a.txt', 'X-Talixio-Machine: laptop']]);
 curl_exec($ch);
 check('agent files: without the agents token, nothing is accepted', curl_getinfo($ch, CURLINFO_HTTP_CODE) === 401);

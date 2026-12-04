@@ -344,8 +344,13 @@ final class Mcp
         $home = $this->ownFolder($home, $name, 'home folder');
         foreach (array_unique(array_merge([$home, $cwd], array_map(fn($w) => $this->ownFolder($w, $name, 'folder'), $writable))) as $d) array_push($a, '--bind', $d, $d);
         if ($browsers) array_push($a, '--ro-bind-try', ConnectorPackage::browsers($this->app->cfg->dataDir), ConnectorPackage::browsers($this->app->cfg->dataDir));
+        $realData = rtrim((string)(realpath($data) ?: $data), '/') . '/';
         foreach ($cmd as $part) { // a script given by its path (node /opt/x/server.js): visible, read-only; never something of the data folder
             if ($part === '' || $part[0] !== '/' || !is_file($part) || str_starts_with($part, $data) || str_starts_with($part, '/usr/')) continue;
+            // 1.72.13: what it leads to counts, not how it is written (tests/more/mcpcwd.php): never the data folder through a
+            // link; and /usr is already shown, so /bin/sh (where /bin is the sandbox's link to usr/bin) is not bound over it
+            $real = (string)realpath($part);
+            if ($real === '' || str_starts_with($real, $realData) || str_starts_with($real, '/usr/')) continue;
             array_push($a, '--ro-bind', $part, $part);
         }
         array_push($a, '--chdir', $cwd, '--clearenv');

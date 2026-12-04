@@ -40,8 +40,11 @@ if [ "$mode" = send ]; then
   code=$(curl -sS -m 300 -o "$out" -w '%{http_code}' -H @"$AUTH" -H "X-Talixio-Machine: $M" -H "X-Talixio-Name: $(basename "$f")" \
     -H 'Content-Type: application/octet-stream' --data-binary @"$f" "$U/api/agents/file?agent=$A&session=$sid" 2>&1) || { echo "talixio: Talixio could not be reached: $code" >&2; exit 1; }
   if [ "$code" = 200 ]; then
+    # 1.72.17: a 200 that does not name the file kept nothing that can be shown: a failure, not "Sent to Talixio: , in ."
+    name=$(sed -n 's/.*"name" *: *"\([^"]*\)".*/\1/p' "$out")
+    [ -n "$name" ] || { echo "talixio: not sent: the answer (200) did not name the file: $(head -c 200 "$out")" >&2; exit 1; }
     printf 'Sent to Talixio: %s, in %s. The user can open it from the agent board.\n' \
-      "$(sed -n 's/.*"name" *: *"\([^"]*\)".*/\1/p' "$out")" "$(sed -n 's/.*"folder" *: *"\([^"]*\)".*/\1/p' "$out")"
+      "$name" "$(sed -n 's/.*"folder" *: *"\([^"]*\)".*/\1/p' "$out")"
     exit 0
   fi
   echo "talixio: not sent ($code): $(sed -n 's/.*"error" *: *"\([^"]*\)".*/\1/p' "$out")" >&2

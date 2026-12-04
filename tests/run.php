@@ -2,6 +2,7 @@
 declare(strict_types=1);
 // Run: php tests/run.php   (no network, no API key needed)
 require __DIR__ . '/helpers.php';
+if (test_server() !== 'php') echo 'web server: ' . test_server() . "\n"; // 1.72.6: TALIXIO_TEST_SERVER
 use Talixio\{App, Config, Cron, Email, GeminiModels, Skills, Http, Imap, Markdown, McpServer, Mime, Pricing, Smtp, WebPush, Provider, Recall, Store, Summarizer, Tools, Worker, Privacy};
 use Talixio\{Calendar, Embeddings, Meaning, Settings};
 
@@ -35,7 +36,14 @@ check('tests: a PHP warning makes the run fail', $wcode === 1 && str_contains(im
 check('tests: an @-silenced warning does not', $scode === 0, implode(' | ', $sout));
 
 // isolated app in a temp dir
-$dir = sys_get_temp_dir() . '/talixio-test-' . getmypid();
+// 1.72.21: never a folder an earlier run left (killed, or stopped by a fatal error, it keeps its folder; a later run with
+// the same process id started on its database: "scheduled task #3" where #1 was expected, then a cascade of failures)
+$dir = sys_get_temp_dir() . '/talixio-test-' . getmypid() . '-' . bin2hex(random_bytes(4));
+check('suite: it starts on a data folder of its own, empty', !file_exists($dir), $dir);
+register_shutdown_function(fn() => exec('rm -rf ' . escapeshellarg($dir))); // also after a fatal error
+// a single-server install, even inside the Docker image (whose TALIXIO_MANAGED=1 changes the update and transcription
+// messages): the managed side is tested in tests/more/misc.php (1.72.12, the first CI run inside the image)
+putenv('TALIXIO_MANAGED');
 putenv("TALIXIO_DATA_DIR=$dir"); putenv('TALIXIO_PROVIDER=echo'); putenv('TALIXIO_NOTIFY=none'); putenv('TALIXIO_TIMEZONE=Europe/Paris');
 $app = App::fromEnv();
 $s = $app->store;
@@ -1551,9 +1559,10 @@ check('backup: due once a day at night', !$app->backup()->due(time()) && $app->b
 $webPort = $freePort();
 $env = ['TALIXIO_DATA_DIR' => "$dir/web", 'TALIXIO_PROVIDER' => 'gemini', 'GEMINI_API_KEY' => 'k', 'GEMINI_BASE_URL' => 'http://127.0.0.1:1/v1beta',
     'TALIXIO_WEB_PASSWORD' => 'pw', 'PATH' => getenv('PATH'), 'TALIXIO_NOTIFY' => 'none'];
-$ws = proc_open([PHP_BINARY, '-S', "127.0.0.1:$webPort", '-t', dirname(__DIR__) . '/web/public', dirname(__DIR__) . '/web/router.php'],
-    [0 => ['file', '/dev/null', 'r'], 1 => ['file', "$dir/web.log", 'w'], 2 => ['file', "$dir/web.log", 'a']], $pp, null, $env);
-$waitPort($webPort);
+[$wsCmd, $wsEnv] = web_server_cmd($webPort, "$dir"); // 1.72.6: php -S, or FrankenPHP with TALIXIO_TEST_SERVER
+$ws = proc_open($wsCmd,
+    [0 => ['file', '/dev/null', 'r'], 1 => ['file', "$dir/web.log", 'w'], 2 => ['file', "$dir/web.log", 'a']], $pp, null, $wsEnv + $env);
+wait_web($webPort);
 $ck = "$dir/cookies";
 $req = function (string $path, ?array $body = null) use ($webPort, $ck) {
     $ch = curl_init("http://127.0.0.1:$webPort$path");
@@ -1637,7 +1646,7 @@ $req = json_decode(file_get_contents("php://input"), true); header("Content-Type
 if (str_ends_with($_SERVER["REQUEST_URI"], "/api/tags")) { echo json_encode(["models" => [["name" => "qwen3-embedding:0.6b"]]]); return; }
 file_put_contents(__DIR__ . "/ollama-req.jsonl", json_encode($req) . "\n", FILE_APPEND);
 // deterministic 1024-d vectors: topic words light up dimensions
-$vec = function ($t) { $v = array_fill(0, 1024, 0.001); foreach (["contrat" => 3, "signer" => 3, "contract" => 3, "dentiste" => 7, "dentist" => 7, "facture" => 11] as $w => $i) if (stripos($t, $w) !== false) $v[$i] += 1; return $v; };
+$vec = function ($t) { $v = array_fill(0, 1024, 0.001); foreach (["contrat" => 3, "signer" => 3, "contract" => 3, "dentiste" => 7, "dentist" => 7, "facture" => 11, "deadline" => 5, "avant le" => 5] as $w => $i) if (stripos($t, $w) !== false) $v[$i] += 1; return $v; };
 echo json_encode(["model" => $req["model"], "embeddings" => array_map($vec, (array)$req["input"])]);');
 $ollama = proc_open([PHP_BINARY, '-S', "127.0.0.1:$op", "$dir/ollama.php"], [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pp);
 $waitPort($op);
@@ -1660,7 +1669,23 @@ $n = $oa->recall()->embedPending(16, 30);
 check('ollama: whole memory indexed in the background', $n > 0 && $done === $total, "$done/$total");
 $hits = $oa->recall()->search('deadline for the contract?', 3); // English question, French document: only meaning can match
 $docHits = array_values(array_filter($hits, fn($h) => str_contains($h['label'], 'accord.pdf')));
-check('rag: semantic search ranks the right chunk of the document first', str_contains($docHits[0]['text'] ?? '', 'Clause 7'), json_encode(array_column($hits, 'label')));
+// the detail says which engine compared the vectors and what each engine finds (it failed in CI with sqlite-vec, 1.72.12)
+$ragWhy = function () use ($oa, $hits) {
+    $qv = $oa->embeddings->embed(['deadline for the contract?'], 'query')[0];
+    $top = fn(array $x) => array_slice(array_map(fn($v) => round($v, 3), $x), 0, 3, true);
+    $vec = $top($oa->recall()->similarities($qv)); putenv('TALIXIO_SQLITE_VEC=0'); $php = $top($oa->recall()->similarities($qv)); putenv('TALIXIO_SQLITE_VEC');
+    return json_encode(['hits' => array_column($hits, 'label'), 'engine' => Recall::vecEngine($oa->store->path), 'model' => $oa->embeddings->model(), 'vec' => $vec, 'php' => $php,
+        'stored' => $oa->store->q('SELECT model, COUNT(*) n FROM embeddings GROUP BY model')->fetchAll()]);
+};
+// 1.72.13: the fake vectors gave every text naming a contract the same vector, so the right chunk tied with others at 1 and
+// the engine's order among ties decided (sqlite-vec in CI). The query and Clause 7 now share a second meaning ("deadline").
+// The check below passed before only because of the order among ties.
+$ragSims = $oa->recall()->similarities($oa->embeddings->embed(['deadline for the contract?'], 'query')[0]);
+$clause7 = (int)$oa->store->q("SELECT id FROM docs WHERE ref = 999 AND kind = 'file' AND text LIKE '%Clause 7%'")->fetchColumn();
+$ragOthers = array_diff_key($ragSims, [$clause7 => 0]);
+check('rag: the Clause 7 chunk scores strictly higher than any other text, no tie', isset($ragSims[$clause7]) && $ragOthers !== [] && $ragSims[$clause7] - max($ragOthers) > 0.05,
+    json_encode(['clause7' => $ragSims[$clause7] ?? null, 'next' => array_slice($ragOthers, 0, 3, true)]));
+check('rag: semantic search ranks the right chunk of the document first', str_contains($docHits[0]['text'] ?? '', 'Clause 7'), str_contains($docHits[0]['text'] ?? '', 'Clause 7') ? '' : $ragWhy());
 putenv('TALIXIO_EMBEDDINGS_DIMS=256');
 $ob = App::fromEnv();
 check('embeddings: changing the size re-indexes (old vectors ignored)', $ob->recall()->coverage()[0] === 0 && $ob->recall()->embedPending(16, 30) === $total && $ob->recall()->coverage()[0] === $total);
@@ -1772,6 +1797,9 @@ $lib->saveNote('/Recent', 'mine.md', "x\n");
 check('recent changes: one digest an hour, never two', $lib->digest(time() + 60) === 0);
 $la->store->set('library_notify_last', (string)time());
 check('recent changes: nothing to say about your own changes', $lib->digest(time() + 3600) === 0);
+// what earlier steps changed must be older than the reference time: wait for the next second (on a fast machine they
+// shared its second and were counted, CI 1.72.12; "seen failing once" in 1.70.0)
+for ($t = time(); time() === $t;) usleep(20_000);
 $la->store->set('library_notify_last', (string)(time() - 1));
 $la->tools->run('kb_save_note', ['id' => (int)$rc['id'], 'content' => "v3\n"]);
 $lib->changeSettings(['mute' => '/Recent']);
@@ -2084,9 +2112,10 @@ $la->space = 0;
 // web API
 $webPort = $freePort();
 $env = ['TALIXIO_DATA_DIR' => $ld, 'TALIXIO_PROVIDER' => 'echo', 'TALIXIO_EMBEDDINGS' => 'off', 'TALIXIO_WEB_PASSWORD' => 'pw', 'PATH' => getenv('PATH'), 'TALIXIO_NOTIFY' => 'none'];
-$ws = proc_open([PHP_BINARY, '-S', "127.0.0.1:$webPort", '-t', dirname(__DIR__) . '/web/public', dirname(__DIR__) . '/web/router.php'],
-    [0 => ['file', '/dev/null', 'r'], 1 => ['file', "$dir/web2.log", 'w'], 2 => ['file', "$dir/web2.log", 'a']], $pp, null, $env);
-$waitPort($webPort);
+[$wsCmd, $wsEnv] = web_server_cmd($webPort, "$dir"); // 1.72.6: php -S, or FrankenPHP with TALIXIO_TEST_SERVER
+$ws = proc_open($wsCmd,
+    [0 => ['file', '/dev/null', 'r'], 1 => ['file', "$dir/web2.log", 'w'], 2 => ['file', "$dir/web2.log", 'a']], $pp, null, $wsEnv + $env);
+wait_web($webPort);
 $ck = "$dir/cookies2";
 $wj = fn(string $path, ?array $body = null) => json_decode($req($path, $body), true);
 $req = function (string $path, ?array $body = null, ?array $multipart = null) use ($webPort, $ck) {
@@ -2825,10 +2854,11 @@ $au->clear('login:*');
 check('totp: base32 round trip', Auth::base32Decode(Auth::base32('hello world!')) === 'hello world!' && strlen(Auth::newSecret()) === 32);
 $ad = "$dir/auth"; @mkdir($ad);
 $webPort = $freePort();
-$ws = proc_open([PHP_BINARY, '-S', "127.0.0.1:$webPort", '-t', dirname(__DIR__) . '/web/public', dirname(__DIR__) . '/web/router.php'],
+[$wsCmd, $wsEnv] = web_server_cmd($webPort, "$ad"); // 1.72.6: php -S, or FrankenPHP with TALIXIO_TEST_SERVER
+$ws = proc_open($wsCmd,
     [0 => ['file', '/dev/null', 'r'], 1 => ['file', "$ad/web.log", 'w'], 2 => ['file', "$ad/web.log", 'a']], $pp, null,
-    ['TALIXIO_DATA_DIR' => $ad, 'TALIXIO_PROVIDER' => 'echo', 'TALIXIO_EMBEDDINGS' => 'off', 'TALIXIO_WEB_PASSWORD' => 'initial-password', 'PATH' => getenv('PATH'), 'TALIXIO_NOTIFY' => 'none']);
-$waitPort($webPort);
+    $wsEnv + ['TALIXIO_DATA_DIR' => $ad, 'TALIXIO_PROVIDER' => 'echo', 'TALIXIO_EMBEDDINGS' => 'off', 'TALIXIO_WEB_PASSWORD' => 'initial-password', 'PATH' => getenv('PATH'), 'TALIXIO_NOTIFY' => 'none']);
+wait_web($webPort);
 $aj = function (string $path, ?array $body = null, string $jar = 'a', string $ip = '203.0.113.7') use ($webPort, $ad) {
     $ch = curl_init("http://127.0.0.1:$webPort$path");
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEJAR => "$ad/ck-$jar", CURLOPT_COOKIEFILE => "$ad/ck-$jar", CURLOPT_TIMEOUT => 20,
@@ -3653,10 +3683,11 @@ $sa->ws->write('USER.md', '- Name: Fred (transfer test)');
 $code = (new Transfer($sa))->create()['code'];
 putenv("TALIXIO_DATA_DIR=$dir");
 $tPort = $freePort();
-$tws = proc_open([PHP_BINARY, '-S', "127.0.0.1:$tPort", '-t', dirname(__DIR__) . '/web/public', dirname(__DIR__) . '/web/router.php'],
+[$wsCmd, $wsEnv] = web_server_cmd($tPort, "$td"); // 1.72.6: php -S, or FrankenPHP with TALIXIO_TEST_SERVER
+$tws = proc_open($wsCmd,
     [0 => ['file', '/dev/null', 'r'], 1 => ['file', "$td/web.log", 'w'], 2 => ['file', "$td/web.log", 'a']], $pp, null,
-    ['TALIXIO_DATA_DIR' => "$td/src", 'TALIXIO_PROVIDER' => 'echo', 'TALIXIO_EMBEDDINGS' => 'off', 'PATH' => getenv('PATH'), 'TALIXIO_NOTIFY' => 'none', 'TALIXIO_SECRET_KEY' => $tK1]);
-$waitPort($tPort);
+    $wsEnv + ['TALIXIO_DATA_DIR' => "$td/src", 'TALIXIO_PROVIDER' => 'echo', 'TALIXIO_EMBEDDINGS' => 'off', 'PATH' => getenv('PATH'), 'TALIXIO_NOTIFY' => 'none', 'TALIXIO_SECRET_KEY' => $tK1]);
+wait_web($tPort);
 putenv("TALIXIO_SECRET_KEY=$tK2"); \Talixio\Secrets::reset(); // here: the new server
 $quiet = fn() => null;
 $refused = function (string $src, bool $allow) use ($td, $code, $quiet) { try { Transfer::pull("$td/dst", $src, $code, false, '', $quiet, $allow); return ''; } catch (\InvalidArgumentException $e) { return $e->getMessage(); } };

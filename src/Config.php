@@ -226,7 +226,7 @@ final class Config
         $dataDir = rtrim((string)(getenv('TALIXIO_DATA_DIR') ?: 'data'), '/');
         if (!str_starts_with($dataDir, '/')) $dataDir = getcwd() . '/' . $dataDir;
         Settings::apply($dataDir); // values saved in the web app override the config file
-        $e = static fn(string $k, string $d = ''): string => ($v = getenv($k)) !== false && $v !== '' ? trim($v) : $d;
+        $e = static fn(string $k, string $d = ''): string => ($v = Env::get($k)) !== false && $v !== '' ? trim($v) : $d;
         $c = new self();
         $c->provider = strtolower($e('TALIXIO_PROVIDER', 'anthropic'));
         [$fast, $std, $deep] = self::defaultModels($c->provider); // gemini, sovereign: chosen from the models your key can use (GeminiModels, Sovereign)
@@ -493,7 +493,7 @@ final class Config
         // the model's own web search follows the provider
         $builtin = in_array($kind, ['anthropic', 'claude-code'], true);
         if ($c->search === 'builtin' && !$builtin) $c->search = $kind === 'gemini' && $c->geminiKey !== '' ? 'gemini' : 'off';
-        elseif ($c->search === 'off' && $builtin && !$c->sovereignOnly && in_array(strtolower((string)getenv('TALIXIO_SEARCH')), ['', 'auto'], true)) $c->search = 'builtin';
+        elseif ($c->search === 'off' && $builtin && !$c->sovereignOnly && in_array(strtolower((string)Env::get('TALIXIO_SEARCH')), ['', 'auto'], true)) $c->search = 'builtin';
         return $c;
     }
 
@@ -513,7 +513,7 @@ final class Config
             'sovereign' => $this->sovereignReady() ? null : 'no-key',
             'openai' => $this->openaiKey === '' && str_contains($this->openaiBaseUrl, 'api.openai.com') ? 'no-key' : null, // a local server needs none
             'claude-code' => !ClaudeLogin::installed($this) ? 'no-claude-code'
-                : ($this->claudeToken === '' && (getenv('CLAUDE_CODE_OAUTH_TOKEN') ?: '') === '' && $this->anthropicKey === '' && !is_file((getenv('HOME') ?: '') . '/.claude/.credentials.json') ? 'no-key' : null),
+                : ($this->claudeToken === '' && (Env::get('CLAUDE_CODE_OAUTH_TOKEN') ?: '') === '' && $this->anthropicKey === '' && !is_file((getenv('HOME') ?: '') . '/.claude/.credentials.json') ? 'no-key' : null),
             default => null,
         };
     }

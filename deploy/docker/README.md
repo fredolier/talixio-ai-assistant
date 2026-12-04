@@ -141,6 +141,13 @@ a certificate for each person at their first visit, and only for people that exi
   assistants run without an AppArmor profile so their sandboxes can mount (turn it off in Settings →
   Sandboxes if you don't need the shell or the browser). The Caddy and Ollama images follow their
   tags: pin them by digest in `compose.yml` if you want updates only when you choose.
+- Web server (1.72.5): the image carries PHP's built-in server (`php -S`, the default) and FrankenPHP
+  (`deploy/frankenphp/Caddyfile`, PHP 8.4 built for threads, version and digest pinned in `base.Dockerfile`).
+  `TALIXIO_WEB_SERVER=frankenphp` in the container's environment, then a restart, moves it; `php` (or no value)
+  moves it back. Same data folder, nothing to migrate. For one assistant without the stack (below), add
+  `-e TALIXIO_WEB_SERVER=frankenphp` to its `docker run`. In the stack, the fleet agent writes each assistant's
+  environment and has no switch for it yet: the admin page gets one in a later version. Still a trial: see
+  `docs/design/frankenphp.md` for what is tested and what is not.
 - Commands: `docker compose -f deploy/docker/compose.yml ps`, `docker logs -f talixio-<person>`,
   `docker exec talixio-<person> php /opt/talixio/bin/talixio doctor`.
 

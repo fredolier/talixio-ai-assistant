@@ -1,0 +1,70 @@
+# Both test suites against both web servers (docs/design/frankenphp.md, step 1; 1.72.8), inside the image built from
+# deploy/docker, as the fleet runs it. php is the default server; frankenphp is not required for merging yet (a branch
+# protection setting the owner chooses), but its failures show as a failed job like any other.
+# Read-only: no pull_request_target, a token that can only read the code, no secrets, every action pinned by commit.
+name: tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  suites:
+    name: suites (${{ matrix.server }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [php, frankenphp]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      # whisper.cpp, signal-cli and Claude Code are left out: long to build, and no test runs them for real
+      - name: Build the dependencies image
+        run: docker build -t talixio-base:ci --build-arg WITH_WHISPER=0 --build-arg WITH_SIGNAL=0 --build-arg WITH_CLAUDE_CODE=0 - < deploy/docker/base.Dockerfile
+
+      - name: Build the app image
+        run: docker build -t talixio:ci --build-arg BASE_IMAGE=talixio-base:ci .
+
+      # Playwright for the browser suite, driving the image's own Chromium; jq for the install checks that merge with it;
+      # git trusts the checkout, which belongs to the runner's user while the suites run as root (tests only, never in the app image)
+      - name: Add Playwright for the tests
+        run: |
+          docker build -t talixio-test:ci - <<'DOCKERFILE'
+          FROM talixio:ci
+          USER root
+          ENV NODE_PATH=/usr/local/lib/node_modules
+          RUN npm install -g --omit=dev playwright@1.63.0 && mkdir -p /opt/pw-browsers && ln -s /usr/bin/chromium /opt/pw-browsers/chromium \
+              && node -e "require('playwright')" && frankenphp version && php -v
+          RUN apt-get update && apt-get install -y --no-install-recommends jq && rm -rf /var/lib/apt/lists/* && jq --version \
+              && git config --system --add safe.directory /src
+          DOCKERFILE
+
+      # Ubuntu 24.04 forbids unprivileged user namespaces to programs without an AppArmor profile that allows them; the
+      # sandbox (bubblewrap) needs one. install.sh installs such a profile on a single server; this runner is thrown away.
+      - name: Allow the sandbox's user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      # The shell and local-connector tests start bubblewrap: the container gets what Fleet::spec gives an assistant whose
+      # sandbox is on (its seccomp profile, no AppArmor profile, its own /proc).
+      - name: PHP suite
+        run: >-
+          docker run --rm --user root -v "$PWD:/src" -w /src --entrypoint php
+          --security-opt seccomp=deploy/docker/seccomp-sandbox.json --security-opt apparmor=unconfined --security-opt systempaths=unconfined
+          -e TALIXIO_TEST_SERVER=${{ matrix.server }} -e TALIXIO_SLOW=1
+          talixio-test:ci tests/run.php
+
+      - name: Browser suite
+        if: ${{ !cancelled() }}
+        run: >-
+          docker run --rm --user root -v "$PWD:/src" -w /src --entrypoint node
+          -e TALIXIO_TEST_SERVER=${{ matrix.server }} -e TALIXIO_REQUIRE_BROWSER=1
+          talixio-test:ci tests/browser/run.mjs

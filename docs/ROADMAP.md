@@ -213,6 +213,62 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   old shared token works until the owner revokes it (G6).
 - Left from 1.72.3: the shared token is not revoked automatically once no machine uses it (the owner decides); a token
   is not rotated on its own (revoke and reinstall); old machine tokens are kept (revoked) in the table.
+- Done 1.72.4: FrankenPHP step 1a: saved settings in the request's memory (Env), no putenv() or umask() in src/.
+- Left from 1.72.4: FrankenPHP step 1 goes on in 1.72.5 to 1.72.7 (Caddyfile and image, test harness, systemd and
+  install.sh); the default stays php -S until the owner switches.
+- Done 1.72.5: FrankenPHP step 1b: the image carries both servers, TALIXIO_WEB_SERVER=php|frankenphp (default php),
+  deploy/frankenphp/Caddyfile, the router's static-file branch.
+- Left from 1.72.5: FrankenPHP neither run nor built here (docker run refused by the session's safety check); a switch
+  per assistant on the admin page (the fleet agent writes each container's environment); the router's headers outside
+  php -S, checked over HTTP in 1.72.6.
+- Done 1.72.6: FrankenPHP step 1c: TALIXIO_TEST_SERVER=php|frankenphp in both harnesses, tests/more/servers.php (routes and
+  headers, sessions across a restart, stream timing, forwarded headers, egress, logs, size limits); oversized posts and
+  JSON bodies get 413 instead of running out of memory.
+- Left from 1.72.6: both suites run against FrankenPHP (not run here); the SLOW checks again on both servers; the admin
+  page (AdminWeb.php) and WebDAV (Dav.php) still read a whole body into memory; Caddy's request_body caps a WebDAV PUT
+  at 510 MB where php -S does not; a switch per assistant on the admin page.
+- Done 1.72.7: FrankenPHP step 1d: the systemd unit starts deploy/talixio-web.sh; install.sh --web-server php|frankenphp,
+  checked before any restart (deploy/web-server-check.sh, deploy/frankenphp/check.php); FrankenPHP is never downloaded.
+- Left from 1.72.7: install.sh and the unit run in a clean Debian VM with each choice; the stack smoke test; how a single
+  server gets the FrankenPHP binary (the image route does not apply without Docker: the owner decides).
+- Done 1.72.8: GitHub Actions runs both suites against both servers (.github/workflows/tests.yml); the delegated Claude
+  Code session and `talixio signal` get the keys saved in the app; FrankenPHP adopted (decision recorded, step 2 waits).
+- Left from 1.72.8: the CI's first results on FrankenPHP; caching the dependencies image build in CI; the frankenphp
+  job made required (owner); step 2 once its conditions are met.
+- Done 1.72.9: the per-assistant web server switch (admin page, Actions → Web server…; fleet.json `web_server`, read by
+  Fleet::spec; php by default, the same container as before).
+- Left from 1.72.9: an assistant of the owner's run on FrankenPHP for one version (the condition for step 2).
+- Done 1.72.10: the image build skips usr-merge "diversion" lines when it looks up FrankenPHP's library packages (the
+  first CI run stopped there).
+- Done 1.72.11: the FAQ asks to compare the FrankenPHP checksums with GitHub's release page too (they come from one download).
+- Done 1.72.12: the PHP suite runs in CI with the sandbox's protections and as a single-server install; the digest test
+  no longer depends on timing.
+- Left from 1.72.12: why the rag check fails with sqlite-vec (CI shows the detail); on a fleet host with Ubuntu 24.04+,
+  `install-stack.sh` does not allow bubblewrap's user namespaces the way `install.sh` does: check whether a sandbox-on
+  assistant's sandbox starts there.
+- Done 1.72.13: local connectors and their installs run in the sandbox on usr-merged systems (Debian trixie); the rag
+  check's tie; the CI test image (git, jq); FrankenPHP speaks HTTP/1.1 only.
+- Left from 1.72.13 and 1.72.15: why the pii flow's rendered view once showed nothing in 6 s on FrankenPHP (it passed
+  in the 1.72.14 and 1.72.15 runs; the detail shows if it comes back); the per-server log check allows 3 lines and FrankenPHP still logs 3 at start and stop ("admin endpoint
+  disabled", "$HOME is empty" in the test, "exiting"): decide whether the admin page should filter them.
+- Done 1.72.14: the sandbox judges command-line files by their real path alone; the rag check names the right chunk;
+  the browser flow's route race (Playwright's unroute does not wait for a handler in flight).
+- Done 1.72.16 to 1.72.18: the FrankenPHP 200 in place of a 413 (PHP's warnings printed before the status: the
+  Caddyfile turns display_errors off from the start of each request); the agent hook fails on a 200 that names no file.
+- Done 1.72.22: every request body read whole is read up to a limit (src/Body.php, Web::jsonBody's approach): the admin
+  page 1 MB, WebDAV PROPPATCH 1 MB, a recording piece 16 MB, an agent event 16 MB, a job report 1 MB, 413 above; a
+  check report is read up to 1 MB and kept as before (its first 40,000 characters).
+- Left from 1.72.22: Caddy's request_body still caps a WebDAV PUT at 510 MB where php -S does not; the agent hook and
+  listener say nothing when an event or a report gets 413 (they go on, as on any refusal).
+- Done 1.72.23: install-stack.sh installs install.sh's bubblewrap AppArmor profile on a host that restricts user namespaces
+  (the setting is never changed; Debian untouched); the admin page tries bubblewrap once per start of a sandboxed container
+  and says on its row when the sandbox cannot start.
+- Left from 1.72.23: whether the host profile attaches to bubblewrap run inside a container started with apparmor=unconfined
+  is not tried on a real Ubuntu 24.04 host (the row's warning says if it does not); the admin warning does not yet suggest
+  the fix itself beyond running install-stack.sh.
+- Left from 1.72.24: the pii flow's intermittent "Loading…" is still open. Its timeout now lists the requests in PHP
+  (src/InFlight.php). If a run shows the server with no free thread, the owner decides: more threads (memory) or
+  FrankenPHP's max_wait_time.
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 
@@ -235,6 +291,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## To check on a real setup
 What the tests could not prove (the CHANGELOG's *Not tried* lines):
+- **Watch: the two suites run in parallel** (seen once, during 1.72.2): the browser suite failed 26 flows ("idle:
+  still waiting for api/approvals", one shard ran 1/7945 lines of app.js), then passed alone and in every parallel
+  run since. Cause not found; note it if it comes back.
 - **Phones and browsers other than Chromium:** Safari and Firefox for the 1.62.0 layout and 1.66.0 selection.
 - **Pseudonymisation at scale:** the pass on thousands of messages (1.67.0); Telegram, e-mail and Signal end to
   end.

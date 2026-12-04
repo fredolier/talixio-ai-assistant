@@ -104,5 +104,21 @@ foreach (['English' => 'working folder', 'Français' => 'dossier de travail'] as
     check("mcp cwd: the FAQ ($lang) says a connector's $w stays in its own folders (1.72.1)", str_contains($faq, '1.72.1') && str_contains($faq, $w));
 }
 
+// 1.72.13 (found by the CI run on Debian trixie): where /bin is a link to usr/bin, the sandbox makes /bin that link, and a
+// command named /bin/sh was then bound read-only on top of it: bubblewrap stopped with "Can't mount on symlink destination
+// /bin/sh", and no local connector, no connector install and no sandboxed shell command could run. A path the sandbox
+// already shows through such a link is not bound again. A path that leads into the data folder through a link is never
+// bound either (it used to be, when only how the path starts was checked).
+$ro = function (array $argv): array { $o = []; foreach ($argv as $i => $x) if ($x === '--ro-bind' && isset($argv[$i + 1])) $o[] = $argv[$i + 1]; return $o; };
+@mkdir("$data/connectors/t", 0700, true); @mkdir("$data/connectors-home/t", 0700, true);
+if (is_link('/bin') && is_file('/bin/sh')) {
+    $argv = $mcp->sandboxArgv(['/bin/sh', '-c', 'true'], "$data/connectors/t", "$data/connectors-home/t", [], false, [], 't');
+    check('mcp sandbox: /bin/sh is not bound on top of the /bin link (usr-merged systems)', !in_array('/bin/sh', $ro($argv), true) && in_array('/bin', $argv, true), json_encode($argv));
+}
+file_put_contents("$data/settings.json", '{}'); @unlink("$d/to-settings.json"); symlink("$data/settings.json", "$d/to-settings.json");
+$script = "$d/server.js"; file_put_contents($script, '');
+$argv = $mcp->sandboxArgv(['node', $script, "$d/to-settings.json"], "$data/connectors/t", "$data/connectors-home/t", [], false, [], 't');
+check('mcp sandbox: a file of the data folder reached through a link is not bound, a script outside it still is', !in_array("$d/to-settings.json", $ro($argv), true) && in_array($script, $ro($argv), true), json_encode($ro($argv)));
+
 Shell::$binaryOverride = $keepBin;
 foreach ($keep as $k => $v) $v === false ? putenv($k) : putenv("$k=$v");

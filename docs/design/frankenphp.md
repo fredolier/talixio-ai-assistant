@@ -1,6 +1,7 @@
 # Moving the web server from `php -S` to FrankenPHP (U2)
 
-Status: plan, written at 1.72.3 from a code reading. No code yet. Line numbers drift; the names do not.
+Status: plan, written at 1.72.3 from a code reading. Step 1 built in 1.72.4 to 1.72.7, with `php -S` still the default;
+FrankenPHP not yet run (see those changelog entries). Line numbers drift; the names do not.
 
 Today every assistant serves HTTP with PHP's built-in server: `php -S <bind> -t web/public web/router.php`, with
 `PHP_CLI_SERVER_WORKERS=10` forked workers and the limits passed as `-d` flags. The same command is in three places:
@@ -79,12 +80,17 @@ FrankenPHP is a PHP server built on Caddy. Its threads run PHP's embedded SAPI (
 
 ## What the owner decides or does
 
-- **Whether to start.** The gain is concurrency without forked workers, HTTP/2 and early hints, and later worker
-  mode. The cost is a second server to keep up to date (its own security releases, next to PHP's).
-- **The build route:** FrankenPHP's static binary with our extension list, or the official image's ZTS PHP. The first
-  gives one file and no system PHP to keep in step; the second is easier to patch.
+- **Whether to start.** Decided 2026-12-03: FrankenPHP is adopted, steps 1 and 2. Step 2 still waits for the
+  conditions below (the step-1 PR merged, and the owner's assistants one version on FrankenPHP with no regression and no
+  way-back used). The gain is concurrency without forked workers, HTTP/2 and early hints, and later worker mode. The
+  cost is a second server to keep up to date (its own security releases, next to PHP's).
+- **The build route:** decided 2026-12-03: the official image's ZTS PHP, pinned by digest (1.72.5). A single server
+  without Docker uses the static binary, installed by hand with its version and checksum pinned (the FAQ); the
+  installer never downloads it.
 - **Which assistants move first** in the fleet. Suggested: the owner's own, then one at a time over a week, each
   moved back if anything in the table above shows up.
 - **A test VM** for the stack and single-server smoke runs, which cannot run in this repository's CI.
+  Decided 2026-12-03: the suites run against both servers in GitHub Actions (`.github/workflows/tests.yml`, 1.72.8). The
+  owner's servers all run the Docker stack; the systemd route is secondary and untested.
 - **When step 2 happens,** and when `php -S` goes. Suggested: one minor version after the last fleet assistant moved
   with no way-back used.

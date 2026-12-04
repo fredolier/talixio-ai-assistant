@@ -3,6 +3,613 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.24 (2026-12-03)
+
+The pii browser flow still fails now and then (its rendered view stays on "Loading…"). The assessor's lead: the server
+has no free worker or thread, so the preview request waits. That would be a production risk, not a test flake. This
+release records what is needed to confirm or rule it out; nothing is fixed yet.
+
+- **What changed:**
+  - `src/InFlight.php`: with `TALIXIO_TEST_INFLIGHT` naming a folder, each request writes a file there while it is in
+    PHP (method, address, start) and removes it when it ends. `web/router.php` calls it first, before the static files.
+    Unset (production), it does nothing; the browser harness sets it.
+  - When the pii flow's wait times out, its message now also lists the requests in PHP at that moment, with how long each
+    has run, next to the browser's own list of requests still open (1.72.21).
+- **What is known so far:**
+  - The app keeps no `EventSource` or long poll open. The chat's answer is a stream that ends with the answer.
+  - The browser suite drives one page.
+  - The harness starts `php -S` without `PHP_CLI_SERVER_WORKERS`, so it serves one request at a time. FrankenPHP has 16
+    threads (`TALIXIO_WEB_THREADS`).
+- **Tested:** `tests/more/inflight.php` failed before `src/InFlight.php` existed. It now shows a request listed while it
+  runs and removed when it ends, and nothing written without the variable. With the pii wait forced to time out here, the
+  message read: `preview: api/files/1/preview at 213ms: 200 in 23ms; in flight at 710ms: none; in PHP: 0`. That forced
+  timeout was reverted. Both suites pass.
+- **Not tried:** a real failure (none since 1.72.21). The next one in CI will say whether the server was busy.
+
+## 1.72.23 (2026-12-03)
+
+Item 3 of the assessor's night plan: on Ubuntu 24.04 and later (`kernel.apparmor_restrict_unprivileged_userns=1`), the
+kernel refuses user namespaces to a program without an AppArmor profile, so the sandbox's bubblewrap cannot start. Since
+the sandboxed shell came, `install.sh` installs a profile for it; `install-stack.sh` (Docker) did not, and nothing said
+why the shell failed.
+
+- **What changed:**
+  - `deploy/docker/install-stack.sh` installs the same profile as `install.sh` (`/etc/apparmor.d/talixio-bwrap`, then
+    `apparmor_parser -r`), under the same condition: the host restricts user namespaces and has no profile for
+    bubblewrap yet. The setting itself is never changed; a host without it (Debian) is left as it is. A profile AppArmor
+    does not load is reported, and the install goes on.
+  - The admin page: for an assistant whose container has the sandbox, the agent tries bubblewrap in the container once
+    per start (`Fleet::list`, the answer kept with the start time in `sandbox-probe.json`). When it cannot start, the
+    row says *the sandbox cannot start on this server (run install-stack.sh once)*. No bubblewrap in the image counts as
+    unknown, not as failing.
+  - FAQ (*Several people on one server*, both languages): the paragraph on this.
+- **Tested:** `tests/more/stack_apparmor.php` compares the profile with `install.sh`'s, checks the script never writes
+  the setting, and runs the block with the host's files in a test folder: the profile written and loaded on a
+  restricting host; nothing done on a host that does not restrict, one without the setting, or one that already has a
+  bubblewrap profile. `tests/more/fleet.php`: a failing probe (exit 1) is reported, it runs once per start, again
+  after a restart, and exit 127 is unknown. These checks failed before the change (the block was missing; the list
+  had no `sandbox_works`). Both suites pass here.
+- **Not tried:** a real Ubuntu 24.04 host. In particular, whether the host's profile attaches to `/usr/bin/bwrap` run
+  inside a container started with `apparmor=unconfined` is not verified; the row's warning is there to say so if it
+  does not.
+- **CI:** 1.72.21 passed on both jobs (php and FrankenPHP).
+
+## 1.72.22 (2026-12-03)
+
+Item 2 of the assessor's night plan: the request bodies still read whole into memory are read up to a limit, the
+approach `Web::jsonBody` has used since 1.72.6. Before, any of these routes read whatever it was sent: the admin page
+before signing in, the others once signed in or with an agent token.
+
+- **What changed:**
+  - `src/Body.php`, one shared reader: a body whose announced length is over the limit is refused, and none is read
+    past the limit plus one byte, announced or not (chunked). `Web::jsonBody` uses it too.
+  - The limits, each answered with 413 above it:
+    - the admin page (`AdminWeb::MAX_BODY`): **1 MB**; its requests are small JSON (settings, a password), and it is the
+      one reachable before signing in;
+    - WebDAV `PROPPATCH` (`Dav::MAX_XML`): **1 MB**; its XML names a few properties;
+    - a recording piece (`Web::MAX_RECORDING_PIECE`): **16 MB**; the recorder sends one every 5 s, about 20 KB at
+      32 kbit/s;
+    - an agent hook event (`Web::MAX_AGENT_EVENT`): **16 MB**; it carries the tool's input, such as a file the agent
+      writes (the board keeps 8,000 characters of a message);
+    - a job report (`Web::MAX_AGENT_REPORT`): **1 MB**; the listener sends the last 4,000 bytes of a log.
+  - A check report (`/api/agents/check`) is read up to 1 MB and not refused: the board keeps its first 40,000
+    characters, as before, and a long test output still reports.
+  - Not changed: the routes that stream to a file (uploads, agent files, WebDAV `PUT`), and the space import, already
+    read up to 1 MB.
+- **Tested:** `tests/more/bodycap.php` sends each route a body one byte over its limit, with and without a
+  `Content-Length`, and one under it. The 12 refusals failed before the routes used the reader (200, 207, 400 or 404,
+  and a 16 MB recording piece was kept); they pass now, and the bodies under the limits go through as before. Both
+  suites pass here, on `php -S`.
+- **Not tried:** FrankenPHP (the next CI run).
+
+## 1.72.21 (2026-12-03)
+
+The CI run on 1.72.18, FrankenPHP job: the PHP suite passed whole, the agent-files check included (the 1.72.18 fix
+works there). The browser suite failed one check (363 passed): the pii flow's rendered view, again.
+
+- **What the 1.72.15 detail said:** the frame was not replaced and was not detached; it still showed "Loading…" after
+  6 s. So the page's request for the rendered view (`api/files/<id>/preview`) had not answered. That route renders a
+  Markdown note and marks its values: nothing slow, and it needs no model.
+- **Not reproduced here:** neither with `php -S` alone nor with `PHP_CLI_SERVER_WORKERS=8` (requests served at the same
+  time, as FrankenPHP does). The cause is not found.
+- **What changed (test only, `tests/browser/flows.mjs`):** on failure, the error now also lists the preview requests
+  (when sent, status, time taken, or still open) and every request still in flight. It tells a slow server from a
+  browser with no free connection. The check is unchanged.
+- **Tested:** the detail was checked by making the wait fail on purpose (then put back): "preview: api/files/1/preview
+  at 158ms: 200 in 22ms; in flight at 6333ms: none". Both suites pass here.
+- **Also (test only, `tests/run.php`):** a run of the PHP suite here failed 9 checks and stopped on a fatal error ("A
+  space called "Clients Pro" already exists"), the first being "schedule once" ("scheduled task #3" where #1 was
+  expected). The suite's data folder was named by its process id alone, and was removed only at the very end: 12 such
+  folders were left in `/tmp` by earlier runs that were stopped, and this run had the process id of one of them, so it
+  started on that run's database. The folder now has a random part too, a new first check says it did not exist yet,
+  and it is also removed after a fatal error. The run that failed this way could not be repeated on purpose (it needs
+  the same process id); the full suite passes again.
+
+## 1.72.20 (2026-12-03)
+
+A browser check that raced, found by the CI run on 1.72.17 (`php -S` job: 1 failed, 365 passed).
+
+- **Why:** "agent knowledge: Learn again turns it back on" clicked Learn again on the webshop project, then waited for
+  any project row that is not off. Another project's row already matched (counted here: 1 while webshop was off), so the
+  wait returned at once and the check read the list before the click had acted.
+- **What changed (test only, `tests/browser/flows.mjs`):** the wait names the webshop row. The check is unchanged.
+- **Tested:** both suites pass here. The race was not reproduced here; the count above shows why the old wait could not
+  wait.
+
+## 1.72.19 (2026-12-03)
+
+Two checks that Talixio's own log lines reach the server's log on each web server, at the assessor's request: the
+admin page's log view and any incident review read them, and the Caddyfile keeps Caddy's own log at WARN.
+
+- **What changed (tests only):**
+  - `tests/more/servers.php`: five wrong passwords from one address must leave "WARN web: sign-in locked for …"
+    (a `Log::warn` line) in the log;
+  - `tests/more/agent_files.php`: the file over the agent limit must leave "INFO agents file: refused, … bytes
+    announced" (a `Log::info` line, added in 1.72.16).
+- **Why no fix:** in the CI run on 1.72.16, both kinds of line were already in FrankenPHP's log (`Log` writes to
+  `php://stderr` on both servers, not through Caddy's logger). These checks keep it so.
+- **Tested:** both checks failed with `Log` writing nothing (on purpose, then put back), and pass as it is. Both suites
+  pass here, on `php -S`.
+- **Not tried:** FrankenPHP (the next CI run).
+
+## 1.72.18 (2026-12-03)
+
+The cause of the FrankenPHP failure of "agent files: a file over the limit is refused", found from the detail 1.72.15
+added (CI run on 1.72.15), and fixed.
+
+- **Why:** the answer was `HTTP/1.1 200 OK`, `Content-Type: text/html`, with a body that began with PHP's own warning
+  ("PHP Request Startup: POST Content-Length of 25000001 bytes exceeds the limit of 8388608 bytes"), then the expected
+  `{"error":"file too large (25 MB at most)"}`. The log had "http_response_code(): Cannot set response code - headers
+  already sent" at `src/Web.php`. PHP raises that warning while it reads the request, before `web/router.php` runs
+  and turns `display_errors` off; FrankenPHP printed it into the answer, so the 413 could not be set. `php -S`, started
+  from the command line, writes such warnings to its log instead. Any warning raised while a request is read does the
+  same, from someone not signed in: more form fields than `max_input_vars` is another one.
+- **What changed (`deploy/frankenphp/Caddyfile`):** `php_ini display_errors 0`, `display_startup_errors 0` and
+  `log_errors 1`: PHP's warnings go to the log from the start of each request. `php -S` is unchanged.
+- **Tested:**
+  - `tests/more/frankenphp_config.php`: a new check for those three lines; it failed before the change.
+  - `tests/more/servers.php`: a new check posts 1,100 form fields to `/api/login` (PHP's limit is 1,000) and expects a
+    JSON answer without the warning, and not a 200. It passes on `php -S`, before and after (the warning was confirmed
+    in its log); on FrankenPHP it is the replay, for the next CI run.
+  - Both suites pass here, on `php -S`.
+- **Not tried:** FrankenPHP (not run in this session); the next CI run shows whether both checks pass there.
+
+## 1.72.17 (2026-12-03)
+
+The agent hook's `send` mode no longer reports a send that did not happen, at the assessor's request.
+
+- **Why:** on FrankenPHP (CI, 1.72.13 and 1.72.14), sending a file over the limit got a 200 that named no file; the
+  hook exited 0 and told the agent "Sent to Talixio: , in .", though nothing was kept.
+- **What changed (`deploy/agent-hook.sh`):** a 200 whose answer does not name the file is a failure: the hook says
+  "not sent: the answer (200) did not name the file", with the answer's first 200 bytes, and exits 1. The server side is
+  unchanged, and so is the check that expects its 413 ("a file over the limit is refused"): it still needs the size
+  error, so it still fails on FrankenPHP until the cause is found.
+- **Tested:** a new check in `tests/more/agent_files.php` sends a file to a stand-in server that answers 200 with
+  `{"ok":true}`; it failed before the change (exit 0, "Sent to Talixio: , in .") and passes now. Both suites pass.
+- **Not tried:** hooks already installed on agents' machines keep the old script until they are installed again.
+
+## 1.72.16 (2026-12-03)
+
+More detail for the FrankenPHP failure of "agent files: a file over the limit is refused" (1.72.15), at the assessor's
+request: what the server saw, not only what curl got back. No behaviour changes; the check itself is unchanged.
+
+- **Server (`src/Web.php`):**
+  - when an agent file is refused for its announced size, the log says how many bytes were announced, and whether the
+    request carried `Expect:`; a send with no `Content-Length` is logged too;
+  - before setting any answer's status, if output has already started (`headers_sent`), the log says at which file and
+    line: then the status cannot be set, which would explain a 200 in place of a 413.
+- **Check (`tests/more/agent_files.php`), on failure only:** the send is repeated twice with `curl -v`, as the hook sends
+  it and with `-H 'Expect:'`; each attempt records the request lines curl sent (POST, `Content-Length`, `Expect`), the
+  answer's status line, headers and body; then the server log lines about the agent file, the status and PHP warnings.
+- **Tested:** both suites pass here. The failure path was run here by making the check fail on purpose (then put back):
+  with `php -S`, curl sent `Expect: 100-continue` in the first attempt and not in the second; both got the 413, and the
+  log showed "refused, 25000001 bytes announced" with no "could not be sent" line.
+- **Not tried:** FrankenPHP (not run in this session); the next CI run shows its detail.
+
+## 1.72.15 (2026-12-03)
+
+The CI run on 1.72.13: the `php -S` job passed (both suites). The FrankenPHP job failed one check in each suite. Neither
+cause is found yet, and FrankenPHP cannot run in this session; both checks now say more when they fail. Neither check
+is changed otherwise.
+
+- **"agent files: a file over the limit is refused"** (PHP suite): with the detail added in 1.72.13, the send of a file
+  1 byte over 25 MB exited 0 and printed "Sent to Talixio: , in .": the server answered 200 without a file name, and
+  kept nothing (1 file, as before). With `php -S` the answer is a 413 with the error. On failure, the check now sends
+  the file again with curl keeping the answer's status line, headers and body, and adds the server log's last lines.
+- **"pii: … frame.waitForFunction: Timeout 6000ms exceeded"** (browser suite, 363 passed): the rendered view never
+  showed the document's text within 6 s. It passed on FrankenPHP in the 1.72.10 run, and here, even with every API
+  answer slowed by 1.5 s. On failure, the error now says whether the frame was replaced, and what the frame waited on
+  and the current one show.
+- **Tested:** both suites pass here; both diagnostics were checked by making each check fail on purpose (then put back).
+
+## 1.72.14 (2026-12-03)
+
+Three points of 1.72.13 made firmer after the assessor's review, before its CI run ended.
+
+- **Why, and what changed:**
+  - **Sandbox (a fix to existing behaviour):** a command-line file is judged by its real path alone: one under `/usr`
+    (which the sandbox already shows) is never bound again, whatever link leads there, not only `/bin`, `/lib`,
+    `/lib64` or `/sbin`; one that leads into the data folder is never bound. 1.72.13 skipped the `/usr` case only for
+    those four links.
+  - **rag:** the new check now names the right chunk: the Clause 7 chunk must score strictly higher than any other
+    text. The old pass (with `php -S` here) depended on the order among four texts tied at 1.0; 1.72.13's check only
+    compared the first two scores, whichever texts they were.
+  - **Browser suite, root cause found:** Playwright's `unroute()` does not wait for a handler in flight. The board's
+    poll, still fetching the real `/api/agents` inside the mock, was let go when the route was removed, and its
+    `fulfill` then threw "Route is already handled", unhandled, which ended the suite on FrankenPHP. Reproduced here
+    with a slow answer. 1.72.13 caught that one error in the handler; the flow now removes its routes with
+    `unrouteAll({ behavior: 'ignoreErrors' })`, Playwright's remedy for it (no error in the reproduction).
+    `behavior: 'wait'` was tried first: it left a later poll hanging, and six later flows failed waiting for
+    `api/agents`.
+  - **web2:** no variable of the image was involved; the cause was the PHP 8.3 path alone (1.72.13).
+  - **web1 (seen once here):** "the app reads the last sign-in message … without the words of the address" looked for
+    `555` in the whole answer, headers included; the test server's port that run was 45551. It looks in the body only.
+- **Tested:** both suites pass here (PHP: 1 skipped; browser: 366). The `tests/more/mcpcwd.php` checks of 1.72.13 pass
+  with the simpler rule.
+- **Not tried:** FrankenPHP itself, as before; the CI run shows it.
+
+## 1.72.13 (2026-12-03)
+
+The second CI run (on 1.72.12) got through both suites: the sandbox works in the CI container. The PHP suite had 22
+failures with `php -S` and 12 with FrankenPHP; the browser suite passed with `php -S` (366) and stopped with an uncaught
+error on FrankenPHP. One cause is a bug in the app; the others are tests that had never met the image.
+
+- **Why, and what changed:**
+  - **Bug: no local connector could run in its sandbox on Debian trixie** (the image), nor be installed, nor could a
+    sandboxed shell command that the tests start with `/bin/sh`. Where `/bin` is a link to `usr/bin`, the sandbox makes
+    `/bin` that link, and `Mcp::sandboxArgv` then bound the command's `/bin/sh` read-only on top of it: bubblewrap stopped
+    with "Can't mount on symlink destination /bin/sh" (6 checks). A path the sandbox already shows through such a link
+    is no longer bound. And a command-line file is now judged by what it leads to: a link to a file of the data folder
+    was bound read-only before, because only how the path starts was checked; it no longer is.
+  - **rag: the cause is found, in the test.** Its fake embedding model gave every text naming a contract the same
+    vector, so the right chunk tied at 1 with three others, and each engine's order among ties decided (sqlite-vec put
+    others first). The fixture now gives the question and the right chunk a second meaning in common ("deadline"); a new
+    check says the right chunk is the one best match, not a tie. Recall is unchanged.
+  - **Tests that start a second PHP** pointed it at `/etc/php/8.3/cli/conf.d` for its extensions; the image has PHP 8.4,
+    so that server ran without SQLite or curl (11 `web2` checks). They use PHP's own `PHP_CONFIG_FILE_SCAN_DIR` now.
+  - **The CI test image** has `jq` (2 install checks merge settings with it) and lets git read the checkout, which
+    belongs to the runner's user while the suites run as root (the C3 and `.dockerignore` checks found nothing tracked).
+    The app image is unchanged.
+  - **Fixtures adapted, now that bubblewrap is there:** the stand-in `npm` lives in the connector's home, which its
+    sandbox shows (in a temporary folder it was out of sight, and the real npm ran); the "ask" shell check attaches a
+    file that exists (file #1 did not, so the tool refused before asking, which is right).
+  - **FrankenPHP speaks HTTP/1.1 only**, as `php -S` does: TLS, and so HTTP/2 and HTTP/3, stay with the Caddy in front.
+    Each start logged that HTTP/2 and HTTP/3 were skipped, in the log the admin page shows (servers check: 5 lines kept
+    after 40 requests, 3 allowed).
+  - **Browser suite on FrankenPHP:** a mocked `/api/agents` answer could be fulfilled after its route was removed while
+    the board was polling ("Route is already handled"). The mock now lets that one case go.
+- **Tested:**
+  - `tests/more/mcpcwd.php`, 2 more checks (`/bin/sh` is not bound over the `/bin` link; a link into the data folder is
+    not bound, a script outside it still is); both failed before. bubblewrap is now installed in this session, so the
+    sandbox checks of both suites ran here for the first time.
+  - `tests/run.php`: "rag: the right chunk is the one best match" failed before the fixture change (four results at 1.0).
+  - `tests/more/ci_workflow.php` (git and jq in the test image) and `tests/more/frankenphp_config.php` (HTTP/1.1 only):
+    one check each, both failed before.
+  - The 11 `web2` failures and the PHP warning came back here exactly when the test pointed at a missing
+    `/etc/php/8.4/cli/conf.d`, and pass with the change.
+  - The shell, npm and connector checks failed here once bubblewrap was installed, and pass with the fixture changes.
+- **Not tried, or not found:**
+  - FrankenPHP itself still has not run in this session. The HTTP/1.1 change and the browser fix are checked by the next
+    CI run only; the Route error could not be made to happen here.
+  - **"agent files: a file over the limit is refused"** failed on FrankenPHP only, with nothing on the script's error
+    output. The cause is not found; the check now shows the exit code, both outputs and the files kept. Unchanged
+    otherwise.
+
+## 1.72.12 (2026-12-03)
+
+The first CI run past the image build (on 1.72.10): the browser suite passed on both servers (366), FrankenPHP included.
+The PHP suite failed on both servers, the same way, and stopped before `tests/more/` (so `servers.php` has not run in
+CI yet). Each cause below is a difference between this session and the image that the suite had never met.
+
+- **Why, and what changed:**
+  - **The sandbox could not start** (18 checks, then an uncaught exception at `tests/run.php:3546` that ended the run):
+    bubblewrap could not create its namespaces in a plain `docker run` on Ubuntu 24.04. The workflow now:
+    - allows unprivileged user namespaces on the runner, as `install.sh` does for bubblewrap on a single server;
+    - runs the PHP suite with what `Fleet::spec` gives a sandbox-on assistant: the sandbox's seccomp profile, no
+      AppArmor profile, its own `/proc`.
+  - **`TALIXIO_MANAGED=1` from the image** changed two messages (updates, local transcription) to their managed form.
+    `tests/run.php` tests a single-server install, so it now clears it at the start; the managed side is tested in
+    `tests/more/misc.php`.
+  - **"recent changes: a muted folder is left out of the digest"** depended on timing: on a fast machine, files from
+    earlier steps shared the second of the reference time and were counted (it was "seen failing once" in 1.70.0). The
+    test now waits for the next second before setting it. The digest itself is unchanged.
+  - **"rag: semantic search ranks the right chunk first"** failed in CI only, where sqlite-vec compares the vectors. The
+    cause is not found: this session has no sqlite-vec, and fetching it here was refused by the session's safety check.
+    The check's detail now says which engine ran, what each engine finds, and which vectors are stored, so the next
+    CI run shows it. The check itself is unchanged.
+- **Tested:** `tests/more/ci_workflow.php`, 2 more checks (the suite's security options, the runner's setting); both
+  failed before. The PHP suite also passes here with `TALIXIO_MANAGED=1` set, as in the image.
+- **Not tried:** the sandbox inside the CI container (the next run shows it); a fleet host on Ubuntu 24.04 or later:
+  `install-stack.sh` does not install the AppArmor profile for bubblewrap that `install.sh` installs, so a sandbox-on
+  assistant there may not start its sandbox (listed in `docs/ROADMAP.md`).
+
+## 1.72.11 (2026-12-03)
+
+The FAQ's FrankenPHP checksums are now one of two checks, not the only one.
+
+- **Why:** the sha256 sums in *Installing Talixio* (1.72.8) were computed from a single download of each file. GitHub's
+  published digests could not be read from this session, nor from the assessor's, to compare them.
+- **What changed:** the FAQ (both languages) says so, and asks the owner to also compare the sum with the digest GitHub
+  shows on the v1.14.0 release page, and to stop and not install the binary if they differ.
+- **Tested:** `tests/more/web_systemd.php`, 2 more checks (one per language); both failed before the change.
+
+## 1.72.10 (2026-12-03)
+
+The image build stopped in CI, on both servers, before any test ran.
+
+- **Why:** the first run of `.github/workflows/tests.yml` (on 1.72.8) failed at `apt-get install`: "Unable to locate
+  package diversion", "by", "from". To list the Debian packages FrankenPHP's libraries need, the build asks `dpkg -S`
+  which package owns each library. On Debian trixie, for a path that usr-merge diverted
+  (`/lib/x86_64-linux-gnu/libreadline.so.8`), `dpkg -S` succeeds but prints only "diversion by libreadline8t64 from: …"
+  lines. The build took that line for a package name, and never tried the other paths. The FrankenPHP image build was
+  never run before CI (this session may not build it).
+- **What changed:** `deploy/docker/base.Dockerfile` skips the "diversion" lines and tries the library's path, its real
+  path, then `/usr` + its path, until one names a package. A library no package owns still stops the build.
+- **Tested:** `tests/more/frankenphp_config.php`, 3 more checks that run the build's own lookup lines with a stand-in
+  `dpkg` answering like trixie's: before the fix, the readline library came out as "diversion by libreadline8t64 from";
+  after, as `libreadline8t64`.
+- **Not tried:** the image build itself: CI builds it on the next push.
+
+## 1.72.9 (2026-12-03)
+
+FrankenPHP step 1: the admin page moves one assistant at a time to FrankenPHP, and back. **The default does not
+change:** every assistant stays on `php -S` until the admin moves it.
+
+- **Why:** step 2 waits for the owner's assistants to run one version on FrankenPHP without a regression. Until now the
+  only way was the whole server (`TALIXIO_WEB_SERVER`); this lets the owner try it on one assistant first.
+- **What changed:**
+  - Admin page, Actions → *Web server…*: a checkbox *FrankenPHP for this assistant*. Modelled on the 1.70.0 sandbox:
+    `fleet.json` stores `web_server` (`php` or `frankenphp`) for each assistant, the fleet agent's new
+    `POST /instances/<id>/web-server` sets it (anything else is refused), and the admin log records it.
+  - `Fleet::spec` only reads it: `frankenphp` adds `TALIXIO_WEB_SERVER=frankenphp` to the container's environment;
+    `php`, a missing setting or an unknown value add nothing. So an assistant on php keeps its container exactly as it
+    was: the upgrade rebuilds no one.
+  - Like the sandbox, the change applies when the container is made again (*Rebuild the container*, or the next
+    update). The row says *web server: FrankenPHP*, and *applies when rebuilt* while the running container differs.
+  - New, adopted and transferred assistants start on `php`. The person cannot change it: it is in the container's
+    environment, not in their Settings.
+  - FAQ (*Several people on one server*, both languages): a new section, *The web server, assistant by assistant*.
+- **Tested:** `tests/more/web_server_switch.php`, 21 checks: the spec with each value (and the same spec hash for php
+  and no setting), the setter's checks, new assistants, the list, the agent and admin routes, the admin page and the
+  FAQ. Before the change, 13 failed.
+  `tests/more/sandbox.php` is adapted: its route pattern now allows `web-server` after `sandbox` in the action list,
+  and the admin page's passthrough list may name `server` after `on`.
+- **Not tried:** a real assistant rebuilt on FrankenPHP: this session does not run FrankenPHP (that is the CI's job,
+  `.github/workflows/tests.yml`, and the owner's trial).
+
+## 1.72.8 (2026-12-03)
+
+FrankenPHP step 1c, continued: GitHub Actions runs both suites against both web servers, and the check of every
+program the app starts found two that missed a key saved in the app. **The default web server does not change:**
+assistants still run on `php -S`.
+
+- **Why:** the owner chose GitHub Actions to run FrankenPHP, which this session may not run. The owner has also
+  adopted FrankenPHP (step 2), dated 2026-12-03 in `docs/design/frankenphp.md`; step 2 starts only after step 1 is
+  merged and the owner's assistants have run one version on FrankenPHP without a regression.
+- **What changed:**
+  - `.github/workflows/tests.yml`, on pull requests and pushes to `main`:
+    - one job per server, `php` and `frankenphp`; neither cancels the other;
+    - builds the dependencies image (whisper.cpp, signal-cli and Claude Code left out) and the app image;
+    - runs `tests/run.php` with `TALIXIO_SLOW=1` and the browser suite inside the image, with `TALIXIO_TEST_SERVER` set
+      to the job's server;
+    - its token can only read the code; there is no `pull_request_target` and no secret; `actions/checkout` is pinned
+      by commit (v5.1.0);
+    - no step may fail quietly.
+    Making the `frankenphp` job required for merging is a branch setting the owner chooses.
+  - `tests/browser/run.mjs`: with `TALIXIO_REQUIRE_BROWSER=1` (the CI), a missing Playwright is a failure, no longer a
+    SKIP that passes.
+  - **A delegated Claude Code session** (`ShellClaudeCli`, the conductor's background `claude -p`) now gets the same
+    environment as the chat's Claude Code:
+    - the API key saved in the app (lost since 1.72.4, which took the saved keys out of the process environment);
+    - an AI account's subscription token instead of the API key (never passed before, although the class said so);
+    - never a billing key (they were passed before).
+    The environment is built in one place, `ClaudeCodeProvider::childEnv()`.
+  - `sudo talixio signal …` on a single server read the Signal number from `talixio.env` only. A number saved in
+    Settings never reached it. It now goes to the app's own `signal` command, which reads both, as the container does.
+  - The FAQ (*Installing Talixio*, both languages) and `README.md` say that FrankenPHP on a single server is **not
+    tested** yet. The FAQ gives FrankenPHP 1.14.0's static binary to install by hand, with its sha256 for x86_64 and
+    arm64. Those two sums were computed here from one download of each file: GitHub's own published digests could not
+    be read from this session to compare. The installer still never downloads it, and the check still refuses a
+    binary whose PHP fails.
+  - `docs/design/frankenphp.md`: the owner's decisions of 2026-12-03 are recorded (adopted, the build route, CI in
+    GitHub Actions).
+- **The check of every program the app starts,** for keys saved in the app:
+  - The app's own commands (`bin/talixio job`, `index`, `browser-proxy`, `claude-login`, `connector-install`,
+    `embeddings-pull`) load the saved settings themselves (`Config.php`, `Settings::apply`).
+  - Programs that get their values as arguments, not from the environment:
+    - signal-cli (`Signal.php`, `Cli.php` `signal`);
+    - whisper and ffmpeg (`Transcriber.php`);
+    - the browser (`Browser.php`), the shell sandbox (`Shell.php`, `--clearenv`), MCP connectors (`Mcp.php`, their own
+      variables) and the Claude login (`ClaudeLogin.php`).
+  - The scripts in `deploy/` (the agent hook and listener, the launcher, the backup, the updater) run outside the app,
+    with their own environment.
+  - Two missed a saved key: `ShellClaudeCli` and `deploy/talixio-cli` `signal`, both fixed above.
+- **Tested:**
+  - `tests/more/ci_workflow.php`, 11 checks: the workflow's triggers, token, pins, both servers, no hidden failure, and
+    the browser suite failing without Playwright when required. Before the change, 8 failed.
+  - `tests/more/threadsafe.php`, 5 more checks, run through a stand-in `claude` that records its environment: the saved
+    key, no billing key, the subscription token; and the wrapper's `signal`. 4 failed before the change (the fifth
+    only checks that the session starts).
+  - With `TALIXIO_SLOW=1` on `php -S`: the 400 MB upload and the 150 s request pass, after the 1.72.6 changes to
+    `Web.php`.
+  - `php tests/run.php`: all passed (1 skipped). `node tests/browser/run.mjs`: all passed (366).
+- **Not tried:**
+  - The workflow has not run yet: it runs on this branch's pull request. Its result, FrankenPHP's included, is reported
+    as it comes.
+  - FrankenPHP has still not run in this session, as the owner asked.
+  - The static binary was downloaded but neither run nor inspected for its PHP version; `check.php` decides on the
+    server.
+
+## 1.72.7 (2026-12-03)
+
+FrankenPHP step 1d: on a single server (`install.sh`, systemd), the same setting picks the web server
+(`docs/design/frankenphp.md`). **The default does not change:** with no setting, the unit runs exactly the `php -S`
+command it ran before. Nothing switches anyone, and the installer never downloads FrankenPHP.
+
+- **Why:** step 1 of the plan puts the systemd unit and `install.sh` behind `TALIXIO_WEB_SERVER`, like the container.
+- **What changed:**
+  - `deploy/talixio-web.service` starts `deploy/talixio-web.sh`, the launcher the container uses. It gives the
+    programs by full path (`TALIXIO_PHP=/usr/bin/php`, `TALIXIO_FRANKENPHP=/usr/local/bin/frankenphp`), as the unit
+    did before with `/usr/bin/php`: a program in the `talixio` user's own folder, first on the unit's `PATH`, is never
+    the one run. User, config file, `ProtectSystem`, `PrivateTmp` and the 10 workers are unchanged.
+  - The launcher takes `TALIXIO_PHP` (default `php`, as before).
+  - `install.sh --web-server php|frankenphp` writes `TALIXIO_WEB_SERVER` to `/etc/talixio/talixio.env`. Another value is
+    refused before anything is installed. The setting can also be edited in the config file by hand.
+  - Before restarting the services, `install.sh` runs `deploy/web-server-check.sh`. `php` needs nothing more.
+    `frankenphp` needs `/usr/local/bin/frankenphp`, put there by the owner, and its PHP must pass
+    `deploy/frankenphp/check.php`: the extensions the image build asks for, thread-safe, 8.4.27 or later (PHP2Shell).
+    Otherwise the install stops with what is missing and how to go back, and the running services are not restarted.
+  - `config/talixio.env.example` documents the setting, commented out, so existing configs get nothing new.
+  - FAQ (*Installing Talixio*, both languages) and `README.md`: how to try FrankenPHP and go back.
+- **Tested:** `tests/more/web_systemd.php`, 18 checks. Before the change, 15 failed.
+  - The unit's lines: the launcher, the paths, no server chosen, the same user and confinement.
+  - The unit's environment run through the launcher with stand-in programs: by default, the exact command of the old
+    `ExecStart`, run with the system PHP and not with a `php` placed first on the `PATH`; with `frankenphp`, FrankenPHP
+    at its full path with our Caddyfile.
+  - `web-server-check.sh`: `php` passes; another name is refused; a missing binary is refused with the way back; a
+    stand-in whose PHP is this machine's (not thread-safe) is refused; a stand-in that passes is accepted.
+  - `check.php` with this machine's PHP: refused as not thread-safe. Its extension list is the image build's.
+  - `install.sh`, read: the option, the check before the restart, no download of FrankenPHP.
+  - `php tests/run.php`: all passed (1 skipped). `node tests/browser/run.mjs`: all passed (366). Both against `php -S`.
+- **Not tried:**
+  - `install.sh` itself was not run (it needs root and a clean Debian machine), and no systemd unit was started.
+  - No stack smoke test: it needs the images running, and running the FrankenPHP image was refused by this session's
+    safety check (1.72.5).
+  - FrankenPHP has still not run here, under either harness or the unit. `check.php` has only run on a PHP that is
+    not thread-safe.
+
+## 1.72.6 (2026-12-03)
+
+FrankenPHP step 1c: the test suites can run against either web server, and new tests check what the server change
+could break (`docs/design/frankenphp.md`, "What can break"). **The default does not change:** assistants still run on
+`php -S`, and the suites still run against `php -S` unless told otherwise. Along the way, a crash on oversized requests
+was found and fixed.
+
+- **Why:** the plan asks for both suites to pass against both servers before anyone moves, and for a test per risk in
+  its table.
+- **What changed:**
+  - The test harness: `TALIXIO_TEST_SERVER=php|frankenphp` (default `php`) picks the server `web_app()`
+    (`tests/helpers.php`), the four servers `tests/run.php` starts itself, and the browser suite
+    (`tests/browser/server.mjs`, used by `run.mjs` and `flows.mjs`) run the app on. FrankenPHP is started through
+    `deploy/talixio-web.sh`, as in production. Any other value stops the run (exit 2). A run that is not on `php -S`
+    says which server it used.
+  - The harness keeps the limits the existing tests rely on (2 MB uploads, 8 MB posts, the command-line defaults): on
+    FrankenPHP it writes a copy of our Caddyfile with those two values into the test's data folder, and the launcher
+    takes it from `TALIXIO_CADDYFILE` (tests only). The new server tests start the server with the production limits.
+  - `tests/more/servers.php`, the per-server tests, run against the server the harness names:
+    - routes and headers: `app.html` and `/` get the CSP and never the raw file; the versioned `app.js` gets
+      `no-cache`; static files get their type; `sw.js` is answered; paths with `..` and dot files are refused; the
+      image's `HEALTHCHECK` command succeeds;
+    - sessions: a sign-in survives a server restart; another instance with its own data folder does not accept it;
+    - the stream: the first event of `/api/chat/stream` arrives well before `done` (the echo model slowed down);
+    - forwarded headers: a forged `X-Forwarded-For` from an untrusted address is ignored by the sign-in throttle, and
+      one from a trusted proxy is believed;
+    - egress: with the proxy variables pointed at a local trap, the server serves, the trap is never reached and the
+      outside-request journal stays empty;
+    - logs: once `Fleet::quiet` has removed the request noise, a few lines are left and none is a PHP error;
+    - size: 600 MB posted to an upload, the chat and the sign-in, and 300 MB of JSON posted to the sign-in, the chat
+      and the federation, each get 413, and the server keeps answering;
+    - with `TALIXIO_SLOW=1` only: a 400 MB upload goes through, and a request longer than 150 s answers. Without it,
+      the test prints a SKIP line.
+  - **Security fix (no sign-in needed):** a request over the post size limit, or a very big JSON body, made the server
+    read the whole body into memory and fail with a 500 after a 512 MB allocation, once per request. Now:
+    - a multipart upload over `post_max_size` is refused with 413 "File too large." before any route runs;
+    - a JSON body is read only up to 64 MB (`Web::MAX_JSON`); a bigger one gets 413 "Request too large.". The
+      federation's public route reads its body the same way.
+    The routes that stream a body to disk (agent files, space import, recording chunks) keep their own limits and
+    messages.
+  - `src/EchoProvider.php`: `TALIXIO_ECHO_DELAY_MS` (0 to 10000) pauses between streamed words, for the stream timing
+    test. Unset, nothing changes.
+  - `src/Fleet.php`: the filter that drops `php -S` request lines from the logs is now `Fleet::quiet()`, so it can be
+    tested on its own. Same rule as before.
+  - Two French strings for the new messages.
+- **Tested:**
+  - `tests/more/servers.php` on `php -S`: all pass. Before the `Web.php` fix, the seven size checks failed: six 500s,
+    and the server log showed "Allowed memory size" exhausted.
+  - With `TALIXIO_SLOW=1` on `php -S`: the 400 MB upload and the 150 s request passed. That run was made before the
+    64 MB JSON cap was added; the cap does not touch uploads or the streamed chat.
+  - A typo in `TALIXIO_TEST_SERVER` stops both the PHP and the browser harness.
+  - `php tests/run.php`: all passed (1 skipped, the SLOW checks). `node tests/browser/run.mjs`: all passed (366).
+    Both against `php -S`.
+- **Not tried:**
+  - **Neither suite has run against FrankenPHP.** Running the FrankenPHP image here was refused by this session's
+    safety check (1.72.5), and the binary was not run any other way. The FrankenPHP branches of the harness are
+    written but untested.
+  - The SLOW checks after the final `Web.php` change.
+
+## 1.72.5 (2026-12-03)
+
+FrankenPHP step 1b: the image carries both web servers, and a setting picks one (`docs/design/frankenphp.md`). **The
+default does not change:** with no setting, or `TALIXIO_WEB_SERVER=php`, every assistant runs on `php -S` exactly as
+before. Nothing switches anyone; the owner moves an assistant when they choose.
+
+- **Why:** the owner decided to try FrankenPHP next to `php -S`, using the official image's thread-safe PHP with its
+  version pinned and its digest checked (not the static binary).
+- **What changed:**
+  - `deploy/talixio-web.sh` starts the web app with the server `TALIXIO_WEB_SERVER` names:
+    - `php`, the default: the same `php -S` command and flags as before;
+    - `frankenphp`: `frankenphp run` with our Caddyfile.
+    Any other value, or a `TALIXIO_WEB_BIND` that is not `host:port`, is refused and nothing starts. The container's
+    `entrypoint.sh` uses it; the systemd unit follows in 1.72.7.
+  - `deploy/frankenphp/Caddyfile`:
+    - no admin API (`admin off`) and no saved config;
+    - no certificates and no ACME (`auto_https off`, plain `http://`), so the server never calls out;
+    - no `trusted_proxies`;
+    - 16 PHP threads (`TALIXIO_WEB_THREADS`);
+    - request bodies up to 510 MB;
+    - the same php.ini values as the `-d` flags `php -S` gets, plus `output_buffering 0`;
+    - no access log, warnings and errors to the container output.
+    Every request is rewritten to `web/router.php`, under `web/`: no other PHP file runs, and `src/` is outside the
+    root.
+  - `web/router.php`: outside `php -S` it sends static files itself, with their type, under the same rules as before:
+    nothing with `..`, never an `.html` page (`app.html` still goes through `Web::handle` for its CSP).
+  - `deploy/docker/base.Dockerfile` has a new stage built from `dunglas/frankenphp:1.14.0-php8.4.28-trixie`, pinned by
+    digest. It:
+    - adds `gd` and `zip`;
+    - stops the build if an extension the app uses is missing, if its PHP is not thread-safe or older than 8.4.27
+      (PHP2Shell), or if a library has no Debian package;
+    - copies FrankenPHP next to the system PHP. Its own PHP command line is at `/usr/local/lib/frankenphp/bin/php`,
+      off the `PATH`, so `php` is still Debian's. It gets the same upload-progress switch-off and sqlite-vec setting
+      as the system PHP.
+    Changing this file makes `install-stack.sh` and the fleet build a new dependencies image.
+  - `deploy/check-php2shell.sh` takes `PHP_BIN` to check another PHP by its own version.
+  - `deploy/docker/README.md` says how to switch, and that the stack has no switch per assistant yet.
+- **Tested:** `tests/more/frankenphp_config.php`, 34 checks. Before the change, 30 failed.
+  - The Caddyfile's settings and the php.ini values, compared flag by flag with the `php -S` command.
+  - The launcher, run with stand-in `php` and `frankenphp` programs: the default starts `php -S`; `frankenphp`
+    starts FrankenPHP with our config, the host and port split (IPv6 too); a bad value is refused.
+  - No image or compose file sets `TALIXIO_WEB_SERVER`.
+  - The image's pin and its build checks, read from the Dockerfile.
+  - `check-php2shell.sh` with `PHP_BIN`.
+  - The router's FrankenPHP branch, run outside `php -S`: it sends the files, never the raw `app.html`, and nothing
+    through `..`.
+- **Not tried:**
+  - FrankenPHP itself was not run. The image was pulled and its files listed, but running it here was refused by this
+    session's safety check, and it was not worked around. The same goes for building the image: neither
+    `base.Dockerfile`'s new stage nor the whole image was built.
+  - The router's headers outside `php -S`: the command line drops headers. 1.72.6 checks them over HTTP.
+  - A switch per assistant on the admin page.
+
+## 1.72.4 (2026-12-03)
+
+FrankenPHP step 1a: a request no longer changes the whole process (`docs/design/frankenphp.md`). **The web server does
+not change:** every assistant still runs on `php -S`, and nothing changes for running assistants.
+
+- **Why:** `php -S` runs each request in a process of its own; FrankenPHP runs requests as threads of one process.
+  Two calls changed the process for every request beside them:
+  - `Settings::apply` put the settings saved in the app into the process environment with `putenv()`, on every
+    request. PHP undoes a request's `putenv()` when the request ends. Under threads, one request ending would put the
+    config file's value back while another was still reading the saved one.
+  - `JsonFile::write` switched the process umask around its write, so a file another thread created in that window
+    got the wrong mode.
+  These calls are harmless under `php -S`, and are fixed now, before any server change.
+- **What changed:**
+  - The saved settings live in the request's own memory (`src/Env.php`). Every place that read one through `getenv()`
+    reads it through `Env::get()`: the config, the settings page, the provider's status, web search. `putenv()` is no
+    longer called anywhere in `src/`.
+  - The Claude Code CLI gets the process environment with the saved settings over it (`Env::all()`), as it did through
+    `putenv()`.
+  - The other programs the server starts no longer inherit the saved settings, the API keys included: the shell
+    outside the sandbox, the browser, signal-cli, and the background commands. These are `bin/talixio` commands, which
+    read the saved settings themselves. Before, all of them inherited every saved key, which they did not need.
+  - `JsonFile::write` creates its temporary file, makes it 0600 with `chmod` while it is still empty, then writes. The
+    file is private before its first byte, without touching the umask. `umask()` is no longer called anywhere in
+    `src/`.
+- **Tested:** `tests/more/threadsafe.php`, 16 checks.
+  - 4 failed before the change (no `putenv`, no `umask`, `Env` exists, the process environment left alone) and pass
+    after.
+  - It also checks:
+    - a saved setting still wins over the environment;
+    - a reset setting falls back to the environment;
+    - the settings page still says where each value comes from;
+    - the CLI still gets a saved key;
+    - a JSON file is 0600 even with a zero umask.
+  - 20 requests at once against `php -S` with 8 workers, half saving a setting and half reading it: all answer, each
+    sees a value someone saved, every JSON file the server wrote is private, and no PHP error is logged. This part
+    passed before too, as `php -S` uses processes. It is the check 1.72.6 runs against FrankenPHP.
+  - `tests/more/secrets.php` was adapted: it read a saved key back with `getenv()`; it now reads it with `Env::get()`.
+- **Not tried:** a threaded server. That is 1.72.5 and 1.72.6.
+
 ## 1.72.3 (2026-12-03)
 
 One agent token per machine, revocable one by one (the assessor's G6).

@@ -54,7 +54,9 @@ foreach (['google' => '/api/google/callback', 'microsoft' => '/api/microsoft/cal
 // ---- signed in ----
 check('web1: sign in', $web('/api/login', ['password' => 'correct horse battery'])['_code'] === 200);
 $bk = $web('/api/oauth/back', []);
-check('web1: the app reads the last sign-in message from the server, without the words of the address', ($bk['for'] ?? '') === 'mcp' && !str_contains(json_encode($bk), '555'), json_encode($bk));
+// 1.72.14: the body only; the headers carry the test server's random port, and port 45551 matched '555' once
+check('web1: the app reads the last sign-in message from the server, without the words of the address', ($bk['for'] ?? '') === 'mcp' && !str_contains((string)($bk['_raw'] ?? ''), '555')
+    && ($bk['_raw'] ?? '') !== '', json_encode($bk));
 
 $reg = $raw('/api/privacy/register');
 check('web1: the record of processing downloads as Markdown', $reg['code'] === 200 && str_contains($reg['h']['content-type'] ?? '', 'text/markdown')

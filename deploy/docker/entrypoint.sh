@@ -5,10 +5,8 @@ set -u
 mkdir -p "$HOME" "$TALIXIO_DATA_DIR"
 cd "$TALIXIO_DATA_DIR"
 
-web() {
-  exec php -d variables_order=EGPCS -d upload_max_filesize=500M -d post_max_size=510M -d memory_limit=512M -d session.upload_progress.enabled=0 -d max_execution_time=0 \
-    -S "$TALIXIO_WEB_BIND" -t /opt/talixio/web/public /opt/talixio/web/router.php
-}
+# TALIXIO_WEB_SERVER=php (the default) or frankenphp: see deploy/talixio-web.sh
+web() { TALIXIO_ROOT=/opt/talixio exec sh /opt/talixio/deploy/talixio-web.sh; }
 worker() { exec php /opt/talixio/bin/talixio worker; }
 
 [ $# -gt 0 ] && exec php /opt/talixio/bin/talixio "$@"   # a one-off command, e.g. doctor

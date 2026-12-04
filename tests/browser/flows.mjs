@@ -1087,7 +1087,8 @@ const flows = {
     const wp = k.projects.find(p => p.title === 'webshop');
     check('agent knowledge: Stop learning turns it off and forgets what was learned', wp && wp.exclude === true && !k.decisions.some(d => d.project === wp.key), JSON.stringify(wp));
     await page.click('#ab-know .ab-kproj:has-text("webshop") [data-kact=exclude]');
-    await page.waitForSelector('#ab-know .ab-kproj:not(.off)', { timeout: 6000 });
+    // 1.72.20: the webshop row itself (any other project's row is not off either: the wait returned before the click had acted)
+    await page.waitForSelector('#ab-know .ab-kproj:not(.off):has-text("webshop")', { timeout: 6000 });
     check('agent knowledge: Learn again turns it back on', (await api(page, 'api/agents/knowledge')).projects.find(p => p.title === 'webshop')?.exclude === false);
     await page.click('#ab-know-btn');
   },
@@ -1420,7 +1421,11 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
       await page.click('#ab-goal-list [data-gact=send]');
       await until(() => sent, 2000, 50);
       check('agent goal: Send and go on sends your words', sent?.text === 'Keep it, and simplify it.', JSON.stringify(sent));
-      await page.unroute('**/api/agents'); await page.unroute('**/api/agents/goals/77/send');
+      // 1.72.13: unroute() does not wait for a handler in flight: the board's poll, still in r.fetch(), was let go by the
+      // browser and its fulfill then threw "Route is already handled" (FrankenPHP in CI; reproduced with a slow answer).
+      // These are the page's only routes here. 'ignoreErrors' is Playwright's own remedy for it: the poll in flight goes on
+      // to the server, and its handler's late fulfill is ignored ('wait' left a later poll hanging in the next flows).
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
       await page.evaluate(() => { AB.rev = -1; return abRefresh(); });
     } finally { lis.kill(); await postj('api/pilot', { analyse: was.analyse !== false, enabled: !!was.enabled }); }
   },
@@ -1627,6 +1632,20 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     await page.click('#pii-letters [data-l=""]');
     check('pii: Settings → Security links to the masked values', await page.evaluate(() => document.querySelector('#set-pii-link')?.getAttribute('href') === '#privacy/masked'));
     await go(page, 'library');
+    // 1.72.21: the rendered view stayed on "Loading…" for 6 s on FrankenPHP (CI on 1.72.13 and 1.72.18): on failure, the
+    // error lists the preview requests (status, time taken) and every request still in flight, slow server or no free
+    // connection in the browser
+    const reqs = new Map(); const t0 = Date.now();
+    const onReq = r => reqs.set(r, { url: r.url().replace(/^https?:\/\/[^/]+\//, ''), at: Date.now() - t0 });
+    const onEnd = async r => { const x = reqs.get(r); if (!x) return; x.ms = Date.now() - t0 - x.at; x.status = r.failure() ? 'failed: ' + r.failure().errorText : (await r.response())?.status(); };
+    page.on('request', onReq); page.on('requestfinished', onEnd); page.on('requestfailed', onEnd);
+    const traffic = () => { const all = [...reqs.values()];
+      const pv = all.filter(x => /\/preview\b/.test(x.url)).map(x => `${x.url} at ${x.at}ms: ${x.ms === undefined ? 'still open' : x.status + ' in ' + x.ms + 'ms'}`);
+      const open = all.filter(x => x.ms === undefined).map(x => `${x.url} (since ${x.at}ms)`);
+      // 1.72.24: and the requests in PHP on the server at that moment (src/InFlight.php): a server with no free worker or thread
+      const dir = process.env.TALIXIO_TEST_INFLIGHT; const now = Date.now();
+      const php = dir && existsSync(dir) ? readdirSync(dir).map(f => { try { const [m, u, at] = readFileSync(join(dir, f), 'utf8').split(' '); return `${m} ${u} for ${now - Number(at)}ms`; } catch { return null; } }).filter(Boolean) : null;
+      return `preview: ${pv.join(', ') || 'none sent'}; in flight at ${Date.now() - t0}ms: ${open.join(', ') || 'none'}; in PHP: ${php === null ? 'not recorded' : php.length + (php.length ? ' (' + php.join(', ') + ')' : '')}`; };
     await page.evaluate(id => openFile(id), id);
     await page.waitForSelector('#viewer-pii', { timeout: 10000 });
     await page.evaluate(() => { document.querySelector('#viewer-pii').open = true; });
@@ -1637,8 +1656,17 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     const seen = await page.textContent('#pii-model-text');
     check('pii: "As the model sees it" shows markers instead of the name and the address', /PERSON_\d+/.test(seen) && !seen.includes('Quillard') && !seen.includes('bq.flow@'));
     // 1.66.0: "Mask the selection" from the rendered view (a sandboxed frame: its one allowed script says what is selected)
+    await page.evaluate(() => { window.__tlxFrame = document.querySelector('#viewer-frame'); });
     const frame = await (await page.$('#viewer-frame')).contentFrame();
-    await frame.waitForFunction(() => document.body.textContent.includes('demain'), null, { timeout: 6000 });
+    // 1.72.14: this wait timed out once on FrankenPHP in CI (passed in 1.72.10, not reproduced here, even with the API
+    // slowed by 1.5 s); the error now says whether the frame was replaced and what each one shows
+    await frame.waitForFunction(() => document.body.textContent.includes('demain'), null, { timeout: 6000 }).catch(async e => {
+      const same = await page.evaluate(() => window.__tlxFrame === document.querySelector('#viewer-frame'));
+      const body = f => f ? f.evaluate(() => document.body?.textContent || '(no body)').then(x => x.slice(0, 120), x => String(x).split('\n')[0]) : '(none)';
+      const now = await (await page.$('#viewer-frame'))?.contentFrame();
+      throw new Error(`${e.message.split('\n')[0]} [same frame element: ${same}; detached: ${frame.isDetached()}; it shows: ${await body(frame)}; the frame now shows: ${await body(now)}; ${traffic()}]`);
+    });
+    page.off('request', onReq); page.off('requestfinished', onEnd); page.off('requestfailed', onEnd);
     const at = await frame.evaluate(() => { let n; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       while ((n = w.nextNode())) { const i = n.data.indexOf('demain'); if (i >= 0) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 6); const b = r.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; } } });
     const fb = await (await page.$('#viewer-frame')).boundingBox();
@@ -1710,8 +1738,8 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     const free = () => new Promise(r => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
     const data = mkdtempSync(join(tmpdir(), 'talixio-base-')); mkdirSync(join(data, 'store'));
     const port = await free(), front = await free();
-    const php = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', join(root, 'web/public'), join(root, 'web/router.php')],
-      { env: { ...process.env, TALIXIO_BASE_PATH: 'fred-work', TALIXIO_DATA_DIR: data, TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw', TALIXIO_NOTIFY: 'none', TALIXIO_STORE: join(data, 'store') }, stdio: 'ignore' });
+    const { startWeb } = await import('./server.mjs');
+    const php = startWeb(root, port, data, { ...process.env, TALIXIO_BASE_PATH: 'fred-work', TALIXIO_DATA_DIR: data, TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw', TALIXIO_NOTIFY: 'none', TALIXIO_STORE: join(data, 'store') });
     // like Caddy: /fred-work/... goes to the assistant without its prefix, anything else is the bare domain
     const proxy = http.createServer((req, res) => {
       if (!req.url.startsWith('/fred-work/')) { res.writeHead(404, { 'Content-Type': 'text/html' }); return res.end('<p id="bare">Open the address you were given.</p>'); }

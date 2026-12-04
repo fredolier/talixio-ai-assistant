@@ -3,6 +3,8 @@
 #   sudo ./install.sh                         first install, or update after `git pull`
 #   sudo ./install.sh --domain bot.example.com   also set up HTTPS with Caddy (DNS must point here)
 #   sudo ./install.sh --bind 10.0.0.5:8080      listen on this address (when another machine runs your reverse proxy)
+#   sudo ./install.sh --web-server frankenphp   the web server: php (php -S, the default) or frankenphp (the binary at
+#                                             /usr/local/bin/frankenphp, put there by you; nothing is downloaded)
 #   sudo ./install.sh --with-claude-code      also install the Claude Code CLI (use a Claude Pro/Max plan)
 #   sudo ./install.sh --with-signal           also install signal-cli (Signal channel)
 #   sudo ./install.sh --with-browser          also install Chromium/Chrome (headless browser tools)
@@ -17,11 +19,12 @@ set -euo pipefail
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
 ORIG_ARGS="$(printf '%q ' "$@")"   # remembered for updates from the web app
 
-DOMAIN="" ; WITH_CLAUDE=0 ; WITH_SIGNAL=0 ; WITH_BROWSER=0 ; WITH_OLLAMA="" ; BIND_ARG="" ; WITH_SHELL=0 ; WITH_NODE=0 ; WITH_OFFICE=0 ; WITH_WHISPER=0
+DOMAIN="" ; WEB_SERVER_ARG="" ; WITH_CLAUDE=0 ; WITH_SIGNAL=0 ; WITH_BROWSER=0 ; WITH_OLLAMA="" ; BIND_ARG="" ; WITH_SHELL=0 ; WITH_NODE=0 ; WITH_OFFICE=0 ; WITH_WHISPER=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --domain) DOMAIN="${2:?--domain needs a value}"; shift 2 ;;
     --bind) BIND_ARG="${2:?--bind needs host:port}"; shift 2 ;;
+    --web-server) WEB_SERVER_ARG="${2:?--web-server needs php or frankenphp}"; shift 2 ;;
     --with-claude-code) WITH_CLAUDE=1; shift ;;
     --with-signal) WITH_SIGNAL=1; shift ;;
     --with-browser) WITH_BROWSER=1; shift ;;
@@ -31,7 +34,7 @@ while [ $# -gt 0 ]; do
     --with-whisper) WITH_WHISPER=1; shift ;;
     --with-ollama) WITH_OLLAMA=native; shift ;;
     --with-ollama=*) WITH_OLLAMA="${1#*=}"; shift ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -40,6 +43,7 @@ SRC="$(cd "$(dirname "$0")" && pwd)"
 APP=/opt/talixio DATA=/var/lib/talixio ETC=/etc/talixio ENV=/etc/talixio/talixio.env
 [ -n "$DOMAIN" ] && [ -n "$BIND_ARG" ] && { echo "use either --domain (Caddy on this VM) or --bind (proxy elsewhere), not both" >&2; exit 2; }
 say() { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
+case "$WEB_SERVER_ARG" in ''|php|frankenphp) ;; *) echo "--web-server must be php or frankenphp, not '$WEB_SERVER_ARG'" >&2; exit 2 ;; esac
 
 say "Installing system packages"
 export DEBIAN_FRONTEND=noninteractive
@@ -98,6 +102,9 @@ while IFS= read -r line; do
   case "$line" in [A-Z]*=*) grep -q "^$key=" "$ENV" || { echo "$line" >> "$ENV"; echo "    added new setting $key"; } ;; esac
 done < "$SRC/config/talixio.env.example"
 [ -n "$BIND_ARG" ] && sed -i "s|^TALIXIO_WEB_BIND=.*|TALIXIO_WEB_BIND=$BIND_ARG|" "$ENV"
+if [ -n "$WEB_SERVER_ARG" ]; then # the web server (1.72.7): a line of its own, replaced if there, added if not
+  sed -i '/^TALIXIO_WEB_SERVER=/d' "$ENV"; echo "TALIXIO_WEB_SERVER=$WEB_SERVER_ARG" >> "$ENV"
+fi
 chown root:talixio "$ENV"; chmod 640 "$ENV"
 # the key that encrypts the saved secrets (API keys, passwords, sign-in tokens), kept out of the data folder: a copy of
 # $DATA alone (a backup, a disk) does not give them. Back it up separately. Made once, never replaced.
@@ -249,6 +256,9 @@ if [ -n "$WITH_OLLAMA" ]; then
 fi
 
 say "Installing services"
+# the web server the config names, checked before anything restarts: frankenphp needs its binary and a thread-safe PHP
+WEB_SERVER="$(grep -E '^TALIXIO_WEB_SERVER=' "$ENV" | tail -n 1 | cut -d= -f2- || true)"
+TALIXIO_ROOT="$APP" sh "$APP/deploy/web-server-check.sh" "${WEB_SERVER:-php}" /usr/local/bin/frankenphp
 install -m 644 "$APP/deploy/talixio-worker.service" "$APP/deploy/talixio-web.service" /etc/systemd/system/
 install -m 644 "$APP/deploy/talixio-update.service" "$APP/deploy/talixio-update.path" "$APP/deploy/talixio-update.timer" /etc/systemd/system/
 systemctl daemon-reload

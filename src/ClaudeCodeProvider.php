@@ -113,13 +113,18 @@ final class ClaudeCodeProvider implements Provider
      * The CLI's environment: as this server's, or with another subscription's token (an AI account), which the CLI uses
      * instead of its saved login; an API key would win over it, so none is passed then.
      */
-    public function env(): ?array
+    public function env(): ?array { return self::childEnv($this->token); }
+
+    /** The environment a Claude Code CLI gets, here and in a delegated session (ShellClaudeCli): the keys saved in the app
+     *  too (1.72.4: they are no longer in the process environment), never a billing key, and an AI account's subscription
+     *  token instead of the API key. */
+    public static function childEnv(string $token): array
     {
-        $env = getenv();
+        $env = Env::all();
         unset($env['ANTHROPIC_ADMIN_KEY'], $env['OPENAI_ADMIN_KEY']); // billing keys stay with the server
-        if ($this->token === '') return $env;
+        if ($token === '') return $env;
         unset($env['ANTHROPIC_API_KEY'], $env['ANTHROPIC_AUTH_TOKEN']);
-        $env['CLAUDE_CODE_OAUTH_TOKEN'] = $this->token;
+        $env['CLAUDE_CODE_OAUTH_TOKEN'] = $token;
         return $env;
     }
 

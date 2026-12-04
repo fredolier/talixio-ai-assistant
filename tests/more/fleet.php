@@ -258,6 +258,23 @@ $rules([['GET', '#^/containers/talixio-alice/logs#', 200, 'raw' => "2026-10-14T0
 $ls = array_column($f->list(), null, 'id');
 check('fleet: list shows state, memory in use and the last visit (not health checks)', $ls['alice']['state'] === 'running' && $ls['alice']['mem_used_mb'] === 200 && $ls['alice']['health'] === 'healthy'
     && $ls['alice']['restarts'] === 1 && $ls['alice']['check_ms'] === 50 && $ls['alice']['last_activity'] === strtotime('2026-10-14T07:00:00Z') && $ls['dave']['state'] === 'missing' && $ls['dave']['mem_used_mb'] === null, json_encode($ls));
+// 1.72.23 (night plan, item 3): an assistant whose container has the sandbox is asked once per start whether bubblewrap can
+// make its sandbox (a host that restricts user namespaces without the AppArmor profile refuses it); the admin page says so
+$sbx = $running; $sbx['HostConfig']['SecurityOpt'] = ['no-new-privileges', 'apparmor=unconfined'];
+$probeRules = fn(array $alice, int $exit) => $rules([['GET', '#^/containers/talixio-alice/json#', 200, $alice], ['GET', '#^/containers/talixio-dave/json#', 200, $running],
+    ['POST', '#^/containers/talixio-alice/exec#', 201, ['Id' => 'eprobe'], 'body' => '#bwrap#'], ['POST', '#^/exec/eprobe/start#', 200, 'frames' => [$exit ? 'bwrap: setting up uid map: Permission denied' : '']],
+    ['GET', '#^/exec/eprobe/json#', 200, ['ExitCode' => $exit]]]);
+$probes = fn() => count(array_filter(array_map('json_decode', file($logF)), fn($x) => $x->p === '/containers/talixio-alice/exec' && str_contains($x->b, 'bwrap')));
+file_put_contents($logF, ''); $probeRules($sbx, 1);
+$ls = array_column($f->list(), null, 'id');
+check('fleet: a sandbox that cannot start is reported (bubblewrap tried in the container)', $ls['alice']['sandbox_works'] === false && $ls['dave']['sandbox_works'] === null && $probes() === 1, json_encode([$ls['alice']['sandbox_works'] ?? 'absent', $probes()]));
+$f->list();
+check('fleet: and tried once per start of the container, not at each look at the list', $probes() === 1, (string)$probes());
+$sbx2 = $sbx; $sbx2['State']['StartedAt'] = '2026-10-14T10:00:00.000Z'; $probeRules($sbx2, 0);
+check('fleet: tried again after a restart; one that starts is reported so', array_column($f->list(), null, 'id')['alice']['sandbox_works'] === true && $probes() === 2, (string)$probes());
+$sbx3 = $sbx; $sbx3['State']['StartedAt'] = '2026-10-14T11:00:00.000Z'; $probeRules($sbx3, 127);
+check('fleet: no bubblewrap in the image is "unknown", not "cannot start"', array_column($f->list(), null, 'id')['alice']['sandbox_works'] === null);
+
 $rules([['GET', '#^/system/df#', 200, ['LayersSize' => 3e9, 'Volumes' => [['Name' => 'talixio-alice', 'UsageData' => ['Size' => 50 * 1048576]], ['Name' => 'other', 'UsageData' => ['Size' => -1]]],
     'BuildCache' => [['Size' => 2.5e9]]]], ['GET', '#^/info#', 200, ['NCPU' => 4, 'OperatingSystem' => 'Debian GNU/Linux 12', 'KernelVersion' => '6.1', 'ServerVersion' => '27.0']],
     ['POST', '#^/containers/talixio-ollama/exec#', 201, ['Id' => 'eoll']], ['POST', '#^/exec/eoll/start#', 200, 'frames' => ["NAME                    ID           SIZE      MODIFIED\nqwen3-embedding:0.6b    abc123    639 MB    2 days ago\n"]],

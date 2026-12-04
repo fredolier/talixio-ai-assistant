@@ -30,8 +30,16 @@ final class JsonFile
         $tmp = $path . '.tmp-' . bin2hex(random_bytes(4));
         try {
             if (self::$failHook) (self::$failHook)($path);
-            $um = umask(0077); // 1.67.4: private from its first byte, not only after the chmod below
-            try { $n = @file_put_contents($tmp, $json); } finally { umask($um); }
+            // 1.67.4: private from its first byte. 1.72.4: made so with chmod on the empty file, before any byte is written,
+            // no longer by switching the umask, which a threaded server shares between requests (docs/design/frankenphp.md)
+            $fh = @fopen($tmp, 'x');
+            if (!$fh) throw new \RuntimeException('could not write ' . basename($path));
+            $n = false;
+            try {
+                if (!@chmod($tmp, 0600)) throw new \RuntimeException('could not protect ' . basename($path));
+                $n = @fwrite($fh, $json);
+                if ($n === strlen($json) && !@fflush($fh)) $n = false;
+            } finally { fclose($fh); }
             if ($n !== strlen($json)) throw new \RuntimeException('could not write ' . basename($path) . ' (disk full?)');
             @chmod($tmp, $mode);
             if (!@rename($tmp, $path)) throw new \RuntimeException('could not replace ' . basename($path));

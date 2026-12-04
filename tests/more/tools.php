@@ -431,7 +431,11 @@ $sapp->cfg->approvalWaitSeconds = 0;
 $sx = fn(string $n, array $a = []) => $sapp->tools->execute($n, $a);
 if (\Talixio\Shell::binary()) {
     check('shell: an empty command', $sx('shell_run', ['command' => '  ']) === 'error: empty command');
-    check('shell: "ask" mode waits for the user', str_starts_with($sx('shell_run', ['command' => 'ls', 'files' => [1]]), 'error: the user did not approve this command'));
+    // 1.72.13: the file is saved first; file #1 did not exist in this assistant, so the tool refused before asking ("error: no file 1"),
+    // which the CI run showed once bubblewrap was there (the check runs only with it)
+    $sf = $sapp->files()->save(tap_tmp('shell input'), 'input.txt', 'text/plain', '/Inbox');
+    $r = $sx('shell_run', ['command' => 'ls', 'files' => [$sf]]);
+    check('shell: "ask" mode waits for the user', str_starts_with($r, 'error: the user did not approve this command'), $r);
     App::$inWorker = true;
     check('shell: "ask" mode cannot wait in the worker', str_contains($sx('shell_run', ['command' => 'ls']), "can't be awaited here"));
     check('scripts: saving cannot wait in the worker', str_contains($sx('script_save', ['name' => 'Add', 'description' => 'd', 'code' => 'print(1)']), 'Run the code with shell_run instead'));

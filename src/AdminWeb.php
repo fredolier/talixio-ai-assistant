@@ -10,6 +10,9 @@ namespace Talixio;
  */
 final class AdminWeb
 {
+    /** 1.72.22: the admin page's requests are small JSON (settings, a password): read up to 1 MB (Body::read) */
+    public const MAX_BODY = 1 << 20;
+
     private string $file;
 
     public function __construct(private string $dir, private string $agentUrl, private string $agentToken)
@@ -173,7 +176,7 @@ final class AdminWeb
         $this->startSession();
         try {
             if ($method === 'POST' && ($_SERVER['HTTP_X_TALIXIO'] ?? '') !== '1') $this->fail(403, 'missing request header');
-            $b = json_decode((string)file_get_contents('php://input'), true) ?: [];
+            $b = json_decode(Body::read(self::MAX_BODY) ?? $this->fail(413, 'Request too large.'), true) ?: [];
             $ip = Auth::clientIp();
             $configured = !empty($c['password_hash']);
             // ----- first visit: setup -----
@@ -269,14 +272,15 @@ final class AdminWeb
             $this->json($r);
             return;
         }
-        if (preg_match('#^/api/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|rename|remove|sandbox)$#', $path, $mm) && $m === 'POST') {
+        if (preg_match('#^/api/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|rename|remove|sandbox|web-server)$#', $path, $mm) && $m === 'POST') {
             [, $id, $act] = $mm;
             if ($act === 'remove' && ($b['confirm'] ?? '') !== $id) $this->fail(400, "Type the identifier ($id) to confirm.");
-            $r = $this->agent('POST', "/instances/$id/$act", array_intersect_key($b, array_flip(['memory_mb', 'cpus', 'delete_data', 'all', 'links', 'name', 'email', 'on'])), 1000);
+            $r = $this->agent('POST', "/instances/$id/$act", array_intersect_key($b, array_flip(['memory_mb', 'cpus', 'delete_data', 'all', 'links', 'name', 'email', 'on', 'server'])), 1000);
             $this->audit("instance $act", ['id' => $id] + ($act === 'remove' ? ['delete_data' => !empty($b['delete_data'])] : []) + ($act === 'limits' ? array_intersect_key($b, array_flip(['memory_mb', 'cpus'])) : [])
                 + ($act === 'rename' ? ['name' => mb_substr(trim((string)($b['name'] ?? '')), 0, 80)] : [])
                 + ($act === 'links' ? ['links' => array_values(array_map('strval', (array)($b['links'] ?? [])))] : [])
-                + ($act === 'sandbox' ? ['on' => !empty($b['on'])] : []));
+                + ($act === 'sandbox' ? ['on' => !empty($b['on'])] : [])
+                + ($act === 'web-server' ? ['server' => mb_substr((string)($b['server'] ?? ''), 0, 20)] : []));
             $this->json($r);
             return;
         }

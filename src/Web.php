@@ -9,6 +9,12 @@ final class Web
 
     public function handle(string $method, string $path): void
     {
+        // 1.72.6: a multipart form (an upload) over post_max_size is refused with what happened. PHP leaves such a body unparsed, and
+        // it was then read whole as JSON: a 500 after a 512 MB allocation, per request, with no sign-in needed. JSON bodies
+        // have their own limit (jsonBody), and the routes that stream a body to disk theirs. FrankenPHP's Caddy refuses
+        // anything over 510 MB before PHP runs (request_body max_size).
+        if ($method === 'POST' && preg_match('#^multipart/form-data#i', (string)($_SERVER['CONTENT_TYPE'] ?? ''))
+            && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > self::iniBytes((string)ini_get('post_max_size'))) $this->fail(413, 'File too large.');
         if ($path === '/sw.js') { $this->serviceWorker(); return; }
         if ($method === 'PROPFIND' && $path === '/') { http_response_code(207); header('Content-Type: application/xml; charset=utf-8'); echo str_replace('<d:href>/</d:href>', '<d:href>' . htmlspecialchars(Config::basePath() . '/', ENT_XML1) . '</d:href>', Fleet::DAV_ROOT); return; } // Windows looks at the folder above /dav/ too
         if ($method === 'OPTIONS' && $path === '/') { header('DAV: 1, 2'); header('MS-Author-Via: DAV'); header('Allow: OPTIONS, GET, HEAD, POST'); header('Content-Length: 0'); return; } // Windows asks the root before /dav/
@@ -54,7 +60,8 @@ final class Web
             if ($method === 'POST' && ($_SERVER['HTTP_X_TALIXIO'] ?? '') !== '1') $this->fail(403, 'missing request header');
             $package = $path === '/api/spaces/import' && $method === 'POST'; // a .zip, read as a stream below
             $piece = $method === 'POST' && preg_match('#^/api/recordings/([a-f0-9]{16})/chunk$#', $path, $rm); // audio, not JSON
-            $body = $package || $piece ? [] : (json_decode((string)file_get_contents('php://input'), true) ?: []);
+            $form = str_starts_with(strtolower((string)($_SERVER['CONTENT_TYPE'] ?? '')), 'multipart/form-data'); // parsed by PHP into $_POST and $_FILES
+            $body = $package || $piece || $form ? [] : $this->jsonBody();
             if ($path === '/api/login' && $method === 'POST') { $this->login((string)($body['password'] ?? ''), (string)($body['code'] ?? '')); return; }
             if (empty($_SESSION['ok']) || ($_SESSION['gen'] ?? '') !== $this->auth()->generation()) {
                 if (session_status() === PHP_SESSION_ACTIVE && !$_SESSION) session_destroy(); // an unknown or empty one: no file left
@@ -1044,7 +1051,7 @@ final class Web
     {
         $c = $app->cfg;
         return $this->withPrices(['services' => Sovereign::catalog(), 'service' => $c->sovereign, 'has_key' => $c->sovereignKey !== '',
-            'url' => getenv('TALIXIO_SOVEREIGN_URL') ?: '', 'active' => $c->provider === 'sovereign', 'only' => $c->sovereignOnly, 'locked' => in_array('TALIXIO_SOVEREIGN_ONLY', Settings::locked(), true),
+            'url' => Env::get('TALIXIO_SOVEREIGN_URL') ?: '', 'active' => $c->provider === 'sovereign', 'only' => $c->sovereignOnly, 'locked' => in_array('TALIXIO_SOVEREIGN_ONLY', Settings::locked(), true),
             'tiers' => $c->provider === 'sovereign' ? array_map(fn(Tier $t) => $t->model, $c->tiers) : [], 'outside' => Sovereign::outside($app),
             'on_server' => array_keys(array_filter(['embeddings' => $c->embeddings === 'ollama', 'transcribe' => $c->transcribe === 'local']))]);
     }
@@ -1317,7 +1324,7 @@ final class Web
     /** POST /api/recordings/<id>/chunk?seq=n: one piece of a recording being made, the raw audio as the body. */
     private function recordingPiece(string $id): array
     {
-        $data = (string)file_get_contents('php://input');
+        $data = Body::read(self::MAX_RECORDING_PIECE) ?? $this->fail(413, 'Request too large.');
         if ($data === '' || !isset($_GET['seq'])) $this->fail(400, I18n::t($this->app, 'An empty piece of recording.'));
         try { return $this->app->recordings()->chunk($id, (int)$_GET['seq'], $data); }
         catch (\DomainException $e) { $this->fail(404, I18n::t($this->app, $e->getMessage())); }
@@ -1784,6 +1791,30 @@ final class Web
         session_start();
     }
 
+    /** 1.72.6: a JSON request's body, read only up to MAX_JSON: a bigger one is refused before it fills the memory (a 400 MB
+     *  body under post_max_size was read whole by anyone, signed in or not, and the request died out of memory). */
+    public const MAX_JSON = 64 << 20;
+    /** 1.72.22: the bodies read whole (Body::read): a recording piece is about 20 KB (5 s at 32 kbit/s); an agent hook event
+     * carries the tool's input (a file the agent writes); a job report is the last 4,000 bytes of a log, a check's output
+     * is kept up to 40,000 characters (the rest is not read) */
+    public const MAX_RECORDING_PIECE = 16 << 20;
+    public const MAX_AGENT_EVENT = 16 << 20;
+    public const MAX_AGENT_REPORT = 1 << 20;
+    private function jsonBody(): mixed
+    {
+        $raw = Body::read(self::MAX_JSON) ?? $this->fail(413, 'Request too large.');
+        return json_decode($raw, true) ?: [];
+    }
+
+    /** A php.ini size ("510M", "2G", "8388608") in bytes; 0 (no limit) as the largest integer. */
+    private static function iniBytes(string $v): int
+    {
+        $v = trim($v);
+        if ($v === '' || $v === '0') return PHP_INT_MAX;
+        $n = (int)$v;
+        return match (strtoupper(substr($v, -1))) { 'G' => $n << 30, 'M' => $n << 20, 'K' => $n << 10, default => $n };
+    }
+
     /** Password, then the authenticator code when two-step sign-in is on. Failed attempts lock the address for a while. */
     private function login(string $password, string $code): void
     {
@@ -1890,7 +1921,7 @@ final class Web
             $machine = $who['machine'] ?? (string)($_SERVER['HTTP_X_TALIXIO_MACHINE'] ?? '');
             if ($path === '/api/agents/hook') {
                 if ($method !== 'POST') $this->fail(405, 'POST only');
-                $e = json_decode((string)file_get_contents('php://input'), true);
+                $e = json_decode(Body::read(self::MAX_AGENT_EVENT) ?? $this->fail(413, 'Request too large.'), true);
                 if (!is_array($e)) $this->fail(400, 'JSON object expected');
                 if (isset($_GET['agent'])) $e['agent'] = (string)$_GET['agent'];
                 $e['talixio_job'] = (int)($_GET['job'] ?? 0); // set by agent-listen.sh for the sessions it started (1.38.0)
@@ -1900,7 +1931,12 @@ final class Web
             }
             if ($path === '/api/agents/file') { // 1.47.0: a file the agent made (agent-hook.sh send), the bytes as the body, the name in a header
                 if ($method !== 'POST') $this->fail(405, 'POST only');
-                if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > AgentHub::MAX_FILE) $this->fail(413, 'file too large (' . intdiv(AgentHub::MAX_FILE, 1_000_000) . ' MB at most)');
+                if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > AgentHub::MAX_FILE) {
+                    // 1.72.16: logged, to find why FrankenPHP answered 200 here in CI (tests/more/agent_files.php)
+                    Log::info('agents file: refused, ' . (int)$_SERVER['CONTENT_LENGTH'] . ' bytes announced' . (isset($_SERVER['HTTP_EXPECT']) ? ', Expect: ' . mb_substr((string)$_SERVER['HTTP_EXPECT'], 0, 40) : ''));
+                    $this->fail(413, 'file too large (' . intdiv(AgentHub::MAX_FILE, 1_000_000) . ' MB at most)');
+                }
+                if (!isset($_SERVER['CONTENT_LENGTH'])) Log::info('agents file: no Content-Length');
                 $tmp = tempnam(sys_get_temp_dir(), 'tlx-agent');
                 $in = fopen('php://input', 'rb'); $outF = fopen($tmp, 'wb');
                 $n = stream_copy_to_stream($in, $outF, AgentHub::MAX_FILE + 1); fclose($in); fclose($outF);
@@ -1913,13 +1949,13 @@ final class Web
             }
             if ($path === '/api/agents/check') { // 1.57.0: the listener sends an objective's check results
                 if ($method !== 'POST') $this->fail(405, 'POST only');
-                [$code, $resp] = $hub->goalReport($machine, (int)($_GET['id'] ?? 0), mb_substr((string)file_get_contents('php://input'), 0, 40000));
+                [$code, $resp] = $hub->goalReport($machine, (int)($_GET['id'] ?? 0), mb_substr(Body::head(self::MAX_AGENT_REPORT), 0, 40000));
                 $this->json($resp, $code);
                 return;
             }
             if ($path === '/api/agents/job') { // the listener reports on a session it started
                 if ($method !== 'POST') $this->fail(405, 'POST only');
-                [$code, $resp] = $hub->jobReport($machine, (int)($_GET['id'] ?? 0), (string)($_GET['state'] ?? ''), (int)($_GET['pid'] ?? 0), (string)file_get_contents('php://input'));
+                [$code, $resp] = $hub->jobReport($machine, (int)($_GET['id'] ?? 0), (string)($_GET['state'] ?? ''), (int)($_GET['pid'] ?? 0), Body::read(self::MAX_AGENT_REPORT) ?? $this->fail(413, 'Request too large.'));
                 $this->json($resp, $code);
                 return;
             }
@@ -2046,7 +2082,7 @@ final class Web
         try {
             $fed = $this->app->federation();
             $bearer = (string)preg_replace('/^Bearer\s+/i', '', (string)($_SERVER['HTTP_AUTHORIZATION'] ?? ''));
-            $body = $method === 'POST' ? (json_decode((string)file_get_contents('php://input'), true) ?: []) : [];
+            $body = $method === 'POST' ? $this->jsonBody() : [];
             if (!is_array($body)) $this->fail(400, 'JSON object expected');
             [$code, $resp] = match (true) {
                 $path === '/api/federation/pair' && $method === 'POST' => $fed->pair($body),
@@ -2131,6 +2167,7 @@ final class Web
             $stray = ob_get_clean();
             if ($stray !== '' && $stray !== false) Log::warn('web: dropped unexpected output: ' . mb_substr(trim($stray), 0, 300));
         }
+        if (headers_sent($hf, $hl)) Log::warn("web: the answer's status $code could not be sent: output started at $hf:$hl"); // 1.72.16
         http_response_code($code);
         header('Content-Type: application/json');
         header('Cache-Control: no-store');

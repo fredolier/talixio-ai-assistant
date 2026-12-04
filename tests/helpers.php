@@ -53,6 +53,47 @@ function test_dir(string $name): string
     return $d;
 }
 /**
+ * 1.72.6: the server the web app runs on in the tests, from TALIXIO_TEST_SERVER: php (php -S, the default) or frankenphp
+ * (FrankenPHP with deploy/frankenphp/Caddyfile, started by deploy/talixio-web.sh as in production; the binary from
+ * TALIXIO_FRANKENPHP or the PATH). Anything else stops the run: a typo must not quietly test php -S twice.
+ */
+function test_server(): string
+{
+    $s = getenv('TALIXIO_TEST_SERVER') ?: 'php';
+    if (!in_array($s, ['php', 'frankenphp'], true)) { fwrite(STDERR, "TALIXIO_TEST_SERVER must be php or frankenphp, not '$s'\n"); exit(2); }
+    return $s;
+}
+/**
+ * [command, extra environment] that start the web app on 127.0.0.1:$port with the test server. $dataDir holds Caddy's
+ * folders. $production: with the php.ini limits production uses (deploy/talixio-web.sh's -d flags, the Caddyfile as it
+ * is). Without it, the limits are PHP's own defaults on both servers (2 MB per file, 8 MB per request), which the
+ * upload and share tests rely on: FrankenPHP then gets a copy of the Caddyfile with those two values changed.
+ */
+function web_server_cmd(int $port, string $dataDir, ?string $router = null, bool $production = false): array
+{
+    $root = dirname(__DIR__);
+    if (test_server() === 'php') {
+        preg_match_all('/-d (\S+)/', $production ? (string)file_get_contents("$root/deploy/talixio-web.sh") : '', $m);
+        return [array_merge([PHP_BINARY], ...array_map(fn($v) => ['-d', $v], $m[1]), ...[['-S', "127.0.0.1:$port", '-t', "$root/web/public", $router ?? "$root/web/router.php"]]), []];
+    }
+    if ($router !== null && $router !== "$root/web/router.php") { fwrite(STDERR, "a custom router ($router) only runs on php -S\n"); exit(2); }
+    $env = ['TALIXIO_WEB_SERVER' => 'frankenphp', 'TALIXIO_WEB_BIND' => "127.0.0.1:$port", 'TALIXIO_ROOT' => $root,
+        'XDG_CONFIG_HOME' => "$dataDir/.caddy", 'XDG_DATA_HOME' => "$dataDir/.caddy"];
+    if (!$production) {
+        @mkdir("$dataDir/.caddy", 0700, true);
+        $c = (string)file_get_contents("$root/deploy/frankenphp/Caddyfile");
+        $c = str_replace(['php_ini upload_max_filesize 500M', 'php_ini post_max_size 510M'], ['php_ini upload_max_filesize 2M', 'php_ini post_max_size 8M'], $c, $n);
+        if ($n !== 2) { fwrite(STDERR, "the Caddyfile's upload limits changed: update web_server_cmd()\n"); exit(2); }
+        file_put_contents("$dataDir/.caddy/Caddyfile", $c);
+        $env['TALIXIO_CADDYFILE'] = "$dataDir/.caddy/Caddyfile";
+    }
+    if (getenv('TALIXIO_FRANKENPHP')) $env['TALIXIO_FRANKENPHP'] = getenv('TALIXIO_FRANKENPHP');
+    return [['sh', "$root/deploy/talixio-web.sh"], $env];
+}
+/** Waits until something listens on the port: php -S starts in milliseconds, FrankenPHP in about a second. */
+function wait_web(int $port): void { for ($i = 0; $i < 200; $i++) { $c = @fsockopen('127.0.0.1', $port); if ($c) { fclose($c); return; } usleep(50000); } }
+
+/**
  * Starts the web app on a free port with this environment; stopped when the process ends.
  * Returns a JSON client: $call(path, body|null, jar, method, headers) -> decoded body + _code (+ _raw, _headers).
  */
@@ -63,11 +104,12 @@ function web_app(string $dataDir, array $env = [], string $router = 'web/router.
     // a coverage run swaps the router for one that records, and its ini must reach the server too
     $router = getenv('TALIXIO_TEST_ROUTER') ?: "$root/$router";
     if (getenv('PHP_INI_SCAN_DIR') !== false) $env += ['PHP_INI_SCAN_DIR' => getenv('PHP_INI_SCAN_DIR')];
-    $p = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', "$root/web/public", $router],
+    [$cmd, $senv] = web_server_cmd($port, $dataDir, $router);
+    $p = proc_open($cmd,
         [0 => ['file', '/dev/null', 'r'], 1 => ['file', "$dataDir/web.log", 'w'], 2 => ['file', "$dataDir/web.log", 'a']], $pp, null,
-        $env + ['TALIXIO_DATA_DIR' => $dataDir, 'TALIXIO_PROVIDER' => 'echo', 'TALIXIO_EMBEDDINGS' => 'off', 'TALIXIO_NOTIFY' => 'none', 'PATH' => getenv('PATH')]);
+        $senv + $env + ['TALIXIO_DATA_DIR' => $dataDir, 'TALIXIO_PROVIDER' => 'echo', 'TALIXIO_EMBEDDINGS' => 'off', 'TALIXIO_NOTIFY' => 'none', 'PATH' => getenv('PATH')]);
     register_shutdown_function(function () use ($p) { proc_terminate($p); proc_close($p); });
-    wait_port($port);
+    wait_web($port);
     return function (string $path, ?array $body = null, string $jar = 'a', string $method = '', array $headers = []) use ($port, $dataDir) {
         $ch = curl_init("http://127.0.0.1:$port$path");
         $hdr = [];
