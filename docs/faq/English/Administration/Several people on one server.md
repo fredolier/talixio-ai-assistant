@@ -62,7 +62,11 @@ Actions → *Sandbox…*.
   changes the server's setting, and does nothing on a server without it (Debian).
 - An assistant whose sandbox cannot start says *the sandbox cannot start on this server* on its row, followed by
   bubblewrap's own message. Where the server restricts user namespaces, the row also says *run install-stack.sh once*:
-  do so, then rebuild its container. Elsewhere (Debian), the cause is something else: the message says what.
+  do so, then rebuild its container. Elsewhere (Debian), the cause is something else: the message says what, and the
+  row points to this page.
+- The check is the assistant's own sandbox, started with nothing to run. You can run it yourself on the server:
+  `docker exec talixio-<id> php /opt/talixio/bin/talixio sandbox-check` (exit 0: it starts; 1: bubblewrap was refused,
+  with its message; 3: it cannot be told). Only a refusal from bubblewrap itself shows the warning.
 
 Assistants that existed before version 1.70.0 kept what the old server-wide AppArmor setting gave them
 (on, unless you had turned it off). If you had turned it off, turn the sandbox on for the assistants that use the

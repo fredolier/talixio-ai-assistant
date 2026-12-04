@@ -316,9 +316,12 @@ final class Fleet
         return [(int)($info['ExitCode'] ?? -1), $out];
     }
 
-    /** The sandbox's smallest start, tried in an assistant's container (sandboxWorks; tests/fleet-smoke.sh runs the same in CI). */
-    public const SANDBOX_PROBE = ['bwrap', '--ro-bind', '/usr', '/usr', '--symlink', 'usr/bin', '/bin', '--symlink', 'usr/lib', '/lib',
-        '--proc', '/proc', '--dev', '/dev', '--unshare-all', '--die-with-parent', '/bin/true'];
+    /**
+     * The sandbox check, run in an assistant's container (sandboxWorks; tests/fleet-smoke.sh runs the same in CI). 1.72.26: the
+     * assistant's own check (Shell::probe), the real sandbox's command line, not a list of its own: the earlier one lacked the
+     * /lib64 link, so /bin/true was not found and every assistant read "cannot start".
+     */
+    public const SANDBOX_PROBE = ['php', '/opt/talixio/bin/talixio', 'sandbox-check'];
 
     private function containerName(string $id): string { return self::PREFIX . $id; }
 
@@ -676,7 +679,7 @@ final class Fleet
         try {
             [$code, $out] = $this->exec($this->containerName($id), self::SANDBOX_PROBE, 20);
         } catch (\Throwable) { return [null, null]; }
-        $works = in_array($code, [126, 127, -1], true) ? null : $code === 0; // 126/127: no bubblewrap to run
+        $works = match ($code) { 0 => true, 1 => false, default => null }; // 3: cannot be told; 126/127: an image without the check
         $error = $works === false ? (mb_substr(trim((string)$out), 0, 300) ?: "exit $code") : null; // bubblewrap's own words, for the admin
         $seen[$id] = ['started' => $started, 'works' => $works, 'error' => $error];
         try { JsonFile::write($file, $seen); } catch (\Throwable) {} // only a cache: tried again next time

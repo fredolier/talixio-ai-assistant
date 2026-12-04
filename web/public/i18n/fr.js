@@ -1207,6 +1207,7 @@ window.I18N.fr = {
 "applies when rebuilt": "s'applique à la reconstruction",
 "the sandbox cannot start on this server": "le bac à sable ne peut pas démarrer sur ce serveur",
 "run install-stack.sh once": "lancez install-stack.sh une fois",
+"see the FAQ, Several people on one server": "voir la FAQ, Plusieurs personnes sur un serveur",
 "Sandbox on for this assistant": "Bac à sable activé pour cet assistant",
 "Web server of {id}": "Serveur web de {id}",
 "web server: FrankenPHP": "serveur web : FrankenPHP",

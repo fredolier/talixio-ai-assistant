@@ -273,6 +273,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   capability; the admin page's sandbox warning carries bubblewrap's message and names install-stack.sh only where the
   host restricts user namespaces.
 - Left from 1.72.25: why bubblewrap failed on the Debian 13 server (waiting for CI and the server's probe output).
+- Done 1.72.26: the admin page's sandbox check is the real sandbox's command line (`talixio sandbox-check`): the Debian 13
+  warning was the check's missing /lib64 link, not the sandbox. Only bubblewrap's own refusal counts as "cannot start".
+- Left from 1.72.26: tests/fleet-smoke.sh still writes the fleet's container options by hand (a test compares them with
+  `Fleet::spec`); creating the smoke containers from `Fleet::spec`'s own JSON would remove that copy.
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

@@ -3,6 +3,37 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.26 (2026-12-04)
+
+The admin page's sandbox check was wrong, not the sandbox. On the Debian 13 server, the owner ran it by hand and got
+`bwrap: execvp /bin/true: No such file or directory` (exit 1). CI's new smoke step got the same line on 6da02be. The
+check was its own list of bubblewrap options, written apart from the real sandbox's, and it lacked the `/lib64` link
+the real one makes on a merged-/usr system. So `/bin/true` could not be loaded, and every assistant read "the sandbox
+cannot start".
+
+- **What changed:**
+  - The check is now `talixio sandbox-check`, run in the assistant's container (`Fleet::SANDBOX_PROBE`). It runs the
+    real sandbox's command line (`Shell::argv`, with an empty command), so the two cannot drift apart again. The links
+    into `/usr` are one function (`Shell::links`), which the local connectors' sandbox (`Mcp::sandboxArgv`) uses too.
+  - Only bubblewrap's own failure (a namespace, a mount or a permission it was refused) counts as "cannot start" (exit 1).
+    A program not found inside the sandbox (`bwrap: execvp …`), no bubblewrap, a sandbox turned off, or an image too old to
+    have the check is "cannot be told" (exit 3 or other), and the admin page shows no warning.
+  - The admin page: where the host does not restrict user namespaces, the row now ends with "see the FAQ, Several people
+    on one server" instead of nothing. "Run install-stack.sh once" stays only where the host restricts them.
+  - FAQ (*Several people on one server*, both languages): the check and the row's wording.
+- **Tested:**
+  - `tests/more/sandbox_probe.php` (new) failed before the change and passes now. It checks:
+    - the probe is the real command line, with the `/lib64` link;
+    - the execvp line is not "cannot start", and a refused namespace or mount is;
+    - the owner's report, replayed here: the old option list fails with the same `execvp /bin/true` line, and
+      `talixio sandbox-check` starts the sandbox;
+    - the row's FAQ pointer.
+  - `tests/more/fleet.php` now expects the new command and its exit codes.
+  - Both suites pass here.
+  - CI's smoke step runs the new check under the fleet's options, sandbox on, on both servers.
+- **Not tried:** the Debian 13 server itself. After the update, its rows should show no warning; the owner can confirm
+  with `docker exec talixio-<id> php /opt/talixio/bin/talixio sandbox-check`.
+
 ## 1.72.25 (2026-12-04)
 
 A production failure after 1.72.24 was merged, on a Debian 13 server (user namespaces not restricted):

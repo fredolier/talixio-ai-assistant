@@ -262,9 +262,9 @@ check('fleet: list shows state, memory in use and the last visit (not health che
 // make its sandbox (a host that restricts user namespaces without the AppArmor profile refuses it); the admin page says so
 $sbx = $running; $sbx['HostConfig']['SecurityOpt'] = ['no-new-privileges', 'apparmor=unconfined'];
 $probeRules = fn(array $alice, int $exit) => $rules([['GET', '#^/containers/talixio-alice/json#', 200, $alice], ['GET', '#^/containers/talixio-dave/json#', 200, $running],
-    ['POST', '#^/containers/talixio-alice/exec#', 201, ['Id' => 'eprobe'], 'body' => '#bwrap#'], ['POST', '#^/exec/eprobe/start#', 200, 'frames' => [$exit ? 'bwrap: setting up uid map: Permission denied' : '']],
+    ['POST', '#^/containers/talixio-alice/exec#', 201, ['Id' => 'eprobe'], 'body' => '#sandbox-check#'], ['POST', '#^/exec/eprobe/start#', 200, 'frames' => [$exit ? 'bwrap: setting up uid map: Permission denied' : '']],
     ['GET', '#^/exec/eprobe/json#', 200, ['ExitCode' => $exit]]]);
-$probes = fn() => count(array_filter(array_map('json_decode', file($logF)), fn($x) => $x->p === '/containers/talixio-alice/exec' && str_contains($x->b, 'bwrap')));
+$probes = fn() => count(array_filter(array_map('json_decode', file($logF)), fn($x) => $x->p === '/containers/talixio-alice/exec' && str_contains($x->b, 'sandbox-check')));
 file_put_contents($logF, ''); $probeRules($sbx, 1);
 $ls = array_column($f->list(), null, 'id');
 check('fleet: a sandbox that cannot start is reported (bubblewrap tried in the container)', $ls['alice']['sandbox_works'] === false && $ls['dave']['sandbox_works'] === null && $probes() === 1, json_encode([$ls['alice']['sandbox_works'] ?? 'absent', $probes()]));
@@ -272,8 +272,10 @@ $f->list();
 check('fleet: and tried once per start of the container, not at each look at the list', $probes() === 1, (string)$probes());
 $sbx2 = $sbx; $sbx2['State']['StartedAt'] = '2026-10-14T10:00:00.000Z'; $probeRules($sbx2, 0);
 check('fleet: tried again after a restart; one that starts is reported so', array_column($f->list(), null, 'id')['alice']['sandbox_works'] === true && $probes() === 2, (string)$probes());
-$sbx3 = $sbx; $sbx3['State']['StartedAt'] = '2026-10-14T11:00:00.000Z'; $probeRules($sbx3, 127);
+$sbx3 = $sbx; $sbx3['State']['StartedAt'] = '2026-10-14T11:00:00.000Z'; $probeRules($sbx3, 3);
 check('fleet: no bubblewrap in the image is "unknown", not "cannot start"', array_column($f->list(), null, 'id')['alice']['sandbox_works'] === null);
+$sbx5 = $sbx; $sbx5['State']['StartedAt'] = '2026-10-14T11:30:00.000Z'; $probeRules($sbx5, 127);
+check('fleet: nor is an image too old to have the check (1.72.26)', array_column($f->list(), null, 'id')['alice']['sandbox_works'] === null);
 // 1.72.25: on a Debian host (user namespaces not restricted) the row told the admin to run install-stack.sh, which does
 // nothing there: the row now carries bubblewrap's own words, and the AppArmor hint only where the host restricts
 $restrictF = "$d/restrict"; Fleet::$userNsRestrictFile = $restrictF;
