@@ -3,6 +3,43 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.72.25 (2026-12-04)
+
+A production failure after 1.72.24 was merged, on a Debian 13 server (user namespaces not restricted):
+- An assistant moved to FrankenPHP looped on `talixio-web.sh: 23: exec: frankenphp: Operation not permitted`.
+- Since 1.72.23, the admin page said "the sandbox cannot start on this server (run install-stack.sh once)" on every
+  assistant with the sandbox on.
+
+The suites did not see either problem: CI runs them as root with Docker's default capabilities, not the way the fleet
+starts an assistant.
+
+- **What changed:**
+  - CI starts the app image as `Fleet::spec` does, in a new script, `tests/fleet-smoke.sh`, the last step of each job:
+    - no capabilities, no new privileges, a read-only system, `/tmp` in memory and the image's own user;
+    - the sandbox's seccomp profile, no AppArmor profile and its own `/proc` when the sandbox is on;
+    - each server, sandbox off and on, must answer its health check within 90 s;
+    - with the sandbox on, the admin page's check (`Fleet::SANDBOX_PROBE`, now a constant read from the image) must
+      start, and its output is printed.
+  - FrankenPHP: `deploy/docker/base.Dockerfile` copies the binary without the file capability the official image gives
+    it (`cap_net_bind_service`, for ports under 1024; Talixio listens on 8080). An assistant's container has no
+    capability to give it, so the kernel refused to run it. The build now stops if the copy still has one (`getcap`).
+    This is the likely cause; CI must confirm it, below.
+  - The admin page: a sandbox that cannot start now shows bubblewrap's own message. "Run install-stack.sh once" appears
+    only where the host restricts user namespaces (`kernel.apparmor_restrict_unprivileged_userns=1`), the one case that
+    script fixes. The probe kept from before this version is tried again so that its message is shown.
+  - FAQ (*Several people on one server*, both languages): the row's message.
+- **Tested:**
+  - `tests/more/frankenphp_config.php` (the copy without the capability, the build check) and `tests/more/fleet.php`
+    with `tests/more/stack_apparmor.php` (bubblewrap's message; the hint only where the host restricts, not on Debian 12
+    or 13) failed before the change and pass now.
+  - Both suites pass here.
+  - The CI step was pushed alone first (6da02be), so its run shows the failure on 1.72.24's code. That run and this
+    one are reported in the pull request.
+- **Not tried:**
+  - No Docker daemon in this session, so the smoke step has only run in CI.
+  - Why bubblewrap fails on the Debian server is not known yet. CI's run with the fleet's options, and the probe's
+    output from that server, will say.
+
 ## 1.72.24 (2026-12-03)
 
 The pii browser flow still fails now and then (its rendered view stays on "Loading…"). The assessor's lead: the server

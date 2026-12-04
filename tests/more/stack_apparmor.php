@@ -46,3 +46,5 @@ check('stack apparmor: nor one that already has a profile for bubblewrap', $rc =
 // the admin page: an assistant whose sandbox cannot start says so on its row (Fleet::list tries bubblewrap, tests/more/fleet.php)
 $js = (string)file_get_contents("$root/web/admin/admin.js");
 check('stack apparmor: the admin page says when an assistant\'s sandbox cannot start', str_contains($js, 'p.sandbox_works === false') && str_contains($js, "t('the sandbox cannot start on this server')"));
+check('stack apparmor: with bubblewrap\'s words, and install-stack.sh named only where the host restricts (1.72.25)', str_contains($js, 'p.sandbox_error')
+    && (bool)preg_match("/p\\.sandbox_apparmor \\? [^:]*t\\('run install-stack\\.sh once'\\)/", $js));

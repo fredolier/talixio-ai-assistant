@@ -34,7 +34,11 @@ RUN set -eux; \
     php -r 'foreach (["curl", "sqlite3", "pdo_sqlite", "mbstring", "gd", "zip", "xml", "dom", "simplexml", "sodium", "openssl", "iconv", "posix", "session", "fileinfo"] as $e) if (!extension_loaded($e)) { fwrite(STDERR, "FrankenPHP: its PHP lacks $e\n"); exit(1); }'; \
     php -r 'exit(PHP_ZTS && version_compare(PHP_VERSION, "8.4.27", ">=") ? 0 : 1);' || { echo "FrankenPHP: its PHP is not thread-safe, or older than 8.4.27 (PHP2Shell)" >&2; exit 1; }; \
     mkdir -p /out/usr/local/bin /out/usr/local/lib/frankenphp/bin /out/usr/local/etc; \
-    cp -a /usr/local/bin/frankenphp /out/usr/local/bin/; cp -a /usr/local/bin/php /out/usr/local/lib/frankenphp/bin/php; \
+    # without the file capability the official image gives it (cap_net_bind_service): an assistant's container drops every
+    # capability (Fleet::spec), and the kernel then refuses to run a binary that asks for one. Talixio listens on 8080.
+    cp -a --no-preserve=xattr /usr/local/bin/frankenphp /out/usr/local/bin/; cp -a --no-preserve=xattr /usr/local/bin/php /out/usr/local/lib/frankenphp/bin/php; \
+    command -v getcap >/dev/null || { apt-get update && apt-get install -y --no-install-recommends libcap2-bin; }; \
+    if [ -n "$(getcap /out/usr/local/bin/frankenphp /out/usr/local/lib/frankenphp/bin/php)" ]; then echo "FrankenPHP: the binary still has a file capability" >&2; exit 1; fi; \
     cp -a /usr/local/lib/libphp.so /usr/local/lib/libwatcher-c.so* /usr/local/lib/php /out/usr/local/lib/; \
     cp -a /usr/local/etc/php /out/usr/local/etc/; \
     for l in $(ldd /usr/local/bin/frankenphp /usr/local/bin/php /usr/local/lib/libphp.so /usr/local/lib/php/extensions/*/*.so | awk '/=> \//{print $3}' | sort -u); do \

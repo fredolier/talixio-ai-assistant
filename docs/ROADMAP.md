@@ -269,6 +269,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from 1.72.24: the pii flow's intermittent "Loading…" is still open. Its timeout now lists the requests in PHP
   (src/InFlight.php). If a run shows the server with no free thread, the owner decides: more threads (memory) or
   FrankenPHP's max_wait_time.
+- Done 1.72.25: CI starts the image as the fleet does (tests/fleet-smoke.sh); FrankenPHP copied without its file
+  capability; the admin page's sandbox warning carries bubblewrap's message and names install-stack.sh only where the
+  host restricts user namespaces.
+- Left from 1.72.25: why bubblewrap failed on the Debian 13 server (waiting for CI and the server's probe output).
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

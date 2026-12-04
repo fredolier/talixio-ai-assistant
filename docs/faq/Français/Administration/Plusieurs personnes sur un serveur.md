@@ -60,8 +60,10 @@ son propre `/proc`. Il se règle donc pour chaque assistant : Actions → *Bac �
 - Ubuntu 24.04 et suivants refusent les espaces de noms utilisateur du bac à sable à un programme sans profil
   AppArmor. Depuis 1.72.23, `install-stack.sh` en installe un pour bubblewrap sur un tel serveur (le même que
   `install.sh`) ; il ne change jamais le réglage du serveur, et ne fait rien sur un serveur qui ne l'a pas (Debian).
-  Un assistant dont le bac à sable ne peut toujours pas démarrer affiche *le bac à sable ne peut pas démarrer sur ce
-  serveur* sur sa ligne : lancez `install-stack.sh` une fois, puis reconstruisez son conteneur.
+- Un assistant dont le bac à sable ne peut pas démarrer affiche *le bac à sable ne peut pas démarrer sur ce serveur* sur
+  sa ligne, suivi du message de bubblewrap. Là où le serveur restreint les espaces de noms utilisateur, la ligne ajoute
+  *lancez install-stack.sh une fois* : faites-le, puis reconstruisez son conteneur. Ailleurs (Debian), la cause est
+  autre : le message dit laquelle.
 
 Les assistants qui existaient avant la version 1.70.0 gardent ce que leur donnait l'ancien réglage AppArmor
 du serveur (activé, sauf si vous l'aviez désactivé). Si vous l'aviez désactivé, activez le bac à sable pour les assistants qui se

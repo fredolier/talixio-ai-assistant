@@ -635,7 +635,7 @@ final class Fleet
     {
         $s = $this->state(); $out = [];
         foreach ($s['instances'] as $id => $i) {
-            $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s['settings']), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null, 'sandbox_works' => null,
+            $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s['settings']), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null, 'sandbox_works' => null, 'sandbox_error' => null, 'sandbox_apparmor' => false,
                 'web_server' => self::webServer($i), 'web_server_running' => null,
                 'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
@@ -647,7 +647,10 @@ final class Fleet
                 $row['web_server_running'] = in_array('TALIXIO_WEB_SERVER=frankenphp', (array)($c['Config']['Env'] ?? []), true) ? 'frankenphp' : 'php';
                 $row['started'] = $c['State']['StartedAt'] ?? null;
                 $row += self::healthOf($c);
-                if ($row['state'] === 'running' && $row['sandbox_running']) $row['sandbox_works'] = $this->sandboxWorks($id, (string)($c['State']['StartedAt'] ?? ''));
+                if ($row['state'] === 'running' && $row['sandbox_running']) {
+                    [$row['sandbox_works'], $row['sandbox_error']] = $this->sandboxWorks($id, (string)($c['State']['StartedAt'] ?? ''));
+                    $row['sandbox_apparmor'] = $row['sandbox_works'] === false && self::hostRestrictsUserNs(); // only then is install-stack.sh the fix
+                }
                 if ($row['state'] === 'running') {
                     [, $st] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/stats', null, ['stream' => 'false', 'one-shot' => 'true'], 10);
                     if (is_array($st) && isset($st['memory_stats']['usage'])) $row['mem_used_mb'] = (int)round(($st['memory_stats']['usage'] - ($st['memory_stats']['stats']['inactive_file'] ?? 0)) / 1048576);
@@ -663,21 +666,28 @@ final class Fleet
      * Whether bubblewrap can make its sandbox in this assistant's container (1.72.23): a host that restricts unprivileged user
      * namespaces (Ubuntu 24.04 and later) refuses it without the AppArmor profile install-stack.sh installs. Tried once per
      * start of the container (the answer is kept with its start time); null when it cannot be told (no bubblewrap in the image,
-     * Docker not answering).
+     * Docker not answering). With it, bubblewrap's own message when it fails (1.72.25).
      */
-    private function sandboxWorks(string $id, string $started): ?bool
+    private function sandboxWorks(string $id, string $started): array
     {
         $file = "$this->stateDir/sandbox-probe.json";
         $seen = json_decode((string)@file_get_contents($file), true) ?: [];
-        if ($started !== '' && ($seen[$id]['started'] ?? null) === $started) return $seen[$id]['works'];
+        if ($started !== '' && ($seen[$id]['started'] ?? null) === $started && array_key_exists('error', $seen[$id])) return [$seen[$id]['works'], $seen[$id]['error']];
         try {
-            [$code] = $this->exec($this->containerName($id), self::SANDBOX_PROBE, 20);
-        } catch (\Throwable) { return null; }
+            [$code, $out] = $this->exec($this->containerName($id), self::SANDBOX_PROBE, 20);
+        } catch (\Throwable) { return [null, null]; }
         $works = in_array($code, [126, 127, -1], true) ? null : $code === 0; // 126/127: no bubblewrap to run
-        $seen[$id] = ['started' => $started, 'works' => $works];
+        $error = $works === false ? (mb_substr(trim((string)$out), 0, 300) ?: "exit $code") : null; // bubblewrap's own words, for the admin
+        $seen[$id] = ['started' => $started, 'works' => $works, 'error' => $error];
         try { JsonFile::write($file, $seen); } catch (\Throwable) {} // only a cache: tried again next time
-        return $works;
+        return [$works, $error];
     }
+
+    /** The kernel setting Ubuntu 24.04 and later use to refuse user namespaces to programs without an AppArmor profile. */
+    public static string $userNsRestrictFile = '/proc/sys/kernel/apparmor_restrict_unprivileged_userns';
+
+    /** Whether this host restricts user namespaces (the setting is the kernel's, so a container reads the host's). */
+    private static function hostRestrictsUserNs(): bool { return trim((string)@file_get_contents(self::$userNsRestrictFile)) === '1'; }
 
     /** When the person last used their assistant: the last request that came through Caddy (not the health checks). */
     private function lastVisit(string $id): ?int

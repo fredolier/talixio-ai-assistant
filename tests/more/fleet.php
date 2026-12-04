@@ -274,6 +274,18 @@ $sbx2 = $sbx; $sbx2['State']['StartedAt'] = '2026-10-14T10:00:00.000Z'; $probeRu
 check('fleet: tried again after a restart; one that starts is reported so', array_column($f->list(), null, 'id')['alice']['sandbox_works'] === true && $probes() === 2, (string)$probes());
 $sbx3 = $sbx; $sbx3['State']['StartedAt'] = '2026-10-14T11:00:00.000Z'; $probeRules($sbx3, 127);
 check('fleet: no bubblewrap in the image is "unknown", not "cannot start"', array_column($f->list(), null, 'id')['alice']['sandbox_works'] === null);
+// 1.72.25: on a Debian host (user namespaces not restricted) the row told the admin to run install-stack.sh, which does
+// nothing there: the row now carries bubblewrap's own words, and the AppArmor hint only where the host restricts
+$restrictF = "$d/restrict"; Fleet::$userNsRestrictFile = $restrictF;
+$sbx4 = $sbx; $sbx4['State']['StartedAt'] = '2026-10-14T12:00:00.000Z'; $probeRules($sbx4, 1);
+file_put_contents($restrictF, "0\n");
+$a = array_column($f->list(), null, 'id')['alice'];
+check('fleet: a sandbox that cannot start says why, in bubblewrap\'s words', $a['sandbox_works'] === false && ($a['sandbox_error'] ?? null) === 'bwrap: setting up uid map: Permission denied', json_encode($a['sandbox_error'] ?? 'absent'));
+check('fleet: and no AppArmor hint on a host that does not restrict user namespaces', ($a['sandbox_apparmor'] ?? null) === false);
+file_put_contents($restrictF, "1\n");
+check('fleet: the hint where it does (Ubuntu 24.04 and later)', (array_column($f->list(), null, 'id')['alice']['sandbox_apparmor'] ?? null) === true);
+@unlink($restrictF);
+check('fleet: nor where the setting does not exist (Debian 12)', (array_column($f->list(), null, 'id')['alice']['sandbox_apparmor'] ?? null) === false);
 
 $rules([['GET', '#^/system/df#', 200, ['LayersSize' => 3e9, 'Volumes' => [['Name' => 'talixio-alice', 'UsageData' => ['Size' => 50 * 1048576]], ['Name' => 'other', 'UsageData' => ['Size' => -1]]],
     'BuildCache' => [['Size' => 2.5e9]]]], ['GET', '#^/info#', 200, ['NCPU' => 4, 'OperatingSystem' => 'Debian GNU/Linux 12', 'KernelVersion' => '6.1', 'ServerVersion' => '27.0']],
