@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talixio — Apps</title>
+<link rel="icon" href="../../socle/logo/favicon-32.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../socle/tokens.css">
+<link rel="stylesheet" href="../../socle/ui.css">
+<link rel="stylesheet" href="../../socle/demo.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body data-page="apps"
+  data-states="list open pending empty"
+  data-closed="list pending empty"
+  data-no-apps="empty"
+  data-label-list="Liste des apps" data-label-open="App ouverte" data-label-pending="App en attente d'accord"
+  data-label-empty="Aucune app">
+<!-- Apps (#apps) — les petites pages que l'assistant écrit depuis la discussion. Liste en cartes ; une app ouverte
+     occupe la zone principale (bac à sable), l'inspecteur dit ce qu'elle lit ; une app nouvelle ou modifiée ne tourne
+     qu'après votre accord. L'entrée « Apps » de la barre latérale n'existe que s'il y a au moins une app
+     (architecture §3.2) : dans l'état « Aucune app », on arrive ici par ⌘K ou par la discussion. États : ?state=… -->
+<div class="app inspector-always">
+
+  <div data-slot="sidebar"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <!-- Liste / vide -->
+      <div class="topbar-title" data-show="list empty"><span class="line"><h1>Apps</h1></span><span class="topbar-sub">Créées depuis la discussion</span></div>
+      <!-- App ouverte / en attente -->
+      <a class="btn btn-quiet btn-icon" href="#apps" data-go="list" data-show="open pending" aria-label="Retour aux apps"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+      <div class="topbar-title" data-show="open"><span class="line"><h1>Suivi des devis</h1></span><span class="topbar-sub"><span class="space-dot"></span>Clients</span></div>
+      <div class="topbar-title" data-show="pending"><span class="line"><h1>Temps par client</h1></span><span class="topbar-sub"><span class="space-dot"></span>Clients</span></div>
+      <span class="spacer"></span>
+
+      <span data-show="list empty" class="a-store">
+        <button class="btn btn-quiet desktop-only" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Ajouter depuis un fichier</button>
+        <button class="btn btn-primary desktop-only" type="button"><svg class="i" aria-hidden="true"><use href="#i-message-square-plus"/></svg>Demander une app</button>
+        <button class="btn btn-primary btn-icon mobile-only" type="button" aria-label="Demander une app"><svg class="i" aria-hidden="true"><use href="#i-message-square-plus"/></svg></button>
+      </span>
+
+      <span data-show="open" class="a-store">
+        <button class="btn btn-quiet desktop-only" type="button"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg>Modifier dans la discussion</button>
+        <button class="btn btn-quiet desktop-only" type="button"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg>Partager</button>
+        <span class="p-anchor">
+          <button class="btn btn-quiet btn-icon" type="button" aria-haspopup="menu" aria-label="Plus d'actions : recharger, partager, proposer au catalogue, supprimer"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+        </span>
+        <span class="vsep desktop-only"></span>
+        <button class="btn btn-quiet btn-icon desktop-only" type="button" data-inspector-toggle aria-pressed="true" aria-label="Panneau « À propos »"><svg class="i" aria-hidden="true"><use href="#i-panel-right"/></svg></button>
+      </span>
+    </header>
+
+    <!-- ============ Liste ============ -->
+    <div class="page" data-show="list">
+      <div class="page-inner">
+        <div class="list-head">
+          <p class="list-intro a-intro">Demandez-en une dans la discussion : « fais-moi un tableau de suivi de mes devis ». L'assistant l'écrit, vous la relisez, elle tourne ici. Une app lit vos données ; elle n'envoie rien ailleurs.</p>
+        </div>
+        <div class="a-grid">
+          <article class="card interactive a-card">
+            <div class="card-head">
+              <span class="tile a-tile"><svg class="i" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg></span>
+              <h2 class="card-title"><a class="row-target" href="#apps/suivi-devis" data-go="open">Suivi des devis</a></h2>
+            </div>
+            <div class="card-body">
+              <p class="card-desc">Les devis envoyés, leur montant et leur état ; signale ceux à relancer après 10 jours.</p>
+              <span class="a-reads"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg><span class="txt">Lit : dossiers Devis, vos mails</span></span>
+            </div>
+            <div class="card-foot"><span class="space-inline"><span class="space-dot"></span>Clients</span><span class="grow">· modifiée hier</span></div>
+          </article>
+          <article class="card interactive a-card">
+            <div class="card-head">
+              <span class="tile a-tile"><svg class="i" aria-hidden="true"><use href="#i-calendar-days"/></svg></span>
+              <h2 class="card-title"><a class="row-target" href="#apps/charge">Charge de la semaine</a></h2>
+            </div>
+            <div class="card-body">
+              <p class="card-desc">Vos rendez-vous et vos tâches, jour par jour, avec les créneaux encore libres.</p>
+              <span class="a-reads"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg><span class="txt">Lit : agenda, tâches</span></span>
+            </div>
+            <div class="card-foot"><span class="space-inline"><span class="space-dot s2"></span>Général</span><span class="grow">· modifiée le 18 nov.</span></div>
+          </article>
+          <article class="card interactive a-card">
+            <div class="card-head">
+              <span class="tile a-tile"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg></span>
+              <h2 class="card-title"><a class="row-target" href="#apps/taches">Les tâches en un coup d'œil</a></h2>
+            </div>
+            <div class="card-body">
+              <p class="card-desc">Les tâches ouvertes de tous les espaces, regroupées par échéance.</p>
+              <span class="a-reads"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg><span class="txt">Lit : tâches</span></span>
+            </div>
+            <div class="card-foot"><span class="space-inline"><span class="space-dot s2"></span>Général</span><span class="grow">· modifiée le 2 oct.</span></div>
+          </article>
+          <article class="card interactive a-card">
+            <div class="card-head">
+              <span class="tile a-tile dim"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg></span>
+              <h2 class="card-title"><a class="row-target" href="#apps/temps" data-go="pending">Temps par client</a></h2>
+            </div>
+            <div class="card-body">
+              <p class="card-desc">Le temps passé par client ce mois-ci, d'après votre agenda et vos comptes rendus.</p>
+              <span class="a-reads"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg><span class="txt">Lira : agenda, dossiers Comptes rendus</span></span>
+            </div>
+            <div class="card-foot"><span class="status status-waiting"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>Attend votre accord</span><span class="grow"></span><button class="btn small" type="button" data-go="pending">Relire</button></div>
+          </article>
+        </div>
+        <p class="list-foot">Pas de catalogue d'équipe sur un assistant individuel : une app se partage par lien, en lecture seule.</p>
+      </div>
+    </div>
+
+    <!-- ============ App ouverte (bac à sable) ============ -->
+    <div class="a-frame-wrap" data-show="open">
+      <div class="a-frame" role="region" aria-label="App « Suivi des devis »">
+        <div class="a-frame-head">
+          <h2>Devis de l'automne</h2>
+          <div class="seg" role="group" aria-label="Période"><button type="button" aria-pressed="false">Mois</button><button type="button" aria-pressed="true">Trimestre</button><button type="button" aria-pressed="false">Année</button></div>
+        </div>
+        <div class="a-sums">
+          <div><b>41 900 €</b>3 en attente</div>
+          <div><b>34 100 €</b>2 signés</div>
+          <div><b>1</b>à relancer</div>
+        </div>
+        <div class="table-wrap">
+          <table class="table a-table">
+            <thead><tr><th scope="col">Client</th><th scope="col" class="num">Devis</th><th scope="col" class="num">Montant HT</th><th scope="col">Envoyé</th><th scope="col">État</th></tr></thead>
+            <tbody>
+              <tr><td>Maison Verdier</td><td class="num">2026-114</td><td class="num">18 400 €</td><td>28 nov.</td><td><span class="badge badge-warning">À relancer</span></td></tr>
+              <tr><td>Studio Nadal</td><td class="num">2026-117</td><td class="num">10 900 €</td><td>2 déc.</td><td><span class="badge">En attente</span></td></tr>
+              <tr><td>Brasserie des Halles</td><td class="num">2026-120</td><td class="num">12 600 €</td><td>4 déc.</td><td><span class="badge">En attente</span></td></tr>
+              <tr><td>Atelier Ferrand</td><td class="num">2026-109</td><td class="num">12 600 €</td><td>14 nov.</td><td><span class="badge badge-success">Signé</span></td></tr>
+              <tr><td>Atlas Logistique</td><td class="num">2026-103</td><td class="num">21 500 €</td><td>30 oct.</td><td><span class="badge badge-success">Signé</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="p-note a-frame-note">Mis à jour il y a 4 min, d'après Clients › */Devis et vos mails.</p>
+      </div>
+    </div>
+
+    <!-- ============ App en attente d'accord ============ -->
+    <div class="page" data-show="pending">
+      <div class="page-inner">
+        <section class="card approval a-pending" aria-labelledby="ap-app">
+          <div class="approval-head">
+            <span class="status status-waiting"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>Attend votre accord</span>
+            <span class="approval-age">créée hier dans « Temps passé en novembre »</span>
+            <code class="tech">app #7 · v1</code>
+          </div>
+          <h2 class="approval-title" id="ap-app">Autoriser l'app « Temps par client » à lire ces données ?</h2>
+          <dl class="approval-fields">
+            <dt>Espace</dt><dd><span class="space-inline"><span class="space-dot"></span>Clients</span></dd>
+            <dt>Ce qu'elle fait</dt><dd>Additionne le temps passé par client ce mois-ci et l'affiche en tableau.</dd>
+            <dt>Ce qu'elle ne fait pas</dt><dd>Elle n'envoie rien, ne modifie rien et n'appelle aucun site.</dd>
+          </dl>
+          <div class="approval-doc">
+            <p><b>Elle lira</b></p>
+            <ul>
+              <li><svg class="i i-sm" aria-hidden="true"><use href="#i-calendar"/></svg>Votre agenda, de novembre à aujourd'hui</li>
+              <li><svg class="i i-sm" aria-hidden="true"><use href="#i-folder"/></svg>Les dossiers « Comptes rendus » de l'espace Clients</li>
+              <li><svg class="i i-sm" aria-hidden="true"><use href="#i-users"/></svg>Vos contacts, pour relier un rendez-vous à un client</li>
+            </ul>
+          </div>
+          <p class="a-pending-text">Elle ne tourne pas tant que vous n'avez pas approuvé. Après une modification, elle vous sera de nouveau soumise.</p>
+          <details class="steps-card">
+            <summary>
+              <svg class="i i-sm" aria-hidden="true"><use href="#i-file-text"/></svg>
+              <span class="grow truncate"><b>Voir le code</b> · 84 lignes</span>
+              <svg class="i i-sm chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+            </summary>
+            <pre><code>const rdv = await talixio.calendar.list({ from: '2026-11-01' });
+const cr  = await talixio.files.list('Clients/*/Comptes rendus');
+// … regroupe par client, additionne les durées</code></pre>
+          </details>
+          <div class="approval-foot">
+            <button class="btn btn-quiet p-danger" type="button"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Supprimer</button>
+            <div class="approval-actions">
+              <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg>Modifier dans la discussion</button>
+              <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approuver</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ============ Vide ============ -->
+    <div class="page" data-show="empty">
+      <div class="page-inner a-empty-wrap">
+        <div class="empty">
+          <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-layout-grid"/></svg></span>
+          <h2 class="empty-title">Aucune app pour l'instant</h2>
+          <p class="empty-text">Une app est une petite page que l'assistant écrit pour vous dans la discussion : un suivi, un calcul, un résumé. Elle lit vos données et n'envoie rien ailleurs.</p>
+          <div class="btn-group">
+            <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkles"/></svg>Demander des idées d'apps</button>
+            <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Ajouter depuis un fichier</button>
+          </div>
+        </div>
+        <h2 class="p-sec-title">Pour commencer</h2>
+        <div class="a-examples">
+          <article class="card a-card example">
+            <div class="card-head">
+              <span class="tile a-tile dim"><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg></span>
+              <h3 class="card-title">Cours de bourse</h3>
+            </div>
+            <div class="card-body"><p class="card-desc">Le cours de quelques actions que vous suivez, rafraîchi à l'ouverture.</p></div>
+            <div class="card-foot"><span class="grow">Exemple</span><button class="btn small" type="button">Essayer</button></div>
+          </article>
+          <article class="card a-card example">
+            <div class="card-head">
+              <span class="tile a-tile dim"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg></span>
+              <h3 class="card-title">Les tâches en un coup d'œil</h3>
+            </div>
+            <div class="card-body"><p class="card-desc">Vos tâches ouvertes, regroupées par échéance.</p></div>
+            <div class="card-foot"><span class="grow">Exemple</span><button class="btn small" type="button">Essayer</button></div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ Inspecteur : à propos de l'app ouverte ============ -->
+  <aside class="inspector" aria-label="À propos de l'app">
+    <div class="insp-head">
+      <button class="btn btn-quiet btn-icon p-back" type="button" data-inspector-toggle aria-label="Retour à l'app"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></button>
+      <h2 class="grow truncate">À propos</h2>
+      <span class="p-head-actions">
+        <button class="btn btn-quiet btn-icon small p-close" type="button" data-inspector-toggle aria-label="Fermer le panneau"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </span>
+    </div>
+    <div class="insp-body">
+      <section class="insp-sec">
+        <div class="c-id">
+          <span class="tile a-tile"><svg class="i" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg></span>
+          <div class="grow"><h3>Suivi des devis</h3><p>Version 3 · approuvée le 5 déc.</p></div>
+        </div>
+        <p class="insp-text">Les devis envoyés, leur montant et leur état ; signale ceux à relancer après 10 jours sans réponse.</p>
+      </section>
+      <section class="insp-sec">
+        <div class="kv"><span class="k">Espace</span><span class="v"><span class="space-inline"><span class="space-dot"></span>Clients</span></span></div>
+        <div class="kv"><span class="k">Créée</span><span class="v">12 nov., par l'assistant</span></div>
+        <div class="kv"><span class="k">Partage</span><span class="v">Aucun</span></div>
+        <div class="kv tech"><span class="k">Identifiant</span><span class="v"><code class="tech">app #4 · v3 · 6 Ko</code></span></div>
+      </section>
+      <section class="insp-sec">
+        <div class="insp-sec-head"><h3>Elle lit</h3></div>
+        <a class="row-link" href="#library/Clients"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="txt"><b>Clients › */Devis</b><small>4 dossiers, 17 fichiers</small></span></a>
+        <a class="row-link" href="#mail"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg><span class="txt"><b>Vos mails</b><small>Ceux qui citent un numéro de devis</small></span></a>
+        <p class="p-note"><svg class="i i-sm" aria-hidden="true"><use href="#i-shield-check"/></svg>N'envoie rien, ne modifie rien.</p>
+      </section>
+      <section class="insp-sec">
+        <div class="insp-sec-head"><h3>Créée dans</h3></div>
+        <a class="row-link" href="#chat/29"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg><span class="txt"><b>Suivre mes devis</b><small>12 nov. · 3 modifications depuis</small></span></a>
+      </section>
+      <section class="insp-sec">
+        <div class="btn-group stack">
+          <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg>Modifier dans la discussion</button>
+          <button class="btn btn-quiet p-danger" type="button"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Supprimer l'app</button>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <div data-slot="tabbar"></div>
+</div>
+<script src="../../socle/demo.js"></script>
+<script src="pages.js"></script>
+<script src="../../socle/icons.js"></script>
+</body>
+</html>

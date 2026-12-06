@@ -21,7 +21,7 @@
  },
  "clock": {
   "start": "2026-12-06T07:45:19Z",
-  "asOf": "2026-12-06T09:43:07Z",
+  "asOf": "2026-12-06T09:59:13Z",
   "pauses": [
    [
     "2026-12-06T08:52:53Z",
@@ -148,9 +148,14 @@
        "at": "2026-12-06T08:21:16Z",
        "sec": 1172.6,
        "who": "socle : tokens, composants, shell"
+      },
+      {
+       "at": "2026-12-06T09:43:20Z",
+       "sec": 906.1,
+       "who": "maquettes : Fichiers, Contacts, Apps"
       }
      ],
-     "note": "socle fait ; pages à venir",
+     "note": "socle fait ; Fichiers, Contacts, Apps faits ; Tâches, espace Assistant, Automatiser en cours",
      "size": 3
     },
     {
