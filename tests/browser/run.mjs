@@ -48,7 +48,8 @@ const location = () => { try { return new URL(page.url()).hash || '/'; } catch {
 await page.coverage.startJSCoverage({ resetOnNavigation: false });
 
 const ctx = { browser, page, base, check, errors, root, data };
-const suites = ['smoke', 'design', 'shell', 'flows'];
+// palette (redesign D4) runs last: its « New note » adds a note to the library, which the flows must not see
+const suites = ['smoke', 'design', 'shell', 'flows', 'palette'];
 try {
   for (const s of suites) {
     if (s === 'flows' && testUi === 'next') {

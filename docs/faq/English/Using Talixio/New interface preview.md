@@ -40,3 +40,12 @@ default; the new one can be tried on a single browser.
 ## Also new for everyone
 
 - The app icon, the browser tab icon and the notification badge are the new « T. » on a teal square.
+
+## Search everywhere (⌘K) and « + New »
+
+- **Search:** press **⌘K** (Mac) or **Ctrl+K** (Windows, Linux), or click **Search** at the top of the menu on the
+  left. Type a few letters to find a page, a space's conversation, a settings section or something to create; the
+  arrow keys move, **Enter** opens, **Escape** closes. On a phone, **More → Search** opens it full screen.
+- **« + New »**, just above, creates a message, a task, a note, a contact or a space, or uploads files. It opens the
+  usual form, which saves nothing until you confirm there; a new note, as in Files, is created empty in the *Notes*
+  folder and opened for you to write. On a phone it is **More → New**.

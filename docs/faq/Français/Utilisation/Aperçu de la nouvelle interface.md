@@ -47,3 +47,14 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
 
 - L'icône de l'app, celle de l'onglet du navigateur et le badge des notifications sont le nouveau « T. » sur un carré
   sarcelle.
+
+## Rechercher partout (⌘K) et « + Nouveau »
+
+- **Rechercher :** appuyez sur **⌘K** (Mac) ou **Ctrl+K** (Windows, Linux), ou cliquez sur **Rechercher** en haut du
+  menu de gauche. Tapez quelques lettres pour trouver une page, la discussion d'un espace, une section des réglages ou
+  quelque chose à créer ; les flèches se déplacent, **Entrée** ouvre, **Échap** ferme. Sur un téléphone,
+  **Plus → Rechercher** l'ouvre en plein écran.
+- **« + Nouveau »**, juste au-dessus, crée un message, une tâche, une note, un contact ou un espace, ou importe des
+  fichiers. Il ouvre le formulaire habituel, qui n'enregistre rien avant que vous ne validiez ; une nouvelle note,
+  comme dans Fichiers, est créée vide dans le dossier *Notes* et ouverte pour que vous l'écriviez. Sur un téléphone,
+  c'est **Plus → Nouveau**.
