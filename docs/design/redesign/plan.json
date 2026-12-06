@@ -1,38 +1,167 @@
 {
-  "start": "2026-12-07",
-  "today": "2026-12-06",
-  "holidays": ["2026-12-25", "2027-01-01"],
-  "phases": [
+ "start": "2026-12-07",
+ "today": "2026-12-06",
+ "holidays": [
+  "2026-12-25",
+  "2027-01-01"
+ ],
+ "units": "taille = jours-homme estimés (ce que prendrait un développeur) ; temps réel = minutes mesurées (temps d'agent, horodatages de la session) ; le prévu suppose 1 jour-homme par jour ouvré, le rythme réel sera projeté une fois D1 mesuré",
+ "phases": [
+  {
+   "name": "Étude et maquettes",
+   "gate": "2026-12-10",
+   "gateLabel": "choix de la direction",
+   "tasks": [
     {
-      "name": "Étude et maquettes",
-      "gate": "2026-12-10", "gateLabel": "choix de la direction",
-      "tasks": [
-        { "id": "E1", "name": "Captures de l'interface actuelle (bureau, téléphone, sombre)", "days": 0.25, "done": "2026-12-06" },
-        { "id": "E2", "name": "Audit UX : architecture d'information et parcours", "days": 0.5 },
-        { "id": "E3", "name": "Étude technique : équivalent shadcn sans React ni build", "days": 0.5 },
-        { "id": "E4", "name": "Trois directions de design (layout, chat, logo)", "days": 1.5 },
-        { "id": "E5", "name": "Revue du directeur artistique et synthèse", "days": 0.5 },
-        { "id": "E6", "name": "Maquettes détaillées de toutes les pages, bureau et téléphone", "days": 3 },
-        { "id": "E7", "name": "Logo final, icônes de l'app et de la PWA", "days": 0.5 }
-      ]
+     "id": "E1",
+     "name": "Captures de l'interface actuelle (bureau, téléphone, sombre)",
+     "priority": "P1",
+     "days": 0.25,
+     "done": "2026-12-06",
+     "spentMin": 4,
+     "spentNote": "captures 07:45→07:49, plan compris"
     },
     {
-      "name": "Bascule vers la nouvelle interface",
-      "tasks": [
-        { "id": "D1", "name": "Fondations : composants vendorisés, tokens, police, icônes, thèmes, drapeau ?ui=next, tests de design", "days": 2 },
-        { "id": "D2", "name": "Nouveau layout : barre latérale, en-tête, palette de commandes, navigation mobile", "days": 3 },
-        { "id": "D3", "name": "Chat", "days": 3 },
-        { "id": "D4", "name": "Tâches (tableau, liste, semaine, mois)", "days": 3 },
-        { "id": "D5", "name": "Fichiers (bibliothèque)", "days": 2.5 },
-        { "id": "D6", "name": "Notifications et activité", "days": 1.5 },
-        { "id": "D7", "name": "Mails et contacts", "days": 2 },
-        { "id": "D8", "name": "Pilotage", "days": 2.5 },
-        { "id": "D9", "name": "Réglages et confidentialité", "days": 3 },
-        { "id": "D10", "name": "Apps, mémoire, travaux", "days": 1.5 },
-        { "id": "D11", "name": "Connexion, page admin, PWA", "days": 1.5 },
-        { "id": "D12", "name": "Passe accessibilité et responsive, FAQ et captures, parcours de test navigateur", "days": 2 },
-        { "id": "D13", "name": "Bascule par défaut et retrait de l'ancienne CSS", "days": 1 }
-      ]
+     "id": "E2",
+     "name": "Audit UX : architecture d'information et parcours",
+     "priority": "P1",
+     "days": 0.5,
+     "done": "2026-12-06",
+     "out": "ux-architecture.md, ux-audit.md",
+     "spentMin": 8,
+     "spentNote": "deux agents en parallèle : 3 min 41 s + 4 min 19 s"
+    },
+    {
+     "id": "E3",
+     "name": "Étude technique : équivalent shadcn sans React ni build",
+     "priority": "P1",
+     "days": 0.5,
+     "done": "2026-12-06",
+     "out": "tech-components.md",
+     "spentMin": 4.5,
+     "spentNote": "un agent : 4 min 23 s, en parallèle d'E2"
+    },
+    {
+     "id": "E4",
+     "name": "Trois directions de design (layout, chat, logo)",
+     "priority": "P1",
+     "days": 1.5,
+     "started": "2026-12-06T08:02:00Z"
+    },
+    {
+     "id": "E5",
+     "name": "Revue du directeur artistique et synthèse",
+     "priority": "P1",
+     "days": 0.5
+    },
+    {
+     "id": "E6",
+     "name": "Maquettes détaillées de toutes les pages, bureau et téléphone",
+     "priority": "P2",
+     "days": 3
+    },
+    {
+     "id": "E7",
+     "name": "Logo final, icônes de l'app et de la PWA",
+     "priority": "P2",
+     "days": 0.5
     }
-  ]
+   ]
+  },
+  {
+   "name": "Bascule vers la nouvelle interface",
+   "tasks": [
+    {
+     "id": "D1",
+     "name": "Fondations : tokens shadcn, police Geist, icônes Lucide, ui.js, drapeau ?ui=next, tests de design",
+     "priority": "P1",
+     "days": 6
+    },
+    {
+     "id": "D2",
+     "name": "Composants : dialogue, popover, menu, onglets, combobox, toasts, squelettes, infobulles",
+     "priority": "P1",
+     "days": 5
+    },
+    {
+     "id": "D3",
+     "name": "Shell : barre latérale groupée, en-tête, espace global, navigation mobile à 5 entrées",
+     "priority": "P1",
+     "days": 3.5
+    },
+    {
+     "id": "D4",
+     "name": "Palette ⌘K et bouton « + Nouveau »",
+     "priority": "P2",
+     "days": 2
+    },
+    {
+     "id": "D5",
+     "name": "Discussion (chat)",
+     "priority": "P1",
+     "days": 3.5
+    },
+    {
+     "id": "D6",
+     "name": "À traiter : boîte unique (validations, questions des agents, mails)",
+     "priority": "P1",
+     "days": 3
+    },
+    {
+     "id": "D7",
+     "name": "Tâches (tableau, liste, semaine, mois)",
+     "priority": "P2",
+     "days": 4
+    },
+    {
+     "id": "D8",
+     "name": "Fichiers (bibliothèque)",
+     "priority": "P2",
+     "days": 3.5
+    },
+    {
+     "id": "D9",
+     "name": "Espace Assistant : réglages, mémoire, confidentialité, utilisation",
+     "priority": "P2",
+     "days": 6
+    },
+    {
+     "id": "D10",
+     "name": "Pilotage",
+     "priority": "P2",
+     "days": 6
+    },
+    {
+     "id": "D11",
+     "name": "Automatisations et travaux",
+     "priority": "P3",
+     "days": 2.5
+    },
+    {
+     "id": "D12",
+     "name": "Mails et contacts",
+     "priority": "P3",
+     "days": 2.5
+    },
+    {
+     "id": "D13",
+     "name": "Apps, connexion, page admin, PWA",
+     "priority": "P3",
+     "days": 2
+    },
+    {
+     "id": "D14",
+     "name": "Passe accessibilité et responsive, FAQ et captures, parcours de test navigateur",
+     "priority": "P2",
+     "days": 3
+    },
+    {
+     "id": "D15",
+     "name": "Bascule par défaut et retrait de l'ancienne CSS",
+     "priority": "P2",
+     "days": 3.5
+    }
+   ]
+  }
+ ]
 }
