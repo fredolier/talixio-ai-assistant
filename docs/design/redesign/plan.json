@@ -236,7 +236,9 @@
      "id": "D3",
      "name": "Shell : barre latérale groupée, en-tête, espace global, navigation mobile à 5 entrées",
      "priority": "P1",
-     "size": 3.5
+     "size": 3.5,
+     "started": "2026-12-06T14:03:50Z",
+     "note": "lancée en parallèle de D2, dans un worktree local (branche redesign-d3), fusionnée par moi"
     },
     {
      "id": "D4",
