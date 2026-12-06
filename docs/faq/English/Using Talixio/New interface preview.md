@@ -49,3 +49,15 @@ default; the new one can be tried on a single browser.
 - **« + New »**, just above, creates a message, a task, a note, a contact or a space, or uploads files. It opens the
   usual form, which saves nothing until you confirm there; a new note, as in Files, is created empty in the *Notes*
   folder and opened for you to write. On a phone it is **More → New**.
+
+## The chat
+
+- The conversation reads as one column in the middle of the screen. Your messages sit on a light grey background; the
+  assistant's answers are plain text, without a frame.
+- The box where you write is a card at the bottom: you type on top, and the buttons sit underneath it: the paper clip
+  (attach a file) on the left; Dictate, Record a voice note or a meeting, and Send on the right.
+- An action waiting for your approval shows « Waiting for approval », what the assistant wants to do, and **Show the
+  details** to read everything before you choose. **Approve** is the coloured button; on a phone it comes first and
+  spans the card.
+- Technical details (the model and the size of an answer, the request's number) are hidden in this view.
+- On a phone, the welcome screen's suggestions fit the screen, and every button is large enough for a finger.

@@ -58,3 +58,16 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
   fichiers. Il ouvre le formulaire habituel, qui n'enregistre rien avant que vous ne validiez ; une nouvelle note,
   comme dans Fichiers, est créée vide dans le dossier *Notes* et ouverte pour que vous l'écriviez. Sur un téléphone,
   c'est **Plus → Nouveau**.
+
+## La discussion
+
+- La conversation se lit en une colonne au milieu de l'écran. Vos messages sont sur un fond gris clair ; les réponses
+  de l'assistant sont du texte simple, sans cadre.
+- La zone où vous écrivez est une carte en bas : vous tapez en haut, et les boutons sont dessous : le trombone (joindre
+  un fichier) à gauche ; Dicter, Enregistrer une note vocale ou une réunion, et Envoyer à droite.
+- Une action qui attend votre accord affiche « En attente de validation », ce que l'assistant veut faire, et **Voir le
+  détail** pour tout lire avant de choisir. **Valider** est le bouton en couleur ; sur un téléphone, il vient en premier
+  et prend toute la largeur de la carte.
+- Les détails techniques (le modèle et la taille d'une réponse, le numéro de la demande) sont masqués dans cette vue.
+- Sur un téléphone, les suggestions de l'écran d'accueil tiennent dans l'écran, et chaque bouton est assez grand pour
+  un doigt.

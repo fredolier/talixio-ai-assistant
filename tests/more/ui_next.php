@@ -128,4 +128,22 @@ foreach ($urls as $u) {
 $r = $call('/sw.js');
 check('ui next: the service worker served carries the new files', str_contains($r['_raw'], "'ui.js'") && str_contains($r['_raw'], 'geist-5.3.0'));
 
+
+// 1.77.0: each step's section closes every brace it opens. A merge of two sections that both end with a media query once
+// kept a single closing brace for the two: the first section's @media swallowed the next section, and nothing but the
+// browser flows noticed.
+$raw = (string)file_get_contents("$pub/app.css");
+$parts = preg_split('~(?=/\* === ui-next: [^*]+=== \*/)~', $raw);
+array_shift($parts); // everything before the first step's section
+$unbalanced = [];
+foreach ($parts as $part) {
+    $name = preg_match('~/\* === (ui-next: [^*]+?) === \*/~', $part, $hm) ? $hm[1] : '?';
+    $body = preg_replace('~/\*.*?\*/~s', '', $part);
+    $depth = 0; $low = 0;
+    foreach (str_split($body) as $ch) { if ($ch === '{') $depth++; elseif ($ch === '}') { $depth--; $low = min($low, $depth); } }
+    if ($depth !== 0 || $low < 0) $unbalanced[] = "$name ($depth, $low)";
+}
+check('ui next: there are step sections in app.css', count($parts) >= 3, (string)count($parts));
+check('ui next: every step section of app.css closes the braces it opens, no more', $unbalanced === [], json_encode($unbalanced, JSON_UNESCAPED_UNICODE));
+
 if (realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) tests_done();
