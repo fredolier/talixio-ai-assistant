@@ -238,7 +238,14 @@
      "priority": "P1",
      "size": 3.5,
      "started": "2026-12-06T14:03:50Z",
-     "note": "lancée en parallèle de D2, dans un worktree local (branche redesign-d3), fusionnée par moi"
+     "note": "lancée en parallèle de D2, dans un worktree local (branche redesign-d3), fusionnée par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T14:03:50Z",
+       "sec": 1129.5,
+       "who": "coquille : barre latérale, rail d'icônes, barre du bas, tests"
+      }
+     ]
     },
     {
      "id": "D4",
