@@ -49,13 +49,19 @@
      "name": "Trois directions de design (layout, chat, logo)",
      "priority": "P1",
      "days": 1.5,
-     "started": "2026-12-06T07:57:11Z"
+     "started": "2026-12-06T07:57:11Z",
+     "done": "2026-12-06",
+     "doneAt": "2026-12-06T08:12:37Z",
+     "spentMin": 15.5,
+     "spentNote": "trois designers en parallèle : 10 min 22 s, 12 min 57 s, 14 min 56 s",
+     "out": "proposals/a-sobre, b-chaleureux, c-cockpit"
     },
     {
      "id": "E5",
      "name": "Revue du directeur artistique et synthèse",
      "priority": "P1",
-     "days": 0.5
+     "days": 0.5,
+     "started": "2026-12-06T08:13:30Z"
     },
     {
      "id": "E6",
@@ -169,7 +175,7 @@
  ],
  "clock": {
   "start": "2026-12-06T07:45:19Z",
-  "asOf": "2026-12-06T08:03:21Z",
+  "asOf": "2026-12-06T08:13:30Z",
   "pausedMin": 0,
   "note": "temps d'horloge de la session depuis la demande ; les pauses (attente de ta validation) seront retirées"
  }
