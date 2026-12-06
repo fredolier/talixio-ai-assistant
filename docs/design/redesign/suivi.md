@@ -2,7 +2,7 @@
 
 Généré par `node docs/design/redesign/burndown.mjs` depuis `plan.json` (ne pas éditer à la main). Mis à jour le 6 déc.
 
-Unités : taille = jours-homme estimés (ce que prendrait un développeur) ; temps réel = temps d'horloge de la session (horodatages) ; projection = reste à faire × minutes d'horloge par jour-homme observées jusqu'ici.
+Unités : taille = jours-homme estimés (ce que prendrait un développeur) ; consommé = temps d'horloge de la session (horodatages, pauses retirées), compté à 7 h par jour-homme ; reste réévalué = reste à faire × consommé ÷ taille des tâches terminées.
 
 | | Taille (j-h) | Temps réel passé | Reste (j-h) |
 |---|---:|---:|---:|
@@ -12,7 +12,7 @@ Unités : taille = jours-homme estimés (ce que prendrait un développeur) ; tem
 
 Fin au rythme d'un développeur : 8 mars 2027 (1 jour-homme par jour ouvré, hors week-ends et fériés). C'est une borne haute.
 
-**Au rythme mesuré** : 35 min d'horloge depuis le début (07:45 → 08:20 UTC, pauses retirées) pour 3,25 j-h terminés, soit 11 min par jour-homme. Projection : **10 h 42 de travail effectif** pour les 59,5 j-h restants. Ce rythme vient de tâches d'étude faites par des agents en parallèle ; le développement (suites de tests de 10 min par livraison, tes validations) sera plus lent : la projection se recale à chaque tâche terminée.
+**Au rythme mesuré** : 58 min d'horloge depuis le début (07:45 → 08:43 UTC, pauses retirées) pour 3,25 j-h terminés, soit 18 min par jour-homme. Consommé : 0,14 j-h (7 h par j-h). **Reste réévalué : 2,53 j-h**, soit 17 h 43 de travail effectif pour les 59,5 j-h estimés restants. Ce rythme vient de tâches d'étude faites par des agents en parallèle ; le développement (suites de tests de 10 min par livraison, tes validations) sera plus lent : la projection se recale à chaque tâche terminée.
 
 ## Étude et maquettes (jalon 10 déc. : choix de la direction)
 
@@ -23,7 +23,7 @@ Fin au rythme d'un développeur : 8 mars 2027 (1 jour-homme par jour ouvré, hor
 | E3 | Étude technique : équivalent shadcn sans React ni build → tech-components.md | P1 | 0,5 | 4,5 min (un agent : 4 min 23 s, en parallèle d'E2) | 0 | fait le 6 déc. |
 | E4 | Trois directions de design (layout, chat, logo) → proposals/a-sobre, b-chaleureux, c-cockpit | P1 | 1,5 | 15,5 min (trois designers en parallèle : 10 min 22 s, 12 min 57 s, 14 min 56 s) | 0 | fait le 6 déc. |
 | E5 | Revue du directeur artistique et synthèse → revue-direction-artistique.md, comparaison.png | P1 | 0,5 | 4 min (un agent : 3 min 39 s) | 0 | fait le 6 déc. |
-| E6 | Maquettes détaillées de toutes les pages, bureau et téléphone | P2 | 3 | — | 3 | à faire |
+| E6 | Maquettes détaillées de toutes les pages, bureau et téléphone | P2 | 3 | — | 3 | en cours |
 | E7 | Logo final, icônes de l'app et de la PWA | P2 | 0,5 | — | 0,5 | à faire |
 
 ## Bascule vers la nouvelle interface

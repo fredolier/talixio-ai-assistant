@@ -5,7 +5,7 @@
   "2026-12-25",
   "2027-01-01"
  ],
- "units": "taille = jours-homme estimés (ce que prendrait un développeur) ; temps réel = temps d'horloge de la session (horodatages) ; projection = reste à faire × minutes d'horloge par jour-homme observées jusqu'ici",
+ "units": "taille = jours-homme estimés (ce que prendrait un développeur) ; consommé = temps d'horloge de la session (horodatages, pauses retirées), compté à 7 h par jour-homme ; reste réévalué = reste à faire × consommé ÷ taille des tâches terminées",
  "phases": [
   {
    "name": "Étude et maquettes",
@@ -72,7 +72,8 @@
      "id": "E6",
      "name": "Maquettes détaillées de toutes les pages, bureau et téléphone",
      "priority": "P2",
-     "days": 3
+     "days": 3,
+     "started": "2026-12-06T08:21:30Z"
     },
     {
      "id": "E7",
@@ -180,8 +181,9 @@
  ],
  "clock": {
   "start": "2026-12-06T07:45:19Z",
-  "asOf": "2026-12-06T08:20:24Z",
+  "asOf": "2026-12-06T08:43:22Z",
   "pausedMin": 0,
   "note": "temps d'horloge de la session depuis la demande ; les pauses (attente de ta validation) seront retirées"
- }
+ },
+ "hoursPerDay": 7
 }
