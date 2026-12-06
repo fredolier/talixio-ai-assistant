@@ -1,0 +1,297 @@
+/* Talixio — socle de la refonte — jeu de tokens final (direction A « Sobre » + emprunts B et C).
+ *
+ * Source de vérité des couleurs, tailles, rayons, hauteurs et ombres. Les pages ne redéfinissent JAMAIS un token :
+ * elles lient ce fichier, puis ui.css, puis leur propre CSS (qui n'utilise que var(--…)).
+ *
+ * Vocabulaire shadcn/ui (--background, --foreground, --card, --popover, --primary, --secondary, --muted, --accent,
+ * --destructive, --border, --input, --ring, --radius, --sidebar-*). Rappel : chez shadcn, --accent est la surface de
+ * survol (gris), pas la marque. La marque est --brand (sarcelle) ; le bouton primaire la reprend (--primary).
+ *
+ * Thème : clair par défaut. Sombre avec .dark OU [data-theme=dark], sur <html> ou sur n'importe quel conteneur
+ * (une planche peut montrer les deux thèmes côte à côte). Sans choix explicite, prefers-color-scheme s'applique.
+ *
+ * Décisions du propriétaire encore ouvertes : chacune est UN token ou UNE classe (voir README.md, « Points ouverts »).
+ *   - couleur du bouton primaire ............ --primary / --primary-hover / --primary-foreground
+ *   - carré de l'icône d'app ................ --logo-tile / --logo-glyph / --logo-dot
+ *   - détails techniques .................... classe .show-tech sur <html>
+ *   - inspecteur ouvert par défaut .......... classe .inspector-always (ou .inspector-closed) sur .app
+ *   - contour des champs .................... --input
+ */
+
+@font-face {
+  font-family: "Geist";
+  src: url("fonts/geist-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("fonts/geist-mono-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root,
+.light,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* ---------- Surfaces et texte (échelle zinc) ---------- */
+  --background: #ffffff;            /* zone de travail */
+  --foreground: #09090b;            /* 19,9:1 */
+  --card: #ffffff;
+  --card-foreground: #09090b;
+  --popover: #ffffff;
+  --popover-foreground: #09090b;
+  --secondary: #f4f4f5;             /* bouton secondaire plein (rare) */
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;                 /* bulle utilisateur, fonds calmes, squelettes */
+  --muted-foreground: #63636b;      /* texte secondaire : 5,95:1 sur fond, 5,42:1 sur --muted */
+  --accent: #f4f4f5;                /* survol, élément actif (PAS la marque) */
+  --accent-foreground: #09090b;
+
+  /* ---------- Marque : sarcelle, une seule couleur d'action ---------- */
+  --brand: #0f766e;                 /* teal-700 : 5,47:1 sur blanc (liens, focus, « en cours ») */
+  --brand-foreground: #ffffff;
+  --brand-soft: #effcf9;            /* fond de sélection, surlignage de modification */
+  --brand-border: #99e0d5;          /* décoratif */
+
+  /* Bouton primaire = la marque (décision AD n° 1). Repli « noir shadcn » : --primary:#18181b; --primary-hover:#27272a. */
+  --primary: var(--brand);
+  --primary-hover: #115e59;
+  --primary-foreground: var(--brand-foreground);
+
+  --destructive: #c42b2b;           /* 5,63:1 sur blanc */
+  --destructive-hover: #a32121;
+  --destructive-foreground: #ffffff;
+
+  /* ---------- Traits ---------- */
+  --border: #e4e4e7;                /* séparateurs, contour de carte : DÉCORATIF */
+  --border-strong: #d4d4d8;         /* carte posée sur --muted, menus */
+  --input: #85858d;                 /* CONTRÔLES (champs, cases, interrupteurs éteints, select) : ≥ 3,33:1 partout */
+  --input-bg: #ffffff;
+  --ring: var(--brand);             /* anneau de focus */
+
+  /* ---------- Statuts d'agents (emprunt C) : toujours icône + libellé ---------- */
+  --status-running: var(--brand);   --status-running-bg: #effcf9;
+  --status-waiting: #995400;        --status-waiting-bg: #fff7e8;
+  --status-done: #137a47;           --status-done-bg: #ecf7f0;
+  --status-failed: #c42b2b;         --status-failed-bg: #fdf0f0;
+  --status-idle: #63636b;           --status-idle-bg: #f4f4f5;
+  --warning: var(--status-waiting);
+  --success: var(--status-done);
+
+  /* ---------- Barre latérale ---------- */
+  --sidebar: #fafafa;
+  --sidebar-foreground: #3f3f46;
+  --sidebar-accent: #efeff1;
+  --sidebar-accent-foreground: #09090b;
+  --sidebar-border: #e4e4e7;
+  --sidebar-ring: var(--ring);
+
+  /* ---------- Logo (décision AD n° 2 : carré sarcelle). Repli carré noir : --logo-tile:#18181b; --logo-dot:#2dd4bf ---------- */
+  --logo-tile: #0f766e;
+  --logo-glyph: #ffffff;
+  --logo-dot: #99f6e4;              /* 4,34:1 sur la sarcelle : reste visible à 16 px */
+  --logo-ring: transparent;         /* liseré de l'icône sur fond sombre */
+
+  /* ---------- Couleurs d'espace : pastilles 8 px uniquement, jamais texte ni fond ---------- */
+  --space-1: #0f766e;
+  --space-2: #6d28d9;
+  --space-3: #c2410c;
+  --space-4: #2563eb;
+  --space-5: #be185d;
+  --space-6: #4d7c0f;
+
+  /* ---------- Vignettes de type de fichier (emprunt B) : 3 lettres, texte blanc ≥ 4,5:1 ---------- */
+  --ft-pdf: #b42318;
+  --ft-doc: #2f54b5;
+  --ft-xls: #18794e;
+  --ft-md: #52525b;
+  --ft-img: #7a4bc2;
+
+  /* ---------- Superpositions et ombres (basses, nettes) ---------- */
+  --overlay: rgb(9 9 11 / 0.45);
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.06);
+  --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  --shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 0.16), 0 4px 8px -4px rgb(0 0 0 / 0.06);
+  --shadow-xl: 0 24px 64px -12px rgb(0 0 0 / 0.28), 0 0 0 1px rgb(0 0 0 / 0.04);
+}
+
+/* ---------- Sombre ---------- */
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0a0a0b;
+  --foreground: #fafafa;
+  --card: #111113;
+  --card-foreground: #fafafa;
+  --popover: #161618;
+  --popover-foreground: #fafafa;
+  --secondary: #1f1f23;
+  --secondary-foreground: #fafafa;
+  --muted: #1b1b1e;
+  --muted-foreground: #a1a1aa;      /* 7,72:1 sur fond, 6,70:1 sur --muted */
+  --accent: #1f1f23;
+  --accent-foreground: #fafafa;
+
+  --brand: #2dd4bf;                 /* teal-400 : boutons, pastilles, focus — jamais en grande surface */
+  --brand-foreground: #042f2e;      /* 7,77:1 sur --brand */
+  --brand-soft: #0d2a27;
+  --brand-border: #1f5f58;
+  --primary-hover: #5eead4;
+
+  --destructive: #ff7a7a;
+  --destructive-hover: #ff9b9b;
+  --destructive-foreground: #1a0606;
+
+  --border: #27272a;
+  --border-strong: #3a3a40;
+  --input: #6b6b74;                 /* ≥ 3,11:1 sur toutes les surfaces sombres */
+  --input-bg: #0e0e10;
+
+  --status-waiting: #f5b544;        --status-waiting-bg: #2a2010;
+  --status-done: #4ed08e;           --status-done-bg: #10261b;
+  --status-failed: #ff7a7a;         --status-failed-bg: #2d1515;
+  --status-idle: #a1a1aa;           --status-idle-bg: #1b1b1e;
+  --status-running-bg: #0d2a27;
+
+  --sidebar: #0f0f11;
+  --sidebar-foreground: #c4c4cc;
+  --sidebar-accent: #1c1c1f;
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-border: #1f1f23;
+
+  --logo-ring: #3f3f46;
+
+  --space-1: #2dd4bf;
+  --space-2: #a78bfa;
+  --space-3: #fb923c;
+  --space-4: #60a5fa;
+  --space-5: #f472b6;
+  --space-6: #a3e635;
+
+  --ft-pdf: #c0392b;
+  --ft-doc: #3b62c4;
+  --ft-xls: #1d7f52;
+  --ft-md: #52525b;
+  --ft-img: #7d4fc4;
+
+  --overlay: rgb(0 0 0 / 0.6);
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.5);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.5), inset 0 1px 0 0 rgb(255 255 255 / 0.03);
+  --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.6), inset 0 1px 0 0 rgb(255 255 255 / 0.04);
+  --shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-xl: 0 24px 64px -12px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+/* Sombre système quand rien n'est choisi : mêmes valeurs que ci-dessus (garder synchronisé — contrast.mjs le vérifie). */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not([data-theme="light"]):not(.dark):not([data-theme="dark"]) {
+    color-scheme: dark;
+    --background: #0a0a0b; --foreground: #fafafa; --card: #111113; --card-foreground: #fafafa;
+    --popover: #161618; --popover-foreground: #fafafa; --secondary: #1f1f23; --secondary-foreground: #fafafa;
+    --muted: #1b1b1e; --muted-foreground: #a1a1aa; --accent: #1f1f23; --accent-foreground: #fafafa;
+    --brand: #2dd4bf; --brand-foreground: #042f2e; --brand-soft: #0d2a27; --brand-border: #1f5f58;
+    --primary-hover: #5eead4;
+    --destructive: #ff7a7a; --destructive-hover: #ff9b9b; --destructive-foreground: #1a0606;
+    --border: #27272a; --border-strong: #3a3a40; --input: #6b6b74; --input-bg: #0e0e10;
+    --status-waiting: #f5b544; --status-waiting-bg: #2a2010; --status-done: #4ed08e; --status-done-bg: #10261b;
+    --status-failed: #ff7a7a; --status-failed-bg: #2d1515; --status-idle: #a1a1aa; --status-idle-bg: #1b1b1e;
+    --status-running-bg: #0d2a27;
+    --sidebar: #0f0f11; --sidebar-foreground: #c4c4cc; --sidebar-accent: #1c1c1f;
+    --sidebar-accent-foreground: #fafafa; --sidebar-border: #1f1f23; --logo-ring: #3f3f46;
+    --space-1: #2dd4bf; --space-2: #a78bfa; --space-3: #fb923c; --space-4: #60a5fa; --space-5: #f472b6; --space-6: #a3e635;
+    --ft-pdf: #c0392b; --ft-doc: #3b62c4; --ft-xls: #1d7f52; --ft-md: #52525b; --ft-img: #7d4fc4;
+    --overlay: rgb(0 0 0 / 0.6);
+  }
+}
+
+/* ---------- Tailles : identiques dans les deux thèmes ---------- */
+:root {
+  /* Typo : 7 paliers, une famille (Geist). Pas de 10, 11 ni 15 px. */
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; /* blocs de code SEULEMENT */
+  --fs-1: 0.75rem;     /* 12 — badges, kbd, heures, libellés de groupe, barre du bas */
+  --fs-2: 0.8125rem;   /* 13 — navigation, listes, métadonnées */
+  --fs-3: 0.875rem;    /* 14 — interface par défaut, boutons, champs */
+  --fs-4: 1rem;        /* 16 — messages (bureau ET mobile), compositeur, palette */
+  --fs-5: 1.25rem;     /* 20 — titres de section */
+  --fs-6: 1.5rem;      /* 24 — titres de page */
+  --fs-7: 2rem;        /* 32 — salut de l'état vide, connexion */
+  --lh-1: 16px;
+  --lh-2: 20px;
+  --lh-3: 20px;
+  --lh-4: 26px;
+  --lh-5: 28px;
+  --lh-6: 32px;
+  --lh-7: 40px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --tracking-tight: -0.02em;   /* ≥ 20 px */
+  --tracking-snug: -0.01em;    /* 14-16 px, titres */
+
+  /* Espacement : pas de 4 px (--sp-half = 2 px pour les seuls écarts d'icônes groupées) */
+  --sp-half: 2px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+
+  /* Rayons : 6 (contrôles) / 12 (conteneurs) / pilule. Rien d'autre (assess_f.php). */
+  --r-sm: 6px;         /* boutons, champs, items de nav et de menu, puces, kbd, cases */
+  --r: 12px;           /* cartes, carte de validation, popovers, dialogues, compositeur, palette */
+  --r-pill: 999px;     /* compteurs, avatars, pastilles, interrupteurs */
+  --radius: var(--r);
+
+  /* Hauteurs */
+  --h-btn: 36px;
+  --h-btn-sm: 28px;
+  --h-btn-lg: 44px;    /* contextes tactiles ≤ 760 px seulement */
+  --h-input: 36px;     /* = --h-btn : champ et bouton côte à côte s'alignent */
+  --h-nav: 32px;       /* entrée de barre latérale (lien, pas .btn) */
+  --h-topbar: 56px;
+  --h-topbar-mobile: 52px;
+  --h-tabbar: 56px;
+  --icon: 16px;
+  --icon-sm: 14px;
+  --icon-lg: 20px;
+
+  /* Focus : identique partout */
+  --ring-width: 2px;
+  --ring-offset: 2px;
+
+  /* Mouvement */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 180ms;
+
+  /* Gabarit (ux-architecture.md §4) */
+  --sidebar-w: 248px;
+  --sidebar-w-collapsed: 64px;
+  --convlist-w: 280px;
+  --inspector-w: 344px;
+  --reading-w: 720px;  /* colonne de lecture du fil : ~70 caractères à 16 px */
+  --form-w: 960px;     /* gabarit « Formulaire » */
+  --list-max: 1400px;
+  /* Points de rupture (documentaires : une media query ne lit pas de variable) */
+  --bp-sm: 640px;      /* ≤ 640 : feuilles plein écran */
+  --bp-md: 760px;      /* ≤ 760 : barre du bas, inspecteur en feuille */
+  --bp-lg: 1279px;     /* 761-1279 : barre en icônes, inspecteur en surcouche */
+  --bp-xl: 1280px;     /* ≥ 1280 : barre dépliée, colonne de conversations */
+  --bp-2xl: 1600px;    /* ≥ 1600 : inspecteur ouvert par défaut (décision AD n° 5) */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 0ms; --dur-2: 0ms; }
+}

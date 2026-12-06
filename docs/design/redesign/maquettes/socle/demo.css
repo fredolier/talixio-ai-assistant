@@ -1,0 +1,52 @@
+/* Talixio — socle — habillage des planches et de la barre de démo (hors design, ne pas reprendre). */
+.demo-bar { position: fixed; right: var(--sp-3); bottom: var(--sp-3); z-index: 80; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-1); border-radius: var(--r); background: var(--popover); border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); font-size: var(--fs-2); }
+.shot .demo-bar { display: none; }
+.shot *, .shot *::before, .shot *::after { animation-play-state: paused !important; caret-color: transparent !important; }
+
+/* Planche de composants */
+.sheet-page { min-height: 100%; background: var(--background); }
+.sheet-head { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-6) var(--sp-8) var(--sp-4); border-bottom: 1px solid var(--border); }
+.sheet-head h1 { font-size: var(--fs-6); line-height: var(--lh-6); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-tight); }
+.sheet-head p { font-size: var(--fs-3); color: var(--muted-foreground); }
+.sheet-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-6); padding: var(--sp-6) var(--sp-8) var(--sp-12); align-items: start; }
+.sheet-grid .span-2 { grid-column: span 2; }
+.sheet-grid .span-3 { grid-column: 1 / -1; }
+.spec { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.spec > h2 { display: flex; align-items: baseline; gap: var(--sp-2); font-size: var(--fs-3); font-weight: var(--fw-semibold); }
+.spec > h2 code { font-family: var(--font-mono); font-size: var(--fs-1); font-weight: var(--fw-regular); color: var(--muted-foreground); }
+.spec-box { border: 1px dashed var(--border-strong); border-radius: var(--r); padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; background: var(--background); }
+.spec-box.muted-bg { background: var(--muted); }
+.spec-box.flush { padding: 0; overflow: hidden; }
+.spec-row { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.spec-note { font-size: var(--fs-1); line-height: var(--lh-1); color: var(--muted-foreground); }
+.swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
+.swatch { display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-1); line-height: var(--lh-1); min-width: 0; }
+.swatch span:first-child { height: 36px; border-radius: var(--r-sm); border: 1px solid var(--border); }
+.swatch code { font-family: var(--font-mono); color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.type-row { display: flex; align-items: baseline; gap: var(--sp-4); }
+.type-row code { width: 120px; flex: none; font-family: var(--font-mono); font-size: var(--fs-1); color: var(--muted-foreground); }
+
+/* Planche du logo */
+.logo-sheet { display: grid; grid-template-columns: 1fr 1fr; min-height: 100%; }
+.logo-pane { padding: var(--sp-8); display: flex; flex-direction: column; gap: var(--sp-6); background: var(--background); color: var(--foreground); }
+.logo-pane h2 { font-size: var(--fs-3); font-weight: var(--fw-semibold); }
+.logo-pane .row { display: flex; align-items: flex-end; gap: var(--sp-6); flex-wrap: wrap; }
+.logo-pane figure { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
+.logo-pane figcaption { font-size: var(--fs-1); color: var(--muted-foreground); }
+.logo-pane img { display: block; }
+.pixel { image-rendering: pixelated; }
+/* Un SVG en <img> ne connaît pas currentColor : la version mono s'utilise en SVG en ligne (ou en masque CSS servi en http). */
+/* Planche : utilitaires de mise en page des exemples */
+.swatches.cols-8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.space-strip { background: linear-gradient(90deg, var(--space-1) 0 16.6%, var(--space-2) 0 33.3%, var(--space-3) 0 50%, var(--space-4) 0 66.6%, var(--space-5) 0 83.3%, var(--space-6) 0) !important; }
+.stack-2 { display: flex; flex-direction: column; gap: var(--sp-2); }
+.spec-row.nowrap { flex-wrap: nowrap; }
+.focus-demo { outline: var(--ring-width) solid var(--ring); outline-offset: var(--ring-offset); }
+.demo-sidebar { width: 100%; height: auto; border-right: 0; }
+.demo-sidebar .side-actions { margin-top: 0; }
+.filler { height: var(--sp-16); background: var(--background); }
+.tabbar.demo-show { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: var(--h-tabbar); border-top: 1px solid var(--border); background: var(--background); }
+.h1-like { font-size: var(--fs-3); font-weight: var(--fw-semibold); }
+.empty.compact { padding: var(--sp-4) 0 0; }
+.spec-box .dialog { width: 100%; }
+.spec-box > .tooltip, .spec-box > .popover { align-self: flex-start; }

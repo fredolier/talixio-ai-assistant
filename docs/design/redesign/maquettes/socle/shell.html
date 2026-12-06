@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talixio — À traiter (gabarit liste + détail)</title>
+<link rel="icon" href="logo/favicon-32.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<!-- Gabarit « liste + détail » : barre latérale, barre du haut avec onglets de page, liste en tableau, détail dans
+     l'inspecteur (.inspector-always : ouvert dès 1280 px, puisque le détail EST le contenu). -->
+<div class="app inspector-always">
+
+  <!-- ============ Barre latérale ============ -->
+  <aside class="sidebar" aria-label="Navigation principale">
+    <button class="ctx" type="button" aria-haspopup="menu" aria-label="Assistant Talixio, espace Clients : changer">
+      <svg class="logo" aria-hidden="true"><use href="#logo-mark"/></svg>
+      <span class="ctx-text"><span class="ctx-name">Talixio</span><span class="ctx-space"><span class="space-dot"></span>Clients</span></span>
+      <svg class="i" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg>
+    </button>
+    <div class="side-actions">
+      <button class="btn btn-primary new-btn" type="button" aria-haspopup="menu" aria-label="Nouveau"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span class="label">Nouveau</span></button>
+      <button class="search-trigger" type="button" aria-label="Rechercher partout (⌘K)"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="label">Rechercher</span><span class="kbd">⌘K</span></button>
+    </div>
+    <nav class="nav" aria-label="Sections">
+      <a class="nav-item primary-entry" href="#inbox" aria-current="page" title="À traiter"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="label">À traiter</span><span class="count strong" aria-label="3 éléments à traiter">3</span></a>
+      <div class="nav-group">
+        <span class="nav-label">Travailler</span>
+        <a class="nav-item" href="#chat" title="Discussion"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg><span class="label">Discussion</span></a>
+        <a class="nav-item" href="#board" title="Tâches"><svg class="i" aria-hidden="true"><use href="#i-square-check-big"/></svg><span class="label">Tâches</span><span class="meta">6</span></a>
+        <a class="nav-item" href="#library" title="Fichiers"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Fichiers</span></a>
+        <a class="nav-item" href="#people" title="Contacts"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="label">Contacts</span></a>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">Automatiser</span>
+        <a class="nav-item" href="#tasks" title="Automatisations"><svg class="i" aria-hidden="true"><use href="#i-workflow"/></svg><span class="label">Automatisations</span></a>
+        <a class="nav-item" href="#jobs" title="Travaux"><svg class="i" aria-hidden="true"><use href="#i-activity"/></svg><span class="label">Travaux</span><span class="meta" aria-label="2 en cours"><svg class="i spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>2</span></a>
+        <a class="nav-item" href="#pilotage" title="Pilotage"><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg><span class="label">Pilotage</span></a>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">Assistant</span>
+        <a class="nav-item" href="#memory" title="Mémoire"><svg class="i" aria-hidden="true"><use href="#i-brain"/></svg><span class="label">Mémoire</span></a>
+        <a class="nav-item" href="#privacy" title="Confidentialité"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><span class="label">Confidentialité</span></a>
+        <a class="nav-item" href="#activity" title="Utilisation"><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><span class="label">Utilisation</span></a>
+        <a class="nav-item" href="#settings" title="Réglages"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span class="label">Réglages</span></a>
+      </div>
+    </nav>
+    <div class="side-sep"></div>
+    <button class="account" type="button" aria-haspopup="menu" aria-label="Compte de Frédéric Martin ; tout fonctionne">
+      <span class="avatar">FM<span class="presence" title="Tout fonctionne"></span></span>
+      <span class="account-text"><b>Frédéric Martin</b><small>Martin Conseil</small></span>
+      <svg class="i" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg>
+    </button>
+  </aside>
+
+  <!-- ============ Liste ============ -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title"><span class="line"><h1>À traiter</h1></span></div>
+      <div class="tabs" role="tablist" aria-label="Filtrer">
+        <button class="tab" role="tab" aria-selected="true">Tout <span class="count">4</span></button>
+        <button class="tab" role="tab" aria-selected="false" tabindex="-1">Validations <span class="count">2</span></button>
+        <button class="tab" role="tab" aria-selected="false" tabindex="-1">Échecs <span class="count">1</span></button>
+        <button class="tab" role="tab" aria-selected="false" tabindex="-1">Rappels <span class="count">1</span></button>
+      </div>
+      <span class="spacer"></span>
+      <button class="btn btn-quiet btn-icon" type="button" data-inspector-toggle aria-pressed="true" aria-label="Panneau de détail"><svg class="i" aria-hidden="true"><use href="#i-panel-right"/></svg></button>
+    </header>
+    <div class="page">
+      <div class="page-inner">
+        <div class="list-head">
+          <p class="list-intro">Ce qui attend une décision de votre part, tous espaces confondus. Rien ne part sans votre accord.</p>
+          <div class="seg" role="group" aria-label="Espaces">
+            <button type="button" aria-pressed="true">Tous les espaces</button><button type="button" aria-pressed="false">Clients</button><button type="button" aria-pressed="false">Projet Atlas</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th scope="col">Élément</th><th scope="col">Espace</th><th scope="col">État</th><th scope="col" class="num">Depuis</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+            <tbody>
+              <tr aria-selected="true">
+                <td><a class="cell-main row-target" href="#d1"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg><span>Mail à Claire Verdier<br><span class="cell-sub">Ordre du jour du rendez-vous du 12 décembre</span></span></a></td>
+                <td><span class="space-inline"><span class="space-dot"></span>Clients</span></td>
+                <td><span class="status status-waiting"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>À vous</span></td>
+                <td class="num"><time>2 min</time></td>
+                <td class="num"><button class="btn small" type="button">Ouvrir</button></td>
+              </tr>
+              <tr>
+                <td><a class="cell-main row-target" href="#d2"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg><span>Supprimer 12 brouillons anciens<br><span class="cell-sub">Dossier « Brouillons » du compte Martin Conseil</span></span></a></td>
+                <td><span class="space-inline"><span class="space-dot s4"></span>Général</span></td>
+                <td><span class="status status-waiting"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>À vous</span></td>
+                <td class="num"><time>1 h</time></td>
+                <td class="num"><button class="btn small" type="button">Ouvrir</button></td>
+              </tr>
+              <tr>
+                <td><a class="cell-main row-target" href="#d3"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span>Import de l'agenda Outlook<br><span class="cell-sub">La connexion au compte a expiré</span></span></a></td>
+                <td><span class="space-inline"><span class="space-dot"></span>Clients</span></td>
+                <td><span class="status status-failed"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg>Échec</span></td>
+                <td class="num"><time>3 h</time></td>
+                <td class="num"><button class="btn small" type="button">Réessayer</button></td>
+              </tr>
+              <tr>
+                <td><a class="cell-main row-target" href="#d4"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><span>Relancer Atelier Ferrand<br><span class="cell-sub">Devis envoyé le 28 novembre, sans réponse</span></span></a></td>
+                <td><span class="space-inline"><span class="space-dot s5"></span>Projet Atlas</span></td>
+                <td><span class="status"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Rappel</span></td>
+                <td class="num"><time>Hier</time></td>
+                <td class="num"><button class="btn small" type="button">Ouvrir</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="list-foot">Terminé ces 7 derniers jours : 23 éléments. <a class="link" href="#done">Voir l&apos;historique</a></p>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ Détail ============ -->
+  <aside class="inspector" aria-label="Détail">
+    <div class="insp-head">
+      <h2>Mail à Claire Verdier</h2>
+      <button class="btn btn-quiet btn-icon small" type="button" data-inspector-toggle aria-label="Fermer le panneau"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="insp-body">
+      <section class="insp-sec">
+        <span class="status status-waiting"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>Attend votre accord</span>
+        <p class="insp-text">L'assistant propose d'envoyer l'ordre du jour du rendez-vous du 12 décembre à Claire Verdier, avec le point « délais de livraison » que vous avez demandé.</p>
+        <div class="kv"><span class="k">À</span><span class="v">c.verdier@maisonverdier.fr</span></div>
+        <div class="kv"><span class="k">De</span><span class="v">f.martin@martin-conseil.fr</span></div>
+        <div class="kv"><span class="k">Espace</span><span class="v"><span class="space-dot"></span>Clients</span></div>
+        <div class="kv"><span class="k">Demandé</span><span class="v">aujourd'hui, 10:44</span></div>
+        <div class="kv tech"><span class="k">Outil</span><span class="v"><code>mail.send</code></span></div>
+      </section>
+      <section class="insp-sec">
+        <div class="btn-group stack">
+          <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Approuver et envoyer</button>
+          <a class="btn" href="discussion.html#ap1"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg>Lire le mail dans la discussion</a>
+          <button class="btn btn-quiet" type="button">Refuser</button>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- ============ Barre du bas (mobile) ============ -->
+  <nav class="tabbar" aria-label="Navigation">
+    <a class="tabbar-item" href="#chat"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg>Discussion</a>
+    <a class="tabbar-item" href="#board"><svg class="i" aria-hidden="true"><use href="#i-square-check-big"/></svg>Tâches</a>
+    <a class="tabbar-item" href="#inbox" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="count strong" aria-label="3 éléments">3</span>À traiter</a>
+    <a class="tabbar-item" href="#library"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Fichiers</a>
+    <a class="tabbar-item" href="#more"><svg class="i" aria-hidden="true"><use href="#i-layout-grid"/></svg>Plus</a>
+  </nav>
+</div>
+<script src="icons.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>
