@@ -61,7 +61,12 @@
      "name": "Revue du directeur artistique et synthèse",
      "priority": "P1",
      "days": 0.5,
-     "started": "2026-12-06T08:13:30Z"
+     "started": "2026-12-06T08:13:30Z",
+     "done": "2026-12-06",
+     "doneAt": "2026-12-06T08:17:10Z",
+     "spentMin": 4,
+     "spentNote": "un agent : 3 min 39 s",
+     "out": "revue-direction-artistique.md, comparaison.png"
     },
     {
      "id": "E6",
@@ -175,7 +180,7 @@
  ],
  "clock": {
   "start": "2026-12-06T07:45:19Z",
-  "asOf": "2026-12-06T08:13:30Z",
+  "asOf": "2026-12-06T08:20:24Z",
   "pausedMin": 0,
   "note": "temps d'horloge de la session depuis la demande ; les pauses (attente de ta validation) seront retirées"
  }

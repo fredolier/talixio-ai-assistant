@@ -6,13 +6,13 @@ Unités : taille = jours-homme estimés (ce que prendrait un développeur) ; tem
 
 | | Taille (j-h) | Temps réel passé | Reste (j-h) |
 |---|---:|---:|---:|
-| Étude et maquettes | 6,75 | 32 min | 4 |
+| Étude et maquettes | 6,75 | 36 min | 3,5 |
 | Bascule vers la nouvelle interface | 56 | — | 56 |
-| **Total** | **62,75** | **32 min** | **60** |
+| **Total** | **62,75** | **36 min** | **59,5** |
 
 Fin au rythme d'un développeur : 8 mars 2027 (1 jour-homme par jour ouvré, hors week-ends et fériés). C'est une borne haute.
 
-**Au rythme mesuré** : 28 min d'horloge depuis le début (07:45 → 08:13 UTC, pauses retirées) pour 2,75 j-h terminés, soit 10 min par jour-homme. Projection : **10 h 15 de travail effectif** pour les 60 j-h restants. Ce rythme vient de tâches d'étude faites par des agents en parallèle ; le développement (suites de tests de 10 min par livraison, tes validations) sera plus lent : la projection se recale à chaque tâche terminée.
+**Au rythme mesuré** : 35 min d'horloge depuis le début (07:45 → 08:20 UTC, pauses retirées) pour 3,25 j-h terminés, soit 11 min par jour-homme. Projection : **10 h 42 de travail effectif** pour les 59,5 j-h restants. Ce rythme vient de tâches d'étude faites par des agents en parallèle ; le développement (suites de tests de 10 min par livraison, tes validations) sera plus lent : la projection se recale à chaque tâche terminée.
 
 ## Étude et maquettes (jalon 10 déc. : choix de la direction)
 
@@ -22,7 +22,7 @@ Fin au rythme d'un développeur : 8 mars 2027 (1 jour-homme par jour ouvré, hor
 | E2 | Audit UX : architecture d'information et parcours → ux-architecture.md, ux-audit.md | P1 | 0,5 | 8 min (deux agents en parallèle : 3 min 41 s + 4 min 19 s) | 0 | fait le 6 déc. |
 | E3 | Étude technique : équivalent shadcn sans React ni build → tech-components.md | P1 | 0,5 | 4,5 min (un agent : 4 min 23 s, en parallèle d'E2) | 0 | fait le 6 déc. |
 | E4 | Trois directions de design (layout, chat, logo) → proposals/a-sobre, b-chaleureux, c-cockpit | P1 | 1,5 | 15,5 min (trois designers en parallèle : 10 min 22 s, 12 min 57 s, 14 min 56 s) | 0 | fait le 6 déc. |
-| E5 | Revue du directeur artistique et synthèse | P1 | 0,5 | — | 0,5 | en cours |
+| E5 | Revue du directeur artistique et synthèse → revue-direction-artistique.md, comparaison.png | P1 | 0,5 | 4 min (un agent : 3 min 39 s) | 0 | fait le 6 déc. |
 | E6 | Maquettes détaillées de toutes les pages, bureau et téléphone | P2 | 3 | — | 3 | à faire |
 | E7 | Logo final, icônes de l'app et de la PWA | P2 | 0,5 | — | 0,5 | à faire |
 
