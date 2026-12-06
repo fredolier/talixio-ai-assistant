@@ -2,7 +2,7 @@
 
 Généré par `node docs/design/redesign/burndown.mjs` depuis `plan.json` (ne pas éditer à la main). Mis à jour le 6 déc.
 
-Unités : taille = jours-homme estimés (ce que prendrait un développeur) ; temps réel = minutes mesurées (temps d'agent, horodatages de la session) ; le prévu suppose 1 jour-homme par jour ouvré, le rythme réel sera projeté une fois D1 mesuré.
+Unités : taille = jours-homme estimés (ce que prendrait un développeur) ; temps réel = temps d'horloge de la session (horodatages) ; projection = reste à faire × minutes d'horloge par jour-homme observées jusqu'ici.
 
 | | Taille (j-h) | Temps réel passé | Reste (j-h) |
 |---|---:|---:|---:|
@@ -10,7 +10,9 @@ Unités : taille = jours-homme estimés (ce que prendrait un développeur) ; tem
 | Bascule vers la nouvelle interface | 56 | — | 56 |
 | **Total** | **62,75** | **16,5 min** | **61,5** |
 
-Fin au rythme d'un développeur : 8 mars 2027 (1 jour-homme par jour ouvré, hors week-ends et fériés). C'est une borne haute : les tâches d'étude ont pris quelques minutes réelles pour 0,25 à 0,5 j-h ; le rythme réel du développement sera mesuré sur D1 et projeté ici.
+Fin au rythme d'un développeur : 8 mars 2027 (1 jour-homme par jour ouvré, hors week-ends et fériés). C'est une borne haute.
+
+**Au rythme mesuré** : 18 min d'horloge depuis le début (07:45 → 08:03 UTC, pauses retirées) pour 1,25 j-h terminés, soit 14 min par jour-homme. Projection : **14 h 47 de travail effectif** pour les 61,5 j-h restants. Ce rythme vient de tâches d'étude faites par des agents en parallèle ; le développement (suites de tests de 10 min par livraison, tes validations) sera plus lent : la projection se recale à chaque tâche terminée.
 
 ## Étude et maquettes (jalon 10 déc. : choix de la direction)
 

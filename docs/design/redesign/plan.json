@@ -5,7 +5,7 @@
   "2026-12-25",
   "2027-01-01"
  ],
- "units": "taille = jours-homme estimés (ce que prendrait un développeur) ; temps réel = minutes mesurées (temps d'agent, horodatages de la session) ; le prévu suppose 1 jour-homme par jour ouvré, le rythme réel sera projeté une fois D1 mesuré",
+ "units": "taille = jours-homme estimés (ce que prendrait un développeur) ; temps réel = temps d'horloge de la session (horodatages) ; projection = reste à faire × minutes d'horloge par jour-homme observées jusqu'ici",
  "phases": [
   {
    "name": "Étude et maquettes",
@@ -19,7 +19,8 @@
      "days": 0.25,
      "done": "2026-12-06",
      "spentMin": 4,
-     "spentNote": "captures 07:45→07:49, plan compris"
+     "spentNote": "captures 07:45→07:49, plan compris",
+     "doneAt": "2026-12-06T07:48:55Z"
     },
     {
      "id": "E2",
@@ -29,7 +30,8 @@
      "done": "2026-12-06",
      "out": "ux-architecture.md, ux-audit.md",
      "spentMin": 8,
-     "spentNote": "deux agents en parallèle : 3 min 41 s + 4 min 19 s"
+     "spentNote": "deux agents en parallèle : 3 min 41 s + 4 min 19 s",
+     "doneAt": "2026-12-06T07:51:29Z"
     },
     {
      "id": "E3",
@@ -39,14 +41,15 @@
      "done": "2026-12-06",
      "out": "tech-components.md",
      "spentMin": 4.5,
-     "spentNote": "un agent : 4 min 23 s, en parallèle d'E2"
+     "spentNote": "un agent : 4 min 23 s, en parallèle d'E2",
+     "doneAt": "2026-12-06T07:51:53Z"
     },
     {
      "id": "E4",
      "name": "Trois directions de design (layout, chat, logo)",
      "priority": "P1",
      "days": 1.5,
-     "started": "2026-12-06T08:02:00Z"
+     "started": "2026-12-06T07:57:11Z"
     },
     {
      "id": "E5",
@@ -163,5 +166,11 @@
     }
    ]
   }
- ]
+ ],
+ "clock": {
+  "start": "2026-12-06T07:45:19Z",
+  "asOf": "2026-12-06T08:03:21Z",
+  "pausedMin": 0,
+  "note": "temps d'horloge de la session depuis la demande ; les pauses (attente de ta validation) seront retirées"
+ }
 }

@@ -24,7 +24,14 @@ const today = plan.today;
 const left = d => total - tasks.filter(t => t.done && t.done <= d).reduce((s, t) => s + t.days, 0);
 const actual = [[days[0], left(days[0])], ...days.slice(1).filter(d => d <= today).map(d => [d, left(d)])];
 
-const W = 880, H = 420, m = { l: 56, r: 150, t: 84, b: 56 };
+// pace measured on the session clock: minutes of wall-clock per person-day done, projected on what is left
+const clock = plan.clock || null;
+const doneSize = tasks.filter(t => t.done).reduce((s, t) => s + t.days, 0);
+const elapsedMin = clock ? (Date.parse(clock.asOf) - Date.parse(clock.start)) / 60000 - (clock.pausedMin || 0) : 0;
+const minPerJH = doneSize ? elapsedMin / doneSize : null;
+const projMin = minPerJH ? (total - doneSize) * minPerJH : null;
+const hm = v => v >= 60 ? `${Math.floor(v / 60)} h ${String(Math.round(v % 60)).padStart(2, '0')}` : `${Math.round(v)} min`;
+const W = 880, H = 440, m = { l: 56, r: 150, t: 100, b: 56 };
 const x = i => m.l + i * (W - m.l - m.r) / (days.length - 1);
 const y = v => m.t + (1 - v / total) * (H - m.t - m.b);
 const idx = d => days.indexOf(d);
@@ -42,7 +49,7 @@ const dots = actual.map(([d, v]) => `<circle cx="${x(idx(d))}" cy="${y(v)}" r="4
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Inter, system-ui, sans-serif" font-size="12" role="img" aria-label="Burndown de la refonte : ${total} jours estimés, fin prévue le ${fr(end)}">
 <rect width="${W}" height="${H}" fill="#fff"/>
 <text x="${m.l}" y="24" font-size="15" font-weight="600" fill="#191919">Refonte de l'interface : jours-homme restants</text>
-<text x="${m.l}" y="42" fill="#666">${total} j-h estimés · début ${fr(days[0])} · fin au rythme d'un développeur ${fr(end)} · mis à jour le ${fr(today)}</text>
+<text x="${m.l}" y="42" fill="#666">${total} j-h estimés · début ${fr(days[0])} · fin au rythme d'un développeur ${fr(end)} · mis à jour le ${fr(today)}</text>${projMin ? `\n<text x="${m.l}" y="60" fill="#666">Au rythme mesuré (${hm(minPerJH)} d'horloge par j-h) : ${hm(projMin)} de travail effectif restantes</text>` : ''}
 ${g}
 <line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="#999"/>
 <path d="${path(ideal)}" fill="none" stroke="#257de0" stroke-width="2" stroke-dasharray="6 4"/>
@@ -64,7 +71,8 @@ let md = `# Suivi de la refonte de l'interface\n\nGénéré par \`node docs/desi
 md += `Unités : ${plan.units}.\n\n`;
 md += `| | Taille (j-h) | Temps réel passé | Reste (j-h) |\n|---|---:|---:|---:|\n`;
 for (const p of plan.phases) md += `| ${p.name} | ${n(sum(p.tasks, t => t.days))} | ${mins(sum(p.tasks, t => t.spentMin || 0))} | ${n(sum(p.tasks, rest))} |\n`;
-md += `| **Total** | **${n(total)}** | **${mins(sum(tasks, t => t.spentMin || 0))}** | **${n(sum(tasks, rest))}** |\n\nFin au rythme d'un développeur : ${fr(end)} ${end.slice(0, 4)} (1 jour-homme par jour ouvré, hors week-ends et fériés). C'est une borne haute : les tâches d'étude ont pris quelques minutes réelles pour 0,25 à 0,5 j-h ; le rythme réel du développement sera mesuré sur D1 et projeté ici.\n`;
+md += `| **Total** | **${n(total)}** | **${mins(sum(tasks, t => t.spentMin || 0))}** | **${n(sum(tasks, rest))}** |\n\nFin au rythme d'un développeur : ${fr(end)} ${end.slice(0, 4)} (1 jour-homme par jour ouvré, hors week-ends et fériés). C'est une borne haute.\n`;
+if (projMin) md += `\n**Au rythme mesuré** : ${hm(elapsedMin)} d'horloge depuis le début (${clock.start.slice(11, 16)} → ${clock.asOf.slice(11, 16)} UTC, pauses retirées) pour ${n(doneSize)} j-h terminés, soit ${hm(minPerJH)} par jour-homme. Projection : **${hm(projMin)} de travail effectif** pour les ${n(total - doneSize)} j-h restants. Ce rythme vient de tâches d'étude faites par des agents en parallèle ; le développement (suites de tests de 10 min par livraison, tes validations) sera plus lent : la projection se recale à chaque tâche terminée.\n`;
 for (const p of plan.phases) {
   md += `\n## ${p.name}${p.gate ? ` (jalon ${fr(p.gate)} : ${p.gateLabel})` : ''}\n\n| Tâche | Intitulé | Priorité | Taille (j-h) | Temps réel | Reste (j-h) | État |\n|---|---|---|---:|---:|---:|---|\n`;
   for (const t of p.tasks) md += `| ${t.id} | ${t.name}${t.out ? ` → ${t.out}` : ''} | ${t.priority} | ${n(t.days)} | ${mins(t.spentMin)}${t.spentNote ? ` (${t.spentNote})` : ''} | ${n(rest(t))} | ${state(t)} |\n`;
