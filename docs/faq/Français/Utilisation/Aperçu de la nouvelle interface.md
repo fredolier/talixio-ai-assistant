@@ -95,3 +95,19 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
   croix le ferme. Une note Markdown s'ouvre comme une page à une largeur de lecture confortable, dans la nouvelle
   police, et **Modifier** la modifie comme avant.
 - Ajouter, renommer, déplacer et supprimer fonctionnent comme avant, avec les mêmes confirmations.
+
+## Contacts et Mails (aperçu)
+
+- **Contacts** devient une liste avec une fiche à côté. La barre du haut indique le nombre de personnes et propose
+  **Nouveau contact**. Chaque personne est une ligne avec ses initiales, son nom, son adresse, son entreprise et le
+  dernier échange. Cliquez sur une ligne et sa fiche s'ouvre à droite : **Demander** (une question sur elle dans la
+  discussion), **Modifier**, **Écrire un e-mail**, ses coordonnées, ce que l'assistant sait d'elle, et ses e-mails,
+  documents et conversations récents. Le formulaire n'apparaît que lorsque vous appuyez sur **Modifier** ou
+  **Nouveau contact**. Sur un grand écran, la première personne s'ouvre d'elle-même.
+- **Mails** fonctionne de la même façon : les e-mails triés en groupes (À répondre, À faire, À lire, Priorité faible),
+  chacun sur une ligne avec l'expéditeur, l'heure, l'objet et le résumé. Cliquez sur l'un d'eux pour le voir à
+  droite, changer son groupe, et **Préparer une réponse**, le marquer **Terminé** ou **En faire une tâche**.
+  **Vérifier maintenant** est en haut à droite ; **afficher les traités** fait revenir les e-mails déjà réglés.
+- Quand il n'y a rien à montrer (pas de boîte mail, tri désactivé, rien en attente, personne de trouvé), la page le dit
+  et propose l'étape suivante, par exemple **Connecter une boîte mail**.
+- Sur un téléphone, la fiche ou l'e-mail occupe tout l'écran ; la flèche en haut à gauche ramène à la liste.
