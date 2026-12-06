@@ -61,3 +61,16 @@ default; the new one can be tried on a single browser.
   spans the card.
 - Technical details (the model and the size of an answer, the request's number) are hidden in this view.
 - On a phone, the welcome screen's suggestions fit the screen, and every button is large enough for a finger.
+
+## The Tasks page
+
+- **One bar:** the title, the views as tabs (Today, Board, List, Week, Month, Overall order), then Changes, Trash and
+  **New task** on the right. Below it: the space, the search and **Filters**, which shows the tag and priority
+  filters when you need them.
+- **Board:** the cards are plain, P1 in red and P2 in amber; Blocked is no longer red. When the columns do not fit (a
+  narrow window, a tablet), the whole board slides sideways in one piece and each column snaps into place; on a phone
+  you see one column at a time with the next one peeking.
+- **Today:** flat sections with a round box to tick a task done, and the agenda in a card on the right (under the list
+  on a narrower screen).
+- **On a phone**, every button, box and field of the page, the task editor and the move sheet is at least 44 pixels,
+  and a task's details never start a line with a « · ».

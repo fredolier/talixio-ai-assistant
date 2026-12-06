@@ -71,3 +71,16 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
 - Les détails techniques (le modèle et la taille d'une réponse, le numéro de la demande) sont masqués dans cette vue.
 - Sur un téléphone, les suggestions de l'écran d'accueil tiennent dans l'écran, et chaque bouton est assez grand pour
   un doigt.
+
+## La page Tâches
+
+- **Une seule barre :** le titre, les vues en onglets (Aujourd'hui, Tableau, Liste, Semaine, Mois, Ordre global), puis
+  Modifications, Corbeille et **Nouvelle tâche** à droite. En dessous : l'espace, la recherche et **Filtres**, qui
+  affiche les filtres par étiquette et par priorité quand vous en avez besoin.
+- **Tableau :** les cartes sont sobres, P1 en rouge et P2 en ambre ; « Bloquée » n'est plus en rouge. Quand les colonnes
+  ne tiennent pas (fenêtre étroite, tablette), tout le tableau glisse d'un bloc sur le côté et chaque colonne se cale ;
+  sur un téléphone, vous voyez une colonne à la fois, la suivante dépassant un peu.
+- **Aujourd'hui :** des sections sans cadre, une case ronde pour marquer une tâche faite, et l'agenda dans une carte à
+  droite (sous la liste sur un écran plus étroit).
+- **Sur un téléphone**, chaque bouton, case et champ de la page, de l'éditeur de tâche et du panneau Déplacer fait au
+  moins 44 pixels, et le détail d'une tâche ne commence jamais une ligne par un « · ».
