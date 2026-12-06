@@ -7153,6 +7153,8 @@ async function plVerdict(el) {
 // Three columns, a card per session with its own last message and real age; click for the thread, a reply, allow/deny. ----
 const AB = { rev: -1, sel: null, sessions: [], jobs: [], machines: [], wired: false, threadRev: -1 };
 const AB_COLS = [['need', 'Needs you'], ['working', 'Working'], ['quiet', 'Quiet']];
+// the columns' icons in the new interface (D10): what waits for you, what runs, what is calm
+const AB_COL_ICONS = { need: 'hand', working: 'loader-circle', quiet: 'circle-dashed' };
 const abTitle = s => s.project || s.agent;
 function abWire() {
   if (AB.wired) return; AB.wired = true;
@@ -7535,7 +7537,7 @@ function abRender() {
     const list = AB.sessions.filter(s => colOf(s) === k), jobs = AB.jobs.filter(j => (j.state === 'failed' ? 'need' : 'working') === k);
     const n = list.length + jobs.length;
     const none = k === 'need' ? t('Nothing waiting for you.') : t('Nothing here.');
-    return `<section class="ab-col" data-col="${k}"><h4>${esc(t(label))} <span class="ab-n">${n || ''}</span></h4>${jobs.map(abJobCard).join('') + list.map(s => abCard(s, k)).join('') || `<p class="muted small ab-none">${esc(none)}</p>`}</section>`;
+    return `<section class="ab-col" data-col="${k}"><h4>${uiMode() === 'next' ? icon(AB_COL_ICONS[k]) : ''}${esc(t(label))} <span class="ab-n">${n || ''}</span></h4>${jobs.map(abJobCard).join('') + list.map(s => abCard(s, k)).join('') || `<p class="muted small ab-none">${esc(none)}</p>`}</section>`;
   }).join('');
 }
 function abOpenJob(id) {
@@ -8595,6 +8597,36 @@ function inboxNext() {
 }
 if (uiMode() === 'next') inboxNext();
 // ---- end of To handle (D6) ----
+
+/** Pilotage (D10), new interface only: the tabs in the mockup's order (what asks for an action first; the work sites keep
+ *  the app's « Missions », audit 8.5's vocabulary, for the mockup's « Chantiers ») and a short « Knowledge » on a phone, the agents' settings (Autonomy, Notify me, Permissions, What I
+ *  know) in one menu behind a sliders button, icons on the toolbar. The same elements move: ids, handlers and loaders stay. */
+function pilotNext() {
+  const view = $('#view-pilotage'), nav = view?.querySelector('.pilot-tabs'); if (!nav) return;
+  for (const k of ['agents', 'chantiers', 'roles', 'kb']) nav.append(nav.querySelector(`.ptab[data-ptab=${k}]`));
+  const kb = nav.querySelector('.ptab[data-ptab=kb] > span:first-child');
+  kb.classList.add('ptab-long'); kb.insertAdjacentHTML('afterend', `<span class="ptab-short">${esc(t('Knowledge'))}</span>`);
+  // the toolbar: New session, Objectives and Connect a machine stay; the four settings go in the menu
+  const tools = $('#ab .ab-tools');
+  $('#ab-new-btn').insertAdjacentHTML('afterbegin', icon('plus'));
+  $('#ab-connect').insertAdjacentHTML('afterbegin', icon('monitor'));
+  const label = t('Pilot settings: autonomy, notifications, permissions, what I know');
+  tools.insertAdjacentHTML('beforeend', `<div class="ab-set"><button type="button" id="ab-set-btn" class="btn btn-quiet small ab-set-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ab-set-menu" aria-label="${esc(label)}" title="${esc(label)}">${icon('sliders-horizontal')}</button>
+    <div id="ab-set-menu" class="menu ab-set-menu" hidden></div></div>`);
+  const btn = $('#ab-set-btn'), menu = $('#ab-set-menu');
+  for (const [sel, name] of [['#ab-auto-btn', 'gauge'], ['#ab-know-btn', 'brain']]) { const b = $(sel); b.classList.add('menu-item'); b.insertAdjacentHTML('afterbegin', icon(name)); menu.append(b); }
+  const [notify, perms] = tools.querySelectorAll(':scope > label.ab-notify');
+  notify.insertAdjacentHTML('afterbegin', icon('bell')); perms.insertAdjacentHTML('afterbegin', icon('shield-check'));
+  menu.append(notify, perms);
+  const show = open => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+  btn.onclick = () => { show(menu.hidden); if (!menu.hidden) menu.querySelector('button, select')?.focus(); };
+  // Autonomy and What I know open their pane: the menu shuts behind them
+  for (const sel of ['#ab-auto-btn', '#ab-know-btn']) $(sel).addEventListener('click', () => show(false));
+  menu.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); show(false); btn.focus(); } });
+  btn.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { e.stopPropagation(); show(false); } });
+  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.ab-set')) show(false); });
+}
+if (uiMode() === 'next') pilotNext();
 
 let start = startApp;
 async function startApp() {

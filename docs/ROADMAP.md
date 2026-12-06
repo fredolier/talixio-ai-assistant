@@ -444,6 +444,28 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - The mail count needs a connected mailbox: it is read at most every five minutes, and is 0 without mail sorting.
   - A grouped « Today / Earlier » split, and swipe actions on a phone.
 
+- Done (D10, Pilotage, under the flag): `#view-pilotage` restyled after `maquettes/pages/automatiser/pilotage.html`,
+  markup, ids, tabs, loaders and the roles API unchanged (`docs/design/pilotage.md`'s divergences stand). Under the flag
+  `pilotNext()` (`app.js`) orders the tabs as the mockup (Agents, Worksites, Roles, Knowledge base, « Knowledge » on a
+  phone; the work sites keep « Missions », audit 8.5's vocabulary, not the mockup's « Chantiers »), and gathers Autonomy, What I know, Notify me and Permissions in a settings
+  menu (`#ab-set-btn`, `#ab-set-menu`: Escape and a click outside shut it, the focus goes back to the button); the
+  agents' columns take Lucide icons. The title and the underlined tabs make one bar; the board is a list of
+  `--pl-list-w` | the open session (the old full-screen overlay on a phone); a work site is a card with its workers as
+  rows and P1–P3 as square badges; the role detail sits beside the specialization cards from 1280 px, the selected role
+  on `--brand-soft`; the knowledge base is one card of three tiles. Tokens: `--pl-list-w`, `--pl-list-w-md`,
+  `--pl-role-w`, `--pl-menu-w`, `--pl-prio`, `--pl-prog-w`, `--pl-row-h`. Tests: `tests/more/ui_pilotage.php`,
+  `tests/browser/pilotage.mjs` (+ `pilotage-old.json`); the flows open the settings menu first under the flag.
+- Left from D10:
+  - **The « À traiter » badge** on the Pilotage tab and its link to the inbox: D6's.
+  - The mockup's « Parler au pilote » (push-to-talk) in the bar.
+  - Amounts in € (the app writes $ everywhere; a currency setting is to decide).
+  - Status icon badges on the session cards, and the « À vous » question block above a session's journal (the
+    question stays in the thread, the suggested answer in the dock).
+  - The four metric tiles of the mockup's role detail (the metrics stay a line of text and the sparkline).
+  - A work site's workers as a table with column headers, and the card's footer (Open, Pause, Stop): the actions stay
+    in the card's head.
+  - « Savoir » for the Knowledge base's short name: the « Knowledge » key is shared and already says « Connaissances ».
+
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.
 - 7.5: reproducible images, with pinned versions and checksums, and optional build failures made visible.
