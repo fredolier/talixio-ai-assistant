@@ -183,6 +183,15 @@ export default async ({ page, base, check }) => {
     }
     check(`palette ${w}: each New action opens the right form or view`, m.ids.length >= 5 && bad.length === 0, bad.join(' | '));
 
+    // C2: Background work is listed under the page's own name (its tab's), not « Missions »; the old word still finds it
+    await page.keyboard.press('Control+k'); await page.waitForSelector('#palette[open]');
+    const jobsName = async q => { await page.fill('#palette input', q); return page.evaluate(() => { const o = document.querySelector('#palette [role=option][data-id="go:jobs"]');
+      return { label: o && o.getClientRects().length ? o.textContent.trim() : null, page: document.querySelector('#view-jobs .subtabs a[data-view=jobs] span')?.textContent.trim() }; }); };
+    const byName = await jobsName('background'), byOld = await jobsName('missions');
+    await page.keyboard.press('Escape');
+    check(`palette ${w}: Background work is listed under the page's own name, and « missions » still finds it`,
+      !!byName.page && byName.label === byName.page && byOld.label === byName.page, JSON.stringify({ byName, byOld }));
+
     // the palette runs the same actions: « New task » from the keyboard
     await page.evaluate(() => { location.hash = '#notifications'; }); await idle(page);
     await page.keyboard.press('Control+k'); await page.waitForSelector('#palette[open]');

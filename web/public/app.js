@@ -46,7 +46,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 
 const INTENT_HREF = /^intent:\/\/#Intent;package=[a-z]\w*(?:\.[a-z]\w*)+;S\.browser_fallback_url=https%3A%2F%2Fplay\.google\.com%2F[\w%.-]*;end$/i;
 const INTENT_MD = new RegExp(String.raw`\[([^\]]+)\]\((${INTENT_HREF.source.slice(1, -1)})\)`, 'gi');
-const CITE_SVG = '<svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>';
+const CITE_SVG = '<svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>'; // icon('file-text'), written out: tests/run.php runs this line alone
 // Safe Markdown: escapes everything first, then adds formatting (headings, lists with nesting and
 // checkboxes, tables, quotes, rules, code, links, citations, phone buttons).
 function md(src) {
@@ -152,21 +152,21 @@ function renderMessage(m) {
   if (m.role === 'user' && m.channel === 'schedule') {
     const title = (m.content.match(/^\[Scheduled task "(.*?)"/) || [])[1] || 'Scheduled task';
     el.className = 'trigger';
-    el.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span>${esc(title)} · ${fmtTime(m.ts)}</span>`;
+    el.innerHTML = `${icon('clock')}<span>${esc(title)} · ${fmtTime(m.ts)}</span>`;
     return el;
   }
   if (m.role === 'user' && m.channel === 'job') {
     const [, num, title, status] = m.content.match(/^\[Background job #(\d+) "(.*?)" (\w+)/) || [];
     const report = m.content.replace(/^\[[^\]]*\]\s*/, '');
     el.className = 'jobcard';
-    el.innerHTML = `<details><summary><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span>${esc(t('Job {a}:', { a: t(status || 'finished') }))} <b>${esc(title || 'background job')}</b> · ${fmtTime(m.ts)} · show the full report</span></summary><div class="report doc">${md(report)}</div></details>`;
+    el.innerHTML = `<details><summary>${icon('activity')}<span>${esc(t('Job {a}:', { a: t(status || 'finished') }))} <b>${esc(title || 'background job')}</b> · ${fmtTime(m.ts)} · show the full report</span></summary><div class="report doc">${md(report)}</div></details>`;
     piiMarkNodes(el.querySelector('.report'), m.pii_marks);
     return el;
   }
   if (m.role === 'assistant' && m.channel === 'approval' && m.content.includes('\n\n')) { // a tool's raw result: folded, the chat stays for the conversation
     const i = m.content.indexOf('\n\n');
     el.className = 'jobcard'; if (m.id) el.dataset.id = m.id;
-    el.innerHTML = `<details><summary><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg><span>${esc(m.content.slice(0, i))} · ${fmtTime(m.ts)} · ${esc(t('show the result'))}</span></summary><div class="report doc">${md(m.content.slice(i + 2))}</div></details>`;
+    el.innerHTML = `<details><summary>${icon('check')}<span>${esc(m.content.slice(0, i))} · ${fmtTime(m.ts)} · ${esc(t('show the result'))}</span></summary><div class="report doc">${md(m.content.slice(i + 2))}</div></details>`;
     piiMarkNodes(el.querySelector('.report'), m.pii_marks);
     return el;
   }
@@ -219,11 +219,7 @@ function routineCards(el, m) {
   });
 }
 
-const ICON = {
-  copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>',
-  retry: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg>',
-  edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>',
-};
+const ICON = { copy: icon('copy'), retry: icon('refresh-cw'), edit: icon('pencil') };
 
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); }
@@ -653,10 +649,8 @@ $('#space-import').onchange = async e => {
 };
 
 // ---- confidentiality: what leaves the server ----
-const SHIELD_SVG = '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg>';
-const CLOUD_SVG = '<svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/></svg>';
-const SERVER_SVG = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/></svg>';
-const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+// the sprite's icons (icons.js); a privacy badge takes the chat bar's shield-check, the level cards and notes the plain shield
+const SHIELD_SVG = icon('shield'), BADGE_SVG = icon('shield-check'), CLOUD_SVG = icon('cloud'), SERVER_SVG = icon('server'), LOCK_SVG = icon('lock');
 const LEVELS = {
   internal: { label: 'Internal', text: 'As configured: the services in your settings are used normally.' },
   confidential: { label: 'Confidential', text: 'Only a model under business terms reads the content. Transcription and search by meaning stay on the server, the web needs your approval each time, notifications say nothing, shared links need a password and end within 30 days.' },
@@ -700,7 +694,7 @@ async function loadPrivacy() {
     <h3 class="pv-title">${d.level === 'local' ? 'Level: Local' : d.level === 'business' ? 'Level: Business' : 'Level: Personal'}</h3><p>${L[d.level][1]}</p>
     ${d.issues ? `<p class="muted small">${esc(t(d.issues === 1 ? '1 point to look at below.' : '{n} points to look at below.', { n: d.issues }))}</p>` : ''}`;
   $('#pv-spaces').innerHTML = d.spaces.map(s => `<div class="pv-space"><i class="space-dot" style="background:${esc(s.color || 'var(--muted)')}"></i><span class="no-i18n">${esc(s.id ? s.name : t('General'))}</span>
-      <span class="privacy-badge ${s.level}">${SHIELD_SVG}<span>${LEVELS[s.level].label}</span></span>${s.id ? `<button class="btn small btn-quiet" type="button" data-sp="${s.id}">Change</button>` : ''}</div>`).join('');
+      <span class="privacy-badge ${s.level}">${BADGE_SVG}<span>${LEVELS[s.level].label}</span></span>${s.id ? `<button class="btn small btn-quiet" type="button" data-sp="${s.id}">Change</button>` : ''}</div>`).join('');
   $('#pv-spaces').querySelectorAll('[data-sp]').forEach(b => b.onclick = async () => { await loadSpaces(); openSpaceEditor(spaceOf(+b.dataset.sp), { privacy: true }); });
   const locals = d.flows.filter(f => f.status === 'local').map(f => f.name);
   $('#pv-local').innerHTML = ['Library', 'Memory', 'Tasks', ...locals].map(n => `<span>${esc(n)}</span>`).join('');
@@ -1048,7 +1042,7 @@ function chatSearch() {
   });
 }
 
-const SPIN = '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg>';
+const SPIN = icon('loader-circle');
 
 async function send(opts = {}) {
   const input = $('#input'), item = opts.item; // item: a message that waited in line (1.40.0)
@@ -2057,14 +2051,7 @@ function makeRte(box, opts = {}) {
 
 // ---- tasks board ----
 const PRIO = { 1: 'Critical', 2: 'High', 3: 'Normal', 4: 'Low', 5: 'Someday' };
-const BICON = {
-  due: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
-  load: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 1M10 3h4"/></svg>',
-  check: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg>',
-  lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
-  warn: '<svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
-  cal: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 14h3"/></svg>',
-};
+const BICON = { due: icon('calendar'), load: icon('timer'), check: icon('square-check-big'), lock: icon('lock'), warn: icon('triangle-alert'), cal: icon('calendar-days') };
 const boardPrefs = (() => { try { return JSON.parse(localStorage.getItem(LSK + 'talixio.board') || '{}'); } catch { return {}; } })();
 const saveBoardPrefs = () => { try { localStorage.setItem(LSK + 'talixio.board', JSON.stringify(boardPrefs)); } catch {} };
 const fmtH = h => h == null ? '' : h === 0 ? '0h' : h >= 7 && h % 7 === 0 ? `${h / 7}d` : h < 1 ? `${Math.round(h * 60)}m` : `${+h.toFixed(2)}h`;
@@ -5391,7 +5378,7 @@ function loadMemoryTab() {
 
 // ---- library ----
 const KIND_LABEL = { pdf: 'PDF', office: 'DOC', text: 'TXT', audio: 'AUD', image: 'IMG', other: 'FILE' };
-const FOLDER_SVG = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+const FOLDER_SVG = icon('folder');
 const fmtSize = b => { const nf1 = new Intl.NumberFormat(LOCALE.length ? LOCALE : 'en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 }), fr = LANG === 'fr'; // "60 o", "1,2 Mo" in French (audit U18)
   return b < 1024 ? b + (fr ? ' o' : ' B') : b < 1048576 ? Math.round(b / 1024) + (fr ? ' ko' : ' KB') : nf1.format(b / 1048576) + (fr ? ' Mo' : ' MB'); };
 const fmtDate = ts => new Date(ts * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -5537,7 +5524,7 @@ function renderCrumbs() {
   const items = [['/', 'Library'], ...parts.map((p, i) => ['/' + parts.slice(0, i + 1).join('/'), p])];
   $('#lib-crumbs').innerHTML = items.map(([path, name]) => `<li><a href="#" data-path="${esc(path)}">${esc(name)}</a></li>`).join('');
   $('#lib-crumbs').querySelectorAll('a').forEach(a => { a.onclick = e => { e.preventDefault(); libGo(a.dataset.path); }; dropTarget(a, a.dataset.path); });
-  if (lib.level && lib.level !== 'internal') $('#lib-crumbs').insertAdjacentHTML('beforeend', `<li class="lvl-crumb"><span class="privacy-badge ${lib.level}">${SHIELD_SVG}<span>${LEVELS[lib.level].label}</span></span></li>`);
+  if (lib.level && lib.level !== 'internal') $('#lib-crumbs').insertAdjacentHTML('beforeend', `<li class="lvl-crumb"><span class="privacy-badge ${lib.level}">${BADGE_SVG}<span>${LEVELS[lib.level].label}</span></span></li>`);
 }
 
 /** The ⋮ of the toolbar: what you can do with the folder you are in, and how its list is ordered. */
@@ -6621,8 +6608,20 @@ function tokenChart(days, byDay, costDay) {
       <div class="cols">${days.map((d, i) => `<div class="col" data-tip="<b>${short(d)}</b><br>${nf.format(byDay[d] || 0)} tokens${costDay[d] != null ? '<br>' + (money(costDay[d]) || '$0') : ''}">
         <div class="bar${i === days.length - 1 ? ' now' : ''}${byDay[d] ? '' : ' zero'}" style="height:${((byDay[d] || 0) / top * 100).toFixed(2)}%"></div></div>`).join('')}</div>
       <div class="tip" hidden></div></div>
-    <div class="x-axis">${days.map((d, i) => `<span${i === days.length - 1 ? ' class="end"' : ''}>${(days.length - 1 - i) % 7 === 0 ? (i === days.length - 1 ? 'Today' : short(d)) : ''}</span>`).join('')}</div>
+    <div class="x-axis">${xAxis(days, short)}</div>
   </div>`;
+}
+/** C2: the dates under the bars, one a week and Today last, each in its own run of days (up to halfway to the next date, Today
+ *  five days at least) so that a long one is cut short with an ellipsis instead of running into its neighbour or out of the
+ *  chart; the whole date is its tooltip. The first sits at the start of its run, Today at the end, the others in the middle. */
+function xAxis(days, short) {
+  const n = days.length, at = days.map((d, i) => i).filter(i => (n - 1 - i) % 7 === 0);
+  const from = at.map((i, k) => k ? Math.floor((at[k - 1] + i) / 2) + 1 : 0);
+  if (at.length > 1 && at[at.length - 1] === n - 1) from[at.length - 1] = Math.max(from[at.length - 2] + 1, Math.min(from[at.length - 1], n - 5));
+  return at.map((i, k) => {
+    const label = i === n - 1 ? 'Today' : short(days[i]), cls = i === n - 1 ? 'end' : k === 0 ? 'start' : '';
+    return `<span${cls ? ` class="${cls}"` : ''} style="flex:${(k < at.length - 1 ? from[k + 1] : n) - from[k]}" title="${esc(label)}">${esc(label)}</span>`;
+  }).join('');
 }
 function niceStep(raw) {
   if (raw <= 0) return 1000;
@@ -7898,22 +7897,12 @@ function renderAccount() {
   const nm = $('#account-name'); if (nm) nm.textContent = name;
   const btn = $('#account-btn'); if (btn) btn.title = t('Account and settings');
 }
-const accountIcon = {
-  settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8M4.6 9a1.7 1.7 0 0 0-.3-1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
-  usage: '<svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>',
-  privacy: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg>',
-  memory: '<svg viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M9 11h6M9 15h6"/></svg>',
-  lang: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
-  theme: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>',
-  install: '<svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg>',
-  help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7M12 17h.01"/></svg>',
-  logout: '<svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>',
-  back: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
-  check: '<svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>',
-};
-function accountRow(icon, label, { hint = '', value = '', cls = '', attrs = '' } = {}) {
+// the account menu's icons: the sidebar's own for the pages it opens (NAV_ICONS)
+const accountIcon = { settings: 'settings', usage: 'chart-column', privacy: 'shield', memory: 'brain', lang: 'languages', theme: 'sun', install: 'download', help: 'circle-help', logout: 'log-out',
+  back: 'chevron-left', check: 'check' };
+function accountRow(name, label, { hint = '', value = '', cls = '', attrs = '' } = {}) {
   return `<button class="space-item${cls ? ' ' + cls : ''}" role="menuitem" type="button"${attrs}>`
-    + `<span class="ai-ic" aria-hidden="true">${accountIcon[icon] || ''}</span>`
+    + `<span class="ai-ic" aria-hidden="true">${accountIcon[name] ? icon(accountIcon[name]) : ''}</span>`
     + `<span class="ai-label">${esc(t(label))}</span>`
     + (value ? `<span class="ai-value no-i18n">${esc(value)}</span>` : '')
     + (hint ? `<span class="ai-hint no-i18n">${esc(hint)}</span>` : '')
@@ -7951,7 +7940,7 @@ function openAccountMenu() {
 function openLangMenu() {
   const menu = $('#account-menu'), cur = langPref();
   const opt = (v, label) => `<button class="space-item" role="menuitemradio" type="button" aria-checked="${cur === v}" data-lang="${v}">`
-    + `<span class="ai-ic" aria-hidden="true">${cur === v ? accountIcon.check : ''}</span>`
+    + `<span class="ai-ic" aria-hidden="true">${cur === v ? icon(accountIcon.check) : ''}</span>`
     + `<span class="ai-label no-i18n">${esc(t(label))}</span></button>`;
   menu.innerHTML = accountRow('back', 'Language', { cls: 'ai-head', attrs: ' data-back="1"' })
     + '<hr>' + opt('', LANG_LABEL['']) + opt('fr', LANG_LABEL.fr) + opt('en', LANG_LABEL.en);
@@ -8046,7 +8035,7 @@ function shellNext() {
 // in the editor — and upload, People's « New contact », the space editor): nothing is sent or removed from here.
 const PALETTE_VIEWS = [['chat', 'Chat', 'conversation message'], ['inbox', 'To handle', 'inbox approvals agents questions waiting'], ['notifications', 'Notifications', 'inbox to handle'], ['board', 'Tasks', 'board kanban todo'],
   ['library', 'Files', 'library documents'], ['people', 'People', 'contacts'], ['mail', 'Mail', 'email inbox'], ['tasks', 'Automations', 'routines schedules reminders'],
-  ['jobs', 'Missions', 'background jobs'], ['pilotage', 'Pilotage', 'director roles'], ['apps', 'Apps', 'applications'], ['memory', 'Memory', 'remember'],
+  ['jobs', 'Background work', 'background jobs missions'], ['pilotage', 'Pilotage', 'director roles'], ['apps', 'Apps', 'applications'], ['memory', 'Memory', 'remember'],
   ['privacy', 'Privacy', 'confidentiality masking'], ['activity', 'Usage', 'activity costs budget'], ['settings', 'Settings', 'preferences configuration']];
 /** Goes to a view (unless it is the one shown), then resolves once the router has run. */
 const paletteGo = v => new Promise(r => {
@@ -8124,6 +8113,18 @@ function paletteNext() {
   applyRail($('#shell').classList.contains('collapsed')); // the two buttons' names as tooltips on the icon rail
 }
 // ---- end of palette and New (D4) ----
+// ---- cleanup (C2) ----
+/** C2: the shell's and the task editor's pictures come from the sprite, like every other icon; app.html draws none. */
+function markupIcons() {
+  $('#assistant-btn').insertAdjacentHTML('beforeend', icon('chevron-down'));
+  $('#rail-toggle').insertAdjacentHTML('beforeend', icon('panel-left-close')); // turned round when the sidebar is folded (app.css)
+  $('#rail-space-btn .rail-space-name').insertAdjacentHTML('afterend', icon('chevron-down', 'chev'));
+  $('#account-btn .account-who').insertAdjacentHTML('afterend', icon('chevron-up', 'chev'));
+  $('#logout').insertAdjacentHTML('afterbegin', icon('log-out'));
+  $('#cd-close').insertAdjacentHTML('beforeend', icon('x'));
+}
+markupIcons();
+// ---- end of cleanup (C2) ----
 shellNext();
 paletteNext();
 /** D5 (docs/design/redesign/maquettes/socle/discussion.html): the chat's bar and composer take Lucide icons (app.html has
@@ -8132,8 +8133,8 @@ const CHAT_ICONS = { 'capture-btn': 'plus', 'chat-search-btn': 'search', attach:
 function chatNext() {
   for (const [id, name] of Object.entries(CHAT_ICONS)) { const b = document.getElementById(id); b.querySelector('svg')?.remove(); b.insertAdjacentHTML('afterbegin', icon(name)); }
   const d = $('#composer .dictate-btn'); d.textContent = ''; d.insertAdjacentHTML('afterbegin', icon('mic'));
-  $('#privacy-badge svg')?.replaceWith(Object.assign(document.createElement('i'), { innerHTML: icon('shield-check') }).firstChild);
-  $('#space-btn svg.chev')?.replaceWith(Object.assign(document.createElement('i'), { innerHTML: icon('chevron-down', 'chev') }).firstChild);
+  $('#privacy-badge').insertAdjacentHTML('afterbegin', BADGE_SVG); // C2: app.html has no drawing of its own here either
+  $('#space-btn .space-text').insertAdjacentHTML('afterend', icon('chevron-down', 'chev'));
   sendMode(state.sending);
 }
 chatNext();
@@ -8580,6 +8581,27 @@ function a11yNext() {
 }
 a11yNext();
 // ---- end of accessibility pass (D14) ----
+// ---- cleanup (C2): the reader's backdrop, the page's heading ----
+/** C2: the reader's darkened backdrop is a shadow, which no click can land on: a clear layer under the box takes the click,
+ *  shuts the reader as Escape does (the a11y pass gives the focus back) and keeps it from the page behind. */
+function readerScrim() {
+  const viewer = $('#viewer'), scrim = document.createElement('div');
+  scrim.className = 'viewer-scrim'; scrim.hidden = true;
+  viewer.before(scrim);
+  new MutationObserver(() => { scrim.hidden = viewer.hidden; }).observe(viewer, { attributes: true, attributeFilter: ['hidden'] });
+  for (const type of ['pointerdown', 'mousedown', 'click']) scrim.addEventListener(type, e => { e.preventDefault(); e.stopPropagation(); if (type === 'click') closeViewer(); });
+}
+readerScrim();
+/** C2: each page has one heading of level 1, out of sight (the pages' titles keep their h2 and their look): it reads the
+ *  name the a11y pass gives main, and follows it. */
+function pageHeading() {
+  const main = $('#shell main'), h = document.createElement('h1');
+  h.className = 'sr-only page-h1'; main.prepend(h);
+  const name = () => { h.textContent = main.getAttribute('aria-label') || ''; };
+  new MutationObserver(name).observe(main, { attributes: true, attributeFilter: ['aria-label'] }); name();
+}
+pageHeading();
+// ---- end of cleanup (C2): the reader's backdrop, the page's heading ----
 
 let start = startApp;
 async function startApp() {
@@ -8740,7 +8762,7 @@ $('#lib-main').addEventListener('drop', e => { e.preventDefault(); $('#lib-main'
  * One search at a time: a new one, another folder or Cancel stops it, and an answer that comes late is dropped.
  * While results are shown, the folder's list is hidden: never both.
  */
-const SPIN_SVG = '<svg class="spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>';
+const SPIN_SVG = icon('loader-circle', 'spin');
 function libSearchRender() {
   const box = $('#lib-results'), { q, folder, phase } = libSearch;
   box.hidden = false; $('#lib-list').hidden = true; box.innerHTML = '';
