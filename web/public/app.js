@@ -7720,7 +7720,38 @@ $('#rail-toggle').onclick = () => {
   try { localStorage.setItem(LSK + 'talixio.rail', c ? 'icons' : 'full'); } catch {}
   applyRail(c);
 };
-applyRail(railCollapsed());
+// 1.75.0 (redesign D3): the new interface's shell (docs/design/redesign/maquettes/socle). The same rail, its ids and links
+// kept: a Lucide icon before each entry (its own drawing stays in app.html for the old interface, hidden by app.css), the
+// entries in labelled groups, Automations, Memory, Privacy, Usage and Settings as entries of their own (More is the phone's
+// fifth tab only), and Pilotage in More on a phone. Icons only from 761 to 1279 px, whatever the toggle says.
+const NAV_ICONS = { chat: 'message-square', board: 'square-check-big', library: 'folder', apps: 'layers', notifications: 'bell', mail: 'mail', people: 'users',
+  pilotage: 'gauge', tasks: 'workflow', jobs: 'activity', activity: 'chart-column', memory: 'brain', privacy: 'shield', settings: 'settings' };
+function shellNext() {
+  const rail = $('.rail'), more = rail.querySelector('.more-wrap');
+  const entry = v => rail.querySelector(`:scope > a[data-view=${v}]`);
+  const make = (v, label) => Object.assign(document.createElement('a'), { href: '#' + v, innerHTML: `<span>${esc(t(label))}</span>` });
+  const group = (label, views) => {
+    const g = document.createElement('div'); g.className = 'nav-group';
+    if (label) g.innerHTML = `<span class="nav-label">${esc(t(label))}</span>`; else g.classList.add('primary');
+    for (const [v, made] of views) { const a = entry(v) || made; a.dataset.view = v; g.append(a); }
+    return g;
+  };
+  const nav = document.createElement('div'); nav.className = 'nav';
+  nav.append(group('', [['notifications']]),
+    group('Work', [['chat'], ['board'], ['library'], ['people'], ['mail']]),
+    group('Automate', [['tasks', make('tasks', 'Automations')], ['pilotage'], ['apps']]),
+    group('Assistant', [['memory', make('memory', 'Memory')], ['privacy', make('privacy', 'Privacy')], ['activity', make('activity', 'Usage')], ['settings', make('settings', 'Settings')]]));
+  rail.insertBefore(nav, more);
+  for (const a of nav.querySelectorAll('a[data-view]')) a.insertAdjacentHTML('afterbegin', icon(NAV_ICONS[a.dataset.view]));
+  $('#more-btn').insertAdjacentHTML('afterbegin', icon('layout-grid'));
+  const pil = Object.assign(make('pilotage', 'Pilotage'), { className: 'only-mobile' }); pil.dataset.view = 'pilotage'; pil.textContent = t('Pilotage');
+  $('#more-sheet a[data-view=activity]').after(pil);
+  const narrow = matchMedia('(max-width:1279px)'), fit = () => applyRail(narrow.matches || railCollapsed());
+  narrow.addEventListener?.('change', fit);
+  fit();
+}
+if (uiMode() === 'next') shellNext();
+else applyRail(railCollapsed());
 
 let start = startApp;
 async function startApp() {

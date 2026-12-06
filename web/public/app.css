@@ -2291,7 +2291,7 @@ table.mb-table{border-collapse:collapse;width:100%;font-size:var(--fs-2);min-wid
   --ring-width:2px; --ring-offset:2px; --ease:cubic-bezier(0.2, 0, 0, 1); --dur-1:120ms; --dur-2:180ms;
   /* the components' own sizes (ui.css writes them out; here they are named once) */
   --h-badge:20px; --h-seg:24px; --h-tab:40px; --h-menu-item:32px; --h-progress:4px; --h-skel-line:12px; --h-skel-title:20px;
-  --w-menu:224px; --w-popover:320px; --w-dialog:520px; --w-toast:380px; --w-sheet:560px; --w-empty:440px; --w-tooltip:280px;
+  --w-menu:224px; --w-menu-account:280px; --w-menu-space:300px; --w-menu-assistant:260px; --menu-inset:120px; --dot-lg:10px; --icon-rail:22px; --w-popover:320px; --w-dialog:520px; --w-toast:380px; --w-sheet:560px; --w-empty:440px; --w-tooltip:280px;
   --ctl:16px; --ctl-mark:10px; --ctl-dot:8px; --switch-w:36px; --switch-h:20px; --switch-knob:14px; --switch-travel:16px; --tile-lg:48px;
   --dur-sweep:1.4s; --z-pop:40;
 }
@@ -2492,3 +2492,103 @@ table.mb-table{border-collapse:collapse;width:100%;font-size:var(--fs-2);min-wid
 @media (prefers-reduced-motion:reduce){.ui-next .skeleton::after{animation:none} .ui-next .btn,.ui-next .switch > input{transition:none}}
 @media (forced-colors:active){.ui-next .btn,.ui-next input,.ui-next textarea,.ui-next select,.ui-next .seg,.ui-next .card,.ui-next .space-menu,.ui-next .dialog{border-color:CanvasText}
   .ui-next .badge,.ui-next .pill{border:1px solid CanvasText}}
+
+/* === ui-next: shell (D3) === */
+/* 1.75.0 (redesign D3): the shell of the new interface, from docs/design/redesign/maquettes/socle (ui.css, « Coquille »).
+   The same markup as the old rail (app.html), its ids and hooks kept; under the flag app.js (shellNext) adds a Lucide icon
+   before each entry, wraps the entries in labelled groups (.nav > .nav-group > .nav-label) and adds Automations, Memory,
+   Privacy, Usage and Settings as entries. Layout and places only: buttons, menus and badges are styled by the components.
+   - 1280 px and more: a sidebar of --sidebar-w, foldable to its icons with #rail-toggle (remembered, as before);
+   - 761-1279 px: icons only (--sidebar-w-collapsed), the names as tooltips (applyRail);
+   - 760 px and less: a bottom bar of five (Chat, Tasks, Notifications, Files, More), targets of 40 px or more (U28).
+   The menus' places carry .ui-next plus an ancestor, to outrank the generic .space-menu (CLAUDE.md). */
+:root.ui-next{--sidebar-w:248px; --sidebar-w-collapsed:64px; --h-nav:32px; --h-topbar:56px; --h-topbar-mobile:52px; --h-tabbar:56px}
+.ui-next .shell{grid-template-columns:var(--sidebar-w) minmax(0,1fr)}
+.ui-next .shell.collapsed{grid-template-columns:var(--sidebar-w-collapsed) minmax(0,1fr)}
+.ui-next .shell main{background:var(--background)}
+.ui-next .shell .rail{position:relative;min-height:0;gap:0;padding:var(--sp-3) var(--sp-3) var(--sp-2);background:var(--sidebar);color:var(--sidebar-foreground);border-right:1px solid var(--sidebar-border)}
+/* the assistant (brand) and the space: the « context » at the top */
+.ui-next .shell .rail .brand{gap:var(--sp-2);padding:var(--sp-1);font-family:var(--font-sans);font-size:var(--fs-3);font-weight:600;color:var(--foreground)}
+.ui-next .shell .rail #brand-name,.ui-next .shell .rail #brand-name.long{flex:1;font-size:var(--fs-3);letter-spacing:-0.01em}
+.ui-next .shell .rail .rail-toggle,.ui-next .shell .rail .assistant-btn{color:var(--muted-foreground)}
+.ui-next .shell .rail .rail-toggle:hover,.ui-next .shell .rail .assistant-btn:hover{background:var(--sidebar-accent);color:var(--sidebar-accent-foreground)}
+.ui-next .shell .rail .rail-space-head{padding:0 0 var(--sp-1);margin:0;border-bottom:0}
+.ui-next .shell .rail .rail-space{min-height:var(--h-nav);padding:var(--sp-1) var(--sp-2);gap:var(--sp-2);color:var(--muted-foreground)}
+.ui-next .shell .rail .rail-space:hover,.ui-next .shell .rail .rail-space[aria-expanded=true]{background:var(--sidebar-accent)}
+.ui-next .shell .rail .rail-space .rail-space-name{font-size:var(--fs-2);font-weight:500;color:var(--sidebar-foreground)}
+.ui-next .shell .rail .rail-space .space-dot{width:var(--sp-2);height:var(--sp-2)}
+/* the navigation, in groups */
+.ui-next .shell .rail .nav{display:flex;flex-direction:column;flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;margin:0 calc(-1 * var(--sp-1));padding:0 var(--sp-1);scrollbar-width:thin}
+.ui-next .shell .rail .nav-group{display:flex;flex-direction:column;gap:2px;margin-top:var(--sp-4)}
+.ui-next .shell .rail .nav-group.primary{margin-top:var(--sp-2)}
+.ui-next .shell .rail .nav-label{display:block;padding:0 var(--sp-2);margin:0 0 var(--sp-1);font-size:var(--fs-1);line-height:1.35;font-weight:500;color:var(--muted-foreground)}
+.ui-next .shell .rail .nav a{position:relative;flex:none;display:flex;align-items:center;gap:var(--sp-3);height:var(--h-nav);padding:0 var(--sp-2);border-radius:var(--r-sm);font-size:var(--fs-2);font-weight:500;color:var(--sidebar-foreground);text-decoration:none}
+.ui-next .shell .rail .nav a>svg:not(.i),.ui-next .shell .rail .more>svg:not(.i){display:none}
+.ui-next .shell .rail .nav a>svg.i{color:var(--muted-foreground)}
+.ui-next .shell .rail .nav a>span:not(.rail-badge){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ui-next .shell .rail .nav a:hover{background:var(--sidebar-accent);color:var(--sidebar-accent-foreground)}
+.ui-next .shell .rail .nav a.active{background:var(--background);color:var(--foreground);font-weight:500;box-shadow:var(--shadow-xs),0 0 0 1px var(--border-strong)}
+.ui-next[data-theme=dark] .shell .rail .nav a.active{background:var(--sidebar-accent)}
+@media (prefers-color-scheme:dark){.ui-next:not([data-theme=light]) .shell .rail .nav a.active{background:var(--sidebar-accent)}}
+.ui-next .shell .rail .nav a.active>svg.i{color:var(--foreground)}
+.ui-next .shell .rail .nav a:focus-visible{outline-offset:-2px}
+.ui-next .shell .rail .nav a>.rail-badge{margin-left:auto;border-radius:var(--r-pill)}
+/* the account, at the bottom */
+.ui-next .shell .rail .rail-foot{gap:var(--sp-2);margin:var(--sp-2) 0 0;padding:var(--sp-2) 0 0;border-top:1px solid var(--sidebar-border)}
+.ui-next .shell .rail .rail-foot .status{padding:0 var(--sp-2);font-size:var(--fs-1);color:var(--muted-foreground)}
+.ui-next .shell .rail .account-btn{gap:var(--sp-3);padding:var(--sp-1);border:0;border-radius:var(--r-sm)}
+.ui-next .shell .rail .account-btn:hover,.ui-next .shell .rail .account-btn[aria-expanded=true]{background:var(--sidebar-accent)}
+.ui-next .shell .rail .account-name{font-size:var(--fs-2);font-weight:500;color:var(--foreground)}
+.ui-next .shell .rail .account-sub{font-size:var(--fs-1);color:var(--muted-foreground)}
+/* where the menus open */
+.ui-next .shell .rail .account-menu{top:auto;bottom:calc(100% + var(--sp-2));left:0;right:auto;width:min(var(--w-menu-account),calc(100vw - var(--sp-8)))}
+.ui-next .shell .rail #rail-space-menu{top:calc(100% + var(--sp-1));bottom:auto;left:0;right:auto;width:min(var(--w-menu-space),calc(100vw - var(--sp-8)))}
+.ui-next .shell .rail .assistant-menu{top:calc(100% + var(--sp-1));left:0;right:auto;width:min(var(--w-menu-assistant),calc(100vw - var(--sp-8)))}
+.ui-next .shell .topbar .space-head .space-menu{top:calc(100% + var(--sp-1));left:0;right:auto;width:min(var(--w-popover),calc(100vw - var(--sp-4)))}
+/* the bar of the chat view */
+.ui-next .shell .chat-view .topbar{min-height:var(--h-topbar);padding:0 var(--sp-3) 0 var(--sp-5);background:var(--background);border-bottom:1px solid var(--border)}
+/* on a screen: More is the phone's fifth tab only, every view has its own entry here */
+@media (min-width:761px){.ui-next .shell .rail .more-wrap{display:none}}
+/* icons only: folded with the toggle, and always from 761 to 1279 px (app.js) */
+.ui-next .shell.collapsed .rail{align-items:center;padding:var(--sp-3) var(--sp-2)}
+.ui-next .shell.collapsed .rail .brand{flex-direction:column;gap:var(--sp-2);padding:0 0 var(--sp-2)}
+.ui-next .shell.collapsed .rail .rail-space-head{padding:0 0 var(--sp-2)}
+.ui-next .shell.collapsed .rail .rail-space{width:var(--sp-10);height:var(--sp-10);padding:0;justify-content:center}
+.ui-next .shell.collapsed .rail .rail-space .space-dot{width:var(--dot-lg);height:var(--dot-lg)}
+.ui-next .shell.collapsed .rail .nav{width:100%;margin:0;padding:0;align-items:center}
+.ui-next .shell.collapsed .rail .nav-group{align-items:center;width:100%;margin-top:var(--sp-2);padding-top:var(--sp-2);border-top:1px solid var(--sidebar-border)}
+.ui-next .shell.collapsed .rail .nav-group.primary{margin-top:0;padding-top:0;border-top:0}
+.ui-next .shell.collapsed .rail .nav-label{display:none}
+.ui-next .shell.collapsed .rail .nav a{width:var(--sp-10);height:var(--sp-10);padding:0;justify-content:center}
+.ui-next .shell.collapsed .rail .nav a>span:not(.rail-badge){display:none}
+.ui-next .shell.collapsed .rail .nav a>.rail-badge{display:inline-grid;position:absolute;top:0;right:0;margin:0}
+.ui-next .shell.collapsed .rail .rail-foot{align-items:center;width:100%;padding:var(--sp-2) 0 0}
+.ui-next .shell.collapsed .rail .rail-foot .status{padding:0}
+.ui-next .shell.collapsed .rail .account-btn{width:var(--sp-10);height:var(--sp-10);padding:0;justify-content:center}
+.ui-next .shell.collapsed .rail .account-menu{top:auto;bottom:0;left:calc(100% + var(--sp-3))}
+.ui-next .shell.collapsed .rail #rail-space-menu{top:0;left:calc(100% + var(--sp-3))}
+.ui-next .shell.collapsed .rail .assistant-menu{top:0;left:calc(100% + var(--sp-3))}
+@media (min-width:761px) and (max-width:1279px){.ui-next .shell .rail .rail-toggle{display:none}}
+/* a phone: the bottom bar of five */
+@media (max-width:760px){
+  .ui-next .shell.collapsed{grid-template-columns:minmax(0,1fr)}
+  .ui-next .shell.collapsed .rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;padding:0 0 env(safe-area-inset-bottom,0px);border-right:0;border-top:1px solid var(--border);background:var(--background)}
+  .ui-next .shell.collapsed .rail .nav,.ui-next .shell.collapsed .rail .nav-group{display:contents}
+  .ui-next .shell.collapsed .rail .nav a{display:none}
+  .ui-next .shell.collapsed .rail .nav a:is([data-view=chat],[data-view=board],[data-view=notifications],[data-view=library]),.ui-next .shell.collapsed .rail .more{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-1);width:auto;min-width:0;height:var(--h-tabbar);padding:0 var(--sp-1);border-radius:0;font-size:var(--fs-1);font-weight:500;line-height:1.35;color:var(--muted-foreground);background:transparent;box-shadow:none}
+  .ui-next .shell.collapsed .rail .nav a[data-view=chat]{order:1}
+  .ui-next .shell.collapsed .rail .nav a[data-view=board]{order:2}
+  .ui-next .shell.collapsed .rail .nav a[data-view=notifications]{order:3}
+  .ui-next .shell.collapsed .rail .nav a[data-view=library]{order:4}
+  .ui-next .shell.collapsed .rail .more-wrap{order:5;min-width:0}
+  .ui-next .shell.collapsed .rail .more{position:relative;width:100%}
+  .ui-next .shell.collapsed .rail .nav a>span:not(.rail-badge),.ui-next .shell.collapsed .rail .more>span{display:block;flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ui-next .shell.collapsed .rail .nav a>svg.i,.ui-next .shell.collapsed .rail .more>svg.i{width:var(--icon-rail);height:var(--icon-rail)}
+  .ui-next .shell.collapsed .rail .nav a.active,.ui-next .shell.collapsed .rail .more.active,.ui-next .shell.collapsed .rail .more[aria-expanded=true]{color:var(--foreground);background:transparent;box-shadow:none}
+  .ui-next .shell.collapsed .rail .nav a.active::before,.ui-next .shell.collapsed .rail .more.active::before{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;border-radius:var(--r-pill);background:var(--brand)}
+  .ui-next .shell.collapsed .rail .nav a>.rail-badge{position:absolute;top:var(--sp-1);left:calc(50% + var(--sp-1));right:auto;margin:0}
+  .ui-next .shell.collapsed .rail .more-menu{top:auto;bottom:calc(100% + var(--sp-2));left:auto;right:var(--sp-2);width:min(var(--w-menu-account),calc(100vw - var(--sp-4)));max-height:min(70vh,calc(100dvh - var(--menu-inset)))}
+  .ui-next .shell.collapsed .rail .more-menu a,.ui-next .shell.collapsed .rail .more-menu .btn{display:flex;align-items:center;min-height:var(--h-btn-lg)}
+  .ui-next .shell.collapsed .rail .more-menu a{flex-direction:row;justify-content:flex-start;font-size:var(--fs-3)}
+  .ui-next .shell .chat-view .topbar{min-height:var(--h-topbar-mobile);padding:0 var(--sp-1) 0 var(--sp-3)}
+}

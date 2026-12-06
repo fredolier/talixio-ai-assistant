@@ -27,6 +27,16 @@ default; the new one can be tried on a single browser.
 - The pages themselves keep their layout: their arrangement changes one by one in the next versions.
 - Nothing is loaded from outside your server: the font and the icons are part of the app.
 
+## The menu on the left and the bar at the bottom (1.75.0)
+
+- **On a computer**, the menu on the left lists every page in groups: *Notifications* at the top, then *Work* (Chat,
+  Tasks, Files, People, Mail), *Automate* (Automations, Pilotage, Apps) and *Assistant* (Memory, Privacy, Usage,
+  Settings). The space switch sits under the assistant's name; your account stays at the bottom. The button next to the
+  name still folds the menu down to its icons, and the choice is remembered.
+- **On a tablet or a narrow window** (761 to 1279 pixels wide), the menu shows its icons only; hover one to see its name.
+- **On a phone**, a bar at the bottom holds five entries: Chat, Tasks, Notifications, Files and **More**. More opens
+  everything else (Automations, Activity, Pilotage, Apps, Mail, People, Memory, Privacy, Settings, Sign out).
+
 ## Also new for everyone
 
 - The app icon, the browser tab icon and the notification badge are the new « T. » on a teal square.

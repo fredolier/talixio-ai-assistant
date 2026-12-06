@@ -157,6 +157,27 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - Basecoat's command script, vendored à la carte, with the palette (D4).
   - `vendor/qrcode.js` has no version in its name (it is qrcode-generator 1.4.4): renaming it touches the admin page's
     route (`src/AdminWeb.php`); `tests/more/vendoring.php` lists it as the one exception.
+- Done 1.75.0 (D3, shell): under the flag, the sidebar in groups (Notifications; Work: Chat, Tasks, Files, People,
+  Mail; Automate: Automations, Pilotage, Apps; Assistant: Memory, Privacy, Usage, Settings) with Lucide icons, built
+  in `app.js` (`shellNext()`) from the existing links so ids, `data-view` and badges are kept; icons only from 761 to
+  1279 px (the fold button hidden there); a bottom bar of five (Chat, Tasks, Notifications, Files, More) at 760 px
+  and below, targets ≥ 40 px; account, space and More menus placed inside the viewport at each width. The old
+  interface is unchanged (its rail layout is compared with one captured from 1.73.0). Tokens `--sidebar-w`,
+  `--sidebar-w-collapsed`, `--h-nav`, `--h-topbar`, `--h-topbar-mobile`, `--h-tabbar` defined in the shell section.
+  Tests: `tests/more/ui_shell.php`, `tests/browser/shell.mjs` (+ `rail-old.json`).
+- Left from D3:
+  - The pages' own headers (`.page-head`) keep their old look: restyled with each page. Only the chat's topbar
+    takes the socle's height.
+  - The ⌘K palette and the « + New » button in the topbar, and the inspector (D4).
+  - On a phone, the Pilotage badge is not shown: Pilotage lives in More (a dot on More would carry it).
+  - The account menu still lists Settings, Memory, Privacy and Usage, now also in the sidebar; the socle has a
+    shorter account menu.
+  - The « Worker offline » line stays in the sidebar foot; the socle puts presence on the avatar.
+  - Menu items themselves (padding, hover) are D2's; D3 only places the menus.
+  - Seen in both interfaces, not caused by D3: at 390 px the chat's empty welcome block (420 px wide) is cut on the
+    right; at 1024 px the board's columns scroll sideways. With the pages.
+  - `rail-old.json` holds pixel positions measured with the bundled fonts: a font change in the old interface
+    means capturing it again.
 
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.

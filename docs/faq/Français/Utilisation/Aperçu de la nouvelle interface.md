@@ -30,6 +30,19 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
 - Les pages elles-mêmes gardent leur mise en page : leur disposition changera une par une dans les prochaines versions.
 - Rien n'est chargé hors de votre serveur : la police et les icônes font partie de l'app.
 
+## Le menu de gauche et la barre du bas (1.75.0)
+
+- **Sur un ordinateur**, le menu de gauche liste toutes les pages par groupes : *Notifications* en tête, puis
+  *Travailler* (Discussion, Tâches, Fichiers, Personnes, Courrier), *Automatiser* (Automatisations, Pilotage, Apps) et
+  *Assistant* (Mémoire, Confidentialité, Utilisation, Réglages). Le choix de l'espace se trouve sous le nom de
+  l'assistant ; votre compte reste en bas. Le bouton à côté du nom replie toujours le menu sur ses icônes, et ce choix
+  est retenu.
+- **Sur une tablette ou une fenêtre étroite** (de 761 à 1279 pixels de large), le menu n'affiche que ses icônes ;
+  survolez-en une pour voir son nom.
+- **Sur un téléphone**, une barre en bas réunit cinq entrées : Discussion, Tâches, Notifications, Fichiers et
+  **Plus**. Plus ouvre tout le reste (Automatisations, Activité, Pilotage, Apps, Courrier, Personnes, Mémoire,
+  Confidentialité, Réglages, Se déconnecter).
+
 ## Nouveau aussi pour tout le monde
 
 - L'icône de l'app, celle de l'onglet du navigateur et le badge des notifications sont le nouveau « T. » sur un carré
