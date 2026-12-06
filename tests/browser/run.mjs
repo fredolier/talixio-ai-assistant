@@ -49,7 +49,7 @@ await page.coverage.startJSCoverage({ resetOnNavigation: false });
 
 const ctx = { browser, page, base, check, errors, root, data };
 // palette (redesign D4) runs last: its « New note » adds a note to the library, which the flows must not see
-const suites = ['smoke', 'design', 'shell', 'files', 'tasks', 'chat', 'apps', 'mail', 'assistant', 'flows', 'palette'];
+const suites = ['smoke', 'design', 'shell', 'files', 'tasks', 'chat', 'apps', 'mail', 'assistant', 'automations', 'flows', 'palette'];
 try {
   for (const s of suites) {
     if (s === 'flows' && testUi === 'next') {

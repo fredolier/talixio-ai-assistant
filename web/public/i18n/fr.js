@@ -3875,4 +3875,21 @@ window.I18N.fr = {
   "Classic": "Classique",
   "Show technical details": "Afficher les détails techniques",
   "Model names, setting names and markers, for whoever runs the server.": "Noms des modèles, des réglages et marqueurs, pour qui administre le serveur."
+  "Ask in the chat": "Demander dans la discussion",
+  "Background work": "Travaux",
+  "Latest checks": "Dernières vérifications",
+  "On a schedule": "Programmées",
+  "Planned": "Prévue",
+  "Ready to use": "Prêtes à l'emploi",
+  "Your automations": "Vos automatisations",
+  "Search a job": "Rechercher un travail",
+  "Things to do are in Tasks.": "Les choses à faire sont dans Tâches.",
+  "What the assistant does for you at set times: reminders, briefings, reports, watches.": "Ce que l'assistant fait pour vous à heure fixe : rappels, briefings, comptes rendus, veilles.",
+  "Research and multi-step work the assistant runs in the background. The report comes back in the chat.": "Recherches et travaux en plusieurs étapes que l'assistant mène en arrière-plan. Le compte rendu revient dans la discussion.",
+  "Research and multi-step work the assistant runs in the background: up to {n} at once, each capped at {cap}. The report comes back in the chat.": "Recherches et travaux en plusieurs étapes que l'assistant mène en arrière-plan : jusqu'à {n} à la fois, chacun plafonné à {cap}. Le compte rendu revient dans la discussion.",
+  "of": "sur",
+  "No background jobs yet": "Aucun travail en arrière-plan",
+  "When a request takes time (comparing offers, reading many documents, searching the web), the assistant hands it to a job and brings the report back to the chat. Try: « compare the five most used invoicing tools for small businesses ».": "Quand une demande prend du temps (comparer des offres, lire beaucoup de documents, chercher sur le web), l'assistant la confie à un travail et rapporte le compte rendu dans la discussion. Essayez : « compare les cinq outils de facturation les plus utilisés par les petites entreprises ».",
+  "Nothing scheduled yet": "Rien de programmé pour l'instant",
+  "Turn on a template above, or just ask in the chat: « remind me tomorrow at 9 to call the bank », « every Friday at 5 pm, list my pending quotes ».": "Activez un modèle ci-dessus, ou demandez simplement dans la discussion : « rappelle-moi demain à 9 h d'appeler la banque », « chaque vendredi à 17 h, liste mes devis en attente »."
 };
