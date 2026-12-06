@@ -284,6 +284,31 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     tokens directly waits for the switch-over (custom properties are only defined in `:root.ui-next` blocks).
   - Search results (`#lib-results`) and the trash dialog keep their D2 look.
 
+- Done (D6, « To handle », under the flag): a new page `#inbox` (`#view-inbox`, built by `inboxNext()` in `app.js`; no
+  markup in `app.html`) that gathers what waits for the user in every space: the approvals waiting, the agents'
+  questions (the board's sessions in « Needs you »: a permission asked, or a turn ended on a question), the mail sorted
+  « to answer » or « to do », and the unread notifications. Tabs by kind with their counts (Everything, Approvals,
+  Agent questions, Mail, Notifications; arrow keys, Home/End), one bordered list of rows (the kind's icon, the title
+  as a link over the row that opens the source, a muted line, the status and time, the source's own actions), the
+  socle's empty state, links to Notifications, Mail and Pilotage at the foot. Every action goes through the route its
+  source page calls (`api/approvals/{id}/…`, `api/agents/s/{id}/allow|deny`, `api/mail/{uid}/done`,
+  `api/notifications/read`; → Task and Prepare a reply reuse the Mail view's), nothing new on the server. Its entry
+  `#nav-inbox` comes first in the sidebar with one badge (`#inbox-count`, the sum of the four; the notifications'
+  badge folds into it) and is the phone bar's third tab (ux-architecture §3.5), Notifications moving into More on a
+  phone. In the palette as « To handle ». Tokens: `--inbox-w`, `--ix-tile`. Tests: `tests/more/ui_inbox.php`,
+  `tests/browser/inbox.mjs` (+ `inbox-old.json`); `tests/browser/shell.mjs` now expects To handle in the phone bar.
+- Left from D6:
+  - **The History tab** (ux-architecture §3.2: what was handled, with who decided): the server keeps no such list
+    across kinds; the foot links to the full Notifications page instead.
+  - **The space filter and the inspector pane** of §3.2 (a row opening in a side panel instead of its source).
+  - **`#notifications` and `#mail` as aliases of this page** (§3.2): both pages stay as they are (D12 restyles Mail).
+  - **Pilotage's « À vous » count linking here**: Pilotage (D10) is not touched by D6; the link is one line in the
+    director's cockpit once D10 lands.
+  - Failed agent jobs and objectives waiting for a decision are not listed (they have no answer to give from a row);
+    the badge counts only what the page lists.
+  - The mail count needs a connected mailbox: it is read at most every five minutes, and is 0 without mail sorting.
+  - A grouped « Today / Earlier » split, and swipe actions on a phone.
+
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.
 - 7.5: reproducible images, with pinned versions and checksums, and optional build failures made visible.

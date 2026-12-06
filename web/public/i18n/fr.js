@@ -3821,5 +3821,20 @@ window.I18N.fr = {
   "No results": "Aucun résultat",
   "Go to": "Aller à",
   "Conversations": "Conversations",
-  "Pilotage": "Pilotage"
+  "Pilotage": "Pilotage",
+  "To handle": "À traiter",
+  "Everything": "Tout",
+  "Agent questions": "Questions des agents",
+  "Filter": "Filtrer",
+  "What waits for you, in every space: approvals, agents’ questions, mail to deal with and unread notifications. Each one opens where it comes from.": "Ce qui vous attend, dans tous les espaces : validations, questions des agents, mails à traiter et notifications non lues. Chaque élément s’ouvre là d’où il vient.",
+  "Nothing to handle": "Rien à traiter",
+  "When the assistant or an agent needs you, it shows here.": "Quand l’assistant ou un agent aura besoin de vous, ce sera ici.",
+  "All notifications": "Toutes les notifications",
+  "All mail": "Tous les mails",
+  "Agent board": "Tableau des agents",
+  "Asks for permission": "Demande une autorisation",
+  "Waits for your answer": "Attend votre réponse",
+  "Reply": "Répondre",
+  "Due {d}": "Échéance {d}",
+  "Mark as read": "Marquer comme lu"
 };

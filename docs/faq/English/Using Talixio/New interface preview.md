@@ -85,3 +85,20 @@ default; the new one can be tried on a single browser.
   closes it. A Markdown note opens as a page at a comfortable reading width, in the new type, and **Edit** edits it as
   before.
 - Uploading, renaming, moving and deleting work as before, with the same confirmations.
+
+## To handle (preview)
+
+- **To handle** is a new page, first in the sidebar and the third tab of the bar at the bottom of a phone. It gathers
+  what waits for you, in every space: the approvals the assistant asks for, the agents' questions (an agent asking for
+  permission or waiting for your answer), the mail to answer or to do, and your unread notifications. Its badge is the
+  total of all of them.
+- Tabs sort them: **Everything**, **Approvals**, **Agent questions**, **Mail** and **Notifications**, each with its
+  count. The arrow keys move from one tab to the next.
+- Each line has the same buttons as where it comes from: **Approve**, **Reject** or **Always allow** for an approval;
+  **Allow**, **Deny** or **Reply** for an agent; **Done**, **→ Task** or **Prepare a reply** for a mail; **Mark as
+  read** for a notification. Clicking its title opens it where it comes from: the chat, the session in Pilotage, the
+  Mail page or the notification's link.
+- The Notifications and Mail pages are unchanged; the links at the bottom of the page open them, with Pilotage. On a
+  screen, Notifications stays in the sidebar under To handle (its badge is part of To handle's); on a phone it moves
+  into **More**.
+- When nothing waits, the page says so, with a link to all your notifications.

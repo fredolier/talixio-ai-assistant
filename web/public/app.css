@@ -3366,3 +3366,92 @@ table.mb-table{border-collapse:collapse;width:100%;font-size:var(--fs-2);min-wid
   .ui-next #viewer .viewer-body{gap:var(--sp-3);padding:var(--sp-3) var(--sp-3) calc(var(--sp-3) + env(safe-area-inset-bottom,0px))}
   .ui-next #viewer .md-editor .milkdown .ProseMirror{padding:var(--sp-4) var(--sp-4) var(--sp-6) var(--sp-8)}
 }
+
+/* === ui-next: inbox (D6) === */
+/* Redesign D6 (ux-architecture.md §3.2-3.5, §5 row 4; the socle's shell.html and components.html): « To handle », a page
+   of the new interface only (#view-inbox, built by inboxNext() in app.js). A bar with the title and tabs by kind (their
+   counts), one bordered list of 1-line-plus rows (a tile with the kind's icon, the title as a link that opens the source
+   and covers the row, a muted line, the status and time, the actions on the right; below on a phone, the primary first),
+   the socle's empty state, links to the full pages at the foot. Its entry in the rail (#nav-inbox) is the first of the
+   sidebar and the phone bar's third tab, where Notifications was: Notifications stays under it on a screen (its badge
+   folded into this one) and goes into More on a phone. Sizes from the tokens; the old interface has none of this. */
+:root.ui-next{--inbox-w:960px; --ix-tile:32px}
+
+/* ---- the entry: the phone bar's third tab, Notifications' place (the rest of its look is the shell's) ---- */
+.ui-next .shell .rail .nav #nav-inbox ~ a[data-view=notifications] > .rail-badge{display:none}
+@media (max-width:760px){
+  .ui-next .shell.collapsed .rail .nav a#nav-inbox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-1);order:3;width:auto;min-width:0;height:var(--h-tabbar);padding:0 var(--sp-1);
+    border-radius:0;font-size:var(--fs-1);font-weight:var(--fw-medium);line-height:var(--lh-1);color:var(--muted-foreground);background:transparent;box-shadow:none}
+  .ui-next .shell.collapsed .rail .nav a#nav-inbox.active{color:var(--foreground)}
+  .ui-next .shell.collapsed .rail .nav #nav-inbox ~ a[data-view=notifications]{display:none}
+}
+
+/* ---- the page and its bar ---- */
+.ui-next #view-inbox.inbox-page{padding:var(--sp-4) max(var(--sp-6),calc((100% - var(--inbox-w)) / 2)) var(--sp-8);gap:var(--sp-4)}
+.ui-next #view-inbox .inbox-head{display:flex;flex-wrap:wrap;min-width:0;align-items:flex-end;gap:0 var(--sp-6);border-bottom:1px solid var(--border)}
+.ui-next #view-inbox .inbox-head h2{align-self:center;margin:0;padding:var(--sp-2) 0;font-family:var(--font-sans);font-size:var(--fs-4);line-height:var(--lh-4);font-weight:var(--fw-semibold);letter-spacing:normal;text-align:start;color:var(--foreground)}
+.ui-next #view-inbox .inbox-head .tabs{display:flex;flex:1 1 auto;flex-wrap:nowrap;min-width:0;gap:var(--sp-1);border-bottom:0;overflow-x:auto;scrollbar-width:none}
+.ui-next #view-inbox .tab{display:inline-flex;align-items:center;flex:none;gap:var(--sp-2)}
+.ui-next #view-inbox .tab[aria-selected="true"]::after{bottom:0}
+.ui-next #view-inbox .tab:focus-visible{outline:var(--ring-width) solid var(--ring);outline-offset:calc(-1 * var(--ring-width))}
+.ui-next #view-inbox .tab .count{font-size:var(--fs-1);font-weight:var(--fw-semibold);color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.ui-next #view-inbox .tab[aria-selected="true"] .count{color:var(--foreground)}
+.ui-next #view-inbox .tab .count:empty{display:none}
+.ui-next #view-inbox .inbox-intro{margin:0;max-width:65ch;font-size:var(--fs-3);line-height:var(--lh-3);color:var(--muted-foreground)}
+
+/* ---- the list ---- */
+.ui-next #view-inbox .inbox-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.ui-next #view-inbox .inbox-list:empty{display:none}
+.ui-next #view-inbox .ix-row{position:relative;display:grid;grid-template-columns:var(--ix-tile) minmax(0,1fr) auto;grid-template-areas:"ic main acts";align-items:start;gap:var(--sp-1) var(--sp-3);
+  padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--border)}
+.ui-next #view-inbox .ix-row:last-child{border-bottom:0}
+.ui-next #view-inbox .ix-row:hover{background:var(--sc-accent)}
+.ui-next #view-inbox .ix-ic{grid-area:ic;display:inline-flex;align-items:center;justify-content:center;width:var(--ix-tile);height:var(--ix-tile);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--sc-muted);color:var(--muted-foreground)}
+.ui-next #view-inbox .ix-row[data-kind=approval] .ix-ic,.ui-next #view-inbox .ix-row[data-kind=agent] .ix-ic{color:var(--status-waiting);background:var(--status-waiting-bg);border-color:transparent}
+.ui-next #view-inbox .ix-main{grid-area:main;min-width:0;display:flex;flex-direction:column;gap:var(--sp-1)}
+.ui-next #view-inbox .ix-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:var(--fs-3);line-height:var(--lh-3);font-weight:var(--fw-medium);color:var(--foreground);text-decoration:none}
+.ui-next #view-inbox .ix-title::after{content:"";position:absolute;inset:0}
+.ui-next #view-inbox .ix-title:hover{text-decoration:underline}
+.ui-next #view-inbox .ix-title:focus-visible{outline:var(--ring-width) solid var(--ring);outline-offset:var(--sp-half);border-radius:var(--r-sm)}
+.ui-next #view-inbox .ix-sub{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
+.ui-next #view-inbox .ix-sub:has(details){display:block;overflow:visible}
+.ui-next #view-inbox .ix-sub code{padding:0 var(--sp-1);border-radius:var(--r-sm);background:var(--sc-muted);color:var(--foreground);font-family:var(--font-mono);font-size:var(--fs-1)}
+.ui-next #view-inbox .ix-sub :is(.ab-safe,.ab-risk){font-size:var(--fs-1);font-weight:var(--fw-medium)}
+.ui-next #view-inbox .ix-sub .ab-safe{color:var(--status-done)}
+.ui-next #view-inbox .ix-sub .ab-risk{color:var(--status-waiting)}
+.ui-next #view-inbox .ix-main :is(details,summary,button){position:relative;z-index:1}
+.ui-next #view-inbox .what-args summary{display:inline-flex;align-items:center;min-height:var(--h-btn-sm);font-size:var(--fs-2);color:var(--muted-foreground);cursor:pointer}
+.ui-next #view-inbox .what-args summary:focus-visible{outline:var(--ring-width) solid var(--ring);outline-offset:var(--sp-half);border-radius:var(--r-sm)}
+.ui-next #view-inbox .what-args pre{margin:var(--sp-1) 0 0;padding:var(--sp-2) var(--sp-3);max-height:calc(var(--sp-16) * 3);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;
+  border:1px solid var(--border);border-radius:var(--r-sm);background:var(--sc-muted);color:var(--foreground);font-family:var(--font-mono);font-size:var(--fs-1);line-height:var(--lh-1)}
+.ui-next #view-inbox .ix-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);font-size:var(--fs-1);line-height:var(--lh-1);color:var(--muted-foreground)}
+.ui-next #view-inbox .ix-status{display:inline-flex;align-items:center;gap:var(--sp-1);height:var(--h-badge);padding:0 var(--sp-2) 0 var(--sp-1);border-radius:var(--r-sm);
+  font-weight:var(--fw-medium);color:var(--status-idle);background:var(--status-idle-bg)}
+.ui-next #view-inbox .ix-status.waiting{color:var(--status-waiting);background:var(--status-waiting-bg)}
+.ui-next #view-inbox .ix-status svg.i{width:var(--icon-sm);height:var(--icon-sm)}
+.ui-next #view-inbox .ix-space{display:inline-flex;align-items:center;gap:var(--sp-1)}
+.ui-next #view-inbox .ix-space i{width:var(--ctl-dot);height:var(--ctl-dot);border-radius:50%}
+.ui-next #view-inbox .ix-acts{grid-area:acts;position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--sp-2);max-width:calc(var(--inbox-w) / 2)}
+.ui-next #view-inbox .ix-acts .btn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- the empty state and the foot ---- */
+.ui-next #view-inbox .empty{margin:var(--sp-12) auto;align-items:center;text-align:center}
+.ui-next #view-inbox .inbox-foot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-5);margin:0;font-size:var(--fs-2);color:var(--muted-foreground)}
+.ui-next #view-inbox .inbox-foot a{color:var(--foreground);text-decoration:underline;text-underline-offset:var(--sp-half)}
+.ui-next #view-inbox .inbox-foot #inbox-all-read{margin-left:auto}
+.ui-next #view-inbox :is(.inbox-foot a,.empty .btn):focus-visible{outline:var(--ring-width) solid var(--ring);outline-offset:var(--sp-half)}
+
+/* ---- a phone: the actions under the row, the primary first and across; 44 px targets ---- */
+@media (max-width:760px){
+  .ui-next #view-inbox.inbox-page{padding:var(--sp-3) var(--sp-3) var(--sp-6)}
+  .ui-next #view-inbox .inbox-head{flex-direction:column;flex-wrap:nowrap;align-items:stretch}
+  .ui-next #view-inbox .inbox-head .tabs{margin:0 calc(-1 * var(--sp-3));padding:0 var(--sp-3)}
+  .ui-next #view-inbox .tab{min-height:var(--h-btn-lg);padding:0 var(--sp-2)}
+  .ui-next #view-inbox .ix-row{grid-template-columns:var(--ix-tile) minmax(0,1fr);grid-template-areas:"ic main" "acts acts";gap:var(--sp-2) var(--sp-3);padding:var(--sp-3)}
+  .ui-next #view-inbox .ix-acts{justify-content:stretch;max-width:none}
+  .ui-next #view-inbox .ix-acts .btn{flex:1 1 auto;height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
+  .ui-next #view-inbox .ix-acts .btn-primary{order:-1;flex-basis:100%}
+  .ui-next #view-inbox .what-args summary{min-height:var(--h-btn-lg)}
+  .ui-next #view-inbox :is(.inbox-foot a,.inbox-foot .btn,.empty .btn){display:inline-flex;align-items:center;min-height:var(--h-btn-lg);height:var(--h-btn-lg)}
+  .ui-next #view-inbox .inbox-foot #inbox-all-read{margin-left:0}
+}
