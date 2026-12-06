@@ -3907,5 +3907,6 @@ window.I18N.fr = {
   "Waits for your answer": "Attend votre réponse",
   "Reply": "Répondre",
   "Due {d}": "Échéance {d}",
-  "Mark as read": "Marquer comme lu"
+  "Mark as read": "Marquer comme lu",
+  "Skip to content": "Aller au contenu"
 };

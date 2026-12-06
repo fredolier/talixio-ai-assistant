@@ -3,6 +3,62 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.86.0 (2026-12-06)
+
+The accessibility and responsive pass over the whole new interface, behind the flag (redesign step D14). Open the app
+with `?ui=next` to see it; without the flag nothing changes.
+
+- **What changed:**
+  - **The audit:** every view of `VIEWS` (To handle included) at 1440, 1280, 1024, 768 and 390 px in light and dark;
+    the palette, New, account, space and More menus, the card editor, the move sheet, the reader and Pilotage's
+    settings menu at 1440, 1024 and 390; reduced motion; 200 % zoom (640 × 430). The checks are written in Playwright
+    (no axe-core): nothing wider than the window, no text spilling out of its box or squeezed to a word a line, text at
+    4.5:1 (3:1 when large), field edges at 3:1, a name on every control, 40 px targets on a phone, one named `main`,
+    `aria-current` on the navigation, a ring at every Tab stop, Escape and the focus going back.
+  - **A skip link:** « Skip to content » is the first Tab stop of every page; Enter puts the focus on the page.
+  - **Where you are:** `main` is named after the page (« Tasks », « Pilotage »…) and the navigation's current entry has
+    `aria-current="page"`, both kept by `route()` (wrapped, not rewritten). On a phone, More is lit when the page lives
+    in it.
+  - **The reader** (Files) takes the focus when it opens, keeps Tab inside it and gives the focus back to the file when
+    it closes.
+  - **The sign-in** puts the focus in its password field: its `autofocus` fired while the page was still hidden.
+  - **Contrast:** the search fields of Settings, Memory, Background work, the card editor's dependency search and the
+    watch card's fields had a 1.27:1 edge (an old id rule kept `--line`): they take `--input`, the ring still showing
+    on focus. Privacy's « stays on your server » chips (3.84:1) are outlined on the card instead of tinted, and its
+    chosen letter (1.86:1 in dark) is the primary button's colours. The palette's field shows a ring (D4's leftover).
+  - **Targets on a phone:** the buttons, fields and selects of Notifications, Memory, Privacy, Usage and Settings, the
+    theme's colour swatches, the privacy letters and switch, the composer's field and the board's view switch are 44 px.
+  - **People** at 768 and 1024 px: the description beside the search no longer shrinks to a word a line.
+  - **Reduced motion:** nothing in the new interface moves (transitions and animations off).
+  - **Names:** Privacy's never-mask list is named.
+  - All of it in one section at the end of `app.css` (`ui-next: a11y pass (D14)`), every rule under `.ui-next`, sizes
+    from the tokens; one token, `--a11y-line-min`. The script is `a11yNext()` in `app.js`, run under the flag only after
+    the pages' own; it adds attributes and listeners, every id, `data-*` attribute and class is kept. One string,
+    « Skip to content » (« Aller au contenu »). No icon added. `app.html` is unchanged.
+  - FAQ, both languages: *The new interface, in preview* gains *Keyboard, screen readers and small screens*, and its
+    menu, phone bar and Appearance lines now say what is built (To handle in the bar, Notifications in More, the way
+    back from Classic; the French page names the pages as the app does).
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_a11y.php` (new): the section is there once, after D10's, its braces closed; every selector in it
+    needs `.ui-next`; font sizes, radii, gaps, paddings and margins from the tokens, no length over 2 px, no rem, no
+    duration and no colour literal outside its token block; its one token is its own; the 760 px and reduced-motion
+    blocks; the skip link, the focus of `main` and the reader, the search fields' edge, the palette's ring, Privacy's
+    chips and letter, the phone targets; `app.html` unchanged; `a11yNext()` only under the flag, after `pilotNext()`,
+    wrapping `route()`, `showLogin()` and `loadPii()`; its strings in French; `a11y` in the browser suites before the
+    flows, the palette last.
+  - `tests/browser/a11y.mjs` (new): without the flag, the computed styles of the elements D14 touches (rail, main, the
+    composer, Notifications' button, Privacy's chips, letters and list, Settings' fields, People's description) in
+    light and dark equal those captured before the change (`a11y-old.json`), and there is no skip link, no
+    `aria-current` on the rail, no name on `main`; under the flag, the audit above on every view, width and theme, the
+    keyboard at 1440 and 390, the dialogs and menus, the reader keeping Tab, reduced motion and 200 % zoom; then one
+    journey with the keyboard: sign in, the palette's New message, send, Tasks, New task and Enter, Files, Tab to the
+    folder and the file, Enter to read and Escape back to the file, To handle, Pilotage, Settings › Essentials, the
+    Appearance tab and the Interface field to Classic, and back with `?ui=next`.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): headings stay `h2` (main is named), a click behind the
+  reader's dark page, Classic's way back, the chat at 200 % with an approval docked, chart axis labels, the compact
+  quick add's and the palette's fields without an edge of their own, the palette's « Missions » name, Settings' 40 px
+  section tabs on a phone.
+
 ## 1.85.0 (2026-12-06)
 
 The new interface's Pilotage, the director's cockpit, behind the flag (redesign step D10,

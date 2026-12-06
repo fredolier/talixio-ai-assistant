@@ -21,7 +21,7 @@
  },
  "clock": {
   "start": "2026-12-06T07:45:19Z",
-  "asOf": "2026-12-06T17:16:17Z",
+  "asOf": "2026-12-06T18:45:37Z",
   "pauses": [
    [
     "2026-12-06T08:52:53Z",
@@ -434,13 +434,24 @@
      "priority": "P2",
      "size": 3,
      "started": "2026-12-06T17:16:17Z",
-     "note": "lancée seule après la vague 2 : elle relit toutes les pages fusionnées"
+     "note": "lancée seule après la vague 2 : elle relit toutes les pages fusionnées",
+     "runs": [
+      {
+       "at": "2026-12-06T17:16:17Z",
+       "sec": 4572.5,
+       "who": "Audit accessibilité et responsive de toutes les vues, corrections, FAQ, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T18:45:29Z",
+     "out": "1.86.0 (fusionnée)"
     },
     {
      "id": "D15",
      "name": "Bascule par défaut et retrait de l'ancienne CSS",
      "priority": "P2",
-     "size": 3.5
+     "size": 3.5,
+     "started": "2026-12-06T18:45:37Z",
+     "note": "lancée seule : D15a bascule par défaut (1.87.0), D15b retrait de l'ancienne interface (1.88.0) en commit séparé"
     }
    ]
   }
