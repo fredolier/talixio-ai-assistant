@@ -9,11 +9,11 @@ import { idle } from './flows.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-/** The old rail's layout at one width, after a fresh load (the rail folds by default under 1100 px). */
+/** The old rail's layout at one width, after a fresh load (the rail folds by default under 1100 px), in Classic (?ui=old). */
 export async function railLayout(page, base, width) {
   await page.setViewportSize({ width, height: 860 });
   // a query of its own: a real load, not a hash change
-  await page.goto(`${base}/?w=${width}#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
+  await page.goto(`${base}/?ui=old&w=${width}#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
   return page.evaluate(() => {
     const r = s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round); };
     const cs = (s, ...p) => { const e = document.querySelector(s); const c = getComputedStyle(e); return p.map(k => c[k]).join(' | '); };

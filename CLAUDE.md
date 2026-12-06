@@ -32,7 +32,7 @@ step for the frontend — the files are served as-is. UI language is **French**
 - **Web server (1.72.6):** `TALIXIO_TEST_SERVER=frankenphp` runs both suites on FrankenPHP instead of `php -S`
   (default `php`); needs a `frankenphp` binary (`TALIXIO_FRANKENPHP`). `tests/more/servers.php` holds the per-server
   checks; `TALIXIO_SLOW=1` adds the 400 MB upload and the 150 s request.
-- **Interface (1.74.0):** `TALIXIO_TEST_UI=next` runs the browser flows under `?ui=next` (default `old`).
+- **Interface (1.74.0):** `TALIXIO_TEST_UI=old` runs the browser flows under `?ui=old` (default `next` since 1.87.0).
 - Ad-hoc Playwright: `require('/opt/node-tools/node_modules/playwright')`,
   `chromium.launch({ executablePath:'/opt/pw-browsers/chromium' })`. Put scripts
   in the scratchpad.

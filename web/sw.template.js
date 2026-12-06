@@ -6,7 +6,7 @@ const VERSION = '__VERSION__';
 const CACHE = 'talixio-' + VERSION + new URL(self.registration.scope).pathname;
 const ROOT = new URL(self.registration.scope).pathname; // '/' or '/fred/'
 // the scripts are cached under the address of their version (v/<version>/app.js): a newer page never runs older scripts.
-// 1.73.0: ui.js and icons.js (the new interface's preview, ?ui=next) the same way; its fonts at their own address, which
+// 1.73.0: ui.js and icons.js (the new interface, the default since 1.87.0) the same way; its fonts at their own address, which
 // carries Geist's version (app.css asks for ../../vendor/… from v/<version>/app.css).
 const SHELL = ['', ...['app.css', 'app.js', 'i18n.js', 'i18n/fr.js', 'ui.js', 'icons.js'].map(u => 'v/' + VERSION + '/' + u), 'manifest.json', 'icon.svg', 'icons/icon-192.png', 'icons/badge-96.png',
   'vendor/geist-5.3.0/geist-latin-wght-normal.woff2', 'vendor/geist-5.3.0/geist-mono-latin-wght-normal.woff2'].map(u => ROOT + u);

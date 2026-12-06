@@ -1,20 +1,25 @@
-# La nouvelle interface, en aperçu
+# L'interface
 
-L'interface de Talixio est en train d'être redessinée, partie par partie. Pendant ce travail, l'interface actuelle reste
-celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
+Depuis la 1.87.0, Talixio s'ouvre dans sa nouvelle interface : le texte en Geist, la nouvelle palette, un menu latéral
+par groupes, « À traiter », la recherche partout (⌘K) et toutes les pages redessinées, comme décrit ci-dessous.
+L'interface précédente, *Classique*, reste disponible pour l'instant, sur un seul navigateur, le temps de vous habituer
+à la nouvelle ; elle partira dans une prochaine version.
 
-## Activer et désactiver l'aperçu
+## Revenir à Classique, pour l'instant
 
-- **Activer :** ouvrez l'adresse de l'app avec `?ui=next` avant le `#`, par exemple
-  `https://assistant.example.com/?ui=next#chat` (ou `…/fred/?ui=next#chat` pour un assistant dans un dossier).
-- **Désactiver :** la même chose avec `?ui=old`, par exemple `https://assistant.example.com/?ui=old#chat`.
-- Le choix est retenu par ce navigateur, pour cet assistant seulement : les visites suivantes le gardent sans la partie
-  `?ui=`. Les autres navigateurs, les autres appareils et les autres personnes ne sont pas concernés. Effacer les
-  données du site dans le navigateur le désactive.
-- L'app installée suit le navigateur depuis lequel elle a été installée : ouvrez une fois l'adresse dans ce navigateur
-  avec `?ui=next` ou `?ui=old`.
+- **Réglages › Essentiel › Apparence › Interface :** choisissez *Classique*. La page se recharge dans l'interface
+  classique, sur la même page. Classique a le même réglage : choisissez-y *Nouvelle (par défaut)* pour revenir.
+- Ou depuis l'adresse : `?ui=old` avant le `#` donne Classique, par exemple `https://assistant.example.com/?ui=old#chat`
+  (ou `…/fred/?ui=old#chat` pour un assistant dans un dossier) ; `?ui=next` donne la nouvelle interface.
+- Le choix est retenu par ce navigateur, pour cet assistant seulement : les visites suivantes le gardent. Les autres
+  navigateurs, les autres appareils et les autres personnes ne sont pas concernés. Un navigateur qui n'a rien choisi, ou
+  dont les données du site ont été effacées, s'ouvre dans la nouvelle interface.
+- Si vous aviez choisi Classique avant la 1.87.0, le navigateur ne pouvait pas le savoir (Classique était alors gardé
+  comme « aucun choix ») : il s'ouvre une fois dans la nouvelle interface et le dit, avec un bouton **Revenir à la
+  classique**.
+- L'app installée suit le navigateur depuis lequel elle a été installée.
 
-## Ce qui change pour l'instant
+## L'apparence
 
 - Le texte est en **Geist**, et les couleurs sont la nouvelle palette (gris neutres, la sarcelle du logo « T. »), en
   clair et en sombre, avec la couleur de chaque espace conservée.
@@ -27,7 +32,6 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
   droite avec une icône.
 - Le texte est un peu plus petit (14 px au lieu de 15 px), sur l'échelle de la nouvelle interface.
 - **Échap** ferme un menu ou un dialogue ouvert, et le clavier revient sur le bouton qui l'avait ouvert.
-- Les pages elles-mêmes gardent leur mise en page : leur disposition changera une par une dans les prochaines versions.
 - Rien n'est chargé hors de votre serveur : la police et les icônes font partie de l'app.
 
 ## Le menu de gauche et la barre du bas (1.75.0)
@@ -85,7 +89,7 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
 - **Sur un téléphone**, chaque bouton, case et champ de la page, de l'éditeur de tâche et du panneau Déplacer fait au
   moins 44 pixels, et le détail d'une tâche ne commence jamais une ligne par un « · ».
 
-## Fichiers (aperçu)
+## Fichiers
 
 - **Fichiers** prend le nouveau style : une barre en haut avec le chemin du dossier, la recherche, le choix de
   disposition, **Afficher** et **Nouveau** ; l'arborescence des dossiers dans une colonne à gauche (le bouton tout à
@@ -96,7 +100,7 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
   police, et **Modifier** la modifie comme avant.
 - Ajouter, renommer, déplacer et supprimer fonctionnent comme avant, avec les mêmes confirmations.
 
-## Apps, l'écran de connexion et la marque de l'assistant (aperçu)
+## Apps, l'écran de connexion et la marque de l'assistant
 
 - **Apps** présente vos apps en cartes : une icône, le nom, ce que fait l'app, **ce qu'elle lit** (un site, un dossier,
   vos tâches, votre agenda…) et son espace. Une app qui attend votre validation l'indique par une main et une icône
@@ -106,12 +110,12 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
   **Modifier dans la discussion**, **Partager**, **Proposer au catalogue** et **Supprimer** (en icônes seules sur un
   écran plus étroit). Une app qui attend votre validation affiche une carte avec ce qu'elle lira, son code (replié) et
   **Valider** ; la valider la lance désormais aussitôt.
-- L'**écran de connexion** a le nouveau logo « T. » et le nouveau style dès qu'il s'affiche, que vous ayez ouvert la
-  page avec `?ui=next` ou choisi l'aperçu lors d'une visite précédente.
+- L'**écran de connexion** a le nouveau logo « T. » et le nouveau style dès qu'il s'affiche (le classique dans un
+  navigateur qui a choisi Classique).
 - Dans la discussion, la marque « T. » se place à côté de chaque réponse de l'assistant, sur un ordinateur ou une
   tablette.
 
-## Contacts et Mails (aperçu)
+## Contacts et Mails
 
 - **Contacts** devient une liste avec une fiche à côté. La barre du haut indique le nombre de personnes et propose
   **Nouveau contact**. Chaque personne est une ligne avec ses initiales, son nom, son adresse, son entreprise et le
@@ -127,7 +131,7 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
   et propose l'étape suivante, par exemple **Connecter une boîte mail**.
 - Sur un téléphone, la fiche ou l'e-mail occupe tout l'écran ; la flèche en haut à gauche ramène à la liste.
 
-## Réglages, Mémoire, Confidentialité et Utilisation (aperçu)
+## Réglages, Mémoire, Confidentialité et Utilisation
 
 - **Un seul menu pour les quatre pages :** Réglages, Mémoire, Confidentialité et Utilisation partagent le même menu, à
   côté de la page sur un grand écran et en barre au-dessus sur un écran plus étroit. Il liste les quatre pages ; celle
@@ -142,12 +146,12 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
 - **Réglages :** chaque réglage est une ligne, son nom et son aide à gauche, sa case à droite. **Enregistrer** flotte
   en bas dès qu'une modification est en cours, comme avant.
 - **Réglages › Essentiel › Apparence** propose désormais :
-  - **Interface :** *Nouvelle (aperçu)* ou *Classique*. Choisir Classique recharge la page dans l'interface actuelle,
-    sur la même page (comme `?ui=old`). Classique n'a pas ce réglage : pour revenir, ouvrez l'adresse avec `?ui=next`.
+  - **Interface :** *Nouvelle (par défaut)* ou *Classique*. Choisir Classique recharge la page dans l'interface
+    classique, sur la même page (comme `?ui=old`). L'Apparence de Classique a le même champ, pour revenir à la nouvelle.
   - **Afficher les détails techniques :** noms des modèles, des réglages et marqueurs, pour qui administre le serveur.
     Mémorisé sur cet appareil.
 
-## Automatisations et Travaux (aperçu)
+## Automatisations et Travaux
 
 - **Routines** s'appelle **Automatisations**, et **Missions** s'appelle **Travaux** ; les pages et leurs adresses ne
   changent pas. Chaque page a une barre en haut : son nom, puis, à droite, le lien vers l'autre page.
@@ -164,7 +168,7 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
 - Sur un téléphone, les onglets passent sur une seconde ligne de la barre, et chaque bouton et champ fait au moins
   44 pixels.
 
-## À traiter (aperçu)
+## À traiter
 
 - **À traiter** est une nouvelle page, en tête de la barre latérale et troisième onglet de la barre du bas sur un
   téléphone. Elle rassemble ce qui vous attend, dans tous les espaces : les validations que demande l'assistant, les
@@ -181,7 +185,7 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
   un téléphone, elle passe dans **Plus**.
 - Quand rien n'attend, la page le dit, avec un lien vers toutes vos notifications.
 
-## Pilotage (aperçu)
+## Pilotage
 
 - **Une seule barre :** le titre et les onglets côte à côte, dans un nouvel ordre : **Agents**, **Missions**,
   **Rôles**, **Base de connaissance** (« Connaissances » sur un téléphone). L'onglet affiché est souligné.
@@ -197,7 +201,7 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
 - **Base de connaissance :** une carte avec les trois compteurs.
 - Tout fonctionne comme avant : les mêmes boutons, réglages et confirmations.
 
-## Clavier, lecteurs d'écran et petits écrans (aperçu)
+## Clavier, lecteurs d'écran et petits écrans
 
 - **Aller au contenu :** le premier appui sur **Tab** dans une page affiche **Aller au contenu** ; **Entrée** passe le
   menu et vous emmène directement dans la page.

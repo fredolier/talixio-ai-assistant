@@ -260,11 +260,11 @@ export default async (ctx) => {
 
   await journey(ctx);
   // the next suites find the interface the run asked for
-  await page.goto(`${base}/?ui=${process.env.TALIXIO_TEST_UI === 'next' ? 'next' : 'old'}#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
+  await page.goto(`${base}/?ui=${process.env.TALIXIO_TEST_UI === 'old' ? 'old' : 'next'}#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
 };
 
-/** One path through the new interface, with the keyboard wherever the page allows it (the address bar is the way back to
- *  the new interface from Classic: Classic has no such setting). Its own browser page: it signs in. */
+/** One path through the new interface, with the keyboard wherever the page allows it (1.87.0: and back from Classic with
+ *  its own Interface field). Its own browser page: it signs in. */
 async function journey({ browser, base, check }) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 860 } });
   await p.addInitScript(track);
@@ -319,8 +319,12 @@ async function journey({ browser, base, check }) {
     await Promise.all([p.waitForURL(/[?&]ui=old/, { timeout: 10000 }).catch(() => {}), key('ArrowDown')]);
     await p.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(p);
     check('a11y journey: choosing Classic with the keyboard reloads in the old interface', await p.evaluate(() => uiMode() === 'old' && !document.documentElement.classList.contains('ui-next') && !document.querySelector('.skip-link')));
-    await p.goto(`${base}/?ui=next#chat`); await p.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(p);
-    check('a11y journey: and back to the new interface (from the address, Classic has no such setting)', await p.evaluate(() => uiMode() === 'next' && document.documentElement.classList.contains('ui-next') && !!document.querySelector('.skip-link')));
+    // 1.87.0 (D15a): Classic's Appearance has the same field: the arrow key brings the new interface back
+    await p.click('.set-sec[data-sec="essentials"] .set-tabs .tab:has-text("Appearance")');
+    const back = await tabTo('#ui-mode');
+    await Promise.all([p.waitForURL(/[?&]ui=next/, { timeout: 10000 }).catch(() => {}), key('ArrowUp')]);
+    await p.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(p);
+    check('a11y journey: and back to the new interface from Classic\'s Interface field, with the keyboard', back && await p.evaluate(() => uiMode() === 'next' && document.documentElement.classList.contains('ui-next') && !!document.querySelector('.skip-link')));
     check('a11y journey: no error in the page', errors.length === 0, errors.slice(0, 3).join(' | '));
   } finally {
     await p.evaluate(async ([id, f]) => { if (id) await post(`api/board/${id}/delete`).catch(() => {}); await post('api/library/folder/delete', { path: f, recursive: true }).catch(() => {}); }, [card, FOLDER]).catch(() => {});

@@ -1,19 +1,23 @@
-# The new interface, in preview
+# The interface
 
-Talixio's interface is being redrawn, one part at a time. While the work goes on, the current interface stays the
-default; the new one can be tried on a single browser.
+Since 1.87.0 Talixio opens in its new interface: the Geist type, the new palette, a sidebar in groups, « To handle »,
+search everywhere (⌘K) and every page redrawn, as described below. The previous interface, *Classic*, stays available
+for now, on a single browser, while you get used to the new one; it will go in a coming version.
 
-## Turning the preview on and off
+## Going back to Classic, for now
 
-- **On:** open the app's address with `?ui=next` before the `#`, for example
-  `https://assistant.example.com/?ui=next#chat` (or `…/fred/?ui=next#chat` for an assistant under a folder).
-- **Off:** the same with `?ui=old`, for example `https://assistant.example.com/?ui=old#chat`.
-- The choice is remembered by this browser, for this assistant only: the next visits keep it without the `?ui=`
-  part. Other browsers, other devices and other people are not affected. Clearing the browser's site data turns it off.
-- The installed app follows the browser it was installed from: open the address once in that browser with `?ui=next`
-  or `?ui=old`.
+- **Settings › Essentials › Appearance › Interface:** choose *Classic*. The page reloads in the classic interface, on
+  the same page. Classic has the same setting: choose *New (default)* there to come back.
+- Or from the address: `?ui=old` before the `#` gives Classic, for example `https://assistant.example.com/?ui=old#chat`
+  (or `…/fred/?ui=old#chat` for an assistant under a folder); `?ui=next` gives the new interface.
+- The choice is remembered by this browser, for this assistant only: the next visits keep it. Other browsers, other
+  devices and other people are not affected. A browser that chose nothing, or whose site data was cleared, opens in the
+  new interface.
+- If you had chosen Classic before 1.87.0, the browser could not tell (Classic was then kept as « no choice »): it opens
+  in the new interface once and says so, with a **Back to Classic** button.
+- The installed app follows the browser it was installed from.
 
-## What changes for now
+## The look
 
 - The type is **Geist**, and the colours are the new palette (neutral greys, the teal of the « T. » logo), in light and
   dark, with each space's colour kept.
@@ -24,7 +28,6 @@ default; the new one can be tried on a single browser.
   backdrop, and the messages that confirm an action, now in the bottom right corner with an icon.
 - Text is a little smaller (14 px instead of 15 px), on the new interface's type scale.
 - **Escape** closes an open menu or dialog, and the keyboard goes back to the button that opened it.
-- The pages themselves keep their layout: their arrangement changes one by one in the next versions.
 - Nothing is loaded from outside your server: the font and the icons are part of the app.
 
 ## The menu on the left and the bar at the bottom (1.75.0)
@@ -76,7 +79,7 @@ default; the new one can be tried on a single browser.
 - **On a phone**, every button, box and field of the page, the task editor and the move sheet is at least 44 pixels,
   and a task's details never start a line with a « · ».
 
-## Files (preview)
+## Files
 
 - **Files** gets the new look: a bar along the top with the folder path, search, the layout switch, **View** and
   **New**; the folder tree in a column on the left (the button at the far left shows or hides it); each file with a
@@ -87,7 +90,7 @@ default; the new one can be tried on a single browser.
   before.
 - Uploading, renaming, moving and deleting work as before, with the same confirmations.
 
-## Apps, the sign-in screen and the assistant's mark (preview)
+## Apps, the sign-in screen and the assistant's mark
 
 - **Apps** shows your apps as cards: an icon, the name, what the app does, **what it reads** (a site, a folder, your
   tasks, your calendar…) and its space. An app that waits for your approval says so with a hand and a dimmed icon.
@@ -97,11 +100,11 @@ default; the new one can be tried on a single browser.
   in the chat**, **Share**, **Submit to the store** and **Delete** (icons only on a narrower screen). An app that waits
   for your approval shows a card with what it will read, its code (folded) and **Approve**; approving it now runs it
   straight away.
-- The **sign-in screen** has the new « T. » logo and look as soon as it shows, whether you opened the page with
-  `?ui=next` or chose the preview on an earlier visit.
+- The **sign-in screen** has the new « T. » logo and look as soon as it shows (the classic one in a browser that chose
+  Classic).
 - In the chat, the « T. » mark sits beside each of the assistant's answers, on a computer or a tablet.
 
-## People and Mail (preview)
+## People and Mail
 
 - **People** is a list with a card beside it. The bar along the top shows how many people there are and **New
   contact**. Each person is a row with their initials, name, address, company and last exchange. Click a row and
@@ -116,7 +119,7 @@ default; the new one can be tried on a single browser.
   the next step, such as **Connect a mailbox**.
 - On a phone, the card or the email takes the whole screen; the arrow at the top left brings you back to the list.
 
-## Settings, Memory, Privacy and Usage (preview)
+## Settings, Memory, Privacy and Usage
 
 - **One menu for the four pages:** Settings, Memory, Privacy and Usage share the same menu, beside the page on a wide
   screen and as a bar above it on a narrower one. It lists the four pages; the one you are on is open on its sections,
@@ -130,12 +133,12 @@ default; the new one can be tried on a single browser.
 - **Settings:** each setting is a row, its name and help on the left and its box on the right. **Save** floats at the
   bottom when something changed, as before.
 - **Settings › Essentials › Appearance** now has:
-  - **Interface:** *New (preview)* or *Classic*. Choosing Classic reloads the page in the current interface, on the same
-    page (the same as `?ui=old`). Classic has no such setting: to come back, open the address with `?ui=next`.
+  - **Interface:** *New (default)* or *Classic*. Choosing Classic reloads the page in the classic interface, on the same
+    page (the same as `?ui=old`). Classic's Appearance has the same field, to come back to the new one.
   - **Show technical details:** model names, setting names and markers, for whoever runs the server. Remembered on
     this device.
 
-## Automations and Background work (preview)
+## Automations and Background work
 
 - **Routines** is called **Automations**, and **Missions** is called **Background work**; the pages and their
   addresses stay the same. Each page has one bar along the top: its name, then, on the right, the link to the other
@@ -151,7 +154,7 @@ default; the new one can be tried on a single browser.
 - When a page is empty, one message says what it is for and offers **Ask in the chat**.
 - On a phone, the tabs take a second line of the bar, and every button and field is at least 44 pixels.
 
-## To handle (preview)
+## To handle
 
 - **To handle** is a new page, first in the sidebar and the third tab of the bar at the bottom of a phone. It gathers
   what waits for you, in every space: the approvals the assistant asks for, the agents' questions (an agent asking for
@@ -168,7 +171,7 @@ default; the new one can be tried on a single browser.
   into **More**.
 - When nothing waits, the page says so, with a link to all your notifications.
 
-## Pilotage (preview)
+## Pilotage
 
 - **One bar:** the title and the tabs side by side, in a new order: **Agents**, **Worksites**, **Roles**, **Knowledge
   base** (« Knowledge » on a phone). The tab you are on is underlined.
@@ -183,7 +186,7 @@ default; the new one can be tried on a single browser.
 - **Knowledge base:** one card with the three counts.
 - Everything works as before: the same buttons, settings and confirmations.
 
-## Keyboard, screen readers and small screens (preview)
+## Keyboard, screen readers and small screens
 
 - **Skip to content:** the first press of **Tab** on a page shows **Skip to content**; **Enter** takes you past the
   menu, straight to the page.

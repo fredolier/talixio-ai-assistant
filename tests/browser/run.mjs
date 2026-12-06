@@ -25,11 +25,12 @@ process.env.TALIXIO_TEST_INFLIGHT = join(data, 'inflight'); mkdirSync(process.en
 const server = startWeb(root, port, data, { ...process.env, TALIXIO_DATA_DIR: data, TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw', TALIXIO_NOTIFY: 'none', TALIXIO_STORE: join(data, 'store') });
 const base = `http://127.0.0.1:${port}`;
 if (testServer !== 'php') console.log(`web server: ${testServer}`);
-// 1.74.0: TALIXIO_TEST_UI=next runs the flows in the new interface's preview (?ui=next, kept by every page of the run);
-// old, the default, runs them as before. smoke and design are not affected (design checks both interfaces itself).
-const testUi = process.env.TALIXIO_TEST_UI || 'old';
+// 1.74.0: TALIXIO_TEST_UI=next runs the flows in the new interface (?ui=next, kept by every page of the run).
+// 1.87.0 (D15a): next is the default, as in the app; TALIXIO_TEST_UI=old runs smoke, design's measures and the flows in
+// the old interface (?ui=old, kept). The other suites check both interfaces themselves (their old fixtures with ?ui=old).
+const testUi = process.env.TALIXIO_TEST_UI || 'next';
 if (!['old', 'next'].includes(testUi)) { console.log(`TALIXIO_TEST_UI must be old or next, not '${testUi}'`); process.exit(2); }
-if (testUi !== 'old') console.log(`interface: ${testUi}`);
+if (testUi !== 'next') console.log(`interface: ${testUi}`);
 // readiness: a plain TCP connect (a fetch() here intermittently crashed Node's HTTP parser against php -S)
 for (let i = 0; i < 200; i++) { // php -S starts in milliseconds, FrankenPHP in about a second
   if (await new Promise(r => { const c = net.connect(port, '127.0.0.1', () => { c.destroy(); r(true); }); c.on('error', () => r(false)); })) break;
@@ -51,12 +52,13 @@ const ctx = { browser, page, base, check, errors, root, data };
 // palette (redesign D4) runs last: its « New note » adds a note to the library, which the flows must not see
 const suites = ['smoke', 'design', 'shell', 'files', 'tasks', 'chat', 'apps', 'mail', 'assistant', 'automations', 'inbox', 'pilotage', 'a11y', 'flows', 'palette'];
 try {
+  if (testUi === 'old') await page.goto(base + '/?ui=old'); // stored for this browser: smoke and design start in Classic
   for (const s of suites) {
-    if (s === 'flows' && testUi === 'next') {
+    if (s === 'flows') {
       // the app is served at the root here, so the key has no instance prefix (LSK is '')
-      await page.addInitScript(() => { try { localStorage.setItem('talixio.ui', 'next'); } catch {} });
+      await page.addInitScript(ui => { try { localStorage.setItem('talixio.ui', ui); } catch {} }, testUi);
       await page.goto(base + '/#chat'); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
-      check('the flows run in the new interface (TALIXIO_TEST_UI=next)', await page.evaluate(() => uiMode() === 'next'));
+      check(`the flows run in the ${testUi === 'next' ? 'new' : 'old'} interface (TALIXIO_TEST_UI=${testUi})`, await page.evaluate(ui => uiMode() === ui, testUi));
     }
     await (await import(`./${s}.mjs`)).default(ctx);
   }

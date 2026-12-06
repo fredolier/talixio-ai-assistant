@@ -484,7 +484,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - The pages' titles stay `h2`: `main` is named instead of adding an `h1` (a page's own heading level is the pages').
   - A click behind the reader's darkened page still reaches the page (the reader is an `aside`, not a modal dialog);
     only the keyboard is kept inside.
-  - Classic has no setting to come back to the new interface: the address with `?ui=next` (the journey uses it).
+  - ~~Classic has no setting to come back to the new interface: the address with `?ui=next` (the journey uses it).~~
+    Done in D15a: Classic's Appearance has the same Interface field (the journey comes back with it, by keyboard).
   - At 200 % zoom the chat with an approval docked leaves little room for the thread (nothing is lost; it scrolls).
   - A chart's axis labels may run past their narrow column into the empty space beside them (checked as allowed).
   - The quick add's compact field (« + Add a task ») and the palette's field have no edge of their own by design: their
@@ -494,6 +495,17 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - Settings' section tabs are 40 px on a phone (the minimum, not the 44 px aim); the board's view switch and the
     composer were raised to 44 px.
   - Not run under FrankenPHP; the audit does not cover the old interface (unchanged, checked against `a11y-old.json`).
+- Done (D15a, the switch, 1.87.0): the new interface is the default. A browser with no stored choice opens in it, the
+  sign-in screen and the installed app included (they read the same flag; `admin.css` has no flag of its own: the admin
+  page was never part of the redesign). `?ui=old` and Settings › Appearance › Interface › Classic bring the old one back,
+  now stored as `old` (it used to be stored as nothing); `?ui=next` stores `next`. A browser used before 1.87.0 with
+  nothing stored (Classic was then kept that way, like no choice at all) opens in the new interface and is told once,
+  « The new interface is now the default. », with **Back to Classic**. Classic's Appearance gained the same Interface
+  field. « New (preview) » became « New (default) »; the FAQ page *New interface preview* became *The interface*
+  (*L'interface*). The browser suites run in the new interface by default (`TALIXIO_TEST_UI=old` for Classic); every
+  `*-old.json` check asks for `?ui=old` itself.
+- Left from D15:
+  - D15b removes Classic, the flag and the `ui-next` class (one overlap version, tech-components §5).
 
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.
