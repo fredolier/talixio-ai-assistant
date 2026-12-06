@@ -126,7 +126,9 @@ export default async ({ page, base, check }) => {
     const diff = Object.keys(want[k]).filter(s => (got[k] || {})[s] !== want[k][s]).map(s => `${s}: ${(got[k] || {})[s]} (was ${want[k][s]})`);
     check(`assistant: without the flag ${k} looks as before D9`, diff.length === 0 && Object.keys(want[k]).length > 5, diff.slice(0, 4).join(' || '));
   }
-  check('assistant: without the flag none of D9 is drawn', await page.evaluate(() => !document.querySelector('.asst-nav, .asst-path, .asst-sec, #pv-nav, #act-nav, #ui-mode, #ui-tech')));
+  // 1.87.0 (D15a): Classic has its own Interface field (#ui-mode, in its Appearance card), to come back to the new one
+  check('assistant: without the flag none of D9 is drawn', await page.evaluate(() => !document.querySelector('.asst-nav, .asst-path, .asst-sec, #pv-nav, #act-nav, .asst-ui, #ui-tech')
+    && (!document.querySelector('#ui-mode') || !!document.querySelector('#appearance-card > .fields > #ui-mode'))));
 
   // ---- under the flag: one navigation of two levels in the four pages, at 1440, 1024 and 390 px, light and dark ----
   for (const [w, h] of [[1440, 900], [1024, 800], [390, 844]]) for (const theme of ['light', 'dark']) for (const [v, hash] of Object.entries(PAGES)) {
@@ -210,7 +212,13 @@ export default async ({ page, base, check }) => {
   check(`${at}: and turned off`, await page.evaluate(() => !document.documentElement.classList.contains('show-tech')));
   await Promise.all([page.waitForNavigation(), page.selectOption('#ui-mode', 'old')]); await page.waitForSelector('#shell:not([hidden])'); await idle(page);
   check(`${at}: choosing Classic reloads in the old interface, on the same page`,
-    await page.evaluate(() => !document.documentElement.classList.contains('ui-next') && location.hash === '#settings/essentials' && !document.querySelector('#ui-mode')));
+    await page.evaluate(() => !document.documentElement.classList.contains('ui-next') && location.hash === '#settings/essentials'));
+  // 1.87.0 (D15a): Classic has the same setting, to come back without typing ?ui=next
+  await page.click('.set-sec[data-sec="essentials"] .set-tabs .tab:has-text("Appearance")').catch(() => {});
+  check(`${at}: Classic's Appearance offers the interface too, on Classic`, await page.isVisible('#appearance-card #ui-mode') && (await page.inputValue('#ui-mode')) === 'old');
+  await Promise.all([page.waitForNavigation(), page.selectOption('#ui-mode', 'next')]); await page.waitForSelector('#shell:not([hidden])'); await idle(page);
+  check(`${at}: choosing New there reloads in the new interface, on the same page`,
+    await page.evaluate(() => document.documentElement.classList.contains('ui-next') && location.hash === '#settings/essentials' && !!document.querySelector('#ui-mode')));
   await page.goto(`${base}/?ui=next#settings/essentials`); await page.waitForSelector('#shell:not([hidden])'); await idle(page);
   check(`${at}: and ?ui=next brings the new one back`, await page.evaluate(() => document.documentElement.classList.contains('ui-next') && !!document.querySelector('#ui-mode')));
   await page.goto(`${base}/?ui=old#chat`); await page.waitForSelector('#shell:not([hidden])'); await idle(page); // the next suites start from the old interface

@@ -2,15 +2,24 @@
 // The app can live under a prefix (assistant.example.com/fred/): the server sets <base>, every address here is relative.
 const BASE = new URL(document.baseURI).pathname.replace(/\/$/, ''); // '' at the root, '/fred' under a prefix
 const LSK = BASE ? BASE.slice(1) + ':' : ''; // this browser's preferences, kept apart per instance
-// 1.73.0: the new interface, in preview (docs/design/redesign/tech-components.md §5). ?ui=next turns it on and ?ui=old off,
-// remembered for this browser and this instance; it puts the class ui-next on <html>, which every new rule of app.css needs,
-// and loads the icons and ui.js (same server, same version as this file). Without it nothing changes.
+// 1.73.0: the new interface (docs/design/redesign/tech-components.md §5). It puts the class ui-next on <html>, which every
+// new rule of app.css needs, and loads the icons and ui.js (same server, same version as this file).
+// 1.87.0 (D15a): it is the default. ?ui=old (or Settings › Appearance › Interface › Classic) brings the old one back and
+// ?ui=next the new one, remembered for this browser and this instance as 'old' or 'next'. Before 1.87.0 Classic was kept as
+// nothing (?ui=old removed the key), as in a browser that never chose: such a browser opens in the new interface, stores
+// 'next', and if it had used this instance before (another of its keys is there) it is told once, with a way back
+// (UI_TOLD, after sign-in in startApp()).
+let UI_TOLD = false;
 const UI_NEXT = (() => {
-  const want = new URLSearchParams(location.search).get('ui');
+  const want = new URLSearchParams(location.search).get('ui'), key = LSK + 'talixio.ui';
   try {
-    if (want === 'next') localStorage.setItem(LSK + 'talixio.ui', 'next'); else if (want === 'old') localStorage.removeItem(LSK + 'talixio.ui');
-    return localStorage.getItem(LSK + 'talixio.ui') === 'next';
-  } catch { return want === 'next'; } // no storage (a private window on some browsers): this visit only
+    if (want === 'next' || want === 'old') localStorage.setItem(key, want);
+    else if (localStorage.getItem(key) === null) {
+      UI_TOLD = Object.keys(localStorage).some(k => k.startsWith(LSK + 'talixio.') || k.startsWith(LSK + 'setTab:'));
+      localStorage.setItem(key, 'next');
+    }
+    return localStorage.getItem(key) !== 'old';
+  } catch { return want !== 'old'; } // no storage (a private window on some browsers): this visit only
 })();
 if (UI_NEXT) { document.documentElement.classList.add('ui-next'); const here = document.currentScript?.src || location.href;
   for (const f of ['icons.js', 'ui.js']) document.head.appendChild(Object.assign(document.createElement('script'), { src: new URL(f, here).href })); }
@@ -8404,17 +8413,25 @@ function asstNext() {
   $('#asst-budget').onclick = e => { e.preventDefault(); asstGo(asstItems().find(x => x.id === 'budget')); };
   // Settings › Essentials › Appearance: the interface (new or classic) and the technical details, on this device
   $('#appearance-card .fields').insertAdjacentHTML('beforeend', `<div class="asst-ui"><label for="ui-mode">${esc(t('Interface'))}</label>
-    <select id="ui-mode"><option value="next">${esc(t('New (preview)'))}</option><option value="old">${esc(t('Classic'))}</option></select>
+    ${uiModeSelect()}
     <label class="check"><input id="ui-tech" type="checkbox"> <span>${esc(t('Show technical details'))}</span></label>
     <p class="muted small">${esc(t('Model names, setting names and markers, for whoever runs the server.'))}</p></div>`);
-  $('#ui-mode').value = 'next';
-  $('#ui-mode').onchange = e => { if (e.target.value === 'old') location.assign(location.pathname + '?ui=old' + location.hash); };
+  uiModeField($('#ui-mode'));
   let tech = false; try { tech = localStorage.getItem(LSK + 'talixio.tech') === '1'; } catch {}
   document.documentElement.classList.toggle('show-tech', tech); $('#ui-tech').checked = tech;
   $('#ui-tech').onchange = e => {
     document.documentElement.classList.toggle('show-tech', e.target.checked);
     try { if (e.target.checked) localStorage.setItem(LSK + 'talixio.tech', '1'); else localStorage.removeItem(LSK + 'talixio.tech'); } catch {}
   };
+}
+/** The interface setting (Settings › Essentials › Appearance), in both interfaces (1.87.0, D15a: Classic has it too, to come
+ * back without typing ?ui=next). Choosing reloads the same page with ?ui=…, which stores the choice. */
+const uiModeSelect = () => `<select id="ui-mode"><option value="next">${esc(t('New (default)'))}</option><option value="old">${esc(t('Classic'))}</option></select>`;
+function uiSwitch(to) { location.assign(location.pathname + '?ui=' + to + location.hash); }
+function uiModeField(sel) { sel.value = uiMode(); sel.onchange = e => { if (e.target.value !== uiMode()) uiSwitch(e.target.value); }; }
+if (uiMode() === 'old') {
+  $('#appearance-card .fields').insertAdjacentHTML('beforeend', `<label for="ui-mode">${esc(t('Interface'))}</label>${uiModeSelect()}`);
+  uiModeField($('#ui-mode'));
 }
 if (uiMode() === 'next') asstNext();
 if (uiMode() === 'next') automationsNext();
@@ -8700,6 +8717,7 @@ async function startApp() {
   loadApprovals();
   offerSavedRecordings();
   route();
+  if (UI_TOLD) { UI_TOLD = false; toastAction(t('The new interface is now the default.'), t('Back to Classic'), () => uiSwitch('old')); }
   clearInterval(state.pollTimer);
   state.pollTimer = setInterval(() => { poll(); }, 4000);
   setInterval(refreshStatus, 60000);

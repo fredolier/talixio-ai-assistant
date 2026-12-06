@@ -114,8 +114,11 @@ check('ui assistant: every icon the navigation asks for is in the sprite', count
 preg_match_all("/(?:title: |t\(|\['[\w-]+', )'([A-Z][^']*)'/", $block, $w);
 $miss = array_values(array_filter(array_unique($w[1]), fn($s) => !str_contains($fr, '"' . $s . '":')));
 check('ui assistant: every word of the navigation and the switches has its French', count(array_unique($w[1])) >= 30 && $miss === [], json_encode($miss));
-check('ui assistant: Appearance switches the interface through the address (?ui=old forgets the choice) and keeps the technical details per device',
-    str_contains($block, "location.assign(location.pathname + '?ui=old' + location.hash)") && str_contains($block, "localStorage.setItem(LSK + 'talixio.tech', '1')")
+// 1.87.0 (D15a): the address stores the choice ('old' or 'next'), and Classic's Appearance has the same field to come back
+check('ui assistant: Appearance switches the interface through the address (?ui= stores the choice), in Classic too, and keeps the technical details per device',
+    str_contains($block, "location.assign(location.pathname + '?ui=' + to + location.hash)") && str_contains($block, "uiModeField(\$('#ui-mode'));\n  let tech")
+    && str_contains($block, "if (uiMode() === 'old') {\n  \$('#appearance-card .fields').insertAdjacentHTML('beforeend', `<label for=\"ui-mode\">\${esc(t('Interface'))}</label>\${uiModeSelect()}`);\n  uiModeField(\$('#ui-mode'));")
+    && str_contains($block, "localStorage.setItem(LSK + 'talixio.tech', '1')")
     && str_contains($block, "document.documentElement.classList.toggle('show-tech'"));
 check('ui assistant: the blocks of Privacy and Usage are moved into their sections, never copied', str_contains($block, '(sec || main).append(el)') && !str_contains($block, 'cloneNode') && !str_contains($block, 'outerHTML'));
 
