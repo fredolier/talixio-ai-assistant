@@ -1,0 +1,181 @@
+/* Talixio — direction C « Cockpit » — jeu de tokens complet.
+   Vocabulaire shadcn (--background, --foreground, --primary, --muted, --border, --ring…)
+   + échelle Talixio (--fs-n, --sp-n, --r-*, --h-btn*).
+   Thème : data-theme="dark" | "light" sur <html>. Le sombre est le thème de référence.
+   En clair, la barre latérale RESTE sombre (signature de la direction) : seuls les tokens --sidebar-* la pilotent. */
+
+@font-face {
+  font-family: "Geist";
+  src: url("fonts/geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("fonts/geist-mono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* ---------- Typographie ---------- */
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Échelle 12/13/14/16/20/24/32 — 3 graisses 400/500/600 */
+  --fs-1: 12px;  --lh-1: 16px;   /* méta, badges, raccourcis */
+  --fs-2: 13px;  --lh-2: 18px;   /* interface dense : nav, listes, boutons */
+  --fs-3: 14px;  --lh-3: 22px;   /* texte courant, messages */
+  --fs-4: 16px;  --lh-4: 24px;   /* titres de section, texte mobile */
+  --fs-5: 20px;  --lh-5: 28px;   /* titres de bloc */
+  --fs-6: 24px;  --lh-6: 32px;   /* titre de page */
+  --fs-7: 32px;  --lh-7: 40px;   /* écran vide, connexion */
+  --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600;
+  --tracking-tight: -0.011em;    /* titres ≥ 16 px */
+  --tracking-caps: 0.06em;       /* étiquettes de groupe en capitales */
+
+  /* ---------- Espacement : pas de 4 px ---------- */
+  --sp-0: 0; --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px;
+  --sp-8: 32px; --sp-10: 40px; --sp-12: 48px;
+
+  /* ---------- Rayons (compatibles assess_f.php : 6 / 12 / pilule) ---------- */
+  --r-sm: 6px;          /* contrôles : boutons, champs, puces, items de menu */
+  --r: 12px;            /* cartes, popovers, dialogues, composer */
+  --r-pill: 999px;
+  --radius: var(--r);   /* alias shadcn */
+
+  /* ---------- Hauteurs (densité « power user ») ---------- */
+  --h-btn: 32px;        /* bouton md (bureau) */
+  --h-btn-sm: 28px;     /* bouton sm, items de liste denses */
+  --h-btn-lg: 44px;     /* cible tactile mobile */
+  --h-topbar: 52px;
+  --w-sidebar: 248px;   --w-sidebar-rail: 64px;
+  --w-list: 272px;      /* colonne de conversations */
+  --w-inspector: 312px;
+  --w-thread: 720px;    /* largeur max de lecture */
+
+  /* ---------- Points de rupture (documentaires : CSS ne lit pas var() dans @media) ---------- */
+  --bp-sm: 640px; --bp-md: 760px; --bp-lg: 1279px; --bp-xl: 1280px; --bp-2xl: 1600px;
+
+  /* ---------- Mouvement ---------- */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --dur-1: 120ms; --dur-2: 180ms;
+
+  /* ---------- Marque (identique dans les deux thèmes) ---------- */
+  --brand-iris: #5B57EB;
+  --brand-aurora: #22C3E6;
+  --brand-gradient: linear-gradient(135deg, #6D5BF5 0%, #4F6BF0 55%, #22C3E6 100%);
+  --brand-hairline: linear-gradient(90deg, rgba(109,91,245,0) 0%, rgba(109,91,245,.9) 30%, rgba(34,195,230,.9) 70%, rgba(34,195,230,0) 100%);
+
+  /* ---------- Barre latérale : toujours sombre teintée ---------- */
+  --sidebar: #09090F;
+  --sidebar-foreground: #E7E7EE;
+  --sidebar-muted-foreground: #8E8EA0;
+  --sidebar-accent: #17172A;            /* survol / actif */
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #1F1F2C;
+  --sidebar-primary: #A5A3FF;           /* indicateur d'élément actif */
+  --sidebar-ring: #8B88FF;
+}
+
+/* ================= SOMBRE (référence) ================= */
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0F0F13;
+  --foreground: #EDEDF1;
+  --surface-2: #0C0C10;                 /* colonne de liste, zones en retrait */
+  --card: #15151A;
+  --card-foreground: #EDEDF1;
+  --popover: #18181E;
+  --popover-foreground: #EDEDF1;
+  --muted: #1C1C23;
+  --muted-foreground: #9B9BA7;
+  --subtle-foreground: #75757F;         /* décoratif uniquement (3,9:1), jamais du texte utile */
+  --accent: #1F1F28;                    /* survol neutre (sens shadcn) */
+  --accent-foreground: #FFFFFF;
+  --border: #26262E;
+  --border-strong: #34343E;
+  --input: #3A3A46;
+  --input-bg: #131318;
+
+  --primary: #5B57EB;                   /* blanc dessus : 5,24:1 */
+  --primary-hover: #6966F2;
+  --primary-foreground: #FFFFFF;
+  --primary-text: #A5A3FF;              /* liens, sélection, accent texte : 8,45:1 */
+  --primary-soft: rgba(91, 87, 235, .16);
+
+  --secondary: #22222B;
+  --secondary-foreground: #EDEDF1;
+  --destructive: #E5484D;
+  --destructive-foreground: #FFFFFF;
+  --ring: #8B88FF;                      /* 6,43:1 */
+
+  /* Statuts d'agents — toujours icône + libellé */
+  --status-running: #5CB8FF;   --status-running-bg: rgba(92, 184, 255, .12);
+  --status-waiting: #F5B544;   --status-waiting-bg: rgba(245, 181, 68, .12);
+  --status-done:    #4ED08E;   --status-done-bg:    rgba(78, 208, 142, .12);
+  --status-failed:  #FF7A7A;   --status-failed-bg:  rgba(255, 122, 122, .12);
+  --status-idle:    #9B9BA7;   --status-idle-bg:    rgba(155, 155, 167, .12);
+
+  /* Ombres : réservées à ce qui flotte */
+  --shadow-sm: 0 1px 0 rgba(255,255,255,.03) inset, 0 1px 2px rgba(0,0,0,.4);
+  --shadow-md: 0 1px 0 rgba(255,255,255,.04) inset, 0 8px 24px -6px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.35);
+  --shadow-lg: 0 1px 0 rgba(255,255,255,.05) inset, 0 24px 64px -12px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.06);
+  --overlay: rgba(4, 4, 8, .66);
+
+  /* Code */
+  --code-bg: #111116;
+  --code-foreground: #D7D7E0;
+
+  /* Focus : anneau 2 px décalé de 2 px, visible sur tous les fonds */
+  --focus-ring: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+}
+
+/* ================= CLAIR (contenu clair, barre latérale sombre) ================= */
+[data-theme="light"] {
+  color-scheme: light;
+  --background: #FFFFFF;
+  --foreground: #0D0D12;
+  --surface-2: #F8F8FA;
+  --card: #FFFFFF;
+  --card-foreground: #0D0D12;
+  --popover: #FFFFFF;
+  --popover-foreground: #0D0D12;
+  --muted: #F4F4F7;
+  --muted-foreground: #5E5E6C;          /* 6,38:1 */
+  --subtle-foreground: #8A8A99;
+  --accent: #EFEFF3;
+  --accent-foreground: #0D0D12;
+  --border: #E4E4EA;
+  --border-strong: #D4D4DD;
+  --input: #C9C9D3;
+  --input-bg: #FFFFFF;
+
+  --primary: #4F46E5;                   /* blanc dessus : 6,29:1 */
+  --primary-hover: #4338CA;
+  --primary-foreground: #FFFFFF;
+  --primary-text: #4338CA;              /* 7,90:1 */
+  --primary-soft: rgba(79, 70, 229, .09);
+
+  --secondary: #F1F1F5;
+  --secondary-foreground: #0D0D12;
+  --destructive: #C42B2B;
+  --destructive-foreground: #FFFFFF;
+  --ring: #4F46E5;
+
+  --status-running: #0A66C2;   --status-running-bg: rgba(10, 102, 194, .10);
+  --status-waiting: #995400;   --status-waiting-bg: rgba(214, 128, 0, .12);
+  --status-done:    #137A47;   --status-done-bg:    rgba(19, 122, 71, .10);
+  --status-failed:  #C42B2B;   --status-failed-bg:  rgba(196, 43, 43, .10);
+  --status-idle:    #5E5E6C;   --status-idle-bg:    rgba(94, 94, 108, .10);
+
+  --shadow-sm: 0 1px 2px rgba(16, 16, 24, .06);
+  --shadow-md: 0 8px 24px -8px rgba(16, 16, 40, .16), 0 2px 6px rgba(16, 16, 24, .06);
+  --shadow-lg: 0 24px 64px -16px rgba(16, 16, 40, .28), 0 0 0 1px rgba(16, 16, 24, .06);
+  --overlay: rgba(9, 9, 15, .42);
+
+  --code-bg: #F6F6F9;
+  --code-foreground: #22222B;
+}
