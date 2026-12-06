@@ -262,13 +262,17 @@
      "id": "D4",
      "name": "Palette ⌘K et bouton « + Nouveau »",
      "priority": "P2",
-     "size": 2
+     "size": 2,
+     "started": "2026-12-06T15:05:30Z",
+     "note": "vague parallèle D4 + D5 + D7 + D8, chacune dans son worktree, fusionnées par moi"
     },
     {
      "id": "D5",
      "name": "Discussion (chat)",
      "priority": "P1",
-     "size": 3.5
+     "size": 3.5,
+     "started": "2026-12-06T15:05:30Z",
+     "note": "vague parallèle D4 + D5 + D7 + D8, chacune dans son worktree, fusionnées par moi"
     },
     {
      "id": "D6",
@@ -280,13 +284,17 @@
      "id": "D7",
      "name": "Tâches (tableau, liste, semaine, mois)",
      "priority": "P2",
-     "size": 4
+     "size": 4,
+     "started": "2026-12-06T15:05:30Z",
+     "note": "vague parallèle D4 + D5 + D7 + D8, chacune dans son worktree, fusionnées par moi"
     },
     {
      "id": "D8",
      "name": "Fichiers (bibliothèque)",
      "priority": "P2",
-     "size": 3.5
+     "size": 3.5,
+     "started": "2026-12-06T15:05:30Z",
+     "note": "vague parallèle D4 + D5 + D7 + D8, chacune dans son worktree, fusionnées par moi"
     },
     {
      "id": "D9",
