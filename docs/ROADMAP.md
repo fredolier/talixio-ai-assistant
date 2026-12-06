@@ -135,8 +135,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   (`tests/browser/old-ui-styles.json`); `TALIXIO_TEST_UI=next` runs the flows under the flag. Tests:
   `tests/more/ui_components.php`, `design.mjs`'s `components()`.
 - Left from D2:
-  - **Combobox** (Basecoat's `combobox.min.js`, vendored à la carte): no screen needs a rich select yet; with the ⌘K
-    palette (D4), which needs `command.min.js` from the same release.
+  - **Combobox** (Basecoat's `combobox.min.js`, vendored à la carte): no screen needs a rich select yet. The ⌘K
+    palette (D4) did not bring it: it is the app's own (see Done (D4)).
   - **Tooltips in use:** `[data-tooltip]` works but no button carries it yet; the icon buttons get it with the shell
     (D3), replacing their `title`.
   - The socle's `--h-nav`, layout widths and breakpoints: with the shell (D3).
@@ -154,7 +154,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - A space colour as the brand: white text on it is not checked at 4.5:1 (as for the old `--accent-ink`).
   - The in-app logo (`.mark`, drawn in CSS) is still the old one in both interfaces: with the shell (D3/D13).
   - A Settings → Appearance toggle « New interface (preview) » (tech-components §5): only the address flag for now.
-  - Basecoat's command script, vendored à la carte, with the palette (D4).
+  - ~~Basecoat's command script, vendored à la carte, with the palette (D4)~~: not needed, the palette is the app's
+    own (`TalixioUI.command` in `ui.js`, D4).
   - `vendor/qrcode.js` has no version in its name (it is qrcode-generator 1.4.4): renaming it touches the admin page's
     route (`src/AdminWeb.php`); `tests/more/vendoring.php` lists it as the one exception.
 - Done 1.75.0 (D3, shell): under the flag, the sidebar in groups (Notifications; Work: Chat, Tasks, Files, People,
@@ -168,7 +169,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from D3:
   - The pages' own headers (`.page-head`) keep their old look: restyled with each page. Only the chat's topbar
     takes the socle's height.
-  - The ⌘K palette and the « + New » button in the topbar, and the inspector (D4).
+  - ~~The ⌘K palette and the « + New » button~~ (done in D4, in the sidebar, not the topbar); the inspector.
   - On a phone, the Pilotage badge is not shown: Pilotage lives in More (a dot on More would carry it).
   - The account menu still lists Settings, Memory, Privacy and Usage, now also in the sidebar; the socle has a
     shorter account menu.
@@ -178,6 +179,30 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     right; at 1024 px the board's columns scroll sideways. With the pages.
   - `rail-old.json` holds pixel positions measured with the bundled fonts: a font change in the old interface
     means capturing it again.
+- Done (D4, palette and « + New », under the flag): « + New » and « Search ⌘K » under the context at the top of the
+  sidebar (square icons on the icon rail, their names as tooltips; on a phone the first two entries of More); the ⌘K /
+  Ctrl+K palette, a modal `<dialog>` with a combobox driving a listbox in labelled groups (Go to: the 14 views; Create;
+  Conversations: one per space, 5 until you type; Settings: the 9 sections, 4 until you type), filtered as you type
+  (case and accents ignored, the English names also match), arrows, Enter, a click, Escape, ⌘K again to close, focus
+  back to where it was; a full-screen sheet with a Close button at 760 px and less; not over another open dialog. The
+  New menu (message, task, note, upload, contact, space) holds the palette's create actions; each navigates and does
+  what the view's own button does (`#board-new`, Files' « New note », which creates an empty note in /Notes, and
+  upload, `#people-new`, the space editor). The palette
+  is the app's own (`TalixioUI.command` in `ui.js`, about 120 lines) rather than Basecoat's `command.min.js`: that one
+  expects Basecoat's markup and stylesheet, which the app does not load (tech-components §4), so nothing was vendored.
+  Tokens `--w-command`, `--h-command-input`, `--h-command-list`, `--command-top`, `--h-kbd` in the palette section.
+  Tests: `tests/more/ui_palette.php`, `tests/browser/palette.mjs`.
+- Left from D4:
+  - **Search results in the palette** (ux-architecture §3.4, sections 3-5): messages and memory (`api/search`), files
+    (`api/library/search?mode=quick`), tasks and contacts. They need results that arrive while you type and the
+    space's privacy level applied; the palette only navigates and creates for now.
+  - The `/` shortcut outside a field, the assistants in « Go to », and the actions of §3.4 that are settings (theme,
+    language, run the checks, record a meeting): not listed yet.
+  - On a phone, Search and New are in More: the socle's magnifier and « + » in the top bar wait for the pages' headers.
+  - « Conversations » are the spaces (one conversation each), in the space list's order, not by last activity.
+  - The palette's field shows no focus ring (the caret and the open dialog show where the focus is), as in shadcn's
+    command: to confirm with the accessibility audit.
+  - The inspector (was D4 in the plan of D3's leftovers): with the pages that use it.
 
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.

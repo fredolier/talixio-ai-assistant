@@ -7,6 +7,11 @@
  * - the command / commandfor buttons (<button commandfor="d" command="show-modal">) where the browser lacks them;
  * - 1.74.0 (D2): tooltips on [data-tooltip], a popover placed under the button that opened it, and closedby="any" on a
  *   <dialog> (backdrop click) where the browser lacks it. Escape closes menus (app.js), dialogs and popovers (browser).
+ * - redesign D4: TalixioUI.command(opts), the ⌘K palette: a modal <dialog> holding a combobox (the field, which keeps the
+ *   focus) that drives a listbox of options in labelled groups (aria-activedescendant); typing filters (case and accents
+ *   ignored), Up and Down move (wrapping), Enter or a click runs the option after the dialog closed and the focus went
+ *   back, Escape closes. Our own rather than Basecoat's command.js: that one needs Basecoat's markup and stylesheet, which
+ *   the app does not load (tech-components.md §4), and the listbox pattern is about 120 lines here.
  * Markup and ARIA follow Basecoat (MIT) and the WAI-ARIA practices; the styles are in app.css under .ui-next. */
 (function () {
   'use strict';
@@ -153,5 +158,99 @@
     });
   }
 
-  window.TalixioUI = Object.freeze({ toast });
+  // ---- the command palette (redesign D4). command({ id, label, placeholder, empty, close, groups: () => [{ label, limit,
+  // items: [{ id, label, hint, icon, keywords, raw, run }] }] }) returns { open(opener), close(), toggle(opener), el }.
+  // label, placeholder, empty and close are already translated (app.js passes t('…')); icon is markup from icon();
+  // raw marks a label that is a name (a space), left alone by the translation; limit caps a group while nothing is typed.
+  const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  function command(opts) {
+    let dlg = null, input = null, list = null, empty = null, opts2 = [], active = -1, opener = null, pending = null;
+    const id = opts.id || 'command';
+    function build() {
+      dlg = document.createElement('dialog');
+      dlg.id = id; dlg.className = 'dialog command'; dlg.setAttribute('aria-label', opts.label || ''); dlg.setAttribute('closedby', 'any');
+      dlg.innerHTML = `<div class="command-head"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input type="text" autocomplete="off" spellcheck="false">`
+        + `<span class="kbd command-esc" aria-hidden="true">Esc</span><button type="button" class="btn btn-quiet btn-icon command-close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>`
+        + `<div class="command-list"></div><p class="command-empty" role="status"></p>`;
+      input = dlg.querySelector('input'); list = dlg.querySelector('.command-list'); empty = dlg.querySelector('.command-empty');
+      list.id = id + '-list'; list.setAttribute('role', 'listbox');
+      for (const [k, v] of Object.entries({ role: 'combobox', 'aria-expanded': 'true', 'aria-controls': list.id, 'aria-autocomplete': 'list', 'aria-label': opts.label || '', placeholder: opts.placeholder || '' })) input.setAttribute(k, v);
+      list.setAttribute('aria-label', opts.label || '');
+      dlg.querySelector('.command-close').setAttribute('aria-label', opts.close || 'Close');
+      input.addEventListener('input', filter);
+      input.addEventListener('keydown', e => {
+        if (e.isComposing) return;
+        const shown = opts2.filter(o => !o.el.hidden);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (!shown.length) return;
+          const i = shown.indexOf(opts2[active]);
+          setActive(opts2.indexOf(shown[(i + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length]));
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (opts2[active] && !opts2[active].el.hidden) choose(opts2[active]);
+        }
+      });
+      list.addEventListener('mousedown', e => e.preventDefault()); // the focus stays in the field
+      list.addEventListener('mousemove', e => { const o = e.target.closest?.('[role=option]'); if (o) { const i = opts2.findIndex(x => x.el === o); if (i !== active) setActive(i, false); } });
+      list.addEventListener('click', e => { const o = e.target.closest?.('[role=option]'); const x = o && opts2.find(y => y.el === o); if (x) choose(x); });
+      dlg.querySelector('.command-close').onclick = () => close();
+      dlg.addEventListener('close', () => {
+        const back = opener, run = pending; opener = null; pending = null;
+        if (back && back.isConnected && back.getClientRects().length) back.focus(); else document.activeElement?.blur?.();
+        if (run) run();
+      });
+      document.body.appendChild(dlg);
+    }
+    function render() {
+      list.innerHTML = ''; opts2 = [];
+      let n = 0;
+      (opts.groups() || []).forEach((g, gi) => {
+        if (!g.items?.length) return;
+        const grp = document.createElement('div'); grp.setAttribute('role', 'group'); grp.className = 'command-group';
+        const lab = document.createElement('div'); lab.className = 'command-label'; lab.id = `${id}-g${gi}`; lab.setAttribute('aria-hidden', 'true'); lab.textContent = g.label;
+        grp.setAttribute('aria-labelledby', lab.id); grp.append(lab);
+        g.items.forEach((it, k) => {
+          const o = document.createElement('div');
+          o.id = `${id}-o${n++}`; o.className = 'command-item'; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', 'false'); o.dataset.id = it.id;
+          o.innerHTML = (it.icon || '') + '<span class="command-text"></span>' + (it.hint ? '<span class="command-hint"></span>' : '');
+          const tx = o.querySelector('.command-text'); tx.textContent = it.label; if (it.raw) tx.classList.add('no-i18n');
+          if (it.hint) o.querySelector('.command-hint').textContent = it.hint;
+          grp.append(o);
+          opts2.push({ el: o, grp, rank: k, limit: g.limit || 0, key: fold([it.label, it.hint, it.keywords].join(' ')), run: it.run });
+        });
+        list.append(grp);
+      });
+    }
+    function filter() {
+      const terms = fold(input.value).split(/\s+/).filter(Boolean);
+      for (const o of opts2) o.el.hidden = terms.length ? !terms.every(t => o.key.includes(t)) : (o.limit > 0 && o.rank >= o.limit);
+      for (const g of list.querySelectorAll('[role=group]')) g.hidden = !g.querySelector('[role=option]:not([hidden])');
+      const first = opts2.findIndex(o => !o.el.hidden);
+      empty.textContent = first < 0 ? (opts.empty || '') : '';
+      empty.hidden = first >= 0;
+      setActive(first);
+    }
+    function setActive(i, scroll = true) {
+      if (opts2[active]) opts2[active].el.setAttribute('aria-selected', 'false');
+      active = i;
+      const o = opts2[i];
+      if (!o) { input.removeAttribute('aria-activedescendant'); return; }
+      o.el.setAttribute('aria-selected', 'true'); input.setAttribute('aria-activedescendant', o.el.id);
+      if (scroll) o.el.scrollIntoView({ block: 'nearest' });
+    }
+    function choose(o) { pending = o.run; close(); }
+    function open(from) {
+      if (!dlg || !dlg.isConnected) build();
+      if (dlg.open) return;
+      opener = from || document.activeElement;
+      render(); input.value = ''; filter();
+      dlg.showModal(); input.focus();
+      list.scrollTop = 0;
+    }
+    function close() { if (dlg?.open) dlg.close(); }
+    return { open, close, toggle: from => (dlg?.open ? close() : open(from)), get el() { return dlg; } };
+  }
+
+  window.TalixioUI = Object.freeze({ toast, command });
 })();

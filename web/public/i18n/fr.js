@@ -3813,5 +3813,13 @@ window.I18N.fr = {
   "Mask “{s}”": "Masquer « {s} »",
   "Masked: the model will see {p}.": "Masqué : le modèle verra {p}.",
   "Work": "Travailler",
-  "Automate": "Automatiser"
+  "Automate": "Automatiser",
+  "New message": "Nouveau message",
+  "Search everywhere": "Rechercher partout",
+  "Search everywhere ({k})": "Rechercher partout ({k})",
+  "Search or jump to…": "Rechercher ou aller à…",
+  "No results": "Aucun résultat",
+  "Go to": "Aller à",
+  "Conversations": "Conversations",
+  "Pilotage": "Pilotage"
 };

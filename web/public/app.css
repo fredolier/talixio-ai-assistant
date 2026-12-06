@@ -2592,3 +2592,63 @@ table.mb-table{border-collapse:collapse;width:100%;font-size:var(--fs-2);min-wid
   .ui-next .shell.collapsed .rail .more-menu a{flex-direction:row;justify-content:flex-start;font-size:var(--fs-3)}
   .ui-next .shell .chat-view .topbar{min-height:var(--h-topbar-mobile);padding:0 var(--sp-1) 0 var(--sp-3)}
 }
+
+/* === ui-next: palette (D4) === */
+/* Redesign D4: « + New » and « Search ⌘K » at the top of the sidebar (socle ui.css: .side-actions, .new-btn,
+   .search-trigger, .kbd), the New menu (.menu, under the button; beside the icon rail; above the bottom bar on a phone,
+   opened from More), and the ⌘K palette (#palette, TalixioUI.command in ui.js): a panel high in the window on a screen,
+   a full-screen sheet at 760 px and less. The palette's sizes have no socle value: --w-command, --h-command-input,
+   --h-command-list, --command-top and --h-kbd are defined here. Every selector needs .ui-next; the New menu's places carry
+   an ancestor (.shell .rail) to outrank the generic menu rules (CLAUDE.md). */
+:root.ui-next{--w-command:640px; --h-command-input:48px; --h-command-list:400px; --command-top:12vh; --h-kbd:20px}
+.ui-next .kbd{display:inline-flex;align-items:center;justify-content:center;min-width:var(--h-kbd);height:var(--h-kbd);padding:0 var(--sp-1);font-family:var(--font-sans);font-size:var(--fs-1);font-weight:var(--fw-medium);line-height:1;color:var(--muted-foreground);background:var(--background);border:1px solid var(--border-strong);border-radius:var(--r-sm);box-shadow:0 1px 0 0 var(--border)}
+/* the two buttons, under the context */
+.ui-next .shell .rail .side-actions{position:relative;display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-3) 0 var(--sp-1)}
+.ui-next .shell .rail .side-actions .new-btn{justify-content:flex-start;gap:var(--sp-2);width:100%;padding:0 var(--sp-3)}
+.ui-next .shell .rail .side-actions .search-trigger{display:flex;align-items:center;gap:var(--sp-2);width:100%;height:var(--h-btn);padding:0 var(--sp-1) 0 var(--sp-3);border:1px solid var(--input);border-radius:var(--r-sm);background:var(--input-bg);color:var(--muted-foreground);font-family:var(--font-sans);font-size:var(--fs-2);box-shadow:var(--shadow-xs);text-align:left;cursor:pointer}
+.ui-next .shell .rail .side-actions .search-trigger:hover{color:var(--foreground);border-color:var(--border-strong)}
+.ui-next .shell .rail .side-actions .label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.ui-next .shell .rail #new-menu{position:absolute;z-index:30;top:calc(var(--h-btn) + var(--sp-1));left:0;width:min(var(--w-menu),calc(100vw - var(--sp-8)))}
+.ui-next .shell .rail #new-menu[hidden]{display:none}
+.ui-next .shell .rail #new-menu .menu-item{border:0;background:transparent;color:var(--popover-foreground);font-family:var(--font-sans);font-size:var(--fs-3);text-align:left;cursor:pointer}
+.ui-next .shell .rail #new-menu .menu-item:hover,.ui-next .shell .rail #new-menu .menu-item:focus-visible{background:var(--sc-accent)}
+/* icons only (folded, and 761-1279 px): square buttons, the menu beside the rail */
+.ui-next .shell.collapsed .rail .side-actions{align-items:center;width:100%;margin:var(--sp-2) 0}
+.ui-next .shell.collapsed .rail .side-actions .new-btn,.ui-next .shell.collapsed .rail .side-actions .search-trigger{width:var(--h-btn);padding:0;justify-content:center}
+.ui-next .shell.collapsed .rail .side-actions .label,.ui-next .shell.collapsed .rail .side-actions .kbd{display:none}
+.ui-next .shell.collapsed .rail #new-menu{top:0;left:calc(100% + var(--sp-3))}
+/* More's two first entries on a phone (buttons among the links) */
+.ui-next .shell .rail .more-menu .more-item{border:0;background:transparent;color:inherit;font-family:var(--font-sans);text-align:left;cursor:pointer}
+/* the palette */
+.ui-next #palette{inset:var(--command-top) 0 auto;margin:0 auto;padding:0;width:min(var(--w-command),calc(100vw - var(--sp-8)));max-width:none;max-height:calc(100dvh - var(--command-top) - var(--sp-8));overflow:hidden;border:1px solid var(--border-strong);border-radius:var(--r);background:var(--popover);color:var(--popover-foreground);box-shadow:var(--shadow-xl)}
+.ui-next #palette[open]{display:flex;flex-direction:column}
+.ui-next #palette [hidden]{display:none}
+.ui-next #palette .command-head{display:flex;align-items:center;gap:var(--sp-2);flex:none;padding:0 var(--sp-3) 0 var(--sp-4);border-bottom:1px solid var(--border)}
+.ui-next #palette .command-head>svg.i{flex:none;color:var(--muted-foreground)}
+.ui-next #palette .command-head input{flex:1;min-width:0;height:var(--h-command-input);padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;font-family:var(--font-sans);font-size:var(--fs-4);color:var(--foreground)}
+.ui-next #palette .command-head input:focus,.ui-next #palette .command-head input:focus-visible{border:0;box-shadow:none;outline:none}
+.ui-next #palette .command-head input::placeholder{color:var(--muted-foreground)}
+.ui-next #palette .command-close{display:none}
+.ui-next #palette .command-list{flex:1 1 auto;min-height:0;max-height:var(--h-command-list);overflow-y:auto;overscroll-behavior:contain;padding:var(--sp-1) var(--sp-2) var(--sp-2);scroll-padding:var(--sp-2)}
+.ui-next #palette .command-label{padding:var(--sp-2) var(--sp-2) var(--sp-1);font-size:var(--fs-1);font-weight:var(--fw-medium);color:var(--muted-foreground)}
+.ui-next #palette .command-item{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--h-btn);padding:0 var(--sp-2);border-radius:var(--r-sm);font-size:var(--fs-3);color:var(--popover-foreground);cursor:pointer}
+.ui-next #palette .command-item>svg.i{flex:none;color:var(--muted-foreground)}
+.ui-next #palette .command-item[aria-selected=true]{background:var(--sc-accent);color:var(--accent-foreground)}
+.ui-next #palette .command-item[aria-selected=true]>svg.i{color:var(--foreground)}
+.ui-next #palette .command-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ui-next #palette .command-hint{flex:none;font-size:var(--fs-2);color:var(--muted-foreground)}
+.ui-next #palette .command-empty{margin:0;padding:var(--sp-8) var(--sp-4);text-align:center;font-size:var(--fs-3);color:var(--muted-foreground)}
+@media (forced-colors:active){.ui-next #palette .command-item[aria-selected=true]{outline:2px solid Highlight;outline-offset:-2px}}
+/* a phone: no sidebar buttons (they are in More), the New menu above the bottom bar, the palette a full-screen sheet */
+@media (max-width:760px){
+  .ui-next .shell.collapsed .rail .side-actions{display:contents}
+  .ui-next .shell.collapsed .rail .side-actions .new-btn,.ui-next .shell.collapsed .rail .side-actions .search-trigger{display:none}
+  .ui-next .shell.collapsed .rail #new-menu{top:auto;bottom:calc(100% + var(--sp-2));left:auto;right:var(--sp-2);width:min(var(--w-menu-account),calc(100vw - var(--sp-4)))}
+  .ui-next .shell.collapsed .rail #new-menu .menu-item,.ui-next .shell.collapsed .rail .more-menu .more-item{min-height:var(--h-btn-lg);font-size:var(--fs-3)}
+  .ui-next #palette{inset:0;width:100%;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none}
+  .ui-next #palette .command-head{padding:0 var(--sp-1) 0 var(--sp-4)}
+  .ui-next #palette .command-esc{display:none}
+  .ui-next #palette .command-close{display:inline-flex;width:var(--h-btn-lg);height:var(--h-btn-lg)}
+  .ui-next #palette .command-list{max-height:none}
+  .ui-next #palette .command-item{min-height:var(--h-btn-lg)}
+}
