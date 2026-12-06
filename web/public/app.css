@@ -4196,3 +4196,27 @@ table.mb-table{border-collapse:collapse;width:100%;font-size:var(--fs-2);min-wid
   .ui-next #view-pilotage #pilot-kb .pkb{padding:var(--sp-4)}
   .ui-next #view-pilotage #pilot-kb .pkb-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+/* === ui-next: a11y pass (D14) === */
+/* The accessibility pass over the new interface: a skip link, focus on the page and the reader without a ring round the
+   whole of them, field edges at 3:1 where an old id rule kept --line, Privacy's chips and chosen letter at 4.5:1, the palette
+   field's ring, 44 px targets on a phone in the plain pages, and nothing moving when reduced motion is asked. */
+:root.ui-next{--a11y-line-min:240px}
+.ui-next .skip-link{position:fixed;top:var(--sp-2);left:var(--sp-2);z-index:var(--z-pop);display:inline-flex;align-items:center;min-height:var(--h-btn-lg);padding:0 var(--sp-4);border-radius:var(--r);background:var(--primary);color:var(--primary-foreground);font-size:var(--fs-3);font-weight:var(--fw-medium);text-decoration:none;transform:translateY(calc(-100% - var(--sp-4)))}
+.ui-next .skip-link:focus{transform:none;outline:var(--ring-width) solid var(--ring);outline-offset:var(--ring-offset)}
+.ui-next #shell main:focus,.ui-next #viewer:focus{outline:none}
+.ui-next :is(#set-search,#search-q,#jobs-search,#cd-dep-q,.watch-card input:not([type=time]),.watch-card textarea):not(:focus-visible){border-color:var(--input)}
+.ui-next #palette .command-head:focus-within{border-bottom-color:var(--ring);box-shadow:inset 0 calc(-1 * var(--ring-width)) 0 var(--ring)}
+.ui-next #view-privacy .pv-chips span{background:transparent;box-shadow:inset 0 0 0 1px currentColor}
+.ui-next #view-privacy .pii-letters button.on{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.ui-next #view-people .people-tools p{flex:1 1 var(--a11y-line-min)}
+@media (max-width:760px){
+  .ui-next :is(#view-notifications,#view-memory,#view-privacy,#view-activity,#view-settings) :is(.btn,input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=file]),select){min-height:var(--h-btn-lg)}
+  .ui-next :is(#view-notifications,#view-memory,#view-privacy,#view-activity,#view-settings) label.check{min-height:var(--h-btn-lg)}
+  .ui-next #view-privacy .pii-letters button{min-width:var(--h-btn-lg);min-height:var(--h-btn-lg)}
+  .ui-next #view-privacy .pii-toggle{min-height:var(--h-btn-lg)}
+  .ui-next #view-board .board-title .seg button{min-width:var(--h-btn-lg)}
+  .ui-next #view-chat #input{min-height:var(--h-btn-lg)}
+  .ui-next #view-settings .swatches .swatch{width:var(--h-btn-lg);height:var(--h-btn-lg)}
+}
+@media (prefers-reduced-motion:reduce){.ui-next *,.ui-next *::before,.ui-next *::after{transition:none!important;animation:none!important}}

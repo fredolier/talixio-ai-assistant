@@ -8629,6 +8629,65 @@ function pilotNext() {
 }
 if (uiMode() === 'next') pilotNext();
 
+// ---- accessibility pass (D14) ----
+/** Accessibility pass (D14), new interface only. A skip link before the sidebar; the main landmark named after the page and
+ *  aria-current on the entry that shows it, kept by route(); on a phone, More lights up when the page lives in it; the reader
+ *  takes the focus when it opens, keeps Tab inside it and gives the focus back when it shuts; the one unnamed field gets its
+ *  name, and the sign-in its focus. Ids, classes and handlers stay: this only adds attributes and listens. */
+function a11yNext() {
+  const shell = $('#shell'), main = shell?.querySelector('main'); if (!main) return;
+  main.tabIndex = -1;
+  shell.insertAdjacentHTML('afterbegin', `<a class="skip-link" href="#">${esc(t('Skip to content'))}</a>`);
+  shell.querySelector('.skip-link').addEventListener('click', e => { e.preventDefault(); main.focus(); });
+  const phone = matchMedia('(max-width:760px)');
+  const mark = () => {
+    for (const a of document.querySelectorAll('.rail a')) { if (a.classList.contains('active')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+    const view = main.querySelector(':scope > .view:not([hidden])'), v = view?.id.replace(/^view-/, '');
+    const entry = document.querySelector(`.rail .nav a[data-view="${v}"]`) || document.querySelector(`.rail a[data-view="${v}"]`);
+    const sub = view?.querySelector('.subtabs a.active');
+    const name = (v === 'jobs' && sub ? sub : entry?.querySelector(':scope > span:not(.rail-badge)') || entry || view?.querySelector('h1, h2'))?.textContent.trim() || '';
+    if (name) main.setAttribute('aria-label', name); else main.removeAttribute('aria-label');
+    // on a phone the bar holds a few entries: the others live in More, which then shows where you are
+    const more = $('#more-btn'), seen = [...document.querySelectorAll('.rail a.active')].some(a => a.getClientRects().length && !a.closest('#more-sheet'));
+    more.classList.toggle('active', ['tasks', 'jobs', 'activity'].includes(v) || (phone.matches && !seen));
+  };
+  const routed = route;
+  route = function () { const r = routed.apply(this, arguments); mark(); return r; };
+  phone.addEventListener('change', mark);
+  // the reader: an aside over the page, not a dialog, so the focus is moved and kept by hand
+  const viewer = $('#viewer'); let from = null;
+  viewer.tabIndex = -1;
+  new MutationObserver(() => {
+    const a = document.activeElement;
+    if (!viewer.hidden) {
+      if (viewer.contains(a)) return;
+      from = a && a !== document.body ? { el: a, id: a.closest('[data-id]')?.dataset.id } : null;
+      viewer.focus();
+    } else if (from && (!a || a === document.body || viewer.contains(a))) {
+      const el = from.el.isConnected ? from.el : from.id && document.querySelector(`#view-library .lib-row[data-id="${CSS.escape(from.id)}"]`);
+      from = null; el?.focus();
+    }
+  }).observe(viewer, { attributes: true, attributeFilter: ['hidden'] });
+  viewer.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const stops = [...viewer.querySelectorAll('a[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable=false])')]
+      .filter(x => !x.disabled && x.tabIndex >= 0 && x.checkVisibility({ visibilityProperty: true }) && !x.closest('[hidden], [inert]'));
+    if (!stops.length) { e.preventDefault(); return; }
+    const n = stops.length, at = document.activeElement, i = stops.indexOf(at);
+    if (at === viewer || i >= 0) { e.preventDefault(); stops[at === viewer ? (e.shiftKey ? n - 1 : 0) : (i + (e.shiftKey ? n - 1 : 1)) % n].focus(); }
+    // a stop the list does not know (a document's own): if Tab still left the reader, it comes back round
+    else setTimeout(() => { if (!viewer.hidden && !viewer.contains(document.activeElement)) stops[e.shiftKey ? n - 1 : 0].focus(); });
+  });
+  // the sign-in shows after the script: its autofocus has gone by, so its field takes the focus here
+  const login = showLogin;
+  showLogin = function () { const r = login.apply(this, arguments); const f = [...document.querySelectorAll('#login input:not([type=hidden])')].find(x => x.getClientRects().length); if (f && !$('#login').contains(document.activeElement)) f.focus(); return r; };
+  // Privacy's never-mask list: its summary is not its label, so the field is named once the table has drawn it
+  const pii = loadPii;
+  loadPii = async function () { try { return await pii.apply(this, arguments); } finally { $('#pii-never')?.setAttribute('aria-label', t('Never mask')); } };
+}
+if (uiMode() === 'next') a11yNext();
+// ---- end of accessibility pass (D14) ----
+
 let start = startApp;
 async function startApp() {
   $('#login').hidden = true; $('#shell').hidden = false;

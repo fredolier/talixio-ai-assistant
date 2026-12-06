@@ -32,16 +32,16 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
 
 ## Le menu de gauche et la barre du bas (1.75.0)
 
-- **Sur un ordinateur**, le menu de gauche liste toutes les pages par groupes : *Notifications* en tête, puis
-  *Travailler* (Discussion, Tâches, Fichiers, Personnes, Courrier), *Automatiser* (Automatisations, Pilotage, Apps) et
+- **Sur un ordinateur**, le menu de gauche liste toutes les pages par groupes : *À traiter* et *Notifications* en
+  tête, puis *Travailler* (Chat, Tâches, Fichiers, Contacts, Mails), *Automatiser* (Automatisations, Pilotage, Apps) et
   *Assistant* (Mémoire, Confidentialité, Utilisation, Réglages). Le choix de l'espace se trouve sous le nom de
   l'assistant ; votre compte reste en bas. Le bouton à côté du nom replie toujours le menu sur ses icônes, et ce choix
   est retenu.
 - **Sur une tablette ou une fenêtre étroite** (de 761 à 1279 pixels de large), le menu n'affiche que ses icônes ;
   survolez-en une pour voir son nom.
-- **Sur un téléphone**, une barre en bas réunit cinq entrées : Discussion, Tâches, Notifications, Fichiers et
-  **Plus**. Plus ouvre tout le reste (Automatisations, Activité, Pilotage, Apps, Courrier, Personnes, Mémoire,
-  Confidentialité, Réglages, Se déconnecter).
+- **Sur un téléphone**, une barre en bas réunit cinq entrées : Chat, Tâches, À traiter, Fichiers et **Plus**. Plus
+  ouvre tout le reste (Rechercher, Nouveau, Automatisations, Activité et coûts, Pilotage, Apps, Mails à traiter,
+  Notifications, Contacts, Mémoire, Confidentialité, Réglages, Se déconnecter).
 
 ## Nouveau aussi pour tout le monde
 
@@ -143,7 +143,7 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
   en bas dès qu'une modification est en cours, comme avant.
 - **Réglages › Essentiel › Apparence** propose désormais :
   - **Interface :** *Nouvelle (aperçu)* ou *Classique*. Choisir Classique recharge la page dans l'interface actuelle,
-    sur la même page (comme `?ui=old`).
+    sur la même page (comme `?ui=old`). Classique n'a pas ce réglage : pour revenir, ouvrez l'adresse avec `?ui=next`.
   - **Afficher les détails techniques :** noms des modèles, des réglages et marqueurs, pour qui administre le serveur.
     Mémorisé sur cet appareil.
 
@@ -184,7 +184,7 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
 ## Pilotage (aperçu)
 
 - **Une seule barre :** le titre et les onglets côte à côte, dans un nouvel ordre : **Agents**, **Missions**,
-  **Rôles**, **Base de connaissances** (« Connaissances » sur un téléphone). L'onglet affiché est souligné.
+  **Rôles**, **Base de connaissance** (« Connaissances » sur un téléphone). L'onglet affiché est souligné.
 - **Agents :** la barre d'outils garde **Nouvelle session**, **Objectifs** et **Connecter une machine** ;
   **Autonomie**, **Ce que je sais**, **Me notifier** et **Autorisations** se trouvent désormais dans le menu de réglages,
   derrière le bouton à curseurs à droite (**Échap** ou un clic ailleurs le ferme). Les sessions sont listées à gauche,
@@ -194,5 +194,20 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
   qui y travaillent sont listés dessous, chacun avec son état. La flèche les replie ou les déplie.
 - **Rôles :** les spécialités sont des cartes, deux par deux ; le rôle choisi est mis en évidence et son détail
   s'affiche à droite sur un grand écran (sous les cartes sinon).
-- **Base de connaissances :** une carte avec les trois compteurs.
+- **Base de connaissance :** une carte avec les trois compteurs.
 - Tout fonctionne comme avant : les mêmes boutons, réglages et confirmations.
+
+## Clavier, lecteurs d'écran et petits écrans (aperçu)
+
+- **Aller au contenu :** le premier appui sur **Tab** dans une page affiche **Aller au contenu** ; **Entrée** passe le
+  menu et vous emmène directement dans la page.
+- Le menu signale aux lecteurs d'écran la page où vous êtes, et la page elle-même porte son nom (« Tâches »,
+  « Pilotage »…). Sur un téléphone, quand la page se trouve dans **Plus**, Plus est mis en évidence.
+- Chaque bouton, lien et champ affiche un contour quand le clavier l'atteint, y compris le champ de recherche de ⌘K.
+- Un fichier ouvert dans **Fichiers** prend le clavier : **Tab** fait le tour de ses boutons sans en sortir, et
+  **Échap** le ferme et vous ramène sur le fichier dans la liste.
+- La page de connexion place le clavier dans le champ du mot de passe : vous pouvez le taper tout de suite.
+- Le texte et le contour des champs se lisent bien en clair et en sombre (y compris les étiquettes et les lettres de
+  Confidentialité), et sur un téléphone les boutons et champs de Notifications, Mémoire, Confidentialité, Utilisation et
+  Réglages font au moins 44 pixels de haut.
+- Quand votre système demande de réduire les animations, rien ne glisse ni ne s'estompe dans la nouvelle interface.

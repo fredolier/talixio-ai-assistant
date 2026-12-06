@@ -145,8 +145,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     look until their page; the socle's `.status`, `.avatar`, `.ft`, `.kv`, approval card and steps come with the pages
     that use them (D5+).
   - `TALIXIO_TEST_UI=next` is not in CI: the flows run once per release under the flag by hand (about 3 minutes).
-  - Contrast is checked for text and the primary button; the 3:1 of control borders on every surface is checked from
-    the tokens (`docs/design/redesign/maquettes/socle/contrast.mjs`), not yet in the browser.
+  - ~~Contrast is checked for text and the primary button; the 3:1 of control borders on every surface is checked from
+    the tokens (`docs/design/redesign/maquettes/socle/contrast.mjs`), not yet in the browser.~~ Done in D14: text and
+    field edges are measured in the browser on every view, both themes, five widths (`tests/browser/a11y.mjs`).
 - Still open from D1:
   - **Two names taken:** shadcn's `--accent` (hover grey) and `--muted` (calm surface) are `--sc-accent` and `--sc-muted`
     while ~400 old rules read `--accent` (the app's colour) and `--muted` (secondary text); renamed at the switch-over.
@@ -201,8 +202,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     language, run the checks, record a meeting): not listed yet.
   - On a phone, Search and New are in More: the socle's magnifier and « + » in the top bar wait for the pages' headers.
   - « Conversations » are the spaces (one conversation each), in the space list's order, not by last activity.
-  - The palette's field shows no focus ring (the caret and the open dialog show where the focus is), as in shadcn's
-    command: to confirm with the accessibility audit.
+  - ~~The palette's field shows no focus ring (the caret and the open dialog show where the focus is), as in shadcn's
+    command: to confirm with the accessibility audit.~~ Done in D14: the field's line turns to the ring colour, 2 px.
   - The inspector (was D4 in the plan of D3's leftovers): with the pages that use it.
 
 - Done (D5, chat, under the flag): the thread as one reading column (`--reading-w` 720 px, the socle's); your message on
@@ -465,6 +466,34 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - A work site's workers as a table with column headers, and the card's footer (Open, Pause, Stop): the actions stay
     in the card's head.
   - « Savoir » for the Knowledge base's short name: the « Knowledge » key is shared and already says « Connaissances ».
+- Done (D14, accessibility and responsive pass, under the flag): every view of `VIEWS` (To handle included) audited at
+  1440, 1280, 1024, 768 and 390 px in light and dark, the dialogs and menus (palette, New, account, space, card editor,
+  move sheet, reader, Pilotage's settings, More) at 1440, 1024 and 390, reduced motion, and 200 % zoom (640 × 430), with
+  checks written in Playwright (no axe-core). Fixed: a skip link (« Skip to content ») first in the shell; `main` named
+  after the page and `aria-current="page"` on the navigation's current entry (`route()` wrapped, not rewritten); More lit
+  on a phone when the page lives in it; the reader takes the
+  focus, keeps Tab inside and gives it back to the file; the sign-in's field takes the focus (its autofocus fired while
+  the page was hidden); the never-mask list named; field edges at 3:1 (`#set-search`, `#search-q`, `#jobs-search`,
+  `#cd-dep-q`, the watch card's fields kept `--line` from an old id rule); Privacy's chips (3.84:1) and chosen letter
+  (1.86:1 in dark) at 4.5:1; the palette's field ring; 44 px targets on a phone in Notifications, Memory, Privacy, Usage,
+  Settings (its colour swatches too), the composer and the board's view switch; People's description no longer squeezed at 768 and 1024; nothing
+  moves under reduced motion. One section of `app.css` (`--a11y-line-min`), `a11yNext()` in `app.js`. Tests:
+  `tests/more/ui_a11y.php`, `tests/browser/a11y.mjs` (+ `a11y-old.json`), with one keyboard journey (sign in, chat,
+  palette, Tasks, a task, Files, a file, To handle, Pilotage, Settings › Appearance, Classic and back).
+- Left from D14:
+  - The pages' titles stay `h2`: `main` is named instead of adding an `h1` (a page's own heading level is the pages').
+  - A click behind the reader's darkened page still reaches the page (the reader is an `aside`, not a modal dialog);
+    only the keyboard is kept inside.
+  - Classic has no setting to come back to the new interface: the address with `?ui=next` (the journey uses it).
+  - At 200 % zoom the chat with an approval docked leaves little room for the thread (nothing is lost; it scrolls).
+  - A chart's axis labels may run past their narrow column into the empty space beside them (checked as allowed).
+  - The quick add's compact field (« + Add a task ») and the palette's field have no edge of their own by design: their
+    line or box shows them.
+  - The palette lists Background work under its old name « Missions » (D4's list; the page and the sidebar say
+    « Background work »).
+  - Settings' section tabs are 40 px on a phone (the minimum, not the 44 px aim); the board's view switch and the
+    composer were raised to 44 px.
+  - Not run under FrankenPHP; the audit does not cover the old interface (unchanged, checked against `a11y-old.json`).
 
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.

@@ -29,13 +29,14 @@ default; the new one can be tried on a single browser.
 
 ## The menu on the left and the bar at the bottom (1.75.0)
 
-- **On a computer**, the menu on the left lists every page in groups: *Notifications* at the top, then *Work* (Chat,
-  Tasks, Files, People, Mail), *Automate* (Automations, Pilotage, Apps) and *Assistant* (Memory, Privacy, Usage,
+- **On a computer**, the menu on the left lists every page in groups: *To handle* and *Notifications* at the top, then
+  *Work* (Chat, Tasks, Files, People, Mail), *Automate* (Automations, Pilotage, Apps) and *Assistant* (Memory, Privacy, Usage,
   Settings). The space switch sits under the assistant's name; your account stays at the bottom. The button next to the
   name still folds the menu down to its icons, and the choice is remembered.
 - **On a tablet or a narrow window** (761 to 1279 pixels wide), the menu shows its icons only; hover one to see its name.
-- **On a phone**, a bar at the bottom holds five entries: Chat, Tasks, Notifications, Files and **More**. More opens
-  everything else (Automations, Activity, Pilotage, Apps, Mail, People, Memory, Privacy, Settings, Sign out).
+- **On a phone**, a bar at the bottom holds five entries: Chat, Tasks, To handle, Files and **More**. More opens
+  everything else (Search, New, Automations, Activity and costs, Pilotage, Apps, Mail to handle, Notifications, People,
+  Memory, Privacy, Settings, Sign out).
 
 ## Also new for everyone
 
@@ -130,7 +131,7 @@ default; the new one can be tried on a single browser.
   bottom when something changed, as before.
 - **Settings › Essentials › Appearance** now has:
   - **Interface:** *New (preview)* or *Classic*. Choosing Classic reloads the page in the current interface, on the same
-    page (the same as `?ui=old`).
+    page (the same as `?ui=old`). Classic has no such setting: to come back, open the address with `?ui=next`.
   - **Show technical details:** model names, setting names and markers, for whoever runs the server. Remembered on
     this device.
 
@@ -181,3 +182,17 @@ default; the new one can be tried on a single browser.
   right on a wide screen (under the cards otherwise).
 - **Knowledge base:** one card with the three counts.
 - Everything works as before: the same buttons, settings and confirmations.
+
+## Keyboard, screen readers and small screens (preview)
+
+- **Skip to content:** the first press of **Tab** on a page shows **Skip to content**; **Enter** takes you past the
+  menu, straight to the page.
+- The menu marks the page you are on for screen readers, and the page itself is named after it (« Tasks »,
+  « Pilotage »…). On a phone, when the page lives in **More**, More is highlighted.
+- Every button, link and field shows a ring when the keyboard reaches it, the search box of ⌘K included.
+- A file opened in **Files** takes the keyboard: **Tab** goes round its buttons without leaving it, and **Escape**
+  closes it and brings you back to the file in the list.
+- The sign-in page puts the keyboard in the password field, so you can type it straight away.
+- The text and the edges of the fields are readable in light and dark (Privacy's labels and letters included), and on a
+  phone the buttons and fields of Notifications, Memory, Privacy, Usage and Settings are at least 44 pixels high.
+- When your system asks for reduced motion, nothing in the new interface slides or fades.
