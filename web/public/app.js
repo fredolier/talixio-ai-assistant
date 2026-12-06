@@ -2,30 +2,15 @@
 // The app can live under a prefix (assistant.example.com/fred/): the server sets <base>, every address here is relative.
 const BASE = new URL(document.baseURI).pathname.replace(/\/$/, ''); // '' at the root, '/fred' under a prefix
 const LSK = BASE ? BASE.slice(1) + ':' : ''; // this browser's preferences, kept apart per instance
-// 1.73.0: the new interface (docs/design/redesign/tech-components.md §5). It puts the class ui-next on <html>, which every
-// new rule of app.css needs, and loads the icons and ui.js (same server, same version as this file).
-// 1.87.0 (D15a): it is the default. ?ui=old (or Settings › Appearance › Interface › Classic) brings the old one back and
-// ?ui=next the new one, remembered for this browser and this instance as 'old' or 'next'. Before 1.87.0 Classic was kept as
-// nothing (?ui=old removed the key), as in a browser that never chose: such a browser opens in the new interface, stores
-// 'next', and if it had used this instance before (another of its keys is there) it is told once, with a way back
-// (UI_TOLD, after sign-in in startApp()).
-let UI_TOLD = false;
-const UI_NEXT = (() => {
-  const want = new URLSearchParams(location.search).get('ui'), key = LSK + 'talixio.ui';
-  try {
-    if (want === 'next' || want === 'old') localStorage.setItem(key, want);
-    else if (localStorage.getItem(key) === null) {
-      UI_TOLD = Object.keys(localStorage).some(k => k.startsWith(LSK + 'talixio.') || k.startsWith(LSK + 'setTab:'));
-      localStorage.setItem(key, 'next');
-    }
-    return localStorage.getItem(key) !== 'old';
-  } catch { return want !== 'old'; } // no storage (a private window on some browsers): this visit only
-})();
-if (UI_NEXT) { document.documentElement.classList.add('ui-next'); const here = document.currentScript?.src || location.href;
+// The interface (docs/design/redesign/tech-components.md §5) loads the icons and ui.js (same server, same version as this
+// file). 1.88.0 (D15b): there is only this one; Classic, ?ui= and its class on <html> are gone, and the choice a browser kept
+// for this instance (talixio.ui) is cleared; ?ui=next or ?ui=old in an old link is ignored and taken out of the address.
+try { localStorage.removeItem(LSK + 'talixio.ui'); } catch {}
+{ const q = new URLSearchParams(location.search);
+  if (q.has('ui')) { q.delete('ui'); history.replaceState(history.state, '', location.pathname + (q.size ? '?' + q : '') + location.hash); } }
+{ const here = document.currentScript?.src || location.href;
   for (const f of ['icons.js', 'ui.js']) document.head.appendChild(Object.assign(document.createElement('script'), { src: new URL(f, here).href })); }
-/** 'next' or 'old': which interface this page shows (the tests read it). */
-function uiMode() { return document.documentElement.classList.contains('ui-next') ? 'next' : 'old'; }
-/** A Lucide icon from the sprite icons.js puts in the page (new interface only): icon('inbox'), icon('x', 'i-sm'). */
+/** A Lucide icon from the sprite icons.js puts in the page: icon('inbox'), icon('x', 'i-sm'). */
 function icon(name, cls = '') { return `<svg class="i${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#i-${name}"/></svg>`; }
 const nf = new Intl.NumberFormat(LOCALE);
 const $ = s => document.querySelector(s);
@@ -52,8 +37,8 @@ const post = (path, body = {}) => api(path, { method: 'POST', body });
 
 function toast(text) {
   const t = $('#toast');
-  // 1.74.0: in the new interface the same #toast (role=status) is drawn as the socle's toast, with an icon (app.css)
-  if (UI_NEXT) { t.innerHTML = icon('info') + '<span class="toast-text"></span>'; t.lastChild.textContent = text; } else t.textContent = text;
+  // 1.74.0: the same #toast (role=status), drawn as the socle's toast, with an icon (app.css)
+  t.innerHTML = icon('info') + '<span class="toast-text"></span>'; t.lastChild.textContent = text;
   t.hidden = false;
   clearTimeout(toast.timer); toast.timer = setTimeout(() => (t.hidden = true), 3500);
 }
@@ -200,8 +185,8 @@ function renderMessage(m) {
       : `<button type="button" class="act" data-act="edit" title="Edit the message" aria-label="Edit the message">${ICON.edit}</button>`) + '</span>' : '';
   const tr = mt && mt.trace;
   const trace = tr ? `<button type="button" class="trace-btn" aria-expanded="false" title="What left the server for this answer">${traceLine(tr)}</button>` : '';
-  // D13, new interface: the assistant's mark beside its answer (left of the reading column from 1024 px; app.css)
-  const mark = m.role === 'assistant' && uiMode() === 'next' ? '<svg class="logo msg-logo" aria-hidden="true"><use href="#logo-mark"/></svg>' : '';
+  // D13: the assistant's mark beside its answer (left of the reading column from 1024 px; app.css)
+  const mark = m.role === 'assistant' ? '<svg class="logo msg-logo" aria-hidden="true"><use href="#logo-mark"/></svg>' : '';
   el.innerHTML = `${mark}${atts ? `<div class="attachments">${atts}</div>` : ''}${body ? `<div class="bubble">${m.role === 'user' ? esc(body) : md(body)}</div>` : ''}<div class="meta">${chip}<span>${fmtTime(m.ts)}</span>${usage}${trace}${acts}</div>${tr ? `<div class="trace-detail" hidden>${traceDetail(tr)}</div>` : ''}`;
   piiMarkNodes(el.querySelector('.bubble'), m.pii_marks); // what the models read of this message as placeholders (Privacy → Masked data)
   if (mt?.routine && m.id && body) routineCards(el, m);
@@ -238,8 +223,6 @@ const ICON = {
   copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>',
   retry: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg>',
   edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>',
-  send: '<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-6z"/></svg>',
-  stop: '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" style="fill:currentColor"/></svg>',
 };
 
 async function copyText(text) {
@@ -754,7 +737,7 @@ async function loadPrivacy() {
     try { await post('api/privacy/eu-allow', { host: b.dataset.euAllow }); toast(t('Allowed: {host}', { host: b.dataset.euAllow })); loadPrivacy(); } catch (e) { toast(e.message); }
   });
   if (location.hash === '#privacy/masked') $('#pv-pii')?.scrollIntoView({ block: 'start' }); // the masked values, from Settings or the account menu (1.67.2)
-  if (uiMode() === 'next') asstLoaded('privacy', { level: L[d.level][0], spaces: d.spaces.length, issues: d.issues || 0, security: d.security.filter(s => !s.ok).length,
+  asstLoaded('privacy', { level: L[d.level][0], spaces: d.spaces.length, issues: d.issues || 0, security: d.security.filter(s => !s.ok).length,
     today: j.today.reduce((a, r) => a + +r.calls, 0) });
 }
 
@@ -1190,7 +1173,7 @@ $('#outbox')?.addEventListener('click', e => {
 const composerHasContent = () => !!$('#input').value.trim() || state.pending.length > 0;
 function sendMode(busy) {
   const b = $('#send'), stop = busy && !composerHasContent(); b.disabled = false; b.classList.toggle('stop', stop);
-  b.innerHTML = uiMode() === 'next' ? icon(stop ? 'square' : 'arrow-up') : stop ? ICON.stop : ICON.send; // D5: the socle's arrow, Lucide
+  b.innerHTML = icon(stop ? 'square' : 'arrow-up'); // D5: the socle's arrow, Lucide
   const label = stop ? 'Stop the answer' : busy ? t('Send after the current answer') : 'Send';
   b.setAttribute('aria-label', label); b.title = busy ? label : '';
 }
@@ -1245,13 +1228,10 @@ async function loadApprovals() {
     const what = `<div class="what">${esc(a.summary)}</div>${a.args_decoded && Object.keys(a.args_decoded).length && !['fetch_url', 'browser_open', 'web_search'].includes(a.tool)
         ? `<details class="what-args"><summary>${esc(t('Show the details'))}</summary><pre class="no-i18n">${esc(JSON.stringify(a.args_decoded, null, 2))}</pre></details>` : ''}`;
     const alw = always ? `<button class="btn small" data-d="always" type="button">${esc(always)}</button>` : '';
-    if (uiMode() === 'next') { // D5: the socle's card: a status with its icon, the request's number as a technical detail, the actions at the foot (primary last)
-      el.classList.add('card');
-      el.innerHTML = `<div class="approval-head"><span class="label status status-waiting">${icon('hand')}${esc(t('Waiting for approval'))}</span><span class="approval-age">${fmtTime(a.created)}</span><code class="tech no-i18n">#${a.id} · ${esc(a.tool)}</code></div>
+    // D5: the socle's card: a status with its icon, the request's number as a technical detail, the actions at the foot (primary last)
+    el.classList.add('card');
+    el.innerHTML = `<div class="approval-head"><span class="label status status-waiting">${icon('hand')}${esc(t('Waiting for approval'))}</span><span class="approval-age">${fmtTime(a.created)}</span><code class="tech no-i18n">#${a.id} · ${esc(a.tool)}</code></div>
       ${what}<div class="actions approval-actions">${alw}<button class="btn" data-d="reject" type="button">Reject</button><button class="btn btn-primary" data-d="approve" type="button">${icon('check')}Approve</button></div>`;
-    } else el.innerHTML = `<span class="label">Needs your approval · #${a.id}</span>
-      <div class="actions"><button class="btn small" data-d="reject" type="button">Reject</button>${alw}<button class="btn small btn-primary" data-d="approve" type="button">Approve</button></div>
-      ${what}`;
     el.querySelectorAll('button').forEach(b => b.onclick = async () => {
       el.querySelectorAll('button').forEach(x => x.disabled = true);
       try { const r = await post(`api/approvals/${a.id}/${b.dataset.d}`); appendMessages(r.messages); toast(b.dataset.d === 'reject' ? 'Rejected' : 'Approved'); }
@@ -1559,8 +1539,8 @@ async function loadTasks() {
     $('#brief-run').hidden = false; $('#brief-run').onclick = () => runTaskNow(brief, $('#brief-run'));
   }
   const box = $('#tasks'); box.innerHTML = '';
-  if (uiMode() === 'next') auCount(tasks.length);
-  if (!tasks.length && uiMode() === 'next') { box.innerHTML = auEmpty('workflow', 'Nothing scheduled yet', 'Turn on a template above, or just ask in the chat: « remind me tomorrow at 9 to call the bank », « every Friday at 5 pm, list my pending quotes ».'); return; }
+  auCount(tasks.length);
+  if (!tasks.length) { box.innerHTML = auEmpty('workflow', 'Nothing scheduled yet', 'Turn on a template above, or just ask in the chat: « remind me tomorrow at 9 to call the bank », « every Friday at 5 pm, list my pending quotes ».'); return; }
   if (!tasks.length) { box.innerHTML = `<div class="placeholder">${esc(t('Nothing scheduled yet. Ask in chat, e.g.'))} <q>${esc(t('remind me tomorrow at 9 to call the bank'))}</q>.</div>`; return; }
   for (const t of tasks) {
     const el = document.createElement('div');
@@ -1583,7 +1563,7 @@ async function loadTasks() {
       try { await post(`api/tasks/${t.id}/${b.dataset.a}`); toast(b.dataset.a === 'delete' ? 'Task deleted' : (t.enabled ? 'Task paused' : 'Task resumed')); loadTasks(); }
       catch (e) { toast(e.message); }
     });
-    if (uiMode() === 'next') auTaskRow(el, t, watches);
+    auTaskRow(el, t, watches);
     box.append(el);
   }
 }
@@ -1681,7 +1661,7 @@ async function loadJobs() {
   renderDirectives(directives || []);
   updateDirBar(directives || []);
   const s = state.status;
-  if (s && uiMode() === 'next') $('#jobs-help').textContent = t('Research and multi-step work the assistant runs in the background: up to {n} at once, each capped at {cap}. The report comes back in the chat.', { n: s.max_parallel_jobs, cap: '$' + s.job_max_usd.toFixed(2) });
+  if (s) $('#jobs-help').textContent = t('Research and multi-step work the assistant runs in the background: up to {n} at once, each capped at {cap}. The report comes back in the chat.', { n: s.max_parallel_jobs, cap: '$' + s.job_max_usd.toFixed(2) });
   else if (s) $('#jobs-help').textContent = `Sub-agents the assistant starts for research and multi-step work: up to ${s.max_parallel_jobs} at once, each capped at $${s.job_max_usd.toFixed(2)} unless you give a budget (up to $${(+s.job_max_usd_limit).toFixed(2)}, Settings → Budget). Results come back in the chat of the space that started them; a job stopped by its cap can Continue from where it stopped.`;
   // filters: space, tags
   const sel = $('#jobs-space');
@@ -1708,8 +1688,8 @@ async function loadJobs() {
   $('#jobs-tags').querySelectorAll('.tag').forEach(b => b.onclick = () => { jobsFilter.tag = jobsFilter.tag === b.dataset.tag ? '' : b.dataset.tag; saveJobsFilter(); loadJobs(); });
   const box = $('#jobs'); box.innerHTML = '';
   const filtered = (jobsFilter.space ?? '') !== '' || jobsFilter.tag || jobsFilter.q || jobsFilter.archived;
-  if (uiMode() === 'next') auJobsHint(!jobs.length && !filtered && !(directives || []).length);
-  if (!jobs.length && !filtered && !(directives || []).length && uiMode() === 'next') return; // one empty state: auJobsHint's
+  auJobsHint(!jobs.length && !filtered && !(directives || []).length);
+  if (!jobs.length && !filtered && !(directives || []).length) return; // one empty state: auJobsHint's
   if (!jobs.length) {
     if (!filtered && (directives || []).length) return; // a directive is running: its card is the content, not "no jobs yet" (audit U11)
     box.innerHTML = filtered ? '<div class="placeholder">No job matches these filters. <a href="#jobs" data-a="clear">Show them all</a></div>'
@@ -1799,15 +1779,15 @@ async function loadJobs() {
         toast(`Running again (job #${r.id}, ${tier} tier${effort ? ', effort ' + (EFFORTS[effort] || effort) : ''}): the report will come in the chat.`); loadJobs();
       } catch (e) { toast(e.message); }
     });
-    if (uiMode() === 'next') auJobRow(el, j);
+    auJobRow(el, j);
     box.append(el);
   }
   clearTimeout(loadJobs.t);
   if (jobs.some(j => ['queued', 'running'].includes(j.status)) && location.hash === '#jobs') loadJobs.t = setTimeout(() => { if (!document.querySelector('.tag-input')) loadJobs().catch(() => {}); }, 4000);
 }
 
-// ---- Automations and Jobs in the new interface (redesign D11) ----
-// docs/design/redesign/maquettes/pages/automatiser (automatisations.html, travaux.html). Under the flag only: each page gets
+// ---- Automations and Jobs (redesign D11) ----
+// docs/design/redesign/maquettes/pages/automatiser (automatisations.html, travaux.html). Each page gets
 // a top bar (.au-bar) with its name (the subtab of the page shown; the other page's subtab is a link at its end, so ids,
 // hrefs and the router's .active stay), Automations gets two tabs, On a schedule and Periodic checks (the periodic checks of
 // Usage move here: the same nodes, ids and handlers), the long headers give way to one sentence, the templates sit in a grid
@@ -3523,7 +3503,7 @@ function showSection(id, scroll = true) {
   $('#set-chips a.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (location.hash !== '#settings/' + id) history.replaceState(null, '', '#settings/' + id);
   if (scroll) { const pg = $('#view-settings'); const top = $('#view-settings .set-layout').offsetTop; if (pg.scrollTop > top) pg.scrollTop = top - 8; }
-  if (uiMode() === 'next') asstNav();
+  asstNav();
 }
 /** Each section's word on its state: [dot class, text]. */
 function setNotes() {
@@ -3538,15 +3518,7 @@ function setNotes() {
 }
 /** The menu (computer) and chips (phone), each section with a word on its state. */
 function renderSetNav() {
-  if (uiMode() === 'next') { asstNav(); return; } // D9: the Assistant space's own sub-navigation
-  const note = setNotes();
-  const html = (chip) => SET_SECTIONS.map(([id, title, d]) => {
-    const n = note[id];
-    return `<a href="#settings/${id}" data-sec="${id}" class="${id === state.setSection ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>
-      <span class="sn-t">${esc(t(title))}${!chip && n?.[1] ? `<small>${esc(n[1])}</small>` : ''}</span>${n?.[0] ? `<i class="dot ${n[0]}" title="${esc(n[1] || '')}"></i>` : ''}</a>`;
-  }).join('');
-  $('#set-nav').innerHTML = html(false); $('#set-chips').innerHTML = html(true);
-  document.querySelectorAll('#set-nav a, #set-chips a').forEach(a => a.onclick = e => { e.preventDefault(); showSection(a.dataset.sec); });
+  asstNav(); // D9: the Assistant space's own sub-navigation
 }
 /** The band at the top: what needs a look, each point opening its section. */
 function setHealth() {
@@ -5366,7 +5338,7 @@ function showMemSection(id, scroll = true) {
   $('#mem-chips a.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (location.hash.split('/')[0] === '#memory' && location.hash !== '#memory/' + id) history.replaceState(null, '', '#memory/' + id);
   if (scroll) { const pg = $('#view-memory'), top = $('#view-memory .set-layout').offsetTop; if (pg.scrollTop > top) pg.scrollTop = top - 8; }
-  if (uiMode() === 'next') asstNav();
+  asstNav();
 }
 /** Each memory section's word on what it holds: [dot class, text]. */
 function memNotes() {
@@ -5381,15 +5353,7 @@ function memNotes() {
 }
 /** The memory menu (computer) and chips (phone), each section with a word on what it holds. */
 function renderMemNav() {
-  if (uiMode() === 'next') { asstNav(); return; } // D9
-  const note = memNotes();
-  const html = chip => MEM_SECTIONS.filter(s => memIds().includes(s[0])).map(([id, title, d]) => {
-    const x = note[id];
-    return `<a href="#memory/${id}" data-sec="${id}" class="${id === state.memSection ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>
-      <span class="sn-t">${esc(t(title))}${!chip && x?.[1] ? `<small>${esc(x[1])}</small>` : ''}</span>${x?.[0] ? `<i class="dot ${x[0]}" title="${esc(x[1] || '')}"></i>` : ''}</a>`;
-  }).join('');
-  $('#mem-nav').innerHTML = html(false); $('#mem-chips').innerHTML = html(true);
-  document.querySelectorAll('#mem-nav a, #mem-chips a').forEach(a => a.onclick = e => { e.preventDefault(); showMemSection(a.dataset.sec); });
+  asstNav(); // D9: the Assistant space's own sub-navigation
 }
 function memSearchClear() {
   twoPassStop('memory'); $('#search-q').value = '';
@@ -5428,8 +5392,6 @@ function loadMemoryTab() {
 // ---- library ----
 const KIND_LABEL = { pdf: 'PDF', office: 'DOC', text: 'TXT', audio: 'AUD', image: 'IMG', other: 'FILE' };
 const FOLDER_SVG = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
-/** The library's own glyphs: the old inline SVG, or the sprite icon in the new interface (D8). */
-const libSvg = (name, old) => uiMode() === 'next' ? icon(name) : old;
 const fmtSize = b => { const nf1 = new Intl.NumberFormat(LOCALE.length ? LOCALE : 'en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 }), fr = LANG === 'fr'; // "60 o", "1,2 Mo" in French (audit U18)
   return b < 1024 ? b + (fr ? ' o' : ' B') : b < 1048576 ? Math.round(b / 1024) + (fr ? ' ko' : ' KB') : nf1.format(b / 1048576) + (fr ? ' Mo' : ' MB'); };
 const fmtDate = ts => new Date(ts * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -5537,8 +5499,6 @@ function libTogglePin(p) {
   renderTree(); toast(i >= 0 ? t('Unpinned') : t('Pinned to the tree'));
 }
 const libPinItem = p => ({ label: libPinned(p) ? t('Unpin from the tree') : t('Pin to the tree'), run: () => libTogglePin(p) });
-const PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 3 3H7l3-3z"/></svg>';
-const CHEVRON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
 function renderTree() {
   const nav = $('#lib-tree');
@@ -5548,15 +5508,15 @@ function renderTree() {
   for (let p = lib.folder; p !== '/'; p = parentOf(p)) if (p !== lib.folder) treeOpen.add(p); // the way to the current folder
   const shown = t => { for (let p = parentOf(t.path); p !== '/'; p = parentOf(p)) if (!treeOpen.has(p)) return false; return true; };
   const row = (path, name, depth, count, kids) => `<div class="tree-row${path === lib.folder ? ' active' : ''}" style="padding-left:${(depth - 1) * 14}px">`
-    + (kids ? `<button class="tw${treeOpen.has(path) ? ' open' : ''}" type="button" data-toggle="${esc(path)}" aria-expanded="${treeOpen.has(path)}" aria-label="${esc(t(treeOpen.has(path) ? 'Fold {name}' : 'Unfold {name}', { name }))}">${libSvg('chevron-right', CHEVRON_SVG)}</button>` : '<span class="tw"></span>')
-    + `<a href="#" data-path="${esc(path)}" class="${path === lib.folder ? 'active' : ''}">${libSvg('folder', FOLDER_SVG)}<span>${esc(name)}</span>${count ? `<small>${count}</small>` : ''}</a></div>`;
+    + (kids ? `<button class="tw${treeOpen.has(path) ? ' open' : ''}" type="button" data-toggle="${esc(path)}" aria-expanded="${treeOpen.has(path)}" aria-label="${esc(t(treeOpen.has(path) ? 'Fold {name}' : 'Unfold {name}', { name }))}">${icon('chevron-right')}</button>` : '<span class="tw"></span>')
+    + `<a href="#" data-path="${esc(path)}" class="${path === lib.folder ? 'active' : ''}">${icon('folder')}<span>${esc(name)}</span>${count ? `<small>${count}</small>` : ''}</a></div>`;
   const pins = libPins.map(p => lib.tree.find(x => x.path === p)).filter(Boolean); // a deleted folder just disappears from the list
   const anyOpen = lib.tree.some(t => treeOpen.has(t.path) && hasKids.has(t.path));
-  nav.innerHTML = `<div class="tree-head"><a href="#" data-path="/" class="${lib.folder === '/' ? 'active' : ''}">${libSvg('folder', FOLDER_SVG)}<span>${esc(t('All files'))}</span>${total ? `<small>${total}</small>` : ''}</a>`
-    + (anyOpen ? `<button class="tw fold-all" type="button" data-fold-all title="${esc(t('Fold every folder'))}" aria-label="${esc(t('Fold every folder'))}">${libSvg('chevrons-up-down', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11l5-5 5 5M7 18l5-5 5 5"/></svg>')}</button>` : '') + '</div>'
-    + (pins.length ? `<div class="tree-pins" role="group" aria-label="${esc(t('Favourites'))}"><div class="tree-pins-head">${esc(t('Favourites'))}</div>${pins.map(x => `<div class="tree-row pin"><span class="tw"></span><a href="#" data-path="${esc(x.path)}" class="${x.path === lib.folder ? 'active' : ''}" title="${esc(x.path)}">${libSvg('star', PIN_SVG)}<span class="no-i18n">${esc(x.name)}</span></a><button type="button" class="tw unpin" data-unpin="${esc(x.path)}" aria-label="${esc(t('Unpin from the tree'))}" title="${esc(t('Unpin from the tree'))}">${libSvg('x', '✕')}</button></div>`).join('')}</div>` : '')
+  nav.innerHTML = `<div class="tree-head"><a href="#" data-path="/" class="${lib.folder === '/' ? 'active' : ''}">${icon('folder')}<span>${esc(t('All files'))}</span>${total ? `<small>${total}</small>` : ''}</a>`
+    + (anyOpen ? `<button class="tw fold-all" type="button" data-fold-all title="${esc(t('Fold every folder'))}" aria-label="${esc(t('Fold every folder'))}">${icon('chevrons-up-down')}</button>` : '') + '</div>'
+    + (pins.length ? `<div class="tree-pins" role="group" aria-label="${esc(t('Favourites'))}"><div class="tree-pins-head">${esc(t('Favourites'))}</div>${pins.map(x => `<div class="tree-row pin"><span class="tw"></span><a href="#" data-path="${esc(x.path)}" class="${x.path === lib.folder ? 'active' : ''}" title="${esc(x.path)}">${icon('star')}<span class="no-i18n">${esc(x.name)}</span></a><button type="button" class="tw unpin" data-unpin="${esc(x.path)}" aria-label="${esc(t('Unpin from the tree'))}" title="${esc(t('Unpin from the tree'))}">${icon('x')}</button></div>`).join('')}</div>` : '')
     + lib.tree.filter(shown).map(x => row(x.path, x.name, x.depth, x.total, hasKids.has(x.path))).join('')
-    + `<a href="#" class="tree-trash" data-trash title="${esc(t('Deleted files, kept {n} days', { n: 30 }))}">${libSvg('trash-2', TRASH_SVG)}<span>${esc(t('Trash'))}</span>${lib.trash ? `<small>${lib.trash}</small>` : ''}</a>`;
+    + `<a href="#" class="tree-trash" data-trash title="${esc(t('Deleted files, kept {n} days', { n: 30 }))}">${icon('trash-2')}<span>${esc(t('Trash'))}</span>${lib.trash ? `<small>${lib.trash}</small>` : ''}</a>`;
   nav.querySelectorAll('[data-unpin]').forEach(b => b.onclick = () => libTogglePin(b.dataset.unpin));
   nav.querySelector('[data-trash]').onclick = e => { e.preventDefault(); showLibTrash(); };
   nav.querySelectorAll('a[data-path]').forEach(a => {
@@ -5627,7 +5587,6 @@ function libSortBy(k, d) {
   libViewRefresh();
 }
 
-const TRASH_SVG = '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 
 /** The library's trash: files and folders deleted in the last 30 days, restorable where they were. */
 async function showLibTrash() {
@@ -5640,7 +5599,7 @@ async function showLibTrash() {
     return x.type === 'file'
       ? `<div class="trash-item">${CITE_SVG}<b>${esc(x.name)}</b><button class="btn small" type="button" data-i="${i}">${esc(t('Restore'))}</button>
           <span class="muted small">${esc(t('from {folder}', { folder: x.folder }))} · ${esc(fmtSize(x.size))} · ${esc(when)}</span></div>`
-      : `<div class="trash-item">${libSvg('folder', FOLDER_SVG)}<b>${esc(x.path)}</b><button class="btn small" type="button" data-i="${i}">${esc(t('Restore'))}</button>
+      : `<div class="trash-item">${icon('folder')}<b>${esc(x.path)}</b><button class="btn small" type="button" data-i="${i}">${esc(t('Restore'))}</button>
           <span class="muted small">${esc(t(x.files === 1 ? 'folder with 1 file' : 'folder with {n} files', { n: x.files }))} (${esc(x.names.join(', '))}${x.files > x.names.length ? ', …' : ''}) · ${esc(fmtSize(x.size))} · ${esc(when)}</span></div>`;
   }).join('') : `<p class="muted">${esc(t('The trash is empty.'))}</p>`;
   $('#trash-list').querySelectorAll('[data-i]').forEach(b => b.onclick = async () => {
@@ -5694,8 +5653,6 @@ async function showLibRecent(hours = recentHours) {
   if (!d.open) d.showModal();
 }
 
-const DL_SVG = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
-const LINK_SVG = '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
 
 // ---- shared links (documents for people outside) ----
 const SHARE_STATE = { active: 'active', expired: 'expired', revoked: 'revoked', missing: 'document deleted' };
@@ -5845,15 +5802,14 @@ function libFolderMenu(btn, folder, total) {
     { label: t('Delete'), danger: true, run: async () => { if (!confirm(t('Delete the folder “{name}”{n}?', { name, n: total ? t(' and its {n} files', { n: total }) : '' }))) return; try { const r = await post('api/library/folder/delete', { path: folder, recursive: true }); toast(r.deleted_files ? t('Folder moved to the trash') : t('Folder deleted')); libRefresh(); } catch (e) { toast(e.message); } } },
   ]);
 }
-const KEBAB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>';
 
 function fileLabel(f) {
   const ext = (f.name.match(/\.([a-z0-9]{1,4})$/i) || [])[1];
   return f.note ? 'NOTE' : isVideo(f) ? 'VID' : ['text', 'office'].includes(f.kind) && ext ? ext.toUpperCase() : KIND_LABEL[f.kind] || 'FILE';
 }
-/** The badge's text in the new interface: three letters, as the socle's (DOC, XLS…). */
+/** The badge's text: three letters, as the socle's (DOC, XLS…). */
 const FT_SHORT = { DOCX: 'DOC', XLSX: 'XLS', PPTX: 'PPT', JPEG: 'JPG', HTML: 'HTM', NOTE: 'MD', MARK: 'MD', JSON: 'JS', YAML: 'YML' };
-/** The socle's file-type badge class (.ft.pdf/.doc/.xls/.md/.img) for a file, new interface only. */
+/** The socle's file-type badge class (.ft.pdf/.doc/.xls/.md/.img) for a file. */
 function fileFt(f) {
   const ext = ((f.name.match(/\.([a-z0-9]{1,5})$/i) || [])[1] || '').toLowerCase();
   if (f.kind === 'pdf' || ext === 'pdf') return 'pdf';
@@ -5868,15 +5824,15 @@ function fileRow(f, sub, keepCols = false) {
   const el = document.createElement('div'); el.className = 'lib-row'; el.draggable = true; el.tabIndex = 0; el.setAttribute('role', 'button');
   const label = fileLabel(f), cols = !sub || keepCols; // search results keep their own layout; the flat listing keeps the table, with the folder as a subtitle
   if (cols) el.dataset.id = f.id;
-  const next = uiMode() === 'next', ft = next ? fileFt(f) : ''; // the new interface: a coloured type badge in the lists, the thumbnail on tiles
-  const ico = (f.kind === 'image' || f.kind === 'pdf') && (!next || lib.view === 'tiles') ? `<img src="api/files/${f.id}/thumb" alt="" loading="lazy">` : next ? FT_SHORT[label] || label.slice(0, 4) : label;
+  const ft = fileFt(f); // a coloured type badge in the lists, the thumbnail on tiles
+  const ico = (f.kind === 'image' || f.kind === 'pdf') && lib.view === 'tiles' ? `<img src="api/files/${f.id}/thumb" alt="" loading="lazy">` : FT_SHORT[label] || label.slice(0, 4);
   const status = f.status === 'pending' || f.status === 'processing' ? '<span class="pill pending">reading…</span>' : f.status === 'failed' ? '<span class="pill failed">unreadable</span>' : '';
   const who = f.changed_by ? t(RECENT_BY[f.changed_by] || f.changed_by) : '';
   el.innerHTML = (cols ? `<span class="c-pick"><input type="checkbox" class="pick" aria-label="${esc(t('Select {name}', { name: f.name }))}"></span>` : '')
     + `<span class="ico${ft ? ' ft ' + ft : ''}">${ico}</span><span class="name"><b>${esc(f.name)}</b><span class="${sub ? 'snippet' : ''}">${sub ? esc(sub) : `${fmtSize(f.size)} · ${fmtDate(f.changed || f.created)}${f.duration ? ' · ' + Math.round(f.duration / 60) + ' min' : ''}`}</span></span>`
     + (cols ? `<span class="c-type">${esc(label)}</span><span class="c-size">${esc(fmtSize(f.size))}</span><span class="c-mod" title="${esc(fmtDayTime(f.changed || f.created))}">${esc(fmtDate(f.changed || f.created))}</span><span class="c-by no-i18n">${esc(who)}</span>` : '')
-    + `<span class="row-end">${status}${lib.shared?.files?.includes(f.id) ? `<span class="shared-mark" title="${esc(t('Shared by link'))}">${libSvg('link', LINK_SVG)}</span>` : ''}<a class="btn btn-quiet icon dl" href="api/files/${f.id}/file/${encodeURIComponent(f.name)}?download=1" download="${esc(f.name)}" aria-label="Download ${esc(f.name)}" title="Download">${libSvg('download', DL_SVG)}</a>`
-    + (lib.readonly ? '' : `<button type="button" class="btn btn-quiet icon kebab" aria-label="${esc(t('Actions'))}" aria-haspopup="menu" title="${esc(t('Actions'))}">${libSvg('ellipsis', KEBAB_SVG)}</button>`) + `</span>`;
+    + `<span class="row-end">${status}${lib.shared?.files?.includes(f.id) ? `<span class="shared-mark" title="${esc(t('Shared by link'))}">${icon('link')}</span>` : ''}<a class="btn btn-quiet icon dl" href="api/files/${f.id}/file/${encodeURIComponent(f.name)}?download=1" download="${esc(f.name)}" aria-label="Download ${esc(f.name)}" title="Download">${icon('download')}</a>`
+    + (lib.readonly ? '' : `<button type="button" class="btn btn-quiet icon kebab" aria-label="${esc(t('Actions'))}" aria-haspopup="menu" title="${esc(t('Actions'))}">${icon('ellipsis')}</button>`) + `</span>`;
   el.querySelector('.dl').onclick = e => e.stopPropagation();
   el.querySelector('.kebab')?.addEventListener('click', e => { e.stopPropagation(); libFileMenu(e.currentTarget, f); });
   const sg = f.suggestion;
@@ -5973,10 +5929,10 @@ function renderList(list) {
   }
   for (const t of folders) {
     const el = document.createElement('a'); el.href = '#'; el.className = 'lib-row lib-folder';
-    el.innerHTML = `<span class="c-pick"><input type="checkbox" class="pick" aria-label="${esc(window.t('Select'))}"></span><span class="ico folder">${libSvg('folder', FOLDER_SVG)}</span><span class="name"><b>${esc(t.name)}</b><span>${t.total} file${t.total === 1 ? '' : 's'}</span></span>`
+    el.innerHTML = `<span class="c-pick"><input type="checkbox" class="pick" aria-label="${esc(window.t('Select'))}"></span><span class="ico folder">${icon('folder')}</span><span class="name"><b>${esc(t.name)}</b><span>${t.total} file${t.total === 1 ? '' : 's'}</span></span>`
       + `<span class="c-type">${esc(window.t('Folder'))}</span><span class="c-size">${esc(t.total === 1 ? window.t('1 file') : window.t('{n} files', { n: t.total }))}</span><span class="c-mod">${t.changed ? esc(fmtDate(t.changed)) : ''}</span><span class="c-by"></span>`
-      + `<span class="row-end">${lib.shared?.folders?.includes(t.path) ? `<span class="shared-mark" title="${esc(window.t('Shared by link'))}">${libSvg('link', LINK_SVG)}</span>` : ''}`
-      + (lib.readonly ? '' : `<button type="button" class="btn btn-quiet icon kebab" aria-label="${esc(window.t('Actions'))}" aria-haspopup="menu" title="${esc(window.t('Actions'))}">${libSvg('ellipsis', KEBAB_SVG)}</button>`) + `</span>`;
+      + `<span class="row-end">${lib.shared?.folders?.includes(t.path) ? `<span class="shared-mark" title="${esc(window.t('Shared by link'))}">${icon('link')}</span>` : ''}`
+      + (lib.readonly ? '' : `<button type="button" class="btn btn-quiet icon kebab" aria-label="${esc(window.t('Actions'))}" aria-haspopup="menu" title="${esc(window.t('Actions'))}">${icon('ellipsis')}</button>`) + `</span>`;
     el.dataset.path = t.path; el.dataset.total = t.total;
     const fcb = el.querySelector('.pick'); fcb.checked = lib.pickedF.has(t.path);
     fcb.onclick = e => { e.stopPropagation(); fcb.checked ? lib.pickedF.add(t.path) : lib.pickedF.delete(t.path); libSelUpdate(); };
@@ -6408,32 +6364,9 @@ async function newNote(where) {
 const MAIL_LABELS = { reply: 'To answer', action: 'To do', fyi: 'To read', low: 'Low priority' };
 async function loadMail() {
   const d = await api('api/mail' + ($('#mail-all').checked ? '?all=1' : ''));
-  if (uiMode() === 'next') return mailListNext(d); // D12: the list and the detail of the new interface
-  const box = $('#mail-list');
-  if (!d.mailbox) { box.innerHTML = '<div class="placeholder">Connect your mailbox first: Settings → Connected accounts → Your mailbox.</div>'; return; }
-  if (!d.enabled) { box.innerHTML = '<div class="placeholder">Email sorting is off: Settings → Your mailbox → Sort new emails.</div>'; return; }
-  if (!d.emails.length) { box.innerHTML = `<div class="placeholder">${d.last_run ? 'Nothing waiting. 🎉' : 'Not checked yet: press "Check now" (it then runs every 15 minutes).'}</div>`; return; }
-  box.innerHTML = '';
-  for (const [k, title] of Object.entries(MAIL_LABELS)) {
-    const list = d.emails.filter(m => m.label === k);
-    if (!list.length) continue;
-    const sec = document.createElement('section'); sec.className = 'mail-group';
-    sec.innerHTML = `<h3>${title} <span class="muted small">${list.length}</span></h3>`;
-    for (const m of list) {
-      const el = document.createElement('div'); el.className = 'mail-row' + (m.status === 'done' ? ' done' : '');
-      el.innerHTML = `<div class="mail-main"><div class="row"><b>${esc(m.sender)}</b><span class="muted small">${fmtDate(m.ts)}</span>${m.due ? `<span class="pill failed">due ${esc(m.due)}</span>` : ''}${m.by === 'you' ? '' : `<span class="muted small" title="${m.by === 'similar' ? 'Like emails you sorted before' : m.by === 'list' ? 'A mailing list' : 'Sorted by the model'}">·</span>`}</div>
-          <div>${esc(m.subject)}</div>${m.summary ? `<div class="muted small">${esc(m.summary)}</div>` : `<div class="muted small snippet">${esc(m.snippet.slice(0, 160))}</div>`}</div>
-        <div class="mail-acts"><select aria-label="Group">${Object.entries(MAIL_LABELS).map(([v, l]) => `<option value="${v}"${v === m.label ? ' selected' : ''}>${l}</option>`).join('')}</select>
-          ${m.label === 'reply' && m.status !== 'done' ? '<button class="btn small" data-a="draft" type="button">Prepare a reply</button>' : ''}
-          ${m.status !== 'done' && m.label !== 'low' ? '<button class="btn small" data-a="task" type="button" title="Make it a task on the board">→ Task</button>' : ''}
-          <button class="btn small ${m.status === 'done' ? '' : 'btn-primary'}" data-a="${m.status === 'done' ? 'open' : 'done'}" type="button">${m.status === 'done' ? 'Reopen' : 'Done'}</button></div>`;
-      mailWire(el, m);
-      sec.append(el);
-    }
-    box.append(sec);
-  }
+  mailListNext(d); // D12: the list and the detail
 }
-/** An email's actions, in its row (old interface) or its detail (new): its group, done or reopen, a task, a reply drafted in the chat. */
+/** An email's actions, in its detail: its group, done or reopen, a task, a reply drafted in the chat. */
 function mailWire(el, m) {
   el.querySelector('select').onchange = async e => { try { await post(`api/mail/${m.uid}/label`, { label: e.target.value }); toast('Moved: it will remember.'); loadMail(); } catch (err) { toast(err.message); } };
   el.querySelector('[data-a=done], [data-a=open]').onclick = async e => { try { await post(`api/mail/${m.uid}/${e.currentTarget.dataset.a}`); loadMail(); } catch (err) { toast(err.message); } };
@@ -6455,35 +6388,16 @@ $('#mail-run').onclick = async () => {
 // ---- people ----
 async function loadPeople() {
   const { contacts } = await api('api/contacts?q=' + encodeURIComponent($('#people-q').value.trim()));
-  if (uiMode() === 'next') return peopleListNext(contacts); // D12: rows and the card in the inspector
-  const box = $('#people-list'); box.innerHTML = '';
-  if (!contacts.length) { box.innerHTML = '<div class="placeholder">No one yet. People you get emails from appear here, and the assistant adds what it learns.</div>'; return; }
-  for (const c of contacts) {
-    const el = document.createElement('a'); el.href = '#'; el.className = 'lib-row';
-    el.innerHTML = `<span class="ico avatar">${esc((c.name || '?').trim()[0].toUpperCase())}</span><span class="name"><b>${esc(c.name)}</b><span>${esc([c.org, c.email].filter(Boolean).join(' · '))}</span></span><span class="muted small">${c.last_ts ? fmtDate(c.last_ts) : ''}</span>`;
-    el.onclick = e => { e.preventDefault(); openPerson(c.id); };
-    box.append(el);
-  }
+  peopleListNext(contacts); // D12: rows and the card in the inspector
 }
 $('#people-search').onsubmit = e => { e.preventDefault(); loadPeople(); };
 $('#people-q').addEventListener('input', () => { clearTimeout(loadPeople.t); loadPeople.t = setTimeout(() => loadPeople().catch(() => {}), 300); });
 $('#people-new').onclick = () => showPerson({ contact: { id: 0, name: '', email: '', phone: '', org: '', notes: '' }, emails: [], documents: [], conversations: [] });
-/** auto: opened by the list itself (new interface, wide screens), so it gives way to a card opened meanwhile. */
+/** auto: opened by the list itself (wide screens), so it gives way to a card opened meanwhile. */
 async function openPerson(id, auto = false) { try { const p = await api(`api/contacts/${id}`); if (auto && !$('#person').hidden) return; showPerson(p); } catch (e) { toast(e.message); } }
 function showPerson(p) {
   const c = p.contact, box = $('#person'); box.hidden = false;
-  if (uiMode() === 'next') personNext(p, box); else box.innerHTML = `<div class="row"><h3>${esc(c.name || 'New contact')}</h3><span class="spacer"></span><button class="btn btn-quiet icon" data-a="close" type="button" aria-label="Close">✕</button></div>
-    <form class="fields person-form">
-      <label>Name<input name="name" value="${esc(c.name)}" required></label>
-      <label>Email<input name="email" type="email" value="${esc(c.email)}"></label>
-      <label>Phone<input name="phone" value="${esc(c.phone)}"></label>
-      <label>Company<input name="org" value="${esc(c.org)}"></label>
-      <label>What you know<textarea name="notes" rows="5">${esc(c.notes)}</textarea></label>
-      <div class="row wrap"><button class="btn btn-primary small" type="submit">Save</button>${c.id ? '<button class="btn small" data-a="ask" type="button">Ask about this person</button><span class="spacer"></span><button class="btn btn-quiet danger small" data-a="delete" type="button">Delete</button>' : ''}</div>
-    </form>
-    ${p.emails.length ? `<h4>Recent emails</h4><ul class="plain">${p.emails.map(m => `<li><span class="muted small">${fmtDate(m.ts)}</span> ${esc(m.subject)} <span class="chip">${MAIL_LABELS[m.label] || m.label}</span></li>`).join('')}</ul>` : ''}
-    ${p.documents.length ? `<h4>In your documents</h4><ul class="plain">${p.documents.map(d => `<li>${md(`[${d.name.replace(/[\[\]]/g, '')}${d.page ? ' p. ' + d.page : ''}](/files/${d.id}${d.page ? '#p' + d.page : ''})`)}</li>`).join('')}</ul>` : ''}
-    ${p.conversations.length ? `<h4>In your conversations</h4><ul class="plain">${p.conversations.map(t => `<li><span class="muted small">${fmtDate(t.ts)}</span> ${esc(t.text)}</li>`).join('')}</ul>` : ''}`;
+  personNext(p, box);
   box.querySelector('[data-a=close]').onclick = () => { box.hidden = true; };
   box.querySelector('form').onsubmit = async e => {
     e.preventDefault();
@@ -6495,13 +6409,13 @@ function showPerson(p) {
     const b = e.currentTarget; if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Confirm delete'; return; }
     try { await post(`api/contacts/${c.id}/delete`); box.hidden = true; loadPeople(); } catch (err) { toast(err.message); }
   });
-  if (uiMode() === 'next') personWire(p, box);
+  personWire(p, box);
 }
 
-// ---- people and mail, new interface (D12) ----
+// ---- people and mail (D12) ----
 /* Redesign D12 (docs/design/redesign/maquettes/pages/fichiers/contacts.html): People and Mail as a list and a detail.
    The detail is #person or #mail-detail, a column of --inspector-w beside the list (the whole screen on a phone). From
-   1280 px the first contact or email opens by itself. Only under ?ui=next; the old interface keeps its own code above. */
+   1280 px the first contact or email opens by itself. */
 const initials = s => (s || '?').trim().split(/[\s.@_-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 const wideList = () => matchMedia('(min-width:1280px)').matches;
 const listWhen = ts => { const d = new Date(ts * 1000), now = new Date();
@@ -6535,7 +6449,7 @@ function peopleListNext(contacts) {
   if (card.hidden && !peopleSt.closed && wideList()) openPerson(contacts[0].id, true);
 }
 /** The card: who, Ask (primary), Edit, the details, what you know, the recent emails, documents and conversations; the form
- *  (the same fields and names as the old one) for Edit and New contact. showPerson() wires close, save, ask and delete. */
+ *  for Edit and New contact. showPerson() wires close, save, ask and delete. */
 function personNext(p, box) {
   const c = p.contact, label = l => esc(t(MAIL_LABELS[l] || l));
   box.dataset.id = c.id || '';
@@ -6770,14 +6684,14 @@ async function loadActivity() {
     : `<tr><td colspan="5" class="muted">${esc(t('No problem recorded.'))}</td></tr>`;
   $('#tools tbody').innerHTML = tools.length ? tools.map(t => `<tr><td>${fmtTime(t.ts)}</td><td>${esc(t.tool)}</td><td><code>${esc(t.args.slice(0, 200))}</code></td><td>${esc(t.result.slice(0, 220))}</td></tr>`).join('')
     : '<tr><td colspan="4" class="muted">No tool calls yet.</td></tr>';
-  if (uiMode() === 'next') asstLoaded('activity', { month: usdf(budget.month), calls: sum('calls'), incidents: incidents.length, tools: tools.length });
+  asstLoaded('activity', { month: usdf(budget.month), calls: sum('calls'), incidents: incidents.length, tools: tools.length });
 }
 
 // ---- shell ----
 // Apps: small apps the assistant builds from the kit (appkit.js). Each runs in a sandboxed frame with an opaque origin and
 // no network; it asks this page for data through postMessage, and this page answers only the frame it opened.
 let appFrame = null;
-/** D13 (docs/design/redesign/maquettes/pages/fichiers/apps.html), new interface only: an app's emoji becomes a Lucide tile
+/** D13 (docs/design/redesign/maquettes/pages/fichiers/apps.html): an app's emoji becomes a Lucide tile
  * (README: « Les icônes d'app sont des tuiles Lucide »), and what it reads gets its icon in the approval card. */
 const APP_ICONS = [[/📈|📉|📊|💹/u, 'chart-column'], [/✅|☑|✔|📋/u, 'list-checks'], [/📅|🗓|📆/u, 'calendar-days'], [/⏱|⏰|🕐|⌛|⏳/u, 'clock'],
   [/🧾|💶|💰|💵|📑/u, 'file-spreadsheet'], [/📄|📝|📃/u, 'file-text'], [/🌐|🌍/u, 'globe'], [/👥|👤/u, 'users'], [/✉|📧/u, 'mail']];
@@ -6824,18 +6738,8 @@ async function loadApps() {
   const { apps, examples } = await api('api/apps?space=' + sp);
   const box = $('#apps-list'); box.hidden = false;
   const have = new Set(apps.map(a => a.name));
-  const spaceOf = id => id === 0 ? t('General') : (state.spaces.find(x => x.id === id)?.name || '#' + id);
   const ex = examples.filter(e => !have.has(e.name));
-  const next = uiMode() === 'next';
-  if (next) box.innerHTML = appsNextList(apps, ex); // D13: the socle's cards; the head carries Ask and Add from a file
-  else box.innerHTML = (apps.length ? `<div class="apps-grid">${apps.map(a => `<a class="app-card card" href="#apps/${a.id}">
-      <span class="app-icon">${esc(a.icon || '🧩')}</span><b>${esc(a.name)}</b>
-      <span class="muted small">${esc(a.description || '')}</span>
-      <span class="small muted no-i18n">${esc(spaceOf(a.space))}${a.status === 'pending' ? ` · <span class="app-pending">${esc(t('Waiting for approval'))}</span>` : ''}</span></a>`).join('')}</div>`
-    : `<div class="empty"><p>No apps yet. Ask the assistant: “With what you know about me, could you suggest several apps you could build and add to the Apps menu?”</p></div>`)
-    + (ex.length ? `<h3 class="apps-ex-title">Examples</h3><div class="row wrap">${ex.map(e => `<button type="button" class="btn btn-quiet" data-ex="${esc(e.key)}" title="${esc(e.description)}"><span aria-hidden="true">${esc(e.icon)}</span> <span>${esc(e.name)}</span></button>`).join('')}</div>` : '')
-    + `<p class="row wrap"><button type="button" class="btn small" id="apps-ask">Ask the assistant for app ideas</button>
-      <label class="btn small btn-quiet">Add an app from a file<input type="file" id="apps-import" accept=".json,application/json" hidden></label></p>`;
+  box.innerHTML = appsNextList(apps, ex); // D13: the socle's cards; the head carries Ask and Add from a file
   storeApps(box, sp);
   $('#apps-import').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -6858,7 +6762,7 @@ async function storeApps(box, sp) {
   state.store = st;
   el.innerHTML = `<h3>${esc(t('From the store'))}</h3><p class="muted small">${esc(t('Apps the server’s admin approved. An app you install still waits for your approval before it gets any data.'))}</p>`
     + (st.apps.length ? `<div class="store-items">${st.apps.map(a => `<div class="card store-item" data-id="${esc(a.id)}">
-        <div class="row">${uiMode() === 'next' ? appTile(a) : `<span class="app-icon">${esc(a.icon || '🧩')}</span>`}<b class="no-i18n">${esc(a.name)}</b><span class="spacer"></span>
+        <div class="row">${appTile(a)}<b class="no-i18n">${esc(a.name)}</b><span class="spacer"></span>
           ${a.installed ? `<a class="btn small" href="#apps/${a.installed}">${esc(t('Open'))}</a>${a.update ? `<button type="button" class="btn small btn-primary" data-store-install>${esc(t('Update'))}</button>` : ''}<button type="button" class="btn small btn-quiet" data-store-remove="${a.installed}">${esc(t('Uninstall'))}</button>`
             : `<button type="button" class="btn small btn-primary" data-store-install>${esc(t('Install'))}</button>`}</div>
         <span class="muted small no-i18n">${esc(a.description || '')}</span>
@@ -6895,36 +6799,22 @@ async function openApp(id) {
     folder: () => t('the files of the folder {a}', { a: s.folder }), search: () => t('a search in the folder {a}', { a: s.folder }),
     mcp: () => t('the tool {a} of the connector {b}', { a: s.tool, b: s.server }), calendar: () => t('your calendar, {a} days ahead', { a: s.days }),
     contacts: () => t('your contacts'), tasks: () => t('the tasks of this space') }[s.type] || (() => s.type))();
-  const next = uiMode() === 'next';
-  // D13, new interface: the top bar (back, the app's tile, name and space, its actions with icons), then the app fills the rest
-  const bar = next ? `<div class="app-bar"><a class="btn btn-quiet btn-icon app-back" href="#apps" aria-label="${esc(t('Back to the apps'))}" title="${esc(t('Back to the apps'))}">${icon('arrow-left')}</a>
+  // D13: the top bar (back, the app's tile, name and space, its actions with icons), then the app fills the rest
+  const bar = `<div class="app-bar"><a class="btn btn-quiet btn-icon app-back" href="#apps" aria-label="${esc(t('Back to the apps'))}" title="${esc(t('Back to the apps'))}">${icon('arrow-left')}</a>
       ${appTile(app, pending)}<div class="app-title"><h3 class="app-name">${esc(app.name)}</h3><span class="app-sub no-i18n">${appSpace(app.space)}</span></div><span class="grow"></span>
       <button type="button" class="btn btn-quiet" id="app-edit" aria-label="${esc(t('Change in the chat'))}">${icon('message-square')}<span>${esc(t('Change in the chat'))}</span></button>
       <button type="button" class="btn btn-quiet" id="app-share" aria-label="${esc(t('Share'))}">${icon('link')}<span>${esc(t('Share'))}</span></button>
       <button type="button" class="btn btn-quiet" id="app-to-store" aria-label="${esc(t('Submit to the store'))}">${icon('upload')}<span>${esc(t('Submit to the store'))}</span></button>
-      <button type="button" class="btn btn-quiet danger" id="app-del" aria-label="${esc(t('Delete'))}">${icon('trash')}<span>${esc(t('Delete'))}</span></button></div>` : '';
+      <button type="button" class="btn btn-quiet danger" id="app-del" aria-label="${esc(t('Delete'))}">${icon('trash')}<span>${esc(t('Delete'))}</span></button></div>`;
   // and an app waiting for approval is the socle's approval card: its status, what it will read (with icons), the code, Approve
-  const approval = next && pending ? `<section class="card app-review app-approval"><div class="approval-head"><span class="status status-waiting">${icon('hand')}${esc(t('Waiting for approval'))}</span></div>
+  const approval = pending ? `<section class="card app-review app-approval"><div class="approval-head"><span class="status status-waiting">${icon('hand')}${esc(t('Waiting for approval'))}</span></div>
       <h3 class="approval-title">${esc(t('This app waits for your approval.'))}</h3><p class="approval-text">${esc(t('It gets no data until you approve it. It reads:'))}</p>
       <ul class="approval-doc">${(app.sources || []).map(s => `<li class="no-i18n">${icon(SRC_ICONS[s.type] || SRC_ICONS.other)}<span><code>${esc(s.name)}</code> — ${esc(src(s))}</span></li>`).join('')
         || `<li>${icon(SRC_ICONS.other)}<span>${esc(t('no data source'))}</span></li>`}</ul>
       <details><summary>${esc(t('Show the code'))}</summary><pre class="no-i18n">${esc(app.html)}</pre><pre class="no-i18n">${esc(app.script)}</pre></details>
       <div class="approval-foot"><button type="button" class="btn btn-primary" id="app-approve">${icon('check')}<span>${esc(t('Approve'))}</span></button></div></section>` : '';
-  box.innerHTML = next ? `${bar}<div class="card app-review" id="app-share-box" hidden></div>${appNeeds(app, needs)}${approval}`
-    + (pending ? '' : `<iframe class="app-frame" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" title="${esc(app.name)}" src="api/apps/${id}/frame?space=${sp}"></iframe>`) :
-    `<div class="row wrap app-bar"><a class="btn small btn-quiet" href="#apps">← Apps</a>
-      <h3 class="no-i18n">${esc(app.icon || '🧩')} ${esc(app.name)}</h3><span class="grow"></span>
-      <button type="button" class="btn small btn-quiet" id="app-share">Share</button>
-      <button type="button" class="btn small btn-quiet" id="app-to-store">Submit to the store</button>
-      <button type="button" class="btn small btn-quiet" id="app-edit">Change in the chat</button>
-      <button type="button" class="btn small btn-quiet danger" id="app-del">Delete</button></div>
-    <div class="card app-review" id="app-share-box" hidden></div>
-    ${appNeeds(app, needs)}
-    ${pending ? `<div class="card app-review"><p><b>This app waits for your approval.</b> It gets no data until you approve it. It reads:</p>
-      <ul>${(app.sources || []).map(s => `<li class="no-i18n"><code>${esc(s.name)}</code> — ${esc(src(s))}</li>`).join('') || `<li>${esc(t('no data source'))}</li>`}</ul>
-      <details><summary>Show the code</summary><pre class="no-i18n">${esc(app.html)}</pre><pre class="no-i18n">${esc(app.script)}</pre></details>
-      <p><button type="button" class="btn" id="app-approve">Approve</button></p></div>` : ''}
-    ${pending ? '' : `<iframe class="app-frame" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" title="${esc(app.name)}" src="api/apps/${id}/frame?space=${sp}"></iframe>`}`;
+  box.innerHTML = `${bar}<div class="card app-review" id="app-share-box" hidden></div>${appNeeds(app, needs)}${approval}`
+    + (pending ? '' : `<iframe class="app-frame" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" title="${esc(app.name)}" src="api/apps/${id}/frame?space=${sp}"></iframe>`);
   // an app waiting for approval does not run at all: its code is shown above, not executed (audit S17)
   appFrame = pending ? null : { id, el: box.querySelector('iframe') };
   // D13: an app waiting for approval has no frame; without this test the handlers below were never set, and Approve did nothing
@@ -7162,7 +7052,7 @@ async function plVerdict(el) {
 // Three columns, a card per session with its own last message and real age; click for the thread, a reply, allow/deny. ----
 const AB = { rev: -1, sel: null, sessions: [], jobs: [], machines: [], wired: false, threadRev: -1 };
 const AB_COLS = [['need', 'Needs you'], ['working', 'Working'], ['quiet', 'Quiet']];
-// the columns' icons in the new interface (D10): what waits for you, what runs, what is calm
+// the columns' icons (D10): what waits for you, what runs, what is calm
 const AB_COL_ICONS = { need: 'hand', working: 'loader-circle', quiet: 'circle-dashed' };
 const abTitle = s => s.project || s.agent;
 function abWire() {
@@ -7546,7 +7436,7 @@ function abRender() {
     const list = AB.sessions.filter(s => colOf(s) === k), jobs = AB.jobs.filter(j => (j.state === 'failed' ? 'need' : 'working') === k);
     const n = list.length + jobs.length;
     const none = k === 'need' ? t('Nothing waiting for you.') : t('Nothing here.');
-    return `<section class="ab-col" data-col="${k}"><h4>${uiMode() === 'next' ? icon(AB_COL_ICONS[k]) : ''}${esc(t(label))} <span class="ab-n">${n || ''}</span></h4>${jobs.map(abJobCard).join('') + list.map(s => abCard(s, k)).join('') || `<p class="muted small ab-none">${esc(none)}</p>`}</section>`;
+    return `<section class="ab-col" data-col="${k}"><h4>${icon(AB_COL_ICONS[k])}${esc(t(label))} <span class="ab-n">${n || ''}</span></h4>${jobs.map(abJobCard).join('') + list.map(s => abCard(s, k)).join('') || `<p class="muted small ab-none">${esc(none)}</p>`}</section>`;
   }).join('');
 }
 function abOpenJob(id) {
@@ -8112,15 +8002,15 @@ function applyRail(collapsed) {
   t.title = label; t.setAttribute('aria-label', label); t.setAttribute('aria-expanded', String(!collapsed));
   // names stay reachable as tooltips and for screen readers
   document.querySelectorAll('.rail a, #logout').forEach(a => { const n = a.querySelector('span')?.textContent || ''; if (collapsed) a.title = n; else a.removeAttribute('title'); a.setAttribute('aria-label', n); });
-  document.querySelectorAll('.side-actions > button[data-name]').forEach(b => { if (collapsed) b.dataset.tooltip = b.dataset.name; else delete b.dataset.tooltip; }); // D4, new interface only
+  document.querySelectorAll('.side-actions > button[data-name]').forEach(b => { if (collapsed) b.dataset.tooltip = b.dataset.name; else delete b.dataset.tooltip; }); // D4
 }
 $('#rail-toggle').onclick = () => {
   const c = !$('#shell').classList.contains('collapsed');
   try { localStorage.setItem(LSK + 'talixio.rail', c ? 'icons' : 'full'); } catch {}
   applyRail(c);
 };
-// 1.75.0 (redesign D3): the new interface's shell (docs/design/redesign/maquettes/socle). The same rail, its ids and links
-// kept: a Lucide icon before each entry (its own drawing stays in app.html for the old interface, hidden by app.css), the
+// 1.75.0 (redesign D3): the shell (docs/design/redesign/maquettes/socle). The same rail, its ids and links kept: a Lucide
+// icon before each entry (app.html has no drawing of its own since 1.88.0), the
 // entries in labelled groups, Automations, Memory, Privacy, Usage and Settings as entries of their own (More is the phone's
 // fifth tab only), and Pilotage in More on a phone. Icons only from 761 to 1279 px, whatever the toggle says.
 const NAV_ICONS = { inbox: 'inbox', chat: 'message-square', board: 'square-check-big', library: 'folder', apps: 'layers', notifications: 'bell', mail: 'mail', people: 'users',
@@ -8150,7 +8040,7 @@ function shellNext() {
   fit();
 }
 // ---- palette and New (D4) ----
-// Redesign D4 (ux-architecture.md §3.4, socle « side-actions »): under the flag, « + New » and « Search ⌘K » at the top of
+// Redesign D4 (ux-architecture.md §3.4, socle « side-actions »): « + New » and « Search ⌘K » at the top of
 // the sidebar (in More on a phone), the ⌘K / Ctrl+K palette (TalixioUI.command, ui.js) and the New menu. Both only navigate
 // and do what the views' own buttons do (the board's « + New task », Files' « New note » — an empty note in /Notes, opened
 // in the editor — and upload, People's « New contact », the space editor): nothing is sent or removed from here.
@@ -8234,11 +8124,10 @@ function paletteNext() {
   applyRail($('#shell').classList.contains('collapsed')); // the two buttons' names as tooltips on the icon rail
 }
 // ---- end of palette and New (D4) ----
-if (uiMode() === 'next') shellNext();
-else applyRail(railCollapsed());
-if (uiMode() === 'next') paletteNext();
-/** D5 (docs/design/redesign/maquettes/socle/discussion.html): the chat's bar and composer take Lucide icons in the new
- * interface; app.html keeps the old drawings for the old one. Send's icon is sendMode()'s. */
+shellNext();
+paletteNext();
+/** D5 (docs/design/redesign/maquettes/socle/discussion.html): the chat's bar and composer take Lucide icons (app.html has
+ * none of its own since 1.88.0). Send's icon is sendMode()'s. */
 const CHAT_ICONS = { 'capture-btn': 'plus', 'chat-search-btn': 'search', attach: 'paperclip', mic: 'audio-lines' };
 function chatNext() {
   for (const [id, name] of Object.entries(CHAT_ICONS)) { const b = document.getElementById(id); b.querySelector('svg')?.remove(); b.insertAdjacentHTML('afterbegin', icon(name)); }
@@ -8247,9 +8136,9 @@ function chatNext() {
   $('#space-btn svg.chev')?.replaceWith(Object.assign(document.createElement('i'), { innerHTML: icon('chevron-down', 'chev') }).firstChild);
   sendMode(state.sending);
 }
-if (uiMode() === 'next') chatNext();
+chatNext();
 
-/** Files (D8), new interface only: the library toolbar and the reader take the sprite icons; ids, labels and handlers stay. */
+/** Files (D8): the library toolbar and the reader take the sprite icons; ids, labels and handlers stay. */
 function libNext() {
   const swap = (sel, name) => document.querySelectorAll(sel).forEach(b => { const old = b.querySelector(':scope > svg'); if (old) old.outerHTML = icon(name); else b.insertAdjacentHTML('afterbegin', icon(name)); });
   for (const [sel, name] of [['#lib-tree-btn', 'panel-left'], ['#lib-back', 'chevron-left'], ['#lib-up', 'chevron-up'], ['#lib-search-toggle', 'search'],
@@ -8261,21 +8150,20 @@ function libNext() {
     if (glyph) glyph.replaceWith(document.createRange().createContextualFragment(icon(sel === '#lib-add' ? 'plus' : 'x')));
   }
 }
-if (uiMode() === 'next') libNext();
-if (uiMode() === 'next') { peopleNext(); mailNext(); } // D12: People and Mail as a list and a detail
+libNext();
+peopleNext(); mailNext(); // D12: People and Mail as a list and a detail
 
-/** Sign-in (D13), new interface only: the « T. » mark of the sprite in place of the old drawn one. The class ui-next is on
- * <html> from the first line of this file, so the screen has the new look the first time it shows. */
+/** Sign-in (D13): the « T. » mark of the sprite in place of the old drawn one. */
 function loginNext() { $('#login .mark').innerHTML = '<svg class="logo" aria-hidden="true"><use href="#logo-mark"/></svg>'; }
-if (uiMode() === 'next') loginNext();
-if (uiMode() === 'next') appsNext();
+loginNext();
+appsNext();
 // ---- the Assistant space (D9) ----
-// Redesign D9 (docs/design/redesign/maquettes/pages/assistant, ux-architecture.md §3.2-3.3): under the flag, Settings,
+// Redesign D9 (docs/design/redesign/maquettes/pages/assistant, ux-architecture.md §3.2-3.3): Settings,
 // Memory, Privacy and Usage share one sub-navigation of two levels, the four pages then the current page's sections. The
 // routes, views, ids and loaders stay: the sections only change page in the navigation. Library and memory (« Search and
 // documents ») and Learning show under Memory, Security (« Sign-in and permissions ») under Privacy and the budget's limits
 // under Usage, each still opening its own Settings section. Privacy and Usage keep their sections one under the other, the
-// navigation scrolling to them. Settings › Essentials › Appearance gains the interface switch and the technical details.
+// navigation scrolling to them. Settings › Essentials › Appearance gains the technical details.
 const ASST = [
   { id: 'settings', title: 'Settings', items: [['essentials', 'Essentials', 'star'], ['model', 'Model', 'bot'], ['channels', 'Channels', 'bell'], ['accounts', 'Connected accounts', 'plug'],
     ['assistants', 'Other assistants', 'users'], ['system', 'System', 'monitor']].map(([id, title, ic]) => ({ id, title, icon: ic, view: 'settings', sec: id, href: '#settings/' + id })) },
@@ -8411,12 +8299,9 @@ function asstNext() {
   $('#pv-security').insertAdjacentHTML('afterend', `<p class="asst-link"><a class="btn small" href="#settings/security">${icon('key-round')}<span>${esc(t('Sign-in and permissions'))}</span></a></p>`);
   $('#budget').insertAdjacentHTML('afterend', `<p class="asst-link"><a class="btn small" href="#settings/budget" id="asst-budget">${icon('sliders-horizontal')}<span>${esc(t('Change the limits'))}</span></a></p>`);
   $('#asst-budget').onclick = e => { e.preventDefault(); asstGo(asstItems().find(x => x.id === 'budget')); };
-  // Settings › Essentials › Appearance: the interface (new or classic) and the technical details, on this device
-  $('#appearance-card .fields').insertAdjacentHTML('beforeend', `<div class="asst-ui"><label for="ui-mode">${esc(t('Interface'))}</label>
-    ${uiModeSelect()}
-    <label class="check"><input id="ui-tech" type="checkbox"> <span>${esc(t('Show technical details'))}</span></label>
+  // Settings › Essentials › Appearance: the technical details, on this device
+  $('#appearance-card .fields').insertAdjacentHTML('beforeend', `<div class="asst-ui"><label class="check"><input id="ui-tech" type="checkbox"> <span>${esc(t('Show technical details'))}</span></label>
     <p class="muted small">${esc(t('Model names, setting names and markers, for whoever runs the server.'))}</p></div>`);
-  uiModeField($('#ui-mode'));
   let tech = false; try { tech = localStorage.getItem(LSK + 'talixio.tech') === '1'; } catch {}
   document.documentElement.classList.toggle('show-tech', tech); $('#ui-tech').checked = tech;
   $('#ui-tech').onchange = e => {
@@ -8424,25 +8309,16 @@ function asstNext() {
     try { if (e.target.checked) localStorage.setItem(LSK + 'talixio.tech', '1'); else localStorage.removeItem(LSK + 'talixio.tech'); } catch {}
   };
 }
-/** The interface setting (Settings › Essentials › Appearance), in both interfaces (1.87.0, D15a: Classic has it too, to come
- * back without typing ?ui=next). Choosing reloads the same page with ?ui=…, which stores the choice. */
-const uiModeSelect = () => `<select id="ui-mode"><option value="next">${esc(t('New (default)'))}</option><option value="old">${esc(t('Classic'))}</option></select>`;
-function uiSwitch(to) { location.assign(location.pathname + '?ui=' + to + location.hash); }
-function uiModeField(sel) { sel.value = uiMode(); sel.onchange = e => { if (e.target.value !== uiMode()) uiSwitch(e.target.value); }; }
-if (uiMode() === 'old') {
-  $('#appearance-card .fields').insertAdjacentHTML('beforeend', `<label for="ui-mode">${esc(t('Interface'))}</label>${uiModeSelect()}`);
-  uiModeField($('#ui-mode'));
-}
-if (uiMode() === 'next') asstNext();
-if (uiMode() === 'next') automationsNext();
+asstNext();
+automationsNext();
 
 // ---- To handle (D6) ----
-// Redesign D6 (ux-architecture.md §3.2-3.5, §5 row 4; the socle's shell.html): under the flag, one page (#inbox) lists what
+// Redesign D6 (ux-architecture.md §3.2-3.5, §5 row 4; the socle's shell.html): one page (#inbox) lists what
 // waits for the user: approvals, agents' questions (the board's « Needs you »), mail to deal with (to answer, to do) and
 // unread notifications, with tabs by kind and one badge on its entry (the phone bar's third tab). Each row opens its source
 // (the chat, the session in Pilotage, the Mail view, the notification's link) and keeps the source's own actions, through
-// the routes those pages call: nothing new on the server. The old interface has no such page; its Notifications and Mail
-// views are unchanged, and stay reachable here (the notifications' entry under this one, in More on a phone).
+// the routes those pages call: nothing new on the server. The Notifications and Mail
+// views stay, reachable here (the notifications' entry under this one, in More on a phone).
 const IX = { tab: 'all', items: [], mailN: 0, mailAt: 0, sig: '', loading: null };
 const IX_TABS = [['all', 'Everything'], ['approvals', 'Approvals'], ['agents', 'Agent questions'], ['mail', 'Mail'], ['notifs', 'Notifications']];
 const IX_KIND = { approvals: 'approval', agents: 'agent', mail: 'mail', notifs: 'notif' };
@@ -8613,10 +8489,10 @@ function inboxNext() {
   setFleetBadge = () => { was.setFleetBadge(); inboxChanged(); };
   applyRail($('#shell').classList.contains('collapsed')); // its name as a tooltip on the icon rail
 }
-if (uiMode() === 'next') inboxNext();
+inboxNext();
 // ---- end of To handle (D6) ----
 
-/** Pilotage (D10), new interface only: the tabs in the mockup's order (what asks for an action first; the work sites keep
+/** Pilotage (D10): the tabs in the mockup's order (what asks for an action first; the work sites keep
  *  the app's « Missions », audit 8.5's vocabulary, for the mockup's « Chantiers ») and a short « Knowledge » on a phone, the agents' settings (Autonomy, Notify me, Permissions, What I
  *  know) in one menu behind a sliders button, icons on the toolbar. The same elements move: ids, handlers and loaders stay. */
 function pilotNext() {
@@ -8644,10 +8520,10 @@ function pilotNext() {
   btn.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { e.stopPropagation(); show(false); } });
   document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.ab-set')) show(false); });
 }
-if (uiMode() === 'next') pilotNext();
+pilotNext();
 
 // ---- accessibility pass (D14) ----
-/** Accessibility pass (D14), new interface only. A skip link before the sidebar; the main landmark named after the page and
+/** Accessibility pass (D14). A skip link before the sidebar; the main landmark named after the page and
  *  aria-current on the entry that shows it, kept by route(); on a phone, More lights up when the page lives in it; the reader
  *  takes the focus when it opens, keeps Tab inside it and gives the focus back when it shuts; the one unnamed field gets its
  *  name, and the sign-in its focus. Ids, classes and handlers stay: this only adds attributes and listens. */
@@ -8702,7 +8578,7 @@ function a11yNext() {
   const pii = loadPii;
   loadPii = async function () { try { return await pii.apply(this, arguments); } finally { $('#pii-never')?.setAttribute('aria-label', t('Never mask')); } };
 }
-if (uiMode() === 'next') a11yNext();
+a11yNext();
 // ---- end of accessibility pass (D14) ----
 
 let start = startApp;
@@ -8717,7 +8593,6 @@ async function startApp() {
   loadApprovals();
   offerSavedRecordings();
   route();
-  if (UI_TOLD) { UI_TOLD = false; toastAction(t('The new interface is now the default.'), t('Back to Classic'), () => uiSwitch('old')); }
   clearInterval(state.pollTimer);
   state.pollTimer = setInterval(() => { poll(); }, 4000);
   setInterval(refreshStatus, 60000);
@@ -8890,7 +8765,7 @@ function libSearchRender() {
     const list = document.createElement('div'); list.className = 'lib-list';
     for (const d of names.folders) {
       const el = document.createElement('a'); el.href = '#'; el.className = 'lib-row';
-      el.innerHTML = `<span class="ico folder">${libSvg('folder', FOLDER_SVG)}</span><span class="name"><b>${esc(d.path.split('/').pop())}</b><span class="snippet">${esc(d.path)} · ${esc(d.total === 1 ? t('1 file') : t('{n} files', { n: d.total }))}</span></span>`;
+      el.innerHTML = `<span class="ico folder">${icon('folder')}</span><span class="name"><b>${esc(d.path.split('/').pop())}</b><span class="snippet">${esc(d.path)} · ${esc(d.total === 1 ? t('1 file') : t('{n} files', { n: d.total }))}</span></span>`;
       el.onclick = e => { e.preventDefault(); libSearchClose(); libGo(d.path); };
       list.append(el);
     }
@@ -8968,7 +8843,7 @@ function libRegexRender() {
     const list = document.createElement('div'); list.className = 'lib-list';
     for (const d of folders) {
       const el = document.createElement('a'); el.href = '#'; el.className = 'lib-row';
-      el.innerHTML = `<span class="ico folder">${libSvg('folder', FOLDER_SVG)}</span><span class="name"><b>${esc(d.path.split('/').pop())}</b><span class="snippet">${esc(d.path)} · ${esc(d.total === 1 ? t('1 file') : t('{n} files', { n: d.total }))}</span></span>`;
+      el.innerHTML = `<span class="ico folder">${icon('folder')}</span><span class="name"><b>${esc(d.path.split('/').pop())}</b><span class="snippet">${esc(d.path)} · ${esc(d.total === 1 ? t('1 file') : t('{n} files', { n: d.total }))}</span></span>`;
       el.onclick = e => { e.preventDefault(); libSearchClose(); libGo(d.path); };
       list.append(el);
     }

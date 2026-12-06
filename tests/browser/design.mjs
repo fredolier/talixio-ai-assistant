@@ -1,35 +1,8 @@
 // 1.69.0 (the assessor's Q8): one button, two fixed heights, across the views; the EU badge is flat.
-// 1.73.0 (redesign D1): the same measure again in the new interface's preview (?ui=next), and the flag itself (uiNext below).
+// 1.73.0 (redesign D1): the interface's base (uiNext below); 1.88.0 (D15b): the only interface, no flag (uiOne below).
 import { idle, track } from './flows.mjs';
-import { readFileSync } from 'node:fs';
 
-// 1.74.0 (redesign D2): the components are restyled under ?ui=next only. Without the flag the old interface must not move:
-// these computed styles were taken from the code before D2 (old-ui-styles.json) and are compared again on every run.
-const SAMPLE_PROPS = ['color', 'background-color', 'border-top-color', 'border-top-width', 'border-top-left-radius', 'font-family', 'font-size',
-  'font-weight', 'line-height', 'height', 'padding-top', 'padding-left', 'box-shadow', 'opacity'];
-export async function oldUiSample(page) {
-  const take = () => page.evaluate(props => {
-    const out = {};
-    const one = (name, sel) => { const e = document.querySelector(sel); if (!e) { out[name] = null; return; } const s = getComputedStyle(e); out[name] = Object.fromEntries(props.map(p => [p, s.getPropertyValue(p)])); };
-    one('body', 'body'); one('btn-primary', '#board-new'); one('btn', '#cap-close'); one('btn-quiet', '#board-changes');
-    one('space-menu', '#account-menu'); one('space-item', '#account-menu .space-item'); one('seg-on', '#view-board .seg button.on');
-    one('seg', '#view-board .seg button:not(.on)'); one('dialog', '#trash-dialog'); one('input', '#cap-text'); one('select', '#recent-notify');
-    one('toast', '#toast'); one('badge', '#space-unread'); one('card', '#briefing-card'); one('table-wrap', '.table-wrap') ;
-    return out;
-  }, SAMPLE_PROPS);
-  await page.evaluate(() => { location.hash = '#board'; });
-  await page.waitForSelector('#board-new'); await idle(page);
-  await page.evaluate(() => document.getElementById('account-btn').click());
-  await page.waitForSelector('#account-menu:not([hidden]) .space-item');
-  const light = await take();
-  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-  const dark = await take();
-  await page.evaluate(() => { delete document.documentElement.dataset.theme; document.getElementById('account-btn').click(); });
-  await page.keyboard.press('Escape');
-  return { light, dark };
-}
-
-// every visible .btn of the 14 views is --h-btn or --h-btn-sm high, as computed in the page (so in either interface)
+// every visible .btn of the 14 views is --h-btn or --h-btn-sm high, as computed in the page
 async function measureButtons(page) {
   const heights = new Set(), odd = [], old = [];
   for (const v of ['chat', 'board', 'library', 'settings/model', 'settings/channels', 'privacy', 'pilotage', 'apps', 'jobs', 'people', 'mail', 'notifications', 'memory', 'activity']) {
@@ -54,7 +27,7 @@ async function measureButtons(page) {
 }
 
 export default async ({ page, base, check, browser }) => {
-  await uiDefault({ browser, base, check });
+  await uiOne({ browser, base, check });
   const { heights, odd, old } = await measureButtons(page);
   check('design: every button is one of the two heights (--h-btn, --h-btn-sm)', odd.length === 0, odd.slice(0, 6).join(' | '));
   check('design: buttons were measured in the views', heights.size >= 2, [...heights].join(','));
@@ -119,80 +92,64 @@ export default async ({ page, base, check, browser }) => {
   await uiNext({ page, base, check });
 };
 
-// 1.87.0 (redesign D15a, tech-components.md §5 « Bascule »): the new interface is the default. A browser that never chose
-// opens in it, sign-in screen included; a browser that chose Classic (stored 'old') keeps Classic; a browser used before
-// 1.87.0 without a stored choice (Classic was then stored as nothing) opens in the new one and is told once, with a way back.
-async function uiDefault({ browser, base, check }) {
-  const at = async (init, url = base + '/#chat') => {
+// 1.88.0 (redesign D15b, tech-components.md §5 « Bascule »): one interface. No class ui-next, the icons and ui.js always
+// loaded, the sign-in screen included; ?ui=old or ?ui=next in an old link is ignored and taken out of the address; a choice
+// a browser kept for this instance (talixio.ui: 'old' or 'next', 1.73.0-1.87.0) is cleared, and nobody is told anything.
+async function uiOne({ browser, base, check }) {
+  const at = async (init, url = base + '/#chat', arg) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-    await ctx.addInitScript(track); if (init) await ctx.addInitScript(init);
+    await ctx.addInitScript(track); if (init) await ctx.addInitScript(init, arg);
     const p = await ctx.newPage();
     await p.goto(url); await p.waitForSelector('#password');
-    const login = await p.evaluate(() => ({ cls: document.documentElement.classList.contains('ui-next'), shown: !document.getElementById('login').hidden }));
+    await p.waitForFunction(() => document.getElementById('i-inbox') && window.TalixioUI, null, { timeout: 10000 });
+    const look = () => p.evaluate(() => ({ cls: document.documentElement.classList.contains('ui-next'), uiMode: typeof uiMode,
+      scripts: [...document.scripts].filter(s => /\/(ui|icons)\.js$/.test(s.src)).length, kept: localStorage.getItem(LSK + 'talixio.ui'),
+      url: location.search + location.hash, mark: !!document.querySelector('#login .mark use[href="#logo-mark"]'),
+      font: getComputedStyle(document.body).fontFamily, toast: document.getElementById('toast').hidden ? '' : document.getElementById('toast').textContent.trim() }));
+    const login = await look();
     await p.fill('#password', 'pw'); await p.press('#password', 'Enter');
     await p.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(p);
-    const st = () => p.evaluate(() => ({ mode: uiMode(), kept: localStorage.getItem(LSK + 'talixio.ui'), toast: document.getElementById('toast').hidden ? '' : document.getElementById('toast').textContent.trim(),
-      back: !!document.querySelector('#toast:not([hidden]) .toast-act') }));
-    return { ctx, p, login, st };
+    return { ctx, p, login, look };
   };
-  // a fresh browser: nothing stored
-  let s = await at(null);
-  let m = await s.st();
-  check('ui default: a fresh browser opens in the new interface, the sign-in screen included', s.login.shown && s.login.cls && m.mode === 'next', JSON.stringify([s.login, m]));
-  check('ui default: a fresh browser is not told anything (nothing changed for it)', m.toast === '', JSON.stringify(m));
+  const one = m => !m.cls && m.uiMode === 'undefined' && m.scripts === 2 && /^"?Geist"?,/.test(m.font);
+  // a fresh browser: the interface, the sign-in screen included, nothing stored, nothing said
+  let s = await at(null), m = await s.look();
+  check('ui one: a fresh browser gets the one interface (no ui-next class, no uiMode, icons and ui.js, Geist), the sign-in screen included',
+    one(s.login) && s.login.mark && one(m), JSON.stringify([s.login, m]));
+  check('ui one: nothing is stored for it, and it is told nothing', m.kept === null && m.toast === '', JSON.stringify(m));
   await s.ctx.close();
-  // a browser that chose Classic: 'old' stored, kept on every visit (the init script sets it before the first load only)
-  s = await at(() => { if (!sessionStorage.getItem('d15')) { sessionStorage.setItem('d15', '1'); localStorage.setItem('talixio.ui', 'old'); } });
-  m = await s.st();
-  check('ui default: a browser that stored Classic (old) keeps it, sign-in screen included', !s.login.cls && m.mode === 'old' && m.kept === 'old', JSON.stringify([s.login, m]));
-  await s.p.reload(); await s.p.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(s.p);
-  m = await s.st();
-  check('ui default: and on its next visit', m.mode === 'old' && m.kept === 'old', JSON.stringify(m));
-  await s.ctx.close();
-  // Classic chosen from the address (or the setting, which goes through it): kept on the next visit, as 'old'
-  s = await at(null, base + '/?ui=old#chat');
-  await s.p.goto(base + '/#board'); await s.p.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(s.p);
-  m = await s.st();
-  check('ui default: ?ui=old stores Classic (old), kept on the next visit without ?ui=', !s.login.cls && m.mode === 'old' && m.kept === 'old', JSON.stringify([s.login, m]));
-  await s.ctx.close();
-  // a browser used before 1.87.0 (a preference of this instance stored) with no choice stored: the new interface, told once
-  s = await at(() => { if (!sessionStorage.getItem('d15')) { sessionStorage.setItem('d15', '1'); localStorage.setItem('talixio.theme', '{}'); } });
-  m = await s.st();
-  check('ui default: a browser used before, with no choice stored, opens in the new interface and is told once, with a way back to Classic',
-    s.login.cls && m.mode === 'next' && m.back && /new interface/i.test(m.toast), JSON.stringify([s.login, m]));
-  await s.p.reload(); await s.p.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(s.p);
-  m = await s.st();
-  check('ui default: told once only', m.mode === 'next' && m.kept === 'next' && m.toast === '', JSON.stringify(m));
-  await s.ctx.close();
+  // a browser that had chosen Classic, or the new interface, before 1.88.0: the choice is cleared, the interface is the one
+  for (const kept of ['old', 'next']) {
+    s = await at(k => { if (!sessionStorage.getItem('d15')) { sessionStorage.setItem('d15', '1'); localStorage.setItem('talixio.ui', k); } }, base + '/#chat', kept);
+    m = await s.look();
+    check(`ui one: a browser that had kept '${kept}' gets the one interface, its choice cleared, nothing said`,
+      one(s.login) && s.login.kept === null && one(m) && m.kept === null && m.toast === '', JSON.stringify([s.login, m]));
+    await s.ctx.close();
+  }
+  // an old link with ?ui=old or ?ui=next: ignored, taken out of the address (the rest kept), nothing stored
+  for (const q of ['old', 'next']) {
+    s = await at(null, `${base}/?ui=${q}&w=1#chat`);
+    m = await s.look();
+    check(`ui one: ?ui=${q} in an address is ignored and taken out of it, nothing stored`,
+      one(s.login) && s.login.url === '?w=1#chat' && one(m) && m.kept === null, JSON.stringify([s.login, m]));
+    await s.ctx.close();
+  }
 }
 
-// 1.73.0 (redesign D1, docs/design/redesign/tech-components.md §5-6): ?ui=next turns the new interface's preview on, for
-// this browser and this instance; ?ui=old turns it off. Without it nothing changes. Under it: the new tokens and Geist,
-// the icons and ui.js, loaded from this server only; the buttons keep the scale's two heights; the focus ring shows.
+// 1.73.0 (redesign D1, docs/design/redesign/tech-components.md §5-6): the tokens and Geist, the icons and ui.js, loaded
+// from this server only; the focus ring shows. (The flag that turned it on, ?ui=next, went in 1.88.0: uiOne above.)
 async function uiNext({ page, base, check }) {
-  const state = () => page.evaluate(() => ({ mode: typeof uiMode === 'function' ? uiMode() : '?', cls: document.documentElement.classList.contains('ui-next'),
-    kept: localStorage.getItem(LSK + 'talixio.ui'), scripts: [...document.scripts].filter(s => /\/(ui|icons)\.js$/.test(s.src)).length,
+  const state = () => page.evaluate(() => ({ cls: document.documentElement.classList.contains('ui-next'), scripts: [...document.scripts].filter(s => /\/(ui|icons)\.js$/.test(s.src)).length,
     font: getComputedStyle(document.body).fontFamily, bg: getComputedStyle(document.documentElement).getPropertyValue('--background').trim() }));
   const open = async url => { await page.goto(url); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page); };
-  // 1.74.0: the old interface's components did not move (computed styles taken before D2, light and dark).
-  // 1.87.0 (D15a): the new interface is the default, so the old one is asked for (?ui=old)
-  await open(base + '/?ui=old#chat');
-  const before = JSON.parse(readFileSync(new URL('./old-ui-styles.json', import.meta.url), 'utf8')), now = await oldUiSample(page), moved = [];
-  for (const th of ['light', 'dark']) for (const [el, props] of Object.entries(before[th])) for (const [p, v] of Object.entries(props || {}))
-    if (now[th][el]?.[p] !== v) moved.push(`${th} ${el} ${p}: ${v} → ${now[th][el]?.[p]}`);
-  check('ui components: without the flag, buttons, menus, fields, dialogs, the toast and the body look exactly as before D2', moved.length === 0, moved.slice(0, 6).join(' | '));
-  let m = await state();
-  check('ui next: in Classic (?ui=old) the old interface is untouched (no class, no new script, its own font, no new token)',
-    m.mode === 'old' && !m.cls && m.kept === 'old' && m.scripts === 0 && !/Geist/.test(m.font) && m.bg === '', JSON.stringify(m));
-
   const reqs = [], onReq = r => reqs.push(r.url());
   page.on('request', onReq);
-  await open(base + '/?ui=next#chat');
+  await page.goto('about:blank'); // a full load (the page may already be on /#chat: a same-page navigation loads nothing)
+  await open(base + '/#chat');
   await page.waitForFunction(() => document.getElementById('i-inbox') && window.TalixioUI, null, { timeout: 10000 });
   await page.evaluate(() => document.fonts.ready);
-  m = await state();
-  check('ui next: ?ui=next sets the ui-next class, loads ui.js and the icons, and is remembered for this instance',
-    m.mode === 'next' && m.cls && m.kept === 'next' && m.scripts === 2, JSON.stringify(m));
+  let m = await state();
+  check('ui next: the page loads ui.js and the icons, without the old ui-next class', !m.cls && m.scripts === 2, JSON.stringify(m));
   check('ui next: the page is in Geist, on the new tokens', /^"?Geist"?,/.test(m.font) && m.bg === '#ffffff'
     && await page.evaluate(() => document.fonts.check('14px Geist')), JSON.stringify(m));
   const ic = await page.evaluate(() => {
@@ -201,16 +158,6 @@ async function uiNext({ page, base, check }) {
     d.remove(); return out;
   });
   check('ui next: icon(name) draws a 16 px Lucide icon from the sprite', ic.sym && ic.w === 16 && ic.h === 16 && ic.html.includes('href="#i-inbox"'), JSON.stringify(ic));
-  await open(base + '/#chat');
-  m = await state();
-  check('ui next: a later visit without ?ui= stays in the new interface', m.mode === 'next' && m.cls && m.scripts === 2, JSON.stringify(m));
-
-  // the buttons, in the 14 views, under the new tokens and font
-  const r = await measureButtons(page);
-  check('ui next: every button is one of the two heights (--h-btn, --h-btn-sm)', r.odd.length === 0, r.odd.slice(0, 6).join(' | '));
-  check('ui next: buttons were measured in the views', r.heights.size >= 2, [...r.heights].join(','));
-  check('ui next: no button uses the old primary/ghost class names', r.old.length === 0, r.old.join(' | '));
-
   // a button reached with the keyboard shows the focus ring, in the ring colour
   await page.evaluate(() => { location.hash = '#board'; });
   await page.waitForSelector('#board-new'); await idle(page);
@@ -237,25 +184,17 @@ async function uiNext({ page, base, check }) {
   check('ui next: ui.js, the icons and Geist come from the server', ['/ui.js', '/icons.js', '/vendor/geist-5.3.0/geist-latin-wght-normal.woff2'].every(p => reqs.some(u => u.endsWith(p))),
     reqs.filter(u => /ui\.js|icons\.js|woff2/.test(u)).join(' | '));
 
-  // ?ui=old turns it off, for good (1.87.0: kept as 'old', the default being the new one)
-  await open(base + '/?ui=old#chat');
-  m = await state();
-  check('ui next: ?ui=old brings the old interface back and keeps the choice', m.mode === 'old' && !m.cls && m.kept === 'old' && m.scripts === 0 && !/Geist/.test(m.font), JSON.stringify(m));
-  await open(base + '/#board');
-  await page.waitForSelector('#board-new');
-  m = await state();
-  check('ui next: and it stays off on the next visit', m.mode === 'old' && !m.cls && m.scripts === 0, JSON.stringify(m));
   await page.setViewportSize({ width: 1280, height: 860 });
 }
 
 
-// 1.74.0 (redesign D2): the components under ?ui=next, on real views: a menu and a dialog with the keyboard, the toast,
+// 1.74.0 (redesign D2): the components, on real views: a menu and a dialog with the keyboard, the toast,
 // a tooltip and a popover (ui.js), the socle's type scale, and contrast in light and dark computed from the page.
 async function components({ page, check }) {
   await page.evaluate(() => { location.hash = '#board'; });
   await page.waitForSelector('#board-new'); await idle(page);
   const fs = await page.evaluate(() => [1, 2, 3, 4, 5, 6, 7].map(i => { const e = document.createElement('i'); e.style.fontSize = `var(--fs-${i})`; document.body.append(e); const v = parseFloat(getComputedStyle(e).fontSize); e.remove(); return v; }));
-  check('ui components: under the flag the type scale is 12/13/14/16/20/24/32 px', fs.join() === '12,13,14,16,20,24,32', fs.join());
+  check('ui components: the type scale is 12/13/14/16/20/24/32 px', fs.join() === '12,13,14,16,20,24,32', fs.join());
 
   // the account menu (the app's .space-menu): opened from the keyboard, arrows and End move, Escape closes, focus goes back
   const act = () => page.evaluate(() => { const a = document.activeElement; return { id: a?.id || '', menu: !!a?.closest('#account-menu'), idx: a ? [...document.querySelectorAll('#account-menu [role^=menuitem]')].indexOf(a) : -1,

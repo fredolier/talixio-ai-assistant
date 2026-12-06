@@ -1,4 +1,4 @@
-// Redesign D14: the accessibility and responsive pass over the whole new interface (?ui=next), and one path through it
+// Redesign D14: the accessibility and responsive pass over the whole interface, and one path through it
 // with the keyboard. Every view of the VIEWS map (To handle included) at 1440, 1280, 1024, 768 and 390 px, light and dark:
 // nothing wider than the window, no text spilling out of its box or squeezed to a few words a line, text at 4.5:1 (3:1 when
 // large), field borders at 3:1 (the socle's --input), a name on every control, 40 px targets on a phone, one main landmark
@@ -7,15 +7,10 @@
 // sheet, reader, Pilotage's settings, More) open on Enter, take the focus, close on Escape and give it back. Reduced motion
 // leaves nothing moving; at 200 % zoom (1280 px wide, so 640 px of page) nothing is lost sideways.
 // Then the journey: sign in, chat, send a message, the palette, Tasks, a new task, Files, a file, To handle, Pilotage,
-// Settings › Appearance, Classic and back, by the keyboard wherever the page allows it.
-// Without the flag nothing of this exists (no skip link, no aria-current, main unnamed) and the elements it restyles look
-// as they did (a11y-old.json, taken from the code before D14; TALIXIO_CAPTURE_A11Y=1 writes it again).
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// Settings › Appearance and its technical details, by the keyboard wherever the page allows it.
+// 1.88.0 (D15b): the check of the old interface without D14 (a11y-old.json) went with Classic.
 import { idle, track } from './flows.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url));
 const VIEWS = ['chat', 'inbox', 'notifications', 'board', 'library', 'tasks', 'jobs', 'mail', 'people', 'apps', 'pilotage', 'memory', 'privacy', 'activity', 'settings'];
 const FOLDER = '/A11y D14';
 
@@ -112,24 +107,6 @@ async function tabStops(page, max = 160) {
   return { n: seen.length, noRing: [...new Set(noRing)], first };
 }
 
-const OLD = { rail: '.rail a[data-view=chat]', railOn: '.rail a.active', main: 'main', notifBtn: '#notif-all-read', chips: '#pv-local', letters: '#pii-letters button',
-  never: '#pii-never', setSearch: '#set-search', viewer: '#viewer', composer: '#input', peopleTools: '.people-tools p' };
-const PROPS = ['color', 'background-color', 'border-top-color', 'border-top-width', 'min-height', 'height', 'min-width', 'outline-style', 'transition-duration', 'flex-basis', 'white-space'];
-async function oldSample(page, base) {
-  await page.setViewportSize({ width: 1280, height: 860 });
-  const out = {};
-  for (const th of ['light', 'dark']) {
-    out[th] = {};
-    for (const [hash, keys] of [['#chat', ['rail', 'railOn', 'main', 'composer']], ['#notifications', ['notifBtn']], ['#privacy', ['chips', 'letters', 'never']], ['#settings', ['setSearch']], ['#people', ['peopleTools']]]) {
-      await page.evaluate(([t, h]) => { if (t === 'dark') document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme; location.hash = h; }, [th, hash]); await idle(page);
-      Object.assign(out[th], await page.evaluate(([sels, props]) => Object.fromEntries(Object.entries(sels).map(([k, s]) => { const e = document.querySelector(s); if (!e) return [k, null]; const c = getComputedStyle(e); return [k, Object.fromEntries(props.map(p => [p, c.getPropertyValue(p)]))]; })),
-        [Object.fromEntries(keys.map(k => [k, OLD[k]])), PROPS]));
-    }
-  }
-  await page.evaluate(() => { delete document.documentElement.dataset.theme; location.hash = '#chat'; }); await idle(page);
-  return out;
-}
-
 const show = async (page, v) => { await page.evaluate(h => { location.hash = h; }, '#' + v); await idle(page); };
 const settle = page => page.evaluate(() => Promise.race([new Promise(r => setTimeout(r, 1000)),
   Promise.all(document.getAnimations().filter(a => a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity).map(a => a.finished.catch(() => {})))]));
@@ -137,26 +114,8 @@ const brief = (a, n = 4) => a.slice(0, n).join(' | ');
 
 export default async (ctx) => {
   const { page, base, check } = ctx;
-  // ---- without the flag: nothing of D14 ----
-  await page.goto(`${base}/?ui=old&d14=old#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
-  const fixture = join(here, 'a11y-old.json');
-  const got = await oldSample(page, base);
-  if (process.env.TALIXIO_CAPTURE_A11Y === '1') { writeFileSync(fixture, JSON.stringify(got, null, 1) + '\n'); console.log('a11y: captured a11y-old.json'); }
-  const want = JSON.parse(readFileSync(fixture, 'utf8'));
-  for (const th of ['light', 'dark']) {
-    const diff = [];
-    for (const [el, props] of Object.entries(want[th])) {
-      if ((props === null) !== (got[th][el] === null)) { diff.push(`${el}: present ${got[th][el] !== null}`); continue; }
-      for (const [p, v] of Object.entries(props || {})) if (got[th][el][p] !== v) diff.push(`${el} ${p}: ${got[th][el][p]} (was ${v})`);
-    }
-    check(`a11y: without the flag the elements D14 touches look as before (${th})`, diff.length === 0 && Object.keys(want[th]).length >= 10, brief(diff, 6));
-  }
-  const old = await page.evaluate(() => ({ skip: !!document.querySelector('.skip-link'), cur: document.querySelectorAll('.rail a[aria-current]').length, main: document.querySelector('main').getAttribute('aria-label'),
-    never: document.getElementById('pii-never').getAttribute('aria-label'), viewer: document.getElementById('viewer').getAttribute('tabindex') }));
-  check('a11y: without the flag no skip link, no aria-current on the rail, main and the reader as they were', !old.skip && old.cur === 0 && old.main === null && old.never === null && old.viewer === null, JSON.stringify(old));
-
-  // ---- under the flag: content to look at (a note to open; the suites before left tasks and a contact may exist) ----
-  await page.goto(`${base}/?ui=next&d14=1#library`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
+  // ---- content to look at (a note to open; the suites before left tasks and a contact may exist) ----
+  await page.goto(`${base}/?d14=1#library`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
   const made = await page.evaluate(async f => { await post('api/library/folder', { path: f }).catch(() => {}); await post('api/library/note', { folder: f, name: 'Reading list', content: '# Reading list\n\nThree articles on the planning of a small team.' });
     const person = (await post('api/contacts', { name: 'Ada Example (D14)', company: 'Example Works' })).contact?.id;
     return { card: (await post('api/board', { title: 'Call the venue (D14 audit)' })).card.id, person }; }, FOLDER);
@@ -259,12 +218,10 @@ export default async (ctx) => {
   }
 
   await journey(ctx);
-  // the next suites find the interface the run asked for
-  await page.goto(`${base}/?ui=${process.env.TALIXIO_TEST_UI === 'old' ? 'old' : 'next'}#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
+  await page.goto(`${base}/#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
 };
 
-/** One path through the new interface, with the keyboard wherever the page allows it (1.87.0: and back from Classic with
- *  its own Interface field). Its own browser page: it signs in. */
+/** One path through the interface, with the keyboard wherever the page allows it. Its own browser page: it signs in. */
 async function journey({ browser, base, check }) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 860 } });
   await p.addInitScript(track);
@@ -277,11 +234,11 @@ async function journey({ browser, base, check }) {
   const palette = async words => { await key('Control+k'); await p.waitForSelector('#palette[open]'); await p.keyboard.type(words); await key('Enter'); await idle(p); };
   let card = null;
   try {
-    await p.goto(`${base}/?ui=next#chat`); await p.waitForSelector('#password');
+    await p.goto(`${base}/#chat`); await p.waitForSelector('#password');
     check('a11y journey: the sign-in page puts the focus in its password field', await p.evaluate(() => document.activeElement?.id === 'password'));
     await p.keyboard.type('pw'); await key('Enter');
     await p.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(p);
-    check('a11y journey: signed in with the keyboard, in the new interface, on the chat', await p.evaluate(() => uiMode() === 'next' && !document.getElementById('view-chat').hidden));
+    check('a11y journey: signed in with the keyboard, on the chat, the skip link first', await p.evaluate(() => !!document.querySelector('.skip-link') && !document.getElementById('view-chat').hidden));
     await palette('New message');
     check('a11y journey: the palette\'s New message puts the focus in the message field', await p.evaluate(() => document.activeElement?.id === 'input'));
     const before = await p.locator('#thread .msg').count();
@@ -314,17 +271,12 @@ async function journey({ browser, base, check }) {
     const tab = await tabTo('#view-settings [role=tab]');
     for (let i = 0; i < 6 && !(await p.evaluate(() => /Appearance|Apparence/.test(document.activeElement?.textContent || ''))); i++) await key('ArrowRight');
     await key('Enter');
-    const sel = await tabTo('#ui-mode');
-    check('a11y journey: Tab and the arrows reach Appearance and its Interface field', tab && sel && await p.evaluate(() => document.getElementById('ui-mode').value === 'next'));
-    await Promise.all([p.waitForURL(/[?&]ui=old/, { timeout: 10000 }).catch(() => {}), key('ArrowDown')]);
-    await p.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(p);
-    check('a11y journey: choosing Classic with the keyboard reloads in the old interface', await p.evaluate(() => uiMode() === 'old' && !document.documentElement.classList.contains('ui-next') && !document.querySelector('.skip-link')));
-    // 1.87.0 (D15a): Classic's Appearance has the same field: the arrow key brings the new interface back
-    await p.click('.set-sec[data-sec="essentials"] .set-tabs .tab:has-text("Appearance")');
-    const back = await tabTo('#ui-mode');
-    await Promise.all([p.waitForURL(/[?&]ui=next/, { timeout: 10000 }).catch(() => {}), key('ArrowUp')]);
-    await p.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(p);
-    check('a11y journey: and back to the new interface from Classic\'s Interface field, with the keyboard', back && await p.evaluate(() => uiMode() === 'next' && document.documentElement.classList.contains('ui-next') && !!document.querySelector('.skip-link')));
+    const box = await tabTo('#ui-tech');
+    check('a11y journey: Tab and the arrows reach Appearance and its technical details', tab && box);
+    await key('Space');
+    const on = await p.evaluate(() => document.documentElement.classList.contains('show-tech') && document.getElementById('ui-tech').checked);
+    await key('Space');
+    check('a11y journey: Space turns the technical details on and off again', on && await p.evaluate(() => !document.documentElement.classList.contains('show-tech')));
     check('a11y journey: no error in the page', errors.length === 0, errors.slice(0, 3).join(' | '));
   } finally {
     await p.evaluate(async ([id, f]) => { if (id) await post(`api/board/${id}/delete`).catch(() => {}); await post('api/library/folder/delete', { path: f, recursive: true }).catch(() => {}); }, [card, FOLDER]).catch(() => {});

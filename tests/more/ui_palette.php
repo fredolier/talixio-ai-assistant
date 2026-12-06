@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 // Redesign D4 (docs/design/redesign/tech-components.md §4.3-§6, ux-architecture.md §3.4): the ⌘K command palette and the
-// « + New » button of the new interface, behind the ui-next flag. Its CSS is one section of app.css where every selector
-// needs .ui-next and every size is a token; the palette's behaviour is the app's own (ui.js, no third-party script), its
-// markup is added by app.js under the flag only, and every label it shows is in the French dictionary. The browser side
+// « + New » button. Its CSS is one section of app.css where every size is a token; the palette's behaviour is the app's
+// own (ui.js, no third-party script), its markup is added by app.js (1.88.0, D15b: always, there is no flag any more), and
+// every label it shows is in the French dictionary. The browser side
 // (keyboard, roles, filtering, the New menu's actions, phone sheet, nothing from outside) is tests/browser/palette.mjs.
 require_once __DIR__ . '/../helpers.php';
 
@@ -13,11 +13,11 @@ $raw = (string)file_get_contents("$pub/app.css");
 $html = (string)file_get_contents("$pub/app.html");
 $js = (string)file_get_contents("$pub/app.js");
 $ui = (string)file_get_contents("$pub/ui.js");
-$head = '/* === ui-next: palette (D4) === */';
+$head = '/* === section: palette (D4) === */';
 
 // ---------- the section ----------
 $at = strpos($raw, $head);
-$d3 = strpos($raw, '/* === ui-next: shell (D3) === */');
+$d3 = strpos($raw, '/* === section: shell (D3) === */');
 check('ui palette: app.css has the palette section, once, after the shell (D3)', $at !== false && substr_count($raw, $head) === 1 && $d3 !== false && $at > $d3);
 $sec = $at === false ? '' : substr($raw, $at + strlen($head));
 if (preg_match('~\n/\* ={3}~', $sec, $m, PREG_OFFSET_CAPTURE)) $sec = substr($sec, 0, $m[0][1]);
@@ -39,23 +39,23 @@ $walk = function (string $src) use (&$walk, &$rules) {
 };
 $walk($css);
 $bad = [];
-foreach ($rules as [$s]) foreach (preg_split('/,(?![^(]*\))/', $s) as $part) if (!str_contains($part, '.ui-next')) $bad[] = trim($part);
+foreach ($rules as [$s]) foreach (preg_split('/,(?![^(]*\))/', $s) as $part) if (str_contains($part, 'ui-next')) $bad[] = trim($part);
 check('ui palette: the section has rules', count($rules) > 15, (string)count($rules));
-check('ui palette: every selector of the section needs .ui-next (the old interface is untouched)', $rules !== [] && $bad === [], json_encode(array_slice($bad, 0, 6)));
+check('ui palette: no selector of the section names ui-next any more (1.88.0)', $rules !== [] && $bad === [], json_encode(array_slice($bad, 0, 6)));
 foreach (['#palette', '.command-item', '.side-actions', '.search-trigger', '.new-btn', '#new-menu', '.kbd'] as $need)
     check("ui palette: the section styles $need", (bool)array_filter($rules, fn($r) => str_contains($r[0], $need)));
 check('ui palette: on a phone the palette is a full-screen sheet (760 px and less)', (bool)preg_match('/@media\s*\(max-width:760px\)\s*\{[^@]*#palette[^{]*\{[^}]*(inset:0|width:100%)/s', $css));
 $weak = [];
 foreach ($rules as [$s]) foreach (preg_split('/,(?![^(]*\))/', $s) as $part)
-    if (str_contains($part, 'new-menu') && !preg_match('/\.ui-next[^,]*\.(rail|shell)\b[^,]*#?new-menu/', $part)) $weak[] = trim($part);
-check('ui palette: the New menu\'s places outrank the generic menu rules (.ui-next + an ancestor, CLAUDE.md)', $weak === [], json_encode($weak));
+    if (str_contains($part, 'new-menu') && !preg_match('/\.(rail|shell)\b[^,]*\s[^,]*#?new-menu/', $part)) $weak[] = trim($part);
+check('ui palette: the New menu\'s places outrank the generic menu rules (an ancestor first, CLAUDE.md)', $weak === [], json_encode($weak));
 
 // on tokens only: no colour, no length above a 2 px hairline, no rem, no duration; the scale for type, radii, gaps, spacing
 $off = [];
 $named = 'white|black|red|green|blue|gray|grey|silver|orange|yellow|purple|pink|teal|navy';
 $tok = [];
 foreach ($rules as [$sel, $body]) {
-    if (preg_match('/^:root\.ui-next$/', $sel)) {
+    if (preg_match('/^:root$/', $sel)) {
         foreach (explode(';', $body) as $d) {
             if (trim($d) === '') continue;
             if (preg_match('/^\s*(--[\w-]+)\s*:\s*(.+?)\s*$/s', $d, $kv)) $tok[$kv[1]] = $kv[2]; else $off[] = "$sel: " . trim($d);
@@ -65,7 +65,7 @@ foreach ($rules as [$sel, $body]) {
     foreach (explode(';', $body) as $d) {
         if (!preg_match('/^\s*([\w-]+)\s*:\s*(.+?)\s*$/s', $d, $kv)) continue;
         [, $prop, $val] = $kv;
-        if (str_starts_with($prop, '--')) { $off[] = "$sel: token $prop outside :root.ui-next"; continue; }
+        if (str_starts_with($prop, '--')) { $off[] = "$sel: token $prop outside :root"; continue; }
         $v = preg_replace('/var\(--[\w-]+\)/', 'V', $val);
         $no = preg_match('/#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|oklch|lab)\(/i', $v) || preg_match("/(?<![\w-])($named)(?![\w-])/i", $v)
             || preg_match('/(?<![\w.-])(?:[3-9]|\d{2,})(?:\.\d+)?px\b|\d*\.?\d+rem\b|\d+m?s\b/', $v);
@@ -77,7 +77,7 @@ foreach ($rules as [$sel, $body]) {
     }
 }
 check('ui palette: no colour, size or duration written out: tokens and the scale only', $rules !== [] && $off === [], json_encode(array_slice($off, 0, 8)));
-check('ui palette: the palette\'s own sizes are defined in the section, under :root.ui-next', isset($tok['--w-command'], $tok['--h-command-input'], $tok['--h-command-list']), json_encode($tok));
+check('ui palette: the palette\'s own sizes are defined in the section, in :root', isset($tok['--w-command'], $tok['--h-command-input'], $tok['--h-command-list']), json_encode($tok));
 check('ui palette: none of them redefines the scale (--fs, --sp, --r, --h-btn)', array_filter(array_keys($tok), fn($k) => preg_match('/^--(fs|sp|r|h-btn)(-|$)/', $k)) === [], json_encode(array_keys($tok)));
 $prev = substr($raw, 0, $at === false ? 0 : $at);
 check('ui palette: and none of them was already defined before the section', array_filter(array_keys($tok), fn($k) => preg_match('/' . preg_quote($k, '/') . '\s*:/', $prev)) === [], json_encode(array_keys($tok)));
@@ -94,12 +94,12 @@ if ($vend) {
 }
 check('ui palette: ui.js and app.js call no outside address', !preg_match('~https?://(?!www\.w3\.org/2000/svg)~', $ui) && !preg_match('~(fetch|import)\(\s*[\'"`]https?:~', $js));
 
-// ---------- under the flag only ----------
-check('ui palette: app.html has none of it (app.js adds it under the flag)', !preg_match('/(?<![\w-])(search-trigger|new-btn|side-actions|more-search|more-new)\b|id="(palette|new-menu)"/', $html));
+// ---------- added by app.js ----------
+check('ui palette: app.html has none of it (app.js adds it)', !preg_match('/(?<![\w-])(search-trigger|new-btn|side-actions|more-search|more-new)\b|id="(palette|new-menu)"/', $html));
 $p0 = strpos($js, '// ---- palette and New (D4)'); $p1 = strpos($js, '// ---- end of palette and New (D4)');
 check('ui palette: app.js has the palette block, once', $p0 !== false && $p1 !== false && $p1 > $p0 && substr_count($js, '// ---- palette and New (D4)') === 1);
 $block = $p0 === false || $p1 === false ? '' : substr($js, $p0, $p1 - $p0);
-check('ui palette: it is started only in the new interface', (bool)preg_match('/else applyRail\(railCollapsed\(\)\);\nif \(uiMode\(\) === \'next\'\) paletteNext\(\);/', $js) && substr_count($js, 'paletteNext()') === 1 + (int)str_contains($block, 'function paletteNext()'),
+check('ui palette: it is started once, always, right after the shell', (bool)preg_match('/^shellNext\(\);\npaletteNext\(\);$/m', $js) && substr_count($js, 'paletteNext()') === 1 + (int)str_contains($block, 'function paletteNext()'),
     (string)substr_count($js, 'paletteNext()'));
 check('ui palette: its keyboard shortcut is wired inside that block', str_contains($block, "addEventListener('keydown'") && preg_match("/key[^;]*'k'/i", $block));
 

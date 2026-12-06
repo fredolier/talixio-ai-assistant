@@ -3,6 +3,61 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.88.0 (2026-12-06)
+
+One interface (redesign step D15b, the removal of `tech-components.md` §5). Classic, the flag and the `ui-next` class
+are gone; what 1.87.0 showed by default is now all there is.
+
+- **What changed:**
+  - **The flag:** `app.js` no longer reads `?ui=` nor sets a class on `<html>`; it always loads `icons.js` and `ui.js`.
+    An old link with `?ui=next` or `?ui=old` opens as usual (the part is taken out of the address, the rest kept), and
+    the choice a browser kept for this instance (`talixio.ui`) is cleared at its next visit. Nobody is told anything.
+  - **Settings › Essentials › Appearance:** the Interface field is gone (and Classic's copy of it), as is 1.87.0's
+    one-time notice with **Back to Classic**. The technical-details switch stays.
+  - **The script:** every `if (uiMode() === 'next')` kept its new side and lost its old one (the old mail rows and
+    person card, the old settings and memory menus and chips, the old toast and send button, the old Apps cards and
+    sign-in mark); each page's setup (`shellNext()` … `a11yNext()`) runs at start. The sidebar's, the composer's and
+    the chat bar's inline pictures that the sprite replaced are out of `app.html`.
+  - **The style sheet:** `.ui-next X` became `X` (`:where(.ui-next) X` too); the `:root.ui-next` blocks merged into
+    `:root` and the dark ones into the dark block, so there is one type scale (the socle's seven steps); each step's
+    section reads `/* === section: … (Dn) === */`. Where a rule needed the class's weight to beat a page's own rule
+    (the fields' 3:1 border and focus, the check box, radio and switch, the focus ring over the old `input:focus`, the
+    library page beside an open reader) it is written `:root X`, the same weight; the sidebar's dark active entry is
+    `:where(:root)[data-theme=dark]`, so the phone's tab bar still wins. A first batch
+    of old rules whose classes nothing names any more went (`.mail-main`, `.mail-acts`, `.app-icon`, `.app-pending`,
+    `.orch-steps`, `.prole-grid`, `.prole-card`, `.pl-t`, `.pl-chip`, `.sheet-grip`). `app.css`: 4222 lines and
+    426,033 bytes before, 4179 lines and 401,890 bytes after.
+  - **Words:** the five unused keys left `fr.js` (« Interface », « New (default) », « Classic », « The new interface is
+    now the default. », « Back to Classic »).
+  - FAQ, both languages: *The interface* (*L'interface*) says the interface is the only one since 1.88.0, that an old
+    choice or an old link opens as usual; nothing about a preview, a flag or Classic is left.
+  - `docs/design/screens-1.69.0`: the six pictures redrawn in the current interface (same names and sizes; the chat
+    answers are the echo provider's).
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/browser/design.mjs` (`uiOne`): a fresh browser gets the one interface (no class, no `uiMode`, icons and
+    `ui.js`, Geist), the sign-in screen included, nothing stored and nothing said; a browser that had kept `old` or
+    `next` gets it too, its choice cleared; `?ui=old` and `?ui=next` are taken out of the address, nothing stored.
+  - `tests/more/ui_next.php` and the per-step checks (`ui_components`, `ui_shell`, `ui_palette`, `ui_chat`,
+    `ui_tasks`, `ui_files`, `ui_apps`, `ui_mail`, `ui_assistant`, `ui_automations`, `ui_inbox`, `ui_pilotage`,
+    `ui_a11y`) and `assess_f.php`: what they guarded under the class they now guard without it (each section's
+    scoping, tokens, sizes and rules, read on the new headers), plus: no selector names `ui-next`, no `uiMode(` is
+    left, each setup runs once at start, one type scale defined once in `:root`.
+  - The computed style of every element of every view (17 pages, 1440, 1024 and 390 px, light and dark, plus the
+    account menu and the palette open: 115 states, about 490,000 elements) was compared between 1.87.0 under its
+    default and this version: every element is identical but the ones meant to go (the Interface field, the hidden
+    inline pictures). The first pass found the fields' borders, the check boxes and the phone's dark tab bar changed
+    (the class's weight lost); they were fixed as above before the comparison came out clean. The browser suite then
+    found two more in states the comparison did not open (a check box reached with Tab had no ring; the library list
+    shrank beside an open reader at 1440 px): fixed the same way. Two checks that leaned on what the removed Classic
+    checks had done before them now set their own start: `design.mjs`'s server check loads the page afresh, and
+    `chat.mjs` reads the composer's ring once its colour transition is over.
+  - Removed with the interface they described: `tests/browser/{a11y,apps,assistant,automations,chat,files,inbox,
+    mail,pilotage,tasks}-old.json`, `rail-old.json` (the old rail) and `old-ui-styles.json` (the old components),
+    and the checks that compared against them. `TALIXIO_TEST_UI` is gone from the runner.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*, Left from D15): the older colour names that still feed
+  the new ones; the old base rules the sections fully override (a prune needs a style comparison per view); a few
+  inline pictures still in the markup.
+
 ## 1.87.0 (2026-12-06)
 
 The new interface becomes the default (redesign step D15a, the switch of `tech-components.md` §5). Classic stays for

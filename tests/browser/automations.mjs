@@ -1,83 +1,13 @@
 // Redesign D11 (docs/design/redesign/maquettes/pages/automatiser/: automatisations.html, travaux.html): Automations
-// (#tasks) and Jobs (#jobs) in the new interface's preview (?ui=next) at 1440, 1024 and 390 px, light and dark. The top bar
+// (#tasks) and Jobs (#jobs) at 1440, 1024 and 390 px, light and dark. The top bar
 // carries the page's name and its tabs (Scheduled · Periodic checks; the periodic checks moved here from Usage), the
 // ready-to-use templates sit in a grid above « Your automations », each page has a short header and one empty state, the
 // job rows show their state with an icon and their cost against the cap. Nothing overflows the page sideways, the text reads
 // at 4.5:1, the focus shows, a finger's targets are 40 px or more on a phone, and the pages' own actions still work.
-// Without the flag both pages (and the periodic checks, still under Usage there) are exactly as they were: their key
-// computed styles match automations-old.json, taken from the code before D11 (TALIXIO_CAPTURE_AUTOMATIONS=1 writes it
-// again; never do that after a change to these pages' styles).
-import { readFileSync, writeFileSync } from 'node:fs';
+// 1.88.0 (D15b): the old pages' reference (automations-old.json) went with Classic.
 import { execFileSync } from 'node:child_process';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { idle } from './flows.mjs';
-
-const here = dirname(fileURLToPath(import.meta.url));
-const PROPS = ['display', 'position', 'flexDirection', 'flexWrap', 'alignItems', 'justifyContent', 'gap', 'gridTemplateColumns', 'padding', 'margin',
-  'borderTop', 'borderBottom', 'borderLeft', 'borderRadius', 'backgroundColor', 'color', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight',
-  'whiteSpace', 'overflowX', 'boxShadow', 'minWidth', 'maxWidth', 'width', 'order'];
-const PAGES = {
-  tasks: ['#view-tasks', '#view-tasks .subtabs', '#view-tasks .subtabs a.active', '#view-tasks .subtabs a:not(.active)', '#view-tasks .page-head', '#view-tasks .page-head h2',
-    '#view-tasks .page-head p', '#briefing-card', '#briefing-card b', '#briefing-card p', '#brief-time', '#brief-days', '#brief-save', '#brief-run', '#weekly-card', '#weekly-folder',
-    '#watch-card', '#watch-card summary', '#tasks', '#tasks .task', '#tasks .task.paused', '#tasks .task h3', '#tasks .task .when', '#tasks .task .when .chip', '#tasks .task .actions',
-    '#tasks .task .actions .btn', '#tasks .task .actions .btn-quiet', '#tasks .task .tier-select', '#tasks .task .prompt'],
-  jobs: ['#view-jobs', '#view-jobs .subtabs a.active', '#view-jobs .subtabs a:not(.active)', '#view-jobs .page-head', '#view-jobs .page-head h2', '#jobs-help', '#jobs-filters',
-    '#jobs-search', '#jobs-space', '#jobs-archived', '#jobs-archive-all', '#jobs-tags', '#jobs-tags .tag', '#directives', '#directives .dir-hint', '#jobs', '#jobs .task.job',
-    '#jobs .task.job h3', '#jobs .task.job .when', '#jobs .task.job .pill', '#jobs .task.job .pill.done', '#jobs .task.job .space-chip', '#jobs .task.job .actions',
-    '#jobs .task.job .actions .btn', '#jobs .task.job .cap', '#jobs .task.job .cap input', '#jobs .task.job .more', '#jobs .task.job > details', '#jobs .task.job > details > summary',
-    '#jobs .task.job .jtags .tag', '#jobs .task.job .jtags .tag.add'],
-  activity: ['#view-activity .hb-head', '#view-activity .hb-head h3', '#hb-run', '#hb-info', '#heartbeats', '#heartbeats .hb', '#heartbeats .hb .pill', '#heartbeats .hb p'],
-};
-
-const sample = (page, sels) => page.evaluate(([sels, props]) => {
-  const out = {};
-  for (const s of sels) {
-    const e = [...document.querySelectorAll(s)].find(x => x.getClientRects().length) || null;
-    if (!e) { out[s] = null; continue; }
-    const c = getComputedStyle(e); out[s] = props.map(p => c[p]).join(' | ');
-  }
-  return out;
-}, [sels, PROPS]);
-
-/** The old pages' key computed styles at one width, light and dark. */
-async function oldPages(page, base, w) {
-  await page.setViewportSize({ width: w, height: w === 390 ? 844 : 860 });
-  await page.goto(`${base}/?ui=old&au=${w}#tasks`); await page.waitForSelector('#tasks .task', { timeout: 10000 }); await idle(page);
-  const out = { ui: await page.evaluate(() => uiMode()) };
-  for (const theme of ['light', 'dark']) {
-    await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
-    for (const v of Object.keys(PAGES)) {
-      await page.evaluate(v => { location.hash = '#' + v; }, v); await page.waitForSelector(`#view-${v}:not([hidden])`); await idle(page);
-      if (v === 'jobs') await page.waitForSelector('#jobs .task.job', { timeout: 10000 });
-      out[`${theme} ${v}`] = await sample(page, PAGES[v]);
-    }
-    await page.evaluate(() => { location.hash = '#tasks'; }); await idle(page);
-  }
-  await page.evaluate(() => { delete document.documentElement.dataset.theme; });
-  return out;
-}
-
-// the fixture keeps each property's value once: an element's styles are the indexes of its values in the table
-const pack = got => {
-  const vals = [], at = new Map(), idx = v => { if (!at.has(v)) { at.set(v, vals.length); vals.push(v); } return at.get(v); };
-  const w = {};
-  for (const [width, keys] of Object.entries(got)) { w[width] = {}; for (const [k, v] of Object.entries(keys)) {
-    if (typeof v !== 'object' || !v) { w[width][k] = v; continue; }
-    w[width][k] = Object.fromEntries(Object.entries(v).map(([s, x]) => [s, x == null ? null : x.split(' | ').map(idx)]));
-  } }
-  return '{"props":' + JSON.stringify(PROPS) + ',\n"values":' + JSON.stringify(vals) + ',\n"widths":{\n' + Object.entries(w).map(([width, keys]) => JSON.stringify(width) + ':{\n'
-    + Object.entries(keys).map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v)).join(',\n') + '}').join(',\n') + '}}\n';
-};
-const unpack = text => {
-  const { props, values, widths } = JSON.parse(text);
-  if (JSON.stringify(props) !== JSON.stringify(PROPS)) throw new Error('automations-old.json was taken with other properties: take it again from the code before D11');
-  const out = {};
-  for (const [width, keys] of Object.entries(widths)) { out[width] = {}; for (const [k, v] of Object.entries(keys)) {
-    out[width][k] = typeof v !== 'object' || !v ? v : Object.fromEntries(Object.entries(v).map(([s, x]) => [s, x == null ? null : x.map(i => values[i]).join(' | ')]));
-  } }
-  return out;
-};
 
 /** In the page: the problems of the visible view, for the checks below. */
 function audit({ phone, root }) {
@@ -138,29 +68,11 @@ export default async ({ page, base, check, root, data }) => {
     + "$s->addHeartbeat('quiet','Briefing sent; nothing new since.',['mail_search']);$s->addHeartbeat('skipped','A conversation was going on: check postponed.');"
     + "$s->addHeartbeat('error','The calendar did not answer (connection expired).',['calendar_list']);$s->addHeartbeat('sent','A client waits for an answer on the delays for 2 days. Message sent.',['mail_search','calendar_list']);");
 
-  // ---- without the flag: both pages and the periodic checks, as before D11 ----
-  const got = { 1280: await oldPages(page, base, 1280), 390: await oldPages(page, base, 390) };
-  const file = join(here, 'automations-old.json');
-  if (process.env.TALIXIO_CAPTURE_AUTOMATIONS === '1') { writeFileSync(file, pack(got)); console.log('automations: wrote automations-old.json'); }
-  const want = unpack(readFileSync(file, 'utf8'));
-  for (const w of [1280, 390]) {
-    const diff = [];
-    for (const k of Object.keys(want[w])) {
-      if (typeof want[w][k] !== 'object' || !want[w][k]) { if (want[w][k] !== got[w][k]) diff.push(`${k}: ${got[w][k]} (was ${want[w][k]})`); continue; }
-      for (const s of Object.keys(want[w][k])) if (want[w][k][s] !== got[w][k]?.[s]) diff.push(`${k} ${s}: ${got[w][k]?.[s]} (was ${want[w][k][s]})`);
-    }
-    check(`automations: without the flag Automations, Jobs and the periodic checks are as before at ${w} px`, got[w].ui === 'old' && diff.length === 0, diff.slice(0, 4).join(' | '));
-  }
-  const oldLabels = await page.evaluate(() => ({ tabs: [...document.querySelectorAll('#view-tasks .subtabs a')].map(a => a.textContent.trim()), checks: !!document.querySelector('#view-activity #heartbeats') }));
-  check('automations: without the flag the subtabs keep their old names and the periodic checks stay under Usage', oldLabels.tabs.join() === 'Routines,Missions' && oldLabels.checks, JSON.stringify(oldLabels));
-
-  // ---- under the flag ----
   const filter = await page.evaluate(() => localStorage.getItem(LSK + 'talixio.jobs'));
   for (const w of [1024, 390, 1440]) { // 1440 last: its actions archive a job
     const phone = w === 390;
     await page.setViewportSize({ width: w, height: phone ? 844 : 900 });
-    await page.goto(`${base}/?ui=next&au=${w}#tasks`); await page.waitForSelector('#tasks .task', { timeout: 10000 }); await idle(page);
-    check(`automations next ${w}: the page is in the new interface`, await page.evaluate(() => uiMode()) === 'next');
+    await page.goto(`${base}/?au=${w}#tasks`); await page.waitForSelector('#tasks .task', { timeout: 10000 }); await idle(page);
 
     // the structure: a top bar with the name and the tabs, a short header, the templates in a grid, the rows
     const st = await page.evaluate(() => {
@@ -294,6 +206,5 @@ export default async ({ page, base, check, root, data }) => {
   php("$s=$a->store;$s->q(\"DELETE FROM tasks WHERE title LIKE 'D11 %'\");$s->q(\"DELETE FROM jobs WHERE title LIKE 'D11 %'\");$s->q('DELETE FROM heartbeats');");
   await page.evaluate(f => { if (f == null) localStorage.removeItem(LSK + 'talixio.jobs'); else localStorage.setItem(LSK + 'talixio.jobs', f); }, filter);
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.goto(`${base}/?ui=old#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
-  check('automations: back in the old interface after the pass', await page.evaluate(() => uiMode()) === 'old');
+  await page.goto(`${base}/#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
 };

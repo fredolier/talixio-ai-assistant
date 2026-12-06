@@ -21,7 +21,7 @@
  },
  "clock": {
   "start": "2026-12-06T07:45:19Z",
-  "asOf": "2026-12-06T21:13:46Z",
+  "asOf": "2026-12-06T21:26:07Z",
   "pauses": [
    [
     "2026-12-06T08:52:53Z",
@@ -451,14 +451,16 @@
      "priority": "P2",
      "size": 3.5,
      "started": "2026-12-06T18:45:37Z",
-     "note": "D15a fusionnée en 1.87.0 ; D15b (retrait de l'ancienne interface, 1.88.0) prête sur sa branche, attend le feu vert de Frédéric",
+     "note": "D15a fusionnée en 1.87.0, D15b (retrait de l'ancienne interface) fusionnée en 1.88.0 sur le feu vert de Frédéric",
      "runs": [
       {
        "at": "2026-12-06T18:45:50Z",
        "sec": 8039.9,
        "who": "D15a bascule par défaut + D15b retrait de l'ancienne interface, comparaison de styles, tests"
       }
-     ]
+     ],
+     "doneAt": "2026-12-06T21:26:01Z",
+     "out": "1.87.0 + 1.88.0 (fusionnées)"
     }
    ]
   }
