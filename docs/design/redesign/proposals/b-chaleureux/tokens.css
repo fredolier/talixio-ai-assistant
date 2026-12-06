@@ -1,0 +1,266 @@
+/* ==========================================================================
+   Talixio — direction B « Chaleureux »
+   Jeu de tokens complet, nommé comme shadcn/ui (--background, --foreground,
+   --primary, --muted, --border, --ring…) pour se brancher sur le port maison
+   prévu par docs/design/redesign/tech-components.md.
+
+   Thème : [data-theme="light"|"dark"] sur <html> (mécanisme actuel de app.js),
+   la classe .dark est aussi acceptée (vocabulaire shadcn), et
+   prefers-color-scheme sert de défaut quand aucun thème n'est forcé.
+   Contrastes WCAG calculés : voir README.md.
+   ========================================================================== */
+
+/* ---------- Polices (auto-hébergées, latin, OFL 1.1) ---------- */
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter-latin-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("fonts/instrument-serif-latin-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* ---------- Palette brute : neutres « pierre / sable » (chauds) ---------- */
+  --stone-0:   #FFFFFF;
+  --stone-25:  #FCFBF9;
+  --stone-50:  #F7F5F1;   /* fond de l'app : sable très clair */
+  --stone-100: #F0EDE7;   /* barre latérale, surfaces calmes */
+  --stone-150: #EAE6DF;   /* bulle utilisateur, survol */
+  --stone-200: #E4DED5;   /* bordures */
+  --stone-300: #D8D1C6;   /* bordure de champ */
+  --stone-400: #B5ACA0;
+  --stone-500: #8B8276;   /* icônes inactives (non-texte) */
+  --stone-600: #6B635A;   /* texte secondaire */
+  --stone-700: #4C463F;
+  --stone-800: #332E29;
+  --stone-900: #1F1B16;   /* encre */
+
+  /* ---------- Couleur signature : « Encre » (indigo profond) ---------- */
+  --ink-50:  #F1F1FB;
+  --ink-100: #E5E6F7;
+  --ink-200: #C9CCF0;
+  --ink-300: #A3A9FF;
+  --ink-500: #5560D6;
+  --ink-600: #3B44B0;     /* primaire clair */
+  --ink-700: #323A9A;     /* survol */
+  --ink-800: #2A2F7C;
+
+  /* ---------- Sémantique (jamais décorative) ---------- */
+  --green-600: #2E7650;  --green-50: #E8F3EC;
+  --amber-600: #9A5B06;  --amber-50: #FBF0DC;
+  --red-600:   #B42318;  --red-50:   #FBEAE7;
+
+  /* ---------- Tokens shadcn ---------- */
+  --background:            var(--stone-50);
+  --foreground:            var(--stone-900);
+  --card:                  var(--stone-0);
+  --card-foreground:       var(--stone-900);
+  --popover:               var(--stone-0);
+  --popover-foreground:    var(--stone-900);
+  --primary:               var(--ink-600);
+  --primary-hover:         var(--ink-700);
+  --primary-foreground:    #FFFFFF;
+  --secondary:             var(--stone-150);
+  --secondary-foreground:  var(--stone-900);
+  --muted:                 var(--stone-100);
+  --muted-foreground:      var(--stone-600);
+  --accent:                var(--stone-150);   /* survol de liste (shadcn : accent = survol neutre) */
+  --accent-foreground:     var(--stone-900);
+  --selected:              var(--ink-50);      /* élément sélectionné : léger voile encre */
+  --selected-foreground:   var(--ink-800);
+  --destructive:           var(--red-600);
+  --destructive-foreground:#FFFFFF;
+  --destructive-soft:      var(--red-50);
+  --success:               var(--green-600);
+  --success-soft:          var(--green-50);
+  --warning:               var(--amber-600);
+  --warning-soft:          var(--amber-50);
+  --border:                var(--stone-200);
+  --input:                 var(--stone-300);
+  --ring:                  var(--ink-600);
+  --icon:                  var(--stone-500);
+
+  /* Barre latérale (tokens shadcn « sidebar ») */
+  --sidebar:                    var(--stone-100);
+  --sidebar-foreground:         var(--stone-800);
+  --sidebar-muted-foreground:   var(--stone-600);
+  --sidebar-accent:             var(--stone-150);
+  --sidebar-primary:            var(--ink-600);
+  --sidebar-border:             var(--stone-200);
+
+  /* Message utilisateur (neutre : l'accent est réservé à l'action) */
+  --bubble:            var(--stone-150);
+  --bubble-foreground: var(--stone-900);
+
+  /* Couleurs d'espaces (identité, petites pastilles uniquement) */
+  --space-1: #C2410C; /* argile */
+  --space-2: #3B44B0; /* encre */
+  --space-3: #2E7650; /* sauge */
+  --space-4: #A16207; /* ocre */
+  --space-5: #9D174D; /* prune */
+  --space-6: #0E7490; /* lagune */
+
+  /* ---------- Typographie ---------- */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif; /* grands titres uniquement */
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* Échelle 12 / 13 / 14 / 16 / 20 / 24 / 32 / 40 */
+  --fs-1: 0.75rem;   /* 12 — légendes, badges */
+  --fs-2: 0.8125rem; /* 13 — métadonnées, navigation secondaire */
+  --fs-3: 0.875rem;  /* 14 — interface (défaut) */
+  --fs-4: 1rem;      /* 16 — texte des messages, champs */
+  --fs-5: 1.25rem;   /* 20 — titres de section */
+  --fs-6: 1.5rem;    /* 24 — titre de page (sans) */
+  --fs-7: 2rem;      /* 32 — titre d'accueil (serif) */
+  --fs-8: 2.5rem;    /* 40 — salut de l'état vide (serif) */
+  --lh-tight: 1.2;
+  --lh-snug: 1.4;
+  --lh-body: 1.6;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --tracking-tight: -0.011em;
+  --tracking-caps: 0.06em;
+
+  /* ---------- Espacement : pas de 4 px ---------- */
+  --sp-0: 0;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+
+  /* ---------- Rayons ---------- */
+  --radius: 12px;     /* shadcn --radius : cartes, champs, boutons md */
+  --r-xs: 4px;        /* kbd, petites puces */
+  --r-sm: 8px;        /* boutons sm, éléments de liste */
+  --r: 12px;
+  --r-lg: 16px;       /* composer, dialogues */
+  --r-xl: 20px;       /* palette, feuilles du bas */
+  --r-pill: 999px;    /* badges, pastilles uniquement */
+
+  /* ---------- Hauteurs de contrôles ---------- */
+  --h-btn: 36px;
+  --h-btn-sm: 28px;
+  --h-btn-lg: 44px;   /* mobile */
+  --h-input: 40px;
+  --h-topbar: 56px;
+  --h-nav-item: 32px;
+
+  /* ---------- Ombres (chaudes, teintées terre, jamais grises froides) ---------- */
+  --shadow-xs: 0 1px 2px rgb(60 40 20 / 0.06);
+  --shadow-sm: 0 1px 2px rgb(60 40 20 / 0.05), 0 2px 6px rgb(60 40 20 / 0.05);
+  --shadow-md: 0 2px 4px rgb(60 40 20 / 0.04), 0 8px 24px rgb(60 40 20 / 0.08);
+  --shadow-lg: 0 4px 8px rgb(60 40 20 / 0.05), 0 24px 64px rgb(60 40 20 / 0.16);
+  --shadow-composer: 0 1px 0 rgb(60 40 20 / 0.03), 0 6px 20px rgb(60 40 20 / 0.07);
+
+  /* ---------- Focus ---------- */
+  --focus-ring: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+  --focus-ring-inset: inset 0 0 0 2px var(--ring);
+
+  /* ---------- Mouvement ---------- */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 180ms;
+
+  /* ---------- Gabarit ---------- */
+  --sidebar-w: 248px;
+  --sidebar-w-collapsed: 64px;
+  --list-w: 272px;
+  --inspector-w: 320px;
+  --read-w: 680px;     /* ~68 caractères */
+  --page-max: 1040px;
+  /* Points de rupture (documentaires : les media queries ne lisent pas les variables) */
+  --bp-sm: 640px;
+  --bp-md: 760px;
+  --bp-lg: 1279px;
+  --bp-xl: 1280px;
+  --bp-2xl: 1600px;
+}
+
+/* ---------- Thème sombre : terre chaude, pas de noir bleuté ---------- */
+:root[data-theme="dark"], :root.dark {
+  color-scheme: dark;
+  --background:            #171513;
+  --foreground:            #F0EBE3;
+  --card:                  #1F1C19;
+  --card-foreground:       #F0EBE3;
+  --popover:               #25221E;
+  --popover-foreground:    #F0EBE3;
+  --primary:               #A3A9FF;
+  --primary-hover:         #B8BDFF;
+  --primary-foreground:    #171513;
+  --secondary:             #2B2723;
+  --secondary-foreground:  #F0EBE3;
+  --muted:                 #29251F;
+  --muted-foreground:      #A69D92;
+  --accent:                #2B2723;
+  --accent-foreground:     #F0EBE3;
+  --selected:              #262846;
+  --selected-foreground:   #D3D6FF;
+  --destructive:           #F07A6A;
+  --destructive-foreground:#171513;
+  --destructive-soft:      #3A1F1A;
+  --success:               #6BC495;
+  --success-soft:          #1B2E23;
+  --warning:               #E2A94A;
+  --warning-soft:          #33270F;
+  --border:                #34302A;
+  --input:                 #45403A;
+  --ring:                  #A3A9FF;
+  --icon:                  #8F877C;
+
+  --sidebar:                    #1C1A17;
+  --sidebar-foreground:         #E6E0D7;
+  --sidebar-muted-foreground:   #A69D92;
+  --sidebar-accent:             #2B2723;
+  --sidebar-primary:            #A3A9FF;
+  --sidebar-border:             #2E2A25;
+
+  --bubble:            #2B2723;
+  --bubble-foreground: #F0EBE3;
+
+  --space-1: #F0875A; --space-2: #A3A9FF; --space-3: #6BC495;
+  --space-4: #E2A94A; --space-5: #F08BB4; --space-6: #5CC3DA;
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px rgb(0 0 0 / 0.2);
+  --shadow-md: 0 2px 4px rgb(0 0 0 / 0.25), 0 8px 24px rgb(0 0 0 / 0.35);
+  --shadow-lg: 0 4px 8px rgb(0 0 0 / 0.3), 0 24px 64px rgb(0 0 0 / 0.55);
+  --shadow-composer: 0 0 0 1px rgb(255 255 255 / 0.02), 0 6px 20px rgb(0 0 0 / 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]):not(.light) {
+    color-scheme: dark;
+    --background: #171513; --foreground: #F0EBE3; --card: #1F1C19; --card-foreground: #F0EBE3;
+    --popover: #25221E; --popover-foreground: #F0EBE3; --primary: #A3A9FF; --primary-hover: #B8BDFF;
+    --primary-foreground: #171513; --secondary: #2B2723; --secondary-foreground: #F0EBE3;
+    --muted: #29251F; --muted-foreground: #A69D92; --accent: #2B2723; --accent-foreground: #F0EBE3;
+    --selected: #262846; --selected-foreground: #D3D6FF; --destructive: #F07A6A;
+    --destructive-foreground: #171513; --destructive-soft: #3A1F1A; --success: #6BC495;
+    --success-soft: #1B2E23; --warning: #E2A94A; --warning-soft: #33270F; --border: #34302A;
+    --input: #45403A; --ring: #A3A9FF; --icon: #8F877C; --sidebar: #1C1A17;
+    --sidebar-foreground: #E6E0D7; --sidebar-muted-foreground: #A69D92; --sidebar-accent: #2B2723;
+    --sidebar-primary: #A3A9FF; --sidebar-border: #2E2A25; --bubble: #2B2723; --bubble-foreground: #F0EBE3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 0ms; --dur-2: 0ms; }
+}

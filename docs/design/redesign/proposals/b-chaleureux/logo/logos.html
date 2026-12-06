@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Talixio — Direction B — Logos</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+  body { margin: 0; font-family: var(--font-sans); background: var(--background); color: var(--foreground); letter-spacing: var(--tracking-tight); }
+  .wrap { padding: 36px 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  h1 { grid-column: 1 / -1; margin: 0 0 4px; font: 400 var(--fs-7)/1.1 var(--font-display); letter-spacing: 0; }
+  h1 small { display: block; font: 400 var(--fs-3)/1.4 var(--font-sans); color: var(--muted-foreground); letter-spacing: var(--tracking-tight); margin-top: 6px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
+  .card header { display: flex; align-items: baseline; gap: 8px; padding: 16px 20px 0; }
+  .card header b { font-size: var(--fs-4); font-weight: 600; }
+  .card header span { font-size: var(--fs-2); color: var(--muted-foreground); }
+  .card header .rec { margin-left: auto; font-size: var(--fs-1); font-weight: 600; color: var(--selected-foreground); background: var(--selected); padding: 2px 8px; border-radius: var(--r-pill); }
+  .lock { height: 120px; display: grid; place-items: center; padding: 0 20px; }
+  .lock img { height: 56px; max-width: 100%; }
+  .lock.dark { background: #171513; }
+  .icons { display: flex; align-items: flex-end; gap: 16px; padding: 20px; border-top: 1px solid var(--border); }
+  .icons img { display: block; border-radius: 22%; box-shadow: var(--shadow-sm); }
+  .icons .lbl { font-size: var(--fs-1); color: var(--muted-foreground); text-align: center; margin-top: 6px; }
+  .card p { margin: 0; padding: 0 20px 20px; font-size: var(--fs-2); line-height: 1.5; color: var(--muted-foreground); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Talixio — trois logos<small>Marque + mot-symbole sur fond clair et sombre, icône d'app 512 px réduite à 96, 48 et 24 px pour juger la lisibilité.</small></h1>
+
+  <section class="card">
+    <header><b>1. Le pli</b><span>Instrument Serif</span><span class="rec">Recommandé</span></header>
+    <div class="lock"><img src="1-pli.svg" alt="Logo Le pli"></div>
+    <div class="lock dark"><img src="1-pli-dark.svg" alt="Logo Le pli sur fond sombre"></div>
+    <div class="icons">
+      <div><img src="1-pli-icon.svg" width="96" height="96" alt=""><div class="lbl">96</div></div>
+      <div><img src="1-pli-icon.svg" width="48" height="48" alt=""><div class="lbl">48</div></div>
+      <div><img src="1-pli-icon.svg" width="24" height="24" alt=""><div class="lbl">24</div></div>
+    </div>
+    <p>Un « t » d'écriture dont le pied se replie comme une page qu'on tourne, et un point pêche : la présence calme de l'assistant.</p>
+  </section>
+
+  <section class="card">
+    <header><b>2. Le galet</b><span>Inter Semibold</span></header>
+    <div class="lock"><img src="2-galet.svg" alt="Logo Le galet"></div>
+    <div class="lock dark"><img src="2-galet-dark.svg" alt="Logo Le galet sur fond sombre"></div>
+    <div class="icons">
+      <div><img src="2-galet-icon.svg" width="96" height="96" alt=""><div class="lbl">96</div></div>
+      <div><img src="2-galet-icon.svg" width="48" height="48" alt=""><div class="lbl">48</div></div>
+      <div><img src="2-galet-icon.svg" width="24" height="24" alt=""><div class="lbl">24</div></div>
+    </div>
+    <p>Un galet poli par l'eau, légèrement irrégulier : quelque chose qu'on garde dans la poche. Le point pêche est une lumière « je vous écoute ».</p>
+  </section>
+
+  <section class="card">
+    <header><b>3. Le croisement</b><span>Inter Medium, bas de casse</span></header>
+    <div class="lock"><img src="3-croisement.svg" alt="Logo Le croisement"></div>
+    <div class="lock dark"><img src="3-croisement-dark.svg" alt="Logo Le croisement sur fond sombre"></div>
+    <div class="icons">
+      <div><img src="3-croisement-icon.svg" width="96" height="96" alt=""><div class="lbl">96</div></div>
+      <div><img src="3-croisement-icon.svg" width="48" height="48" alt=""><div class="lbl">48</div></div>
+      <div><img src="3-croisement-icon.svg" width="24" height="24" alt=""><div class="lbl">24</div></div>
+    </div>
+    <p>Le « x » central de Talixio dessiné par deux courbes qui se croisent : vous et votre assistant, deux chemins qui se rejoignent.</p>
+  </section>
+</div>
+</body>
+</html>
