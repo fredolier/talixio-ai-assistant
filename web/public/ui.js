@@ -4,7 +4,9 @@
  *   the old .space-menu keeps its own handler in app.js, which runs first and stops the key;
  * - Tab stays inside an open <dialog> (a fallback: a modal dialog already makes the page behind it inert);
  * - TalixioUI.toast(text, { title, kind: 'success' | 'error', ms }): a message in a corner, read out by screen readers;
- * - the command / commandfor buttons (<button commandfor="d" command="show-modal">) where the browser lacks them.
+ * - the command / commandfor buttons (<button commandfor="d" command="show-modal">) where the browser lacks them;
+ * - 1.74.0 (D2): tooltips on [data-tooltip], a popover placed under the button that opened it, and closedby="any" on a
+ *   <dialog> (backdrop click) where the browser lacks it. Escape closes menus (app.js), dialogs and popovers (browser).
  * Markup and ARIA follow Basecoat (MIT) and the WAI-ARIA practices; the styles are in app.css under .ui-next. */
 (function () {
   'use strict';
@@ -91,6 +93,63 @@
       else if (c === 'hide-popover' && el.hidePopover && el.matches(':popover-open')) el.hidePopover();
       else return;
       e.preventDefault();
+    });
+  }
+
+  // ---- tooltips (1.74.0): <button data-tooltip="Archive" aria-label="Archive">. One .tooltip, shown on hover and on
+  // keyboard focus after a short wait, above its trigger (below when there is no room), which it describes; Escape, a
+  // click, leaving or blurring hides it (WCAG 1.4.13). The trigger keeps its own accessible name. ----
+  let tip = null, tipFor = null, tipTimer = 0;
+  function hideTip() {
+    clearTimeout(tipTimer);
+    if (tipFor) { const d = (tipFor.getAttribute('aria-describedby') || '').split(' ').filter(x => x && x !== 'ui-tooltip'); d.length ? tipFor.setAttribute('aria-describedby', d.join(' ')) : tipFor.removeAttribute('aria-describedby'); }
+    if (tip) tip.hidden = true;
+    tipFor = null;
+  }
+  function showTip(el) {
+    const text = el.getAttribute('data-tooltip');
+    if (!text || !el.isConnected) return;
+    if (!tip || !tip.isConnected) {
+      tip = document.createElement('div'); tip.className = 'tooltip'; tip.id = 'ui-tooltip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true;
+      document.body.appendChild(tip);
+    }
+    if (tipFor && tipFor !== el) hideTip();
+    tip.textContent = text; tip.hidden = false; tipFor = el;
+    el.setAttribute('aria-describedby', [...(el.getAttribute('aria-describedby') || '').split(' ').filter(x => x && x !== 'ui-tooltip'), 'ui-tooltip'].join(' '));
+    const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect(), gap = 6;
+    const top = r.top - t.height - gap >= 0 ? r.top - t.height - gap : r.bottom + gap;
+    const left = Math.min(Math.max(4, r.left + r.width / 2 - t.width / 2), innerWidth - t.width - 4);
+    tip.style.top = Math.round(top) + 'px'; tip.style.left = Math.round(left) + 'px';
+  }
+  const tipTarget = e => e.target instanceof Element ? e.target.closest('[data-tooltip]') : null;
+  document.addEventListener('pointerover', e => { const el = tipTarget(e); if (el && el !== tipFor) { clearTimeout(tipTimer); tipTimer = setTimeout(() => showTip(el), 400); } });
+  document.addEventListener('pointerout', e => { const el = tipTarget(e); if (el && !el.contains(e.relatedTarget)) hideTip(); });
+  document.addEventListener('focusin', e => { const el = tipTarget(e); if (el && el.matches(':focus-visible')) showTip(el); });
+  document.addEventListener('focusout', e => { if (tipTarget(e) === tipFor) hideTip(); });
+  document.addEventListener('pointerdown', hideTip, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && tipFor) hideTip(); }, true);
+
+  // ---- popovers (1.74.0): a [popover] opened by a button (popovertarget or commandfor) is placed under it, aligned
+  // with its left edge (right edge, or above, when there is no room). Light dismiss and Escape are the browser's. ----
+  document.addEventListener('toggle', e => {
+    const p = e.target;
+    if (!(p instanceof HTMLElement) || !p.hasAttribute('popover') || e.newState !== 'open') return;
+    const id = CSS.escape(p.id || '');
+    const b = id && document.querySelector(`[popovertarget="${id}"],[commandfor="${id}"]`);
+    if (!b) return;
+    const r = b.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight, gap = 4;
+    const left = r.left + w <= innerWidth - 4 ? r.left : Math.max(4, r.right - w);
+    const top = r.bottom + gap + h <= innerHeight - 4 || r.top - gap - h < 0 ? r.bottom + gap : r.top - gap - h;
+    p.style.left = Math.round(left) + 'px'; p.style.top = Math.round(top) + 'px';
+  }, true);
+
+  // ---- dialogs (1.74.0): closedby="any" (a click on the backdrop closes) where the browser lacks it ----
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    document.addEventListener('click', e => {
+      const d = e.target;
+      if (!(d instanceof HTMLDialogElement) || !d.open || d.getAttribute('closedby') !== 'any') return;
+      const r = d.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
     });
   }
 

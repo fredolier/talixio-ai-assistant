@@ -25,6 +25,11 @@ process.env.TALIXIO_TEST_INFLIGHT = join(data, 'inflight'); mkdirSync(process.en
 const server = startWeb(root, port, data, { ...process.env, TALIXIO_DATA_DIR: data, TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw', TALIXIO_NOTIFY: 'none', TALIXIO_STORE: join(data, 'store') });
 const base = `http://127.0.0.1:${port}`;
 if (testServer !== 'php') console.log(`web server: ${testServer}`);
+// 1.74.0: TALIXIO_TEST_UI=next runs the flows in the new interface's preview (?ui=next, kept by every page of the run);
+// old, the default, runs them as before. smoke and design are not affected (design checks both interfaces itself).
+const testUi = process.env.TALIXIO_TEST_UI || 'old';
+if (!['old', 'next'].includes(testUi)) { console.log(`TALIXIO_TEST_UI must be old or next, not '${testUi}'`); process.exit(2); }
+if (testUi !== 'old') console.log(`interface: ${testUi}`);
 // readiness: a plain TCP connect (a fetch() here intermittently crashed Node's HTTP parser against php -S)
 for (let i = 0; i < 200; i++) { // php -S starts in milliseconds, FrankenPHP in about a second
   if (await new Promise(r => { const c = net.connect(port, '127.0.0.1', () => { c.destroy(); r(true); }); c.on('error', () => r(false)); })) break;
@@ -45,7 +50,15 @@ await page.coverage.startJSCoverage({ resetOnNavigation: false });
 const ctx = { browser, page, base, check, errors, root, data };
 const suites = ['smoke', 'design', 'flows'];
 try {
-  for (const s of suites) await (await import(`./${s}.mjs`)).default(ctx);
+  for (const s of suites) {
+    if (s === 'flows' && testUi === 'next') {
+      // the app is served at the root here, so the key has no instance prefix (LSK is '')
+      await page.addInitScript(() => { try { localStorage.setItem('talixio.ui', 'next'); } catch {} });
+      await page.goto(base + '/#chat'); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
+      check('the flows run in the new interface (TALIXIO_TEST_UI=next)', await page.evaluate(() => uiMode() === 'next'));
+    }
+    await (await import(`./${s}.mjs`)).default(ctx);
+  }
 } catch (e) { failed++; console.log('FAIL ' + (e.stack || e)); }
 
 check('no error in the page or its console', errors.length === 0, errors.slice(0, 5).join(' | '));

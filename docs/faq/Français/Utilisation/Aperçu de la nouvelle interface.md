@@ -20,8 +20,14 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
   clair et en sombre, avec la couleur de chaque espace conservée.
 - Un contour de focus plus net quand on se déplace au clavier, et les flèches se déplacent dans les menus, les rangées
   d'onglets et les listes.
-- Les pages elles-mêmes ne sont pas encore redessinées : elles gardent leur mise en page et leurs boutons. Elles
-  changeront une par une dans les prochaines versions.
+- **Les contrôles sont redessinés (1.74.0) :** boutons (coins plus droits, l'action principale en sarcelle, les
+  actions discrètes sans contour), champs de texte et listes avec un contour plus net, cases à cocher, sélecteurs de vue
+  (Aujourd'hui, Tableau, Liste…), onglets (soulignés), cartes, compteurs et pastilles d'état, tableaux, menus (compte,
+  espaces, Plus), dialogues sur un fond plus sombre, et les messages qui confirment une action, désormais en bas à
+  droite avec une icône.
+- Le texte est un peu plus petit (14 px au lieu de 15 px), sur l'échelle de la nouvelle interface.
+- **Échap** ferme un menu ou un dialogue ouvert, et le clavier revient sur le bouton qui l'avait ouvert.
+- Les pages elles-mêmes gardent leur mise en page : leur disposition changera une par une dans les prochaines versions.
 - Rien n'est chargé hors de votre serveur : la police et les icônes font partie de l'app.
 
 ## Nouveau aussi pour tout le monde

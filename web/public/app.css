@@ -2174,8 +2174,8 @@ table.mb-table{border-collapse:collapse;width:100%;font-size:var(--fs-2);min-wid
    - Two of shadcn's names are taken in this file: --accent (here: the app's colour) and --muted (here: secondary text),
      read by ~400 old rules. While both interfaces live side by side, shadcn's hover grey is --sc-accent and its calm
      surface --sc-muted; they take the plain names when the old rules go (docs/ROADMAP.md, Interface redesign).
-   - The sizes stay this file's one scale (--fs-*, --sp-*, --r*, --h-btn*, assess_f.php): nothing here redefines it. The
-     socle's type steps (12/13/14/16/20/24/32 px) differ from ours: kept as they are, for D2 to settle.
+   - The sizes stay this file's one scale (--fs-*, --sp-*, --r*, --h-btn*, assess_f.php). The socle's type steps
+     (12/13/14/16/20/24/32 px) differ from ours: settled by D2 (1.74.0, below): under the flag they are the socle's.
    - The old tokens are fed from the new ones, so today's pages sit on the new palette and font until each is restyled.
    =================================================================================================================== */
 @font-face{font-family:"Geist";src:url("../../vendor/geist-5.3.0/geist-latin-wght-normal.woff2") format("woff2-variations"),url("../../vendor/geist-5.3.0/geist-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
@@ -2254,14 +2254,241 @@ table.mb-table{border-collapse:collapse;width:100%;font-size:var(--fs-2);min-wid
 /* focus: one ring, everywhere */
 .ui-next :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 /* icons from the sprite (icons.js): icon('name') in app.js */
-.ui-next svg.i{width:16px;height:16px;flex:none;stroke-width:2;vertical-align:-3px}
-.ui-next svg.i.i-sm{width:14px;height:14px}
-.ui-next svg.i.i-lg{width:20px;height:20px}
+.ui-next svg.i{flex:none;stroke-width:2;vertical-align:-3px} /* sizes: --icon, --icon-sm, --icon-lg (1.74.0, below) */
 /* toasts (ui.js: TalixioUI.toast), in a corner, above the page; the old single #toast keeps its own place */
-.ui-next .toaster{position:fixed;right:var(--sp-4);bottom:calc(var(--sp-4) + env(safe-area-inset-bottom,0px));z-index:30;display:flex;flex-direction:column;gap:var(--sp-2);width:min(380px,calc(100% - 32px))}
+.ui-next .toaster{position:fixed;right:var(--sp-4);bottom:calc(var(--sp-4) + env(safe-area-inset-bottom,0px));z-index:30;display:flex;flex-direction:column;gap:var(--sp-2)}
 .ui-next .toaster .toast{position:static;transform:none;max-width:none;display:flex;gap:var(--sp-3);align-items:flex-start;background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow-lg);padding:var(--sp-3) var(--sp-4);font-size:var(--fs-3)}
 .ui-next .toaster .toast.success svg.i{color:var(--success)}
 .ui-next .toaster .toast.error{border-color:var(--destructive)}
 .ui-next .toaster .toast.error svg.i{color:var(--destructive)}
 .ui-next .toaster .toast-body{flex:1;min-width:0}
 .ui-next .toaster .toast-title{font-weight:600}
+
+/* ===================================================================================================================
+   1.74.0: the new interface's components (redesign D2: docs/design/redesign/tech-components.md §4, the look of
+   docs/design/redesign/maquettes/socle/ui.css and components.html), still only under ?ui=next.
+   - The type scale (a decision, recorded in assess_f.php): the owner validated the socle on 6 Dec 2026, so under the
+     flag its seven steps apply, --fs-1…7 = 12/13/14/16/20/24/32 px, with its line heights, weights, the 44 px button,
+     the 36 px field, icon sizes, the ring and the motion. Spacing, radii and the two button heights are the same in both
+     interfaces and are not redefined. Outside the flag the app's five steps stay.
+   - The socle's look is ported onto the app's own classes (.btn, .space-menu, .dialog, .seg, .tab, .card, .badge,
+     .banner, .empty, #toast…) and the missing ones are added with the socle's names (.btn-secondary, .btn-destructive,
+     .btn-icon, .switch, .radio, .badge-*, .menu, .popover, .tooltip, .skeleton, .progress, .dialog-head…, dialog.sheet).
+     Ids and hook classes do not change; nothing here sets a page's layout or a menu's position.
+   - Specificity, and CLAUDE.md's trap: the component rules are written :where(.ui-next) .x, so they weigh what the app's
+     own base rule .x weighs and come after it. They replace the base look, while every more specific rule of a page
+     (.rail .account-menu's position, .btn.danger, .set-save .btn-quiet, .card-dialog on a phone…) keeps winning, as
+     today. The few socle rules that must beat page rules are written .ui-next .x: control borders at 3:1 (--input),
+     their focus, and the toast. The component sizes are tokens of :root.ui-next, so no value is written out below
+     (tests/more/ui_components.php).
+   =================================================================================================================== */
+:root.ui-next{
+  --fs-1:0.75rem; --fs-2:0.8125rem; --fs-3:0.875rem; --fs-4:1rem; --fs-5:1.25rem; --fs-6:1.5rem; --fs-7:2rem;
+  --lh-1:16px; --lh-2:20px; --lh-3:20px; --lh-4:26px; --lh-5:28px; --lh-6:32px; --lh-7:40px;
+  --fw-regular:400; --fw-medium:500; --fw-semibold:600; --tracking-tight:-0.02em; --tracking-snug:-0.01em;
+  --sp-half:2px; --sp-8:32px; --sp-10:40px; --sp-12:48px; --sp-16:64px;
+  --h-btn-lg:44px; --h-input:36px; --icon:16px; --icon-sm:14px; --icon-lg:20px;
+  --ring-width:2px; --ring-offset:2px; --ease:cubic-bezier(0.2, 0, 0, 1); --dur-1:120ms; --dur-2:180ms;
+  /* the components' own sizes (ui.css writes them out; here they are named once) */
+  --h-badge:20px; --h-seg:24px; --h-tab:40px; --h-menu-item:32px; --h-progress:4px; --h-skel-line:12px; --h-skel-title:20px;
+  --w-menu:224px; --w-popover:320px; --w-dialog:520px; --w-toast:380px; --w-sheet:560px; --w-empty:440px; --w-tooltip:280px;
+  --ctl:16px; --ctl-mark:10px; --ctl-dot:8px; --switch-w:36px; --switch-h:20px; --switch-knob:14px; --switch-travel:16px; --tile-lg:48px;
+  --dur-sweep:1.4s; --z-pop:40;
+}
+/* base: the socle's body size (the app's own rules for headings and blocks stay) */
+:where(.ui-next) body{font-size:var(--fs-3)}
+
+/* ---- buttons: .btn (outlined, --input), .btn-primary (one per area), .btn-secondary, .btn-quiet, .btn-destructive,
+   .btn-link; .small 28, .large 44; .btn-icon square. Heights stay --h-btn / --h-btn-sm (design.mjs measures them). ---- */
+:where(.ui-next) .btn{border-color:var(--input);background-color:var(--background);color:var(--foreground);border-radius:var(--r-sm);box-shadow:var(--shadow-xs);
+  font-size:var(--fs-3);font-weight:var(--fw-medium);line-height:1;transition:background-color var(--dur-1) var(--ease),border-color var(--dur-1) var(--ease),color var(--dur-1) var(--ease)}
+:where(.ui-next) .btn:hover{background-color:var(--sc-accent);border-color:var(--input)}
+:where(.ui-next) .btn.small,:where(.ui-next) .btn.sm{font-size:var(--fs-2)}
+:where(.ui-next) .btn.large{height:var(--h-btn-lg);min-height:var(--h-btn-lg);padding:0 var(--sp-5);font-size:var(--fs-4)}
+:where(.ui-next) .btn-primary{background-color:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+:where(.ui-next) .btn-primary:hover{background-color:var(--primary-hover);border-color:var(--primary-hover);filter:none}
+:where(.ui-next) .btn-secondary{background-color:var(--secondary);border-color:var(--secondary);color:var(--secondary-foreground);box-shadow:none}
+:where(.ui-next) .btn-secondary:hover{background-color:var(--border);border-color:var(--border)}
+:where(.ui-next) .btn-quiet{background-color:transparent;border-color:transparent;box-shadow:none;color:var(--muted-foreground)}
+:where(.ui-next) .btn-quiet:hover{background-color:var(--sc-accent);border-color:transparent;color:var(--foreground)}
+:where(.ui-next) .btn-destructive{background-color:var(--destructive);border-color:var(--destructive);color:var(--destructive-foreground)}
+:where(.ui-next) .btn-destructive:hover{background-color:var(--destructive-hover);border-color:var(--destructive-hover)}
+:where(.ui-next) .btn.danger{color:var(--destructive)}
+:where(.ui-next) .btn-link{height:auto;min-height:0;padding:0;border:0;background:none;box-shadow:none;color:var(--brand);text-decoration:underline;text-underline-offset:var(--sp-1);text-decoration-color:var(--brand-border)}
+:where(.ui-next) .btn-link:hover{background:none;text-decoration-color:currentColor}
+:where(.ui-next) .btn-icon{width:var(--h-btn);padding:0}
+:where(.ui-next) .btn-icon.small{width:var(--h-btn-sm);padding:0}
+:where(.ui-next) .btn-icon.large{width:var(--h-btn-lg);padding:0}
+:where(.ui-next) .btn[aria-pressed="true"]{background-color:var(--sc-accent);color:var(--foreground)}
+:where(.ui-next) .btn:disabled,:where(.ui-next) .btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+:where(.ui-next) .btn-group{display:inline-flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
+
+/* ---- fields: inputs, text areas and selects get the socle's control (--input border at 3:1, --input-bg, 6 px corners);
+   the border colour and the focus are .ui-next .x so they also win over the pages' own field rules ---- */
+:where(.ui-next) input:where(:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=hidden],[type=submit],[type=button],[type=reset],[type=image])),
+:where(.ui-next) textarea,:where(.ui-next) select{background-color:var(--input-bg);border-color:var(--input);border-radius:var(--r-sm);color:var(--foreground);transition:border-color var(--dur-1) var(--ease)}
+.ui-next input:where(:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=hidden],[type=submit],[type=button],[type=reset],[type=image])),
+.ui-next textarea,.ui-next select{border-color:var(--input)}
+.ui-next input:where(:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color])):focus-visible,.ui-next textarea:focus-visible,.ui-next select:focus-visible{outline:var(--ring-width) solid var(--ring);outline-offset:0;border-color:var(--ring);box-shadow:none}
+:where(.ui-next) input::placeholder,:where(.ui-next) textarea::placeholder{color:var(--muted-foreground)}
+:where(.ui-next) input[aria-invalid="true"],:where(.ui-next) textarea[aria-invalid="true"],:where(.ui-next) select[aria-invalid="true"]{border-color:var(--destructive)}
+:where(.ui-next) input:disabled,:where(.ui-next) textarea:disabled,:where(.ui-next) select:disabled{opacity:.5;cursor:not-allowed}
+:where(.ui-next) input[type=checkbox],:where(.ui-next) input[type=radio],:where(.ui-next) input[type=range]{accent-color:var(--primary)}
+:where(.ui-next) .field label{font-size:var(--fs-3);font-weight:var(--fw-medium);color:var(--foreground)}
+:where(.ui-next) .field .help,:where(.ui-next) .hint{font-size:var(--fs-2);color:var(--muted-foreground)}
+:where(.ui-next) .field .err,:where(.ui-next) .error-text{font-size:var(--fs-2);color:var(--destructive)}
+/* check box and radio: <label class="check"><input type="checkbox"> Label</label>, <label class="radio"><input type="radio"> …</label> */
+:where(.ui-next) label.check,:where(.ui-next) label.radio{display:inline-flex;align-items:flex-start;gap:var(--sp-2);font-size:var(--fs-3);line-height:var(--lh-3);color:var(--foreground);cursor:pointer}
+.ui-next .check > input[type=checkbox],.ui-next .radio > input[type=radio]{appearance:none;-webkit-appearance:none;margin:var(--sp-half) 0 0;flex:none;width:var(--ctl);height:var(--ctl);padding:0;
+  border:1px solid var(--input);background:var(--input-bg);display:inline-grid;place-content:center;cursor:pointer;box-shadow:none}
+.ui-next .check > input[type=checkbox]{border-radius:var(--r-sm)}
+.ui-next .radio > input[type=radio]{border-radius:50%}
+.ui-next .check > input[type=checkbox]::before{content:"";width:var(--ctl-mark);height:var(--ctl-mark);background:var(--primary-foreground);transform:scale(0);clip-path:polygon(14% 44%,0 59%,40% 100%,100% 22%,86% 8%,40% 70%)}
+.ui-next .check > input[type=checkbox]:checked,.ui-next .check > input[type=checkbox]:indeterminate{background:var(--primary);border-color:var(--primary)}
+.ui-next .check > input[type=checkbox]:checked::before{transform:scale(1)}
+.ui-next .check > input[type=checkbox]:indeterminate::before{transform:scale(1);clip-path:inset(40% 10%)}
+.ui-next .radio > input[type=radio]::before{content:"";width:var(--ctl-dot);height:var(--ctl-dot);border-radius:50%;background:var(--primary);transform:scale(0)}
+.ui-next .radio > input[type=radio]:checked{border-color:var(--primary)}
+.ui-next .radio > input[type=radio]:checked::before{transform:scale(1)}
+.ui-next .check > input:focus-visible,.ui-next .radio > input:focus-visible{outline-offset:var(--ring-offset)}
+/* switch: <label class="switch"><input type="checkbox" role="switch"> Label</label> (.between: label left, switch right) */
+:where(.ui-next) .switch{display:inline-flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-3);color:var(--foreground);cursor:pointer}
+:where(.ui-next) .switch.between{display:flex;justify-content:space-between;width:100%}
+.ui-next .switch > input[type=checkbox],.ui-next input[type=checkbox][role=switch]{appearance:none;-webkit-appearance:none;margin:0;flex:none;position:relative;cursor:pointer;padding:0;
+  width:var(--switch-w);height:var(--switch-h);border-radius:var(--r-pill);border:1px solid var(--input);background:var(--input-bg);box-shadow:none;
+  transition:background-color var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease)}
+.ui-next .switch > input[type=checkbox]::before,.ui-next input[type=checkbox][role=switch]::before{content:"";position:absolute;top:var(--sp-half);left:var(--sp-half);width:var(--switch-knob);height:var(--switch-knob);border-radius:50%;
+  background:var(--input);transition:transform var(--dur-2) var(--ease),background-color var(--dur-2) var(--ease)}
+.ui-next .switch > input[type=checkbox]:checked,.ui-next input[type=checkbox][role=switch]:checked{background:var(--primary);border-color:var(--primary)}
+.ui-next .switch > input[type=checkbox]:checked::before,.ui-next input[type=checkbox][role=switch]:checked::before{transform:translateX(var(--switch-travel));background:var(--primary-foreground)}
+
+/* ---- cards ---- */
+:where(.ui-next) .card{background-color:var(--card);color:var(--card-foreground);border-color:var(--border);box-shadow:var(--shadow-xs)}
+:where(.ui-next) .card-head{display:flex;align-items:center;gap:var(--sp-3)}
+:where(.ui-next) .card-title{font-size:var(--fs-3);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-snug)}
+:where(.ui-next) .card-desc{font-size:var(--fs-2);color:var(--muted-foreground)}
+:where(.ui-next) .card-foot{display:flex;align-items:center;gap:var(--sp-2);padding-top:var(--sp-3);border-top:1px solid var(--border)}
+:where(.ui-next) .card.interactive:hover{border-color:var(--border-strong);box-shadow:var(--shadow-sm)}
+
+/* ---- badges: the app's .badge is a count (unread, waiting): the socle's pill, still red; .badge-brand / -success /
+   -warning / -danger are the socle's status badges, and the app's .pill statuses take their colours ---- */
+:where(.ui-next) .badge{min-width:var(--h-badge);height:var(--h-badge);padding:0 var(--sp-1);border-radius:var(--r-pill);background:var(--destructive);color:var(--destructive-foreground);
+  font-size:var(--fs-1);font-weight:var(--fw-semibold);line-height:1;font-variant-numeric:tabular-nums}
+:where(.ui-next) :is(.badge-brand,.badge-success,.badge-warning,.badge-danger,.badge-neutral){display:inline-flex;align-items:center;gap:var(--sp-1);height:var(--h-badge);min-width:0;padding:0 var(--sp-2);
+  border-radius:var(--r-pill);border:1px solid transparent;font-size:var(--fs-1);font-weight:var(--fw-medium);line-height:1;white-space:nowrap}
+:where(.ui-next) .badge-neutral{color:var(--muted-foreground);background:var(--background);border-color:var(--border-strong)}
+:where(.ui-next) .badge-brand,:where(.ui-next) .pill.running,:where(.ui-next) .pill.pending,:where(.ui-next) .pill.processing{color:var(--status-running);background:var(--status-running-bg)}
+:where(.ui-next) .badge-success,:where(.ui-next) .pill.done{color:var(--status-done);background:var(--status-done-bg)}
+:where(.ui-next) .badge-warning{color:var(--status-waiting);background:var(--status-waiting-bg)}
+:where(.ui-next) .badge-danger,:where(.ui-next) .pill.failed{color:var(--status-failed);background:var(--status-failed-bg)}
+:where(.ui-next) .pill.queued,:where(.ui-next) .pill.cancelled{color:var(--status-idle);background:var(--status-idle-bg)}
+
+/* ---- segmented control (.seg, buttons with .on or aria-pressed) and tabs (.tabs > .tab[aria-selected]) ---- */
+:where(.ui-next) .seg{padding:var(--sp-half);gap:var(--sp-half);border-radius:var(--r-sm);background:var(--sc-muted);border:1px solid var(--border);overflow:visible}
+:where(.ui-next) .seg button{min-height:var(--h-seg);padding:0 var(--sp-3);border:0;border-radius:var(--r-sm);background:transparent;font-size:var(--fs-2);font-weight:var(--fw-medium);color:var(--muted-foreground);white-space:nowrap}
+:where(.ui-next) .seg button+button{border-left:0}
+:where(.ui-next) .seg button:hover{color:var(--foreground)}
+:where(.ui-next) .seg button.on,:where(.ui-next) .seg button[aria-pressed="true"],:where(.ui-next) .seg button[aria-checked="true"]{background:var(--background);color:var(--foreground);font-weight:var(--fw-medium);box-shadow:var(--shadow-xs),0 0 0 1px var(--border-strong)}
+:where(.ui-next) .tabs{gap:var(--sp-1);border-bottom:1px solid var(--border)}
+:where(.ui-next) .tab{position:relative;min-height:var(--h-tab);padding:0 var(--sp-3);border:0;background:transparent;color:var(--muted-foreground);border-radius:var(--r-sm) var(--r-sm) 0 0;font-size:var(--fs-3);font-weight:var(--fw-medium);white-space:nowrap}
+:where(.ui-next) .tab:hover{color:var(--foreground)}
+:where(.ui-next) .tab[aria-selected="true"],:where(.ui-next) .tab.on{background:transparent;color:var(--foreground);border-color:transparent}
+:where(.ui-next) .tab[aria-selected="true"]::after,:where(.ui-next) .tab.on::after{content:"";position:absolute;left:var(--sp-3);right:var(--sp-3);bottom:-1px;height:2px;background:var(--foreground);border-radius:var(--r-pill)}
+
+/* ---- tables: .table-wrap > table (the app's), table.table (the socle's) ---- */
+:where(.ui-next) .table-wrap{background:var(--card);border-color:var(--border)}
+:where(.ui-next) :is(.table-wrap table,table.table) th{font-size:var(--fs-2);font-weight:var(--fw-medium);color:var(--muted-foreground);text-align:left;white-space:nowrap;
+  background:color-mix(in oklab,var(--sc-muted) 50%,var(--card));border-bottom:1px solid var(--border)}
+:where(.ui-next) :is(.table-wrap table,table.table) td{border-bottom:1px solid var(--border);vertical-align:middle}
+:where(.ui-next) :is(.table-wrap table,table.table) tbody tr:last-child td{border-bottom:0}
+:where(.ui-next) :is(.table-wrap table,table.table) tbody tr:hover{background:var(--sc-accent)}
+:where(.ui-next) :is(.table-wrap table,table.table) tr[aria-selected="true"]{background:var(--brand-soft)}
+:where(.ui-next) table.table{width:100%;border-collapse:collapse;font-size:var(--fs-3)}
+:where(.ui-next) table.table :is(th,td){padding:var(--sp-2) var(--sp-3)}
+
+/* ---- banners: the app's floating #banner keeps its place; the socle's colours; .warning / .danger (.offline = warning) ---- */
+:where(.ui-next) .banner{background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border-strong);box-shadow:var(--shadow-lg);font-size:var(--fs-3)}
+:where(.ui-next) .banner.warning,:where(.ui-next) .banner.offline{background:var(--status-waiting-bg);color:var(--foreground);border-color:var(--status-waiting)}
+:where(.ui-next) .banner.danger{background:var(--status-failed-bg);color:var(--foreground);border-color:var(--status-failed)}
+:where(.ui-next) .banner.warning > svg.i,:where(.ui-next) .banner.offline > svg.i{color:var(--status-waiting)}
+:where(.ui-next) .banner.danger > svg.i{color:var(--status-failed)}
+:where(.ui-next) .banner .btn{background-color:var(--background);color:var(--foreground);border-color:var(--input)}
+
+/* ---- empty states, skeletons, progress ---- */
+:where(.ui-next) .empty{gap:var(--sp-2);max-width:var(--w-empty)}
+:where(.ui-next) .empty h3,:where(.ui-next) .empty-title{font-family:var(--font-sans);font-size:var(--fs-5);line-height:var(--lh-5);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-tight)}
+:where(.ui-next) .empty-text,:where(.ui-next) .empty p{font-size:var(--fs-3);color:var(--muted-foreground)}
+:where(.ui-next) .empty .tile{width:var(--tile-lg);height:var(--tile-lg);border-radius:var(--r);display:inline-flex;align-items:center;justify-content:center;margin-bottom:var(--sp-2);
+  background:var(--sc-muted);color:var(--muted-foreground);border:1px solid var(--border)}
+:where(.ui-next) .empty .tile svg.i{width:var(--icon-lg);height:var(--icon-lg)}
+:where(.ui-next) .skeleton{display:block;border-radius:var(--r-sm);background:var(--sc-muted);position:relative;overflow:hidden}
+:where(.ui-next) .skeleton::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,color-mix(in oklab,var(--background) 55%,transparent),transparent);animation:uin-sweep var(--dur-sweep) ease-in-out infinite}
+@keyframes uin-sweep{to{transform:translateX(100%)}}
+:where(.ui-next) .skeleton.line{height:var(--h-skel-line)}
+:where(.ui-next) .skeleton.title{height:var(--h-skel-title);width:40%}
+:where(.ui-next) .skeleton.circle{border-radius:50%}
+:where(.ui-next) .progress{height:var(--h-progress);border-radius:var(--r-pill);background:var(--sc-muted);overflow:hidden}
+:where(.ui-next) .progress > span{display:block;height:100%;background:var(--brand);border-radius:var(--r-pill)}
+
+/* ---- menus: the app's .space-menu family (spaces, assistants, More, account) on the popover surface; their positions
+   (.rail .account-menu, .rail .more-menu…) are the pages' rules and are not touched. .menu / .menu-item for new markup ---- */
+:where(.ui-next) .space-menu,:where(.ui-next) .menu{background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border-strong);border-radius:var(--r);box-shadow:var(--shadow-lg);padding:var(--sp-1)}
+:where(.ui-next) .menu{display:flex;flex-direction:column;min-width:var(--w-menu)}
+:where(.ui-next) .space-item,:where(.ui-next) .more-menu a,:where(.ui-next) .menu-item{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--h-menu-item);padding:var(--sp-1) var(--sp-2);width:100%;
+  border:0;border-radius:var(--r-sm);background:transparent;color:var(--popover-foreground);font-size:var(--fs-3);font-weight:var(--fw-regular);text-align:left;text-decoration:none}
+:where(.ui-next) .space-item:hover,:where(.ui-next) .space-item.current,:where(.ui-next) .more-menu a:hover,:where(.ui-next) .menu-item:hover,:where(.ui-next) .menu-item[data-active],
+:where(.ui-next) .space-item:focus-visible,:where(.ui-next) .more-menu a:focus-visible,:where(.ui-next) .menu-item:focus-visible{background:var(--sc-accent)}
+:where(.ui-next) .space-item:focus-visible,:where(.ui-next) .more-menu a:focus-visible,:where(.ui-next) .menu-item:focus-visible{outline:none;box-shadow:inset 0 0 0 var(--ring-width) var(--ring)}
+:where(.ui-next) .space-item.danger,:where(.ui-next) .menu-item.danger{color:var(--destructive)}
+:where(.ui-next) .space-item .folder,:where(.ui-next) .menu-item .hint{color:var(--muted-foreground);font-size:var(--fs-2);margin-left:auto}
+:where(.ui-next) .space-menu hr,:where(.ui-next) .menu-sep{height:1px;margin:var(--sp-1) calc(-1 * var(--sp-1));background:var(--border);border:0}
+:where(.ui-next) .menu-item > svg.i{color:var(--muted-foreground)}
+:where(.ui-next) .menu-item .check-mark{visibility:hidden;color:var(--foreground);margin-left:auto}
+:where(.ui-next) .menu-item[aria-checked="true"] > .check-mark{visibility:visible}
+:where(.ui-next) .menu-label{padding:var(--sp-2) var(--sp-2) var(--sp-1);font-size:var(--fs-1);font-weight:var(--fw-medium);color:var(--muted-foreground)}
+
+/* ---- popover (on the popover API; ui.js places it under its button) and tooltip ([data-tooltip], ui.js) ---- */
+:where(.ui-next) .popover{background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border-strong);border-radius:var(--r);box-shadow:var(--shadow-lg);
+  padding:var(--sp-4);width:var(--w-popover);max-width:calc(100vw - var(--sp-8))}
+:where(.ui-next) .popover[popover]{position:fixed;inset:auto;margin:0;overflow:auto}
+:where(.ui-next) .popover-title{font-size:var(--fs-3);font-weight:var(--fw-semibold);margin:0 0 var(--sp-1)}
+:where(.ui-next) .popover-text{font-size:var(--fs-2);color:var(--muted-foreground);margin:0}
+:where(.ui-next) .tooltip{position:fixed;z-index:var(--z-pop);pointer-events:none;display:inline-flex;align-items:center;gap:var(--sp-2);padding:var(--sp-1) var(--sp-2);max-width:var(--w-tooltip);
+  border-radius:var(--r-sm);background:var(--foreground);color:var(--background);font-size:var(--fs-1);line-height:var(--lh-1);box-shadow:var(--shadow-md)}
+
+/* ---- dialogs: the app's <dialog class="dialog"> on the popover surface over --overlay; .dialog-head / -title / -desc /
+   -body / -foot for new markup (the parts then carry the padding); dialog.sheet: anchored at the bottom ---- */
+:where(.ui-next) .dialog{background:var(--popover);color:var(--popover-foreground);border-color:var(--border-strong);box-shadow:var(--shadow-xl)}
+.ui-next .dialog::backdrop,.ui-next dialog.sheet::backdrop{background:var(--overlay)}
+:where(.ui-next) .dialog h3,:where(.ui-next) .dialog-title{font-family:var(--font-sans);font-size:var(--fs-5);line-height:var(--lh-5);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-tight)}
+:where(.ui-next) .dialog:has(> .dialog-body){padding:0;width:min(var(--w-dialog),calc(100vw - var(--sp-8)))}
+:where(.ui-next) .dialog-head{display:flex;align-items:flex-start;gap:var(--sp-3);padding:var(--sp-5) var(--sp-5) 0}
+:where(.ui-next) .dialog-title{flex:1;margin:0}
+:where(.ui-next) .dialog-desc{padding:var(--sp-1) var(--sp-5) 0;font-size:var(--fs-3);color:var(--muted-foreground);margin:0}
+:where(.ui-next) .dialog-body{padding:var(--sp-4) var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-4)}
+:where(.ui-next) .dialog-foot{display:flex;justify-content:flex-end;gap:var(--sp-2);padding:var(--sp-4) var(--sp-5) var(--sp-5)}
+:where(.ui-next) .dialog-head .btn-icon{margin:calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) 0 0}
+/* the app's .sheet is a scrim around a .sheet-card (Install help); a <dialog class="sheet"> is the socle's bottom sheet */
+:where(.ui-next) .sheet{background:var(--overlay)}
+:where(.ui-next) .sheet-card{background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border-strong);box-shadow:var(--shadow-xl)}
+.ui-next dialog.sheet{position:fixed;inset:auto 0 0;margin:0 auto;display:block;width:min(100%,var(--w-sheet));max-height:85vh;padding:var(--sp-2) 0 var(--sp-4);overflow:auto;
+  background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border-strong);border-bottom:0;border-radius:var(--r) var(--r) 0 0;box-shadow:var(--shadow-xl)}
+.ui-next dialog.sheet:not([open]){display:none}
+:where(.ui-next) .sheet-grip{width:var(--switch-w);height:var(--sp-1);border-radius:var(--r-pill);background:var(--border-strong);margin:0 auto var(--sp-2)}
+
+/* ---- toast: the app's single #toast (role=status; toast() in app.js adds the icon) as the socle's toast, bottom right ---- */
+.ui-next #toast{left:auto;right:var(--sp-4);bottom:calc(var(--sp-4) + env(safe-area-inset-bottom,0px));transform:none;z-index:var(--z-pop);display:flex;align-items:flex-start;gap:var(--sp-3);
+  width:min(var(--w-toast),calc(100vw - var(--sp-8)));max-width:none;padding:var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
+  background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border-strong);border-radius:var(--r);box-shadow:var(--shadow-lg);font-size:var(--fs-3);line-height:var(--lh-3)}
+.ui-next #toast > svg.i{margin-top:var(--sp-half);color:var(--muted-foreground)}
+.ui-next #toast .toast-text{flex:1;min-width:0}
+.ui-next #toast .toast-act{color:var(--brand);flex:none;padding:0}
+
+/* ---- the socle's details: the icons and the toaster on tokens, reduced motion, forced colours ---- */
+.ui-next svg.i{width:var(--icon);height:var(--icon)}
+.ui-next svg.i.i-sm{width:var(--icon-sm);height:var(--icon-sm)}
+.ui-next svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
+.ui-next .toaster{width:min(var(--w-toast),calc(100% - var(--sp-8)))}
+@media (prefers-reduced-motion:reduce){.ui-next .skeleton::after{animation:none} .ui-next .btn,.ui-next .switch > input{transition:none}}
+@media (forced-colors:active){.ui-next .btn,.ui-next input,.ui-next textarea,.ui-next select,.ui-next .seg,.ui-next .card,.ui-next .space-menu,.ui-next .dialog{border-color:CanvasText}
+  .ui-next .badge,.ui-next .pill{border:1px solid CanvasText}}

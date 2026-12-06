@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // 1.73.0 (redesign D1, docs/design/redesign/tech-components.md §4-6): the new interface's foundations, behind a flag.
 // ?ui=next sets <html class="ui-next">; its tokens (shadcn's names, the socle's values) apply only under that class, in
-// light, dark and per-space tint; the scale stays app.css's own; Geist, the icons and ui.js are served by our server,
+// light, dark and per-space tint; the scale stays app.css's own (1.74.0: but for the socle's type steps, ui_components.php); Geist, the icons and ui.js are served by our server,
 // under the paths the page asks for, and the installed app caches them. The browser side is in tests/browser/design.mjs.
 require_once __DIR__ . '/../helpers.php';
 use Talixio\Web;
@@ -58,11 +58,18 @@ $feed = $block($css, ':root.ui-next.ui-next');
 check('ui next: the old tokens follow the new ones under the flag', ($feed['--bg'] ?? '') === 'var(--background)' && ($feed['--accent'] ?? '') === 'var(--brand)'
     && ($feed['--muted'] ?? '') === 'var(--muted-foreground)' && ($feed['--sans'] ?? '') === 'var(--font-sans)', json_encode($feed));
 
-// ---------- the scale stays app.css's ----------
+// ---------- the scale ----------
+// 1.73.0 kept app.css's scale under the flag. 1.74.0 (D2), a decision: the owner validated the socle, so under the flag the
+// type steps are the socle's (--fs-1…7, checked in ui_components.php and assess_f.php), set once in :root.ui-next; spacing,
+// radii and button heights are never redefined under .ui-next, and no other rule there touches the type scale.
 preg_match_all('/([^{}]*\.ui-next[^{}]*)\{([^{}]*)\}/', $css, $rules, PREG_SET_ORDER);
 $scale = [];
-foreach ($rules as [, $sel, $body]) if (preg_match_all('/(--(?:fs|sp|r|r-sm|r-pill|h-btn|h-btn-sm|radius)(?:-\d)?)\s*:/', $body, $mm)) $scale[] = trim($sel) . ' ' . implode(',', $mm[1]);
-check('ui next: no rule under .ui-next redefines the scale (--fs, --sp, --r, --h-btn)', $rules !== [] && $scale === [], json_encode($scale));
+foreach ($rules as [, $sel, $body]) if (preg_match_all('/(--(?:fs|sp|r|r-sm|r-pill|h-btn|h-btn-sm|radius)(?:-\d+|-half)?)\s*:/', $body, $mm)) {
+    // the socle's steps the app does not have (--sp-half, --sp-8…16) are added there too; the shared --sp-1…6 are not
+    $ok = trim($sel) === ':root.ui-next' ? array_filter($mm[1], fn($t) => !preg_match('/^--(fs-[1-7]|sp-(half|8|10|12|16))$/', $t)) : $mm[1];
+    if ($ok) $scale[] = trim($sel) . ' ' . implode(',', $ok);
+}
+check('ui next: under .ui-next only :root.ui-next sets the type scale (--fs-1…7); --sp, --r, --h-btn are never redefined', $rules !== [] && $scale === [], json_encode($scale));
 // outside .ui-next, nothing names Geist: without the flag the old interface keeps its fonts
 preg_match_all('/([^{}]*)\{([^{}]*Geist[^{}]*)\}/', $css, $g, PREG_SET_ORDER);
 $leak = [];

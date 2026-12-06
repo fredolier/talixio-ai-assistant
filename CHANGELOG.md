@@ -3,6 +3,58 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.74.0 (2026-12-06)
+
+The new interface's components, still behind the flag (redesign step D2, `docs/design/redesign/tech-components.md` §4-6,
+the look of `docs/design/redesign/maquettes/socle/`). Open the app with `?ui=next` to see them; without the flag nothing
+changes.
+
+- **What changed (under `?ui=next` only):**
+  - **The type scale, a decision:** the owner validated the socle on 6 Dec, so the new interface takes its seven steps,
+    `--fs-1…7` = 12/13/14/16/20/24/32 px, with its line heights, weights, the 44 px button (`--h-btn-lg`), the 36 px
+    field (`--h-input`), icon sizes, ring and motion, all in `:root.ui-next`. Spacing, radii and the two button heights
+    are the same in both interfaces. The old interface keeps its five steps. `tests/more/assess_f.php` now states both
+    scales; `tests/more/ui_next.php`'s « nothing under `.ui-next` redefines the scale » became « only `:root.ui-next`
+    sets the type steps; spacing, radii and button heights are never redefined ».
+  - **Ported onto the app's own classes**, ids and hook classes unchanged: buttons (`.btn`, `.btn-primary`,
+    `.btn-quiet`, `.small`), fields (text, text area, select: `--input` borders at 3:1, `--input-bg`, the ring on
+    focus), tick boxes (`label.check`), cards, the count `.badge`, the status `.pill`s, `.seg`, tabs (underlined),
+    tables (`.table-wrap`), the floating banner, empty states, menus (the `.space-menu` family: spaces, assistants, More,
+    account; their positions untouched), dialogs (`<dialog class="dialog">`, on the popover surface over `--overlay`),
+    the Install help sheet, and the toast.
+  - **Added, with the socle's names**, for the next steps: `.btn-secondary`, `.btn-destructive`, `.btn-icon`,
+    `.btn-link`, `.large`, `.radio`, `.switch` (`role="switch"`), `.badge-brand|success|warning|danger|neutral`,
+    `.menu` / `.menu-item` / `.menu-label` / `.menu-sep`, `.popover`, `.tooltip`, `.dialog-head|title|desc|body|foot`,
+    `<dialog class="sheet">` and `.sheet-grip`, `.skeleton`, `.progress`, `.empty-title|text`, `table.table`.
+  - **Specificity:** the component rules are `:where(.ui-next) .x`, the weight of the app's own `.x`, so every more
+    specific page rule (a menu's position, `.btn.danger`, the settings save bar…) still wins, and CLAUDE.md's menu trap
+    cannot bite; only control borders, their focus and the toast are `.ui-next .x`. Every size is a token: no colour,
+    length above 2 px or duration is written out in a `.ui-next` rule.
+  - **The toast:** `toast()` keeps the one `#toast` (`role=status`, the « Undo » button, what the flows read) and, in
+    the new interface, draws it as the socle's toast: an icon, the popover surface, bottom right.
+  - **`ui.js`** (157 lines): tooltips on `[data-tooltip]` (hover or keyboard focus, `role=tooltip`, `aria-describedby`,
+    hidden by Escape, a click or leaving), a popover placed under the button that opened it (`popovertarget` or
+    `commandfor`), and `closedby="any"` on a dialog where the browser lacks it.
+  - The combobox (a rich select) is not vendored: no screen needs one yet; it comes with the ⌘K palette (D4).
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_components.php` (new): every component above has a rule under `.ui-next`; those rules use tokens only
+    (no colour, length or duration written out; font sizes, radii and gaps on the scale); under the flag the type scale
+    is the socle's and its other sizes have the socle's values; spacing, radii and button heights are the same in both
+    interfaces; the socle-only steps are used only under the flag; `ui.js` has the tooltip, popover and backdrop code;
+    `toast()` keeps `#toast`.
+  - `tests/browser/design.mjs`: without the flag, the computed styles of a primary, default and quiet button, the
+    account menu and its item, the board's view switch, a dialog, a text area, a select, the toast, the count badge, a
+    card, a table and the body, in light and dark, are those taken before this change (`tests/browser/old-ui-styles.json`);
+    under the flag: the type scale, the account menu opened with the keyboard (arrows, End, Escape closes, focus back on
+    its button), its look; the board's trash dialog keeps Tab and Shift+Tab inside, closes on Escape and gives focus
+    back; `toast()` shows `#toast` with `role=status`, its text and an icon in the corner; a tooltip on focus and a
+    popover under its button; text contrast at least 4.5:1 for the body, secondary text, the primary and default
+    buttons and a menu item, in light and dark, computed from the page.
+  - `tests/browser/run.mjs`: `TALIXIO_TEST_UI=next` runs the flows in the new interface (they all pass: 354).
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): the combobox and the command palette (D4); tooltips on
+  the app's icon buttons with the shell (D3); the two renamed tokens; the old `.chip`, `.count` and `.meter` and the
+  pages' own field sizes, with each page.
+
 ## 1.73.0 (2026-12-06)
 
 The new interface's foundations, behind a flag (redesign step D1, `docs/design/redesign/tech-components.md` §4-6). Open

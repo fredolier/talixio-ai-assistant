@@ -42,7 +42,10 @@ async function api(path, opts = {}) {
 const post = (path, body = {}) => api(path, { method: 'POST', body });
 
 function toast(text) {
-  const t = $('#toast'); t.textContent = text; t.hidden = false;
+  const t = $('#toast');
+  // 1.74.0: in the new interface the same #toast (role=status) is drawn as the socle's toast, with an icon (app.css)
+  if (UI_NEXT) { t.innerHTML = icon('info') + '<span class="toast-text"></span>'; t.lastChild.textContent = text; } else t.textContent = text;
+  t.hidden = false;
   clearTimeout(toast.timer); toast.timer = setTimeout(() => (t.hidden = true), 3500);
 }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

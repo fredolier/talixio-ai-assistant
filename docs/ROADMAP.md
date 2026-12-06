@@ -125,22 +125,36 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   (arrows in menus, tabs and lists, Tab kept in a dialog, toasts, `commandfor` fallback); both in the service worker;
   the teal « T. » app icons, favicon and badge for everyone (E7). Tests: `tests/more/ui_next.php`,
   `tests/more/vendoring.php`, a second `?ui=next` pass in `tests/browser/design.mjs`.
-- Left from D1, for D2 (components) unless said:
-  - **Type scale:** the socle has 7 steps (12/13/14/16/20/24/32 px), the app 5 (`--fs-1…5` = 11.5/13.3/14.7/16/23.2 px).
-    The app's scale was kept; D2 decides (it changes `assess_f.php`, a decision, not an override). Same for the
-    socle's other sizes not brought over: `--sp-half`, `--sp-8…16`, `--h-btn-lg` (44), `--h-input`, `--h-nav`,
-    `--lh-*`, `--icon*`, layout widths.
+- Done 1.74.0 (D2, components, under the flag): the type-scale decision (the socle's 7 steps and its other sizes in
+  `:root.ui-next`, the old 5 steps outside, both stated in `assess_f.php`); the socle's look on the app's buttons,
+  fields, tick boxes, cards, badges and pills, `.seg`, tabs, tables, banner, empty states, menus (`.space-menu`),
+  dialogs, the Install sheet and `#toast`; the missing components with the socle's names (secondary, destructive, icon
+  and link buttons, radio, switch, status badges, `.menu`, popover, tooltip, dialog parts, `<dialog class="sheet">`,
+  skeleton, progress); `ui.js`: tooltips, popover placement, `closedby="any"`; contrast, menus and dialogs with the
+  keyboard checked in the browser in light and dark; the old interface's computed styles pinned
+  (`tests/browser/old-ui-styles.json`); `TALIXIO_TEST_UI=next` runs the flows under the flag. Tests:
+  `tests/more/ui_components.php`, `design.mjs`'s `components()`.
+- Left from D2:
+  - **Combobox** (Basecoat's `combobox.min.js`, vendored à la carte): no screen needs a rich select yet; with the ⌘K
+    palette (D4), which needs `command.min.js` from the same release.
+  - **Tooltips in use:** `[data-tooltip]` works but no button carries it yet; the icon buttons get it with the shell
+    (D3), replacing their `title`.
+  - The socle's `--h-nav`, layout widths and breakpoints: with the shell (D3).
+  - The pages' own field and button rules (sizes, a few colours) stay until each page is redone: the D2 rules only
+    replace the base look (`:where(.ui-next)`). The old `.chip`, `.count`, `.meter` and the chart `.tip` keep their
+    look until their page; the socle's `.status`, `.avatar`, `.ft`, `.kv`, approval card and steps come with the pages
+    that use them (D5+).
+  - `TALIXIO_TEST_UI=next` is not in CI: the flows run once per release under the flag by hand (about 3 minutes).
+  - Contrast is checked for text and the primary button; the 3:1 of control borders on every surface is checked from
+    the tokens (`docs/design/redesign/maquettes/socle/contrast.mjs`), not yet in the browser.
+- Still open from D1:
   - **Two names taken:** shadcn's `--accent` (hover grey) and `--muted` (calm surface) are `--sc-accent` and `--sc-muted`
     while ~400 old rules read `--accent` (the app's colour) and `--muted` (secondary text); renamed at the switch-over.
   - The socle's `--space-1…6` colours were not brought over: spaces keep the colours the person chose.
   - A space colour as the brand: white text on it is not checked at 4.5:1 (as for the old `--accent-ink`).
   - The in-app logo (`.mark`, drawn in CSS) is still the old one in both interfaces: with the shell (D3/D13).
   - A Settings → Appearance toggle « New interface (preview) » (tech-components §5): only the address flag for now.
-  - The browser flows (`flows.mjs`) run in the old interface only; a harness variable to run them under the flag too
-    (tech-components §6) once pages change.
-  - Contrast (4.5:1 text, 3:1 controls) checked in the browser in both themes, and menus and tabs with the keyboard,
-    once components are restyled (D2).
-  - Basecoat's combobox and command scripts, vendored à la carte, with the palette (later D-steps).
+  - Basecoat's command script, vendored à la carte, with the palette (D4).
   - `vendor/qrcode.js` has no version in its name (it is qrcode-generator 1.4.4): renaming it touches the admin page's
     route (`src/AdminWeb.php`); `tests/more/vendoring.php` lists it as the one exception.
 
