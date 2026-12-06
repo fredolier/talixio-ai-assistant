@@ -1,24 +1,24 @@
 # Suivi de la refonte de l'interface
 
-Généré par `node docs/design/redesign/burndown.mjs` depuis `plan.json` avec `model.js` (ne pas éditer à la main). Mis à jour le 6 déc. 10:01, heure de Paris.
+Généré par `node docs/design/redesign/burndown.mjs` depuis `plan.json` avec `model.js` (ne pas éditer à la main). Mis à jour le 6 déc. 10:12, heure de Paris.
 
-Unités : taille = points (l'estimation initiale en jours-homme d'un développeur, utilisée seulement comme poids) ; toutes les courbes sont en heures d'effort = temps de la session principale (pauses retirées) + temps de chaque agent lancé ; référence (BAC) = taille × ratio a priori ; ratio observé = effort ÷ taille terminée, par phase.
+Unités : taille = points (l'estimation initiale en jours-homme d'un développeur, utilisée seulement comme poids) ; toutes les courbes sont en heures d'effort = temps de chaque agent lancé + temps de la session principale hors pauses et hors plages où un agent tourne (pendant ces plages elle attend surtout son retour : on ne compte pas deux fois) ; règle 0/100 : une tâche compte comme terminée seulement une fois finie, son effort compte dès qu'il est dépensé (le ratio est pessimiste tant qu'une tâche est en cours) ; référence (BAC) = taille × ratio a priori, une hypothèse tant qu'il n'est pas validé ; ratio observé = effort ÷ taille terminée, par phase ; retard en jours calendaires.
 
 Référence : provisoire, à confirmer par Frédéric : aucune tâche de développement n'a encore été mesurée ; 1 h d'effort d'agent par point, 6 h d'effort par jour travaillé.
 
 ## Lecture
 
-- Effort : estimation à terminaison 61,19 h pour une référence de 62,75 h, soit −1,56 h (économie).
+- Effort : estimation à terminaison 60,1 h pour une référence de 62,75 h (hypothèse à valider), soit −2,65 h (économie).
 - Délai : fin projetée le 24 déc., fin prévue le 24 déc., soit à l'heure.
-- Aujourd'hui : reste à faire 59,5 h pour 62,25 h prévus, soit 2,75 h d'avance sur le plan.
+- Aujourd'hui : reste à faire 59,5 h pour 62,18 h prévus, soit 2,68 h d'avance sur le plan.
 
-Ratios : Étude et maquettes : ratio observé 0,77 h par point (2,5 h pour 3,25 points terminés) ; Bascule vers la nouvelle interface : rien de terminé, ratio a priori 1 h par point ; rythme a priori 6 h d'effort par jour travaillé (aucune journée complète mesurée). Le ratio de l'étude n'est pas appliqué au développement : tant qu'aucune tâche de développement n'est terminée, le développement garde le ratio a priori.
+Ratios : Étude et maquettes : ratio observé 0,61 h par point (1,97 h pour 3,25 points terminés) ; Bascule vers la nouvelle interface : rien de terminé, ratio a priori 1 h par point ; règle 0/100 : E6 en cours compte dans l'effort mais pas dans le terminé, le ratio est pessimiste jusqu'à sa fin ; rythme a priori 6 h d'effort par jour travaillé (aucune journée complète mesurée). Le ratio de l'étude n'est pas appliqué au développement : tant qu'aucune tâche de développement n'est terminée, le développement garde le ratio a priori.
 
 | Phase | Taille (points) | Terminé (points) | Effort consommé | Ratio (h par point) | Reste réévalué |
 |---|---:|---:|---:|---:|---:|
-| Étude et maquettes | 6,75 | 3,25 | 2,5 h | 0,77 (observé) | 2,69 h |
+| Étude et maquettes | 6,75 | 3,25 | 1,97 h | 0,61 (observé) | 2,12 h |
 | Bascule vers la nouvelle interface | 56 | 0 | 0 h | 1 (a priori) | 56 h |
-| **Total** | **62,75** | **3,25** | **2,5 h** | | **58,69 h** |
+| **Total** | **62,75** | **3,25** | **1,97 h** | | **58,12 h** |
 
 L'effort d'une phase = le temps de la session principale pendant la phase (planification, coordination et suivi compris) + le temps de chaque agent lancé pour ses tâches. La colonne « Agents » ci-dessous ne compte que les agents ; le reste de l'effort est celui de la session principale.
 

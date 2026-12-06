@@ -21,11 +21,13 @@ const signed = (v, unit) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${n(Math.abs(v))
 
 // the three readings the chart must give in ten seconds
 const lines = [
-  `Effort : estimation à terminaison ${h(now.eac)} pour une référence de ${h(M.bac)}, soit ${signed(M.overrun, ' h')} (${M.overrun > 0 ? 'dépassement' : M.overrun < 0 ? 'économie' : 'à l\'équilibre'}).`,
-  `Délai : fin projetée le ${endDay(M.projEnd)}, fin prévue le ${endDay(M.plannedEnd)}, soit ${M.delayDays === 0 ? 'à l\'heure' : `${signed(M.delayDays, ' j')} ${M.delayDays > 0 ? 'de retard' : 'd\'avance'}`}.`,
+  `Effort : estimation à terminaison ${h(now.eac)} pour une référence de ${h(M.bac)} (hypothèse à valider), soit ${signed(M.overrun, ' h')} (${M.overrun > 0 ? 'dépassement' : M.overrun < 0 ? 'économie' : 'à l\'équilibre'}).`,
+  `Délai : fin projetée le ${endDay(M.projEnd)}, fin prévue le ${endDay(M.plannedEnd)}, soit ${M.delayDays === 0 ? 'à l\'heure' : `${signed(M.delayDays, ' j')} calendaires ${M.delayDays > 0 ? 'de retard' : 'd\'avance'}`}.`,
   `Aujourd'hui : reste à faire ${h(now.rest)} pour ${h(now.prevu)} prévus, soit ${n(Math.abs(M.ahead))} h ${M.ahead >= 0 ? 'd\'avance' : 'de retard'} sur le plan.`
 ];
 const caveats = M.ratios.map(r => r.observed ? `${r.phase} : ratio observé ${n(r.r)} h par point (${h(r.effort)} pour ${n(r.done)} points terminés)` : `${r.phase} : rien de terminé, ratio a priori ${n(r.r)} h par point`);
+const doing = plan.phases.flatMap(p => p.tasks).filter(t => t.started && !t.doneAt).map(t => t.id);
+if (doing.length) caveats.push(`règle 0/100 : ${doing.join(', ')} en cours compte dans l'effort mais pas dans le terminé, le ratio est pessimiste jusqu'à sa fin`);
 caveats.push(M.rateObserved ? `rythme observé ${h(M.rate)} d'effort par jour travaillé` : `rythme a priori ${h(M.rate)} d'effort par jour travaillé (aucune journée complète mesurée)`);
 
 // --- SVG ---------------------------------------------------------------------------------------------
@@ -53,7 +55,7 @@ g += `<line x1="${x(M.tn)}" x2="${x(M.tn)}" y1="${m.t}" y2="${y(0)}" stroke="${C
 for (const p of plan.phases) if (p.gate) g += vmark(Date.parse(p.gate + 'T23:00:00Z'), `jalon ${day(Date.parse(p.gate + 'T12:00:00Z'))} : ${p.gateLabel}`, 0);
 g += M.projEnd === M.plannedEnd ? vmark(M.plannedEnd, `fin prévue = fin projetée`, 1) : vmark(M.plannedEnd, `fin prévue`, 1) + vmark(M.projEnd, `fin projetée`, 2, C.etc);
 // curves
-let s = `<line x1="${m.l}" x2="${W - m.r}" y1="${y(M.bac)}" y2="${y(M.bac)}" stroke="${C.ink}" stroke-width="1" stroke-dasharray="1 2"/><text x="${m.l + 40}" y="${y(M.bac) - 6}" fill="${C.ink}" paint-order="stroke" stroke="#fff" stroke-width="3">référence (BAC) ${h(M.bac)}</text>`;
+let s = `<line x1="${m.l}" x2="${W - m.r}" y1="${y(M.bac)}" y2="${y(M.bac)}" stroke="${C.ink}" stroke-width="1" stroke-dasharray="1 2"/><text x="${m.l + 40}" y="${y(M.bac) - 6}" fill="${C.ink}" paint-order="stroke" stroke="#fff" stroke-width="3">référence (BAC, hypothèse) ${h(M.bac)}</text>`;
 s += `<path d="${path(M.planned, 'v')}" fill="none" stroke="${C.plan}" stroke-opacity=".35" stroke-width="7" stroke-linejoin="round"/>` + stroke(path(M.planned, 'v'), C.plan, '6 4', 1.5);
 const proj = M.projection;
 for (const [f, c] of [['rest', C.rest], ['cons', C.cons], ['etc', C.etc], ['eac', C.eac]]) {
@@ -61,7 +63,7 @@ for (const [f, c] of [['rest', C.rest], ['cons', C.cons], ['etc', C.etc], ['eac'
   s += stroke(path(M.real, f), c);
   s += M.real.map(p => `<circle cx="${x(p.t).toFixed(1)}" cy="${y(p[f]).toFixed(1)}" r="3" fill="${c}"><title>${when(p.t)} (${p.label}) : ${h(p[f])}</title></circle>`).join('');
 }
-const leg = [['Prévisionnel', C.plan, '6 4'], ['Reste à faire (ratio a priori)', C.rest, ''], ['Consommé', C.cons, ''], ['Reste réévalué', C.etc, ''], ['Estimation à terminaison', C.eac, ''], ['Projection', C.muted, '2 4']];
+const leg = [['Prévisionnel', C.plan, '6 4'], ['Reste à faire (a priori)', C.rest, ''], ['Consommé', C.cons, ''], ['Reste réévalué', C.etc, ''], ['Estimation à terminaison', C.eac, ''], ['Projection', C.muted, '2 4']];
 let lx = m.l, legend = '';
 for (const [name, c, dash] of leg) { legend += `<line x1="${lx}" x2="${lx + 20}" y1="${m.t - 34}" y2="${m.t - 34}" stroke="${c}" stroke-width="2"${dash ? ` stroke-dasharray="${dash}"` : ''}/><text x="${lx + 26}" y="${m.t - 30}" fill="${C.ink}">${name}</text>`; lx += 40 + name.length * 6.5; }
 const foot = lines.map((l, i) => `<text x="${m.l}" y="${y(0) + 46 + i * 18}" fill="${C.ink}">${l}</text>`).join('') + caveats.map((c, i) => `<text x="${m.l}" y="${y(0) + 46 + (3 + i) * 18 + 2}" fill="${C.muted}">${c}</text>`).join('');

@@ -1,8 +1,10 @@
 // Burndown model of the redesign, shared by burndown.mjs (repo SVG + suivi.md) and the online page (copied inline).
 // Everything is computed from plan.json; nothing is typed by hand.
-// Unit: hours of effort = main-session clock time (pauses removed) + the run time of every agent it launched.
+// Unit: hours of effort = the run time of every agent + main-session clock time outside pauses and outside agent runs
+// (while an agent runs, the main session mostly waits for it: counting both would count that time twice).
 // Size (points) only weights progress. BAC = size × baseline.hoursPerPoint.
 // Observed ratio = effort ÷ size done, per phase; a phase with nothing done keeps the baseline ratio.
+// 0/100 rule: a task counts as done only once finished, while its effort counts as soon as it is spent (pessimistic).
 function burndownModel(plan, nowMs) {
   const H = 3600000, B = plan.baseline;
   const r0 = B.hoursPerPoint, rate0 = B.effortHoursPerDay;
@@ -11,10 +13,13 @@ function burndownModel(plan, nowMs) {
   const total = tasks.reduce((s, t) => s + t.size, 0);
   const t0 = Date.parse(plan.clock.start);
   const tn = nowMs || Date.parse(plan.clock.asOf);
-  const pauses = (plan.clock.pauses || []).map(([a, b]) => [Date.parse(a), Date.parse(b)]);
   const overlap = (a, b, c, d) => Math.max(0, Math.min(b, d) - Math.max(a, c));
-  // main-session hours inside [a, b], pauses removed
-  const mainH = (a, b) => { b = Math.min(b, tn); a = Math.max(a, t0); if (b <= a) return 0; return (b - a - pauses.reduce((s, [c, d]) => s + overlap(a, b, c, d), 0)) / H; };
+  // intervals the main session does not count: pauses and agent runs, merged
+  const off = [...(plan.clock.pauses || []).map(([a, b]) => [Date.parse(a), Date.parse(b)]),
+    ...tasks.flatMap(k => (k.runs || []).map(r => [Date.parse(r.at), Date.parse(r.at) + r.sec * 1000]))]
+    .sort((p, q) => p[0] - q[0]).reduce((m, iv) => { const l = m[m.length - 1]; if (l && iv[0] <= l[1]) l[1] = Math.max(l[1], iv[1]); else m.push(iv.slice()); return m; }, []);
+  // main-session hours inside [a, b], outside pauses and agent runs
+  const mainH = (a, b) => { b = Math.min(b, tn); a = Math.max(a, t0); if (b <= a) return 0; return (b - a - off.reduce((s, [c, d]) => s + overlap(a, b, c, d), 0)) / H; };
   // a phase's main-session window: from its first task start until the next phase's first task start
   const firstStart = p => Math.min(...p.tasks.map(t => Date.parse(t.started || t.doneAt || '9999-12-31T00:00:00Z')));
   const win = phases.map((p, i) => [i === 0 ? t0 : firstStart(p), Infinity]);
@@ -30,22 +35,27 @@ function burndownModel(plan, nowMs) {
     return { cons, etc, rest, eac: cons + etc };
   };
 
-  // calendar: Paris days (CET, UTC+1 from December to March), worked = Monday–Friday not a holiday, or listed in workdays.extra
-  const dayStart = ms => { const d = new Date(ms + H); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - H; };
-  const isoDay = ms => new Date(ms + H).toISOString().slice(0, 10);
+  // calendar: days in Europe/Paris time (summer time included), worked = Monday–Friday not a holiday, or listed in workdays.extra
+  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+  const wall = ms => { const p = Object.fromEntries(fmt.formatToParts(ms).map(x => [x.type, x.value])); return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second); };
+  const isoDay = ms => new Date(wall(ms)).toISOString().slice(0, 10);
+  // Paris midnight of a calendar day: UTC midnight minus the Paris offset in force at that moment
+  const startOfIso = iso => { const u = Date.parse(iso + 'T00:00:00Z'), t = u - (wall(u) - u); return u - (wall(t) - t); };
+  const dayStart = ms => startOfIso(isoDay(ms));
+  const nextDay = ms => startOfIso(isoDay(dayStart(ms) + 30 * H));
   const holidays = new Set(plan.holidays || []), extra = new Set((plan.workdays && plan.workdays.extra) || []);
-  const worked = ms => { const iso = isoDay(ms), wd = new Date(ms + H).getUTCDay(); return extra.has(iso) || (wd !== 0 && wd !== 6 && !holidays.has(iso)); };
+  const worked = ms => { const iso = isoDay(ms), wd = new Date(iso + 'T12:00:00Z').getUTCDay(); return extra.has(iso) || (wd !== 0 && wd !== 6 && !holidays.has(iso)); };
   // lay hours per phase out from `from` at `rate` hours per worked day; a phase starts after the previous phase's gate day
   const schedule = (hours, from, rate, usedToday) => {
     const pts = [{ t: from, v: hours.reduce((s, h) => s + h, 0) }];
-    let left = pts[0].v, day = dayStart(from), cap = Math.max(0, Math.min(rate - (usedToday || 0), (day + 24 * H - from) / H)), p = 0, rem = hours.slice();
+    let left = pts[0].v, day = dayStart(from), cap = Math.max(0, Math.min(rate - (usedToday || 0), (nextDay(day) - from) / H)), p = 0, rem = hours.slice();
     for (let guard = 0; left > 1e-9 && guard < 2000; guard++) {
       while (p < rem.length && rem[p] <= 1e-9) p++;
       if (p >= rem.length) break;
-      const gate = p > 0 && phases[p - 1].gate ? Date.parse(phases[p - 1].gate + 'T00:00:00Z') - H + 24 * H : -Infinity;
-      if (!worked(day) || day < gate || cap <= 1e-9) { pts.push({ t: Math.max(day + 24 * H, from), v: left }); day += 24 * H; cap = rate; continue; }
+      const gate = p > 0 && phases[p - 1].gate ? nextDay(startOfIso(phases[p - 1].gate)) : -Infinity;
+      if (!worked(day) || day < gate || cap <= 1e-9) { pts.push({ t: Math.max(nextDay(day), from), v: left }); day = nextDay(day); cap = rate; continue; }
       const use = Math.min(cap, rem[p]); rem[p] -= use; left -= use; cap -= use;
-      if (cap <= 1e-9 || left <= 1e-9) { pts.push({ t: day + 24 * H, v: Math.max(0, left) }); if (left > 1e-9) { day += 24 * H; cap = rate; } }
+      if (cap <= 1e-9 || left <= 1e-9) { pts.push({ t: nextDay(day), v: Math.max(0, left) }); if (left > 1e-9) { day = nextDay(day); cap = rate; } }
     }
     // drop flat duplicates
     return pts.filter((q, i) => i === 0 || i === pts.length - 1 || !(pts[i - 1].v === q.v && pts[i + 1].v === q.v));
@@ -60,7 +70,7 @@ function burndownModel(plan, nowMs) {
   const now = real[real.length - 1];
   // effort rate: observed over the worked days already over, else the baseline rate
   const today = dayStart(tn);
-  let pastDays = 0; for (let d = dayStart(t0); d < today; d += 24 * H) if (worked(d)) pastDays++;
+  let pastDays = 0; for (let d = dayStart(t0); d < today; d = nextDay(d)) if (worked(d)) pastDays++;
   const spentToday = now.cons - state(today).cons;
   const rateObs = pastDays ? state(today).cons / pastDays : null;
   const rate = rateObs || rate0;
@@ -72,7 +82,7 @@ function burndownModel(plan, nowMs) {
   const fmtDay = ms => isoDay(ms);
   return {
     total, bac, r0, rate0, rate, rateObserved: !!rateObs, planned, plannedEnd, real, now, projection, projEnd, ratios,
-    ahead: now.prevu - now.rest, overrun: now.eac - bac, delayDays: Math.round((dayStart(projEnd) - dayStart(plannedEnd)) / (24 * H)),
+    ahead: now.prevu - now.rest, overrun: now.eac - bac, delayDays: Math.round((dayStart(projEnd - 1) - dayStart(plannedEnd - 1)) / (24 * H)), // calendar days
     plannedEndDay: fmtDay(plannedEnd - 1), projEndDay: fmtDay(projEnd - 1), t0, tn, H
   };
 }
