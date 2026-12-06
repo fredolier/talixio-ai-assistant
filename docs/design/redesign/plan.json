@@ -21,7 +21,7 @@
  },
  "clock": {
   "start": "2026-12-06T07:45:19Z",
-  "asOf": "2026-12-06T14:56:20Z",
+  "asOf": "2026-12-06T15:28:34Z",
   "pauses": [
    [
     "2026-12-06T08:52:53Z",
@@ -264,7 +264,16 @@
      "priority": "P2",
      "size": 2,
      "started": "2026-12-06T14:58:00Z",
-     "note": "vague parallèle D4 + D5 + D7 + D8, chacune dans son worktree, fusionnées par moi"
+     "note": "vague parallèle D4 + D5 + D7 + D8, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T14:58:00Z",
+       "sec": 1329.9,
+       "who": "palette ⌘K, menu « + Nouveau », tests"
+      }
+     ],
+     "doneAt": "2026-12-06T15:28:34Z",
+     "out": "1.76.0 (fusionnée)"
     },
     {
      "id": "D5",

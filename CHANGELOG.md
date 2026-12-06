@@ -3,6 +3,53 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.76.0 (2026-12-06)
+
+The ⌘K palette and the « + New » button of the new interface, behind the flag (redesign step D4,
+`docs/design/redesign/ux-architecture.md` §3.4, socle « side-actions »). Open the app with `?ui=next` to see them;
+without the flag nothing changes.
+
+- **What changed:**
+  - **« + New » and « Search ⌘K »** under the context at the top of the sidebar (`paletteNext()` in `app.js`): on the
+    icon rail they become square icon buttons with their names as tooltips; on a phone, where the sidebar is the bottom
+    bar, they are the first two entries of More. The shortcut shown is ⌘K on a Mac, Ctrl K elsewhere.
+  - **The palette**, opened by ⌘K / Ctrl+K anywhere (and closed by it), by the search trigger or by More → Search: a
+    modal `<dialog>` whose field is a combobox driving a listbox of options in labelled groups: *Go to* (the 14 views),
+    *Create*, *Conversations* (one per space, 5 until you type) and *Settings* (the 9 sections, 4 until you type).
+    Typing filters, case and accents ignored, and the English names match in French too; Up and Down move (wrapping),
+    Enter or a click opens, Escape closes, and the focus goes back to where it was. A centred panel on a screen, a
+    full-screen sheet with a Close button at 760 px and less; it does not open over another dialog.
+  - **The New menu** (new message, task, note, upload files, new contact, new space) holds the palette's create
+    actions. Each goes to its view and does what that view's own button does (`#board-new`, Files' « New note » and
+    upload, `#people-new`, the space editor): the forms save nothing without their own button; « New note », as in
+    Files, creates an empty note in */Notes* and opens it in the editor. Nothing deletes or sends anything.
+  - The palette is the app's own (`TalixioUI.command` in `ui.js`, about 120 lines), not Basecoat's `command.min.js`:
+    that script expects Basecoat's markup and stylesheet, which the app does not load (tech-components §4). Nothing was
+    vendored; nothing is loaded from outside the server.
+  - All the styles in one section at the end of `app.css` (`ui-next: palette (D4)`), every rule under `.ui-next`, on
+    the tokens; the palette's own sizes `--w-command`, `--h-command-input`, `--h-command-list`, `--command-top` and
+    `--h-kbd` are defined there.
+  - Strings in French: « Nouveau message », « Rechercher partout », « Rechercher ou aller à… », « Aucun résultat »,
+    « Aller à », « Conversations », « Pilotage ».
+  - FAQ, both languages: *The new interface, in preview* gains *Search everywhere (⌘K) and « + New »*.
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_palette.php` (new): the section is there once, after D3's; every selector needs `.ui-next` and the
+    New menu's places outrank the generic menu rules; no colour, size or duration written out, the scale for type,
+    radii, gaps and spacing; its tokens defined there and new; the full-screen sheet at 760 px; `ui.js` offers a
+    combobox driving a listbox; no third-party script and no outside address; nothing in `app.html`; the block in
+    `app.js` started only under the flag, with its shortcut; every label it passes to `t()` in `fr.js`.
+  - `tests/browser/palette.mjs` (new, run after the flows): without the flag ⌘K / Ctrl+K open nothing and none of the
+    new elements is in the page; under the flag at 1440 and 390 px, the triggers' place and names, ⌘K opening a modal
+    dialog with the focus in its field, the combobox / listbox / option roles, groups and one active option, every view,
+    the create actions, conversations and settings listed, the centred panel or the full-screen sheet, filtering (case
+    and accents, the shown and the English name, the empty state), Up and Down with wrapping, Enter going to the view
+    and the focus going back, a click on a conversation, Escape and ⌘K closing, the phone's Close button, the New menu
+    inside the window with arrows and Escape, each New action opening its form, view or file picker, « new task » +
+    Enter in the palette, nothing over another dialog, nothing loaded from outside.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): search results in the palette (messages, files, tasks,
+  contacts), the `/` shortcut, the assistants and the setting-like actions, the magnifier and « + » in a phone's top
+  bar, conversations by last activity, the field's focus ring, the inspector.
+
 ## 1.75.0 (2026-12-06)
 
 The new interface's shell, behind the flag (redesign step D3, `docs/design/redesign/maquettes/socle/`). Open the app
