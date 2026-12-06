@@ -21,7 +21,7 @@ const signed = (v, unit) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${n(Math.abs(v))
 
 // the three readings the chart must give in ten seconds
 const lines = [
-  `Effort : estimation à terminaison ${h(now.eac)} pour une référence de ${h(M.bac)} (hypothèse à valider), soit ${signed(M.overrun, ' h')} (${M.overrun > 0 ? 'dépassement' : M.overrun < 0 ? 'économie' : 'à l\'équilibre'}).`,
+  `Effort : estimation à terminaison ${h(now.eac)} pour une référence de ${h(M.bac)} (hypothèse de départ validée), soit ${signed(M.overrun, ' h')} (${M.overrun > 0 ? 'dépassement' : M.overrun < 0 ? 'économie' : 'à l\'équilibre'}).`,
   `Délai : fin projetée le ${endDay(M.projEnd)}, fin prévue le ${endDay(M.plannedEnd)}, soit ${M.delayDays === 0 ? 'à l\'heure' : `${signed(M.delayDays, ' j')} calendaires ${M.delayDays > 0 ? 'de retard' : 'd\'avance'}`}.`,
   `Scénario : si les phases non mesurées suivent le ratio observé (${n(M.scenario.r)} h par point), estimation à terminaison ${h(M.scenario.eac)}, fin le ${endDay(M.scenario.end)}`,
   `Aujourd'hui : reste à faire ${h(now.rest)} pour ${h(now.prevu)} prévus, soit ${n(Math.abs(M.ahead))} h ${M.ahead >= 0 ? 'd\'avance' : 'de retard'} sur le plan.`
@@ -57,7 +57,7 @@ g += `<line x1="${x(M.tn)}" x2="${x(M.tn)}" y1="${m.t}" y2="${y(0)}" stroke="${C
 for (const p of plan.phases) if (p.gate) g += vmark(Date.parse(p.gate + 'T23:00:00Z'), `jalon ${day(Date.parse(p.gate + 'T12:00:00Z'))} : ${p.gateLabel}`, 0);
 g += M.projEnd === M.plannedEnd ? vmark(M.plannedEnd, `fin prévue = fin projetée`, 1) : vmark(M.plannedEnd, `fin prévue`, 1) + vmark(M.projEnd, `fin projetée`, 2, C.etc);
 // curves
-let s = `<line x1="${m.l}" x2="${W - m.r}" y1="${y(M.bac)}" y2="${y(M.bac)}" stroke="${C.ink}" stroke-width="1" stroke-dasharray="1 2"/><text x="${m.l + 40}" y="${y(M.bac) - 6}" fill="${C.ink}" paint-order="stroke" stroke="#fff" stroke-width="3">référence (BAC, hypothèse) ${h(M.bac)}</text>`;
+let s = `<line x1="${m.l}" x2="${W - m.r}" y1="${y(M.bac)}" y2="${y(M.bac)}" stroke="${C.ink}" stroke-width="1" stroke-dasharray="1 2"/><text x="${m.l + 40}" y="${y(M.bac) - 6}" fill="${C.ink}" paint-order="stroke" stroke="#fff" stroke-width="3">référence (BAC, hypothèse validée) ${h(M.bac)}</text>`;
 s += `<path d="${path(M.planned, 'v')}" fill="none" stroke="${C.plan}" stroke-opacity=".35" stroke-width="7" stroke-linejoin="round"/>` + stroke(path(M.planned, 'v'), C.plan, '6 4', 1.5);
 const proj = M.projection;
 for (const [f, c] of [['rest', C.rest], ['cons', C.cons], ['etc', C.etc], ['eac', C.eac]]) {

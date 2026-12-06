@@ -10,7 +10,7 @@
 function burndownModel(plan, nowMs) {
   const H = 3600000, B = plan.baseline;
   const r0 = B.hoursPerPoint, rate0 = B.effortHoursPerDay;
-  const phases = plan.phases.map((p, i) => ({ i, name: p.name, gate: p.gate || null, tasks: p.tasks }));
+  const phases = plan.phases.map((p, i) => ({ i, name: p.name, gate: p.gate || null, gatePassed: p.gatePassed || null, tasks: p.tasks }));
   const tasks = phases.flatMap(p => p.tasks.map(t => Object.assign({ phase: p.i }, t)));
   const total = tasks.reduce((s, t) => s + t.size, 0);
   const t0 = Date.parse(plan.clock.start);
@@ -53,13 +53,14 @@ function burndownModel(plan, nowMs) {
   const holidays = new Set(plan.holidays || []), extra = new Set((plan.workdays && plan.workdays.extra) || []);
   const worked = ms => { const iso = isoDay(ms), wd = new Date(iso + 'T12:00:00Z').getUTCDay(); return extra.has(iso) || (wd !== 0 && wd !== 6 && !holidays.has(iso)); };
   // lay hours per phase out from `from` at `rate` hours per worked day; a phase starts after the previous phase's gate day
-  const schedule = (hours, from, rate, usedToday) => {
+  // actual: use the day the gate was really passed (projection), else the planned gate day (plan)
+  const schedule = (hours, from, rate, usedToday, actual) => {
     const pts = [{ t: from, v: hours.reduce((s, h) => s + h, 0) }];
     let left = pts[0].v, day = dayStart(from), cap = Math.max(0, Math.min(rate - (usedToday || 0), (nextDay(day) - from) / H)), p = 0, rem = hours.slice();
     for (let guard = 0; left > 1e-9 && guard < 2000; guard++) {
       while (p < rem.length && rem[p] <= 1e-9) p++;
       if (p >= rem.length) break;
-      const gate = p > 0 && phases[p - 1].gate ? nextDay(startOfIso(phases[p - 1].gate)) : -Infinity;
+      const g = p > 0 ? ((actual && phases[p - 1].gatePassed) || phases[p - 1].gate) : null, gate = g ? (actual && g === phases[p - 1].gatePassed ? startOfIso(g) : nextDay(startOfIso(g))) : -Infinity;
       if (!worked(day) || day < gate || cap <= 1e-9) { pts.push({ t: Math.max(nextDay(day), from), v: left }); day = nextDay(day); cap = rate; continue; }
       const use = Math.min(cap, rem[p]); rem[p] -= use; left -= use; cap -= use;
       if (cap <= 1e-9 || left <= 1e-9) { pts.push({ t: nextDay(day), v: Math.max(0, left) }); if (left > 1e-9) { day = nextDay(day); cap = rate; } }
@@ -82,12 +83,12 @@ function burndownModel(plan, nowMs) {
   const rateObs = pastDays ? state(today).cons / pastDays : null;
   const rate = rateObs || rate0;
   // today keeps only what is not yet spent of its capacity
-  const proj = schedule(phases.map(p => (sizeP(p) - doneP(p, tn)) * ratioP(p, tn).r), tn, rate, spentToday);
+  const proj = schedule(phases.map(p => (sizeP(p) - doneP(p, tn)) * ratioP(p, tn).r), tn, rate, spentToday, true);
   const projEnd = proj[proj.length - 1].t;
   // scenario: the phases with nothing done follow the ratio of the latest measured phase instead of the baseline
   const lastObs = phases.map(p => ratioP(p, tn)).filter(q => q.observed).pop();
   const rScen = lastObs ? lastObs.r : r0;
-  const projS = schedule(phases.map(p => { const q = ratioP(p, tn); return (sizeP(p) - doneP(p, tn)) * (q.observed ? q.r : rScen); }), tn, rate, spentToday);
+  const projS = schedule(phases.map(p => { const q = ratioP(p, tn); return (sizeP(p) - doneP(p, tn)) * (q.observed ? q.r : rScen); }), tn, rate, spentToday, true);
   const scenario = { r: rScen, etc: projS[0].v, eac: now.cons + projS[0].v, end: projS[projS.length - 1].t, pts: projS.map(q => ({ t: q.t, etc: q.v })) };
   scenario.endDay = isoDay(scenario.end - 1);
   const projection = proj.map(q => ({ kind: 'projection', t: q.t, etc: q.v, cons: now.cons + now.etc - q.v, eac: now.eac }));
