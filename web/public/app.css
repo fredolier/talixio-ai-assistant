@@ -2163,3 +2163,105 @@ table.mb-table{border-collapse:collapse;width:100%;font-size:var(--fs-2);min-wid
 .field table.routes thead th { font-size: var(--fs-2); color: var(--muted); text-transform: none; letter-spacing: 0; vertical-align: bottom; max-width: 7em; }
 .field table.routes tbody th { text-align: left; text-transform: none; letter-spacing: 0; font-size: var(--fs-3); color: var(--ink); }
 .field table.routes thead th { padding: var(--sp-1) var(--sp-2); }
+
+/* ===================================================================================================================
+   1.73.0: the new interface, in preview (redesign D1: docs/design/redesign/tech-components.md §4-5).
+   ?ui=next puts the class ui-next on <html> (app.js, at its top); ?ui=old takes it off. Every rule below needs that
+   class: without it nothing here matches, and the @font-face files are never fetched.
+   - Tokens: shadcn/ui's names, the values of docs/design/redesign/maquettes/socle/tokens.css (the owner's choices: a
+     teal primary button, control borders at 3:1 with --input, the teal « T. » tile). Light, dark (data-theme=dark or
+     the system's), and the space colour (--tint) as the brand.
+   - Two of shadcn's names are taken in this file: --accent (here: the app's colour) and --muted (here: secondary text),
+     read by ~400 old rules. While both interfaces live side by side, shadcn's hover grey is --sc-accent and its calm
+     surface --sc-muted; they take the plain names when the old rules go (docs/ROADMAP.md, Interface redesign).
+   - The sizes stay this file's one scale (--fs-*, --sp-*, --r*, --h-btn*, assess_f.php): nothing here redefines it. The
+     socle's type steps (12/13/14/16/20/24/32 px) differ from ours: kept as they are, for D2 to settle.
+   - The old tokens are fed from the new ones, so today's pages sit on the new palette and font until each is restyled.
+   =================================================================================================================== */
+@font-face{font-family:"Geist";src:url("../../vendor/geist-5.3.0/geist-latin-wght-normal.woff2") format("woff2-variations"),url("../../vendor/geist-5.3.0/geist-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url("../../vendor/geist-5.3.0/geist-mono-latin-wght-normal.woff2") format("woff2-variations"),url("../../vendor/geist-5.3.0/geist-mono-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+:root.ui-next{
+  color-scheme:light;
+  --font-sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --background:#ffffff; --foreground:#09090b; --card:#ffffff; --card-foreground:#09090b; --popover:#ffffff; --popover-foreground:#09090b;
+  --secondary:#f4f4f5; --secondary-foreground:#18181b; --sc-muted:#f4f4f5; --muted-foreground:#63636b; --sc-accent:#f4f4f5; --accent-foreground:#09090b;
+  --brand:#0f766e; --brand-foreground:#ffffff; --brand-soft:#effcf9; --brand-border:#99e0d5;
+  --primary:var(--brand); --primary-hover:#115e59; --primary-foreground:var(--brand-foreground);
+  --destructive:#c42b2b; --destructive-hover:#a32121; --destructive-foreground:#ffffff;
+  --border:#e4e4e7; --border-strong:#d4d4d8; --input:#85858d; --input-bg:#ffffff; --ring:var(--brand);
+  --status-running:var(--brand); --status-running-bg:#effcf9; --status-waiting:#995400; --status-waiting-bg:#fff7e8;
+  --status-done:#137a47; --status-done-bg:#ecf7f0; --status-failed:#c42b2b; --status-failed-bg:#fdf0f0; --status-idle:#63636b; --status-idle-bg:#f4f4f5;
+  --warning:var(--status-waiting); --success:var(--status-done);
+  --sidebar:#fafafa; --sidebar-foreground:#3f3f46; --sidebar-accent:#efeff1; --sidebar-accent-foreground:#09090b; --sidebar-border:#e4e4e7; --sidebar-ring:var(--ring);
+  --logo-tile:#0f766e; --logo-glyph:#ffffff; --logo-dot:#99f6e4; --logo-ring:transparent;
+  --ft-pdf:#b42318; --ft-doc:#2f54b5; --ft-xls:#18794e; --ft-md:#52525b; --ft-img:#7a4bc2;
+  --overlay:rgb(9 9 11 / 0.45);
+  --shadow-xs:0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm:0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.06);
+  --shadow-md:0 4px 12px -2px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  --shadow-lg:0 12px 32px -8px rgb(0 0 0 / 0.16), 0 4px 8px -4px rgb(0 0 0 / 0.06);
+  --shadow-xl:0 24px 64px -12px rgb(0 0 0 / 0.28), 0 0 0 1px rgb(0 0 0 / 0.04);
+}
+/* dark, chosen in Settings; the same values again for the system's dark below (tests/more/ui_next.php keeps them equal) */
+:root.ui-next[data-theme=dark]{
+  color-scheme:dark;
+  --background:#0a0a0b; --foreground:#fafafa; --card:#111113; --card-foreground:#fafafa; --popover:#161618; --popover-foreground:#fafafa;
+  --secondary:#1f1f23; --secondary-foreground:#fafafa; --sc-muted:#1b1b1e; --muted-foreground:#a1a1aa; --sc-accent:#1f1f23; --accent-foreground:#fafafa;
+  --brand:#2dd4bf; --brand-foreground:#042f2e; --brand-soft:#0d2a27; --brand-border:#1f5f58; --primary-hover:#5eead4;
+  --destructive:#ff7a7a; --destructive-hover:#ff9b9b; --destructive-foreground:#1a0606;
+  --border:#27272a; --border-strong:#3a3a40; --input:#6b6b74; --input-bg:#0e0e10;
+  --status-waiting:#f5b544; --status-waiting-bg:#2a2010; --status-done:#4ed08e; --status-done-bg:#10261b;
+  --status-failed:#ff7a7a; --status-failed-bg:#2d1515; --status-idle:#a1a1aa; --status-idle-bg:#1b1b1e; --status-running-bg:#0d2a27;
+  --sidebar:#0f0f11; --sidebar-foreground:#c4c4cc; --sidebar-accent:#1c1c1f; --sidebar-accent-foreground:#fafafa; --sidebar-border:#1f1f23;
+  --logo-ring:#3f3f46;
+  --ft-pdf:#c0392b; --ft-doc:#3b62c4; --ft-xls:#1d7f52; --ft-md:#52525b; --ft-img:#7d4fc4;
+  --overlay:rgb(0 0 0 / 0.6);
+  --shadow-xs:0 1px 2px 0 rgb(0 0 0 / 0.5);
+  --shadow-sm:0 1px 3px 0 rgb(0 0 0 / 0.5), inset 0 1px 0 0 rgb(255 255 255 / 0.03);
+  --shadow-md:0 4px 12px -2px rgb(0 0 0 / 0.6), inset 0 1px 0 0 rgb(255 255 255 / 0.04);
+  --shadow-lg:0 12px 32px -8px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-xl:0 24px 64px -12px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+@media (prefers-color-scheme:dark){:root.ui-next:not([data-theme=light]){
+  color-scheme:dark;
+  --background:#0a0a0b; --foreground:#fafafa; --card:#111113; --card-foreground:#fafafa; --popover:#161618; --popover-foreground:#fafafa;
+  --secondary:#1f1f23; --secondary-foreground:#fafafa; --sc-muted:#1b1b1e; --muted-foreground:#a1a1aa; --sc-accent:#1f1f23; --accent-foreground:#fafafa;
+  --brand:#2dd4bf; --brand-foreground:#042f2e; --brand-soft:#0d2a27; --brand-border:#1f5f58; --primary-hover:#5eead4;
+  --destructive:#ff7a7a; --destructive-hover:#ff9b9b; --destructive-foreground:#1a0606;
+  --border:#27272a; --border-strong:#3a3a40; --input:#6b6b74; --input-bg:#0e0e10;
+  --status-waiting:#f5b544; --status-waiting-bg:#2a2010; --status-done:#4ed08e; --status-done-bg:#10261b;
+  --status-failed:#ff7a7a; --status-failed-bg:#2d1515; --status-idle:#a1a1aa; --status-idle-bg:#1b1b1e; --status-running-bg:#0d2a27;
+  --sidebar:#0f0f11; --sidebar-foreground:#c4c4cc; --sidebar-accent:#1c1c1f; --sidebar-accent-foreground:#fafafa; --sidebar-border:#1f1f23;
+  --logo-ring:#3f3f46;
+  --ft-pdf:#c0392b; --ft-doc:#3b62c4; --ft-xls:#1d7f52; --ft-md:#52525b; --ft-img:#7d4fc4;
+  --overlay:rgb(0 0 0 / 0.6);
+  --shadow-xs:0 1px 2px 0 rgb(0 0 0 / 0.5);
+  --shadow-sm:0 1px 3px 0 rgb(0 0 0 / 0.5), inset 0 1px 0 0 rgb(255 255 255 / 0.03);
+  --shadow-md:0 4px 12px -2px rgb(0 0 0 / 0.6), inset 0 1px 0 0 rgb(255 255 255 / 0.04);
+  --shadow-lg:0 12px 32px -8px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-xl:0 24px 64px -12px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(255 255 255 / 0.08);
+}}
+/* a space's colour (or the one chosen in Settings) is the brand, so the primary button, links and focus ring; lightened
+   in dark as the old --accent is. The logo keeps its own teal. */
+:root.ui-next.tinted{--brand:var(--tint); --brand-foreground:#ffffff; --brand-soft:color-mix(in srgb,var(--tint) 10%,var(--background)); --brand-border:color-mix(in srgb,var(--tint) 40%,var(--background)); --primary-hover:color-mix(in srgb,var(--tint) 82%,#000); --status-running-bg:var(--brand-soft)}
+:root.ui-next.tinted[data-theme=dark]{--brand:color-mix(in srgb,var(--tint) 62%,#fff); --brand-foreground:#0b1210; --brand-soft:color-mix(in srgb,var(--tint) 22%,var(--background)); --brand-border:color-mix(in srgb,var(--tint) 45%,var(--background)); --primary-hover:color-mix(in srgb,var(--tint) 45%,#fff); --status-running-bg:var(--brand-soft)}
+@media (prefers-color-scheme:dark){:root.ui-next.tinted:not([data-theme=light]){--brand:color-mix(in srgb,var(--tint) 62%,#fff); --brand-foreground:#0b1210; --brand-soft:color-mix(in srgb,var(--tint) 22%,var(--background)); --brand-border:color-mix(in srgb,var(--tint) 45%,var(--background)); --primary-hover:color-mix(in srgb,var(--tint) 45%,#fff); --status-running-bg:var(--brand-soft)}}
+/* the old tokens, fed from the new ones (the class twice: it must win over :root.tinted[data-theme=dark] above) */
+:root.ui-next.ui-next{--bg:var(--background); --surface:var(--card); --sunk:var(--sc-muted); --ink:var(--foreground); --muted:var(--muted-foreground); --line:var(--border);
+  --accent:var(--brand); --accent-ink:var(--brand-foreground); --accent-soft:var(--brand-soft); --danger:var(--destructive); --warn:var(--warning);
+  --sans:var(--font-sans); --serif:var(--font-sans); --mono:var(--font-mono)}
+/* focus: one ring, everywhere */
+.ui-next :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+/* icons from the sprite (icons.js): icon('name') in app.js */
+.ui-next svg.i{width:16px;height:16px;flex:none;stroke-width:2;vertical-align:-3px}
+.ui-next svg.i.i-sm{width:14px;height:14px}
+.ui-next svg.i.i-lg{width:20px;height:20px}
+/* toasts (ui.js: TalixioUI.toast), in a corner, above the page; the old single #toast keeps its own place */
+.ui-next .toaster{position:fixed;right:var(--sp-4);bottom:calc(var(--sp-4) + env(safe-area-inset-bottom,0px));z-index:30;display:flex;flex-direction:column;gap:var(--sp-2);width:min(380px,calc(100% - 32px))}
+.ui-next .toaster .toast{position:static;transform:none;max-width:none;display:flex;gap:var(--sp-3);align-items:flex-start;background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow-lg);padding:var(--sp-3) var(--sp-4);font-size:var(--fs-3)}
+.ui-next .toaster .toast.success svg.i{color:var(--success)}
+.ui-next .toaster .toast.error{border-color:var(--destructive)}
+.ui-next .toaster .toast.error svg.i{color:var(--destructive)}
+.ui-next .toaster .toast-body{flex:1;min-width:0}
+.ui-next .toaster .toast-title{font-weight:600}

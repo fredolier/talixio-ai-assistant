@@ -2,6 +2,22 @@
 // The app can live under a prefix (assistant.example.com/fred/): the server sets <base>, every address here is relative.
 const BASE = new URL(document.baseURI).pathname.replace(/\/$/, ''); // '' at the root, '/fred' under a prefix
 const LSK = BASE ? BASE.slice(1) + ':' : ''; // this browser's preferences, kept apart per instance
+// 1.73.0: the new interface, in preview (docs/design/redesign/tech-components.md §5). ?ui=next turns it on and ?ui=old off,
+// remembered for this browser and this instance; it puts the class ui-next on <html>, which every new rule of app.css needs,
+// and loads the icons and ui.js (same server, same version as this file). Without it nothing changes.
+const UI_NEXT = (() => {
+  const want = new URLSearchParams(location.search).get('ui');
+  try {
+    if (want === 'next') localStorage.setItem(LSK + 'talixio.ui', 'next'); else if (want === 'old') localStorage.removeItem(LSK + 'talixio.ui');
+    return localStorage.getItem(LSK + 'talixio.ui') === 'next';
+  } catch { return want === 'next'; } // no storage (a private window on some browsers): this visit only
+})();
+if (UI_NEXT) { document.documentElement.classList.add('ui-next'); const here = document.currentScript?.src || location.href;
+  for (const f of ['icons.js', 'ui.js']) document.head.appendChild(Object.assign(document.createElement('script'), { src: new URL(f, here).href })); }
+/** 'next' or 'old': which interface this page shows (the tests read it). */
+function uiMode() { return document.documentElement.classList.contains('ui-next') ? 'next' : 'old'; }
+/** A Lucide icon from the sprite icons.js puts in the page (new interface only): icon('inbox'), icon('x', 'i-sm'). */
+function icon(name, cls = '') { return `<svg class="i${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#i-${name}"/></svg>`; }
 const nf = new Intl.NumberFormat(LOCALE);
 const $ = s => document.querySelector(s);
 const state = { lastId: 0, status: null, memFile: 'USER.md', memFiles: {}, sending: false, pollTimer: null };

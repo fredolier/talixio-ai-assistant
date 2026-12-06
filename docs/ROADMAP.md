@@ -117,6 +117,33 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - the Library toolbar, the navigation and the Settings header;
   - less wasted space.
 
+### Interface redesign (`docs/design/redesign/`: `tech-components.md`, `maquettes/socle/`)
+- Done 1.73.0 (D1, foundations): the `?ui=next` / `?ui=old` flag (class `ui-next` on `<html>`, kept per browser and
+  instance); the socle's tokens under `:root.ui-next` in shadcn's names, light, dark and space colour, the old tokens
+  fed from them under the flag; Geist 5.3.0 and Geist Mono self-hosted (`vendor/geist-5.3.0/`); the Lucide subset
+  (`icons.js`, 110 icons, lucide-static 1.88.0, its generator in `web/vendor-src/lucide/`) and `icon()`; `ui.js`
+  (arrows in menus, tabs and lists, Tab kept in a dialog, toasts, `commandfor` fallback); both in the service worker;
+  the teal « T. » app icons, favicon and badge for everyone (E7). Tests: `tests/more/ui_next.php`,
+  `tests/more/vendoring.php`, a second `?ui=next` pass in `tests/browser/design.mjs`.
+- Left from D1, for D2 (components) unless said:
+  - **Type scale:** the socle has 7 steps (12/13/14/16/20/24/32 px), the app 5 (`--fs-1…5` = 11.5/13.3/14.7/16/23.2 px).
+    The app's scale was kept; D2 decides (it changes `assess_f.php`, a decision, not an override). Same for the
+    socle's other sizes not brought over: `--sp-half`, `--sp-8…16`, `--h-btn-lg` (44), `--h-input`, `--h-nav`,
+    `--lh-*`, `--icon*`, layout widths.
+  - **Two names taken:** shadcn's `--accent` (hover grey) and `--muted` (calm surface) are `--sc-accent` and `--sc-muted`
+    while ~400 old rules read `--accent` (the app's colour) and `--muted` (secondary text); renamed at the switch-over.
+  - The socle's `--space-1…6` colours were not brought over: spaces keep the colours the person chose.
+  - A space colour as the brand: white text on it is not checked at 4.5:1 (as for the old `--accent-ink`).
+  - The in-app logo (`.mark`, drawn in CSS) is still the old one in both interfaces: with the shell (D3/D13).
+  - A Settings → Appearance toggle « New interface (preview) » (tech-components §5): only the address flag for now.
+  - The browser flows (`flows.mjs`) run in the old interface only; a harness variable to run them under the flag too
+    (tech-components §6) once pages change.
+  - Contrast (4.5:1 text, 3:1 controls) checked in the browser in both themes, and menus and tabs with the keyboard,
+    once components are restyled (D2).
+  - Basecoat's combobox and command scripts, vendored à la carte, with the palette (later D-steps).
+  - `vendor/qrcode.js` has no version in its name (it is qrcode-generator 1.4.4): renaming it touches the admin page's
+    route (`src/AdminWeb.php`); `tests/more/vendoring.php` lists it as the one exception.
+
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.
 - 7.5: reproducible images, with pinned versions and checksums, and optional build failures made visible.

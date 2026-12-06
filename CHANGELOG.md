@@ -3,6 +3,53 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.73.0 (2026-12-06)
+
+The new interface's foundations, behind a flag (redesign step D1, `docs/design/redesign/tech-components.md` §4-6). Open
+the app with `?ui=next` to try it, `?ui=old` to leave it; without the flag nothing changes, except the app icon.
+
+- **What changed:**
+  - **The flag:** read at the top of `app.js` (no inline script: the page's CSP is `script-src 'self'`), kept in this
+    browser for this instance (`<prefix>talixio.ui`), and shown as the class `ui-next` on `<html>`. `uiMode()` says which
+    interface the page shows.
+  - **Tokens:** shadcn/ui's names (`--background`, `--foreground`, `--card`, `--popover`, `--primary`, `--secondary`,
+    `--muted-foreground`, `--border`, `--input`, `--ring`, `--brand`, `--destructive`, `--success`, `--warning`, the
+    sidebar, status and logo colours, shadows) with the socle's values (`docs/design/redesign/maquettes/socle/tokens.css`):
+    teal primary button, control borders at 3:1 (`--input`), in light, dark (Settings or the system) and with a space's
+    colour as the brand. All under `:root.ui-next` in `app.css`. shadcn's `--accent` (hover grey) and `--muted` (calm
+    surface) are `--sc-accent` and `--sc-muted` for now: the app's `--accent` and `--muted` mean something else in ~400
+    rules. Under the flag the old tokens are fed from the new ones, so today's pages show the new palette and font.
+  - **The scale is unchanged:** `--fs-*`, `--sp-*`, `--r*`, `--h-btn*` stay the only sizes. The socle's type steps
+    (12/13/14/16/20/24/32 px) differ from the app's five: not changed here, left to D2 (`docs/ROADMAP.md`).
+  - **Geist** and Geist Mono (`@fontsource-variable` 5.3.0, OFL), self-hosted in `web/public/vendor/geist-5.3.0/` with
+    their licences, used only under `.ui-next`.
+  - **Icons:** `web/public/icons.js`, the socle's Lucide subset (110 icons and the logo, lucide-static 1.88.0, ISC
+    licence in `vendor/lucide-1.88.0/`), made by `web/vendor-src/lucide/build-icons.mjs`; `icon('name')` in `app.js`.
+  - **`web/public/ui.js`** (98 lines, no dependency): arrow keys, Home and End in menus, tab lists and list boxes; Tab
+    kept inside an open dialog; `TalixioUI.toast()`; a fallback for `command`/`commandfor` buttons. `app.js` loads it
+    and `icons.js` only under the flag, from the same versioned address as itself (`v/<version>/`).
+  - **Offline:** the service worker caches `ui.js`, `icons.js` and the two fonts.
+  - **App icon (for everyone):** the owner's validated « T. » on a teal square (step E7) is now the favicon, the
+    installed app's icons (any and maskable), the Apple touch icon and the notification badge; the manifest's theme
+    colour is its teal (`#0f766e`). The logo drawn inside the app is unchanged until the shell is redone.
+  - `vendor/milkdown-7.22.3.LICENSE.txt`: Milkdown's MIT licence, next to the files it covers.
+  - FAQ, both languages: *The new interface, in preview* (new).
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_next.php` (new): the tokens under `:root.ui-next` in light, both darks (kept equal) and with a space
+    colour, equal to the socle's values; no rule under `.ui-next` redefines the scale; Geist named only under the flag;
+    the font files where `app.css` asks for them; the flag at the top of `app.js`, after `LSK`; `icon()`; `ui.js` and
+    `icons.js` parse and are not in the page; the service worker's list; and, through the web server, `v/<version>/ui.js`,
+    `v/<version>/icons.js` and both fonts served with their types.
+  - `tests/more/vendoring.php` (new): every file and folder of `web/public/vendor/` has its version in its name and its
+    licence beside it (one listed exception, `qrcode.js`); no outside address in `app.css`, `ui.js`, `icons.js`, and
+    nothing loaded from outside by `app.html`.
+  - `tests/browser/design.mjs`: without the flag nothing new is there; `?ui=next` sets the class, loads the two
+    scripts and Geist, and is remembered; `icon()` draws a 16 px icon; the 14 views measured again under the flag (every
+    button `--h-btn` or `--h-btn-sm`); a button reached with Tab has a 2 px ring in `--ring`; no request leaves the
+    server; `?ui=old` turns it off for good.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): the type scale, the two renamed tokens, a Settings
+  toggle, the flows under the flag, contrast and keyboard checks once components are restyled, `qrcode.js`'s name.
+
 ## 1.72.26 (2026-12-04)
 
 The admin page's sandbox check was wrong, not the sandbox. On the Debian 13 server, the owner ran it by hand and got

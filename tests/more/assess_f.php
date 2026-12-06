@@ -5,7 +5,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/../helpers.php';
 
 $root = dirname(__DIR__, 2);
-$css = (string)file_get_contents("$root/web/public/app.css");
+// 1.73.0: every style sheet of the app, not only app.css (the redesign keeps its CSS in app.css, but a new sheet is read too)
+$sheets = glob("$root/web/public/*.css") ?: [];
+$css = implode("\n", array_map(fn($f) => (string)file_get_contents($f), $sheets));
+check('assess Q8: the app\'s style sheets are read (app.css among them)', in_array("$root/web/public/app.css", $sheets, true), json_encode($sheets));
 $html = (string)file_get_contents("$root/web/public/app.html");
 $js = (string)file_get_contents("$root/web/public/app.js");
 $noComments = preg_replace('~/\*.*?\*/~s', '', $css);
