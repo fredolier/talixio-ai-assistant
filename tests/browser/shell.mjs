@@ -36,7 +36,7 @@ export default async ({ page, base, check }) => {
   }
 
   // ---- under the flag, at the three widths of the socle (docs/design/redesign/maquettes/socle/README.md) ----
-  const views = ['chat', 'notifications', 'board', 'library', 'tasks', 'mail', 'people', 'apps', 'memory', 'settings', 'activity', 'privacy', 'pilotage'];
+  const views = ['inbox', 'chat', 'notifications', 'board', 'library', 'tasks', 'mail', 'people', 'apps', 'memory', 'settings', 'activity', 'privacy', 'pilotage'];
   for (const w of [1440, 1024, 390]) {
     await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
     await page.goto(`${base}/?ui=next&w=${w}#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
@@ -60,7 +60,8 @@ export default async ({ page, base, check }) => {
       check('shell next 1024: icons only, 64 px, no group label, each entry named for screen readers and tooltips',
         shape.rail === 64 && shape.labels === 0 && shape.textShown === 0 && shape.named === shape.entries.length && views.every(v => shape.entries.includes(v)) && !shape.more, JSON.stringify(shape));
     } else {
-      check('shell next 390: a bottom bar of five: Chat, Tasks, Notifications, Files, More', JSON.stringify(shape.entries.slice().sort()) === JSON.stringify(['board', 'chat', 'library', 'notifications']) && shape.more
+      // D6: To handle takes Notifications' place in the bar (ux-architecture.md §3.5); Notifications is in More
+      check('shell next 390: a bottom bar of five: Chat, Tasks, To handle, Files, More', JSON.stringify(shape.entries.slice().sort()) === JSON.stringify(['board', 'chat', 'inbox', 'library']) && shape.more
         && shape.textShown === 4, JSON.stringify(shape));
       const bar = await page.evaluate(() => {
         const items = [...document.querySelectorAll('.rail a[data-view], #more-btn')].filter(a => !a.closest('#more-sheet') && a.getClientRects().length);
@@ -70,7 +71,7 @@ export default async ({ page, base, check }) => {
           order: items.slice().sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(a => a.dataset.view || a.id) };
       });
       check('shell next 390: the five sit in one row at the bottom, in that order, each 40 px or more (U28)',
-        bar.n === 5 && bar.small.length === 0 && bar.row === 1 && bar.bottom === bar.h && JSON.stringify(bar.order) === JSON.stringify(['chat', 'board', 'notifications', 'library', 'more-btn']), JSON.stringify(bar));
+        bar.n === 5 && bar.small.length === 0 && bar.row === 1 && bar.bottom === bar.h && JSON.stringify(bar.order) === JSON.stringify(['chat', 'board', 'inbox', 'library', 'more-btn']), JSON.stringify(bar));
     }
 
     // every view is reachable: from its entry, or from More; it opens that view; nothing overflows sideways

@@ -8112,7 +8112,7 @@ $('#rail-toggle').onclick = () => {
 // kept: a Lucide icon before each entry (its own drawing stays in app.html for the old interface, hidden by app.css), the
 // entries in labelled groups, Automations, Memory, Privacy, Usage and Settings as entries of their own (More is the phone's
 // fifth tab only), and Pilotage in More on a phone. Icons only from 761 to 1279 px, whatever the toggle says.
-const NAV_ICONS = { chat: 'message-square', board: 'square-check-big', library: 'folder', apps: 'layers', notifications: 'bell', mail: 'mail', people: 'users',
+const NAV_ICONS = { inbox: 'inbox', chat: 'message-square', board: 'square-check-big', library: 'folder', apps: 'layers', notifications: 'bell', mail: 'mail', people: 'users',
   pilotage: 'gauge', tasks: 'workflow', jobs: 'activity', activity: 'chart-column', memory: 'brain', privacy: 'shield', settings: 'settings' };
 function shellNext() {
   const rail = $('.rail'), more = rail.querySelector('.more-wrap');
@@ -8143,7 +8143,7 @@ function shellNext() {
 // the sidebar (in More on a phone), the ⌘K / Ctrl+K palette (TalixioUI.command, ui.js) and the New menu. Both only navigate
 // and do what the views' own buttons do (the board's « + New task », Files' « New note » — an empty note in /Notes, opened
 // in the editor — and upload, People's « New contact », the space editor): nothing is sent or removed from here.
-const PALETTE_VIEWS = [['chat', 'Chat', 'conversation message'], ['notifications', 'Notifications', 'inbox to handle'], ['board', 'Tasks', 'board kanban todo'],
+const PALETTE_VIEWS = [['chat', 'Chat', 'conversation message'], ['inbox', 'To handle', 'inbox approvals agents questions waiting'], ['notifications', 'Notifications', 'inbox to handle'], ['board', 'Tasks', 'board kanban todo'],
   ['library', 'Files', 'library documents'], ['people', 'People', 'contacts'], ['mail', 'Mail', 'email inbox'], ['tasks', 'Automations', 'routines schedules reminders'],
   ['jobs', 'Missions', 'background jobs'], ['pilotage', 'Pilotage', 'director roles'], ['apps', 'Apps', 'applications'], ['memory', 'Memory', 'remember'],
   ['privacy', 'Privacy', 'confidentiality masking'], ['activity', 'Usage', 'activity costs budget'], ['settings', 'Settings', 'preferences configuration']];
@@ -8415,6 +8415,186 @@ function asstNext() {
 }
 if (uiMode() === 'next') asstNext();
 if (uiMode() === 'next') automationsNext();
+
+// ---- To handle (D6) ----
+// Redesign D6 (ux-architecture.md §3.2-3.5, §5 row 4; the socle's shell.html): under the flag, one page (#inbox) lists what
+// waits for the user: approvals, agents' questions (the board's « Needs you »), mail to deal with (to answer, to do) and
+// unread notifications, with tabs by kind and one badge on its entry (the phone bar's third tab). Each row opens its source
+// (the chat, the session in Pilotage, the Mail view, the notification's link) and keeps the source's own actions, through
+// the routes those pages call: nothing new on the server. The old interface has no such page; its Notifications and Mail
+// views are unchanged, and stay reachable here (the notifications' entry under this one, in More on a phone).
+const IX = { tab: 'all', items: [], mailN: 0, mailAt: 0, sig: '', loading: null };
+const IX_TABS = [['all', 'Everything'], ['approvals', 'Approvals'], ['agents', 'Agent questions'], ['mail', 'Mail'], ['notifs', 'Notifications']];
+const IX_KIND = { approvals: 'approval', agents: 'agent', mail: 'mail', notifs: 'notif' };
+const IX_MAIL = ['reply', 'action']; // the mail to deal with; the rest stays in the Mail view
+const inboxSig = () => [state.notifUnread || 0, state.pendingApprovals || 0, state.agentsNeed || 0].join(',');
+function inboxBadge() {
+  const b = $('#inbox-count'); if (!b) return;
+  const n = (state.notifUnread || 0) + (state.pendingApprovals || 0) + (state.agentsNeed || 0) + (IX.mailN || 0);
+  b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n;
+}
+/** The mail count for the badge, at most every five minutes (the sorting itself runs every fifteen). */
+function inboxMailCount() {
+  if (!state.status || Date.now() - IX.mailAt < 300000) return;
+  IX.mailAt = Date.now();
+  api('api/mail').then(d => { IX.mailN = d.mailbox && d.enabled ? (d.emails || []).filter(m => m.status !== 'done' && IX_MAIL.includes(m.label)).length : 0; inboxBadge(); }).catch(() => {});
+}
+/** Called after every badge update: the inbox's badge follows, and the page reloads when a count it shows changed. */
+function inboxChanged() {
+  inboxBadge(); inboxMailCount();
+  const v = $('#view-inbox');
+  if (v && !v.hidden && !IX.loading && inboxSig() !== IX.sig) loadInbox().catch(() => {});
+}
+async function loadInbox() {
+  IX.loading = (async () => {
+    const got = await Promise.allSettled([api('api/approvals'), api('api/agents'), api('api/mail'), api('api/notifications')]);
+    if (got.every(g => g.status === 'rejected')) throw got[0].reason;
+    const [ap, ag, ml, nt] = got.map(g => g.status === 'fulfilled' ? g.value : null), items = [];
+    if (ap) { state.pendingApprovals = ap.approvals.length; for (const x of ap.approvals) items.push({ kind: 'approval', id: String(x.id), ts: x.created, x }); }
+    if (ag) {
+      const need = (ag.sessions || []).filter(s => s.column === 'need');
+      for (const x of need) items.push({ kind: 'agent', id: x.id, ts: x.updated, x });
+      if (need.length !== state.agentsNeed) { state.agentsNeed = need.length; setFleetBadge(); }
+    }
+    if (ml) {
+      const list = ml.mailbox && ml.enabled ? (ml.emails || []).filter(m => m.status !== 'done' && IX_MAIL.includes(m.label)) : [];
+      IX.mailN = list.length; IX.mailAt = Date.now();
+      for (const x of list) items.push({ kind: 'mail', id: String(x.uid), ts: x.ts, x });
+    }
+    if (nt) { state.notifUnread = nt.unread; for (const x of nt.notifications.filter(n => !n.read_at)) items.push({ kind: 'notif', id: String(x.id), ts: x.created, x }); }
+    const order = Object.values(IX_KIND);
+    IX.items = items.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || b.ts - a.ts);
+    setBadge();
+  })();
+  try { await IX.loading; } finally { IX.loading = null; IX.sig = inboxSig(); }
+  inboxRender();
+}
+function inboxRender() {
+  const counts = { all: IX.items.length };
+  for (const [k, kind] of Object.entries(IX_KIND)) counts[k] = IX.items.filter(i => i.kind === kind).length;
+  for (const b of document.querySelectorAll('#view-inbox [role=tab]')) {
+    const on = b.dataset.ix === IX.tab;
+    b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+    b.querySelector('.count').textContent = counts[b.dataset.ix] || '';
+  }
+  $('#inbox-panel').setAttribute('aria-labelledby', 'inbox-tab-' + IX.tab);
+  const shown = IX.tab === 'all' ? IX.items : IX.items.filter(i => i.kind === IX_KIND[IX.tab]);
+  const list = $('#inbox-list'); list.innerHTML = '';
+  for (const it of shown) list.append(inboxRow(it));
+  $('#inbox-empty').hidden = shown.length > 0;
+  $('#inbox-all-read').hidden = !(state.notifUnread > 0);
+}
+const ixStatus = (cls, ic, label) => `<span class="ix-status${cls ? ' ' + cls : ''}">${icon(ic)}${esc(label)}</span>`;
+const ixTime = ts => `<time datetime="${new Date(ts * 1000).toISOString()}">${esc(fmtTime(ts))}</time>`;
+function inboxRow(it) {
+  const { kind, x } = it, li = document.createElement('li');
+  li.className = 'ix-row'; li.dataset.kind = kind; li.dataset.id = it.id;
+  const row = (ic, href, title, sub, meta, acts) => `<span class="ix-ic" aria-hidden="true">${icon(ic)}</span>
+    <div class="ix-main"><a class="ix-title no-i18n" href="${esc(href)}">${esc(title)}</a>${sub ? `<div class="ix-sub">${sub}</div>` : ''}<div class="ix-meta">${meta}</div></div>
+    <div class="ix-acts">${acts}</div>`;
+  const btn = (a, label, cls = '', ic = '') => `<button class="btn small${cls ? ' ' + cls : ''}" type="button" data-a="${a}">${ic ? icon(ic) : ''}${esc(label)}</button>`;
+  if (kind === 'approval') { // the chat's card (loadApprovals), as a row: the same request, the same three answers
+    const site = ['fetch_url', 'browser_open'].includes(x.tool) ? siteOf(x.args_decoded?.url || '') : '';
+    const always = site ? t('Always allow {site}', { site }) : x.tool === 'web_search' ? t('Always allow web search')
+      : x.routine_title ? t('Always allow for the routine "{title}"', { title: x.routine_title }) : '';
+    const args = x.args_decoded && Object.keys(x.args_decoded).length && !['fetch_url', 'browser_open', 'web_search'].includes(x.tool)
+      ? `<details class="what-args"><summary>${esc(t('Show the details'))}</summary><pre class="no-i18n">${esc(JSON.stringify(x.args_decoded, null, 2))}</pre></details>` : '';
+    li.innerHTML = row('hand', '#chat', x.summary, args, ixStatus('waiting', 'hand', t('Waiting for approval')) + ixTime(x.created),
+      (always ? btn('always', always, 'btn-quiet') : '') + btn('reject', t('Reject')) + btn('approve', t('Approve'), 'btn-primary', 'check'));
+  } else if (kind === 'agent') { // a session of the board's « Needs you »: a permission is answered here, a question in its session
+    const perm = x.state === 'permission';
+    const sub = perm ? `<code class="no-i18n">${esc(String(x.question || '').slice(0, 400))}</code> ${abSafety(x)}` : `<span class="no-i18n">${esc(abTail(abPlain(x.last_message), 200))}</span>`;
+    const meta = ixStatus('waiting', perm ? 'hand' : 'bot', perm ? t('Asks for permission') : t('Waits for your answer'))
+      + (abMeta(x) ? `<span class="no-i18n">${esc(abMeta(x))}</span>` : '') + `<span>${esc(pilotAgo(x.updated))}</span>`;
+    li.innerHTML = row('bot', '#pilotage', abTitle(x), sub, meta, perm ? btn('open', t('Open'), 'btn-quiet') + btn('deny', t('Deny')) + btn('allow', t('Allow'), 'btn-primary', 'check')
+      : btn('open', t('Reply'), 'btn-primary', 'message-square'));
+  } else if (kind === 'mail') { // the Mail view's row (loadMail): the same answers
+    const sub = `<span class="no-i18n">${esc(x.sender)}</span> · <span class="no-i18n">${esc(x.summary || x.snippet.slice(0, 160))}</span>`;
+    const meta = ixStatus('', 'mail', t(MAIL_LABELS[x.label])) + (x.due ? ixStatus('waiting', 'clock', t('Due {d}', { d: x.due })) : '') + `<span>${esc(fmtDate(x.ts))}</span>`;
+    li.innerHTML = row('mail', '#mail', x.subject, sub, meta, (x.label === 'reply' ? btn('draft', t('Prepare a reply')) : '') + btn('task', t('→ Task')) + btn('done', t('Done'), 'btn-primary', 'check'));
+    li.querySelector('[data-a=task]').title = t('Make it a task on the board');
+  } else { // an unread notification: its link opens it (and marks it read, as in Notifications)
+    const sp = x.space ? state.spaces.find(s => s.id === x.space) : null;
+    const meta = (sp ? `<span class="ix-space no-i18n"><i style="background:${esc(sp.color || 'var(--muted-foreground)')}"></i>${esc(sp.name)}</span>` : '') + ixTime(x.created);
+    li.innerHTML = row('bell', x.url || '#notifications', x.title, `<span class="no-i18n">${esc(abTail(abPlain(x.body), 220))}</span>`, meta, btn('read', t('Mark as read')));
+  }
+  li.querySelector('a.ix-title').addEventListener('click', e => {
+    if (kind === 'agent') { e.preventDefault(); inboxOpenAgent(x.id); }
+    if (kind === 'notif') post('api/notifications/read', { id: x.id }).then(r => { state.notifUnread = r.unread; setBadge(); }).catch(() => {});
+  });
+  for (const b of li.querySelectorAll('.ix-acts [data-a]')) b.onclick = () => inboxAct(it, b.dataset.a, b);
+  return li;
+}
+function inboxOpenAgent(id) {
+  try { localStorage.setItem('pilotTab', 'agents'); } catch {}
+  paletteGo('pilotage').then(() => abOpen(id));
+}
+async function inboxAct(it, a, b) {
+  const { kind, x } = it, row = b.closest('.ix-row');
+  if (kind === 'agent' && a === 'open') { inboxOpenAgent(x.id); return; }
+  if (kind === 'mail' && a === 'task') { // as in the Mail view: the board's card editor, filled from the mail
+    openCard(null, { space: state.space, title: x.subject, due_date: x.due || '', links: [{ type: 'email', ref: x.uid, label: x.subject }],
+      body: `From ${x.sender} <${x.email}>, ${new Date(x.ts * 1000).toLocaleDateString(LOCALE)}${x.summary ? '\n\n' + x.summary : ''}` });
+    return;
+  }
+  if (kind === 'mail' && a === 'draft') { // as in the Mail view: the request, written in the chat of General
+    location.hash = '#chat'; if (state.space) await switchSpace(0);
+    $('#input').value = `Prepare a reply to the email from ${x.sender} "${x.subject}" (uid ${x.uid}) and save it as a draft. `; autosize(); $('#input').focus();
+    return;
+  }
+  row.querySelectorAll('.ix-acts button').forEach(y => y.disabled = true);
+  try {
+    if (kind === 'approval') {
+      const r = await post(`api/approvals/${x.id}/${a}`); appendMessages(r.messages); toast(t(a === 'reject' ? 'Rejected' : 'Approved'));
+      await loadApprovals(); // the chat's card goes too
+    } else if (kind === 'agent') {
+      const r = await post(`api/agents/s/${encodeURIComponent(x.id)}/${a}`, {});
+      toast(r.listening ? t('Sent to the session.') : t('Queued: if the terminal already shows its own prompt, answer there.'));
+      AB.rev = -1;
+    } else if (kind === 'mail') await post(`api/mail/${x.uid}/done`);
+    else { const r = await post('api/notifications/read', { id: x.id }); state.notifUnread = r.unread; }
+  } catch (e) { toast(e.message); }
+  await loadInbox().catch(e => toast(e.message));
+}
+function inboxNext() {
+  const sec = document.createElement('section');
+  sec.id = 'view-inbox'; sec.className = 'view page inbox-page'; sec.hidden = true; sec.setAttribute('aria-labelledby', 'inbox-title');
+  sec.innerHTML = `<header class="inbox-head"><h2 id="inbox-title"></h2><div class="tabs" role="tablist">${IX_TABS.map(([k, label]) =>
+      `<button class="tab" role="tab" type="button" id="inbox-tab-${k}" data-ix="${k}" aria-controls="inbox-panel" aria-selected="${k === 'all'}" tabindex="${k === 'all' ? 0 : -1}"><span>${esc(t(label))}</span><span class="count no-i18n"></span></button>`).join('')}</div></header>
+    <p class="inbox-intro">${esc(t('What waits for you, in every space: approvals, agents’ questions, mail to deal with and unread notifications. Each one opens where it comes from.'))}</p>
+    <div id="inbox-panel" role="tabpanel" aria-labelledby="inbox-tab-all"><ul id="inbox-list" class="inbox-list"></ul>
+      <div id="inbox-empty" class="empty" hidden><span class="tile">${icon('inbox')}</span><div class="empty-title">${esc(t('Nothing to handle'))}</div>
+        <p class="empty-text">${esc(t('When the assistant or an agent needs you, it shows here.'))}</p><a class="btn small" href="#notifications">${icon('history')}${esc(t('All notifications'))}</a></div></div>
+    <p class="inbox-foot"><a href="#notifications">${esc(t('All notifications'))}</a><a href="#mail">${esc(t('All mail'))}</a><a href="#pilotage">${esc(t('Agent board'))}</a>
+      <button id="inbox-all-read" class="btn btn-quiet small" type="button" hidden>${icon('check')}${esc(t('Mark all read'))}</button></p>`;
+  sec.querySelector('h2').textContent = t('To handle');
+  sec.querySelector('[role=tablist]').setAttribute('aria-label', t('Filter'));
+  $('#view-notifications').after(sec);
+  VIEWS.inbox = loadInbox;
+  const tabs = [...sec.querySelectorAll('[role=tab]')];
+  const pick = b => { IX.tab = b.dataset.ix; inboxRender(); b.focus(); };
+  for (const b of tabs) b.onclick = () => pick(b);
+  sec.querySelector('[role=tablist]').addEventListener('keydown', e => { // the tabs' arrows (WAI-ARIA tabs, automatic activation)
+    const i = tabs.indexOf(document.activeElement); if (i < 0) return;
+    const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (j === undefined) return;
+    e.preventDefault(); pick(tabs[(j + tabs.length) % tabs.length]);
+  });
+  $('#inbox-all-read').onclick = async () => { try { const r = await post('api/notifications/read'); state.notifUnread = r.unread; await loadInbox(); } catch (e) { toast(e.message); } };
+  // the entry: first of the sidebar, the phone bar's third tab; Notifications under it (in More on a phone)
+  const a = Object.assign(document.createElement('a'), { id: 'nav-inbox', href: '#inbox', innerHTML: `${icon('inbox')}<span></span><b id="inbox-count" class="rail-badge" hidden></b>` });
+  a.dataset.view = 'inbox'; a.querySelector('span').textContent = t('To handle');
+  $('.rail .nav a[data-view=notifications]').before(a);
+  const m = Object.assign(document.createElement('a'), { href: '#notifications', className: 'only-mobile', textContent: t('Notifications') }); m.dataset.view = 'notifications';
+  $('#more-sheet a[data-view=mail]').after(m);
+  // every badge update reaches this one (unread notifications, approvals, agents)
+  const was = { setBadge, setFleetBadge };
+  setBadge = () => { was.setBadge(); inboxChanged(); };
+  setFleetBadge = () => { was.setFleetBadge(); inboxChanged(); };
+  applyRail($('#shell').classList.contains('collapsed')); // its name as a tooltip on the icon rail
+}
+if (uiMode() === 'next') inboxNext();
+// ---- end of To handle (D6) ----
 
 let start = startApp;
 async function startApp() {

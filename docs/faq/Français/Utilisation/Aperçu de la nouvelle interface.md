@@ -163,3 +163,20 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
 - Quand une page est vide, un seul message dit à quoi elle sert et propose **Demander dans la discussion**.
 - Sur un téléphone, les onglets passent sur une seconde ligne de la barre, et chaque bouton et champ fait au moins
   44 pixels.
+
+## À traiter (aperçu)
+
+- **À traiter** est une nouvelle page, en tête de la barre latérale et troisième onglet de la barre du bas sur un
+  téléphone. Elle rassemble ce qui vous attend, dans tous les espaces : les validations que demande l'assistant, les
+  questions des agents (un agent qui demande une permission ou attend votre réponse), les mails à répondre ou à faire,
+  et vos notifications non lues. Sa pastille en fait le total.
+- Des onglets les trient : **Tout**, **Validations**, **Questions des agents**, **Mails** et **Notifications**, chacun
+  avec son nombre. Les flèches du clavier passent d'un onglet à l'autre.
+- Chaque ligne a les mêmes boutons que là d'où elle vient : **Valider**, **Refuser** ou **Toujours autoriser** pour
+  une validation ; **Autoriser**, **Refuser** ou **Répondre** pour un agent ; **Terminé**, **→ Tâche** ou **Préparer une
+  réponse** pour un mail ; **Marquer comme lu** pour une notification. Un clic sur son titre l'ouvre là d'où elle
+  vient : la discussion, la session dans Pilotage, la page Mails ou le lien de la notification.
+- Les pages Notifications et Mails ne changent pas ; les liens en bas de la page les ouvrent, avec Pilotage. Sur un
+  écran, Notifications reste dans la barre latérale sous À traiter (sa pastille compte dans celle d'À traiter) ; sur
+  un téléphone, elle passe dans **Plus**.
+- Quand rien n'attend, la page le dit, avec un lien vers toutes vos notifications.

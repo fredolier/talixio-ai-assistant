@@ -3892,4 +3892,19 @@ window.I18N.fr = {
   "When a request takes time (comparing offers, reading many documents, searching the web), the assistant hands it to a job and brings the report back to the chat. Try: « compare the five most used invoicing tools for small businesses ».": "Quand une demande prend du temps (comparer des offres, lire beaucoup de documents, chercher sur le web), l'assistant la confie à un travail et rapporte le compte rendu dans la discussion. Essayez : « compare les cinq outils de facturation les plus utilisés par les petites entreprises ».",
   "Nothing scheduled yet": "Rien de programmé pour l'instant",
   "Turn on a template above, or just ask in the chat: « remind me tomorrow at 9 to call the bank », « every Friday at 5 pm, list my pending quotes ».": "Activez un modèle ci-dessus, ou demandez simplement dans la discussion : « rappelle-moi demain à 9 h d'appeler la banque », « chaque vendredi à 17 h, liste mes devis en attente »."
+  "To handle": "À traiter",
+  "Everything": "Tout",
+  "Agent questions": "Questions des agents",
+  "Filter": "Filtrer",
+  "What waits for you, in every space: approvals, agents’ questions, mail to deal with and unread notifications. Each one opens where it comes from.": "Ce qui vous attend, dans tous les espaces : validations, questions des agents, mails à traiter et notifications non lues. Chaque élément s’ouvre là d’où il vient.",
+  "Nothing to handle": "Rien à traiter",
+  "When the assistant or an agent needs you, it shows here.": "Quand l’assistant ou un agent aura besoin de vous, ce sera ici.",
+  "All notifications": "Toutes les notifications",
+  "All mail": "Tous les mails",
+  "Agent board": "Tableau des agents",
+  "Asks for permission": "Demande une autorisation",
+  "Waits for your answer": "Attend votre réponse",
+  "Reply": "Répondre",
+  "Due {d}": "Échéance {d}",
+  "Mark as read": "Marquer comme lu"
 };
