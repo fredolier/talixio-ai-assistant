@@ -1,11 +1,30 @@
 {
- "start": "2026-12-07",
+ "start": "2026-12-06",
  "today": "2026-12-06",
  "holidays": [
   "2026-12-25",
   "2027-01-01"
  ],
- "units": "taille = jours-homme estimés (ce que prendrait un développeur) ; consommé = temps d'horloge de la session (horodatages, pauses retirées), compté à 7 h par jour-homme ; reste réévalué = reste à faire × consommé ÷ taille des tâches terminées",
+ "workdays": {
+  "week": "lundi à vendredi",
+  "extra": [
+   "2026-12-06"
+  ],
+  "note": "le 6 décembre (dimanche) est travaillé : la session a commencé ce jour-là"
+ },
+ "units": "taille = points (l'estimation initiale en jours-homme d'un développeur, utilisée seulement comme poids) ; toutes les courbes sont en heures d'effort = temps de la session principale (pauses retirées) + temps de chaque agent lancé ; référence (BAC) = taille × ratio a priori ; ratio observé = effort ÷ taille terminée, par phase",
+ "baseline": {
+  "at": "2026-12-06T07:45:19Z",
+  "hoursPerPoint": 1,
+  "effortHoursPerDay": 6,
+  "source": "provisoire, à confirmer par Frédéric : aucune tâche de développement n'a encore été mesurée ; 1 h d'effort d'agent par point, 6 h d'effort par jour travaillé"
+ },
+ "clock": {
+  "start": "2026-12-06T07:45:19Z",
+  "asOf": "2026-12-06T09:01:20Z",
+  "pauses": [],
+  "note": "session principale : temps d'horloge depuis la demande, pauses (attente de ta décision) retirées"
+ },
  "phases": [
   {
    "name": "Étude et maquettes",
@@ -16,70 +35,116 @@
      "id": "E1",
      "name": "Captures de l'interface actuelle (bureau, téléphone, sombre)",
      "priority": "P1",
-     "days": 0.25,
      "done": "2026-12-06",
-     "spentMin": 4,
-     "spentNote": "captures 07:45→07:49, plan compris",
-     "doneAt": "2026-12-06T07:48:55Z"
+     "doneAt": "2026-12-06T07:48:55Z",
+     "note": "session principale seule",
+     "size": 0.25
     },
     {
      "id": "E2",
      "name": "Audit UX : architecture d'information et parcours",
      "priority": "P1",
-     "days": 0.5,
      "done": "2026-12-06",
      "out": "ux-architecture.md, ux-audit.md",
-     "spentMin": 8,
-     "spentNote": "deux agents en parallèle : 3 min 41 s + 4 min 19 s",
-     "doneAt": "2026-12-06T07:51:29Z"
+     "doneAt": "2026-12-06T07:51:29Z",
+     "runs": [
+      {
+       "at": "2026-12-06T07:47:10Z",
+       "sec": 259.2,
+       "who": "expert UX : architecture"
+      },
+      {
+       "at": "2026-12-06T07:47:19Z",
+       "sec": 220.9,
+       "who": "expert UX : parcours"
+      }
+     ],
+     "note": "deux agents en parallèle",
+     "size": 0.5
     },
     {
      "id": "E3",
      "name": "Étude technique : équivalent shadcn sans React ni build",
      "priority": "P1",
-     "days": 0.5,
      "done": "2026-12-06",
      "out": "tech-components.md",
-     "spentMin": 4.5,
-     "spentNote": "un agent : 4 min 23 s, en parallèle d'E2",
-     "doneAt": "2026-12-06T07:51:53Z"
+     "doneAt": "2026-12-06T07:51:53Z",
+     "runs": [
+      {
+       "at": "2026-12-06T07:47:30Z",
+       "sec": 263.1,
+       "who": "étude technique"
+      }
+     ],
+     "note": "un agent, en parallèle d'E2",
+     "size": 0.5
     },
     {
      "id": "E4",
      "name": "Trois directions de design (layout, chat, logo)",
      "priority": "P1",
-     "days": 1.5,
      "started": "2026-12-06T07:57:11Z",
      "done": "2026-12-06",
      "doneAt": "2026-12-06T08:12:37Z",
-     "spentMin": 15.5,
-     "spentNote": "trois designers en parallèle : 10 min 22 s, 12 min 57 s, 14 min 56 s",
-     "out": "proposals/a-sobre, b-chaleureux, c-cockpit"
+     "out": "proposals/a-sobre, b-chaleureux, c-cockpit",
+     "runs": [
+      {
+       "at": "2026-12-06T07:57:11Z",
+       "sec": 776.2,
+       "who": "designer A"
+      },
+      {
+       "at": "2026-12-06T07:57:22Z",
+       "sec": 895.8,
+       "who": "designer B"
+      },
+      {
+       "at": "2026-12-06T07:57:34Z",
+       "sec": 621.7,
+       "who": "designer C"
+      }
+     ],
+     "note": "trois designers en parallèle",
+     "size": 1.5
     },
     {
      "id": "E5",
      "name": "Revue du directeur artistique et synthèse",
      "priority": "P1",
-     "days": 0.5,
      "started": "2026-12-06T08:13:30Z",
      "done": "2026-12-06",
      "doneAt": "2026-12-06T08:17:10Z",
-     "spentMin": 4,
-     "spentNote": "un agent : 3 min 39 s",
-     "out": "revue-direction-artistique.md, comparaison.png"
+     "out": "revue-direction-artistique.md, comparaison.png",
+     "runs": [
+      {
+       "at": "2026-12-06T08:12:58Z",
+       "sec": 218.8,
+       "who": "directeur artistique"
+      }
+     ],
+     "note": "un agent",
+     "size": 0.5
     },
     {
      "id": "E6",
      "name": "Maquettes détaillées de toutes les pages, bureau et téléphone",
      "priority": "P2",
-     "days": 3,
-     "started": "2026-12-06T08:21:30Z"
+     "started": "2026-12-06T08:21:30Z",
+     "runs": [
+      {
+       "at": "2026-12-06T08:21:16Z",
+       "sec": 1172.6,
+       "who": "socle : tokens, composants, shell"
+      }
+     ],
+     "note": "socle fait ; pages à venir",
+     "size": 3
     },
     {
      "id": "E7",
      "name": "Logo final, icônes de l'app et de la PWA",
      "priority": "P2",
-     "days": 0.5
+     "size": 0.5
     }
    ]
   },
@@ -90,100 +155,93 @@
      "id": "D1",
      "name": "Fondations : tokens shadcn, police Geist, icônes Lucide, ui.js, drapeau ?ui=next, tests de design",
      "priority": "P1",
-     "days": 6
+     "size": 6
     },
     {
      "id": "D2",
      "name": "Composants : dialogue, popover, menu, onglets, combobox, toasts, squelettes, infobulles",
      "priority": "P1",
-     "days": 5
+     "size": 5
     },
     {
      "id": "D3",
      "name": "Shell : barre latérale groupée, en-tête, espace global, navigation mobile à 5 entrées",
      "priority": "P1",
-     "days": 3.5
+     "size": 3.5
     },
     {
      "id": "D4",
      "name": "Palette ⌘K et bouton « + Nouveau »",
      "priority": "P2",
-     "days": 2
+     "size": 2
     },
     {
      "id": "D5",
      "name": "Discussion (chat)",
      "priority": "P1",
-     "days": 3.5
+     "size": 3.5
     },
     {
      "id": "D6",
      "name": "À traiter : boîte unique (validations, questions des agents, mails)",
      "priority": "P1",
-     "days": 3
+     "size": 3
     },
     {
      "id": "D7",
      "name": "Tâches (tableau, liste, semaine, mois)",
      "priority": "P2",
-     "days": 4
+     "size": 4
     },
     {
      "id": "D8",
      "name": "Fichiers (bibliothèque)",
      "priority": "P2",
-     "days": 3.5
+     "size": 3.5
     },
     {
      "id": "D9",
      "name": "Espace Assistant : réglages, mémoire, confidentialité, utilisation",
      "priority": "P2",
-     "days": 6
+     "size": 6
     },
     {
      "id": "D10",
      "name": "Pilotage",
      "priority": "P2",
-     "days": 6
+     "size": 6
     },
     {
      "id": "D11",
      "name": "Automatisations et travaux",
      "priority": "P3",
-     "days": 2.5
+     "size": 2.5
     },
     {
      "id": "D12",
      "name": "Mails et contacts",
      "priority": "P3",
-     "days": 2.5
+     "size": 2.5
     },
     {
      "id": "D13",
      "name": "Apps, connexion, page admin, PWA",
      "priority": "P3",
-     "days": 2
+     "size": 2
     },
     {
      "id": "D14",
      "name": "Passe accessibilité et responsive, FAQ et captures, parcours de test navigateur",
      "priority": "P2",
-     "days": 3
+     "size": 3
     },
     {
      "id": "D15",
      "name": "Bascule par défaut et retrait de l'ancienne CSS",
      "priority": "P2",
-     "days": 3.5
+     "size": 3.5
     }
    ]
   }
- ],
- "clock": {
-  "start": "2026-12-06T07:45:19Z",
-  "asOf": "2026-12-06T08:43:22Z",
-  "pausedMin": 0,
-  "note": "temps d'horloge de la session depuis la demande ; les pauses (attente de ta validation) seront retirées"
- },
- "hoursPerDay": 7
+ ]
 }

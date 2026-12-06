@@ -1,103 +1,97 @@
-// Burndown de la refonte : lit plan.json (tâches, tailles en jours-homme, horodatages réels) et écrit burndown.svg et suivi.md.
-// node docs/design/redesign/burndown.mjs   (à relancer à chaque tâche terminée)
+// Burndown de la refonte : lit plan.json, calcule avec model.js (le même calcul que la page en ligne)
+// et écrit burndown.svg et suivi.md. Rien n'est saisi à la main.
+// node docs/design/redesign/burndown.mjs   (à relancer à chaque tâche terminée, après avoir mis à jour clock.asOf)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const here = dirname(fileURLToPath(import.meta.url));
+const { burndownModel } = createRequire(import.meta.url)('./model.js');
 const plan = JSON.parse(readFileSync(join(here, 'plan.json'), 'utf8'));
-const tasks = plan.phases.flatMap(p => p.tasks);
-const total = tasks.reduce((s, t) => s + t.days, 0);
-const holidays = new Set(plan.holidays || []);
-
-// working days from the start, as many as the total estimate (1 estimated day = 1 working day)
-const iso = d => d.toISOString().slice(0, 10);
-const days = [];
-for (let d = new Date(plan.start + 'T12:00:00Z'); days.length <= Math.ceil(total); d.setUTCDate(d.getUTCDate() + 1)) {
-  const wd = d.getUTCDay();
-  if (wd !== 0 && wd !== 6 && !holidays.has(iso(d))) days.push(iso(d));
-}
-const end = days[days.length - 1];
-const ideal = days.map((d, i) => [d, Math.max(0, total - i * (total / (days.length - 1)))]);
-const today = plan.today;
-const fr = d => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-
-// pace measured on the session clock: minutes of wall-clock per person-day done, projected on what is left
-const clock = plan.clock || null;
-const doneSize = tasks.filter(t => t.done).reduce((s, t) => s + t.days, 0);
-const elapsedMin = clock ? (Date.parse(clock.asOf) - Date.parse(clock.start)) / 60000 - (clock.pausedMin || 0) : 0;
-const minPerJH = doneSize ? elapsedMin / doneSize : null;
-const projMin = minPerJH ? (total - doneSize) * minPerJH : null;
-const hm = v => v >= 60 ? `${Math.floor(v / 60)} h ${String(Math.round(v % 60)).padStart(2, '0')}` : `${Math.round(v)} min`;
-// one chart, one axis in person-days: plan, remaining (estimated), consumed (clock time, hoursPerDay per j-h),
-// remaining re-estimated at the measured speed, and the projection to the end at that speed (same model as the online page)
-const hpd = plan.hoursPerDay || 7;
-const t0 = Date.parse(clock.start), tn = Date.parse(clock.asOf);
-const planPts = days.map((d, i) => [Date.parse(d + 'T00:00:00Z'), ideal[i][1]]);
-const prevu = t => { if (t <= planPts[0][0]) return total; for (let i = 1; i < planPts.length; i++) if (t <= planPts[i][0]) { const [a, va] = planPts[i - 1], [b, vb] = planPts[i]; return va + (vb - va) * (t - a) / (b - a); } return 0; };
-const doneEv = tasks.filter(t => t.doneAt).map(t => ({ id: t.id, at: Date.parse(t.doneAt), days: t.days })).sort((a, b) => a.at - b.at);
-const point = (t, label) => {
-  const ds = doneEv.filter(d => d.at <= t).reduce((s, d) => s + d.days, 0), reste = total - ds;
-  const cons = Math.max(0, (t - t0) / 60000 - (t >= tn ? clock.pausedMin || 0 : 0)) / 60 / hpd;
-  return { t, label, reste, cons, reev: ds > 0 ? reste * cons / ds : null };
-};
-const real = [point(t0, 'début'), ...doneEv.map(d => point(d.at, d.id)), point(tn, 'maintenant')];
-const now = real[real.length - 1];
-const proj = now.reev ? { t: tn + now.reev * hpd * 3600000, reste: 0, cons: now.cons + now.reev, reev: 0 } : null;
-const tEnd = (proj || now).t, t1 = tEnd + Math.max(tEnd - t0, 3600000) * 0.06;
-const W = 880, H = 440, m = { l: 48, r: 24, t: 110, b: 40 };
-const x = t => m.l + (t - t0) / (t1 - t0) * (W - m.l - m.r);
-const y = v => m.t + (1 - v / total) * (H - m.t - m.b);
-const P = (pts, f) => pts.filter(p => p[f] !== null).map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p[f]).toFixed(1)}`).join('');
+const M = burndownModel(plan);
+const { H, now } = M;
+const n = v => (+v.toFixed(2)).toLocaleString('fr-FR');
+const h = v => `${n(v)} h`;
 const paris = (t, o) => new Date(t).toLocaleString('fr-FR', Object.assign({ timeZone: 'Europe/Paris' }, o));
-const hhmm = t => paris(t, { hour: '2-digit', minute: '2-digit' });
-const when = t => `${paris(t, { day: 'numeric', month: 'short' })} ${hhmm(t)}`;
-const C = { plan: '#8a8f98', reste: '#2a78d6', cons: '#d97a2b', reev: '#14a38b' };
+const day = t => paris(t, { day: 'numeric', month: 'short' });
+const when = t => `${day(t)} ${paris(t, { hour: '2-digit', minute: '2-digit' })}`;
+const endDay = t => day(t - 1);
+const signed = (v, unit) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${n(Math.abs(v))}${unit}`;
+
+// the three readings the chart must give in ten seconds
+const lines = [
+  `Effort : estimation à terminaison ${h(now.eac)} pour une référence de ${h(M.bac)}, soit ${signed(M.overrun, ' h')} (${M.overrun > 0 ? 'dépassement' : M.overrun < 0 ? 'économie' : 'à l\'équilibre'}).`,
+  `Délai : fin projetée le ${endDay(M.projEnd)}, fin prévue le ${endDay(M.plannedEnd)}, soit ${M.delayDays === 0 ? 'à l\'heure' : `${signed(M.delayDays, ' j')} ${M.delayDays > 0 ? 'de retard' : 'd\'avance'}`}.`,
+  `Aujourd'hui : reste à faire ${h(now.rest)} pour ${h(now.prevu)} prévus, soit ${n(Math.abs(M.ahead))} h ${M.ahead >= 0 ? 'd\'avance' : 'de retard'} sur le plan.`
+];
+const caveats = M.ratios.map(r => r.observed ? `${r.phase} : ratio observé ${n(r.r)} h par point (${h(r.effort)} pour ${n(r.done)} points terminés)` : `${r.phase} : rien de terminé, ratio a priori ${n(r.r)} h par point`);
+caveats.push(M.rateObserved ? `rythme observé ${h(M.rate)} d'effort par jour travaillé` : `rythme a priori ${h(M.rate)} d'effort par jour travaillé (aucune journée complète mesurée)`);
+
+// --- SVG ---------------------------------------------------------------------------------------------
+const C = { plan: '#8a8f98', rest: '#2a78d6', cons: '#d97a2b', etc: '#14a38b', eac: '#7c5cc4', ink: '#191919', muted: '#666', grid: '#ececec' };
+const W = 920, Hh = 580, m = { l: 52, r: 28, t: 96, b: 168 };
+const x0 = M.t0, last = Math.max(M.plannedEnd, M.projEnd), x1 = last + (last - x0) * 0.04;
+const yMax = Math.ceil(Math.max(M.bac, now.eac, ...M.real.map(r => r.eac)) * 1.08 / 10) * 10;
+const x = t => m.l + (t - x0) / (x1 - x0) * (W - m.l - m.r);
+const y = v => m.t + (1 - v / yMax) * (Hh - m.t - m.b);
+const path = (pts, f) => pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p[f]).toFixed(1)}`).join('');
+const stroke = (d, c, dash = '', w = 2) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
+const midnight = t => { const d = new Date(t + H); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - H; };
 let g = '';
-for (let v = 0; v <= total; v += 10) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="#ececec"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end" fill="#666">${v}</text>`;
-const stepH = Math.max(1, Math.ceil((t1 - t0) / 3600000 / 8));
-for (let t = Math.ceil(t0 / 3600000) * 3600000; t <= t1; t += stepH * 3600000) g += `<text x="${x(t)}" y="${H - m.b + 18}" text-anchor="middle" fill="#666">${hhmm(t)}</text>`;
-const planLine = [t0, ...planPts.map(p => p[0]).filter(t => t > t0 && t < t1), t1].map(t => ({ t, v: prevu(t) }));
-let s2 = `<path d="${P(planLine, 'v')}" fill="none" stroke="${C.plan}" stroke-width="2" stroke-dasharray="6 4"/>`;
-for (const [f, c] of [['reste', C.reste], ['cons', C.cons], ['reev', C.reev]]) {
-  if (proj) s2 += `<path d="${P([now, proj], f)}" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="2 3"/>`;
-  s2 += `<path d="${P(real, f)}" fill="none" stroke="${c}" stroke-width="2"/>`;
-  s2 += real.filter(p => p[f] !== null).map(p => `<circle cx="${x(p.t).toFixed(1)}" cy="${y(p[f]).toFixed(1)}" r="4" fill="${c}" stroke="#fff" stroke-width="2"><title>${when(p.t)} (${p.label}) : ${(+p[f].toFixed(2)).toLocaleString('fr-FR')} j-h</title></circle>`).join('');
-  if (proj) s2 += `<circle cx="${x(proj.t).toFixed(1)}" cy="${y(proj[f]).toFixed(1)}" r="4" fill="#fff" stroke="${c}" stroke-width="2"/>`;
+for (let v = 0; v <= yMax; v += 10) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${C.grid}"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end" fill="${C.muted}">${v}</text>`;
+g += `<text x="${m.l - 8}" y="${m.t - 10}" text-anchor="end" fill="${C.muted}">h</text>`;
+for (let d = midnight(x0) + 24 * H; d <= x1; d += 24 * H) {
+  const wd = new Date(d + H).getUTCDay();
+  g += `<line x1="${x(d)}" x2="${x(d)}" y1="${y(0)}" y2="${y(0) + (wd === 1 ? 6 : 3)}" stroke="#999"/>`;
+  if (wd === 1) g += `<text x="${x(d)}" y="${y(0) + 19}" text-anchor="middle" fill="${C.muted}">lun. ${day(d + 12 * H)}</text>`;
 }
-const fmt = v => (+v.toFixed(2)).toLocaleString('fr-FR');
-const leg = [['Prévisionnel', C.plan, '6 4'], ['Reste à faire (estimé)', C.reste, ''], ['Consommé (temps réel)', C.cons, ''], ['Reste réévalué', C.reev, ''], ['Projection à la vitesse mesurée', '#666', '2 3']];
+if (new Date(midnight(x0) + 25 * H).getUTCDay() !== 1) g += `<text x="${x(x0)}" y="${y(0) + 19}" text-anchor="start" fill="${C.muted}">${day(x0)}</text>`;
+// markers: today, gates, planned and projected end
+const vmark = (t, label, row, c = C.muted) => { const right = x(t) > W - m.r - 200; return `<line x1="${x(t)}" x2="${x(t)}" y1="${m.t}" y2="${y(0)}" stroke="${c}" stroke-dasharray="1 3"/><text x="${x(t) + (right ? -4 : 4)}" y="${m.t + 12 + row * 14}" text-anchor="${right ? 'end' : 'start'}" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${label}</text>`; };
+g += `<line x1="${x(M.tn)}" x2="${x(M.tn)}" y1="${m.t}" y2="${y(0)}" stroke="${C.muted}" stroke-dasharray="1 3"/><text x="${x(M.tn) + 8}" y="${y(yMax * 0.3)}" fill="${C.muted}">← aujourd'hui, ${when(M.tn)} : ${M.real.length - 2} tâches terminées, ${h(now.cons)} consommées</text>`;
+for (const p of plan.phases) if (p.gate) g += vmark(Date.parse(p.gate + 'T23:00:00Z'), `jalon ${day(Date.parse(p.gate + 'T12:00:00Z'))} : ${p.gateLabel}`, 0);
+g += M.projEnd === M.plannedEnd ? vmark(M.plannedEnd, `fin prévue = fin projetée`, 1) : vmark(M.plannedEnd, `fin prévue`, 1) + vmark(M.projEnd, `fin projetée`, 2, C.etc);
+// curves
+let s = `<line x1="${m.l}" x2="${W - m.r}" y1="${y(M.bac)}" y2="${y(M.bac)}" stroke="${C.ink}" stroke-width="1" stroke-dasharray="1 2"/><text x="${m.l + 40}" y="${y(M.bac) - 6}" fill="${C.ink}" paint-order="stroke" stroke="#fff" stroke-width="3">référence (BAC) ${h(M.bac)}</text>`;
+s += `<path d="${path(M.planned, 'v')}" fill="none" stroke="${C.plan}" stroke-opacity=".35" stroke-width="7" stroke-linejoin="round"/>` + stroke(path(M.planned, 'v'), C.plan, '6 4', 1.5);
+const proj = M.projection;
+for (const [f, c] of [['rest', C.rest], ['cons', C.cons], ['etc', C.etc], ['eac', C.eac]]) {
+  if (f !== 'rest') s += stroke(path([now, ...proj.slice(1)], f), c, '2 4');
+  s += stroke(path(M.real, f), c);
+  s += M.real.map(p => `<circle cx="${x(p.t).toFixed(1)}" cy="${y(p[f]).toFixed(1)}" r="3" fill="${c}"><title>${when(p.t)} (${p.label}) : ${h(p[f])}</title></circle>`).join('');
+}
+const leg = [['Prévisionnel', C.plan, '6 4'], ['Reste à faire (ratio a priori)', C.rest, ''], ['Consommé', C.cons, ''], ['Reste réévalué', C.etc, ''], ['Estimation à terminaison', C.eac, ''], ['Projection', C.muted, '2 4']];
 let lx = m.l, legend = '';
-for (const [name, c, dash] of leg) { legend += `<line x1="${lx}" x2="${lx + 20}" y1="${m.t - 22}" y2="${m.t - 22}" stroke="${c}" stroke-width="2"${dash ? ` stroke-dasharray="${dash}"` : ''}/><text x="${lx + 26}" y="${m.t - 18}" fill="#191919">${name}</text>`; lx += 32 + name.length * 6.6; }
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Inter, system-ui, sans-serif" font-size="12" role="img" aria-label="Burndown de la refonte : ${total} j-h estimés, ${fmt(now.reste)} restants, ${fmt(now.cons)} consommés, reste réévalué ${now.reev === null ? '—' : fmt(now.reev)} j-h${proj ? `, fin projetée le ${when(proj.t)}` : ''}">
-<rect width="${W}" height="${H}" fill="#fff"/>
-<text x="${m.l}" y="24" font-size="15" font-weight="600" fill="#191919">Refonte de l'interface : burndown (jours-homme)</text>
-<text x="${m.l}" y="44" fill="#666">${total} j-h estimés · prévisionnel : 1 j-h par jour ouvré du ${fr(days[0])} au ${fr(end)} (borne haute) · mis à jour le ${when(tn)}</text>
-<text x="${m.l}" y="62" fill="#666">Consommé ${fmt(now.cons)} j-h (${hm(elapsedMin)}, 7 h par j-h) pour ${fmt(doneSize)} j-h terminés · reste réévalué ${now.reev === null ? '—' : fmt(now.reev) + ' j-h'}${proj ? ` · fin projetée ${when(proj.t)}` : ''}</text>
+for (const [name, c, dash] of leg) { legend += `<line x1="${lx}" x2="${lx + 20}" y1="${m.t - 34}" y2="${m.t - 34}" stroke="${c}" stroke-width="2"${dash ? ` stroke-dasharray="${dash}"` : ''}/><text x="${lx + 26}" y="${m.t - 30}" fill="${C.ink}">${name}</text>`; lx += 40 + name.length * 6.5; }
+const foot = lines.map((l, i) => `<text x="${m.l}" y="${y(0) + 46 + i * 18}" fill="${C.ink}">${l}</text>`).join('') + caveats.map((c, i) => `<text x="${m.l}" y="${y(0) + 46 + (3 + i) * 18 + 2}" fill="${C.muted}">${c}</text>`).join('');
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${Hh}" font-family="Inter, system-ui, sans-serif" font-size="12" role="img" aria-label="Burndown de la refonte en heures d'effort. ${lines.join(' ')}">
+<rect width="${W}" height="${Hh}" fill="#fff"/>
+<text x="${m.l}" y="26" font-size="16" font-weight="600" fill="${C.ink}">Refonte de l'interface : burndown en heures d'effort</text>
+<text x="${m.l}" y="46" fill="${C.muted}">${n(M.total)} points × ${n(M.r0)} h par point (ratio a priori, provisoire) = référence ${h(M.bac)} · mis à jour le ${when(M.tn)}, heure de Paris</text>
 ${legend}
 ${g}
 <line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="#999"/>
-${s2}
-<text x="${W - m.r}" y="${H - 6}" text-anchor="end" fill="#666">${paris(t0, { day: 'numeric', month: 'short' })}, heure de Paris · vue « période travaillée »</text>
+${s}
+${foot}
 </svg>`;
 writeFileSync(join(here, 'burndown.svg'), svg);
 
-// suivi.md : le tableau de suivi (priorité, estimé, consommé, reste à faire, état), même source que la courbe
-const n = v => (+v.toFixed(2)).toLocaleString('fr-FR');
-const state = t => t.done ? `fait le ${fr(t.done)}` : (t.started ? 'en cours' : 'à faire');
-const rest = t => t.done ? 0 : t.days;
-const mins = v => v ? (v >= 60 ? `${Math.floor(v / 60)} h ${String(Math.round(v % 60)).padStart(2, '0')}` : `${n(v)} min`) : '—';
-const sum = (ts, f) => ts.reduce((s, t) => s + f(t), 0);
-let md = `# Suivi de la refonte de l'interface\n\nGénéré par \`node docs/design/redesign/burndown.mjs\` depuis \`plan.json\` (ne pas éditer à la main). Mis à jour le ${fr(today)}\n\n`;
-md += `Unités : ${plan.units}.\n\n`;
-md += `| | Taille (j-h) | Temps réel passé | Reste (j-h) |\n|---|---:|---:|---:|\n`;
-for (const p of plan.phases) md += `| ${p.name} | ${n(sum(p.tasks, t => t.days))} | ${mins(sum(p.tasks, t => t.spentMin || 0))} | ${n(sum(p.tasks, rest))} |\n`;
-md += `| **Total** | **${n(total)}** | **${mins(sum(tasks, t => t.spentMin || 0))}** | **${n(sum(tasks, rest))}** |\n\nFin au rythme d'un développeur : ${fr(end)} ${end.slice(0, 4)} (1 jour-homme par jour ouvré, hors week-ends et fériés). C'est une borne haute.\n`;
-if (projMin) md += `\n**Au rythme mesuré** : ${hm(elapsedMin)} d'horloge depuis le début (${clock.start.slice(11, 16)} → ${clock.asOf.slice(11, 16)} UTC, pauses retirées) pour ${n(doneSize)} j-h terminés, soit ${hm(minPerJH)} par jour-homme. Consommé : ${n(+(elapsedMin / 60 / (plan.hoursPerDay || 7)).toFixed(2))} j-h (7 h par j-h). **Reste réévalué : ${n(+(projMin / 60 / (plan.hoursPerDay || 7)).toFixed(2))} j-h**, soit ${hm(projMin)} de travail effectif pour les ${n(total - doneSize)} j-h estimés restants. Ce rythme vient de tâches d'étude faites par des agents en parallèle ; le développement (suites de tests de 10 min par livraison, tes validations) sera plus lent : la projection se recale à chaque tâche terminée.\n`;
+// --- suivi.md ----------------------------------------------------------------------------------------
+const agentH = t => (t.runs || []).reduce((u, r) => u + r.sec, 0) / 3600;
+const fr = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+const state = t => t.doneAt ? `faite le ${when(Date.parse(t.doneAt))}` : (t.started ? 'en cours' : 'à faire');
+let md = `# Suivi de la refonte de l'interface\n\nGénéré par \`node docs/design/redesign/burndown.mjs\` depuis \`plan.json\` avec \`model.js\` (ne pas éditer à la main). Mis à jour le ${when(M.tn)}, heure de Paris.\n\n`;
+md += `Unités : ${plan.units}.\n\nRéférence : ${plan.baseline.source}.\n\n## Lecture\n\n${lines.map(l => `- ${l}`).join('\n')}\n\n`;
+md += `Ratios : ${caveats.join(' ; ')}. Le ratio de l'étude n'est pas appliqué au développement : tant qu'aucune tâche de développement n'est terminée, le développement garde le ratio a priori.\n\n`;
+md += `| Phase | Taille (points) | Terminé (points) | Effort consommé | Ratio (h par point) | Reste réévalué |\n|---|---:|---:|---:|---:|---:|\n`;
+for (const r of M.ratios) md += `| ${r.phase} | ${n(r.size)} | ${n(r.done)} | ${h(r.effort)} | ${n(r.r)}${r.observed ? ' (observé)' : ' (a priori)'} | ${h((r.size - r.done) * r.r)} |\n`;
+md += `| **Total** | **${n(M.total)}** | **${n(M.ratios.reduce((u, r) => u + r.done, 0))}** | **${h(now.cons)}** | | **${h(now.etc)}** |\n\n`;
+md += `L'effort d'une phase = le temps de la session principale pendant la phase (planification, coordination et suivi compris) + le temps de chaque agent lancé pour ses tâches. La colonne « Agents » ci-dessous ne compte que les agents ; le reste de l'effort est celui de la session principale.\n`;
 for (const p of plan.phases) {
-  md += `\n## ${p.name}${p.gate ? ` (jalon ${fr(p.gate)} : ${p.gateLabel})` : ''}\n\n| Tâche | Intitulé | Priorité | Taille (j-h) | Temps réel | Reste (j-h) | État |\n|---|---|---|---:|---:|---:|---|\n`;
-  for (const t of p.tasks) md += `| ${t.id} | ${t.name}${t.out ? ` → ${t.out}` : ''} | ${t.priority} | ${n(t.days)} | ${mins(t.spentMin)}${t.spentNote ? ` (${t.spentNote})` : ''} | ${n(rest(t))} | ${state(t)} |\n`;
+  md += `\n## ${p.name}${p.gate ? ` (jalon ${fr(p.gate)} : ${p.gateLabel})` : ''}\n\n| Tâche | Intitulé | Priorité | Taille (points) | Agents | État |\n|---|---|---|---:|---:|---|\n`;
+  for (const t of p.tasks) md += `| ${t.id} | ${t.name}${t.out ? ` → ${t.out}` : ''} | ${t.priority} | ${n(t.size)} | ${t.runs ? `${h(agentH(t))} (${t.runs.map(r => r.who).join(', ')})` : (t.note || '—')} | ${state(t)} |\n`;
 }
 md += `\nPriorités : P1 = chemin vers une première interface utilisable (fondations, shell, discussion, à traiter) ; P2 = reste des pages et bascule ; P3 = pages secondaires.\n`;
 writeFileSync(join(here, 'suivi.md'), md);
-console.log(`total ${total} j-h, fin prévisionnelle ${end}, reste ${now.reste} j-h, réévalué ${now.reev === null ? '—' : now.reev.toFixed(2)} j-h, fin projetée ${proj ? new Date(proj.t).toISOString() : '—'}`);
+console.log(lines.join('\n'));
