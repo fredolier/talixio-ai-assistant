@@ -3821,5 +3821,15 @@ window.I18N.fr = {
   "No results": "Aucun résultat",
   "Go to": "Aller à",
   "Conversations": "Conversations",
-  "Pilotage": "Pilotage"
+  "Pilotage": "Pilotage",
+  "Search and documents": "Recherche et documents",
+  "Sign-in and permissions": "Connexion et autorisations",
+  "Spending": "Dépenses",
+  "Budget limits": "Limites du budget",
+  "Change the limits": "Modifier les limites",
+  "Interface": "Interface",
+  "New (preview)": "Nouvelle (aperçu)",
+  "Classic": "Classique",
+  "Show technical details": "Afficher les détails techniques",
+  "Model names, setting names and markers, for whoever runs the server.": "Noms des modèles, des réglages et marqueurs, pour qui administre le serveur."
 };

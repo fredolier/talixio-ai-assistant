@@ -3366,3 +3366,131 @@ table.mb-table{border-collapse:collapse;width:100%;font-size:var(--fs-2);min-wid
   .ui-next #viewer .viewer-body{gap:var(--sp-3);padding:var(--sp-3) var(--sp-3) calc(var(--sp-3) + env(safe-area-inset-bottom,0px))}
   .ui-next #viewer .md-editor .milkdown .ProseMirror{padding:var(--sp-4) var(--sp-4) var(--sp-6) var(--sp-8)}
 }
+
+/* === ui-next: assistant (D9) === */
+/* Redesign D9: the Assistant space, Settings (#view-settings), Memory (#view-memory), Privacy (#view-privacy) and Usage
+   (#view-activity), in the new interface, from docs/design/redesign/maquettes/pages/assistant (reglages.html, memoire.html,
+   confidentialite.html, utilisation.html). The same views, ids and hooks; under the flag app.js (asstNext, asstNav) draws one
+   sub-navigation of two levels in each of the four (#set-nav, #mem-nav, and #pv-nav / #act-nav that it adds), wraps the
+   blocks of Privacy and Usage in sections (.asst-sec) and adds the Appearance switches. Layout and looks only:
+   - the page head is the socle's top bar (--h-topbar), the page › the section as a breadcrumb, the search on its right;
+   - from 1440 px the navigation is a column of --asst-nav-w with a rule on its right; below, a bar: the four pages, then the
+     current page's sections as chips that scroll sideways (Privacy's masked data needs the width at 1280);
+   - the content sits at --asst-form-w; a setting is a row of the group card, its control on the right at --asst-ctl-w
+     (a container query: a narrow column keeps them stacked);
+   - the Save bar is the socle's floating bar (popover, shadow-lg). */
+:root.ui-next{--asst-nav-w:264px; --asst-form-w:960px; --asst-ctl-w:320px; --asst-find-w:280px}
+/* the four pages: full bleed, the top bar, the navigation and the content */
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity).page{padding:0;gap:0}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) > .page-head{position:sticky;top:0;z-index:4;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:var(--sp-2) var(--sp-4);min-height:var(--h-topbar);margin:0;padding:var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-6);background:var(--background);border-bottom:1px solid var(--border)}
+.ui-next :is(#view-settings,#view-memory) > .page-head > div{flex-direction:row;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);flex:1}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) > .page-head h2{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) > .page-head p:not(.asst-path){display:none}
+.ui-next.show-tech #view-settings > .page-head > div > p.muted{display:block;flex-basis:100%;max-width:none;font-size:var(--fs-2);color:var(--muted-foreground)}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-path{display:flex;align-items:center;gap:var(--sp-2);min-width:0;margin:0;font-size:var(--fs-3);line-height:var(--lh-3);color:var(--muted-foreground)}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-path .asst-crumb{color:var(--foreground);font-weight:var(--fw-semibold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-path .asst-crumb:empty,
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-path:has(.asst-crumb:empty) svg.i{display:none}
+.ui-next #view-settings #set-search,.ui-next #view-memory #search-q{width:var(--asst-find-w);max-width:100%;height:var(--h-input);padding:0 var(--sp-3);border-radius:var(--r-sm);font-size:var(--fs-3)}
+.ui-next #view-memory .mem-search{width:auto;margin:0}
+.ui-next :is(#view-settings,#view-memory) :is(#set-chips,#mem-chips){display:none}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .set-layout{grid-template-columns:var(--asst-nav-w) minmax(0,1fr);gap:0;align-items:start}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .set-main{width:100%;max-width:calc(var(--asst-form-w) + 2 * var(--sp-8));justify-self:center;gap:var(--sp-6);
+  padding:var(--sp-8) var(--sp-8) var(--sp-16);container-type:inline-size}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .set-layout:has(> .set-main){min-height:calc(100% - var(--h-topbar))}
+/* the navigation: the four pages, the current one open on its sections */
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav{position:sticky;top:var(--h-topbar);display:flex;flex-direction:column;gap:var(--sp-half);
+  height:calc(100dvh - var(--h-topbar));overflow-y:auto;scrollbar-width:thin;padding:var(--sp-4) var(--sp-3) var(--sp-6);border-right:1px solid var(--border)}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav a{color:var(--foreground);text-decoration:none;border-radius:var(--r-sm);font-weight:var(--fw-medium)}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav svg.i{width:var(--icon);height:var(--icon);stroke-width:2;color:var(--muted-foreground)}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--h-nav);padding:0 var(--sp-2);
+  font-size:var(--fs-3);color:var(--muted-foreground);background:transparent}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page.on{color:var(--foreground);font-weight:var(--fw-semibold)}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page + .an-page{margin-top:var(--sp-1)}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page .an-chev{margin-left:auto;width:var(--icon-sm);height:var(--icon-sm)}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-secs{display:flex;flex-direction:column;gap:var(--sp-half);margin:var(--sp-half) 0 var(--sp-3)}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-sec{display:grid;grid-template-columns:var(--icon) minmax(0,1fr) auto;column-gap:var(--sp-3);align-items:center;
+  min-height:var(--h-btn-lg);padding:var(--sp-1) var(--sp-2);background:transparent;font-size:var(--fs-3)}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-sec.on{background:var(--sc-accent);box-shadow:inset 0 0 0 1px var(--border-strong)}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-sec.on svg.i{color:var(--foreground)}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav :is(.an-sec,.an-page):hover{background:var(--sc-accent)}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav a:focus-visible{outline-offset:calc(-1 * var(--ring-width))}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .sn-t{font-size:var(--fs-3);line-height:var(--lh-2)}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .sn-t small{font-size:var(--fs-1);line-height:var(--lh-1);font-weight:var(--fw-regular);color:var(--muted-foreground)}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .dot{width:var(--ctl-dot);height:var(--ctl-dot);border-radius:var(--r-pill);background:transparent}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .dot.w{background:var(--status-waiting)}
+.ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .dot.o{background:var(--status-done)}
+/* Settings: the band to review, the tabs, the group cards as rows, the Save bar */
+.ui-next #view-settings .set-main > .set-health{margin:0;border-radius:var(--r);border-color:var(--border);background:var(--card)}
+.ui-next #view-settings .set-main > .set-health.warn{background:var(--status-waiting-bg);border-color:var(--status-waiting)}
+.ui-next :is(#view-settings,#view-memory) .set-sec > header h3{margin:0;font-size:var(--fs-6);line-height:var(--lh-6);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-tight)}
+.ui-next :is(#view-settings,#view-memory) .set-sec > header p{margin:var(--sp-1) 0 0;font-size:var(--fs-3);color:var(--muted-foreground)}
+.ui-next #view-settings .group-card{padding:0;gap:0;overflow:hidden}
+.ui-next #view-settings .group-card > h4{margin:0;padding:var(--sp-4) var(--sp-5);font-size:var(--fs-3);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-snug);border-bottom:1px solid var(--border)}
+.ui-next #view-settings .group-card > p{margin:0;padding:var(--sp-3) var(--sp-5) 0;font-size:var(--fs-2);color:var(--muted-foreground)}
+.ui-next #view-settings .group-card .fields{margin:0;gap:0}
+.ui-next #view-settings .group-card .fields > *{padding:var(--sp-4) var(--sp-5)}
+.ui-next #view-settings .group-card .fields > * + *{border-top:1px solid var(--border)}
+.ui-next #view-settings .group-card .field.bool > input{order:2;margin:var(--sp-half) 0 0 auto}
+.ui-next #view-settings .group-card .field .fbody{gap:var(--sp-half)}
+.ui-next #view-settings .group-card .fbody > :is(select,input:not([type=checkbox],[type=hidden])){height:var(--h-input);padding:0 var(--sp-3);border-radius:var(--r-sm);background-color:var(--input-bg);font-size:var(--fs-3)}
+.ui-next #view-settings .group-card details.adv{margin:0;padding:0;border-top:1px solid var(--border)}
+.ui-next #view-settings .group-card details.adv > summary{padding:var(--sp-3) var(--sp-5);font-size:var(--fs-2);font-weight:var(--fw-medium);color:var(--muted-foreground)}
+.ui-next #view-settings .group-card details.adv > summary:hover{color:var(--foreground);background:var(--sc-accent)}
+.ui-next #view-settings .group-card details.adv[open] > summary{border-bottom:1px solid var(--border)}
+@container (min-width:640px){
+  .ui-next #view-settings .group-card .field:not(.bool) > .fbody:has(> select, > input:not([type=hidden])){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,var(--asst-ctl-w));
+    column-gap:var(--sp-8);row-gap:var(--sp-half);align-items:center}
+  .ui-next #view-settings .group-card .field:not(.bool) > .fbody:has(> select, > input:not([type=hidden])) > *{grid-column:1}
+  .ui-next #view-settings .group-card .field:not(.bool) > .fbody > :is(select,input:not([type=hidden])){grid-column:2;grid-row:1 / span 3;width:100%}
+}
+.ui-next #view-settings .asst-ui{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-2);padding-top:var(--sp-3);border-top:1px solid var(--border)}
+.ui-next #view-settings .asst-ui label.check{align-items:center}
+.ui-next #view-settings .asst-ui label.check input{margin:0}
+.ui-next #view-settings .asst-ui p{margin:0}
+.ui-next #view-settings .set-save{bottom:var(--sp-4);margin:0 var(--sp-6) var(--sp-4);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);background:var(--popover);color:var(--popover-foreground);
+  border:1px solid var(--border-strong);border-radius:var(--r);box-shadow:var(--shadow-lg)}
+.ui-next #view-settings .set-save #set-save-n{font-size:var(--fs-3);font-weight:var(--fw-medium)}
+.ui-next #view-settings .set-save .btn-quiet{color:var(--foreground);border-color:transparent}
+.ui-next #view-settings .set-save .btn-quiet:hover{background:var(--sc-accent)}
+/* Privacy and Usage: a section per block, under a title of the socle's size */
+.ui-next :is(#view-privacy,#view-activity) .set-main{gap:var(--sp-10)}
+.ui-next :is(#view-privacy,#view-activity) .asst-sec{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0;scroll-margin-top:calc(var(--h-topbar) + var(--sp-4))}
+.ui-next :is(#view-privacy,#view-activity) .asst-sec > h3,.ui-next #view-activity .asst-sec > .hb-head h3{margin:0;font-size:var(--fs-5);line-height:var(--lh-5);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-snug)}
+.ui-next :is(#view-privacy,#view-activity) .asst-sec > p.muted{margin:0;font-size:var(--fs-3);color:var(--muted-foreground)}
+.ui-next :is(#view-privacy,#view-activity) .asst-link{margin:0}
+.ui-next :is(#view-privacy,#view-activity) .asst-link .btn{gap:var(--sp-2)}
+/* below 1440 px: the navigation is a bar above the content */
+@media (max-width:1439px){
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .set-layout{grid-template-columns:minmax(0,1fr)}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .set-layout:has(> .set-main){min-height:0}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav{position:static;flex-direction:row;flex-wrap:wrap;align-items:center;gap:var(--sp-1);height:auto;overflow:visible;
+    padding:var(--sp-2) var(--sp-6) var(--sp-3);border-right:0;border-bottom:1px solid var(--border)}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page{padding:0 var(--sp-3)}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page + .an-page{margin-top:0}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page.on{background:var(--sc-accent)}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page .an-chev{display:none}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-secs{order:1;flex-basis:100%;flex-direction:row;gap:var(--sp-2);margin:var(--sp-1) 0 0;padding:var(--sp-half);
+    overflow-x:auto;scrollbar-width:none}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-sec{flex:none;display:flex;gap:var(--sp-2);min-height:var(--h-btn);padding:0 var(--sp-3);
+    border:1px solid var(--border);border-radius:var(--r-pill)}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-sec.on{border-color:var(--border-strong);box-shadow:none}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .sn-t small{display:none}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .set-main{padding:var(--sp-6) var(--sp-6) var(--sp-12)}
+}
+/* a phone: the bar under the head, targets of --h-btn-lg */
+@media (max-width:760px){
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) > .page-head{min-height:var(--h-topbar-mobile);padding:var(--sp-2) var(--sp-4)}
+  .ui-next #view-settings #set-search,.ui-next #view-memory #search-q,.ui-next #view-memory .mem-search{width:100%;height:var(--h-btn-lg)}
+  .ui-next #view-memory .mem-search{flex-basis:100%}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:var(--sp-2) var(--sp-4) var(--sp-3)}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page{justify-content:center;gap:0;padding:0 var(--sp-1);font-size:var(--fs-2)}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page svg.i{display:none}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-secs{grid-column:1 / -1;display:flex}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav :is(.an-page,.an-sec){min-height:var(--h-btn-lg)}
+  .ui-next :is(#view-settings,#view-memory,#view-privacy,#view-activity) .set-main{padding:var(--sp-4) var(--sp-4) var(--sp-12)}
+  .ui-next #view-settings .group-card .fields > *,.ui-next #view-settings .group-card > h4{padding:var(--sp-3) var(--sp-4)}
+  .ui-next #view-settings .set-save{margin:0 var(--sp-3) var(--sp-3)}
+}

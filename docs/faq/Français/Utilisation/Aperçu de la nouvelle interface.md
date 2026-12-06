@@ -95,3 +95,23 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
   croix le ferme. Une note Markdown s'ouvre comme une page à une largeur de lecture confortable, dans la nouvelle
   police, et **Modifier** la modifie comme avant.
 - Ajouter, renommer, déplacer et supprimer fonctionnent comme avant, avec les mêmes confirmations.
+
+## Réglages, Mémoire, Confidentialité et Utilisation (aperçu)
+
+- **Un seul menu pour les quatre pages :** Réglages, Mémoire, Confidentialité et Utilisation partagent le même menu, à
+  côté de la page sur un grand écran et en barre au-dessus sur un écran plus étroit. Il liste les quatre pages ; celle
+  où vous êtes est ouverte sur ses sections, chacune avec un mot sur son état (« 2 points à vérifier », « 4 fichiers »…).
+  La barre du haut indique où vous êtes (« Réglages › Essentiel »).
+- **Ce qui a changé de place dans le menu :** *Recherche et documents* (Réglages › Bibliothèque et mémoire) et
+  *Apprentissage* apparaissent désormais sous **Mémoire** ; *Connexion et autorisations* (Réglages › Sécurité) sous
+  **Confidentialité** ; *Limites du budget* (Réglages › Modèle et budget) sous **Utilisation**. Ils ouvrent les mêmes
+  réglages qu'avant : rien n'est perdu ni remis à zéro.
+- **Confidentialité et Utilisation** gardent tous leurs blocs sur une seule page ; une section du menu vous y emmène,
+  et le menu suit quand vous faites défiler.
+- **Réglages :** chaque réglage est une ligne, son nom et son aide à gauche, sa case à droite. **Enregistrer** flotte
+  en bas dès qu'une modification est en cours, comme avant.
+- **Réglages › Essentiel › Apparence** propose désormais :
+  - **Interface :** *Nouvelle (aperçu)* ou *Classique*. Choisir Classique recharge la page dans l'interface actuelle,
+    sur la même page (comme `?ui=old`).
+  - **Afficher les détails techniques :** noms des modèles, des réglages et marqueurs, pour qui administre le serveur.
+    Mémorisé sur cet appareil.

@@ -85,3 +85,22 @@ default; the new one can be tried on a single browser.
   closes it. A Markdown note opens as a page at a comfortable reading width, in the new type, and **Edit** edits it as
   before.
 - Uploading, renaming, moving and deleting work as before, with the same confirmations.
+
+## Settings, Memory, Privacy and Usage (preview)
+
+- **One menu for the four pages:** Settings, Memory, Privacy and Usage share the same menu, beside the page on a wide
+  screen and as a bar above it on a narrower one. It lists the four pages; the one you are on is open on its sections,
+  each with a word on its state (« 2 points to review », « 4 files »…). The bar along the top says where you are
+  (« Settings › Essentials »).
+- **What moved in the menu:** *Search and documents* (Settings › Library and memory) and *Learning* now show under
+  **Memory**; *Sign-in and permissions* (Settings › Security) under **Privacy**; *Budget limits* (Settings › Model and
+  budget) under **Usage**. They open the same settings as before, nothing is lost or reset.
+- **Privacy and Usage** keep every block on one page; a section of the menu takes you to it, and the menu follows as
+  you scroll.
+- **Settings:** each setting is a row, its name and help on the left and its box on the right. **Save** floats at the
+  bottom when something changed, as before.
+- **Settings › Essentials › Appearance** now has:
+  - **Interface:** *New (preview)* or *Classic*. Choosing Classic reloads the page in the current interface, on the same
+    page (the same as `?ui=old`).
+  - **Show technical details:** model names, setting names and markers, for whoever runs the server. Remembered on
+    this device.

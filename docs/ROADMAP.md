@@ -153,7 +153,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - The socle's `--space-1…6` colours were not brought over: spaces keep the colours the person chose.
   - A space colour as the brand: white text on it is not checked at 4.5:1 (as for the old `--accent-ink`).
   - The in-app logo (`.mark`, drawn in CSS) is still the old one in both interfaces: with the shell (D3/D13).
-  - A Settings → Appearance toggle « New interface (preview) » (tech-components §5): only the address flag for now.
+  - ~~A Settings → Appearance toggle « New interface (preview) » (tech-components §5)~~: done in D9 (Interface: New
+    (preview) / Classic).
   - ~~Basecoat's command script, vendored à la carte, with the palette (D4)~~: not needed, the palette is the app's
     own (`TalixioUI.command` in `ui.js`, D4).
   - `vendor/qrcode.js` has no version in its name (it is qrcode-generator 1.4.4): renaming it touches the admin page's
@@ -221,7 +222,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - The composer's note under the box (the socle's « where this goes » line): its claim is to be checked against what
     the app actually sends before it is written.
   - The assistant's avatar beside an answer (with the in-app logo, D13).
-  - No setting shows technical details yet: `html.show-tech` has no toggle in the app (a Settings entry, later).
+  - ~~No setting shows technical details yet~~: done in D9 (Settings › Essentials › Appearance › Show technical details).
   - `icons.js` was regenerated with `audio-lines`: another step adding icons regenerates it too (merge by rebuilding
     with `web/vendor-src/lucide/build-icons.mjs`, not by hand).
   - `chat-old.json` holds computed styles of the old chat: a change to the old interface's chat means capturing it
@@ -283,6 +284,40 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - Milkdown's own `--crepe-*` colours come from the old token names (the bridge of D1); naming them from the new
     tokens directly waits for the switch-over (custom properties are only defined in `:root.ui-next` blocks).
   - Search results (`#lib-results`) and the trash dialog keep their D2 look.
+
+- Done (D9, the Assistant space, under the flag): Settings, Memory, Privacy and Usage after
+  `maquettes/pages/assistant/` (reglages, memoire, confidentialite, utilisation), the routes, views, ids and loaders
+  unchanged. One sub-navigation of two levels in the four (`asstNext()`, `asstNav()` in `app.js`): the four pages, the
+  current one open on its sections with each section's word on its state; a column of `--asst-nav-w` from 1440 px, a
+  bar (the pages, then the sections as chips) below. The moves of ux-architecture §5 rows 7-10 are made in the
+  navigation only: Library and memory (« Search and documents ») and Learning under Memory, Security (« Sign-in and
+  permissions ») under Privacy, the budget's limits under Usage, each opening its Settings section (the rail and the
+  navigation stay on the page it belongs to). Privacy's and Usage's blocks are wrapped in sections (moved, not copied)
+  that the navigation scrolls to, with a scroll spy. The page head is the socle's top bar with a breadcrumb; settings
+  are rows (label and help left, control right at `--asst-ctl-w`, a container query), the Save bar floats on
+  `--popover`. Settings › Essentials › Appearance gains **Interface** (New (preview) / Classic, through `?ui=old`: D1's
+  leftover) and **Show technical details** (`html.show-tech`, kept per device: D5's leftover). Tokens `--asst-nav-w`,
+  `--asst-form-w`, `--asst-ctl-w`, `--asst-find-w`. Tests: `tests/more/ui_assistant.php`, `tests/browser/assistant.mjs`
+  (+ `assistant-old.json`).
+- Left from D9:
+  - **The pages' contents are not moved:** Library and memory, Learning, Security and the budget fields still live in
+    Settings' view (the navigation opens them there). Moving them into Memory, Privacy and Usage means moving their
+    cards and loaders between views (`loadSettings()` builds them) and the flows that reach them by `#settings/…`.
+  - **Settings keeps three levels:** page › section › the cards as tabs (`sectionTabs()`, `.set-tabs`); the flows click
+    those tabs. The mockup's two levels (all groups of a section one under the other) mean dropping the tabs.
+  - **Privacy and Usage show every section at once**, the navigation scrolling to them; the mockup shows one section at
+    a time. The flows read the masked data table and the incidents on the same page.
+  - The navigation's search (« Chercher un réglage » across the four pages, with grouped results): `#set-search` and
+    `#search-q` stay in the top bar, each on its own page.
+  - On a phone, the mockup's list → detail (the sections as a list, then a section full screen with Back): here the
+    sections are chips under the pages.
+  - Usage's KPI tiles, the euro amounts and the chart of the mockup; the masked data's A-Z letters replaced by filters;
+    Privacy's banner shown only when something needs a look: the blocks keep their content, restyled only by the
+    shared rules.
+  - **Periodic checks** stay in Usage: they belong to Automations (D11).
+  - The page descriptions (`.page-head p`) are hidden under the flag (Settings' shows with the technical details) and
+    Usage's link to Pilotage (`.pilot-xlink`) with them: Pilotage is in the sidebar.
+  - Seen, not caused by D9: `id="sh-title"` is used twice in `app.html` (Settings' health band and the share dialog).
 
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.
