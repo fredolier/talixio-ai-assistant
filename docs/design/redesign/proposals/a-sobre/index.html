@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talixio — Direction A « Sobre » — Discussion</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 512 512">
+    <rect width="512" height="512" rx="116" fill="#18181b"/>
+    <path d="M140 140h208a28 28 0 0 1 0 56h-62v148a28 28 0 0 1-56 0V196h-90a28 28 0 0 1 0-56Z" fill="#fafafa"/>
+    <circle cx="346" cy="344" r="30" fill="#2dd4bf"/>
+  </symbol>
+</svg>
+
+<div class="app">
+
+  <!-- ============ Barre latérale ============ -->
+  <aside class="sidebar" aria-label="Navigation principale">
+    <button class="ctx" aria-haspopup="menu" aria-label="Changer d'assistant ou d'espace">
+      <svg class="logo-mark" aria-hidden="true"><use href="#logo"/></svg>
+      <span class="ctx-text">
+        <span class="ctx-name">Talixio</span>
+        <span class="ctx-space"><span class="space-dot"></span>Clients</span>
+      </span>
+      <svg class="i"><use href="#i-updown"/></svg>
+    </button>
+
+    <div class="side-actions">
+      <button class="btn btn-primary new-btn" aria-haspopup="menu">
+        <svg class="i"><use href="#i-plus"/></svg><span>Nouveau</span><span class="kbd">C</span>
+      </button>
+      <button class="search-trigger" aria-label="Rechercher partout (⌘K)">
+        <svg class="i"><use href="#i-search"/></svg><span>Rechercher</span>
+        <span class="kbds"><span class="kbd">⌘</span><span class="kbd">K</span></span>
+      </button>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-group">
+        <span class="nav-label">Travailler</span>
+        <a class="nav-item" href="#chat" aria-current="page"><svg class="i"><use href="#i-message"/></svg><span class="label">Discussion</span></a>
+        <a class="nav-item" href="#board"><svg class="i"><use href="#i-square-check"/></svg><span class="label">Tâches</span><span class="meta">6</span></a>
+        <a class="nav-item" href="#library"><svg class="i"><use href="#i-folder"/></svg><span class="label">Fichiers</span></a>
+        <a class="nav-item" href="#people"><svg class="i"><use href="#i-users"/></svg><span class="label">Contacts</span></a>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">À traiter</span>
+        <a class="nav-item" href="#inbox"><svg class="i"><use href="#i-inbox"/></svg><span class="label">Boîte de réception</span><span class="count strong" aria-label="3 éléments">3</span></a>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">Automatiser</span>
+        <a class="nav-item" href="#tasks"><svg class="i"><use href="#i-repeat"/></svg><span class="label">Automatisations</span></a>
+        <a class="nav-item" href="#jobs"><svg class="i"><use href="#i-activity"/></svg><span class="label">Travaux</span><span class="meta live">2</span></a>
+        <a class="nav-item" href="#pilotage"><svg class="i"><use href="#i-gauge"/></svg><span class="label">Pilotage</span></a>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">Assistant</span>
+        <a class="nav-item" href="#memory"><svg class="i"><use href="#i-book"/></svg><span class="label">Mémoire</span></a>
+        <a class="nav-item" href="#privacy"><svg class="i"><use href="#i-shield"/></svg><span class="label">Confidentialité</span></a>
+        <a class="nav-item" href="#activity"><svg class="i"><use href="#i-chart"/></svg><span class="label">Utilisation</span></a>
+        <a class="nav-item" href="#settings"><svg class="i"><use href="#i-sliders"/></svg><span class="label">Réglages</span></a>
+      </div>
+    </nav>
+
+    <div class="side-sep"></div>
+    <button class="account" aria-haspopup="menu" aria-label="Compte : Frédéric Martin, processus d'arrière-plan actif">
+      <span class="avatar">FM<span class="status" title="Processus d'arrière-plan actif"></span></span>
+      <span class="account-text"><b>Frédéric Martin</b><small>Martin Conseil</small></span>
+      <svg class="i"><use href="#i-updown"/></svg>
+    </button>
+  </aside>
+
+  <!-- ============ Colonne des conversations ============ -->
+  <section class="convlist" aria-label="Conversations">
+    <div class="convlist-head">
+      <h2>Discussions</h2>
+      <button class="btn btn-ghost btn-icon" aria-label="Nouvelle conversation"><svg class="i"><use href="#i-pen"/></svg></button>
+    </div>
+    <label class="filter"><svg class="i i-sm"><use href="#i-search"/></svg><span>Filtrer les espaces</span></label>
+    <ul class="conv-items">
+      <li class="conv" aria-current="true">
+        <span class="space-dot"></span><span class="conv-name">Clients</span><span class="conv-time">10:44</span>
+        <span class="conv-prev">Ajoute un point sur les délais de livraison…</span>
+      </li>
+      <li class="conv is-unread">
+        <span class="space-dot s4"></span><span class="conv-name">Général</span><span class="conv-time">08:02</span>
+        <span class="conv-prev">Votre résumé du matin est prêt</span><span class="conv-unread"><span class="unread-dot" aria-label="Non lu"></span></span>
+      </li>
+      <li class="conv is-unread">
+        <span class="space-dot s2"></span><span class="conv-name">Recrutement</span><span class="conv-time">Hier</span>
+        <span class="conv-prev">3 nouvelles candidatures à trier</span><span class="conv-unread"><span class="unread-dot" aria-label="Non lu"></span></span>
+      </li>
+      <li class="conv">
+        <span class="space-dot s3"></span><span class="conv-name">Comptabilité</span><span class="conv-time">lun.</span>
+        <span class="conv-prev">Factures de novembre classées (14)</span>
+      </li>
+      <li class="conv">
+        <span class="space-dot s5"></span><span class="conv-name">Projet Atlas</span><span class="conv-time">2 déc.</span>
+        <span class="conv-prev">Compte-rendu du comité de pilotage</span>
+      </li>
+      <li class="conv">
+        <span class="space-dot s4"></span><span class="conv-name">Personnel</span><span class="conv-time">28 nov.</span>
+        <span class="conv-prev">Rappel : renouveler le passeport</span>
+      </li>
+    </ul>
+    <div class="convlist-foot">
+      <a class="nav-item" href="#archives"><svg class="i"><use href="#i-archive"/></svg><span class="label">Archivées</span><span class="meta">4</span></a>
+    </div>
+  </section>
+
+  <!-- ============ Discussion ============ -->
+  <main class="main">
+    <header class="topbar">
+      <button class="title" aria-haspopup="menu">
+        <span class="space-dot"></span><h1>Clients</h1>
+        <span class="sub desktop-only">· Rendez-vous Maison Verdier</span>
+        <svg class="i i-sm"><use href="#i-chevron-down"/></svg>
+      </button>
+      <span class="spacer"></span>
+      <button class="btn btn-ghost small priv desktop-only" aria-label="Confidentialité : niveau Professionnel, rien n'est sorti d'Europe">
+        <svg class="i"><use href="#i-shield-check"/></svg>Professionnel
+      </button>
+      <span class="sep desktop-only"></span>
+      <button class="btn btn-ghost btn-icon desktop-only" aria-label="Rechercher dans la conversation (⌘F)"><svg class="i"><use href="#i-search"/></svg></button>
+      <button class="btn btn-ghost btn-icon desktop-only" aria-label="Contexte de l'espace" aria-pressed="true"><svg class="i"><use href="#i-panel-right"/></svg></button>
+      <button class="btn btn-ghost btn-icon desktop-only" aria-label="Plus d'actions"><svg class="i"><use href="#i-more"/></svg></button>
+      <button class="btn btn-ghost btn-icon mobile-only" aria-label="Rechercher"><svg class="i"><use href="#i-search"/></svg></button>
+      <button class="btn btn-ghost btn-icon mobile-only" aria-label="Nouveau"><svg class="i"><use href="#i-plus"/></svg></button>
+      <button class="btn btn-ghost btn-icon mobile-only" aria-label="Contexte de l'espace"><svg class="i"><use href="#i-panel-right"/></svg></button>
+    </header>
+
+    <div class="thread" id="thread">
+      <div class="thread-inner">
+        <div class="day">Aujourd'hui</div>
+
+        <div class="msg-user">
+          <div class="bubble">Prépare mon rendez-vous de jeudi avec Claire Verdier : où on en est avec Maison Verdier, un ordre du jour, et envoie-le-lui.</div>
+          <span class="msg-meta-user">10:41</span>
+        </div>
+
+        <article class="msg msg-ai">
+          <svg class="ai-avatar" aria-hidden="true"><use href="#logo"/></svg>
+          <div class="ai-head"><svg class="mini mobile-only" aria-hidden="true"><use href="#logo"/></svg><b>Talixio</b><span class="t">10:41</span></div>
+          <div class="ai-body">
+            <button class="steps" aria-expanded="false">
+              <svg class="i i-sm"><use href="#i-check"/></svg>
+              <span class="label">A consulté 4 sources</span>
+              <span class="src" aria-hidden="true"><svg class="i"><use href="#i-calendar"/></svg><svg class="i"><use href="#i-mail"/></svg><svg class="i"><use href="#i-folder"/></svg><svg class="i"><use href="#i-users"/></svg></span>
+              <svg class="i i-sm chev"><use href="#i-chevron-right"/></svg>
+            </button>
+            <div class="prose">
+              <p>Votre rendez-vous est <strong>jeudi 12 décembre à 10 h</strong>, dans leurs bureaux de Lyon. Voici l'essentiel.</p>
+              <h3>Où en est le compte</h3>
+              <ul>
+                <li>Devis v1 envoyé le 28 novembre : <strong class="num">18 400 € HT</strong>, pas encore signé.</li>
+                <li>Dans son dernier mail, Claire demande une livraison <strong>avant fin janvier</strong>.</li>
+                <li>Point sensible : la remise de 8 % évoquée par Marc au salon n'apparaît pas dans le devis.</li>
+              </ul>
+              <h3>Ordre du jour proposé</h3>
+              <ol>
+                <li>Retour sur le devis v1 <span class="muted">— 10 min</span></li>
+                <li>Délais et planning de livraison <span class="muted">— 15 min</span></li>
+                <li>Conditions de paiement et remise <span class="muted">— 10 min</span></li>
+                <li>Prochaines étapes</li>
+              </ol>
+            </div>
+
+            <div class="card tool-card">
+              <span class="tile-icon"><svg class="i"><use href="#i-square-check"/></svg></span>
+              <div class="body">
+                <div class="kicker"><svg class="i"><use href="#i-check"/></svg>Tâche créée</div>
+                <div class="ttl">Relire le devis v2 avant le rendez-vous</div>
+                <div class="sub">Clients · mercredi 11 déc., 17:00</div>
+              </div>
+              <a class="btn btn-outline small" href="#board">Ouvrir</a>
+            </div>
+
+            <section class="card approval" aria-label="Validation demandée">
+              <div class="approval-head">
+                <span class="tile-icon"><svg class="i"><use href="#i-mail"/></svg></span>
+                <div class="ttl">Envoyer ce mail à Claire Verdier ?<small>Talixio a besoin de votre accord pour écrire en votre nom.</small></div>
+                <span class="badge warn desktop-only"><span class="dot"></span>En attente</span>
+              </div>
+              <dl class="fields">
+                <dt>À</dt><dd>Claire Verdier &lt;c.verdier@maison-verdier.fr&gt;</dd>
+                <dt>Objet</dt><dd>Ordre du jour — rendez-vous du jeudi 12 décembre</dd>
+              </dl>
+              <div class="mail-preview">
+                <p>Bonjour Claire,</p>
+                <p>Comme convenu, voici l'ordre du jour de notre rendez-vous de jeudi à 10 h : retour sur le devis, délais de livraison, conditions de paiement, puis prochaines étapes. N'hésitez pas à me dire s'il manque un point.</p>
+              </div>
+              <div class="approval-foot">
+                <span class="note"><svg class="i i-sm"><use href="#i-clock"/></svg>Compte pro · il y a 2 min</span>
+                <button class="btn btn-ghost btn-icon md" aria-label="Plus d'options (toujours autoriser, modifier)"><svg class="i"><use href="#i-more"/></svg></button>
+                <button class="btn btn-outline grow">Refuser</button>
+                <button class="btn btn-primary grow"><svg class="i"><use href="#i-check"/></svg>Approuver</button>
+              </div>
+            </section>
+
+            <div class="ai-actions">
+              <button class="btn btn-ghost btn-icon" aria-label="Copier"><svg class="i"><use href="#i-copy"/></svg></button>
+              <button class="btn btn-ghost btn-icon" aria-label="Régénérer"><svg class="i"><use href="#i-refresh"/></svg></button>
+              <button class="btn btn-ghost btn-icon" aria-label="Confidentialité : resté en Europe, 1 donnée masquée"><svg class="i"><use href="#i-shield"/></svg></button>
+              <button class="btn btn-ghost small" aria-haspopup="menu"><svg class="i"><use href="#i-zap"/></svg>Faire…</button>
+            </div>
+          </div>
+        </article>
+
+        <div class="msg-user">
+          <div class="bubble">Ajoute un point sur les délais de livraison du nouveau catalogue, et vérifie ce que disent nos CGV.</div>
+          <span class="msg-meta-user">10:44</span>
+        </div>
+
+        <article class="msg msg-ai" aria-busy="true">
+          <svg class="ai-avatar" aria-hidden="true"><use href="#logo"/></svg>
+          <div class="ai-head"><svg class="mini mobile-only" aria-hidden="true"><use href="#logo"/></svg><b>Talixio</b><span class="t">en train d'écrire</span></div>
+          <div class="ai-body">
+            <button class="steps running" aria-expanded="false">
+              <span class="spinner" aria-hidden="true"></span>
+              <span class="label shimmer">Lecture de CGV_2026.pdf</span>
+              <svg class="i i-sm chev"><use href="#i-chevron-right"/></svg>
+            </button>
+            <div class="prose">
+              <p>D'après vos conditions générales (article 6.2), le délai standard est de <strong>4 à 6 semaines</strong> après signature. Pour livrer Maison Verdier avant fin janvier, il faudrait donc une signature au plus tard<span class="caret" aria-hidden="true"></span></p>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <div class="composer-wrap">
+      <div class="composer-col">
+        <div class="pending-hint" role="status">
+          <span class="dot"></span>1 validation en attente
+          <a class="btn btn-ghost" href="#approval">Voir</a>
+        </div>
+        <div class="composer">
+          <label class="sr-only" for="msg">Message</label>
+          <textarea id="msg" rows="1" placeholder="Écrire à Talixio…"></textarea>
+          <div class="composer-row">
+            <button class="btn btn-ghost btn-icon" aria-label="Joindre un fichier"><svg class="i i-lg"><use href="#i-paperclip"/></svg></button>
+            <button class="btn btn-ghost ctx-chip desktop-only" aria-haspopup="menu"><svg class="i"><use href="#i-lock"/></svg>Professionnel</button>
+            <span class="spacer"></span>
+            <button class="btn btn-ghost btn-icon" aria-label="Dicter — appui long : note vocale ou réunion"><svg class="i i-lg"><use href="#i-mic"/></svg></button>
+            <button class="send stop" aria-label="Arrêter la réponse"><svg class="i"><use href="#i-stop"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ Inspecteur ============ -->
+  <aside class="inspector" aria-label="Contexte de l'espace">
+    <div class="insp-head">
+      <h2>Contexte</h2>
+      <button class="btn btn-ghost btn-icon" aria-label="Fermer le panneau"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="insp-body">
+      <section class="insp-sec">
+        <div class="insp-sec-head"><h3>Travaux en cours</h3><span class="count">2</span><a class="btn btn-ghost small" href="#jobs">Tout voir</a></div>
+        <div class="job">
+          <div class="job-top"><span class="spinner" aria-hidden="true"></span><span class="name">Veille presse · Maison Verdier</span></div>
+          <div class="progress" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"><span style="width:60%"></span></div>
+          <div class="job-meta"><span>Étape 3 sur 5 · sources web</span><span>4 min</span></div>
+        </div>
+        <div class="job">
+          <div class="job-top"><span class="queued" aria-hidden="true"></span><span class="name">Synthèse des mails de la semaine</span></div>
+          <div class="job-meta"><span>En file d'attente</span><span>vendredi 18:00</span></div>
+        </div>
+      </section>
+
+      <section class="insp-sec">
+        <div class="insp-sec-head"><h3>À valider</h3><span class="count strong">1</span></div>
+        <a class="row-link" href="#approval">
+          <span class="file-ic"><svg class="i"><use href="#i-mail"/></svg></span>
+          <span class="name">Mail à Claire Verdier</span><span class="meta">2 min</span>
+        </a>
+      </section>
+
+      <section class="insp-sec">
+        <div class="insp-sec-head"><h3>Fichiers de l'espace</h3><a class="btn btn-ghost small" href="#library">Ouvrir</a></div>
+        <a class="row-link" href="#f1"><span class="file-ic"><svg class="i"><use href="#i-file"/></svg></span><span class="name">Devis_Verdier_v1.pdf</span><span class="meta">182 Ko</span></a>
+        <a class="row-link" href="#f2"><span class="file-ic"><svg class="i"><use href="#i-file"/></svg></span><span class="name">CGV_2026.pdf</span><span class="meta">96 Ko</span></a>
+        <a class="row-link" href="#f3"><span class="file-ic"><svg class="i"><use href="#i-file-sheet"/></svg></span><span class="name">Catalogue_2027.xlsx</span><span class="meta">1,2 Mo</span></a>
+        <a class="row-link" href="#f4"><span class="file-ic"><svg class="i"><use href="#i-file"/></svg></span><span class="name">CR rendez-vous 14-11.docx</span><span class="meta">24 Ko</span></a>
+      </section>
+
+      <section class="insp-sec">
+        <div class="insp-sec-head"><h3>Espace</h3><a class="btn btn-ghost small" href="#edit-space">Modifier</a></div>
+        <div class="kv"><span class="k">Confidentialité</span><span class="v"><svg class="i i-sm"><use href="#i-shield-check"/></svg>Professionnel</span></div>
+        <div class="kv"><span class="k">Modèle</span><span class="v">Équilibré</span></div>
+        <div class="kv"><span class="k">Données masquées</span><span class="v">3</span></div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- ============ Barre du bas (mobile) ============ -->
+  <nav class="tabbar" aria-label="Navigation">
+    <a class="tab" href="#chat" aria-current="page"><svg class="i"><use href="#i-message"/></svg>Discussion</a>
+    <a class="tab" href="#board"><svg class="i"><use href="#i-square-check"/></svg>Tâches</a>
+    <a class="tab" href="#inbox"><svg class="i"><use href="#i-inbox"/></svg><span class="count strong">3</span>À traiter</a>
+    <a class="tab" href="#library"><svg class="i"><use href="#i-folder"/></svg>Fichiers</a>
+    <a class="tab" href="#more"><svg class="i"><use href="#i-grid"/></svg>Plus</a>
+  </nav>
+</div>
+
+<script src="icons.js"></script>
+<script src="mockup.js"></script>
+</body>
+</html>
