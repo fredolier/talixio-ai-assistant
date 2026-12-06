@@ -21,7 +21,7 @@
  },
  "clock": {
   "start": "2026-12-06T07:45:19Z",
-  "asOf": "2026-12-06T09:36:29Z",
+  "asOf": "2026-12-06T09:43:07Z",
   "pauses": [
    [
     "2026-12-06T08:52:53Z",
@@ -38,7 +38,7 @@
   "ranges": [
    [
     "2026-12-06T08:41:17Z",
-    "2026-12-06T09:36:29Z"
+    "2026-12-06T09:43:07Z"
    ]
   ],
   "note": "révisions du burndown depuis 08 h 41 UTC ; le suivi tenu entre 07 h 50 et 08 h 20, mêlé aux tâches de l'étude, reste compté dans l'étude"

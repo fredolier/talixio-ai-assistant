@@ -23,6 +23,7 @@ const signed = (v, unit) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${n(Math.abs(v))
 const lines = [
   `Effort : estimation à terminaison ${h(now.eac)} pour une référence de ${h(M.bac)} (hypothèse à valider), soit ${signed(M.overrun, ' h')} (${M.overrun > 0 ? 'dépassement' : M.overrun < 0 ? 'économie' : 'à l\'équilibre'}).`,
   `Délai : fin projetée le ${endDay(M.projEnd)}, fin prévue le ${endDay(M.plannedEnd)}, soit ${M.delayDays === 0 ? 'à l\'heure' : `${signed(M.delayDays, ' j')} calendaires ${M.delayDays > 0 ? 'de retard' : 'd\'avance'}`}.`,
+  `Scénario : si les phases non mesurées suivent le ratio observé (${n(M.scenario.r)} h par point), estimation à terminaison ${h(M.scenario.eac)}, fin le ${endDay(M.scenario.end)}`,
   `Aujourd'hui : reste à faire ${h(now.rest)} pour ${h(now.prevu)} prévus, soit ${n(Math.abs(M.ahead))} h ${M.ahead >= 0 ? 'd\'avance' : 'de retard'} sur le plan.`
 ];
 const caveats = M.ratios.map(r => r.observed ? `${r.phase} : ratio observé ${n(r.r)} h par point (${h(r.effort)} pour ${n(r.done)} points terminés)` : `${r.phase} : rien de terminé, ratio a priori ${n(r.r)} h par point ; sa projection est une hypothèse, première mesure après ${r.first}`);
@@ -33,7 +34,7 @@ caveats.push(M.rateObserved ? `rythme observé ${h(M.rate)} d'effort par jour tr
 
 // --- SVG ---------------------------------------------------------------------------------------------
 const C = { plan: '#8a8f98', rest: '#2a78d6', cons: '#d97a2b', etc: '#14a38b', eac: '#7c5cc4', ink: '#191919', muted: '#666', grid: '#ececec' };
-const W = 920, Hh = 600, m = { l: 52, r: 28, t: 96, b: 188 };
+const W = 920, Hh = 620, m = { l: 52, r: 28, t: 96, b: 208 };
 const x0 = M.t0, last = Math.max(M.plannedEnd, M.projEnd), x1 = last + (last - x0) * 0.04;
 const yMax = Math.ceil(Math.max(M.bac, now.eac, ...M.real.map(r => r.eac)) * 1.08 / 10) * 10;
 const x = t => m.l + (t - x0) / (x1 - x0) * (W - m.l - m.r);
@@ -64,10 +65,12 @@ for (const [f, c] of [['rest', C.rest], ['cons', C.cons], ['etc', C.etc], ['eac'
   s += stroke(path(M.real, f), c);
   s += M.real.map(p => `<circle cx="${x(p.t).toFixed(1)}" cy="${y(p[f]).toFixed(1)}" r="3" fill="${c}"><title>${when(p.t)} (${p.label}) : ${h(p[f])}</title></circle>`).join('');
 }
+s += stroke(path(M.scenario.pts, 'etc'), C.etc, '1 5', 1.5);
+{ const sp = M.scenario.pts[Math.floor(M.scenario.pts.length * 0.55)]; s += `<text x="${x(sp.t) - 6}" y="${y(sp.etc) + 16}" text-anchor="end" fill="${C.etc}" paint-order="stroke" stroke="#fff" stroke-width="3">scénario : ratio observé partout, fin ${day(M.scenario.end - 1)}</text>`; }
 const leg = [['Prévisionnel', C.plan, '6 4'], ['Reste à faire (a priori)', C.rest, ''], ['Consommé', C.cons, ''], ['Reste réévalué', C.etc, ''], ['Estimation à terminaison', C.eac, ''], ['Projection', C.muted, '2 4']];
 let lx = m.l, legend = '';
 for (const [name, c, dash] of leg) { legend += `<line x1="${lx}" x2="${lx + 20}" y1="${m.t - 34}" y2="${m.t - 34}" stroke="${c}" stroke-width="2"${dash ? ` stroke-dasharray="${dash}"` : ''}/><text x="${lx + 26}" y="${m.t - 30}" fill="${C.ink}">${name}</text>`; lx += 40 + name.length * 6.5; }
-const foot = lines.map((l, i) => `<text x="${m.l}" y="${y(0) + 46 + i * 18}" fill="${C.ink}">${l}</text>`).join('') + caveats.map((c, i) => `<text x="${m.l}" y="${y(0) + 46 + (3 + i) * 18 + 2}" fill="${C.muted}">${c}</text>`).join('');
+const foot = lines.map((l, i) => `<text x="${m.l}" y="${y(0) + 46 + i * 18}" fill="${C.ink}">${l}</text>`).join('') + caveats.map((c, i) => `<text x="${m.l}" y="${y(0) + 46 + (lines.length + i) * 18 + 2}" fill="${C.muted}">${c}</text>`).join('');
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${Hh}" font-family="Inter, system-ui, sans-serif" font-size="12" role="img" aria-label="Burndown de la refonte en heures d'effort. ${lines.join(' ')}">
 <rect width="${W}" height="${Hh}" fill="#fff"/>
 <text x="${m.l}" y="26" font-size="16" font-weight="600" fill="${C.ink}">Refonte de l'interface : burndown en heures d'effort</text>

@@ -5,6 +5,7 @@
 // Pilotage (plan.pilotage.ranges, work on the burndown itself) is counted in the effort spent but in no phase's ratio.
 // Size (points) only weights progress. BAC = size × baseline.hoursPerPoint.
 // Observed ratio = effort ÷ size done, per phase; a phase with nothing done keeps the baseline ratio.
+// Scenario: what if the unmeasured phases followed the latest observed ratio (shown apart, never as the projection).
 // 0/100 rule: a task counts as done only once finished, while its effort counts as soon as it is spent (pessimistic).
 function burndownModel(plan, nowMs) {
   const H = 3600000, B = plan.baseline;
@@ -83,11 +84,17 @@ function burndownModel(plan, nowMs) {
   // today keeps only what is not yet spent of its capacity
   const proj = schedule(phases.map(p => (sizeP(p) - doneP(p, tn)) * ratioP(p, tn).r), tn, rate, spentToday);
   const projEnd = proj[proj.length - 1].t;
+  // scenario: the phases with nothing done follow the ratio of the latest measured phase instead of the baseline
+  const lastObs = phases.map(p => ratioP(p, tn)).filter(q => q.observed).pop();
+  const rScen = lastObs ? lastObs.r : r0;
+  const projS = schedule(phases.map(p => { const q = ratioP(p, tn); return (sizeP(p) - doneP(p, tn)) * (q.observed ? q.r : rScen); }), tn, rate, spentToday);
+  const scenario = { r: rScen, etc: projS[0].v, eac: now.cons + projS[0].v, end: projS[projS.length - 1].t, pts: projS.map(q => ({ t: q.t, etc: q.v })) };
+  scenario.endDay = isoDay(scenario.end - 1);
   const projection = proj.map(q => ({ kind: 'projection', t: q.t, etc: q.v, cons: now.cons + now.etc - q.v, eac: now.eac }));
   const ratios = phases.map(p => Object.assign({ phase: p.name, first: p.tasks[0].id, size: sizeP(p), done: doneP(p, tn), effort: consP(p, tn) }, ratioP(p, tn)));
   const fmtDay = ms => isoDay(ms);
   return {
-    total, bac, r0, rate0, rate, rateObserved: !!rateObs, pilotage: pilotH(tn), planned, plannedEnd, real, now, projection, projEnd, ratios,
+    total, bac, r0, rate0, rate, rateObserved: !!rateObs, pilotage: pilotH(tn), scenario, planned, plannedEnd, real, now, projection, projEnd, ratios,
     ahead: now.prevu - now.rest, overrun: now.eac - bac, delayDays: Math.round((dayStart(projEnd - 1) - dayStart(plannedEnd - 1)) / (24 * H)), // calendar days
     plannedEndDay: fmtDay(plannedEnd - 1), projEndDay: fmtDay(projEnd - 1), t0, tn, H
   };
