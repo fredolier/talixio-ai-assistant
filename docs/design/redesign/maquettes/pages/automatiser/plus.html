@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talixio — Feuille « Plus » (téléphone)</title>
+<link rel="icon" href="../../socle/logo/favicon-32.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../socle/tokens.css">
+<link rel="stylesheet" href="../../socle/ui.css">
+<link rel="stylesheet" href="../../socle/demo.css">
+<link rel="stylesheet" href="automatiser.css">
+</head>
+<body data-current="more">
+<!-- Feuille « Plus » du téléphone (ux-architecture §3.5) : ouverte depuis Pilotage. Contexte (assistant, espace) en tête,
+     puis ce qui n'a pas de place dans la barre du bas, groupé comme la barre latérale. L'onglet Plus est allumé et la
+     feuille marque la vue ouverte (Pilotage). Sur grand écran, la planche est centrée à la largeur d'un téléphone. -->
+<div class="au-phone">
+  <!-- La page en dessous (Pilotage), inerte -->
+  <div class="au-under" aria-hidden="true" inert>
+    <header class="topbar"><div class="topbar-title"><span class="line"><h1>Pilotage</h1></span></div></header>
+    <div class="page-inner">
+      <div class="btn btn-primary au-under-ptt"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg>Parler au pilote</div>
+      <div class="card au-agent"><div class="au-agent-top"><b>talixio-site</b><time>4 min</time></div><div class="au-agent-meta"><span class="status status-waiting"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>Autorisation</span><span>iMac du bureau</span></div></div>
+      <div class="card au-agent"><div class="au-agent-top"><b>facturation-api</b><time>12 min</time></div><div class="au-agent-meta"><span class="status status-waiting"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>Question</span><span>MacBook de Frédéric</span></div></div>
+      <div class="card au-agent"><div class="au-agent-top"><b>site-maison-verdier</b><time>2 min</time></div><div class="au-agent-meta"><span class="status status-running"><svg class="i" aria-hidden="true"><use href="#i-loader-circle"/></svg>Au travail</span></div></div>
+    </div>
+  </div>
+
+  <div class="au-plus-scrim"></div>
+
+  <section class="sheet au-plus" role="dialog" aria-modal="true" aria-label="Plus">
+    <div class="sheet-grip"></div>
+
+    <!-- Contexte : qui on pilote, et où -->
+    <div class="au-plus-ctx">
+      <button class="au-plus-asst" type="button" aria-haspopup="menu" aria-label="Assistant Talixio : changer d'assistant">
+        <svg class="logo" aria-hidden="true"><use href="#logo-mark"/></svg>
+        <span class="txt"><b>Talixio</b><small>Assistant de Martin Conseil</small></span>
+        <svg class="i" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg>
+      </button>
+      <p class="menu-label">Espace</p>
+      <div class="au-plus-spaces" role="group" aria-label="Espace">
+        <button class="chip" type="button" aria-pressed="true"><span class="space-dot s1"></span>Clients</button>
+        <button class="chip" type="button" aria-pressed="false"><span class="space-dot s4"></span>Général</button>
+        <button class="chip" type="button" aria-pressed="false"><span class="space-dot s5"></span>Projet Atlas</button>
+        <button class="chip" type="button" aria-pressed="false"><span class="space-dot s2"></span>Recrutement</button>
+        <button class="chip" type="button" aria-pressed="false"><span class="space-dot s6"></span>Veille marché</button>
+        <button class="chip" type="button" aria-pressed="false"><span class="space-dot s3"></span>Comptabilité</button>
+      </div>
+    </div>
+
+    <nav class="au-plus-nav" aria-label="Plus">
+      <p class="menu-label">Travailler</p>
+      <a class="menu-item" href="#people"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="grow">Contacts</span></a>
+      <a class="menu-item" href="#apps"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="grow">Apps</span><span class="hint">2</span></a>
+
+      <p class="menu-label">Automatiser</p>
+      <a class="menu-item" href="automatisations.html"><svg class="i" aria-hidden="true"><use href="#i-workflow"/></svg><span class="grow">Automatisations</span><span class="hint">6</span></a>
+      <a class="menu-item" href="travaux.html"><svg class="i" aria-hidden="true"><use href="#i-activity"/></svg><span class="grow">Travaux</span><span class="status status-running"><svg class="i spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>2 en cours</span></a>
+      <a class="menu-item" href="pilotage.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg><span class="grow">Pilotage</span><span class="hint">Ouvert</span><svg class="i au-cur" aria-hidden="true"><use href="#i-check"/></svg></a>
+
+      <p class="menu-label">Assistant</p>
+      <a class="menu-item" href="#memory"><svg class="i" aria-hidden="true"><use href="#i-brain"/></svg><span class="grow">Mémoire</span></a>
+      <a class="menu-item" href="#privacy"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><span class="grow">Confidentialité</span></a>
+      <a class="menu-item" href="#activity"><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><span class="grow">Utilisation</span></a>
+      <a class="menu-item" href="#settings"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span class="grow">Réglages</span></a>
+
+      <hr class="menu-sep">
+      <button class="menu-item" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span class="grow">Installer l'application</span></button>
+      <button class="menu-item" type="button"><svg class="i" aria-hidden="true"><use href="#i-log-out"/></svg><span class="grow">Se déconnecter</span></button>
+      <p class="au-plus-ver">Talixio 1.72.6 · Frédéric Martin</p>
+    </nav>
+  </section>
+
+  <nav class="tabbar demo-show" aria-label="Navigation" data-shell="tabbar"></nav>
+</div>
+<script src="../../socle/icons.js"></script>
+<script src="automatiser.js"></script>
+<script src="../../socle/demo.js"></script>
+</body>
+</html>

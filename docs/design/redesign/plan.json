@@ -21,7 +21,7 @@
  },
  "clock": {
   "start": "2026-12-06T07:45:19Z",
-  "asOf": "2026-12-06T10:00:22Z",
+  "asOf": "2026-12-06T10:02:40Z",
   "pauses": [
    [
     "2026-12-06T08:52:53Z",
@@ -158,9 +158,14 @@
        "at": "2026-12-06T09:43:20Z",
        "sec": 976.7,
        "who": "maquettes : Tâches"
+      },
+      {
+       "at": "2026-12-06T09:43:20Z",
+       "sec": 1115.0,
+       "who": "maquettes : Automatisations, Travaux, Pilotage, Plus"
       }
      ],
-     "note": "socle fait ; Fichiers, Contacts, Apps, Tâches faits ; espace Assistant, Automatiser en cours",
+     "note": "socle fait ; Fichiers, Contacts, Apps, Tâches, Automatiser faits ; espace Assistant en cours",
      "size": 3
     },
     {
