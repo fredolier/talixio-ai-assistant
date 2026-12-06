@@ -85,3 +85,18 @@ default; the new one can be tried on a single browser.
   closes it. A Markdown note opens as a page at a comfortable reading width, in the new type, and **Edit** edits it as
   before.
 - Uploading, renaming, moving and deleting work as before, with the same confirmations.
+
+## Pilotage (preview)
+
+- **One bar:** the title and the tabs side by side, in a new order: **Agents**, **Worksites**, **Roles**, **Knowledge
+  base** (« Knowledge » on a phone). The tab you are on is underlined.
+- **Agents:** the toolbar keeps **New session**, **Objectives** and **Connect a machine**; **Autonomy**, **What I know**,
+  **Notify me** and **Permissions** are now in the settings menu behind the sliders button on the right (**Escape** or
+  a click outside closes it). The sessions are listed on the left, grouped as before (needs you, working, calm), and
+  the one you open shows beside the list; on a phone it covers the screen, and the arrow brings you back.
+- **Worksites:** each one is a card with its priority (P1 to P3), its progress and its cost; its workers are
+  listed underneath, each with its status. The arrow folds or unfolds them.
+- **Roles:** the specializations are cards, two by two; a role you pick is highlighted and its detail shows on the
+  right on a wide screen (under the cards otherwise).
+- **Knowledge base:** one card with the three counts.
+- Everything works as before: the same buttons, settings and confirmations.

@@ -3222,6 +3222,7 @@ window.I18N.fr = {
 "The catalog could not be shown: {err}": "Le catalogue n'a pas pu être affiché : {err}",
 "Steer your assistant’s own work — its agents, roles and worksites — in one place. Speak to it; it’s more natural.": "Pilotez le travail de votre assistant — ses agents, ses rôles et ses missions — au même endroit. Parlez-lui ; c’est plus naturel.",
 "Worksites": "Missions",
+"Pilot settings: autonomy, notifications, permissions, what I know": "Réglages du pilote : autonomie, notifications, autorisations, ce que je sais",
 "Roles": "Rôles",
 "Knowledge": "Connaissances",
 "Talk to the pilot": "Parler au pilote",

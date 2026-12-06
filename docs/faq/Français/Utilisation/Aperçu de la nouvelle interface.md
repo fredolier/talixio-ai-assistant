@@ -95,3 +95,19 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
   croix le ferme. Une note Markdown s'ouvre comme une page à une largeur de lecture confortable, dans la nouvelle
   police, et **Modifier** la modifie comme avant.
 - Ajouter, renommer, déplacer et supprimer fonctionnent comme avant, avec les mêmes confirmations.
+
+## Pilotage (aperçu)
+
+- **Une seule barre :** le titre et les onglets côte à côte, dans un nouvel ordre : **Agents**, **Missions**,
+  **Rôles**, **Base de connaissances** (« Connaissances » sur un téléphone). L'onglet affiché est souligné.
+- **Agents :** la barre d'outils garde **Nouvelle session**, **Objectifs** et **Connecter une machine** ;
+  **Autonomie**, **Ce que je sais**, **Me notifier** et **Autorisations** se trouvent désormais dans le menu de réglages,
+  derrière le bouton à curseurs à droite (**Échap** ou un clic ailleurs le ferme). Les sessions sont listées à gauche,
+  regroupées comme avant (vous attendent, au travail, calmes), et celle que vous ouvrez s'affiche à côté de la liste ;
+  sur un téléphone elle couvre l'écran, et la flèche vous ramène à la liste.
+- **Missions :** chaque mission est une carte avec sa priorité (P1 à P3), son avancement et son coût ; les agents
+  qui y travaillent sont listés dessous, chacun avec son état. La flèche les replie ou les déplie.
+- **Rôles :** les spécialités sont des cartes, deux par deux ; le rôle choisi est mis en évidence et son détail
+  s'affiche à droite sur un grand écran (sous les cartes sinon).
+- **Base de connaissances :** une carte avec les trois compteurs.
+- Tout fonctionne comme avant : les mêmes boutons, réglages et confirmations.
