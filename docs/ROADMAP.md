@@ -175,9 +175,33 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - The « Worker offline » line stays in the sidebar foot; the socle puts presence on the avatar.
   - Menu items themselves (padding, hover) are D2's; D3 only places the menus.
   - Seen in both interfaces, not caused by D3: at 390 px the chat's empty welcome block (420 px wide) is cut on the
-    right; at 1024 px the board's columns scroll sideways. With the pages.
+    right; at 1024 px the board's columns scroll sideways (the board: fixed under the flag in D7). With the pages.
   - `rail-old.json` holds pixel positions measured with the bundled fonts: a font change in the old interface
     means capturing it again.
+- Done (D7, Tasks, under the flag): the Tasks view (Today, Board, List, Week, Month, Overall order) after
+  `maquettes/pages/taches/`, at 1440, 1024 and 390 px, light and dark: one bar (title, the modes as underlined tabs,
+  Changes, Trash, New task) over the tools (space, search, Filters, which now opens the tag and priority filters at
+  every width); neutral cards, P1 and P2 as danger and warning badges, Blocked no longer red; the board as one
+  sideways scroller (`#board`) whose columns are `minmax(200px,1fr)` and snap, with no scrollbar per row of spaces and
+  the space's name sticky; Today in flat sections with a round check and the agenda in a card; List's filters as a
+  segmented control; Week's blocks and Month's cells on the tokens; the editor (`#card-dialog`), the move sheet and the
+  Trash and Changes dialog restyled; on a phone one column at a time (mandatory snap), every target ≥ 44 px, and a
+  « · » never starts a line (each meta part `nowrap`, a break allowed only after the dot). CSS only: no markup, id or
+  script change. Tokens `--board-col-min`, `--w-agenda`, `--w-tray`, `--w-search`, `--w-progress`, `--tck`, `--rail`,
+  `--h-row` with the mockup's values. The old interface's computed styles for the whole view and its dialogs are
+  pinned (`tests/browser/tasks-old.json`). Tests: `tests/more/ui_tasks.php`, `tests/browser/tasks.mjs`.
+- Left from D7:
+  - The « ⋯ » menu of the mockup's bar (Overall order, Changes, Trash in it): the three stay as a tab and two buttons;
+    moving them needs markup and script (`app.js` binds them by id) and is left to the page's script pass.
+  - Filters as a popover (the mockup): done as a disclosure of the existing `#board-filters` (`.open`), which every
+    test and handler already uses.
+  - The column headers shown once above all spaces (mockup) with per-column hours: the headers stay in each row, built
+    by `app.js`.
+  - The mockup's phone board as one status at a time behind a segmented control: here the columns scroll and snap.
+  - The editor as an inspector panel with the mockup's layout (properties list, activity): with the inspector (D4);
+    D7 only restyles the existing dialog.
+  - Week's day strip and Month's « +n more » as in the mockup: the existing markup is kept and only restyled.
+  - The icons in Today's meta lines (clock, hourglass, lock) as in the mockup: the script writes text there.
 
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.

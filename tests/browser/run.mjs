@@ -48,7 +48,7 @@ const location = () => { try { return new URL(page.url()).hash || '/'; } catch {
 await page.coverage.startJSCoverage({ resetOnNavigation: false });
 
 const ctx = { browser, page, base, check, errors, root, data };
-const suites = ['smoke', 'design', 'shell', 'flows'];
+const suites = ['smoke', 'design', 'shell', 'tasks', 'flows'];
 try {
   for (const s of suites) {
     if (s === 'flows' && testUi === 'next') {
