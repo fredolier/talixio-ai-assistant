@@ -38,9 +38,17 @@
    [
     "2026-12-06T10:40:10Z",
     "2026-12-06T11:33:21Z"
+   ],
+   [
+    "2026-12-06T12:05:51Z",
+    "2026-12-06T12:10:10Z"
+   ],
+   [
+    "2026-12-06T12:10:28Z",
+    "2026-12-06T14:00:12Z"
    ]
   ],
-  "note": "session principale : temps d'horloge depuis la demande ; pauses retirées (attente de ta réponse, redémarrage de la session), inscrites avant chaque avance de asOf"
+  "note": "session principale : temps d'horloge depuis la demande ; pauses retirées (attente de ta réponse, redémarrage de la session), inscrites avant chaque avance de asOf ; 12 h 10 → 14 h 00 : arrêt de ma part après D1 (D2 annoncée mais pas lancée), aucun travail, pas une attente de ta réponse"
  },
  "pilotage": {
   "ranges": [
@@ -221,7 +229,8 @@
      "id": "D2",
      "name": "Composants : dialogue, popover, menu, onglets, combobox, toasts, squelettes, infobulles",
      "priority": "P1",
-     "size": 5
+     "size": 5,
+     "started": "2026-12-06T14:01:00Z"
     },
     {
      "id": "D3",
