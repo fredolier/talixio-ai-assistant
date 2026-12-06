@@ -3811,5 +3811,7 @@ window.I18N.fr = {
   "Select a word in the document first.": "Sélectionnez d’abord un mot dans le document.",
   "Select text on one line.": "Sélectionnez un texte sur une seule ligne.",
   "Mask “{s}”": "Masquer « {s} »",
-  "Masked: the model will see {p}.": "Masqué : le modèle verra {p}."
+  "Masked: the model will see {p}.": "Masqué : le modèle verra {p}.",
+  "Work": "Travailler",
+  "Automate": "Automatiser"
 };

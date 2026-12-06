@@ -3,6 +3,41 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.75.0 (2026-12-06)
+
+The new interface's shell, behind the flag (redesign step D3, `docs/design/redesign/maquettes/socle/`). Open the app
+with `?ui=next` to see it; without the flag nothing changes.
+
+- **What changed:**
+  - **Sidebar in groups:** Notifications at the top, then *Work* (Chat, Tasks, Files, People, Mail), *Automate*
+    (Automations, Pilotage, Apps) and *Assistant* (Memory, Privacy, Usage, Settings), with Lucide icons. `shellNext()`
+    in `app.js` moves the existing links into the groups and adds the four that only the More menu had, so every id,
+    `data-view`, badge (`#notif-count`, `#pilot-rail-badge`) and handler stays as it was. The space switch, the account
+    button and its menu, and the fold button keep their place and behaviour.
+  - **Widths:** full sidebar (248 px) from 1280 px; icons only (64 px) from 761 to 1279 px, where the fold button is
+    hidden; a bottom bar of five (Chat, Tasks, Notifications, Files, More) at 760 px and below, each entry at least
+    40 px, More opening the rest from the bottom right. The account, space and assistant menus open beside the icon
+    rail and inside the screen at every width.
+  - The chat's topbar takes the socle's height (56 px, 52 px on a phone).
+  - All of it in one section at the end of `app.css` (`ui-next: shell (D3)`), every rule under `.ui-next`, sizes from
+    the tokens; the layout sizes `--sidebar-w`, `--sidebar-w-collapsed`, `--h-nav`, `--h-topbar`, `--h-topbar-mobile`,
+    `--h-tabbar` are defined there with the socle's values. The old interface keeps its inline icons.
+  - Two strings in French: « Travailler », « Automatiser ».
+  - FAQ, both languages: *The new interface, in preview* gains the sidebar and the bottom bar.
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_shell.php` (new): the section is there once, after D1's; every selector in it needs `.ui-next`, and
+    menu positions outrank `.space-menu`; font sizes, radii, gaps, paddings and margins from the tokens, no colour
+    literal; its tokens equal the socle's and none is a scale token; the three breakpoints; the old inline icons still
+    in `app.html`; `shellNext()` only under the flag; every icon it names is in `icons.js`.
+  - `tests/browser/shell.mjs` (new): without the flag, the rail's layout at 1280, 1024 and 390 px equals the one
+    measured on 1.73.0 (`rail-old.json`); under the flag at 1440, 1024 and 390 px, the sidebar's width and labels, the
+    icons, every one of the 13 views reached from the sidebar or More and shown, nothing wider than the screen, the
+    five bottom entries in one row and at least 40 px (More's entries too), a visible focus ring on a nav item, the
+    account, space and More menus inside the screen (beside the rail at 1024 px), and the fold button.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): the pages' own headers, the ⌘K palette, « + New » and
+  the inspector (D4), the Pilotage badge on a phone, the account menu's duplicated entries, presence on the avatar,
+  menu items' look (D2), and two clippings seen in both interfaces (the chat's welcome at 390 px, the board at 1024 px).
+
 ## 1.73.0 (2026-12-06)
 
 The new interface's foundations, behind a flag (redesign step D1, `docs/design/redesign/tech-components.md` §4-6). Open
