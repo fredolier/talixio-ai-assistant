@@ -75,7 +75,7 @@
   --muted-foreground:      var(--stone-600);
   --accent:                var(--stone-150);   /* survol de liste (shadcn : accent = survol neutre) */
   --accent-foreground:     var(--stone-900);
-  --selected:              var(--ink-50);      /* élément sélectionné : léger voile encre */
+  --selected:              var(--ink-100);      /* élément sélectionné : léger voile encre */
   --selected-foreground:   var(--ink-800);
   --destructive:           var(--red-600);
   --destructive-foreground:#FFFFFF;
