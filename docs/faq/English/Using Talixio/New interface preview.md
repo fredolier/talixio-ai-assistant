@@ -85,3 +85,17 @@ default; the new one can be tried on a single browser.
   closes it. A Markdown note opens as a page at a comfortable reading width, in the new type, and **Edit** edits it as
   before.
 - Uploading, renaming, moving and deleting work as before, with the same confirmations.
+
+## Apps, the sign-in screen and the assistant's mark (preview)
+
+- **Apps** shows your apps as cards: an icon, the name, what the app does, **what it reads** (a site, a folder, your
+  tasks, your calendar…) and its space. An app that waits for your approval says so with a hand and a dimmed icon.
+  **Add an app from a file** and **Ask the assistant for app ideas** are in the bar at the top; the examples are cards
+  with a **Try** button.
+- An app you open fills the whole page under a bar with the back arrow, its name and space, and its actions: **Change
+  in the chat**, **Share**, **Submit to the store** and **Delete** (icons only on a narrower screen). An app that waits
+  for your approval shows a card with what it will read, its code (folded) and **Approve**; approving it now runs it
+  straight away.
+- The **sign-in screen** has the new « T. » logo and look as soon as it shows, whether you opened the page with
+  `?ui=next` or chose the preview on an earlier visit.
+- In the chat, the « T. » mark sits beside each of the assistant's answers, on a computer or a tablet.

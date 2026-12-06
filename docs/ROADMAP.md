@@ -220,7 +220,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     the request. Moving them changes `loadApprovals()` and the flows that read `#approvals`.
   - The composer's note under the box (the socle's « where this goes » line): its claim is to be checked against what
     the app actually sends before it is written.
-  - The assistant's avatar beside an answer (with the in-app logo, D13).
+  - ~~The assistant's avatar beside an answer (with the in-app logo, D13).~~ Done in D13, from 1024 px; see *Left from D13*
+    for the phone.
   - No setting shows technical details yet: `html.show-tech` has no toggle in the app (a Settings entry, later).
   - `icons.js` was regenerated with `audio-lines`: another step adding icons regenerates it too (merge by rebuilding
     with `web/vendor-src/lucide/build-icons.mjs`, not by hand).
@@ -283,6 +284,41 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - Milkdown's own `--crepe-*` colours come from the old token names (the bridge of D1); naming them from the new
     tokens directly waits for the switch-over (custom properties are only defined in `:root.ui-next` blocks).
   - Search results (`#lib-results`) and the trash dialog keep their D2 look.
+
+- Done (D13, Apps, sign-in, the assistant's mark, under the flag): the Apps view after
+  `maquettes/pages/fichiers/apps.html`. Its head is the socle's top bar (Apps, « Made from the chat », Add an app from a
+  file, Ask the assistant for app ideas), the sentence under it; the apps as a grid of cards (a Lucide tile from the
+  app's emoji, `appIconName()`; the name, what it does, **what it reads**: a host, a folder or a connector from the new
+  `reads` field of `api/apps`, `Apps::reads()`, never a full address; its space and when it changed); an app waiting for
+  approval has the « Waiting for approval » status (hand) and a dimmed tile; the examples as dashed cards with Try; the
+  store's items with tiles; the empty state the socle's. An open app fills the whole main area under its own top bar
+  (back, tile, name and space, Change in the chat, Share, Submit to the store, Delete with icons; icons only below
+  1280 px); an app waiting for approval is the socle's approval card (status, what it will read with icons, the code
+  folded, Approve as the primary). The sign-in screen: the sprite's « T. » logo, the card on `--card` over `--sc-muted`,
+  Geist at `--fs-7`, fields at `--h-input` (44 px on a phone); `html.ui-next` is set by the first lines of `app.js`, so
+  it already applies when the screen first shows, from `?ui=next` or the stored choice. The assistant's « T. » mark
+  beside each answer, in the margin of the reading column, from 1024 px (D5's leftover). Fixed on the way, in both
+  interfaces: Approve, Change in the chat, Share and Delete did nothing on an app waiting for approval (`openApp()`
+  stopped on the missing frame before it set them); the store listed twice when the list loaded twice. Tokens in the
+  section: `--app-tile`, `--app-card-min`, `--list-max` (the socle's), `--w-login`, `--logo-avatar`. The PWA already
+  uses the socle's « T. » icons (D1): pinned by the test, manifest unchanged. Tests: `tests/more/ui_apps.php`,
+  `tests/browser/apps.mjs` (+ `apps-old.json`).
+- Left from D13:
+  - **The admin page** (`web/admin/`, served by `src/AdminWeb.php`) has its own `admin.css` and does not load `app.css`:
+    it gets the new look by loading the D1 tokens and components (a shared `tokens.css` both pages load, or a copy of the
+    `:root.ui-next` blocks in `admin.css`) and its own `ui-next` flag; not forked here.
+  - The PWA icons with no socle source: `icon-maskable-192.png`, `apple-touch-icon.png` and `badge-96.png` (the socle
+    has a maskable 512 only, and no touch icon or notification badge); the manifest's colours stay those of the old
+    interface until the switch-over.
+  - The mockup's « À propos » inspector of an open app (version, created in which chat, sharing, what it reads with
+    links), with D4's inspector; and the « ⋯ » menu of the open app's bar (reload, share, store, delete): the browser
+    flows click `#app-to-store` in the bar, so the four actions stay buttons.
+  - Inside the app's frame, `appkit.js` keeps its own palette (teal cards, uppercase headings): giving apps the new
+    tokens is a change to the kit, for every app.
+  - The approval card's fields (« Ce qu'elle fait / ne fait pas ») and the conversation it was made in: the app record
+    has no such fields yet.
+  - On a phone the answer has no mark (the socle puts a 20 px logo in a head line above the answer); the rail's
+    `#brand-mark` is still D3's drawn mark, not the sprite's logo.
 
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.

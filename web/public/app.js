@@ -191,7 +191,9 @@ function renderMessage(m) {
       : `<button type="button" class="act" data-act="edit" title="Edit the message" aria-label="Edit the message">${ICON.edit}</button>`) + '</span>' : '';
   const tr = mt && mt.trace;
   const trace = tr ? `<button type="button" class="trace-btn" aria-expanded="false" title="What left the server for this answer">${traceLine(tr)}</button>` : '';
-  el.innerHTML = `${atts ? `<div class="attachments">${atts}</div>` : ''}${body ? `<div class="bubble">${m.role === 'user' ? esc(body) : md(body)}</div>` : ''}<div class="meta">${chip}<span>${fmtTime(m.ts)}</span>${usage}${trace}${acts}</div>${tr ? `<div class="trace-detail" hidden>${traceDetail(tr)}</div>` : ''}`;
+  // D13, new interface: the assistant's mark beside its answer (left of the reading column from 1024 px; app.css)
+  const mark = m.role === 'assistant' && uiMode() === 'next' ? '<svg class="logo msg-logo" aria-hidden="true"><use href="#logo-mark"/></svg>' : '';
+  el.innerHTML = `${mark}${atts ? `<div class="attachments">${atts}</div>` : ''}${body ? `<div class="bubble">${m.role === 'user' ? esc(body) : md(body)}</div>` : ''}<div class="meta">${chip}<span>${fmtTime(m.ts)}</span>${usage}${trace}${acts}</div>${tr ? `<div class="trace-detail" hidden>${traceDetail(tr)}</div>` : ''}`;
   piiMarkNodes(el.querySelector('.bubble'), m.pii_marks); // what the models read of this message as placeholders (Privacy → Masked data)
   if (mt?.routine && m.id && body) routineCards(el, m);
   el.querySelectorAll('.act').forEach(b => b.onclick = () => messageAction(b.dataset.act, m, el));
@@ -6460,6 +6462,44 @@ async function loadActivity() {
 // Apps: small apps the assistant builds from the kit (appkit.js). Each runs in a sandboxed frame with an opaque origin and
 // no network; it asks this page for data through postMessage, and this page answers only the frame it opened.
 let appFrame = null;
+/** D13 (docs/design/redesign/maquettes/pages/fichiers/apps.html), new interface only: an app's emoji becomes a Lucide tile
+ * (README: « Les icônes d'app sont des tuiles Lucide »), and what it reads gets its icon in the approval card. */
+const APP_ICONS = [[/📈|📉|📊|💹/u, 'chart-column'], [/✅|☑|✔|📋/u, 'list-checks'], [/📅|🗓|📆/u, 'calendar-days'], [/⏱|⏰|🕐|⌛|⏳/u, 'clock'],
+  [/🧾|💶|💰|💵|📑/u, 'file-spreadsheet'], [/📄|📝|📃/u, 'file-text'], [/🌐|🌍/u, 'globe'], [/👥|👤/u, 'users'], [/✉|📧/u, 'mail']];
+const SRC_ICONS = { web: 'globe', file: 'file-text', script: 'file-text', folder: 'folder', search: 'search', mcp: 'plug', calendar: 'calendar-days', contacts: 'users', tasks: 'list-checks', other: 'database' };
+const appIconName = e => (APP_ICONS.find(([re]) => re.test(e || '')) || [0, 'layout-grid'])[1];
+
+const appTile = (a, dim = false) => `<span class="app-tile${dim ? ' dim' : ''}">${icon(appIconName(a.icon))}</span>`;
+const appSpace = id => { const sp = spaceOf(id); return `<i class="space-dot" style="background:${esc(id ? sp.color || 'var(--muted-foreground)' : 'var(--brand)')}"></i>${esc(id ? sp.name : t('General'))}`; };
+/** What a card says an app reads (README: « Une app dit ce qu'elle lit »): a host, a folder or a connector, never a full address. */
+function appReads(a) {
+  const what = r => ({ file: t('a file'), script: t('a script'), calendar: t('your calendar'), contacts: t('your contacts'), tasks: t('tasks'),
+    folder: t('folder {a}', { a: r.what }), search: t('folder {a}', { a: r.what }), mcp: t('connector {a}', { a: r.what }) }[r.type] || r.what || r.type);
+  const list = [...new Set((a.reads || []).map(what).filter(Boolean))];
+  return list.length ? `<span class="app-reads">${icon('eye')}<span class="txt no-i18n">${esc(t(a.status === 'pending' ? 'Will read: {list}' : 'Reads: {list}', { list: list.join(', ') }))}</span></span>` : '';
+}
+function appsNextList(apps, ex) {
+  const card = a => { const pending = a.status === 'pending';
+    return `<a class="app-card card interactive" href="#apps/${a.id}"><div class="card-head">${appTile(a, pending)}<h3 class="card-title">${esc(a.name)}</h3></div>
+      <div class="card-body"><p class="card-desc">${esc(a.description || '')}</p>${appReads(a)}</div>
+      <div class="card-foot"><span class="app-space no-i18n">${appSpace(a.space)}</span>${pending ? `<span class="status status-waiting">${icon('hand')}${esc(t('Waiting for approval'))}</span>`
+        : `<span class="app-when no-i18n">${esc(t('changed {a}', { a: fmtDate(a.updated) }))}</span>`}</div></a>`; };
+  return (apps.length ? `<div class="apps-grid">${apps.map(card).join('')}</div>`
+    : `<div class="empty"><span class="tile">${icon('layout-grid')}</span><p>No apps yet. Ask the assistant: “With what you know about me, could you suggest several apps you could build and add to the Apps menu?”</p></div>`)
+    + (ex.length ? `<h3 class="apps-ex-title">Examples</h3><div class="apps-examples">${ex.map(e => `<div class="app-card card example"><div class="card-head">${appTile(e, true)}<h3 class="card-title">${esc(e.name)}</h3></div>
+      <div class="card-body"><p class="card-desc">${esc(e.description || '')}</p></div>
+      <div class="card-foot"><span class="grow">${esc(t('Example'))}</span><button type="button" class="btn small" data-ex="${esc(e.key)}">${esc(t('Try'))}</button></div></div>`).join('')}</div>` : '');
+}
+/** The Apps head becomes the top bar (title, « Made from the chat », Add from a file and Ask); its sentence goes under it. */
+function appsNext() {
+  const head = $('#view-apps .page-head'), intro = head.querySelector('p');
+  intro.classList.add('apps-intro'); head.after(intro);
+  head.insertAdjacentHTML('beforeend', `<span class="apps-sub">${esc(t('Made from the chat'))}</span><span class="grow"></span><span class="apps-acts">
+    <button type="button" class="btn btn-quiet" id="apps-file" aria-label="${esc(t('Add an app from a file'))}">${icon('upload')}<span>${esc(t('Add an app from a file'))}</span></button>
+    <button type="button" class="btn btn-primary" id="apps-ask" aria-label="${esc(t('Ask the assistant for app ideas'))}">${icon('message-square-plus')}<span>${esc(t('Ask the assistant for app ideas'))}</span></button>
+    <input type="file" id="apps-import" accept=".json,application/json" hidden></span>`);
+  $('#apps-file').onclick = () => $('#apps-import').click();
+}
 async function loadApps() {
   const id = +(location.hash.split('/')[1] || 0);
   const sp = state.space ?? '';
@@ -6471,7 +6511,9 @@ async function loadApps() {
   const have = new Set(apps.map(a => a.name));
   const spaceOf = id => id === 0 ? t('General') : (state.spaces.find(x => x.id === id)?.name || '#' + id);
   const ex = examples.filter(e => !have.has(e.name));
-  box.innerHTML = (apps.length ? `<div class="apps-grid">${apps.map(a => `<a class="app-card card" href="#apps/${a.id}">
+  const next = uiMode() === 'next';
+  if (next) box.innerHTML = appsNextList(apps, ex); // D13: the socle's cards; the head carries Ask and Add from a file
+  else box.innerHTML = (apps.length ? `<div class="apps-grid">${apps.map(a => `<a class="app-card card" href="#apps/${a.id}">
       <span class="app-icon">${esc(a.icon || '🧩')}</span><b>${esc(a.name)}</b>
       <span class="muted small">${esc(a.description || '')}</span>
       <span class="small muted no-i18n">${esc(spaceOf(a.space))}${a.status === 'pending' ? ` · <span class="app-pending">${esc(t('Waiting for approval'))}</span>` : ''}</span></a>`).join('')}</div>`
@@ -6496,11 +6538,12 @@ async function loadApps() {
 async function storeApps(box, sp) {
   const st = await api('api/store?space=' + sp).catch(() => null);
   const el = document.createElement('div'); el.className = 'store-box';
+  box.querySelector('.store-box')?.remove(); // two loads at once (a space switch while the list loads) would list it twice
   if (!st?.available) { el.innerHTML = `<h3>${esc(t('From the store'))}</h3>${storeOff(st)}`; box.append(el); return; }
   state.store = st;
   el.innerHTML = `<h3>${esc(t('From the store'))}</h3><p class="muted small">${esc(t('Apps the server’s admin approved. An app you install still waits for your approval before it gets any data.'))}</p>`
     + (st.apps.length ? `<div class="store-items">${st.apps.map(a => `<div class="card store-item" data-id="${esc(a.id)}">
-        <div class="row"><span class="app-icon">${esc(a.icon || '🧩')}</span><b class="no-i18n">${esc(a.name)}</b><span class="spacer"></span>
+        <div class="row">${uiMode() === 'next' ? appTile(a) : `<span class="app-icon">${esc(a.icon || '🧩')}</span>`}<b class="no-i18n">${esc(a.name)}</b><span class="spacer"></span>
           ${a.installed ? `<a class="btn small" href="#apps/${a.installed}">${esc(t('Open'))}</a>${a.update ? `<button type="button" class="btn small btn-primary" data-store-install>${esc(t('Update'))}</button>` : ''}<button type="button" class="btn small btn-quiet" data-store-remove="${a.installed}">${esc(t('Uninstall'))}</button>`
             : `<button type="button" class="btn small btn-primary" data-store-install>${esc(t('Install'))}</button>`}</div>
         <span class="muted small no-i18n">${esc(a.description || '')}</span>
@@ -6537,7 +6580,24 @@ async function openApp(id) {
     folder: () => t('the files of the folder {a}', { a: s.folder }), search: () => t('a search in the folder {a}', { a: s.folder }),
     mcp: () => t('the tool {a} of the connector {b}', { a: s.tool, b: s.server }), calendar: () => t('your calendar, {a} days ahead', { a: s.days }),
     contacts: () => t('your contacts'), tasks: () => t('the tasks of this space') }[s.type] || (() => s.type))();
-  box.innerHTML = `<div class="row wrap app-bar"><a class="btn small btn-quiet" href="#apps">← Apps</a>
+  const next = uiMode() === 'next';
+  // D13, new interface: the top bar (back, the app's tile, name and space, its actions with icons), then the app fills the rest
+  const bar = next ? `<div class="app-bar"><a class="btn btn-quiet btn-icon app-back" href="#apps" aria-label="${esc(t('Back to the apps'))}" title="${esc(t('Back to the apps'))}">${icon('arrow-left')}</a>
+      ${appTile(app, pending)}<div class="app-title"><h3 class="app-name">${esc(app.name)}</h3><span class="app-sub no-i18n">${appSpace(app.space)}</span></div><span class="grow"></span>
+      <button type="button" class="btn btn-quiet" id="app-edit" aria-label="${esc(t('Change in the chat'))}">${icon('message-square')}<span>${esc(t('Change in the chat'))}</span></button>
+      <button type="button" class="btn btn-quiet" id="app-share" aria-label="${esc(t('Share'))}">${icon('link')}<span>${esc(t('Share'))}</span></button>
+      <button type="button" class="btn btn-quiet" id="app-to-store" aria-label="${esc(t('Submit to the store'))}">${icon('upload')}<span>${esc(t('Submit to the store'))}</span></button>
+      <button type="button" class="btn btn-quiet danger" id="app-del" aria-label="${esc(t('Delete'))}">${icon('trash')}<span>${esc(t('Delete'))}</span></button></div>` : '';
+  // and an app waiting for approval is the socle's approval card: its status, what it will read (with icons), the code, Approve
+  const approval = next && pending ? `<section class="card app-review app-approval"><div class="approval-head"><span class="status status-waiting">${icon('hand')}${esc(t('Waiting for approval'))}</span></div>
+      <h3 class="approval-title">${esc(t('This app waits for your approval.'))}</h3><p class="approval-text">${esc(t('It gets no data until you approve it. It reads:'))}</p>
+      <ul class="approval-doc">${(app.sources || []).map(s => `<li class="no-i18n">${icon(SRC_ICONS[s.type] || SRC_ICONS.other)}<span><code>${esc(s.name)}</code> — ${esc(src(s))}</span></li>`).join('')
+        || `<li>${icon(SRC_ICONS.other)}<span>${esc(t('no data source'))}</span></li>`}</ul>
+      <details><summary>${esc(t('Show the code'))}</summary><pre class="no-i18n">${esc(app.html)}</pre><pre class="no-i18n">${esc(app.script)}</pre></details>
+      <div class="approval-foot"><button type="button" class="btn btn-primary" id="app-approve">${icon('check')}<span>${esc(t('Approve'))}</span></button></div></section>` : '';
+  box.innerHTML = next ? `${bar}<div class="card app-review" id="app-share-box" hidden></div>${appNeeds(app, needs)}${approval}`
+    + (pending ? '' : `<iframe class="app-frame" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" title="${esc(app.name)}" src="api/apps/${id}/frame?space=${sp}"></iframe>`) :
+    `<div class="row wrap app-bar"><a class="btn small btn-quiet" href="#apps">← Apps</a>
       <h3 class="no-i18n">${esc(app.icon || '🧩')} ${esc(app.name)}</h3><span class="grow"></span>
       <button type="button" class="btn small btn-quiet" id="app-share">Share</button>
       <button type="button" class="btn small btn-quiet" id="app-to-store">Submit to the store</button>
@@ -6552,7 +6612,8 @@ async function openApp(id) {
     ${pending ? '' : `<iframe class="app-frame" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" title="${esc(app.name)}" src="api/apps/${id}/frame?space=${sp}"></iframe>`}`;
   // an app waiting for approval does not run at all: its code is shown above, not executed (audit S17)
   appFrame = pending ? null : { id, el: box.querySelector('iframe') };
-  appFrame.el.onload = () => appFrame?.el.contentWindow?.postMessage({ talixio: 1, theme: document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light' }, '*');
+  // D13: an app waiting for approval has no frame; without this test the handlers below were never set, and Approve did nothing
+  if (appFrame) appFrame.el.onload = () => appFrame?.el.contentWindow?.postMessage({ talixio: 1, theme: document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light' }, '*');
   $('#app-edit').onclick = () => { location.hash = '#chat'; $('#input').value = t('Change the app “{a}” (#{b}): ', { a: app.name, b: id }); $('#input').focus(); };
   $('#app-del').onclick = async () => {
     if (!confirm(t('Delete the app “{a}”?', { a: app.name }))) return;
@@ -7884,6 +7945,12 @@ function libNext() {
   }
 }
 if (uiMode() === 'next') libNext();
+
+/** Sign-in (D13), new interface only: the « T. » mark of the sprite in place of the old drawn one. The class ui-next is on
+ * <html> from the first line of this file, so the screen has the new look the first time it shows. */
+function loginNext() { $('#login .mark').innerHTML = '<svg class="logo" aria-hidden="true"><use href="#logo-mark"/></svg>'; }
+if (uiMode() === 'next') loginNext();
+if (uiMode() === 'next') appsNext();
 
 let start = startApp;
 async function startApp() {
