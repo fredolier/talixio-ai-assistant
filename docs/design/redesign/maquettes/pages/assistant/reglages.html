@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talixio — Réglages</title>
+<link rel="icon" href="../../socle/logo/favicon-32.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../socle/tokens.css">
+<link rel="stylesheet" href="../../socle/ui.css">
+<link rel="stylesheet" href="../../socle/demo.css">
+<link rel="stylesheet" href="assistant.css">
+</head>
+<body>
+<!-- Espace Assistant · Réglages (#settings/…). Coquille et sous-navigation construites par assistant.js (même plan
+     pour les quatre pages). Libellés et valeurs : src/Settings.php (schema, SECTIONS), web/public/app.html. -->
+<div class="app" data-page="reglages">
+  <aside class="sidebar" aria-label="Navigation principale"></aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="btn btn-quiet btn-icon mobile-only" type="button" data-back hidden aria-label="Retour à la liste"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+      <div class="topbar-title"><span class="line"><a class="crumb-page" href="reglages.html">Réglages</a><svg class="i i-sm crumb-sep" aria-hidden="true"><use href="#i-chevron-right"/></svg><h1 data-crumb>Essentiel</h1></span><span class="topbar-sub" data-sub>Réglages</span></div>
+      <span class="spacer"></span>
+      <span class="save-state" data-save-state role="status"></span>
+      <a class="btn btn-quiet btn-icon" href="#faq" aria-label="Aide sur les réglages"><svg class="i" aria-hidden="true"><use href="#i-circle-help"/></svg></a>
+    </header>
+
+    <div class="asst" data-mview="detail">
+      <nav class="asst-nav" aria-label="Espace Assistant"></nav>
+      <div class="asst-body">
+        <div class="asst-inner">
+          <div id="find-results" hidden></div>
+
+          <!-- ================= Essentiel ================= -->
+          <section class="asst-sec" id="essentiel" aria-labelledby="h-essentiel">
+            <div class="banner warning" role="status">
+              <svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg>
+              <span class="txt"><b>2 points à vérifier.</b> La connexion en deux étapes est désactivée · Une mise à jour est disponible.</span>
+              <a class="btn small" href="confidentialite.html#securite/totp">Activer la double validation</a>
+            </div>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-essentiel">Essentiel</h2><p class="sec-desc">Qui est votre assistant, et comment il s'affiche sur vos appareils.</p></div></div>
+
+            <section class="card set-group" aria-labelledby="g-assistant">
+              <header><div class="grow"><h3 id="g-assistant">Assistant</h3></div></header>
+              <div class="set-row" data-k="name">
+                <div class="set-label"><label for="f-name">Nom</label><span class="hint">Le nom de votre assistant, dans l'app et dans ses messages.</span></div>
+                <div class="set-ctl"><input class="input" id="f-name" value="Talixio" data-demo-dirty="Talixio Conseil"></div>
+              </div>
+              <div class="set-row" data-k="lang">
+                <div class="set-label"><label for="f-lang">Langue de l'interface</label><span class="hint">Il répond toujours dans la langue dans laquelle vous écrivez.</span></div>
+                <div class="set-ctl"><div class="select"><select id="f-lang"><option selected>Automatique (navigateur)</option><option>Français</option><option>English</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
+              </div>
+              <div class="set-row" data-k="tz">
+                <div class="set-label"><label for="f-tz">Fuseau horaire</label><span class="hint">Pour les rappels et l'agenda.</span></div>
+                <div class="set-ctl"><div class="select"><select id="f-tz"><option selected>Europe/Paris (UTC+1)</option><option>Europe/Bruxelles (UTC+1)</option><option>Europe/Londres (UTC+0)</option><option>Amérique/Montréal (UTC−5)</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
+              </div>
+              <div class="set-row" data-k="url">
+                <div class="set-label"><label for="f-url">Adresse publique <span class="badge">Facultatif</span></label><span class="hint">Pour les liens partagés avec des personnes extérieures. Vide : l'adresse avec laquelle vous ouvrez l'app.</span></div>
+                <div class="set-ctl"><input class="input" id="f-url" type="url" value="https://assistant.martin-conseil.fr" spellcheck="false"></div>
+              </div>
+              <details class="adv">
+                <summary><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-right"/></svg>Réglages avancés (2)</summary>
+                <div class="set-row">
+                  <div class="set-label"><label for="f-hist">Messages récents gardés mot pour mot</label><span class="hint">Les plus anciens sont condensés et restent cherchables.</span></div>
+                  <div class="set-ctl"><div class="input-suffix"><input class="input" id="f-hist" type="number" value="40"><span>messages au plus</span></div></div>
+                </div>
+                <div class="set-row">
+                  <div class="set-label"><label for="f-htok">Taille des messages récents</label><span class="hint">Moins de texte relu = des réponses moins chères.</span></div>
+                  <div class="set-ctl"><div class="input-suffix"><input class="input" id="f-htok" type="number" value="24000"><span>tokens</span></div></div>
+                </div>
+              </details>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-tasks">
+              <header><div class="grow"><h3 id="g-tasks">Tâches</h3><p>Le tableau des tâches de chaque espace.</p></div></header>
+              <div class="set-row" data-k="remind">
+                <div class="set-label"><label for="f-remind">Rappel la veille d'une échéance</label><span class="hint">Une notification liste les tâches dues le lendemain, espace par espace.</span></div>
+                <div class="set-ctl"><div class="input-suffix"><input class="input" id="f-remind" value="18:00" inputmode="numeric" data-demo-dirty="19:00"><span>Vide : pas de rappel</span></div></div>
+              </div>
+              <div class="set-row" data-k="taskcal">
+                <div class="set-label"><label for="f-taskcal">Tâches « dans mon agenda »</label><span class="hint">Ajoutées sur la journée entière dans Google Agenda, et tenues à jour.</span></div>
+                <div class="set-ctl"><div class="select"><select id="f-taskcal"><option selected>Vers Google Agenda</option><option>Lien d'agenda privé seulement</option><option>Jamais</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
+              </div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-look">
+              <header><div class="grow"><h3 id="g-look">Apparence</h3><p>Sur cet appareil seulement.</p></div></header>
+              <div class="set-row" data-k="theme">
+                <div class="set-label"><span class="lbl" id="l-theme">Thème</span></div>
+                <div class="set-ctl"><div class="seg full" role="group" aria-labelledby="l-theme"><button type="button" aria-pressed="true"><svg class="i i-sm" aria-hidden="true"><use href="#i-monitor"/></svg>Auto</button><button type="button" aria-pressed="false"><svg class="i i-sm" aria-hidden="true"><use href="#i-sun"/></svg>Clair</button><button type="button" aria-pressed="false"><svg class="i i-sm" aria-hidden="true"><use href="#i-moon"/></svg>Sombre</button></div></div>
+              </div>
+              <div class="set-row">
+                <div class="set-label"><span class="lbl" id="l-color">Couleur de l'espace</span><span class="hint">Chaque espace a sa pastille ; l'app la reprend quand vous y êtes.</span></div>
+                <div class="set-ctl"><div class="swatch-row" role="radiogroup" aria-labelledby="l-color">
+                  <label class="sw1"><input type="radio" name="sw" checked aria-label="Sarcelle"></label><label class="sw2"><input type="radio" name="sw" aria-label="Violet"></label><label class="sw3"><input type="radio" name="sw" aria-label="Orange"></label><label class="sw4"><input type="radio" name="sw" aria-label="Bleu"></label><label class="sw5"><input type="radio" name="sw" aria-label="Rose"></label><label class="sw6"><input type="radio" name="sw" aria-label="Vert"></label>
+                </div></div>
+              </div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-install" data-k="install">
+              <div class="list-row">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-smartphone"/></svg></span>
+                <div class="body"><b id="g-install">L'app sur vos appareils</b><small>Sa propre fenêtre et son icône, les notifications, « Partager vers Talixio » sur Android.</small></div>
+                <div class="side"><button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Installer l'app</button></div>
+              </div>
+            </section>
+          </section>
+
+          <!-- ================= Modèle ================= -->
+          <section class="asst-sec" id="modele" aria-labelledby="h-modele" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-modele">Modèle</h2><p class="sec-desc">Le cerveau de l'assistant : qui répond, et où vont vos données.</p></div>
+              <div class="btn-group"><button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Tester la configuration</button></div></div>
+
+            <section class="card set-group" aria-labelledby="g-provider">
+              <header><div class="grow"><h3 id="g-provider">Qui répond</h3><p>Un appel d'essai par niveau à chaque test.</p></div><span class="status status-done"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Fonctionne</span></header>
+              <div class="set-row" data-k="provider">
+                <div class="set-label"><label for="f-prov">Fournisseur</label><span class="hint">Hébergé en Europe, sous le RGPD. La même clé sert à la transcription et à la recherche par le sens.</span></div>
+                <div class="set-ctl"><div class="select"><select id="f-prov"><option selected>Mistral AI (France)</option><option>OVHcloud AI Endpoints (France)</option><option>Scaleway (France)</option><option>Claude (API)</option><option>Claude Code (forfait Pro/Max)</option><option>Gemini (API)</option><option>Compatible OpenAI</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
+              </div>
+              <div class="set-row" data-k="key">
+                <div class="set-label"><label for="f-key">Clé API</label><span class="hint">Enregistrée chiffrée ; jamais réaffichée. <a class="link" href="#keys">Obtenir une clé</a></span></div>
+                <div class="set-ctl">
+                  <input class="input" id="f-key" type="password" value="sk-••••••••••••••••3f9a" autocomplete="off" spellcheck="false" aria-describedby="e-key" data-demo-dirty="sk-mistral-7a1c" data-demo-error>
+                  <span class="error-text" id="e-key" data-demo-error-text hidden><svg class="i i-sm" aria-hidden="true"><use href="#i-circle-alert"/></svg>Mistral AI refuse cette clé. Vérifiez qu'elle est complète.</span>
+                </div>
+              </div>
+              <div class="set-row wide" data-k="tiers">
+                <div class="set-label"><span class="lbl">Trois niveaux de modèle</span><span class="hint">Choisis automatiquement selon le fournisseur ; à changer dans « Réglages avancés ».</span></div>
+                <div class="table-wrap">
+                  <table class="table">
+                    <thead><tr><th scope="col">Niveau</th><th scope="col">Sert à</th><th scope="col">Modèle</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Rapide</b></td><td>Travail de fond, résumés, recherches simples</td><td>Mistral Small <code class="tech">mistral-small-latest</code></td></tr>
+                      <tr><td><b>Standard</b></td><td>La discussion</td><td>Mistral Medium <code class="tech">mistral-medium-latest</code></td></tr>
+                      <tr><td><b>Approfondi</b></td><td>Raisonnements difficiles, messages « /deep »</td><td>Magistral Medium <code class="tech">magistral-medium-latest</code></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <details class="adv" data-k="escalate">
+                <summary><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-right"/></svg>Réglages avancés (4)</summary>
+                <div class="set-row">
+                  <div class="set-label"><label for="f-esc">Modèle plus solide si besoin</label><span class="hint">Un nouvel essai, ou un tour après un outil en échec, passe au niveau Approfondi.</span></div>
+                  <div class="set-ctl"><div class="select"><select id="f-esc"><option selected>Automatique</option><option>Toujours</option><option>Jamais</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
+                </div>
+                <div class="set-row" data-k="tools">
+                  <div class="set-label"><label for="f-tools">Outils envoyés au modèle</label><span class="hint">Ciblés : seulement ceux dont le message semble avoir besoin.</span></div>
+                  <div class="set-ctl"><div class="select"><select id="f-tools"><option selected>Automatique (ciblés)</option><option>Tous</option><option>Ciblés</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
+                </div>
+                <div class="set-row">
+                  <div class="set-label"><label for="f-effort">Effort de raisonnement (Approfondi)</label></div>
+                  <div class="set-ctl"><div class="select"><select id="f-effort"><option>Faible</option><option selected>Moyen</option><option>Élevé</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
+                </div>
+                <div class="set-row">
+                  <div class="set-label"><label for="f-batch">Travail de fond à moitié prix</label><span class="hint">Résumés et réflexion via l'API différée de Mistral : réponses en quelques heures.</span></div>
+                  <div class="set-ctl end"><label class="switch"><input id="f-batch" type="checkbox" role="switch" checked><span class="sr-only">Travail de fond à moitié prix</span></label></div>
+                </div>
+              </details>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-eu" data-k="eu">
+              <header><div class="grow"><h3 id="g-eu">Europe uniquement</h3><p>Rien ne part vers un service d'IA ou de recherche hors d'Europe.</p></div><span class="badge badge-success"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Verrou actif</span></header>
+              <div class="set-row">
+                <div class="set-label"><label for="f-eu">Verrou Europe</label><span class="hint">Ce qui n'a pas d'option européenne est désactivé. Le détail est dans <a class="link" href="confidentialite.html#flux">Confidentialité › Flux</a>.</span></div>
+                <div class="set-ctl end"><label class="switch"><input id="f-eu" type="checkbox" role="switch" checked><span class="sr-only">Verrou Europe</span></label></div>
+              </div>
+              <div class="set-row">
+                <div class="set-label"><label for="f-eumode">Adresses inconnues</label><span class="hint">Une adresse qu'on ne sait pas située en Europe.</span></div>
+                <div class="set-ctl"><div class="select"><select id="f-eumode"><option selected>Refuser</option><option>Noter seulement</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
+              </div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-acc" data-k="accounts">
+              <header><div class="grow"><h3 id="g-acc">Comptes IA des espaces</h3><p>Un autre fournisseur ou abonnement pour un espace, avec ses propres limites.</p></div></header>
+              <div class="list-row">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-bot"/></svg></span>
+                <div class="body"><b>Mistral clients</b><small>Fournisseur européen · Mistral AI · espaces Clients, Projet Atlas</small></div>
+                <div class="side"><button class="btn small" type="button">Modifier</button></div>
+              </div>
+              <div class="list-row">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-bot"/></svg></span>
+                <div class="body"><b>Claude Pro <span class="badge badge-warning">Conditions grand public</span></b><small>Abonnement Claude · espace Personnel</small></div>
+                <div class="side"><button class="btn small" type="button">Modifier</button></div>
+              </div>
+              <div class="card-foot"><button class="btn small" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un compte</button></div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-other" data-k="transcribe">
+              <header><div class="grow"><h3 id="g-other">Voix et recherche</h3></div></header>
+              <div class="set-row">
+                <div class="set-label"><label for="f-tr">Transcription</label><span class="hint">Fournisseur européen : l'audio reste en Europe (Voxtral chez Mistral AI). Sur ce serveur : il ne sort jamais, mais c'est plus lent.</span></div>
+                <div class="set-ctl"><div class="select"><select id="f-tr"><option selected>Fournisseur européen</option><option>Sur ce serveur (whisper.cpp)</option><option>Automatique</option><option>Désactivée</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
+              </div>
+              <div class="set-row">
+                <div class="set-label"><label for="f-emb">Recherche par le sens</label><span class="hint">Réglages de recherche : <a class="link" href="memoire.html#recherche">Mémoire › Recherche</a>.</span></div>
+                <div class="set-ctl"><div class="select"><select id="f-emb"><option selected>Fournisseur européen</option><option>Ollama (sur ce serveur)</option><option>Automatique</option><option>Désactivée (mots seulement)</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
+              </div>
+            </section>
+
+            <a class="card list-row interactive" href="utilisation.html#budget">
+              <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg></span>
+              <span class="body"><b>Budget et plafonds</b><small>3,00&nbsp;€ par jour, 60,00&nbsp;€ par mois : à voir et régler dans Utilisation.</small></span>
+              <svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+            </a>
+          </section>
+
+          <!-- ================= Canaux ================= -->
+          <section class="asst-sec" id="canaux" aria-labelledby="h-canaux" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-canaux">Canaux</h2><p class="sec-desc">Où l'assistant vous joint, et où vous pouvez lui écrire.</p></div>
+              <div class="btn-group"><button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Envoyer une notification d'essai</button></div></div>
+
+            <section class="card set-group" aria-labelledby="g-ch" data-k="channels">
+              <header><div class="grow"><h3 id="g-ch">Canaux utilisés</h3><p>La cloche de l'app garde toujours toutes les notifications.</p></div></header>
+              <div class="list-row">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg></span>
+                <div class="body"><b>Notifications de l'app</b><small>2 appareils : MacBook de Frédéric, Galaxy S25</small></div>
+                <div class="side"><span class="status status-done"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Actif</span><label class="switch"><input type="checkbox" role="switch" checked><span class="sr-only">Notifications de l'app</span></label></div>
+              </div>
+              <div class="list-row">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg></span>
+                <div class="body"><b>E-mail</b><small>Vers f.martin@martin-conseil.fr, depuis assistant@martin-conseil.fr</small></div>
+                <div class="side"><span class="status status-done"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Actif</span><label class="switch"><input type="checkbox" role="switch" checked><span class="sr-only">E-mail</span></label></div>
+              </div>
+              <div class="list-row" data-k="telegram">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg></span>
+                <div class="body"><b>Telegram</b><small>Un robot à vous, créé avec @BotFather.</small></div>
+                <div class="side"><span class="status"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>À configurer</span><button class="btn small" type="button">Configurer</button></div>
+              </div>
+              <div class="list-row">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg></span>
+                <div class="body"><b>Signal</b><small>Un numéro dédié à l'assistant, enregistré sur le serveur.</small></div>
+                <div class="side"><span class="status"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>À configurer</span><button class="btn small" type="button">Configurer</button></div>
+              </div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-routes" data-k="routes">
+              <header><div class="grow"><h3 id="g-routes">Canaux par type de notification</h3><p>Parmi les canaux actifs.</p></div></header>
+              <div class="table-wrap table-flush">
+                <table class="table route-table">
+                  <thead><tr><th scope="col">Type</th><th scope="col">App</th><th scope="col">E-mail</th></tr></thead>
+                  <tbody>
+                    <tr><td class="cell-main">Validations</td><td><label class="check"><input type="checkbox" checked aria-label="Validations par l'app"></label></td><td><label class="check"><input type="checkbox" aria-label="Validations par e-mail" data-demo-dirty></label></td></tr>
+                    <tr><td class="cell-main">Agents</td><td><label class="check"><input type="checkbox" checked aria-label="Agents par l'app"></label></td><td><label class="check"><input type="checkbox" aria-label="Agents par e-mail"></label></td></tr>
+                    <tr><td class="cell-main">Rappels, routines et briefings</td><td><label class="check"><input type="checkbox" checked aria-label="Rappels par l'app"></label></td><td><label class="check"><input type="checkbox" checked aria-label="Rappels par e-mail"></label></td></tr>
+                    <tr><td class="cell-main">Sécurité</td><td><label class="check"><input type="checkbox" checked aria-label="Sécurité par l'app"></label></td><td><label class="check"><input type="checkbox" checked aria-label="Sécurité par e-mail"></label></td></tr>
+                    <tr><td class="cell-main">Système</td><td><label class="check"><input type="checkbox" checked aria-label="Système par l'app"></label></td><td><label class="check"><input type="checkbox" aria-label="Système par e-mail"></label></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="set-row" data-k="neutral">
+                <div class="set-label"><label for="f-neutral">Notifications sans contenu</label><span class="hint">Seulement « Nouveau message dans Général » : le contenu reste dans l'app. Toujours ainsi pour les espaces Confidentiels et Secrets.</span></div>
+                <div class="set-ctl end"><label class="switch"><input id="f-neutral" type="checkbox" role="switch"><span class="sr-only">Notifications sans contenu</span></label></div>
+              </div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-smtp" data-k="smtp">
+              <header><div class="grow"><h3 id="g-smtp">E-mail de l'assistant</h3><p>Sa propre boîte : notifications par e-mail, et discussion par e-mail.</p></div><span class="status status-done"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Connectée</span></header>
+              <div class="set-row">
+                <div class="set-label"><label for="f-from">Expéditeur</label></div>
+                <div class="set-ctl"><input class="input" id="f-from" value="Talixio &lt;assistant@martin-conseil.fr&gt;"></div>
+              </div>
+              <div class="set-row">
+                <div class="set-label"><label for="f-allowed">Expéditeurs autorisés</label><span class="hint">Les seules adresses auxquelles il répond.</span></div>
+                <div class="set-ctl"><input class="input" id="f-allowed" value="f.martin@martin-conseil.fr"></div>
+              </div>
+              <details class="adv">
+                <summary><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-right"/></svg>Serveurs d'envoi et de réception (8)</summary>
+                <div class="set-row"><div class="set-label"><label for="f-smtp">Serveur SMTP</label></div><div class="set-ctl"><input class="input" id="f-smtp" value="ssl0.ovh.net"></div></div>
+                <div class="set-row"><div class="set-label"><label for="f-imap">Serveur IMAP (discussion par e-mail)</label><span class="hint">Vide : notifications seulement.</span></div><div class="set-ctl"><input class="input" id="f-imap" value="ssl0.ovh.net"></div></div>
+              </details>
+            </section>
+          </section>
+
+          <!-- ================= Comptes ================= -->
+          <section class="asst-sec" id="comptes" aria-labelledby="h-comptes" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-comptes">Comptes</h2><p class="sec-desc">Les services que l'assistant utilise pour vous : mail, agenda, musique, outils.</p></div></div>
+
+            <section class="card set-group" aria-labelledby="g-svc">
+              <header><div class="grow"><h3 id="g-svc">Services connectés</h3></div><span class="badge">4 connectés</span></header>
+              <div class="list-row" data-k="mailbox">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg></span>
+                <div class="body"><b>Votre boîte mail</b><small>f.martin@martin-conseil.fr · lit sans marquer comme lu, envoie après votre accord</small></div>
+                <div class="side"><span class="status status-done"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Connectée</span><button class="btn small" type="button">Gérer</button></div>
+              </div>
+              <div class="set-row">
+                <div class="set-label"><label for="f-triage">Trier les nouveaux mails</label><span class="hint">Toutes les 15 minutes : à répondre, à faire, à lire, peu important. Apprend de vos corrections.</span></div>
+                <div class="set-ctl end"><label class="switch"><input id="f-triage" type="checkbox" role="switch" checked><span class="sr-only">Trier les nouveaux mails</span></label></div>
+              </div>
+              <div class="list-row" data-k="calendar">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+                <div class="body"><b>Google Agenda</b><small>frederic.martin@gmail.com · les ajouts se font toujours après votre accord</small></div>
+                <div class="side"><span class="status status-done"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Connecté</span><button class="btn small" type="button">Gérer</button></div>
+              </div>
+              <div class="list-row">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-calendar-days"/></svg></span>
+                <div class="body"><b>Outlook (Microsoft 365)</b><small>Agenda et boîte d'un client</small></div>
+                <div class="side"><span class="status status-failed"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg>Connexion expirée</span><button class="btn small btn-primary" type="button">Se reconnecter</button></div>
+              </div>
+              <div class="list-row" data-k="spotify">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></span>
+                <div class="body"><b>Spotify</b><small>Lancer de la musique depuis la discussion (Premium)</small></div>
+                <div class="side"><button class="btn small" type="button">Connecter</button></div>
+              </div>
+              <div class="list-row" data-k="law">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></span>
+                <div class="body"><b>Droit français et européen</b><small>Légifrance et JudiLibre (compte PISTE gratuit) · EUR-Lex sans clé</small></div>
+                <div class="side"><span class="status status-done"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Connecté</span><button class="btn small" type="button">Gérer</button></div>
+              </div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-mcp" data-k="mcp">
+              <header><div class="grow"><h3 id="g-mcp">Connecteurs</h3><p>Des outils en plus (GitHub, Notion, domotique…). Ce qui modifie quelque chose attend votre accord.</p></div></header>
+              <div class="list-row">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg></span>
+                <div class="body"><b>GitHub <span class="tech">mcp:github · npx</span></b><small>12 outils · sur ce serveur</small></div>
+                <div class="side"><span class="status status-done"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Répond</span><button class="btn btn-quiet btn-icon small" type="button" aria-label="Plus d'actions pour GitHub"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div>
+              </div>
+              <div class="list-row">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg></span>
+                <div class="body"><b>Notion <span class="tech">https://mcp.notion.com/mcp</span></b><small>Service extérieur · connexion par votre compte Notion</small></div>
+                <div class="side"><span class="status status-waiting"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>À connecter</span><button class="btn small" type="button">Se connecter</button></div>
+              </div>
+              <div class="card-foot"><button class="btn small" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Installer un connecteur…</button><span class="hint">Depuis une adresse GitHub ou un .zip de la bibliothèque.</span></div>
+            </section>
+          </section>
+
+          <!-- ================= Autres assistants ================= -->
+          <section class="asst-sec" id="assistants" aria-labelledby="h-assistants" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-assistants">Autres assistants</h2><p class="sec-desc">Associez votre assistant à celui d'une autre personne. Rien n'est partagé tant que vous ne cochez rien.</p></div>
+              <div class="btn-group"><button class="btn" type="button">J'ai une invitation…</button><button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg>Inviter quelqu'un</button></div></div>
+
+            <section class="card set-group" aria-labelledby="g-peers" data-k="peers">
+              <header><div class="grow"><h3 id="g-peers">Assistants associés</h3></div></header>
+              <div class="list-row">
+                <span class="avatar lg">JG</span>
+                <div class="body"><b>Assistant de Julie Garnier</b><small>julie.garnier-associes.fr · reçu il y a 2 h · envoyé hier</small></div>
+                <div class="side"><button class="btn small" type="button">Lire son condensé</button><button class="btn small" type="button">Poser une question…</button><button class="btn btn-quiet btn-icon small" type="button" aria-label="Plus d'actions"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div>
+              </div>
+              <div class="set-row"><div class="set-label"><label for="f-p1">Elle peut lire mon condensé du jour</label></div><div class="set-ctl end"><label class="switch"><input id="f-p1" type="checkbox" role="switch" checked><span class="sr-only">Elle peut lire mon condensé du jour</span></label></div></div>
+              <div class="set-row"><div class="set-label"><label for="f-p2">J'accepte son condensé</label></div><div class="set-ctl end"><label class="switch"><input id="f-p2" type="checkbox" role="switch" checked><span class="sr-only">J'accepte son condensé</span></label></div></div>
+              <div class="set-row"><div class="set-label"><label for="f-p3">J'accepte ses messages</label><span class="hint">Affichés comme du texte, jamais exécutés.</span></div><div class="set-ctl end"><label class="switch"><input id="f-p3" type="checkbox" role="switch"><span class="sr-only">J'accepte ses messages</span></label></div></div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-share" data-k="share">
+              <header><div class="grow"><h3 id="g-share">Ce que je partage</h3><p>Seulement les titres de ce qui a été fini ou a bougé en 24 h, et votre ligne. Voici exactement ce qui part :</p></div></header>
+              <div class="set-row wide"><div class="pre no-i18n">Frédéric Martin — samedi 5 décembre
+Terminé : Devis Atelier Ferrand (v2) · Ordre du jour du 12 décembre
+Avancé : Étude de marché Atlas (2/4)
+« Semaine chargée côté clients, disponible lundi après-midi. »</div></div>
+              <div class="set-row">
+                <div class="set-label"><label for="f-note">Votre ligne <span class="badge">Facultatif</span></label></div>
+                <div class="set-ctl"><input class="input" id="f-note" value="Semaine chargée côté clients, disponible lundi après-midi." maxlength="600"></div>
+              </div>
+              <div class="set-row">
+                <div class="set-label"><label for="f-auto">L'envoyer chaque soir</label></div>
+                <div class="set-ctl end"><label class="switch"><input id="f-auto" type="checkbox" role="switch" checked><span class="sr-only">L'envoyer chaque soir</span></label></div>
+              </div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-recv">
+              <header><div class="grow"><h3 id="g-recv">Reçu</h3><p>Montré comme du texte ; jamais exécuté.</p></div><span class="count strong">2</span></header>
+              <div class="list-row"><span class="avatar">JG</span><div class="body"><b>Condensé du jour</b><small>Julie Garnier · aujourd'hui, 08:02 · non lu</small></div><div class="side"><button class="btn small" type="button">Lire</button></div></div>
+              <div class="list-row"><span class="avatar">JG</span><div class="body"><b>« État du projet Atlas » : réponse</b><small>Julie Garnier · hier, 18:40 · non lu</small></div><div class="side"><button class="btn small" type="button">Lire</button></div></div>
+            </section>
+          </section>
+
+          <!-- ================= Système ================= -->
+          <section class="asst-sec" id="systeme" aria-labelledby="h-systeme" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-systeme">Système</h2><p class="sec-desc">Mises à jour, sauvegardes, déménagement vers un autre serveur.</p></div></div>
+
+            <section class="card set-group" aria-labelledby="g-ver" data-k="update">
+              <div class="list-row">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></span>
+                <div class="body"><b id="g-ver">Version 1.73.0 disponible</b><small>Installée : 1.72.6 · <a class="link" href="#changelog">Nouveautés</a></small></div>
+                <div class="side"><button class="btn btn-primary" type="button">Mettre à jour</button></div>
+              </div>
+              <div class="list-row">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-activity"/></svg></span>
+                <div class="body"><b>Processus d'arrière-plan</b><small>Rappels, routines, travaux et sauvegardes · dernier signe il y a 20 s</small></div>
+                <div class="side"><span class="status status-done"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>En marche</span></div>
+              </div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-bk" data-k="backup">
+              <header><div class="grow"><h3 id="g-bk">Sauvegardes et mises à jour</h3><p>Dernière sauvegarde : cette nuit, 03:12.</p></div></header>
+              <div class="set-row">
+                <div class="set-label"><label for="f-keep">Sauvegardes gardées</label><span class="hint">Une par nuit. 0 : aucune sauvegarde.</span></div>
+                <div class="set-ctl"><div class="input-suffix"><input class="input" id="f-keep" type="number" value="14" min="0"><span>nuits</span></div></div>
+              </div>
+              <div class="set-row">
+                <div class="set-label"><label for="f-bkf">Inclure les fichiers reçus</label><span class="hint">Enregistrements, PDF…</span></div>
+                <div class="set-ctl end"><label class="switch"><input id="f-bkf" type="checkbox" role="switch" checked><span class="sr-only">Inclure les fichiers reçus</span></label></div>
+              </div>
+              <div class="set-row" data-k="autoupdate">
+                <div class="set-label"><label for="f-au">Installer les mises à jour la nuit</label><span class="hint">Sinon, une notification et le bouton « Mettre à jour ».</span></div>
+                <div class="set-ctl end"><label class="switch"><input id="f-au" type="checkbox" role="switch"><span class="sr-only">Installer les mises à jour la nuit</span></label></div>
+              </div>
+              <details class="adv">
+                <summary><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-right"/></svg>Réglages avancés (5)</summary>
+                <div class="set-row"><div class="set-label"><label for="f-bkdir">Dossier des sauvegardes</label><span class="hint">Un autre disque survit à la perte du serveur.</span></div><div class="set-ctl"><input class="input" id="f-bkdir" placeholder="/var/lib/talixio/backups" spellcheck="false"></div></div>
+              </details>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-tr" data-k="transfer">
+              <header><div class="grow"><h3 id="g-tr">Déménager vers un autre serveur</h3><p>Tout part : discussions, mémoire, bibliothèque, tâches, réglages et clés. Chaque code sert à une copie, dans la journée.</p></div><button class="btn" type="button">Créer un code de transfert</button></header>
+            </section>
+          </section>
+
+          <div class="savebar" id="savebar" role="status" hidden>
+            <svg class="i" data-save-icon aria-hidden="true"><use href="#i-pencil"/></svg>
+            <span class="txt" data-save-text></span>
+            <button class="btn btn-quiet" type="button" data-cancel>Annuler</button>
+            <button class="btn btn-primary" type="button" data-save>Enregistrer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="tabbar" aria-label="Navigation"></nav>
+</div>
+<script src="../../socle/icons.js"></script>
+<script src="../../socle/demo.js"></script>
+<script src="assistant.js"></script>
+</body>
+</html>

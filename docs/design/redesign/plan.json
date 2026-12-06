@@ -21,7 +21,7 @@
  },
  "clock": {
   "start": "2026-12-06T07:45:19Z",
-  "asOf": "2026-12-06T10:02:40Z",
+  "asOf": "2026-12-06T10:05:26Z",
   "pauses": [
    [
     "2026-12-06T08:52:53Z",
@@ -163,10 +163,17 @@
        "at": "2026-12-06T09:43:20Z",
        "sec": 1115.0,
        "who": "maquettes : Automatisations, Travaux, Pilotage, Plus"
+      },
+      {
+       "at": "2026-12-06T09:43:20Z",
+       "sec": 1278.6,
+       "who": "maquettes : espace Assistant"
       }
      ],
-     "note": "socle fait ; Fichiers, Contacts, Apps, Tâches, Automatiser faits ; espace Assistant en cours",
-     "size": 3
+     "note": "toutes les pages de l'appli maquettées ; connexion, page admin et palette ⌘K non maquettées, faites directement en D4 et D13",
+     "size": 3,
+     "doneAt": "2026-12-06T10:05:26Z",
+     "out": "maquettes/socle, maquettes/pages (taches, fichiers, automatiser, assistant)"
     },
     {
      "id": "E7",

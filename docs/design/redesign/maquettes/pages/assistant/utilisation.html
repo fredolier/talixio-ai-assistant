@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talixio — Utilisation</title>
+<link rel="icon" href="../../socle/logo/favicon-32.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../socle/tokens.css">
+<link rel="stylesheet" href="../../socle/ui.css">
+<link rel="stylesheet" href="../../socle/demo.css">
+<link rel="stylesheet" href="assistant.css">
+</head>
+<body>
+<!-- Espace Assistant · Utilisation (#activity). Sources : web/public/app.html (#view-activity : budget, factures,
+     par niveau, par source, vérifications périodiques, problèmes de modèle, appels d'outils), src/Settings.php (budget). -->
+<div class="app" data-page="utilisation">
+  <aside class="sidebar" aria-label="Navigation principale"></aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="btn btn-quiet btn-icon mobile-only" type="button" data-back hidden aria-label="Retour à la liste"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+      <div class="topbar-title"><span class="line"><a class="crumb-page" href="utilisation.html">Utilisation</a><svg class="i i-sm crumb-sep" aria-hidden="true"><use href="#i-chevron-right"/></svg><h1 data-crumb>Dépenses</h1></span><span class="topbar-sub" data-sub>Utilisation</span></div>
+      <span class="spacer"></span>
+      <span class="save-state" data-save-state role="status"></span>
+      <a class="btn btn-quiet btn-icon" href="#faq" aria-label="Aide sur l'utilisation"><svg class="i" aria-hidden="true"><use href="#i-circle-help"/></svg></a>
+    </header>
+
+    <div class="asst" data-mview="detail">
+      <nav class="asst-nav" aria-label="Espace Assistant"></nav>
+      <div class="asst-body">
+        <div class="asst-inner">
+          <div id="find-results" hidden></div>
+
+          <!-- ================= Dépenses ================= -->
+          <section class="asst-sec" id="depenses" aria-labelledby="h-depenses">
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-depenses">Dépenses</h2><p class="sec-desc">Estimées d'après les prix publics, recalées sur vos factures réelles.</p></div></div>
+
+            <div class="kpis" data-full>
+              <div class="card kpi"><span class="kpi-label">Aujourd'hui</span><span class="kpi-value">0,42 €</span><div class="progress" role="img" aria-label="14 % du budget du jour"><span style="width:14%"></span></div><span class="kpi-sub">sur 3,00 € par jour</span></div>
+              <div class="card kpi"><span class="kpi-label">Décembre</span><span class="kpi-value">8,07 €</span><div class="progress" role="img" aria-label="13 % du budget du mois"><span style="width:13%"></span></div><span class="kpi-sub">sur 60,00 € par mois</span></div>
+              <div class="card kpi"><span class="kpi-label">30 derniers jours</span><span class="kpi-value">39,31 €</span><span class="kpi-sub">1,31 € par jour en moyenne</span></div>
+              <div class="card kpi"><span class="kpi-label">Fin de mois prévue</span><span class="kpi-value">41 €</span><span class="kpi-sub">au rythme actuel</span></div>
+            </div>
+
+            <section class="card chart-card" aria-labelledby="g-chart" data-full>
+              <div class="chart-top">
+                <h3 id="g-chart">Dépense par jour</h3>
+                <span class="hint">7 novembre – 6 décembre</span>
+                <div class="legend" aria-hidden="true"><span><i class="lg-bar"></i>Jour terminé</span><span><i class="lg-bar today"></i>Aujourd'hui (en cours)</span><span><i class="lg-cap"></i>Budget du jour, 3 €</span></div>
+              </div>
+              <div class="chart-wrap" data-chart></div>
+              <div class="chart-foot">
+                <span class="hint">Les week-ends coûtent peu : routines et rappels seulement. Plus haut : jeudi 19 novembre, 2,94 € (préparation du comité Atlas).</span>
+              </div>
+              <details class="data-view">
+                <summary><svg class="i i-sm" aria-hidden="true"><use href="#i-list"/></svg>Voir les chiffres</summary>
+                <div class="table-wrap"><table class="table"><thead><tr><th scope="col">Jour</th><th scope="col" class="num">Dépense</th></tr></thead><tbody data-chart-table></tbody></table></div>
+              </details>
+            </section>
+
+            <div class="split-2" data-full>
+              <section class="card set-group" aria-labelledby="g-tier">
+                <header><div class="grow"><h3 id="g-tier">Ce mois-ci par niveau</h3></div></header>
+                <div class="table-wrap table-flush"><table class="table">
+                  <thead><tr><th scope="col">Niveau</th><th scope="col" class="num">Appels</th><th scope="col" class="num">Coût</th></tr></thead>
+                  <tbody>
+                    <tr><td class="cell-main">Rapide</td><td class="num">231</td><td class="num">0,97 €</td></tr>
+                    <tr><td class="cell-main">Standard</td><td class="num">158</td><td class="num">4,68 €</td></tr>
+                    <tr><td class="cell-main">Approfondi</td><td class="num">23</td><td class="num">2,42 €</td></tr>
+                  </tbody>
+                </table></div>
+              </section>
+              <section class="card set-group" aria-labelledby="g-src">
+                <header><div class="grow"><h3 id="g-src">Ce mois-ci par source</h3></div></header>
+                <div class="table-wrap table-flush"><table class="table">
+                  <thead><tr><th scope="col">Source</th><th scope="col" class="num">Appels</th><th scope="col" class="num">Coût</th></tr></thead>
+                  <tbody>
+                    <tr><td class="cell-main">Discussion</td><td class="num">186</td><td class="num">4,91 €</td></tr>
+                    <tr><td class="cell-main">Travaux de fond</td><td class="num">37</td><td class="num">1,64 €</td></tr>
+                    <tr><td class="cell-main">Tri des mails</td><td class="num">142</td><td class="num">0,88 €</td></tr>
+                    <tr><td class="cell-main">Réflexion de la nuit</td><td class="num">47</td><td class="num">0,64 €</td></tr>
+                  </tbody>
+                </table></div>
+              </section>
+            </div>
+
+            <section class="card set-group" aria-labelledby="g-bills" data-k="bills" data-full>
+              <header><div class="grow"><h3 id="g-bills">Factures réelles</h3><p>Ce que Mistral AI a vraiment facturé. Le budget est recalé sur les trois dernières.</p></div><span class="badge">Estimation × 0,94</span></header>
+              <div class="table-wrap table-flush"><table class="table">
+                <thead><tr><th scope="col">Mois</th><th scope="col" class="num">Facturé</th><th scope="col" class="num">Estimé</th><th scope="col" class="num">Rapport</th></tr></thead>
+                <tbody>
+                  <tr><td class="cell-main">Novembre 2026</td><td class="num">36,20 €</td><td class="num">38,45 €</td><td class="num">0,94</td></tr>
+                  <tr><td class="cell-main">Octobre 2026</td><td class="num">31,75 €</td><td class="num">33,10 €</td><td class="num">0,96</td></tr>
+                </tbody>
+              </table></div>
+              <div class="card-foot bill-form">
+                <input class="input" type="month" value="2026-11" aria-label="Mois facturé" data-nosave>
+                <input class="input" type="number" step="0.01" min="0" placeholder="Montant" aria-label="Montant" data-nosave>
+                <div class="select"><select aria-label="Devise" data-nosave><option>EUR</option><option>USD</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div>
+                <button class="btn small" type="button">Ajouter la facture</button>
+              </div>
+            </section>
+
+            <div class="empty boxed" data-empty>
+              <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg></span>
+              <p class="empty-title">Aucune dépense pour l'instant</p>
+              <p class="empty-text">Chaque appel au modèle s'ajoutera ici, jour par jour, avec son niveau et sa source.</p>
+              <a class="btn" href="#budget">Fixer un budget</a>
+            </div>
+          </section>
+
+          <!-- ================= Usage ================= -->
+          <section class="asst-sec" id="usage" aria-labelledby="h-usage" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-usage">Usage</h2><p class="sec-desc">Le volume de travail du modèle et de la mémoire.</p></div></div>
+            <div class="kpis">
+              <div class="card kpi"><span class="kpi-label">Appels ce mois-ci</span><span class="kpi-value">412</span><span class="kpi-sub">1 482 sur 30 jours</span></div>
+              <div class="card kpi"><span class="kpi-label">Texte lu</span><span class="kpi-value">6,1 M</span><span class="kpi-sub">tokens ce mois-ci</span></div>
+              <div class="card kpi"><span class="kpi-label">Texte écrit</span><span class="kpi-value">318 k</span><span class="kpi-sub">tokens ce mois-ci</span></div>
+              <div class="card kpi"><span class="kpi-label">Relu du cache</span><span class="kpi-value">71 %</span><span class="kpi-sub">moins cher à relire</span></div>
+            </div>
+            <section class="card set-group" aria-labelledby="g-mem">
+              <header><div class="grow"><h3 id="g-mem">Mémoire</h3></div></header>
+              <div class="stats inset">
+                <div class="stat"><b>3 812</b><span>messages</span></div>
+                <div class="stat"><b>1 206</b><span>documents</span></div>
+                <div class="stat"><b>14</b><span>convictions</span></div>
+                <div class="stat"><b>9</b><span>savoir-faire</span></div>
+              </div>
+            </section>
+            <section class="card set-group" aria-labelledby="g-hb">
+              <header><div class="grow"><h3 id="g-hb">Vérifications périodiques</h3><p>Ce que l'assistant surveille entre deux échanges.</p></div><button class="btn small" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Vérifier maintenant</button></header>
+              <div class="list-row"><svg class="status-icon done" role="img" aria-label="En ordre"><use href="#i-circle-check-big"/></svg><div class="body"><b>Mails à répondre</b><small>Toutes les heures · dernière il y a 12 min · rien de neuf</small></div></div>
+              <div class="list-row"><svg class="status-icon done" role="img" aria-label="En ordre"><use href="#i-circle-check-big"/></svg><div class="body"><b>Échéances de la semaine</b><small>Chaque matin à 08:00 · 3 tâches signalées</small></div></div>
+            </section>
+          </section>
+
+          <!-- ================= Problèmes de modèle ================= -->
+          <section class="asst-sec" id="problemes" aria-labelledby="h-pb" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-pb">Problèmes de modèle</h2><p class="sec-desc">Quand un modèle échoue, ne répond rien ou cite un document jamais enregistré : ce qui s'est passé et ce que Talixio a fait.</p></div></div>
+            <section class="card set-group" aria-label="Problèmes de modèle" data-full>
+              <div class="table-wrap table-flush"><table class="table stack">
+                <thead><tr><th scope="col">Quand</th><th scope="col">Modèle</th><th scope="col">Problème</th><th scope="col">Ensuite</th></tr></thead>
+                <tbody>
+                  <tr><td class="num">Auj. 10:14</td><td>Standard <code class="tech">mistral-medium-latest</code></td><td><span class="status status-failed"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg>Erreur</span></td><td class="wrap">Répondu par Magistral Medium</td></tr>
+                  <tr><td class="num">3 déc. 16:52</td><td>Rapide <code class="tech">mistral-small-latest</code></td><td><span class="status status-waiting"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Réponse vide</span></td><td class="wrap">Répondu par Mistral Medium</td></tr>
+                  <tr><td class="num">1<sup>er</sup> déc. 09:31</td><td>Standard <code class="tech">mistral-medium-latest</code></td><td><span class="status status-waiting"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Lien vers un document absent</span></td><td class="wrap">Lien retiré de la réponse</td></tr>
+                </tbody>
+              </table></div>
+            </section>
+            <div class="empty boxed" data-empty>
+              <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg></span>
+              <p class="empty-title">Aucun problème ce mois-ci</p>
+              <p class="empty-text">Si un modèle échoue ou répond à vide, Talixio demande à un autre et le note ici.</p>
+            </div>
+          </section>
+
+          <!-- ================= Appels d'outils ================= -->
+          <section class="asst-sec" id="outils" aria-labelledby="h-outils" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-outils">Appels d'outils</h2><p class="sec-desc">Ce que l'assistant a fait pendant vos échanges, avec le résultat. Gardé 30 jours.</p></div></div>
+            <section class="card set-group" aria-label="Appels d'outils" data-full>
+              <div class="toolbar">
+                <div class="input-group"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Chercher un outil ou un résultat" aria-label="Chercher dans les appels d'outils" data-nosave></div>
+                <div class="seg" role="group" aria-label="Résultat"><button type="button" aria-pressed="true">Tous</button><button type="button" aria-pressed="false">Échecs</button></div>
+              </div>
+              <div class="table-wrap table-flush"><table class="table stack">
+                <thead><tr><th scope="col">Quand</th><th scope="col">Action</th><th scope="col" class="tc">Entrée</th><th scope="col">Résultat</th></tr></thead>
+                <tbody>
+                  <tr><td class="num">11:48</td><td class="cell-main">Chercher dans les mails</td><td class="tc"><code>mail_search {"q":"Ferrand devis"}</code></td><td class="wrap">4 mails trouvés</td></tr>
+                  <tr><td class="num">11:47</td><td class="cell-main">Lire un document</td><td class="tc"><code>library_read {"id":812}</code></td><td class="wrap">Devis Atelier Ferrand v2.pdf, 3 pages</td></tr>
+                  <tr><td class="num">11:42</td><td class="cell-main">Recherche sur le web</td><td class="tc"><code>web_search {"q":"taux TVA formation"}</code></td><td class="wrap"><span class="status status-failed"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg>Bloqué : service hors d'Europe</span></td></tr>
+                  <tr><td class="num">10:05</td><td class="cell-main">Ajouter à l'agenda</td><td class="tc"><code>calendar_add {"title":"Comité Atlas"}</code></td><td class="wrap">Ajouté après votre accord</td></tr>
+                  <tr><td class="num">09:12</td><td class="cell-main">Créer une tâche</td><td class="tc"><code>task_add {"title":"Relancer Ferrand"}</code></td><td class="wrap">Tâche créée pour le 11 décembre</td></tr>
+                </tbody>
+              </table></div>
+              <div class="card-foot"><span class="hint">5 sur 38 aujourd'hui</span><span class="spacer"></span><button class="btn small btn-quiet" type="button">Voir plus</button></div>
+            </section>
+            <div class="empty boxed" data-empty>
+              <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg></span>
+              <p class="empty-title">Aucune action aujourd'hui</p>
+              <p class="empty-text">Quand l'assistant cherche, lit, ajoute ou envoie quelque chose, chaque action s'inscrit ici avec son résultat.</p>
+            </div>
+          </section>
+
+          <!-- ================= Budget ================= -->
+          <section class="asst-sec" id="budget" aria-labelledby="h-budget" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-budget">Budget</h2><p class="sec-desc">Au-delà d'un plafond, l'assistant passe au modèle Rapide et vous prévient ; les travaux de fond s'arrêtent.</p></div></div>
+            <section class="card set-group" aria-labelledby="g-caps">
+              <header><div class="grow"><h3 id="g-caps">Plafonds</h3></div></header>
+              <div class="set-row" data-k="daily">
+                <div class="set-label"><label for="f-day">Budget du jour</label><span class="hint">0 : pas de plafond (par exemple avec un forfait déjà payé).</span></div>
+                <div class="set-ctl"><div class="input-suffix"><input class="input" id="f-day" type="number" step="0.5" min="0" value="3" data-demo-dirty="5"><span>€ par jour</span></div></div>
+              </div>
+              <div class="set-row" data-k="monthly">
+                <div class="set-label"><label for="f-month">Budget du mois</label></div>
+                <div class="set-ctl"><div class="input-suffix"><input class="input" id="f-month" type="number" step="5" min="0" value="60"><span>€ par mois</span></div></div>
+              </div>
+            </section>
+            <section class="card set-group" aria-labelledby="g-jobs">
+              <header><div class="grow"><h3 id="g-jobs">Travaux de fond</h3><p>Les missions confiées à des sous-agents.</p></div></header>
+              <div class="set-row" data-k="jobcap">
+                <div class="set-label"><label for="f-jcap">Plafond par travail</label><span class="hint">Prévenu à 80 % pour écrire son rapport, arrêté à 100 %.</span></div>
+                <div class="set-ctl"><div class="input-suffix"><input class="input" id="f-jcap" inputmode="decimal" value="1,80"><span>€</span></div></div>
+              </div>
+              <div class="set-row">
+                <div class="set-label"><label for="f-jmax">Plafond le plus haut</label><span class="hint">Quand vous demandez « budget 5 € », il peut monter jusque-là.</span></div>
+                <div class="set-ctl"><div class="input-suffix"><input class="input" id="f-jmax" type="number" step="1" min="0" value="9"><span>€</span></div></div>
+              </div>
+              <div class="set-row" data-k="parallel">
+                <div class="set-label"><label for="f-par">Travaux en même temps</label></div>
+                <div class="set-ctl"><div class="input-suffix"><input class="input" id="f-par" type="number" min="1" value="3"><span>au plus</span></div></div>
+              </div>
+              <details class="adv">
+                <summary><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-right"/></svg>Réglages avancés (5)</summary>
+                <div class="set-row"><div class="set-label"><label for="f-jmin">Durée maximale d'un travail</label><span class="hint">0 : sans limite.</span></div><div class="set-ctl"><div class="input-suffix"><input class="input" id="f-jmin" type="number" min="0" value="60"><span>minutes</span></div></div></div>
+                <div class="set-row"><div class="set-label"><label for="f-eff">Effort par défaut</label><span class="hint">Plus haut : plus d'étapes, plus long et plus cher.</span></div><div class="set-ctl"><div class="select"><select id="f-eff"><option>Faible</option><option selected>Moyen</option><option>Élevé</option><option>Très élevé</option><option>Maximal</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div></div>
+                <div class="set-row"><div class="set-label"><label for="f-logd">Garder le journal des actions</label><span class="hint">0 : tout garder.</span></div><div class="set-ctl"><div class="input-suffix"><input class="input" id="f-logd" type="number" min="0" value="30"><span>jours</span></div></div></div>
+                <div class="set-row" data-k="rate"><div class="set-label"><label for="f-rate">Taux euro-dollar</label><span class="hint">Les prix publics sont en dollars ; Mistral AI facture en euros.</span></div><div class="set-ctl"><div class="input-suffix"><input class="input" id="f-rate" inputmode="decimal" value="1,10"><span>$ pour 1 €</span></div></div></div>
+                <div class="set-row"><div class="set-label"><label for="f-prices">Prix personnalisés <span class="tech">TALIXIO_PRICES</span></label><span class="hint">Pour un modèle absent de la liste des prix.</span></div><div class="set-ctl"><input class="input no-i18n" id="f-prices" placeholder="modèle=entrée/sortie, par million" spellcheck="false"></div></div>
+              </details>
+            </section>
+          </section>
+
+          <div class="savebar" id="savebar" role="status" hidden>
+            <svg class="i" data-save-icon aria-hidden="true"><use href="#i-pencil"/></svg>
+            <span class="txt" data-save-text></span>
+            <button class="btn btn-quiet" type="button" data-cancel>Annuler</button>
+            <button class="btn btn-primary" type="button" data-save>Enregistrer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="tabbar" aria-label="Navigation"></nav>
+</div>
+<script src="../../socle/icons.js"></script>
+<script src="../../socle/demo.js"></script>
+<script src="assistant.js"></script>
+</body>
+</html>

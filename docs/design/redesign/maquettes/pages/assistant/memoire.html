@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talixio — Mémoire</title>
+<link rel="icon" href="../../socle/logo/favicon-32.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../socle/tokens.css">
+<link rel="stylesheet" href="../../socle/ui.css">
+<link rel="stylesheet" href="../../socle/demo.css">
+<link rel="stylesheet" href="assistant.css">
+</head>
+<body>
+<!-- Espace Assistant · Mémoire (#memory). Sources : web/public/app.html (#v-memory, onglets Caractère, Savoir-faire,
+     Scripts, Condensé, Fichiers, Recherche), src/Settings.php (groupes learning, search, documents). -->
+<div class="app" data-page="memoire">
+  <aside class="sidebar" aria-label="Navigation principale"></aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="btn btn-quiet btn-icon mobile-only" type="button" data-back hidden aria-label="Retour à la liste"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+      <div class="topbar-title"><span class="line"><a class="crumb-page" href="memoire.html">Mémoire</a><svg class="i i-sm crumb-sep" aria-hidden="true"><use href="#i-chevron-right"/></svg><h1 data-crumb>Caractère</h1></span><span class="topbar-sub" data-sub>Mémoire</span></div>
+      <span class="spacer"></span>
+      <span class="save-state" data-save-state role="status"></span>
+      <a class="btn btn-quiet btn-icon" href="#faq" aria-label="Aide sur la mémoire"><svg class="i" aria-hidden="true"><use href="#i-circle-help"/></svg></a>
+    </header>
+
+    <div class="asst" data-mview="detail">
+      <nav class="asst-nav" aria-label="Espace Assistant"></nav>
+      <div class="asst-body">
+        <div class="asst-inner">
+          <div id="find-results" hidden></div>
+
+          <!-- ================= Caractère ================= -->
+          <section class="asst-sec" id="caractere" aria-labelledby="h-caractere">
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-caractere">Caractère</h2><p class="sec-desc">Ce que l'assistant a compris de votre façon de travailler. Il le relit avant chaque réponse.</p></div>
+              <div class="btn-group"><button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkles"/></svg>Réfléchir maintenant</button></div></div>
+
+            <div data-full>
+              <section class="card portrait" aria-labelledby="g-portrait">
+                <div class="portrait-head"><h3 id="g-portrait">Portrait</h3><span class="hint">Réécrit hier soir à partir de 14 convictions</span></div>
+                <p>Frédéric dirige un petit cabinet de conseil. Il veut des réponses courtes, chiffrées et sourcées, et préfère qu'on lui propose une décision plutôt qu'une liste d'options.</p>
+                <p>Il protège ses matinées : rien d'important avant 10 h, et pas de réunion le vendredi après-midi. Avec les clients, le vouvoiement et un ton sobre ; en interne, le tutoiement.</p>
+              </section>
+
+              <div class="sub-title"><div class="grow"><h3>Convictions</h3></div><div class="seg" role="group" aria-label="Filtrer les convictions"><button type="button" aria-pressed="true">Établies <span class="count">14</span></button><button type="button" aria-pressed="false">En test <span class="count">5</span></button></div></div>
+              <section class="card set-group" aria-label="Convictions établies">
+                <div class="belief">
+                  <div class="body"><b>Préfère une recommandation unique, argumentée, à un choix entre options.</b><small>Vue 23 fois · dernière fois mardi, devis Atelier Ferrand</small></div>
+                  <div class="strength"><span>Solide</span><div class="progress" role="img" aria-label="Solidité 90 %"><span style="width:90%"></span></div></div>
+                  <button class="btn btn-quiet btn-icon small" type="button" aria-label="Oublier cette conviction"><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg></button>
+                </div>
+                <div class="belief">
+                  <div class="body"><b>Aucun rendez-vous avant 10 h, ni le vendredi après-midi.</b><small>Vue 11 fois · vous l'avez confirmé le 2 novembre</small></div>
+                  <div class="strength"><span>Solide</span><div class="progress" role="img" aria-label="Solidité 85 %"><span style="width:85%"></span></div></div>
+                  <button class="btn btn-quiet btn-icon small" type="button" aria-label="Oublier cette conviction"><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg></button>
+                </div>
+                <div class="belief">
+                  <div class="body"><b>Vouvoie les clients, tutoie l'équipe (Julie, Karim).</b><small>Vue 17 fois · déduite de vos e-mails envoyés</small></div>
+                  <div class="strength"><span>Solide</span><div class="progress" role="img" aria-label="Solidité 80 %"><span style="width:80%"></span></div></div>
+                  <button class="btn btn-quiet btn-icon small" type="button" aria-label="Oublier cette conviction"><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg></button>
+                </div>
+                <div class="belief">
+                  <div class="body"><b>Les montants se donnent hors taxes, sauf pour les particuliers.</b><small>Vue 6 fois · dernière fois le 28 novembre</small></div>
+                  <div class="strength"><span>Moyenne</span><div class="progress" role="img" aria-label="Solidité 55 %"><span style="width:55%"></span></div></div>
+                  <button class="btn btn-quiet btn-icon small" type="button" aria-label="Oublier cette conviction"><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg></button>
+                </div>
+                <div class="card-foot"><button class="btn small btn-quiet" type="button">Voir les 10 autres</button></div>
+              </section>
+            </div>
+
+            <div class="empty boxed" data-empty>
+              <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg></span>
+              <p class="empty-title">Pas encore de portrait</p>
+              <p class="empty-text">L'assistant réfléchit chaque nuit à vos échanges de la journée. Après quelques jours, il note ici ce qu'il a compris de vous.</p>
+              <p class="example">Par exemple : « Préfère des réponses courtes, avec un chiffre. »</p>
+              <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkles"/></svg>Réfléchir maintenant</button>
+            </div>
+          </section>
+
+          <!-- ================= Savoir-faire ================= -->
+          <section class="asst-sec" id="savoir-faire" aria-labelledby="h-sf" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-sf">Savoir-faire</h2><p class="sec-desc">Des façons de faire, apprises de vos tâches ou écrites par vous. L'assistant les suit quand le sujet revient.</p></div>
+              <div class="btn-group"><button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Nouveau savoir-faire</button></div></div>
+            <section class="card set-group" aria-label="Savoir-faire" data-full>
+              <div class="list-row"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg></span><div class="body"><b>Préparer un devis client</b><small>Appris le 14 novembre · servi 6 fois · modèle Devis 2026, TVA 20 %, acompte 30 %</small></div><div class="side"><span class="badge">Appris</span><button class="btn small" type="button">Ouvrir</button></div></div>
+              <div class="list-row"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg></span><div class="body"><b>Organiser un comité de pilotage</b><small>Écrit par vous · servi 3 fois</small></div><div class="side"><span class="badge">Le vôtre</span><button class="btn small" type="button">Ouvrir</button></div></div>
+              <div class="list-row"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg></span><div class="body"><b>Relancer une facture impayée</b><small>Appris le 30 octobre · servi 4 fois · 1<sup>re</sup> relance à J+15, ton cordial</small></div><div class="side"><span class="badge">Appris</span><button class="btn small" type="button">Ouvrir</button></div></div>
+              <div class="list-row"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></span><div class="body"><b>Vérifier un article du Code du travail</b><small>Appris le 9 novembre · servi 2 fois · Légifrance, version en vigueur</small></div><div class="side"><span class="badge">Appris</span><button class="btn small" type="button">Ouvrir</button></div></div>
+              <div class="card-foot"><button class="btn small btn-quiet" type="button">Voir les 5 autres</button></div>
+            </section>
+            <div class="empty boxed" data-empty>
+              <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg></span>
+              <p class="empty-title">Aucun savoir-faire</p>
+              <p class="empty-text">Quand une tâche en plusieurs étapes se passe bien, l'assistant en garde la recette. Vous pouvez aussi en écrire un.</p>
+              <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Nouveau savoir-faire</button>
+            </div>
+          </section>
+
+          <!-- ================= Scripts ================= -->
+          <section class="asst-sec" id="scripts" aria-labelledby="h-scripts" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-scripts">Scripts</h2><p class="sec-desc">Des petits programmes Python que l'assistant a écrits pour refaire un calcul. Aucun ne tourne sans votre accord.</p></div></div>
+            <section class="card set-group" aria-labelledby="g-pending">
+              <header><div class="grow"><h3 id="g-pending">À approuver</h3><p>Lisez le code : une fois approuvé, l'assistant peut le lancer dans le bac à sable sans redemander.</p></div><span class="status status-waiting"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>En attente</span></header>
+              <div class="list-row"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-command"/></svg></span><div class="body"><b>Marge par client <span class="tech">marge_clients.py</span></b><small>Proposé hier à 17:42 · lit un tableur, n'accède pas au réseau</small></div></div>
+              <div class="set-row wide"><div class="pre no-i18n">import csv, sys
+from collections import defaultdict
+
+marge = defaultdict(float)
+with open(sys.argv[1], newline="") as f:
+    for ligne in csv.DictReader(f, delimiter=";"):
+        marge[ligne["client"]] += float(ligne["ht"]) - float(ligne["cout"])
+
+for client, m in sorted(marge.items(), key=lambda x: -x[1]):
+    print(f"{client};{m:.2f}")</div></div>
+              <div class="card-foot"><button class="btn btn-primary small" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approuver</button><button class="btn small" type="button">Refuser</button></div>
+            </section>
+            <section class="card set-group" aria-labelledby="g-ok">
+              <header><div class="grow"><h3 id="g-ok">Approuvés</h3></div><span class="count">2</span></header>
+              <div class="list-row"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-command"/></svg></span><div class="body"><b>Heures facturables du mois</b><small>Approuvé le 3 novembre · lancé 5 fois</small></div><div class="side"><button class="btn small" type="button">Voir le code</button></div></div>
+              <div class="list-row"><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-command"/></svg></span><div class="body"><b>Rapprochement relevé bancaire</b><small>Approuvé le 21 octobre · lancé 2 fois</small></div><div class="side"><button class="btn small" type="button">Voir le code</button></div></div>
+            </section>
+          </section>
+
+          <!-- ================= Condensé ================= -->
+          <section class="asst-sec" id="condense" aria-labelledby="h-condense" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-condense">Condensé</h2><p class="sec-desc">Le résumé de vos anciens échanges, relu à la place des messages trop vieux pour être gardés mot pour mot.</p></div>
+              <div class="btn-group"><button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Refaire le condensé</button></div></div>
+            <section class="card set-group" aria-label="Condensé de l'espace Général">
+              <header><div class="grow"><h3>Espace Général</h3><p>Mis à jour ce matin, 07:10 · couvre 3 812 messages depuis le 2 mars</p></div></header>
+              <div class="doc">
+                <h4>En cours</h4>
+                <p>Devis Atelier Ferrand envoyé en v2 (12 400 € HT) ; réponse attendue avant le 11 décembre. Comité de pilotage Atlas fixé au 12 décembre, ordre du jour validé.</p>
+                <h4>Décidé</h4>
+                <p>Pas de nouveau client avant janvier. Les relances de factures partent à J+15, ton cordial, copie à Julie.</p>
+                <h4>À retenir</h4>
+                <p class="muted">Karim est absent du 14 au 18 décembre. Le cabinet ferme du 24 décembre au 2 janvier.</p>
+              </div>
+            </section>
+          </section>
+
+          <!-- ================= Fichiers ================= -->
+          <section class="asst-sec" id="fichiers" aria-labelledby="h-fichiers" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-fichiers">Fichiers</h2><p class="sec-desc">Les notes que l'assistant relit à chaque échange. Vous pouvez les corriger à la main.</p></div></div>
+            <section class="card set-group" aria-label="Fichiers de mémoire">
+              <div class="tabs" role="tablist" aria-label="Fichier">
+                <button class="tab" role="tab" type="button" aria-selected="true">Vous <span class="tech">USER.md</span></button>
+                <button class="tab" role="tab" type="button" aria-selected="false" tabindex="-1">Mémoire <span class="tech">MEMORY.md</span></button>
+                <button class="tab" role="tab" type="button" aria-selected="false" tabindex="-1">Personnalité <span class="tech">SOUL.md</span></button>
+                <button class="tab" role="tab" type="button" aria-selected="false" tabindex="-1">Routine <span class="tech">HEARTBEAT.md</span></button>
+              </div>
+              <label class="sr-only" for="f-user">Contenu de USER.md</label>
+              <textarea class="input editor no-i18n" id="f-user" spellcheck="false" data-demo-dirty="# Frédéric Martin
+Consultant, cabinet Martin Conseil (Lyon).
+Réponses courtes, chiffrées, en français.
+Pas de rendez-vous avant 10 h.">
+# Frédéric Martin
+Consultant, cabinet Martin Conseil (Lyon).
+Réponses courtes, chiffrées, en français.
+
+## Équipe
+- Julie Garnier, associée (a son propre assistant)
+- Karim Benali, chef de projet
+
+## Habitudes
+- Pas de rendez-vous avant 10 h, ni le vendredi après-midi.
+- Montants hors taxes, sauf pour les particuliers.</textarea>
+              <div class="card-foot"><span class="hint">412 caractères · modifié le 2 décembre par vous</span></div>
+            </section>
+          </section>
+
+          <!-- ================= Recherche ================= -->
+          <section class="asst-sec" id="recherche" aria-labelledby="h-recherche" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-recherche">Recherche</h2><p class="sec-desc">Retrouver un échange, et régler comment l'assistant cherche dans vos documents et sur le web.</p></div></div>
+
+            <section class="card set-group" aria-labelledby="g-hist" data-k="history">
+              <header><div class="grow"><h3 id="g-hist">Rechercher dans vos échanges</h3></div></header>
+              <div class="toolbar">
+                <div class="input-group"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" value="devis Ferrand" aria-label="Rechercher dans vos échanges" data-nosave></div>
+                <div class="select"><select aria-label="Espace" data-nosave><option>Tous les espaces</option><option>Général</option><option>Clients</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div>
+              </div>
+              <div class="result"><div class="meta"><span class="badge">Clients</span><span>mardi 1<sup>er</sup> décembre, 14:20</span></div><p>Voici la v2 du <mark>devis</mark> Atelier <mark>Ferrand</mark> : 12 400 € HT, acompte de 30 % à la commande.</p></div>
+              <div class="result"><div class="meta"><span class="badge">Clients</span><span>vendredi 27 novembre, 09:55</span></div><p>M. <mark>Ferrand</mark> demande d'étaler la mission sur deux trimestres. Je prépare un <mark>devis</mark> en deux lots ?</p></div>
+              <div class="result"><div class="meta"><span class="badge">Général</span><span>jeudi 19 novembre, 18:03</span></div><p>Rappel : relancer <mark>Ferrand</mark> si pas de réponse au <mark>devis</mark> avant le 11.</p></div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-web" data-k="websearch">
+              <header><div class="grow"><h3 id="g-web">Sur le web</h3></div></header>
+              <div class="set-row">
+                <div class="set-label"><label for="f-web">Moteur de recherche</label><span class="hint">Le verrou Europe écarte les services hébergés hors d'Europe (Brave, Tavily).</span></div>
+                <div class="set-ctl"><div class="select"><select id="f-web"><option selected>SearXNG</option><option>Automatique</option><option>Brave</option><option>Tavily</option><option>Désactivée</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
+              </div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-docs">
+              <header><div class="grow"><h3 id="g-docs">Dans vos documents</h3><p>La bibliothèque : 1 206 documents, 6,4 Go.</p></div></header>
+              <div class="set-row" data-k="embeddings">
+                <div class="set-label"><label for="f-sem">Recherche par le sens</label><span class="hint">Trouve « contrat de prestation » quand vous cherchez « accord avec le client ». Le service se choisit dans <a class="link" href="reglages.html#modele/transcribe">Réglages › Modèle</a>.</span></div>
+                <div class="set-ctl end"><label class="switch"><input id="f-sem" type="checkbox" role="switch" checked><span class="sr-only">Recherche par le sens</span></label></div>
+              </div>
+              <div class="set-row" data-k="filing">
+                <div class="set-label"><label for="f-file">Classer les nouveaux documents</label><span class="hint">L'assistant propose un dossier ; vous validez.</span></div>
+                <div class="set-ctl"><div class="select"><select id="f-file"><option selected>Proposer, je confirme</option><option>Classer directement</option><option>Ne pas classer</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
+              </div>
+              <div class="set-row" data-k="vision">
+                <div class="set-label"><label for="f-ocr">Lire les images et les PDF scannés</label><span class="hint">Chaque page est envoyée au modèle de vision du fournisseur.</span></div>
+                <div class="set-ctl end"><label class="switch"><input id="f-ocr" type="checkbox" role="switch" checked data-demo-dirty><span class="sr-only">Lire les images et les PDF scannés</span></label></div>
+              </div>
+            </section>
+          </section>
+
+          <!-- ================= Apprentissage ================= -->
+          <section class="asst-sec" id="apprentissage" aria-labelledby="h-app" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-app">Apprentissage</h2><p class="sec-desc">Ce que l'assistant fait la nuit pour mieux vous connaître. Tout reste sur ce serveur, sauf les appels au modèle.</p></div></div>
+            <section class="card set-group" aria-label="Apprentissage">
+              <div class="set-row">
+                <div class="set-label"><label for="f-mind">Réfléchir chaque nuit <span class="tech">TALIXIO_MIND</span></label><span class="hint">Relit la journée, met à jour le portrait et les convictions. Environ 0,04 € par nuit.</span></div>
+                <div class="set-ctl end"><label class="switch"><input id="f-mind" type="checkbox" role="switch" checked><span class="sr-only">Réfléchir chaque nuit</span></label></div>
+              </div>
+              <div class="set-row" data-k="learn">
+                <div class="set-label"><label for="f-learn">Apprendre des tâches réussies <span class="tech">TALIXIO_LEARN</span></label><span class="hint">Garde la recette d'une tâche en plusieurs étapes comme savoir-faire.</span></div>
+                <div class="set-ctl end"><label class="switch"><input id="f-learn" type="checkbox" role="switch" checked><span class="sr-only">Apprendre des tâches réussies</span></label></div>
+              </div>
+              <div class="set-row">
+                <div class="set-label"><label for="f-steps">À partir de <span class="tech">TALIXIO_LEARN_MIN_STEPS</span></label><span class="hint">Une tâche plus courte n'apprend rien.</span></div>
+                <div class="set-ctl"><div class="input-suffix"><input class="input" id="f-steps" type="number" value="4" min="2"><span>étapes</span></div></div>
+              </div>
+              <div class="set-row" data-k="graph">
+                <div class="set-label"><label for="f-graph">Graphe de connaissances <span class="tech">TALIXIO_GRAPH</span></label><span class="hint">Relie les personnes, sociétés et projets cités dans vos échanges.</span></div>
+                <div class="set-ctl end"><label class="switch"><input id="f-graph" type="checkbox" role="switch" checked><span class="sr-only">Graphe de connaissances</span></label></div>
+              </div>
+              <div class="set-row">
+                <div class="set-label"><label for="f-graphd">Le compléter chaque nuit <span class="tech">TALIXIO_GRAPH_DAILY</span></label></div>
+                <div class="set-ctl end"><label class="switch"><input id="f-graphd" type="checkbox" role="switch"><span class="sr-only">Le compléter chaque nuit</span></label></div>
+              </div>
+            </section>
+          </section>
+
+          <div class="savebar" id="savebar" role="status" hidden>
+            <svg class="i" data-save-icon aria-hidden="true"><use href="#i-pencil"/></svg>
+            <span class="txt" data-save-text></span>
+            <button class="btn btn-quiet" type="button" data-cancel>Annuler</button>
+            <button class="btn btn-primary" type="button" data-save>Enregistrer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="tabbar" aria-label="Navigation"></nav>
+</div>
+<script src="../../socle/icons.js"></script>
+<script src="../../socle/demo.js"></script>
+<script src="assistant.js"></script>
+</body>
+</html>
