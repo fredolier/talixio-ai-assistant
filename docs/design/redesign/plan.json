@@ -1,0 +1,38 @@
+{
+  "start": "2026-12-07",
+  "today": "2026-12-06",
+  "holidays": ["2026-12-25", "2027-01-01"],
+  "phases": [
+    {
+      "name": "Étude et maquettes",
+      "gate": "2026-12-10", "gateLabel": "choix de la direction",
+      "tasks": [
+        { "id": "E1", "name": "Captures de l'interface actuelle (bureau, téléphone, sombre)", "days": 0.25, "done": "2026-12-06" },
+        { "id": "E2", "name": "Audit UX : architecture d'information et parcours", "days": 0.5 },
+        { "id": "E3", "name": "Étude technique : équivalent shadcn sans React ni build", "days": 0.5 },
+        { "id": "E4", "name": "Trois directions de design (layout, chat, logo)", "days": 1.5 },
+        { "id": "E5", "name": "Revue du directeur artistique et synthèse", "days": 0.5 },
+        { "id": "E6", "name": "Maquettes détaillées de toutes les pages, bureau et téléphone", "days": 3 },
+        { "id": "E7", "name": "Logo final, icônes de l'app et de la PWA", "days": 0.5 }
+      ]
+    },
+    {
+      "name": "Bascule vers la nouvelle interface",
+      "tasks": [
+        { "id": "D1", "name": "Fondations : composants vendorisés, tokens, police, icônes, thèmes, drapeau ?ui=next, tests de design", "days": 2 },
+        { "id": "D2", "name": "Nouveau layout : barre latérale, en-tête, palette de commandes, navigation mobile", "days": 3 },
+        { "id": "D3", "name": "Chat", "days": 3 },
+        { "id": "D4", "name": "Tâches (tableau, liste, semaine, mois)", "days": 3 },
+        { "id": "D5", "name": "Fichiers (bibliothèque)", "days": 2.5 },
+        { "id": "D6", "name": "Notifications et activité", "days": 1.5 },
+        { "id": "D7", "name": "Mails et contacts", "days": 2 },
+        { "id": "D8", "name": "Pilotage", "days": 2.5 },
+        { "id": "D9", "name": "Réglages et confidentialité", "days": 3 },
+        { "id": "D10", "name": "Apps, mémoire, travaux", "days": 1.5 },
+        { "id": "D11", "name": "Connexion, page admin, PWA", "days": 1.5 },
+        { "id": "D12", "name": "Passe accessibilité et responsive, FAQ et captures, parcours de test navigateur", "days": 2 },
+        { "id": "D13", "name": "Bascule par défaut et retrait de l'ancienne CSS", "days": 1 }
+      ]
+    }
+  ]
+}
