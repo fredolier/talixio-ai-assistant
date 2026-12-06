@@ -178,6 +178,28 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     right; at 1024 px the board's columns scroll sideways. With the pages.
   - `rail-old.json` holds pixel positions measured with the bundled fonts: a font change in the old interface
     means capturing it again.
+- Done (D5, chat, under the flag): the thread as one reading column (`--reading-w` 720 px, the socle's); your message on
+  the calm surface (`--sc-muted`), the answer as text with no bubble; the composer as the socle's card (box on top,
+  Attach left, Dictate / Record / Send right, a focus ring, the level borders kept); Lucide icons in the bar and the
+  composer (`chatNext()`, and `sendMode()` for Send/Stop; `audio-lines` added to `icons.js` for Record); the approval
+  card with a « Waiting for approval » status and its icon, the request as its title, the folded arguments kept, the
+  actions at the foot (primary last; first and full width on a phone); steps (`.activity`, `.jobcard`) as the socle's
+  live pill and folded card; technical details (`.tech`, an answer's model and tokens) hidden unless `html.show-tech`;
+  the 390 px welcome no longer cut (D3's leftover), its suggestions wrapping; targets of 44 px on a phone. Tokens
+  `--reading-w`, `--w-bubble`, `--h-status`, `--caret-w`, `--dur-blink`, `--wide-room` in the chat section. Tests:
+  `tests/more/ui_chat.php`, `tests/browser/chat.mjs` (+ `chat-old.json`).
+- Left from D5:
+  - The conversation list column and the inspector of `discussion.html` (with D4's inspector).
+  - Approvals stay docked above the composer (`#approvals`); the socle shows them inline in the thread, at the point of
+    the request. Moving them changes `loadApprovals()` and the flows that read `#approvals`.
+  - The composer's note under the box (the socle's « where this goes » line): its claim is to be checked against what
+    the app actually sends before it is written.
+  - The assistant's avatar beside an answer (with the in-app logo, D13).
+  - No setting shows technical details yet: `html.show-tech` has no toggle in the app (a Settings entry, later).
+  - `icons.js` was regenerated with `audio-lines`: another step adding icons regenerates it too (merge by rebuilding
+    with `web/vendor-src/lucide/build-icons.mjs`, not by hand).
+  - `chat-old.json` holds computed styles of the old chat: a change to the old interface's chat means capturing it
+    again.
 
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.

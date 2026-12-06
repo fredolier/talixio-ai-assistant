@@ -40,3 +40,15 @@ default; the new one can be tried on a single browser.
 ## Also new for everyone
 
 - The app icon, the browser tab icon and the notification badge are the new « T. » on a teal square.
+
+## The chat
+
+- The conversation reads as one column in the middle of the screen. Your messages sit on a light grey background; the
+  assistant's answers are plain text, without a frame.
+- The box where you write is a card at the bottom: you type on top, and the buttons sit underneath it: the paper clip
+  (attach a file) on the left; Dictate, Record a voice note or a meeting, and Send on the right.
+- An action waiting for your approval shows « Waiting for approval », what the assistant wants to do, and **Show the
+  details** to read everything before you choose. **Approve** is the coloured button; on a phone it comes first and
+  spans the card.
+- Technical details (the model and the size of an answer, the request's number) are hidden in this view.
+- On a phone, the welcome screen's suggestions fit the screen, and every button is large enough for a finger.

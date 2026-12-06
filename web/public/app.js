@@ -1177,7 +1177,7 @@ $('#outbox')?.addEventListener('click', e => {
 const composerHasContent = () => !!$('#input').value.trim() || state.pending.length > 0;
 function sendMode(busy) {
   const b = $('#send'), stop = busy && !composerHasContent(); b.disabled = false; b.classList.toggle('stop', stop);
-  b.innerHTML = stop ? ICON.stop : ICON.send;
+  b.innerHTML = uiMode() === 'next' ? icon(stop ? 'square' : 'arrow-up') : stop ? ICON.stop : ICON.send; // D5: the socle's arrow, Lucide
   const label = stop ? 'Stop the answer' : busy ? t('Send after the current answer') : 'Send';
   b.setAttribute('aria-label', label); b.title = busy ? label : '';
 }
@@ -1229,10 +1229,16 @@ async function loadApprovals() {
     const site = ['fetch_url', 'browser_open'].includes(a.tool) ? siteOf(a.args_decoded?.url || '') : '';
     const always = site ? t('Always allow {site}', {site}) : a.tool === 'web_search' ? t('Always allow web search')
       : a.routine_title ? t('Always allow for the routine "{title}"', { title: a.routine_title }) : '';
-    el.innerHTML = `<span class="label">Needs your approval · #${a.id}</span>
-      <div class="actions"><button class="btn small" data-d="reject" type="button">Reject</button>${always ? `<button class="btn small" data-d="always" type="button">${esc(always)}</button>` : ''}<button class="btn small btn-primary" data-d="approve" type="button">Approve</button></div>
-      <div class="what">${esc(a.summary)}</div>${a.args_decoded && Object.keys(a.args_decoded).length && !['fetch_url', 'browser_open', 'web_search'].includes(a.tool)
+    const what = `<div class="what">${esc(a.summary)}</div>${a.args_decoded && Object.keys(a.args_decoded).length && !['fetch_url', 'browser_open', 'web_search'].includes(a.tool)
         ? `<details class="what-args"><summary>${esc(t('Show the details'))}</summary><pre class="no-i18n">${esc(JSON.stringify(a.args_decoded, null, 2))}</pre></details>` : ''}`;
+    const alw = always ? `<button class="btn small" data-d="always" type="button">${esc(always)}</button>` : '';
+    if (uiMode() === 'next') { // D5: the socle's card: a status with its icon, the request's number as a technical detail, the actions at the foot (primary last)
+      el.classList.add('card');
+      el.innerHTML = `<div class="approval-head"><span class="label status status-waiting">${icon('hand')}${esc(t('Waiting for approval'))}</span><span class="approval-age">${fmtTime(a.created)}</span><code class="tech no-i18n">#${a.id} · ${esc(a.tool)}</code></div>
+      ${what}<div class="actions approval-actions">${alw}<button class="btn" data-d="reject" type="button">Reject</button><button class="btn btn-primary" data-d="approve" type="button">${icon('check')}Approve</button></div>`;
+    } else el.innerHTML = `<span class="label">Needs your approval · #${a.id}</span>
+      <div class="actions"><button class="btn small" data-d="reject" type="button">Reject</button>${alw}<button class="btn small btn-primary" data-d="approve" type="button">Approve</button></div>
+      ${what}`;
     el.querySelectorAll('button').forEach(b => b.onclick = async () => {
       el.querySelectorAll('button').forEach(x => x.disabled = true);
       try { const r = await post(`api/approvals/${a.id}/${b.dataset.d}`); appendMessages(r.messages); toast(b.dataset.d === 'reject' ? 'Rejected' : 'Approved'); }
@@ -7752,6 +7758,17 @@ function shellNext() {
 }
 if (uiMode() === 'next') shellNext();
 else applyRail(railCollapsed());
+/** D5 (docs/design/redesign/maquettes/socle/discussion.html): the chat's bar and composer take Lucide icons in the new
+ * interface; app.html keeps the old drawings for the old one. Send's icon is sendMode()'s. */
+const CHAT_ICONS = { 'capture-btn': 'plus', 'chat-search-btn': 'search', attach: 'paperclip', mic: 'audio-lines' };
+function chatNext() {
+  for (const [id, name] of Object.entries(CHAT_ICONS)) { const b = document.getElementById(id); b.querySelector('svg')?.remove(); b.insertAdjacentHTML('afterbegin', icon(name)); }
+  const d = $('#composer .dictate-btn'); d.textContent = ''; d.insertAdjacentHTML('afterbegin', icon('mic'));
+  $('#privacy-badge svg')?.replaceWith(Object.assign(document.createElement('i'), { innerHTML: icon('shield-check') }).firstChild);
+  $('#space-btn svg.chev')?.replaceWith(Object.assign(document.createElement('i'), { innerHTML: icon('chevron-down', 'chev') }).firstChild);
+  sendMode(state.sending);
+}
+if (uiMode() === 'next') chatNext();
 
 let start = startApp;
 async function startApp() {
