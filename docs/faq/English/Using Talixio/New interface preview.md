@@ -99,3 +99,18 @@ default; the new one can be tried on a single browser.
 - The **sign-in screen** has the new « T. » logo and look as soon as it shows, whether you opened the page with
   `?ui=next` or chose the preview on an earlier visit.
 - In the chat, the « T. » mark sits beside each of the assistant's answers, on a computer or a tablet.
+
+## People and Mail (preview)
+
+- **People** is a list with a card beside it. The bar along the top shows how many people there are and **New
+  contact**. Each person is a row with their initials, name, address, company and last exchange. Click a row and
+  their card opens on the right: **Ask** (a question about them in the chat), **Edit**, **Write an email**, their
+  details, what the assistant knows about them, and their recent emails, documents and conversations. The form shows
+  only when you press **Edit** or **New contact**. On a wide screen the first person opens by itself.
+- **Mail** works the same way: the emails sorted into groups (To answer, To do, To read, Low priority), each a row
+  with the sender, the time, the subject and the summary. Click one to see it on the right, change its group, and
+  **Prepare a reply**, mark it **Done** or **Make it a task**. **Check now** is at the top right; **show handled**
+  brings back the emails already dealt with.
+- When there is nothing to show (no mailbox, sorting off, nothing waiting, no one found) the page says so and offers
+  the next step, such as **Connect a mailbox**.
+- On a phone, the card or the email takes the whole screen; the arrow at the top left brings you back to the list.

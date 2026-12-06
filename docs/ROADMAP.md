@@ -320,6 +320,35 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - On a phone the answer has no mark (the socle puts a 20 px logo in a head line above the answer); the rail's
     `#brand-mark` is still D3's drawn mark, not the sprite's logo.
 
+- Done (D12, Mail and Contacts, under the flag): People (`#view-people`) restyled after
+  `maquettes/pages/fichiers/contacts.html`, Mail (`#view-mail`, no mockup of its own) on the same list-and-detail
+  pattern, markup and ids unchanged. Each head is the socle's top bar with a count (« 3 people », « 3 to handle ») and
+  its main action (New contact, primary; Check now); the list a card of rows with initials (People: name and address,
+  company, last exchange under column heads; Mail: one card per group, each email a row button with sender, time,
+  subject, summary and its due/handled badges); the detail (`#person`, the new `#mail-detail`) a column of
+  `--inspector-w` with the socle's inspector parts: the contact's card (Ask primary, Edit, Write an email, the
+  details as key/value rows, What you know, recent emails, documents and conversations as row links; the form only
+  under Edit or New contact), an email's subject, sender, summary and text, its group and its actions (Prepare a
+  reply, Done/Reopen, Make it a task). From 1280 px the first contact or email opens by itself; on a phone the detail
+  takes the whole screen with a back button, rows are 56 px and targets 44 px. Empty states are the socle's (no
+  mailbox, sorting off, nothing waiting, no one yet, no match), with a link to the mailbox settings. `loadMail()` keeps
+  its signature and request; the old rows' handlers moved to `mailWire()`, shared by both interfaces. Tokens in the
+  section: `--contact-avatar`, `--contact-avatar-lg`, `--contact-row-h`, `--contact-row-h-mobile`,
+  `--contact-col-last`, `--w-contact-search`, `--mail-avatar`; icon added: `reply`. Tests: `tests/more/ui_mail.php`,
+  `tests/browser/mail.mjs` (+ `mail-old.json`).
+- Left from D12:
+  - **The « À traiter » inbox** (D6) is not built here: Mail keeps its groups; D6 can reuse `mailListNext()` /
+    `mailShow()` or replace them, `loadMail()` and `mailWire()` stay as they are.
+  - An email's full text and thread: the API gives a snippet and a summary only, so the detail shows those; « Prepare
+    a reply » still goes to the chat.
+  - The mockup's contact tabs or filters (all, companies, recent), sorting by column and a selection: the list keeps
+    the search only.
+  - « Last exchange » shows only when the API gives `last_ts`; the contact list's API sends no last subject, so the
+    row has no second line about the last email.
+  - The card's « meeting preparation » and follow-ups (audit 8.4, *Mail, calendar, contacts, channels*).
+  - Avatars are initials on the calm surface; photos or a colour per person are not done.
+  - The delete confirmation is still the old two-click button (« Confirm delete »), not the socle's dialog.
+
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.
 - 7.5: reproducible images, with pinned versions and checksums, and optional build failures made visible.
