@@ -3366,3 +3366,142 @@ table.mb-table{border-collapse:collapse;width:100%;font-size:var(--fs-2);min-wid
   .ui-next #viewer .viewer-body{gap:var(--sp-3);padding:var(--sp-3) var(--sp-3) calc(var(--sp-3) + env(safe-area-inset-bottom,0px))}
   .ui-next #viewer .md-editor .milkdown .ProseMirror{padding:var(--sp-4) var(--sp-4) var(--sp-6) var(--sp-8)}
 }
+
+/* === ui-next: apps and login (D13) === */
+/* Redesign D13: the Apps view, the sign-in screen and the assistant's mark beside an answer, in the new interface, from
+   docs/design/redesign/maquettes/pages/fichiers/apps.html (README « Apps ») and socle/logo. Every rule needs .ui-next and
+   #view-apps, #login or the chat's .msg-logo; ids and hook classes are unchanged, so the old interface keeps its look
+   (tests/browser/apps-old.json).
+   - The list: one top bar (title, « Made from the chat », Add from a file, Ask), the sentence under it, a grid of cards
+     (a Lucide tile, the name, what it does, what it reads, its space); an app waiting for approval has the status (hand).
+   - An open app takes the whole main area under its top bar (back, tile, name and space, its actions); no frame border.
+   - An app waiting for approval is the socle's approval card, at the reading width.
+   - The sign-in: the « T. » logo, the card on the calm surface, fields and button at the socle's heights.
+   - A phone (760 px and less): one column, targets of 44 px (--h-btn-lg), the bar's actions as icons. */
+:root.ui-next{--app-tile:36px; --app-card-min:272px; --list-max:1400px; --w-login:380px; --logo-avatar:28px}
+
+/* the list: the head is the top bar */
+.ui-next #view-apps.page{padding:0;gap:0}
+.ui-next #view-apps svg.i{width:var(--icon);height:var(--icon);flex:none}
+.ui-next #view-apps > .page-head{position:sticky;top:0;z-index:3;flex:none;flex-direction:row;align-items:center;gap:var(--sp-3);height:var(--h-topbar);min-height:var(--h-topbar);
+  padding:0 var(--sp-4) 0 var(--sp-6);background:var(--background);border-bottom:1px solid var(--border)}
+.ui-next #view-apps > .page-head h2{margin:0;font-size:var(--fs-3);line-height:var(--lh-3);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-snug);white-space:nowrap}
+.ui-next #view-apps > .page-head .apps-sub{min-width:0;font-size:var(--fs-2);color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ui-next #view-apps > .page-head .grow{flex:1}
+.ui-next #view-apps > .page-head .apps-acts{display:flex;align-items:center;gap:var(--sp-2);flex:none}
+.ui-next #view-apps > .page-head .apps-acts .btn{gap:var(--sp-2)}
+.ui-next #view-apps .apps-intro{max-width:var(--list-max);width:100%;margin:0 auto;padding:var(--sp-6) var(--sp-6) 0;font-size:var(--fs-3);line-height:var(--lh-3);color:var(--muted-foreground)}
+.ui-next #view-apps.app-wide .apps-intro{display:none}
+.ui-next #view-apps #apps-list{max-width:var(--list-max);width:100%;margin:0 auto;padding:var(--sp-4) var(--sp-6) var(--sp-8);display:flex;flex-direction:column;gap:var(--sp-4)}
+.ui-next #view-apps #apps-list[hidden]{display:none}
+
+/* the cards */
+.ui-next #view-apps .apps-grid,.ui-next #view-apps .apps-examples{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--app-card-min)),1fr));gap:var(--sp-4)}
+.ui-next #view-apps .app-card{display:flex;flex-direction:column;gap:0;min-width:0;padding:var(--sp-4);border:1px solid var(--border);border-radius:var(--r);color:var(--card-foreground);text-decoration:none}
+.ui-next #view-apps .app-card.interactive:hover{border-color:var(--border-strong);box-shadow:var(--shadow-sm)}
+.ui-next #view-apps .app-card:focus-visible{outline:var(--ring-width) solid var(--ring);outline-offset:var(--ring-offset)}
+.ui-next #view-apps .app-card .card-head{align-items:flex-start}
+.ui-next #view-apps .app-card .card-title{flex:1;min-width:0;margin:0;padding-top:var(--sp-2);font-size:var(--fs-3);line-height:var(--lh-3);color:var(--foreground);overflow-wrap:anywhere}
+.ui-next #view-apps .app-card .card-body{flex:1;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-2) 0 var(--sp-3)}
+.ui-next #view-apps .app-card .card-desc{margin:0;font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
+.ui-next #view-apps .app-card .card-foot{flex-wrap:wrap;gap:var(--sp-3);font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
+.ui-next #view-apps .app-card .card-foot .grow{flex:1;min-width:0}
+.ui-next #view-apps .app-tile{width:var(--app-tile);height:var(--app-tile);flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-sm);
+  color:var(--brand);background:var(--brand-soft);border:1px solid var(--brand-border)}
+.ui-next #view-apps .app-tile.dim{color:var(--muted-foreground);background:var(--sc-muted);border-color:var(--border)}
+.ui-next #view-apps .app-reads{display:flex;align-items:center;gap:var(--sp-1);min-width:0;font-size:var(--fs-2);color:var(--muted-foreground)}
+.ui-next #view-apps .app-reads .txt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ui-next #view-apps .app-reads svg.i{width:var(--icon-sm);height:var(--icon-sm)}
+.ui-next #view-apps :is(.app-space,.app-sub){display:inline-flex;align-items:center;gap:var(--sp-2);min-width:0;white-space:nowrap;color:var(--muted-foreground)}
+.ui-next #view-apps :is(.app-space,.app-sub) .space-dot{width:var(--sp-2);height:var(--sp-2);flex:none}
+.ui-next #view-apps .app-when{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ui-next #view-apps .status{display:inline-flex;align-items:center;gap:var(--sp-1);height:var(--h-status);padding:0 var(--sp-2) 0 var(--sp-1);flex:none;border-radius:var(--r-sm);
+  font-size:var(--fs-2);font-weight:var(--fw-medium);line-height:1;white-space:nowrap}
+.ui-next #view-apps .status-waiting{color:var(--status-waiting);background:var(--status-waiting-bg)}
+.ui-next #view-apps .status svg.i{width:var(--icon-sm);height:var(--icon-sm)}
+.ui-next #view-apps .app-card.example{border-style:dashed;box-shadow:none;background:transparent}
+.ui-next #view-apps .apps-ex-title,.ui-next #view-apps .store-box h3{margin:var(--sp-4) 0 0;font-size:var(--fs-3);line-height:var(--lh-3);font-weight:var(--fw-semibold);color:var(--foreground)}
+.ui-next #view-apps #apps-list > .empty{align-self:center;display:flex;flex-direction:column;align-items:center;text-align:center;padding:var(--sp-8) 0 var(--sp-4)}
+/* the store */
+.ui-next #view-apps .store-box{margin:0;gap:var(--sp-3)}
+.ui-next #view-apps .store-box > p{margin:0;font-size:var(--fs-2);color:var(--muted-foreground)}
+.ui-next #view-apps .store-items{grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--app-card-min)),1fr));gap:var(--sp-4)}
+.ui-next #view-apps .store-item{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-4);border:1px solid var(--border);border-radius:var(--r)}
+.ui-next #view-apps .store-item .row{gap:var(--sp-3)}
+
+/* an open app: its top bar, then the app over the whole main area */
+.ui-next #view-apps.app-wide{padding:0;gap:0;overflow:hidden}
+.ui-next #view-apps #app-open:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
+.ui-next #view-apps .app-bar{position:sticky;top:0;z-index:3;flex:none;display:flex;align-items:center;flex-wrap:nowrap;gap:var(--sp-2);height:var(--h-topbar);min-height:var(--h-topbar);
+  margin:0;padding:0 var(--sp-4) 0 var(--sp-3);background:var(--background);border-bottom:1px solid var(--border)}
+.ui-next #view-apps .app-bar .app-back{flex:none;color:var(--foreground)}
+.ui-next #view-apps .app-bar .app-title{display:flex;align-items:baseline;gap:var(--sp-3);min-width:0}
+.ui-next #view-apps .app-bar .app-name{margin:0;min-width:0;font-size:var(--fs-3);line-height:var(--lh-3);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-snug);color:var(--foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ui-next #view-apps .app-bar .app-sub{font-size:var(--fs-2)}
+.ui-next #view-apps .app-bar .grow{flex:1;min-width:0}
+.ui-next #view-apps .app-bar .btn{flex:none;gap:var(--sp-2);color:var(--foreground)}
+.ui-next #view-apps .app-bar .btn.danger{color:var(--destructive)}
+.ui-next #view-apps.app-wide .app-frame{flex:1;width:100%;height:auto;min-height:0;border:0;border-radius:0;background:var(--background);display:block}
+.ui-next #view-apps #app-open > .app-review{width:calc(100% - 2 * var(--sp-6));max-width:var(--reading-w);margin:var(--sp-4) auto 0;padding:var(--sp-4);border:1px solid var(--border);border-radius:var(--r);font-size:var(--fs-3)}
+.ui-next #view-apps #app-open > .app-review:last-child{margin-bottom:var(--sp-6)}
+.ui-next #view-apps #app-open > .app-review[hidden]{display:none}
+.ui-next #view-apps .app-review pre{background:var(--sc-muted);color:var(--foreground);font-family:var(--font-mono);font-size:var(--fs-1);line-height:var(--lh-1);border-radius:var(--r-sm);padding:var(--sp-3)}
+/* an app waiting for approval: the socle's approval card */
+.ui-next #view-apps .app-approval{display:flex;flex-direction:column;gap:var(--sp-3)}
+.ui-next #view-apps .app-approval .approval-head{display:flex;align-items:center;gap:var(--sp-2)}
+.ui-next #view-apps .app-approval .approval-title{margin:0;font-size:var(--fs-4);line-height:var(--lh-4);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-snug);color:var(--foreground)}
+.ui-next #view-apps .app-approval .approval-text{margin:0;color:var(--muted-foreground)}
+.ui-next #view-apps .app-approval .approval-doc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+.ui-next #view-apps .app-approval .approval-doc li{display:flex;align-items:flex-start;gap:var(--sp-2);margin:0;overflow-wrap:anywhere;color:var(--foreground)}
+.ui-next #view-apps .app-approval .approval-doc li svg.i{margin-top:var(--sp-half);color:var(--muted-foreground)}
+.ui-next #view-apps .app-approval details summary{cursor:pointer;font-weight:var(--fw-medium);color:var(--foreground)}
+.ui-next #view-apps .app-approval .approval-foot{display:flex;justify-content:flex-end;gap:var(--sp-2);padding-top:var(--sp-3);border-top:1px solid var(--border)}
+.ui-next #view-apps .app-approval .approval-foot .btn{gap:var(--sp-2)}
+/* the bar's actions become icons when the window narrows; their names stay (aria-label) */
+@media (max-width:1279px){
+  .ui-next #view-apps .app-bar .btn > span{display:none}
+  .ui-next #view-apps .app-bar .btn{width:var(--h-btn);padding:0}
+}
+
+/* the sign-in screen */
+.ui-next #login{background:var(--sc-muted);padding:var(--sp-6) var(--sp-4)}
+.ui-next #login .login-card{width:min(100%,var(--w-login));gap:var(--sp-3);padding:var(--sp-8);background:var(--card);color:var(--card-foreground);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow-sm)}
+.ui-next #login .mark{width:var(--tile-lg);height:var(--tile-lg);background:none;border-radius:0;margin:0 0 var(--sp-2)}
+.ui-next #login .mark svg.logo{display:block;width:100%;height:100%}
+.ui-next #login .login-card h1{margin:0;font-family:var(--font-sans);font-size:var(--fs-7);line-height:var(--lh-7);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-tight);color:var(--foreground)}
+.ui-next #login .login-card p.muted{margin:0 0 var(--sp-2);font-size:var(--fs-3);color:var(--muted-foreground)}
+.ui-next #login .login-card label{font-size:var(--fs-3);font-weight:var(--fw-medium);color:var(--foreground)}
+.ui-next #login .login-card input{height:var(--h-input);padding:0 var(--sp-3);font-size:var(--fs-3)}
+.ui-next #login .login-card .btn-primary{width:100%;margin-top:var(--sp-2)}
+.ui-next #login #login-error{font-size:var(--fs-2);color:var(--destructive)}
+
+/* the assistant's mark beside an answer: left of the reading column, from 1024 px (no room on a phone) */
+.ui-next .chat-view .msg-logo{display:none}
+@media (min-width:1024px){
+  .ui-next .chat-view .msg.assistant:has(> .msg-logo){position:relative}
+  .ui-next .chat-view .msg.assistant > .msg-logo{display:block;position:absolute;top:0;left:calc(-1 * (var(--logo-avatar) + var(--sp-3)));width:var(--logo-avatar);height:var(--logo-avatar)}
+  .ui-next .chat-view .msg.assistant:has(.bubble .table,.bubble pre) > .msg-logo{left:calc(var(--wide-room) - var(--logo-avatar) - var(--sp-3))}
+}
+
+/* a phone */
+@media (max-width:760px){
+  .ui-next #view-apps > .page-head{height:var(--h-topbar-mobile);min-height:var(--h-topbar-mobile);padding:0 var(--sp-2) 0 var(--sp-4);gap:var(--sp-2)}
+  .ui-next #view-apps > .page-head .apps-acts .btn > span{display:none}
+  .ui-next #view-apps > .page-head .apps-acts .btn{width:var(--h-btn-lg);height:var(--h-btn-lg);min-height:var(--h-btn-lg);padding:0}
+  .ui-next #view-apps .apps-intro{padding:var(--sp-4) var(--sp-4) 0}
+  .ui-next #view-apps #apps-list{padding:var(--sp-3) var(--sp-4) var(--sp-6)}
+  .ui-next #view-apps .apps-grid,.ui-next #view-apps .apps-examples,.ui-next #view-apps .store-items{grid-template-columns:minmax(0,1fr)}
+  .ui-next #view-apps .btn{height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
+  .ui-next #view-apps .app-bar{height:var(--h-topbar-mobile);min-height:var(--h-topbar-mobile);padding:0 var(--sp-1);gap:var(--sp-1)}
+  .ui-next #view-apps .app-bar .btn{width:var(--h-btn-lg);height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
+  .ui-next #view-apps .app-bar .app-tile{display:none}
+  .ui-next #view-apps .app-bar .app-title{flex:1;flex-direction:column;align-items:flex-start;gap:0}
+  .ui-next #view-apps .app-bar .app-name{max-width:100%}
+  .ui-next #view-apps .app-bar .app-sub{font-size:var(--fs-1);line-height:var(--lh-1)}
+  .ui-next #view-apps .app-bar .grow{display:none}
+  .ui-next #view-apps .app-approval details summary{display:flex;align-items:center;min-height:var(--h-btn-lg)}
+  .ui-next #view-apps #app-open > .app-review{width:calc(100% - 2 * var(--sp-3));margin-top:var(--sp-3)}
+  .ui-next #view-apps .app-approval .approval-foot .btn{flex:1}
+  .ui-next #login .login-card{padding:var(--sp-6) var(--sp-5)}
+  .ui-next #login .login-card input,.ui-next #login .login-card .btn-primary{height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
+}

@@ -95,3 +95,18 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
   croix le ferme. Une note Markdown s'ouvre comme une page à une largeur de lecture confortable, dans la nouvelle
   police, et **Modifier** la modifie comme avant.
 - Ajouter, renommer, déplacer et supprimer fonctionnent comme avant, avec les mêmes confirmations.
+
+## Apps, l'écran de connexion et la marque de l'assistant (aperçu)
+
+- **Apps** présente vos apps en cartes : une icône, le nom, ce que fait l'app, **ce qu'elle lit** (un site, un dossier,
+  vos tâches, votre agenda…) et son espace. Une app qui attend votre validation l'indique par une main et une icône
+  grisée. **Ajouter une app depuis un fichier** et **Demander des idées d'apps à l'assistant** sont dans la barre du
+  haut ; les exemples sont des cartes avec un bouton **Essayer**.
+- Une app ouverte occupe toute la page, sous une barre avec la flèche de retour, son nom et son espace, et ses actions :
+  **Modifier dans la discussion**, **Partager**, **Proposer au catalogue** et **Supprimer** (en icônes seules sur un
+  écran plus étroit). Une app qui attend votre validation affiche une carte avec ce qu'elle lira, son code (replié) et
+  **Valider** ; la valider la lance désormais aussitôt.
+- L'**écran de connexion** a le nouveau logo « T. » et le nouveau style dès qu'il s'affiche, que vous ayez ouvert la
+  page avec `?ui=next` ou choisi l'aperçu lors d'une visite précédente.
+- Dans la discussion, la marque « T. » se place à côté de chaque réponse de l'assistant, sur un ordinateur ou une
+  tablette.
