@@ -21,7 +21,7 @@
  },
  "clock": {
   "start": "2026-12-06T07:45:19Z",
-  "asOf": "2026-12-06T15:59:57Z",
+  "asOf": "2026-12-06T17:15:52Z",
   "pauses": [
    [
     "2026-12-06T08:52:53Z",
@@ -298,7 +298,16 @@
      "priority": "P1",
      "size": 3,
      "started": "2026-12-06T15:59:57Z",
-     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi"
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T15:59:57Z",
+       "sec": 2398.2,
+       "who": "À traiter : page, badge, actions, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T17:15:52Z",
+     "out": "1.84.0 (fusionnée)"
     },
     {
      "id": "D7",
@@ -340,7 +349,16 @@
      "priority": "P2",
      "size": 6,
      "started": "2026-12-06T15:59:57Z",
-     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi"
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T15:59:57Z",
+       "sec": 2061.1,
+       "who": "Espace Assistant : sous-navigation, Apparence, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T17:15:52Z",
+     "out": "1.82.0 (fusionnée)"
     },
     {
      "id": "D10",
@@ -348,7 +366,16 @@
      "priority": "P2",
      "size": 6,
      "started": "2026-12-06T15:59:57Z",
-     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi"
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T15:59:57Z",
+       "sec": 3490.1,
+       "who": "Pilotage : onglets, menu de réglages, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T17:15:52Z",
+     "out": "1.85.0 (fusionnée)"
     },
     {
      "id": "D11",
@@ -356,7 +383,16 @@
      "priority": "P3",
      "size": 2.5,
      "started": "2026-12-06T15:59:57Z",
-     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi"
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T15:59:57Z",
+       "sec": 2148.3,
+       "who": "Automatisations et Travaux, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T17:15:52Z",
+     "out": "1.83.0 (fusionnée)"
     },
     {
      "id": "D12",
@@ -364,7 +400,16 @@
      "priority": "P3",
      "size": 2.5,
      "started": "2026-12-06T15:59:57Z",
-     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi"
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T15:59:57Z",
+       "sec": 2050.6,
+       "who": "Mails et Contacts : liste et détail, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T17:15:52Z",
+     "out": "1.81.0 (fusionnée)"
     },
     {
      "id": "D13",
@@ -372,7 +417,16 @@
      "priority": "P3",
      "size": 2,
      "started": "2026-12-06T15:59:57Z",
-     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi"
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T15:59:57Z",
+       "sec": 2495.8,
+       "who": "Apps, connexion, marque de l'assistant, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T17:15:52Z",
+     "out": "1.80.0 (fusionnée)"
     },
     {
      "id": "D14",

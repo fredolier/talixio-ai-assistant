@@ -8278,7 +8278,7 @@ const ASST = [
     ['security', 'Security', 'shield-check']].map(([id, title, ic]) => ({ id, title, icon: ic, view: 'privacy', sec: id, href: '#privacy/' + id }))
     .concat({ id: 'signin', title: 'Sign-in and permissions', icon: 'key-round', view: 'settings', sec: 'security', href: '#settings/security' },
       { id: 'journal', title: 'Journal', icon: 'history', view: 'privacy', sec: 'journal', href: '#privacy/journal' }) },
-  { id: 'activity', title: 'Usage', items: [['spending', 'Spending', 'chart-column'], ['usage', 'Usage', 'activity'], ['checks', 'Periodic checks', 'repeat'], ['problems', 'Model problems', 'triangle-alert'],
+  { id: 'activity', title: 'Usage', items: [['spending', 'Spending', 'chart-column'], ['usage', 'Usage', 'activity'], ['problems', 'Model problems', 'triangle-alert'],
     ['tools', 'Tool calls', 'list']].map(([id, title, ic]) => ({ id, title, icon: ic, view: 'activity', sec: id, href: '#activity/' + id }))
     .concat({ id: 'budget', title: 'Budget limits', icon: 'sliders-horizontal', view: 'settings', sec: 'model', href: '#settings/budget' }) },
 ];
@@ -8397,7 +8397,8 @@ function asstNext() {
   const h3 = v => [...$('#view-' + v).children].filter(x => x.tagName === 'H3');
   const p = h3('privacy'), a = h3('activity');
   asstWrap('privacy', [['level', $('#pv-level')], ['spaces', p[0]], ['masked', p[1]], ['flows', p[2]], ['security', p[3]], ['journal', p[4]]]);
-  asstWrap('activity', [['spending', $('#budget'), 'Spending'], ['usage', $('#usage'), 'Usage'], ['checks', $('#view-activity .hb-head')], ['problems', a[0]], ['tools', a[1]]]);
+  // the periodic checks are Automations' (D11, ux-architecture §5 row 10): automationsNext() moves them out of Usage
+  asstWrap('activity', [['spending', $('#budget'), 'Spending'], ['usage', $('#usage'), 'Usage'], ['problems', a[0]], ['tools', a[1]]]);
   $('#pv-security').insertAdjacentHTML('afterend', `<p class="asst-link"><a class="btn small" href="#settings/security">${icon('key-round')}<span>${esc(t('Sign-in and permissions'))}</span></a></p>`);
   $('#budget').insertAdjacentHTML('afterend', `<p class="asst-link"><a class="btn small" href="#settings/budget" id="asst-budget">${icon('sliders-horizontal')}<span>${esc(t('Change the limits'))}</span></a></p>`);
   $('#asst-budget').onclick = e => { e.preventDefault(); asstGo(asstItems().find(x => x.id === 'budget')); };

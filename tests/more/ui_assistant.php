@@ -19,9 +19,10 @@ $views = '#view-(settings|memory|privacy|activity)\b';
 // ---------- the section ----------
 $at = strpos($raw, $head);
 $d8 = strpos($raw, '/* === ui-next: files (D8) === */');
-check('ui assistant: app.css has the assistant section, once, at the end (after the files, D8)', $at !== false && substr_count($raw, $head) === 1 && $d8 !== false && $at > $d8
-    && !preg_match('~\n/\* ={3}~', substr($raw, $at + strlen($head))));
+check('ui assistant: app.css has the assistant section, once, after the files (D8)', $at !== false && substr_count($raw, $head) === 1 && $d8 !== false && $at > $d8);
+// the section runs to the next step's header (steps merged after D9 append theirs below it), or to the end of the file
 $sec = $at === false ? '' : substr($raw, $at + strlen($head));
+if (preg_match('~\n/\* === ui-next: ~', $sec, $nm, PREG_OFFSET_CAPTURE)) $sec = substr($sec, 0, $nm[0][1] + 1);
 $css = preg_replace('~/\*.*?\*/~s', '', $sec);
 check('ui assistant: every brace the section opens is closed', $sec !== '' && substr_count($css, '{') === substr_count($css, '}'));
 

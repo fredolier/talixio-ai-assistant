@@ -191,7 +191,10 @@ export default async ({ page, base, check }) => {
     await page.isVisible('.set-sec[data-sec=security]') && (await page.evaluate(() => document.querySelector('#set-nav .an-page.on')?.dataset.page)) === 'privacy');
   await goto(page, base, 'next', 'activity', 1280, 860);
   check(`${at}: every block of Usage is still there, each in its section`,
-    await page.evaluate(() => ['budget', 'usage', 'heartbeats', 'incidents', 'tools'].every(id => document.getElementById(id)?.closest('.asst-sec'))));
+    await page.evaluate(() => ['budget', 'usage', 'incidents', 'tools'].every(id => document.getElementById(id)?.closest('.asst-sec'))));
+  check(`${at}: the periodic checks are not in Usage any more but in Automations (D11), and Usage's navigation does not offer them`,
+    await page.evaluate(() => !!document.querySelector('#view-tasks #heartbeats') && !document.querySelector('#view-activity #heartbeats, #view-activity .hb-head')
+      && !document.querySelector('#act-nav [data-a=checks]')));
   await page.click('#asst-budget'); await page.waitForSelector('#view-settings:not([hidden])'); await idle(page);
   check(`${at}: Usage › Change the limits opens the Budget tab of Settings › Model`, await page.isVisible('#mb-tabs .mb-tab[data-mtab=budget].on') && page.url().includes('#settings/'));
   // Settings › Essentials › Appearance: the technical details, then the classic interface and back
