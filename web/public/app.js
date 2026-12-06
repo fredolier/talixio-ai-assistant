@@ -1546,6 +1546,8 @@ async function loadTasks() {
     $('#brief-run').hidden = false; $('#brief-run').onclick = () => runTaskNow(brief, $('#brief-run'));
   }
   const box = $('#tasks'); box.innerHTML = '';
+  if (uiMode() === 'next') auCount(tasks.length);
+  if (!tasks.length && uiMode() === 'next') { box.innerHTML = auEmpty('workflow', 'Nothing scheduled yet', 'Turn on a template above, or just ask in the chat: « remind me tomorrow at 9 to call the bank », « every Friday at 5 pm, list my pending quotes ».'); return; }
   if (!tasks.length) { box.innerHTML = `<div class="placeholder">${esc(t('Nothing scheduled yet. Ask in chat, e.g.'))} <q>${esc(t('remind me tomorrow at 9 to call the bank'))}</q>.</div>`; return; }
   for (const t of tasks) {
     const el = document.createElement('div');
@@ -1568,6 +1570,7 @@ async function loadTasks() {
       try { await post(`api/tasks/${t.id}/${b.dataset.a}`); toast(b.dataset.a === 'delete' ? 'Task deleted' : (t.enabled ? 'Task paused' : 'Task resumed')); loadTasks(); }
       catch (e) { toast(e.message); }
     });
+    if (uiMode() === 'next') auTaskRow(el, t, watches);
     box.append(el);
   }
 }
@@ -1665,7 +1668,8 @@ async function loadJobs() {
   renderDirectives(directives || []);
   updateDirBar(directives || []);
   const s = state.status;
-  if (s) $('#jobs-help').textContent = `Sub-agents the assistant starts for research and multi-step work: up to ${s.max_parallel_jobs} at once, each capped at $${s.job_max_usd.toFixed(2)} unless you give a budget (up to $${(+s.job_max_usd_limit).toFixed(2)}, Settings → Budget). Results come back in the chat of the space that started them; a job stopped by its cap can Continue from where it stopped.`;
+  if (s && uiMode() === 'next') $('#jobs-help').textContent = t('Research and multi-step work the assistant runs in the background: up to {n} at once, each capped at {cap}. The report comes back in the chat.', { n: s.max_parallel_jobs, cap: '$' + s.job_max_usd.toFixed(2) });
+  else if (s) $('#jobs-help').textContent = `Sub-agents the assistant starts for research and multi-step work: up to ${s.max_parallel_jobs} at once, each capped at $${s.job_max_usd.toFixed(2)} unless you give a budget (up to $${(+s.job_max_usd_limit).toFixed(2)}, Settings → Budget). Results come back in the chat of the space that started them; a job stopped by its cap can Continue from where it stopped.`;
   // filters: space, tags
   const sel = $('#jobs-space');
   sel.innerHTML = `<option value="">All spaces</option>` + state.spaces.filter(x => !x.archived || x.id === +jobsFilter.space).map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
@@ -1691,6 +1695,8 @@ async function loadJobs() {
   $('#jobs-tags').querySelectorAll('.tag').forEach(b => b.onclick = () => { jobsFilter.tag = jobsFilter.tag === b.dataset.tag ? '' : b.dataset.tag; saveJobsFilter(); loadJobs(); });
   const box = $('#jobs'); box.innerHTML = '';
   const filtered = (jobsFilter.space ?? '') !== '' || jobsFilter.tag || jobsFilter.q || jobsFilter.archived;
+  if (uiMode() === 'next') auJobsHint(!jobs.length && !filtered && !(directives || []).length);
+  if (!jobs.length && !filtered && !(directives || []).length && uiMode() === 'next') return; // one empty state: auJobsHint's
   if (!jobs.length) {
     if (!filtered && (directives || []).length) return; // a directive is running: its card is the content, not "no jobs yet" (audit U11)
     box.innerHTML = filtered ? '<div class="placeholder">No job matches these filters. <a href="#jobs" data-a="clear">Show them all</a></div>'
@@ -1780,10 +1786,113 @@ async function loadJobs() {
         toast(`Running again (job #${r.id}, ${tier} tier${effort ? ', effort ' + (EFFORTS[effort] || effort) : ''}): the report will come in the chat.`); loadJobs();
       } catch (e) { toast(e.message); }
     });
+    if (uiMode() === 'next') auJobRow(el, j);
     box.append(el);
   }
   clearTimeout(loadJobs.t);
   if (jobs.some(j => ['queued', 'running'].includes(j.status)) && location.hash === '#jobs') loadJobs.t = setTimeout(() => { if (!document.querySelector('.tag-input')) loadJobs().catch(() => {}); }, 4000);
+}
+
+// ---- Automations and Jobs in the new interface (redesign D11) ----
+// docs/design/redesign/maquettes/pages/automatiser (automatisations.html, travaux.html). Under the flag only: each page gets
+// a top bar (.au-bar) with its name (the subtab of the page shown; the other page's subtab is a link at its end, so ids,
+// hrefs and the router's .active stay), Automations gets two tabs, On a schedule and Periodic checks (the periodic checks of
+// Usage move here: the same nodes, ids and handlers), the long headers give way to one sentence, the templates sit in a grid
+// above « Your automations », each page has one empty state, and the rows take Lucide icons, a state with its icon and, for a
+// job, the cost against its cap. Only the labels are renamed (Routines → Automations, Missions → Background work).
+const JOB_ICONS = { done: 'circle-check-big', running: 'loader-circle', failed: 'circle-alert', queued: 'hourglass', cancelled: 'circle-x' };
+let auTab = 'sched';
+/** The one empty state of a page: an icon, a title, a sentence and Ask in the chat. */
+function auEmpty(ic, title, text, extra = '') {
+  return `<div class="placeholder au-empty"><span class="au-tile">${icon(ic)}</span><h3>${esc(t(title))}</h3><p>${esc(t(text))}</p>${extra}`
+    + `<button type="button" class="btn btn-primary au-ask-chat">${icon('message-square-plus')}<span>${esc(t('Ask in the chat'))}</span></button></div>`;
+}
+const auAsk = () => paletteGo('chat').then(() => $('#input').focus());
+function auCount(n) { const c = $('#view-tasks .au-count'); if (c) c.textContent = n ? String(n) : ''; }
+function auSetTab(tab) {
+  auTab = tab; const v = $('#view-tasks'); v.dataset.auTab = tab;
+  v.querySelectorAll('.au-tabs [data-au-tab]').forEach(b => { const on = b.dataset.auTab === tab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+  if (tab === 'checks') loadHeartbeats().catch(e => toast(e.message));
+}
+/** Automations: a row's icon (what kind of automation) and its state. */
+function auTaskRow(el, task, watches) {
+  const ic = watches.some(w => w.id === task.id) ? 'globe' : task.title === 'Morning briefing' ? 'sun' : task.title === 'Weekly review' ? 'calendar' : !task.cron ? 'bell' : 'repeat';
+  el.insertAdjacentHTML('afterbegin', `<span class="au-ic">${icon(ic)}</span>`);
+  el.children[1].insertAdjacentHTML('afterend', task.enabled ? `<span class="au-st">${icon('clock')}<span>${esc(t('Planned'))}</span></span>`
+    : `<span class="au-st">${icon('circle-pause')}<span>${esc(t('Paused'))}</span></span>`);
+}
+/** Jobs: the row's icon, its state with an icon, its cost against the cap; what runs it again goes into its details. */
+function auJobRow(el, j) {
+  const main = el.firstElementChild, when = main.querySelector('.when'), pill = when.querySelector('.pill');
+  el.insertAdjacentHTML('afterbegin', `<span class="au-ic">${icon(j.report && !j.report.deleted ? 'file-text' : 'search')}</span>`);
+  const st = document.createElement('span'); st.className = 'au-jst';
+  pill.querySelector('.dot')?.remove(); pill.insertAdjacentHTML('afterbegin', icon(JOB_ICONS[j.status] || 'circle-dashed')); st.append(pill);
+  when.querySelector(':scope > span:not([class])')?.remove(); // the cost, shown against the cap below
+  const cap = +j.max_cost_usd, pct = cap > 0 ? Math.min(100, +j.cost_usd / cap * 100) : 0;
+  const cost = document.createElement('span'); cost.className = 'au-cost' + (pct >= 100 ? ' full' : '');
+  cost.innerHTML = `<span><b class="no-i18n">${esc(money(+j.cost_usd) || '$0')}</b> <span class="au-of">${esc(t('of'))} ${cap > 0 ? `<span class="no-i18n">$${cap.toFixed(2)}</span>` : esc(t('no cap'))}</span></span>`
+    + `<span class="progress"><span style="width:${pct.toFixed(1)}%"></span></span>`;
+  main.after(st, cost);
+  const acts = el.querySelector(':scope > .actions'), det = el.querySelector(':scope > details');
+  const capped = j.status === 'failed' && /cost cap/.test(j.result || '');
+  const again = document.createElement('div'); again.className = 'au-again';
+  for (const x of [...acts.children]) if (!x.matches('[data-a=cancel]') && !(capped && x.matches('[data-a=continue]'))) again.append(x);
+  const more = again.querySelector('.more');
+  if (again.children.length > (more ? 1 : 0)) det.append(again);
+  if (more) det.append(more);
+  more?.querySelector('[data-a=delete]')?.classList.add('au-danger');
+}
+/** Jobs: the directives' hint is a quiet note; with no job and no directive at all, it is the page's one empty state. */
+function auJobsHint(empty) {
+  const box = $('#directives'), hint = box.querySelector('.dir-hint'); if (!hint) return;
+  const teams = `${esc(t('No directives yet.'))} ${esc(t('Ask in the chat to run a team, e.g.'))} <q>${esc(t('research our top 3 competitors and draft a one-pager on each'))}</q>`;
+  if (empty) {
+    box.innerHTML = auEmpty('activity', 'No background jobs yet', 'When a request takes time (comparing offers, reading many documents, searching the web), the assistant hands it to a job and brings the report back to the chat. Try: « compare the five most used invoicing tools for small businesses ».', `<p class="au-teams">${teams}</p>`);
+    box.firstElementChild.classList.add('dir-hint'); return;
+  }
+  hint.outerHTML = `<div class="dir-hint au-note">${icon('users')}<span>${teams}</span></div>`;
+}
+function automationsNext() {
+  const tv = $('#view-tasks'), jv = $('#view-jobs');
+  for (const v of [tv, jv]) {
+    const nav = v.querySelector('.subtabs'), bar = document.createElement('div'); bar.className = 'au-bar';
+    nav.querySelector('a[data-view=tasks]').innerHTML = `${icon('workflow')}<span>${esc(t('Automations'))}</span>`;
+    nav.querySelector('a[data-view=jobs]').innerHTML = `${icon('activity')}<span>${esc(t('Background work'))}</span>`;
+    bar.append(nav); v.prepend(bar);
+  }
+  document.addEventListener('click', e => { if (e.target.closest?.('.au-ask-chat, .au-ask')) auAsk(); });
+  // Automations: the tabs, Ask in the chat, a short header, the templates, then the rows
+  const tbar = tv.querySelector('.au-bar');
+  tbar.insertAdjacentHTML('beforeend', `<div class="au-tabs tabs" role="tablist" aria-label="${esc(t('Automations'))}">`
+    + `<button type="button" class="tab" role="tab" data-au-tab="sched" aria-controls="tasks">${esc(t('On a schedule'))} <span class="au-count no-i18n"></span></button>`
+    + `<button type="button" class="tab" role="tab" data-au-tab="checks" aria-controls="heartbeats">${esc(t('Periodic checks'))}</button></div>`
+    + `<button type="button" class="btn btn-quiet small au-ask" aria-label="${esc(t('Ask in the chat'))}">${icon('message-square-plus')}<span>${esc(t('Ask in the chat'))}</span></button>`);
+  const tabs = [...tbar.querySelectorAll('.au-tabs [data-au-tab]')];
+  tabs.forEach((b, i) => {
+    b.onclick = () => auSetTab(b.dataset.auTab);
+    b.onkeydown = e => { if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return; const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length]; n.focus(); n.click(); };
+  });
+  tv.querySelector('.page-head p').innerHTML = `${esc(t('What the assistant does for you at set times: reminders, briefings, reports, watches.'))} <a href="#board">${esc(t('Things to do are in Tasks.'))}</a>`;
+  const tpl = document.createElement('div'); tpl.className = 'au-templates';
+  $('#briefing-card').before(Object.assign(document.createElement('h3'), { className: 'au-h', textContent: t('Ready to use') }), tpl);
+  for (const [id, ic] of [['briefing-card', 'sun'], ['weekly-card', 'calendar'], ['watch-card', 'globe']]) {
+    const c = $('#' + id); tpl.append(c);
+    c.querySelector('b').insertAdjacentHTML('beforebegin', `<span class="au-tile">${icon(ic)}</span>`);
+  }
+  $('#tasks').before(Object.assign(document.createElement('h3'), { className: 'au-h', textContent: t('Your automations') }));
+  // the periodic checks, moved from Usage: the same nodes (#hb-run, #hb-info, #heartbeats keep their handlers)
+  const checks = document.createElement('section'); checks.className = 'au-checks';
+  checks.innerHTML = `<div class="card au-hb"><span class="au-tile">${icon('history')}</span><div class="au-hb-body"></div></div><h3 class="au-h">${esc(t('Latest checks'))}</h3>`;
+  checks.querySelector('.au-hb-body').append($('#view-activity .hb-head'), $('#hb-info'));
+  checks.append($('#heartbeats'));
+  tv.append(checks);
+  auSetTab(auTab);
+  // Jobs: Archive finished in the bar, the search with its icon, a short header
+  const all = $('#jobs-archive-all'); all.innerHTML = `${icon('archive')}<span>${esc(t('Archive finished'))}</span>`; all.setAttribute('aria-label', t('Archive finished')); jv.querySelector('.au-bar').append(all);
+  const s = $('#jobs-search'), wrap = document.createElement('label'); wrap.className = 'au-search';
+  s.before(wrap); wrap.append(s); wrap.insertAdjacentHTML('afterbegin', icon('search'));
+  s.placeholder = t('Search a job');
+  $('#jobs-help').textContent = t('Research and multi-step work the assistant runs in the background. The report comes back in the chat.');
 }
 
 // ---- rich text editor: edits like a document, stores Markdown ----
@@ -7884,6 +7993,7 @@ function libNext() {
   }
 }
 if (uiMode() === 'next') libNext();
+if (uiMode() === 'next') automationsNext();
 
 let start = startApp;
 async function startApp() {

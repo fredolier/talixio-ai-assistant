@@ -3366,3 +3366,153 @@ table.mb-table{border-collapse:collapse;width:100%;font-size:var(--fs-2);min-wid
   .ui-next #viewer .viewer-body{gap:var(--sp-3);padding:var(--sp-3) var(--sp-3) calc(var(--sp-3) + env(safe-area-inset-bottom,0px))}
   .ui-next #viewer .md-editor .milkdown .ProseMirror{padding:var(--sp-4) var(--sp-4) var(--sp-6) var(--sp-8)}
 }
+
+/* === ui-next: automations (D11) === */
+/* Redesign D11: Automations (#view-tasks) and Jobs (#view-jobs), from docs/design/redesign/maquettes/pages/automatiser
+   (automatisations.html, travaux.html). automationsNext() in app.js builds the top bar (.au-bar: the page's name, which is
+   its own subtab, the tabs On a schedule · Periodic checks, Ask in the chat or Archive finished, then the other page's
+   subtab as a link), the templates' grid (.au-templates), the periodic checks' panel (.au-checks, the nodes of Usage moved
+   here) and, per row, the icon (.au-ic), the state (.au-st, .au-jst) and a job's cost against its cap (.au-cost).
+   - Layout and the pages' own parts only: buttons, fields, tabs, badges and progress bars are the components' (D2).
+   - Every selector carries .ui-next and one of the two views; sizes are tokens (the mockup's values in :root.ui-next).
+   - 1279 px and less: the templates stack; 760 px and less: the tabs take a second row of the bar, the rows stack their
+     state and actions under the title, and every target is 44 px (--h-btn-lg). */
+:root.ui-next{--au-w-cost:96px; --au-w-search:360px; --au-w-filter:200px; --au-tile:36px; --au-tile-hb:44px; --au-h-status:24px; --au-intro:72ch}
+.ui-next :is(#view-tasks,#view-jobs).page{padding:0 var(--sp-6) var(--sp-8);gap:var(--sp-4)}
+/* the top bar: the page's name, its tabs, one action, the other page */
+.ui-next :is(#view-tasks,#view-jobs) .au-bar{position:sticky;top:0;z-index:2;flex:none;display:flex;align-items:center;gap:var(--sp-2);min-height:var(--h-topbar);margin:0 calc(-1 * var(--sp-6));padding:0 var(--sp-3) 0 var(--sp-5);background:var(--background);border-bottom:1px solid var(--border)}
+.ui-next :is(#view-tasks,#view-jobs) .au-bar .subtabs{display:contents}
+.ui-next :is(#view-tasks,#view-jobs) .au-bar .subtabs a{display:inline-flex;align-items:center;gap:var(--sp-2);border:0;border-radius:var(--r-sm);background:transparent;box-shadow:none;text-decoration:none;white-space:nowrap}
+.ui-next :is(#view-tasks,#view-jobs) .au-bar .subtabs a.active{order:0;padding:0 var(--sp-4) 0 0;font-size:var(--fs-3);font-weight:var(--fw-semibold);color:var(--foreground)}
+.ui-next :is(#view-tasks,#view-jobs) .au-bar .subtabs a.active>svg.i{display:none}
+.ui-next :is(#view-tasks,#view-jobs) .au-bar .subtabs a:not(.active){order:9;height:var(--h-btn-sm);padding:0 var(--sp-3);font-size:var(--fs-2);font-weight:var(--fw-medium);color:var(--muted-foreground)}
+.ui-next :is(#view-tasks,#view-jobs) .au-bar .subtabs a:not(.active):hover{background:var(--sc-accent);color:var(--foreground)}
+.ui-next #view-tasks .au-tabs{order:1;align-self:stretch;display:flex;align-items:stretch;gap:var(--sp-1);border-bottom:0}
+.ui-next #view-tasks .au-tabs .tab{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:0}
+.ui-next #view-tasks .au-count{display:inline-flex;align-items:center;justify-content:center;min-width:var(--h-badge);height:var(--h-badge);padding:0 var(--sp-1);border-radius:var(--r-sm);background:var(--sc-muted);color:var(--foreground);font-size:var(--fs-1);font-weight:var(--fw-semibold)}
+.ui-next #view-tasks .au-count:empty{display:none}
+.ui-next :is(#view-tasks .au-ask,#view-jobs #jobs-archive-all){order:8;margin-left:auto;display:inline-flex;align-items:center;gap:var(--sp-2)}
+/* a short header: one sentence, the title is in the bar */
+.ui-next :is(#view-tasks,#view-jobs) .page-head h2{display:none}
+.ui-next :is(#view-tasks,#view-jobs) .page-head p{max-width:var(--au-intro);margin:var(--sp-2) 0 0;font-size:var(--fs-3);color:var(--muted-foreground)}
+.ui-next :is(#view-tasks,#view-jobs) .au-h{margin:var(--sp-2) 0 0;font-size:var(--fs-4);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-snug)}
+.ui-next :is(#view-tasks,#view-jobs) .au-tile{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--au-tile);height:var(--au-tile);border-radius:var(--r-sm);border:1px solid var(--border);background:var(--sc-muted);color:var(--foreground)}
+/* the two tabs of Automations */
+.ui-next #view-tasks[data-au-tab=checks]>:not(.au-bar,.au-checks){display:none}
+.ui-next #view-tasks:not([data-au-tab=checks])>.au-checks{display:none}
+/* the ready-to-use templates, three across */
+.ui-next #view-tasks .au-templates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3);align-items:stretch}
+.ui-next #view-tasks .au-templates .briefing-card{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:var(--sp-3);min-width:0;margin:0;padding:var(--sp-4);border-radius:var(--r)}
+.ui-next #view-tasks .au-templates .briefing-card>div:first-child{flex:1 1 auto;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sp-2) var(--sp-3)}
+.ui-next #view-tasks .au-templates .briefing-card b{font-size:var(--fs-3);font-weight:var(--fw-semibold)}
+.ui-next #view-tasks .au-templates .briefing-card>div:first-child>p{grid-column:1/-1;margin:0;font-size:var(--fs-2);color:var(--muted-foreground)}
+.ui-next #view-tasks .au-templates .briefing-card>.row{gap:var(--sp-2);align-items:center}
+.ui-next #view-tasks .au-templates .briefing-card :is(input,select){min-height:var(--h-btn-sm);padding:0 var(--sp-2);font-size:var(--fs-2);background-color:var(--input-bg)}
+.ui-next #view-tasks .au-templates .briefing-card label{font-size:var(--fs-2);color:var(--muted-foreground)}
+.ui-next #view-tasks .au-templates .watch-card>summary{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sp-2) var(--sp-3);list-style:none;border-radius:var(--r-sm)}
+.ui-next #view-tasks .au-templates .watch-card>summary::-webkit-details-marker{display:none}
+.ui-next #view-tasks .au-templates .watch-card>summary>span:not(.au-tile){grid-column:1/-1;font-size:var(--fs-2);color:var(--muted-foreground)}
+.ui-next #view-tasks .au-templates .watch-card[open]{grid-column:1/-1}
+.ui-next #view-tasks .au-templates .watch-card .fields{gap:var(--sp-2);margin:0}
+.ui-next #view-tasks .au-templates .watch-card .fields label{font-size:var(--fs-2);color:var(--muted-foreground)}
+.ui-next #view-tasks .au-templates .watch-card textarea{background-color:var(--input-bg)}
+/* the rows: a card of lines, the icon, the name and what it does, the state, the actions */
+.ui-next :is(#view-tasks #tasks,#view-jobs #jobs){gap:0;border:1px solid var(--border);border-radius:var(--r);background:var(--card);overflow:hidden}
+.ui-next :is(#view-tasks #tasks,#view-jobs #jobs):empty,.ui-next :is(#view-tasks #tasks,#view-jobs #jobs):has(>.placeholder){border:0;background:transparent;overflow:visible}
+.ui-next :is(#view-tasks #tasks,#view-jobs #jobs)>.task{display:grid;column-gap:var(--sp-3);row-gap:var(--sp-1);align-items:center;margin:0;padding:var(--sp-3) var(--sp-4);border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;opacity:1}
+.ui-next :is(#view-tasks #tasks,#view-jobs #jobs)>.task:last-child{border-bottom:0}
+.ui-next :is(#view-tasks #tasks,#view-jobs #jobs)>.task:hover{background:var(--sc-accent)}
+.ui-next :is(#view-tasks,#view-jobs) .task .au-ic{grid-area:ic;display:inline-flex;align-items:center;justify-content:center;width:var(--sp-6);color:var(--muted-foreground)}
+.ui-next :is(#view-tasks,#view-jobs) .task>div:not([class]){grid-area:main;min-width:0}
+.ui-next :is(#view-tasks,#view-jobs) .task h3{margin:0;font-size:var(--fs-3);font-weight:var(--fw-medium);line-height:var(--lh-3);overflow-wrap:anywhere}
+.ui-next :is(#view-tasks,#view-jobs) .task .when{gap:var(--sp-1) var(--sp-3);font-size:var(--fs-2);color:var(--muted-foreground)}
+.ui-next :is(#view-tasks,#view-jobs) .task .when .chip{padding:0;border:0;background:transparent;font-size:var(--fs-2);color:var(--muted-foreground)}
+.ui-next :is(#view-tasks,#view-jobs) .task .when .space-chip{display:inline-flex;align-items:center;gap:var(--sp-1);cursor:pointer}
+.ui-next :is(#view-tasks,#view-jobs) .task>.actions{grid-area:act;display:flex;flex-wrap:wrap;gap:var(--sp-1);justify-content:flex-end;align-items:center;max-width:none}
+.ui-next :is(#view-tasks,#view-jobs) .task>.actions:empty{display:none}
+.ui-next :is(#view-tasks,#view-jobs) .task select{min-height:var(--h-btn-sm);padding:0 var(--sp-2);font-size:var(--fs-2)}
+.ui-next :is(#view-tasks,#view-jobs) .task :is([data-a=delete],.au-danger){color:var(--destructive)}
+.ui-next #view-tasks #tasks>.task{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"ic main st act" ". prompt prompt prompt" ". allow allow allow" ". fb fb fb"}
+.ui-next #view-tasks #tasks>.task.paused h3{color:var(--muted-foreground)}
+.ui-next #view-tasks #tasks>.task .prompt{grid-area:prompt;margin:0;font-size:var(--fs-2);color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ui-next #view-tasks #tasks>.task .routine-allow{grid-area:allow;margin:0;font-size:var(--fs-2)}
+.ui-next #view-tasks #tasks>.task .feedback-list{grid-area:fb;font-size:var(--fs-2)}
+/* a state: an icon and its word, always */
+.ui-next :is(#view-tasks .au-st,#view-jobs .au-jst .pill,#view-tasks #heartbeats .pill){display:inline-flex;align-items:center;gap:var(--sp-1);height:var(--au-h-status);padding:0 var(--sp-2) 0 var(--sp-1);border-radius:var(--r-sm);font-size:var(--fs-2);font-weight:var(--fw-medium);letter-spacing:normal;line-height:1;white-space:nowrap}
+.ui-next #view-tasks .au-st{grid-area:st;justify-self:start;color:var(--status-idle);background:var(--status-idle-bg)}
+.ui-next :is(#view-tasks .au-st,#view-jobs .au-jst .pill,#view-tasks #heartbeats .pill) svg.i{width:var(--icon-sm);height:var(--icon-sm)}
+/* Jobs: the state, the cost against the cap, the details */
+.ui-next #view-jobs #jobs>.task.job{grid-template-columns:auto minmax(0,1fr) auto var(--au-w-cost) auto;grid-template-areas:"ic main st cost act" ". det det det det"}
+.ui-next #view-jobs .task.job .au-jst{grid-area:st}
+.ui-next #view-jobs .task.job .au-cost{grid-area:cost;display:flex;flex-direction:column;gap:var(--sp-1);min-width:var(--au-w-cost);font-size:var(--fs-2);white-space:nowrap}
+.ui-next #view-jobs .task.job .au-of{color:var(--muted-foreground)}
+.ui-next #view-jobs .task.job .au-cost .progress{display:block;height:var(--h-progress)}
+.ui-next #view-jobs .task.job .au-cost.full .progress>span{background:var(--status-failed)}
+.ui-next #view-jobs .task.job>details{grid-area:det;min-width:0}
+.ui-next #view-jobs .task.job>details>summary{display:inline-flex;align-items:center;min-height:var(--h-btn-sm);border-radius:var(--r-sm);font-size:var(--fs-2);color:var(--muted-foreground)}
+.ui-next #view-jobs .task.job>details>summary:hover{color:var(--foreground)}
+.ui-next #view-jobs .task.job .au-again{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;margin:var(--sp-3) 0 0;padding:var(--sp-3) 0 0;border-top:1px solid var(--border)}
+.ui-next #view-jobs .task.job>details>.more{justify-content:flex-start;margin:var(--sp-2) 0 0}
+.ui-next #view-jobs .task.job .jtags{gap:var(--sp-1);margin:var(--sp-1) 0 0}
+.ui-next #view-jobs .task.job .jreport{gap:var(--sp-2);margin:var(--sp-1) 0 0}
+.ui-next #view-jobs .task.job>.jsched{grid-column:2/-1}
+/* Jobs: the filters, the search with its icon, the tags */
+.ui-next #view-jobs #jobs-filters{gap:var(--sp-2);margin:0}
+.ui-next #view-jobs .au-search{position:relative;display:flex;align-items:center;flex:1 1 var(--au-w-filter);max-width:var(--au-w-search)}
+.ui-next #view-jobs .au-search>svg.i{position:absolute;left:var(--sp-3);color:var(--muted-foreground);pointer-events:none}
+.ui-next #view-jobs #jobs-filters #jobs-search{flex:1;width:100%;min-width:0;min-height:var(--h-input);padding:0 var(--sp-3) 0 var(--sp-8);font-size:var(--fs-3)}
+.ui-next #view-jobs #jobs-filters select{min-height:var(--h-input);padding:0 var(--sp-3);font-size:var(--fs-3)}
+.ui-next #view-jobs #jobs-tags{flex-basis:100%;gap:var(--sp-2)}
+.ui-next #view-jobs #jobs-tags .tag{display:inline-flex;align-items:center;gap:var(--sp-1);min-height:var(--h-btn-sm);padding:0 var(--sp-3);border-radius:var(--r-sm)}
+/* the directives: a quiet note, or their rows */
+.ui-next #view-jobs #directives .au-note{display:flex;align-items:flex-start;gap:var(--sp-2);font-size:var(--fs-2);color:var(--muted-foreground)}
+.ui-next #view-jobs #directives .au-note q{color:var(--foreground)}
+/* one empty state per page */
+.ui-next :is(#view-tasks,#view-jobs) .au-empty{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-10) var(--sp-6);border:1px dashed var(--border-strong);border-radius:var(--r);text-align:center;color:var(--muted-foreground)}
+.ui-next :is(#view-tasks,#view-jobs) .au-empty .au-tile{width:var(--tile-lg);height:var(--tile-lg);border-radius:var(--r);margin:0 0 var(--sp-2)}
+.ui-next :is(#view-tasks,#view-jobs) .au-empty h3{margin:0;font-size:var(--fs-5);line-height:var(--lh-5);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-tight);color:var(--foreground)}
+.ui-next :is(#view-tasks,#view-jobs) .au-empty p{max-width:var(--w-empty);margin:0;font-size:var(--fs-3)}
+.ui-next :is(#view-tasks,#view-jobs) .au-empty p.au-teams{font-size:var(--fs-2)}
+.ui-next :is(#view-tasks,#view-jobs) .au-empty q{color:var(--foreground)}
+.ui-next :is(#view-tasks,#view-jobs) .au-empty .btn{margin:var(--sp-2) 0 0;gap:var(--sp-2)}
+/* the periodic checks, moved from Usage */
+.ui-next #view-tasks .au-checks{display:flex;flex-direction:column;gap:var(--sp-4);margin:var(--sp-2) 0 0}
+.ui-next #view-tasks .au-hb{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sp-4);margin:0;padding:var(--sp-4)}
+.ui-next #view-tasks .au-hb .au-tile{width:var(--au-tile-hb);height:var(--au-tile-hb);color:var(--brand)}
+.ui-next #view-tasks .au-hb .hb-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2) var(--sp-3);margin:0}
+.ui-next #view-tasks .au-hb .hb-head h3{margin:0;font-size:var(--fs-3);font-weight:var(--fw-semibold)}
+.ui-next #view-tasks .au-hb #hb-info{margin:var(--sp-1) 0 0;font-size:var(--fs-2)}
+.ui-next #view-tasks #heartbeats{max-height:none;overflow:hidden;gap:0;border:1px solid var(--border);border-radius:var(--r);background:var(--card)}
+.ui-next #view-tasks #heartbeats>p{margin:0;padding:var(--sp-4)}
+.ui-next #view-tasks #heartbeats .hb{display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"st when note" ". . tools";align-items:center;gap:var(--sp-1) var(--sp-4);padding:var(--sp-3) var(--sp-4);border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent}
+.ui-next #view-tasks #heartbeats .hb:last-child{border-bottom:0}
+.ui-next #view-tasks #heartbeats .hb>.pill{grid-area:st;justify-self:start}
+.ui-next #view-tasks #heartbeats .hb>span:nth-of-type(2){grid-area:when;font-size:var(--fs-2);color:var(--muted-foreground);white-space:nowrap}
+.ui-next #view-tasks #heartbeats .hb>p{grid-area:note;font-size:var(--fs-3);color:var(--foreground)}
+.ui-next #view-tasks #heartbeats .hb>span:nth-of-type(3){grid-area:tools;font-size:var(--fs-2);color:var(--muted-foreground)}
+@media (max-width:1279px){
+  .ui-next #view-tasks .au-templates{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  .ui-next :is(#view-tasks,#view-jobs).page{padding:0 var(--sp-4) var(--sp-6);gap:var(--sp-3)}
+  .ui-next :is(#view-tasks,#view-jobs) .au-bar{flex-wrap:wrap;row-gap:0;min-height:var(--h-topbar-mobile);margin:0 calc(-1 * var(--sp-4));padding:0 var(--sp-1) 0 var(--sp-3)}
+  .ui-next :is(#view-tasks,#view-jobs) .au-bar .subtabs a{min-height:var(--h-btn-lg)}
+  .ui-next :is(#view-tasks,#view-jobs) .au-bar .subtabs a.active{flex:1 1 auto}
+  .ui-next :is(#view-tasks,#view-jobs) .au-bar .subtabs a:not(.active){height:var(--h-btn-lg)}
+  .ui-next #view-tasks .au-tabs{order:10;flex:1 1 100%;margin:0 calc(-1 * var(--sp-1)) 0 calc(-1 * var(--sp-3));padding:0 var(--sp-1);border-top:1px solid var(--border)}
+  .ui-next #view-tasks .au-tabs .tab{min-height:var(--h-btn-lg)}
+  .ui-next :is(#view-tasks .au-ask,#view-jobs #jobs-archive-all){width:var(--h-btn-lg);height:var(--h-btn-lg);padding:0;justify-content:center}
+  .ui-next :is(#view-tasks .au-ask,#view-jobs #jobs-archive-all)>span{display:none}
+  .ui-next :is(#view-tasks,#view-jobs) :is(.btn,select,input:not([type=checkbox],[type=radio],[type=hidden]),button.tag){height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
+  .ui-next :is(#view-tasks,#view-jobs) :is(details>summary,.routine-allow button){display:flex;align-items:center;min-height:var(--h-btn-lg);min-width:var(--h-btn-lg)}
+  .ui-next #view-tasks .au-templates .watch-card>summary{display:grid}
+  .ui-next #view-jobs .task.job>details>summary{display:flex;min-height:var(--h-btn-lg)}
+  .ui-next :is(#view-tasks #tasks,#view-jobs #jobs)>.task{padding:var(--sp-3)}
+  .ui-next #view-tasks #tasks>.task{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ic main" ". st" ". act" ". prompt" ". allow" ". fb"}
+  .ui-next #view-jobs #jobs>.task.job{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"ic main main" ". st cost" ". act act" ". det det"}
+  .ui-next #view-jobs .task.job .au-jst{justify-self:start}
+  .ui-next :is(#view-tasks,#view-jobs) .task>.actions{justify-content:flex-start}
+  .ui-next #view-jobs .au-search{flex-basis:100%;max-width:none}
+  .ui-next #view-tasks #heartbeats .hb{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"st when" "note note" "tools tools"}
+  .ui-next :is(#view-tasks,#view-jobs) .au-empty{padding:var(--sp-8) var(--sp-4)}
+}

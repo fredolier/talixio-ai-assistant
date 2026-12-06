@@ -283,6 +283,38 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - Milkdown's own `--crepe-*` colours come from the old token names (the bridge of D1); naming them from the new
     tokens directly waits for the switch-over (custom properties are only defined in `:root.ui-next` blocks).
   - Search results (`#lib-results`) and the trash dialog keep their D2 look.
+- Done (D11, Automations and Background work, under the flag): `#view-tasks` and `#view-jobs` restyled after
+  `maquettes/pages/automatiser/automatisations.html` and `travaux.html`, ids and handlers unchanged; only labels are
+  renamed (Routines → Automations, Missions → Background work). Each page has the socle's top bar (`.au-bar`, sticky):
+  its name (its own subtab), the other page's subtab as a link at the end, and one action (Ask in the chat, or Archive
+  finished). Automations gets two tabs, On a schedule (with the count) and Periodic checks: the periodic checks move
+  from Usage (the same nodes `#hb-run`, `#hb-info`, `#heartbeats`, moved by `automationsNext()`). Short headers (one
+  sentence; the h2 is in the bar); the three templates in a grid (one column at 1279 px and less) above « Your
+  automations »; rows in one bordered list with a Lucide icon and a state with its icon (Planned or Paused, no fading);
+  a job's state with its icon, its cost against its cap with a bar (red when reached), Continue in the row for a job
+  stopped by its cap, Run again, Archive and Delete in its details; the search with its icon. One empty state per page
+  (`auEmpty()`: icon, title, sentence, Ask in the chat; on Jobs it also names the teams). On a phone the tabs take a
+  second row of the bar and every target is 44 px. Tokens in the automations section: `--au-w-cost`, `--au-w-search`,
+  `--au-w-filter`, `--au-tile`, `--au-tile-hb`, `--au-h-status`, `--au-intro` (the mockup's values). Tests:
+  `tests/more/ui_automations.php`, `tests/browser/automations.mjs` (+ `automations-old.json`).
+- Left from D11:
+  - **The inspector** of both mockups (an automation's or a job's details in a side panel, with its history, its next
+    runs and its steps): the details stay in the row (`<details>`), restyled only.
+  - **Active / Archived as tabs** in the bar (the mockup's « Actifs 7 · Archivés 12 »): it stays the
+    `#jobs-archived` select, which the flows and the saved filter use; the counts need the API.
+  - **Jobs in the sidebar:** the shell (D3) has one Automations entry for both pages; the other page is reached from
+    the bar's link. A second entry, or the « Plus » sheet of `plus.html` (Automatisations and Travaux side by side), is
+    the shell's to decide.
+  - **Periodic checks under Usage:** under the flag the whole block (heading, Check now, info, list) moves to
+    Automations, so Usage no longer shows it; the step that restyles Usage should link to the new tab if wanted.
+  - From the Automations mockup: the space filter above « Your automations », the list's column headers (Automation,
+    When, State, Actions), « Next: » as its own line, Running as a state, a template's state (« Active · Edit » once
+    set up, else its default and « Set up »), the checks' summary line (« Today · 7 checks · 1 message »), the tools
+    looked at as chips and « Reconnect » on a failed check, the « turned off » card with « Choose a frequency ».
+  - From the Background work mockup: the list's column headers, the note linking jobs to Pilotage's projects
+    (« Voir dans Pilotage »), a job's progress (« 9 CV sur 23 ») and its model tier in words, costs in euros.
+  - The heartbeat list's columns are per row (`auto`), so the time column is not aligned when the states differ in
+    width.
 
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.
