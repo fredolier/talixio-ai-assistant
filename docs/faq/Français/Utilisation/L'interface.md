@@ -46,7 +46,8 @@ Depuis la 1.88.0, c'est la seule : il n'y a plus d'autre interface à choisir, n
 - **Rechercher :** appuyez sur **⌘K** (Mac) ou **Ctrl+K** (Windows, Linux), ou cliquez sur **Rechercher** en haut du
   menu de gauche. Tapez quelques lettres pour trouver une page, la discussion d'un espace, une section des réglages ou
   quelque chose à créer ; les flèches se déplacent, **Entrée** ouvre, **Échap** ferme. Sur un téléphone,
-  **Plus → Rechercher** l'ouvre en plein écran.
+  **Plus → Rechercher** l'ouvre en plein écran. Les travaux de fond y figurent sous le nom de leur page, **Travaux**
+  (taper « missions » les trouve toujours).
 - **« + Nouveau »**, juste au-dessus, crée un message, une tâche, une note, un contact ou un espace, ou importe des
   fichiers. Il ouvre le formulaire habituel, qui n'enregistre rien avant que vous ne validiez ; une nouvelle note,
   comme dans Fichiers, est créée vide dans le dossier *Notes* et ouverte pour que vous l'écriviez. Sur un téléphone,
@@ -84,8 +85,8 @@ Depuis la 1.88.0, c'est la seule : il n'y a plus d'autre interface à choisir, n
   disposition, **Afficher** et **Nouveau** ; l'arborescence des dossiers dans une colonne à gauche (le bouton tout à
   gauche l'affiche ou la masque) ; chaque fichier avec une pastille colorée pour son type (PDF, DOC, XLS, IMG…), sa
   taille, sa date et un menu **⋯** toujours visible. **Télécharger** se trouve désormais dans ce menu.
-- Un fichier s'ouvre au milieu de la fenêtre, sur la page assombrie (tout l'écran sur un téléphone) ; **Échap** ou la
-  croix le ferme. Une note Markdown s'ouvre comme une page à une largeur de lecture confortable, dans la nouvelle
+- Un fichier s'ouvre au milieu de la fenêtre, sur la page assombrie (tout l'écran sur un téléphone) ; **Échap**, la
+  croix ou un clic sur la page assombrie le ferme (ce clic ne fait rien d'autre sur la page derrière). Une note Markdown s'ouvre comme une page à une largeur de lecture confortable, dans la nouvelle
   police, et **Modifier** la modifie comme avant.
 - Ajouter, renommer, déplacer et supprimer fonctionnent comme avant, avec les mêmes confirmations.
 
@@ -192,12 +193,17 @@ Depuis la 1.88.0, c'est la seule : il n'y a plus d'autre interface à choisir, n
 - **Aller au contenu :** le premier appui sur **Tab** dans une page affiche **Aller au contenu** ; **Entrée** passe le
   menu et vous emmène directement dans la page.
 - Le menu signale aux lecteurs d'écran la page où vous êtes, et la page elle-même porte son nom (« Tâches »,
-  « Pilotage »…). Sur un téléphone, quand la page se trouve dans **Plus**, Plus est mis en évidence.
+  « Pilotage »…), avec un titre principal de ce nom que les lecteurs d'écran trouvent en premier (rien ne change à
+  l'écran). Sur un téléphone, quand la page se trouve dans **Plus**, Plus est mis en évidence.
 - Chaque bouton, lien et champ affiche un contour quand le clavier l'atteint, y compris le champ de recherche de ⌘K.
 - Un fichier ouvert dans **Fichiers** prend le clavier : **Tab** fait le tour de ses boutons sans en sortir, et
   **Échap** le ferme et vous ramène sur le fichier dans la liste.
 - La page de connexion place le clavier dans le champ du mot de passe : vous pouvez le taper tout de suite.
 - Le texte et le contour des champs se lisent bien en clair et en sombre (y compris les étiquettes et les lettres de
   Confidentialité), et sur un téléphone les boutons et champs de Notifications, Mémoire, Confidentialité, Utilisation et
-  Réglages font au moins 44 pixels de haut.
+  Réglages font au moins 44 pixels de haut, onglets des sections des Réglages compris.
+- Avec un zoom à 200 % sur un ordinateur portable, le chat garde de la place pour la conversation quand une validation
+  attend : la validation occupe un cinquième de la fenêtre et défile d'elle-même.
+- Les dates sous le graphique d'Utilisation restent dans le graphique ; une date trop longue pour sa place se termine
+  par « … », et la survoler affiche la date entière.
 - Quand votre système demande de réduire les animations, rien ne glisse ni ne s'estompe dans la nouvelle interface.

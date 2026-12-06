@@ -4177,3 +4177,23 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   #view-settings .swatches .swatch{width:var(--h-btn-lg);height:var(--h-btn-lg)}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+/* === section: cleanup (C2) === */
+/* The redesign's leftovers in the markup (C2). The last inline pictures became the sprite's icons (icon() in app.js), at
+   the sizes the old drawings had where the generic svg.i rule would now win; the search spinner keeps its accent. */
+:root{--icon-inline:13px; --icon-note:15px; --icon-md:18px; --icon-card:22px; --approvals-short:20vh}
+:is(.tp,.kb) svg.i{width:var(--icon-inline);height:var(--icon-inline)}
+:is(.cd-warn,.chat-view .trigger) svg.i{width:var(--icon-note);height:var(--icon-note)}
+:is(.rail-toggle,.trash-item,.sh-level) svg.i{width:var(--icon-md);height:var(--icon-md)}
+.lvl-card svg.i{width:var(--icon-card);height:var(--icon-card)}
+:is(.search-head,.search-wait) svg.spin{color:var(--accent)}
+/* The D14 audit's leftovers. The reader's backdrop: a clear layer under the box takes the click that shuts it (readerScrim()). */
+.viewer-scrim{position:fixed;inset:0;z-index:9}
+/* A chart's dates: each in its own run of days, cut short with an ellipsis rather than spilling (xAxis()). */
+.x-axis{gap:0}
+.x-axis span{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.x-axis span.start{text-align:start}
+.x-axis span.end{text-align:end}
+/* Settings' section tabs at a phone's 44 px, like the other pages' tabs. */
+@media (max-width:760px){#view-settings .set-tabs .tab{min-height:var(--h-btn-lg)}}
+/* A short window (200 % zoom on a laptop): the approvals docked over the composer take a fifth of it and scroll. */
+@media (max-height:500px){.chat-view .approvals{max-height:var(--approvals-short)}}

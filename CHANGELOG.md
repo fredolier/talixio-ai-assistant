@@ -3,6 +3,70 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.88.1 (2026-12-06)
+
+Redesign cleanup C2: the markup's last hand-drawn pictures, and the leftovers of the D14 audit and D15. Nothing moves
+on screen but what the audit asked for; every page keeps its look.
+
+- **What changed:**
+  - **Pictures:** `app.html` draws none any more (8 inline `<svg>` before: the assistant and space chevrons, the
+    sidebar's fold button, the account chevron, sign-out, the privacy badge's shield, the task editor's close button);
+    `app.js` draws none of its own beyond the logo marks and Pilotage's two charts (31 before: the schedule, job and
+    approval-result marks of the chat, the copy, retry and edit actions, the level and trace pills, the spinners, the
+    board's badges, the folder mark, the account menu's icons). All come from the sprite through `icon()`;
+    `panel-left-close`, `cloud`, `server`, `timer` and `calendar` were added to `web/vendor-src/lucide/build-icons.mjs`
+    and `icons.js` regenerated (117 icons; the generator first reproduced the old file byte for byte). The privacy
+    badges take the chat bar's `shield-check`, the level cards and notes the plain `shield`. `CITE_SVG` is written out
+    (`icon('file-text')`'s markup) because `tests/run.php` runs that line on its own, without `icon()`.
+  - **Sizes and colours:** where the generic `svg.i` rule would now win over a drawing's old size, the section sets it
+    back with four tokens (`--icon-inline` 13 px for the trace pills and keys, `--icon-note` 15 px, `--icon-md` 18 px
+    for the fold button, trash rows and share notes, `--icon-card` 22 px for the level cards); the search spinner keeps
+    its accent (the sprite colours with `color`, the old drawing with `stroke`).
+  - **The palette** lists Background work under its page's name (« Travaux »); typing « missions » still finds it.
+  - **Headings:** each page has one `h1`, out of sight, first in `main`, that reads the name the a11y pass gives
+    `main` and follows it. The visible titles keep their `h2` (13 rules style them through it).
+  - **The reader:** its darkened backdrop is a shadow, which no click lands on. A clear layer under the box now takes
+    the click, shuts the reader as Escape does (the focus goes back to the file) and stops it there: the page behind
+    gets nothing.
+  - **Settings' section tabs** are 44 px high on a phone (40 before).
+  - **200 % zoom** (640 × 430, a laptop at 1280 × 860): with an approval docked, the approvals take a fifth of the
+    window (`--approvals-short`, under `@media (max-height:500px)`) and scroll; the thread went from 24 to 117 px high.
+  - **The Usage chart:** its five dates (one a week, Today last) each sit in their own run of days, up to halfway to
+    the next date and five days at least for Today, cut with an ellipsis if need be and the whole date as tooltip
+    (`xAxis()`). They used to be centred in a one-day column and ran out of it on both sides (past the plot's left
+    edge on a phone). The first now starts at the chart's left edge, the fourth sits half a day left of its bar, the
+    others are where they were.
+  - The CSS is one section at the end of `app.css`, `/* === section: cleanup (C2) === */`, tokens only (its own five);
+    no other section changed. `app.css`: 4179 lines and 401,890 bytes before, 4199 and 403,476 after.
+  - FAQ, both languages: *The interface* (*L'interface*): the palette's name, a click on the darkened page, the main
+    heading, Settings' tabs, the chat at 200 % zoom and the chart's dates.
+- **Tested** (each new check failed on 1.88.0 and passes now):
+  - `tests/browser/a11y.mjs`, `cleanupC2`: one `h1` per page in `main`, named like `main` and out of sight (15 pages,
+    1440 and 390 px; none before); Settings' tabs at 44 px on a phone (40 before); the Usage chart's dates inside their
+    column or cut with their tooltip, inside the plot and not over each other, in English and French at 1440, 768, 640
+    and 390 px (every date ran out before); a click beside the open reader shuts it, the page's own click handler
+    not called, the focus back on the file (the reader stayed open and the page got the click before); at 640 × 430
+    with an approval, the thread at least 100 px and every button of the approvals reachable by scrolling them (24 px
+    before); no picture of its own in any page, the account menu or the task editor (8 before), and the converted
+    icons at their old sizes (16, 18, 15, 16 px).
+  - The audit's spill check no longer lets words run into an empty neighbour (« a chart's axis »): it caught the old
+    chart's four dates on Usage at every width.
+  - `tests/browser/palette.mjs`: the jobs option reads as its page's tab, from « background » and from « missions »
+    (it read « Missions » before), at 1440 and 390 px.
+  - `tests/more/ui_cleanup.php`: the section's discipline (tokens only, its own tokens, braces, breakpoints), its
+    rules, no `<svg>` in `app.html`, none drawn by `app.js` beyond the logo and the charts, the script's two blocks
+    (the icons before `shellNext()`, the backdrop and the heading after `a11yNext()`), the palette's entry, and the new
+    icons in the sprite (14 of its checks failed on 1.88.0).
+  - Every picture of 29 states (the chat with each kind of message, Tasks and its list and calendar, the task editor
+    with a warning, Files with a level crumb, the trash, the account menu, the space editor, the share note, the folded
+    sidebar, at 1440 and 390 px) was measured on 1.88.0 and on this version: same boxes and colours but the spinners'
+    turn (animation), the search spinner's colour now set by `color` (the accent it drew with), and the hidden
+    sign-out button's icon (16 px wide instead of 11); the drawings are Lucide's (2 px stroke, not the hand-drawn
+    1.8). Screenshots side by side were compared by eye.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*, Left from C2): the visible titles as the `h1` (with the
+  page headers); « Aujourd'hui » cut on a phone; the approvals still docked (D5's); Lucide's 2 px stroke and the
+  sidebar's icons in the account menu, kept on purpose.
+
 ## 1.88.0 (2026-12-06)
 
 One interface (redesign step D15b, the removal of `tech-components.md` §5). Classic, the flag and the `ui-next` class

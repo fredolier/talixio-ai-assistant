@@ -9,6 +9,11 @@
 // Then the journey: sign in, chat, send a message, the palette, Tasks, a new task, Files, a file, To handle, Pilotage,
 // Settings › Appearance and its technical details, by the keyboard wherever the page allows it.
 // 1.88.0 (D15b): the check of the old interface without D14 (a11y-old.json) went with Classic.
+// C2 (cleanupC2): the audit's leftovers closed: one h1 per page, named like main; a click on the reader's backdrop shuts it;
+// Settings' tabs at 44 px on a phone; at 200 % zoom an approval leaves the thread room; a chart's dates stay in their
+// column (the audit no longer lets words spill into an empty neighbour); the shell draws its pictures from the sprite.
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 import { idle, track } from './flows.mjs';
 
 const VIEWS = ['chat', 'inbox', 'notifications', 'board', 'library', 'tasks', 'jobs', 'mail', 'people', 'apps', 'pilotage', 'memory', 'privacy', 'activity', 'settings'];
@@ -41,8 +46,8 @@ export const AUDIT = () => {
     const hiddenText = cs.clip === 'rect(0px, 0px, 0px, 0px)' || r.width <= 2 || +cs.opacity === 0;
     if (own && !hiddenText) {
       // a box whose words run out of it (no ellipsis, nothing clipping them) over its neighbour, or a paragraph squeezed to a word or two a line
-      const next = e.nextElementSibling; // into an empty neighbour (a chart's axis), the words still read
-      if (cs.display !== 'inline' && cs.overflowX === 'visible' && e.scrollWidth > e.clientWidth + 1 && !e.matches('input,select,textarea,button,svg *') && (!next || next.textContent.trim())) out.spill.push(`${path(e)} "${e.textContent.trim().slice(0, 20)}"`);
+      // C2: into an empty neighbour too (a chart's axis used to be let off: its dates now keep to their columns)
+      if (cs.display !== 'inline' && cs.overflowX === 'visible' && e.scrollWidth > e.clientWidth + 1 && !e.matches('input,select,textarea,button,svg *')) out.spill.push(`${path(e)} "${e.textContent.trim().slice(0, 20)}"`);
       if (e.tagName === 'P' && e.textContent.trim().split(/\s+/).length >= 8 && r.width < 12 * parseFloat(cs.fontSize)) out.squeezed.push(`${path(e)} ${Math.round(r.width)}px`);
       if (!(e.disabled || e.closest('[disabled],[aria-disabled=true]'))) {
         let op = 1; for (let x = e; x; x = x.parentElement) op *= +getComputedStyle(x).opacity;
@@ -205,6 +210,8 @@ export default async (ctx) => {
     }
     await page.emulateMedia({ reducedMotion: null });
 
+    await cleanupC2(ctx);
+
     // ---- 200 % zoom at 1280 px: 640 px of page, 430 high ----
     await page.setViewportSize({ width: 640, height: 430 });
     for (const v of VIEWS) {
@@ -220,6 +227,107 @@ export default async (ctx) => {
   await journey(ctx);
   await page.goto(`${base}/#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
 };
+
+/** C2: the D14 audit's and D15's leftovers, each closed and checked here. Leaves the window at 1280 x 860, light. */
+export async function cleanupC2({ page, check, root, data }) {
+  const at = (w, h) => page.setViewportSize({ width: w, height: h });
+  const reload = async () => { await page.reload(); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page); };
+  // ---- one heading of level 1 on every page, out of sight, named like main ----
+  for (const w of [1440, 390]) {
+    await at(w, w < 500 ? 844 : 900);
+    for (const v of VIEWS) {
+      await show(page, v);
+      const h = await page.evaluate(() => {
+        const shown = e => !e.closest('[hidden],[inert],[aria-hidden=true]') && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden';
+        const ones = [...document.querySelectorAll('h1, [role=heading][aria-level="1"]')].filter(shown), main = document.querySelector('#shell main');
+        const b = ones[0]?.getBoundingClientRect();
+        return { n: ones.length, text: ones.map(e => e.textContent.trim()), name: main.getAttribute('aria-label') || '', inMain: !!ones[0] && main.contains(ones[0]), size: b ? Math.max(b.width, b.height) : -1 };
+      });
+      check(`a11y C2 ${v} ${w}: one heading of level 1, in main, named like main, out of sight`, h.n === 1 && h.inMain && h.name.length > 1 && h.text[0] === h.name && h.size <= 1, JSON.stringify(h));
+    }
+  }
+  // ---- Settings' section tabs: 44 px on a phone ----
+  await at(390, 844); await show(page, 'settings');
+  const tabs = await page.evaluate(() => [...document.querySelectorAll('#view-settings .set-tabs [role=tab]')].filter(e => e.getClientRects().length).map(e => Math.round(e.getBoundingClientRect().height)));
+  check('a11y C2 settings 390: the section tabs are 44 px high', tabs.length >= 2 && Math.min(...tabs) >= 44, JSON.stringify(tabs));
+  // ---- a chart's dates stay inside their column and the chart, in English and in French ----
+  for (const lang of ['en', 'fr']) {
+    await page.evaluate(l => { try { localStorage.setItem(LSK + 'talixio.lang', l); } catch {} }, lang); await reload();
+    for (const w of [1440, 768, 640, 390]) {
+      await at(w, w < 500 ? 844 : 900); await show(page, 'activity'); await page.waitForSelector('#usage .chart .col', { timeout: 4000 });
+      const x = await page.evaluate(() => {
+        const plot = document.querySelector('#usage .plot').getBoundingClientRect(), spans = [...document.querySelectorAll('#usage .x-axis span')].filter(s => s.textContent.trim());
+        const bad = [];
+        spans.forEach((s, i) => {
+          const b = s.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(s); const t = g.getBoundingClientRect(), cs = getComputedStyle(s);
+          const inside = t.left >= b.left - 1 && t.right <= b.right + 1, cut = cs.overflowX === 'hidden' && cs.textOverflow === 'ellipsis' && s.title === s.textContent.trim();
+          if (!inside && !cut) bad.push(`"${s.textContent.trim()}" runs out of its column (${Math.round(t.left)}-${Math.round(t.right)} in ${Math.round(b.left)}-${Math.round(b.right)})`);
+          const shows = inside ? t : b; // what is drawn: the words, or the column that cuts them
+          if (shows.left < plot.left - 1 || shows.right > plot.right + 1) bad.push(`"${s.textContent.trim()}" out of the chart`);
+          const n = spans[i + 1]?.getBoundingClientRect(); if (n && b.right > n.left + 1) bad.push(`"${s.textContent.trim()}" over the next date`);
+        });
+        return { n: spans.length, last: spans.at(-1)?.textContent.trim(), bad };
+      });
+      check(`a11y C2 activity ${lang} ${w}: the chart's dates stay in their column and inside the chart, Today last`, x.n >= 4 && /^(Today|Aujourd)/.test(x.last || '') && x.bad.length === 0, JSON.stringify(x));
+      const a = await page.evaluate(`(${AUDIT})()`);
+      check(`a11y C2 activity ${lang} ${w}: no text spilling, into an empty neighbour or not`, a.spill.length === 0, brief(a.spill));
+    }
+  }
+  await page.evaluate(() => { try { localStorage.removeItem(LSK + 'talixio.lang'); } catch {} }); await reload();
+  // ---- the reader: a click on its darkened backdrop shuts it, like Escape, and the page behind does not get it ----
+  const C2 = '/A11y C2';
+  await at(1280, 860);
+  await page.evaluate(async f => { await post('api/library/folder', { path: f }).catch(() => {}); await post('api/library/note', { folder: f, name: 'Backdrop', content: '# Backdrop\n\nA click beside the reader shuts it.' }); }, C2);
+  await show(page, 'chat'); await show(page, 'library');
+  await page.click(`#view-library .lib-folder:has-text("${C2.slice(1)}")`); await idle(page);
+  await page.locator('#view-library .lib-row[data-id]').first().focus(); await page.keyboard.press('Enter'); await page.waitForSelector('#viewer:not([hidden])'); await settle(page);
+  const spot = await page.evaluate(() => {
+    const b = document.getElementById('viewer').getBoundingClientRect(), x = Math.round(Math.min(innerWidth - 4, b.right + 16)), y = Math.round(b.top + 80);
+    window.__c2hits = 0; document.querySelector('#shell main').addEventListener('click', () => { window.__c2hits++; });
+    return { x, y, beside: b.right < innerWidth - 8 };
+  });
+  await page.mouse.click(spot.x, spot.y); await idle(page);
+  const shut = await page.evaluate(() => ({ shut: document.getElementById('viewer').hidden, page: window.__c2hits, focus: !!document.activeElement?.matches('#view-library .lib-row[data-id]') }));
+  check('a11y C2 reader 1280: a click on the darkened backdrop shuts the reader, the page behind does not get it, the focus goes back to the file',
+    spot.beside && shut.shut && shut.page === 0 && shut.focus, JSON.stringify({ spot, shut }));
+  if (!shut.shut) await page.evaluate(() => closeViewer());
+  await page.evaluate(async f => { await post('api/library/folder/delete', { path: f, recursive: true }).catch(() => {}); }, C2);
+  // ---- 200 % zoom (640 x 430): an approval docked over the composer leaves the thread room, and scrolls ----
+  const title = 'Call the bank about the zoom check (C2), then write down what they said in the shared notes';
+  const php = `$a=\\Talixio\\App::fromEnv();$a->approvals()->request('board_add',['title'=>'${title}'],\\Talixio\\Tools::brief('board_add',['title'=>'${title}']));`;
+  execFileSync('php', ['-r', "require '" + join(root, 'src/autoload.php') + "';" + php], { env: { ...process.env, TALIXIO_DATA_DIR: data, TALIXIO_STORE: join(data, 'store'), TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw' } });
+  await at(640, 430); await reload(); await show(page, 'chat');
+  await page.waitForSelector('#approvals .approval', { timeout: 8000 }); await settle(page);
+  const z = await page.evaluate(() => {
+    const ap = document.getElementById('approvals'), h = e => Math.round(e.getBoundingClientRect().height);
+    const thread = h(document.getElementById('thread')), box = ap.getBoundingClientRect(), out = [];
+    for (const b of ap.querySelectorAll('.approval [data-d]')) { // each button scrolled to, inside the box and the window
+      b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect();
+      if (r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.bottom > innerHeight) out.push(b.dataset.d);
+    }
+    return { thread, approvals: h(ap), win: innerHeight, n: ap.querySelectorAll('.approval').length, scrolls: ap.scrollHeight <= ap.clientHeight + 1 || ['auto', 'scroll'].includes(getComputedStyle(ap).overflowY),
+      reach: out.length === 0, out, after: h(document.getElementById('thread')) };
+  });
+  check('a11y C2 chat at 200 %: with an approval docked, the thread keeps 100 px, the approvals scroll and their buttons can be reached',
+    z.n >= 1 && z.thread >= 100 && z.after === z.thread && z.scrolls && z.reach, JSON.stringify(z));
+  await page.evaluate(async () => { for (const x of (await api('api/approvals')).approvals.filter(a => JSON.stringify(a).includes('zoom check (C2)'))) await post(`api/approvals/${x.id}/reject`).catch(() => {}); });
+  // ---- the shell's pictures come from the sprite: no drawing of its own left in the page ----
+  await at(1440, 900); await reload();
+  const own = [];
+  const drawn = () => [...document.querySelectorAll('svg')].filter(s => !s.matches('body > svg') && !s.closest('symbol, .logo') && !s.matches('.logo, .pring, .pspark') && !s.querySelector('use[href^="#i-"]'))
+    .map(s => { const p = []; for (let x = s.parentElement; x && x !== document.body && p.length < 2; x = x.parentElement) p.unshift(x.tagName.toLowerCase() + (x.id ? '#' + x.id : '')); return p.join('>'); });
+  for (const v of VIEWS) { await show(page, v); own.push(...await page.evaluate(drawn)); }
+  await show(page, 'chat');
+  await page.click('#account-btn'); await page.waitForSelector('#account-menu:not([hidden])'); own.push(...await page.evaluate(drawn)); await page.keyboard.press('Escape');
+  const card = await page.evaluate(async () => (await post('api/board', { title: 'Pictures from the sprite (C2)' })).card.id);
+  await show(page, 'board'); await page.locator('#view-board .kcard', { hasText: 'Pictures from the sprite (C2)' }).first().click(); await page.waitForSelector('#card-dialog[open]'); own.push(...await page.evaluate(drawn));
+  const sizes = await page.evaluate(() => { const w = s => Math.round(document.querySelector(s)?.getBoundingClientRect().width || 0); return { close: w('#cd-close svg'), toggle: w('#rail-toggle svg'), account: w('#account-btn .chev'), space: w('#rail-space-btn .chev') }; });
+  await page.keyboard.press('Escape'); await idle(page);
+  await page.evaluate(async id => { await post(`api/board/${id}/delete`).catch(() => {}); }, card);
+  check('a11y C2: the shell, the account menu and the task editor draw no picture of their own: every icon is the sprite\'s', own.length === 0, brief([...new Set(own)], 8));
+  check('a11y C2: the sprite\'s icons keep the old drawings\' sizes (16 px, the sidebar fold 18, the account chevron 15)', sizes.close === 16 && sizes.toggle === 18 && sizes.account === 15 && sizes.space === 16, JSON.stringify(sizes));
+  await at(1280, 860);
+}
 
 /** One path through the interface, with the keyboard wherever the page allows it. Its own browser page: it signs in. */
 async function journey({ browser, base, check }) {

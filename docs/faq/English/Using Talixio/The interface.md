@@ -41,6 +41,7 @@ interface to choose, in the settings or in the address.
 - **Search:** press **⌘K** (Mac) or **Ctrl+K** (Windows, Linux), or click **Search** at the top of the menu on the
   left. Type a few letters to find a page, a space's conversation, a settings section or something to create; the
   arrow keys move, **Enter** opens, **Escape** closes. On a phone, **More → Search** opens it full screen.
+  Background work is listed under that name, as in its page (typing « missions » still finds it).
 - **« + New »**, just above, creates a message, a task, a note, a contact or a space, or uploads files. It opens the
   usual form, which saves nothing until you confirm there; a new note, as in Files, is created empty in the *Notes*
   folder and opened for you to write. On a phone it is **More → New**.
@@ -76,8 +77,8 @@ interface to choose, in the settings or in the address.
   **New**; the folder tree in a column on the left (the button at the far left shows or hides it); each file with a
   coloured badge for its type (PDF, DOC, XLS, IMG…), its size, date and a **⋯** menu that is always shown. **Download**
   is now in that menu.
-- A file opens in the middle of the window over a darkened page (the whole screen on a phone); **Escape** or the cross
-  closes it. A Markdown note opens as a page at a comfortable reading width, in the new type, and **Edit** edits it as
+- A file opens in the middle of the window over a darkened page (the whole screen on a phone); **Escape**, the cross or
+  a click on the darkened page closes it (that click does nothing else on the page behind). A Markdown note opens as a page at a comfortable reading width, in the new type, and **Edit** edits it as
   before.
 - Uploading, renaming, moving and deleting work as before, with the same confirmations.
 
@@ -179,11 +180,17 @@ interface to choose, in the settings or in the address.
 - **Skip to content:** the first press of **Tab** on a page shows **Skip to content**; **Enter** takes you past the
   menu, straight to the page.
 - The menu marks the page you are on for screen readers, and the page itself is named after it (« Tasks »,
-  « Pilotage »…). On a phone, when the page lives in **More**, More is highlighted.
+  « Pilotage »…), with a main heading of that name that screen readers find first (nothing changes on screen). On a
+  phone, when the page lives in **More**, More is highlighted.
 - Every button, link and field shows a ring when the keyboard reaches it, the search box of ⌘K included.
 - A file opened in **Files** takes the keyboard: **Tab** goes round its buttons without leaving it, and **Escape**
   closes it and brings you back to the file in the list.
 - The sign-in page puts the keyboard in the password field, so you can type it straight away.
 - The text and the edges of the fields are readable in light and dark (Privacy's labels and letters included), and on a
-  phone the buttons and fields of Notifications, Memory, Privacy, Usage and Settings are at least 44 pixels high.
+  phone the buttons and fields of Notifications, Memory, Privacy, Usage and Settings are at least 44 pixels high,
+  Settings' section tabs included.
+- Zoomed in to 200 % on a laptop, the chat keeps room for the conversation when an approval is waiting: the approval
+  takes a fifth of the window and scrolls on its own.
+- The dates under the Usage chart stay within the chart; one too long for its place ends with « … », and pointing at
+  it shows the whole date.
 - When your system asks for reduced motion, nothing in the new interface slides or fades.

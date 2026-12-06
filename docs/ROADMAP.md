@@ -482,19 +482,23 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   `tests/more/ui_a11y.php`, `tests/browser/a11y.mjs` (+ `a11y-old.json`), with one keyboard journey (sign in, chat,
   palette, Tasks, a task, Files, a file, To handle, Pilotage, Settings › Appearance, Classic and back).
 - Left from D14:
-  - The pages' titles stay `h2`: `main` is named instead of adding an `h1` (a page's own heading level is the pages').
-  - A click behind the reader's darkened page still reaches the page (the reader is an `aside`, not a modal dialog);
-    only the keyboard is kept inside.
+  - ~~The pages' titles stay `h2`: `main` is named instead of adding an `h1` (a page's own heading level is the
+    pages').~~ Done in C2: one `h1` per page, out of sight, named like `main`; the visible titles keep their `h2`.
+  - ~~A click behind the reader's darkened page still reaches the page (the reader is an `aside`, not a modal dialog);
+    only the keyboard is kept inside.~~ Done in C2: a click on the darkened page shuts the reader and goes no further.
   - ~~Classic has no setting to come back to the new interface: the address with `?ui=next` (the journey uses it).~~
     Done in D15a: Classic's Appearance has the same Interface field (the journey comes back with it, by keyboard).
-  - At 200 % zoom the chat with an approval docked leaves little room for the thread (nothing is lost; it scrolls).
-  - A chart's axis labels may run past their narrow column into the empty space beside them (checked as allowed).
+  - ~~At 200 % zoom the chat with an approval docked leaves little room for the thread (nothing is lost; it
+    scrolls).~~ Done in C2: the approvals take a fifth of a short window and scroll; the thread went from 24 to 117 px.
+  - ~~A chart's axis labels may run past their narrow column into the empty space beside them (checked as
+    allowed).~~ Done in C2: each date keeps to its own run of days (an ellipsis if need be); the audit no longer
+    allows a spill into an empty neighbour.
   - The quick add's compact field (« + Add a task ») and the palette's field have no edge of their own by design: their
     line or box shows them.
-  - The palette lists Background work under its old name « Missions » (D4's list; the page and the sidebar say
-    « Background work »).
-  - Settings' section tabs are 40 px on a phone (the minimum, not the 44 px aim); the board's view switch and the
-    composer were raised to 44 px.
+  - ~~The palette lists Background work under its old name « Missions » (D4's list; the page and the sidebar say
+    « Background work »).~~ Done in C2 (« missions » still finds it).
+  - ~~Settings' section tabs are 40 px on a phone (the minimum, not the 44 px aim); the board's view switch and the
+    composer were raised to 44 px.~~ Done in C2: 44 px.
   - Not run under FrankenPHP; the audit does not cover the old interface (unchanged, checked against `a11y-old.json`).
 - Done (D15a, the switch, 1.87.0): the new interface is the default. A browser with no stored choice opens in it, the
   sign-in screen and the installed app included (they read the same flag; `admin.css` has no flag of its own: the admin
@@ -513,13 +517,35 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   fixtures (`*-old.json`, `old-ui-styles.json`) and the checks on them were removed; `TALIXIO_TEST_UI` is gone. The FAQ
   page *The interface* (*L'interface*) no longer offers another interface; `docs/design/screens-1.69.0` was redrawn.
   - ~~D15b removes Classic, the flag and the `ui-next` class (one overlap version, tech-components §5).~~ Done.
+- Done (C2, markup, icons and accessibility leftovers): `app.html` draws no picture (8 inline `<svg>` before) and
+  `app.js` none of its own beyond the logo marks and the two Pilotage charts (31 before): the shell's, the chat's
+  messages and pills, the board's badges, the account menu's, the spinners and the level shields are the sprite's
+  (`icon()`; `panel-left-close`, `cloud`, `server`, `timer`, `calendar` added to `build-icons.mjs`), at the sizes and
+  colours they had (a few size tokens in the section). The palette lists Background work under its name. From the D14
+  audit: one `h1` per page, out of sight, named like `main`; a click on the reader's darkened page shuts it (a clear
+  layer under the box), the focus back on the file; Settings' section tabs at 44 px on a phone; at 200 % zoom
+  (640 × 430) the docked approvals take a fifth of the window and scroll; the Usage chart's dates keep to their own
+  run of days, cut with an ellipsis and the whole date as tooltip. CSS: one section, `/* === section: cleanup (C2) ===
+  */`, at the end of `app.css`. Tests: `tests/more/ui_cleanup.php`, `tests/browser/a11y.mjs` (`cleanupC2`, and the
+  audit's spill check tightened), `tests/browser/palette.mjs`.
+- Left from C2:
+  - The pages' visible titles stay `h2` under the hidden `h1`: making the visible title the `h1` touches 13 rules of
+    the sections that style titles through `h2` (and the chat's title sits in a button); to do when the page headers
+    are reworked, with a style comparison.
+  - The Usage chart's « Aujourd'hui » is cut to « Aujour… » at a phone's width (the whole word is the tooltip); the
+    first date now starts at the chart's left edge and the fourth sits half a day left of its bar, to leave Today room.
+  - The approvals stay docked above the composer at 200 % zoom (D5's leftover: in the thread, at the request); the
+    buttons of a long request are reached by scrolling the approvals.
+  - The converted pictures take Lucide's stroke (2 px) instead of the hand-drawn 1.8, and the account menu the
+    sidebar's icons (brain for Memory, languages, the gear).
 - Left from D15:
   - The older colour names still feed the new ones (`--accent`, `--muted`, `--line`, `--ink`… beside the shadcn names
     `--sc-accent`, `--sc-muted`): renaming them to one set touches every rule of the base, left for its own step.
   - Dead CSS: old base rules the sections fully override are still in `app.css` (only rules whose classes nothing
     names were removed); a prune needs a computed-style comparison per view.
-  - A few inline pictures stay in the markup (the space button, the sidebar's fold button, sign-out, the privacy badge's
-    shield, the task editor's close button): they still draw, to move to `icons.js` when touched.
+  - ~~A few inline pictures stay in the markup (the space button, the sidebar's fold button, sign-out, the privacy
+    badge's shield, the task editor's close button): they still draw, to move to `icons.js` when touched.~~ Done in
+    C2, with the ones `app.js` still drew.
   - `docs/design/screens-1.69.0` keeps its « before » names (other pages point to them), now with the current
     interface and the echo provider's answer in the chat pictures.
   - The weight `.ui-next` gave was checked by a computed-style comparison of the views as they open and by the browser
