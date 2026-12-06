@@ -21,7 +21,7 @@
  },
  "clock": {
   "start": "2026-12-06T07:45:19Z",
-  "asOf": "2026-12-06T11:33:43Z",
+  "asOf": "2026-12-06T12:05:32Z",
   "pauses": [
    [
     "2026-12-06T08:52:53Z",
@@ -205,7 +205,17 @@
      "name": "Fondations : tokens shadcn, police Geist, icônes Lucide, ui.js, drapeau ?ui=next, tests de design",
      "priority": "P1",
      "size": 6,
-     "started": "2026-12-06T11:47:38Z"
+     "started": "2026-12-06T11:47:38Z",
+     "runs": [
+      {
+       "at": "2026-12-06T11:48:30Z",
+       "sec": 1005.3,
+       "who": "fondations : jetons, drapeau, Geist, Lucide, ui.js, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T12:05:32Z",
+     "out": "1.73.0 (572298a)",
+     "note": "échelle typographique du socle, renommage --sc-accent/--sc-muted, réglage Apparence et flows.mjs sous drapeau reportés (ROADMAP)"
     },
     {
      "id": "D2",

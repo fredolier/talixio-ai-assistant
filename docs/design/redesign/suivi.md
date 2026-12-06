@@ -1,6 +1,6 @@
 # Suivi de la refonte de l'interface
 
-Généré par `node docs/design/redesign/burndown.mjs` depuis `plan.json` avec `model.js` (ne pas éditer à la main). Mis à jour le 6 déc. 12:33, heure de Paris.
+Généré par `node docs/design/redesign/burndown.mjs` depuis `plan.json` avec `model.js` (ne pas éditer à la main). Mis à jour le 6 déc. 13:05, heure de Paris.
 
 Unités : taille = points (l'estimation initiale en jours-homme d'un développeur, utilisée seulement comme poids) ; toutes les courbes sont en heures d'effort = temps de chaque agent lancé + temps de la session principale hors pauses et hors plages où un agent tourne (pendant ces plages elle attend surtout son retour : on ne compte pas deux fois) ; règle 0/100 : une tâche compte comme terminée seulement une fois finie, son effort compte dès qu'il est dépensé (le ratio est pessimiste tant qu'une tâche est en cours) ; référence (BAC) = taille × ratio a priori, une hypothèse tant qu'il n'est pas validé ; ratio observé = effort ÷ taille terminée, par phase ; retard en jours calendaires.
 
@@ -8,19 +8,19 @@ Référence : validé par Frédéric le 6 déc. comme hypothèse de départ : 1 
 
 ## Lecture
 
-- Effort : estimation à terminaison 59,45 h pour une référence de 62,75 h (hypothèse de départ validée), soit −3,3 h (économie).
-- Délai : fin projetée le 17 déc., fin prévue le 24 déc., soit −7 j calendaires d'avance.
-- Scénario : si les phases non mesurées suivent le ratio observé (0,4 h par point), estimation à terminaison 25,88 h, fin le 10 déc.
-- Aujourd'hui : reste à faire 56 h pour 61,25 h prévus, soit 5,25 h d'avance sur le plan.
+- Effort : estimation à terminaison 6,46 h pour une référence de 62,75 h (hypothèse de départ validée), soit −56,29 h (économie).
+- Délai : fin projetée le 7 déc., fin prévue le 24 déc., soit −17 j calendaires d'avance.
+- Scénario : si les phases non mesurées suivent le ratio observé (0,05 h par point), estimation à terminaison 6,46 h, fin le 7 déc.
+- Aujourd'hui : reste à faire 50 h pour 61,04 h prévus, soit 11,04 h d'avance sur le plan.
 
-Ratios : Étude et maquettes : ratio observé 0,4 h par point (2,7 h pour 6,75 points terminés) ; Bascule vers la nouvelle interface : rien de terminé, ratio a priori 1 h par point ; sa projection est une hypothèse, première mesure après D1 ; pilotage (suivi du burndown) : 0,74 h comptées dans le consommé, dans le ratio d'aucune phase ; rythme a priori 6 h d'effort par jour travaillé (aucune journée complète mesurée). Le ratio de l'étude n'est pas appliqué au développement : tant qu'aucune tâche de développement n'est terminée, le développement garde le ratio a priori.
+Ratios : Étude et maquettes : ratio observé 0,43 h par point (2,94 h pour 6,75 points terminés) ; Bascule vers la nouvelle interface : ratio observé 0,05 h par point (0,3 h pour 6 points terminés) ; pilotage (suivi du burndown) : 0,74 h comptées dans le consommé, dans le ratio d'aucune phase ; rythme a priori 6 h d'effort par jour travaillé (aucune journée complète mesurée). Le ratio de l'étude n'est pas appliqué au développement : tant qu'aucune tâche de développement n'est terminée, le développement garde le ratio a priori.
 
 | Phase | Taille (points) | Terminé (points) | Effort consommé | Ratio (h par point) | Reste réévalué |
 |---|---:|---:|---:|---:|---:|
-| Étude et maquettes | 6,75 | 6,75 | 2,7 h | 0,4 (observé) | 0 h |
-| Bascule vers la nouvelle interface | 56 | 0 | 0 h | 1 (a priori) | 56 h |
+| Étude et maquettes | 6,75 | 6,75 | 2,94 h | 0,43 (observé) | 0 h |
+| Bascule vers la nouvelle interface | 56 | 6 | 0,3 h | 0,05 (observé) | 2,49 h |
 | Pilotage (révisions du burndown depuis 08 h 41 UTC ; le suivi tenu entre 07 h 50 et 08 h 20, mêlé aux tâches de l'étude, reste compté dans l'étude) | — | — | 0,74 h | — | — |
-| **Total** | **62,75** | **6,75** | **3,45 h** | | **56 h** |
+| **Total** | **62,75** | **12,75** | **3,98 h** | | **2,49 h** |
 
 L'effort d'une phase = le temps de la session principale pendant la phase (planification, coordination et suivi compris) + le temps de chaque agent lancé pour ses tâches. La colonne « Agents » ci-dessous ne compte que les agents ; le reste de l'effort est celui de la session principale.
 
@@ -40,7 +40,7 @@ L'effort d'une phase = le temps de la session principale pendant la phase (plani
 
 | Tâche | Intitulé | Priorité | Taille (points) | Agents | État |
 |---|---|---|---:|---:|---|
-| D1 | Fondations : tokens shadcn, police Geist, icônes Lucide, ui.js, drapeau ?ui=next, tests de design | P1 | 6 | — | à faire |
+| D1 | Fondations : tokens shadcn, police Geist, icônes Lucide, ui.js, drapeau ?ui=next, tests de design → 1.73.0 (572298a) | P1 | 6 | 0,28 h (fondations : jetons, drapeau, Geist, Lucide, ui.js, tests) | faite le 6 déc. 13:05 |
 | D2 | Composants : dialogue, popover, menu, onglets, combobox, toasts, squelettes, infobulles | P1 | 5 | — | à faire |
 | D3 | Shell : barre latérale groupée, en-tête, espace global, navigation mobile à 5 entrées | P1 | 3,5 | — | à faire |
 | D4 | Palette ⌘K et bouton « + Nouveau » | P2 | 2 | — | à faire |
