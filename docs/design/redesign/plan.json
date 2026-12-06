@@ -21,7 +21,7 @@
  },
  "clock": {
   "start": "2026-12-06T07:45:19Z",
-  "asOf": "2026-12-06T15:58:25Z",
+  "asOf": "2026-12-06T15:59:57Z",
   "pauses": [
    [
     "2026-12-06T08:52:53Z",
@@ -296,7 +296,9 @@
      "id": "D6",
      "name": "À traiter : boîte unique (validations, questions des agents, mails)",
      "priority": "P1",
-     "size": 3
+     "size": 3,
+     "started": "2026-12-06T15:59:57Z",
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi"
     },
     {
      "id": "D7",
@@ -336,31 +338,41 @@
      "id": "D9",
      "name": "Espace Assistant : réglages, mémoire, confidentialité, utilisation",
      "priority": "P2",
-     "size": 6
+     "size": 6,
+     "started": "2026-12-06T15:59:57Z",
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi"
     },
     {
      "id": "D10",
      "name": "Pilotage",
      "priority": "P2",
-     "size": 6
+     "size": 6,
+     "started": "2026-12-06T15:59:57Z",
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi"
     },
     {
      "id": "D11",
      "name": "Automatisations et travaux",
      "priority": "P3",
-     "size": 2.5
+     "size": 2.5,
+     "started": "2026-12-06T15:59:57Z",
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi"
     },
     {
      "id": "D12",
      "name": "Mails et contacts",
      "priority": "P3",
-     "size": 2.5
+     "size": 2.5,
+     "started": "2026-12-06T15:59:57Z",
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi"
     },
     {
      "id": "D13",
      "name": "Apps, connexion, page admin, PWA",
      "priority": "P3",
-     "size": 2
+     "size": 2,
+     "started": "2026-12-06T15:59:57Z",
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi"
     },
     {
      "id": "D14",

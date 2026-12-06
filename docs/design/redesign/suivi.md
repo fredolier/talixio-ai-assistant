@@ -1,6 +1,6 @@
 # Suivi de la refonte de l'interface
 
-Généré par `node docs/design/redesign/burndown.mjs` depuis `plan.json` avec `model.js` (ne pas éditer à la main). Mis à jour le 6 déc. 15:56, heure de Paris.
+Généré par `node docs/design/redesign/burndown.mjs` depuis `plan.json` avec `model.js` (ne pas éditer à la main). Mis à jour le 6 déc. 16:59, heure de Paris.
 
 Unités : taille = points (l'estimation initiale en jours-homme d'un développeur, utilisée seulement comme poids) ; toutes les courbes sont en heures d'effort = temps de chaque agent lancé + temps de la session principale hors pauses et hors plages où un agent tourne (pendant ces plages elle attend surtout son retour : on ne compte pas deux fois) ; règle 0/100 : une tâche compte comme terminée seulement une fois finie, son effort compte dès qu'il est dépensé (le ratio est pessimiste tant qu'une tâche est en cours) ; référence (BAC) = taille × ratio a priori, une hypothèse tant qu'il n'est pas validé ; ratio observé = effort ÷ taille terminée, par phase ; retard en jours calendaires.
 
@@ -8,19 +8,19 @@ Référence : validé par Frédéric le 6 déc. comme hypothèse de départ : 1 
 
 ## Lecture
 
-- Effort : estimation à terminaison 9,7 h pour une référence de 62,75 h (hypothèse de départ validée), soit −53,05 h (économie).
+- Effort : estimation à terminaison 11,71 h pour une référence de 62,75 h (hypothèse de départ validée), soit −51,04 h (économie).
 - Délai : fin projetée le 7 déc., fin prévue le 24 déc., soit −17 j calendaires d'avance.
-- Scénario : si les phases non mesurées suivent le ratio observé (0,11 h par point), estimation à terminaison 9,7 h, fin le 7 déc.
-- Aujourd'hui : reste à faire 41,5 h pour 59,92 h prévus, soit 18,42 h d'avance sur le plan.
+- Scénario : si les phases non mesurées suivent le ratio observé (0,14 h par point), estimation à terminaison 11,71 h, fin le 7 déc.
+- Aujourd'hui : reste à faire 28,5 h pour 59,51 h prévus, soit 31,01 h d'avance sur le plan.
 
-Ratios : Étude et maquettes : ratio observé 0,43 h par point (2,94 h pour 6,75 points terminés) ; Bascule vers la nouvelle interface : ratio observé 0,11 h par point (1,56 h pour 14,5 points terminés) ; pilotage (suivi du burndown) : 0,74 h comptées dans le consommé, dans le ratio d'aucune phase ; rythme a priori 6 h d'effort par jour travaillé (aucune journée complète mesurée). Le ratio de l'étude n'est pas appliqué au développement : tant qu'aucune tâche de développement n'est terminée, le développement garde le ratio a priori.
+Ratios : Étude et maquettes : ratio observé 0,43 h par point (2,94 h pour 6,75 points terminés) ; Bascule vers la nouvelle interface : ratio observé 0,14 h par point (3,95 h pour 27,5 points terminés) ; pilotage (suivi du burndown) : 0,74 h comptées dans le consommé, dans le ratio d'aucune phase ; règle 0/100 : D6, D9, D10, D11, D12, D13 en cours compte dans l'effort mais pas dans le terminé, le ratio est pessimiste jusqu'à sa fin ; rythme a priori 6 h d'effort par jour travaillé (aucune journée complète mesurée). Le ratio de l'étude n'est pas appliqué au développement : tant qu'aucune tâche de développement n'est terminée, le développement garde le ratio a priori.
 
 | Phase | Taille (points) | Terminé (points) | Effort consommé | Ratio (h par point) | Reste réévalué |
 |---|---:|---:|---:|---:|---:|
 | Étude et maquettes | 6,75 | 6,75 | 2,94 h | 0,43 (observé) | 0 h |
-| Bascule vers la nouvelle interface | 56 | 14,5 | 1,56 h | 0,11 (observé) | 4,46 h |
+| Bascule vers la nouvelle interface | 56 | 27,5 | 3,95 h | 0,14 (observé) | 4,09 h |
 | Pilotage (révisions du burndown depuis 08 h 41 UTC ; le suivi tenu entre 07 h 50 et 08 h 20, mêlé aux tâches de l'étude, reste compté dans l'étude) | — | — | 0,74 h | — | — |
-| **Total** | **62,75** | **21,25** | **5,24 h** | | **4,46 h** |
+| **Total** | **62,75** | **34,25** | **7,62 h** | | **4,09 h** |
 
 L'effort d'une phase = le temps de la session principale pendant la phase (planification, coordination et suivi compris) + le temps de chaque agent lancé pour ses tâches. La colonne « Agents » ci-dessous ne compte que les agents ; le reste de l'effort est celui de la session principale.
 
@@ -43,16 +43,16 @@ L'effort d'une phase = le temps de la session principale pendant la phase (plani
 | D1 | Fondations : tokens shadcn, police Geist, icônes Lucide, ui.js, drapeau ?ui=next, tests de design → 1.73.0 (572298a) | P1 | 6 | 0,28 h (fondations : jetons, drapeau, Geist, Lucide, ui.js, tests) | faite le 6 déc. 13:05 |
 | D2 | Composants : dialogue, popover, menu, onglets, combobox, toasts, squelettes, infobulles → 1.74.0 (37ad33d) | P1 | 5 | 0,45 h (composants : boutons, champs, menus, dialogues, toasts, tests) | faite le 6 déc. 15:27 |
 | D3 | Shell : barre latérale groupée, en-tête, espace global, navigation mobile à 5 entrées → 1.75.0 (2da44ca, fusionnée) | P1 | 3,5 | 0,31 h (coquille : barre latérale, rail d'icônes, barre du bas, tests) | faite le 6 déc. 15:56 |
-| D4 | Palette ⌘K et bouton « + Nouveau » | P2 | 2 | — | à faire |
-| D5 | Discussion (chat) | P1 | 3,5 | — | à faire |
-| D6 | À traiter : boîte unique (validations, questions des agents, mails) | P1 | 3 | — | à faire |
-| D7 | Tâches (tableau, liste, semaine, mois) | P2 | 4 | — | à faire |
-| D8 | Fichiers (bibliothèque) | P2 | 3,5 | — | à faire |
-| D9 | Espace Assistant : réglages, mémoire, confidentialité, utilisation | P2 | 6 | — | à faire |
-| D10 | Pilotage | P2 | 6 | — | à faire |
-| D11 | Automatisations et travaux | P3 | 2,5 | — | à faire |
-| D12 | Mails et contacts | P3 | 2,5 | — | à faire |
-| D13 | Apps, connexion, page admin, PWA | P3 | 2 | — | à faire |
+| D4 | Palette ⌘K et bouton « + Nouveau » → 1.76.0 (fusionnée) | P2 | 2 | 0,37 h (palette ⌘K, menu « + Nouveau », tests) | faite le 6 déc. 16:28 |
+| D5 | Discussion (chat) → 1.77.0 (fusionnée) | P1 | 3,5 | 0,44 h (Discussion : fil, compositeur, approbations, tests) | faite le 6 déc. 16:42 |
+| D6 | À traiter : boîte unique (validations, questions des agents, mails) | P1 | 3 | vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi | en cours |
+| D7 | Tâches (tableau, liste, semaine, mois) → 1.78.0 (fusionnée) | P2 | 4 | 0,52 h (Tâches : tableau, Aujourd'hui, liste, semaine, mois, tests) | faite le 6 déc. 16:50 |
+| D8 | Fichiers (bibliothèque) → 1.79.0 (fusionnée) | P2 | 3,5 | 0,66 h (Fichiers : arbre, liste, tuiles, lecteur, éditeur, tests) | faite le 6 déc. 16:58 |
+| D9 | Espace Assistant : réglages, mémoire, confidentialité, utilisation | P2 | 6 | vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi | en cours |
+| D10 | Pilotage | P2 | 6 | vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi | en cours |
+| D11 | Automatisations et travaux | P3 | 2,5 | vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi | en cours |
+| D12 | Mails et contacts | P3 | 2,5 | vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi | en cours |
+| D13 | Apps, connexion, page admin, PWA | P3 | 2 | vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi | en cours |
 | D14 | Passe accessibilité et responsive, FAQ et captures, parcours de test navigateur | P2 | 3 | — | à faire |
 | D15 | Bascule par défaut et retrait de l'ancienne CSS | P2 | 3,5 | — | à faire |
 
