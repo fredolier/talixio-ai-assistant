@@ -1,57 +1,27 @@
-// 1.75.0 (redesign D3, docs/design/redesign/tech-components.md §5-6): the shell of the new interface's preview (?ui=next):
+// 1.75.0 (redesign D3, docs/design/redesign/tech-components.md §5-6): the shell:
 // a sidebar in groups at 1280 px and more, icons only from 761 to 1279 px, a bar of five at the bottom up to 760 px.
 // Every entry is reachable and opens its view, nothing overflows, the menus open inside the window, the targets are
-// 40 px or more on a phone, the focus shows. Without the flag the old rail is exactly as it was (rail-old.json).
-import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// 40 px or more on a phone, the focus shows. 1.88.0 (D15b): the old rail and its reference (rail-old.json) are gone.
 import { idle } from './flows.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url));
-
-/** The old rail's layout at one width, after a fresh load (the rail folds by default under 1100 px), in Classic (?ui=old). */
-export async function railLayout(page, base, width) {
-  await page.setViewportSize({ width, height: 860 });
-  // a query of its own: a real load, not a hash change
-  await page.goto(`${base}/?ui=old&w=${width}#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
-  return page.evaluate(() => {
-    const r = s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round); };
-    const cs = (s, ...p) => { const e = document.querySelector(s); const c = getComputedStyle(e); return p.map(k => c[k]).join(' | '); };
-    return { ui: document.documentElement.classList.contains('ui-next') ? 'next' : 'old', collapsed: document.querySelector('#shell').classList.contains('collapsed'),
-      shell: cs('#shell', 'gridTemplateColumns', 'gridTemplateRows'), rail: r('.rail'),
-      railStyle: cs('.rail', 'display', 'flexDirection', 'padding', 'gap', 'backgroundColor', 'fontFamily', 'fontSize'),
-      link: cs('.rail a[data-view=chat]', 'display', 'padding', 'gap', 'fontFamily', 'fontSize', 'fontWeight', 'color'),
-      chat: r('.rail a[data-view=chat]'), library: r('.rail a[data-view=library]'), pilotage: r('.rail a[data-view=pilotage]'),
-      more: r('#more-btn'), account: r('#account-btn'), space: r('#rail-space-btn'), main: r('main') };
-  });
-}
-
 export default async ({ page, base, check }) => {
-  // ---- without the flag: the old rail, as before D3 (the reference was taken from 1.73.0's code) ----
-  const want = JSON.parse(readFileSync(join(here, 'rail-old.json'), 'utf8'));
-  for (const w of [1280, 1024, 390]) {
-    const got = await railLayout(page, base, w);
-    const diff = Object.keys(want[w]).filter(k => JSON.stringify(want[w][k]) !== JSON.stringify(got[k]));
-    check(`shell: without the flag the rail is laid out as before at ${w} px`, got.ui === 'old' && diff.length === 0, diff.map(k => `${k}: ${JSON.stringify(got[k])} (was ${JSON.stringify(want[w][k])})`).join(' | '));
-  }
-
-  // ---- under the flag, at the three widths of the socle (docs/design/redesign/maquettes/socle/README.md) ----
+  // ---- at the three widths of the socle (docs/design/redesign/maquettes/socle/README.md) ----
   const views = ['inbox', 'chat', 'notifications', 'board', 'library', 'tasks', 'mail', 'people', 'apps', 'memory', 'settings', 'activity', 'privacy', 'pilotage'];
   for (const w of [1440, 1024, 390]) {
     await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
-    await page.goto(`${base}/?ui=next&w=${w}#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
+    await page.goto(`${base}/?w=${w}#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
     await page.waitForFunction(() => document.getElementById('i-inbox'), null, { timeout: 10000 }); await idle(page);
     const shape = await page.evaluate(() => {
       const vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
       const entries = [...document.querySelectorAll('.rail a[data-view]')].filter(a => !a.closest('#more-sheet') && vis(a));
-      return { ui: uiMode(), rail: Math.round(document.querySelector('.rail').getBoundingClientRect().width),
+      return { ui: document.documentElement.classList.contains('ui-next') ? 'flag' : 'one', rail: Math.round(document.querySelector('.rail').getBoundingClientRect().width),
         entries: entries.map(a => a.dataset.view), labels: [...document.querySelectorAll('.rail .nav-label')].filter(vis).length,
         textShown: entries.filter(a => vis(a.querySelector('span:not(.rail-badge)'))).length,
         named: entries.filter(a => (a.getAttribute('aria-label') || '').trim()).length,
         sprite: entries.filter(a => a.querySelector('svg.i use')?.getAttribute('href')?.startsWith('#i-') && vis(a.querySelector('svg.i'))).length,
         oldIcon: entries.filter(a => vis(a.querySelector('svg:not(.i)'))).length, more: vis(document.querySelector('#more-btn')) };
     });
-    check(`shell next ${w}: the page is in the new interface`, shape.ui === 'next', JSON.stringify(shape));
+    check(`shell ${w}: no ui-next class on the page (D15b)`, shape.ui === 'one', JSON.stringify(shape));
     check(`shell next ${w}: each entry shows its Lucide icon, not the old drawing`, shape.entries.length > 0 && shape.sprite === shape.entries.length && shape.oldIcon === 0, JSON.stringify(shape));
     if (w === 1440) {
       check('shell next 1440: a sidebar of 248 px, its entries in labelled groups, every view an entry of its own, no More',
@@ -145,6 +115,5 @@ export default async ({ page, base, check }) => {
     }
   }
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.goto(`${base}/?ui=old#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
-  check('shell: back in the old interface after the pass', await page.evaluate(() => uiMode()) === 'old');
+  await page.goto(`${base}/#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
 };

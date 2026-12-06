@@ -1,5 +1,5 @@
-// Redesign D10 (docs/design/redesign/maquettes/pages/automatiser/pilotage.html): Pilotage, the director's cockpit, in the
-// new interface's preview (?ui=next) at 1440, 1024 and 390 px, light and dark. The four tabs come in the mockup's order
+// Redesign D10 (docs/design/redesign/maquettes/pages/automatiser/pilotage.html): Pilotage, the director's cockpit, at
+// 1440, 1024 and 390 px, light and dark. The four tabs come in the mockup's order
 // (Agents, Worksites, Roles, Knowledge base, « Knowledge » on a phone); the agents' settings (Autonomy, Notify me,
 // Permissions, What I know) sit in one menu behind a sliders button; a session opens beside the list (over it on a
 // phone); a role's detail sits beside the specialization cards on a wide screen. In every tab and in the open session:
@@ -7,53 +7,13 @@
 // are 40 px or more on a phone. The page's own actions still work: a tab switches its panel, the menu opens and closes
 // (Escape gives the focus back), Autonomy opens from it, Notify me is saved, a reply reaches the session, a work site
 // shows its workers, a role opens its detail.
-// Without the flag Pilotage is exactly as it was: its key computed styles match pilotage-old.json, taken from the code
-// before D10 (TALIXIO_CAPTURE_PILOTAGE=1 writes it again; never do that after a change to Pilotage's styles).
-import { readFileSync, writeFileSync } from 'node:fs';
+// 1.88.0 (D15b): the old Pilotage's reference (pilotage-old.json) went with Classic.
 import { execFileSync } from 'node:child_process';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { idle } from './flows.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url));
 const TABS = ['agents', 'chantiers', 'roles', 'kb'];
 const NEED = 'claude-code:d10-need';
-const PROPS = ['display', 'position', 'flexDirection', 'flexWrap', 'flex', 'alignItems', 'justifyContent', 'gap', 'gridTemplateColumns', 'padding', 'margin',
-  'borderTop', 'borderRight', 'borderBottom', 'borderLeft', 'borderRadius', 'backgroundColor', 'color', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight',
-  'textTransform', 'letterSpacing', 'whiteSpace', 'overflowX', 'overflowY', 'boxShadow', 'minWidth', 'maxWidth', 'minHeight', 'height', 'order'];
-const COMMON = ['#view-pilotage', '#view-pilotage .page-head', '#view-pilotage .page-head h2', '#view-pilotage .page-head p', '#view-pilotage .pilot-tabs',
-  '#view-pilotage .ptab[aria-selected=true]', '#view-pilotage .ptab[aria-selected=false]', '#view-pilotage .ptab > span:first-child', '#pilot-tab-roles', '#pilot-tab-chantiers',
-  '#pilot-tab-agents', '#pilot-tab-kbsrc'];
-const PER_TAB = {
-  agents: ['#ab', '#ab .ab-head', '#ab .ab-title', '#ab .ab-title h3', '#ab-sub', '#ab .ab-tools', '#ab-new-btn', '#ab-goal-btn', '#ab-connect', '#ab-auto-btn', '#ab-know-btn',
-    '#ab .ab-notify', '#ab .ab-notify-l', '#ab-notify', '#ab-perms', '#ab-main', '#ab-cols', '#ab-cols .ab-col', '#ab-cols .ab-col h4', '#ab-cols .ab-n', '#ab-cols .ab-card',
-    '#ab-cols .ab-c-top', '#ab-cols .ab-c-top b', '#ab-cols .ab-c-time', '#ab-cols .ab-c-meta', '#ab-cols .ab-c-text', '#ab-cols .ab-dot', '#ab-cols .ab-none', '#ab-pane', '#ab-empty'],
-  chantiers: ['#pilot-chantiers', '#pilot-chantiers .task.dir', '#pilot-chantiers .dir-head', '#pilot-chantiers .dir-exp', '#pilot-chantiers .dir-head .pill', '#pilot-chantiers .dir-chip',
-    '#pilot-chantiers .dir-head h3', '#pilot-chantiers .dir-meta', '#pilot-chantiers .dir-prog', '#pilot-chantiers .dir-prog i', '#pilot-chantiers .dir-cost', '#pilot-chantiers .dir-actions',
-    '#pilot-chantiers .dir-actions .btn', '#pilot-chantiers .dir-workers', '#pilot-chantiers .dir-w', '#pilot-chantiers .dir-w b', '#pilot-chantiers .dir-w .pill',
-    '#view-pilotage .pilot-xlink', '#view-pilotage .pilot-xlink a'],
-  roles: ['#pilot-roles', '#pilot-roles .prole-toolbar', '#pilot-roles .prole-toolbar h3', '#prole-new-btn', '#pilot-roles .pspec-grid', '#pilot-roles .pspec-card', '#pilot-roles .pspec-head',
-    '#pilot-roles .pspec-name', '#pilot-roles .pspec-count', '#pilot-roles .pnode-row', '#pilot-roles .pnode', '#pilot-roles .pnode.sel', '#pilot-roles .pnode-ring', '#pilot-roles .pnode-id b',
-    '#pilot-roles .pring', '#prole-detail', '#pilot-roles .prole-detail-card', '#pilot-roles .prole-head', '#pilot-roles .prole-id b', '#pilot-roles .prole-chips .chip', '#pilot-roles .prole-desc',
-    '#pilot-roles .prole-metrics', '#pilot-roles .prole-spec', '#pilot-roles .prole-spec-in', '#pilot-roles .prole-actions', '#pilot-roles .prole-actions .btn'],
-  kb: ['#pilot-kb', '#pilot-kb .pkb', '#pilot-kb .pkb h3', '#pilot-kb .pkb-root', '#pilot-kb .pkb-grid', '#pilot-kb .pkb-stat', '#pilot-kb .pkb-stat b', '#pilot-kb .pkb-stat span',
-    '#pilot-kb .pkb-hub', '#pilot-kb a[href^="#library"]'],
-};
-const DETAIL = ['#ab-pane', '#ab-detail', '#ab-detail .ab-d-top', '#ab-detail .ab-d-head', '#ab-detail .ab-close', '#ab-detail .ab-d-title h4', '#ab-detail .ab-d-meta', '#ab-detail .ab-pill',
-  '#ab-detail .ab-d-acts', '#ab-detail .ab-more > summary', '#ab-detail .ab-thread', '#ab-detail .ab-ev', '#ab-detail .ab-ev-meta', '#ab-detail .ab-ev .ab-txt', '#ab-detail .ab-ev .ab-md',
-  '#ab-detail .ab-dock', '#ab-detail .ab-compose', '#ab-reply', '#ab-detail [data-abact=send]', '#ab-cols .ab-card.on'];
-const AUTO = ['#ab-auto', '#ab-auto .ab-pane-head', '#ab-auto .ab-pane-head h4', '#ab-auto [data-pane-close]', '#pl-auto'];
-
-const sample = (page, sels) => page.evaluate(([sels, props]) => {
-  const out = {};
-  for (const s of sels) {
-    const e = [...document.querySelectorAll(s)].find(x => x.getClientRects().length) || null;
-    if (!e) { out[s] = null; continue; }
-    const c = getComputedStyle(e); out[s] = props.map(p => c[p]).join(' | ');
-  }
-  return out;
-}, [sels, PROPS]);
-
 const opened = { agents: '#ab-cols .ab-card', chantiers: '#pilot-chantiers .task.dir', roles: '#pilot-roles .prole-detail-card', kb: '#pilot-kb .pkb-grid' };
 async function tab(page, k) {
   await page.click(`#view-pilotage .ptab[data-ptab=${k}]`);
@@ -63,47 +23,6 @@ async function openNeed(page) {
   await page.click(`#ab-cols .ab-card[data-ab="${NEED}"]`);
   await page.waitForSelector('#ab-detail:not([hidden]) .ab-thread .ab-ev', { timeout: 8000 }); await idle(page);
 }
-
-/** The old Pilotage's key computed styles at one width, light and dark: every tab, an open session, the Autonomy pane. */
-async function oldPilot(page, base, w) {
-  await page.setViewportSize({ width: w, height: w === 390 ? 844 : 860 });
-  await page.goto(`${base}/?ui=old&pl=${w}#pilotage`); await page.waitForSelector('#view-pilotage:not([hidden]) .pilot-tabs', { timeout: 10000 }); await idle(page);
-  const out = { ui: await page.evaluate(() => uiMode()) };
-  for (const theme of ['light', 'dark']) {
-    await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
-    for (const k of TABS) { await tab(page, k); out[`${theme} ${k}`] = await sample(page, [...COMMON, ...PER_TAB[k]]); }
-    await tab(page, 'agents');
-    await openNeed(page);
-    out[`${theme} detail`] = await sample(page, DETAIL);
-    await page.click('#ab-detail [data-abact=close]'); await idle(page);
-    await page.click('#ab-auto-btn'); await page.waitForSelector('#ab-auto:not([hidden]) #pl-auto .pl-lv', { timeout: 8000 }); await idle(page);
-    out[`${theme} autonomy`] = await sample(page, AUTO);
-    await page.click('#ab-auto [data-pane-close]'); await idle(page);
-  }
-  await page.evaluate(() => { delete document.documentElement.dataset.theme; });
-  return out;
-}
-
-// the fixture keeps each property's value once: an element's styles are the indexes of its values in the table
-const pack = got => {
-  const vals = [], at = new Map(), idx = v => { if (!at.has(v)) { at.set(v, vals.length); vals.push(v); } return at.get(v); };
-  const w = {};
-  for (const [width, keys] of Object.entries(got)) { w[width] = {}; for (const [k, v] of Object.entries(keys)) {
-    if (typeof v !== 'object' || !v) { w[width][k] = v; continue; }
-    w[width][k] = Object.fromEntries(Object.entries(v).map(([s, x]) => [s, x == null ? null : x.split(' | ').map(idx)]));
-  } }
-  return '{"props":' + JSON.stringify(PROPS) + ',\n"values":' + JSON.stringify(vals) + ',\n"widths":{\n' + Object.entries(w).map(([width, keys]) => JSON.stringify(width) + ':{\n'
-    + Object.entries(keys).map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v)).join(',\n') + '}').join(',\n') + '}}\n';
-};
-const unpack = text => {
-  const { props, values, widths } = JSON.parse(text);
-  if (JSON.stringify(props) !== JSON.stringify(PROPS)) throw new Error('pilotage-old.json was taken with other properties: take it again from the code before D10');
-  const out = {};
-  for (const [width, keys] of Object.entries(widths)) { out[width] = {}; for (const [k, v] of Object.entries(keys)) {
-    out[width][k] = typeof v !== 'object' || !v ? v : Object.fromEntries(Object.entries(v).map(([s, x]) => [s, x == null ? null : x.map(i => values[i]).join(' | ')]));
-  } }
-  return out;
-};
 
 /** In the page: the problems of the visible Pilotage view (its open menu and session included), for the checks below. */
 function audit({ phone }) {
@@ -161,29 +80,10 @@ export default async ctx => {
   const pref = await page.evaluate(() => localStorage.getItem('pilotTab'));
 
   try {
-    // ---- without the flag: the old Pilotage, as before D10 ----
-    const got = { 1280: await oldPilot(page, base, 1280), 390: await oldPilot(page, base, 390) };
-    const file = join(here, 'pilotage-old.json');
-    if (process.env.TALIXIO_CAPTURE_PILOTAGE === '1') { writeFileSync(file, pack(got)); console.log('pilotage: wrote pilotage-old.json'); }
-    const want = unpack(readFileSync(file, 'utf8'));
-    for (const w of [1280, 390]) {
-      const diff = [];
-      for (const k of Object.keys(want[w])) {
-        if (typeof want[w][k] !== 'object' || !want[w][k]) { if (want[w][k] !== got[w][k]) diff.push(`${k}: ${got[w][k]} (was ${want[w][k]})`); continue; }
-        for (const s of Object.keys(want[w][k])) if (want[w][k][s] !== got[w][k]?.[s]) diff.push(`${k} ${s}: ${got[w][k]?.[s]} (was ${want[w][k][s]})`);
-      }
-      check(`pilotage: without the flag the view's computed styles are as before at ${w} px`, got[w].ui === 'old' && diff.length === 0, diff.slice(0, 4).join(' | '));
-    }
-    const oldOrder = await page.evaluate(() => [...document.querySelectorAll('#view-pilotage .ptab')].map(b => b.dataset.ptab).join(','));
-    check('pilotage: without the flag the tabs keep their order and the settings stay in the toolbar', oldOrder === 'kb,agents,roles,chantiers'
-      && !(await page.$('#ab-set-btn')) && await page.$eval('#ab-notify', s => !!s.closest('.ab-tools')), oldOrder);
-
-    // ---- under the flag ----
     for (const w of [1440, 1024, 390]) {
       const phone = w === 390;
       await page.setViewportSize({ width: w, height: phone ? 844 : 900 });
-      await page.goto(`${base}/?ui=next&pl=${w}#pilotage`); await page.waitForSelector('#view-pilotage:not([hidden]) .pilot-tabs', { timeout: 10000 }); await idle(page);
-      check(`pilotage next ${w}: the page is in the new interface`, await page.evaluate(() => uiMode()) === 'next');
+      await page.goto(`${base}/?pl=${w}#pilotage`); await page.waitForSelector('#view-pilotage:not([hidden]) .pilot-tabs', { timeout: 10000 }); await idle(page);
       const tabs = await page.evaluate(() => [...document.querySelectorAll('#view-pilotage .ptab')].filter(b => b.getClientRects().length).map(b => ({ k: b.dataset.ptab, label: b.innerText.trim(), h: b.getBoundingClientRect().height })));
       check(`pilotage next ${w}: four tabs in the mockup's order, « Worksites » (« Missions ») and ${phone ? '« Knowledge »' : '« Knowledge base »'}, ${phone ? 44 : 40} px high`,
         tabs.map(x => x.k).join(',') === 'agents,chantiers,roles,kb' && /^Worksites/.test(tabs[1]?.label) && (phone ? /^Knowledge$/.test(tabs[3]?.label) : /^Knowledge base$/.test(tabs[3]?.label))
@@ -280,8 +180,7 @@ export default async ctx => {
     await page.evaluate(p => { if (p == null) localStorage.removeItem('pilotTab'); else localStorage.setItem('pilotTab', p); }, pref).catch(() => {});
   }
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.goto(`${base}/?ui=old#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
-  check('pilotage: back in the old interface after the pass, with the probe session, work site and role gone', await page.evaluate(() => uiMode()) === 'old'
-    && (await page.evaluate(async () => { const [a, j, r] = await Promise.all([api('api/agents'), api('api/jobs'), api('api/roles')]);
+  await page.goto(`${base}/#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
+  check('pilotage: after the pass, the probe session, work site and role are gone', (await page.evaluate(async () => { const [a, j, r] = await Promise.all([api('api/agents'), api('api/jobs'), api('api/roles')]);
       return !a.sessions.some(s => /d10-/.test(s.id)) && !(j.directives || []).some(d => /D10 probe/.test(d.title)) && !(r.roles || []).some(x => x.name === 'd10-role'); })));
 };

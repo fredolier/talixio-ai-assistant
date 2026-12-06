@@ -1,31 +1,14 @@
 // Redesign D6 (docs/design/redesign/ux-architecture.md §3.2-3.5, §5 row 4; the socle's shell.html is this page's model):
-// « To handle » (#inbox), a page of the new interface's preview (?ui=next) only. One list of what waits for the user:
+// « To handle » (#inbox). One list of what waits for the user:
 // approvals, agents' questions (the board's « Needs you »), mail to deal with, unread notifications; tabs by kind with
 // their counts, one badge on the sidebar's entry and on the phone bar's third tab. Each row opens its source and keeps the
 // source's own actions (Approve / Reject, Allow / Deny, Done / Prepare a reply / → Task, Mark as read): they call the
 // routes the source pages call, nothing new on the server. At 1440, 1024 and 390 px, light and dark: nothing wider than
-// the window, text at 4.5:1, a visible focus ring, 40 px targets on a phone. Without the flag nothing of it exists and the
-// Notifications and Mail views look as they did before D6 (inbox-old.json; TALIXIO_CAPTURE_INBOX=1 writes it again,
-// from the code before D6 only).
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// the window, text at 4.5:1, a visible focus ring, 40 px targets on a phone.
+// 1.88.0 (D15b): the old Notifications and Mail views' reference (inbox-old.json) went with Classic.
+import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { idle } from './flows.mjs';
-
-const here = dirname(fileURLToPath(import.meta.url));
-const PROPS = ['display', 'flex-direction', 'color', 'background-color', 'border-top-color', 'border-top-width', 'border-left-width', 'border-top-left-radius',
-  'font-family', 'font-size', 'font-weight', 'line-height', 'padding-top', 'padding-left', 'margin-top', 'gap', 'max-width', 'width', 'height', 'box-shadow'];
-// sizes that follow the content, not the style: the time reads « Sun 10:04 » (its width, and its title's beside it,
-// change with the day the suite runs), and the list is as tall as the notifications the suites before this one left
-const CONTENT_SIZED = { title: ['width'], time: ['width'], list: ['height'] };
-const OLD = {
-  railNotif: '.rail a[data-view=notifications]', railBadge: '#notif-count', railMail: '.rail a[data-view=mail]',
-  notifView: '#view-notifications', notifHead: '#view-notifications .page-head', notifH: '#view-notifications h2', notifBar: '#view-notifications .notif-bar',
-  allRead: '#notif-all-read', clear: '#notif-clear', list: '#notif-list', item: '#notif-list .notif', link: '#notif-list .notif a', title: '#notif-list .notif-head b',
-  time: '#notif-list .notif-head time', body: '#notif-list .notif-body',
-  mailView: '#view-mail', mailH: '#view-mail h2', mailRun: '#mail-run', mailAll: '#mail-all-label', mailList: '#mail-list', mailPh: '#mail-list .placeholder',
-};
 
 /** Runs PHP against the test server's data (seeding what a real assistant would have). */
 const php = (ctx, code) => execFileSync('php', ['-r', "require '" + join(ctx.root, 'src/autoload.php') + "';$a=\\Talixio\\App::fromEnv();" + code],
@@ -35,37 +18,7 @@ async function seedNotification(ctx, title) {
   php(ctx, `$a->notifier()->notify('${title}', 'D6 body: **the report** is ready.', 0, 'internal', 'system');`);
 }
 
-const sample = (page, sels) => page.evaluate(([sels, props]) => {
-  const out = {};
-  for (const [k, s] of Object.entries(sels)) { const e = document.querySelector(s); if (!e) { out[k] = null; continue; } const c = getComputedStyle(e); out[k] = Object.fromEntries(props.map(p => [p, c.getPropertyValue(p)])); }
-  return out;
-}, [sels, PROPS]);
-
-/** The old interface's Notifications view (with an unread notification) and Mail view, light and dark. */
-export async function inboxOldSample(ctx) {
-  const { page, base } = ctx;
-  await page.setViewportSize({ width: 1280, height: 860 });
-  await page.goto(`${base}/?ui=old&d6=old#notifications`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
-  if (!await page.evaluate(() => [...document.querySelectorAll('#notif-list .notif.unread')].some(n => n.textContent.includes('D6 sample')))) {
-    await seedNotification(ctx, 'D6 sample notification');
-    await page.reload(); await page.waitForSelector('#shell:not([hidden])'); await idle(page);
-  }
-  await page.waitForSelector('#notif-list .notif.unread', { timeout: 8000 });
-  const take = async () => {
-    await page.evaluate(() => { location.hash = '#notifications'; }); await idle(page);
-    const a = await sample(page, Object.fromEntries(Object.entries(OLD).filter(([k]) => !/^mail/.test(k))));
-    await page.evaluate(() => { location.hash = '#mail'; }); await idle(page);
-    const b = await sample(page, Object.fromEntries(Object.entries(OLD).filter(([k]) => /^mail/.test(k))));
-    return { ...a, ...b };
-  };
-  const light = await take();
-  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-  const dark = await take();
-  await page.evaluate(() => { delete document.documentElement.dataset.theme; location.hash = '#chat'; }); await idle(page);
-  return { light, dark };
-}
-
-// ---- seeding, under the flag ----
+// ---- seeding ----
 const AGENT = id => `$a->agentHub()->event(['session_id'=>'${id}','hook_event_name'=>'SessionStart','cwd'=>'/srv/d6-${id}'],'d6-box');`;
 async function seedAll(ctx) {
   php(ctx, `$a->approvals()->request('board_add',['title'=>'Call the bank about D6'],\\Talixio\\Tools::brief('board_add',['title'=>'Call the bank about D6']));`
@@ -90,7 +43,7 @@ async function fakeMailbox(page) {
 
 async function open(page, base, w, h, hash = '#inbox') {
   await page.setViewportSize({ width: w, height: h });
-  await page.goto(`${base}/?ui=next&d6=${w}${hash}`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
+  await page.goto(`${base}/?d6=${w}${hash}`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
   await page.waitForFunction(() => document.getElementById('i-inbox'), null, { timeout: 10000 }); await idle(page);
   if (hash === '#inbox') await page.waitForSelector('#inbox-list .ix-row', { timeout: 8000 });
 }
@@ -98,25 +51,6 @@ const kinds = page => page.evaluate(() => [...document.querySelectorAll('#inbox-
 
 export default async (ctx) => {
   const { page, base, check } = ctx;
-  // ---- without the flag: no page, no entry; Notifications and Mail as before D6 ----
-  const fixture = join(here, 'inbox-old.json');
-  const got = await inboxOldSample(ctx);
-  if (process.env.TALIXIO_CAPTURE_INBOX === '1') { writeFileSync(fixture, JSON.stringify(got, null, 1) + '\n'); console.log('inbox: captured inbox-old.json'); }
-  const want = JSON.parse(readFileSync(fixture, 'utf8'));
-  for (const th of ['light', 'dark']) {
-    const diff = [];
-    for (const [el, props] of Object.entries(want[th])) {
-      if ((props === null) !== (got[th][el] === null)) { diff.push(`${el}: present ${got[th][el] !== null} (was ${props !== null})`); continue; }
-      for (const [p, v] of Object.entries(props || {})) if (got[th][el][p] !== v && !(CONTENT_SIZED[el] || []).includes(p)) diff.push(`${el} ${p}: ${got[th][el][p]} (was ${v})`);
-    }
-    check(`inbox: without the flag Notifications and Mail look as before D6 (${th})`, diff.length === 0 && Object.keys(want[th]).length >= 20, diff.slice(0, 6).join(' | '));
-  }
-  await page.goto(`${base}/?ui=old&d6=old2#inbox`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
-  const old = await page.evaluate(() => ({ ui: uiMode(), view: !!document.getElementById('view-inbox'), entry: !!document.querySelector('a[data-view=inbox]'), key: 'inbox' in VIEWS,
-    chat: !document.getElementById('view-chat').hidden, badge: !!document.getElementById('inbox-count') }));
-  check('inbox: without the flag there is no inbox: no view, no entry, #inbox opens the chat', old.ui === 'old' && !old.view && !old.entry && !old.key && old.chat && !old.badge, JSON.stringify(old));
-
-  // ---- under the flag ----
   await seedAll(ctx);
   await fakeMailbox(page);
   try {
@@ -277,6 +211,5 @@ export default async (ctx) => {
     try { unseed(ctx); } catch {}
   }
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.goto(`${base}/?ui=old#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
-  check('inbox: back in the old interface after the pass', await page.evaluate(() => uiMode()) === 'old');
+  await page.goto(`${base}/#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
 };

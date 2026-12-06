@@ -1,10 +1,11 @@
 <?php
 declare(strict_types=1);
-// Redesign D7 (docs/design/redesign/maquettes/pages/taches/): the Tasks view in the new interface's preview. Its CSS is one
-// section of app.css, after the shell's (D3), where every selector needs .ui-next and the view (#view-board, or one of its
-// dialogs: #board-side, #card-dialog, #move-sheet), every size is a token, the board is one sideways scroller with columns of
-// 200 px or more, and a "·" never starts a line. The markup and the script's hooks are unchanged. The browser side (both
-// interfaces, the three widths, light and dark, drag and drop) is in tests/browser/tasks.mjs.
+// Redesign D7 (docs/design/redesign/maquettes/pages/taches/): the Tasks view. Its CSS is one section of app.css, after the
+// shell's (D3), where every selector needs the view (#view-board, or one of its dialogs: #board-side, #card-dialog,
+// #move-sheet), every size is a token, the board is one sideways scroller with columns of 200 px or more, and a "·" never
+// starts a line. The markup and the script's hooks are unchanged. 1.88.0 (D15b): one interface: the selectors no longer
+// need .ui-next, and the old board's reference (tests/browser/tasks-old.json) is gone. The browser side (the three widths,
+// light and dark, drag and drop) is in tests/browser/tasks.mjs.
 require_once __DIR__ . '/../helpers.php';
 
 $root = dirname(__DIR__, 2);
@@ -12,11 +13,11 @@ $pub = "$root/web/public";
 $raw = (string)file_get_contents("$pub/app.css");
 $html = (string)file_get_contents("$pub/app.html");
 $js = (string)file_get_contents("$pub/app.js");
-$head = '/* === ui-next: tasks (D7) === */';
+$head = '/* === section: tasks (D7) === */';
 
 // ---------- the section ----------
 $at = strpos($raw, $head);
-$d3 = strpos($raw, '/* === ui-next: shell (D3) === */');
+$d3 = strpos($raw, '/* === section: shell (D3) === */');
 check('ui tasks: app.css has the tasks section, once, after the shell (D3)', $at !== false && substr_count($raw, $head) === 1 && $d3 !== false && $at > $d3);
 $sec = $at === false ? '' : substr($raw, $at + strlen($head));
 if (preg_match('~\n/\* ={3}~', $sec, $m, PREG_OFFSET_CAPTURE)) $sec = substr($sec, 0, $m[0][1]);
@@ -39,11 +40,11 @@ $walk($css);
 $bad = [];
 foreach ($sels as $s) foreach (preg_split('/,(?![^(]*\))/', $s) as $part) {
     $part = trim($part);
-    if ($part === ':root.ui-next') continue;
-    if (!str_contains($part, '.ui-next') || !preg_match('/#(view-board|board-side|card-dialog|move-sheet)\b|:is\([^)]*#(card-dialog|move-sheet|board-side)/', $part)) $bad[] = $part;
+    if ($part === ':root') continue;
+    if (str_contains($part, 'ui-next') || !preg_match('/#(view-board|board-side|card-dialog|move-sheet)\b|:is\([^)]*#(card-dialog|move-sheet|board-side)/', $part)) $bad[] = $part;
 }
 check('ui tasks: the section has rules', count($sels) > 30, (string)count($sels));
-check('ui tasks: every selector needs .ui-next and the Tasks view or one of its dialogs (the old interface and the other views are untouched)', $sels !== [] && $bad === [], json_encode(array_slice($bad, 0, 6)));
+check('ui tasks: every selector needs the Tasks view or one of its dialogs (the other views are untouched), none names ui-next', $sels !== [] && $bad === [], json_encode(array_slice($bad, 0, 6)));
 
 // sizes from the scale only
 preg_match_all('/font-size:\s*([^;}]+)/', $css, $fs);
@@ -60,13 +61,13 @@ $term = '(var\(--sp-(\d+|half)\)|0|[12]px|auto|calc\(\s*-1\s*\*\s*var\(--(sp-\d+
 $rawP = array_values(array_filter(array_map('trim', $pm[1]), fn($v) => !preg_match('/^(' . $term . '\s*){1,4}$/', $v)));
 check('ui tasks: every padding and margin is built from spacing steps', $pm[1] !== [] && $rawP === [], json_encode($rawP));
 check('ui tasks: no colour written out: only the tokens', !preg_match('/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i', $css), (string)(preg_match('/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/i', $css, $c) ? $c[0] : ''));
-$noTok = preg_replace(['/:root\.ui-next\s*\{[^}]*\}/', '/@media[^{]*/'], '', $css); // the token block and the breakpoints aside
+$noTok = preg_replace(['/(?<![\w-]):root\s*\{[^}]*\}/', '/@media[^{]*/'], '', $css); // the token block and the breakpoints aside
 preg_match_all('/(?<![\w.-])(\d*\.?\d+)(px|rem|em|ms|s)\b/', $noTok, $ln, PREG_SET_ORDER);
 $long = array_values(array_filter(array_map(fn($x) => $x[0], $ln), fn($v) => !preg_match('/^[0-2](\.\d+)?px$/', $v)));
 check('ui tasks: no length over 2 px, no rem or em, no duration outside the token block', $long === [], json_encode(array_slice($long, 0, 8)));
 
-// the view's own sizes: defined under the flag, with the mockup's values
-preg_match_all('/:root\.ui-next\s*\{([^}]*)\}/', $css, $tk);
+// the view's own sizes: defined in the section's :root, with the mockup's values
+preg_match_all('/(?<![\w-]):root\s*\{([^}]*)\}/', $css, $tk);
 $tok = [];
 foreach ($tk[1] as $body) if (preg_match_all('/(--[\w-]+)\s*:\s*([^;]+)/', $body, $mm, PREG_SET_ORDER)) foreach ($mm as [, $k, $v]) $tok[$k] = trim($v);
 $mock = (string)file_get_contents("$root/docs/design/redesign/maquettes/pages/taches/taches.css");
@@ -104,6 +105,5 @@ $cls = ['kcol', 'kcard', 'kmore', 'klane', 'klane-row', 'klane-h', 'kcards', 'dr
 $missC = array_values(array_filter($cls, fn($c) => !preg_match('/["\'` .]' . preg_quote($c, '/') . '["\'` .]/', $js)));
 check('ui tasks: app.js keeps the classes the board, Today, List, Week, Month and the move sheet are built with', $missC === [], json_encode($missC));
 check('ui tasks: Today\'s meta is still joined with a hidden dot (what the CSS keeps off the start of a line)', str_contains($js, '<span aria-hidden="true">·</span>'));
-check('ui tasks: the old interface\'s computed styles are pinned (tests/browser/tasks-old.json)', is_file("$root/tests/browser/tasks-old.json") && is_array(json_decode((string)file_get_contents("$root/tests/browser/tasks-old.json"), true)));
 
 if (realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) tests_done();

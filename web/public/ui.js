@@ -1,5 +1,5 @@
 /* Talixio — the new interface's small behaviours (1.73.0, redesign D1: docs/design/redesign/tech-components.md §4.3).
- * Loaded by app.js only under ?ui=next, after it. No dependency, no request, nothing global but window.TalixioUI.
+ * Loaded by app.js, after it. No dependency, no request, nothing global but window.TalixioUI.
  * - arrow keys, Home and End in menus, tab lists and list boxes (focus moves; Enter or Space activates, as on a button);
  *   the old .space-menu keeps its own handler in app.js, which runs first and stops the key;
  * - Tab stays inside an open <dialog> (a fallback: a modal dialog already makes the page behind it inert);
@@ -12,7 +12,7 @@
  *   ignored), Up and Down move (wrapping), Enter or a click runs the option after the dialog closed and the focus went
  *   back, Escape closes. Our own rather than Basecoat's command.js: that one needs Basecoat's markup and stylesheet, which
  *   the app does not load (tech-components.md §4), and the listbox pattern is about 120 lines here.
- * Markup and ARIA follow Basecoat (MIT) and the WAI-ARIA practices; the styles are in app.css under .ui-next. */
+ * Markup and ARIA follow Basecoat (MIT) and the WAI-ARIA practices; the styles are in app.css. */
 (function () {
   'use strict';
   if (window.TalixioUI) return;

@@ -1,41 +1,12 @@
 // Redesign D12 (docs/design/redesign/maquettes/pages/fichiers/contacts.html): the People view (#view-people) and the Mail
-// view (#view-mail) in the new interface's preview (?ui=next), as a list and a detail, at 1440, 1024 and 390 px, light and
+// view (#view-mail), as a list and a detail, at 1440, 1024 and 390 px, light and
 // dark: the contacts as rows (initials, name, address, company, last exchange) and the card in an inspector column (the
 // whole screen on a phone), the emails in their groups with the one picked shown beside them; the page's real actions
 // still work (new contact, edit, delete, search; group, done, reopen, show handled, check now, make a task); nothing
-// overflows sideways, touch targets are 40 px or more on a phone, text reaches 4.5:1, the focus shows. Without the flag,
-// the two views' computed styles are those measured before D12 (mail-old.json; TALIXIO_CAPTURE_MAIL=1 writes it again,
-// from the old code only). The server has no mailbox here: api/mail is answered by the test (MAILS below), and its
+// overflows sideways, touch targets are 40 px or more on a phone, text reaches 4.5:1, the focus shows. The server has no mailbox here: api/mail is answered by the test (MAILS below), and its
 // POSTs are recorded; the contacts are the server's own.
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// 1.88.0 (D15b): the old views' reference (mail-old.json) went with Classic.
 import { idle } from './flows.mjs';
-
-const here = dirname(fileURLToPath(import.meta.url));
-const PROPS = ['display', 'color', 'background-color', 'border-top-color', 'border-top-width', 'border-top-left-radius', 'font-family', 'font-size', 'font-weight',
-  'line-height', 'height', 'padding-top', 'padding-left', 'margin-top', 'gap', 'grid-template-columns', 'box-shadow', 'opacity', 'position', 'width'];
-const PEOPLE = {
-  view: '#view-people', head: '#view-people .page-head', title: '#view-people .page-head h2', intro: '#view-people .page-head p', add: '#people-new', search: '#people-q',
-  split: '#view-people .people-split', list: '#people-list', row: '#people-list .lib-row', rowIco: '#people-list .lib-row .ico', rowName: '#people-list .lib-row .name b',
-  rowMeta: '#people-list .lib-row .name span', rowDate: '#people-list .lib-row > .muted', person: '#person', personTitle: '#person h3', personInput: '#person input[name=name]',
-  personLabel: '#person .person-form label', notes: '#person textarea', save: '#person [type=submit]', ask: '#person [data-a=ask]', del: '#person [data-a=delete]', close: '#person [data-a=close]',
-  h4: '#person h4', li: '#person ul.plain li', chip: '#person .chip', cite: '#person a.cite',
-};
-const MAILV = {
-  view: '#view-mail', head: '#view-mail .page-head', title: '#view-mail .page-head h2', help: '#mail-help', run: '#mail-run', allLabel: '#mail-all-label', all: '#mail-all',
-  state: '#mail-state', list: '#mail-list', group: '#mail-list .mail-group', groupH: '#mail-list .mail-group h3', row: '#mail-list .mail-row', rowDone: '#mail-list .mail-row.done',
-  main: '#mail-list .mail-main', sender: '#mail-list .mail-main b', pill: '#mail-list .mail-row .pill', acts: '#mail-list .mail-acts', select: '#mail-list .mail-acts select',
-  draft: '#mail-list [data-a=draft]', task: '#mail-list [data-a=task]', done: '#mail-list [data-a=done]', reopen: '#mail-list [data-a=open]',
-};
-const sample = (page, map) => page.evaluate(([map, props]) => {
-  const out = {};
-  for (const [k, sel] of Object.entries(map)) {
-    const e = document.querySelector(sel);
-    out[k] = e ? Object.fromEntries(props.map(p => [p, getComputedStyle(e).getPropertyValue(p)])) : null;
-  }
-  return out;
-}, [map, PROPS]);
 
 // ---- the mail the test serves (no mailbox on the test server) ----
 const T0 = Math.floor(Date.UTC(2026, 11, 4, 9, 12) / 1000);
@@ -90,37 +61,15 @@ async function seed(page) {
 }
 const contacts = page => page.evaluate(async () => (await (await fetch('api/contacts?q=D12')).json()).contacts);
 
-const open = async (page, base, ui, w, h, theme, view) => {
+const open = async (page, base, w, h, theme, view) => {
   await page.setViewportSize({ width: w, height: h });
-  await page.goto(`${base}/?ui=${ui}&w=${w}&t=${theme || ""}#${view}`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); // a new URL each time: a real load, not a jump within the same page
+  await page.goto(`${base}/?w=${w}&t=${theme || ""}#${view}`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); // a new URL each time: a real load, not a jump within the same page
   await page.evaluate(t => { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }, theme);
   await page.waitForSelector(`#view-${view}:not([hidden])`, { timeout: 10000 }); await idle(page);
 };
 const searchPeople = async (page, q) => {
   await page.fill('#people-q', q); await page.waitForTimeout(400); await idle(page);
 };
-
-/** The old interface's two views, light and dark (what mail-old.json holds). */
-async function oldSample(page, base, box) {
-  const out = {};
-  for (const theme of ['light', 'dark']) {
-    await open(page, base, 'old', 1280, 860, theme, 'people');
-    await searchPeople(page, 'D12');
-    await page.click('#people-list .lib-row:has(b:text-is("Claire Verdier D12"))'); await idle(page);
-    await page.waitForSelector('#person:not([hidden]) h4', { timeout: 5000 });
-    const people = await sample(page, PEOPLE);
-    await searchPeople(page, '');
-    Object.assign(box, { mailbox: true, enabled: true, last_run: true, emails: MAILS() });
-    await open(page, base, 'old', 1280, 860, theme, 'mail');
-    await page.check('#mail-all'); await idle(page);
-    const mail = await sample(page, MAILV);
-    await page.uncheck('#mail-all'); await idle(page);
-    box.mailbox = false; await page.evaluate(() => loadMail()); await idle(page);
-    const empty = await sample(page, { placeholder: '#mail-list .placeholder' });
-    out[theme] = { ...Object.fromEntries(Object.entries(people).map(([k, v]) => ['people.' + k, v])), ...Object.fromEntries(Object.entries(mail).map(([k, v]) => ['mail.' + k, v])), 'mail.placeholder': empty.placeholder };
-  }
-  return out;
-}
 
 // in the page: contrast against the background actually under the element (semi-transparent layers composited)
 const contrastOf = (sels) => {
@@ -188,41 +137,29 @@ const tokenPx = v => { const p = document.createElement('div'); p.style.cssText 
 
 export default async ({ page, base, check }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.goto(`${base}/?ui=old#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
+  await page.goto(`${base}/#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
   const seeded = await seed(page);
   const box = { mailbox: true, enabled: true, last_run: true, emails: MAILS() };
   await mockMail(page, box); await mockProfile(page);
   try {
-    // ---- without the flag: the two views as before D12 ----
-    const fixture = join(here, 'mail-old.json');
-    const got = await oldSample(page, base, box);
-    if (process.env.TALIXIO_CAPTURE_MAIL === '1') { writeFileSync(fixture, JSON.stringify(got, null, 1) + '\n'); console.log('mail: captured mail-old.json'); }
-    const want = JSON.parse(readFileSync(fixture, 'utf8'));
-    for (const theme of ['light', 'dark']) {
-      const diff = [];
-      for (const k of Object.keys(want[theme])) for (const p of Object.keys(want[theme][k] || {})) if ((got[theme][k] || {})[p] !== want[theme][k][p]) diff.push(`${k} ${p}: ${(got[theme][k] || {})[p]} (was ${want[theme][k][p]})`);
-      const nulls = Object.entries(want[theme]).filter(([, v]) => v === null).map(([k]) => k);
-      check(`mail: without the flag People and Mail look as before D12 (${theme})`, diff.length === 0 && Object.keys(want[theme]).length > 40 && nulls.length === 0, diff.slice(0, 6).join(' | ') || nulls.join(','));
-    }
-
-    // ---- under the flag ----
+    // ---- People ----
     for (const [w, h] of [[1440, 900], [1024, 800], [390, 844]]) {
       for (const theme of ['light', 'dark']) {
         const at = `people next ${w} ${theme}`, phone = w <= 760;
-        await open(page, base, 'next', w, h, theme, 'people');
+        await open(page, base, w, h, theme, 'people');
         await searchPeople(page, 'D12');
         const shape = await page.evaluate(() => {
           const vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none';
           const rows = [...document.querySelectorAll('#people-list .lib-row')].filter(vis), head = document.querySelector('#view-people .page-head');
           const add = document.querySelector('#people-new');
-          return { ui: uiMode(), names: rows.map(r => r.querySelector('.name b')?.textContent), ini: rows.map(r => r.querySelector('.avatar')?.textContent),
+          return { names: rows.map(r => r.querySelector('.name b')?.textContent), ini: rows.map(r => r.querySelector('.avatar')?.textContent),
             org: rows.map(r => vis(r.querySelector('.c-org')) ? r.querySelector('.c-org').textContent : null),
             bar: Math.round(head.getBoundingClientRect().height), topbar: parseFloat(getComputedStyle(document.documentElement).getPropertyValue(innerWidth <= 760 ? '--h-topbar-mobile' : '--h-topbar')),
             add: add.classList.contains('btn-primary') && !!add.querySelector('svg.i use[href="#i-user-plus"]'), count: document.querySelector('#people-count')?.textContent || '',
             intro: vis(document.querySelector('#view-people .people-tools p')), cols: vis(document.querySelector('#view-people .people-cols')) };
         });
         const want = CONTACTS.map(c => c[0]);
-        check(`${at}: the list shows the contacts as rows with their initials`, shape.ui === 'next' && want.every(n => shape.names.includes(n))
+        check(`${at}: the list shows the contacts as rows with their initials`, want.every(n => shape.names.includes(n))
           && shape.ini[shape.names.indexOf('Claire Verdier D12')] === 'CV' && shape.ini[shape.names.indexOf('Paul Mercier D12')] === 'PM', JSON.stringify(shape));
         check(`${at}: the head is one bar of the socle's top bar height, New contact its primary action with its icon, the count beside the title`,
           shape.bar === shape.topbar && shape.add && /^3\b/.test(shape.count), JSON.stringify(shape));
@@ -308,18 +245,18 @@ export default async ({ page, base, check }) => {
       for (const theme of ['light', 'dark']) {
         const at = `mail next ${w} ${theme}`, phone = w <= 760;
         Object.assign(box, { mailbox: true, enabled: true, last_run: true, emails: MAILS() });
-        await open(page, base, 'next', w, h, theme, 'mail');
+        await open(page, base, w, h, theme, 'mail');
         await page.waitForSelector('#mail-list .mail-row', { timeout: 5000 });
         const shape = await page.evaluate(() => {
           const head = document.querySelector('#view-mail .page-head');
-          return { ui: uiMode(), groups: [...document.querySelectorAll('#mail-list .mail-group')].map(g => g.querySelector('h3').textContent.replace(/\s+/g, ' ').trim()),
+          return { groups: [...document.querySelectorAll('#mail-list .mail-group')].map(g => g.querySelector('h3').textContent.replace(/\s+/g, ' ').trim()),
             rows: [...document.querySelectorAll('#mail-list .mail-row')].map(r => r.dataset.uid), ini: document.querySelector('#mail-list .mail-row .avatar')?.textContent,
             buttons: document.querySelectorAll('#mail-list .mail-row button, #mail-list .mail-row select').length, tag: document.querySelector('#mail-list .mail-row')?.tagName,
             due: !!document.querySelector('#mail-list .mail-row[data-uid="9101"] .badge-danger'),
             bar: Math.round(head.getBoundingClientRect().height), topbar: parseFloat(getComputedStyle(document.documentElement).getPropertyValue(innerWidth <= 760 ? '--h-topbar-mobile' : '--h-topbar')),
             run: !!document.querySelector('#mail-run svg.i'), sw: document.querySelector('#mail-all').getAttribute('role'), inHead: head.contains(document.querySelector('#mail-run')), count: document.querySelector('#mail-count')?.textContent || '' };
         });
-        check(`${at}: the emails are listed in their groups, each a row (initials, sender, subject) that opens it`, shape.ui === 'next' && shape.groups.length === 3 && /^To answer 1$/.test(shape.groups[0])
+        check(`${at}: the emails are listed in their groups, each a row (initials, sender, subject) that opens it`, shape.groups.length === 3 && /^To answer 1$/.test(shape.groups[0])
           && shape.rows.join() === '9101,9102,9103' && shape.ini === 'CV' && shape.buttons === 0 && shape.tag === 'BUTTON' && shape.due, JSON.stringify(shape));
         check(`${at}: the head is one bar of the top bar height, with Check now (its icon), show handled as a switch, and the count`, shape.bar === shape.topbar && shape.run && shape.sw === 'switch' && shape.inHead && /^3\b/.test(shape.count), JSON.stringify(shape));
         if (w >= 1280) {
@@ -391,10 +328,9 @@ export default async ({ page, base, check }) => {
     }
   } finally {
     await unmockMail(page); await page.unroute(PROFILE);
-    // clean up: the contacts go, the old interface comes back
+    // clean up: the contacts go
     await page.evaluate(async ids => { for (const c of (await (await fetch('api/contacts?q=D12')).json()).contacts) await fetch(`api/contacts/${c.id}/delete`, { method: 'POST', headers: { 'X-Talixio': '1' } }); }, seeded);
     await page.setViewportSize({ width: 1280, height: 860 });
-    await page.goto(`${base}/?ui=old#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
+    await page.goto(`${base}/#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
   }
-  check('mail: back in the old interface after the pass', await page.evaluate(() => uiMode()) === 'old');
 };

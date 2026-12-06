@@ -1,21 +1,12 @@
 # The interface
 
 Since 1.87.0 Talixio opens in its new interface: the Geist type, the new palette, a sidebar in groups, « To handle »,
-search everywhere (⌘K) and every page redrawn, as described below. The previous interface, *Classic*, stays available
-for now, on a single browser, while you get used to the new one; it will go in a coming version.
+search everywhere (⌘K) and every page redrawn, as described below. Since 1.88.0 it is the only one: there is no other
+interface to choose, in the settings or in the address.
 
-## Going back to Classic, for now
-
-- **Settings › Essentials › Appearance › Interface:** choose *Classic*. The page reloads in the classic interface, on
-  the same page. Classic has the same setting: choose *New (default)* there to come back.
-- Or from the address: `?ui=old` before the `#` gives Classic, for example `https://assistant.example.com/?ui=old#chat`
-  (or `…/fred/?ui=old#chat` for an assistant under a folder); `?ui=next` gives the new interface.
-- The choice is remembered by this browser, for this assistant only: the next visits keep it. Other browsers, other
-  devices and other people are not affected. A browser that chose nothing, or whose site data was cleared, opens in the
-  new interface.
-- If you had chosen Classic before 1.87.0, the browser could not tell (Classic was then kept as « no choice »): it opens
-  in the new interface once and says so, with a **Back to Classic** button.
-- The installed app follows the browser it was installed from.
+- A browser that had kept another choice forgets it at its next visit, and an old address or bookmark that chose an
+  interface opens as usual.
+- The installed app opens in this interface too.
 
 ## The look
 
@@ -100,8 +91,7 @@ for now, on a single browser, while you get used to the new one; it will go in a
   in the chat**, **Share**, **Submit to the store** and **Delete** (icons only on a narrower screen). An app that waits
   for your approval shows a card with what it will read, its code (folded) and **Approve**; approving it now runs it
   straight away.
-- The **sign-in screen** has the new « T. » logo and look as soon as it shows (the classic one in a browser that chose
-  Classic).
+- The **sign-in screen** has the new « T. » logo and look as soon as it shows.
 - In the chat, the « T. » mark sits beside each of the assistant's answers, on a computer or a tablet.
 
 ## People and Mail
@@ -133,8 +123,6 @@ for now, on a single browser, while you get used to the new one; it will go in a
 - **Settings:** each setting is a row, its name and help on the left and its box on the right. **Save** floats at the
   bottom when something changed, as before.
 - **Settings › Essentials › Appearance** now has:
-  - **Interface:** *New (default)* or *Classic*. Choosing Classic reloads the page in the classic interface, on the same
-    page (the same as `?ui=old`). Classic's Appearance has the same field, to come back to the new one.
   - **Show technical details:** model names, setting names and markers, for whoever runs the server. Remembered on
     this device.
 

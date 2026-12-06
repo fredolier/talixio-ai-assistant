@@ -144,7 +144,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     replace the base look (`:where(.ui-next)`). The old `.chip`, `.count`, `.meter` and the chart `.tip` keep their
     look until their page; the socle's `.status`, `.avatar`, `.ft`, `.kv`, approval card and steps come with the pages
     that use them (D5+).
-  - `TALIXIO_TEST_UI=next` is not in CI: the flows run once per release under the flag by hand (about 3 minutes).
+  - ~~`TALIXIO_TEST_UI=next` is not in CI: the flows run once per release under the flag by hand (about 3 minutes).~~
+    Done in D15b: there is no flag any more; the flows run in the one interface.
   - ~~Contrast is checked for text and the primary button; the 3:1 of control borders on every surface is checked from
     the tokens (`docs/design/redesign/maquettes/socle/contrast.mjs`), not yet in the browser.~~ Done in D14: text and
     field edges are measured in the browser on every view, both themes, five widths (`tests/browser/a11y.mjs`).
@@ -504,8 +505,27 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   field. « New (preview) » became « New (default) »; the FAQ page *New interface preview* became *The interface*
   (*L'interface*). The browser suites run in the new interface by default (`TALIXIO_TEST_UI=old` for Classic); every
   `*-old.json` check asks for `?ui=old` itself.
+- Done (D15b, the removal, 1.88.0): one interface. Classic, the Interface setting, `?ui=` and the `ui-next` class are
+  gone: an address with `?ui=next` or `?ui=old` opens as usual (the part is taken out) and the choice a browser kept is
+  cleared. `.ui-next X` became `X`, the `:root.ui-next` blocks merged into `:root` (one type scale, the socle's seven
+  steps), the sections' headers read `section: …`. The old-only code (the old rows, cards, menus, the rail's inline
+  pictures, the switch's notice) and a first batch of CSS nothing names any more went with it. The old interface's
+  fixtures (`*-old.json`, `old-ui-styles.json`) and the checks on them were removed; `TALIXIO_TEST_UI` is gone. The FAQ
+  page *The interface* (*L'interface*) no longer offers another interface; `docs/design/screens-1.69.0` was redrawn.
+  - ~~D15b removes Classic, the flag and the `ui-next` class (one overlap version, tech-components §5).~~ Done.
 - Left from D15:
-  - D15b removes Classic, the flag and the `ui-next` class (one overlap version, tech-components §5).
+  - The older colour names still feed the new ones (`--accent`, `--muted`, `--line`, `--ink`… beside the shadcn names
+    `--sc-accent`, `--sc-muted`): renaming them to one set touches every rule of the base, left for its own step.
+  - Dead CSS: old base rules the sections fully override are still in `app.css` (only rules whose classes nothing
+    names were removed); a prune needs a computed-style comparison per view.
+  - A few inline pictures stay in the markup (the space button, the sidebar's fold button, sign-out, the privacy badge's
+    shield, the task editor's close button): they still draw, to move to `icons.js` when touched.
+  - `docs/design/screens-1.69.0` keeps its « before » names (other pages point to them), now with the current
+    interface and the echo provider's answer in the chat pictures.
+  - The weight `.ui-next` gave was checked by a computed-style comparison of the views as they open and by the browser
+    suite (focus, an open reader, typing); states neither opens (hover, drag and drop, the task editor's fields) were
+    reviewed from a list of the rules that could now win, not measured. A comparison that also drives those states
+    would close it.
 
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.

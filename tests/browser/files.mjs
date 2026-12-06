@@ -1,44 +1,15 @@
 // Redesign D8 (docs/design/redesign/maquettes/pages/fichiers): the Files view (#view-library: toolbar, tree, list, tiles)
-// and the reader (#viewer, with the Milkdown editor) in the new interface's preview (?ui=next), at 1440, 1024 and 390 px,
+// and the reader (#viewer, with the Milkdown editor), at 1440, 1024 and 390 px,
 // light and dark: the list shows with the socle's file-type badges, a file opens in the reader (an overlay, full screen on a
 // phone) and in the editor, an upload through the page's own input lands in the list, nothing overflows sideways, touch
-// targets are 40 px or more on a phone, text reaches 4.5:1, the focus shows. Without the flag, the library's computed
-// styles are those measured before D8 (files-old.json; TALIXIO_CAPTURE_FILES=1 writes it again, from the old code only).
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// targets are 40 px or more on a phone, text reaches 4.5:1, the focus shows.
+// 1.88.0 (D15b): the old library's reference (files-old.json) went with Classic.
 import { idle } from './flows.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url));
 const FOLDER = '/D8 Files';
 const HASH = '#library/' + encodeURIComponent('D8 Files');
 const MD = '# D8 reading note\n\nA paragraph to read, with **bold** words.\n\n## Agenda\n\n- Audit\n- Plan 2027\n\n| Item | Days |\n| --- | --- |\n| Audit | 4 |\n';
 
-const PROPS = ['display', 'color', 'background-color', 'border-top-color', 'border-top-width', 'border-top-left-radius', 'font-family', 'font-size', 'font-weight',
-  'line-height', 'height', 'padding-top', 'padding-left', 'margin-top', 'gap', 'grid-template-columns', 'box-shadow', 'opacity', 'position', 'width'];
-const TARGETS = {
-  view: '#view-library', toolbar: '#lib-toolbar', crumb: '#lib-crumbs li:first-child a', crumbLast: '#lib-crumbs li:last-child a', search: '#lib-q',
-  add: '#lib-add', viewBtn: '#lib-view-btn', views: '.lib-views', viewOn: '.lib-views button.on', navBtn: '#lib-tree-btn', lib: '#view-library .lib',
-  tree: '#lib-tree', treeOn: '#lib-tree a.active', treeLink: '#lib-tree .tree-row a', list: '#lib-list', cols: '.lib-cols', colBtn: '.lib-cols button',
-  row: '#lib-list .lib-row[data-id]', rowIco: '#lib-list .lib-row[data-id] .ico', rowName: '#lib-list .lib-row[data-id] .name b', rowMod: '#lib-list .lib-row[data-id] .c-mod',
-  rowDl: '#lib-list .lib-row[data-id] .dl', rowKebab: '#lib-list .lib-row[data-id] .kebab', pick: '#lib-list .lib-row[data-id] .pick', folder: '#lib-list .lib-folder',
-  folderIco: '#lib-list .lib-folder .ico', status: '.lib-status',
-};
-const READER = {
-  viewer: '#viewer', head: '.viewer-head', title: '#viewer-name', path: '#viewer-path', actions: '.viewer-actions', ask: '#viewer-ask', download: '#viewer-download',
-  close: '#viewer-close', body: '#viewer-body', tab: '#viewer-body .tab', mdVisual: '#viewer .md-visual', milkdown: '#viewer .md-editor .milkdown',
-  prose: '#viewer .milkdown .ProseMirror', h1: '#viewer .milkdown .ProseMirror h1', save: '#viewer-save',
-};
-const sample = (page, map) => page.evaluate(([map, props]) => {
-  const out = {};
-  for (const [k, sel] of Object.entries(map)) {
-    const e = document.querySelector(sel);
-    out[k] = e ? Object.fromEntries(props.map(p => [p, getComputedStyle(e).getPropertyValue(p)])) : null;
-  }
-  return out;
-}, [map, PROPS]);
-
-/** Puts a few files in FOLDER (and one subfolder), through the same API as the page's upload. */
 async function seed(page) {
   await page.evaluate(async ([folder, md]) => {
     const h = { 'X-Talixio': '1', 'content-type': 'application/json' };
@@ -50,9 +21,9 @@ async function seed(page) {
   }, [FOLDER, MD]);
 }
 
-const open = async (page, base, ui, w, h, theme) => {
+const open = async (page, base, w, h, theme) => {
   await page.setViewportSize({ width: w, height: h });
-  await page.goto(`${base}/?ui=${ui}&w=${w}${HASH}`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
+  await page.goto(`${base}/?w=${w}${HASH}`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
   await page.evaluate(t => { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }, theme);
   await page.waitForSelector('#lib-list .lib-row[data-id]', { timeout: 10000 }); await idle(page);
 };
@@ -64,20 +35,6 @@ const openEditor = async page => {
   await page.click('#viewer-body [data-tab=edit]'); await idle(page);
   await page.waitForSelector('#viewer .milkdown .ProseMirror h1', { timeout: 10000 });
 };
-
-/** The old interface's library and reader, light and dark (what files-old.json holds). */
-async function oldSample(page, base) {
-  const out = {};
-  for (const theme of ['light', 'dark']) {
-    await open(page, base, 'old', 1280, 860, theme);
-    const list = await sample(page, TARGETS);
-    await openReader(page); await openEditor(page);
-    const reader = await sample(page, READER);
-    await page.evaluate(() => closeViewer()); await idle(page);
-    out[theme] = { ...list, ...Object.fromEntries(Object.entries(reader).map(([k, v]) => ['reader.' + k, v])) };
-  }
-  return out;
-}
 
 // in the page: contrast against the background actually under the element (semi-transparent layers composited)
 const contrastOf = (sels) => {
@@ -139,32 +96,20 @@ const ringOf = () => {
 
 export default async ({ page, base, check }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.goto(`${base}/?ui=old#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
+  await page.goto(`${base}/#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
   await seed(page);
 
-  // ---- without the flag: the library and the reader as before D8 ----
-  const fixture = join(here, 'files-old.json');
-  const got = await oldSample(page, base);
-  if (process.env.TALIXIO_CAPTURE_FILES === '1') { writeFileSync(fixture, JSON.stringify(got, null, 1) + '\n'); console.log('files: captured files-old.json'); }
-  const want = JSON.parse(readFileSync(fixture, 'utf8'));
-  for (const theme of ['light', 'dark']) {
-    const diff = [];
-    for (const k of Object.keys(want[theme])) for (const p of Object.keys(want[theme][k] || {})) if ((got[theme][k] || {})[p] !== want[theme][k][p]) diff.push(`${k} ${p}: ${(got[theme][k] || {})[p]} (was ${want[theme][k][p]})`);
-    check(`files: without the flag the library and the reader look as before D8 (${theme})`, diff.length === 0 && Object.keys(want[theme]).length > 30, diff.slice(0, 6).join(' | '));
-  }
-
-  // ---- under the flag ----
   for (const [w, h] of [[1440, 900], [1024, 800], [390, 844]]) {
     for (const theme of ['light', 'dark']) {
       const at = `files next ${w} ${theme}`;
-      await open(page, base, 'next', w, h, theme);
+      await open(page, base, w, h, theme);
       await page.waitForFunction(() => document.getElementById('i-folder'), null, { timeout: 10000 });
       const shape = await page.evaluate(() => {
         const vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none';
         const rows = [...document.querySelectorAll('#lib-list .lib-row[data-id]')].filter(vis);
         const ico = rows.map(r => r.querySelector('.ico'));
         const tb = document.querySelector('#lib-toolbar').getBoundingClientRect(), tree = document.querySelector('#lib-tree');
-        return { ui: uiMode(), rows: rows.length, names: rows.map(r => r.querySelector('.name b').textContent),
+        return { rows: rows.length, names: rows.map(r => r.querySelector('.name b').textContent),
           ft: ico.filter(i => i.classList.contains('ft') && /^(pdf|doc|xls|md|img)$/.test([...i.classList].find(c => c !== 'ico' && c !== 'ft') || '')).length,
           ftBg: ico.map(i => getComputedStyle(i).backgroundColor), ftFg: ico.map(i => getComputedStyle(i).color),
           tokens: ['--ft-xls', '--ft-md', '--ft-foreground'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim()),
@@ -174,7 +119,7 @@ export default async ({ page, base, check }) => {
           kebabs: rows.filter(r => { const k = r.querySelector('.kebab'); return vis(k) && getComputedStyle(k).opacity === '1'; }).length };
       });
       const want = { csv: 'Budget 2027.csv', md: 'Reading note.md', txt: 'Plan.txt' };
-      check(`${at}: the list shows the files`, shape.ui === 'next' && Object.values(want).every(n => shape.names.includes(n)), JSON.stringify(shape.names));
+      check(`${at}: the list shows the files`, Object.values(want).every(n => shape.names.includes(n)), JSON.stringify(shape.names));
       const csv = shape.names.indexOf(want.csv), mdi = shape.names.indexOf(want.md);
       check(`${at}: each file carries the socle's type badge (.ft and its type), in the type's colour with its text colour`,
         shape.rows > 0 && shape.ft === shape.rows && csv >= 0 && mdi >= 0 && shape.ftBg[csv] !== shape.ftBg[mdi] && shape.ftBg[csv] !== 'rgba(0, 0, 0, 0)' && shape.tokens[2] !== '',
@@ -278,9 +223,8 @@ export default async ({ page, base, check }) => {
       }
     }
   }
-  // clean up: the folder goes (to the trash), the old interface comes back
+  // clean up: the folder goes (to the trash)
   await page.evaluate(async folder => { await fetch('api/library/folder/delete', { method: 'POST', headers: { 'X-Talixio': '1', 'content-type': 'application/json' }, body: JSON.stringify({ path: folder, recursive: true }) }); }, FOLDER);
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.goto(`${base}/?ui=old#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
-  check('files: back in the old interface after the pass', await page.evaluate(() => uiMode()) === 'old');
+  await page.goto(`${base}/#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
 };

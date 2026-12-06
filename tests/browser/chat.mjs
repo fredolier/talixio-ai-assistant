@@ -1,35 +1,13 @@
-// Redesign D5 (docs/design/redesign/maquettes/socle/discussion.html): the chat view in the new interface's preview (?ui=next),
+// Redesign D5 (docs/design/redesign/maquettes/socle/discussion.html): the chat view,
 // at 1440, 1024 and 390 px, light and dark. A message gets both bubbles; the composer is the socle's card (the box on top,
 // its buttons below, Send at the end) and its buttons work; an approval card shows its actions, the primary one first on a
 // phone; technical details (an approval's number, the model and tokens of an answer) are hidden unless html.show-tech;
 // nothing is wider than the screen, the welcome included at 390 px; targets are 40 px or more on a phone; text contrast is
-// at least 4.5:1; the focus shows. Without the flag the chat's computed styles are those taken before D5 (chat-old.json).
-import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// at least 4.5:1; the focus shows. 1.88.0 (D15b): the old chat's reference (chat-old.json) went with Classic.
+import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { idle } from './flows.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const PROPS = ['display', 'flex-direction', 'color', 'background-color', 'border-top-color', 'border-top-width', 'border-top-style', 'border-top-left-radius',
-  'border-bottom-right-radius', 'font-family', 'font-size', 'font-weight', 'line-height', 'padding-top', 'padding-left', 'padding-right',
-  'margin-top', 'gap', 'max-width', 'box-shadow', 'text-transform', 'opacity'];
-// name → selector; the last match is sampled (the newest message)
-const SAMPLE = {
-  topbar: '#view-chat .topbar', spaceBtn: '#space-btn', title: '#chat-title', sub: '#chat-sub', privacy: '#privacy-badge', capture: '#capture-btn',
-  search: '#chat-search-btn', thread: '#thread', composer: '#composer', row: '#composer .composer-row', input: '#input', attach: '#attach', mic: '#mic',
-  dictate: '#composer .dictate-btn', send: '#send', userMsg: '#thread .msg.user', userBubble: '#thread .msg.user .bubble', aiMsg: '#thread .msg.assistant',
-  aiBubble: '#thread .msg.assistant .bubble', aiMeta: '#thread .msg.assistant .meta', act: '#thread .msg.assistant .act', approvals: '#approvals',
-  approval: '#approvals .approval', label: '#approvals .approval .label', what: '#approvals .approval .what', approve: '#approvals .approval [data-d=approve]',
-  reject: '#approvals .approval [data-d=reject]', args: '#approvals .approval details.what-args summary',
-};
-const EMPTY = { empty: '#empty', emptyH: '#empty h3', emptyP: '#empty p', suggest: '#empty .suggest .btn' };
-
-const sample = (page, sels) => page.evaluate(([sels, props]) => {
-  const out = {};
-  for (const [k, s] of Object.entries(sels)) { const e = [...document.querySelectorAll(s)].pop(); if (!e) { out[k] = null; continue; } const c = getComputedStyle(e); out[k] = Object.fromEntries(props.map(p => [p, c.getPropertyValue(p)])); }
-  return out;
-}, [sels, PROPS]);
 /** The welcome block, shown alone in the thread for a moment (the thread may hold messages already), sampled or measured by fn. */
 const withWelcome = async (page, fn, arg) => {
   await page.evaluate(() => { const th = document.getElementById('thread'); window.__d5kids = [...th.childNodes]; window.__d5kids.forEach(k => k.remove()); th.append(emptyState()); });
@@ -50,45 +28,13 @@ async function sendOne(page, text) {
   await idle(page);
 }
 
-/** The chat's computed styles without the flag, light and dark: a welcome, a message and its answer, a pending approval. */
-export async function chatOldSample(ctx) {
-  const { page, base } = ctx;
-  await page.setViewportSize({ width: 1280, height: 860 });
-  await page.goto(`${base}/?ui=old&d5=old#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
-  await sendOne(page, 'D5 sample message');
-  if (!await page.locator('#approvals .approval').count()) { await seedApproval(ctx); await page.reload(); await page.waitForSelector('#shell:not([hidden])'); await idle(page); }
-  await page.waitForSelector('#approvals .approval', { timeout: 8000 });
-  const take = async () => ({ ...await sample(page, SAMPLE), ...await withWelcome(page, ([sels, props]) => {
-    const out = {};
-    for (const [k, s] of Object.entries(sels)) { const e = [...document.querySelectorAll(s)].pop(); if (!e) { out[k] = null; continue; } const c = getComputedStyle(e); out[k] = Object.fromEntries(props.map(p => [p, c.getPropertyValue(p)])); }
-    return out;
-  }, [EMPTY, PROPS]) });
-  const light = await take();
-  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-  const dark = await take();
-  await page.evaluate(() => { delete document.documentElement.dataset.theme; });
-  return { light, dark };
-}
-
 export default async (ctx) => {
   const { page, base, check } = ctx;
-  // ---- without the flag: as before D5 ----
-  const want = JSON.parse(readFileSync(join(here, 'chat-old.json'), 'utf8'));
-  const got = await chatOldSample(ctx);
-  check('chat: the page was in the old interface for the reference', await page.evaluate(() => uiMode()) === 'old');
-  for (const th of ['light', 'dark']) {
-    const diff = [];
-    for (const [el, props] of Object.entries(want[th])) for (const [p, v] of Object.entries(props || {})) if (got[th][el]?.[p] !== v) diff.push(`${el} ${p}: ${got[th][el]?.[p]} (was ${v})`);
-    for (const el of Object.keys(want[th])) if ((want[th][el] === null) !== (got[th][el] === null)) diff.push(`${el}: present ${got[th][el] !== null} (was ${want[th][el] !== null})`);
-    check(`chat: without the flag the chat's computed styles are those from before D5 (${th})`, diff.length === 0, diff.slice(0, 6).join(' | '));
-  }
-
-  // ---- under the flag: 1440, 1024, 390; light and dark ----
+  // ---- 1440, 1024, 390; light and dark ----
   for (const w of [1440, 1024, 390]) {
     await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
-    await page.goto(`${base}/?ui=next&d5=${w}#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
+    await page.goto(`${base}/?d5=${w}#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
     await page.waitForFunction(() => document.getElementById('i-inbox'), null, { timeout: 10000 }); await idle(page);
-    check(`chat next ${w}: the page is in the new interface`, await page.evaluate(() => uiMode()) === 'next');
 
     // the welcome, alone in the thread: inside the window and the thread, nothing cut (the 420 px block at 390 px)
     const wel = await withWelcome(page, () => {
@@ -202,6 +148,8 @@ export default async (ctx) => {
       const f = await page.evaluate(() => { const a = document.activeElement, s = getComputedStyle(a); return { id: a.id, fv: a.matches(':focus-visible'), style: s.outlineStyle, w: parseFloat(s.outlineWidth) }; });
       check('chat next 1440: Send, reached with Tab, shows the focus ring', f.id === 'send' && f.fv && f.style !== 'none' && f.w >= 2, JSON.stringify(f));
       await page.focus('#input');
+      // the border eases to the ring colour (--dur-1): read it once the transition is over
+      await page.evaluate(() => Promise.all(document.getElementById('composer').getAnimations().map(a => a.finished)));
       const ring = await page.evaluate(() => { const p = document.createElement('i'); p.style.color = 'var(--ring)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return { c, b: getComputedStyle(document.getElementById('composer')).borderTopColor }; });
       check('chat next 1440: while writing, the composer\'s border takes the ring colour', ring.c === ring.b, JSON.stringify(ring));
       // the composer's and the bar's buttons work
@@ -222,6 +170,5 @@ export default async (ctx) => {
   check('chat next: Reject on the card answers the request (the card goes)', await page.locator('#approvals .approval').count() === before - 1);
 
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.goto(`${base}/?ui=old#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
-  check('chat: back in the old interface after the pass', await page.evaluate(() => uiMode()) === 'old');
+  await page.goto(`${base}/#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
 };

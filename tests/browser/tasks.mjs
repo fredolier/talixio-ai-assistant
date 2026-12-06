@@ -1,93 +1,12 @@
-// Redesign D7 (docs/design/redesign/maquettes/pages/taches/): the Tasks view in the new interface's preview (?ui=next)
+// Redesign D7 (docs/design/redesign/maquettes/pages/taches/): the Tasks view
 // at 1440, 1024 and 390 px, light and dark. A task is created in the editor, every mode opens, the editor opens and
 // closes, a task moves between columns with the move sheet and with drag and drop, nothing overflows the page sideways
 // except the board's own scroller (the 1024 px defect of the old board: a scrollbar per row of spaces), a "·" never
 // starts a line, the targets are 40 px or more on a phone, the text reads at 4.5:1, the focus shows.
-// Without the flag the board is exactly as it was: its key computed styles match tasks-old.json, taken from the code
-// before D7 (TALIXIO_CAPTURE_TASKS=1 writes it again; never do that after a change to the board's styles).
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// 1.88.0 (D15b): the old board's reference (tasks-old.json) went with Classic.
 import { idle } from './flows.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url));
 const MODES = ['today', 'board', 'list', 'week', 'calendar', 'overall'];
-const PROPS = ['display', 'position', 'flexDirection', 'flexWrap', 'flex', 'alignItems', 'justifyContent', 'gap', 'gridTemplateColumns', 'padding', 'margin',
-  'borderTop', 'borderRight', 'borderBottom', 'borderLeft', 'borderRadius', 'backgroundColor', 'color', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight',
-  'textTransform', 'letterSpacing', 'whiteSpace', 'overflowX', 'overflowY', 'boxShadow', 'minWidth', 'maxWidth', 'minHeight', 'scrollSnapType', 'order'];
-const COMMON = ['#view-board', '#view-board .board-head', '#view-board .board-title', '#view-board .board-title h2', '#board-space', '#view-board .seg', '#view-board .seg button.on',
-  '#view-board .seg button:not(.on)', '#view-board .board-tools', '#board-new', '#board-changes', '#board-trash', '#board-filter-btn', '#board-filters', '#board-q', '#board-tag',
-  '#board-prio', '#board-sort', '#board-clear', '#board-count', '#board'];
-const PER_MODE = {
-  today: ['.td-main', '.td-head', '.td-progress', '.td-sec', '.td-sec h3', '.drow', '.dr-title', '.dr-meta', '.dr-meta > span', '.tck', '.td-pills .dpill', '.drow .prio', '.drow .kmore', '.td-agenda', '.qadd', '.qa-in'],
-  board: ['.klane', '.klane-h', '.klane-row', '.kcol', '.kcol header', '.kcards', '.kcard', '.kcard .kc-title', '.kcard .kc-meta', '.kcard .prio', '.kcard .code', '.kcard .kmore', '.kcol .qadd.compact', '.kempty'],
-  list: ['.tlist', '.tl-bar', '.tl-views', '.fchip', '.fchip.on', '.tl-filters select', '.tl-table', '.tl-row.tl-head', '.tl-row:not(.tl-head)', '.tl-row .c-title', '.tl-row .c-status select', '.tl-group'],
-  week: ['.wk-bar', '.wk-body', '.wk-tray', '.wk-item', '.wk-cal', '.wk-head', '.wk-dh', '.wk-col', '.wk-load'],
-  calendar: ['.cal-bar', '.cal-grid', '.cal-dow', '.cal-day', '.cal-day.today', '.cal-num', '.cal-task'],
-  overall: ['.overall', '.ohead', '.orow', '.orow .rank', '.ocard', '.oacts'],
-};
-const DIALOGS = {
-  editor: ['#card-dialog', '#card-dialog .cd-head', '#cd-title', '#card-dialog .cd-grid', '#card-dialog .cd-grid label', '#cd-status', '#card-dialog .cd-foot', '#card-dialog .cd-foot button[type=submit]', '#cd-delete'],
-  move: ['#move-sheet', '#move-sheet .ms-head', '#move-sheet h4', '#move-sheet .ms-opt', '#move-sheet .ms-opt.on', '#move-sheet .dpill', '#move-sheet .ms-acts .btn'],
-  side: ['#board-side', '#bs-title', '#bs-list', '#bs-close'],
-};
-
-const sample = (page, sels) => page.evaluate(([sels, props]) => {
-  const out = {};
-  for (const s of sels) {
-    const e = [...document.querySelectorAll(s)].find(x => x.getClientRects().length) || null;
-    if (!e) { out[s] = null; continue; }
-    const c = getComputedStyle(e); out[s] = props.map(p => c[p]).join(' | ');
-  }
-  return out;
-}, [sels, PROPS]);
-
-/** The old board's key computed styles at one width, light and dark, in every mode and its dialogs. */
-async function oldBoard(page, base, w) {
-  await page.setViewportSize({ width: w, height: w === 390 ? 844 : 860 });
-  await page.goto(`${base}/?ui=old&tk=${w}#board`); await page.waitForSelector('#board-new', { timeout: 10000 }); await idle(page);
-  const out = { ui: await page.evaluate(() => uiMode()) };
-  for (const theme of ['light', 'dark']) {
-    await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
-    for (const m of MODES) {
-      await page.click(`#view-board .seg button[data-mode=${m}]`); await idle(page);
-      out[`${theme} ${m}`] = await sample(page, [...(m === 'board' ? COMMON : ['#view-board', '#board', '#board-filters']), ...PER_MODE[m].map(s => '#view-board ' + s)]);
-    }
-    await page.click('#view-board .seg button[data-mode=board]'); await idle(page);
-    await page.click('#view-board .kcard'); await page.waitForSelector('#card-dialog[open]'); await idle(page);
-    out[`${theme} editor`] = await sample(page, DIALOGS.editor);
-    await page.keyboard.press('Escape'); await idle(page);
-    await page.click('#view-board .kcard .kmore'); await page.waitForSelector('#move-sheet[open]'); await idle(page);
-    out[`${theme} move`] = await sample(page, DIALOGS.move);
-    await page.keyboard.press('Escape'); await idle(page);
-    await page.evaluate(() => showBoardTrash()); await page.waitForSelector('#board-side[open]'); await idle(page);
-    out[`${theme} side`] = await sample(page, DIALOGS.side);
-    await page.keyboard.press('Escape'); await idle(page);
-  }
-  await page.evaluate(() => { delete document.documentElement.dataset.theme; });
-  return out;
-}
-
-// the fixture keeps each property's value once: an element's styles are the indexes of its values in the table
-const pack = got => {
-  const vals = [], at = new Map(), idx = v => { if (!at.has(v)) { at.set(v, vals.length); vals.push(v); } return at.get(v); };
-  const w = {};
-  for (const [width, keys] of Object.entries(got)) { w[width] = {}; for (const [k, v] of Object.entries(keys)) {
-    if (typeof v !== 'object' || !v) { w[width][k] = v; continue; }
-    w[width][k] = Object.fromEntries(Object.entries(v).map(([s, x]) => [s, x == null ? null : x.split(' | ').map(idx)]));
-  } }
-  return '{"props":' + JSON.stringify(PROPS) + ',\n"values":' + JSON.stringify(vals) + ',\n"widths":{\n' + Object.entries(w).map(([width, keys]) => JSON.stringify(width) + ':{\n'
-    + Object.entries(keys).map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v)).join(',\n') + '}').join(',\n') + '}}\n';
-};
-const unpack = text => {
-  const { props, values, widths } = JSON.parse(text);
-  if (JSON.stringify(props) !== JSON.stringify(PROPS)) throw new Error('tasks-old.json was taken with other properties: take it again from the code before D7');
-  const out = {};
-  for (const [width, keys] of Object.entries(widths)) { out[width] = {}; for (const [k, v] of Object.entries(keys)) {
-    out[width][k] = typeof v !== 'object' || !v ? v : Object.fromEntries(Object.entries(v).map(([s, x]) => [s, x == null ? null : x.map(i => values[i]).join(' | ')]));
-  } }
-  return out;
-};
 
 /** In the page: the problems of the visible Tasks view (and of an open dialog), for the checks below. */
 function audit({ phone, dialog }) {
@@ -153,26 +72,10 @@ export default async ({ page, base, check }) => {
       due_date: new Date().toISOString().slice(0, 10), start_time: '09:30', end_time: '17:45', estimate_hours: 12.5, tags: ['probe', 'wrap'] });
   });
 
-  // ---- without the flag: the old board, as before D7 ----
-  const got = { 1280: await oldBoard(page, base, 1280), 390: await oldBoard(page, base, 390) };
-  const file = join(here, 'tasks-old.json');
-  if (process.env.TALIXIO_CAPTURE_TASKS === '1') { writeFileSync(file, pack(got)); console.log('tasks: wrote tasks-old.json'); }
-  const want = unpack(readFileSync(file, 'utf8'));
-  for (const w of [1280, 390]) {
-    const diff = [];
-    for (const k of Object.keys(want[w])) {
-      if (typeof want[w][k] !== 'object' || !want[w][k]) { if (want[w][k] !== got[w][k]) diff.push(`${k}: ${got[w][k]} (was ${want[w][k]})`); continue; }
-      for (const s of Object.keys(want[w][k])) if (want[w][k][s] !== got[w][k]?.[s]) diff.push(`${k} ${s}: ${got[w][k]?.[s]} (was ${want[w][k][s]})`);
-    }
-    check(`tasks: without the flag the board's computed styles are as before at ${w} px`, got[w].ui === 'old' && diff.length === 0, diff.slice(0, 4).join(' | '));
-  }
-
-  // ---- under the flag ----
   for (const w of [1440, 1024, 390]) {
     const phone = w === 390;
     await page.setViewportSize({ width: w, height: phone ? 844 : 900 });
-    await page.goto(`${base}/?ui=next&tk=${w}#board`); await page.waitForSelector('#board-new', { timeout: 10000 }); await idle(page);
-    check(`tasks next ${w}: the page is in the new interface`, await page.evaluate(() => uiMode()) === 'next');
+    await page.goto(`${base}/?tk=${w}#board`); await page.waitForSelector('#board-new', { timeout: 10000 }); await idle(page);
 
     // create a task in the editor: it opens, fits the window, saves, and closes
     const title = `D7 task at ${w}`;
@@ -249,6 +152,5 @@ export default async ({ page, base, check }) => {
   }
   await page.evaluate(p => { if (p == null) localStorage.removeItem(LSK + 'talixio.board'); else localStorage.setItem(LSK + 'talixio.board', p); }, prefs);
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.goto(`${base}/?ui=old#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
-  check('tasks: back in the old interface after the pass', await page.evaluate(() => uiMode()) === 'old');
+  await page.goto(`${base}/#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
 };

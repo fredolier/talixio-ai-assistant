@@ -1,30 +1,21 @@
 // Redesign D4 (docs/design/redesign/tech-components.md §4.3, ux-architecture.md §3.4): the ⌘K command palette and the
-// « + New » button of the new interface's preview (?ui=next). At 1440 and 390 px: ⌘K / Ctrl+K and the search trigger open
+// « + New » button. At 1440 and 390 px: ⌘K / Ctrl+K and the search trigger open
 // the palette (a full-screen sheet on a phone), typing filters, the arrows move the active option, Enter goes to the view,
 // Escape closes it and gives the focus back; it is a combobox driving a listbox. The New menu opens inside the window and
 // each of its actions opens the existing form or view, the same actions the palette lists. Nothing is loaded from outside
-// the server. Without the flag, ⌘K does nothing new and no new element is in the page.
+// the server.
+// 1.88.0 (D15b): the check that the old interface had none of it went with Classic.
 // Runs after the flows: its « New note » adds a note to the library, which the flows must not see.
 import { idle } from './flows.mjs';
 
 
 export default async ({ page, base, check }) => {
-  // ---- without the flag ----
-  await page.setViewportSize({ width: 1280, height: 860 });
-  await page.goto(`${base}/?ui=old#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
-  await page.evaluate(() => document.activeElement?.blur());
-  await page.keyboard.press('Control+k'); await page.keyboard.press('Meta+k');
-  const old = await page.evaluate(() => ({ ui: uiMode(), open: [...document.querySelectorAll('dialog[open]')].map(d => d.id || d.className),
-    added: ['#search-trigger', '#new-btn', '#new-menu', '#palette', '.side-actions', '.command', '#more-search', '#more-new'].filter(s => document.querySelector(s)) }));
-  check('palette: without the flag ⌘K / Ctrl+K open nothing and no palette, New button or search trigger is in the page',
-    old.ui === 'old' && old.open.length === 0 && old.added.length === 0, JSON.stringify(old));
-
   for (const w of [1440, 390]) {
     const phone = w === 390;
     await page.setViewportSize({ width: w, height: phone ? 844 : 900 });
     const reqs = [], onReq = r => reqs.push(r.url());
     page.on('request', onReq);
-    await page.goto(`${base}/?ui=next&w=${w}#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
+    await page.goto(`${base}/?w=${w}#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
     await page.waitForFunction(() => document.getElementById('i-inbox') && window.TalixioUI, null, { timeout: 10000 }); await idle(page);
 
     // the two triggers: in the sidebar on a screen, in More on a phone
@@ -214,7 +205,6 @@ export default async ({ page, base, check }) => {
   }
 
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.goto(`${base}/?ui=old#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
-  check('palette: back in the old interface after the pass', await page.evaluate(() => uiMode()) === 'old');
+  await page.goto(`${base}/#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
 };
 

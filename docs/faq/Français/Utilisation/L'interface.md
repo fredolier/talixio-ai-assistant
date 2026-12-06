@@ -2,22 +2,11 @@
 
 Depuis la 1.87.0, Talixio s'ouvre dans sa nouvelle interface : le texte en Geist, la nouvelle palette, un menu latéral
 par groupes, « À traiter », la recherche partout (⌘K) et toutes les pages redessinées, comme décrit ci-dessous.
-L'interface précédente, *Classique*, reste disponible pour l'instant, sur un seul navigateur, le temps de vous habituer
-à la nouvelle ; elle partira dans une prochaine version.
+Depuis la 1.88.0, c'est la seule : il n'y a plus d'autre interface à choisir, ni dans les réglages ni dans l'adresse.
 
-## Revenir à Classique, pour l'instant
-
-- **Réglages › Essentiel › Apparence › Interface :** choisissez *Classique*. La page se recharge dans l'interface
-  classique, sur la même page. Classique a le même réglage : choisissez-y *Nouvelle (par défaut)* pour revenir.
-- Ou depuis l'adresse : `?ui=old` avant le `#` donne Classique, par exemple `https://assistant.example.com/?ui=old#chat`
-  (ou `…/fred/?ui=old#chat` pour un assistant dans un dossier) ; `?ui=next` donne la nouvelle interface.
-- Le choix est retenu par ce navigateur, pour cet assistant seulement : les visites suivantes le gardent. Les autres
-  navigateurs, les autres appareils et les autres personnes ne sont pas concernés. Un navigateur qui n'a rien choisi, ou
-  dont les données du site ont été effacées, s'ouvre dans la nouvelle interface.
-- Si vous aviez choisi Classique avant la 1.87.0, le navigateur ne pouvait pas le savoir (Classique était alors gardé
-  comme « aucun choix ») : il s'ouvre une fois dans la nouvelle interface et le dit, avec un bouton **Revenir à la
-  classique**.
-- L'app installée suit le navigateur depuis lequel elle a été installée.
+- Un navigateur qui avait gardé un autre choix l'oublie à sa visite suivante, et une ancienne adresse ou un favori qui
+  choisissait une interface s'ouvre normalement.
+- L'app installée s'ouvre aussi dans cette interface.
 
 ## L'apparence
 
@@ -110,8 +99,7 @@ L'interface précédente, *Classique*, reste disponible pour l'instant, sur un s
   **Modifier dans la discussion**, **Partager**, **Proposer au catalogue** et **Supprimer** (en icônes seules sur un
   écran plus étroit). Une app qui attend votre validation affiche une carte avec ce qu'elle lira, son code (replié) et
   **Valider** ; la valider la lance désormais aussitôt.
-- L'**écran de connexion** a le nouveau logo « T. » et le nouveau style dès qu'il s'affiche (le classique dans un
-  navigateur qui a choisi Classique).
+- L'**écran de connexion** a le nouveau logo « T. » et le nouveau style dès qu'il s'affiche.
 - Dans la discussion, la marque « T. » se place à côté de chaque réponse de l'assistant, sur un ordinateur ou une
   tablette.
 
@@ -146,8 +134,6 @@ L'interface précédente, *Classique*, reste disponible pour l'instant, sur un s
 - **Réglages :** chaque réglage est une ligne, son nom et son aide à gauche, sa case à droite. **Enregistrer** flotte
   en bas dès qu'une modification est en cours, comme avant.
 - **Réglages › Essentiel › Apparence** propose désormais :
-  - **Interface :** *Nouvelle (par défaut)* ou *Classique*. Choisir Classique recharge la page dans l'interface
-    classique, sur la même page (comme `?ui=old`). L'Apparence de Classique a le même champ, pour revenir à la nouvelle.
   - **Afficher les détails techniques :** noms des modèles, des réglages et marqueurs, pour qui administre le serveur.
     Mémorisé sur cet appareil.
 

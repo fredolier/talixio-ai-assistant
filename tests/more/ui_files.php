@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
 // Redesign D8 (docs/design/redesign/maquettes/pages/fichiers): the Files view (#view-library) and the reader (#viewer, with
-// the Milkdown editor) in the new interface, behind the ui-next flag. Its CSS is one section of app.css where every selector
-// needs .ui-next and the library or the reader, and every size is a token; the old interface keeps its markup (the inline
-// icons of the toolbar and the reader), the hooks app.js and the tests use stay, and the vendored Milkdown is not edited.
+// the Milkdown editor). Its CSS is one section of app.css where every selector needs the library or the reader, and every
+// size is a token; the hooks app.js and the tests use stay, and the vendored Milkdown is not edited. 1.88.0 (D15b): one
+// interface: the selectors no longer need .ui-next, and the toolbar's and the reader's buttons lost their inline icons in
+// app.html (app.js gives each the sprite's).
 // The browser side is in tests/browser/files.mjs.
 require_once __DIR__ . '/../helpers.php';
 
@@ -12,11 +13,11 @@ $pub = "$root/web/public";
 $raw = (string)file_get_contents("$pub/app.css");
 $html = (string)file_get_contents("$pub/app.html");
 $js = (string)file_get_contents("$pub/app.js");
-$head = '/* === ui-next: files (D8) === */';
+$head = '/* === section: files (D8) === */';
 
 // ---------- the section ----------
 $at = strpos($raw, $head);
-$d3 = strpos($raw, '/* === ui-next: shell (D3) === */');
+$d3 = strpos($raw, '/* === section: shell (D3) === */');
 check('ui files: app.css has the files section, once, after the shell (D3)', $at !== false && substr_count($raw, $head) === 1 && $d3 !== false && $at > $d3);
 $sec = $at === false ? '' : substr($raw, $at + strlen($head));
 if (preg_match('~\n/\* ={3}~', $sec, $m, PREG_OFFSET_CAPTURE)) $sec = substr($sec, 0, $m[0][1]); // up to the next section, if one follows
@@ -40,22 +41,22 @@ $walk($css);
 $bad = [];
 foreach ($rules as [$s]) foreach (preg_split('/,(?![^(]*\))/', $s) as $part) {
     $part = trim($part);
-    if ($part === ':root.ui-next') continue; // the section's token block
-    if (!str_contains($part, '.ui-next') || !preg_match('/#view-library\b|#viewer\b/', $part)) $bad[] = $part;
+    if ($part === ':root') continue; // the section's token block
+    if (str_contains($part, 'ui-next') || !preg_match('/#view-library\b|#viewer\b/', $part)) $bad[] = $part;
 }
 check('ui files: the section has rules', count($rules) > 60, (string)count($rules));
-check('ui files: every selector needs .ui-next and the library (#view-library) or the reader (#viewer)', $bad === [], json_encode(array_slice($bad, 0, 6)));
+check('ui files: every selector needs the library (#view-library) or the reader (#viewer), none names ui-next', $bad === [], json_encode(array_slice($bad, 0, 6)));
 
 // ---------- on tokens only ----------
 $off = [];
 $term = '(var\(--sp-(\d+|half)\)|0|[12]px|auto|calc\([^;]*?var\(--sp-\d+\)[^;]*?\)|env\([^)]*\))';
 foreach ($rules as [$sel, $body]) {
-    $token = trim($sel) === ':root.ui-next';
+    $token = trim($sel) === ':root';
     foreach (explode(';', $body) as $d) {
         if (!preg_match('/^\s*([\w-]+)\s*:\s*(.+?)\s*$/s', $d, $kv)) continue;
         [, $prop, $val] = $kv;
         if ($token) { if (!str_starts_with($prop, '--')) $off[] = "$sel { $prop }"; continue; }
-        if (str_starts_with($prop, '--')) { $off[] = "$sel: token $prop outside :root.ui-next"; continue; }
+        if (str_starts_with($prop, '--')) { $off[] = "$sel: token $prop outside :root"; continue; }
         $v = preg_replace('/var\(--[\w-]+\)/', 'V', preg_replace('/\s*!important$/', '', $val));
         $wrong = preg_match('/#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|oklch|lab)\(/i', $v) || preg_match('/(?<![\w-])(white|black|red|green|blue|gray|grey|silver|orange|yellow|purple|pink|teal|navy)(?![\w-])/i', $v)
             || preg_match('/(?<![\w.-])(?:[3-9]|\d{2,})(?:\.\d+)?px\b|\d*\.?\d+rem\b|\d+m?s\b/', $v);
@@ -67,7 +68,7 @@ foreach ($rules as [$sel, $body]) {
     }
 }
 check('ui files: no colour, size or duration written out: font sizes, radii, gaps and spacing from the scale', $off === [], json_encode(array_slice($off, 0, 8)));
-preg_match_all('/:root\.ui-next\s*\{([^}]*)\}/', $css, $tk);
+preg_match_all('/(?<![\w-]):root\s*\{([^}]*)\}/', $css, $tk);
 $tok = [];
 foreach ($tk[1] as $body) if (preg_match_all('/(--[\w-]+)\s*:\s*([^;]+)/', $body, $mm, PREG_SET_ORDER)) foreach ($mm as [, $k, $v]) $tok[$k] = trim($v);
 $socle = (string)file_get_contents("$root/docs/design/redesign/maquettes/socle/tokens.css");
@@ -78,7 +79,7 @@ check('ui files: the breakpoints are the socle\'s (760 / 1279)', str_contains($c
 check('ui files: the reader is an overlay over the scrim, its page at the reading width', (bool)preg_match('/#viewer\.viewer\{[^}]*box-shadow:var\(--shadow-xl\),0 0 0 100vmax var\(--overlay\)/', $css)
     && (bool)preg_match('/\.md-visual\{[^}]*max-width:var\(--reading-w\)/', $css));
 
-// ---------- the hooks and the old markup stay ----------
+// ---------- the hooks stay; the markup has no icon of its own ----------
 $ids = ['view-library', 'lib-upload-input', 'lib-toolbar', 'lib-tree-btn', 'lib-back', 'lib-up', 'lib-crumbs', 'lib-search', 'lib-search-toggle', 'lib-q', 'lib-scope', 'lib-regex',
     'lib-prev-btn', 'lib-chips', 'lib-view-btn', 'lib-view-n', 'lib-folder-menu', 'lib-add', 'lib-selbar', 'lib-sel-clear', 'lib-sel-n', 'lib-sel-move', 'lib-sel-zip', 'lib-sel-del',
     'lib-tree', 'lib-main', 'lib-inline', 'lib-inline-input', 'lib-inline-cancel', 'lib-results', 'lib-list', 'lib-count', 'lib-stats', 'lib-prev',
@@ -88,9 +89,10 @@ $gone = array_values(array_filter($ids, fn($id) => substr_count($html, "id=\"$id
 check('ui files: every id of the library and the reader is in app.html, once', $gone === [], json_encode($gone));
 $lib = preg_match('~<section id="view-library".*?</section>~s', $html, $m) ? $m[0] : '';
 $old = [];
-foreach (['lib-tree-btn', 'lib-back', 'lib-up', 'lib-search-toggle', 'lib-prev-btn', 'lib-view-btn', 'lib-folder-menu'] as $id) if (!preg_match('~id="' . $id . '"[^>]*><svg viewBox="0 0 24 24"~', $lib)) $old[] = $id;
-check('ui files: the old toolbar keeps its own inline icons, and ＋ New (they change under the flag only)', $old === [] && substr_count($lib, '<svg viewBox="0 0 24 24"') === 11
-    && str_contains($lib, 'aria-label="Add">＋ <span>New</span>') && (bool)preg_match('~id="viewer-close"[^>]*><svg viewBox="0 0 24 24">~', $html) && !str_contains($html, 'href="#i-'), json_encode($old));
+foreach (['lib-tree-btn', 'lib-back', 'lib-up', 'lib-search-toggle', 'lib-prev-btn', 'lib-view-btn', 'lib-folder-menu'] as $id) if (!str_contains($lib, "id=\"$id\"") || preg_match('~id="' . $id . '"[^>]*>\s*<svg~', $lib)) $old[] = $id;
+check('ui files: the toolbar\'s buttons and the reader\'s Close carry no inline icon in app.html (1.88.0: app.js gives the sprite\'s), ＋ New keeps its glyph for libNext',
+    $lib !== '' && $old === [] && substr_count($lib, '<svg') === 0 && str_contains($lib, 'aria-label="Add">＋ <span>New</span>')
+    && (bool)preg_match('~id="viewer-close"[^>]*></button>~', $html) && !str_contains($html, 'href="#i-'), json_encode($old));
 foreach (['lib-row', 'lib-folder', 'c-pick', 'pick', 'c-type', 'c-size', 'c-mod', 'c-by', 'row-end', 'kebab', 'class="ico', 'lib-cols', 'tree-row', 'tree-head', 'tree-trash', 'md-editor', 'md-visual'] as $hook)
     if (!str_contains($js, $hook)) $gone[] = $hook;
 check('ui files: app.js still builds the rows, the tree and the editor with their classes', $gone === [], json_encode($gone));
@@ -102,17 +104,18 @@ $changed = [];
 foreach ($vendor as $f => $sum) if (!is_file("$pub/vendor/$f") || hash_file('sha256', "$pub/vendor/$f") !== $sum) $changed[] = $f;
 check('ui files: the vendored Milkdown (CSS, script, licence) is byte for byte the one shipped', $changed === [], json_encode($changed));
 
-// ---------- the script: under the flag only, with icons the sprite has ----------
-check('ui files: app.js restyles the library\'s icons only in the new interface', (bool)preg_match("/\nif \(uiMode\(\) === 'next'\) libNext\(\);\n/", $js) && str_contains($js, 'function libNext(')
-    && str_contains($js, "const libSvg = (name, old) => uiMode() === 'next' ? icon(name) : old;"));
-check('ui files: a file\'s badge class is one of the socle\'s five, and only under the flag', (bool)preg_match("/ft = next \? fileFt\(f\) : ''/", $js)
+// ---------- the script: always, with icons the sprite has ----------
+check('ui files: app.js gives the library its icons, always; the old drawings (libSvg) are gone', (bool)preg_match("/^libNext\(\);$/m", $js) && str_contains($js, 'function libNext(')
+    && !str_contains($js, 'libSvg') && !preg_match('/\b(PIN|CHEVRON|TRASH|DL|LINK|KEBAB)_SVG\b/', $js));
+check('ui files: a file\'s badge class is one of the socle\'s five, always', str_contains($js, 'const ft = fileFt(f);')
     && preg_match_all("/return '(pdf|doc|xls|md|img)';/", $js) === 5);
 $fn = preg_match('/function libNext\(\) \{.*?\n\}/s', $js, $m) ? $m[0] : '';
-preg_match_all("/libSvg\('([\w-]+)'/", $js, $b);
+// the library's rows, tree and reader ask icon('…') directly since 1.88.0: every name app.js asks for is checked
+preg_match_all("/\bicon\('([\w-]+)'/", $js, $b);
 preg_match_all("/icon\(sel === '#lib-add' \? '([\w-]+)' : '([\w-]+)'\)/", $js, $c);
 $names = array_unique(array_merge($b[1], $c[1], $c[2], preg_match_all("/\['[^']+', '([\w-]+)'\]/", $fn, $d) ? $d[1] : []));
 $sprite = (string)file_get_contents("$pub/icons.js");
 $none = array_values(array_filter($names, fn($n) => !preg_match('/"' . preg_quote($n, '/') . '"/', $sprite)));
-check('ui files: every icon the library asks for is in the sprite', count($names) >= 15 && $none === [], json_encode(['missing' => $none, 'n' => count($names)]));
+check('ui files: every icon the library (and the rest of app.js) asks for is in the sprite', count($names) >= 30 && $none === [], json_encode(['missing' => $none, 'n' => count($names)]));
 
 if (realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) tests_done();

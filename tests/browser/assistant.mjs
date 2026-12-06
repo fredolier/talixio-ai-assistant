@@ -1,59 +1,14 @@
-// Redesign D9 (docs/design/redesign/maquettes/pages/assistant): the Assistant space (Settings, Memory, Privacy, Usage) in
-// the new interface's preview (?ui=next). Without the flag the four pages are as they were: their key computed styles match
-// assistant-old.json, taken from the code before D9 (TALIXIO_CAPTURE_ASSISTANT=1 writes it again; never after a change).
-// Under the flag, at 1440, 1024 and 390 px, light and dark: the one navigation of two levels (a column from 1440 px, a bar
-// below), nothing sideways, text at 4.5:1, a focus ring, 40 px targets on a phone; then the actions that must still work.
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// Redesign D9 (docs/design/redesign/maquettes/pages/assistant): the Assistant space (Settings, Memory, Privacy, Usage).
+// At 1440, 1024 and 390 px, light and dark: the one navigation of two levels (a column from 1440 px, a bar below), nothing
+// sideways, text at 4.5:1, a focus ring, 40 px targets on a phone; then the actions that must still work.
+// 1.88.0 (D15b): the old pages' reference (assistant-old.json) and the interface setting went with Classic.
 import { idle } from './flows.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const PROPS = ['display', 'position', 'flexDirection', 'alignItems', 'gap', 'gridTemplateColumns', 'padding', 'margin', 'borderTop', 'borderBottom', 'borderRadius',
-  'backgroundColor', 'color', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'boxShadow', 'maxWidth', 'minHeight', 'width'];
-const OLD = {
-  'settings/essentials': ['#view-settings', '#view-settings .set-head', '#view-settings .set-head h2', '#view-settings .set-head p', '#set-search', '#set-health', '#sh-title', '#doctor-run',
-    '#view-settings .set-layout', '#set-nav', '#set-nav a.on', '#set-nav a:not(.on)', '#set-nav a .sn-t small', '#set-nav .dot', '#set-chips', '#view-settings .set-main',
-    '.set-sec[data-sec=essentials] > header h3', '.set-sec[data-sec=essentials] > header p', '.set-sec[data-sec=essentials] .set-tabs', '.set-sec[data-sec=essentials] .set-tabs .tab[aria-selected=true]',
-    '.set-sec[data-sec=essentials] .group-card', '.set-sec[data-sec=essentials] .group-card h4', '.set-sec[data-sec=essentials] .field', '.set-sec[data-sec=essentials] .field .fbody',
-    '.set-sec[data-sec=essentials] .field label', '.set-sec[data-sec=essentials] .field input', '.set-sec[data-sec=essentials] .field .help', '.set-sec[data-sec=essentials] details.adv summary'],
-  'settings/security': ['.set-sec[data-sec=security] > header h3', '.set-sec[data-sec=security] .set-card', '.set-sec[data-sec=security] .set-card h4', '#pw-form', '#pw-current',
-    '.set-sec[data-sec=security] .field.bool', '.set-sec[data-sec=security] .field.bool input'],
-  memory: ['#view-memory', '#view-memory .set-head', '#view-memory .set-head h2', '#search-q', '#mem-nav', '#mem-nav a.on', '#mem-nav a:not(.on)', '#view-memory .set-main',
-    '#view-memory .set-sec[data-sec=mind] > header h3', '#mind', '#mind .card'],
-  privacy: ['#view-privacy', '#view-privacy .page-head', '#view-privacy .page-head h2', '#view-privacy .page-head p', '#pv-level', '#view-privacy > h3', '#pv-spaces', '#pv-spaces .pv-space',
-    '#pv-pii', '#pii-letters', '.pv-server', '#pv-flows', '#pv-security', '#pv-security .pv-sec', '#pv-journal', '#pv-journal h4'],
-  activity: ['#view-activity', '#view-activity .page-head', '#view-activity .page-head h2', '#view-activity .pilot-xlink', '#budget', '#budget .meter', '#budget .meter b', '#calib',
-    '#usage', '#usage .chart', '#view-activity .split', '#by-tier th', '#by-tier td', '#memstats', '#view-activity .hb-head', '#view-activity > h3', '#incidents', '#tools'],
-};
-const sample = (page, sels) => page.evaluate(([sels, props]) => {
-  const out = {};
-  for (const s of sels) {
-    const e = [...document.querySelectorAll(s)].find(x => x.getClientRects().length) || null;
-    if (!e) { out[s] = null; continue; }
-    const c = getComputedStyle(e); out[s] = props.map(p => c[p]).join(' | ');
-  }
-  return out;
-}, [sels, PROPS]);
-const goto = async (page, base, ui, hash, w = 1280, h = 860) => {
+const goto = async (page, base, hash, w = 1280, h = 860) => {
   await page.setViewportSize({ width: w, height: h });
-  await page.goto(`${base}/?ui=${ui}&as=${w}#${hash}`); await page.waitForSelector(`#view-${hash.split('/')[0]}:not([hidden])`, { timeout: 10000 });
+  await page.goto(`${base}/?as=${w}#${hash}`); await page.waitForSelector(`#view-${hash.split('/')[0]}:not([hidden])`, { timeout: 10000 });
   await idle(page);
 };
-
-/** The old interface's four pages at 1280 and 390 px, light and dark (what assistant-old.json holds). */
-async function oldSample(page, base) {
-  const out = {};
-  for (const w of [1280, 390]) for (const [hash, sels] of Object.entries(OLD)) {
-    await goto(page, base, 'old', hash, w, w === 390 ? 844 : 860);
-    for (const theme of ['light', 'dark']) {
-      await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
-      out[`${w} ${theme} ${hash}`] = await sample(page, sels);
-    }
-    await page.evaluate(() => { delete document.documentElement.dataset.theme; });
-  }
-  return out;
-}
 
 // in the page (as in files.mjs): the contrast of each selector's first visible element on its real background
 const contrastOf = (sels) => {
@@ -117,23 +72,10 @@ const shape = v => {
 };
 
 export default async ({ page, base, check }) => {
-  // ---- without the flag: the four pages as before D9 ----
-  const fixture = join(here, 'assistant-old.json');
-  const got = await oldSample(page, base);
-  if (process.env.TALIXIO_CAPTURE_ASSISTANT === '1') { writeFileSync(fixture, JSON.stringify(got, null, 1) + '\n'); console.log('assistant: captured assistant-old.json'); }
-  const want = JSON.parse(readFileSync(fixture, 'utf8'));
-  for (const k of Object.keys(want)) {
-    const diff = Object.keys(want[k]).filter(s => (got[k] || {})[s] !== want[k][s]).map(s => `${s}: ${(got[k] || {})[s]} (was ${want[k][s]})`);
-    check(`assistant: without the flag ${k} looks as before D9`, diff.length === 0 && Object.keys(want[k]).length > 5, diff.slice(0, 4).join(' || '));
-  }
-  // 1.87.0 (D15a): Classic has its own Interface field (#ui-mode, in its Appearance card), to come back to the new one
-  check('assistant: without the flag none of D9 is drawn', await page.evaluate(() => !document.querySelector('.asst-nav, .asst-path, .asst-sec, #pv-nav, #act-nav, .asst-ui, #ui-tech')
-    && (!document.querySelector('#ui-mode') || !!document.querySelector('#appearance-card > .fields > #ui-mode'))));
-
-  // ---- under the flag: one navigation of two levels in the four pages, at 1440, 1024 and 390 px, light and dark ----
+  // ---- one navigation of two levels in the four pages, at 1440, 1024 and 390 px, light and dark ----
   for (const [w, h] of [[1440, 900], [1024, 800], [390, 844]]) for (const theme of ['light', 'dark']) for (const [v, hash] of Object.entries(PAGES)) {
     const at = `assistant ${w} ${theme} ${v}`;
-    await goto(page, base, 'next', hash, w, h);
+    await goto(page, base, hash, w, h);
     await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
     await page.waitForFunction(v => document.querySelector(`#view-${v} .asst-nav .an-sec`), v, { timeout: 5000 }).catch(() => {});
     const sh = await page.evaluate(shape, v);
@@ -161,14 +103,14 @@ export default async ({ page, base, check }) => {
   }
 
   // on a phone the current section's chip is in view, even the last one
-  await goto(page, base, 'next', 'settings/system', 390, 844);
+  await goto(page, base, 'settings/system', 390, 844);
   const chip = await page.evaluate(() => { const r = document.querySelector('#set-nav .an-secs')?.getBoundingClientRect(), c = document.querySelector('#set-nav .an-sec.on')?.getBoundingClientRect();
     return r && c ? { in: c.left >= r.left - 1 && c.right <= r.right + 1, l: Math.round(c.left), r: Math.round(c.right) } : null; });
   check('assistant 390 settings/system: the current section\'s chip is brought into view', !!chip?.in, JSON.stringify(chip));
 
-  // ---- the actions still work under the flag (1280 px, as the flows run) ----
+  // ---- the actions still work (1280 px, as the flows run) ----
   const at = 'assistant next';
-  await goto(page, base, 'next', 'settings/essentials', 1280, 860);
+  await goto(page, base, 'settings/essentials', 1280, 860);
   await page.click('#set-nav .an-sec[data-a=channels]'); await idle(page);
   check(`${at}: a Settings entry opens its section and the address follows`, await page.isVisible('.set-sec[data-sec=channels]') && !await page.isVisible('.set-sec[data-sec=essentials]')
     && page.url().endsWith('#settings/channels') && (await page.getAttribute('#set-nav .an-sec[data-a=channels]', 'aria-current')) === 'page');
@@ -178,7 +120,7 @@ export default async ({ page, base, check }) => {
   const learn = await page.evaluate(() => [document.querySelector('#set-nav .an-page.on')?.dataset.page, document.querySelector('#set-nav .an-sec.on')?.dataset.a,
     document.querySelector('.rail a[data-view].active')?.dataset.view].join());
   check(`${at}: Memory › Learning opens the Learning settings, the navigation and the rail still on Memory`, await page.isVisible('.set-sec[data-sec=learning]') && learn === 'memory,learning,memory', learn);
-  await goto(page, base, 'next', 'privacy', 1280, 860);
+  await goto(page, base, 'privacy', 1280, 860);
   await page.click('#pv-nav .an-sec[data-a=journal]'); await page.waitForTimeout(300);
   const jr = await page.evaluate(() => ({ top: Math.round(document.querySelector('#asec-privacy-journal').getBoundingClientRect().top), head: Math.round(document.querySelector('#view-privacy > .page-head').getBoundingClientRect().bottom),
     on: document.querySelector('#pv-nav .an-sec.on')?.dataset.a, hash: location.hash, end: (v => v.scrollTop + v.clientHeight >= v.scrollHeight - 2)(document.querySelector('#view-privacy')) }));
@@ -191,7 +133,7 @@ export default async ({ page, base, check }) => {
   await page.click('#pv-nav .an-sec[data-a=signin]'); await page.waitForSelector('#view-settings:not([hidden])'); await idle(page);
   check(`${at}: Privacy › Sign-in and permissions opens Settings › Security, the navigation on Privacy`,
     await page.isVisible('.set-sec[data-sec=security]') && (await page.evaluate(() => document.querySelector('#set-nav .an-page.on')?.dataset.page)) === 'privacy');
-  await goto(page, base, 'next', 'activity', 1280, 860);
+  await goto(page, base, 'activity', 1280, 860);
   check(`${at}: every block of Usage is still there, each in its section`,
     await page.evaluate(() => ['budget', 'usage', 'incidents', 'tools'].every(id => document.getElementById(id)?.closest('.asst-sec'))));
   check(`${at}: the periodic checks are not in Usage any more but in Automations (D11), and Usage's navigation does not offer them`,
@@ -199,10 +141,10 @@ export default async ({ page, base, check }) => {
       && !document.querySelector('#act-nav [data-a=checks]')));
   await page.click('#asst-budget'); await page.waitForSelector('#view-settings:not([hidden])'); await idle(page);
   check(`${at}: Usage › Change the limits opens the Budget tab of Settings › Model`, await page.isVisible('#mb-tabs .mb-tab[data-mtab=budget].on') && page.url().includes('#settings/'));
-  // Settings › Essentials › Appearance: the technical details, then the classic interface and back
-  await goto(page, base, 'next', 'settings/essentials', 1280, 860);
+  // Settings › Essentials › Appearance: the technical details (1.88.0: no interface to choose any more)
+  await goto(page, base, 'settings/essentials', 1280, 860);
   await page.click('.set-sec[data-sec="essentials"] .set-tabs .tab:has-text("Appearance")');
-  check(`${at}: Appearance offers the interface and the technical details`, await page.isVisible('#ui-mode') && await page.isVisible('#ui-tech') && (await page.inputValue('#ui-mode')) === 'next');
+  check(`${at}: Appearance offers the technical details, and no interface to choose`, await page.isVisible('#ui-tech') && !await page.$('#ui-mode'));
   await page.check('#ui-tech');
   check(`${at}: Show technical details turns html.show-tech on`, await page.evaluate(() => document.documentElement.classList.contains('show-tech')));
   await page.reload(); await page.waitForSelector('#view-settings:not([hidden])'); await idle(page);
@@ -210,16 +152,5 @@ export default async ({ page, base, check }) => {
   await page.click('.set-sec[data-sec="essentials"] .set-tabs .tab:has-text("Appearance")');
   await page.uncheck('#ui-tech');
   check(`${at}: and turned off`, await page.evaluate(() => !document.documentElement.classList.contains('show-tech')));
-  await Promise.all([page.waitForNavigation(), page.selectOption('#ui-mode', 'old')]); await page.waitForSelector('#shell:not([hidden])'); await idle(page);
-  check(`${at}: choosing Classic reloads in the old interface, on the same page`,
-    await page.evaluate(() => !document.documentElement.classList.contains('ui-next') && location.hash === '#settings/essentials'));
-  // 1.87.0 (D15a): Classic has the same setting, to come back without typing ?ui=next
-  await page.click('.set-sec[data-sec="essentials"] .set-tabs .tab:has-text("Appearance")').catch(() => {});
-  check(`${at}: Classic's Appearance offers the interface too, on Classic`, await page.isVisible('#appearance-card #ui-mode') && (await page.inputValue('#ui-mode')) === 'old');
-  await Promise.all([page.waitForNavigation(), page.selectOption('#ui-mode', 'next')]); await page.waitForSelector('#shell:not([hidden])'); await idle(page);
-  check(`${at}: choosing New there reloads in the new interface, on the same page`,
-    await page.evaluate(() => document.documentElement.classList.contains('ui-next') && location.hash === '#settings/essentials' && !!document.querySelector('#ui-mode')));
-  await page.goto(`${base}/?ui=next#settings/essentials`); await page.waitForSelector('#shell:not([hidden])'); await idle(page);
-  check(`${at}: and ?ui=next brings the new one back`, await page.evaluate(() => document.documentElement.classList.contains('ui-next') && !!document.querySelector('#ui-mode')));
-  await page.goto(`${base}/?ui=old#chat`); await page.waitForSelector('#shell:not([hidden])'); await idle(page); // the next suites start from the old interface
+  await page.goto(`${base}/#chat`); await page.waitForSelector('#shell:not([hidden])'); await idle(page);
 };

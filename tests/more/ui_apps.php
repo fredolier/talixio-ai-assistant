@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 // Redesign D13 (docs/design/redesign/maquettes/pages/fichiers/apps.html): the Apps view (#view-apps), the sign-in screen
-// (#login) and the assistant's mark beside an answer, in the new interface, behind the ui-next flag. Its CSS is one section
-// of app.css where every selector needs .ui-next and the view, and every size is a token; the old interface keeps its markup,
-// the hooks app.js and the tests use stay, the PWA's icons are the socle's « T. » and the manifest is untouched, and a card
+// (#login) and the assistant's mark beside an answer. Its CSS is one section of app.css where every selector needs the view,
+// and every size is a token; the hooks app.js and the tests use stay (1.88.0, D15b: one interface, no .ui-next, the old
+// cards and the old sign-in mark gone), the PWA's icons are the socle's « T. » and the manifest is untouched, and a card
 // says what an app reads by host or folder, never a full address. The browser side is in tests/browser/apps.mjs.
 require_once __DIR__ . '/../helpers.php';
 
@@ -12,11 +12,11 @@ $pub = "$root/web/public";
 $raw = (string)file_get_contents("$pub/app.css");
 $html = (string)file_get_contents("$pub/app.html");
 $js = (string)file_get_contents("$pub/app.js");
-$head = '/* === ui-next: apps and login (D13) === */';
+$head = '/* === section: apps and login (D13) === */';
 
 // ---------- the section ----------
 $at = strpos($raw, $head);
-$d8 = strpos($raw, '/* === ui-next: files (D8) === */');
+$d8 = strpos($raw, '/* === section: files (D8) === */');
 check('ui apps: app.css has the apps and login section, once, after the files (D8)', $at !== false && substr_count($raw, $head) === 1 && $d8 !== false && $at > $d8);
 $sec = $at === false ? '' : substr($raw, $at + strlen($head));
 if (preg_match('~\n/\* ={3}~', $sec, $m, PREG_OFFSET_CAPTURE)) $sec = substr($sec, 0, $m[0][1]);
@@ -40,23 +40,23 @@ $walk($css);
 $bad = [];
 foreach ($rules as [$s]) foreach (preg_split('/,(?![^(]*\))/', $s) as $part) {
     $part = trim($part);
-    if ($part === ':root.ui-next') continue;
+    if ($part === ':root') continue;
     // the Apps view, the sign-in screen, or the assistant's mark inside the chat view: nothing else
-    if (!str_contains($part, '.ui-next') || !preg_match('/#view-apps\b|#login\b|\.chat-view\b.*\.msg-logo\b/', $part)) $bad[] = $part;
+    if (str_contains($part, 'ui-next') || !preg_match('/#view-apps\b|#login\b|\.chat-view\b.*\.msg-logo\b/', $part)) $bad[] = $part;
 }
 check('ui apps: the section has rules', count($rules) > 40, (string)count($rules));
-check('ui apps: every selector needs .ui-next and the Apps view (#view-apps), the sign-in (#login) or the chat\'s .msg-logo', $bad === [], json_encode(array_slice($bad, 0, 6)));
+check('ui apps: every selector needs the Apps view (#view-apps), the sign-in (#login) or the chat\'s .msg-logo, none names ui-next', $bad === [], json_encode(array_slice($bad, 0, 6)));
 
 // ---------- on tokens only ----------
 $off = [];
 $term = '(var\(--sp-(\d+|half)\)|0|[12]px|auto|calc\([^;]*?var\(--[\w-]+\)[^;]*?\)|env\([^)]*\))';
 foreach ($rules as [$sel, $body]) {
-    $token = trim($sel) === ':root.ui-next';
+    $token = trim($sel) === ':root';
     foreach (explode(';', $body) as $d) {
         if (!preg_match('/^\s*([\w-]+)\s*:\s*(.+?)\s*$/s', $d, $kv)) continue;
         [, $prop, $val] = $kv;
         if ($token) { if (!str_starts_with($prop, '--')) $off[] = "$sel { $prop }"; continue; }
-        if (str_starts_with($prop, '--')) { $off[] = "$sel: token $prop outside :root.ui-next"; continue; }
+        if (str_starts_with($prop, '--')) { $off[] = "$sel: token $prop outside :root"; continue; }
         $v = preg_replace('/var\(--[\w-]+\)/', 'V', preg_replace('/\s*!important$/', '', $val));
         $wrong = preg_match('/#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|oklch|lab)\(/i', $v) || preg_match('/(?<![\w-])(white|black|red|green|blue|gray|grey|silver|orange|yellow|purple|pink|teal|navy)(?![\w-])/i', $v)
             || preg_match('/(?<![\w.-])(?:[3-9]|\d{2,})(?:\.\d+)?px\b|\d*\.?\d+rem\b|\d+m?s\b/', $v);
@@ -68,7 +68,7 @@ foreach ($rules as [$sel, $body]) {
     }
 }
 check('ui apps: no colour, size or duration written out: font sizes, radii, gaps and spacing from the scale', $off === [], json_encode(array_slice($off, 0, 8)));
-preg_match_all('/:root\.ui-next\s*\{([^}]*)\}/', $css, $tk);
+preg_match_all('/(?<![\w-]):root\s*\{([^}]*)\}/', $css, $tk);
 $tok = [];
 foreach ($tk[1] as $body) if (preg_match_all('/(--[\w-]+)\s*:\s*([^;]+)/', $body, $mm, PREG_SET_ORDER)) foreach ($mm as [, $k, $v]) $tok[$k] = trim($v);
 check('ui apps: the section has its own tokens (the app tile, the card\'s width, the sign-in card, the answer\'s mark)', isset($tok['--app-tile'], $tok['--app-card-min'], $tok['--w-login'], $tok['--logo-avatar']), json_encode($tok));
@@ -79,20 +79,20 @@ check('ui apps: and none of them is the scale (--fs, --sp, --r, --h-btn, --lh) o
 check('ui apps: the breakpoints are the socle\'s (760), and the mark beside an answer shows from 1024', str_contains($css, '(max-width:760px)') && str_contains($css, '(min-width:1024px)'));
 check('ui apps: an open app fills the view: no frame border or radius, the frame grows', (bool)preg_match('/#view-apps\.app-wide \.app-frame\{[^}]*flex:1[^}]*border:0[^}]*border-radius:0/', $css));
 
-// ---------- the hooks and the old markup stay ----------
+// ---------- the hooks stay ----------
 $ids = ['login', 'login-form', 'password', 'code-row', 'login-code', 'login-error', 'view-apps', 'apps-list', 'app-open'];
 $gone = array_values(array_filter($ids, fn($id) => substr_count($html, "id=\"$id\"") !== 1));
 check('ui apps: every id of the sign-in and the Apps view is in app.html, once', $gone === [], json_encode($gone));
-check('ui apps: the old sign-in keeps its drawn mark (the logo goes in under the flag only)', str_contains($html, '<div class="mark" aria-hidden="true"></div>') && !str_contains($html, 'logo-mark'));
+check('ui apps: the sign-in\'s mark is an empty box in app.html: loginNext puts the logo in (the page itself names no sprite icon)', str_contains($html, '<div class="mark" aria-hidden="true"></div>') && !str_contains($html, 'logo-mark'));
 foreach (['id="apps-ask"', 'id="apps-import"', 'id="app-share"', 'id="app-to-store"', 'id="app-edit"', 'id="app-del"', 'id="app-approve"', 'id="app-share-box"',
-    'class="app-card card"', 'class="app-icon"', "'store-box'", 'store-item', 'data-ex=', 'data-store-install', 'class="row wrap app-bar"', 'class="app-frame"', '← Apps'] as $hook)
+    'class="app-card card', "'store-box'", 'store-item', 'data-ex=', 'data-store-install', 'class="app-bar"', 'class="app-frame"', 'app-back" href="#apps"'] as $hook)
     if (!str_contains($js, $hook)) $gone[] = $hook;
-check('ui apps: app.js still builds the old cards, examples, bar, buttons and frame with their ids and classes', $gone === [], json_encode($gone));
+check('ui apps: app.js still builds the cards, examples, bar, buttons and frame with their ids and classes', $gone === [], json_encode($gone));
 
-// ---------- the script: under the flag only, with icons the sprite has ----------
-check('ui apps: the Apps view and the sign-in change only in the new interface', (bool)preg_match("/\nif \(uiMode\(\) === 'next'\) appsNext\(\);\n/", $js) && (bool)preg_match("/\nif \(uiMode\(\) === 'next'\) loginNext\(\);\n/", $js)
-    && str_contains($js, 'function appsNext(') && str_contains($js, 'function loginNext(') && str_contains($js, "const next = uiMode() === 'next';"));
-check('ui apps: the assistant\'s mark is added to an answer only under the flag', (bool)preg_match("/m\.role === 'assistant' && uiMode\(\) === 'next' \? '<svg class=\"logo msg-logo\" aria-hidden=\"true\"><use href=\"#logo-mark\"\/><\/svg>'/", $js));
+// ---------- the script: always, with icons the sprite has ----------
+check('ui apps: the Apps view and the sign-in are set up always, at start', (bool)preg_match("/^loginNext\(\);\nappsNext\(\);$/m", $js)
+    && str_contains($js, 'function appsNext(') && str_contains($js, 'function loginNext(') && !str_contains($js, "uiMode()"));
+check('ui apps: the assistant\'s mark is added to every answer', (bool)preg_match("/m\.role === 'assistant' \? '<svg class=\"logo msg-logo\" aria-hidden=\"true\"><use href=\"#logo-mark\"\/><\/svg>'/", $js));
 check('ui apps: the store is shown once even when the list loads twice', str_contains($js, "box.querySelector('.store-box')?.remove();"));
 $fn = preg_match('/const APP_ICONS = .*?\n\n/s', $js, $m) ? $m[0] : '';
 preg_match_all("/'([a-z][\w-]+)'/", $fn, $a);

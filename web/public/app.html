@@ -49,16 +49,16 @@
       </button>
       <div id="rail-space-menu" class="space-menu" role="menu" hidden></div>
     </div>
-    <a href="#chat" data-view="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg><span>Chat</span></a>
-    <a href="#board" data-view="board"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/><path d="M5.5 8h1.5M11 8h2M17 8h1.5M11 12h2"/></svg><span>Tasks</span></a>
-    <a href="#library" data-view="library"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Files</span></a>
-    <a href="#apps" data-view="apps" class="secondary"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><path d="M16.75 13.5v6.5M13.5 16.75H20"/></svg><span>Apps</span></a>
-    <a href="#notifications" data-view="notifications"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span>Notifications</span><b id="notif-count" class="rail-badge" hidden></b></a>
-    <a href="#mail" data-view="mail" class="secondary"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Mail</span></a>
-    <a href="#people" data-view="people" class="secondary"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg><span>People</span></a>
-    <a href="#pilotage" data-view="pilotage"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12l5-3"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg><span>Pilotage</span><span class="badge rail-badge" id="pilot-rail-badge" hidden></span></a>
+    <a href="#chat" data-view="chat"><span>Chat</span></a>
+    <a href="#board" data-view="board"><span>Tasks</span></a>
+    <a href="#library" data-view="library"><span>Files</span></a>
+    <a href="#apps" data-view="apps" class="secondary"><span>Apps</span></a>
+    <a href="#notifications" data-view="notifications"><span>Notifications</span><b id="notif-count" class="rail-badge" hidden></b></a>
+    <a href="#mail" data-view="mail" class="secondary"><span>Mail</span></a>
+    <a href="#people" data-view="people" class="secondary"><span>People</span></a>
+    <a href="#pilotage" data-view="pilotage"><span>Pilotage</span><span class="badge rail-badge" id="pilot-rail-badge" hidden></span></a>
     <div class="more-wrap">
-      <button id="more-btn" class="more" type="button" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span>More</span></button>
+      <button id="more-btn" class="more" type="button" aria-haspopup="menu" aria-expanded="false"><span>More</span></button>
       <div id="more-sheet" class="space-menu more-menu" role="menu" aria-label="More" hidden>
         <div id="more-assistants" class="more-assistants only-mobile" hidden></div>
         <a href="#tasks" data-view="tasks">Automations</a>
@@ -104,8 +104,8 @@
         <div class="topbar-actions">
           <button id="privacy-badge" class="privacy-badge" type="button" title="Confidentiality of this space"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg><span></span></button>
           <a id="notify-btn" class="btn btn-quiet small" href="#settings" hidden>Turn on notifications</a>
-          <button id="capture-btn" class="btn btn-quiet icon" type="button" aria-label="Quick capture" title="Quick capture: a task or a note"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-          <button id="chat-search-btn" class="btn btn-quiet icon" type="button" aria-label="Find in the conversation" title="Find in the conversation"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button>
+          <button id="capture-btn" class="btn btn-quiet icon" type="button" aria-label="Quick capture" title="Quick capture: a task or a note"></button>
+          <button id="chat-search-btn" class="btn btn-quiet icon" type="button" aria-label="Find in the conversation" title="Find in the conversation"></button>
         </div>
       </header>
       <div id="chat-search" class="chat-search" hidden>
@@ -136,11 +136,11 @@
         <div id="pending-files" class="pending" hidden></div>
         <div class="composer-row">
           <input id="file-input" type="file" multiple hidden accept="image/*,application/pdf,audio/*,video/mp4,text/*,.md,.csv,.json,.eml,.docx,.xlsx,.pptx,.odt,.ods,.odp">
-          <button id="attach" class="btn btn-quiet icon" type="button" aria-label="Attach a file" title="Attach photos, PDFs, audio"><svg viewBox="0 0 24 24"><path d="M21 12l-8.5 8.5a5 5 0 0 1-7-7L14 5a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 8"/></svg></button>
-          <button id="mic" class="btn btn-quiet icon" type="button" aria-label="Record a voice note or a meeting" title="Record a voice note or a meeting"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+          <button id="attach" class="btn btn-quiet icon" type="button" aria-label="Attach a file" title="Attach photos, PDFs, audio"></button>
+          <button id="mic" class="btn btn-quiet icon" type="button" aria-label="Record a voice note or a meeting" title="Record a voice note or a meeting"></button>
           <button class="btn btn-quiet icon dictate-btn" type="button" data-dictate-for="input" aria-label="Dictate" title="Dictate: speak and I type it here">🎙️</button>
           <textarea id="input" class="no-i18n" rows="1" placeholder="Message Talixio…" aria-label="Message"></textarea>
-          <button id="send" class="btn btn-primary icon" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-6z"/></svg></button>
+          <button id="send" class="btn btn-primary icon" type="submit" aria-label="Send"></button>
         </div>
       </form>
     </section>
@@ -295,29 +295,29 @@
       <input id="lib-upload-input" type="file" multiple hidden>
       <div class="lib-toolbar" id="lib-toolbar">
         <div class="lib-navbtns">
-          <button id="lib-tree-btn" class="btn btn-quiet icon" type="button" aria-pressed="true" aria-label="Folder tree" title="Folder tree"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></svg></button>
-          <button id="lib-back" class="btn btn-quiet icon" type="button" aria-label="Back" title="Back (Alt+←)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-          <button id="lib-up" class="btn btn-quiet icon" type="button" aria-label="Up one folder" title="Up one folder (Alt+↑)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+          <button id="lib-tree-btn" class="btn btn-quiet icon" type="button" aria-pressed="true" aria-label="Folder tree" title="Folder tree"></button>
+          <button id="lib-back" class="btn btn-quiet icon" type="button" aria-label="Back" title="Back (Alt+←)" disabled></button>
+          <button id="lib-up" class="btn btn-quiet icon" type="button" aria-label="Up one folder" title="Up one folder (Alt+↑)" disabled></button>
         </div>
         <ol id="lib-crumbs" class="crumbs" aria-label="Current folder"></ol>
         <form id="lib-search" class="search" role="search">
-          <button id="lib-search-toggle" class="btn btn-quiet icon lib-search-toggle" type="button" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg></button>
+          <button id="lib-search-toggle" class="btn btn-quiet icon lib-search-toggle" type="button" aria-label="Search" title="Search"></button>
           <input id="lib-q" type="search" placeholder="Search your library…" aria-label="Search the library">
-          <button class="btn icon lib-search-go" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg></button>
+          <button class="btn icon lib-search-go" type="submit" aria-label="Search"></button>
           <div class="search-opts">
             <label class="scope"><input id="lib-scope" type="checkbox"> <span id="lib-scope-label">this folder only</span></label>
             <label class="scope" title="Match file and folder names with a regular expression"><input id="lib-regex" type="checkbox"> <span>Regex</span></label>
           </div>
         </form>
         <div class="lib-views" role="group" aria-label="Layout">
-          <button type="button" data-view="details" aria-label="Details" title="Details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
-          <button type="button" data-view="list" aria-label="Compact list" title="Compact list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h12M8 9.5h12M8 14h12M8 18.5h12M4 5h.01M4 9.5h.01M4 14h.01M4 18.5h.01"/></svg></button>
-          <button type="button" data-view="tiles" aria-label="Tiles" title="Tiles"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
+          <button type="button" data-view="details" aria-label="Details" title="Details"></button>
+          <button type="button" data-view="list" aria-label="Compact list" title="Compact list"></button>
+          <button type="button" data-view="tiles" aria-label="Tiles" title="Tiles"></button>
         </div>
-        <button id="lib-prev-btn" class="btn btn-quiet icon lib-prev-btn" type="button" aria-pressed="false" aria-label="Preview pane" title="Preview pane"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15"/></svg></button>
+        <button id="lib-prev-btn" class="btn btn-quiet icon lib-prev-btn" type="button" aria-pressed="false" aria-label="Preview pane" title="Preview pane"></button>
         <span id="lib-chips" class="lib-chips"></span>
-        <button id="lib-view-btn" class="btn lib-view-btn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Sort, group and filter the list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="lbl">View</span><b id="lib-view-n" hidden></b></button>
-        <button id="lib-folder-menu" class="btn btn-quiet icon" type="button" aria-haspopup="menu" aria-label="This folder" title="This folder"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
+        <button id="lib-view-btn" class="btn lib-view-btn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Sort, group and filter the list"><span class="lbl">View</span><b id="lib-view-n" hidden></b></button>
+        <button id="lib-folder-menu" class="btn btn-quiet icon" type="button" aria-haspopup="menu" aria-label="This folder" title="This folder"></button>
         <button id="lib-add" class="btn btn-primary lib-add" type="button" aria-haspopup="menu" aria-label="Add">＋ <span>New</span></button>
       </div>
       <div class="lib-toolbar lib-selbar" id="lib-selbar" hidden>
@@ -1103,7 +1103,7 @@
 <aside id="viewer" class="viewer" hidden aria-labelledby="viewer-name">
   <header class="viewer-head">
     <div class="viewer-title"><h3 id="viewer-name"></h3><p id="viewer-path" class="muted small"></p></div>
-    <button id="viewer-close" class="btn btn-quiet icon" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button id="viewer-close" class="btn btn-quiet icon" type="button" aria-label="Close"></button>
   </header>
   <div class="viewer-actions">
     <button id="viewer-ask" class="btn btn-primary small" type="button">Ask about this</button>

@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-// 1.73.0 (redesign D1, docs/design/redesign/tech-components.md §4-6): the new interface's foundations, behind a flag.
-// ?ui=next sets <html class="ui-next">; its tokens (shadcn's names, the socle's values) apply only under that class, in
-// light, dark and per-space tint; the scale stays app.css's own (1.74.0: but for the socle's type steps, ui_components.php); Geist, the icons and ui.js are served by our server,
-// under the paths the page asks for, and the installed app caches them. The browser side is in tests/browser/design.mjs.
+// 1.73.0 (redesign D1, docs/design/redesign/tech-components.md §4-6): the interface's foundations. 1.88.0 (D15b): there is
+// one interface, no flag: the tokens (shadcn's names, the socle's values) sit in :root, in light, dark and per-space tint,
+// and feed the older names; the scale is set once there; Geist, the icons and ui.js are served by our server, under the
+// paths the page asks for, always loaded, and the installed app caches them. The browser side is in tests/browser/design.mjs.
 require_once __DIR__ . '/../helpers.php';
 use Talixio\Web;
 
@@ -27,54 +27,61 @@ $darkMedia = function (string $src, string $sel) use ($block): array { // the sa
 };
 
 // ---------- the tokens ----------
-$light = $block($css, ':root.ui-next');
-$dark = $block($css, ':root.ui-next[data-theme=dark]');
-$sys = $darkMedia($css, ':root.ui-next:not([data-theme=light])');
+$light = $block($css, ':root');
+$dark = $block($css, ':root[data-theme=dark]');
+$sys = $darkMedia($css, ':root:not([data-theme=light])');
 $names = ['--background', '--foreground', '--card', '--card-foreground', '--popover', '--popover-foreground', '--primary', '--primary-foreground',
     '--primary-hover', '--secondary', '--secondary-foreground', '--sc-muted', '--muted-foreground', '--sc-accent', '--accent-foreground', '--border',
     '--input', '--ring', '--brand', '--brand-foreground', '--brand-soft', '--destructive', '--destructive-foreground', '--success', '--warning'];
 $missing = array_values(array_diff($names, array_keys($light)));
-check('ui next: the shadcn tokens are defined under :root.ui-next', $missing === [], json_encode($missing));
+check('ui next: the shadcn tokens are defined in :root', $missing === [], json_encode($missing));
 $dmissing = array_values(array_filter($names, fn($n) => !isset($dark[$n]) && !preg_match('/^var\(/', $light[$n] ?? '')));
 check('ui next: and every colour of them again for the dark theme (data-theme=dark)', $light !== [] && $dmissing === [], json_encode($dmissing));
 check('ui next: the system dark theme has the same values as data-theme=dark', $dark !== [] && $sys == $dark, json_encode(array_diff_assoc($dark, $sys) + array_diff_assoc($sys, $dark)));
 // the socle's values, the five owner decisions included: a teal primary, inputs at 3:1 (--input), the logo tile
 $sl = $block($socle, ':root,.light,[data-theme="light"]');
 $sd = $block($socle, '.dark,[data-theme="dark"]');
+// the socle's --muted and --accent are --sc-muted and --sc-accent here: the older --muted and --accent (a text grey, the
+// brand) still feed the rules written before the redesign (renaming them is left from D15, docs/ROADMAP.md)
+$alias = ['--muted' => '--sc-muted', '--accent' => '--sc-accent'];
 $diff = [];
-foreach ($light as $k => $v) if (isset($sl[$k]) && strcasecmp($sl[$k], $v)) $diff[] = "light $k: $v, socle {$sl[$k]}";
-foreach ($dark as $k => $v) if (isset($sd[$k]) && strcasecmp($sd[$k], $v)) $diff[] = "dark $k: $v, socle {$sd[$k]}";
+foreach ($sl as $k => $sv) { $ak = $alias[$k] ?? $k; if (isset($light[$ak]) && strcasecmp($sv, $light[$ak])) $diff[] = "light $ak: {$light[$ak]}, socle $k $sv"; }
+foreach ($sd as $k => $sv) { $ak = $alias[$k] ?? $k; if (isset($dark[$ak]) && strcasecmp($sv, $dark[$ak])) $diff[] = "dark $ak: {$dark[$ak]}, socle $k $sv"; }
 check('ui next: the values are the socle\'s (docs/design/redesign/maquettes/socle/tokens.css)', count($light) > 20 && count($sl) > 20 && count($sd) > 20 && $diff === [], json_encode(array_slice($diff, 0, 6)));
 check('ui next: the owner\'s choices: a teal primary button and control borders at 3:1 (--input)', ($light['--primary'] ?? '') === 'var(--brand)'
     && ($light['--brand'] ?? '') === '#0f766e' && ($light['--input'] ?? '') === '#85858d' && ($dark['--input'] ?? '') === '#6b6b74');
-// the space colour: the brand follows it, lightened in dark (as --accent does in the old interface)
-$tint = $block($css, ':root.ui-next.tinted');
-$tintDark = $block($css, ':root.ui-next.tinted[data-theme=dark]');
-$tintSys = $darkMedia($css, ':root.ui-next.tinted:not([data-theme=light])');
+// the space colour: the brand follows it, lightened in dark
+$tint = $block($css, ':root.tinted');
+$tintDark = $block($css, ':root.tinted[data-theme=dark]');
+$tintSys = $darkMedia($css, ':root.tinted:not([data-theme=light])');
 check('ui next: a space colour (--tint) becomes the brand, in light and both darks', str_contains($tint['--brand'] ?? '', 'var(--tint)')
     && str_contains($tintDark['--brand'] ?? '', 'var(--tint)') && $tintSys == $tintDark && array_keys($tint) == array_keys($tintDark), json_encode([$tint, $tintDark]));
-// the old tokens are fed from the new ones under the flag, so today's pages sit on the new palette until they are restyled
-$feed = $block($css, ':root.ui-next.ui-next');
-check('ui next: the old tokens follow the new ones under the flag', ($feed['--bg'] ?? '') === 'var(--background)' && ($feed['--accent'] ?? '') === 'var(--brand)'
-    && ($feed['--muted'] ?? '') === 'var(--muted-foreground)' && ($feed['--sans'] ?? '') === 'var(--font-sans)', json_encode($feed));
+// the older names are fed from the new ones, so the rules written before the redesign read the same palette, in both themes
+$feed = $light;
+check('ui next: the older tokens follow the new ones', ($feed['--bg'] ?? '') === 'var(--background)' && ($feed['--accent'] ?? '') === 'var(--brand)'
+    && ($feed['--muted'] ?? '') === 'var(--muted-foreground)' && ($feed['--sans'] ?? '') === 'var(--font-sans)' && ($feed['--ink'] ?? '') === 'var(--foreground)',
+    json_encode(array_intersect_key($feed, array_flip(['--bg', '--accent', '--muted', '--sans', '--ink']))));
+$old = ['--bg', '--surface', '--sunk', '--ink', '--muted', '--line', '--accent', '--accent-ink', '--accent-soft', '--warn', '--danger', '--sans', '--serif', '--mono'];
+$redef = array_values(array_intersect($old, array_keys($dark + $sys + $tint + $tintDark)));
+check('ui next: no dark or tint block sets an older name itself (they follow the new ones)', $redef === [], json_encode($redef));
 
 // ---------- the scale ----------
-// 1.73.0 kept app.css's scale under the flag. 1.74.0 (D2), a decision: the owner validated the socle, so under the flag the
-// type steps are the socle's (--fs-1…7, checked in ui_components.php and assess_f.php), set once in :root.ui-next; spacing,
-// radii and button heights are never redefined under .ui-next, and no other rule there touches the type scale.
-preg_match_all('/([^{}]*\.ui-next[^{}]*)\{([^{}]*)\}/', $css, $rules, PREG_SET_ORDER);
-$scale = [];
+// 1.74.0 (D2), a decision: the owner validated the socle, so the type steps are the socle's (--fs-1…7, checked in
+// ui_components.php and assess_f.php). 1.88.0 (D15b): the scale (--fs, --sp, --r, --h-btn) is set in :root and nowhere else.
+preg_match_all('/([^{}]*)\{([^{}]*)\}/', $css, $rules, PREG_SET_ORDER);
+$scale = []; $where = [];
 foreach ($rules as [, $sel, $body]) if (preg_match_all('/(--(?:fs|sp|r|r-sm|r-pill|h-btn|h-btn-sm|radius)(?:-\d+|-half)?)\s*:/', $body, $mm)) {
-    // the socle's steps the app does not have (--sp-half, --sp-8…16) are added there too; the shared --sp-1…6 are not
-    $ok = trim($sel) === ':root.ui-next' ? array_filter($mm[1], fn($t) => !preg_match('/^--(fs-[1-7]|sp-(half|8|10|12|16))$/', $t)) : $mm[1];
-    if ($ok) $scale[] = trim($sel) . ' ' . implode(',', $ok);
+    if (trim($sel) !== ':root') $scale[] = trim($sel) . ' ' . implode(',', $mm[1]);
+    foreach ($mm[1] as $t) $where[$t] = ($where[$t] ?? 0) + 1;
 }
-check('ui next: under .ui-next only :root.ui-next sets the type scale (--fs-1…7); --sp, --r, --h-btn are never redefined', $rules !== [] && $scale === [], json_encode($scale));
-// outside .ui-next, nothing names Geist: without the flag the old interface keeps its fonts
+$twice = array_keys(array_filter($where, fn($n) => $n > 1));
+check('ui next: only :root sets the scale (--fs-1…7, --sp, --r, --h-btn), each step once', isset($where['--fs-7'], $where['--sp-6'], $where['--h-btn']) && $scale === [] && $twice === [],
+    json_encode([$scale, $twice]));
+// Geist is named in its @font-face and in the font tokens, nowhere else: every rule reads it through var(--font-sans)
 preg_match_all('/([^{}]*)\{([^{}]*Geist[^{}]*)\}/', $css, $g, PREG_SET_ORDER);
 $leak = [];
-foreach ($g as [, $sel, $body]) if (!str_contains($sel, '.ui-next') && !str_contains($sel, '@font-face')) $leak[] = trim($sel);
-check('ui next: Geist is named only in its @font-face and under .ui-next', $g !== [] && $leak === [], json_encode($leak));
+foreach ($g as [, $sel, $body]) if (trim($sel) !== ':root' && !str_contains($sel, '@font-face')) $leak[] = trim($sel);
+check('ui next: Geist is named only in its @font-face and in the font tokens of :root', $g !== [] && $leak === [] && str_contains($light['--font-sans'] ?? '', 'Geist'), json_encode($leak));
 // the font files, from where app.css is served (v/<version>/app.css)
 preg_match_all('/@font-face\s*\{[^}]*\}/', $css, $ff);
 $urls = [];
@@ -82,15 +89,19 @@ foreach ($ff[0] as $f) if (preg_match_all('/url\("?([^")]+)"?\)/', $f, $u)) $url
 $bad = array_values(array_filter(array_unique($urls), fn($u) => !str_starts_with($u, '../../vendor/') || !is_file($pub . '/' . substr($u, 6))));
 check('ui next: the @font-face files exist, addressed from v/<version>/app.css', count(array_unique($urls)) === 2 && $bad === [], json_encode($bad ?: $urls));
 
-// ---------- the flag, at the top of app.js ----------
+// ---------- one interface, at the top of app.js ----------
 $lines = explode("\n", $js);
 $at = fn(string $needle) => ($i = array_search(true, array_map(fn($l) => str_contains($l, $needle), $lines), true)) === false ? 99999 : $i + 1;
-check('ui next: app.js reads ?ui= at its top, after LSK, before anything else runs', $at("const LSK") < $at("get('ui')") && $at("get('ui')") < 20
-    && $at("classList.add('ui-next')") < 30 && str_contains($js, "LSK + 'talixio.ui'"), $at("get('ui')") . ' ' . $at("classList.add('ui-next')"));
-check('ui next: app.js loads icons.js and ui.js only under the flag, and has icon() and uiMode()', (bool)preg_match("/if \(UI_NEXT\)[^\n]*\n?[^\n]*\['icons\.js', 'ui\.js'\]/", $js)
-    && str_contains($js, 'function icon(') && str_contains($js, 'function uiMode('));
+$clear = "localStorage.removeItem(LSK + 'talixio.ui')";
+check('ui next: app.js clears the kept choice and takes ?ui= out of the address at its top, after LSK', $at("const LSK") < $at($clear)
+    && $at($clear) < 20 && $at("q.delete('ui')") < 20 && str_contains($js, 'history.replaceState(history.state'), $at($clear) . ' ' . $at("q.delete('ui')"));
+check('ui next: app.js always loads icons.js and ui.js, at its top, and has icon()', (bool)preg_match("/^\{ const here = [^\n]*\n\s*for \(const f of \['icons\.js', 'ui\.js'\]\)/m", $js)
+    && $at("['icons.js', 'ui.js']") < 20 && str_contains($js, 'function icon('), (string)$at("['icons.js', 'ui.js']"));
 $html = (string)file_get_contents("$pub/app.html");
-check('ui next: the page does not load them itself (the old interface stays as it was)', !preg_match('/(ui|icons)\.js|vendor\/geist/', $html));
+$flag = array_values(array_filter(['ui-next', 'UI_NEXT', 'uiMode', 'uiSwitch', 'uiModeField', "get('ui')"], fn($n) => str_contains($js . $html . $css, $n)));
+check('ui next: no flag is left: no ui-next class, UI_NEXT, uiMode(), uiSwitch or ?ui= reading in app.js, app.html or app.css', $flag === [] && substr_count($js, "'talixio.ui'") === 1,
+    json_encode($flag) . ' ' . substr_count($js, "'talixio.ui'"));
+check('ui next: the page does not load them itself (app.js does, once)', !preg_match('/(ui|icons)\.js|vendor\/geist/', $html));
 $icon = (string)shell_exec('node -e ' . escapeshellarg('const s=require("fs").readFileSync(' . json_encode("$pub/app.js") . ',"utf8"); const m=s.match(/^function icon\(.*$/m); eval(m[0]); process.stdout.write(icon("inbox")+"|"+icon("x","i-sm"))') . ' 2>&1');
 check('ui next: icon(name) gives the sprite\'s <svg>', $icon === '<svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>|<svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg>', $icon);
 check('ui next: ui.js is small and has no dependency', is_file("$pub/ui.js") && count(file("$pub/ui.js")) < 300 && !preg_match('/\b(import|require)\s*\(|^import /m', (string)file_get_contents("$pub/ui.js")));
@@ -133,11 +144,11 @@ check('ui next: the service worker served carries the new files', str_contains($
 // kept a single closing brace for the two: the first section's @media swallowed the next section, and nothing but the
 // browser flows noticed.
 $raw = (string)file_get_contents("$pub/app.css");
-$parts = preg_split('~(?=/\* === ui-next: [^*]+=== \*/)~', $raw);
+$parts = preg_split('~(?=/\* === section: [^*]+=== \*/)~', $raw);
 array_shift($parts); // everything before the first step's section
 $unbalanced = [];
 foreach ($parts as $part) {
-    $name = preg_match('~/\* === (ui-next: [^*]+?) === \*/~', $part, $hm) ? $hm[1] : '?';
+    $name = preg_match('~/\* === (section: [^*]+?) === \*/~', $part, $hm) ? $hm[1] : '?';
     $body = preg_replace('~/\*.*?\*/~s', '', $part);
     $depth = 0; $low = 0;
     foreach (str_split($body) as $ch) { if ($ch === '{') $depth++; elseif ($ch === '}') { $depth--; $low = min($low, $depth); } }
