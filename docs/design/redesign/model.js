@@ -2,6 +2,7 @@
 // Everything is computed from plan.json; nothing is typed by hand.
 // Unit: hours of effort = the run time of every agent + main-session clock time outside pauses and outside agent runs
 // (while an agent runs, the main session mostly waits for it: counting both would count that time twice).
+// Pilotage (plan.pilotage.ranges, work on the burndown itself) is counted in the effort spent but in no phase's ratio.
 // Size (points) only weights progress. BAC = size × baseline.hoursPerPoint.
 // Observed ratio = effort ÷ size done, per phase; a phase with nothing done keeps the baseline ratio.
 // 0/100 rule: a task counts as done only once finished, while its effort counts as soon as it is spent (pessimistic).
@@ -14,12 +15,17 @@ function burndownModel(plan, nowMs) {
   const t0 = Date.parse(plan.clock.start);
   const tn = nowMs || Date.parse(plan.clock.asOf);
   const overlap = (a, b, c, d) => Math.max(0, Math.min(b, d) - Math.max(a, c));
+  const merge = ivs => ivs.slice().sort((p, q) => p[0] - q[0]).reduce((m, iv) => { const l = m[m.length - 1]; if (l && iv[0] <= l[1]) l[1] = Math.max(l[1], iv[1]); else m.push(iv.slice()); return m; }, []);
+  const span = ivs => (ivs || []).map(([a, b]) => [Date.parse(a), Date.parse(b)]);
   // intervals the main session does not count: pauses and agent runs, merged
-  const off = [...(plan.clock.pauses || []).map(([a, b]) => [Date.parse(a), Date.parse(b)]),
-    ...tasks.flatMap(k => (k.runs || []).map(r => [Date.parse(r.at), Date.parse(r.at) + r.sec * 1000]))]
-    .sort((p, q) => p[0] - q[0]).reduce((m, iv) => { const l = m[m.length - 1]; if (l && iv[0] <= l[1]) l[1] = Math.max(l[1], iv[1]); else m.push(iv.slice()); return m; }, []);
-  // main-session hours inside [a, b], outside pauses and agent runs
-  const mainH = (a, b) => { b = Math.min(b, tn); a = Math.max(a, t0); if (b <= a) return 0; return (b - a - off.reduce((s, [c, d]) => s + overlap(a, b, c, d), 0)) / H; };
+  const offBase = merge([...span(plan.clock.pauses),
+    ...tasks.flatMap(k => (k.runs || []).map(r => [Date.parse(r.at), Date.parse(r.at) + r.sec * 1000]))]);
+  // pilotage (work on the burndown itself): counted in the effort spent, never in a phase's ratio
+  const pilot = merge(span(plan.pilotage && plan.pilotage.ranges));
+  const off = merge([...offBase, ...pilot]);
+  // main-session hours inside [a, b], outside the given intervals (pauses, agent runs, and pilotage by default)
+  const mainH = (a, b, skip = off) => { b = Math.min(b, tn); a = Math.max(a, t0); if (b <= a) return 0; return (b - a - skip.reduce((s, [c, d]) => s + overlap(a, b, c, d), 0)) / H; };
+  const pilotH = t => pilot.reduce((s, [a, b]) => s + mainH(a, Math.min(b, t), offBase), 0);
   // a phase's main-session window: from its first task start until the next phase's first task start
   const firstStart = p => Math.min(...p.tasks.map(t => Date.parse(t.started || t.doneAt || '9999-12-31T00:00:00Z')));
   const win = phases.map((p, i) => [i === 0 ? t0 : firstStart(p), Infinity]);
@@ -30,7 +36,7 @@ function burndownModel(plan, nowMs) {
   const sizeP = p => p.tasks.reduce((s, k) => s + k.size, 0);
   const ratioP = (p, t) => { const d = doneP(p, t); return d > 0 ? { r: consP(p, t) / d, observed: true } : { r: r0, observed: false }; };
   const state = t => {
-    let cons = 0, etc = 0, rest = 0;
+    let cons = pilotH(t), etc = 0, rest = 0;
     for (const p of phases) { const left = sizeP(p) - doneP(p, t); cons += consP(p, t); etc += left * ratioP(p, t).r; rest += left * r0; }
     return { cons, etc, rest, eac: cons + etc };
   };
@@ -78,10 +84,10 @@ function burndownModel(plan, nowMs) {
   const proj = schedule(phases.map(p => (sizeP(p) - doneP(p, tn)) * ratioP(p, tn).r), tn, rate, spentToday);
   const projEnd = proj[proj.length - 1].t;
   const projection = proj.map(q => ({ kind: 'projection', t: q.t, etc: q.v, cons: now.cons + now.etc - q.v, eac: now.eac }));
-  const ratios = phases.map(p => Object.assign({ phase: p.name, size: sizeP(p), done: doneP(p, tn), effort: consP(p, tn) }, ratioP(p, tn)));
+  const ratios = phases.map(p => Object.assign({ phase: p.name, first: p.tasks[0].id, size: sizeP(p), done: doneP(p, tn), effort: consP(p, tn) }, ratioP(p, tn)));
   const fmtDay = ms => isoDay(ms);
   return {
-    total, bac, r0, rate0, rate, rateObserved: !!rateObs, planned, plannedEnd, real, now, projection, projEnd, ratios,
+    total, bac, r0, rate0, rate, rateObserved: !!rateObs, pilotage: pilotH(tn), planned, plannedEnd, real, now, projection, projEnd, ratios,
     ahead: now.prevu - now.rest, overrun: now.eac - bac, delayDays: Math.round((dayStart(projEnd - 1) - dayStart(plannedEnd - 1)) / (24 * H)), // calendar days
     plannedEndDay: fmtDay(plannedEnd - 1), projEndDay: fmtDay(projEnd - 1), t0, tn, H
   };

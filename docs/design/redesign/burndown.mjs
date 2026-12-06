@@ -25,14 +25,15 @@ const lines = [
   `Délai : fin projetée le ${endDay(M.projEnd)}, fin prévue le ${endDay(M.plannedEnd)}, soit ${M.delayDays === 0 ? 'à l\'heure' : `${signed(M.delayDays, ' j')} calendaires ${M.delayDays > 0 ? 'de retard' : 'd\'avance'}`}.`,
   `Aujourd'hui : reste à faire ${h(now.rest)} pour ${h(now.prevu)} prévus, soit ${n(Math.abs(M.ahead))} h ${M.ahead >= 0 ? 'd\'avance' : 'de retard'} sur le plan.`
 ];
-const caveats = M.ratios.map(r => r.observed ? `${r.phase} : ratio observé ${n(r.r)} h par point (${h(r.effort)} pour ${n(r.done)} points terminés)` : `${r.phase} : rien de terminé, ratio a priori ${n(r.r)} h par point`);
+const caveats = M.ratios.map(r => r.observed ? `${r.phase} : ratio observé ${n(r.r)} h par point (${h(r.effort)} pour ${n(r.done)} points terminés)` : `${r.phase} : rien de terminé, ratio a priori ${n(r.r)} h par point ; sa projection est une hypothèse, première mesure après ${r.first}`);
+if (M.pilotage > 0) caveats.push(`pilotage (suivi du burndown) : ${h(M.pilotage)} comptées dans le consommé, dans le ratio d'aucune phase`);
 const doing = plan.phases.flatMap(p => p.tasks).filter(t => t.started && !t.doneAt).map(t => t.id);
 if (doing.length) caveats.push(`règle 0/100 : ${doing.join(', ')} en cours compte dans l'effort mais pas dans le terminé, le ratio est pessimiste jusqu'à sa fin`);
 caveats.push(M.rateObserved ? `rythme observé ${h(M.rate)} d'effort par jour travaillé` : `rythme a priori ${h(M.rate)} d'effort par jour travaillé (aucune journée complète mesurée)`);
 
 // --- SVG ---------------------------------------------------------------------------------------------
 const C = { plan: '#8a8f98', rest: '#2a78d6', cons: '#d97a2b', etc: '#14a38b', eac: '#7c5cc4', ink: '#191919', muted: '#666', grid: '#ececec' };
-const W = 920, Hh = 580, m = { l: 52, r: 28, t: 96, b: 168 };
+const W = 920, Hh = 600, m = { l: 52, r: 28, t: 96, b: 188 };
 const x0 = M.t0, last = Math.max(M.plannedEnd, M.projEnd), x1 = last + (last - x0) * 0.04;
 const yMax = Math.ceil(Math.max(M.bac, now.eac, ...M.real.map(r => r.eac)) * 1.08 / 10) * 10;
 const x = t => m.l + (t - x0) / (x1 - x0) * (W - m.l - m.r);
@@ -88,6 +89,7 @@ md += `Unités : ${plan.units}.\n\nRéférence : ${plan.baseline.source}.\n\n## 
 md += `Ratios : ${caveats.join(' ; ')}. Le ratio de l'étude n'est pas appliqué au développement : tant qu'aucune tâche de développement n'est terminée, le développement garde le ratio a priori.\n\n`;
 md += `| Phase | Taille (points) | Terminé (points) | Effort consommé | Ratio (h par point) | Reste réévalué |\n|---|---:|---:|---:|---:|---:|\n`;
 for (const r of M.ratios) md += `| ${r.phase} | ${n(r.size)} | ${n(r.done)} | ${h(r.effort)} | ${n(r.r)}${r.observed ? ' (observé)' : ' (a priori)'} | ${h((r.size - r.done) * r.r)} |\n`;
+if (M.pilotage > 0) md += `| Pilotage (${plan.pilotage.note}) | — | — | ${h(M.pilotage)} | — | — |\n`;
 md += `| **Total** | **${n(M.total)}** | **${n(M.ratios.reduce((u, r) => u + r.done, 0))}** | **${h(now.cons)}** | | **${h(now.etc)}** |\n\n`;
 md += `L'effort d'une phase = le temps de la session principale pendant la phase (planification, coordination et suivi compris) + le temps de chaque agent lancé pour ses tâches. La colonne « Agents » ci-dessous ne compte que les agents ; le reste de l'effort est celui de la session principale.\n`;
 for (const p of plan.phases) {
