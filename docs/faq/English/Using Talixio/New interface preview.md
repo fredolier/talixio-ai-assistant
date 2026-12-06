@@ -40,3 +40,14 @@ default; the new one can be tried on a single browser.
 ## Also new for everyone
 
 - The app icon, the browser tab icon and the notification badge are the new « T. » on a teal square.
+
+## Files (preview)
+
+- **Files** gets the new look: a bar along the top with the folder path, search, the layout switch, **View** and
+  **New**; the folder tree in a column on the left (the button at the far left shows or hides it); each file with a
+  coloured badge for its type (PDF, DOC, XLS, IMG…), its size, date and a **⋯** menu that is always shown. **Download**
+  is now in that menu.
+- A file opens in the middle of the window over a darkened page (the whole screen on a phone); **Escape** or the cross
+  closes it. A Markdown note opens as a page at a comfortable reading width, in the new type, and **Edit** edits it as
+  before.
+- Uploading, renaming, moving and deleting work as before, with the same confirmations.

@@ -47,3 +47,14 @@ celle par défaut ; la nouvelle peut être essayée sur un seul navigateur.
 
 - L'icône de l'app, celle de l'onglet du navigateur et le badge des notifications sont le nouveau « T. » sur un carré
   sarcelle.
+
+## Fichiers (aperçu)
+
+- **Fichiers** prend le nouveau style : une barre en haut avec le chemin du dossier, la recherche, le choix de
+  disposition, **Afficher** et **Nouveau** ; l'arborescence des dossiers dans une colonne à gauche (le bouton tout à
+  gauche l'affiche ou la masque) ; chaque fichier avec une pastille colorée pour son type (PDF, DOC, XLS, IMG…), sa
+  taille, sa date et un menu **⋯** toujours visible. **Télécharger** se trouve désormais dans ce menu.
+- Un fichier s'ouvre au milieu de la fenêtre, sur la page assombrie (tout l'écran sur un téléphone) ; **Échap** ou la
+  croix le ferme. Une note Markdown s'ouvre comme une page à une largeur de lecture confortable, dans la nouvelle
+  police, et **Modifier** la modifie comme avant.
+- Ajouter, renommer, déplacer et supprimer fonctionnent comme avant, avec les mêmes confirmations.
