@@ -3865,4 +3865,14 @@ window.I18N.fr = {
   "Back to the emails": "Retour aux e-mails",
   "You put it in this group": "Vous l'avez mis dans ce groupe",
   "Make it a task": "En faire une tâche"
+  "Search and documents": "Recherche et documents",
+  "Sign-in and permissions": "Connexion et autorisations",
+  "Spending": "Dépenses",
+  "Budget limits": "Limites du budget",
+  "Change the limits": "Modifier les limites",
+  "Interface": "Interface",
+  "New (preview)": "Nouvelle (aperçu)",
+  "Classic": "Classique",
+  "Show technical details": "Afficher les détails techniques",
+  "Model names, setting names and markers, for whoever runs the server.": "Noms des modèles, des réglages et marqueurs, pour qui administre le serveur."
 };
