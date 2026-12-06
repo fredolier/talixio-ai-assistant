@@ -5294,6 +5294,8 @@ function loadMemoryTab() {
 // ---- library ----
 const KIND_LABEL = { pdf: 'PDF', office: 'DOC', text: 'TXT', audio: 'AUD', image: 'IMG', other: 'FILE' };
 const FOLDER_SVG = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+/** The library's own glyphs: the old inline SVG, or the sprite icon in the new interface (D8). */
+const libSvg = (name, old) => uiMode() === 'next' ? icon(name) : old;
 const fmtSize = b => { const nf1 = new Intl.NumberFormat(LOCALE.length ? LOCALE : 'en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 }), fr = LANG === 'fr'; // "60 o", "1,2 Mo" in French (audit U18)
   return b < 1024 ? b + (fr ? ' o' : ' B') : b < 1048576 ? Math.round(b / 1024) + (fr ? ' ko' : ' KB') : nf1.format(b / 1048576) + (fr ? ' Mo' : ' MB'); };
 const fmtDate = ts => new Date(ts * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -5412,15 +5414,15 @@ function renderTree() {
   for (let p = lib.folder; p !== '/'; p = parentOf(p)) if (p !== lib.folder) treeOpen.add(p); // the way to the current folder
   const shown = t => { for (let p = parentOf(t.path); p !== '/'; p = parentOf(p)) if (!treeOpen.has(p)) return false; return true; };
   const row = (path, name, depth, count, kids) => `<div class="tree-row${path === lib.folder ? ' active' : ''}" style="padding-left:${(depth - 1) * 14}px">`
-    + (kids ? `<button class="tw${treeOpen.has(path) ? ' open' : ''}" type="button" data-toggle="${esc(path)}" aria-expanded="${treeOpen.has(path)}" aria-label="${esc(t(treeOpen.has(path) ? 'Fold {name}' : 'Unfold {name}', { name }))}">${CHEVRON_SVG}</button>` : '<span class="tw"></span>')
-    + `<a href="#" data-path="${esc(path)}" class="${path === lib.folder ? 'active' : ''}">${FOLDER_SVG}<span>${esc(name)}</span>${count ? `<small>${count}</small>` : ''}</a></div>`;
+    + (kids ? `<button class="tw${treeOpen.has(path) ? ' open' : ''}" type="button" data-toggle="${esc(path)}" aria-expanded="${treeOpen.has(path)}" aria-label="${esc(t(treeOpen.has(path) ? 'Fold {name}' : 'Unfold {name}', { name }))}">${libSvg('chevron-right', CHEVRON_SVG)}</button>` : '<span class="tw"></span>')
+    + `<a href="#" data-path="${esc(path)}" class="${path === lib.folder ? 'active' : ''}">${libSvg('folder', FOLDER_SVG)}<span>${esc(name)}</span>${count ? `<small>${count}</small>` : ''}</a></div>`;
   const pins = libPins.map(p => lib.tree.find(x => x.path === p)).filter(Boolean); // a deleted folder just disappears from the list
   const anyOpen = lib.tree.some(t => treeOpen.has(t.path) && hasKids.has(t.path));
-  nav.innerHTML = `<div class="tree-head"><a href="#" data-path="/" class="${lib.folder === '/' ? 'active' : ''}">${FOLDER_SVG}<span>${esc(t('All files'))}</span>${total ? `<small>${total}</small>` : ''}</a>`
-    + (anyOpen ? `<button class="tw fold-all" type="button" data-fold-all title="${esc(t('Fold every folder'))}" aria-label="${esc(t('Fold every folder'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11l5-5 5 5M7 18l5-5 5 5"/></svg></button>` : '') + '</div>'
-    + (pins.length ? `<div class="tree-pins" role="group" aria-label="${esc(t('Favourites'))}"><div class="tree-pins-head">${esc(t('Favourites'))}</div>${pins.map(x => `<div class="tree-row pin"><span class="tw"></span><a href="#" data-path="${esc(x.path)}" class="${x.path === lib.folder ? 'active' : ''}" title="${esc(x.path)}">${PIN_SVG}<span class="no-i18n">${esc(x.name)}</span></a><button type="button" class="tw unpin" data-unpin="${esc(x.path)}" aria-label="${esc(t('Unpin from the tree'))}" title="${esc(t('Unpin from the tree'))}">✕</button></div>`).join('')}</div>` : '')
+  nav.innerHTML = `<div class="tree-head"><a href="#" data-path="/" class="${lib.folder === '/' ? 'active' : ''}">${libSvg('folder', FOLDER_SVG)}<span>${esc(t('All files'))}</span>${total ? `<small>${total}</small>` : ''}</a>`
+    + (anyOpen ? `<button class="tw fold-all" type="button" data-fold-all title="${esc(t('Fold every folder'))}" aria-label="${esc(t('Fold every folder'))}">${libSvg('chevrons-up-down', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11l5-5 5 5M7 18l5-5 5 5"/></svg>')}</button>` : '') + '</div>'
+    + (pins.length ? `<div class="tree-pins" role="group" aria-label="${esc(t('Favourites'))}"><div class="tree-pins-head">${esc(t('Favourites'))}</div>${pins.map(x => `<div class="tree-row pin"><span class="tw"></span><a href="#" data-path="${esc(x.path)}" class="${x.path === lib.folder ? 'active' : ''}" title="${esc(x.path)}">${libSvg('star', PIN_SVG)}<span class="no-i18n">${esc(x.name)}</span></a><button type="button" class="tw unpin" data-unpin="${esc(x.path)}" aria-label="${esc(t('Unpin from the tree'))}" title="${esc(t('Unpin from the tree'))}">${libSvg('x', '✕')}</button></div>`).join('')}</div>` : '')
     + lib.tree.filter(shown).map(x => row(x.path, x.name, x.depth, x.total, hasKids.has(x.path))).join('')
-    + `<a href="#" class="tree-trash" data-trash title="${esc(t('Deleted files, kept {n} days', { n: 30 }))}">${TRASH_SVG}<span>${esc(t('Trash'))}</span>${lib.trash ? `<small>${lib.trash}</small>` : ''}</a>`;
+    + `<a href="#" class="tree-trash" data-trash title="${esc(t('Deleted files, kept {n} days', { n: 30 }))}">${libSvg('trash-2', TRASH_SVG)}<span>${esc(t('Trash'))}</span>${lib.trash ? `<small>${lib.trash}</small>` : ''}</a>`;
   nav.querySelectorAll('[data-unpin]').forEach(b => b.onclick = () => libTogglePin(b.dataset.unpin));
   nav.querySelector('[data-trash]').onclick = e => { e.preventDefault(); showLibTrash(); };
   nav.querySelectorAll('a[data-path]').forEach(a => {
@@ -5504,7 +5506,7 @@ async function showLibTrash() {
     return x.type === 'file'
       ? `<div class="trash-item">${CITE_SVG}<b>${esc(x.name)}</b><button class="btn small" type="button" data-i="${i}">${esc(t('Restore'))}</button>
           <span class="muted small">${esc(t('from {folder}', { folder: x.folder }))} · ${esc(fmtSize(x.size))} · ${esc(when)}</span></div>`
-      : `<div class="trash-item">${FOLDER_SVG}<b>${esc(x.path)}</b><button class="btn small" type="button" data-i="${i}">${esc(t('Restore'))}</button>
+      : `<div class="trash-item">${libSvg('folder', FOLDER_SVG)}<b>${esc(x.path)}</b><button class="btn small" type="button" data-i="${i}">${esc(t('Restore'))}</button>
           <span class="muted small">${esc(t(x.files === 1 ? 'folder with 1 file' : 'folder with {n} files', { n: x.files }))} (${esc(x.names.join(', '))}${x.files > x.names.length ? ', …' : ''}) · ${esc(fmtSize(x.size))} · ${esc(when)}</span></div>`;
   }).join('') : `<p class="muted">${esc(t('The trash is empty.'))}</p>`;
   $('#trash-list').querySelectorAll('[data-i]').forEach(b => b.onclick = async () => {
@@ -5715,20 +5717,32 @@ function fileLabel(f) {
   const ext = (f.name.match(/\.([a-z0-9]{1,4})$/i) || [])[1];
   return f.note ? 'NOTE' : isVideo(f) ? 'VID' : ['text', 'office'].includes(f.kind) && ext ? ext.toUpperCase() : KIND_LABEL[f.kind] || 'FILE';
 }
+/** The badge's text in the new interface: three letters, as the socle's (DOC, XLS…). */
+const FT_SHORT = { DOCX: 'DOC', XLSX: 'XLS', PPTX: 'PPT', JPEG: 'JPG', HTML: 'HTM', NOTE: 'MD', MARK: 'MD', JSON: 'JS', YAML: 'YML' };
+/** The socle's file-type badge class (.ft.pdf/.doc/.xls/.md/.img) for a file, new interface only. */
+function fileFt(f) {
+  const ext = ((f.name.match(/\.([a-z0-9]{1,5})$/i) || [])[1] || '').toLowerCase();
+  if (f.kind === 'pdf' || ext === 'pdf') return 'pdf';
+  if (f.kind === 'image') return 'img';
+  if (['xlsx', 'xls', 'ods', 'csv', 'tsv'].includes(ext)) return 'xls';
+  if (['docx', 'doc', 'odt', 'rtf', 'pptx', 'ppt', 'odp'].includes(ext)) return 'doc';
+  return 'md';
+}
 const fmtDayTime = ts => new Date(ts * 1000).toLocaleString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 function fileRow(f, sub, keepCols = false) {
   const el = document.createElement('div'); el.className = 'lib-row'; el.draggable = true; el.tabIndex = 0; el.setAttribute('role', 'button');
   const label = fileLabel(f), cols = !sub || keepCols; // search results keep their own layout; the flat listing keeps the table, with the folder as a subtitle
   if (cols) el.dataset.id = f.id;
-  const ico = f.kind === 'image' || f.kind === 'pdf' ? `<img src="api/files/${f.id}/thumb" alt="" loading="lazy">` : label;
+  const next = uiMode() === 'next', ft = next ? fileFt(f) : ''; // the new interface: a coloured type badge in the lists, the thumbnail on tiles
+  const ico = (f.kind === 'image' || f.kind === 'pdf') && (!next || lib.view === 'tiles') ? `<img src="api/files/${f.id}/thumb" alt="" loading="lazy">` : next ? FT_SHORT[label] || label.slice(0, 4) : label;
   const status = f.status === 'pending' || f.status === 'processing' ? '<span class="pill pending">reading…</span>' : f.status === 'failed' ? '<span class="pill failed">unreadable</span>' : '';
   const who = f.changed_by ? t(RECENT_BY[f.changed_by] || f.changed_by) : '';
   el.innerHTML = (cols ? `<span class="c-pick"><input type="checkbox" class="pick" aria-label="${esc(t('Select {name}', { name: f.name }))}"></span>` : '')
-    + `<span class="ico">${ico}</span><span class="name"><b>${esc(f.name)}</b><span class="${sub ? 'snippet' : ''}">${sub ? esc(sub) : `${fmtSize(f.size)} · ${fmtDate(f.changed || f.created)}${f.duration ? ' · ' + Math.round(f.duration / 60) + ' min' : ''}`}</span></span>`
+    + `<span class="ico${ft ? ' ft ' + ft : ''}">${ico}</span><span class="name"><b>${esc(f.name)}</b><span class="${sub ? 'snippet' : ''}">${sub ? esc(sub) : `${fmtSize(f.size)} · ${fmtDate(f.changed || f.created)}${f.duration ? ' · ' + Math.round(f.duration / 60) + ' min' : ''}`}</span></span>`
     + (cols ? `<span class="c-type">${esc(label)}</span><span class="c-size">${esc(fmtSize(f.size))}</span><span class="c-mod" title="${esc(fmtDayTime(f.changed || f.created))}">${esc(fmtDate(f.changed || f.created))}</span><span class="c-by no-i18n">${esc(who)}</span>` : '')
-    + `<span class="row-end">${status}${lib.shared?.files?.includes(f.id) ? `<span class="shared-mark" title="${esc(t('Shared by link'))}">${LINK_SVG}</span>` : ''}<a class="btn btn-quiet icon dl" href="api/files/${f.id}/file/${encodeURIComponent(f.name)}?download=1" download="${esc(f.name)}" aria-label="Download ${esc(f.name)}" title="Download">${DL_SVG}</a>`
-    + (lib.readonly ? '' : `<button type="button" class="btn btn-quiet icon kebab" aria-label="${esc(t('Actions'))}" aria-haspopup="menu" title="${esc(t('Actions'))}">${KEBAB_SVG}</button>`) + `</span>`;
+    + `<span class="row-end">${status}${lib.shared?.files?.includes(f.id) ? `<span class="shared-mark" title="${esc(t('Shared by link'))}">${libSvg('link', LINK_SVG)}</span>` : ''}<a class="btn btn-quiet icon dl" href="api/files/${f.id}/file/${encodeURIComponent(f.name)}?download=1" download="${esc(f.name)}" aria-label="Download ${esc(f.name)}" title="Download">${libSvg('download', DL_SVG)}</a>`
+    + (lib.readonly ? '' : `<button type="button" class="btn btn-quiet icon kebab" aria-label="${esc(t('Actions'))}" aria-haspopup="menu" title="${esc(t('Actions'))}">${libSvg('ellipsis', KEBAB_SVG)}</button>`) + `</span>`;
   el.querySelector('.dl').onclick = e => e.stopPropagation();
   el.querySelector('.kebab')?.addEventListener('click', e => { e.stopPropagation(); libFileMenu(e.currentTarget, f); });
   const sg = f.suggestion;
@@ -5825,10 +5839,10 @@ function renderList(list) {
   }
   for (const t of folders) {
     const el = document.createElement('a'); el.href = '#'; el.className = 'lib-row lib-folder';
-    el.innerHTML = `<span class="c-pick"><input type="checkbox" class="pick" aria-label="${esc(window.t('Select'))}"></span><span class="ico folder">${FOLDER_SVG}</span><span class="name"><b>${esc(t.name)}</b><span>${t.total} file${t.total === 1 ? '' : 's'}</span></span>`
+    el.innerHTML = `<span class="c-pick"><input type="checkbox" class="pick" aria-label="${esc(window.t('Select'))}"></span><span class="ico folder">${libSvg('folder', FOLDER_SVG)}</span><span class="name"><b>${esc(t.name)}</b><span>${t.total} file${t.total === 1 ? '' : 's'}</span></span>`
       + `<span class="c-type">${esc(window.t('Folder'))}</span><span class="c-size">${esc(t.total === 1 ? window.t('1 file') : window.t('{n} files', { n: t.total }))}</span><span class="c-mod">${t.changed ? esc(fmtDate(t.changed)) : ''}</span><span class="c-by"></span>`
-      + `<span class="row-end">${lib.shared?.folders?.includes(t.path) ? `<span class="shared-mark" title="${esc(window.t('Shared by link'))}">${LINK_SVG}</span>` : ''}`
-      + (lib.readonly ? '' : `<button type="button" class="btn btn-quiet icon kebab" aria-label="${esc(window.t('Actions'))}" aria-haspopup="menu" title="${esc(window.t('Actions'))}">${KEBAB_SVG}</button>`) + `</span>`;
+      + `<span class="row-end">${lib.shared?.folders?.includes(t.path) ? `<span class="shared-mark" title="${esc(window.t('Shared by link'))}">${libSvg('link', LINK_SVG)}</span>` : ''}`
+      + (lib.readonly ? '' : `<button type="button" class="btn btn-quiet icon kebab" aria-label="${esc(window.t('Actions'))}" aria-haspopup="menu" title="${esc(window.t('Actions'))}">${libSvg('ellipsis', KEBAB_SVG)}</button>`) + `</span>`;
     el.dataset.path = t.path; el.dataset.total = t.total;
     const fcb = el.querySelector('.pick'); fcb.checked = lib.pickedF.has(t.path);
     fcb.onclick = e => { e.stopPropagation(); fcb.checked ? lib.pickedF.add(t.path) : lib.pickedF.delete(t.path); libSelUpdate(); };
@@ -7857,6 +7871,20 @@ function chatNext() {
 }
 if (uiMode() === 'next') chatNext();
 
+/** Files (D8), new interface only: the library toolbar and the reader take the sprite icons; ids, labels and handlers stay. */
+function libNext() {
+  const swap = (sel, name) => document.querySelectorAll(sel).forEach(b => { const old = b.querySelector(':scope > svg'); if (old) old.outerHTML = icon(name); else b.insertAdjacentHTML('afterbegin', icon(name)); });
+  for (const [sel, name] of [['#lib-tree-btn', 'panel-left'], ['#lib-back', 'chevron-left'], ['#lib-up', 'chevron-up'], ['#lib-search-toggle', 'search'],
+    ['#lib-search .lib-search-go', 'search'], ['.lib-views [data-view=details]', 'list'], ['.lib-views [data-view=list]', 'menu'], ['.lib-views [data-view=tiles]', 'layout-grid'],
+    ['#lib-prev-btn', 'panel-right'], ['#lib-view-btn', 'sliders-horizontal'], ['#lib-folder-menu', 'ellipsis-vertical'], ['#viewer-close', 'x'],
+    ['#viewer-ask', 'message-square'], ['#viewer-download', 'download'], ['#viewer-share', 'link']]) swap(sel, name);
+  for (const sel of ['#lib-add', '#lib-sel-clear']) { // a text glyph (＋, ✕) becomes the icon; the label span stays
+    const b = $(sel), glyph = [...b.childNodes].find(n => n.nodeType === 3 && /[＋✕]/.test(n.data));
+    if (glyph) glyph.replaceWith(document.createRange().createContextualFragment(icon(sel === '#lib-add' ? 'plus' : 'x')));
+  }
+}
+if (uiMode() === 'next') libNext();
+
 let start = startApp;
 async function startApp() {
   $('#login').hidden = true; $('#shell').hidden = false;
@@ -8041,7 +8069,7 @@ function libSearchRender() {
     const list = document.createElement('div'); list.className = 'lib-list';
     for (const d of names.folders) {
       const el = document.createElement('a'); el.href = '#'; el.className = 'lib-row';
-      el.innerHTML = `<span class="ico folder">${FOLDER_SVG}</span><span class="name"><b>${esc(d.path.split('/').pop())}</b><span class="snippet">${esc(d.path)} · ${esc(d.total === 1 ? t('1 file') : t('{n} files', { n: d.total }))}</span></span>`;
+      el.innerHTML = `<span class="ico folder">${libSvg('folder', FOLDER_SVG)}</span><span class="name"><b>${esc(d.path.split('/').pop())}</b><span class="snippet">${esc(d.path)} · ${esc(d.total === 1 ? t('1 file') : t('{n} files', { n: d.total }))}</span></span>`;
       el.onclick = e => { e.preventDefault(); libSearchClose(); libGo(d.path); };
       list.append(el);
     }
@@ -8119,7 +8147,7 @@ function libRegexRender() {
     const list = document.createElement('div'); list.className = 'lib-list';
     for (const d of folders) {
       const el = document.createElement('a'); el.href = '#'; el.className = 'lib-row';
-      el.innerHTML = `<span class="ico folder">${FOLDER_SVG}</span><span class="name"><b>${esc(d.path.split('/').pop())}</b><span class="snippet">${esc(d.path)} · ${esc(d.total === 1 ? t('1 file') : t('{n} files', { n: d.total }))}</span></span>`;
+      el.innerHTML = `<span class="ico folder">${libSvg('folder', FOLDER_SVG)}</span><span class="name"><b>${esc(d.path.split('/').pop())}</b><span class="snippet">${esc(d.path)} · ${esc(d.total === 1 ? t('1 file') : t('{n} files', { n: d.total }))}</span></span>`;
       el.onclick = e => { e.preventDefault(); libSearchClose(); libGo(d.path); };
       list.append(el);
     }

@@ -252,6 +252,38 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - Week's day strip and Month's « +n more » as in the mockup: the existing markup is kept and only restyled.
   - The icons in Today's meta lines (clock, hourglass, lock) as in the mockup: the script writes text there.
 
+- Done (D8, Files, under the flag): `#view-library` and the reader restyled after
+  `maquettes/pages/fichiers/fichiers.html`, markup, ids and handlers unchanged. The toolbar is the socle's top bar
+  (56 px, 52 px on a phone) with Lucide icons (`libNext()`, `libSvg()` in `app.js`); the tree a column of `--tree-w`
+  with a rule, the preview pane one of `--inspector-w`; the list a card of 48 px rows with the socle's `.ft` type
+  badges (`fileFt()`: pdf, doc, xls, md, img; three-letter labels), checkboxes and ⋯ always shown, Download moved into
+  the ⋯ menu when there is one; tiles with a calm top and the badge; the selection bar on `--brand-soft` in the
+  toolbar's place. The reader is an overlay in the middle of the window over `--overlay` (full screen on a phone), its
+  body on `--sc-muted` at `--reading-w`; Milkdown as a page on `--card` with Geist and the heading steps, its popups
+  on `--popover` (the vendored CSS untouched). On a phone: two-line rows of 56 px, 44 px targets, only the current
+  folder in the bar. Tokens in the files section: `--tree-w`, `--inspector-w`, `--reading-w` (the socle's), `--w-viewer`,
+  `--w-filter`, `--row-h`, `--row-h-mobile`, `--ft-size`, `--ft-size-sm`, `--tile-badge`, `--h-tile-thumb`,
+  `--ft-foreground`, `--col-*`. Tests: `tests/more/ui_files.php`, `tests/browser/files.mjs` (+ `files-old.json`).
+- Left from D8:
+  - **The filter field in the list** (« Filtrer ce dossier… », `/` to focus) and the count line above the list: the
+    toolbar's search stays where it was (it searches the whole library, with its scope and regex options).
+  - **The reader's actions in its title row** (Ask, Download, Share, ⋮): the reader carries up to twelve actions and
+    the inline rename/move form, so they stay on a second row; the socle's ⋮ menu for the rest is to design.
+  - The mockup's inspector content (a page preview, the key/value list, « Lu par l'assistant », the extract) and its
+    tablet drawer: the preview pane keeps its content, restyled only.
+  - The tree's *Shared links* and *Recent changes* entries, the pinned folders' dots, and the folder icon of the
+    current folder opened (`folder-open`).
+  - The type column is folded into the badge (sort by type stays in **View**); « By » goes below 1280 px and with the
+    preview pane; with the tree and the preview pane both open, the date goes below 1500 px and the size below
+    1280 px (a resizable list, or the mockup's tablet drawer for the inspector, would keep them).
+  - The breadcrumb is squeezed to its first letters at 1024 px while the toolbar's search is open.
+  - Status in tiles: « reading… » is not shown on a tile (it is in the list); « unreadable » still is.
+  - The page preview in tiles (`.lib-row .ico img`) for documents other than pictures and PDFs, and the mockup's page
+    navigator (« Page 1 sur 2 ») in the reader.
+  - Milkdown's own `--crepe-*` colours come from the old token names (the bridge of D1); naming them from the new
+    tokens directly waits for the switch-over (custom properties are only defined in `:root.ui-next` blocks).
+  - Search results (`#lib-results`) and the trash dialog keep their D2 look.
+
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.
 - 7.5: reproducible images, with pinned versions and checksums, and optional build failures made visible.

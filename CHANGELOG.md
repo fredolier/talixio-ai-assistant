@@ -3,6 +3,60 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.79.0 (2026-12-06)
+
+The Files page of the new interface, behind the flag (redesign step D8,
+`docs/design/redesign/maquettes/pages/fichiers/fichiers.html`). Open the app with `?ui=next` to see it; without the
+flag nothing changes.
+
+- **What changed:**
+  - **The toolbar** is the socle's top bar (56 px, 52 px on a phone): the folder path with `›`, the search, the layout
+    switch as a segmented control, **View**, ⋮ and **New**, all with Lucide icons. `libNext()` in `app.js` swaps the
+    old drawings for the sprite's icons and `libSvg()` does the same in the tree and the rows, so every id, label and
+    handler stays. Ticking a file puts the selection bar, on the brand's soft colour, in the toolbar's place.
+  - **The tree** is a column of `--tree-w` (232 px) with a rule on its right, its entries 32 px high, the current
+    folder on the hover grey with a border; the **preview pane** is a column of `--inspector-w` (344 px).
+  - **The list** is a card of 48 px rows: checkbox (always shown), the socle's type badge (`.ft`: PDF, DOC, XLS, IMG,
+    or grey for text and notes; `fileFt()` picks it, three-letter labels), name, size, date, by, and the ⋯ menu, always
+    shown. Download moves into that menu where there is one. Type is the badge now (sorting by type stays in
+    **View**); « By » gives way below 1280 px and beside the preview pane, and with the tree and the preview pane both
+    open the date goes below 1500 px and the size below 1280 px, so the name keeps its room. Folders get a bordered
+    folder tile.
+  - **Tiles:** a calm top with the badge in its middle (the thumbnail for pictures and PDFs).
+  - **The reader** opens in the middle of the window, over the scrim (`--overlay`), full screen with **Full screen**
+    or on a phone; its body is on the calm surface, the document at the reading width (`--reading-w`, 720 px).
+  - **Milkdown** takes the socle's theme: the note is a page on the card colour with a border and a shadow, in Geist,
+    headings on the type scale (24, 20, 16 px), links in the brand colour, its menus and toolbar as popovers. The
+    vendored `milkdown-7.22.3.css` is not edited: the overrides are in `app.css`.
+  - **On a phone:** two-line rows of 56 px (size and date underneath), 44 px buttons in the bar and the reader, only
+    the current folder in the bar (⌃ goes up).
+  - All of it in one section at the end of `app.css` (`ui-next: files (D8)`), every rule under `.ui-next` and
+    `#view-library` or `#viewer`, sizes from the tokens; new tokens there: `--tree-w`, `--inspector-w` and
+    `--reading-w` (the socle's values), `--w-viewer`, `--w-filter`, `--row-h`, `--row-h-mobile`, `--ft-size`,
+    `--ft-size-sm`, `--tile-badge`, `--h-tile-thumb`, `--ft-foreground` and the column widths `--col-*`.
+  - Upload, rename, move, delete and their confirmations are unchanged.
+  - FAQ, both languages: *The new interface, in preview* gains Files.
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_files.php` (new): the section is there once, after D3's; every selector needs `.ui-next` and the
+    library or the reader; font sizes, radii, gaps, paddings and margins from the tokens, no colour, length or
+    duration written out, custom properties only in `:root.ui-next`; `--inspector-w` and `--reading-w` equal the
+    socle's and no scale token is redefined; the reader's scrim and reading width; the library's and reader's ids in
+    `app.html`, the old toolbar's inline icons and « ＋ New »; the classes `app.js` builds the rows and tree with;
+    the vendored Milkdown CSS, script and licence byte for byte (SHA-256); `libNext()` only under the flag, the five
+    badge classes, every icon it names in `icons.js`.
+  - `tests/browser/files.mjs` (new, in `run.mjs` after `shell`): without the flag, 42 computed styles of the library
+    and the reader (list, tree, rows, editor) in light and dark equal those measured before D8 (`files-old.json`);
+    under the flag at 1440, 1024 and 390 px, light and dark: the files listed with their type badge in the type's
+    colour, Lucide icons only, the toolbar at the top bar's height, every ⋯ visible, the tree at `--tree-w` (none on
+    a phone), nothing wider than the screen and no row end cut, 40 px targets and 56 px two-line rows on a phone,
+    text at 4.5:1, a visible focus on a row, a toolbar button and the reader's close; the reader as a centred overlay
+    over the scrim (the whole screen on a phone), Ask first, its body on `--sc-muted`; Milkdown in Geist with the
+    heading at `--fs-6`, a page on `--card` no wider than `--reading-w`; an edit saved from the reader; an upload
+    through the page's own input, the selection bar on `--brand-soft` in the toolbar's place, the tiles.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): the filter field inside the list, the reader's
+  actions in its title row, the inspector's content and tablet drawer, the tree's shared links and recent changes,
+  the page navigator and document thumbnails, Milkdown's colours named from the new tokens.
+
 ## 1.78.0 (2026-12-06)
 
 The new interface's Tasks page, behind the flag (redesign step D7, `docs/design/redesign/maquettes/pages/taches/`).
