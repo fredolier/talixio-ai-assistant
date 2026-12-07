@@ -67,6 +67,30 @@ A web search, a web page or a legal database never receives a masked value: if t
 a masked name, the search is refused and it is told why. Other tools (sending a mail, saving a note) get the
 real values, and the ones that ask for your approval show them.
 
+## Two markers for the same person
+When one person (or company) got two values in the table, for instance "Jean-Paul Sartorius" and
+"JP Sartorius", merge them: in **Privacy → Masked data**, press **Merge…** on the first one, then **Same as this
+one** on the other (**Cancel** stops). They become one value with one marker; the documents, the conversation
+and the activity log that held the first marker are rewritten, so they read the same as before and the model
+sees one person. The merged value keeps the type and the choice of the second one.
+
+## Stronger detection (optional)
+Two extras find more names. Both are off until you turn them on, and both stay on this server.
+- **First names to recognise** (**Settings → Security**): INSEE's list of the first names given in France since
+  1900 (public data, Licence Ouverte): the names given at least 500 times. **Download the first names**
+  fetches it from insee.fr only when you click, like any request to the outside (it is in the Privacy journal as
+  a *dictionary download*; it carries nothing of yours). The card shows the number of names, the file's size and
+  its SHA-256. With it, a name such as "Maëlys Durand" is masked, not only the first names of the built-in list;
+  the documents are read again in the background. **Remove** forgets the list. Company registers (SIRENE, GLEIF)
+  are not offered: millions of names, too big to keep on a small server.
+- **Local detection model (Ollama)** (**Settings → Security → Masked personal data**): name a model installed in
+  your Ollama (for example `qwen3:8b`). In the background, once every text is masked, it reads each library
+  document once and looks for the names of persons and companies the rules missed; what it finds is masked like
+  the rest (source *local model* in the table), then everywhere it appears, the conversation included. It only
+  runs when texts are stored, never when something is sent to a model. The Ollama address must be on this server
+  or its network: another one is refused, so nothing is sent outside. A long document is read in its first
+  48,000 characters or so (the rules cover the rest). Naming another model reads every document again.
+
 ## Limits
 - Detection uses rules and lists: a name it does not recognise is sent as is. Mask it by hand; it is then
   masked everywhere. It lowers what the provider sees; it does not change the confidentiality levels.

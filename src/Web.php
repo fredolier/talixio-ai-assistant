@@ -1384,6 +1384,14 @@ final class Web
                 $sub === '/add' && $m === 'POST' => ['item' => $pii->add((string)($b['text'] ?? ''), (string)($b['type'] ?? 'OTHER'), max(0, (int)($b['file'] ?? 0)))],
                 $sub === '/never' && $m === 'POST' => ['never' => $pii->setNever((array)($b['words'] ?? []))],
                 $sub === '/forget' && $m === 'POST' => ['forgotten' => $pii->forget()],
+                (bool)preg_match('#^/(\d+)/merge$#', $sub, $mm) && $m === 'POST' => ['item' => $pii->merge((int)$mm[1], (int)($b['into'] ?? 0))], // phase 2: two values that are one
+                $sub === '/dict' && $m === 'GET' => $this->app->piiDict()->status() + ['model' => $this->app->cfg->piiModel],
+                $sub === '/dict/firstnames' && $m === 'POST' => (function () use ($b) { // the owner starts the download (never automatic)
+                    $d = $this->app->piiDict();
+                    try { return ($b['action'] ?? '') === 'remove' ? $d->remove() : $d->download(); }
+                    catch (PrivacyBlocked $e) { $this->fail(403, $e->getMessage()); }
+                    catch (\RuntimeException $e) { $this->fail(502, I18n::t($this->app, 'The download failed: {e}', ['e' => $e->getMessage()])); }
+                })(),
                 (bool)preg_match('#^/model/(\d+)$#', $sub, $mm) && $m === 'GET' => (function () use ($pii, $mm) {
                     $f = $this->app->files()->get((int)$mm[1]) ?? $this->fail(404, 'not found');
                     return ['text' => $pii->modelView($f)];

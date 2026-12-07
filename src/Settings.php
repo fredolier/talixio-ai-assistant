@@ -194,6 +194,9 @@ final class Settings
                 ['TALIXIO_BACKUP_DIR', 'Backup folder', 'text', 'Empty = /var/lib/talixio/backups. Use another disk to survive losing the VM.'],
                 ['TALIXIO_AUTO_UPDATE', 'Install updates automatically at night', 'bool', 'Otherwise you get a notification and press "Update".'],
             ]],
+            'privacy' => ['Masked personal data', 'Stronger detection of the names to mask, on this server only.', [
+                ['TALIXIO_PII_MODEL', 'Local detection model (Ollama)', 'text', 'Optional. An Ollama model on this server (e.g. qwen3:8b) that also looks for names of persons and companies when a document is stored, in the background. Nothing is sent outside: an Ollama address that is not on this server or its network is refused. Empty = off.'],
+            ]],
             'advanced' => ['Advanced', '', [
                 ['TALIXIO_CLAUDE_BIN', 'Claude Code program', 'text', ''],
                 ['TALIXIO_SIGNAL_CLI', 'signal-cli program', 'text', ''],
@@ -210,7 +213,7 @@ final class Settings
         'notify' => 'channels', 'email' => 'channels', 'signal' => 'channels', 'telegram' => 'channels',
         'mailbox' => 'accounts', 'calendar' => 'accounts', 'spotify' => 'accounts', 'legifrance' => 'accounts',
         'search' => 'library', 'documents' => 'library', 'models' => 'model', 'learning' => 'learning',
-        'browser' => 'security', 'shell' => 'security',
+        'browser' => 'security', 'shell' => 'security', 'privacy' => 'security',
         'maintenance' => 'system', 'advanced' => 'system',
     ];
 

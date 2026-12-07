@@ -762,6 +762,12 @@
             <p class="muted small">Every value masked before it reaches a model (names, companies, e-mails…), with a way to unmask the ones that are not personal.</p>
             <div class="row"><a id="set-pii-link" class="btn" href="#privacy/masked">See the masked values</a></div>
             </div>
+            <div class="card set-card" id="pii-dict-card">
+            <h4>First names to recognise</h4>
+            <p class="muted small">Optional: INSEE's list of the first names given in France since 1900. With it, a name such as “Maëlys Durand” is recognised and masked, beyond the built-in list. Downloaded from insee.fr only when you click, then kept on this server; the documents are read again in the background.</p>
+            <p id="pii-dict-state" class="small"></p>
+            <div class="row wrap"><button id="pii-dict-get" class="btn" type="button">Download the first names</button><button id="pii-dict-remove" class="btn btn-quiet" type="button" hidden>Remove</button></div>
+            </div>
             <div class="card set-card">
             <h4>App password</h4>
             <form id="pw-form" class="fields">

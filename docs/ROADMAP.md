@@ -17,9 +17,26 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 ### Privacy and pseudonymisation (`docs/design/pseudonymisation.md`)
 - Done: 1.65.0 masking for the models, 1.66.0 "Mask the selection" in the rendered view, 1.67.0 conversation and
   activity log stored masked, with highlights in chat, 1.67.2 everyday words never masked, the list one click away, 1.67.3 the list by page and by letter.
-- **Phase 2, dictionaries:** INSEE first names, SIRENE and GLEIF companies (optional download); merge two values
-  into one.
-- **Phase 4, model-based detection** (PII Shield's GLiNER engine or a local Ollama model), at storage time only.
+- ~~**Phase 2, dictionaries:** INSEE first names, SIRENE and GLEIF companies (optional download); merge two values
+  into one.~~ Done in P2: INSEE's first names as an optional download from Settings → Security (through `Http`, size
+  and SHA-256 shown, `PiiDict`), and **Merge…** in Privacy → Masked data (`Pii::merge` rewrites the stored markers).
+- ~~**Phase 4, model-based detection** (PII Shield's GLiNER engine or a local Ollama model), at storage time only.~~
+  Done in P2: an optional Ollama model named in Settings (`TALIXIO_PII_MODEL`, off by default) reads each library
+  document once in the worker's pass (`PiiModel`, through `App::provider()` so `ShieldedProvider`; a non-local address
+  is refused).
+- Left from P2:
+  - SIRENE and GLEIF company registers not built: SIRENE's legal-units stock is about 30 million rows (a zip of several
+    hundred MB, several GB unpacked; Licence Ouverte), GLEIF's golden copy about 2.9 million LEI records (hundreds of MB
+    zipped; CC0): too big for a sensible local index on a small server. Sizes from the publishers' pages as known, not
+    measured here (the build container's proxy refuses insee.fr; the others could not be tried). A French-only
+    GLEIF extract (tens of thousands of names) could be next if wanted.
+  - The first-names file's address is INSEE's 2023 edition (`nat2022_csv.zip`); a new edition moves it:
+    `TALIXIO_PII_FIRSTNAMES_URL` (server setting, https only) points elsewhere. Not downloaded once for real.
+  - PII Shield's GLiNER engine: needs a Python runtime, not added.
+  - The detection model reads library documents only (the first ~48,000 characters of each); chat messages and tool
+    results get what it found in documents, not a reading of their own (it would slow every stored message).
+  - A text masked before a merge and not stored (an answer being written at that moment) keeps the old marker, shown
+    as is.
 - Pictures and scanned pages sent to a vision model are not masked.
 - Set aside in 1.67.3: grouping the table by value with collapsible sections (pages and letters were chosen).
 - Set aside in 1.67.2: unmasking several values at once (a checkbox per row), and a filter for one-word values;

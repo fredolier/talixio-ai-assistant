@@ -100,6 +100,7 @@ final class Pii
             CREATE TABLE IF NOT EXISTS pii_doc_forms(file INTEGER NOT NULL, form TEXT NOT NULL, entity INTEGER NOT NULL, PRIMARY KEY(file, form));");
         $cols = array_column($this->app->store->q('PRAGMA table_info(files)')->fetchAll(), 'name');
         if ($cols && !in_array('pii', $cols, true)) $db->exec('ALTER TABLE files ADD COLUMN pii INTEGER NOT NULL DEFAULT 0');
+        if ($cols && !in_array('pii_deep', $cols, true)) $db->exec('ALTER TABLE files ADD COLUMN pii_deep INTEGER NOT NULL DEFAULT 0'); // read by the detection model (phase 4)
         $this->schemaDone = true;
     }
 
@@ -221,12 +222,16 @@ final class Pii
         return $real;
     }
 
-    /** The text with every personal value replaced by its placeholder. $file: also the forms masked "only in this document". */
-    public function mask(string $text, int $file = 0): string
+    /**
+     * The text with every personal value replaced by its placeholder. $file: also the forms masked "only in this document".
+     * $deep: the local detection model looks too (phase 4: the worker's pass over the library only, PiiModel).
+     */
+    public function mask(string $text, int $file = 0, bool $deep = false): string
     {
         if (trim($text) === '' || !mb_check_encoding($text, 'UTF-8')) return $text;
         $text = self::escape($text);
-        $spans = $this->detect($text, $file);
+        $found = $deep ? $this->app->piiModel()->find($text) : []; // before detect(): the model call reloads the values (ShieldedProvider)
+        $spans = $this->detect($text, $file, $found);
         if (!$spans) return $text;
         $out = ''; $at = 0;
         foreach ($spans as [$start, $end, $type, $source, $entity]) {
@@ -263,7 +268,7 @@ final class Pii
     }
 
     /** Masked text of a library file: always from the real text, so masking twice changes nothing. */
-    public function maskStored(string $text, int $file): string { return $this->mask($this->restore($text), $file); }
+    public function maskStored(string $text, int $file, bool $deep = false): string { return $this->mask($this->restore($text), $file, $deep); }
 
     /** Would this value reach the model as is at this level? */
     public function sends(array $v, string $level): bool
@@ -308,10 +313,14 @@ final class Pii
 
     private const LEGAL = '(?:SAS|SASU|SARL|SARLU|EURL|SA|SCI|SNC|SCOP|SCA|SCP|SELARL|SELAS|GIE|GmbH|AG|BV|NV|SRL|S\.r\.l\.|SpA|S\.p\.A\.|Ltd\.?|Limited|LLC|LLP|Inc\.?|PLC|plc|Sàrl|ASBL|Oy|AB)';
 
-    /** Spans [start, end, type, source, entity|null] (byte offsets), sorted, never overlapping. */
-    public function detect(string $text, int $file = 0): array
+    /**
+     * Spans [start, end, type, source, entity|null] (byte offsets), sorted, never overlapping.
+     * $found: [form, type] a detection model found in this text (PiiModel): the least certain, checked like the rules' names.
+     */
+    public function detect(string $text, int $file = 0, array $found = []): array
     {
         $this->load();
+        $firstNames = $this->app->piiDict()->firstNames(); // phase 2: INSEE's first names, when the owner downloaded them
         $c = []; // [start, end, type, source, entity, priority]
         $add = function (int $s, int $e, string $type, string $src, int $prio, ?int $entity = null) use (&$c, $text) {
             while ($e > $s && strpos(" \t\n\r.,;:", $text[$e - 1]) !== false) $e--; // trailing punctuation is not part of the value
@@ -358,6 +367,17 @@ final class Pii
             if (!self::namesOk($m[1][0])) return;
             $add($m[0][1], $m[0][1] + strlen($m[0][0]), 'PERSON', 'rule', 5);
         });
+        // persons: a first name of the downloaded dictionary and a surname ("Maëlys Durand"), the same way
+        if ($firstNames) $all('/(?<![\p{L}\d_-])(\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?)(?:\s\p{Lu}\.)?\s(' . $sur . ')(?![\p{L}\d_-])/u', function ($m) use ($add, $firstNames) {
+            if (!self::firstName($m[1][0], $firstNames) || !self::namesOk($m[2][0])) return;
+            $add($m[0][1], $m[0][1] + strlen($m[0][0]), 'PERSON', 'dictionary', 5);
+        });
+        // what the local detection model found (phase 4), wherever it is written as found
+        foreach ($found as [$form, $type]) {
+            if (!in_array($type, PiiModel::TYPES, true) || self::common($form) || ($type === 'PERSON' && !self::namesOk($form))) continue;
+            if (preg_match_all('/(?<![\p{L}\d_-])' . preg_quote((string)$form, '/') . '(?![\p{L}\d_-])/u', $text, $mm, PREG_OFFSET_CAPTURE))
+                foreach ($mm[0] as [$f, $o]) $add($o, $o + strlen($f), $type, 'model', 2);
+        }
         // companies: capitalised words and a legal form ("Acme Industrie SAS"), or "société Acme"
         $all('/(?<![\p{L}\d&])((?:[\p{Lu}\d][\p{L}\d&\'’.-]*)(?:\s(?:(?:de|du|des|et|&|la|le|les)\s)?[\p{Lu}\d][\p{L}\d&\'’.-]*){0,4})\s' . self::LEGAL . '(?![\p{L}\d])/u', function ($m) use ($add) {
             $name = $m[1][0]; $start = $m[1][1];
@@ -411,7 +431,7 @@ final class Pii
             foreach ($taken as [$a, $b]) if ($x[0] < $b && $x[1] > $a) continue 2;
             $taken[] = [$x[0], $x[1]]; $kept[] = $x;
         }
-        $kept = $this->propagate($text, $kept, $taken);
+        $kept = $this->propagate($text, $kept, $taken, $firstNames);
         usort($kept, fn($a, $b) => $a[0] <=> $b[0]);
         return array_map(fn($x) => [$x[0], $x[1], $x[2], $x[3], $x[4]], $kept);
     }
@@ -420,23 +440,24 @@ final class Pii
      * A value found in full stands for its shorter forms in the same text: "Sophie Martin" → "Martin" and "Sophie"
      * alone; "Acme Industrie SAS" → "Acme Industrie". They become variants of the same value.
      */
-    private function propagate(string $text, array $kept, array $taken): array
+    private function propagate(string $text, array $kept, array $taken, array $firstNames = []): array
     {
-        $extra = []; // short form => [type, full form, entity|null]
+        $extra = []; // short form => [type, full form, entity|null, source of a new value]
         $firsts = '/^(?:' . self::FIRST . ')(?:-(?:' . self::FIRST . '))?$/u';
         foreach ($kept as $x) {
             $name = substr($text, $x[0], $x[1] - $x[0]);
+            $src = in_array($x[3], ['dictionary', 'model'], true) ? $x[3] : 'rule'; // the table says where a value comes from
             if ($x[2] === 'PERSON') {
-                if (preg_match('/\s((?:(?:de|du|d\'|van|von|le|la)\s?)?\p{Lu}[\p{L}\'’-]{2,})$/u', $name, $m) && !self::common($m[1])) $extra[$m[1]] ??= ['PERSON', $name, $x[4]];
-                if (preg_match('/^(\S+)\s\S/u', $name, $m) && preg_match($firsts, $m[1])) $extra[$m[1]] ??= ['PERSON', $name, $x[4]];
+                if (preg_match('/\s((?:(?:de|du|d\'|van|von|le|la)\s?)?\p{Lu}[\p{L}\'’-]{2,})$/u', $name, $m) && !self::common($m[1])) $extra[$m[1]] ??= ['PERSON', $name, $x[4], $src];
+                if (preg_match('/^(\S+)\s\S/u', $name, $m) && (preg_match($firsts, $m[1]) || self::firstName($m[1], $firstNames))) $extra[$m[1]] ??= ['PERSON', $name, $x[4], $src];
             } elseif ($x[2] === 'ORG' && preg_match('/^(.{3,}?)\s' . self::LEGAL . '$/u', $name, $m) && !in_array(self::fold($m[1]), self::LEADERS, true)) {
-                $extra[$m[1]] ??= ['ORG', $name, $x[4]];
-                if (preg_match('/^(\p{Lu}[\p{L}\d&]{2,})\s/u', $m[1], $w) && !self::common($w[1]) && !in_array(self::fold($w[1]), self::GENERIC, true)) $extra[$w[1]] ??= ['ORG', $name, $x[4]];
+                $extra[$m[1]] ??= ['ORG', $name, $x[4], $src];
+                if (preg_match('/^(\p{Lu}[\p{L}\d&]{2,})\s/u', $m[1], $w) && !self::common($w[1]) && !in_array(self::fold($w[1]), self::GENERIC, true)) $extra[$w[1]] ??= ['ORG', $name, $x[4], $src];
             }
         }
-        foreach ($extra as $short => [$type, $full, $entity]) {
+        foreach ($extra as $short => [$type, $full, $entity, $src]) {
             if ($short === $full || (self::oneWord($short) && self::common($short))) continue;
-            $v = $entity !== null ? ['entity' => $entity] : $this->formFor($type, $full, 'rule');
+            $v = $entity !== null ? ['entity' => $entity] : $this->formFor($type, $full, $src);
             if (!preg_match_all('/(?<![\p{L}\d_-])' . preg_quote((string)$short, '/') . '(?![\p{L}\d_-])/u', $text, $mm, PREG_OFFSET_CAPTURE)) continue;
             foreach ($mm[0] as [$f, $o]) {
                 foreach ($taken as [$a, $b]) if ($o < $b && $o + strlen($f) > $a) continue 2;
@@ -514,6 +535,20 @@ final class Pii
         return isset($set[self::fold(trim($w, " \t'’.,;:-"))]);
     }
 
+    /** An everyday word (folded or not): never a name on its own (PiiDict leaves them out of the first names). */
+    public static function everyday(string $w): bool { return self::common($w); }
+
+    /** A first name of the downloaded dictionary ("Maëlys", "Jean-Baptiste": each part), never an everyday word. */
+    private static function firstName(string $w, array $set): bool
+    {
+        if (!$set || self::common($w)) return false;
+        if (isset($set[self::fold($w)])) return true;
+        $parts = explode('-', $w);
+        if (count($parts) < 2) return false;
+        foreach ($parts as $p) if (!isset($set[self::fold($p)])) return false;
+        return true;
+    }
+
     /** One word, no space (a short form: matched with its case, and never a common word). */
     private static function oneWord(string $f): bool { return !preg_match('/\s/u', trim($f)); }
 
@@ -561,7 +596,10 @@ final class Pii
         $s = $this->app->store;
         $on = $this->enabled();
         $rows = $s->q("SELECT id, text, pii FROM files WHERE pii IN (?, 2) AND status = 'ready' AND text IS NOT NULL AND text != '' ORDER BY id LIMIT $max", [$on ? 0 : 1])->fetchAll();
-        if (!$rows) return $this->tickRows($max * 5); // then the conversation and the activity log (short rows: more at a time)
+        if (!$rows) { // then the conversation and the activity log (short rows: more at a time), then the detection model's pass
+            $n = $this->tickRows($max * 5);
+            return $n > 0 || !$on ? $n : $this->tickDeep();
+        }
         $this->reload();
         $files = $this->app->files();
         foreach ($rows as $r) {
@@ -728,6 +766,30 @@ final class Pii
         return $n;
     }
 
+    /**
+     * Phase 4: once every text is masked, the local detection model (PiiModel, when the owner named one) reads the
+     * library's documents one by one, at storage time only; what it finds is masked, then matched everywhere by its forms.
+     * Another model named in Settings reads them all again. A failure (Ollama down) waits 30 minutes.
+     */
+    private function tickDeep(int $max = 2): int
+    {
+        $model = $this->app->piiModel();
+        if (!$model->enabled()) return 0;
+        $s = $this->app->store;
+        if ($s->get('pii_deep_model', '') !== $model->model()) { $s->q('UPDATE files SET pii_deep = 0'); $s->set('pii_deep_model', $model->model()); }
+        if ((int)$s->get('pii_deep_wait', '0') > time()) return 0;
+        $n = 0;
+        foreach ($s->q("SELECT id, text FROM files WHERE pii = 1 AND pii_deep = 0 AND status = 'ready' AND text IS NOT NULL AND text != '' ORDER BY id LIMIT $max")->fetchAll() as $r) {
+            $id = (int)$r['id']; $text = (string)$r['text'];
+            $new = self::unread($text) ? $text : $this->maskStored($text, $id, true);
+            if ($model->why !== '') { $s->set('pii_deep_wait', (string)(time() + 1800)); break; } // not read: tried again later
+            $s->q('UPDATE files SET text = ?, pii_deep = 1 WHERE id = ? AND pii = 1', [$new, $id]);
+            if ($new !== $text) { try { $this->app->files()->index($id); } catch (\Throwable $e) { Log::warn("pii: index #$id: {$e->getMessage()}"); } }
+            $n++;
+        }
+        return $n;
+    }
+
     private static function unread(string $t): bool { return str_starts_with($t, '(could not read') || str_starts_with($t, '(No text found'); }
 
     /** Files containing this form, to be masked again (a value added, a value marked not personal). */
@@ -810,6 +872,69 @@ final class Pii
         }
         $this->reload();
         return $this->entity($entity);
+    }
+
+    /** Where Talixio keeps masked text (table => columns): a merge rewrites the markers there. */
+    public const MASKED_COLUMNS = ['files' => ['text'], 'messages' => ['content', 'meta'], 'tool_log' => ['args', 'result'], 'summaries' => ['text']];
+
+    /**
+     * Phase 2: two values that are one (two markers for the same person) become one. The forms of $from become variants
+     * of $into, with its type and its choice for the models; every stored text that holds a marker of $from gets the new
+     * marker in the same transaction (so it is restored as before), then its search entries are rebuilt. Returns $into.
+     */
+    public function merge(int $from, int $into): array
+    {
+        if ($from === $into) throw new \InvalidArgumentException('Choose another value to merge with.');
+        $this->schema();
+        $s = $this->app->store;
+        $a = $s->q('SELECT * FROM pii_entities WHERE id = ?', [$from])->fetch();
+        $b = $s->q('SELECT * FROM pii_entities WHERE id = ?', [$into])->fetch();
+        if (!$a || !$b) throw new \InvalidArgumentException('no such value');
+        $taken = array_flip(array_map('strval', $s->q('SELECT variant FROM pii_forms WHERE entity = ?', [$into])->fetchAll(\PDO::FETCH_COLUMN)));
+        $map = []; $moves = []; $n = 0;
+        foreach ($s->q('SELECT form, variant FROM pii_forms WHERE entity = ? ORDER BY id', [$from])->fetchAll() as $f) {
+            do { $v = self::variantName($n++); } while (isset($taken[$v]));
+            $taken[$v] = true;
+            $map[(string)$f['variant']] = '<' . $b['type'] . '_' . $into . $v . '>';
+            $moves[] = [(string)$f['form'], $v];
+        }
+        $re = '/<' . preg_quote((string)$a['type'], '/') . '_' . $from . '([a-z]{0,3})>/u';
+        $like = '%<' . addcslashes($a['type'] . '_' . $from, '%_\\') . '%';
+        $changed = [];
+        $s->db->beginTransaction();
+        try {
+            foreach (self::MASKED_COLUMNS as $t => $cols) {
+                $where = implode(' OR ', array_map(fn($c) => "$c LIKE ? ESCAPE '\\'", $cols));
+                foreach ($s->q("SELECT id, " . implode(', ', $cols) . " FROM $t WHERE $where", array_fill(0, count($cols), $like))->fetchAll() as $r) {
+                    $set = [];
+                    foreach ($cols as $c) {
+                        $new = preg_replace_callback($re, fn($m) => $map[$m[1]] ?? $m[0], (string)$r[$c]);
+                        if ($new !== (string)$r[$c]) $set[$c] = $new;
+                    }
+                    if (!$set) continue;
+                    $s->q("UPDATE $t SET " . implode(', ', array_map(fn($c) => "$c = ?", array_keys($set))) . ' WHERE id = ?', [...array_values($set), (int)$r['id']]);
+                    $changed[$t][] = (int)$r['id'];
+                }
+            }
+            foreach ($moves as [$form, $v]) $s->q('UPDATE pii_forms SET entity = ?, variant = ? WHERE form = ?', [$into, $v, $form]);
+            $s->q('UPDATE OR REPLACE pii_doc_forms SET entity = ? WHERE entity = ?', [$into, $from]);
+            // masked by hand wins (matched whatever the case); "this document only" stays only if both were
+            $src = in_array('manual', [$a['source'], $b['source']], true) ? 'manual' : ($b['source'] === 'document' && $a['source'] !== 'document' ? (string)$a['source'] : (string)$b['source']);
+            $s->q('UPDATE pii_entities SET source = ? WHERE id = ?', [$src, $into]);
+            $s->q('DELETE FROM pii_entities WHERE id = ?', [$from]);
+            $s->db->commit();
+        } catch (\Throwable $e) { $s->db->rollBack(); throw $e; }
+        $this->reload();
+        foreach ($changed['files'] ?? [] as $id) { try { $this->app->files()->index($id); } catch (\Throwable $e) { Log::warn("pii: index #$id: {$e->getMessage()}"); } }
+        foreach ($changed['summaries'] ?? [] as $id) {
+            $r = $s->q('SELECT * FROM summaries WHERE id = ?', [$id])->fetch();
+            if ($r) { $s->deleteDocs(['summary'], $id); $s->indexSummary($id, (string)$r['text'], (int)$r['ts_from'], (int)$r['ts_to'], (int)($r['level'] ?? 1), (int)($r['space'] ?? 0)); }
+        }
+        foreach ($changed['messages'] ?? [] as $id) {
+            $m = $s->q('SELECT id, role, channel, content, ts, space FROM messages WHERE id = ?', [$id])->fetch();
+            if ($m) { $s->deleteDocs(['message'], $id); $s->indexMessage($id, (string)$m['role'], (string)$m['channel'], (string)$m['content'], (int)$m['ts'], (int)$m['space']); }
+        }
+        return $this->entity($into);
     }
 
     public function setNever(array $words): array

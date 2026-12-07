@@ -660,7 +660,8 @@ const levelOf = sp => (sp && LEVELS[sp.privacy]) ? sp.privacy : 'internal';
 const PURPOSE = { model: 'answer', vision: 'reading images', transcription: 'transcription', embeddings: 'search by meaning', search: 'web search', web: 'web page',
   notify: 'notification', connector: 'connector', calendar: 'calendar', chat: 'chat app', music: 'music', other: 'other',
   email: 'e-mail', code: 'code session', shell: 'commands', browser: 'browser', // 1.68.3: the ways out that are not Http
-  forecast: 'forecast', decision: 'decision', transfer: 'transfer' }; // S2: the download of a copy from the old server
+  forecast: 'forecast', decision: 'decision', transfer: 'transfer', // S2: the download of a copy from the old server
+  dictionary: 'dictionary download' };
 const shortService = n => n.replace(/\s*\(.*\)$/, '');
 const kchars = n => n >= 1000 ? (n / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) + 'k' : String(n);
 $('#privacy-badge').onclick = () => { if (state.space) openSpaceEditor(spaceOf(state.space), { privacy: true }); else location.hash = '#privacy'; };
@@ -772,7 +773,8 @@ async function loadPii() {
       <div id="pii-letters" class="pii-letters" role="group" aria-label="First letter"></div>
       <form id="pii-add" class="row wrap pii-add" hidden><input id="pii-add-text" required placeholder="A name, a project, a word to mask everywhere" aria-label="Value to mask">${piiTypeSelect('PERSON', 'pii-add-type')}<button class="btn small btn-primary" type="submit">Mask</button></form>
       <p class="muted small">A value that is not personal (a common word, a product): choose “Not personal data” in the last column. It is put back everywhere and no longer masked.</p>
-      <div class="table-wrap"><table id="pii-table" class="pii-table"><thead><tr><th>Real value</th><th>Type</th><th>Marker</th><th>Other forms</th><th>Docs</th><th>Source</th><th>For the models</th></tr></thead><tbody></tbody></table></div>
+      <div id="pii-merge-bar" class="row wrap pii-merge-bar" hidden><span id="pii-merge-text" class="small"></span><button id="pii-merge-cancel" class="btn small btn-quiet" type="button">Cancel</button></div>
+      <div class="table-wrap"><table id="pii-table" class="pii-table"><thead><tr><th>Real value</th><th>Type</th><th>Marker</th><th>Other forms</th><th>Docs</th><th>Source</th><th>For the models</th><th>Merge</th></tr></thead><tbody></tbody></table></div>
       <div id="pii-pager" class="row pii-pager" hidden><button id="pii-prev" class="btn small" type="button" aria-label="Previous page">‹</button>
         <span id="pii-page" class="muted small"></span><button id="pii-next" class="btn small" type="button" aria-label="Next page">›</button></div>
       <p id="pii-empty" class="muted small" hidden>No masked value yet: they appear as documents are read.</p>
@@ -798,6 +800,16 @@ async function loadPii() {
     $('#pii-never-save').onclick = async () => {
       try { await post('api/pii/never', { words: $('#pii-never').value.split('\n') }); toast('Saved.'); loadPii(); } catch (e) { toast(e.message); }
     };
+    $('#pii-merge-cancel').onclick = () => { st.merge = null; loadPii(); };
+    // phase 2: two values that are one (two markers for the same person): the first one chosen is merged into the second
+    $('#pii-table').addEventListener('click', async e => {
+      const b = e.target.closest('[data-merge]'); if (!b) return;
+      const r = { id: +b.dataset.merge, label: b.dataset.label };
+      if (!st.merge) { st.merge = r; loadPii(); return; }
+      if (st.merge.id === r.id) { st.merge = null; loadPii(); return; }
+      if (!confirm(t('Merge “{a}” into “{b}”? They become one value with one marker; the texts that hold them are rewritten.', { a: st.merge.label, b: r.label }))) return;
+      try { await post(`api/pii/${st.merge.id}/merge`, { into: r.id }); st.merge = null; toast('Merged.'); loadPii(); } catch (err) { toast(err.message); }
+    });
     $('#pii-forget').onclick = async () => {
       if (!confirm(t('Forget every masked value and the choices made for them? Turning masking on again starts from nothing.'))) return;
       try { await post('api/pii/forget', {}); toast('Forgotten.'); loadPii(); } catch (e) { toast(e.message); }
@@ -808,10 +820,14 @@ async function loadPii() {
   $('#pii-state').textContent = piiProgress(p) + (p.forced ? ' ' + t('(set in the server configuration)') : '');
   $('#pii-stats').innerHTML = [[d.total, 'values'], [n(['PERSON']), 'persons'], [n(['ORG']), 'companies'], [n(['EMAIL', 'PHONE']), 'e-mails, phones'],
     [n(['IBAN', 'CARD', 'NIR', 'SIRET', 'ADDRESS', 'PROJECT', 'OTHER']), 'IBAN, SIRET, addresses…'], [d.sent, 'always sent']].map(([v, l]) => `<div><b class="no-i18n">${v}</b><span class="muted small">${esc(t(l))}</span></div>`).join('');
-  const src = { rule: 'rule', manual: 'by hand', document: 'this document only', contacts: 'contacts' };
+  const src = { rule: 'rule', manual: 'by hand', document: 'this document only', contacts: 'contacts', dictionary: 'first-name list', model: 'local model' };
+  const mg = st.merge;
+  $('#pii-merge-bar').hidden = !mg;
+  if (mg) $('#pii-merge-text').textContent = t('Merging “{a}”: choose the value it is the same as.', { a: mg.label });
+  const mergeBtn = r => `<button class="btn small btn-quiet" type="button" data-merge="${r.id}" data-label="${esc(r.label)}">${esc(t(!mg ? 'Merge…' : mg.id === r.id ? 'Cancel' : 'Same as this one'))}</button>`;
   $('#pii-table tbody').innerHTML = d.items.map(r => `<tr><td><b class="no-i18n">${esc(r.label)}</b></td><td><span class="pill pii-t">${esc(t(PII_TYPES[r.type] || r.type))}</span></td>
       <td><code class="no-i18n">${esc(r.placeholder)}</code></td><td class="small no-i18n">${esc(r.forms.slice(0, 4).join(' · ')) || '—'}${r.forms.length > 4 ? ` <span class="muted">+${r.forms.length - 4}</span>` : ''}</td><td class="no-i18n">${r.docs}</td>
-      <td class="small">${esc(t(src[r.source] || r.source))}</td><td>${piiPolicySelect(r.id, r.policy)}</td></tr>`).join('');
+      <td class="small">${esc(t(src[r.source] || r.source))}</td><td>${piiPolicySelect(r.id, r.policy)}</td><td>${mergeBtn(r)}</td></tr>`).join('');
   $('#pii-empty').hidden = d.items.length > 0;
   const L = d.letters || {}, pages = Math.max(1, Math.ceil((d.matched || 0) / per));
   if (st.page >= pages && st.page > 0) { st.page = pages - 1; return loadPii(); } // a value unmasked on the last page
@@ -3895,6 +3911,27 @@ function setSearch() {
 }
 $('#set-search').oninput = setSearch;
 $('#set-search').onkeydown = e => { if (e.key === 'Escape') { e.target.value = ''; setSearch(); } };
+/** Settings → Security: INSEE's first names, an optional download the owner starts (pseudonymisation phase 2). */
+async function loadPiiDict() {
+  const box = $('#pii-dict-state'); if (!box) return;
+  let d; try { d = (await api('api/pii/dict')).firstnames; } catch (e) { box.textContent = e.message; return; }
+  const i = d.installed;
+  box.innerHTML = i ? `${esc(t('{n} first names, downloaded on {date}', { n: i.count.toLocaleString(LOCALE), date: new Date(i.at * 1000).toLocaleDateString(LOCALE) }))}
+      <br><span class="muted">${esc(t('File: {size}, SHA-256:', { size: fmtSize(i.bytes) }))} <code class="no-i18n">${esc(i.sha256)}</code></span>`
+    : `<span class="muted">${esc(t('Not downloaded. Source: {name}, {licence}.', { name: d.source.name, licence: d.source.licence }))}</span>`;
+  $('#pii-dict-get').textContent = t(i ? 'Download again' : 'Download the first names');
+  $('#pii-dict-remove').hidden = !i;
+  $('#pii-dict-get').onclick = async e => {
+    e.target.disabled = true; box.textContent = t('Downloading…');
+    try { await post('api/pii/dict/firstnames', { action: 'download' }); toast('First names downloaded: the documents are read again in the background.'); }
+    catch (err) { toast(err.message); }
+    e.target.disabled = false; loadPiiDict();
+  };
+  $('#pii-dict-remove').onclick = async () => {
+    try { await post('api/pii/dict/firstnames', { action: 'remove' }); toast('Removed.'); } catch (err) { toast(err.message); }
+    loadPiiDict();
+  };
+}
 async function loadSettings() {
   showSection(setSection(), false);
   setHealth();
@@ -3902,7 +3939,7 @@ async function loadSettings() {
   loadUpdate().catch(() => {});
   loadSecurity();
   loadDav();
-  loadEu(); loadAccCard();
+  loadEu(); loadAccCard(); loadPiiDict();
   loadModelCockpit().catch(e => { const b = $('#mb-models'); if (b) b.innerHTML = `<p class="bad small">${esc(e.message)}</p>`; });
   renderAppearance();
   loadConnectors();
