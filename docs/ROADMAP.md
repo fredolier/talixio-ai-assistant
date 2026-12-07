@@ -554,9 +554,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   noise two runs of the same tree show. Tests: `tests/more/ui_next.php` (no older name left, `--muted`/`--accent` never a
   text colour, every token read is defined, no rule hides `X[hidden]` again).
 - Left from C1:
-  - Rerun the computed-style comparison of 1.88.0 against C1 over all 865 states. The prune tested one rule at a
+  - ~~Rerun the computed-style comparison of 1.88.0 against C1 over all 865 states. The prune tested one rule at a
     time, so two rules that each gave the same style both looked dead (the Sign out item's red; fixed). The run after
-    the fix was not finished at delivery.
+    the fix was not finished at delivery.~~ Done after 1.88.2 was pushed: 1.88.1 against 1.88.2, all 865 states, no
+    difference but noise (Milkdown's random ids, and the task history's time column, 3 px wider or narrower with the
+    time it shows).
   - Base rules that no captured state matches (about 1,230, before the first section) stay: each names a class the
     markup or `app.js` still writes (errors, rows with data the comparison does not seed, phone-only and wide-screen
     media), so nothing proves them dead without the state they style. A prune of those needs fixtures per state.
