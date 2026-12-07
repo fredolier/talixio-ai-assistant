@@ -37,7 +37,8 @@ Connecting a provider no longer switches everything at once; you choose where ea
 
 The **Europe lock** is a guard on its own. Turning it on in the *Models* tab filters the table to compliant models and
 providers, and **swaps** any non-compliant selection for the best sovereign or local model (the swaps are
-reported). It does not force which provider answers, so you can lock to Europe without changing your main model.
+reported; a swap the server could not save is reported as *not swapped*, with the reason: that selection is still the
+old model). It does not force which provider answers, so you can lock to Europe without changing your main model.
 
 ## Half price for background work (Mistral)
 With Mistral, summaries of past conversations and the assistant's own reflection go through Mistral's

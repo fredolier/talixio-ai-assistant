@@ -44,6 +44,13 @@ $secret = ['fleet.json', 'fleet.json.lock', 'fleet.json.tmp-1a2b3c4d', 'deploy/d
 $in = array_values(array_filter($secret, fn($p) => !$excluded($p, $di)));
 check('dockerignore: the agent\'s state and the stack\'s .env (fleet.json, deploy/docker/.env, …) stay out of the image', $in === [], implode(', ', $in));
 
+// S3 (left from 1.69.2): a build from a developer's checkout leaves out what agents and test runs write there: the
+// agents' worktrees and settings (.claude/), the evidence and log folders (.ev-*/, .logs-*/), .env files anywhere
+$dev = ['.claude/settings.json', '.claude/settings.local.json', '.claude/worktrees/agent-1/src/App.php', '.claude/worktrees/agent-1/.env',
+    '.ev-s3/q25.tsv', '.ev-d6/inbox-390.png', '.logs-x/php.log', '.logs/br.log', '.env.local', 'deploy/docker/.env.production', 'web/.env'];
+$in = array_values(array_filter($dev, fn($p) => !$excluded($p, $di)));
+check('dockerignore: a developer checkout\'s .claude/ (agents\' worktrees), .ev-*/, .logs-*/ and .env files stay out of the image', $in === [], implode(', ', $in));
+
 // nothing the image needs is left out: every tracked file of the app, the deploy scripts and the config
 exec('git -C ' . escapeshellarg($root) . ' ls-files 2>/dev/null', $tracked, $rc);
 $need = array_values(array_filter($rc === 0 ? $tracked : [], fn($p) => preg_match('~^(src|bin|web|deploy|config)/~', $p) || in_array($p, ['VERSION', 'Dockerfile', 'install.sh'], true)));

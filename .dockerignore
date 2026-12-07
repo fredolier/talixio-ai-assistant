@@ -19,3 +19,9 @@ job.json.*
 job.out
 latest.json
 store.json
+# S3 (left from 1.69.2): a build from a developer's checkout leaves out what agents and test runs write into it: the
+# agents' worktrees and settings, the evidence and log folders (the image needs none of them)
+.claude
+**/.claude
+.ev-*
+.logs*

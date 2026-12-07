@@ -66,7 +66,7 @@ final class Google
             try { Http::request('POST', $this->app->cfg->googleRevokeUrl . '?token=' . urlencode($t['refresh_token']), ['Content-Type: application/x-www-form-urlencoded'], '', 15); }
             catch (\Throwable $e) { Log::warn("google revoke: {$e->getMessage()}"); }
         }
-        @unlink($this->file());
+        if (!JsonFile::forget($this->file())) throw new \RuntimeException('The account could not be disconnected: its keys could not be removed from the server.');
     }
 
     private function token(array $params): array

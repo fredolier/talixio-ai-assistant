@@ -161,7 +161,7 @@ final class Secrets
             Log::warn('secrets: could not seal everything: ' . $e->getMessage());
             return $n; // the transfer key stays until it works
         }
-        if ($transfer) { @unlink("$dir/" . self::TRANSFER_KEY); self::reset(); Log::info('secrets: the secrets that came with the transfer are now sealed with this server\'s key'); }
+        if ($transfer) { JsonFile::forget("$dir/" . self::TRANSFER_KEY); /* S3: a key left on disk is said */ self::reset(); Log::info('secrets: the secrets that came with the transfer are now sealed with this server\'s key'); }
         if ($n) Log::info("secrets: $n store(s) sealed with this server's key");
         return $n;
     }

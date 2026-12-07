@@ -112,6 +112,10 @@ final class Browser
         @unlink($this->profile . '/DevToolsActivePort');
         $net = $c->browserAllowPrivate ? [] : ['--proxy-server=http://127.0.0.1:' . $this->startProxy(), '--proxy-bypass-list=<-loopback>',
             '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'];
+        // S3: with the assistant's sandbox off (Docker's defaults), Chromium's own sandbox cannot start: its namespace
+        // sandbox needs a user namespace, which the default seccomp profile refuses without CAP_SYS_ADMIN, and its setuid
+        // helper cannot gain privileges under no-new-privileges; no flag keeps its seccomp layer alone (« No usable
+        // sandbox! »). So the second try, without it, is the only one that starts there (docs/ROADMAP.md, Left from S3).
         foreach ([false, true] as $noSandbox) {
             $args = [$bin, '--headless=new', '--remote-debugging-port=0', '--user-data-dir=' . $this->profile, '--no-first-run', '--no-default-browser-check',
                 '--disable-gpu', '--disable-dev-shm-usage', '--disable-extensions', '--disable-background-networking', '--disable-sync', '--mute-audio',

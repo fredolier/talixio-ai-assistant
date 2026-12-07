@@ -1791,6 +1791,43 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     check('composer: long text grows the box past 200px, up to 40% of the window, then scrolls', r.h > 300 && r.h <= Math.round(r.vh * 0.4) + 1 && r.sh > r.ch, JSON.stringify(r));
     await page.fill('#input', ''); await page.evaluate(() => { delete document.querySelector('#composer').dataset.level; renderSpaceHead(); });
   },
+  async silentCatches({ page, check }) {
+    // S3 (Q25): two silent catch blocks of app.js hid a security-relevant failure.
+    // 1. Sign out: a failed request still showed the sign-in screen, while the session stayed open on the server (a
+    //    reload on a shared computer was signed in again). It now says so and stays.
+    await go(page, 'chat');
+    await page.route('**/api/logout', r => r.fulfill({ status: 500, json: { error: 'disk full' } }));
+    await page.evaluate(() => document.querySelector('#logout').click());
+    await page.waitForFunction(() => !document.querySelector('#toast').hidden || !document.querySelector('#login')?.hidden, null, { timeout: 4000 }).catch(() => {});
+    const out = await page.evaluate(() => ({ login: !document.querySelector('#login').hidden, shell: !document.querySelector('#shell').hidden, toast: document.querySelector('#toast').hidden ? '' : document.querySelector('#toast').textContent }));
+    await page.unroute('**/api/logout');
+    check('silent: a sign-out that failed on the server is said, and the app does not pretend to be signed out', !out.login && out.shell && /disk full/.test(out.toast), JSON.stringify(out));
+    if (out.login) { await page.fill('#password', 'pw'); await page.press('#password', 'Enter'); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); }
+    // 2. The Europe lock's swap of a non-European model: a swap refused by the server was dropped, and with none left the
+    //    toast said « selections already compliant » while the non-European model stayed routed.
+    await go(page, 'settings');
+    await page.click('#set-nav a[data-sec="model"]');
+    await page.waitForSelector('#mb-models .mb-table', { timeout: 10000 });
+    await page.route('**/api/routing', r => r.request().method() === 'POST' ? r.fulfill({ status: 500, json: { error: 'disk full' } }) : r.continue());
+    const swap = await page.evaluate(async () => {
+      const P = mbProvMap(), models = state.mb.cat.models;
+      const bad = models.find(m => !mbCompliant(P[m.prov]) && mbUsable(m).includes('fast'));
+      const good = models.find(m => mbCompliant(P[m.prov]) && mbUsable(m).includes('fast'));
+      if (!bad || !good) return { setup: false };
+      const was = { available: good.available, src: good.src, routing: state.mb.routing };
+      good.available = true; good.src = { account: '' }; // nothing is connected in echo mode
+      state.mb.routing = { ...(state.mb.routing || {}), effective: { fast: { routed: true, model: mbId(bad) } } };
+      await mbToggleLock({ target: { checked: true } });
+      const toastText = document.querySelector('#toast').textContent;
+      good.available = was.available; good.src = was.src; state.mb.routing = was.routing;
+      return { setup: true, toast: toastText, compliant: t('Europe lock on — selections already compliant') };
+    });
+    await page.unroute('**/api/routing');
+    await page.evaluate(() => mbToggleLock({ target: { checked: false } }));
+    check('silent: a Europe lock swap the server refused is said, not reported as compliant',
+      swap.setup && swap.toast !== swap.compliant && /disk full/.test(swap.toast), JSON.stringify(swap));
+    await go(page, 'chat');
+  },
   async activityChart({ page, check }) {
     // 1.60.1: today's bar is as wide as the others (its class clashed with the Today view's grid), and the axis stays on one line
     await page.evaluate(() => { location.hash = '#activity'; });

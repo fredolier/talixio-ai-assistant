@@ -270,7 +270,11 @@ final class Privacy
     public static function sync(string $file = ''): void
     {
         $file = $file !== '' ? $file : self::$shareFile;
-        if ($file === '' || !($h = @fopen($file, 'c+'))) return;
+        if ($file === '') return;
+        if (!($h = @fopen($file, 'c+'))) { // S3 (Q25): said, no longer silent: what the tools read would not count for the answer
+            Log::warn('privacy: the trust file shared with the tools does not open (' . basename($file) . '): what they read is not counted for this answer');
+            return;
+        }
         try {
             flock($h, LOCK_EX);
             self::adopt(json_decode((string)stream_get_contents($h), true) ?: null);

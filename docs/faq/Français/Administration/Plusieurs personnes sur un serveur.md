@@ -26,6 +26,10 @@ Ollama, l'agent et la page d'administration, puis affiche un **code de mise en r
   contient l'adresse d'un proxy par lequel votre propre requête est passée.
   Bloqué dehors ? Sur le serveur, `docker exec talixio-admin php /opt/talixio/deploy/docker/admin.php clear-allow-ips` vide la liste (et
   seulement la liste : le mot de passe et le code restent tels quels) ; le changement figure dans le journal d'activité.
+  Si la page répond « The admin settings do not read », son fichier de réglages (`admin.json`, dans les données du
+  conteneur d'administration) est abîmé : la page reste fermée plutôt que de proposer une nouvelle installation sans vos
+  adresses autorisées. Le journal du conteneur dit quel fichier ; réparez-le, ou supprimez-le pour réinstaller la page
+  d'administration avec un nouveau code d'installation.
 
 ## Le serveur est-il bien dimensionné ?
 En haut de l'onglet Personnes, le panneau **Serveur** montre :

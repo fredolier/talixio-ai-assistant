@@ -56,7 +56,7 @@ final class Spotify
     }
 
     /** Spotify has no revoke call: the tokens are forgotten here (remove the app at spotify.com/account/apps to cut it there too). */
-    public function disconnect(): void { @unlink($this->file()); }
+    public function disconnect(): void { if (!JsonFile::forget($this->file())) throw new \RuntimeException('The account could not be disconnected: its keys could not be removed from the server.'); }
 
     private function token(array $params): array
     {

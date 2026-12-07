@@ -57,6 +57,9 @@ rest: Automations, Activity and costs, **Apps**, **Mail to handle**, **People**,
 *Install app* (when offered) and **Sign out**. There is no account menu on a phone: the theme is also in
 **Settings → Essentials → Appearance**; Language and *Get help* are only in the account menu on a computer.
 
+When the server cannot be reached as you sign out, the app says « Not signed out » and stays where it is: your session
+is still open on the server, so try again before you leave a shared computer.
+
 ## Mail to handle
 **Mail** (*Mail to handle*) sorts your new emails into **To answer**, **To do**, **To read** and **Low priority**. It needs
 your mailbox connected (Settings → Connected accounts → *Your mailbox*) with *Sort new emails* turned on. **Check now**
