@@ -153,6 +153,10 @@ final class Sovereign
         if ($app->microsoft()->connected()) $out[] = ['name' => 'Outlook calendar', 'why' => 'Your events are held by Microsoft. A European calendar (Infomaniak, OVHcloud, Nextcloud…) can be added by its link instead.', 'href' => '#settings/accounts'];
         if ($app->spotify()->connected()) $out[] = ['name' => 'Spotify', 'why' => 'What you listen to.', 'href' => '#settings/accounts'];
         foreach ($app->mcp()->servers() as $name => $srv) if (isset($srv['url']) && !Privacy::isLocalHost((string)parse_url((string)$srv['url'], PHP_URL_HOST))) $out[] = ['name' => "Connector $name", 'why' => 'A service outside: check where it is hosted.', 'href' => '#settings/accounts'];
+        // own-d (the lock refuses unknown addresses by default): your own addresses the lock does not know, before a request is refused
+        if ($c->sovereignOnly) foreach ($app->privacy()->euConfigured() as $u) $out[] = ['name' => $u['host'], 'href' => '#privacy', 'why' => $c->euLockMode === 'enforce'
+            ? 'Not known to be in Europe: the lock refuses it. If it is in Europe, use Allow this host on the Privacy page (or list it in Europe lock: allowed addresses).'
+            : 'Not known to be in Europe: it goes out and is noted on the Privacy page (observe mode). If it is in Europe, use Allow this host there.'];
         return $out;
     }
 

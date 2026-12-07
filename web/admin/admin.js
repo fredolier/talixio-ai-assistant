@@ -303,7 +303,7 @@ function renderSettings() {
   $('#st-domain').value = s.domain; document.querySelectorAll('[name=mode]').forEach(r => r.checked = r.value === s.mode);
   $('#st-mem').value = s.memory_mb; $('#st-cpus').value = s.cpus; $('#st-ollama').checked = !!s.ollama; renderModels(s.ollama_model);
   $('#st-gid').value = s.google_client_id; $('#st-authserv').value = s.email_authserv || '';
-  $('#st-eu').value = s.eu_provider || ''; $('#st-eu-url').value = s.eu_url || ''; $('#st-eu-only').checked = !!s.eu_only; $('#st-eu-mode').value = s.eu_lock_mode || 'observe'; $('#st-eu-hosts').value = (s.eu_lock_hosts || '').split(',').filter(Boolean).join(', ');
+  $('#st-eu').value = s.eu_provider || ''; $('#st-eu-url').value = s.eu_url || ''; $('#st-eu-only').checked = !!s.eu_only; $('#st-eu-mode').value = s.eu_lock_mode || 'enforce'; $('#st-eu-hosts').value = (s.eu_lock_hosts || '').split(',').filter(Boolean).join(', ');
   $('#st-gsecret').placeholder = t(s.google_client_secret ? 'unchanged' : 'not set'); $('#st-eu-key').placeholder = t(s.eu_key ? 'unchanged' : 'not set');
   $('#st-redirects').textContent = state.instances.map(p => p.url + 'api/google/callback').join('\n') || '(add people first)';
 }

@@ -148,7 +148,10 @@ limits to try it), Mistral AI (France; on the free Experiment plan Mistral may t
 what a typical message and a month of use cost. The lock
 (`TALIXIO_SOVEREIGN_ONLY=1`) turns off what has no European option (web search other than your own SearXNG,
 online embeddings or transcription elsewhere), and the card lists what still leaves Europe (Telegram, Google
-Calendar, Spotify, remote connectors) with where to change it. On a multi-user server, the admin page can give
+Calendar, Spotify, remote connectors) with where to change it. With the lock on, a model, search, transcription or
+forecast address not known to be in Europe is refused by default (`TALIXIO_EU_LOCK_MODE=enforce`; `observe` only
+notes it): list your own servers in `TALIXIO_EU_LOCK_HOSTS`, or use *Allow this host* on the Privacy page; the card
+lists the ones your settings use. On a multi-user server, the admin page can give
 every assistant one European account (Settings → *AI in Europe for everyone*). Check each provider's data
 processing agreement for your own use.
 

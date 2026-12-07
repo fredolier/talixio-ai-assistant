@@ -593,8 +593,17 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - The agent board hook passes its token on `curl`'s command line (visible in the process list):
   `deploy/agent-hook.sh`.
 - Q25: the silent `catch` blocks in app.js and the PHP `@` lines were never reviewed.
-- 4.5: the retention durations were chosen without you, and the Recall PHP fallback is capped at 20,000 vectors.
+- ~~4.5: the retention durations were chosen without you~~ Done in D (owner's decision, 2026-12-07): one setting per
+  family in Settings → Budget (advanced), same defaults, 0 = keep everything; `Store::prune` reads them.
+- 4.5 (kept): the Recall PHP fallback is capped at 20,000 vectors.
 - `php tests/run.php` redirected straight to a file loses its first lines (cause not found; piping works).
+- Left from D (owner's decisions, 2026-12-07):
+  - an install whose saved settings (the person's Settings, or the fleet's admin state) already hold
+    `observe` keeps it: the new default only applies where nothing was saved (no migration, as asked);
+  - the Europe card lists the addresses of the main settings, the voice and embedding accounts, the forecast and decision
+    services; a tier routed to another AI account's address is only seen once refused (Privacy page list);
+  - an address listed there counts in the card's "outside" number even when it is in fact in Europe, until allowed;
+  - no browser test for the new retention fields or the card's new lines (source and routes checked in PHP).
 - Internal: a bug hunt on the app.js lines no test runs (`MISSED=<file>`).
 - Done 1.67.4: the assessor's batch A (notifications without confidential text, agent board answers voided, `env`/
   `xargs`/`sed`/`git -c` permission bypasses, account keys, sessions after 2FA changes, `/app.html` headers,
@@ -661,7 +670,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done 1.71.0: the Europe lock as an allowlist (P7), `TALIXIO_EU_LOCK_MODE` observe (default) or enforce, the Privacy
   page's list with *Allow this host*.
 - Left from 1.71.0:
-  - switching the default to enforce, once owners have looked at their list;
+  - ~~switching the default to enforce, once owners have looked at their list;~~ Done in D (owner's decision, 2026-12-07):
+    enforce is the default (Config, Settings, Fleet, the admin page); observe stays; the Europe card in Settings lists the
+    person's own configured addresses the lock does not know, with the Privacy page to allow them;
   - the Privacy list has no browser test (checked by hand); no way to remove an allowed host from the page (Settings
     holds the list);
   - connectors and web pages are not checked by the lock (as asked); a remote connector's address could be next.
@@ -676,8 +687,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   as an absolute path on a self-hosted server without the sandbox is accepted until the file is saved again.
 - Done 1.72.2: documents uploaded by the person count as their own for the guard (A4); the library records where a
   document's content came from (`files.origin`).
-- Left from 1.72.2: a file attached to a chat message still counts as outside content when attached (kept as is; to
-  decide); documents from before 1.72.2 count as outside content until uploaded again.
+- Left from 1.72.2: ~~a file attached to a chat message still counts as outside content when attached (kept as is; to
+  decide)~~ Decided by the owner (2026-12-07, D): it stays outside content (said in the FAQ, *Confidentiality levels*);
+  documents from before 1.72.2 count as outside content until uploaded again.
 - Done 1.72.3: one agent token per machine, issued at install, revocable one by one on the board; the scripts hand it to
   curl from a 600 file (-H @file), never on a command line; no install command over plain http except loopback; the
   old shared token works until the owner revokes it (G6).
