@@ -575,7 +575,8 @@ final class Privacy
             $name === 'fetch_url' || $name === 'browser_open' => 'Open the web page ' . mb_substr((string)($args['url'] ?? ''), 0, 300),
             str_starts_with($name, 'mcp_') => "Use the connector tool $name",
             $name === 'shell_run' => 'Run in the sandbox with internet: ' . mb_substr((string)($args['command'] ?? ''), 0, 300),
-            $name === 'script_run' => 'Run the script "' . mb_substr((string)($args['name'] ?? ''), 0, 100) . '" in the sandbox with internet',
+            $name === 'script_run' => 'Run the script "' . mb_substr((string)($args['name'] ?? ''), 0, 100) . '" in the sandbox with internet'
+                . (isset($args['script']) ? ' (changed since you approved it: its code is in the details)' : ''), // S1: approving runs that code (Tools::scriptPin)
             default => 'Use the web browser (' . str_replace('browser_', '', $name) . ')',
         };
         self::blocked($what);

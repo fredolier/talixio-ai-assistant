@@ -78,14 +78,27 @@ final class PermCheck
     /**
      * 1.68.2: does every deletion in the command name only paths inside the project (never the project itself)? Relative
      * paths are read from the session's folder; a cd, a variable, a ~, or a deleting command not judged by its paths (dd,
-     * mkfs, find) is a no. The paths are read as written: a link inside the project that points out is not followed here.
+     * mkfs, find) is a no.
+     * S1: with $real (what agent-hook.sh found on the machine: each word of the command => the path it reaches there,
+     * links and .. followed; '.' => the session's folder), each path must also be inside the project as it really is:
+     * a link in the project that points out of it, or a word the machine did not resolve, is a no. Without it (null), the
+     * paths are read as written.
      */
-    public static function deletesInside(string $cmd, string $cwd, string $project): bool
+    public static function deletesInside(string $cmd, string $cwd, string $project, ?array $real = null): bool
     {
         $parts = self::split($cmd);
         if ($parts === null) return false;
         $proj = rtrim($project, '/');
         if ($proj === '') return false;
+        $projReal = null;
+        if ($real !== null) {
+            $here = is_string($real['.'] ?? null) ? self::resolve('/', (string)$real['.']) : null; // the session's folder as it really is
+            $rel = self::inside($proj, $proj, rtrim($cwd, '/')); // where it is in the project, as written
+            if ($here === null || $rel === null) return false;
+            if ($rel === '.') $projReal = $here;
+            elseif (str_ends_with($here, "/$rel")) $projReal = substr($here, 0, -strlen("/$rel")) ?: '/'; // a link on the way between them: no
+            else return false;
+        }
         foreach ($parts as [$seg]) {
             $w = self::words($seg);
             if (!$w) continue;
@@ -101,7 +114,12 @@ final class PermCheck
                 $paths[] = $a;
             }
             if (!$paths) return false;
-            foreach ($paths as $p) if (in_array(self::inside($proj, rtrim($cwd, '/'), $p), [null, '.'], true)) return false; // outside, or the project itself
+            foreach ($paths as $p) {
+                if (in_array(self::inside($proj, rtrim($cwd, '/'), $p), [null, '.'], true)) return false; // outside, or the project itself
+                if ($projReal === null) continue;
+                $r = $real[$p] ?? null; // S1: where it really leads
+                if (!is_string($r) || $r === '' || $r[0] !== '/' || in_array(self::inside($projReal, '/', $r), [null, '.'], true)) return false;
+            }
         }
         return true;
     }

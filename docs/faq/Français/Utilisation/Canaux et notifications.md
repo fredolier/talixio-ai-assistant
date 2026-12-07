@@ -29,7 +29,11 @@ toutes, quoi que dise le tableau. *Envoyer une notification de test* essaie tous
 Une demande de validation dit ce qui est demandé et son numéro : validez-la ou refusez-la dans l'app, sous la
 conversation d'où elle vient (la notification l'ouvre). La même action redemandée pendant que la première demande attend ne crée pas de seconde demande.
 Une commande que vous avez validée dans un espace Confidentiel (le bac à sable avec internet) s'exécute sans vous être
-redemandée.
+redemandée ; de même un script modifié depuis votre dernière validation, ou un script enregistré après la lecture d'un
+contenu écrit par d'autres : la demande montre son code dans *Voir le détail*, et votre validation vaut pour ce code
+seulement (modifié avant votre réponse, il ne s'exécute pas). Une demande contient toujours la commande ou le code entier,
+même quand le résumé n'en montre que le début (*… more characters: see the details*) : deux commandes qui ne diffèrent
+qu'après ce début font deux demandes.
 
 ## Vos agents de code
 Le tableau des agents (Pilotage → Agents) compte les sessions dans *À vous* sur l'entrée **Pilotage** et sur l'onglet

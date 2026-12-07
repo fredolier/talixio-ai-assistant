@@ -128,7 +128,11 @@ The board updates by itself every few seconds while you look at it.
     instead). Never allowed, ticked or not: a push to `main`/`master` or a forced push, a file outside the project, its
     own settings (`.claude/`), a deploy, `sudo`. Since 1.68.2 a push that deletes or pushes everything (`--delete`,
     `:branch`, `--mirror`, `--all`, `--prune`) is never allowed either, and a ticked deletion is allowed only when every
-    path is inside the project (a deletion with `find`, `dd` or after a `cd` is refused). The thread says *Allowed by the
+    path is inside the project (a deletion with `find`, `dd` or after a `cd` is refused). A path is judged where it
+    really leads on your machine: the hook sends each word of the command with the path it reaches there, links and `..`
+    followed, so a link in the project to a folder outside it does not make a deletion there "inside". A path the hook
+    could not follow (a quoted name with spaces, a hook installed before this change) is refused too: run the install
+    command again on the machine to update the hook. The thread says *Allowed by the
     objective's rules* or *Refused…* and why. What it allows teaches the assistant nothing.
   - **The replies it sends by itself** (1.68.2) follow the same limits as the board's: a reply that touches something
     you always decide (a push, a deploy, a deletion, an e-mail, a credential, a payment) waits for you instead, and so
