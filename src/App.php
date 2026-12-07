@@ -25,6 +25,8 @@ final class App
     private ?Knowledge $knowledge = null;
     private ?Privacy $privacy = null;
     private ?Pii $pii = null;
+    private ?PiiDict $piiDict = null;
+    private ?PiiModel $piiModel = null;
     /** Set in tests to replace the configured model. */
     public ?Provider $providerOverride = null;
     /** Set in tests to replace the Claude Code CLI the conductor drives (tests/fakes/FakeClaudeCli.php). */
@@ -189,6 +191,8 @@ final class App
     }
 
     public function pii(): Pii { return $this->pii ??= new Pii($this); }
+    public function piiDict(): PiiDict { return $this->piiDict ??= new PiiDict($this); }
+    public function piiModel(): PiiModel { return $this->piiModel ??= new PiiModel($this); }
 
     private function rawProvider(Tier $tier, Config $c): Provider
     {

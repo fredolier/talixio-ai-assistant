@@ -138,9 +138,11 @@ placeholders.
 
 1. (1.65.0) all of the above.
 2. Dictionaries: INSEE first names, SIRENE and GLEIF companies (optional download); merge two values.
+   Delivered in P2 (§11): the first names and the merge; SIRENE and GLEIF left (too big for a local index).
 3. (1.67.0) Chat and tool results masked at storage; highlighting in chat messages. Memory files stay real on
    disk (the user edits them) and are masked when sent.
 4. Model-based detection (PII Shield's GLiNER engine or a local Ollama model), at storage time only.
+   Delivered in P2 (§11) with a local Ollama model; GLiNER left (it needs a Python runtime).
 
 ## 10. Known limits of phase 1
 
@@ -149,3 +151,30 @@ placeholders.
 - Page citations: the page of a long passage is chosen by matching the question's words in the stored (masked)
   text, so a question made only of a masked name may cite the passage's first page.
 - The cost of a stronger detection (dictionaries, a model) is phase 2 and 4.
+
+## 11. Stronger detection (P2: phases 2 and 4)
+
+- **First names (`PiiDict`).** INSEE's *Fichier des prénoms* (national file, Licence Ouverte), downloaded only when the
+  owner presses **Download the first names** (Settings → Security). The request goes through `Http::request`
+  (purpose `dictionary`, run as approved: the owner asked; redirects followed by hand so each address is checked);
+  at most 40 MB, https only. Births are added up per name over the years; `_PRENOMS_RARES`, names given fewer than
+  500 times and everyday words (`Pii::everyday`) are left out. Kept folded in `pii_dict(kind, word)`; the size,
+  SHA-256, count and date in `kv.pii_dict_firstnames`, shown on the card. `Pii::detect` adds a rule "a listed first
+  name (each part of a hyphenated one) + a surname", source `dictionary`, priority 5 like the built-in list, and
+  `propagate` treats it as a first name. A download (or a new one) marks the library to be masked again.
+  `TALIXIO_PII_FIRSTNAMES_URL` (https) replaces INSEE's address when a new edition moves it.
+- **Merge (`Pii::merge`, `POST /api/pii/{from}/merge {into}`).** The forms of `from` become variants of `into` (next
+  free variants), with `into`'s type and policy; "by hand" wins as the source. In one transaction every stored text
+  that holds a marker of `from` (`Pii::MASKED_COLUMNS`: `files.text`, `messages.content`, `tool_log.args/result`) gets
+  the new marker, then the file and message search entries are rebuilt. A column added later that keeps masked text
+  must be listed there. UI: **Merge…** on a row, then **Same as this one** on the other.
+- **Local detection model (`PiiModel`, `TALIXIO_PII_MODEL`, off by default).** The worker's pass, once every file and
+  row is done (`Pii::tickDeep`), reads up to two library documents a minute with the named Ollama model
+  (`files.pii_deep`; another model name resets it). The call goes through `App::provider()` with a config whose
+  OpenAI-compatible address is `TALIXIO_OLLAMA_URL/v1`, so through `ShieldedProvider` (with `local = true`: real
+  values, nothing leaves) and `Http` (journal: Ollama, local); if `Privacy::service()` does not say local, nothing is
+  called. The text is cut at paragraphs, 6,000 characters a call, 8 calls at most. The answer must be JSON
+  `[{text, type}]` (PERSON or ORG; thinking and fences skipped); a form is kept only if written as such in the text,
+  checked like the rules' names, at the lowest priority (2), source `model`. A failure waits 30 minutes. Chat messages
+  and tool results are not read by it (the forms it found match them).
+

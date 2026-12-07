@@ -153,6 +153,7 @@ final class Config
     public string $embeddingsModel = '';
     public int $embeddingsDims = -1;             // -1 = automatic, 0 = full size
     public string $ollamaUrl = 'http://127.0.0.1:11434';
+    public string $piiModel = '';               // pseudonymisation phase 4: an Ollama model that finds names when texts are stored ('' = off)
     public string $voyageKey = '';
     public float $recallMinSim = 0.5;
     /** @var string[] channels for messages the assistant starts (ntfy, webpush, telegram, email, signal) */
@@ -352,6 +353,7 @@ final class Config
         $c->jobMaxUsdLimit = max($c->jobMaxUsd, (float)$e('TALIXIO_JOB_MAX_USD_LIMIT', '10'));
         $c->jobEffort = self::effort($e('TALIXIO_JOB_EFFORT', 'medium')) ?: 'medium';
         $c->ollamaUrl = rtrim($e('TALIXIO_OLLAMA_URL', 'http://127.0.0.1:11434'), '/');
+        $c->piiModel = trim($e('TALIXIO_PII_MODEL'));
         $c->voyageKey = $e('VOYAGE_API_KEY');
         $c->embeddings = strtolower($e('TALIXIO_EMBEDDINGS', 'auto'));
         if ($c->embeddings === 'auto') {
