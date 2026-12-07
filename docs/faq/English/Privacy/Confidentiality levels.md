@@ -56,7 +56,8 @@ If a question asked in General reads a confidential document, the rest of the an
   (Signal, Telegram), a connector, the network drive, a share, the web or an agent still count, and so does every
   document from before 1.72.2 (where it came from was not recorded then; upload it again to make it yours). A document
   whose content something else replaced (the network drive, the assistant) counts again. Attaching a file to a message
-  still counts as reading content written by others at that moment. A routine you allowed to do one of these things
+  still counts as reading content written by others at that moment, and stays so (the owner's decision, 2026-12-07): a
+  file attached in the chat may come from anywhere, unlike a document you upload to the Library. A routine you allowed to do one of these things
   (*Always allow for the routine*, see *Tasks and routines*) does that one without asking.
   A request is one line (the tool, short values, and the length of long text such as a note's content);
   *Show the details* under it shows everything it would write, and an e-mail or chat notice includes it.

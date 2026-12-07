@@ -75,14 +75,23 @@ Ce que le verrou vérifie, et ce qu'il ne vérifie pas :
   qui tourne sur ce serveur n'a pas d'adresse à vérifier : chaque démarrage est dans le journal.
 
 **Verrou Europe : adresses inconnues** (`TALIXIO_EU_LOCK_MODE`) dit ce qui arrive aux autres :
-- **Observer** (par défaut) : rien de plus n'est refusé qu'avant. Chaque requête de ce genre est notée, et la page
-  Confidentialité liste les adresses sous **Serait refusé par le verrou Europe**, avec le nombre de requêtes et leur usage.
-- **Refuser** (`enforce`) : la requête est refusée, avec le même message que les autres refus du verrou, et le journal
-  la compte comme bloquée.
+- **Refuser** (`enforce`, le réglage par défaut depuis décembre 2026, choix du propriétaire) : la requête est refusée,
+  avec le même message que les autres refus du verrou, et le journal la compte comme bloquée. La page Confidentialité
+  liste les adresses sous **Serait refusé par le verrou Europe**, avec le nombre de requêtes et leur usage.
+- **Observer** : rien de plus n'est refusé qu'avant. Chaque requête de ce genre est notée, et la page Confidentialité
+  liste les adresses sous le même titre.
+
+Seules les adresses ci-dessus sont concernées, et seulement avec le verrou : sans lui, rien ne change. Avec le verrou et
+un fournisseur européen (ou Ollama), rien n'est refusé d'emblée. Ce qui peut l'être, c'est une adresse à vous : un
+serveur de modèles que vous avez réglé vous-même (une adresse compatible OpenAI), un service de prévision ou de décision,
+ou l'adresse d'un autre compte IA utilisé pour la transcription ou la recherche par le sens. Activer le verrou les liste
+dans les Réglages, sur la carte du fournisseur européen sous *Encore hors d'Europe*, avec un lien vers la page
+Confidentialité, avant qu'une requête soit refusée.
 
 Sur la page Confidentialité, **Autoriser cette adresse** ajoute à la liste une adresse dont vous savez qu'elle est en
-Europe (votre propre serveur de modèles, par exemple). Commencez en Observer, autorisez ce que vous connaissez, puis
-passez à Refuser.
+Europe (votre propre serveur de modèles, par exemple). Pour voir d'abord ce qui serait refusé, passez en Observer,
+autorisez ce que vous connaissez, puis revenez à Refuser. Les mises à jour, notifications, agendas, mails et pages web
+que vous demandez ne sont pas concernés.
 
 ## Sur un serveur partagé : un verrou réglé dans l'administration (1.72.0)
 Quand l'administrateur active le verrou Europe pour les assistants (page d'administration, Réglages, *Verrou*), il est

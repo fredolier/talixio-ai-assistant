@@ -523,6 +523,30 @@ final class Privacy
         return false;
     }
 
+    /**
+     * own-d (enforce by default): the addresses the person's own settings send a model, transcription, search by meaning,
+     * a forecast or a decision to, that the Europe lock does not know (not a European provider, not local, not listed).
+     * Those known to be outside Europe (Anthropic, OpenAI…) are not here: the lock refuses them anyway and the Settings
+     * card already names them. @return list<array{host:string,purpose:string}>
+     */
+    public function euConfigured(): array
+    {
+        $c = $this->app->cfg; $urls = [];
+        if ($c->provider === 'anthropic') $urls[] = [$c->anthropicBaseUrl, 'model'];
+        if ($c->provider === 'openai') $urls[] = [$c->openaiBaseUrl, 'model'];
+        try { $v = $this->app->voiceCfg(); if ($v->transcribe === 'openai') $urls[] = [$v->openaiBaseUrl, 'transcription']; } catch (\Throwable) {} // an AI account that cannot be read: nothing to list for it
+        try { $m = $this->app->embedCfg(); if ($m->embeddings === 'openai') $urls[] = [$m->openaiBaseUrl, 'embeddings']; } catch (\Throwable) {}
+        $urls[] = [$c->forecastUrl, 'forecast']; $urls[] = [$c->decisionUrl, 'decision'];
+        $out = [];
+        foreach ($urls as [$url, $purpose]) {
+            if ($url === '' || isset($out[$h = strtolower((string)parse_url($url, PHP_URL_HOST))])) continue;
+            $svc = $this->service($url);
+            if ($h === '' || in_array($svc['id'], self::NOT_SOVEREIGN, true) || $this->euAllowed($svc)) continue;
+            $out[$h] = ['host' => $h, 'purpose' => $purpose];
+        }
+        return array_values($out);
+    }
+
     /** 1.71.0: the hosts the Europe lock would refuse in enforce mode (last $days days, not allowed since), most used first. */
     public function euWould(int $days = 30): array
     {

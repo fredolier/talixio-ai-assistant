@@ -48,7 +48,7 @@ final class Fleet
         unset($s['settings']['apparmor_unconfined']);
         $s['settings'] = ($s['settings'] ?? []) + ['domain' => getenv('TALIXIO_DOMAIN') ?: 'localhost', 'mode' => 'path', 'memory_mb' => 1024, 'cpus' => 1.5,
             'ollama' => true, 'ollama_model' => 'qwen3-embedding:0.6b', 'google_client_id' => '', 'google_client_secret' => '', 'email_authserv' => '',
-            'eu_provider' => '', 'eu_key' => '', 'eu_url' => '', 'eu_only' => false, 'eu_lock_mode' => 'observe', 'eu_lock_hosts' => ''];
+            'eu_provider' => '', 'eu_key' => '', 'eu_url' => '', 'eu_only' => false, 'eu_lock_mode' => 'enforce', 'eu_lock_hosts' => '']; // own-d: enforce by default (owner's decision)
         $s['instances'] = $s['instances'] ?? [];
         $s['image'] = $s['image'] ?? ['current' => self::IMAGE . ':current', 'previous' => null];
         return $s;
@@ -196,7 +196,7 @@ final class Fleet
         }
         if (!empty($set['eu_only'])) { // 1.72.0: the admin's Europe lock, with or without a provider; the person cannot undo it (Settings::locked)
             if ($set['eu_provider'] === '') $env[] = 'TALIXIO_SOVEREIGN_ONLY=1';
-            array_push($env, 'TALIXIO_EU_LOCK_MODE=' . ($set['eu_lock_mode'] ?? 'observe'), 'TALIXIO_EU_LOCK_HOSTS=' . ($set['eu_lock_hosts'] ?? ''),
+            array_push($env, 'TALIXIO_EU_LOCK_MODE=' . ($set['eu_lock_mode'] ?? 'enforce'), 'TALIXIO_EU_LOCK_HOSTS=' . ($set['eu_lock_hosts'] ?? ''),
                 'TALIXIO_ADMIN_LOCKED=TALIXIO_SOVEREIGN_ONLY,TALIXIO_EU_LOCK_MODE,TALIXIO_EU_LOCK_HOSTS');
         }
         // The sandbox (bubblewrap, for the shell and local connectors) needs a weaker kernel boundary: a seccomp profile that

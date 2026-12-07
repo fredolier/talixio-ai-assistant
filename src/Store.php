@@ -371,31 +371,40 @@ final class Store
             'files' => array_values(array_filter(array_map(fn($i) => $info[$i] ?? null, json_decode((string)$r['files'], true) ?: [])))] + $r, $rows);
     }
 
+    /** own-d (owner's decision 2026-12-07): how many days each family is kept by prune(), each a setting (Config::$keepDays):
+     *  messages between agents and assistants once delivered, finished federated questions, the federated inbox,
+     *  observations + decision journal + role runs, each cost call before it is folded per day. */
+    public const KEEP_DAYS = ['agent_messages' => 30, 'fed_questions' => 90, 'fed_inbox' => 180, 'mind' => 365, 'usage_detail' => 90];
+
     /**
      * Daily clean-up of what only grows (audit Q18): the main thread's tool log after $toolLogDays, delivered messages
      * between agents and assistants, finished questions, old observations. Costs are kept: usage rows older than 90 days
      * are folded into one row per day, model and kind. Returns the rows removed per table.
+     * $keepDays: the days each family is kept (KEEP_DAYS keys; a family left out keeps its default; 0 = keep everything).
      */
-    public function prune(int $now, int $toolLogDays = 90): array
+    public function prune(int $now, int $toolLogDays = 90, array $keepDays = []): array
     {
         $day = 86400; $out = [];
+        $keep = array_map(fn($v) => max(0, (int)$v), array_intersect_key($keepDays, self::KEEP_DAYS) + self::KEEP_DAYS);
+        $before = fn(int $days) => $days > 0 ? $now - $days * $day : 0;
         $rules = [
-            'tool_log' => ['job_id IS NULL AND ts < ?', $toolLogDays > 0 ? $now - $toolLogDays * $day : 0],
-            'relay_messages' => ['delivered IS NOT NULL AND ts < ?', $now - 30 * $day],
-            'fed_outbox' => ['delivered IS NOT NULL AND ts < ?', $now - 30 * $day],
-            'fed_asks' => ["status IN ('done', 'failed') AND ts < ?", $now - 90 * $day],
-            'fed_inbox' => ['ts < ?', $now - 180 * $day],
-            'mind_obs' => ['processed IS NOT NULL AND processed != 0 AND ts < ?', $now - 365 * $day],
-            'mind_journal' => ['ts < ?', $now - 365 * $day],
-            'role_runs' => ['ts < ?', $now - 365 * $day],
+            'tool_log' => ['job_id IS NULL AND ts < ?', $before($toolLogDays)],
+            'relay_messages' => ['delivered IS NOT NULL AND ts < ?', $before($keep['agent_messages'])],
+            'fed_outbox' => ['delivered IS NOT NULL AND ts < ?', $before($keep['agent_messages'])],
+            'fed_asks' => ["status IN ('done', 'failed') AND ts < ?", $before($keep['fed_questions'])],
+            'fed_inbox' => ['ts < ?', $before($keep['fed_inbox'])],
+            'mind_obs' => ['processed IS NOT NULL AND processed != 0 AND ts < ?', $before($keep['mind'])],
+            'mind_journal' => ['ts < ?', $before($keep['mind'])],
+            'role_runs' => ['ts < ?', $before($keep['mind'])],
         ];
         foreach ($rules as $table => [$where, $before]) {
             if ($before <= 0) continue;
             try { $out[$table] = $this->q("DELETE FROM $table WHERE $where", [$before])->rowCount(); } catch (\PDOException) {} // a table of a feature not used yet
         }
+        if ($keep['usage_detail'] === 0) return array_filter($out); // 0: every call is kept as it is
         $this->db->exec('BEGIN IMMEDIATE');
         try {
-            $cut = $now - 90 * $day; $key = "strftime('%Y-%m-%d', ts, 'unixepoch', 'localtime'), model, source, tier, account";
+            $cut = $now - $keep['usage_detail'] * $day; $key = "strftime('%Y-%m-%d', ts, 'unixepoch', 'localtime'), model, source, tier, account";
             $groups = $this->q("SELECT MIN(ts) ts, model, source, tier, account, SUM(input_tokens) i, SUM(output_tokens) o, SUM(cost_usd) c, SUM(cache_read) cr, SUM(cache_write) cw, COUNT(*) n
                 FROM usage WHERE ts < ? GROUP BY $key HAVING COUNT(*) > 1", [$cut])->fetchAll();
             $this->q("DELETE FROM usage WHERE ts < ? AND ($key) IN (SELECT $key FROM usage WHERE ts < ? GROUP BY $key HAVING COUNT(*) > 1)", [$cut, $cut]);

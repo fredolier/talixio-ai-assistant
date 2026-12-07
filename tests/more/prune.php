@@ -29,6 +29,36 @@ check('prune: the often-read columns are indexed', !array_diff(['usage_ts', 'job
 $plan = implode(' ', array_column($s->q('EXPLAIN QUERY PLAN SELECT COALESCE(SUM(cost_usd),0) FROM usage WHERE ts >= ?', [$now])->fetchAll(), 'detail'));
 check('prune: the costs of the day read through the index', str_contains($plan, 'usage_ts'), $plan);
 
+// own-d (owner's decision 2026-12-07, ROADMAP 4.5): each family's duration is a setting, same defaults, 0 = keep everything
+$s2 = new Store("$d/k.db");
+$s2->q("INSERT INTO relay_messages(ts, sender, recipient, body, delivered) VALUES (?, 'a', 'b', 'twelve days', 1), (?, 'a', 'b', 'two days', 1)", [$now - 12 * $day, $now - 2 * $day]);
+$s2->q("INSERT INTO fed_outbox(ts, peer, mid, kind, delivered) VALUES (?, 1, 'm1', 'message', 1)", [$now - 12 * $day]);
+$s2->q("INSERT INTO fed_asks(ts, peer, query, mid, status) VALUES (?, 1, 1, 'a1', 'done'), (?, 1, 1, 'a2', 'done')", [$now - 50 * $day, $now - 5 * $day]);
+$s2->q("INSERT INTO fed_inbox(ts, peer, mid, kind) VALUES (?, 1, 'i1', 'message')", [$now - 1000 * $day]);
+$s2->q("INSERT INTO mind_journal(ts, kind, text) VALUES (?, 'x', 'forty days'), (?, 'x', 'ten days')", [$now - 40 * $day, $now - 10 * $day]);
+$s2->q("INSERT INTO role_runs(ts, role) VALUES (?, 'r')", [$now - 40 * $day]);
+$s2->q("INSERT INTO mind_obs(ts, kind, text, processed) VALUES (?, 'x', 'seen', 1)", [$now - 40 * $day]);
+foreach ([[$old, 3], [$old + 3600, 7]] as [$ts, $in]) $s2->q("INSERT INTO usage(ts, model, input_tokens, output_tokens, cost_usd, source, tier) VALUES (?, 'claude-x', ?, 1, 0.1, 'chat', 'standard')", [$ts, $in]);
+$col = fn(string $sql) => array_map('strval', $s2->q($sql)->fetchAll(\PDO::FETCH_COLUMN));
+$s2->prune($now, 90, ['agent_messages' => 10, 'fed_questions' => 30, 'fed_inbox' => 0, 'mind' => 20, 'usage_detail' => 0]);
+check('prune: a shorter duration for messages between agents removes them sooner (both boxes)', $col('SELECT body FROM relay_messages') === ['two days'] && $col('SELECT COUNT(*) FROM fed_outbox') === ['0'], json_encode($col('SELECT body FROM relay_messages')));
+check('prune: finished federated questions follow their own setting', $col('SELECT mid FROM fed_asks') === ['a2']);
+check('prune: 0 keeps the federated inbox for ever', $col('SELECT COUNT(*) FROM fed_inbox') === ['1']);
+check('prune: observations, the decision journal and role runs follow one setting', $col('SELECT text FROM mind_journal') === ['ten days'] && $col('SELECT COUNT(*) FROM role_runs') === ['0'] && $col('SELECT COUNT(*) FROM mind_obs') === ['0']);
+check('prune: 0 for the costs keeps each call (nothing folded)', $col('SELECT COUNT(*) FROM usage') === ['2']);
+$s2->prune($now, 90, ['usage_detail' => 30]);
+check('prune: a family left out keeps its default; costs fold after the days set', $col('SELECT COUNT(*) FROM usage') === ['1'] && $col('SELECT COUNT(*) FROM fed_inbox') === ['0']);
+check('prune: the defaults are the durations chosen before', Store::KEEP_DAYS === ['agent_messages' => 30, 'fed_questions' => 90, 'fed_inbox' => 180, 'mind' => 365, 'usage_detail' => 90]);
+$env = ['TALIXIO_AGENT_MESSAGES_DAYS' => '7', 'TALIXIO_FED_QUESTIONS_DAYS' => '0', 'TALIXIO_FED_INBOX_DAYS' => '', 'TALIXIO_MIND_DAYS' => '-3', 'TALIXIO_USAGE_DETAIL_DAYS' => '45'];
+foreach ($env as $k => $v) putenv("$k=$v");
+putenv("TALIXIO_DATA_DIR=$d/cfg"); $kc = \Talixio\Config::fromEnv()->keepDays;
+foreach ($env as $k => $v) putenv($k);
+check('prune: the settings reach the config (empty: the default, below 0: 0)', $kc === ['agent_messages' => 7, 'fed_questions' => 0, 'fed_inbox' => 180, 'mind' => 0, 'usage_detail' => 45], json_encode($kc));
+$fields = \Talixio\Settings::fields();
+check('prune: each duration is in Settings, beside the actions log, with its default', !array_diff(array_keys($env), array_keys($fields))
+    && \Talixio\Settings::DEFAULTS['TALIXIO_MIND_DAYS'] === '365' && \Talixio\Settings::DEFAULTS['TALIXIO_AGENT_MESSAGES_DAYS'] === '30');
+check('prune: the daily clean-up passes them', str_contains((string)file_get_contents(dirname(__DIR__, 2) . '/src/Worker.php'), '$store->prune($now, $app->cfg->toolLogDays, $app->cfg->keepDays)'));
+
 // archiving old jobs in one query, with the same rules as before
 putenv("TALIXIO_DATA_DIR=$d/app"); putenv('TALIXIO_PROVIDER=echo'); putenv('TALIXIO_NOTIFY=none');
 $app = App::fromEnv(); $st = $app->store;
