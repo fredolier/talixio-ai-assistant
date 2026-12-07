@@ -24,7 +24,8 @@ final class Privacy
 
     /** AI and search services outside Europe: refused when TALIXIO_SOVEREIGN_ONLY is on, whatever the level. */
     public const NOT_SOVEREIGN = ['anthropic', 'openai', 'gemini', 'voyage', 'brave', 'tavily'];
-    /** 1.71.0: what the Europe lock checks against its allowlist (an AI or search service); a web page or a connector is not. */
+    /** 1.71.0: what the Europe lock checks against its allowlist (an AI or search service). A remote connector's address is
+     *  checked too (S2, see lockChecks()); a web page the person asks for (fetch_url, the browser) is not, as the owner asked. */
     public const EU_LOCK_PURPOSES = ['model', 'vision', 'search', 'transcription', 'embeddings', 'forecast', 'decision'];
 
     /** What the current request is for: model, transcription, embeddings, search, web, notify, connector, calendar, chat, music. */
@@ -410,7 +411,7 @@ final class Privacy
             self::blocked(self::label($svc, $purpose));
             throw new PrivacyBlocked('blocked: only European providers may be used (Settings → AI model): ' . self::label($svc, $purpose) . ' would send data to ' . $svc['name']);
         }
-        $would = $this->app->cfg->sovereignOnly && in_array($purpose, self::EU_LOCK_PURPOSES, true) && !$this->euAllowed($svc); // 1.71.0
+        $would = $this->app->cfg->sovereignOnly && self::lockChecks($purpose, $svc) && !$this->euAllowed($svc); // 1.71.0
         if ($would && $this->app->cfg->euLockMode === 'enforce') {
             $this->log($svc['id'], $purpose, $bytes, $this->effective(), true, $svc['host'], true);
             self::blocked(self::label($svc, $purpose));
@@ -432,6 +433,16 @@ final class Privacy
             throw new PrivacyBlocked("blocked by the space's confidentiality level ($level): " . self::label($svc, $purpose) . ' would send data to ' . $svc['name']);
         }
         self::went($svc['id'], $svc['name'], $purpose, $bytes);
+    }
+
+    /**
+     * Whether the Europe lock's allowlist applies to this request: an AI or search service (EU_LOCK_PURPOSES), or, since S2,
+     * a remote connector (an MCP server set with a url: service() names its host mcp:<name>). A connector learned from a
+     * website (SiteApis) calls that site's own API, as its pages do: left out with the web pages.
+     */
+    private static function lockChecks(string $purpose, array $svc): bool
+    {
+        return in_array($purpose, self::EU_LOCK_PURPOSES, true) || ($purpose === 'connector' && str_starts_with((string)$svc['id'], 'mcp:'));
     }
 
     /** What this answer sent out (its pills) and the live event. */
@@ -471,6 +482,7 @@ final class Privacy
             str_starts_with($id, 'mcp:') => 'Connector ' . substr($id, 4),
             str_starts_with($id, 'model:') => substr($id, 6),
             str_starts_with($id, 'mail:') => 'Mail server ' . substr($id, 5),
+            str_starts_with($id, 'transfer:') => 'Transfer from ' . substr($id, 9), // S2: the download of a copy (Transfer::journal)
             $id === 'sandbox' => 'Sandbox with internet',
             $id === 'signal' => 'Signal',
             default => $id,
@@ -480,7 +492,7 @@ final class Privacy
     private static function label(array $svc, string $purpose): string
     {
         return ['search' => 'Web search', 'web' => 'Reading a web page', 'transcription' => 'Transcription', 'embeddings' => 'Search by meaning',
-            'connector' => 'Connector', 'calendar' => 'Calendar', 'music' => 'Music', 'chat' => 'Chat app', 'model' => 'Model', 'vision' => 'Reading images', 'billing' => 'Reading costs', 'assistants' => 'Other assistants'][$purpose] ?? ucfirst($purpose);
+            'connector' => 'Connector', 'calendar' => 'Calendar', 'music' => 'Music', 'chat' => 'Chat app', 'model' => 'Model', 'vision' => 'Reading images', 'billing' => 'Reading costs', 'assistants' => 'Other assistants', 'transfer' => 'Transfer'][$purpose] ?? ucfirst($purpose);
     }
 
     private function log(string $service, string $purpose, int $bytes, string $level, bool $blocked, string $host = '', bool $euWould = false): void
