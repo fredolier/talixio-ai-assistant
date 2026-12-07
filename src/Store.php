@@ -168,6 +168,7 @@ final class Store
         $this->addColumn('egress', 'eu_would', 'INTEGER NOT NULL DEFAULT 0');      // 1.71.0: 1 = the Europe lock in enforce mode would refuse it
         $this->addColumn('messages', 'pii', 'INTEGER NOT NULL DEFAULT 0'); // 1.67.0: 1 = stored masked (Pii), the pass masks or restores the others
         $this->addColumn('tool_log', 'pii', 'INTEGER NOT NULL DEFAULT 0');
+        $this->addColumn('summaries', 'pii', 'INTEGER NOT NULL DEFAULT 0'); // summaries stored masked too (and messages.meta, under messages.pii)
         if ($this->addColumn('tool_log', 'job_id', 'INTEGER')) $this->db->exec('CREATE INDEX IF NOT EXISTS tool_log_job ON tool_log(job_id) WHERE job_id IS NOT NULL');
         $this->addColumn('usage', 'tier', "TEXT NOT NULL DEFAULT ''");
         $this->addColumn('usage', 'job_id', 'INTEGER');
@@ -263,9 +264,9 @@ final class Store
     // --- messages (one conversation thread shared by every channel) ---
     public function addMessage(string $role, string $channel, string $content, ?array $meta = null, array $files = [], int $space = 0): int
     {
-        [$stored, $masked] = $this->shield($content); // 1.67.0: personal data kept as placeholders (Pii), restored when read
+        [$stored, $masked] = $this->shield($content, true); // 1.67.0: personal data kept as placeholders (Pii), restored when read
         $this->q('INSERT INTO messages(role,channel,content,ts,meta,files,space,pii) VALUES(?,?,?,?,?,?,?,?)',
-            [$role, $channel, $stored, time(), $meta ? json_encode($meta) : null, $files ? json_encode(array_values(array_map('intval', $files))) : null, $space, $masked]);
+            [$role, $channel, $stored, time(), $this->shieldMeta($meta, (bool)$masked), $files ? json_encode(array_values(array_map('intval', $files))) : null, $space, $masked]);
         $id = (int)$this->db->lastInsertId();
         $this->indexMessage($id, $role, $channel, $stored, null, $space);
         return $id;
@@ -285,11 +286,22 @@ final class Store
     /** Set by App: the pseudonymisation (1.67.0). Messages and tool results are stored masked when it is on. */
     public ?\Closure $pii = null;
 
-    /** A text as kept: [text, 1 masked | 0 real]. Masking never stops a message from being saved. */
-    public function shield(string $text): array
+    /**
+     * A text as kept: [text, 1 masked | 0 real]. Masking never stops a message from being saved.
+     * $real: the text has no marker of ours (a chat message, a summary): one that looks like a marker stays as written.
+     */
+    public function shield(string $text, bool $real = false): array
     {
         if (!$this->pii) return [$text, 0];
-        try { return ($this->pii)()->storeRow($text); } catch (\Throwable $e) { Log::warn("pii: storing a message: {$e->getMessage()}"); return [$text, 0]; }
+        try { return ($this->pii)()->storeRow($text, true, $real); } catch (\Throwable $e) { Log::warn("pii: storing a message: {$e->getMessage()}"); return [$text, 0]; }
+    }
+
+    /** A message's meta as kept (JSON), masked with its message ($masked: the message's pii). */
+    public function shieldMeta(?array $meta, bool $masked): ?string
+    {
+        if (!$meta) return null;
+        if (!$masked || !$this->pii) return json_encode($meta);
+        try { return ($this->pii)()->storeMeta($meta); } catch (\Throwable $e) { Log::warn("pii: storing a message's meta: {$e->getMessage()}"); return json_encode($meta); }
     }
 
     /** A stored text with its real values. */
@@ -314,8 +326,8 @@ final class Store
             if ($marks && isset($r['content']) && is_string($r['content']) && str_contains($r['content'], '_')) { // the chat's highlights (1.67.0)
                 try { if ($mk = ($this->pii)()->rowMarks($r['content'], (int)($r['space'] ?? 0))) $r['pii_marks'] = $mk; } catch (\Throwable) {}
             }
-            foreach (['content', 'result'] as $c) if (isset($r[$c]) && is_string($r[$c])) $r[$c] = $this->real($r[$c]);
-            if (isset($r['args']) && is_string($r['args'])) $r['args'] = $this->realArgs($r['args']);
+            foreach (['content', 'result', 'text'] as $c) if (isset($r[$c]) && is_string($r[$c])) $r[$c] = $this->real($r[$c]); // text: a summary
+            foreach (['args', 'meta'] as $c) if (isset($r[$c]) && is_string($r[$c])) $r[$c] = $this->realArgs($r[$c]); // meta: a message's
         }
         return $rows;
     }
@@ -404,7 +416,7 @@ final class Store
     {
         $out = [];
         foreach ($this->q("SELECT meta FROM messages WHERE space = ? AND id >= ? AND meta LIKE '%\"trust\"%'", [$space, $oldestId]) as $r) {
-            $t = json_decode((string)$r['meta'], true)['trust'] ?? null;
+            $t = json_decode($this->realArgs((string)$r['meta']), true)['trust'] ?? null;
             if (is_array($t)) $out[] = $t;
         }
         return $out;
@@ -673,11 +685,18 @@ final class Store
 
     public function addSummary(int $fromId, int $toId, int $tsFrom, int $tsTo, string $text, int $level = 1, int $space = 0): int
     {
-        $this->q('INSERT INTO summaries(from_id,to_id,ts_from,ts_to,text,level,space) VALUES(?,?,?,?,?,?,?)', [$fromId, $toId, $tsFrom, $tsTo, $text, $level, $space]);
+        [$text, $masked] = $this->shield($text, true); // stored masked like the messages (a model's summary: real text), restored when read
+        $this->q('INSERT INTO summaries(from_id,to_id,ts_from,ts_to,text,level,space,pii) VALUES(?,?,?,?,?,?,?,?)', [$fromId, $toId, $tsFrom, $tsTo, $text, $level, $space, $masked]);
         $id = (int)$this->db->lastInsertId();
+        $this->indexSummary($id, $text, $tsFrom, $tsTo, $level, $space);
+        return $id;
+    }
+
+    /** The search entry of a summary, from its text as stored. */
+    public function indexSummary(int $id, string $text, int $tsFrom, int $tsTo, int $level, int $space): void
+    {
         $what = [2 => 'week summary', 3 => 'month summary'][$level] ?? 'summary';
         $this->addDoc('summary', $id, "$what of " . date('Y-m-d', $tsFrom) . ($tsTo - $tsFrom > 86400 ? ' to ' . date('Y-m-d', $tsTo) : ''), $text, $tsTo, $space);
-        return $id;
     }
 
     // --- small key/value state ---

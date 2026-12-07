@@ -347,7 +347,7 @@ final class Mind
         $s = $this->app->store;
         if ($s->get('mind_bootstrap') !== 'done') { // what was learned before this existed: from the compacted summaries, oldest first
             $after = (int)$s->get('mind_bootstrap', '0');
-            $rows = $s->q('SELECT * FROM summaries WHERE id > ? AND merged_into IS NULL ORDER BY id LIMIT 12', [$after])->fetchAll();
+            $rows = $s->realRows($s->q('SELECT * FROM summaries WHERE id > ? AND merged_into IS NULL ORDER BY id LIMIT 12', [$after])->fetchAll()); // stored masked: the model call masks them again
             if (!$rows) { $s->set('mind_bootstrap', 'done'); return false; }
             foreach (array_reduce($rows, function ($g, $r) { $g[(int)$r['space']][] = $r; return $g; }, []) as $sp => $group) $this->in((int)$sp, fn() => $this->observeSummaries($group)); // each read by its own space's model
             $s->set('mind_bootstrap', (string)end($rows)['id']);

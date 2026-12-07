@@ -22,8 +22,9 @@ Nothing inside a web address is masked, so the model can still open links.
 ## Where
 - The text Talixio keeps of your library documents (what search and the assistant read) is stored with the
   markers. Your original files are never changed: downloads, previews and notes show the real content.
-- The conversation (every message, in every space) and the results of the assistant's tools in **Activity**
-  are stored with the markers too. The chat, the search in the conversation, Activity and a space moved to
+- The conversation (every message, in every space), its summaries, the details kept with a message (the
+  documents and links it read) and the results of the assistant's tools in **Activity** are stored with the
+  markers too. The chat, the search in the conversation, Activity and a space moved to
   another assistant show or carry the real values.
 - Everything sent to a model is masked just before it leaves: instructions, conversation, documents, the
   results of tools. The answer is put back with the real values before you read it.
@@ -57,7 +58,7 @@ in Internal spaces. A Secret space only uses a model on this server, so it reads
 
 ## Turning it off and on
 **Privacy → Masked data → Mask personal data**. Turning it off puts the real values back in every stored text
-(a few documents a minute, then the conversation and the activity log; the progress is shown); turning it on masks them again with the same markers. The
+(a few documents a minute, then the conversation, its summaries and the activity log; the progress is shown); turning it on masks them again with the same markers. The
 table is kept; **Forget the masked values** empties it once everything is restored. The server setting
 `TALIXIO_PII=0` or `1` overrides the switch.
 
@@ -70,7 +71,9 @@ real values, and the ones that ask for your approval show them.
 - Detection uses rules and lists: a name it does not recognise is sent as is. Mask it by hand; it is then
   masked everywhere. It lowers what the provider sees; it does not change the confidentiality levels.
 - Pictures and scanned pages sent to a model are not masked.
-- Memory files (Memory page), conversation summaries and the details kept with a message (which model
-  answered, which links were read) are stored with real values; they are masked when sent.
+- Memory files (Memory page) are stored with real values, since you edit them yourself; they are masked when
+  sent.
 - The model reads `PERSON_12` instead of a name: what it knows publicly about that person or company is lost.
-- A text that itself contains something written like a marker (`<PERSON_12>`) shows the matching real value.
+- A text that itself contains something written like a marker (`<PERSON_12>`) is shown as written, in a
+  document, a note, a message or a memory file. In a tool's result in **Activity** it may still show the real
+  value of that marker (a result can quote the masked library).

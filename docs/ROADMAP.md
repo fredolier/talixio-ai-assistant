@@ -25,9 +25,19 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Set aside in 1.67.2: unmasking several values at once (a checkbox per row), and a filter for one-word values;
   the everyday-word list is fixed in the code, not editable (the "never mask" list covers the rest).
 - Known limits (§10):
-  - a text that itself looks like a marker is shown with that marker's real value;
-  - a question made only of a masked name cites a less precise page.
-- Still stored real (masked only when sent): memory files, conversation summaries, message meta.
+  - ~~a text that itself looks like a marker is shown with that marker's real value;~~ Done in P1: a text known to be
+    real is masked as is (its look-alikes escaped), and the screens' safety net leaves the look-alikes a real text gave
+    back; a note's source, a memory file and a rendered page are escaped for it.
+  - ~~a question made only of a masked name cites a less precise page.~~ Done in P1: the page is chosen in the
+    restored text.
+- ~~Still stored real (masked only when sent): memory files, conversation summaries, message meta.~~ Done in P1:
+  summaries and message meta stored masked, restored where read, in the switch's background pass. **Memory files stay
+  real on disk** (owner's decision, pseudonymisation.md §9 step 3: the user edits them); masked when sent.
+- Left from P1:
+  - a look-alike marker in a tool result (Activity) is still restored before masking (a result can quote the masked
+    library, so it is not known to be real);
+  - a routine's 👍/👎 keys in a message's meta are the item's real text (the page matches them by text);
+  - an answer that holds both a look-alike given back as written and the same marker unrestored shows the marker.
 
 ### Library (`docs/design/bibliotheque.md`)
 - Regex-search results joining the main selection bar (they still have their own bar).
