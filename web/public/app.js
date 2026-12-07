@@ -4449,7 +4449,7 @@ async function mbToggleLock(e) {
   try { showEu(await post('api/sovereign/lock', { only: state.mb.lock })); } catch (err) { toast(err.message); }
   if (!state.mb.lock) { state.mb.ftl = 0; $('#mb-ftl').value = '0'; mbRenderRows(); return; }
   state.mb.ftl = 5; $('#mb-ftl').value = '5';
-  const P = mbProvMap(), swaps = [];
+  const P = mbProvMap(), swaps = [], failed = [];
   for (const u of MB_USAGES) {
     const eff = mbEff(u.id); if (!eff.routed || !eff.model) continue;
     const cur = state.mb.cat.models.find(m => mbId(m) === eff.model); if (!cur) continue;
@@ -4459,10 +4459,12 @@ async function mbToggleLock(e) {
     const src = mbSource(repl, P[repl.prov]); const body = { usage: u.id, account: src.account, model: mbId(repl) };
     if ((u.id === 'voice' || u.id === 'embedding') && repl.via) body.via = repl.via;
     if (state.mb.scope !== 'global') body.space = state.mb.scope;
-    try { state.mb.routing = await post('api/routing', body); swaps.push(`${t(u.label)} → ${repl.name}`); } catch {}
+    // S3 (Q25): a swap the server refused is said, not dropped (the toast said « already compliant » with none done)
+    try { state.mb.routing = await post('api/routing', body); swaps.push(`${t(u.label)} → ${repl.name}`); } catch (e) { failed.push(`${t(u.label)}: ${e.message}`); }
   }
   mbRenderUsages(); mbRenderRows();
-  toast(swaps.length ? t('Europe lock · swapped: {s}', { s: swaps.join(' · ') }) : t('Europe lock on — selections already compliant'));
+  if (failed.length) toast(t('Europe lock · not swapped: {s}', { s: failed.join(' · ') }));
+  else toast(swaps.length ? t('Europe lock · swapped: {s}', { s: swaps.join(' · ') }) : t('Europe lock on — selections already compliant'));
 }
 
 $('#doctor-run').onclick = async () => {
@@ -8632,7 +8634,11 @@ $('#login-form').onsubmit = async e => {
     if (err.data?.need_code) { $('#code-row').hidden = false; $('#login-code').value = ''; $('#login-code').focus(); }
   }
 };
-$('#logout').onclick = async () => { try { await post('api/logout'); } catch {} showLogin(); };
+// S3 (Q25): a sign-out the server did not do is said; the sign-in screen would have hidden a session still open there
+$('#logout').onclick = async () => {
+  try { await post('api/logout'); } catch (e) { if (e.status !== 401) { toast(t('Not signed out: {e}', { e: e.message })); return; } } // 401: already signed out
+  showLogin();
+};
 $('#composer').onsubmit = e => { e.preventDefault(); if (state.sending && !composerHasContent()) stopAnswer(); else send(); };
 $('#input').addEventListener('input', () => { if (state.sending) sendMode(true); });
 $('#attach').onclick = () => $('#file-input').click();

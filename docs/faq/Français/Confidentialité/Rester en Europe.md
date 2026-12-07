@@ -39,7 +39,8 @@ Connecter un fournisseur ne fait plus tout basculer d'un coup : vous choisissez 
 
 Le **verrou Europe** est une protection à part. L'activer dans l'onglet *Modèles* filtre le tableau sur les modèles et
 fournisseurs conformes, et **remplace** toute sélection non conforme par le meilleur modèle souverain ou local (les
-remplacements sont signalés). Il n'impose pas quel fournisseur répond : vous pouvez verrouiller sur l'Europe sans changer
+remplacements sont signalés ; un remplacement que le serveur n'a pas pu enregistrer est signalé comme *non remplacé*, avec
+la raison : cette sélection reste l'ancien modèle). Il n'impose pas quel fournisseur répond : vous pouvez verrouiller sur l'Europe sans changer
 de modèle principal.
 
 ## Moitié prix pour le travail de fond (Mistral)

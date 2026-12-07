@@ -60,6 +60,9 @@ contient le reste : Automatisations, Activité et coûts, **Apps**, **Mails à t
 téléphone : le thème est aussi dans **Réglages → Essentiel → Apparence** ; Langue et *Obtenir de l'aide* ne sont que dans
 le menu du compte, sur ordinateur.
 
+Si le serveur ne répond pas au moment où vous vous déconnectez, l'app affiche « Déconnexion non faite » et reste où elle
+est : votre session est encore ouverte sur le serveur, réessayez avant de quitter un ordinateur partagé.
+
 ## Mails à traiter
 **Mails** (*Mails à traiter*) range vos nouveaux e-mails en **À répondre**, **À faire**, **À lire** et **Priorité faible**.
 Il faut votre boîte mail connectée (Réglages → Comptes connectés → *Votre boîte mail*) avec *Trier les nouveaux e-mails*

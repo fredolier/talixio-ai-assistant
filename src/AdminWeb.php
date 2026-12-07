@@ -21,7 +21,22 @@ final class AdminWeb
         $this->file = "$dir/admin.json";
     }
 
-    private function conf(): array { return json_decode((string)@file_get_contents($this->file), true) ?: []; }
+    /**
+     * admin.json, [] only when there is none yet. S3 (Q25): a file there that does not read (cut short, edited by hand,
+     * not readable) used to give [] as well: no allowed addresses, and the first setup offered to anyone. It now stops
+     * the page (AdminConfBroken) until the owner mends or removes it.
+     */
+    private function conf(): array
+    {
+        $raw = @file_get_contents($this->file); // missing: said by file_exists below, not as a PHP warning
+        if ($raw === false && !file_exists($this->file)) return [];
+        $c = $raw === false ? null : json_decode($raw, true);
+        if (!is_array($c)) {
+            Log::error("admin: $this->file does not read as JSON: the admin page stays closed until it is mended or removed (a removed file starts a new setup)");
+            throw new AdminConfBroken('admin.json does not read');
+        }
+        return $c;
+    }
 
     private function saveConf(array $c): void
     {
@@ -31,7 +46,8 @@ final class AdminWeb
     /** At start: the one-time code that lets the first visitor set the admin password (shown in the container logs). */
     public function boot(): void
     {
-        $c = $this->conf();
+        try { $c = $this->conf(); }
+        catch (AdminConfBroken) { fwrite(STDERR, "\n  Talixio admin: $this->file does not read as JSON. It is left as it is and the page stays closed: mend it, or remove it to set the admin up again.\n\n"); return; }
         if (!empty($c['password_hash'])) return;
         $c['setup_code'] ??= strtoupper(substr(bin2hex(random_bytes(8)), 0, 12));
         $this->saveConf($c);
@@ -159,7 +175,8 @@ final class AdminWeb
         if ($path === '/health' && in_array($remote, ['127.0.0.1', '::1'], true) && !isset($_SERVER['HTTP_X_FORWARDED_FOR'])) {
             header('Content-Type: text/plain; charset=utf-8'); header('Cache-Control: no-store'); echo 'ok'; return;
         }
-        $c = $this->conf();
+        try { $c = $this->conf(); }
+        catch (AdminConfBroken) { http_response_code(503); header('Content-Type: text/plain; charset=utf-8'); echo 'The admin settings do not read: see the container log.'; return; }
         if (!self::ipAllowed(Auth::clientIp(), $c['allow_ips'] ?? [])) { http_response_code(403); echo 'Not allowed from this address.'; return; }
         header('X-Frame-Options: DENY');
         header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'");
@@ -184,7 +201,8 @@ final class AdminWeb
             if ($path === '/api/setup' && $method === 'POST') {
                 if ($configured) $this->fail(400, 'Already set up.');
                 if (($w = $this->throttled($ip)) > 0) $this->fail(429, 'Too many attempts. Try again in ' . ceil($w / 60) . ' min.');
-                if (!hash_equals((string)($c['setup_code'] ?? ''), strtoupper(trim((string)($b['setup_code'] ?? ''))))) { $this->failed($ip); $this->fail(401, 'Wrong setup code (see: docker logs talixio-admin).'); }
+                $want = (string)($c['setup_code'] ?? ''); // S3: no code on file is no way in (hash_equals('', '') is true)
+                if ($want === '' || !hash_equals($want, strtoupper(trim((string)($b['setup_code'] ?? ''))))) { $this->failed($ip); $this->fail(401, 'Wrong setup code (see: docker logs talixio-admin).'); }
                 if (empty($b['password'])) { // step 1: the authenticator secret to scan
                     $_SESSION['pending_secret'] ??= Auth::newSecret();
                     $this->json(['secret' => $_SESSION['pending_secret'], 'uri' => 'otpauth://totp/' . rawurlencode('Talixio admin') . '?secret=' . $_SESSION['pending_secret'] . '&issuer=Talixio']);

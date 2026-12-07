@@ -592,7 +592,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - 7.5: reproducible images, with pinned versions and checksums, and optional build failures made visible.
 - The agent board hook passes its token on `curl`'s command line (visible in the process list):
   `deploy/agent-hook.sh`.
-- Q25: the silent `catch` blocks in app.js and the PHP `@` lines were never reviewed.
+- ~~Q25: the silent `catch` blocks in app.js and the PHP `@` lines were never reviewed.~~ Done in S3: 187 `@` in
+  `src/*.php` and 138 silent catches in app.js reviewed one by one; 10 fixed (a broken `admin.json` opened the admin
+  setup to anyone, a failed sign-out showed the sign-in screen, a Europe lock swap refused in silence, an unreadable
+  settings file overwritten, the trust file shared with the tools, token files left at disconnect), the others kept.
 - 4.5: the retention durations were chosen without you, and the Recall PHP fallback is capped at 20,000 vectors.
 - `php tests/run.php` redirected straight to a file loses its first lines (cause not found; piping works).
 - Internal: a bug hunt on the app.js lines no test runs (`MISSED=<file>`).
@@ -640,7 +643,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from 1.69.2:
   - images built by `install-stack.sh` before 1.69.2 hold `deploy/docker/.env`: a new agent token and removing those
     images is the owner's call;
-  - a build from a developer's checkout also copies `.claude/` (agents' worktrees); not excluded, as no server has it.
+  - ~~a build from a developer's checkout also copies `.claude/` (agents' worktrees); not excluded, as no server has it.~~
+    Done in S3: `.dockerignore` leaves out `.claude/` (anywhere), `.ev-*`, `.logs*` and every `.env*`; checked in
+    `tests/more/dockerignore.php`.
 - Done 1.69.3: the admin container's healthcheck answers through allowed addresses (loopback only, `/health`, no data),
   and an update or the agent's start moves an existing admin container's healthcheck to it.
 - Left from 1.69.3:
@@ -655,11 +660,25 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from 1.70.0:
   - checked on real Docker without AppArmor only; on an AppArmor host (Ubuntu), check that *off* gets `docker-default`
     and that the shell gives the message;
-  - with the sandbox off, Chromium runs without its own sandbox (its fallback), held by the container's defaults; a
-    per-assistant browser switch was not asked for;
+  - ~~with the sandbox off, Chromium runs without its own sandbox (its fallback), held by the container's defaults; a
+    per-assistant browser switch was not asked for;~~ Looked at in S3: not possible with the container's defaults (see
+    Left from S3), so the fallback stays;
   - the admin page's toggle has no browser test (its route and wording are checked from the source);
   - `tests/run.php`'s « a muted folder is left out of the digest » failed once, not reproduced: its detail now says
     what was counted.
+- Left from S3:
+  - Chromium keeps no sandbox of its own when the assistant's sandbox is off. Tried with Docker's defaults reproduced
+    (uid 65534, no-new-privileges, no capabilities, the default seccomp profile's namespace rules; `bwrap` gives the
+    same « No permissions to create new namespace » as the 1.70.0 Docker run): Chromium stops with « No usable
+    sandbox! » with every sandbox flag but `--no-sandbox` (`--disable-setuid-sandbox`, `--disable-namespace-sandbox`,
+    both, `--no-zygote-sandbox`); with user namespaces allowed it starts with its own seccomp layer. Keeping it would
+    need user namespaces (the sandbox's seccomp profile, i.e. the sandbox on) or a setuid helper (against
+    no-new-privileges): the owner's call, no new setting made. Not run on a real Docker daemon here (the check that
+    would start one got no verdict), and not on an AppArmor host;
+  - Q25 fixes without a test: the transfer key and the Claude sign-in token left on disk are now logged (WARN), not
+    tested (root removes any file; the transfer and sign-in flows were not staged);
+  - the admin page's other `conf()` reads during a request (after the first) give a 500 rather than the 503 page if
+    `admin.json` breaks mid-request; `admin.php clear-allow-ips` on a broken file stops with PHP's own error.
 - Done 1.71.0: the Europe lock as an allowlist (P7), `TALIXIO_EU_LOCK_MODE` observe (default) or enforce, the Privacy
   page's list with *Allow this host*.
 - Left from 1.71.0:

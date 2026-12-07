@@ -109,7 +109,11 @@ final class Microsoft
     }
 
     /** Microsoft has no revocation call for a single token: forgetting it is enough (remove the app at myapps.microsoft.com to revoke). */
-    public function disconnect(): void { @unlink($this->file()); $this->app->store->set($this->errorKey(), ''); }
+    public function disconnect(): void
+    {
+        if (!JsonFile::forget($this->file())) throw new \RuntimeException('The account could not be disconnected: its keys could not be removed from the server.');
+        $this->app->store->set($this->errorKey(), '');
+    }
 
     private function token(array $params): array
     {

@@ -65,7 +65,7 @@ final class ClaudeLogin
             $s = self::state($dir);
             if ($s['state'] === 'done') {
                 $token = (string)@file_get_contents("$dir/token");
-                @unlink("$dir/token");
+                JsonFile::forget("$dir/token"); // S3: a copy of the token left on disk is said
                 self::setState($dir, ['state' => 'none']);
                 $err = Settings::save($c->dataDir, ['CLAUDE_CODE_OAUTH_TOKEN' => $token, 'TALIXIO_PROVIDER' => 'claude-code']);
                 if ($err) throw new \RuntimeException(implode(' ', $err));
