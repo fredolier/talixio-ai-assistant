@@ -605,8 +605,22 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   settings files kept when broken).
 - Done 1.68.0: the assessor's batch B (a type per notification and channels per type in Settings, no "yes N" in the
   approval notice, one request per identical action, an approved command not asked again, read-only browser tools).
-- Left from 1.68.0: only `shell_run` was checked for a second approval after the Confidential gate (`script_run` was
-  not looked at).
+- ~~Left from 1.68.0: only `shell_run` was checked for a second approval after the Confidential gate (`script_run` was
+  not looked at).~~ Done in S1: an approved `script_run` (its script changed since approved: the request carries its
+  code) or `script_save` runs without a second request, and an approval holds the whole command or code it is for
+  (`shell_run`'s was cut at 3,000 characters, `script_save`'s and `script_run`'s held only the name or command).
+- Left from S1:
+  - `shell_run "python3 /tools/<name>.py"` runs a saved script without its code being shown (the command is approved,
+    not the script); in "ask" mode the command still asks.
+  - The sandbox tools (`registerShell`, `shellRun`, `scriptSave`, `scriptRun`) were changed but not moved out of
+    `src/Tools.php` (three agents worked in it at once); the next change to them should move them.
+  - An approved action that asks inline (a browser form, a changed script) from inside another approved action would
+    hold the web request; only `script_run` now answers no instead.
+  - Deletions on real paths: the owner's machine must run the install command again (an older hook sends no paths, so
+    every deletion an objective asks for is refused or sent to you, `git clean` included); a quoted path with spaces is refused (the hook
+    splits words on spaces); `rm <link>` (the link itself) is refused when the link points out; edits (`Edit`/`Write`)
+    and the learned « file changes (in project) » keys still read paths as written; the auto settings' *ask* rules are
+    Claude Code's own and judge no path, so there was nothing to resolve there.
 - Done 1.68.1: the assessor's batch C (CLAUDE.md invariants, the relay's tombstone routes, import and status-file
   cleanup removed, `learnAnswer` removed, no `.pyc` in git, `FakeClaudeCli` in `tests/fakes`, node skips counted).
 - Done 1.68.2: the assessor's batch D (« Work without asking » only for the board's sessions, with a way to remove the
@@ -614,7 +628,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   their replies follow the board's limits and daily cap; a board session is told no after 100 s; one resume per turn;
   a permission answered in the session sets the card back to working).
 - Left from 1.68.2:
-  - a deletion is judged on its paths as written: a link inside the project that points out of it is not followed;
+  - ~~a deletion is judged on its paths as written: a link inside the project that points out of it is not followed;~~
+    Done in S1: `agent-hook.sh` sends each word of a Bash request with the path it reaches on the machine (links and
+    `..` followed); an objective allows a deletion only when every path, so resolved, is inside the project as it
+    really is; a path not resolved is refused (see Left from S1).
   - deletions with `find`, `dd` or `mkfs`, or after a `cd`, are refused rather than judged;
   - machines installed before 1.68.2 need a new install command for the auto-settings file, the 100 s answer and the
     `PostToolUse` hook.

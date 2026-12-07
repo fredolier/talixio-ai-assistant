@@ -143,7 +143,11 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
     `main`/`master` ou en force, un fichier hors du projet, ses propres réglages (`.claude/`), un déploiement, `sudo`.
     Depuis 1.68.2, un push qui supprime ou pousse tout (`--delete`, `:branche`, `--mirror`, `--all`, `--prune`) n'est
     jamais autorisé non plus, et une suppression cochée n'est autorisée que si chaque chemin est dans le projet (une
-    suppression avec `find`, `dd` ou après un `cd` est refusée). Le fil dit *Autorisé par les règles de l'objectif* ou
+    suppression avec `find`, `dd` ou après un `cd` est refusée). Un chemin est jugé là où il mène vraiment sur votre
+    machine : le hook envoie chaque mot de la commande avec le chemin qu'il atteint là-bas, liens et `..` suivis ; un
+    lien du projet vers un dossier extérieur ne rend donc pas « interne » une suppression faite à travers lui. Un chemin
+    que le hook n'a pas pu suivre (un nom entre guillemets avec des espaces, un hook installé avant ce changement) est
+    refusé aussi : relancez la commande d'installation sur la machine pour mettre le hook à jour. Le fil dit *Autorisé par les règles de l'objectif* ou
     *Refusé…* et pourquoi. Ce qu'il autorise n'apprend rien à l'assistant.
   - **Les réponses qu'elle envoie seule** (1.68.2) suivent les mêmes limites que celles du tableau : une réponse qui
     touche à ce que vous décidez toujours (un push, un déploiement, une suppression, un e-mail, un identifiant, un

@@ -250,7 +250,8 @@ final class AgentHub
                 $this->log($id, 'agent', 'permission', $q);
                 // 1.67.4: an answer to an earlier request that never reached its hook is not this one's
                 $this->app->store->q("UPDATE agent_commands SET delivered = -1 WHERE session = ? AND delivered IS NULL AND kind IN ('allow','deny')", [$id]);
-                $goalSays = $this->goalPerm($id, (string)($e['tool_name'] ?? ''), (array)($e['tool_input'] ?? []), $safe, (string)($set['cwd'] ?? $s['cwd']));
+                $goalSays = $this->goalPerm($id, (string)($e['tool_name'] ?? ''), (array)($e['tool_input'] ?? []), $safe, (string)($set['cwd'] ?? $s['cwd']),
+                    is_array($e['talixio_paths'] ?? null) ? $e['talixio_paths'] : []); // S1: the paths as the machine reaches them (agent-hook.sh)
                 $auto = $goalSays ?? $this->permAuto($keys, (string)($set['cwd'] ?? $s['cwd']));
                 if ($auto === '' && $this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An agent asks for permission'), self::label($s) . ': ' . mb_substr($q, 0, 200), type: 'agent');
                 break;
@@ -904,7 +905,7 @@ final class AgentHub
      * kinds you ticked; never pushing to main or master or forcing a push, its own settings, the system, a deploy or
      * code it cannot show. The rest is refused (the agent is told to do it another way), or sent to you when you said so.
      */
-    private function goalPerm(string $session, string $tool, array $in, array $safe, string $cwd): ?string
+    private function goalPerm(string $session, string $tool, array $in, array $safe, string $cwd, array $real = []): ?string
     {
         $g = $this->goalOf($session);
         if (!$g || ($cwd !== $g['cwd'] && !str_starts_with($cwd, rtrim($g['cwd'], '/') . '/'))) return null;
@@ -925,7 +926,8 @@ final class AgentHub
                 if ($w === 'git' && preg_match(self::PUSH_NEVER, $cmd)) return 'goal-deny:git';
                 if (!in_array($w, self::GOAL_ALLOW, true)) return "goal-deny:$w";
                 if (!in_array($w, $allow, true)) return $no($w);
-                if ($w === 'delete' && !PermCheck::deletesInside($cmd, $cwd, (string)$g['cwd'])) return $no('a deletion outside the project');
+                // S1: on the paths the machine really reaches (links and .. followed), which agent-hook.sh sends; none sent: a no
+                if ($w === 'delete' && !PermCheck::deletesInside($cmd, $cwd, (string)$g['cwd'], $real)) return $no('a deletion outside the project');
             }
             return 'goal';
         }
