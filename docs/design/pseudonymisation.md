@@ -35,6 +35,14 @@ files.pii                                                     0/1: is files.text
   the worker can't create two placeholders for one value.
 - Text that already looks like a placeholder is escaped at masking (a word joiner after `<`) and unescaped at
   restoring: `restore(mask(t)) === t` byte for byte (tested).
+- Since the privacy leftovers after 1.72 (P1), a look-alike survives the whole way to the screen. A text known to be
+  real (just extracted from a file, a chat message, a summary, the meta) is masked as is, never restored first, so its
+  look-alikes are escaped, not read as markers (`storeText`, `storeRow(…, real: true)`; the pass masks rows with
+  `pii = 0` as is and restores first only those marked `pii = 2`, "masked, to redo"). On the way out, `restore()` notes
+  the look-alikes it gives back as written, and the web answer's safety net (`restoreDeep`) leaves those; a real text
+  read from disk for a screen (a note's source, a memory file, a rendered page) is escaped with `asWritten()` and
+  `restoreDeep` takes the escape off. A tool result is still restored before it is masked (it can quote the masked
+  library), so a look-alike there is not kept.
 - Civility stays outside the placeholder (`M. <PERSON_12a>`): the model keeps the gender for French agreement.
 
 ## 3. Detection (phase 1: PHP rules + what Talixio already knows)
@@ -70,7 +78,8 @@ files.pii                                                     0/1: is files.text
 | Every JSON answer of the web app | **Restored** (safety net: no screen shows a placeholder) |
 | Chat messages (`messages.content`) and their search entries | **Stored masked** since 1.67.0 (`messages.pii = 1`); `Store` restores them in `messagesAfter/Before`, `history`, `realRows` (search, undo, summaries, space export) |
 | Tool steps (`tool_log.args`, `tool_log.result`) | **Stored masked** since 1.67.0 (`tool_log.pii = 1`; each string argument masked on its own, so the JSON stays valid); restored in `toolLog`, `jobSteps`, `realRows` |
-| Memory files (`workspace/*.md`), summaries, message `meta` | Real (memory files are edited by hand; meta holds model names, levels, links read) |
+| Conversation summaries (`summaries.text`, `summaries.pii`) and message `meta` (each string masked on its own, under `messages.pii`) | **Stored masked** since P1; restored in `realRows` (digest, merges, the Mind, space export), the pass handles them |
+| Memory files (`workspace/*.md`) | Real (the user edits them, §9 step 3), masked when sent |
 
 Claude Code (CLI provider): the prompt is built from what `complete()` receives, so it is masked; its tools run in
 `talixio mcp`, which gets `TALIXIO_PII_SHIELD=1` and applies the same tool hook.
@@ -144,8 +153,9 @@ placeholders.
 
 ## 10. Known limits of phase 1
 
-- A real text that itself contains a look-alike written exactly like a marker (`<PERSON_12>`) is shown with the
-  real value of that marker: the screens' safety net restores every marker it sees.
-- Page citations: the page of a long passage is chosen by matching the question's words in the stored (masked)
-  text, so a question made only of a masked name may cite the passage's first page.
+- ~~A real text that itself contains a look-alike written exactly like a marker (`<PERSON_12>`) is shown with the
+  real value of that marker~~ (P1: shown as written, §2), except in a tool result (restored before it is masked, since
+  it can quote the masked library), and when the same answer also holds that marker unrestored (shown as the marker).
+- ~~Page citations matched the question's words in the stored (masked) text~~ (P1: matched in the restored text).
+- A routine's 👍/👎 are kept in the message's meta keyed by the item's text: the keys stay real (the page matches them).
 - The cost of a stronger detection (dictionaries, a model) is phase 2 and 4.

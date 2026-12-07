@@ -101,7 +101,7 @@ check('pii: "As the model sees it" shows the placeholders', str_contains($mv, 'â
 $p2 = $app->library()->saveNote('/Inbox', 'Projet.md', "Le projet Atlas Nord dÃ©marre en janvier.\n");
 $x = $pii->add('Atlas Nord', 'PROJECT', 0);
 check('pii: a value masked by hand', $x['type'] === 'PROJECT' && $x['source'] === 'manual');
-check('pii: ... the documents that hold it are redone', (int)$app->store->q('SELECT pii FROM files WHERE id = ?', [$p2['id']])->fetchColumn() === 0);
+check('pii: ... the documents that hold it are redone', (int)$app->store->q('SELECT pii FROM files WHERE id = ?', [$p2['id']])->fetchColumn() === 2); // P1: 2 = masked, to redo (0 = real)
 $pii->tick();
 check('pii: ... and masked by the next pass', !str_contains((string)$app->store->q('SELECT text FROM files WHERE id = ?', [$p2['id']])->fetchColumn(), 'Atlas Nord'));
 check('pii: a new text with it is masked at once', str_contains($pii->mask('Point sur Atlas Nord.'), '<PROJECT_'));

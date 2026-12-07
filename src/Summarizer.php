@@ -74,7 +74,7 @@ final class Summarizer
         $store = $this->app->store;
         foreach ([[1, 'week'], [2, 'month']] as [$level, $period]) {
             $groups = [];
-            foreach ($store->q('SELECT * FROM summaries WHERE level = ? AND merged_into IS NULL ORDER BY ts_from', [$level])->fetchAll() as $s) {
+            foreach ($store->realRows($store->q('SELECT * FROM summaries WHERE level = ? AND merged_into IS NULL ORDER BY ts_from', [$level])->fetchAll()) as $s) {
                 [$start, $end] = self::period($period, (int)$s['ts_from']);
                 if ($end > $now - ($period === 'week' ? 3 : 14) * 86400) continue; // too recent: keep the details a bit longer
                 $groups[$s['space'] . ':' . $start][] = $s;
@@ -109,7 +109,7 @@ final class Summarizer
     /** What the assistant reads before every answer: month, week and recent summaries not yet merged, oldest first, within a size limit. */
     public function digest(int $space = 0): string
     {
-        $rows = $this->app->store->q('SELECT * FROM summaries WHERE merged_into IS NULL AND space = ? ORDER BY ts_from DESC LIMIT 60', [$space])->fetchAll();
+        $rows = $this->app->store->realRows($this->app->store->q('SELECT * FROM summaries WHERE merged_into IS NULL AND space = ? ORDER BY ts_from DESC LIMIT 60', [$space])->fetchAll()); // stored masked: the model call masks them again
         $parts = []; $size = 0;
         foreach ($rows as $s) { // newest first, so the oldest are the ones left out
             $head = match ((int)$s['level']) {

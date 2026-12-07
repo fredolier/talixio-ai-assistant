@@ -24,8 +24,9 @@ Rien n'est masqué à l'intérieur d'une adresse web, pour que le modèle puisse
 - Le texte que Talixio garde de vos documents de la bibliothèque (ce que lisent la recherche et l'assistant)
   est enregistré avec les marqueurs. Vos fichiers d'origine ne sont jamais modifiés : téléchargements, aperçus
   et notes montrent le vrai contenu.
-- La conversation (chaque message, dans tous les espaces) et les résultats des outils de l'assistant dans
-  **Activité** sont aussi enregistrés avec les marqueurs. Le chat, la recherche dans la conversation, Activité et
+- La conversation (chaque message, dans tous les espaces), ses résumés, les détails gardés avec un message (les
+  documents et liens qu'il a lus) et les résultats des outils de l'assistant dans **Activité** sont aussi
+  enregistrés avec les marqueurs. Le chat, la recherche dans la conversation, Activité et
   un espace déplacé vers un autre assistant montrent ou emportent les vraies valeurs.
 - Tout ce qui est envoyé à un modèle est masqué juste avant de partir : instructions, conversation, documents,
   résultats des outils. La réponse retrouve les vraies valeurs avant que vous la lisiez.
@@ -62,7 +63,7 @@ installé sur ce serveur, qui lit donc les vraies valeurs.
 
 ## Désactiver et réactiver
 **Confidentialité → Données masquées → Masquer les données personnelles**. Désactiver remet les vraies valeurs
-dans tous les textes enregistrés (quelques documents par minute, puis la conversation et le journal d'activité ; la progression est affichée) ; réactiver les
+dans tous les textes enregistrés (quelques documents par minute, puis la conversation, ses résumés et le journal d'activité ; la progression est affichée) ; réactiver les
 masque de nouveau avec les mêmes marqueurs. La table est conservée ; **Oublier les valeurs masquées** la vide une
 fois tout restauré. Le réglage serveur `TALIXIO_PII=0` ou `1` l'emporte sur l'interrupteur.
 
@@ -76,8 +77,10 @@ enregistrer une note) reçoivent les vraies valeurs, et ceux qui demandent votre
   à la main ; il est alors masqué partout. Cela réduit ce que voit le fournisseur ; les niveaux de
   confidentialité ne changent pas.
 - Les images et les pages scannées envoyées à un modèle ne sont pas masquées.
-- Les fichiers de mémoire (page Mémoire), les résumés de conversation et les détails gardés avec un message
-  (quel modèle a répondu, quels liens ont été lus) sont enregistrés avec les vraies valeurs ; ils sont masqués à
-  l'envoi.
+- Les fichiers de mémoire (page Mémoire) sont enregistrés avec les vraies valeurs, puisque vous les modifiez
+  vous-même ; ils sont masqués à l'envoi.
 - Le modèle lit `PERSON_12` au lieu d'un nom : ce qu'il sait publiquement de cette personne ou société est perdu.
-- Un texte qui contient lui-même quelque chose écrit comme un marqueur (`<PERSON_12>`) affiche la vraie valeur correspondante.
+- Un texte qui contient lui-même quelque chose écrit comme un marqueur (`<PERSON_12>`) s'affiche tel qu'il est
+  écrit, dans un document, une note, un message ou un fichier de mémoire. Dans le résultat d'un outil, dans
+  **Activité**, il peut encore afficher la vraie valeur de ce marqueur (un résultat peut citer la bibliothèque
+  masquée).

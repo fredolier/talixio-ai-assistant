@@ -113,7 +113,7 @@ final class Approvals
     {
         $st = $this->app->store; $space = (int)$a['space']; $routine = (int)($a['routine'] ?? 0);
         $last = $st->q('SELECT * FROM messages WHERE space = ? ORDER BY id DESC LIMIT 1', [$space])->fetch() ?: null;
-        $lm = $last ? (json_decode((string)$last['meta'], true) ?: []) : [];
+        $lm = $last ? (json_decode($st->realArgs((string)$last['meta']), true) ?: []) : []; // stored masked: its real values, masked again with the new message
         $ids = $last && $last['channel'] === 'approval' && is_array($lm['approvals'] ?? null) && (int)$last['ts'] > time() - 1800
             && (int)($lm['routine_approvals'] ?? 0) === $routine ? array_map('intval', $lm['approvals']) : [];
         $ids[] = (int)$a['id'];

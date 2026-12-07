@@ -412,7 +412,7 @@ final class Web
     private function routeMind(string $m, string $path, array $b): array
     {
         return match (true) {
-            $path === '/api/memory' && $m === 'GET' => ['files' => $this->app->ws->all()],
+            $path === '/api/memory' && $m === 'GET' => ['files' => $this->app->pii()->asWritten($this->app->ws->all())], // real text: a look-alike marker in it is shown as written
             $path === '/api/memory/digest' && $m === 'GET' => $this->digest(),
             $path === '/api/memory/compact' && $m === 'POST' => (function () {
                 set_time_limit(0);
@@ -1359,7 +1359,7 @@ final class Web
         $f = $this->app->files()->get($id) ?? $this->fail(404, 'not found');
         $this->app->library()->seen($id);
         $text = $f['status'] === 'ready' || $f['status'] === 'failed' ? (string)$f['text'] : '';
-        if ($f['note'] || ($f['kind'] === 'text' && $f['size'] < 2_000_000)) $text = (string)file_get_contents($f['path']); // the source, for editing
+        if ($f['note'] || ($f['kind'] === 'text' && $f['size'] < 2_000_000)) $text = $this->app->pii()->asWritten((string)file_get_contents($f['path'])); // the source, for editing (real: a look-alike marker in it is shown as written)
         return ['file' => $this->fileInfo($f), 'text' => mb_substr($text, 0, 200000), 'truncated' => mb_strlen($text) > 200000,
             'pages' => in_array($f['kind'], ['pdf', 'office'], true) ? ($this->app->files()->pdfPageCount($id) ?: null) : null,
             'pii' => $this->app->pii()->fileMarks($f)]; // pseudonymisation: the values masked in it, for the highlights
@@ -1404,7 +1404,7 @@ final class Web
         if (!Preview::renders($f)) $this->fail(400, 'No page preview for this kind of file.');
         $html = (new Preview($this->app))->render($f);
         if (($_GET['pii'] ?? '1') !== '0') $html = $this->app->pii()->highlight($html, $f); // pseudonymisation: masked values marked in the page
-        return ['file' => $this->fileInfo($f), 'html' => Preview::withSelection($html)]; // "Mask the selection" from the rendered view (1.66.0)
+        return ['file' => $this->fileInfo($f), 'html' => $this->app->pii()->asWritten(Preview::withSelection($html))]; // "Mask the selection" from the rendered view (1.66.0)
     }
 
     /** A .py of the library copied into the assistant's scripts (/tools), approved: the user chose it. */
