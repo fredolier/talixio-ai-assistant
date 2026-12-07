@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 // 1.73.0 (redesign D1, docs/design/redesign/tech-components.md §4-6): the interface's foundations. 1.88.0 (D15b): there is
-// one interface, no flag: the tokens (shadcn's names, the socle's values) sit in :root, in light, dark and per-space tint,
-// and feed the older names; the scale is set once there; Geist, the icons and ui.js are served by our server, under the
+// one interface, no flag: the tokens (shadcn's names, the socle's values) sit in :root, in light, dark and per-space tint
+// (C1: the older names are gone, one set of colour names); the scale is set once there; Geist, the icons and ui.js are served by our server, under the
 // paths the page asks for, always loaded, and the installed app caches them. The browser side is in tests/browser/design.mjs.
 require_once __DIR__ . '/../helpers.php';
 use Talixio\Web;
@@ -31,7 +31,7 @@ $light = $block($css, ':root');
 $dark = $block($css, ':root[data-theme=dark]');
 $sys = $darkMedia($css, ':root:not([data-theme=light])');
 $names = ['--background', '--foreground', '--card', '--card-foreground', '--popover', '--popover-foreground', '--primary', '--primary-foreground',
-    '--primary-hover', '--secondary', '--secondary-foreground', '--sc-muted', '--muted-foreground', '--sc-accent', '--accent-foreground', '--border',
+    '--primary-hover', '--secondary', '--secondary-foreground', '--muted', '--muted-foreground', '--accent', '--accent-foreground', '--border',
     '--input', '--ring', '--brand', '--brand-foreground', '--brand-soft', '--destructive', '--destructive-foreground', '--success', '--warning'];
 $missing = array_values(array_diff($names, array_keys($light)));
 check('ui next: the shadcn tokens are defined in :root', $missing === [], json_encode($missing));
@@ -41,12 +41,10 @@ check('ui next: the system dark theme has the same values as data-theme=dark', $
 // the socle's values, the five owner decisions included: a teal primary, inputs at 3:1 (--input), the logo tile
 $sl = $block($socle, ':root,.light,[data-theme="light"]');
 $sd = $block($socle, '.dark,[data-theme="dark"]');
-// the socle's --muted and --accent are --sc-muted and --sc-accent here: the older --muted and --accent (a text grey, the
-// brand) still feed the rules written before the redesign (renaming them is left from D15, docs/ROADMAP.md)
-$alias = ['--muted' => '--sc-muted', '--accent' => '--sc-accent'];
+// C1: the socle's --muted and --accent are ours under the same names (until C1 they were --sc-muted and --sc-accent here)
 $diff = [];
-foreach ($sl as $k => $sv) { $ak = $alias[$k] ?? $k; if (isset($light[$ak]) && strcasecmp($sv, $light[$ak])) $diff[] = "light $ak: {$light[$ak]}, socle $k $sv"; }
-foreach ($sd as $k => $sv) { $ak = $alias[$k] ?? $k; if (isset($dark[$ak]) && strcasecmp($sv, $dark[$ak])) $diff[] = "dark $ak: {$dark[$ak]}, socle $k $sv"; }
+foreach ($sl as $k => $sv) if (isset($light[$k]) && strcasecmp($sv, $light[$k])) $diff[] = "light $k: {$light[$k]}, socle $sv";
+foreach ($sd as $k => $sv) if (isset($dark[$k]) && strcasecmp($sv, $dark[$k])) $diff[] = "dark $k: {$dark[$k]}, socle $sv";
 check('ui next: the values are the socle\'s (docs/design/redesign/maquettes/socle/tokens.css)', count($light) > 20 && count($sl) > 20 && count($sd) > 20 && $diff === [], json_encode(array_slice($diff, 0, 6)));
 check('ui next: the owner\'s choices: a teal primary button and control borders at 3:1 (--input)', ($light['--primary'] ?? '') === 'var(--brand)'
     && ($light['--brand'] ?? '') === '#0f766e' && ($light['--input'] ?? '') === '#85858d' && ($dark['--input'] ?? '') === '#6b6b74');
@@ -56,14 +54,26 @@ $tintDark = $block($css, ':root.tinted[data-theme=dark]');
 $tintSys = $darkMedia($css, ':root.tinted:not([data-theme=light])');
 check('ui next: a space colour (--tint) becomes the brand, in light and both darks', str_contains($tint['--brand'] ?? '', 'var(--tint)')
     && str_contains($tintDark['--brand'] ?? '', 'var(--tint)') && $tintSys == $tintDark && array_keys($tint) == array_keys($tintDark), json_encode([$tint, $tintDark]));
-// the older names are fed from the new ones, so the rules written before the redesign read the same palette, in both themes
-$feed = $light;
-check('ui next: the older tokens follow the new ones', ($feed['--bg'] ?? '') === 'var(--background)' && ($feed['--accent'] ?? '') === 'var(--brand)'
-    && ($feed['--muted'] ?? '') === 'var(--muted-foreground)' && ($feed['--sans'] ?? '') === 'var(--font-sans)' && ($feed['--ink'] ?? '') === 'var(--foreground)',
-    json_encode(array_intersect_key($feed, array_flip(['--bg', '--accent', '--muted', '--sans', '--ink']))));
-$old = ['--bg', '--surface', '--sunk', '--ink', '--muted', '--line', '--accent', '--accent-ink', '--accent-soft', '--warn', '--danger', '--sans', '--serif', '--mono'];
-$redef = array_values(array_intersect($old, array_keys($dark + $sys + $tint + $tintDark)));
-check('ui next: no dark or tint block sets an older name itself (they follow the new ones)', $redef === [], json_encode($redef));
+// C1: one set of colour names. The older ones (fed from these until 1.88.0) were renamed to shadcn's in every rule, the
+// inline styles app.js writes and the tests: none is defined or read any more, so no rule reads a name nothing sets.
+$html = (string)file_get_contents("$pub/app.html");
+$gone = ['--bg', '--surface', '--sunk', '--ink', '--line', '--accent-ink', '--accent-soft', '--warn', '--danger', '--sans', '--serif', '--mono', '--sc-muted', '--sc-accent'];
+$left = [];
+foreach ($gone as $g) foreach (['app.css' => $css, 'app.js' => $js, 'app.html' => $html] as $f => $src) if (preg_match('/(?<![\w-])' . preg_quote($g, '/') . '(?![\w-])/', $src)) $left[] = "$f $g";
+check('ui next: one set of colour names: no older name (--bg, --ink, --line, --sc-muted…) is defined or read (C1)', $left === [], json_encode($left));
+// --muted and --accent kept their names with shadcn's meaning (a calm surface, the hover grey): they are never a text
+// colour (before C1, --muted was the secondary text, now --muted-foreground, and --accent the app's colour, now --brand)
+preg_match_all('/(?<![\w-])color:var\(--(?:muted|accent)\)/', $css, $txt);
+check('ui next: --muted and --accent are surfaces now (shadcn), never a text colour', $txt[0] === [], json_encode($txt[0]));
+// every token a rule reads is defined, in app.css or by app.js (a misspelt or removed name would silently fall back)
+preg_match_all('/(?<![\w-])(--[\w-]+)\s*:/', $css . $html, $d1); preg_match_all("/setProperty\('(--[\w-]+)'/", $js, $d2); preg_match_all('/(--[\w-]+):/', $js, $d3);
+preg_match_all('/var\((--[\w-]+)/', $css, $rd);
+$undef = array_values(array_diff(array_unique($rd[1]), $d1[1], $d2[1], $d3[1]));
+check('ui next: every token app.css reads is defined (in app.css, or set by app.js)', count($rd[1]) > 1000 && $undef === [], json_encode($undef));
+// C1, dead CSS: [hidden]{display:none!important} is set once at the top; a rule that hides X[hidden] again changes nothing
+preg_match_all('/(?:^|[}\s])([^{}@]*\[hidden\][^{}]*)\{\s*display:\s*none\s*;?\s*\}/', $css, $hid);
+$again = array_values(array_filter(array_map('trim', $hid[1]), fn($s) => $s !== '[hidden]' && !array_filter(explode(',', $s), fn($p) => !str_ends_with(trim($p), '[hidden]'))));
+check('ui next: no rule hides X[hidden] again (the global [hidden] rule already does, !important) (C1)', str_contains($css, '[hidden]{display:none!important}') && $again === [], json_encode($again));
 
 // ---------- the scale ----------
 // 1.74.0 (D2), a decision: the owner validated the socle, so the type steps are the socle's (--fs-1…7, checked in

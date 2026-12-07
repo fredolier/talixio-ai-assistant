@@ -54,7 +54,7 @@ export default async (ctx) => {
       const u = [...document.querySelectorAll('#thread .msg.user')].pop(), a = [...document.querySelectorAll('#thread .msg.assistant')].pop();
       const ub = u.querySelector('.bubble'), ab = a.querySelector('.bubble'), th = document.getElementById('thread').getBoundingClientRect();
       const r = e => e.getBoundingClientRect(), cs = e => getComputedStyle(e);
-      const probe = document.createElement('i'); probe.style.color = 'var(--sc-muted)'; document.body.append(probe); const muted = cs(probe).color; probe.remove();
+      const probe = document.createElement('i'); probe.style.color = 'var(--muted)'; document.body.append(probe); const muted = cs(probe).color; probe.remove();
       return { userVis: r(ub).height > 0, aiVis: r(ab).height > 0, userRight: Math.round(th.right - r(ub).right), aiLeft: Math.round(r(ab).left - th.left),
         userBg: cs(ub).backgroundColor, muted, aiBg: cs(ab).backgroundColor, aiBorder: cs(ab).borderTopWidth, text: ub.textContent };
     });
