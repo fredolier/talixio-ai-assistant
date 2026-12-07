@@ -1781,6 +1781,7 @@ window.I18N.fr = {
 "code session": "session de code",
 "commands": "commandes",
 "browser": "navigateur",
+"transfer": "transfert",
 "1 document": "1 document",
 "{n} documents": "{n} documents",
 "1 local": "1 en local",

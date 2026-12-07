@@ -619,9 +619,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   internet, local MCP servers and the browser's sites; `Http::raw` for every curl call but the Docker socket;
   `X-Forwarded-For` read from the right; sessions only with a cookie, strict mode; case-sensitive folder prefixes).
 - Left from 1.68.3:
-  - the transfer download (command line) is checked but not journaled;
+  - ~~the transfer download (command line) is checked but not journaled;~~ Done in S2: `Transfer::journal` writes a
+    `transfer:<host>` line into the journal of what stays here (the copy, or what was there when it fails);
   - Signal polling is journaled once every 10 minutes, not each poll;
-  - the browser journals hosts per action, not per real navigation (a click that does not navigate counts as one).
+  - ~~the browser journals hosts per action, not per real navigation (a click that does not navigate counts as one).~~
+    Done in S2: a page load starts on a main-frame document request (not a redirect of it), seen in `Browser::event`.
 - Done 1.69.0: the assessor's batch F, Q8 (type, spacing and radius tokens; one button at two fixed heights,
   `.btn-primary`/`.btn-quiet`; the flat EU badge; new screenshots) and Q6 (the browser tests wait on conditions: 283 s
   to about 165 s).
@@ -664,7 +666,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - switching the default to enforce, once owners have looked at their list;
   - the Privacy list has no browser test (checked by hand); no way to remove an allowed host from the page (Settings
     holds the list);
-  - connectors and web pages are not checked by the lock (as asked); a remote connector's address could be next.
+  - ~~connectors and web pages are not checked by the lock (as asked); a remote connector's address could be next.~~
+    Done in S2: a remote connector's host (`mcp:<name>`, purpose connector) goes through the allowlist in
+    `Privacy::outbound`; web pages (fetch_url, the browser) and connectors learned from a site stay outside, as asked.
 - Done 1.71.1: the note for installs that had turned the old AppArmor setting off (their sandbox is off since 1.70.0).
 - Done 1.72.0: the admin's Europe lock can no longer be undone by the person (general `TALIXIO_ADMIN_LOCKED`, the lock's
   mode and hosts on the admin page, `eu_only` without a provider, the routes refused).
@@ -747,6 +751,16 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   warning was the check's missing /lib64 link, not the sandbox. Only bubblewrap's own refusal counts as "cannot start".
 - Left from 1.72.26: tests/fleet-smoke.sh still writes the fleet's container options by hand (a test compares them with
   `Fleet::spec`); creating the smoke containers from `Fleet::spec`'s own JSON would remove that copy.
+- Left from S2:
+  - the Europe lock checks a remote connector at its own host only: its OAuth sign-in at another host (an authorization
+    server) is not checked, and a connector whose address is a host Talixio already names (Google, Microsoft…) is
+    judged as that service;
+  - a connector learned from a website (`SiteApis`) is left outside the lock with the web pages: whether it should be
+    checked is the owner's call;
+  - the transfer download is still not checked by the lock on the command line (no app, so no `Http::$hook`); it sends
+    only the code. Its line is kept for any host, this machine's network included;
+  - the browser test runs on `*.localhost` (Chromium's own loopback names); navigations in a frame inside the page are
+    part of the page's load, and a page restored from the back-forward cache (no request) adds no line.
 - Tools.php is split as we go: a tool group moves to its own class when it is changed for another reason; no dedicated
   split.
 

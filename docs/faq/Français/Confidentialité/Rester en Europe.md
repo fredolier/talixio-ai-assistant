@@ -63,7 +63,15 @@ Le verrou refuse les services connus pour être hors d'Europe. Depuis 1.71.0, il
 laquelle partent un modèle, une recherche web, une transcription, la recherche par le sens ou une prévision. Passent sans
 question : les fournisseurs européens, votre SearXNG, ce serveur et son réseau privé (Ollama, les modèles d'un serveur
 partagé), et les adresses que vous listez dans **Verrou Europe : adresses autorisées** (`TALIXIO_EU_LOCK_HOSTS`,
-sous-domaines compris). La lecture d'une page web et les connecteurs ne sont pas concernés.
+sous-domaines compris).
+
+Ce que le verrou vérifie, et ce qu'il ne vérifie pas :
+- **vérifié** : un modèle, une recherche web, une transcription, la recherche par le sens, une prévision ou une décision ;
+  et un **connecteur distant**, réglé avec une adresse (une `url` dans Réglages → Connecteurs), sa connexion à cette
+  adresse comprise. Avant, un connecteur distant partait à son adresse quoi que dise le verrou ;
+- **non vérifié**, comme choisi : les pages web que vous demandez à l'assistant de lire ou d'ouvrir (`fetch_url`, le
+  navigateur web), et un connecteur appris d'un site (il appelle l'API du site lui-même, comme ses pages). Un connecteur
+  qui tourne sur ce serveur n'a pas d'adresse à vérifier : chaque démarrage est dans le journal.
 
 **Verrou Europe : adresses inconnues** (`TALIXIO_EU_LOCK_MODE`) dit ce qui arrive aux autres :
 - **Observer** (par défaut) : rien de plus n'est refusé qu'avant. Chaque requête de ce genre est notée, et la page

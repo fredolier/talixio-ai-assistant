@@ -10,7 +10,10 @@ The **Privacy** page shows:
   connection to your mail servers (sending and reading), each message sent through Signal (and its polling, once every
   10 minutes), each start of Claude Code (an answer or a code session, at Anthropic), each command run in the sandbox
   when it has internet, each start of a local connector, and, for the web browser, one line per site a page loads from
-  (not one per request). Nothing on this server itself (a mail relay on this machine, Ollama) is listed;
+  (not one per request). For the browser, a page load is a real navigation: a page opened, a link followed, a form sent
+  (a redirect to another site adds that site); a click or typing that loads no new page adds no line. Nothing on this
+  server itself (a mail relay on this machine, Ollama) is listed. Moving an assistant to another server
+  (`talixio transfer-pull`) adds a line *Transfer from* the old server to the new server's journal, whatever its address;
 - what the assistant did in the conversation (its tools and their results, in *Activity*) is kept 90 days
   (Settings → Budget, *Keep the log of the assistant's actions*); messages exchanged with other assistants and
   between agents are removed some months after they were delivered; costs stay, summed per day after 90 days;

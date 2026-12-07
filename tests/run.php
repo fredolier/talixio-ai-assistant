@@ -3703,6 +3703,11 @@ check('transfer: everything copied (conversation, memory, password), the new add
     && str_contains((string)@file_get_contents("$td/dst/workspace/USER.md"), 'transfer test')
     && password_verify('the-same-password', \Talixio\Settings::load("$td/dst")['TALIXIO_WEB_PASSWORD_HASH'] ?? '')
     && (\Talixio\Settings::load("$td/dst")['TALIXIO_PUBLIC_URL'] ?? '') === 'https://new.example.com/fred', $sum);
+// S2 (ROADMAP, left from 1.68.3): the download runs from the command line, where no app writes the journal; its line goes
+// in the journal of the assistant that stays here (the copy), with the old server's host. A previous one is kept.
+$tJ = $dpdo->query("SELECT service, purpose, host, blocked FROM egress WHERE purpose = 'transfer'")->fetchAll(PDO::FETCH_ASSOC);
+check('transfer: the download is a line in the journal here, with the old server\'s host', count($tJ) === 1 && $tJ[0]['service'] === "transfer:127.0.0.1"
+    && $tJ[0]['host'] === '127.0.0.1' && (int)$tJ[0]['blocked'] === 0, json_encode($tJ));
 $tRaw = json_decode((string)file_get_contents("$td/dst/settings.json"), true);
 check('transfer: the secrets come sealed with the old server\'s key, and that key with them', \Talixio\Secrets::sealed($tRaw['ANTHROPIC_API_KEY'] ?? '')
     && trim((string)@file_get_contents("$td/dst/.transfer-key")) === $tK1 && (fileperms("$td/dst/.transfer-key") & 0777) === 0600 && !str_contains((string)file_get_contents("$td/dst/settings.json"), 'moved-along'));

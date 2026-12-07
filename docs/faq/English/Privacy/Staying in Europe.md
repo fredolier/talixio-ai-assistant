@@ -58,8 +58,15 @@ of going elsewhere:
 The lock refuses the services known to be outside Europe. Since 1.71.0 it also checks every other address a model, a web
 search, a transcription, search by meaning or a forecast is sent to. Allowed without asking: the European providers, your
 SearXNG, this server and its private network (Ollama, the models of a shared server), and the addresses you list in
-**Europe lock: allowed addresses** (`TALIXIO_EU_LOCK_HOSTS`, subdomains included). Reading a web page or a connector is
-not concerned.
+**Europe lock: allowed addresses** (`TALIXIO_EU_LOCK_HOSTS`, subdomains included).
+
+What the lock checks, and what it does not:
+- **checked**: a model, a web search, a transcription, search by meaning, a forecast or a decision; and a **remote
+  connector**, one set with an address (a `url` in Settings → Connectors), its sign-in at that address included. Before,
+  a remote connector went to its address whatever the lock said;
+- **not checked**, as chosen: the web pages you ask the assistant to read or open (`fetch_url`, the web browser), and a
+  connector learned from a website (it calls that site's own API, as its pages do). A connector that runs on this server
+  has no address to check: each start is in the journal.
 
 **Europe lock: unknown addresses** (`TALIXIO_EU_LOCK_MODE`) says what happens to the others:
 - **Observe** (the default): nothing more is refused than before. Each such request is noted, and the Privacy page lists
