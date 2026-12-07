@@ -150,8 +150,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     the tokens (`docs/design/redesign/maquettes/socle/contrast.mjs`), not yet in the browser.~~ Done in D14: text and
     field edges are measured in the browser on every view, both themes, five widths (`tests/browser/a11y.mjs`).
 - Still open from D1:
-  - **Two names taken:** shadcn's `--accent` (hover grey) and `--muted` (calm surface) are `--sc-accent` and `--sc-muted`
-    while ~400 old rules read `--accent` (the app's colour) and `--muted` (secondary text); renamed at the switch-over.
+  - ~~**Two names taken:** shadcn's `--accent` (hover grey) and `--muted` (calm surface) are `--sc-accent` and `--sc-muted`
+    while ~400 old rules read `--accent` (the app's colour) and `--muted` (secondary text); renamed at the switch-over.~~
+    Done in C1: one set of names, `--accent` and `--muted` are shadcn's.
   - The socle's `--space-1…6` colours were not brought over: spaces keep the colours the person chose.
   - A space colour as the brand: white text on it is not checked at 4.5:1 (as for the old `--accent-ink`).
   - The in-app logo (`.mark`, drawn in CSS) is still the old one in both interfaces: with the shell (D3/D13).
@@ -538,20 +539,51 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     buttons of a long request are reached by scrolling the approvals.
   - The converted pictures take Lucide's stroke (2 px) instead of the hand-drawn 1.8, and the account menu the
     sidebar's icons (brain for Memory, languages, the gear).
+- Done (C1, the stylesheet, 1.88.2): one set of colour names. The older ones that fed shadcn's (`--bg`, `--surface`,
+  `--sunk`, `--ink`, `--muted`, `--line`, `--accent`, `--accent-ink`, `--accent-soft`, `--warn`, `--danger`, `--sans`,
+  `--serif`, `--mono`) and the two prefixed ones (`--sc-muted`, `--sc-accent`) were renamed in every rule (light, dark,
+  each space's tint), in the inline styles `app.js` writes and in the tests: `--background`, `--card`, `--muted`,
+  `--foreground`, `--muted-foreground`, `--border`, `--brand`, `--brand-foreground`, `--brand-soft`, `--warning`,
+  `--destructive`, `--font-sans`, `--font-mono`, `--muted`, `--accent`. Two names nothing defined were fixed (`--fg` on a
+  quote in the directory hint, now the plain quote colour; `--ok` on the green dots of Pilotage and the knowledge hub, now
+  `--success`, which follows the theme). Dead CSS: 173 old base rules that the sections fully override and 6 rules
+  that repeated the global `[hidden]` went (`app.css`: 4179 lines and 401,890 bytes before, 4022 and 393,520 after).
+  Proved by a computed-style comparison of 865 states (17 views at 1440, 1024 and 390 px, light and dark; every element
+  a `:hover` rule names, hovered; the menus, dialogs, palette, task editor with a field focused and its sections open,
+  move sheet, trash, reader and its menu; a drag on the board; the sign-in screen; a space tint): no difference but the
+  noise two runs of the same tree show. Tests: `tests/more/ui_next.php` (no older name left, `--muted`/`--accent` never a
+  text colour, every token read is defined, no rule hides `X[hidden]` again).
+- Left from C1:
+  - Rerun the computed-style comparison of 1.88.0 against C1 over all 865 states. The prune tested one rule at a
+    time, so two rules that each gave the same style both looked dead (the Sign out item's red; fixed). The run after
+    the fix was not finished at delivery.
+  - Base rules that no captured state matches (about 1,230, before the first section) stay: each names a class the
+    markup or `app.js` still writes (errors, rows with data the comparison does not seed, phone-only and wide-screen
+    media), so nothing proves them dead without the state they style. A prune of those needs fixtures per state.
+  - Base rules that change nothing but carry a transition, an animation or a `:focus`/`:active` state (7) stay: the
+    comparison runs with reduced motion and focuses only a few fields, so it cannot show their effect.
+  - Section rules that change nothing in any captured state (about 80) stay: several sections' rules repeat each other,
+    and removing one of a pair needs a per-pair review.
+  - `admin.css`, `appkit.js` (the apps' kit), `src/Preview.php`, the share page in `src/Web.php` and `docs/features.html`
+    are separate documents with their own `:root` and keep the older names: they are not read with `app.css`.
 - Left from D15:
-  - The older colour names still feed the new ones (`--accent`, `--muted`, `--line`, `--ink`… beside the shadcn names
-    `--sc-accent`, `--sc-muted`): renaming them to one set touches every rule of the base, left for its own step.
-  - Dead CSS: old base rules the sections fully override are still in `app.css` (only rules whose classes nothing
-    names were removed); a prune needs a computed-style comparison per view.
+  - ~~The older colour names still feed the new ones (`--accent`, `--muted`, `--line`, `--ink`… beside the shadcn names
+    `--sc-accent`, `--sc-muted`): renaming them to one set touches every rule of the base, left for its own step.~~
+    Done in C1.
+  - ~~Dead CSS: old base rules the sections fully override are still in `app.css` (only rules whose classes nothing
+    names were removed); a prune needs a computed-style comparison per view.~~ Done in C1.
   - ~~A few inline pictures stay in the markup (the space button, the sidebar's fold button, sign-out, the privacy
     badge's shield, the task editor's close button): they still draw, to move to `icons.js` when touched.~~ Done in
     C2, with the ones `app.js` still drew.
   - `docs/design/screens-1.69.0` keeps its « before » names (other pages point to them), now with the current
     interface and the echo provider's answer in the chat pictures.
-  - The weight `.ui-next` gave was checked by a computed-style comparison of the views as they open and by the browser
+  - ~~The weight `.ui-next` gave was checked by a computed-style comparison of the views as they open and by the browser
     suite (focus, an open reader, typing); states neither opens (hover, drag and drop, the task editor's fields) were
     reviewed from a list of the rules that could now win, not measured. A comparison that also drives those states
-    would close it.
+    would close it.~~ Done in C1: 1.87.0 and 1.88.0 compared in 865 states, with
+    hover on every element a `:hover` rule names, the task editor with a field focused, the move sheet, the reader, the
+    menus and dialogs, a drag on the board, the sign-in screen and a space tint: no difference but the inline pictures
+    D15b removed, a toast still on screen in one run and the width of a time in the task history.
 
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.

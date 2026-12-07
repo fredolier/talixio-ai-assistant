@@ -172,7 +172,7 @@ export default async ({ page, base, check }) => {
         const v = document.querySelector('#viewer').getBoundingClientRect(), b = document.querySelector('#viewer-body');
         return { l: Math.round(v.left), r: Math.round(v.right), t: Math.round(v.top), b: Math.round(v.bottom), w: innerWidth, h: innerHeight,
           scrim: getComputedStyle(document.querySelector('#viewer')).boxShadow.includes('0px 0px 0px'), body: getComputedStyle(b).backgroundColor,
-          card: (() => { const p = document.createElement('i'); p.style.color = 'var(--sc-muted)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })(),
+          card: (() => { const p = document.createElement('i'); p.style.color = 'var(--muted)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })(),
           askFirst: document.querySelector('.viewer-actions > :not([hidden])')?.id };
       });
       if (w === 390) check(`${at}: the reader fills the phone's screen`, rd.l === 0 && rd.t === 0 && rd.r === rd.w && rd.b === rd.h, JSON.stringify(rd));

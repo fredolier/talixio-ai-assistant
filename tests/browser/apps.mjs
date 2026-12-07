@@ -129,7 +129,7 @@ export default async ({ browser, page, base, check }) => {
             bg: getComputedStyle(document.querySelector('#login')).backgroundColor, card: getComputedStyle(document.querySelector('.login-card')).backgroundColor,
             submit: getComputedStyle(document.querySelector('#login-form button[type=submit]')).backgroundColor, l: Math.round(c.left), r: Math.round(c.right), cw: innerWidth };
         });
-        const tk = await p.evaluate(() => ({ muted: (v => { const p = document.createElement('i'); p.style.color = `var(${v})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })('--sc-muted'),
+        const tk = await p.evaluate(() => ({ muted: (v => { const p = document.createElement('i'); p.style.color = `var(${v})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })('--muted'),
           card: (v => { const p = document.createElement('i'); p.style.color = `var(${v})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })('--card'),
           primary: (v => { const p = document.createElement('i'); p.style.color = `var(${v})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })('--primary'),
           fs7: Math.round(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs-7')) * 16), tile: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tile-lg')) }));

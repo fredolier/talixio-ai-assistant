@@ -207,7 +207,7 @@ async function components({ page, check }) {
   const look = await page.evaluate(() => {
     const m = document.getElementById('account-menu'), it = document.activeElement, s = getComputedStyle(it), probe = document.createElement('i');
     document.body.append(probe); const tok = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
-    const out = { bg: getComputedStyle(m).backgroundColor, popover: tok('--popover'), itemBg: s.backgroundColor, accent: tok('--sc-accent'), ring: tok('--ring'), shadow: s.boxShadow, outline: s.outlineStyle };
+    const out = { bg: getComputedStyle(m).backgroundColor, popover: tok('--popover'), itemBg: s.backgroundColor, accent: tok('--accent'), ring: tok('--ring'), shadow: s.boxShadow, outline: s.outlineStyle };
     probe.remove(); return out;
   });
   await page.keyboard.press('Escape'); k.push(await act());
