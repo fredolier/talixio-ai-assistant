@@ -3,6 +3,203 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.89.0 (2026-12-07)
+
+Every open security item of the ROADMAP review (P1 to P3) and the privacy ones, except the masking of pictures and
+scanned pages (it needs OCR), done in six parts. The Europe lock now refuses unknown addresses by default, and the
+retention durations are settings.
+
+**Approvals and deletions (S1)**
+
+- **Why:**
+  - A saved script changed since you approved it, run from a Confidential space with the sandbox's internet (or after
+    reading content written by others), asked twice: once for the run, then again for its code, a second request that
+    held the web request while it waited and so could not be answered. A script saved after reading such content was
+    asked twice the same way.
+  - An approval did not always hold what it ran: `shell_run`'s request kept the first 3,000 characters of the command,
+    `script_save`'s only the script's name, and a changed script's run only its command. Two commands alike in their first
+    3,000 characters, or two codes saved under one name, gave one request, and approving it ran or saved both.
+  - An objective allowed to delete judged its paths as written: `rm -rf out/` with `out` a link in the project to a
+    folder outside it was "inside the project".
+- **What changed:**
+  - `script_run`, when the script changed since you approved it in "ask" mode, carries the script's code in its request
+    (the Confidential gate says *changed since you approved it: its code is in the details*). Approving it approves that
+    code and runs it, without a second request; a code changed before you answer is not run, and the run says so.
+    `script_save` approved after content written by others saves without a second request.
+  - The inline requests hold the whole command (`shell_run`) or code (`script_save`, a changed script's run); the
+    summary still shows the start and says *… more characters: see the details*.
+  - `agent-hook.sh` sends, with a Bash permission request, each word of the command and the path it reaches on the
+    machine, links and `..` followed (`talixio_paths`, `.` for the session's folder). An objective allows a deletion only
+    when every path is inside the project both as written and as it really is; a word the hook did not resolve, or an
+    event without those paths (a hook installed before), is a deletion it does not allow by itself (refused, or sent to
+    you with *Ask me*). Run the install command again on the machine.
+  - The FAQ (both languages): approvals in *Channels and notifications*, the objective's deletions in *Pilotage*.
+- **Tested:**
+  - A new test file, `tests/more/sec_s1.php`: an approved `script_run` (Confidential gate, and after content written by
+    others) and `script_save` run once with no new request; the code an approval was for, and not a newer one or one the
+    model sent; the whole command and code in the inline requests, two long commands two requests; the real
+    `agent-hook.sh` (a stand-in curl keeps what it posts) and the board on a project with links out of it: deletions
+    through them refused (`out/`, `out/keep.txt`, `abs/*`, `out/../outside/keep.txt`, `truncate` through the link),
+    deletions inside allowed, also from a subfolder and in a project opened through a link, and none allowed without
+    the paths. 14 of its checks failed before the change.
+  - `tests/more/assess_d.php` (G5): its permission requests now carry the paths, as the hook sends them on a machine
+    without links; what it checks is unchanged.
+  - Both suites pass.
+- **Not tried:** the hook on macOS (`readlink`, `sed -E` and `cd -P` are in its base system), and with a real Claude
+  Code.
+
+**What goes out (S2)**
+
+- **Why:** three leftovers of the ROADMAP on what goes out. With the Europe lock in enforce mode, a remote connector (an
+  MCP server set with an address) still went to a host nobody had allowed (left from 1.71.0). The transfer download
+  (`talixio transfer-pull`, command line) left no line in the journal: no app is wired to it there (left from 1.68.3).
+  The web browser started a new "page load" on every action, so a click that loads nothing new journaled its hosts
+  again (left from 1.68.3).
+- **What changed:**
+  - the Europe lock checks a remote connector's host like a model's or a search's: in observe it is noted (and listed on
+    the Privacy page under *Would be refused by the Europe lock*), in enforce it is refused unless allowed, in the lock's
+    usual words, and the journal counts it as blocked (`Privacy::lockChecks`, in `Privacy::outbound`). Its sign-in at
+    that host is checked too. Web pages the person asks for (`fetch_url`, the browser) and connectors learned from a
+    website stay outside the lock, as the owner asked; the FAQ *Staying in Europe* says which is which;
+  - the transfer download writes a line (`Transfer from <host>`, purpose *transfer*) into the journal of what stays on
+    the new server: the copy, or what was there when the download fails (`Transfer::journal`). It is kept for any
+    address, this machine's network included;
+  - the browser journals per real navigation: a document requested for the page's main frame (a page opened, a link
+    followed, a form sent, a script moving the page) starts a page load; a redirect stays in the same load and adds the
+    new host; a click or typing that loads no page adds nothing;
+  - the FAQ *Where my data goes* and *Staying in Europe* (both languages) say so; the Privacy page has a word for
+    *transfer*.
+- **Tested:** `tests/more/outbound_s2.php` (new, 16 checks), written first: 11 failed before the change (the connector
+  refused in enforce and its tool call, the journal's blocked line, the observe note, the browser's click without
+  navigation, the navigation and the redirect, the FAQ). The browser checks run real Chromium on a small site
+  (`tests/fakes/navsite.php`, `a.localhost` → `b.localhost`); the redirect check also failed when the redirect was
+  counted as a new load. `tests/run.php`'s transfer section checks the journal line after a real download (failed
+  before). Both suites pass.
+
+**Hygiene review (S3)**
+
+- **Why:** three leftovers of the security review: the silent `catch` blocks of app.js and the PHP `@` lines were never
+  reviewed (Q25); a build from a developer's checkout copied `.claude/` into the image (left from 1.69.2); with the
+  assistant's sandbox off, Chromium runs without its own sandbox (left from 1.70.0).
+- **Q25, reviewed one by one** (187 `@` in `src/*.php`, 138 silent catches in app.js). Kept: best-effort cleanups,
+  optional files and feature probes, reads that leave a view as it was. Fixed, as each hid a security-relevant failure:
+  - **The admin page:** an `admin.json` cut short or edited by hand read as no configuration at all: the allowed
+    addresses were gone, the page offered its first setup, and an empty setup code passed (`hash_equals('', '')`), so
+    anyone reaching the page could set a new password and authenticator. At the next start the file was replaced by a
+    new setup, losing the owner's password and addresses without a word. Now a missing file only starts the setup; a
+    broken one closes the page (503 « The admin settings do not read », the container log names the file) and is left
+    as it is at the start; an empty setup code never passes.
+  - **Signing out:** when the request failed, the sign-in screen showed while the session stayed open on the server (a
+    reload on a shared computer signed in again). The app now says « Not signed out: … » and stays.
+  - **The Europe lock's swap:** a swap of a non-European model that the server refused was dropped, and with none done
+    the toast said « selections already compliant ». It now says « Europe lock · not swapped: … » with the reason.
+  - **Settings files:** `JsonFile::update` read a file that is there but cannot be read (its owner or mode changed) as
+    empty, then wrote the one change over it, losing every other setting. It now refuses and logs it.
+  - **The trust state shared with Claude Code's tools:** when its file did not open, what the tools read was not counted
+    for the answer, in silence. It is now logged (WARN).
+  - **Disconnecting Google, Microsoft or Spotify:** a token file that could not be removed left the account connected
+    without telling the person; the disconnection now fails with « The account could not be disconnected: its keys
+    could not be removed from the server. » The transfer key after resealing and the Claude sign-in token's temporary
+    copy are now logged (WARN) when they stay on disk (`JsonFile::forget`).
+- **The image:** `.dockerignore` now leaves out `.claude/` (anywhere: the agents' worktrees and settings), `.ev-*`,
+  `.logs*` and every `.env*` a developer checkout may hold.
+- **Chromium's own sandbox, sandbox off:** looked at, not possible with the container's defaults. Reproduced here
+  (uid 65534, no-new-privileges, no capabilities, the default seccomp profile's namespace rules; `bwrap` gives the same
+  « No permissions to create new namespace » as the 1.70.0 Docker run): Chromium stops with « No usable sandbox! » with
+  every sandbox flag but `--no-sandbox`. Its namespace sandbox needs user namespaces (refused by the default seccomp
+  profile), its setuid helper needs privileges (refused by no-new-privileges), and it has no seccomp-only mode. The
+  fallback stays, as in 1.70.0; a comment in `Browser.php` says why. No new setting.
+- **Tested:**
+  - `tests/more/silent.php`, new, 8 checks; 7 failed before (an empty setup code got an authenticator secret on a
+    broken `admin.json`, `/api/me` answered « not configured », the start replaced the file, the trust file said
+    nothing, an unreadable settings file became `{"new":1}` (run as uid 65534), the disconnections said nothing); the
+    eighth checks a normal disconnection.
+  - `tests/browser/flows.mjs` › `silentCatches`, 2 checks, both failed before (the sign-in screen after a refused sign-out;
+    « already compliant » after a refused swap).
+  - `tests/more/dockerignore.php`: 1 new check (`.claude/`, `.ev-*`, `.logs*`, `.env*` files), failed before.
+  - FAQ, both languages: *Several people on one server* (the closed admin page), *Staying in Europe* (« not swapped »),
+    *Getting started* (« Not signed out »).
+- **Not tried:** a real Docker daemon for Chromium (its start got no verdict from the session's checks; the conditions
+  were reproduced with a seccomp filter instead), an AppArmor host; a test for the transfer key and the sign-in token
+  left on disk (only logged).
+
+**Masked personal data: known limits and what was stored real (P1)**
+
+- Privacy: a text that itself holds something written like a marker (`<PERSON_12>`) is now shown as written, in a
+  document, a note, a chat message and a memory file, instead of the real value of the marker it looks like. A text
+  known to be real is masked as is (its look-alikes escaped, never read as markers), and the screens' safety net leaves
+  the look-alikes a real text gave back. In a tool's result (Activity) it can still show the value: a result can quote
+  the masked library.
+- Privacy: a question made only of a masked name now cites the page that holds the name (the page is chosen in the real
+  text, not the masked one).
+- Privacy: the conversation's summaries and the details kept with a message (the documents and links it read) are now
+  stored masked like the messages, shown with the real values, and put back or masked again by the switch's background
+  pass. Memory files stay real on disk (you edit them) and are masked when sent.
+- Privacy: a value added to the masked data now marks the texts that hold it "to redo" apart from the texts never
+  masked, so the pass restores only those before masking again.
+
+**Stronger detection of personal data (P2)**
+
+- **Stronger detection of personal data (pseudonymisation phases 2 and 4, `docs/design/pseudonymisation.md` §11):**
+  - **First names to recognise** (Settings → Security): INSEE's *Fichier des prénoms* (every first name given in France
+    since 1900, Licence Ouverte) is an optional download the owner starts; it is never fetched by itself. It goes
+    through `Http` like any request to the outside (the Privacy journal lists it as a *dictionary download*; redirects
+    are followed by hand, each one checked; https only, 40 MB at most). The card shows the number of names, the
+    file's size and its SHA-256; **Remove** forgets the list. Names given fewer than 500 times and everyday words are
+    left out. With it, a listed first name and a surname ("Maëlys Durand") is a person, like the built-in list, and
+    the library is masked again in the background. `TALIXIO_PII_FIRSTNAMES_URL` points to a new edition when INSEE
+    moves the file. New `PiiDict`, table `pii_dict`.
+  - **Merge two values** (Privacy → Masked data): **Merge…** on a row, then **Same as this one** on the other. The
+    first value's forms become forms of the second (its type and its choice for the models); in one transaction
+    every stored document, message and activity-log entry that held the first marker gets the new one, and their
+    search entries are rebuilt, so they read as before and the model sees one person. `POST /api/pii/{id}/merge`.
+  - **Local detection model** (Settings → Security → Masked personal data, `TALIXIO_PII_MODEL`, off by default): an
+    Ollama model the owner names reads each library document once in the worker's pass, after the masking pass, and
+    finds the names of persons and companies the rules missed (source *local model* in the table; then matched
+    everywhere by its forms). Storage time only, never when a text is sent. The call goes through `App::provider()`,
+    so through `ShieldedProvider` (local: real values, nothing leaves) and `Http`; an Ollama address that is not on
+    this server or its network is refused. 6,000 characters a call, 8 calls a document at most; a failure waits 30
+    minutes. New `PiiModel`, column `files.pii_deep`.
+- **Left:** SIRENE and GLEIF company registers (tens of millions and millions of rows: too big for a local index),
+  PII Shield's GLiNER engine (needs Python), the detection model reading chat messages (ROADMAP, "Left from P2").
+- **Tests:** `tests/more/pii_strong.php` (a small fixture list, the download stopped at `Http::check`, the merge over
+  files, messages and the activity log, a fake detection model through the provider path, a remote Ollama refused).
+
+**The owner's decisions (D)**
+
+- **The owner's decisions (2026-12-07):**
+  - **The Europe lock refuses unknown addresses by default.** `TALIXIO_EU_LOCK_MODE` now defaults to `enforce` (Config,
+    Settings, the fleet's container settings, the admin page); `observe` stays available, and any other value counts as
+    `enforce`. It only matters with the lock on (`TALIXIO_SOVEREIGN_ONLY=1`), and only for a model, search,
+    transcription, search by meaning, forecast or decision address: the European providers, your SearXNG, this server and
+    its network, and the addresses you list still pass; updates, notifications, mail, calendars, connectors and the web
+    pages you ask for are not concerned.
+    - So that your own configured server is not refused by surprise, the Europe card in Settings (*Still outside
+      Europe*) now lists the addresses your settings use that the lock does not know (the model's OpenAI-compatible
+      address, the voice and embedding accounts, the forecast and decision services), with a link to the Privacy page
+      and its **Allow this host** (`Privacy::euConfigured`).
+    - An install that already saved `observe` keeps it.
+  - **Retention durations are settings.** Settings → Budget, under *Advanced settings*, beside *Keep the log of the
+    assistant's actions*, has one duration per kind of record, in days (0 = keep everything):
+    - messages between agents (`TALIXIO_AGENT_MESSAGES_DAYS`, 30);
+    - questions from other assistants (`TALIXIO_FED_QUESTIONS_DAYS`, 90);
+    - what other assistants sent (`TALIXIO_FED_INBOX_DAYS`, 180);
+    - observations, decision journals and role runs (`TALIXIO_MIND_DAYS`, 365);
+    - each cost line before costs are added up per day (`TALIXIO_USAGE_DETAIL_DAYS`, 90).
+    The defaults are the durations used so far. `Store::prune` reads them (`Store::KEEP_DAYS`, `Config::$keepDays`).
+  - **A file attached to a chat message stays outside content** (the guard treats what follows as having read content
+    written by others), unlike a document you upload to the Library. The FAQ says so (*Confidentiality levels*).
+- **Tests:** a fresh config, the fleet and the admin page default to enforce; an unknown mode is enforce and observe can
+  still be chosen; the Settings card lists the configured addresses the lock does not know, drops an allowed one, and
+  lists none with the lock off; non-default durations prune accordingly, 0 keeps everything, a family left out keeps its
+  default, the settings reach the config and the daily clean-up.
+
+**Joined after the merge**
+
+- Merging two values (P2) also rewrites the markers in conversation summaries and message meta, now stored masked
+  (P1), and rebuilds the summaries' search entries; the first-names download marks the documents "masked, to redo"
+  (P1's value 2) instead of 0, which now means real text.
+
 ## 1.88.2 (2026-12-07)
 
 The stylesheet's cleanup after the redesign (step C1, beside C2's markup and icons): one set of colour names, and the
