@@ -8,7 +8,8 @@ const LSK = BASE ? BASE.slice(1) + ':' : ''; // this browser's preferences, kept
 try { localStorage.removeItem(LSK + 'talixio.ui'); } catch {}
 { const q = new URLSearchParams(location.search);
   if (q.has('ui')) { q.delete('ui'); history.replaceState(history.state, '', location.pathname + (q.size ? '?' + q : '') + location.hash); } }
-{ const here = document.currentScript?.src || location.href;
+const APP_SRC = document.currentScript?.src || location.href; // csv.js is loaded from beside it, when a CSV file opens
+{ const here = APP_SRC;
   for (const f of ['icons.js', 'ui.js']) document.head.appendChild(Object.assign(document.createElement('script'), { src: new URL(f, here).href })); }
 /** A Lucide icon from the sprite icons.js puts in the page: icon('inbox'), icon('x', 'i-sm'). */
 function icon(name, cls = '') { return `<svg class="i${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#i-${name}"/></svg>`; }
@@ -6220,6 +6221,8 @@ async function openFile(id, opts = {}) {
   $('#viewer-path').textContent = `${f.folder} · ${fmtSize(f.size)} · ${fmtDate(f.created)} · #${f.id}`;
   const officePages = f.kind === 'office' && d.pages; // LibreOffice installed: the real pages
   const rendered = RENDERED.includes(f.kind) && !officePages;
+  const csv = f.kind === 'text' && /\.(csv|tsv)$/i.test(f.name) && typeof d.text === 'string'; // 1.90.0: a table (csv.js) is its view and its editor
+  const framed = rendered && !csv;
   const opens = rendered || officePages || ['image', 'pdf', 'audio'].includes(f.kind);
   $('#viewer-open').href = officePages ? `api/files/${f.id}/pdf/${encodeURIComponent(f.name.replace(/\.[^.]+$/, ''))}.pdf` : rendered ? previewUrl(f) : fileUrl(f);
   $('#viewer-open').hidden = !opens;
@@ -6233,7 +6236,7 @@ async function openFile(id, opts = {}) {
   const editable = !ro && f.note || !ro && (f.kind === 'text' && f.size < 2_000_000 && !/\.(html?|eml)$/i.test(f.name));
   const hasText = !editable && (f.kind === 'office' || f.kind === 'pdf' || /\.(html?|eml)$/i.test(f.name)) && d.text && !/^\(No text found/.test(d.text);
   const paged = officePages || (f.kind === 'pdf' && d.pages);
-  const tabs = [rendered && ['view', 'View'], paged && ['pages', 'Pages'], editable && ['edit', 'Edit'], hasText && ['text', 'Text only']].filter(Boolean);
+  const tabs = [framed && ['view', 'View'], paged && ['pages', 'Pages'], editable && !csv && ['edit', 'Edit'], hasText && ['text', 'Text only']].filter(Boolean);
   let html = '';
   if (f.kind === 'image') html += `<a href="${fileUrl(f)}" target="_blank" rel="noopener" title="Open full size"><img src="${fileUrl(f)}" alt="${esc(f.name)}"></a>`;
   if (f.kind === 'audio') html += isVideo(f) ? `<video controls playsinline preload="metadata" src="${fileUrl(f)}"></video>` : `<audio controls preload="metadata" src="${fileUrl(f)}"></audio>`;
@@ -6244,9 +6247,11 @@ async function openFile(id, opts = {}) {
   };
   if (tabs.length > 1) html += `<div class="tabs" role="tablist">${tabs.map(([k, l], i) => `<button class="tab" data-tab="${k}" type="button" role="tab" aria-selected="${i === 0}">${l}</button>`).join('')}</div>`;
   if (paged) html += `<div data-pane="pages">${pagesHtml()}</div>`;
-  if (rendered) html += `<iframe id="viewer-frame" class="doc-frame" data-pane="view" title="${esc(f.name)}" sandbox="${FRAME_SANDBOX} allow-scripts" referrerpolicy="no-referrer"></iframe>`;
+  if (framed) html += `<iframe id="viewer-frame" class="doc-frame" data-pane="view" title="${esc(f.name)}" sandbox="${FRAME_SANDBOX} allow-scripts" referrerpolicy="no-referrer"></iframe>`;
   const wysiwyg = editable && /\.(md|markdown)$/i.test(f.name);
-  if (editable) html += `<div id="viewer-edit-box" class="viewer-edit" data-pane="edit" ${rendered ? 'hidden' : ''}>${wysiwyg ? '<div id="viewer-rte"></div>' : `<textarea id="viewer-editor" class="editor" spellcheck="true" aria-label="Content">${esc(d.text)}</textarea>`}<div class="row"><button id="viewer-save" class="btn btn-primary" type="button">Save</button><span id="viewer-state" class="muted small"></span><span class="spacer"></span>${wysiwyg ? '<button id="viewer-src" class="btn small btn-quiet" type="button" aria-pressed="false" title="Edit the Markdown source">Markdown</button>' : ''}<button id="viewer-full" class="btn small btn-quiet" type="button" aria-pressed="false" title="Full screen (Esc to leave)">Full screen</button></div></div>`;
+  if (csv) html += `<div id="viewer-edit-box" class="viewer-edit viewer-csv-box"><div id="viewer-csv"></div>${editable ? '' : `<div class="row">${d.truncated ? '<span class="muted small">Only the beginning of this file is shown. Download it to see everything.</span>' : ''}<span class="spacer"></span><button id="viewer-full" class="btn small btn-quiet" type="button" aria-pressed="false" title="Full screen (Esc to leave)">Full screen</button></div>`}`
+    + (editable ? '<div class="row"><button id="viewer-save" class="btn btn-primary" type="button">Save</button><span id="viewer-state" class="muted small"></span><span class="spacer"></span><button id="viewer-csv-src" class="btn small btn-quiet" type="button" aria-pressed="false" title="Edit the file as text">Text</button><button id="viewer-full" class="btn small btn-quiet" type="button" aria-pressed="false" title="Full screen (Esc to leave)">Full screen</button></div>' : '') + '</div>';
+  else if (editable) html += `<div id="viewer-edit-box" class="viewer-edit" data-pane="edit" ${framed ? 'hidden' : ''}>${wysiwyg ? '<div id="viewer-rte"></div>' : `<textarea id="viewer-editor" class="editor" spellcheck="true" aria-label="Content">${esc(d.text)}</textarea>`}<div class="row"><button id="viewer-save" class="btn btn-primary" type="button">Save</button><span id="viewer-state" class="muted small"></span><span class="spacer"></span>${wysiwyg ? '<button id="viewer-src" class="btn small btn-quiet" type="button" aria-pressed="false" title="Edit the Markdown source">Markdown</button>' : ''}<button id="viewer-full" class="btn small btn-quiet" type="button" aria-pressed="false" title="Full screen (Esc to leave)">Full screen</button></div></div>`;
   html += '<details id="viewer-versions" class="versions" hidden></details>';
   if (hasText) html += `<pre class="extracted" data-pane="text" hidden>${esc(d.text)}${d.truncated ? '\n…' : ''}</pre>`;
   if (!rendered) {
@@ -6266,13 +6271,23 @@ async function openFile(id, opts = {}) {
     const sb = $('#viewer-src'); sb.hidden = !rte.toggleSource; sb.setAttribute('aria-pressed', String(rte.source));
     sb.onclick = async () => { sb.disabled = true; try { sb.setAttribute('aria-pressed', String(await rte.toggleSource())); } finally { sb.disabled = false; } };
   }
+  if (csv) {
+    try { await loadCsv(); } catch { toast('The table could not be loaded.'); }
+    if (lib.file !== f) return; // another file was opened meanwhile
+    if (window.TalixioCsv) {
+      const text = d.truncated ? d.text.replace(/[^\r\n]*$/, '') : d.text; // a cut file: its last, partial line left out
+      rte = viewerEd = TalixioCsv.grid($('#viewer-csv'), text, { readonly: !editable, tsv: /\.tsv$/i.test(f.name), onChange: dirty });
+      const sb = $('#viewer-csv-src');
+      if (sb) sb.onclick = () => { sb.setAttribute('aria-pressed', String(rte.toggleSource())); };
+    }
+  }
   const content = () => rte ? rte.value : $('#viewer-editor').value;
   if (opts.page && paged) { // open on the cited page
     const pg = body.querySelectorAll('.pdf-page')[opts.page - 1];
     if (pg) setTimeout(() => { pg.scrollIntoView({ block: 'start' }); pg.classList.add('flash'); }, 300);
   }
-  body.classList.toggle('framed', rendered);
-  if (rendered) fillPreview($('#viewer-frame'), f.id);
+  body.classList.toggle('framed', framed);
+  if (framed) fillPreview($('#viewer-frame'), f.id);
   showVersions(f, ro);
   piiPanel(f, d); // pseudonymisation: the document's masked values
   const more = $('#pdf-more');
@@ -6297,10 +6312,16 @@ async function openFile(id, opts = {}) {
       loadLibrary();
     } catch (e) { toast(e.message); }
   });
-  $('#viewer-edit-box')?.addEventListener('input', dirty);
+  if (!csv) $('#viewer-edit-box')?.addEventListener('input', dirty); // the table says itself when a cell changed (its filter is no change)
   $('#viewer-rte .rte-bar')?.addEventListener('click', e => { if (e.target.closest('button:not(.src)')) dirty(); });
 }
 let viewerEd = null;
+let csvLib = null;
+/** web/public/csv.js, the CSV table: loaded the first time a CSV file opens. */
+function loadCsv() {
+  return csvLib ||= new Promise((ok, fail) => document.head.appendChild(Object.assign(document.createElement('script'),
+    { src: new URL('csv.js', APP_SRC).href, onload: ok, onerror: () => { csvLib = null; fail(new Error('csv.js')); } })));
+}
 
 // ---- the library's Markdown editor: Milkdown (vendor/, loaded the first time it is needed) ----
 const MILKDOWN = 'vendor/milkdown-7.22.3';

@@ -3,6 +3,32 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.90.0 (2026-12-09)
+
+CSV files shown and edited as a table, in the spirit of Smooth CSV.
+
+- **Why:** a `.csv` opened as a static HTML table (2,000 rows at most) and was edited as raw text in a box: hard to
+  read, easy to break (one separator too many and a column shifts).
+- **The table** (`web/public/csv.js`, loaded the first time a CSV file opens): the separator found (comma, semicolon,
+  tab, pipe; a list to change it), quotes and line breaks inside quotes understood, the header row (a box to say
+  whether the first line is one), column letters, row numbers, numbers aligned right, widths from the content and
+  resizable. Only the rows on screen are drawn, so a 2 MB file scrolls smoothly.
+- **Editing as in a spreadsheet:** type on a cell, double-click, Enter or F2; Enter keeps and goes down, Tab right,
+  Escape cancels, Alt+Enter a line break; arrows (Shift to select, Ctrl to the edge), Page Up/Down, Home/End;
+  Delete empties; Ctrl+C / X / V as tab-separated text, so blocks go to and from Excel, LibreOffice or Sheets (rows
+  added as needed); Ctrl+Z / Ctrl+Y and Undo / Redo buttons.
+- **Rows and columns:** + Row, + Column, Delete row; a menu on each column letter sorts by it (numbers as numbers,
+  French or English style, empty cells last), inserts a column left or right, or deletes it. *Filter rows…* keeps
+  the rows that match (case and accents ignored), the footer counts them.
+- **Text** shows the file as it will be saved, to edit by hand, and back.
+- **Written back as it was:** its separator, line ends (CRLF kept), BOM, final line break and quoting (quoted
+  everywhere stays so); a file opened and saved unchanged keeps its bytes. Read-only folders and files over 2 MB
+  show the table to browse, sort and filter, not to change.
+- **Fix:** a text file over 200,000 characters (and under 2 MB) opened for editing came cut at 200,000 characters,
+  and saving it lost the rest. The source now comes whole (`Web::fileText`).
+- Tests: `tests/browser/csv.mjs` (new suite), `tests/more/web2.php` (the whole source). FAQ: *Library → CSV files
+  (tables)*, in English and French.
+
 ## 1.89.1 (2026-12-09)
 
 Going back to the previous version without losing or hiding data, before 1.89.0 goes to main.

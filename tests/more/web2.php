@@ -321,6 +321,11 @@ check('web2 pdf: a Word file is shown as PDF', $r['code'] === 200 && $r['h']['co
 // text and preview as data
 $r = $web("/api/files/$md/text");
 check('web2 text: a text file gives its source', $r['text'] === "# Plan for acme\n\nAlex writes **this**.\n" && $r['pages'] === null && $r['truncated'] === false);
+// 1.90.0: a file opened for editing (text under 2 MB) comes whole; cut at 200,000 characters, saving it lost the end
+$bigCsv = "id,name\n" . implode('', array_map(fn($i) => "$i,row number $i\n", range(1, 15000)));
+$bigId = $save('big.csv', $bigCsv, '/Inbox', 'text/csv');
+$r = $web("/api/files/$bigId/text");
+check('web2 text: an editable file over 200,000 characters comes whole', strlen($bigCsv) > 200000 && ($r['text'] ?? '') === $bigCsv && $r['truncated'] === false, strlen($r['text'] ?? '') . ' of ' . strlen($bigCsv));
 $r = $web("/api/files/$docId/text");
 check('web2 text: an Office file counts its pages', $r['_code'] === 200 && $r['pages'] === 1, $r['_raw']);
 $app->store->q("UPDATE files SET status = 'ready', text = 'A green picture' WHERE id = ?", [$imgId]);

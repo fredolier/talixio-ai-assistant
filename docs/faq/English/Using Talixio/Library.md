@@ -113,6 +113,29 @@ formatting toolbar; in a table, add or move rows and columns from its handles. *
 (files with front matter or HTML open on it). *Full screen* gives the editor the whole window; Esc closes a menu
 first, then leaves it. A file you open and save without changing it is kept exactly as it was.
 
+## CSV files (tables)
+A `.csv` or `.tsv` file opens as a table, the way a CSV editor shows it: column letters on top, the header row
+(when the first line is one: tick or untick *Header row*), row numbers on the left, numbers aligned to the right.
+The separator (comma, semicolon, tab or pipe) is found by itself; change it in the list if the columns look wrong.
+
+- **Edit a cell**: click it and type, or double-click it (or Enter, or F2) to change its text. Enter keeps it and
+  goes down, Tab goes right, Escape cancels. Alt+Enter puts a line break inside the cell.
+- **Move** with the arrows (Shift selects several cells, Ctrl goes to the edge), Page Up / Page Down, Home / End.
+  Click a column letter or a row number to select it all; the top left corner selects everything.
+- **Delete** empties the selected cells. **Ctrl+C / Ctrl+X / Ctrl+V** copy, cut and paste as tab-separated text,
+  so a block copied from Excel, LibreOffice or Google Sheets lands in the right cells (rows are added if needed).
+- **Ctrl+Z / Ctrl+Y** (or *Undo* / *Redo*) undo and redo every change.
+- **+ Row**, **+ Column** and **Delete row** work from the selected cell. The **▾** next to a column letter sorts
+  the rows by that column (numbers as numbers, empty cells last), inserts a column to its left or right, or
+  deletes it. Drag a column letter's right edge to make it wider.
+- **Filter rows…** shows only the rows holding what you type (case and accents ignored); the count below says
+  how many are shown.
+- **Text** shows the file as it will be saved, to edit it by hand; click it again to go back to the table.
+
+**Save** writes the file with its own separator, line ends and quoting; a file you open and save without changing
+it is kept byte for byte. Big files stay smooth (only the rows on screen are drawn). Files over 2 MB, and files in
+a read-only folder, show as a table you can browse, sort and filter but not change.
+
 ## Documents the assistant makes
 Ask for a **PDF, Word (.docx), Excel (.xlsx), OpenDocument (.odt/.ods), web page (.html) or Markdown** file and the
 assistant builds it on the server with LibreOffice (`kb_make_document`) and saves it to your library, ready to

@@ -65,6 +65,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   (1.47.0: not built; 1.66.0 only added the selection script).
 - Knowledge freshness (audit 8.6, accepted in D10): "replaced by" links, dates in citations, contradictions
   flagged.
+- Left from the CSV table (1.90.0): find and replace; filtering one column (the filter looks at every cell);
+  moving a column or a row by dragging it; columns kept on the left while scrolling sideways; writing the file with
+  another separator (changing it in the list reads the file again, it does not convert it); undo across a separator
+  change or a return from *Text*; dates sorted as dates when they are not written year first; the library's side
+  preview still shows the static table (`Preview::csv`, first 2,000 rows). Set aside: formulas and cell formats
+  (that is a spreadsheet, the .xlsx route), editing .xlsx/.ods sheets in place.
 
 ### Apps
 - **E.** Write actions with confirmation.
@@ -880,6 +886,11 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
 
 ## Library
 
+- Done (1.90.0): **CSV files as a table** (`web/public/csv.js`), in the spirit of Smooth CSV: separator found, header
+  row, row numbers, numbers on the right, cells edited in place, keyboard as in a spreadsheet, copy and paste with
+  Excel or Sheets, sort, filter, rows and columns added or removed, undo and redo, the text one click away, only the
+  rows on screen drawn, the file written back in its own style. With it, a text file over 200,000 characters opened
+  for editing comes whole (it came cut, and saving lost its end).
 - Done (0.28.65): **Recent changes** — who changed which file and when (you, the assistant, a routine, the network
   drive), a view for the last hour / today / 2 days / 7 days with "not opened since" dots, a grouped in-app
   notification (hourly, daily or off, folders can be muted), a morning-briefing line, and `changed` in an app's
