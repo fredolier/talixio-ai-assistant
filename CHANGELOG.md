@@ -3,6 +3,30 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.89.1 (2026-12-09)
+
+Going back to the previous version without losing or hiding data, before 1.89.0 goes to main.
+
+- **Why:**
+  - *Back to the previous version* changes the code, not the data, and nothing kept the database as it was before an
+    update's code changed it.
+  - 1.89.0 gave the pii state 0 a new meaning (real text, masked as it is) and stores summaries and message meta
+    masked. Older code marks texts to redo with 0, and its switch-off restores a message's content but not its meta or
+    the summaries. After going back, then forward again (or upgrading while a redo pass was pending), such a text was
+    masked as real: its markers were kept as written for good, shown as `<PERSON_1>` instead of the name.
+- **What changed:**
+  - Before another version's code changes the database, a consistent copy goes to
+    `backups/talixio-before-update-<date>.db` in the data folder (the last two kept, private; none when the disk is
+    short, with a line in the log; not for a new database). `Store::copyBeforeUpdate`.
+  - With each schema update, a text still at pii 0 that holds a marker of a known value (a document, a message or its
+    meta, a summary) goes to 2, masked to redo: the pass restores it before masking it again. `Store::piiRedoLeftReal`.
+  - The test screenshots in `.ev-d6/` are no longer in the repository (a browser flow writes them on each run);
+    `.ev-*/` and `.logs*/` are ignored.
+- **Tests:** `tests/more/upgrade_safety.php` (a database written by another version: copied before the change, its
+  meta, summary and "to redo" rows redone, a real text with an unknown marker left real, no second copy, the real values
+  back after the pass; 7 of its 9 checks failed before).
+- **FAQ:** *Updating* / *Mettre à jour*: going back to the previous version and the data.
+
 ## 1.89.0 (2026-12-07)
 
 Every open security item of the ROADMAP review (P1 to P3) and the privacy ones, except the masking of pictures and

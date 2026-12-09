@@ -14,3 +14,6 @@ heal.log
 /job.out
 /latest.json
 /store.json
+# test evidence and logs (a browser flow writes .ev-d6/ screenshots on each run), never committed
+/.ev-*/
+/.logs*/

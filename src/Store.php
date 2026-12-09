@@ -32,6 +32,7 @@ final class Store
         $want = crc32((string)@file_get_contents(__FILE__)) & 0x7fffffff;
         $have = fn() => (int)$this->db->query('PRAGMA user_version')->fetchColumn();
         if ($this->path !== ':memory:' && $have() === $want) return;
+        if ($this->path !== ':memory:' && $have() !== 0) $this->copyBeforeUpdate($have, $want);
         $this->db->exec('BEGIN IMMEDIATE'); // waits (busy_timeout) for another process migrating the same database
         try {
             if ($this->path === ':memory:' || $have() !== $want) { $this->migrate(); $this->db->exec("PRAGMA user_version = $want"); }
@@ -243,6 +244,68 @@ final class Store
                 SELECT 'message', id, ts, role || ' via ' || channel, content FROM messages
                 WHERE role IN ('user','assistant') AND id NOT IN (SELECT ref FROM docs WHERE kind='message')");
             $this->set('docs_backfilled', '1');
+        }
+        $this->piiRedoLeftReal();
+    }
+
+    /**
+     * 1.89.1: a copy of the database before another version's code changes it (its schema, its back-fills, the pii
+     * states), so going back to the previous version can also go back to the data as it was: backups/talixio-before-
+     * update-<date>.db, a consistent copy (VACUUM INTO), the last two kept. Skipped with a warning when the disk is short.
+     * Not for a new database (user_version 0). One process copies; the others wait for it, then find the work done.
+     */
+    private function copyBeforeUpdate(\Closure $have, int $want): void
+    {
+        $dir = dirname($this->path) . '/backups';
+        if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) { Log::warn("database: no copy before the update ($dir cannot be created)"); return; }
+        $lock = fopen("$dir/.before-update.lock", 'c');
+        if ($lock === false) { Log::warn('database: no copy before the update (no lock)'); return; }
+        try {
+            flock($lock, LOCK_EX);
+            if ($have() === $want || $have() === 0) return; // another process copied and migrated meanwhile
+            $size = (int)@filesize($this->path) + (int)@filesize($this->path . '-wal');
+            $free = @disk_free_space($dir);
+            if ($free !== false && $free < 2 * $size + (256 << 20)) { Log::warn('database: no copy before the update (not enough disk space)'); return; }
+            $out = "$dir/talixio-before-update-" . date('Ymd-His') . '.db';
+            $tmp = "$out.tmp";
+            @unlink($tmp);
+            try { $this->db->exec('VACUUM INTO ' . $this->db->quote($tmp)); }
+            catch (\Throwable $e) { @unlink($tmp); Log::warn("database: no copy before the update ({$e->getMessage()})"); return; }
+            chmod($tmp, 0600);
+            rename($tmp, $out);
+            $all = glob("$dir/talixio-before-update-*.db") ?: [];
+            sort($all);
+            foreach (array_slice($all, 0, -2) as $old) @unlink($old);
+            Log::info("database: copied before the update to $out");
+        } finally { flock($lock, LOCK_UN); fclose($lock); }
+    }
+
+    /**
+     * 1.89.1: since 1.89.0, pii 0 means real text (masked as it is, its look-alike markers kept as written) and 2 means
+     * masked, to redo. Older code marked texts to redo with 0, and its "switch off" restored a message's content but not
+     * its meta or the summaries. A text still at 0 that holds a marker of a known value was left masked by older code:
+     * it goes to 2, so the pass restores it before masking, instead of keeping its markers as written for good. Runs with
+     * each schema update, so also after going back to an older version and forward again.
+     */
+    private function piiRedoLeftReal(): void
+    {
+        if (!$this->db->query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'pii_entities'")->fetchColumn()) return;
+        $known = array_flip(array_map('intval', $this->db->query('SELECT id FROM pii_entities')->fetchAll(\PDO::FETCH_COLUMN)));
+        if (!$known) return;
+        $re = '/<(?:' . Pii::MARKER_TYPES . ')_(\d+)[a-z]{0,3}>/u';
+        foreach (['files' => ['text'], 'messages' => ['content', 'meta'], 'summaries' => ['text']] as $t => $cols) {
+            $have = array_column($this->db->query("PRAGMA table_info($t)")->fetchAll(), 'name');
+            if (!in_array('pii', $have, true)) continue;
+            $cols = array_values(array_intersect($cols, $have));
+            $ids = [];
+            $st = $this->db->query("SELECT id, " . implode(', ', $cols) . " FROM $t WHERE pii = 0 AND (" . implode(' OR ', array_map(fn($c) => "$c LIKE '%<%'", $cols)) . ')');
+            while ($r = $st->fetch()) {
+                foreach ($cols as $c) {
+                    if (!preg_match_all($re, (string)$r[$c], $m)) continue;
+                    foreach ($m[1] as $id) if (isset($known[(int)$id])) { $ids[] = (int)$r['id']; continue 3; }
+                }
+            }
+            foreach (array_chunk($ids, 500) as $chunk) $this->db->exec("UPDATE $t SET pii = 2 WHERE id IN (" . implode(',', $chunk) . ')');
         }
     }
 

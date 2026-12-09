@@ -55,6 +55,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     library, so it is not known to be real);
   - a routine's 👍/👎 keys in a message's meta are the item's real text (the page matches them by text);
   - an answer that holds both a look-alike given back as written and the same marker unrestored shows the marker.
+- Left from 1.89.1: a real text (pii 0) holding a look-alike of a known value's marker, at the moment a new version
+  updates the schema, is redone like a text older code left masked: its look-alike is read as that marker (the limit
+  1.89.0 closed, for those rows only). The copy before an update is restored by hand (no button).
 
 ### Library (`docs/design/bibliotheque.md`)
 - Regex-search results joining the main selection bar (they still have their own bar).
