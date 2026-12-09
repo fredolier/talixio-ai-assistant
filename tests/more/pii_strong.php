@@ -18,7 +18,7 @@ $s = $app->store;
 $csv = "sexe;preusuel;annais;nombre\n2;MAËLYS;2015;400\n2;MAËLYS;2016;450\n1;KYLIAN;2010;900\n1;_PRENOMS_RARES;2010;99999\n1;ZORGLUB;2010;20\n"
     . "1;AVEC;2010;5000\n2;LOU-ANN;2012;800\n1;LOU;2012;3000\n2;ANN;2012;3000\n1;OSWIN;2001;600\n1;TIMÉO;2015;700\n2;ROXANE;2015;900\n2;CHLOÉ;2015;800\n1;NOLAN;2015;900\n2;INAYA;2018;700\n";
 $parsed = PiiDict::parse($csv);
-check('pii dict: births are added up per name over the years', ($parsed['maelys'] ?? 0) === 850, json_encode($parsed));
+check('pii dict: births are added up per name over the years', ($parsed[Pii::fold('Maëlys')] ?? 0) === 850, json_encode($parsed)); // folded as the install folds (accents kept without intl, as in the image)
 check('pii dict: rare names, the rare-names line and everyday words are left out', !isset($parsed['zorglub']) && !isset($parsed['_prenoms_rares']) && !isset($parsed['avec']), json_encode($parsed));
 $text = "Compte rendu : Maëlys Durand présente, Kylian Ferrand excusé.\nDurand enverra le devis.";
 $before = $pii->mask($text);
@@ -38,7 +38,7 @@ check('pii dict: the size and the SHA-256 of what was downloaded are kept', $st[
 $after = $pii->mask($text);
 check('pii dict: after it, "Maëlys Durand" is a person', !str_contains($after, 'Maëlys') && !str_contains($after, 'Kylian Ferrand') && $pii->restore($after) === $text, $after);
 check('pii dict: ... and the surname alone is the same person', (bool)preg_match('/<PERSON_(\d+)> présente.*\n<PERSON_\1a> enverra/su', $after), $after);
-check('pii dict: the table says where it comes from', $s->q("SELECT source FROM pii_entities WHERE key = 'maelys durand'")->fetchColumn() === 'dictionary');
+check('pii dict: the table says where it comes from', $s->q('SELECT source FROM pii_entities WHERE key = ?', [Pii::fold('Maëlys Durand')])->fetchColumn() === 'dictionary');
 $t = $pii->mask('Lou-Ann Berthier arrive.');
 check('pii dict: a hyphenated first name of two listed names', !str_contains($t, 'Berthier'), $t);
 $t = $pii->mask('La réunion Avec Martin. Zorglub Martinez arrive.');
