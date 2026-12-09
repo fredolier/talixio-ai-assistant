@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talixio — Tâches</title>
+<link rel="icon" href="../../socle/logo/favicon-32.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../socle/tokens.css">
+<link rel="stylesheet" href="../../socle/ui.css">
+<link rel="stylesheet" href="../../socle/demo.css">
+<link rel="stylesheet" href="taches.css">
+</head>
+<body>
+<!-- Page Tâches (#board), gabarit « Plein écran » + inspecteur pour la fiche tâche.
+     Planche : ?mode=today|board|list|week|month · ?state=empty|loading · ?inspector=open|closed · ?theme=dark · ?shot=1
+     Données de démo : jeudi 10 décembre 2026, 11:20 ; filtre « Tous les espaces » (Clients, Projet Atlas, Général). -->
+<div class="app" id="app">
+
+  <!-- ============ Barre latérale (socle) ============ -->
+  <aside class="sidebar" aria-label="Navigation principale">
+    <button class="ctx" type="button" aria-haspopup="menu" aria-label="Assistant Talixio, espace Clients : changer">
+      <svg class="logo" aria-hidden="true"><use href="#logo-mark"/></svg>
+      <span class="ctx-text"><span class="ctx-name">Talixio</span><span class="ctx-space"><span class="space-dot"></span>Clients</span></span>
+      <svg class="i" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg>
+    </button>
+    <div class="side-actions">
+      <button class="btn btn-primary new-btn" type="button" aria-haspopup="menu" aria-label="Nouveau"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span class="label">Nouveau</span></button>
+      <button class="search-trigger" type="button" aria-label="Rechercher partout (⌘K)"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="label">Rechercher</span><span class="kbd">⌘K</span></button>
+    </div>
+    <nav class="nav" aria-label="Sections">
+      <a class="nav-item primary-entry" href="#inbox" title="À traiter"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="label">À traiter</span><span class="count strong" aria-label="3 éléments à traiter">3</span></a>
+      <div class="nav-group">
+        <span class="nav-label">Travailler</span>
+        <a class="nav-item" href="#chat" title="Discussion"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg><span class="label">Discussion</span></a>
+        <a class="nav-item" href="#board" aria-current="page" title="Tâches"><svg class="i" aria-hidden="true"><use href="#i-square-check-big"/></svg><span class="label">Tâches</span><span class="meta" aria-label="5 tâches pour aujourd'hui, dont 2 en retard">5</span></a>
+        <a class="nav-item" href="#library" title="Fichiers"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Fichiers</span></a>
+        <a class="nav-item" href="#people" title="Contacts"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="label">Contacts</span></a>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">Automatiser</span>
+        <a class="nav-item" href="#tasks" title="Automatisations"><svg class="i" aria-hidden="true"><use href="#i-workflow"/></svg><span class="label">Automatisations</span></a>
+        <a class="nav-item" href="#jobs" title="Travaux"><svg class="i" aria-hidden="true"><use href="#i-activity"/></svg><span class="label">Travaux</span><span class="meta" aria-label="2 en cours"><svg class="i spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>2</span></a>
+        <a class="nav-item" href="#pilotage" title="Pilotage"><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg><span class="label">Pilotage</span></a>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">Assistant</span>
+        <a class="nav-item" href="#memory" title="Mémoire"><svg class="i" aria-hidden="true"><use href="#i-brain"/></svg><span class="label">Mémoire</span></a>
+        <a class="nav-item" href="#privacy" title="Confidentialité"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><span class="label">Confidentialité</span></a>
+        <a class="nav-item" href="#activity" title="Utilisation"><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><span class="label">Utilisation</span></a>
+        <a class="nav-item" href="#settings" title="Réglages"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span class="label">Réglages</span></a>
+      </div>
+    </nav>
+    <div class="side-sep"></div>
+    <button class="account" type="button" aria-haspopup="menu" aria-label="Compte de Frédéric Martin ; tout fonctionne">
+      <span class="avatar">FM<span class="presence" title="Tout fonctionne"></span></span>
+      <span class="account-text"><b>Frédéric Martin</b><small>Martin Conseil</small></span>
+      <svg class="i" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg>
+    </button>
+  </aside>
+
+  <!-- ============ Zone principale ============ -->
+  <main class="main tk-main" id="tk" data-mode="today">
+    <header class="topbar">
+      <div class="topbar-title">
+        <span class="line"><h1>Tâches</h1></span>
+        <!-- Mobile : la portée remplace le sous-titre, touche pour changer -->
+        <button class="topbar-sub tk-scope-sub mobile-only" type="button" aria-haspopup="menu" aria-label="Portée : tous les espaces. Changer"><span class="tk-dots" aria-hidden="true"><span class="space-dot"></span><span class="space-dot s5"></span><span class="space-dot s4"></span></span>Tous les espaces · 15 ouvertes<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      </div>
+      <div class="tabs tk-modes desktop-only" role="tablist" aria-label="Vue">
+        <button class="tab" role="tab" data-mode-tab="today" aria-selected="true">Aujourd'hui</button>
+        <button class="tab" role="tab" data-mode-tab="board" aria-selected="false" tabindex="-1">Tableau</button>
+        <button class="tab" role="tab" data-mode-tab="list" aria-selected="false" tabindex="-1">Liste</button>
+        <button class="tab" role="tab" data-mode-tab="week" aria-selected="false" tabindex="-1">Semaine</button>
+        <button class="tab" role="tab" data-mode-tab="month" aria-selected="false" tabindex="-1">Mois</button>
+      </div>
+      <span class="spacer"></span>
+      <button class="btn btn-quiet btn-icon mobile-only" type="button" aria-label="Filtrer les tâches"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button class="btn btn-quiet btn-icon desktop-only" type="button" aria-haspopup="menu" aria-label="Plus : ordre global, modifications récentes, corbeille" title="Ordre global, Modifications, Corbeille"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+      <button class="btn btn-quiet btn-icon desktop-only" type="button" data-inspector-toggle aria-pressed="false" aria-label="Panneau de détail"><svg class="i" aria-hidden="true"><use href="#i-panel-right"/></svg></button>
+      <span class="vsep desktop-only"></span>
+      <button class="btn btn-primary tk-new" type="button" aria-label="Nouvelle tâche" aria-keyshortcuts="T"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span class="tk-new-label">Nouvelle tâche</span></button>
+    </header>
+    <!-- Mobile : les vues sous la barre du haut (une rangée qui défile) -->
+    <div class="tabs tk-modes tk-modes-m mobile-only" role="tablist" aria-label="Vue">
+      <button class="tab" role="tab" data-mode-tab="today" aria-selected="true">Aujourd'hui</button>
+      <button class="tab" role="tab" data-mode-tab="board" aria-selected="false" tabindex="-1">Tableau</button>
+      <button class="tab" role="tab" data-mode-tab="list" aria-selected="false" tabindex="-1">Liste</button>
+      <button class="tab" role="tab" data-mode-tab="week" aria-selected="false" tabindex="-1">Semaine</button>
+      <button class="tab" role="tab" data-mode-tab="month" aria-selected="false" tabindex="-1">Mois</button>
+    </div>
+
+    <div class="page tk-page">
+      <!-- ===== Barre d'outils : portée, filtre, puis contrôles propres à la vue ===== -->
+      <div class="tk-toolbar" role="search" aria-label="Filtrer les tâches">
+        <button class="btn tk-scope desktop-only" type="button" aria-haspopup="menu" aria-label="Portée : tous les espaces. Changer"><span class="tk-dots" aria-hidden="true"><span class="space-dot"></span><span class="space-dot s5"></span><span class="space-dot s4"></span></span>Tous les espaces<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+        <label class="input-group tk-search desktop-only"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">Filtrer les tâches</span><input class="input" type="search" placeholder="Filtrer les tâches"><span class="kbd" aria-hidden="true">/</span></label>
+        <button class="btn tk-filter" type="button" aria-haspopup="dialog" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-funnel"/></svg>Filtrer</button>
+        <span class="grow"></span>
+        <!-- Tableau : tri -->
+        <button class="btn btn-quiet tk-only" data-for="board" type="button" aria-haspopup="menu"><span class="muted">Trier :</span> ordre manuel<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+        <!-- Liste : regroupement -->
+        <button class="btn btn-quiet tk-only" data-for="list" type="button" aria-haspopup="menu"><span class="muted">Grouper :</span> échéance<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+        <!-- Semaine et Mois : navigation -->
+        <div class="tk-nav tk-only" data-for="week">
+          <button class="btn btn-quiet btn-icon" type="button" aria-label="Semaine précédente"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+          <button class="btn" type="button">Aujourd'hui</button>
+          <button class="btn btn-quiet btn-icon" type="button" aria-label="Semaine suivante"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+          <b class="tk-range">7 – 13 déc. 2026</b>
+        </div>
+        <div class="tk-nav tk-only" data-for="month">
+          <button class="btn btn-quiet btn-icon" type="button" aria-label="Mois précédent"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+          <button class="btn" type="button">Aujourd'hui</button>
+          <button class="btn btn-quiet btn-icon" type="button" aria-label="Mois suivant"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+          <b class="tk-range">Décembre 2026</b>
+          <span class="vsep desktop-only"></span>
+          <label class="switch desktop-only"><input type="checkbox" role="switch" checked>Mon agenda</label>
+          <button class="btn btn-quiet btn-icon desktop-only" type="button" aria-label="Lien de l'agenda (abonnement)" title="Lien de l'agenda"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg></button>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- Vue AUJOURD'HUI : à faire du jour + agenda du jour                   -->
+      <!-- =================================================================== -->
+      <section class="tk-panel tk-today" data-panel="today" aria-label="Aujourd'hui">
+        <div class="tk-today-main">
+          <header class="tk-day-head">
+            <div>
+              <p class="tk-kicker">Jeudi</p>
+              <h2 class="page-title">10 décembre</h2>
+            </div>
+            <div class="tk-day-progress">
+              <div class="tk-day-nums"><span><b>2</b> sur 5 faites</span><span>4 h 15 prévues</span></div>
+              <div class="progress" role="progressbar" aria-label="Tâches du jour faites" aria-valuemin="0" aria-valuemax="5" aria-valuenow="2"><span class="tk-w40"></span></div>
+            </div>
+          </header>
+
+          <form class="tk-quickadd" action="#">
+            <label class="input-group"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span class="sr-only">Ajouter une tâche pour aujourd'hui</span><input class="input" placeholder="Ajouter une tâche : appeler Alex demain 9h #ventes"><span class="kbd" aria-hidden="true">↵</span></label>
+          </form>
+
+          <section class="tk-sec is-late" aria-labelledby="sec-late">
+            <h3 class="tk-sec-title" id="sec-late">En retard <span class="count">2</span></h3>
+            <ul class="tk-rows">
+              <li class="tk-row" tabindex="0">
+                <button class="tk-check" type="button" aria-label="Marquer CLI-11 comme faite"></button>
+                <div class="tk-row-text"><span class="tk-row-title">Relancer Atelier Ferrand sur le devis du 28 novembre</span>
+                  <span class="tk-meta"><span class="tk-code">CLI-11</span><span class="space-inline"><span class="space-dot"></span>Clients</span><span class="tk-late">échue mar. 8 déc.</span><span>30 min</span></span></div>
+                <span class="tk-row-acts"><button class="btn small" type="button">Aujourd'hui</button><button class="btn small" type="button">Demain</button></span>
+                <span class="badge badge-warning" title="Priorité haute">P2</span>
+                <button class="btn btn-quiet btn-icon small tk-more" type="button" aria-label="Actions sur CLI-11"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+              </li>
+              <li class="tk-row" tabindex="0">
+                <button class="tk-check" type="button" aria-label="Marquer GEN-19 comme faite"></button>
+                <div class="tk-row-text"><span class="tk-row-title">Renouveler l'assurance RC Pro</span>
+                  <span class="tk-meta"><span class="tk-code">GEN-19</span><span class="space-inline"><span class="space-dot s4"></span>Général</span><span class="tk-late">échue mer. 9 déc.</span><span>1 h</span></span></div>
+                <span class="tk-row-acts"><button class="btn small" type="button">Aujourd'hui</button><button class="btn small" type="button">Demain</button></span>
+                <span class="badge" title="Priorité normale">P3</span>
+                <button class="btn btn-quiet btn-icon small tk-more" type="button" aria-label="Actions sur GEN-19"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+              </li>
+            </ul>
+          </section>
+
+          <section class="tk-sec" aria-labelledby="sec-today">
+            <h3 class="tk-sec-title" id="sec-today">Aujourd'hui <span class="count">5</span></h3>
+            <ul class="tk-rows">
+              <li class="tk-row is-selected" tabindex="0" aria-current="true" data-open>
+                <button class="tk-check" type="button" aria-label="Marquer CLI-14 comme faite"></button>
+                <div class="tk-row-text"><span class="tk-row-title">Envoyer le devis révisé à Maison Verdier</span>
+                  <span class="tk-meta"><span class="tk-code">CLI-14</span><span class="space-inline"><span class="space-dot"></span>Clients</span><span>16:00–17:30</span><span class="tk-icon-txt"><svg class="i i-sm" aria-hidden="true"><use href="#i-list-checks"/></svg>2/4</span><span class="tk-doing"><svg class="i i-sm" aria-hidden="true"><use href="#i-play"/></svg>En cours</span></span></div>
+                <span class="badge badge-danger" title="Priorité critique">P1</span>
+                <button class="btn btn-quiet btn-icon small tk-more" type="button" aria-label="Actions sur CLI-14"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+              </li>
+              <li class="tk-row" tabindex="0" data-open>
+                <button class="tk-check" type="button" aria-label="Marquer ATL-3 comme faite"></button>
+                <div class="tk-row-text"><span class="tk-row-title">Valider le cahier des charges v2</span>
+                  <span class="tk-meta"><span class="tk-code">ATL-3</span><span class="space-inline"><span class="space-dot s5"></span>Projet Atlas</span><span>2 h / 3 h</span><span class="tk-icon-txt"><svg class="i i-sm" aria-hidden="true"><use href="#i-list-checks"/></svg>5/8</span><span class="tk-doing"><svg class="i i-sm" aria-hidden="true"><use href="#i-play"/></svg>En cours</span></span></div>
+                <span class="badge badge-danger" title="Priorité critique">P1</span>
+                <button class="btn btn-quiet btn-icon small tk-more" type="button" aria-label="Actions sur ATL-3"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+              </li>
+              <li class="tk-row" tabindex="0" data-open>
+                <button class="tk-check" type="button" aria-label="Marquer CLI-16 comme faite"></button>
+                <div class="tk-row-text"><span class="tk-row-title">Point d'avancement avec Claire Verdier</span>
+                  <span class="tk-meta"><span class="tk-code">CLI-16</span><span class="space-inline"><span class="space-dot"></span>Clients</span><span>14:00–14:45</span><span class="tk-icon-txt"><svg class="i i-sm" aria-hidden="true"><use href="#i-calendar"/></svg>Dans votre agenda</span></span></div>
+                <span class="badge" title="Priorité normale">P3</span>
+                <button class="btn btn-quiet btn-icon small tk-more" type="button" aria-label="Actions sur CLI-16"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+              </li>
+              <li class="tk-row is-done" tabindex="0">
+                <button class="tk-check" type="button" aria-pressed="true" aria-label="Marquer ATL-8 comme non faite"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <div class="tk-row-text"><span class="tk-row-title">Revue du budget avec le comité</span>
+                  <span class="tk-meta"><span class="tk-code">ATL-8</span><span class="space-inline"><span class="space-dot s5"></span>Projet Atlas</span><span>10:00–11:00</span></span></div>
+                <button class="btn btn-quiet btn-icon small tk-more" type="button" aria-label="Actions sur ATL-8"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+              </li>
+              <li class="tk-row is-done" tabindex="0">
+                <button class="tk-check" type="button" aria-pressed="true" aria-label="Marquer GEN-24 comme non faite"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <div class="tk-row-text"><span class="tk-row-title">Appeler le cabinet comptable</span>
+                  <span class="tk-meta"><span class="tk-code">GEN-24</span><span class="space-inline"><span class="space-dot s4"></span>Général</span><span>15 min</span></span></div>
+                <button class="btn btn-quiet btn-icon small tk-more" type="button" aria-label="Actions sur GEN-24"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+              </li>
+            </ul>
+          </section>
+
+          <section class="tk-sec" aria-labelledby="sec-next">
+            <h3 class="tk-sec-title" id="sec-next">À suivre dans votre ordre global <span class="count">3</span></h3>
+            <ul class="tk-rows">
+              <li class="tk-row" tabindex="0">
+                <button class="tk-check" type="button" aria-label="Marquer CLI-15 comme faite"></button>
+                <div class="tk-row-text"><span class="tk-row-title">Préparer l'ordre du jour du rendez-vous Verdier</span>
+                  <span class="tk-meta"><span class="tk-code">CLI-15</span><span class="space-inline"><span class="space-dot"></span>Clients</span><span>ven. 11 déc.</span><span>45 min</span></span></div>
+                <span class="tk-row-acts"><button class="btn small" type="button"><svg class="i i-sm" aria-hidden="true"><use href="#i-plus"/></svg>Aujourd'hui</button></span>
+                <span class="badge badge-warning" title="Priorité haute">P2</span>
+                <button class="btn btn-quiet btn-icon small tk-more" type="button" aria-label="Actions sur CLI-15"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+              </li>
+              <li class="tk-row" tabindex="0">
+                <button class="tk-check" type="button" aria-label="Marquer GEN-21 comme faite"></button>
+                <div class="tk-row-text"><span class="tk-row-title">Déclarer la TVA de novembre</span>
+                  <span class="tk-meta"><span class="tk-code">GEN-21</span><span class="space-inline"><span class="space-dot s4"></span>Général</span><span>ven. 11 déc.</span><span>1 h</span></span></div>
+                <span class="tk-row-acts"><button class="btn small" type="button"><svg class="i i-sm" aria-hidden="true"><use href="#i-plus"/></svg>Aujourd'hui</button></span>
+                <span class="badge badge-warning" title="Priorité haute">P2</span>
+                <button class="btn btn-quiet btn-icon small tk-more" type="button" aria-label="Actions sur GEN-21"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+              </li>
+              <li class="tk-row" tabindex="0">
+                <button class="tk-check" type="button" aria-label="Marquer ATL-9 comme faite"></button>
+                <div class="tk-row-text"><span class="tk-row-title">Rédiger la note de cadrage</span>
+                  <span class="tk-meta"><span class="tk-code">ATL-9</span><span class="space-inline"><span class="space-dot s5"></span>Projet Atlas</span><span>Sans date</span><span>2 h</span></span></div>
+                <span class="tk-row-acts"><button class="btn small" type="button"><svg class="i i-sm" aria-hidden="true"><use href="#i-plus"/></svg>Aujourd'hui</button></span>
+                <span class="badge" title="Priorité normale">P3</span>
+                <button class="btn btn-quiet btn-icon small tk-more" type="button" aria-label="Actions sur ATL-9"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <!-- Agenda du jour : rendez-vous de l'agenda et tâches avec une heure. Une ligne = 15 min. -->
+        <aside class="tk-agenda" aria-labelledby="ag-title">
+          <div class="tk-agenda-head"><h3 id="ag-title">Agenda</h3><span class="tk-agenda-sub">Outlook · 4 éléments</span></div>
+          <div class="tk-tl" role="list">
+            <span class="tk-tl-h tk-r1">08:00</span><span class="tk-tl-h tk-r5">09:00</span><span class="tk-tl-h tk-r9">10:00</span><span class="tk-tl-h tk-r13">11:00</span><span class="tk-tl-h tk-r17">12:00</span><span class="tk-tl-h tk-r21">13:00</span><span class="tk-tl-h tk-r25">14:00</span><span class="tk-tl-h tk-r29">15:00</span><span class="tk-tl-h tk-r33">16:00</span><span class="tk-tl-h tk-r37">17:00</span><span class="tk-tl-h tk-r41">18:00</span>
+            <div class="tk-blk is-event tk-at-0900-0930" role="listitem"><b>Point d'équipe</b><small>09:00 · agenda</small></div>
+            <div class="tk-blk is-done tk-sp5 tk-at-1000-1100" role="listitem"><b>ATL-8 Revue du budget</b><small>10:00–11:00</small></div>
+            <div class="tk-now tk-at-now" aria-label="Maintenant, 11:20"></div>
+            <div class="tk-blk is-event tk-at-1230-1330" role="listitem"><b>Déjeuner avec Paul Ferrand</b><small>12:30 · Brasserie du Port</small></div>
+            <div class="tk-blk tk-sp1 tk-at-1400-1445" role="listitem"><b>CLI-16 Point Verdier</b><small>14:00–14:45</small></div>
+            <div class="tk-blk tk-sp1 is-selected tk-at-1600-1730" role="listitem"><b>CLI-14 Devis révisé Verdier</b><small>16:00–17:30</small></div>
+          </div>
+        </aside>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- Vue TABLEAU : colonnes d'état, une rangée par espace (Tous les espaces) -->
+      <!-- =================================================================== -->
+      <section class="tk-panel tk-board" data-panel="board" data-show="todo" aria-label="Tableau">
+        <div class="tk-board-scroll">
+          <div class="tk-board-grid">
+            <div class="tk-colheads" role="group" aria-label="Colonnes">
+              <button class="tk-colhead" type="button" data-status="idea" aria-pressed="false"><svg class="i tk-st-idea" aria-hidden="true"><use href="#i-sparkles"/></svg><b>Idées</b><span class="count">2</span></button>
+              <button class="tk-colhead" type="button" data-status="todo" aria-pressed="true"><svg class="i tk-st-todo" aria-hidden="true"><use href="#i-circle-dashed"/></svg><b>À faire</b><span class="count">9</span><span class="tk-load">11 h</span></button>
+              <button class="tk-colhead" type="button" data-status="doing" aria-pressed="false"><svg class="i tk-st-doing" aria-hidden="true"><use href="#i-play"/></svg><b>En cours</b><span class="count">3</span><span class="tk-load">10 h 30</span></button>
+              <button class="tk-colhead" type="button" data-status="blocked" aria-pressed="false"><svg class="i tk-st-blocked" aria-hidden="true"><use href="#i-lock"/></svg><b>Bloquée</b><span class="count">1</span></button>
+              <button class="tk-colhead" type="button" data-status="done" aria-pressed="false"><svg class="i tk-st-done" aria-hidden="true"><use href="#i-circle-check-big"/></svg><b>Terminé</b><span class="count">4</span><span class="tk-load">2 semaines</span></button>
+            </div>
+
+            <!-- Rangée : Clients -->
+            <section class="tk-lane" aria-label="Clients">
+              <button class="tk-lane-head" type="button" aria-expanded="true"><svg class="i i-sm tk-chev" aria-hidden="true"><use href="#i-chevron-down"/></svg><span class="space-dot"></span><b>Clients</b><span class="tk-lane-sub">6 ouvertes · 5 h 45</span></button>
+              <div class="tk-lane-row">
+                <div class="tk-cell" data-status="idea">
+                  <article class="tk-card" tabindex="0" data-open>
+                    <div class="tk-card-top"><span class="tk-code">CLI-17</span><span class="badge">P5</span></div>
+                    <p class="tk-card-title">Offre « audit express » pour les TPE</p>
+                    <div class="tk-tags"><span class="tk-tag">#offre</span></div>
+                  </article>
+                  <button class="btn btn-quiet small tk-add" type="button"><svg class="i i-sm" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter</button>
+                </div>
+                <div class="tk-cell" data-status="todo">
+                  <article class="tk-card" tabindex="0" data-open>
+                    <div class="tk-card-top"><span class="tk-code">CLI-11</span><span class="badge badge-warning">P2</span></div>
+                    <p class="tk-card-title">Relancer Atelier Ferrand sur le devis du 28 novembre</p>
+                    <div class="tk-card-meta"><span class="tk-late"><svg class="i i-sm" aria-hidden="true"><use href="#i-calendar"/></svg>mar. 8 déc.</span><span><svg class="i i-sm" aria-hidden="true"><use href="#i-hourglass"/></svg>30 min</span></div>
+                    <div class="tk-tags"><span class="tk-tag">#relance</span></div>
+                  </article>
+                  <article class="tk-card" tabindex="0" data-open>
+                    <div class="tk-card-top"><span class="tk-code">CLI-16</span></div>
+                    <p class="tk-card-title">Point d'avancement avec Claire Verdier</p>
+                    <div class="tk-card-meta"><span class="tk-today-txt"><svg class="i i-sm" aria-hidden="true"><use href="#i-clock"/></svg>Auj. 14:00</span><span title="Dans votre agenda"><svg class="i i-sm" aria-hidden="true"><use href="#i-calendar-days"/></svg>Agenda</span></div>
+                  </article>
+                  <article class="tk-card" tabindex="0" data-open>
+                    <div class="tk-card-top"><span class="tk-code">CLI-15</span><span class="badge badge-warning">P2</span></div>
+                    <p class="tk-card-title">Préparer l'ordre du jour du rendez-vous Verdier</p>
+                    <div class="tk-card-meta"><span><svg class="i i-sm" aria-hidden="true"><use href="#i-calendar"/></svg>ven. 11 déc.</span><span class="tk-wait" title="Attend CLI-14"><svg class="i i-sm" aria-hidden="true"><use href="#i-lock"/></svg>CLI-14</span></div>
+                  </article>
+                  <button class="btn btn-quiet small tk-add" type="button"><svg class="i i-sm" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter</button>
+                </div>
+                <div class="tk-cell" data-status="doing">
+                  <article class="tk-card is-selected" tabindex="0" aria-current="true" data-open>
+                    <div class="tk-card-top"><span class="tk-code">CLI-14</span><span class="badge badge-danger">P1</span></div>
+                    <p class="tk-card-title">Envoyer le devis révisé à Maison Verdier</p>
+                    <div class="tk-card-meta"><span class="tk-today-txt"><svg class="i i-sm" aria-hidden="true"><use href="#i-clock"/></svg>Auj. 16:00</span><span><svg class="i i-sm" aria-hidden="true"><use href="#i-hourglass"/></svg>1 h 30 / 3 h</span><span><svg class="i i-sm" aria-hidden="true"><use href="#i-list-checks"/></svg>2/4</span></div>
+                    <div class="tk-tags"><span class="tk-tag">#devis</span><span class="tk-tag">#verdier</span></div>
+                  </article>
+                  <button class="btn btn-quiet small tk-add" type="button"><svg class="i i-sm" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter</button>
+                </div>
+                <div class="tk-cell" data-status="blocked">
+                  <article class="tk-card" tabindex="0" data-open>
+                    <div class="tk-card-top"><span class="tk-code">CLI-12</span><span class="badge badge-warning">P2</span></div>
+                    <p class="tk-card-title">Contrat de maintenance Garage Lemoine</p>
+                    <div class="tk-card-meta"><span><svg class="i i-sm" aria-hidden="true"><use href="#i-calendar"/></svg>lun. 14 déc.</span><span class="tk-warn" title="Signature du client attendue depuis 6 jours"><svg class="i i-sm" aria-hidden="true"><use href="#i-triangle-alert"/></svg>6 j</span></div>
+                  </article>
+                  <button class="btn btn-quiet small tk-add" type="button"><svg class="i i-sm" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter</button>
+                </div>
+                <div class="tk-cell" data-status="done">
+                  <article class="tk-card is-done" tabindex="0" data-open>
+                    <div class="tk-card-top"><span class="tk-code">CLI-9</span></div>
+                    <p class="tk-card-title">Facture de novembre — Boulangerie Roux</p>
+                    <div class="tk-card-meta"><span><svg class="i i-sm" aria-hidden="true"><use href="#i-circle-check-big"/></svg>mar. 8 déc.</span></div>
+                  </article>
+                </div>
+              </div>
+            </section>
+
+            <!-- Rangée : Projet Atlas -->
+            <section class="tk-lane" aria-label="Projet Atlas">
+              <button class="tk-lane-head" type="button" aria-expanded="true"><svg class="i i-sm tk-chev" aria-hidden="true"><use href="#i-chevron-down"/></svg><span class="space-dot s5"></span><b>Projet Atlas</b><span class="tk-lane-sub">4 ouvertes · 12 h</span></button>
+              <div class="tk-lane-row">
+                <div class="tk-cell" data-status="idea"><p class="tk-cell-empty">Idées pour plus tard</p></div>
+                <div class="tk-cell" data-status="todo">
+                  <article class="tk-card" tabindex="0" data-open>
+                    <div class="tk-card-top"><span class="tk-code">ATL-7</span></div>
+                    <p class="tk-card-title">Planifier les ateliers utilisateurs</p>
+                    <div class="tk-card-meta"><span><svg class="i i-sm" aria-hidden="true"><use href="#i-calendar"/></svg>lun. 14 déc.</span><span class="tk-wait" title="Attend ATL-3 Valider le cahier des charges v2"><svg class="i i-sm" aria-hidden="true"><use href="#i-lock"/></svg>ATL-3</span></div>
+                  </article>
+                  <article class="tk-card" tabindex="0" data-open>
+                    <div class="tk-card-top"><span class="tk-code">ATL-9</span></div>
+                    <p class="tk-card-title">Rédiger la note de cadrage</p>
+                    <div class="tk-card-meta"><span><svg class="i i-sm" aria-hidden="true"><use href="#i-hourglass"/></svg>2 h</span></div>
+                    <div class="tk-tags"><span class="tk-tag">#doc</span></div>
+                  </article>
+                  <button class="btn btn-quiet small tk-add" type="button"><svg class="i i-sm" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter</button>
+                </div>
+                <div class="tk-cell" data-status="doing">
+                  <article class="tk-card" tabindex="0" data-open>
+                    <div class="tk-card-top"><span class="tk-code">ATL-3</span><span class="badge badge-danger">P1</span></div>
+                    <p class="tk-card-title">Valider le cahier des charges v2</p>
+                    <div class="tk-card-meta"><span class="tk-today-txt"><svg class="i i-sm" aria-hidden="true"><use href="#i-calendar"/></svg>Aujourd'hui</span><span><svg class="i i-sm" aria-hidden="true"><use href="#i-hourglass"/></svg>2 h / 3 h</span><span><svg class="i i-sm" aria-hidden="true"><use href="#i-list-checks"/></svg>5/8</span></div>
+                  </article>
+                  <article class="tk-card" tabindex="0" data-open>
+                    <div class="tk-card-top"><span class="tk-code">ATL-5</span></div>
+                    <p class="tk-card-title">Maquettes de l'écran d'accueil</p>
+                    <div class="tk-card-meta"><span><svg class="i i-sm" aria-hidden="true"><use href="#i-calendar"/></svg>mer. 16 déc.</span><span><svg class="i i-sm" aria-hidden="true"><use href="#i-hourglass"/></svg>6 h</span></div>
+                    <div class="tk-tags"><span class="tk-tag">#design</span></div>
+                  </article>
+                  <button class="btn btn-quiet small tk-add" type="button"><svg class="i i-sm" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter</button>
+                </div>
+                <div class="tk-cell" data-status="blocked"><p class="tk-cell-empty">Rien de bloqué</p></div>
+                <div class="tk-cell" data-status="done">
+                  <article class="tk-card is-done" tabindex="0" data-open>
+                    <div class="tk-card-top"><span class="tk-code">ATL-8</span></div>
+                    <p class="tk-card-title">Revue du budget avec le comité</p>
+                    <div class="tk-card-meta"><span><svg class="i i-sm" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Aujourd'hui</span></div>
+                  </article>
+                  <article class="tk-card is-done" tabindex="0" data-open>
+                    <div class="tk-card-top"><span class="tk-code">ATL-2</span></div>
+                    <p class="tk-card-title">Choisir l'hébergeur</p>
+                    <div class="tk-card-meta"><span><svg class="i i-sm" aria-hidden="true"><use href="#i-circle-check-big"/></svg>jeu. 3 déc.</span></div>
+                  </article>
+                </div>
+              </div>
+            </section>
+
+            <!-- Rangée repliée : Général -->
+            <section class="tk-lane is-folded" aria-label="Général">
+              <button class="tk-lane-head" type="button" aria-expanded="false"><svg class="i i-sm tk-chev" aria-hidden="true"><use href="#i-chevron-down"/></svg><span class="space-dot s4"></span><b>Général</b><span class="tk-lane-sub">5 ouvertes · 3 h 30 · rangée repliée</span></button>
+              <div class="tk-lane-row">
+                <div class="tk-cell" data-status="idea"><article class="tk-card" tabindex="0" data-open><div class="tk-card-top"><span class="tk-code">GEN-25</span><span class="badge">P5</span></div><p class="tk-card-title">Changer d'outil de facturation</p></article></div>
+                <div class="tk-cell" data-status="todo">
+                  <article class="tk-card" tabindex="0" data-open><div class="tk-card-top"><span class="tk-code">GEN-19</span></div><p class="tk-card-title">Renouveler l'assurance RC Pro</p><div class="tk-card-meta"><span class="tk-late"><svg class="i i-sm" aria-hidden="true"><use href="#i-calendar"/></svg>mer. 9 déc.</span></div></article>
+                  <article class="tk-card" tabindex="0" data-open><div class="tk-card-top"><span class="tk-code">GEN-21</span><span class="badge badge-warning">P2</span></div><p class="tk-card-title">Déclarer la TVA de novembre</p></article>
+                  <article class="tk-card" tabindex="0" data-open><div class="tk-card-top"><span class="tk-code">GEN-23</span></div><p class="tk-card-title">Réserver le train pour Lyon</p></article>
+                  <article class="tk-card" tabindex="0" data-open><div class="tk-card-top"><span class="tk-code">GEN-22</span><span class="badge">P4</span></div><p class="tk-card-title">Trier les reçus de déplacement</p></article>
+                </div>
+                <div class="tk-cell" data-status="doing"><p class="tk-cell-empty">Rien ici</p></div>
+                <div class="tk-cell" data-status="blocked"><p class="tk-cell-empty">Rien de bloqué</p></div>
+                <div class="tk-cell" data-status="done"><article class="tk-card is-done" tabindex="0" data-open><div class="tk-card-top"><span class="tk-code">GEN-24</span></div><p class="tk-card-title">Appeler le cabinet comptable</p></article></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- Vue LISTE : tableau groupé par échéance, sélection multiple          -->
+      <!-- =================================================================== -->
+      <section class="tk-panel tk-list" data-panel="list" aria-label="Liste">
+        <div class="tk-list-head">
+          <div class="seg tk-quickviews" role="group" aria-label="Vues rapides">
+            <button type="button" aria-pressed="true">Toutes</button><button type="button" aria-pressed="false">Cette semaine</button><button type="button" aria-pressed="false">Critiques et hautes</button><button type="button" aria-pressed="false">En attente</button><button type="button" aria-pressed="false">Sans date</button>
+          </div>
+          <form class="tk-quickadd grow" action="#">
+            <label class="input-group"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span class="sr-only">Ajouter une tâche</span><input class="input" placeholder="Ajouter une tâche : appeler Alex demain 9h #ventes"></label>
+          </form>
+        </div>
+        <div class="table-wrap">
+          <table class="table tk-table">
+            <thead><tr>
+              <th scope="col" class="c-sel"><label class="check"><input type="checkbox" class="indet" aria-label="Tout sélectionner"></label></th>
+              <th scope="col" aria-sort="none">Tâche</th>
+              <th scope="col" class="c-space">Espace</th>
+              <th scope="col" class="c-prio">Priorité</th>
+              <th scope="col" class="c-due" aria-sort="ascending">Échéance <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-up"/></svg></th>
+              <th scope="col" class="c-load num">Charge</th>
+              <th scope="col" class="c-st">État</th>
+            </tr></thead>
+            <tbody>
+              <tr class="tk-group is-late"><th colspan="7" scope="colgroup">En retard <span class="count">2</span><span class="tk-group-sub">1 h 30</span></th></tr>
+              <tr aria-selected="true">
+                <td class="c-sel"><label class="check"><input type="checkbox" checked aria-label="Sélectionner CLI-11"></label></td>
+                <td><span class="tk-cell-task"><span class="tk-code">CLI-11</span><span class="tk-cell-title">Relancer Atelier Ferrand sur le devis du 28 novembre</span><span class="tk-tag">#relance</span></span><span class="tk-cell-sub"><span class="space-dot"></span>Clients · <span class="tk-late">mar. 8 déc.</span></span></td>
+                <td class="c-space"><span class="space-inline"><span class="space-dot"></span>Clients</span></td>
+                <td class="c-prio"><span class="badge badge-warning">P2 · Haute</span></td>
+                <td class="c-due"><span class="tk-late">mar. 8 déc.</span></td>
+                <td class="c-load num">30 min</td>
+                <td class="c-st"><button class="tk-st-btn" type="button" aria-haspopup="menu" aria-label="État : À faire. Changer"><svg class="i i-sm tk-st-todo" aria-hidden="true"><use href="#i-circle-dashed"/></svg><span>À faire</span></button></td>
+              </tr>
+              <tr aria-selected="true">
+                <td class="c-sel"><label class="check"><input type="checkbox" checked aria-label="Sélectionner GEN-19"></label></td>
+                <td><span class="tk-cell-task"><span class="tk-code">GEN-19</span><span class="tk-cell-title">Renouveler l'assurance RC Pro</span></span><span class="tk-cell-sub"><span class="space-dot s4"></span>Général · <span class="tk-late">mer. 9 déc.</span></span></td>
+                <td class="c-space"><span class="space-inline"><span class="space-dot s4"></span>Général</span></td>
+                <td class="c-prio"><span class="badge">P3 · Normale</span></td>
+                <td class="c-due"><span class="tk-late">mer. 9 déc.</span></td>
+                <td class="c-load num">1 h</td>
+                <td class="c-st"><button class="tk-st-btn" type="button" aria-haspopup="menu" aria-label="État : À faire. Changer"><svg class="i i-sm tk-st-todo" aria-hidden="true"><use href="#i-circle-dashed"/></svg><span>À faire</span></button></td>
+              </tr>
+              <tr class="tk-group"><th colspan="7" scope="colgroup">Aujourd'hui <span class="count">3</span><span class="tk-group-sub">3 h 15</span></th></tr>
+              <tr class="is-current" data-open>
+                <td class="c-sel"><label class="check"><input type="checkbox" aria-label="Sélectionner CLI-14"></label></td>
+                <td><span class="tk-cell-task"><span class="tk-code">CLI-14</span><span class="tk-cell-title">Envoyer le devis révisé à Maison Verdier</span><span class="tk-tag">#devis</span></span><span class="tk-cell-sub"><span class="space-dot"></span>Clients · auj. 16:00</span></td>
+                <td class="c-space"><span class="space-inline"><span class="space-dot"></span>Clients</span></td>
+                <td class="c-prio"><span class="badge badge-danger">P1 · Critique</span></td>
+                <td class="c-due">Auj. 16:00</td>
+                <td class="c-load num">1 h 30 / 3 h</td>
+                <td class="c-st"><button class="tk-st-btn" type="button" aria-haspopup="menu" aria-label="État : En cours. Changer"><svg class="i i-sm tk-st-doing" aria-hidden="true"><use href="#i-play"/></svg><span>En cours</span></button></td>
+              </tr>
+              <tr data-open>
+                <td class="c-sel"><label class="check"><input type="checkbox" aria-label="Sélectionner CLI-16"></label></td>
+                <td><span class="tk-cell-task"><span class="tk-code">CLI-16</span><span class="tk-cell-title">Point d'avancement avec Claire Verdier</span></span><span class="tk-cell-sub"><span class="space-dot"></span>Clients · auj. 14:00</span></td>
+                <td class="c-space"><span class="space-inline"><span class="space-dot"></span>Clients</span></td>
+                <td class="c-prio"><span class="badge">P3 · Normale</span></td>
+                <td class="c-due">Auj. 14:00</td>
+                <td class="c-load num">45 min</td>
+                <td class="c-st"><button class="tk-st-btn" type="button" aria-haspopup="menu" aria-label="État : À faire. Changer"><svg class="i i-sm tk-st-todo" aria-hidden="true"><use href="#i-circle-dashed"/></svg><span>À faire</span></button></td>
+              </tr>
+              <tr data-open>
+                <td class="c-sel"><label class="check"><input type="checkbox" aria-label="Sélectionner ATL-3"></label></td>
+                <td><span class="tk-cell-task"><span class="tk-code">ATL-3</span><span class="tk-cell-title">Valider le cahier des charges v2</span></span><span class="tk-cell-sub"><span class="space-dot s5"></span>Projet Atlas · aujourd'hui</span></td>
+                <td class="c-space"><span class="space-inline"><span class="space-dot s5"></span>Projet Atlas</span></td>
+                <td class="c-prio"><span class="badge badge-danger">P1 · Critique</span></td>
+                <td class="c-due">Aujourd'hui</td>
+                <td class="c-load num">2 h / 3 h</td>
+                <td class="c-st"><button class="tk-st-btn" type="button" aria-haspopup="menu" aria-label="État : En cours. Changer"><svg class="i i-sm tk-st-doing" aria-hidden="true"><use href="#i-play"/></svg><span>En cours</span></button></td>
+              </tr>
+              <tr class="tk-group"><th colspan="7" scope="colgroup">7 prochains jours <span class="count">6</span><span class="tk-group-sub">12 h 45</span></th></tr>
+              <tr data-open>
+                <td class="c-sel"><label class="check"><input type="checkbox" aria-label="Sélectionner CLI-15"></label></td>
+                <td><span class="tk-cell-task"><span class="tk-code">CLI-15</span><span class="tk-cell-title">Préparer l'ordre du jour du rendez-vous Verdier</span><svg class="i i-sm tk-wait" role="img" aria-label="Attend CLI-14"><use href="#i-lock"/></svg></span><span class="tk-cell-sub"><span class="space-dot"></span>Clients · ven. 11 déc.</span></td>
+                <td class="c-space"><span class="space-inline"><span class="space-dot"></span>Clients</span></td>
+                <td class="c-prio"><span class="badge badge-warning">P2 · Haute</span></td>
+                <td class="c-due">ven. 11 déc.</td>
+                <td class="c-load num">45 min</td>
+                <td class="c-st"><button class="tk-st-btn" type="button" aria-haspopup="menu" aria-label="État : À faire. Changer"><svg class="i i-sm tk-st-todo" aria-hidden="true"><use href="#i-circle-dashed"/></svg><span>À faire</span></button></td>
+              </tr>
+              <tr data-open>
+                <td class="c-sel"><label class="check"><input type="checkbox" aria-label="Sélectionner GEN-21"></label></td>
+                <td><span class="tk-cell-task"><span class="tk-code">GEN-21</span><span class="tk-cell-title">Déclarer la TVA de novembre</span><span class="tk-tag">#compta</span></span><span class="tk-cell-sub"><span class="space-dot s4"></span>Général · ven. 11 déc.</span></td>
+                <td class="c-space"><span class="space-inline"><span class="space-dot s4"></span>Général</span></td>
+                <td class="c-prio"><span class="badge badge-warning">P2 · Haute</span></td>
+                <td class="c-due">ven. 11 déc.</td>
+                <td class="c-load num">1 h</td>
+                <td class="c-st"><button class="tk-st-btn" type="button" aria-haspopup="menu" aria-label="État : À faire. Changer"><svg class="i i-sm tk-st-todo" aria-hidden="true"><use href="#i-circle-dashed"/></svg><span>À faire</span></button></td>
+              </tr>
+              <tr data-open>
+                <td class="c-sel"><label class="check"><input type="checkbox" aria-label="Sélectionner CLI-12"></label></td>
+                <td><span class="tk-cell-task"><span class="tk-code">CLI-12</span><span class="tk-cell-title">Contrat de maintenance Garage Lemoine</span></span><span class="tk-cell-sub"><span class="space-dot"></span>Clients · lun. 14 déc.</span></td>
+                <td class="c-space"><span class="space-inline"><span class="space-dot"></span>Clients</span></td>
+                <td class="c-prio"><span class="badge badge-warning">P2 · Haute</span></td>
+                <td class="c-due">lun. 14 déc.</td>
+                <td class="c-load num">2 h</td>
+                <td class="c-st"><button class="tk-st-btn" type="button" aria-haspopup="menu" aria-label="État : Bloquée. Changer"><svg class="i i-sm tk-st-blocked" aria-hidden="true"><use href="#i-lock"/></svg><span>Bloquée</span></button></td>
+              </tr>
+              <tr data-open>
+                <td class="c-sel"><label class="check"><input type="checkbox" aria-label="Sélectionner ATL-7"></label></td>
+                <td><span class="tk-cell-task"><span class="tk-code">ATL-7</span><span class="tk-cell-title">Planifier les ateliers utilisateurs</span><svg class="i i-sm tk-wait" role="img" aria-label="Attend ATL-3"><use href="#i-lock"/></svg></span><span class="tk-cell-sub"><span class="space-dot s5"></span>Projet Atlas · lun. 14 déc.</span></td>
+                <td class="c-space"><span class="space-inline"><span class="space-dot s5"></span>Projet Atlas</span></td>
+                <td class="c-prio"><span class="badge">P3 · Normale</span></td>
+                <td class="c-due">lun. 14 déc.</td>
+                <td class="c-load num">1 h 30</td>
+                <td class="c-st"><button class="tk-st-btn" type="button" aria-haspopup="menu" aria-label="État : À faire. Changer"><svg class="i i-sm tk-st-todo" aria-hidden="true"><use href="#i-circle-dashed"/></svg><span>À faire</span></button></td>
+              </tr>
+              <tr data-open>
+                <td class="c-sel"><label class="check"><input type="checkbox" aria-label="Sélectionner GEN-23"></label></td>
+                <td><span class="tk-cell-task"><span class="tk-code">GEN-23</span><span class="tk-cell-title">Réserver le train pour Lyon</span></span><span class="tk-cell-sub"><span class="space-dot s4"></span>Général · lun. 14 déc.</span></td>
+                <td class="c-space"><span class="space-inline"><span class="space-dot s4"></span>Général</span></td>
+                <td class="c-prio"><span class="badge">P3 · Normale</span></td>
+                <td class="c-due">lun. 14 déc.</td>
+                <td class="c-load num">15 min</td>
+                <td class="c-st"><button class="tk-st-btn" type="button" aria-haspopup="menu" aria-label="État : À faire. Changer"><svg class="i i-sm tk-st-todo" aria-hidden="true"><use href="#i-circle-dashed"/></svg><span>À faire</span></button></td>
+              </tr>
+              <tr data-open>
+                <td class="c-sel"><label class="check"><input type="checkbox" aria-label="Sélectionner ATL-5"></label></td>
+                <td><span class="tk-cell-task"><span class="tk-code">ATL-5</span><span class="tk-cell-title">Maquettes de l'écran d'accueil</span><span class="tk-tag">#design</span></span><span class="tk-cell-sub"><span class="space-dot s5"></span>Projet Atlas · mer. 16 déc.</span></td>
+                <td class="c-space"><span class="space-inline"><span class="space-dot s5"></span>Projet Atlas</span></td>
+                <td class="c-prio"><span class="badge">P3 · Normale</span></td>
+                <td class="c-due">mer. 16 déc.</td>
+                <td class="c-load num">6 h</td>
+                <td class="c-st"><button class="tk-st-btn" type="button" aria-haspopup="menu" aria-label="État : En cours. Changer"><svg class="i i-sm tk-st-doing" aria-hidden="true"><use href="#i-play"/></svg><span>En cours</span></button></td>
+              </tr>
+              <tr class="tk-group"><th colspan="7" scope="colgroup">Sans date <span class="count">4</span><span class="tk-group-sub">2 h 30</span></th></tr>
+              <tr data-open>
+                <td class="c-sel"><label class="check"><input type="checkbox" aria-label="Sélectionner ATL-9"></label></td>
+                <td><span class="tk-cell-task"><span class="tk-code">ATL-9</span><span class="tk-cell-title">Rédiger la note de cadrage</span><span class="tk-tag">#doc</span></span><span class="tk-cell-sub"><span class="space-dot s5"></span>Projet Atlas</span></td>
+                <td class="c-space"><span class="space-inline"><span class="space-dot s5"></span>Projet Atlas</span></td>
+                <td class="c-prio"><span class="badge">P3 · Normale</span></td>
+                <td class="c-due"><span class="muted">—</span></td>
+                <td class="c-load num">2 h</td>
+                <td class="c-st"><button class="tk-st-btn" type="button" aria-haspopup="menu" aria-label="État : À faire. Changer"><svg class="i i-sm tk-st-todo" aria-hidden="true"><use href="#i-circle-dashed"/></svg><span>À faire</span></button></td>
+              </tr>
+              <tr data-open>
+                <td class="c-sel"><label class="check"><input type="checkbox" aria-label="Sélectionner GEN-22"></label></td>
+                <td><span class="tk-cell-task"><span class="tk-code">GEN-22</span><span class="tk-cell-title">Trier les reçus de déplacement</span></span><span class="tk-cell-sub"><span class="space-dot s4"></span>Général</span></td>
+                <td class="c-space"><span class="space-inline"><span class="space-dot s4"></span>Général</span></td>
+                <td class="c-prio"><span class="badge">P4 · Basse</span></td>
+                <td class="c-due"><span class="muted">—</span></td>
+                <td class="c-load num">30 min</td>
+                <td class="c-st"><button class="tk-st-btn" type="button" aria-haspopup="menu" aria-label="État : À faire. Changer"><svg class="i i-sm tk-st-todo" aria-hidden="true"><use href="#i-circle-dashed"/></svg><span>À faire</span></button></td>
+              </tr>
+              <tr data-open>
+                <td class="c-sel"><label class="check"><input type="checkbox" aria-label="Sélectionner CLI-17"></label></td>
+                <td><span class="tk-cell-task"><span class="tk-code">CLI-17</span><span class="tk-cell-title">Offre « audit express » pour les TPE</span><span class="tk-tag">#offre</span></span><span class="tk-cell-sub"><span class="space-dot"></span>Clients</span></td>
+                <td class="c-space"><span class="space-inline"><span class="space-dot"></span>Clients</span></td>
+                <td class="c-prio"><span class="badge">P5 · Un jour</span></td>
+                <td class="c-due"><span class="muted">—</span></td>
+                <td class="c-load num"></td>
+                <td class="c-st"><button class="tk-st-btn" type="button" aria-haspopup="menu" aria-label="État : Idées. Changer"><svg class="i i-sm tk-st-idea" aria-hidden="true"><use href="#i-sparkles"/></svg><span>Idées</span></button></td>
+              </tr>
+              <tr data-open>
+                <td class="c-sel"><label class="check"><input type="checkbox" aria-label="Sélectionner GEN-25"></label></td>
+                <td><span class="tk-cell-task"><span class="tk-code">GEN-25</span><span class="tk-cell-title">Changer d'outil de facturation</span></span><span class="tk-cell-sub"><span class="space-dot s4"></span>Général</span></td>
+                <td class="c-space"><span class="space-inline"><span class="space-dot s4"></span>Général</span></td>
+                <td class="c-prio"><span class="badge">P5 · Un jour</span></td>
+                <td class="c-due"><span class="muted">—</span></td>
+                <td class="c-load num"></td>
+                <td class="c-st"><button class="tk-st-btn" type="button" aria-haspopup="menu" aria-label="État : Idées. Changer"><svg class="i i-sm tk-st-idea" aria-hidden="true"><use href="#i-sparkles"/></svg><span>Idées</span></button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="list-foot">15 tâches ouvertes · Terminées ces 2 dernières semaines : 4. <a class="link" href="#done">Afficher les terminées</a></p>
+
+        <!-- Actions sur la sélection (apparaît dès une case cochée ; Échap la vide) -->
+        <div class="tk-bulk" role="toolbar" aria-label="Tâches sélectionnées">
+          <b class="tk-bulk-n" id="tk-bulk-n">2 sélectionnées</b>
+          <span class="vsep"></span>
+          <button class="btn btn-quiet small" type="button" aria-haspopup="menu"><svg class="i i-sm" aria-hidden="true"><use href="#i-circle-dashed"/></svg>État</button>
+          <button class="btn btn-quiet small" type="button" aria-haspopup="dialog"><svg class="i i-sm" aria-hidden="true"><use href="#i-calendar"/></svg>Replanifier</button>
+          <button class="btn btn-quiet small" type="button" aria-haspopup="menu"><svg class="i i-sm" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Priorité</button>
+          <button class="btn btn-quiet small" type="button" aria-haspopup="menu"><svg class="i i-sm" aria-hidden="true"><use href="#i-layers"/></svg>Espace</button>
+          <button class="btn btn-quiet small" type="button" aria-haspopup="dialog"><svg class="i i-sm" aria-hidden="true"><use href="#i-tag"/></svg>Étiquette</button>
+          <button class="btn btn-quiet small tk-danger" type="button"><svg class="i i-sm" aria-hidden="true"><use href="#i-trash"/></svg>Corbeille</button>
+          <button class="btn btn-quiet btn-icon small" type="button" aria-label="Vider la sélection (Échap)"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- Vue SEMAINE : non planifiées à gauche, grille horaire (taches.js)     -->
+      <!-- =================================================================== -->
+      <section class="tk-panel tk-week" data-panel="week" aria-label="Semaine">
+        <aside class="tk-tray" aria-labelledby="tray-title">
+          <h3 class="tk-sec-title" id="tray-title">Pas encore planifié <span class="count">3</span><span class="tk-group-sub">2 h 30</span></h3>
+          <p class="tk-hint"><span class="desktop-only">Glissez une tâche sur la semaine pour lui réserver du temps.</span><span class="mobile-only">Touchez une tâche, puis un créneau libre.</span></p>
+          <ul class="tk-tray-list" id="tk-tray"></ul>
+          <h4 class="tk-tray-sub">Sans date</h4>
+          <ul class="tk-tray-list" id="tk-tray-nodate"></ul>
+          <div class="tk-loadbox">
+            <div class="tk-day-nums"><span>Réservé cette semaine</span><b>16 h 15 / 35 h</b></div>
+            <div class="progress" role="progressbar" aria-label="Réservé cette semaine" aria-valuemin="0" aria-valuemax="35" aria-valuenow="16.25"><span class="tk-w46"></span></div>
+            <label class="tk-cap">Heures par jour <input class="input" type="number" min="0" max="24" step="0.5" value="7"></label>
+            <p class="tk-hint">Seuls les blocs avec une heure comptent.</p>
+          </div>
+        </aside>
+        <div class="tk-week-main">
+          <div class="tk-strip mobile-only" id="tk-strip" role="group" aria-label="Jours"></div>
+          <div class="tk-wk" id="tk-wk" aria-label="Semaine du 7 au 13 décembre"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- Vue MOIS : grille (bureau) ou agenda par jour (mobile), taches.js      -->
+      <!-- =================================================================== -->
+      <section class="tk-panel tk-month" data-panel="month" aria-label="Mois">
+        <div class="tk-mgrid" id="tk-mgrid" role="grid" aria-label="Décembre 2026"></div>
+        <div class="tk-mlist" id="tk-mlist"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- État VIDE (?state=empty) : icône, titre, une phrase, un bouton, un exemple -->
+      <!-- =================================================================== -->
+      <section class="tk-panel" data-panel="empty" aria-label="Aucune tâche">
+        <div class="empty">
+          <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-square-check-big"/></svg></span>
+          <h2 class="empty-title">Aucune tâche pour l'instant</h2>
+          <p class="empty-text">Notez ce qui est à faire, avec une date et une charge si vous voulez. L'assistant peut aussi les créer pour vous depuis la discussion.</p>
+          <div class="btn-group">
+            <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Nouvelle tâche</button>
+          </div>
+          <a class="tk-example" href="#chat"><svg class="i i-sm" aria-hidden="true"><use href="#i-message-square"/></svg><span>« Ajoute une tâche : repeindre la cuisine avant décembre, environ 2 jours »</span></a>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- CHARGEMENT (?state=loading) : squelettes à la forme de la vue        -->
+      <!-- =================================================================== -->
+      <section class="tk-panel tk-loading" data-panel="loading" aria-label="Chargement des tâches" aria-busy="true">
+        <div class="tk-skel-board">
+          <div class="tk-skel-col"><span class="skeleton line tk-w40"></span><span class="skeleton tk-skel-card"></span><span class="skeleton tk-skel-card"></span></div>
+          <div class="tk-skel-col"><span class="skeleton line tk-w46"></span><span class="skeleton tk-skel-card"></span><span class="skeleton tk-skel-card"></span><span class="skeleton tk-skel-card"></span></div>
+          <div class="tk-skel-col"><span class="skeleton line tk-w40"></span><span class="skeleton tk-skel-card"></span></div>
+          <div class="tk-skel-col"><span class="skeleton line tk-w46"></span><span class="skeleton tk-skel-card"></span></div>
+          <div class="tk-skel-col"><span class="skeleton line tk-w40"></span><span class="skeleton tk-skel-card"></span><span class="skeleton tk-skel-card"></span></div>
+        </div>
+        <div class="tk-skel-rows">
+          <span class="skeleton title"></span>
+          <div class="tk-skel-row"><span class="skeleton circle tk-skel-dot"></span><span class="grow"><span class="skeleton line tk-w70"></span><span class="skeleton line tk-w40"></span></span></div>
+          <div class="tk-skel-row"><span class="skeleton circle tk-skel-dot"></span><span class="grow"><span class="skeleton line tk-w60"></span><span class="skeleton line tk-w46"></span></span></div>
+          <div class="tk-skel-row"><span class="skeleton circle tk-skel-dot"></span><span class="grow"><span class="skeleton line tk-w70"></span><span class="skeleton line tk-w40"></span></span></div>
+          <div class="tk-skel-row"><span class="skeleton circle tk-skel-dot"></span><span class="grow"><span class="skeleton line tk-w60"></span><span class="skeleton line tk-w46"></span></span></div>
+        </div>
+        <p class="sr-only" role="status">Chargement des tâches…</p>
+      </section>
+    </div>
+  </main>
+
+  <!-- ============ Inspecteur : fiche tâche (remplace le dialogue #card-dialog sur bureau) ============ -->
+  <aside class="inspector tk-insp" aria-label="Fiche tâche CLI-14">
+    <div class="insp-head">
+      <span class="tk-insp-crumb"><span class="space-dot"></span>Clients<span aria-hidden="true">/</span><span class="tk-code">CLI-14</span></span>
+      <span class="tk-insp-tools">
+        <button class="btn btn-quiet btn-icon small" type="button" aria-haspopup="menu" aria-label="Actions : dupliquer, déplacer, mettre à la corbeille"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+        <button class="btn btn-quiet btn-icon small" type="button" data-inspector-toggle aria-label="Fermer la fiche"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </span>
+    </div>
+    <div class="insp-body">
+      <section class="insp-sec">
+        <label class="sr-only" for="tk-title">Titre</label>
+        <textarea class="tk-title-input" id="tk-title" rows="2">Envoyer le devis révisé à Maison Verdier</textarea>
+        <dl class="tk-props">
+          <dt><svg class="i i-sm" aria-hidden="true"><use href="#i-circle-dashed"/></svg>État</dt>
+          <dd><button class="tk-prop" type="button" aria-haspopup="menu"><span class="status status-running"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>En cours</span></button></dd>
+          <dt><svg class="i i-sm" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Priorité</dt>
+          <dd><button class="tk-prop" type="button" aria-haspopup="menu"><span class="badge badge-danger">P1</span>Critique</button></dd>
+          <dt><svg class="i i-sm" aria-hidden="true"><use href="#i-layers"/></svg>Espace</dt>
+          <dd><button class="tk-prop" type="button" aria-haspopup="menu"><span class="space-dot"></span>Clients</button></dd>
+          <dt><svg class="i i-sm" aria-hidden="true"><use href="#i-calendar"/></svg>Échéance</dt>
+          <dd><button class="tk-prop" type="button" aria-haspopup="dialog">Aujourd'hui, jeu. 10 déc.</button></dd>
+          <dt><svg class="i i-sm" aria-hidden="true"><use href="#i-calendar-days"/></svg>Début</dt>
+          <dd><button class="tk-prop is-empty" type="button" aria-haspopup="dialog">Ajouter</button></dd>
+          <dt><svg class="i i-sm" aria-hidden="true"><use href="#i-clock"/></svg>Horaire</dt>
+          <dd><button class="tk-prop" type="button" aria-haspopup="dialog">16:00 – 17:30</button></dd>
+          <dt><svg class="i i-sm" aria-hidden="true"><use href="#i-hourglass"/></svg>Charge</dt>
+          <dd><button class="tk-prop" type="button" aria-haspopup="dialog">1 h 30 passées sur 3 h</button></dd>
+          <dt><svg class="i i-sm" aria-hidden="true"><use href="#i-tag"/></svg>Étiquettes</dt>
+          <dd class="tk-prop-tags"><span class="tk-tag">#devis</span><span class="tk-tag">#verdier</span><button class="btn btn-quiet btn-icon small" type="button" aria-label="Ajouter une étiquette"><svg class="i i-sm" aria-hidden="true"><use href="#i-plus"/></svg></button></dd>
+        </dl>
+        <label class="switch between tk-cal-switch"><span>Afficher dans mon agenda</span><input type="checkbox" role="switch" checked></label>
+      </section>
+
+      <section class="insp-sec">
+        <div class="insp-sec-head"><h3>Description</h3><button class="btn btn-quiet small" type="button"><svg class="i i-sm" aria-hidden="true"><use href="#i-pencil"/></svg>Modifier</button></div>
+        <div class="tk-desc">
+          <p>Reprendre le devis du 2 décembre avec l'option « pose comprise » demandée par Claire Verdier, puis l'envoyer depuis le compte Martin Conseil.</p>
+          <ul class="tk-checklist" aria-label="Liste de vérification, 2 sur 4">
+            <li><label class="check"><input type="checkbox" checked>Mettre à jour les métrés</label></li>
+            <li><label class="check"><input type="checkbox" checked>Chiffrer l'option pose</label></li>
+            <li><label class="check"><input type="checkbox">Relire les conditions de paiement</label></li>
+            <li><label class="check"><input type="checkbox">Envoyer et joindre le PDF</label></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="insp-sec">
+        <div class="insp-sec-head"><h3>Liens entre tâches</h3><button class="btn btn-quiet btn-icon small" type="button" aria-label="Ajouter une tâche attendue"><svg class="i i-sm" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+        <p class="tk-dep-label">Attend</p>
+        <a class="row-link" href="#CLI-13"><svg class="i tk-st-done" aria-hidden="true"><use href="#i-circle-check-big"/></svg><span class="txt"><b>CLI-13 Chiffrer l'option pose</b><small>Terminé · mer. 9 déc.</small></span></a>
+        <p class="tk-dep-label">Bloque</p>
+        <a class="row-link" href="#CLI-15"><svg class="i tk-st-todo" aria-hidden="true"><use href="#i-circle-dashed"/></svg><span class="txt"><b>CLI-15 Préparer l'ordre du jour du rendez-vous Verdier</b><small>À faire · ven. 11 déc.</small></span></a>
+      </section>
+
+      <section class="insp-sec">
+        <details class="steps-card tk-details" open>
+          <summary><svg class="i" aria-hidden="true"><use href="#i-hourglass"/></svg><b>Temps passé</b><span class="grow">1 h 30</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+          <ol class="steps-list">
+            <li><span class="what">Reprise des métrés</span><span class="res">mer. 9 déc. · 1 h</span></li>
+            <li><span class="what">Mise en page du devis</span><span class="res">auj. · 30 min</span></li>
+          </ol>
+          <div class="tk-time-add"><input class="input" placeholder="1h30" aria-label="Durée"><input class="input grow" placeholder="Ce qui a été fait (facultatif)" aria-label="Note"><button class="btn small" type="button">Ajouter</button></div>
+        </details>
+        <details class="steps-card tk-details">
+          <summary><svg class="i" aria-hidden="true"><use href="#i-history"/></svg><b>Historique</b><span class="grow">6 changements · vous et l'assistant</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+        </details>
+        <a class="row-link tk-origin" href="#chat/clients"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg><span class="txt"><b>Créée depuis la discussion Clients</b><small>par l'assistant, mer. 9 déc. à 18:12</small></span><svg class="i i-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      </section>
+    </div>
+    <div class="tk-insp-foot">
+      <button class="btn btn-primary" type="button">Enregistrer</button>
+      <button class="btn" type="button">Annuler</button>
+      <span class="grow"></span>
+      <button class="btn btn-quiet btn-icon tk-danger" type="button" aria-label="Mettre à la corbeille" title="Mettre à la corbeille"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button>
+    </div>
+  </aside>
+
+  <!-- ============ Barre du bas (mobile) ============ -->
+  <nav class="tabbar" aria-label="Navigation">
+    <a class="tabbar-item" href="#chat"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg>Discussion</a>
+    <a class="tabbar-item" href="#board" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-square-check-big"/></svg>Tâches</a>
+    <a class="tabbar-item" href="#inbox"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="count strong" aria-label="3 éléments">3</span>À traiter</a>
+    <a class="tabbar-item" href="#library"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Fichiers</a>
+    <a class="tabbar-item" href="#more"><svg class="i" aria-hidden="true"><use href="#i-layout-grid"/></svg>Plus</a>
+  </nav>
+</div>
+<script src="../../socle/icons.js"></script>
+<script src="taches.js"></script>
+<script src="../../socle/demo.js"></script>
+</body>
+</html>

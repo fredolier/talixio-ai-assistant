@@ -3,6 +3,1141 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.89.1 (2026-12-09)
+
+Going back to the previous version without losing or hiding data, before 1.89.0 goes to main.
+
+- **Why:**
+  - *Back to the previous version* changes the code, not the data, and nothing kept the database as it was before an
+    update's code changed it.
+  - 1.89.0 gave the pii state 0 a new meaning (real text, masked as it is) and stores summaries and message meta
+    masked. Older code marks texts to redo with 0, and its switch-off restores a message's content but not its meta or
+    the summaries. After going back, then forward again (or upgrading while a redo pass was pending), such a text was
+    masked as real: its markers were kept as written for good, shown as `<PERSON_1>` instead of the name.
+- **What changed:**
+  - Before another version's code changes the database, a consistent copy goes to
+    `backups/talixio-before-update-<date>.db` in the data folder (the last two kept, private; none when the disk is
+    short, with a line in the log; not for a new database). `Store::copyBeforeUpdate`.
+  - With each schema update, a text still at pii 0 that holds a marker of a known value (a document, a message or its
+    meta, a summary) goes to 2, masked to redo: the pass restores it before masking it again. `Store::piiRedoLeftReal`.
+  - The test screenshots in `.ev-d6/` are no longer in the repository (a browser flow writes them on each run);
+    `.ev-*/` and `.logs*/` are ignored.
+- **Tests:** `tests/more/upgrade_safety.php` (a database written by another version: copied before the change, its
+  meta, summary and "to redo" rows redone, a real text with an unknown marker left real, no second copy, the real values
+  back after the pass; 7 of its 9 checks failed before).
+- **FAQ:** *Updating* / *Mettre à jour*: going back to the previous version and the data.
+
+## 1.89.0 (2026-12-07)
+
+Every open security item of the ROADMAP review (P1 to P3) and the privacy ones, except the masking of pictures and
+scanned pages (it needs OCR), done in six parts. The Europe lock now refuses unknown addresses by default, and the
+retention durations are settings.
+
+**Approvals and deletions (S1)**
+
+- **Why:**
+  - A saved script changed since you approved it, run from a Confidential space with the sandbox's internet (or after
+    reading content written by others), asked twice: once for the run, then again for its code, a second request that
+    held the web request while it waited and so could not be answered. A script saved after reading such content was
+    asked twice the same way.
+  - An approval did not always hold what it ran: `shell_run`'s request kept the first 3,000 characters of the command,
+    `script_save`'s only the script's name, and a changed script's run only its command. Two commands alike in their first
+    3,000 characters, or two codes saved under one name, gave one request, and approving it ran or saved both.
+  - An objective allowed to delete judged its paths as written: `rm -rf out/` with `out` a link in the project to a
+    folder outside it was "inside the project".
+- **What changed:**
+  - `script_run`, when the script changed since you approved it in "ask" mode, carries the script's code in its request
+    (the Confidential gate says *changed since you approved it: its code is in the details*). Approving it approves that
+    code and runs it, without a second request; a code changed before you answer is not run, and the run says so.
+    `script_save` approved after content written by others saves without a second request.
+  - The inline requests hold the whole command (`shell_run`) or code (`script_save`, a changed script's run); the
+    summary still shows the start and says *… more characters: see the details*.
+  - `agent-hook.sh` sends, with a Bash permission request, each word of the command and the path it reaches on the
+    machine, links and `..` followed (`talixio_paths`, `.` for the session's folder). An objective allows a deletion only
+    when every path is inside the project both as written and as it really is; a word the hook did not resolve, or an
+    event without those paths (a hook installed before), is a deletion it does not allow by itself (refused, or sent to
+    you with *Ask me*). Run the install command again on the machine.
+  - The FAQ (both languages): approvals in *Channels and notifications*, the objective's deletions in *Pilotage*.
+- **Tested:**
+  - A new test file, `tests/more/sec_s1.php`: an approved `script_run` (Confidential gate, and after content written by
+    others) and `script_save` run once with no new request; the code an approval was for, and not a newer one or one the
+    model sent; the whole command and code in the inline requests, two long commands two requests; the real
+    `agent-hook.sh` (a stand-in curl keeps what it posts) and the board on a project with links out of it: deletions
+    through them refused (`out/`, `out/keep.txt`, `abs/*`, `out/../outside/keep.txt`, `truncate` through the link),
+    deletions inside allowed, also from a subfolder and in a project opened through a link, and none allowed without
+    the paths. 14 of its checks failed before the change.
+  - `tests/more/assess_d.php` (G5): its permission requests now carry the paths, as the hook sends them on a machine
+    without links; what it checks is unchanged.
+  - Both suites pass.
+- **Not tried:** the hook on macOS (`readlink`, `sed -E` and `cd -P` are in its base system), and with a real Claude
+  Code.
+
+**What goes out (S2)**
+
+- **Why:** three leftovers of the ROADMAP on what goes out. With the Europe lock in enforce mode, a remote connector (an
+  MCP server set with an address) still went to a host nobody had allowed (left from 1.71.0). The transfer download
+  (`talixio transfer-pull`, command line) left no line in the journal: no app is wired to it there (left from 1.68.3).
+  The web browser started a new "page load" on every action, so a click that loads nothing new journaled its hosts
+  again (left from 1.68.3).
+- **What changed:**
+  - the Europe lock checks a remote connector's host like a model's or a search's: in observe it is noted (and listed on
+    the Privacy page under *Would be refused by the Europe lock*), in enforce it is refused unless allowed, in the lock's
+    usual words, and the journal counts it as blocked (`Privacy::lockChecks`, in `Privacy::outbound`). Its sign-in at
+    that host is checked too. Web pages the person asks for (`fetch_url`, the browser) and connectors learned from a
+    website stay outside the lock, as the owner asked; the FAQ *Staying in Europe* says which is which;
+  - the transfer download writes a line (`Transfer from <host>`, purpose *transfer*) into the journal of what stays on
+    the new server: the copy, or what was there when the download fails (`Transfer::journal`). It is kept for any
+    address, this machine's network included;
+  - the browser journals per real navigation: a document requested for the page's main frame (a page opened, a link
+    followed, a form sent, a script moving the page) starts a page load; a redirect stays in the same load and adds the
+    new host; a click or typing that loads no page adds nothing;
+  - the FAQ *Where my data goes* and *Staying in Europe* (both languages) say so; the Privacy page has a word for
+    *transfer*.
+- **Tested:** `tests/more/outbound_s2.php` (new, 16 checks), written first: 11 failed before the change (the connector
+  refused in enforce and its tool call, the journal's blocked line, the observe note, the browser's click without
+  navigation, the navigation and the redirect, the FAQ). The browser checks run real Chromium on a small site
+  (`tests/fakes/navsite.php`, `a.localhost` → `b.localhost`); the redirect check also failed when the redirect was
+  counted as a new load. `tests/run.php`'s transfer section checks the journal line after a real download (failed
+  before). Both suites pass.
+
+**Hygiene review (S3)**
+
+- **Why:** three leftovers of the security review: the silent `catch` blocks of app.js and the PHP `@` lines were never
+  reviewed (Q25); a build from a developer's checkout copied `.claude/` into the image (left from 1.69.2); with the
+  assistant's sandbox off, Chromium runs without its own sandbox (left from 1.70.0).
+- **Q25, reviewed one by one** (187 `@` in `src/*.php`, 138 silent catches in app.js). Kept: best-effort cleanups,
+  optional files and feature probes, reads that leave a view as it was. Fixed, as each hid a security-relevant failure:
+  - **The admin page:** an `admin.json` cut short or edited by hand read as no configuration at all: the allowed
+    addresses were gone, the page offered its first setup, and an empty setup code passed (`hash_equals('', '')`), so
+    anyone reaching the page could set a new password and authenticator. At the next start the file was replaced by a
+    new setup, losing the owner's password and addresses without a word. Now a missing file only starts the setup; a
+    broken one closes the page (503 « The admin settings do not read », the container log names the file) and is left
+    as it is at the start; an empty setup code never passes.
+  - **Signing out:** when the request failed, the sign-in screen showed while the session stayed open on the server (a
+    reload on a shared computer signed in again). The app now says « Not signed out: … » and stays.
+  - **The Europe lock's swap:** a swap of a non-European model that the server refused was dropped, and with none done
+    the toast said « selections already compliant ». It now says « Europe lock · not swapped: … » with the reason.
+  - **Settings files:** `JsonFile::update` read a file that is there but cannot be read (its owner or mode changed) as
+    empty, then wrote the one change over it, losing every other setting. It now refuses and logs it.
+  - **The trust state shared with Claude Code's tools:** when its file did not open, what the tools read was not counted
+    for the answer, in silence. It is now logged (WARN).
+  - **Disconnecting Google, Microsoft or Spotify:** a token file that could not be removed left the account connected
+    without telling the person; the disconnection now fails with « The account could not be disconnected: its keys
+    could not be removed from the server. » The transfer key after resealing and the Claude sign-in token's temporary
+    copy are now logged (WARN) when they stay on disk (`JsonFile::forget`).
+- **The image:** `.dockerignore` now leaves out `.claude/` (anywhere: the agents' worktrees and settings), `.ev-*`,
+  `.logs*` and every `.env*` a developer checkout may hold.
+- **Chromium's own sandbox, sandbox off:** looked at, not possible with the container's defaults. Reproduced here
+  (uid 65534, no-new-privileges, no capabilities, the default seccomp profile's namespace rules; `bwrap` gives the same
+  « No permissions to create new namespace » as the 1.70.0 Docker run): Chromium stops with « No usable sandbox! » with
+  every sandbox flag but `--no-sandbox`. Its namespace sandbox needs user namespaces (refused by the default seccomp
+  profile), its setuid helper needs privileges (refused by no-new-privileges), and it has no seccomp-only mode. The
+  fallback stays, as in 1.70.0; a comment in `Browser.php` says why. No new setting.
+- **Tested:**
+  - `tests/more/silent.php`, new, 8 checks; 7 failed before (an empty setup code got an authenticator secret on a
+    broken `admin.json`, `/api/me` answered « not configured », the start replaced the file, the trust file said
+    nothing, an unreadable settings file became `{"new":1}` (run as uid 65534), the disconnections said nothing); the
+    eighth checks a normal disconnection.
+  - `tests/browser/flows.mjs` › `silentCatches`, 2 checks, both failed before (the sign-in screen after a refused sign-out;
+    « already compliant » after a refused swap).
+  - `tests/more/dockerignore.php`: 1 new check (`.claude/`, `.ev-*`, `.logs*`, `.env*` files), failed before.
+  - FAQ, both languages: *Several people on one server* (the closed admin page), *Staying in Europe* (« not swapped »),
+    *Getting started* (« Not signed out »).
+- **Not tried:** a real Docker daemon for Chromium (its start got no verdict from the session's checks; the conditions
+  were reproduced with a seccomp filter instead), an AppArmor host; a test for the transfer key and the sign-in token
+  left on disk (only logged).
+
+**Masked personal data: known limits and what was stored real (P1)**
+
+- Privacy: a text that itself holds something written like a marker (`<PERSON_12>`) is now shown as written, in a
+  document, a note, a chat message and a memory file, instead of the real value of the marker it looks like. A text
+  known to be real is masked as is (its look-alikes escaped, never read as markers), and the screens' safety net leaves
+  the look-alikes a real text gave back. In a tool's result (Activity) it can still show the value: a result can quote
+  the masked library.
+- Privacy: a question made only of a masked name now cites the page that holds the name (the page is chosen in the real
+  text, not the masked one).
+- Privacy: the conversation's summaries and the details kept with a message (the documents and links it read) are now
+  stored masked like the messages, shown with the real values, and put back or masked again by the switch's background
+  pass. Memory files stay real on disk (you edit them) and are masked when sent.
+- Privacy: a value added to the masked data now marks the texts that hold it "to redo" apart from the texts never
+  masked, so the pass restores only those before masking again.
+
+**Stronger detection of personal data (P2)**
+
+- **Stronger detection of personal data (pseudonymisation phases 2 and 4, `docs/design/pseudonymisation.md` §11):**
+  - **First names to recognise** (Settings → Security): INSEE's *Fichier des prénoms* (every first name given in France
+    since 1900, Licence Ouverte) is an optional download the owner starts; it is never fetched by itself. It goes
+    through `Http` like any request to the outside (the Privacy journal lists it as a *dictionary download*; redirects
+    are followed by hand, each one checked; https only, 40 MB at most). The card shows the number of names, the
+    file's size and its SHA-256; **Remove** forgets the list. Names given fewer than 500 times and everyday words are
+    left out. With it, a listed first name and a surname ("Maëlys Durand") is a person, like the built-in list, and
+    the library is masked again in the background. `TALIXIO_PII_FIRSTNAMES_URL` points to a new edition when INSEE
+    moves the file. New `PiiDict`, table `pii_dict`.
+  - **Merge two values** (Privacy → Masked data): **Merge…** on a row, then **Same as this one** on the other. The
+    first value's forms become forms of the second (its type and its choice for the models); in one transaction
+    every stored document, message and activity-log entry that held the first marker gets the new one, and their
+    search entries are rebuilt, so they read as before and the model sees one person. `POST /api/pii/{id}/merge`.
+  - **Local detection model** (Settings → Security → Masked personal data, `TALIXIO_PII_MODEL`, off by default): an
+    Ollama model the owner names reads each library document once in the worker's pass, after the masking pass, and
+    finds the names of persons and companies the rules missed (source *local model* in the table; then matched
+    everywhere by its forms). Storage time only, never when a text is sent. The call goes through `App::provider()`,
+    so through `ShieldedProvider` (local: real values, nothing leaves) and `Http`; an Ollama address that is not on
+    this server or its network is refused. 6,000 characters a call, 8 calls a document at most; a failure waits 30
+    minutes. New `PiiModel`, column `files.pii_deep`.
+- **Left:** SIRENE and GLEIF company registers (tens of millions and millions of rows: too big for a local index),
+  PII Shield's GLiNER engine (needs Python), the detection model reading chat messages (ROADMAP, "Left from P2").
+- **Tests:** `tests/more/pii_strong.php` (a small fixture list, the download stopped at `Http::check`, the merge over
+  files, messages and the activity log, a fake detection model through the provider path, a remote Ollama refused).
+
+**The owner's decisions (D)**
+
+- **The owner's decisions (2026-12-07):**
+  - **The Europe lock refuses unknown addresses by default.** `TALIXIO_EU_LOCK_MODE` now defaults to `enforce` (Config,
+    Settings, the fleet's container settings, the admin page); `observe` stays available, and any other value counts as
+    `enforce`. It only matters with the lock on (`TALIXIO_SOVEREIGN_ONLY=1`), and only for a model, search,
+    transcription, search by meaning, forecast or decision address: the European providers, your SearXNG, this server and
+    its network, and the addresses you list still pass; updates, notifications, mail, calendars, connectors and the web
+    pages you ask for are not concerned.
+    - So that your own configured server is not refused by surprise, the Europe card in Settings (*Still outside
+      Europe*) now lists the addresses your settings use that the lock does not know (the model's OpenAI-compatible
+      address, the voice and embedding accounts, the forecast and decision services), with a link to the Privacy page
+      and its **Allow this host** (`Privacy::euConfigured`).
+    - An install that already saved `observe` keeps it.
+  - **Retention durations are settings.** Settings → Budget, under *Advanced settings*, beside *Keep the log of the
+    assistant's actions*, has one duration per kind of record, in days (0 = keep everything):
+    - messages between agents (`TALIXIO_AGENT_MESSAGES_DAYS`, 30);
+    - questions from other assistants (`TALIXIO_FED_QUESTIONS_DAYS`, 90);
+    - what other assistants sent (`TALIXIO_FED_INBOX_DAYS`, 180);
+    - observations, decision journals and role runs (`TALIXIO_MIND_DAYS`, 365);
+    - each cost line before costs are added up per day (`TALIXIO_USAGE_DETAIL_DAYS`, 90).
+    The defaults are the durations used so far. `Store::prune` reads them (`Store::KEEP_DAYS`, `Config::$keepDays`).
+  - **A file attached to a chat message stays outside content** (the guard treats what follows as having read content
+    written by others), unlike a document you upload to the Library. The FAQ says so (*Confidentiality levels*).
+- **Tests:** a fresh config, the fleet and the admin page default to enforce; an unknown mode is enforce and observe can
+  still be chosen; the Settings card lists the configured addresses the lock does not know, drops an allowed one, and
+  lists none with the lock off; non-default durations prune accordingly, 0 keeps everything, a family left out keeps its
+  default, the settings reach the config and the daily clean-up.
+
+**Joined after the merge**
+
+- Merging two values (P2) also rewrites the markers in conversation summaries and message meta, now stored masked
+  (P1), and rebuilds the summaries' search entries; the first-names download marks the documents "masked, to redo"
+  (P1's value 2) instead of 0, which now means real text.
+
+## 1.88.2 (2026-12-07)
+
+The stylesheet's cleanup after the redesign (step C1, beside C2's markup and icons): one set of colour names, and the
+old base rules the sections override taken out. Nothing is meant to look different.
+
+- **What changed:**
+  - **One set of colour names:** until now the older names (`--bg`, `--surface`, `--sunk`, `--ink`, `--muted`, `--line`,
+    `--accent`, `--accent-ink`, `--accent-soft`, `--warn`, `--danger`, `--sans`, `--serif`, `--mono`) were fed from
+    shadcn's, and shadcn's own `--muted` and `--accent` had to be called `--sc-muted` and `--sc-accent`. Every rule now
+    reads shadcn's names: `--background`, `--card`, `--muted` (the calm surface, was `--sunk`/`--sc-muted`),
+    `--foreground`, `--muted-foreground` (secondary text, was `--muted`), `--border`, `--brand` (the app's colour, was
+    `--accent`), `--brand-foreground`, `--brand-soft`, `--warning`, `--destructive`, `--font-sans`, `--font-mono`,
+    `--accent` (the hover grey, was `--sc-accent`). The feeding declarations left `:root`; light, dark and the space
+    tint blocks needed no change (they already set the new names). The map was applied in one pass, so `--muted` →
+    `--muted-foreground` and `--sc-muted` → `--muted` do not chain. `app.js` follows (the space dots' inline
+    `var(--muted)` and `var(--accent)`, the theme colour read from `--bg`), as do four browser checks that probed
+    `--sc-muted`/`--sc-accent`.
+  - **Two names nothing defined:** `.dir-hint q` read `--fg` (so it fell back to the hint's colour); the rule went, the
+    quote takes the plain `q` colour. The green dots of Pilotage's states and of the knowledge hub read `--ok` with a
+    fixed green behind it; they read `--success` now, which has a dark value.
+  - **Dead CSS:** 173 rules before the first section that a section fully overrides went (old `.btn-primary`, `.rail a`,
+    the old library toolbar and rows, the old settings nav, board head and cards, Pilotage tabs, …), and 6 section rules
+    that hid `X[hidden]` again under the global `[hidden]{display:none!important}`, plus the orphaned comments.
+    `app.css`: 4179 lines and 401,890 bytes before, 4022 lines and 393,520 bytes after (the longer names take back
+    about 3 KB of what the prune saves).
+- **How the prune was chosen:** a script loaded every captured state (below) and, for each style rule of `app.css`
+  that matched something there, emptied it and compared the computed style (custom properties and the rule's
+  pseudo-element included) of everything it matched, then put it back. A rule before the first section, outside any
+  at-rule, matched in at least one state and changing nothing in all of them was removed, except the seven whose effect
+  the states cannot show (a transition or an animation, under reduced motion; `:focus`, `:active` and a WebKit
+  pseudo-element), which stay.
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_next.php`: no older name is defined or read in `app.css`, `app.js` or `app.html`; `--muted` and
+    `--accent` are never a text colour (they are surfaces now); every token `app.css` reads is defined (in `app.css`, or
+    set by `app.js`), which found `--fg` and `--ok`; no rule hides `X[hidden]` again. The socle comparison reads our
+    `--muted` and `--accent` directly (the alias is gone), and the check that the older names followed the new ones,
+    which no longer has anything to check, is replaced by the first of these.
+  - The computed style of every element in 865 states was compared between 1.88.0 and this version: 17 views at 1440,
+    1024 and 390 px in light and dark; at 1440 and 390, each element a `:hover` rule of 1.88.0 names, hovered, with its
+    neighbourhood; the account, New, space, assistant and More menus, the palette, the space and capture dialogs, the
+    task editor (as it opens, with a field focused and typed in, with its sections open), the move sheet, the board's
+    trash, the reader and its menu, the library's folder menu, Pilotage's settings menu; a drag in progress on the
+    board; the sign-in screen; a space tint on four views (about 1.2 million element-states). Two runs of 1.88.0 differ
+    in 92 of them (Milkdown's random ids, the width of a time in the task history, one late layout on Tasks at 1024);
+    in the first half of the run after the prune, the only other difference was the account menu's Sign out item,
+    which had lost its red: two rules each gave it, and each alone looked dead. The general one
+    (`.space-item.danger,.menu-item.danger`) is back. The full run after that fix was not finished at delivery. The same comparison between 1.87.0 and 1.88.0 found no
+    difference in the states D15b had not measured (hover, the task editor's fields, drag): only the inline pictures
+    D15b removed, the Interface field, a toast and a history time.
+  - `php tests/run.php` and `node tests/browser/run.mjs`: all passed.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*, Left from C1): base rules no captured state matches;
+  the seven kept for motion and focus; section rules that repeat each other; the separate documents (`admin.css`, the
+  apps' kit, the preview and share pages) keep their own older names.
+
+## 1.88.1 (2026-12-06)
+
+Redesign cleanup C2: the markup's last hand-drawn pictures, and the leftovers of the D14 audit and D15. Nothing moves
+on screen but what the audit asked for; every page keeps its look.
+
+- **What changed:**
+  - **Pictures:** `app.html` draws none any more (8 inline `<svg>` before: the assistant and space chevrons, the
+    sidebar's fold button, the account chevron, sign-out, the privacy badge's shield, the task editor's close button);
+    `app.js` draws none of its own beyond the logo marks and Pilotage's two charts (31 before: the schedule, job and
+    approval-result marks of the chat, the copy, retry and edit actions, the level and trace pills, the spinners, the
+    board's badges, the folder mark, the account menu's icons). All come from the sprite through `icon()`;
+    `panel-left-close`, `cloud`, `server`, `timer` and `calendar` were added to `web/vendor-src/lucide/build-icons.mjs`
+    and `icons.js` regenerated (117 icons; the generator first reproduced the old file byte for byte). The privacy
+    badges take the chat bar's `shield-check`, the level cards and notes the plain `shield`. `CITE_SVG` is written out
+    (`icon('file-text')`'s markup) because `tests/run.php` runs that line on its own, without `icon()`.
+  - **Sizes and colours:** where the generic `svg.i` rule would now win over a drawing's old size, the section sets it
+    back with four tokens (`--icon-inline` 13 px for the trace pills and keys, `--icon-note` 15 px, `--icon-md` 18 px
+    for the fold button, trash rows and share notes, `--icon-card` 22 px for the level cards); the search spinner keeps
+    its accent (the sprite colours with `color`, the old drawing with `stroke`).
+  - **The palette** lists Background work under its page's name (« Travaux »); typing « missions » still finds it.
+  - **Headings:** each page has one `h1`, out of sight, first in `main`, that reads the name the a11y pass gives
+    `main` and follows it. The visible titles keep their `h2` (13 rules style them through it).
+  - **The reader:** its darkened backdrop is a shadow, which no click lands on. A clear layer under the box now takes
+    the click, shuts the reader as Escape does (the focus goes back to the file) and stops it there: the page behind
+    gets nothing.
+  - **Settings' section tabs** are 44 px high on a phone (40 before).
+  - **200 % zoom** (640 × 430, a laptop at 1280 × 860): with an approval docked, the approvals take a fifth of the
+    window (`--approvals-short`, under `@media (max-height:500px)`) and scroll; the thread went from 24 to 117 px high.
+  - **The Usage chart:** its five dates (one a week, Today last) each sit in their own run of days, up to halfway to
+    the next date and five days at least for Today, cut with an ellipsis if need be and the whole date as tooltip
+    (`xAxis()`). They used to be centred in a one-day column and ran out of it on both sides (past the plot's left
+    edge on a phone). The first now starts at the chart's left edge, the fourth sits half a day left of its bar, the
+    others are where they were.
+  - The CSS is one section at the end of `app.css`, `/* === section: cleanup (C2) === */`, tokens only (its own five);
+    no other section changed. `app.css`: 4179 lines and 401,890 bytes before, 4199 and 403,476 after.
+  - FAQ, both languages: *The interface* (*L'interface*): the palette's name, a click on the darkened page, the main
+    heading, Settings' tabs, the chat at 200 % zoom and the chart's dates.
+- **Tested** (each new check failed on 1.88.0 and passes now):
+  - `tests/browser/a11y.mjs`, `cleanupC2`: one `h1` per page in `main`, named like `main` and out of sight (15 pages,
+    1440 and 390 px; none before); Settings' tabs at 44 px on a phone (40 before); the Usage chart's dates inside their
+    column or cut with their tooltip, inside the plot and not over each other, in English and French at 1440, 768, 640
+    and 390 px (every date ran out before); a click beside the open reader shuts it, the page's own click handler
+    not called, the focus back on the file (the reader stayed open and the page got the click before); at 640 × 430
+    with an approval, the thread at least 100 px and every button of the approvals reachable by scrolling them (24 px
+    before); no picture of its own in any page, the account menu or the task editor (8 before), and the converted
+    icons at their old sizes (16, 18, 15, 16 px).
+  - The audit's spill check no longer lets words run into an empty neighbour (« a chart's axis »): it caught the old
+    chart's four dates on Usage at every width.
+  - `tests/browser/palette.mjs`: the jobs option reads as its page's tab, from « background » and from « missions »
+    (it read « Missions » before), at 1440 and 390 px.
+  - `tests/more/ui_cleanup.php`: the section's discipline (tokens only, its own tokens, braces, breakpoints), its
+    rules, no `<svg>` in `app.html`, none drawn by `app.js` beyond the logo and the charts, the script's two blocks
+    (the icons before `shellNext()`, the backdrop and the heading after `a11yNext()`), the palette's entry, and the new
+    icons in the sprite (14 of its checks failed on 1.88.0).
+  - Every picture of 29 states (the chat with each kind of message, Tasks and its list and calendar, the task editor
+    with a warning, Files with a level crumb, the trash, the account menu, the space editor, the share note, the folded
+    sidebar, at 1440 and 390 px) was measured on 1.88.0 and on this version: same boxes and colours but the spinners'
+    turn (animation), the search spinner's colour now set by `color` (the accent it drew with), and the hidden
+    sign-out button's icon (16 px wide instead of 11); the drawings are Lucide's (2 px stroke, not the hand-drawn
+    1.8). Screenshots side by side were compared by eye.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*, Left from C2): the visible titles as the `h1` (with the
+  page headers); « Aujourd'hui » cut on a phone; the approvals still docked (D5's); Lucide's 2 px stroke and the
+  sidebar's icons in the account menu, kept on purpose.
+
+## 1.88.0 (2026-12-06)
+
+One interface (redesign step D15b, the removal of `tech-components.md` §5). Classic, the flag and the `ui-next` class
+are gone; what 1.87.0 showed by default is now all there is.
+
+- **What changed:**
+  - **The flag:** `app.js` no longer reads `?ui=` nor sets a class on `<html>`; it always loads `icons.js` and `ui.js`.
+    An old link with `?ui=next` or `?ui=old` opens as usual (the part is taken out of the address, the rest kept), and
+    the choice a browser kept for this instance (`talixio.ui`) is cleared at its next visit. Nobody is told anything.
+  - **Settings › Essentials › Appearance:** the Interface field is gone (and Classic's copy of it), as is 1.87.0's
+    one-time notice with **Back to Classic**. The technical-details switch stays.
+  - **The script:** every `if (uiMode() === 'next')` kept its new side and lost its old one (the old mail rows and
+    person card, the old settings and memory menus and chips, the old toast and send button, the old Apps cards and
+    sign-in mark); each page's setup (`shellNext()` … `a11yNext()`) runs at start. The sidebar's, the composer's and
+    the chat bar's inline pictures that the sprite replaced are out of `app.html`.
+  - **The style sheet:** `.ui-next X` became `X` (`:where(.ui-next) X` too); the `:root.ui-next` blocks merged into
+    `:root` and the dark ones into the dark block, so there is one type scale (the socle's seven steps); each step's
+    section reads `/* === section: … (Dn) === */`. Where a rule needed the class's weight to beat a page's own rule
+    (the fields' 3:1 border and focus, the check box, radio and switch, the focus ring over the old `input:focus`, the
+    library page beside an open reader) it is written `:root X`, the same weight; the sidebar's dark active entry is
+    `:where(:root)[data-theme=dark]`, so the phone's tab bar still wins. A first batch
+    of old rules whose classes nothing names any more went (`.mail-main`, `.mail-acts`, `.app-icon`, `.app-pending`,
+    `.orch-steps`, `.prole-grid`, `.prole-card`, `.pl-t`, `.pl-chip`, `.sheet-grip`). `app.css`: 4222 lines and
+    426,033 bytes before, 4179 lines and 401,890 bytes after.
+  - **Words:** the five unused keys left `fr.js` (« Interface », « New (default) », « Classic », « The new interface is
+    now the default. », « Back to Classic »).
+  - FAQ, both languages: *The interface* (*L'interface*) says the interface is the only one since 1.88.0, that an old
+    choice or an old link opens as usual; nothing about a preview, a flag or Classic is left.
+  - `docs/design/screens-1.69.0`: the six pictures redrawn in the current interface (same names and sizes; the chat
+    answers are the echo provider's).
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/browser/design.mjs` (`uiOne`): a fresh browser gets the one interface (no class, no `uiMode`, icons and
+    `ui.js`, Geist), the sign-in screen included, nothing stored and nothing said; a browser that had kept `old` or
+    `next` gets it too, its choice cleared; `?ui=old` and `?ui=next` are taken out of the address, nothing stored.
+  - `tests/more/ui_next.php` and the per-step checks (`ui_components`, `ui_shell`, `ui_palette`, `ui_chat`,
+    `ui_tasks`, `ui_files`, `ui_apps`, `ui_mail`, `ui_assistant`, `ui_automations`, `ui_inbox`, `ui_pilotage`,
+    `ui_a11y`) and `assess_f.php`: what they guarded under the class they now guard without it (each section's
+    scoping, tokens, sizes and rules, read on the new headers), plus: no selector names `ui-next`, no `uiMode(` is
+    left, each setup runs once at start, one type scale defined once in `:root`.
+  - The computed style of every element of every view (17 pages, 1440, 1024 and 390 px, light and dark, plus the
+    account menu and the palette open: 115 states, about 490,000 elements) was compared between 1.87.0 under its
+    default and this version: every element is identical but the ones meant to go (the Interface field, the hidden
+    inline pictures). The first pass found the fields' borders, the check boxes and the phone's dark tab bar changed
+    (the class's weight lost); they were fixed as above before the comparison came out clean. The browser suite then
+    found two more in states the comparison did not open (a check box reached with Tab had no ring; the library list
+    shrank beside an open reader at 1440 px): fixed the same way. Two checks that leaned on what the removed Classic
+    checks had done before them now set their own start: `design.mjs`'s server check loads the page afresh, and
+    `chat.mjs` reads the composer's ring once its colour transition is over.
+  - Removed with the interface they described: `tests/browser/{a11y,apps,assistant,automations,chat,files,inbox,
+    mail,pilotage,tasks}-old.json`, `rail-old.json` (the old rail) and `old-ui-styles.json` (the old components),
+    and the checks that compared against them. `TALIXIO_TEST_UI` is gone from the runner.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*, Left from D15): the older colour names that still feed
+  the new ones; the old base rules the sections fully override (a prune needs a style comparison per view); a few
+  inline pictures still in the markup.
+
+## 1.87.0 (2026-12-06)
+
+The new interface becomes the default (redesign step D15a, the switch of `tech-components.md` §5). Classic stays for
+this version, on a single browser, before it goes in the next one.
+
+- **What changed:**
+  - **The default:** a browser that never chose opens in the new interface, the sign-in screen included (the class is
+    set at the top of `app.js`, before the page shows). The installed app follows: `web/sw.template.js` already caches
+    `ui.js`, `icons.js` and Geist. The admin page has no flag of its own (`admin.css` was never part of the redesign):
+    nothing to switch there.
+  - **The stored choice:** `?ui=old` and Settings › Appearance › Interface › Classic store `old`, kept on every visit;
+    `?ui=next` stores `next`. Before 1.87.0 Classic was stored as nothing (`?ui=old` removed the key), exactly as a
+    browser that never chose: the two cannot be told apart. Such a browser opens in the new interface and stores `next`;
+    if it had used this instance before (another of its keys is there: theme, draft, language…) it is told once, after
+    sign-in, « The new interface is now the default. » with **Back to Classic**. A fresh browser is told nothing.
+  - **Classic's way back** (D14's leftover): Classic's Appearance card has the same Interface field; choosing *New*
+    reloads the same page in the new interface. Nobody needs to type `?ui=next`.
+  - **Words:** « New (preview) » became « New (default) » (« Nouvelle (par défaut) »); two new strings, « The new
+    interface is now the default. » and « Back to Classic ». The unused « New (preview) » key left `fr.js`.
+  - FAQ, both languages: *New interface preview* became *The interface* (*L'interface*): the new interface is the
+    default, how to go back to Classic for now and how to come back, what happens to a browser that chose Classic
+    before; the « (preview) » of every section and the « pages keep their layout » line are gone.
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/browser/design.mjs` (`uiDefault`): in their own browsers, a fresh one opens in the new interface, the sign-in
+    screen included, and is told nothing; one that stored `old` keeps Classic, sign-in screen included, and after a
+    reload; `?ui=old` stores `old` and a later visit without `?ui=` stays in Classic; one used before (a stored theme)
+    with nothing stored opens in the new interface, is told once with Back to Classic, and not after a reload. The
+    stored-`old` check passed before too (Classic was the default then); the `?ui=old` one is its fail-first form.
+  - `tests/browser/assistant.mjs`: Classic's Appearance offers the Interface field on Classic, and choosing New reloads
+    the same page in the new interface. `tests/browser/a11y.mjs`: the keyboard journey comes back from Classic with
+    that field (it used the address).
+  - The runner: `TALIXIO_TEST_UI` keeps `old` and `next`, `next` is the default; `old` stores Classic before smoke and
+    runs smoke, design's measures and the flows in it. Every `*-old.json` check asks for `?ui=old` itself (the rail's,
+    in `shell.mjs`, used to rely on the default); design's old-components check asks for it too. Both runs pass.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): D15b removes Classic, the flag and the `ui-next` class.
+
+## 1.86.0 (2026-12-06)
+
+The accessibility and responsive pass over the whole new interface, behind the flag (redesign step D14). Open the app
+with `?ui=next` to see it; without the flag nothing changes.
+
+- **What changed:**
+  - **The audit:** every view of `VIEWS` (To handle included) at 1440, 1280, 1024, 768 and 390 px in light and dark;
+    the palette, New, account, space and More menus, the card editor, the move sheet, the reader and Pilotage's
+    settings menu at 1440, 1024 and 390; reduced motion; 200 % zoom (640 × 430). The checks are written in Playwright
+    (no axe-core): nothing wider than the window, no text spilling out of its box or squeezed to a word a line, text at
+    4.5:1 (3:1 when large), field edges at 3:1, a name on every control, 40 px targets on a phone, one named `main`,
+    `aria-current` on the navigation, a ring at every Tab stop, Escape and the focus going back.
+  - **A skip link:** « Skip to content » is the first Tab stop of every page; Enter puts the focus on the page.
+  - **Where you are:** `main` is named after the page (« Tasks », « Pilotage »…) and the navigation's current entry has
+    `aria-current="page"`, both kept by `route()` (wrapped, not rewritten). On a phone, More is lit when the page lives
+    in it.
+  - **The reader** (Files) takes the focus when it opens, keeps Tab inside it and gives the focus back to the file when
+    it closes.
+  - **The sign-in** puts the focus in its password field: its `autofocus` fired while the page was still hidden.
+  - **Contrast:** the search fields of Settings, Memory, Background work, the card editor's dependency search and the
+    watch card's fields had a 1.27:1 edge (an old id rule kept `--line`): they take `--input`, the ring still showing
+    on focus. Privacy's « stays on your server » chips (3.84:1) are outlined on the card instead of tinted, and its
+    chosen letter (1.86:1 in dark) is the primary button's colours. The palette's field shows a ring (D4's leftover).
+  - **Targets on a phone:** the buttons, fields and selects of Notifications, Memory, Privacy, Usage and Settings, the
+    theme's colour swatches, the privacy letters and switch, the composer's field and the board's view switch are 44 px.
+  - **People** at 768 and 1024 px: the description beside the search no longer shrinks to a word a line.
+  - **Reduced motion:** nothing in the new interface moves (transitions and animations off).
+  - **Names:** Privacy's never-mask list is named.
+  - All of it in one section at the end of `app.css` (`ui-next: a11y pass (D14)`), every rule under `.ui-next`, sizes
+    from the tokens; one token, `--a11y-line-min`. The script is `a11yNext()` in `app.js`, run under the flag only after
+    the pages' own; it adds attributes and listeners, every id, `data-*` attribute and class is kept. One string,
+    « Skip to content » (« Aller au contenu »). No icon added. `app.html` is unchanged.
+  - FAQ, both languages: *The new interface, in preview* gains *Keyboard, screen readers and small screens*, and its
+    menu, phone bar and Appearance lines now say what is built (To handle in the bar, Notifications in More, the way
+    back from Classic; the French page names the pages as the app does).
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_a11y.php` (new): the section is there once, after D10's, its braces closed; every selector in it
+    needs `.ui-next`; font sizes, radii, gaps, paddings and margins from the tokens, no length over 2 px, no rem, no
+    duration and no colour literal outside its token block; its one token is its own; the 760 px and reduced-motion
+    blocks; the skip link, the focus of `main` and the reader, the search fields' edge, the palette's ring, Privacy's
+    chips and letter, the phone targets; `app.html` unchanged; `a11yNext()` only under the flag, after `pilotNext()`,
+    wrapping `route()`, `showLogin()` and `loadPii()`; its strings in French; `a11y` in the browser suites before the
+    flows, the palette last.
+  - `tests/browser/a11y.mjs` (new): without the flag, the computed styles of the elements D14 touches (rail, main, the
+    composer, Notifications' button, Privacy's chips, letters and list, Settings' fields, People's description) in
+    light and dark equal those captured before the change (`a11y-old.json`), and there is no skip link, no
+    `aria-current` on the rail, no name on `main`; under the flag, the audit above on every view, width and theme, the
+    keyboard at 1440 and 390, the dialogs and menus, the reader keeping Tab, reduced motion and 200 % zoom; then one
+    journey with the keyboard: sign in, the palette's New message, send, Tasks, New task and Enter, Files, Tab to the
+    folder and the file, Enter to read and Escape back to the file, To handle, Pilotage, Settings › Essentials, the
+    Appearance tab and the Interface field to Classic, and back with `?ui=next`.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): headings stay `h2` (main is named), a click behind the
+  reader's dark page, Classic's way back, the chat at 200 % with an approval docked, chart axis labels, the compact
+  quick add's and the palette's fields without an edge of their own, the palette's « Missions » name, Settings' 40 px
+  section tabs on a phone.
+
+## 1.85.0 (2026-12-06)
+
+The new interface's Pilotage, the director's cockpit, behind the flag (redesign step D10,
+`docs/design/redesign/maquettes/pages/automatiser/pilotage.html`). Open the app with `?ui=next` to see it; without the
+flag nothing changes.
+
+- **What changed:**
+  - **One bar:** the title and the tabs side by side, the tabs underlined in the mockup's order: Agents, Worksites
+    (« Missions » in French: the app's vocabulary of audit 8.5, not the mockup's « Chantiers »), Roles, Knowledge base (« Knowledge » on a phone, where the tabs take a second
+    row of 44 px targets). `pilotNext()` in `app.js` reorders them under the flag; the old order, the tabs'
+    loaders, `localStorage.pilotTab` and the roles API are unchanged, and `docs/design/pilotage.md`'s divergences stand.
+  - **Agents:** the toolbar keeps New session, Objectives and Connect a machine (with Lucide icons); Autonomy, What I
+    know, Notify me and Permissions move into one settings menu behind a sliders button (`#ab-set-btn`,
+    `#ab-set-menu`, `aria-expanded`; Escape and a click outside shut it and the focus goes back to the button). The
+    board is one card: the sessions' list (340 px, 300 px under 1280 px) on the calm surface with the columns' icons
+    (`hand`, `loader-circle`, `circle-dashed`), and the open session beside it; on a phone the session still covers
+    the screen.
+  - **Worksites:** each directive is a card, P1 to P3 as square badges, a flexible progress bar, its workers as rows
+    under a rule with their status in the status colours; the fold arrow is kept.
+  - **Roles:** the specialization cards two by two, each role a full-width row; the selected one on `--brand-soft`; its
+    detail sits beside the cards from 1280 px (sticky), under them before.
+  - **Knowledge base:** one card with three stat tiles.
+  - All of it in one section at the end of `app.css` (`ui-next: pilotage (D10)`), every rule under `.ui-next` and in
+    `#view-pilotage`, sizes from the tokens; the section's own tokens are `--pl-list-w`, `--pl-list-w-md`,
+    `--pl-role-w`, `--pl-menu-w`, `--pl-prio`, `--pl-prog-w` and `--pl-row-h`. No icon was added. Every id, `data-*`
+    attribute and hook class is kept. Automations and Jobs (D11) are not styled.
+  - FAQ, both languages: *The new interface, in preview* gains *Pilotage*.
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_pilotage.php` (new): the section is there once, after D3's, its braces closed; every selector needs
+    `.ui-next` and `#view-pilotage`, none touches Automations or Jobs; font sizes, radii, gaps and spacing from the
+    scale, no colour, length over 2 px, rem or duration; its tokens are its own `--pl-*`; the 760 / 1279 px breakpoints,
+    the list | session grid, the role detail beside the map and the selected role in `--brand-soft`; every Pilotage id
+    once in `app.html`, the old markup (tab order, « Worksites », the toolbar's seven controls) and the tabs, loaders
+    and roles API unchanged; `pilotNext()` only under the flag, with the mockup's order, the work sites' name left as it is, the settings menu,
+    Escape and `aria-expanded`; every icon it asks for in `icons.js`.
+  - `tests/browser/pilotage.mjs` (new), on a seeded directive, two sessions and a role: without the flag, 33 computed
+    styles of every tab, an opened session and the Autonomy pane in light and dark at 1280 and 390 px equal those
+    captured before the change (`pilotage-old.json`), the old tab order and the toolbar intact; under the flag at 1440,
+    1024 and 390 px: the tabs' order, names and height, nothing wider than the screen, a contrast of at least 4.5:1 in
+    light and dark, phone targets of at least 40 px, the tabs' row whole under a panel taller than the window, the focus ring on a tab and on the settings button; the menu holds
+    the four controls, stays in the window, shuts on Escape (focus back) and on a click outside, opens Autonomy; the
+    session opens beside the list (over it on a phone) and a reply reaches the thread; a work site's workers fold and
+    unfold; a role's detail sits beside the cards at 1280 px and more, the selected role lit; at 1440 Notify me changed
+    from the menu is saved.
+  - `tests/browser/flows.mjs`: the Pilotage flows open the settings menu first under the flag and shut it after a choice (`abSet()`, `abShut()`), and pass in
+    both interfaces.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): the « À traiter » badge (D6), « Parler au pilote »,
+  amounts in €, status icons on the cards and the « À vous » block, the role detail's metric tiles, the workers' table
+  and the card footer.
+- **Merged with the other steps of the wave:** the periodic checks are Automations' now (D11, ux-architecture §5
+  row 10), so the Assistant space's Usage page (D9) no longer lists them in its navigation; its browser test checks
+  they are under Automations and not under Usage.
+
+## 1.84.0 (2026-12-06)
+
+The new interface's « To handle » page, behind the flag (redesign step D6, `docs/design/redesign/ux-architecture.md`
+§3.2–3.5). Open the app with `?ui=next` to see it; without the flag nothing changes.
+
+- **What changed:**
+  - **A new page, « To handle »** (`#inbox`), first in the sidebar and the phone bar's third tab: what waits for you in
+    every space, in one list. The approvals the assistant asks for, the agents' questions (a session asking for a
+    permission, or ended on a question), the mail sorted « to answer » or « to do », and the unread notifications.
+  - **Tabs by kind** (Everything, Approvals, Agent questions, Mail, Notifications), each with its count; the arrow keys,
+    Home and End move between them.
+  - **Each row** has its kind's icon, the title (a link over the whole row that opens the source: the chat, the session
+    in Pilotage, the Mail view, the notification's link), a muted line (the request, the command and whether it is
+    read-only, the agent's last words, the sender and snippet), its status and time, and the source's own actions:
+    Approve / Reject / Always allow; Allow / Deny, or Reply in Pilotage; Done / → Task / Prepare a reply; Mark as read.
+    Each goes through the route the source page calls; nothing is new on the server.
+  - **One badge** on the entry, the sum of the four counts; the notifications' badge folds into it. On a screen,
+    Notifications stays in the sidebar under To handle; on a phone it moves into More.
+  - **The socle's empty state** when nothing waits, and links to Notifications, Mail and Pilotage at the foot, with
+    Mark all read.
+  - **On a phone** (760 px and less): the tabs scroll sideways, each row's actions go below it with the primary first
+    and across, and every button, link and fold is 44 px.
+  - The page is built by `inboxNext()` in `app.js` under the flag only (no markup in `app.html`); « To handle » is in
+    the palette. All of its style is in one section at the end of `app.css` (`ui-next: inbox (D6)`), every rule under
+    `.ui-next` and inside the page or its rail entry, sizes from the tokens; `--inbox-w` and `--ix-tile` are defined
+    there. The Notifications and Mail views are unchanged.
+  - FAQ, both languages: *The new interface, in preview* gains *To handle*.
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_inbox.php` (new): the section is there once, after D3's, its braces closed; every selector in it
+    needs `.ui-next` and stays in `#view-inbox` or `#nav-inbox`, and none touches Mail or Notifications; font sizes,
+    radii and gaps from the tokens, no length over 2 px, no rem, no duration and no colour literal outside its token
+    block, whose two tokens are new; the 760 px breakpoint, the entry as the phone bar's third tab with Notifications
+    out of it, the folded badge, the row-wide title link under the actions, 44 px targets on a phone; `app.html`
+    unchanged with the Notifications and Mail ids kept; `inboxNext()` only under the flag and nothing outside its block
+    building the page; the badge's sum and the wrapped counters; every route it calls already in `src/Web.php`; each
+    kind's actions; every icon in `icons.js` and every string in French.
+  - `tests/browser/inbox.mjs` (new): without the flag, 20 computed styles of 21 parts of the Notifications and Mail
+    views and their rail entries in light and dark equal those captured before the change (`inbox-old.json`), and
+    there is no page, entry or view of it; under the flag at 1440, 1024 and 390 px, with an approval, two agent
+    sessions, two mails and notifications seeded: the four kinds of row with their icons and links, the badge equal to
+    the Everything count, five tabs, the Mail and Agent questions tabs and the arrow keys, the phone bar (Chat, Tasks,
+    To handle, Files, More) with Notifications in More, nothing wider than the screen and a contrast of at least 4.5:1
+    in light and dark, every target at least 40 px at 390, and the focus ring at 1440. Then the real actions: Reject
+    an approval (gone here, in the chat and on the server; the badge goes down), Deny an agent, Done on a mail, → Task
+    opening the card editor with the subject, Mark as read, Reply opening the session in Pilotage, a mail's title
+    opening Mail, and the empty state once nothing waits.
+  - `tests/browser/shell.mjs`: the phone bar now holds To handle in Notifications' place (ux-architecture §3.5), and
+    the new page is one of the views every width must reach.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): the History tab, the space filter and the inspector
+  pane, `#notifications` and `#mail` as aliases of this page, Pilotage's « À vous » link here, failed agent jobs and
+  objectives waiting, a Today / Earlier grouping and swipe actions on a phone.
+
+## 1.83.0 (2026-12-06)
+
+The Automations and Background work pages of the new interface, behind the flag (redesign step D11,
+`docs/design/redesign/maquettes/pages/automatiser/automatisations.html` and `travaux.html`). Open the app with
+`?ui=next` to see them; without the flag nothing changes.
+
+- **What changed:**
+  - **Names, in labels only:** Routines is called Automations and Missions is called Background work; the views
+    (`#view-tasks`, `#view-jobs`), their addresses (`#tasks`, `#jobs`) and every id stay.
+  - **The top bar** (`.au-bar`, sticky, the top bar's height): the page's name (its own subtab, so the router's
+    `.active` still marks it), one action on the right (Ask in the chat on Automations, Archive finished on Background
+    work), then the other page's subtab as a link. `automationsNext()` in `app.js` builds it from the existing nodes.
+  - **Automations has two tabs:** On a schedule (with the number of automations) and Periodic checks. The periodic
+    checks move from Usage to the second tab: the same nodes (`#hb-run`, `#hb-info`, `#heartbeats`) and handlers,
+    in a card with the history icon, then « Latest checks » as one bordered list with each state as a status.
+  - **Short headers:** one sentence under the bar (the h2 is the bar's name); Automations links to Tasks for the
+    things to do; Background work says how many jobs run at once and their cost cap.
+  - **Automations:** the three templates (Morning briefing, Weekly review, Watch and draft) in a grid under « Ready to
+    use », each with a tile icon (one column at 1279 px and less; the watch form spans the grid when open); « Your
+    automations » as one bordered list: a Lucide icon for the kind, the title and schedule, the state (Planned or
+    Paused, with its icon; a paused row is no longer faded), the actions, the prompt on one line.
+  - **Background work:** each job with an icon, its state with its icon (done, running, failed, queued, cancelled), its
+    cost against its cap (`$1.32 of $2.00`) over a bar that turns red when the cap is reached, Cancel or Continue in
+    the row (Continue only for a job its cap stopped), and Run again, Schedule, Archive and Delete in its details. The
+    search has its icon and « Search a job »; the directives' hint is a quiet note.
+  - **One empty state per page** (`auEmpty()`): an icon, a title, a sentence with examples and Ask in the chat (which
+    opens the chat with the composer focused). On Background work, with no job and no directive, it is the only
+    thing shown and also names the teams.
+  - **On a phone:** the tabs take a second row of the bar, Ask in the chat and Archive finished are icon buttons, the
+    rows stack their state and actions under the title, and every button, field, tab and summary is 44 px.
+  - All of it in one section at the end of `app.css` (`ui-next: automations (D11)`), every rule under `.ui-next` and
+    `#view-tasks` or `#view-jobs`, sizes from the tokens; new tokens there (the mockup's values): `--au-w-cost`,
+    `--au-w-search`, `--au-w-filter`, `--au-tile`, `--au-tile-hb`, `--au-h-status`, `--au-intro`. No icon added.
+  - FAQ, both languages: *The new interface, in preview* gains Automations and Background work.
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_automations.php` (new): the section is there once, after D3's, and closes its braces; every
+    selector needs `.ui-next` and one of the two views; font sizes, radii, gaps, paddings and margins from the tokens,
+    no colour, length or duration written out; the view's own tokens are `--au-*` with the mockup's values; the
+    breakpoints are 760 and 1279 px; the sticky bar does not shrink, the tabs show one panel each, the templates go
+    three then one across, 44 px targets on a phone, no fading of a paused row; the views' ids and the old subtabs'
+    names in `app.html`; the classes the rows are built with; the new code only under the flag, never setting an id
+    or an href, and every icon it names in `icons.js`.
+  - `tests/browser/automations.mjs` (new, in `run.mjs` before `flows`): without the flag, the computed styles of both
+    pages and of Usage's periodic checks at 1280 and 390 px, light and dark, equal those measured before D11
+    (`automations-old.json`), the subtabs keep their old names and the checks stay under Usage; under the flag at
+    1440, 1024 and 390 px, light and dark: the bar with the name, the link and the tabs (and nothing spilling out of
+    it), the short header, the templates' grid, a state with its icon on every automation and job, the cost against
+    the cap, Continue in the row of a job its cap stopped, nothing wider than the screen, text at 4.5:1, no emoji,
+    40 px targets on a phone, a visible focus on a tab, a row's button, a job's details and the search; at 1440: the
+    checks tab and Check now, Pause and Resume, Ask in the chat, the link to Background work, the search, Archive in
+    an opened job, one empty state for a search with no match, and one for each page when the lists are empty.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): the mockups' inspector, Active and Archived as tabs,
+  Background work in the sidebar or the « Plus » sheet, the lists' column headers and space filter, the next-run line,
+  the templates' state, the checks' summary and tool chips, a job's progress and the link to Pilotage's projects.
+
+## 1.82.0 (2026-12-06)
+
+The new interface's Assistant space, Settings, Memory, Privacy and Usage, behind the flag (redesign step D9,
+`docs/design/redesign/maquettes/pages/assistant/`). Open the app with `?ui=next` to see it; without the flag nothing
+changes.
+
+- **What changed:**
+  - **One sub-navigation for the four pages** (`asstNext()`, `asstNav()` in `app.js`): the four pages, the current one
+    open on its sections, each section with its word on its state (the notes the old menus showed, now shared through
+    `setNotes()` and `memNotes()`, and new ones for Privacy and Usage). From 1440 px it is a column beside the page;
+    below, a bar: the pages, then the current page's sections as chips that scroll sideways. On a phone the four pages
+    share one row and every entry is 44 px.
+  - **The moves of ux-architecture §5, in the navigation:** *Search and documents* (Settings › Library and memory) and
+    *Learning* show under Memory, *Sign-in and permissions* (Settings › Security) under Privacy, *Budget limits*
+    (Settings › Model and budget, on its Budget tab) under Usage. Each opens its Settings section as before; the
+    navigation and the sidebar stay on the page it now belongs to. Routes, views, ids and loaders are unchanged.
+  - **Privacy and Usage** become sections (their blocks moved into a wrapper each, never copied) that the navigation
+    scrolls to; the navigation and the address follow the scroll. Usage gains a « Change the limits » button and
+    Privacy a link to Sign-in and permissions.
+  - **The page head** is the socle's top bar: the page › the section as a breadcrumb, the page's search on the right.
+    The page descriptions are hidden (Settings' shows with the technical details), and so is Usage's link to Pilotage,
+    which is in the sidebar.
+  - **Settings:** the health band above the section; each group a card of rows, the label and help on the left and the
+    control on the right at `--asst-ctl-w` when the column is wide enough (a container query), a tick box on the
+    right; the advanced settings folded at the card's foot; the Save bar the socle's floating bar on `--popover`.
+  - **Settings › Essentials › Appearance:** **Interface** (New (preview) / Classic; Classic reloads through `?ui=old`,
+    on the same page) and **Show technical details** (`html.show-tech`, kept on this device). The first was D1's
+    leftover, the second D5's.
+  - All of it in one section at the end of `app.css` (`ui-next: assistant (D9)`), every rule under `.ui-next` and inside
+    one of the four views, sizes from the tokens; `--asst-nav-w`, `--asst-form-w`, `--asst-ctl-w` and `--asst-find-w`
+    are defined there. No icon added: the navigation uses icons already in `icons.js`. Every id, `data-*` attribute and
+    hook class is kept; the old interface's menus and chips are drawn as before.
+  - FAQ, both languages: *The new interface, in preview* gains *Settings, Memory, Privacy and Usage*.
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_assistant.php` (new): the section is there once, at the end; every selector in it needs `.ui-next`
+    and one of the four views; font sizes, radii and gaps from the tokens, no length over 2 px, no rem, no duration
+    and no colour literal outside its token block, whose tokens are its own; the 1440 / 760 px breakpoints, the
+    container query of the rows and the Save bar; every id of the four pages still in `app.html` and none of D9 there;
+    the old menus still drawn; `asstNext()` only under the flag and the six hand-overs guarded; every icon in the
+    sprite and every word in `fr.js`; the Appearance switches; the blocks moved, not copied.
+  - `tests/browser/assistant.mjs` (new): without the flag, 21 computed styles of 80 parts of the four pages at 1280 and
+    390 px in light and dark equal those captured before the change (`assistant-old.json`), and nothing of D9 is drawn;
+    under the flag at 1440, 1024 and 390 px, light and dark, on each page: the four pages, the current one open on its
+    sections with the address's entry current and the breadcrumb; a column at 1440, a bar below; the sidebar lighting
+    the page; nothing sideways; text at 4.5:1; the focus ring on an entry reached with Tab; 40 px targets on a phone.
+    Then the actions: a Settings entry, a page, Memory › Learning, Privacy › Journal (and the scroll spy back up),
+    Privacy › Sign-in and permissions, Usage › Change the limits, Show technical details across a reload, Classic and
+    back.
+  - It runs in `tests/browser/run.mjs` before the flows; the flows, run with `TALIXIO_TEST_UI=next`, pass unchanged.
+
+## 1.81.0 (2026-12-06)
+
+The new interface's People and Mail, behind the flag (redesign step D12, `docs/design/redesign/maquettes/pages/fichiers/contacts.html`).
+Open the app with `?ui=next` to see them; without the flag nothing changes.
+
+- **What changed:**
+  - **People** is a list with a detail. The head is the socle's top bar (56 px, 52 px on a phone): the title, a count
+    (« 3 people ») and **New contact** as the primary action with its icon. Under it, the search with its icon and the
+    intro line; then the contacts in a card of 48 px rows under column heads: initials, name and address, company,
+    last exchange. The selected row is on `--brand-soft`.
+  - **The contact's card** (`#person`) is a column of `--inspector-w` on the right, sticky under the bar: a head with
+    the title and a close button, then the person (initials, name, company), **Ask** (primary), **Edit** and **Write
+    an email** (it opens the chat with a prepared first line), the details as key/value rows (email and phone are
+    links), *What you know*, and the recent emails, documents and conversations as row links (a document opens in the
+    reader). The form (the same fields and names) shows only under **Edit** or **New contact**; Cancel goes back to the
+    card. From 1280 px the first contact opens by itself; after a delete, or once you close the card, it stays closed.
+  - **Mail** follows the same pattern, since it has no mockup of its own: the bar with « 3 to handle » and **Check
+    now**; the help line and the **show handled** switch above the list; one card per group (To answer, To do, To read,
+    Low priority) with its count, each email a row button: initials, sender, time, subject, summary, a due badge in
+    red and *Handled* in grey. A row opens the email in the detail (`#mail-detail`, new): subject, sender and address,
+    the summary and the text quoted under it, how it was sorted, its group (the same select, which teaches the sorter)
+    and the actions: **Prepare a reply** (primary for To answer), **Done** or **Reopen**, **Make it a task**.
+  - The empty states are the socle's: no mailbox (with **Connect a mailbox**), sorting off (with the mailbox settings),
+    nothing waiting or not checked yet (with **Check now**), no one yet, no match.
+  - **On a phone** (760 px and less): two-line rows of 56 px, no column heads, company or intro; New contact and Check
+    now become 44 px icon buttons; the card or the email covers the screen with a back arrow, every target 44 px.
+  - `loadMail()` keeps its signature and request (D6 builds on it): under the flag it hands the answer to
+    `mailListNext()`; the old rows' handlers moved to `mailWire()`, which both interfaces use. `loadPeople()`,
+    `openPerson()` and `showPerson()` branch the same way (`peopleListNext()`, `personNext()`, `personWire()`);
+    `peopleNext()` and `mailNext()` reshape the two heads once, next to the other steps' init calls.
+  - All of it in one section at the end of `app.css` (`ui-next: mail and contacts (D12)`), every rule under `.ui-next`
+    and inside one of the two views, sizes from the tokens; `--contact-avatar`, `--contact-avatar-lg`,
+    `--contact-row-h`, `--contact-row-h-mobile`, `--contact-col-last`, `--w-contact-search` and `--mail-avatar` are
+    defined there, and the detail uses D8's `--inspector-w`. `reply` joins `icons.js`, built with
+    `web/vendor-src/lucide/build-icons.mjs`. Every id, `data-*` attribute and hook class is kept; `app.html` is
+    unchanged.
+  - FAQ, both languages: *The new interface, in preview* gains *People and Mail*.
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_mail.php` (new): the section is there once, after D3's, and closes its braces; every selector in it
+    needs `.ui-next` and `#view-people` or `#view-mail`; font sizes, radii and gaps from the tokens, no length over 2 px,
+    no rem, no duration and no colour literal outside its token block; none of its tokens is a scale token or another
+    step's; the detail uses `--inspector-w`, the heads the top bar's heights, the 760 / 1279 px breakpoints; every id
+    of the two views still once in `app.html`, the old markup unchanged; `loadMail()`'s signature and request, and
+    `mailWire()` in the old rows; the new code only under the flag, its init beside the others; every icon it uses in
+    `icons.js` (`reply` included) and every string in the French dictionary.
+  - `tests/browser/mail.mjs` (new): without the flag, the computed styles of 25 parts of People and 17 of Mail in light
+    and dark equal those captured before the change (`mail-old.json`); under the flag at 1440, 1024 and 390 px, light
+    and dark: the rows and their initials, the bar's height and primary action, the company column on a computer and
+    not on a phone, the card's parts and its links, the detail at `--inspector-w` against the right edge (full screen
+    with a back button on a phone), nothing wider than the screen, contrast of at least 4.5:1, 40 px targets and 56 px
+    rows at 390, the focus ring; and at 1440 the real actions: edit and save, a new contact, delete with its
+    confirmation, the search and its empty state; changing an email's group, Done, show handled, Reopen, Make it a
+    task (the task dialog opens with the subject), Check now, and the three empty states.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): the « À traiter » inbox (D6), an email's full text and
+  thread, the mockup's contact filters and sorting, photos or colours for avatars, the socle's dialog for deleting a
+  contact.
+
+## 1.80.0 (2026-12-06)
+
+The new interface's Apps view, sign-in screen and the assistant's mark beside an answer, behind the flag (redesign step
+D13, `docs/design/redesign/maquettes/pages/fichiers/apps.html` and `socle/logo/`). Open the app with `?ui=next` to see
+them; without the flag nothing changes, apart from the two fixes below.
+
+- **What changed:**
+  - **The Apps list:** the head is the socle's top bar (Apps, « Made from the chat », then Add an app from a file and
+    Ask the assistant for app ideas), the sentence under it. The apps are a grid of cards: a Lucide tile chosen from the
+    app's emoji (`appIconName()` in `app.js`), the name, what it does, **what it reads** (a host, a folder, a connector,
+    your tasks or calendar; « Will read » while it waits) and its space with when it changed. An app waiting for
+    approval has the « Waiting for approval » status with its hand and a dimmed tile. The examples are dashed cards
+    with **Try**, the store's items take tiles, and the empty state is the socle's.
+  - **What an app reads** comes from a new `reads` field of `GET api/apps` (`Apps::reads()`): each source's kind and its
+    host, folder or connector, once each, never a full address, a path or a query.
+  - **An open app** fills the whole main area under its own top bar: back, the tile, the name and the space, then
+    Change in the chat, Share, Submit to the store and Delete with Lucide icons (icons only below 1280 px, with their
+    names kept for screen readers); the frame has no border or corner. An app waiting for approval is the socle's
+    approval card: its status, what it will read with an icon per source, the code folded, Approve as the primary.
+  - **The sign-in screen:** the sprite's « T. » logo at 48 px, the name in Geist at the largest step, the card on
+    `--card` over the calm surface, the field at `--h-input` and a full-width primary button (44 px on a phone). The
+    `ui-next` class is set by the first lines of `app.js`, so the screen has the new look the first time it shows,
+    from `?ui=next` or from the choice stored on an earlier visit (`loginNext()` puts the logo in).
+  - **The assistant's mark:** the « T. » logo (28 px) beside each answer, in the margin of the reading column, from
+    1024 px (D5's leftover); not on a phone, where there is no room.
+  - **Fixed, in both interfaces:** on an app waiting for approval, Approve, Change in the chat, Share and Delete did
+    nothing (`openApp()` stopped on the missing frame before it set them); the store was listed twice when the list
+    loaded twice at once.
+  - **The installed app (PWA)** already uses the socle's « T. » teal icons since D1; they and the manifest are now
+    pinned by a test, unchanged.
+  - All of it in one section at the end of `app.css` (`ui-next: apps and login (D13)`), every rule under `.ui-next` and
+    inside `#view-apps`, `#login` or the chat's `.msg-logo`, sizes from the tokens; `--app-tile`, `--app-card-min`,
+    `--list-max` (the socle's), `--w-login` and `--logo-avatar` are defined there. No icon was added to `icons.js`.
+    Every id, `data-*` attribute and hook class is kept; the old interface's markup is unchanged.
+  - FAQ, both languages: *The new interface, in preview* gains *Apps, the sign-in screen and the assistant's mark*.
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_apps.php` (new): the section is there once, after D8's, its braces closed; every selector in it needs
+    `.ui-next` and the Apps view, the sign-in or the chat's mark; font sizes, radii and gaps from the tokens, no length
+    over 2 px, no rem, no duration and no colour literal outside its token block; its tokens are its own (none of the
+    scale, none of another step); the open app's frame fills the view; every id of the sign-in and the Apps view still
+    in `app.html`, the old sign-in mark and the old cards, bar and frame still built; `appsNext()`, `loginNext()` and
+    the mark only under the flag, every icon they use in `icons.js`; the store listed once; the PWA icons byte for byte
+    the socle's and the manifest unchanged; `Apps::reads()` gives hosts, folders and connectors, never a path or a query.
+  - `tests/browser/apps.mjs` (new): without the flag, 37 computed styles of the list, an open app, an app waiting and
+    the sign-in in light and dark equal those captured before the change (`apps-old.json`), and no mark beside an
+    answer; under the flag at 1440, 1024 and 390 px, light and dark: the sign-in shows with the flag already on (from
+    `?ui=next` and from the stored choice), the logo, type, surfaces and focus ring, a wrong password and signing in;
+    the cards with tiles, what they read, their space and the waiting status; the head as one top bar with its two
+    actions; the store once; the grid's columns; an open app's bar and its frame filling the main area down to the
+    window (or the bottom bar); the approval card, Approve and Delete; Share, Change in the chat and the back button;
+    the mark beside an answer (none on a phone); Try on an example, Add from a file and the empty state; nothing wider
+    than the screen, a contrast of at least 4.5:1, every target at least 40 px at 390.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): the admin page (its own `admin.css`), the PWA icons the
+  socle has no source for, the open app's « À propos » inspector and « ⋯ » menu, the kit's palette inside the frame,
+  the approval card's « does / does not » fields, the phone's answer head logo and the rail's brand mark.
+
+## 1.79.0 (2026-12-06)
+
+The Files page of the new interface, behind the flag (redesign step D8,
+`docs/design/redesign/maquettes/pages/fichiers/fichiers.html`). Open the app with `?ui=next` to see it; without the
+flag nothing changes.
+
+- **What changed:**
+  - **The toolbar** is the socle's top bar (56 px, 52 px on a phone): the folder path with `›`, the search, the layout
+    switch as a segmented control, **View**, ⋮ and **New**, all with Lucide icons. `libNext()` in `app.js` swaps the
+    old drawings for the sprite's icons and `libSvg()` does the same in the tree and the rows, so every id, label and
+    handler stays. Ticking a file puts the selection bar, on the brand's soft colour, in the toolbar's place.
+  - **The tree** is a column of `--tree-w` (232 px) with a rule on its right, its entries 32 px high, the current
+    folder on the hover grey with a border; the **preview pane** is a column of `--inspector-w` (344 px).
+  - **The list** is a card of 48 px rows: checkbox (always shown), the socle's type badge (`.ft`: PDF, DOC, XLS, IMG,
+    or grey for text and notes; `fileFt()` picks it, three-letter labels), name, size, date, by, and the ⋯ menu, always
+    shown. Download moves into that menu where there is one. Type is the badge now (sorting by type stays in
+    **View**); « By » gives way below 1280 px and beside the preview pane, and with the tree and the preview pane both
+    open the date goes below 1500 px and the size below 1280 px, so the name keeps its room. Folders get a bordered
+    folder tile.
+  - **Tiles:** a calm top with the badge in its middle (the thumbnail for pictures and PDFs).
+  - **The reader** opens in the middle of the window, over the scrim (`--overlay`), full screen with **Full screen**
+    or on a phone; its body is on the calm surface, the document at the reading width (`--reading-w`, 720 px).
+  - **Milkdown** takes the socle's theme: the note is a page on the card colour with a border and a shadow, in Geist,
+    headings on the type scale (24, 20, 16 px), links in the brand colour, its menus and toolbar as popovers. The
+    vendored `milkdown-7.22.3.css` is not edited: the overrides are in `app.css`.
+  - **On a phone:** two-line rows of 56 px (size and date underneath), 44 px buttons in the bar and the reader, only
+    the current folder in the bar (⌃ goes up).
+  - All of it in one section at the end of `app.css` (`ui-next: files (D8)`), every rule under `.ui-next` and
+    `#view-library` or `#viewer`, sizes from the tokens; new tokens there: `--tree-w`, `--inspector-w` and
+    `--reading-w` (the socle's values), `--w-viewer`, `--w-filter`, `--row-h`, `--row-h-mobile`, `--ft-size`,
+    `--ft-size-sm`, `--tile-badge`, `--h-tile-thumb`, `--ft-foreground` and the column widths `--col-*`.
+  - Upload, rename, move, delete and their confirmations are unchanged.
+  - FAQ, both languages: *The new interface, in preview* gains Files.
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_files.php` (new): the section is there once, after D3's; every selector needs `.ui-next` and the
+    library or the reader; font sizes, radii, gaps, paddings and margins from the tokens, no colour, length or
+    duration written out, custom properties only in `:root.ui-next`; `--inspector-w` and `--reading-w` equal the
+    socle's and no scale token is redefined; the reader's scrim and reading width; the library's and reader's ids in
+    `app.html`, the old toolbar's inline icons and « ＋ New »; the classes `app.js` builds the rows and tree with;
+    the vendored Milkdown CSS, script and licence byte for byte (SHA-256); `libNext()` only under the flag, the five
+    badge classes, every icon it names in `icons.js`.
+  - `tests/browser/files.mjs` (new, in `run.mjs` after `shell`): without the flag, 42 computed styles of the library
+    and the reader (list, tree, rows, editor) in light and dark equal those measured before D8 (`files-old.json`);
+    under the flag at 1440, 1024 and 390 px, light and dark: the files listed with their type badge in the type's
+    colour, Lucide icons only, the toolbar at the top bar's height, every ⋯ visible, the tree at `--tree-w` (none on
+    a phone), nothing wider than the screen and no row end cut, 40 px targets and 56 px two-line rows on a phone,
+    text at 4.5:1, a visible focus on a row, a toolbar button and the reader's close; the reader as a centred overlay
+    over the scrim (the whole screen on a phone), Ask first, its body on `--sc-muted`; Milkdown in Geist with the
+    heading at `--fs-6`, a page on `--card` no wider than `--reading-w`; an edit saved from the reader; an upload
+    through the page's own input, the selection bar on `--brand-soft` in the toolbar's place, the tiles.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): the filter field inside the list, the reader's
+  actions in its title row, the inspector's content and tablet drawer, the tree's shared links and recent changes,
+  the page navigator and document thumbnails, Milkdown's colours named from the new tokens.
+
+## 1.78.0 (2026-12-06)
+
+The new interface's Tasks page, behind the flag (redesign step D7, `docs/design/redesign/maquettes/pages/taches/`).
+Open the app with `?ui=next` to see it; without the flag nothing changes.
+
+- **What changed:**
+  - **One bar:** the title, the six modes (Today, Board, List, Week, Month, Overall order) as underlined tabs, then
+    Changes, Trash and New task; a line below, then the space, the search and Filters. Filters now opens the tag and
+    priority filters at every width (the phone's disclosure, `#board-filters.open`); the search stays in view.
+  - **Board:** at 1024 px and wherever the columns do not fit, the board (`#board`) is the one sideways scroller: each
+    row of spaces is a grid of columns `minmax(200px,1fr)` aligned from row to row, each column snaps, no row has a
+    scrollbar of its own, and the space's name stays in view. Neutral cards, P1 and P2 as danger and warning badges,
+    the others neutral; a dot of the status colour in each column head; Blocked is no longer red. On a phone, one
+    column at a time with the next peeking (mandatory snap) and the card menu at 44 px.
+  - **Today:** flat sections under a title and a line, a round 18 px check on a larger target, the agenda in a card on
+    the right (below from 1279 px down), timeline items with an inset rail. On a phone a task's meta line never starts
+    with a « · »: each part is kept whole and a line may break only after a dot.
+  - **List, Week, Month, Overall order:** List's quick filters as a segmented control and a custom 44 px tick box on a
+    phone; Week's tray, blocks and day heads, Month's cells (other months' numbers readable) on the tokens.
+  - **Dialogs:** the editor (`#card-dialog`), the move sheet and the Trash and Changes dialog take the popover surface;
+    on a phone every field, button and toolbar button in them is 44 px.
+  - Every target of the page is at least 44 px on a phone; text reads at 4.5:1 in light and dark (the quick-add « + »,
+    the code, P3 and tags were below).
+  - All of it in one section at the end of `app.css` (`ui-next: tasks (D7)`), every rule under `.ui-next` and the
+    view or one of its dialogs, sizes from the tokens; `--board-col-min`, `--w-agenda`, `--w-tray`, `--w-search`,
+    `--w-progress`, `--tck`, `--rail`, `--h-row` are defined there with the mockup's values. No markup, id, data hook
+    or script change; drag and drop, ordering and saving are untouched.
+  - FAQ, both languages: *The new interface, in preview* gains the Tasks page.
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_tasks.php` (new): the section is there once, after D3's; every selector needs `.ui-next` and the
+    Tasks view or one of its dialogs; font sizes, radii, gaps, paddings and margins from the tokens, no colour, no
+    length over 2 px outside the token block; its tokens are the mockup's and none is a scale token; the breakpoints;
+    the board's single scroller and its 200 px columns, sticky space names and snapping columns; the « · » rule;
+    Blocked not red; the ids, modes and classes `app.js` and the tests use.
+  - `tests/browser/tasks.mjs` (new): without the flag, the computed styles of every mode, the editor, the move sheet
+    and the Trash dialog at 1280 and 390 px, light and dark, equal those captured before the change
+    (`tasks-old.json`); under the flag at 1440, 1024 and 390 px, light and dark, for each of the six modes: shown,
+    nothing wider than the screen, text at 4.5:1, a visible focus ring, on a phone every target ≥ 40 px and no line
+    starting with a « · »; a task created from New task, the editor inside the window and closed with Escape; a
+    status changed from the move sheet; at 1024 px one scroller with columns ≥ 200 px that snap and none per row; at
+    1440 px a card dragged to Done and saved.
+
+## 1.77.0 (2026-12-06)
+
+The new interface's chat, behind the flag (redesign step D5, `docs/design/redesign/maquettes/socle/discussion.html`).
+Open the app with `?ui=next` to see it; without the flag nothing changes.
+
+- **What changed:**
+  - **The thread:** one reading column (720 px, the socle's `--reading-w`) in the middle of the view. Your message sits
+    on the calm surface, at most 560 px wide; the assistant's answer is plain text with no bubble. The line under each
+    message (time, where it went, the actions) is smaller and wraps.
+  - **The composer** is the socle's card, in the same column: the box on top, its buttons below it (Attach on the
+    left; Dictate, Record and Send on the right), a ring when it has the focus, the Confidential and Secret borders
+    kept. The bar's and the composer's buttons take Lucide icons (`chatNext()` in `app.js`, and `sendMode()` for
+    Send / Stop); `audio-lines` joins `icons.js` for Record, built with `web/vendor-src/lucide/build-icons.mjs`.
+  - **The approval card:** a « Waiting for approval » status with its icon and the time, the request as the card's
+    title, « Show the details » still folded, and the actions at the foot with Approve as the primary, last. On a
+    phone Approve comes first and spans the card. The request's number and tool are a technical detail.
+  - **Steps:** the live activity line is the socle's dashed pill; a job's report and an approved action's result are
+    the socle's folded card.
+  - **Technical details** (`.tech`, an answer's model and tokens) are hidden unless `html.show-tech` is set (the
+    owner's decision; there is no setting for it yet).
+  - **On a phone** (760 px and less): the welcome block fits the screen (it was cut on the right at 390 px), its
+    suggestions stack and wrap, and the bar's, the composer's, the messages' and the approval's buttons are 44 px.
+  - The bar: the space's name and its channel on one line on a computer, two on a phone; the privacy badge is quiet
+    while the space is Internal.
+  - All of it in one section at the end of `app.css` (`ui-next: chat (D5)`), every rule under `.ui-next` and inside
+    the chat view, sizes from the tokens; `--reading-w`, `--w-bubble`, `--h-status`, `--caret-w`, `--dur-blink` and
+    `--wide-room` (the room a reply with a table or code takes beside the column) are defined there. Every id, `data-*` attribute and hook class is kept; the old interface's markup, icons and
+    approval card are unchanged.
+  - FAQ, both languages: *The new interface, in preview* gains *The chat*.
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_chat.php` (new): the section is there once, after D3's; every selector in it needs `.ui-next` and
+    stays in the chat view; font sizes, radii and gaps from the tokens, no length over 2 px, no rem, no duration and no
+    colour literal outside its token block; `--reading-w` is the socle's 720 px and none of its tokens is a scale
+    token; the 760 px breakpoint, the `show-tech` rules, the welcome's width and the composer's layout; every chat id
+    and hook class still in `app.html`; `chatNext()` only under the flag, every icon it uses in `icons.js`; an
+    approval keeps `.what`, the folded arguments and `data-d` in both interfaces, and the old card is unchanged.
+  - `tests/browser/chat.mjs` (new): without the flag, 22 computed styles of 32 parts of the chat (bar, thread,
+    messages, approval, composer, welcome) in light and dark equal those captured before the change
+    (`chat-old.json`); under the flag at 1440, 1024 and 390 px: the welcome inside the thread and the window with its
+    suggestions whole, the two kinds of message, the composer's box above its buttons with Send last and six Lucide
+    icons, the approval card's status and primary action (first and full width at 390), technical details hidden then
+    shown with `html.show-tech`, nothing wider than the screen and a contrast of at least 4.5:1 in light and dark,
+    every button at least 40 px at 390, and at 1440 the focus ring, Attach, Find and Quick capture still working.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): the conversation list and the inspector, approvals
+  inline in the thread, the composer's note, the assistant's avatar, a setting for technical details.
+- **Merge check:** `tests/more/ui_next.php` now checks that every step's section of `app.css` closes the braces it
+  opens. Merging D5 after D4 had dropped the closing brace of D4's media query, which swallowed D5's rules on screens
+  wider than a phone; the browser flows caught it, and this check failed on that file before the fix.
+
+## 1.76.0 (2026-12-06)
+
+The ⌘K palette and the « + New » button of the new interface, behind the flag (redesign step D4,
+`docs/design/redesign/ux-architecture.md` §3.4, socle « side-actions »). Open the app with `?ui=next` to see them;
+without the flag nothing changes.
+
+- **What changed:**
+  - **« + New » and « Search ⌘K »** under the context at the top of the sidebar (`paletteNext()` in `app.js`): on the
+    icon rail they become square icon buttons with their names as tooltips; on a phone, where the sidebar is the bottom
+    bar, they are the first two entries of More. The shortcut shown is ⌘K on a Mac, Ctrl K elsewhere.
+  - **The palette**, opened by ⌘K / Ctrl+K anywhere (and closed by it), by the search trigger or by More → Search: a
+    modal `<dialog>` whose field is a combobox driving a listbox of options in labelled groups: *Go to* (the 14 views),
+    *Create*, *Conversations* (one per space, 5 until you type) and *Settings* (the 9 sections, 4 until you type).
+    Typing filters, case and accents ignored, and the English names match in French too; Up and Down move (wrapping),
+    Enter or a click opens, Escape closes, and the focus goes back to where it was. A centred panel on a screen, a
+    full-screen sheet with a Close button at 760 px and less; it does not open over another dialog.
+  - **The New menu** (new message, task, note, upload files, new contact, new space) holds the palette's create
+    actions. Each goes to its view and does what that view's own button does (`#board-new`, Files' « New note » and
+    upload, `#people-new`, the space editor): the forms save nothing without their own button; « New note », as in
+    Files, creates an empty note in */Notes* and opens it in the editor. Nothing deletes or sends anything.
+  - The palette is the app's own (`TalixioUI.command` in `ui.js`, about 120 lines), not Basecoat's `command.min.js`:
+    that script expects Basecoat's markup and stylesheet, which the app does not load (tech-components §4). Nothing was
+    vendored; nothing is loaded from outside the server.
+  - All the styles in one section at the end of `app.css` (`ui-next: palette (D4)`), every rule under `.ui-next`, on
+    the tokens; the palette's own sizes `--w-command`, `--h-command-input`, `--h-command-list`, `--command-top` and
+    `--h-kbd` are defined there.
+  - Strings in French: « Nouveau message », « Rechercher partout », « Rechercher ou aller à… », « Aucun résultat »,
+    « Aller à », « Conversations », « Pilotage ».
+  - FAQ, both languages: *The new interface, in preview* gains *Search everywhere (⌘K) and « + New »*.
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_palette.php` (new): the section is there once, after D3's; every selector needs `.ui-next` and the
+    New menu's places outrank the generic menu rules; no colour, size or duration written out, the scale for type,
+    radii, gaps and spacing; its tokens defined there and new; the full-screen sheet at 760 px; `ui.js` offers a
+    combobox driving a listbox; no third-party script and no outside address; nothing in `app.html`; the block in
+    `app.js` started only under the flag, with its shortcut; every label it passes to `t()` in `fr.js`.
+  - `tests/browser/palette.mjs` (new, run after the flows): without the flag ⌘K / Ctrl+K open nothing and none of the
+    new elements is in the page; under the flag at 1440 and 390 px, the triggers' place and names, ⌘K opening a modal
+    dialog with the focus in its field, the combobox / listbox / option roles, groups and one active option, every view,
+    the create actions, conversations and settings listed, the centred panel or the full-screen sheet, filtering (case
+    and accents, the shown and the English name, the empty state), Up and Down with wrapping, Enter going to the view
+    and the focus going back, a click on a conversation, Escape and ⌘K closing, the phone's Close button, the New menu
+    inside the window with arrows and Escape, each New action opening its form, view or file picker, « new task » +
+    Enter in the palette, nothing over another dialog, nothing loaded from outside.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): search results in the palette (messages, files, tasks,
+  contacts), the `/` shortcut, the assistants and the setting-like actions, the magnifier and « + » in a phone's top
+  bar, conversations by last activity, the field's focus ring, the inspector.
+
+## 1.75.0 (2026-12-06)
+
+The new interface's shell, behind the flag (redesign step D3, `docs/design/redesign/maquettes/socle/`). Open the app
+with `?ui=next` to see it; without the flag nothing changes.
+
+- **What changed:**
+  - **Sidebar in groups:** Notifications at the top, then *Work* (Chat, Tasks, Files, People, Mail), *Automate*
+    (Automations, Pilotage, Apps) and *Assistant* (Memory, Privacy, Usage, Settings), with Lucide icons. `shellNext()`
+    in `app.js` moves the existing links into the groups and adds the four that only the More menu had, so every id,
+    `data-view`, badge (`#notif-count`, `#pilot-rail-badge`) and handler stays as it was. The space switch, the account
+    button and its menu, and the fold button keep their place and behaviour.
+  - **Widths:** full sidebar (248 px) from 1280 px; icons only (64 px) from 761 to 1279 px, where the fold button is
+    hidden; a bottom bar of five (Chat, Tasks, Notifications, Files, More) at 760 px and below, each entry at least
+    40 px, More opening the rest from the bottom right. The account, space and assistant menus open beside the icon
+    rail and inside the screen at every width.
+  - The chat's topbar takes the socle's height (56 px, 52 px on a phone).
+  - All of it in one section at the end of `app.css` (`ui-next: shell (D3)`), every rule under `.ui-next`, sizes from
+    the tokens; the layout sizes `--sidebar-w`, `--sidebar-w-collapsed`, `--h-nav`, `--h-topbar`, `--h-topbar-mobile`,
+    `--h-tabbar` are defined there with the socle's values. The old interface keeps its inline icons.
+  - Two strings in French: « Travailler », « Automatiser ».
+  - FAQ, both languages: *The new interface, in preview* gains the sidebar and the bottom bar.
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_shell.php` (new): the section is there once, after D1's; every selector in it needs `.ui-next`, and
+    menu positions outrank `.space-menu`; font sizes, radii, gaps, paddings and margins from the tokens, no colour
+    literal; its tokens equal the socle's and none is a scale token; the three breakpoints; the old inline icons still
+    in `app.html`; `shellNext()` only under the flag; every icon it names is in `icons.js`.
+  - `tests/browser/shell.mjs` (new): without the flag, the rail's layout at 1280, 1024 and 390 px equals the one
+    measured on 1.73.0 (`rail-old.json`); under the flag at 1440, 1024 and 390 px, the sidebar's width and labels, the
+    icons, every one of the 13 views reached from the sidebar or More and shown, nothing wider than the screen, the
+    five bottom entries in one row and at least 40 px (More's entries too), a visible focus ring on a nav item, the
+    account, space and More menus inside the screen (beside the rail at 1024 px), and the fold button.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): the pages' own headers, the ⌘K palette, « + New » and
+  the inspector (D4), the Pilotage badge on a phone, the account menu's duplicated entries, presence on the avatar,
+  menu items' look (D2), and two clippings seen in both interfaces (the chat's welcome at 390 px, the board at 1024 px).
+
+## 1.74.0 (2026-12-06)
+
+The new interface's components, still behind the flag (redesign step D2, `docs/design/redesign/tech-components.md` §4-6,
+the look of `docs/design/redesign/maquettes/socle/`). Open the app with `?ui=next` to see them; without the flag nothing
+changes.
+
+- **What changed (under `?ui=next` only):**
+  - **The type scale, a decision:** the owner validated the socle on 6 Dec, so the new interface takes its seven steps,
+    `--fs-1…7` = 12/13/14/16/20/24/32 px, with its line heights, weights, the 44 px button (`--h-btn-lg`), the 36 px
+    field (`--h-input`), icon sizes, ring and motion, all in `:root.ui-next`. Spacing, radii and the two button heights
+    are the same in both interfaces. The old interface keeps its five steps. `tests/more/assess_f.php` now states both
+    scales; `tests/more/ui_next.php`'s « nothing under `.ui-next` redefines the scale » became « only `:root.ui-next`
+    sets the type steps; spacing, radii and button heights are never redefined ».
+  - **Ported onto the app's own classes**, ids and hook classes unchanged: buttons (`.btn`, `.btn-primary`,
+    `.btn-quiet`, `.small`), fields (text, text area, select: `--input` borders at 3:1, `--input-bg`, the ring on
+    focus), tick boxes (`label.check`), cards, the count `.badge`, the status `.pill`s, `.seg`, tabs (underlined),
+    tables (`.table-wrap`), the floating banner, empty states, menus (the `.space-menu` family: spaces, assistants, More,
+    account; their positions untouched), dialogs (`<dialog class="dialog">`, on the popover surface over `--overlay`),
+    the Install help sheet, and the toast.
+  - **Added, with the socle's names**, for the next steps: `.btn-secondary`, `.btn-destructive`, `.btn-icon`,
+    `.btn-link`, `.large`, `.radio`, `.switch` (`role="switch"`), `.badge-brand|success|warning|danger|neutral`,
+    `.menu` / `.menu-item` / `.menu-label` / `.menu-sep`, `.popover`, `.tooltip`, `.dialog-head|title|desc|body|foot`,
+    `<dialog class="sheet">` and `.sheet-grip`, `.skeleton`, `.progress`, `.empty-title|text`, `table.table`.
+  - **Specificity:** the component rules are `:where(.ui-next) .x`, the weight of the app's own `.x`, so every more
+    specific page rule (a menu's position, `.btn.danger`, the settings save bar…) still wins, and CLAUDE.md's menu trap
+    cannot bite; only control borders, their focus and the toast are `.ui-next .x`. Every size is a token: no colour,
+    length above 2 px or duration is written out in a `.ui-next` rule.
+  - **The toast:** `toast()` keeps the one `#toast` (`role=status`, the « Undo » button, what the flows read) and, in
+    the new interface, draws it as the socle's toast: an icon, the popover surface, bottom right.
+  - **`ui.js`** (157 lines): tooltips on `[data-tooltip]` (hover or keyboard focus, `role=tooltip`, `aria-describedby`,
+    hidden by Escape, a click or leaving), a popover placed under the button that opened it (`popovertarget` or
+    `commandfor`), and `closedby="any"` on a dialog where the browser lacks it.
+  - The combobox (a rich select) is not vendored: no screen needs one yet; it comes with the ⌘K palette (D4).
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_components.php` (new): every component above has a rule under `.ui-next`; those rules use tokens only
+    (no colour, length or duration written out; font sizes, radii and gaps on the scale); under the flag the type scale
+    is the socle's and its other sizes have the socle's values; spacing, radii and button heights are the same in both
+    interfaces; the socle-only steps are used only under the flag; `ui.js` has the tooltip, popover and backdrop code;
+    `toast()` keeps `#toast`.
+  - `tests/browser/design.mjs`: without the flag, the computed styles of a primary, default and quiet button, the
+    account menu and its item, the board's view switch, a dialog, a text area, a select, the toast, the count badge, a
+    card, a table and the body, in light and dark, are those taken before this change (`tests/browser/old-ui-styles.json`);
+    under the flag: the type scale, the account menu opened with the keyboard (arrows, End, Escape closes, focus back on
+    its button), its look; the board's trash dialog keeps Tab and Shift+Tab inside, closes on Escape and gives focus
+    back; `toast()` shows `#toast` with `role=status`, its text and an icon in the corner; a tooltip on focus and a
+    popover under its button; text contrast at least 4.5:1 for the body, secondary text, the primary and default
+    buttons and a menu item, in light and dark, computed from the page.
+  - `tests/browser/run.mjs`: `TALIXIO_TEST_UI=next` runs the flows in the new interface (they all pass: 354).
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): the combobox and the command palette (D4); tooltips on
+  the app's icon buttons with the shell (D3); the two renamed tokens; the old `.chip`, `.count` and `.meter` and the
+  pages' own field sizes, with each page.
+
+## 1.73.0 (2026-12-06)
+
+The new interface's foundations, behind a flag (redesign step D1, `docs/design/redesign/tech-components.md` §4-6). Open
+the app with `?ui=next` to try it, `?ui=old` to leave it; without the flag nothing changes, except the app icon.
+
+- **What changed:**
+  - **The flag:** read at the top of `app.js` (no inline script: the page's CSP is `script-src 'self'`), kept in this
+    browser for this instance (`<prefix>talixio.ui`), and shown as the class `ui-next` on `<html>`. `uiMode()` says which
+    interface the page shows.
+  - **Tokens:** shadcn/ui's names (`--background`, `--foreground`, `--card`, `--popover`, `--primary`, `--secondary`,
+    `--muted-foreground`, `--border`, `--input`, `--ring`, `--brand`, `--destructive`, `--success`, `--warning`, the
+    sidebar, status and logo colours, shadows) with the socle's values (`docs/design/redesign/maquettes/socle/tokens.css`):
+    teal primary button, control borders at 3:1 (`--input`), in light, dark (Settings or the system) and with a space's
+    colour as the brand. All under `:root.ui-next` in `app.css`. shadcn's `--accent` (hover grey) and `--muted` (calm
+    surface) are `--sc-accent` and `--sc-muted` for now: the app's `--accent` and `--muted` mean something else in ~400
+    rules. Under the flag the old tokens are fed from the new ones, so today's pages show the new palette and font.
+  - **The scale is unchanged:** `--fs-*`, `--sp-*`, `--r*`, `--h-btn*` stay the only sizes. The socle's type steps
+    (12/13/14/16/20/24/32 px) differ from the app's five: not changed here, left to D2 (`docs/ROADMAP.md`).
+  - **Geist** and Geist Mono (`@fontsource-variable` 5.3.0, OFL), self-hosted in `web/public/vendor/geist-5.3.0/` with
+    their licences, used only under `.ui-next`.
+  - **Icons:** `web/public/icons.js`, the socle's Lucide subset (110 icons and the logo, lucide-static 1.88.0, ISC
+    licence in `vendor/lucide-1.88.0/`), made by `web/vendor-src/lucide/build-icons.mjs`; `icon('name')` in `app.js`.
+  - **`web/public/ui.js`** (98 lines, no dependency): arrow keys, Home and End in menus, tab lists and list boxes; Tab
+    kept inside an open dialog; `TalixioUI.toast()`; a fallback for `command`/`commandfor` buttons. `app.js` loads it
+    and `icons.js` only under the flag, from the same versioned address as itself (`v/<version>/`).
+  - **Offline:** the service worker caches `ui.js`, `icons.js` and the two fonts.
+  - **App icon (for everyone):** the owner's validated « T. » on a teal square (step E7) is now the favicon, the
+    installed app's icons (any and maskable), the Apple touch icon and the notification badge; the manifest's theme
+    colour is its teal (`#0f766e`). The logo drawn inside the app is unchanged until the shell is redone.
+  - `vendor/milkdown-7.22.3.LICENSE.txt`: Milkdown's MIT licence, next to the files it covers.
+  - FAQ, both languages: *The new interface, in preview* (new).
+- **Tested** (each new check failed before the change and passes now):
+  - `tests/more/ui_next.php` (new): the tokens under `:root.ui-next` in light, both darks (kept equal) and with a space
+    colour, equal to the socle's values; no rule under `.ui-next` redefines the scale; Geist named only under the flag;
+    the font files where `app.css` asks for them; the flag at the top of `app.js`, after `LSK`; `icon()`; `ui.js` and
+    `icons.js` parse and are not in the page; the service worker's list; and, through the web server, `v/<version>/ui.js`,
+    `v/<version>/icons.js` and both fonts served with their types.
+  - `tests/more/vendoring.php` (new): every file and folder of `web/public/vendor/` has its version in its name and its
+    licence beside it (one listed exception, `qrcode.js`); no outside address in `app.css`, `ui.js`, `icons.js`, and
+    nothing loaded from outside by `app.html`.
+  - `tests/browser/design.mjs`: without the flag nothing new is there; `?ui=next` sets the class, loads the two
+    scripts and Geist, and is remembered; `icon()` draws a 16 px icon; the 14 views measured again under the flag (every
+    button `--h-btn` or `--h-btn-sm`); a button reached with Tab has a 2 px ring in `--ring`; no request leaves the
+    server; `?ui=old` turns it off for good.
+- **Left for later** (`docs/ROADMAP.md`, *Interface redesign*): the type scale, the two renamed tokens, a Settings
+  toggle, the flows under the flag, contrast and keyboard checks once components are restyled, `qrcode.js`'s name.
+
 ## 1.72.26 (2026-12-04)
 
 The admin page's sandbox check was wrong, not the sandbox. On the Debian 13 server, the owner ran it by hand and got

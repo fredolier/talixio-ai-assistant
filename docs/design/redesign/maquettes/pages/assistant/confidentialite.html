@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talixio — Confidentialité</title>
+<link rel="icon" href="../../socle/logo/favicon-32.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../socle/tokens.css">
+<link rel="stylesheet" href="../../socle/ui.css">
+<link rel="stylesheet" href="../../socle/demo.css">
+<link rel="stylesheet" href="assistant.css">
+</head>
+<body>
+<!-- Espace Assistant · Confidentialité (#privacy). Sources : src/Privacy.php (overview : niveau, flux, sécurité,
+     espaces), src/Pii.php (types, politiques), src/Settings.php (groupes browser, shell, auto-approve). -->
+<div class="app" data-page="confidentialite">
+  <aside class="sidebar" aria-label="Navigation principale"></aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="btn btn-quiet btn-icon mobile-only" type="button" data-back hidden aria-label="Retour à la liste"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+      <div class="topbar-title"><span class="line"><a class="crumb-page" href="confidentialite.html">Confidentialité</a><svg class="i i-sm crumb-sep" aria-hidden="true"><use href="#i-chevron-right"/></svg><h1 data-crumb>Niveau</h1></span><span class="topbar-sub" data-sub>Confidentialité</span></div>
+      <span class="spacer"></span>
+      <span class="save-state" data-save-state role="status"></span>
+      <a class="btn btn-quiet btn-icon" href="#faq" aria-label="Aide sur la confidentialité"><svg class="i" aria-hidden="true"><use href="#i-circle-help"/></svg></a>
+    </header>
+
+    <div class="asst" data-mview="detail">
+      <nav class="asst-nav" aria-label="Espace Assistant"></nav>
+      <div class="asst-body">
+        <div class="asst-inner">
+          <div id="find-results" hidden></div>
+
+          <!-- ================= Niveau ================= -->
+          <section class="asst-sec" id="niveau" aria-labelledby="h-niveau">
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-niveau">Niveau</h2><p class="sec-desc">Calculé d'après ce qui sort du serveur. Il monte quand vous réglez les points de <a class="link" href="#flux">Flux</a>.</p></div></div>
+            <section class="card lvl" aria-labelledby="g-lvl">
+              <div class="lvl-track" role="img" aria-label="Niveau actuel : Entreprise, le deuxième sur trois">
+                <div class="lvl-step on"><i></i><b>Personnel</b><small>Des services grand public reçoivent du contenu.</small></div>
+                <div class="lvl-step on"><i></i><b>Entreprise</b><small>Contrats professionnels, aucun entraînement sur vos données.</small></div>
+                <div class="lvl-step"><i></i><b>Local</b><small>Rien ne sort du serveur.</small></div>
+              </div>
+              <div class="lvl-now">
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-shield-check"/></svg></span>
+                <div class="grow"><h3 id="g-lvl">Entreprise, en Europe</h3><p>Le modèle (Mistral AI) et la recherche par le sens sont sous contrat professionnel, en Europe. 2 points empêchent de faire mieux.</p></div>
+                <a class="btn" href="#flux">Voir les 2 points</a>
+              </div>
+            </section>
+            <section class="card set-group" aria-labelledby="g-model">
+              <header><div class="grow"><h3 id="g-model">Qualité du modèle pour le travail</h3><p>Mistral Medium : contrat professionnel, hébergé en France, pas d'entraînement sur vos données.</p></div><span class="badge badge-success">Professionnel</span></header>
+            </section>
+          </section>
+
+          <!-- ================= Espaces ================= -->
+          <section class="asst-sec" id="espaces" aria-labelledby="h-espaces" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-espaces">Espaces</h2><p class="sec-desc">Le niveau de chaque espace décide de ce qui peut en sortir.</p></div></div>
+            <section class="card set-group" aria-label="Niveau des espaces">
+              <div class="table-wrap table-flush">
+                <table class="table">
+                  <thead><tr><th scope="col">Espace</th><th scope="col">Niveau</th><th scope="col">Ce qui peut sortir</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row" class="cell-main"><span class="space-dot" aria-hidden="true"></span>Général</th><td><div class="select"><select aria-label="Niveau de Général"><option selected>Interne</option><option>Confidentiel</option><option>Secret</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></td><td class="wrap">Tous les services réglés</td></tr>
+                    <tr><th scope="row" class="cell-main"><span class="space-dot s2" aria-hidden="true"></span>Clients</th><td><div class="select"><select aria-label="Niveau de Clients" data-demo-dirty="Secret"><option>Interne</option><option selected>Confidentiel</option><option>Secret</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></td><td class="wrap">Seulement un modèle professionnel ou européen ; connecteurs après accord</td></tr>
+                    <tr><th scope="row" class="cell-main"><span class="space-dot s3" aria-hidden="true"></span>Projet Atlas</th><td><div class="select"><select aria-label="Niveau de Projet Atlas"><option selected>Interne</option><option>Confidentiel</option><option>Secret</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></td><td class="wrap">Tous les services réglés</td></tr>
+                    <tr><th scope="row" class="cell-main"><span class="space-dot s4" aria-hidden="true"></span>Personnel</th><td><div class="select"><select aria-label="Niveau de Personnel"><option>Interne</option><option>Confidentiel</option><option selected>Secret</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></td><td class="wrap">Rien : le modèle de ce serveur seulement</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </section>
+
+          <!-- ================= Données masquées ================= -->
+          <section class="asst-sec" id="masquees" aria-labelledby="h-masq" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-masq">Données masquées</h2><p class="sec-desc">Les noms, e-mails, IBAN… sont remplacés par des repères avant d'aller au modèle, puis remis dans la réponse.</p></div></div>
+            <section class="card set-group" aria-labelledby="g-pii" data-k="pii">
+              <div class="set-row">
+                <div class="set-label"><label for="f-pii">Masquer les données personnelles</label><span class="hint">Pour les modèles hors de ce serveur. Les espaces Secrets n'en ont pas besoin.</span></div>
+                <div class="set-ctl end"><label class="switch"><input id="f-pii" type="checkbox" role="switch" checked><span class="sr-only">Masquer les données personnelles</span></label></div>
+              </div>
+              <div class="set-row">
+                <div class="set-label"><span class="lbl">Détection</span><span class="hint">1 284 valeurs connues · 96 % des messages de la semaine relus avant envoi</span></div>
+                <div class="set-ctl"><div class="progress" role="img" aria-label="96 %"><span style="width:96%"></span></div></div>
+              </div>
+            </section>
+
+            <div class="stats" aria-label="Par type">
+              <div class="stat"><b>412</b><span>Personnes</span></div>
+              <div class="stat"><b>236</b><span>Sociétés</span></div>
+              <div class="stat"><b>318</b><span>E-mails</span></div>
+              <div class="stat"><b>97</b><span>Téléphones</span></div>
+              <div class="stat"><b>14</b><span>IBAN</span></div>
+              <div class="stat"><b>207</b><span>Autres</span></div>
+            </div>
+
+            <section class="card set-group" aria-labelledby="g-vals">
+              <header><div class="grow"><h3 id="g-vals">Valeurs connues</h3></div></header>
+              <div class="toolbar">
+                <div class="input-group"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Chercher une valeur" aria-label="Chercher une valeur" data-nosave></div>
+                <div class="select"><select aria-label="Type" data-nosave><option>Tous les types</option><option>Personne</option><option>Société</option><option>E-mail</option><option>Téléphone</option><option>IBAN</option><option>Carte</option><option>NIR</option><option>SIREN/SIRET</option><option>Adresse</option><option>Projet</option><option>Autre</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div>
+                <div class="select"><select aria-label="Trier" data-nosave><option>Plus vus d'abord</option><option>De A à Z</option><option>Plus récents</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div>
+              </div>
+              <div class="table-wrap table-flush">
+                <table class="table">
+                  <thead><tr><th scope="col">Valeur</th><th scope="col">Type</th><th scope="col" class="tc">Repère</th><th scope="col">Envoi</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                  <tbody class="no-i18n">
+                    <tr><td class="cell-main">Atelier Ferrand</td><td>Société</td><td class="tc"><code>[SOCIETE_12]</code></td><td><div class="select"><select aria-label="Envoi de Atelier Ferrand"><option selected>Par défaut</option><option>Toujours envoyer</option><option>Toujours masquer</option><option>Pas une donnée personnelle</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></td><td><button class="btn btn-quiet btn-icon small" type="button" aria-label="Oublier Atelier Ferrand"><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg></button></td></tr>
+                    <tr><td class="cell-main">Bernard Ferrand</td><td>Personne</td><td class="tc"><code>[PERSONNE_31]</code></td><td><div class="select"><select aria-label="Envoi de Bernard Ferrand"><option selected>Par défaut</option><option>Toujours envoyer</option><option>Toujours masquer</option><option>Pas une donnée personnelle</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></td><td><button class="btn btn-quiet btn-icon small" type="button" aria-label="Oublier Bernard Ferrand"><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg></button></td></tr>
+                    <tr><td class="cell-main">b.ferrand@atelier-ferrand.fr</td><td>E-mail</td><td class="tc"><code>[EMAIL_44]</code></td><td><div class="select"><select aria-label="Envoi de l'e-mail"><option selected>Par défaut</option><option>Toujours envoyer</option><option>Toujours masquer</option><option>Pas une donnée personnelle</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></td><td><button class="btn btn-quiet btn-icon small" type="button" aria-label="Oublier l'e-mail"><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg></button></td></tr>
+                    <tr><td class="cell-main">FR76 3000 4012 3400 0123 4567 890</td><td>IBAN</td><td class="tc"><code>[IBAN_3]</code></td><td><div class="select"><select aria-label="Envoi de l'IBAN"><option>Par défaut</option><option>Toujours envoyer</option><option selected>Toujours masquer</option><option>Pas une donnée personnelle</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></td><td><button class="btn btn-quiet btn-icon small" type="button" aria-label="Oublier l'IBAN"><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg></button></td></tr>
+                    <tr><td class="cell-main">Atlas</td><td>Projet</td><td class="tc"><code>[PROJET_2]</code></td><td><div class="select"><select aria-label="Envoi de Atlas" data-demo-dirty="Pas une donnée personnelle"><option selected>Par défaut</option><option>Toujours envoyer</option><option>Toujours masquer</option><option>Pas une donnée personnelle</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></td><td><button class="btn btn-quiet btn-icon small" type="button" aria-label="Oublier Atlas"><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg></button></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="card-foot"><span class="hint">1 à 5 sur 1 284</span><span class="spacer"></span><div class="pager"><button class="btn btn-quiet btn-icon small" type="button" aria-label="Page précédente" disabled><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button><button class="btn btn-quiet btn-icon small" type="button" aria-label="Page suivante"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div></div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-never" data-k="never">
+              <header><div class="grow"><h3 id="g-never">Ne jamais masquer</h3><p>Des mots courants pris à tort pour des noms. Ils partent tels quels.</p></div></header>
+              <div class="set-row wide"><div class="chips no-i18n"><span class="chip">Lyon</span><span class="chip">Martin Conseil</span><span class="chip">Comité</span><span class="chip">Code du travail</span></div></div>
+              <div class="card-foot"><button class="btn small" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un mot</button><span class="spacer"></span><button class="btn small btn-quiet" type="button"><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg>Tout oublier…</button></div>
+            </section>
+          </section>
+
+          <!-- ================= Flux ================= -->
+          <section class="asst-sec" id="flux" aria-labelledby="h-flux" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-flux">Flux</h2><p class="sec-desc">Chaque service hors du serveur, ce qu'il reçoit et à quelles conditions.</p></div></div>
+            <section class="card set-group" aria-labelledby="g-todo">
+              <header><div class="grow"><h3 id="g-todo">À regarder</h3></div><span class="count strong">2</span></header>
+              <div class="flow">
+                <svg class="status-icon waiting" role="img" aria-label="À regarder"><use href="#i-triangle-alert"/></svg>
+                <div class="flow-head"><b>Connecteur Notion</b><span class="badge">Service extérieur</span></div>
+                <p class="what">Ce que l'assistant envoie à ses outils.</p>
+                <p>Un service hors du serveur : vérifiez ses conditions. Demande votre accord dans les espaces Confidentiels.</p>
+                <div class="btn-group"><a class="btn small" href="reglages.html#comptes/mcp">Voir le connecteur</a></div>
+              </div>
+              <div class="flow">
+                <svg class="status-icon waiting" role="img" aria-label="À regarder"><use href="#i-triangle-alert"/></svg>
+                <div class="flow-head"><b>Notifications (e-mail)</b></div>
+                <p class="what">Le texte des notifications.</p>
+                <p>Le contenu passe par votre messagerie. Avec « sans contenu », seul l'espace est cité.</p>
+                <div class="btn-group"><button class="btn small" type="button">Notifications sans contenu</button></div>
+              </div>
+            </section>
+            <section class="card set-group" aria-labelledby="g-fine">
+              <header><div class="grow"><h3 id="g-fine">Conformes</h3></div><span class="count">4</span></header>
+              <div class="flow"><svg class="status-icon done" role="img" aria-label="En ordre"><use href="#i-circle-check-big"/></svg><div class="flow-head"><b>Modèle (Mistral AI)</b><span class="badge">Europe</span></div><p class="what">Vos messages, données personnelles masquées.</p><p>Contrat professionnel, hébergé en France.</p></div>
+              <div class="flow"><svg class="status-icon done" role="img" aria-label="En ordre"><use href="#i-circle-check-big"/></svg><div class="flow-head"><b>Recherche par le sens (Mistral AI)</b><span class="badge">Europe</span></div><p class="what">Le texte de votre mémoire et de vos documents, pour les indexer.</p></div>
+              <div class="flow"><svg class="status-icon done" role="img" aria-label="En ordre"><use href="#i-circle-check-big"/></svg><div class="flow-head"><b>Recherche sur le web (SearXNG)</b></div><p class="what">Les termes recherchés.</p></div>
+              <div class="flow"><svg class="status-icon done" role="img" aria-label="En ordre"><use href="#i-circle-check-big"/></svg><div class="flow-head"><b>Liens partagés</b></div><p class="what">3 documents partagés.</p><p>Tous protégés par un mot de passe.</p></div>
+            </section>
+          </section>
+
+          <!-- ================= Sécurité ================= -->
+          <section class="asst-sec" id="securite" aria-labelledby="h-securite" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-securite">Sécurité</h2><p class="sec-desc">Qui peut ouvrir l'app, et ce que l'assistant a le droit de faire seul.</p></div></div>
+
+            <section class="card set-group" aria-labelledby="g-access">
+              <header><div class="grow"><h3 id="g-access">Accès à l'app</h3></div></header>
+              <div class="list-row"><svg class="status-icon done" role="img" aria-label="En ordre"><use href="#i-circle-check-big"/></svg><div class="body"><b>HTTPS</b><small>assistant.martin-conseil.fr, certificat valide jusqu'au 3 mars</small></div></div>
+              <div class="list-row" data-k="password"><svg class="status-icon done" role="img" aria-label="En ordre"><use href="#i-circle-check-big"/></svg><div class="body"><b>Mot de passe</b><small>Changé le 12 septembre</small></div><div class="side"><button class="btn small" type="button">Changer</button></div></div>
+              <div class="list-row" data-k="totp"><svg class="status-icon failed" role="img" aria-label="À corriger"><use href="#i-circle-alert"/></svg><div class="body"><b>Connexion en deux étapes</b><small>Désactivée : un mot de passe volé suffit pour entrer.</small></div><div class="side"><button class="btn small btn-primary" type="button">Activer</button></div></div>
+              <div class="list-row"><svg class="status-icon done" role="img" aria-label="En ordre"><use href="#i-circle-check-big"/></svg><div class="body"><b>Sauvegardes nocturnes</b><small>Cette nuit, 03:12</small></div></div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-auto" data-k="auto">
+              <header><div class="grow"><h3 id="g-auto">Actions sans validation</h3><p>Déconseillé : on ne vous demandera plus rien pour ces actions. Une suppression ou une installation demande toujours.</p></div></header>
+              <div class="set-row"><div class="set-label"><label for="f-a1">Ajouter à l'agenda</label></div><div class="set-ctl end"><label class="switch"><input id="f-a1" type="checkbox" role="switch" checked><span class="sr-only">Ajouter à l'agenda</span></label></div></div>
+              <div class="set-row"><div class="set-label"><label for="f-a2">Envoyer un e-mail en votre nom</label></div><div class="set-ctl end"><label class="switch"><input id="f-a2" type="checkbox" role="switch" data-demo-dirty><span class="sr-only">Envoyer un e-mail en votre nom</span></label></div></div>
+              <div class="set-row"><div class="set-label"><label for="f-a3">Valider un formulaire web</label></div><div class="set-ctl end"><label class="switch"><input id="f-a3" type="checkbox" role="switch"><span class="sr-only">Valider un formulaire web</span></label></div></div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-shell" data-k="shell">
+              <header><div class="grow"><h3 id="g-shell">Commandes</h3><p>Pour les calculs et les fichiers, dans un bac à sable.</p></div></header>
+              <div class="set-row">
+                <div class="set-label"><label for="f-shell">Commandes et scripts</label><span class="hint">« Me demander » montre chaque commande et attend votre accord (dans l'app, ou « oui N » dans une discussion).</span></div>
+                <div class="set-ctl"><div class="select"><select id="f-shell"><option>Désactivées</option><option selected>Me demander avant chaque commande</option><option>Sans demander (bac à sable)</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
+              </div>
+              <div class="set-row">
+                <div class="set-label"><label for="f-net">Accès au réseau depuis le bac à sable</label></div>
+                <div class="set-ctl end"><label class="switch"><input id="f-net" type="checkbox" role="switch"><span class="sr-only">Accès au réseau depuis le bac à sable</span></label></div>
+              </div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-web">
+              <header><div class="grow"><h3 id="g-web">Navigation web</h3></div></header>
+              <div class="set-row" data-k="trusted">
+                <div class="set-label"><label for="f-trust">Sites de confiance</label><span class="hint">Ouverts sans demander, aussi depuis les espaces Confidentiels et les routines (jamais depuis les Secrets). Sous-domaines inclus, un par ligne.</span></div>
+                <div class="set-ctl"><textarea class="input no-i18n" id="f-trust" rows="3" spellcheck="false">legifrance.gouv.fr
+impots.gouv.fr
+pappers.fr</textarea></div>
+              </div>
+              <div class="set-row" data-k="blocked">
+                <div class="set-label"><label for="f-block">Sites bloqués</label><span class="hint">Jamais ouverts, quel que soit l'espace, même avec votre accord. Un site bloqué l'emporte sur un site de confiance.</span></div>
+                <div class="set-ctl"><textarea class="input no-i18n" id="f-block" rows="2" spellcheck="false">facebook.com</textarea></div>
+              </div>
+            </section>
+          </section>
+
+          <!-- ================= Journal ================= -->
+          <section class="asst-sec" id="journal" aria-labelledby="h-journal" hidden>
+            <div class="sec-head"><div class="grow"><h2 class="page-title" id="h-journal">Journal</h2><p class="sec-desc">Chaque requête sortie du serveur aujourd'hui, par service et par espace.</p></div>
+              <div class="btn-group"><button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Exporter (CSV)</button><button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Registre des traitements</button></div></div>
+
+            <section class="card set-group" aria-labelledby="g-by" data-full>
+              <header><div class="grow"><h3 id="g-by">Par service</h3><p>214 envois · 3 bloqués</p></div></header>
+              <div class="hbars">
+                <span class="name">Mistral AI <small>modèle</small></span><span class="trk"><span style="width:100%"></span></span><span class="v">162</span>
+                <span class="name">Mistral AI <small>recherche par le sens</small></span><span class="trk"><span style="width:22%"></span></span><span class="v">36</span>
+                <span class="name">SearXNG <small>web</small></span><span class="trk"><span style="width:6%"></span></span><span class="v">9</span>
+                <span class="name">Notion <small>connecteur</small></span><span class="trk"><span style="width:3%"></span></span><span class="v">4</span>
+                <span class="name">Bloqués <small>hors d'Europe</small></span><span class="trk blocked"><span style="width:2%"></span></span><span class="v">3</span>
+              </div>
+            </section>
+
+            <section class="card set-group" aria-labelledby="g-blk" data-full>
+              <header><div class="grow"><h3 id="g-blk">Bloqués par le verrou Europe</h3></div></header>
+              <div class="table-wrap table-flush">
+                <table class="table">
+                  <thead><tr><th scope="col">Heure</th><th scope="col">Adresse</th><th scope="col">Espace</th><th scope="col">Pourquoi</th></tr></thead>
+                  <tbody>
+                    <tr><td class="num">11:42</td><td class="no-i18n">api.tavily.com</td><td>Général</td><td class="wrap">Service hors d'Europe</td></tr>
+                    <tr><td class="num">09:15</td><td class="no-i18n">cdn.example-fonts.io</td><td>Projet Atlas</td><td class="wrap">Adresse inconnue : refusée</td></tr>
+                    <tr><td class="num">08:03</td><td class="no-i18n">api.openai.com</td><td>Clients</td><td class="wrap">Service hors d'Europe</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <div class="empty boxed" data-empty>
+              <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg></span>
+              <p class="empty-title">Rien n'est sorti aujourd'hui</p>
+              <p class="empty-text">Chaque appel au modèle, recherche ou connecteur s'inscrira ici, avec l'espace d'où il part.</p>
+            </div>
+          </section>
+
+          <div class="savebar" id="savebar" role="status" hidden>
+            <svg class="i" data-save-icon aria-hidden="true"><use href="#i-pencil"/></svg>
+            <span class="txt" data-save-text></span>
+            <button class="btn btn-quiet" type="button" data-cancel>Annuler</button>
+            <button class="btn btn-primary" type="button" data-save>Enregistrer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="tabbar" aria-label="Navigation"></nav>
+</div>
+<script src="../../socle/icons.js"></script>
+<script src="../../socle/demo.js"></script>
+<script src="assistant.js"></script>
+</body>
+</html>

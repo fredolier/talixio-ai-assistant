@@ -1,0 +1,468 @@
+{
+ "start": "2026-12-06",
+ "today": "2026-12-06",
+ "holidays": [
+  "2026-12-25",
+  "2027-01-01"
+ ],
+ "workdays": {
+  "week": "lundi à vendredi",
+  "extra": [
+   "2026-12-06"
+  ],
+  "note": "le 6 décembre (dimanche) est travaillé : la session a commencé ce jour-là"
+ },
+ "units": "taille = points (l'estimation initiale en jours-homme d'un développeur, utilisée seulement comme poids) ; toutes les courbes sont en heures d'effort = temps de chaque agent lancé + temps de la session principale hors pauses et hors plages où un agent tourne (pendant ces plages elle attend surtout son retour : on ne compte pas deux fois) ; règle 0/100 : une tâche compte comme terminée seulement une fois finie, son effort compte dès qu'il est dépensé (le ratio est pessimiste tant qu'une tâche est en cours) ; référence (BAC) = taille × ratio a priori, une hypothèse tant qu'il n'est pas validé ; ratio observé = effort ÷ taille terminée, par phase ; retard en jours calendaires",
+ "baseline": {
+  "at": "2026-12-06T07:45:19Z",
+  "hoursPerPoint": 1,
+  "effortHoursPerDay": 6,
+  "source": "validé par Frédéric le 6 déc. comme hypothèse de départ : 1 h d'effort par point, 6 h d'effort par jour travaillé ; la projection se recale sur les mesures"
+ },
+ "clock": {
+  "start": "2026-12-06T07:45:19Z",
+  "asOf": "2026-12-06T21:26:07Z",
+  "pauses": [
+   [
+    "2026-12-06T08:52:53Z",
+    "2026-12-06T08:55:39Z"
+   ],
+   [
+    "2026-12-06T09:15:44Z",
+    "2026-12-06T09:30:14Z"
+   ],
+   [
+    "2026-12-06T10:07:59Z",
+    "2026-12-06T10:39:54Z"
+   ],
+   [
+    "2026-12-06T10:40:10Z",
+    "2026-12-06T11:33:21Z"
+   ],
+   [
+    "2026-12-06T12:05:51Z",
+    "2026-12-06T12:10:10Z"
+   ],
+   [
+    "2026-12-06T12:10:28Z",
+    "2026-12-06T14:00:12Z"
+   ]
+  ],
+  "note": "session principale : temps d'horloge depuis la demande ; pauses retirées (attente de ta réponse, redémarrage de la session), inscrites avant chaque avance de asOf ; 12 h 10 → 14 h 00 : arrêt de ma part après D1 (D2 annoncée mais pas lancée), aucun travail, pas une attente de ta réponse"
+ },
+ "pilotage": {
+  "ranges": [
+   [
+    "2026-12-06T08:41:17Z",
+    "2026-12-06T09:43:07Z"
+   ]
+  ],
+  "note": "révisions du burndown depuis 08 h 41 UTC ; le suivi tenu entre 07 h 50 et 08 h 20, mêlé aux tâches de l'étude, reste compté dans l'étude"
+ },
+ "phases": [
+  {
+   "name": "Étude et maquettes",
+   "gate": "2026-12-10",
+   "gateLabel": "choix de la direction",
+   "tasks": [
+    {
+     "id": "E1",
+     "name": "Captures de l'interface actuelle (bureau, téléphone, sombre)",
+     "priority": "P1",
+     "doneAt": "2026-12-06T07:48:55Z",
+     "note": "session principale seule",
+     "size": 0.25
+    },
+    {
+     "id": "E2",
+     "name": "Audit UX : architecture d'information et parcours",
+     "priority": "P1",
+     "out": "ux-architecture.md, ux-audit.md",
+     "doneAt": "2026-12-06T07:51:29Z",
+     "runs": [
+      {
+       "at": "2026-12-06T07:47:10Z",
+       "sec": 259.2,
+       "who": "expert UX : architecture"
+      },
+      {
+       "at": "2026-12-06T07:47:19Z",
+       "sec": 220.9,
+       "who": "expert UX : parcours"
+      }
+     ],
+     "note": "deux agents en parallèle",
+     "size": 0.5
+    },
+    {
+     "id": "E3",
+     "name": "Étude technique : équivalent shadcn sans React ni build",
+     "priority": "P1",
+     "out": "tech-components.md",
+     "doneAt": "2026-12-06T07:51:53Z",
+     "runs": [
+      {
+       "at": "2026-12-06T07:47:30Z",
+       "sec": 263.1,
+       "who": "étude technique"
+      }
+     ],
+     "note": "un agent, en parallèle d'E2",
+     "size": 0.5
+    },
+    {
+     "id": "E4",
+     "name": "Trois directions de design (layout, chat, logo)",
+     "priority": "P1",
+     "started": "2026-12-06T07:57:11Z",
+     "doneAt": "2026-12-06T08:12:37Z",
+     "out": "proposals/a-sobre, b-chaleureux, c-cockpit",
+     "runs": [
+      {
+       "at": "2026-12-06T07:57:11Z",
+       "sec": 776.2,
+       "who": "designer A"
+      },
+      {
+       "at": "2026-12-06T07:57:22Z",
+       "sec": 895.8,
+       "who": "designer B"
+      },
+      {
+       "at": "2026-12-06T07:57:34Z",
+       "sec": 621.7,
+       "who": "designer C"
+      }
+     ],
+     "note": "trois designers en parallèle",
+     "size": 1.5
+    },
+    {
+     "id": "E5",
+     "name": "Revue du directeur artistique et synthèse",
+     "priority": "P1",
+     "started": "2026-12-06T08:12:58Z",
+     "doneAt": "2026-12-06T08:17:10Z",
+     "out": "revue-direction-artistique.md, comparaison.png",
+     "runs": [
+      {
+       "at": "2026-12-06T08:12:58Z",
+       "sec": 218.8,
+       "who": "directeur artistique"
+      }
+     ],
+     "note": "un agent",
+     "size": 0.5
+    },
+    {
+     "id": "E6",
+     "name": "Maquettes détaillées de toutes les pages, bureau et téléphone",
+     "priority": "P2",
+     "started": "2026-12-06T08:21:30Z",
+     "runs": [
+      {
+       "at": "2026-12-06T08:21:16Z",
+       "sec": 1172.6,
+       "who": "socle : tokens, composants, shell"
+      },
+      {
+       "at": "2026-12-06T09:43:20Z",
+       "sec": 906.1,
+       "who": "maquettes : Fichiers, Contacts, Apps"
+      },
+      {
+       "at": "2026-12-06T09:43:20Z",
+       "sec": 976.7,
+       "who": "maquettes : Tâches"
+      },
+      {
+       "at": "2026-12-06T09:43:20Z",
+       "sec": 1115.0,
+       "who": "maquettes : Automatisations, Travaux, Pilotage, Plus"
+      },
+      {
+       "at": "2026-12-06T09:43:20Z",
+       "sec": 1278.6,
+       "who": "maquettes : espace Assistant"
+      }
+     ],
+     "note": "toutes les pages de l'appli maquettées ; connexion, page admin et palette ⌘K non maquettées, faites directement en D4 et D13",
+     "size": 3,
+     "doneAt": "2026-12-06T10:05:26Z",
+     "out": "maquettes/socle, maquettes/pages (taches, fichiers, automatiser, assistant)"
+    },
+    {
+     "id": "E7",
+     "name": "Logo final, icônes de l'app et de la PWA",
+     "priority": "P2",
+     "size": 0.5,
+     "started": "2026-12-06T11:33:43Z",
+     "doneAt": "2026-12-06T11:33:43Z",
+     "out": "maquettes/socle/logo (icône sarcelle validée)",
+     "note": "logo et icônes déjà produits avec le socle ; reste à valider la couleur, fait au jalon ; branchement dans l'appli en D1 et D13"
+    }
+   ],
+   "gatePassed": "2026-12-06",
+   "gateDecision": "validé par Frédéric le 6 déc. : valeurs par défaut des cinq questions (bouton et icône sarcelle, détails techniques masqués, contours à 3:1, inspecteur ouvert d'office ≥ 1600 px) et hypothèses du burndown (1 h par point, 6 h par jour travaillé)"
+  },
+  {
+   "name": "Bascule vers la nouvelle interface",
+   "tasks": [
+    {
+     "id": "D1",
+     "name": "Fondations : tokens shadcn, police Geist, icônes Lucide, ui.js, drapeau ?ui=next, tests de design",
+     "priority": "P1",
+     "size": 6,
+     "started": "2026-12-06T11:47:38Z",
+     "runs": [
+      {
+       "at": "2026-12-06T11:48:30Z",
+       "sec": 1005.3,
+       "who": "fondations : jetons, drapeau, Geist, Lucide, ui.js, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T12:05:32Z",
+     "out": "1.73.0 (572298a)",
+     "note": "échelle typographique du socle, renommage --sc-accent/--sc-muted, réglage Apparence et flows.mjs sous drapeau reportés (ROADMAP)"
+    },
+    {
+     "id": "D2",
+     "name": "Composants : dialogue, popover, menu, onglets, combobox, toasts, squelettes, infobulles",
+     "priority": "P1",
+     "size": 5,
+     "started": "2026-12-06T14:01:00Z",
+     "runs": [
+      {
+       "at": "2026-12-06T14:01:00Z",
+       "sec": 1616.2,
+       "who": "composants : boutons, champs, menus, dialogues, toasts, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T14:27:27Z",
+     "out": "1.74.0 (37ad33d)"
+    },
+    {
+     "id": "D3",
+     "name": "Shell : barre latérale groupée, en-tête, espace global, navigation mobile à 5 entrées",
+     "priority": "P1",
+     "size": 3.5,
+     "started": "2026-12-06T14:03:50Z",
+     "note": "lancée en parallèle de D2, dans un worktree local (branche redesign-d3), fusionnée par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T14:03:50Z",
+       "sec": 1129.5,
+       "who": "coquille : barre latérale, rail d'icônes, barre du bas, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T14:56:20Z",
+     "out": "1.75.0 (2da44ca, fusionnée)"
+    },
+    {
+     "id": "D4",
+     "name": "Palette ⌘K et bouton « + Nouveau »",
+     "priority": "P2",
+     "size": 2,
+     "started": "2026-12-06T14:58:00Z",
+     "note": "vague parallèle D4 + D5 + D7 + D8, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T14:58:00Z",
+       "sec": 1329.9,
+       "who": "palette ⌘K, menu « + Nouveau », tests"
+      }
+     ],
+     "doneAt": "2026-12-06T15:28:34Z",
+     "out": "1.76.0 (fusionnée)"
+    },
+    {
+     "id": "D5",
+     "name": "Discussion (chat)",
+     "priority": "P1",
+     "size": 3.5,
+     "started": "2026-12-06T14:58:00Z",
+     "note": "vague parallèle D4 + D5 + D7 + D8, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T14:58:00Z",
+       "sec": 1569.5,
+       "who": "Discussion : fil, compositeur, approbations, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T15:42:48Z",
+     "out": "1.77.0 (fusionnée)"
+    },
+    {
+     "id": "D6",
+     "name": "À traiter : boîte unique (validations, questions des agents, mails)",
+     "priority": "P1",
+     "size": 3,
+     "started": "2026-12-06T15:59:57Z",
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T15:59:57Z",
+       "sec": 2398.2,
+       "who": "À traiter : page, badge, actions, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T17:15:52Z",
+     "out": "1.84.0 (fusionnée)"
+    },
+    {
+     "id": "D7",
+     "name": "Tâches (tableau, liste, semaine, mois)",
+     "priority": "P2",
+     "size": 4,
+     "started": "2026-12-06T14:58:00Z",
+     "note": "vague parallèle D4 + D5 + D7 + D8, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T14:58:00Z",
+       "sec": 1879.1,
+       "who": "Tâches : tableau, Aujourd'hui, liste, semaine, mois, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T15:50:34Z",
+     "out": "1.78.0 (fusionnée)"
+    },
+    {
+     "id": "D8",
+     "name": "Fichiers (bibliothèque)",
+     "priority": "P2",
+     "size": 3.5,
+     "started": "2026-12-06T14:58:00Z",
+     "note": "vague parallèle D4 + D5 + D7 + D8, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T14:58:00Z",
+       "sec": 2389.1,
+       "who": "Fichiers : arbre, liste, tuiles, lecteur, éditeur, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T15:58:25Z",
+     "out": "1.79.0 (fusionnée)"
+    },
+    {
+     "id": "D9",
+     "name": "Espace Assistant : réglages, mémoire, confidentialité, utilisation",
+     "priority": "P2",
+     "size": 6,
+     "started": "2026-12-06T15:59:57Z",
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T15:59:57Z",
+       "sec": 2061.1,
+       "who": "Espace Assistant : sous-navigation, Apparence, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T17:15:52Z",
+     "out": "1.82.0 (fusionnée)"
+    },
+    {
+     "id": "D10",
+     "name": "Pilotage",
+     "priority": "P2",
+     "size": 6,
+     "started": "2026-12-06T15:59:57Z",
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T15:59:57Z",
+       "sec": 3490.1,
+       "who": "Pilotage : onglets, menu de réglages, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T17:15:52Z",
+     "out": "1.85.0 (fusionnée)"
+    },
+    {
+     "id": "D11",
+     "name": "Automatisations et travaux",
+     "priority": "P3",
+     "size": 2.5,
+     "started": "2026-12-06T15:59:57Z",
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T15:59:57Z",
+       "sec": 2148.3,
+       "who": "Automatisations et Travaux, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T17:15:52Z",
+     "out": "1.83.0 (fusionnée)"
+    },
+    {
+     "id": "D12",
+     "name": "Mails et contacts",
+     "priority": "P3",
+     "size": 2.5,
+     "started": "2026-12-06T15:59:57Z",
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T15:59:57Z",
+       "sec": 2050.6,
+       "who": "Mails et Contacts : liste et détail, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T17:15:52Z",
+     "out": "1.81.0 (fusionnée)"
+    },
+    {
+     "id": "D13",
+     "name": "Apps, connexion, page admin, PWA",
+     "priority": "P3",
+     "size": 2,
+     "started": "2026-12-06T15:59:57Z",
+     "note": "vague parallèle 2 : D6 + D9 + D10 + D11 + D12 + D13, chacune dans son worktree, fusionnées par moi",
+     "runs": [
+      {
+       "at": "2026-12-06T15:59:57Z",
+       "sec": 2495.8,
+       "who": "Apps, connexion, marque de l'assistant, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T17:15:52Z",
+     "out": "1.80.0 (fusionnée)"
+    },
+    {
+     "id": "D14",
+     "name": "Passe accessibilité et responsive, FAQ et captures, parcours de test navigateur",
+     "priority": "P2",
+     "size": 3,
+     "started": "2026-12-06T17:16:17Z",
+     "note": "lancée seule après la vague 2 : elle relit toutes les pages fusionnées",
+     "runs": [
+      {
+       "at": "2026-12-06T17:16:17Z",
+       "sec": 4572.5,
+       "who": "Audit accessibilité et responsive de toutes les vues, corrections, FAQ, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T18:45:29Z",
+     "out": "1.86.0 (fusionnée)"
+    },
+    {
+     "id": "D15",
+     "name": "Bascule par défaut et retrait de l'ancienne CSS",
+     "priority": "P2",
+     "size": 3.5,
+     "started": "2026-12-06T18:45:37Z",
+     "note": "D15a fusionnée en 1.87.0, D15b (retrait de l'ancienne interface) fusionnée en 1.88.0 sur le feu vert de Frédéric",
+     "runs": [
+      {
+       "at": "2026-12-06T18:45:50Z",
+       "sec": 8039.9,
+       "who": "D15a bascule par défaut + D15b retrait de l'ancienne interface, comparaison de styles, tests"
+      }
+     ],
+     "doneAt": "2026-12-06T21:26:01Z",
+     "out": "1.87.0 + 1.88.0 (fusionnées)"
+    }
+   ]
+  }
+ ]
+}

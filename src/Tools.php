@@ -1341,6 +1341,7 @@ final class Tools
             return $out;
         }
         if ($this->shown !== null && isset($this->tools[$name])) $this->shown[$name] = true; // called without being sent: keep it for the next steps
+        if ($name === 'script_run') $args = $this->scriptPin($args); // S1: before the gate, whose request shows that code
         if (isset($this->tools[$name]) && ($gate = $this->app->privacy()->toolGate($name, $args)) !== null) { // confidential / secret spaces
             $this->app->store->logTool($name, $args, $gate, $this->app->jobId);
             return $gate;
@@ -1666,6 +1667,27 @@ final class Tools
         return $ids;
     }
 
+    /**
+     * S1: a script_run in "ask" mode, when the script changed since the user approved it, carries the script's code: the
+     * approval it waits for (the Confidential gate, or after content written by others) shows that code in its details,
+     * and approves that code only (scriptRun). Whatever the model put there is replaced.
+     */
+    private function scriptPin(array $args): array
+    {
+        unset($args['script']);
+        if ($this->app->cfg->shell !== 'ask' || in_array('shell_run', $this->app->cfg->autoApprove, true)) return $args;
+        $scripts = $this->app->scripts(); $name = (string)($args['name'] ?? '');
+        if ($name === '' || ($code = $scripts->read($name)) === null || $scripts->approved($name)) return $args;
+        return $args + ['script' => $code];
+    }
+
+    /** Long text in an approval summary: its start, and where the rest is (the request's details hold it all). */
+    private static function shown(string $text, int $max): string
+    {
+        $n = mb_strlen($text);
+        return $n <= $max ? $text : mb_substr($text, 0, $max) . "\n[… " . number_format($n - $max) . ' more characters: see the details]';
+    }
+
     /** In "ask" mode every command waits for the user's approval first. */
     private function shellRun(array $a): string
     {
@@ -1675,8 +1697,9 @@ final class Tools
         $approved = (Approvals::$current['tool'] ?? '') === 'shell_run' && trim((string)(Approvals::$current['args']['command'] ?? '')) === $cmd; // 1.68.0: you approved this very command
         if ($this->app->cfg->shell === 'ask' && !$approved && !in_array('shell_run', $this->app->cfg->autoApprove, true)) {
             if (App::$inWorker) return "error: shell commands need the user's approval, which can't be awaited here. Use delegate to hand the task to a background job (it will ask the user and wait).";
-            $summary = "Run in the sandbox" . ($this->app->cfg->shellNetwork ? ' (with internet)' : '') . ":\n" . mb_substr($cmd, 0, 3000) . ($files ? "\nWith files #" . implode(', #', $files) : '');
-            if (!$this->app->approvals()->ask('shell_run', ['command' => mb_substr($cmd, 0, 3000)], $summary)) return 'error: the user did not approve this command (rejected or no answer in time). Nothing was run.';
+            $summary = "Run in the sandbox" . ($this->app->cfg->shellNetwork ? ' (with internet)' : '') . ":\n" . self::shown($cmd, 3000) . ($files ? "\nWith files #" . implode(', #', $files) : '');
+            // S1: the whole command in the request (its details show it): a longer one is not cut to what the summary shows
+            if (!$this->app->approvals()->ask('shell_run', ['command' => $cmd], $summary)) return 'error: the user did not approve this command (rejected or no answer in time). Nothing was run.';
         }
         return $this->app->shell()->run($cmd, $files);
     }
@@ -1687,10 +1710,12 @@ final class Tools
         $slug = Skills::slug((string)$a['name']);
         $content = Scripts::render($slug, (string)$a['description'], (string)($a['usage'] ?? ''), (string)$a['code']);
         $ask = $this->app->cfg->shell === 'ask' && !in_array('script_save', $this->app->cfg->autoApprove, true);
-        if ($ask && $scripts->read($slug) !== $content) {
+        $approved = (Approvals::$current['tool'] ?? '') === 'script_save' && (Approvals::$current['args'] ?? null) == $a; // S1: you approved this very save (its code is in the request)
+        if ($ask && !$approved && $scripts->read($slug) !== $content) {
             if (App::$inWorker) return "error: saving a script needs the user's approval, which can't be awaited here. Run the code with shell_run instead.";
-            $summary = ($scripts->read($slug) !== null ? "Replace" : "Save") . " the script $slug (runs in the sandbox, without approval afterwards):\n" . mb_substr($content, 0, 6000);
-            if (!$this->app->approvals()->ask('script_save', ['name' => $slug], $summary)) return 'error: the user did not approve this script. Nothing was saved.';
+            $summary = ($scripts->read($slug) !== null ? "Replace" : "Save") . " the script $slug (runs in the sandbox, without approval afterwards):\n" . self::shown($content, 6000);
+            // S1: the code in the request, so that another code saved under the same name is another request, not this one
+            if (!$this->app->approvals()->ask('script_save', ['name' => $slug, 'script' => $content], $summary)) return 'error: the user did not approve this script. Nothing was saved.';
         }
         $existed = $scripts->read($slug) !== null;
         $scripts->save($slug, (string)$a['description'], (string)$a['code'], (string)($a['usage'] ?? ''), true);
@@ -1701,14 +1726,25 @@ final class Tools
     {
         $scripts = $this->app->scripts();
         $name = (string)$a['name'];
-        if ($scripts->read($name) === null) return "error: no script named '$name'. Yours: " . (implode(', ', array_column($scripts->all(), 'name')) ?: 'none yet');
+        $code = $scripts->read($name);
+        if ($code === null) return "error: no script named '$name'. Yours: " . (implode(', ', array_column($scripts->all(), 'name')) ?: 'none yet');
+        // S1: the code an approval was asked for (scriptPin) is the code that runs, or nothing does
+        if (isset($a['script']) && !hash_equals($code, (string)$a['script'])) return "error: the script $name changed after this run was asked; nothing was run. Run it again to ask for its new code.";
         $files = $this->sandboxFiles((array)($a['files'] ?? []));
         $cmd = $scripts->command($name, (array)($a['args'] ?? []));
         if ($this->app->cfg->shell === 'ask' && !$scripts->approved($name) && !in_array('shell_run', $this->app->cfg->autoApprove, true)) {
-            if (App::$inWorker) return "error: this script changed since the user approved it, and approval can't be awaited here. Use delegate to hand the task to a background job.";
-            $summary = "Run the script $name (changed since you approved it):\n$cmd\n\n" . mb_substr((string)$scripts->read($name), 0, 6000);
-            if (!$this->app->approvals()->ask('shell_run', ['command' => $cmd], $summary)) return 'error: the user did not approve this script. Nothing was run.';
-            $scripts->approve($name);
+            $cur = Approvals::$current;
+            if (($cur['tool'] ?? '') === 'script_run' && ($cur['args'] ?? null) == $a && isset($a['script'])) {
+                $scripts->approveShown($name, (string)$a['script']); // S1: you approved this very run, its code in the request: not asked a second time
+            } elseif ($cur !== null) { // never a second, blocking request from inside an approved action
+                return "error: the script $name changed after this run was approved; nothing was run. Run it again to ask for its new code.";
+            } else {
+                if (App::$inWorker) return "error: this script changed since the user approved it, and approval can't be awaited here. Use delegate to hand the task to a background job.";
+                $summary = "Run the script $name (changed since you approved it):\n$cmd\n\n" . self::shown($code, 6000);
+                // S1: the code in the request: an approval is for that code only, and another code is another request
+                if (!$this->app->approvals()->ask('shell_run', ['command' => $cmd, 'script' => $code], $summary)) return 'error: the user did not approve this script. Nothing was run.';
+                if (!$scripts->approveShown($name, $code)) return "error: the script $name changed while its approval was asked; nothing was run. Run it again to ask for its new code.";
+            }
         }
         $scripts->used($name);
         return $this->app->shell()->run($cmd, $files);

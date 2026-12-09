@@ -79,8 +79,10 @@ $goal = function (array $allow, string $sid) use ($hub, $ev) {
     $ev($sid, ['hook_event_name' => 'SessionStart', 'talixio_job' => $g['job']]);
     return $g;
 };
-$perm = function (string $sid, string $cmd) use ($hub, $ev) {
-    [, $r] = $ev($sid, ['hook_event_name' => 'PermissionRequest', 'tool_name' => 'Bash', 'tool_input' => ['command' => $cmd]]);
+// S1: agent-hook.sh sends where each word leads on the machine (talixio_paths); here, a machine without links: where it is written
+$asIs = function (string $cmd) { $m = ['.' => '/w/shop']; foreach (preg_split('/\s+/', $cmd) as $w) if ($w !== '' && $w[0] !== '-') $m[$w] = $w[0] === '/' ? $w : "/w/shop/$w"; return $m; };
+$perm = function (string $sid, string $cmd) use ($hub, $ev, $asIs) {
+    [, $r] = $ev($sid, ['hook_event_name' => 'PermissionRequest', 'tool_name' => 'Bash', 'tool_input' => ['command' => $cmd], 'talixio_paths' => $asIs($cmd)]);
     [$code, $b] = $hub->wait('claude-code', $sid, 'permission', $r['seq']);
     return $code === 200 ? (json_decode($b, true)['hookSpecificOutput']['decision']['behavior'] ?? '') : 'asks';
 };

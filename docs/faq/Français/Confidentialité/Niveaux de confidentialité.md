@@ -59,7 +59,8 @@ Si une question posée dans Général lit un document confidentiel, la suite de 
   un partage, le web ou un agent comptent toujours, comme tout document d'avant 1.72.2 (sa provenance n'était pas notée ;
   importez-le de nouveau pour qu'il soit le vôtre). Un document dont le contenu a été remplacé autrement (lecteur réseau,
   assistant) compte de nouveau. Joindre un fichier à un message compte toujours comme lire un contenu écrit par d'autres
-  à ce moment-là.
+  à ce moment-là, et cela reste ainsi (décision du propriétaire, 2026-12-07) : un fichier joint dans la conversation peut
+  venir de n'importe où, contrairement à un document que vous importez dans la Bibliothèque.
   Une routine que vous avez autorisée à faire l'une de ces choses (*Toujours autoriser pour la routine*, voir *Tâches et
   routines*) la fait sans demander.
   Une demande tient en une ligne (l'outil, les valeurs courtes, et la longueur d'un long texte comme le contenu

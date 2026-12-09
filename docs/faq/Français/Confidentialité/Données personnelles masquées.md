@@ -24,8 +24,9 @@ Rien n'est masqué à l'intérieur d'une adresse web, pour que le modèle puisse
 - Le texte que Talixio garde de vos documents de la bibliothèque (ce que lisent la recherche et l'assistant)
   est enregistré avec les marqueurs. Vos fichiers d'origine ne sont jamais modifiés : téléchargements, aperçus
   et notes montrent le vrai contenu.
-- La conversation (chaque message, dans tous les espaces) et les résultats des outils de l'assistant dans
-  **Activité** sont aussi enregistrés avec les marqueurs. Le chat, la recherche dans la conversation, Activité et
+- La conversation (chaque message, dans tous les espaces), ses résumés, les détails gardés avec un message (les
+  documents et liens qu'il a lus) et les résultats des outils de l'assistant dans **Activité** sont aussi
+  enregistrés avec les marqueurs. Le chat, la recherche dans la conversation, Activité et
   un espace déplacé vers un autre assistant montrent ou emportent les vraies valeurs.
 - Tout ce qui est envoyé à un modèle est masqué juste avant de partir : instructions, conversation, documents,
   résultats des outils. La réponse retrouve les vraies valeurs avant que vous la lisiez.
@@ -62,7 +63,7 @@ installé sur ce serveur, qui lit donc les vraies valeurs.
 
 ## Désactiver et réactiver
 **Confidentialité → Données masquées → Masquer les données personnelles**. Désactiver remet les vraies valeurs
-dans tous les textes enregistrés (quelques documents par minute, puis la conversation et le journal d'activité ; la progression est affichée) ; réactiver les
+dans tous les textes enregistrés (quelques documents par minute, puis la conversation, ses résumés et le journal d'activité ; la progression est affichée) ; réactiver les
 masque de nouveau avec les mêmes marqueurs. La table est conservée ; **Oublier les valeurs masquées** la vide une
 fois tout restauré. Le réglage serveur `TALIXIO_PII=0` ou `1` l'emporte sur l'interrupteur.
 
@@ -71,13 +72,43 @@ Une recherche web, une page web ou une base juridique ne reçoit jamais une vale
 de chercher un nom masqué, la recherche est refusée et il sait pourquoi. Les autres outils (envoyer un mail,
 enregistrer une note) reçoivent les vraies valeurs, et ceux qui demandent votre accord les affichent.
 
+## Deux marqueurs pour la même personne
+Quand une personne (ou une société) a deux valeurs dans la table, par exemple « Jean-Paul Sartorius » et
+« JP Sartorius », fusionnez-les : dans **Confidentialité → Données masquées**, appuyez sur **Fusionner…** sur la
+première, puis sur **La même que celle-ci** sur l'autre (**Annuler** arrête). Elles deviennent une seule valeur
+avec un seul marqueur ; les documents, la conversation et le journal d'activité qui contenaient le premier
+marqueur sont réécrits, ils se lisent donc comme avant et le modèle voit une seule personne. La valeur fusionnée
+garde le type et le choix de la seconde.
+
+## Détection renforcée (facultative)
+Deux compléments trouvent plus de noms. Les deux sont désactivés tant que vous ne les activez pas, et restent sur
+ce serveur.
+- **Prénoms à reconnaître** (**Réglages → Sécurité**) : la liste INSEE des prénoms donnés en France depuis 1900
+  (données publiques, Licence Ouverte) : les prénoms donnés au moins 500 fois. **Télécharger les
+  prénoms** la récupère sur insee.fr seulement quand vous cliquez, comme toute requête vers l'extérieur (elle
+  figure dans le journal de Confidentialité comme *téléchargement de dictionnaire* ; elle n'emporte rien de vous).
+  La carte affiche le nombre de prénoms, la taille du fichier et son SHA-256. Avec elle, un nom comme « Maëlys
+  Durand » est masqué, pas seulement les prénoms de la liste intégrée ; les documents sont relus en arrière-plan.
+  **Retirer** oublie la liste. Les registres d'entreprises (SIRENE, GLEIF) ne sont pas proposés : des millions de
+  noms, trop gros pour un petit serveur.
+- **Modèle de détection local (Ollama)** (**Réglages → Sécurité → Données personnelles masquées**) : indiquez un
+  modèle installé dans votre Ollama (par exemple `qwen3:8b`). En arrière-plan, une fois tous les textes masqués,
+  il lit chaque document de la bibliothèque une fois et cherche les noms de personnes et de sociétés que les
+  règles ont manqués ; ce qu'il trouve est masqué comme le reste (source *modèle local* dans la table), puis
+  partout où il apparaît, conversation comprise. Il ne tourne qu'à l'enregistrement des textes, jamais quand
+  quelque chose est envoyé à un modèle. L'adresse d'Ollama doit être sur ce serveur ou son réseau : une autre est
+  refusée, donc rien ne part à l'extérieur. D'un long document, il lit environ les 48 000 premiers caractères
+  (les règles couvrent le reste). Indiquer un autre modèle fait relire tous les documents.
+
 ## Limites
 - La détection repose sur des règles et des listes : un nom qu'elle ne reconnaît pas part tel quel. Masquez-le
   à la main ; il est alors masqué partout. Cela réduit ce que voit le fournisseur ; les niveaux de
   confidentialité ne changent pas.
 - Les images et les pages scannées envoyées à un modèle ne sont pas masquées.
-- Les fichiers de mémoire (page Mémoire), les résumés de conversation et les détails gardés avec un message
-  (quel modèle a répondu, quels liens ont été lus) sont enregistrés avec les vraies valeurs ; ils sont masqués à
-  l'envoi.
+- Les fichiers de mémoire (page Mémoire) sont enregistrés avec les vraies valeurs, puisque vous les modifiez
+  vous-même ; ils sont masqués à l'envoi.
 - Le modèle lit `PERSON_12` au lieu d'un nom : ce qu'il sait publiquement de cette personne ou société est perdu.
-- Un texte qui contient lui-même quelque chose écrit comme un marqueur (`<PERSON_12>`) affiche la vraie valeur correspondante.
+- Un texte qui contient lui-même quelque chose écrit comme un marqueur (`<PERSON_12>`) s'affiche tel qu'il est
+  écrit, dans un document, une note, un message ou un fichier de mémoire. Dans le résultat d'un outil, dans
+  **Activité**, il peut encore afficher la vraie valeur de ce marqueur (un résultat peut citer la bibliothèque
+  masquée).

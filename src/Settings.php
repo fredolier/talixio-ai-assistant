@@ -27,7 +27,7 @@ final class Settings
                 ['TALIXIO_SOVEREIGN_KEY', 'European provider API key', 'secret', 'See "Europe only" above for where to get one.'],
                 ['TALIXIO_SOVEREIGN_URL', 'European provider address', 'url', 'Empty = the provider\'s usual address. Infomaniak: the address from your AI Tools dashboard.'],
                 ['TALIXIO_SOVEREIGN_ONLY', 'Europe only', 'bool', 'Never send anything to an AI or search service outside Europe: what has no European option is turned off.'],
-                ['TALIXIO_EU_LOCK_MODE', 'Europe lock: unknown addresses', 'select', 'With Europe only on, a model, search, transcription or forecast address that is not known to be in Europe (a European provider, your SearXNG, this server or its network, an address listed below): Observe lets it through and notes it on the Privacy page; Refuse blocks it.', ['observe' => 'Observe (note them)', 'enforce' => 'Refuse']],
+                ['TALIXIO_EU_LOCK_MODE', 'Europe lock: unknown addresses', 'select', 'With Europe only on, a model, search, transcription or forecast address that is not known to be in Europe (a European provider, your SearXNG, this server or its network, an address listed below): Refuse (the default) blocks it, and the Europe card lists your own such addresses; Observe lets it through and notes it on the Privacy page.', ['enforce' => 'Refuse', 'observe' => 'Observe (note them)']],
                 ['TALIXIO_EU_LOCK_HOSTS', 'Europe lock: allowed addresses', 'sites', 'Addresses you know are in Europe, e.g. your own model server. Subdomains included. "Allow this host" on the Privacy page adds one here.'],
                 ['TALIXIO_MISTRAL_BATCH', 'Mistral: background work at half price', 'bool', 'Summaries and the assistant\'s reflection go through Mistral\'s batch API: half the price, answers within a few hours.'],
                 ['ANTHROPIC_API_KEY', 'Claude API key', 'secret', 'console.anthropic.com'],
@@ -50,6 +50,12 @@ final class Settings
                 ['TALIXIO_EUR_USD', 'Euro to dollar rate', 'number', 'To compare a bill in euros (Mistral bills in euros) with the estimates in dollars.'],
                 ['TALIXIO_MAX_PARALLEL_JOBS', 'Sub-agents in parallel', 'number', ''],
                 ['TALIXIO_TOOL_LOG_DAYS', 'Keep the log of the assistant\'s actions (days)', 'number', 'What the assistant did in the conversation (tools used, their results), shown in Activity. Older entries are removed. 0 = keep everything.'],
+                // own-d (owner's decision 2026-12-07): each family's retention is a setting (Store::KEEP_DAYS, Config::KEEP_DAYS_KEYS)
+                ['TALIXIO_AGENT_MESSAGES_DAYS', 'Keep messages between agents (days)', 'number', 'Messages between your agents and those sent to other assistants, once delivered. Older ones are removed. 0 = keep everything.'],
+                ['TALIXIO_FED_QUESTIONS_DAYS', 'Keep questions from other assistants (days)', 'number', 'The questions other assistants asked yours, once answered or failed. Older ones are removed. 0 = keep everything.'],
+                ['TALIXIO_FED_INBOX_DAYS', 'Keep what other assistants sent (days)', 'number', 'Messages and answers received from other assistants. Older ones are removed. 0 = keep everything.'],
+                ['TALIXIO_MIND_DAYS', 'Keep observations and decision journals (days)', 'number', 'What the assistant noticed (once processed), its decision journal and the runs of the roles in Pilotage. Older ones are removed. 0 = keep everything.'],
+                ['TALIXIO_USAGE_DETAIL_DAYS', 'Keep each cost line (days)', 'number', 'After this, the costs are added up per day, model and kind: the totals stay. 0 = keep every line.'],
                 ['TALIXIO_JOB_MAX_MINUTES', 'Longest a background job may run (minutes)', 'number', 'A job still running after this is stopped and marked as failed. 0 = no limit.'],
                 ['TALIXIO_JOB_MAX_USD', 'Cap per background job ($)', 'number', 'Default for each job. A job that reaches it is stopped (it is warned at 80% to write its report). 0 = no cap.'],
                 ['TALIXIO_JOB_MAX_USD_LIMIT', 'Highest cap for one job ($)', 'number', 'When you ask for a bigger job ("budget 5 $"), the assistant may raise its cap up to this.'],
@@ -188,6 +194,9 @@ final class Settings
                 ['TALIXIO_BACKUP_DIR', 'Backup folder', 'text', 'Empty = /var/lib/talixio/backups. Use another disk to survive losing the VM.'],
                 ['TALIXIO_AUTO_UPDATE', 'Install updates automatically at night', 'bool', 'Otherwise you get a notification and press "Update".'],
             ]],
+            'privacy' => ['Masked personal data', 'Stronger detection of the names to mask, on this server only.', [
+                ['TALIXIO_PII_MODEL', 'Local detection model (Ollama)', 'text', 'Optional. An Ollama model on this server (e.g. qwen3:8b) that also looks for names of persons and companies when a document is stored, in the background. Nothing is sent outside: an Ollama address that is not on this server or its network is refused. Empty = off.'],
+            ]],
             'advanced' => ['Advanced', '', [
                 ['TALIXIO_CLAUDE_BIN', 'Claude Code program', 'text', ''],
                 ['TALIXIO_SIGNAL_CLI', 'signal-cli program', 'text', ''],
@@ -204,7 +213,7 @@ final class Settings
         'notify' => 'channels', 'email' => 'channels', 'signal' => 'channels', 'telegram' => 'channels',
         'mailbox' => 'accounts', 'calendar' => 'accounts', 'spotify' => 'accounts', 'legifrance' => 'accounts',
         'search' => 'library', 'documents' => 'library', 'models' => 'model', 'learning' => 'learning',
-        'browser' => 'security', 'shell' => 'security',
+        'browser' => 'security', 'shell' => 'security', 'privacy' => 'security',
         'maintenance' => 'system', 'advanced' => 'system',
     ];
 
@@ -212,7 +221,7 @@ final class Settings
     public const ADVANCED = [
         'TALIXIO_HISTORY_MESSAGES', 'TALIXIO_HISTORY_TOKENS',
         'TALIXIO_SOVEREIGN_URL', 'TALIXIO_MODEL_FAST', 'TALIXIO_MODEL', 'TALIXIO_MODEL_DEEP', 'TALIXIO_DEEP_THINKING_TOKENS', 'TALIXIO_DEEP_REASONING_EFFORT', 'TALIXIO_ESCALATE', 'TALIXIO_TOOLS',
-        'TALIXIO_MAX_PARALLEL_JOBS', 'TALIXIO_JOB_MAX_MINUTES', 'TALIXIO_TOOL_LOG_DAYS', 'TALIXIO_JOB_MAX_USD_LIMIT', 'TALIXIO_JOB_EFFORT', 'TALIXIO_PRICES', 'ANTHROPIC_WORKSPACE_ID', 'OPENAI_PROJECT_ID',
+        'TALIXIO_MAX_PARALLEL_JOBS', 'TALIXIO_JOB_MAX_MINUTES', 'TALIXIO_TOOL_LOG_DAYS', 'TALIXIO_AGENT_MESSAGES_DAYS', 'TALIXIO_FED_QUESTIONS_DAYS', 'TALIXIO_FED_INBOX_DAYS', 'TALIXIO_MIND_DAYS', 'TALIXIO_USAGE_DETAIL_DAYS', 'TALIXIO_JOB_MAX_USD_LIMIT', 'TALIXIO_JOB_EFFORT', 'TALIXIO_PRICES', 'ANTHROPIC_WORKSPACE_ID', 'OPENAI_PROJECT_ID',
         'TALIXIO_NTFY_TOKEN', 'TALIXIO_VAPID_SUBJECT', 'TALIXIO_HEARTBEAT_MINUTES',
         'TALIXIO_SMTP_SECURITY', 'TALIXIO_IMAP_PORT', 'TALIXIO_IMAP_USER', 'TALIXIO_IMAP_PASSWORD', 'TALIXIO_EMAIL_REQUIRE_AUTH', 'TALIXIO_EMAIL_AUTHSERV_ID',
         'TALIXIO_MAILBOX_IMAP_PORT', 'TALIXIO_MAILBOX_SMTP_HOST', 'TALIXIO_MAILBOX_SMTP_PORT',
@@ -239,7 +248,8 @@ final class Settings
         'TALIXIO_APPROVAL_WAIT_SECONDS' => '600', 'TALIXIO_LEARN' => '1', 'TALIXIO_MIND' => '1', 'TALIXIO_GRAPH' => '0', 'TALIXIO_GRAPH_DAILY' => '100', 'TALIXIO_GEMINI_PAID' => '0', 'TALIXIO_NOTIFY_NEUTRAL' => '0', 'TALIXIO_LEARN_MIN_STEPS' => '4', 'TALIXIO_BACKUP_KEEP' => '7',
         'TALIXIO_BACKUP_FILES' => '1', 'TALIXIO_AUTO_UPDATE' => '0', 'TALIXIO_CLAUDE_BIN' => 'claude', 'TALIXIO_SIGNAL_CLI' => 'signal-cli',
         'TALIXIO_RECALL_MIN_SIMILARITY' => '0.5', 'TALIXIO_SHELL' => 'off', 'TALIXIO_AUTO_FILE' => 'suggest', 'TALIXIO_MAIL_TRIAGE' => '1', 'TALIXIO_SHELL_NETWORK' => '0', 'TALIXIO_SHELL_TIMEOUT' => '120', 'TALIXIO_DEEP_REASONING_EFFORT' => '',
-        'TALIXIO_SOVEREIGN' => 'ovhcloud', 'TALIXIO_SOVEREIGN_ONLY' => '0', 'TALIXIO_EU_LOCK_MODE' => 'observe', 'TALIXIO_MISTRAL_BATCH' => '1', 'TALIXIO_TOOLS' => 'auto', 'TALIXIO_ESCALATE' => 'auto',
+        'TALIXIO_SOVEREIGN' => 'ovhcloud', 'TALIXIO_SOVEREIGN_ONLY' => '0', 'TALIXIO_EU_LOCK_MODE' => 'enforce', 'TALIXIO_MISTRAL_BATCH' => '1',
+        'TALIXIO_TOOL_LOG_DAYS' => '90', 'TALIXIO_AGENT_MESSAGES_DAYS' => '30', 'TALIXIO_FED_QUESTIONS_DAYS' => '90', 'TALIXIO_FED_INBOX_DAYS' => '180', 'TALIXIO_MIND_DAYS' => '365', 'TALIXIO_USAGE_DETAIL_DAYS' => '90', 'TALIXIO_TOOLS' => 'auto', 'TALIXIO_ESCALATE' => 'auto',
     ];
 
     /** @return array<string,array> key => field */

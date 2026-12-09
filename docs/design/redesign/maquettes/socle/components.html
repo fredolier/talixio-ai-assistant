@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talixio — socle — planche des composants</title>
+<link rel="icon" href="logo/favicon-32.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="sheet-page">
+  <header class="sheet-head">
+    <svg class="logo" aria-hidden="true"><use href="#logo-mark"/></svg>
+    <div>
+      <h1>Socle — composants</h1>
+      <p>Tout ce que définit <code>ui.css</code>, sur les jetons de <code>tokens.css</code>. Thème : <code>?theme=dark</code> · détails techniques : <code>?tech=1</code>.</p>
+    </div>
+  </header>
+
+  <div class="sheet-grid">
+
+    <!-- ============ Couleurs ============ -->
+    <section class="spec span-3">
+      <h2>Couleurs <code>tokens.css</code></h2>
+      <div class="swatches cols-8">
+        <div class="swatch"><span style="background:var(--background)"></span>Fond<code>--background</code></div>
+        <div class="swatch"><span style="background:var(--muted)"></span>Discret<code>--muted</code></div>
+        <div class="swatch"><span style="background:var(--sidebar)"></span>Barre latérale<code>--sidebar</code></div>
+        <div class="swatch"><span style="background:var(--foreground)"></span>Texte<code>--foreground</code></div>
+        <div class="swatch"><span style="background:var(--muted-foreground)"></span>Texte secondaire<code>--muted-foreground</code></div>
+        <div class="swatch"><span style="background:var(--border)"></span>Filet<code>--border</code></div>
+        <div class="swatch"><span style="background:var(--input)"></span>Contour de contrôle (≥ 3:1)<code>--input</code></div>
+        <div class="swatch"><span style="background:var(--ring)"></span>Focus<code>--ring</code></div>
+        <div class="swatch"><span style="background:var(--brand)"></span>Marque (sarcelle)<code>--brand = --primary</code></div>
+        <div class="swatch"><span style="background:var(--brand-soft)"></span>Marque douce<code>--brand-soft</code></div>
+        <div class="swatch"><span style="background:var(--destructive)"></span>Destructif<code>--destructive</code></div>
+        <div class="swatch"><span style="background:var(--status-waiting)"></span>À vous<code>--status-waiting</code></div>
+        <div class="swatch"><span style="background:var(--status-done)"></span>Terminé<code>--status-done</code></div>
+        <div class="swatch"><span style="background:var(--status-failed)"></span>Échec<code>--status-failed</code></div>
+        <div class="swatch"><span style="background:var(--status-running)"></span>En cours<code>--status-running</code></div>
+        <div class="swatch"><span class="space-strip"></span>Espaces 1 à 6<code>--space-1…6</code></div>
+      </div>
+    </section>
+
+    <!-- ============ Typographie ============ -->
+    <section class="spec">
+      <h2>Typographie <code>--fs-1…7</code></h2>
+      <div class="spec-box">
+        <div class="type-row"><code>32 · --fs-7</code><span style="font-size:var(--fs-7);line-height:var(--lh-7);font-weight:600;letter-spacing:var(--tracking-tight)">Bonjour Frédéric</span></div>
+        <div class="type-row"><code>24 · --fs-6</code><span class="page-title">À traiter</span></div>
+        <div class="type-row"><code>20 · --fs-5</code><span class="section-title">Travaux récents</span></div>
+        <div class="type-row"><code>16 · --fs-4</code><span style="font-size:var(--fs-4);font-weight:600">Envoyer ce mail ?</span></div>
+        <div class="type-row"><code>14 · --fs-3</code><span style="font-size:var(--fs-3)">Texte courant, messages, champs</span></div>
+        <div class="type-row"><code>13 · --fs-2</code><span style="font-size:var(--fs-2)">Navigation, méta, aide</span></div>
+        <div class="type-row"><code>12 · --fs-1</code><span style="font-size:var(--fs-1);color:var(--muted-foreground)">Libellés de groupe, badges</span></div>
+        <div class="type-row"><code>mono</code><code style="font-family:var(--font-mono);font-size:var(--fs-2);width:auto;color:var(--foreground)">calendar.list · 4,2 s</code></div>
+      </div>
+      <p class="spec-note">Geist et Geist Mono, servies depuis <code>fonts/</code>. Ni 11 ni 15 px.</p>
+    </section>
+
+    <!-- ============ Boutons ============ -->
+    <section class="spec span-2">
+      <h2>Boutons <code>.btn</code></h2>
+      <div class="spec-box">
+        <div class="spec-row">
+          <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Approuver et envoyer</button>
+          <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Modifier</button>
+          <button class="btn btn-secondary" type="button">Secondaire</button>
+          <button class="btn btn-quiet" type="button">Annuler</button>
+          <button class="btn btn-destructive" type="button"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Supprimer</button>
+          <button class="btn btn-link" type="button">Voir l'historique</button>
+        </div>
+        <div class="spec-row">
+          <button class="btn btn-primary small" type="button">Enregistrer</button>
+          <button class="btn small" type="button">Réessayer</button>
+          <button class="btn btn-quiet small" type="button"><svg class="i i-sm" aria-hidden="true"><use href="#i-square-check-big"/></svg>Créer une tâche</button>
+          <button class="btn btn-quiet btn-icon small" type="button" aria-label="Copier"><svg class="i i-sm" aria-hidden="true"><use href="#i-copy"/></svg></button>
+          <span class="vsep"></span>
+          <button class="btn btn-icon" type="button" aria-label="Rechercher"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button>
+          <button class="btn btn-quiet btn-icon" type="button" aria-label="Plus d'actions"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+          <button class="btn btn-quiet btn-icon" type="button" aria-pressed="true" aria-label="Panneau latéral"><svg class="i" aria-hidden="true"><use href="#i-panel-right"/></svg></button>
+          <button class="btn btn-primary btn-icon" type="button" aria-label="Envoyer"><svg class="i i-lg" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+        </div>
+        <div class="spec-row">
+          <button class="btn btn-primary large" type="button">Continuer</button>
+          <button class="btn large" type="button">Plus tard</button>
+          <button class="btn" type="button" disabled>Désactivé</button>
+          <button class="btn focus-demo" type="button">Focus clavier</button>
+          <button class="btn btn-primary" type="button">Envoyer<span class="kbd">⌘↵</span></button>
+        </div>
+      </div>
+      <p class="spec-note">Hauteurs 36 (défaut), 28 (<code>.small</code>), 44 (<code>.large</code>, tactile). Contour <code>--input</code> ≥ 3:1. Un seul primaire par zone ; sur mobile, primaire en pleine largeur.</p>
+    </section>
+
+    <!-- ============ Champs ============ -->
+    <section class="spec">
+      <h2>Champs <code>.field .input .select</code></h2>
+      <div class="spec-box">
+        <div class="field">
+          <label class="label" for="c-name">Nom de l'espace</label>
+          <input class="input" id="c-name" value="Clients">
+        </div>
+        <div class="field">
+          <label class="label" for="c-q">Rechercher <span class="opt">(facultatif)</span></label>
+          <div class="input-group"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="c-q" placeholder="Fichiers, contacts, discussions…"></div>
+        </div>
+        <div class="field">
+          <label class="label" for="c-model">Modèle</label>
+          <div class="select"><select id="c-model"><option>Équilibré (recommandé)</option><option>Rapide</option><option>Approfondi</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></div>
+          <span class="hint">Le modèle équilibré convient à la plupart des usages.</span>
+        </div>
+        <div class="field">
+          <label class="label" for="c-mail">Adresse d'envoi</label>
+          <input class="input" id="c-mail" value="f.martin@martin-conseil" aria-invalid="true" aria-describedby="c-mail-err">
+          <span class="error-text" id="c-mail-err"><svg class="i i-sm" aria-hidden="true"><use href="#i-circle-alert"/></svg>Il manque la fin de l'adresse (par exemple .fr).</span>
+        </div>
+        <div class="field">
+          <label class="label" for="c-note">Consigne pour l'assistant</label>
+          <textarea class="textarea" id="c-note">Toujours vouvoyer les clients et signer « Frédéric Martin ».</textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Choix ============ -->
+    <section class="spec">
+      <h2>Choix <code>.check .radio .switch .seg</code></h2>
+      <div class="spec-box">
+        <label class="check"><input type="checkbox" checked><span>Me prévenir quand un travail échoue</span></label>
+        <label class="check"><input type="checkbox"><span>Résumer mes mails chaque matin<span class="hint">À 8 h, dans la discussion Général.</span></span></label>
+        <label class="check"><input type="checkbox" class="indet"><span>Tous les espaces (2 sur 6)</span></label>
+        <div role="radiogroup" aria-label="Niveau de confidentialité" class="stack-2">
+          <label class="radio"><input type="radio" name="lvl"><span>Personnel</span></label>
+          <label class="radio"><input type="radio" name="lvl" checked><span>Professionnel <span class="hint">Rien ne sort d'Europe.</span></span></label>
+          <label class="radio"><input type="radio" name="lvl"><span>Confidentiel</span></label>
+        </div>
+        <label class="switch"><input type="checkbox" role="switch" checked>Synchroniser l'agenda</label>
+        <label class="switch"><input type="checkbox" role="switch" data-tech-toggle>Détails techniques</label>
+        <div class="seg" role="group" aria-label="Afficher"><button type="button" aria-pressed="true">Toutes</button><button type="button" aria-pressed="false">Non lues · 3</button></div>
+      </div>
+    </section>
+
+    <!-- ============ Badges, puces ============ -->
+    <section class="spec">
+      <h2>Badges, puces, avatars <code>.badge .count .chip .ft</code></h2>
+      <div class="spec-box">
+        <div class="spec-row">
+          <span class="badge">Brouillon</span><span class="badge badge-brand">Nouveau</span><span class="badge badge-success">Actif</span>
+          <span class="badge badge-warning">Expire bientôt</span><span class="badge badge-danger">Déconnecté</span>
+        </div>
+        <div class="spec-row"><span class="count">6</span><span class="count strong">3</span><span class="count">12</span><span class="dot"></span><span class="space-dot"></span><span class="space-dot s2"></span><span class="space-dot s3"></span><span class="space-dot s4"></span><span class="space-dot s5"></span><span class="space-dot s6"></span></div>
+        <div class="spec-row">
+          <span class="avatar xs">CV</span><span class="avatar">FM</span><span class="avatar lg">MV</span>
+          <span class="chip-person"><span class="avatar">CV</span>Claire Verdier</span>
+        </div>
+        <div class="spec-row">
+          <span class="chip"><svg class="i i-sm" aria-hidden="true"><use href="#i-paperclip"/></svg>Devis_Verdier_v1.pdf</span>
+          <span class="chip"><svg class="i i-sm" aria-hidden="true"><use href="#i-calendar"/></svg>Jeu. 12 déc., 10 h</span>
+        </div>
+        <div class="spec-row"><span class="ft pdf">PDF</span><span class="ft doc">DOC</span><span class="ft xls">XLS</span><span class="ft md">MD</span><span class="ft img">IMG</span><span class="tile"><svg class="i" aria-hidden="true"><use href="#i-workflow"/></svg></span><span class="kbd">⌘K</span></div>
+      </div>
+    </section>
+
+    <!-- ============ Statuts ============ -->
+    <section class="spec">
+      <h2>Statuts d'agents <code>.status</code></h2>
+      <div class="spec-box">
+        <p class="spec-note">Toujours une icône ET un libellé. Quatre états, plus « En attente ».</p>
+        <div class="spec-row">
+          <span class="status status-running"><svg class="i spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>En cours</span>
+          <span class="status status-waiting"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>À vous</span>
+          <span class="status status-done"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Terminé</span>
+          <span class="status status-failed"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg>Échec</span>
+          <span class="status"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>En attente</span>
+        </div>
+        <div class="spec-row">
+          <span class="status status-done plain"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Terminé</span>
+          <span class="status status-failed plain"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg>Échec</span>
+          <svg class="status-icon waiting" role="img" aria-label="À vous"><use href="#i-hand"/></svg>
+          <svg class="status-icon running spin" role="img" aria-label="En cours"><use href="#i-loader-circle"/></svg>
+          <svg class="status-icon failed" role="img" aria-label="Échec"><use href="#i-circle-alert"/></svg>
+        </div>
+        <span class="steps-live"><svg class="i i-sm spin" aria-hidden="true"><use href="#i-loader-circle"/></svg><span class="shimmer">Lecture de l'agenda, jeudi 12 décembre…</span></span>
+      </div>
+    </section>
+
+    <!-- ============ Étapes ============ -->
+    <section class="spec">
+      <h2>Étapes de l'assistant <code>details.steps-card</code></h2>
+      <div class="spec-box">
+        <details class="steps-card" open>
+          <summary>
+            <span class="status status-done"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Terminé</span>
+            <span class="grow truncate"><b>3 actions</b> · Fichiers, Agenda, Mémoire</span>
+            <span class="tech">4,2 s</span>
+            <svg class="i i-sm chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </summary>
+          <ol class="steps-list">
+            <li><svg class="i i-sm" aria-hidden="true"><use href="#i-folder-search"/></svg><span class="what">Recherche dans Fichiers « Verdier »</span><code class="tech">files.search</code><span class="res">4 résultats</span></li>
+            <li><svg class="i i-sm" aria-hidden="true"><use href="#i-calendar"/></svg><span class="what">Lecture de l'agenda</span><code class="tech">calendar.list</code><span class="res">1 rendez-vous</span></li>
+            <li><svg class="i i-sm" aria-hidden="true"><use href="#i-brain"/></svg><span class="what">Mémoire : préférences de Claire</span><code class="tech">memory.recall</code><span class="res">2 notes</span></li>
+          </ol>
+        </details>
+        <details class="steps-card">
+          <summary>
+            <span class="status status-failed"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg>Échec</span>
+            <span class="grow truncate"><b>1 action sur 2</b> · « Les Échos » n'a pas répondu</span>
+            <svg class="i i-sm chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </summary>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============ Cartes ============ -->
+    <section class="spec">
+      <h2>Cartes <code>.card .result-card .kv</code></h2>
+      <div class="spec-box muted-bg">
+        <div class="card on-muted">
+          <div class="card-head"><div class="grow"><div class="card-title">Briefing du matin</div><div class="card-desc">Chaque jour ouvré à 8 h · Général</div></div><span class="badge badge-success">Actif</span></div>
+          <div class="card-body">
+            <div class="kv"><span class="k">Dernier envoi</span><span class="v">aujourd'hui, 08:02</span></div>
+            <div class="kv"><span class="k">Sources</span><span class="v">Mail, Agenda, Tâches</span></div>
+          </div>
+          <div class="card-foot"><button class="btn btn-quiet small" type="button">Suspendre</button><span class="grow"></span><button class="btn small" type="button">Modifier</button></div>
+        </div>
+        <div class="card on-muted result-card">
+          <span class="ft md">MD</span>
+          <div class="body">
+            <span class="kicker"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg>Note de préparation enregistrée</span>
+            <span class="ttl">Préparation RDV Maison Verdier 12-12.md</span>
+            <span class="path">Fichiers › Clients › Maison Verdier</span>
+          </div>
+          <a class="btn small" href="#f">Ouvrir</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Carte de validation ============ -->
+    <section class="spec span-2">
+      <h2>Carte de validation <code>.card.approval</code></h2>
+      <div class="spec-box muted-bg">
+        <section class="card approval" aria-labelledby="ap-del">
+          <div class="approval-head">
+            <span class="status status-waiting"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>En attente de votre accord</span>
+            <span class="approval-age">depuis 1 h</span>
+            <code class="tech">mail.delete · 12 éléments</code>
+          </div>
+          <h3 class="approval-title" id="ap-del">Supprimer définitivement ces 12 brouillons ?</h3>
+          <dl class="approval-fields">
+            <dt>Où</dt><dd>Dossier « Brouillons » · compte Martin Conseil</dd>
+            <dt>Pourquoi</dt><dd>Brouillons sans modification depuis plus de 6 mois, comme vous l'avez demandé.</dd>
+          </dl>
+          <div class="approval-doc is-folded">
+            <ul>
+              <li>Relance devis Atelier Ferrand — 12 mars</li>
+              <li>Invitation salon Maison&amp;Objet — 2 avril</li>
+              <li>Re : facture 2026-031 — 9 avril</li>
+              <li>Proposition de partenariat Lumen — 15 avril</li>
+              <li>Compte rendu réunion d'équipe — 22 avril</li>
+              <li>Demande de congés — 30 avril</li>
+              <li>Re : planning de livraison — 6 mai</li>
+              <li>Brief photographe catalogue — 14 mai</li>
+              <li>Présentation Atlas v0 — 20 mai</li>
+              <li>Re : candidature assistant(e) — 27 mai</li>
+              <li>Note fiscale 2026 — 3 juin</li>
+              <li>Vœux clients (brouillon) — 5 juin</li>
+            </ul>
+          </div>
+          <div class="approval-more"><button class="btn small" type="button">Afficher les 12</button></div>
+          <div class="approval-foot">
+            <div class="approval-actions">
+              <button class="btn btn-quiet btn-icon" type="button" aria-haspopup="menu" aria-label="Plus d'options"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+              <button class="btn" type="button">Choisir lesquels</button>
+              <button class="btn" type="button">Refuser</button>
+              <button class="btn btn-destructive" type="button"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Supprimer les 12 brouillons</button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <p class="spec-note">Gabarit B en grammaire A : état · question · champs · document rendu en entier (replié au-delà de ~12 lignes) · verbe exact. Une suppression prend le bouton destructif à la place du primaire.</p>
+    </section>
+
+    <!-- ============ Onglets ============ -->
+    <section class="spec">
+      <h2>Onglets <code>.tabs .tab</code></h2>
+      <div class="spec-box">
+        <div class="tabs" role="tablist" aria-label="Pilotage">
+          <button class="tab" role="tab" aria-selected="true">Vue d'ensemble</button>
+          <button class="tab" role="tab" aria-selected="false" tabindex="-1">Rôles <span class="count">4</span></button>
+          <button class="tab" role="tab" aria-selected="false" tabindex="-1">Budget</button>
+        </div>
+        <div class="seg full" role="group" aria-label="Période"><button type="button" aria-pressed="false">Jour</button><button type="button" aria-pressed="true">Semaine</button><button type="button" aria-pressed="false">Mois</button></div>
+      </div>
+    </section>
+
+    <!-- ============ Menus ============ -->
+    <section class="spec">
+      <h2>Menu, popover, infobulle <code>.menu .popover .tooltip</code></h2>
+      <div class="spec-box muted-bg">
+        <div class="menu" role="menu" aria-label="Nouveau">
+          <span class="menu-label">Créer</span>
+          <button class="menu-item" role="menuitem" type="button"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg><span class="grow">Discussion</span><span class="kbd">N</span></button>
+          <button class="menu-item" role="menuitem" type="button" data-active><svg class="i" aria-hidden="true"><use href="#i-square-check-big"/></svg><span class="grow">Tâche</span><span class="kbd">T</span></button>
+          <button class="menu-item" role="menuitemcheckbox" aria-checked="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span class="grow">Niveau Professionnel</span><svg class="i check-mark" aria-hidden="true"><use href="#i-check"/></svg></button>
+          <hr class="menu-sep">
+          <button class="menu-item danger" role="menuitem" type="button"><svg class="i" aria-hidden="true"><use href="#i-archive"/></svg><span class="grow">Archiver la discussion</span></button>
+        </div>
+        <div class="popover">
+          <div class="popover-title">Niveau Professionnel</div>
+          <p class="popover-text">Les noms et adresses sont masqués avant tout envoi au modèle, et rien ne sort d'Europe.</p>
+        </div>
+        <span class="tooltip">Rechercher partout <span class="kbd">⌘K</span></span>
+      </div>
+    </section>
+
+    <!-- ============ Dialogue ============ -->
+    <section class="spec">
+      <h2>Dialogue <code>dialog.dialog</code></h2>
+      <div class="spec-box muted-bg">
+        <div class="dialog" role="dialog" aria-labelledby="dl-t" aria-describedby="dl-d">
+          <div class="dialog-head"><h3 class="dialog-title" id="dl-t">Déconnecter le compte Outlook ?</h3><button class="btn btn-quiet btn-icon small" type="button" aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+          <p class="dialog-desc" id="dl-d">L'assistant ne lira plus cet agenda. Les rendez-vous déjà importés restent.</p>
+          <div class="dialog-body"><label class="check"><input type="checkbox"><span>Supprimer aussi les rendez-vous importés</span></label></div>
+          <div class="dialog-foot"><button class="btn" type="button">Annuler</button><button class="btn btn-destructive" type="button">Déconnecter</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Toast, feuille ============ -->
+    <section class="spec">
+      <h2>Toast, feuille <code>.toast .sheet</code></h2>
+      <div class="spec-box muted-bg">
+        <div class="toast success" role="status">
+          <svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>
+          <div class="toast-body"><div class="toast-title">Mail envoyé à Claire Verdier</div><div class="toast-text">Copie rangée dans Clients › Maison Verdier.</div></div>
+          <button class="btn btn-quiet small" type="button">Annuler</button>
+        </div>
+        <div class="toast error" role="alert">
+          <svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg>
+          <div class="toast-body"><div class="toast-title">Import de l'agenda impossible</div><div class="toast-text">La connexion au compte a expiré.</div><button class="btn small" type="button">Se reconnecter</button></div>
+          <button class="btn btn-quiet btn-icon small" type="button" aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="sheet" role="dialog" aria-label="Actions sur la discussion">
+          <div class="sheet-grip"></div>
+          <button class="menu-item" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Renommer</button>
+          <button class="menu-item" type="button"><svg class="i" aria-hidden="true"><use href="#i-archive"/></svg>Archiver</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ États ============ -->
+    <section class="spec">
+      <h2>Chargement, vide, progression <code>.skeleton .empty .progress</code></h2>
+      <div class="spec-box">
+        <div class="spec-row nowrap"><span class="skeleton circle" style="width:32px;height:32px"></span><div class="grow stack-2"><span class="skeleton title"></span><span class="skeleton line" style="width:80%"></span></div></div>
+        <div class="progress" role="progressbar" aria-label="Étape 3 sur 5" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"><span style="width:60%"></span></div>
+        <div class="empty compact">
+          <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg></span>
+          <div class="empty-title">Rien à traiter</div>
+          <p class="empty-text">Quand l'assistant aura besoin de votre accord, ce sera ici.</p>
+          <div class="btn-group"><button class="btn small" type="button">Voir l'historique</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Bannières ============ -->
+    <section class="spec">
+      <h2>Bannières <code>.banner</code></h2>
+      <div class="spec-box flush">
+        <div class="banner warning"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span class="grow">Votre compte Outlook expire dans 3 jours.</span><button class="btn small" type="button">Renouveler</button></div>
+        <div class="banner danger"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg><span class="grow">Hors ligne : les messages partiront au retour du réseau.</span></div>
+        <div class="banner"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span class="grow">Nouvelle version installée.</span><button class="btn btn-quiet small" type="button">Nouveautés</button></div>
+      </div>
+    </section>
+
+    <!-- ============ Tableau ============ -->
+    <section class="spec span-2">
+      <h2>Tableau <code>.table-wrap .table</code></h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th scope="col"><label class="check"><input type="checkbox" aria-label="Tout sélectionner"></label></th><th scope="col">Fichier</th><th scope="col">Espace</th><th scope="col">Modifié</th><th scope="col" class="num">Taille</th></tr></thead>
+          <tbody>
+            <tr aria-selected="true"><td><label class="check"><input type="checkbox" checked aria-label="Sélectionner"></label></td><td><span class="cell-main"><span class="ft pdf sm">PDF</span><span>Devis_Verdier_v1.pdf<br><span class="cell-sub">Clients › Maison Verdier</span></span></span></td><td><span class="space-inline"><span class="space-dot"></span>Clients</span></td><td>28 nov.</td><td class="num">182 Ko</td></tr>
+            <tr><td><label class="check"><input type="checkbox" aria-label="Sélectionner"></label></td><td><span class="cell-main"><span class="ft xls sm">XLS</span><span>Catalogue_2027.xlsx<br><span class="cell-sub">Clients</span></span></span></td><td><span class="space-inline"><span class="space-dot"></span>Clients</span></td><td>2 déc.</td><td class="num">1,2 Mo</td></tr>
+            <tr><td><label class="check"><input type="checkbox" aria-label="Sélectionner"></label></td><td><span class="cell-main"><span class="ft doc sm">DOC</span><span>Compte rendu comité 3.docx<br><span class="cell-sub">Projet Atlas › Comités</span></span></span></td><td><span class="space-inline"><span class="space-dot s5"></span>Projet Atlas</span></td><td>Hier</td><td class="num">48 Ko</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ Inspecteur ============ -->
+    <section class="spec">
+      <h2>Travaux, lignes <code>.job .row-link</code></h2>
+      <div class="spec-box">
+        <div class="job">
+          <span class="job-title">Veille presse · Maison Verdier</span>
+          <span class="status status-running"><svg class="i spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>En cours</span>
+          <div class="progress" role="progressbar" aria-label="Étape 3 sur 5" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"><span style="width:60%"></span></div>
+          <span class="job-meta"><span class="txt">Étape 3 sur 5 · sources web</span><span>4 min</span></span>
+        </div>
+        <div class="job">
+          <span class="job-title">Import de l'agenda Outlook</span>
+          <span class="status status-failed"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg>Échec</span>
+          <span class="job-meta"><span class="txt">La connexion au compte a expiré<code class="tech">&nbsp;· 401</code></span><button class="btn small" type="button">Réessayer</button></span>
+        </div>
+        <a class="row-link" href="#f"><span class="ft md sm">MD</span><span class="txt"><b>Préparation RDV Maison Verdier 12-12.md</b><small>À l'instant · 3 Ko</small></span></a>
+      </div>
+    </section>
+
+    <!-- ============ Coquille ============ -->
+    <section class="spec">
+      <h2>Barre latérale <code>.sidebar .nav-item</code></h2>
+      <div class="spec-box flush">
+        <div class="sidebar demo-sidebar">
+          <div class="side-actions">
+            <button class="btn btn-primary new-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span class="label">Nouveau</span></button>
+            <button class="search-trigger" type="button"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="label">Rechercher</span><span class="kbd">⌘K</span></button>
+          </div>
+          <nav class="nav" aria-label="Exemple">
+            <a class="nav-item primary-entry" href="#inbox"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="label">À traiter</span><span class="count strong">3</span></a>
+            <div class="nav-group">
+              <span class="nav-label">Travailler</span>
+              <a class="nav-item" href="#chat" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg><span class="label">Discussion</span></a>
+              <a class="nav-item" href="#board"><svg class="i" aria-hidden="true"><use href="#i-square-check-big"/></svg><span class="label">Tâches</span><span class="meta">6</span></a>
+              <a class="nav-item" href="#jobs"><svg class="i" aria-hidden="true"><use href="#i-activity"/></svg><span class="label">Travaux</span><span class="meta"><svg class="i spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>2</span></a>
+            </div>
+          </nav>
+        </div>
+      </div>
+    </section>
+
+    <section class="spec">
+      <h2>Barre du haut, barre du bas <code>.topbar .tabbar</code></h2>
+      <div class="spec-box flush">
+        <header class="topbar">
+          <button class="topbar-title" type="button"><span class="line"><span class="space-dot"></span><h3 class="h1-like">Clients</h3><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></span><span class="topbar-sub">Modèle équilibré</span></button>
+          <span class="spacer"></span>
+          <button class="btn btn-quiet btn-icon" type="button" aria-label="Rechercher"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button>
+          <button class="btn btn-quiet btn-icon" type="button" aria-label="Plus d'actions"><svg class="i" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+        </header>
+        <div class="filler"></div>
+        <nav class="tabbar demo-show" aria-label="Exemple de barre du bas">
+          <a class="tabbar-item" href="#chat" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg>Discussion</a>
+          <a class="tabbar-item" href="#board"><svg class="i" aria-hidden="true"><use href="#i-square-check-big"/></svg>Tâches</a>
+          <a class="tabbar-item" href="#inbox"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="count strong">3</span>À traiter</a>
+          <a class="tabbar-item" href="#library"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Fichiers</a>
+          <a class="tabbar-item" href="#more"><svg class="i" aria-hidden="true"><use href="#i-layout-grid"/></svg>Plus</a>
+        </nav>
+      </div>
+    </section>
+
+  </div>
+</div>
+<script src="icons.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>

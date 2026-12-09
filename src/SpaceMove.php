@@ -29,7 +29,7 @@ final class SpaceMove
         $rows = fn(string $sql, array $a = []) => $st->q($sql, $a)->fetchAll();
         $d = [];
         $d['messages'] = $st->realRows($rows('SELECT * FROM messages WHERE space = ? ORDER BY id', [$id])); // real values: the other assistant has its own placeholders
-        $d['summaries'] = $rows('SELECT * FROM summaries WHERE space = ? ORDER BY id', [$id]);
+        $d['summaries'] = $st->realRows($rows('SELECT * FROM summaries WHERE space = ? ORDER BY id', [$id])); // real values, like the messages
         $d['tasks'] = $rows('SELECT * FROM tasks WHERE space = ? ORDER BY id', [$id]);
         $d['jobs'] = $rows('SELECT * FROM jobs WHERE space = ? ORDER BY id', [$id]);
         $jobs = array_map('intval', array_column($d['jobs'], 'id'));
@@ -227,8 +227,8 @@ final class SpaceMove
                 $m['files'] = $mf ? json_encode($mf) : null;
                 $mm = json_decode((string)$m['meta'], true);
                 if (is_array($mm) && isset($mm['routine'])) { if (isset($tasks[(int)$mm['routine']])) $mm['routine'] = $tasks[(int)$mm['routine']]; else unset($mm['routine'], $mm['votes']); }
-                $m['meta'] = is_array($mm) ? json_encode($mm) : null;
-                [$m['content'], $m['pii']] = $st->shield($m['content']); // 1.67.0: masked with this assistant's placeholders
+                [$m['content'], $m['pii']] = $st->shield($m['content'], true); // 1.67.0: masked with this assistant's placeholders
+                $m['meta'] = is_array($mm) ? $st->shieldMeta($mm, (bool)$m['pii']) : null; // its meta too
                 $nid = $this->insert('messages', $m);
                 $msgs[$old] = $nid;
                 $st->indexMessage($nid, (string)$m['role'], (string)$m['channel'], $m['content'], (int)$m['ts'], $space); // as Store::addMessage does

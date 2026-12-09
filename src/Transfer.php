@@ -128,38 +128,60 @@ final class Transfer
                 if ($bytes - $last > 50 << 20) { $last = $bytes; $say(sprintf('%d MB received…', $bytes >> 20)); }
                 return fwrite($tar, $chunk);
             }]);
-        $tarOk = pclose($tar) === 0;
-        if ($status === 403) throw new \RuntimeException('The old server refused the code: it is wrong, expired (a day), already used for a copy, or was replaced by a newer one.');
-        if ($status === 429) throw new \RuntimeException('The old server blocks this address for a while after wrong codes.');
-        if ($status !== 200) throw new \RuntimeException("The old server did not answer with a copy (HTTP $status" . ($err ? ", $err" : '') . '). Is the address right, and is it Talixio 0.15 or later?');
-        if ($err || !$tarOk) throw new \RuntimeException('The download was interrupted' . ($err ? ": $err" : '') . '. Nothing was changed here; try again.');
-        $db = "$in/talixio.db";
+        // S2: the journal line for the download. The command line has no app wired to the journal (Http::$hook), and the
+        // data here is replaced by the copy: the line goes in the journal of what stays here, the copy or, when the
+        // download fails, what was here (if anything).
+        try {
+            $tarOk = pclose($tar) === 0;
+            if ($status === 403) throw new \RuntimeException('The old server refused the code: it is wrong, expired (a day), already used for a copy, or was replaced by a newer one.');
+            if ($status === 429) throw new \RuntimeException('The old server blocks this address for a while after wrong codes.');
+            if ($status !== 200) throw new \RuntimeException("The old server did not answer with a copy (HTTP $status" . ($err ? ", $err" : '') . '). Is the address right, and is it Talixio 0.15 or later?');
+            if ($err || !$tarOk) throw new \RuntimeException('The download was interrupted' . ($err ? ": $err" : '') . '. Nothing was changed here; try again.');
+            $db = "$in/talixio.db";
+            try {
+                $pdo = new \PDO("sqlite:$db");
+                if ($pdo->query('PRAGMA quick_check')->fetchColumn() !== 'ok') throw new \RuntimeException('damaged');
+                $msgs = (int)$pdo->query('SELECT COUNT(*) FROM messages')->fetchColumn();
+                $files = (int)$pdo->query('SELECT COUNT(*) FROM files')->fetchColumn();
+                // the copy's own state: no code to copy it again from here, paused unless it is the final move
+                $kv = $pdo->prepare('INSERT INTO kv(k, v) VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v');
+                $kv->execute(['transfer_code', '']);
+                $kv->execute(['paused', $final ? '' : json_encode(['reason' => 'copy', 'url' => $source, 'ts' => time()])]);
+                $pdo = null;
+            } catch (\Throwable $e) {
+                throw new \RuntimeException('The copy received is not a Talixio database (' . $e->getMessage() . '). Nothing was changed here.');
+            }
+            if ($publicUrl !== '') { // the copy's secrets open with the key it brought (Settings keeps them sealed as they are)
+                $was = Secrets::$dataDir; Secrets::$dataDir = $in;
+                try { Settings::save($in, ['TALIXIO_PUBLIC_URL' => rtrim($publicUrl, '/')]); } finally { Secrets::$dataDir = $was; }
+            }
+            // swap: what was here goes to .previous-<date> (only the last one is kept)
+            foreach (glob("$dataDir/.previous-*", GLOB_ONLYDIR) ?: [] as $old) exec('rm -rf ' . escapeshellarg($old));
+            $prev = "$dataDir/.previous-" . date('Ymd-His');
+            mkdir($prev, 0700);
+            foreach (array_diff(scandir($dataDir) ?: [], ['.', '..', '.incoming', basename($prev)]) as $e) rename("$dataDir/$e", "$prev/$e");
+            foreach (array_diff(scandir($in) ?: [], ['.', '..']) as $e) rename("$in/$e", "$dataDir/$e");
+            rmdir($in);
+            return sprintf('Copied: %d messages, %d documents, %d MB.%s', $msgs, $files, $bytes >> 20,
+                $final ? ' This is now the assistant; the old server is paused.' : ' This copy is paused (no channels, no routines) until the final transfer, or until you choose "Use this one" in it.');
+        } finally { self::journal("$dataDir/talixio.db", $source); }
+    }
+
+    /**
+     * S2: the transfer download's line in a journal (egress): service transfer:<host>, purpose transfer, the old server's
+     * host; sends only the code (no size noted). Written straight to the database: no app runs on the command line. Kept
+     * for any host, this machine's network included (unlike Privacy::note): moving a whole assistant is worth a line.
+     */
+    public static function journal(string $db, string $source): void
+    {
+        if (!is_file($db)) return;
+        $host = strtolower(trim((string)parse_url($source, PHP_URL_HOST), '[]'));
         try {
             $pdo = new \PDO("sqlite:$db");
-            if ($pdo->query('PRAGMA quick_check')->fetchColumn() !== 'ok') throw new \RuntimeException('damaged');
-            $msgs = (int)$pdo->query('SELECT COUNT(*) FROM messages')->fetchColumn();
-            $files = (int)$pdo->query('SELECT COUNT(*) FROM files')->fetchColumn();
-            // the copy's own state: no code to copy it again from here, paused unless it is the final move
-            $kv = $pdo->prepare('INSERT INTO kv(k, v) VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v');
-            $kv->execute(['transfer_code', '']);
-            $kv->execute(['paused', $final ? '' : json_encode(['reason' => 'copy', 'url' => $source, 'ts' => time()])]);
-            $pdo = null;
-        } catch (\Throwable $e) {
-            throw new \RuntimeException('The copy received is not a Talixio database (' . $e->getMessage() . '). Nothing was changed here.');
-        }
-        if ($publicUrl !== '') { // the copy's secrets open with the key it brought (Settings keeps them sealed as they are)
-            $was = Secrets::$dataDir; Secrets::$dataDir = $in;
-            try { Settings::save($in, ['TALIXIO_PUBLIC_URL' => rtrim($publicUrl, '/')]); } finally { Secrets::$dataDir = $was; }
-        }
-        // swap: what was here goes to .previous-<date> (only the last one is kept)
-        foreach (glob("$dataDir/.previous-*", GLOB_ONLYDIR) ?: [] as $old) exec('rm -rf ' . escapeshellarg($old));
-        $prev = "$dataDir/.previous-" . date('Ymd-His');
-        mkdir($prev, 0700);
-        foreach (array_diff(scandir($dataDir) ?: [], ['.', '..', '.incoming', basename($prev)]) as $e) rename("$dataDir/$e", "$prev/$e");
-        foreach (array_diff(scandir($in) ?: [], ['.', '..']) as $e) rename("$in/$e", "$dataDir/$e");
-        rmdir($in);
-        return sprintf('Copied: %d messages, %d documents, %d MB.%s', $msgs, $files, $bytes >> 20,
-            $final ? ' This is now the assistant; the old server is paused.' : ' This copy is paused (no channels, no routines) until the final transfer, or until you choose "Use this one" in it.');
+            $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+            $pdo->prepare('INSERT INTO egress(ts, service, purpose, bytes, space, level, blocked, host, eu_would) VALUES(?,?,?,?,?,?,?,?,?)')
+                ->execute([time(), "transfer:$host", 'transfer', 0, 0, 'internal', 0, $host, 0]);
+        } catch (\Throwable $e) { Log::warn("transfer journal: {$e->getMessage()}"); }
     }
 
     /** https, or plain http to a private address when asked for: the archive holds the keys and the password. */

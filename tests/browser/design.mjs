@@ -1,5 +1,9 @@
 // 1.69.0 (the assessor's Q8): one button, two fixed heights, across the views; the EU badge is flat.
-export default async ({ page, check }) => {
+// 1.73.0 (redesign D1): the interface's base (uiNext below); 1.88.0 (D15b): the only interface, no flag (uiOne below).
+import { idle, track } from './flows.mjs';
+
+// every visible .btn of the 14 views is --h-btn or --h-btn-sm high, as computed in the page
+async function measureButtons(page) {
   const heights = new Set(), odd = [], old = [];
   for (const v of ['chat', 'board', 'library', 'settings/model', 'settings/channels', 'privacy', 'pilotage', 'apps', 'jobs', 'people', 'mail', 'notifications', 'memory', 'activity']) {
     await page.evaluate(h => { location.hash = h; }, '#' + v);
@@ -19,6 +23,12 @@ export default async ({ page, check }) => {
     });
     r.hs.forEach(h => heights.add(h)); odd.push(...r.odd.map(x => `${v}: ${x}`)); if (r.old) old.push(`${v}: ${r.old}`);
   }
+  return { heights, odd, old };
+}
+
+export default async ({ page, base, check, browser }) => {
+  await uiOne({ browser, base, check });
+  const { heights, odd, old } = await measureButtons(page);
   check('design: every button is one of the two heights (--h-btn, --h-btn-sm)', odd.length === 0, odd.slice(0, 6).join(' | '));
   check('design: buttons were measured in the views', heights.size >= 2, [...heights].join(','));
   check('design: no button uses the old primary/ghost class names', old.length === 0, old.join(' | '));
@@ -79,4 +89,191 @@ export default async ({ page, check }) => {
   check('design: a board load that ends after the calendar was chosen does not draw the kanban over it', after.cal && !after.kanban && after.on === 'calendar', JSON.stringify(after));
   await page.click('#view-board .seg button[data-mode=board]');
   await page.setViewportSize({ width: 1280, height: 860 });
+  await uiNext({ page, base, check });
 };
+
+// 1.88.0 (redesign D15b, tech-components.md §5 « Bascule »): one interface. No class ui-next, the icons and ui.js always
+// loaded, the sign-in screen included; ?ui=old or ?ui=next in an old link is ignored and taken out of the address; a choice
+// a browser kept for this instance (talixio.ui: 'old' or 'next', 1.73.0-1.87.0) is cleared, and nobody is told anything.
+async function uiOne({ browser, base, check }) {
+  const at = async (init, url = base + '/#chat', arg) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await ctx.addInitScript(track); if (init) await ctx.addInitScript(init, arg);
+    const p = await ctx.newPage();
+    await p.goto(url); await p.waitForSelector('#password');
+    await p.waitForFunction(() => document.getElementById('i-inbox') && window.TalixioUI, null, { timeout: 10000 });
+    const look = () => p.evaluate(() => ({ cls: document.documentElement.classList.contains('ui-next'), uiMode: typeof uiMode,
+      scripts: [...document.scripts].filter(s => /\/(ui|icons)\.js$/.test(s.src)).length, kept: localStorage.getItem(LSK + 'talixio.ui'),
+      url: location.search + location.hash, mark: !!document.querySelector('#login .mark use[href="#logo-mark"]'),
+      font: getComputedStyle(document.body).fontFamily, toast: document.getElementById('toast').hidden ? '' : document.getElementById('toast').textContent.trim() }));
+    const login = await look();
+    await p.fill('#password', 'pw'); await p.press('#password', 'Enter');
+    await p.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(p);
+    return { ctx, p, login, look };
+  };
+  const one = m => !m.cls && m.uiMode === 'undefined' && m.scripts === 2 && /^"?Geist"?,/.test(m.font);
+  // a fresh browser: the interface, the sign-in screen included, nothing stored, nothing said
+  let s = await at(null), m = await s.look();
+  check('ui one: a fresh browser gets the one interface (no ui-next class, no uiMode, icons and ui.js, Geist), the sign-in screen included',
+    one(s.login) && s.login.mark && one(m), JSON.stringify([s.login, m]));
+  check('ui one: nothing is stored for it, and it is told nothing', m.kept === null && m.toast === '', JSON.stringify(m));
+  await s.ctx.close();
+  // a browser that had chosen Classic, or the new interface, before 1.88.0: the choice is cleared, the interface is the one
+  for (const kept of ['old', 'next']) {
+    s = await at(k => { if (!sessionStorage.getItem('d15')) { sessionStorage.setItem('d15', '1'); localStorage.setItem('talixio.ui', k); } }, base + '/#chat', kept);
+    m = await s.look();
+    check(`ui one: a browser that had kept '${kept}' gets the one interface, its choice cleared, nothing said`,
+      one(s.login) && s.login.kept === null && one(m) && m.kept === null && m.toast === '', JSON.stringify([s.login, m]));
+    await s.ctx.close();
+  }
+  // an old link with ?ui=old or ?ui=next: ignored, taken out of the address (the rest kept), nothing stored
+  for (const q of ['old', 'next']) {
+    s = await at(null, `${base}/?ui=${q}&w=1#chat`);
+    m = await s.look();
+    check(`ui one: ?ui=${q} in an address is ignored and taken out of it, nothing stored`,
+      one(s.login) && s.login.url === '?w=1#chat' && one(m) && m.kept === null, JSON.stringify([s.login, m]));
+    await s.ctx.close();
+  }
+}
+
+// 1.73.0 (redesign D1, docs/design/redesign/tech-components.md §5-6): the tokens and Geist, the icons and ui.js, loaded
+// from this server only; the focus ring shows. (The flag that turned it on, ?ui=next, went in 1.88.0: uiOne above.)
+async function uiNext({ page, base, check }) {
+  const state = () => page.evaluate(() => ({ cls: document.documentElement.classList.contains('ui-next'), scripts: [...document.scripts].filter(s => /\/(ui|icons)\.js$/.test(s.src)).length,
+    font: getComputedStyle(document.body).fontFamily, bg: getComputedStyle(document.documentElement).getPropertyValue('--background').trim() }));
+  const open = async url => { await page.goto(url); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page); };
+  const reqs = [], onReq = r => reqs.push(r.url());
+  page.on('request', onReq);
+  await page.goto('about:blank'); // a full load (the page may already be on /#chat: a same-page navigation loads nothing)
+  await open(base + '/#chat');
+  await page.waitForFunction(() => document.getElementById('i-inbox') && window.TalixioUI, null, { timeout: 10000 });
+  await page.evaluate(() => document.fonts.ready);
+  let m = await state();
+  check('ui next: the page loads ui.js and the icons, without the old ui-next class', !m.cls && m.scripts === 2, JSON.stringify(m));
+  check('ui next: the page is in Geist, on the new tokens', /^"?Geist"?,/.test(m.font) && m.bg === '#ffffff'
+    && await page.evaluate(() => document.fonts.check('14px Geist')), JSON.stringify(m));
+  const ic = await page.evaluate(() => {
+    const d = document.createElement('div'); d.innerHTML = icon('inbox'); document.body.append(d);
+    const r = d.firstElementChild.getBoundingClientRect(), out = { html: d.innerHTML, w: r.width, h: r.height, sym: !!document.querySelector('#i-inbox path, #i-inbox polyline') };
+    d.remove(); return out;
+  });
+  check('ui next: icon(name) draws a 16 px Lucide icon from the sprite', ic.sym && ic.w === 16 && ic.h === 16 && ic.html.includes('href="#i-inbox"'), JSON.stringify(ic));
+  // a button reached with the keyboard shows the focus ring, in the ring colour
+  await page.evaluate(() => { location.hash = '#board'; });
+  await page.waitForSelector('#board-new'); await idle(page);
+  await page.evaluate(() => document.activeElement?.blur());
+  let f = null;
+  for (let i = 0; i < 80 && !f; i++) {
+    await page.keyboard.press('Tab');
+    f = await page.evaluate(() => {
+      const a = document.activeElement;
+      if (!a?.classList.contains('btn') || !a.offsetParent) return null;
+      const s = getComputedStyle(a), probe = document.createElement('i'); probe.style.color = 'var(--ring)'; document.body.append(probe);
+      const ring = getComputedStyle(probe).color; probe.remove();
+      return { el: (a.id || a.className) + ' «' + (a.textContent || '').trim().slice(0, 20) + '»', fv: a.matches(':focus-visible'), style: s.outlineStyle, width: parseFloat(s.outlineWidth), color: s.outlineColor, ring };
+    });
+  }
+  check('ui next: a button reached with Tab shows a 2 px focus ring in --ring', !!f && f.fv && f.style !== 'none' && f.width >= 2 && f.color === f.ring, JSON.stringify(f));
+
+  await components({ page, check });
+
+  // nothing came from outside this server, and the new files did come from it
+  page.off('request', onReq);
+  const outside = reqs.filter(u => !u.startsWith(base + '/') && !/^(data|blob):/.test(u));
+  check('ui next: nothing is loaded from outside the server', outside.length === 0, outside.slice(0, 5).join(' | '));
+  check('ui next: ui.js, the icons and Geist come from the server', ['/ui.js', '/icons.js', '/vendor/geist-5.3.0/geist-latin-wght-normal.woff2'].every(p => reqs.some(u => u.endsWith(p))),
+    reqs.filter(u => /ui\.js|icons\.js|woff2/.test(u)).join(' | '));
+
+  await page.setViewportSize({ width: 1280, height: 860 });
+}
+
+
+// 1.74.0 (redesign D2): the components, on real views: a menu and a dialog with the keyboard, the toast,
+// a tooltip and a popover (ui.js), the socle's type scale, and contrast in light and dark computed from the page.
+async function components({ page, check }) {
+  await page.evaluate(() => { location.hash = '#board'; });
+  await page.waitForSelector('#board-new'); await idle(page);
+  const fs = await page.evaluate(() => [1, 2, 3, 4, 5, 6, 7].map(i => { const e = document.createElement('i'); e.style.fontSize = `var(--fs-${i})`; document.body.append(e); const v = parseFloat(getComputedStyle(e).fontSize); e.remove(); return v; }));
+  check('ui components: the type scale is 12/13/14/16/20/24/32 px', fs.join() === '12,13,14,16,20,24,32', fs.join());
+
+  // the account menu (the app's .space-menu): opened from the keyboard, arrows and End move, Escape closes, focus goes back
+  const act = () => page.evaluate(() => { const a = document.activeElement; return { id: a?.id || '', menu: !!a?.closest('#account-menu'), idx: a ? [...document.querySelectorAll('#account-menu [role^=menuitem]')].indexOf(a) : -1,
+    n: document.querySelectorAll('#account-menu [role^=menuitem]').length, open: !document.getElementById('account-menu').hidden }; });
+  await page.focus('#account-btn'); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.closest('#account-menu'));
+  const k = [await act()];
+  await page.keyboard.press('ArrowDown'); k.push(await act());
+  await page.keyboard.press('End'); k.push(await act());
+  const look = await page.evaluate(() => {
+    const m = document.getElementById('account-menu'), it = document.activeElement, s = getComputedStyle(it), probe = document.createElement('i');
+    document.body.append(probe); const tok = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
+    const out = { bg: getComputedStyle(m).backgroundColor, popover: tok('--popover'), itemBg: s.backgroundColor, accent: tok('--accent'), ring: tok('--ring'), shadow: s.boxShadow, outline: s.outlineStyle };
+    probe.remove(); return out;
+  });
+  await page.keyboard.press('Escape'); k.push(await act());
+  check('ui components: the account menu opens from the keyboard, arrows and End move through it, Escape closes it and gives focus back',
+    k[0].menu && k[0].idx === 0 && k[1].idx === 1 && k[2].idx === k[2].n - 1 && k[2].n > 3 && !k[3].open && k[3].id === 'account-btn', JSON.stringify(k));
+  check('ui components: the menu is on the popover surface, the focused item highlighted and ringed', look.bg === look.popover && look.itemBg === look.accent
+    && (look.outline !== 'none' || look.shadow.includes(look.ring)), JSON.stringify(look));
+
+  // a real dialog (the board's trash, #board-side): Tab and Shift+Tab stay inside, Escape closes it, focus goes back to its button
+  await page.focus('#board-trash'); await page.keyboard.press('Enter');
+  await page.waitForSelector('#board-side[open]'); await idle(page);
+  const inside = [];
+  for (let i = 0; i < 8; i++) { await page.keyboard.press(i < 5 ? 'Tab' : 'Shift+Tab'); inside.push(await page.evaluate(() => !!document.activeElement?.closest('#board-side'))); }
+  const dl = await page.evaluate(() => { const d = document.getElementById('board-side'), probe = document.createElement('i'); document.body.append(probe); probe.style.color = 'var(--popover)';
+    const out = { bg: getComputedStyle(d).backgroundColor, popover: getComputedStyle(probe).color, radius: getComputedStyle(d).borderTopLeftRadius, shadow: getComputedStyle(d).boxShadow !== 'none' }; probe.remove(); return out; });
+  await page.keyboard.press('Escape');
+  const after = await page.evaluate(() => ({ open: document.getElementById('board-side').open, focus: document.activeElement?.id }));
+  check('ui components: in a dialog Tab and Shift+Tab stay inside, Escape closes it and focus goes back', inside.every(Boolean) && !after.open && after.focus === 'board-trash', JSON.stringify({ inside, after }));
+  check('ui components: the dialog is on the popover surface, rounded, with a shadow', dl.bg === dl.popover && dl.radius === '12px' && dl.shadow, JSON.stringify(dl));
+
+  // the app's toast(): still #toast with role=status, now drawn as the socle's toast (icon, popover surface, in a corner)
+  const ts = await page.evaluate(() => { toast('Saved for the test.'); const t = document.getElementById('toast'), s = getComputedStyle(t), r = t.getBoundingClientRect(), probe = document.createElement('i');
+    document.body.append(probe); probe.style.color = 'var(--popover)'; const pop = getComputedStyle(probe).color; probe.remove();
+    return { shown: !t.hidden && r.width > 0, role: t.getAttribute('role'), text: t.textContent.trim(), icon: !!t.querySelector('svg.i use'), bg: s.backgroundColor, pop, right: Math.round(innerWidth - r.right), bottom: Math.round(innerHeight - r.bottom) }; });
+  check('ui components: toast() shows #toast with role=status, its text, an icon, on the popover surface, in the bottom right corner',
+    ts.shown && ts.role === 'status' && ts.text === 'Saved for the test.' && ts.icon && ts.bg === ts.pop && ts.right < 40 && ts.bottom < 60, JSON.stringify(ts));
+  await page.evaluate(() => { document.getElementById('toast').hidden = true; });
+
+  // ui.js: a tooltip on focus (described by it, hidden with Escape) and a popover placed under its button
+  const tip = await page.evaluate(async () => {
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Tip'; b.dataset.tooltip = 'Archive the conversation'; b.id = 'tt-probe';
+    document.querySelector('#view-board .board-title')?.append(b); b.focus();
+    await new Promise(r => setTimeout(r, 50));
+    const t = document.querySelector('.tooltip[role=tooltip]'), d = b.getAttribute('aria-describedby');
+    const r = { shown: !!t && !t.hidden, text: t?.textContent, described: !!d && d === t?.id };
+    b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    r.gone = !t || t.hidden; b.remove(); return r;
+  });
+  check('ui components: a [data-tooltip] shows a role=tooltip on focus that describes it, and Escape hides it', tip.shown && tip.text === 'Archive the conversation' && tip.described && tip.gone, JSON.stringify(tip));
+  await page.evaluate(() => { const w = document.createElement('div'); w.id = 'pop-probe'; w.innerHTML = '<button class="btn" type="button" popovertarget="pop-p">Open</button><div id="pop-p" popover class="popover"><div class="popover-title">Title</div><p class="popover-text">Text</p></div>';
+    document.querySelector('#view-board .board-title').append(w); });
+  await page.click('#pop-probe button'); await page.waitForSelector('#pop-p:popover-open');
+  await page.waitForFunction(() => document.getElementById('pop-p').style.top !== '', null, { timeout: 3000 }).catch(() => {});
+  const pop = await page.evaluate(() => { const b = document.querySelector('#pop-probe button').getBoundingClientRect(), p = document.getElementById('pop-p').getBoundingClientRect(); return { top: Math.round(p.top - b.bottom), left: Math.round(p.left - b.left), w: Math.round(p.width) }; });
+  await page.keyboard.press('Escape');
+  const popGone = await page.evaluate(() => !document.getElementById('pop-p').matches(':popover-open'));
+  await page.evaluate(() => document.getElementById('pop-probe').remove());
+  check('ui components: a popover opens under the button that opened it and Escape closes it', pop.top >= 0 && pop.top <= 12 && Math.abs(pop.left) <= 1 && pop.w > 100 && popGone, JSON.stringify({ pop, popGone }));
+
+  // contrast, computed from the page, light and dark: body text, secondary text, the primary and the default button, a menu item
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
+    const c = await page.evaluate(() => {
+      const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const rgb = col => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = col; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; };
+      const lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const bgOf = e => { for (let x = e; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c[3] === 255) return c; } return rgb(getComputedStyle(document.documentElement).backgroundColor); };
+      const ratio = e => { const a = lum(rgb(getComputedStyle(e).color)), b = lum(bgOf(e)); return Math.round(100 * (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) / 100; };
+      const probe = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; document.querySelector('#view-board').append(d); return d; };
+      const muted = probe('muted', 'secondary'), item = probe('space-menu', '<button class="space-item">Item</button>');
+      item.style.position = 'static';
+      const out = { body: ratio(document.body), muted: ratio(muted), primary: ratio(document.getElementById('board-new')), button: ratio(document.getElementById('cap-close')), item: ratio(item.firstChild) };
+      muted.remove(); item.remove(); return out;
+    });
+    const low = Object.entries(c).filter(([, v]) => !(v >= 4.5));
+    check(`ui components: text contrast is at least 4.5:1 in ${theme} (body, secondary, primary and default buttons, menu item)`, low.length === 0, JSON.stringify(c));
+  }
+  await page.evaluate(() => { delete document.documentElement.dataset.theme; });
+}

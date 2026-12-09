@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talixio — Fichiers · Clients › Maison Verdier</title>
+<link rel="icon" href="../../socle/logo/favicon-32.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../socle/tokens.css">
+<link rel="stylesheet" href="../../socle/ui.css">
+<link rel="stylesheet" href="../../socle/demo.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body data-page="library"
+  data-states="list grid select search new display viewer empty loading"
+  data-closed="empty"
+  data-label-list="Liste + aperçu" data-label-grid="Grille" data-label-select="Sélection multiple"
+  data-label-search="Recherche" data-label-new="Menu + Nouveau" data-label-display="Panneau Afficher"
+  data-label-viewer="Visionneuse" data-label-empty="Dossier vide" data-label-loading="Chargement">
+<!-- Fichiers (#library) — gabarit liste + détail : arbre des dossiers | liste | aperçu dans l'inspecteur.
+     Barre du haut réduite à : fil d'Ariane · vue (liste / grille) · Afficher · ⋯ · + Nouveau (ux-audit §1.3).
+     Le filtre de la page vit au-dessus de la liste ; la recherche partout reste ⌘K. États : ?state=… -->
+<div class="app inspector-always">
+
+  <div data-slot="sidebar"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <!-- Sélection (mobile) : la barre du haut devient la barre d'actions -->
+      <div class="f-tb-sel" data-show="select">
+        <button class="btn btn-quiet btn-icon" type="button" data-go="list" aria-label="Annuler la sélection"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <span class="p-mob-head"><b>3 sélectionnés</b><small>2,6 Mo</small></span>
+        <button class="btn btn-quiet btn-icon" type="button" aria-label="Déplacer vers…"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg></button>
+        <button class="btn btn-quiet btn-icon" type="button" aria-label="Télécharger en zip"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
+        <button class="btn btn-quiet btn-icon p-danger" type="button" aria-label="Supprimer"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button>
+      </div>
+
+      <div class="f-tb-normal">
+        <button class="btn btn-quiet btn-icon mobile-only" type="button" aria-label="Dossier parent : Clients"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+        <button class="btn btn-quiet btn-icon f-tree-btn desktop-only" type="button" aria-pressed="false" aria-label="Afficher l'arbre des dossiers"><svg class="i" aria-hidden="true"><use href="#i-panel-left"/></svg></button>
+        <ol class="p-crumbs desktop-crumbs" aria-label="Dossier courant">
+          <li><a href="#library">Fichiers</a></li>
+          <li><a href="#library/Clients">Clients</a></li>
+          <li data-show="list grid select search new display viewer loading"><h1>Maison Verdier</h1></li>
+          <li data-show="empty"><h1>Atelier Ferrand</h1></li>
+        </ol>
+        <span class="p-mob-head" data-show="list grid search new display viewer loading"><b>Maison Verdier</b><small>Clients · 2 dossiers, 7 fichiers</small></span>
+        <span class="p-mob-head" data-show="empty"><b>Atelier Ferrand</b><small>Clients · vide</small></span>
+        <span class="spacer"></span>
+        <div class="seg desktop-only" role="group" aria-label="Affichage">
+          <button type="button" data-go="list" aria-pressed="true" aria-label="Liste" data-show="list select search new display viewer empty loading"><svg class="i i-sm" aria-hidden="true"><use href="#i-list"/></svg></button>
+          <button type="button" data-go="list" aria-pressed="false" aria-label="Liste" data-show="grid"><svg class="i i-sm" aria-hidden="true"><use href="#i-list"/></svg></button>
+          <button type="button" data-go="grid" aria-pressed="false" aria-label="Grille" data-show="list select search new display viewer empty loading"><svg class="i i-sm" aria-hidden="true"><use href="#i-layout-grid"/></svg></button>
+          <button type="button" data-go="grid" aria-pressed="true" aria-label="Grille" data-show="grid"><svg class="i i-sm" aria-hidden="true"><use href="#i-layout-grid"/></svg></button>
+        </div>
+        <span class="p-anchor desktop-only">
+          <button class="btn btn-quiet" type="button" data-go="display" aria-haspopup="dialog" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg>Afficher</button>
+          <!-- Panneau « Afficher » : trier, grouper, filtrer (remplace la popin .lib-pop) -->
+          <div class="popover p-pop f-display" role="dialog" aria-label="Trier, grouper et filtrer" data-show="display">
+            <div class="f-disp-sec"><span class="label">Contenu</span>
+              <div class="seg full" role="group" aria-label="Contenu"><button type="button" aria-pressed="true">Ce dossier</button><button type="button" aria-pressed="false">Tout en dessous</button></div></div>
+            <div class="f-disp-sec"><span class="label">Trier par</span>
+              <div class="seg full" role="group" aria-label="Trier par"><button type="button" aria-pressed="false">Nom</button><button type="button" aria-pressed="true">Modifié<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><button type="button" aria-pressed="false">Taille</button><button type="button" aria-pressed="false">Type</button></div></div>
+            <div class="f-disp-sec"><span class="label">Grouper</span>
+              <div class="seg full" role="group" aria-label="Grouper"><button type="button" aria-pressed="true">Aucun</button><button type="button" aria-pressed="false">Par type</button><button type="button" aria-pressed="false">Par date</button></div></div>
+            <div class="f-disp-sec"><span class="label">Densité</span>
+              <div class="seg full" role="group" aria-label="Densité"><button type="button" aria-pressed="true">Confortable</button><button type="button" aria-pressed="false">Compacte</button></div></div>
+            <div class="f-disp-grid">
+              <label class="field"><span class="label">Type</span><span class="select"><select><option>PDF</option><option>Tous les types</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></span></label>
+              <label class="field"><span class="label">Modifié</span><span class="select"><select><option>Toutes dates</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></span></label>
+              <label class="field"><span class="label">État</span><span class="select"><select><option>Tous</option><option>Partagés par lien</option><option>Illisibles ou en lecture</option><option>Avec une suggestion de rangement</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></span></label>
+            </div>
+            <div class="f-disp-foot"><button class="btn btn-quiet small" type="button">Effacer les filtres</button><span class="grow"></span><button class="btn btn-primary small" type="button" data-go="list">Afficher 2 fichiers</button></div>
+          </div>
+        </span>
+        <button class="btn btn-quiet btn-icon mobile-only" type="button" data-go="search" aria-label="Filtrer ce dossier"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button>
+        <button class="btn btn-quiet btn-icon" type="button" aria-haspopup="menu" aria-label="Ce dossier : demander, partager, télécharger en zip, trier, corbeille"><svg class="i" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+        <span class="p-anchor">
+          <button class="btn btn-primary desktop-only" type="button" data-go="new" aria-haspopup="menu" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Nouveau</button>
+          <button class="btn btn-primary btn-icon mobile-only f-new-mob" type="button" data-go="new" aria-haspopup="menu" aria-label="Nouveau : importer, note, dossier"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          <div class="menu p-pop" role="menu" aria-label="Nouveau" data-show="new">
+            <span class="menu-label">Ajouter dans « Maison Verdier »</span>
+            <button class="menu-item" role="menuitem" type="button" data-active><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg><span class="grow">Importer des fichiers</span><span class="kbd">U</span></button>
+            <button class="menu-item" role="menuitem" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="grow">Nouvelle note</span><span class="kbd">N</span></button>
+            <button class="menu-item" role="menuitem" type="button"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="grow">Nouveau dossier</span><span class="kbd">⇧N</span></button>
+            <hr class="menu-sep">
+            <span class="menu-label">Ou glissez des fichiers dans la liste.</span>
+          </div>
+        </span>
+        <span class="vsep desktop-only"></span>
+        <button class="btn btn-quiet btn-icon desktop-only" type="button" data-inspector-toggle aria-pressed="true" aria-label="Panneau d'aperçu"><svg class="i" aria-hidden="true"><use href="#i-panel-right"/></svg></button>
+      </div>
+    </header>
+
+    <div class="f-body">
+      <!-- ============ Arbre des dossiers ============ -->
+      <nav class="f-tree" aria-label="Dossiers">
+        <span class="f-tree-label">Épinglés</span>
+        <a class="tree-item" href="#library/Clients/Maison%20Verdier/Devis"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg><span class="label">Devis Verdier</span></a>
+        <span class="f-tree-label">Dossiers</span>
+        <a class="tree-item" href="#library"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="label">Tous les fichiers</span></a>
+        <a class="tree-item" href="#library/Boite"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="label">Boîte de réception</span><span class="meta" aria-label="2 à ranger">2</span></a>
+        <a class="tree-item" href="#library/Clients"><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span class="label">Clients</span><span class="space-dot f-tree-space" title="Espace Clients"></span></a>
+        <a class="tree-item l1" href="#library/Clients/Atelier%20Ferrand" data-show="list grid select search new display viewer loading"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Atelier Ferrand</span></a>
+        <a class="tree-item l1" href="#library/Clients/Atelier%20Ferrand" aria-current="page" data-show="empty"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span class="label">Atelier Ferrand</span></a>
+        <a class="tree-item l1" href="#library/Clients/Maison%20Verdier" aria-current="page" data-show="list grid select search new display viewer loading"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span class="label">Maison Verdier</span></a>
+        <a class="tree-item l1" href="#library/Clients/Maison%20Verdier" data-show="empty"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Maison Verdier</span></a>
+        <a class="tree-item l2" href="#library/Clients/Maison%20Verdier/Comptes%20rendus"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Comptes rendus</span></a>
+        <a class="tree-item l2" href="#library/Clients/Maison%20Verdier/Devis"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Devis</span></a>
+        <a class="tree-item l1" href="#library/Clients/Studio%20Nadal"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Studio Nadal</span></a>
+        <a class="tree-item" href="#library/Projet%20Atlas"><svg class="i chev" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Projet Atlas</span><span class="space-dot s5 f-tree-space" title="Espace Projet Atlas"></span></a>
+        <a class="tree-item" href="#library/R%C3%A9unions"><svg class="i chev" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Réunions</span></a>
+        <a class="tree-item" href="#library/Notes"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Notes</span></a>
+        <div class="f-tree-sep"></div>
+        <a class="tree-item quiet" href="#library/shares"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><span class="label">Liens partagés</span><span class="meta">3</span></a>
+        <a class="tree-item quiet" href="#library/recent"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg><span class="label">Changements récents</span></a>
+        <a class="tree-item quiet" href="#library/trash"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg><span class="label">Corbeille</span><span class="meta">4</span></a>
+      </nav>
+
+      <!-- ============ Liste ============ -->
+      <div class="f-main">
+        <div class="f-inner">
+
+          <!-- Tête de liste : filtre de la page (ou barre de sélection) -->
+          <div class="f-head" data-show="list grid new display viewer loading">
+            <div class="input-group f-filter desktop-only"><svg class="i" aria-hidden="true"><use href="#i-funnel"/></svg><input class="input" type="search" placeholder="Filtrer ce dossier…" aria-label="Filtrer ce dossier"><span class="kbd">/</span></div>
+            <span class="chip" data-show="display">Type : PDF<button class="f-chip-x" type="button" aria-label="Retirer le filtre Type : PDF"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+            <span class="p-note">2 dossiers · 7 fichiers · 13,1 Mo</span>
+          </div>
+          <div class="f-head" data-show="search">
+            <div class="input-group f-filter"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" value="devis" aria-label="Chercher dans les fichiers"><span class="kbd">Échap</span></div>
+            <div class="seg" role="group" aria-label="Où chercher"><button type="button" aria-pressed="false">Ce dossier</button><button type="button" aria-pressed="true">Partout</button></div>
+            <span class="p-note">par le nom, puis par le sens</span>
+          </div>
+          <div class="f-selbar desk" data-show="select" role="toolbar" aria-label="Sélection">
+            <label class="check"><input type="checkbox" class="indet" aria-label="Tout sélectionner"></label>
+            <b>3 sélectionnés</b><span class="p-note">2,6 Mo</span>
+            <span class="grow"></span>
+            <button class="btn small" type="button"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Déplacer…</button>
+            <button class="btn small" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Télécharger en zip</button>
+            <button class="btn btn-quiet small p-danger" type="button"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Supprimer</button>
+            <button class="btn btn-quiet btn-icon small" type="button" data-go="list" aria-label="Annuler la sélection"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+          </div>
+
+          <!-- Liste (détails) -->
+          <div class="table-wrap" data-show="list select new display viewer">
+            <table class="table f-table"><colgroup><col class="c-check"><col><col class="c-mod"><col class="c-size"><col class="c-by"><col class="c-act"></colgroup>
+              <thead><tr>
+                <th scope="col" class="c-check"><label class="check"><input type="checkbox" aria-label="Tout sélectionner" class="indet" data-show="select"><input type="checkbox" aria-label="Tout sélectionner" data-show="list new display viewer"></label></th>
+                <th scope="col">Nom</th>
+                <th scope="col" class="c-mod">Modifié <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></th>
+                <th scope="col" class="c-size num">Taille</th>
+                <th scope="col" class="c-by">Par</th>
+                <th scope="col" class="c-act"><span class="sr-only">Actions</span></th>
+              </tr></thead>
+              <tbody>
+                <tr>
+                  <td class="c-check"><label class="check"><input type="checkbox" aria-label="Sélectionner Comptes rendus"></label></td>
+                  <td><a class="f-name row-target" href="#library/Clients/Maison%20Verdier/Comptes%20rendus"><span class="f-dir"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></span><span class="txt"><b>Comptes rendus</b><small class="mobile-only">6 fichiers</small></span></a></td>
+                  <td class="c-mod"><time>Aujourd'hui</time></td><td class="c-size num">6 fichiers</td><td class="c-by"></td>
+                  <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-haspopup="menu" aria-label="Actions sur Comptes rendus"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td>
+                </tr>
+                <tr>
+                  <td class="c-check"><label class="check"><input type="checkbox" aria-label="Sélectionner Devis"></label></td>
+                  <td><a class="f-name row-target" href="#library/Clients/Maison%20Verdier/Devis"><span class="f-dir"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></span><span class="txt"><b>Devis</b><small class="mobile-only">4 fichiers</small></span></a></td>
+                  <td class="c-mod"><time>28 nov.</time></td><td class="c-size num">4 fichiers</td><td class="c-by"></td>
+                  <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-haspopup="menu" aria-label="Actions sur Devis"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td>
+                </tr>
+                <tr>
+                  <td class="c-check"><label class="check"><input type="checkbox" aria-label="Sélectionner Préparation RDV Maison Verdier 12-12.md"></label></td>
+                  <td><a class="f-name row-target" href="#f1"><span class="ft md">MD</span><span class="txt"><b>Préparation RDV Maison Verdier 12-12.md</b><small class="mobile-only">3 Ko · à l'instant</small></span></a></td>
+                  <td class="c-mod"><time>10:42</time></td><td class="c-size num">3 Ko</td>
+                  <td class="c-by"><svg class="logo p-logo-xs" role="img" aria-label="L'assistant"><use href="#logo-mark"/></svg></td>
+                  <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-haspopup="menu" aria-label="Actions"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td>
+                </tr>
+                <tr data-selected-in="list new display viewer select">
+                  <td class="c-check"><label class="check"><input type="checkbox" data-checked-in="select" aria-label="Sélectionner Devis_Verdier_v1.pdf"></label></td>
+                  <td><a class="f-name row-target" href="#f2"><span class="ft pdf">PDF</span><span class="txt"><b>Devis_Verdier_v1.pdf</b><small class="mobile-only">182 Ko · 28 nov.</small></span><span class="flags"><svg class="i" role="img" aria-label="Partagé par lien"><use href="#i-link"/></svg></span></a></td>
+                  <td class="c-mod"><time>28 nov.</time></td><td class="c-size num">182 Ko</td>
+                  <td class="c-by"><span class="avatar xs" role="img" aria-label="Vous">FM</span></td>
+                  <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-haspopup="menu" aria-label="Actions"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td>
+                </tr>
+                <tr data-selected-in="select">
+                  <td class="c-check"><label class="check"><input type="checkbox" data-checked-in="select" aria-label="Sélectionner Catalogue_2027.xlsx"></label></td>
+                  <td><a class="f-name row-target" href="#f3"><span class="ft xls">XLS</span><span class="txt"><b>Catalogue_2027.xlsx</b><small class="mobile-only">1,2 Mo · 2 déc.</small></span></a></td>
+                  <td class="c-mod"><time>2 déc.</time></td><td class="c-size num">1,2 Mo</td>
+                  <td class="c-by"><span class="avatar xs" role="img" aria-label="Vous">FM</span></td>
+                  <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-haspopup="menu" aria-label="Actions"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td>
+                </tr>
+                <tr>
+                  <td class="c-check"><label class="check"><input type="checkbox" aria-label="Sélectionner Appel Claire Verdier 03-12.m4a"></label></td>
+                  <td><a class="f-name row-target" href="#f4"><span class="ft">M4A</span><span class="txt"><b>Appel Claire Verdier 03-12.m4a</b><small class="f-state"><svg class="i i-sm spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>Transcription en cours · 18 min</small></span></a></td>
+                  <td class="c-mod"><time>3 déc.</time></td><td class="c-size num">8,6 Mo</td>
+                  <td class="c-by"><svg class="logo p-logo-xs" role="img" aria-label="L'assistant"><use href="#logo-mark"/></svg></td>
+                  <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-haspopup="menu" aria-label="Actions"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td>
+                </tr>
+                <tr data-selected-in="select">
+                  <td class="c-check"><label class="check"><input type="checkbox" data-checked-in="select" aria-label="Sélectionner Contrat cadre 2025.docx"></label></td>
+                  <td><a class="f-name row-target" href="#f5"><span class="ft doc">DOC</span><span class="txt"><b>Contrat cadre 2025.docx</b><small class="mobile-only">64 Ko · 14 mars 2025</small></span></a></td>
+                  <td class="c-mod"><time>14/03/2025</time></td><td class="c-size num">64 Ko</td>
+                  <td class="c-by"><span class="avatar xs" role="img" aria-label="Marc Lefèvre">ML</span></td>
+                  <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-haspopup="menu" aria-label="Actions"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td>
+                </tr>
+                <tr>
+                  <td class="c-check"><label class="check"><input type="checkbox" aria-label="Sélectionner Showroom Lyon.jpg"></label></td>
+                  <td><a class="f-name row-target" href="#f6"><span class="ft img">IMG</span><span class="txt"><b>Showroom Lyon.jpg</b><small class="mobile-only">2,4 Mo · 21 nov.</small></span></a></td>
+                  <td class="c-mod"><time>21 nov.</time></td><td class="c-size num">2,4 Mo</td>
+                  <td class="c-by"><span class="avatar xs" role="img" aria-label="Vous">FM</span></td>
+                  <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-haspopup="menu" aria-label="Actions"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td>
+                </tr>
+                <tr class="f-has-suggest">
+                  <td class="c-check"><label class="check"><input type="checkbox" aria-label="Sélectionner Scan_0412.pdf"></label></td>
+                  <td><a class="f-name row-target" href="#f7"><span class="ft pdf">PDF</span><span class="txt"><b>Scan_0412.pdf</b><small class="mobile-only">640 Ko · hier</small></span></a></td>
+                  <td class="c-mod"><time>Hier</time></td><td class="c-size num">640 Ko</td>
+                  <td class="c-by"><span class="avatar xs" role="img" aria-label="Vous">FM</span></td>
+                  <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-haspopup="menu" aria-label="Actions"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td>
+                </tr>
+                <tr class="f-suggest">
+                  <td class="c-check"></td>
+                  <td colspan="5"><div class="f-sug"><svg class="i i-sm" aria-hidden="true"><use href="#i-sparkles"/></svg><span class="grow f-sug-txt"><span>Ranger dans <b>Devis</b> ?</span><small class="truncate">sous le nom « Bon de commande 2026-114.pdf »</small></span><button class="btn btn-secondary small" type="button">Ranger</button><button class="btn btn-quiet small" type="button">Changer…</button><button class="btn btn-quiet btn-icon small" type="button" aria-label="Laisser ici"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Grille -->
+          <div class="f-grid" data-show="grid" role="list" aria-label="Contenu du dossier">
+            <a class="card interactive f-tile" role="listitem" href="#cr"><span class="f-thumb"><span class="f-dir"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></span></span><span class="f-tile-body"><b>Comptes rendus</b><small>6 fichiers</small></span></a>
+            <a class="card interactive f-tile" role="listitem" href="#dv"><span class="f-thumb"><span class="f-dir"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></span></span><span class="f-tile-body"><b>Devis</b><small>4 fichiers</small></span></a>
+            <a class="card interactive f-tile" role="listitem" href="#f1"><span class="f-thumb"><span class="f-mini-page"><i class="t"></i><i></i><i></i><i class="s"></i><i></i><i class="s"></i></span><span class="ft md sm f-tile-ft">MD</span></span><span class="f-tile-body"><b>Préparation RDV Maison Verdier 12-12.md</b><small>3 Ko · 10:42</small></span></a>
+            <a class="card interactive f-tile" role="listitem" href="#f2" aria-selected="true"><span class="f-thumb"><span class="f-mini-page"><i class="t"></i><i></i><i></i><i></i><i class="s"></i><i></i><i></i></span><span class="ft pdf sm f-tile-ft">PDF</span></span><span class="f-tile-body"><b>Devis_Verdier_v1.pdf</b><small>182 Ko · 28 nov.</small></span></a>
+            <a class="card interactive f-tile" role="listitem" href="#f3"><span class="f-thumb"><span class="ft xls">XLS</span></span><span class="f-tile-body"><b>Catalogue_2027.xlsx</b><small>1,2 Mo · 2 déc.</small></span></a>
+            <a class="card interactive f-tile" role="listitem" href="#f4"><span class="f-thumb"><span class="ft">M4A</span></span><span class="f-tile-body"><b>Appel Claire Verdier 03-12.m4a</b><small>18 min · transcription…</small></span></a>
+            <a class="card interactive f-tile" role="listitem" href="#f5"><span class="f-thumb"><span class="ft doc">DOC</span></span><span class="f-tile-body"><b>Contrat cadre 2025.docx</b><small>64 Ko · 14/03/2025</small></span></a>
+            <a class="card interactive f-tile" role="listitem" href="#f6"><span class="f-thumb"><span class="f-photo" role="img" aria-label="Aperçu de la photo du showroom"></span></span><span class="f-tile-body"><b>Showroom Lyon.jpg</b><small>2,4 Mo · 21 nov.</small></span></a>
+            <a class="card interactive f-tile" role="listitem" href="#f7"><span class="f-thumb"><span class="f-mini-page"><i class="t"></i><i class="s"></i><i></i><i></i><i class="s"></i></span><span class="ft pdf sm f-tile-ft">PDF</span></span><span class="f-tile-body"><b>Scan_0412.pdf</b><small>À ranger · Devis ?</small></span></a>
+          </div>
+
+          <!-- Recherche : par le nom (immédiat), puis par le sens (complète la liste) -->
+          <div data-show="search">
+            <h2 class="f-res-head">Par le nom <span class="count">3</span></h2>
+            <div class="table-wrap">
+              <table class="table f-table"><colgroup><col class="c-check"><col><col class="c-mod"><col class="c-size"><col class="c-by"><col class="c-act"></colgroup>
+                <thead class="sr-only"><tr><th scope="col" class="c-check">Sélection</th><th scope="col">Nom</th><th scope="col" class="c-mod">Modifié</th><th scope="col" class="c-size">Taille</th><th scope="col" class="c-by">Par</th><th scope="col" class="c-act">Actions</th></tr></thead>
+                <tbody>
+                  <tr><td class="c-check"><label class="check"><input type="checkbox" aria-label="Sélectionner Devis"></label></td>
+                    <td><a class="f-name row-target" href="#dv"><span class="f-dir"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></span><span class="txt"><b><mark>Devis</mark></b><small>Clients › Maison Verdier</small></span></a></td>
+                    <td class="c-mod"><time>28 nov.</time></td><td class="c-size num">4 fichiers</td><td class="c-by"></td><td class="c-act"></td></tr>
+                  <tr aria-selected="true"><td class="c-check"><label class="check"><input type="checkbox" aria-label="Sélectionner Devis_Verdier_v1.pdf"></label></td>
+                    <td><a class="f-name row-target" href="#f2"><span class="ft pdf">PDF</span><span class="txt"><b><mark>Devis</mark>_Verdier_v1.pdf</b><small>Clients › Maison Verdier</small></span></a></td>
+                    <td class="c-mod"><time>28 nov.</time></td><td class="c-size num">182 Ko</td><td class="c-by"><span class="avatar xs" role="img" aria-label="Vous">FM</span></td><td class="c-act"></td></tr>
+                  <tr><td class="c-check"><label class="check"><input type="checkbox" aria-label="Sélectionner Devis_Ferrand_2026-09.pdf"></label></td>
+                    <td><a class="f-name row-target" href="#f9"><span class="ft pdf">PDF</span><span class="txt"><b><mark>Devis</mark>_Ferrand_2026-09.pdf</b><small>Clients › Atelier Ferrand</small></span></a></td>
+                    <td class="c-mod"><time>28 nov.</time></td><td class="c-size num">156 Ko</td><td class="c-by"><span class="avatar xs" role="img" aria-label="Vous">FM</span></td><td class="c-act"></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <h2 class="f-res-head">Par le sens <span class="steps-live"><svg class="i i-sm spin" aria-hidden="true"><use href="#i-loader-circle"/></svg><span class="shimmer">Recherche en cours…</span></span></h2>
+            <div class="table-wrap">
+              <table class="table f-table sem"><colgroup><col class="c-check"><col><col class="c-mod"><col class="c-size"><col class="c-by"><col class="c-act"></colgroup>
+                <thead class="sr-only"><tr><th scope="col" class="c-check">Sélection</th><th scope="col">Passage</th><th scope="col" class="c-mod">Modifié</th><th scope="col" class="c-size">Taille</th><th scope="col" class="c-by">Par</th><th scope="col" class="c-act">Actions</th></tr></thead>
+                <tbody>
+                  <tr><td class="c-check"></td>
+                    <td><a class="f-name row-target" href="#f10"><span class="ft md">MD</span><span class="txt"><b>Compte rendu 28-11.md</b><small>Clients › Maison Verdier › Comptes rendus</small><span class="f-snip">« … Claire souhaite revoir le <mark>devis</mark> avant fin janvier, avec la remise de 8 % évoquée au salon… »</span></span></a></td>
+                    <td class="c-mod"><time>28 nov.</time></td><td class="c-size num">5 Ko</td><td class="c-by"></td><td class="c-act"></td></tr>
+                  <tr><td class="c-check"></td>
+                    <td><a class="f-name row-target" href="#f11"><span class="ft pdf">PDF</span><span class="txt"><b>CGV_2026.pdf · page 3</b><small>Modèles</small><span class="f-snip">« … toute proposition commerciale signée par le client vaut acceptation des présentes conditions… »</span></span></a></td>
+                    <td class="c-mod"><time>3 janv.</time></td><td class="c-size num">96 Ko</td><td class="c-by"></td><td class="c-act"></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Dossier vide -->
+          <div class="empty" data-show="empty">
+            <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg></span>
+            <h2 class="empty-title">Ce dossier est vide</h2>
+            <p class="empty-text">Glissez des fichiers ici ou créez une note. L'assistant lit tout ce que vous ajoutez, et peut ensuite y chercher pour vous.</p>
+            <div class="btn-group">
+              <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Importer des fichiers</button>
+              <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Nouvelle note</button>
+            </div>
+          </div>
+
+          <!-- Chargement -->
+          <div data-show="loading" aria-busy="true" aria-label="Chargement du dossier">
+            <div class="table-wrap">
+              <div class="p-skel-row"><span class="skeleton p-sq"></span><span class="skeleton line w1"></span><span class="skeleton line w2"></span><span class="skeleton line w3"></span></div>
+              <div class="p-skel-row"><span class="skeleton p-sq"></span><span class="skeleton line w1"></span><span class="skeleton line w2"></span><span class="skeleton line w3"></span></div>
+              <div class="p-skel-row"><span class="skeleton p-sq"></span><span class="skeleton line w1"></span><span class="skeleton line w2"></span><span class="skeleton line w3"></span></div>
+              <div class="p-skel-row"><span class="skeleton p-sq"></span><span class="skeleton line w1"></span><span class="skeleton line w2"></span><span class="skeleton line w3"></span></div>
+              <div class="p-skel-row"><span class="skeleton p-sq"></span><span class="skeleton line w1"></span><span class="skeleton line w2"></span><span class="skeleton line w3"></span></div>
+              <div class="p-skel-row"><span class="skeleton p-sq"></span><span class="skeleton line w1"></span><span class="skeleton line w2"></span><span class="skeleton line w3"></span></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ Inspecteur : aperçu du fichier ============ -->
+  <aside class="inspector" aria-label="Aperçu">
+    <div class="insp-head">
+      <button class="btn btn-quiet btn-icon p-back" type="button" data-inspector-toggle aria-label="Retour au dossier"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></button>
+      <h2 class="grow truncate" data-show="list grid search new display viewer">Aperçu</h2>
+      <h2 class="grow truncate" data-show="select">3 fichiers sélectionnés</h2>
+      <h2 class="grow truncate" data-show="loading empty">Aperçu</h2>
+      <span class="p-head-actions">
+        <button class="btn btn-quiet btn-icon small" type="button" aria-haspopup="menu" aria-label="Plus d'actions : renommer, déplacer, partager, relire, supprimer" data-show="list grid search new display viewer"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+        <button class="btn btn-quiet btn-icon small p-close" type="button" data-inspector-toggle aria-label="Fermer le panneau"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </span>
+    </div>
+    <div class="insp-body">
+      <!-- Un fichier -->
+      <section class="insp-sec" data-show="list grid search new display viewer">
+        <div class="f-prev">
+          <div class="f-page" role="img" aria-label="Première page du devis">
+            <div class="hd"><b>Martin Conseil</b><span class="mute">Devis n° 2026-114</span></div>
+            <span class="ttl">Devis — Maison Verdier</span>
+            <span class="mute">Lyon, le 28 novembre 2026</span>
+            <span class="ln"><span>Audit des achats</span><span class="num">6 200 €</span></span>
+            <span class="ln"><span>Plan de réassort 2027</span><span class="num">7 800 €</span></span>
+            <span class="ln"><span>Formation équipe (2 j)</span><span class="num">4 400 €</span></span>
+            <span class="tot"><span>Total HT</span><span class="num">18 400 €</span></span>
+          </div>
+        </div>
+        <div class="f-prev-name">
+          <span class="ft pdf">PDF</span>
+          <div class="grow"><h3>Devis_Verdier_v1.pdf</h3><p>Clients › Maison Verdier</p></div>
+        </div>
+        <div class="f-acts">
+          <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg>Demander</button>
+          <button class="btn" type="button" data-go="viewer"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ouvrir</button>
+          <button class="btn btn-icon" type="button" aria-label="Télécharger"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
+        </div>
+      </section>
+      <section class="insp-sec" data-show="list grid search new display viewer">
+        <div class="kv"><span class="k">Type</span><span class="v">PDF · 2 pages</span></div>
+        <div class="kv"><span class="k">Taille</span><span class="v num">182 Ko</span></div>
+        <div class="kv"><span class="k">Modifié</span><span class="v">28 nov. 2026, 16:12</span></div>
+        <div class="kv"><span class="k">Par</span><span class="v">Vous</span></div>
+        <div class="kv"><span class="k">Partage</span><span class="v"><svg class="i i-sm" aria-hidden="true"><use href="#i-link"/></svg>Lien actif jusqu'au 28 déc.</span></div>
+        <div class="kv"><span class="k">Lu par l'assistant</span><span class="v"><span class="status status-done plain"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Oui</span></span></div>
+        <div class="kv tech"><span class="k">Identifiant</span><span class="v"><code class="tech">file #4182 · pdf · 2 p.</code></span></div>
+      </section>
+      <section class="insp-sec" data-show="list grid search new display viewer">
+        <div class="insp-sec-head"><h3>Extrait</h3></div>
+        <p class="f-excerpt">Proposition d'accompagnement pour Maison Verdier : audit des achats, plan de réassort 2027 et formation de l'équipe de vente. Validité de l'offre : 30 jours. Acompte de 30 % à la commande…</p>
+      </section>
+
+      <!-- Sélection multiple -->
+      <section class="insp-sec f-sel-list" data-show="select">
+        <a class="row-link" href="#f2"><span class="ft pdf sm">PDF</span><span class="txt"><b>Devis_Verdier_v1.pdf</b><small>182 Ko</small></span></a>
+        <a class="row-link" href="#f3"><span class="ft xls sm">XLS</span><span class="txt"><b>Catalogue_2027.xlsx</b><small>1,2 Mo</small></span></a>
+        <a class="row-link" href="#f5"><span class="ft doc sm">DOC</span><span class="txt"><b>Contrat cadre 2025.docx</b><small>64 Ko</small></span></a>
+        <div class="kv"><span class="k">Total</span><span class="v num">2,6 Mo</span></div>
+      </section>
+      <section class="insp-sec" data-show="select">
+        <div class="btn-group stack">
+          <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Déplacer vers…</button>
+          <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Télécharger en zip</button>
+          <button class="btn btn-quiet p-danger" type="button"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Supprimer les 3 fichiers</button>
+        </div>
+        <p class="p-note f-sel-note">Ils restent 30 jours dans la corbeille.</p>
+      </section>
+
+      <!-- Chargement -->
+      <section class="insp-sec" data-show="loading" aria-hidden="true">
+        <span class="skeleton f-skel-prev"></span>
+        <span class="skeleton title f-skel-gap"></span>
+        <span class="skeleton line f-skel-gap"></span>
+        <span class="skeleton line f-skel-gap f-skel-short"></span>
+      </section>
+    </div>
+  </aside>
+
+  <!-- ============ Visionneuse ============ -->
+  <div class="f-viewer" data-show="viewer" role="dialog" aria-modal="true" aria-labelledby="vw-t">
+    <div class="scrim"></div>
+    <div class="f-viewer-box">
+      <header class="f-viewer-head">
+        <span class="ft pdf sm desktop-only">PDF</span>
+        <span class="ttl"><b id="vw-t">Devis_Verdier_v1.pdf</b><small>Clients › Maison Verdier · 182 Ko · 28 nov.</small></span>
+        <button class="btn btn-primary desktop-only" type="button"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg>Demander</button>
+        <button class="btn desktop-only" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Télécharger</button>
+        <button class="btn desktop-only" type="button"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg>Partager</button>
+        <button class="btn btn-quiet btn-icon" type="button" aria-haspopup="menu" aria-label="Plus : ouvrir dans un onglet, renommer, déplacer, relire, supprimer"><svg class="i" aria-hidden="true"><use href="#i-ellipsis-vertical"/></svg></button>
+        <span class="vsep desktop-only"></span>
+        <button class="btn btn-quiet btn-icon" type="button" data-go="list" aria-label="Fermer la visionneuse (Échap)"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </header>
+      <div class="f-viewer-body">
+        <article class="f-doc" aria-label="Page 1 sur 2">
+          <div class="hd">
+            <div><b>Martin Conseil</b><br><span class="mute">12 rue Mercière, 69002 Lyon<br>f.martin@martin-conseil.fr</span></div>
+            <div><b>Maison Verdier</b><br><span class="mute">À l'attention de Claire Verdier<br>Devis n° 2026-114 · 28 novembre 2026</span></div>
+          </div>
+          <h2>Proposition d'accompagnement</h2>
+          <p>Suite à notre échange du 21 novembre au showroom de Lyon, voici notre proposition pour l'audit de vos achats et la préparation de la saison 2027.</p>
+          <table>
+            <thead><tr><th scope="col">Prestation</th><th scope="col" class="r">Jours</th><th scope="col" class="r">Montant HT</th></tr></thead>
+            <tbody>
+              <tr><td>Audit des achats et des fournisseurs</td><td class="r">4</td><td class="r">6 200 €</td></tr>
+              <tr><td>Plan de réassort 2027, par famille de produits</td><td class="r">5</td><td class="r">7 800 €</td></tr>
+              <tr><td>Formation de l'équipe de vente</td><td class="r">2</td><td class="r">4 400 €</td></tr>
+              <tr class="tot"><td>Total HT</td><td class="r"></td><td class="r">18 400 €</td></tr>
+              <tr class="tot"><td>TVA 20 %</td><td class="r"></td><td class="r">3 680 €</td></tr>
+              <tr class="tot big"><td>Total TTC</td><td class="r"></td><td class="r">22 080 €</td></tr>
+            </tbody>
+          </table>
+          <p class="mute">Offre valable 30 jours. Acompte de 30 % à la commande, solde à la livraison du plan de réassort.</p>
+        </article>
+      </div>
+      <footer class="f-viewer-foot">
+        <button class="btn btn-quiet btn-icon small" type="button" aria-label="Page précédente" disabled><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+        <span class="num">Page 1 sur 2</span>
+        <button class="btn btn-quiet btn-icon small" type="button" aria-label="Page suivante"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+      </footer>
+      <div class="f-ask-bar">
+        <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg>Demander</button>
+        <button class="btn btn-icon" type="button" aria-label="Télécharger"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
+        <button class="btn btn-icon" type="button" aria-label="Partager"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div data-slot="tabbar"></div>
+</div>
+<script src="../../socle/demo.js"></script>
+<script src="pages.js"></script>
+<script src="../../socle/icons.js"></script>
+</body>
+</html>

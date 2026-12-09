@@ -63,7 +63,7 @@ final class Config
     public string $sovereignUrl = '';
     public bool $mistralBatch = true;            // Mistral: background calls through the batch API (half price)
     public bool $sovereignOnly = false;          // never send anything to an AI or search service outside Europe
-    public string $euLockMode = 'observe';       // 1.71.0: observe (journal what enforce would refuse) | enforce (refuse what is not known to be in Europe)
+    public string $euLockMode = 'enforce';       // 1.71.0: observe (journal what enforce would refuse) | enforce (refuse what is not known to be in Europe); enforce by default since own-d (owner's decision)
     /** @var string[] hosts the owner allows with the Europe lock on (subdomains included) */ public array $euLockHosts = [];
     public string $escalate = 'auto';            // auto | on | off: a stronger model takes over for scheduling, retries and after a failed tool
     public string $tools = 'auto';               // auto | all | focused: send only the tools a message seems to need
@@ -145,6 +145,10 @@ final class Config
     public string $prices = '';
     public int $maxParallelJobs = 3;
     public int $toolLogDays = 90;                // the main conversation's tool log is kept this long (0 = for ever); jobs keep theirs
+    /** @var array<string,int> own-d: the days each family is kept (Store::KEEP_DAYS keys, 0 = for ever) */ public array $keepDays = Store::KEEP_DAYS;
+    /** own-d: the setting behind each Store::KEEP_DAYS family */
+    public const KEEP_DAYS_KEYS = ['agent_messages' => 'TALIXIO_AGENT_MESSAGES_DAYS', 'fed_questions' => 'TALIXIO_FED_QUESTIONS_DAYS', 'fed_inbox' => 'TALIXIO_FED_INBOX_DAYS',
+        'mind' => 'TALIXIO_MIND_DAYS', 'usage_detail' => 'TALIXIO_USAGE_DETAIL_DAYS'];
     public int $jobMaxMinutes = 120;             // a background job still running after this is stopped (0 = no limit)
     public float $jobMaxUsd = 2.0;               // default cost cap of a background job
     public float $jobMaxUsdLimit = 10.0;         // the most the assistant may give one job when asked
@@ -153,6 +157,7 @@ final class Config
     public string $embeddingsModel = '';
     public int $embeddingsDims = -1;             // -1 = automatic, 0 = full size
     public string $ollamaUrl = 'http://127.0.0.1:11434';
+    public string $piiModel = '';               // pseudonymisation phase 4: an Ollama model that finds names when texts are stored ('' = off)
     public string $voyageKey = '';
     public float $recallMinSim = 0.5;
     /** @var string[] channels for messages the assistant starts (ntfy, webpush, telegram, email, signal) */
@@ -348,10 +353,12 @@ final class Config
         $c->maxParallelJobs = max(1, (int)$e('TALIXIO_MAX_PARALLEL_JOBS', '3'));
         $c->jobMaxMinutes = max(0, (int)$e('TALIXIO_JOB_MAX_MINUTES', '120'));
         $c->toolLogDays = max(0, (int)$e('TALIXIO_TOOL_LOG_DAYS', '90'));
+        foreach (self::KEEP_DAYS_KEYS as $fam => $key) $c->keepDays[$fam] = max(0, (int)$e($key, (string)Store::KEEP_DAYS[$fam]));
         $c->jobMaxUsd = max(0.0, (float)$e('TALIXIO_JOB_MAX_USD', '2.00'));
         $c->jobMaxUsdLimit = max($c->jobMaxUsd, (float)$e('TALIXIO_JOB_MAX_USD_LIMIT', '10'));
         $c->jobEffort = self::effort($e('TALIXIO_JOB_EFFORT', 'medium')) ?: 'medium';
         $c->ollamaUrl = rtrim($e('TALIXIO_OLLAMA_URL', 'http://127.0.0.1:11434'), '/');
+        $c->piiModel = trim($e('TALIXIO_PII_MODEL'));
         $c->voyageKey = $e('VOYAGE_API_KEY');
         $c->embeddings = strtolower($e('TALIXIO_EMBEDDINGS', 'auto'));
         if ($c->embeddings === 'auto') {
@@ -411,7 +418,7 @@ final class Config
         $c->webBlocked = array_values(array_filter(array_map(fn($h) => self::siteOf($h), $list($e('TALIXIO_WEB_BLOCKED'))), 'strlen'));
         $c->webTrusted = array_values(array_filter(array_map(fn($h) => self::siteOf($h), $list($e('TALIXIO_WEB_TRUSTED'))), 'strlen'));
         $c->webSearchTrusted = $e('TALIXIO_WEB_SEARCH_TRUSTED', '0') === '1';
-        $c->euLockMode = strtolower($e('TALIXIO_EU_LOCK_MODE', 'observe')) === 'enforce' ? 'enforce' : 'observe';
+        $c->euLockMode = strtolower($e('TALIXIO_EU_LOCK_MODE', 'enforce')) === 'observe' ? 'observe' : 'enforce'; // anything but observe refuses
         $c->euLockHosts = array_values(array_unique(array_filter(array_map(fn($h) => self::siteOf($h), $list($e('TALIXIO_EU_LOCK_HOSTS'))), 'strlen')));
         $c->signalCli = $e('TALIXIO_SIGNAL_CLI', 'signal-cli');
         $c->browser = strtolower($e('TALIXIO_BROWSER', 'auto'));

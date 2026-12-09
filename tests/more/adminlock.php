@@ -27,17 +27,18 @@ $e = $pick($env(['eu_provider' => 'mistral', 'eu_only' => true, 'eu_lock_mode' =
 check('admin lock: eu_only sets the lock, its mode and hosts, and locks the three', $e === ['TALIXIO_PROVIDER=sovereign', 'TALIXIO_SOVEREIGN=mistral', 'TALIXIO_SOVEREIGN_ONLY=1',
     'TALIXIO_EU_LOCK_MODE=enforce', 'TALIXIO_EU_LOCK_HOSTS=llm.acme.eu,models.example.org', "TALIXIO_ADMIN_LOCKED=$lockKeys"], json_encode($e));
 $e = $pick($env(['eu_only' => true]));
-check('admin lock: eu_only without a provider sets the lock (observe by default) and forces no provider',
-    $e === ['TALIXIO_SOVEREIGN_ONLY=1', 'TALIXIO_EU_LOCK_MODE=observe', 'TALIXIO_EU_LOCK_HOSTS=', "TALIXIO_ADMIN_LOCKED=$lockKeys"], json_encode($e));
+check('admin lock: eu_only without a provider sets the lock (enforce by default) and forces no provider',
+    $e === ['TALIXIO_SOVEREIGN_ONLY=1', 'TALIXIO_EU_LOCK_MODE=enforce', 'TALIXIO_EU_LOCK_HOSTS=', "TALIXIO_ADMIN_LOCKED=$lockKeys"], json_encode($e));
 $set = $f->setSettings(['eu_only' => true, 'eu_lock_mode' => 'enforce', 'eu_lock_hosts' => 'https://LLM.acme.eu/v1, models.example.org llm.acme.eu']);
 check('admin lock: the admin sets the mode and the hosts (cleaned, once each)', $set['eu_lock_mode'] === 'enforce' && $set['eu_lock_hosts'] === 'llm.acme.eu,models.example.org', json_encode([$set['eu_lock_mode'], $set['eu_lock_hosts']]));
 check('admin lock: a mode is observe or enforce, a host a host', str_contains($throws(fn() => $f->setSettings(['eu_lock_mode' => 'off'])), 'observe')
     && str_contains($throws(fn() => $f->setSettings(['eu_lock_hosts' => 'not a host!'])), 'not a host'));
-check('admin lock: a fresh fleet: observe, no hosts', (new Fleet("$d/st2", "$d/no-docker.sock"))->state()['settings']['eu_lock_mode'] === 'observe' && (new Fleet("$d/st2", "$d/no-docker.sock"))->state()['settings']['eu_lock_hosts'] === '');
+check('admin lock: a fresh fleet: enforce (the owner\'s choice), no hosts', (new Fleet("$d/st2", "$d/no-docker.sock"))->state()['settings']['eu_lock_mode'] === 'enforce' && (new Fleet("$d/st2", "$d/no-docker.sock"))->state()['settings']['eu_lock_hosts'] === '');
 $agent = (string)file_get_contents("$root/deploy/docker/agent.php"); $aw = (string)file_get_contents("$root/src/AdminWeb.php");
 check('admin lock: the agent and the admin page pass them on, and a change re-makes the containers', str_contains($agent, "'eu_only', 'eu_lock_mode', 'eu_lock_hosts'];") && str_contains($aw, "'eu_only', 'eu_lock_mode', 'eu_lock_hosts'"));
 $ah = (string)file_get_contents("$root/web/admin/admin.html"); $aj = (string)file_get_contents("$root/web/admin/admin.js");
 check('admin lock: the admin page edits them next to the lock', str_contains($ah, 'id="st-eu-mode"') && str_contains($ah, 'id="st-eu-hosts"') && str_contains($aj, "eu_lock_mode: \$('#st-eu-mode').value"));
+check('admin lock: the admin page shows Refuse when nothing is set (own-d)', str_contains($aj, "s.eu_lock_mode || 'enforce'") && str_contains($ah, '<option value="enforce" selected>'));
 
 // ---- in the assistant: the settings ----
 $keep = [];

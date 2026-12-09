@@ -53,6 +53,45 @@ fi
 in=$(cat)
 sid=$(printf '%s' "$in" | tr '\n' ' ' | sed -n 's/.*"session_id" *: *"\([^"]*\)".*/\1/p')
 [ -n "$sid" ] || exit 0
+# S1: an objective's deletion is judged on the paths this machine really reaches, which Talixio cannot see. For a Bash
+# permission request, each word of the command goes with the path it leads to here, links and .. followed
+# ("talixio_paths", '.' for the session's folder). A word sent nowhere is a deletion Talixio does not allow by itself.
+real() ( # $1 absolute: the physical path, links followed; a part that does not exist is kept as written
+  p=$1; n=0
+  while [ -L "$p" ] && [ "$n" -lt 40 ]; do
+    t=$(readlink "$p") || break
+    case "$t" in /*) p=$t ;; *) p=$(dirname "$p")/$t ;; esac
+    n=$((n + 1))
+  done
+  if [ -d "$p" ] && r=$(cd -P "$p" 2>/dev/null && pwd -P); then printf '%s' "$r"; return 0; fi
+  d=$(dirname "$p"); b=$(basename "$p")
+  [ "$d" = "$p" ] && { printf '%s' "$p"; return 0; }
+  r=$(real "$d") || return 1
+  printf '%s/%s' "${r%/}" "$b"
+)
+jesc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+if [ "$mode" = permission ]; then
+  case "$in" in *'"tool_name"'*'"Bash"'*)
+    one=$(printf '%s' "$in" | tr '\n' ' ')
+    cwd=$(printf '%s' "$one" | sed -nE 's/.*"cwd" *: *"(([^"\\]|\\.)*)".*/\1/p' | sed 's/\\"/"/g; s/\\\\/\\/g')
+    cmd=$(printf '%s' "$one" | sed -nE 's/.*"command" *: *"(([^"\\]|\\.)*)".*/\1/p' | sed 's/\\[nrt]/ /g; s/\\"/"/g; s/\\\\/\\/g')
+    case "$cwd" in /*)
+      map="\".\":\"$(jesc "$(real "$cwd")")\""
+      set -f; n=0
+      for w in $(printf '%s' "$cmd" | tr ';&|()<>' '       '); do
+        w=$(printf '%s' "$w" | tr -d "\"'")
+        case "$w" in ''|-*|*[[:cntrl:]]*) continue ;; esac
+        n=$((n + 1)); [ "$n" -gt 200 ] && break
+        case "$w" in /*) p=$w ;; *) p=$cwd/$w ;; esac
+        rp=$(real "$p") || continue
+        map="$map,\"$(jesc "$w")\":\"$(jesc "$rp")\""
+      done
+      set +f
+      # added last: a key of the same name earlier in the event does not count (the last one is read)
+      case "$in" in *'}'*) in=${in%\}*}; in="$in,\"talixio_paths\":{$map}}" ;; esac ;;
+    esac ;;
+  esac
+fi
 r=$(printf '%s' "$in" | curl -sS -m 10 -H @"$AUTH" -H "X-Talixio-Machine: $M" -H 'Content-Type: application/json' \
   --data-binary @- "$U/api/agents/hook?agent=$A&job=${TALIXIO_JOB:-}" 2>/dev/null) || exit 0
 seq=$(printf '%s' "$r" | sed -n 's/.*"seq" *: *\([0-9][0-9]*\).*/\1/p')

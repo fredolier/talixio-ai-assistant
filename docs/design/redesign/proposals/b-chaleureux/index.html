@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talixio — Direction B « Chaleureux » — Discussion</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+
+<!-- Sprite d'icônes au style Lucide (24×24, trait). En production : vendor/lucide-…/sprite.svg -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-square-check" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="3"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-updown" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+  <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+  <symbol id="i-panel-right" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="3"/><path d="M15 3v18"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-thumb" viewBox="0 0 24 24"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8M16 13H8M16 17H8"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></symbol>
+  <symbol id="i-ellipsis-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M17 12h.01M12 12h.01M7 12h.01"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
+  <symbol id="i-pen-square" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.38 2.63a2.12 2.12 0 1 1 3 3L12.36 14.65a2 2 0 0 1-.85.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.85z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-enter" viewBox="0 0 24 24"><path d="m9 10-5 5 5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></symbol>
+  <symbol id="i-arrows-ud" viewBox="0 0 24 24"><path d="m8 9 4-4 4 4"/><path d="m16 15-4 4-4-4"/></symbol>
+  <!-- Marque « Le pli » (logo 1, recommandé) -->
+  <symbol id="logo-mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#3B44B0"/><path d="M13 7.5v12a5.5 5.5 0 0 0 5.5 5.5H21M8.8 12.5H20" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23" cy="8.6" r="2.3" fill="#F2C9A5"/></symbol>
+</svg>
+
+<div class="viewport" id="viewport">
+<div class="app">
+
+  <!-- ====================== Barre latérale ====================== -->
+  <aside class="sidebar" aria-label="Navigation principale">
+    <div class="sb-top">
+      <button class="brand" type="button" aria-haspopup="menu" title="Changer d'assistant">
+        <svg class="brand-mark" aria-hidden="true"><use href="#logo-mark"/></svg>
+        <span class="brand-name">Talixio</span>
+        <svg class="i"><use href="#i-updown"/></svg>
+      </button>
+      <button class="context" type="button" aria-haspopup="menu" title="Changer d'espace">
+        <span class="dot" style="--c: var(--space-1)"></span>
+        <span class="ctx-label"><span class="ctx-kicker">Espace</span><span class="ctx-name">Clients</span></span>
+        <svg class="i"><use href="#i-updown"/></svg>
+      </button>
+      <div class="sb-actions">
+        <button class="search-trigger" type="button" data-open-palette title="Rechercher (⌘K)">
+          <svg class="i i-sm"><use href="#i-search"/></svg><span>Rechercher</span><span class="kbd">⌘K</span>
+        </button>
+        <button class="btn btn-secondary new-btn" type="button" title="Nouveau : message, tâche, note, fichier…">
+          <svg class="i i-sm"><use href="#i-plus"/></svg><span>Nouveau</span><span class="kbd">N</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="sb-nav">
+      <div class="nav-group">
+        <div class="nav-label">Travailler</div>
+        <a class="nav-item" href="#chat" aria-current="page"><svg class="i"><use href="#i-message"/></svg><span class="label">Discussion</span></a>
+        <a class="nav-item" href="#board"><svg class="i"><use href="#i-square-check"/></svg><span class="label">Tâches</span><span class="badge badge-quiet">7</span></a>
+        <a class="nav-item" href="#library"><svg class="i"><use href="#i-folder"/></svg><span class="label">Fichiers</span></a>
+        <a class="nav-item" href="#people"><svg class="i"><use href="#i-users"/></svg><span class="label">Contacts</span></a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">À traiter</div>
+        <a class="nav-item" href="#inbox/approvals"><svg class="i"><use href="#i-shield-check"/></svg><span class="label">Validations</span><span class="badge">1</span></a>
+        <a class="nav-item" href="#inbox/questions"><svg class="i"><use href="#i-help"/></svg><span class="label">Questions des agents</span><span class="badge">1</span></a>
+        <a class="nav-item" href="#inbox/mail"><svg class="i"><use href="#i-mail"/></svg><span class="label">Mails</span><span class="badge">5</span></a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">Automatiser</div>
+        <a class="nav-item" href="#tasks"><svg class="i"><use href="#i-repeat"/></svg><span class="label">Automatisations</span></a>
+        <a class="nav-item" href="#jobs"><svg class="i"><use href="#i-layers"/></svg><span class="label">Travaux</span><span class="run"><span class="pulse"></span>2</span></a>
+        <a class="nav-item" href="#pilotage"><svg class="i"><use href="#i-gauge"/></svg><span class="label">Pilotage</span></a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">Assistant</div>
+        <a class="nav-item" href="#settings"><svg class="i"><use href="#i-sliders"/></svg><span class="label">Réglages</span></a>
+        <a class="nav-item" href="#memory"><svg class="i"><use href="#i-book"/></svg><span class="label">Mémoire</span></a>
+        <a class="nav-item" href="#privacy"><svg class="i"><use href="#i-lock"/></svg><span class="label">Confidentialité</span></a>
+        <a class="nav-item" href="#activity"><svg class="i"><use href="#i-chart"/></svg><span class="label">Utilisation</span></a>
+      </div>
+    </nav>
+
+    <div class="sb-foot">
+      <button class="account" type="button" aria-haspopup="menu" title="Compte, thème, langue, aide">
+        <span class="avatar">FM<span class="status" title="Tout fonctionne"></span></span>
+        <span class="who"><b>Fred Martin</b><span>fred@cabinet-martin.fr</span></span>
+        <svg class="i"><use href="#i-updown"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ====================== Colonne des discussions ====================== -->
+  <section class="convlist" aria-label="Discussions">
+    <div class="col-head">
+      <h2>Discussions</h2>
+      <button class="btn btn-icon small" type="button" title="Nouvelle discussion"><svg class="i i-sm"><use href="#i-pen-square"/></svg></button>
+    </div>
+    <div class="conv-scroll">
+      <a class="conv" href="#chat/clients" aria-current="true">
+        <span class="dot" style="--c: var(--space-1)"></span><span class="name">Clients</span><time>09:15</time>
+        <span class="snip">Je mets à jour le brouillon…</span>
+      </a>
+      <a class="conv unread" href="#chat/general">
+        <span class="dot" style="--c: var(--space-2)"></span><span class="name">Général</span><time>07:30</time>
+        <span class="snip">Votre briefing du matin est prêt</span><span class="badge">1</span>
+      </a>
+      <a class="conv unread" href="#chat/recrutement">
+        <span class="dot" style="--c: var(--space-3)"></span><span class="name">Recrutement</span><time>Hier</time>
+        <span class="snip">3 candidatures à relire pour le poste de chargé d'affaires</span><span class="badge">2</span>
+      </a>
+      <a class="conv" href="#chat/compta">
+        <span class="dot" style="--c: var(--space-4)"></span><span class="name">Comptabilité</span><time>Ven.</time>
+        <span class="snip">Facture F-2026-118 réglée</span>
+      </a>
+      <a class="conv" href="#chat/lumen">
+        <span class="dot" style="--c: var(--space-6)"></span><span class="name">Projet Lumen</span><time>Jeu.</time>
+        <span class="snip">Compte rendu du comité envoyé à l'équipe</span>
+      </a>
+      <a class="conv" href="#chat/maison">
+        <span class="dot" style="--c: var(--space-5)"></span><span class="name">Maison</span><time>2 déc.</time>
+        <span class="snip">Entretien de la chaudière le 12 à 14 h</span>
+      </a>
+    </div>
+    <div class="col-foot"><a href="#chat/archives"><svg class="i i-sm"><use href="#i-archive"/></svg>Archivés (3)</a></div>
+  </section>
+
+  <!-- ====================== Discussion ====================== -->
+  <main class="chat" aria-label="Discussion">
+    <header class="topbar" id="topbar">
+      <button class="tb-space" type="button" aria-haspopup="menu">
+        <span class="dot" style="--c: var(--space-1)"></span><span class="nm">Clients</span><svg class="i"><use href="#i-chevron-down"/></svg>
+      </button>
+      <div class="tb-title">
+        <h1>Clients</h1>
+        <span class="sub">Modèle équilibré · 2 travaux en cours</span>
+      </div>
+      <button class="privacy-pill only-desktop" type="button" title="Niveau de confidentialité de l'espace : Business. Rien n'est sorti d'Europe."><svg class="i i-xs"><use href="#i-shield-check"/></svg>Business</button>
+      <button class="btn btn-icon only-desktop" type="button" title="Rechercher dans la discussion (⌘F)"><svg class="i"><use href="#i-search"/></svg></button>
+      <span class="tb-sep only-desktop"></span>
+      <button class="btn btn-icon only-desktop" type="button" title="Masquer le panneau de contexte" aria-pressed="true"><svg class="i"><use href="#i-panel-right"/></svg></button>
+      <button class="btn btn-icon only-desktop" type="button" title="Plus d'actions"><svg class="i"><use href="#i-more"/></svg></button>
+      <button class="btn btn-icon only-mobile" type="button" title="Rechercher" data-open-palette><svg class="i"><use href="#i-search"/></svg></button>
+      <button class="btn btn-icon only-mobile" type="button" title="Contexte de l'espace"><svg class="i"><use href="#i-panel-right"/></svg></button>
+      <button class="btn btn-icon only-mobile" type="button" title="Nouveau"><svg class="i"><use href="#i-plus"/></svg></button>
+    </header>
+
+    <div class="thread" id="thread">
+      <div class="thread-inner">
+        <div class="day">Aujourd'hui</div>
+
+        <div class="msg-user">
+          <div class="bubble">Prépare mon rendez-vous de jeudi avec Claire Dupont. Fais le point sur nos derniers échanges et propose-lui un ordre du jour par mail.</div>
+          <span class="msg-meta">09:12</span>
+        </div>
+
+        <article class="msg-ai">
+          <svg class="ai-avatar" aria-hidden="true"><use href="#logo-mark"/></svg>
+          <div class="ai-body">
+            <button class="steps" type="button" aria-expanded="false">
+              <span class="src"><span><svg class="i"><use href="#i-calendar"/></svg></span><span><svg class="i"><use href="#i-mail"/></svg></span><span><svg class="i"><use href="#i-folder"/></svg></span></span>
+              A consulté l'agenda, 6 mails et 2 fichiers
+              <svg class="i i-xs"><use href="#i-chevron-down"/></svg>
+            </button>
+            <div class="prose">
+              <p>Voici l'essentiel pour jeudi.</p>
+              <p><strong>Jeudi 10 décembre, 10&nbsp;h – 11&nbsp;h</strong>, chez Dupont &amp; Fils (Lyon 6<sup>e</sup>), avec Claire Dupont et Marc Leroy (achats).</p>
+              <h3>Où vous en êtes</h3>
+              <ul>
+                <li>La <strong>proposition V2</strong> (27 novembre) est en relecture chez Marc, qui trouve le délai de 8 semaines trop long.</li>
+                <li>Claire demande un <strong>prix pour 3 sites</strong> au lieu de 2 (mail du 2 décembre).</li>
+                <li>La facture F-2026-118 est réglée&#8239;: aucun point bloquant.</li>
+              </ul>
+              <h3>Ordre du jour proposé</h3>
+              <ol>
+                <li>Retour sur la proposition V2</li>
+                <li>Extension à un troisième site&#8239;: périmètre et prix</li>
+                <li>Calendrier de déploiement</li>
+              </ol>
+            </div>
+            <div class="tool-card">
+              <span class="tool-ico done"><svg class="i"><use href="#i-file"/></svg></span>
+              <span class="tool-text"><b>Note de préparation enregistrée</b><span>Fichiers › Clients › Dupont &amp; Fils › Préparation RDV 10-12.md</span></span>
+              <button class="btn btn-secondary small" type="button">Ouvrir</button>
+            </div>
+            <div class="msg-actions">
+              <button class="btn btn-icon small" type="button" title="Copier"><svg class="i i-sm"><use href="#i-copy"/></svg></button>
+              <button class="btn btn-icon small" type="button" title="Régénérer"><svg class="i i-sm"><use href="#i-refresh"/></svg></button>
+              <button class="btn btn-icon small" type="button" title="Utile"><svg class="i i-sm"><use href="#i-thumb"/></svg></button>
+              <button class="btn btn-ghost small" type="button" title="Créer une tâche, ranger, envoyer…"><svg class="i i-sm"><use href="#i-sparkle"/></svg>Faire…</button>
+              <span class="grow"></span>
+              <span class="trust" title="Traité en Europe, rien n'est sorti"><svg class="i i-xs"><use href="#i-shield-check"/></svg><span>Resté en Europe</span></span>
+            </div>
+
+            <!-- Carte de validation dans le fil -->
+            <section class="approval" aria-labelledby="ap-title">
+              <div class="ap-head">
+                <span class="ap-ico"><svg class="i"><use href="#i-mail"/></svg></span>
+                <div class="ap-title">
+                  <div class="ap-kicker"><span class="dot"></span>En attente de votre accord · depuis 2&nbsp;min</div>
+                  <h3 id="ap-title">Envoyer ce mail à Claire Dupont&#8239;?</h3>
+                </div>
+              </div>
+              <dl class="ap-fields">
+                <div class="ap-row"><dt>À</dt><dd><span class="chip-person"><span class="mini">CD</span>Claire Dupont</span> <span class="addr">claire.dupont@dupont-fils.fr</span></dd></div>
+                <div class="ap-row"><dt>Objet</dt><dd>Ordre du jour — rendez-vous du jeudi 10 décembre</dd></div>
+              </dl>
+              <div class="ap-mail">
+                <p>Bonjour Claire,</p>
+                <p>Pour préparer notre rendez-vous de jeudi à 10&nbsp;h, je vous propose&#8239;: <span class="when-idle"><ins>les délais de livraison,</ins> </span>la proposition V2, l'extension à un troisième site et le calendrier de déploiement.</p>
+                <p>Bien cordialement,<br>Fred Martin</p>
+              </div>
+              <div class="ap-foot">
+                <span class="from">Compte Cabinet Martin</span>
+                <button class="btn btn-icon" type="button" title="Plus : toujours autoriser, modifier…"><svg class="i"><use href="#i-more"/></svg></button>
+                <button class="btn btn-secondary" type="button">Refuser</button>
+                <button class="btn btn-primary" type="button"><svg class="i i-sm"><use href="#i-check"/></svg><span>Approuver<span class="long"> et envoyer</span></span></button>
+              </div>
+            </section>
+          </div>
+        </article>
+
+        <div class="msg-user">
+          <div class="bubble">Avant d'envoyer, ajoute un point sur les délais de livraison.</div>
+          <span class="msg-meta">09:15</span>
+        </div>
+
+        <article class="msg-ai" aria-live="polite">
+          <svg class="ai-avatar" aria-hidden="true"><use href="#logo-mark"/></svg>
+          <div class="ai-body">
+            <span class="shimmer when-streaming"><svg class="i i-sm"><use href="#i-loader"/></svg>Modification du brouillon…</span>
+            <div class="prose when-streaming">
+              <p>Bien noté. J'ajoute «&nbsp;Délais de livraison&nbsp;» en premier point, puisque c'est ce qui bloque Marc, et je garde le reste dans le même ordre<span class="caret"></span></p>
+            </div>
+            <button class="steps when-idle" type="button"><svg class="i i-sm" style="color:var(--success)"><use href="#i-check"/></svg>Brouillon modifié<svg class="i i-xs"><use href="#i-chevron-down"/></svg></button>
+            <div class="prose when-idle">
+              <p>C'est fait&#8239;: les délais de livraison passent en premier point, puisque c'est ce qui bloque Marc. Le brouillon ci-dessus est à jour.</p>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <div class="composer-wrap">
+      <form class="composer">
+        <label class="sr-only" for="msg">Message</label>
+        <textarea id="msg" rows="1" placeholder="Répondre à Talixio…"></textarea>
+        <div class="composer-row">
+          <button class="btn btn-icon" type="button" title="Joindre un fichier"><svg class="i"><use href="#i-paperclip"/></svg></button>
+          <button class="model-pick" type="button" title="Modèle pour ce message">Équilibré<svg class="i i-xs"><use href="#i-chevron-down"/></svg></button>
+          <span class="grow"></span>
+          <button class="btn btn-icon" type="button" title="Dicter (maintenir : note vocale ou réunion)"><svg class="i"><use href="#i-mic"/></svg></button>
+          <button class="stop when-streaming" type="button" title="Arrêter"><span class="sq"></span></button>
+          <button class="send when-idle" type="submit" title="Envoyer (Entrée)"><svg class="i"><use href="#i-arrow-up"/></svg></button>
+        </div>
+      </form>
+      <p class="composer-note">Rien d'irréversible sans votre accord&#8239;: envois et suppressions vous sont toujours demandés.</p>
+    </div>
+  </main>
+
+  <!-- ====================== Inspecteur ====================== -->
+  <aside class="inspector" aria-label="Contexte de l'espace">
+    <div class="ins-head">
+      <h2>Contexte de l'espace</h2>
+      <button class="btn btn-icon small" type="button" title="Fermer le panneau"><svg class="i i-sm"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="ins-scroll">
+      <section class="ins-sec">
+        <h3>En cours <span class="badge">2</span></h3>
+        <div class="ins-card">
+          <a class="ins-row" href="#jobs/41">
+            <svg class="i i-sm spin"><use href="#i-loader"/></svg>
+            <span class="txt"><b>Veille presse — Dupont &amp; Fils</b><span>Étape 2 sur 3 · depuis 4 min</span><span class="progress" style="--v: 66%"><i></i></span></span>
+          </a>
+          <a class="ins-row" href="#jobs/42">
+            <svg class="i i-sm"><use href="#i-clock"/></svg>
+            <span class="txt"><b>Synthèse des mails de la semaine</b><span>Programmée · aujourd'hui, 18&nbsp;h</span></span>
+          </a>
+        </div>
+      </section>
+
+      <section class="ins-sec">
+        <h3>À valider <span class="badge">1</span></h3>
+        <div class="ins-card">
+          <a class="ins-row" href="#inbox/approvals">
+            <svg class="i i-sm"><use href="#i-mail"/></svg>
+            <span class="txt"><b>Envoyer un mail à Claire Dupont</b><span>Demandé il y a 2 min</span></span>
+            <svg class="i i-sm"><use href="#i-chevron-right"/></svg>
+          </a>
+        </div>
+      </section>
+
+      <section class="ins-sec">
+        <h3>Fichiers de l'espace</h3>
+        <div class="ins-card">
+          <a class="ins-row" href="#library/1"><span class="ftype" style="--ft:#6B635A">md</span><span class="txt"><b>Préparation RDV 10-12.md</b><span>À l'instant · 2 Ko</span></span><span class="badge badge-new">Nouveau</span></a>
+          <a class="ins-row" href="#library/2"><span class="ftype" style="--ft:#B42318">pdf</span><span class="txt"><b>Proposition V2 — Dupont &amp; Fils.pdf</b><span>27 nov. · 1,2 Mo</span></span></a>
+          <a class="ins-row" href="#library/3"><span class="ftype" style="--ft:#3B44B0">doc</span><span class="txt"><b>Compte rendu 14-11.docx</b><span>14 nov. · 84 Ko</span></span></a>
+          <a class="ins-row" href="#library/4"><span class="ftype" style="--ft:#2E7650">xls</span><span class="txt"><b>Chiffrage 3 sites.xlsx</b><span>3 déc. · 36 Ko</span></span></a>
+        </div>
+        <a class="ins-link" href="#library">Tout voir dans Fichiers <svg class="i i-xs"><use href="#i-chevron-right"/></svg></a>
+      </section>
+
+      <section class="ins-sec">
+        <h3>Réglages de l'espace</h3>
+        <div class="ins-card">
+          <a class="ins-row" href="#privacy"><svg class="i i-sm" style="color:var(--success)"><use href="#i-shield-check"/></svg><span class="txt kv"><span>Confidentialité</span><span>Business</span></span></a>
+          <a class="ins-row" href="#settings/model"><svg class="i i-sm"><use href="#i-sparkle"/></svg><span class="txt kv"><span>Modèle</span><span>Équilibré</span></span></a>
+          <a class="ins-row" href="#settings/channels"><svg class="i i-sm"><use href="#i-bell"/></svg><span class="txt kv"><span>Notifications</span><span>Validations seulement</span></span></a>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- ====================== Barre du bas (mobile) ====================== -->
+  <nav class="tabbar" aria-label="Navigation">
+    <a class="tab" href="#chat" aria-current="page"><span class="ico"><svg class="i"><use href="#i-message"/></svg></span>Discussion</a>
+    <a class="tab" href="#board"><span class="ico"><svg class="i"><use href="#i-square-check"/></svg></span>Tâches</a>
+    <a class="tab" href="#inbox"><span class="ico"><svg class="i"><use href="#i-inbox"/></svg><span class="badge">7</span></span>À traiter</a>
+    <a class="tab" href="#library"><span class="ico"><svg class="i"><use href="#i-folder"/></svg></span>Fichiers</a>
+    <a class="tab" href="#more"><span class="ico"><svg class="i"><use href="#i-ellipsis-circle"/></svg></span>Plus</a>
+  </nav>
+
+</div>
+</div>
+
+<!-- ====================== Palette ⌘K ====================== -->
+<dialog class="palette" id="palette" aria-label="Rechercher et agir">
+  <div class="pal-input">
+    <svg class="i"><use href="#i-search"/></svg>
+    <input type="text" value="dupont" aria-label="Rechercher" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-activedescendant="pal-1">
+    <span class="pal-scope"><span class="dot" style="--c: var(--space-1); width:6px; height:6px"></span>Tous les espaces</span>
+  </div>
+  <div class="pal-list" id="pal-list" role="listbox">
+    <div class="pal-group" role="group" aria-label="Aller à">
+      <h4>Aller à</h4>
+      <div class="pal-item" role="option" id="pal-1" aria-selected="true"><span class="pal-ico"><svg class="i"><use href="#i-user"/></svg></span><span class="pal-text"><b>Claire <mark>Dupont</mark></b><span>Contact · Dupont &amp; Fils, directrice des opérations</span></span><span class="pal-hint">Ouvrir la fiche</span></div>
+      <div class="pal-item" role="option"><span class="pal-ico"><svg class="i"><use href="#i-folder"/></svg></span><span class="pal-text"><b><mark>Dupont</mark> &amp; Fils</b><span>Dossier · Fichiers › Clients</span></span></div>
+    </div>
+    <div class="pal-group" role="group" aria-label="Actions">
+      <h4>Actions</h4>
+      <div class="pal-item" role="option"><span class="pal-ico"><svg class="i"><use href="#i-mail"/></svg></span><span class="pal-text"><b>Écrire à Claire <mark>Dupont</mark></b><span>Prépare un mail dans la discussion</span></span></div>
+      <div class="pal-item" role="option"><span class="pal-ico"><svg class="i"><use href="#i-plus"/></svg></span><span class="pal-text"><b>Nouvelle tâche «&nbsp;<mark>dupont</mark>&nbsp;»</b><span>Dans l'espace Clients</span></span></div>
+    </div>
+    <div class="pal-group" role="group" aria-label="Discussions et mémoire">
+      <h4>Discussions et mémoire</h4>
+      <div class="pal-item" role="option"><span class="pal-ico"><svg class="i"><use href="#i-message"/></svg></span><span class="pal-text"><b>«&nbsp;…la proposition V2 pour <mark>Dupont</mark> &amp; Fils est en relecture chez Marc…&nbsp;»</b><span>Clients · aujourd'hui, 09:13</span></span></div>
+      <div class="pal-item" role="option"><span class="pal-ico"><svg class="i"><use href="#i-book"/></svg></span><span class="pal-text"><b>Claire <mark>Dupont</mark> préfère les rendez-vous le matin</b><span>Mémoire · appris le 14 novembre</span></span></div>
+    </div>
+    <div class="pal-group" role="group" aria-label="Fichiers">
+      <h4>Fichiers</h4>
+      <div class="pal-item" role="option"><span class="pal-ico"><svg class="i"><use href="#i-file"/></svg></span><span class="pal-text"><b>Proposition V2 — <mark>Dupont</mark> &amp; Fils.pdf</b><span>Clients › <mark>Dupont</mark> &amp; Fils · 27 nov.</span></span></div>
+    </div>
+    <div class="pal-group" role="group" aria-label="Tâches">
+      <h4>Tâches</h4>
+      <div class="pal-item" role="option"><span class="pal-ico"><svg class="i"><use href="#i-square-check"/></svg></span><span class="pal-text"><b>Envoyer le chiffrage 3 sites à <mark>Dupont</mark> &amp; Fils</b><span>Clients · échéance mercredi 9 déc.</span></span></div>
+    </div>
+  </div>
+  <div class="pal-foot">
+    <span><span class="kbd"><svg class="i i-xs"><use href="#i-arrows-ud"/></svg></span>Naviguer</span>
+    <span><span class="kbd"><svg class="i i-xs"><use href="#i-enter"/></svg></span>Ouvrir</span>
+    <span><span class="kbd">Échap</span>Fermer</span>
+    <span class="grow"></span>
+    <span>Recherche aussi par le sens</span>
+  </div>
+</dialog>
+
+<div class="mock-tools" role="toolbar" aria-label="Options de la maquette">
+  <button type="button" id="t-theme"><svg class="i i-sm"><use href="#i-moon"/></svg><span>Sombre</span></button>
+  <button type="button" id="t-view"><svg class="i i-sm"><use href="#i-phone"/></svg><span>Mobile</span></button>
+  <button type="button" id="t-state"><svg class="i i-sm"><use href="#i-loader"/></svg><span>Flux terminé</span></button>
+  <button type="button" data-open-palette><svg class="i i-sm"><use href="#i-search"/></svg><span>⌘K</span></button>
+</div>
+
+<script src="mockup.js"></script>
+</body>
+</html>

@@ -26,6 +26,9 @@ Ollama, the agent and the admin page, then shows a **setup code**.
   address of a proxy your own request came through.
   Locked out? On the server, `docker exec talixio-admin php /opt/talixio/deploy/docker/admin.php clear-allow-ips` empties the list (and
   only the list: the password and the code stay as they are); the change is in the activity log.
+  If the page answers « The admin settings do not read », its settings file (`admin.json` in the admin container's
+  data) is damaged: the page stays closed rather than starting a new setup without your allowed addresses. The
+  container log says which file; mend it, or remove it to set the admin page up again with a new setup code.
 
 ## Is the server the right size?
 At the top of the People tab, the **Server** panel shows:

@@ -32,6 +32,17 @@
   permission *Contents: Read*), add the line `GIT_TOKEN=the_token` to `deploy/docker/.env`, then run
   `sudo deploy/docker/install-stack.sh` again. To cut off access, revoke the token on GitHub.
 
+## Going back to the previous version: the data
+- *Back to the previous version* changes the code, not the data: the database stays as the newer version left it.
+  An older version reads it (what it does not know, such as a new column, it ignores).
+- Since 1.89.1, before a new version changes the database, a copy of it is made in the data folder:
+  `backups/talixio-before-update-<date>.db` (the last two are kept; none when the disk is short, with a line in the
+  log). On a server for several people, each assistant has its own, in its volume.
+- To go back to the data as it was too: stop the assistant, put that copy in place of `talixio.db` (and remove
+  `talixio.db-wal` and `talixio.db-shm`), then start it. What was written since the update is lost.
+- Masked personal data: going back and forward again is safe. Texts an older version left masked are put back in the
+  queue and shown with their real values once the pass has run (Privacy → Masked data shows its progress).
+
 ## What changed
 The **/FAQ/English/What's new** folder has one page per version (taken from the
 changelog). The installed version is shown at the bottom of the menu

@@ -124,6 +124,15 @@ final class Scripts
         if ($c !== null) $this->app->store->set('script_ok_' . Skills::slug($name), hash('sha256', $c));
     }
 
+    /** S1: approve the code the user was shown, only if it is still the script's code (it may have changed while they read it). */
+    public function approveShown(string $name, string $shown): bool
+    {
+        $c = $this->read($name);
+        if ($c === null || !hash_equals($c, $shown)) return false;
+        $this->app->store->set('script_ok_' . Skills::slug($name), hash('sha256', $c));
+        return true;
+    }
+
     /** Has the user approved this exact code (it may have been changed since, on disk or by a newer save)? */
     public function approved(string $name): bool
     {

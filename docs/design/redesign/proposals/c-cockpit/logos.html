@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logos — Talixio (direction Cockpit)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { margin: 0; font-family: var(--font-sans); background: var(--background); color: var(--foreground); }
+  main { padding: var(--sp-8) var(--sp-10); }
+  h1 { margin: 0 0 var(--sp-1); font-size: var(--fs-6); line-height: var(--lh-6); font-weight: 600; letter-spacing: -0.011em; }
+  .lead { margin: 0 0 var(--sp-6); color: var(--muted-foreground); font-size: var(--fs-3); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-5); }
+  .col { border: 1px solid var(--border); border-radius: var(--r); background: var(--card); overflow: hidden; }
+  .col header { display: flex; align-items: baseline; gap: var(--sp-2); padding: var(--sp-4) var(--sp-5) var(--sp-3); }
+  .col header b { font-size: var(--fs-4); font-weight: 600; }
+  .col header span { font-family: var(--font-mono); font-size: var(--fs-1); color: var(--muted-foreground); }
+  .col p { margin: 0; padding: 0 var(--sp-5) var(--sp-4); color: var(--muted-foreground); font-size: var(--fs-2); line-height: var(--lh-2); min-height: 52px; }
+  .plate { height: 128px; display: grid; place-items: center; }
+  .plate img { height: 48px; }
+  .light { background: #FFFFFF; border-top: 1px solid var(--border); }
+  .dark { background: #09090F; border-top: 1px solid var(--border); }
+  .icons { display: flex; align-items: end; gap: var(--sp-5); padding: var(--sp-5); border-top: 1px solid var(--border); background: var(--surface-2); }
+  .icons img { display: block; }
+  .icons .big { width: 128px; height: 128px; border-radius: 28px; box-shadow: var(--shadow-md); }
+  .icons .m { width: 48px; height: 48px; border-radius: 11px; }
+  .icons .s { width: 32px; height: 32px; border-radius: 8px; }
+  .icons .xs { width: 16px; height: 16px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Talixio — trois propositions de logo</h1>
+  <p class="lead">Direction C « Cockpit ». Marque + logotype (Geist vectorisé), sur clair et sur sombre, et icône d'application 512 px vue à 128, 48, 32 et 16 px.</p>
+  <div class="grid">
+    <section class="col">
+      <header><b>A · Signal</b><span>a-*.svg</span></header>
+      <p>Un T dont la hampe finit en point : « Ti » de Talixio et signe d'attention. Carré au dégradé iris → aurore.</p>
+      <div class="plate light"><img src="logo/a-lockup.svg" alt="Logo A sur fond clair"></div>
+      <div class="plate dark"><img src="logo/a-lockup-inverse.svg" alt="Logo A sur fond sombre"></div>
+      <div class="icons"><img class="big" src="logo/a-icon-512.svg" alt="Icône A"><img class="m" src="logo/a-icon-512.svg" alt=""><img class="s" src="logo/a-icon-512.svg" alt=""><img class="xs" src="logo/a-icon-512.svg" alt=""></div>
+    </section>
+    <section class="col">
+      <header><b>B · Horizon</b><span>b-*.svg</span></header>
+      <p>Un horizon artificiel : l'instrument qui dit au pilote où il en est. Le cockpit, littéralement, et un « o » ouvert.</p>
+      <div class="plate light"><img src="logo/b-lockup.svg" alt="Logo B sur fond clair"></div>
+      <div class="plate dark"><img src="logo/b-lockup-inverse.svg" alt="Logo B sur fond sombre"></div>
+      <div class="icons"><img class="big" src="logo/b-icon-512.svg" alt="Icône B"><img class="m" src="logo/b-icon-512.svg" alt=""><img class="s" src="logo/b-icon-512.svg" alt=""><img class="xs" src="logo/b-icon-512.svg" alt=""></div>
+    </section>
+    <section class="col">
+      <header><b>C · Relais</b><span>c-*.svg</span></header>
+      <p>Le « x » de Talixio en quatre branches autour d'un nœud : l'assistant au centre, ses agents autour. Logotype en Geist Mono.</p>
+      <div class="plate light"><img src="logo/c-lockup.svg" alt="Logo C sur fond clair"></div>
+      <div class="plate dark"><img src="logo/c-lockup-inverse.svg" alt="Logo C sur fond sombre"></div>
+      <div class="icons"><img class="big" src="logo/c-icon-512.svg" alt="Icône C"><img class="m" src="logo/c-icon-512.svg" alt=""><img class="s" src="logo/c-icon-512.svg" alt=""><img class="xs" src="logo/c-icon-512.svg" alt=""></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

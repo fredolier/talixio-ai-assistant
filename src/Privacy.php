@@ -24,7 +24,8 @@ final class Privacy
 
     /** AI and search services outside Europe: refused when TALIXIO_SOVEREIGN_ONLY is on, whatever the level. */
     public const NOT_SOVEREIGN = ['anthropic', 'openai', 'gemini', 'voyage', 'brave', 'tavily'];
-    /** 1.71.0: what the Europe lock checks against its allowlist (an AI or search service); a web page or a connector is not. */
+    /** 1.71.0: what the Europe lock checks against its allowlist (an AI or search service). A remote connector's address is
+     *  checked too (S2, see lockChecks()); a web page the person asks for (fetch_url, the browser) is not, as the owner asked. */
     public const EU_LOCK_PURPOSES = ['model', 'vision', 'search', 'transcription', 'embeddings', 'forecast', 'decision'];
 
     /** What the current request is for: model, transcription, embeddings, search, web, notify, connector, calendar, chat, music. */
@@ -270,7 +271,11 @@ final class Privacy
     public static function sync(string $file = ''): void
     {
         $file = $file !== '' ? $file : self::$shareFile;
-        if ($file === '' || !($h = @fopen($file, 'c+'))) return;
+        if ($file === '') return;
+        if (!($h = @fopen($file, 'c+'))) { // S3 (Q25): said, no longer silent: what the tools read would not count for the answer
+            Log::warn('privacy: the trust file shared with the tools does not open (' . basename($file) . '): what they read is not counted for this answer');
+            return;
+        }
         try {
             flock($h, LOCK_EX);
             self::adopt(json_decode((string)stream_get_contents($h), true) ?: null);
@@ -410,7 +415,7 @@ final class Privacy
             self::blocked(self::label($svc, $purpose));
             throw new PrivacyBlocked('blocked: only European providers may be used (Settings → AI model): ' . self::label($svc, $purpose) . ' would send data to ' . $svc['name']);
         }
-        $would = $this->app->cfg->sovereignOnly && in_array($purpose, self::EU_LOCK_PURPOSES, true) && !$this->euAllowed($svc); // 1.71.0
+        $would = $this->app->cfg->sovereignOnly && self::lockChecks($purpose, $svc) && !$this->euAllowed($svc); // 1.71.0
         if ($would && $this->app->cfg->euLockMode === 'enforce') {
             $this->log($svc['id'], $purpose, $bytes, $this->effective(), true, $svc['host'], true);
             self::blocked(self::label($svc, $purpose));
@@ -432,6 +437,16 @@ final class Privacy
             throw new PrivacyBlocked("blocked by the space's confidentiality level ($level): " . self::label($svc, $purpose) . ' would send data to ' . $svc['name']);
         }
         self::went($svc['id'], $svc['name'], $purpose, $bytes);
+    }
+
+    /**
+     * Whether the Europe lock's allowlist applies to this request: an AI or search service (EU_LOCK_PURPOSES), or, since S2,
+     * a remote connector (an MCP server set with a url: service() names its host mcp:<name>). A connector learned from a
+     * website (SiteApis) calls that site's own API, as its pages do: left out with the web pages.
+     */
+    private static function lockChecks(string $purpose, array $svc): bool
+    {
+        return in_array($purpose, self::EU_LOCK_PURPOSES, true) || ($purpose === 'connector' && str_starts_with((string)$svc['id'], 'mcp:'));
     }
 
     /** What this answer sent out (its pills) and the live event. */
@@ -471,6 +486,7 @@ final class Privacy
             str_starts_with($id, 'mcp:') => 'Connector ' . substr($id, 4),
             str_starts_with($id, 'model:') => substr($id, 6),
             str_starts_with($id, 'mail:') => 'Mail server ' . substr($id, 5),
+            str_starts_with($id, 'transfer:') => 'Transfer from ' . substr($id, 9), // S2: the download of a copy (Transfer::journal)
             $id === 'sandbox' => 'Sandbox with internet',
             $id === 'signal' => 'Signal',
             default => $id,
@@ -480,7 +496,7 @@ final class Privacy
     private static function label(array $svc, string $purpose): string
     {
         return ['search' => 'Web search', 'web' => 'Reading a web page', 'transcription' => 'Transcription', 'embeddings' => 'Search by meaning',
-            'connector' => 'Connector', 'calendar' => 'Calendar', 'music' => 'Music', 'chat' => 'Chat app', 'model' => 'Model', 'vision' => 'Reading images', 'billing' => 'Reading costs', 'assistants' => 'Other assistants'][$purpose] ?? ucfirst($purpose);
+            'connector' => 'Connector', 'calendar' => 'Calendar', 'music' => 'Music', 'chat' => 'Chat app', 'model' => 'Model', 'vision' => 'Reading images', 'billing' => 'Reading costs', 'assistants' => 'Other assistants', 'transfer' => 'Transfer'][$purpose] ?? ucfirst($purpose);
     }
 
     private function log(string $service, string $purpose, int $bytes, string $level, bool $blocked, string $host = '', bool $euWould = false): void
@@ -505,6 +521,30 @@ final class Privacy
         if ($c->provider === 'sovereign' && $c->sovereignUrl !== '' && $host === Config::siteOf($c->sovereignUrl)) return true;
         foreach ($c->euLockHosts as $h) if ($host === $h || str_ends_with($host, ".$h")) return true;
         return false;
+    }
+
+    /**
+     * own-d (enforce by default): the addresses the person's own settings send a model, transcription, search by meaning,
+     * a forecast or a decision to, that the Europe lock does not know (not a European provider, not local, not listed).
+     * Those known to be outside Europe (Anthropic, OpenAI…) are not here: the lock refuses them anyway and the Settings
+     * card already names them. @return list<array{host:string,purpose:string}>
+     */
+    public function euConfigured(): array
+    {
+        $c = $this->app->cfg; $urls = [];
+        if ($c->provider === 'anthropic') $urls[] = [$c->anthropicBaseUrl, 'model'];
+        if ($c->provider === 'openai') $urls[] = [$c->openaiBaseUrl, 'model'];
+        try { $v = $this->app->voiceCfg(); if ($v->transcribe === 'openai') $urls[] = [$v->openaiBaseUrl, 'transcription']; } catch (\Throwable) {} // an AI account that cannot be read: nothing to list for it
+        try { $m = $this->app->embedCfg(); if ($m->embeddings === 'openai') $urls[] = [$m->openaiBaseUrl, 'embeddings']; } catch (\Throwable) {}
+        $urls[] = [$c->forecastUrl, 'forecast']; $urls[] = [$c->decisionUrl, 'decision'];
+        $out = [];
+        foreach ($urls as [$url, $purpose]) {
+            if ($url === '' || isset($out[$h = strtolower((string)parse_url($url, PHP_URL_HOST))])) continue;
+            $svc = $this->service($url);
+            if ($h === '' || in_array($svc['id'], self::NOT_SOVEREIGN, true) || $this->euAllowed($svc)) continue;
+            $out[$h] = ['host' => $h, 'purpose' => $purpose];
+        }
+        return array_values($out);
     }
 
     /** 1.71.0: the hosts the Europe lock would refuse in enforce mode (last $days days, not allowed since), most used first. */
@@ -575,7 +615,8 @@ final class Privacy
             $name === 'fetch_url' || $name === 'browser_open' => 'Open the web page ' . mb_substr((string)($args['url'] ?? ''), 0, 300),
             str_starts_with($name, 'mcp_') => "Use the connector tool $name",
             $name === 'shell_run' => 'Run in the sandbox with internet: ' . mb_substr((string)($args['command'] ?? ''), 0, 300),
-            $name === 'script_run' => 'Run the script "' . mb_substr((string)($args['name'] ?? ''), 0, 100) . '" in the sandbox with internet',
+            $name === 'script_run' => 'Run the script "' . mb_substr((string)($args['name'] ?? ''), 0, 100) . '" in the sandbox with internet'
+                . (isset($args['script']) ? ' (changed since you approved it: its code is in the details)' : ''), // S1: approving runs that code (Tools::scriptPin)
             default => 'Use the web browser (' . str_replace('browser_', '', $name) . ')',
         };
         self::blocked($what);

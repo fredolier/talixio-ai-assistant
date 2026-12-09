@@ -26,7 +26,11 @@ whatever the table says. *Send a test notification* tries every channel used.
 ## Approvals
 An approval notice says what is asked and its number: approve or refuse it in the app, under the
 conversation it comes from (the notification opens it). The same action asked again while the first request waits does not make a second request.
-A command you approved in a Confidential space (the sandbox with internet) runs without being asked a second time.
+A command you approved in a Confidential space (the sandbox with internet) runs without being asked a second time; so
+does a script changed since you last approved it, or a script saved after reading content written by others: the request
+shows its code under *Show the details*, and your approval is for that code only (changed before you answer, it does not
+run). A request always holds the whole command or code, even when its summary shows only the start (*… more characters:
+see the details*): two commands that differ only after that start are two requests.
 
 ## Your coding agents
 The agent board (Pilotage → Agents) counts the sessions in *Needs you* on the **Pilotage** entry and on the **Agents**

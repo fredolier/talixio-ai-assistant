@@ -10,10 +10,20 @@ The **Privacy** page shows:
   connection to your mail servers (sending and reading), each message sent through Signal (and its polling, once every
   10 minutes), each start of Claude Code (an answer or a code session, at Anthropic), each command run in the sandbox
   when it has internet, each start of a local connector, and, for the web browser, one line per site a page loads from
-  (not one per request). Nothing on this server itself (a mail relay on this machine, Ollama) is listed;
+  (not one per request). For the browser, a page load is a real navigation: a page opened, a link followed, a form sent
+  (a redirect to another site adds that site); a click or typing that loads no new page adds no line. Nothing on this
+  server itself (a mail relay on this machine, Ollama) is listed. Moving an assistant to another server
+  (`talixio transfer-pull`) adds a line *Transfer from* the old server to the new server's journal, whatever its address;
 - what the assistant did in the conversation (its tools and their results, in *Activity*) is kept 90 days
-  (Settings → Budget, *Keep the log of the assistant's actions*); messages exchanged with other assistants and
-  between agents are removed some months after they were delivered; costs stay, summed per day after 90 days;
+  (Settings → Budget, *Keep the log of the assistant's actions*). Beside it, under *Advanced settings*, one duration per
+  kind of record, each in days (0 = keep everything):
+  - *Keep messages between agents*: messages between your agents and those sent to other assistants, once delivered
+    (30 days);
+  - *Keep questions from other assistants*: the questions they asked yours, once answered or failed (90 days);
+  - *Keep what other assistants sent*: messages and answers received from them (180 days);
+  - *Keep observations and decision journals*: what the assistant noticed, its decision journal and the runs of the
+    roles in Pilotage (365 days);
+  - *Keep each cost line*: after this, costs are added up per day, model and kind; the totals stay (90 days);
 - a pre-filled **Record of processing (GDPR)**, to download and complete.
 
 To reach the Business level, you usually need:

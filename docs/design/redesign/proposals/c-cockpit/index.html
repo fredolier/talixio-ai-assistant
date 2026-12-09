@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Client Dumas — Discussion · Talixio (maquette Cockpit)</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<!--SPRITE-START Lucide 1.88.0 (ISC), sous-ensemble + marque Talixio -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<defs><linearGradient id="g-brand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6D5BF5"/><stop offset=".55" stop-color="#4F6BF0"/><stop offset="1" stop-color="#22C3E6"/></linearGradient></defs>
+<symbol id="mark" viewBox="0 0 24 24"><rect width="24" height="24" rx="6.5" fill="url(#g-brand)"/><path d="M7.4 8.4h9.2M12 8.4v5.8" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none"/><circle cx="12" cy="17.7" r="1.45" fill="#fff"/></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
+<symbol id="i-brain" viewBox="0 0 24 24"><path d="M12 18V5" /><path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4" /><path d="M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294" /><path d="M17.996 5.125a4 4 0 0 1 2.526 5.77" /><path d="M18 18a4 4 0 0 0 2-7.465" /><path d="M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517" /><path d="M6 18a4 4 0 0 1-2-7.465" /><path d="M6.004 5.125a4 4 0 0 0-2.526 5.77" /></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /></symbol>
+<symbol id="i-chart-column" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+<symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></symbol>
+<symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></symbol>
+<symbol id="i-circle-check-big" viewBox="0 0 24 24"><path d="M21.801 10A10 10 0 1 1 17 3.335" /><path d="m9 11 3 3L22 4" /></symbol>
+<symbol id="i-circle-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24"><path d="M12 20v2" /><path d="M12 2v2" /><path d="M17 20v2" /><path d="M17 2v2" /><path d="M2 12h2" /><path d="M2 17h2" /><path d="M2 7h2" /><path d="M20 12h2" /><path d="M20 17h2" /><path d="M20 7h2" /><path d="M7 20v2" /><path d="M7 2v2" /><rect x="4" y="4" width="16" height="16" rx="2" /><rect x="8" y="8" width="8" height="8" rx="1" /></symbol>
+<symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" /></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></symbol>
+<symbol id="i-folder-search" viewBox="0 0 24 24"><path d="M10.7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v4.1" /><path d="m21 21-1.9-1.9" /><circle cx="17" cy="17" r="3" /></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol>
+<symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" /><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2" /><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
+<symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></symbol>
+<symbol id="i-layout-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></symbol>
+<symbol id="i-loader-circle" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /><rect x="2" y="4" width="20" height="16" rx="2" /></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
+<symbol id="i-message-square" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width="6" height="13" rx="3" /></symbol>
+<symbol id="i-panel-right" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /></symbol>
+<symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551" /></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+<symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></symbol>
+<symbol id="i-square-check-big" viewBox="0 0 24 24"><path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344" /><path d="m9 11 3 3L22 4" /></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" /></symbol>
+</svg><!--SPRITE-END-->
+
+<div class="app">
+
+  <!-- ================= BARRE LATÉRALE ================= -->
+  <aside class="sidebar" aria-label="Navigation principale">
+    <div class="sb-head">
+      <button class="ctx" aria-haspopup="menu" aria-label="Changer d'assistant ou d'espace">
+        <span class="ctx-mark"><svg aria-hidden="true"><use href="#mark"/></svg></span>
+        <span class="ctx-text">
+          <span class="ctx-name">Talixio</span>
+          <span class="ctx-space"><span class="sq" style="--tint:#E0A73E"></span><b>Client Dumas</b></span>
+        </span>
+        <svg class="i" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg>
+      </button>
+      <div class="sb-actions">
+        <button class="sb-search" data-open-palette>
+          <svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span>Rechercher…</span><kbd>⌘K</kbd>
+        </button>
+        <button class="sb-new" title="Nouveau : message, tâche, note, fichier, réunion, routine">
+          <svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span>Nouveau</span><kbd>⌘N</kbd>
+        </button>
+      </div>
+    </div>
+
+    <nav class="sb-nav">
+      <div class="sb-group">
+        <div class="sb-label">Travailler</div>
+        <a class="nav-item" href="#chat" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg><span>Discussion</span></a>
+        <a class="nav-item" href="#board"><svg class="i" aria-hidden="true"><use href="#i-square-check-big"/></svg><span>Tâches</span><span class="nav-count">12</span></a>
+        <a class="nav-item" href="#library"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span>Fichiers</span></a>
+        <a class="nav-item" href="#people"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span>Contacts</span></a>
+        <a class="nav-item" href="#apps"><svg class="i" aria-hidden="true"><use href="#i-layout-grid"/></svg><span>Apps</span></a>
+      </div>
+      <div class="sb-group">
+        <div class="sb-label">À traiter</div>
+        <a class="nav-item" href="#inbox"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span>À traiter</span><span class="nav-badge" aria-label="3 éléments en attente">3</span></a>
+      </div>
+      <div class="sb-group">
+        <div class="sb-label">Automatiser</div>
+        <a class="nav-item" href="#tasks"><svg class="i" aria-hidden="true"><use href="#i-zap"/></svg><span>Automatisations</span></a>
+        <a class="nav-item" href="#jobs"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg><span>Travaux</span><span class="nav-live" title="2 travaux en cours"><span class="pulse"></span>2</span></a>
+        <a class="nav-item" href="#pilotage"><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg><span>Pilotage</span></a>
+      </div>
+      <div class="sb-group">
+        <div class="sb-label">Assistant</div>
+        <a class="nav-item" href="#memory"><svg class="i" aria-hidden="true"><use href="#i-brain"/></svg><span>Mémoire</span></a>
+        <a class="nav-item" href="#privacy"><svg class="i" aria-hidden="true"><use href="#i-shield-check"/></svg><span>Confidentialité</span></a>
+        <a class="nav-item" href="#activity"><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><span>Utilisation</span></a>
+        <a class="nav-item" href="#settings"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span>Réglages</span></a>
+      </div>
+    </nav>
+
+    <div class="sb-foot">
+      <button class="account" aria-haspopup="menu" aria-label="Compte — processus d'arrière-plan actif">
+        <span class="avatar">CM<span class="dot" title="Processus d'arrière-plan actif"></span></span>
+        <span class="who"><b>Camille Martin</b><small>Processus actif · 1.73</small></span>
+        <svg class="i" aria-hidden="true" style="color:var(--sidebar-muted-foreground)"><use href="#i-ellipsis"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ================= COLONNE DE CONVERSATIONS ================= -->
+  <section class="convlist" aria-label="Discussions">
+    <div class="cl-head">
+      <h2>Discussions</h2>
+      <button class="btn btn-quiet btn-icon small" aria-label="Filtrer"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg></button>
+      <button class="btn btn-quiet btn-icon small" aria-label="Nouvel espace"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+    </div>
+    <div class="cl-filter">
+      <div class="seg" role="group" aria-label="Filtre">
+        <button aria-pressed="true">Toutes</button><button aria-pressed="false">Non lues · 3</button>
+      </div>
+    </div>
+    <div class="cl-items">
+      <a class="conv" href="#chat/client-dumas" aria-current="page">
+        <span class="sq" style="--tint:#E0A73E"></span>
+        <span class="conv-title">Client Dumas</span><span class="conv-time">14:32</span>
+        <span class="conv-sub"><span>Je crée la tâche « Imprimer le devis v3 »…</span><span class="nav-live" style="color:var(--status-running)"><span class="pulse"></span></span></span>
+      </a>
+      <a class="conv unread" href="#chat/general">
+        <span class="sq" style="--tint:#8B88FF"></span>
+        <span class="conv-title">Général</span><span class="conv-time">08:01</span>
+        <span class="conv-sub"><span>Votre briefing du matin est prêt.</span><span class="unread-n">2</span></span>
+      </a>
+      <a class="conv" href="#chat/atlas">
+        <span class="sq" style="--tint:#4FB6D9"></span>
+        <span class="conv-title">Projet Atlas</span><span class="conv-time">11:47</span>
+        <span class="conv-sub"><svg class="i i-sm" style="color:var(--status-waiting)" aria-label="En attente de vous"><use href="#i-hand"/></svg><span>Le chantier « Refonte du site » attend votre avis</span></span>
+      </a>
+      <a class="conv unread" href="#chat/recrutement">
+        <span class="sq" style="--tint:#5CC98E"></span>
+        <span class="conv-title">Recrutement</span><span class="conv-time">hier</span>
+        <span class="conv-sub"><span>3 candidatures résumées et classées.</span><span class="unread-n">1</span></span>
+      </a>
+      <a class="conv" href="#chat/compta">
+        <span class="sq" style="--tint:#D9708C"></span>
+        <span class="conv-title">Comptabilité</span><span class="conv-time">hier</span>
+        <span class="conv-sub"><span>Facture OVH rangée dans Fichiers › 2026.</span></span>
+      </a>
+      <a class="conv" href="#chat/maison">
+        <span class="sq" style="--tint:#A98BE0"></span>
+        <span class="conv-title">Maison</span><span class="conv-time">lun.</span>
+        <span class="conv-sub"><span>Rappel : entretien de la chaudière samedi.</span></span>
+      </a>
+      <a class="conv" href="#chat/veille">
+        <span class="sq" style="--tint:#8C9AAE"></span>
+        <span class="conv-title">Veille marché</span><span class="conv-time">2 déc.</span>
+        <span class="conv-sub"><svg class="i i-sm" style="color:var(--status-failed)" aria-label="Échec"><use href="#i-circle-x"/></svg><span>La source « Les Échos » n'a pas répondu</span></span>
+      </a>
+    </div>
+    <div class="cl-foot">
+      <button class="btn btn-quiet small"><svg class="i i-sm" aria-hidden="true"><use href="#i-history"/></svg>Archivées · 4</button>
+    </div>
+  </section>
+
+  <!-- ================= DISCUSSION ================= -->
+  <main class="main">
+    <header class="topbar">
+      <div class="tb-title">
+        <button class="btn btn-quiet btn-icon only-mobile" aria-label="Menu"><svg class="i i-lg" aria-hidden="true"><use href="#i-menu"/></svg></button>
+        <span class="sq only-desktop" style="--tint:#E0A73E"></span>
+        <span class="tb-name only-desktop"><b>Client Dumas</b><small>claude-sonnet-4.5 · Web</small></span>
+        <button class="tb-switch" aria-haspopup="menu" aria-label="Changer d'espace">
+          <span class="sq" style="--tint:#E0A73E;width:10px;height:10px;border-radius:3px"></span>
+          <span class="tb-name"><b>Client Dumas</b><small>sonnet-4.5 · Europe</small></span>
+          <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </button>
+        <button class="trust only-desktop" title="Confidentialité : Europe, données masquées">
+          <svg class="i" aria-hidden="true"><use href="#i-shield-check"/></svg>Europe · masquage actif
+        </button>
+      </div>
+      <button class="btn btn-quiet btn-icon only-desktop" aria-label="Chercher dans la discussion (⌘F)" title="Chercher dans la discussion  ⌘F"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button class="btn btn-quiet btn-icon only-mobile" aria-label="Rechercher" data-open-palette><svg class="i i-lg" aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button class="btn btn-quiet btn-icon only-mobile" aria-label="Nouveau"><svg class="i i-lg" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      <button class="btn btn-quiet btn-icon only-mobile" aria-label="Contexte de l'espace"><svg class="i i-lg" aria-hidden="true"><use href="#i-panel-right"/></svg></button>
+      <span class="tb-sep only-desktop"></span>
+      <button class="btn btn-quiet btn-icon only-desktop" aria-label="Masquer l'inspecteur (⌘I)" aria-pressed="true" title="Inspecteur  ⌘I"><svg class="i" aria-hidden="true"><use href="#i-panel-right"/></svg></button>
+      <button class="btn btn-quiet btn-icon only-desktop" aria-label="Plus d'actions"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+    </header>
+
+    <div class="thread" role="log" aria-label="Messages">
+      <div class="thread-inner">
+        <div class="day">Aujourd'hui</div>
+
+        <!-- Utilisateur -->
+        <div class="msg-user">
+          <div class="bubble">Prépare mon rendez-vous de jeudi avec Hélène Dumas (Atelier Dumas) : fais le point sur le dossier et propose un mail de confirmation.</div>
+          <div class="meta">14:28</div>
+        </div>
+
+        <!-- Assistant : actions + réponse -->
+        <div class="msg-ai">
+          <span class="ai-avatar"><svg aria-hidden="true"><use href="#mark"/></svg></span>
+          <div class="ai-body">
+            <div class="ai-head"><span class="ai-avatar-sm"><svg aria-hidden="true"><use href="#mark"/></svg></span><b>Talixio</b><span class="meta">14:28 · 6,8 s</span></div>
+
+            <details class="tool">
+              <summary>
+                <span class="status st-done"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Terminé</span>
+                <span class="grow"><b>3 actions</b> · Fichiers, Agenda, Mémoire</span>
+                <span class="meta">4,2 s</span>
+                <svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+              </summary>
+              <ol>
+                <li><svg class="i" aria-hidden="true"><use href="#i-folder-search"/></svg><span class="what">Recherche dans Fichiers <code>« Dumas »</code></span><span class="res">4 résultats</span></li>
+                <li><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span class="what">Lecture de l'agenda <code>jeu. 11 déc.</code></span><span class="res">1 événement</span></li>
+                <li><svg class="i" aria-hidden="true"><use href="#i-brain"/></svg><span class="what">Mémoire <code>préférences client</code></span><span class="res">2 notes</span></li>
+              </ol>
+            </details>
+
+            <div class="md">
+              <h3>Rendez-vous Atelier Dumas — jeudi 11 décembre, 14 h 30</h3>
+              <p>Le dossier est à jour. Le <strong>devis v3</strong> (18 400 € HT) attend leur signature depuis le 28 novembre ; Hélène avait demandé un <strong>étalement du paiement en trois fois</strong>.</p>
+              <ol>
+                <li><strong>Valider le périmètre</strong> : refonte de la boutique et 2 jours de formation.</li>
+                <li><strong>Répondre sur l'échéancier</strong> : 40 % / 30 % / 30 % est acceptable selon vos notes.</li>
+                <li><strong>Fixer la date de lancement</strong> : ils visent fin janvier, avant les soldes.</li>
+              </ol>
+              <p>Pensez à apporter le devis imprimé : elle préfère annoter sur papier.</p>
+            </div>
+
+            <div class="sources" aria-label="Sources">
+              <a class="chip" href="#library"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Devis_Dumas_v3.pdf</span></a>
+              <a class="chip" href="#library"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>CR_reunion_2026-11-28.md</span></a>
+              <a class="chip" href="#calendar"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span>Jeu. 14:30 · Atelier Dumas</span></a>
+            </div>
+
+            <div class="msg-actions">
+              <button class="btn btn-quiet small"><svg class="i i-sm" aria-hidden="true"><use href="#i-square-check-big"/></svg>Créer une tâche</button>
+              <button class="btn btn-quiet small"><svg class="i i-sm" aria-hidden="true"><use href="#i-folder"/></svg>Enregistrer dans Fichiers</button>
+              <button class="btn btn-quiet small btn-icon" aria-label="Copier"><svg class="i i-sm" aria-hidden="true"><use href="#i-copy"/></svg></button>
+              <button class="btn btn-quiet small btn-icon" aria-label="Régénérer"><svg class="i i-sm" aria-hidden="true"><use href="#i-refresh-cw"/></svg></button>
+            </div>
+
+            <!-- Validation en ligne -->
+            <section class="approval" aria-labelledby="ap1">
+              <div class="ap-head">
+                <span class="status st-waiting"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>En attente de vous</span>
+                <span class="meta"><span class="mono">mail.send</span>· Gmail pro</span>
+              </div>
+              <h4 class="ap-title" id="ap1">Envoyer ce mail à Hélène Dumas ?</h4>
+              <div class="ap-mail">
+                <div class="row"><span>À</span><span class="mono">helene.dumas@atelier-dumas.fr</span></div>
+                <div class="row"><span>Objet</span><span>Confirmation de notre rendez-vous de jeudi</span></div>
+                <p>Bonjour Hélène,</p>
+                <p>Je vous confirme notre rendez-vous jeudi 11 décembre à 14 h 30 à l'atelier. J'apporterai le devis v3 et une proposition d'échéancier en trois fois.</p>
+                <p>Bien à vous,<br>Camille</p>
+              </div>
+              <div class="ap-foot">
+                <button class="btn btn-primary"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approuver<kbd class="only-desktop">⌘↵</kbd></button>
+                <button class="btn">Modifier</button>
+                <button class="btn btn-quiet">Refuser</button>
+                <span class="note"><svg class="i i-sm" aria-hidden="true"><use href="#i-clock"/></svg>Rien ne part sans votre accord</span>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- Utilisateur -->
+        <div class="msg-user">
+          <div class="bubble">Ajoute aussi une tâche pour imprimer le devis mercredi.</div>
+          <div class="meta">14:32</div>
+        </div>
+
+        <!-- Assistant en cours (flux) -->
+        <div class="msg-ai streaming" aria-busy="true">
+          <span class="ai-avatar"><svg aria-hidden="true"><use href="#mark"/></svg></span>
+          <div class="ai-body">
+            <div class="ai-head"><span class="ai-avatar-sm"><svg aria-hidden="true"><use href="#mark"/></svg></span><b>Talixio</b>
+              <span class="status st-running"><svg class="i spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>En cours</span></div>
+            <div class="md"><p>C'est noté. Je crée la tâche « Imprimer le devis v3 » dans <strong>Client Dumas</strong>, échéance mercredi 10 décembre, avec le PDF en pièce jointe<span class="caret" aria-hidden="true"></span></p></div>
+            <div class="live-step"><svg class="i i-sm spin" aria-hidden="true"><use href="#i-loader-circle"/></svg><span class="shimmer">Création de la tâche</span><code>tasks.create</code></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="composer-wrap">
+      <div class="composer">
+        <label class="sr-only" for="msg">Message</label>
+        <textarea id="msg" rows="1" placeholder="Écrire à Talixio…"></textarea>
+        <div class="cp-row">
+          <button class="btn btn-quiet btn-icon small" aria-label="Joindre un fichier"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg></button>
+          <button class="model-pick only-desktop" aria-haspopup="menu" aria-label="Modèle : sonnet-4.5">sonnet-4.5<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <span class="grow"></span>
+          <button class="btn btn-quiet btn-icon small" aria-label="Dicter (appui long : note vocale ou réunion)" title="Dicter · appui long : réunion"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></button>
+          <button class="btn send stop only-desktop" aria-label="Arrêter la réponse (Échap)" title="Arrêter  Échap"><span class="sqr"></span></button>
+          <button class="btn btn-primary send only-mobile" aria-label="Envoyer"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+        </div>
+      </div>
+      <div class="cp-hints">
+        <span><kbd>↵</kbd>envoyer</span><span><kbd>⇧</kbd><kbd>↵</kbd>nouvelle ligne</span><span><kbd>/</kbd>commandes</span><span><kbd>@</kbd>fichier ou contact</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= INSPECTEUR ================= -->
+  <aside class="inspector" aria-label="Contexte de l'espace">
+    <div class="in-head">
+      <h2>Contexte</h2>
+      <button class="btn btn-quiet btn-icon small" aria-label="Fermer l'inspecteur"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="in-body">
+      <section class="in-sec">
+        <h3>Travaux <span class="n">4</span><a href="#jobs">Tout voir</a></h3>
+        <div class="job">
+          <span class="job-title">Veille presse Atelier Dumas</span>
+          <span class="status st-running"><svg class="i spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>En cours</span>
+          <span class="bar" aria-label="3 sur 5"><i></i></span>
+          <span class="job-meta"><span class="grow">agent veille · étape 3/5</span><span>00:42</span></span>
+        </div>
+        <div class="job">
+          <span class="job-title">Envoi du mail de confirmation</span>
+          <span class="status st-waiting"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg>À vous</span>
+          <span class="job-meta"><span class="grow">mail.send · depuis 3 min</span><a href="#ap1">Voir</a></span>
+        </div>
+        <div class="job">
+          <span class="job-title">Classement des pièces jointes de novembre</span>
+          <span class="status st-done"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Terminé</span>
+          <span class="job-meta"><span class="grow">14 fichiers rangés</span><span>11:05</span></span>
+        </div>
+        <div class="job">
+          <span class="job-title">Import de l'agenda Outlook</span>
+          <span class="status st-failed"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg>Échec</span>
+          <span class="job-meta"><span class="grow">401 · jeton expiré</span><button class="btn small">Réessayer</button></span>
+        </div>
+      </section>
+
+      <section class="in-sec">
+        <h3>Fichiers de l'espace <span class="n">12</span><a href="#library">Ouvrir</a></h3>
+        <div class="files">
+          <a class="file" href="#library"><span class="ficon"><svg class="i i-sm" aria-hidden="true"><use href="#i-file-text"/></svg></span><span>Devis_Dumas_v3.pdf</span><small>212 Ko</small></a>
+          <a class="file" href="#library"><span class="ficon"><svg class="i i-sm" aria-hidden="true"><use href="#i-file-text"/></svg></span><span>CR_reunion_2026-11-28.md</span><small>4 Ko</small></a>
+          <a class="file" href="#library"><span class="ficon"><svg class="i i-sm" aria-hidden="true"><use href="#i-image"/></svg></span><span>Maquette_boutique.png</span><small>1,3 Mo</small></a>
+          <a class="file" href="#library"><span class="ficon"><svg class="i i-sm" aria-hidden="true"><use href="#i-mail"/></svg></span><span>Fil « Échéancier » (6 mails)</span><small>hier</small></a>
+        </div>
+      </section>
+
+      <section class="in-sec">
+        <h3>Espace</h3>
+        <dl class="props">
+          <dt>Confidentialité</dt><dd><svg class="i i-sm" style="color:var(--status-done)" aria-hidden="true"><use href="#i-shield-check"/></svg>Europe · masquage</dd>
+          <dt>Modèle</dt><dd><span class="mono">claude-sonnet-4.5</span></dd>
+          <dt>Canal</dt><dd>Web, mail</dd>
+          <dt>Ce mois</dt><dd><span class="mono">4,12 €</span></dd>
+        </dl>
+      </section>
+    </div>
+  </aside>
+
+  <!-- ================= BARRE DU BAS (mobile) ================= -->
+  <nav class="bottombar" aria-label="Navigation">
+    <a class="bb-item" href="#chat" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg>Discussion</a>
+    <a class="bb-item" href="#board"><svg class="i" aria-hidden="true"><use href="#i-square-check-big"/></svg>Tâches</a>
+    <a class="bb-item" href="#inbox"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>À traiter<span class="nav-badge" aria-label="3 en attente">3</span></a>
+    <a class="bb-item" href="#library"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Fichiers</a>
+    <a class="bb-item" href="#more"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg>Plus</a>
+  </nav>
+</div>
+
+<!-- ================= PALETTE ⌘K ================= -->
+<dialog class="palette" aria-label="Palette de commandes">
+  <div class="pl-input">
+    <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+    <input value="dumas" aria-label="Rechercher ou lancer une commande" role="combobox" aria-expanded="true" aria-controls="pl-list" aria-activedescendant="pl-1">
+    <kbd>Échap</kbd>
+  </div>
+  <div class="pl-scope" role="group" aria-label="Portée">
+    <button aria-pressed="true">Tout</button><button aria-pressed="false">Client Dumas</button><button aria-pressed="false">Fichiers</button><button aria-pressed="false">Tâches</button><button aria-pressed="false">Actions</button>
+  </div>
+  <div class="pl-list" id="pl-list" role="listbox">
+    <div class="pl-group">Aller à</div>
+    <div class="pl-item" id="pl-1" role="option" aria-selected="true"><span class="ficon"><svg class="i i-sm" aria-hidden="true"><use href="#i-message-square"/></svg></span><span class="t"><b>Discussion · Client <mark>Dumas</mark></b><small>Espace · dernière activité 14:32</small></span><span class="k"><kbd>↵</kbd></span></div>
+    <div class="pl-item" role="option" aria-selected="false"><span class="ficon"><svg class="i i-sm" aria-hidden="true"><use href="#i-users"/></svg></span><span class="t"><b>Hélène <mark>Dumas</mark></b><small>Contact · Atelier Dumas · gérante</small></span><span class="k"></span></div>
+    <div class="pl-group">Actions</div>
+    <div class="pl-item" role="option" aria-selected="false"><span class="ficon"><svg class="i i-sm" aria-hidden="true"><use href="#i-square-check-big"/></svg></span><span class="t"><b>Nouvelle tâche dans Client <mark>Dumas</mark></b><small>Tâches</small></span><span class="k"><kbd>⌘</kbd><kbd>N</kbd></span></div>
+    <div class="pl-item" role="option" aria-selected="false"><span class="ficon"><svg class="i i-sm" aria-hidden="true"><use href="#i-mic"/></svg></span><span class="t"><b>Enregistrer une réunion</b><small>Note vocale transcrite dans l'espace courant</small></span><span class="k"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>R</kbd></span></div>
+    <div class="pl-group">Conversations et mémoire</div>
+    <div class="pl-item" role="option" aria-selected="false"><span class="ficon"><svg class="i i-sm" aria-hidden="true"><use href="#i-brain"/></svg></span><span class="t"><b>« Hélène <mark>Dumas</mark> préfère annoter sur papier »</b><small>Mémoire · noté le 28 nov.</small></span><span class="k"></span></div>
+    <div class="pl-group">Fichiers</div>
+    <div class="pl-item" role="option" aria-selected="false"><span class="ficon"><svg class="i i-sm" aria-hidden="true"><use href="#i-file-text"/></svg></span><span class="t"><b>Devis_<mark>Dumas</mark>_v3.pdf</b><small>Fichiers › Clients › <mark>Dumas</mark> · 212 Ko</small></span><span class="k"></span></div>
+    <div class="pl-item" role="option" aria-selected="false"><span class="ficon"><svg class="i i-sm" aria-hidden="true"><use href="#i-file-text"/></svg></span><span class="t"><b>CR_reunion_2026-11-28.md</b><small>« …Atelier <mark>Dumas</mark> souhaite un étalement… »</small></span><span class="k"></span></div>
+  </div>
+  <div class="pl-foot">
+    <span><kbd>↑</kbd><kbd>↓</kbd>naviguer</span><span><kbd>↵</kbd>ouvrir</span><span class="only-desktop"><kbd>⌘</kbd><kbd>↵</kbd>dans l'inspecteur</span>
+    <span class="grow"></span><span class="mono">7 résultats</span>
+  </div>
+</dialog>
+
+<div class="mock-frame"></div>
+<div class="mock-toolbar" role="toolbar" aria-label="Outils de maquette">
+  <button class="btn btn-quiet small" data-theme-toggle>Thème</button>
+  <button class="btn btn-quiet small" data-frame-toggle>Mobile 390</button>
+  <button class="btn btn-quiet small" data-open-palette>⌘K</button>
+</div>
+<script src="mockup.js"></script>
+</body>
+</html>

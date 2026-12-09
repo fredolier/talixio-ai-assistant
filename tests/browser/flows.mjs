@@ -33,6 +33,9 @@ export const track = () => {
     return '';
   };
 };
+// In the new interface (D10) Autonomy, What I know, Notify me and Permissions sit in Pilotage's settings menu: open it first, and shut it after a choice (it lies over the session's head).
+const abSet = async page => { if (await page.isHidden('#ab-set-menu')) await page.click('#ab-set-btn'); };
+const abShut = async page => { if (!await page.isHidden('#ab-set-menu')) await page.click('#view-pilotage .page-head h2'); };
 // The scripts and style sheets the page loads by itself (an editor imported on first use) are seen from here.
 const loading = new WeakMap();
 const loads = page => {
@@ -986,9 +989,9 @@ const flows = {
     check('agent board: the tab and rail badges count the sessions that need you', nCards > 0 && await page.textContent('#pilot-tab-agents') === String(nCards) && await page.textContent('#pilot-rail-badge') === String(nCards),
       `${nCards} / ${await page.textContent('#pilot-tab-agents')} / ${await page.textContent('#pilot-rail-badge')}`);
     check('agent board: /api/status says the same', (await api(page, 'api/status')).agents_need === nCards);
-    await page.selectOption('#ab-notify', 'all'); await idle(page);
+    await abSet(page); await page.selectOption('#ab-notify', 'all'); await idle(page); await abShut(page);
     check('agent board: Notify me is kept', (await api(page, 'api/agents')).notify === 'all');
-    await page.selectOption('#ab-notify', 'permission'); await idle(page);
+    await abSet(page); await page.selectOption('#ab-notify', 'permission'); await idle(page); await abShut(page);
     await page.click('#ab-cols [data-col=need] .ab-card');
     await page.waitForSelector('#ab-detail #ab-reply', { timeout: 6000 });
     check('agent board: the thread shows what was typed in the session and the answer', /Fix the cart/.test(await page.textContent('#ab-detail .ab-thread')));
@@ -1057,7 +1060,7 @@ const flows = {
     await go(page, 'pilotage');
     await page.click('#view-pilotage .ptab[data-ptab=agents]');
     await page.waitForSelector('#ab-cols .ab-col', { timeout: 6000 });
-    await page.click('#ab-know-btn');
+    await abSet(page); await page.click('#ab-know-btn');
     await page.waitForSelector('#ab-know .ab-kproj', { timeout: 6000 });
     const box = await page.textContent('#ab-know');
     check('agent knowledge: What I know lists the project, with its machine and its decisions', /webshop/.test(box) && /testbox/.test(box) && /No, wait for Monday\./.test(box) && /npm run deploy/.test(box), box.slice(0, 600));
@@ -1090,7 +1093,7 @@ const flows = {
     // 1.72.20: the webshop row itself (any other project's row is not off either: the wait returned before the click had acted)
     await page.waitForSelector('#ab-know .ab-kproj:not(.off):has-text("webshop")', { timeout: 6000 });
     check('agent knowledge: Learn again turns it back on', (await api(page, 'api/agents/knowledge')).projects.find(p => p.title === 'webshop')?.exclude === false);
-    await page.click('#ab-know-btn');
+    await abSet(page); await page.click('#ab-know-btn');
   },
   async agentAutonomy({ page, check, data }) {
     // 1.39.0: the autonomy settings live on the board; a suggestion shows in the session, Send this answer scores it, a verdict on what it sent
@@ -1101,7 +1104,7 @@ const flows = {
     await page.click('#view-pilotage .ptab[data-ptab=agents]');
     await page.waitForSelector('#ab-cols .ab-col', { timeout: 6000 });
     await page.evaluate(() => post('api/pilot', { enabled: true })); // 1.51.0: switched on, every level still on « ask »
-    await page.click('#ab-auto-btn');
+    await abSet(page); await page.click('#ab-auto-btn');
     await page.waitForSelector('#ab-auto #pa-on', { timeout: 6000 });
     check('agent autonomy: the board has the autonomy settings, L6 kept (1.52.0: L4 Product and L5 Business are yours to open)', (await page.$$('#ab-auto [data-auto-lv]')).length === 5);
     check('agent autonomy: self-promotion is on for L1-L3, off for L4, out of the box', await page.isChecked('#ab-auto #pa-sp') && !(await page.isChecked('#ab-auto #pa-po')) && await page.inputValue('#ab-auto #pa-pa') === '85');
@@ -1206,21 +1209,21 @@ const flows = {
     check('agent perm: the hook allows it and hands Claude Code the rule to save', dec.behavior === 'allow' && dec.updatedPermissions?.[0]?.rules?.[0]?.ruleContent === 'npx playwright test:*'
       && dec.updatedPermissions[0].destination === 'localSettings', r2.out);
     // 1.55.0: with « The assistant allows read-only », a read-only request is answered without you
-    await page.selectOption('#ab-perms', 'read'); await idle(page);
+    await abSet(page); await page.selectOption('#ab-perms', 'read'); await idle(page); await abShut(page);
     const r3 = await ask({ tool_input: { command: 'head -c 3000 /tmp/x/ask-base.jsonl; ls /tmp/x' } });
     let dec3 = {}; try { dec3 = JSON.parse(r3.out).hookSpecificOutput.decision; } catch {}
     check('agent perm: a read-only request is allowed by the assistant, no click', dec3.behavior === 'allow', r3.out);
     await page.waitForFunction(() => /Allowed by the assistant: it only reads/.test(document.querySelector('#ab-detail .ab-thread')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
     check('agent perm: the thread says the assistant allowed it, and why', /Allowed by the assistant: it only reads/.test(await page.textContent('#ab-detail .ab-thread')));
     // « Always ask me »: it waits for you, labelled
-    await page.selectOption('#ab-perms', 'off'); await idle(page);
+    await abSet(page); await page.selectOption('#ab-perms', 'off'); await idle(page); await abShut(page);
     const p4 = ask({ tool_input: { command: 'ls /tmp/x' } });
     await page.waitForSelector('#ab-detail .ab-perm .ab-safe', { timeout: 8000 });
     check('agent perm: with « Always ask me », a read-only request waits, labelled safe', /Read-only: safe to allow/.test(await page.textContent('#ab-detail .ab-perm .ab-safe')));
     await hookAsks(page, 'vineyard', 'ls /tmp/x');
     await page.click('#ab-detail .ab-perm [data-abact=allow]');
     await p4;
-    await page.selectOption('#ab-perms', 'learn'); await idle(page);
+    await abSet(page); await page.selectOption('#ab-perms', 'learn'); await idle(page); await abShut(page);
     check('agent perm: the choice is kept', (await api(page, 'api/agents')).perms === 'learn');
     await page.click('#ab-detail [data-abact=close]');
   },
@@ -1445,7 +1448,7 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     check('pilotage: the retired Status file button is gone', !(await page.$('#pilot-status-btn')) && !(await page.$('#pilot-status-dl')));
     check('pilotage: the Knowledge-base tab carries a source badge slot', (await page.$$('.ptab[data-ptab=kb] .ptab-src')).length === 1);
     // the autonomy settings live on the board
-    if (await page.isHidden('#ab-auto')) await page.click('#ab-auto-btn');
+    if (await page.isHidden('#ab-auto')) { await abSet(page); await page.click('#ab-auto-btn'); }
     await page.waitForSelector('#pl-auto .pl-lv', { timeout: 6000 });
     check('pilotage: Autonomy lists the six levels, L6 is always the user\'s', (await page.$$('#pl-auto .pl-lv tbody tr')).length === 6 && (await page.$$('#pl-auto [data-auto-lv]')).length === 5);
     await page.check('#pa-on'); await page.selectOption('#pl-auto [data-auto-lv=L2]', 'tell'); await page.fill('#pa-pr', 'Client work first\nInternal tools later');
@@ -1539,28 +1542,17 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
       (await page.$$('#rail-space-menu .space-item[data-id]')).length >= 1);
     await page.click('#rail-space-btn'); // toggle the menu shut again (its anchor sits above the open menu)
     await page.waitForSelector('#rail-space-menu', { state: 'hidden', timeout: 4000 });
-    // 1.5.0: the rail is eight entries with Pilotage last; the work surfaces that moved to the account chip
-    // (Settings, Privacy, Memory, Activity) and the "⋯ More" menu (Automations, Activity) are no longer rail entries
-    check('rail: Pilotage is the last rail entry', await page.$eval('.rail a:last-of-type', a => a.dataset.view) === 'pilotage');
-    check('rail: the library entry is labelled Files', (await page.textContent('.rail a[data-view=library]')).includes('Files'));
-    check('rail: Settings, Privacy, Memory, Activity and Automations left the rail',
-      (await page.$$('.rail > a[data-view=settings], .rail > a[data-view=privacy], .rail > a[data-view=memory], .rail > a[data-view=activity], .rail > a[data-view=tasks], .rail > a[data-view=jobs]')).length === 0);
-    // slice 6: Routines and Background jobs are one entry ("Automations") with [Scheduled · Background] subtabs, now in the More menu
-    await page.click('#more-btn');
-    await page.waitForSelector('#more-sheet:not([hidden])', { timeout: 4000 });
-    check('automations: the More menu holds a single Automations entry', (await page.$$('#more-sheet a[data-view=tasks]')).length === 1
-      && (await page.$$('#more-sheet a[data-view=jobs]')).length === 0);
-    check('more: the desktop More menu also holds Activity', (await page.$$('#more-sheet a[data-view=activity]')).length === 1);
-    await page.click('#more-sheet a[data-view=tasks]');
+    // 1.75.0: the shell (D3) groups every view in the sidebar, More is the phone's sheet only (tests/browser/shell.mjs);
+    // 1.88.0 (D15b): the old rail's checks (eight entries, Automations in More) went with Classic
+    check('rail (next): Automations is a sidebar entry', await page.isVisible('.rail a[data-view=tasks]'));
+    await page.click('.rail a[data-view=tasks]');
     await page.waitForSelector('#view-tasks:not([hidden])', { timeout: 4000 });
-    check('automations: the Scheduled board shows with its subtab lit and the More entry lit',
-      await page.isVisible('#view-tasks .subtabs a[data-view=tasks].active')
-      && await page.isVisible('#more-btn.active'));
+    check('automations (next): the Scheduled board shows with its subtab lit',
+      await page.isVisible('#view-tasks .subtabs a[data-view=tasks].active'));
     await page.click('#view-tasks .subtabs a[data-view=jobs]');
     await page.waitForSelector('#view-jobs:not([hidden])', { timeout: 4000 });
-    check('automations: the Background subtab switches to the jobs board, More entry still lit',
-      await page.isVisible('#view-jobs .subtabs a[data-view=jobs].active')
-      && await page.isVisible('#more-btn.active'));
+    check('automations (next): the Background subtab switches to the jobs board',
+      await page.isVisible('#view-jobs .subtabs a[data-view=jobs].active'));
   },
   async account({ page, check }) {
     await go(page, 'chat');
@@ -1798,6 +1790,43 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     r = await m();
     check('composer: long text grows the box past 200px, up to 40% of the window, then scrolls', r.h > 300 && r.h <= Math.round(r.vh * 0.4) + 1 && r.sh > r.ch, JSON.stringify(r));
     await page.fill('#input', ''); await page.evaluate(() => { delete document.querySelector('#composer').dataset.level; renderSpaceHead(); });
+  },
+  async silentCatches({ page, check }) {
+    // S3 (Q25): two silent catch blocks of app.js hid a security-relevant failure.
+    // 1. Sign out: a failed request still showed the sign-in screen, while the session stayed open on the server (a
+    //    reload on a shared computer was signed in again). It now says so and stays.
+    await go(page, 'chat');
+    await page.route('**/api/logout', r => r.fulfill({ status: 500, json: { error: 'disk full' } }));
+    await page.evaluate(() => document.querySelector('#logout').click());
+    await page.waitForFunction(() => !document.querySelector('#toast').hidden || !document.querySelector('#login')?.hidden, null, { timeout: 4000 }).catch(() => {});
+    const out = await page.evaluate(() => ({ login: !document.querySelector('#login').hidden, shell: !document.querySelector('#shell').hidden, toast: document.querySelector('#toast').hidden ? '' : document.querySelector('#toast').textContent }));
+    await page.unroute('**/api/logout');
+    check('silent: a sign-out that failed on the server is said, and the app does not pretend to be signed out', !out.login && out.shell && /disk full/.test(out.toast), JSON.stringify(out));
+    if (out.login) { await page.fill('#password', 'pw'); await page.press('#password', 'Enter'); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); }
+    // 2. The Europe lock's swap of a non-European model: a swap refused by the server was dropped, and with none left the
+    //    toast said « selections already compliant » while the non-European model stayed routed.
+    await go(page, 'settings');
+    await page.click('#set-nav a[data-sec="model"]');
+    await page.waitForSelector('#mb-models .mb-table', { timeout: 10000 });
+    await page.route('**/api/routing', r => r.request().method() === 'POST' ? r.fulfill({ status: 500, json: { error: 'disk full' } }) : r.continue());
+    const swap = await page.evaluate(async () => {
+      const P = mbProvMap(), models = state.mb.cat.models;
+      const bad = models.find(m => !mbCompliant(P[m.prov]) && mbUsable(m).includes('fast'));
+      const good = models.find(m => mbCompliant(P[m.prov]) && mbUsable(m).includes('fast'));
+      if (!bad || !good) return { setup: false };
+      const was = { available: good.available, src: good.src, routing: state.mb.routing };
+      good.available = true; good.src = { account: '' }; // nothing is connected in echo mode
+      state.mb.routing = { ...(state.mb.routing || {}), effective: { fast: { routed: true, model: mbId(bad) } } };
+      await mbToggleLock({ target: { checked: true } });
+      const toastText = document.querySelector('#toast').textContent;
+      good.available = was.available; good.src = was.src; state.mb.routing = was.routing;
+      return { setup: true, toast: toastText, compliant: t('Europe lock on — selections already compliant') };
+    });
+    await page.unroute('**/api/routing');
+    await page.evaluate(() => mbToggleLock({ target: { checked: false } }));
+    check('silent: a Europe lock swap the server refused is said, not reported as compliant',
+      swap.setup && swap.toast !== swap.compliant && /disk full/.test(swap.toast), JSON.stringify(swap));
+    await go(page, 'chat');
   },
   async activityChart({ page, check }) {
     // 1.60.1: today's bar is as wide as the others (its class clashed with the Today view's grid), and the axis stays on one line

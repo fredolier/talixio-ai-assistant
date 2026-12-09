@@ -30,9 +30,32 @@ final class Apps
     /** Apps the person may see from this space: a Secret space's apps only inside it. */
     public function list(): array
     {
-        $rows = $this->app->store->q('SELECT id, space, name, description, icon, status, created, updated, created_by FROM apps ORDER BY name COLLATE NOCASE')->fetchAll();
+        $rows = $this->app->store->q('SELECT id, space, name, description, icon, status, created, updated, created_by, sources FROM apps ORDER BY name COLLATE NOCASE')->fetchAll();
         $p = $this->app->privacy();
-        return array_values(array_map(fn($r) => self::cast($r), array_filter($rows, fn($r) => !$p->hidden($p->spaceLevel((int)$r['space']), (int)$r['space']))));
+        return array_values(array_map(function ($r) { $r = self::cast($r); $r['reads'] = self::reads((string)$r['sources']); unset($r['sources']); return $r; },
+            array_filter($rows, fn($r) => !$p->hidden($p->spaceLevel((int)$r['space']), (int)$r['space']))));
+    }
+
+    /**
+     * Redesign D13: what a listed app reads, for its card: each kind of source once, with its place (a web source's host,
+     * a folder, a connector), never a whole address, a query or a parameter.
+     * @return list<array{type:string, what:string}>
+     */
+    public static function reads(string $sources): array
+    {
+        $out = [];
+        foreach ((array)(json_decode($sources, true) ?: []) as $s) {
+            if (!is_array($s) || !is_string($s['type'] ?? null)) continue;
+            $type = $s['type'];
+            $what = match ($type) {
+                'web' => (string)(parse_url(str_replace(['{', '}'], '', (string)($s['url'] ?? '')), PHP_URL_HOST) ?: ''),
+                'folder', 'search' => (string)($s['folder'] ?? ''),
+                'mcp' => (string)($s['server'] ?? ''),
+                default => '',
+            };
+            $out[$type . "\0" . $what] = ['type' => $type, 'what' => $what];
+        }
+        return array_values($out);
     }
 
     public function get(int $id): ?array

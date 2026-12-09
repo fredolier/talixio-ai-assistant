@@ -37,7 +37,8 @@ Connecting a provider no longer switches everything at once; you choose where ea
 
 The **Europe lock** is a guard on its own. Turning it on in the *Models* tab filters the table to compliant models and
 providers, and **swaps** any non-compliant selection for the best sovereign or local model (the swaps are
-reported). It does not force which provider answers, so you can lock to Europe without changing your main model.
+reported; a swap the server could not save is reported as *not swapped*, with the reason: that selection is still the
+old model). It does not force which provider answers, so you can lock to Europe without changing your main model.
 
 ## Half price for background work (Mistral)
 With Mistral, summaries of past conversations and the assistant's own reflection go through Mistral's
@@ -58,17 +59,32 @@ of going elsewhere:
 The lock refuses the services known to be outside Europe. Since 1.71.0 it also checks every other address a model, a web
 search, a transcription, search by meaning or a forecast is sent to. Allowed without asking: the European providers, your
 SearXNG, this server and its private network (Ollama, the models of a shared server), and the addresses you list in
-**Europe lock: allowed addresses** (`TALIXIO_EU_LOCK_HOSTS`, subdomains included). Reading a web page or a connector is
-not concerned.
+**Europe lock: allowed addresses** (`TALIXIO_EU_LOCK_HOSTS`, subdomains included).
+
+What the lock checks, and what it does not:
+- **checked**: a model, a web search, a transcription, search by meaning, a forecast or a decision; and a **remote
+  connector**, one set with an address (a `url` in Settings → Connectors), its sign-in at that address included. Before,
+  a remote connector went to its address whatever the lock said;
+- **not checked**, as chosen: the web pages you ask the assistant to read or open (`fetch_url`, the web browser), and a
+  connector learned from a website (it calls that site's own API, as its pages do). A connector that runs on this server
+  has no address to check: each start is in the journal.
 
 **Europe lock: unknown addresses** (`TALIXIO_EU_LOCK_MODE`) says what happens to the others:
-- **Observe** (the default): nothing more is refused than before. Each such request is noted, and the Privacy page lists
-  the addresses under **Would be refused by the Europe lock**, with how many requests and what for.
-- **Refuse** (`enforce`): the request is refused, with the same message as the lock's other refusals, and the journal
-  counts it as blocked.
+- **Refuse** (`enforce`, the default since December 2026, the owner's choice): the request is refused, with the same
+  message as the lock's other refusals, and the journal counts it as blocked. The Privacy page lists the addresses under
+  **Would be refused by the Europe lock**, with how many requests and what for.
+- **Observe**: nothing more is refused than before. Each such request is noted, and the Privacy page lists the addresses
+  under the same heading.
+
+Only the addresses above are concerned, and only with the lock on: without the lock, nothing changes. With the lock on and
+a European provider (or Ollama), nothing is refused out of the box. What can be refused is an address of your own: a
+model server you set yourself (an OpenAI-compatible address), a forecast or decision service, or another AI account's
+address used for transcription or search by meaning. Turning the lock on lists those in Settings, on the European provider
+card under *Still outside Europe*, with a link to the Privacy page, before any request is refused.
 
 On the Privacy page, **Allow this host** adds an address you know is in Europe (your own model server, for example) to
-the list. Start in Observe, allow what you know, then switch to Refuse.
+the list. If you would rather see first what would be refused, switch to Observe, allow what you know, then switch back
+to Refuse. Updates, notifications, calendars, mail and web pages you ask for are not concerned.
 
 ## On a shared server: a lock set on the admin page (1.72.0)
 When the administrator turns on the Europe lock for the assistants (admin page, Settings, *Lock*), it is set on the admin

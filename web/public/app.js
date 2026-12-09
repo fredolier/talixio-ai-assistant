@@ -2,6 +2,16 @@
 // The app can live under a prefix (assistant.example.com/fred/): the server sets <base>, every address here is relative.
 const BASE = new URL(document.baseURI).pathname.replace(/\/$/, ''); // '' at the root, '/fred' under a prefix
 const LSK = BASE ? BASE.slice(1) + ':' : ''; // this browser's preferences, kept apart per instance
+// The interface (docs/design/redesign/tech-components.md §5) loads the icons and ui.js (same server, same version as this
+// file). 1.88.0 (D15b): there is only this one; Classic, ?ui= and its class on <html> are gone, and the choice a browser kept
+// for this instance (talixio.ui) is cleared; ?ui=next or ?ui=old in an old link is ignored and taken out of the address.
+try { localStorage.removeItem(LSK + 'talixio.ui'); } catch {}
+{ const q = new URLSearchParams(location.search);
+  if (q.has('ui')) { q.delete('ui'); history.replaceState(history.state, '', location.pathname + (q.size ? '?' + q : '') + location.hash); } }
+{ const here = document.currentScript?.src || location.href;
+  for (const f of ['icons.js', 'ui.js']) document.head.appendChild(Object.assign(document.createElement('script'), { src: new URL(f, here).href })); }
+/** A Lucide icon from the sprite icons.js puts in the page: icon('inbox'), icon('x', 'i-sm'). */
+function icon(name, cls = '') { return `<svg class="i${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#i-${name}"/></svg>`; }
 const nf = new Intl.NumberFormat(LOCALE);
 const $ = s => document.querySelector(s);
 const state = { lastId: 0, status: null, memFile: 'USER.md', memFiles: {}, sending: false, pollTimer: null };
@@ -26,14 +36,17 @@ async function api(path, opts = {}) {
 const post = (path, body = {}) => api(path, { method: 'POST', body });
 
 function toast(text) {
-  const t = $('#toast'); t.textContent = text; t.hidden = false;
+  const t = $('#toast');
+  // 1.74.0: the same #toast (role=status), drawn as the socle's toast, with an icon (app.css)
+  t.innerHTML = icon('info') + '<span class="toast-text"></span>'; t.lastChild.textContent = text;
+  t.hidden = false;
   clearTimeout(toast.timer); toast.timer = setTimeout(() => (t.hidden = true), 3500);
 }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const INTENT_HREF = /^intent:\/\/#Intent;package=[a-z]\w*(?:\.[a-z]\w*)+;S\.browser_fallback_url=https%3A%2F%2Fplay\.google\.com%2F[\w%.-]*;end$/i;
 const INTENT_MD = new RegExp(String.raw`\[([^\]]+)\]\((${INTENT_HREF.source.slice(1, -1)})\)`, 'gi');
-const CITE_SVG = '<svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>';
+const CITE_SVG = '<svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>'; // icon('file-text'), written out: tests/run.php runs this line alone
 // Safe Markdown: escapes everything first, then adds formatting (headings, lists with nesting and
 // checkboxes, tables, quotes, rules, code, links, citations, phone buttons).
 function md(src) {
@@ -139,21 +152,21 @@ function renderMessage(m) {
   if (m.role === 'user' && m.channel === 'schedule') {
     const title = (m.content.match(/^\[Scheduled task "(.*?)"/) || [])[1] || 'Scheduled task';
     el.className = 'trigger';
-    el.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span>${esc(title)} · ${fmtTime(m.ts)}</span>`;
+    el.innerHTML = `${icon('clock')}<span>${esc(title)} · ${fmtTime(m.ts)}</span>`;
     return el;
   }
   if (m.role === 'user' && m.channel === 'job') {
     const [, num, title, status] = m.content.match(/^\[Background job #(\d+) "(.*?)" (\w+)/) || [];
     const report = m.content.replace(/^\[[^\]]*\]\s*/, '');
     el.className = 'jobcard';
-    el.innerHTML = `<details><summary><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg><span>${esc(t('Job {a}:', { a: t(status || 'finished') }))} <b>${esc(title || 'background job')}</b> · ${fmtTime(m.ts)} · show the full report</span></summary><div class="report doc">${md(report)}</div></details>`;
+    el.innerHTML = `<details><summary>${icon('activity')}<span>${esc(t('Job {a}:', { a: t(status || 'finished') }))} <b>${esc(title || 'background job')}</b> · ${fmtTime(m.ts)} · show the full report</span></summary><div class="report doc">${md(report)}</div></details>`;
     piiMarkNodes(el.querySelector('.report'), m.pii_marks);
     return el;
   }
   if (m.role === 'assistant' && m.channel === 'approval' && m.content.includes('\n\n')) { // a tool's raw result: folded, the chat stays for the conversation
     const i = m.content.indexOf('\n\n');
     el.className = 'jobcard'; if (m.id) el.dataset.id = m.id;
-    el.innerHTML = `<details><summary><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg><span>${esc(m.content.slice(0, i))} · ${fmtTime(m.ts)} · ${esc(t('show the result'))}</span></summary><div class="report doc">${md(m.content.slice(i + 2))}</div></details>`;
+    el.innerHTML = `<details><summary>${icon('check')}<span>${esc(m.content.slice(0, i))} · ${fmtTime(m.ts)} · ${esc(t('show the result'))}</span></summary><div class="report doc">${md(m.content.slice(i + 2))}</div></details>`;
     piiMarkNodes(el.querySelector('.report'), m.pii_marks);
     return el;
   }
@@ -172,7 +185,9 @@ function renderMessage(m) {
       : `<button type="button" class="act" data-act="edit" title="Edit the message" aria-label="Edit the message">${ICON.edit}</button>`) + '</span>' : '';
   const tr = mt && mt.trace;
   const trace = tr ? `<button type="button" class="trace-btn" aria-expanded="false" title="What left the server for this answer">${traceLine(tr)}</button>` : '';
-  el.innerHTML = `${atts ? `<div class="attachments">${atts}</div>` : ''}${body ? `<div class="bubble">${m.role === 'user' ? esc(body) : md(body)}</div>` : ''}<div class="meta">${chip}<span>${fmtTime(m.ts)}</span>${usage}${trace}${acts}</div>${tr ? `<div class="trace-detail" hidden>${traceDetail(tr)}</div>` : ''}`;
+  // D13: the assistant's mark beside its answer (left of the reading column from 1024 px; app.css)
+  const mark = m.role === 'assistant' ? '<svg class="logo msg-logo" aria-hidden="true"><use href="#logo-mark"/></svg>' : '';
+  el.innerHTML = `${mark}${atts ? `<div class="attachments">${atts}</div>` : ''}${body ? `<div class="bubble">${m.role === 'user' ? esc(body) : md(body)}</div>` : ''}<div class="meta">${chip}<span>${fmtTime(m.ts)}</span>${usage}${trace}${acts}</div>${tr ? `<div class="trace-detail" hidden>${traceDetail(tr)}</div>` : ''}`;
   piiMarkNodes(el.querySelector('.bubble'), m.pii_marks); // what the models read of this message as placeholders (Privacy → Masked data)
   if (mt?.routine && m.id && body) routineCards(el, m);
   el.querySelectorAll('.act').forEach(b => b.onclick = () => messageAction(b.dataset.act, m, el));
@@ -204,13 +219,7 @@ function routineCards(el, m) {
   });
 }
 
-const ICON = {
-  copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>',
-  retry: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg>',
-  edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>',
-  send: '<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-6z"/></svg>',
-  stop: '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" style="fill:currentColor"/></svg>',
-};
+const ICON = { copy: icon('copy'), retry: icon('refresh-cw'), edit: icon('pencil') };
 
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); }
@@ -393,7 +402,7 @@ function renderSpaceHead() {
 function renderRailSpace() {
   const btn = $('#rail-space-btn'); if (!btn) return;
   const sp = spaceOf(state.space), general = !sp.id;
-  btn.querySelector('.space-dot').style.background = general ? 'var(--accent)' : (sp.color || 'var(--muted)');
+  btn.querySelector('.space-dot').style.background = general ? 'var(--brand)' : (sp.color || 'var(--muted-foreground)');
   const name = btn.querySelector('.rail-space-name');
   name.textContent = general ? 'General' : sp.name;
   name.classList.toggle('no-i18n', !general); // a space's own name is user content; "General" stays translatable
@@ -426,7 +435,7 @@ function closeSpaceMenus() {
 function buildSpaceMenu(menu) {
   const active = state.spaces.filter(x => !x.archived), archived = state.spaces.filter(x => x.archived);
   const item = x => `<button class="space-item${x.id === state.space ? ' current' : ''}" role="menuitem" type="button" data-id="${x.id}">
-      <i style="background:${x.color || 'var(--muted)'}"></i><span class="name">${esc(x.id ? x.name : 'General')}${x.folder ? ` <span class="folder">${esc(x.folder)}</span>` : ''}</span>${x.unread ? `<span class="badge">${x.unread}</span>` : ''}</button>`;
+      <i style="background:${x.color || 'var(--muted-foreground)'}"></i><span class="name">${esc(x.id ? x.name : 'General')}${x.folder ? ` <span class="folder">${esc(x.folder)}</span>` : ''}</span>${x.unread ? `<span class="badge">${x.unread}</span>` : ''}</button>`;
   menu.innerHTML = active.map(item).join('')
     + '<hr>' + (state.space ? '<button class="space-item" type="button" data-act="edit">Edit this space…</button>'
       : `<label class="space-item gen-tier">${esc(t('Model for General'))} ${tierSelect(spaceOf(0)?.tier || 'standard', t('Model for General'))}</label>`
@@ -640,10 +649,8 @@ $('#space-import').onchange = async e => {
 };
 
 // ---- confidentiality: what leaves the server ----
-const SHIELD_SVG = '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg>';
-const CLOUD_SVG = '<svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/></svg>';
-const SERVER_SVG = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/></svg>';
-const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+// the sprite's icons (icons.js); a privacy badge takes the chat bar's shield-check, the level cards and notes the plain shield
+const SHIELD_SVG = icon('shield'), BADGE_SVG = icon('shield-check'), CLOUD_SVG = icon('cloud'), SERVER_SVG = icon('server'), LOCK_SVG = icon('lock');
 const LEVELS = {
   internal: { label: 'Internal', text: 'As configured: the services in your settings are used normally.' },
   confidential: { label: 'Confidential', text: 'Only a model under business terms reads the content. Transcription and search by meaning stay on the server, the web needs your approval each time, notifications say nothing, shared links need a password and end within 30 days.' },
@@ -653,7 +660,8 @@ const levelOf = sp => (sp && LEVELS[sp.privacy]) ? sp.privacy : 'internal';
 const PURPOSE = { model: 'answer', vision: 'reading images', transcription: 'transcription', embeddings: 'search by meaning', search: 'web search', web: 'web page',
   notify: 'notification', connector: 'connector', calendar: 'calendar', chat: 'chat app', music: 'music', other: 'other',
   email: 'e-mail', code: 'code session', shell: 'commands', browser: 'browser', // 1.68.3: the ways out that are not Http
-  forecast: 'forecast', decision: 'decision' };
+  forecast: 'forecast', decision: 'decision', transfer: 'transfer', // S2: the download of a copy from the old server
+  dictionary: 'dictionary download' };
 const shortService = n => n.replace(/\s*\(.*\)$/, '');
 const kchars = n => n >= 1000 ? (n / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) + 'k' : String(n);
 $('#privacy-badge').onclick = () => { if (state.space) openSpaceEditor(spaceOf(state.space), { privacy: true }); else location.hash = '#privacy'; };
@@ -686,8 +694,8 @@ async function loadPrivacy() {
   $('#pv-level').innerHTML = `<div class="pv-gauge">${['local', 'business', 'personal'].map((k, i) => `<div class="g ${k}${i === idx ? ' on' : ''}"><i></i><span>${L[k][0]}</span></div>`).join('')}</div>
     <h3 class="pv-title">${d.level === 'local' ? 'Level: Local' : d.level === 'business' ? 'Level: Business' : 'Level: Personal'}</h3><p>${L[d.level][1]}</p>
     ${d.issues ? `<p class="muted small">${esc(t(d.issues === 1 ? '1 point to look at below.' : '{n} points to look at below.', { n: d.issues }))}</p>` : ''}`;
-  $('#pv-spaces').innerHTML = d.spaces.map(s => `<div class="pv-space"><i class="space-dot" style="background:${esc(s.color || 'var(--muted)')}"></i><span class="no-i18n">${esc(s.id ? s.name : t('General'))}</span>
-      <span class="privacy-badge ${s.level}">${SHIELD_SVG}<span>${LEVELS[s.level].label}</span></span>${s.id ? `<button class="btn small btn-quiet" type="button" data-sp="${s.id}">Change</button>` : ''}</div>`).join('');
+  $('#pv-spaces').innerHTML = d.spaces.map(s => `<div class="pv-space"><i class="space-dot" style="background:${esc(s.color || 'var(--muted-foreground)')}"></i><span class="no-i18n">${esc(s.id ? s.name : t('General'))}</span>
+      <span class="privacy-badge ${s.level}">${BADGE_SVG}<span>${LEVELS[s.level].label}</span></span>${s.id ? `<button class="btn small btn-quiet" type="button" data-sp="${s.id}">Change</button>` : ''}</div>`).join('');
   $('#pv-spaces').querySelectorAll('[data-sp]').forEach(b => b.onclick = async () => { await loadSpaces(); openSpaceEditor(spaceOf(+b.dataset.sp), { privacy: true }); });
   const locals = d.flows.filter(f => f.status === 'local').map(f => f.name);
   $('#pv-local').innerHTML = ['Library', 'Memory', 'Tasks', ...locals].map(n => `<span>${esc(n)}</span>`).join('');
@@ -724,6 +732,8 @@ async function loadPrivacy() {
     try { await post('api/privacy/eu-allow', { host: b.dataset.euAllow }); toast(t('Allowed: {host}', { host: b.dataset.euAllow })); loadPrivacy(); } catch (e) { toast(e.message); }
   });
   if (location.hash === '#privacy/masked') $('#pv-pii')?.scrollIntoView({ block: 'start' }); // the masked values, from Settings or the account menu (1.67.2)
+  asstLoaded('privacy', { level: L[d.level][0], spaces: d.spaces.length, issues: d.issues || 0, security: d.security.filter(s => !s.ok).length,
+    today: j.today.reduce((a, r) => a + +r.calls, 0) });
 }
 
 // ---- pseudonymisation (1.65.0): masked personal data, docs/design/pseudonymisation.md ----
@@ -763,7 +773,8 @@ async function loadPii() {
       <div id="pii-letters" class="pii-letters" role="group" aria-label="First letter"></div>
       <form id="pii-add" class="row wrap pii-add" hidden><input id="pii-add-text" required placeholder="A name, a project, a word to mask everywhere" aria-label="Value to mask">${piiTypeSelect('PERSON', 'pii-add-type')}<button class="btn small btn-primary" type="submit">Mask</button></form>
       <p class="muted small">A value that is not personal (a common word, a product): choose “Not personal data” in the last column. It is put back everywhere and no longer masked.</p>
-      <div class="table-wrap"><table id="pii-table" class="pii-table"><thead><tr><th>Real value</th><th>Type</th><th>Marker</th><th>Other forms</th><th>Docs</th><th>Source</th><th>For the models</th></tr></thead><tbody></tbody></table></div>
+      <div id="pii-merge-bar" class="row wrap pii-merge-bar" hidden><span id="pii-merge-text" class="small"></span><button id="pii-merge-cancel" class="btn small btn-quiet" type="button">Cancel</button></div>
+      <div class="table-wrap"><table id="pii-table" class="pii-table"><thead><tr><th>Real value</th><th>Type</th><th>Marker</th><th>Other forms</th><th>Docs</th><th>Source</th><th>For the models</th><th>Merge</th></tr></thead><tbody></tbody></table></div>
       <div id="pii-pager" class="row pii-pager" hidden><button id="pii-prev" class="btn small" type="button" aria-label="Previous page">‹</button>
         <span id="pii-page" class="muted small"></span><button id="pii-next" class="btn small" type="button" aria-label="Next page">›</button></div>
       <p id="pii-empty" class="muted small" hidden>No masked value yet: they appear as documents are read.</p>
@@ -789,6 +800,16 @@ async function loadPii() {
     $('#pii-never-save').onclick = async () => {
       try { await post('api/pii/never', { words: $('#pii-never').value.split('\n') }); toast('Saved.'); loadPii(); } catch (e) { toast(e.message); }
     };
+    $('#pii-merge-cancel').onclick = () => { st.merge = null; loadPii(); };
+    // phase 2: two values that are one (two markers for the same person): the first one chosen is merged into the second
+    $('#pii-table').addEventListener('click', async e => {
+      const b = e.target.closest('[data-merge]'); if (!b) return;
+      const r = { id: +b.dataset.merge, label: b.dataset.label };
+      if (!st.merge) { st.merge = r; loadPii(); return; }
+      if (st.merge.id === r.id) { st.merge = null; loadPii(); return; }
+      if (!confirm(t('Merge “{a}” into “{b}”? They become one value with one marker; the texts that hold them are rewritten.', { a: st.merge.label, b: r.label }))) return;
+      try { await post(`api/pii/${st.merge.id}/merge`, { into: r.id }); st.merge = null; toast('Merged.'); loadPii(); } catch (err) { toast(err.message); }
+    });
     $('#pii-forget').onclick = async () => {
       if (!confirm(t('Forget every masked value and the choices made for them? Turning masking on again starts from nothing.'))) return;
       try { await post('api/pii/forget', {}); toast('Forgotten.'); loadPii(); } catch (e) { toast(e.message); }
@@ -799,10 +820,14 @@ async function loadPii() {
   $('#pii-state').textContent = piiProgress(p) + (p.forced ? ' ' + t('(set in the server configuration)') : '');
   $('#pii-stats').innerHTML = [[d.total, 'values'], [n(['PERSON']), 'persons'], [n(['ORG']), 'companies'], [n(['EMAIL', 'PHONE']), 'e-mails, phones'],
     [n(['IBAN', 'CARD', 'NIR', 'SIRET', 'ADDRESS', 'PROJECT', 'OTHER']), 'IBAN, SIRET, addresses…'], [d.sent, 'always sent']].map(([v, l]) => `<div><b class="no-i18n">${v}</b><span class="muted small">${esc(t(l))}</span></div>`).join('');
-  const src = { rule: 'rule', manual: 'by hand', document: 'this document only', contacts: 'contacts' };
+  const src = { rule: 'rule', manual: 'by hand', document: 'this document only', contacts: 'contacts', dictionary: 'first-name list', model: 'local model' };
+  const mg = st.merge;
+  $('#pii-merge-bar').hidden = !mg;
+  if (mg) $('#pii-merge-text').textContent = t('Merging “{a}”: choose the value it is the same as.', { a: mg.label });
+  const mergeBtn = r => `<button class="btn small btn-quiet" type="button" data-merge="${r.id}" data-label="${esc(r.label)}">${esc(t(!mg ? 'Merge…' : mg.id === r.id ? 'Cancel' : 'Same as this one'))}</button>`;
   $('#pii-table tbody').innerHTML = d.items.map(r => `<tr><td><b class="no-i18n">${esc(r.label)}</b></td><td><span class="pill pii-t">${esc(t(PII_TYPES[r.type] || r.type))}</span></td>
       <td><code class="no-i18n">${esc(r.placeholder)}</code></td><td class="small no-i18n">${esc(r.forms.slice(0, 4).join(' · ')) || '—'}${r.forms.length > 4 ? ` <span class="muted">+${r.forms.length - 4}</span>` : ''}</td><td class="no-i18n">${r.docs}</td>
-      <td class="small">${esc(t(src[r.source] || r.source))}</td><td>${piiPolicySelect(r.id, r.policy)}</td></tr>`).join('');
+      <td class="small">${esc(t(src[r.source] || r.source))}</td><td>${piiPolicySelect(r.id, r.policy)}</td><td>${mergeBtn(r)}</td></tr>`).join('');
   $('#pii-empty').hidden = d.items.length > 0;
   const L = d.letters || {}, pages = Math.max(1, Math.ceil((d.matched || 0) / per));
   if (st.page >= pages && st.page > 0) { st.page = pages - 1; return loadPii(); } // a value unmasked on the last page
@@ -971,7 +996,7 @@ function applyTint() {
   const tint = (sp && sp.id && sp.color) || themePref().accent || '';
   document.documentElement.classList.toggle('tinted', !!tint);
   if (tint) document.documentElement.style.setProperty('--tint', tint); else document.documentElement.style.removeProperty('--tint');
-  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
   document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = bg);
 }
 function renderAppearance() {
@@ -1033,7 +1058,7 @@ function chatSearch() {
   });
 }
 
-const SPIN = '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg>';
+const SPIN = icon('loader-circle');
 
 async function send(opts = {}) {
   const input = $('#input'), item = opts.item; // item: a message that waited in line (1.40.0)
@@ -1158,7 +1183,7 @@ $('#outbox')?.addEventListener('click', e => {
 const composerHasContent = () => !!$('#input').value.trim() || state.pending.length > 0;
 function sendMode(busy) {
   const b = $('#send'), stop = busy && !composerHasContent(); b.disabled = false; b.classList.toggle('stop', stop);
-  b.innerHTML = stop ? ICON.stop : ICON.send;
+  b.innerHTML = icon(stop ? 'square' : 'arrow-up'); // D5: the socle's arrow, Lucide
   const label = stop ? 'Stop the answer' : busy ? t('Send after the current answer') : 'Send';
   b.setAttribute('aria-label', label); b.title = busy ? label : '';
 }
@@ -1210,10 +1235,13 @@ async function loadApprovals() {
     const site = ['fetch_url', 'browser_open'].includes(a.tool) ? siteOf(a.args_decoded?.url || '') : '';
     const always = site ? t('Always allow {site}', {site}) : a.tool === 'web_search' ? t('Always allow web search')
       : a.routine_title ? t('Always allow for the routine "{title}"', { title: a.routine_title }) : '';
-    el.innerHTML = `<span class="label">Needs your approval · #${a.id}</span>
-      <div class="actions"><button class="btn small" data-d="reject" type="button">Reject</button>${always ? `<button class="btn small" data-d="always" type="button">${esc(always)}</button>` : ''}<button class="btn small btn-primary" data-d="approve" type="button">Approve</button></div>
-      <div class="what">${esc(a.summary)}</div>${a.args_decoded && Object.keys(a.args_decoded).length && !['fetch_url', 'browser_open', 'web_search'].includes(a.tool)
+    const what = `<div class="what">${esc(a.summary)}</div>${a.args_decoded && Object.keys(a.args_decoded).length && !['fetch_url', 'browser_open', 'web_search'].includes(a.tool)
         ? `<details class="what-args"><summary>${esc(t('Show the details'))}</summary><pre class="no-i18n">${esc(JSON.stringify(a.args_decoded, null, 2))}</pre></details>` : ''}`;
+    const alw = always ? `<button class="btn small" data-d="always" type="button">${esc(always)}</button>` : '';
+    // D5: the socle's card: a status with its icon, the request's number as a technical detail, the actions at the foot (primary last)
+    el.classList.add('card');
+    el.innerHTML = `<div class="approval-head"><span class="label status status-waiting">${icon('hand')}${esc(t('Waiting for approval'))}</span><span class="approval-age">${fmtTime(a.created)}</span><code class="tech no-i18n">#${a.id} · ${esc(a.tool)}</code></div>
+      ${what}<div class="actions approval-actions">${alw}<button class="btn" data-d="reject" type="button">Reject</button><button class="btn btn-primary" data-d="approve" type="button">${icon('check')}Approve</button></div>`;
     el.querySelectorAll('button').forEach(b => b.onclick = async () => {
       el.querySelectorAll('button').forEach(x => x.disabled = true);
       try { const r = await post(`api/approvals/${a.id}/${b.dataset.d}`); appendMessages(r.messages); toast(b.dataset.d === 'reject' ? 'Rejected' : 'Approved'); }
@@ -1521,6 +1549,8 @@ async function loadTasks() {
     $('#brief-run').hidden = false; $('#brief-run').onclick = () => runTaskNow(brief, $('#brief-run'));
   }
   const box = $('#tasks'); box.innerHTML = '';
+  auCount(tasks.length);
+  if (!tasks.length) { box.innerHTML = auEmpty('workflow', 'Nothing scheduled yet', 'Turn on a template above, or just ask in the chat: « remind me tomorrow at 9 to call the bank », « every Friday at 5 pm, list my pending quotes ».'); return; }
   if (!tasks.length) { box.innerHTML = `<div class="placeholder">${esc(t('Nothing scheduled yet. Ask in chat, e.g.'))} <q>${esc(t('remind me tomorrow at 9 to call the bank'))}</q>.</div>`; return; }
   for (const t of tasks) {
     const el = document.createElement('div');
@@ -1543,6 +1573,7 @@ async function loadTasks() {
       try { await post(`api/tasks/${t.id}/${b.dataset.a}`); toast(b.dataset.a === 'delete' ? 'Task deleted' : (t.enabled ? 'Task paused' : 'Task resumed')); loadTasks(); }
       catch (e) { toast(e.message); }
     });
+    auTaskRow(el, t, watches);
     box.append(el);
   }
 }
@@ -1563,7 +1594,7 @@ function effortSelect(current) {
 
 const jobsFilter = (() => { try { return JSON.parse(localStorage.getItem(LSK + 'talixio.jobs') || '{}'); } catch { return {}; } })();
 function saveJobsFilter() { try { localStorage.setItem(LSK + 'talixio.jobs', JSON.stringify(jobsFilter)); } catch {} }
-const spaceChip = id => { const sp = spaceOf(+id); return `<span class="chip space-chip" data-space="${sp.id}" title="Show only the jobs of this space"><i class="space-dot" style="background:${esc(sp.color || 'var(--muted)')}"></i>${esc(sp.name)}</span>`; };
+const spaceChip = id => { const sp = spaceOf(+id); return `<span class="chip space-chip" data-space="${sp.id}" title="Show only the jobs of this space"><i class="space-dot" style="background:${esc(sp.color || 'var(--muted-foreground)')}"></i>${esc(sp.name)}</span>`; };
 const tagsOf = j => (j.tags || '').split(',').filter(Boolean);
 
 // ---- directives (the director's teams): shown as rows on the Jobs/Activity page, workers nested ----
@@ -1640,7 +1671,8 @@ async function loadJobs() {
   renderDirectives(directives || []);
   updateDirBar(directives || []);
   const s = state.status;
-  if (s) $('#jobs-help').textContent = `Sub-agents the assistant starts for research and multi-step work: up to ${s.max_parallel_jobs} at once, each capped at $${s.job_max_usd.toFixed(2)} unless you give a budget (up to $${(+s.job_max_usd_limit).toFixed(2)}, Settings → Budget). Results come back in the chat of the space that started them; a job stopped by its cap can Continue from where it stopped.`;
+  if (s) $('#jobs-help').textContent = t('Research and multi-step work the assistant runs in the background: up to {n} at once, each capped at {cap}. The report comes back in the chat.', { n: s.max_parallel_jobs, cap: '$' + s.job_max_usd.toFixed(2) });
+  else if (s) $('#jobs-help').textContent = `Sub-agents the assistant starts for research and multi-step work: up to ${s.max_parallel_jobs} at once, each capped at $${s.job_max_usd.toFixed(2)} unless you give a budget (up to $${(+s.job_max_usd_limit).toFixed(2)}, Settings → Budget). Results come back in the chat of the space that started them; a job stopped by its cap can Continue from where it stopped.`;
   // filters: space, tags
   const sel = $('#jobs-space');
   sel.innerHTML = `<option value="">All spaces</option>` + state.spaces.filter(x => !x.archived || x.id === +jobsFilter.space).map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
@@ -1666,6 +1698,8 @@ async function loadJobs() {
   $('#jobs-tags').querySelectorAll('.tag').forEach(b => b.onclick = () => { jobsFilter.tag = jobsFilter.tag === b.dataset.tag ? '' : b.dataset.tag; saveJobsFilter(); loadJobs(); });
   const box = $('#jobs'); box.innerHTML = '';
   const filtered = (jobsFilter.space ?? '') !== '' || jobsFilter.tag || jobsFilter.q || jobsFilter.archived;
+  auJobsHint(!jobs.length && !filtered && !(directives || []).length);
+  if (!jobs.length && !filtered && !(directives || []).length) return; // one empty state: auJobsHint's
   if (!jobs.length) {
     if (!filtered && (directives || []).length) return; // a directive is running: its card is the content, not "no jobs yet" (audit U11)
     box.innerHTML = filtered ? '<div class="placeholder">No job matches these filters. <a href="#jobs" data-a="clear">Show them all</a></div>'
@@ -1755,10 +1789,113 @@ async function loadJobs() {
         toast(`Running again (job #${r.id}, ${tier} tier${effort ? ', effort ' + (EFFORTS[effort] || effort) : ''}): the report will come in the chat.`); loadJobs();
       } catch (e) { toast(e.message); }
     });
+    auJobRow(el, j);
     box.append(el);
   }
   clearTimeout(loadJobs.t);
   if (jobs.some(j => ['queued', 'running'].includes(j.status)) && location.hash === '#jobs') loadJobs.t = setTimeout(() => { if (!document.querySelector('.tag-input')) loadJobs().catch(() => {}); }, 4000);
+}
+
+// ---- Automations and Jobs (redesign D11) ----
+// docs/design/redesign/maquettes/pages/automatiser (automatisations.html, travaux.html). Each page gets
+// a top bar (.au-bar) with its name (the subtab of the page shown; the other page's subtab is a link at its end, so ids,
+// hrefs and the router's .active stay), Automations gets two tabs, On a schedule and Periodic checks (the periodic checks of
+// Usage move here: the same nodes, ids and handlers), the long headers give way to one sentence, the templates sit in a grid
+// above « Your automations », each page has one empty state, and the rows take Lucide icons, a state with its icon and, for a
+// job, the cost against its cap. Only the labels are renamed (Routines → Automations, Missions → Background work).
+const JOB_ICONS = { done: 'circle-check-big', running: 'loader-circle', failed: 'circle-alert', queued: 'hourglass', cancelled: 'circle-x' };
+let auTab = 'sched';
+/** The one empty state of a page: an icon, a title, a sentence and Ask in the chat. */
+function auEmpty(ic, title, text, extra = '') {
+  return `<div class="placeholder au-empty"><span class="au-tile">${icon(ic)}</span><h3>${esc(t(title))}</h3><p>${esc(t(text))}</p>${extra}`
+    + `<button type="button" class="btn btn-primary au-ask-chat">${icon('message-square-plus')}<span>${esc(t('Ask in the chat'))}</span></button></div>`;
+}
+const auAsk = () => paletteGo('chat').then(() => $('#input').focus());
+function auCount(n) { const c = $('#view-tasks .au-count'); if (c) c.textContent = n ? String(n) : ''; }
+function auSetTab(tab) {
+  auTab = tab; const v = $('#view-tasks'); v.dataset.auTab = tab;
+  v.querySelectorAll('.au-tabs [data-au-tab]').forEach(b => { const on = b.dataset.auTab === tab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+  if (tab === 'checks') loadHeartbeats().catch(e => toast(e.message));
+}
+/** Automations: a row's icon (what kind of automation) and its state. */
+function auTaskRow(el, task, watches) {
+  const ic = watches.some(w => w.id === task.id) ? 'globe' : task.title === 'Morning briefing' ? 'sun' : task.title === 'Weekly review' ? 'calendar' : !task.cron ? 'bell' : 'repeat';
+  el.insertAdjacentHTML('afterbegin', `<span class="au-ic">${icon(ic)}</span>`);
+  el.children[1].insertAdjacentHTML('afterend', task.enabled ? `<span class="au-st">${icon('clock')}<span>${esc(t('Planned'))}</span></span>`
+    : `<span class="au-st">${icon('circle-pause')}<span>${esc(t('Paused'))}</span></span>`);
+}
+/** Jobs: the row's icon, its state with an icon, its cost against the cap; what runs it again goes into its details. */
+function auJobRow(el, j) {
+  const main = el.firstElementChild, when = main.querySelector('.when'), pill = when.querySelector('.pill');
+  el.insertAdjacentHTML('afterbegin', `<span class="au-ic">${icon(j.report && !j.report.deleted ? 'file-text' : 'search')}</span>`);
+  const st = document.createElement('span'); st.className = 'au-jst';
+  pill.querySelector('.dot')?.remove(); pill.insertAdjacentHTML('afterbegin', icon(JOB_ICONS[j.status] || 'circle-dashed')); st.append(pill);
+  when.querySelector(':scope > span:not([class])')?.remove(); // the cost, shown against the cap below
+  const cap = +j.max_cost_usd, pct = cap > 0 ? Math.min(100, +j.cost_usd / cap * 100) : 0;
+  const cost = document.createElement('span'); cost.className = 'au-cost' + (pct >= 100 ? ' full' : '');
+  cost.innerHTML = `<span><b class="no-i18n">${esc(money(+j.cost_usd) || '$0')}</b> <span class="au-of">${esc(t('of'))} ${cap > 0 ? `<span class="no-i18n">$${cap.toFixed(2)}</span>` : esc(t('no cap'))}</span></span>`
+    + `<span class="progress"><span style="width:${pct.toFixed(1)}%"></span></span>`;
+  main.after(st, cost);
+  const acts = el.querySelector(':scope > .actions'), det = el.querySelector(':scope > details');
+  const capped = j.status === 'failed' && /cost cap/.test(j.result || '');
+  const again = document.createElement('div'); again.className = 'au-again';
+  for (const x of [...acts.children]) if (!x.matches('[data-a=cancel]') && !(capped && x.matches('[data-a=continue]'))) again.append(x);
+  const more = again.querySelector('.more');
+  if (again.children.length > (more ? 1 : 0)) det.append(again);
+  if (more) det.append(more);
+  more?.querySelector('[data-a=delete]')?.classList.add('au-danger');
+}
+/** Jobs: the directives' hint is a quiet note; with no job and no directive at all, it is the page's one empty state. */
+function auJobsHint(empty) {
+  const box = $('#directives'), hint = box.querySelector('.dir-hint'); if (!hint) return;
+  const teams = `${esc(t('No directives yet.'))} ${esc(t('Ask in the chat to run a team, e.g.'))} <q>${esc(t('research our top 3 competitors and draft a one-pager on each'))}</q>`;
+  if (empty) {
+    box.innerHTML = auEmpty('activity', 'No background jobs yet', 'When a request takes time (comparing offers, reading many documents, searching the web), the assistant hands it to a job and brings the report back to the chat. Try: « compare the five most used invoicing tools for small businesses ».', `<p class="au-teams">${teams}</p>`);
+    box.firstElementChild.classList.add('dir-hint'); return;
+  }
+  hint.outerHTML = `<div class="dir-hint au-note">${icon('users')}<span>${teams}</span></div>`;
+}
+function automationsNext() {
+  const tv = $('#view-tasks'), jv = $('#view-jobs');
+  for (const v of [tv, jv]) {
+    const nav = v.querySelector('.subtabs'), bar = document.createElement('div'); bar.className = 'au-bar';
+    nav.querySelector('a[data-view=tasks]').innerHTML = `${icon('workflow')}<span>${esc(t('Automations'))}</span>`;
+    nav.querySelector('a[data-view=jobs]').innerHTML = `${icon('activity')}<span>${esc(t('Background work'))}</span>`;
+    bar.append(nav); v.prepend(bar);
+  }
+  document.addEventListener('click', e => { if (e.target.closest?.('.au-ask-chat, .au-ask')) auAsk(); });
+  // Automations: the tabs, Ask in the chat, a short header, the templates, then the rows
+  const tbar = tv.querySelector('.au-bar');
+  tbar.insertAdjacentHTML('beforeend', `<div class="au-tabs tabs" role="tablist" aria-label="${esc(t('Automations'))}">`
+    + `<button type="button" class="tab" role="tab" data-au-tab="sched" aria-controls="tasks">${esc(t('On a schedule'))} <span class="au-count no-i18n"></span></button>`
+    + `<button type="button" class="tab" role="tab" data-au-tab="checks" aria-controls="heartbeats">${esc(t('Periodic checks'))}</button></div>`
+    + `<button type="button" class="btn btn-quiet small au-ask" aria-label="${esc(t('Ask in the chat'))}">${icon('message-square-plus')}<span>${esc(t('Ask in the chat'))}</span></button>`);
+  const tabs = [...tbar.querySelectorAll('.au-tabs [data-au-tab]')];
+  tabs.forEach((b, i) => {
+    b.onclick = () => auSetTab(b.dataset.auTab);
+    b.onkeydown = e => { if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return; const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length]; n.focus(); n.click(); };
+  });
+  tv.querySelector('.page-head p').innerHTML = `${esc(t('What the assistant does for you at set times: reminders, briefings, reports, watches.'))} <a href="#board">${esc(t('Things to do are in Tasks.'))}</a>`;
+  const tpl = document.createElement('div'); tpl.className = 'au-templates';
+  $('#briefing-card').before(Object.assign(document.createElement('h3'), { className: 'au-h', textContent: t('Ready to use') }), tpl);
+  for (const [id, ic] of [['briefing-card', 'sun'], ['weekly-card', 'calendar'], ['watch-card', 'globe']]) {
+    const c = $('#' + id); tpl.append(c);
+    c.querySelector('b').insertAdjacentHTML('beforebegin', `<span class="au-tile">${icon(ic)}</span>`);
+  }
+  $('#tasks').before(Object.assign(document.createElement('h3'), { className: 'au-h', textContent: t('Your automations') }));
+  // the periodic checks, moved from Usage: the same nodes (#hb-run, #hb-info, #heartbeats keep their handlers)
+  const checks = document.createElement('section'); checks.className = 'au-checks';
+  checks.innerHTML = `<div class="card au-hb"><span class="au-tile">${icon('history')}</span><div class="au-hb-body"></div></div><h3 class="au-h">${esc(t('Latest checks'))}</h3>`;
+  checks.querySelector('.au-hb-body').append($('#view-activity .hb-head'), $('#hb-info'));
+  checks.append($('#heartbeats'));
+  tv.append(checks);
+  auSetTab(auTab);
+  // Jobs: Archive finished in the bar, the search with its icon, a short header
+  const all = $('#jobs-archive-all'); all.innerHTML = `${icon('archive')}<span>${esc(t('Archive finished'))}</span>`; all.setAttribute('aria-label', t('Archive finished')); jv.querySelector('.au-bar').append(all);
+  const s = $('#jobs-search'), wrap = document.createElement('label'); wrap.className = 'au-search';
+  s.before(wrap); wrap.append(s); wrap.insertAdjacentHTML('afterbegin', icon('search'));
+  s.placeholder = t('Search a job');
+  $('#jobs-help').textContent = t('Research and multi-step work the assistant runs in the background. The report comes back in the chat.');
 }
 
 // ---- rich text editor: edits like a document, stores Markdown ----
@@ -1930,14 +2067,7 @@ function makeRte(box, opts = {}) {
 
 // ---- tasks board ----
 const PRIO = { 1: 'Critical', 2: 'High', 3: 'Normal', 4: 'Low', 5: 'Someday' };
-const BICON = {
-  due: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
-  load: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 1M10 3h4"/></svg>',
-  check: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg>',
-  lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
-  warn: '<svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
-  cal: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 14h3"/></svg>',
-};
+const BICON = { due: icon('calendar'), load: icon('timer'), check: icon('square-check-big'), lock: icon('lock'), warn: icon('triangle-alert'), cal: icon('calendar-days') };
 const boardPrefs = (() => { try { return JSON.parse(localStorage.getItem(LSK + 'talixio.board') || '{}'); } catch { return {}; } })();
 const saveBoardPrefs = () => { try { localStorage.setItem(LSK + 'talixio.board', JSON.stringify(boardPrefs)); } catch {} };
 const fmtH = h => h == null ? '' : h === 0 ? '0h' : h >= 7 && h % 7 === 0 ? `${h / 7}d` : h < 1 ? `${Math.round(h * 60)}m` : `${+h.toFixed(2)}h`;
@@ -2054,7 +2184,7 @@ function cardHtml(c, opts = {}) {
   if (waits.length) bits.push(`<span class="kb wait" title="Waits for ${esc(waits.map(d => board.refs[d].code + ' ' + board.refs[d].title).join(', '))}">${BICON.lock}${esc(waits.map(d => board.refs[d].code).join(', '))}</span>`);
   if (warn.length) bits.push(`<span class="kb late" title="${esc(warn.map(w => w.text).join('\n'))}">${BICON.warn}</span>`);
   if (c.in_calendar) bits.push(`<span class="kb" title="Shown in your calendar">${BICON.cal}</span>`);
-  return `<div class="kc-top"><span class="code">${esc(c.code)}</span>${opts.space ? `<span class="kc-space"><i style="background:${esc(sp.color || 'var(--muted)')}"></i>${esc(sp.name)}</span>` : ''}<span class="prio p${c.priority}" title="P${c.priority} · ${PRIO[c.priority]}">P${c.priority}</span></div>
+  return `<div class="kc-top"><span class="code">${esc(c.code)}</span>${opts.space ? `<span class="kc-space"><i style="background:${esc(sp.color || 'var(--muted-foreground)')}"></i>${esc(sp.name)}</span>` : ''}<span class="prio p${c.priority}" title="P${c.priority} · ${PRIO[c.priority]}">P${c.priority}</span></div>
     <div class="kc-title">${esc(c.title)}</div>${bits.length ? `<div class="kc-meta">${bits.join('')}</div>` : ''}${c.tags.length ? `<div class="kc-tags">${c.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}`;
 }
 
@@ -2071,7 +2201,7 @@ function renderBoard() {
       const sp = spaceOf(sid), cards = shown.filter(c => c.space === sid);
       const open = cards.filter(c => c.status !== 'done'), load = open.reduce((a, c) => a + Math.max(0, (c.estimate_hours || 0) - (c.spent_hours || 0)), 0);
       const lane = document.createElement('section'); lane.className = 'klane' + (hidden.has(sid) ? ' folded' : ''); lane.dataset.space = sid;
-      lane.innerHTML = `<button type="button" class="klane-h" title="Fold or unfold this space" aria-expanded="${!hidden.has(sid)}"><span class="chev" aria-hidden="true">▾</span><i style="background:${esc(sp.color || 'var(--muted)')}"></i><b class="no-i18n">${esc(sp.name)}</b><span class="muted small">${t('{a} open', { a: open.length })}${load ? ' · ' + fmtH(Math.round(load * 4) / 4) : ''}</span></button><div class="klane-row"></div>`;
+      lane.innerHTML = `<button type="button" class="klane-h" title="Fold or unfold this space" aria-expanded="${!hidden.has(sid)}"><span class="chev" aria-hidden="true">▾</span><i style="background:${esc(sp.color || 'var(--muted-foreground)')}"></i><b class="no-i18n">${esc(sp.name)}</b><span class="muted small">${t('{a} open', { a: open.length })}${load ? ' · ' + fmtH(Math.round(load * 4) / 4) : ''}</span></button><div class="klane-row"></div>`;
       lane.querySelector('.klane-h').onclick = () => { hidden.has(sid) ? hidden.delete(sid) : hidden.add(sid); boardPrefs.lanesHidden = [...hidden]; saveBoardPrefs(); lane.classList.toggle('folded'); lane.querySelector('.klane-h').setAttribute('aria-expanded', !hidden.has(sid)); };
       const row = lane.querySelector('.klane-row');
       for (const [st, label] of Object.entries(board.statuses)) row.append(boardCol(st, label, cards.filter(c => c.status === st), sid, root));
@@ -2192,7 +2322,7 @@ function renderTaskList() {
     el.innerHTML = `<span><input type="checkbox" aria-label="Select ${esc(c.code)}"${listSel.has(c.id) ? ' checked' : ''}></span>
       <span class="c-code code">${esc(c.code)}</span>
       <span class="c-title"><b class="no-i18n">${esc(c.title)}</b>${waits && c.status !== 'blocked' ? `<span class="kb wait" title="Waits for another task">${BICON.lock}</span>` : ''}${c.tags.map(x => `<small class="no-i18n">#${esc(x)}</small>`).join('')}</span>
-      ${all ? `<span class="c-space"><i style="background:${esc(sp.color || 'var(--muted)')}"></i><span class="no-i18n">${esc(sp.name)}</span></span>` : ''}
+      ${all ? `<span class="c-space"><i style="background:${esc(sp.color || 'var(--muted-foreground)')}"></i><span class="no-i18n">${esc(sp.name)}</span></span>` : ''}
       <span class="c-prio"><span class="prio p${c.priority}" title="${PRIO[c.priority]}">P${c.priority}</span></span>
       <span class="c-due ${dueClass(c)}">${due ? fmtDay(due) + (c.start_time ? ' ' + esc(c.start_time) : '') : '<span class="muted">—</span>'}</span>
       <span class="c-load">${c.estimate_hours != null || c.spent_hours ? (c.spent_hours ? fmtH(c.spent_hours) + '/' : '') + (fmtH(c.estimate_hours) || '?') : ''}</span>
@@ -2293,7 +2423,7 @@ async function renderOverall(d) {
   const per = {};
   for (const c of d.cards) { const p = per[c.space] ||= { n: 0, h: 0, late: 0 }; p.n++; p.h += Math.max(0, (c.estimate_hours || 0) - (c.spent_hours || 0)); if (dueClass(c) === 'late') p.late++; }
   const sum = $('#board-summary'); sum.hidden = !d.cards.length;
-  sum.innerHTML = Object.entries(per).map(([s, p]) => { const sp = spaceOf(+s); return `<span class="chip"><i class="space-dot" style="background:${esc(sp.color || 'var(--muted)')}"></i>${esc(sp.name)}: ${p.n} open${p.h ? ' · ' + fmtH(Math.round(p.h * 4) / 4) + ' left' : ''}${p.late ? ` · <b class="late">${p.late} late</b>` : ''}</span>`; }).join('');
+  sum.innerHTML = Object.entries(per).map(([s, p]) => { const sp = spaceOf(+s); return `<span class="chip"><i class="space-dot" style="background:${esc(sp.color || 'var(--muted-foreground)')}"></i>${esc(sp.name)}: ${p.n} open${p.h ? ' · ' + fmtH(Math.round(p.h * 4) / 4) + ' left' : ''}${p.late ? ` · <b class="late">${p.late} late</b>` : ''}</span>`; }).join('');
   const save = async ids => { try { await post('api/board/order', { ids }); } catch (e) { toast(e.message); } loadBoard(); };
   const row = (c, i) => {
     const el = document.createElement('div'); el.className = 'orow' + (i == null ? ' unranked' : ''); el.dataset.id = c.id;
@@ -2516,7 +2646,7 @@ async function renderToday() {
   main.append(qa);
   const meta = c => {
     const s = spaceOf(c.space), bits = [`<span class="code">${esc(c.code)}</span>`];
-    if (all) bits.push(`<span class="kc-space"><i style="background:${esc(s.color || 'var(--muted)')}"></i>${esc(s.name)}</span>`);
+    if (all) bits.push(`<span class="kc-space"><i style="background:${esc(s.color || 'var(--muted-foreground)')}"></i>${esc(s.name)}</span>`);
     if (c.start_time && (c.start_date || c.due_date) === t0) bits.push(`<span>${esc(c.start_time)}${c.end_time ? '–' + esc(c.end_time) : ''}</span>`);
     else if (c.due_date && c.due_date !== t0) bits.push(`<span class="${dueClass(c)}">${c.due_date < t0 ? esc(t('due {a}', { a: fmtDay(c.due_date) })) : esc(fmtDay(c.due_date))}</span>`);
     if (c.estimate_hours) bits.push(`<span>${fmtH(c.estimate_hours)}</span>`);
@@ -2659,7 +2789,7 @@ async function renderWeek() {
     const bits = [`<span class="code">${esc(c.code)}</span>`];
     if (c.due_date) bits.push(`<span class="${late ? 'late' : ''}">${c.due_date === t0 ? 'today' : esc(dl(c.due_date, { weekday: 'short', day: 'numeric' }))}</span>`);
     bits.push(`<span>${fmtH(bookHours(c))}</span>`);
-    return `<div class="wk-item${wk.pick?.c.id === c.id ? ' on' : ''}" data-id="${c.id}" draggable="true" tabindex="0" style="--sp:${esc(s.color || 'var(--muted)')}" title="${esc(c.code)} ${esc(c.title)}">
+    return `<div class="wk-item${wk.pick?.c.id === c.id ? ' on' : ''}" data-id="${c.id}" draggable="true" tabindex="0" style="--sp:${esc(s.color || 'var(--muted-foreground)')}" title="${esc(c.code)} ${esc(c.title)}">
       <div class="wk-it-meta small muted"><i></i>${bits.join('<span aria-hidden="true">·</span>')}<span class="prio p${c.priority}">P${c.priority}</span></div>
       <div class="wk-it-title no-i18n">${esc(c.title)}</div>
       <button type="button" class="wk-book" data-book="${c.id}" aria-label="Book a time" title="Book a time">⏱</button></div>`;
@@ -2756,7 +2886,7 @@ async function renderWeek() {
         const top = (Math.max(it.s, from) - from) * H + 1, hgt = Math.max(16, (Math.min(it.e, end) - Math.max(it.s, from)) * H - 2), pos = `top:${top}px;height:${hgt}px;left:calc(${it.lane} * 100% / ${it.n} + 2px);width:calc(100% / ${it.n} - 4px)`;
         const sh = hgt < 40 ? ' short' : '';
         if (it.ev) html += `<div class="wk-blk ev${sh}" style="${pos}" title="${esc(it.ev.title)}${it.ev.location ? ' · ' + esc(it.ev.location) : ''}"><b class="no-i18n">${esc(it.ev.title)}</b><small><span class="no-i18n">${hhmm(it.s)}</span> · agenda</small></div>`;
-        else { const c = it.c, s = spaceOf(c.space); html += `<div class="wk-blk p${c.priority}${c.status === 'done' ? ' done' : ''}${sh}" data-id="${c.id}" draggable="true" tabindex="0" style="${pos};--sp:${esc(s.color || 'var(--accent)')}" title="${esc(c.code)} ${esc(c.title)} · ${esc(c.start_time)}–${esc(c.end_time || hhmm(it.e))}"><b class="no-i18n">${esc(c.title)}</b><small class="no-i18n">${esc(c.code)} · ${esc(c.start_time)}–${esc(c.end_time || hhmm(it.e))}</small></div>`; }
+        else { const c = it.c, s = spaceOf(c.space); html += `<div class="wk-blk p${c.priority}${c.status === 'done' ? ' done' : ''}${sh}" data-id="${c.id}" draggable="true" tabindex="0" style="${pos};--sp:${esc(s.color || 'var(--brand)')}" title="${esc(c.code)} ${esc(c.title)} · ${esc(c.start_time)}–${esc(c.end_time || hhmm(it.e))}"><b class="no-i18n">${esc(c.title)}</b><small class="no-i18n">${esc(c.code)} · ${esc(c.start_time)}–${esc(c.end_time || hhmm(it.e))}</small></div>`; }
       }
       if (k === t0 && nowH >= from && nowH <= end) html += `<div class="tl-now wk-now" style="top:${(nowH - from) * H}px"></div>`;
       html += '</div>';
@@ -2932,7 +3062,7 @@ async function openCard(id, prefill = {}) {
   const warn = (c.warnings || []);
   $('#cd-warn').hidden = !warn.length; $('#cd-warn').innerHTML = warn.map(w => `<div>${BICON.warn}<span>${esc(w.text)}</span></div>`).join('');
   const paintDeps = () => {
-    $('#cd-deps').innerHTML = deps.map(x => { const sp = spaceOf(x.space); return `<span class="dep${x.status === 'done' ? ' done' : ''}" title="${esc(sp.name)} · ${esc(board.statuses?.[x.status] || x.status)}"><i style="background:${esc(sp.color || 'var(--muted)')}"></i><b>${esc(x.code)}</b> ${esc(x.title)}${x.status === 'done' ? ' ✓' : ''}<button type="button" data-id="${x.id}" aria-label="Remove">×</button></span>`; }).join('') || '<span class="muted small">Nothing: it can start any time.</span>';
+    $('#cd-deps').innerHTML = deps.map(x => { const sp = spaceOf(x.space); return `<span class="dep${x.status === 'done' ? ' done' : ''}" title="${esc(sp.name)} · ${esc(board.statuses?.[x.status] || x.status)}"><i style="background:${esc(sp.color || 'var(--muted-foreground)')}"></i><b>${esc(x.code)}</b> ${esc(x.title)}${x.status === 'done' ? ' ✓' : ''}<button type="button" data-id="${x.id}" aria-label="Remove">×</button></span>`; }).join('') || '<span class="muted small">Nothing: it can start any time.</span>';
     $('#cd-deps').querySelectorAll('button').forEach(b => b.onclick = () => { deps = deps.filter(x => x.id !== +b.dataset.id); paintDeps(); });
   };
   paintDeps();
@@ -3047,7 +3177,7 @@ async function renderCalendar() {
     if (it.e) return `<div class="cal-ev" title="${esc(it.e.title)}${it.e.location ? ' · ' + esc(it.e.location) : ''}">${it.time ? `<span>${it.time}</span> ` : ''}${esc(it.e.title)}</div>`;
     const c = it.c, s = spaceOf(c.space), late = it.kind !== 'start' && c.status !== 'done' && (c.due_date || c.start_date) < t0;
     const hours = c.start_time ? c.start_time + (c.end_time ? '–' + c.end_time : '') : '';
-    return `<div class="cal-task p${c.priority}${c.status === 'done' ? ' done' : ''}${late ? ' late' : ''}${it.kind === 'start' ? ' start' : ''}" data-id="${c.id}" draggable="${it.kind !== 'start'}" style="--sp:${esc(s.color || 'var(--muted)')}"
+    return `<div class="cal-task p${c.priority}${c.status === 'done' ? ' done' : ''}${late ? ' late' : ''}${it.kind === 'start' ? ' start' : ''}" data-id="${c.id}" draggable="${it.kind !== 'start'}" style="--sp:${esc(s.color || 'var(--muted-foreground)')}"
       title="${esc(c.code)} ${esc(c.title)} · ${it.kind === 'start' ? 'starts' : it.kind === 'slot' ? esc(hours) : 'due'}${c.in_calendar ? ' · in your calendar' : ''}">${it.kind === 'start' ? '▸ ' : ''}${it.kind === 'slot' ? `<span>${esc(c.start_time)}</span> ` : ''}<b>${esc(c.code)}</b> ${esc(c.title)}</div>`;
   };
   const sortDay = list => list.sort((a, b) => (a.time ? 0 : 1) - (b.time ? 0 : 1) || (a.time || '').localeCompare(b.time || '') || (a.e ? 0 : 1) - (b.e ? 0 : 1) || (a.c && b.c ? a.c.priority - b.c.priority : 0));
@@ -3376,24 +3506,22 @@ function showSection(id, scroll = true) {
   $('#set-chips a.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (location.hash !== '#settings/' + id) history.replaceState(null, '', '#settings/' + id);
   if (scroll) { const pg = $('#view-settings'); const top = $('#view-settings .set-layout').offsetTop; if (pg.scrollTop > top) pg.scrollTop = top - 8; }
+  asstNav();
 }
-/** The menu (computer) and chips (phone), each section with a word on its state. */
-function renderSetNav() {
+/** Each section's word on its state: [dot class, text]. */
+function setNotes() {
   const i = state.setInfo, s = state.status || {};
-  const note = {
+  return {
     model: s.model_problem ? ['w', t('to set up')] : i.budget ? ['w', t('budget reached')] : ['o', shortModel(s.model || '')],
     channels: i.channels != null ? [i.channels ? 'o' : 'w', t('{n} active', { n: i.channels })] : null,
     accounts: i.accounts != null ? [i.accounts ? 'o' : '', t('{n} connected', { n: i.accounts })] : null,
     security: i.totp != null ? (i.totp ? ['o', t('two-step on')] : ['w', t('two-step off')]) : null,
     system: i.update ? ['w', t('update available')] : null,
   };
-  const html = (chip) => SET_SECTIONS.map(([id, title, d]) => {
-    const n = note[id];
-    return `<a href="#settings/${id}" data-sec="${id}" class="${id === state.setSection ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>
-      <span class="sn-t">${esc(t(title))}${!chip && n?.[1] ? `<small>${esc(n[1])}</small>` : ''}</span>${n?.[0] ? `<i class="dot ${n[0]}" title="${esc(n[1] || '')}"></i>` : ''}</a>`;
-  }).join('');
-  $('#set-nav').innerHTML = html(false); $('#set-chips').innerHTML = html(true);
-  document.querySelectorAll('#set-nav a, #set-chips a').forEach(a => a.onclick = e => { e.preventDefault(); showSection(a.dataset.sec); });
+}
+/** The menu (computer) and chips (phone), each section with a word on its state. */
+function renderSetNav() {
+  asstNav(); // D9: the Assistant space's own sub-navigation
 }
 /** The band at the top: what needs a look, each point opening its section. */
 function setHealth() {
@@ -3783,6 +3911,27 @@ function setSearch() {
 }
 $('#set-search').oninput = setSearch;
 $('#set-search').onkeydown = e => { if (e.key === 'Escape') { e.target.value = ''; setSearch(); } };
+/** Settings → Security: INSEE's first names, an optional download the owner starts (pseudonymisation phase 2). */
+async function loadPiiDict() {
+  const box = $('#pii-dict-state'); if (!box) return;
+  let d; try { d = (await api('api/pii/dict')).firstnames; } catch (e) { box.textContent = e.message; return; }
+  const i = d.installed;
+  box.innerHTML = i ? `${esc(t('{n} first names, downloaded on {date}', { n: i.count.toLocaleString(LOCALE), date: new Date(i.at * 1000).toLocaleDateString(LOCALE) }))}
+      <br><span class="muted">${esc(t('File: {size}, SHA-256:', { size: fmtSize(i.bytes) }))} <code class="no-i18n">${esc(i.sha256)}</code></span>`
+    : `<span class="muted">${esc(t('Not downloaded. Source: {name}, {licence}.', { name: d.source.name, licence: d.source.licence }))}</span>`;
+  $('#pii-dict-get').textContent = t(i ? 'Download again' : 'Download the first names');
+  $('#pii-dict-remove').hidden = !i;
+  $('#pii-dict-get').onclick = async e => {
+    e.target.disabled = true; box.textContent = t('Downloading…');
+    try { await post('api/pii/dict/firstnames', { action: 'download' }); toast('First names downloaded: the documents are read again in the background.'); }
+    catch (err) { toast(err.message); }
+    e.target.disabled = false; loadPiiDict();
+  };
+  $('#pii-dict-remove').onclick = async () => {
+    try { await post('api/pii/dict/firstnames', { action: 'remove' }); toast('Removed.'); } catch (err) { toast(err.message); }
+    loadPiiDict();
+  };
+}
 async function loadSettings() {
   showSection(setSection(), false);
   setHealth();
@@ -3790,7 +3939,7 @@ async function loadSettings() {
   loadUpdate().catch(() => {});
   loadSecurity();
   loadDav();
-  loadEu(); loadAccCard();
+  loadEu(); loadAccCard(); loadPiiDict();
   loadModelCockpit().catch(e => { const b = $('#mb-models'); if (b) b.innerHTML = `<p class="bad small">${esc(e.message)}</p>`; });
   renderAppearance();
   loadConnectors();
@@ -4337,7 +4486,7 @@ async function mbToggleLock(e) {
   try { showEu(await post('api/sovereign/lock', { only: state.mb.lock })); } catch (err) { toast(err.message); }
   if (!state.mb.lock) { state.mb.ftl = 0; $('#mb-ftl').value = '0'; mbRenderRows(); return; }
   state.mb.ftl = 5; $('#mb-ftl').value = '5';
-  const P = mbProvMap(), swaps = [];
+  const P = mbProvMap(), swaps = [], failed = [];
   for (const u of MB_USAGES) {
     const eff = mbEff(u.id); if (!eff.routed || !eff.model) continue;
     const cur = state.mb.cat.models.find(m => mbId(m) === eff.model); if (!cur) continue;
@@ -4347,10 +4496,12 @@ async function mbToggleLock(e) {
     const src = mbSource(repl, P[repl.prov]); const body = { usage: u.id, account: src.account, model: mbId(repl) };
     if ((u.id === 'voice' || u.id === 'embedding') && repl.via) body.via = repl.via;
     if (state.mb.scope !== 'global') body.space = state.mb.scope;
-    try { state.mb.routing = await post('api/routing', body); swaps.push(`${t(u.label)} → ${repl.name}`); } catch {}
+    // S3 (Q25): a swap the server refused is said, not dropped (the toast said « already compliant » with none done)
+    try { state.mb.routing = await post('api/routing', body); swaps.push(`${t(u.label)} → ${repl.name}`); } catch (e) { failed.push(`${t(u.label)}: ${e.message}`); }
   }
   mbRenderUsages(); mbRenderRows();
-  toast(swaps.length ? t('Europe lock · swapped: {s}', { s: swaps.join(' · ') }) : t('Europe lock on — selections already compliant'));
+  if (failed.length) toast(t('Europe lock · not swapped: {s}', { s: failed.join(' · ') }));
+  else toast(swaps.length ? t('Europe lock · swapped: {s}', { s: swaps.join(' · ') }) : t('Europe lock on — selections already compliant'));
 }
 
 $('#doctor-run').onclick = async () => {
@@ -5167,7 +5318,7 @@ function showMind(d) {
     d.pending ? t('{n} not yet thought over', { n: d.pending }) : '', d.consolidated ? t('last thought over {when}', { when: fmtTime(d.consolidated) }) : ''].filter(Boolean).join(' · ');
   box.innerHTML = `<div class="card portrait"><div class="row"><h4>Who it has become</h4><span class="muted small">${d.reflected ? t('Portrait of {date}', { date: fmtDate(d.reflected) }) : ''}</span></div>
       ${d.portrait ? `<div class="doc">${md(d.portrait)}</div>` : '<p class="muted">No portrait yet: it writes one once it has learned enough, then updates it every week.</p>'}
-      ${(d.spaces || []).map(sp => `<details class="space-portrait"><summary><i class="space-dot" style="background:${esc(sp.color || 'var(--muted)')}"></i>${t('In {name}', { name: esc(sp.name) })}</summary><div class="doc">${md(sp.portrait)}</div></details>`).join('')}</div>
+      ${(d.spaces || []).map(sp => `<details class="space-portrait"><summary><i class="space-dot" style="background:${esc(sp.color || 'var(--muted-foreground)')}"></i>${t('In {name}', { name: esc(sp.name) })}</summary><div class="doc">${md(sp.portrait)}</div></details>`).join('')}</div>
     <div class="row"><span class="muted small">${status}</span><button id="mind-reflect" class="btn" type="button">Think it over now</button></div>
     ${group(est, 'Nothing established yet: beliefs need to be confirmed on several days.')}
     ${emerging.length ? `<details class="card emerging"><summary>Emerging (${emerging.length}): not sure yet, not used in its choices</summary>${group(emerging, '')}</details>` : ''}
@@ -5213,24 +5364,22 @@ function showMemSection(id, scroll = true) {
   $('#mem-chips a.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (location.hash.split('/')[0] === '#memory' && location.hash !== '#memory/' + id) history.replaceState(null, '', '#memory/' + id);
   if (scroll) { const pg = $('#view-memory'), top = $('#view-memory .set-layout').offsetTop; if (pg.scrollTop > top) pg.scrollTop = top - 8; }
+  asstNav();
 }
-/** The memory menu (computer) and chips (phone), each section with a word on what it holds. */
-function renderMemNav() {
+/** Each memory section's word on what it holds: [dot class, text]. */
+function memNotes() {
   const i = state.memInfo, n = (v, one, many) => t(v === 1 ? one : many, { n: v });
-  const note = {
+  return {
     mind: i.mind === false ? ['w', t('learning off')] : i.mind != null ? [i.mind ? 'o' : '', n(i.mind, '{n} established', '{n} established')] : null,
     skills: i.skills != null ? [i.skills ? 'o' : '', n(i.skills, '{n} skill', '{n} skills')] : null,
     scripts: i.toApprove ? ['w', t('{n} to approve', { n: i.toApprove })] : i.scripts != null ? [i.scripts ? 'o' : '', n(i.scripts, '{n} script', '{n} scripts')] : null,
     digest: i.digest ? ['', i.digest] : null,
     files: i.dirty ? ['w', t('unsaved changes')] : i.files != null ? ['', n(i.files, '{n} file', '{n} files')] : null,
   };
-  const html = chip => MEM_SECTIONS.filter(s => memIds().includes(s[0])).map(([id, title, d]) => {
-    const x = note[id];
-    return `<a href="#memory/${id}" data-sec="${id}" class="${id === state.memSection ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>
-      <span class="sn-t">${esc(t(title))}${!chip && x?.[1] ? `<small>${esc(x[1])}</small>` : ''}</span>${x?.[0] ? `<i class="dot ${x[0]}" title="${esc(x[1] || '')}"></i>` : ''}</a>`;
-  }).join('');
-  $('#mem-nav').innerHTML = html(false); $('#mem-chips').innerHTML = html(true);
-  document.querySelectorAll('#mem-nav a, #mem-chips a').forEach(a => a.onclick = e => { e.preventDefault(); showMemSection(a.dataset.sec); });
+}
+/** The memory menu (computer) and chips (phone), each section with a word on what it holds. */
+function renderMemNav() {
+  asstNav(); // D9: the Assistant space's own sub-navigation
 }
 function memSearchClear() {
   twoPassStop('memory'); $('#search-q').value = '';
@@ -5268,7 +5417,7 @@ function loadMemoryTab() {
 
 // ---- library ----
 const KIND_LABEL = { pdf: 'PDF', office: 'DOC', text: 'TXT', audio: 'AUD', image: 'IMG', other: 'FILE' };
-const FOLDER_SVG = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+const FOLDER_SVG = icon('folder');
 const fmtSize = b => { const nf1 = new Intl.NumberFormat(LOCALE.length ? LOCALE : 'en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 }), fr = LANG === 'fr'; // "60 o", "1,2 Mo" in French (audit U18)
   return b < 1024 ? b + (fr ? ' o' : ' B') : b < 1048576 ? Math.round(b / 1024) + (fr ? ' ko' : ' KB') : nf1.format(b / 1048576) + (fr ? ' Mo' : ' MB'); };
 const fmtDate = ts => new Date(ts * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -5376,8 +5525,6 @@ function libTogglePin(p) {
   renderTree(); toast(i >= 0 ? t('Unpinned') : t('Pinned to the tree'));
 }
 const libPinItem = p => ({ label: libPinned(p) ? t('Unpin from the tree') : t('Pin to the tree'), run: () => libTogglePin(p) });
-const PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 3 3H7l3-3z"/></svg>';
-const CHEVRON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
 function renderTree() {
   const nav = $('#lib-tree');
@@ -5387,15 +5534,15 @@ function renderTree() {
   for (let p = lib.folder; p !== '/'; p = parentOf(p)) if (p !== lib.folder) treeOpen.add(p); // the way to the current folder
   const shown = t => { for (let p = parentOf(t.path); p !== '/'; p = parentOf(p)) if (!treeOpen.has(p)) return false; return true; };
   const row = (path, name, depth, count, kids) => `<div class="tree-row${path === lib.folder ? ' active' : ''}" style="padding-left:${(depth - 1) * 14}px">`
-    + (kids ? `<button class="tw${treeOpen.has(path) ? ' open' : ''}" type="button" data-toggle="${esc(path)}" aria-expanded="${treeOpen.has(path)}" aria-label="${esc(t(treeOpen.has(path) ? 'Fold {name}' : 'Unfold {name}', { name }))}">${CHEVRON_SVG}</button>` : '<span class="tw"></span>')
-    + `<a href="#" data-path="${esc(path)}" class="${path === lib.folder ? 'active' : ''}">${FOLDER_SVG}<span>${esc(name)}</span>${count ? `<small>${count}</small>` : ''}</a></div>`;
+    + (kids ? `<button class="tw${treeOpen.has(path) ? ' open' : ''}" type="button" data-toggle="${esc(path)}" aria-expanded="${treeOpen.has(path)}" aria-label="${esc(t(treeOpen.has(path) ? 'Fold {name}' : 'Unfold {name}', { name }))}">${icon('chevron-right')}</button>` : '<span class="tw"></span>')
+    + `<a href="#" data-path="${esc(path)}" class="${path === lib.folder ? 'active' : ''}">${icon('folder')}<span>${esc(name)}</span>${count ? `<small>${count}</small>` : ''}</a></div>`;
   const pins = libPins.map(p => lib.tree.find(x => x.path === p)).filter(Boolean); // a deleted folder just disappears from the list
   const anyOpen = lib.tree.some(t => treeOpen.has(t.path) && hasKids.has(t.path));
-  nav.innerHTML = `<div class="tree-head"><a href="#" data-path="/" class="${lib.folder === '/' ? 'active' : ''}">${FOLDER_SVG}<span>${esc(t('All files'))}</span>${total ? `<small>${total}</small>` : ''}</a>`
-    + (anyOpen ? `<button class="tw fold-all" type="button" data-fold-all title="${esc(t('Fold every folder'))}" aria-label="${esc(t('Fold every folder'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11l5-5 5 5M7 18l5-5 5 5"/></svg></button>` : '') + '</div>'
-    + (pins.length ? `<div class="tree-pins" role="group" aria-label="${esc(t('Favourites'))}"><div class="tree-pins-head">${esc(t('Favourites'))}</div>${pins.map(x => `<div class="tree-row pin"><span class="tw"></span><a href="#" data-path="${esc(x.path)}" class="${x.path === lib.folder ? 'active' : ''}" title="${esc(x.path)}">${PIN_SVG}<span class="no-i18n">${esc(x.name)}</span></a><button type="button" class="tw unpin" data-unpin="${esc(x.path)}" aria-label="${esc(t('Unpin from the tree'))}" title="${esc(t('Unpin from the tree'))}">✕</button></div>`).join('')}</div>` : '')
+  nav.innerHTML = `<div class="tree-head"><a href="#" data-path="/" class="${lib.folder === '/' ? 'active' : ''}">${icon('folder')}<span>${esc(t('All files'))}</span>${total ? `<small>${total}</small>` : ''}</a>`
+    + (anyOpen ? `<button class="tw fold-all" type="button" data-fold-all title="${esc(t('Fold every folder'))}" aria-label="${esc(t('Fold every folder'))}">${icon('chevrons-up-down')}</button>` : '') + '</div>'
+    + (pins.length ? `<div class="tree-pins" role="group" aria-label="${esc(t('Favourites'))}"><div class="tree-pins-head">${esc(t('Favourites'))}</div>${pins.map(x => `<div class="tree-row pin"><span class="tw"></span><a href="#" data-path="${esc(x.path)}" class="${x.path === lib.folder ? 'active' : ''}" title="${esc(x.path)}">${icon('star')}<span class="no-i18n">${esc(x.name)}</span></a><button type="button" class="tw unpin" data-unpin="${esc(x.path)}" aria-label="${esc(t('Unpin from the tree'))}" title="${esc(t('Unpin from the tree'))}">${icon('x')}</button></div>`).join('')}</div>` : '')
     + lib.tree.filter(shown).map(x => row(x.path, x.name, x.depth, x.total, hasKids.has(x.path))).join('')
-    + `<a href="#" class="tree-trash" data-trash title="${esc(t('Deleted files, kept {n} days', { n: 30 }))}">${TRASH_SVG}<span>${esc(t('Trash'))}</span>${lib.trash ? `<small>${lib.trash}</small>` : ''}</a>`;
+    + `<a href="#" class="tree-trash" data-trash title="${esc(t('Deleted files, kept {n} days', { n: 30 }))}">${icon('trash-2')}<span>${esc(t('Trash'))}</span>${lib.trash ? `<small>${lib.trash}</small>` : ''}</a>`;
   nav.querySelectorAll('[data-unpin]').forEach(b => b.onclick = () => libTogglePin(b.dataset.unpin));
   nav.querySelector('[data-trash]').onclick = e => { e.preventDefault(); showLibTrash(); };
   nav.querySelectorAll('a[data-path]').forEach(a => {
@@ -5416,7 +5563,7 @@ function renderCrumbs() {
   const items = [['/', 'Library'], ...parts.map((p, i) => ['/' + parts.slice(0, i + 1).join('/'), p])];
   $('#lib-crumbs').innerHTML = items.map(([path, name]) => `<li><a href="#" data-path="${esc(path)}">${esc(name)}</a></li>`).join('');
   $('#lib-crumbs').querySelectorAll('a').forEach(a => { a.onclick = e => { e.preventDefault(); libGo(a.dataset.path); }; dropTarget(a, a.dataset.path); });
-  if (lib.level && lib.level !== 'internal') $('#lib-crumbs').insertAdjacentHTML('beforeend', `<li class="lvl-crumb"><span class="privacy-badge ${lib.level}">${SHIELD_SVG}<span>${LEVELS[lib.level].label}</span></span></li>`);
+  if (lib.level && lib.level !== 'internal') $('#lib-crumbs').insertAdjacentHTML('beforeend', `<li class="lvl-crumb"><span class="privacy-badge ${lib.level}">${BADGE_SVG}<span>${LEVELS[lib.level].label}</span></span></li>`);
 }
 
 /** The ⋮ of the toolbar: what you can do with the folder you are in, and how its list is ordered. */
@@ -5466,7 +5613,6 @@ function libSortBy(k, d) {
   libViewRefresh();
 }
 
-const TRASH_SVG = '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 
 /** The library's trash: files and folders deleted in the last 30 days, restorable where they were. */
 async function showLibTrash() {
@@ -5479,7 +5625,7 @@ async function showLibTrash() {
     return x.type === 'file'
       ? `<div class="trash-item">${CITE_SVG}<b>${esc(x.name)}</b><button class="btn small" type="button" data-i="${i}">${esc(t('Restore'))}</button>
           <span class="muted small">${esc(t('from {folder}', { folder: x.folder }))} · ${esc(fmtSize(x.size))} · ${esc(when)}</span></div>`
-      : `<div class="trash-item">${FOLDER_SVG}<b>${esc(x.path)}</b><button class="btn small" type="button" data-i="${i}">${esc(t('Restore'))}</button>
+      : `<div class="trash-item">${icon('folder')}<b>${esc(x.path)}</b><button class="btn small" type="button" data-i="${i}">${esc(t('Restore'))}</button>
           <span class="muted small">${esc(t(x.files === 1 ? 'folder with 1 file' : 'folder with {n} files', { n: x.files }))} (${esc(x.names.join(', '))}${x.files > x.names.length ? ', …' : ''}) · ${esc(fmtSize(x.size))} · ${esc(when)}</span></div>`;
   }).join('') : `<p class="muted">${esc(t('The trash is empty.'))}</p>`;
   $('#trash-list').querySelectorAll('[data-i]').forEach(b => b.onclick = async () => {
@@ -5533,8 +5679,6 @@ async function showLibRecent(hours = recentHours) {
   if (!d.open) d.showModal();
 }
 
-const DL_SVG = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
-const LINK_SVG = '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
 
 // ---- shared links (documents for people outside) ----
 const SHARE_STATE = { active: 'active', expired: 'expired', revoked: 'revoked', missing: 'document deleted' };
@@ -5684,11 +5828,21 @@ function libFolderMenu(btn, folder, total) {
     { label: t('Delete'), danger: true, run: async () => { if (!confirm(t('Delete the folder “{name}”{n}?', { name, n: total ? t(' and its {n} files', { n: total }) : '' }))) return; try { const r = await post('api/library/folder/delete', { path: folder, recursive: true }); toast(r.deleted_files ? t('Folder moved to the trash') : t('Folder deleted')); libRefresh(); } catch (e) { toast(e.message); } } },
   ]);
 }
-const KEBAB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>';
 
 function fileLabel(f) {
   const ext = (f.name.match(/\.([a-z0-9]{1,4})$/i) || [])[1];
   return f.note ? 'NOTE' : isVideo(f) ? 'VID' : ['text', 'office'].includes(f.kind) && ext ? ext.toUpperCase() : KIND_LABEL[f.kind] || 'FILE';
+}
+/** The badge's text: three letters, as the socle's (DOC, XLS…). */
+const FT_SHORT = { DOCX: 'DOC', XLSX: 'XLS', PPTX: 'PPT', JPEG: 'JPG', HTML: 'HTM', NOTE: 'MD', MARK: 'MD', JSON: 'JS', YAML: 'YML' };
+/** The socle's file-type badge class (.ft.pdf/.doc/.xls/.md/.img) for a file. */
+function fileFt(f) {
+  const ext = ((f.name.match(/\.([a-z0-9]{1,5})$/i) || [])[1] || '').toLowerCase();
+  if (f.kind === 'pdf' || ext === 'pdf') return 'pdf';
+  if (f.kind === 'image') return 'img';
+  if (['xlsx', 'xls', 'ods', 'csv', 'tsv'].includes(ext)) return 'xls';
+  if (['docx', 'doc', 'odt', 'rtf', 'pptx', 'ppt', 'odp'].includes(ext)) return 'doc';
+  return 'md';
 }
 const fmtDayTime = ts => new Date(ts * 1000).toLocaleString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
@@ -5696,14 +5850,15 @@ function fileRow(f, sub, keepCols = false) {
   const el = document.createElement('div'); el.className = 'lib-row'; el.draggable = true; el.tabIndex = 0; el.setAttribute('role', 'button');
   const label = fileLabel(f), cols = !sub || keepCols; // search results keep their own layout; the flat listing keeps the table, with the folder as a subtitle
   if (cols) el.dataset.id = f.id;
-  const ico = f.kind === 'image' || f.kind === 'pdf' ? `<img src="api/files/${f.id}/thumb" alt="" loading="lazy">` : label;
+  const ft = fileFt(f); // a coloured type badge in the lists, the thumbnail on tiles
+  const ico = (f.kind === 'image' || f.kind === 'pdf') && lib.view === 'tiles' ? `<img src="api/files/${f.id}/thumb" alt="" loading="lazy">` : FT_SHORT[label] || label.slice(0, 4);
   const status = f.status === 'pending' || f.status === 'processing' ? '<span class="pill pending">reading…</span>' : f.status === 'failed' ? '<span class="pill failed">unreadable</span>' : '';
   const who = f.changed_by ? t(RECENT_BY[f.changed_by] || f.changed_by) : '';
   el.innerHTML = (cols ? `<span class="c-pick"><input type="checkbox" class="pick" aria-label="${esc(t('Select {name}', { name: f.name }))}"></span>` : '')
-    + `<span class="ico">${ico}</span><span class="name"><b>${esc(f.name)}</b><span class="${sub ? 'snippet' : ''}">${sub ? esc(sub) : `${fmtSize(f.size)} · ${fmtDate(f.changed || f.created)}${f.duration ? ' · ' + Math.round(f.duration / 60) + ' min' : ''}`}</span></span>`
+    + `<span class="ico${ft ? ' ft ' + ft : ''}">${ico}</span><span class="name"><b>${esc(f.name)}</b><span class="${sub ? 'snippet' : ''}">${sub ? esc(sub) : `${fmtSize(f.size)} · ${fmtDate(f.changed || f.created)}${f.duration ? ' · ' + Math.round(f.duration / 60) + ' min' : ''}`}</span></span>`
     + (cols ? `<span class="c-type">${esc(label)}</span><span class="c-size">${esc(fmtSize(f.size))}</span><span class="c-mod" title="${esc(fmtDayTime(f.changed || f.created))}">${esc(fmtDate(f.changed || f.created))}</span><span class="c-by no-i18n">${esc(who)}</span>` : '')
-    + `<span class="row-end">${status}${lib.shared?.files?.includes(f.id) ? `<span class="shared-mark" title="${esc(t('Shared by link'))}">${LINK_SVG}</span>` : ''}<a class="btn btn-quiet icon dl" href="api/files/${f.id}/file/${encodeURIComponent(f.name)}?download=1" download="${esc(f.name)}" aria-label="Download ${esc(f.name)}" title="Download">${DL_SVG}</a>`
-    + (lib.readonly ? '' : `<button type="button" class="btn btn-quiet icon kebab" aria-label="${esc(t('Actions'))}" aria-haspopup="menu" title="${esc(t('Actions'))}">${KEBAB_SVG}</button>`) + `</span>`;
+    + `<span class="row-end">${status}${lib.shared?.files?.includes(f.id) ? `<span class="shared-mark" title="${esc(t('Shared by link'))}">${icon('link')}</span>` : ''}<a class="btn btn-quiet icon dl" href="api/files/${f.id}/file/${encodeURIComponent(f.name)}?download=1" download="${esc(f.name)}" aria-label="Download ${esc(f.name)}" title="Download">${icon('download')}</a>`
+    + (lib.readonly ? '' : `<button type="button" class="btn btn-quiet icon kebab" aria-label="${esc(t('Actions'))}" aria-haspopup="menu" title="${esc(t('Actions'))}">${icon('ellipsis')}</button>`) + `</span>`;
   el.querySelector('.dl').onclick = e => e.stopPropagation();
   el.querySelector('.kebab')?.addEventListener('click', e => { e.stopPropagation(); libFileMenu(e.currentTarget, f); });
   const sg = f.suggestion;
@@ -5800,10 +5955,10 @@ function renderList(list) {
   }
   for (const t of folders) {
     const el = document.createElement('a'); el.href = '#'; el.className = 'lib-row lib-folder';
-    el.innerHTML = `<span class="c-pick"><input type="checkbox" class="pick" aria-label="${esc(window.t('Select'))}"></span><span class="ico folder">${FOLDER_SVG}</span><span class="name"><b>${esc(t.name)}</b><span>${t.total} file${t.total === 1 ? '' : 's'}</span></span>`
+    el.innerHTML = `<span class="c-pick"><input type="checkbox" class="pick" aria-label="${esc(window.t('Select'))}"></span><span class="ico folder">${icon('folder')}</span><span class="name"><b>${esc(t.name)}</b><span>${t.total} file${t.total === 1 ? '' : 's'}</span></span>`
       + `<span class="c-type">${esc(window.t('Folder'))}</span><span class="c-size">${esc(t.total === 1 ? window.t('1 file') : window.t('{n} files', { n: t.total }))}</span><span class="c-mod">${t.changed ? esc(fmtDate(t.changed)) : ''}</span><span class="c-by"></span>`
-      + `<span class="row-end">${lib.shared?.folders?.includes(t.path) ? `<span class="shared-mark" title="${esc(window.t('Shared by link'))}">${LINK_SVG}</span>` : ''}`
-      + (lib.readonly ? '' : `<button type="button" class="btn btn-quiet icon kebab" aria-label="${esc(window.t('Actions'))}" aria-haspopup="menu" title="${esc(window.t('Actions'))}">${KEBAB_SVG}</button>`) + `</span>`;
+      + `<span class="row-end">${lib.shared?.folders?.includes(t.path) ? `<span class="shared-mark" title="${esc(window.t('Shared by link'))}">${icon('link')}</span>` : ''}`
+      + (lib.readonly ? '' : `<button type="button" class="btn btn-quiet icon kebab" aria-label="${esc(window.t('Actions'))}" aria-haspopup="menu" title="${esc(window.t('Actions'))}">${icon('ellipsis')}</button>`) + `</span>`;
     el.dataset.path = t.path; el.dataset.total = t.total;
     const fcb = el.querySelector('.pick'); fcb.checked = lib.pickedF.has(t.path);
     fcb.onclick = e => { e.stopPropagation(); fcb.checked ? lib.pickedF.add(t.path) : lib.pickedF.delete(t.path); libSelUpdate(); };
@@ -6235,36 +6390,18 @@ async function newNote(where) {
 const MAIL_LABELS = { reply: 'To answer', action: 'To do', fyi: 'To read', low: 'Low priority' };
 async function loadMail() {
   const d = await api('api/mail' + ($('#mail-all').checked ? '?all=1' : ''));
-  const box = $('#mail-list');
-  if (!d.mailbox) { box.innerHTML = '<div class="placeholder">Connect your mailbox first: Settings → Connected accounts → Your mailbox.</div>'; return; }
-  if (!d.enabled) { box.innerHTML = '<div class="placeholder">Email sorting is off: Settings → Your mailbox → Sort new emails.</div>'; return; }
-  if (!d.emails.length) { box.innerHTML = `<div class="placeholder">${d.last_run ? 'Nothing waiting. 🎉' : 'Not checked yet: press "Check now" (it then runs every 15 minutes).'}</div>`; return; }
-  box.innerHTML = '';
-  for (const [k, title] of Object.entries(MAIL_LABELS)) {
-    const list = d.emails.filter(m => m.label === k);
-    if (!list.length) continue;
-    const sec = document.createElement('section'); sec.className = 'mail-group';
-    sec.innerHTML = `<h3>${title} <span class="muted small">${list.length}</span></h3>`;
-    for (const m of list) {
-      const el = document.createElement('div'); el.className = 'mail-row' + (m.status === 'done' ? ' done' : '');
-      el.innerHTML = `<div class="mail-main"><div class="row"><b>${esc(m.sender)}</b><span class="muted small">${fmtDate(m.ts)}</span>${m.due ? `<span class="pill failed">due ${esc(m.due)}</span>` : ''}${m.by === 'you' ? '' : `<span class="muted small" title="${m.by === 'similar' ? 'Like emails you sorted before' : m.by === 'list' ? 'A mailing list' : 'Sorted by the model'}">·</span>`}</div>
-          <div>${esc(m.subject)}</div>${m.summary ? `<div class="muted small">${esc(m.summary)}</div>` : `<div class="muted small snippet">${esc(m.snippet.slice(0, 160))}</div>`}</div>
-        <div class="mail-acts"><select aria-label="Group">${Object.entries(MAIL_LABELS).map(([v, l]) => `<option value="${v}"${v === m.label ? ' selected' : ''}>${l}</option>`).join('')}</select>
-          ${m.label === 'reply' && m.status !== 'done' ? '<button class="btn small" data-a="draft" type="button">Prepare a reply</button>' : ''}
-          ${m.status !== 'done' && m.label !== 'low' ? '<button class="btn small" data-a="task" type="button" title="Make it a task on the board">→ Task</button>' : ''}
-          <button class="btn small ${m.status === 'done' ? '' : 'btn-primary'}" data-a="${m.status === 'done' ? 'open' : 'done'}" type="button">${m.status === 'done' ? 'Reopen' : 'Done'}</button></div>`;
-      el.querySelector('select').onchange = async e => { try { await post(`api/mail/${m.uid}/label`, { label: e.target.value }); toast('Moved: it will remember.'); loadMail(); } catch (err) { toast(err.message); } };
-      el.querySelector('[data-a=done], [data-a=open]').onclick = async e => { try { await post(`api/mail/${m.uid}/${e.currentTarget.dataset.a}`); loadMail(); } catch (err) { toast(err.message); } };
-      el.querySelector('[data-a=task]')?.addEventListener('click', () => openCard(null, { space: state.space, title: m.subject, due_date: m.due || '',
-        body: `From ${m.sender} <${m.email}>, ${new Date(m.ts * 1000).toLocaleDateString(LOCALE)}${m.summary ? '\n\n' + m.summary : ''}`, links: [{ type: 'email', ref: m.uid, label: m.subject }] }));
-      el.querySelector('[data-a=draft]')?.addEventListener('click', async () => {
-        location.hash = '#chat'; if (state.space) await switchSpace(0);
-        $('#input').value = `Prepare a reply to the email from ${m.sender} "${m.subject}" (uid ${m.uid}) and save it as a draft. `; autosize(); $('#input').focus();
-      });
-      sec.append(el);
-    }
-    box.append(sec);
-  }
+  mailListNext(d); // D12: the list and the detail
+}
+/** An email's actions, in its detail: its group, done or reopen, a task, a reply drafted in the chat. */
+function mailWire(el, m) {
+  el.querySelector('select').onchange = async e => { try { await post(`api/mail/${m.uid}/label`, { label: e.target.value }); toast('Moved: it will remember.'); loadMail(); } catch (err) { toast(err.message); } };
+  el.querySelector('[data-a=done], [data-a=open]').onclick = async e => { try { await post(`api/mail/${m.uid}/${e.currentTarget.dataset.a}`); loadMail(); } catch (err) { toast(err.message); } };
+  el.querySelector('[data-a=task]')?.addEventListener('click', () => openCard(null, { space: state.space, title: m.subject, due_date: m.due || '',
+    body: `From ${m.sender} <${m.email}>, ${new Date(m.ts * 1000).toLocaleDateString(LOCALE)}${m.summary ? '\n\n' + m.summary : ''}`, links: [{ type: 'email', ref: m.uid, label: m.subject }] }));
+  el.querySelector('[data-a=draft]')?.addEventListener('click', async () => {
+    location.hash = '#chat'; if (state.space) await switchSpace(0);
+    $('#input').value = `Prepare a reply to the email from ${m.sender} "${m.subject}" (uid ${m.uid}) and save it as a draft. `; autosize(); $('#input').focus();
+  });
 }
 $('#mail-all').onchange = () => loadMail().catch(e => toast(e.message));
 $('#mail-run').onclick = async () => {
@@ -6277,33 +6414,16 @@ $('#mail-run').onclick = async () => {
 // ---- people ----
 async function loadPeople() {
   const { contacts } = await api('api/contacts?q=' + encodeURIComponent($('#people-q').value.trim()));
-  const box = $('#people-list'); box.innerHTML = '';
-  if (!contacts.length) { box.innerHTML = '<div class="placeholder">No one yet. People you get emails from appear here, and the assistant adds what it learns.</div>'; return; }
-  for (const c of contacts) {
-    const el = document.createElement('a'); el.href = '#'; el.className = 'lib-row';
-    el.innerHTML = `<span class="ico avatar">${esc((c.name || '?').trim()[0].toUpperCase())}</span><span class="name"><b>${esc(c.name)}</b><span>${esc([c.org, c.email].filter(Boolean).join(' · '))}</span></span><span class="muted small">${c.last_ts ? fmtDate(c.last_ts) : ''}</span>`;
-    el.onclick = e => { e.preventDefault(); openPerson(c.id); };
-    box.append(el);
-  }
+  peopleListNext(contacts); // D12: rows and the card in the inspector
 }
 $('#people-search').onsubmit = e => { e.preventDefault(); loadPeople(); };
 $('#people-q').addEventListener('input', () => { clearTimeout(loadPeople.t); loadPeople.t = setTimeout(() => loadPeople().catch(() => {}), 300); });
 $('#people-new').onclick = () => showPerson({ contact: { id: 0, name: '', email: '', phone: '', org: '', notes: '' }, emails: [], documents: [], conversations: [] });
-async function openPerson(id) { try { showPerson(await api(`api/contacts/${id}`)); } catch (e) { toast(e.message); } }
+/** auto: opened by the list itself (wide screens), so it gives way to a card opened meanwhile. */
+async function openPerson(id, auto = false) { try { const p = await api(`api/contacts/${id}`); if (auto && !$('#person').hidden) return; showPerson(p); } catch (e) { toast(e.message); } }
 function showPerson(p) {
   const c = p.contact, box = $('#person'); box.hidden = false;
-  box.innerHTML = `<div class="row"><h3>${esc(c.name || 'New contact')}</h3><span class="spacer"></span><button class="btn btn-quiet icon" data-a="close" type="button" aria-label="Close">✕</button></div>
-    <form class="fields person-form">
-      <label>Name<input name="name" value="${esc(c.name)}" required></label>
-      <label>Email<input name="email" type="email" value="${esc(c.email)}"></label>
-      <label>Phone<input name="phone" value="${esc(c.phone)}"></label>
-      <label>Company<input name="org" value="${esc(c.org)}"></label>
-      <label>What you know<textarea name="notes" rows="5">${esc(c.notes)}</textarea></label>
-      <div class="row wrap"><button class="btn btn-primary small" type="submit">Save</button>${c.id ? '<button class="btn small" data-a="ask" type="button">Ask about this person</button><span class="spacer"></span><button class="btn btn-quiet danger small" data-a="delete" type="button">Delete</button>' : ''}</div>
-    </form>
-    ${p.emails.length ? `<h4>Recent emails</h4><ul class="plain">${p.emails.map(m => `<li><span class="muted small">${fmtDate(m.ts)}</span> ${esc(m.subject)} <span class="chip">${MAIL_LABELS[m.label] || m.label}</span></li>`).join('')}</ul>` : ''}
-    ${p.documents.length ? `<h4>In your documents</h4><ul class="plain">${p.documents.map(d => `<li>${md(`[${d.name.replace(/[\[\]]/g, '')}${d.page ? ' p. ' + d.page : ''}](/files/${d.id}${d.page ? '#p' + d.page : ''})`)}</li>`).join('')}</ul>` : ''}
-    ${p.conversations.length ? `<h4>In your conversations</h4><ul class="plain">${p.conversations.map(t => `<li><span class="muted small">${fmtDate(t.ts)}</span> ${esc(t.text)}</li>`).join('')}</ul>` : ''}`;
+  personNext(p, box);
   box.querySelector('[data-a=close]').onclick = () => { box.hidden = true; };
   box.querySelector('form').onsubmit = async e => {
     e.preventDefault();
@@ -6315,6 +6435,181 @@ function showPerson(p) {
     const b = e.currentTarget; if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Confirm delete'; return; }
     try { await post(`api/contacts/${c.id}/delete`); box.hidden = true; loadPeople(); } catch (err) { toast(err.message); }
   });
+  personWire(p, box);
+}
+
+// ---- people and mail (D12) ----
+/* Redesign D12 (docs/design/redesign/maquettes/pages/fichiers/contacts.html): People and Mail as a list and a detail.
+   The detail is #person or #mail-detail, a column of --inspector-w beside the list (the whole screen on a phone). From
+   1280 px the first contact or email opens by itself. */
+const initials = s => (s || '?').trim().split(/[\s.@_-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+const wideList = () => matchMedia('(min-width:1280px)').matches;
+const listWhen = ts => { const d = new Date(ts * 1000), now = new Date();
+  return d.toDateString() === now.toDateString() ? d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) }); };
+/** The socle's empty state: a tile, a title, a sentence, its actions. */
+const emptyNext = (ic, title, text, acts = '') => `<div class="empty"><span class="tile">${icon(ic)}</span><h3 class="empty-title">${esc(title)}</h3><p class="empty-text">${esc(text)}</p>${acts ? `<div class="btn-group">${acts}</div>` : ''}</div>`;
+const MAILBOX_LINK = () => `<a class="btn" href="#settings/accounts">${icon('mail')}<span>${esc(t('Connect a mailbox'))}</span></a>`;
+/** The detail on a phone covers the list: moving the focus in and back keeps the keyboard where the eyes are. */
+const detailFocus = (box, row) => { if (matchMedia('(max-width:760px)').matches) (box.hidden ? row : box.querySelector('[data-a=back]'))?.focus({ preventScroll: true }); };
+
+const peopleSt = { closed: false };
+function peopleListNext(contacts) {
+  const box = $('#people-list'), q = $('#people-q').value.trim(), card = $('#person'), sel = card.hidden ? 0 : +card.dataset.id || 0;
+  $('#people-count').textContent = contacts.length ? t(contacts.length === 1 ? '1 person' : '{n} people', { n: contacts.length }) : '';
+  const add = `<button class="btn btn-primary" type="button" data-a="new">${icon('user-plus')}<span>${esc(t('New contact'))}</span></button>`;
+  if (!contacts.length) {
+    box.innerHTML = q ? emptyNext('search', t('No one matches'), t('Try another name, a company or a word from the notes.'), add)
+      : emptyNext('users', t('No one yet'), t('People who write to you appear here, with what the assistant knows about them. You can also add someone yourself.'), add + MAILBOX_LINK());
+    box.querySelector('[data-a=new]').onclick = () => $('#people-new').click();
+    return;
+  }
+  box.innerHTML = `<div class="people-cols" aria-hidden="true"><span></span><span>${esc(t('Name'))}</span><span>${esc(t('Company'))}</span><span>${esc(t('Last exchange'))}</span></div>`;
+  for (const c of contacts) {
+    const el = document.createElement('a'); el.href = '#'; el.className = 'lib-row'; el.dataset.id = c.id;
+    if (c.id === sel) el.setAttribute('aria-current', 'true');
+    el.innerHTML = `<span class="avatar" aria-hidden="true">${esc(initials(c.name))}</span><span class="name"><b>${esc(c.name)}</b><span>${esc(c.email || c.phone || c.org || '')}</span></span>`
+      + `<span class="c-org">${esc(c.org || '—')}</span><span class="c-last">${c.last_ts ? esc(listWhen(c.last_ts)) : ''}</span>`;
+    el.onclick = e => { e.preventDefault(); peopleSt.closed = false; openPerson(c.id); };
+    box.append(el);
+  }
+  if (card.hidden && !peopleSt.closed && wideList()) openPerson(contacts[0].id, true);
+}
+/** The card: who, Ask (primary), Edit, the details, what you know, the recent emails, documents and conversations; the form
+ *  for Edit and New contact. showPerson() wires close, save, ask and delete. */
+function personNext(p, box) {
+  const c = p.contact, label = l => esc(t(MAIL_LABELS[l] || l));
+  box.dataset.id = c.id || '';
+  const kv = [['Email', c.email && `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`], ['Phone', c.phone && `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">${esc(c.phone)}</a>`], ['Company', c.org && esc(c.org)]].filter(x => x[1]);
+  const sec = (cls, title, body, n = 0) => `<section class="insp-sec person-card ${cls}"><div class="insp-sec-head"><h3>${esc(t(title))}</h3>${n ? `<span class="count">${n}</span>` : ''}</div>${body}</section>`;
+  const card = !c.id ? '' : `<section class="insp-sec person-card">
+      <div class="person-id"><span class="avatar" aria-hidden="true">${esc(initials(c.name))}</span><div class="txt"><h3>${esc(c.name)}</h3>${c.org ? `<p>${esc(c.org)}</p>` : ''}</div></div>
+      <div class="person-acts"><button class="btn btn-primary" type="button" data-a="ask">${icon('message-square')}<span>${esc(t('Ask'))}</span></button>
+        <button class="btn" type="button" data-a="edit">${icon('square-pen')}<span>${esc(t('Edit'))}</span></button>
+        ${c.email ? `<button class="btn btn-icon" type="button" data-a="write" aria-label="${esc(t('Write an email'))}" title="${esc(t('Write an email'))}">${icon('mail')}</button>` : ''}</div></section>
+    ${kv.length ? `<section class="insp-sec person-card person-kv">${kv.map(([k, v]) => `<div class="kv"><span class="k">${esc(t(k))}</span><span class="v">${v}</span></div>`).join('')}</section>` : ''}
+    ${sec('', 'What you know', c.notes ? `<p class="person-know">${esc(c.notes)}</p>` : `<p class="person-know none">${esc(t('Nothing yet: what you write under Edit, and what the assistant learns from emails, shows here.'))}</p>`)}
+    ${p.emails.length ? sec('person-mails', 'Recent emails', p.emails.map(m => `<a class="row-link" href="#mail">${icon('mail')}<span class="txt"><b>${esc(m.subject || '—')}</b><small>${esc(listWhen(m.ts))}</small></span>`
+      + `<span class="${m.status !== 'done' && m.label === 'reply' ? 'badge-warning' : 'badge-neutral'}">${m.status === 'done' ? esc(t('Handled')) : label(m.label)}</span></a>`).join(''), p.emails.length) : ''}
+    ${p.documents.length ? sec('person-docs', 'In your documents', p.documents.map(d => `<a class="cite row-link" href="#" data-file="${+d.id}"${d.page ? ` data-page="${+d.page}"` : ''}>${icon('file-text')}<span class="txt"><b>${esc(d.name)}</b><small>${d.page ? esc(t('page {n}', { n: d.page })) : esc(d.folder || '')}</small></span></a>`).join('')) : ''}
+    ${p.conversations.length ? sec('person-talks', 'In your conversations', p.conversations.map(x => `<div class="row-link">${icon('message-square')}<span class="txt"><b>${esc(x.text)}</b><small>${esc(listWhen(x.ts))}${x.label ? ' · ' + esc(x.label) : ''}</small></span></div>`).join('')) : ''}`;
+  const field = (name, title, attrs = '') => `<label class="field">${esc(t(title))}<input name="${name}" value="${esc(c[name])}"${attrs}></label>`;
+  box.innerHTML = `<div class="insp-head">
+      <button class="btn btn-quiet btn-icon" type="button" data-a="back" aria-label="${esc(t('Back to the contacts'))}">${icon('arrow-left')}</button>
+      <h2>${esc(t(c.id ? 'Contact' : 'New contact'))}</h2>
+      <button class="btn btn-quiet btn-icon small" type="button" data-a="close" aria-label="${esc(t('Close'))}">${icon('x')}</button></div>
+    <div class="insp-body">${card}
+      <section class="insp-sec person-edit"${c.id ? ' hidden' : ''}><form class="fields person-form">
+        ${field('name', 'Name', ' required autocomplete="off"')}${field('email', 'Email', ' type="email"')}${field('phone', 'Phone', ' type="tel"')}${field('org', 'Company')}
+        <label class="field">${esc(t('What you know'))}<textarea name="notes" rows="5">${esc(c.notes)}</textarea></label>
+        <p class="hint">${esc(t('The assistant uses it when you talk about this person. You can read it again and correct it.'))}</p>
+        <div class="person-foot">${c.id ? `<button class="btn btn-quiet danger" data-a="delete" type="button">${esc(t('Delete'))}</button>` : ''}<span class="spacer"></span>
+          <button class="btn btn-quiet" data-a="cancel" type="button">${esc(t('Cancel'))}</button><button class="btn btn-primary" type="submit">${esc(t('Save'))}</button></div>
+      </form></section></div>`;
+}
+function personWire(p, box) {
+  const c = p.contact, rows = () => document.querySelectorAll('#people-list .lib-row');
+  const row = () => [...rows()].find(r => r.dataset.id === String(c.id));
+  rows().forEach(r => { if (r.dataset.id === String(c.id)) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current'); });
+  const shut = () => { box.hidden = true; peopleSt.closed = true; rows().forEach(r => r.removeAttribute('aria-current')); detailFocus(box, row()); };
+  box.querySelector('[data-a=close]').addEventListener('click', shut);
+  box.querySelector('[data-a=back]').onclick = shut;
+  box.querySelector('[data-a=delete]')?.addEventListener('click', () => { peopleSt.closed = true; }); // once deleted, no other card opens by itself
+  const edit = on => { box.querySelectorAll('.person-card').forEach(s => { s.hidden = on; }); box.querySelector('.person-edit').hidden = !on; if (on) box.querySelector('input[name=name]').focus(); };
+  box.querySelector('[data-a=edit]')?.addEventListener('click', () => edit(true));
+  box.querySelector('[data-a=cancel]').onclick = () => c.id ? edit(false) : shut();
+  box.querySelector('[data-a=write]')?.addEventListener('click', () => { location.hash = '#chat'; $('#input').value = t('Write an email to {a} ({e}):', { a: c.name, e: c.email }) + ' '; setTimeout(() => { autosize(); $('#input').focus(); }, 50); });
+  if (!c.id) box.querySelector('input[name=name]').focus({ preventScroll: true }); else detailFocus(box, row());
+}
+
+const mailSt = { sel: 0, emails: [], closed: false };
+function mailListNext(d) {
+  const box = $('#mail-list');
+  mailSt.emails = d.mailbox && d.enabled ? d.emails : [];
+  const open = mailSt.emails.filter(m => m.status !== 'done').length;
+  $('#mail-count').textContent = open ? t('{n} to handle', { n: open }) : '';
+  const run = `<button class="btn btn-primary" type="button" data-a="run">${icon('refresh-cw')}<span>${esc(t('Check now'))}</span></button>`;
+  if (!d.mailbox) box.innerHTML = emptyNext('mail', t('No mailbox connected'), t('Connect your mailbox and the assistant sorts your new emails: to answer, to do, to read.'), MAILBOX_LINK());
+  else if (!d.enabled) box.innerHTML = emptyNext('inbox', t('Email sorting is off'), t('Turn on « Sort new emails » in your mailbox settings.'), `<a class="btn" href="#settings/accounts">${icon('settings')}<span>${esc(t('Open the mailbox settings'))}</span></a>`);
+  else if (!d.emails.length) box.innerHTML = emptyNext('inbox', t(d.last_run ? 'Nothing waiting' : 'Not checked yet'), t(d.last_run ? 'Every new email is handled.' : 'Check now, then it runs every 15 minutes.'), run);
+  box.querySelector('.empty [data-a=run]')?.addEventListener('click', () => $('#mail-run').click());
+  if (!mailSt.emails.length) { mailShow(0); return; }
+  if (!mailSt.emails.some(m => m.uid === mailSt.sel)) mailSt.sel = 0;
+  box.innerHTML = '';
+  const order = [];
+  for (const [k, title] of Object.entries(MAIL_LABELS)) {
+    const list = mailSt.emails.filter(m => m.label === k);
+    if (!list.length) continue;
+    const sec = document.createElement('section'); sec.className = 'mail-group';
+    sec.innerHTML = `<h3>${esc(t(title))} <span class="count">${list.length}</span></h3>`;
+    for (const m of list) {
+      order.push(m);
+      const el = document.createElement('button'); el.type = 'button'; el.className = 'mail-row' + (m.status === 'done' ? ' done' : ''); el.dataset.uid = m.uid;
+      el.innerHTML = `<span class="avatar" aria-hidden="true">${esc(initials(m.sender || m.email))}</span><span class="mail-text-col"><span class="mail-who"><b>${esc(m.sender || m.email)}</b><time>${esc(listWhen(m.ts))}</time></span>`
+        + `<span class="mail-subj">${esc(m.subject || '—')}</span><span class="mail-sum">${esc(m.summary || m.snippet.slice(0, 160))}</span>`
+        + (m.due || m.status === 'done' ? `<span class="mail-tags">${m.due ? `<span class="badge-danger">${esc(t('Due {d}', { d: m.due }))}</span>` : ''}${m.status === 'done' ? `<span class="badge-neutral">${esc(t('Handled'))}</span>` : ''}</span>` : '') + '</span>';
+      el.onclick = () => { mailSt.closed = false; mailShow(m.uid); };
+      sec.append(el);
+    }
+    box.append(sec);
+  }
+  mailShow(mailSt.sel || (wideList() && !mailSt.closed ? order[0].uid : 0), false);
+}
+/** The detail of an email: subject, sender, what it says, its group and its actions (mailWire, as in the old rows). */
+function mailShow(uid, focus = true) {
+  const det = $('#mail-detail'), m = mailSt.emails.find(x => x.uid === uid), row = () => document.querySelector(`#mail-list .mail-row[data-uid="${uid}"]`);
+  mailSt.sel = m ? uid : 0;
+  document.querySelectorAll('#mail-list .mail-row').forEach(r => { if (+r.dataset.uid === mailSt.sel) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current'); });
+  if (!m) { det.hidden = true; det.innerHTML = ''; return; }
+  const done = m.status === 'done', by = { you: 'You put it in this group', similar: 'Like emails you sorted before', list: 'A mailing list' }[m.by] || 'Sorted by the model';
+  det.hidden = false;
+  det.innerHTML = `<div class="insp-head">
+      <button class="btn btn-quiet btn-icon" type="button" data-a="back" aria-label="${esc(t('Back to the emails'))}">${icon('arrow-left')}</button>
+      <h2>${esc(t('Email'))}</h2>
+      <button class="btn btn-quiet btn-icon small" type="button" data-a="close" aria-label="${esc(t('Close'))}">${icon('x')}</button></div>
+    <div class="insp-body">
+      <section class="insp-sec"><h3 class="mail-subject">${esc(m.subject || '—')}</h3>
+        <div class="mail-from"><span class="avatar" aria-hidden="true">${esc(initials(m.sender || m.email))}</span><span class="txt"><b>${esc(m.sender || m.email)}</b><small>${esc(m.email)} · ${esc(listWhen(m.ts))}</small></span></div>
+        ${m.due || done ? `<div class="mail-tags">${m.due ? `<span class="badge-danger">${esc(t('Due {d}', { d: m.due }))}</span>` : ''}${done ? `<span class="badge-neutral">${esc(t('Handled'))}</span>` : ''}</div>` : ''}</section>
+      <section class="insp-sec">${m.summary ? `<p class="mail-text">${esc(m.summary)}</p>` : ''}${m.snippet ? `<p class="mail-text${m.summary ? ' quote' : ''}">${esc(m.snippet)}</p>` : ''}
+        <p class="hint">${icon('sparkles', 'i-sm')}${esc(t(by))}</p></section>
+      <section class="insp-sec"><label class="field">${esc(t('Group'))}<select aria-label="${esc(t('Group'))}">${Object.entries(MAIL_LABELS).map(([v, l]) => `<option value="${v}"${v === m.label ? ' selected' : ''}>${esc(t(l))}</option>`).join('')}</select></label>
+        <div class="mail-acts-next">${m.label === 'reply' && !done ? `<button class="btn btn-primary" data-a="draft" type="button">${icon('reply')}<span>${esc(t('Prepare a reply'))}</span></button>` : ''}
+          <button class="btn ${!done && m.label !== 'reply' ? 'btn-primary' : ''}" data-a="${done ? 'open' : 'done'}" type="button">${icon(done ? 'undo-2' : 'check')}<span>${esc(t(done ? 'Reopen' : 'Done'))}</span></button>
+          ${!done && m.label !== 'low' ? `<button class="btn" data-a="task" type="button" title="${esc(t('Make it a task on the board'))}">${icon('square-check-big')}<span>${esc(t('Make it a task'))}</span></button>` : ''}</div></section>
+    </div>`;
+  mailWire(det, m);
+  const shut = () => { mailSt.sel = 0; mailSt.closed = true; det.hidden = true; document.querySelectorAll('#mail-list .mail-row[aria-current]').forEach(r => r.removeAttribute('aria-current')); detailFocus(det, row()); };
+  det.querySelector('[data-a=close]').onclick = shut; det.querySelector('[data-a=back]').onclick = shut;
+  if (focus) detailFocus(det, row());
+}
+/** The two views' heads become the socle's top bar (title, count, the main action); the help line heads the list. */
+function peopleNext() {
+  const v = $('#view-people'), head = v.querySelector('.page-head'), intro = head.querySelector('p'), add = $('#people-new');
+  head.querySelector('h2').insertAdjacentHTML('afterend', '<span id="people-count" class="topbar-sub"></span>');
+  add.classList.replace('small', 'btn-primary'); add.setAttribute('aria-label', t('New contact'));
+  add.innerHTML = `${icon('user-plus')}<span>${esc(add.textContent.trim())}</span>`;
+  const tools = document.createElement('div'); tools.className = 'people-tools';
+  $('#people-search').insertAdjacentHTML('afterbegin', icon('search'));
+  tools.append($('#people-search'), intro);
+  const main = document.createElement('div'); main.className = 'people-main';
+  $('#people-list').before(main); main.append(tools, $('#people-list'));
+  $('#person').setAttribute('aria-label', t('Contact'));
+  $('#person').classList.remove('card');
+}
+function mailNext() {
+  const v = $('#view-mail'), head = v.querySelector('.page-head'), run = $('#mail-run'), tools = run.parentElement;
+  head.querySelector('h2').insertAdjacentHTML('afterend', '<span id="mail-count" class="topbar-sub"></span>');
+  run.classList.remove('small'); run.setAttribute('aria-label', t('Check now'));
+  run.innerHTML = `${icon('refresh-cw')}<span>${esc(run.textContent.trim())}</span>`;
+  head.append(run);
+  $('#mail-all').setAttribute('role', 'switch'); $('#mail-all-label').classList.add('switch');
+  const lhead = document.createElement('div'); lhead.className = 'mail-listhead';
+  lhead.append($('#mail-help'), $('#mail-all-label'), $('#mail-state')); tools.hidden = true;
+  const split = document.createElement('div'); split.className = 'mail-split';
+  const main = document.createElement('div'); main.className = 'mail-col';
+  $('#mail-list').before(split); main.append(lhead, $('#mail-list'));
+  const det = document.createElement('aside'); det.id = 'mail-detail'; det.className = 'mail-detail'; det.hidden = true; det.setAttribute('aria-label', t('Email'));
+  split.append(main, det);
 }
 
 // ---- activity ----
@@ -6352,8 +6647,20 @@ function tokenChart(days, byDay, costDay) {
       <div class="cols">${days.map((d, i) => `<div class="col" data-tip="<b>${short(d)}</b><br>${nf.format(byDay[d] || 0)} tokens${costDay[d] != null ? '<br>' + (money(costDay[d]) || '$0') : ''}">
         <div class="bar${i === days.length - 1 ? ' now' : ''}${byDay[d] ? '' : ' zero'}" style="height:${((byDay[d] || 0) / top * 100).toFixed(2)}%"></div></div>`).join('')}</div>
       <div class="tip" hidden></div></div>
-    <div class="x-axis">${days.map((d, i) => `<span${i === days.length - 1 ? ' class="end"' : ''}>${(days.length - 1 - i) % 7 === 0 ? (i === days.length - 1 ? 'Today' : short(d)) : ''}</span>`).join('')}</div>
+    <div class="x-axis">${xAxis(days, short)}</div>
   </div>`;
+}
+/** C2: the dates under the bars, one a week and Today last, each in its own run of days (up to halfway to the next date, Today
+ *  five days at least) so that a long one is cut short with an ellipsis instead of running into its neighbour or out of the
+ *  chart; the whole date is its tooltip. The first sits at the start of its run, Today at the end, the others in the middle. */
+function xAxis(days, short) {
+  const n = days.length, at = days.map((d, i) => i).filter(i => (n - 1 - i) % 7 === 0);
+  const from = at.map((i, k) => k ? Math.floor((at[k - 1] + i) / 2) + 1 : 0);
+  if (at.length > 1 && at[at.length - 1] === n - 1) from[at.length - 1] = Math.max(from[at.length - 2] + 1, Math.min(from[at.length - 1], n - 5));
+  return at.map((i, k) => {
+    const label = i === n - 1 ? 'Today' : short(days[i]), cls = i === n - 1 ? 'end' : k === 0 ? 'start' : '';
+    return `<span${cls ? ` class="${cls}"` : ''} style="flex:${(k < at.length - 1 ? from[k + 1] : n) - from[k]}" title="${esc(label)}">${esc(label)}</span>`;
+  }).join('');
 }
 function niceStep(raw) {
   if (raw <= 0) return 1000;
@@ -6415,12 +6722,51 @@ async function loadActivity() {
     : `<tr><td colspan="5" class="muted">${esc(t('No problem recorded.'))}</td></tr>`;
   $('#tools tbody').innerHTML = tools.length ? tools.map(t => `<tr><td>${fmtTime(t.ts)}</td><td>${esc(t.tool)}</td><td><code>${esc(t.args.slice(0, 200))}</code></td><td>${esc(t.result.slice(0, 220))}</td></tr>`).join('')
     : '<tr><td colspan="4" class="muted">No tool calls yet.</td></tr>';
+  asstLoaded('activity', { month: usdf(budget.month), calls: sum('calls'), incidents: incidents.length, tools: tools.length });
 }
 
 // ---- shell ----
 // Apps: small apps the assistant builds from the kit (appkit.js). Each runs in a sandboxed frame with an opaque origin and
 // no network; it asks this page for data through postMessage, and this page answers only the frame it opened.
 let appFrame = null;
+/** D13 (docs/design/redesign/maquettes/pages/fichiers/apps.html): an app's emoji becomes a Lucide tile
+ * (README: « Les icônes d'app sont des tuiles Lucide »), and what it reads gets its icon in the approval card. */
+const APP_ICONS = [[/📈|📉|📊|💹/u, 'chart-column'], [/✅|☑|✔|📋/u, 'list-checks'], [/📅|🗓|📆/u, 'calendar-days'], [/⏱|⏰|🕐|⌛|⏳/u, 'clock'],
+  [/🧾|💶|💰|💵|📑/u, 'file-spreadsheet'], [/📄|📝|📃/u, 'file-text'], [/🌐|🌍/u, 'globe'], [/👥|👤/u, 'users'], [/✉|📧/u, 'mail']];
+const SRC_ICONS = { web: 'globe', file: 'file-text', script: 'file-text', folder: 'folder', search: 'search', mcp: 'plug', calendar: 'calendar-days', contacts: 'users', tasks: 'list-checks', other: 'database' };
+const appIconName = e => (APP_ICONS.find(([re]) => re.test(e || '')) || [0, 'layout-grid'])[1];
+
+const appTile = (a, dim = false) => `<span class="app-tile${dim ? ' dim' : ''}">${icon(appIconName(a.icon))}</span>`;
+const appSpace = id => { const sp = spaceOf(id); return `<i class="space-dot" style="background:${esc(id ? sp.color || 'var(--muted-foreground)' : 'var(--brand)')}"></i>${esc(id ? sp.name : t('General'))}`; };
+/** What a card says an app reads (README: « Une app dit ce qu'elle lit »): a host, a folder or a connector, never a full address. */
+function appReads(a) {
+  const what = r => ({ file: t('a file'), script: t('a script'), calendar: t('your calendar'), contacts: t('your contacts'), tasks: t('tasks'),
+    folder: t('folder {a}', { a: r.what }), search: t('folder {a}', { a: r.what }), mcp: t('connector {a}', { a: r.what }) }[r.type] || r.what || r.type);
+  const list = [...new Set((a.reads || []).map(what).filter(Boolean))];
+  return list.length ? `<span class="app-reads">${icon('eye')}<span class="txt no-i18n">${esc(t(a.status === 'pending' ? 'Will read: {list}' : 'Reads: {list}', { list: list.join(', ') }))}</span></span>` : '';
+}
+function appsNextList(apps, ex) {
+  const card = a => { const pending = a.status === 'pending';
+    return `<a class="app-card card interactive" href="#apps/${a.id}"><div class="card-head">${appTile(a, pending)}<h3 class="card-title">${esc(a.name)}</h3></div>
+      <div class="card-body"><p class="card-desc">${esc(a.description || '')}</p>${appReads(a)}</div>
+      <div class="card-foot"><span class="app-space no-i18n">${appSpace(a.space)}</span>${pending ? `<span class="status status-waiting">${icon('hand')}${esc(t('Waiting for approval'))}</span>`
+        : `<span class="app-when no-i18n">${esc(t('changed {a}', { a: fmtDate(a.updated) }))}</span>`}</div></a>`; };
+  return (apps.length ? `<div class="apps-grid">${apps.map(card).join('')}</div>`
+    : `<div class="empty"><span class="tile">${icon('layout-grid')}</span><p>No apps yet. Ask the assistant: “With what you know about me, could you suggest several apps you could build and add to the Apps menu?”</p></div>`)
+    + (ex.length ? `<h3 class="apps-ex-title">Examples</h3><div class="apps-examples">${ex.map(e => `<div class="app-card card example"><div class="card-head">${appTile(e, true)}<h3 class="card-title">${esc(e.name)}</h3></div>
+      <div class="card-body"><p class="card-desc">${esc(e.description || '')}</p></div>
+      <div class="card-foot"><span class="grow">${esc(t('Example'))}</span><button type="button" class="btn small" data-ex="${esc(e.key)}">${esc(t('Try'))}</button></div></div>`).join('')}</div>` : '');
+}
+/** The Apps head becomes the top bar (title, « Made from the chat », Add from a file and Ask); its sentence goes under it. */
+function appsNext() {
+  const head = $('#view-apps .page-head'), intro = head.querySelector('p');
+  intro.classList.add('apps-intro'); head.after(intro);
+  head.insertAdjacentHTML('beforeend', `<span class="apps-sub">${esc(t('Made from the chat'))}</span><span class="grow"></span><span class="apps-acts">
+    <button type="button" class="btn btn-quiet" id="apps-file" aria-label="${esc(t('Add an app from a file'))}">${icon('upload')}<span>${esc(t('Add an app from a file'))}</span></button>
+    <button type="button" class="btn btn-primary" id="apps-ask" aria-label="${esc(t('Ask the assistant for app ideas'))}">${icon('message-square-plus')}<span>${esc(t('Ask the assistant for app ideas'))}</span></button>
+    <input type="file" id="apps-import" accept=".json,application/json" hidden></span>`);
+  $('#apps-file').onclick = () => $('#apps-import').click();
+}
 async function loadApps() {
   const id = +(location.hash.split('/')[1] || 0);
   const sp = state.space ?? '';
@@ -6430,16 +6776,8 @@ async function loadApps() {
   const { apps, examples } = await api('api/apps?space=' + sp);
   const box = $('#apps-list'); box.hidden = false;
   const have = new Set(apps.map(a => a.name));
-  const spaceOf = id => id === 0 ? t('General') : (state.spaces.find(x => x.id === id)?.name || '#' + id);
   const ex = examples.filter(e => !have.has(e.name));
-  box.innerHTML = (apps.length ? `<div class="apps-grid">${apps.map(a => `<a class="app-card card" href="#apps/${a.id}">
-      <span class="app-icon">${esc(a.icon || '🧩')}</span><b>${esc(a.name)}</b>
-      <span class="muted small">${esc(a.description || '')}</span>
-      <span class="small muted no-i18n">${esc(spaceOf(a.space))}${a.status === 'pending' ? ` · <span class="app-pending">${esc(t('Waiting for approval'))}</span>` : ''}</span></a>`).join('')}</div>`
-    : `<div class="empty"><p>No apps yet. Ask the assistant: “With what you know about me, could you suggest several apps you could build and add to the Apps menu?”</p></div>`)
-    + (ex.length ? `<h3 class="apps-ex-title">Examples</h3><div class="row wrap">${ex.map(e => `<button type="button" class="btn btn-quiet" data-ex="${esc(e.key)}" title="${esc(e.description)}"><span aria-hidden="true">${esc(e.icon)}</span> <span>${esc(e.name)}</span></button>`).join('')}</div>` : '')
-    + `<p class="row wrap"><button type="button" class="btn small" id="apps-ask">Ask the assistant for app ideas</button>
-      <label class="btn small btn-quiet">Add an app from a file<input type="file" id="apps-import" accept=".json,application/json" hidden></label></p>`;
+  box.innerHTML = appsNextList(apps, ex); // D13: the socle's cards; the head carries Ask and Add from a file
   storeApps(box, sp);
   $('#apps-import').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -6457,11 +6795,12 @@ async function loadApps() {
 async function storeApps(box, sp) {
   const st = await api('api/store?space=' + sp).catch(() => null);
   const el = document.createElement('div'); el.className = 'store-box';
+  box.querySelector('.store-box')?.remove(); // two loads at once (a space switch while the list loads) would list it twice
   if (!st?.available) { el.innerHTML = `<h3>${esc(t('From the store'))}</h3>${storeOff(st)}`; box.append(el); return; }
   state.store = st;
   el.innerHTML = `<h3>${esc(t('From the store'))}</h3><p class="muted small">${esc(t('Apps the server’s admin approved. An app you install still waits for your approval before it gets any data.'))}</p>`
     + (st.apps.length ? `<div class="store-items">${st.apps.map(a => `<div class="card store-item" data-id="${esc(a.id)}">
-        <div class="row"><span class="app-icon">${esc(a.icon || '🧩')}</span><b class="no-i18n">${esc(a.name)}</b><span class="spacer"></span>
+        <div class="row">${appTile(a)}<b class="no-i18n">${esc(a.name)}</b><span class="spacer"></span>
           ${a.installed ? `<a class="btn small" href="#apps/${a.installed}">${esc(t('Open'))}</a>${a.update ? `<button type="button" class="btn small btn-primary" data-store-install>${esc(t('Update'))}</button>` : ''}<button type="button" class="btn small btn-quiet" data-store-remove="${a.installed}">${esc(t('Uninstall'))}</button>`
             : `<button type="button" class="btn small btn-primary" data-store-install>${esc(t('Install'))}</button>`}</div>
         <span class="muted small no-i18n">${esc(a.description || '')}</span>
@@ -6498,22 +6837,26 @@ async function openApp(id) {
     folder: () => t('the files of the folder {a}', { a: s.folder }), search: () => t('a search in the folder {a}', { a: s.folder }),
     mcp: () => t('the tool {a} of the connector {b}', { a: s.tool, b: s.server }), calendar: () => t('your calendar, {a} days ahead', { a: s.days }),
     contacts: () => t('your contacts'), tasks: () => t('the tasks of this space') }[s.type] || (() => s.type))();
-  box.innerHTML = `<div class="row wrap app-bar"><a class="btn small btn-quiet" href="#apps">← Apps</a>
-      <h3 class="no-i18n">${esc(app.icon || '🧩')} ${esc(app.name)}</h3><span class="grow"></span>
-      <button type="button" class="btn small btn-quiet" id="app-share">Share</button>
-      <button type="button" class="btn small btn-quiet" id="app-to-store">Submit to the store</button>
-      <button type="button" class="btn small btn-quiet" id="app-edit">Change in the chat</button>
-      <button type="button" class="btn small btn-quiet danger" id="app-del">Delete</button></div>
-    <div class="card app-review" id="app-share-box" hidden></div>
-    ${appNeeds(app, needs)}
-    ${pending ? `<div class="card app-review"><p><b>This app waits for your approval.</b> It gets no data until you approve it. It reads:</p>
-      <ul>${(app.sources || []).map(s => `<li class="no-i18n"><code>${esc(s.name)}</code> — ${esc(src(s))}</li>`).join('') || `<li>${esc(t('no data source'))}</li>`}</ul>
-      <details><summary>Show the code</summary><pre class="no-i18n">${esc(app.html)}</pre><pre class="no-i18n">${esc(app.script)}</pre></details>
-      <p><button type="button" class="btn" id="app-approve">Approve</button></p></div>` : ''}
-    ${pending ? '' : `<iframe class="app-frame" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" title="${esc(app.name)}" src="api/apps/${id}/frame?space=${sp}"></iframe>`}`;
+  // D13: the top bar (back, the app's tile, name and space, its actions with icons), then the app fills the rest
+  const bar = `<div class="app-bar"><a class="btn btn-quiet btn-icon app-back" href="#apps" aria-label="${esc(t('Back to the apps'))}" title="${esc(t('Back to the apps'))}">${icon('arrow-left')}</a>
+      ${appTile(app, pending)}<div class="app-title"><h3 class="app-name">${esc(app.name)}</h3><span class="app-sub no-i18n">${appSpace(app.space)}</span></div><span class="grow"></span>
+      <button type="button" class="btn btn-quiet" id="app-edit" aria-label="${esc(t('Change in the chat'))}">${icon('message-square')}<span>${esc(t('Change in the chat'))}</span></button>
+      <button type="button" class="btn btn-quiet" id="app-share" aria-label="${esc(t('Share'))}">${icon('link')}<span>${esc(t('Share'))}</span></button>
+      <button type="button" class="btn btn-quiet" id="app-to-store" aria-label="${esc(t('Submit to the store'))}">${icon('upload')}<span>${esc(t('Submit to the store'))}</span></button>
+      <button type="button" class="btn btn-quiet danger" id="app-del" aria-label="${esc(t('Delete'))}">${icon('trash')}<span>${esc(t('Delete'))}</span></button></div>`;
+  // and an app waiting for approval is the socle's approval card: its status, what it will read (with icons), the code, Approve
+  const approval = pending ? `<section class="card app-review app-approval"><div class="approval-head"><span class="status status-waiting">${icon('hand')}${esc(t('Waiting for approval'))}</span></div>
+      <h3 class="approval-title">${esc(t('This app waits for your approval.'))}</h3><p class="approval-text">${esc(t('It gets no data until you approve it. It reads:'))}</p>
+      <ul class="approval-doc">${(app.sources || []).map(s => `<li class="no-i18n">${icon(SRC_ICONS[s.type] || SRC_ICONS.other)}<span><code>${esc(s.name)}</code> — ${esc(src(s))}</span></li>`).join('')
+        || `<li>${icon(SRC_ICONS.other)}<span>${esc(t('no data source'))}</span></li>`}</ul>
+      <details><summary>${esc(t('Show the code'))}</summary><pre class="no-i18n">${esc(app.html)}</pre><pre class="no-i18n">${esc(app.script)}</pre></details>
+      <div class="approval-foot"><button type="button" class="btn btn-primary" id="app-approve">${icon('check')}<span>${esc(t('Approve'))}</span></button></div></section>` : '';
+  box.innerHTML = `${bar}<div class="card app-review" id="app-share-box" hidden></div>${appNeeds(app, needs)}${approval}`
+    + (pending ? '' : `<iframe class="app-frame" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" title="${esc(app.name)}" src="api/apps/${id}/frame?space=${sp}"></iframe>`);
   // an app waiting for approval does not run at all: its code is shown above, not executed (audit S17)
   appFrame = pending ? null : { id, el: box.querySelector('iframe') };
-  appFrame.el.onload = () => appFrame?.el.contentWindow?.postMessage({ talixio: 1, theme: document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light' }, '*');
+  // D13: an app waiting for approval has no frame; without this test the handlers below were never set, and Approve did nothing
+  if (appFrame) appFrame.el.onload = () => appFrame?.el.contentWindow?.postMessage({ talixio: 1, theme: document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light' }, '*');
   $('#app-edit').onclick = () => { location.hash = '#chat'; $('#input').value = t('Change the app “{a}” (#{b}): ', { a: app.name, b: id }); $('#input').focus(); };
   $('#app-del').onclick = async () => {
     if (!confirm(t('Delete the app “{a}”?', { a: app.name }))) return;
@@ -6747,6 +7090,8 @@ async function plVerdict(el) {
 // Three columns, a card per session with its own last message and real age; click for the thread, a reply, allow/deny. ----
 const AB = { rev: -1, sel: null, sessions: [], jobs: [], machines: [], wired: false, threadRev: -1 };
 const AB_COLS = [['need', 'Needs you'], ['working', 'Working'], ['quiet', 'Quiet']];
+// the columns' icons (D10): what waits for you, what runs, what is calm
+const AB_COL_ICONS = { need: 'hand', working: 'loader-circle', quiet: 'circle-dashed' };
 const abTitle = s => s.project || s.agent;
 function abWire() {
   if (AB.wired) return; AB.wired = true;
@@ -7129,7 +7474,7 @@ function abRender() {
     const list = AB.sessions.filter(s => colOf(s) === k), jobs = AB.jobs.filter(j => (j.state === 'failed' ? 'need' : 'working') === k);
     const n = list.length + jobs.length;
     const none = k === 'need' ? t('Nothing waiting for you.') : t('Nothing here.');
-    return `<section class="ab-col" data-col="${k}"><h4>${esc(t(label))} <span class="ab-n">${n || ''}</span></h4>${jobs.map(abJobCard).join('') + list.map(s => abCard(s, k)).join('') || `<p class="muted small ab-none">${esc(none)}</p>`}</section>`;
+    return `<section class="ab-col" data-col="${k}"><h4>${icon(AB_COL_ICONS[k])}${esc(t(label))} <span class="ab-n">${n || ''}</span></h4>${jobs.map(abJobCard).join('') + list.map(s => abCard(s, k)).join('') || `<p class="muted small ab-none">${esc(none)}</p>`}</section>`;
   }).join('');
 }
 function abOpenJob(id) {
@@ -7591,22 +7936,12 @@ function renderAccount() {
   const nm = $('#account-name'); if (nm) nm.textContent = name;
   const btn = $('#account-btn'); if (btn) btn.title = t('Account and settings');
 }
-const accountIcon = {
-  settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8M4.6 9a1.7 1.7 0 0 0-.3-1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
-  usage: '<svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>',
-  privacy: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg>',
-  memory: '<svg viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M9 11h6M9 15h6"/></svg>',
-  lang: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
-  theme: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>',
-  install: '<svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg>',
-  help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7M12 17h.01"/></svg>',
-  logout: '<svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>',
-  back: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
-  check: '<svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>',
-};
-function accountRow(icon, label, { hint = '', value = '', cls = '', attrs = '' } = {}) {
+// the account menu's icons: the sidebar's own for the pages it opens (NAV_ICONS)
+const accountIcon = { settings: 'settings', usage: 'chart-column', privacy: 'shield', memory: 'brain', lang: 'languages', theme: 'sun', install: 'download', help: 'circle-help', logout: 'log-out',
+  back: 'chevron-left', check: 'check' };
+function accountRow(name, label, { hint = '', value = '', cls = '', attrs = '' } = {}) {
   return `<button class="space-item${cls ? ' ' + cls : ''}" role="menuitem" type="button"${attrs}>`
-    + `<span class="ai-ic" aria-hidden="true">${accountIcon[icon] || ''}</span>`
+    + `<span class="ai-ic" aria-hidden="true">${accountIcon[name] ? icon(accountIcon[name]) : ''}</span>`
     + `<span class="ai-label">${esc(t(label))}</span>`
     + (value ? `<span class="ai-value no-i18n">${esc(value)}</span>` : '')
     + (hint ? `<span class="ai-hint no-i18n">${esc(hint)}</span>` : '')
@@ -7644,7 +7979,7 @@ function openAccountMenu() {
 function openLangMenu() {
   const menu = $('#account-menu'), cur = langPref();
   const opt = (v, label) => `<button class="space-item" role="menuitemradio" type="button" aria-checked="${cur === v}" data-lang="${v}">`
-    + `<span class="ai-ic" aria-hidden="true">${cur === v ? accountIcon.check : ''}</span>`
+    + `<span class="ai-ic" aria-hidden="true">${cur === v ? icon(accountIcon.check) : ''}</span>`
     + `<span class="ai-label no-i18n">${esc(t(label))}</span></button>`;
   menu.innerHTML = accountRow('back', 'Language', { cls: 'ai-head', attrs: ' data-back="1"' })
     + '<hr>' + opt('', LANG_LABEL['']) + opt('fr', LANG_LABEL.fr) + opt('en', LANG_LABEL.en);
@@ -7695,13 +8030,617 @@ function applyRail(collapsed) {
   t.title = label; t.setAttribute('aria-label', label); t.setAttribute('aria-expanded', String(!collapsed));
   // names stay reachable as tooltips and for screen readers
   document.querySelectorAll('.rail a, #logout').forEach(a => { const n = a.querySelector('span')?.textContent || ''; if (collapsed) a.title = n; else a.removeAttribute('title'); a.setAttribute('aria-label', n); });
+  document.querySelectorAll('.side-actions > button[data-name]').forEach(b => { if (collapsed) b.dataset.tooltip = b.dataset.name; else delete b.dataset.tooltip; }); // D4
 }
 $('#rail-toggle').onclick = () => {
   const c = !$('#shell').classList.contains('collapsed');
   try { localStorage.setItem(LSK + 'talixio.rail', c ? 'icons' : 'full'); } catch {}
   applyRail(c);
 };
-applyRail(railCollapsed());
+// 1.75.0 (redesign D3): the shell (docs/design/redesign/maquettes/socle). The same rail, its ids and links kept: a Lucide
+// icon before each entry (app.html has no drawing of its own since 1.88.0), the
+// entries in labelled groups, Automations, Memory, Privacy, Usage and Settings as entries of their own (More is the phone's
+// fifth tab only), and Pilotage in More on a phone. Icons only from 761 to 1279 px, whatever the toggle says.
+const NAV_ICONS = { inbox: 'inbox', chat: 'message-square', board: 'square-check-big', library: 'folder', apps: 'layers', notifications: 'bell', mail: 'mail', people: 'users',
+  pilotage: 'gauge', tasks: 'workflow', jobs: 'activity', activity: 'chart-column', memory: 'brain', privacy: 'shield', settings: 'settings' };
+function shellNext() {
+  const rail = $('.rail'), more = rail.querySelector('.more-wrap');
+  const entry = v => rail.querySelector(`:scope > a[data-view=${v}]`);
+  const make = (v, label) => Object.assign(document.createElement('a'), { href: '#' + v, innerHTML: `<span>${esc(t(label))}</span>` });
+  const group = (label, views) => {
+    const g = document.createElement('div'); g.className = 'nav-group';
+    if (label) g.innerHTML = `<span class="nav-label">${esc(t(label))}</span>`; else g.classList.add('primary');
+    for (const [v, made] of views) { const a = entry(v) || made; a.dataset.view = v; g.append(a); }
+    return g;
+  };
+  const nav = document.createElement('div'); nav.className = 'nav';
+  nav.append(group('', [['notifications']]),
+    group('Work', [['chat'], ['board'], ['library'], ['people'], ['mail']]),
+    group('Automate', [['tasks', make('tasks', 'Automations')], ['pilotage'], ['apps']]),
+    group('Assistant', [['memory', make('memory', 'Memory')], ['privacy', make('privacy', 'Privacy')], ['activity', make('activity', 'Usage')], ['settings', make('settings', 'Settings')]]));
+  rail.insertBefore(nav, more);
+  for (const a of nav.querySelectorAll('a[data-view]')) a.insertAdjacentHTML('afterbegin', icon(NAV_ICONS[a.dataset.view]));
+  $('#more-btn').insertAdjacentHTML('afterbegin', icon('layout-grid'));
+  const pil = Object.assign(make('pilotage', 'Pilotage'), { className: 'only-mobile' }); pil.dataset.view = 'pilotage'; pil.textContent = t('Pilotage');
+  $('#more-sheet a[data-view=activity]').after(pil);
+  const narrow = matchMedia('(max-width:1279px)'), fit = () => applyRail(narrow.matches || railCollapsed());
+  narrow.addEventListener?.('change', fit);
+  fit();
+}
+// ---- palette and New (D4) ----
+// Redesign D4 (ux-architecture.md §3.4, socle « side-actions »): « + New » and « Search ⌘K » at the top of
+// the sidebar (in More on a phone), the ⌘K / Ctrl+K palette (TalixioUI.command, ui.js) and the New menu. Both only navigate
+// and do what the views' own buttons do (the board's « + New task », Files' « New note » — an empty note in /Notes, opened
+// in the editor — and upload, People's « New contact », the space editor): nothing is sent or removed from here.
+const PALETTE_VIEWS = [['chat', 'Chat', 'conversation message'], ['inbox', 'To handle', 'inbox approvals agents questions waiting'], ['notifications', 'Notifications', 'inbox to handle'], ['board', 'Tasks', 'board kanban todo'],
+  ['library', 'Files', 'library documents'], ['people', 'People', 'contacts'], ['mail', 'Mail', 'email inbox'], ['tasks', 'Automations', 'routines schedules reminders'],
+  ['jobs', 'Background work', 'background jobs missions'], ['pilotage', 'Pilotage', 'director roles'], ['apps', 'Apps', 'applications'], ['memory', 'Memory', 'remember'],
+  ['privacy', 'Privacy', 'confidentiality masking'], ['activity', 'Usage', 'activity costs budget'], ['settings', 'Settings', 'preferences configuration']];
+/** Goes to a view (unless it is the one shown), then resolves once the router has run. */
+const paletteGo = v => new Promise(r => {
+  if ((location.hash.slice(1).split('/')[0] || 'chat') === v) return r();
+  addEventListener('hashchange', () => setTimeout(r), { once: true });
+  location.hash = '#' + v;
+});
+/** The create actions, the same in the New menu and in the palette. */
+const NEW_ACTIONS = () => [
+  { id: 'new:message', label: t('New message'), icon: 'message-square-plus', keywords: 'New message chat write', run: () => paletteGo('chat').then(() => $('#input').focus()) },
+  { id: 'new:task', label: t('New task'), icon: 'square-check-big', keywords: 'New task todo card', run: () => paletteGo('board').then(() => $('#board-new').click()) },
+  { id: 'new:note', label: t('New note'), icon: 'file-text', keywords: 'New note file document', run: () => paletteGo('library').then(() => newNote()) },
+  { id: 'new:upload', label: t('Upload files'), icon: 'upload', keywords: 'Upload files import', run: () => paletteGo('library').then(() => $('#lib-upload-input').click()) },
+  { id: 'new:contact', label: t('New contact'), icon: 'user-plus', keywords: 'New contact person people', run: () => paletteGo('people').then(() => $('#people-new').click()) },
+  { id: 'new:space', label: t('New space'), icon: 'layers', keywords: 'New space project', run: () => openSpaceEditor(null) },
+];
+let paletteUi = null;
+const palette = () => paletteUi || (paletteUi = window.TalixioUI?.command({
+  id: 'palette', label: t('Search everywhere'), placeholder: t('Search or jump to…'), empty: t('No results'), close: t('Close'),
+  groups: () => [
+    { label: t('Go to'), items: PALETTE_VIEWS.map(([v, label, kw]) => ({ id: 'go:' + v, label: t(label), icon: icon(NAV_ICONS[v] || 'arrow-right'), keywords: `${label} ${v} ${kw}`, run: () => paletteGo(v) })) },
+    { label: t('Create'), items: NEW_ACTIONS().map(a => ({ ...a, icon: icon(a.icon) })) },
+    { label: t('Conversations'), limit: 5, items: (state.spaces || []).filter(sp => !sp.archived && sp.slug).map(sp => ({ id: 'space:' + sp.slug, label: sp.id ? sp.name : (state.status?.name || sp.name),
+      raw: true, icon: icon('message-square'), keywords: 'chat conversation space', run: () => { location.hash = '#chat/' + sp.slug; } })) },
+    { label: t('Settings'), limit: 4, items: SET_SECTIONS.map(([id, title]) => ({ id: 'settings:' + id, label: t(title), hint: t('Settings'), icon: icon('settings'), keywords: `${title} ${id} settings`, run: () => { location.hash = '#settings/' + id; } })) },
+  ],
+}));
+function paletteNext() {
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), keys = mac ? '⌘K' : 'Ctrl K';
+  const box = document.createElement('div'); box.className = 'side-actions';
+  box.innerHTML = `<button id="new-btn" class="btn btn-primary new-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="new-menu">${icon('plus')}<span class="label"></span></button>`
+    + `<div id="new-menu" class="menu new-menu" role="menu" hidden></div>`
+    + `<button id="search-trigger" class="search-trigger" type="button" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K">${icon('search')}<span class="label"></span><span class="kbd no-i18n" aria-hidden="true"></span></button>`;
+  const nb = box.querySelector('#new-btn'), menu = box.querySelector('#new-menu'), st = box.querySelector('#search-trigger');
+  nb.querySelector('.label').textContent = t('New'); nb.setAttribute('aria-label', t('New')); nb.dataset.name = t('New');
+  menu.setAttribute('aria-label', t('New'));
+  st.querySelector('.label').textContent = t('Search'); st.querySelector('.kbd').textContent = keys;
+  st.setAttribute('aria-label', t('Search everywhere ({k})', { k: keys })); st.dataset.name = st.getAttribute('aria-label');
+  $('.rail .rail-space-head').after(box);
+  // the New menu: the create actions
+  for (const a of NEW_ACTIONS()) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'menu-item', innerHTML: icon(a.icon) + '<span></span>' });
+    b.setAttribute('role', 'menuitem'); b.dataset.id = a.id; b.lastChild.textContent = a.label;
+    b.onclick = () => { closeNew(false); a.run(); };
+    menu.append(b);
+  }
+  let from = null;
+  const closeNew = (back = true) => {
+    if (menu.hidden) return;
+    menu.hidden = true; nb.setAttribute('aria-expanded', 'false');
+    if (back && from?.isConnected && from.getClientRects().length) from.focus();
+    from = null;
+  };
+  const openNew = opener => { from = opener; menu.hidden = false; nb.setAttribute('aria-expanded', 'true'); menu.querySelector('[role=menuitem]').focus(); };
+  nb.onclick = e => { e.stopPropagation(); if (menu.hidden) openNew(nb); else closeNew(); };
+  st.onclick = () => palette()?.open(st);
+  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest?.('#new-menu, #new-btn, #more-new')) closeNew(false); });
+  menu.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeNew(); } });
+  menu.addEventListener('focusout', e => { if (e.relatedTarget && !menu.contains(e.relatedTarget)) closeNew(false); });
+  // on a phone the sidebar is the bottom bar: Search and New are the first entries of More
+  const more = $('#more-sheet');
+  const item = (id, ic, label) => { const b = Object.assign(document.createElement('button'), { id, type: 'button', className: 'menu-item more-item only-mobile', innerHTML: icon(ic) + '<span></span>' }); b.lastChild.textContent = label; return b; };
+  const ms = item('more-search', 'search', t('Search')), mn = item('more-new', 'plus', t('New'));
+  more.prepend(ms, mn);
+  ms.onclick = e => { e.stopPropagation(); closeMore(); palette()?.open($('#more-btn')); };
+  mn.onclick = e => { e.stopPropagation(); closeMore(); openNew($('#more-btn')); };
+  // ⌘K / Ctrl+K anywhere opens or closes the palette (not over another dialog)
+  document.addEventListener('keydown', e => {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || (e.key || '').toLowerCase() !== 'k' || e.isComposing) return;
+    if (document.querySelector('dialog[open]:not(#palette)')) return;
+    const p = palette(); if (!p) return;
+    e.preventDefault(); closeNew(false); closeMore();
+    p.toggle(document.activeElement);
+  });
+  applyRail($('#shell').classList.contains('collapsed')); // the two buttons' names as tooltips on the icon rail
+}
+// ---- end of palette and New (D4) ----
+// ---- cleanup (C2) ----
+/** C2: the shell's and the task editor's pictures come from the sprite, like every other icon; app.html draws none. */
+function markupIcons() {
+  $('#assistant-btn').insertAdjacentHTML('beforeend', icon('chevron-down'));
+  $('#rail-toggle').insertAdjacentHTML('beforeend', icon('panel-left-close')); // turned round when the sidebar is folded (app.css)
+  $('#rail-space-btn .rail-space-name').insertAdjacentHTML('afterend', icon('chevron-down', 'chev'));
+  $('#account-btn .account-who').insertAdjacentHTML('afterend', icon('chevron-up', 'chev'));
+  $('#logout').insertAdjacentHTML('afterbegin', icon('log-out'));
+  $('#cd-close').insertAdjacentHTML('beforeend', icon('x'));
+}
+markupIcons();
+// ---- end of cleanup (C2) ----
+shellNext();
+paletteNext();
+/** D5 (docs/design/redesign/maquettes/socle/discussion.html): the chat's bar and composer take Lucide icons (app.html has
+ * none of its own since 1.88.0). Send's icon is sendMode()'s. */
+const CHAT_ICONS = { 'capture-btn': 'plus', 'chat-search-btn': 'search', attach: 'paperclip', mic: 'audio-lines' };
+function chatNext() {
+  for (const [id, name] of Object.entries(CHAT_ICONS)) { const b = document.getElementById(id); b.querySelector('svg')?.remove(); b.insertAdjacentHTML('afterbegin', icon(name)); }
+  const d = $('#composer .dictate-btn'); d.textContent = ''; d.insertAdjacentHTML('afterbegin', icon('mic'));
+  $('#privacy-badge').insertAdjacentHTML('afterbegin', BADGE_SVG); // C2: app.html has no drawing of its own here either
+  $('#space-btn .space-text').insertAdjacentHTML('afterend', icon('chevron-down', 'chev'));
+  sendMode(state.sending);
+}
+chatNext();
+
+/** Files (D8): the library toolbar and the reader take the sprite icons; ids, labels and handlers stay. */
+function libNext() {
+  const swap = (sel, name) => document.querySelectorAll(sel).forEach(b => { const old = b.querySelector(':scope > svg'); if (old) old.outerHTML = icon(name); else b.insertAdjacentHTML('afterbegin', icon(name)); });
+  for (const [sel, name] of [['#lib-tree-btn', 'panel-left'], ['#lib-back', 'chevron-left'], ['#lib-up', 'chevron-up'], ['#lib-search-toggle', 'search'],
+    ['#lib-search .lib-search-go', 'search'], ['.lib-views [data-view=details]', 'list'], ['.lib-views [data-view=list]', 'menu'], ['.lib-views [data-view=tiles]', 'layout-grid'],
+    ['#lib-prev-btn', 'panel-right'], ['#lib-view-btn', 'sliders-horizontal'], ['#lib-folder-menu', 'ellipsis-vertical'], ['#viewer-close', 'x'],
+    ['#viewer-ask', 'message-square'], ['#viewer-download', 'download'], ['#viewer-share', 'link']]) swap(sel, name);
+  for (const sel of ['#lib-add', '#lib-sel-clear']) { // a text glyph (＋, ✕) becomes the icon; the label span stays
+    const b = $(sel), glyph = [...b.childNodes].find(n => n.nodeType === 3 && /[＋✕]/.test(n.data));
+    if (glyph) glyph.replaceWith(document.createRange().createContextualFragment(icon(sel === '#lib-add' ? 'plus' : 'x')));
+  }
+}
+libNext();
+peopleNext(); mailNext(); // D12: People and Mail as a list and a detail
+
+/** Sign-in (D13): the « T. » mark of the sprite in place of the old drawn one. */
+function loginNext() { $('#login .mark').innerHTML = '<svg class="logo" aria-hidden="true"><use href="#logo-mark"/></svg>'; }
+loginNext();
+appsNext();
+// ---- the Assistant space (D9) ----
+// Redesign D9 (docs/design/redesign/maquettes/pages/assistant, ux-architecture.md §3.2-3.3): Settings,
+// Memory, Privacy and Usage share one sub-navigation of two levels, the four pages then the current page's sections. The
+// routes, views, ids and loaders stay: the sections only change page in the navigation. Library and memory (« Search and
+// documents ») and Learning show under Memory, Security (« Sign-in and permissions ») under Privacy and the budget's limits
+// under Usage, each still opening its own Settings section. Privacy and Usage keep their sections one under the other, the
+// navigation scrolling to them. Settings › Essentials › Appearance gains the technical details.
+const ASST = [
+  { id: 'settings', title: 'Settings', items: [['essentials', 'Essentials', 'star'], ['model', 'Model', 'bot'], ['channels', 'Channels', 'bell'], ['accounts', 'Connected accounts', 'plug'],
+    ['assistants', 'Other assistants', 'users'], ['system', 'System', 'monitor']].map(([id, title, ic]) => ({ id, title, icon: ic, view: 'settings', sec: id, href: '#settings/' + id })) },
+  { id: 'memory', title: 'Memory', items: [...[['mind', 'Character and values', 'sparkles'], ['skills', 'Skills', 'list-checks'], ['scripts', 'Scripts', 'command'],
+    ['digest', 'Conversation digest', 'list'], ['files', 'Memory files', 'file-text']].map(([id, title, ic]) => ({ id, title, icon: ic, view: 'memory', sec: id, href: '#memory/' + id })),
+    { id: 'library', title: 'Search and documents', icon: 'search', view: 'settings', sec: 'library', href: '#settings/library' },
+    { id: 'learning', title: 'Learning', icon: 'book-open', view: 'settings', sec: 'learning', href: '#settings/learning' }] },
+  { id: 'privacy', title: 'Privacy', items: [['level', 'Level', 'gauge'], ['spaces', 'Spaces', 'layers'], ['masked', 'Masked data', 'eye-off'], ['flows', 'Where your data goes', 'globe'],
+    ['security', 'Security', 'shield-check']].map(([id, title, ic]) => ({ id, title, icon: ic, view: 'privacy', sec: id, href: '#privacy/' + id }))
+    .concat({ id: 'signin', title: 'Sign-in and permissions', icon: 'key-round', view: 'settings', sec: 'security', href: '#settings/security' },
+      { id: 'journal', title: 'Journal', icon: 'history', view: 'privacy', sec: 'journal', href: '#privacy/journal' }) },
+  { id: 'activity', title: 'Usage', items: [['spending', 'Spending', 'chart-column'], ['usage', 'Usage', 'activity'], ['problems', 'Model problems', 'triangle-alert'],
+    ['tools', 'Tool calls', 'list']].map(([id, title, ic]) => ({ id, title, icon: ic, view: 'activity', sec: id, href: '#activity/' + id }))
+    .concat({ id: 'budget', title: 'Budget limits', icon: 'sliders-horizontal', view: 'settings', sec: 'model', href: '#settings/budget' }) },
+];
+const ASST_NAV = { settings: '#set-nav', memory: '#mem-nav', privacy: '#pv-nav', activity: '#act-nav' };
+state.asst = { sec: {}, info: { privacy: {}, activity: {} } };
+const asstItems = () => ASST.flatMap(p => p.items.map(e => ({ ...e, page: p.id })));
+/** The view shown (one of the four, or null), its page in the navigation and its current entry. */
+function asstWhere() {
+  const v = Object.keys(ASST_NAV).find(x => !$('#view-' + x).hidden); if (!v) return null;
+  const sec = v === 'settings' ? state.setSection : v === 'memory' ? state.memSection : state.asst.sec[v] || ASST.find(p => p.id === v).items[0].sec;
+  const e = asstItems().find(x => x.view === v && x.sec === sec && x.id !== 'budget');
+  return { v, page: e ? e.page : v, id: e ? e.id : null, title: e ? e.title : '' };
+}
+/** An entry's word on its state, [dot class, text], from what the pages already know. */
+function asstNote(e) {
+  if (e.view === 'settings' && e.id !== 'budget') return setNotes()[e.sec] || null;
+  if (e.view === 'memory') return memNotes()[e.sec] || null;
+  const p = state.asst.info.privacy, a = state.asst.info.activity, pts = n => ['w', t('{n} points to review', { n })];
+  return ({
+    level: p.level ? ['', t(p.level)] : null, flows: p.issues ? pts(p.issues) : null, security: p.security ? pts(p.security) : null,
+    journal: p.today ? ['', t(p.today === 1 ? '1 request' : '{n} requests', { n: p.today })] : null,
+    spending: a.month ? ['', a.month] : null, problems: a.incidents ? pts(a.incidents) : null,
+  })[e.id] || null;
+}
+/** Draws the sub-navigation of the view shown: the four pages, the current one open on its sections. */
+function asstNav() {
+  const w = asstWhere(); if (!w) return;
+  const nav = $(ASST_NAV[w.v]); if (!nav) return;
+  nav.innerHTML = ASST.map(p => {
+    const cur = p.id === w.page;
+    return `<a class="an-page${cur ? ' on' : ''}" href="#${p.id}" data-page="${p.id}"${cur ? ' aria-current="true"' : ''}>${icon(NAV_ICONS[p.id])}<span>${esc(t(p.title))}</span>${icon(cur ? 'chevron-down' : 'chevron-right', 'an-chev')}</a>`
+      + (!cur ? '' : `<div class="an-secs">${p.items.filter(e => e.id !== 'scripts' || !state.memInfo.scriptsOff).map(e => {
+        const on = e.id === w.id, n = asstNote(e);
+        return `<a class="an-sec${on ? ' on' : ''}" href="${e.href}" data-a="${e.id}" ${e.view === w.v ? `data-sec="${e.sec}"` : `data-go="${e.id}"`}${on ? ' aria-current="page"' : ''}>${icon(e.icon)}<span class="sn-t">${esc(t(e.title))}${n?.[1] ? `<small class="no-i18n">${esc(n[1])}</small>` : ''}</span>${n?.[0] ? `<i class="dot ${n[0]}" title="${esc(n[1] || '')}"></i>` : ''}</a>`;
+      }).join('')}</div>`);
+  }).join('');
+  nav.querySelectorAll('a').forEach(a => a.onclick = ev => {
+    ev.preventDefault();
+    asstGo(a.dataset.page ? ASST.find(p => p.id === a.dataset.page).items[0] : asstItems().find(x => x.id === a.dataset.a));
+  });
+  const crumb = document.querySelector(`#view-${w.v} .asst-crumb`); if (crumb) crumb.textContent = w.title ? t(w.title) : '';
+  const head = document.querySelector(`#view-${w.v} .asst-page`); if (head) head.textContent = t(ASST.find(p => p.id === w.page).title);
+  document.querySelectorAll('.rail a[data-view]').forEach(a => a.classList.toggle('active', a.dataset.view === w.page)); // Learning lights Memory
+  asstChip(nav);
+}
+/** The bar's chips (below 1440 px): the current one brought into view sideways, the page itself not scrolled. */
+function asstChip(nav) {
+  const row = nav.querySelector('.an-secs'), on = row?.querySelector('.an-sec.on');
+  if (row && on && row.scrollWidth > row.clientWidth) row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - on.offsetWidth) / 2;
+}
+/** Opens an entry: its section when it is on the view shown, else its own route. */
+function asstGo(e) {
+  const v = asstWhere()?.v;
+  if (e.id === 'budget') state.mb.tab = 'budget'; // the Model section opens on its Budget tab
+  if (e.view !== v) { location.hash = e.href; return; }
+  if (v === 'settings') { showSection(e.sec); if (e.id === 'budget') mbApplyTab(); }
+  else if (v === 'memory') showMemSection(e.sec);
+  else asstScroll(v, e.sec, true);
+}
+/** Privacy and Usage: the section's top at the top of the page, and the navigation says which one it is. */
+function asstScroll(v, sec, move) {
+  state.asst.sec[v] = sec;
+  state.asst.pin = move ? sec : null; // a section asked for stays the current one while the page cannot scroll further
+  if (move) document.getElementById(`asec-${v}-${sec}`)?.scrollIntoView({ block: 'start' });
+  if (location.hash.split('/')[0] === '#' + v && location.hash !== `#${v}/${sec}`) history.replaceState(null, '', `#${v}/${sec}`);
+  document.querySelectorAll(`${ASST_NAV[v]} .an-sec[data-sec]`).forEach(a => { const on = a.dataset.sec === sec; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  asstChip($(ASST_NAV[v]));
+  const crumb = document.querySelector(`#view-${v} .asst-crumb`), e = asstItems().find(x => x.view === v && x.sec === sec);
+  if (crumb && e) crumb.textContent = t(e.title);
+}
+/** After Privacy or Usage loaded: their words in the navigation, and the section the address names. */
+function asstLoaded(v, info) {
+  state.asst.info[v] = info;
+  const want = location.hash.split('/')[1], ids = ASST.find(p => p.id === v).items.filter(e => e.view === v).map(e => e.sec);
+  state.asst.sec[v] = ids.includes(want) ? want : ids[0];
+  asstNav();
+  if (ids.includes(want)) asstScroll(v, want, true);
+}
+/** Privacy and Usage: their blocks become sections (a wrapper per section, the elements moved, never copied), beside the navigation. */
+function asstWrap(v, starts) {
+  const view = $('#view-' + v), head = view.querySelector('.page-head');
+  const layout = document.createElement('div'); layout.className = 'set-layout asst-layout';
+  layout.innerHTML = `<nav id="${ASST_NAV[v].slice(1)}" class="set-nav asst-nav" aria-label="${esc(t('Assistant'))}"></nav><div class="set-main"></div>`;
+  const main = layout.querySelector('.set-main');
+  let sec = null;
+  for (const el of [...view.children].filter(x => x !== head)) {
+    const s = starts.find(x => x[1] === el);
+    if (s) {
+      sec = document.createElement('section'); sec.className = 'asst-sec'; sec.id = `asec-${v}-${s[0]}`; sec.dataset.asec = s[0];
+      if (s[2]) sec.insertAdjacentHTML('afterbegin', `<h3>${esc(t(s[2]))}</h3>`);
+      main.append(sec);
+    }
+    (sec || main).append(el);
+  }
+  view.append(layout);
+  let raf = 0;
+  view.addEventListener('scroll', () => { // the section at the top of the page is the current one
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      if (state.asst.pin && view.scrollTop + view.clientHeight >= view.scrollHeight - 2) return; // the end of the page: the last sections cannot reach the top
+      const top = view.getBoundingClientRect().top + head.offsetHeight + 24, secs = [...view.querySelectorAll('.asst-sec')];
+      const cur = secs.filter(s => s.getBoundingClientRect().top <= top).pop() || secs[0];
+      if (cur && cur.dataset.asec !== state.asst.sec[v]) asstScroll(v, cur.dataset.asec, false);
+    });
+  }, { passive: true });
+}
+function asstNext() {
+  // the page head: the page's name, then the section's (a breadcrumb)
+  for (const v of Object.keys(ASST_NAV)) {
+    document.querySelector(`#view-${v} .page-head h2`).insertAdjacentHTML('afterend',
+      `<p class="asst-path"><span class="asst-page">${esc(t(ASST.find(p => p.id === v).title))}</span>${icon('chevron-right', 'i-sm')}<span class="asst-crumb"></span></p>`);
+  }
+  for (const id of ['#set-nav', '#mem-nav']) $(id).classList.add('asst-nav');
+  $('#view-settings .set-main').prepend($('#set-health'), $('#doctor')); // the band to review sits above the section
+  const h3 = v => [...$('#view-' + v).children].filter(x => x.tagName === 'H3');
+  const p = h3('privacy'), a = h3('activity');
+  asstWrap('privacy', [['level', $('#pv-level')], ['spaces', p[0]], ['masked', p[1]], ['flows', p[2]], ['security', p[3]], ['journal', p[4]]]);
+  // the periodic checks are Automations' (D11, ux-architecture §5 row 10): automationsNext() moves them out of Usage
+  asstWrap('activity', [['spending', $('#budget'), 'Spending'], ['usage', $('#usage'), 'Usage'], ['problems', a[0]], ['tools', a[1]]]);
+  $('#pv-security').insertAdjacentHTML('afterend', `<p class="asst-link"><a class="btn small" href="#settings/security">${icon('key-round')}<span>${esc(t('Sign-in and permissions'))}</span></a></p>`);
+  $('#budget').insertAdjacentHTML('afterend', `<p class="asst-link"><a class="btn small" href="#settings/budget" id="asst-budget">${icon('sliders-horizontal')}<span>${esc(t('Change the limits'))}</span></a></p>`);
+  $('#asst-budget').onclick = e => { e.preventDefault(); asstGo(asstItems().find(x => x.id === 'budget')); };
+  // Settings › Essentials › Appearance: the technical details, on this device
+  $('#appearance-card .fields').insertAdjacentHTML('beforeend', `<div class="asst-ui"><label class="check"><input id="ui-tech" type="checkbox"> <span>${esc(t('Show technical details'))}</span></label>
+    <p class="muted small">${esc(t('Model names, setting names and markers, for whoever runs the server.'))}</p></div>`);
+  let tech = false; try { tech = localStorage.getItem(LSK + 'talixio.tech') === '1'; } catch {}
+  document.documentElement.classList.toggle('show-tech', tech); $('#ui-tech').checked = tech;
+  $('#ui-tech').onchange = e => {
+    document.documentElement.classList.toggle('show-tech', e.target.checked);
+    try { if (e.target.checked) localStorage.setItem(LSK + 'talixio.tech', '1'); else localStorage.removeItem(LSK + 'talixio.tech'); } catch {}
+  };
+}
+asstNext();
+automationsNext();
+
+// ---- To handle (D6) ----
+// Redesign D6 (ux-architecture.md §3.2-3.5, §5 row 4; the socle's shell.html): one page (#inbox) lists what
+// waits for the user: approvals, agents' questions (the board's « Needs you »), mail to deal with (to answer, to do) and
+// unread notifications, with tabs by kind and one badge on its entry (the phone bar's third tab). Each row opens its source
+// (the chat, the session in Pilotage, the Mail view, the notification's link) and keeps the source's own actions, through
+// the routes those pages call: nothing new on the server. The Notifications and Mail
+// views stay, reachable here (the notifications' entry under this one, in More on a phone).
+const IX = { tab: 'all', items: [], mailN: 0, mailAt: 0, sig: '', loading: null };
+const IX_TABS = [['all', 'Everything'], ['approvals', 'Approvals'], ['agents', 'Agent questions'], ['mail', 'Mail'], ['notifs', 'Notifications']];
+const IX_KIND = { approvals: 'approval', agents: 'agent', mail: 'mail', notifs: 'notif' };
+const IX_MAIL = ['reply', 'action']; // the mail to deal with; the rest stays in the Mail view
+const inboxSig = () => [state.notifUnread || 0, state.pendingApprovals || 0, state.agentsNeed || 0].join(',');
+function inboxBadge() {
+  const b = $('#inbox-count'); if (!b) return;
+  const n = (state.notifUnread || 0) + (state.pendingApprovals || 0) + (state.agentsNeed || 0) + (IX.mailN || 0);
+  b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n;
+}
+/** The mail count for the badge, at most every five minutes (the sorting itself runs every fifteen). */
+function inboxMailCount() {
+  if (!state.status || Date.now() - IX.mailAt < 300000) return;
+  IX.mailAt = Date.now();
+  api('api/mail').then(d => { IX.mailN = d.mailbox && d.enabled ? (d.emails || []).filter(m => m.status !== 'done' && IX_MAIL.includes(m.label)).length : 0; inboxBadge(); }).catch(() => {});
+}
+/** Called after every badge update: the inbox's badge follows, and the page reloads when a count it shows changed. */
+function inboxChanged() {
+  inboxBadge(); inboxMailCount();
+  const v = $('#view-inbox');
+  if (v && !v.hidden && !IX.loading && inboxSig() !== IX.sig) loadInbox().catch(() => {});
+}
+async function loadInbox() {
+  IX.loading = (async () => {
+    const got = await Promise.allSettled([api('api/approvals'), api('api/agents'), api('api/mail'), api('api/notifications')]);
+    if (got.every(g => g.status === 'rejected')) throw got[0].reason;
+    const [ap, ag, ml, nt] = got.map(g => g.status === 'fulfilled' ? g.value : null), items = [];
+    if (ap) { state.pendingApprovals = ap.approvals.length; for (const x of ap.approvals) items.push({ kind: 'approval', id: String(x.id), ts: x.created, x }); }
+    if (ag) {
+      const need = (ag.sessions || []).filter(s => s.column === 'need');
+      for (const x of need) items.push({ kind: 'agent', id: x.id, ts: x.updated, x });
+      if (need.length !== state.agentsNeed) { state.agentsNeed = need.length; setFleetBadge(); }
+    }
+    if (ml) {
+      const list = ml.mailbox && ml.enabled ? (ml.emails || []).filter(m => m.status !== 'done' && IX_MAIL.includes(m.label)) : [];
+      IX.mailN = list.length; IX.mailAt = Date.now();
+      for (const x of list) items.push({ kind: 'mail', id: String(x.uid), ts: x.ts, x });
+    }
+    if (nt) { state.notifUnread = nt.unread; for (const x of nt.notifications.filter(n => !n.read_at)) items.push({ kind: 'notif', id: String(x.id), ts: x.created, x }); }
+    const order = Object.values(IX_KIND);
+    IX.items = items.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || b.ts - a.ts);
+    setBadge();
+  })();
+  try { await IX.loading; } finally { IX.loading = null; IX.sig = inboxSig(); }
+  inboxRender();
+}
+function inboxRender() {
+  const counts = { all: IX.items.length };
+  for (const [k, kind] of Object.entries(IX_KIND)) counts[k] = IX.items.filter(i => i.kind === kind).length;
+  for (const b of document.querySelectorAll('#view-inbox [role=tab]')) {
+    const on = b.dataset.ix === IX.tab;
+    b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+    b.querySelector('.count').textContent = counts[b.dataset.ix] || '';
+  }
+  $('#inbox-panel').setAttribute('aria-labelledby', 'inbox-tab-' + IX.tab);
+  const shown = IX.tab === 'all' ? IX.items : IX.items.filter(i => i.kind === IX_KIND[IX.tab]);
+  const list = $('#inbox-list'); list.innerHTML = '';
+  for (const it of shown) list.append(inboxRow(it));
+  $('#inbox-empty').hidden = shown.length > 0;
+  $('#inbox-all-read').hidden = !(state.notifUnread > 0);
+}
+const ixStatus = (cls, ic, label) => `<span class="ix-status${cls ? ' ' + cls : ''}">${icon(ic)}${esc(label)}</span>`;
+const ixTime = ts => `<time datetime="${new Date(ts * 1000).toISOString()}">${esc(fmtTime(ts))}</time>`;
+function inboxRow(it) {
+  const { kind, x } = it, li = document.createElement('li');
+  li.className = 'ix-row'; li.dataset.kind = kind; li.dataset.id = it.id;
+  const row = (ic, href, title, sub, meta, acts) => `<span class="ix-ic" aria-hidden="true">${icon(ic)}</span>
+    <div class="ix-main"><a class="ix-title no-i18n" href="${esc(href)}">${esc(title)}</a>${sub ? `<div class="ix-sub">${sub}</div>` : ''}<div class="ix-meta">${meta}</div></div>
+    <div class="ix-acts">${acts}</div>`;
+  const btn = (a, label, cls = '', ic = '') => `<button class="btn small${cls ? ' ' + cls : ''}" type="button" data-a="${a}">${ic ? icon(ic) : ''}${esc(label)}</button>`;
+  if (kind === 'approval') { // the chat's card (loadApprovals), as a row: the same request, the same three answers
+    const site = ['fetch_url', 'browser_open'].includes(x.tool) ? siteOf(x.args_decoded?.url || '') : '';
+    const always = site ? t('Always allow {site}', { site }) : x.tool === 'web_search' ? t('Always allow web search')
+      : x.routine_title ? t('Always allow for the routine "{title}"', { title: x.routine_title }) : '';
+    const args = x.args_decoded && Object.keys(x.args_decoded).length && !['fetch_url', 'browser_open', 'web_search'].includes(x.tool)
+      ? `<details class="what-args"><summary>${esc(t('Show the details'))}</summary><pre class="no-i18n">${esc(JSON.stringify(x.args_decoded, null, 2))}</pre></details>` : '';
+    li.innerHTML = row('hand', '#chat', x.summary, args, ixStatus('waiting', 'hand', t('Waiting for approval')) + ixTime(x.created),
+      (always ? btn('always', always, 'btn-quiet') : '') + btn('reject', t('Reject')) + btn('approve', t('Approve'), 'btn-primary', 'check'));
+  } else if (kind === 'agent') { // a session of the board's « Needs you »: a permission is answered here, a question in its session
+    const perm = x.state === 'permission';
+    const sub = perm ? `<code class="no-i18n">${esc(String(x.question || '').slice(0, 400))}</code> ${abSafety(x)}` : `<span class="no-i18n">${esc(abTail(abPlain(x.last_message), 200))}</span>`;
+    const meta = ixStatus('waiting', perm ? 'hand' : 'bot', perm ? t('Asks for permission') : t('Waits for your answer'))
+      + (abMeta(x) ? `<span class="no-i18n">${esc(abMeta(x))}</span>` : '') + `<span>${esc(pilotAgo(x.updated))}</span>`;
+    li.innerHTML = row('bot', '#pilotage', abTitle(x), sub, meta, perm ? btn('open', t('Open'), 'btn-quiet') + btn('deny', t('Deny')) + btn('allow', t('Allow'), 'btn-primary', 'check')
+      : btn('open', t('Reply'), 'btn-primary', 'message-square'));
+  } else if (kind === 'mail') { // the Mail view's row (loadMail): the same answers
+    const sub = `<span class="no-i18n">${esc(x.sender)}</span> · <span class="no-i18n">${esc(x.summary || x.snippet.slice(0, 160))}</span>`;
+    const meta = ixStatus('', 'mail', t(MAIL_LABELS[x.label])) + (x.due ? ixStatus('waiting', 'clock', t('Due {d}', { d: x.due })) : '') + `<span>${esc(fmtDate(x.ts))}</span>`;
+    li.innerHTML = row('mail', '#mail', x.subject, sub, meta, (x.label === 'reply' ? btn('draft', t('Prepare a reply')) : '') + btn('task', t('→ Task')) + btn('done', t('Done'), 'btn-primary', 'check'));
+    li.querySelector('[data-a=task]').title = t('Make it a task on the board');
+  } else { // an unread notification: its link opens it (and marks it read, as in Notifications)
+    const sp = x.space ? state.spaces.find(s => s.id === x.space) : null;
+    const meta = (sp ? `<span class="ix-space no-i18n"><i style="background:${esc(sp.color || 'var(--muted-foreground)')}"></i>${esc(sp.name)}</span>` : '') + ixTime(x.created);
+    li.innerHTML = row('bell', x.url || '#notifications', x.title, `<span class="no-i18n">${esc(abTail(abPlain(x.body), 220))}</span>`, meta, btn('read', t('Mark as read')));
+  }
+  li.querySelector('a.ix-title').addEventListener('click', e => {
+    if (kind === 'agent') { e.preventDefault(); inboxOpenAgent(x.id); }
+    if (kind === 'notif') post('api/notifications/read', { id: x.id }).then(r => { state.notifUnread = r.unread; setBadge(); }).catch(() => {});
+  });
+  for (const b of li.querySelectorAll('.ix-acts [data-a]')) b.onclick = () => inboxAct(it, b.dataset.a, b);
+  return li;
+}
+function inboxOpenAgent(id) {
+  try { localStorage.setItem('pilotTab', 'agents'); } catch {}
+  paletteGo('pilotage').then(() => abOpen(id));
+}
+async function inboxAct(it, a, b) {
+  const { kind, x } = it, row = b.closest('.ix-row');
+  if (kind === 'agent' && a === 'open') { inboxOpenAgent(x.id); return; }
+  if (kind === 'mail' && a === 'task') { // as in the Mail view: the board's card editor, filled from the mail
+    openCard(null, { space: state.space, title: x.subject, due_date: x.due || '', links: [{ type: 'email', ref: x.uid, label: x.subject }],
+      body: `From ${x.sender} <${x.email}>, ${new Date(x.ts * 1000).toLocaleDateString(LOCALE)}${x.summary ? '\n\n' + x.summary : ''}` });
+    return;
+  }
+  if (kind === 'mail' && a === 'draft') { // as in the Mail view: the request, written in the chat of General
+    location.hash = '#chat'; if (state.space) await switchSpace(0);
+    $('#input').value = `Prepare a reply to the email from ${x.sender} "${x.subject}" (uid ${x.uid}) and save it as a draft. `; autosize(); $('#input').focus();
+    return;
+  }
+  row.querySelectorAll('.ix-acts button').forEach(y => y.disabled = true);
+  try {
+    if (kind === 'approval') {
+      const r = await post(`api/approvals/${x.id}/${a}`); appendMessages(r.messages); toast(t(a === 'reject' ? 'Rejected' : 'Approved'));
+      await loadApprovals(); // the chat's card goes too
+    } else if (kind === 'agent') {
+      const r = await post(`api/agents/s/${encodeURIComponent(x.id)}/${a}`, {});
+      toast(r.listening ? t('Sent to the session.') : t('Queued: if the terminal already shows its own prompt, answer there.'));
+      AB.rev = -1;
+    } else if (kind === 'mail') await post(`api/mail/${x.uid}/done`);
+    else { const r = await post('api/notifications/read', { id: x.id }); state.notifUnread = r.unread; }
+  } catch (e) { toast(e.message); }
+  await loadInbox().catch(e => toast(e.message));
+}
+function inboxNext() {
+  const sec = document.createElement('section');
+  sec.id = 'view-inbox'; sec.className = 'view page inbox-page'; sec.hidden = true; sec.setAttribute('aria-labelledby', 'inbox-title');
+  sec.innerHTML = `<header class="inbox-head"><h2 id="inbox-title"></h2><div class="tabs" role="tablist">${IX_TABS.map(([k, label]) =>
+      `<button class="tab" role="tab" type="button" id="inbox-tab-${k}" data-ix="${k}" aria-controls="inbox-panel" aria-selected="${k === 'all'}" tabindex="${k === 'all' ? 0 : -1}"><span>${esc(t(label))}</span><span class="count no-i18n"></span></button>`).join('')}</div></header>
+    <p class="inbox-intro">${esc(t('What waits for you, in every space: approvals, agents’ questions, mail to deal with and unread notifications. Each one opens where it comes from.'))}</p>
+    <div id="inbox-panel" role="tabpanel" aria-labelledby="inbox-tab-all"><ul id="inbox-list" class="inbox-list"></ul>
+      <div id="inbox-empty" class="empty" hidden><span class="tile">${icon('inbox')}</span><div class="empty-title">${esc(t('Nothing to handle'))}</div>
+        <p class="empty-text">${esc(t('When the assistant or an agent needs you, it shows here.'))}</p><a class="btn small" href="#notifications">${icon('history')}${esc(t('All notifications'))}</a></div></div>
+    <p class="inbox-foot"><a href="#notifications">${esc(t('All notifications'))}</a><a href="#mail">${esc(t('All mail'))}</a><a href="#pilotage">${esc(t('Agent board'))}</a>
+      <button id="inbox-all-read" class="btn btn-quiet small" type="button" hidden>${icon('check')}${esc(t('Mark all read'))}</button></p>`;
+  sec.querySelector('h2').textContent = t('To handle');
+  sec.querySelector('[role=tablist]').setAttribute('aria-label', t('Filter'));
+  $('#view-notifications').after(sec);
+  VIEWS.inbox = loadInbox;
+  const tabs = [...sec.querySelectorAll('[role=tab]')];
+  const pick = b => { IX.tab = b.dataset.ix; inboxRender(); b.focus(); };
+  for (const b of tabs) b.onclick = () => pick(b);
+  sec.querySelector('[role=tablist]').addEventListener('keydown', e => { // the tabs' arrows (WAI-ARIA tabs, automatic activation)
+    const i = tabs.indexOf(document.activeElement); if (i < 0) return;
+    const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (j === undefined) return;
+    e.preventDefault(); pick(tabs[(j + tabs.length) % tabs.length]);
+  });
+  $('#inbox-all-read').onclick = async () => { try { const r = await post('api/notifications/read'); state.notifUnread = r.unread; await loadInbox(); } catch (e) { toast(e.message); } };
+  // the entry: first of the sidebar, the phone bar's third tab; Notifications under it (in More on a phone)
+  const a = Object.assign(document.createElement('a'), { id: 'nav-inbox', href: '#inbox', innerHTML: `${icon('inbox')}<span></span><b id="inbox-count" class="rail-badge" hidden></b>` });
+  a.dataset.view = 'inbox'; a.querySelector('span').textContent = t('To handle');
+  $('.rail .nav a[data-view=notifications]').before(a);
+  const m = Object.assign(document.createElement('a'), { href: '#notifications', className: 'only-mobile', textContent: t('Notifications') }); m.dataset.view = 'notifications';
+  $('#more-sheet a[data-view=mail]').after(m);
+  // every badge update reaches this one (unread notifications, approvals, agents)
+  const was = { setBadge, setFleetBadge };
+  setBadge = () => { was.setBadge(); inboxChanged(); };
+  setFleetBadge = () => { was.setFleetBadge(); inboxChanged(); };
+  applyRail($('#shell').classList.contains('collapsed')); // its name as a tooltip on the icon rail
+}
+inboxNext();
+// ---- end of To handle (D6) ----
+
+/** Pilotage (D10): the tabs in the mockup's order (what asks for an action first; the work sites keep
+ *  the app's « Missions », audit 8.5's vocabulary, for the mockup's « Chantiers ») and a short « Knowledge » on a phone, the agents' settings (Autonomy, Notify me, Permissions, What I
+ *  know) in one menu behind a sliders button, icons on the toolbar. The same elements move: ids, handlers and loaders stay. */
+function pilotNext() {
+  const view = $('#view-pilotage'), nav = view?.querySelector('.pilot-tabs'); if (!nav) return;
+  for (const k of ['agents', 'chantiers', 'roles', 'kb']) nav.append(nav.querySelector(`.ptab[data-ptab=${k}]`));
+  const kb = nav.querySelector('.ptab[data-ptab=kb] > span:first-child');
+  kb.classList.add('ptab-long'); kb.insertAdjacentHTML('afterend', `<span class="ptab-short">${esc(t('Knowledge'))}</span>`);
+  // the toolbar: New session, Objectives and Connect a machine stay; the four settings go in the menu
+  const tools = $('#ab .ab-tools');
+  $('#ab-new-btn').insertAdjacentHTML('afterbegin', icon('plus'));
+  $('#ab-connect').insertAdjacentHTML('afterbegin', icon('monitor'));
+  const label = t('Pilot settings: autonomy, notifications, permissions, what I know');
+  tools.insertAdjacentHTML('beforeend', `<div class="ab-set"><button type="button" id="ab-set-btn" class="btn btn-quiet small ab-set-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ab-set-menu" aria-label="${esc(label)}" title="${esc(label)}">${icon('sliders-horizontal')}</button>
+    <div id="ab-set-menu" class="menu ab-set-menu" hidden></div></div>`);
+  const btn = $('#ab-set-btn'), menu = $('#ab-set-menu');
+  for (const [sel, name] of [['#ab-auto-btn', 'gauge'], ['#ab-know-btn', 'brain']]) { const b = $(sel); b.classList.add('menu-item'); b.insertAdjacentHTML('afterbegin', icon(name)); menu.append(b); }
+  const [notify, perms] = tools.querySelectorAll(':scope > label.ab-notify');
+  notify.insertAdjacentHTML('afterbegin', icon('bell')); perms.insertAdjacentHTML('afterbegin', icon('shield-check'));
+  menu.append(notify, perms);
+  const show = open => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+  btn.onclick = () => { show(menu.hidden); if (!menu.hidden) menu.querySelector('button, select')?.focus(); };
+  // Autonomy and What I know open their pane: the menu shuts behind them
+  for (const sel of ['#ab-auto-btn', '#ab-know-btn']) $(sel).addEventListener('click', () => show(false));
+  menu.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); show(false); btn.focus(); } });
+  btn.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { e.stopPropagation(); show(false); } });
+  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.ab-set')) show(false); });
+}
+pilotNext();
+
+// ---- accessibility pass (D14) ----
+/** Accessibility pass (D14). A skip link before the sidebar; the main landmark named after the page and
+ *  aria-current on the entry that shows it, kept by route(); on a phone, More lights up when the page lives in it; the reader
+ *  takes the focus when it opens, keeps Tab inside it and gives the focus back when it shuts; the one unnamed field gets its
+ *  name, and the sign-in its focus. Ids, classes and handlers stay: this only adds attributes and listens. */
+function a11yNext() {
+  const shell = $('#shell'), main = shell?.querySelector('main'); if (!main) return;
+  main.tabIndex = -1;
+  shell.insertAdjacentHTML('afterbegin', `<a class="skip-link" href="#">${esc(t('Skip to content'))}</a>`);
+  shell.querySelector('.skip-link').addEventListener('click', e => { e.preventDefault(); main.focus(); });
+  const phone = matchMedia('(max-width:760px)');
+  const mark = () => {
+    for (const a of document.querySelectorAll('.rail a')) { if (a.classList.contains('active')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+    const view = main.querySelector(':scope > .view:not([hidden])'), v = view?.id.replace(/^view-/, '');
+    const entry = document.querySelector(`.rail .nav a[data-view="${v}"]`) || document.querySelector(`.rail a[data-view="${v}"]`);
+    const sub = view?.querySelector('.subtabs a.active');
+    const name = (v === 'jobs' && sub ? sub : entry?.querySelector(':scope > span:not(.rail-badge)') || entry || view?.querySelector('h1, h2'))?.textContent.trim() || '';
+    if (name) main.setAttribute('aria-label', name); else main.removeAttribute('aria-label');
+    // on a phone the bar holds a few entries: the others live in More, which then shows where you are
+    const more = $('#more-btn'), seen = [...document.querySelectorAll('.rail a.active')].some(a => a.getClientRects().length && !a.closest('#more-sheet'));
+    more.classList.toggle('active', ['tasks', 'jobs', 'activity'].includes(v) || (phone.matches && !seen));
+  };
+  const routed = route;
+  route = function () { const r = routed.apply(this, arguments); mark(); return r; };
+  phone.addEventListener('change', mark);
+  // the reader: an aside over the page, not a dialog, so the focus is moved and kept by hand
+  const viewer = $('#viewer'); let from = null;
+  viewer.tabIndex = -1;
+  new MutationObserver(() => {
+    const a = document.activeElement;
+    if (!viewer.hidden) {
+      if (viewer.contains(a)) return;
+      from = a && a !== document.body ? { el: a, id: a.closest('[data-id]')?.dataset.id } : null;
+      viewer.focus();
+    } else if (from && (!a || a === document.body || viewer.contains(a))) {
+      const el = from.el.isConnected ? from.el : from.id && document.querySelector(`#view-library .lib-row[data-id="${CSS.escape(from.id)}"]`);
+      from = null; el?.focus();
+    }
+  }).observe(viewer, { attributes: true, attributeFilter: ['hidden'] });
+  viewer.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const stops = [...viewer.querySelectorAll('a[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable=false])')]
+      .filter(x => !x.disabled && x.tabIndex >= 0 && x.checkVisibility({ visibilityProperty: true }) && !x.closest('[hidden], [inert]'));
+    if (!stops.length) { e.preventDefault(); return; }
+    const n = stops.length, at = document.activeElement, i = stops.indexOf(at);
+    if (at === viewer || i >= 0) { e.preventDefault(); stops[at === viewer ? (e.shiftKey ? n - 1 : 0) : (i + (e.shiftKey ? n - 1 : 1)) % n].focus(); }
+    // a stop the list does not know (a document's own): if Tab still left the reader, it comes back round
+    else setTimeout(() => { if (!viewer.hidden && !viewer.contains(document.activeElement)) stops[e.shiftKey ? n - 1 : 0].focus(); });
+  });
+  // the sign-in shows after the script: its autofocus has gone by, so its field takes the focus here
+  const login = showLogin;
+  showLogin = function () { const r = login.apply(this, arguments); const f = [...document.querySelectorAll('#login input:not([type=hidden])')].find(x => x.getClientRects().length); if (f && !$('#login').contains(document.activeElement)) f.focus(); return r; };
+  // Privacy's never-mask list: its summary is not its label, so the field is named once the table has drawn it
+  const pii = loadPii;
+  loadPii = async function () { try { return await pii.apply(this, arguments); } finally { $('#pii-never')?.setAttribute('aria-label', t('Never mask')); } };
+}
+a11yNext();
+// ---- end of accessibility pass (D14) ----
+// ---- cleanup (C2): the reader's backdrop, the page's heading ----
+/** C2: the reader's darkened backdrop is a shadow, which no click can land on: a clear layer under the box takes the click,
+ *  shuts the reader as Escape does (the a11y pass gives the focus back) and keeps it from the page behind. */
+function readerScrim() {
+  const viewer = $('#viewer'), scrim = document.createElement('div');
+  scrim.className = 'viewer-scrim'; scrim.hidden = true;
+  viewer.before(scrim);
+  new MutationObserver(() => { scrim.hidden = viewer.hidden; }).observe(viewer, { attributes: true, attributeFilter: ['hidden'] });
+  for (const type of ['pointerdown', 'mousedown', 'click']) scrim.addEventListener(type, e => { e.preventDefault(); e.stopPropagation(); if (type === 'click') closeViewer(); });
+}
+readerScrim();
+/** C2: each page has one heading of level 1, out of sight (the pages' titles keep their h2 and their look): it reads the
+ *  name the a11y pass gives main, and follows it. */
+function pageHeading() {
+  const main = $('#shell main'), h = document.createElement('h1');
+  h.className = 'sr-only page-h1'; main.prepend(h);
+  const name = () => { h.textContent = main.getAttribute('aria-label') || ''; };
+  new MutationObserver(name).observe(main, { attributes: true, attributeFilter: ['aria-label'] }); name();
+}
+pageHeading();
+// ---- end of cleanup (C2): the reader's backdrop, the page's heading ----
 
 let start = startApp;
 async function startApp() {
@@ -7732,7 +8671,11 @@ $('#login-form').onsubmit = async e => {
     if (err.data?.need_code) { $('#code-row').hidden = false; $('#login-code').value = ''; $('#login-code').focus(); }
   }
 };
-$('#logout').onclick = async () => { try { await post('api/logout'); } catch {} showLogin(); };
+// S3 (Q25): a sign-out the server did not do is said; the sign-in screen would have hidden a session still open there
+$('#logout').onclick = async () => {
+  try { await post('api/logout'); } catch (e) { if (e.status !== 401) { toast(t('Not signed out: {e}', { e: e.message })); return; } } // 401: already signed out
+  showLogin();
+};
 $('#composer').onsubmit = e => { e.preventDefault(); if (state.sending && !composerHasContent()) stopAnswer(); else send(); };
 $('#input').addEventListener('input', () => { if (state.sending) sendMode(true); });
 $('#attach').onclick = () => $('#file-input').click();
@@ -7862,7 +8805,7 @@ $('#lib-main').addEventListener('drop', e => { e.preventDefault(); $('#lib-main'
  * One search at a time: a new one, another folder or Cancel stops it, and an answer that comes late is dropped.
  * While results are shown, the folder's list is hidden: never both.
  */
-const SPIN_SVG = '<svg class="spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>';
+const SPIN_SVG = icon('loader-circle', 'spin');
 function libSearchRender() {
   const box = $('#lib-results'), { q, folder, phase } = libSearch;
   box.hidden = false; $('#lib-list').hidden = true; box.innerHTML = '';
@@ -7887,7 +8830,7 @@ function libSearchRender() {
     const list = document.createElement('div'); list.className = 'lib-list';
     for (const d of names.folders) {
       const el = document.createElement('a'); el.href = '#'; el.className = 'lib-row';
-      el.innerHTML = `<span class="ico folder">${FOLDER_SVG}</span><span class="name"><b>${esc(d.path.split('/').pop())}</b><span class="snippet">${esc(d.path)} · ${esc(d.total === 1 ? t('1 file') : t('{n} files', { n: d.total }))}</span></span>`;
+      el.innerHTML = `<span class="ico folder">${icon('folder')}</span><span class="name"><b>${esc(d.path.split('/').pop())}</b><span class="snippet">${esc(d.path)} · ${esc(d.total === 1 ? t('1 file') : t('{n} files', { n: d.total }))}</span></span>`;
       el.onclick = e => { e.preventDefault(); libSearchClose(); libGo(d.path); };
       list.append(el);
     }
@@ -7965,7 +8908,7 @@ function libRegexRender() {
     const list = document.createElement('div'); list.className = 'lib-list';
     for (const d of folders) {
       const el = document.createElement('a'); el.href = '#'; el.className = 'lib-row';
-      el.innerHTML = `<span class="ico folder">${FOLDER_SVG}</span><span class="name"><b>${esc(d.path.split('/').pop())}</b><span class="snippet">${esc(d.path)} · ${esc(d.total === 1 ? t('1 file') : t('{n} files', { n: d.total }))}</span></span>`;
+      el.innerHTML = `<span class="ico folder">${icon('folder')}</span><span class="name"><b>${esc(d.path.split('/').pop())}</b><span class="snippet">${esc(d.path)} · ${esc(d.total === 1 ? t('1 file') : t('{n} files', { n: d.total }))}</span></span>`;
       el.onclick = e => { e.preventDefault(); libSearchClose(); libGo(d.path); };
       list.append(el);
     }
@@ -8183,7 +9126,7 @@ async function loadNotifications() {
   for (const n of d.notifications) {
     const sp = n.space ? state.spaces.find(x => x.id === n.space) : null;
     const li = document.createElement('li'); li.className = 'notif' + (n.read_at ? '' : ' unread');
-    li.innerHTML = `<a href="${esc(n.url)}"><div class="notif-head">${sp ? `<span class="notif-space no-i18n"><i style="background:${esc(sp.color || 'var(--muted)')}"></i>${esc(sp.name)}</span>` : ''}<b class="no-i18n">${esc(n.title)}</b><time datetime="${new Date(n.created * 1000).toISOString()}">${fmtTime(n.created)}</time></div><div class="notif-body md no-i18n">${md(n.body)}</div></a>`;
+    li.innerHTML = `<a href="${esc(n.url)}"><div class="notif-head">${sp ? `<span class="notif-space no-i18n"><i style="background:${esc(sp.color || 'var(--muted-foreground)')}"></i>${esc(sp.name)}</span>` : ''}<b class="no-i18n">${esc(n.title)}</b><time datetime="${new Date(n.created * 1000).toISOString()}">${fmtTime(n.created)}</time></div><div class="notif-body md no-i18n">${md(n.body)}</div></a>`;
     li.querySelector('a').addEventListener('click', () => { if (!n.read_at) post('api/notifications/read', { id: n.id }).then(r => { state.notifUnread = r.unread; setBadge(); }).catch(() => {}); });
     list.append(li);
   }

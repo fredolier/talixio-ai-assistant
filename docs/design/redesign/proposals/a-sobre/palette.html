@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talixio — Direction A « Sobre » — Palette ⌘K</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .bg { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  @media (max-width: 760px) {
+    .palette { top: 0; left: 0; transform: none; width: 100%; height: 100dvh; border-radius: 0; border: 0; display: flex; flex-direction: column; }
+    .pal-list { max-height: none; flex: 1; }
+    .pal-item { height: 44px; }
+    .pal-item .hint { display: none; }
+    .pal-foot { display: none; }
+    .pal-scope { overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  }
+</style>
+</head>
+<body>
+<iframe class="bg" id="bg" title="Discussion (arrière-plan)" tabindex="-1" aria-hidden="true"></iframe>
+<div class="overlay"></div>
+
+<div class="palette" role="dialog" aria-modal="true" aria-label="Rechercher et lancer une commande">
+  <div class="pal-input">
+    <svg class="i i-lg"><use href="#i-search"/></svg>
+    <input type="text" value="verdier" aria-label="Rechercher" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-activedescendant="opt-1" autofocus>
+    <button class="btn btn-ghost btn-icon mobile-only" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button>
+    <span class="kbd desktop-only">Échap</span>
+  </div>
+  <div class="pal-scope" role="tablist" aria-label="Limiter la recherche">
+    <button class="btn btn-secondary" role="tab" aria-selected="true">Tout</button>
+    <button class="btn btn-ghost" role="tab" aria-selected="false">Conversations</button>
+    <button class="btn btn-ghost" role="tab" aria-selected="false">Fichiers</button>
+    <button class="btn btn-ghost" role="tab" aria-selected="false">Tâches</button>
+    <button class="btn btn-ghost" role="tab" aria-selected="false">Contacts</button>
+    <button class="btn btn-ghost" role="tab" aria-selected="false">Réglages</button>
+  </div>
+  <div class="pal-list" id="pal-list" role="listbox">
+    <div class="pal-group" role="group" aria-label="Contacts">
+      <div class="pal-label">Contacts</div>
+      <div class="pal-item" role="option" id="opt-1" aria-selected="true"><span class="avatar">CV</span><span class="name">Claire <mark>Verdier</mark></span><span class="hint">Maison <mark>Verdier</mark> · Lyon</span><svg class="i i-sm"><use href="#i-enter"/></svg></div>
+    </div>
+    <div class="pal-group" role="group" aria-label="Actions">
+      <div class="pal-label">Actions</div>
+      <div class="pal-item" role="option"><svg class="i"><use href="#i-square-check"/></svg><span class="name">Nouvelle tâche « <mark>Verdier</mark> »</span><span class="kbd">C</span></div>
+      <div class="pal-item" role="option"><svg class="i"><use href="#i-mail"/></svg><span class="name">Écrire à Claire <mark>Verdier</mark></span></div>
+    </div>
+    <div class="pal-group" role="group" aria-label="Conversations">
+      <div class="pal-label">Conversations et mémoire</div>
+      <div class="pal-item" role="option"><svg class="i"><use href="#i-message"/></svg><span class="name">Prépare mon rendez-vous de jeudi avec Claire <mark>Verdier</mark>…</span><span class="hint">Clients · aujourd'hui</span></div>
+      <div class="pal-item" role="option"><svg class="i"><use href="#i-message"/></svg><span class="name">Relance devis Maison <mark>Verdier</mark></span><span class="hint">Clients · 28 nov.</span></div>
+    </div>
+    <div class="pal-group" role="group" aria-label="Fichiers">
+      <div class="pal-label">Fichiers</div>
+      <div class="pal-item" role="option"><svg class="i"><use href="#i-file"/></svg><span class="name">Devis_<mark>Verdier</mark>_v1.pdf</span><span class="hint">Clients / Devis · 182 Ko</span></div>
+      <div class="pal-item" role="option"><svg class="i"><use href="#i-file"/></svg><span class="name">CR rendez-vous 14-11.docx</span><span class="hint">« …Claire <mark>Verdier</mark> souhaite… »</span></div>
+    </div>
+    <div class="pal-group" role="group" aria-label="Aller à">
+      <div class="pal-label">Aller à</div>
+      <div class="pal-item" role="option"><svg class="i"><use href="#i-sliders"/></svg><span class="name">Réglages › Comptes connectés</span><span class="hint">Réglages</span></div>
+    </div>
+  </div>
+  <div class="pal-foot">
+    <span><span class="kbd">↑</span><span class="kbd">↓</span>naviguer</span>
+    <span><span class="kbd">↵</span>ouvrir</span>
+    <span><span class="kbd">⌘</span><span class="kbd">↵</span>demander à Talixio</span>
+    <span class="grow"></span>
+    <span>Recherche locale · rien ne sort</span>
+  </div>
+</div>
+
+<script src="icons.js"></script>
+<script>
+  // Arrière-plan : la Discussion, même thème
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var t = q.get('theme') || localStorage.getItem('sobre-theme') || 'light';
+    document.documentElement.setAttribute('data-theme', t);
+    document.documentElement.classList.toggle('dark', t === 'dark');
+    document.getElementById('bg').src = 'index.html?embed=1&theme=' + t;
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') location.href = 'index.html?theme=' + t; });
+    document.querySelector('.overlay').addEventListener('click', function () { location.href = 'index.html?theme=' + t; });
+  })();
+</script>
+</body>
+</html>

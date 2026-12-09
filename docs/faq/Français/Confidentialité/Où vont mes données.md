@@ -10,11 +10,23 @@ La page **Confidentialité** montre :
   chaque connexion à vos serveurs de mail (envoi et lecture), chaque message envoyé par Signal (et sa relève, une fois
   toutes les 10 minutes), chaque lancement de Claude Code (une réponse ou une session de code, chez Anthropic), chaque
   commande lancée dans le bac à sable quand il a internet, chaque démarrage d'un connecteur local et, pour le navigateur
-  web, une ligne par site d'où une page se charge (pas une par requête). Rien de ce qui reste sur ce serveur (un relais
-  mail sur cette machine, Ollama) n'y figure ;
+  web, une ligne par site d'où une page se charge (pas une par requête). Pour le navigateur, un chargement est une vraie
+  navigation : une page ouverte, un lien suivi, un formulaire envoyé (une redirection vers un autre site ajoute ce site) ;
+  un clic ou une saisie qui ne charge pas de nouvelle page n'ajoute rien. Rien de ce qui reste sur ce serveur (un relais
+  mail sur cette machine, Ollama) n'y figure. Déplacer un assistant vers un autre serveur (`talixio transfer-pull`)
+  ajoute une ligne *Transfer from* (le transfert depuis l'ancien serveur) au journal du nouveau serveur, quelle que soit
+  son adresse ;
 - ce que l'assistant a fait dans la conversation (ses outils et leurs résultats, dans *Activité*) est gardé 90 jours
-  (Réglages → Budget, *Garder le journal des actions de l'assistant*) ; les messages échangés avec d'autres assistants
-  et entre agents sont supprimés quelques mois après leur livraison ; les coûts restent, additionnés par jour après 90 jours ;
+  (Réglages → Budget, *Garder le journal des actions de l'assistant*). À côté, sous *Réglages avancés*, une durée par
+  type d'enregistrement, en jours (0 = tout garder) :
+  - *Garder les messages entre agents* : les messages entre vos agents et ceux envoyés à d'autres assistants, une fois
+    livrés (30 jours) ;
+  - *Garder les questions d'autres assistants* : les questions posées au vôtre, une fois répondues ou en échec (90 jours) ;
+  - *Garder ce qu'ont envoyé d'autres assistants* : les messages et réponses reçus d'eux (180 jours) ;
+  - *Garder les observations et journaux de décision* : ce que l'assistant a remarqué, son journal de décision et les
+    exécutions des rôles dans Pilotage (365 jours) ;
+  - *Garder chaque ligne de coût* : au-delà, les coûts sont additionnés par jour, modèle et type ; les totaux restent
+    (90 jours) ;
 - un **registre des traitements (RGPD)** pré-rempli, à télécharger et compléter.
 
 Pour passer au niveau Entreprise, en général :

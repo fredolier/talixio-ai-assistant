@@ -32,6 +32,18 @@
   droit *Contents : Read*), ajoutez la ligne `GIT_TOKEN=le_jeton` dans `deploy/docker/.env`, puis relancez
   `sudo deploy/docker/install-stack.sh`. Pour couper l'accès, révoquez le jeton sur GitHub.
 
+## Revenir à la version précédente : les données
+- *Revenir à la version précédente* change le code, pas les données : la base reste telle que la version plus récente
+  l'a laissée. Une version plus ancienne la lit (ce qu'elle ne connaît pas, une nouvelle colonne par exemple, elle l'ignore).
+- Depuis 1.89.1, avant qu'une nouvelle version modifie la base, une copie en est faite dans le dossier des données :
+  `backups/talixio-before-update-<date>.db` (les deux dernières sont gardées ; aucune si le disque manque de place, avec
+  une ligne dans le journal). Sur un serveur pour plusieurs personnes, chaque assistant a la sienne, dans son volume.
+- Pour revenir aussi aux données d'avant : arrêtez l'assistant, mettez cette copie à la place de `talixio.db` (et
+  supprimez `talixio.db-wal` et `talixio.db-shm`), puis redémarrez-le. Ce qui a été écrit depuis la mise à jour est perdu.
+- Données personnelles masquées : revenir en arrière puis remettre la nouvelle version ne pose pas de problème. Les
+  textes qu'une version plus ancienne a laissés masqués sont remis dans la file et affichés avec leurs vraies valeurs une
+  fois la passe faite (Confidentialité → Données masquées montre où elle en est).
+
 ## Ce qui a changé
 Le dossier **/FAQ/English/What's new** contient une page par version (en anglais, tirée du journal des
 modifications). La version installée est en bas du menu

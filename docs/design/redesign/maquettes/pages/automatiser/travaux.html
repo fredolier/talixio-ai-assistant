@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talixio — Travaux en arrière-plan</title>
+<link rel="icon" href="../../socle/logo/favicon-32.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../socle/tokens.css">
+<link rel="stylesheet" href="../../socle/ui.css">
+<link rel="stylesheet" href="../../socle/demo.css">
+<link rel="stylesheet" href="automatiser.css">
+</head>
+<body data-current="jobs">
+<!-- #jobs — Travaux en arrière-plan : les sous-agents lancés pour une recherche ou un travail en plusieurs étapes.
+     Gabarit liste + détail du socle. Données et actions = celles de loadJobs (app.js) : statut, espace, modèle, effort,
+     coût sur plafond, durée, « suite de #id », rapport ; Annuler, Continuer, Relancer, Programmer…, Archiver, Supprimer. -->
+<div class="app inspector-always">
+  <aside class="sidebar" aria-label="Navigation principale" data-shell="sidebar"></aside>
+
+  <main class="main">
+    <header class="topbar au-topbar">
+      <div class="topbar-title"><span class="line"><h1>Travaux</h1></span></div>
+      <div class="tabs" role="tablist" aria-label="Travaux">
+        <button class="tab" role="tab" data-tab="active" aria-selected="true">Actifs <span class="count" data-hide="empty loading">7</span></button>
+        <button class="tab" role="tab" data-tab="archived" aria-selected="false" tabindex="-1">Archivés <span class="count" data-hide="empty loading">12</span></button>
+      </div>
+      <span class="spacer"></span>
+      <button class="btn btn-quiet small desktop-only" type="button" data-hide="empty loading"><svg class="i" aria-hidden="true"><use href="#i-archive"/></svg>Archiver les terminés</button>
+      <button class="btn btn-quiet btn-icon desktop-only" type="button" data-inspector-toggle aria-pressed="true" aria-label="Panneau de détail"><svg class="i" aria-hidden="true"><use href="#i-panel-right"/></svg></button>
+    </header>
+
+    <div class="page">
+      <div class="page-inner">
+        <p class="au-intro au-mb">Recherches et travaux en plusieurs étapes que l'assistant mène en arrière-plan : 3 à la fois au plus, chacun plafonné à 2,00 € sauf budget donné (Réglages › Budget). Le rapport revient dans la discussion de l'espace qui l'a lancé.</p>
+
+        <div class="au-filters" data-hide="empty loading">
+          <label class="input-group"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Rechercher un travail" aria-label="Rechercher un travail"></label>
+          <div class="seg au-hide-m" role="group" aria-label="Espace"><button type="button" aria-pressed="true">Tous les espaces</button><button type="button" aria-pressed="false">Clients</button><button type="button" aria-pressed="false">Projet Atlas</button><button type="button" aria-pressed="false">Recrutement</button></div>
+          <span class="select au-only-m"><select aria-label="Espace"><option>Tous les espaces</option><option>Clients</option><option>Projet Atlas</option><option>Recrutement</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+        </div>
+        <div class="au-tags" role="group" aria-label="Étiquettes" data-hide="empty loading">
+          <button class="chip" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>facturation <span class="count">2</span></button>
+          <button class="chip" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>concurrence <span class="count">1</span></button>
+          <button class="chip" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>atlas <span class="count">1</span></button>
+        </div>
+
+        <!-- Lien vers les chantiers du pilote : ces travaux-là y sont suivis -->
+        <div class="card au-strip" data-hide="empty loading" data-for-tab="active">
+          <span class="status status-running"><svg class="i spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>1 chantier</span>
+          <span class="txt"><b>Préparer le comité Atlas</b> occupe 2 de ces travaux. Le pilote le suit dans ses chantiers.</span>
+          <a class="btn small" href="pilotage.html?tab=chantiers">Voir dans Pilotage<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        </div>
+
+        <!-- Rempli -->
+        <div class="table-wrap" data-hide="empty loading">
+          <table class="table rtable">
+            <thead><tr><th scope="col">Travail</th><th scope="col">État</th><th scope="col">Coût / plafond</th><th scope="col"><span class="au-vh">Actions</span></th></tr></thead>
+            <tbody>
+              <tr aria-selected="true">
+                <td class="m-main"><a class="cell-main row-target" href="#j47"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Comparatif logiciels de facturation<span class="cell-sub"><span class="space-dot s1"></span>&nbsp;Clients · Approfondi · 14 min · aujourd'hui 09:12</span></span></a></td>
+                <td class="m-end"><span class="status status-done"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Terminé</span></td>
+                <td class="m-meta"><span class="au-cost"><span>1,32 € <small>/ 2,00 €</small></span><span class="progress"><span class="w-70"></span></span></span></td>
+                <td class="num m-hide"><button class="btn btn-quiet btn-icon small" type="button" aria-label="Actions pour Comparatif logiciels de facturation"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td>
+              </tr>
+              <tr>
+                <td class="m-main"><a class="cell-main row-target" href="#j52"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span>Analyse des 3 concurrents de Maison Verdier<span class="cell-sub"><span class="space-dot s1"></span>&nbsp;Clients · Équilibré · depuis 6 min · lit le site de Bois &amp; Cie</span></span></a></td>
+                <td class="m-end"><span class="status status-running"><svg class="i spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>En cours</span></td>
+                <td class="m-meta"><span class="au-cost"><span>0,41 € <small>/ 2,00 €</small></span><span class="progress"><span class="w-30"></span></span></span></td>
+                <td class="num m-hide"><button class="btn btn-quiet small" type="button">Annuler</button></td>
+              </tr>
+              <tr>
+                <td class="m-main"><a class="cell-main row-target" href="#j53"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span>Synthèse des candidatures : chargé·e d'affaires<span class="cell-sub"><span class="space-dot s2"></span>&nbsp;Recrutement · Rapide · depuis 2 min · 9 CV sur 23</span></span></a></td>
+                <td class="m-end"><span class="status status-running"><svg class="i spin" aria-hidden="true"><use href="#i-loader-circle"/></svg>En cours</span></td>
+                <td class="m-meta"><span class="au-cost"><span>0,08 € <small>/ 1,00 €</small></span><span class="progress"><span class="w-10"></span></span></span></td>
+                <td class="num m-hide"><button class="btn btn-quiet small" type="button">Annuler</button></td>
+              </tr>
+              <tr>
+                <td class="m-main"><a class="cell-main row-target" href="#j49"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span>Veille réglementaire : facture électronique 2026<span class="cell-sub"><span class="space-dot s3"></span>&nbsp;Comptabilité · Plafond atteint après 11 sources sur 15</span></span></a></td>
+                <td class="m-end"><span class="status status-failed"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg>Arrêté : plafond</span></td>
+                <td class="m-meta"><span class="au-cost"><span>2,00 € <small>/ 2,00 €</small></span><span class="progress warn"><span class="w-100"></span></span></span></td>
+                <td class="num m-hide"><button class="btn btn-primary small" type="button">Continuer</button></td>
+              </tr>
+              <tr>
+                <td class="m-main"><a class="cell-main row-target" href="#j54"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span>Préparer le comité Atlas : budget et planning<span class="cell-sub"><span class="space-dot s5"></span>&nbsp;Projet Atlas · Chantier P1 · attend une place (3 en cours)</span></span></a></td>
+                <td class="m-end"><span class="status"><svg class="i" aria-hidden="true"><use href="#i-hourglass"/></svg>En file</span></td>
+                <td class="m-meta"><span class="au-cost"><span>0,00 € <small>/ 2,00 €</small></span><span class="progress"><span class="w-0"></span></span></span></td>
+                <td class="num m-hide"><button class="btn btn-quiet small" type="button">Annuler</button></td>
+              </tr>
+              <tr>
+                <td class="m-main"><a class="cell-main row-target" href="#j44"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Résumé des retours clients de novembre<span class="cell-sub"><span class="space-dot s1"></span>&nbsp;Clients · Équilibré · 8 min · hier 17:40 · suite de #41</span></span></a></td>
+                <td class="m-end"><span class="status status-done"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Terminé</span></td>
+                <td class="m-meta"><span class="au-cost"><span>0,64 € <small>/ 2,00 €</small></span><span class="progress"><span class="w-30"></span></span></span></td>
+                <td class="num m-hide"><button class="btn btn-quiet btn-icon small" type="button" aria-label="Actions pour Résumé des retours clients"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td>
+              </tr>
+              <tr class="is-paused">
+                <td class="m-main"><a class="cell-main row-target" href="#j43"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span>Recherche d'une salle de séminaire à Lyon<span class="cell-sub"><span class="space-dot s4"></span>&nbsp;Général · Rapide · annulé par vous hier 15:02</span></span></a></td>
+                <td class="m-end"><span class="status"><svg class="i" aria-hidden="true"><use href="#i-circle-x"/></svg>Annulé</span></td>
+                <td class="m-meta"><span class="au-cost"><span>0,12 € <small>/ 2,00 €</small></span><span class="progress"><span class="w-10"></span></span></span></td>
+                <td class="num m-hide"><button class="btn btn-quiet btn-icon small" type="button" aria-label="Actions pour Recherche d'une salle"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Chargement -->
+        <div class="table-wrap" data-show="loading" aria-busy="true" aria-label="Chargement des travaux">
+          <div class="au-skel">
+            <div class="au-skel-row"><span class="skeleton line w-90"></span><span class="skeleton line w-70"></span><span class="skeleton line w-50"></span><span class="skeleton line w-30"></span></div>
+            <div class="au-skel-row"><span class="skeleton line w-70"></span><span class="skeleton line w-50"></span><span class="skeleton line w-50"></span><span class="skeleton line w-30"></span></div>
+            <div class="au-skel-row"><span class="skeleton line w-90"></span><span class="skeleton line w-70"></span><span class="skeleton line w-50"></span><span class="skeleton line w-30"></span></div>
+            <div class="au-skel-row"><span class="skeleton line w-50"></span><span class="skeleton line w-50"></span><span class="skeleton line w-50"></span><span class="skeleton line w-30"></span></div>
+            <div class="au-skel-row"><span class="skeleton line w-70"></span><span class="skeleton line w-70"></span><span class="skeleton line w-50"></span><span class="skeleton line w-30"></span></div>
+          </div>
+        </div>
+
+        <!-- Vide : un seul état vide -->
+        <div class="card au-empty-card" data-show="empty">
+          <div class="empty">
+            <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-activity"/></svg></span>
+            <p class="empty-title">Aucun travail en arrière-plan</p>
+            <p class="empty-text">Quand une demande prend du temps (comparer des offres, lire 20 documents, chercher sur le web), l'assistant la confie à un travail et vous rend le rapport dans la discussion. Essayez : « compare les 5 logiciels de facturation les plus utilisés par les TPE ».</p>
+            <div class="btn-group"><a class="btn btn-primary" href="#chat"><svg class="i" aria-hidden="true"><use href="#i-message-square-plus"/></svg>Demander dans la discussion</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= Détail du travail sélectionné ================= -->
+  <aside class="inspector" aria-label="Détail du travail">
+    <div class="insp-head">
+      <h2>Travail n° 47</h2>
+      <button class="btn btn-quiet btn-icon small" type="button" data-inspector-toggle aria-label="Fermer le panneau"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="insp-body">
+      <section class="insp-sec">
+        <span class="status status-done"><svg class="i" aria-hidden="true"><use href="#i-circle-check-big"/></svg>Terminé · aujourd'hui 09:26</span>
+        <p class="au-title">Comparatif logiciels de facturation</p>
+        <a class="card result-card au-mt" href="#library">
+          <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg></span>
+          <span class="body"><span class="kicker"><svg class="i i-sm" aria-hidden="true"><use href="#i-check"/></svg>Rapport</span><span class="ttl">Comparatif facturation TPE.md</span><span class="path">Fichiers › Clients › Rapports</span></span>
+          <svg class="i" aria-hidden="true"><use href="#i-external-link"/></svg>
+        </a>
+        <div class="au-quote">
+          <p>5 logiciels comparés sur le prix, la facture électronique 2026, l'export comptable et l'application mobile.</p>
+          <p>Le meilleur rapport qualité-prix pour 3 utilisateurs : <b>Tiime</b> (gratuit jusqu'à 3) ; le plus complet : <b>Pennylane</b> (49 € / mois).</p>
+        </div>
+      </section>
+      <section class="insp-sec">
+        <div class="kv"><span class="k">Espace</span><span class="v"><span class="space-dot s1"></span>Clients</span></div>
+        <div class="kv"><span class="k">Modèle · effort</span><span class="v">Approfondi · élevé</span></div>
+        <div class="kv"><span class="k">Coût</span><span class="v">1,32 € sur 2,00 €</span></div>
+        <div class="kv"><span class="k">Durée</span><span class="v">14 min</span></div>
+        <div class="kv"><span class="k">Lancé</span><span class="v">Aujourd'hui 09:12, depuis la discussion</span></div>
+      </section>
+      <section class="insp-sec">
+        <div class="insp-sec-head"><h3>Étiquettes</h3><button class="btn btn-quiet small" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter</button></div>
+        <div class="au-chips"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>facturation</span><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>outils</span></div>
+        <details class="au-mini-details au-mt">
+          <summary>Rapport et consignes<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+          <div class="au-quote"><p>Compare les 5 logiciels de facturation les plus utilisés par les TPE françaises : prix pour 3 utilisateurs, conformité facture électronique 2026, export vers notre cabinet comptable, application mobile.</p></div>
+        </details>
+      </section>
+      <section class="insp-sec">
+        <div class="insp-sec-head"><h3>Relancer</h3></div>
+        <div class="au-fields">
+          <label class="field"><span class="label">Modèle</span><span class="select"><select><option>Rapide</option><option>Équilibré</option><option selected>Approfondi</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></span></label>
+          <label class="field"><span class="label">Effort</span><span class="select"><select><option>faible</option><option>moyen</option><option selected>élevé</option><option>très élevé</option></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></span></label>
+          <label class="field full"><span class="label">Plafond</span><input class="input" type="text" inputmode="decimal" value="2,00 €" aria-label="Plafond de coût, jusqu’à 10,00 €"><span class="hint">Jusqu'à 10,00 € (Réglages › Budget).</span></label>
+        </div>
+        <div class="btn-group stack au-mt">
+          <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh-cw"/></svg>Relancer</button>
+          <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>Programmer…</button>
+          <div class="au-row"><button class="btn btn-quiet grow" type="button"><svg class="i" aria-hidden="true"><use href="#i-archive"/></svg>Archiver</button><button class="btn btn-quiet grow" type="button" data-danger><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg>Supprimer</button></div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <nav class="tabbar" aria-label="Navigation" data-shell="tabbar"></nav>
+</div>
+<script src="../../socle/icons.js"></script>
+<script src="automatiser.js"></script>
+<script src="../../socle/demo.js"></script>
+</body>
+</html>

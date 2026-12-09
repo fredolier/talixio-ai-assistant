@@ -32,6 +32,7 @@ final class Store
         $want = crc32((string)@file_get_contents(__FILE__)) & 0x7fffffff;
         $have = fn() => (int)$this->db->query('PRAGMA user_version')->fetchColumn();
         if ($this->path !== ':memory:' && $have() === $want) return;
+        if ($this->path !== ':memory:' && $have() !== 0) $this->copyBeforeUpdate($have, $want);
         $this->db->exec('BEGIN IMMEDIATE'); // waits (busy_timeout) for another process migrating the same database
         try {
             if ($this->path === ':memory:' || $have() !== $want) { $this->migrate(); $this->db->exec("PRAGMA user_version = $want"); }
@@ -168,6 +169,7 @@ final class Store
         $this->addColumn('egress', 'eu_would', 'INTEGER NOT NULL DEFAULT 0');      // 1.71.0: 1 = the Europe lock in enforce mode would refuse it
         $this->addColumn('messages', 'pii', 'INTEGER NOT NULL DEFAULT 0'); // 1.67.0: 1 = stored masked (Pii), the pass masks or restores the others
         $this->addColumn('tool_log', 'pii', 'INTEGER NOT NULL DEFAULT 0');
+        $this->addColumn('summaries', 'pii', 'INTEGER NOT NULL DEFAULT 0'); // summaries stored masked too (and messages.meta, under messages.pii)
         if ($this->addColumn('tool_log', 'job_id', 'INTEGER')) $this->db->exec('CREATE INDEX IF NOT EXISTS tool_log_job ON tool_log(job_id) WHERE job_id IS NOT NULL');
         $this->addColumn('usage', 'tier', "TEXT NOT NULL DEFAULT ''");
         $this->addColumn('usage', 'job_id', 'INTEGER');
@@ -243,6 +245,68 @@ final class Store
                 WHERE role IN ('user','assistant') AND id NOT IN (SELECT ref FROM docs WHERE kind='message')");
             $this->set('docs_backfilled', '1');
         }
+        $this->piiRedoLeftReal();
+    }
+
+    /**
+     * 1.89.1: a copy of the database before another version's code changes it (its schema, its back-fills, the pii
+     * states), so going back to the previous version can also go back to the data as it was: backups/talixio-before-
+     * update-<date>.db, a consistent copy (VACUUM INTO), the last two kept. Skipped with a warning when the disk is short.
+     * Not for a new database (user_version 0). One process copies; the others wait for it, then find the work done.
+     */
+    private function copyBeforeUpdate(\Closure $have, int $want): void
+    {
+        $dir = dirname($this->path) . '/backups';
+        if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) { Log::warn("database: no copy before the update ($dir cannot be created)"); return; }
+        $lock = fopen("$dir/.before-update.lock", 'c');
+        if ($lock === false) { Log::warn('database: no copy before the update (no lock)'); return; }
+        try {
+            flock($lock, LOCK_EX);
+            if ($have() === $want || $have() === 0) return; // another process copied and migrated meanwhile
+            $size = (int)@filesize($this->path) + (int)@filesize($this->path . '-wal');
+            $free = @disk_free_space($dir);
+            if ($free !== false && $free < 2 * $size + (256 << 20)) { Log::warn('database: no copy before the update (not enough disk space)'); return; }
+            $out = "$dir/talixio-before-update-" . date('Ymd-His') . '.db';
+            $tmp = "$out.tmp";
+            @unlink($tmp);
+            try { $this->db->exec('VACUUM INTO ' . $this->db->quote($tmp)); }
+            catch (\Throwable $e) { @unlink($tmp); Log::warn("database: no copy before the update ({$e->getMessage()})"); return; }
+            chmod($tmp, 0600);
+            rename($tmp, $out);
+            $all = glob("$dir/talixio-before-update-*.db") ?: [];
+            sort($all);
+            foreach (array_slice($all, 0, -2) as $old) @unlink($old);
+            Log::info("database: copied before the update to $out");
+        } finally { flock($lock, LOCK_UN); fclose($lock); }
+    }
+
+    /**
+     * 1.89.1: since 1.89.0, pii 0 means real text (masked as it is, its look-alike markers kept as written) and 2 means
+     * masked, to redo. Older code marked texts to redo with 0, and its "switch off" restored a message's content but not
+     * its meta or the summaries. A text still at 0 that holds a marker of a known value was left masked by older code:
+     * it goes to 2, so the pass restores it before masking, instead of keeping its markers as written for good. Runs with
+     * each schema update, so also after going back to an older version and forward again.
+     */
+    private function piiRedoLeftReal(): void
+    {
+        if (!$this->db->query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'pii_entities'")->fetchColumn()) return;
+        $known = array_flip(array_map('intval', $this->db->query('SELECT id FROM pii_entities')->fetchAll(\PDO::FETCH_COLUMN)));
+        if (!$known) return;
+        $re = '/<(?:' . Pii::MARKER_TYPES . ')_(\d+)[a-z]{0,3}>/u';
+        foreach (['files' => ['text'], 'messages' => ['content', 'meta'], 'summaries' => ['text']] as $t => $cols) {
+            $have = array_column($this->db->query("PRAGMA table_info($t)")->fetchAll(), 'name');
+            if (!in_array('pii', $have, true)) continue;
+            $cols = array_values(array_intersect($cols, $have));
+            $ids = [];
+            $st = $this->db->query("SELECT id, " . implode(', ', $cols) . " FROM $t WHERE pii = 0 AND (" . implode(' OR ', array_map(fn($c) => "$c LIKE '%<%'", $cols)) . ')');
+            while ($r = $st->fetch()) {
+                foreach ($cols as $c) {
+                    if (!preg_match_all($re, (string)$r[$c], $m)) continue;
+                    foreach ($m[1] as $id) if (isset($known[(int)$id])) { $ids[] = (int)$r['id']; continue 3; }
+                }
+            }
+            foreach (array_chunk($ids, 500) as $chunk) $this->db->exec("UPDATE $t SET pii = 2 WHERE id IN (" . implode(',', $chunk) . ')');
+        }
     }
 
     public function addColumn(string $table, string $col, string $def): bool
@@ -263,9 +327,9 @@ final class Store
     // --- messages (one conversation thread shared by every channel) ---
     public function addMessage(string $role, string $channel, string $content, ?array $meta = null, array $files = [], int $space = 0): int
     {
-        [$stored, $masked] = $this->shield($content); // 1.67.0: personal data kept as placeholders (Pii), restored when read
+        [$stored, $masked] = $this->shield($content, true); // 1.67.0: personal data kept as placeholders (Pii), restored when read
         $this->q('INSERT INTO messages(role,channel,content,ts,meta,files,space,pii) VALUES(?,?,?,?,?,?,?,?)',
-            [$role, $channel, $stored, time(), $meta ? json_encode($meta) : null, $files ? json_encode(array_values(array_map('intval', $files))) : null, $space, $masked]);
+            [$role, $channel, $stored, time(), $this->shieldMeta($meta, (bool)$masked), $files ? json_encode(array_values(array_map('intval', $files))) : null, $space, $masked]);
         $id = (int)$this->db->lastInsertId();
         $this->indexMessage($id, $role, $channel, $stored, null, $space);
         return $id;
@@ -285,11 +349,22 @@ final class Store
     /** Set by App: the pseudonymisation (1.67.0). Messages and tool results are stored masked when it is on. */
     public ?\Closure $pii = null;
 
-    /** A text as kept: [text, 1 masked | 0 real]. Masking never stops a message from being saved. */
-    public function shield(string $text): array
+    /**
+     * A text as kept: [text, 1 masked | 0 real]. Masking never stops a message from being saved.
+     * $real: the text has no marker of ours (a chat message, a summary): one that looks like a marker stays as written.
+     */
+    public function shield(string $text, bool $real = false): array
     {
         if (!$this->pii) return [$text, 0];
-        try { return ($this->pii)()->storeRow($text); } catch (\Throwable $e) { Log::warn("pii: storing a message: {$e->getMessage()}"); return [$text, 0]; }
+        try { return ($this->pii)()->storeRow($text, true, $real); } catch (\Throwable $e) { Log::warn("pii: storing a message: {$e->getMessage()}"); return [$text, 0]; }
+    }
+
+    /** A message's meta as kept (JSON), masked with its message ($masked: the message's pii). */
+    public function shieldMeta(?array $meta, bool $masked): ?string
+    {
+        if (!$meta) return null;
+        if (!$masked || !$this->pii) return json_encode($meta);
+        try { return ($this->pii)()->storeMeta($meta); } catch (\Throwable $e) { Log::warn("pii: storing a message's meta: {$e->getMessage()}"); return json_encode($meta); }
     }
 
     /** A stored text with its real values. */
@@ -314,8 +389,8 @@ final class Store
             if ($marks && isset($r['content']) && is_string($r['content']) && str_contains($r['content'], '_')) { // the chat's highlights (1.67.0)
                 try { if ($mk = ($this->pii)()->rowMarks($r['content'], (int)($r['space'] ?? 0))) $r['pii_marks'] = $mk; } catch (\Throwable) {}
             }
-            foreach (['content', 'result'] as $c) if (isset($r[$c]) && is_string($r[$c])) $r[$c] = $this->real($r[$c]);
-            if (isset($r['args']) && is_string($r['args'])) $r['args'] = $this->realArgs($r['args']);
+            foreach (['content', 'result', 'text'] as $c) if (isset($r[$c]) && is_string($r[$c])) $r[$c] = $this->real($r[$c]); // text: a summary
+            foreach (['args', 'meta'] as $c) if (isset($r[$c]) && is_string($r[$c])) $r[$c] = $this->realArgs($r[$c]); // meta: a message's
         }
         return $rows;
     }
@@ -359,31 +434,40 @@ final class Store
             'files' => array_values(array_filter(array_map(fn($i) => $info[$i] ?? null, json_decode((string)$r['files'], true) ?: [])))] + $r, $rows);
     }
 
+    /** own-d (owner's decision 2026-12-07): how many days each family is kept by prune(), each a setting (Config::$keepDays):
+     *  messages between agents and assistants once delivered, finished federated questions, the federated inbox,
+     *  observations + decision journal + role runs, each cost call before it is folded per day. */
+    public const KEEP_DAYS = ['agent_messages' => 30, 'fed_questions' => 90, 'fed_inbox' => 180, 'mind' => 365, 'usage_detail' => 90];
+
     /**
      * Daily clean-up of what only grows (audit Q18): the main thread's tool log after $toolLogDays, delivered messages
      * between agents and assistants, finished questions, old observations. Costs are kept: usage rows older than 90 days
      * are folded into one row per day, model and kind. Returns the rows removed per table.
+     * $keepDays: the days each family is kept (KEEP_DAYS keys; a family left out keeps its default; 0 = keep everything).
      */
-    public function prune(int $now, int $toolLogDays = 90): array
+    public function prune(int $now, int $toolLogDays = 90, array $keepDays = []): array
     {
         $day = 86400; $out = [];
+        $keep = array_map(fn($v) => max(0, (int)$v), array_intersect_key($keepDays, self::KEEP_DAYS) + self::KEEP_DAYS);
+        $before = fn(int $days) => $days > 0 ? $now - $days * $day : 0;
         $rules = [
-            'tool_log' => ['job_id IS NULL AND ts < ?', $toolLogDays > 0 ? $now - $toolLogDays * $day : 0],
-            'relay_messages' => ['delivered IS NOT NULL AND ts < ?', $now - 30 * $day],
-            'fed_outbox' => ['delivered IS NOT NULL AND ts < ?', $now - 30 * $day],
-            'fed_asks' => ["status IN ('done', 'failed') AND ts < ?", $now - 90 * $day],
-            'fed_inbox' => ['ts < ?', $now - 180 * $day],
-            'mind_obs' => ['processed IS NOT NULL AND processed != 0 AND ts < ?', $now - 365 * $day],
-            'mind_journal' => ['ts < ?', $now - 365 * $day],
-            'role_runs' => ['ts < ?', $now - 365 * $day],
+            'tool_log' => ['job_id IS NULL AND ts < ?', $before($toolLogDays)],
+            'relay_messages' => ['delivered IS NOT NULL AND ts < ?', $before($keep['agent_messages'])],
+            'fed_outbox' => ['delivered IS NOT NULL AND ts < ?', $before($keep['agent_messages'])],
+            'fed_asks' => ["status IN ('done', 'failed') AND ts < ?", $before($keep['fed_questions'])],
+            'fed_inbox' => ['ts < ?', $before($keep['fed_inbox'])],
+            'mind_obs' => ['processed IS NOT NULL AND processed != 0 AND ts < ?', $before($keep['mind'])],
+            'mind_journal' => ['ts < ?', $before($keep['mind'])],
+            'role_runs' => ['ts < ?', $before($keep['mind'])],
         ];
         foreach ($rules as $table => [$where, $before]) {
             if ($before <= 0) continue;
             try { $out[$table] = $this->q("DELETE FROM $table WHERE $where", [$before])->rowCount(); } catch (\PDOException) {} // a table of a feature not used yet
         }
+        if ($keep['usage_detail'] === 0) return array_filter($out); // 0: every call is kept as it is
         $this->db->exec('BEGIN IMMEDIATE');
         try {
-            $cut = $now - 90 * $day; $key = "strftime('%Y-%m-%d', ts, 'unixepoch', 'localtime'), model, source, tier, account";
+            $cut = $now - $keep['usage_detail'] * $day; $key = "strftime('%Y-%m-%d', ts, 'unixepoch', 'localtime'), model, source, tier, account";
             $groups = $this->q("SELECT MIN(ts) ts, model, source, tier, account, SUM(input_tokens) i, SUM(output_tokens) o, SUM(cost_usd) c, SUM(cache_read) cr, SUM(cache_write) cw, COUNT(*) n
                 FROM usage WHERE ts < ? GROUP BY $key HAVING COUNT(*) > 1", [$cut])->fetchAll();
             $this->q("DELETE FROM usage WHERE ts < ? AND ($key) IN (SELECT $key FROM usage WHERE ts < ? GROUP BY $key HAVING COUNT(*) > 1)", [$cut, $cut]);
@@ -404,7 +488,7 @@ final class Store
     {
         $out = [];
         foreach ($this->q("SELECT meta FROM messages WHERE space = ? AND id >= ? AND meta LIKE '%\"trust\"%'", [$space, $oldestId]) as $r) {
-            $t = json_decode((string)$r['meta'], true)['trust'] ?? null;
+            $t = json_decode($this->realArgs((string)$r['meta']), true)['trust'] ?? null;
             if (is_array($t)) $out[] = $t;
         }
         return $out;
@@ -673,11 +757,18 @@ final class Store
 
     public function addSummary(int $fromId, int $toId, int $tsFrom, int $tsTo, string $text, int $level = 1, int $space = 0): int
     {
-        $this->q('INSERT INTO summaries(from_id,to_id,ts_from,ts_to,text,level,space) VALUES(?,?,?,?,?,?,?)', [$fromId, $toId, $tsFrom, $tsTo, $text, $level, $space]);
+        [$text, $masked] = $this->shield($text, true); // stored masked like the messages (a model's summary: real text), restored when read
+        $this->q('INSERT INTO summaries(from_id,to_id,ts_from,ts_to,text,level,space,pii) VALUES(?,?,?,?,?,?,?,?)', [$fromId, $toId, $tsFrom, $tsTo, $text, $level, $space, $masked]);
         $id = (int)$this->db->lastInsertId();
+        $this->indexSummary($id, $text, $tsFrom, $tsTo, $level, $space);
+        return $id;
+    }
+
+    /** The search entry of a summary, from its text as stored. */
+    public function indexSummary(int $id, string $text, int $tsFrom, int $tsTo, int $level, int $space): void
+    {
         $what = [2 => 'week summary', 3 => 'month summary'][$level] ?? 'summary';
         $this->addDoc('summary', $id, "$what of " . date('Y-m-d', $tsFrom) . ($tsTo - $tsFrom > 86400 ? ' to ' . date('Y-m-d', $tsTo) : ''), $text, $tsTo, $space);
-        return $id;
     }
 
     // --- small key/value state ---

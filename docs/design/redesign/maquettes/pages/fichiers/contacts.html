@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talixio — Contacts</title>
+<link rel="icon" href="../../socle/logo/favicon-32.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../socle/tokens.css">
+<link rel="stylesheet" href="../../socle/ui.css">
+<link rel="stylesheet" href="../../socle/demo.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body data-page="people"
+  data-states="list new search empty loading"
+  data-closed="empty"
+  data-label-list="Liste + fiche" data-label-new="Nouveau contact" data-label-search="Recherche"
+  data-label-empty="Aucun contact" data-label-loading="Chargement">
+<!-- Contacts (#people) — gabarit liste + détail : liste des personnes | fiche dans l'inspecteur (plein écran sur mobile).
+     La fiche reprend l'application : nom, e-mail, téléphone, entreprise, « Ce que vous savez », mails récents,
+     mentions dans vos documents et vos discussions ; Demander à propos de cette personne ; Supprimer. États : ?state=… -->
+<div class="app inspector-always">
+
+  <div data-slot="sidebar"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title"><span class="line"><h1>Contacts</h1></span><span class="topbar-sub" data-show="list new search loading">42 personnes</span><span class="topbar-sub" data-show="empty">Aucune personne</span></div>
+      <span class="spacer"></span>
+      <button class="btn btn-primary desktop-only" type="button" data-go="new"><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg>Nouveau contact</button>
+      <button class="btn btn-primary btn-icon mobile-only" type="button" data-go="new" aria-label="Nouveau contact"><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg></button>
+      <span class="vsep desktop-only"></span>
+      <button class="btn btn-quiet btn-icon desktop-only" type="button" data-inspector-toggle aria-pressed="true" aria-label="Panneau de la fiche"><svg class="i" aria-hidden="true"><use href="#i-panel-right"/></svg></button>
+    </header>
+
+    <div class="page">
+      <div class="page-inner">
+        <div class="c-head" data-show="list new search loading">
+          <label class="input-group c-search">
+            <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+            <span class="sr-only">Rechercher dans les contacts</span>
+            <input class="input" type="search" placeholder="Rechercher un nom, une entreprise, une note…" data-show="list new loading">
+            <input class="input" type="search" value="verdier" data-show="search">
+          </label>
+          <p class="list-intro" data-show="list new loading">Les personnes qui vous écrivent ou que vous citez sont ajoutées ici ; l'assistant tient à jour ce que vous savez d'elles.</p>
+          <p class="list-intro" data-show="search">2 personnes · nom, entreprise et notes</p>
+        </div>
+
+        <!-- Liste -->
+        <div class="table-wrap" data-show="list new search">
+          <table class="table c-table">
+            <thead><tr>
+              <th scope="col">Nom</th>
+              <th scope="col" class="c-org">Entreprise</th>
+              <th scope="col" class="c-last">Dernier échange</th>
+              <th scope="col" class="c-act"><span class="sr-only">Actions</span></th>
+            </tr></thead>
+            <tbody>
+              <tr data-selected-in="list search">
+                <td class="c-nm"><a class="c-name row-target" href="#p1"><span class="avatar lg">CV</span><span class="txt"><b data-show="list new">Claire Verdier</b><b data-show="search">Claire <mark>Verdier</mark></b><small>claire@maison-verdier.fr</small></span></a></td>
+                <td class="c-org" data-show="list new">Maison Verdier</td><td class="c-org" data-show="search">Maison <mark>Verdier</mark></td>
+                <td class="c-last"><time>Aujourd'hui</time></td>
+                <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-label="Actions pour Claire Verdier"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td></tr>
+              <tr data-show="search">
+                <td class="c-nm"><a class="c-name row-target" href="#p7"><span class="avatar lg">NB</span><span class="txt"><b>Nadia Benali</b><small>compta@maison-verdier.fr</small></span></a></td>
+                <td class="c-org">Maison <mark>Verdier</mark></td>
+                <td class="c-last"><time>12 nov.</time></td>
+                <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-label="Actions pour Nadia Benali"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td></tr>
+              <tr data-show="list new">
+                <td class="c-nm"><a class="c-name row-target" href="#p2"><span class="avatar lg">JF</span><span class="txt"><b>Julien Ferrand</b><small>j.ferrand@atelier-ferrand.fr</small></span></a></td>
+                <td class="c-org">Atelier Ferrand</td><td class="c-last"><time>Hier</time></td>
+                <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-label="Actions pour Julien Ferrand"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td></tr>
+              <tr data-show="list new">
+                <td class="c-nm"><a class="c-name row-target" href="#p3"><span class="avatar lg">ML</span><span class="txt"><b>Marc Lefèvre</b><small>marc@martin-conseil.fr</small></span></a></td>
+                <td class="c-org">Martin Conseil</td><td class="c-last"><time>Hier</time></td>
+                <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-label="Actions pour Marc Lefèvre"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td></tr>
+              <tr data-show="list new">
+                <td class="c-nm"><a class="c-name row-target" href="#p4"><span class="avatar lg">IN</span><span class="txt"><b>Inès Nadal</b><small>ines@studionadal.com</small></span></a></td>
+                <td class="c-org">Studio Nadal</td><td class="c-last"><time>3 déc.</time></td>
+                <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-label="Actions pour Inès Nadal"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td></tr>
+              <tr data-show="list new">
+                <td class="c-nm"><a class="c-name row-target" href="#p5"><span class="avatar lg">SG</span><span class="txt"><b>Sophie Garnier</b><small>s.garnier@atlas-logistique.fr</small></span></a></td>
+                <td class="c-org">Atlas Logistique</td><td class="c-last"><time>2 déc.</time></td>
+                <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-label="Actions pour Sophie Garnier"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td></tr>
+              <tr data-show="list new">
+                <td class="c-nm"><a class="c-name row-target" href="#p6"><span class="avatar lg">TR</span><span class="txt"><b>Thomas Roux</b><small>t.roux@cabinet-roux.fr</small></span></a></td>
+                <td class="c-org">Cabinet Roux, expertise comptable</td><td class="c-last"><time>28 nov.</time></td>
+                <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-label="Actions pour Thomas Roux"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td></tr>
+              <tr data-show="list new">
+                <td class="c-nm"><a class="c-name row-target" href="#p7"><span class="avatar lg">NB</span><span class="txt"><b>Nadia Benali</b><small>compta@maison-verdier.fr</small></span></a></td>
+                <td class="c-org">Maison Verdier</td><td class="c-last"><time>12 nov.</time></td>
+                <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-label="Actions pour Nadia Benali"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td></tr>
+              <tr data-show="list new">
+                <td class="c-nm"><a class="c-name row-target" href="#p8"><span class="avatar lg">LD</span><span class="txt"><b>Léa Dubois</b><small>lea.dubois@atelier-ferrand.fr</small></span></a></td>
+                <td class="c-org">Atelier Ferrand</td><td class="c-last"><time>6 nov.</time></td>
+                <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-label="Actions pour Léa Dubois"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td></tr>
+              <tr data-show="list new">
+                <td class="c-nm"><a class="c-name row-target" href="#p9"><span class="avatar lg">PM</span><span class="txt"><b>Paul Mercier</b><small>06 72 18 44 90</small></span></a></td>
+                <td class="c-org">—</td><td class="c-last"><time>21 oct.</time></td>
+                <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-label="Actions pour Paul Mercier"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td></tr>
+              <tr data-show="list new">
+                <td class="c-nm"><a class="c-name row-target" href="#p10"><span class="avatar lg">HL</span><span class="txt"><b>Hugo Lambert</b><small>hugo@studionadal.com</small></span></a></td>
+                <td class="c-org">Studio Nadal</td><td class="c-last"><time>14 oct.</time></td>
+                <td class="c-act"><button class="btn btn-quiet btn-icon small" type="button" aria-label="Actions pour Hugo Lambert"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="list-foot" data-show="list new">10 sur 42, par dernier échange · <a class="btn-link" href="#people?all">Tout afficher</a></p>
+
+        <!-- Chargement -->
+        <div class="table-wrap" data-show="loading" aria-busy="true" aria-label="Chargement des contacts">
+          <div class="p-skel-row"><span class="skeleton p-sq round"></span><span class="skeleton line w1"></span><span class="skeleton line w2"></span><span class="skeleton line w3"></span></div>
+          <div class="p-skel-row"><span class="skeleton p-sq round"></span><span class="skeleton line w1"></span><span class="skeleton line w2"></span><span class="skeleton line w3"></span></div>
+          <div class="p-skel-row"><span class="skeleton p-sq round"></span><span class="skeleton line w1"></span><span class="skeleton line w2"></span><span class="skeleton line w3"></span></div>
+          <div class="p-skel-row"><span class="skeleton p-sq round"></span><span class="skeleton line w1"></span><span class="skeleton line w2"></span><span class="skeleton line w3"></span></div>
+          <div class="p-skel-row"><span class="skeleton p-sq round"></span><span class="skeleton line w1"></span><span class="skeleton line w2"></span><span class="skeleton line w3"></span></div>
+        </div>
+
+        <!-- Vide -->
+        <div class="empty" data-show="empty">
+          <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>
+          <h2 class="empty-title">Personne pour l'instant</h2>
+          <p class="empty-text">Les personnes qui vous écrivent apparaissent ici, avec ce que l'assistant sait d'elles. Vous pouvez aussi en ajouter une vous-même.</p>
+          <div class="btn-group">
+            <button class="btn btn-primary" type="button" data-go="new"><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg>Nouveau contact</button>
+            <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg>Connecter une boîte mail</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ Inspecteur : fiche (plein écran sur mobile) ============ -->
+  <aside class="inspector" aria-label="Fiche contact">
+    <div class="insp-head">
+      <button class="btn btn-quiet btn-icon p-back" type="button" data-inspector-toggle aria-label="Retour aux contacts"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></button>
+      <h2 class="grow truncate" data-show="list search loading empty">Fiche</h2>
+      <h2 class="grow truncate" data-show="new">Nouveau contact</h2>
+      <span class="p-head-actions">
+        <button class="btn btn-quiet btn-icon small" type="button" aria-haspopup="menu" aria-label="Plus d'actions : supprimer" data-show="list search"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+        <button class="btn btn-quiet btn-icon small p-close" type="button" data-inspector-toggle aria-label="Fermer le panneau"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </span>
+    </div>
+    <div class="insp-body">
+      <!-- Fiche -->
+      <section class="insp-sec" data-show="list search">
+        <div class="c-id">
+          <span class="avatar">CV</span>
+          <div class="grow"><h3>Claire Verdier</h3><p>Gérante · Maison Verdier</p></div>
+        </div>
+        <div class="c-acts">
+          <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg>Demander</button>
+          <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-square-pen"/></svg>Modifier</button>
+          <button class="btn btn-icon" type="button" aria-label="Écrire un mail"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg></button>
+        </div>
+      </section>
+      <section class="insp-sec c-kv" data-show="list search">
+        <div class="kv"><span class="k">E-mail</span><span class="v"><a href="#mail">claire@maison-verdier.fr</a></span></div>
+        <div class="kv"><span class="k">Téléphone</span><span class="v num">04 78 52 19 30</span></div>
+        <div class="kv"><span class="k">Entreprise</span><span class="v">Maison Verdier</span></div>
+        <div class="kv"><span class="k">Espace</span><span class="v"><span class="space-inline"><span class="space-dot"></span>Clients</span></span></div>
+      </section>
+      <section class="insp-sec" data-show="list search">
+        <div class="insp-sec-head"><h3>Ce que vous savez</h3></div>
+        <p class="c-know">Gérante de Maison Verdier (décoration, Lyon 2e). Préfère le téléphone le matin. Veut revoir le devis avant fin janvier ; une remise de 8 % a été évoquée au salon.</p>
+        <p class="p-note"><svg class="i i-sm" aria-hidden="true"><use href="#i-sparkles"/></svg>Complété par l'assistant le 3 déc. · <a class="btn-link" href="#memory">d'où vient-ce ?</a></p>
+      </section>
+      <section class="insp-sec" data-show="list search">
+        <div class="insp-sec-head"><h3>Mails récents</h3><span class="count">3</span></div>
+        <div class="c-mails">
+          <a class="row-link" href="#m1"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg><span class="txt"><b>Re : devis 2026-114</b><small>Aujourd'hui, 9:12</small></span><span class="badge badge-warning">À répondre</span></a>
+          <a class="row-link" href="#m2"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg><span class="txt"><b>Photos du showroom</b><small>21 nov.</small></span></a>
+          <a class="row-link" href="#m3"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg><span class="txt"><b>Rendez-vous du 21 novembre</b><small>14 nov.</small></span><span class="badge">Lu</span></a>
+        </div>
+      </section>
+      <section class="insp-sec" data-show="list search">
+        <div class="insp-sec-head"><h3>Dans vos documents</h3></div>
+        <a class="row-link" href="#f2"><span class="ft pdf">PDF</span><span class="txt"><b>Devis_Verdier_v1.pdf</b><small>page 1</small></span></a>
+        <a class="row-link" href="#f10"><span class="ft md">MD</span><span class="txt"><b>Compte rendu 28-11.md</b><small>Clients › Maison Verdier › Comptes rendus</small></span></a>
+      </section>
+      <section class="insp-sec" data-show="list search">
+        <div class="insp-sec-head"><h3>Dans vos discussions</h3></div>
+        <a class="row-link" href="#chat/41"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg><span class="txt"><b>Relance devis Verdier</b><small>Hier · Clients</small></span></a>
+        <a class="row-link" href="#chat/37"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg><span class="txt"><b>Préparer le RDV Maison Verdier</b><small>20 nov. · Clients</small></span></a>
+      </section>
+
+      <!-- Nouveau contact -->
+      <section class="insp-sec" data-show="new">
+        <form class="c-form" action="#people">
+          <div class="field"><label class="label" for="cn-name">Nom</label><input class="input" id="cn-name" required value="Romain Chassagne" autocomplete="off"></div>
+          <div class="field"><label class="label" for="cn-mail">E-mail <span class="opt">(facultatif)</span></label><input class="input" id="cn-mail" type="email" placeholder="nom@exemple.fr"></div>
+          <div class="field"><label class="label" for="cn-tel">Téléphone <span class="opt">(facultatif)</span></label><input class="input" id="cn-tel" type="tel" placeholder="06 12 34 56 78"></div>
+          <div class="field"><label class="label" for="cn-org">Entreprise <span class="opt">(facultatif)</span></label><input class="input" id="cn-org" value="Brasserie des Halles"></div>
+          <div class="field"><label class="label" for="cn-know">Ce que vous savez <span class="opt">(facultatif)</span></label>
+            <textarea class="textarea" id="cn-know" placeholder="Rôle, préférences, ce qui a été convenu…"></textarea>
+            <p class="p-note">L'assistant s'en sert quand vous parlez de cette personne. Vous pourrez le relire et le corriger.</p></div>
+          <div class="c-form-foot">
+            <button class="btn btn-quiet" type="button" data-go="list">Annuler</button>
+            <button class="btn btn-primary" type="submit">Enregistrer</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Chargement -->
+      <section class="insp-sec" data-show="loading" aria-busy="true">
+        <div class="c-id"><span class="skeleton p-sq round"></span><span class="skeleton line w1"></span></div>
+      </section>
+    </div>
+  </aside>
+
+  <div data-slot="tabbar"></div>
+</div>
+<script src="../../socle/demo.js"></script>
+<script src="pages.js"></script>
+<script src="../../socle/icons.js"></script>
+</body>
+</html>

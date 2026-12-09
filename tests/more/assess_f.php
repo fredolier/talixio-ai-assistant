@@ -5,7 +5,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/../helpers.php';
 
 $root = dirname(__DIR__, 2);
-$css = (string)file_get_contents("$root/web/public/app.css");
+// 1.73.0: every style sheet of the app, not only app.css (the redesign keeps its CSS in app.css, but a new sheet is read too)
+$sheets = glob("$root/web/public/*.css") ?: [];
+$css = implode("\n", array_map(fn($f) => (string)file_get_contents($f), $sheets));
+check('assess Q8: the app\'s style sheets are read (app.css among them)', in_array("$root/web/public/app.css", $sheets, true), json_encode($sheets));
 $html = (string)file_get_contents("$root/web/public/app.html");
 $js = (string)file_get_contents("$root/web/public/app.js");
 $noComments = preg_replace('~/\*.*?\*/~s', '', $css);
@@ -15,14 +18,31 @@ $root1 = preg_match('/:root\{([^}]*--fs-1[^}]*)\}/', $noComments, $m) ? $m[1] : 
 $want = ['--fs-1', '--fs-2', '--fs-3', '--fs-4', '--fs-5', '--sp-1', '--sp-2', '--sp-3', '--sp-4', '--sp-5', '--sp-6', '--r-sm', '--r', '--r-pill', '--h-btn', '--h-btn-sm'];
 $missing = array_values(array_filter($want, fn($t) => !preg_match('/' . preg_quote($t, '/') . ':/', $root1)));
 check('assess Q8: the type, spacing, radius and button-height tokens are defined in :root', $missing === [], json_encode($missing));
-preg_match_all('/--sp-(\d):(\d+)px/', $root1, $sp, PREG_SET_ORDER);
-check('assess Q8: the spacing steps are 4 px apart', count($sp) === 6 && array_reduce($sp, fn($ok, $s) => $ok && (int)$s[2] === 4 * (int)$s[1], true), json_encode($sp));
+preg_match_all('/--sp-(\d+):(\d+)px/', $root1, $sp, PREG_SET_ORDER); // 1.88.0: :root holds the socle's --sp-8…16 too (one :root)
+check('assess Q8: the spacing steps are 4 px apart', count($sp) === 10 && array_reduce($sp, fn($ok, $s) => $ok && (int)$s[2] === 4 * (int)$s[1], true), json_encode($sp));
 check('assess Q8: --r-sm is 6px, --r 12px, --r-pill a pill', (bool)preg_match('/--r-sm:6px/', $root1) && (bool)preg_match('/--r:12px/', $root1) && (bool)preg_match('/--r-pill:\d{3,}px/', $root1));
 
+// 1.74.0, a decision (redesign D2): the socle's seven type steps, 12/13/14/16/20/24/32 px, which the owner validated with
+// the socle on 6 Dec 2026 (docs/design/redesign/maquettes/socle/tokens.css). Until 1.88.0 (D15b) they lived in
+// :root.ui-next beside the old interface's five; with one interface they are the one scale, in :root, defined once.
+// Spacing, radii and button heights were never redefined.
+$steps = [];
+for ($i = 1; $i <= 7; $i++) $steps[] = preg_match_all('/--fs-' . $i . ':\s*([\d.]+)rem/', $noComments, $n) === 1 ? (float)$n[1][0] * 16 : null;
+check('assess Q8 (1.74.0 decision, 1.88.0): the type scale is the socle\'s, 12/13/14/16/20/24/32 px, each step defined once', $steps === [12.0, 13.0, 14.0, 16.0, 20.0, 24.0, 32.0], json_encode($steps));
+$one = [];
+foreach (['--fs-1', '--sp-1', '--r', '--h-btn', '--h-btn-sm'] as $tk) if (preg_match_all('/(?<![\w-])' . preg_quote($tk, '/') . ':/', $noComments) !== 1) $one[] = $tk;
+check('assess Q8 (1.88.0): no scale token is defined twice, and no :root.ui-next is left', $one === [] && !str_contains($noComments, 'ui-next'), json_encode($one));
+preg_match_all('/([^{}]+)\{([^{}]*)\}/', $noComments, $ruleSets, PREG_SET_ORDER);
+$decls = function (string $prop) use ($ruleSets): array {
+    $out = [];
+    foreach ($ruleSets as [, $sel, $body]) if (preg_match_all('/(?<![\w-])' . $prop . ':\s*([^;}!]+)/', $body, $m))
+        foreach ($m[1] as $v) $out[] = trim($v);
+    return $out;
+};
+
 // every font size is a token, except relative sizes (em, %) and the few display titles above the scale
-preg_match_all('/font-size:\s*([^;}!]+)/', $noComments, $fs);
-$raw = array_values(array_unique(array_filter(array_map('trim', $fs[1]), fn($v) => !preg_match('/^(var\(--fs-\d\)|inherit|[\d.]+em|[\d.]+%|0)$/', $v)
-    && !(preg_match('/^([\d.]+)rem$/', $v, $r) && (float)$r[1] >= 1.15))));
+$raw = array_values(array_unique(array_filter($decls('font-size'), fn($d) => !preg_match('/^(var\(--fs-[1-7]\)|inherit|[\d.]+em|[\d.]+%|0)$/', $d)
+    && !(preg_match('/^([\d.]+)rem$/', $d, $r) && (float)$r[1] >= 1.15))));
 check('assess Q8: every font size in the app is on the scale (no stray .7rem, .74rem, 13px…)', $raw === [], json_encode($raw));
 
 // radii: a token, a circle or none
@@ -31,8 +51,8 @@ $rawR = array_values(array_unique(array_filter(array_map('trim', $br[1]), fn($v)
 check('assess Q8: every border radius is --r-sm, --r, --r-pill, a circle or none', $rawR === [], json_encode($rawR));
 
 // gaps: on the scale (1 and 2 px hairlines aside)
-preg_match_all('/(?<![\w-])gap:\s*([^;}!]+)/', $noComments, $gp);
-$rawG = array_values(array_unique(array_filter(array_map('trim', $gp[1]), fn($v) => !preg_match('/^((var\(--sp-\d\)|0|[12]px)\s*){1,2}$/', $v))));
+// (1.74.0: the socle's --sp-half, 2 px between grouped icons, and --sp-8…16 too)
+$rawG = array_values(array_unique(array_filter($decls('gap'), fn($d) => !preg_match('/^((var\(--sp-([1-6]|half|8|10|12|16)\)|0|[12]px)\s*){1,2}$/', $d))));
 check('assess Q8: every gap is a spacing step', $rawG === [], json_encode($rawG));
 
 // the button: one component, a fixed height, the variants named as the brief asks

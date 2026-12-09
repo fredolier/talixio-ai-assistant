@@ -25,6 +25,7 @@ process.env.TALIXIO_TEST_INFLIGHT = join(data, 'inflight'); mkdirSync(process.en
 const server = startWeb(root, port, data, { ...process.env, TALIXIO_DATA_DIR: data, TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw', TALIXIO_NOTIFY: 'none', TALIXIO_STORE: join(data, 'store') });
 const base = `http://127.0.0.1:${port}`;
 if (testServer !== 'php') console.log(`web server: ${testServer}`);
+// 1.88.0 (D15b): one interface; TALIXIO_TEST_UI (old or next, 1.74.0-1.87.0) is gone with Classic.
 // readiness: a plain TCP connect (a fetch() here intermittently crashed Node's HTTP parser against php -S)
 for (let i = 0; i < 200; i++) { // php -S starts in milliseconds, FrankenPHP in about a second
   if (await new Promise(r => { const c = net.connect(port, '127.0.0.1', () => { c.destroy(); r(true); }); c.on('error', () => r(false)); })) break;
@@ -43,9 +44,13 @@ const location = () => { try { return new URL(page.url()).hash || '/'; } catch {
 await page.coverage.startJSCoverage({ resetOnNavigation: false });
 
 const ctx = { browser, page, base, check, errors, root, data };
-const suites = ['smoke', 'design', 'flows'];
+// palette (redesign D4) runs last: its « New note » adds a note to the library, which the flows must not see
+const suites = ['smoke', 'design', 'shell', 'files', 'tasks', 'chat', 'apps', 'mail', 'assistant', 'automations', 'inbox', 'pilotage', 'a11y', 'flows', 'palette'];
 try {
-  for (const s of suites) await (await import(`./${s}.mjs`)).default(ctx);
+  for (const s of suites) {
+    if (s === 'flows') { await page.goto(base + '/#chat'); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); }
+    await (await import(`./${s}.mjs`)).default(ctx);
+  }
 } catch (e) { failed++; console.log('FAIL ' + (e.stack || e)); }
 
 check('no error in the page or its console', errors.length === 0, errors.slice(0, 5).join(' | '));
