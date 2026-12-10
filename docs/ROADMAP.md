@@ -137,6 +137,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Spoken replies (text to speech).
 - Sign in with Google (OAuth, XOAUTH2) for Gmail mailboxes, set aside in 1.90.1: Gmail works with an app password;
   Google's mail scope is restricted (security review, weekly re-consent while the Google app is in testing).
+- Done (1.91.0): emails and privacy: what goes to a search-by-meaning service outside this server is pseudonymised
+  (`Embeddings::$mask`, Pii::forModel at the current level), so an email's sender, subject and start no longer leave in
+  clear when the sorting compares it; the sorting's cards (`mail_triage`) are removed after *Keep sorted emails*
+  (`TALIXIO_MAIL_DAYS`, 90 days, Store::KEEP_DAYS). FAQ *Where my data goes* → *Your emails*. Left: the vectors already
+  computed from clear text stay until their text is indexed again; contacts made from senders are kept.
 - Done (1.90.1): Gmail mailboxes: Google's "Application-specific password required" refusal (IMAP and SMTP) is
   explained in plain words with the app-password steps; an empty SMTP host next to imap.gmail.com becomes
   smtp.gmail.com; Gmail hints in Settings; FAQ section *Gmail mailboxes*. Left: a Workspace account whose admin turned

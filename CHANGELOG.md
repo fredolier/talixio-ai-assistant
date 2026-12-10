@@ -3,6 +3,23 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.91.0 (2026-12-10)
+
+Emails and privacy: what goes to a search-by-meaning service is masked, and the sorted emails' cards are removed in time.
+
+- **Why:** the email sorting compares each new email with earlier ones by meaning. With that service outside the
+  server (Mistral, OpenAI, Gemini, Voyage), the sender, subject and start of each email were sent in clear: only what
+  went to the model was masked. And the cards the sorting keeps (sender, subject, start of the text) were never removed.
+- **Masked:** every text sent to a search-by-meaning service outside this server goes through the same masking as the
+  model (at the space's level; off when pseudonymisation is off): emails, documents, the search typed. A document
+  stored masked and the same text in clear give the same text, so search keeps working. Ollama on this server still
+  reads the real text.
+- **Kept 90 days:** Settings → *Your mailbox* → *Keep sorted emails (days)* (0 = keep them). The daily clean-up removes
+  older cards; your emails stay in your mailbox, and what the sorting learned from your corrections stays.
+- **FAQ:** *Where my data goes* gains *Your emails* (what is read, kept and sent); *Masked personal data* names search
+  by meaning. Both languages.
+- **Tests:** `tests/more/mail_privacy.php` (a fake European embeddings service records what it receives).
+
 ## 1.90.1 (2026-12-10)
 
 Gmail mailboxes: a clear message when Google refuses the password, and the right SMTP server by default.

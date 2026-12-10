@@ -1353,6 +1353,8 @@ window.I18N.fr = {
 "Someday": "Un jour",
 "Something needs your attention: see the chat.": "Quelque chose demande votre attention : voir la discussion.",
 "Sort new emails": "Trier les nouveaux e-mails",
+"Keep sorted emails (days)": "Garder les e-mails triés (jours)",
+"What the sorting keeps of each email (sender, subject, the start of the text, its label and summary). Older ones are removed; the emails stay in your mailbox. 0 = keep everything.": "Ce que le tri garde de chaque e-mail (expéditeur, objet, début du texte, son classement et son résumé). Les plus anciens sont effacés ; les e-mails restent dans votre boîte. 0 = tout garder.",
 "Sorted by the model": "Trié par le modèle",
 "Space": "Espace",
 "Space archived: its conversation is kept.": "Espace archivé : sa conversation est conservée.",

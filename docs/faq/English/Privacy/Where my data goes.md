@@ -24,6 +24,8 @@ The **Privacy** page shows:
   - *Keep observations and decision journals*: what the assistant noticed, its decision journal and the runs of the
     roles in Pilotage (365 days);
   - *Keep each cost line*: after this, costs are added up per day, model and kind; the totals stay (90 days);
+- *Keep sorted emails* (Settings → *Your mailbox*): what the email sorting keeps of each email, see *Your emails*
+  below (90 days);
 - a pre-filled **Record of processing (GDPR)**, to download and complete.
 
 To reach the Business level, you usually need:
@@ -35,6 +37,18 @@ To keep everything inside Europe: see *Staying in Europe*.
 
 On a shared server (Docker), each person has their own data; the server administrator
 can technically access it.
+
+## Your emails
+Talixio does not copy your mailbox: your emails stay on your mail server (Gmail, OVH, Outlook…).
+- **The sorting** (*Sort new emails*) reads the new emails every 15 minutes and keeps, for each, a card: sender,
+  subject, date, the first 600 characters of the text, its label, a one-line summary and a due date. These cards are
+  what the Mail page, a contact's page and the morning briefing show. They are removed after *Keep sorted emails*
+  (90 days by default; 0 = keep them). What the sorting learned from your corrections stays (as numbers, not text).
+- **Reading an email** in full (when the assistant needs it) fetches it from the mail server for that answer; it is
+  not stored apart.
+- **What leaves:** what is sent to the model (emails to sort, an email read) is masked (*Masked personal data*); so is
+  what goes to a search-by-meaning service outside this server. Emails you send go through your mail server; the copy
+  is in your own *Sent* folder.
 
 ## Saved secrets are encrypted
 Your API keys, passwords (email, calendar), sign-in tokens (Google, Microsoft, Spotify, connectors), the two-step

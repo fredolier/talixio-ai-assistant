@@ -27,6 +27,8 @@ La page **Confidentialité** montre :
     exécutions des rôles dans Pilotage (365 jours) ;
   - *Garder chaque ligne de coût* : au-delà, les coûts sont additionnés par jour, modèle et type ; les totaux restent
     (90 jours) ;
+- *Garder les e-mails triés* (Réglages → *Votre boîte mail*) : ce que le tri des e-mails garde de chaque e-mail, voir
+  *Vos e-mails* plus bas (90 jours) ;
 - un **registre des traitements (RGPD)** pré-rempli, à télécharger et compléter.
 
 Pour passer au niveau Entreprise, en général :
@@ -38,6 +40,19 @@ Pour que rien ne sorte d'Europe : voir *Rester en Europe*.
 
 Sur un serveur à plusieurs (Docker), chaque personne a ses propres données ; l'administrateur du
 serveur peut techniquement y accéder.
+
+## Vos e-mails
+Talixio ne copie pas votre boîte : vos e-mails restent sur votre serveur de messagerie (Gmail, OVH, Outlook…).
+- **Le tri** (*Trier les nouveaux e-mails*) lit les nouveaux e-mails toutes les 15 minutes et garde pour chacun une
+  fiche : expéditeur, objet, date, les 600 premiers caractères du texte, son classement, un résumé d'une ligne et une
+  échéance. Ce sont ces fiches que montrent la page Mail, la page d'un contact et le briefing du matin. Elles sont
+  effacées après *Garder les e-mails triés* (90 jours par défaut ; 0 = les garder). Ce que le tri a appris de vos
+  corrections reste (sous forme de nombres, pas de texte).
+- **Lire un e-mail** en entier (quand l'assistant en a besoin) le récupère sur le serveur de messagerie pour cette
+  réponse ; il n'est pas rangé à part.
+- **Ce qui sort :** ce qui est envoyé au modèle (e-mails à trier, e-mail lu) est masqué (*Données personnelles
+  masquées*) ; ce qui part à un service de recherche par le sens hors de ce serveur aussi. Les e-mails que vous
+  envoyez passent par votre serveur de messagerie ; la copie est dans *Envoyés* de votre propre boîte.
 
 ## Les secrets enregistrés sont chiffrés
 Vos clés d'API, mots de passe (e-mail, agenda), jetons de connexion (Google, Microsoft, Spotify, connecteurs), le
