@@ -135,6 +135,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - easier own OAuth apps.
 - Discord, Slack, WhatsApp and Teams channels: only web, e-mail, Telegram and Signal exist.
 - Spoken replies (text to speech).
+- Sign in with Google (OAuth, XOAUTH2) for Gmail mailboxes, set aside in 1.90.1: Gmail works with an app password;
+  Google's mail scope is restricted (security review, weekly re-consent while the Google app is in testing).
+- Done (1.90.1): Gmail mailboxes: Google's "Application-specific password required" refusal (IMAP and SMTP) is
+  explained in plain words with the app-password steps; an empty SMTP host next to imap.gmail.com becomes
+  smtp.gmail.com; Gmail hints in Settings; FAQ section *Gmail mailboxes*. Left: a Workspace account whose admin turned
+  off IMAP or app passwords gets Google's own message only.
 
 ### Quality and onboarding
 - Audit 8.3 (D7), answer quality:

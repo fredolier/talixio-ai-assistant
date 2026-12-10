@@ -3,6 +3,21 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.90.1 (2026-12-10)
+
+Gmail mailboxes: a clear message when Google refuses the password, and the right SMTP server by default.
+
+- **Why:** signing in a Gmail mailbox with the Google account password failed with Google's raw
+  "IMAP LOGIN failed: NO [ALERT] Application-specific password required" and no hint of what to do; and with the
+  SMTP host left empty, sending went to imap.gmail.com.
+- **The message:** that refusal, from IMAP or SMTP, now reads "Gmail asks for an app password, not your Google
+  password…" with the steps (2-Step Verification, myaccount.google.com/apppasswords, the 16 letters), in French too.
+- **SMTP by default:** an empty SMTP host next to imap.gmail.com (or imap.googlemail.com) becomes smtp.gmail.com;
+  other providers keep the IMAP host, and a host you typed is kept.
+- **Settings:** the hints name Gmail's servers, the full address as user, and the app password.
+- **FAQ:** *Gmail mailboxes* in *Channels and notifications*, both languages.
+- **Tests:** `tests/more/gmail.php` (the fake IMAP and SMTP servers answer as Gmail does to a Google password).
+
 ## 1.90.0 (2026-12-09)
 
 CSV files shown and edited as a table, in the spirit of Smooth CSV.

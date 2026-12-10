@@ -10,7 +10,8 @@ for ($conn = 0; $conn < 30; $conn++) {
     while (($line = fgets($c)) !== false) {
         [$tag, $cmd] = explode(' ', trim($line), 2) + [1 => ''];
         $up = strtoupper($cmd);
-        if (str_starts_with($up, 'LOGIN')) fwrite($c, "$tag OK logged in\r\n");
+        if (str_starts_with($up, 'LOGIN') && str_contains($cmd, 'google-password')) fwrite($c, "$tag NO [ALERT] Application-specific password required: https://support.google.com/accounts/answer/185833 (Failure)\r\n"); // Gmail, signed in with the account's password
+        elseif (str_starts_with($up, 'LOGIN')) fwrite($c, "$tag OK logged in\r\n");
         elseif (str_starts_with($up, 'AUTHENTICATE XOAUTH2 ')) {
             file_put_contents("$dir/auth.log", base64_decode(substr($cmd, 20)) . "\n", FILE_APPEND);
             if (str_contains(base64_decode(substr($cmd, 20)), 'Bearer bad')) { fwrite($c, "+ eyJzdGF0dXMiOiI0MDEifQ==\r\n"); fgets($c); fwrite($c, "$tag NO AUTHENTICATE failed\r\n"); }

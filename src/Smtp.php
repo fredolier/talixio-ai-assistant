@@ -130,7 +130,7 @@ final class Smtp
         $code = (int)substr($resp, 0, 3);
         if (!in_array($code, (array)$ok, true)) {
             $shown = preg_replace('/^(AUTH \w+) .*/', '$1 ***', $resp);
-            throw new \RuntimeException('SMTP error: ' . trim($shown ?: 'no response'));
+            throw new \RuntimeException(Imap::explain($resp) ?? 'SMTP error: ' . trim($shown ?: 'no response'));
         }
         return $resp;
     }

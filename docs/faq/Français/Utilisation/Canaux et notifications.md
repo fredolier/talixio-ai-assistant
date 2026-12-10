@@ -91,6 +91,18 @@ L'adresse de l'assistant, votre boîte et le calendrier ont chacun leur propre c
 Dans le centre d'administration Microsoft 365, *SMTP authentifié* doit rester activé pour la boîte
 (Utilisateurs → l'utilisateur → Courrier → Gérer les applications de messagerie), même avec cette connexion.
 
+## Boîtes Gmail
+Google refuse le mot de passe de votre compte Google en IMAP et SMTP (« Application-specific password required »).
+Utilisez plutôt un mot de passe d'application :
+1. Activez la validation en deux étapes sur le compte Google (myaccount.google.com → Sécurité).
+2. Créez un mot de passe d'application sur https://myaccount.google.com/apppasswords (nom libre, par ex. « Talixio »).
+3. Dans les réglages e-mail : serveur IMAP *imap.gmail.com*, port 993 ; serveur SMTP *smtp.gmail.com*, port 465
+   (laissé vide, le serveur SMTP devient smtp.gmail.com tout seul) ; utilisateur = votre adresse Gmail complète ;
+   mot de passe = les 16 lettres du mot de passe d'application (avec ou sans les espaces). Enregistrez, puis *Vérifier maintenant*.
+Si le mot de passe est refusé, le message sous la boîte dit maintenant quoi faire. Sur un compte Google Workspace,
+l'administrateur peut désactiver l'IMAP ou les mots de passe d'application : demandez-lui si la page des mots de
+passe d'application indique qu'ils ne sont pas disponibles.
+
 ## ntfy
 Une autre façon de recevoir les notifications : Réglages → *ntfy*, avec un sujet long et aléatoire.
 

@@ -405,7 +405,7 @@ final class Config
         $c->mailboxImapHost = $e('TALIXIO_MAILBOX_IMAP_HOST');
         $c->mailboxImapPort = (int)$e('TALIXIO_MAILBOX_IMAP_PORT', '993');
         $c->mailboxImapSecurity = strtolower($e('TALIXIO_MAILBOX_IMAP_SECURITY', 'auto'));
-        $c->mailboxSmtpHost = $e('TALIXIO_MAILBOX_SMTP_HOST', $c->mailboxImapHost);
+        $c->mailboxSmtpHost = $e('TALIXIO_MAILBOX_SMTP_HOST', Imap::smtpFor($c->mailboxImapHost)); // 1.90.1: Gmail's is smtp.gmail.com
         $c->mailboxSmtpPort = (int)$e('TALIXIO_MAILBOX_SMTP_PORT', '465');
         $c->mailboxSmtpSecurity = strtolower($e('TALIXIO_MAILBOX_SMTP_SECURITY', 'auto'));
         $c->mailboxUser = $e('TALIXIO_MAILBOX_USER');
