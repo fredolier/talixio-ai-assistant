@@ -904,6 +904,12 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.99.1): review of the explorer (functional, interface, code): Collabora read-only tokens and erased files,
+  erasing a file cleans favourites, recents and presence, note saves checked under a lock, PDF annotations saved with
+  the version they were read at, FAQ copies in /Documents, merge and reader fixes. Set aside: the Collabora lock is
+  read then written without a transaction (two windows taking it at the same instant); the WOPI address falls back on
+  the request's Host header when `TALIXIO_PUBLIC_URL` is empty (to warn in Settings); the journal of outside requests
+  when the level blocks Collabora's discovery; no automated test of two note saves at the same instant.
 - Done (1.99.0): explorer, eighth and last delivery (8 points, 111 of 111 done): co-editing for one person on several
   windows and devices. The reader says where else a file is open and when it changed elsewhere (another window, the
   assistant, Collabora, a share); a save made meanwhile is refused by the server and merged in the browser (three-way,

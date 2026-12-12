@@ -289,4 +289,5 @@ rapport, une lettre ou un devis il écrit du Markdown ; pour un tableur, un tabl
 (l'image Docker l'inclut ; sinon `install.sh --with-office`).
 
 ## Le dossier /FAQ
-Il est en lecture seule et remis à jour à chaque version : ces pages en font partie.
+Il est en lecture seule et remis à jour à chaque version : ces pages en font partie. **Dupliquer** met une copie d'une
+page dans /Documents, où vous pouvez la modifier.

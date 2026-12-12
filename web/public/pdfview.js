@@ -285,7 +285,7 @@
     const byPage = n => st.items.filter(a => a.page === n);
     const itemOf = id => st.items.find(a => a.id === id);
     async function loadAnn() {
-      try { const d = await o.api(url()); st.items = d.items || []; st.older = d.older || 0; }
+      try { const d = await o.api(url()); st.items = d.items || []; st.older = d.older || 0; st.hash = d.hash || ''; }
       catch (e) { st.items = []; o.toast?.(e.message); }
       refresh();
     }
@@ -686,6 +686,7 @@
         fd.append('file', new Blob([bytes], { type: 'application/pdf' }), o.name || 'document.pdf');
         fd.append('map', JSON.stringify(org.items.map(it => (it.src === 'self' ? { page: it.page, rotate: it.rot } : null))));
         if (burn) fd.append('burn', '1');
+        fd.append('from', st.hash || ''); // 1.99.1: the content the pages were organised from: changed since, the server refuses
         const r = await o.upload(`api/files/${o.id}/pdf-save`, fd);
         o.toast?.(T(r.unchanged ? 'Nothing changed.' : 'Saved as a new version.'));
         org.dirty = false; closeOrg();

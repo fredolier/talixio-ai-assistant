@@ -3350,6 +3350,7 @@ window.I18N.fr = {
 "Keep my version there": "Garder ma version",
 "Keep the other version there": "Garder l'autre version",
 "This file was changed elsewhere since you opened it.": "Ce fichier a été modifié ailleurs depuis que vous l'avez ouvert.",
+"This PDF was changed elsewhere since you opened it: open it again, then redo your changes.": "Ce PDF a été modifié ailleurs depuis que vous l'avez ouvert : rouvrez-le, puis refaites vos modifications.",
 "Favourites": "Favoris",
 "Layout": "Affichage",
 "Compact list": "Liste compacte",

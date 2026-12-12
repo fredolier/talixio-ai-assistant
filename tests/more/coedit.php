@@ -53,3 +53,23 @@ $r = $app->presence()->beat($id, 'window-cccc-3', str_repeat('é', 80), false);
 check('coedit: a window not heard from for a minute is gone', $r['others'] === [['device' => 'New', 'editing' => false]], json_encode($r));
 check('coedit: a device\'s name is cut to 60 characters', mb_strlen(Presence::device(str_repeat('é', 80))) === 60 && Presence::device(" a\x07b ") === 'a b');
 check('coedit: the version follows the bytes, not the time', Library::rev(['path' => (string)$app->files()->get($id)['path']]) === $r['rev'] && Library::rev(['path' => "$d/none"]) === '');
+
+// 1.99.1: what refers to a file erased for good goes with it (a new file may get its id)
+$z = $web('/api/library/note', ['folder' => '/Notes', 'name' => 'Erased.md', 'content' => "# Erased\n"]);
+$zid = (int)($z['file']['id'] ?? 0);
+$web('/api/library/favs', ['add' => ['file' => $zid]]);
+$web("/api/files/$zid/text");
+$app->library()->opened($zid);
+$web("/api/files/$zid/presence", ['tab' => 'window-zzzz-9', 'device' => 'X']);
+$app->library()->deleteFile($zid); $app->library()->purgeFile($zid);
+check('coedit: an erased file leaves the favourites, the recent files and presence', !in_array("f:$zid", json_decode($app->store->get('library_favs', '[]'), true), true)
+    && !in_array($zid, json_decode($app->store->get('library_opened', '[]'), true), true) && $app->store->get("presence:$zid") === '', json_encode([$app->store->get('library_favs'), $app->store->get('library_opened')]));
+
+// 1.99.1: a page of the FAQ (read only) is copied into /Documents, and a copy refused leaves nothing behind
+Library::$system = true;
+$tmp = "$d/faq.md"; file_put_contents($tmp, "# A FAQ page\n");
+try { $faq = (int)$app->files()->save($tmp, 'Page.md', 'text/markdown', '/FAQ/English'); } finally { Library::$system = false; }
+$before = glob("$w/cp*") ?: [];
+$r = $web("/api/files/$faq/copy", []);
+check('coedit: a FAQ page is copied into /Documents', ($r['_code'] ?? 0) === 200 && ($r['file']['folder'] ?? '') === '/Documents', $r['_raw'] ?? '');
+check('coedit: no temporary copy is left in the data folder', (glob("$w/cp*") ?: []) === $before, json_encode(glob("$w/cp*")));

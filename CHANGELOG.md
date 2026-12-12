@@ -3,6 +3,26 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.99.1 (2026-12-12)
+
+Fixes from the functional, interface and code review of the file explorer.
+
+- **Collabora:** a read-only window can no longer see or release the document's lock; a document erased from the trash
+  takes its Collabora links and lock with it, and a link no longer opens another file that got the same number later.
+  A failed save from Collabora answers an error rather than leaving a temporary file behind.
+- **Erasing a file** from the trash also takes it out of favourites, recent files and « also open on ».
+- **Notes:** two saves of the same note at the same moment are checked one after the other, so the second one cannot
+  overwrite the first unseen.
+- **PDF:** annotations saved from a window opened before another window saved its own are refused, with a message to
+  open the PDF again, rather than replacing them.
+- **Copy of a FAQ page:** it lands in /Documents (the FAQ folder is read only).
+- **Reader:** a merge keeps Windows line endings and what was typed while the other version was loading; text typed
+  during a save stays marked unsaved; reopening the open file keeps its draft; Esc in the merge window no longer closes
+  the file; a slow file no longer replaces the one opened after it; restoring a version drops the draft first; in dark
+  mode, a file being loaded no longer flashes white; the assistant beside a file keeps a half-typed question only for
+  that file; closing a Collabora document removes its frame.
+- Tests: `tests/more/collabora.php`, `tests/more/pdf_save.php`, `tests/more/coedit.php`, `tests/browser/coedit199.mjs`.
+
 ## 1.99.0 (2026-12-12)
 
 The file explorer, eighth and last delivery: the same file open in several windows and devices.

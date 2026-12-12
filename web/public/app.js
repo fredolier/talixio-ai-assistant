@@ -6241,7 +6241,9 @@ const previewUrl = f => `preview/${f.id}/${encodeURIComponent(f.name)}`;
 /** Rendered documents are fetched as data and shown in a sandboxed srcdoc frame (no scripts, own origin). */
 async function fillPreview(frame, id) {
   frameSelection = ''; // a new page: nothing selected in it yet
-  frame.srcdoc = '<p style="font:14px sans-serif;color:#5b6a66;padding:16px">Loading…</p>';
+  const cs = getComputedStyle(frame.parentElement || document.body); // 1.99.1: the theme's colours, not a white page in dark mode
+  const bg = cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'transparent' : cs.backgroundColor;
+  frame.srcdoc = `<body style="margin:0;background:${esc(bg)}"><p style="font:14px sans-serif;color:${esc(cs.color)};opacity:.7;padding:16px">${esc(t('Loading…'))}</p></body>`;
   try { frame.srcdoc = (await api(`api/files/${id}/preview`)).html; }
   catch (e) { frame.srcdoc = `<p style="font:14px sans-serif;color:#b42318;padding:16px">${esc(e.message)}</p>`; }
 }
@@ -6272,12 +6274,15 @@ async function openCited(id, page) {
   } catch (err) { toast(err.message.includes('not found') ? t('That document is no longer in the library.') : err.message); }
 }
 
+let openSeq = 0;
 async function openFile(id, opts = {}) {
   const v = $('#viewer'), body = $('#viewer-body');
   const wasFull = !v.hidden && v.classList.contains('full'); // 1.92.0: a tab opened from full screen stays in full screen
-  if (lib.file && lib.file.id !== id) ftabStash(); // the file left keeps its unsaved changes in its tab
+  const seq = ++openSeq;
   let d;
-  try { d = await api(`api/files/${id}/text`); } catch (e) { toast(e.message); if (/not found|no longer/i.test(e.message)) { ftabRemove(id); renderFtabs(); } return; }
+  try { d = await api(`api/files/${id}/text`); } catch (e) { if (seq !== openSeq) return; toast(e.message); if (/not found|no longer/i.test(e.message)) { ftabRemove(id); renderFtabs(); } return; }
+  if (seq !== openSeq) return; // 1.99.1: another file was asked for meanwhile: it is the one shown
+  if (lib.file) ftabStash(); // the file shown keeps its unsaved changes in its tab (the same file opened again too), typed until now
   const f = lib.file = d.file;
   const tab = ftabAdd(f), draft = tab.draft; // 1.92.0: a tab left with unsaved changes gives them back
   libOpened(f); // 1.93.0: first of the recent files
@@ -6382,9 +6387,11 @@ async function openFile(id, opts = {}) {
       const r = await post('api/library/note', { id: f.id, folder: f.folder, name: f.name, content: mine, rev: tab.rev || '' });
       tab.base = mine; tab.rev = r.rev || ''; // 1.99.0: the next save starts from this one
       if (lib.file !== f) return;
-      $('#viewer-state').textContent = 'Saved';
-      if (rte) rte.saved();
-      ftabDirty(f.id, false);
+      if (content() === mine) { // 1.99.1: typed while it was saving: that stays unsaved
+        $('#viewer-state').textContent = 'Saved';
+        if (rte) rte.saved();
+        ftabDirty(f.id, false);
+      }
       const fr = $('#viewer-frame'); if (fr) fillPreview(fr, f.id);
       loadLibrary(); presenceBeat();
     } catch (err) {
@@ -6462,7 +6469,7 @@ async function mountOffice(f) {
   const host = $('#viewer-body .office-host'), state = $('#office-state');
   if (!host) return;
   let o;
-  try { o = await post(`api/files/${f.id}/office`, { device: DEVICE }); } catch (e) {
+  try { o = await post(`api/files/${f.id}/office`, { device: device() }); } catch (e) {
     if (lib.file !== f || !host.isConnected) return;
     state.textContent = t('The document editor could not open this file: {error}', { error: e.message });
     const next = $('#viewer-body [data-tab]:not([data-tab=office])');
@@ -6485,7 +6492,7 @@ async function mountOffice(f) {
     }
   };
   addEventListener('message', onMsg);
-  viewerOffice = { f, destroy: () => { removeEventListener('message', onMsg); loadLibrary().catch(() => {}); } };
+  viewerOffice = { f, destroy: () => { removeEventListener('message', onMsg); frame.remove(); form.remove(); loadLibrary().catch(() => {}); } }; // 1.99.1: the editor's session ends with it
   host.replaceChildren(frame, form);
   form.submit();
 }
@@ -6665,14 +6672,18 @@ addEventListener('pagehide', () => { if (pres.id) presenceGone(pres.id); });
 async function coeditMerge(f, tab, mine) {
   let d; try { [d] = await Promise.all([api(`api/files/${f.id}/text`), loadDiff()]); } catch (e) { toast(e.message); return; }
   if (lib.file !== f) return;
-  const base = tab.base ?? '', theirs = d.text;
-  let m = TalixioDiff.merge3(base, mine, theirs, 'mine');
+  // 1.99.1: line ends compared alike (a text area gives \n, a Windows file has \r\n); the editor's own kept
+  const lf = x => String(x ?? '').replace(/\r\n/g, '\n');
+  const base = lf(tab.base), theirs = lf(d.text);
+  const merge = prefer => { const now = viewerContent ? viewerContent() : mine; // typed while the other version came: kept
+    const r = TalixioDiff.merge3(base, lf(now), theirs, prefer); return { ...r, text: /\r\n/.test(now) ? r.text.replace(/\n/g, '\r\n') : r.text }; };
+  let m = merge('mine');
   if (m.conflicts) {
     const pick = await mergeAsk(m.conflicts);
     if (!pick || lib.file !== f) return;
-    if (pick === 'theirs') m = TalixioDiff.merge3(base, mine, theirs, 'theirs');
+    m = merge(pick);
   }
-  tab.base = theirs; tab.rev = d.rev || ''; // the next save is checked against the version just merged in
+  tab.base = d.text; tab.rev = d.rev || ''; // the next save is checked against the version just merged in
   await viewerReplace(m.text);
   const msg = t('Merged with the version saved elsewhere: check it, then save.');
   const st = $('#viewer-state'); if (st) st.textContent = msg;
@@ -6960,7 +6971,8 @@ function assistRender() {
   if (box.hidden) { box.innerHTML = ''; return; }
   const th = assist.threads.get(f.id) || [];
   const canInsert = !!viewerContent && !/\.(csv|tsv)$/i.test(f.name), canEdit = assistEditable(f);
-  const keep = box.querySelector('.va-form textarea')?.value || '';
+  const keep = box.dataset.file === String(f.id) ? box.querySelector('.va-form textarea')?.value || '' : ''; // 1.99.1: a half-typed request stays with its file
+  box.dataset.file = String(f.id);
   box.innerHTML = `<div class="va-head"><b>${esc(t('Assistant'))}</b><span class="muted small no-i18n">${esc(f.name)}</span><span class="spacer"></span><button type="button" class="btn btn-quiet icon small" data-va-close aria-label="${esc(t('Close'))}" title="${esc(t('Close'))}">${icon('x')}</button></div>`
     + `<div class="va-thread" role="log" aria-live="polite">${th.length ? th.map((x, i) => `<div class="va-q no-i18n">${x.edit ? icon('pencil') : ''}${esc(x.q)}</div>`
       + (x.edit ? assistEditHtml(x, i) : x.a == null ? `<div class="va-a va-wait">${SPIN}${esc(t('Reading the file…'))}</div>`
@@ -9651,7 +9663,7 @@ $('#viewer-more').onclick = () => moreActions(!$('.viewer-actions').classList.co
 const MD_MENUS = ['slash-menu', 'toolbar', 'link-edit', 'link-preview'].map(c => `#viewer .milkdown-${c}[data-show=true]`).join() + ',#viewer .top-bar-heading-dropdown';
 let mdMenuOpen = false;
 window.addEventListener('keydown', e => { mdMenuOpen = e.key === 'Escape' && !!$(MD_MENUS); }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#viewer').hidden && !mdMenuOpen) $('#viewer').classList.contains('full') ? fullViewer(false) : ftabLeave(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#viewer').hidden && !mdMenuOpen && !document.querySelector('dialog[open]')) $('#viewer').classList.contains('full') ? fullViewer(false) : ftabLeave(); });
 $('#viewer-form-cancel').onclick = () => { $('#viewer-form').hidden = true; };
 $('#viewer-rename').onclick = () => viewerForm(lib.file.name, async v => { const d = await withReplace(r => post(`api/files/${lib.file.id}/rename`, { name: v, ...r })); if (!d) return; await loadLibrary(); openFile(d.file.id); });
 $('#viewer-move').onclick = () => viewerForm(lib.file.folder, async v => { const d = await withReplace(r => post(`api/files/${lib.file.id}/move`, { folder: v, ...r })); if (!d) return; toast('Moved to ' + d.file.folder); await loadLibrary(); openFile(d.file.id); }, true);
@@ -9691,7 +9703,7 @@ async function showVersions(f, ro) {
       + `<a class="btn small btn-quiet" href="api/files/${f.id}/versions/${v.id}/file" download>${esc(t('Download'))}</a>`
       + (ro ? '' : `<button class="btn small" data-v="${v.id}" type="button">${esc(t('Restore'))}</button>`) + '</div>').join('');
   box.querySelectorAll('[data-v]').forEach(b => b.onclick = async () => {
-    try { await post(`api/files/${f.id}/versions/${b.dataset.v}/restore`); toast(t('Version restored; the content it replaced is now a version too')); await loadLibrary(); openFile(f.id); }
+    try { await post(`api/files/${f.id}/versions/${b.dataset.v}/restore`); toast(t('Version restored; the content it replaced is now a version too')); await loadLibrary(); ftabDirty(f.id, false); openFile(f.id); } // the version asked for, not the unsaved text
     catch (e) { toast(e.message); }
   });
 }

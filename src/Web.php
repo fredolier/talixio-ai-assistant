@@ -1405,6 +1405,9 @@ final class Web
         }
         $ann = $this->app->annotations();
         $from = $ann->hash($f);
+        // 1.99.1: the pages were organised from the content the reader opened; changed since, the map no longer fits it
+        $seen = (string)($_POST['from'] ?? '');
+        if ($seen !== '' && !hash_equals($from, $seen)) throw new Conflict('This PDF was changed elsewhere since you opened it: open it again, then redo your changes.');
         $tmp = $this->app->cfg->filesDir() . '/.pdf-save-' . bin2hex(random_bytes(6)) . '.pdf';
         if (!move_uploaded_file((string)$u['tmp_name'], $tmp) && !rename((string)$u['tmp_name'], $tmp)) throw new \RuntimeException('could not store the file');
         $new = $this->app->files()->replace($id, $tmp, 'application/pdf', false, 'upload');
@@ -1573,7 +1576,10 @@ final class Web
                 if (!$f || !is_file($f['path'])) $this->fail(404, 'not found');
                 $tmp = tempnam($this->app->cfg->dataDir, 'cp');
                 if ($tmp === false || !copy($f['path'], $tmp)) $this->fail(500, 'could not copy the file');
-                $new = $this->app->files()->save($tmp, (string)$f['name'], (string)$f['mime'], (string)$f['folder']);
+                // 1.99.1: a page of the FAQ (read only) is copied into /Documents; the copy never stays behind on a refusal
+                $to = Library::readonly((string)$f['folder']) ? '/Documents' : (string)$f['folder'];
+                try { $new = $this->app->files()->save($tmp, (string)$f['name'], (string)$f['mime'], $to); }
+                finally { if (is_file($tmp)) @unlink($tmp); }
                 return ['file' => $this->fileInfo($this->app->files()->get($new) ?? $this->fail(404, 'not found'))];
             })(),
             'reindex' => (function () use ($id) {

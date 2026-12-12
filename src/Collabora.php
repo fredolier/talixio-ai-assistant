@@ -123,7 +123,7 @@ final class Collabora
         Privacy::raise($this->app->privacy()->folderLevel((string)$f['folder'])); // 1.97.0: the file's folder's level, whatever space it is opened from
         Privacy::as('office', fn() => Http::check($this->internal(), (int)$f['size']));
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $this->app->store->set('wopi_tok:' . hash('sha256', $token), json_encode(['f' => (int)$f['id'], 'w' => $write, 'exp' => time() + self::TTL, 'space' => $this->app->space, 'd' => Presence::device($device)]));
+        $this->app->store->set('wopi_tok:' . hash('sha256', $token), json_encode(['f' => (int)$f['id'], 'w' => $write, 'exp' => time() + self::TTL, 'space' => $this->app->space, 'd' => Presence::device($device), 'c' => (int)$f['created']]));
         $this->forgetExpired();
         $wopiSrc = rtrim($wopiBase, '/') . '/wopi/files/' . (int)$f['id'];
         $url = preg_replace('/<[^>]*>/', '', $src); // the discovery's optional <name=VALUE&> parts, left out
@@ -149,6 +149,14 @@ final class Collabora
         try { $id = $this->app->files()->save($tmp, "$base.$kind", $mime, $folder === '' ? '/Documents' : $folder, false, 'upload'); } // the guard refuses a read-only folder
         finally { if (is_file($tmp)) @unlink($tmp); }
         return $this->app->files()->get($id) ?? throw new NotFound('This file no longer exists.');
+    }
+
+    /** 1.99.1: a file erased for good: its tokens and its lock go with it (its id may be given to a new file). */
+    public function forget(int $id): void
+    {
+        $this->app->store->q('DELETE FROM kv WHERE k = ?', ["wopi_lock:$id"]);
+        foreach ($this->app->store->q("SELECT k, v FROM kv WHERE k LIKE 'wopi_tok:%'")->fetchAll() as $r)
+            if ((int)(json_decode((string)$r['v'], true)['f'] ?? 0) === $id) $this->app->store->q('DELETE FROM kv WHERE k = ?', [$r['k']]);
     }
 
     /** The tokens past their time, removed (a few at a time). */
@@ -179,6 +187,9 @@ final class Collabora
         $this->app->setSpace((int)($g['space'] ?? 0));
         $f = $this->app->files()->get($id);
         if ($f === null || !is_file((string)$f['path'])) return [404, [], ''];
+        // 1.99.1: the file the token was given for, not another under its id: one merged into another (Library::absorb
+        // gives the other back) or a new one that took the id of an erased one
+        if ((int)$f['id'] !== $id || (isset($g['c']) && (int)$g['c'] !== (int)$f['created'])) return [404, [], ''];
         $write = $g['w'] && !Library::readonly((string)$f['folder']);
         $override = strtoupper((string)($_SERVER['HTTP_X_WOPI_OVERRIDE'] ?? ''));
         $lockHdr = (string)($_SERVER['HTTP_X_WOPI_LOCK'] ?? '');
@@ -193,9 +204,9 @@ final class Collabora
             if ($contents) return $override === 'PUT' || $override === '' ? $this->put($f, $write, $lockHdr) : [501, [], ''];
             return match ($override) {
                 'LOCK' => $this->lock($f, $write, $lockHdr, (string)($_SERVER['HTTP_X_WOPI_OLDLOCK'] ?? '')),
-                'GET_LOCK' => [200, ['X-WOPI-Lock: ' . ($this->currentLock($id) ?? '')], ''],
-                'REFRESH_LOCK' => $this->refresh($f, $lockHdr),
-                'UNLOCK' => $this->unlock($f, $lockHdr),
+                'GET_LOCK' => [200, ['X-WOPI-Lock: ' . ($write ? $this->currentLock($id) ?? '' : '')], ''], // 1.99.1: a reader is not given the editor's lock
+                'REFRESH_LOCK' => $write ? $this->refresh($f, $lockHdr) : [409, ['X-WOPI-Lock: ', 'X-WOPI-LockFailureReason: read only'], ''],
+                'UNLOCK' => $write ? $this->unlock($f, $lockHdr) : [409, ['X-WOPI-Lock: ', 'X-WOPI-LockFailureReason: read only'], ''],
                 default => [501, [], ''], // PUT_RELATIVE, RENAME_FILE…: not offered (UserCanNotWriteRelative)
             };
         } catch (PrivacyBlocked $e) {
@@ -291,7 +302,9 @@ final class Collabora
             fwrite($out, $chunk);
         }
         fclose($in); fclose($out);
-        $this->app->files()->replace($id, $tmp, (string)$f['mime'], false, 'upload');
+        try { $this->app->files()->replace($id, $tmp, (string)$f['mime'], false, 'upload'); }
+        catch (\RuntimeException $e) { Log::warn('collabora save: ' . $e->getMessage()); return [500, [], '']; }
+        finally { if (is_file($tmp)) @unlink($tmp); } // 1.99.1: never left behind
         $f = $this->app->files()->get($id) ?? $f;
         return [200, ['Content-Type: application/json', 'X-WOPI-ItemVersion: ' . $this->version($f)], json_encode(['LastModifiedTime' => $this->modified($f)])];
     }

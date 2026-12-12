@@ -91,6 +91,43 @@ export default async ({ page, base, check }) => {
   await save(page);
   check('coedit: … and saved', (await onDisk(page, md)).includes('First, by B.') && (await onDisk(page, md)).includes('Second, by A.'));
 
+  // 1.99.1 (review): a Windows file (\r\n) merges as well; the editor's own line ends kept
+  const crlf = await page.evaluate(async folder => { const fd = new FormData(); fd.append('file', new File(['intro\r\nline2\r\nline3\r\nline4\r\n'], 'Windows.txt')); fd.append('folder', folder);
+    const r = await (await fetch('api/files', { method: 'POST', headers: { 'X-Talixio': '1' }, body: fd })).json(); return r.file?.id ?? r.files?.[0]?.id; }, FOLDER);
+  await open(page, crlf); await open(b, crlf);
+  await edit(page, 'intro\nline2\nline3\nline4 by A\n'); await idle(page);
+  await edit(b, 'intro by B\nline2\nline3\nline4\n'); await idle(b); await save(b);
+  await save(page);
+  check('coedit: a file with Windows line ends merges, nothing asked', (await content(page)) === 'intro by B\nline2\nline3\nline4 by A\n' && !(await page.isVisible('#merge-dialog')), JSON.stringify(await content(page)));
+
+  // 1.99.1: the same file opened again keeps its unsaved changes
+  await page.evaluate(id => openFile(id), crlf); await idle(page);
+  check('coedit: the file shown, opened again, keeps its unsaved text', (await content(page)) === 'intro by B\nline2\nline3\nline4 by A\n', JSON.stringify(await content(page)));
+  await save(page);
+
+  // 1.99.1: what is typed while a save is on its way stays unsaved
+  await page.route('**/api/library/note', async r => { await new Promise(ok => setTimeout(ok, 700)); await r.fallback().catch(() => {}); });
+  await edit(page, 'intro by B\nline2 saved\nline3\nline4 by A\n');
+  await page.click('#viewer-save'); await page.waitForTimeout(150);
+  await page.fill('#viewer-editor', 'intro by B\nline2 saved\nline3 typed during the save\nline4 by A\n');
+  await page.waitForTimeout(900); await idle(page); await page.unroute('**/api/library/note');
+  check('coedit: typed during a save: still marked unsaved, the tab too', !/^(Enregistré|Saved)$/.test(await page.textContent('#viewer-state')) && await page.evaluate(id => !!ftabOf(id)?.dirty, crlf)
+    && (await onDisk(page, crlf)).includes('line2 saved') && !(await onDisk(page, crlf)).includes('typed during'));
+  await save(page);
+
+  // 1.99.1: Escape in the merge dialog closes the dialog, not the file
+  await edit(b, 'intro\nline2 by B\nline3\nline4\n'); await idle(b);
+  await b.click('#viewer-save'); await b.waitForSelector('#merge-dialog[open]', { timeout: 10000 });
+  await b.keyboard.press('Escape'); await idle(b);
+  check('coedit: Escape in the dialog leaves the file open', !(await b.isVisible('#merge-dialog')) && await b.isVisible('#viewer') && (await content(b)) === 'intro\nline2 by B\nline3\nline4\n');
+
+  // 1.99.1: a file asked for, then another before it came: the second is shown
+  await page.route(`**/api/files/${id}/text`, async r => { await new Promise(ok => setTimeout(ok, 600)); await r.fallback().catch(() => {}); });
+  await page.evaluate(id => { openFile(id); }, id); await page.waitForTimeout(50);
+  await page.evaluate(id => openFile(id), md); await page.waitForTimeout(900); await idle(page);
+  await page.unroute(`**/api/files/${id}/text`);
+  check('coedit: the file asked for last is the one shown', await page.evaluate(() => lib.file?.name) === 'Shared.md', await page.evaluate(() => lib.file?.name));
+
   // B closes the file: A sees it at once
   await b.evaluate(() => closeViewer()); await idle(b);
   await page.waitForTimeout(300); await beat(page);

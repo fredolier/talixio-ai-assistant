@@ -144,6 +144,28 @@ check('collabora: the saved words are found', in_array($id, array_column($s['res
 [$c3] = $call('POST', $src . $q, ['X-WOPI-Override: UNLOCK', 'X-WOPI-Lock: L1']);
 [$c4] = $call('POST', $src . $q, ['X-WOPI-Override: PUT_RELATIVE']);
 check('collabora: refresh, unlock with the right lock only; save-as is not offered', [$c, $c2, $c3, $c4] === [200, 409, 200, 501], json_encode([$c, $c2, $c3, $c4]));
+// 1.99.1: a read-only token neither sees nor breaks the editor's lock
+$call('POST', $src . $q, ['X-WOPI-Override: LOCK', 'X-WOPI-Lock: L9']);
+[$c, , $h] = $call('POST', $src . $qr, ['X-WOPI-Override: GET_LOCK']);
+[$c2] = $call('POST', $src . $qr, ['X-WOPI-Override: UNLOCK', 'X-WOPI-Lock: L9']);
+[$c3] = $call('POST', $src . $qr, ['X-WOPI-Override: REFRESH_LOCK', 'X-WOPI-Lock: L9']);
+[, , $h4] = $call('POST', $src . $q, ['X-WOPI-Override: GET_LOCK']);
+check('collabora: a read-only token is not given the lock, cannot unlock nor refresh it; it stays', $c === 200 && ($h['x-wopi-lock'] ?? 'x') === '' && $c2 === 409 && $c3 === 409 && ($h4['x-wopi-lock'] ?? '') === 'L9', json_encode([$h, $c2, $c3, $h4]));
+$call('POST', $src . $q, ['X-WOPI-Override: UNLOCK', 'X-WOPI-Lock: L9']);
+
+// 1.99.1: a file erased for good takes its tokens and lock with it; its id given to a new file opens nothing with them
+$gone = $up('Gone.docx', $docx('Gone soon.'));
+$og = $web("/api/files/$gone/office", []);
+$qg = '?access_token=' . rawurlencode((string)($og['token'] ?? ''));
+$call('POST', "http://127.0.0.1:$port/wopi/files/$gone$qg", ['X-WOPI-Override: LOCK', 'X-WOPI-Lock: G1']);
+$appG = App::fromEnv(); $appG->library()->deleteFile($gone); $appG->library()->purgeFile($gone);
+$left = (int)$appG->store->q("SELECT COUNT(*) FROM kv WHERE k = ? OR (k LIKE 'wopi_tok:%' AND v LIKE ?)", ["wopi_lock:$gone", '%"f":' . $gone . ',%'])->fetchColumn();
+$reused = $up('Unrelated.docx', $docx('Someone else.'));
+[$cg] = $call('GET', "http://127.0.0.1:$port/wopi/files/$reused$qg");
+check('collabora: an erased file\'s token and lock are gone; its id reused, the old token opens nothing', $left === 0 && $cg !== 200, json_encode([$gone, $reused, $left, $cg]));
+$appG->store->set('wopi_tok:' . hash('sha256', 'stale-created-token-0123456789'), json_encode(['f' => $reused, 'w' => true, 'exp' => time() + 600, 'space' => 0, 'c' => 1]));
+[$cg] = $call('GET', "http://127.0.0.1:$port/wopi/files/$reused?access_token=stale-created-token-0123456789");
+check('collabora: a token given for another file under the same id is refused', $cg === 404, (string)$cg);
 
 // the whole round as Collabora does it: the browser's form, then a save from Collabora's side
 $ch = curl_init((string)$o['url']);

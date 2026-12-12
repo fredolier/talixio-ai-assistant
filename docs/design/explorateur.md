@@ -130,3 +130,7 @@ Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Mar
   (409), fusion à trois voies par lignes dans le navigateur, choix de la version là où les deux ont changé les mêmes
   lignes. Mis de côté pour une décision : de vrais comptes de personnes (co-édition à plusieurs personnes), l'édition
   en direct du Markdown.
+- 2026-12-12 — **1.99.1** : revue fonctionnelle, interface et code de l'explorateur, corrections sans nouveau point
+  (Collabora en lecture seule et fichiers effacés, nettoyage à l'effacement, enregistrements de note sous verrou, PDF
+  enregistré avec sa version, copie de FAQ dans /Documents, fusion et lecteur). Mis de côté : verrou Collabora sans
+  transaction, adresse WOPI tirée de l'en-tête Host sans `TALIXIO_PUBLIC_URL`.

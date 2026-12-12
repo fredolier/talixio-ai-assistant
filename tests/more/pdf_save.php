@@ -73,11 +73,13 @@ $r = $send("/api/files/$txt/pdf-save", ['file' => ['notes.txt', $two], 'map' => 
 check('pdf save: only a PDF file takes a PDF', $r['_status'] === 400 && str_contains($r['error'] ?? '', 'Only a PDF'), $r['_raw']);
 $r = $send('/api/files/999999/pdf-save', ['file' => ['x.pdf', $two], 'map' => '[]']);
 check('pdf save: an unknown file answers 404', $r['_status'] === 404, $r['_raw']);
+$r = $send("/api/files/$id/pdf-save", ['file' => ['Report.pdf', $two], 'map' => '[{"page":3,"rotate":90},{"page":1,"rotate":0}]', 'from' => 'another-content-0123']);
+check('pdf save (1.99.1): pages organised from content changed since are refused (409)', $r['_status'] === 409 && str_contains($r['error'] ?? '', 'changed elsewhere'), $r['_raw']);
 check('pdf save: nothing refused changed the file', ($web("/api/files/$id/versions")['versions'] ?? null) === [], json_encode($web("/api/files/$id/versions")));
 
 // pages 3 (turned a quarter right) and 1; page 2 removed
-$r = $send("/api/files/$id/pdf-save", ['file' => ['Report.pdf', $two], 'map' => '[{"page":3,"rotate":90},{"page":1,"rotate":0}]']);
-check('pdf save: the rebuilt PDF is saved', $r['_status'] === 200 && ($r['file']['id'] ?? 0) === $id && ($r['pages'] ?? 0) === 2 && ($r['carried'] ?? -1) === 2, $r['_raw']);
+$r = $send("/api/files/$id/pdf-save", ['file' => ['Report.pdf', $two], 'map' => '[{"page":3,"rotate":90},{"page":1,"rotate":0}]', 'from' => (string)($web($base)['hash'] ?? '')]);
+check('pdf save: the rebuilt PDF is saved (from the content it was organised from)', $r['_status'] === 200 && ($r['file']['id'] ?? 0) === $id && ($r['pages'] ?? 0) === 2 && ($r['carried'] ?? -1) === 2, $r['_raw']);
 check('pdf save: the earlier content is kept as a version', count($web("/api/files/$id/versions")['versions'] ?? []) === 1);
 $l = $web($base);
 $byType = array_column($l['items'] ?? [], null, 'type');

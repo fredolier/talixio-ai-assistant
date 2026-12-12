@@ -492,6 +492,20 @@ final class Library
         $this->app->files()->dropPreviews($id);
         $this->app->files()->purgeVersions($id);
         $this->app->annotations()->forget($id);
+        $this->forgetFile($id);
+    }
+
+    /** 1.99.1: what refers to an erased file by its id goes too, since a new file may get that id: Collabora's tokens and
+     *  lock, who has it open, the favourites and the recent files. */
+    private function forgetFile(int $id): void
+    {
+        $st = $this->app->store;
+        $this->app->collabora()->forget($id);
+        $st->q('DELETE FROM kv WHERE k = ?', ["presence:$id"]);
+        $favs = json_decode($st->get('library_favs', '[]'), true);
+        if (is_array($favs) && in_array("f:$id", $favs, true)) $st->set('library_favs', json_encode(array_values(array_diff($favs, ["f:$id"]))));
+        $open = json_decode($st->get('library_opened', '[]'), true);
+        if (is_array($open) && in_array($id, $open, true)) $st->set('library_opened', json_encode(array_values(array_diff($open, [$id]))));
     }
 
     /**
@@ -562,12 +576,20 @@ final class Library
         if ($id !== null) {
             $f = $files->get($id) ?? throw new \InvalidArgumentException("no file $id");
             self::guard((string)$f['folder']);
-            if ($rev !== null && $rev !== '' && !hash_equals(self::rev($f), $rev)) throw new Conflict('This file was changed elsewhere since you opened it.');
             if (!$f['note'] && $f['kind'] !== 'text') throw new \InvalidArgumentException('only notes and text files can be edited');
-            $tmp = tempnam(sys_get_temp_dir(), 'note');
-            file_put_contents($tmp, $content);
-            try { $files->replace($id, $tmp, (string)$f['mime'], true); } // the earlier text kept as a version
-            finally { if (is_file($tmp)) @unlink($tmp); }
+            // 1.99.1: two saves at the same moment, one after the other: the check and the write hold the file's lock
+            $lk = $rev !== null && $rev !== '' ? @fopen((string)$f['path'], 'rb') : false;
+            if ($lk) flock($lk, LOCK_EX);
+            try {
+                if ($rev !== null && $rev !== '') {
+                    $f = $files->get($id) ?? throw new \InvalidArgumentException("no file $id");
+                    if (!hash_equals(self::rev($f), $rev)) throw new Conflict('This file was changed elsewhere since you opened it.');
+                }
+                $tmp = tempnam(sys_get_temp_dir(), 'note');
+                file_put_contents($tmp, $content);
+                try { $files->replace($id, $tmp, (string)$f['mime'], true); } // the earlier text kept as a version
+                finally { if (is_file($tmp)) @unlink($tmp); }
+            } finally { if ($lk) { flock($lk, LOCK_UN); fclose($lk); } }
             if ($name !== '' && $name !== $f['name']) $id = (int)$this->renameFile($id, $name)['id'];
         } else {
             $name = trim($name) !== '' ? trim($name) : 'Note ' . date('Y-m-d H.i');

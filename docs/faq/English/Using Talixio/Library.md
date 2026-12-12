@@ -262,4 +262,5 @@ Markdown; for a spreadsheet, a table. This needs LibreOffice (the Docker image h
 --with-office`).
 
 ## The /FAQ folder
-It is read-only and refreshed with each version: these pages are part of it.
+It is read-only and refreshed with each version: these pages are part of it. **Duplicate** puts a copy of a page in
+/Documents, where you can change it.
