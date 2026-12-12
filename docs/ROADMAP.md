@@ -899,6 +899,11 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
 
 ## Library
 
+- Planned (2026-12-12): **a real file explorer**, 111 points in 4 steps: (1) explorer and full screen for the current
+  editors (tabs, preview pane, context menu, Ctrl P, New dialog, assistant beside the file, favourites); (2) PDF.js
+  with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
+  (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
+  `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
 - Done (1.90.0): **CSV files as a table** (`web/public/csv.js`), in the spirit of Smooth CSV: separator found, header
   row, row numbers, numbers on the right, cells edited in place, keyboard as in a spreadsheet, copy and paste with
   Excel or Sheets, sort, filter, rows and columns added or removed, undo and redo, the text one click away, only the

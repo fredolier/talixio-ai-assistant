@@ -1,0 +1,90 @@
+# Explorateur de fichiers — plan et suivi
+
+Objectif : faire de « Fichiers » un vrai explorateur, où l'on ouvre, modifie et annote ses fichiers sans quitter Talixio.
+Il y a 4 étapes. Choix retenu le 2026-12-12 : **Collabora Online (WOPI)** pour Word, Excel et PowerPoint (étape 3),
+plutôt qu'OnlyOffice ou une réécriture en HTML.
+
+- Maquette de l'étape 1 : `explorateur-maquette.html`. Elle est statique et s'ouvre dans un navigateur depuis le dépôt.
+- Burndown : `explorateur-burndown.html`. Ses données sont en tête du fichier et sont mises à jour à chaque livraison.
+
+## Unité de mesure
+
+On compte en **points**. 1 point vaut environ une demi-journée de travail, tests compris. Le total est de
+**111 points**. Une tâche n'est « faite » que lorsqu'elle est livrée : version publiée, deux suites de tests vertes,
+FAQ mise à jour dans les deux langues.
+
+## Découpage
+
+### Étape 1 — Explorateur et plein écran (33 pts)
+
+Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Markdown, la grille CSV et le texte brut.
+
+| # | Tâche | Pts | Livraison | État |
+|---|---|---|---|---|
+| 1.1 | Onglets des fichiers ouverts : restaurés au rechargement, point « non enregistré », garde à la fermeture | 5 | 1.92.0 | à faire |
+| 1.2 | Coque plein écran (F / Échap) : barre d'outils de l'éditeur, état d'enregistrement, barre d'état, plan du Markdown | 5 | 1.92.0 | à faire |
+| 1.3 | Volet d'aperçu à la place du panneau latéral (miniature, informations, actions) ; double-clic ouvre un onglet | 3 | 1.92.0 | à faire |
+| 1.9a | Tests, FAQ, i18n et version pour 1.1 à 1.3 | 1 | 1.92.0 | à faire |
+| 1.4 | Menu contextuel complété (modifier, plein écran, nouvel onglet, versions, favoris, dupliquer) ; raccourcis F2 / Suppr | 3 | 1.93.0 | à faire |
+| 1.5 | Ouverture rapide Ctrl P : par nom, récents en tête, résultats dans le contenu, action « créer » | 5 | 1.93.0 | à faire |
+| 1.6 | Dialogue « Nouveau » : note, tableau CSV, texte, rédigé par l'assistant ; le fichier s'ouvre en plein écran | 3 | 1.93.0 | à faire |
+| 1.7 | Panneau assistant sur le document ouvert : il lit et répond, avec « Copier » et « Insérer à la fin » | 3 | 1.93.0 | à faire |
+| 1.8 | Favoris et récents dans l'arborescence (stockés côté serveur, par utilisateur) | 3 | 1.93.0 | à faire |
+| 1.9b | Tests, FAQ, i18n et version pour 1.4 à 1.8 | 2 | 1.93.0 | à faire |
+
+### Étape 2 — PDF : lecture, annotations, pages (29 pts)
+
+| # | Tâche | Pts | Livraison | État |
+|---|---|---|---|---|
+| 2.1 | PDF.js embarqué dans un onglet : pages, zoom, recherche, miniatures | 5 | 1.94.0 | à faire |
+| 2.2 | Annotations (surligner, note, dessin) stockées à part du fichier, pour chaque version | 8 | 1.94.0 | à faire |
+| 2.3 | Commentaires : un fil par annotation et la liste des commentaires dans un panneau | 3 | 1.94.0 | à faire |
+| 2.4 | Enregistrer un PDF annoté comme nouvelle version (pdf-lib) | 5 | 1.95.0 | à faire |
+| 2.5 | Opérations sur les pages : pivoter, supprimer, réordonner, fusionner | 5 | 1.95.0 | à faire |
+| 2.6 | Réindexation et re-masquage après enregistrement ; tests, FAQ, version | 3 | 1.95.0 | à faire |
+
+### Étape 3 — Word, Excel et PowerPoint avec Collabora (33 pts)
+
+| # | Tâche | Pts | Livraison | État |
+|---|---|---|---|---|
+| 3.1 | Service Collabora optionnel (compose et `TALIXIO_COLLABORA_URL`), lecture de sa discovery | 3 | 1.96.0 | à faire |
+| 3.2 | Points WOPI (CheckFileInfo, GetFile, PutFile, Lock), jeton court propre à chaque fichier, contrôle des niveaux | 8 | 1.96.0 | à faire |
+| 3.3 | Confidentialité : Collabora reste sur le serveur, passe par `Http::check` et le journal, avec le verrou Europe | 5 | 1.96.0 | à faire |
+| 3.4 | Ouverture dans un onglet (iframe), plein écran, repli sur l'aperçu en lecture seule actuel | 5 | 1.96.0 | à faire |
+| 3.5 | Une version par PutFile, réindexation et re-masquage, verrou contre les écritures concurrentes | 5 | 1.97.0 | à faire |
+| 3.6 | Nouveau Word, Excel ou PowerPoint depuis le dialogue « Nouveau » | 2 | 1.97.0 | à faire |
+| 3.7 | Tests de sécurité (rejeu de jeton, autre fichier, jeton expiré), FAQ, guide d'installation, version | 5 | 1.97.0 | à faire |
+
+### Étape 4 — Plus tard (16 pts)
+
+| # | Tâche | Pts | Livraison | État |
+|---|---|---|---|---|
+| 4.1 | L'assistant modifie le document ouvert : il propose un diff, l'utilisateur accepte ou refuse | 8 | à fixer | à faire |
+| 4.2 | Co-édition : plusieurs personnes dans Collabora, présence sur le Markdown | 8 | à fixer | à faire |
+
+## Livraisons prévues (jalons du burndown)
+
+| Jalon | Contenu | Pts | Reste après |
+|---|---|---|---|
+| départ | — | — | 111 |
+| 1.92.0 | 1.1, 1.2, 1.3, 1.9a | 14 | 97 |
+| 1.93.0 | 1.4 à 1.8, 1.9b | 19 | 78 |
+| 1.94.0 | 2.1 à 2.3 | 16 | 62 |
+| 1.95.0 | 2.4 à 2.6 | 13 | 49 |
+| 1.96.0 | 3.1 à 3.4 | 21 | 28 |
+| 1.97.0 | 3.5 à 3.7 | 12 | 16 |
+| étape 4 | 4.1, 4.2 | 16 | 0 |
+
+## Risques et points à vérifier
+
+- **Documents stockés masqués.** Un fichier modifié doit être démasqué pour l'utilisateur, puis masqué à nouveau à
+  l'enregistrement. Il faut vérifier comment les éditeurs actuels s'en chargent (étape 1), puis appliquer la même règle
+  à PutFile (étape 3). Ce point est le plus risqué de l'étape 3.
+- **Poids de Collabora.** L'image fait plus de 1 Go et demande environ 2 Go de mémoire vive. Elle reste donc
+  optionnelle, et sans elle on garde l'aperçu actuel.
+- **Taille de PDF.js** (environ 2 Mo) : à charger seulement à l'ouverture d'un PDF.
+- **Onglets et URL.** Il faut décider si un onglet ouvert doit pouvoir se partager par lien (proposé : oui, `#files/<id>`).
+
+## Journal
+
+- 2026-12-12 — Plan et maquette de l'étape 1. Aucun point consommé.
