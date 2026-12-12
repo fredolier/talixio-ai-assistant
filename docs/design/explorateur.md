@@ -51,9 +51,9 @@ Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Mar
 | 3.2 | Points WOPI (CheckFileInfo, GetFile, PutFile, Lock), jeton court propre à chaque fichier, contrôle des niveaux | 8 | 1.96.0 | fait (2026-12-12) |
 | 3.3 | Confidentialité : Collabora reste sur le serveur, passe par `Http::check` et le journal, avec le verrou Europe | 5 | 1.96.0 | fait (2026-12-12) |
 | 3.4 | Ouverture dans un onglet (iframe), plein écran, repli sur l'aperçu en lecture seule actuel | 5 | 1.96.0 | fait (2026-12-12) |
-| 3.5 | Une version par PutFile, réindexation et re-masquage, verrou contre les écritures concurrentes | 5 | 1.97.0 | à faire |
-| 3.6 | Nouveau Word, Excel ou PowerPoint depuis le dialogue « Nouveau » | 2 | 1.97.0 | à faire |
-| 3.7 | Tests de sécurité (rejeu de jeton, autre fichier, jeton expiré), FAQ, guide d'installation, version | 5 | 1.97.0 | à faire |
+| 3.5 | Une version par PutFile, réindexation et re-masquage, verrou contre les écritures concurrentes | 5 | 1.97.0 | fait (2026-12-12) |
+| 3.6 | Nouveau Word, Excel ou PowerPoint depuis le dialogue « Nouveau » | 2 | 1.97.0 | fait (2026-12-12) |
+| 3.7 | Tests de sécurité (rejeu de jeton, autre fichier, jeton expiré), FAQ, guide d'installation, version | 5 | 1.97.0 | fait (2026-12-12) |
 
 ### Étape 4 — Plus tard (16 pts)
 
@@ -112,3 +112,8 @@ Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Mar
   interne), si bien que celui de la pile n'est pas une requête sortante ; l'adresse de Collabora est autorisée par la
   politique de sécurité de la page au chargement, une adresse nouvelle demande donc de recharger la page ; si Collabora
   ne répond pas, aucun onglet Modifier (l'aperçu habituel) plutôt qu'un onglet en erreur ; pas d'« enregistrer sous ».
+- 2026-12-12 — **1.97.0 livrée** : 12 points (3.5 à 3.7), 95 faits sur 111, 16 restants (l'étape 4, non planifiée).
+  Écarts : la passe de sécurité a trouvé une faille de la 1.96.0, corrigée avec son test (un fichier du dossier d'un
+  espace secret, ouvert depuis Général, pouvait partir vers un Collabora extérieur) ; l'option Docker devient
+  `--with-collabora`, `--with-office` d'install.sh désignant déjà LibreOffice ; les modèles vierges sont faits par
+  LibreOffice et versionnés dans `src/templates/office/` ; toujours pas d'essai sur un vrai Collabora.

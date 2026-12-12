@@ -81,7 +81,7 @@ reach it through Caddy on `http://talixio-caddy:8765`, which lets only `/forecas
 tool uses a built-in method. Decision models (Jev, Kev…) are not part of the stack: set their address in the settings.
 
 ### Documents (Collabora Online)
-`install-stack.sh --with-office` starts Collabora Online (`collabora/code`, profile `office`, about 2 GB of memory; set
+`install-stack.sh --with-collabora` (called `--with-office` in 1.96.0) starts Collabora Online (`collabora/code`, profile `collabora`, about 2 GB of memory; set
 `COLLABORA_IMAGE` in `.env` to pin a version). It has no port of its own: Caddy serves it under
 `https://<domain>/collabora` for the browsers, and lets the instances reach only its discovery on
 `http://talixio-caddy:9980`. Each instance gets `TALIXIO_COLLABORA_URL` and `TALIXIO_COLLABORA_INTERNAL_URL`, so a

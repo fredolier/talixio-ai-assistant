@@ -6743,11 +6743,16 @@ const NEW_KINDS = [
   ['txt', 'Text', 'Plain text', 'file'],
   ['ai', 'Drafted by the assistant', 'A note written from what you ask', 'sparkles'],
 ];
+const NEW_OFFICE = [ // 1.97.0: when Collabora Online is set up, a blank file opened in it (Collabora::create)
+  ['docx', 'Word document', 'Opens in the document editor', 'file-text'],
+  ['xlsx', 'Excel spreadsheet', 'Opens in the document editor', 'file-spreadsheet'],
+  ['pptx', 'PowerPoint presentation', 'Opens in the document editor', 'monitor'],
+];
 function newFileDialog(where, name = '') {
   const folder0 = typeof where === 'string' ? where : (lib.folder && lib.folder !== '/' && !lib.readonly ? lib.folder : '/Notes');
   const d = document.createElement('dialog'); d.className = 'dialog new-file'; d.id = 'new-file'; d.setAttribute('aria-labelledby', 'nf-title');
   d.innerHTML = `<form method="dialog" class="nf-form"><h3 id="nf-title">${esc(t('New file'))}</h3>
-    <fieldset class="nf-kinds"><legend>${esc(t('Kind'))}</legend>${NEW_KINDS.map(([k, l, h, ic], i) => `<label class="nf-kind"><input type="radio" name="nf-kind" value="${k}"${i ? '' : ' checked'}>${icon(ic)}<span><b>${esc(t(l))}</b><small>${esc(t(h))}</small></span></label>`).join('')}</fieldset>
+    <fieldset class="nf-kinds"><legend>${esc(t('Kind'))}</legend>${[...NEW_KINDS, ...(state.status?.office ? NEW_OFFICE : [])].map(([k, l, h, ic], i) => `<label class="nf-kind"><input type="radio" name="nf-kind" value="${k}"${i ? '' : ' checked'}>${icon(ic)}<span><b>${esc(t(l))}</b><small>${esc(t(h))}</small></span></label>`).join('')}</fieldset>
     <label class="nf-field">${esc(t('Name'))}<input id="nf-name" class="no-i18n" maxlength="120" autocomplete="off"></label>
     <label class="nf-field" id="nf-ask-box" hidden>${esc(t('What should it say?'))}<textarea id="nf-ask" rows="3" placeholder="${esc(t('For example: minutes of Monday\'s meeting, with the decisions and the next steps'))}"></textarea></label>
     <label class="nf-field">${esc(t('Folder'))}<input id="nf-folder" class="no-i18n" list="folder-list" autocomplete="off"></label>
@@ -6764,6 +6769,18 @@ function newFileDialog(where, name = '') {
   d.querySelector('form').onsubmit = async e => {
     e.preventDefault();
     const k = kind(), btn = d.querySelector('#nf-create'), st = d.querySelector('#nf-state');
+    if (NEW_OFFICE.some(o => o[0] === k)) { // a blank Word, Excel or PowerPoint file, opened in Collabora
+      btn.disabled = true;
+      try {
+        const { file } = await post('api/files/office-new', { folder: folderEl.value.trim() || '/Documents', name: nameEl.value.trim(), kind: k });
+        d.close();
+        await paletteGo('library');
+        if (lib.folder !== file.folder) { location.hash = '#library' + (file.folder === '/' ? '' : file.folder); await new Promise(r => setTimeout(r, 150)); }
+        await loadLibrary();
+        await openFile(file.id, { full: true });
+      } catch (err) { btn.disabled = false; toast(err.message); }
+      return;
+    }
     const ext = k === 'ai' ? 'md' : k;
     let base = nameEl.value.trim().replace(/\.(md|markdown|csv|txt)$/i, '') || (k === 'csv' ? t('Table') : k === 'txt' ? t('Text') : t('Note'));
     const folder = folderEl.value.trim() || '/Notes';

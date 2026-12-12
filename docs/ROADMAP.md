@@ -904,6 +904,14 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.97.0): explorer, sixth delivery (12 points, 95 of 111 done): new Word, Excel or PowerPoint from « New »;
+  security fix (the level of the file's folder counts when it goes to a Collabora elsewhere); WOPI locks as the spec
+  asks (no unlocked save over content, 30-minute expiry); masking, trash and token tests; the stack option renamed
+  `--with-collabora`; install guide (FAQ *Editing documents with Collabora*). Left for later: still not tried against
+  a real Collabora (the stack, a single server, `--behind-proxy`); the blanks are English-locale files (Collabora uses
+  the reader's language for its menus, not for the document's defaults); the status flag and the frame's CSP are read
+  at page load. Next: step 4 (the assistant editing the open document with a diff to accept; co-editing), not
+  scheduled.
 - Done (1.96.0): explorer, fifth delivery (21 points, 83 of 111 done): Collabora Online, optional (`install-stack.sh
   --with-office`, or its address in Settings → Documents), its discovery, WOPI (CheckFileInfo, GetFile, PutFile,
   locks) with a short token per file, each save a new version read, indexed and masked again; Collabora elsewhere than

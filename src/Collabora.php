@@ -120,6 +120,7 @@ final class Collabora
         $src = $write ? $acts['edit'] : ($acts['view'] ?? $acts['view_comment'] ?? $acts['edit']);
         // 3.3: the whole file goes to Collabora: checked and written in the journal like any outside request
         // where the file goes is where this server reaches Collabora (the stack's, on this server, is not an outside request)
+        Privacy::raise($this->app->privacy()->folderLevel((string)$f['folder'])); // 1.97.0: the file's folder's level, whatever space it is opened from
         Privacy::as('office', fn() => Http::check($this->internal(), (int)$f['size']));
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $this->app->store->set('wopi_tok:' . hash('sha256', $token), json_encode(['f' => (int)$f['id'], 'w' => $write, 'exp' => time() + self::TTL, 'space' => $this->app->space]));
@@ -129,6 +130,25 @@ final class Collabora
         $url .= (str_contains($url, '?') ? (str_ends_with($url, '?') || str_ends_with($url, '&') ? '' : '&') : '?')
             . 'WOPISrc=' . rawurlencode($wopiSrc) . '&lang=' . rawurlencode($lang === 'fr' ? 'fr' : 'en');
         return ['url' => $url, 'token' => $token, 'ttl' => (time() + self::TTL) * 1000, 'mode' => $write ? 'edit' : 'view'];
+    }
+
+    /** 1.97.0 (task 3.6): the kinds « New » makes, and the blank each one starts from (src/templates/office). */
+    public const BLANKS = ['docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation'];
+
+    /** A new Word, Excel or PowerPoint file in $folder, from a blank one; a name already taken gets a free one. */
+    public function create(string $folder, string $name, string $kind): array
+    {
+        if (!$this->on()) throw new \InvalidArgumentException('Collabora is not set up: set its address in Settings → Documents.');
+        $mime = self::BLANKS[$kind] ?? throw new \InvalidArgumentException('Only a Word, Excel or PowerPoint file can be made here.');
+        $base = trim((string)preg_replace('/\.' . $kind . '$/i', '', trim($name)));
+        if ($base === '') $base = ($this->app->cfg->lang === 'fr' ? ['docx' => 'Document', 'xlsx' => 'Classeur', 'pptx' => 'Présentation'] : ['docx' => 'Document', 'xlsx' => 'Spreadsheet', 'pptx' => 'Presentation'])[$kind];
+        $tmp = tempnam(sys_get_temp_dir(), 'blank');
+        if (!copy(__DIR__ . "/templates/office/blank.$kind", $tmp)) throw new \RuntimeException('could not copy the blank file');
+        try { $id = $this->app->files()->save($tmp, "$base.$kind", $mime, $folder === '' ? '/Documents' : $folder, false, 'upload'); } // the guard refuses a read-only folder
+        finally { if (is_file($tmp)) @unlink($tmp); }
+        return $this->app->files()->get($id) ?? throw new NotFound('This file no longer exists.');
     }
 
     /** The tokens past their time, removed (a few at a time). */
@@ -165,6 +185,7 @@ final class Collabora
         try {
             if (!$contents && $method === 'GET') return [200, ['Content-Type: application/json'], json_encode($this->fileInfo($f, $write), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)];
             if ($contents && $method === 'GET') {
+                Privacy::raise($this->app->privacy()->folderLevel((string)$f['folder'])); // as at opening: the folder's level counts too
                 Privacy::as('office', fn() => Http::check($this->internal(), (int)$f['size'])); // the content leaves for Collabora
                 return [200, ['Content-Type: application/octet-stream', 'X-WOPI-ItemVersion: ' . $this->version($f)], (string)file_get_contents((string)$f['path'])];
             }
@@ -253,7 +274,7 @@ final class Collabora
         if (!$write) return [401, [], ''];
         $cur = $this->currentLock($id);
         if ($cur !== null && $cur !== $lock) return $this->conflict($id, 'locked by another session');
-        if ($cur === null && (int)filesize((string)$f['path']) > 0 && $lock !== '') return $this->conflict($id, 'not locked');
+        if ($cur === null && (int)filesize((string)$f['path']) > 0) return $this->conflict($id, 'not locked'); // WOPI: only an empty file is written unlocked
         // Collabora says which version it started from: a file changed meanwhile (another way) is not overwritten
         $ts = (string)($_SERVER['HTTP_X_COOL_WOPI_TIMESTAMP'] ?? $_SERVER['HTTP_X_LOOL_WOPI_TIMESTAMP'] ?? '');
         if ($ts !== '' && $ts !== $this->modified($f))

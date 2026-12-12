@@ -3,6 +3,30 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.97.0 (2026-12-12)
+
+The file explorer, sixth delivery: new Word, Excel and PowerPoint files, and a security pass on the editor's access.
+
+- **New Word, Excel or PowerPoint** in the « New » dialog when Collabora Online is set up: a blank file (from
+  `src/templates/office/`, written by LibreOffice with no author nor date) is made in the folder, under a free name,
+  and opens in the editor in full screen. Route `POST /api/files/office-new`; the status says whether Collabora is set
+  up (`office`).
+- **Security fix: the level of the file's folder now counts.** In 1.96.0, a file of a confidential or secret space's
+  folder, opened from General, could be sent to a Collabora elsewhere than this server: only the level of the space it
+  was opened from was checked. Opening it and reading it (GetFile) now take the stricter of the two, as transcription
+  does.
+- **Locks, as WOPI asks**: a save without the editor's lock over a file that has content is refused (409); a lock left
+  by an editor that stopped expires after 30 minutes.
+- Checked by tests: what the editor saves is masked again when it is read; a file put in the trash can no longer be
+  read nor saved with its token; a token is only read from `access_token`, never from a header.
+- **The Docker option is now `install-stack.sh --with-collabora`** (profile `collabora`, `WITH_COLLABORA`,
+  `TALIXIO_COLLABORA`), since `install.sh --with-office` already means LibreOffice; a `.env` written by 1.96.0 is
+  carried over.
+- **Install guide**: a new FAQ page, *Administration / Editing documents with Collabora* (Docker, a single server
+  with its Caddy or nginx, a Collabora elsewhere), in English and French.
+- Tests: `tests/more/collabora.php` (new files, locks, masking, the folder's level, the trash) and
+  `tests/browser/office196.mjs` (« New » then the editor).
+
 ## 1.96.0 (2026-12-12)
 
 The file explorer, fifth delivery: Word, Excel and PowerPoint files are edited in the app with Collabora Online.

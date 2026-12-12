@@ -610,6 +610,7 @@ final class Web
             (bool)preg_match('#^/api/files/(\d+)/versions$#', $path, $mm) => ['versions' => $this->app->files()->versions((int)($this->app->files()->get((int)$mm[1]) ?? $this->fail(404, 'not found'))['id'])],
             (bool)preg_match('#^/api/files/(\d+)/versions/(\d+)/restore$#', $path, $mm) && $m === 'POST' => ['file' => $this->fileInfo($this->app->files()->restoreVersion((int)$mm[1], (int)$mm[2]))],
             (bool)preg_match('#^/api/files/(\d+)/pdf-save$#', $path, $mm) && $m === 'POST' => $this->pdfSave((int)$mm[1]),
+            $path === '/api/files/office-new' && $m === 'POST' => ['file' => $this->fileInfo($this->app->collabora()->create((string)($b['folder'] ?? ''), (string)($b['name'] ?? ''), (string)($b['kind'] ?? '')))], // 1.97.0
             (bool)preg_match('#^/api/files/(\d+)/office$#', $path, $mm) && $m === 'POST' => $this->app->collabora()->open((int)$mm[1], $this->wopiBase(), I18n::lang($this->app)),
             (bool)preg_match('#^/api/files/(\d+)/annotations$#', $path, $mm) => $m === 'POST' ? $this->app->annotations()->add((int)$mm[1], $b) : $this->app->annotations()->list((int)$mm[1]),
             (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->update((int)$mm[1], (int)$mm[2], $b),
@@ -889,7 +890,7 @@ final class Web
                 'signal' => $this->app->signal()->enabled(), 'ntfy' => $c->ntfyUrl !== ''],
             'heartbeat_minutes' => $c->heartbeatMinutes, 'paused' => Transfer::paused($this->app->store),
             'model_problem' => $c->modelProblem(), 'claude_code' => ClaudeLogin::installed($c), 'assistants' => $this->app->links()->list(), 'assistant' => $this->app->links()->current(),
-            'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet()];
+            'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet(), 'office' => $c->collaboraUrl !== ''];
     }
 
     private function channels(): array

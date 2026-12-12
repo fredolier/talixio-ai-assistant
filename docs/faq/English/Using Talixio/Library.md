@@ -58,6 +58,8 @@ opens the one highlighted, in a tab. The last line, *New file "…"*, creates a 
 **drafted by the assistant** (say what it should contain; the request goes to the assistant in the conversation of
 the space you are in, and the note is made from its answer, for you to read and change). The file opens in full
 screen, ready to write. *New note* is still there for a quick note.
+When Collabora Online is set up, the kinds also include a blank **Word document**, **Excel spreadsheet** and
+**PowerPoint presentation**: it opens in the document editor (see below). A name already taken gets a free one.
 
 ## The assistant beside a file
 The **✦** button at the top of an open file opens the assistant on its right. Ask about the file ("summarise it",
@@ -103,7 +105,7 @@ another PDF bring none of its annotations. A protected (encrypted) PDF cannot be
 for someone whose level lets them change the file.
 
 ## Word, Excel and PowerPoint in the app (Collabora Online)
-When your server has **Collabora Online** (on a Docker server, installed with `install-stack.sh --with-office`; or
+When your server has **Collabora Online** (on a Docker server, installed with `install-stack.sh --with-collabora`; or
 set its address in **Settings → Documents → Collabora Online address**), a Word, Excel, PowerPoint or OpenDocument file
 opens on an **Edit** tab: the document editor, inside the reader, with its own menus. Its changes are saved by the
 editor itself (and when you close it); each save is a **new version** of the file, the earlier one kept in its
@@ -113,9 +115,10 @@ gives it the whole window. The other tabs (**View**, **Pages**, **Text only**) s
 In a folder you can only read, the tab is called **Document** and the file opens read only. If the editor cannot open
 the file, the tab says why, with **Show the preview** to see the usual read-only preview.
 
-Collabora reads each file you open in it: a Collabora on your server (the Docker one) keeps the file there. One at
-another address is an **outside request**: the space's level decides (a confidential or secret space refuses it, and
-the Europe lock applies), and it is written in the journal of outside requests. The editor receives a key valid for
+Collabora reads each file you open in it: a Collabora on your server (the Docker one) keeps the file there; to install
+one, see *Administration / Editing documents with Collabora*. One at
+another address is an **outside request**: the level decides (a confidential or secret space refuses it, and so does a file of
+such a space's folder opened from another space; the Europe lock applies), and it is written in the journal of outside requests. The editor receives a key valid for
 this one file for four hours, never your password.
 
 ## Adding documents

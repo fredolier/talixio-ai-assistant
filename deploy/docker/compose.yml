@@ -50,10 +50,10 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges]
 
-  collabora:                  # optional (install-stack.sh --with-office): Word, Excel and PowerPoint edited in the browser (Collabora Online)
+  collabora:                  # optional (install-stack.sh --with-collabora): Word, Excel and PowerPoint edited in the browser (Collabora Online)
     image: ${COLLABORA_IMAGE:-collabora/code:latest}
     container_name: talixio-collabora
-    profiles: ["office"]
+    profiles: ["collabora"]
     restart: unless-stopped
     environment:
       aliasgroup1: https://${DOMAIN}:443,https://.*\.${DOMAIN}:443   # the assistants it may open files from (WOPI hosts)
@@ -86,7 +86,7 @@ services:
       CADDY_CONFIG_DIR: /caddy-config
       PHP_CLI_SERVER_WORKERS: "4"
       TALIXIO_MODELS: ${WITH_MODELS:-0}   # the TimesFM service exists: the assistants get its address, Caddy a door to it
-      TALIXIO_OFFICE: ${WITH_OFFICE:-0}   # Collabora Online exists: the assistants get its address, Caddy serves it under /collabora
+      TALIXIO_COLLABORA: ${WITH_COLLABORA:-0}   # Collabora Online exists: the assistants get its address, Caddy serves it under /collabora
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - agent-state:/state

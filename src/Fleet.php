@@ -178,7 +178,7 @@ final class Fleet
         if (!empty($i['reset'])) $env[] = 'TALIXIO_RESET=' . $i['reset'];                                // a new password or 2-step reset, applied once
         if ($set['ollama']) array_push($env, 'TALIXIO_EMBEDDINGS=ollama', 'TALIXIO_EMBEDDINGS_MODEL=' . $set['ollama_model'], 'TALIXIO_OLLAMA_URL=http://' . self::CADDY . ':11434');
         if (self::modelsOn()) $env[] = 'TALIXIO_FORECAST_URL=http://' . self::CADDY . ':8765'; // the TimesFM service (install-stack.sh --with-models), through Caddy
-        if (self::officeOn()) array_push($env, 'TALIXIO_COLLABORA_URL=' . ($set['domain'] === 'localhost' ? 'http' : 'https') . '://' . $set['domain'] . '/collabora', // 1.96.0: Collabora (--with-office), for the browser
+        if (self::collaboraOn()) array_push($env, 'TALIXIO_COLLABORA_URL=' . ($set['domain'] === 'localhost' ? 'http' : 'https') . '://' . $set['domain'] . '/collabora', // 1.96.0: Collabora (--with-collabora), for the browser
             'TALIXIO_COLLABORA_INTERNAL_URL=http://' . self::CADDY . ':9980/collabora'); // … and its discovery, from the assistant, through Caddy
         if (($set['email_authserv'] ?? '') !== '') $env[] = 'TALIXIO_EMAIL_AUTHSERV_ID=' . $set['email_authserv']; // everyone's, unless a person sets their own in Settings
         if ($set['google_client_id'] !== '') array_push($env, 'TALIXIO_GOOGLE_CLIENT_ID=' . $set['google_client_id'], 'TALIXIO_GOOGLE_CLIENT_SECRET=' . $set['google_client_secret']);
@@ -848,7 +848,7 @@ final class Fleet
                 ? "\tauto_https off\n\tservers {\n\t\ttrusted_proxies static private_ranges\n\t}\n"
                 : "\temail " . (getenv('ACME_EMAIL') ?: 'admin@' . $dom) . "\n" . ($set['mode'] === 'subdomain' ? "\ton_demand_tls {\n\t\task http://talixio-agent:8090/ask\n\t}\n" : '')) . "}\n\n";
         $site = ($proxied ? ':80' : ($dom === 'localhost' ? 'http://localhost' : $dom)) . " {\n$common$admin";
-        if (self::officeOn()) $site .= "\thandle /collabora/* {\n\t\treverse_proxy talixio-collabora:9980\n\t}\n"; // 1.96.0: Collabora Online (its service root), for the browsers
+        if (self::collaboraOn()) $site .= "\thandle /collabora/* {\n\t\treverse_proxy talixio-collabora:9980\n\t}\n"; // 1.96.0: Collabora Online (its service root), for the browsers
         if ($set['mode'] === 'path') {
             // /<id> without its slash: a browser is sent to /<id>/, a network drive (PROPFIND, OPTIONS) reaches the assistant
             foreach ($ids as $id) $site .= "\t@$id-bare {\n\t\tpath /$id\n\t\tmethod GET HEAD\n\t}\n\tredir @$id-bare /$id/\n\t@$id path /$id /$id/*\n\thandle @$id {\n\t\turi strip_prefix /$id\n\t\treverse_proxy {$this->containerName($id)}:8080\n\t}\n";
@@ -865,13 +865,13 @@ final class Fleet
         $out .= "http://:11434 {\n\t@embed path /api/embed /api/embeddings /api/tags /api/version\n\thandle @embed {\n\t\treverse_proxy talixio-ollama:11434\n\t}\n\trespond 403\n}\n";
         if (self::modelsOn()) // the TimesFM service for the instances: forecasts only (it has no password, so nothing else gets through)
             $out .= "http://:8765 {\n\t@fc path /forecast /health\n\thandle @fc {\n\t\treverse_proxy talixio-models:8765\n\t}\n\trespond 403\n}\n";
-        if (self::officeOn()) // Collabora for the instances: its discovery only (the browser opens the rest on the main address)
+        if (self::collaboraOn()) // Collabora for the instances: its discovery only (the browser opens the rest on the main address)
             $out .= "http://:9980 {\n\t@disc path /collabora/hosting/discovery\n\thandle @disc {\n\t\treverse_proxy talixio-collabora:9980\n\t}\n\trespond 403\n}\n";
         return $out;
     }
 
-    /** The optional Collabora Online is part of this stack (install-stack.sh --with-office sets TALIXIO_OFFICE=1). */
-    public static function officeOn(): bool { return getenv('TALIXIO_OFFICE') === '1'; }
+    /** The optional Collabora Online is part of this stack (install-stack.sh --with-collabora sets TALIXIO_COLLABORA=1). */
+    public static function collaboraOn(): bool { return getenv('TALIXIO_COLLABORA') === '1'; }
     /** The optional TimesFM service is part of this stack (install-stack.sh --with-models sets TALIXIO_MODELS=1). */
     public static function modelsOn(): bool { return getenv('TALIXIO_MODELS') === '1'; }
 

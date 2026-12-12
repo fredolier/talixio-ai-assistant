@@ -173,28 +173,98 @@ $row = $app->store->q("SELECT * FROM egress WHERE purpose = 'office' ORDER BY id
 check('collabora: a Collabora on this server is not an outside request', !$row || $row['host'] !== '127.0.0.1');
 putenv('TALIXIO_COLLABORA_URL=');
 
-// 3.1 the Docker stack: install-stack.sh --with-office adds Collabora (profile office); Caddy serves it under
+// 3.1 the Docker stack: install-stack.sh --with-collabora adds Collabora (profile collabora); Caddy serves it under
 // /collabora on the main address, and gives the assistants a door to its discovery only
 $fl = new \Talixio\Fleet("$d/fleet", "$d/no-docker.sock");
 $fs = $fl->state(); $fs['settings']['domain'] = 'assistant.example.com';
 $fs['instances']['ana'] = ['name' => 'Ana', 'timezone' => 'Europe/Paris', 'memory_mb' => 1024, 'cpus' => 1];
 $cf0 = $fl->caddyfile($fs); $env0 = $fl->spec('ana', $fs)['Env'] ?? [];
-putenv('TALIXIO_OFFICE=1');
+putenv('TALIXIO_COLLABORA=1');
 $cf1 = $fl->caddyfile($fs); $env1 = $fl->spec('ana', $fs)['Env'] ?? [];
-check('stack: with --with-office Caddy serves Collabora under /collabora on the main address', \Talixio\Fleet::officeOn() && str_contains($cf1, "\thandle /collabora/* {\n\t\treverse_proxy talixio-collabora:9980\n\t}\n"), $cf1);
+check('stack: with --with-collabora Caddy serves Collabora under /collabora on the main address', \Talixio\Fleet::collaboraOn() && str_contains($cf1, "\thandle /collabora/* {\n\t\treverse_proxy talixio-collabora:9980\n\t}\n"), $cf1);
 check('stack: … and to the assistants only its discovery', str_contains($cf1, "http://:9980 {\n\t@disc path /collabora/hosting/discovery\n\thandle @disc {\n\t\treverse_proxy talixio-collabora:9980\n\t}\n\trespond 403\n}\n"), $cf1);
 check('stack: each assistant gets its addresses', in_array('TALIXIO_COLLABORA_URL=https://assistant.example.com/collabora', $env1, true) && in_array('TALIXIO_COLLABORA_INTERNAL_URL=http://talixio-caddy:9980/collabora', $env1, true), json_encode($env1));
-putenv('TALIXIO_OFFICE');
-check('stack: without it, nothing', !\Talixio\Fleet::officeOn() && !str_contains($cf0, 'collabora') && !preg_grep('/COLLABORA/', $env0));
+putenv('TALIXIO_COLLABORA');
+check('stack: without it, nothing', !\Talixio\Fleet::collaboraOn() && !str_contains($cf0, 'collabora') && !preg_grep('/COLLABORA/', $env0));
 check('stack: an assistant cannot be called « collabora »', in_array('collabora', \Talixio\Fleet::RESERVED, true));
 $compose = (string)file_get_contents(dirname(__DIR__, 2) . '/deploy/docker/compose.yml');
 $inst = (string)file_get_contents(dirname(__DIR__, 2) . '/deploy/docker/install-stack.sh');
-check('stack: compose has the collabora service in the office profile, no port of its own, its service root /collabora', preg_match('/\n  collabora:.*?profiles: \["office"\].*?net\.service_root=\/collabora.*?\n\n/s', $compose) && !preg_match('/\n  collabora:(?:(?!\n\n).)*ports:/s', $compose)
-    && str_contains($compose, 'TALIXIO_OFFICE: ${WITH_OFFICE:-0}'));
-check('stack: install-stack.sh --with-office keeps both profiles when models are on too', str_contains($inst, '--with-office) WITH_OFFICE=1') && str_contains($inst, 'COMPOSE_PROFILES=') && str_contains($inst, 'WITH_OFFICE=1'));
+check('stack: compose has the collabora service in the collabora profile, no port of its own, its service root /collabora', preg_match('/\n  collabora:.*?profiles: \["collabora"\].*?net\.service_root=\/collabora.*?\n\n/s', $compose) && !preg_match('/\n  collabora:(?:(?!\n\n).)*ports:/s', $compose)
+    && str_contains($compose, 'TALIXIO_COLLABORA: ${WITH_COLLABORA:-0}'));
+check('stack: install-stack.sh --with-collabora keeps both profiles when models are on too', str_contains($inst, '--with-collabora) WITH_COLLABORA=1') && str_contains($inst, 'COMPOSE_PROFILES=') && str_contains($inst, 'WITH_COLLABORA=1'));
 // 3.3: the stack's Collabora is reached at its address on this server: not an outside request, whatever the level
 putenv("TALIXIO_DATA_DIR=$w"); putenv('TALIXIO_COLLABORA_URL=https://office.example.com'); putenv("TALIXIO_COLLABORA_INTERNAL_URL=$coll");
 $app = App::fromEnv(); $app->setSpace((int)$vault['id']);
 $err = ''; try { $app->collabora()->open($id, 'https://me.example.com'); } catch (PrivacyBlocked $e) { $err = $e->getMessage(); }
 check('stack: a secret space opens the file in the Collabora of this server', $err === '', $err);
 putenv('TALIXIO_COLLABORA_URL='); putenv('TALIXIO_COLLABORA_INTERNAL_URL=');
+
+// ---------------- 1.97.0 (tasks 3.5 to 3.7) ----------------
+// 3.5: a save without the lock, over a file that is not empty, is refused (WOPI: only an empty file may be written unlocked)
+$o4 = $web("/api/files/$id/office", []); $q4 = '?access_token=' . rawurlencode((string)$o4['token']);
+[$c] = $call('POST', "$src/contents$q4", ['X-WOPI-Override: PUT'], 'overwritten without a lock');
+check('wopi: a save without the lock over a file with content is refused (409)', $c === 409 && !str_contains((string)file_get_contents((string)App::fromEnv()->files()->get($id)['path']), 'overwritten'));
+// a lock left by a Collabora that stopped expires after 30 minutes: another one can then be taken
+[$c] = $call('POST', $src . $q4, ['X-WOPI-Override: LOCK', 'X-WOPI-Lock: stale']);
+putenv("TALIXIO_DATA_DIR=$w"); $app = App::fromEnv();
+$l = json_decode($app->store->get("wopi_lock:$id"), true); $l['exp'] = time() - 1; $app->store->set("wopi_lock:$id", json_encode($l));
+[$c2] = $call('POST', $src . $q4, ['X-WOPI-Override: LOCK', 'X-WOPI-Lock: fresh']);
+check('wopi: a lock past its 30 minutes no longer holds the file', $c === 200 && $c2 === 200);
+// masked again: an address written in the editor is masked in what is stored, as at the first reading
+[$c, $b] = $call('POST', "$src/contents$q4", ['X-WOPI-Override: PUT', 'X-WOPI-Lock: fresh'], $docx('Write to jeanne.martin@example.org about the plan.'));
+$call('POST', $src . $q4, ['X-WOPI-Override: UNLOCK', 'X-WOPI-Lock: fresh']);
+$app->files()->processPending(10);
+$stored = (string)$app->store->q('SELECT text FROM files WHERE id = ?', [$id])->fetchColumn();
+check('wopi: what the editor saved is masked again when it is read', $c === 200 && $stored !== '' && !str_contains($stored, 'jeanne.martin@example.org') && str_contains((string)$app->files()->text($id), 'jeanne.martin@example.org'), $stored);
+
+// 3.6: a new Word, Excel or PowerPoint file, from a blank one
+$st = $web('/api/status');
+check('new office file: the status says Collabora is set up', ($st['office'] ?? null) === true);
+$n = $web('/api/files/office-new', ['folder' => '/Docs', 'name' => 'Budget', 'kind' => 'xlsx']);
+$nf = $n['file'] ?? [];
+$zip = new \ZipArchive(); $okz = isset($nf['id']) && $zip->open((string)$app->files()->get((int)$nf['id'])['path']) === true;
+check('new office file: a blank Excel file named as asked, in the folder', ($n['_code'] ?? 0) === 200 && ($nf['name'] ?? '') === 'Budget.xlsx' && ($nf['folder'] ?? '') === '/Docs'
+    && ($nf['kind'] ?? '') === 'office' && $okz && $zip->locateName('xl/workbook.xml') !== false, $n['_raw'] ?? '');
+$n2 = $web('/api/files/office-new', ['folder' => '/Docs', 'name' => 'Budget.xlsx', 'kind' => 'xlsx']);
+check('new office file: the same name again gets a free one, nothing is overwritten', ($n2['file']['name'] ?? 'Budget.xlsx') !== 'Budget.xlsx' && str_ends_with((string)($n2['file']['name'] ?? ''), '.xlsx'), $n2['_raw'] ?? '');
+$n3 = $web('/api/files/office-new', ['folder' => '/Docs', 'name' => '', 'kind' => 'docx']);
+$n4 = $web('/api/files/office-new', ['folder' => '/Docs', 'name' => 'Slides', 'kind' => 'pptx']);
+$z3 = new \ZipArchive(); $z4 = new \ZipArchive();
+check('new office file: Word (a default name) and PowerPoint too', str_ends_with((string)($n3['file']['name'] ?? ''), '.docx') && $z3->open((string)$app->files()->get((int)$n3['file']['id'])['path']) === true && $z3->locateName('word/document.xml') !== false
+    && ($n4['file']['name'] ?? '') === 'Slides.pptx' && $z4->open((string)$app->files()->get((int)$n4['file']['id'])['path']) === true && $z4->locateName('ppt/presentation.xml') !== false);
+check('new office file: it opens in the editor', ($web('/api/files/' . (int)$n3['file']['id'] . '/office', [])['mode'] ?? '') === 'edit');
+$bad = [$web('/api/files/office-new', ['folder' => '/Docs', 'name' => 'x', 'kind' => 'exe'])['_code'], $web('/api/files/office-new', ['folder' => '/FAQ', 'name' => 'x', 'kind' => 'docx'])['_code'],
+    $web0('/api/files/office-new', ['folder' => '/Docs', 'name' => 'x', 'kind' => 'docx'])['_code']];
+check('new office file: another kind, a read-only folder, or no Collabora: refused (400)', $bad === [400, 400, 400], json_encode($bad));
+check('new office file: the blanks carry no name nor date of their own', (function () {
+    foreach (glob(dirname(__DIR__, 2) . '/src/templates/office/blank.*') as $t) { $z = new \ZipArchive(); $z->open($t); $core = (string)$z->getFromName('docProps/core.xml');
+        if (preg_match('#<dc:creator>[^<]|<cp:lastModifiedBy>[^<]|<dcterms:(created|modified)#', $core)) return false; }
+    return count(glob(dirname(__DIR__, 2) . '/src/templates/office/blank.*')) === 3;
+})());
+
+// 3.7: the level of the file's folder counts, not only the space it is opened from: a file of a secret space's folder
+// opened from General does not go to a Collabora elsewhere, at opening nor with a token given before
+\Talixio\Privacy::begin();
+putenv('TALIXIO_COLLABORA_URL=https://office.example.com'); putenv('TALIXIO_COLLABORA_INTERNAL_URL=');
+$app = App::fromEnv(); $app->setSpace(0);
+$app->store->set('collabora_discovery:' . sha1('https://office.example.com|https://office.example.com'), json_encode(['at' => time(), 'map' => ['docx' => ['edit' => 'https://office.example.com/cool.html?']]]));
+@mkdir("$d/v", 0700); file_put_contents("$d/v/s.docx", $docx('Vault content.'));
+\Talixio\Library::$system = true; $sid = $app->files()->save("$d/v/s.docx", 'Secret.docx', '', '/Vault'); \Talixio\Library::$system = false;
+$err = ''; try { $app->collabora()->open($sid, 'https://me.example.com'); } catch (PrivacyBlocked $e) { $err = $e->getMessage(); }
+check('wopi security: a file of a secret folder is not sent to a Collabora elsewhere, even opened from General', $err !== '', 'opened');
+\Talixio\Privacy::begin();
+$tk = 'given-before-' . bin2hex(random_bytes(16));
+$app->store->set('wopi_tok:' . hash('sha256', $tk), json_encode(['f' => $sid, 'w' => true, 'exp' => time() + 600, 'space' => 0]));
+$_GET['access_token'] = $tk; $_SERVER['HTTP_X_WOPI_OVERRIDE'] = '';
+[$c, , $body] = $app->collabora()->wopi('GET', "/$sid/contents");
+check('wopi security: … nor read with a token given from General before', $c === 403 && $body === '', (string)$c);
+\Talixio\Privacy::begin();
+// a file put in the trash: its tokens stop working
+$app->library()->deleteFile($sid);
+[$c] = $app->collabora()->wopi('GET', "/$sid");
+check('wopi security: a file in the trash cannot be read nor saved with its token', $c === 404, (string)$c);
+unset($_GET['access_token'], $_SERVER['HTTP_X_WOPI_OVERRIDE']);
+// the address the token is read from: never a header nor the body, only access_token (what Collabora sends)
+[$c] = $call('GET', $src, ['Authorization: Bearer ' . $o4['token']]);
+check('wopi security: a token in a header instead of access_token is not read', $c === 401);
+putenv('TALIXIO_COLLABORA_URL=');

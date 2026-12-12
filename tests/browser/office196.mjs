@@ -1,4 +1,4 @@
-// 1.96.0 (docs/design/explorateur.md, tasks 3.1 to 3.4): Word, Excel and PowerPoint open in Collabora Online, in the
+// 1.96.0 and 1.97.0 (docs/design/explorateur.md, tasks 3.1 to 3.6): Word, Excel and PowerPoint open in Collabora Online, in the
 // reader's first tab. A stand-in Collabora (tests/fakes/collabora.php) answers as the real one: the browser's form posts
 // the file's token to it (never in an address), it reads the file over WOPI and saves it as a new version.
 import { spawn } from 'node:child_process';
@@ -31,6 +31,9 @@ export default async ({ page, base, check }) => {
     const id = await upload(page, 'Plan.docx', DOCX), txt = await upload(page, 'Notes.md', btoa('# Notes\n'));
     check('office: a Word file and a note uploaded', !!id && !!txt, `${id} ${txt}`);
 
+    await page.evaluate(() => newFileDialog('/Office 196'));
+    check('office: without Collabora, « New » has no Word, Excel nor PowerPoint', !(await page.$('#new-file [name=nf-kind][value=docx]')));
+    await page.click('#nf-cancel');
     // not set up: the reader is as before, no editor tab
     await page.evaluate(id => openFile(id), id);
     await page.waitForSelector('#viewer:not([hidden]) #viewer-body', { timeout: 10000 }); await idle(page);
@@ -86,6 +89,20 @@ export default async ({ page, base, check }) => {
     // a note is not for Collabora
     await page.evaluate(id => openFile(id), txt); await idle(page);
     check('office: a note keeps its own editor', !(await page.$('#viewer-body [data-tab=office]')) && !!(await page.$('#viewer-body #viewer-edit-box')));
+
+    // 1.97.0 (task 3.6): « New » makes a blank Word, Excel or PowerPoint file, opened in the editor
+    await page.evaluate(() => newFileDialog('/Office 196'));
+    const kinds = await page.$$eval('#new-file [name=nf-kind]', r => r.map(x => x.value));
+    check('office: « New » offers Word, Excel and PowerPoint', ['docx', 'xlsx', 'pptx'].every(k => kinds.includes(k)), kinds.join());
+    check('office: … named in French', /Classeur Excel|Excel spreadsheet/.test(await page.textContent('#new-file .nf-kinds')));
+    await page.click('#new-file .nf-kind:has(input[value=xlsx])');
+    await page.fill('#nf-name', 'Budget');
+    await page.click('#nf-create');
+    await page.waitForSelector('#viewer.full #viewer-body .office-frame', { timeout: 10000 });
+    const nframe = await (await page.$('#viewer-body .office-frame')).contentFrame();
+    await nframe.waitForSelector('#name', { timeout: 10000 });
+    check('office: the new spreadsheet opens in the editor, in full screen, ready to change', (await nframe.textContent('#name')) === 'Budget.xlsx' && /write yes/.test(await nframe.textContent('#info')), await nframe.textContent('#info'));
+    await page.keyboard.press('Escape');
 
     // opening refused (here as the server says it when the space's level keeps the file on this server): the reader
     // says why, with the preview a click away

@@ -154,7 +154,7 @@ final class Settings
             'documents' => ['Documents', 'How new documents are filed and read.', [
                 ['TALIXIO_AUTO_FILE', 'Filing new documents (Inbox)', 'select', 'The folder is guessed from your documents already filed (free), the fast model helps when unsure or to give a clear name.', ['suggest' => 'suggest, I confirm', 'auto' => 'file the obvious ones myself', 'off' => 'off']],
                 ['TALIXIO_VISION_INDEX', 'Read images and scanned PDFs', 'select', 'Library: the fast model describes photos and transcribes scans so they can be searched (small cost per image or page).', ['1' => 'on', '0' => 'off']],
-                ['TALIXIO_COLLABORA_URL', 'Collabora Online address', 'url', 'Word, Excel and PowerPoint files are then edited in the app (see the FAQ). Empty = a read-only preview. Collabora reads each file you open: use one on this server (Docker: install with --with-office), or one you trust.'],
+                ['TALIXIO_COLLABORA_URL', 'Collabora Online address', 'url', 'Word, Excel and PowerPoint files are then edited in the app (see the FAQ). Empty = a read-only preview. Collabora reads each file you open: use one on this server (Docker: install-stack.sh --with-collabora), or one you trust.'],
                 ['TALIXIO_COLLABORA_INTERNAL_URL', 'Collabora address seen from this server', 'url', 'Only when this server reaches Collabora at another address than your browser does. Empty = the address above.'],
             ]],
             // Chosen from the table in Model and budget (Voice, Embeddings): kept as settings so the file and the table's own

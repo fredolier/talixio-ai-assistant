@@ -65,6 +65,9 @@ palette) demande un **type**, un **nom** et un **dossier** : une **note** (Markd
 tableau), un **texte**, ou une note **rédigée par l'assistant** (dites ce qu'elle doit contenir ; la demande part à
 l'assistant dans la conversation de l'espace où vous êtes, et la note est faite de sa réponse, que vous relisez et
 modifiez). Le fichier s'ouvre en plein écran, prêt à écrire. *Nouvelle note* reste là pour une note rapide.
+Quand Collabora Online est configuré, les types proposent aussi un **document Word**, un **classeur Excel** et une
+**présentation PowerPoint** vierges : ils s'ouvrent dans l'éditeur de documents (voir plus bas). Un nom déjà pris en
+reçoit un libre.
 
 ## L'assistant à côté d'un fichier
 Le bouton **✦** en haut d'un fichier ouvert affiche l'assistant à sa droite. Posez une question sur le fichier
@@ -113,7 +116,7 @@ inscrites. Les pages ajoutées depuis un autre PDF n'apportent pas ses annotatio
 être modifié ainsi. Pages n'apparaît que pour quelqu'un dont le niveau permet de modifier le fichier.
 
 ## Word, Excel et PowerPoint dans l'application (Collabora Online)
-Quand votre serveur a **Collabora Online** (sur un serveur Docker, installé avec `install-stack.sh --with-office` ; ou
+Quand votre serveur a **Collabora Online** (sur un serveur Docker, installé avec `install-stack.sh --with-collabora` ; ou
 indiquez son adresse dans **Réglages → Documents → Adresse de Collabora Online**), un fichier Word, Excel, PowerPoint ou
 OpenDocument s'ouvre sur un onglet **Modifier** : l'éditeur de documents, dans le lecteur, avec ses propres menus. Ses
 modifications sont enregistrées par l'éditeur lui-même (et à sa fermeture) ; chaque enregistrement est une **nouvelle
@@ -126,9 +129,10 @@ Si l'éditeur ne peut pas ouvrir le fichier, l'onglet dit pourquoi, avec **Affic
 habituel en lecture seule.
 
 Collabora lit chaque fichier que vous y ouvrez : un Collabora sur votre serveur (celui de Docker) garde le fichier
-chez vous. Un Collabora à une autre adresse est une **requête sortante** : le niveau de l'espace décide (un espace
-confidentiel ou secret la refuse, et le verrou Europe s'applique), et elle est inscrite au journal des requêtes
-sortantes. L'éditeur reçoit une clé valable pour ce seul fichier pendant quatre heures, jamais votre mot de passe.
+chez vous ; pour en installer un, voir *Administration / Modifier des documents avec Collabora*. Un Collabora à une
+autre adresse est une **requête sortante** : le niveau décide (un espace confidentiel ou secret la refuse, de même
+qu'un fichier du dossier d'un tel espace ouvert depuis un autre espace ; le verrou Europe s'applique), et elle est
+inscrite au journal des requêtes sortantes. L'éditeur reçoit une clé valable pour ce seul fichier pendant quatre heures, jamais votre mot de passe.
 
 ## Ajouter des documents
 - **＋ Nouveau → Téléverser** ou glisser-déposer dans la page Bibliothèque, dans le dossier ouvert.
