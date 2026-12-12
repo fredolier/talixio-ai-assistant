@@ -877,6 +877,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - may the curator approve low-risk assets alone?
   - an explicit "new version of…" link, or the automatic supersede?
 - The monitoring routine waiting for a connector (audit 9.1).
+- Collabora's WOPI address when `TALIXIO_PUBLIC_URL` is empty: today it is taken from the request's Host header (the
+  stack's `aliasgroup1` limits it to the domain). Refuse to open a document until the public address is set, except in
+  the fleet where the domain is known? That would change single-server and local setups (review of PR 72).
 
 ## To check on a real setup
 What the tests could not prove (the CHANGELOG's *Not tried* lines):
@@ -896,6 +899,13 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   - mistral4-119b and gpt-oss-120b on AKI.IO, and a real outage there (1.47.1, 1.63.x, 1.64.0);
   - the board's deduced rules and level descriptions (1.46.0, 1.52.0).
 - **Behind nginx or Apache:** the body size limit for large uploads (1.47.0).
+- **Collabora before `--with-collabora` is offered in production** (review of PR 72, nothing tried yet):
+  - pin `collabora/code` to a version and its digest, as FrankenPHP is, and say how to check it in the FAQ;
+  - `cap_drop: [ALL]` plus only the capabilities CODE's documentation names for its jails (to read there, not
+    guessed), then try a document on a real stack;
+  - whether it needs the `ollama` network, where it can reach Ollama without authentication;
+  - GetFile reads the whole file into memory (up to 200 MB, with `memory_limit` at 512 MB): send it in chunks;
+  - WOPI proofs (`X-WOPI-Proof`) are not checked (the tokens carry 256 bits); the image test leaves Collabora out.
 
 ## Library
 
