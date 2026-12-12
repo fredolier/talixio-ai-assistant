@@ -22,13 +22,15 @@ final class Web
         if ($path === '/share' && $method === 'POST') { $this->shareInbox(); return; }
         if (preg_match('#^/cal/tasks-([0-9a-f]{40})\.ics$#', $path, $cm) && $method === 'GET') { $this->tasksIcs($cm[1]); return; } // calendar apps have no session
         if (preg_match('#^/s/([A-Za-z0-9_-]{20,64})(?:/(view|download|thumb|zip)(?:/(\d+))?)?/?$#', $path, $sm)) { $this->sharePage($sm[1], $sm[2] ?? '', (int)($sm[3] ?? 0), $method); return; } // links for people outside
+        if (str_starts_with($path, '/wopi/files/')) { $this->wopi($method, substr($path, strlen('/wopi/files'))); return; } // 1.96.0: Collabora calling back, its token instead of a session
         if ($path === '/sso' && $method === 'GET') { $this->ssoEnter((string)($_GET['t'] ?? '')); return; } // opened from the person's other assistant
         if ($path === '/' || !str_starts_with($path, '/api/')) {
             header('Cache-Control: no-cache');
             header('Content-Type: text/html; charset=utf-8');
             // previews of documents run in sandboxed srcdoc frames that inherit this policy: no inline scripts but the viewer's selection one (its hash), web pictures and styles allowed
             $connect = Links::origins() ? "; connect-src 'self' " . implode(' ', Links::origins()) : ''; // a space moved to another assistant goes there from this page
-            header("Content-Security-Policy: default-src 'self'$connect; script-src 'self' " . Preview::selectionHash() . "; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
+            $office = $this->app->collabora()->origin(); $office = $office !== '' ? " $office" : ''; // 1.96.0: Collabora's frame and the form that opens it
+            header("Content-Security-Policy: default-src 'self'$connect; script-src 'self' " . Preview::selectionHash() . "; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'self'$office; frame-src 'self'$office; frame-ancestors 'self'");
             header('X-Frame-Options: SAMEORIGIN'); // no other site can frame the app and trick a click (older browsers read this one)
             $html = (string)file_get_contents(dirname(__DIR__) . '/web/public/app.html');
             // data-session: whether this browser holds a session at all, so the page shows the sign-in without a refused request first (audit U14)
@@ -97,6 +99,8 @@ final class Web
             $this->json(['error' => $e->getMessage(), 'conflict' => true], 409);
         } catch (NotFound $e) {
             $this->json(['error' => $e->getMessage()], 404);
+        } catch (PrivacyBlocked $e) { // 1.96.0: an outside service the space's level or the Europe lock refuses (Collabora)
+            $this->json(['error' => $e->getMessage(), 'blocked' => true], 403);
         } catch (\InvalidArgumentException $e) {
             $this->json(['error' => $e->getMessage()], 400);
         } catch (\Throwable $e) {
@@ -606,6 +610,7 @@ final class Web
             (bool)preg_match('#^/api/files/(\d+)/versions$#', $path, $mm) => ['versions' => $this->app->files()->versions((int)($this->app->files()->get((int)$mm[1]) ?? $this->fail(404, 'not found'))['id'])],
             (bool)preg_match('#^/api/files/(\d+)/versions/(\d+)/restore$#', $path, $mm) && $m === 'POST' => ['file' => $this->fileInfo($this->app->files()->restoreVersion((int)$mm[1], (int)$mm[2]))],
             (bool)preg_match('#^/api/files/(\d+)/pdf-save$#', $path, $mm) && $m === 'POST' => $this->pdfSave((int)$mm[1]),
+            (bool)preg_match('#^/api/files/(\d+)/office$#', $path, $mm) && $m === 'POST' => $this->app->collabora()->open((int)$mm[1], $this->wopiBase(), I18n::lang($this->app)),
             (bool)preg_match('#^/api/files/(\d+)/annotations$#', $path, $mm) => $m === 'POST' ? $this->app->annotations()->add((int)$mm[1], $b) : $this->app->annotations()->list((int)$mm[1]),
             (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->update((int)$mm[1], (int)$mm[2], $b),
             (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)/delete$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->delete((int)$mm[1], (int)$mm[2]),
@@ -1406,6 +1411,23 @@ final class Web
         return array_intersect_key($f, array_flip(['id', 'name', 'mime', 'kind', 'size', 'duration', 'folder', 'status', 'note', 'created', 'changed', 'changed_by']));
     }
 
+    /** 1.96.0: Collabora's calls (WOPI): /wopi/files/<id>[/contents]. */
+    private function wopi(string $method, string $sub): void
+    {
+        [$code, $headers, $body] = $this->app->collabora()->wopi($method, $sub);
+        http_response_code($code);
+        header('Cache-Control: no-store');
+        foreach ($headers as $h) header($h);
+        echo $body;
+    }
+
+    /** This server's address as Collabora reaches it: the public address when set, else the one the app is opened with. */
+    private function wopiBase(): string
+    {
+        if ($this->app->cfg->publicUrl !== '') return $this->app->cfg->publicUrl;
+        return (Auth::https() ? 'https' : 'http') . '://' . (Auth::host() ?: 'localhost') . Config::basePath();
+    }
+
     private function fileText(int $id): array
     {
         $f = $this->app->files()->get($id) ?? $this->fail(404, 'not found');
@@ -1416,7 +1438,8 @@ final class Web
         $cut = $source ? PHP_INT_MAX : 200000; // 1.90.0: the source comes whole (under 2 MB), or saving the editor would lose its end
         return ['file' => $this->fileInfo($f), 'text' => mb_substr($text, 0, $cut), 'truncated' => mb_strlen($text) > $cut,
             'pages' => in_array($f['kind'], ['pdf', 'office'], true) ? ($this->app->files()->pdfPageCount($id) ?: null) : null,
-            'pii' => $this->app->pii()->fileMarks($f)]; // pseudonymisation: the values masked in it, for the highlights
+            'pii' => $this->app->pii()->fileMarks($f), // pseudonymisation: the values masked in it, for the highlights
+            'office' => $f['kind'] === 'office' && $this->app->collabora()->handles($f) !== '']; // 1.96.0: Collabora opens it
     }
 
     /** Pseudonymisation: the masked values (Privacy page), their policy, values masked by hand, the switch. */

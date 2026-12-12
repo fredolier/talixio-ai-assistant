@@ -904,6 +904,16 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.96.0): explorer, fifth delivery (21 points, 83 of 111 done): Collabora Online, optional (`install-stack.sh
+  --with-office`, or its address in Settings → Documents), its discovery, WOPI (CheckFileInfo, GetFile, PutFile,
+  locks) with a short token per file, each save a new version read, indexed and masked again; Collabora elsewhere than
+  this server checked and journalled as an outside request; an Edit tab in the reader with full screen and a fallback
+  to the preview. Left for later: new Word, Excel or PowerPoint from « New » (3.6, 1.97.0); the stack's Collabora
+  fetches files at the assistants' public address (through Caddy on the host: `extra_hosts`), not tried behind another
+  proxy (`--behind-proxy`) nor on a real server yet; the editor shows « You » as the author (one user per instance);
+  no save-as (PutRelativeFile) nor rename from the editor; the frame's CSP is set at page load, so a newly set address
+  needs a reload; the version check compares the content, the conflict check Collabora's time to the second. Next
+  (1.97.0): new office files, security pass, install guide.
 - Done (1.95.0): explorer, fourth delivery (13 points, 62 of 111 done): « Pages » in the PDF reader (turn, remove,
   reorder by buttons or drag and drop, add the pages of another PDF from the library or this computer), saved with
   pdf-lib as a new version (`POST /api/files/{id}/pdf-save`), read, indexed and masked again; the annotations follow

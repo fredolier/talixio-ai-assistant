@@ -47,10 +47,10 @@ Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Mar
 
 | # | Tâche | Pts | Livraison | État |
 |---|---|---|---|---|
-| 3.1 | Service Collabora optionnel (compose et `TALIXIO_COLLABORA_URL`), lecture de sa discovery | 3 | 1.96.0 | à faire |
-| 3.2 | Points WOPI (CheckFileInfo, GetFile, PutFile, Lock), jeton court propre à chaque fichier, contrôle des niveaux | 8 | 1.96.0 | à faire |
-| 3.3 | Confidentialité : Collabora reste sur le serveur, passe par `Http::check` et le journal, avec le verrou Europe | 5 | 1.96.0 | à faire |
-| 3.4 | Ouverture dans un onglet (iframe), plein écran, repli sur l'aperçu en lecture seule actuel | 5 | 1.96.0 | à faire |
+| 3.1 | Service Collabora optionnel (compose et `TALIXIO_COLLABORA_URL`), lecture de sa discovery | 3 | 1.96.0 | fait (2026-12-12) |
+| 3.2 | Points WOPI (CheckFileInfo, GetFile, PutFile, Lock), jeton court propre à chaque fichier, contrôle des niveaux | 8 | 1.96.0 | fait (2026-12-12) |
+| 3.3 | Confidentialité : Collabora reste sur le serveur, passe par `Http::check` et le journal, avec le verrou Europe | 5 | 1.96.0 | fait (2026-12-12) |
+| 3.4 | Ouverture dans un onglet (iframe), plein écran, repli sur l'aperçu en lecture seule actuel | 5 | 1.96.0 | fait (2026-12-12) |
 | 3.5 | Une version par PutFile, réindexation et re-masquage, verrou contre les écritures concurrentes | 5 | 1.97.0 | à faire |
 | 3.6 | Nouveau Word, Excel ou PowerPoint depuis le dialogue « Nouveau » | 2 | 1.97.0 | à faire |
 | 3.7 | Tests de sécurité (rejeu de jeton, autre fichier, jeton expiré), FAQ, guide d'installation, version | 5 | 1.97.0 | à faire |
@@ -106,3 +106,9 @@ Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Mar
   dans le PDF ; sans cette case, les annotations restent à côté du fichier et suivent leurs pages (copiées, tournées),
   celles d'une page retirée restent sur l'ancienne version. Les annotations résolues ne sont pas inscrites ; les pages
   ajoutées d'un autre PDF n'apportent pas ses annotations ; pas de duplication de page ; un PDF chiffré est refusé.
+- 2026-12-12 — **1.96.0 livrée** : 21 points (3.1 à 3.4), 83 faits sur 111, 28 restants. Écarts : une partie de 3.5
+  est déjà là (chaque PutFile est une version, relue, indexée et masquée à nouveau, avec les verrous WOPI), il restera
+  en 1.97.0 la vérification sur un vrai Collabora ; le fichier est envoyé là où le serveur joint Collabora (adresse
+  interne), si bien que celui de la pile n'est pas une requête sortante ; l'adresse de Collabora est autorisée par la
+  politique de sécurité de la page au chargement, une adresse nouvelle demande donc de recharger la page ; si Collabora
+  ne répond pas, aucun onglet Modifier (l'aperçu habituel) plutôt qu'un onglet en erreur ; pas d'« enregistrer sous ».

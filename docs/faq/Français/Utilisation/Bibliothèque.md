@@ -112,6 +112,24 @@ sont alors plus gardées à côté du fichier, et l'ancienne version les garde. 
 inscrites. Les pages ajoutées depuis un autre PDF n'apportent pas ses annotations. Un PDF protégé (chiffré) ne peut pas
 être modifié ainsi. Pages n'apparaît que pour quelqu'un dont le niveau permet de modifier le fichier.
 
+## Word, Excel et PowerPoint dans l'application (Collabora Online)
+Quand votre serveur a **Collabora Online** (sur un serveur Docker, installé avec `install-stack.sh --with-office` ; ou
+indiquez son adresse dans **Réglages → Documents → Adresse de Collabora Online**), un fichier Word, Excel, PowerPoint ou
+OpenDocument s'ouvre sur un onglet **Modifier** : l'éditeur de documents, dans le lecteur, avec ses propres menus. Ses
+modifications sont enregistrées par l'éditeur lui-même (et à sa fermeture) ; chaque enregistrement est une **nouvelle
+version** du fichier, l'ancienne restant dans ses **versions**, et le nouveau contenu est relu et indexé à nouveau pour
+que la recherche et l'assistant le voient. **Plein écran** lui donne toute la fenêtre. Les autres onglets
+(**Afficher**, **Pages**, **Texte seulement**) restent comme avant.
+
+Dans un dossier que vous pouvez seulement lire, l'onglet s'appelle **Document** et le fichier s'ouvre en lecture seule.
+Si l'éditeur ne peut pas ouvrir le fichier, l'onglet dit pourquoi, avec **Afficher l'aperçu** pour voir l'aperçu
+habituel en lecture seule.
+
+Collabora lit chaque fichier que vous y ouvrez : un Collabora sur votre serveur (celui de Docker) garde le fichier
+chez vous. Un Collabora à une autre adresse est une **requête sortante** : le niveau de l'espace décide (un espace
+confidentiel ou secret la refuse, et le verrou Europe s'applique), et elle est inscrite au journal des requêtes
+sortantes. L'éditeur reçoit une clé valable pour ce seul fichier pendant quatre heures, jamais votre mot de passe.
+
 ## Ajouter des documents
 - **＋ Nouveau → Téléverser** ou glisser-déposer dans la page Bibliothèque, dans le dossier ouvert.
 - Les pièces jointes de la conversation, de Telegram ou de Signal arrivent dans `/Inbox` ;

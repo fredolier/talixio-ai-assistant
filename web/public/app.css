@@ -3056,7 +3056,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 :root{--tree-w:232px; --inspector-w:344px; --reading-w:720px; --w-viewer:1200px; --w-filter:280px;
   --row-h:48px; --row-h-mobile:56px; --ft-size:32px; --ft-size-sm:24px; --tile-badge:40px; --h-tile-thumb:96px; --ft-foreground:#ffffff;
   --col-check:20px; --col-size:72px; --col-mod:104px; --col-by:64px; --col-end:112px; --ftab-w:240px; --outline-w:220px; --assist-w:320px;
-  --pdf-thumb-w:112px; --pdf-side-w:300px; --pdf-pop-w:320px; --pdf-pin:24px; --pdf-swatch:18px; --pdf-card-w:184px; --pdf-card-h:188px;
+  --pdf-thumb-w:112px; --pdf-side-w:300px; --pdf-pop-w:320px; --pdf-pin:24px; --pdf-swatch:18px; --pdf-card-w:184px; --pdf-card-h:188px; --office-min-h:480px;
   --pdf-yellow:#ffd43b; --pdf-green:#69db7c; --pdf-blue:#74c0fc; --pdf-pink:#f783ac; --pdf-red:#ff6b6b; --pdf-hit:#ffa94d; --pdf-paper:#ffffff}
 /* the page: full bleed, the bar on top (:root: the weight .ui-next gave it until 1.88.0, over the old body.viewer-open padding) */
 :root #view-library.page{padding:0;gap:0}
@@ -3333,6 +3333,11 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .pdfv-card-img canvas{display:block;max-width:100%;max-height:100%;background:var(--pdf-paper);box-shadow:var(--shadow-sm)}
 #viewer .pdfv-card-label{text-align:center;overflow-wrap:anywhere}
 #viewer .pdfv-card-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:0}
+/* 1.96.0: Collabora Online in the reader: the frame takes the height the reader gives */
+#viewer .office-pane{flex:1;display:flex;flex-direction:column;gap:var(--sp-2);min-height:var(--office-min-h)}
+#viewer .office-host{flex:1;display:flex;flex-direction:column;min-height:0}
+#viewer .office-host>.btn{align-self:flex-start}
+#viewer .office-frame{flex:1;width:100%;min-height:var(--office-min-h);border:1px solid var(--border-strong);border-radius:var(--r);background:var(--card)}
 /* 761-1279 px: By goes */
 @media (max-width:1279px){
   #view-library .lib-cols,#view-library #lib-list.v-details .lib-row{grid-template-columns:var(--col-check) var(--ft-size) minmax(0,1fr) var(--col-size) var(--col-mod) var(--col-end)}

@@ -50,6 +50,22 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges]
 
+  collabora:                  # optional (install-stack.sh --with-office): Word, Excel and PowerPoint edited in the browser (Collabora Online)
+    image: ${COLLABORA_IMAGE:-collabora/code:latest}
+    container_name: talixio-collabora
+    profiles: ["office"]
+    restart: unless-stopped
+    environment:
+      aliasgroup1: https://${DOMAIN}:443,https://.*\.${DOMAIN}:443   # the assistants it may open files from (WOPI hosts)
+      extra_params: --o:ssl.enable=false --o:ssl.termination=true --o:net.service_root=/collabora --o:admin_console.enable=false --o:welcome.enable=false
+      dictionaries: fr_FR en_GB en_US de_DE es_ES it_IT
+    extra_hosts: ["${DOMAIN}:host-gateway"]   # it fetches and saves the files at the assistants' addresses: through Caddy on this machine
+    networks: [ollama]                         # no port of its own: Caddy serves it under /collabora
+    mem_limit: ${OFFICE_MEM:-2g}
+    cpus: ${OFFICE_CPUS:-2}
+    cap_add: [MKNOD]                           # its documents are opened in a jail of their own
+    security_opt: [no-new-privileges]
+
   agent:                      # the only part with Docker access; a closed list of actions (src/Fleet.php)
     image: talixio:current
     container_name: talixio-agent
@@ -70,6 +86,7 @@ services:
       CADDY_CONFIG_DIR: /caddy-config
       PHP_CLI_SERVER_WORKERS: "4"
       TALIXIO_MODELS: ${WITH_MODELS:-0}   # the TimesFM service exists: the assistants get its address, Caddy a door to it
+      TALIXIO_OFFICE: ${WITH_OFFICE:-0}   # Collabora Online exists: the assistants get its address, Caddy serves it under /collabora
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - agent-state:/state

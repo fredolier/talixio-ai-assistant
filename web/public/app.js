@@ -662,7 +662,7 @@ const PURPOSE = { model: 'answer', vision: 'reading images', transcription: 'tra
   notify: 'notification', connector: 'connector', calendar: 'calendar', chat: 'chat app', music: 'music', other: 'other',
   email: 'e-mail', code: 'code session', shell: 'commands', browser: 'browser', // 1.68.3: the ways out that are not Http
   forecast: 'forecast', decision: 'decision', transfer: 'transfer', // S2: the download of a copy from the old server
-  dictionary: 'dictionary download' };
+  dictionary: 'dictionary download', office: 'document editor' }; // 1.96.0: Collabora reads the document opened
 const shortService = n => n.replace(/\s*\(.*\)$/, '');
 const kchars = n => n >= 1000 ? (n / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) + 'k' : String(n);
 $('#privacy-badge').onclick = () => { if (state.space) openSpaceEditor(spaceOf(state.space), { privacy: true }); else location.hash = '#privacy'; };
@@ -6304,7 +6304,8 @@ async function openFile(id, opts = {}) {
   const editable = !ro && f.note || !ro && (f.kind === 'text' && f.size < 2_000_000 && !/\.(html?|eml)$/i.test(f.name));
   const hasText = !editable && (f.kind === 'office' || f.kind === 'pdf' || /\.(html?|eml)$/i.test(f.name)) && d.text && !/^\(No text found/.test(d.text);
   const paged = officePages || (f.kind === 'pdf' && d.pages);
-  const tabs = [framed && ['view', 'View'], paged && ['pages', 'Pages'], editable && !csv && ['edit', 'Edit'], hasText && ['text', 'Text only']].filter(Boolean);
+  const office = !!d.office; // 1.96.0: Collabora Online opens it (docs/design/explorateur.md, 3.4): its tab comes first
+  const tabs = [office && ['office', ro ? 'Document' : 'Edit'], framed && ['view', 'View'], paged && ['pages', 'Pages'], editable && !csv && ['edit', 'Edit'], hasText && ['text', 'Text only']].filter(Boolean);
   let html = '';
   if (f.kind === 'image') html += `<a href="${fileUrl(f)}" target="_blank" rel="noopener" title="Open full size"><img src="${fileUrl(f)}" alt="${esc(f.name)}"></a>`;
   if (f.kind === 'audio') html += isVideo(f) ? `<video controls playsinline preload="metadata" src="${fileUrl(f)}"></video>` : `<audio controls preload="metadata" src="${fileUrl(f)}"></audio>`;
@@ -6314,6 +6315,7 @@ async function openFile(id, opts = {}) {
       + (d.pages > first ? `<button id="pdf-more" class="btn small" type="button" data-next="${first + 1}">Show more pages (${d.pages - first} left)</button>` : '');
   };
   if (tabs.length > 1) html += `<div class="tabs" role="tablist">${tabs.map(([k, l], i) => `<button class="tab" data-tab="${k}" type="button" role="tab" aria-selected="${i === 0}">${l}</button>`).join('')}</div>`;
+  if (office) html += `<div class="office-pane" data-pane="office"><div class="row office-row"><span id="office-state" class="muted small">Opening the document editor…</span><span class="spacer"></span><button id="viewer-full" class="btn small btn-quiet" type="button" aria-pressed="false" title="Full screen (Esc to leave)">Full screen</button></div><div class="office-host"></div></div>`;
   if (paged) html += `<div data-pane="pages">${pagesHtml()}</div>`;
   if (framed) html += `<iframe id="viewer-frame" class="doc-frame" data-pane="view" title="${esc(f.name)}" sandbox="${FRAME_SANDBOX} allow-scripts" referrerpolicy="no-referrer"></iframe>`;
   const wysiwyg = editable && /\.(md|markdown)$/i.test(f.name);
@@ -6327,7 +6329,7 @@ async function openFile(id, opts = {}) {
     else if (d.text && !hasText) html += `<h4>${f.kind === 'audio' ? 'Transcript' : f.kind === 'image' ? 'What the assistant sees' : 'Text'}</h4><pre class="extracted">${esc(d.text)}${d.truncated ? '\n…' : ''}</pre>`;
     else if (f.kind === 'other') html += '<p class="muted">This kind of file cannot be shown here; download it to open it.</p>';
   }
-  viewerEd?.destroy(); viewerEd = null; unmountPdf();
+  viewerEd?.destroy(); viewerEd = null; unmountPdf(); unmountOffice();
   body.innerHTML = html;
   const dirty = () => { const s = $('#viewer-state'); if (s) s.textContent = 'Unsaved changes'; ftabDirty(f.id, true); viewerChromeSoon(); };
   let rte = null;
@@ -6384,6 +6386,7 @@ async function openFile(id, opts = {}) {
   if (!csv) $('#viewer-edit-box')?.addEventListener('input', dirty); // the table says itself when a cell changed (its filter is no change)
   $('#viewer-rte .rte-bar')?.addEventListener('click', e => { if (e.target.closest('button:not(.src)')) dirty(); });
   if (draft != null && lib.file === f) { body.querySelector('[data-tab=edit]')?.click(); dirty(); }
+  if (office) { body.querySelector('[data-tab=office]')?.click(); mountOffice(f); }
   if (f.kind === 'pdf' && d.pages) mountPdf(f, opts.page, ro); // 1.94.0: the PDF drawn by PDF.js, with its annotations
   viewerChrome();
   assistRender(); // 1.93.0: the assistant beside the file follows it
@@ -6440,6 +6443,43 @@ async function mountPdf(f, page, ro) {
     pane.replaceChildren(box); pane.classList.add('pdfv-host'); $('#viewer-body').classList.add('pdfjs');
   } catch (e) { console.warn('PDF reader', e); }
 }
+// ---- 1.96.0, Word, Excel and PowerPoint in Collabora Online (docs/design/explorateur.md, tasks 3.1 to 3.4) ----
+// The server gives the editor's address and a token for this file (POST api/files/{id}/office); the token is posted to
+// it by a form whose target is the frame, as WOPI asks (never in an address the browser keeps). Collabora then reads and
+// saves the file through /wopi/files/{id}: each save is a new version, read and indexed again.
+let viewerOffice = null;
+async function mountOffice(f) {
+  const host = $('#viewer-body .office-host'), state = $('#office-state');
+  if (!host) return;
+  let o;
+  try { o = await post(`api/files/${f.id}/office`, {}); } catch (e) {
+    if (lib.file !== f || !host.isConnected) return;
+    state.textContent = t('The document editor could not open this file: {error}', { error: e.message });
+    const next = $('#viewer-body [data-tab]:not([data-tab=office])');
+    if (next) { host.innerHTML = `<button type="button" class="btn small">${esc(t('Show the preview'))}</button>`; host.firstChild.onclick = () => next.click(); }
+    return;
+  }
+  if (lib.file !== f || !host.isConnected) return;
+  const name = 'office-' + f.id + '-' + Date.now().toString(36);
+  const frame = Object.assign(document.createElement('iframe'), { name, className: 'office-frame', title: f.name });
+  frame.allow = 'clipboard-read; clipboard-write; fullscreen'; frame.setAttribute('allowfullscreen', '');
+  const form = Object.assign(document.createElement('form'), { method: 'post', action: o.url, target: name, hidden: true });
+  for (const [k, v] of [['access_token', o.token], ['access_token_ttl', String(o.ttl)]]) form.append(Object.assign(document.createElement('input'), { type: 'hidden', name: k, value: v }));
+  const origin = new URL(o.url).origin;
+  const onMsg = e => { // Collabora says when the document is on screen
+    if (e.origin !== origin || e.source !== frame.contentWindow) return;
+    let m; try { m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+    if (m?.MessageId === 'App_LoadingStatus' && m.Values?.Status === 'Document_Loaded') {
+      state.textContent = o.mode === 'edit' ? t('Changes are saved as a new version of the file.') : t('Read only: this folder cannot be changed.');
+      frame.classList.add('loaded');
+    }
+  };
+  addEventListener('message', onMsg);
+  viewerOffice = { f, destroy: () => { removeEventListener('message', onMsg); loadLibrary().catch(() => {}); } };
+  host.replaceChildren(frame, form);
+  form.submit();
+}
+function unmountOffice() { viewerOffice?.destroy(); viewerOffice = null; }
 function unmountPdf() { viewerPdf?.destroy(); viewerPdf = null; $('#viewer-body')?.classList.remove('pdfjs'); }
 let viewerEd = null;
 let viewerContent = null; // the open file's text as edited (null: not editable)
@@ -6532,7 +6572,7 @@ function fullViewer(on) {
   viewerChrome();
 }
 function closeViewer() {
-  ftabStash(); fullViewer(false); viewerEd?.destroy(); viewerEd = null; viewerContent = null; unmountPdf();
+  ftabStash(); fullViewer(false); viewerEd?.destroy(); viewerEd = null; viewerContent = null; unmountPdf(); unmountOffice();
   $('#viewer').hidden = true; lib.file = null; document.body.classList.remove('viewer-open'); renderFtabs();
   assistRender();
 }

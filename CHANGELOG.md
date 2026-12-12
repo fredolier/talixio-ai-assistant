@@ -3,6 +3,37 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.96.0 (2026-12-12)
+
+The file explorer, fifth delivery: Word, Excel and PowerPoint files are edited in the app with Collabora Online.
+
+- **Collabora Online**, optional: on a Docker server `install-stack.sh --with-office` adds the `collabora` service
+  (profile `office`, image `collabora/code`, about 2 GB of memory, no port of its own). Caddy serves it under
+  `https://<domain>/collabora` and gives the assistants a door to its discovery only (`http://talixio-caddy:9980`);
+  each assistant gets `TALIXIO_COLLABORA_URL` and `TALIXIO_COLLABORA_INTERNAL_URL`. Elsewhere, set its address in
+  Settings → Documents. The name `collabora` is reserved for assistants.
+- The app reads Collabora's **discovery** (which extensions it opens, kept an hour; addresses that are not http(s) or
+  odd extensions are left out) and opens a file through **WOPI**: `POST /api/files/{id}/office` gives the editor's
+  address and a token that the browser posts to it in a form (never in an address). Collabora then calls
+  `/wopi/files/{id}` with that token, without a session: CheckFileInfo, GetFile, PutFile and the locks (LOCK,
+  GET_LOCK, REFRESH_LOCK, UNLOCK; save-as is not offered).
+- **The token** is random, kept only as its hash, for one file, four hours, and to read only where the folder is read
+  only. A missing, wrong, expired token or one for another file is refused (401); a save under another lock is refused
+  (409), and so is one over a file changed since Collabora read it (409, code 1010).
+- **Each save is a new version**: the earlier content kept in the versions, the new one read, indexed and masked again
+  (through the same path as an upload). Saves are limited to 200 MB.
+- **Confidentiality**: Collabora reads the whole file. The file is sent where this server reaches Collabora: the
+  stack's own, on this server, is not an outside request; one elsewhere is checked like any outside request (purpose
+  « Document editor (Collabora) »: the space's level, the Europe lock) and written in the journal, at opening and at
+  each read. The page's Content-Security-Policy allows Collabora's address for the frame and the form only.
+- **In the reader**, an office file Collabora opens starts on an **Edit** tab (**Document** in a read-only folder):
+  the editor in a frame, Full screen, and the reader says how saving works once the document is on screen. If it
+  cannot open, the tab says why, with **Show the preview**. When Collabora is not set up or does not answer, the
+  reader is as before.
+- Tests: `tests/more/collabora.php` (the discovery, the WOPI calls, the token's refusals, the locks, a save as a
+  version found by search, a full round with a stand-in Collabora in `tests/fakes/collabora.php`, the level refusing a
+  Collabora elsewhere and the journal, the stack) and the browser suite `tests/browser/office196.mjs`.
+
 ## 1.95.0 (2026-12-12)
 
 The file explorer, fourth delivery: the pages of a PDF are organised in the reader and saved as a new version.
