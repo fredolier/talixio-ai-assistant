@@ -1465,6 +1465,7 @@ final class Web
             'pages' => in_array($f['kind'], ['pdf', 'office'], true) ? ($this->app->files()->pdfPageCount($id) ?: null) : null,
             'pii' => $this->app->pii()->fileMarks($f), // pseudonymisation: the values masked in it, for the highlights
             'office' => $f['kind'] === 'office' && $this->app->collabora()->handles($f) !== '', // 1.96.0: Collabora opens it
+            'office_problem' => $f['kind'] === 'office' ? $this->app->collabora()->problem() : '', // 1.102.1: set up, but it does not answer
             'rev' => $source ? Library::rev($f) : '']; // 1.99.0: what is edited, for the save to tell whether it changed meanwhile
     }
 

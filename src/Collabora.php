@@ -27,7 +27,8 @@ final class Collabora
     public const TTL = 4 * 3600;            // a token's life: an editing session
     public const LOCK_TTL = 30 * 60;        // WOPI: a lock lasts 30 minutes unless refreshed
     private const DISCOVERY_TTL = 3600;     // the discovery is read again after an hour
-    private const FAIL_TTL = 60;            // a Collabora that did not answer is asked again after a minute
+    private const FAIL_TTL = 300;           // a Collabora that did not answer is asked again after 5 minutes (1.102.1: each try made an opening wait)
+    private const WAIT = 4;                 // 1.102.1: seconds the discovery is waited for (10 before: a Word file took that long to open)
     public const MAX_BYTES = 200 * 1024 * 1024;
     /** The usual office extensions (when the discovery cannot be read because the level refuses Collabora). */
     public const OFFICE = ['docx', 'doc', 'odt', 'rtf', 'xlsx', 'xls', 'ods', 'pptx', 'ppt', 'odp'];
@@ -60,15 +61,26 @@ final class Collabora
         $key = 'collabora_discovery:' . sha1($this->internal() . '|' . $this->url());
         $c = json_decode($this->app->store->get($key), true);
         if (!$fresh && is_array($c) && ($c['at'] ?? 0) > time() - (($c['map'] ?? []) ? self::DISCOVERY_TTL : self::FAIL_TTL)) return (array)$c['map'];
-        $map = [];
+        $map = []; $err = '';
         try {
-            [$code, $xml] = Privacy::as('office', fn() => Http::request('GET', $this->internal() . '/hosting/discovery', [], null, 10));
-            if ($code === 200) $map = self::parse($xml, $this->internal(), $this->url());
-            else Log::warn("collabora discovery: HTTP $code");
+            [$code, $xml] = Privacy::as('office', fn() => Http::request('GET', $this->internal() . '/hosting/discovery', [], null, self::WAIT));
+            if ($code === 200) { $map = self::parse($xml, $this->internal(), $this->url()); if (!$map) $err = 'its discovery lists no document'; }
+            else $err = "HTTP $code";
         } catch (PrivacyBlocked $e) { throw $e; }
-        catch (\Throwable $e) { Log::warn('collabora discovery: ' . $e->getMessage()); }
-        $this->app->store->set($key, json_encode(['at' => time(), 'map' => $map]));
+        catch (\Throwable $e) { $err = $e->getMessage(); }
+        if ($err !== '') Log::warn('collabora discovery: ' . $err);
+        $this->app->store->set($key, json_encode(['at' => time(), 'map' => $map, 'err' => $err]));
         return $map;
+    }
+
+    /** 1.102.1: why Collabora opens nothing although it is set up: the address asked and what went wrong ('' when it works or
+     *  is not set up), for the reader. */
+    public function problem(): string
+    {
+        if (!$this->on()) return '';
+        try { if ($this->actions()) return ''; } catch (PrivacyBlocked) { return ''; } // opening says why it is refused
+        $c = json_decode($this->app->store->get('collabora_discovery:' . sha1($this->internal() . '|' . $this->url())), true);
+        return $this->internal() . ' — ' . (mb_substr((string)($c['err'] ?? ''), 0, 200) ?: 'no answer');
     }
 
     /** The discovery's actions by extension; addresses on $internal are given back on $public. */

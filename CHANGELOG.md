@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.102.1 (2026-12-12)
+
+A Collabora set up but not answering made Word files slow to open, with no Edit tab and no reason (reported by a user).
+
+- Each opening of a Word, Excel or PowerPoint file read Collabora's discovery first, waiting up to 10 seconds, and a
+  failure was kept one minute only: most openings waited. The wait is now 4 seconds and a failure is kept 5 minutes
+  (a new address in Settings asks again at once).
+- The reader says when the document editor does not answer, with the address asked and the error, instead of an Edit
+  tab that is simply missing. The FAQ (Editing documents with Collabora) gives the checks to run on the Docker stack.
+- Tests: `tests/more/collabora_down.php` (a Collabora that takes the connection and never answers: the opening took
+  10.5 s before), and a check in the browser suite `office196`.
+
 ## 1.102.0 (2026-12-12)
 
 Step A of the sign-in proposal (`docs/design/connexion.md`): a phone paired by QR code, and the list of devices.

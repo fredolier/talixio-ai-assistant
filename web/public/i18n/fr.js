@@ -1330,6 +1330,7 @@ window.I18N.fr = {
 "Sign in": "Se connecter",
 "Sign out": "Se déconnecter",
 "Devices": "Appareils",
+"The document editor (Collabora) does not answer, so this file opens read-only. Asked: {e}": "L’éditeur de documents (Collabora) ne répond pas : ce fichier s’ouvre donc en lecture seule. Adresse interrogée : {e}",
 "Connect a phone": "Connecter un téléphone",
 "Where you are signed in. Sign out a device you lost or no longer use: it is asked for the password again.": "Là où vous êtes connecté. Déconnectez un appareil perdu ou que vous n’utilisez plus : le mot de passe lui sera redemandé.",
 "Scan this code with the phone's camera, then tap <b>Connect this device</b> on the phone. It works once, for 2 minutes. No password to type.": "Scannez ce code avec l’appareil photo du téléphone, puis touchez <b>Connecter cet appareil</b> sur le téléphone. Il sert une fois, pendant 2 minutes. Aucun mot de passe à taper.",

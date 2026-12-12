@@ -6373,6 +6373,8 @@ async function openFile(id, opts = {}) {
   const office = !!d.office; // 1.96.0: Collabora Online opens it (docs/design/explorateur.md, 3.4): its tab comes first
   const tabs = [office && ['office', ro ? 'Document' : 'Edit'], framed && ['view', 'View'], paged && ['pages', 'Pages'], editable && !csv && ['edit', 'Edit'], hasText && ['text', 'Text only']].filter(Boolean);
   let html = '';
+  // 1.102.1: Collabora is set up but does not answer: said, rather than an Edit tab that is simply missing
+  if (!office && d.office_problem) html += `<p class="office-down muted small" role="status">${icon('triangle-exclamation-point')}<span>${esc(t('The document editor (Collabora) does not answer, so this file opens read-only. Asked: {e}', { e: d.office_problem }))}</span></p>`;
   if (f.kind === 'image') html += `<a href="${fileUrl(f)}" target="_blank" rel="noopener" title="Open full size"><img src="${fileUrl(f)}" alt="${esc(f.name)}"></a>`;
   if (f.kind === 'audio') html += isVideo(f) ? `<video controls playsinline preload="metadata" src="${fileUrl(f)}"></video>` : `<audio controls preload="metadata" src="${fileUrl(f)}"></audio>`;
   const pagesHtml = () => {

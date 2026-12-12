@@ -120,6 +120,9 @@ export default async ({ page, base, check }) => {
     await j(page, 'api/settings', { changes: { TALIXIO_COLLABORA_URL: `http://127.0.0.1:${port}/other` } });
     await page.evaluate(id => openFile(id), id); await idle(page);
     check('office: Collabora not answering: no editor tab, the reader as before', !(await page.$('#viewer-body [data-tab=office]')) && !(await page.$('#viewer-body .office-pane')));
+    // 1.102.1: … and the reader says why, with the address asked
+    const down = await page.textContent('#viewer-body .office-down').catch(() => '');
+    check('office: … the reader says the editor does not answer, and where it was asked', /does not answer|ne répond pas/.test(down || '') && (down || '').includes(`127.0.0.1:${port}/other`), down);
     await page.evaluate(() => closeViewer?.());
   } finally {
     fake.kill();
