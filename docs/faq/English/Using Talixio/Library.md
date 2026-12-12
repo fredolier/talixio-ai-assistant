@@ -67,6 +67,27 @@ note or a text you can edit (not a table): the file then has unsaved changes, so
 Each file keeps its own questions while the page is open; the questions and answers are also kept in the
 conversation of the space you are in, like any message.
 
+## PDF files: reading, annotating, commenting
+A PDF opens in a reader inside its tab (or in full screen). The bar above the pages has:
+- the **thumbnails** button (the pages on the left; click one to go there), the page number (type one to jump) and
+  **zoom** (−, the percentage to fit the width again, +);
+- **Find in the document**: the words are marked in the pages; Enter or the arrows go to the next or previous match,
+  Shift+Enter goes back;
+- the tools to annotate: **Select text**, **Highlight**, **Note** and **Draw**, and the colour (yellow, green,
+  blue, pink, red);
+- the **comments** button, with their count, which opens the list of annotations on the right, page by page.
+
+To **highlight**, select text (with the Highlight tool, or with Select text then *Highlight* or *Comment* in the
+small menu that appears). A **note** is a pin: click where it goes and write it. **Draw** with the mouse, a pen or a
+finger; each stroke is kept as you lift it. Click an annotation to open its **thread**: comment and reply
+(Ctrl+Enter sends), change its colour, **Resolve** it (resolved ones are hidden from the list unless you tick *Show
+resolved*), or delete it.
+
+Annotations are kept **beside the file, not in it**: the PDF is not changed, and downloading it gives the original.
+They belong to that exact version of the file: when a new version arrives, the list says how many annotations stay on
+an older version. Someone whose level only lets them read the file sees the annotations without changing them. The
+reader is only loaded when a PDF is opened; if it cannot start, the page images are shown as before.
+
 ## Adding documents
 - **＋ New → Upload** or drag and drop on the Library page, into the open folder.
 - Attachments from the chat, Telegram or Signal go to `/Inbox`;

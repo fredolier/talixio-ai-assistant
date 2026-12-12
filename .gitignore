@@ -17,3 +17,6 @@ heal.log
 # test evidence and logs (a browser flow writes .ev-d6/ screenshots on each run), never committed
 /.ev-*/
 /.logs*/
+# 1.94.0: what the vendor build scripts install to copy or bundle a library (web/vendor-src/*/build.sh)
+/web/vendor-src/*/node_modules/
+/web/vendor-src/*/package-lock.json

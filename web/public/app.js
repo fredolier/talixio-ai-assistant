@@ -6327,7 +6327,7 @@ async function openFile(id, opts = {}) {
     else if (d.text && !hasText) html += `<h4>${f.kind === 'audio' ? 'Transcript' : f.kind === 'image' ? 'What the assistant sees' : 'Text'}</h4><pre class="extracted">${esc(d.text)}${d.truncated ? '\n…' : ''}</pre>`;
     else if (f.kind === 'other') html += '<p class="muted">This kind of file cannot be shown here; download it to open it.</p>';
   }
-  viewerEd?.destroy(); viewerEd = null;
+  viewerEd?.destroy(); viewerEd = null; unmountPdf();
   body.innerHTML = html;
   const dirty = () => { const s = $('#viewer-state'); if (s) s.textContent = 'Unsaved changes'; ftabDirty(f.id, true); viewerChromeSoon(); };
   let rte = null;
@@ -6384,9 +6384,32 @@ async function openFile(id, opts = {}) {
   if (!csv) $('#viewer-edit-box')?.addEventListener('input', dirty); // the table says itself when a cell changed (its filter is no change)
   $('#viewer-rte .rte-bar')?.addEventListener('click', e => { if (e.target.closest('button:not(.src)')) dirty(); });
   if (draft != null && lib.file === f) { body.querySelector('[data-tab=edit]')?.click(); dirty(); }
+  if (f.kind === 'pdf' && d.pages) mountPdf(f, opts.page, ro); // 1.94.0: the PDF drawn by PDF.js, with its annotations
   viewerChrome();
   assistRender(); // 1.93.0: the assistant beside the file follows it
 }
+// ---- 1.94.0, the PDF reader (docs/design/explorateur.md, tasks 2.1 to 2.3): web/public/pdfview.js and PDF.js (vendor/) ----
+const PDFJS = 'vendor/pdfjs-6.5.438'; // web/vendor-src/pdfjs/build.sh
+let pdfViewLib = null, viewerPdf = null;
+function loadPdfView() {
+  return pdfViewLib ||= new Promise((ok, fail) => document.head.appendChild(Object.assign(document.createElement('script'),
+    { src: new URL('pdfview.js', APP_SRC).href, onload: ok, onerror: () => { pdfViewLib = null; fail(new Error('pdfview.js')); } })));
+}
+/** The Pages tab of a PDF: the server's page images until the reader is ready, and if it cannot start (they stay). */
+async function mountPdf(f, page, ro) {
+  const pane = $('#viewer-body [data-pane=pages]');
+  if (!pane) return;
+  const box = document.createElement('div');
+  try {
+    await loadPdfView();
+    if (lib.file !== f) return;
+    const v = await TalixioPdf.open(box, { base: PDFJS, url: new URL(fileUrl(f), document.baseURI).href, id: f.id, page, readonly: ro, api, post, toast, icon });
+    if (lib.file !== f || !pane.isConnected) { v.destroy(); return; }
+    viewerPdf?.destroy(); viewerPdf = v;
+    pane.replaceChildren(box); pane.classList.add('pdfv-host'); $('#viewer-body').classList.add('pdfjs');
+  } catch (e) { console.warn('PDF reader', e); }
+}
+function unmountPdf() { viewerPdf?.destroy(); viewerPdf = null; $('#viewer-body')?.classList.remove('pdfjs'); }
 let viewerEd = null;
 let viewerContent = null; // the open file's text as edited (null: not editable)
 let csvLib = null;
@@ -6478,7 +6501,7 @@ function fullViewer(on) {
   viewerChrome();
 }
 function closeViewer() {
-  ftabStash(); fullViewer(false); viewerEd?.destroy(); viewerEd = null; viewerContent = null;
+  ftabStash(); fullViewer(false); viewerEd?.destroy(); viewerEd = null; viewerContent = null; unmountPdf();
   $('#viewer').hidden = true; lib.file = null; document.body.classList.remove('viewer-open'); renderFtabs();
   assistRender();
 }

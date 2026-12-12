@@ -3,6 +3,27 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.94.0 (2026-12-12)
+
+The file explorer, third delivery: PDF files open in a real reader, with annotations and comments.
+
+- **A PDF reader** in the file's tab and in full screen (PDF.js 6.5.438, vendored in `web/public/vendor/pdfjs-6.5.438`
+  and rebuilt by `web/vendor-src/pdfjs/build.sh`; loaded only when a PDF is opened): the pages drawn as they come into
+  view, sharp on high-density screens, zoom (fit to width by default), page number, thumbnails, find in the document
+  with the matching words marked and next / previous. A citation that names a page opens the reader there. If the
+  reader cannot start, the page images shown before stay.
+- **Annotations**: highlight a selection, a note pinned on the page, freehand drawing; five colours. They are kept
+  beside the file (tables `annotations` and `annotation_comments`), never written into the PDF, and tied to the
+  content of the version they were made on: a new version starts clean, and the list says how many stay on older
+  ones. Merging a file into another (same name) carries them; deleting it for good removes them.
+- **Comments**: a thread per annotation (comment, reply, delete a comment), resolve / reopen, and a panel listing the
+  annotations page by page with their first comment, resolved ones hidden unless asked.
+- Read-only for whoever's level only reads the file: writes go through the library's guard.
+- API: `GET|POST /api/files/{id}/annotations`, `POST /api/annotations/{id}` (colour, resolved, data, page),
+  `/api/annotations/{id}/delete`, `/api/annotations/{id}/comments`, `/api/annotations/{id}/comments/{cid}/delete`.
+  On these routes a missing file or annotation answers 404 (`NotFound`).
+- Tests: `tests/more/pdf_annotations.php`, `tests/browser/pdf.mjs`.
+
 ## 1.93.0 (2026-12-12)
 
 The file explorer, second delivery: a fuller file menu, Ctrl+P, a New file dialog, the assistant beside an open file,

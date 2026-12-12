@@ -75,6 +75,28 @@ des modifications non enregistrées, que vous relisez avant d'enregistrer, ou no
 questions tant que la page est ouverte ; questions et réponses sont aussi gardées dans la conversation de l'espace
 où vous êtes, comme tout message.
 
+## Les fichiers PDF : lire, annoter, commenter
+Un PDF s'ouvre dans un lecteur, dans son onglet (ou en plein écran). La barre au-dessus des pages propose :
+- le bouton des **miniatures** (les pages à gauche ; un clic pour y aller), le numéro de page (tapez-en un pour y
+  sauter) et le **zoom** (−, le pourcentage pour revenir à la largeur, +) ;
+- **Rechercher dans le document** : les mots sont marqués dans les pages ; Entrée ou les flèches passent au résultat
+  suivant ou précédent, Maj+Entrée revient en arrière ;
+- les outils pour annoter : **Sélectionner du texte**, **Surligner**, **Note** et **Dessiner**, et la couleur (jaune,
+  vert, bleu, rose, rouge) ;
+- le bouton des **commentaires**, avec leur nombre, qui ouvre à droite la liste des annotations, page par page.
+
+Pour **surligner**, sélectionnez du texte (avec l'outil Surligner, ou avec Sélectionner du texte puis *Surligner* ou
+*Commenter* dans le petit menu qui apparaît). Une **note** est une punaise : cliquez où elle va et écrivez-la.
+**Dessinez** à la souris, au stylet ou au doigt ; chaque trait est gardé quand vous levez le doigt. Un clic sur une
+annotation ouvre son **fil** : commentez et répondez (Ctrl+Entrée envoie), changez sa couleur, **Résolvez**-la (les
+annotations résolues sont cachées de la liste, sauf si vous cochez *Afficher les résolus*), ou supprimez-la.
+
+Les annotations sont gardées **à côté du fichier, pas dedans** : le PDF n'est pas modifié, et le télécharger donne
+l'original. Elles appartiennent à cette version précise du fichier : quand une nouvelle version arrive, la liste dit
+combien d'annotations restent sur une version plus ancienne. Quelqu'un dont le niveau permet seulement de lire le
+fichier voit les annotations sans pouvoir les changer. Le lecteur n'est chargé qu'à l'ouverture d'un PDF ; s'il ne peut
+pas démarrer, les images des pages s'affichent comme avant.
+
 ## Ajouter des documents
 - **＋ Nouveau → Téléverser** ou glisser-déposer dans la page Bibliothèque, dans le dossier ouvert.
 - Les pièces jointes de la conversation, de Telegram ou de Signal arrivent dans `/Inbox` ;

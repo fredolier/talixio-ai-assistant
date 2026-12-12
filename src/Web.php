@@ -95,6 +95,8 @@ final class Web
             $this->json($out, isset($out['errors']) ? 422 : 200); // values that did not validate
         } catch (Conflict $e) {
             $this->json(['error' => $e->getMessage(), 'conflict' => true], 409);
+        } catch (NotFound $e) {
+            $this->json(['error' => $e->getMessage()], 404);
         } catch (\InvalidArgumentException $e) {
             $this->json(['error' => $e->getMessage()], 400);
         } catch (\Throwable $e) {
@@ -603,6 +605,11 @@ final class Web
             (bool)preg_match('#^/api/files/(\d+)/(move|rename|delete|reindex|copy)$#', $path, $mm) && $m === 'POST' => $this->fileAction((int)$mm[1], $mm[2], $b),
             (bool)preg_match('#^/api/files/(\d+)/versions$#', $path, $mm) => ['versions' => $this->app->files()->versions((int)($this->app->files()->get((int)$mm[1]) ?? $this->fail(404, 'not found'))['id'])],
             (bool)preg_match('#^/api/files/(\d+)/versions/(\d+)/restore$#', $path, $mm) && $m === 'POST' => ['file' => $this->fileInfo($this->app->files()->restoreVersion((int)$mm[1], (int)$mm[2]))],
+            (bool)preg_match('#^/api/files/(\d+)/annotations$#', $path, $mm) => $m === 'POST' ? $this->app->annotations()->add((int)$mm[1], $b) : $this->app->annotations()->list((int)$mm[1]),
+            (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->update((int)$mm[1], (int)$mm[2], $b),
+            (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)/delete$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->delete((int)$mm[1], (int)$mm[2]),
+            (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)/comments$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->comment((int)$mm[1], (int)$mm[2], $b),
+            (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)/comments/(\d+)/delete$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->uncomment((int)$mm[1], (int)$mm[2], (int)$mm[3]),
             (bool)preg_match('#^/api/files/(\d+)/as-script$#', $path, $mm) && $m === 'POST' => $this->fileAsScript((int)$mm[1]),
             (bool)preg_match('#^/api/files/(\d+)/contribute$#', $path, $mm) && $m === 'POST' => $this->fileContribute((int)$mm[1], $b),
             (bool)preg_match('#^/api/files/(\d+)/file-it$#', $path, $mm) && $m === 'POST' => ['file' => $this->fileInfo((new Filing($this->app))->apply((int)$mm[1],

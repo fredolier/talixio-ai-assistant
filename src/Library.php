@@ -430,6 +430,7 @@ final class Library
         $st->q('INSERT OR REPLACE INTO file_aliases(id, file_id) VALUES(?, ?)', [$id, $target]);
         $st->q('UPDATE file_aliases SET file_id = ? WHERE file_id = ?', [$target, $id]);
         $st->q('UPDATE shares SET file_id = ? WHERE file_id = ?', [$target, $id]);
+        $this->app->annotations()->move($id, $target);
     }
 
     /**
@@ -490,6 +491,7 @@ final class Library
         if ($f['path'] !== '' && is_file($f['path'])) @unlink($f['path']);
         $this->app->files()->dropPreviews($id);
         $this->app->files()->purgeVersions($id);
+        $this->app->annotations()->forget($id);
     }
 
     /**
