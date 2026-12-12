@@ -65,6 +65,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   (1.47.0: not built; 1.66.0 only added the selection script).
 - Knowledge freshness (audit 8.6, accepted in D10): "replaced by" links, dates in citations, contradictions
   flagged.
+- Left from the CSV table (1.90.0): find and replace; filtering one column (the filter looks at every cell);
+  moving a column or a row by dragging it; columns kept on the left while scrolling sideways; writing the file with
+  another separator (changing it in the list reads the file again, it does not convert it); undo across a separator
+  change or a return from *Text*; dates sorted as dates when they are not written year first; the library's side
+  preview still shows the static table (`Preview::csv`, first 2,000 rows). Set aside: formulas and cell formats
+  (that is a spreadsheet, the .xlsx route), editing .xlsx/.ods sheets in place.
 
 ### Apps
 - **E.** Write actions with confirmation.
@@ -129,6 +135,19 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - easier own OAuth apps.
 - Discord, Slack, WhatsApp and Teams channels: only web, e-mail, Telegram and Signal exist.
 - Spoken replies (text to speech).
+- Sign in with Google (OAuth, XOAUTH2) for Gmail mailboxes, set aside in 1.90.1: Gmail works with an app password;
+  Google's mail scope is restricted (security review, weekly re-consent while the Google app is in testing).
+- Done (1.91.1): the three details of 1.89.1's review: `docs/design` out of the Docker image, a space's colour only
+  `#rrggbb` when it leaves the server (and escaped in the page), the first names' zip limited on its real unpacked size.
+- Done (1.91.0): emails and privacy: what goes to a search-by-meaning service outside this server is pseudonymised
+  (`Embeddings::$mask`, Pii::forModel at the current level), so an email's sender, subject and start no longer leave in
+  clear when the sorting compares it; the sorting's cards (`mail_triage`) are removed after *Keep sorted emails*
+  (`TALIXIO_MAIL_DAYS`, 90 days, Store::KEEP_DAYS). FAQ *Where my data goes* → *Your emails*. Left: the vectors already
+  computed from clear text stay until their text is indexed again; contacts made from senders are kept.
+- Done (1.90.1): Gmail mailboxes: Google's "Application-specific password required" refusal (IMAP and SMTP) is
+  explained in plain words with the app-password steps; an empty SMTP host next to imap.gmail.com becomes
+  smtp.gmail.com; Gmail hints in Settings; FAQ section *Gmail mailboxes*. Left: a Workspace account whose admin turned
+  off IMAP or app passwords gets Google's own message only.
 
 ### Quality and onboarding
 - Audit 8.3 (D7), answer quality:
@@ -880,6 +899,11 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
 
 ## Library
 
+- Done (1.90.0): **CSV files as a table** (`web/public/csv.js`), in the spirit of Smooth CSV: separator found, header
+  row, row numbers, numbers on the right, cells edited in place, keyboard as in a spreadsheet, copy and paste with
+  Excel or Sheets, sort, filter, rows and columns added or removed, undo and redo, the text one click away, only the
+  rows on screen drawn, the file written back in its own style. With it, a text file over 200,000 characters opened
+  for editing comes whole (it came cut, and saving lost its end).
 - Done (0.28.65): **Recent changes** — who changed which file and when (you, the assistant, a routine, the network
   drive), a view for the last hour / today / 2 days / 7 days with "not opened since" dots, a grouped in-app
   notification (hourly, daily or off, folders can be muted), a morning-briefing line, and `changed` in an app's

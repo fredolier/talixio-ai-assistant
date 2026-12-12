@@ -93,15 +93,16 @@ final class Settings
                 ['TALIXIO_EMAIL_AUTHSERV_ID', 'Name of your mail server in Authentication-Results', 'text', 'Needed to answer emails when a verified sender is required: the first word your mail server writes in the Authentication-Results line of a received email (e.g. mx.example.com). Not needed for Gmail and Microsoft 365. If emails get no answer, Channels shows the name the last one gave.'],
             ]],
             'mailbox' => ['Your mailbox', 'Your own mailbox (e.g. frederic@talixio.com): reads without marking as read, writes drafts, sends only after your approval.', [
-                ['TALIXIO_MAILBOX_IMAP_HOST', 'IMAP server', 'text', 'OVH: ssl0.ovh.net. Empty = off.'],
+                ['TALIXIO_MAILBOX_IMAP_HOST', 'IMAP server', 'text', 'OVH: ssl0.ovh.net, Gmail: imap.gmail.com. Empty = off.'],
                 ['TALIXIO_MAILBOX_IMAP_PORT', 'IMAP port', 'number', ''],
-                ['TALIXIO_MAILBOX_SMTP_HOST', 'SMTP server', 'text', 'Empty = same server as IMAP.'],
+                ['TALIXIO_MAILBOX_SMTP_HOST', 'SMTP server', 'text', 'Empty = same server as IMAP (Gmail: smtp.gmail.com).'],
                 ['TALIXIO_MAILBOX_SMTP_PORT', 'SMTP port', 'number', ''],
                 ['TALIXIO_MAILBOX_AUTH', 'Sign-in', 'select', 'Outlook / Microsoft 365: choose Microsoft, save, then press "Connect with Microsoft". Uses the app set up under Calendar.', ['password' => 'Password', 'microsoft' => 'Microsoft 365 account (OAuth)']],
-                ['TALIXIO_MAILBOX_USER', 'Username', 'text', ''],
-                ['TALIXIO_MAILBOX_PASSWORD', 'Password', 'secret', ''],
+                ['TALIXIO_MAILBOX_USER', 'Username', 'text', 'Your full address.'],
+                ['TALIXIO_MAILBOX_PASSWORD', 'Password', 'secret', 'Gmail: an app password (myaccount.google.com/apppasswords), not your Google password.'],
                 ['TALIXIO_MAILBOX_FROM', 'Your name and address', 'text', 'Frédéric <frederic@talixio.com>'],
                 ['TALIXIO_MAIL_TRIAGE', 'Sort new emails', 'bool', 'Every 15 minutes: to answer / to do / to read / low priority (Mail page, morning briefing). Learns from your corrections; the fast model only when unsure.'],
+                ['TALIXIO_MAIL_DAYS', 'Keep sorted emails (days)', 'number', 'What the sorting keeps of each email (sender, subject, the start of the text, its label and summary). Older ones are removed; the emails stay in your mailbox. 0 = keep everything.'],
             ]],
             'calendar' => ['Calendar', 'Google Calendar or Outlook: follow the steps, fill in your app\'s ID and secret in the fields below, save, then press "Connect". Other calendars: iCal links to read, CalDAV to add events. Events are always added after your approval.', [
                 ['TALIXIO_GOOGLE_CLIENT_ID', 'Google OAuth client ID', 'text', 'From console.cloud.google.com → APIs & Services → Credentials (type "Web application").'],
@@ -249,7 +250,7 @@ final class Settings
         'TALIXIO_BACKUP_FILES' => '1', 'TALIXIO_AUTO_UPDATE' => '0', 'TALIXIO_CLAUDE_BIN' => 'claude', 'TALIXIO_SIGNAL_CLI' => 'signal-cli',
         'TALIXIO_RECALL_MIN_SIMILARITY' => '0.5', 'TALIXIO_SHELL' => 'off', 'TALIXIO_AUTO_FILE' => 'suggest', 'TALIXIO_MAIL_TRIAGE' => '1', 'TALIXIO_SHELL_NETWORK' => '0', 'TALIXIO_SHELL_TIMEOUT' => '120', 'TALIXIO_DEEP_REASONING_EFFORT' => '',
         'TALIXIO_SOVEREIGN' => 'ovhcloud', 'TALIXIO_SOVEREIGN_ONLY' => '0', 'TALIXIO_EU_LOCK_MODE' => 'enforce', 'TALIXIO_MISTRAL_BATCH' => '1',
-        'TALIXIO_TOOL_LOG_DAYS' => '90', 'TALIXIO_AGENT_MESSAGES_DAYS' => '30', 'TALIXIO_FED_QUESTIONS_DAYS' => '90', 'TALIXIO_FED_INBOX_DAYS' => '180', 'TALIXIO_MIND_DAYS' => '365', 'TALIXIO_USAGE_DETAIL_DAYS' => '90', 'TALIXIO_TOOLS' => 'auto', 'TALIXIO_ESCALATE' => 'auto',
+        'TALIXIO_TOOL_LOG_DAYS' => '90', 'TALIXIO_AGENT_MESSAGES_DAYS' => '30', 'TALIXIO_FED_QUESTIONS_DAYS' => '90', 'TALIXIO_FED_INBOX_DAYS' => '180', 'TALIXIO_MIND_DAYS' => '365', 'TALIXIO_USAGE_DETAIL_DAYS' => '90', 'TALIXIO_MAIL_DAYS' => '90', 'TALIXIO_TOOLS' => 'auto', 'TALIXIO_ESCALATE' => 'auto',
     ];
 
     /** @return array<string,array> key => field */

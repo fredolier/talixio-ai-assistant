@@ -120,6 +120,35 @@ et colonnes depuis ses poignées. **Markdown** bascule sur la source (les fichie
 s'ouvrent dessus). *Plein écran* donne toute la fenêtre à l'éditeur ; Échap ferme d'abord un menu, puis en sort.
 Un fichier ouvert puis enregistré sans modification reste exactement tel quel.
 
+## Les fichiers CSV (tableaux)
+Un fichier `.csv` ou `.tsv` s'ouvre sous forme de tableau, comme dans un éditeur de CSV : les lettres des colonnes
+en haut, la ligne d'en-tête (quand la première ligne en est une : cochez ou décochez *Ligne d'en-tête*), les numéros
+de ligne à gauche, les nombres alignés à droite. Le séparateur (virgule, point-virgule, tabulation ou barre
+verticale) est trouvé tout seul ; changez-le dans la liste si les colonnes semblent fausses.
+
+- **Modifier une cellule** : cliquez dessus et tapez, ou double-cliquez (ou Entrée, ou F2) pour changer son texte.
+  Entrée valide et descend, Tab va à droite, Échap annule. Alt+Entrée ajoute un retour à la ligne dans la cellule.
+- **Se déplacer** avec les flèches (Maj sélectionne plusieurs cellules, Ctrl va au bord), Page préc. / Page suiv.,
+  Début / Fin. Cliquez sur la lettre d'une colonne ou le numéro d'une ligne pour la sélectionner entière ; le coin
+  en haut à gauche sélectionne tout.
+- **Suppr** vide les cellules sélectionnées. **Ctrl+C / Ctrl+X / Ctrl+V** copient, coupent et collent en texte
+  séparé par des tabulations : un bloc copié depuis Excel, LibreOffice ou Google Sheets arrive dans les bonnes
+  cellules (des lignes sont ajoutées si besoin).
+- **Ctrl+Z / Ctrl+Y** (ou *Annuler* / *Rétablir*) annulent et rétablissent chaque changement.
+- **+ Ligne**, **+ Colonne** et **Supprimer la ligne** partent de la cellule sélectionnée. Le **▾** à côté de la
+  lettre d'une colonne trie les lignes selon cette colonne (les nombres comme des nombres, les cellules vides à la
+  fin), insère une colonne à gauche ou à droite, ou la supprime. Tirez le bord droit de la lettre d'une colonne
+  pour l'élargir.
+- **Filtrer les lignes…** n'affiche que les lignes contenant ce que vous tapez (sans tenir compte des majuscules ni
+  des accents) ; le compte en dessous indique combien sont affichées.
+- **Texte** montre le fichier tel qu'il sera enregistré, pour le modifier à la main ; cliquez à nouveau pour revenir
+  au tableau.
+
+**Enregistrer** écrit le fichier avec son propre séparateur, ses fins de ligne et ses guillemets ; un fichier ouvert
+puis enregistré sans modification est gardé à l'octet près. Les gros fichiers restent fluides (seules les lignes à
+l'écran sont dessinées). Les fichiers de plus de 2 Mo, et ceux d'un dossier en lecture seule, s'affichent en tableau
+que l'on peut parcourir, trier et filtrer mais pas modifier.
+
 ## Les documents créés par l'assistant
 Demandez un fichier **PDF, Word (.docx), Excel (.xlsx), OpenDocument (.odt/.ods), page web (.html) ou Markdown** et
 l'assistant le fabrique sur le serveur avec LibreOffice (`kb_make_document`) puis l'enregistre dans votre

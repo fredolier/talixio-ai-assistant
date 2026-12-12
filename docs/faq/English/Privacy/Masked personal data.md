@@ -29,6 +29,9 @@ Nothing inside a web address is masked, so the model can still open links.
 - Everything sent to a model is masked just before it leaves: instructions, conversation, documents, the
   results of tools. The answer is put back with the real values before you read it.
 - A model installed on this server (Ollama) reads the real values: nothing leaves the server.
+- Search by meaning (embeddings): when its service is outside this server (Mistral, OpenAI, Gemini, Voyage), what it
+  receives is masked too since 1.91.0: your documents, the search typed, and the emails compared by the email sorting
+  (sender, subject, start of the text). On this server (Ollama), it reads the real values.
 - The same value always has the same marker, in every document and every space.
 
 ## The list of masked values

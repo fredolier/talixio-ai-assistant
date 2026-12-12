@@ -48,12 +48,12 @@ check('prune: observations, the decision journal and role runs follow one settin
 check('prune: 0 for the costs keeps each call (nothing folded)', $col('SELECT COUNT(*) FROM usage') === ['2']);
 $s2->prune($now, 90, ['usage_detail' => 30]);
 check('prune: a family left out keeps its default; costs fold after the days set', $col('SELECT COUNT(*) FROM usage') === ['1'] && $col('SELECT COUNT(*) FROM fed_inbox') === ['0']);
-check('prune: the defaults are the durations chosen before', Store::KEEP_DAYS === ['agent_messages' => 30, 'fed_questions' => 90, 'fed_inbox' => 180, 'mind' => 365, 'usage_detail' => 90]);
+check('prune: the defaults are the durations chosen before', Store::KEEP_DAYS === ['agent_messages' => 30, 'fed_questions' => 90, 'fed_inbox' => 180, 'mind' => 365, 'usage_detail' => 90, 'mail' => 90]);
 $env = ['TALIXIO_AGENT_MESSAGES_DAYS' => '7', 'TALIXIO_FED_QUESTIONS_DAYS' => '0', 'TALIXIO_FED_INBOX_DAYS' => '', 'TALIXIO_MIND_DAYS' => '-3', 'TALIXIO_USAGE_DETAIL_DAYS' => '45'];
 foreach ($env as $k => $v) putenv("$k=$v");
 putenv("TALIXIO_DATA_DIR=$d/cfg"); $kc = \Talixio\Config::fromEnv()->keepDays;
 foreach ($env as $k => $v) putenv($k);
-check('prune: the settings reach the config (empty: the default, below 0: 0)', $kc === ['agent_messages' => 7, 'fed_questions' => 0, 'fed_inbox' => 180, 'mind' => 0, 'usage_detail' => 45], json_encode($kc));
+check('prune: the settings reach the config (empty: the default, below 0: 0)', $kc === ['agent_messages' => 7, 'fed_questions' => 0, 'fed_inbox' => 180, 'mind' => 0, 'usage_detail' => 45, 'mail' => 90], json_encode($kc));
 $fields = \Talixio\Settings::fields();
 check('prune: each duration is in Settings, beside the actions log, with its default', !array_diff(array_keys($env), array_keys($fields))
     && \Talixio\Settings::DEFAULTS['TALIXIO_MIND_DAYS'] === '365' && \Talixio\Settings::DEFAULTS['TALIXIO_AGENT_MESSAGES_DAYS'] === '30');

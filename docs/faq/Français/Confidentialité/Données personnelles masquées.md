@@ -31,6 +31,9 @@ Rien n'est masqué à l'intérieur d'une adresse web, pour que le modèle puisse
 - Tout ce qui est envoyé à un modèle est masqué juste avant de partir : instructions, conversation, documents,
   résultats des outils. La réponse retrouve les vraies valeurs avant que vous la lisiez.
 - Un modèle installé sur ce serveur (Ollama) lit les vraies valeurs : rien ne sort du serveur.
+- Recherche par le sens (embeddings) : quand son service est hors de ce serveur (Mistral, OpenAI, Gemini, Voyage), ce
+  qu'il reçoit est aussi masqué depuis la 1.91.0 : vos documents, la recherche tapée et les e-mails comparés par le tri
+  des e-mails (expéditeur, objet, début du texte). Sur ce serveur (Ollama), il lit les vraies valeurs.
 - Une même valeur a toujours le même marqueur, dans tous les documents et tous les espaces.
 
 ## La liste des valeurs masquées

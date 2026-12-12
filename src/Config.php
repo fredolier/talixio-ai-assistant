@@ -148,7 +148,7 @@ final class Config
     /** @var array<string,int> own-d: the days each family is kept (Store::KEEP_DAYS keys, 0 = for ever) */ public array $keepDays = Store::KEEP_DAYS;
     /** own-d: the setting behind each Store::KEEP_DAYS family */
     public const KEEP_DAYS_KEYS = ['agent_messages' => 'TALIXIO_AGENT_MESSAGES_DAYS', 'fed_questions' => 'TALIXIO_FED_QUESTIONS_DAYS', 'fed_inbox' => 'TALIXIO_FED_INBOX_DAYS',
-        'mind' => 'TALIXIO_MIND_DAYS', 'usage_detail' => 'TALIXIO_USAGE_DETAIL_DAYS'];
+        'mind' => 'TALIXIO_MIND_DAYS', 'usage_detail' => 'TALIXIO_USAGE_DETAIL_DAYS', 'mail' => 'TALIXIO_MAIL_DAYS'];
     public int $jobMaxMinutes = 120;             // a background job still running after this is stopped (0 = no limit)
     public float $jobMaxUsd = 2.0;               // default cost cap of a background job
     public float $jobMaxUsdLimit = 10.0;         // the most the assistant may give one job when asked
@@ -405,7 +405,7 @@ final class Config
         $c->mailboxImapHost = $e('TALIXIO_MAILBOX_IMAP_HOST');
         $c->mailboxImapPort = (int)$e('TALIXIO_MAILBOX_IMAP_PORT', '993');
         $c->mailboxImapSecurity = strtolower($e('TALIXIO_MAILBOX_IMAP_SECURITY', 'auto'));
-        $c->mailboxSmtpHost = $e('TALIXIO_MAILBOX_SMTP_HOST', $c->mailboxImapHost);
+        $c->mailboxSmtpHost = $e('TALIXIO_MAILBOX_SMTP_HOST', Imap::smtpFor($c->mailboxImapHost)); // 1.90.1: Gmail's is smtp.gmail.com
         $c->mailboxSmtpPort = (int)$e('TALIXIO_MAILBOX_SMTP_PORT', '465');
         $c->mailboxSmtpSecurity = strtolower($e('TALIXIO_MAILBOX_SMTP_SECURITY', 'auto'));
         $c->mailboxUser = $e('TALIXIO_MAILBOX_USER');

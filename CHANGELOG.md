@@ -3,6 +3,79 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.91.1 (2026-12-12)
+
+Three small hardenings left from 1.89.1's review: a lighter image, a space's colour, the first names' zip.
+
+- **Docker image:** `docs/design` (mockups and screenshots, about 15 MB, 300+ files) stays out of it; the app reads
+  only `docs/faq`. Checked in `tests/more/dockerignore.php`, with a check that no code reads `docs/design`.
+- **A space's colour** goes into style attributes of the page. It was checked when saved, but a value stored before
+  that check or another way left the server as it was, and one place in the page wrote it without escaping. Now only
+  `#rrggbb` leaves `Spaces` (get, find, all), and the page escapes it everywhere. An edit that gives no colour keeps
+  the space's own instead of drawing a new one. Test: `tests/more/space_color.php`.
+- **The first names' zip** (stronger detection): the limit is now on what the CSV really unpacks to (read at most
+  200 MB + 1 byte), not on the size its header announces. A lying header did not unpack a bomb before (PHP then reads
+  only the announced size), but it gave a cut list without saying so; it is now refused. Test:
+  `tests/more/pii_dict_zip.php`.
+
+## 1.91.0 (2026-12-10)
+
+Emails and privacy: what goes to a search-by-meaning service is masked, and the sorted emails' cards are removed in time.
+
+- **Why:** the email sorting compares each new email with earlier ones by meaning. With that service outside the
+  server (Mistral, OpenAI, Gemini, Voyage), the sender, subject and start of each email were sent in clear: only what
+  went to the model was masked. And the cards the sorting keeps (sender, subject, start of the text) were never removed.
+- **Masked:** every text sent to a search-by-meaning service outside this server goes through the same masking as the
+  model (at the space's level; off when pseudonymisation is off): emails, documents, the search typed. A document
+  stored masked and the same text in clear give the same text, so search keeps working. Ollama on this server still
+  reads the real text.
+- **Kept 90 days:** Settings → *Your mailbox* → *Keep sorted emails (days)* (0 = keep them). The daily clean-up removes
+  older cards; your emails stay in your mailbox, and what the sorting learned from your corrections stays.
+- **FAQ:** *Where my data goes* gains *Your emails* (what is read, kept and sent); *Masked personal data* names search
+  by meaning. Both languages.
+- **Tests:** `tests/more/mail_privacy.php` (a fake European embeddings service records what it receives).
+
+## 1.90.1 (2026-12-10)
+
+Gmail mailboxes: a clear message when Google refuses the password, and the right SMTP server by default.
+
+- **Why:** signing in a Gmail mailbox with the Google account password failed with Google's raw
+  "IMAP LOGIN failed: NO [ALERT] Application-specific password required" and no hint of what to do; and with the
+  SMTP host left empty, sending went to imap.gmail.com.
+- **The message:** that refusal, from IMAP or SMTP, now reads "Gmail asks for an app password, not your Google
+  password…" with the steps (2-Step Verification, myaccount.google.com/apppasswords, the 16 letters), in French too.
+- **SMTP by default:** an empty SMTP host next to imap.gmail.com (or imap.googlemail.com) becomes smtp.gmail.com;
+  other providers keep the IMAP host, and a host you typed is kept.
+- **Settings:** the hints name Gmail's servers, the full address as user, and the app password.
+- **FAQ:** *Gmail mailboxes* in *Channels and notifications*, both languages.
+- **Tests:** `tests/more/gmail.php` (the fake IMAP and SMTP servers answer as Gmail does to a Google password).
+
+## 1.90.0 (2026-12-09)
+
+CSV files shown and edited as a table, in the spirit of Smooth CSV.
+
+- **Why:** a `.csv` opened as a static HTML table (2,000 rows at most) and was edited as raw text in a box: hard to
+  read, easy to break (one separator too many and a column shifts).
+- **The table** (`web/public/csv.js`, loaded the first time a CSV file opens): the separator found (comma, semicolon,
+  tab, pipe; a list to change it), quotes and line breaks inside quotes understood, the header row (a box to say
+  whether the first line is one), column letters, row numbers, numbers aligned right, widths from the content and
+  resizable. Only the rows on screen are drawn, so a 2 MB file scrolls smoothly.
+- **Editing as in a spreadsheet:** type on a cell, double-click, Enter or F2; Enter keeps and goes down, Tab right,
+  Escape cancels, Alt+Enter a line break; arrows (Shift to select, Ctrl to the edge), Page Up/Down, Home/End;
+  Delete empties; Ctrl+C / X / V as tab-separated text, so blocks go to and from Excel, LibreOffice or Sheets (rows
+  added as needed); Ctrl+Z / Ctrl+Y and Undo / Redo buttons.
+- **Rows and columns:** + Row, + Column, Delete row; a menu on each column letter sorts by it (numbers as numbers,
+  French or English style, empty cells last), inserts a column left or right, or deletes it. *Filter rows…* keeps
+  the rows that match (case and accents ignored), the footer counts them.
+- **Text** shows the file as it will be saved, to edit by hand, and back.
+- **Written back as it was:** its separator, line ends (CRLF kept), BOM, final line break and quoting (quoted
+  everywhere stays so); a file opened and saved unchanged keeps its bytes. Read-only folders and files over 2 MB
+  show the table to browse, sort and filter, not to change.
+- **Fix:** a text file over 200,000 characters (and under 2 MB) opened for editing came cut at 200,000 characters,
+  and saving it lost the rest. The source now comes whole (`Web::fileText`).
+- Tests: `tests/browser/csv.mjs` (new suite), `tests/more/web2.php` (the whole source). FAQ: *Library → CSV files
+  (tables)*, in English and French.
+
 ## 1.89.1 (2026-12-09)
 
 Going back to the previous version without losing or hiding data, before 1.89.0 goes to main.

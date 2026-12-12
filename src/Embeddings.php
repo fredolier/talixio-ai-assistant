@@ -38,10 +38,23 @@ final class Embeddings
     /** @var callable|null test hook: fn(array $texts, string $type): array<array<float>> */
     public $fake = null;
 
+    /**
+     * 1.91.0: what a service outside this server receives is pseudonymised as for the model (App sets it: Pii::forModel at
+     * the current level). A text stored masked and the same text in clear give the same text, so the vectors stay comparable.
+     * @var \Closure|null fn(string): string
+     */
+    public ?\Closure $mask = null;
+
+    /** The vectors are computed on this server (Ollama here): the texts go as they are. */
+    private function onThisServer(): bool
+    {
+        return $this->fake !== null || ($this->cfg->embeddings === 'ollama' && Privacy::isLocalHost((string)parse_url($this->cfg->ollamaUrl, PHP_URL_HOST)));
+    }
+
     public function __construct(private Config $cfg) {}
 
     /** Computed on this server (Ollama here), so any text may be indexed. */
-    public function local(App $app): bool { return $this->fake !== null || ($this->cfg->embeddings === 'ollama' && Privacy::isLocalHost((string)parse_url($this->cfg->ollamaUrl, PHP_URL_HOST))); }
+    public function local(App $app): bool { return $this->onThisServer(); }
 
     public function enabled(): bool { return $this->fake !== null || $this->cfg->embeddings !== 'off'; }
     /** Identifies the vectors: changing backend, model or size re-indexes memory in the background. */
@@ -86,6 +99,7 @@ final class Embeddings
 
     private function embedNow(array $texts, string $type): array
     {
+        if ($this->mask !== null && !$this->onThisServer()) $texts = array_map($this->mask, $texts);
         $texts = array_map(fn($t) => mb_substr($t, 0, 6000), $texts);
         $vecs = $this->fake ? ($this->fake)($texts, $type) : match ($this->cfg->embeddings) {
             'ollama' => $this->ollama($texts, $type),

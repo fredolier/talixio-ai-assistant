@@ -16,6 +16,7 @@ while (($line = fgets($c)) !== false) {
     match (true) {
         $cmd === 'EHLO' => $w("250-fake\r\n250-AUTH PLAIN LOGIN\r\n250 OK"),
         $cmd === 'AUTH' && str_contains(base64_decode((string)substr(trim($line), 13)), 'Bearer bad') => $w('334 eyJzdGF0dXMiOiI0MDEifQ=='), // XOAUTH2 refused
+        $cmd === 'AUTH' && str_contains(base64_decode((string)substr(trim($line), 11)), 'google-password') => $w("534-5.7.9 Application-specific password required. For more information, go to\r\n534 5.7.9  https://support.google.com/mail/?p=InvalidSecondFactor"), // Gmail
         $cmd === 'AUTH' => $w('235 ok'),
         trim($line) === '' => $w('535 5.7.3 Authentication unsuccessful'),
         $cmd === 'MAIL', $cmd === 'RCPT' => $w('250 ok'),

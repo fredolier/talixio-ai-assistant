@@ -47,6 +47,7 @@ final class App
         if ($cfg->provider === 'sovereign') Sovereign::apply($cfg, $this->store);
         $this->ws = new Workspace($cfg->workspaceDir());
         $this->embeddings = new Embeddings($this->embedCfg());
+        $this->embeddings->mask = $this->embedMask();
         $this->tools = new Tools($this);
         Content::$imageLoader = fn(int $id) => $this->files()->imagePart($id);
         Http::$hook = fn(string $url, int $bytes) => $this->privacy()->outbound($url, $bytes); // every request to the outside is checked and logged
@@ -169,12 +170,22 @@ final class App
         return $c;
     }
 
+    /** 1.91.0: texts for a search-by-meaning service outside this server, pseudonymised as for the model (off: as written). */
+    private function embedMask(): \Closure
+    {
+        return function (string $t): string {
+            $pii = $this->pii();
+            return $pii->enabled() ? $pii->forModel($t, $this->privacy()->effective(), false) : $t;
+        };
+    }
+
     /** The routing map changed: search by meaning may now run on another model (its index is rebuilt in the background). */
     public function routingChanged(): void
     {
         $fake = $this->embeddings->fake;
         $this->embeddings = new Embeddings($this->embedCfg());
         $this->embeddings->fake = $fake;
+        $this->embeddings->mask = $this->embedMask();
     }
 
     /** Forget the account configurations built so far (an account was changed). */

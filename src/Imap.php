@@ -127,6 +127,20 @@ final class Imap
         }
     }
 
+    /** 1.90.1: the SMTP server of a mailbox whose own is left empty: Gmail's is not its IMAP server. */
+    public static function smtpFor(string $imapHost): string
+    {
+        return in_array(strtolower($imapHost), ['imap.gmail.com', 'imap.googlemail.com'], true) ? 'smtp.gmail.com' : $imapHost;
+    }
+
+    /** 1.90.1: a refusal that says what to do, for the ones whose cause is known (Gmail and its app passwords). */
+    public static function explain(string $reply): ?string
+    {
+        return str_contains($reply, 'Application-specific password required')
+            ? 'Gmail asks for an app password, not your Google password: turn on 2-Step Verification, create an app password at https://myaccount.google.com/apppasswords and put its 16 letters in the Password field.'
+            : null;
+    }
+
     private static function quote(string $s): string { return '"' . addcslashes($s, '"\\') . '"'; }
 
     private function connect(): void
@@ -169,7 +183,7 @@ final class Imap
                 continue;
             }
             if (str_starts_with($line, "$tag ")) {
-                if (!str_starts_with($line, "$tag OK")) throw new \RuntimeException('IMAP ' . ($shown ?: strtok($command, ' ')) . ' failed: ' . trim(substr($line, strlen($tag) + 1)));
+                if (!str_starts_with($line, "$tag OK")) throw new \RuntimeException(self::explain($line) ?? 'IMAP ' . ($shown ?: strtok($command, ' ')) . ' failed: ' . trim(substr($line, strlen($tag) + 1)));
                 return $resp;
             }
         }

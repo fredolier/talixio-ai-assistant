@@ -87,6 +87,17 @@ The assistant's address, your mailbox and the calendar each have their own conne
 In the Microsoft 365 admin center, *Authenticated SMTP* must stay enabled for the mailbox
 (Users → the user → Mail → Manage email apps), even with this sign-in.
 
+## Gmail mailboxes
+Google refuses your Google account password over IMAP and SMTP ("Application-specific password required").
+Use an app password instead:
+1. Turn on 2-Step Verification on the Google account (myaccount.google.com → Security).
+2. Create an app password at https://myaccount.google.com/apppasswords (any name, e.g. "Talixio").
+3. In the email settings: IMAP server *imap.gmail.com*, port 993; SMTP server *smtp.gmail.com*, port 465 (left
+   empty, the SMTP server becomes smtp.gmail.com on its own); user = your full Gmail address; password = the
+   16 letters of the app password (with or without the spaces). Save, then *Check now*.
+If the password is refused, the message under the mailbox now says what to do. On a Google Workspace account, the
+administrator can turn off IMAP or app passwords: ask them if the app passwords page says it is not available.
+
 ## ntfy
 Another way to receive notifications: Settings → *Notifications* → *ntfy address*, with a long, random topic.
 

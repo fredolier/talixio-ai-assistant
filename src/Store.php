@@ -437,7 +437,7 @@ final class Store
     /** own-d (owner's decision 2026-12-07): how many days each family is kept by prune(), each a setting (Config::$keepDays):
      *  messages between agents and assistants once delivered, finished federated questions, the federated inbox,
      *  observations + decision journal + role runs, each cost call before it is folded per day. */
-    public const KEEP_DAYS = ['agent_messages' => 30, 'fed_questions' => 90, 'fed_inbox' => 180, 'mind' => 365, 'usage_detail' => 90];
+    public const KEEP_DAYS = ['agent_messages' => 30, 'fed_questions' => 90, 'fed_inbox' => 180, 'mind' => 365, 'usage_detail' => 90, 'mail' => 90];
 
     /**
      * Daily clean-up of what only grows (audit Q18): the main thread's tool log after $toolLogDays, delivered messages
@@ -459,6 +459,7 @@ final class Store
             'mind_obs' => ['processed IS NOT NULL AND processed != 0 AND ts < ?', $before($keep['mind'])],
             'mind_journal' => ['ts < ?', $before($keep['mind'])],
             'role_runs' => ['ts < ?', $before($keep['mind'])],
+            'mail_triage' => ['ts < ?', $before($keep['mail'])], // 1.91.0: the sorted emails' cards (sender, subject, start)
         ];
         foreach ($rules as $table => [$where, $before]) {
             if ($before <= 0) continue;

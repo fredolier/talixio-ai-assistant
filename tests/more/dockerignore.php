@@ -51,6 +51,15 @@ $dev = ['.claude/settings.json', '.claude/settings.local.json', '.claude/worktre
 $in = array_values(array_filter($dev, fn($p) => !$excluded($p, $di)));
 check('dockerignore: a developer checkout\'s .claude/ (agents\' worktrees), .ev-*/, .logs-*/ and .env files stay out of the image', $in === [], implode(', ', $in));
 
+// 1.91.1: the design files (mockups, screenshots, about 15 MB) stay out of the image; the app reads only docs/faq
+$design = ['docs/design/pilotage.md', 'docs/design/redesign/maquettes/socle/tokens.css', 'docs/design/screens-1.69.0/a.png'];
+$in = array_values(array_filter($design, fn($p) => !$excluded($p, $di)));
+check('dockerignore: docs/design stays out of the image', $in === [], implode(', ', $in));
+check('dockerignore: the FAQ the app reads stays in', !$excluded('docs/faq/English/Privacy/Where my data goes.md', $di));
+$reads = [];
+foreach (glob("$root/src/*.php") as $f) foreach (file($f) as $n => $l) if (str_contains($l, 'docs/design') && !preg_match('~^\s*(\*|//|/\*)~', $l)) $reads[] = basename($f) . ':' . ($n + 1);
+check('dockerignore: no code reads docs/design', $reads === [], implode(', ', $reads));
+
 // nothing the image needs is left out: every tracked file of the app, the deploy scripts and the config
 exec('git -C ' . escapeshellarg($root) . ' ls-files 2>/dev/null', $tracked, $rc);
 $need = array_values(array_filter($rc === 0 ? $tracked : [], fn($p) => preg_match('~^(src|bin|web|deploy|config)/~', $p) || in_array($p, ['VERSION', 'Dockerfile', 'install.sh'], true)));

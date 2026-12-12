@@ -1359,8 +1359,10 @@ final class Web
         $f = $this->app->files()->get($id) ?? $this->fail(404, 'not found');
         $this->app->library()->seen($id);
         $text = $f['status'] === 'ready' || $f['status'] === 'failed' ? (string)$f['text'] : '';
-        if ($f['note'] || ($f['kind'] === 'text' && $f['size'] < 2_000_000)) $text = $this->app->pii()->asWritten((string)file_get_contents($f['path'])); // the source, for editing (real: a look-alike marker in it is shown as written)
-        return ['file' => $this->fileInfo($f), 'text' => mb_substr($text, 0, 200000), 'truncated' => mb_strlen($text) > 200000,
+        $source = $f['note'] || ($f['kind'] === 'text' && $f['size'] < 2_000_000);
+        if ($source) $text = $this->app->pii()->asWritten((string)file_get_contents($f['path'])); // the source, for editing (real: a look-alike marker in it is shown as written)
+        $cut = $source ? PHP_INT_MAX : 200000; // 1.90.0: the source comes whole (under 2 MB), or saving the editor would lose its end
+        return ['file' => $this->fileInfo($f), 'text' => mb_substr($text, 0, $cut), 'truncated' => mb_strlen($text) > $cut,
             'pages' => in_array($f['kind'], ['pdf', 'office'], true) ? ($this->app->files()->pdfPageCount($id) ?: null) : null,
             'pii' => $this->app->pii()->fileMarks($f)]; // pseudonymisation: the values masked in it, for the highlights
     }
