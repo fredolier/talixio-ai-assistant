@@ -877,6 +877,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - may the curator approve low-risk assets alone?
   - an explicit "new version of…" link, or the automatic supersede?
 - The monitoring routine waiting for a connector (audit 9.1).
+- Collabora's WOPI address when `TALIXIO_PUBLIC_URL` is empty: today it is taken from the request's Host header (the
+  stack's `aliasgroup1` limits it to the domain). Refuse to open a document until the public address is set, except in
+  the fleet where the domain is known? That would change single-server and local setups (review of PR 72).
 
 ## To check on a real setup
 What the tests could not prove (the CHANGELOG's *Not tried* lines):
@@ -896,9 +899,81 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   - mistral4-119b and gpt-oss-120b on AKI.IO, and a real outage there (1.47.1, 1.63.x, 1.64.0);
   - the board's deduced rules and level descriptions (1.46.0, 1.52.0).
 - **Behind nginx or Apache:** the body size limit for large uploads (1.47.0).
+- **Collabora before `--with-collabora` is offered in production** (review of PR 72, nothing tried yet):
+  - pin `collabora/code` to a version and its digest, as FrankenPHP is, and say how to check it in the FAQ;
+  - `cap_drop: [ALL]` plus only the capabilities CODE's documentation names for its jails (to read there, not
+    guessed), then try a document on a real stack;
+  - whether it needs the `ollama` network, where it can reach Ollama without authentication;
+  - GetFile reads the whole file into memory (up to 200 MB, with `memory_limit` at 512 MB): send it in chunks;
+  - WOPI proofs (`X-WOPI-Proof`) are not checked (the tokens carry 256 bits); the image test leaves Collabora out.
 
 ## Library
 
+- Planned (2026-12-12): **a real file explorer**, 111 points in 4 steps: (1) explorer and full screen for the current
+  editors (tabs, preview pane, context menu, Ctrl P, New dialog, assistant beside the file, favourites); (2) PDF.js
+  with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
+  (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
+  `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.99.1): review of the explorer (functional, interface, code): Collabora read-only tokens and erased files,
+  erasing a file cleans favourites, recents and presence, note saves checked under a lock, PDF annotations saved with
+  the version they were read at, FAQ copies in /Documents, merge and reader fixes. Set aside: the Collabora lock is
+  read then written without a transaction (two windows taking it at the same instant); the WOPI address falls back on
+  the request's Host header when `TALIXIO_PUBLIC_URL` is empty (to warn in Settings); the journal of outside requests
+  when the level blocks Collabora's discovery; no automated test of two note saves at the same instant.
+- Done (1.99.0): explorer, eighth and last delivery (8 points, 111 of 111 done): co-editing for one person on several
+  windows and devices. The reader says where else a file is open and when it changed elsewhere (another window, the
+  assistant, Collabora, a share); a save made meanwhile is refused by the server and merged in the browser (three-way,
+  by lines), the person choosing where both changed the same lines; in Collabora each window carries its device's name.
+  Set aside for a decision: **co-editing by several people** needs user accounts (Talixio has one person per instance,
+  one password); **live co-editing of Markdown** (a CRDT such as Yjs, a websocket) rather than merge on save; a merge
+  by words inside a line rather than by whole lines.
+- Done (1.98.0): explorer, seventh delivery (8 points, 103 of 111 done): the assistant beside a file proposes a change
+  to it (« Change »), shown change by change to accept or refuse, applied to the editor and saved as usual. Left for
+  later: Word, Excel and PowerPoint files (Collabora's document is not reachable from the page); a PDF; a document over
+  100 000 characters (the model gives the whole document back: a longer one would need a patch format); the changes
+  shown inside the editor itself rather than in the panel; a proposal kept after the page is closed.
+- Done (1.97.0): explorer, sixth delivery (12 points, 95 of 111 done): new Word, Excel or PowerPoint from « New »;
+  security fix (the level of the file's folder counts when it goes to a Collabora elsewhere); WOPI locks as the spec
+  asks (no unlocked save over content, 30-minute expiry); masking, trash and token tests; the stack option renamed
+  `--with-collabora`; install guide (FAQ *Editing documents with Collabora*). Left for later: still not tried against
+  a real Collabora (the stack, a single server, `--behind-proxy`); the blanks are English-locale files (Collabora uses
+  the reader's language for its menus, not for the document's defaults); the status flag and the frame's CSP are read
+  at page load. Next: step 4 (the assistant editing the open document with a diff to accept; co-editing), not
+  scheduled.
+- Done (1.96.0): explorer, fifth delivery (21 points, 83 of 111 done): Collabora Online, optional (`install-stack.sh
+  --with-office`, or its address in Settings → Documents), its discovery, WOPI (CheckFileInfo, GetFile, PutFile,
+  locks) with a short token per file, each save a new version read, indexed and masked again; Collabora elsewhere than
+  this server checked and journalled as an outside request; an Edit tab in the reader with full screen and a fallback
+  to the preview. Left for later: new Word, Excel or PowerPoint from « New » (3.6, 1.97.0); the stack's Collabora
+  fetches files at the assistants' public address (through Caddy on the host: `extra_hosts`), not tried behind another
+  proxy (`--behind-proxy`) nor on a real server yet; the editor shows « You » as the author (one user per instance);
+  no save-as (PutRelativeFile) nor rename from the editor; the frame's CSP is set at page load, so a newly set address
+  needs a reload; the version check compares the content, the conflict check Collabora's time to the second. Next
+  (1.97.0): new office files, security pass, install guide.
+- Done (1.95.0): explorer, fourth delivery (13 points, 62 of 111 done): « Pages » in the PDF reader (turn, remove,
+  reorder by buttons or drag and drop, add the pages of another PDF from the library or this computer), saved with
+  pdf-lib as a new version (`POST /api/files/{id}/pdf-save`), read, indexed and masked again; the annotations follow
+  their pages (turned with them) or are written into the pages. Left for later: pages added from another PDF bring
+  none of its annotations; resolved annotations are not written into the pages; no page duplication nor split into a
+  new file; an encrypted PDF is refused; fillable PDF forms were not tried with a save (pdf-lib copies the pages, not the form). Next
+  (1.96.0): Collabora (service, WOPI, tab).
+- Done (1.94.0): explorer, third delivery (16 points, 49 of 111 done): PDF.js reader (pages, zoom, find, thumbnails),
+  annotations (highlight, note, drawing) kept beside the file for each version, a comment thread per annotation and
+  the comments panel. Left for later: a highlight that spans two pages is kept on the first one; comments are all
+  signed « you » (one user per instance for now); no way to see an older version's annotations next to the new
+  version (the count only); the PDF's own annotations and forms are drawn but not editable; annotations are not yet
+  searchable nor read by the assistant.
+- Done (1.93.0): explorer, second delivery (19 points, 33 of 111 done): the file menu completed (edit, full screen,
+  new tab, versions, favourites, duplicate), favourites and recent files kept on the server, Ctrl/Cmd+P quick open with
+  name and content results and « create », the New file dialog (note, CSV, text, drafted by the assistant) opening in
+  full screen, the assistant beside an open file (Copy, Insert at the end). Left for later: the assistant editing the
+  file itself (step 4), streaming its answers in the side panel, a thread kept per file after a reload (it lives in the
+  page; the conversation keeps the exchange), Insert at the cursor rather than at the end, Insert into a CSV table.
+- Done (1.92.0): explorer, first delivery (14 of 111 points): tabs for open files (restored on reload, unsaved dot,
+  draft kept in memory only, second click to close a changed file), full screen for every file type (F / Esc, outline
+  of a Markdown file, status bar with type, words and level, Ctrl/Cmd+S), Full screen in the preview pane. Left for
+  1.93.0: context menu, Ctrl P, New dialog, assistant beside the file, favourites and recents. Set aside: making the
+  preview pane the default (it stays opt-in), a warning when the browser tab closes with unsaved drafts.
 - Done (1.90.0): **CSV files as a table** (`web/public/csv.js`), in the spirit of Smooth CSV: separator found, header
   row, row numbers, numbers on the right, cells edited in place, keyboard as in a spreadsheet, copy and paste with
   Excel or Sheets, sort, filter, rows and columns added or removed, undo and redo, the text one click away, only the

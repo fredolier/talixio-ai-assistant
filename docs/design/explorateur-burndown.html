@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Explorateur — burndown</title>
+<!-- Follow-up of docs/design/explorateur.md. Update DATA at each delivery: set `done` on the milestone just shipped. -->
+<style>
+@font-face{font-family:"Geist";src:url("../../web/public/vendor/geist-5.3.0/geist-latin-wght-normal.woff2") format("woff2");font-weight:100 900}
+:root{--bg:#fff;--fg:#09090b;--mut:#63636b;--grid:#ececee;--line:#d4d4d8;--plan:#85858d;--act:#0f766e;--card:#fafafa;--done:#137a47;--todo:#e4e4e7}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0b0d;--fg:#fafafa;--mut:#a1a1aa;--grid:#202024;--line:#3a3a40;--plan:#a1a1aa;--act:#2dd4bf;--card:#141417;--done:#4ade80;--todo:#2a2a2f}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Geist",system-ui,sans-serif;padding:32px}
+main{max-width:1040px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 24px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tile b{display:block;font-size:28px;font-weight:600;letter-spacing:-.02em}.tile span{color:var(--mut);font-size:13px}
+.chart{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.legend{display:flex;gap:20px;font-size:13px;color:var(--mut);margin:0 0 8px 4px}
+.legend i{display:inline-block;width:22px;height:0;border-top:2px solid var(--act);vertical-align:middle;margin-right:6px}
+.legend i.p{border-top:2px dashed var(--plan)}
+svg text{fill:var(--mut);font-size:12px}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;box-shadow:0 4px 12px rgb(0 0 0/.12);display:none;white-space:nowrap}
+table{width:100%;border-collapse:collapse;margin-top:24px;font-size:13px}
+th{text-align:left;color:var(--mut);font-weight:500;border-bottom:1px solid var(--line);padding:6px 8px}
+td{border-bottom:1px solid var(--grid);padding:8px}
+.bar{height:8px;border-radius:4px;background:var(--todo);overflow:hidden;width:180px}.bar>i{display:block;height:100%;background:var(--done);border-radius:4px}
+</style>
+</head>
+<body>
+<main>
+<h1>Explorateur de fichiers — burndown</h1>
+<p class="sub">Points restants après chaque livraison prévue. 1 point ≈ une demi-journée. Plan : <code>docs/design/explorateur.md</code>.</p>
+<div class="tiles" id="tiles"></div>
+<div class="chart">
+  <div class="legend"><span><i class="p"></i>Prévu</span><span><i></i>Réel</span></div>
+  <svg id="c" viewBox="0 0 1000 360" width="100%" role="img" aria-label="Burndown : points restants par livraison"></svg>
+  <div class="tip" id="tip"></div>
+</div>
+<table id="t"><tr><th>Étape</th><th>Avancement</th><th>Faits</th><th>Restants</th></tr></table>
+<table id="m"><tr><th>Jalon</th><th>Contenu</th><th>Points</th><th>Reste prévu</th><th>Reste réel</th><th>Date</th></tr></table>
+</main>
+<script>
+// ---- DATA: the only part to edit -------------------------------------------------------------------------------
+const STEPS=[{name:'1 · Explorateur et plein écran',pts:33},{name:'2 · PDF',pts:29},{name:'3 · Word / Excel (Collabora)',pts:33},{name:'4 · Assistant éditeur, co-édition',pts:16}];
+const MILESTONES=[ // done: points actually delivered at that milestone (null = not delivered yet)
+ {id:'départ',what:'Plan et maquette',pts:0,step:null,done:0,date:'2026-12-12'},
+ {id:'1.92.0',what:'Onglets, plein écran, aperçu',pts:14,step:0,done:14,date:'2026-12-12'},
+ {id:'1.93.0',what:'Menu, Ctrl P, Nouveau, assistant, favoris',pts:19,step:0,done:19,date:'2026-12-12'},
+ {id:'1.94.0',what:'PDF : lecture, annotations, commentaires',pts:16,step:1,done:16,date:'2026-12-12'},
+ {id:'1.95.0',what:'PDF : enregistrer, pages',pts:13,step:1,done:13,date:'2026-12-12'},
+ {id:'1.96.0',what:'Collabora : service, WOPI, onglet',pts:21,step:2,done:21,date:'2026-12-12'},
+ {id:'1.97.0',what:'Collabora : versions, création, sécurité',pts:12,step:2,done:12,date:'2026-12-12'},
+ {id:'1.98.0',what:'L\'assistant modifie le document',pts:8,step:3,done:8,date:'2026-12-12'},
+ {id:'1.99.0',what:'Co-édition',pts:8,step:3,done:8,date:'2026-12-12'}];
+// ----------------------------------------------------------------------------------------------------------------
+const total=STEPS.reduce((a,s)=>a+s.pts,0);
+let plan=total,act=total;const P=[],A=[];
+MILESTONES.forEach((m,i)=>{plan-=m.pts;P.push(plan);if(m.done!==null){act-=m.done;A.push(act)}});
+const doneSum=total-act, last=MILESTONES[A.length-1];
+const tiles=[[act,'points restants'],[doneSum,'points faits'],[Math.round(doneSum/total*100)+' %','avancement'],[MILESTONES[A.length]?MILESTONES[A.length].id:'—','prochaine livraison']];
+document.getElementById('tiles').innerHTML=tiles.map(([v,l])=>`<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('');
+const W=1000,H=360,L=48,R=24,T=16,B=40,n=MILESTONES.length;
+const x=i=>L+i*(W-L-R)/(n-1), y=v=>T+(1-v/total)*(H-T-B);
+let s='';
+for(let v=0;v<=total;v+=20){s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`}
+MILESTONES.forEach((m,i)=>{s+=`<text x="${x(i)}" y="${H-14}" text-anchor="middle">${m.id}</text>`});
+s+=`<polyline fill="none" stroke="var(--plan)" stroke-width="2" stroke-dasharray="6 5" points="${P.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
+s+=`<polyline fill="none" stroke="var(--act)" stroke-width="2" points="${A.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
+P.forEach((v,i)=>{s+=`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--card)" stroke="var(--plan)" stroke-width="2"/>`});
+A.forEach((v,i)=>{s+=`<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="var(--act)" stroke="var(--card)" stroke-width="2"/>`});
+const li=A.length-1;s+=`<text x="${x(li)+10}" y="${y(A[li])-8}" style="fill:var(--fg);font-weight:600">${A[li]} restants</text>`;
+s+=`<line x1="${x(li)}" x2="${x(li)}" y1="${T}" y2="${H-B}" stroke="var(--act)" stroke-opacity=".35"/><text x="${x(li)+6}" y="${H-B-6}" style="fill:var(--act)">aujourd'hui</text>`;
+MILESTONES.forEach((m,i)=>{s+=`<rect x="${x(i)-40}" y="${T}" width="80" height="${H-T-B}" fill="transparent" data-i="${i}"/>`});
+const svg=document.getElementById('c');svg.innerHTML=s;
+const tip=document.getElementById('tip');
+svg.querySelectorAll('rect[data-i]').forEach(r=>{r.addEventListener('mousemove',e=>{const i=+r.dataset.i,m=MILESTONES[i];
+ tip.innerHTML=`<b>${m.id}</b> — ${m.what}<br>Prévu : ${P[i]} restants`+(A[i]!==undefined?`<br>Réel : ${A[i]} restants`:'');
+ const b=svg.parentNode.getBoundingClientRect();tip.style.display='block';tip.style.left=(e.clientX-b.left+14)+'px';tip.style.top=(e.clientY-b.top+14)+'px'});
+ r.addEventListener('mouseleave',()=>tip.style.display='none')});
+const t=document.getElementById('t');
+STEPS.forEach((st,k)=>{const d=MILESTONES.filter(m=>m.step===k&&m.done!==null).reduce((a,m)=>a+m.done,0);
+ t.insertAdjacentHTML('beforeend',`<tr><td>${st.name}</td><td><div class="bar"><i style="width:${d/st.pts*100}%"></i></div></td><td>${d}</td><td>${st.pts-d}</td></tr>`)});
+const mt=document.getElementById('m');
+MILESTONES.forEach((m,i)=>mt.insertAdjacentHTML('beforeend',`<tr><td>${m.id}</td><td>${m.what}</td><td>${m.pts||'—'}</td><td>${P[i]}</td><td>${A[i]??'—'}</td><td>${m.date||'—'}</td></tr>`));
+</script>
+</body>
+</html>

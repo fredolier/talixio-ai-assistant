@@ -154,6 +154,8 @@ final class Settings
             'documents' => ['Documents', 'How new documents are filed and read.', [
                 ['TALIXIO_AUTO_FILE', 'Filing new documents (Inbox)', 'select', 'The folder is guessed from your documents already filed (free), the fast model helps when unsure or to give a clear name.', ['suggest' => 'suggest, I confirm', 'auto' => 'file the obvious ones myself', 'off' => 'off']],
                 ['TALIXIO_VISION_INDEX', 'Read images and scanned PDFs', 'select', 'Library: the fast model describes photos and transcribes scans so they can be searched (small cost per image or page).', ['1' => 'on', '0' => 'off']],
+                ['TALIXIO_COLLABORA_URL', 'Collabora Online address', 'url', 'Word, Excel and PowerPoint files are then edited in the app (see the FAQ). Empty = a read-only preview. Collabora reads each file you open: use one on this server (Docker: install-stack.sh --with-collabora), or one you trust.'],
+                ['TALIXIO_COLLABORA_INTERNAL_URL', 'Collabora address seen from this server', 'url', 'Only when this server reaches Collabora at another address than your browser does. Empty = the address above.'],
             ]],
             // Chosen from the table in Model and budget (Voice, Embeddings): kept as settings so the file and the table's own
             // strips can read and write them, and as the fallback while no model is chosen there. The card is never shown.
@@ -223,7 +225,7 @@ final class Settings
         'TALIXIO_HISTORY_MESSAGES', 'TALIXIO_HISTORY_TOKENS',
         'TALIXIO_SOVEREIGN_URL', 'TALIXIO_MODEL_FAST', 'TALIXIO_MODEL', 'TALIXIO_MODEL_DEEP', 'TALIXIO_DEEP_THINKING_TOKENS', 'TALIXIO_DEEP_REASONING_EFFORT', 'TALIXIO_ESCALATE', 'TALIXIO_TOOLS',
         'TALIXIO_MAX_PARALLEL_JOBS', 'TALIXIO_JOB_MAX_MINUTES', 'TALIXIO_TOOL_LOG_DAYS', 'TALIXIO_AGENT_MESSAGES_DAYS', 'TALIXIO_FED_QUESTIONS_DAYS', 'TALIXIO_FED_INBOX_DAYS', 'TALIXIO_MIND_DAYS', 'TALIXIO_USAGE_DETAIL_DAYS', 'TALIXIO_JOB_MAX_USD_LIMIT', 'TALIXIO_JOB_EFFORT', 'TALIXIO_PRICES', 'ANTHROPIC_WORKSPACE_ID', 'OPENAI_PROJECT_ID',
-        'TALIXIO_NTFY_TOKEN', 'TALIXIO_VAPID_SUBJECT', 'TALIXIO_HEARTBEAT_MINUTES',
+        'TALIXIO_NTFY_TOKEN', 'TALIXIO_VAPID_SUBJECT', 'TALIXIO_HEARTBEAT_MINUTES', 'TALIXIO_COLLABORA_INTERNAL_URL',
         'TALIXIO_SMTP_SECURITY', 'TALIXIO_IMAP_PORT', 'TALIXIO_IMAP_USER', 'TALIXIO_IMAP_PASSWORD', 'TALIXIO_EMAIL_REQUIRE_AUTH', 'TALIXIO_EMAIL_AUTHSERV_ID',
         'TALIXIO_MAILBOX_IMAP_PORT', 'TALIXIO_MAILBOX_SMTP_HOST', 'TALIXIO_MAILBOX_SMTP_PORT',
         'TALIXIO_SPOTIFY_DEVICE',

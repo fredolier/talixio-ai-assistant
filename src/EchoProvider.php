@@ -10,6 +10,11 @@ final class EchoProvider implements Provider
         $last = Content::text(end($messages)['content'] ?? '');
         if (str_contains($last, 'Reply with exactly: pong') || $last === 'ping') return 'pong';
         if (str_contains($last, 'HEARTBEAT_OK')) return 'HEARTBEAT_OK';
+        // 1.98.0, a document to change (DocEdit): « replace A with B » done, any other request added as a last line; so a test sees a diff
+        if (str_starts_with($system, DocEdit::SYSTEM) && preg_match('/^Change to make: (.*?)\n\n<document[^>]*>\n(.*)\n<\/document>$/s', $last, $m)) {
+            if (preg_match('/^replace (.+) with (.*)$/i', trim($m[1]), $r)) return str_replace($r[1], $r[2], $m[2]);
+            return rtrim($m[2], "\n") . "\n" . trim($m[1]);
+        }
         $reply = "Echo mode (no AI model configured yet): \"$last\"\n\nSet TALIXIO_PROVIDER and an API key in /etc/talixio/talixio.env, then restart.";
         // TALIXIO_ECHO_DELAY_MS: a pause between words, so a test can see a stream arrive word by word (1.72.6)
         $pause = max(0, min(10_000, (int)getenv('TALIXIO_ECHO_DELAY_MS')));

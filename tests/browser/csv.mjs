@@ -138,6 +138,11 @@ export default async ({ page, base, check }) => {
   await page.click(cell(2, 1)); await page.keyboard.type('trois'); await page.keyboard.press('Enter');
   await page.click('#viewer-save'); await idle(page);
   check('csv: a file quoted everywhere, with CRLF line ends, keeps both', await source(page, ids['quoted.csv']) === CRLF.replace('"deux"', '"trois"'), JSON.stringify(await source(page, ids['quoted.csv'])));
+  // 1.92.0: the edits left unsaved on ventes.csv stay in its tab; dropping them (✕ twice on the tab) gives the file back
+  await openCsv(page, ids['ventes.csv']);
+  check('csv: the edits left unsaved come back with the file\'s tab', (await grid(page)).rows.some(r => r.includes('Lens')));
+  const vx = `#viewer-tabs .ftab[data-id="${ids['ventes.csv']}"] .ftab-x`;
+  await page.click(vx); await page.click(vx); await idle(page);
   check('csv: a file opened and saved unchanged keeps its bytes', await (async () => {
     await openCsv(page, ids['ventes.csv']); await page.click('#viewer-save'); await idle(page);
     return (await source(page, ids['ventes.csv'])).includes('Nantes; centre');

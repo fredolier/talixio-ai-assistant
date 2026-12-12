@@ -22,13 +22,15 @@ final class Web
         if ($path === '/share' && $method === 'POST') { $this->shareInbox(); return; }
         if (preg_match('#^/cal/tasks-([0-9a-f]{40})\.ics$#', $path, $cm) && $method === 'GET') { $this->tasksIcs($cm[1]); return; } // calendar apps have no session
         if (preg_match('#^/s/([A-Za-z0-9_-]{20,64})(?:/(view|download|thumb|zip)(?:/(\d+))?)?/?$#', $path, $sm)) { $this->sharePage($sm[1], $sm[2] ?? '', (int)($sm[3] ?? 0), $method); return; } // links for people outside
+        if (str_starts_with($path, '/wopi/files/')) { $this->wopi($method, substr($path, strlen('/wopi/files'))); return; } // 1.96.0: Collabora calling back, its token instead of a session
         if ($path === '/sso' && $method === 'GET') { $this->ssoEnter((string)($_GET['t'] ?? '')); return; } // opened from the person's other assistant
         if ($path === '/' || !str_starts_with($path, '/api/')) {
             header('Cache-Control: no-cache');
             header('Content-Type: text/html; charset=utf-8');
             // previews of documents run in sandboxed srcdoc frames that inherit this policy: no inline scripts but the viewer's selection one (its hash), web pictures and styles allowed
             $connect = Links::origins() ? "; connect-src 'self' " . implode(' ', Links::origins()) : ''; // a space moved to another assistant goes there from this page
-            header("Content-Security-Policy: default-src 'self'$connect; script-src 'self' " . Preview::selectionHash() . "; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
+            $office = $this->app->collabora()->origin(); $office = $office !== '' ? " $office" : ''; // 1.96.0: Collabora's frame and the form that opens it
+            header("Content-Security-Policy: default-src 'self'$connect; script-src 'self' " . Preview::selectionHash() . "; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'self'$office; frame-src 'self'$office; frame-ancestors 'self'");
             header('X-Frame-Options: SAMEORIGIN'); // no other site can frame the app and trick a click (older browsers read this one)
             $html = (string)file_get_contents(dirname(__DIR__) . '/web/public/app.html');
             // data-session: whether this browser holds a session at all, so the page shows the sign-in without a refused request first (audit U14)
@@ -95,6 +97,10 @@ final class Web
             $this->json($out, isset($out['errors']) ? 422 : 200); // values that did not validate
         } catch (Conflict $e) {
             $this->json(['error' => $e->getMessage(), 'conflict' => true], 409);
+        } catch (NotFound $e) {
+            $this->json(['error' => $e->getMessage()], 404);
+        } catch (PrivacyBlocked $e) { // 1.96.0: an outside service the space's level or the Europe lock refuses (Collabora)
+            $this->json(['error' => $e->getMessage(), 'blocked' => true], 403);
         } catch (\InvalidArgumentException $e) {
             $this->json(['error' => $e->getMessage()], 400);
         } catch (\Throwable $e) {
@@ -584,18 +590,40 @@ final class Web
             $path === '/api/library/folder/move' && $m === 'POST' => ['folder' => $this->app->library()->moveFolder((string)($b['from'] ?? ''), (string)($b['to'] ?? ''))],
             $path === '/api/library/folder/delete' && $m === 'POST' => ['deleted_files' => $this->app->library()->deleteFolder((string)($b['path'] ?? ''), !empty($b['recursive']))],
             $path === '/api/library/recent' && $m === 'GET' => Privacy::forPerson(fn() => ['items' => $this->app->library()->recent((int)($_GET['hours'] ?? 24))]) + $this->app->library()->changeSettings(),
+            $path === '/api/library/favs' && $m === 'GET' => Privacy::forPerson(fn() => $this->app->library()->favourites()),
+            $path === '/api/library/favs' && $m === 'POST' => Privacy::forPerson(fn() => $this->app->library()->favourites($b)),
+            $path === '/api/library/recents' && $m === 'GET' => Privacy::forPerson(fn() => $this->app->library()->recents()),
+            $path === '/api/library/opened' && $m === 'POST' => (function () use ($b) {
+                if ((int)($b['id'] ?? 0) <= 0) $this->fail(400, 'no file');
+                $this->app->library()->opened((int)$b['id']); return ['ok' => true];
+            })(),
             $path === '/api/library/recent/settings' && $m === 'POST' => $this->app->library()->changeSettings($b),
             $path === '/api/library/recent/seen' && $m === 'POST' => (function () use ($b) { $this->app->library()->seen(isset($b['id']) ? (int)$b['id'] : null); return ['ok' => true]; })(),
             $path === '/api/library/trash' => ['items' => $this->app->library()->trash(), 'days' => Library::TRASH_DAYS],
             $path === '/api/library/trash/restore' && $m === 'POST' => $this->app->library()->restore(isset($b['id']) ? (int)$b['id'] : null, (string)($b['folder'] ?? ''), (int)($b['at'] ?? 0)),
             $path === '/api/library/trash/empty' && $m === 'POST' => ['deleted' => $this->app->library()->purgeTrash(null)],
-            $path === '/api/library/note' && $m === 'POST' => ['file' => $this->fileInfo($this->app->library()->saveNote((string)($b['folder'] ?? Library::NOTES),
-                (string)($b['name'] ?? ''), (string)($b['content'] ?? ''), isset($b['id']) ? (int)$b['id'] : null))],
+            $path === '/api/library/note' && $m === 'POST' => (function () use ($b) {
+                $f = $this->app->library()->saveNote((string)($b['folder'] ?? Library::NOTES), (string)($b['name'] ?? ''), (string)($b['content'] ?? ''),
+                    isset($b['id']) ? (int)$b['id'] : null, isset($b['rev']) ? (string)$b['rev'] : null);
+                return ['file' => $this->fileInfo($f), 'rev' => Library::rev($f)]; // 1.99.0: the content saved, for the next save
+            })(),
+            // 1.99.0 (task 4.2): who else has the file open (other windows, other devices) and whether it changed since
+            (bool)preg_match('#^/api/files/(\d+)/presence$#', $path, $mm) && $m === 'POST' => $this->app->presence()->beat((int)$mm[1], (string)($b['tab'] ?? ''), (string)($b['device'] ?? ''), !empty($b['editing']), !empty($b['gone'])),
             (bool)preg_match('#^/api/files/(\d+)/text$#', $path, $mm) => $this->fileText((int)$mm[1]),
             (bool)preg_match('#^/api/files/(\d+)/preview$#', $path, $mm) => $this->filePreview((int)$mm[1]),
-            (bool)preg_match('#^/api/files/(\d+)/(move|rename|delete|reindex)$#', $path, $mm) && $m === 'POST' => $this->fileAction((int)$mm[1], $mm[2], $b),
+            (bool)preg_match('#^/api/files/(\d+)/(move|rename|delete|reindex|copy)$#', $path, $mm) && $m === 'POST' => $this->fileAction((int)$mm[1], $mm[2], $b),
             (bool)preg_match('#^/api/files/(\d+)/versions$#', $path, $mm) => ['versions' => $this->app->files()->versions((int)($this->app->files()->get((int)$mm[1]) ?? $this->fail(404, 'not found'))['id'])],
             (bool)preg_match('#^/api/files/(\d+)/versions/(\d+)/restore$#', $path, $mm) && $m === 'POST' => ['file' => $this->fileInfo($this->app->files()->restoreVersion((int)$mm[1], (int)$mm[2]))],
+            (bool)preg_match('#^/api/files/(\d+)/pdf-save$#', $path, $mm) && $m === 'POST' => $this->pdfSave((int)$mm[1]),
+            // 1.98.0: the assistant's change to the open document, given back whole (DocEdit); nothing is written
+            (bool)preg_match('#^/api/files/(\d+)/propose$#', $path, $mm) && $m === 'POST' => $this->app->docEdit()->propose((int)$mm[1], (string)($b['instruction'] ?? ''), (string)($b['content'] ?? ''), (int)($b['space'] ?? 0)),
+            $path === '/api/files/office-new' && $m === 'POST' => ['file' => $this->fileInfo($this->app->collabora()->create((string)($b['folder'] ?? ''), (string)($b['name'] ?? ''), (string)($b['kind'] ?? '')))], // 1.97.0
+            (bool)preg_match('#^/api/files/(\d+)/office$#', $path, $mm) && $m === 'POST' => $this->app->collabora()->open((int)$mm[1], $this->wopiBase(), I18n::lang($this->app), (string)($b['device'] ?? '')),
+            (bool)preg_match('#^/api/files/(\d+)/annotations$#', $path, $mm) => $m === 'POST' ? $this->app->annotations()->add((int)$mm[1], $b) : $this->app->annotations()->list((int)$mm[1]),
+            (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->update((int)$mm[1], (int)$mm[2], $b),
+            (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)/delete$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->delete((int)$mm[1], (int)$mm[2]),
+            (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)/comments$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->comment((int)$mm[1], (int)$mm[2], $b),
+            (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)/comments/(\d+)/delete$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->uncomment((int)$mm[1], (int)$mm[2], (int)$mm[3]),
             (bool)preg_match('#^/api/files/(\d+)/as-script$#', $path, $mm) && $m === 'POST' => $this->fileAsScript((int)$mm[1]),
             (bool)preg_match('#^/api/files/(\d+)/contribute$#', $path, $mm) && $m === 'POST' => $this->fileContribute((int)$mm[1], $b),
             (bool)preg_match('#^/api/files/(\d+)/file-it$#', $path, $mm) && $m === 'POST' => ['file' => $this->fileInfo((new Filing($this->app))->apply((int)$mm[1],
@@ -869,7 +897,7 @@ final class Web
                 'signal' => $this->app->signal()->enabled(), 'ntfy' => $c->ntfyUrl !== ''],
             'heartbeat_minutes' => $c->heartbeatMinutes, 'paused' => Transfer::paused($this->app->store),
             'model_problem' => $c->modelProblem(), 'claude_code' => ClaudeLogin::installed($c), 'assistants' => $this->app->links()->list(), 'assistant' => $this->app->links()->current(),
-            'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet()];
+            'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet(), 'office' => $c->collaboraUrl !== ''];
     }
 
     private function channels(): array
@@ -1349,9 +1377,66 @@ final class Web
         $this->fail(404, 'not found');
     }
 
+    /**
+     * 1.95.0: POST /api/files/<id>/pdf-save (multipart: file, map, burn), the PDF reader's Pages saved. The PDF rebuilt
+     * in the browser (pdf-lib) becomes the file's new content, the earlier one kept as a version; it is read, indexed
+     * and masked again like any new content (Files::replace). map: one entry per page of the PDF sent, {page, rotate}
+     * for a page of the file as it was (turned 0, 90, 180 or 270 degrees more) or null for a page from another PDF; the
+     * annotations follow their pages, unless burn says they were drawn into the pages.
+     */
+    private function pdfSave(int $id): array
+    {
+        $f = $this->app->files()->get($id) ?? throw new NotFound('not found');
+        if ($f['kind'] !== 'pdf') throw new \InvalidArgumentException('Only a PDF file can be saved from the PDF reader.');
+        Library::guard((string)$f['folder']);
+        $u = $_FILES['file'] ?? null;
+        if (!$u || ($u['error'] ?? 1) !== UPLOAD_ERR_OK) $this->fail(400, ($u['error'] ?? -1) === UPLOAD_ERR_INI_SIZE ? 'File too large.' : 'Upload failed.');
+        $fh = fopen((string)$u['tmp_name'], 'rb'); $head = $fh ? (string)fread($fh, 1024) : ''; if ($fh) fclose($fh);
+        if (!str_contains($head, '%PDF-')) throw new \InvalidArgumentException('This is not a PDF.');
+        $pages = Files::pdfPages((string)$u['tmp_name']);
+        if ($pages < 1) throw new \InvalidArgumentException('This PDF cannot be read.');
+        $was = $this->app->files()->pdfPageCount($id);
+        $map = json_decode((string)($_POST['map'] ?? ''), true);
+        if (!is_array($map) || !array_is_list($map) || count($map) !== $pages) throw new \InvalidArgumentException('The pages do not match the PDF sent.');
+        foreach ($map as $e) {
+            if ($e === null) continue;
+            if (!is_array($e) || !is_int($e['page'] ?? null) || $e['page'] < 1 || $e['page'] > $was || !in_array($e['rotate'] ?? 0, [0, 90, 180, 270], true))
+                throw new \InvalidArgumentException('The pages do not match the PDF sent.');
+        }
+        $ann = $this->app->annotations();
+        $from = $ann->hash($f);
+        // 1.99.1: the pages were organised from the content the reader opened; changed since, the map no longer fits it
+        $seen = (string)($_POST['from'] ?? '');
+        if ($seen !== '' && !hash_equals($from, $seen)) throw new Conflict('This PDF was changed elsewhere since you opened it: open it again, then redo your changes.');
+        $tmp = $this->app->cfg->filesDir() . '/.pdf-save-' . bin2hex(random_bytes(6)) . '.pdf';
+        if (!move_uploaded_file((string)$u['tmp_name'], $tmp) && !rename((string)$u['tmp_name'], $tmp)) throw new \RuntimeException('could not store the file');
+        $new = $this->app->files()->replace($id, $tmp, 'application/pdf', false, 'upload');
+        if (is_file($tmp)) @unlink($tmp);
+        $same = $ann->hash($new) === $from;
+        $carried = $same || !empty($_POST['burn']) ? 0 : $ann->carry($id, $from, $map);
+        return ['file' => $this->fileInfo($new), 'pages' => $pages, 'carried' => $carried, 'unchanged' => $same];
+    }
+
     private function fileInfo(array $f): array
     {
         return array_intersect_key($f, array_flip(['id', 'name', 'mime', 'kind', 'size', 'duration', 'folder', 'status', 'note', 'created', 'changed', 'changed_by']));
+    }
+
+    /** 1.96.0: Collabora's calls (WOPI): /wopi/files/<id>[/contents]. */
+    private function wopi(string $method, string $sub): void
+    {
+        [$code, $headers, $body] = $this->app->collabora()->wopi($method, $sub);
+        http_response_code($code);
+        header('Cache-Control: no-store');
+        foreach ($headers as $h) header($h);
+        echo $body;
+    }
+
+    /** This server's address as Collabora reaches it: the public address when set, else the one the app is opened with. */
+    private function wopiBase(): string
+    {
+        if ($this->app->cfg->publicUrl !== '') return $this->app->cfg->publicUrl;
+        return (Auth::https() ? 'https' : 'http') . '://' . (Auth::host() ?: 'localhost') . Config::basePath();
     }
 
     private function fileText(int $id): array
@@ -1364,7 +1449,9 @@ final class Web
         $cut = $source ? PHP_INT_MAX : 200000; // 1.90.0: the source comes whole (under 2 MB), or saving the editor would lose its end
         return ['file' => $this->fileInfo($f), 'text' => mb_substr($text, 0, $cut), 'truncated' => mb_strlen($text) > $cut,
             'pages' => in_array($f['kind'], ['pdf', 'office'], true) ? ($this->app->files()->pdfPageCount($id) ?: null) : null,
-            'pii' => $this->app->pii()->fileMarks($f)]; // pseudonymisation: the values masked in it, for the highlights
+            'pii' => $this->app->pii()->fileMarks($f), // pseudonymisation: the values masked in it, for the highlights
+            'office' => $f['kind'] === 'office' && $this->app->collabora()->handles($f) !== '', // 1.96.0: Collabora opens it
+            'rev' => $source ? Library::rev($f) : '']; // 1.99.0: what is edited, for the save to tell whether it changed meanwhile
     }
 
     /** Pseudonymisation: the masked values (Privacy page), their policy, values masked by hand, the switch. */
@@ -1483,6 +1570,18 @@ final class Web
             'move' => ['file' => $this->fileInfo($lib->moveFile($id, (string)($b['folder'] ?? ''), isset($b['replace']) ? (bool)$b['replace'] : null))],
             'rename' => ['file' => $this->fileInfo($lib->renameFile($id, (string)($b['name'] ?? ''), isset($b['replace']) ? (bool)$b['replace'] : null))],
             'delete' => (function () use ($lib, $id) { $lib->deleteFile($id); return ['ok' => true]; })(),
+            // 1.93.0: a copy beside it, under a free name ("Notes (2).md"); it is read and indexed as a new file
+            'copy' => (function () use ($id) {
+                $f = $this->app->files()->get($id);
+                if (!$f || !is_file($f['path'])) $this->fail(404, 'not found');
+                $tmp = tempnam($this->app->cfg->dataDir, 'cp');
+                if ($tmp === false || !copy($f['path'], $tmp)) $this->fail(500, 'could not copy the file');
+                // 1.99.1: a page of the FAQ (read only) is copied into /Documents; the copy never stays behind on a refusal
+                $to = Library::readonly((string)$f['folder']) ? '/Documents' : (string)$f['folder'];
+                try { $new = $this->app->files()->save($tmp, (string)$f['name'], (string)$f['mime'], $to); }
+                finally { if (is_file($tmp)) @unlink($tmp); }
+                return ['file' => $this->fileInfo($this->app->files()->get($new) ?? $this->fail(404, 'not found'))];
+            })(),
             'reindex' => (function () use ($id) {
                 $this->app->store->q("UPDATE files SET status = 'pending', text = NULL WHERE id = ? AND status != 'processing'", [$id]);
                 return ['file' => $this->fileInfo($this->app->files()->get($id) ?? $this->fail(404, 'not found'))];

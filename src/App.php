@@ -234,6 +234,10 @@ final class App
     public function files(): Files { return new Files($this); }
     public function recordings(): Recordings { return new Recordings($this); }
     public function library(): Library { return new Library($this); }
+    public function annotations(): Annotations { return new Annotations($this); }
+    public function collabora(): Collabora { return new Collabora($this); }
+    public function docEdit(): DocEdit { return new DocEdit($this); }
+    public function presence(): Presence { return new Presence($this); }
     public function documents(): Documents { return new Documents($this); }
     public function legifrance(): Legifrance { return new Legifrance($this); }
     public function eurlex(): Eurlex { return new Eurlex($this); }

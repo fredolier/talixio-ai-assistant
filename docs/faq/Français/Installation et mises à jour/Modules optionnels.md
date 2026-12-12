@@ -15,3 +15,6 @@ Chacun s'ajoute en relançant `sudo ./install.sh` avec l'option (rien n'est perd
 
 Sous Docker (plusieurs personnes), l'image contient déjà tout cela ; le modèle whisper est partagé
 par tous les assistants.
+
+Pour modifier les fichiers Word, Excel et PowerPoint dans l'application, voir *Administration / Modifier des documents
+avec Collabora* (Collabora Online est un service à part, pas une option d'install.sh).

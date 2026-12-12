@@ -3,6 +3,198 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.99.1 (2026-12-12)
+
+Fixes from the functional, interface and code review of the file explorer.
+
+- **Collabora:** a read-only window can no longer see or release the document's lock; a document erased from the trash
+  takes its Collabora links and lock with it, and a link no longer opens another file that got the same number later.
+  A failed save from Collabora answers an error rather than leaving a temporary file behind.
+- **Erasing a file** from the trash also takes it out of favourites, recent files and « also open on ».
+- **Notes:** two saves of the same note at the same moment are checked one after the other, so the second one cannot
+  overwrite the first unseen.
+- **PDF:** annotations saved from a window opened before another window saved its own are refused, with a message to
+  open the PDF again, rather than replacing them.
+- **Copy of a FAQ page:** it lands in /Documents (the FAQ folder is read only).
+- **Reader:** a merge keeps Windows line endings and what was typed while the other version was loading; text typed
+  during a save stays marked unsaved; reopening the open file keeps its draft; Esc in the merge window no longer closes
+  the file; a slow file no longer replaces the one opened after it; restoring a version drops the draft first; in dark
+  mode, a file being loaded no longer flashes white; the assistant beside a file keeps a half-typed question only for
+  that file; closing a Collabora document removes its frame.
+- Tests: `tests/more/collabora.php`, `tests/more/pdf_save.php`, `tests/more/coedit.php`, `tests/browser/coedit199.mjs`.
+
+## 1.99.0 (2026-12-12)
+
+The file explorer, eighth and last delivery: the same file open in several windows and devices.
+
+- **Who else has the file open.** Under the file's name, the reader says where else it is open (« Also open on Firefox
+  on Linux ») and whether it is being changed there. Each window says so every 20 seconds and when it closes the file
+  (`POST /api/files/<id>/presence`, `src/Presence.php`); a window not heard from for a minute is gone.
+- **Changed elsewhere.** The reader also says when the file changed since it was opened: saved from another window,
+  changed by the assistant, in Collabora or through a share. Without unsaved changes, **Reload** shows the new version.
+- **No save over another one.** A note, a text or a table is saved with the version it was opened at; when the file is
+  no longer that version, the server refuses the save (409) and the browser merges both versions, line by line, from
+  the text the edit started from (`docdiff.js`, `merge3`). Changes in different places are all kept and put in the
+  editor, to check and save; where both changed the same lines, the person chooses which version wins there.
+- **Collabora:** each window opens the document under its device's name (« You (Firefox on Linux) ») with an id of its
+  own, so windows editing the same document together are told apart.
+- FAQ (Library, « The same file in several windows or devices », and the Collabora section), in English and French.
+- Tests: `tests/more/coedit.php` (versions and the refused save, presence, a window gone or silent, names cleaned),
+  `tests/more/collabora.php` (the device's name) and `tests/browser/coedit199.mjs` (two windows: presence, Reload, a
+  merge without a question, a choice where both changed the same line, Markdown in the visual editor).
+
+## 1.98.0 (2026-12-12)
+
+The file explorer, seventh delivery: the assistant changes the open document, change by change.
+
+- **« Change » in the assistant beside a file.** In a note, a text or a table you can edit, write what to change and
+  press **Change** (or Ctrl+Enter): the assistant reads the file as it is in the editor (unsaved changes included) and
+  gives it back changed. Its changes are listed one by one, with their line, the removed and added lines and the words
+  that differ marked; each is accepted or refused, then applied (**Accept all**, **Refuse all** too). The accepted
+  changes go into the editor and are saved as usual, the previous version kept. A proposal made on a text you changed
+  since is not applied.
+- The model call (`POST /api/files/<id>/propose`, `src/DocEdit.php`) writes nothing: it uses the space's model, the
+  budget and the masking like any other, without tools, and is not kept in the conversation; its usage is counted as
+  « document ». The level of the file's folder counts, as for an attachment.
+- The difference is computed in the browser (`web/public/docdiff.js`, loaded the first time). The Markdown editor, the
+  table and the plain-text editor take a whole new text (`replace`), kept as given.
+- FAQ (Library, « Let the assistant change the file »), in English and French.
+- Tests: `tests/more/docedit.php` (the call, masking, the folder's level, the usage, what is refused, the route) and
+  `tests/browser/docedit198.mjs` (two changes, one accepted; a stale proposal; a table; a plain text; a refusal shown).
+
+## 1.97.0 (2026-12-12)
+
+The file explorer, sixth delivery: new Word, Excel and PowerPoint files, and a security pass on the editor's access.
+
+- **New Word, Excel or PowerPoint** in the « New » dialog when Collabora Online is set up: a blank file (from
+  `src/templates/office/`, written by LibreOffice with no author nor date) is made in the folder, under a free name,
+  and opens in the editor in full screen. Route `POST /api/files/office-new`; the status says whether Collabora is set
+  up (`office`).
+- **Security fix: the level of the file's folder now counts.** In 1.96.0, a file of a confidential or secret space's
+  folder, opened from General, could be sent to a Collabora elsewhere than this server: only the level of the space it
+  was opened from was checked. Opening it and reading it (GetFile) now take the stricter of the two, as transcription
+  does.
+- **Locks, as WOPI asks**: a save without the editor's lock over a file that has content is refused (409); a lock left
+  by an editor that stopped expires after 30 minutes.
+- Checked by tests: what the editor saves is masked again when it is read; a file put in the trash can no longer be
+  read nor saved with its token; a token is only read from `access_token`, never from a header.
+- **The Docker option is now `install-stack.sh --with-collabora`** (profile `collabora`, `WITH_COLLABORA`,
+  `TALIXIO_COLLABORA`), since `install.sh --with-office` already means LibreOffice; a `.env` written by 1.96.0 is
+  carried over.
+- **Install guide**: a new FAQ page, *Administration / Editing documents with Collabora* (Docker, a single server
+  with its Caddy or nginx, a Collabora elsewhere), in English and French.
+- Tests: `tests/more/collabora.php` (new files, locks, masking, the folder's level, the trash) and
+  `tests/browser/office196.mjs` (« New » then the editor).
+
+## 1.96.0 (2026-12-12)
+
+The file explorer, fifth delivery: Word, Excel and PowerPoint files are edited in the app with Collabora Online.
+
+- **Collabora Online**, optional: on a Docker server `install-stack.sh --with-office` adds the `collabora` service
+  (profile `office`, image `collabora/code`, about 2 GB of memory, no port of its own). Caddy serves it under
+  `https://<domain>/collabora` and gives the assistants a door to its discovery only (`http://talixio-caddy:9980`);
+  each assistant gets `TALIXIO_COLLABORA_URL` and `TALIXIO_COLLABORA_INTERNAL_URL`. Elsewhere, set its address in
+  Settings → Documents. The name `collabora` is reserved for assistants.
+- The app reads Collabora's **discovery** (which extensions it opens, kept an hour; addresses that are not http(s) or
+  odd extensions are left out) and opens a file through **WOPI**: `POST /api/files/{id}/office` gives the editor's
+  address and a token that the browser posts to it in a form (never in an address). Collabora then calls
+  `/wopi/files/{id}` with that token, without a session: CheckFileInfo, GetFile, PutFile and the locks (LOCK,
+  GET_LOCK, REFRESH_LOCK, UNLOCK; save-as is not offered).
+- **The token** is random, kept only as its hash, for one file, four hours, and to read only where the folder is read
+  only. A missing, wrong, expired token or one for another file is refused (401); a save under another lock is refused
+  (409), and so is one over a file changed since Collabora read it (409, code 1010).
+- **Each save is a new version**: the earlier content kept in the versions, the new one read, indexed and masked again
+  (through the same path as an upload). Saves are limited to 200 MB.
+- **Confidentiality**: Collabora reads the whole file. The file is sent where this server reaches Collabora: the
+  stack's own, on this server, is not an outside request; one elsewhere is checked like any outside request (purpose
+  « Document editor (Collabora) »: the space's level, the Europe lock) and written in the journal, at opening and at
+  each read. The page's Content-Security-Policy allows Collabora's address for the frame and the form only.
+- **In the reader**, an office file Collabora opens starts on an **Edit** tab (**Document** in a read-only folder):
+  the editor in a frame, Full screen, and the reader says how saving works once the document is on screen. If it
+  cannot open, the tab says why, with **Show the preview**. When Collabora is not set up or does not answer, the
+  reader is as before.
+- Tests: `tests/more/collabora.php` (the discovery, the WOPI calls, the token's refusals, the locks, a save as a
+  version found by search, a full round with a stand-in Collabora in `tests/fakes/collabora.php`, the level refusing a
+  Collabora elsewhere and the journal, the stack) and the browser suite `tests/browser/office196.mjs`.
+
+## 1.95.0 (2026-12-12)
+
+The file explorer, fourth delivery: the pages of a PDF are organised in the reader and saved as a new version.
+
+- **Pages** in the PDF reader's bar: a card per page, turned left or right, moved (buttons, or drag and drop), removed;
+  the pages of another PDF added at the end, from the library (a picker that finds PDFs by name) or from this computer.
+  Nothing changes until **Save as a new version**.
+- The PDF is rebuilt in the browser with **pdf-lib 1.17.1** (vendored in `web/public/vendor/pdf-lib-1.17.1`, rebuilt by
+  `web/vendor-src/pdf-lib/build.sh`; loaded only when a save starts) and sent to a new route,
+  `POST /api/files/{id}/pdf-save`. The server checks that it is a PDF it can read and that the map of its pages matches
+  it, then replaces the content: the earlier one is kept as a version, the new one is read, indexed and masked again.
+- **The annotations follow their pages**: copied to the new content, on their new page, turned with it; those of a
+  removed page stay on the earlier version (restoring it brings them back). Or, when asked, **written into the pages**
+  (highlights, drawings, notes; each thread becomes a note of the PDF) and no longer carried. Resolved annotations are
+  not written. A protected (encrypted) PDF is refused.
+- Read-only readers have no Pages. On a phone the cards go two by two, every target 40 px.
+- Tests: `tests/more/pdf_save.php` (the route, its refusals, the annotations carried and turned, the text read again and
+  masked, written annotations, the same content again) and the browser suite `tests/browser/pdf195.mjs`.
+
+## 1.94.0 (2026-12-12)
+
+The file explorer, third delivery: PDF files open in a real reader, with annotations and comments.
+
+- **A PDF reader** in the file's tab and in full screen (PDF.js 6.5.438, vendored in `web/public/vendor/pdfjs-6.5.438`
+  and rebuilt by `web/vendor-src/pdfjs/build.sh`; loaded only when a PDF is opened): the pages drawn as they come into
+  view, sharp on high-density screens, zoom (fit to width by default), page number, thumbnails, find in the document
+  with the matching words marked and next / previous. A citation that names a page opens the reader there. If the
+  reader cannot start, the page images shown before stay.
+- **Annotations**: highlight a selection, a note pinned on the page, freehand drawing; five colours. They are kept
+  beside the file (tables `annotations` and `annotation_comments`), never written into the PDF, and tied to the
+  content of the version they were made on: a new version starts clean, and the list says how many stay on older
+  ones. Merging a file into another (same name) carries them; deleting it for good removes them.
+- **Comments**: a thread per annotation (comment, reply, delete a comment), resolve / reopen, and a panel listing the
+  annotations page by page with their first comment, resolved ones hidden unless asked.
+- Read-only for whoever's level only reads the file: writes go through the library's guard.
+- API: `GET|POST /api/files/{id}/annotations`, `POST /api/annotations/{id}` (colour, resolved, data, page),
+  `/api/annotations/{id}/delete`, `/api/annotations/{id}/comments`, `/api/annotations/{id}/comments/{cid}/delete`.
+  On these routes a missing file or annotation answers 404 (`NotFound`).
+- Tests: `tests/more/pdf_annotations.php`, `tests/browser/pdf.mjs`.
+
+## 1.93.0 (2026-12-12)
+
+The file explorer, second delivery: a fuller file menu, Ctrl+P, a New file dialog, the assistant beside an open file,
+favourites and recent files in the tree.
+
+- **A file's ⋯ menu** (and right click) adds *Edit*, *Full screen*, *Open in a new tab*, *Versions* (opens the file
+  with its versions unfolded, or says there is none), *Add to / Remove from the favourites* and *Duplicate* (a copy in
+  the same folder under a free name: `POST /api/files/{id}/copy`).
+- **Favourites and recent files** sit at the top of the tree and are now kept on the server (`/api/library/favs`,
+  `/api/library/recents`, `/api/library/opened`), so they follow you between devices. Folders pinned before on one
+  device are moved to the server once. Files can be favourites too; the tree lists the last five files opened (the
+  server keeps 20). A deleted file, or one your level does not show, drops out of both lists.
+- **Ctrl/Cmd+P** opens a file by its name: the recent files first, then, as you type, the files whose name matches
+  and those that contain the words (the quick, keyword search), and a last line that creates a file with the name
+  typed. The command palette learnt groups that come from the server as one types.
+- **New file** (＋ New, a folder's menu, the palette): a note, a CSV table, a text, or a note drafted by the assistant
+  from what you ask (asked in the conversation of the space you are in); the file opens in full screen, ready to write.
+- **The assistant beside a file** (the ✦ button of an open file): questions about the file as last saved, answered
+  under them, with *Copy* and *Insert at the end* (notes and texts; the file then has unsaved changes). The exchange
+  is a message of the space's conversation, the file attached.
+- On a phone, a file attached to a message in the chat is a 40 px target, like the other buttons.
+- Tests: `tests/more/explorer_lib.php` (favourites, recents, copy), `tests/browser/explorer193.mjs`.
+
+## 1.92.0 (2026-12-12)
+
+The file explorer, first delivery: tabs for open files and full screen for every file.
+
+- **Tabs:** each opened file gets a tab above the library list and above the open file, next to a Library tab. A
+  file being edited keeps its draft when you switch tabs (a dot marks it); the draft stays in this window's memory and
+  is never written to the browser's storage or sent before you save. Closing a changed file from its tab needs a
+  second click; the reader's ✕ and Esc keep a changed file's tab open. The list of tabs (ids and names only) comes
+  back after a reload.
+- **Full screen** for every file type: a button at the top right of an open file, or the F key (in the library, F
+  opens the selected file). Tabs stay on top, a Markdown file shows its outline on the left, a status bar gives the
+  type, the number of words and the confidentiality level; Ctrl/Cmd+S saves, Esc leaves full screen.
+- **Preview pane:** a Full screen button next to Open and Download.
+- Tests: `tests/browser/explorer.mjs`; `SUITES=smoke,explorer node tests/browser/run.mjs` runs only some suites.
+
 ## 1.91.1 (2026-12-12)
 
 Three small hardenings left from 1.89.1's review: a lighter image, a space's colour, the first names' zip.

@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Copies PDF.js (Apache-2.0) into web/public/vendor/pdfjs-<version>/: the library's PDF reader (see build.sh)",
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
+  }
+}
