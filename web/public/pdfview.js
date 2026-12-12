@@ -1,8 +1,11 @@
 /* Talixio — the PDF reader (1.94.0, docs/design/explorateur.md, tasks 2.1 to 2.3): a PDF drawn in the page by PDF.js
  * (web/public/vendor/pdfjs-<version>/, loaded the first time a PDF opens), with its annotations.
  * Loaded by app.js the first time a PDF opens. Nothing global but window.TalixioPdf.
- * - TalixioPdf.open(box, { base, url, id, page, readonly, api, post, toast, icon }) → Promise of { goto(n), destroy() }:
- *   base is the vendor folder, url the file, id the library's file id (its annotations: api/files/<id>/annotations).
+ * - TalixioPdf.open(box, { base, url, id, name, page, readonly, api, post, toast, icon, pdflib, upload, pickPdf, saved })
+ *   → Promise of { goto(n), destroy() }: base is PDF.js's vendor folder, url the file, id the library's file id (its
+ *   annotations: api/files/<id>/annotations). 1.95.0, the Pages (turn, remove, reorder, add pages, save as a version):
+ *   pdflib is pdf-lib's module, upload(path, FormData) → Promise of the JSON answer, pickPdf(id) → Promise of a library
+ *   PDF { id, name } or null, saved(answer) called once the new version is saved. Without upload, no Pages button.
  * The reader: a bar (thumbnails, page number, zoom, fit to width, the tools, find, comments), the pages drawn only when
  * near the screen (a canvas, the text layer for selecting and finding, the annotations' layer), the thumbnails on the
  * left, the comments on the right.
@@ -72,6 +75,7 @@
           <button class="btn small btn-quiet icon" type="button" data-a="prev" title="${esc(T('Previous match'))}" aria-label="${esc(T('Previous match'))}">${ic('chevron-up')}</button>
           <button class="btn small btn-quiet icon" type="button" data-a="next" title="${esc(T('Next match'))}" aria-label="${esc(T('Next match'))}">${ic('chevron-down')}</button></form>
         <button class="btn small btn-quiet" type="button" data-a="comments" aria-pressed="false" title="${esc(T('Comments'))}">${ic('message-square')}<span class="pdfv-n">0</span></button>
+        ${ro || !o.upload ? '' : `<button class="btn small btn-quiet" type="button" data-a="organize" title="${esc(T('Organize the pages and save'))}">${ic('layout-grid')}${esc(T('Pages'))}</button>`}
       </div>
       <div class="pdfv-main">
         <nav class="pdfv-thumbs" hidden aria-label="${esc(T('Pages'))}"></nav>
@@ -79,7 +83,8 @@
         <aside class="pdfv-side" hidden aria-label="${esc(T('Comments'))}"></aside>
       </div>
       <div class="pdfv-selmenu" hidden><button class="btn small" type="button" data-a="hl">${ic('highlighter')}${esc(T('Highlight'))}</button><button class="btn small" type="button" data-a="hlc">${ic('message-square-plus')}${esc(T('Comment'))}</button></div>
-      <div class="pdfv-pop" hidden role="dialog" aria-label="${esc(T('Annotation'))}"></div>`;
+      <div class="pdfv-pop" hidden role="dialog" aria-label="${esc(T('Annotation'))}"></div>
+      <section class="pdfv-org" hidden aria-label="${esc(T('Organize the pages and save'))}"></section>`;
     const $ = s => box.querySelector(s);
     const scroller = $('.pdfv-scroll'), pagesEl = $('.pdfv-pages'), thumbs = $('.pdfv-thumbs'), side = $('.pdfv-side'), pop = $('.pdfv-pop'), selmenu = $('.pdfv-selmenu');
     pagesEl.innerHTML = Array.from({ length: N }, (_, i) => `<div class="pdfv-page" data-page="${i + 1}" aria-label="${esc(T('Page {n}', { n: i + 1 }))}" role="region">`
@@ -186,6 +191,7 @@
       else if (a === 'comments') { const on = side.hidden; side.hidden = !on; b.setAttribute('aria-pressed', String(on)); if (on) renderSide(); if (st.fit) layout(); }
       else if (a === 'prev' || a === 'next') step(a === 'next' ? 1 : -1);
       else if (a === 'hl' || a === 'hlc') highlightSelection(a === 'hlc');
+      else if (a === 'organize') organize();
     });
     $('.pdfv-pageno input').addEventListener('change', e => goto(+e.target.value));
     function setTool(t) {
@@ -487,6 +493,207 @@
     });
     side.addEventListener('change', e => { if (e.target.dataset.s === 'resolved') { st.showResolved = e.target.checked; refresh(); } });
 
+    // ---- 1.95.0: the pages (tasks 2.4 and 2.5): turn, remove, reorder, add the pages of another PDF, save as a version ----
+    // The PDF is rebuilt here by pdf-lib (vendor/pdf-lib-<version>/, loaded on the first save) and sent to
+    // api/files/<id>/pdf-save with the map of its pages: the server keeps the earlier content as a version, reads and
+    // indexes the new one, and moves the annotations with their pages (turned with them). With « Write the annotations
+    // into the pages », the open ones are drawn into the PDF (their comments as the PDF's own notes) and stay behind.
+    const org = { items: [], src: {}, seq: 0, open: false, dirty: false, busy: false, drag: -1 };
+    const orgEl = $('.pdfv-org');
+    function organize() {
+      if (org.open) return;
+      closePop(); hideSel();
+      org.open = true; org.dirty = false; org.drag = -1;
+      org.src = { self: { doc, name: o.name || '' } };
+      org.items = Array.from({ length: N }, (_, i) => ({ k: org.seq++, src: 'self', page: i + 1, rot: 0 }));
+      orgEl.innerHTML = `<div class="pdfv-org-bar"><b>${esc(T('Pages'))}</b><span class="pdfv-org-count muted small" aria-live="polite"></span><span class="spacer"></span>
+          ${o.pickPdf ? `<button class="btn small" type="button" data-o="add-lib">${ic('file-plus')}${esc(T('Add a PDF from the library'))}</button>` : ''}
+          <button class="btn small" type="button" data-o="add-file">${ic('upload')}${esc(T('From this computer'))}</button>
+          <input type="file" accept="application/pdf,.pdf" hidden></div>
+        <p class="muted small pdfv-org-hint">${esc(T('Drag a page to move it. Nothing changes until you save: the file then gets a new version, the earlier one stays in its versions.'))}</p>
+        <ol class="pdfv-org-grid" aria-label="${esc(T('Pages'))}"></ol>
+        <div class="pdfv-org-foot">${st.items.some(a => !a.resolved) ? `<label class="small"><input type="checkbox" data-o="burn"> ${esc(T('Write the annotations into the pages'))}</label>` : ''}
+          <span class="pdfv-org-note muted small" aria-live="polite"></span><span class="spacer"></span>
+          <button class="btn small btn-quiet" type="button" data-o="cancel">${esc(T('Cancel'))}</button>
+          <button class="btn small btn-primary" type="button" data-o="save">${ic('save')}${esc(T('Save as a new version'))}</button></div>`;
+      $('.pdfv-bar').hidden = true; $('.pdfv-main').hidden = true; orgEl.hidden = false; box.classList.add('organizing');
+      drawOrg();
+      orgEl.querySelector('[data-o=save]').focus({ preventScroll: true });
+    }
+    function closeOrg() {
+      org.open = false; orgEl.hidden = true; orgEl.innerHTML = ''; box.classList.remove('organizing');
+      for (const [k, s] of Object.entries(org.src)) if (k !== 'self') s.doc.destroy?.();
+      org.src = {}; org.items = [];
+      $('.pdfv-bar').hidden = false; $('.pdfv-main').hidden = false;
+      if (st.fit) layout();
+    }
+    function drawOrg() {
+      const grid = orgEl.querySelector('.pdfv-org-grid'), n = org.items.length;
+      grid.innerHTML = org.items.map((it, i) => {
+        const from = it.src === 'self' ? (it.page !== i + 1 ? T('was page {n}', { n: it.page }) : '') : T('page {n} of {name}', { n: it.page, name: org.src[it.src].name });
+        return `<li class="pdfv-card${it.src === 'self' ? '' : ' added'}" draggable="true" data-k="${it.k}">
+          <span class="pdfv-card-img" aria-hidden="true"></span>
+          <span class="pdfv-card-label small"><b>${esc(T('Page {n}', { n: i + 1 }))}</b>${from ? ` <span class="muted no-i18n">${esc(from)}</span>` : ''}${it.rot ? ` <span class="muted">${it.rot}°</span>` : ''}</span>
+          <span class="pdfv-card-acts">
+            <button class="btn small btn-quiet icon" type="button" data-c="left" title="${esc(T('Turn left'))}" aria-label="${esc(T('Turn left'))}">${ic('rotate-ccw')}</button>
+            <button class="btn small btn-quiet icon" type="button" data-c="right" title="${esc(T('Turn right'))}" aria-label="${esc(T('Turn right'))}">${ic('rotate-cw')}</button>
+            <button class="btn small btn-quiet icon" type="button" data-c="earlier" title="${esc(T('Move earlier'))}" aria-label="${esc(T('Move earlier'))}" ${i ? '' : 'disabled'}>${ic('chevron-left')}</button>
+            <button class="btn small btn-quiet icon" type="button" data-c="later" title="${esc(T('Move later'))}" aria-label="${esc(T('Move later'))}" ${i < n - 1 ? '' : 'disabled'}>${ic('chevron-right')}</button>
+            <button class="btn small btn-quiet icon" type="button" data-c="remove" title="${esc(T('Remove this page'))}" aria-label="${esc(T('Remove this page'))}" ${n > 1 ? '' : 'disabled'}>${ic('trash')}</button>
+          </span></li>`;
+      }).join('');
+      orgEl.querySelector('.pdfv-org-count').textContent = T(n === 1 ? '1 page' : '{n} pages', { n });
+      grid.querySelectorAll('.pdfv-card').forEach(c => cardImage(c, org.items.find(it => it.k === +c.dataset.k)));
+    }
+    const thumbsCache = new Map();
+    async function cardImage(card, it) {
+      const box2 = card.querySelector('.pdfv-card-img'), key = `${it.src}:${it.page}:${it.rot}`;
+      try {
+        let c = thumbsCache.get(key);
+        if (!c) {
+          const page = await org.src[it.src].doc.getPage(it.page);
+          const rotation = (((page.rotate + it.rot) % 360) + 360) % 360, v1 = page.getViewport({ scale: 1, rotation });
+          const dpr = Math.min(2, window.devicePixelRatio || 1), sc = Math.min(140 / v1.width, 180 / v1.height) * dpr, vp = page.getViewport({ scale: sc, rotation });
+          c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+          await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+          thumbsCache.set(key, c);
+        }
+        if (!card.isConnected) return;
+        const copy = document.createElement('canvas'); copy.width = c.width; copy.height = c.height; copy.getContext('2d').drawImage(c, 0, 0);
+        box2.replaceChildren(copy);
+      } catch (e) { console.warn('pdf page image', e); }
+    }
+    function moveItem(from, to) {
+      if (from === to || from < 0 || to < 0 || from >= org.items.length || to >= org.items.length) return;
+      const [it] = org.items.splice(from, 1); org.items.splice(to, 0, it); org.dirty = true; drawOrg();
+    }
+    orgEl.addEventListener('click', async e => {
+      const b = e.target.closest('[data-o],[data-c]'); if (!b || org.busy) return;
+      if (b.dataset.c) {
+        const card = b.closest('.pdfv-card'), i = org.items.findIndex(it => it.k === +card.dataset.k), it = org.items[i];
+        if (b.dataset.c === 'left' || b.dataset.c === 'right') { it.rot = (it.rot + (b.dataset.c === 'right' ? 90 : 270)) % 360; org.dirty = true; drawOrg(); }
+        else if (b.dataset.c === 'earlier') moveItem(i, i - 1);
+        else if (b.dataset.c === 'later') moveItem(i, i + 1);
+        else if (b.dataset.c === 'remove' && org.items.length > 1) { org.items.splice(i, 1); org.dirty = true; drawOrg(); }
+        const again = orgEl.querySelector(`.pdfv-card[data-k="${it.k}"] [data-c="${b.dataset.c}"]`);
+        (again && !again.disabled ? again : orgEl.querySelector('[data-o=save]'))?.focus({ preventScroll: true });
+        return;
+      }
+      const a = b.dataset.o;
+      if (a === 'cancel') {
+        if (org.dirty && b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = T('Discard the changes?'); return; }
+        closeOrg(); $('[data-a=organize]')?.focus({ preventScroll: true });
+      } else if (a === 'add-file') orgEl.querySelector('input[type=file]').click();
+      else if (a === 'add-lib') {
+        const f = await o.pickPdf(o.id);
+        if (!f) return;
+        try { const res = await fetch(`api/files/${f.id}/file/${encodeURIComponent(f.name)}`, { credentials: 'same-origin' }); if (!res.ok) throw new Error(T('This file cannot be read.')); await addPdf(new Uint8Array(await res.arrayBuffer()), f.name); }
+        catch (err) { o.toast?.(err.message); }
+      } else if (a === 'save') saveOrg();
+    });
+    orgEl.addEventListener('change', async e => {
+      if (e.target.type === 'file') {
+        const file = e.target.files?.[0]; e.target.value = '';
+        if (file) try { await addPdf(new Uint8Array(await file.arrayBuffer()), file.name); } catch (err) { o.toast?.(err.message); }
+      }
+    });
+    async function addPdf(bytes, name) {
+      if (!/%PDF-/.test(new TextDecoder('latin1').decode(bytes.subarray(0, 1024)))) throw new Error(T('This file is not a PDF.'));
+      const key = 'a' + org.seq++;
+      const d = await P.getDocument({ data: bytes.slice(), isEvalSupported: false, cMapUrl: abs(o.base + '/cmaps/'), cMapPacked: true,
+        standardFontDataUrl: abs(o.base + '/standard_fonts/'), wasmUrl: abs(o.base + '/wasm/'), iccUrl: abs(o.base + '/iccs/') }).promise;
+      org.src[key] = { doc: d, bytes, name };
+      for (let p = 1; p <= d.numPages; p++) org.items.push({ k: org.seq++, src: key, page: p, rot: 0 });
+      org.dirty = true; drawOrg();
+      orgEl.querySelector('.pdfv-org-note').textContent = T('{n} pages added from {name}.', { n: d.numPages, name });
+    }
+    orgEl.addEventListener('dragstart', e => {
+      const c = e.target.closest?.('.pdfv-card'); if (!c) return;
+      org.drag = org.items.findIndex(it => it.k === +c.dataset.k); c.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.dataset.k);
+    });
+    orgEl.addEventListener('dragover', e => {
+      const c = e.target.closest?.('.pdfv-card'); if (org.drag < 0 || !c) return;
+      e.preventDefault();
+      orgEl.querySelectorAll('.drop-before,.drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+      const r = c.getBoundingClientRect(); c.classList.add(e.clientX < r.left + r.width / 2 ? 'drop-before' : 'drop-after');
+    });
+    orgEl.addEventListener('drop', e => {
+      const c = e.target.closest?.('.pdfv-card'); if (org.drag < 0 || !c) return;
+      e.preventDefault();
+      let to = org.items.findIndex(it => it.k === +c.dataset.k);
+      if (c.classList.contains('drop-after')) to++;
+      if (org.drag < to) to--;
+      const from = org.drag; org.drag = -1; moveItem(from, to);
+    });
+    orgEl.addEventListener('dragend', () => { org.drag = -1; orgEl.querySelectorAll('.dragging,.drop-before,.drop-after').forEach(x => x.classList.remove('dragging', 'drop-before', 'drop-after')); });
+
+    const RGB = { yellow: [1, 0.831, 0.231], green: [0.412, 0.859, 0.486], blue: [0.455, 0.753, 0.988], pink: [0.969, 0.514, 0.675], red: [1, 0.42, 0.42] }; // the --pdf-* colours of app.css
+    /** A point of the page as shown (turned by its own rotation r0) in fractions, back to the page unturned. */
+    const unturn = (x, y, r0) => (r0 === 90 ? [y, 1 - x] : r0 === 180 ? [1 - x, 1 - y] : r0 === 270 ? [1 - y, x] : [x, y]);
+    function burnInto(L, out, p, r0, items) {
+      const b = p.getCropBox ? p.getCropBox() : p.getMediaBox();
+      const at = (x, y) => { const [u, v] = unturn(x, y, r0); return { x: b.x + u * b.width, y: b.y + (1 - v) * b.height }; };
+      const who = T('You');
+      for (const a of items) {
+        const c = L.rgb(...(RGB[a.color] || RGB.yellow));
+        let anchor = null;
+        if (a.type === 'highlight') for (const r of a.data.rects || []) {
+          const p0 = at(r[0], r[1]), p1 = at(r[0] + r[2], r[1] + r[3]);
+          p.drawRectangle({ x: Math.min(p0.x, p1.x), y: Math.min(p0.y, p1.y), width: Math.abs(p1.x - p0.x), height: Math.abs(p1.y - p0.y), color: c, opacity: 0.4, blendMode: L.BlendMode.Multiply });
+          anchor ||= { x: Math.min(p0.x, p1.x), y: Math.max(p0.y, p1.y) };
+        } else if (a.type === 'ink') for (const path of a.data.paths || []) {
+          const pts = path.map(q => at(q[0], q[1])), w = a.data.width || 2;
+          if (pts.length === 1) p.drawCircle({ x: pts[0].x, y: pts[0].y, size: w / 2, color: c });
+          for (let i = 1; i < pts.length; i++) p.drawLine({ start: pts[i - 1], end: pts[i], thickness: w, color: c, lineCap: L.LineCapStyle.Round });
+          anchor ||= pts[0];
+        } else if (a.type === 'note') {
+          anchor = at(a.data.x, a.data.y);
+          p.drawRectangle({ x: anchor.x, y: anchor.y - 12, width: 12, height: 12, color: c, borderColor: L.rgb(0.2, 0.2, 0.2), borderWidth: 0.5 });
+        }
+        const thread = [a.quote ? `« ${a.quote} »` : '', ...(a.comments || []).map(cm => `${cm.author === 'you' ? who : cm.author}, ${fmt(cm.created)} : ${cm.body}`)].filter(Boolean).join('\n\n');
+        if (thread && anchor) { // the PDF's own note: any reader shows the thread
+          const ref = out.context.register(out.context.obj({ Type: 'Annot', Subtype: 'Text', Rect: [anchor.x, anchor.y - 18, anchor.x + 18, anchor.y], Contents: L.PDFHexString.fromText(thread),
+            T: L.PDFHexString.fromText(who), C: RGB[a.color] || RGB.yellow, Name: 'Comment', F: 28 }));
+          p.node.addAnnot(ref);
+        }
+      }
+    }
+    async function saveOrg() {
+      const btn = orgEl.querySelector('[data-o=save]'), note = orgEl.querySelector('.pdfv-org-note');
+      const burn = !!orgEl.querySelector('[data-o=burn]')?.checked;
+      if (!org.items.length) return;
+      org.busy = true; btn.disabled = true; note.textContent = T('Saving…');
+      try {
+        const L = await (libs[o.pdflib] ||= import(abs(o.pdflib)).catch(e => { delete libs[o.pdflib]; throw e; }));
+        const out = await L.PDFDocument.create();
+        const loaded = {}, queue = {};
+        for (const key of new Set(org.items.map(it => it.src))) {
+          const bytes = key === 'self' ? await doc.getData() : org.src[key].bytes;
+          const d = await L.PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+          if (d.isEncrypted) throw new Error(T('This PDF is protected: its pages cannot be changed here.'));
+          loaded[key] = d;
+          queue[key] = await out.copyPages(d, org.items.filter(it => it.src === key).map(it => it.page - 1)); // once per PDF: their fonts and images copied once
+        }
+        for (const it of org.items) {
+          const p = queue[it.src].shift(), r0 = ((p.getRotation().angle % 360) + 360) % 360;
+          p.setRotation(L.degrees((r0 + it.rot) % 360));
+          out.addPage(p);
+          if (burn && it.src === 'self') burnInto(L, out, p, r0, byPage(it.page).filter(a => !a.resolved));
+        }
+        const bytes = await out.save();
+        const fd = new FormData();
+        fd.append('file', new Blob([bytes], { type: 'application/pdf' }), o.name || 'document.pdf');
+        fd.append('map', JSON.stringify(org.items.map(it => (it.src === 'self' ? { page: it.page, rotate: it.rot } : null))));
+        if (burn) fd.append('burn', '1');
+        const r = await o.upload(`api/files/${o.id}/pdf-save`, fd);
+        o.toast?.(T(r.unchanged ? 'Nothing changed.' : 'Saved as a new version.'));
+        org.dirty = false; closeOrg();
+        if (!r.unchanged) o.saved?.(r);
+      } catch (e) { note.textContent = ''; o.toast?.(e.message); }
+      finally { org.busy = false; if (btn.isConnected) btn.disabled = false; }
+    }
+
     // ---- start ----
     layout(false);
     await loadAnn();
@@ -496,6 +703,7 @@
       get items() { return st.items; },
       destroy() {
         st.dead = true; io.disconnect(); tio?.disconnect(); ro2.disconnect();
+        for (const [k, s] of Object.entries(org.src)) if (k !== 'self') s.doc.destroy?.();
         document.removeEventListener('selectionchange', onSelChange); document.removeEventListener('pointerdown', outside, true);
         for (let n = 1; n <= N; n++) pageOf(n)?._task?.cancel();
         task.destroy();

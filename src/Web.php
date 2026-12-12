@@ -605,6 +605,7 @@ final class Web
             (bool)preg_match('#^/api/files/(\d+)/(move|rename|delete|reindex|copy)$#', $path, $mm) && $m === 'POST' => $this->fileAction((int)$mm[1], $mm[2], $b),
             (bool)preg_match('#^/api/files/(\d+)/versions$#', $path, $mm) => ['versions' => $this->app->files()->versions((int)($this->app->files()->get((int)$mm[1]) ?? $this->fail(404, 'not found'))['id'])],
             (bool)preg_match('#^/api/files/(\d+)/versions/(\d+)/restore$#', $path, $mm) && $m === 'POST' => ['file' => $this->fileInfo($this->app->files()->restoreVersion((int)$mm[1], (int)$mm[2]))],
+            (bool)preg_match('#^/api/files/(\d+)/pdf-save$#', $path, $mm) && $m === 'POST' => $this->pdfSave((int)$mm[1]),
             (bool)preg_match('#^/api/files/(\d+)/annotations$#', $path, $mm) => $m === 'POST' ? $this->app->annotations()->add((int)$mm[1], $b) : $this->app->annotations()->list((int)$mm[1]),
             (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->update((int)$mm[1], (int)$mm[2], $b),
             (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)/delete$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->delete((int)$mm[1], (int)$mm[2]),
@@ -1361,6 +1362,43 @@ final class Web
             return ['file' => $this->fileInfo($this->app->files()->get($id)), 'meeting' => $meeting];
         }
         $this->fail(404, 'not found');
+    }
+
+    /**
+     * 1.95.0: POST /api/files/<id>/pdf-save (multipart: file, map, burn), the PDF reader's Pages saved. The PDF rebuilt
+     * in the browser (pdf-lib) becomes the file's new content, the earlier one kept as a version; it is read, indexed
+     * and masked again like any new content (Files::replace). map: one entry per page of the PDF sent, {page, rotate}
+     * for a page of the file as it was (turned 0, 90, 180 or 270 degrees more) or null for a page from another PDF; the
+     * annotations follow their pages, unless burn says they were drawn into the pages.
+     */
+    private function pdfSave(int $id): array
+    {
+        $f = $this->app->files()->get($id) ?? throw new NotFound('not found');
+        if ($f['kind'] !== 'pdf') throw new \InvalidArgumentException('Only a PDF file can be saved from the PDF reader.');
+        Library::guard((string)$f['folder']);
+        $u = $_FILES['file'] ?? null;
+        if (!$u || ($u['error'] ?? 1) !== UPLOAD_ERR_OK) $this->fail(400, ($u['error'] ?? -1) === UPLOAD_ERR_INI_SIZE ? 'File too large.' : 'Upload failed.');
+        $fh = fopen((string)$u['tmp_name'], 'rb'); $head = $fh ? (string)fread($fh, 1024) : ''; if ($fh) fclose($fh);
+        if (!str_contains($head, '%PDF-')) throw new \InvalidArgumentException('This is not a PDF.');
+        $pages = Files::pdfPages((string)$u['tmp_name']);
+        if ($pages < 1) throw new \InvalidArgumentException('This PDF cannot be read.');
+        $was = $this->app->files()->pdfPageCount($id);
+        $map = json_decode((string)($_POST['map'] ?? ''), true);
+        if (!is_array($map) || !array_is_list($map) || count($map) !== $pages) throw new \InvalidArgumentException('The pages do not match the PDF sent.');
+        foreach ($map as $e) {
+            if ($e === null) continue;
+            if (!is_array($e) || !is_int($e['page'] ?? null) || $e['page'] < 1 || $e['page'] > $was || !in_array($e['rotate'] ?? 0, [0, 90, 180, 270], true))
+                throw new \InvalidArgumentException('The pages do not match the PDF sent.');
+        }
+        $ann = $this->app->annotations();
+        $from = $ann->hash($f);
+        $tmp = $this->app->cfg->filesDir() . '/.pdf-save-' . bin2hex(random_bytes(6)) . '.pdf';
+        if (!move_uploaded_file((string)$u['tmp_name'], $tmp) && !rename((string)$u['tmp_name'], $tmp)) throw new \RuntimeException('could not store the file');
+        $new = $this->app->files()->replace($id, $tmp, 'application/pdf', false, 'upload');
+        if (is_file($tmp)) @unlink($tmp);
+        $same = $ann->hash($new) === $from;
+        $carried = $same || !empty($_POST['burn']) ? 0 : $ann->carry($id, $from, $map);
+        return ['file' => $this->fileInfo($new), 'pages' => $pages, 'carried' => $carried, 'unchanged' => $same];
     }
 
     private function fileInfo(array $f): array

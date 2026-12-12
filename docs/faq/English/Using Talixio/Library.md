@@ -88,6 +88,20 @@ They belong to that exact version of the file: when a new version arrives, the l
 an older version. Someone whose level only lets them read the file sees the annotations without changing them. The
 reader is only loaded when a PDF is opened; if it cannot start, the page images are shown as before.
 
+### Organising the pages of a PDF
+**Pages** in the reader's bar shows a card per page. On each card: **Turn left** and **Turn right**, **Move earlier**
+and **Move later** (or drag the card where it goes), and **Remove this page**. **Add a PDF from the library** (type
+part of its name) or **From this computer** adds the pages of another PDF at the end. Nothing changes until you click
+**Save as a new version**: the file then gets the new content, and the earlier one stays in its **versions** (restore
+it there if needed). The new content is read and indexed again, so search and the assistant see the new pages.
+
+The annotations follow their pages: a page moved or turned keeps them (turned with it), a removed page's annotations
+stay on the earlier version. Tick **Write the annotations into the pages** to draw them into the PDF instead
+(highlights, drawings, notes, each thread kept as a note of the PDF that any PDF reader shows): they are then no longer
+kept beside the file, and the earlier version keeps them. Resolved annotations are not written. The pages added from
+another PDF bring none of its annotations. A protected (encrypted) PDF cannot be changed this way. Pages is only there
+for someone whose level lets them change the file.
+
 ## Adding documents
 - **＋ New → Upload** or drag and drop on the Library page, into the open folder.
 - Attachments from the chat, Telegram or Signal go to `/Inbox`;

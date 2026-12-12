@@ -159,6 +159,63 @@ final class Annotations
         $this->app->store->q('UPDATE annotations SET file_id = ? WHERE file_id = ?', [$to, $from]);
     }
 
+    /**
+     * 1.95.0: the PDF saved with its pages changed (the reader's Pages): the annotations of the content $from follow
+     * their pages into the current content. $map has one entry per new page: the earlier page it is, and the quarter
+     * turns (clockwise) added to it, or null for a page from elsewhere (another PDF). A page left out takes its
+     * annotations nowhere: they stay with the earlier version, as all of them do when they were drawn into the pages.
+     * Nothing is carried onto a content that already has annotations (an earlier content saved back). The number carried.
+     */
+    public function carry(int $id, string $from, array $map): int
+    {
+        $this->schema();
+        $f = $this->pdf($id, true);
+        $to = $this->hash($f);
+        $st = $this->app->store;
+        if ($to === $from || $st->q('SELECT 1 FROM annotations WHERE file_id = ? AND hash = ? LIMIT 1', [$id, $to])->fetch()) return 0;
+        $n = 0; $now = time();
+        foreach (array_values($map) as $i => $e) {
+            if (!is_array($e)) continue;
+            $rot = (int)$e['rotate'];
+            foreach ($st->q('SELECT * FROM annotations WHERE file_id = ? AND hash = ? AND page = ? ORDER BY id', [$id, $from, (int)$e['page']])->fetchAll() as $a) {
+                if ($n >= self::MAX_PER_FILE) return $n;
+                $data = json_decode((string)$a['data'], true) ?: [];
+                if ($rot) $data = self::turnData((string)$a['type'], $data, $rot);
+                $st->q('INSERT INTO annotations(file_id, hash, page, type, color, data, quote, created, changed, resolved) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                    [$id, $to, $i + 1, $a['type'], $a['color'], json_encode($data), $a['quote'], (int)$a['created'], $now, $a['resolved']]);
+                $new = (int)$st->db->lastInsertId();
+                $st->q('INSERT INTO annotation_comments(annotation_id, author, body, created) SELECT ?, author, body, created FROM annotation_comments WHERE annotation_id = ? ORDER BY id', [$new, (int)$a['id']]);
+                $n++;
+            }
+        }
+        return $n;
+    }
+
+    /** An annotation's data on a page turned by $rot degrees clockwise (90, 180, 270). */
+    public static function turnData(string $type, array $data, int $rot): array
+    {
+        if ($type === 'highlight') $data['rects'] = array_map(fn($r) => self::turnRect($r, $rot), $data['rects'] ?? []);
+        elseif ($type === 'note') [$data['x'], $data['y']] = self::turnPoint([$data['x'] ?? 0, $data['y'] ?? 0], $rot);
+        elseif ($type === 'ink') $data['paths'] = array_map(fn($p) => array_map(fn($q) => self::turnPoint($q, $rot), $p), $data['paths'] ?? []);
+        return $data;
+    }
+
+    /** A point (fractions of the page from its top left) on the page turned $rot degrees clockwise. */
+    public static function turnPoint(array $p, int $rot): array
+    {
+        [$x, $y] = [(float)($p[0] ?? 0), (float)($p[1] ?? 0)];
+        [$x, $y] = match ((($rot % 360) + 360) % 360) { 90 => [1 - $y, $x], 180 => [1 - $x, 1 - $y], 270 => [$y, 1 - $x], default => [$x, $y] };
+        return [self::f($x), self::f($y)];
+    }
+
+    /** A rectangle [x, y, width, height] on the page turned: its two corners turned, then put back in order. */
+    public static function turnRect(array $r, int $rot): array
+    {
+        [$x, $y, $w, $h] = array_map('floatval', array_pad($r, 4, 0));
+        [$ax, $ay] = self::turnPoint([$x, $y], $rot); [$bx, $by] = self::turnPoint([$x + $w, $y + $h], $rot);
+        return [self::f(min($ax, $bx)), self::f(min($ay, $by)), self::f(abs($bx - $ax)), self::f(abs($by - $ay))];
+    }
+
     private function row(int $id, int $aid): array
     {
         return $this->app->store->q('SELECT * FROM annotations WHERE id = ? AND file_id = ?', [$aid, $id])->fetch() ?: throw new NotFound('not found');

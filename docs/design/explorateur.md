@@ -39,9 +39,9 @@ Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Mar
 | 2.1 | PDF.js embarqué dans un onglet : pages, zoom, recherche, miniatures | 5 | 1.94.0 | fait (2026-12-12) |
 | 2.2 | Annotations (surligner, note, dessin) stockées à part du fichier, pour chaque version | 8 | 1.94.0 | fait (2026-12-12) |
 | 2.3 | Commentaires : un fil par annotation et la liste des commentaires dans un panneau | 3 | 1.94.0 | fait (2026-12-12) |
-| 2.4 | Enregistrer un PDF annoté comme nouvelle version (pdf-lib) | 5 | 1.95.0 | à faire |
-| 2.5 | Opérations sur les pages : pivoter, supprimer, réordonner, fusionner | 5 | 1.95.0 | à faire |
-| 2.6 | Réindexation et re-masquage après enregistrement ; tests, FAQ, version | 3 | 1.95.0 | à faire |
+| 2.4 | Enregistrer un PDF annoté comme nouvelle version (pdf-lib) | 5 | 1.95.0 | fait (2026-12-12) |
+| 2.5 | Opérations sur les pages : pivoter, supprimer, réordonner, fusionner | 5 | 1.95.0 | fait (2026-12-12) |
+| 2.6 | Réindexation et re-masquage après enregistrement ; tests, FAQ, version | 3 | 1.95.0 | fait (2026-12-12) |
 
 ### Étape 3 — Word, Excel et PowerPoint avec Collabora (33 pts)
 
@@ -101,3 +101,8 @@ Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Mar
   « legacy » (navigateurs un peu anciens), embarqué dans le dépôt (5 Mo) plutôt que téléchargé ; les annotations sont
   liées au contenu (empreinte) de la version, pas à son numéro ; un surlignage sur deux pages reste sur la première ;
   les annotations propres au PDF sont affichées mais pas modifiables.
+- 2026-12-12 — **1.95.0 livrée** : 13 points (2.4 à 2.6), 62 faits sur 111, 49 restants. Écarts : l'enregistrement
+  passe par « Pages » (organiser puis enregistrer comme nouvelle version), qui sert aussi à inscrire les annotations
+  dans le PDF ; sans cette case, les annotations restent à côté du fichier et suivent leurs pages (copiées, tournées),
+  celles d'une page retirée restent sur l'ancienne version. Les annotations résolues ne sont pas inscrites ; les pages
+  ajoutées d'un autre PDF n'apportent pas ses annotations ; pas de duplication de page ; un PDF chiffré est refusé.

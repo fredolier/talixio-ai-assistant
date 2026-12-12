@@ -8,7 +8,7 @@ const FOLDER = '/PDF 194';
 const HASH = '#library/' + encodeURIComponent('PDF 194');
 
 /** A small PDF of a few A4 pages of text (Helvetica, a standard font), written by hand: no library. */
-function makePdf(pages) {
+export function makePdf(pages) {
   const objs = [];
   const add = s => { objs.push(s); return objs.length; };
   const font = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');

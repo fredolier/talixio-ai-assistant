@@ -3056,7 +3056,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 :root{--tree-w:232px; --inspector-w:344px; --reading-w:720px; --w-viewer:1200px; --w-filter:280px;
   --row-h:48px; --row-h-mobile:56px; --ft-size:32px; --ft-size-sm:24px; --tile-badge:40px; --h-tile-thumb:96px; --ft-foreground:#ffffff;
   --col-check:20px; --col-size:72px; --col-mod:104px; --col-by:64px; --col-end:112px; --ftab-w:240px; --outline-w:220px; --assist-w:320px;
-  --pdf-thumb-w:112px; --pdf-side-w:300px; --pdf-pop-w:320px; --pdf-pin:24px; --pdf-swatch:18px;
+  --pdf-thumb-w:112px; --pdf-side-w:300px; --pdf-pop-w:320px; --pdf-pin:24px; --pdf-swatch:18px; --pdf-card-w:184px; --pdf-card-h:188px;
   --pdf-yellow:#ffd43b; --pdf-green:#69db7c; --pdf-blue:#74c0fc; --pdf-pink:#f783ac; --pdf-red:#ff6b6b; --pdf-hit:#ffa94d; --pdf-paper:#ffffff}
 /* the page: full bleed, the bar on top (:root: the weight .ui-next gave it until 1.88.0, over the old body.viewer-open padding) */
 :root #view-library.page{padding:0;gap:0}
@@ -3315,6 +3315,24 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .pdfv-comments .btn{grid-row:1/3;grid-column:2}
 #viewer .pdfv-reply{display:flex;flex-direction:column;gap:var(--sp-2);margin:0}
 #viewer .pdfv-reply textarea{width:100%;resize:vertical;font-size:var(--fs-2);padding:var(--sp-2)}
+/* 1.95.0: the page organiser (the reader's « Pages »): a card per page, turned, moved, removed, added from another PDF;
+   saved as a new version of the file */
+#viewer .pdfv-org{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+#viewer .viewer-body:has(.pdfv.organizing)>:not(.pdfv-host){display:none}
+#viewer .pdfv-org-foot input{flex:none;width:auto}
+#viewer .pdfv-org-bar,#viewer .pdfv-org-foot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:var(--sp-1) var(--sp-2);background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm)}
+#viewer .pdfv-org-hint{margin:0}
+#viewer .pdfv-org-foot label{flex:0 1 auto;display:inline-flex;align-items:center;gap:var(--sp-1)}
+#viewer .pdfv-org-grid{flex:1;min-height:0;overflow:auto;list-style:none;margin:0;padding:var(--sp-2);display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--pdf-card-w),1fr));align-content:start;gap:var(--sp-3)}
+#viewer .pdfv-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);padding:var(--sp-2);background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);cursor:grab}
+#viewer .pdfv-card.added{border-color:var(--brand)}
+#viewer .pdfv-card.dragging{opacity:.4}
+#viewer .pdfv-card.drop-before{box-shadow:inset 2px 0 0 var(--brand)}
+#viewer .pdfv-card.drop-after{box-shadow:inset -2px 0 0 var(--brand)}
+#viewer .pdfv-card-img{display:grid;place-items:center;width:100%;height:var(--pdf-card-h)}
+#viewer .pdfv-card-img canvas{display:block;max-width:100%;max-height:100%;background:var(--pdf-paper);box-shadow:var(--shadow-sm)}
+#viewer .pdfv-card-label{text-align:center;overflow-wrap:anywhere}
+#viewer .pdfv-card-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:0}
 /* 761-1279 px: By goes */
 @media (max-width:1279px){
   #view-library .lib-cols,#view-library #lib-list.v-details .lib-row{grid-template-columns:var(--col-check) var(--ft-size) minmax(0,1fr) var(--col-size) var(--col-mod) var(--col-end)}
@@ -3350,6 +3368,8 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   #viewer .pdfv-bar .btn,#viewer .pdfv-pageno input,#viewer .pdfv-find input{min-height:var(--h-btn-lg);min-width:var(--h-btn-lg)}
   #viewer .pdfv-swatch{width:var(--h-btn-lg);height:var(--h-btn-lg)}
   #viewer .pdfv-tools{flex-wrap:wrap;padding-left:0;border-left:0}
+  #viewer .pdfv-org-foot label{min-height:var(--h-btn-lg)}
+  #viewer .pdfv-org-grid{padding:0;gap:var(--sp-2);grid-template-columns:repeat(2,minmax(0,1fr))}
   :is(#view-library,#viewer) .ftab{height:var(--h-btn-lg)}
   :is(#view-library,#viewer) .ftabs .ftab-x{width:var(--h-btn-lg);height:var(--h-btn-lg);margin-right:0}
   #viewer .pdfv-find{flex:1 1 100%}

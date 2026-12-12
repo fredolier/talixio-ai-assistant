@@ -3,6 +3,25 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.95.0 (2026-12-12)
+
+The file explorer, fourth delivery: the pages of a PDF are organised in the reader and saved as a new version.
+
+- **Pages** in the PDF reader's bar: a card per page, turned left or right, moved (buttons, or drag and drop), removed;
+  the pages of another PDF added at the end, from the library (a picker that finds PDFs by name) or from this computer.
+  Nothing changes until **Save as a new version**.
+- The PDF is rebuilt in the browser with **pdf-lib 1.17.1** (vendored in `web/public/vendor/pdf-lib-1.17.1`, rebuilt by
+  `web/vendor-src/pdf-lib/build.sh`; loaded only when a save starts) and sent to a new route,
+  `POST /api/files/{id}/pdf-save`. The server checks that it is a PDF it can read and that the map of its pages matches
+  it, then replaces the content: the earlier one is kept as a version, the new one is read, indexed and masked again.
+- **The annotations follow their pages**: copied to the new content, on their new page, turned with it; those of a
+  removed page stay on the earlier version (restoring it brings them back). Or, when asked, **written into the pages**
+  (highlights, drawings, notes; each thread becomes a note of the PDF) and no longer carried. Resolved annotations are
+  not written. A protected (encrypted) PDF is refused.
+- Read-only readers have no Pages. On a phone the cards go two by two, every target 40 px.
+- Tests: `tests/more/pdf_save.php` (the route, its refusals, the annotations carried and turned, the text read again and
+  masked, written annotations, the same content again) and the browser suite `tests/browser/pdf195.mjs`.
+
 ## 1.94.0 (2026-12-12)
 
 The file explorer, third delivery: PDF files open in a real reader, with annotations and comments.

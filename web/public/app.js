@@ -6390,6 +6390,35 @@ async function openFile(id, opts = {}) {
 }
 // ---- 1.94.0, the PDF reader (docs/design/explorateur.md, tasks 2.1 to 2.3): web/public/pdfview.js and PDF.js (vendor/) ----
 const PDFJS = 'vendor/pdfjs-6.5.438'; // web/vendor-src/pdfjs/build.sh
+const PDFLIB = 'vendor/pdf-lib-1.17.1/pdf-lib.esm.min.js'; // web/vendor-src/pdf-lib/build.sh: loaded when a PDF's pages are saved
+/** A form (a file in it) posted: the JSON answer, or an Error with the server's message, as api() does. */
+async function postForm(path, fd) {
+  const res = await fetch(path, { method: 'POST', headers: { 'X-Talixio': '1' }, body: fd, credentials: 'same-origin' });
+  let data; try { data = await res.json(); } catch { data = { error: `Server error (HTTP ${res.status})` }; }
+  if (res.status === 401) { showLogin(); throw new Error(data.error || 'Please sign in.'); }
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
+}
+/** A PDF of the library, chosen by its name (the PDF reader's « Add a PDF from the library »): { id, name } or null. */
+let pickPdfUi = null, pickPdfDone = null;
+function pickPdf(except) {
+  if (!window.TalixioUI?.command) return Promise.resolve(null);
+  const item = f => ({ id: 'pdf:' + f.id, label: f.name, hint: f.folder, raw: true, icon: icon('file'), keywords: f.folder, run: () => { const d = pickPdfDone; pickPdfDone = null; d?.({ id: f.id, name: f.name }); } });
+  const isPdf = f => fileFt(f) === 'pdf' && f.id !== pickPdfUi.except;
+  pickPdfUi ||= Object.assign(TalixioUI.command({
+    id: 'pick-pdf', label: t('Add a PDF from the library'), placeholder: t('PDF name…'), empty: t('No PDF found'), close: t('Close'),
+    groups: () => [{ label: t('Recent files'), items: lib.recents.filter(isPdf).map(item) }],
+    dynamic: async (q, signal) => {
+      const r = await api(`api/library/search?q=${encodeURIComponent(q)}&folder=%2F&mode=quick`, { signal });
+      return [{ label: t('Files'), items: (r.names?.files || []).filter(isPdf).slice(0, 12).map(item) }];
+    },
+  }), { except: 0 });
+  return new Promise(res => {
+    pickPdfDone?.(null); pickPdfDone = res; pickPdfUi.except = except;
+    pickPdfUi.open(document.activeElement);
+    pickPdfUi.el?.addEventListener('close', () => setTimeout(() => { if (pickPdfDone === res) { pickPdfDone = null; res(null); } }), { once: true });
+  });
+}
 let pdfViewLib = null, viewerPdf = null;
 function loadPdfView() {
   return pdfViewLib ||= new Promise((ok, fail) => document.head.appendChild(Object.assign(document.createElement('script'),
@@ -6403,7 +6432,9 @@ async function mountPdf(f, page, ro) {
   try {
     await loadPdfView();
     if (lib.file !== f) return;
-    const v = await TalixioPdf.open(box, { base: PDFJS, url: new URL(fileUrl(f), document.baseURI).href, id: f.id, page, readonly: ro, api, post, toast, icon });
+    const v = await TalixioPdf.open(box, { base: PDFJS, url: new URL(`${fileUrl(f)}?v=${f.size}-${f.changed || f.created}`, document.baseURI).href, id: f.id, name: f.name, page, readonly: ro,
+      api, post, toast, icon, pdflib: PDFLIB, upload: postForm, pickPdf,
+      saved: () => { if (lib.file?.id === f.id) openFile(f.id); loadLibrary().catch(() => {}); } });
     if (lib.file !== f || !pane.isConnected) { v.destroy(); return; }
     viewerPdf?.destroy(); viewerPdf = v;
     pane.replaceChildren(box); pane.classList.add('pdfv-host'); $('#viewer-body').classList.add('pdfjs');

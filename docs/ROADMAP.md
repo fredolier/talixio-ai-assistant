@@ -904,13 +904,19 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.95.0): explorer, fourth delivery (13 points, 62 of 111 done): « Pages » in the PDF reader (turn, remove,
+  reorder by buttons or drag and drop, add the pages of another PDF from the library or this computer), saved with
+  pdf-lib as a new version (`POST /api/files/{id}/pdf-save`), read, indexed and masked again; the annotations follow
+  their pages (turned with them) or are written into the pages. Left for later: pages added from another PDF bring
+  none of its annotations; resolved annotations are not written into the pages; no page duplication nor split into a
+  new file; an encrypted PDF is refused; fillable PDF forms were not tried with a save (pdf-lib copies the pages, not the form). Next
+  (1.96.0): Collabora (service, WOPI, tab).
 - Done (1.94.0): explorer, third delivery (16 points, 49 of 111 done): PDF.js reader (pages, zoom, find, thumbnails),
   annotations (highlight, note, drawing) kept beside the file for each version, a comment thread per annotation and
   the comments panel. Left for later: a highlight that spans two pages is kept on the first one; comments are all
   signed « you » (one user per instance for now); no way to see an older version's annotations next to the new
   version (the count only); the PDF's own annotations and forms are drawn but not editable; annotations are not yet
-  searchable nor read by the assistant. Next (1.95.0): saving an annotated PDF as a new version, page operations,
-  re-indexing after saving.
+  searchable nor read by the assistant.
 - Done (1.93.0): explorer, second delivery (19 points, 33 of 111 done): the file menu completed (edit, full screen,
   new tab, versions, favourites, duplicate), favourites and recent files kept on the server, Ctrl/Cmd+P quick open with
   name and content results and « create », the New file dialog (note, CSV, text, drafted by the assistant) opening in

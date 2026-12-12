@@ -97,6 +97,21 @@ combien d'annotations restent sur une version plus ancienne. Quelqu'un dont le n
 fichier voit les annotations sans pouvoir les changer. Le lecteur n'est chargé qu'à l'ouverture d'un PDF ; s'il ne peut
 pas démarrer, les images des pages s'affichent comme avant.
 
+### Organiser les pages d'un PDF
+**Pages**, dans la barre du lecteur, montre une carte par page. Sur chaque carte : **Tourner à gauche** et **Tourner à
+droite**, **Avancer** et **Reculer** (ou faites glisser la carte à sa place), et **Retirer cette page**. **Ajouter un PDF
+de la bibliothèque** (tapez une partie de son nom) ou **Depuis cet ordinateur** ajoute les pages d'un autre PDF à la
+fin. Rien ne change avant de cliquer sur **Enregistrer comme nouvelle version** : le fichier reçoit alors le nouveau
+contenu, et l'ancien reste dans ses **versions** (restaurez-le là si besoin). Le nouveau contenu est relu et indexé à
+nouveau : la recherche et l'assistant voient les nouvelles pages.
+
+Les annotations suivent leurs pages : une page déplacée ou tournée les garde (tournées avec elle), celles d'une page
+retirée restent sur l'ancienne version. Cochez **Inscrire les annotations dans les pages** pour les dessiner plutôt dans
+le PDF (surlignages, dessins, notes, chaque fil gardé comme une note du PDF que tout lecteur PDF affiche) : elles ne
+sont alors plus gardées à côté du fichier, et l'ancienne version les garde. Les annotations résolues ne sont pas
+inscrites. Les pages ajoutées depuis un autre PDF n'apportent pas ses annotations. Un PDF protégé (chiffré) ne peut pas
+être modifié ainsi. Pages n'apparaît que pour quelqu'un dont le niveau permet de modifier le fichier.
+
 ## Ajouter des documents
 - **＋ Nouveau → Téléverser** ou glisser-déposer dans la page Bibliothèque, dans le dossier ouvert.
 - Les pièces jointes de la conversation, de Telegram ou de Signal arrivent dans `/Inbox` ;
