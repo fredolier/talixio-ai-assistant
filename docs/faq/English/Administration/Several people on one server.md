@@ -114,6 +114,20 @@ confidentiality level).
   assistants never talk to each other.
 - The sign-in to the first assistant counts: the second one does not ask again for its password or
   its authenticator code. Each assistant keeps its own password, which still works on its own.
+- **One sign-in for all of them (1.100.0):** signing in to one assistant with its password also
+  signs in to all its linked ones, in the background. Open another one afterwards (from the list,
+  its address or its installed app): it is already open. Signing out still signs out of that one
+  only. This works between assistants under one address (`…/alex-work/`, `…/alex-private/`) and
+  between subdomains of one domain; between two different domains, the browser refuses it, and the
+  list in the app still opens the other one signed in.
+- **Signed out of one, still signed in to another:** its sign-in page shows *Signed in to another of
+  your assistants? Come in through it*, with a button for each linked assistant. The button opens
+  that one, which sends you back signed in. The page knows them once this device has been signed in
+  to that assistant before.
+- **The server's root (`https://<domain>/`)** lists the assistants this device has opened, the last
+  one first. The list is kept by the browser, not by the server: a new device shows only *Open the
+  address you were given.* With one address per assistant (`alex-work.example.com`), the root cannot
+  see them and keeps that sentence.
 - Removing a link changes the keys of the assistants concerned: tickets made before no longer work.
 
 ## Good to know

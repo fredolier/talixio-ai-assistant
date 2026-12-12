@@ -832,6 +832,31 @@ final class Fleet
     /** A WebDAV answer for the server's root: an empty folder (what's inside is each assistant's, with its own password). */
     public const DAV_ROOT = '<?xml version="1.0" encoding="utf-8"?><d:multistatus xmlns:d="DAV:"><d:response><d:href>/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>';
 
+    /**
+     * 1.100.0: the root of the server, a portal: the assistants this device opened (each writes itself in the browser's
+     * talixio.visited when signed in), the last one first. Read from the browser only, written as text, and only addresses
+     * of this site: in path mode the assistants share its origin; elsewhere the list is empty and the page says what it
+     * said before. No {word} and no backtick: Caddy would read them as a placeholder or the end of the text.
+     */
+    public static function portal(): string
+    {
+        return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Talixio</title>'
+            . '<style>body{ font:16px system-ui,sans-serif;margin:3em auto;max-width:30em;padding:0 1em;color:#0f172a }'
+            . '#l a{ display:block;padding:12px 16px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px;color:#0f766e;text-decoration:none;font-weight:600 }'
+            . '#l small{ color:#64748b;font-weight:400 }</style>'
+            . '<h1>Talixio</h1><p id="m">Open the address you were given.</p><div id="l"></div>'
+            . '<script>(function () { var fr = /^fr/i.test(navigator.language || ""), v = [];'
+            . ' try { var o = JSON.parse(localStorage.getItem("talixio.visited") || "[]"); if (Array.isArray(o)) v = o; } catch (e) { }'
+            . ' v = v.filter(function (a) { return a && typeof a.name === "string" && typeof a.url === "string" && a.url.indexOf(location.origin + "/") === 0; });'
+            . ' v.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });'
+            . ' var m = document.getElementById("m"), l = document.getElementById("l");'
+            . ' if (fr) { document.documentElement.lang = "fr"; m.textContent = "Ouvrez l\u2019adresse qu\u2019on vous a donn\u00e9e."; }'
+            . ' if (!v.length) return;'
+            . ' m.textContent = fr ? "Vos assistants sur cet appareil :" : "Your assistants on this device:";'
+            . ' v.forEach(function (a) { var e = document.createElement("a"), s = document.createElement("small"); e.href = a.url; e.textContent = a.name + " ";'
+            . ' s.textContent = String(a.id || ""); e.appendChild(s); l.appendChild(e); }); })();</script>';
+    }
+
     public function caddyfile(?array $s = null): string
     {
         $s ??= $this->state(); $set = $s['settings']; $dom = $set['domain'];
@@ -841,7 +866,7 @@ final class Fleet
         // Windows' drive client (WebDAV) asks the server's root before an assistant's /<id>/dav/: a 404 there and it gives up
         $davRoot = "\t@davopt {\n\t\tmethod OPTIONS\n\t\tpath /\n\t}\n\thandle @davopt {\n\t\theader DAV \"1, 2\"\n\t\theader MS-Author-Via DAV\n\t\theader Allow \"OPTIONS, GET, HEAD\"\n\t\trespond 200\n\t}\n"
             . "\t@davfind {\n\t\tmethod PROPFIND\n\t\tpath /\n\t}\n\thandle @davfind {\n\t\theader Content-Type \"application/xml; charset=utf-8\"\n\t\trespond `" . self::DAV_ROOT . "` 207\n\t}\n";
-        $home = $davRoot . "\thandle {\n\t\theader Content-Type \"text/html; charset=utf-8\"\n\t\trespond \"<!doctype html><meta name=viewport content='width=device-width'><title>Talixio</title><p style='font:16px system-ui;margin:3em auto;max-width:30em'>Talixio. Open the address you were given.</p>\" 404\n\t}\n";
+        $home = $davRoot . "\thandle {\n\t\theader Content-Type \"text/html; charset=utf-8\"\n\t\theader Cache-Control no-store\n\t\trespond `" . self::portal() . "` 200\n\t}\n";
         $proxied = self::behindProxy();
         $out = "# managed by the Talixio agent: changes here are overwritten\n{\n" . ($proxied
                 // another proxy in front does HTTPS: plain HTTP here, and the visitor's address from its headers

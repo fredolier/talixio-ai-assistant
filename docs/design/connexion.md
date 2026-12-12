@@ -2,7 +2,7 @@
 
 Proposition du 2026-12-12, après le retour de Frédéric : l'app installée sur Android redemande le mot de passe à chaque
 lancement, et « Se connecter » ne fait rien. La même adresse dans le navigateur fonctionne. Rien de la partie 2 n'est
-construit : la 1.99.2 ne contient que la correction de la partie 1.
+construit en 1.99.2, qui ne contient que la correction de la partie 1 ; l'étape C l'est en 1.100.0.
 
 ## 1. Diagnostic (corrigé en 1.99.2)
 
@@ -87,8 +87,21 @@ pénible, et c'est la seule porte d'entrée. Je propose trois étapes, chacune l
 3. **B**, les clés d'accès : une livraison.
 4. **C**, le portail : une livraison, après la décision ci-dessous.
 
+### Décision (2026-12-12)
+
+Frédéric : « 1 seule connexion pour tous les espaces », et les trois propositions. L'ordre devient :
+
+1. **C, une seule connexion (livrée en 1.100.0).** Le mot de passe sur un assistant ouvre aussi, en arrière-plan,
+   tous ceux qui lui sont liés (un ticket `Links` chacun, présenté par `/sso?bg=1`). Déconnecté de l'un, sa page de
+   connexion propose d'entrer par un autre encore connecté (`?go=`). La racine du serveur liste les assistants que cet
+   appareil a ouverts. Une seule app installée, en mode chemin, existait déjà (portée `/` quand des assistants sont liés).
+2. **A, l'appairage par QR code et la liste des appareils** : prochaine livraison.
+3. **B, les clés d'accès** : ensuite.
+
+Reste à faire pour C : se déconnecter de tous à la fois ; le portail en mode sous-domaine (autre origine : il faudrait
+que le serveur connaisse l'appareil, pas seulement le navigateur).
+
 ### Questions pour Frédéric
 
 - Les espaces de la flotte sont-ils en mode chemin (`domaine/thread/`) ou en sous-domaines (`thread.domaine`) ?
 - Quel navigateur sur le téléphone : Chrome, Samsung Internet ou Firefox ?
-- Le portail : une seule app pour tous ses assistants (mode chemin), ou une app par assistant ?

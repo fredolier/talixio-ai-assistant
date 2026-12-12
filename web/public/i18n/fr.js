@@ -1466,6 +1466,7 @@ window.I18N.fr = {
 "The only addresses it answers. Empty = your address.": "Les seules adresses auxquelles il répond. Vide = votre adresse.",
 "The only numbers it answers.": "Les seuls numéros auxquels il répond.",
 "The password is right, but this window does not keep the sign-in. Open the address in the browser, sign in there, then install the app again from its menu.": "Le mot de passe est bon, mais cette fenêtre ne garde pas la connexion. Ouvrez l'adresse dans le navigateur, connectez-vous, puis réinstallez l'application depuis son menu.",
+"Signed in to another of your assistants? Come in through it:": "Déjà connecté à un autre de vos assistants ? Entrez par celui-ci :",
 "The password needs at least 12 characters.":"Le mot de passe doit comporter au moins 12 caractères.",
 "The password needs at least 4 characters.": "Le mot de passe doit faire au moins 4 caractères.",
 "the root folder cannot be deleted": "le dossier racine ne peut pas être supprimé",

@@ -3,6 +3,27 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.100.0 (2026-12-12)
+
+One sign-in for all of a person's assistants (step C of `docs/design/connexion.md`).
+
+- **The password on one assistant signs in to all its linked ones.** The sign-in answer carries a ticket for each
+  linked assistant (the same one-use, one-minute tickets as the switcher), which the page presents in the background
+  (`/sso?bg=1`: a session, no page). Only the password gives them: a session opened by a ticket hands out none. Between
+  two different domains the browser does not keep a cookie set this way; the switcher still works there.
+- **Signed out of one, come in through another.** The sign-in page lists the linked assistants this device knows
+  (kept while signed in) under *Signed in to another of your assistants? Come in through it*. The button opens that
+  one with `?go=<this one>`; signed in there, it sends a ticket back. A `go` toward an assistant that is not linked
+  does nothing.
+- **The server's root is a portal** (path mode): the assistants this device opened, the last first, read from the
+  browser only (`talixio.visited`), written as text, and only addresses of the site. A new device, or subdomain mode,
+  still says *Open the address you were given*, now with status 200.
+- Not tried on a real phone.
+- FAQ (Several people on one server), in English and French.
+- Tests: `tests/more/signin_all.php` (tickets on a password sign-in only, the background session, one use, the portal
+  in the Caddyfile with nothing Caddy reads as a placeholder), `tests/browser/signin1100.mjs` (two linked assistants
+  under one address: the password on one opens the other; the root lists both; signed out of one, in through the other).
+
 ## 1.99.2 (2026-12-12)
 
 Signing in from the app installed on a phone.

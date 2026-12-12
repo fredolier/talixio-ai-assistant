@@ -8598,6 +8598,30 @@ function renderAssistants(list = [], me = {}) {
   box.innerHTML = list.map(a => `<button class="btn" type="button" data-to="${esc(a.id)}">${avatarHtml(a.id)}<span>${esc(t('Open'))} <span class="no-i18n">${esc(a.name)}</span> <span class="muted small no-i18n">${esc(a.id)}</span></span></button>`).join('');
   box.querySelectorAll('[data-to]').forEach(b => b.onclick = () => openAssistant(b.dataset.to));
 }
+// 1.100.0: one sign-in for all of them. This device keeps, for this assistant, its linked ones (the sign-in page offers
+// to come in through one already signed in), and, for the server's root page (Fleet::portal), the assistants it opened.
+function rememberAssistants(list = [], me = {}) {
+  if (!me.id) return;
+  try {
+    localStorage.setItem(LSK + 'talixio.links', JSON.stringify({ me: me.id, list: list.map(a => ({ id: a.id, name: a.name, url: a.url })) }));
+    let v = JSON.parse(localStorage.getItem('talixio.visited') || '[]'); if (!Array.isArray(v)) v = [];
+    const url = location.origin + BASE + '/', old = v.find(a => a && a.id === me.id);
+    if (old && old.name === me.name && old.url === url && Date.now() - (old.at || 0) < 3600e3) return;
+    v = [{ id: me.id, name: me.name || me.id, url, at: Date.now() }, ...v.filter(a => a && a.id !== me.id)].slice(0, 20);
+    localStorage.setItem('talixio.visited', JSON.stringify(v));
+  } catch {}
+}
+/** On the sign-in page: come in through another of the person's assistants, signed in there (it sends a ticket back). */
+function renderLoginVia() {
+  const box = $('#login-via'); if (!box) return;
+  let k = null; try { k = JSON.parse(localStorage.getItem(LSK + 'talixio.links') || 'null'); } catch {}
+  const links = (k && k.me && Array.isArray(k.list) ? k.list : []).map(a => {
+    try { const u = new URL(String(a.url || '')); if (!/^https?:$/.test(u.protocol)) return null; u.search = '?go=' + encodeURIComponent(k.me); u.hash = ''; return { ...a, href: u.href }; } catch { return null; }
+  }).filter(Boolean);
+  box.hidden = !links.length;
+  box.innerHTML = links.length ? `<p class="muted">${esc(t('Signed in to another of your assistants? Come in through it:'))}</p>`
+    + links.map(a => `<a class="btn" href="${esc(a.href)}">${avatarHtml(a.id)}<span class="no-i18n">${esc(a.name || a.id)}</span></a>`).join('') : '';
+}
 async function openAssistant(id) {
   try { location.href = (await post('api/assistants/go', { to: id })).url; } catch (e) { toast(e.message); }
 }
@@ -8690,6 +8714,7 @@ async function refreshStatus() {
     const s = state.status = await api('api/status');
     const bn = $('#brand-name'); bn.textContent = bn.title = s.name; bn.classList.toggle('long', s.name.length > 14); document.title = s.name;
     renderAssistants(s.assistants, s.assistant);
+    rememberAssistants(s.assistants, s.assistant);
     renderAccount();
     const ch = Object.entries(s.channels).filter(([, on]) => on).map(([k]) => k[0].toUpperCase() + k.slice(1)).join(', ');
     const b = s.budget, lim = b.daily_limit > 0 ? ' · ' + t('{a} of {b} today', { a: usdf(b.today), b: usdf(b.daily_limit) }) : '';
@@ -8707,7 +8732,7 @@ async function refreshStatus() {
   } catch {}
 }
 
-function showLogin() { $('#shell').hidden = true; $('#login').hidden = false; clearInterval(state.pollTimer); }
+function showLogin() { $('#shell').hidden = true; $('#login').hidden = false; clearInterval(state.pollTimer); renderLoginVia(); }
 
 // ---- the menu on the left folds down to its icons ----
 function railCollapsed() {
@@ -9356,8 +9381,10 @@ $('#login-form').onsubmit = async e => {
   const btn = $('#login-form button[type=submit]'); btn.disabled = true; // 1.99.2: a tap is seen at once, and not sent twice
   let signedIn = false;
   try {
-    await post('api/login', { password: $('#password').value, code: $('#login-code').value });
+    const r = await post('api/login', { password: $('#password').value, code: $('#login-code').value });
     signedIn = true;
+    // 1.100.0: the person's linked assistants open too: each ticket is presented in the background (a session, no page)
+    for (const o of r?.open || []) if (/^https?:\/\//.test(String(o.url || ''))) fetch(o.url, { mode: 'no-cors', credentials: 'include', cache: 'no-store', keepalive: true }).catch(() => {});
     $('#password').value = $('#login-code').value = ''; $('#code-row').hidden = true;
     await start(); if (!previewId) handleLaunch();
   } catch (err) {
@@ -9855,7 +9882,10 @@ async function handleLaunch() {
   }
   // the address without its query, in this assistant's folder (/fred-work/), never the site's root: the next reload
   // or sign-in would open the bare domain
-  if (params.has('share') || params.has('action') || params.has('source')) history.replaceState(null, '', location.pathname + location.hash);
+  if (params.has('share') || params.has('action') || params.has('source') || params.has('go')) history.replaceState(null, '', location.pathname + location.hash);
+  // 1.100.0: come here from another assistant's sign-in page ("Come in through it"): signed in here, send a ticket back
+  const go = params.get('go');
+  if (go && (state.assistants || []).some(a => a.id === go)) { openAssistant(go); return; }
   if (token) {
     // a share is only looked at first: nothing is stored nor written in the message box before the user says yes
     // (a link to /?share=… can come from somewhere else than this browser's share sheet)

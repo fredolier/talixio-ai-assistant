@@ -1952,7 +1952,13 @@ final class Web
         session_regenerate_id(true);
         $_SESSION['ok'] = true;
         $_SESSION['gen'] = $auth->generation();
-        $this->json(['ok' => true]);
+        // 1.100.0: one sign-in for all of the person's linked assistants: a ticket for each, which the browser presents in
+        // the background (/sso?bg=1). Only the password gives them: a session opened by a ticket hands out none.
+        $open = [];
+        foreach ($this->app->links()->list() as $l) {
+            try { $open[] = ['id' => $l['id'], 'url' => $this->app->links()->ticket($l['id']) . '&bg=1']; } catch (\InvalidArgumentException) {}
+        }
+        $this->json(['ok' => true] + ($open ? ['open' => $open] : []));
     }
 
     /** A ticket from the person's other assistant opens a session here (Links); without a valid one, the sign-in page. */
@@ -1967,6 +1973,7 @@ final class Web
             $_SESSION['sso_from'] = $from;
         }
         session_write_close();
+        if (!empty($_GET['bg'])) { http_response_code(204); return; } // 1.100.0: presented in the background by the sign-in to another assistant
         header('Location: ' . Config::basePath() . '/', true, 303);
     }
 
