@@ -22,6 +22,8 @@ final class PiiDict
     public const MIN_BIRTHS = 500;
     /** The file is a few megabytes: anything much bigger is not it. */
     public const MAX_BYTES = 40_000_000;
+    /** The CSV inside the zip, once unpacked (INSEE's is about 20 MB). */
+    public const MAX_CSV_BYTES = 200_000_000;
 
     /** @var array{0:string,1:array<string,true>}|null the loaded list and the version it was loaded at */
     private ?array $cache = null;
@@ -120,7 +122,11 @@ final class PiiDict
         $this->app->store->q("UPDATE files SET pii = 2 WHERE pii = 1"); // 2: masked, to redo (0 now means real: masked as it is)
     }
 
-    private static function unzip(string $bytes): string
+    /**
+     * The CSV inside INSEE's zip. 1.91.1: the limit is on what it really unpacks to, read at most $max + 1 bytes, not on the
+     * size its header announces (a header can lie). Public for its test.
+     */
+    public static function unzip(string $bytes, int $max = self::MAX_CSV_BYTES): string
     {
         if (!class_exists(\ZipArchive::class)) throw new \InvalidArgumentException('Reading this file needs PHP\'s zip extension.');
         $tmp = tempnam(sys_get_temp_dir(), 'tx-dict');
@@ -130,7 +136,11 @@ final class PiiDict
             if ($z->open($tmp) !== true) throw new \InvalidArgumentException('This file does not look like the list of first names.');
             for ($i = 0; $i < $z->numFiles; $i++) {
                 $st = $z->statIndex($i);
-                if ($st && preg_match('/\.(csv|txt)$/i', (string)$st['name']) && (int)$st['size'] < 200_000_000) { $out = (string)$z->getFromIndex($i); $z->close(); return $out; }
+                if (!$st || !preg_match('/\.(csv|txt)$/i', (string)$st['name'])) continue;
+                $out = (int)$st['size'] > $max ? false : $z->getFromIndex($i, $max + 1); // stops reading past the limit
+                $z->close();
+                if ($out === false || strlen($out) > $max) throw new \InvalidArgumentException('This file is too big to be the list of first names.');
+                return $out;
             }
             $z->close();
             throw new \InvalidArgumentException('This file does not look like the list of first names.');

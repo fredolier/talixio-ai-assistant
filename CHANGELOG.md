@@ -3,6 +3,21 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.91.1 (2026-12-12)
+
+Three small hardenings left from 1.89.1's review: a lighter image, a space's colour, the first names' zip.
+
+- **Docker image:** `docs/design` (mockups and screenshots, about 15 MB, 300+ files) stays out of it; the app reads
+  only `docs/faq`. Checked in `tests/more/dockerignore.php`, with a check that no code reads `docs/design`.
+- **A space's colour** goes into style attributes of the page. It was checked when saved, but a value stored before
+  that check or another way left the server as it was, and one place in the page wrote it without escaping. Now only
+  `#rrggbb` leaves `Spaces` (get, find, all), and the page escapes it everywhere. An edit that gives no colour keeps
+  the space's own instead of drawing a new one. Test: `tests/more/space_color.php`.
+- **The first names' zip** (stronger detection): the limit is now on what the CSV really unpacks to (read at most
+  200 MB + 1 byte), not on the size its header announces. A lying header did not unpack a bomb before (PHP then reads
+  only the announced size), but it gave a cut list without saying so; it is now refused. Test:
+  `tests/more/pii_dict_zip.php`.
+
 ## 1.91.0 (2026-12-10)
 
 Emails and privacy: what goes to a search-by-meaning service is masked, and the sorted emails' cards are removed in time.

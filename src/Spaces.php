@@ -87,7 +87,8 @@ final class Spaces
         $key = trim($key);
         if ($key === '' || in_array(mb_strtolower($key), ['general', 'général', 'general', '0'], true)) return $this->general();
         if (ctype_digit($key)) return $this->get((int)$key);
-        return $this->app->store->q('SELECT * FROM spaces WHERE slug = ? OR name = ? COLLATE NOCASE', [self::slug($key), $key])->fetch() ?: null;
+        $s = $this->app->store->q('SELECT * FROM spaces WHERE slug = ? OR name = ? COLLATE NOCASE', [self::slug($key), $key])->fetch() ?: null;
+        return $s ? self::castHub($s) : null;
     }
 
     /** All spaces with their unread count (General first). */
@@ -145,7 +146,8 @@ final class Spaces
         if ($folder === '' && $level !== 'internal') $folder = self::ownFolder($name); // what is sent in it is filed at its level, not left in the Inbox (1.41.3)
         if ($folder !== '') $this->app->library()->ensureFolder($folder);
         $tier = in_array($d['tier'] ?? '', Tier::NAMES, true) ? $d['tier'] : 'standard';
-        $color = preg_match('/^#[0-9a-f]{6}$/i', (string)($d['color'] ?? '')) ? strtolower($d['color']) : self::COLORS[random_int(0, count(self::COLORS) - 1)];
+        $color = self::validColor((string)($d['color'] ?? '')) ?? self::validColor((string)($before['color'] ?? '')) // an edit without a colour keeps its own
+            ?? self::COLORS[random_int(0, count(self::COLORS) - 1)];
         $fields = ['name' => $name, 'slug' => $slug, 'folder' => $folder, 'instructions' => mb_substr((string)($d['instructions'] ?? ''), 0, 8000),
             'tier' => $tier, 'color' => $color];
         if (array_key_exists('notes', $d)) $fields['notes'] = mb_substr((string)$d['notes'], 0, 20000);
@@ -232,8 +234,17 @@ final class Spaces
     public function setForChannel(string $channel, int $id): void { $this->app->store->set("channel_space_$channel", (string)$id); }
 
     /** The two hub grants come back from SQLite as strings; the UI needs real numbers. */
+    /** '#rrggbb' in lower case, or null for anything else. */
+    public static function validColor(string $c): ?string { return preg_match('/^#[0-9a-f]{6}$/i', $c) ? strtolower($c) : null; }
+
+    /**
+     * A row as it leaves this class. 1.91.1: the colour goes into style attributes of the page: only '#rrggbb' leaves, even
+     * for a value stored before the check or another way (General has none).
+     */
     private static function castHub(array $s): array
     {
+        $id = (int)($s['id'] ?? 0);
+        $s['color'] = $id === 0 ? '' : (self::validColor((string)($s['color'] ?? '')) ?? self::COLORS[$id % count(self::COLORS)]);
         $s['hub_pull'] = (int)($s['hub_pull'] ?? 0);
         $s['hub_contribute'] = (int)($s['hub_contribute'] ?? 0);
         return $s;
