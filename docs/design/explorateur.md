@@ -55,12 +55,12 @@ Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Mar
 | 3.6 | Nouveau Word, Excel ou PowerPoint depuis le dialogue « Nouveau » | 2 | 1.97.0 | fait (2026-12-12) |
 | 3.7 | Tests de sécurité (rejeu de jeton, autre fichier, jeton expiré), FAQ, guide d'installation, version | 5 | 1.97.0 | fait (2026-12-12) |
 
-### Étape 4 — Plus tard (16 pts)
+### Étape 4 — Assistant éditeur et co-édition (16 pts)
 
 | # | Tâche | Pts | Livraison | État |
 |---|---|---|---|---|
-| 4.1 | L'assistant modifie le document ouvert : il propose un diff, l'utilisateur accepte ou refuse | 8 | à fixer | à faire |
-| 4.2 | Co-édition : plusieurs personnes dans Collabora, présence sur le Markdown | 8 | à fixer | à faire |
+| 4.1 | L'assistant modifie le document ouvert : il propose un diff, l'utilisateur accepte ou refuse | 8 | 1.98.0 | fait (2026-12-12) |
+| 4.2 | Co-édition : plusieurs personnes dans Collabora, présence sur le Markdown | 8 | 1.99.0 | à faire |
 
 ## Livraisons prévues (jalons du burndown)
 
@@ -73,7 +73,8 @@ Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Mar
 | 1.95.0 | 2.4 à 2.6 | 13 | 49 |
 | 1.96.0 | 3.1 à 3.4 | 21 | 28 |
 | 1.97.0 | 3.5 à 3.7 | 12 | 16 |
-| étape 4 | 4.1, 4.2 | 16 | 0 |
+| 1.98.0 | 4.1 | 8 | 8 |
+| 1.99.0 | 4.2 | 8 | 0 |
 
 ## Risques et points à vérifier
 
@@ -117,3 +118,7 @@ Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Mar
   espace secret, ouvert depuis Général, pouvait partir vers un Collabora extérieur) ; l'option Docker devient
   `--with-collabora`, `--with-office` d'install.sh désignant déjà LibreOffice ; les modèles vierges sont faits par
   LibreOffice et versionnés dans `src/templates/office/` ; toujours pas d'essai sur un vrai Collabora.
+- 2026-12-12 — **1.98.0 livrée** : 8 points (4.1), 103 faits sur 111, 8 restants. Écarts : le modèle rend le document
+  entier (pas un format de patch), d'où une limite de 100 000 caractères ; le diff est montré dans le panneau de
+  l'assistant, pas dans l'éditeur ; notes, textes et tableaux seulement (pas Word/Excel/PowerPoint, dont le document vit
+  dans Collabora, ni PDF) ; la demande n'est pas gardée dans la conversation.

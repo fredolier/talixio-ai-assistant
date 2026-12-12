@@ -41,7 +41,7 @@ td{border-bottom:1px solid var(--grid);padding:8px}
 </main>
 <script>
 // ---- DATA: the only part to edit -------------------------------------------------------------------------------
-const STEPS=[{name:'1 · Explorateur et plein écran',pts:33},{name:'2 · PDF',pts:29},{name:'3 · Word / Excel (Collabora)',pts:33},{name:'4 · Plus tard',pts:16}];
+const STEPS=[{name:'1 · Explorateur et plein écran',pts:33},{name:'2 · PDF',pts:29},{name:'3 · Word / Excel (Collabora)',pts:33},{name:'4 · Assistant éditeur, co-édition',pts:16}];
 const MILESTONES=[ // done: points actually delivered at that milestone (null = not delivered yet)
  {id:'départ',what:'Plan et maquette',pts:0,step:null,done:0,date:'2026-12-12'},
  {id:'1.92.0',what:'Onglets, plein écran, aperçu',pts:14,step:0,done:14,date:'2026-12-12'},
@@ -50,7 +50,8 @@ const MILESTONES=[ // done: points actually delivered at that milestone (null = 
  {id:'1.95.0',what:'PDF : enregistrer, pages',pts:13,step:1,done:13,date:'2026-12-12'},
  {id:'1.96.0',what:'Collabora : service, WOPI, onglet',pts:21,step:2,done:21,date:'2026-12-12'},
  {id:'1.97.0',what:'Collabora : versions, création, sécurité',pts:12,step:2,done:12,date:'2026-12-12'},
- {id:'étape 4',what:'Assistant éditeur, co-édition',pts:16,step:3,done:null}];
+ {id:'1.98.0',what:'L\'assistant modifie le document',pts:8,step:3,done:8,date:'2026-12-12'},
+ {id:'1.99.0',what:'Co-édition',pts:8,step:3,done:null}];
 // ----------------------------------------------------------------------------------------------------------------
 const total=STEPS.reduce((a,s)=>a+s.pts,0);
 let plan=total,act=total;const P=[],A=[];

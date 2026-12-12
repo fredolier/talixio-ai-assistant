@@ -69,6 +69,18 @@ note or a text you can edit (not a table): the file then has unsaved changes, so
 Each file keeps its own questions while the page is open; the questions and answers are also kept in the
 conversation of the space you are in, like any message.
 
+### Let the assistant change the file
+In a note, a text or a table you can edit, write what to change ("shorten the introduction", "put the dates in the
+format 12/03/2027", "add a column for the price") and press **Change** (or Ctrl+Enter) instead of **Ask**. The
+assistant reads the file as it is in the editor, unsaved changes included, and gives it back changed. Its changes
+are listed one by one, with the line they start on: the removed lines in red, the added ones in green, the words that
+differ marked. **Accept** or **Refuse** each one, then **Apply the accepted changes**; **Accept all** applies them all
+at once and **Refuse all** sets the proposal aside. The accepted changes go into the editor: nothing is saved until you
+press **Save**, which keeps the previous version in the file's history as usual. If you typed in the file after asking,
+the proposal is not applied: ask again. A change is not kept in the conversation. It follows the same rules as any
+question to the assistant: the model of the space, the budget, the masking of personal data, and the level of the
+file's folder (a file of a Secret space's folder opened from General only goes to a model Secret allows).
+
 ## PDF files: reading, annotating, commenting
 A PDF opens in a reader inside its tab (or in full screen). The bar above the pages has:
 - the **thumbnails** button (the pages on the left; click one to go there), the page number (type one to jump) and

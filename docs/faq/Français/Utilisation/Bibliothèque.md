@@ -78,6 +78,20 @@ des modifications non enregistrées, que vous relisez avant d'enregistrer, ou no
 questions tant que la page est ouverte ; questions et réponses sont aussi gardées dans la conversation de l'espace
 où vous êtes, comme tout message.
 
+### Laisser l'assistant modifier le fichier
+Dans une note, un texte ou un tableau modifiable, écrivez ce qu'il faut changer (« raccourcis l'introduction », « mets
+les dates au format 12/03/2027 », « ajoute une colonne pour le prix ») et appuyez sur **Modifier** (ou Ctrl+Entrée)
+plutôt que sur **Demander**. L'assistant lit le fichier tel qu'il est dans l'éditeur, modifications non enregistrées
+comprises, et le rend modifié. Ses modifications sont listées une à une, avec la ligne où elles commencent : les lignes
+retirées en rouge, les lignes ajoutées en vert, les mots qui diffèrent marqués. **Acceptez** ou **refusez** chacune,
+puis **Appliquer les modifications acceptées** ; **Tout accepter** les applique toutes d'un coup et **Tout refuser**
+écarte la proposition. Les modifications acceptées vont dans l'éditeur : rien n'est enregistré avant **Enregistrer**,
+qui garde la version précédente dans l'historique du fichier, comme d'habitude. Si vous avez tapé dans le fichier après
+avoir demandé, la proposition n'est pas appliquée : redemandez. Une modification n'est pas gardée dans la conversation.
+Elle suit les mêmes règles que toute question à l'assistant : le modèle de l'espace, le budget, le masquage des données
+personnelles et le niveau du dossier du fichier (un fichier du dossier d'un espace Secret, ouvert depuis Général, ne
+part que vers un modèle que Secret autorise).
+
 ## Les fichiers PDF : lire, annoter, commenter
 Un PDF s'ouvre dans un lecteur, dans son onglet (ou en plein écran). La barre au-dessus des pages propose :
 - le bouton des **miniatures** (les pages à gauche ; un clic pour y aller), le numéro de page (tapez-en un pour y

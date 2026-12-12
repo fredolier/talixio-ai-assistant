@@ -3,6 +3,25 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.98.0 (2026-12-12)
+
+The file explorer, seventh delivery: the assistant changes the open document, change by change.
+
+- **« Change » in the assistant beside a file.** In a note, a text or a table you can edit, write what to change and
+  press **Change** (or Ctrl+Enter): the assistant reads the file as it is in the editor (unsaved changes included) and
+  gives it back changed. Its changes are listed one by one, with their line, the removed and added lines and the words
+  that differ marked; each is accepted or refused, then applied (**Accept all**, **Refuse all** too). The accepted
+  changes go into the editor and are saved as usual, the previous version kept. A proposal made on a text you changed
+  since is not applied.
+- The model call (`POST /api/files/<id>/propose`, `src/DocEdit.php`) writes nothing: it uses the space's model, the
+  budget and the masking like any other, without tools, and is not kept in the conversation; its usage is counted as
+  « document ». The level of the file's folder counts, as for an attachment.
+- The difference is computed in the browser (`web/public/docdiff.js`, loaded the first time). The Markdown editor, the
+  table and the plain-text editor take a whole new text (`replace`), kept as given.
+- FAQ (Library, « Let the assistant change the file »), in English and French.
+- Tests: `tests/more/docedit.php` (the call, masking, the folder's level, the usage, what is refused, the route) and
+  `tests/browser/docedit198.mjs` (two changes, one accepted; a stale proposal; a table; a plain text; a refusal shown).
+
 ## 1.97.0 (2026-12-12)
 
 The file explorer, sixth delivery: new Word, Excel and PowerPoint files, and a security pass on the editor's access.

@@ -45,7 +45,7 @@ await page.coverage.startJSCoverage({ resetOnNavigation: false });
 
 const ctx = { browser, page, base, check, errors, root, data };
 // palette (redesign D4) runs last: its « New note » adds a note to the library, which the flows must not see
-const suites = ['smoke', 'design', 'shell', 'files', 'csv', 'explorer', 'explorer193', 'pdf', 'pdf195', 'office196', 'tasks', 'chat', 'apps', 'mail', 'assistant', 'automations', 'inbox', 'pilotage', 'a11y', 'flows', 'palette'];
+const suites = ['smoke', 'design', 'shell', 'files', 'csv', 'explorer', 'explorer193', 'pdf', 'pdf195', 'office196', 'docedit198', 'tasks', 'chat', 'apps', 'mail', 'assistant', 'automations', 'inbox', 'pilotage', 'a11y', 'flows', 'palette'];
 try {
   // SUITES=files,explorer runs only those (a quick loop while working; the full run is the one that counts)
   for (const s of suites.filter(s => !process.env.SUITES || process.env.SUITES.split(',').includes(s))) {

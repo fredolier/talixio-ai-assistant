@@ -904,6 +904,11 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.98.0): explorer, seventh delivery (8 points, 103 of 111 done): the assistant beside a file proposes a change
+  to it (« Change »), shown change by change to accept or refuse, applied to the editor and saved as usual. Left for
+  later: Word, Excel and PowerPoint files (Collabora's document is not reachable from the page); a PDF; a document over
+  100 000 characters (the model gives the whole document back: a longer one would need a patch format); the changes
+  shown inside the editor itself rather than in the panel; a proposal kept after the page is closed.
 - Done (1.97.0): explorer, sixth delivery (12 points, 95 of 111 done): new Word, Excel or PowerPoint from « New »;
   security fix (the level of the file's folder counts when it goes to a Collabora elsewhere); WOPI locks as the spec
   asks (no unlocked save over content, 30-minute expiry); masking, trash and token tests; the stack option renamed

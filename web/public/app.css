@@ -3212,6 +3212,25 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .viewer-assist .va-form{display:flex;gap:var(--sp-2);align-items:flex-end;padding:var(--sp-3) var(--sp-4) var(--sp-1);border-top:1px solid var(--border)}
 #viewer .viewer-assist .va-form textarea{flex:1;min-width:0;resize:vertical}
 #viewer .viewer-assist .va-note{margin:0;padding:0 var(--sp-4) var(--sp-3)}
+/* 1.98.0: the assistant's changes to the open document, each one accepted or refused */
+#viewer .viewer-assist .va-q .i{margin-right:var(--sp-1);vertical-align:-2px}
+#viewer .viewer-assist .va-btns{display:flex;flex-direction:column;gap:var(--sp-1)}
+#viewer .viewer-assist .va-err{margin:0;color:var(--destructive)}
+#viewer .viewer-assist .va-edit-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1)}
+#viewer .viewer-assist .va-hunk{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2);border:1px solid var(--border);border-radius:var(--r-sm)}
+#viewer .viewer-assist .va-hunk.ok{border-color:var(--status-done)}
+#viewer .viewer-assist .va-hunk.no{border-style:dashed}
+#viewer .viewer-assist .va-hunk.no .va-lines{filter:grayscale(1)}
+#viewer .viewer-assist .va-lines{font-family:var(--font-mono);font-size:var(--fs-1);border-radius:var(--r-sm);overflow:hidden}
+#viewer .viewer-assist :is(.va-del,.va-add){display:flex;gap:var(--sp-2);padding:0 var(--sp-2);white-space:pre-wrap;overflow-wrap:anywhere}
+#viewer .viewer-assist .va-del{background:var(--status-failed-bg)}
+#viewer .viewer-assist .va-add{background:var(--status-done-bg)}
+#viewer .viewer-assist .va-sign{flex:none;user-select:none}
+#viewer .viewer-assist .va-del .va-sign{color:var(--status-failed)}
+#viewer .viewer-assist .va-add .va-sign{color:var(--status-done)}
+#viewer .viewer-assist .va-del mark{background:none;color:var(--status-failed);text-decoration:line-through;font-weight:var(--fw-semibold)}
+#viewer .viewer-assist .va-add mark{background:none;color:var(--status-done);text-decoration:underline;font-weight:var(--fw-semibold)}
+#viewer .viewer-assist .va-hunk .btn[aria-pressed=true]{background:var(--accent);border-color:var(--border-strong)}
 @media (max-width:1279px){#viewer:not(.full) .viewer-main{position:relative}#viewer:not(.full) .viewer-assist{position:absolute;inset:0;z-index:2;width:auto;border-left:0}}
 @media (max-width:760px){#viewer .viewer-outline{display:none}#viewer .viewer-status .viewer-keys{display:none}}
 #viewer .viewer-body .doc-frame{border-color:var(--border-strong);box-shadow:var(--shadow-md)}
