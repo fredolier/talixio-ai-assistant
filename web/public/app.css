@@ -87,8 +87,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 
 [hidden]{display:none!important}
 
-.mark{width:28px;height:28px;border-radius:var(--r-sm);background:
-  radial-gradient(circle at 70% 30%,var(--brand-foreground) 0 3px,transparent 3.5px),var(--brand)}
+.mark{width:28px;height:28px;border-radius:var(--r-sm);background:var(--brand)} /* 1.101.0: it holds the logo (the bubble) */
+.mark > svg.logo{display:block;width:100%;height:100%}
 .btn{font:inherit;border:1px solid var(--border);background:var(--card);height:var(--h-btn);min-height:var(--h-btn);padding:0 var(--sp-4);display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);white-space:nowrap;vertical-align:middle;text-decoration:none;cursor:pointer}
 /* 1.69.0: one button, two heights (--h-btn, --h-btn-sm); the label never wraps, so two buttons side by side line up;
    min-height too, or a flex column squeezes it */

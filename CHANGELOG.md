@@ -3,6 +3,22 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.101.0 (2026-12-12)
+
+The new logo: the bubble (piste A of the icon study, chosen by Frédéric).
+
+- **A speech bubble with a T carved in it**, on the same teal square, replaces the « T. » (a T and a mint dot). It is the
+  same drawing everywhere: the installed app's icons (192, 512, maskable 192 and 512, Apple), the favicon, the
+  notification badge, the sprite the sign-in and the answers use, and the mark at the top of the menu and in an empty
+  chat, which was a teal square with a dot drawn in CSS, unlike the icon. Drawn again by hand at 32 and 16 px.
+- The PNGs are rendered from the SVGs; the socle's logo folder (icons, favicons, lockups, variants, the control sheet)
+  is the reference and carries the bubble too. The manifest is unchanged.
+- An app already installed may keep the old icon until the phone refreshes it.
+- FAQ (The interface), in English and French.
+- Tests: `tests/more/brand_bubble.php` (the bubble in icon.svg, the sprite at three sizes, the menu's and the empty
+  chat's mark, no « T. » left in the logo folder); `tests/more/ui_apps.php` still checks that the app's PNGs are the
+  socle's.
+
 ## 1.100.0 (2026-12-12)
 
 One sign-in for all of a person's assistants (step C of `docs/design/connexion.md`).

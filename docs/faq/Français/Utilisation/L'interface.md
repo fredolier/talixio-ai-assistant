@@ -10,7 +10,7 @@ Depuis la 1.88.0, c'est la seule : il n'y a plus d'autre interface à choisir, n
 
 ## L'apparence
 
-- Le texte est en **Geist**, et les couleurs sont la nouvelle palette (gris neutres, la sarcelle du logo « T. »), en
+- Le texte est en **Geist**, et les couleurs sont la nouvelle palette (gris neutres, la sarcelle du logo), en
   clair et en sombre, avec la couleur de chaque espace conservée.
 - Un contour de focus plus net quand on se déplace au clavier, et les flèches se déplacent dans les menus, les rangées
   d'onglets et les listes.
@@ -38,8 +38,10 @@ Depuis la 1.88.0, c'est la seule : il n'y a plus d'autre interface à choisir, n
 
 ## Nouveau aussi pour tout le monde
 
-- L'icône de l'app, celle de l'onglet du navigateur et le badge des notifications sont le nouveau « T. » sur un carré
-  sarcelle.
+- Le logo est une **bulle de dialogue avec un T** sur un carré sarcelle (depuis la 1.101.0 ; avant, un « T. »). C'est
+  l'icône de l'app, celle de l'onglet du navigateur, le badge des notifications, la marque en haut du menu et dans une
+  discussion vide. Une app déjà installée peut garder l'ancienne icône tant que le téléphone ne l'a pas rafraîchie :
+  dans ce cas, supprimez l'app et réinstallez-la.
 
 ## Rechercher partout (⌘K) et « + Nouveau »
 
@@ -100,8 +102,8 @@ Depuis la 1.88.0, c'est la seule : il n'y a plus d'autre interface à choisir, n
   **Modifier dans la discussion**, **Partager**, **Proposer au catalogue** et **Supprimer** (en icônes seules sur un
   écran plus étroit). Une app qui attend votre validation affiche une carte avec ce qu'elle lira, son code (replié) et
   **Valider** ; la valider la lance désormais aussitôt.
-- L'**écran de connexion** a le nouveau logo « T. » et le nouveau style dès qu'il s'affiche.
-- Dans la discussion, la marque « T. » se place à côté de chaque réponse de l'assistant, sur un ordinateur ou une
+- L'**écran de connexion** a le logo et le nouveau style dès qu'il s'affiche.
+- Dans la discussion, le logo se place à côté de chaque réponse de l'assistant, sur un ordinateur ou une
   tablette.
 
 ## Contacts et Mails

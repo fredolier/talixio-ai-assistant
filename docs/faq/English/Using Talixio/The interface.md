@@ -10,7 +10,7 @@ interface to choose, in the settings or in the address.
 
 ## The look
 
-- The type is **Geist**, and the colours are the new palette (neutral greys, the teal of the « T. » logo), in light and
+- The type is **Geist**, and the colours are the new palette (neutral greys, the teal of the logo), in light and
   dark, with each space's colour kept.
 - A clearer focus ring when you move with the keyboard, and the arrow keys move within menus, tab rows and lists.
 - **The controls are redrawn (1.74.0):** buttons (square corners, the main action in teal, quiet actions without a
@@ -34,7 +34,9 @@ interface to choose, in the settings or in the address.
 
 ## Also new for everyone
 
-- The app icon, the browser tab icon and the notification badge are the new « T. » on a teal square.
+- The logo is a **speech bubble with a T** on a teal square (since 1.101.0; before, a « T. »). It is the app icon, the
+  browser tab icon, the notification badge, the mark at the top of the menu and in an empty chat. An app already
+  installed may keep the old icon until the phone refreshes it: if it does, remove the app and install it again.
 
 ## Search everywhere (⌘K) and « + New »
 
@@ -92,8 +94,8 @@ interface to choose, in the settings or in the address.
   in the chat**, **Share**, **Submit to the store** and **Delete** (icons only on a narrower screen). An app that waits
   for your approval shows a card with what it will read, its code (folded) and **Approve**; approving it now runs it
   straight away.
-- The **sign-in screen** has the new « T. » logo and look as soon as it shows.
-- In the chat, the « T. » mark sits beside each of the assistant's answers, on a computer or a tablet.
+- The **sign-in screen** has the logo and the new look as soon as it shows.
+- In the chat, the logo sits beside each of the assistant's answers, on a computer or a tablet.
 
 ## People and Mail
 

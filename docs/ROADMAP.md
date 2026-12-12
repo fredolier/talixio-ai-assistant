@@ -916,6 +916,8 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.101.0): the logo is the bubble (icon study, piste A), the same drawing for the app's icons, the favicon, the
+  badge, the sign-in, the answers and the menu's mark. Set aside: a second study on the colour (this teal is common).
 - Done (1.100.0): one sign-in for all linked assistants (the password on one opens the others in the background); the
   sign-in page offers to come in through a linked assistant already signed in; the server's root lists the assistants
   this device opened. Left for later: (A) pairing a phone by QR code with a list of devices, each revocable; (B) passkeys;
