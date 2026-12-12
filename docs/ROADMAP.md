@@ -904,6 +904,12 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.93.0): explorer, second delivery (19 points, 33 of 111 done): the file menu completed (edit, full screen,
+  new tab, versions, favourites, duplicate), favourites and recent files kept on the server, Ctrl/Cmd+P quick open with
+  name and content results and « create », the New file dialog (note, CSV, text, drafted by the assistant) opening in
+  full screen, the assistant beside an open file (Copy, Insert at the end). Left for later: the assistant editing the
+  file itself (step 4), streaming its answers in the side panel, a thread kept per file after a reload (it lives in the
+  page; the conversation keeps the exchange), Insert at the cursor rather than at the end, Insert into a CSV table.
 - Done (1.92.0): explorer, first delivery (14 of 111 points): tabs for open files (restored on reload, unsaved dot,
   draft kept in memory only, second click to close a changed file), full screen for every file type (F / Esc, outline
   of a Markdown file, status bar with type, words and level, Ctrl/Cmd+S), Full screen in the preview pane. Left for

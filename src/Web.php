@@ -584,6 +584,13 @@ final class Web
             $path === '/api/library/folder/move' && $m === 'POST' => ['folder' => $this->app->library()->moveFolder((string)($b['from'] ?? ''), (string)($b['to'] ?? ''))],
             $path === '/api/library/folder/delete' && $m === 'POST' => ['deleted_files' => $this->app->library()->deleteFolder((string)($b['path'] ?? ''), !empty($b['recursive']))],
             $path === '/api/library/recent' && $m === 'GET' => Privacy::forPerson(fn() => ['items' => $this->app->library()->recent((int)($_GET['hours'] ?? 24))]) + $this->app->library()->changeSettings(),
+            $path === '/api/library/favs' && $m === 'GET' => Privacy::forPerson(fn() => $this->app->library()->favourites()),
+            $path === '/api/library/favs' && $m === 'POST' => Privacy::forPerson(fn() => $this->app->library()->favourites($b)),
+            $path === '/api/library/recents' && $m === 'GET' => Privacy::forPerson(fn() => $this->app->library()->recents()),
+            $path === '/api/library/opened' && $m === 'POST' => (function () use ($b) {
+                if ((int)($b['id'] ?? 0) <= 0) $this->fail(400, 'no file');
+                $this->app->library()->opened((int)$b['id']); return ['ok' => true];
+            })(),
             $path === '/api/library/recent/settings' && $m === 'POST' => $this->app->library()->changeSettings($b),
             $path === '/api/library/recent/seen' && $m === 'POST' => (function () use ($b) { $this->app->library()->seen(isset($b['id']) ? (int)$b['id'] : null); return ['ok' => true]; })(),
             $path === '/api/library/trash' => ['items' => $this->app->library()->trash(), 'days' => Library::TRASH_DAYS],
@@ -593,7 +600,7 @@ final class Web
                 (string)($b['name'] ?? ''), (string)($b['content'] ?? ''), isset($b['id']) ? (int)$b['id'] : null))],
             (bool)preg_match('#^/api/files/(\d+)/text$#', $path, $mm) => $this->fileText((int)$mm[1]),
             (bool)preg_match('#^/api/files/(\d+)/preview$#', $path, $mm) => $this->filePreview((int)$mm[1]),
-            (bool)preg_match('#^/api/files/(\d+)/(move|rename|delete|reindex)$#', $path, $mm) && $m === 'POST' => $this->fileAction((int)$mm[1], $mm[2], $b),
+            (bool)preg_match('#^/api/files/(\d+)/(move|rename|delete|reindex|copy)$#', $path, $mm) && $m === 'POST' => $this->fileAction((int)$mm[1], $mm[2], $b),
             (bool)preg_match('#^/api/files/(\d+)/versions$#', $path, $mm) => ['versions' => $this->app->files()->versions((int)($this->app->files()->get((int)$mm[1]) ?? $this->fail(404, 'not found'))['id'])],
             (bool)preg_match('#^/api/files/(\d+)/versions/(\d+)/restore$#', $path, $mm) && $m === 'POST' => ['file' => $this->fileInfo($this->app->files()->restoreVersion((int)$mm[1], (int)$mm[2]))],
             (bool)preg_match('#^/api/files/(\d+)/as-script$#', $path, $mm) && $m === 'POST' => $this->fileAsScript((int)$mm[1]),
@@ -1483,6 +1490,15 @@ final class Web
             'move' => ['file' => $this->fileInfo($lib->moveFile($id, (string)($b['folder'] ?? ''), isset($b['replace']) ? (bool)$b['replace'] : null))],
             'rename' => ['file' => $this->fileInfo($lib->renameFile($id, (string)($b['name'] ?? ''), isset($b['replace']) ? (bool)$b['replace'] : null))],
             'delete' => (function () use ($lib, $id) { $lib->deleteFile($id); return ['ok' => true]; })(),
+            // 1.93.0: a copy beside it, under a free name ("Notes (2).md"); it is read and indexed as a new file
+            'copy' => (function () use ($id) {
+                $f = $this->app->files()->get($id);
+                if (!$f || !is_file($f['path'])) $this->fail(404, 'not found');
+                $tmp = tempnam($this->app->cfg->dataDir, 'cp');
+                if ($tmp === false || !copy($f['path'], $tmp)) $this->fail(500, 'could not copy the file');
+                $new = $this->app->files()->save($tmp, (string)$f['name'], (string)$f['mime'], (string)$f['folder']);
+                return ['file' => $this->fileInfo($this->app->files()->get($new) ?? $this->fail(404, 'not found'))];
+            })(),
             'reindex' => (function () use ($id) {
                 $this->app->store->q("UPDATE files SET status = 'pending', text = NULL WHERE id = ? AND status != 'processing'", [$id]);
                 return ['file' => $this->fileInfo($this->app->files()->get($id) ?? $this->fail(404, 'not found'))];

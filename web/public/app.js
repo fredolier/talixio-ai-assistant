@@ -5505,6 +5505,7 @@ async function loadLibrary() {
     $('#lib-stats').setAttribute('aria-label', full);
   } else { $('#lib-stats').textContent = t('Your documents, notes and recordings. Everything is searchable, by you and by the assistant.'); $('#lib-stats').removeAttribute('aria-label'); }
   $('#folder-list').innerHTML = lib.tree.map(t => `<option value="${esc(t.path)}">`).join('');
+  await libFavsLoad(); // 1.93.0: once per page
   renderTree(); renderCrumbs(); renderList(list); libSelUpdate();
   if (!libSearch.phase && !libRegex.on) { $('#lib-results').hidden = true; $('#lib-list').hidden = false; } // no search: show the folder
   // the Library tab reopens the last folder; the breadcrumb's "Library" goes to the top
@@ -5518,13 +5519,36 @@ async function loadLibrary() {
 /** Folders opened in the tree (this browser); the current folder's parents are always open. */
 const treeOpen = (() => { try { return new Set(JSON.parse(localStorage.getItem(LSK + 'talixio.tree.open') || '[]')); } catch { return new Set(); } })();
 const saveTreeOpen = () => { try { localStorage.setItem(LSK + 'talixio.tree.open', JSON.stringify([...treeOpen])); } catch {} };
-/** Pinned folders (this device): a short list at the top of the tree. */
-const libPins = (() => { try { const a = JSON.parse(localStorage.getItem(LSK + 'talixio.lib.pins') || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch { return []; } })();
-const libPinned = p => libPins.includes(p);
-function libTogglePin(p) {
-  const i = libPins.indexOf(p); if (i >= 0) libPins.splice(i, 1); else libPins.push(p);
-  try { localStorage.setItem(LSK + 'talixio.lib.pins', JSON.stringify(libPins)); } catch {}
-  renderTree(); toast(i >= 0 ? t('Unpinned') : t('Pinned to the tree'));
+/** 1.93.0: favourites (folders and files) and the files opened lately, kept on the server (api/library/favs, recents), so
+ *  they follow the person from one browser to another. Folders pinned on this device before 1.93.0 are sent there once. */
+lib.favs = []; lib.recents = [];
+let libFavsReady = null;
+function libFavsLoad() {
+  return libFavsReady ||= (async () => {
+    try {
+      const old = JSON.parse(localStorage.getItem(LSK + 'talixio.lib.pins') || '[]');
+      if (Array.isArray(old) && old.length) {
+        await post('api/library/favs', { add: old.filter(x => typeof x === 'string').map(folder => ({ folder })) });
+        localStorage.removeItem(LSK + 'talixio.lib.pins');
+      }
+    } catch {}
+    try { const [a, b] = await Promise.all([api('api/library/favs'), api('api/library/recents')]); lib.favs = a.items; lib.recents = b.items; }
+    catch { libFavsReady = null; }
+  })();
+}
+const libPinned = p => lib.favs.some(x => !x.id && x.folder === p);
+const libFaved = id => lib.favs.some(x => x.id === id);
+async function libFavSet(what, on) {
+  try { lib.favs = (await post('api/library/favs', { [on ? 'add' : 'remove']: what })).items; } catch (e) { toast(e.message); return; }
+  if (lib.tree) renderTree();
+}
+async function libTogglePin(p) { const on = !libPinned(p); await libFavSet({ folder: p }, on); toast(on ? t('Pinned to the tree') : t('Unpinned')); }
+async function libToggleFav(f) { const on = !libFaved(f.id); await libFavSet({ file: f.id }, on); toast(on ? t('Added to the favourites') : t('Removed from the favourites')); }
+/** The file was opened: first of the recent files, here and on the server. */
+function libOpened(f) {
+  lib.recents = [{ id: f.id, name: f.name, folder: f.folder, kind: f.kind }, ...lib.recents.filter(x => x.id !== f.id)].slice(0, 20);
+  post('api/library/opened', { id: f.id }).catch(() => {});
+  if (lib.tree && !$('#view-library').hidden) renderTree();
 }
 const libPinItem = p => ({ label: libPinned(p) ? t('Unpin from the tree') : t('Pin to the tree'), run: () => libTogglePin(p) });
 
@@ -5538,14 +5562,21 @@ function renderTree() {
   const row = (path, name, depth, count, kids) => `<div class="tree-row${path === lib.folder ? ' active' : ''}" style="padding-left:${(depth - 1) * 14}px">`
     + (kids ? `<button class="tw${treeOpen.has(path) ? ' open' : ''}" type="button" data-toggle="${esc(path)}" aria-expanded="${treeOpen.has(path)}" aria-label="${esc(t(treeOpen.has(path) ? 'Fold {name}' : 'Unfold {name}', { name }))}">${icon('chevron-right')}</button>` : '<span class="tw"></span>')
     + `<a href="#" data-path="${esc(path)}" class="${path === lib.folder ? 'active' : ''}">${icon('folder')}<span>${esc(name)}</span>${count ? `<small>${count}</small>` : ''}</a></div>`;
-  const pins = libPins.map(p => lib.tree.find(x => x.path === p)).filter(Boolean); // a deleted folder just disappears from the list
+  const pins = lib.favs.filter(x => x.id ? true : lib.tree.some(y => y.path === x.folder)); // a deleted folder just disappears from the list
+  const recents = lib.recents.slice(0, 5);
   const anyOpen = lib.tree.some(t => treeOpen.has(t.path) && hasKids.has(t.path));
+  const fileRow = (x, cls, extra = '') => `<div class="tree-row ${cls}"><span class="tw"></span><a href="#file/${x.id}" data-open-file="${x.id}" class="${lib.file?.id === x.id ? 'active' : ''}" title="${esc(x.folder + '/' + x.name)}">${icon({ xls: 'file-spreadsheet', img: 'image', pdf: 'file' }[fileFt(x)] || 'file-text')}<span class="no-i18n">${esc(x.name)}</span></a>${extra}</div>`;
   nav.innerHTML = `<div class="tree-head"><a href="#" data-path="/" class="${lib.folder === '/' ? 'active' : ''}">${icon('folder')}<span>${esc(t('All files'))}</span>${total ? `<small>${total}</small>` : ''}</a>`
     + (anyOpen ? `<button class="tw fold-all" type="button" data-fold-all title="${esc(t('Fold every folder'))}" aria-label="${esc(t('Fold every folder'))}">${icon('chevrons-up-down')}</button>` : '') + '</div>'
-    + (pins.length ? `<div class="tree-pins" role="group" aria-label="${esc(t('Favourites'))}"><div class="tree-pins-head">${esc(t('Favourites'))}</div>${pins.map(x => `<div class="tree-row pin"><span class="tw"></span><a href="#" data-path="${esc(x.path)}" class="${x.path === lib.folder ? 'active' : ''}" title="${esc(x.path)}">${icon('star')}<span class="no-i18n">${esc(x.name)}</span></a><button type="button" class="tw unpin" data-unpin="${esc(x.path)}" aria-label="${esc(t('Unpin from the tree'))}" title="${esc(t('Unpin from the tree'))}">${icon('x')}</button></div>`).join('')}</div>` : '')
+    + (pins.length ? `<div class="tree-pins tree-favs" role="group" aria-label="${esc(t('Favourites'))}"><div class="tree-pins-head">${esc(t('Favourites'))}</div>${pins.map(x => !x.id
+      ? `<div class="tree-row pin"><span class="tw"></span><a href="#" data-path="${esc(x.folder)}" class="${x.folder === lib.folder ? 'active' : ''}" title="${esc(x.folder)}">${icon('star')}<span class="no-i18n">${esc(x.name)}</span></a><button type="button" class="tw unpin" data-unpin="${esc(x.folder)}" aria-label="${esc(t('Unpin from the tree'))}" title="${esc(t('Unpin from the tree'))}">${icon('x')}</button></div>`
+      : fileRow(x, 'pin', `<button type="button" class="tw unpin" data-unfav="${x.id}" aria-label="${esc(t('Remove from the favourites'))}" title="${esc(t('Remove from the favourites'))}">${icon('x')}</button>`)).join('')}</div>` : '')
+    + (recents.length ? `<div class="tree-pins tree-recents" role="group" aria-label="${esc(t('Recent files'))}"><div class="tree-pins-head">${esc(t('Recent files'))}</div>${recents.map(x => fileRow(x, 'recent')).join('')}</div>` : '')
     + lib.tree.filter(shown).map(x => row(x.path, x.name, x.depth, x.total, hasKids.has(x.path))).join('')
     + `<a href="#" class="tree-trash" data-trash title="${esc(t('Deleted files, kept {n} days', { n: 30 }))}">${icon('trash-2')}<span>${esc(t('Trash'))}</span>${lib.trash ? `<small>${lib.trash}</small>` : ''}</a>`;
   nav.querySelectorAll('[data-unpin]').forEach(b => b.onclick = () => libTogglePin(b.dataset.unpin));
+  nav.querySelectorAll('[data-unfav]').forEach(b => b.onclick = () => libFavSet({ file: +b.dataset.unfav }, false));
+  nav.querySelectorAll('[data-open-file]').forEach(a => a.onclick = e => { e.preventDefault(); openFile(+a.dataset.openFile); });
   nav.querySelector('[data-trash]').onclick = e => { e.preventDefault(); showLibTrash(); };
   nav.querySelectorAll('a[data-path]').forEach(a => {
     a.onclick = e => { e.preventDefault(); libGo(a.dataset.path); };
@@ -5788,7 +5819,7 @@ function openRowMenu(btn, items) {
     if (it.sep) { const s = document.createElement('div'); s.className = 'row-menu-sep'; m.append(s); continue; }
     if (it.head) { const h = document.createElement('div'); h.className = 'row-menu-head'; h.textContent = it.label; m.append(h); continue; }
     const a = document.createElement(it.href ? 'a' : 'button');
-    if (it.href) { a.href = it.href; if (it.download) a.setAttribute('download', it.download); } else a.type = 'button';
+    if (it.href) { a.href = it.href; if (it.download) a.setAttribute('download', it.download); if (it.target) { a.target = it.target; a.rel = 'noopener'; } } else a.type = 'button';
     a.className = 'row-menu-item' + (it.danger ? ' danger' : ''); a.setAttribute('role', 'menuitem'); a.textContent = it.label;
     a.addEventListener('click', e => { e.stopPropagation(); if (!it.href) e.preventDefault(); closeRowMenu(); it.run?.(); });
     m.append(a);
@@ -5807,22 +5838,52 @@ window.addEventListener('scroll', closeRowMenu, true);
 // Redraw whatever the library is showing: the regex results when a name search is open, else the folder.
 function libRefresh() { if (libRegex.on) { libRegexSearch(libRegex.q, libRegex.folder); loadLibrary().catch(() => {}); } else loadLibrary(); }
 const libRename = f => libInline(f.name, t('New name'), async v => { if (await withReplace(r => post(`api/files/${f.id}/rename`, { name: v, ...r }))) { toast(t('Renamed')); libRefresh(); } }, false);
+/** A file's ⋮ and right-click menu. 1.93.0: open it (to edit, full screen, in a new browser tab), its versions, favourite,
+ *  duplicate, then the actions it had. */
 function libFileMenu(btn, f) {
+  const ro = lib.readonly || isReadonly(f.folder);
+  const editable = !ro && (f.note || (f.kind === 'text' && !/\.(html?|eml)$/i.test(f.name)));
   openRowMenu(btn, [
-    { label: t('Rename'), run: () => libRename(f) },
-    { label: t('Move to…'), run: () => libInline(f.folder, t('Folder'), async v => { if (await withReplace(r => post(`api/files/${f.id}/move`, { folder: v, ...r }))) { toast(t('Moved to {folder}', { folder: v })); libRefresh(); } }, true) },
+    { label: t('Open'), run: () => openFile(f.id) },
+    ...(editable ? [{ label: t('Edit'), run: () => libOpenToEdit(f.id) }] : []),
+    { label: t('Full screen'), run: () => openFile(f.id, { full: true }) },
+    { label: t('Open in a new tab'), href: previewUrl(f), target: '_blank' },
+    { label: t('Versions'), run: () => libOpenVersions(f) },
+    { label: libFaved(f.id) ? t('Remove from the favourites') : t('Add to the favourites'), run: () => libToggleFav(f) },
+    { sep: true },
+    ...(ro ? [] : [
+      { label: t('Rename'), run: () => libRename(f) },
+      { label: t('Move to…'), run: () => libInline(f.folder, t('Folder'), async v => { if (await withReplace(r => post(`api/files/${f.id}/move`, { folder: v, ...r }))) { toast(t('Moved to {folder}', { folder: v })); libRefresh(); } }, true) },
+      { label: t('Duplicate'), run: () => libDuplicate(f) },
+    ]),
     { label: t('Download'), href: `api/files/${f.id}/file/${encodeURIComponent(f.name)}?download=1`, download: f.name },
     { label: t('Share…'), run: () => openShare({ file: f.id }, f.name) },
-    { sep: true },
-    { label: t('Delete'), danger: true, run: async () => { try { await post(`api/files/${f.id}/delete`); toast(t('Moved to the trash')); libRefresh(); } catch (e) { toast(e.message); } } },
+    ...(ro ? [] : [{ sep: true },
+      { label: t('Delete'), danger: true, run: async () => { try { await post(`api/files/${f.id}/delete`); toast(t('Moved to the trash')); ftabRemove(f.id); libRefresh(); } catch (e) { toast(e.message); } } }]),
   ]);
+}
+async function libOpenToEdit(id) { await openFile(id); if (lib.file?.id === id) $('#viewer-body [data-tab=edit]')?.click(); }
+async function libDuplicate(f) {
+  try { const { file } = await post(`api/files/${f.id}/copy`); toast(t('Duplicated as {name}', { name: file.name })); libRefresh(); } catch (e) { toast(e.message); }
+}
+/** The file opened on its versions, or a word when it has none. */
+async function libOpenVersions(f) {
+  let list = [];
+  try { ({ versions: list } = await api(`api/files/${f.id}/versions`)); } catch (e) { toast(e.message); return; }
+  if (!list.length) { toast(t('No earlier version of this file.')); return; }
+  await openFile(f.id);
+  for (let i = 0; i < 40 && lib.file?.id === f.id; i++) { // showVersions fills the box once its list is in
+    const box = $('#viewer-versions');
+    if (box && !box.hidden) { box.open = true; box.scrollIntoView({ block: 'nearest' }); return; }
+    await new Promise(r => setTimeout(r, 50));
+  }
 }
 function libFolderMenu(btn, folder, total) {
   const name = folder.split('/').pop();
   openRowMenu(btn, [
     { label: t('Open'), run: () => libGo(folder) },
     libPinItem(folder),
-    { label: t('New file here'), run: () => newNote(folder) },
+    { label: t('New file here'), run: () => newFileDialog(folder) },
     { label: t('New folder here'), run: () => libInline(folder + '/', t('New folder path'), async v => { const { folder: nf } = await post('api/library/folder', { path: v }); toast(t('Folder created')); libGo(nf); }, true) },
     { label: t('Rename or move'), run: () => libInline(folder, t('Folder path'), async v => { const { folder: nf } = await post('api/library/folder/move', { from: folder, to: v }); toast(t('Folder renamed')); libGo(nf); }, true) },
     { label: t('Download zip'), href: `api/library/zip?folder=${encodeURIComponent(folder)}`, download: name + '.zip' },
@@ -6113,7 +6174,7 @@ $('#lib-main').addEventListener('contextmenu', e => {
   if (row && row.classList.contains('lib-folder') && lib.pickedF.has(row.dataset.path) && libSelCount() > 1) return openMenuAt(e, [{ label: t('{n} selected', { n: libSelCount() }), head: true }, { label: t('Download zip'), href: $('#lib-sel-zip').href, download: 'library-selection.zip' }, ...(lib.readonly ? [] : [{ label: t('Move to…'), run: () => $('#lib-sel-move').click() }])]);
   if (row && row.classList.contains('lib-folder')) { if (lib.readonly) return; closeRowMenu(); return libFolderMenu(pointAnchor(e), row.dataset.path, +row.dataset.total || 0); }
   openMenuAt(e, [
-    ...(lib.readonly ? [] : [{ label: t('New file here'), run: () => newNote(lib.folder) }, { label: t('New folder'), run: () => libNewFolder() }, { label: t('Upload files'), run: () => $('#lib-upload-input').click() }]),
+    ...(lib.readonly ? [] : [{ label: t('New file here'), run: () => newFileDialog(lib.folder) }, { label: t('New folder'), run: () => libNewFolder() }, { label: t('Upload files'), run: () => $('#lib-upload-input').click() }]),
     ...(lib.folder !== '/' ? [{ label: t('Up one folder'), run: libUp }] : []),
     { label: t('Select all'), run: () => libSelectAll() },
   ]);
@@ -6219,6 +6280,7 @@ async function openFile(id, opts = {}) {
   try { d = await api(`api/files/${id}/text`); } catch (e) { toast(e.message); if (/not found|no longer/i.test(e.message)) { ftabRemove(id); renderFtabs(); } return; }
   const f = lib.file = d.file;
   const tab = ftabAdd(f), draft = tab.draft; // 1.92.0: a tab left with unsaved changes gives them back
+  libOpened(f); // 1.93.0: first of the recent files
   if (draft != null) { d.text = draft; d.truncated = false; }
   lib.viewText = d.text; viewerContent = null;
   v.hidden = false; fullViewer(opts.full ?? wasFull); document.body.classList.add('viewer-open'); $('#viewer-form').hidden = true;
@@ -6323,6 +6385,7 @@ async function openFile(id, opts = {}) {
   $('#viewer-rte .rte-bar')?.addEventListener('click', e => { if (e.target.closest('button:not(.src)')) dirty(); });
   if (draft != null && lib.file === f) { body.querySelector('[data-tab=edit]')?.click(); dirty(); }
   viewerChrome();
+  assistRender(); // 1.93.0: the assistant beside the file follows it
 }
 let viewerEd = null;
 let viewerContent = null; // the open file's text as edited (null: not editable)
@@ -6354,6 +6417,7 @@ async function makeMdEditor(box, text, { source = false, onChange = () => {} } =
     return {
       get value() { return r.value === base ? loaded : r.value + '\n'; },
       saved() { loaded = r.value + '\n'; base = r.value; },
+      append(x) { r.value = r.value.replace(/\s*$/, '\n\n') + x; onChange(); }, // 1.93.0: the assistant's answer, at the end
       focus: () => r.focus(), destroy() {}, source,
     };
   }
@@ -6394,6 +6458,12 @@ async function makeMdEditor(box, text, { source = false, onChange = () => {} } =
       return srcMode;
     },
     focus() { srcMode ? src.focus() : vis.querySelector('.ProseMirror')?.focus(); },
+    /** 1.93.0: text added at the end (the assistant's answer); the file then has unsaved changes. */
+    async append(x) {
+      const now = (srcMode ? src.value : visual()).replace(/\s*$/, '\n\n') + x.replace(/\s*$/, '\n');
+      if (srcMode) src.value = now; else await build(now);
+      onChange();
+    },
     destroy() { crepe?.destroy(); crepe = null; },
   };
 }
@@ -6410,6 +6480,7 @@ function fullViewer(on) {
 function closeViewer() {
   ftabStash(); fullViewer(false); viewerEd?.destroy(); viewerEd = null; viewerContent = null;
   $('#viewer').hidden = true; lib.file = null; document.body.classList.remove('viewer-open'); renderFtabs();
+  assistRender();
 }
 
 // ---- 1.92.0, the explorer (docs/design/explorateur.md, step 1): files open as tabs, full screen with an outline ----
@@ -6533,6 +6604,155 @@ document.addEventListener('keydown', e => {
   if (open) { e.preventDefault(); fullViewer(!$('#viewer').classList.contains('full')); }
   else if (!$('#view-library').hidden && lib.cur) { e.preventDefault(); openFile(lib.cur, { full: true }); }
 });
+
+// ---- 1.93.0, the explorer (docs/design/explorateur.md, step 1, second delivery): Ctrl+P, the New dialog, the assistant ----
+/** Ctrl+P (Cmd+P): open a file by its name, the recent ones first; what the server finds by name and in the content comes
+ *  as one types, and the last line creates a file with the name typed. */
+let quickUi = null;
+const quickFileIcon = f => icon({ xls: 'file-spreadsheet', img: 'image', pdf: 'file' }[fileFt(f)] || 'file-text');
+const quickOpen = () => quickUi || (quickUi = window.TalixioUI?.command({
+  id: 'quick-open', label: t('Open a file'), placeholder: t('File name or words inside…'), empty: t('No file found'), close: t('Close'),
+  groups: () => [{ label: t('Recent files'), limit: 8, items: lib.recents.map(f => ({ id: 'file:' + f.id, label: f.name, hint: f.folder, raw: true, icon: quickFileIcon(f), keywords: f.folder, run: () => quickGo(f.id) })) }],
+  dynamic: async (q, signal) => {
+    const create = { label: t('Create'), items: [{ id: 'create', label: t('New file “{name}”…', { name: q }), raw: true, icon: icon('plus'), run: () => newFileDialog(undefined, q) }] };
+    let r;
+    try { r = await api(`api/library/search?q=${encodeURIComponent(q)}&folder=%2F&mode=quick`, { signal }); } catch (e) { if (e.name === 'AbortError') throw e; return [create]; }
+    const terms = fold(q).split(/\s+/).filter(Boolean);
+    const shown = new Set(lib.recents.filter(f => terms.every(w => fold(f.name + ' ' + f.folder).includes(w))).map(f => f.id)); // already in Recent files
+    const names = (r.names?.files || []).filter(f => !shown.has(f.id));
+    names.forEach(f => shown.add(f.id));
+    const inside = []; for (const h of r.results || []) if (!shown.has(h.id)) { shown.add(h.id); inside.push(h); }
+    return [
+      { label: t('Files'), items: names.slice(0, 10).map(f => ({ id: 'file:' + f.id, label: f.name, hint: f.folder, raw: true, icon: quickFileIcon(f), run: () => quickGo(f.id) })) },
+      { label: t('In the content'), items: inside.slice(0, 8).map(h => ({ id: 'text:' + h.id, label: h.name, hint: (h.snippet || '').slice(0, 80), raw: true, icon: icon('search'), run: () => quickGo(h.id, h.page) })) },
+      create,
+    ];
+  },
+}));
+/** A file chosen in Ctrl+P: opened over the library, in a tab. */
+async function quickGo(id, page) {
+  if ((location.hash.slice(1).split('/')[0] || 'chat') !== 'library') await paletteGo('library');
+  openFile(id, page ? { page } : {});
+}
+document.addEventListener('keydown', e => {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || (e.key || '').toLowerCase() !== 'p' || e.isComposing) return;
+  if ($('#shell').hidden || document.querySelector('dialog[open]:not(#quick-open)')) return;
+  const q = quickOpen(); if (!q) return;
+  e.preventDefault(); libFavsLoad().then(() => q.toggle(document.activeElement));
+});
+
+/** « New file »: a name, a kind (note, table, text, or a note the assistant drafts from a request), a folder; the file
+ *  opens in full screen. The assistant's draft is asked in the conversation of the space you are in, like any message. */
+const NEW_KINDS = [
+  ['md', 'Note', 'Markdown: headings, lists, tables', 'file-text'],
+  ['csv', 'Table', 'CSV: rows and columns, opens as a table', 'file-spreadsheet'],
+  ['txt', 'Text', 'Plain text', 'file'],
+  ['ai', 'Drafted by the assistant', 'A note written from what you ask', 'sparkles'],
+];
+function newFileDialog(where, name = '') {
+  const folder0 = typeof where === 'string' ? where : (lib.folder && lib.folder !== '/' && !lib.readonly ? lib.folder : '/Notes');
+  const d = document.createElement('dialog'); d.className = 'dialog new-file'; d.id = 'new-file'; d.setAttribute('aria-labelledby', 'nf-title');
+  d.innerHTML = `<form method="dialog" class="nf-form"><h3 id="nf-title">${esc(t('New file'))}</h3>
+    <fieldset class="nf-kinds"><legend>${esc(t('Kind'))}</legend>${NEW_KINDS.map(([k, l, h, ic], i) => `<label class="nf-kind"><input type="radio" name="nf-kind" value="${k}"${i ? '' : ' checked'}>${icon(ic)}<span><b>${esc(t(l))}</b><small>${esc(t(h))}</small></span></label>`).join('')}</fieldset>
+    <label class="nf-field">${esc(t('Name'))}<input id="nf-name" class="no-i18n" maxlength="120" autocomplete="off"></label>
+    <label class="nf-field" id="nf-ask-box" hidden>${esc(t('What should it say?'))}<textarea id="nf-ask" rows="3" placeholder="${esc(t('For example: minutes of Monday\'s meeting, with the decisions and the next steps'))}"></textarea></label>
+    <label class="nf-field">${esc(t('Folder'))}<input id="nf-folder" class="no-i18n" list="folder-list" autocomplete="off"></label>
+    <p class="muted small" id="nf-note" hidden>${esc(t('The request goes to the assistant in the conversation of this space; the file is made from its answer.'))}</p>
+    <div class="row"><button class="btn btn-primary" id="nf-create" type="submit" value="create">${esc(t('Create'))}</button><span id="nf-state" class="muted small" role="status"></span><span class="spacer"></span><button class="btn btn-quiet" type="button" value="" id="nf-cancel">${esc(t('Cancel'))}</button></div></form>`;
+  document.body.append(d);
+  const nameEl = d.querySelector('#nf-name'), folderEl = d.querySelector('#nf-folder'), ask = d.querySelector('#nf-ask');
+  nameEl.value = name; folderEl.value = folder0;
+  const kind = () => d.querySelector('[name=nf-kind]:checked').value;
+  const sync = () => { const ai = kind() === 'ai'; d.querySelector('#nf-ask-box').hidden = !ai; d.querySelector('#nf-note').hidden = !ai; };
+  d.querySelectorAll('[name=nf-kind]').forEach(r => r.onchange = sync);
+  d.querySelector('#nf-cancel').onclick = () => d.close();
+  d.addEventListener('close', () => d.remove());
+  d.querySelector('form').onsubmit = async e => {
+    e.preventDefault();
+    const k = kind(), btn = d.querySelector('#nf-create'), st = d.querySelector('#nf-state');
+    const ext = k === 'ai' ? 'md' : k;
+    let base = nameEl.value.trim().replace(/\.(md|markdown|csv|txt)$/i, '') || (k === 'csv' ? t('Table') : k === 'txt' ? t('Text') : t('Note'));
+    const folder = folderEl.value.trim() || '/Notes';
+    let content = { md: `# ${base}\n\n`, csv: `${t('Column 1')},${t('Column 2')}\n,\n`, txt: '' }[ext === 'md' ? 'md' : ext];
+    btn.disabled = true;
+    try {
+      if (k === 'ai') {
+        const want = ask.value.trim();
+        if (!want) { ask.focus(); btn.disabled = false; return; }
+        st.textContent = t('The assistant is writing…');
+        const r = await post('api/chat', { text: t('Write the content of a Markdown note titled “{name}”: {ask}. Answer with the note only, in Markdown, without any comment before or after.', { name: base, ask: want }), space: state.space });
+        const a = [...(r.messages || [])].reverse().find(m => m.role === 'assistant');
+        content = (typeof a?.content === 'string' ? a.content : '').trim();
+        if (!content) throw new Error(t('The assistant gave no text.'));
+        content += '\n';
+      }
+      const { file } = await post('api/library/note', { folder, name: `${base}.${ext}`, content });
+      d.close();
+      await paletteGo('library');
+      if (lib.folder !== file.folder) { location.hash = '#library' + (file.folder === '/' ? '' : file.folder); await new Promise(r => setTimeout(r, 150)); }
+      await loadLibrary();
+      await openFile(file.id, { full: true });
+      if (k !== 'ai') $('#viewer-body [data-tab=edit]')?.click();
+    } catch (err) { st.textContent = ''; btn.disabled = false; toast(err.message); }
+  };
+  d.showModal(); sync();
+  (name ? nameEl : d.querySelector('[name=nf-kind]:checked')).focus();
+  return d;
+}
+
+/** The assistant beside the open file: a question about it, the answer under it, to copy or to add at the end of the file.
+ *  It is a message of the conversation of the space you are in, the file attached (the saved version of it). */
+const assist = { open: false, threads: new Map() };
+function assistRender() {
+  const box = $('#viewer-assist'), btn = $('#viewer-assist-btn'), f = lib.file;
+  btn.setAttribute('aria-pressed', String(assist.open)); btn.classList.toggle('on', assist.open);
+  box.hidden = !assist.open || !f;
+  if (box.hidden) { box.innerHTML = ''; return; }
+  const th = assist.threads.get(f.id) || [];
+  const canInsert = !!viewerContent && !/\.(csv|tsv)$/i.test(f.name);
+  box.innerHTML = `<div class="va-head"><b>${esc(t('Assistant'))}</b><span class="muted small no-i18n">${esc(f.name)}</span><span class="spacer"></span><button type="button" class="btn btn-quiet icon small" data-va-close aria-label="${esc(t('Close'))}" title="${esc(t('Close'))}">${icon('x')}</button></div>`
+    + `<div class="va-thread" role="log" aria-live="polite">${th.length ? th.map((x, i) => `<div class="va-q no-i18n">${esc(x.q)}</div>`
+      + (x.a == null ? `<div class="va-a va-wait">${SPIN}${esc(t('Reading the file…'))}</div>`
+        : `<div class="va-a"><div class="va-text no-i18n">${md(x.a)}</div><div class="va-acts"><button type="button" class="btn small btn-quiet" data-va-copy="${i}">${icon('copy')}${esc(t('Copy'))}</button>${canInsert ? `<button type="button" class="btn small btn-quiet" data-va-insert="${i}">${esc(t('Insert at the end'))}</button>` : ''}</div></div>`)).join('')
+      : `<p class="muted small">${esc(t('Ask about this file: a summary, what it says about a point, a paragraph to add…'))}</p>`}</div>`
+    + `<form class="va-form"><textarea rows="2" aria-label="${esc(t('Your question'))}" placeholder="${esc(t('Ask about this file…'))}"></textarea><button class="btn btn-primary small" type="submit">${esc(t('Ask'))}</button></form>`
+    + `<p class="muted small va-note">${esc(t('The question and the answer are also kept in the conversation.'))}</p>`;
+  const log = box.querySelector('.va-thread'); log.scrollTop = log.scrollHeight;
+}
+async function assistAsk(f, q) {
+  const th = assist.threads.get(f.id) || []; assist.threads.set(f.id, th);
+  const x = { q, a: null }; th.push(x); assistRender();
+  try {
+    const r = await post('api/chat', { text: q, files: [f.id], space: state.space });
+    const a = [...(r.messages || [])].reverse().find(m => m.role === 'assistant');
+    x.a = typeof a?.content === 'string' ? a.content : '';
+  } catch (e) { th.splice(th.indexOf(x), 1); toast(e.message); }
+  if (lib.file?.id === f.id) assistRender();
+}
+/** Text added at the end of the file being edited (it then has unsaved changes); false when it cannot be edited here. */
+async function viewerAppend(text) {
+  if (!viewerContent) return false;
+  $('#viewer-body [data-tab=edit]')?.click();
+  if (viewerEd?.append) await viewerEd.append(text);
+  else { const ta = $('#viewer-editor'); if (!ta) return false; ta.value = ta.value.replace(/\s*$/, '\n\n') + text.replace(/\s*$/, '\n'); ta.dispatchEvent(new Event('input', { bubbles: true })); }
+  return true;
+}
+$('#viewer-assist-btn').addEventListener('click', () => { assist.open = !assist.open; assistRender(); if (assist.open) $('#viewer-assist textarea')?.focus(); });
+$('#viewer-assist').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const f = lib.file, th = f && assist.threads.get(f.id);
+  if (b.matches('[data-va-close]')) { assist.open = false; assistRender(); $('#viewer-assist-btn').focus(); return; }
+  const x = th?.[+(b.dataset.vaCopy ?? b.dataset.vaInsert)]; if (!x) return;
+  if (b.dataset.vaCopy != null) { try { await navigator.clipboard.writeText(x.a); toast(t('Copied')); } catch { toast(t('Copy did not work in this browser.')); } return; }
+  if (await viewerAppend(x.a)) toast(t('Added at the end: save to keep it.'));
+});
+$('#viewer-assist').addEventListener('submit', e => {
+  e.preventDefault();
+  const ta = e.target.querySelector('textarea'), q = ta.value.trim(); if (!q || !lib.file) return;
+  ta.value = ''; assistAsk(lib.file, q);
+});
+$('#viewer-assist').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && e.target.matches('textarea')) { e.preventDefault(); e.target.form.requestSubmit(); } });
+
 renderFtabs();
 function viewerForm(value, onOk, folders = false) {
   const form = $('#viewer-form'), input = $('#viewer-input');
@@ -8249,6 +8469,7 @@ const NEW_ACTIONS = () => [
   { id: 'new:message', label: t('New message'), icon: 'message-square-plus', keywords: 'New message chat write', run: () => paletteGo('chat').then(() => $('#input').focus()) },
   { id: 'new:task', label: t('New task'), icon: 'square-check-big', keywords: 'New task todo card', run: () => paletteGo('board').then(() => $('#board-new').click()) },
   { id: 'new:note', label: t('New note'), icon: 'file-text', keywords: 'New note file document', run: () => paletteGo('library').then(() => newNote()) },
+  { id: 'new:file', label: t('New file…'), icon: 'file', keywords: 'New file table csv text document draft assistant', run: () => paletteGo('library').then(() => newFileDialog()) },
   { id: 'new:upload', label: t('Upload files'), icon: 'upload', keywords: 'Upload files import', run: () => paletteGo('library').then(() => $('#lib-upload-input').click()) },
   { id: 'new:contact', label: t('New contact'), icon: 'user-plus', keywords: 'New contact person people', run: () => paletteGo('people').then(() => $('#people-new').click()) },
   { id: 'new:space', label: t('New space'), icon: 'layers', keywords: 'New space project', run: () => openSpaceEditor(null) },
@@ -8345,7 +8566,7 @@ function libNext() {
   const swap = (sel, name) => document.querySelectorAll(sel).forEach(b => { const old = b.querySelector(':scope > svg'); if (old) old.outerHTML = icon(name); else b.insertAdjacentHTML('afterbegin', icon(name)); });
   for (const [sel, name] of [['#lib-tree-btn', 'panel-left'], ['#lib-back', 'chevron-left'], ['#lib-up', 'chevron-up'], ['#lib-search-toggle', 'search'],
     ['#lib-search .lib-search-go', 'search'], ['.lib-views [data-view=details]', 'list'], ['.lib-views [data-view=list]', 'menu'], ['.lib-views [data-view=tiles]', 'layout-grid'],
-    ['#lib-prev-btn', 'panel-right'], ['#lib-view-btn', 'sliders-horizontal'], ['#lib-folder-menu', 'ellipsis-vertical'], ['#viewer-close', 'x'], ['#viewer-fs', 'maximize'],
+    ['#lib-prev-btn', 'panel-right'], ['#lib-view-btn', 'sliders-horizontal'], ['#lib-folder-menu', 'ellipsis-vertical'], ['#viewer-close', 'x'], ['#viewer-fs', 'maximize'], ['#viewer-assist-btn', 'sparkles'],
     ['#viewer-ask', 'message-square'], ['#viewer-download', 'download'], ['#viewer-share', 'link']]) swap(sel, name);
   for (const sel of ['#lib-add', '#lib-sel-clear']) { // a text glyph (＋, ✕) becomes the icon; the label span stays
     const b = $(sel), glyph = [...b.childNodes].find(n => n.nodeType === 3 && /[＋✕]/.test(n.data));
@@ -8950,6 +9171,7 @@ $('#lib-add').onclick = e => {
   if (lib.readonly) return;
   openRowMenu(e.currentTarget, [
     { label: t('Upload'), run: () => $('#lib-upload-input').click() },
+    { label: t('New file…'), run: () => newFileDialog() },
     { label: t('New note'), run: () => newNote() },
     { label: t('New folder'), run: libNewFolder },
   ]);

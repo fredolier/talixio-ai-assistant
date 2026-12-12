@@ -3,6 +3,29 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.93.0 (2026-12-12)
+
+The file explorer, second delivery: a fuller file menu, Ctrl+P, a New file dialog, the assistant beside an open file,
+favourites and recent files in the tree.
+
+- **A file's ⋯ menu** (and right click) adds *Edit*, *Full screen*, *Open in a new tab*, *Versions* (opens the file
+  with its versions unfolded, or says there is none), *Add to / Remove from the favourites* and *Duplicate* (a copy in
+  the same folder under a free name: `POST /api/files/{id}/copy`).
+- **Favourites and recent files** sit at the top of the tree and are now kept on the server (`/api/library/favs`,
+  `/api/library/recents`, `/api/library/opened`), so they follow you between devices. Folders pinned before on one
+  device are moved to the server once. Files can be favourites too; the tree lists the last five files opened (the
+  server keeps 20). A deleted file, or one your level does not show, drops out of both lists.
+- **Ctrl/Cmd+P** opens a file by its name: the recent files first, then, as you type, the files whose name matches
+  and those that contain the words (the quick, keyword search), and a last line that creates a file with the name
+  typed. The command palette learnt groups that come from the server as one types.
+- **New file** (＋ New, a folder's menu, the palette): a note, a CSV table, a text, or a note drafted by the assistant
+  from what you ask (asked in the conversation of the space you are in); the file opens in full screen, ready to write.
+- **The assistant beside a file** (the ✦ button of an open file): questions about the file as last saved, answered
+  under them, with *Copy* and *Insert at the end* (notes and texts; the file then has unsaved changes). The exchange
+  is a message of the space's conversation, the file attached.
+- On a phone, a file attached to a message in the chat is a 40 px target, like the other buttons.
+- Tests: `tests/more/explorer_lib.php` (favourites, recents, copy), `tests/browser/explorer193.mjs`.
+
 ## 1.92.0 (2026-12-12)
 
 The file explorer, first delivery: tabs for open files and full screen for every file.

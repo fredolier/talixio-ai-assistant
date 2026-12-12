@@ -15,13 +15,19 @@
 - **Dossiers dans une sélection** : cochez la case d'un dossier (ou Ctrl/Cmd-clic) : la barre propose **Télécharger en zip**
   et **Déplacer vers…** pour les dossiers et leur contenu. Pour supprimer un dossier, utilisez son propre menu ⋮.
 - **Tout ce qui est dessous** (Affichage → Afficher) : liste tous les fichiers sous le dossier courant, avec leur dossier sous le nom.
-- **Favoris** : *Épingler dans l'arbre* dans le menu ⋮ d'un dossier l'ajoute en haut de l'arbre sur cet appareil ; ✕ le retire.
+- **Favoris et fichiers récents** (en haut de l'arbre) : *Épingler dans l'arbre* dans le menu ⋮ d'un dossier, ou
+  *Ajouter aux favoris* dans le menu ⋯ d'un fichier, l'y place ; ✕ le retire. En dessous, les cinq derniers fichiers
+  ouverts. Depuis la 1.93.0, les deux listes sont gardées sur le serveur : elles vous suivent d'un appareil à l'autre.
   La date **Modifié** d'un dossier est celle de son fichier le plus récent.
 - **Volet d'aperçu** (bouton à côté des icônes d'affichage, sur ordinateur) : un clic sur un fichier montre sa vignette,
   ses détails et un extrait du texte à droite au lieu de l'ouvrir ; un double clic (ou Entrée) l'ouvre. Ouvrir, Plein écran
   et Télécharger sont dans le volet.
 - **Les aperçus ne chargent rien de l'extérieur** (depuis la 1.35.35) : une page web enregistrée ou un e-mail affiché dans la
   bibliothèque s'affiche sans ses images et styles hébergés ailleurs, pour que l'ouvrir n'apprenne pas à l'expéditeur que vous l'avez lu.
+- **Le menu ⋯ d'un fichier** (ou un clic droit) : *Ouvrir*, *Modifier*, *Plein écran*, *Ouvrir dans un nouvel
+  onglet* (le navigateur affiche le fichier seul), *Versions* (le fichier s'ouvre avec ses contenus précédents
+  dépliés), *Ajouter aux favoris*, *Renommer*, *Déplacer vers…*, *Dupliquer* (une copie à côté, sous un nom libre),
+  *Télécharger*, *Partager…*, *Supprimer*.
 - **Naviguer comme dans un explorateur** : à gauche du chemin, **Arborescence** affiche ou masque l'arbre (masqué par défaut
   sur une fenêtre étroite), **Retour** et **Dossier parent**. Le **clic droit** sur un fichier, un dossier ou la zone vide
   donne les mêmes actions que ⋮. Touches : **Ctrl/Cmd+A** tout sélectionner, **Suppr**, **F2** renommer, **flèches** se
@@ -46,6 +52,28 @@ fichier, quel que soit son type. Les onglets restent en haut ; un fichier Markdo
 (un clic sur un titre y mène) ; une barre en bas indique le type, le nombre de mots et le niveau de confidentialité.
 **Ctrl/Cmd+S** enregistre, **Échap** quitte le plein écran. Dans la bibliothèque, F ouvre le fichier sélectionné
 en plein écran.
+
+## Ouvrir un fichier par son nom : Ctrl+P
+**Ctrl+P** (Cmd+P sur Mac), n'importe où dans l'application, ouvre une recherche par-dessus la page. Vos fichiers
+récents viennent en premier ; tapez quelques lettres d'un nom et les fichiers dont le nom correspond s'affichent,
+puis ceux qui contiennent les mots ; **Entrée** ouvre celui qui est en surbrillance, dans un onglet. La dernière
+ligne, *Nouveau fichier « … »*, crée un fichier du nom tapé.
+
+## Nouveau fichier
+*＋ Nouveau → Nouveau fichier…* (ou *Nouveau fichier ici* dans le menu d'un dossier, ou *Nouveau fichier…* dans la
+palette) demande un **type**, un **nom** et un **dossier** : une **note** (Markdown), un **tableau** (CSV, ouvert en
+tableau), un **texte**, ou une note **rédigée par l'assistant** (dites ce qu'elle doit contenir ; la demande part à
+l'assistant dans la conversation de l'espace où vous êtes, et la note est faite de sa réponse, que vous relisez et
+modifiez). Le fichier s'ouvre en plein écran, prêt à écrire. *Nouvelle note* reste là pour une note rapide.
+
+## L'assistant à côté d'un fichier
+Le bouton **✦** en haut d'un fichier ouvert affiche l'assistant à sa droite. Posez une question sur le fichier
+(« résume-le », « que dit-il de l'échéance ? », « écris un paragraphe sur le budget ») : il lit le fichier tel
+qu'enregistré en dernier et répond sous votre question. **Copier** met la réponse dans le presse-papiers ;
+**Insérer à la fin** l'ajoute à la fin d'une note ou d'un texte modifiable (pas d'un tableau) : le fichier a alors
+des modifications non enregistrées, que vous relisez avant d'enregistrer, ou non. Chaque fichier garde ses propres
+questions tant que la page est ouverte ; questions et réponses sont aussi gardées dans la conversation de l'espace
+où vous êtes, comme tout message.
 
 ## Ajouter des documents
 - **＋ Nouveau → Téléverser** ou glisser-déposer dans la page Bibliothèque, dans le dossier ouvert.

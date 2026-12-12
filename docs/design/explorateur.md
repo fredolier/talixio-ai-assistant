@@ -25,12 +25,12 @@ Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Mar
 | 1.2 | Coque plein écran (F / Échap) : barre d'outils de l'éditeur, état d'enregistrement, barre d'état, plan du Markdown | 5 | 1.92.0 | fait (2026-12-12) |
 | 1.3 | Volet d'aperçu à la place du panneau latéral (miniature, informations, actions) ; double-clic ouvre un onglet | 3 | 1.92.0 | fait (2026-12-12) |
 | 1.9a | Tests, FAQ, i18n et version pour 1.1 à 1.3 | 1 | 1.92.0 | fait (2026-12-12) |
-| 1.4 | Menu contextuel complété (modifier, plein écran, nouvel onglet, versions, favoris, dupliquer) ; raccourcis F2 / Suppr | 3 | 1.93.0 | à faire |
-| 1.5 | Ouverture rapide Ctrl P : par nom, récents en tête, résultats dans le contenu, action « créer » | 5 | 1.93.0 | à faire |
-| 1.6 | Dialogue « Nouveau » : note, tableau CSV, texte, rédigé par l'assistant ; le fichier s'ouvre en plein écran | 3 | 1.93.0 | à faire |
-| 1.7 | Panneau assistant sur le document ouvert : il lit et répond, avec « Copier » et « Insérer à la fin » | 3 | 1.93.0 | à faire |
-| 1.8 | Favoris et récents dans l'arborescence (stockés côté serveur, par utilisateur) | 3 | 1.93.0 | à faire |
-| 1.9b | Tests, FAQ, i18n et version pour 1.4 à 1.8 | 2 | 1.93.0 | à faire |
+| 1.4 | Menu contextuel complété (modifier, plein écran, nouvel onglet, versions, favoris, dupliquer) ; raccourcis F2 / Suppr | 3 | 1.93.0 | fait (2026-12-12) |
+| 1.5 | Ouverture rapide Ctrl P : par nom, récents en tête, résultats dans le contenu, action « créer » | 5 | 1.93.0 | fait (2026-12-12) |
+| 1.6 | Dialogue « Nouveau » : note, tableau CSV, texte, rédigé par l'assistant ; le fichier s'ouvre en plein écran | 3 | 1.93.0 | fait (2026-12-12) |
+| 1.7 | Panneau assistant sur le document ouvert : il lit et répond, avec « Copier » et « Insérer à la fin » | 3 | 1.93.0 | fait (2026-12-12) |
+| 1.8 | Favoris et récents dans l'arborescence (stockés côté serveur, par utilisateur) | 3 | 1.93.0 | fait (2026-12-12) |
+| 1.9b | Tests, FAQ, i18n et version pour 1.4 à 1.8 | 2 | 1.93.0 | fait (2026-12-12) |
 
 ### Étape 2 — PDF : lecture, annotations, pages (29 pts)
 
@@ -92,3 +92,8 @@ Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Mar
   optionnel (bouton à côté des affichages) au lieu de remplacer le panneau latéral, pour ne pas changer la page de
   ceux qui ne l'utilisent pas ; il gagne un bouton Plein écran. Les brouillons restent en mémoire (jamais dans le
   stockage du navigateur) ; pas d'alerte à la fermeture de l'onglet du navigateur pour l'instant.
+- 2026-12-12 — **1.93.0 livrée** : 19 points (1.4 à 1.8, 1.9b), 33 faits sur 111, 78 restants. Écarts : F2 et Suppr
+  existaient déjà, rien à ajouter ; « Ouvrir dans un nouvel onglet » ouvre l'aperçu du fichier dans un onglet du
+  navigateur ; le panneau assistant passe par la conversation de l'espace (l'échange y reste, le fichier joint) et
+  ne garde son fil que tant que la page est ouverte ; « Insérer à la fin » ne vaut pas pour un tableau CSV ; la
+  « Nouvelle note » rapide reste à côté du nouveau dialogue.

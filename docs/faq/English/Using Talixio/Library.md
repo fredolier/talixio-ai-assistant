@@ -14,12 +14,17 @@
 - **Folders in a selection**: tick a folder's box (or Ctrl/Cmd-click it): the bar offers **Download zip** and **Move to…**
   for the folders and their content. To delete a folder, use its own ⋮ menu.
 - **Everything below** (View → Show): lists every file under the current folder in one list, with its folder under the name.
-- **Favourites**: *Pin to the tree* in a folder's ⋮ menu adds it to the top of the tree on this device; ✕ removes it.
+- **Favourites and recent files** (at the top of the tree): *Pin to the tree* in a folder's ⋮ menu, or *Add to the
+  favourites* in a file's ⋯ menu, puts it there; ✕ removes it. Under them, the last five files you opened. Since
+  1.93.0 both lists are kept on the server, so they follow you from one device to another.
   A folder's **Modified** date is that of its newest file.
 - **Preview pane** (button next to the layout icons, computer only): a click on a file shows its thumbnail, details and
   a text excerpt on the right instead of opening it; a double click (or Enter) opens it. Open, Full screen and Download are in the pane.
 - **Previews load nothing from outside** (since 1.35.35): a saved web page or an email shown in the library displays
   without its pictures and styles hosted elsewhere, so that opening it does not tell their sender you read it.
+- **A file's ⋯ menu** (or a right click): *Open*, *Edit*, *Full screen*, *Open in a new tab* (the browser shows the
+  file on its own), *Versions* (the file opens with its earlier contents unfolded), *Add to the favourites*, *Rename*,
+  *Move to…*, *Duplicate* (a copy beside it, under a free name), *Download*, *Share…*, *Delete*.
 - **Navigating like an explorer**: at the left of the path, **Folder tree** shows or hides the tree (hidden by default on a
   narrow window), **Back** and **Up one folder**. **Right click** a file, a folder or the empty list for the same actions
   as ⋮. Keys: **Ctrl/Cmd+A** select all, **Delete**, **F2** rename, **arrows** move, **Enter** open, **Alt+←** back,
@@ -41,6 +46,26 @@ The **Full screen** button (top right of an open file), or the **F** key, gives 
 every kind of file. There the tabs stay on top; a Markdown file shows its **outline** on the left (click a heading
 to go to it); a bar at the bottom shows the type, the number of words and the confidentiality level. **Ctrl/Cmd+S**
 saves, **Esc** leaves full screen. In the library, F opens the selected file in full screen.
+
+## Open a file by its name: Ctrl+P
+**Ctrl+P** (Cmd+P on a Mac), anywhere in the app, opens a search box over the page. Your recent files come first;
+type a few letters of a name and the files whose name matches show, then those that contain the words; **Enter**
+opens the one highlighted, in a tab. The last line, *New file "…"*, creates a file with the name you typed.
+
+## New file
+*＋ New → New file…* (or *New file here* in a folder's menu, or the palette's *New file…*) asks for a **kind**, a
+**name** and a **folder**: a **note** (Markdown), a **table** (CSV, opened as a table), a **text**, or a note
+**drafted by the assistant** (say what it should contain; the request goes to the assistant in the conversation of
+the space you are in, and the note is made from its answer, for you to read and change). The file opens in full
+screen, ready to write. *New note* is still there for a quick note.
+
+## The assistant beside a file
+The **✦** button at the top of an open file opens the assistant on its right. Ask about the file ("summarise it",
+"what does it say about the deadline?", "write a paragraph on the budget"): it reads the file as last saved and
+answers under your question. **Copy** puts the answer in the clipboard; **Insert at the end** adds it at the end of a
+note or a text you can edit (not a table): the file then has unsaved changes, so you can read them and save, or not.
+Each file keeps its own questions while the page is open; the questions and answers are also kept in the
+conversation of the space you are in, like any message.
 
 ## Adding documents
 - **＋ New → Upload** or drag and drop on the Library page, into the open folder.

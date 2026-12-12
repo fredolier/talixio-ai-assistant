@@ -1163,6 +1163,20 @@ ul.plain{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;g
 .wk-strip button.today b{color:var(--brand)}
 /* move sheet */
 .dialog.msheet{width:min(400px,calc(100vw - 32px));padding:var(--sp-4) var(--sp-4) var(--sp-4)}
+/* 1.93.0: New file — the kind, the name, the folder */
+.dialog.new-file .nf-form{display:flex;flex-direction:column;gap:var(--sp-3)}
+.dialog.new-file .nf-kinds{border:0;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+.dialog.new-file .nf-kinds legend{padding:0;margin-bottom:var(--sp-2);font-size:var(--fs-2);color:var(--muted-foreground)}
+.dialog.new-file .nf-kind{display:flex;align-items:flex-start;gap:var(--sp-2);padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r);cursor:pointer}
+.dialog.new-file .nf-kind:has(input:checked){border-color:var(--primary);background:var(--accent)}
+.dialog.new-file .nf-kind:has(input:focus-visible){outline:2px solid var(--ring);outline-offset:2px}
+.dialog.new-file .nf-kind input{position:absolute;opacity:0;pointer-events:none}
+.dialog.new-file .nf-kind span{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0}
+.dialog.new-file .nf-kind small{color:var(--muted-foreground);font-size:var(--fs-1)}
+.dialog.new-file .nf-field{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-2)}
+.dialog.new-file .nf-field textarea{resize:vertical}
+.dialog.new-file .row{display:flex;align-items:center;gap:var(--sp-2)}
+@media (max-width:760px){.dialog.new-file .nf-kinds{grid-template-columns:1fr}}
 .ms{display:flex;flex-direction:column;gap:var(--sp-2)}
 .ms-grab{display:none;width:40px;height:5px;border-radius:var(--r-pill);background:var(--border);align-self:center}
 .ms-head{display:flex;align-items:flex-start;gap:var(--sp-2);justify-content:space-between}
@@ -2462,36 +2476,36 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 /* More's two first entries on a phone (buttons among the links) */
 .shell .rail .more-menu .more-item{border:0;background:transparent;color:inherit;font-family:var(--font-sans);text-align:left;cursor:pointer}
 /* the palette */
-#palette{inset:var(--command-top) 0 auto;margin:0 auto;padding:0;width:min(var(--w-command),calc(100vw - var(--sp-8)));max-width:none;max-height:calc(100dvh - var(--command-top) - var(--sp-8));overflow:hidden;border:1px solid var(--border-strong);border-radius:var(--r);background:var(--popover);color:var(--popover-foreground);box-shadow:var(--shadow-xl)}
-#palette[open]{display:flex;flex-direction:column}
-#palette .command-head{display:flex;align-items:center;gap:var(--sp-2);flex:none;padding:0 var(--sp-3) 0 var(--sp-4);border-bottom:1px solid var(--border)}
-#palette .command-head>svg.i{flex:none;color:var(--muted-foreground)}
-#palette .command-head input{flex:1;min-width:0;height:var(--h-command-input);padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;font-family:var(--font-sans);font-size:var(--fs-4);color:var(--foreground)}
-#palette .command-head input:focus,#palette .command-head input:focus-visible{border:0;box-shadow:none;outline:none}
-#palette .command-head input::placeholder{color:var(--muted-foreground)}
-#palette .command-close{display:none}
-#palette .command-list{flex:1 1 auto;min-height:0;max-height:var(--h-command-list);overflow-y:auto;overscroll-behavior:contain;padding:var(--sp-1) var(--sp-2) var(--sp-2);scroll-padding:var(--sp-2)}
-#palette .command-label{padding:var(--sp-2) var(--sp-2) var(--sp-1);font-size:var(--fs-1);font-weight:var(--fw-medium);color:var(--muted-foreground)}
-#palette .command-item{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--h-btn);padding:0 var(--sp-2);border-radius:var(--r-sm);font-size:var(--fs-3);color:var(--popover-foreground);cursor:pointer}
-#palette .command-item>svg.i{flex:none;color:var(--muted-foreground)}
-#palette .command-item[aria-selected=true]{background:var(--accent);color:var(--accent-foreground)}
-#palette .command-item[aria-selected=true]>svg.i{color:var(--foreground)}
-#palette .command-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#palette .command-hint{flex:none;font-size:var(--fs-2);color:var(--muted-foreground)}
-#palette .command-empty{margin:0;padding:var(--sp-8) var(--sp-4);text-align:center;font-size:var(--fs-3);color:var(--muted-foreground)}
-@media (forced-colors:active){#palette .command-item[aria-selected=true]{outline:2px solid Highlight;outline-offset:-2px}}
+:is(#palette,#quick-open){inset:var(--command-top) 0 auto;margin:0 auto;padding:0;width:min(var(--w-command),calc(100vw - var(--sp-8)));max-width:none;max-height:calc(100dvh - var(--command-top) - var(--sp-8));overflow:hidden;border:1px solid var(--border-strong);border-radius:var(--r);background:var(--popover);color:var(--popover-foreground);box-shadow:var(--shadow-xl)}
+:is(#palette,#quick-open)[open]{display:flex;flex-direction:column}
+:is(#palette,#quick-open) .command-head{display:flex;align-items:center;gap:var(--sp-2);flex:none;padding:0 var(--sp-3) 0 var(--sp-4);border-bottom:1px solid var(--border)}
+:is(#palette,#quick-open) .command-head>svg.i{flex:none;color:var(--muted-foreground)}
+:is(#palette,#quick-open) .command-head input{flex:1;min-width:0;height:var(--h-command-input);padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;font-family:var(--font-sans);font-size:var(--fs-4);color:var(--foreground)}
+:is(#palette,#quick-open) .command-head input:focus,:is(#palette,#quick-open) .command-head input:focus-visible{border:0;box-shadow:none;outline:none}
+:is(#palette,#quick-open) .command-head input::placeholder{color:var(--muted-foreground)}
+:is(#palette,#quick-open) .command-close{display:none}
+:is(#palette,#quick-open) .command-list{flex:1 1 auto;min-height:0;max-height:var(--h-command-list);overflow-y:auto;overscroll-behavior:contain;padding:var(--sp-1) var(--sp-2) var(--sp-2);scroll-padding:var(--sp-2)}
+:is(#palette,#quick-open) .command-label{padding:var(--sp-2) var(--sp-2) var(--sp-1);font-size:var(--fs-1);font-weight:var(--fw-medium);color:var(--muted-foreground)}
+:is(#palette,#quick-open) .command-item{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--h-btn);padding:0 var(--sp-2);border-radius:var(--r-sm);font-size:var(--fs-3);color:var(--popover-foreground);cursor:pointer}
+:is(#palette,#quick-open) .command-item>svg.i{flex:none;color:var(--muted-foreground)}
+:is(#palette,#quick-open) .command-item[aria-selected=true]{background:var(--accent);color:var(--accent-foreground)}
+:is(#palette,#quick-open) .command-item[aria-selected=true]>svg.i{color:var(--foreground)}
+:is(#palette,#quick-open) .command-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#palette,#quick-open) .command-hint{flex:none;font-size:var(--fs-2);color:var(--muted-foreground)}
+:is(#palette,#quick-open) .command-empty{margin:0;padding:var(--sp-8) var(--sp-4);text-align:center;font-size:var(--fs-3);color:var(--muted-foreground)}
+@media (forced-colors:active){:is(#palette,#quick-open) .command-item[aria-selected=true]{outline:2px solid Highlight;outline-offset:-2px}}
 /* a phone: no sidebar buttons (they are in More), the New menu above the bottom bar, the palette a full-screen sheet */
 @media (max-width:760px){
   .shell.collapsed .rail .side-actions{display:contents}
   .shell.collapsed .rail .side-actions .new-btn,.shell.collapsed .rail .side-actions .search-trigger{display:none}
   .shell.collapsed .rail #new-menu{top:auto;bottom:calc(100% + var(--sp-2));left:auto;right:var(--sp-2);width:min(var(--w-menu-account),calc(100vw - var(--sp-4)))}
   .shell.collapsed .rail #new-menu .menu-item,.shell.collapsed .rail .more-menu .more-item{min-height:var(--h-btn-lg);font-size:var(--fs-3)}
-  #palette{inset:0;width:100%;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none}
-  #palette .command-head{padding:0 var(--sp-1) 0 var(--sp-4)}
-  #palette .command-esc{display:none}
-  #palette .command-close{display:inline-flex;width:var(--h-btn-lg);height:var(--h-btn-lg)}
-  #palette .command-list{max-height:none}
-  #palette .command-item{min-height:var(--h-btn-lg)}
+  :is(#palette,#quick-open){inset:0;width:100%;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none}
+  :is(#palette,#quick-open) .command-head{padding:0 var(--sp-1) 0 var(--sp-4)}
+  :is(#palette,#quick-open) .command-esc{display:none}
+  :is(#palette,#quick-open) .command-close{display:inline-flex;width:var(--h-btn-lg);height:var(--h-btn-lg)}
+  :is(#palette,#quick-open) .command-list{max-height:none}
+  :is(#palette,#quick-open) .command-item{min-height:var(--h-btn-lg)}
 }
 /* === section: chat (D5) === */
 /* Redesign D5: the chat view, from docs/design/redesign/maquettes/socle/discussion.html (README:
@@ -2624,6 +2638,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   .chat-view .privacy-badge{min-height:var(--h-btn-lg)}
   .chat-view .act{width:var(--h-btn-lg);height:var(--h-btn-lg)}
   .chat-view .trace-btn{min-height:var(--h-btn-lg)}
+  .chat-view .msg .attachments .fchip{min-height:var(--h-btn-lg)}
   .chat-view .jobcard summary{min-height:var(--h-btn-lg);display:flex;align-items:center}
   .chat-view .approval .what-args summary{min-height:var(--h-btn-lg);display:list-item;padding:var(--sp-3) 0;box-sizing:border-box}
   .chat-view .earlier{min-height:var(--h-btn-lg)}
@@ -3040,7 +3055,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
    The old phone rules carry !important on the row grid and the badge size: the few answers below do too. */
 :root{--tree-w:232px; --inspector-w:344px; --reading-w:720px; --w-viewer:1200px; --w-filter:280px;
   --row-h:48px; --row-h-mobile:56px; --ft-size:32px; --ft-size-sm:24px; --tile-badge:40px; --h-tile-thumb:96px; --ft-foreground:#ffffff;
-  --col-check:20px; --col-size:72px; --col-mod:104px; --col-by:64px; --col-end:112px; --ftab-w:240px; --outline-w:220px}
+  --col-check:20px; --col-size:72px; --col-mod:104px; --col-by:64px; --col-end:112px; --ftab-w:240px; --outline-w:220px; --assist-w:320px}
 /* the page: full bleed, the bar on top (:root: the weight .ui-next gave it until 1.88.0, over the old body.viewer-open padding) */
 :root #view-library.page{padding:0;gap:0}
 #view-library svg.i{width:var(--icon);height:var(--icon)}
@@ -3172,7 +3187,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 :is(#view-library,#viewer) .ftab.confirm .ftab-x{opacity:1;color:var(--destructive)}
 :is(#view-library,#viewer) .ftabs svg.i{width:var(--sp-4);height:var(--sp-4)}
 #viewer .viewer-main{flex:1;display:flex;min-height:0}
-#viewer .viewer-head #viewer-fs{margin-left:auto}
+#viewer .viewer-head #viewer-assist-btn{margin-left:auto}
 #viewer .viewer-main>.viewer-body{flex:1;min-width:0}
 #viewer .viewer-outline{flex:none;width:var(--outline-w);overflow-y:auto;padding:var(--sp-5) var(--sp-3);border-right:1px solid var(--border);display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-2)}
 #viewer .viewer-outline b{color:var(--foreground);margin-bottom:var(--sp-1)}
@@ -3180,6 +3195,22 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .viewer-outline a:hover{color:var(--foreground);background:var(--accent)}
 #viewer .viewer-status{display:flex;align-items:center;gap:var(--sp-4);flex:none;min-height:var(--h-btn-sm);padding:0 var(--sp-4);border-top:1px solid var(--border);font-size:var(--fs-1);color:var(--muted-foreground);background:var(--card)}
 #viewer .viewer-status .viewer-keys{margin-left:auto}
+/* 1.93.0: the assistant beside the open file */
+#viewer #viewer-assist-btn.on{background:var(--accent);color:var(--foreground)}
+#viewer .viewer-assist{flex:none;width:var(--assist-w);display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--border);background:var(--card)}
+#viewer .viewer-assist .va-head{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);border-bottom:1px solid var(--border);min-width:0}
+#viewer .viewer-assist .va-head .muted{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#viewer .viewer-assist .va-thread{flex:1;overflow-y:auto;padding:var(--sp-3) var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-3);font-size:var(--fs-2)}
+#viewer .viewer-assist .va-q{align-self:flex-end;max-width:90%;padding:var(--sp-2) var(--sp-3);border-radius:var(--r);background:var(--accent);white-space:pre-wrap;overflow-wrap:anywhere}
+#viewer .viewer-assist .va-a{display:flex;flex-direction:column;gap:var(--sp-2);overflow-wrap:anywhere}
+#viewer .viewer-assist .va-wait{flex-direction:row;align-items:center;color:var(--muted-foreground)}
+#viewer .viewer-assist .va-text>:first-child{margin-top:0}
+#viewer .viewer-assist .va-text>:last-child{margin-bottom:0}
+#viewer .viewer-assist .va-acts{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+#viewer .viewer-assist .va-form{display:flex;gap:var(--sp-2);align-items:flex-end;padding:var(--sp-3) var(--sp-4) var(--sp-1);border-top:1px solid var(--border)}
+#viewer .viewer-assist .va-form textarea{flex:1;min-width:0;resize:vertical}
+#viewer .viewer-assist .va-note{margin:0;padding:0 var(--sp-4) var(--sp-3)}
+@media (max-width:1279px){#viewer:not(.full) .viewer-main{position:relative}#viewer:not(.full) .viewer-assist{position:absolute;inset:0;z-index:2;width:auto;border-left:0}}
 @media (max-width:760px){#viewer .viewer-outline{display:none}#viewer .viewer-status .viewer-keys{display:none}}
 #viewer .viewer-body .doc-frame{border-color:var(--border-strong);box-shadow:var(--shadow-md)}
 #viewer .viewer-body .extracted{background:var(--card);border:1px solid var(--border);font-size:var(--fs-2)}
@@ -3222,7 +3253,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   #view-library .lib-row .row-end .dl{width:var(--h-btn-lg);height:var(--h-btn-lg)}
   #viewer.viewer,#viewer.viewer.full{top:0;bottom:0;width:auto;margin:0;border:0;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top,0px)}
   #viewer .viewer-head{padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4)}
-  #viewer #viewer-close,#viewer #viewer-fs{width:var(--h-btn-lg);height:var(--h-btn-lg)}
+  #viewer #viewer-close,#viewer #viewer-fs,#viewer #viewer-assist-btn{width:var(--h-btn-lg);height:var(--h-btn-lg)}
   #viewer .viewer-actions{padding:0 var(--sp-3) var(--sp-2)}
   #viewer .viewer-actions .btn,#viewer .viewer-body .btn,#viewer .viewer-body summary{min-height:var(--h-btn-lg);min-width:var(--h-btn-lg)}
   #viewer .viewer-actions .btn,#viewer .viewer-body .btn{height:var(--h-btn-lg)}

@@ -67,6 +67,72 @@ final class Library
             : $this->app->store->q('UPDATE files SET seen = ? WHERE id = ?', [time(), $id]);
     }
 
+    /**
+     * 1.93.0: the explorer's favourites, folders ('d:/A/B') and files ('f:12'), kept on the server so they follow the
+     * person from one browser to another. $set: ['add' => one or a list of ['folder' => …] / ['file' => id], 'remove' => …].
+     */
+    public function favourites(?array $set = null): array
+    {
+        $st = $this->app->store;
+        $favs = json_decode($st->get('library_favs', '[]'), true);
+        $favs = is_array($favs) ? array_values(array_filter($favs, 'is_string')) : [];
+        if ($set !== null) {
+            foreach (['add' => true, 'remove' => false] as $k => $on) {
+                $list = $set[$k] ?? null;
+                if (!is_array($list)) continue;
+                if (isset($list['file']) || isset($list['folder'])) $list = [$list];
+                foreach ($list as $x) {
+                    if (!is_array($x)) continue;
+                    $key = isset($x['file']) ? ((int)$x['file'] > 0 ? 'f:' . (int)$x['file'] : null) : (isset($x['folder']) ? 'd:' . self::normalize((string)$x['folder']) : null);
+                    if ($key === null) continue;
+                    $favs = array_values(array_diff($favs, [$key]));
+                    if ($on) $favs[] = $key;
+                }
+            }
+            $favs = array_slice($favs, -50);
+            $st->set('library_favs', json_encode($favs));
+        }
+        $p = $this->app->privacy();
+        $out = [];
+        foreach ($favs as $key) {
+            if (str_starts_with($key, 'd:')) {
+                $folder = substr($key, 2);
+                if ($p->hidden($p->folderLevel($folder), null, $folder)) continue;
+                $out[] = ['folder' => $folder, 'name' => $folder === '/' ? '/' : basename($folder)];
+            } elseif ($f = $this->listedFile((int)substr($key, 2))) $out[] = $f;
+        }
+        return ['items' => $out];
+    }
+
+    /** 1.93.0: the person opened this file in the explorer: first of the recent files (each once, at most 20). */
+    public function opened(int $id): void
+    {
+        $st = $this->app->store;
+        $ids = json_decode($st->get('library_opened', '[]'), true);
+        $ids = is_array($ids) ? array_values(array_filter($ids, fn($x) => is_int($x) && $x !== $id)) : [];
+        array_unshift($ids, $id);
+        $st->set('library_opened', json_encode(array_slice($ids, 0, 20)));
+    }
+
+    /** The files opened lately, the last first; deleted or hidden ones are left out. */
+    public function recents(): array
+    {
+        $ids = json_decode($this->app->store->get('library_opened', '[]'), true);
+        $out = [];
+        foreach (is_array($ids) ? $ids : [] as $id) if (is_int($id) && ($f = $this->listedFile($id))) $out[] = $f;
+        return ['items' => $out];
+    }
+
+    /** A file as the explorer's lists show it, or null when it is deleted, gone or hidden at this level. */
+    private function listedFile(int $id): ?array
+    {
+        $r = $this->app->store->q('SELECT id, name, folder, kind FROM files WHERE id = ? AND deleted_at IS NULL', [$id])->fetch();
+        if (!$r) return null;
+        $p = $this->app->privacy();
+        if ($p->hidden($p->folderLevel((string)$r['folder']), null, (string)$r['folder'])) return null;
+        return ['id' => (int)$r['id'], 'name' => $r['name'], 'folder' => $r['folder'], 'kind' => $r['kind']];
+    }
+
     public const NOTIFY_MODES = ['off', 'hourly', 'daily'];
 
     /** Recent changes settings: how often the digest comes, and the folders it leaves out. */
