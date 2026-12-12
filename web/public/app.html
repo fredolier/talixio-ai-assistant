@@ -290,6 +290,7 @@
     <section id="view-library" class="view page wide" hidden>
       <h2 class="sr-only">Library</h2>
       <input id="lib-upload-input" type="file" multiple hidden>
+      <nav id="lib-tabs" class="ftabs" aria-label="Open files" hidden></nav>
       <div class="lib-toolbar" id="lib-toolbar">
         <div class="lib-navbtns">
           <button id="lib-tree-btn" class="btn btn-quiet icon" type="button" aria-pressed="true" aria-label="Folder tree" title="Folder tree"></button>
@@ -1104,8 +1105,10 @@
   <iframe id="pp-frame" class="pp-frame" title="Document" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" hidden></iframe>
 </div>
 <aside id="viewer" class="viewer" hidden aria-labelledby="viewer-name">
+  <nav id="viewer-tabs" class="ftabs" aria-label="Open files" hidden></nav>
   <header class="viewer-head">
     <div class="viewer-title"><h3 id="viewer-name"></h3><p id="viewer-path" class="muted small"></p></div>
+    <button id="viewer-fs" class="btn btn-quiet icon" type="button" aria-pressed="false" aria-label="Full screen" title="Full screen (F)"></button>
     <button id="viewer-close" class="btn btn-quiet icon" type="button" aria-label="Close"></button>
   </header>
   <div class="viewer-actions">
@@ -1123,7 +1126,9 @@
     <button id="viewer-delete" class="btn small btn-quiet danger" type="button">Delete</button>
   </div>
   <form id="viewer-form" class="lib-inline" hidden><input id="viewer-input" list="folder-list" required><button class="btn btn-primary small" type="submit">OK</button><button id="viewer-form-cancel" class="btn small" type="button">Cancel</button></form>
-  <div id="viewer-body" class="viewer-body"></div>
+  <div class="viewer-main"><nav id="viewer-outline" class="viewer-outline" aria-label="Outline" hidden></nav>
+  <div id="viewer-body" class="viewer-body"></div></div>
+  <div id="viewer-status" class="viewer-status" hidden></div>
 </aside>
 <datalist id="folder-list"></datalist>
 <div id="toast" class="toast" role="status" hidden></div>

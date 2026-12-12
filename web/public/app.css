@@ -3040,7 +3040,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
    The old phone rules carry !important on the row grid and the badge size: the few answers below do too. */
 :root{--tree-w:232px; --inspector-w:344px; --reading-w:720px; --w-viewer:1200px; --w-filter:280px;
   --row-h:48px; --row-h-mobile:56px; --ft-size:32px; --ft-size-sm:24px; --tile-badge:40px; --h-tile-thumb:96px; --ft-foreground:#ffffff;
-  --col-check:20px; --col-size:72px; --col-mod:104px; --col-by:64px; --col-end:112px}
+  --col-check:20px; --col-size:72px; --col-mod:104px; --col-by:64px; --col-end:112px; --ftab-w:240px; --outline-w:220px}
 /* the page: full bleed, the bar on top (:root: the weight .ui-next gave it until 1.88.0, over the old body.viewer-open padding) */
 :root #view-library.page{padding:0;gap:0}
 #view-library svg.i{width:var(--icon);height:var(--icon)}
@@ -3157,6 +3157,30 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .viewer-body>*{width:100%;max-width:var(--reading-w);margin-left:auto;margin-right:auto}
 #viewer.full .viewer-body>*{max-width:none}
 #viewer .viewer-body .tabs{flex:none}
+/* 1.92.0, the explorer: open files as tabs (library and reader), full screen with an outline and a status bar */
+:is(#view-library,#viewer) .ftabs{display:flex;align-items:flex-end;gap:var(--sp-half);padding:var(--sp-1) var(--sp-2) 0;background:var(--muted);border-bottom:1px solid var(--border);overflow-x:auto;flex:none;scrollbar-width:thin}
+#view-library .ftabs{margin:0 0 var(--sp-3);border-radius:var(--r-sm) var(--r-sm) 0 0}
+:is(#view-library,#viewer) .ftab{display:inline-flex;align-items:center;flex:none;max-width:var(--ftab-w);height:var(--h-btn-sm);border:1px solid transparent;border-bottom:0;border-radius:var(--r-sm) var(--r-sm) 0 0;color:var(--muted-foreground);font-size:var(--fs-2)}
+:is(#view-library,#viewer) .ftab[aria-current=page]{background:var(--card);color:var(--foreground);border-color:var(--border);font-weight:var(--fw-medium);position:relative;top:1px}
+:is(#view-library,#viewer) .ftab:not([aria-current=page]):hover{background:var(--accent);color:var(--foreground)}
+:is(#view-library,#viewer) .ftabs :is(.ftab-lib,.ftab-open){display:inline-flex;align-items:center;gap:var(--sp-2);height:100%;padding:0 var(--sp-3);background:none;border:0;color:inherit;font:inherit;cursor:pointer;min-width:0}
+:is(#view-library,#viewer) .ftabs .ftab-open{padding-right:var(--sp-1)}
+:is(#view-library,#viewer) .ftab-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#view-library,#viewer) .ftab-dot{width:var(--sp-2);height:var(--sp-2);border-radius:var(--r-pill);background:var(--status-waiting);flex:none}
+:is(#view-library,#viewer) .ftabs .ftab-x{display:inline-grid;place-items:center;width:var(--sp-5);height:var(--sp-5);margin-right:var(--sp-1);padding:0;background:none;border:0;border-radius:var(--r-sm);color:inherit;cursor:pointer;opacity:.6}
+:is(#view-library,#viewer) .ftabs .ftab-x:hover{opacity:1;background:var(--accent)}
+:is(#view-library,#viewer) .ftab.confirm .ftab-x{opacity:1;color:var(--destructive)}
+:is(#view-library,#viewer) .ftabs svg.i{width:var(--sp-4);height:var(--sp-4)}
+#viewer .viewer-main{flex:1;display:flex;min-height:0}
+#viewer .viewer-head #viewer-fs{margin-left:auto}
+#viewer .viewer-main>.viewer-body{flex:1;min-width:0}
+#viewer .viewer-outline{flex:none;width:var(--outline-w);overflow-y:auto;padding:var(--sp-5) var(--sp-3);border-right:1px solid var(--border);display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-2)}
+#viewer .viewer-outline b{color:var(--foreground);margin-bottom:var(--sp-1)}
+#viewer .viewer-outline a{color:var(--muted-foreground);text-decoration:none;padding-top:var(--sp-half);padding-bottom:var(--sp-half);border-radius:var(--r-sm);overflow-wrap:anywhere}
+#viewer .viewer-outline a:hover{color:var(--foreground);background:var(--accent)}
+#viewer .viewer-status{display:flex;align-items:center;gap:var(--sp-4);flex:none;min-height:var(--h-btn-sm);padding:0 var(--sp-4);border-top:1px solid var(--border);font-size:var(--fs-1);color:var(--muted-foreground);background:var(--card)}
+#viewer .viewer-status .viewer-keys{margin-left:auto}
+@media (max-width:760px){#viewer .viewer-outline{display:none}#viewer .viewer-status .viewer-keys{display:none}}
 #viewer .viewer-body .doc-frame{border-color:var(--border-strong);box-shadow:var(--shadow-md)}
 #viewer .viewer-body .extracted{background:var(--card);border:1px solid var(--border);font-size:var(--fs-2)}
 #viewer .viewer-body h4{font-size:var(--fs-1);font-weight:var(--fw-medium);text-transform:none;letter-spacing:0;color:var(--muted-foreground)}
@@ -3198,7 +3222,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   #view-library .lib-row .row-end .dl{width:var(--h-btn-lg);height:var(--h-btn-lg)}
   #viewer.viewer,#viewer.viewer.full{top:0;bottom:0;width:auto;margin:0;border:0;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top,0px)}
   #viewer .viewer-head{padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4)}
-  #viewer #viewer-close{width:var(--h-btn-lg);height:var(--h-btn-lg)}
+  #viewer #viewer-close,#viewer #viewer-fs{width:var(--h-btn-lg);height:var(--h-btn-lg)}
   #viewer .viewer-actions{padding:0 var(--sp-3) var(--sp-2)}
   #viewer .viewer-actions .btn,#viewer .viewer-body .btn,#viewer .viewer-body summary{min-height:var(--h-btn-lg);min-width:var(--h-btn-lg)}
   #viewer .viewer-actions .btn,#viewer .viewer-body .btn{height:var(--h-btn-lg)}

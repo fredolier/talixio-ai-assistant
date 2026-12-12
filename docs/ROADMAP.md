@@ -904,6 +904,11 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.92.0): explorer, first delivery (14 of 111 points): tabs for open files (restored on reload, unsaved dot,
+  draft kept in memory only, second click to close a changed file), full screen for every file type (F / Esc, outline
+  of a Markdown file, status bar with type, words and level, Ctrl/Cmd+S), Full screen in the preview pane. Left for
+  1.93.0: context menu, Ctrl P, New dialog, assistant beside the file, favourites and recents. Set aside: making the
+  preview pane the default (it stays opt-in), a warning when the browser tab closes with unsaved drafts.
 - Done (1.90.0): **CSV files as a table** (`web/public/csv.js`), in the spirit of Smooth CSV: separator found, header
   row, row numbers, numbers on the right, cells edited in place, keyboard as in a spreadsheet, copy and paste with
   Excel or Sheets, sort, filter, rows and columns added or removed, undo and redo, the text one click away, only the

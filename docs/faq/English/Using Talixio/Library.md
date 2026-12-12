@@ -17,7 +17,7 @@
 - **Favourites**: *Pin to the tree* in a folder's ⋮ menu adds it to the top of the tree on this device; ✕ removes it.
   A folder's **Modified** date is that of its newest file.
 - **Preview pane** (button next to the layout icons, computer only): a click on a file shows its thumbnail, details and
-  a text excerpt on the right instead of opening it; a double click (or Enter) opens it. Open and Download are in the pane.
+  a text excerpt on the right instead of opening it; a double click (or Enter) opens it. Open, Full screen and Download are in the pane.
 - **Previews load nothing from outside** (since 1.35.35): a saved web page or an email shown in the library displays
   without its pictures and styles hosted elsewhere, so that opening it does not tell their sender you read it.
 - **Navigating like an explorer**: at the left of the path, **Folder tree** shows or hides the tree (hidden by default on a
@@ -30,6 +30,17 @@
   unreadable or being read, with a suggested place). The list follows as you click; an active filter shows as a chip on
   the toolbar (✕ removes it), a filter belongs to the folder where you set it, and the grouping is remembered.
 - At the bottom: how many folders and files are shown and their size, and the state of the indexing.
+
+## Open files: tabs and full screen
+Since 1.92.0, every file you open gets a **tab** above the list, next to a **Library** tab. Click a tab to go back
+to that file, ✕ to close it. A file you are editing keeps its changes when you switch tabs (a dot marks it); closing
+it asks a second click, so nothing is lost by mistake. Unsaved changes stay in this browser window only: they are
+never sent anywhere before you save. The list of open tabs (not their content) is remembered on this device.
+
+The **Full screen** button (top right of an open file), or the **F** key, gives the file the whole window, for
+every kind of file. There the tabs stay on top; a Markdown file shows its **outline** on the left (click a heading
+to go to it); a bar at the bottom shows the type, the number of words and the confidentiality level. **Ctrl/Cmd+S**
+saves, **Esc** leaves full screen. In the library, F opens the selected file in full screen.
 
 ## Adding documents
 - **＋ New → Upload** or drag and drop on the Library page, into the open folder.

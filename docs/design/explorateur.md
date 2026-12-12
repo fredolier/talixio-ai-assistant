@@ -21,10 +21,10 @@ Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Mar
 
 | # | Tâche | Pts | Livraison | État |
 |---|---|---|---|---|
-| 1.1 | Onglets des fichiers ouverts : restaurés au rechargement, point « non enregistré », garde à la fermeture | 5 | 1.92.0 | à faire |
-| 1.2 | Coque plein écran (F / Échap) : barre d'outils de l'éditeur, état d'enregistrement, barre d'état, plan du Markdown | 5 | 1.92.0 | à faire |
-| 1.3 | Volet d'aperçu à la place du panneau latéral (miniature, informations, actions) ; double-clic ouvre un onglet | 3 | 1.92.0 | à faire |
-| 1.9a | Tests, FAQ, i18n et version pour 1.1 à 1.3 | 1 | 1.92.0 | à faire |
+| 1.1 | Onglets des fichiers ouverts : restaurés au rechargement, point « non enregistré », garde à la fermeture | 5 | 1.92.0 | fait (2026-12-12) |
+| 1.2 | Coque plein écran (F / Échap) : barre d'outils de l'éditeur, état d'enregistrement, barre d'état, plan du Markdown | 5 | 1.92.0 | fait (2026-12-12) |
+| 1.3 | Volet d'aperçu à la place du panneau latéral (miniature, informations, actions) ; double-clic ouvre un onglet | 3 | 1.92.0 | fait (2026-12-12) |
+| 1.9a | Tests, FAQ, i18n et version pour 1.1 à 1.3 | 1 | 1.92.0 | fait (2026-12-12) |
 | 1.4 | Menu contextuel complété (modifier, plein écran, nouvel onglet, versions, favoris, dupliquer) ; raccourcis F2 / Suppr | 3 | 1.93.0 | à faire |
 | 1.5 | Ouverture rapide Ctrl P : par nom, récents en tête, résultats dans le contenu, action « créer » | 5 | 1.93.0 | à faire |
 | 1.6 | Dialogue « Nouveau » : note, tableau CSV, texte, rédigé par l'assistant ; le fichier s'ouvre en plein écran | 3 | 1.93.0 | à faire |
@@ -88,3 +88,7 @@ Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Mar
 ## Journal
 
 - 2026-12-12 — Plan et maquette de l'étape 1. Aucun point consommé.
+- 2026-12-12 — **1.92.0 livrée** : 14 points (1.1, 1.2, 1.3, 1.9a), 97 restants. Écarts : le volet d'aperçu reste
+  optionnel (bouton à côté des affichages) au lieu de remplacer le panneau latéral, pour ne pas changer la page de
+  ceux qui ne l'utilisent pas ; il gagne un bouton Plein écran. Les brouillons restent en mémoire (jamais dans le
+  stockage du navigateur) ; pas d'alerte à la fermeture de l'onglet du navigateur pour l'instant.

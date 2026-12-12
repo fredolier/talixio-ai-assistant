@@ -5465,9 +5465,10 @@ async function libPrevFill() {
     + `<h3 class="no-i18n">${esc(f.name)}</h3>`
     + `<dl><dt>${esc(t('Type'))}</dt><dd>${esc(fileLabel(f))}</dd><dt>${esc(t('Size'))}</dt><dd>${esc(fmtSize(f.size))}</dd><dt>${esc(t('Modified'))}</dt><dd>${esc(fmtDayTime(f.changed || f.created))}</dd>`
     + (f.changed_by ? `<dt>${esc(t('By'))}</dt><dd class="no-i18n">${esc(f.changed_by)}</dd>` : '') + `<dt>${esc(t('Folder'))}</dt><dd class="no-i18n">${esc(f.folder)}</dd></dl>`
-    + `<div class="lib-prev-act"><button type="button" class="btn small btn-primary" data-open>${esc(t('Open'))}</button><a class="btn small" href="${esc(fileUrl(f))}?download=1" download="${esc(f.name)}">${esc(t('Download'))}</a></div>`
+    + `<div class="lib-prev-act"><button type="button" class="btn small btn-primary" data-open>${esc(t('Open'))}</button><button type="button" class="btn small" data-full>${icon('maximize')}${esc(t('Full screen'))}</button><a class="btn small" href="${esc(fileUrl(f))}?download=1" download="${esc(f.name)}">${esc(t('Download'))}</a></div>`
     + (['text', 'office', 'pdf'].includes(f.kind) || f.note ? '<pre class="lib-prev-text" hidden></pre>' : '');
   box.querySelector('[data-open]').onclick = () => openFile(f.id);
+  box.querySelector('[data-full]').onclick = () => openFile(f.id, { full: true });
   box.querySelector('img')?.addEventListener('error', e => e.target.replaceWith(Object.assign(document.createElement('span'), { className: 'ico big', textContent: fileLabel(f) })));
   const pre = box.querySelector('.lib-prev-text');
   if (pre && f.status !== 'failed') {
@@ -6212,10 +6213,15 @@ async function openCited(id, page) {
 
 async function openFile(id, opts = {}) {
   const v = $('#viewer'), body = $('#viewer-body');
+  const wasFull = !v.hidden && v.classList.contains('full'); // 1.92.0: a tab opened from full screen stays in full screen
+  if (lib.file && lib.file.id !== id) ftabStash(); // the file left keeps its unsaved changes in its tab
   let d;
-  try { d = await api(`api/files/${id}/text`); } catch (e) { toast(e.message); return; }
+  try { d = await api(`api/files/${id}/text`); } catch (e) { toast(e.message); if (/not found|no longer/i.test(e.message)) { ftabRemove(id); renderFtabs(); } return; }
   const f = lib.file = d.file;
-  v.hidden = false; fullViewer(false); document.body.classList.add('viewer-open'); $('#viewer-form').hidden = true;
+  const tab = ftabAdd(f), draft = tab.draft; // 1.92.0: a tab left with unsaved changes gives them back
+  if (draft != null) { d.text = draft; d.truncated = false; }
+  lib.viewText = d.text; viewerContent = null;
+  v.hidden = false; fullViewer(opts.full ?? wasFull); document.body.classList.add('viewer-open'); $('#viewer-form').hidden = true;
   $('#viewer-name').textContent = f.name;
   moreActions(false);
   $('#viewer-path').textContent = `${f.folder} · ${fmtSize(f.size)} · ${fmtDate(f.created)} · #${f.id}`;
@@ -6261,7 +6267,7 @@ async function openFile(id, opts = {}) {
   }
   viewerEd?.destroy(); viewerEd = null;
   body.innerHTML = html;
-  const dirty = () => { const s = $('#viewer-state'); if (s) s.textContent = 'Unsaved changes'; };
+  const dirty = () => { const s = $('#viewer-state'); if (s) s.textContent = 'Unsaved changes'; ftabDirty(f.id, true); viewerChromeSoon(); };
   let rte = null;
   if (wysiwyg) {
     const source = /^---\n|<\/?[a-z][^>]*>|^ {0,3}```\w/im.test(d.text); // front matter, HTML, code with a language: start on the source
@@ -6282,6 +6288,7 @@ async function openFile(id, opts = {}) {
     }
   }
   const content = () => rte ? rte.value : $('#viewer-editor').value;
+  if (editable) viewerContent = content;
   if (opts.page && paged) { // open on the cited page
     const pg = body.querySelectorAll('.pdf-page')[opts.page - 1];
     if (pg) setTimeout(() => { pg.scrollIntoView({ block: 'start' }); pg.classList.add('flash'); }, 300);
@@ -6300,7 +6307,6 @@ async function openFile(id, opts = {}) {
     body.querySelectorAll('[data-tab]').forEach(o => o.setAttribute('aria-selected', String(o === t)));
     body.querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== t.dataset.tab; });
     if (t.dataset.tab === 'edit') rte ? rte.focus() : $('#viewer-editor').focus();
-    if (t.dataset.tab !== 'edit') fullViewer(false);
   });
   $('#viewer-full')?.addEventListener('click', () => fullViewer(!v.classList.contains('full')));
   $('#viewer-save')?.addEventListener('click', async () => {
@@ -6308,14 +6314,18 @@ async function openFile(id, opts = {}) {
       await post('api/library/note', { id: f.id, folder: f.folder, name: f.name, content: content() });
       $('#viewer-state').textContent = 'Saved';
       if (rte) rte.saved();
+      ftabDirty(f.id, false);
       const fr = $('#viewer-frame'); if (fr) fillPreview(fr, f.id);
       loadLibrary();
     } catch (e) { toast(e.message); }
   });
   if (!csv) $('#viewer-edit-box')?.addEventListener('input', dirty); // the table says itself when a cell changed (its filter is no change)
   $('#viewer-rte .rte-bar')?.addEventListener('click', e => { if (e.target.closest('button:not(.src)')) dirty(); });
+  if (draft != null && lib.file === f) { body.querySelector('[data-tab=edit]')?.click(); dirty(); }
+  viewerChrome();
 }
 let viewerEd = null;
+let viewerContent = null; // the open file's text as edited (null: not editable)
 let csvLib = null;
 /** web/public/csv.js, the CSV table: loaded the first time a CSV file opens. */
 function loadCsv() {
@@ -6388,11 +6398,142 @@ async function makeMdEditor(box, text, { source = false, onChange = () => {} } =
   };
 }
 function fullViewer(on) {
-  const v = $('#viewer'), b = $('#viewer-full');
+  const v = $('#viewer'), b = $('#viewer-full'), fs = $('#viewer-fs');
   v.classList.toggle('full', on);
   if (b) { b.textContent = on ? 'Exit full screen' : 'Full screen'; b.setAttribute('aria-pressed', String(on)); }
+  if (fs) {
+    fs.setAttribute('aria-pressed', String(on)); fs.setAttribute('aria-label', t(on ? 'Exit full screen' : 'Full screen'));
+    fs.title = t(on ? 'Exit full screen (Esc)' : 'Full screen (F)'); fs.innerHTML = icon(on ? 'minimize' : 'maximize');
+  }
+  viewerChrome();
 }
-function closeViewer() { fullViewer(false); viewerEd?.destroy(); viewerEd = null; $('#viewer').hidden = true; lib.file = null; document.body.classList.remove('viewer-open'); }
+function closeViewer() {
+  ftabStash(); fullViewer(false); viewerEd?.destroy(); viewerEd = null; viewerContent = null;
+  $('#viewer').hidden = true; lib.file = null; document.body.classList.remove('viewer-open'); renderFtabs();
+}
+
+// ---- 1.92.0, the explorer (docs/design/explorateur.md, step 1): files open as tabs, full screen with an outline ----
+/** The open files, in the order they were opened. A tab left with unsaved changes keeps them (draft) in this page only:
+ *  never in the browser's storage, where a document's text would outlive the session. Only ids and names are kept. */
+const ftabs = { list: [] };
+const FTABS_KEY = LSK + 'talixio.lib.tabs';
+try { ftabs.list = (JSON.parse(localStorage.getItem(FTABS_KEY) || '[]') || []).filter(x => x && Number.isInteger(+x.id) && +x.id > 0).slice(0, 30)
+  .map(x => ({ id: +x.id, name: String(x.name || ''), kind: String(x.kind || 'md'), dirty: false, draft: null })); } catch { ftabs.list = []; }
+const ftabOf = id => ftabs.list.find(x => x.id === id);
+function ftabsSave() { try { localStorage.setItem(FTABS_KEY, JSON.stringify(ftabs.list.map(({ id, name, kind }) => ({ id, name, kind })))); } catch {} }
+function ftabAdd(f) {
+  let tb = ftabOf(f.id);
+  if (!tb) { tb = { id: f.id, name: f.name, kind: fileFt(f), dirty: false, draft: null }; ftabs.list.push(tb); }
+  tb.name = f.name; tb.kind = fileFt(f);
+  ftabsSave(); renderFtabs();
+  return tb;
+}
+function ftabRemove(id) { ftabs.list = ftabs.list.filter(x => x.id !== id); ftabsSave(); }
+function ftabDirty(id, on) {
+  const tb = ftabOf(id); if (!tb) return;
+  if (!on) tb.draft = null;
+  if (tb.dirty !== on) { tb.dirty = on; tb.confirm = false; renderFtabs(); }
+}
+/** The open file's unsaved text goes into its tab before the reader shows something else. */
+function ftabStash() {
+  const f = lib.file, tb = f && ftabOf(f.id);
+  if (tb?.dirty && viewerContent) { try { tb.draft = viewerContent(); } catch {} }
+}
+/** The reader's ✕ and Escape: a saved file's tab closes, a tab with unsaved changes stays, with them. */
+function ftabLeave() {
+  const f = lib.file;
+  if (f) { ftabStash(); if (!ftabOf(f.id)?.dirty) ftabRemove(f.id); }
+  closeViewer();
+}
+/** A tab's own ✕: unsaved changes are dropped only on a second click. */
+function ftabClose(id) {
+  const tb = ftabOf(id); if (!tb) return;
+  if (tb.dirty && !tb.confirm) { tb.confirm = true; renderFtabs(); toast(t('Unsaved changes: click ✕ again to close without saving.')); return; }
+  ftabRemove(id);
+  if (lib.file?.id === id) { lib.file = null; closeViewer(); } else renderFtabs();
+}
+const FT_ICON = { md: 'file-text', xls: 'file-spreadsheet', img: 'image', pdf: 'file', doc: 'file-text' };
+function renderFtabs() {
+  const v = $('#viewer'), open = !v.hidden, full = v.classList.contains('full'), cur = open ? lib.file?.id : null;
+  const html = `<button type="button" class="ftab ftab-lib"${open ? '' : ' aria-current="page"'}>${icon('folder')}<span>${esc(t('Library'))}</span></button>`
+    + ftabs.list.map(x => `<span class="ftab${x.dirty ? ' dirty' : ''}${x.confirm ? ' confirm' : ''}" data-id="${x.id}"${x.id === cur ? ' aria-current="page"' : ''}>`
+      + `<button type="button" class="ftab-open" title="${esc(x.name)}">${icon(FT_ICON[x.kind] || 'file')}<span class="ftab-name no-i18n">${esc(x.name)}</span>`
+      + (x.dirty ? `<i class="ftab-dot" title="${esc(t('Unsaved changes'))}"></i>` : '') + '</button>'
+      + `<button type="button" class="ftab-x" aria-label="${esc(t('Close {name}', { name: x.name }))}" title="${esc(t(x.confirm ? 'Click again to close without saving' : 'Close'))}">${icon('x')}</button></span>`).join('');
+  for (const nav of [$('#lib-tabs'), $('#viewer-tabs')]) { if (nav) nav.innerHTML = html; }
+  $('#lib-tabs').hidden = !ftabs.list.length;
+  $('#viewer-tabs').hidden = !open || !(full || ftabs.list.length > 1);
+}
+for (const nav of [$('#lib-tabs'), $('#viewer-tabs')]) nav.addEventListener('click', e => {
+  const el = e.target.closest('.ftab-lib, .ftab-open, .ftab-x'); if (!el) return;
+  if (el.classList.contains('ftab-lib')) { if (!$('#viewer').hidden) closeViewer(); return; }
+  const id = +el.closest('.ftab').dataset.id;
+  if (el.classList.contains('ftab-x')) ftabClose(id);
+  else if (!(lib.file?.id === id && !$('#viewer').hidden)) { if ($('#view-library').hidden && $('#viewer').hidden) location.hash = '#library'; openFile(id); }
+});
+const isMd = name => /\.(md|markdown)$/i.test(name || '');
+/** The headings of a Markdown text (outside code blocks), for the outline. */
+function mdHeadings(text) {
+  const out = []; let fence = false;
+  for (const line of String(text || '').split('\n')) {
+    if (/^ {0,3}(```|~~~)/.test(line)) { fence = !fence; continue; }
+    const m = !fence && line.match(/^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);
+    if (m) out.push({ level: m[1].length, text: m[2].replace(/[*_`]/g, '') });
+  }
+  return out;
+}
+const countWords = text => (String(text || '').match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
+let viewerChromeT = 0;
+function viewerChromeSoon() { clearTimeout(viewerChromeT); viewerChromeT = setTimeout(viewerChrome, 400); }
+/** Full screen's frame: the tabs, the outline of a Markdown file and the status bar. */
+function viewerChrome() {
+  const v = $('#viewer'), f = lib.file, full = !v.hidden && v.classList.contains('full');
+  renderFtabs();
+  const ol = $('#viewer-outline'), st = $('#viewer-status');
+  if (!ol || !st) return;
+  if (!full || !f) { ol.hidden = true; st.hidden = true; return; }
+  let text = lib.viewText || '';
+  if (viewerContent) { try { text = viewerContent(); } catch {} }
+  const heads = isMd(f.name) ? mdHeadings(text) : [];
+  ol.hidden = !heads.length;
+  ol.innerHTML = heads.length ? `<b>${esc(t('Outline'))}</b>` + heads.map((h, i) => `<a href="#" data-h="${i}" class="no-i18n" style="padding-left:calc(var(--sp-3) * ${h.level - 1})">${esc(h.text)}</a>`).join('') : '';
+  const type = isMd(f.name) ? 'Markdown' : /\.(csv|tsv)$/i.test(f.name) ? t('Table') : f.kind === 'text' ? t('Text') : fileLabel(f);
+  const words = ['text', 'office', 'pdf'].includes(f.kind) || f.note ? t('{n} words', { n: countWords(text) }) : '';
+  const lvl = LEVELS[lib.level]?.label;
+  st.innerHTML = [type, words, lvl && t(lvl)].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')
+    + `<span class="viewer-keys">${esc(t(viewerContent ? 'Ctrl+S save · Esc leave full screen' : 'Esc leave full screen'))}</span>`;
+  st.hidden = false;
+}
+$('#viewer-outline').addEventListener('click', e => {
+  const a = e.target.closest('a[data-h]'); if (!a) return; e.preventDefault();
+  const n = +a.dataset.h;
+  const h = [...document.querySelectorAll('#viewer .ProseMirror :is(h1,h2,h3,h4,h5,h6)')][n];
+  if (h) { h.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+  const ta = document.querySelector('#viewer .md-src:not([hidden]), #viewer-editor');
+  if (ta) { // the source: the cursor to the heading's line
+    let seen = -1, pos = 0, fence = false;
+    for (const line of ta.value.split('\n')) {
+      if (/^ {0,3}(```|~~~)/.test(line)) fence = !fence;
+      else if (!fence && /^ {0,3}#{1,6}\s+/.test(line) && ++seen === n) break;
+      pos += line.length + 1;
+    }
+    ta.focus(); ta.setSelectionRange(pos, pos);
+  }
+});
+$('#viewer-fs').addEventListener('click', () => fullViewer(!$('#viewer').classList.contains('full')));
+const typing = el => !!el?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable=true], .ProseMirror');
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.altKey) return;
+  const open = !$('#viewer').hidden;
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 's' && open) { // Ctrl+S: save the open file
+    const b = $('#viewer-save'); if (b && b.offsetParent) { e.preventDefault(); b.click(); }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.key.toLowerCase() !== 'f' || typing(e.target) || document.querySelector('dialog[open]')) return;
+  if (open) { e.preventDefault(); fullViewer(!$('#viewer').classList.contains('full')); }
+  else if (!$('#view-library').hidden && lib.cur) { e.preventDefault(); openFile(lib.cur, { full: true }); }
+});
+renderFtabs();
 function viewerForm(value, onOk, folders = false) {
   const form = $('#viewer-form'), input = $('#viewer-input');
   form.hidden = false; input.value = value; folderPicker(input, folders); input.focus(); input.select();
@@ -8204,7 +8345,7 @@ function libNext() {
   const swap = (sel, name) => document.querySelectorAll(sel).forEach(b => { const old = b.querySelector(':scope > svg'); if (old) old.outerHTML = icon(name); else b.insertAdjacentHTML('afterbegin', icon(name)); });
   for (const [sel, name] of [['#lib-tree-btn', 'panel-left'], ['#lib-back', 'chevron-left'], ['#lib-up', 'chevron-up'], ['#lib-search-toggle', 'search'],
     ['#lib-search .lib-search-go', 'search'], ['.lib-views [data-view=details]', 'list'], ['.lib-views [data-view=list]', 'menu'], ['.lib-views [data-view=tiles]', 'layout-grid'],
-    ['#lib-prev-btn', 'panel-right'], ['#lib-view-btn', 'sliders-horizontal'], ['#lib-folder-menu', 'ellipsis-vertical'], ['#viewer-close', 'x'],
+    ['#lib-prev-btn', 'panel-right'], ['#lib-view-btn', 'sliders-horizontal'], ['#lib-folder-menu', 'ellipsis-vertical'], ['#viewer-close', 'x'], ['#viewer-fs', 'maximize'],
     ['#viewer-ask', 'message-square'], ['#viewer-download', 'download'], ['#viewer-share', 'link']]) swap(sel, name);
   for (const sel of ['#lib-add', '#lib-sel-clear']) { // a text glyph (＋, ✕) becomes the icon; the label span stays
     const b = $(sel), glyph = [...b.childNodes].find(n => n.nodeType === 3 && /[＋✕]/.test(n.data));
@@ -8980,7 +9121,7 @@ document.addEventListener('keydown', e => { // Esc: stops a running search (then
   if (e.key !== 'Escape' || (!libSearch.phase && !libRegex.on) || $('#view-library').hidden || !$('#viewer').hidden || document.querySelector('dialog[open]')) return;
   e.preventDefault(); libSearch.ctl ? libSearchStop() : libSearchClose();
 });
-$('#viewer-close').onclick = closeViewer;
+$('#viewer-close').onclick = ftabLeave; // 1.92.0: a saved file's tab closes with it, unsaved changes stay in theirs
 // on a phone only the main actions show; "More" unfolds the rest
 function moreActions(open) {
   $('.viewer-actions').classList.toggle('open', open);
@@ -8992,7 +9133,7 @@ $('#viewer-more').onclick = () => moreActions(!$('.viewer-actions').classList.co
 const MD_MENUS = ['slash-menu', 'toolbar', 'link-edit', 'link-preview'].map(c => `#viewer .milkdown-${c}[data-show=true]`).join() + ',#viewer .top-bar-heading-dropdown';
 let mdMenuOpen = false;
 window.addEventListener('keydown', e => { mdMenuOpen = e.key === 'Escape' && !!$(MD_MENUS); }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#viewer').hidden && !mdMenuOpen) $('#viewer').classList.contains('full') ? fullViewer(false) : closeViewer(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#viewer').hidden && !mdMenuOpen) $('#viewer').classList.contains('full') ? fullViewer(false) : ftabLeave(); });
 $('#viewer-form-cancel').onclick = () => { $('#viewer-form').hidden = true; };
 $('#viewer-rename').onclick = () => viewerForm(lib.file.name, async v => { const d = await withReplace(r => post(`api/files/${lib.file.id}/rename`, { name: v, ...r })); if (!d) return; await loadLibrary(); openFile(d.file.id); });
 $('#viewer-move').onclick = () => viewerForm(lib.file.folder, async v => { const d = await withReplace(r => post(`api/files/${lib.file.id}/move`, { folder: v, ...r })); if (!d) return; toast('Moved to ' + d.file.folder); await loadLibrary(); openFile(d.file.id); }, true);
@@ -9040,7 +9181,7 @@ $('#viewer-reindex').onclick = async () => { try { await post(`api/files/${lib.f
 $('#viewer-delete').onclick = async () => {
   const b = $('#viewer-delete');
   if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Confirm delete'; return; }
-  try { await post(`api/files/${lib.file.id}/delete`); toast(t('Moved to the trash: restorable for {n} days', { n: 30 })); closeViewer(); loadLibrary(); } catch (e) { toast(e.message); }
+  try { const gone = lib.file.id; await post(`api/files/${gone}/delete`); toast(t('Moved to the trash: restorable for {n} days', { n: 30 })); ftabRemove(gone); closeViewer(); loadLibrary(); } catch (e) { toast(e.message); }
 };
 $('#viewer-ask').onclick = () => {
   const f = lib.file;

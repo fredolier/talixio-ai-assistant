@@ -18,8 +18,8 @@
 - **Favoris** : *Épingler dans l'arbre* dans le menu ⋮ d'un dossier l'ajoute en haut de l'arbre sur cet appareil ; ✕ le retire.
   La date **Modifié** d'un dossier est celle de son fichier le plus récent.
 - **Volet d'aperçu** (bouton à côté des icônes d'affichage, sur ordinateur) : un clic sur un fichier montre sa vignette,
-  ses détails et un extrait du texte à droite au lieu de l'ouvrir ; un double clic (ou Entrée) l'ouvre. Ouvrir et
-  Télécharger sont dans le volet.
+  ses détails et un extrait du texte à droite au lieu de l'ouvrir ; un double clic (ou Entrée) l'ouvre. Ouvrir, Plein écran
+  et Télécharger sont dans le volet.
 - **Les aperçus ne chargent rien de l'extérieur** (depuis la 1.35.35) : une page web enregistrée ou un e-mail affiché dans la
   bibliothèque s'affiche sans ses images et styles hébergés ailleurs, pour que l'ouvrir n'apprenne pas à l'expéditeur que vous l'avez lu.
 - **Naviguer comme dans un explorateur** : à gauche du chemin, **Arborescence** affiche ou masque l'arbre (masqué par défaut
@@ -33,6 +33,19 @@
   s'affiche en pastille sur la barre (✕ pour le retirer), un filtre appartient au dossier où on l'a posé, et le
   regroupement est retenu.
 - En bas : le nombre de dossiers et de fichiers affichés et leur taille, et l'état de l'indexation.
+
+## Fichiers ouverts : onglets et plein écran
+Depuis la 1.92.0, chaque fichier ouvert a son **onglet** au-dessus de la liste, à côté d'un onglet **Bibliothèque**.
+Cliquez un onglet pour revenir à ce fichier, ✕ pour le fermer. Un fichier en cours de modification garde ses
+changements quand vous changez d'onglet (un point le signale) ; le fermer demande un second clic, pour ne rien perdre
+par erreur. Les modifications non enregistrées restent dans cette fenêtre du navigateur : rien n'est envoyé avant
+l'enregistrement. La liste des onglets ouverts (pas leur contenu) est retenue sur cet appareil.
+
+Le bouton **Plein écran** (en haut à droite d'un fichier ouvert), ou la touche **F**, donne toute la fenêtre au
+fichier, quel que soit son type. Les onglets restent en haut ; un fichier Markdown affiche son **plan** à gauche
+(un clic sur un titre y mène) ; une barre en bas indique le type, le nombre de mots et le niveau de confidentialité.
+**Ctrl/Cmd+S** enregistre, **Échap** quitte le plein écran. Dans la bibliothèque, F ouvre le fichier sélectionné
+en plein écran.
 
 ## Ajouter des documents
 - **＋ Nouveau → Téléverser** ou glisser-déposer dans la page Bibliothèque, dans le dossier ouvert.

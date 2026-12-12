@@ -3,6 +3,21 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.92.0 (2026-12-12)
+
+The file explorer, first delivery: tabs for open files and full screen for every file.
+
+- **Tabs:** each opened file gets a tab above the library list and above the open file, next to a Library tab. A
+  file being edited keeps its draft when you switch tabs (a dot marks it); the draft stays in this window's memory and
+  is never written to the browser's storage or sent before you save. Closing a changed file from its tab needs a
+  second click; the reader's ✕ and Esc keep a changed file's tab open. The list of tabs (ids and names only) comes
+  back after a reload.
+- **Full screen** for every file type: a button at the top right of an open file, or the F key (in the library, F
+  opens the selected file). Tabs stay on top, a Markdown file shows its outline on the left, a status bar gives the
+  type, the number of words and the confidentiality level; Ctrl/Cmd+S saves, Esc leaves full screen.
+- **Preview pane:** a Full screen button next to Open and Download.
+- Tests: `tests/browser/explorer.mjs`; `SUITES=smoke,explorer node tests/browser/run.mjs` runs only some suites.
+
 ## 1.91.1 (2026-12-12)
 
 Three small hardenings left from 1.89.1's review: a lighter image, a space's colour, the first names' zip.
