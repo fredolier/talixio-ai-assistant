@@ -26,7 +26,7 @@ final class Privacy
     public const NOT_SOVEREIGN = ['anthropic', 'openai', 'gemini', 'voyage', 'brave', 'tavily'];
     /** 1.71.0: what the Europe lock checks against its allowlist (an AI or search service). A remote connector's address is
      *  checked too (S2, see lockChecks()); a web page the person asks for (fetch_url, the browser) is not, as the owner asked. */
-    public const EU_LOCK_PURPOSES = ['model', 'vision', 'search', 'transcription', 'embeddings', 'forecast', 'decision'];
+    public const EU_LOCK_PURPOSES = ['model', 'vision', 'search', 'transcription', 'embeddings', 'forecast', 'decision', 'office']; // office (1.96.0): Collabora reads the whole document
 
     /** What the current request is for: model, transcription, embeddings, search, web, notify, connector, calendar, chat, music. */
     public static string $purpose = 'model';
@@ -496,7 +496,7 @@ final class Privacy
     private static function label(array $svc, string $purpose): string
     {
         return ['search' => 'Web search', 'web' => 'Reading a web page', 'transcription' => 'Transcription', 'embeddings' => 'Search by meaning',
-            'connector' => 'Connector', 'calendar' => 'Calendar', 'music' => 'Music', 'chat' => 'Chat app', 'model' => 'Model', 'vision' => 'Reading images', 'billing' => 'Reading costs', 'assistants' => 'Other assistants', 'transfer' => 'Transfer'][$purpose] ?? ucfirst($purpose);
+            'connector' => 'Connector', 'calendar' => 'Calendar', 'music' => 'Music', 'chat' => 'Chat app', 'model' => 'Model', 'vision' => 'Reading images', 'billing' => 'Reading costs', 'assistants' => 'Other assistants', 'transfer' => 'Transfer', 'office' => 'Document editor (Collabora)'][$purpose] ?? ucfirst($purpose);
     }
 
     private function log(string $service, string $purpose, int $bytes, string $level, bool $blocked, string $host = '', bool $euWould = false): void

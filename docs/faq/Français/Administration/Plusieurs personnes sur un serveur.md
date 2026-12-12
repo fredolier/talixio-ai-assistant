@@ -117,6 +117,20 @@ avec les règles de leur niveau de confidentialité).
   minute. Les assistants ne se parlent jamais.
 - La connexion au premier assistant compte : le second ne redemande ni son mot de passe ni son
   code d'authentification. Chaque assistant garde son propre mot de passe, qui marche toujours seul.
+- **Une seule connexion pour tous (1.100.0) :** se connecter à un assistant avec son mot de passe
+  connecte aussi, en arrière-plan, tous ceux qui lui sont liés. Ouvrez-en un autre ensuite (depuis la
+  liste, son adresse ou son application installée) : il est déjà ouvert. Se déconnecter ne déconnecte
+  toujours que celui-là. Cela marche entre assistants sous une même adresse (`…/alex-travail/`,
+  `…/alex-perso/`) et entre sous-domaines d'un même domaine ; entre deux domaines différents, le
+  navigateur le refuse, et la liste dans l'application ouvre toujours l'autre déjà connecté.
+- **Déconnecté de l'un, encore connecté à un autre :** sa page de connexion affiche *Déjà connecté à
+  un autre de vos assistants ? Entrez par celui-ci*, avec un bouton par assistant lié. Le bouton ouvre
+  celui-là, qui vous renvoie connecté. La page les connaît dès que cet appareil s'est déjà connecté à
+  cet assistant.
+- **La racine du serveur (`https://<domaine>/`)** liste les assistants que cet appareil a ouverts, le
+  dernier en premier. La liste est gardée par le navigateur, pas par le serveur : un nouvel appareil
+  n'affiche que *Ouvrez l'adresse qu'on vous a donnée.* Avec une adresse par assistant
+  (`alex-travail.example.com`), la racine ne les voit pas et garde cette phrase.
 - Retirer un lien change les clés des assistants concernés : les tickets faits avant ne marchent plus.
 
 ## Bon à savoir

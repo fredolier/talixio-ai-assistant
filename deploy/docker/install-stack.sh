@@ -20,11 +20,14 @@
 #   --with-models
 #                 also build and start the forecasting service (Google TimesFM, CPU, about 2 GB of memory; the
 #                 weights download on first use). The assistant then reaches it through its own proxy.
+#   --with-collabora
+#                 also start Collabora Online (about 2 GB of memory): Word, Excel and PowerPoint files are then edited
+#                 in the assistants, under https://<domain>/collabora. Each save is a new version of the file.
 # Run it again to rebuild the image from this clone and restart the stack (the data stays).
 set -euo pipefail
 cd "$(dirname "$0")"
 STACK="$PWD"; REPO="$(cd ../.. && pwd)"
-DOMAIN=""; EMAIL=""; MIGRATE=""; NAME=""; PROXY=""; WMODEL="large-v3-turbo-q5_0"; REBUILD_BASE=""; WITH_MODELS=""
+DOMAIN=""; EMAIL=""; MIGRATE=""; NAME=""; PROXY=""; WMODEL="large-v3-turbo-q5_0"; REBUILD_BASE=""; WITH_MODELS=""; WITH_COLLABORA=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --domain) DOMAIN="$2"; shift 2 ;;
@@ -35,6 +38,7 @@ while [ $# -gt 0 ]; do
     --whisper-model) WMODEL="$2"; shift 2 ;;
     --rebuild-base) REBUILD_BASE=1; shift ;;
     --with-models) WITH_MODELS=1; shift ;;
+    --with-collabora) WITH_COLLABORA=1; shift ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
 done
@@ -117,9 +121,17 @@ fi
 if [ -n "$WITH_MODELS" ] || grep -q '^WITH_MODELS=1' "$ENV" 2>/dev/null; then # TimesFM (forecasts): its own small image, kept once asked for
   say "Building the TimesFM forecasting service (several minutes the first time; the 1 GB model downloads at its first start)"
   docker build -t talixio-models:current -f "$REPO/deploy/docker/models.Dockerfile" "$REPO"
-  sed -i '/^WITH_MODELS=/d;/^COMPOSE_PROFILES=/d' "$ENV"; printf 'WITH_MODELS=1\nCOMPOSE_PROFILES=models\n' >> "$ENV"
-  set -a; . "$ENV"; set +a
+  sed -i '/^WITH_MODELS=/d' "$ENV"; echo 'WITH_MODELS=1' >> "$ENV"
 fi
+sed -i 's/^WITH_OFFICE=1$/WITH_COLLABORA=1/' "$ENV" 2>/dev/null || true # 1.96.0 called it --with-office (install.sh's --with-office is LibreOffice)
+if [ -n "$WITH_COLLABORA" ] || grep -q '^WITH_COLLABORA=1' "$ENV" 2>/dev/null; then # Collabora Online (documents): its own image, kept once asked for
+  say "Collabora Online will start with the stack (its image downloads the first time)"
+  sed -i '/^WITH_COLLABORA=/d' "$ENV"; echo 'WITH_COLLABORA=1' >> "$ENV"
+fi
+# the optional services asked for, together (compose reads one list)
+PROFILES="$(grep -q '^WITH_MODELS=1' "$ENV" && printf 'models,'; grep -q '^WITH_COLLABORA=1' "$ENV" && printf 'collabora,'; true)"
+sed -i '/^COMPOSE_PROFILES=/d' "$ENV"; [ -n "$PROFILES" ] && echo "COMPOSE_PROFILES=${PROFILES%,}" >> "$ENV"
+set -a; . "$ENV"; set +a
 docker tag "$BASE_TAG" talixio-base:current
 say "Building the Talixio image"
 docker build -t talixio:current --build-arg BASE_IMAGE="$BASE_TAG" \
@@ -201,6 +213,7 @@ echo "  Admin page:  https://$DOMAIN/admin/"
 [ -n "$CODE" ] && echo "  Setup code:  $CODE   (first visit: you choose the admin password and scan the authenticator code)"
 [ -n "$MIGRATE" ] && echo "  Your assistant: https://$DOMAIN/$MIGRATE/  (same password as before; install the app again on your phone from this address)"
 [ "$WMODEL" != none ] && echo "  Transcription: on the server (whisper.cpp, $WMODEL). Large models need 2 GB for the person: admin page → People → limits"
+[ "${WITH_COLLABORA:-0}" = 1 ] && echo "  Documents:   Collabora Online at https://$DOMAIN/collabora (Word, Excel, PowerPoint edited in the assistants)"
 echo "  Signal:      docker exec -it talixio-<person> talixio signal register   (see deploy/docker/README.md)"
 echo "  Status:      docker compose -f $STACK/compose.yml ps"
 echo "  Logs:        docker logs -f talixio-<person>"

@@ -161,6 +161,7 @@ export default async ({ page, base, check }) => {
       'new:task': () => !!document.querySelector('#card-dialog')?.open && location.hash.startsWith('#board'),
       'new:note': () => location.hash.startsWith('#library') && !document.querySelector('#viewer').hidden,
       'new:upload': () => location.hash.startsWith('#library'),
+      'new:file': () => location.hash.startsWith('#library') && !!document.querySelector('#new-file')?.open,
       'new:contact': () => location.hash.startsWith('#people') && !document.querySelector('#person').hidden && !!document.querySelector('#person form'),
       'new:space': () => !!document.querySelector('#space-dialog')?.open,
     }[id]?.() || false);

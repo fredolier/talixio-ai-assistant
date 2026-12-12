@@ -34,6 +34,13 @@ Rechargez, ou fermez et rouvrez l'app. Si rien n'y fait : dans le navigateur, pa
 - Téléphone perdu (deux étapes) : `sudo talixio totp off` (Docker : *Réinitialiser la connexion en deux étapes*).
 - Après 5 erreurs en 15 minutes, l'adresse est bloquée un moment.
 
+## L'app du téléphone redemande le mot de passe à chaque fois, ou « Se connecter » ne fait rien
+Avant la 1.99.2, le cookie de connexion n'était pas envoyé quand l'app était ouverte depuis l'écran d'accueil, sur
+certains téléphones et navigateurs ; depuis la 1.99.2, il l'est. Mettez à jour, ouvrez l'app et connectez-vous une fois. Si la
+connexion dit « cette fenêtre ne garde pas la connexion », ouvrez la même adresse dans le navigateur du téléphone,
+connectez-vous, puis réinstallez l'app depuis le menu du navigateur (⋮ → *Installer l'application*), après avoir
+supprimé l'ancienne.
+
 ## Les documents restent « en lecture… »
 La lecture se fait en arrière-plan par le processus d'arrière-plan : vérifiez qu'il tourne. Un fichier « illisible » :
 ouvrez-le et choisissez *Relire*.

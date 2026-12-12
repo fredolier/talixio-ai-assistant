@@ -15,13 +15,19 @@
 - **Dossiers dans une sélection** : cochez la case d'un dossier (ou Ctrl/Cmd-clic) : la barre propose **Télécharger en zip**
   et **Déplacer vers…** pour les dossiers et leur contenu. Pour supprimer un dossier, utilisez son propre menu ⋮.
 - **Tout ce qui est dessous** (Affichage → Afficher) : liste tous les fichiers sous le dossier courant, avec leur dossier sous le nom.
-- **Favoris** : *Épingler dans l'arbre* dans le menu ⋮ d'un dossier l'ajoute en haut de l'arbre sur cet appareil ; ✕ le retire.
+- **Favoris et fichiers récents** (en haut de l'arbre) : *Épingler dans l'arbre* dans le menu ⋮ d'un dossier, ou
+  *Ajouter aux favoris* dans le menu ⋯ d'un fichier, l'y place ; ✕ le retire. En dessous, les cinq derniers fichiers
+  ouverts. Depuis la 1.93.0, les deux listes sont gardées sur le serveur : elles vous suivent d'un appareil à l'autre.
   La date **Modifié** d'un dossier est celle de son fichier le plus récent.
 - **Volet d'aperçu** (bouton à côté des icônes d'affichage, sur ordinateur) : un clic sur un fichier montre sa vignette,
-  ses détails et un extrait du texte à droite au lieu de l'ouvrir ; un double clic (ou Entrée) l'ouvre. Ouvrir et
-  Télécharger sont dans le volet.
+  ses détails et un extrait du texte à droite au lieu de l'ouvrir ; un double clic (ou Entrée) l'ouvre. Ouvrir, Plein écran
+  et Télécharger sont dans le volet.
 - **Les aperçus ne chargent rien de l'extérieur** (depuis la 1.35.35) : une page web enregistrée ou un e-mail affiché dans la
   bibliothèque s'affiche sans ses images et styles hébergés ailleurs, pour que l'ouvrir n'apprenne pas à l'expéditeur que vous l'avez lu.
+- **Le menu ⋯ d'un fichier** (ou un clic droit) : *Ouvrir*, *Modifier*, *Plein écran*, *Ouvrir dans un nouvel
+  onglet* (le navigateur affiche le fichier seul), *Versions* (le fichier s'ouvre avec ses contenus précédents
+  dépliés), *Ajouter aux favoris*, *Renommer*, *Déplacer vers…*, *Dupliquer* (une copie à côté, sous un nom libre),
+  *Télécharger*, *Partager…*, *Supprimer*.
 - **Naviguer comme dans un explorateur** : à gauche du chemin, **Arborescence** affiche ou masque l'arbre (masqué par défaut
   sur une fenêtre étroite), **Retour** et **Dossier parent**. Le **clic droit** sur un fichier, un dossier ou la zone vide
   donne les mêmes actions que ⋮. Touches : **Ctrl/Cmd+A** tout sélectionner, **Suppr**, **F2** renommer, **flèches** se
@@ -33,6 +39,132 @@
   s'affiche en pastille sur la barre (✕ pour le retirer), un filtre appartient au dossier où on l'a posé, et le
   regroupement est retenu.
 - En bas : le nombre de dossiers et de fichiers affichés et leur taille, et l'état de l'indexation.
+
+## Fichiers ouverts : onglets et plein écran
+Depuis la 1.92.0, chaque fichier ouvert a son **onglet** au-dessus de la liste, à côté d'un onglet **Bibliothèque**.
+Cliquez un onglet pour revenir à ce fichier, ✕ pour le fermer. Un fichier en cours de modification garde ses
+changements quand vous changez d'onglet (un point le signale) ; le fermer demande un second clic, pour ne rien perdre
+par erreur. Les modifications non enregistrées restent dans cette fenêtre du navigateur : rien n'est envoyé avant
+l'enregistrement. La liste des onglets ouverts (pas leur contenu) est retenue sur cet appareil.
+
+Le bouton **Plein écran** (en haut à droite d'un fichier ouvert), ou la touche **F**, donne toute la fenêtre au
+fichier, quel que soit son type. Les onglets restent en haut ; un fichier Markdown affiche son **plan** à gauche
+(un clic sur un titre y mène) ; une barre en bas indique le type, le nombre de mots et le niveau de confidentialité.
+**Ctrl/Cmd+S** enregistre, **Échap** quitte le plein écran. Dans la bibliothèque, F ouvre le fichier sélectionné
+en plein écran.
+
+## Ouvrir un fichier par son nom : Ctrl+P
+**Ctrl+P** (Cmd+P sur Mac), n'importe où dans l'application, ouvre une recherche par-dessus la page. Vos fichiers
+récents viennent en premier ; tapez quelques lettres d'un nom et les fichiers dont le nom correspond s'affichent,
+puis ceux qui contiennent les mots ; **Entrée** ouvre celui qui est en surbrillance, dans un onglet. La dernière
+ligne, *Nouveau fichier « … »*, crée un fichier du nom tapé.
+
+## Nouveau fichier
+*＋ Nouveau → Nouveau fichier…* (ou *Nouveau fichier ici* dans le menu d'un dossier, ou *Nouveau fichier…* dans la
+palette) demande un **type**, un **nom** et un **dossier** : une **note** (Markdown), un **tableau** (CSV, ouvert en
+tableau), un **texte**, ou une note **rédigée par l'assistant** (dites ce qu'elle doit contenir ; la demande part à
+l'assistant dans la conversation de l'espace où vous êtes, et la note est faite de sa réponse, que vous relisez et
+modifiez). Le fichier s'ouvre en plein écran, prêt à écrire. *Nouvelle note* reste là pour une note rapide.
+Quand Collabora Online est configuré, les types proposent aussi un **document Word**, un **classeur Excel** et une
+**présentation PowerPoint** vierges : ils s'ouvrent dans l'éditeur de documents (voir plus bas). Un nom déjà pris en
+reçoit un libre.
+
+## L'assistant à côté d'un fichier
+Le bouton **✦** en haut d'un fichier ouvert affiche l'assistant à sa droite. Posez une question sur le fichier
+(« résume-le », « que dit-il de l'échéance ? », « écris un paragraphe sur le budget ») : il lit le fichier tel
+qu'enregistré en dernier et répond sous votre question. **Copier** met la réponse dans le presse-papiers ;
+**Insérer à la fin** l'ajoute à la fin d'une note ou d'un texte modifiable (pas d'un tableau) : le fichier a alors
+des modifications non enregistrées, que vous relisez avant d'enregistrer, ou non. Chaque fichier garde ses propres
+questions tant que la page est ouverte ; questions et réponses sont aussi gardées dans la conversation de l'espace
+où vous êtes, comme tout message.
+
+### Laisser l'assistant modifier le fichier
+Dans une note, un texte ou un tableau modifiable, écrivez ce qu'il faut changer (« raccourcis l'introduction », « mets
+les dates au format 12/03/2027 », « ajoute une colonne pour le prix ») et appuyez sur **Modifier** (ou Ctrl+Entrée)
+plutôt que sur **Demander**. L'assistant lit le fichier tel qu'il est dans l'éditeur, modifications non enregistrées
+comprises, et le rend modifié. Ses modifications sont listées une à une, avec la ligne où elles commencent : les lignes
+retirées en rouge, les lignes ajoutées en vert, les mots qui diffèrent marqués. **Acceptez** ou **refusez** chacune,
+puis **Appliquer les modifications acceptées** ; **Tout accepter** les applique toutes d'un coup et **Tout refuser**
+écarte la proposition. Les modifications acceptées vont dans l'éditeur : rien n'est enregistré avant **Enregistrer**,
+qui garde la version précédente dans l'historique du fichier, comme d'habitude. Si vous avez tapé dans le fichier après
+avoir demandé, la proposition n'est pas appliquée : redemandez. Une modification n'est pas gardée dans la conversation.
+Elle suit les mêmes règles que toute question à l'assistant : le modèle de l'espace, le budget, le masquage des données
+personnelles et le niveau du dossier du fichier (un fichier du dossier d'un espace Secret, ouvert depuis Général, ne
+part que vers un modèle que Secret autorise).
+
+## Le même fichier dans plusieurs fenêtres ou appareils
+Vous pouvez ouvrir un fichier dans plusieurs fenêtres ou sur plusieurs appareils (votre ordinateur et votre téléphone,
+deux onglets) en même temps. Sous le nom du fichier, le lecteur indique alors où il est aussi ouvert (« Ouvert aussi
+sur Firefox sur Linux »), et si vous êtes en train de le modifier là-bas (« en cours de modification »). Il indique
+aussi quand le fichier a été **modifié ailleurs** depuis son ouverture : enregistré depuis une autre fenêtre, modifié
+par l'assistant, dans l'éditeur de documents ou par un partage. Si vous ne l'avez pas modifié vous-même, **Recharger**
+montre la nouvelle version.
+
+Si vous avez des modifications non enregistrées, rien n'est perdu : quand vous appuyez sur **Enregistrer**, votre
+version et l'autre sont **fusionnées**. Les modifications faites à des endroits différents sont toutes gardées et
+mises dans l'éditeur, pour que vous vérifiiez avant d'enregistrer à nouveau. Là où les deux ont changé les mêmes
+lignes, vous choisissez quelle version l'emporte (**Garder ma version** ou **Garder l'autre version**) ; tout le reste
+des deux est gardé. **Annuler** laisse votre texte tel quel, non enregistré. Cela vaut pour les notes, les textes et
+les tableaux ; les fichiers Word, Excel et PowerPoint se partagent en direct dans l'éditeur de documents (plus bas).
+
+## Les fichiers PDF : lire, annoter, commenter
+Un PDF s'ouvre dans un lecteur, dans son onglet (ou en plein écran). La barre au-dessus des pages propose :
+- le bouton des **miniatures** (les pages à gauche ; un clic pour y aller), le numéro de page (tapez-en un pour y
+  sauter) et le **zoom** (−, le pourcentage pour revenir à la largeur, +) ;
+- **Rechercher dans le document** : les mots sont marqués dans les pages ; Entrée ou les flèches passent au résultat
+  suivant ou précédent, Maj+Entrée revient en arrière ;
+- les outils pour annoter : **Sélectionner du texte**, **Surligner**, **Note** et **Dessiner**, et la couleur (jaune,
+  vert, bleu, rose, rouge) ;
+- le bouton des **commentaires**, avec leur nombre, qui ouvre à droite la liste des annotations, page par page.
+
+Pour **surligner**, sélectionnez du texte (avec l'outil Surligner, ou avec Sélectionner du texte puis *Surligner* ou
+*Commenter* dans le petit menu qui apparaît). Une **note** est une punaise : cliquez où elle va et écrivez-la.
+**Dessinez** à la souris, au stylet ou au doigt ; chaque trait est gardé quand vous levez le doigt. Un clic sur une
+annotation ouvre son **fil** : commentez et répondez (Ctrl+Entrée envoie), changez sa couleur, **Résolvez**-la (les
+annotations résolues sont cachées de la liste, sauf si vous cochez *Afficher les résolus*), ou supprimez-la.
+
+Les annotations sont gardées **à côté du fichier, pas dedans** : le PDF n'est pas modifié, et le télécharger donne
+l'original. Elles appartiennent à cette version précise du fichier : quand une nouvelle version arrive, la liste dit
+combien d'annotations restent sur une version plus ancienne. Quelqu'un dont le niveau permet seulement de lire le
+fichier voit les annotations sans pouvoir les changer. Le lecteur n'est chargé qu'à l'ouverture d'un PDF ; s'il ne peut
+pas démarrer, les images des pages s'affichent comme avant.
+
+### Organiser les pages d'un PDF
+**Pages**, dans la barre du lecteur, montre une carte par page. Sur chaque carte : **Tourner à gauche** et **Tourner à
+droite**, **Avancer** et **Reculer** (ou faites glisser la carte à sa place), et **Retirer cette page**. **Ajouter un PDF
+de la bibliothèque** (tapez une partie de son nom) ou **Depuis cet ordinateur** ajoute les pages d'un autre PDF à la
+fin. Rien ne change avant de cliquer sur **Enregistrer comme nouvelle version** : le fichier reçoit alors le nouveau
+contenu, et l'ancien reste dans ses **versions** (restaurez-le là si besoin). Le nouveau contenu est relu et indexé à
+nouveau : la recherche et l'assistant voient les nouvelles pages.
+
+Les annotations suivent leurs pages : une page déplacée ou tournée les garde (tournées avec elle), celles d'une page
+retirée restent sur l'ancienne version. Cochez **Inscrire les annotations dans les pages** pour les dessiner plutôt dans
+le PDF (surlignages, dessins, notes, chaque fil gardé comme une note du PDF que tout lecteur PDF affiche) : elles ne
+sont alors plus gardées à côté du fichier, et l'ancienne version les garde. Les annotations résolues ne sont pas
+inscrites. Les pages ajoutées depuis un autre PDF n'apportent pas ses annotations. Un PDF protégé (chiffré) ne peut pas
+être modifié ainsi. Pages n'apparaît que pour quelqu'un dont le niveau permet de modifier le fichier.
+
+## Word, Excel et PowerPoint dans l'application (Collabora Online)
+Quand votre serveur a **Collabora Online** (sur un serveur Docker, installé avec `install-stack.sh --with-collabora` ; ou
+indiquez son adresse dans **Réglages → Documents → Adresse de Collabora Online**), un fichier Word, Excel, PowerPoint ou
+OpenDocument s'ouvre sur un onglet **Modifier** : l'éditeur de documents, dans le lecteur, avec ses propres menus. Ses
+modifications sont enregistrées par l'éditeur lui-même (et à sa fermeture) ; chaque enregistrement est une **nouvelle
+version** du fichier, l'ancienne restant dans ses **versions**, et le nouveau contenu est relu et indexé à nouveau pour
+que la recherche et l'assistant le voient. **Plein écran** lui donne toute la fenêtre. Les autres onglets
+(**Afficher**, **Pages**, **Texte seulement**) restent comme avant.
+
+Dans un dossier que vous pouvez seulement lire, l'onglet s'appelle **Document** et le fichier s'ouvre en lecture seule.
+Si l'éditeur ne peut pas ouvrir le fichier, l'onglet dit pourquoi, avec **Afficher l'aperçu** pour voir l'aperçu
+habituel en lecture seule.
+
+Collabora lit chaque fichier que vous y ouvrez : un Collabora sur votre serveur (celui de Docker) garde le fichier
+chez vous ; pour en installer un, voir *Administration / Modifier des documents avec Collabora*. Un Collabora à une
+autre adresse est une **requête sortante** : le niveau décide (un espace confidentiel ou secret la refuse, de même
+qu'un fichier du dossier d'un tel espace ouvert depuis un autre espace ; le verrou Europe s'applique), et elle est
+inscrite au journal des requêtes sortantes. L'éditeur reçoit une clé valable pour ce seul fichier pendant quatre heures, jamais votre mot de passe.
+
+Ouvert dans plusieurs fenêtres ou appareils à la fois, le document se modifie à plusieurs, en direct : chaque fenêtre
+apparaît dans l'éditeur sous votre nom et son appareil (« Vous (Firefox sur Linux) »).
 
 ## Ajouter des documents
 - **＋ Nouveau → Téléverser** ou glisser-déposer dans la page Bibliothèque, dans le dossier ouvert.
@@ -157,4 +289,5 @@ rapport, une lettre ou un devis il écrit du Markdown ; pour un tableur, un tabl
 (l'image Docker l'inclut ; sinon `install.sh --with-office`).
 
 ## Le dossier /FAQ
-Il est en lecture seule et remis à jour à chaque version : ces pages en font partie.
+Il est en lecture seule et remis à jour à chaque version : ces pages en font partie. **Dupliquer** met une copie d'une
+page dans /Documents, où vous pouvez la modifier.

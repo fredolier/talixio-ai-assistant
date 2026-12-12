@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Maquette — Explorateur de fichiers (étape 1)</title>
+<!-- Static mockup, not served by the app. Uses the app's tokens (app.css) so it looks like the product. -->
+<link rel="stylesheet" href="../../web/public/app.css">
+<style>
+@font-face{font-family:"Geist";src:url("../../web/public/vendor/geist-5.3.0/geist-latin-wght-normal.woff2") format("woff2");font-weight:100 900}
+@font-face{font-family:"Geist Mono";src:url("../../web/public/vendor/geist-5.3.0/geist-mono-latin-wght-normal.woff2") format("woff2");font-weight:100 900}
+body{background:#e9e9ec;padding:var(--sp-6);font-size:var(--fs-3)}
+.frame{width:1440px;height:900px;margin:0 auto 48px;background:var(--background);border-radius:var(--r);box-shadow:var(--shadow-lg);overflow:hidden;position:relative;display:flex}
+.cap{width:1440px;margin:0 auto var(--sp-3);font-weight:600;font-size:var(--fs-4)}
+.cap span{font-weight:400;color:var(--muted-foreground);font-size:var(--fs-3)}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* rail (unchanged app nav) */
+.mrail{width:248px;background:var(--sidebar);border-right:1px solid var(--sidebar-border);padding:var(--sp-4) var(--sp-3);display:flex;flex-direction:column;gap:2px;color:var(--sidebar-foreground)}
+.mrail .logo{display:flex;align-items:center;gap:var(--sp-2);font-weight:600;color:var(--foreground);margin-bottom:var(--sp-4)}
+.mrail .logo b{width:28px;height:28px;border-radius:8px;background:var(--brand)}
+.mrail a{display:flex;gap:var(--sp-3);align-items:center;padding:6px var(--sp-2);border-radius:var(--r-sm);color:inherit;text-decoration:none}
+.mrail a.on{background:var(--background);border:1px solid var(--border);color:var(--foreground);font-weight:600}
+.mrail h6{margin:var(--sp-3) var(--sp-2) 2px;font-size:var(--fs-1);font-weight:500;color:var(--muted-foreground)}
+/* explorer */
+.ex{flex:1;display:flex;flex-direction:column;min-width:0}
+.tabs{display:flex;align-items:flex-end;gap:2px;height:40px;padding:0 var(--sp-2);background:var(--muted);border-bottom:1px solid var(--border)}
+.tab{display:flex;align-items:center;gap:var(--sp-2);height:32px;padding:0 var(--sp-3);border-radius:8px 8px 0 0;font-size:var(--fs-2);color:var(--muted-foreground);max-width:220px;white-space:nowrap}
+.tab.on{background:var(--background);color:var(--foreground);border:1px solid var(--border);border-bottom-color:var(--background);margin-bottom:-1px;font-weight:500}
+.tab .x{opacity:.55;margin-left:var(--sp-1)}
+.tab .dot{width:8px;height:8px;border-radius:50%;background:var(--status-waiting)}
+.tab.plus{padding:0 var(--sp-2)}
+.tb{display:flex;align-items:center;gap:var(--sp-2);height:52px;padding:0 var(--sp-4);border-bottom:1px solid var(--border)}
+.ib{width:32px;height:32px;display:grid;place-items:center;border-radius:var(--r-sm);color:var(--muted-foreground)}
+.ib.on{background:var(--accent);color:var(--foreground)}
+.crumbs{display:flex;gap:var(--sp-2);align-items:center;color:var(--muted-foreground)}
+.crumbs b{color:var(--foreground);font-weight:600}
+.srch{margin-left:auto;display:flex;align-items:center;gap:var(--sp-2);width:320px;height:34px;padding:0 var(--sp-3);border:1px solid var(--border-strong);border-radius:var(--r-sm);color:var(--muted-foreground)}
+.srch kbd,.kbd{margin-left:auto;font:var(--fs-1) var(--font-mono);border:1px solid var(--border);border-radius:4px;padding:0 5px;color:var(--muted-foreground);background:var(--background)}
+.seg{display:flex;border:1px solid var(--border);border-radius:var(--r-sm);padding:2px}
+.seg .ib{width:28px;height:26px}
+.btn{display:inline-flex;align-items:center;gap:var(--sp-2)}
+.body{flex:1;display:flex;min-height:0}
+.tree{width:232px;border-right:1px solid var(--border);padding:var(--sp-3) var(--sp-2);display:flex;flex-direction:column;gap:1px}
+.tree div{display:flex;align-items:center;gap:var(--sp-2);padding:5px var(--sp-2);border-radius:var(--r-sm)}
+.tree .on{background:var(--brand-soft);font-weight:600}
+.tree .l2{padding-left:26px}.tree .l3{padding-left:44px}
+.tree hr{border:0;border-top:1px solid var(--border);margin:var(--sp-2) 0}
+.tree .sec{font-size:var(--fs-1);color:var(--muted-foreground);padding-top:var(--sp-2)}
+.list{flex:1;padding:var(--sp-3) var(--sp-4);min-width:0;position:relative}
+table{width:100%;border-collapse:collapse;font-size:var(--fs-2)}
+th{text-align:left;font-weight:500;color:var(--muted-foreground);padding:6px var(--sp-2);border-bottom:1px solid var(--border)}
+td{padding:7px var(--sp-2);border-bottom:1px solid var(--border)}
+td.n{display:flex;align-items:center;gap:var(--sp-2);font-weight:500;font-size:var(--fs-3)}
+tr.sel td{background:var(--brand-soft)}
+.ft{width:22px;height:26px;border-radius:4px;color:#fff;font:600 9px/26px var(--font-sans);text-align:center;flex:none}
+.pdf{background:var(--ft-pdf)}.doc{background:var(--ft-doc)}.xls{background:var(--ft-xls)}.md{background:var(--ft-md)}.img{background:var(--ft-img)}.fold{background:none;color:var(--muted-foreground)}
+.edit-badge{font-size:var(--fs-1);color:var(--brand);border:1px solid var(--brand-border);background:var(--brand-soft);border-radius:var(--r-pill);padding:0 6px}
+.prev{width:340px;border-left:1px solid var(--border);padding:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-3)}
+.thumb{height:210px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--background);padding:var(--sp-4);font-size:11px;line-height:1.5;color:var(--muted-foreground);overflow:hidden}
+.thumb h4{margin:0 0 6px;color:var(--foreground);font-size:13px}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:4px var(--sp-2);font-size:var(--fs-2)}
+.kv span:nth-child(odd){color:var(--muted-foreground)}
+.row{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.menu{position:absolute;background:var(--popover);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow-lg);padding:var(--sp-1);width:236px;font-size:var(--fs-2);z-index:3}
+.menu div{display:flex;align-items:center;gap:var(--sp-2);padding:6px var(--sp-2);border-radius:var(--r-sm)}
+.menu div.h{background:var(--accent)}
+.menu hr{border:0;border-top:1px solid var(--border);margin:var(--sp-1) 0}
+.menu .kbd{margin-left:auto}
+.drop{position:absolute;inset:auto var(--sp-4) var(--sp-4) var(--sp-4);height:56px;border:2px dashed var(--brand-border);border-radius:var(--r);display:grid;place-items:center;color:var(--brand);background:color-mix(in srgb,var(--brand-soft) 60%,transparent)}
+.note{position:absolute;background:#fff7c2;color:#5b4a00;border:1px solid #e9d36a;border-radius:8px;padding:6px 10px;font-size:12px;max-width:240px;box-shadow:var(--shadow-sm);z-index:5}
+.note b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#5b4a00;color:#fff7c2;font-size:11px;margin-right:6px}
+/* editor (full screen) */
+.etb{display:flex;align-items:center;gap:var(--sp-2);height:48px;padding:0 var(--sp-3);border-bottom:1px solid var(--border)}
+.etb .sep{width:1px;height:20px;background:var(--border);margin:0 var(--sp-1)}
+.saved{display:flex;align-items:center;gap:6px;font-size:var(--fs-2);color:var(--status-done)}
+.ebody{flex:1;display:flex;min-height:0}
+.outline{width:220px;border-right:1px solid var(--border);padding:var(--sp-4) var(--sp-3);font-size:var(--fs-2);display:flex;flex-direction:column;gap:6px;color:var(--muted-foreground)}
+.outline b{color:var(--foreground)}
+.mpage{flex:1;overflow:hidden;display:flex;justify-content:center;background:var(--muted)}
+.mpaper{box-sizing:border-box;width:100%;max-width:760px;align-self:flex-start;background:var(--background);margin:var(--sp-6) 0;padding:56px 72px;box-shadow:var(--shadow-sm);border-radius:4px;font-size:15px;line-height:1.65}
+.mpaper h1{font-size:28px;margin:0 0 4px}.mpaper h2{font-size:19px;margin:26px 0 6px}
+.mpaper .meta2{color:var(--muted-foreground);font-size:13px;margin-bottom:18px}
+.mpaper mark{background:var(--brand-soft);border-bottom:2px solid var(--brand)}
+.ask{width:340px;border-left:1px solid var(--border);display:flex;flex-direction:column}
+.ask .hd{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--border);font-weight:600}
+.msgs{flex:1;padding:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-3);font-size:var(--fs-2)}
+.bub{padding:var(--sp-2) var(--sp-3);border-radius:var(--r);background:var(--muted)}
+.bub.me{background:var(--brand);color:var(--brand-foreground);align-self:flex-end;max-width:80%}
+.inp{margin:var(--sp-3);border:1px solid var(--border-strong);border-radius:var(--r);padding:var(--sp-3);color:var(--muted-foreground);font-size:var(--fs-2)}
+.status2{display:flex;gap:var(--sp-4);align-items:center;height:28px;padding:0 var(--sp-4);border-top:1px solid var(--border);font-size:var(--fs-1);color:var(--muted-foreground)}
+.lvl{color:var(--status-waiting)}
+/* quick open */
+.scrim{position:absolute;inset:0;background:var(--overlay);z-index:4}
+.qo{position:absolute;left:50%;top:110px;transform:translateX(-50%);width:640px;background:var(--popover);border-radius:var(--r);box-shadow:var(--shadow-xl);z-index:5;overflow:hidden}
+.qo .q{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-4);border-bottom:1px solid var(--border);font-size:var(--fs-4)}
+.qo .q u{text-decoration:none;border-right:2px solid var(--brand);padding-right:1px}
+.qo .grp{padding:var(--sp-2) var(--sp-4) 2px;font-size:var(--fs-1);color:var(--muted-foreground)}
+.qo .it{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4)}
+.qo .it.h{background:var(--brand-soft)}
+.qo .it small{color:var(--muted-foreground);margin-left:auto}
+.qo .it em{font-style:normal;font-weight:700;color:var(--brand)}
+.qo .ft2{display:flex;gap:var(--sp-4);padding:var(--sp-2) var(--sp-4);border-top:1px solid var(--border);font-size:var(--fs-1);color:var(--muted-foreground)}
+/* new doc */
+.dlg{position:absolute;left:50%;top:150px;transform:translateX(-50%);width:560px;background:var(--popover);border-radius:var(--r);box-shadow:var(--shadow-xl);z-index:5;padding:var(--sp-5)}
+.dlg h3{margin:0 0 var(--sp-4);font-size:var(--fs-5)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-3)}
+.card2{border:1px solid var(--border);border-radius:var(--r);padding:var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-2);font-size:var(--fs-2)}
+.card2.on{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.card2 small{color:var(--muted-foreground)}
+.card2.later{opacity:.55}
+</style>
+</head>
+<body>
+
+<div class="cap">1 · L'explorateur <span>— onglets de fichiers ouverts, arborescence, liste, aperçu, menu contextuel, dépôt par glisser-déposer</span></div>
+<div class="frame" id="f1">
+  <nav class="mrail">
+    <div class="logo"><b></b>Talixio</div>
+    <a data-i="inbox">À traiter</a><a data-i="bell">Notifications</a>
+    <h6>Travail</h6><a data-i="msg">Discussion</a><a data-i="check">Tâches</a><a class="on" data-i="folder">Fichiers</a><a data-i="users">Personnes</a><a data-i="mail">Mail</a>
+    <h6>Assistant</h6><a data-i="brain">Mémoire</a><a data-i="shield">Confidentialité</a><a data-i="cog">Réglages</a>
+  </nav>
+  <section class="ex">
+    <div class="tabs">
+      <div class="tab on"><svg class="i" data-p="folder"></svg>Maison<span class="x">✕</span></div>
+      <div class="tab"><span class="ft md" style="width:14px;height:16px;line-height:16px;font-size:7px">MD</span>Courses.md<span class="dot"></span></div>
+      <div class="tab"><span class="ft xls" style="width:14px;height:16px;line-height:16px;font-size:7px">CSV</span>Budget.csv<span class="x">✕</span></div>
+      <div class="tab plus"><svg class="i" data-p="plus"></svg></div>
+    </div>
+    <div class="tb">
+      <span class="ib on"><svg class="i" data-p="panel"></svg></span>
+      <span class="ib"><svg class="i" data-p="left"></svg></span><span class="ib"><svg class="i" data-p="up"></svg></span>
+      <div class="crumbs">Bibliothèque › <b>Maison</b></div>
+      <div class="srch"><svg class="i" data-p="search"></svg>Ouvrir ou chercher un fichier…<kbd>Ctrl P</kbd></div>
+      <div class="seg"><span class="ib on"><svg class="i" data-p="list"></svg></span><span class="ib"><svg class="i" data-p="grid"></svg></span></div>
+      <span class="ib on"><svg class="i" data-p="sidebar"></svg></span>
+      <button class="btn btn-quiet small"><svg class="i" data-p="sliders"></svg>Affichage</button>
+      <button class="btn btn-primary small"><svg class="i" data-p="plus"></svg>Nouveau</button>
+    </div>
+    <div class="body">
+      <div class="tree">
+        <div><svg class="i" data-p="folder"></svg>Tous les fichiers</div>
+        <div class="l2 on"><svg class="i" data-p="folderopen"></svg>Maison</div>
+        <div class="l3"><svg class="i" data-p="folder"></svg>Factures</div>
+        <div class="l2"><svg class="i" data-p="folder"></svg>Travail</div>
+        <div class="l2"><svg class="i" data-p="folder"></svg>Réunions</div>
+        <div class="l2"><svg class="i" data-p="folder"></svg>Notes</div>
+        <hr><div class="sec">Récents</div>
+        <div class="l2"><span class="ft md" style="width:14px;height:16px;line-height:16px;font-size:7px">MD</span>Courses.md</div>
+        <div class="l2"><span class="ft doc" style="width:14px;height:16px;line-height:16px;font-size:7px">W</span>Contrat bail.docx</div>
+        <div class="sec">Favoris</div>
+        <div class="l2"><svg class="i" data-p="star"></svg>Budget.csv</div>
+        <hr><div><svg class="i" data-p="trash"></svg>Corbeille</div>
+      </div>
+      <div class="list">
+        <table>
+          <tr><th style="width:44%">Nom</th><th>Modifié</th><th>Taille</th><th>Niveau</th></tr>
+          <tr><td class="n"><span class="ft fold"><svg class="i" data-p="folder"></svg></span>Factures</td><td>hier</td><td>—</td><td>interne</td></tr>
+          <tr class="sel"><td class="n"><span class="ft md">MD</span>Courses.md <span class="edit-badge">modifiable</span></td><td>il y a 4 min</td><td>2 Ko</td><td>interne</td></tr>
+          <tr><td class="n"><span class="ft xls">CSV</span>Budget.csv <span class="edit-badge">modifiable</span></td><td>10 déc.</td><td>8 Ko</td><td>confidentiel</td></tr>
+          <tr><td class="n"><span class="ft doc">W</span>Contrat bail.docx</td><td>2 déc.</td><td>48 Ko</td><td>confidentiel</td></tr>
+          <tr><td class="n"><span class="ft xls">X</span>Charges 2026.xlsx</td><td>28 nov.</td><td>31 Ko</td><td>interne</td></tr>
+          <tr><td class="n"><span class="ft pdf">PDF</span>Assurance habitation.pdf</td><td>14 nov.</td><td>212 Ko</td><td>confidentiel</td></tr>
+          <tr><td class="n"><span class="ft img">IMG</span>Plan cuisine.png</td><td>3 nov.</td><td>1,2 Mo</td><td>interne</td></tr>
+        </table>
+        <div class="menu" style="left:250px;top:112px">
+          <div class="h"><svg class="i" data-p="edit"></svg>Ouvrir pour modifier<span class="kbd">Entrée</span></div>
+          <div><svg class="i" data-p="max"></svg>Ouvrir en plein écran<span class="kbd">F</span></div>
+          <div><svg class="i" data-p="tab"></svg>Ouvrir dans un nouvel onglet</div>
+          <hr>
+          <div><svg class="i" data-p="sparkles"></svg>Demander à l'assistant</div>
+          <div><svg class="i" data-p="history"></svg>Versions…</div>
+          <hr>
+          <div><svg class="i" data-p="copy"></svg>Dupliquer</div>
+          <div><svg class="i" data-p="pen"></svg>Renommer<span class="kbd">F2</span></div>
+          <div><svg class="i" data-p="move"></svg>Déplacer…</div>
+          <div><svg class="i" data-p="star"></svg>Ajouter aux favoris</div>
+          <div><svg class="i" data-p="share"></svg>Partager…</div>
+          <div><svg class="i" data-p="download"></svg>Télécharger</div>
+          <hr>
+          <div style="color:var(--destructive)"><svg class="i" data-p="trash"></svg>Mettre à la corbeille<span class="kbd">Suppr</span></div>
+        </div>
+        <div class="drop">Déposez ici pour ajouter à « Maison »</div>
+      </div>
+      <aside class="prev">
+        <div class="thumb"><h4>Courses</h4>• Lait, œufs, farine<br>• Pommes (2 kg)<br>• Café en grains<br><br><b style="color:var(--foreground)">Samedi</b><br>• Marché : légumes de saison<br>• Fromagerie<br>• Pain de campagne</div>
+        <div style="font-weight:600">Courses.md</div>
+        <div class="kv"><span>Type</span><span>Note Markdown</span><span>Modifié</span><span>il y a 4 min, par vous</span><span>Versions</span><span>7</span><span>Niveau</span><span>interne</span><span>Dossier</span><span>/Maison</span></div>
+        <div class="row"><button class="btn btn-primary small"><svg class="i" data-p="edit"></svg>Modifier</button><button class="btn small"><svg class="i" data-p="max"></svg>Plein écran</button><button class="btn btn-quiet small"><svg class="i" data-p="sparkles"></svg>Demander</button></div>
+      </aside>
+    </div>
+  </section>
+  <div class="note" style="left:880px;top:6px;max-width:540px"><b>1</b>Un onglet par fichier ouvert ; point orange = non enregistré.</div>
+  <div class="note" style="left:1090px;top:100px"><b>2</b>Ctrl P : ouverture rapide par nom (écran 3).</div>
+  <div class="note" style="left:560px;top:560px"><b>3</b>Clic droit : tout part d'ici. Les actions existantes restent, on ajoute « Modifier », « Plein écran », « Versions », « Favoris ».</div>
+  <div class="note" style="left:1110px;top:760px"><b>4</b>L'aperçu remplace le panneau latéral actuel ; double-clic = ouvrir dans un onglet.</div>
+</div>
+
+<div class="cap">2 · Un fichier en plein écran <span>— F ou Échap pour entrer/sortir ; plan du document, assistant à droite, état d'enregistrement</span></div>
+<div class="frame" id="f2">
+  <section class="ex">
+    <div class="tabs">
+      <div class="tab"><svg class="i" data-p="folder"></svg>Maison<span class="x">✕</span></div>
+      <div class="tab on"><span class="ft md" style="width:14px;height:16px;line-height:16px;font-size:7px">MD</span>Réunion budget 2027.md<span class="x">✕</span></div>
+      <div class="tab"><span class="ft xls" style="width:14px;height:16px;line-height:16px;font-size:7px">CSV</span>Budget.csv<span class="x">✕</span></div>
+      <div class="tab plus"><svg class="i" data-p="plus"></svg></div>
+    </div>
+    <div class="etb">
+      <span class="ib"><svg class="i" data-p="left"></svg></span>
+      <div class="crumbs">Travail › <b>Réunion budget 2027.md</b></div>
+      <span class="sep"></span>
+      <span class="ib"><b>B</b></span><span class="ib"><i>I</i></span><span class="ib">H2</span><span class="ib"><svg class="i" data-p="list"></svg></span><span class="ib"><svg class="i" data-p="check"></svg></span><span class="ib"><svg class="i" data-p="link"></svg></span><span class="ib"><svg class="i" data-p="table"></svg></span>
+      <span class="sep"></span>
+      <div class="saved"><svg class="i" data-p="check"></svg>Enregistré · version 12</div>
+      <span style="margin-left:auto"></span>
+      <button class="btn btn-quiet small"><svg class="i" data-p="history"></svg>Versions</button>
+      <button class="btn btn-quiet small"><svg class="i" data-p="share"></svg>Partager</button>
+      <button class="btn small on" style="background:var(--brand-soft);border-color:var(--brand-border)"><svg class="i" data-p="sparkles"></svg>Assistant</button>
+      <span class="ib on" title="Quitter le plein écran (Échap)"><svg class="i" data-p="min"></svg></span>
+    </div>
+    <div class="ebody">
+      <div class="outline"><b>Plan</b><span style="color:var(--foreground)">Réunion budget 2027</span><span style="padding-left:12px">Participants</span><span style="padding-left:12px;color:var(--brand)">Décisions</span><span style="padding-left:12px">Points ouverts</span><span style="padding-left:12px">Prochaines étapes</span><hr style="border:0;border-top:1px solid var(--border);width:100%"><b>Liens</b><span>Budget.csv</span><span>Charges 2026.xlsx</span></div>
+      <div class="mpage"><div class="mpaper">
+        <h1>Réunion budget 2027</h1>
+        <div class="meta2">11 décembre 2026 · Salle Garonne · 45 min</div>
+        <h2>Participants</h2>
+        <p>Claire M., Hugo D., Samia B., vous.</p>
+        <h2>Décisions</h2>
+        <ul><li><mark>Enveloppe formation portée à 18 000 €</mark>, répartie par trimestre.</li><li>Gel des recrutements jusqu'à fin mars, revu au comité d'avril.</li><li>Renégociation du contrat d'hébergement avant le 31 janvier.</li></ul>
+        <h2>Points ouverts</h2>
+        <ul><li>Arbitrage entre les deux offres de mutuelle.</li><li>Calendrier des entretiens annuels.</li></ul>
+      </div></div>
+      <aside class="ask">
+        <div class="hd"><svg class="i" data-p="sparkles"></svg>Assistant · sur ce document</div>
+        <div class="msgs">
+          <div class="bub me">Résume les décisions en trois puces pour le mail aux équipes.</div>
+          <div class="bub">• Formation : 18 000 € sur l'année, par trimestre.<br>• Recrutements gelés jusqu'à fin mars.<br>• Hébergement : renégociation avant le 31 janvier.<br><br><span class="muted">Le texte reste masqué pour le modèle (noms remplacés).</span></div>
+          <div class="row"><button class="btn small">Copier</button><button class="btn btn-quiet small">Insérer à la fin</button></div>
+        </div>
+        <div class="inp">Demander quelque chose sur ce document…</div>
+      </aside>
+    </div>
+    <div class="status2"><span>Markdown</span><span>412 mots</span><span>Ligne 14</span><span class="lvl">● confidentiel</span><span style="margin-left:auto">Ctrl S enregistrer · Échap quitter le plein écran · Ctrl P ouvrir</span></div>
+  </section>
+  <div class="note" style="left:620px;top:96px;max-width:420px"><b>5</b>Barre d'outils de l'éditeur existant (Milkdown pour le Markdown, la grille pour le CSV, texte brut sinon).</div>
+  <div class="note" style="left:1120px;top:560px;max-width:290px"><b>6</b>À l'étape 1, l'assistant lit et répond ; « Insérer » colle sa réponse. Qu'il modifie lui-même le document, c'est l'étape 4.</div>
+  <div class="note" style="left:250px;top:800px"><b>7</b>Les Word, Excel et PDF s'ouvrent aussi dans un onglet, en aperçu lecture seule jusqu'aux étapes 2 et 3.</div>
+</div>
+
+<div class="cap">3 · Ouverture rapide (Ctrl P) <span>— par nom, récents en tête, flèches + Entrée ; « &gt; » pour les commandes</span></div>
+<div class="frame" id="f3" style="background:var(--background)">
+  <nav class="mrail"><div class="logo"><b></b>Talixio</div><a class="on" data-i="folder">Fichiers</a></nav>
+  <section class="ex"><div class="tabs"></div><div class="tb"></div><div class="body"><div class="tree"></div><div class="list"></div></div></section>
+  <div class="scrim"></div>
+  <div class="qo">
+    <div class="q"><svg class="i" data-p="search"></svg><span>bud<u></u></span><span class="kbd">Échap</span></div>
+    <div class="grp">Fichiers</div>
+    <div class="it h"><span class="ft xls">CSV</span><span><em>Bud</em>get.csv</span><small>/Maison · 10 déc.</small></div>
+    <div class="it"><span class="ft md">MD</span><span>Réunion <em>bud</em>get 2027.md</span><small>/Travail · hier</small></div>
+    <div class="it"><span class="ft xls">X</span><span><em>Bud</em>get prévisionnel 2027.xlsx</span><small>/Travail/Finances · 3 déc.</small></div>
+    <div class="it"><span class="ft pdf">PDF</span><span>Note de cadrage <em>bud</em>gétaire.pdf</span><small>/Réunions · 21 nov.</small></div>
+    <div class="grp">Dans le contenu</div>
+    <div class="it"><span class="ft doc">W</span><span>Contrat bail.docx <span class="muted">— « …révision du <em>bud</em>get charges… »</span></span><small>/Maison</small></div>
+    <div class="grp">Actions</div>
+    <div class="it"><svg class="i" data-p="plus"></svg><span>Créer « bud.md » dans Maison</span><small>Alt Entrée</small></div>
+    <div class="ft2"><span>↑↓ choisir</span><span>Entrée ouvrir</span><span>Ctrl Entrée nouvel onglet</span><span>&gt; commandes</span></div>
+  </div>
+</div>
+
+<div class="cap">4 · Nouveau document <span>— depuis « Nouveau » ou le menu contextuel ; s'ouvre directement en plein écran</span></div>
+<div class="frame" id="f4">
+  <nav class="mrail"><div class="logo"><b></b>Talixio</div><a class="on" data-i="folder">Fichiers</a></nav>
+  <section class="ex"><div class="tabs"></div><div class="tb"></div><div class="body"><div class="tree"></div><div class="list"></div></div></section>
+  <div class="scrim"></div>
+  <div class="dlg">
+    <h3>Nouveau dans « Maison »</h3>
+    <div class="cards">
+      <div class="card2 on"><span class="ft md">MD</span><b>Note</b><small>Texte mis en forme (Markdown)</small></div>
+      <div class="card2"><span class="ft xls">CSV</span><b>Tableau simple</b><small>Grille CSV : tri et filtres, sans formules</small></div>
+      <div class="card2"><span class="ft md">TXT</span><b>Texte brut</b><small>.txt, .json, .yaml…</small></div>
+      <div class="card2 later"><span class="ft doc">W</span><b>Document Word</b><small>Étape 3 (Collabora)</small></div>
+      <div class="card2 later"><span class="ft xls">X</span><b>Classeur Excel</b><small>Étape 3 (Collabora)</small></div>
+      <div class="card2"><svg class="i" data-p="sparkles"></svg><b>Rédigé par l'assistant</b><small>Décrivez, il prépare un brouillon</small></div>
+    </div>
+    <div style="margin-top:var(--sp-4)"><label>Nom</label><input value="Liste travaux cuisine.md"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:var(--sp-4)"><button class="btn btn-quiet">Annuler</button><button class="btn btn-primary">Créer et ouvrir</button></div>
+  </div>
+</div>
+
+<script>
+const P={folder:'M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z',
+folderopen:'m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2',
+plus:'M5 12h14M12 5v14',left:'m15 18-6-6 6-6',up:'m18 15-6-6-6 6',search:'m21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z',
+list:'M3 6h.01M3 12h.01M3 18h.01M8 6h13M8 12h13M8 18h13',grid:'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+panel:'M3 3h18v18H3zM9 3v18',sidebar:'M3 3h18v18H3zM15 3v18',sliders:'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
+star:'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z',trash:'M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
+edit:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z',pen:'M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z',max:'M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3',
+min:'M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3',tab:'M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
+sparkles:'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z',history:'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2',
+copy:'M8 8h12v12H8zM4 16V4h12',move:'M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20',share:'M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13',
+download:'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',check:'M20 6 9 17l-5-5',link:'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7',
+table:'M3 3h18v18H3zM3 9h18M3 15h18M12 3v18',inbox:'M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z',
+bell:'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',msg:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+mail:'M2 4h20v16H2zM22 6l-10 7L2 6',brain:'M12 5a3 3 0 1 0-6 0 3 3 0 0 0-2 5.2A3 3 0 0 0 6 16a3 3 0 0 0 6 1M12 5a3 3 0 1 1 6 0 3 3 0 0 1 2 5.2A3 3 0 0 1 18 16a3 3 0 0 1-6 1M12 5v12',
+shield:'M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.7 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z',cog:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'};
+const svg=p=>`<svg class="i" viewBox="0 0 24 24"><path d="${P[p]||''}"/></svg>`;
+document.querySelectorAll('svg[data-p]').forEach(s=>{s.outerHTML=svg(s.dataset.p)});
+document.querySelectorAll('a[data-i]').forEach(a=>{a.insertAdjacentHTML('afterbegin',svg(a.dataset.i))});
+</script>
+</body>
+</html>

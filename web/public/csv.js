@@ -458,6 +458,13 @@
         }
         return srcMode;
       },
+      /** 1.98.0: the whole text replaced (the assistant's changes accepted), kept as given: it is what is saved until a cell changes. */
+      replace(t) {
+        if (editing) commit(null);
+        if (srcMode) src.value = t;
+        else { original = t; widths = null; read(t, style.sep); dirty = false; undo = []; redo = []; all(); }
+        onChange();
+      },
       focus() { srcMode ? src.focus() : scroll.focus(); },
       destroy() { ro.disconnect(); document.removeEventListener('mousedown', outside); },
     };

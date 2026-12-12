@@ -511,7 +511,13 @@ final class Files
         if (!$f || !in_array($f['kind'], ['pdf', 'office'], true)) return 0;
         try { $src = $this->pagesSource($f); } catch (\Throwable $e) { Log::warn("pages #$id: {$e->getMessage()}"); return 0; }
         if ($src === null) return 0;
-        preg_match('/^Pages:\s+(\d+)/m', (string)shell_exec('pdfinfo ' . escapeshellarg($src) . ' 2>/dev/null'), $m);
+        return self::pdfPages($src);
+    }
+
+    /** The number of pages of a PDF on disk, 0 when pdfinfo cannot read it. */
+    public static function pdfPages(string $path): int
+    {
+        preg_match('/^Pages:\s+(\d+)/m', (string)shell_exec('pdfinfo ' . escapeshellarg($path) . ' 2>/dev/null'), $m);
         return (int)($m[1] ?? 0);
     }
 

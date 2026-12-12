@@ -162,9 +162,10 @@
   // items: [{ id, label, hint, icon, keywords, raw, run }] }] }) returns { open(opener), close(), toggle(opener), el }.
   // label, placeholder, empty and close are already translated (app.js passes t('…')); icon is markup from icon();
   // raw marks a label that is a name (a space), left alone by the translation; limit caps a group while nothing is typed.
+  // 1.93.0: dynamic(query, signal) and delay, for groups the server finds as one types (see dynamic() below).
   const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   function command(opts) {
-    let dlg = null, input = null, list = null, empty = null, opts2 = [], active = -1, opener = null, pending = null;
+    let dlg = null, input = null, list = null, empty = null, opts2 = [], active = -1, opener = null, pending = null, seq = 0, dynTimer = 0, dynCtl = null;
     const id = opts.id || 'command';
     function build() {
       dlg = document.createElement('dialog');
@@ -202,34 +203,58 @@
       });
       document.body.appendChild(dlg);
     }
-    function render() {
-      list.innerHTML = ''; opts2 = [];
-      let n = 0;
-      (opts.groups() || []).forEach((g, gi) => {
+    function addGroups(groups, dyn) {
+      (groups || []).forEach((g, gi) => {
         if (!g.items?.length) return;
         const grp = document.createElement('div'); grp.setAttribute('role', 'group'); grp.className = 'command-group';
-        const lab = document.createElement('div'); lab.className = 'command-label'; lab.id = `${id}-g${gi}`; lab.setAttribute('aria-hidden', 'true'); lab.textContent = g.label;
+        const lab = document.createElement('div'); lab.className = 'command-label'; lab.id = `${id}-g${dyn ? 'd' : ''}${gi}`; lab.setAttribute('aria-hidden', 'true'); lab.textContent = g.label;
         grp.setAttribute('aria-labelledby', lab.id); grp.append(lab);
+        if (dyn) grp.dataset.dyn = '1';
         g.items.forEach((it, k) => {
           const o = document.createElement('div');
-          o.id = `${id}-o${n++}`; o.className = 'command-item'; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', 'false'); o.dataset.id = it.id;
+          o.id = `${id}-o${seq++}`; o.className = 'command-item'; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', 'false'); o.dataset.id = it.id;
           o.innerHTML = (it.icon || '') + '<span class="command-text"></span>' + (it.hint ? '<span class="command-hint"></span>' : '');
           const tx = o.querySelector('.command-text'); tx.textContent = it.label; if (it.raw) tx.classList.add('no-i18n');
-          if (it.hint) o.querySelector('.command-hint').textContent = it.hint;
+          if (it.hint) { const h = o.querySelector('.command-hint'); h.textContent = it.hint; if (it.raw) h.classList.add('no-i18n'); }
           grp.append(o);
-          opts2.push({ el: o, grp, rank: k, limit: g.limit || 0, key: fold([it.label, it.hint, it.keywords].join(' ')), run: it.run });
+          opts2.push({ el: o, grp, rank: k, limit: g.limit || 0, dyn: !!dyn, key: fold([it.label, it.hint, it.keywords].join(' ')), run: it.run });
         });
         list.append(grp);
       });
     }
+    function render() {
+      list.innerHTML = ''; opts2 = []; seq = 0;
+      addGroups(opts.groups());
+    }
+    // 1.93.0: opts.dynamic(query, signal) → Promise of more groups (Ctrl+P: files found by name and in their content), asked
+    // a moment after typing stops; they replace the ones of the previous query and are shown as they come, not filtered
+    function dynamic() {
+      clearTimeout(dynTimer); dynCtl?.abort(); dynCtl = null;
+      const q = input.value.trim();
+      const drop = () => { for (const g of list.querySelectorAll('[data-dyn]')) g.remove(); opts2 = opts2.filter(o => !o.dyn); };
+      drop(); // the results of the previous query go at once (a « create “…” » line would name the old text)
+      if (!q) return;
+      dynTimer = setTimeout(async () => {
+        const ctl = dynCtl = new AbortController();
+        let groups;
+        try { groups = await opts.dynamic(q, ctl.signal); } catch { return; }
+        if (ctl !== dynCtl || !dlg.open || input.value.trim() !== q) return;
+        const was = opts2[active]; drop(); addGroups(groups, true);
+        const first = opts2.findIndex(o => !o.el.hidden);
+        empty.textContent = first < 0 ? (opts.empty || '') : ''; empty.hidden = first >= 0;
+        setActive(was && opts2.includes(was) && !was.el.hidden ? opts2.indexOf(was) : first, false);
+        dlg.dispatchEvent(new Event('command-dynamic'));
+      }, opts.delay ?? 200);
+    }
     function filter() {
       const terms = fold(input.value).split(/\s+/).filter(Boolean);
-      for (const o of opts2) o.el.hidden = terms.length ? !terms.every(t => o.key.includes(t)) : (o.limit > 0 && o.rank >= o.limit);
+      for (const o of opts2) o.el.hidden = o.dyn ? false : terms.length ? !terms.every(t => o.key.includes(t)) : (o.limit > 0 && o.rank >= o.limit);
       for (const g of list.querySelectorAll('[role=group]')) g.hidden = !g.querySelector('[role=option]:not([hidden])');
       const first = opts2.findIndex(o => !o.el.hidden);
       empty.textContent = first < 0 ? (opts.empty || '') : '';
       empty.hidden = first >= 0;
       setActive(first);
+      if (opts.dynamic) dynamic();
     }
     function setActive(i, scroll = true) {
       if (opts2[active]) opts2[active].el.setAttribute('aria-selected', 'false');
@@ -248,7 +273,7 @@
       dlg.showModal(); input.focus();
       list.scrollTop = 0;
     }
-    function close() { if (dlg?.open) dlg.close(); }
+    function close() { clearTimeout(dynTimer); dynCtl?.abort(); dynCtl = null; if (dlg?.open) dlg.close(); }
     return { open, close, toggle: from => (dlg?.open ? close() : open(from)), get el() { return dlg; } };
   }
 

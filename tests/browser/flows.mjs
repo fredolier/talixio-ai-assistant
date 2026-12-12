@@ -549,7 +549,7 @@ const flows = {
     await page.click('#lib-list .lib-folder .kebab'); await page.click('.row-menu-item:has-text("Pin to the tree")'); await idle(page);
     check('explorer: a pinned folder appears in the tree favourites', await page.isVisible('.tree-pins a[data-path="/Explorer/Sub"]'));
     await page.click('.tree-pins [data-unpin]'); await idle(page);
-    check('explorer: and can be unpinned', !(await page.isVisible('.tree-pins')));
+    check('explorer: and can be unpinned', !(await page.isVisible('.tree-pins.tree-favs')));
     // slice 5: preview pane
     check('explorer: the preview pane is off by default', !(await page.isVisible('#lib-prev')));
     await page.click('#lib-prev-btn'); await idle(page);

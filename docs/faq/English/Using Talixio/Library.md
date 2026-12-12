@@ -14,12 +14,17 @@
 - **Folders in a selection**: tick a folder's box (or Ctrl/Cmd-click it): the bar offers **Download zip** and **Move to…**
   for the folders and their content. To delete a folder, use its own ⋮ menu.
 - **Everything below** (View → Show): lists every file under the current folder in one list, with its folder under the name.
-- **Favourites**: *Pin to the tree* in a folder's ⋮ menu adds it to the top of the tree on this device; ✕ removes it.
+- **Favourites and recent files** (at the top of the tree): *Pin to the tree* in a folder's ⋮ menu, or *Add to the
+  favourites* in a file's ⋯ menu, puts it there; ✕ removes it. Under them, the last five files you opened. Since
+  1.93.0 both lists are kept on the server, so they follow you from one device to another.
   A folder's **Modified** date is that of its newest file.
 - **Preview pane** (button next to the layout icons, computer only): a click on a file shows its thumbnail, details and
-  a text excerpt on the right instead of opening it; a double click (or Enter) opens it. Open and Download are in the pane.
+  a text excerpt on the right instead of opening it; a double click (or Enter) opens it. Open, Full screen and Download are in the pane.
 - **Previews load nothing from outside** (since 1.35.35): a saved web page or an email shown in the library displays
   without its pictures and styles hosted elsewhere, so that opening it does not tell their sender you read it.
+- **A file's ⋯ menu** (or a right click): *Open*, *Edit*, *Full screen*, *Open in a new tab* (the browser shows the
+  file on its own), *Versions* (the file opens with its earlier contents unfolded), *Add to the favourites*, *Rename*,
+  *Move to…*, *Duplicate* (a copy beside it, under a free name), *Download*, *Share…*, *Delete*.
 - **Navigating like an explorer**: at the left of the path, **Folder tree** shows or hides the tree (hidden by default on a
   narrow window), **Back** and **Up one folder**. **Right click** a file, a folder or the empty list for the same actions
   as ⋮. Keys: **Ctrl/Cmd+A** select all, **Delete**, **F2** rename, **arrows** move, **Enter** open, **Alt+←** back,
@@ -30,6 +35,119 @@
   unreadable or being read, with a suggested place). The list follows as you click; an active filter shows as a chip on
   the toolbar (✕ removes it), a filter belongs to the folder where you set it, and the grouping is remembered.
 - At the bottom: how many folders and files are shown and their size, and the state of the indexing.
+
+## Open files: tabs and full screen
+Since 1.92.0, every file you open gets a **tab** above the list, next to a **Library** tab. Click a tab to go back
+to that file, ✕ to close it. A file you are editing keeps its changes when you switch tabs (a dot marks it); closing
+it asks a second click, so nothing is lost by mistake. Unsaved changes stay in this browser window only: they are
+never sent anywhere before you save. The list of open tabs (not their content) is remembered on this device.
+
+The **Full screen** button (top right of an open file), or the **F** key, gives the file the whole window, for
+every kind of file. There the tabs stay on top; a Markdown file shows its **outline** on the left (click a heading
+to go to it); a bar at the bottom shows the type, the number of words and the confidentiality level. **Ctrl/Cmd+S**
+saves, **Esc** leaves full screen. In the library, F opens the selected file in full screen.
+
+## Open a file by its name: Ctrl+P
+**Ctrl+P** (Cmd+P on a Mac), anywhere in the app, opens a search box over the page. Your recent files come first;
+type a few letters of a name and the files whose name matches show, then those that contain the words; **Enter**
+opens the one highlighted, in a tab. The last line, *New file "…"*, creates a file with the name you typed.
+
+## New file
+*＋ New → New file…* (or *New file here* in a folder's menu, or the palette's *New file…*) asks for a **kind**, a
+**name** and a **folder**: a **note** (Markdown), a **table** (CSV, opened as a table), a **text**, or a note
+**drafted by the assistant** (say what it should contain; the request goes to the assistant in the conversation of
+the space you are in, and the note is made from its answer, for you to read and change). The file opens in full
+screen, ready to write. *New note* is still there for a quick note.
+When Collabora Online is set up, the kinds also include a blank **Word document**, **Excel spreadsheet** and
+**PowerPoint presentation**: it opens in the document editor (see below). A name already taken gets a free one.
+
+## The assistant beside a file
+The **✦** button at the top of an open file opens the assistant on its right. Ask about the file ("summarise it",
+"what does it say about the deadline?", "write a paragraph on the budget"): it reads the file as last saved and
+answers under your question. **Copy** puts the answer in the clipboard; **Insert at the end** adds it at the end of a
+note or a text you can edit (not a table): the file then has unsaved changes, so you can read them and save, or not.
+Each file keeps its own questions while the page is open; the questions and answers are also kept in the
+conversation of the space you are in, like any message.
+
+### Let the assistant change the file
+In a note, a text or a table you can edit, write what to change ("shorten the introduction", "put the dates in the
+format 12/03/2027", "add a column for the price") and press **Change** (or Ctrl+Enter) instead of **Ask**. The
+assistant reads the file as it is in the editor, unsaved changes included, and gives it back changed. Its changes
+are listed one by one, with the line they start on: the removed lines in red, the added ones in green, the words that
+differ marked. **Accept** or **Refuse** each one, then **Apply the accepted changes**; **Accept all** applies them all
+at once and **Refuse all** sets the proposal aside. The accepted changes go into the editor: nothing is saved until you
+press **Save**, which keeps the previous version in the file's history as usual. If you typed in the file after asking,
+the proposal is not applied: ask again. A change is not kept in the conversation. It follows the same rules as any
+question to the assistant: the model of the space, the budget, the masking of personal data, and the level of the
+file's folder (a file of a Secret space's folder opened from General only goes to a model Secret allows).
+
+## The same file in several windows or devices
+You can open a file in several windows or on several devices (your computer and your phone, two tabs) at the same time.
+Under the file's name, the reader then says where else it is open (« Also open on Firefox on Linux »), and whether you
+are changing it there (« editing »). It also says when the file was **changed elsewhere** since you opened it: saved
+from another window, changed by the assistant, in the document editor or through a share. If you have not changed it
+yourself, **Reload** shows the new version.
+
+If you have unsaved changes, nothing is lost: when you press **Save**, your version and the other one are **merged**.
+Changes made in different places are all kept and put in the editor, for you to check before saving again. Where both
+changed the same lines, you choose which version wins there (**Keep my version there** or **Keep the other version
+there**); everything else from both is kept. **Cancel** leaves your text as it was, unsaved. This works for notes,
+texts and tables; Word, Excel and PowerPoint files are shared live in the document editor (below).
+
+## PDF files: reading, annotating, commenting
+A PDF opens in a reader inside its tab (or in full screen). The bar above the pages has:
+- the **thumbnails** button (the pages on the left; click one to go there), the page number (type one to jump) and
+  **zoom** (−, the percentage to fit the width again, +);
+- **Find in the document**: the words are marked in the pages; Enter or the arrows go to the next or previous match,
+  Shift+Enter goes back;
+- the tools to annotate: **Select text**, **Highlight**, **Note** and **Draw**, and the colour (yellow, green,
+  blue, pink, red);
+- the **comments** button, with their count, which opens the list of annotations on the right, page by page.
+
+To **highlight**, select text (with the Highlight tool, or with Select text then *Highlight* or *Comment* in the
+small menu that appears). A **note** is a pin: click where it goes and write it. **Draw** with the mouse, a pen or a
+finger; each stroke is kept as you lift it. Click an annotation to open its **thread**: comment and reply
+(Ctrl+Enter sends), change its colour, **Resolve** it (resolved ones are hidden from the list unless you tick *Show
+resolved*), or delete it.
+
+Annotations are kept **beside the file, not in it**: the PDF is not changed, and downloading it gives the original.
+They belong to that exact version of the file: when a new version arrives, the list says how many annotations stay on
+an older version. Someone whose level only lets them read the file sees the annotations without changing them. The
+reader is only loaded when a PDF is opened; if it cannot start, the page images are shown as before.
+
+### Organising the pages of a PDF
+**Pages** in the reader's bar shows a card per page. On each card: **Turn left** and **Turn right**, **Move earlier**
+and **Move later** (or drag the card where it goes), and **Remove this page**. **Add a PDF from the library** (type
+part of its name) or **From this computer** adds the pages of another PDF at the end. Nothing changes until you click
+**Save as a new version**: the file then gets the new content, and the earlier one stays in its **versions** (restore
+it there if needed). The new content is read and indexed again, so search and the assistant see the new pages.
+
+The annotations follow their pages: a page moved or turned keeps them (turned with it), a removed page's annotations
+stay on the earlier version. Tick **Write the annotations into the pages** to draw them into the PDF instead
+(highlights, drawings, notes, each thread kept as a note of the PDF that any PDF reader shows): they are then no longer
+kept beside the file, and the earlier version keeps them. Resolved annotations are not written. The pages added from
+another PDF bring none of its annotations. A protected (encrypted) PDF cannot be changed this way. Pages is only there
+for someone whose level lets them change the file.
+
+## Word, Excel and PowerPoint in the app (Collabora Online)
+When your server has **Collabora Online** (on a Docker server, installed with `install-stack.sh --with-collabora`; or
+set its address in **Settings → Documents → Collabora Online address**), a Word, Excel, PowerPoint or OpenDocument file
+opens on an **Edit** tab: the document editor, inside the reader, with its own menus. Its changes are saved by the
+editor itself (and when you close it); each save is a **new version** of the file, the earlier one kept in its
+**versions**, and the new content is read and indexed again so that search and the assistant see it. **Full screen**
+gives it the whole window. The other tabs (**View**, **Pages**, **Text only**) stay as before.
+
+In a folder you can only read, the tab is called **Document** and the file opens read only. If the editor cannot open
+the file, the tab says why, with **Show the preview** to see the usual read-only preview.
+
+Collabora reads each file you open in it: a Collabora on your server (the Docker one) keeps the file there; to install
+one, see *Administration / Editing documents with Collabora*. One at
+another address is an **outside request**: the level decides (a confidential or secret space refuses it, and so does a file of
+such a space's folder opened from another space; the Europe lock applies), and it is written in the journal of outside requests. The editor receives a key valid for
+this one file for four hours, never your password.
+
+Opened in several windows or devices at once, the document is edited together, live: each window appears in the
+editor under your name and its device (« You (Firefox on Linux) »).
 
 ## Adding documents
 - **＋ New → Upload** or drag and drop on the Library page, into the open folder.
@@ -144,4 +262,5 @@ Markdown; for a spreadsheet, a table. This needs LibreOffice (the Docker image h
 --with-office`).
 
 ## The /FAQ folder
-It is read-only and refreshed with each version: these pages are part of it.
+It is read-only and refreshed with each version: these pages are part of it. **Duplicate** puts a copy of a page in
+/Documents, where you can change it.

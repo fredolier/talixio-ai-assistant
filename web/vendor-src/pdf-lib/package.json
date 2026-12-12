@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Copies pdf-lib (MIT) into web/public/vendor/pdf-lib-<version>/: it rebuilds a PDF in the browser (see build.sh)",
+  "dependencies": {
+    "pdf-lib": "1.17.1"
+  }
+}

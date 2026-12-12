@@ -80,6 +80,15 @@ the weights download on the first forecast and stay in the volume `models`) and 
 reach it through Caddy on `http://talixio-caddy:8765`, which lets only `/forecast` and `/health` through. Without it the `forecast`
 tool uses a built-in method. Decision models (Jev, Kev…) are not part of the stack: set their address in the settings.
 
+### Documents (Collabora Online)
+`install-stack.sh --with-collabora` (called `--with-office` in 1.96.0) starts Collabora Online (`collabora/code`, profile `collabora`, about 2 GB of memory; set
+`COLLABORA_IMAGE` in `.env` to pin a version). It has no port of its own: Caddy serves it under
+`https://<domain>/collabora` for the browsers, and lets the instances reach only its discovery on
+`http://talixio-caddy:9980`. Each instance gets `TALIXIO_COLLABORA_URL` and `TALIXIO_COLLABORA_INTERNAL_URL`, so a
+Word, Excel or PowerPoint file opens on an Edit tab; each save is a new version of the file. Collabora fetches and saves
+files at the instances' own address (WOPI), reached through Caddy on this machine (`extra_hosts`); its `aliasgroup1`
+allows `https://<domain>` and `https://*.<domain>`. Being on this server, it is not an outside request for the levels.
+
 ### Signal
 
 signal-cli is in the image (x86_64 servers). Its registration lives in the person's volume

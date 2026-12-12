@@ -67,6 +67,72 @@ final class Library
             : $this->app->store->q('UPDATE files SET seen = ? WHERE id = ?', [time(), $id]);
     }
 
+    /**
+     * 1.93.0: the explorer's favourites, folders ('d:/A/B') and files ('f:12'), kept on the server so they follow the
+     * person from one browser to another. $set: ['add' => one or a list of ['folder' => …] / ['file' => id], 'remove' => …].
+     */
+    public function favourites(?array $set = null): array
+    {
+        $st = $this->app->store;
+        $favs = json_decode($st->get('library_favs', '[]'), true);
+        $favs = is_array($favs) ? array_values(array_filter($favs, 'is_string')) : [];
+        if ($set !== null) {
+            foreach (['add' => true, 'remove' => false] as $k => $on) {
+                $list = $set[$k] ?? null;
+                if (!is_array($list)) continue;
+                if (isset($list['file']) || isset($list['folder'])) $list = [$list];
+                foreach ($list as $x) {
+                    if (!is_array($x)) continue;
+                    $key = isset($x['file']) ? ((int)$x['file'] > 0 ? 'f:' . (int)$x['file'] : null) : (isset($x['folder']) ? 'd:' . self::normalize((string)$x['folder']) : null);
+                    if ($key === null) continue;
+                    $favs = array_values(array_diff($favs, [$key]));
+                    if ($on) $favs[] = $key;
+                }
+            }
+            $favs = array_slice($favs, -50);
+            $st->set('library_favs', json_encode($favs));
+        }
+        $p = $this->app->privacy();
+        $out = [];
+        foreach ($favs as $key) {
+            if (str_starts_with($key, 'd:')) {
+                $folder = substr($key, 2);
+                if ($p->hidden($p->folderLevel($folder), null, $folder)) continue;
+                $out[] = ['folder' => $folder, 'name' => $folder === '/' ? '/' : basename($folder)];
+            } elseif ($f = $this->listedFile((int)substr($key, 2))) $out[] = $f;
+        }
+        return ['items' => $out];
+    }
+
+    /** 1.93.0: the person opened this file in the explorer: first of the recent files (each once, at most 20). */
+    public function opened(int $id): void
+    {
+        $st = $this->app->store;
+        $ids = json_decode($st->get('library_opened', '[]'), true);
+        $ids = is_array($ids) ? array_values(array_filter($ids, fn($x) => is_int($x) && $x !== $id)) : [];
+        array_unshift($ids, $id);
+        $st->set('library_opened', json_encode(array_slice($ids, 0, 20)));
+    }
+
+    /** The files opened lately, the last first; deleted or hidden ones are left out. */
+    public function recents(): array
+    {
+        $ids = json_decode($this->app->store->get('library_opened', '[]'), true);
+        $out = [];
+        foreach (is_array($ids) ? $ids : [] as $id) if (is_int($id) && ($f = $this->listedFile($id))) $out[] = $f;
+        return ['items' => $out];
+    }
+
+    /** A file as the explorer's lists show it, or null when it is deleted, gone or hidden at this level. */
+    private function listedFile(int $id): ?array
+    {
+        $r = $this->app->store->q('SELECT id, name, folder, kind FROM files WHERE id = ? AND deleted_at IS NULL', [$id])->fetch();
+        if (!$r) return null;
+        $p = $this->app->privacy();
+        if ($p->hidden($p->folderLevel((string)$r['folder']), null, (string)$r['folder'])) return null;
+        return ['id' => (int)$r['id'], 'name' => $r['name'], 'folder' => $r['folder'], 'kind' => $r['kind']];
+    }
+
     public const NOTIFY_MODES = ['off', 'hourly', 'daily'];
 
     /** Recent changes settings: how often the digest comes, and the folders it leaves out. */
@@ -364,6 +430,7 @@ final class Library
         $st->q('INSERT OR REPLACE INTO file_aliases(id, file_id) VALUES(?, ?)', [$id, $target]);
         $st->q('UPDATE file_aliases SET file_id = ? WHERE file_id = ?', [$target, $id]);
         $st->q('UPDATE shares SET file_id = ? WHERE file_id = ?', [$target, $id]);
+        $this->app->annotations()->move($id, $target);
     }
 
     /**
@@ -424,6 +491,21 @@ final class Library
         if ($f['path'] !== '' && is_file($f['path'])) @unlink($f['path']);
         $this->app->files()->dropPreviews($id);
         $this->app->files()->purgeVersions($id);
+        $this->app->annotations()->forget($id);
+        $this->forgetFile($id);
+    }
+
+    /** 1.99.1: what refers to an erased file by its id goes too, since a new file may get that id: Collabora's tokens and
+     *  lock, who has it open, the favourites and the recent files. */
+    private function forgetFile(int $id): void
+    {
+        $st = $this->app->store;
+        $this->app->collabora()->forget($id);
+        $st->q('DELETE FROM kv WHERE k = ?', ["presence:$id"]);
+        $favs = json_decode($st->get('library_favs', '[]'), true);
+        if (is_array($favs) && in_array("f:$id", $favs, true)) $st->set('library_favs', json_encode(array_values(array_diff($favs, ["f:$id"]))));
+        $open = json_decode($st->get('library_opened', '[]'), true);
+        if (is_array($open) && in_array($id, $open, true)) $st->set('library_opened', json_encode(array_values(array_diff($open, [$id]))));
     }
 
     /**
@@ -484,17 +566,30 @@ final class Library
     }
 
     /** Create or update a note: Markdown by default, or the text format its name says (page.html, data.csv…). */
-    public function saveNote(string $folder, string $name, string $content, ?int $id = null): array
+    /**
+     * $rev (1.99.0, task 4.2): the file's content as the editor opened it (rev()); when it no longer is (saved from another
+     * window or device, changed by the assistant or in Collabora), the save is refused (Conflict) and the browser merges.
+     */
+    public function saveNote(string $folder, string $name, string $content, ?int $id = null, ?string $rev = null): array
     {
         $files = $this->app->files();
         if ($id !== null) {
             $f = $files->get($id) ?? throw new \InvalidArgumentException("no file $id");
             self::guard((string)$f['folder']);
             if (!$f['note'] && $f['kind'] !== 'text') throw new \InvalidArgumentException('only notes and text files can be edited');
-            $tmp = tempnam(sys_get_temp_dir(), 'note');
-            file_put_contents($tmp, $content);
-            try { $files->replace($id, $tmp, (string)$f['mime'], true); } // the earlier text kept as a version
-            finally { if (is_file($tmp)) @unlink($tmp); }
+            // 1.99.1: two saves at the same moment, one after the other: the check and the write hold the file's lock
+            $lk = $rev !== null && $rev !== '' ? @fopen((string)$f['path'], 'rb') : false;
+            if ($lk) flock($lk, LOCK_EX);
+            try {
+                if ($rev !== null && $rev !== '') {
+                    $f = $files->get($id) ?? throw new \InvalidArgumentException("no file $id");
+                    if (!hash_equals(self::rev($f), $rev)) throw new Conflict('This file was changed elsewhere since you opened it.');
+                }
+                $tmp = tempnam(sys_get_temp_dir(), 'note');
+                file_put_contents($tmp, $content);
+                try { $files->replace($id, $tmp, (string)$f['mime'], true); } // the earlier text kept as a version
+                finally { if (is_file($tmp)) @unlink($tmp); }
+            } finally { if ($lk) { flock($lk, LOCK_UN); fclose($lk); } }
             if ($name !== '' && $name !== $f['name']) $id = (int)$this->renameFile($id, $name)['id'];
         } else {
             $name = trim($name) !== '' ? trim($name) : 'Note ' . date('Y-m-d H.i');
@@ -507,6 +602,9 @@ final class Library
         $files->text($id); // small: index right away
         return $files->get($id);
     }
+
+    /** 1.99.0: what a file's content is, to tell whether it changed since it was opened (the bytes on disk, not the time). */
+    public static function rev(array $f): string { return is_file((string)$f['path']) ? (string)hash_file('xxh3', (string)$f['path']) : ''; }
 
     /** Search the library (optionally one folder and its subfolders). $meaning false: keywords only (instant). */
     public function search(string $query, string $folder = '/', int $limit = 10, bool $meaning = true): array

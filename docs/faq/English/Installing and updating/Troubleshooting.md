@@ -33,6 +33,12 @@ Reload, or close and reopen the app. If nothing helps: in the browser, site sett
 - Lost phone (two-step sign-in): `sudo talixio totp off` (Docker: *Turn off two-step sign-in (lost phone)*).
 - After 5 failed attempts in 15 minutes, the address is blocked for a while.
 
+## The app on my phone asks for the password every time, or « Sign in » does nothing
+Before 1.99.2, the sign-in's cookie was not sent when the app was opened from the home screen, on some phones and
+browsers; since 1.99.2 it is. Update, open the app and sign in once. If the sign-in says « this window does not keep
+the sign-in », open the same address in the phone's browser, sign in there, then install the app again from the
+browser's menu (⋮ → *Install app*), after removing the old one.
+
 ## Documents stay on "reading…"
 Reading happens in the background, in the worker: check that it is running. For an "unreadable" file:
 open it and choose *Read again*.

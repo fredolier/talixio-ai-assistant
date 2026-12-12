@@ -15,3 +15,6 @@ Add each one by running `sudo ./install.sh` again with the option (nothing is lo
 
 Under Docker (several people), the image already includes all of this; the whisper model is shared
 by all assistants.
+
+To edit Word, Excel and PowerPoint files in the app, see *Administration / Editing documents with Collabora*
+(Collabora Online is a separate service, not an install.sh option).

@@ -3,7 +3,7 @@ declare(strict_types=1);
 // Redesign D13 (docs/design/redesign/maquettes/pages/fichiers/apps.html): the Apps view (#view-apps), the sign-in screen
 // (#login) and the assistant's mark beside an answer. Its CSS is one section of app.css where every selector needs the view,
 // and every size is a token; the hooks app.js and the tests use stay (1.88.0, D15b: one interface, no .ui-next, the old
-// cards and the old sign-in mark gone), the PWA's icons are the socle's « T. » and the manifest is untouched, and a card
+// cards and the old sign-in mark gone), the PWA's icons are the socle's logo and the manifest is untouched, and a card
 // says what an app reads by host or folder, never a full address. The browser side is in tests/browser/apps.mjs.
 require_once __DIR__ . '/../helpers.php';
 
@@ -103,14 +103,14 @@ $none = array_values(array_filter($names, fn($n) => !preg_match('/"' . preg_quot
 check('ui apps: every icon the Apps view asks for is in the sprite', $fn !== '' && count($names) >= 20 && $none === [], json_encode(['missing' => $none, 'n' => count($names)]));
 check('ui apps: the sprite has the logo the sign-in and the answers use', str_contains($sprite, 'logo-mark'));
 
-// ---------- the PWA: the socle's « T. », the manifest untouched ----------
+// ---------- the PWA: the socle's logo (the bubble since 1.101.0), the manifest untouched ----------
 $logo = "$root/docs/design/redesign/maquettes/socle/logo";
 $pairs = ['icons/icon-192.png' => 'talixio-icon-192.png', 'icons/icon-512.png' => 'talixio-icon-512.png', 'icons/icon-maskable-512.png' => 'talixio-icon-maskable-512.png', 'icons/favicon-32.png' => 'favicon-32.png'];
 $diff = [];
 foreach ($pairs as $mine => $theirs) if (!is_file("$pub/$mine") || hash_file('sha256', "$pub/$mine") !== hash_file('sha256', "$logo/$theirs")) $diff[] = $mine;
 $svg = preg_replace('/ width="512" height="512"/', '', (string)@file_get_contents("$logo/talixio-icon-512.svg"), 1); // the root's size only
 if (trim((string)file_get_contents("$pub/icon.svg")) !== trim($svg)) $diff[] = 'icon.svg';
-check('ui apps: the installed app\'s icons are the socle\'s « T. » teal (192, 512, maskable 512, favicon, icon.svg)', $diff === [], json_encode($diff));
+check('ui apps: the installed app\'s icons are the socle\'s bubble (192, 512, maskable 512, favicon, icon.svg)', $diff === [], json_encode($diff));
 check('ui apps: the manifest is the one shipped (name, colours, icons and shortcuts unchanged)', hash_file('sha256', "$pub/manifest.json") === 'cad719b12809e5bd8c8b00b3a9e3aa17e261d00dccae9ad838680e609e45bcbb');
 
 // ---------- what a card says an app reads: a host or a folder, never a full address ----------
