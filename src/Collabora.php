@@ -110,7 +110,7 @@ final class Collabora
      * Open a file: the address to post the form to, a token and its life in milliseconds (WOPI's access_token_ttl).
      * $wopiBase: this server's address as Collabora reaches it (TALIXIO_PUBLIC_URL, else the address the app is opened with).
      */
-    public function open(int $id, string $wopiBase, string $lang = 'en'): array
+    public function open(int $id, string $wopiBase, string $lang = 'en', string $device = ''): array
     {
         if (!$this->on()) throw new \InvalidArgumentException('Collabora is not set up: set its address in Settings → Documents.');
         $f = $this->app->files()->get($id) ?? throw new NotFound('This file no longer exists.');
@@ -123,7 +123,7 @@ final class Collabora
         Privacy::raise($this->app->privacy()->folderLevel((string)$f['folder'])); // 1.97.0: the file's folder's level, whatever space it is opened from
         Privacy::as('office', fn() => Http::check($this->internal(), (int)$f['size']));
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $this->app->store->set('wopi_tok:' . hash('sha256', $token), json_encode(['f' => (int)$f['id'], 'w' => $write, 'exp' => time() + self::TTL, 'space' => $this->app->space]));
+        $this->app->store->set('wopi_tok:' . hash('sha256', $token), json_encode(['f' => (int)$f['id'], 'w' => $write, 'exp' => time() + self::TTL, 'space' => $this->app->space, 'd' => Presence::device($device)]));
         $this->forgetExpired();
         $wopiSrc = rtrim($wopiBase, '/') . '/wopi/files/' . (int)$f['id'];
         $url = preg_replace('/<[^>]*>/', '', $src); // the discovery's optional <name=VALUE&> parts, left out
@@ -183,7 +183,7 @@ final class Collabora
         $override = strtoupper((string)($_SERVER['HTTP_X_WOPI_OVERRIDE'] ?? ''));
         $lockHdr = (string)($_SERVER['HTTP_X_WOPI_LOCK'] ?? '');
         try {
-            if (!$contents && $method === 'GET') return [200, ['Content-Type: application/json'], json_encode($this->fileInfo($f, $write), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)];
+            if (!$contents && $method === 'GET') return [200, ['Content-Type: application/json'], json_encode($this->fileInfo($f, $write, (string)($g['d'] ?? '')), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)];
             if ($contents && $method === 'GET') {
                 Privacy::raise($this->app->privacy()->folderLevel((string)$f['folder'])); // as at opening: the folder's level counts too
                 Privacy::as('office', fn() => Http::check($this->internal(), (int)$f['size'])); // the content leaves for Collabora
@@ -203,12 +203,14 @@ final class Collabora
         }
     }
 
-    private function fileInfo(array $f, bool $write): array
+    /** 1.99.0 (task 4.2): one person per assistant, but one name per device, so two windows editing together are told apart in Collabora. */
+    private function fileInfo(array $f, bool $write, string $device = ''): array
     {
-        $who = $this->app->cfg->lang === 'fr' ? 'Vous' : 'You'; // one person per assistant
+        $who = $this->app->cfg->lang === 'fr' ? 'Vous' : 'You';
         return [
             'BaseFileName' => (string)$f['name'], 'Size' => (int)filesize((string)$f['path']), 'Version' => $this->version($f),
-            'OwnerId' => 'talixio', 'UserId' => 'talixio-user', 'UserFriendlyName' => $who,
+            'OwnerId' => 'talixio', 'UserId' => 'talixio-user' . ($device !== '' ? '-' . substr(hash('sha256', $device), 0, 8) : ''),
+            'UserFriendlyName' => $who . ($device !== '' ? " ($device)" : ''),
             'UserCanWrite' => $write, 'ReadOnly' => !$write, 'SupportsUpdate' => $write, 'SupportsLocks' => true,
             'UserCanNotWriteRelative' => true, 'UserCanRename' => false, 'SupportsRename' => false,
             'LastModifiedTime' => $this->modified($f), 'DisablePrint' => false, 'HideExportOption' => false,

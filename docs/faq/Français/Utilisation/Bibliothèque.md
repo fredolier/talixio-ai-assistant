@@ -92,6 +92,21 @@ Elle suit les mêmes règles que toute question à l'assistant : le modèle de l
 personnelles et le niveau du dossier du fichier (un fichier du dossier d'un espace Secret, ouvert depuis Général, ne
 part que vers un modèle que Secret autorise).
 
+## Le même fichier dans plusieurs fenêtres ou appareils
+Vous pouvez ouvrir un fichier dans plusieurs fenêtres ou sur plusieurs appareils (votre ordinateur et votre téléphone,
+deux onglets) en même temps. Sous le nom du fichier, le lecteur indique alors où il est aussi ouvert (« Ouvert aussi
+sur Firefox sur Linux »), et si vous êtes en train de le modifier là-bas (« en cours de modification »). Il indique
+aussi quand le fichier a été **modifié ailleurs** depuis son ouverture : enregistré depuis une autre fenêtre, modifié
+par l'assistant, dans l'éditeur de documents ou par un partage. Si vous ne l'avez pas modifié vous-même, **Recharger**
+montre la nouvelle version.
+
+Si vous avez des modifications non enregistrées, rien n'est perdu : quand vous appuyez sur **Enregistrer**, votre
+version et l'autre sont **fusionnées**. Les modifications faites à des endroits différents sont toutes gardées et
+mises dans l'éditeur, pour que vous vérifiiez avant d'enregistrer à nouveau. Là où les deux ont changé les mêmes
+lignes, vous choisissez quelle version l'emporte (**Garder ma version** ou **Garder l'autre version**) ; tout le reste
+des deux est gardé. **Annuler** laisse votre texte tel quel, non enregistré. Cela vaut pour les notes, les textes et
+les tableaux ; les fichiers Word, Excel et PowerPoint se partagent en direct dans l'éditeur de documents (plus bas).
+
 ## Les fichiers PDF : lire, annoter, commenter
 Un PDF s'ouvre dans un lecteur, dans son onglet (ou en plein écran). La barre au-dessus des pages propose :
 - le bouton des **miniatures** (les pages à gauche ; un clic pour y aller), le numéro de page (tapez-en un pour y
@@ -147,6 +162,9 @@ chez vous ; pour en installer un, voir *Administration / Modifier des documents 
 autre adresse est une **requête sortante** : le niveau décide (un espace confidentiel ou secret la refuse, de même
 qu'un fichier du dossier d'un tel espace ouvert depuis un autre espace ; le verrou Europe s'applique), et elle est
 inscrite au journal des requêtes sortantes. L'éditeur reçoit une clé valable pour ce seul fichier pendant quatre heures, jamais votre mot de passe.
+
+Ouvert dans plusieurs fenêtres ou appareils à la fois, le document se modifie à plusieurs, en direct : chaque fenêtre
+apparaît dans l'éditeur sous votre nom et son appareil (« Vous (Firefox sur Linux) »).
 
 ## Ajouter des documents
 - **＋ Nouveau → Téléverser** ou glisser-déposer dans la page Bibliothèque, dans le dossier ouvert.

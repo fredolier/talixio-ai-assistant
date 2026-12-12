@@ -982,6 +982,13 @@
       <button id="move-remove" class="btn btn-quiet danger" type="button" hidden>Remove it here</button><span class="spacer"></span><button id="move-close" class="btn" type="button">Cancel</button></div>
   </form>
 </dialog>
+<dialog id="merge-dialog" class="dialog" aria-labelledby="merge-title">
+  <form method="dialog" class="fields">
+    <h3 id="merge-title">This file was changed elsewhere</h3>
+    <p id="merge-text" class="muted small"></p>
+    <div class="row wrap"><button class="btn btn-primary" type="submit" value="mine">Keep my version there</button><button class="btn" type="submit" value="theirs">Keep the other version there</button><span class="spacer"></span><button class="btn btn-quiet" type="submit" value="">Cancel</button></div>
+  </form>
+</dialog>
 <input id="space-import" type="file" accept=".zip,application/zip" hidden>
 <dialog id="space-dialog" class="dialog">
   <form id="space-form" method="dialog" class="fields">
@@ -1107,7 +1114,7 @@
 <aside id="viewer" class="viewer" hidden aria-labelledby="viewer-name">
   <nav id="viewer-tabs" class="ftabs" aria-label="Open files" hidden></nav>
   <header class="viewer-head">
-    <div class="viewer-title"><h3 id="viewer-name"></h3><p id="viewer-path" class="muted small"></p></div>
+    <div class="viewer-title"><h3 id="viewer-name"></h3><p id="viewer-path" class="muted small"></p><p id="viewer-presence" class="viewer-presence small" role="status" hidden></p></div>
     <button id="viewer-assist-btn" class="btn btn-quiet icon" type="button" aria-pressed="false" aria-label="Assistant beside the file" title="Assistant beside the file"></button>
     <button id="viewer-fs" class="btn btn-quiet icon" type="button" aria-pressed="false" aria-label="Full screen" title="Full screen (F)"></button>
     <button id="viewer-close" class="btn btn-quiet icon" type="button" aria-label="Close"></button>

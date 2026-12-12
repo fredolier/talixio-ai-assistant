@@ -6281,6 +6281,7 @@ async function openFile(id, opts = {}) {
   const f = lib.file = d.file;
   const tab = ftabAdd(f), draft = tab.draft; // 1.92.0: a tab left with unsaved changes gives them back
   libOpened(f); // 1.93.0: first of the recent files
+  if (draft == null || tab.rev == null) { tab.base = d.text; tab.rev = d.rev || ''; } // 1.99.0: the text the edit started from, for a save to merge
   if (draft != null) { d.text = draft; d.truncated = false; }
   lib.viewText = d.text; viewerContent = null;
   v.hidden = false; fullViewer(opts.full ?? wasFull); document.body.classList.add('viewer-open'); $('#viewer-form').hidden = true;
@@ -6353,6 +6354,7 @@ async function openFile(id, opts = {}) {
   }
   const content = () => rte ? rte.value : $('#viewer-editor').value;
   if (editable) viewerContent = content;
+  if (editable && rte && draft == null) tab.base = rte.value; // the text as the editor writes it (Milkdown, the table may reformat): the merge starts from it
   if (opts.page && paged) { // open on the cited page
     const pg = body.querySelectorAll('.pdf-page')[opts.page - 1];
     if (pg) setTimeout(() => { pg.scrollIntoView({ block: 'start' }); pg.classList.add('flash'); }, 300);
@@ -6373,15 +6375,22 @@ async function openFile(id, opts = {}) {
     if (t.dataset.tab === 'edit') rte ? rte.focus() : $('#viewer-editor').focus();
   });
   $('#viewer-full')?.addEventListener('click', () => fullViewer(!v.classList.contains('full')));
-  $('#viewer-save')?.addEventListener('click', async () => {
+  $('#viewer-save')?.addEventListener('click', async e => {
+    const b = e.currentTarget, mine = content();
+    b.disabled = true;
     try {
-      await post('api/library/note', { id: f.id, folder: f.folder, name: f.name, content: content() });
+      const r = await post('api/library/note', { id: f.id, folder: f.folder, name: f.name, content: mine, rev: tab.rev || '' });
+      tab.base = mine; tab.rev = r.rev || ''; // 1.99.0: the next save starts from this one
+      if (lib.file !== f) return;
       $('#viewer-state').textContent = 'Saved';
       if (rte) rte.saved();
       ftabDirty(f.id, false);
       const fr = $('#viewer-frame'); if (fr) fillPreview(fr, f.id);
-      loadLibrary();
-    } catch (e) { toast(e.message); }
+      loadLibrary(); presenceBeat();
+    } catch (err) {
+      if (err.status === 409 && lib.file === f) await coeditMerge(f, tab, mine); // 1.99.0: changed elsewhere meanwhile: both versions merged
+      else toast(err.message);
+    } finally { b.disabled = false; }
   });
   if (!csv) $('#viewer-edit-box')?.addEventListener('input', dirty); // the table says itself when a cell changed (its filter is no change)
   $('#viewer-rte .rte-bar')?.addEventListener('click', e => { if (e.target.closest('button:not(.src)')) dirty(); });
@@ -6390,6 +6399,7 @@ async function openFile(id, opts = {}) {
   if (f.kind === 'pdf' && d.pages) mountPdf(f, opts.page, ro); // 1.94.0: the PDF drawn by PDF.js, with its annotations
   viewerChrome();
   assistRender(); // 1.93.0: the assistant beside the file follows it
+  presenceStart(f, editable ? tab : null); // 1.99.0: who else has it open, and whether it changed elsewhere
 }
 // ---- 1.94.0, the PDF reader (docs/design/explorateur.md, tasks 2.1 to 2.3): web/public/pdfview.js and PDF.js (vendor/) ----
 const PDFJS = 'vendor/pdfjs-6.5.438'; // web/vendor-src/pdfjs/build.sh
@@ -6452,7 +6462,7 @@ async function mountOffice(f) {
   const host = $('#viewer-body .office-host'), state = $('#office-state');
   if (!host) return;
   let o;
-  try { o = await post(`api/files/${f.id}/office`, {}); } catch (e) {
+  try { o = await post(`api/files/${f.id}/office`, { device: DEVICE }); } catch (e) {
     if (lib.file !== f || !host.isConnected) return;
     state.textContent = t('The document editor could not open this file: {error}', { error: e.message });
     const next = $('#viewer-body [data-tab]:not([data-tab=office])');
@@ -6583,9 +6593,97 @@ function fullViewer(on) {
   viewerChrome();
 }
 function closeViewer() {
+  presenceStop();
   ftabStash(); fullViewer(false); viewerEd?.destroy(); viewerEd = null; viewerContent = null; unmountPdf(); unmountOffice();
   $('#viewer').hidden = true; lib.file = null; document.body.classList.remove('viewer-open'); renderFtabs();
   assistRender();
+}
+
+// ---- 1.99.0, co-editing (docs/design/explorateur.md, task 4.2): one person, several windows and devices ----
+/** This page's id, for the server to tell its windows apart (Presence), and the device's name as people read it. */
+const TAB_ID = globalThis.crypto?.randomUUID?.() || (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12));
+function deviceName() {
+  const u = navigator.userAgent;
+  const browser = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : t('a browser');
+  const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows'
+    : /Mac OS X/.test(u) ? 'Mac' : /CrOS/.test(u) ? 'ChromeOS' : /Linux/.test(u) ? 'Linux' : '';
+  return os ? t('{browser} on {os}', { browser, os }) : browser;
+}
+let DEVICE = ''; // set on first use: the dictionary is loaded by then
+const device = () => DEVICE ||= deviceName();
+/** The open file's presence: every 20 seconds (and on coming back to the page) the window says it has it open; the answer
+ *  is the other windows that do, and the file's content now, so a change made elsewhere is seen before saving. */
+const pres = { id: 0, tab: null, timer: 0, seq: 0 };
+function presenceStart(f, tab) {
+  if (pres.id && pres.id !== f.id) presenceGone(pres.id);
+  pres.id = f.id; pres.tab = tab; clearInterval(pres.timer);
+  pres.timer = setInterval(presenceBeat, 20000);
+  $('#viewer-presence').hidden = true;
+  presenceBeat();
+}
+function presenceStop() {
+  if (pres.id) presenceGone(pres.id);
+  pres.id = 0; pres.tab = null; pres.seq++; clearInterval(pres.timer);
+  $('#viewer-presence').hidden = true;
+}
+function presenceGone(id) { // sent as the page goes away too: keepalive
+  fetch(`api/files/${id}/presence`, { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Talixio': '1' },
+    body: JSON.stringify({ tab: TAB_ID, gone: true }) }).catch(() => {});
+}
+async function presenceBeat() {
+  const id = pres.id; if (!id) return;
+  const n = ++pres.seq;
+  let r; try { r = await post(`api/files/${id}/presence`, { tab: TAB_ID, device: device(), editing: !!ftabOf(id)?.dirty }); } catch { return; }
+  if (n === pres.seq && pres.id === id) presenceRender(r);
+}
+function presenceRender(r) {
+  const el = $('#viewer-presence'), tab = pres.tab, parts = [];
+  const others = r.others || [];
+  if (others.length) {
+    const who = others.map(o => (o.device || t('another window')) + (o.editing ? ' ' + t('(editing)') : '')).join(', ');
+    parts.push(`<span class="vp-item">${icon('users')}<span class="no-i18n">${esc(t('Also open on {devices}', { devices: who }))}</span></span>`);
+  }
+  if (tab?.rev && r.rev && r.rev !== tab.rev) { // changed elsewhere: another window, the assistant, Collabora, a share
+    const dirty = !!ftabOf(pres.id)?.dirty;
+    parts.push(`<span class="vp-item vp-changed">${icon('rotate-cw')}<span>${esc(t(dirty ? 'Changed elsewhere since you opened it: saving will merge both versions.' : 'Changed elsewhere since you opened it.'))}</span>`
+      + (dirty ? '' : `<button type="button" class="btn small btn-quiet" data-pres-reload>${esc(t('Reload'))}</button>`) + '</span>');
+  }
+  el.innerHTML = parts.join('');
+  el.hidden = !parts.length;
+}
+$('#viewer-presence').addEventListener('click', async e => {
+  if (!e.target.closest('[data-pres-reload]') || !pres.id) return;
+  const editing = !!$('#viewer-body [data-tab=edit][aria-selected=true]'); // the Edit tab stays open
+  await openFile(pres.id);
+  if (editing) $('#viewer-body [data-tab=edit]')?.click();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) presenceBeat(); });
+addEventListener('pagehide', () => { if (pres.id) presenceGone(pres.id); });
+/** A save refused because the file changed meanwhile (409): the other version fetched, both merged line by line from the
+ *  text this edit started from (docdiff.js, merge3). Where both changed the same lines, the person chooses which wins. The
+ *  merge goes into the editor, unsaved: the person checks it, then saves. */
+async function coeditMerge(f, tab, mine) {
+  let d; try { [d] = await Promise.all([api(`api/files/${f.id}/text`), loadDiff()]); } catch (e) { toast(e.message); return; }
+  if (lib.file !== f) return;
+  const base = tab.base ?? '', theirs = d.text;
+  let m = TalixioDiff.merge3(base, mine, theirs, 'mine');
+  if (m.conflicts) {
+    const pick = await mergeAsk(m.conflicts);
+    if (!pick || lib.file !== f) return;
+    if (pick === 'theirs') m = TalixioDiff.merge3(base, mine, theirs, 'theirs');
+  }
+  tab.base = theirs; tab.rev = d.rev || ''; // the next save is checked against the version just merged in
+  await viewerReplace(m.text);
+  const msg = t('Merged with the version saved elsewhere: check it, then save.');
+  const st = $('#viewer-state'); if (st) st.textContent = msg;
+  toast(msg); presenceBeat();
+}
+function mergeAsk(n) {
+  const d = $('#merge-dialog');
+  $('#merge-text').textContent = t('You and the other version changed the same lines in {n} place(s). Everything else from both is kept. Which version should win in those places?', { n });
+  d.returnValue = '';
+  d.showModal();
+  return new Promise(res => d.addEventListener('close', () => res(d.returnValue), { once: true }));
 }
 
 // ---- 1.92.0, the explorer (docs/design/explorateur.md, step 1): files open as tabs, full screen with an outline ----
@@ -6608,7 +6706,7 @@ function ftabRemove(id) { ftabs.list = ftabs.list.filter(x => x.id !== id); ftab
 function ftabDirty(id, on) {
   const tb = ftabOf(id); if (!tb) return;
   if (!on) tb.draft = null;
-  if (tb.dirty !== on) { tb.dirty = on; tb.confirm = false; renderFtabs(); }
+  if (tb.dirty !== on) { tb.dirty = on; tb.confirm = false; renderFtabs(); if (id === pres.id) presenceBeat(); } // 1.99.0: the other windows see it
 }
 /** The open file's unsaved text goes into its tab before the reader shows something else. */
 function ftabStash() {

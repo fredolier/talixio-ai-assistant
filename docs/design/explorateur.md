@@ -60,7 +60,7 @@ Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Mar
 | # | Tâche | Pts | Livraison | État |
 |---|---|---|---|---|
 | 4.1 | L'assistant modifie le document ouvert : il propose un diff, l'utilisateur accepte ou refuse | 8 | 1.98.0 | fait (2026-12-12) |
-| 4.2 | Co-édition : plusieurs personnes dans Collabora, présence sur le Markdown | 8 | 1.99.0 | à faire |
+| 4.2 | Co-édition : plusieurs personnes dans Collabora, présence sur le Markdown | 8 | 1.99.0 | fait (2026-12-12) |
 
 ## Livraisons prévues (jalons du burndown)
 
@@ -122,3 +122,11 @@ Cette étape réutilise les éditeurs qui existent déjà : Milkdown pour le Mar
   entier (pas un format de patch), d'où une limite de 100 000 caractères ; le diff est montré dans le panneau de
   l'assistant, pas dans l'éditeur ; notes, textes et tableaux seulement (pas Word/Excel/PowerPoint, dont le document vit
   dans Collabora, ni PDF) ; la demande n'est pas gardée dans la conversation.
+- 2026-12-12 — **1.99.0 livrée** : 8 points (4.2), 111 faits sur 111, plan terminé. Écarts : Talixio n'a qu'une
+  personne par instance (un mot de passe), donc « plusieurs personnes » devient une personne sur plusieurs fenêtres et
+  appareils, plus l'assistant, Collabora et les partages qui changent un fichier entre-temps. Dans Collabora, chaque
+  fenêtre a son nom d'appareil et son identifiant (la co-édition en direct est celle de Collabora). Sur le Markdown, pas
+  d'édition en direct (pas de CRDT) : présence toutes les 20 secondes, enregistrement refusé si le fichier a changé
+  (409), fusion à trois voies par lignes dans le navigateur, choix de la version là où les deux ont changé les mêmes
+  lignes. Mis de côté pour une décision : de vrais comptes de personnes (co-édition à plusieurs personnes), l'édition
+  en direct du Markdown.

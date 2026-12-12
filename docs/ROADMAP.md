@@ -904,6 +904,13 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.99.0): explorer, eighth and last delivery (8 points, 111 of 111 done): co-editing for one person on several
+  windows and devices. The reader says where else a file is open and when it changed elsewhere (another window, the
+  assistant, Collabora, a share); a save made meanwhile is refused by the server and merged in the browser (three-way,
+  by lines), the person choosing where both changed the same lines; in Collabora each window carries its device's name.
+  Set aside for a decision: **co-editing by several people** needs user accounts (Talixio has one person per instance,
+  one password); **live co-editing of Markdown** (a CRDT such as Yjs, a websocket) rather than merge on save; a merge
+  by words inside a line rather than by whole lines.
 - Done (1.98.0): explorer, seventh delivery (8 points, 103 of 111 done): the assistant beside a file proposes a change
   to it (« Change »), shown change by change to accept or refuse, applied to the editor and saved as usual. Left for
   later: Word, Excel and PowerPoint files (Collabora's document is not reachable from the page); a PDF; a document over

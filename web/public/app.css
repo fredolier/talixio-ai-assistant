@@ -3167,6 +3167,11 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .viewer-head{align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-3) var(--sp-2) var(--sp-5)}
 #viewer .viewer-title h3{font-size:var(--fs-4);font-weight:var(--fw-semibold);line-height:var(--lh-4);color:var(--foreground)}
 #viewer .viewer-title p{font-size:var(--fs-1);color:var(--muted-foreground)}
+/* 1.99.0: who else has the file open, and a change made elsewhere (docs/design/explorateur.md, 4.2) */
+#viewer .viewer-title .viewer-presence{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);margin-top:var(--sp-1)}
+#viewer .viewer-presence .vp-item{display:inline-flex;align-items:center;gap:var(--sp-1)}
+#viewer .viewer-presence .vp-changed{color:var(--status-waiting)}
+#viewer .viewer-presence .vp-changed .btn{color:var(--foreground)}
 #viewer .viewer-actions{gap:var(--sp-2);padding:0 var(--sp-5) var(--sp-3);border-bottom:1px solid var(--border)}
 #viewer .viewer-actions .btn{gap:var(--sp-2)}
 #viewer>.lib-inline{padding:var(--sp-3) var(--sp-5) 0}

@@ -87,6 +87,12 @@ $q = '?access_token=' . rawurlencode((string)$o['token']);
 $info = json_decode($b, true) ?: [];
 check('collabora: CheckFileInfo gives the name, size, version, that it may be changed, locks', $c === 200 && $info['BaseFileName'] === 'Plan.docx' && $info['Size'] === strlen($orig)
     && $info['UserCanWrite'] === true && $info['SupportsLocks'] === true && $info['UserCanNotWriteRelative'] === true && preg_match('/^\d{4}-\d\d-\d\dT/', (string)$info['LastModifiedTime']), $b);
+// 1.99.0 (task 4.2): one person, but each device named in the editor, so two windows editing together are told apart
+$o2 = $web("/api/files/$id/office", ['device' => "Firefox on Linux<script>\n"]);
+[, $b2] = $call('GET', $src . '?access_token=' . rawurlencode((string)($o2['token'] ?? '')));
+$i2 = json_decode($b2, true) ?: [];
+check('collabora: a device\'s name follows the person\'s, cleaned, with an id of its own; without one, the name alone', ($i2['UserFriendlyName'] ?? '') === $info['UserFriendlyName'] . ' (Firefox on Linux script)'
+    && str_starts_with((string)($i2['UserId'] ?? ''), 'talixio-user-') && $i2['UserId'] !== $info['UserId'] && $info['UserId'] === 'talixio-user' && !str_contains((string)$info['UserFriendlyName'], '('), $b2);
 [$c, $b, $h] = $call('GET', "$src/contents$q");
 check('collabora: GetFile gives the content as stored', $c === 200 && $b === $orig && ($h['x-wopi-itemversion'] ?? '') === $info['Version']);
 

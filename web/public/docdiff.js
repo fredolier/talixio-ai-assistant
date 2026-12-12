@@ -60,5 +60,33 @@
     while (jb < B.length) rb.push([B[jb++], false]);
     return [ra, rb];
   }
-  window.TalixioDiff = { hunks, apply, words };
+  /**
+   * 1.99.0 (task 4.2): two versions made from the same text merged (a three-way merge, by lines). base: the text both
+   * started from; mine, theirs: the two versions. Changes in different places are all kept; where both changed the same
+   * lines differently (a conflict), the side `prefer` names wins there. Returns { text, conflicts }.
+   */
+  function merge3(base, mine, theirs, prefer = 'mine') {
+    const B = base.split('\n');
+    const all = [...hunks(B, mine.split('\n')).map(h => ({ ...h, side: 'mine' })), ...hunks(B, theirs.split('\n')).map(h => ({ ...h, side: 'theirs' }))]
+      .sort((x, y) => x.at - y.at || x.del.length - y.del.length);
+    const end = h => h.at + h.del.length;
+    const touch = (x, y) => x.at === y.at || (x.at < end(y) && y.at < end(x)); // the same lines, or inserted at the same place
+    const groups = [];
+    for (const h of all) { // changes that touch each other, one after the other, make one place
+      const g = groups[groups.length - 1];
+      if (g && g.some(x => touch(x, h))) g.push(h); else groups.push([h]);
+    }
+    const keep = []; let conflicts = 0;
+    for (const g of groups) {
+      const sides = new Set(g.map(h => h.side));
+      if (sides.size === 1) { keep.push(...g); continue; }
+      const same = g.length === 2 && g[0].at === g[1].at && g[0].del.join('\n') === g[1].del.join('\n') && g[0].add.join('\n') === g[1].add.join('\n');
+      if (same) { keep.push(g[0]); continue; } // both made the same change
+      conflicts++;
+      keep.push(...g.filter(h => h.side === prefer));
+    }
+    keep.sort((x, y) => x.at - y.at);
+    return { text: apply(B, keep, keep.map(() => true)).join('\n'), conflicts };
+  }
+  window.TalixioDiff = { hunks, apply, words, merge3 };
 })();

@@ -552,12 +552,17 @@ final class Library
     }
 
     /** Create or update a note: Markdown by default, or the text format its name says (page.html, data.csv…). */
-    public function saveNote(string $folder, string $name, string $content, ?int $id = null): array
+    /**
+     * $rev (1.99.0, task 4.2): the file's content as the editor opened it (rev()); when it no longer is (saved from another
+     * window or device, changed by the assistant or in Collabora), the save is refused (Conflict) and the browser merges.
+     */
+    public function saveNote(string $folder, string $name, string $content, ?int $id = null, ?string $rev = null): array
     {
         $files = $this->app->files();
         if ($id !== null) {
             $f = $files->get($id) ?? throw new \InvalidArgumentException("no file $id");
             self::guard((string)$f['folder']);
+            if ($rev !== null && $rev !== '' && !hash_equals(self::rev($f), $rev)) throw new Conflict('This file was changed elsewhere since you opened it.');
             if (!$f['note'] && $f['kind'] !== 'text') throw new \InvalidArgumentException('only notes and text files can be edited');
             $tmp = tempnam(sys_get_temp_dir(), 'note');
             file_put_contents($tmp, $content);
@@ -575,6 +580,9 @@ final class Library
         $files->text($id); // small: index right away
         return $files->get($id);
     }
+
+    /** 1.99.0: what a file's content is, to tell whether it changed since it was opened (the bytes on disk, not the time). */
+    public static function rev(array $f): string { return is_file((string)$f['path']) ? (string)hash_file('xxh3', (string)$f['path']) : ''; }
 
     /** Search the library (optionally one folder and its subfolders). $meaning false: keywords only (instant). */
     public function search(string $query, string $folder = '/', int $limit = 10, bool $meaning = true): array

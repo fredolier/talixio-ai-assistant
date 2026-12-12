@@ -602,8 +602,13 @@ final class Web
             $path === '/api/library/trash' => ['items' => $this->app->library()->trash(), 'days' => Library::TRASH_DAYS],
             $path === '/api/library/trash/restore' && $m === 'POST' => $this->app->library()->restore(isset($b['id']) ? (int)$b['id'] : null, (string)($b['folder'] ?? ''), (int)($b['at'] ?? 0)),
             $path === '/api/library/trash/empty' && $m === 'POST' => ['deleted' => $this->app->library()->purgeTrash(null)],
-            $path === '/api/library/note' && $m === 'POST' => ['file' => $this->fileInfo($this->app->library()->saveNote((string)($b['folder'] ?? Library::NOTES),
-                (string)($b['name'] ?? ''), (string)($b['content'] ?? ''), isset($b['id']) ? (int)$b['id'] : null))],
+            $path === '/api/library/note' && $m === 'POST' => (function () use ($b) {
+                $f = $this->app->library()->saveNote((string)($b['folder'] ?? Library::NOTES), (string)($b['name'] ?? ''), (string)($b['content'] ?? ''),
+                    isset($b['id']) ? (int)$b['id'] : null, isset($b['rev']) ? (string)$b['rev'] : null);
+                return ['file' => $this->fileInfo($f), 'rev' => Library::rev($f)]; // 1.99.0: the content saved, for the next save
+            })(),
+            // 1.99.0 (task 4.2): who else has the file open (other windows, other devices) and whether it changed since
+            (bool)preg_match('#^/api/files/(\d+)/presence$#', $path, $mm) && $m === 'POST' => $this->app->presence()->beat((int)$mm[1], (string)($b['tab'] ?? ''), (string)($b['device'] ?? ''), !empty($b['editing']), !empty($b['gone'])),
             (bool)preg_match('#^/api/files/(\d+)/text$#', $path, $mm) => $this->fileText((int)$mm[1]),
             (bool)preg_match('#^/api/files/(\d+)/preview$#', $path, $mm) => $this->filePreview((int)$mm[1]),
             (bool)preg_match('#^/api/files/(\d+)/(move|rename|delete|reindex|copy)$#', $path, $mm) && $m === 'POST' => $this->fileAction((int)$mm[1], $mm[2], $b),
@@ -613,7 +618,7 @@ final class Web
             // 1.98.0: the assistant's change to the open document, given back whole (DocEdit); nothing is written
             (bool)preg_match('#^/api/files/(\d+)/propose$#', $path, $mm) && $m === 'POST' => $this->app->docEdit()->propose((int)$mm[1], (string)($b['instruction'] ?? ''), (string)($b['content'] ?? ''), (int)($b['space'] ?? 0)),
             $path === '/api/files/office-new' && $m === 'POST' => ['file' => $this->fileInfo($this->app->collabora()->create((string)($b['folder'] ?? ''), (string)($b['name'] ?? ''), (string)($b['kind'] ?? '')))], // 1.97.0
-            (bool)preg_match('#^/api/files/(\d+)/office$#', $path, $mm) && $m === 'POST' => $this->app->collabora()->open((int)$mm[1], $this->wopiBase(), I18n::lang($this->app)),
+            (bool)preg_match('#^/api/files/(\d+)/office$#', $path, $mm) && $m === 'POST' => $this->app->collabora()->open((int)$mm[1], $this->wopiBase(), I18n::lang($this->app), (string)($b['device'] ?? '')),
             (bool)preg_match('#^/api/files/(\d+)/annotations$#', $path, $mm) => $m === 'POST' ? $this->app->annotations()->add((int)$mm[1], $b) : $this->app->annotations()->list((int)$mm[1]),
             (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->update((int)$mm[1], (int)$mm[2], $b),
             (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)/delete$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->delete((int)$mm[1], (int)$mm[2]),
@@ -1442,7 +1447,8 @@ final class Web
         return ['file' => $this->fileInfo($f), 'text' => mb_substr($text, 0, $cut), 'truncated' => mb_strlen($text) > $cut,
             'pages' => in_array($f['kind'], ['pdf', 'office'], true) ? ($this->app->files()->pdfPageCount($id) ?: null) : null,
             'pii' => $this->app->pii()->fileMarks($f), // pseudonymisation: the values masked in it, for the highlights
-            'office' => $f['kind'] === 'office' && $this->app->collabora()->handles($f) !== '']; // 1.96.0: Collabora opens it
+            'office' => $f['kind'] === 'office' && $this->app->collabora()->handles($f) !== '', // 1.96.0: Collabora opens it
+            'rev' => $source ? Library::rev($f) : '']; // 1.99.0: what is edited, for the save to tell whether it changed meanwhile
     }
 
     /** Pseudonymisation: the masked values (Privacy page), their policy, values masked by hand, the switch. */

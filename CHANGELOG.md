@@ -3,6 +3,26 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.99.0 (2026-12-12)
+
+The file explorer, eighth and last delivery: the same file open in several windows and devices.
+
+- **Who else has the file open.** Under the file's name, the reader says where else it is open (« Also open on Firefox
+  on Linux ») and whether it is being changed there. Each window says so every 20 seconds and when it closes the file
+  (`POST /api/files/<id>/presence`, `src/Presence.php`); a window not heard from for a minute is gone.
+- **Changed elsewhere.** The reader also says when the file changed since it was opened: saved from another window,
+  changed by the assistant, in Collabora or through a share. Without unsaved changes, **Reload** shows the new version.
+- **No save over another one.** A note, a text or a table is saved with the version it was opened at; when the file is
+  no longer that version, the server refuses the save (409) and the browser merges both versions, line by line, from
+  the text the edit started from (`docdiff.js`, `merge3`). Changes in different places are all kept and put in the
+  editor, to check and save; where both changed the same lines, the person chooses which version wins there.
+- **Collabora:** each window opens the document under its device's name (« You (Firefox on Linux) ») with an id of its
+  own, so windows editing the same document together are told apart.
+- FAQ (Library, « The same file in several windows or devices », and the Collabora section), in English and French.
+- Tests: `tests/more/coedit.php` (versions and the refused save, presence, a window gone or silent, names cleaned),
+  `tests/more/collabora.php` (the device's name) and `tests/browser/coedit199.mjs` (two windows: presence, Reload, a
+  merge without a question, a choice where both changed the same line, Markdown in the visual editor).
+
 ## 1.98.0 (2026-12-12)
 
 The file explorer, seventh delivery: the assistant changes the open document, change by change.

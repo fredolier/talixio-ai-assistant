@@ -81,6 +81,19 @@ the proposal is not applied: ask again. A change is not kept in the conversation
 question to the assistant: the model of the space, the budget, the masking of personal data, and the level of the
 file's folder (a file of a Secret space's folder opened from General only goes to a model Secret allows).
 
+## The same file in several windows or devices
+You can open a file in several windows or on several devices (your computer and your phone, two tabs) at the same time.
+Under the file's name, the reader then says where else it is open (« Also open on Firefox on Linux »), and whether you
+are changing it there (« editing »). It also says when the file was **changed elsewhere** since you opened it: saved
+from another window, changed by the assistant, in the document editor or through a share. If you have not changed it
+yourself, **Reload** shows the new version.
+
+If you have unsaved changes, nothing is lost: when you press **Save**, your version and the other one are **merged**.
+Changes made in different places are all kept and put in the editor, for you to check before saving again. Where both
+changed the same lines, you choose which version wins there (**Keep my version there** or **Keep the other version
+there**); everything else from both is kept. **Cancel** leaves your text as it was, unsaved. This works for notes,
+texts and tables; Word, Excel and PowerPoint files are shared live in the document editor (below).
+
 ## PDF files: reading, annotating, commenting
 A PDF opens in a reader inside its tab (or in full screen). The bar above the pages has:
 - the **thumbnails** button (the pages on the left; click one to go there), the page number (type one to jump) and
@@ -132,6 +145,9 @@ one, see *Administration / Editing documents with Collabora*. One at
 another address is an **outside request**: the level decides (a confidential or secret space refuses it, and so does a file of
 such a space's folder opened from another space; the Europe lock applies), and it is written in the journal of outside requests. The editor receives a key valid for
 this one file for four hours, never your password.
+
+Opened in several windows or devices at once, the document is edited together, live: each window appears in the
+editor under your name and its device (« You (Firefox on Linux) »).
 
 ## Adding documents
 - **＋ New → Upload** or drag and drop on the Library page, into the open folder.

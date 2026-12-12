@@ -1,0 +1,100 @@
+// 1.99.0 (docs/design/explorateur.md, task 4.2): one person, two windows on the same file. Each sees the other (its
+// device, whether it edits), and a change saved from the other; a save made meanwhile merges both versions, and where
+// both changed the same lines the person chooses which wins.
+import { idle, track } from './flows.mjs';
+
+const FOLDER = '/Coedit 199';
+const HASH = '#library/' + encodeURIComponent('Coedit 199');
+const TEXT = 'One.\nTwo.\nThree.\n';
+
+const content = page => page.evaluate(() => viewerContent?.());
+const open = async (page, id) => {
+  await page.evaluate(id => openFile(id), id);
+  await page.waitForSelector('#viewer:not([hidden]) #viewer-editor', { state: 'attached', timeout: 10000 }); await idle(page);
+  await page.evaluate(() => document.querySelector('#viewer-body [data-tab=edit]')?.click()); // a text file opens on its preview
+};
+const beat = async page => { await page.evaluate(() => presenceBeat()); await idle(page); };
+const presence = page => page.evaluate(() => { const e = document.querySelector('#viewer-presence'); return e.hidden ? '' : e.textContent; });
+const edit = (page, text) => page.fill('#viewer-editor', text);
+const save = async page => { await page.click('#viewer-save'); await idle(page); };
+const onDisk = (page, id) => page.evaluate(async id => (await (await fetch(`api/files/${id}/text`, { headers: { 'X-Talixio': '1' } })).json()).text, id);
+
+export default async ({ page, base, check }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto(`${base}/${HASH}`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
+  const id = await page.evaluate(async ([folder, body]) => {
+    const fd = new FormData(); fd.append('file', new File([body], 'Shared.txt')); fd.append('folder', folder);
+    const r = await (await fetch('api/files', { method: 'POST', headers: { 'X-Talixio': '1' }, body: fd })).json();
+    return r.file?.id ?? r.files?.[0]?.id;
+  }, [FOLDER, TEXT]);
+  check('coedit: a text file uploaded', !!id);
+  const ctx = await page.context().browser().newContext({ storageState: await page.context().storageState() }); // the second window: the same person, signed in
+  await ctx.addInitScript(track);
+  const b = await ctx.newPage();
+  await b.setViewportSize({ width: 1400, height: 900 });
+  await b.goto(`${base}/${HASH}`); await b.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(b);
+
+  await open(page, id);
+  check('coedit: alone on the file, no presence line', (await presence(page)) === '');
+  await open(b, id);
+  await beat(page);
+  check('coedit: window A sees window B, named by its browser and system', /(Ouvert aussi sur|Also open on) Chrome (sur|on) Linux/.test(await presence(page)), await presence(page));
+  await edit(b, 'One, by B.\nTwo.\nThree.\n'); await idle(b);
+  await beat(page);
+  check('coedit: … and that B is editing', /(en cours de modification|editing)/.test(await presence(page)), await presence(page));
+
+  // B saves; A, unchanged, is told and reloads
+  await save(b);
+  check('coedit: B saves', /Enregistr|Saved/.test(await b.textContent('#viewer-state')));
+  await beat(page);
+  check('coedit: A is told the file changed elsewhere, with a Reload button', /(Modifié ailleurs|Changed elsewhere)/.test(await presence(page)) && await page.isVisible('#viewer-presence [data-pres-reload]'), await presence(page));
+  await page.click('#viewer-presence [data-pres-reload]'); await page.waitForFunction(() => viewerContent?.() === 'One, by B.\nTwo.\nThree.\n', null, { timeout: 10000 }); await idle(page);
+  check('coedit: Reload gives B\'s version, and the notice goes', (await content(page)) === 'One, by B.\nTwo.\nThree.\n' && !/(Modifié ailleurs|Changed elsewhere)/.test(await presence(page)));
+
+  // both change different lines: A's save merges, nothing to choose
+  await edit(page, 'One, by B.\nTwo.\nThree, by A.\n'); await idle(page);
+  await edit(b, 'One, by B again.\nTwo.\nThree.\n'); await save(b);
+  await beat(page);
+  check('coedit: A, with unsaved changes, is told saving will merge (no Reload)', /(fusionnera|merge)/.test(await presence(page)) && !(await page.isVisible('#viewer-presence [data-pres-reload]')), await presence(page));
+  await save(page);
+  check('coedit: A\'s save, refused by the server, merges both versions in the editor', (await content(page)) === 'One, by B again.\nTwo.\nThree, by A.\n', JSON.stringify(await content(page)));
+  check('coedit: … unsaved, A is asked to check it, nothing was asked', /(Fusionné|Merged)/.test(await page.textContent('#viewer-state')) && !(await page.isVisible('#merge-dialog'))
+    && (await onDisk(page, id)) === 'One, by B again.\nTwo.\nThree.\n');
+  await save(page);
+  check('coedit: A saves the merge: it goes through', (await onDisk(page, id)) === 'One, by B again.\nTwo.\nThree, by A.\n' && /Enregistr|Saved/.test(await page.textContent('#viewer-state')));
+
+  // both change the same line: B chooses
+  await open(b, id); // B reloads (unchanged), then edits
+  await edit(page, 'One, by B again.\nTwo, by A.\nThree, by A.\n'); await idle(page); await save(page);
+  await edit(b, 'One, by B again.\nTwo, by B.\nThree, by A.\nFour, by B.\n'); await idle(b);
+  await b.click('#viewer-save'); await b.waitForSelector('#merge-dialog[open]', { timeout: 10000 });
+  check('coedit: changes to the same lines: B is asked which version wins there, the place counted', /\b1\b/.test(await b.textContent('#merge-text')) && await b.isVisible('#merge-dialog button[value=theirs]'), await b.textContent('#merge-text'));
+  await b.click('#merge-dialog button[value=""]'); await idle(b);
+  check('coedit: Cancel leaves B\'s text as it was, unsaved', (await content(b)) === 'One, by B again.\nTwo, by B.\nThree, by A.\nFour, by B.\n' && (await onDisk(b, id)).includes('Two, by A.'));
+  await b.click('#viewer-save'); await b.waitForSelector('#merge-dialog[open]', { timeout: 10000 });
+  await b.click('#merge-dialog button[value=theirs]'); await idle(b);
+  check('coedit: « the other version » wins on that line; B\'s other change is kept', (await content(b)) === 'One, by B again.\nTwo, by A.\nThree, by A.\nFour, by B.\n', JSON.stringify(await content(b)));
+  await save(b);
+  check('coedit: B saves the merge', (await onDisk(b, id)) === 'One, by B again.\nTwo, by A.\nThree, by A.\nFour, by B.\n');
+
+  // a Markdown note in the visual editor: different paragraphs changed, merged
+  const md = await page.evaluate(async folder => (await (await fetch('api/library/note', { method: 'POST', headers: { 'X-Talixio': '1', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ folder, name: 'Shared.md', content: '# Notes\n\nFirst.\n\nSecond.\n' }) })).json()).file.id, FOLDER);
+  const openMd = async p => { await p.evaluate(id => openFile(id), md); await p.waitForSelector('#viewer:not([hidden]) #viewer-rte .ProseMirror', { state: 'attached', timeout: 15000 }); await idle(p); };
+  await openMd(page); await openMd(b);
+  const mdA = await content(page);
+  await page.evaluate(t => viewerReplace(t), mdA.replace('Second.', 'Second, by A.')); await idle(page);
+  await b.evaluate(t => viewerReplace(t), mdA.replace('First.', 'First, by B.')); await idle(b); await save(b);
+  await save(page);
+  const merged = await content(page);
+  check('coedit: Markdown in the visual editor: both paragraphs merged, nothing asked', merged.includes('First, by B.') && merged.includes('Second, by A.') && !(await page.isVisible('#merge-dialog')), JSON.stringify(merged));
+  await save(page);
+  check('coedit: … and saved', (await onDisk(page, md)).includes('First, by B.') && (await onDisk(page, md)).includes('Second, by A.'));
+
+  // B closes the file: A sees it at once
+  await b.evaluate(() => closeViewer()); await idle(b);
+  await page.waitForTimeout(300); await beat(page);
+  check('coedit: a window that closes the file is gone from the others', !/(Ouvert aussi|Also open)/.test(await presence(page)), await presence(page));
+  await ctx.close();
+  await page.evaluate(() => closeViewer());
+};
