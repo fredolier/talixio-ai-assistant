@@ -877,6 +877,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - may the curator approve low-risk assets alone?
   - an explicit "new version of…" link, or the automatic supersede?
 - The monitoring routine waiting for a connector (audit 9.1).
+- Signing in without the password (`docs/design/connexion.md`): QR pairing, passkeys, a portal for several assistants, and in which order.
 - Collabora's WOPI address when `TALIXIO_PUBLIC_URL` is empty: today it is taken from the request's Host header (the
   stack's `aliasgroup1` limits it to the domain). Refuse to open a document until the public address is set, except in
   the fleet where the domain is known? That would change single-server and local setups (review of PR 72).
@@ -914,6 +915,11 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.99.2): the session cookie is Lax, so the app installed on a phone keeps the sign-in when opened from the
+  home screen; cross-site and neighbouring-subdomain API requests are refused by `Sec-Fetch-Site`; the sign-in says when
+  a window does not keep it. Not tried on a real phone. Proposed next (`docs/design/connexion.md`, decision pending):
+  (A) pairing a phone by QR code with a list of devices, each revocable; (B) passkeys; (C) a portal at the domain's
+  root for several assistants (one installed app in path mode, `Links` tickets between them).
 - Done (1.99.1): review of the explorer (functional, interface, code): Collabora read-only tokens and erased files,
   erasing a file cleans favourites, recents and presence, note saves checked under a lock, PDF annotations saved with
   the version they were read at, FAQ copies in /Documents, merge and reader fixes. Set aside: the Collabora lock is

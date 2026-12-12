@@ -3,6 +3,24 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.99.2 (2026-12-12)
+
+Signing in from the app installed on a phone.
+
+- **The sign-in is kept when the app is opened from the home screen.** The session cookie was `SameSite=Strict`: a
+  launch from the home screen or from another app is a navigation some browsers do not count as coming from the site
+  itself (Firefox for Android does this), so the cookie was not sent. The app then showed the sign-in at every launch,
+  and after « Sign in » the next request could come back signed out: the sign-in showed again, as if nothing happened.
+  The cookie is now `Lax`. What Strict also stopped, a request to the API sent from another site or from an assistant
+  on a neighbouring subdomain, is refused by the browser's `Sec-Fetch-Site` header (403).
+- **When the window still does not keep the sign-in**, the sign-in page now says so (the password is right; open the
+  address in the browser, sign in, install the app again), and the button stays disabled while it signs in.
+- Not tried on a real phone: the cause is inferred from the code and from reports on Firefox for Android, not seen on
+  the person's phone.
+- FAQ (Troubleshooting), in English and French.
+- Tests: `tests/more/signin_app.php` (the cookie's attribute; a cross-site or same-site API request refused, cookie or
+  not; the app's own requests and a typed address let through), `tests/browser/signin1992.mjs`.
+
 ## 1.99.1 (2026-12-12)
 
 Fixes from the functional, interface and code review of the file explorer.

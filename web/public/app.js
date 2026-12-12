@@ -9353,14 +9353,21 @@ async function startApp() {
 
 $('#login-form').onsubmit = async e => {
   e.preventDefault(); $('#login-error').textContent = '';
+  const btn = $('#login-form button[type=submit]'); btn.disabled = true; // 1.99.2: a tap is seen at once, and not sent twice
+  let signedIn = false;
   try {
     await post('api/login', { password: $('#password').value, code: $('#login-code').value });
+    signedIn = true;
     $('#password').value = $('#login-code').value = ''; $('#code-row').hidden = true;
     await start(); if (!previewId) handleLaunch();
   } catch (err) {
-    $('#login-error').textContent = err.message;
+    // 1.99.2: the password was right but the next request came back signed out: this window does not keep the session
+    // cookie (seen in apps installed on a phone). Said, rather than the sign-in shown again as if nothing happened.
+    $('#login-error').textContent = signedIn && err.status === 401
+      ? t('The password is right, but this window does not keep the sign-in. Open the address in the browser, sign in there, then install the app again from its menu.')
+      : err.message;
     if (err.data?.need_code) { $('#code-row').hidden = false; $('#login-code').value = ''; $('#login-code').focus(); }
-  }
+  } finally { btn.disabled = false; }
 };
 // S3 (Q25): a sign-out the server did not do is said; the sign-in screen would have hidden a session still open there
 $('#logout').onclick = async () => {

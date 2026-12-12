@@ -60,6 +60,10 @@ final class Web
         if (isset($_COOKIE[self::cookie('talixio')]) || $path === '/api/login') $this->startSession();
         try {
             if ($method === 'POST' && ($_SERVER['HTTP_X_TALIXIO'] ?? '') !== '1') $this->fail(403, 'missing request header');
+            // 1.99.2: the session cookie is Lax (the app opened from a phone's home screen carries it): what Strict refused,
+            // an API request sent from another site or a neighbouring subdomain, is refused here by what the browser says
+            $site = strtolower((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
+            if ($site !== '' && $site !== 'same-origin' && $site !== 'none') $this->fail(403, 'This address answers the app only, not another site.');
             $package = $path === '/api/spaces/import' && $method === 'POST'; // a .zip, read as a stream below
             $piece = $method === 'POST' && preg_match('#^/api/recordings/([a-f0-9]{16})/chunk$#', $path, $rm); // audio, not JSON
             $form = str_starts_with(strtolower((string)($_SERVER['CONTENT_TYPE'] ?? '')), 'multipart/form-data'); // parsed by PHP into $_POST and $_FILES
@@ -1893,7 +1897,7 @@ final class Web
         session_save_path($dir);
         $base = Config::basePath();
         session_name(self::cookie('talixio')); // instances under one address keep separate sessions
-        session_set_cookie_params(['lifetime' => 60 * 60 * 24 * 30, 'httponly' => true, 'samesite' => 'Strict', 'path' => $base . '/',
+        session_set_cookie_params(['lifetime' => 60 * 60 * 24 * 30, 'httponly' => true, 'samesite' => 'Lax', 'path' => $base . '/', // 1.99.2: Lax, see the Sec-Fetch-Site check in handle()
             'secure' => Auth::secureCookies($this->app->cfg->publicUrl)]);
         ini_set('session.gc_maxlifetime', (string)(60 * 60 * 24 * 30));
         ini_set('session.use_strict_mode', '1'); // 1.68.3: an id this server did not make is replaced, never adopted
