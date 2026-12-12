@@ -57,7 +57,7 @@ final class Web
         if (str_starts_with($path, '/api/federation/') && in_array($path, ['/api/federation/pair', '/api/federation/push', '/api/federation/pull', '/api/federation/bye', '/api/federation/ask', '/api/federation/queries'], true)) { $this->federationPublic($path, $method); return; } // another person's assistant: its own secret, no session here
         ob_start(); // anything printed by accident is dropped, not mixed into the JSON
         // 1.68.3: a session only with its cookie, or to sign in: an anonymous request leaves no session file
-        if (isset($_COOKIE[self::cookie('talixio')]) || $path === '/api/login') $this->startSession();
+        if (isset($_COOKIE[self::cookie('talixio')]) || $path === '/api/login' || $path === '/api/pair') $this->startSession();
         try {
             if ($method === 'POST' && ($_SERVER['HTTP_X_TALIXIO'] ?? '') !== '1') $this->fail(403, 'missing request header');
             // 1.99.2: the session cookie is Lax (the app opened from a phone's home screen carries it): what Strict refused,
@@ -69,10 +69,15 @@ final class Web
             $form = str_starts_with(strtolower((string)($_SERVER['CONTENT_TYPE'] ?? '')), 'multipart/form-data'); // parsed by PHP into $_POST and $_FILES
             $body = $package || $piece || $form ? [] : $this->jsonBody();
             if ($path === '/api/login' && $method === 'POST') { $this->login((string)($body['password'] ?? ''), (string)($body['code'] ?? '')); return; }
+            if ($path === '/api/pair' && $method === 'POST') { $this->pairEnter((string)($body['token'] ?? '')); return; } // 1.102.0: a phone with the code another device shows
             if (empty($_SESSION['ok']) || ($_SESSION['gen'] ?? '') !== $this->auth()->generation()) {
                 if (session_status() === PHP_SESSION_ACTIVE && !$_SESSION) session_destroy(); // an unknown or empty one: no file left
                 $this->fail(401, 'Please sign in.');
             }
+            // 1.102.0: each session is a device of the list; one signed out from there is refused. A session from before has
+            // none: it becomes one now.
+            if (($_SESSION['dev'] ?? '') === '') $_SESSION['dev'] = $this->devices()->add((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'earlier', '', Auth::clientIp());
+            elseif (!$this->devices()->seen((string)$_SESSION['dev'], Auth::clientIp())) { $_SESSION = []; session_destroy(); $this->fail(401, 'Please sign in.'); }
             session_write_close(); // don't hold the session lock during long model calls
             if ($method === 'GET') Shares::remember($this->app); // the address for links sent outside: only as seen by the signed-in user, never by a stranger's Host header
             if ($path === '/api/chat' && $method === 'POST' && !empty($body['stream'])) { $this->chatStream($body); return; }
@@ -135,7 +140,7 @@ final class Web
     {
         $area = explode('/', $path)[2] ?? '';
         return match ($area) {
-            'logout', 'status', 'assistants', 'claude-login', 'transfer', 'settings', 'sovereign', 'security', 'update', 'doctor', 'activity', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
+            'logout', 'devices', 'status', 'assistants', 'claude-login', 'transfer', 'settings', 'sovereign', 'security', 'update', 'doctor', 'activity', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
             'messages', 'chat', 'spaces', 'feedback', 'capture', 'search', 'approvals', 'conductor', 'pilot', 'federation' => $this->routeChat($m, $path, $b),
             'tasks', 'heartbeats', 'heartbeat', 'jobs', 'directives', 'mail', 'contacts' => $this->routeWork($m, $path, $b),
             'google', 'microsoft', 'spotify', 'oauth', 'legifrance', 'connectors', 'site-apis', 'mcp', 'store', 'shell', 'meaning', 'dav' => $this->routeConnectors($m, $path, $b),
@@ -153,6 +158,11 @@ final class Web
     {
         return match (true) {
             $path === '/api/logout' && $m === 'POST' => $this->logout(),
+            $path === '/api/devices' && $m === 'GET' => ['current' => self::device(), 'devices' => $this->devices()->list()],
+            $path === '/api/devices/pair' && $m === 'POST' => $this->devices()->pair(self::device(), $this->auth()->generation()),
+            (bool)preg_match('#^/api/devices/pair/([0-9a-f]{16})$#', $path, $mm) && $m === 'GET' => $this->devices()->pairState($mm[1], self::device()) ?? $this->fail(404, 'Not found.'),
+            $path === '/api/devices/revoke-others' && $m === 'POST' => ['ok' => true, 'count' => $this->devices()->revokeOthers(self::device())],
+            (bool)preg_match('#^/api/devices/([^/]{1,64})/revoke$#', $path, $mm) && $m === 'POST' => $this->revokeDevice($mm[1]),
             $path === '/api/status' => $this->status(),
             $path === '/api/assistants' && $m === 'GET' => ['current' => $this->app->links()->current(), 'assistants' => $this->app->links()->list()],
             $path === '/api/assistants/go' && $m === 'POST' => ['url' => $this->app->links()->ticket((string)($b['to'] ?? ''))],
@@ -1949,9 +1959,7 @@ final class Web
         }
         $auth->clear("login:$ip");
         $auth->rememberGood($ip);
-        session_regenerate_id(true);
-        $_SESSION['ok'] = true;
-        $_SESSION['gen'] = $auth->generation();
+        $this->signIn($this->devices()->add((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'password', '', $ip));
         // 1.100.0: one sign-in for all of the person's linked assistants: a ticket for each, which the browser presents in
         // the background (/sso?bg=1). Only the password gives them: a session opened by a ticket hands out none.
         $open = [];
@@ -1961,15 +1969,49 @@ final class Web
         $this->json(['ok' => true] + ($open ? ['open' => $open] : []));
     }
 
+    /** A new session for this device: a fresh id, the password generation it was opened under, and its device. */
+    private function signIn(string $dev): void
+    {
+        session_regenerate_id(true);
+        $_SESSION['ok'] = true;
+        $_SESSION['gen'] = $this->auth()->generation();
+        $_SESSION['dev'] = $dev;
+    }
+
+    private function devices(): Devices { return $this->devices ??= new Devices($this->app->store); }
+    private ?Devices $devices = null;
+    /** This request's device (the session is read, and closed, by then). */
+    private static function device(): string { return (string)($_SESSION['dev'] ?? ''); }
+
+    /** 1.102.0: a phone presents the pairing code another device shows. No password nor authenticator code: it inherits the
+     *  trust of the device that showed the code. Wrong codes count like wrong passwords. */
+    private function pairEnter(string $token): void
+    {
+        $auth = $this->auth(); $ip = Auth::clientIp();
+        if (($wait = $auth->lockedFor($ip, false)) > 0) { header('Retry-After: ' . $wait); $this->fail(429, 'Too many failed attempts. Try again in ' . self::minutes($wait) . '.'); }
+        $dev = $this->devices()->claim(trim($token), $auth->generation(), (string)($_SERVER['HTTP_USER_AGENT'] ?? ''), $ip);
+        if ($dev === null) {
+            $auth->failed($ip);
+            if (session_status() === PHP_SESSION_ACTIVE && !$_SESSION) session_destroy();
+            $this->fail(401, 'This code has expired or was already used. Show a new one on your other device.');
+        }
+        $this->signIn($dev);
+        $this->json(['ok' => true]);
+    }
+
+    private function revokeDevice(string $id): array
+    {
+        if (!$this->devices()->revoke($id)) $this->fail(404, 'This device is no longer signed in.');
+        return ['ok' => true, 'self' => $id === self::device()];
+    }
+
     /** A ticket from the person's other assistant opens a session here (Links); without a valid one, the sign-in page. */
     private function ssoEnter(string $ticket): void
     {
         header('Cache-Control: no-store'); header('Referrer-Policy: no-referrer');
         $this->startSession();
         if (($from = $this->app->links()->verify($ticket)) !== null) {
-            session_regenerate_id(true);
-            $_SESSION['ok'] = true;
-            $_SESSION['gen'] = $this->auth()->generation();
+            $this->signIn($this->devices()->add((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'link', $from, Auth::clientIp()));
             $_SESSION['sso_from'] = $from;
         }
         session_write_close();
@@ -2265,11 +2307,13 @@ final class Web
         $_SESSION['ok'] = true;
         $_SESSION['gen'] = $this->auth()->generation();
         session_write_close();
+        $this->devices()->revokeOthers(self::device()); // 1.102.0: the others are signed out: off the list too
     }
 
     private function logout(): array
     {
         session_start();
+        if (($dev = self::device()) !== '') $this->devices()->revoke($dev); // 1.102.0: off the list of devices
         $_SESSION = [];
         session_destroy();
         return ['ok' => true];

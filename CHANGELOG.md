@@ -3,6 +3,23 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.102.0 (2026-12-12)
+
+Step A of the sign-in proposal (`docs/design/connexion.md`): a phone paired by QR code, and the list of devices.
+
+- **Devices** (Settings → Security, also under Privacy → Sign-in and permissions): each sign-in is a device, named after
+  its browser and system, with how it came in (the password, a pairing, a linked assistant's ticket) and its last
+  activity. *Sign out* on a line signs that device out: it is refused at its next request. *Sign out the other devices*
+  does it for all but this one. Signing out takes the device off the list; changing the password leaves only this one.
+  Sessions from before are kept, and listed from their next request.
+- **Connect a phone**: a signed-in device shows a QR code holding a one-time code, valid 2 minutes, kept on the server
+  as its hash. The phone opens it and taps *Connect this device*: signed in without the password or the authenticator
+  code (it inherits the trust of the device that showed the code), then offered to install the app. The code travels
+  after a `#` (no server log, no Referer) and is taken off the address at once. The computer sees which phone came in.
+  A code is refused once used, once expired, after a password change, or when the device that showed it was signed
+  out. Wrong codes count like wrong passwords (the address is locked after 5).
+- Tests: `tests/more/devices.php` (25 checks) and the browser suite `devices1102` (8 checks).
+
 ## 1.101.0 (2026-12-12)
 
 The new logo: the bubble (piste A of the icon study, chosen by Frédéric).

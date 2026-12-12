@@ -95,7 +95,11 @@ Frédéric : « 1 seule connexion pour tous les espaces », et les trois proposi
    tous ceux qui lui sont liés (un ticket `Links` chacun, présenté par `/sso?bg=1`). Déconnecté de l'un, sa page de
    connexion propose d'entrer par un autre encore connecté (`?go=`). La racine du serveur liste les assistants que cet
    appareil a ouverts. Une seule app installée, en mode chemin, existait déjà (portée `/` quand des assistants sont liés).
-2. **A, l'appairage par QR code et la liste des appareils** : prochaine livraison.
+2. **A, l'appairage par QR code et la liste des appareils (livrée en 1.102.0).** Réglages → Sécurité → *Appareils* →
+   *Connecter un téléphone* : un QR code à usage unique (2 minutes, gardé haché sur le serveur, passé après un `#`).
+   Le téléphone touche *Connecter cet appareil* (un bouton plutôt qu'une entrée directe : un aperçu de lien qui ouvrirait
+   l'adresse ne consomme pas le code). Chaque connexion est un appareil de la liste, révocable seul ou « tous les
+   autres ». Les sessions d'avant la 1.102.0 restent valides et entrent dans la liste à leur requête suivante.
 3. **B, les clés d'accès** : ensuite.
 
 Reste à faire pour C : se déconnecter de tous à la fois ; le portail en mode sous-domaine (autre origine : il faudrait

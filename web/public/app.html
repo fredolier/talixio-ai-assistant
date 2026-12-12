@@ -24,6 +24,11 @@
     <div class="mark" aria-hidden="true"></div>
     <h1>Talixio</h1>
     <p class="muted">Your assistant, on your server.</p>
+    <div id="login-pair" class="login-pair" hidden>
+      <p>Your other device invited this one. Connect it? No password needed.</p>
+      <button id="pair-go" class="btn btn-primary" type="button">Connect this device</button>
+      <button id="pair-no" class="btn btn-quiet" type="button">Sign in with the password instead</button>
+    </div>
     <label for="password">Password</label>
     <input id="password" type="password" autocomplete="current-password" required autofocus>
     <div id="code-row" hidden>
@@ -778,6 +783,18 @@
               <div class="row"><button class="btn btn-primary" type="submit">Change password</button><span id="pw-state" class="muted small"></span></div>
             </form>
           </div>
+            <div class="card set-card" id="devices-card">
+              <div class="row between"><h4>Devices</h4><button id="pair-start" class="btn" type="button">Connect a phone</button></div>
+              <p class="muted small">Where you are signed in. Sign out a device you lost or no longer use: it is asked for the password again.</p>
+              <div id="pair-box" class="pair-box" hidden>
+                <p id="pair-howto" class="small">Scan this code with the phone's camera, then tap <b>Connect this device</b> on the phone. It works once, for 2 minutes. No password to type.</p>
+                <div id="pair-qr" class="qr"></div>
+                <p id="pair-state" class="small" role="status"></p>
+                <div class="row"><button id="pair-cancel" class="btn btn-quiet" type="button">Close</button></div>
+              </div>
+              <ul id="device-list" class="device-list"></ul>
+              <div class="row"><button id="devices-others" class="btn btn-quiet danger" type="button" hidden>Sign out the other devices</button></div>
+            </div>
             <div class="card set-card" id="totp-card">
             <h4>Two-step sign-in <span id="totp-badge" class="muted small"></span></h4>
             <div class="fields">
