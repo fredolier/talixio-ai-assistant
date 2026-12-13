@@ -231,6 +231,15 @@ check('stack: compose has the collabora service in the collabora profile, no por
 preg_match('/\n  collabora:.*?\n\n/s', $compose, $cb);
 check('stack: Collabora may start its jail helper (no no-new-privileges, CHOWN/FOWNER/SYS_CHROOT not dropped)', isset($cb[0])
     && !str_contains($cb[0], 'no-new-privileges') && !preg_match('/cap_drop:.*\b(ALL|CHOWN|FOWNER|SYS_CHROOT)\b/', $cb[0]));
+// 1.102.4: Collabora reaches the assistants' address (WOPI) on Caddy directly, by the domain name on the network they
+// share, not through the host: a host firewall dropping containers → host:443 left every opening on "WOPI host not
+// authorised" (seen on a real stack: CheckFileInfo timed out). Behind another proxy, the name stays the public one.
+$stack = (string)file_get_contents(dirname(__DIR__, 2) . '/deploy/docker/install-stack.sh');
+preg_match('/\n  caddy:.*?\n\n/s', $compose, $kb);
+check('stack: Collabora finds the domain on Caddy on their shared network, not through the host', isset($cb[0], $kb[0])
+    && !str_contains($cb[0], 'extra_hosts') && !str_contains($cb[0], 'host-gateway')
+    && preg_match('/ollama:\s*\{\s*aliases:\s*\["\$\{CADDY_DOMAIN_ALIAS:-\$\{DOMAIN\}\}"\]/', $kb[0])
+    && preg_match('/BEHIND_PROXY=1.*CADDY_DOMAIN_ALIAS=/s', $stack));
 check('stack: install-stack.sh --with-collabora keeps both profiles when models are on too', str_contains($inst, '--with-collabora) WITH_COLLABORA=1') && str_contains($inst, 'COMPOSE_PROFILES=') && str_contains($inst, 'WITH_COLLABORA=1'));
 // 3.3: the stack's Collabora is reached at its address on this server: not an outside request, whatever the level
 putenv("TALIXIO_DATA_DIR=$w"); putenv('TALIXIO_COLLABORA_URL=https://office.example.com'); putenv("TALIXIO_COLLABORA_INTERNAL_URL=$coll");

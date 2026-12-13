@@ -86,7 +86,8 @@ tool uses a built-in method. Decision models (Jev, Kev…) are not part of the s
 `https://<domain>/collabora` for the browsers, and lets the instances reach only its discovery on
 `http://talixio-caddy:9980`. Each instance gets `TALIXIO_COLLABORA_URL` and `TALIXIO_COLLABORA_INTERNAL_URL`, so a
 Word, Excel or PowerPoint file opens on an Edit tab; each save is a new version of the file. Collabora fetches and saves
-files at the instances' own address (WOPI), reached through Caddy on this machine (`extra_hosts`); its `aliasgroup1`
+files at the instances' own address (WOPI): on their shared network the domain is an alias of Caddy (1.102.4: not
+through the host, whose firewall may drop it; behind `--behind-proxy` it stays the public name); its `aliasgroup1`
 allows `https://<domain>` and `https://*.<domain>`. Being on this server, it is not an outside request for the levels.
 
 ### Signal
