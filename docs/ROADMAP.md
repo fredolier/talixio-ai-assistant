@@ -920,8 +920,10 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
-- Done (1.102.4): Collabora reaches the assistants (WOPI) on Caddy by the domain name, not through the host. Left for
-  later: subdomain mode (`<name>.<domain>` still goes by the public name: Fleet could add each name as an alias).
+- Done (1.102.5): behind another proxy, Collabora reaches the assistants on Caddy in plain HTTP
+  (`TALIXIO_COLLABORA_WOPI_URL`). Left for later: subdomain mode, behind a proxy or not (`<name>.<domain>` has no
+  name on Caddy's network: Fleet could add each name as an alias of Caddy when it connects it).
+- Done (1.102.4): Collabora reaches the assistants (WOPI) on Caddy by the domain name, not through the host.
 - Done (1.102.3): the editor's address is given back on the public address when Collabora lists it in https.
 - Done (1.102.2): Collabora starts in the Docker stack (its jail helper was stopped by `no-new-privileges`).
 - Done (1.102.1): a Collabora that does not answer no longer slows every opening (4 s wait, failure kept 5 minutes),

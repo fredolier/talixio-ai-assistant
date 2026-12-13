@@ -19,7 +19,7 @@ services:
       - caddy-config:/config
     networks:                            # + each assistant's own network (joined by the agent)
       control: {}
-      ollama: { aliases: ["${CADDY_DOMAIN_ALIAS:-${DOMAIN}}"] }   # Collabora reaches the assistants (WOPI) here, not through the host's firewall (1.102.4)
+      ollama: { aliases: ["${DOMAIN}"] }   # Collabora reaches the assistants (WOPI) here, not through the host (1.102.4; behind a proxy, in HTTP: 1.102.5)
     depends_on: [agent]                  # the agent writes the Caddyfile first
     mem_limit: 256m
     cap_drop: [ALL]
@@ -58,7 +58,7 @@ services:
     profiles: ["collabora"]
     restart: unless-stopped
     environment:
-      aliasgroup1: https://${DOMAIN}:443,https://.*\.${DOMAIN}:443   # the assistants it may open files from (WOPI hosts)
+      aliasgroup1: https://${DOMAIN}:443,https://.*\.${DOMAIN}:443,http://${DOMAIN}:80,http://.*\.${DOMAIN}:80   # the assistants it may open files from (WOPI hosts; http: on Caddy behind a proxy)
       extra_params: --o:ssl.enable=false --o:ssl.termination=true --o:net.service_root=/collabora --o:admin_console.enable=false --o:welcome.enable=false
       dictionaries: fr_FR en_GB en_US de_DE es_ES it_IT
     networks: [ollama]                         # no port of its own: Caddy serves it under /collabora; the domain is Caddy here (its alias)

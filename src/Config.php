@@ -213,6 +213,7 @@ final class Config
     public bool $autoUpdate = false;
     public string $collaboraUrl = '';           // 1.96.0: Collabora Online as the browser opens it ('' = off)
     public string $collaboraInternalUrl = '';   // where this server reads its discovery, when that differs
+    public string $collaboraWopiUrl = '';       // 1.102.5: this assistant's address as Collabora reaches it, when not the public one
     public string $publicUrl = '';              // the app's address for links sent outside (shares); '' = as last opened
     public string $lang = 'auto';                // interface language: auto (the browser's) | en | fr
     public bool $geminiPaid = false;             // the Gemini key is on a paid plan (data not used for training): Privacy page
@@ -439,6 +440,7 @@ final class Config
         $c->publicUrl = rtrim($e('TALIXIO_PUBLIC_URL'), '/');
         $c->collaboraUrl = preg_match('#^https?://[^\s]+$#i', $e('TALIXIO_COLLABORA_URL')) ? rtrim($e('TALIXIO_COLLABORA_URL'), '/') : '';
         $c->collaboraInternalUrl = preg_match('#^https?://[^\s]+$#i', $e('TALIXIO_COLLABORA_INTERNAL_URL')) ? rtrim($e('TALIXIO_COLLABORA_INTERNAL_URL'), '/') : '';
+        $c->collaboraWopiUrl = preg_match('#^https?://[^\s]+$#i', $e('TALIXIO_COLLABORA_WOPI_URL')) ? rtrim($e('TALIXIO_COLLABORA_WOPI_URL'), '/') : '';
         $c->lang = in_array($l = strtolower($e('TALIXIO_LANG', 'auto')), ['auto', ...I18n::LANGS], true) ? $l : 'auto';
         $c->learnMinSteps = (int)$e('TALIXIO_LEARN_MIN_STEPS', '4');
         $c->backupDir = rtrim($e('TALIXIO_BACKUP_DIR'), '/');

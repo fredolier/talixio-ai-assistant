@@ -3,6 +3,19 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.102.5 (2026-12-13)
+
+Behind another proxy (`install-stack.sh --behind-proxy`), Collabora still said « WOPI host not authorised ».
+
+- 1.102.4 sent Collabora to the assistant's public address in that case, through the proxy in front. From the server
+  itself that address may not answer at all (seen: port 443 refused). The domain is now Caddy's name on the network
+  they share in every mode, and behind a proxy each assistant gives Collabora its address on Caddy's plain-HTTP site
+  (`TALIXIO_COLLABORA_WOPI_URL`, `http://<domain>/<name>`), which Collabora accepts (`aliasgroup1`). The browser
+  still opens everything on the public HTTPS address. `install-stack.sh` removes the `CADDY_DOMAIN_ALIAS` 1.102.4 wrote.
+- Left for later: subdomain mode behind a proxy (`<name>.<domain>` has no name on Caddy yet).
+- Tests: `tests/more/collabora.php` (the WOPI address taken from `TALIXIO_COLLABORA_WOPI_URL`, given behind a proxy in
+  path mode only, the stack's names).
+
 ## 1.102.4 (2026-12-13)
 
 With Collabora in the Docker stack, a document stayed on « Connecting… » then said « WOPI host not authorised ».
