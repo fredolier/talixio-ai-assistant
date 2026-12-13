@@ -43,6 +43,20 @@ You can give the address of a Collabora you trust on another server. It then rea
 you open it from), subject to the Europe lock, and written in the journal of outside requests. Its `aliasgroup1` must
 allow your assistant's address.
 
+## No Edit tab?
+When Collabora is set up but does not answer, a Word file opens read-only, and the reader says so with the address it
+asked and what went wrong. Talixio waits 4 seconds at most, then asks again after 5 minutes (or as soon as the address
+changes in Settings). On the Docker stack, check:
+```bash
+cd deploy/docker && sudo docker compose ps collabora      # running, not restarting
+sudo docker logs --tail 50 talixio-collabora              # an error at start, or killed for lack of memory
+sudo docker exec talixio-<name> curl -sS -m 5 -o /dev/null -w '%{http_code}\n' http://talixio-caddy:9980/collabora/hosting/discovery
+```
+The last line, from an assistant's container, must print `200`. If Collabora restarts in a loop, give it more memory
+(`OFFICE_MEM=3g` in `deploy/docker/.env`, then `install-stack.sh` again).
+If its log repeats `Waiting for a new child`, Collabora cannot start the helper that opens documents: before 1.102.2
+the stack forbade it. Update Talixio, then run `install-stack.sh` again.
+
 ## Good to know
 - The editor gets a key for one file, valid four hours, kept on the server only as a fingerprint; never your password.
   It can only read a file in a folder you cannot change (the tab is then called **Document**).

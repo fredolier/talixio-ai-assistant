@@ -3939,6 +3939,7 @@ async function loadSettings() {
   loadChannels().catch(e => toast(e.message));
   loadUpdate().catch(() => {});
   loadSecurity();
+  loadDevices();
   loadDav();
   loadEu(); loadAccCard(); loadPiiDict();
   loadModelCockpit().catch(e => { const b = $('#mb-models'); if (b) b.innerHTML = `<p class="bad small">${esc(e.message)}</p>`; });
@@ -5024,6 +5025,65 @@ $('#totp-disable').onsubmit = async e => {
   try { await post('api/security/totp/disable', { password: $('#totp-dis-pw').value, code: $('#totp-dis-code').value }); $('#totp-dis-pw').value = $('#totp-dis-code').value = ''; showTotp(false); toast('Two-step sign-in is off.'); }
   catch (err) { $('#totp-dis-state').textContent = err.message; }
 };
+
+// ---- devices (1.102.0): where you are signed in, each one signed out on its own; a phone paired by QR code ----
+function signedDeviceName(d) {
+  return d && d.browser && d.os ? t('{browser} on {os}', { browser: d.browser, os: d.os }) : d && (d.browser || d.os) ? (d.browser || d.os) : t('Unknown device');
+}
+function deviceVia(d, all) {
+  if (d.via === 'pair') { const by = all.find(x => x.id === d.by); return by ? t('paired from {name}', { name: signedDeviceName(by) }) : t('paired from another device'); }
+  if (d.via === 'link') { const a = (state.assistants || []).find(x => x.id === d.by); return t('opened from {name}', { name: a ? a.name || a.id : d.by }); }
+  if (d.via === 'earlier') return t('signed in before this list existed');
+  return t('signed in with the password');
+}
+async function loadDevices() {
+  let r; try { r = await api('api/devices'); } catch { return; }
+  const list = r.devices || [], box = $('#device-list');
+  box.innerHTML = list.map(d => `<li class="device${d.id === r.current ? ' current' : ''}">
+    ${icon(['Android', 'iPhone', 'iPad'].includes(d.os) ? 'smartphone' : 'monitor')}
+    <div class="device-main"><b class="no-i18n">${esc(signedDeviceName(d))}</b>${d.id === r.current ? ` <span class="muted small">· ${esc(t('this device'))}</span>` : ''}
+      <div class="muted small">${esc(deviceVia(d, list))} · ${esc(t('last active {when}', { when: pilotAgo(d.last) }))}</div></div>
+    ${d.id === r.current ? '' : `<button class="btn small btn-quiet danger" type="button" data-revoke="${esc(d.id)}">${esc(t('Sign out'))}</button>`}</li>`).join('');
+  box.querySelectorAll('[data-revoke]').forEach(b => b.onclick = async () => {
+    const d = list.find(x => x.id === b.dataset.revoke);
+    if (!confirm(t('Sign out {name}? It will ask for the password again.', { name: signedDeviceName(d) }))) return;
+    try { await post(`api/devices/${encodeURIComponent(b.dataset.revoke)}/revoke`); toast(t('Signed out.')); } catch (e) { toast(e.message); }
+    loadDevices();
+  });
+  $('#devices-others').hidden = list.length < 2;
+}
+$('#devices-others').onclick = async () => {
+  if (!confirm(t('Sign out every device but this one? They will ask for the password again.'))) return;
+  try { const r = await post('api/devices/revoke-others'); toast(t('{n} devices signed out.', { n: r.count })); } catch (e) { toast(e.message); }
+  loadDevices();
+};
+const pairing = { timer: 0 };
+function pairStop() { clearInterval(pairing.timer); pairing.timer = 0; }
+$('#pair-start').onclick = async () => {
+  pairStop();
+  let p; try { p = await post('api/devices/pair'); } catch (e) { toast(e.message); return; }
+  const url = new URL('./#pair=' + p.token, document.baseURI).href; // the hash never reaches a server log nor a Referer
+  try {
+    await loadScript('vendor/qrcode.js');
+    const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+    $('#pair-qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+  } catch { $('#pair-qr').textContent = url; }
+  $('#pair-qr').hidden = $('#pair-howto').hidden = false; $('#pair-box').hidden = false; $('#pair-start').textContent = t('Show a new code');
+  const state_ = $('#pair-state');
+  const tick = async () => {
+    const left = Math.max(0, p.expires - Math.floor(Date.now() / 1000));
+    let s; try { s = await api('api/devices/pair/' + p.id); } catch { return; }
+    if (s.state === 'done') {
+      pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = true;
+      state_.textContent = t('{name} is connected.', { name: signedDeviceName(s.device) }); loadDevices();
+    } else if (s.state === 'expired' || left === 0) {
+      pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = true; state_.textContent = t('The code expired. Show a new one.');
+    } else state_.textContent = t('Waiting for the phone… {n} s left', { n: left });
+  };
+  state_.textContent = ''; tick(); pairing.timer = setInterval(tick, 2000);
+};
+$('#pair-cancel').onclick = () => { pairStop(); $('#pair-box').hidden = true; $('#pair-qr').innerHTML = ''; $('#pair-start').textContent = t('Connect a phone'); };
+window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#settings')) $('#pair-cancel').click(); });
 
 // ---- network drive (WebDAV) ----
 async function loadDav() {
@@ -6313,6 +6373,8 @@ async function openFile(id, opts = {}) {
   const office = !!d.office; // 1.96.0: Collabora Online opens it (docs/design/explorateur.md, 3.4): its tab comes first
   const tabs = [office && ['office', ro ? 'Document' : 'Edit'], framed && ['view', 'View'], paged && ['pages', 'Pages'], editable && !csv && ['edit', 'Edit'], hasText && ['text', 'Text only']].filter(Boolean);
   let html = '';
+  // 1.102.1: Collabora is set up but does not answer: said, rather than an Edit tab that is simply missing
+  if (!office && d.office_problem) html += `<p class="office-down muted small" role="status">${icon('triangle-exclamation-point')}<span>${esc(t('The document editor (Collabora) does not answer, so this file opens read-only. Asked: {e}', { e: d.office_problem }))}</span></p>`;
   if (f.kind === 'image') html += `<a href="${fileUrl(f)}" target="_blank" rel="noopener" title="Open full size"><img src="${fileUrl(f)}" alt="${esc(f.name)}"></a>`;
   if (f.kind === 'audio') html += isVideo(f) ? `<video controls playsinline preload="metadata" src="${fileUrl(f)}"></video>` : `<audio controls preload="metadata" src="${fileUrl(f)}"></audio>`;
   const pagesHtml = () => {
@@ -8611,6 +8673,29 @@ function rememberAssistants(list = [], me = {}) {
     localStorage.setItem('talixio.visited', JSON.stringify(v));
   } catch {}
 }
+// 1.102.0: opened from the QR code another device shows (#pair=<code>): the code is taken off the address at once (not
+// kept in the history), then offered on the sign-in page as « Connect this device ».
+let pairToken = (location.hash.match(/^#pair=([A-Za-z0-9_-]{20,200})$/) || [])[1] || '';
+if (pairToken) history.replaceState(null, '', location.pathname + location.search);
+function renderLoginPair() {
+  const on = !!pairToken;
+  $('#login-pair').hidden = !on; $('#login-form').classList.toggle('pairing', on);
+  if (on) setTimeout(() => $('#pair-go').focus());
+}
+$('#pair-no').onclick = () => { pairToken = ''; renderLoginPair(); $('#password').focus(); };
+$('#pair-go').onclick = async () => {
+  $('#login-error').textContent = '';
+  const btn = $('#pair-go'); btn.disabled = true;
+  try {
+    await post('api/pair', { token: pairToken });
+    pairToken = ''; renderLoginPair();
+    await start(); if (!previewId) handleLaunch();
+    if (!pwa.standalone) banner(t('This device is connected. Install the app to open it from the home screen?'), t('Install'), () => { banner(''); install(); });
+  } catch (err) {
+    $('#login-error').textContent = err.message;
+    if (err.status === 401 || err.status === 429) { pairToken = ''; renderLoginPair(); }
+  } finally { btn.disabled = false; }
+};
 /** On the sign-in page: come in through another of the person's assistants, signed in there (it sends a ticket back). */
 function renderLoginVia() {
   const box = $('#login-via'); if (!box) return;
@@ -8732,7 +8817,7 @@ async function refreshStatus() {
   } catch {}
 }
 
-function showLogin() { $('#shell').hidden = true; $('#login').hidden = false; clearInterval(state.pollTimer); renderLoginVia(); }
+function showLogin() { $('#shell').hidden = true; $('#login').hidden = false; clearInterval(state.pollTimer); renderLoginVia(); renderLoginPair(); }
 
 // ---- the menu on the left folds down to its icons ----
 function railCollapsed() {

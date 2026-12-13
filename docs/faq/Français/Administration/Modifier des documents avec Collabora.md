@@ -44,6 +44,20 @@ ouvrez : c'est une **requête sortante**, refusée dans un espace confidentiel o
 d'un tel espace, quel que soit l'espace d'où vous l'ouvrez), soumise au verrou Europe, et inscrite au journal des
 requêtes sortantes. Son `aliasgroup1` doit autoriser l'adresse de votre assistant.
 
+## Pas d'onglet Modifier ?
+Quand Collabora est réglé mais ne répond pas, un fichier Word s'ouvre en lecture seule, et le lecteur le dit, avec
+l'adresse interrogée et ce qui n'a pas marché. Talixio attend 4 secondes au plus, puis redemande au bout de 5 minutes
+(ou dès que l'adresse change dans les Réglages). Sur la pile Docker, vérifiez :
+```bash
+cd deploy/docker && sudo docker compose ps collabora      # en marche, pas en train de redémarrer
+sudo docker logs --tail 50 talixio-collabora              # une erreur au démarrage, ou arrêté faute de mémoire
+sudo docker exec talixio-<nom> curl -sS -m 5 -o /dev/null -w '%{http_code}\n' http://talixio-caddy:9980/collabora/hosting/discovery
+```
+La dernière ligne, lancée depuis le conteneur d'un assistant, doit afficher `200`. Si Collabora redémarre en boucle,
+donnez-lui plus de mémoire (`OFFICE_MEM=3g` dans `deploy/docker/.env`, puis relancez `install-stack.sh`).
+Si son journal répète `Waiting for a new child`, Collabora ne peut pas lancer l'assistant qui ouvre les documents :
+avant la 1.102.2, la pile l'en empêchait. Mettez Talixio à jour, puis relancez `install-stack.sh`.
+
 ## Bon à savoir
 - L'éditeur reçoit une clé pour un seul fichier, valable quatre heures, gardée sur le serveur seulement sous forme
   d'empreinte ; jamais votre mot de passe. Il ne peut que lire un fichier d'un dossier que vous ne pouvez pas modifier

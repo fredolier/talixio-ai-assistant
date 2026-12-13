@@ -64,7 +64,10 @@ services:
     mem_limit: ${OFFICE_MEM:-2g}
     cpus: ${OFFICE_CPUS:-2}
     cap_add: [MKNOD]                           # its documents are opened in a jail of their own
-    security_opt: [no-new-privileges]
+    # Privileges may be raised here (1.102.2): Docker's default seccomp refuses Collabora's user namespaces, so it builds
+    # the jails with coolforkit-caps, which needs CHOWN, FOWNER, SYS_CHROOT and to raise them as it starts. Forbidding
+    # that (security_opt), it never starts and Collabora answers nothing. Its own seccomp profile would allow the
+    # namespaces instead (see docs/ROADMAP.md).
 
   agent:                      # the only part with Docker access; a closed list of actions (src/Fleet.php)
     image: talixio:current

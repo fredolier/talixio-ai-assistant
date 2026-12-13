@@ -878,7 +878,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - an explicit "new version of…" link, or the automatic supersede?
 - The monitoring routine waiting for a connector (audit 9.1).
 - Signing in (`docs/design/connexion.md`): decided 2026-12-12, one sign-in for all spaces, all three steps, in the order
-  C (done in 1.100.0), A, B. Still open: path mode or subdomains on Frédéric's server; which phone browser.
+  C (done in 1.100.0), A (done in 1.102.0), B. Still open: path mode or subdomains on Frédéric's server; which phone
+  browser.
 - Collabora's WOPI address when `TALIXIO_PUBLIC_URL` is empty: today it is taken from the request's Host header (the
   stack's `aliasgroup1` limits it to the domain). Refuse to open a document until the public address is set, except in
   the fleet where the domain is known? That would change single-server and local setups (review of PR 72).
@@ -905,6 +906,9 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   - pin `collabora/code` to a version and its digest, as FrankenPHP is, and say how to check it in the FAQ;
   - `cap_drop: [ALL]` plus only the capabilities CODE's documentation names for its jails (to read there, not
     guessed), then try a document on a real stack;
+  - run it with the `cool-seccomp-profile.json` its image ships (namespaces allowed with no capability), so that
+    `no-new-privileges` can come back: 1.102.2 removed it, as the coolforkit-caps helper cannot start under it
+    (seen on a real stack: "Waiting for a new child", no answer, not even the discovery);
   - whether it needs the `ollama` network, where it can reach Ollama without authentication;
   - GetFile reads the whole file into memory (up to 200 MB, with `memory_limit` at 512 MB): send it in chunks;
   - WOPI proofs (`X-WOPI-Proof`) are not checked (the tokens carry 256 bits); the image test leaves Collabora out.
@@ -916,6 +920,16 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.102.3): the editor's address is given back on the public address when Collabora lists it in https.
+- Done (1.102.2): Collabora starts in the Docker stack (its jail helper was stopped by `no-new-privileges`).
+- Done (1.102.1): a Collabora that does not answer no longer slows every opening (4 s wait, failure kept 5 minutes),
+  and the reader says why the Edit tab is missing. Left for later: the same notice in Settings → Documents and in the
+  checks (Doctor); reading the discovery in the background rather than during an opening.
+- Done (1.102.0): step A of the sign-in proposal: a phone paired by QR code (one-time code, 2 minutes, no password nor
+  authenticator code on the phone), and the list of devices (name, how it came in, last activity), each signed out on
+  its own, or all the others at once. Left for later: (B) passkeys; a paired phone opens only this assistant (the
+  linked ones through « come in through »); a notice when a new device signs in; renaming a device; the place it signed
+  in from (only its address is kept, not shown). Not tried on a real phone.
 - Done (1.101.0): the logo is the bubble (icon study, piste A), the same drawing for the app's icons, the favicon, the
   badge, the sign-in, the answers and the menu's mark. Set aside: a second study on the colour (this teal is common).
 - Done (1.100.0): one sign-in for all linked assistants (the password on one opens the others in the background); the

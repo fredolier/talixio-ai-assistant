@@ -3,6 +3,59 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.102.3 (2026-12-13)
+
+With Collabora running in the Docker stack, the Edit tab showed a blocked frame instead of the editor.
+
+- The assistants read Collabora's discovery at `http://talixio-caddy:9980`, and Collabora (told that HTTPS ends in
+  front of it) lists its addresses as `https://talixio-caddy:9980/…`. Talixio gives those back on the public address
+  only when they start with the address it asked, scheme included, so it kept the internal one, and the browser was
+  sent to `talixio-caddy`, which the page's rules refuse. The host and port now decide, not the scheme.
+- The discovery already kept (up to an hour) is read again at once after the update.
+- Test: `tests/more/collabora.php` (an https address on the internal host is given back on the public one).
+
+## 1.102.2 (2026-12-13)
+
+Collabora never answered in the Docker stack (`install-stack.sh --with-collabora`), so Word, Excel and PowerPoint files
+had no Edit tab.
+
+- Docker's default seccomp profile refuses the user namespaces Collabora builds its document jails with, so it falls
+  back to its `coolforkit-caps` helper, which needs to raise its capabilities as it starts. The stack ran Collabora
+  with `no-new-privileges`, which forbids that: the helper never started and Collabora waited for it forever
+  ("Waiting for a new child" in its log), answering nothing, not even the list of what it edits. The option is gone
+  from the Collabora service only; the assistants keep it. Running Collabora with its own seccomp profile, so that
+  the option can come back, is in the backlog.
+- Test: `tests/more/collabora.php` checks the Collabora service may start its jail helper.
+
+## 1.102.1 (2026-12-12)
+
+A Collabora set up but not answering made Word files slow to open, with no Edit tab and no reason (reported by a user).
+
+- Each opening of a Word, Excel or PowerPoint file read Collabora's discovery first, waiting up to 10 seconds, and a
+  failure was kept one minute only: most openings waited. The wait is now 4 seconds and a failure is kept 5 minutes
+  (a new address in Settings asks again at once).
+- The reader says when the document editor does not answer, with the address asked and the error, instead of an Edit
+  tab that is simply missing. The FAQ (Editing documents with Collabora) gives the checks to run on the Docker stack.
+- Tests: `tests/more/collabora_down.php` (a Collabora that takes the connection and never answers: the opening took
+  10.5 s before), and a check in the browser suite `office196`.
+
+## 1.102.0 (2026-12-12)
+
+Step A of the sign-in proposal (`docs/design/connexion.md`): a phone paired by QR code, and the list of devices.
+
+- **Devices** (Settings → Security, also under Privacy → Sign-in and permissions): each sign-in is a device, named after
+  its browser and system, with how it came in (the password, a pairing, a linked assistant's ticket) and its last
+  activity. *Sign out* on a line signs that device out: it is refused at its next request. *Sign out the other devices*
+  does it for all but this one. Signing out takes the device off the list; changing the password leaves only this one.
+  Sessions from before are kept, and listed from their next request.
+- **Connect a phone**: a signed-in device shows a QR code holding a one-time code, valid 2 minutes, kept on the server
+  as its hash. The phone opens it and taps *Connect this device*: signed in without the password or the authenticator
+  code (it inherits the trust of the device that showed the code), then offered to install the app. The code travels
+  after a `#` (no server log, no Referer) and is taken off the address at once. The computer sees which phone came in.
+  A code is refused once used, once expired, after a password change, or when the device that showed it was signed
+  out. Wrong codes count like wrong passwords (the address is locked after 5).
+- Tests: `tests/more/devices.php` (25 checks) and the browser suite `devices1102` (8 checks).
+
 ## 1.101.0 (2026-12-12)
 
 The new logo: the bubble (piste A of the icon study, chosen by Frédéric).

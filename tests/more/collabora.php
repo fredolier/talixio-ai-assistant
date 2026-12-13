@@ -27,6 +27,12 @@ $map = Collabora::parse($xml, $coll, 'https://office.example.com');
 check('collabora: the discovery gives the actions by extension', isset($map['docx']['edit'], $map['xlsx']['edit'], $map['pdf']['view']) && !isset($map['pdf']['edit']), json_encode($map));
 check('collabora: its addresses are given back on the browser\'s address', str_starts_with($map['docx']['edit'], 'https://office.example.com/browser/f4ke/cool.html?'), $map['docx']['edit']);
 check('collabora: an odd extension or a script address is left out', !isset($map['../x']) && !isset($map['rtf']), json_encode(array_keys($map)));
+// 1.102.3: the stack asks its discovery on http://talixio-caddy:9980, and Collabora (ssl.termination) answers with
+// https:// addresses on that same host and port: they must still be given back on the public address, or the browser
+// is sent to talixio-caddy, which the page's rules refuse (a blocked frame where the editor should be).
+$tm = Collabora::parse('<wopi-discovery><net-zone><app name="writer"><action ext="docx" name="edit" urlsrc="https://talixio-caddy:9980/collabora/browser/abc/cool.html?"/></app></net-zone></wopi-discovery>',
+    'http://talixio-caddy:9980/collabora', 'https://assistant.example.com/collabora');
+check('collabora: an https address on the internal host is given back on the public one (ssl.termination)', ($tm['docx']['edit'] ?? '') === 'https://assistant.example.com/collabora/browser/abc/cool.html?');
 check('collabora: an unreadable discovery gives nothing', Collabora::parse('<not xml') === [] && Collabora::parse('<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><wopi-discovery><app><action ext="docx" name="edit" urlsrc="&e;"/></app></wopi-discovery>') === []);
 
 // off: nothing changes
@@ -183,7 +189,7 @@ putenv('TALIXIO_COLLABORA_URL=https://office.example.com');
 $app = App::fromEnv();
 $vault = $app->spaces()->save(['name' => 'Vault', 'folder' => '/Vault', 'privacy' => 'secret']);
 $app->setSpace((int)$vault['id']);
-$app->store->set('collabora_discovery:' . sha1('https://office.example.com|https://office.example.com'), json_encode(['at' => time(), 'map' => ['docx' => ['edit' => 'https://office.example.com/cool.html?']]]));
+$app->store->set('collabora_discovery2:' . sha1('https://office.example.com|https://office.example.com'), json_encode(['at' => time(), 'map' => ['docx' => ['edit' => 'https://office.example.com/cool.html?']]]));
 $err = '';
 try { $app->collabora()->open($id, 'https://me.example.com'); } catch (PrivacyBlocked $e) { $err = $e->getMessage(); }
 $row = $app->store->q("SELECT * FROM egress WHERE purpose = 'office' ORDER BY id DESC LIMIT 1")->fetch();
@@ -219,6 +225,12 @@ $compose = (string)file_get_contents(dirname(__DIR__, 2) . '/deploy/docker/compo
 $inst = (string)file_get_contents(dirname(__DIR__, 2) . '/deploy/docker/install-stack.sh');
 check('stack: compose has the collabora service in the collabora profile, no port of its own, its service root /collabora', preg_match('/\n  collabora:.*?profiles: \["collabora"\].*?net\.service_root=\/collabora.*?\n\n/s', $compose) && !preg_match('/\n  collabora:(?:(?!\n\n).)*ports:/s', $compose)
     && str_contains($compose, 'TALIXIO_COLLABORA: ${WITH_COLLABORA:-0}'));
+// 1.102.2: Docker's default seccomp refuses its user namespaces, so Collabora builds its jails with coolforkit-caps,
+// a file-capability helper: no-new-privileges (or dropping CHOWN, FOWNER, SYS_CHROOT) stops it, and Collabora waits
+// for a child forever ("Waiting for a new child"), answering nothing, not even its discovery.
+preg_match('/\n  collabora:.*?\n\n/s', $compose, $cb);
+check('stack: Collabora may start its jail helper (no no-new-privileges, CHOWN/FOWNER/SYS_CHROOT not dropped)', isset($cb[0])
+    && !str_contains($cb[0], 'no-new-privileges') && !preg_match('/cap_drop:.*\b(ALL|CHOWN|FOWNER|SYS_CHROOT)\b/', $cb[0]));
 check('stack: install-stack.sh --with-collabora keeps both profiles when models are on too', str_contains($inst, '--with-collabora) WITH_COLLABORA=1') && str_contains($inst, 'COMPOSE_PROFILES=') && str_contains($inst, 'WITH_COLLABORA=1'));
 // 3.3: the stack's Collabora is reached at its address on this server: not an outside request, whatever the level
 putenv("TALIXIO_DATA_DIR=$w"); putenv('TALIXIO_COLLABORA_URL=https://office.example.com'); putenv("TALIXIO_COLLABORA_INTERNAL_URL=$coll");
@@ -275,7 +287,7 @@ check('new office file: the blanks carry no name nor date of their own', (functi
 \Talixio\Privacy::begin();
 putenv('TALIXIO_COLLABORA_URL=https://office.example.com'); putenv('TALIXIO_COLLABORA_INTERNAL_URL=');
 $app = App::fromEnv(); $app->setSpace(0);
-$app->store->set('collabora_discovery:' . sha1('https://office.example.com|https://office.example.com'), json_encode(['at' => time(), 'map' => ['docx' => ['edit' => 'https://office.example.com/cool.html?']]]));
+$app->store->set('collabora_discovery2:' . sha1('https://office.example.com|https://office.example.com'), json_encode(['at' => time(), 'map' => ['docx' => ['edit' => 'https://office.example.com/cool.html?']]]));
 @mkdir("$d/v", 0700); file_put_contents("$d/v/s.docx", $docx('Vault content.'));
 \Talixio\Library::$system = true; $sid = $app->files()->save("$d/v/s.docx", 'Secret.docx', '', '/Vault'); \Talixio\Library::$system = false;
 $err = ''; try { $app->collabora()->open($sid, 'https://me.example.com'); } catch (PrivacyBlocked $e) { $err = $e->getMessage(); }

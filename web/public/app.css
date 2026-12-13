@@ -765,6 +765,13 @@ button.mark:disabled{cursor:default}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 .qr svg{width:180px;height:180px;background:#fff;border-radius:var(--r-sm);display:block;margin:.4rem 0}
+/* 1.102.0: */ /* the devices signed in (Settings → Security) */
+#devices-card .device-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+#devices-card .device{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--border)}
+#devices-card .device:first-child{border-top:0}
+#devices-card .device > .i{flex:none;color:var(--muted-foreground)}
+#devices-card .device-main{flex:1;min-width:0}
+#devices-card .pair-box{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
 
 /* message actions, stop, find in the conversation */
 .meta .acts{display:inline-flex;gap:2px;margin-left:2px;opacity:0;transition:opacity .15s}
@@ -3359,6 +3366,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .pdfv-card-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:0}
 /* 1.96.0: Collabora Online in the reader: the frame takes the height the reader gives */
 #viewer .office-pane{flex:1;display:flex;flex-direction:column;gap:var(--sp-2);min-height:var(--office-min-h)}
+#viewer .office-down{display:flex;align-items:flex-start;gap:var(--sp-2);margin:0 0 var(--sp-2)}
 #viewer .office-host{flex:1;display:flex;flex-direction:column;min-height:0}
 #viewer .office-host>.btn{align-self:flex-start}
 #viewer .office-frame{flex:1;width:100%;min-height:var(--office-min-h);border:1px solid var(--border-strong);border-radius:var(--r);background:var(--card)}
@@ -3512,6 +3520,9 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #login .login-card .btn-primary{width:100%;margin-top:var(--sp-2)}
 #login .login-via{display:flex;flex-direction:column;gap:var(--sp-2);padding-top:var(--sp-3);border-top:1px solid var(--border)}
 #login .login-via .btn{justify-content:flex-start;gap:var(--sp-2)}
+/* 1.102.0: a phone opened from the QR code another device shows: one button instead of the password */
+#login .login-pair{display:flex;flex-direction:column;gap:var(--sp-2)}
+#login #login-form.pairing > label[for=password], #login #login-form.pairing > #password, #login #login-form.pairing > button[type=submit]{display:none}
 #login #login-error{font-size:var(--fs-2);color:var(--destructive)}
 
 /* the assistant's mark beside an answer: left of the reading column, from 1024 px (no room on a phone) */
