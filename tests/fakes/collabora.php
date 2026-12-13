@@ -34,7 +34,13 @@ if ($p === '/browser/f4ke/cool.html') {
         . "<p id=\"info\">info {$c1}, content {$c2}, " . strlen($bytes) . " bytes, write " . (!empty($i['UserCanWrite']) ? 'yes' : 'no') . ", lang {$e($_GET['lang'] ?? '')}</p>"
         . "<form method=\"post\" action=\"/save\"><input type=\"hidden\" name=\"src\" value=\"{$e($src)}\"><input type=\"hidden\" name=\"t\" value=\"{$e($tok)}\">"
         . "<input type=\"hidden\" name=\"ts\" value=\"{$e($i['LastModifiedTime'] ?? '')}\"><button id=\"save\">Save</button></form>"
-        . "<script>parent.postMessage(JSON.stringify({MessageId:'App_LoadingStatus',Values:{Status:'Document_Loaded'}}),'*')</script>";
+        // 1.107.0: as Collabora, it talks to the page named by PostMessageOrigin only (no name, no message), says when the
+        // document has unsaved changes once the page said it listens (Host_PostmessageReady)
+        . "<button id=\"type\" type=\"button\">Type</button><button id=\"clean\" type=\"button\">Saved</button><script>const to=" . json_encode((string)($i['PostMessageOrigin'] ?? '')) . ";"
+        . "const say=m=>{if(to)parent.postMessage(JSON.stringify(m),to)};"
+        . "addEventListener('message',e=>{try{if(JSON.parse(e.data).MessageId==='Host_PostmessageReady')document.body.dataset.ready='1'}catch{}});"
+        . "const mod=v=>say({MessageId:'Doc_ModifiedStatus',Values:{Modified:v}});document.getElementById('type').onclick=()=>mod(true);document.getElementById('clean').onclick=()=>mod(false);"
+        . "say({MessageId:'App_LoadingStatus',Values:{Status:'Frame_Ready'}});say({MessageId:'App_LoadingStatus',Values:{Status:'Document_Loaded'}})</script>";
     return;
 }
 if ($p === '/save') { // what Collabora does on save: lock, put the new content (with the time it started from), unlock

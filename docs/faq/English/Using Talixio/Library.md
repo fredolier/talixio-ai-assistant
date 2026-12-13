@@ -106,6 +106,12 @@ are changing it there (« editing »). It also says when the file was **changed 
 from another window, changed by the assistant, in the document editor or through a share. If you have not changed it
 yourself, **Reload** shows the new version.
 
+A new version written by **the assistant** (a command you approved, beside the file or in the chat) shows **by itself**
+in the open file, within about twenty seconds, on the **Edit** tab too, in the text editor and in the Word, Excel or
+PowerPoint editor, with the word « The assistant saved a new version of this file ». If you have typed something you
+have not saved yet, it waits: the reader says so, and **Reload** shows the assistant's version (what you typed since
+your last save is then dropped); in the text editor, **Save** merges both as below.
+
 If you have unsaved changes, nothing is lost: when you press **Save**, your version and the other one are **merged**.
 Changes made in different places are all kept and put in the editor, for you to check before saving again. Where both
 changed the same lines, you choose which version wins there (**Keep my version there** or **Keep the other version

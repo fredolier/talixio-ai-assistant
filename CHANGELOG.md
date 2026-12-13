@@ -3,6 +3,21 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.107.0 (2026-12-13)
+
+A new version written by the assistant shows by itself in the open file, in the text editor and in the Word, Excel or
+PowerPoint editor (Collabora), wherever the command was approved, without losing what you typed.
+
+- The presence beat says when the file's last version came from the assistant (or a routine); the reader then opens
+  it again by itself, on the same tab, with « The assistant saved a new version of this file ». Approving in the chat
+  or in To handle beats at once.
+- Something typed and unsaved is never thrown away: the new version waits, the reader says so with **Reload**; in the
+  text editor **Save** merges both, as before.
+- Collabora is now told the page's address (`PostMessageOrigin` in CheckFileInfo); the page answers
+  `Host_PostmessageReady` and follows `Doc_ModifiedStatus` to know whether the document has unsaved changes.
+- Tests: the WOPI answer names the page; presence tells the assistant's version apart; in the browser, with the fake
+  Collabora and the text editor, the version opens by itself when nothing is unsaved, waits otherwise, and only once.
+
 ## 1.106.1 (2026-12-13)
 
 The assistant beside an open file now really changes it when its command waits for an approval (reported by a user: an

@@ -46,6 +46,12 @@ check('coedit: an odd window id is refused', ($r['_code'] ?? 0) === 400, $r['_ra
 $r = $web('/api/files/99999/presence', ['tab' => 'window-aaaa-1']);
 check('coedit: an unknown file is a 404', ($r['_code'] ?? 0) === 404, $r['_raw'] ?? '');
 
+// 1.107.0: presence says who wrote the content now: the window that sees the assistant's new version shows it at once
+check('coedit: presence gives the origin of the content now (a note saved here: not the assistant)', ($p1['origin'] ?? null) !== null && $p1['origin'] !== 'assistant', $p1['_raw'] ?? '');
+$tmpA = tempnam(sys_get_temp_dir(), 'as'); file_put_contents($tmpA, "# Plan\n\nFilled by the assistant.\n");
+App::fromEnv()->files()->replace($id, $tmpA, 'text/markdown', false, 'assistant');
+$pA = $web("/api/files/$id/presence", ['tab' => 'window-aaaa-1', 'device' => 'Firefox on Linux']);
+check('coedit: … and after the assistant wrote a new version, its origin and the new version', ($pA['origin'] ?? '') === 'assistant' && ($pA['rev'] ?? '') !== $p1['rev'], $pA['_raw'] ?? '');
 // unit: a window not heard from for a minute is gone; a long name is cut
 $app = App::fromEnv();
 $app->store->set("presence:$id", json_encode(['old-window-1' => ['d' => 'Old', 'e' => true, 'ts' => time() - Presence::TTL - 1], 'new-window-1' => ['d' => 'New', 'e' => false, 'ts' => time()]]));

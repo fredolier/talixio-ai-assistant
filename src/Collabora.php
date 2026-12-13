@@ -141,13 +141,21 @@ final class Collabora
         Privacy::raise($this->app->privacy()->folderLevel((string)$f['folder'])); // 1.97.0: the file's folder's level, whatever space it is opened from
         Privacy::as('office', fn() => Http::check($this->internal(), (int)$f['size']));
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $this->app->store->set('wopi_tok:' . hash('sha256', $token), json_encode(['f' => (int)$f['id'], 'w' => $write, 'exp' => time() + self::TTL, 'space' => $this->app->space, 'd' => Presence::device($device), 'c' => (int)$f['created']]));
+        $this->app->store->set('wopi_tok:' . hash('sha256', $token), json_encode(['f' => (int)$f['id'], 'w' => $write, 'exp' => time() + self::TTL, 'space' => $this->app->space, 'd' => Presence::device($device), 'c' => (int)$f['created'], 'o' => self::pageOrigin()]));
         $this->forgetExpired();
         $wopiSrc = rtrim($wopiBase, '/') . '/wopi/files/' . (int)$f['id'];
         $url = preg_replace('/<[^>]*>/', '', $src); // the discovery's optional <name=VALUE&> parts, left out
         $url .= (str_contains($url, '?') ? (str_ends_with($url, '?') || str_ends_with($url, '&') ? '' : '&') : '?')
             . 'WOPISrc=' . rawurlencode($wopiSrc) . '&lang=' . rawurlencode($lang === 'fr' ? 'fr' : 'en');
         return ['url' => $url, 'token' => $token, 'ttl' => (time() + self::TTL) * 1000, 'mode' => $write ? 'edit' : 'view'];
+    }
+
+    /** 1.107.0: the address the page that opens the editor is on (scheme://host[:port]): Collabora posts its messages to it
+     *  (WOPI PostMessageOrigin: the document loaded, unsaved changes), or to no one when it is not known. */
+    private static function pageOrigin(): string
+    {
+        $host = Auth::host();
+        return $host !== '' && preg_match('/^[A-Za-z0-9.-]+(:\d{1,5})?$|^\[[0-9A-Fa-f:.]+\](:\d{1,5})?$/', $host) ? (Auth::https() ? 'https' : 'http') . '://' . $host : '';
     }
 
     /** 1.97.0 (task 3.6): the kinds « New » makes, and the blank each one starts from (src/templates/office). */
@@ -212,7 +220,7 @@ final class Collabora
         $override = strtoupper((string)($_SERVER['HTTP_X_WOPI_OVERRIDE'] ?? ''));
         $lockHdr = (string)($_SERVER['HTTP_X_WOPI_LOCK'] ?? '');
         try {
-            if (!$contents && $method === 'GET') return [200, ['Content-Type: application/json'], json_encode($this->fileInfo($f, $write, (string)($g['d'] ?? '')), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)];
+            if (!$contents && $method === 'GET') return [200, ['Content-Type: application/json'], json_encode($this->fileInfo($f, $write, (string)($g['d'] ?? '')) + (($g['o'] ?? '') !== '' ? ['PostMessageOrigin' => (string)$g['o']] : []), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)];
             if ($contents && $method === 'GET') {
                 Privacy::raise($this->app->privacy()->folderLevel((string)$f['folder'])); // as at opening: the folder's level counts too
                 Privacy::as('office', fn() => Http::check($this->internal(), (int)$f['size'])); // the content leaves for Collabora
