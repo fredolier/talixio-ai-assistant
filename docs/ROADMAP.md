@@ -920,6 +920,11 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.108.0): step B of the sign-in proposal: passkeys (WebAuthn, the person's check required): offered once after
+  a password sign-in, then first on the sign-in page; Settings → Security → Passkeys lists and deletes them; a password
+  change deletes them all. Left for later: autofill sign-in (conditional mediation: the passkey offered in the password
+  field); a passkey for each linked assistant at once (today one each, the path mode shares the RP ID); a name of your
+  own for a passkey; attestation (which maker's device) is not checked. Not tried on a real phone.
 - Done (1.107.0): a new version written by the assistant shows by itself in the open file (text editor and Collabora),
   unless something typed is unsaved (then a notice with Reload); the page now listens to Collabora (`PostMessageOrigin`,
   `Doc_ModifiedStatus`). Left for later: the assistant typing live inside the Collabora document (its UNO commands)

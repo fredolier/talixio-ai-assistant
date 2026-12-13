@@ -3,7 +3,8 @@
 - **Là où vous êtes connecté :** *Confidentialité* → *Connexion et autorisations*
   (ou Réglages → *Sécurité*), onglet **Appareils**. Chaque connexion
   est un appareil, nommé d’après son navigateur et son système (« Chrome sur Android », « Firefox sur Linux »), avec la
-  façon dont il est entré (le mot de passe, un appairage, un autre de vos assistants) et sa dernière activité.
+  façon dont il est entré (le mot de passe, un appairage, une clé d’accès, un autre de vos assistants) et sa dernière
+  activité.
 - **Déconnecter un appareil :** *Se déconnecter* sur sa ligne. Le mot de passe lui est redemandé à sa prochaine requête.
   *Déconnecter les autres appareils* le fait pour tous sauf celui que vous utilisez. Se déconnecter depuis un appareil le
   retire de la liste.
@@ -19,5 +20,20 @@
     code. Ne montrez le code qu’à votre propre téléphone.
   - Le lien porte le code après un `#` : il n’arrive jamais dans un journal de serveur ni chez un autre site.
   - Changer le mot de passe déconnecte tous les autres appareils, et les codes pas encore utilisés ne marchent plus.
+- **Se connecter avec l’empreinte ou le visage (clés d’accès, 1.108.0) :**
+  - Après une connexion par mot de passe, un téléphone ou un ordinateur qui sait vérifier une empreinte ou un visage
+    propose une fois « Vous connecter avec votre empreinte ou votre visage la prochaine fois ? ». **Créer une clé
+    d’accès** demande l’empreinte (ou le visage, ou le code de l’appareil), et c’est tout. Vous pouvez aussi en créer une
+    dans Réglages → *Sécurité*, onglet **Clés d’accès**.
+  - La fois suivante, la page de connexion affiche d’abord **Se connecter avec une clé d’accès** : touchez le capteur,
+    vous êtes connecté. Ni mot de passe, ni code d’authentification : la clé d’accès est quelque chose que vous avez
+    (l’appareil) et quelque chose que vous êtes (l’empreinte).
+  - Sur Android avec Chrome, la clé est gardée par le Gestionnaire de mots de passe de Google.
+  - La clé reste sur l’appareil ; ce serveur n’en garde que la partie publique. Une clé d’accès ne marche qu’à l’adresse
+    où elle a été créée (un site qui imite celui-ci ne peut pas s’en servir).
+  - Les clés d’accès demandent l’application ouverte à son nom, en HTTPS (pas à une adresse IP).
+  - **Clés d’accès** les liste, chacune avec son appareil et sa dernière utilisation ; **Supprimer** en retire une (cet
+    appareil redemande le mot de passe). Le mot de passe marche toujours. Le changer supprime toutes les clés d’accès ;
+    activer ou couper le code d’authentification les garde.
 - **Assistants liés :** un téléphone appairé à l’un de vos assistants peut entrer dans les autres par celui-ci (leur page
   de connexion le propose), voir *Plusieurs personnes sur un serveur*.

@@ -771,6 +771,12 @@ button.mark:disabled{cursor:default}
 #devices-card .device:first-child{border-top:0}
 #devices-card .device > .i{flex:none;color:var(--muted-foreground)}
 #devices-card .device-main{flex:1;min-width:0}
+/* 1.108.0: the passkeys, listed like the devices */
+#passkeys-card .device-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+#passkeys-card .device{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--border)}
+#passkeys-card .device:first-child{border-top:0}
+#passkeys-card .device > .i{flex:none;color:var(--muted-foreground)}
+#passkeys-card .device-main{flex:1;min-width:0}
 #devices-card .pair-box{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
 
 /* message actions, stop, find in the conversation */
@@ -3556,6 +3562,11 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 /* 1.102.0: a phone opened from the QR code another device shows: one button instead of the password */
 #login .login-pair{display:flex;flex-direction:column;gap:var(--sp-2)}
 #login #login-form.pairing > label[for=password], #login #login-form.pairing > #password, #login #login-form.pairing > button[type=submit]{display:none}
+/* 1.108.0: the passkey first, the password below it */
+#login .login-card #passkey-go{margin-top:0}
+#login .login-card button[type=submit]{width:100%}
+#login .login-card p.login-or{margin:var(--sp-1) 0 0;font-size:var(--fs-2);text-align:center}
+#login #login-form.pairing > #passkey-go, #login #login-form.pairing > #passkey-or{display:none}
 #login #login-error{font-size:var(--fs-2);color:var(--destructive)}
 
 /* the assistant's mark beside an answer: left of the reading column, from 1024 px (no room on a phone) */

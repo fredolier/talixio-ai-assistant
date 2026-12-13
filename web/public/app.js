@@ -3939,7 +3939,7 @@ async function loadSettings() {
   loadChannels().catch(e => toast(e.message));
   loadUpdate().catch(() => {});
   loadSecurity();
-  loadDevices();
+  loadDevices(); loadPasskeys();
   loadDav();
   loadEu(); loadAccCard(); loadPiiDict();
   loadModelCockpit().catch(e => { const b = $('#mb-models'); if (b) b.innerHTML = `<p class="bad small">${esc(e.message)}</p>`; });
@@ -5034,6 +5034,7 @@ function deviceVia(d, all) {
   if (d.via === 'pair') { const by = all.find(x => x.id === d.by); return by ? t('paired from {name}', { name: signedDeviceName(by) }) : t('paired from another device'); }
   if (d.via === 'link') { const a = (state.assistants || []).find(x => x.id === d.by); return t('opened from {name}', { name: a ? a.name || a.id : d.by }); }
   if (d.via === 'earlier') return t('signed in before this list existed');
+  if (d.via === 'passkey') return t('signed in with a passkey');
   return t('signed in with the password');
 }
 async function loadDevices() {
@@ -5084,6 +5085,88 @@ $('#pair-start').onclick = async () => {
 };
 $('#pair-cancel').onclick = () => { pairStop(); $('#pair-box').hidden = true; $('#pair-qr').innerHTML = ''; $('#pair-start').textContent = t('Connect a phone'); };
 window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#settings')) $('#pair-cancel').click(); });
+
+// ---- passkeys (1.108.0): the fingerprint or face instead of the password; created here, used on the sign-in page ----
+const pk = {
+  ok: () => !!window.PublicKeyCredential && !!navigator.credentials?.create,
+  b64: buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+  bin: s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)),
+  // this device's own passkey (its id), remembered here so that the sign-in page offers it first
+  mine: () => { try { return localStorage.getItem(LSK + 'talixio.passkey') || ''; } catch { return ''; } },
+  keep: id => { try { if (id) localStorage.setItem(LSK + 'talixio.passkey', id); else localStorage.removeItem(LSK + 'talixio.passkey'); } catch {} },
+};
+/** The browser's words for a passkey prompt that did not finish: said plainly, nothing when the person closed it. */
+function passkeyError(e) {
+  if (e?.name === 'NotAllowedError' || e?.name === 'AbortError') return '';
+  if (e?.name === 'InvalidStateError') return t('This device already has a passkey for this assistant.');
+  if (e?.name === 'SecurityError') return t('Passkeys need the app opened at its name over HTTPS.');
+  return e?.message || String(e);
+}
+async function passkeyCreate() {
+  const o = await post('api/passkeys/options');
+  const publicKey = { ...o, challenge: pk.bin(o.challenge), user: { ...o.user, id: pk.bin(o.user.id) },
+    excludeCredentials: (o.excludeCredentials || []).map(c => ({ ...c, id: pk.bin(c.id) })) };
+  const c = await navigator.credentials.create({ publicKey });
+  const r = await post('api/passkeys', { id: c.id, clientDataJSON: pk.b64(c.response.clientDataJSON), attestationObject: pk.b64(c.response.attestationObject) });
+  pk.keep(r.id);
+  return r;
+}
+async function loadPasskeys() {
+  const box = $('#passkey-list'), st = $('#passkey-state'); if (!box) return;
+  let r; try { r = await api('api/passkeys'); } catch { return; }
+  const list = r.passkeys || [];
+  if (pk.mine() && !list.some(p => p.id === pk.mine())) pk.keep(''); // deleted, or gone with a password change
+  $('#passkey-add').hidden = !pk.ok() || !r.rp;
+  st.textContent = !pk.ok() ? t('This browser cannot create passkeys.') : !r.rp ? t('Passkeys need the app opened at its name over HTTPS.') : list.length ? '' : t('No passkey yet.');
+  box.innerHTML = list.map(p => `<li class="device${p.id === pk.mine() ? ' current' : ''}">${icon('key-round')}
+    <div class="device-main"><b class="no-i18n">${esc(signedDeviceName(p))}</b>${p.id === pk.mine() ? ` <span class="muted small">· ${esc(t('this device'))}</span>` : ''}
+      <div class="muted small">${esc(t('created {when}', { when: pilotAgo(p.created) }))} · ${esc(p.last ? t('last used {when}', { when: pilotAgo(p.last) }) : t('never used'))}</div></div>
+    <button class="btn small btn-quiet danger" type="button" data-pk-del="${esc(p.id)}">${esc(t('Delete'))}</button></li>`).join('');
+  box.querySelectorAll('[data-pk-del]').forEach(b => b.onclick = async () => {
+    const p = list.find(x => x.id === b.dataset.pkDel);
+    if (!confirm(t('Delete the passkey of {name}? That device will ask for the password again.', { name: signedDeviceName(p) }))) return;
+    try { await post(`api/passkeys/${encodeURIComponent(p.id)}/delete`); if (p.id === pk.mine()) pk.keep(''); toast(t('Passkey deleted.')); } catch (e) { toast(e.message); }
+    loadPasskeys();
+  });
+}
+$('#passkey-add').onclick = async () => {
+  const b = $('#passkey-add'); b.disabled = true;
+  try { await passkeyCreate(); toast(t('Passkey created: next time, sign in with your fingerprint or face.')); }
+  catch (e) { const m = passkeyError(e); if (m) toast(m); }
+  finally { b.disabled = false; loadPasskeys(); }
+};
+/** After signing in with the password on a device that can check a fingerprint or face: offer a passkey, once. */
+async function offerPasskey() {
+  if (!pk.ok() || pk.mine()) return;
+  try { if (localStorage.getItem(LSK + 'talixio.passkey.offered')) return; localStorage.setItem(LSK + 'talixio.passkey.offered', '1'); } catch { return; }
+  try { if (!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()) return; } catch { return; }
+  banner(t('Sign in with your fingerprint or face next time?'), t('Create a passkey'), async () => {
+    banner('');
+    try { await passkeyCreate(); toast(t('Passkey created: next time, sign in with your fingerprint or face.')); } catch (e) { const m = passkeyError(e); if (m) toast(m); }
+  });
+}
+/** The sign-in page: « Sign in with a passkey » first when this device has one. */
+function renderLoginPasskey() {
+  const on = pk.ok() && !!pk.mine();
+  $('#passkey-go').hidden = $('#passkey-or').hidden = !on;
+  $('#login-form button[type=submit]').classList.toggle('btn-primary', !on);
+  if (on && !$('#passkey-go').querySelector('.i')) $('#passkey-go').insertAdjacentHTML('afterbegin', icon('key-round'));
+}
+$('#passkey-go').onclick = async () => {
+  $('#login-error').textContent = '';
+  const btn = $('#passkey-go'); btn.disabled = true;
+  try {
+    const o = await post('api/passkey/options');
+    const publicKey = { ...o, challenge: pk.bin(o.challenge), allowCredentials: (o.allowCredentials || []).map(c => ({ ...c, id: pk.bin(c.id) })) };
+    const c = await navigator.credentials.get({ publicKey });
+    const r = await post('api/passkey/login', { id: c.id, clientDataJSON: pk.b64(c.response.clientDataJSON),
+      authenticatorData: pk.b64(c.response.authenticatorData), signature: pk.b64(c.response.signature) });
+    await signedInNow(r);
+  } catch (e) {
+    if (e.status === 404) { pk.keep(''); renderLoginPasskey(); $('#password').focus(); } // none here any more: the password
+    $('#login-error').textContent = e.status ? e.message : passkeyError(e);
+  } finally { btn.disabled = false; }
+};
 
 // ---- network drive (WebDAV) ----
 async function loadDav() {
@@ -8747,6 +8830,7 @@ $('#pair-go').onclick = async () => {
     pairToken = ''; renderLoginPair();
     await start(); if (!previewId) handleLaunch();
     if (!pwa.standalone) banner(t('This device is connected. Install the app to open it from the home screen?'), t('Install'), () => { banner(''); install(); });
+    else offerPasskey();
   } catch (err) {
     $('#login-error').textContent = err.message;
     if (err.status === 401 || err.status === 429) { pairToken = ''; renderLoginPair(); }
@@ -8873,7 +8957,7 @@ async function refreshStatus() {
   } catch {}
 }
 
-function showLogin() { $('#shell').hidden = true; $('#login').hidden = false; clearInterval(state.pollTimer); renderLoginVia(); renderLoginPair(); }
+function showLogin() { $('#shell').hidden = true; $('#login').hidden = false; clearInterval(state.pollTimer); renderLoginVia(); renderLoginPair(); renderLoginPasskey(); }
 
 // ---- the menu on the left folds down to its icons ----
 function railCollapsed() {
@@ -9519,6 +9603,12 @@ async function startApp() {
   pushSubscription().then(sub => { $('#notify-btn').hidden = !!sub || !('PushManager' in window) && !/iPhone|iPad/.test(navigator.userAgent); }).catch(() => {});
 }
 
+/** Signed in (password or passkey): the person's linked assistants open too (1.100.0: each ticket is presented in the
+ *  background, a session, no page), then the app. */
+async function signedInNow(r) {
+  for (const o of r?.open || []) if (/^https?:\/\//.test(String(o.url || ''))) fetch(o.url, { mode: 'no-cors', credentials: 'include', cache: 'no-store', keepalive: true }).catch(() => {});
+  await start(); if (!previewId) handleLaunch();
+}
 $('#login-form').onsubmit = async e => {
   e.preventDefault(); $('#login-error').textContent = '';
   const btn = $('#login-form button[type=submit]'); btn.disabled = true; // 1.99.2: a tap is seen at once, and not sent twice
@@ -9526,10 +9616,9 @@ $('#login-form').onsubmit = async e => {
   try {
     const r = await post('api/login', { password: $('#password').value, code: $('#login-code').value });
     signedIn = true;
-    // 1.100.0: the person's linked assistants open too: each ticket is presented in the background (a session, no page)
-    for (const o of r?.open || []) if (/^https?:\/\//.test(String(o.url || ''))) fetch(o.url, { mode: 'no-cors', credentials: 'include', cache: 'no-store', keepalive: true }).catch(() => {});
     $('#password').value = $('#login-code').value = ''; $('#code-row').hidden = true;
-    await start(); if (!previewId) handleLaunch();
+    await signedInNow(r);
+    offerPasskey();
   } catch (err) {
     // 1.99.2: the password was right but the next request came back signed out: this window does not keep the session
     // cookie (seen in apps installed on a phone). Said, rather than the sign-in shown again as if nothing happened.

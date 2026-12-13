@@ -74,6 +74,13 @@ final class Auth
         return (string)preg_replace('/[^A-Za-z0-9.:\[\]-]/', '', trim(explode(',', $fwd ?: (string)($_SERVER['HTTP_HOST'] ?? ''))[0]));
     }
 
+    /** The page's origin (scheme, host, port) as the visitor asked for it; '' when the host is not a plain name. */
+    public static function origin(): string
+    {
+        $host = self::host();
+        return $host !== '' && preg_match('/^[A-Za-z0-9.-]+(:\d{1,5})?$|^\[[0-9A-Fa-f:.]+\](:\d{1,5})?$/', $host) ? (self::https() ? 'https' : 'http') . '://' . $host : '';
+    }
+
     /** Was the request made over HTTPS (X-Forwarded-Proto only from a trusted proxy)? */
     public static function https(): bool
     {
@@ -101,6 +108,10 @@ final class Auth
     }
 
     /** Changes with the password and the two-step secret (1.67.4): sessions opened before either changed stop working. */
+    /** 1.108.0: the password's own generation (not the authenticator's): passkeys are made under it, and a password change
+     *  drops them. Turning the authenticator code on or off keeps them. */
+    public function passwordGeneration(): string { return substr(hash('sha256', 'passkeys|' . $this->hash() . '|' . $this->app->cfg->webPassword), 0, 16); }
+
     public function generation(): string { return substr(hash('sha256', $this->hash() . '|' . $this->app->cfg->webPassword . '|' . $this->totpSecret()), 0, 16); }
 
     // --- failed attempts ---
