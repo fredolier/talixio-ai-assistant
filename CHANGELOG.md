@@ -3,6 +3,23 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.108.0 (2026-12-13)
+
+Sign in with your fingerprint or face: passkeys (step B of the sign-in proposal).
+
+- After a password sign-in, a phone or computer that can check a fingerprint or a face is offered, once, a passkey
+  (WebAuthn). Next time the sign-in page shows « Sign in with a passkey » first. It stands for the password and the
+  authenticator code: the person's check (fingerprint, face, the device's PIN) is required.
+- Settings → Security → Passkeys lists them (device, last use) and deletes them; the devices list says « signed in with
+  a passkey ». The password still works; changing it deletes every passkey (a stolen session cannot leave one behind).
+- Checked on the server, no library: ES256 and RS256 signatures, the challenge (one use, 2 minutes), the page's address,
+  the RP ID, the person present and verified, the counter of keys that count. Each passkey works only at the address it
+  was made on, whatever Host a request names. Wrong answers lock the address like wrong passwords.
+- Passkeys need the app at its name over HTTPS (browsers refuse an IP address).
+- Tests: `tests/more/passkeys.php` plays a software authenticator and the attacks (replay, phishing page, forged Host,
+  another RP ID, no fingerprint check, another key, a copied key, a key made before a password change, a create answer
+  used to sign in); `tests/browser/passkeys1108.mjs` with Chrome's virtual authenticator on a phone.
+
 ## 1.107.0 (2026-12-13)
 
 A new version written by the assistant shows by itself in the open file, in the text editor and in the Word, Excel or

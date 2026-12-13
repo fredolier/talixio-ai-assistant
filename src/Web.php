@@ -57,7 +57,7 @@ final class Web
         if (str_starts_with($path, '/api/federation/') && in_array($path, ['/api/federation/pair', '/api/federation/push', '/api/federation/pull', '/api/federation/bye', '/api/federation/ask', '/api/federation/queries'], true)) { $this->federationPublic($path, $method); return; } // another person's assistant: its own secret, no session here
         ob_start(); // anything printed by accident is dropped, not mixed into the JSON
         // 1.68.3: a session only with its cookie, or to sign in: an anonymous request leaves no session file
-        if (isset($_COOKIE[self::cookie('talixio')]) || $path === '/api/login' || $path === '/api/pair') $this->startSession();
+        if (isset($_COOKIE[self::cookie('talixio')]) || in_array($path, ['/api/login', '/api/pair', '/api/passkey/options', '/api/passkey/login'], true)) $this->startSession();
         try {
             if ($method === 'POST' && ($_SERVER['HTTP_X_TALIXIO'] ?? '') !== '1') $this->fail(403, 'missing request header');
             // 1.99.2: the session cookie is Lax (the app opened from a phone's home screen carries it): what Strict refused,
@@ -70,6 +70,8 @@ final class Web
             $body = $package || $piece || $form ? [] : $this->jsonBody();
             if ($path === '/api/login' && $method === 'POST') { $this->login((string)($body['password'] ?? ''), (string)($body['code'] ?? '')); return; }
             if ($path === '/api/pair' && $method === 'POST') { $this->pairEnter((string)($body['token'] ?? '')); return; } // 1.102.0: a phone with the code another device shows
+            if ($path === '/api/passkey/options' && $method === 'POST') { $this->passkeyOptions(); return; } // 1.108.0: sign in with a passkey
+            if ($path === '/api/passkey/login' && $method === 'POST') { $this->passkeyEnter($body); return; }
             if (empty($_SESSION['ok']) || ($_SESSION['gen'] ?? '') !== $this->auth()->generation()) {
                 if (session_status() === PHP_SESSION_ACTIVE && !$_SESSION) session_destroy(); // an unknown or empty one: no file left
                 $this->fail(401, 'Please sign in.');
@@ -140,7 +142,7 @@ final class Web
     {
         $area = explode('/', $path)[2] ?? '';
         return match ($area) {
-            'logout', 'devices', 'status', 'assistants', 'claude-login', 'transfer', 'settings', 'sovereign', 'security', 'update', 'doctor', 'activity', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
+            'logout', 'devices', 'passkeys', 'status', 'assistants', 'claude-login', 'transfer', 'settings', 'sovereign', 'security', 'update', 'doctor', 'activity', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
             'messages', 'chat', 'spaces', 'feedback', 'capture', 'search', 'approvals', 'conductor', 'pilot', 'federation' => $this->routeChat($m, $path, $b),
             'tasks', 'heartbeats', 'heartbeat', 'jobs', 'directives', 'mail', 'contacts' => $this->routeWork($m, $path, $b),
             'google', 'microsoft', 'spotify', 'oauth', 'legifrance', 'connectors', 'site-apis', 'mcp', 'store', 'shell', 'meaning', 'dav' => $this->routeConnectors($m, $path, $b),
@@ -163,6 +165,10 @@ final class Web
             (bool)preg_match('#^/api/devices/pair/([0-9a-f]{16})$#', $path, $mm) && $m === 'GET' => $this->devices()->pairState($mm[1], self::device()) ?? $this->fail(404, 'Not found.'),
             $path === '/api/devices/revoke-others' && $m === 'POST' => ['ok' => true, 'count' => $this->devices()->revokeOthers(self::device())],
             (bool)preg_match('#^/api/devices/([^/]{1,64})/revoke$#', $path, $mm) && $m === 'POST' => $this->revokeDevice($mm[1]),
+            $path === '/api/passkeys' && $m === 'GET' => ['passkeys' => $this->passkeys()->list($this->auth()->passwordGeneration()), 'origin' => Auth::origin(), 'rp' => Passkeys::rpId(Auth::origin())],
+            $path === '/api/passkeys/options' && $m === 'POST' => $this->passkeyCreateOptions(),
+            $path === '/api/passkeys' && $m === 'POST' => $this->passkeyRegister($b),
+            (bool)preg_match('#^/api/passkeys/([A-Za-z0-9_-]{16,1400})/delete$#', $path, $mm) && $m === 'POST' => $this->passkeys()->delete($mm[1]) ? ['ok' => true] : $this->fail(404, 'This passkey is no longer here.'),
             $path === '/api/status' => $this->status(),
             $path === '/api/assistants' && $m === 'GET' => ['current' => $this->app->links()->current(), 'assistants' => $this->app->links()->list()],
             $path === '/api/assistants/go' && $m === 'POST' => ['url' => $this->app->links()->ticket((string)($b['to'] ?? ''))],
@@ -1967,11 +1973,18 @@ final class Web
             if (trim($code) === '') { $this->json(['error' => 'Enter the 6-digit code from your authenticator app.', 'need_code' => true], 401); return; }
             if (!$auth->checkCode($auth->totpSecret(), $code)) { $auth->failed($ip); $this->json(['error' => 'Wrong code.', 'need_code' => true], 401); return; }
         }
+        $this->signedInWith('password');
+    }
+
+    /** The password (and code) or a passkey were right: this address is cleared, a new device signs in, and the person's
+     *  linked assistants open too (1.100.0): a ticket for each, which the browser presents in the background (/sso?bg=1).
+     *  Only these give them: a session opened by a ticket or a pairing hands out none. */
+    private function signedInWith(string $via): void
+    {
+        $auth = $this->auth(); $ip = Auth::clientIp();
         $auth->clear("login:$ip");
         $auth->rememberGood($ip);
-        $this->signIn($this->devices()->add((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'password', '', $ip));
-        // 1.100.0: one sign-in for all of the person's linked assistants: a ticket for each, which the browser presents in
-        // the background (/sso?bg=1). Only the password gives them: a session opened by a ticket hands out none.
+        $this->signIn($this->devices()->add((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), $via, '', $ip));
         $open = [];
         foreach ($this->app->links()->list() as $l) {
             try { $open[] = ['id' => $l['id'], 'url' => $this->app->links()->ticket($l['id']) . '&bg=1']; } catch (\InvalidArgumentException) {}
@@ -1989,6 +2002,63 @@ final class Web
     }
 
     private function devices(): Devices { return $this->devices ??= new Devices($this->app->store); }
+    private function passkeys(): Passkeys { return $this->passkeys ??= new Passkeys($this->app->store); }
+    private ?Passkeys $passkeys = null;
+
+    /** 1.108.0: the challenge of a passkey ceremony, kept in the session until its answer (one use). */
+    private function passkeyPending(string $kind, string $challenge): void
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+        $_SESSION['pk'] = ['c' => $challenge, 'k' => $kind, 't' => time()];
+        session_write_close();
+    }
+    private function passkeyTake(): array
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+        $p = is_array($_SESSION['pk'] ?? null) ? $_SESSION['pk'] : [];
+        unset($_SESSION['pk']);
+        return $p;
+    }
+
+    private function passkeyCreateOptions(): array
+    {
+        $name = trim((string)($this->app->links()->current()['name'] ?? '')) ?: 'Talixio';
+        try { $o = $this->passkeys()->createOptions(Auth::origin(), $this->auth()->passwordGeneration(), $name); }
+        catch (\InvalidArgumentException $e) { $this->fail(400, $e->getMessage()); }
+        $this->passkeyPending('webauthn.create', $o['challenge']);
+        return $o['options'];
+    }
+
+    private function passkeyRegister(array $b): array
+    {
+        $pending = $this->passkeyTake(); session_write_close();
+        try { $id = $this->passkeys()->register($b, $pending, Auth::origin(), $this->auth()->passwordGeneration(), (string)($_SERVER['HTTP_USER_AGENT'] ?? ''), self::device()); }
+        catch (\InvalidArgumentException $e) { $this->fail(400, $e->getMessage()); }
+        return ['ok' => true, 'id' => $id];
+    }
+
+    /** Not signed in: the passkeys made at this address, to sign in with one. */
+    private function passkeyOptions(): void
+    {
+        $auth = $this->auth();
+        if (($wait = $auth->lockedFor(Auth::clientIp(), false)) > 0) { header('Retry-After: ' . $wait); $this->fail(429, 'Too many failed attempts. Try again in ' . self::minutes($wait) . '.'); }
+        try { $o = $this->passkeys()->getOptions(Auth::origin(), $auth->passwordGeneration()); }
+        catch (\InvalidArgumentException $e) { if (session_status() === PHP_SESSION_ACTIVE && !$_SESSION) session_destroy(); $this->fail(404, $e->getMessage()); }
+        $this->passkeyPending('webauthn.get', $o['challenge']);
+        $this->json($o['options']);
+    }
+
+    /** A passkey's signature: it stands for the password and the authenticator code (the person's check is required).
+     *  Wrong ones count like wrong passwords; the pause for everyone (S13) does not stop a right one, which no one guesses. */
+    private function passkeyEnter(array $b): void
+    {
+        $auth = $this->auth(); $ip = Auth::clientIp();
+        if (($wait = $auth->lockedFor($ip, false)) > 0) { header('Retry-After: ' . $wait); $this->fail(429, 'Too many failed attempts. Try again in ' . self::minutes($wait) . '.'); }
+        $pending = $this->passkeyTake();
+        try { $this->passkeys()->verify($b, $pending, $auth->passwordGeneration()); }
+        catch (\InvalidArgumentException $e) { $auth->failed($ip); session_write_close(); $this->fail(401, $e->getMessage()); }
+        $this->signedInWith('passkey');
+    }
     private ?Devices $devices = null;
     /** This request's device (the session is read, and closed, by then). */
     private static function device(): string { return (string)($_SESSION['dev'] ?? ''); }

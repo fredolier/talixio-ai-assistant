@@ -29,6 +29,8 @@
       <button id="pair-go" class="btn btn-primary" type="button">Connect this device</button>
       <button id="pair-no" class="btn btn-quiet" type="button">Sign in with the password instead</button>
     </div>
+    <button id="passkey-go" class="btn btn-primary" type="button" hidden>Sign in with a passkey</button>
+    <p id="passkey-or" class="login-or muted" hidden>or with the password</p>
     <label for="password">Password</label>
     <input id="password" type="password" autocomplete="current-password" required autofocus>
     <div id="code-row" hidden>
@@ -794,6 +796,12 @@
               </div>
               <ul id="device-list" class="device-list"></ul>
               <div class="row"><button id="devices-others" class="btn btn-quiet danger" type="button" hidden>Sign out the other devices</button></div>
+            </div>
+            <div class="card set-card" id="passkeys-card">
+              <div class="row between"><h4>Passkeys</h4><button id="passkey-add" class="btn" type="button">Create a passkey on this device</button></div>
+              <p class="muted small">Sign in with your fingerprint, your face or the device's PIN, instead of the password and the authenticator code. The key stays on the device (on Android, in Google Password Manager); this server keeps only its public part. The password still works. Changing it deletes every passkey.</p>
+              <p id="passkey-state" class="small" role="status"></p>
+              <ul id="passkey-list" class="device-list"></ul>
             </div>
             <div class="card set-card" id="totp-card">
             <h4>Two-step sign-in <span id="totp-badge" class="muted small"></span></h4>
