@@ -3,6 +3,19 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.102.2 (2026-12-13)
+
+Collabora never answered in the Docker stack (`install-stack.sh --with-collabora`), so Word, Excel and PowerPoint files
+had no Edit tab.
+
+- Docker's default seccomp profile refuses the user namespaces Collabora builds its document jails with, so it falls
+  back to its `coolforkit-caps` helper, which needs to raise its capabilities as it starts. The stack ran Collabora
+  with `no-new-privileges`, which forbids that: the helper never started and Collabora waited for it forever
+  ("Waiting for a new child" in its log), answering nothing, not even the list of what it edits. The option is gone
+  from the Collabora service only; the assistants keep it. Running Collabora with its own seccomp profile, so that
+  the option can come back, is in the backlog.
+- Test: `tests/more/collabora.php` checks the Collabora service may start its jail helper.
+
 ## 1.102.1 (2026-12-12)
 
 A Collabora set up but not answering made Word files slow to open, with no Edit tab and no reason (reported by a user).

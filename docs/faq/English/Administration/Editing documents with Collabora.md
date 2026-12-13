@@ -54,6 +54,8 @@ sudo docker exec talixio-<name> curl -sS -m 5 -o /dev/null -w '%{http_code}\n' h
 ```
 The last line, from an assistant's container, must print `200`. If Collabora restarts in a loop, give it more memory
 (`OFFICE_MEM=3g` in `deploy/docker/.env`, then `install-stack.sh` again).
+If its log repeats `Waiting for a new child`, Collabora cannot start the helper that opens documents: before 1.102.2
+the stack forbade it. Update Talixio, then run `install-stack.sh` again.
 
 ## Good to know
 - The editor gets a key for one file, valid four hours, kept on the server only as a fingerprint; never your password.

@@ -55,6 +55,8 @@ sudo docker exec talixio-<nom> curl -sS -m 5 -o /dev/null -w '%{http_code}\n' ht
 ```
 La dernière ligne, lancée depuis le conteneur d'un assistant, doit afficher `200`. Si Collabora redémarre en boucle,
 donnez-lui plus de mémoire (`OFFICE_MEM=3g` dans `deploy/docker/.env`, puis relancez `install-stack.sh`).
+Si son journal répète `Waiting for a new child`, Collabora ne peut pas lancer l'assistant qui ouvre les documents :
+avant la 1.102.2, la pile l'en empêchait. Mettez Talixio à jour, puis relancez `install-stack.sh`.
 
 ## Bon à savoir
 - L'éditeur reçoit une clé pour un seul fichier, valable quatre heures, gardée sur le serveur seulement sous forme

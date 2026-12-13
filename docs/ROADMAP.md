@@ -906,6 +906,9 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   - pin `collabora/code` to a version and its digest, as FrankenPHP is, and say how to check it in the FAQ;
   - `cap_drop: [ALL]` plus only the capabilities CODE's documentation names for its jails (to read there, not
     guessed), then try a document on a real stack;
+  - run it with the `cool-seccomp-profile.json` its image ships (namespaces allowed with no capability), so that
+    `no-new-privileges` can come back: 1.102.2 removed it, as the coolforkit-caps helper cannot start under it
+    (seen on a real stack: "Waiting for a new child", no answer, not even the discovery);
   - whether it needs the `ollama` network, where it can reach Ollama without authentication;
   - GetFile reads the whole file into memory (up to 200 MB, with `memory_limit` at 512 MB): send it in chunks;
   - WOPI proofs (`X-WOPI-Proof`) are not checked (the tokens carry 256 bits); the image test leaves Collabora out.
@@ -917,6 +920,7 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.102.2): Collabora starts in the Docker stack (its jail helper was stopped by `no-new-privileges`).
 - Done (1.102.1): a Collabora that does not answer no longer slows every opening (4 s wait, failure kept 5 minutes),
   and the reader says why the Edit tab is missing. Left for later: the same notice in Settings → Documents and in the
   checks (Doctor); reading the discovery in the background rather than during an opening.
