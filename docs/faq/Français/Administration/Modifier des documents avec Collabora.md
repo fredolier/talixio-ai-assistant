@@ -58,7 +58,7 @@ donnez-lui plus de mémoire (`OFFICE_MEM=3g` dans `deploy/docker/.env`, puis rel
 Si son journal répète `Waiting for a new child`, Collabora ne peut pas lancer l'assistant qui ouvre les documents :
 avant la 1.102.2, la pile l'en empêchait. Mettez Talixio à jour, puis relancez `install-stack.sh`.
 Si l'éditeur reste sur « Connexion… » puis affiche « Hôte WOPI non autorisé », Collabora ne joint pas l'adresse de
-l'assistant pour lire le fichier (`CheckFileInfo` … `Timeout` dans son journal). Depuis la 1.102.4, il la joint
+l'assistant pour lire le fichier (`CheckFileInfo` … `Timeout` dans son journal). Depuis la 1.102.4 (1.102.5 derrière un autre proxy), il la joint
 directement sur Caddy : mettez à jour, puis relancez `install-stack.sh`.
 
 ## Bon à savoir

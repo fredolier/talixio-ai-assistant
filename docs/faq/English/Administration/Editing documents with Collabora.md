@@ -57,7 +57,7 @@ The last line, from an assistant's container, must print `200`. If Collabora res
 If its log repeats `Waiting for a new child`, Collabora cannot start the helper that opens documents: before 1.102.2
 the stack forbade it. Update Talixio, then run `install-stack.sh` again.
 If the editor stays on « Connecting… » then says « WOPI host not authorised », Collabora cannot reach the assistant's
-address to read the file (`CheckFileInfo` … `Timeout` in its log). Since 1.102.4 it reaches it on Caddy directly: update,
+address to read the file (`CheckFileInfo` … `Timeout` in its log). Since 1.102.4 (1.102.5 behind another proxy) it reaches it on Caddy directly: update,
 then run `install-stack.sh` again.
 
 ## Good to know

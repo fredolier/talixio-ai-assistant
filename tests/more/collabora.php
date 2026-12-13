@@ -74,6 +74,11 @@ $src = "http://127.0.0.1:$port/wopi/files/$id";
 check('collabora: opening gives the address from the discovery, with the file\'s WOPI address and the language', ($o['_code'] ?? 0) === 200
     && str_starts_with((string)$o['url'], "$coll/browser/f4ke/cool.html?") && str_contains((string)$o['url'], 'WOPISrc=' . rawurlencode($src)) && !str_contains((string)$o['url'], '<')
     && str_contains((string)$o['url'], '&lang='), $o['_raw']);
+// 1.102.5: the Docker stack behind another proxy gives Collabora the assistant's address on Caddy, in plain HTTP
+// (TALIXIO_COLLABORA_WOPI_URL): from the server itself the public address may not answer at all
+$webW = web_app($w, ['TALIXIO_WEB_PASSWORD' => 'a-long-password-123', 'TALIXIO_COLLABORA_URL' => $coll, 'TALIXIO_COLLABORA_WOPI_URL' => 'http://assistant.example.com/ana']);
+$oW = $webW("/api/files/$id/office", []);
+check('collabora: TALIXIO_COLLABORA_WOPI_URL is the WOPI address given to Collabora', str_contains((string)($oW['url'] ?? ''), 'WOPISrc=' . rawurlencode("http://assistant.example.com/ana/wopi/files/$id") . '&'), $oW['_raw'] ?? '');
 check('collabora: … a token of its own, for 4 hours, to edit', strlen((string)($o['token'] ?? '')) >= 40 && abs((int)$o['ttl'] - (time() + 4 * 3600) * 1000) < 10000 && $o['mode'] === 'edit', $o['_raw']);
 $r = $web("/api/files/$txt/office", []);
 check('collabora: a kind it does not open is refused', $r['_code'] === 400, $r['_raw']);
@@ -218,6 +223,10 @@ $cf1 = $fl->caddyfile($fs); $env1 = $fl->spec('ana', $fs)['Env'] ?? [];
 check('stack: with --with-collabora Caddy serves Collabora under /collabora on the main address', \Talixio\Fleet::collaboraOn() && str_contains($cf1, "\thandle /collabora/* {\n\t\treverse_proxy talixio-collabora:9980\n\t}\n"), $cf1);
 check('stack: … and to the assistants only its discovery', str_contains($cf1, "http://:9980 {\n\t@disc path /collabora/hosting/discovery\n\thandle @disc {\n\t\treverse_proxy talixio-collabora:9980\n\t}\n\trespond 403\n}\n"), $cf1);
 check('stack: each assistant gets its addresses', in_array('TALIXIO_COLLABORA_URL=https://assistant.example.com/collabora', $env1, true) && in_array('TALIXIO_COLLABORA_INTERNAL_URL=http://talixio-caddy:9980/collabora', $env1, true), json_encode($env1));
+putenv('TALIXIO_BEHIND_PROXY=1'); $env2 = $fl->spec('ana', $fs)['Env'] ?? [];
+$fs2 = $fs; $fs2['settings']['mode'] = 'subdomain'; $env3 = $fl->spec('ana', $fs2)['Env'] ?? []; putenv('TALIXIO_BEHIND_PROXY');
+check('stack: behind another proxy, Collabora reaches the assistant on Caddy in plain HTTP (1.102.5)', in_array('TALIXIO_COLLABORA_WOPI_URL=http://assistant.example.com/ana', $env2, true)
+    && !preg_grep('/COLLABORA_WOPI_URL/', $env3) && !preg_grep('/COLLABORA_WOPI_URL/', $env1), json_encode($env2));
 putenv('TALIXIO_COLLABORA');
 check('stack: without it, nothing', !\Talixio\Fleet::collaboraOn() && !str_contains($cf0, 'collabora') && !preg_grep('/COLLABORA/', $env0));
 check('stack: an assistant cannot be called « collabora »', in_array('collabora', \Talixio\Fleet::RESERVED, true));
@@ -238,8 +247,9 @@ $stack = (string)file_get_contents(dirname(__DIR__, 2) . '/deploy/docker/install
 preg_match('/\n  caddy:.*?\n\n/s', $compose, $kb);
 check('stack: Collabora finds the domain on Caddy on their shared network, not through the host', isset($cb[0], $kb[0])
     && !str_contains($cb[0], 'extra_hosts') && !str_contains($cb[0], 'host-gateway')
-    && preg_match('/ollama:\s*\{\s*aliases:\s*\["\$\{CADDY_DOMAIN_ALIAS:-\$\{DOMAIN\}\}"\]/', $kb[0])
-    && preg_match('/BEHIND_PROXY=1.*CADDY_DOMAIN_ALIAS=/s', $stack));
+    && preg_match('/ollama:\s*\{\s*aliases:\s*\["\$\{DOMAIN\}"\]/', $kb[0]) && !str_contains($compose, 'CADDY_DOMAIN_ALIAS')
+    && str_contains($stack, "/^CADDY_DOMAIN_ALIAS=/d") // 1.102.4 wrote it behind a proxy: the public name does not answer from the server (1.102.5)
+    && str_contains($cb[0], 'aliasgroup1: https://${DOMAIN}:443,https://.*\\.${DOMAIN}:443,http://${DOMAIN}:80,http://.*\\.${DOMAIN}:80'));
 check('stack: install-stack.sh --with-collabora keeps both profiles when models are on too', str_contains($inst, '--with-collabora) WITH_COLLABORA=1') && str_contains($inst, 'COMPOSE_PROFILES=') && str_contains($inst, 'WITH_COLLABORA=1'));
 // 3.3: the stack's Collabora is reached at its address on this server: not an outside request, whatever the level
 putenv("TALIXIO_DATA_DIR=$w"); putenv('TALIXIO_COLLABORA_URL=https://office.example.com'); putenv("TALIXIO_COLLABORA_INTERNAL_URL=$coll");

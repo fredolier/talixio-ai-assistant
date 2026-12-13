@@ -180,6 +180,9 @@ final class Fleet
         if (self::modelsOn()) $env[] = 'TALIXIO_FORECAST_URL=http://' . self::CADDY . ':8765'; // the TimesFM service (install-stack.sh --with-models), through Caddy
         if (self::collaboraOn()) array_push($env, 'TALIXIO_COLLABORA_URL=' . ($set['domain'] === 'localhost' ? 'http' : 'https') . '://' . $set['domain'] . '/collabora', // 1.96.0: Collabora (--with-collabora), for the browser
             'TALIXIO_COLLABORA_INTERNAL_URL=http://' . self::CADDY . ':9980/collabora'); // … and its discovery, from the assistant, through Caddy
+        // 1.102.5: behind another proxy the public address may not answer from this server: Collabora reads and saves the
+        // files on Caddy's plain-HTTP site, the domain being Caddy's name on their network (compose.yml). Subdomains: not yet
+        if (self::collaboraOn() && self::behindProxy() && $set['mode'] === 'path') $env[] = 'TALIXIO_COLLABORA_WOPI_URL=http://' . $set['domain'] . '/' . $id;
         if (($set['email_authserv'] ?? '') !== '') $env[] = 'TALIXIO_EMAIL_AUTHSERV_ID=' . $set['email_authserv']; // everyone's, unless a person sets their own in Settings
         if ($set['google_client_id'] !== '') array_push($env, 'TALIXIO_GOOGLE_CLIENT_ID=' . $set['google_client_id'], 'TALIXIO_GOOGLE_CLIENT_SECRET=' . $set['google_client_secret']);
         $env[] = 'TALIXIO_INSTANCE_NAME=' . ($i['name'] ?? '');

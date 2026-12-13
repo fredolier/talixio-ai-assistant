@@ -1449,6 +1449,7 @@ final class Web
     /** This server's address as Collabora reaches it: the public address when set, else the one the app is opened with. */
     private function wopiBase(): string
     {
+        if ($this->app->cfg->collaboraWopiUrl !== '') return $this->app->cfg->collaboraWopiUrl; // 1.102.5: the Docker stack behind a proxy
         if ($this->app->cfg->publicUrl !== '') return $this->app->cfg->publicUrl;
         return (Auth::https() ? 'https' : 'http') . '://' . (Auth::host() ?: 'localhost') . Config::basePath();
     }
