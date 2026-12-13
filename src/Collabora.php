@@ -58,7 +58,7 @@ final class Collabora
     public function actions(bool $fresh = false): array
     {
         if (!$this->on()) return [];
-        $key = 'collabora_discovery:' . sha1($this->internal() . '|' . $this->url());
+        $key = $this->cacheKey();
         $c = json_decode($this->app->store->get($key), true);
         if (!$fresh && is_array($c) && ($c['at'] ?? 0) > time() - (($c['map'] ?? []) ? self::DISCOVERY_TTL : self::FAIL_TTL)) return (array)$c['map'];
         $map = []; $err = '';
@@ -73,13 +73,16 @@ final class Collabora
         return $map;
     }
 
+    /** Where the discovery is kept; the 2 (1.102.3) drops the maps read before https addresses were given back. */
+    private function cacheKey(): string { return 'collabora_discovery2:' . sha1($this->internal() . '|' . $this->url()); }
+
     /** 1.102.1: why Collabora opens nothing although it is set up: the address asked and what went wrong ('' when it works or
      *  is not set up), for the reader. */
     public function problem(): string
     {
         if (!$this->on()) return '';
         try { if ($this->actions()) return ''; } catch (PrivacyBlocked) { return ''; } // opening says why it is refused
-        $c = json_decode($this->app->store->get('collabora_discovery:' . sha1($this->internal() . '|' . $this->url())), true);
+        $c = json_decode($this->app->store->get($this->cacheKey()), true);
         return $this->internal() . ' — ' . (mb_substr((string)($c['err'] ?? ''), 0, 200) ?: 'no answer');
     }
 
@@ -96,7 +99,10 @@ final class Collabora
             if (!preg_match('/^[a-z0-9]{1,8}$/', $ext) || !in_array($name, ['edit', 'view', 'view_comment'], true) || !preg_match('#^https?://#i', $src)) continue;
             if ($internal !== '' && $public !== '' && $internal !== $public) {
                 $io = self::originOf($internal); $po = self::originOf($public);
-                if ($io !== '' && str_starts_with($src, $io)) $src = $po . substr($src, strlen($io));
+                // the host and port decide, not the scheme: behind ssl.termination Collabora gives https:// addresses on the
+                // plain-http address it is asked on (1.102.3)
+                $hp = preg_replace('#^https?://#i', '', $io);
+                if ($io !== '' && preg_match('#^https?://' . preg_quote($hp, '#') . '(?=[/?]|$)#i', $src, $sm)) $src = $po . substr($src, strlen($sm[0]));
             }
             $map[$ext][$name] ??= $src;
         }

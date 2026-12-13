@@ -3,6 +3,17 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.102.3 (2026-12-13)
+
+With Collabora running in the Docker stack, the Edit tab showed a blocked frame instead of the editor.
+
+- The assistants read Collabora's discovery at `http://talixio-caddy:9980`, and Collabora (told that HTTPS ends in
+  front of it) lists its addresses as `https://talixio-caddy:9980/…`. Talixio gives those back on the public address
+  only when they start with the address it asked, scheme included, so it kept the internal one, and the browser was
+  sent to `talixio-caddy`, which the page's rules refuse. The host and port now decide, not the scheme.
+- The discovery already kept (up to an hour) is read again at once after the update.
+- Test: `tests/more/collabora.php` (an https address on the internal host is given back on the public one).
+
 ## 1.102.2 (2026-12-13)
 
 Collabora never answered in the Docker stack (`install-stack.sh --with-collabora`), so Word, Excel and PowerPoint files
