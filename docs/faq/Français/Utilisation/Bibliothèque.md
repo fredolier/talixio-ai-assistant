@@ -53,6 +53,10 @@ fichier, quel que soit son type. Les onglets restent en haut ; un fichier Markdo
 **Ctrl/Cmd+S** enregistre, **Échap** quitte le plein écran. Dans la bibliothèque, F ouvre le fichier sélectionné
 en plein écran.
 
+Un fichier Word, Excel ou PowerPoint en cours de modification avec Collabora (1.103.0) a tout l'écran en plein écran :
+les onglets et les barres de la bibliothèque laissent la place à celles de l'éditeur, et seule une fine barre reste en
+haut avec **Quitter le plein écran**. Échap n'en sort pas, car l'éditeur garde le clavier : utilisez ce bouton.
+
 ## Ouvrir un fichier par son nom : Ctrl+P
 **Ctrl+P** (Cmd+P sur Mac), n'importe où dans l'application, ouvre une recherche par-dessus la page. Vos fichiers
 récents viennent en premier ; tapez quelques lettres d'un nom et les fichiers dont le nom correspond s'affichent,

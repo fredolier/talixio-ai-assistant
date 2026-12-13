@@ -36,6 +36,7 @@ handle /collabora/* {
 Last, in **Settings → Documents**: **Collabora Online address** `https://assistant.example.com/collabora`, and (under
 the advanced settings) **Collabora address seen from this server** `http://127.0.0.1:9980/collabora`. Reload the page:
 office files now open on the Edit tab.
+In full screen the editor takes the whole screen, a thin bar on top with **Exit full screen** (Esc stays in the editor).
 
 ## A Collabora elsewhere
 You can give the address of a Collabora you trust on another server. It then reads each file you open: it is an

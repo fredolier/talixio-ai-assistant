@@ -47,6 +47,10 @@ every kind of file. There the tabs stay on top; a Markdown file shows its **outl
 to go to it); a bar at the bottom shows the type, the number of words and the confidentiality level. **Ctrl/Cmd+S**
 saves, **Esc** leaves full screen. In the library, F opens the selected file in full screen.
 
+A Word, Excel or PowerPoint file being edited with Collabora (1.103.0) gets the whole screen in full screen: the
+library's tabs and bars give way to the editor's own, and only a thin bar stays on top with **Exit full screen**. Esc
+does not leave there, because the editor keeps the keyboard: use that button.
+
 ## Open a file by its name: Ctrl+P
 **Ctrl+P** (Cmd+P on a Mac), anywhere in the app, opens a search box over the page. Your recent files come first;
 type a few letters of a name and the files whose name matches show, then those that contain the words; **Enter**
