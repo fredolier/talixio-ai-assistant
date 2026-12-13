@@ -82,8 +82,10 @@ handle*; deciding in one place is enough.
 
 On a Word, Excel or PowerPoint file, ask it to fill or change the file ("create the repayment table in this
 workbook"): it writes **a new version of the same file** rather than a new file (the previous content stays in
-*Versions*), and the reader shows the new version as soon as it is saved. Save what you typed in the editor before
-asking: the new version replaces what is open.
+*Versions*), and the reader shows the new version as soon as it is saved. Since 1.106.1 this also holds when its
+command waits for your approval: once approved, the command runs and the changed file is saved as the new version
+(before, the change stayed in the assistant's sandbox). Save what you typed in the editor before asking: the new
+version replaces what is open.
 
 ### Let the assistant change the file
 In a note, a text or a table you can edit, write what to change ("shorten the introduction", "put the dates in the

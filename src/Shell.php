@@ -76,7 +76,7 @@ final class Shell
         foreach ($files as $id) {
             $f = $this->app->files()->get((int)$id) ?? throw new \InvalidArgumentException("no file #$id");
             if (!is_dir($this->workDir() . '/in')) mkdir($this->workDir() . '/in', 0700);
-            $name = preg_replace('/[^\w.() -]+/u', '_', $f['name']);
+            $name = self::inName((string)$f['name']);
             copy($f['path'], $this->workDir() . "/in/$name");
             $copied[] = "in/$name";
         }
@@ -105,6 +105,16 @@ final class Shell
         elseif ($cut) $out .= "\n[… output shortened …]";
         return ($copied ? 'Copied into /work: ' . implode(', ', $copied) . "\n" : '')
             . ($timedOut ? "[stopped after {$timeout} s]\n" : "[exit code $code]\n") . ($out === '' ? '(no output)' : $out);
+    }
+
+    /** The name a library file is copied under in /work/in (run). */
+    public static function inName(string $name): string { return (string)preg_replace('/[^\w.() -]+/u', '_', $name); }
+
+    /** 1.106.1: whether the copy of library file $f in /work/in differs from the file (shell_run's version_of). */
+    public function inChanged(array $f): bool
+    {
+        $copy = $this->workDir() . '/in/' . self::inName((string)$f['name']);
+        return is_file($copy) && hash_file('xxh3', $copy) !== hash_file('xxh3', (string)$f['path']);
     }
 
     /** Save a file from /work into the library. */
