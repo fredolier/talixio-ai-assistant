@@ -106,9 +106,11 @@ fi
 # Ollama (search by meaning for everyone) gets half the processors: indexing a library would otherwise take them all
 grep -q '^OLLAMA_CPUS=' "$ENV" || echo "OLLAMA_CPUS=$(n=$(nproc); [ "$n" -gt 1 ] && echo $((n / 2)) || echo 1)" >> "$ENV"
 if [ -n "$PROXY" ]; then # HTTPS is done by another proxy: plain HTTP on this port, 443 kept to this machine
-  sed -i '/^BEHIND_PROXY=/d; /^HTTP_PUBLISH=/d; /^HTTPS_PUBLISH=/d' "$ENV"
-  printf 'BEHIND_PROXY=1\nHTTP_PUBLISH=%s\nHTTPS_PUBLISH=127.0.0.1:8443\n' "$PROXY" >> "$ENV"
+  sed -i '/^BEHIND_PROXY=/d; /^HTTP_PUBLISH=/d; /^HTTPS_PUBLISH=/d; /^CADDY_DOMAIN_ALIAS=/d' "$ENV"
+  # the domain is the other proxy's: Collabora reaches it by its public name, not on Caddy (1.102.4)
+  printf 'BEHIND_PROXY=1\nHTTP_PUBLISH=%s\nHTTPS_PUBLISH=127.0.0.1:8443\nCADDY_DOMAIN_ALIAS=talixio-caddy-front\n' "$PROXY" >> "$ENV"
 fi
+grep -q '^BEHIND_PROXY=1' "$ENV" && ! grep -q '^CADDY_DOMAIN_ALIAS=' "$ENV" && echo 'CADDY_DOMAIN_ALIAS=talixio-caddy-front' >> "$ENV" # set up before 1.102.4
 set -a; . "$ENV"; set +a
 
 # the dependencies (long) are an image of their own, rebuilt only when base.Dockerfile changes; the

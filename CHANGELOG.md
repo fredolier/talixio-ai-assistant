@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.102.4 (2026-12-13)
+
+With Collabora in the Docker stack, a document stayed on « Connecting… » then said « WOPI host not authorised ».
+
+- Collabora reads and saves the file at the assistant's own address (`https://<domain>/<name>/wopi/…`). It reached
+  that address through the host (`host-gateway`), and a host firewall that drops traffic from containers to the host
+  left it without an answer (33 to 41 s, then the message). On their shared network the domain is now an alias of
+  Caddy, so Collabora reaches it directly, without going through the host. Behind `--behind-proxy` the domain stays the
+  other proxy's public name.
+- Left for later: in subdomain mode (`<name>.<domain>`), Collabora still reaches the assistants by their public name.
+- Test: `tests/more/collabora.php` checks the stack's network names.
+
 ## 1.102.3 (2026-12-13)
 
 With Collabora running in the Docker stack, the Edit tab showed a blocked frame instead of the editor.
