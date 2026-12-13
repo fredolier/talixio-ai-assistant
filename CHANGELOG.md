@@ -3,6 +3,20 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.105.0 (2026-12-13)
+
+The assistant beside an open file asks its approvals there, and changes the file you are editing instead of making a
+new one.
+
+- An approval asked while it answers (a command, a file to save…) shows in the panel under its answer, with Approve and
+  Reject, so the file stays open (reported by a user, who had to leave the file for the chat). The chat and *To handle*
+  still show it; deciding in one place is enough.
+- Asked beside a file, the model is told that this file is open in the editor and that a change goes into it.
+  `shell_save` takes a `file_id`: what was made in the sandbox becomes a new version of that library file (same
+  extension only, the previous content kept in its versions, never a level down). Before, an Excel request beside a
+  workbook made a new workbook in /Inbox.
+- When the assistant writes a new version of the open file, the reader shows it at once.
+
 ## 1.104.0 (2026-12-13)
 
 In the PDF reader, comments can be edited and annotations deleted straight from the Comments panel.

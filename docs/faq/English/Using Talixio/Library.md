@@ -73,6 +73,15 @@ note or a text you can edit (not a table): the file then has unsaved changes, so
 Each file keeps its own questions while the page is open; the questions and answers are also kept in the
 conversation of the space you are in, like any message.
 
+When the assistant needs your approval to act (run a command, save a file…), the request shows **in the panel**,
+under its answer, with **Approve** and **Reject**: you stay on the file (1.105.0). It is also in the chat and in *To
+handle*; deciding in one place is enough.
+
+On a Word, Excel or PowerPoint file, ask it to fill or change the file ("create the repayment table in this
+workbook"): it writes **a new version of the same file** rather than a new file (the previous content stays in
+*Versions*), and the reader shows the new version as soon as it is saved. Save what you typed in the editor before
+asking: the new version replaces what is open.
+
 ### Let the assistant change the file
 In a note, a text or a table you can edit, write what to change ("shorten the introduction", "put the dates in the
 format 12/03/2027", "add a column for the price") and press **Change** (or Ctrl+Enter) instead of **Ask**. The

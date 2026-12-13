@@ -82,6 +82,15 @@ des modifications non enregistrées, que vous relisez avant d'enregistrer, ou no
 questions tant que la page est ouverte ; questions et réponses sont aussi gardées dans la conversation de l'espace
 où vous êtes, comme tout message.
 
+Quand l'assistant a besoin de votre validation pour agir (lancer une commande, enregistrer un fichier…), la demande
+s'affiche **dans le panneau**, sous sa réponse, avec **Valider** et **Refuser** : vous restez sur le fichier (1.105.0).
+Elle est aussi dans le chat et dans *À traiter* ; décider à un endroit suffit.
+
+Sur un fichier Word, Excel ou PowerPoint, demandez-lui de remplir ou de modifier le fichier (« crée le tableau
+d'amortissement dans ce classeur ») : il écrit **une nouvelle version du même fichier** plutôt qu'un nouveau fichier
+(le contenu précédent reste dans *Versions*), et le lecteur affiche la nouvelle version dès qu'elle est enregistrée.
+Enregistrez ce que vous avez tapé dans l'éditeur avant de demander : la nouvelle version remplace ce qui est ouvert.
+
 ### Laisser l'assistant modifier le fichier
 Dans une note, un texte ou un tableau modifiable, écrivez ce qu'il faut changer (« raccourcis l'introduction », « mets
 les dates au format 12/03/2027 », « ajoute une colonne pour le prix ») et appuyez sur **Modifier** (ou Ctrl+Entrée)

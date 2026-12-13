@@ -13,6 +13,8 @@ final class App
     public static bool $inWorker = false;
     /** The space the current conversation turn belongs to (0 = General). */
     public int $space = 0;
+    /** 1.105.0: the file open in the editor beside the chat for this request (its reference tells the model to change it), 0: none */
+    public int $editingFile = 0;
     /** The channel of the conversation being answered: approvals it raises are answered by a bare "yes" there only. */
     public string $channel = '';
     public int $routine = 0; // the routine being run (Agent::runTask): what it may do without asking after reading the web (Routines::allows)

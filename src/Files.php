@@ -587,12 +587,14 @@ final class Files
     }
 
     /** One-line reference kept in the conversation history. */
-    public function reference(array $ids): string
+    public function reference(array $ids, int $editing = 0): string
     {
         $refs = [];
         foreach ($ids as $id) {
             $f = $this->get((int)$id);
-            if ($f) $refs[] = "[attached {$f['kind']} #{$f['id']}: {$f['name']}" . ($f['duration'] ? ', ' . gmdate($f['duration'] >= 3600 ? 'G:i:s' : 'i:s', (int)$f['duration']) : '') . ']';
+            if ($f) $refs[] = "[attached {$f['kind']} #{$f['id']}: {$f['name']}" . ($f['duration'] ? ', ' . gmdate($f['duration'] >= 3600 ? 'G:i:s' : 'i:s', (int)$f['duration']) : '')
+                // 1.105.0: asked from the assistant beside the file being edited: a change goes into this file
+                . ((int)$f['id'] === $editing ? '; open in the editor beside this chat: to change or fill it, write the result as a new version of this same file (shell_save with file_id ' . $f['id'] . '), not as a new file, unless a new file is asked for' : '') . ']';
         }
         return implode("\n", $refs);
     }

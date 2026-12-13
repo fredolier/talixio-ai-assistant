@@ -920,6 +920,9 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.105.0): approvals decided in the assistant panel beside a file; the assistant writes a new version of the file
+  being edited (`shell_save` `file_id`). Left for later: telling Collabora to reload in place (today the reader reopens the
+  file, and what was typed but not yet saved in the editor can be lost), and « Always allow » in the panel as in the chat.
 - Done (1.104.0): PDF comments edited in their thread, annotations deleted from the Comments panel. Left for later:
   showing who edited a comment once several people annotate the same PDF (today every comment is « you »).
 - Done (1.103.0): full screen on the Collabora editor gives it the whole screen, a thin bar with the way out.

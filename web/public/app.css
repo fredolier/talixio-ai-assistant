@@ -3224,6 +3224,10 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .viewer-assist .va-form{display:flex;gap:var(--sp-2);align-items:flex-end;padding:var(--sp-3) var(--sp-4) var(--sp-1);border-top:1px solid var(--border)}
 #viewer .viewer-assist .va-form textarea{flex:1;min-width:0;resize:vertical}
 #viewer .viewer-assist .va-note{margin:0;padding:0 var(--sp-4) var(--sp-3)}
+/* 1.105.0: an approval asked while answering, decided here (the file stays open) */
+#viewer .viewer-assist .va-approval{padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card)}
+#viewer .viewer-assist .va-ap-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+#viewer .viewer-assist .va-approval pre{max-height:calc(var(--sp-16) * 3);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 /* 1.98.0: the assistant's changes to the open document, each one accepted or refused */
 #viewer .viewer-assist .va-q .i{margin-right:var(--sp-1);vertical-align:-2px}
 #viewer .viewer-assist .va-btns{display:flex;flex-direction:column;gap:var(--sp-1)}

@@ -270,7 +270,7 @@ final class Web
             (bool)preg_match('#^/api/spaces/(\d+)/read$#', $path, $mm) && $m === 'POST' => (function () use ($mm) { $this->app->spaces()->markRead((int)$mm[1]); return ['ok' => true]; })(),
             (bool)preg_match('#^/api/messages/(\d+)/undo$#', $path, $mm) && $m === 'POST' => $this->undoTurn((int)$mm[1]),
             $path === '/api/chat/stop' && $m === 'POST' => (function () use ($s) { $s->set('chat_stop', (string)microtime(true)); return ['ok' => true]; })(),
-            $path === '/api/chat' && $m === 'POST' => $this->chat((string)($b['text'] ?? ''), array_map('intval', (array)($b['files'] ?? [])), !empty($b['meeting']), null, (int)($b['space'] ?? 0)),
+            $path === '/api/chat' && $m === 'POST' => $this->chat((string)($b['text'] ?? ''), array_map('intval', (array)($b['files'] ?? [])), !empty($b['meeting']), null, (int)($b['space'] ?? 0), (int)($b['editing'] ?? 0)),
             $path === '/api/feedback' && $m === 'GET' => ['feedback' => $this->app->routines()->feedback()],
             $path === '/api/feedback' && $m === 'POST' => ['id' => $this->app->routines()->vote((int)($b['task'] ?? 0), (string)($b['item'] ?? ''), (int)($b['vote'] ?? 0),
                 (string)($b['note'] ?? ''), isset($b['message']) ? (int)$b['message'] : null)],
@@ -1294,7 +1294,14 @@ final class Web
             ], 'backup' => ['last' => (int)$s->get('backup_last', '0') ?: null, 'file' => basename($s->get('backup_last_file')) ?: null, 'keep' => $this->app->cfg->backupKeep]];
     }
 
-    private function chat(string $text, array $files = [], bool $meeting = false, ?callable $onEvent = null, int $space = 0): array
+    private function chat(string $text, array $files = [], bool $meeting = false, ?callable $onEvent = null, int $space = 0, int $editing = 0): array
+    {
+        // 1.105.0: asked from the assistant beside a file being edited (one of the files attached): the model is told to change it
+        $this->app->editingFile = in_array($editing, $files, true) ? $editing : 0;
+        try { return $this->chatTurn($text, $files, $meeting, $onEvent, $space); } finally { $this->app->editingFile = 0; }
+    }
+
+    private function chatTurn(string $text, array $files, bool $meeting, ?callable $onEvent, int $space): array
     {
         if (!$this->app->spaces()->get($space)) $this->fail(404, 'This space no longer exists.');
         $text = trim($text);
@@ -1328,7 +1335,7 @@ final class Web
         echo ": stream\n\n"; @flush();
         try {
             $result = $this->chat((string)($b['text'] ?? ''), array_map('intval', (array)($b['files'] ?? [])), !empty($b['meeting']),
-                fn(array $e) => $send($e['type'], $e), (int)($b['space'] ?? 0));
+                fn(array $e) => $send($e['type'], $e), (int)($b['space'] ?? 0), (int)($b['editing'] ?? 0));
             $send('done', $result);
         } catch (\Throwable $e) {
             Log::error("web stream: {$e->getMessage()}");
