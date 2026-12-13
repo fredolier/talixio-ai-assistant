@@ -3382,6 +3382,21 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .office-host{flex:1;display:flex;flex-direction:column;min-height:0}
 #viewer .office-host>.btn{align-self:flex-start}
 #viewer .office-frame{flex:1;width:100%;min-height:var(--office-min-h);border:1px solid var(--border-strong);border-radius:var(--r);background:var(--card)}
+/* 1.106.0: full screen gives the screen to the document, every type of file: one thin bar (name, assistant, way out,
+   close) above it; the actions, path, masked data and versions wait outside full screen; on a phone the tabs and status go too */
+#viewer.full :is(.viewer-actions,#viewer-path,#viewer-pii,#viewer-versions){display:none}
+#viewer.full .viewer-head{padding:var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-4);border-bottom:1px solid var(--border)}
+#viewer.full .viewer-title{display:flex;align-items:center;gap:var(--sp-3);min-width:0}
+#viewer.full .viewer-title h3{font-size:var(--fs-3);line-height:var(--lh-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viewer.full .viewer-title .viewer-presence{margin-top:0;flex-wrap:nowrap;overflow:hidden}
+#viewer.full .viewer-body{gap:var(--sp-2);padding:var(--sp-2) var(--sp-3) calc(var(--sp-2) + env(safe-area-inset-bottom,0px))}
+@media (max-width:760px){
+  #viewer.full :is(#viewer-tabs,#viewer-status){display:none}
+  #viewer.full .viewer-head{padding-top:var(--sp-half);padding-bottom:var(--sp-half)}
+  #viewer.full .viewer-body{padding:var(--sp-1) 0 env(safe-area-inset-bottom,0px)}
+  #viewer.full .viewer-body>.tabs{padding:0 var(--sp-3)}
+  #viewer.full .viewer-body .viewer-edit>.row{padding:0 var(--sp-3)}
+}
 /* 1.103.0: full screen on the editor: Collabora has its own bars, so only a thin one with the way out stays (Esc stays in its frame) */
 #viewer.full:has(.office-pane:not([hidden])) :is(.viewer-head,.viewer-actions,#viewer-tabs,#viewer-status,#viewer-pii,#viewer-versions,.viewer-body>.tabs){display:none}
 #viewer.full:has(.office-pane:not([hidden])) .viewer-body{padding:0 0 env(safe-area-inset-bottom,0px);gap:0;overflow:hidden}
