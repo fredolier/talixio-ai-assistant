@@ -112,7 +112,13 @@ To **highlight**, select text (with the Highlight tool, or with Select text then
 small menu that appears). A **note** is a pin: click where it goes and write it. **Draw** with the mouse, a pen or a
 finger; each stroke is kept as you lift it. Click an annotation to open its **thread**: comment and reply
 (Ctrl+Enter sends), change its colour, **Resolve** it (resolved ones are hidden from the list unless you tick *Show
-resolved*), or delete it.
+resolved*), or delete it. The pencil beside a comment edits it (**Save**, or Ctrl+Enter; Esc cancels); it is then
+marked *edited*. In the **Comments** panel, the bin beside each annotation (shown when the pointer is over it, always on
+a touch screen) deletes it with its comments, after a second click.
+
+A highlight's text in strange characters (`W□DORUV…`) usually comes from the PDF itself: its font has no table from its
+glyphs to letters, so the text it gives is not readable, and **Find** does not find it either. The highlight and its
+comments work all the same.
 
 Annotations are kept **beside the file, not in it**: the PDF is not changed, and downloading it gives the original.
 They belong to that exact version of the file: when a new version arrives, the list says how many annotations stay on

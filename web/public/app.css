@@ -3324,6 +3324,13 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .pdfv-side h5{margin:var(--sp-2) 0 0;font-size:var(--fs-1);font-weight:var(--fw-medium);color:var(--muted-foreground)}
 #viewer .pdfv-item{display:flex;align-items:flex-start;gap:var(--sp-2);width:100%;padding:var(--sp-2);text-align:left;background:none;border:1px solid var(--border);border-radius:var(--r-sm);color:var(--foreground);cursor:pointer}
 #viewer .pdfv-item:hover{background:var(--accent)}
+/* 1.104.0: the bin beside each annotation of the comments panel (shown on hover or focus, and always on touch screens) */
+#viewer .pdfv-item-row{display:flex;align-items:flex-start;gap:var(--sp-1)}
+#viewer .pdfv-item-row .pdfv-item{flex:1;min-width:0}
+#viewer .pdfv-item-del{flex:none;opacity:0}
+#viewer .pdfv-item-row:hover .pdfv-item-del,#viewer .pdfv-item-del:focus-visible,#viewer .pdfv-item-del[data-confirm="1"]{opacity:1}
+#viewer .pdfv-item-del[data-confirm="1"]{color:var(--destructive)}
+@media (hover:none){#viewer .pdfv-item-del{opacity:1}}
 #viewer .pdfv-item.resolved{opacity:.6}
 #viewer .pdfv-item .pdfv-swatch{margin-top:var(--sp-1);cursor:inherit}
 #viewer .pdfv-item-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-half)}
@@ -3343,9 +3350,10 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .pdfv-comments li{display:grid;grid-template-columns:1fr auto;gap:0 var(--sp-1);align-items:start}
 #viewer .pdfv-comments p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs-2)}
 #viewer .pdfv-comments .muted{grid-column:1}
-#viewer .pdfv-comments .btn{grid-row:1/3;grid-column:2}
+#viewer .pdfv-comments .pdfv-c-acts{grid-row:1/3;grid-column:2;display:flex}
+#viewer .pdfv-comments li.editing{display:flex;flex-direction:column;gap:var(--sp-1)}
 #viewer .pdfv-reply{display:flex;flex-direction:column;gap:var(--sp-2);margin:0}
-#viewer .pdfv-reply textarea{width:100%;resize:vertical;font-size:var(--fs-2);padding:var(--sp-2)}
+#viewer .pdfv-reply textarea,#viewer .pdfv-comments .editing textarea{width:100%;resize:vertical;font-size:var(--fs-2);padding:var(--sp-2)}
 /* 1.95.0: the page organiser (the reader's « Pages »): a card per page, turned, moved, removed, added from another PDF;
    saved as a new version of the file */
 #viewer .pdfv-org{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--sp-2)}

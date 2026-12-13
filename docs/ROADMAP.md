@@ -920,6 +920,8 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.104.0): PDF comments edited in their thread, annotations deleted from the Comments panel. Left for later:
+  showing who edited a comment once several people annotate the same PDF (today every comment is « you »).
 - Done (1.103.0): full screen on the Collabora editor gives it the whole screen, a thin bar with the way out.
 - Done (1.102.5): behind another proxy, Collabora reaches the assistants on Caddy in plain HTTP
   (`TALIXIO_COLLABORA_WOPI_URL`). Left for later: subdomain mode, behind a proxy or not (`<name>.<domain>` has no

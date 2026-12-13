@@ -125,7 +125,14 @@ Pour **surligner**, sélectionnez du texte (avec l'outil Surligner, ou avec Sél
 *Commenter* dans le petit menu qui apparaît). Une **note** est une punaise : cliquez où elle va et écrivez-la.
 **Dessinez** à la souris, au stylet ou au doigt ; chaque trait est gardé quand vous levez le doigt. Un clic sur une
 annotation ouvre son **fil** : commentez et répondez (Ctrl+Entrée envoie), changez sa couleur, **Résolvez**-la (les
-annotations résolues sont cachées de la liste, sauf si vous cochez *Afficher les résolus*), ou supprimez-la.
+annotations résolues sont cachées de la liste, sauf si vous cochez *Afficher les résolus*), ou supprimez-la. Le
+crayon à côté d'un commentaire le modifie (**Enregistrer**, ou Ctrl+Entrée ; Échap annule) ; il est alors marqué
+*modifié*. Dans le panneau **Commentaires**, la corbeille à côté de chaque annotation (visible quand le pointeur la
+survole, toujours sur un écran tactile) la supprime avec ses commentaires, après un second clic.
+
+Un texte surligné en caractères étranges (`W□DORUV…`) vient en général du PDF lui-même : sa police n'a pas de table entre ses
+glyphes et les lettres, le texte qu'elle donne n'est donc pas lisible, et **Rechercher** ne le trouve pas non plus. Le
+surlignage et ses commentaires fonctionnent quand même.
 
 Les annotations sont gardées **à côté du fichier, pas dedans** : le PDF n'est pas modifié, et le télécharger donne
 l'original. Elles appartiennent à cette version précise du fichier : quand une nouvelle version arrive, la liste dit

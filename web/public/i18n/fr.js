@@ -3295,6 +3295,8 @@ window.I18N.fr = {
 "Show resolved ({n})": "Afficher les résolus ({n})",
 "Delete for good?": "Supprimer définitivement ?",
 "Delete this comment": "Supprimer ce commentaire",
+"Edit this comment": "Modifier ce commentaire",
+"edited": "modifié",
 "No comment.": "Aucun commentaire.",
 "Add a comment…": "Ajouter un commentaire…",
 "Reply…": "Répondre…",
