@@ -3297,6 +3297,7 @@ window.I18N.fr = {
 "Delete this comment": "Supprimer ce commentaire",
 "Edit this comment": "Modifier ce commentaire",
 "The assistant saved a new version of this file.": "L'assistant a enregistré une nouvelle version de ce fichier.",
+"The assistant saved a new version: reloading it drops what you typed since your last save.": "L'assistant a enregistré une nouvelle version : la recharger efface ce que vous avez tapé depuis votre dernier enregistrement.",
 "edited": "modifié",
 "No comment.": "Aucun commentaire.",
 "Add a comment…": "Ajouter un commentaire…",

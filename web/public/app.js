@@ -1245,7 +1245,7 @@ async function loadApprovals() {
       ${what}<div class="actions approval-actions">${alw}<button class="btn" data-d="reject" type="button">Reject</button><button class="btn btn-primary" data-d="approve" type="button">${icon('check')}Approve</button></div>`;
     el.querySelectorAll('button').forEach(b => b.onclick = async () => {
       el.querySelectorAll('button').forEach(x => x.disabled = true);
-      try { const r = await post(`api/approvals/${a.id}/${b.dataset.d}`); appendMessages(r.messages); toast(b.dataset.d === 'reject' ? 'Rejected' : 'Approved'); }
+      try { const r = await post(`api/approvals/${a.id}/${b.dataset.d}`); appendMessages(r.messages); presenceBeat(); toast(b.dataset.d === 'reject' ? 'Rejected' : 'Approved'); }
       catch (e) { toast(e.message); }
       loadApprovals();
     });
@@ -6549,6 +6549,9 @@ async function mountOffice(f) {
   const onMsg = e => { // Collabora says when the document is on screen
     if (e.origin !== origin || e.source !== frame.contentWindow) return;
     let m; try { m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+    if (m?.MessageId === 'App_LoadingStatus' && m.Values?.Status === 'Frame_Ready') // 1.107.0: to be told of unsaved changes
+      frame.contentWindow?.postMessage(JSON.stringify({ MessageId: 'Host_PostmessageReady', SendTime: Date.now() }), origin);
+    if (m?.MessageId === 'Doc_ModifiedStatus' && pres.id === f.id) pres.dirty = m.Values?.Modified === true || m.Values?.Modified === 'true';
     if (m?.MessageId === 'App_LoadingStatus' && m.Values?.Status === 'Document_Loaded') {
       state.textContent = o.mode === 'edit' ? t('Changes are saved as a new version of the file.') : t('Read only: this folder cannot be changed.');
       frame.classList.add('loaded');
@@ -6683,17 +6686,17 @@ let DEVICE = ''; // set on first use: the dictionary is loaded by then
 const device = () => DEVICE ||= deviceName();
 /** The open file's presence: every 20 seconds (and on coming back to the page) the window says it has it open; the answer
  *  is the other windows that do, and the file's content now, so a change made elsewhere is seen before saving. */
-const pres = { id: 0, tab: null, timer: 0, seq: 0 };
+const pres = { id: 0, tab: null, timer: 0, seq: 0, rev: '', dirty: false, reloading: false };
 function presenceStart(f, tab) {
   if (pres.id && pres.id !== f.id) presenceGone(pres.id);
-  pres.id = f.id; pres.tab = tab; clearInterval(pres.timer);
+  pres.id = f.id; pres.tab = tab; pres.rev = ''; pres.dirty = false; pres.reloading = false; clearInterval(pres.timer);
   pres.timer = setInterval(presenceBeat, 20000);
   $('#viewer-presence').hidden = true;
   presenceBeat();
 }
 function presenceStop() {
   if (pres.id) presenceGone(pres.id);
-  pres.id = 0; pres.tab = null; pres.seq++; clearInterval(pres.timer);
+  pres.id = 0; pres.tab = null; pres.rev = ''; pres.seq++; clearInterval(pres.timer);
   $('#viewer-presence').hidden = true;
 }
 function presenceGone(id) { // sent as the page goes away too: keepalive
@@ -6708,6 +6711,13 @@ async function presenceBeat() {
 }
 function presenceRender(r) {
   const el = $('#viewer-presence'), tab = pres.tab, parts = [];
+  // 1.107.0: a new version written by the assistant shows at once when nothing here is unsaved (a text's tab, or Collabora
+  // saying so); the editor's own saves (Collabora's) move the version this window has without a word
+  pres.rev ||= r.rev;
+  const base = tab?.rev || pres.rev, dirty = tab ? !!ftabOf(pres.id)?.dirty : pres.dirty;
+  const byAssistant = !!(base && r.rev && r.rev !== base && r.origin === 'assistant');
+  if (byAssistant && !dirty) { if (!pres.reloading) { pres.reloading = true; presenceReload(true); } return; }
+  if (!tab && r.rev && !byAssistant) pres.rev = r.rev;
   const others = r.others || [];
   if (others.length) {
     const who = others.map(o => (o.device || t('another window')) + (o.editing ? ' ' + t('(editing)') : '')).join(', ');
@@ -6717,16 +6727,20 @@ function presenceRender(r) {
     const dirty = !!ftabOf(pres.id)?.dirty;
     parts.push(`<span class="vp-item vp-changed">${icon('rotate-cw')}<span>${esc(t(dirty ? 'Changed elsewhere since you opened it: saving will merge both versions.' : 'Changed elsewhere since you opened it.'))}</span>`
       + (dirty ? '' : `<button type="button" class="btn small btn-quiet" data-pres-reload>${esc(t('Reload'))}</button>`) + '</span>');
-  }
+  } else if (!tab && byAssistant) // Collabora with unsaved changes: reloading would lose them, so the person chooses
+    parts.push(`<span class="vp-item vp-changed">${icon('rotate-cw')}<span>${esc(t('The assistant saved a new version: reloading it drops what you typed since your last save.'))}</span>`
+      + `<button type="button" class="btn small btn-quiet" data-pres-reload>${esc(t('Reload'))}</button></span>`);
   el.innerHTML = parts.join('');
   el.hidden = !parts.length;
 }
-$('#viewer-presence').addEventListener('click', async e => {
-  if (!e.target.closest('[data-pres-reload]') || !pres.id) return;
-  const editing = !!$('#viewer-body [data-tab=edit][aria-selected=true]'); // the Edit tab stays open
+$('#viewer-presence').addEventListener('click', e => { if (e.target.closest('[data-pres-reload]') && pres.id) presenceReload(false); });
+/** The open file again, on its version now; the Edit tab stays open. $auto: the assistant's version, shown by itself. */
+async function presenceReload(auto) {
+  const editing = !!$('#viewer-body [data-tab=edit][aria-selected=true]');
   await openFile(pres.id);
   if (editing) $('#viewer-body [data-tab=edit]')?.click();
-});
+  if (auto) toast(t('The assistant saved a new version of this file.'));
+}
 document.addEventListener('visibilitychange', () => { if (!document.hidden) presenceBeat(); });
 addEventListener('pagehide', () => { if (pres.id) presenceGone(pres.id); });
 /** A save refused because the file changed meanwhile (409): the other version fetched, both merged line by line from the
@@ -9326,7 +9340,7 @@ async function inboxAct(it, a, b) {
   row.querySelectorAll('.ix-acts button').forEach(y => y.disabled = true);
   try {
     if (kind === 'approval') {
-      const r = await post(`api/approvals/${x.id}/${a}`); appendMessages(r.messages); toast(t(a === 'reject' ? 'Rejected' : 'Approved'));
+      const r = await post(`api/approvals/${x.id}/${a}`); appendMessages(r.messages); presenceBeat(); toast(t(a === 'reject' ? 'Rejected' : 'Approved'));
       await loadApprovals(); // the chat's card goes too
     } else if (kind === 'agent') {
       const r = await post(`api/agents/s/${encodeURIComponent(x.id)}/${a}`, {});

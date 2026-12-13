@@ -98,6 +98,8 @@ $q = '?access_token=' . rawurlencode((string)$o['token']);
 $info = json_decode($b, true) ?: [];
 check('collabora: CheckFileInfo gives the name, size, version, that it may be changed, locks', $c === 200 && $info['BaseFileName'] === 'Plan.docx' && $info['Size'] === strlen($orig)
     && $info['UserCanWrite'] === true && $info['SupportsLocks'] === true && $info['UserCanNotWriteRelative'] === true && preg_match('/^\d{4}-\d\d-\d\dT/', (string)$info['LastModifiedTime']), $b);
+// 1.107.0: the page that opened the editor is named, so Collabora tells it what happens (the document loaded, unsaved changes)
+check('collabora: CheckFileInfo names the page that opened it (PostMessageOrigin), the address the app is opened with', (bool)preg_match('#^http://127\.0\.0\.1:\d+$#', (string)($info['PostMessageOrigin'] ?? '')), $b);
 // 1.99.0 (task 4.2): one person, but each device named in the editor, so two windows editing together are told apart
 $o2 = $web("/api/files/$id/office", ['device' => "Firefox on Linux<script>\n"]);
 [, $b2] = $call('GET', $src . '?access_token=' . rawurlencode((string)($o2['token'] ?? '')));

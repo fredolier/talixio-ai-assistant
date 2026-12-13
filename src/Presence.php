@@ -16,7 +16,7 @@ final class Presence
 
     public function __construct(private App $app) {}
 
-    /** @return array{others: list<array{device:string, editing:bool}>, rev:string} */
+    /** @return array{others: list<array{device:string, editing:bool}>, rev:string, origin:string} */
     public function beat(int $id, string $tab, string $device, bool $editing, bool $gone = false): array
     {
         $f = $this->app->files()->get($id) ?? throw new NotFound('This file no longer exists.');
@@ -29,7 +29,7 @@ final class Presence
         $this->app->store->set($key, json_encode($all, JSON_UNESCAPED_UNICODE));
         $others = [];
         foreach ($all as $t => $p) if ((string)$t !== $tab) $others[] = ['device' => (string)$p['d'], 'editing' => (bool)$p['e']];
-        return ['others' => $others, 'rev' => Library::rev($f)];
+        return ['others' => $others, 'rev' => Library::rev($f), 'origin' => ($f['origin'] ?? '') === 'assistant' || in_array($f['changed_by'] ?? '', ['assistant', 'routine'], true) ? 'assistant' : (string)($f['origin'] ?? '')]; // 1.107.0: who wrote the content now (the assistant's: shown at once)
     }
 
     /** A device's name as the browser gives it (« Firefox on Linux »): short, one line, no markup. */

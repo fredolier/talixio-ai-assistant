@@ -92,7 +92,10 @@ Elle est aussi dans le chat et dans *À traiter* ; décider à un endroit suffit
 Sur un fichier Word, Excel ou PowerPoint, demandez-lui de remplir ou de modifier le fichier (« crée le tableau
 d'amortissement dans ce classeur ») : il écrit **une nouvelle version du même fichier** plutôt qu'un nouveau fichier
 (le contenu précédent reste dans *Versions*), et le lecteur affiche la nouvelle version dès qu'elle est enregistrée.
-Enregistrez ce que vous avez tapé dans l'éditeur avant de demander : la nouvelle version remplace ce qui est ouvert.
+Depuis la 1.106.1, c'est vrai aussi quand sa commande attend votre approbation : une fois approuvée, la commande
+s'exécute et le fichier modifié est enregistré comme nouvelle version (avant, la modification restait dans le bac à
+sable de l'assistant). Enregistrez ce que vous avez tapé dans l'éditeur avant de demander : la nouvelle version
+remplace ce qui est ouvert.
 
 ### Laisser l'assistant modifier le fichier
 Dans une note, un texte ou un tableau modifiable, écrivez ce qu'il faut changer (« raccourcis l'introduction », « mets
@@ -115,6 +118,13 @@ sur Firefox sur Linux »), et si vous êtes en train de le modifier là-bas (« 
 aussi quand le fichier a été **modifié ailleurs** depuis son ouverture : enregistré depuis une autre fenêtre, modifié
 par l'assistant, dans l'éditeur de documents ou par un partage. Si vous ne l'avez pas modifié vous-même, **Recharger**
 montre la nouvelle version.
+
+Une nouvelle version écrite par **l'assistant** (une commande que vous avez approuvée, à côté du fichier ou dans la
+discussion) s'affiche **d'elle-même** dans le fichier ouvert, en une vingtaine de secondes au plus, y compris sur
+l'onglet **Modifier**, dans l'éditeur de texte et dans l'éditeur Word, Excel ou PowerPoint, avec le mot « L'assistant a
+enregistré une nouvelle version de ce fichier ». Si vous avez tapé quelque chose sans l'enregistrer, elle attend : le
+lecteur le dit, et **Recharger** montre la version de l'assistant (ce que vous avez tapé depuis votre dernier
+enregistrement est alors perdu) ; dans l'éditeur de texte, **Enregistrer** fusionne les deux comme ci-dessous.
 
 Si vous avez des modifications non enregistrées, rien n'est perdu : quand vous appuyez sur **Enregistrer**, votre
 version et l'autre sont **fusionnées**. Les modifications faites à des endroits différents sont toutes gardées et

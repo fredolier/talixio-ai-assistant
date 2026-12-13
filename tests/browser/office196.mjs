@@ -1,7 +1,8 @@
 // 1.96.0 and 1.97.0 (docs/design/explorateur.md, tasks 3.1 to 3.6): Word, Excel and PowerPoint open in Collabora Online, in the
 // reader's first tab. A stand-in Collabora (tests/fakes/collabora.php) answers as the real one: the browser's form posts
 // the file's token to it (never in an address), it reads the file over WOPI and saves it as a new version.
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { idle } from './flows.mjs';
@@ -20,7 +21,7 @@ const upload = (page, name, b64) => page.evaluate(async ([folder, name, b64]) =>
 // a tiny but real Word file (written by PHP's ZipArchive: [Content_Types].xml and word/document.xml), as base64
 const DOCX = 'UEsDBBQAAgAIAG9WjF2Rzx8FvQAAACkBAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbH2QvQ7CMAyEXyXKiqgLAwNqywCswMALWKlbIpofJebv7XEBMTAw2t/d+eRqdXeDulLKNvhaz4pSr5rq+IiUlRCfa31ijkuAbE7kMBchkhfSheSQZUw9RDRn7AnmZbkAEzyT5ymPGbqpNtThZWC1vcv6fUXsWq3fuvFUrTHGwRpkwTBSaKq9lEq2JXXAxDt0ooJbSC20wVycOIv/MVff/nSdhq6zhr7+MS2mYChn63s3FF/i0PrJpwe8ntE8AVBLAwQUAAIACABvVoxdqobheogAAAC3AAAAEQAAAHdvcmQvZG9jdW1lbnQueG1sRY5LDsIwDESvEuUAdWHBIurnElwgpKGt1NiWnVK4PUlZsHnWzNjWdOM7beYVRVfC3l6a1o5Dd7iJwp4iZlNiVHf0dsmZHYCGJSavDXHEkj1Jks9FygwHycRCIaquOKcNrm17g+RXtPXlg6ZPnVwhFXm4L9EoS1k3vHlsOqhupZzkk79L+LcavlBLAQI/AxQAAgAIAG9WjF2Rzx8FvQAAACkBAAATAAAAAAAAAAAAAAC2gQAAAABbQ29udGVudF9UeXBlc10ueG1sUEsBAj8DFAACAAgAb1aMXaqG4XqIAAAAtwAAABEAAAAAAAAAAAAAALaB7gAAAHdvcmQvZG9jdW1lbnQueG1sUEsFBgAAAAACAAIAgAAAAKUBAAAAAA==';
 
-export default async ({ page, base, check }) => {
+export default async ({ page, base, check, root, data }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   const port = await new Promise(r => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
   const fake = spawn('php', ['-S', `127.0.0.1:${port}`, fileURLToPath(new URL('../fakes/collabora.php', import.meta.url))], { stdio: 'ignore' });
@@ -72,6 +73,37 @@ export default async ({ page, base, check }) => {
     check('office: saved from Collabora (lock, save, unlock)', /^lock 200 put 200 unlock 200/.test(await frame.textContent('#result')), await frame.textContent('#result'));
     const v = await j(page, `api/files/${id}/versions`);
     check('office: the earlier content is kept as a version', (v.versions || []).length === 1, JSON.stringify(v));
+
+    // 1.107.0: a new version written by the assistant shows in the editor by itself, unless something typed is unsaved
+    const assistantWrites = text => execFileSync('php', ['-r', "require '" + join(root, 'src/autoload.php') + "';"
+      + `$a=\\Talixio\\App::fromEnv();$t=tempnam(sys_get_temp_dir(),'as');file_put_contents($t,file_get_contents($a->files()->get(${id})['path']).'${text}');$a->files()->replace(${id},$t,'',false,'assistant');`],
+      { env: { ...process.env, TALIXIO_DATA_DIR: data, TALIXIO_STORE: join(data, 'store'), TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw' } });
+    const mark = () => page.evaluate(() => { const fr = document.querySelector('#viewer-body .office-frame'); fr.dataset.mark = '1'; });
+    const sameFrame = () => page.evaluate(() => document.querySelector('#viewer-body .office-frame')?.dataset.mark === '1');
+    const beat = async () => { await page.evaluate(() => presenceBeat()); await idle(page); };
+    // the frame shows the fake's « Saved » page now: open the file again, as a person would
+    await page.evaluate(id => openFile(id), id);
+    const frameE = await (await page.waitForSelector('#viewer-body .office-frame', { timeout: 10000 })).contentFrame();
+    await frameE.waitForSelector('#type', { timeout: 10000 });
+    await page.waitForFunction(() => document.querySelector('#viewer-body .office-frame.loaded'), null, { timeout: 10000 });
+    await frameE.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 5000 }).catch(() => {});
+    check('office: the page tells Collabora it listens (Host_PostmessageReady)', await frameE.evaluate(() => document.body.dataset.ready === '1'));
+    await mark(); await beat(); await beat();
+    check('office: the editor\'s own save does not reopen it', await sameFrame());
+    await frameE.click('#type'); await page.waitForTimeout(100);
+    assistantWrites('A'); await beat();
+    const note = await page.evaluate(() => document.querySelector('#viewer-presence').hidden ? '' : document.querySelector('#viewer-presence').textContent);
+    check('office: with unsaved changes, the assistant\'s version waits: the reader says so, with Reload', await sameFrame() && /(assistant)/i.test(note) && await page.isVisible('#viewer-presence [data-pres-reload]'), note);
+    await frameE.click('#clean'); await page.waitForTimeout(100);
+    assistantWrites('B'); await beat();
+    await page.waitForFunction(() => document.querySelector('#viewer-body .office-frame') && document.querySelector('#viewer-body .office-frame').dataset.mark !== '1', null, { timeout: 10000 }).catch(() => {});
+    check('office: nothing unsaved: the assistant\'s version opens in the editor by itself, with a word', !(await sameFrame()) && !!(await page.$('#viewer-body .office-frame'))
+      && /(assistant)/i.test(await page.textContent('#toast')), await page.textContent('#toast'));
+    const frame2 = await (await page.waitForSelector('#viewer-body .office-frame', { timeout: 10000 })).contentFrame();
+    await frame2.waitForSelector('#info', { timeout: 10000 });
+    await page.evaluate(() => { document.querySelector('#viewer-body .office-frame').dataset.mark = '1'; });
+    await beat();
+    check('office: … once, not again at the next beat', await sameFrame());
 
     // full screen
     await page.click('#viewer-body #viewer-full');

@@ -1,6 +1,8 @@
 // 1.99.0 (docs/design/explorateur.md, task 4.2): one person, two windows on the same file. Each sees the other (its
 // device, whether it edits), and a change saved from the other; a save made meanwhile merges both versions, and where
 // both changed the same lines the person chooses which wins.
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 import { idle, track } from './flows.mjs';
 
 const FOLDER = '/Coedit 199';
@@ -19,7 +21,7 @@ const edit = (page, text) => page.fill('#viewer-editor', text);
 const save = async page => { await page.click('#viewer-save'); await idle(page); };
 const onDisk = (page, id) => page.evaluate(async id => (await (await fetch(`api/files/${id}/text`, { headers: { 'X-Talixio': '1' } })).json()).text, id);
 
-export default async ({ page, base, check }) => {
+export default async ({ page, base, check, root, data }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto(`${base}/${HASH}`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
   const id = await page.evaluate(async ([folder, body]) => {
@@ -133,5 +135,20 @@ export default async ({ page, base, check }) => {
   await page.waitForTimeout(300); await beat(page);
   check('coedit: a window that closes the file is gone from the others', !/(Ouvert aussi|Also open)/.test(await presence(page)), await presence(page));
   await ctx.close();
+
+  // 1.107.0: a new version written by the assistant (its command, a version of the open file) shows by itself when nothing
+  // is unsaved; with unsaved changes, as before, saving will merge
+  const assistantWrites = text => execFileSync('php', ['-r', "require '" + join(root, 'src/autoload.php') + "';"
+    + `$a=\\Talixio\\App::fromEnv();$t=tempnam(sys_get_temp_dir(),'as');file_put_contents($t,"${text}");$a->files()->replace(${id},$t,'text/plain',false,'assistant');`],
+    { env: { ...process.env, TALIXIO_DATA_DIR: data, TALIXIO_STORE: join(data, 'store'), TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw' } });
+  await open(page, id);
+  assistantWrites('Filled by the assistant.\\n'); await beat(page);
+  await page.waitForFunction(() => viewerContent?.() === 'Filled by the assistant.\n', null, { timeout: 10000 }).catch(() => {});
+  check('coedit: the assistant\'s new version shows by itself, the Edit tab kept, with a word', (await content(page)) === 'Filled by the assistant.\n'
+    && await page.evaluate(() => !!document.querySelector('#viewer-body [data-tab=edit][aria-selected=true]')) && /(assistant)/i.test(await page.textContent('#toast')), JSON.stringify(await content(page)));
+  await edit(page, 'Mine, not saved.\n'); await idle(page);
+  assistantWrites('Second by the assistant.\\n'); await beat(page);
+  check('coedit: with unsaved changes it waits: saving will merge', (await content(page)) === 'Mine, not saved.\n' && /(fusionnera|merge)/.test(await presence(page)), await presence(page));
+  await page.evaluate(() => { const t = ftabOf(lib.file.id); if (t) { t.dirty = false; t.draft = null; } });
   await page.evaluate(() => closeViewer());
 };

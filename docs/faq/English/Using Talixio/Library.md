@@ -82,8 +82,10 @@ handle*; deciding in one place is enough.
 
 On a Word, Excel or PowerPoint file, ask it to fill or change the file ("create the repayment table in this
 workbook"): it writes **a new version of the same file** rather than a new file (the previous content stays in
-*Versions*), and the reader shows the new version as soon as it is saved. Save what you typed in the editor before
-asking: the new version replaces what is open.
+*Versions*), and the reader shows the new version as soon as it is saved. Since 1.106.1 this also holds when its
+command waits for your approval: once approved, the command runs and the changed file is saved as the new version
+(before, the change stayed in the assistant's sandbox). Save what you typed in the editor before asking: the new
+version replaces what is open.
 
 ### Let the assistant change the file
 In a note, a text or a table you can edit, write what to change ("shorten the introduction", "put the dates in the
@@ -103,6 +105,12 @@ Under the file's name, the reader then says where else it is open (« Also open 
 are changing it there (« editing »). It also says when the file was **changed elsewhere** since you opened it: saved
 from another window, changed by the assistant, in the document editor or through a share. If you have not changed it
 yourself, **Reload** shows the new version.
+
+A new version written by **the assistant** (a command you approved, beside the file or in the chat) shows **by itself**
+in the open file, within about twenty seconds, on the **Edit** tab too, in the text editor and in the Word, Excel or
+PowerPoint editor, with the word « The assistant saved a new version of this file ». If you have typed something you
+have not saved yet, it waits: the reader says so, and **Reload** shows the assistant's version (what you typed since
+your last save is then dropped); in the text editor, **Save** merges both as below.
 
 If you have unsaved changes, nothing is lost: when you press **Save**, your version and the other one are **merged**.
 Changes made in different places are all kept and put in the editor, for you to check before saving again. Where both

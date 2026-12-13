@@ -920,6 +920,13 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.107.0): a new version written by the assistant shows by itself in the open file (text editor and Collabora),
+  unless something typed is unsaved (then a notice with Reload); the page now listens to Collabora (`PostMessageOrigin`,
+  `Doc_ModifiedStatus`). Left for later: the assistant typing live inside the Collabora document (its UNO commands)
+  instead of a new version; `Doc_ModifiedStatus` to check on a real Collabora; the reload comes at the next presence
+  beat (up to 20 s), not pushed by the server.
+- Done (1.106.1): an approved command of the assistant beside a file writes the changed file back as a new version
+  (`shell_run` `version_of`). Left for later: the assistant's changes shown live in the Collabora editor (see 1.105.0).
 - Done (1.106.0): full screen gives the screen to every type of file, on a computer and a phone: one thin bar (name,
   assistant, way out, close); on a phone no tabs or status bar. Left for later: the actions (Download, Share, More…) from
   inside full screen (today: leave it first), and a bar that hides itself while scrolling on a phone.

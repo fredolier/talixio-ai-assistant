@@ -842,7 +842,8 @@ final class Tools
                 "Run a shell command in your own Linux sandbox: python3 and the usual command-line tools, for calculations, data analysis, converting or processing files, charts (matplotlib if installed). "
                 . "The working folder /work is kept between runs. files: library file ids to copy into /work/in first. The sandbox cannot see the user's server, data or keys. $net "
                 . "Time limit {$this->app->cfg->shellTimeout} s. Save results for the user with shell_save.$ask",
-                ['command' => ['type' => 'string'], 'files' => ['type' => 'array', 'items' => ['type' => 'integer']]], ['command'],
+                ['command' => ['type' => 'string'], 'files' => ['type' => 'array', 'items' => ['type' => 'integer']],
+                 'version_of' => ['type' => 'integer', 'description' => 'a library file to change in place: it is copied into /work/in, and if the command succeeds and changed that copy, the copy becomes a new version of the file (no shell_save needed)']], ['command'],
                 fn(array $a) => $this->shellRun($a));
             $this->register('script_run', 'Run one of your saved Python scripts (listed under "Your scripts") in the sandbox, from /work: '
                 . 'python3 /tools/<name>.py with these arguments. files: library file ids to copy into /work/in first.',
@@ -1700,15 +1701,29 @@ final class Tools
     {
         $cmd = trim((string)$a['command']);
         if ($cmd === '') return 'error: empty command';
-        $files = $this->sandboxFiles((array)($a['files'] ?? []));
-        $approved = (Approvals::$current['tool'] ?? '') === 'shell_run' && trim((string)(Approvals::$current['args']['command'] ?? '')) === $cmd; // 1.68.0: you approved this very command
+        $target = (int)($a['version_of'] ?? 0); $t = null;
+        if ($target) { // 1.106.1: the file changed in place, also when this runs later from an approval (the model does not call shell_save then)
+            $t = $this->readableFile($target);
+            $this->noWriteDown(Library::normalize((string)$t['folder']), $this->app->privacy()->effective());
+        }
+        $files = $this->sandboxFiles(array_merge((array)($a['files'] ?? []), $target ? [$target] : []));
+        $then = $t ? "\nThen in/" . Shell::inName((string)$t['name']) . " becomes a new version of {$t['name']} (file #$target)" : '';
+        $approved = (Approvals::$current['tool'] ?? '') === 'shell_run' && trim((string)(Approvals::$current['args']['command'] ?? '')) === $cmd // 1.68.0: you approved this very command
+            && (int)(Approvals::$current['args']['version_of'] ?? 0) === $target; // … and what it writes back
         if ($this->app->cfg->shell === 'ask' && !$approved && !in_array('shell_run', $this->app->cfg->autoApprove, true)) {
             if (App::$inWorker) return "error: shell commands need the user's approval, which can't be awaited here. Use delegate to hand the task to a background job (it will ask the user and wait).";
-            $summary = "Run in the sandbox" . ($this->app->cfg->shellNetwork ? ' (with internet)' : '') . ":\n" . self::shown($cmd, 3000) . ($files ? "\nWith files #" . implode(', #', $files) : '');
+            $summary = "Run in the sandbox" . ($this->app->cfg->shellNetwork ? ' (with internet)' : '') . ":\n" . self::shown($cmd, 3000) . ($files ? "\nWith files #" . implode(', #', $files) : '') . $then;
             // S1: the whole command in the request (its details show it): a longer one is not cut to what the summary shows
-            if (!$this->app->approvals()->ask('shell_run', ['command' => $cmd], $summary)) return 'error: the user did not approve this command (rejected or no answer in time). Nothing was run.';
+            if (!$this->app->approvals()->ask('shell_run', ['command' => $cmd] + ($target ? ['version_of' => $target] : []), $summary)) return 'error: the user did not approve this command (rejected or no answer in time). Nothing was run.';
         }
-        return $this->app->shell()->run($cmd, $files);
+        $out = $this->app->shell()->run($cmd, $files);
+        if (!$t) return $out;
+        $in = 'in/' . Shell::inName((string)$t['name']);
+        if (!preg_match('/^\[exit code 0\]$/m', $out)) return "$out\n(the command failed: $in was not saved as a new version of {$t['name']})";
+        if (!$this->app->shell()->inChanged($t)) return "$out\n($in did not change: no new version of {$t['name']})";
+        $this->noWriteDown(Library::normalize((string)$t['folder']), $this->app->privacy()->effective()); // what the command read stays at its level (audit S7)
+        $f = $this->app->shell()->saveAsVersion($in, $target);
+        return "$out\nsaved as a new version of " . Library::join($f['folder'], $f['name']) . " (file #{$f['id']}; the previous content is in its versions), link: [" . str_replace(['[', ']'], '', $f['name']) . "](/files/{$f['id']})";
     }
 
     private function scriptSave(array $a): string
