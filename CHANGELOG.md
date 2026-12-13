@@ -3,6 +3,17 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.106.0 (2026-12-13)
+
+Full screen gives the screen to the document, for every type of file, on a computer and on a phone (reported by a
+user: on a phone the document had about a third of the screen).
+
+- In full screen the action buttons, the path, *Masked data* and the versions wait outside it; one thin bar stays on
+  top with the name, the assistant, *Exit full screen* and the close button, as the Collabora editor got in 1.103.0.
+- On a phone the file tabs and the bottom status bar go too, and the margins around the document shrink: an HTML file
+  or a Markdown file, read or edited, now gets about 85 % of the screen height instead of about 60 %.
+- The editor's own *Full screen* button now says *Exit full screen* for a file opened while already in full screen.
+
 ## 1.105.0 (2026-12-13)
 
 The assistant beside an open file asks its approvals there, and changes the file you are editing instead of making a

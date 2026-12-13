@@ -43,9 +43,12 @@ it asks a second click, so nothing is lost by mistake. Unsaved changes stay in t
 never sent anywhere before you save. The list of open tabs (not their content) is remembered on this device.
 
 The **Full screen** button (top right of an open file), or the **F** key, gives the file the whole window, for
-every kind of file. There the tabs stay on top; a Markdown file shows its **outline** on the left (click a heading
-to go to it); a bar at the bottom shows the type, the number of words and the confidentiality level. **Ctrl/Cmd+S**
-saves, **Esc** leaves full screen. In the library, F opens the selected file in full screen.
+every kind of file. Since 1.106.0 the document gets the screen: the action buttons, the path, *Masked data* and the
+versions wait outside full screen, and one thin bar stays on top with the file's name, the assistant, **Exit full
+screen** and the close button. On a computer the tabs stay above it, a Markdown file shows its **outline** on the left
+(click a heading to go to it) and a thin bar at the bottom shows the type, the number of words and the
+confidentiality level; on a phone the tabs and that bottom bar go too. **Ctrl/Cmd+S** saves, **Esc** leaves full
+screen. In the library, F opens the selected file in full screen.
 
 A Word, Excel or PowerPoint file being edited with Collabora (1.103.0) gets the whole screen in full screen: the
 library's tabs and bars give way to the editor's own, and only a thin bar stays on top with **Exit full screen**. Esc

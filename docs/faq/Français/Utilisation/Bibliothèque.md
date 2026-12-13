@@ -48,10 +48,13 @@ par erreur. Les modifications non enregistrées restent dans cette fenêtre du n
 l'enregistrement. La liste des onglets ouverts (pas leur contenu) est retenue sur cet appareil.
 
 Le bouton **Plein écran** (en haut à droite d'un fichier ouvert), ou la touche **F**, donne toute la fenêtre au
-fichier, quel que soit son type. Les onglets restent en haut ; un fichier Markdown affiche son **plan** à gauche
-(un clic sur un titre y mène) ; une barre en bas indique le type, le nombre de mots et le niveau de confidentialité.
-**Ctrl/Cmd+S** enregistre, **Échap** quitte le plein écran. Dans la bibliothèque, F ouvre le fichier sélectionné
-en plein écran.
+fichier, quel que soit son type. Depuis la 1.106.0, le document a l'écran : les boutons d'action, le chemin,
+*Données masquées* et les versions attendent hors du plein écran, et une seule fine barre reste en haut avec le nom
+du fichier, l'assistant, **Quitter le plein écran** et le bouton de fermeture. Sur ordinateur, les onglets restent
+au-dessus, un fichier Markdown affiche son **plan** à gauche (un clic sur un titre y mène) et une fine barre en bas
+indique le type, le nombre de mots et le niveau de confidentialité ; sur téléphone, les onglets et cette barre du bas
+disparaissent aussi. **Ctrl/Cmd+S** enregistre, **Échap** quitte le plein écran. Dans la bibliothèque, F ouvre le
+fichier sélectionné en plein écran.
 
 Un fichier Word, Excel ou PowerPoint en cours de modification avec Collabora (1.103.0) a tout l'écran en plein écran :
 les onglets et les barres de la bibliothèque laissent la place à celles de l'éditeur, et seule une fine barre reste en

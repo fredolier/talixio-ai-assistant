@@ -6442,6 +6442,7 @@ async function openFile(id, opts = {}) {
     if (t.dataset.tab === 'edit') rte ? rte.focus() : $('#viewer-editor').focus();
   });
   $('#viewer-full')?.addEventListener('click', () => fullViewer(!v.classList.contains('full')));
+  if (v.classList.contains('full')) fullViewer(true); // opened while already in full screen: the editor's own button says the way out
   $('#viewer-save')?.addEventListener('click', async e => {
     const b = e.currentTarget, mine = content();
     b.disabled = true;

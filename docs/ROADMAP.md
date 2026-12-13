@@ -920,6 +920,9 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
   (WOPI); (4) later, the assistant editing the open file and co-editing. Plan, tasks and follow-up:
   `docs/design/explorateur.md`, mockup `explorateur-maquette.html`, burndown `explorateur-burndown.html`.
+- Done (1.106.0): full screen gives the screen to every type of file, on a computer and a phone: one thin bar (name,
+  assistant, way out, close); on a phone no tabs or status bar. Left for later: the actions (Download, Share, More…) from
+  inside full screen (today: leave it first), and a bar that hides itself while scrolling on a phone.
 - Done (1.105.0): approvals decided in the assistant panel beside a file; the assistant writes a new version of the file
   being edited (`shell_save` `file_id`). Left for later: telling Collabora to reload in place (today the reader reopens the
   file, and what was typed but not yet saved in the editor can be lost), and « Always allow » in the panel as in the chat.
