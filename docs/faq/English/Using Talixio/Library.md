@@ -47,6 +47,10 @@ every kind of file. There the tabs stay on top; a Markdown file shows its **outl
 to go to it); a bar at the bottom shows the type, the number of words and the confidentiality level. **Ctrl/Cmd+S**
 saves, **Esc** leaves full screen. In the library, F opens the selected file in full screen.
 
+A Word, Excel or PowerPoint file being edited with Collabora (1.103.0) gets the whole screen in full screen: the
+library's tabs and bars give way to the editor's own, and only a thin bar stays on top with **Exit full screen**. Esc
+does not leave there, because the editor keeps the keyboard: use that button.
+
 ## Open a file by its name: Ctrl+P
 **Ctrl+P** (Cmd+P on a Mac), anywhere in the app, opens a search box over the page. Your recent files come first;
 type a few letters of a name and the files whose name matches show, then those that contain the words; **Enter**
@@ -108,7 +112,13 @@ To **highlight**, select text (with the Highlight tool, or with Select text then
 small menu that appears). A **note** is a pin: click where it goes and write it. **Draw** with the mouse, a pen or a
 finger; each stroke is kept as you lift it. Click an annotation to open its **thread**: comment and reply
 (Ctrl+Enter sends), change its colour, **Resolve** it (resolved ones are hidden from the list unless you tick *Show
-resolved*), or delete it.
+resolved*), or delete it. The pencil beside a comment edits it (**Save**, or Ctrl+Enter; Esc cancels); it is then
+marked *edited*. In the **Comments** panel, the bin beside each annotation (shown when the pointer is over it, always on
+a touch screen) deletes it with its comments, after a second click.
+
+A highlight's text in strange characters (`W□DORUV…`) usually comes from the PDF itself: its font has no table from its
+glyphs to letters, so the text it gives is not readable, and **Find** does not find it either. The highlight and its
+comments work all the same.
 
 Annotations are kept **beside the file, not in it**: the PDF is not changed, and downloading it gives the original.
 They belong to that exact version of the file: when a new version arrives, the list says how many annotations stay on

@@ -67,6 +67,16 @@ foreach ([
 $r = $web("$base/{$h['id']}/comments", ['body' => 'Done, it is fixed for three years.']);
 $c2 = $r['item']['comments'][1] ?? [];
 check('pdf annotations: a reply joins the thread', count($r['item']['comments'] ?? []) === 2 && ($c2['body'] ?? '') === 'Done, it is fixed for three years.', $r['_raw']);
+// 1.104.0: a comment can be edited (marked edited), not emptied, and only through its own annotation
+$r = $web("$base/{$h['id']}/comments/{$c2['id']}", ['body' => "Done, fixed for three years.\nSigned."]);
+$e2 = $r['item']['comments'][1] ?? [];
+check('pdf annotations: a comment edited keeps its place, marked edited', ($e2['id'] ?? 0) === $c2['id'] && ($e2['body'] ?? '') === "Done, fixed for three years.\nSigned." && !empty($e2['edited']) && empty($r['item']['comments'][0]['edited']), $r['_raw']);
+$r = $web("$base/{$h['id']}/comments/{$c2['id']}", ['body' => ' ']);
+check('pdf annotations: an edit that empties the comment is refused', $r['_code'] === 400, $r['_raw']);
+$r = $web("$base/{$n['id']}/comments/{$c2['id']}", ['body' => 'Hijacked']);
+check('pdf annotations: a comment is edited only through its own annotation', $r['_code'] === 404 && ($web($base)['items'][0]['comments'][1]['body'] ?? '') === "Done, fixed for three years.\nSigned.", $r['_raw']);
+$r = $web("$base/{$h['id']}/comments/999999", ['body' => 'Nobody']);
+check('pdf annotations: a comment that does not exist gives 404', $r['_code'] === 404, $r['_raw']);
 $r = $web("$base/{$h['id']}/comments", ['body' => '   ']);
 check('pdf annotations: an empty reply is refused', $r['_code'] === 400, $r['_raw']);
 $r = $web("$base/{$h['id']}/comments/{$c2['id']}/delete", []);

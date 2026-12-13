@@ -76,6 +76,14 @@ export default async ({ page, base, check }) => {
     // full screen
     await page.click('#viewer-body #viewer-full');
     check('office: full screen works for the editor', await page.$eval('#viewer', e => e.classList.contains('full')));
+    // 1.103.0: the editor takes the whole screen but a thin bar with the way out (Esc stays inside Collabora's frame)
+    const fsl = await page.evaluate(() => {
+      const shown = s => [...document.querySelectorAll(s)].some(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+      const fr = document.querySelector('#viewer-body .office-frame').getBoundingClientRect(), out = document.querySelector('#viewer-full');
+      return { h: fr.height, top: fr.top, wh: innerHeight, head: shown('#viewer .viewer-head, #viewer .viewer-actions, #viewer-tabs, #viewer-body > .tabs, #viewer-status, #viewer-pii'),
+        out: !!out && out.getClientRects().length > 0 && out.getAttribute('aria-pressed') === 'true' };
+    });
+    check('office: in full screen the editor fills the screen, a thin bar above it to leave', fsl.h >= fsl.wh * 0.9 && fsl.top <= 48 && !fsl.head && fsl.out, JSON.stringify(fsl));
     await page.keyboard.press('Escape');
     check('office: Esc leaves full screen', !(await page.$eval('#viewer', e => e.classList.contains('full'))));
 

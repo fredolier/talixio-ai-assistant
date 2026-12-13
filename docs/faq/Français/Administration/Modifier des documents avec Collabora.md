@@ -37,6 +37,8 @@ handle /collabora/* {
 Enfin, dans **Réglages → Documents** : **Adresse de Collabora Online** `https://assistant.example.com/collabora`, et
 (dans les réglages avancés) **Adresse de Collabora vue depuis ce serveur** `http://127.0.0.1:9980/collabora`. Rechargez
 la page : les fichiers bureautiques s'ouvrent désormais sur l'onglet Modifier.
+En plein écran, l'éditeur prend tout l'écran, avec une fine barre en haut et **Quitter le plein écran** (Échap reste
+dans l'éditeur).
 
 ## Un Collabora ailleurs
 Vous pouvez donner l'adresse d'un Collabora de confiance sur un autre serveur. Il lit alors chaque fichier que vous

@@ -12,7 +12,8 @@
  * Annotations (src/Annotations.php): a highlight (select text: a small menu offers Highlight / Comment; with the
  * highlighter on, the selection is highlighted at once), a note (click on the page), a drawing (draw with the pen: each
  * stroke is one drawing). Coordinates are fractions of the page, so they hold at any zoom. Each one opens its thread:
- * its comments, a reply, its colour, Resolve, Delete. A read-only file (/FAQ) shows them without the tools.
+ * its comments (1.104.0: each can be edited), a reply, its colour, Resolve, Delete; the comments panel has a bin on each
+ * (1.104.0). A read-only file (/FAQ) shows them without the tools.
  * Styles in app.css (#viewer .pdfv-*), the text layer's in vendor/pdfjs-<version>/text_layer.css; strings through t(). */
 (function () {
   'use strict';
@@ -405,7 +406,7 @@
     // ---- a thread ----
     function openPop(id, anchor, draft = null, focus = false) {
       const a = id ? itemOf(id) : null; if (!a && !draft) return;
-      const prev = st.pop?.id; st.pop = { id, draft };
+      const prev = st.pop?.id, p0 = st.pop = { id, draft, edit: prev === id ? st.pop.edit || 0 : 0 };
       if (prev && prev !== id) drawAnn(itemOf(prev)?.page || 0);
       if (a) { // the layer is drawn again (the active mark): the element clicked is replaced, so it is found again
         drawAnn(a.page);
@@ -418,7 +419,11 @@
       pop.innerHTML = `<div class="pdfv-pop-head"><span class="pdfv-kind">${esc(T(KINDS[kind]))} · ${esc(T('page {n}', { n: page }))}${a?.resolved ? ` · <span class="pdfv-tag">${esc(T('Resolved'))}</span>` : ''}</span>
           <button class="btn small btn-quiet icon" type="button" data-p="close" title="${esc(T('Close'))}" aria-label="${esc(T('Close'))}">${ic('x')}</button></div>
         ${a?.quote ? `<blockquote class="pdfv-quote">${esc(a.quote)}</blockquote>` : ''}
-        ${a?.comments?.length ? `<ol class="pdfv-comments">${a.comments.map(c => `<li><p>${esc(c.body)}</p><span class="muted small">${esc(c.author === 'you' ? T('You') : c.author)} · ${esc(fmt(c.created))}</span>${ro ? '' : `<button class="btn small btn-quiet icon" type="button" data-p="uncomment" data-cid="${c.id}" title="${esc(T('Delete this comment'))}" aria-label="${esc(T('Delete this comment'))}">${ic('trash')}</button>`}</li>`).join('')}</ol>` : ''}
+        ${a?.comments?.length ? `<ol class="pdfv-comments">${a.comments.map(c => p0.edit === c.id && !ro
+          // 1.104.0: a comment being edited: its text in a box, Save / Cancel
+          ? `<li class="editing" data-cid="${c.id}"><textarea rows="3" maxlength="10000" aria-label="${esc(T('Comment'))}">${esc(c.body)}</textarea>
+            <span class="pdfv-row"><button class="btn small btn-primary" type="button" data-p="save" data-cid="${c.id}">${esc(T('Save'))}</button><button class="btn small btn-quiet" type="button" data-p="noedit">${esc(T('Cancel'))}</button></span></li>`
+          : `<li data-cid="${c.id}"><p>${esc(c.body)}</p><span class="muted small">${esc(c.author === 'you' ? T('You') : c.author)} · ${esc(fmt(c.created))}${c.edited ? ' · ' + esc(T('edited')) : ''}</span>${ro ? '' : `<span class="pdfv-c-acts"><button class="btn small btn-quiet icon" type="button" data-p="edit" data-cid="${c.id}" title="${esc(T('Edit this comment'))}" aria-label="${esc(T('Edit this comment'))}">${ic('pencil')}</button><button class="btn small btn-quiet icon" type="button" data-p="uncomment" data-cid="${c.id}" title="${esc(T('Delete this comment'))}" aria-label="${esc(T('Delete this comment'))}">${ic('trash')}</button></span>`}</li>`).join('')}</ol>` : ''}
         ${ro ? (a?.comments?.length ? '' : `<p class="muted small">${esc(T('No comment.'))}</p>`) : `<form class="pdfv-reply"><textarea rows="2" maxlength="10000" placeholder="${esc(T(a?.comments?.length ? 'Reply…' : 'Add a comment…'))}" aria-label="${esc(T('Comment'))}"></textarea>
           <div class="pdfv-row"><button class="btn small btn-primary" type="submit">${esc(T(a ? 'Comment' : 'Add the note'))}</button>${a ? '' : `<button class="btn small btn-quiet" type="button" data-p="close">${esc(T('Cancel'))}</button>`}</div></form>`}
         ${a && !ro ? `<div class="pdfv-pop-foot"><span class="pdfv-colors">${COLORS.map(c => `<button class="pdfv-swatch c-${c}" type="button" data-p="color" data-c="${c}" aria-pressed="${a.color === c}" title="${esc(T(COLOR_NAMES[c]))}" aria-label="${esc(T(COLOR_NAMES[c]))}"></button>`).join('')}</span>
@@ -426,8 +431,9 @@
           <button class="btn small btn-quiet" type="button" data-p="delete">${ic('trash')}${esc(T('Delete'))}</button></div>` : ''}`;
       const r = anchor?.getBoundingClientRect();
       place(pop, r ? [r.left + r.width / 2, r.bottom] : draft?.at || null);
-      const ta = pop.querySelector('textarea');
-      if (ta && (focus || !a)) ta.focus({ preventScroll: true });
+      const ta = pop.querySelector('textarea'), ed = pop.querySelector('.editing textarea');
+      if (ed) { ed.focus({ preventScroll: true }); ed.setSelectionRange(ed.value.length, ed.value.length); }
+      else if (ta && (focus || !a)) ta.focus({ preventScroll: true });
       else pop.querySelector('[data-p=close]')?.focus({ preventScroll: true });
     }
     function closePop() {
@@ -435,8 +441,9 @@
       if (id) drawAnn(itemOf(id)?.page || 0);
     }
     pop.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); closePop(); }
-      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.matches('textarea')) { e.preventDefault(); e.target.form.requestSubmit(); }
+      const editing = e.target.closest?.('.editing');
+      if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (editing && st.pop) { st.pop.edit = 0; openPop(st.pop.id, null); } else closePop(); }
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.matches('textarea')) { e.preventDefault(); if (editing) editing.querySelector('[data-p=save]').click(); else e.target.form.requestSubmit(); }
     });
     pop.addEventListener('submit', async e => {
       e.preventDefault();
@@ -455,6 +462,13 @@
         if (!a) return;
         if (b.dataset.p === 'color') { const { item } = await o.post(url(`/${a.id}`), { color: b.dataset.c }); put(item); st.color = item.color; openPop(item.id, null); }
         else if (b.dataset.p === 'resolve') { const { item } = await o.post(url(`/${a.id}`), { resolved: !a.resolved }); put(item); if (item.resolved && !st.showResolved) closePop(); else openPop(item.id, null); }
+        else if (b.dataset.p === 'edit') { p.edit = +b.dataset.cid; openPop(a.id, null); }
+        else if (b.dataset.p === 'noedit') { p.edit = 0; openPop(a.id, null); }
+        else if (b.dataset.p === 'save') {
+          const body = b.closest('li').querySelector('textarea').value.trim(); if (!body) return b.closest('li').querySelector('textarea').focus();
+          b.disabled = true;
+          try { const { item } = await o.post(url(`/${a.id}/comments/${b.dataset.cid}`), { body }); p.edit = 0; put(item); openPop(item.id, null); } finally { b.disabled = false; }
+        }
         else if (b.dataset.p === 'uncomment') { const { item } = await o.post(url(`/${a.id}/comments/${b.dataset.cid}/delete`)); put(item); openPop(item.id, null); }
         else if (b.dataset.p === 'delete') {
           if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = T('Delete for good?'); return; }
@@ -481,15 +495,24 @@
         if (a.page !== pageNo) { pageNo = a.page; html += `<h5>${esc(T('Page {n}', { n: a.page }))}</h5>`; }
         const head = a.quote || a.comments?.[0]?.body || '';
         const n = a.comments?.length || 0;
-        html += `<button type="button" class="pdfv-item${a.resolved ? ' resolved' : ''}" data-s="open" data-aid-s="${a.id}"><span class="pdfv-swatch c-${esc(a.color)}" aria-hidden="true"></span>`
+        html += `<div class="pdfv-item-row"><button type="button" class="pdfv-item${a.resolved ? ' resolved' : ''}" data-s="open" data-aid-s="${a.id}"><span class="pdfv-swatch c-${esc(a.color)}" aria-hidden="true"></span>`
           + `<span class="pdfv-item-text"><span class="pdfv-item-kind small muted">${esc(T(KINDS[a.type]))}${a.resolved ? ' · ' + esc(T('Resolved')) : ''}</span>${head ? `<span class="pdfv-item-head">${esc(head.slice(0, 160))}</span>` : ''}`
           + (a.quote && a.comments?.[0] ? `<span class="pdfv-item-c small">${esc(a.comments[0].body.slice(0, 160))}</span>` : '')
-          + `</span>${n ? `<span class="pdfv-item-n small" title="${esc(T('{n} comments', { n }))}">${ic('message-square')}${n}</span>` : ''}</button>`;
+          + `</span>${n ? `<span class="pdfv-item-n small" title="${esc(T('{n} comments', { n }))}">${ic('message-square')}${n}</span>` : ''}</button>`
+          + (ro ? '' : `<button type="button" class="btn small btn-quiet icon pdfv-item-del" data-s="delete" data-aid-s="${a.id}" title="${esc(T('Delete'))}" aria-label="${esc(T('Delete'))}">${ic('trash')}</button>`) + '</div>';
       }
       side.innerHTML = html;
     }
-    side.addEventListener('click', e => {
-      const b = e.target.closest('[data-s=open]'); if (b) openPop(+b.dataset.aidS, null, null, !ro);
+    side.addEventListener('click', async e => {
+      const b = e.target.closest('[data-s=open]'); if (b) return openPop(+b.dataset.aidS, null, null, !ro);
+      // 1.104.0: the bin beside each annotation: a second click deletes it, its comments with it
+      const d = e.target.closest('[data-s=delete]'); if (!d) return;
+      if (d.dataset.confirm !== '1') {
+        side.querySelectorAll('[data-s=delete][data-confirm="1"]').forEach(x => { delete x.dataset.confirm; x.title = T('Delete'); x.setAttribute('aria-label', T('Delete')); });
+        d.dataset.confirm = '1'; d.title = T('Delete for good?'); d.setAttribute('aria-label', T('Delete for good?')); return;
+      }
+      const aid = +d.dataset.aidS; d.disabled = true;
+      try { await o.post(url(`/${aid}/delete`)); if (st.pop?.id === aid) closePop(); drop(aid); } catch (err) { d.disabled = false; o.toast?.(err.message); }
     });
     side.addEventListener('change', e => { if (e.target.dataset.s === 'resolved') { st.showResolved = e.target.checked; refresh(); } });
 

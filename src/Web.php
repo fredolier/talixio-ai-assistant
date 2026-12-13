@@ -637,6 +637,7 @@ final class Web
             (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->update((int)$mm[1], (int)$mm[2], $b),
             (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)/delete$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->delete((int)$mm[1], (int)$mm[2]),
             (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)/comments$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->comment((int)$mm[1], (int)$mm[2], $b),
+            (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)/comments/(\d+)$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->editComment((int)$mm[1], (int)$mm[2], (int)$mm[3], $b),
             (bool)preg_match('#^/api/files/(\d+)/annotations/(\d+)/comments/(\d+)/delete$#', $path, $mm) && $m === 'POST' => $this->app->annotations()->uncomment((int)$mm[1], (int)$mm[2], (int)$mm[3]),
             (bool)preg_match('#^/api/files/(\d+)/as-script$#', $path, $mm) && $m === 'POST' => $this->fileAsScript((int)$mm[1]),
             (bool)preg_match('#^/api/files/(\d+)/contribute$#', $path, $mm) && $m === 'POST' => $this->fileContribute((int)$mm[1], $b),

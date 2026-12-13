@@ -39,6 +39,9 @@ final class Annotations
                 body TEXT NOT NULL, created INTEGER NOT NULL);
             CREATE INDEX IF NOT EXISTS annotation_comments_a ON annotation_comments(annotation_id);
             SQL);
+        // 1.104.0: when a comment was last edited (null: never)
+        if (!in_array('edited', array_column($db->query('PRAGMA table_info(annotation_comments)')->fetchAll(), 'name'), true))
+            $db->exec('ALTER TABLE annotation_comments ADD COLUMN edited INTEGER');
         self::$ready[$db] = true;
     }
 
@@ -130,6 +133,19 @@ final class Annotations
         $this->row($id, $aid);
         $body = $this->body($b['body'] ?? '', true);
         $this->app->store->q('INSERT INTO annotation_comments(annotation_id, author, body, created) VALUES(?,?,?,?)', [$aid, 'you', $body, time()]);
+        $this->app->store->q('UPDATE annotations SET changed = ? WHERE id = ?', [time(), $aid]);
+        return ['item' => $this->one($id, $aid)];
+    }
+
+    /** 1.104.0: a comment's new text, through its own annotation; it keeps its place and is marked edited. */
+    public function editComment(int $id, int $aid, int $cid, array $b): array
+    {
+        $this->schema();
+        $this->pdf($id, true);
+        $this->row($id, $aid);
+        $body = $this->body($b['body'] ?? '', true);
+        $this->app->store->q('SELECT id FROM annotation_comments WHERE id = ? AND annotation_id = ?', [$cid, $aid])->fetch() ?: throw new NotFound('not found');
+        $this->app->store->q('UPDATE annotation_comments SET body = ?, edited = ? WHERE id = ?', [$body, time(), $cid]);
         $this->app->store->q('UPDATE annotations SET changed = ? WHERE id = ?', [time(), $aid]);
         return ['item' => $this->one($id, $aid)];
     }
@@ -232,7 +248,7 @@ final class Annotations
         $ids = array_map(fn($r) => (int)$r['id'], $rows);
         $by = [];
         foreach ($this->app->store->q('SELECT * FROM annotation_comments WHERE annotation_id IN (' . implode(',', $ids) . ') ORDER BY id')->fetchAll() as $c)
-            $by[(int)$c['annotation_id']][] = ['id' => (int)$c['id'], 'author' => $c['author'], 'body' => $c['body'], 'created' => (int)$c['created']];
+            $by[(int)$c['annotation_id']][] = ['id' => (int)$c['id'], 'author' => $c['author'], 'body' => $c['body'], 'created' => (int)$c['created'], 'edited' => $c['edited'] === null ? null : (int)$c['edited']];
         return array_map(fn($r) => ['id' => (int)$r['id'], 'page' => (int)$r['page'], 'type' => $r['type'], 'color' => $r['color'],
             'data' => json_decode((string)$r['data'], true), 'quote' => $r['quote'], 'created' => (int)$r['created'], 'changed' => (int)$r['changed'],
             'resolved' => $r['resolved'] === null ? null : (int)$r['resolved'], 'comments' => $by[(int)$r['id']] ?? []], $rows);

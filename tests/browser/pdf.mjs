@@ -190,6 +190,17 @@ export default async ({ page, base, check }) => {
   await page.click('#viewer .pdfv-pop [data-p=resolve]');
   await page.waitForFunction(() => !document.querySelector('#viewer .pdfv-side .pdfv-item.resolved'));
   check('pdf: Reopen puts it back', (await page.textContent('#viewer .pdfv-bar .pdfv-n')) === '3');
+  // 1.104.0: a comment is edited in its thread (pencil, Save), marked edited, on the server too
+  await page.click('#viewer .pdfv-side .pdfv-item:has-text("The orchard has apples")');
+  await page.click('#viewer .pdfv-pop .pdfv-comments li:first-child [data-p=edit]');
+  await page.fill('#viewer .pdfv-pop .pdfv-comments li:first-child textarea', 'Check the pear count twice.');
+  await page.click('#viewer .pdfv-pop .pdfv-comments li:first-child [data-p=save]');
+  await page.waitForFunction(() => /twice/.test(document.querySelector('#viewer .pdfv-pop .pdfv-comments')?.textContent || ''));
+  list = await j(page, `api/files/${id}/annotations`);
+  const edited = list.items.flatMap(a => a.comments).find(c => c.body === 'Check the pear count twice.');
+  check('pdf: a comment is edited in its thread, marked edited, kept on the server', !!edited?.edited && /edited/i.test(await page.textContent('#viewer .pdfv-pop .pdfv-comments li:first-child'))
+    && (await page.textContent('#viewer .pdfv-side')).includes('twice'), JSON.stringify(list.items.map(a => a.comments)));
+  await page.keyboard.press('Escape');
   // delete: a comment, then the drawing (asks once more)
   await page.click('#viewer .pdfv-side .pdfv-item:has-text("The orchard has apples")');
   await page.click('#viewer .pdfv-pop .pdfv-comments li:first-child [data-p=uncomment]');
@@ -209,6 +220,21 @@ export default async ({ page, base, check }) => {
   await page.evaluate(i => openFile(i), id);
   await page.waitForSelector('#viewer .pdfv-page[data-page="1"] .pdfv-hl.c-green', { timeout: 15000 });
   check('pdf: reopened, the file shows its annotations again', await page.$('#viewer .pdfv-page[data-page="1"] .pdfv-pin') !== null);
+  // 1.104.0: the comments panel deletes an annotation from its list (a bin on each, asks once more)
+  await j(page, `api/files/${id}/annotations`, { type: 'note', page: 1, color: 'pink', data: { x: 0.8, y: 0.8 }, comment: 'Temporary note' });
+  await page.evaluate(() => closeViewer());
+  await page.evaluate(i => openFile(i), id);
+  await page.waitForSelector('#viewer .pdfv-page[data-page="1"] .pdfv-pin.c-pink', { timeout: 15000 });
+  await page.click('#viewer .pdfv-bar [data-a=comments]');
+  const bin = '#viewer .pdfv-side .pdfv-item-row:has-text("Temporary note") [data-s=delete]';
+  await page.waitForSelector(bin);
+  await page.click(bin);
+  check('pdf: the bin in the comments panel asks once more', /for good/.test(await page.getAttribute(bin, 'aria-label') || '') && await page.isHidden('#viewer .pdfv-pop'));
+  await page.click(bin);
+  await page.waitForFunction(() => !document.querySelector('#viewer .pdfv-pin.c-pink'));
+  list = await j(page, `api/files/${id}/annotations`);
+  check('pdf: deleted from the comments panel, on the page and on the server too', list.items.length === 2 && !(await page.textContent('#viewer .pdfv-side')).includes('Temporary note')
+    && !list.items.some(a => a.comments.some(c => c.body === 'Temporary note')), JSON.stringify(list.items.map(a => a.type)));
 
   // a cited page opens there
   await page.evaluate(() => closeViewer());

@@ -3,6 +3,26 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.104.0 (2026-12-13)
+
+In the PDF reader, comments can be edited and annotations deleted straight from the Comments panel.
+
+- A pencil beside each comment of a thread edits it in place (Save or Ctrl+Enter, Esc cancels); it keeps its place and
+  is marked « edited ». The server takes the new text only through the comment's own annotation
+  (`POST api/files/<id>/annotations/<aid>/comments/<cid>`).
+- The Comments panel has a bin beside each annotation (on hover, always on touch screens): a second click deletes it
+  with its comments. Until now, deleting meant opening the annotation's thread first.
+- The FAQ explains highlighted text that shows as strange characters: the PDF's font gives no readable text.
+
+## 1.103.0 (2026-12-13)
+
+Full screen on a Word, Excel or PowerPoint file being edited with Collabora gives the editor the whole screen.
+
+- Until now the file's header, its tabs and the status bar stayed around the editor, which kept only about two thirds
+  of the height (reported by a user). They now give way to Collabora's own bars; only a thin bar stays on top, with the
+  notice about versions and **Exit full screen**, since Esc pressed in the editor stays in its frame.
+- Other files keep the full screen they had. A browser check measures the editor at 90 % of the window or more.
+
 ## 1.102.5 (2026-12-13)
 
 Behind another proxy (`install-stack.sh --behind-proxy`), Collabora still said « WOPI host not authorised ».
