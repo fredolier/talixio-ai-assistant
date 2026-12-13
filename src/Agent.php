@@ -465,7 +465,7 @@ final class Agent
         if ($channel !== 'job') Privacy::$userSites = Privacy::sitesIn($prompt); // the sites the user named: the browser may act there (a job report is not the user's words)
         if ($onEvent) Privacy::$onEvent = $onEvent;
         try {
-            $ref = $files ? $this->app->files()->reference($files) : '';
+            $ref = $files ? $this->app->files()->reference($files, $this->app->editingFile) : '';
             // $trust: what the work this message reports on read (a job, a directive): kept with it, applied below while it is in the history
             $store->addMessage('user', $channel, trim($text . ($ref !== '' ? "\n$ref" : '')), Privacy::notable($trust) ? ['trust' => $trust] : null, $files, $space);
             $history = $store->history($this->app->cfg->historyMessages, $oldest, $this->app->cfg->historyTokens * 4, $space);

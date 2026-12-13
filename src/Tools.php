@@ -859,9 +859,16 @@ final class Tools
                 fn(array $a) => $this->app->scripts()->read((string)$a['name']) ?? "error: no script named '{$a['name']}'");
             $this->register('script_delete', 'Delete one of your saved scripts.', ['name' => ['type' => 'string']], ['name'],
                 fn(array $a) => $this->app->scripts()->delete((string)$a['name']) ? 'deleted' : "error: no script named '{$a['name']}'");
-            $this->register('shell_save', "Save a file from the sandbox's /work folder into the user's library (e.g. a chart, a converted document, a CSV). Default folder /Inbox.",
-                ['path' => ['type' => 'string'], 'folder' => ['type' => 'string'], 'name' => ['type' => 'string']], ['path'],
+            $this->register('shell_save', "Save a file from the sandbox's /work folder into the user's library (e.g. a chart, a converted document, a CSV). Default folder /Inbox. "
+                . "With file_id, it becomes a new version of that library file instead (same extension; the previous content stays in its versions): use it when the user asks to change a file they have open, rather than making a new one.",
+                ['path' => ['type' => 'string'], 'folder' => ['type' => 'string'], 'name' => ['type' => 'string'], 'file_id' => ['type' => 'integer', 'description' => 'a library file to replace with a new version']], ['path'],
                 function (array $a) {
+                    if (!empty($a['file_id'])) { // 1.105.0: a new version of a file of the library (the one being edited)
+                        $t = $this->app->files()->get((int)$a['file_id']) ?? throw new \InvalidArgumentException("no file {$a['file_id']} in the library");
+                        $this->noWriteDown(Library::normalize((string)$t['folder']), $this->app->privacy()->effective());
+                        $f = $this->app->shell()->saveAsVersion((string)$a['path'], (int)$t['id']);
+                        return 'saved as a new version of ' . Library::join($f['folder'], $f['name']) . " (file #{$f['id']}; the previous content is in its versions), link: [" . str_replace(['[', ']'], '', $f['name']) . "](/files/{$f['id']})";
+                    }
                     $folder = (string)($a['folder'] ?? '');
                     if ($folder === '') $folder = ($sf = $this->app->space ? (string)($this->app->spaces()->get($this->app->space)['folder'] ?? '') : '') !== '' ? $sf : Library::INBOX;
                     $this->noWriteDown(Library::normalize($folder), $this->app->privacy()->effective()); // what the commands read stays at its level (audit S7)

@@ -110,15 +110,35 @@ final class Shell
     /** Save a file from /work into the library. */
     public function save(string $path, string $folder = '', string $name = ''): array
     {
-        $work = realpath($this->workDir());
-        $rel = ltrim(preg_replace('#^/?work(/|$)#', '', $path), '/');
-        $real = realpath($this->workDir() . '/' . $rel);
-        if (!$real || !str_starts_with($real, "$work/") || !is_file($real)) throw new \InvalidArgumentException("no file $path in /work");
+        $real = $this->inWork($path);
         $tmp = tempnam(sys_get_temp_dir(), 'shell');
         copy($real, $tmp);
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($real) ?: 'application/octet-stream';
         $id = $this->app->files()->save($tmp, $name !== '' ? $name : basename($real), $mime, $folder !== '' ? $folder : (($sf = $this->app->space ? (string)($this->app->spaces()->get($this->app->space)['folder'] ?? '') : '') !== '' ? $sf : Library::INBOX), true);
         return $this->app->files()->get($id);
+    }
+
+    /** 1.105.0: a file of /work written as a new version of the library file $id (its content before kept in its versions),
+     *  only with the same extension: the assistant beside a file being edited changes that file, not a new one. */
+    public function saveAsVersion(string $path, int $id): array
+    {
+        $real = $this->inWork($path);
+        $f = $this->app->files()->get($id) ?? throw new \InvalidArgumentException("no file $id in the library");
+        $ext = fn(string $n) => strtolower(pathinfo($n, PATHINFO_EXTENSION));
+        if ($ext($real) !== $ext((string)$f['name'])) throw new \InvalidArgumentException("$path is not a ." . $ext((string)$f['name']) . " file like {$f['name']}: save it as a new file instead");
+        $tmp = tempnam(sys_get_temp_dir(), 'shell');
+        copy($real, $tmp);
+        return $this->app->files()->replace($id, $tmp, (new \finfo(FILEINFO_MIME_TYPE))->file($real) ?: '', false, 'assistant');
+    }
+
+    /** The real path of a file of /work, or an error when it is not one. */
+    private function inWork(string $path): string
+    {
+        $work = realpath($this->workDir());
+        $rel = ltrim(preg_replace('#^/?work(/|$)#', '', $path), '/');
+        $real = realpath($this->workDir() . '/' . $rel);
+        if (!$real || !str_starts_with($real, "$work/") || !is_file($real)) throw new \InvalidArgumentException("no file $path in /work");
+        return $real;
     }
 
     /** A merged-/usr system's top folders, which are links into /usr: the sandbox makes the same links (shared with Mcp::sandboxArgv). */

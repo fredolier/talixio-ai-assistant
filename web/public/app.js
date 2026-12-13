@@ -7038,7 +7038,8 @@ function assistRender() {
   box.innerHTML = `<div class="va-head"><b>${esc(t('Assistant'))}</b><span class="muted small no-i18n">${esc(f.name)}</span><span class="spacer"></span><button type="button" class="btn btn-quiet icon small" data-va-close aria-label="${esc(t('Close'))}" title="${esc(t('Close'))}">${icon('x')}</button></div>`
     + `<div class="va-thread" role="log" aria-live="polite">${th.length ? th.map((x, i) => `<div class="va-q no-i18n">${x.edit ? icon('pencil') : ''}${esc(x.q)}</div>`
       + (x.edit ? assistEditHtml(x, i) : x.a == null ? `<div class="va-a va-wait">${SPIN}${esc(t('Reading the file…'))}</div>`
-        : `<div class="va-a"><div class="va-text no-i18n">${md(x.a)}</div><div class="va-acts"><button type="button" class="btn small btn-quiet" data-va-copy="${i}">${icon('copy')}${esc(t('Copy'))}</button>${canInsert ? `<button type="button" class="btn small btn-quiet" data-va-insert="${i}">${esc(t('Insert at the end'))}</button>` : ''}</div></div>`)).join('')
+        : `<div class="va-a"><div class="va-text no-i18n">${md(x.a)}</div><div class="va-acts"><button type="button" class="btn small btn-quiet" data-va-copy="${i}">${icon('copy')}${esc(t('Copy'))}</button>${canInsert ? `<button type="button" class="btn small btn-quiet" data-va-insert="${i}">${esc(t('Insert at the end'))}</button>` : ''}</div></div>`
+          + (x.aps || []).map((p, k) => assistApprovalHtml(p, i, k)).join(''))).join('')
       : `<p class="muted small">${esc(t(canEdit ? 'Ask about this file, or say what to change in it: the assistant shows its changes, you accept or refuse each one.' : 'Ask about this file: a summary, what it says about a point, a paragraph to add…'))}</p>`}</div>`
     + `<form class="va-form"><textarea rows="2" aria-label="${esc(t('Your question'))}" placeholder="${esc(t(canEdit ? 'Ask, or say what to change…' : 'Ask about this file…'))}"></textarea><div class="va-btns"><button class="btn btn-primary small" type="submit" value="ask">${esc(t('Ask'))}</button>`
     + (canEdit ? `<button class="btn small" type="submit" value="edit" data-va-propose>${icon('pencil')}${esc(t('Change'))}</button>` : '') + '</div></form>'
@@ -7046,14 +7047,49 @@ function assistRender() {
   box.querySelector('.va-form textarea').value = keep;
   const log = box.querySelector('.va-thread'); log.scrollTop = log.scrollHeight;
 }
+/** 1.105.0: an approval the assistant asked for while answering beside the file: decided here, the file stays open. */
+function assistApprovalHtml(p, i, k) {
+  const a = p.a, done = p.state !== 'waiting';
+  const st = p.state === 'approved' ? `<span class="status status-done">${icon('check')}${esc(t('Approved'))}</span>` : p.state === 'rejected' ? `<span class="status">${icon('x')}${esc(t('Rejected'))}</span>`
+    : `<span class="status status-waiting">${icon('hand')}${esc(t('Waiting for approval'))}</span>`;
+  const args = a.args_decoded && Object.keys(a.args_decoded).length ? `<details class="what-args"><summary>${esc(t('Show the details'))}</summary><pre class="no-i18n">${esc(JSON.stringify(a.args_decoded, null, 2))}</pre></details>` : '';
+  return `<div class="va-a va-approval" data-va-ap="${i}:${k}"><div class="va-ap-head">${st}<code class="tech no-i18n">#${a.id} · ${esc(a.tool)}</code></div><div class="no-i18n">${esc(a.summary)}</div>${done ? '' : args}`
+    + (p.more ? `<div class="va-text no-i18n">${md(p.more)}</div>` : '')
+    + (done ? '' : `<div class="va-acts"><button type="button" class="btn small" data-va-d="reject">${esc(t('Reject'))}</button><button type="button" class="btn small btn-primary" data-va-d="approve">${icon('check')}${esc(t('Approve'))}</button></div>`) + '</div>';
+}
+const pendingIds = async () => { try { return new Set((await api('api/approvals')).approvals.map(a => a.id)); } catch { return new Set(); } };
+/** The approvals asked since $seen (ids already waiting before), added to the question's thread. */
+async function assistCatch(x, seen) {
+  let list = []; try { list = (await api('api/approvals')).approvals; } catch { return; }
+  for (const a of list) if (!seen.has(a.id)) { seen.add(a.id); (x.aps ||= []).push({ a, state: 'waiting' }); }
+}
+/** A new version of the open file written by the assistant (shell_save with file_id): the reader shows it. */
+function assistReloadIf(f, messages) {
+  if ((messages || []).some(m => typeof m.content === 'string' && m.content.includes(`(file #${f.id};`)) && lib.file?.id === f.id) { toast(t('The assistant saved a new version of this file.')); openFile(f.id); }
+}
 async function assistAsk(f, q) {
   const th = assist.threads.get(f.id) || []; assist.threads.set(f.id, th);
   const x = { q, a: null }; th.push(x); assistRender();
+  const seen = x.seen = await pendingIds();
   try {
-    const r = await post('api/chat', { text: q, files: [f.id], space: state.space });
+    const r = await post('api/chat', { text: q, files: [f.id], editing: f.id, space: state.space });
     const a = [...(r.messages || [])].reverse().find(m => m.role === 'assistant');
     x.a = typeof a?.content === 'string' ? a.content : '';
+    await assistCatch(x, seen);
+    assistReloadIf(f, r.messages);
   } catch (e) { th.splice(th.indexOf(x), 1); toast(e.message); }
+  if (lib.file?.id === f.id) assistRender();
+}
+async function assistDecide(f, x, p, d) {
+  try {
+    const r = await post(`api/approvals/${p.a.id}/${d}`);
+    p.state = d === 'approve' ? 'approved' : 'rejected';
+    const a = [...(r.messages || [])].reverse().find(m => m.role === 'assistant');
+    if (typeof a?.content === 'string' && a.content.trim()) p.more = a.content;
+    await assistCatch(x, x.seen || new Set());
+    assistReloadIf(f, r.messages);
+  } catch (e) { toast(e.message); if (/not found|already/i.test(e.message)) p.state = 'gone'; }
+  loadApprovals();
   if (lib.file?.id === f.id) assistRender();
 }
 /** 1.98.0: the change asked for, proposed by the assistant on the text as it is in the editor, shown change by change. */
@@ -7099,6 +7135,11 @@ $('#viewer-assist').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const f = lib.file, th = f && assist.threads.get(f.id);
   if (b.matches('[data-va-close]')) { assist.open = false; assistRender(); $('#viewer-assist-btn').focus(); return; }
+  if (b.dataset.vaD) { // 1.105.0: an approval decided beside the file
+    const [i, k] = b.closest('.va-approval').dataset.vaAp.split(':').map(Number), x = th?.[i], p = x?.aps?.[k]; if (!p || p.state !== 'waiting') return;
+    b.closest('.va-approval').querySelectorAll('button').forEach(e => e.disabled = true);
+    return assistDecide(f, x, p, b.dataset.vaD);
+  }
   if (b.closest('.va-edit')) { // a proposal: a change accepted or refused, all at once, or the accepted ones applied
     const x = th?.[+b.closest('.va-edit').dataset.vaEdit]; if (!x || x.state !== 'review') return;
     if (b.dataset.vaOk != null) x.ok[+b.dataset.vaOk] = x.ok[+b.dataset.vaOk] === true ? null : true;
