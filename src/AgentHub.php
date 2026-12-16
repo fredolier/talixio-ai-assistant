@@ -74,6 +74,9 @@ final class AgentHub
         $app->store->addColumn('agent_goals', 'guide', "TEXT NOT NULL DEFAULT ''");
         $app->store->addColumn('agent_goals', 'ask', "TEXT NOT NULL DEFAULT ''");
         $app->store->addColumn('agent_goals', 'crash', "TEXT NOT NULL DEFAULT ''");
+        // 1.109.0: how much of the Claude plan is used, as Claude Code's status line reports it (agent-hook.sh status)
+        $app->store->db->exec('CREATE TABLE IF NOT EXISTS agent_usage(id INTEGER PRIMARY KEY, machine TEXT NOT NULL, ts INTEGER NOT NULL,
+            five REAL, five_reset INTEGER NOT NULL DEFAULT 0, week REAL, week_reset INTEGER NOT NULL DEFAULT 0)');
         $app->store->addColumn('agent_goals', 'wait_until', 'INTEGER NOT NULL DEFAULT 0'); // 1.59.1: Claude Code's usage limit resets then
     }
 
@@ -463,7 +466,45 @@ final class AgentHub
         try { $sug = $this->app->pilot()->boardProposals(); } catch (\Throwable) {}
         return ['rev' => (int)$this->app->store->get('agents.rev'), 'sessions' => array_map(fn($s) => $this->shape($s) + ['suggested' => $s['state'] === 'waiting' && isset($sug[Pilot::boardKey($s['id'], (int)$s['seq'])])], $rows),
             'jobs' => array_map(fn($j) => $this->shapeJob($j), $jobs), 'machines' => $this->machines(),
-            'connected' => $this->connected(), 'notify' => $this->notifyMode(), 'perms' => $this->permMode(), 'goals' => $this->goals()] + $this->tokens();
+            'connected' => $this->connected(), 'notify' => $this->notifyMode(), 'perms' => $this->permMode(), 'goals' => $this->goals(), 'usage' => $this->usageNow()] + $this->tokens();
+    }
+
+    /**
+     * 1.109.0: a status line's reading of the plan (POST /api/agents/usage): the 5-hour and 7-day windows, 0-100, and when
+     * each resets. Kept as a history (the cost of a closed point is measured from it later), the latest shown on the board.
+     * Once a window, a warning when the week is used faster than it passes (more than the elapsed share, plus 5).
+     */
+    public function usage(array $u, string $machine): array
+    {
+        $pct = fn($v) => is_int($v) || is_float($v) ? max(0.0, min(100.0, (float)$v)) : null;
+        $at = fn($v) => is_int($v) || is_float($v) ? max(0, (int)$v) : 0;
+        $five = $pct($u['five'] ?? null); $week = $pct($u['week'] ?? null);
+        if ($five === null && $week === null) return [400, ['error' => 'no usage in the reading']];
+        $db = $this->app->store;
+        $db->q('INSERT INTO agent_usage(machine, ts, five, five_reset, week, week_reset) VALUES(?,?,?,?,?,?)',
+            [mb_substr($machine, 0, 80), time(), $five, $at($u['five_reset'] ?? 0), $week, $at($u['week_reset'] ?? 0)]);
+        $db->q('DELETE FROM agent_usage WHERE id <= (SELECT id FROM agent_usage ORDER BY id DESC LIMIT 1 OFFSET 5000)');
+        $this->bumpRev();
+        $now = $this->usageNow();
+        if ($now !== null && $now['ahead'] && (string)$db->get('agents.usage.warned') !== (string)$now['week_reset']) {
+            $db->set('agents.usage.warned', (string)$now['week_reset']);
+            $this->app->notifier()->notify(I18n::t($this->app, 'The Claude plan is being used faster than the week passes'),
+                I18n::t($this->app, '{used}% of the week used, {elapsed}% of the week gone.', ['used' => (int)round($now['week']), 'elapsed' => $now['elapsed']]), type: 'system');
+        }
+        return [200, ['ok' => true]];
+    }
+
+    /** The latest reading of the plan (null: none yet), with the share of the week gone and whether it runs ahead. */
+    public function usageNow(): ?array
+    {
+        $r = $this->app->store->q('SELECT * FROM agent_usage ORDER BY id DESC LIMIT 1')->fetch();
+        if (!$r) return null;
+        $wr = (int)$r['week_reset'];
+        $elapsed = $wr > 0 ? (int)round(max(0, min(1, 1 - ($wr - time()) / 604800)) * 100) : null;
+        $week = $r['week'] === null ? null : (float)$r['week'];
+        return ['machine' => $r['machine'], 'ts' => (int)$r['ts'], 'five' => $r['five'] === null ? null : (float)$r['five'], 'five_reset' => (int)$r['five_reset'],
+            'week' => $week, 'week_reset' => $wr, 'elapsed' => $elapsed,
+            'ahead' => $week !== null && $elapsed !== null && $wr > time() && $week > $elapsed + 5];
     }
 
     /** A machine can report: a machine token not revoked, or the old shared token still in force. */
@@ -609,6 +650,10 @@ final class AgentHub
         $ms = array_values(array_filter($board['machines'], fn($m) => $m['listening']));
         $mline = $ms ? "\nMachines that can start a session (agent_start), with the folders they already reported:\n" . implode("\n", array_map(fn($m) => "- {$m['machine']}: " . (implode(', ', $m['folders']) ?: '(no folder reported yet)'), $ms))
             : "\nNo machine is listening for new work (the listener is set up in Pilotage → Agents → Connect a machine).";
+        $u = $board['usage'];
+        $mline .= $u === null ? '' : "\nClaude plan (status line of {$u['machine']}, " . date('Y-m-d H:i', $u['ts']) . '): '
+            . implode(', ', array_filter([$u['five'] !== null ? round($u['five']) . '% of the 5-hour window' : '', $u['week'] !== null ? round($u['week']) . '% of the week'
+                . ($u['elapsed'] !== null ? " ({$u['elapsed']}% of the week gone" . ($u['ahead'] ? ', used faster than the week passes' : '') . ')' : '') : '']));
         $jl = array_map(fn($j) => "- job:{$j['id']} [{$j['state']}] on {$j['machine']} in {$j['cwd']}" . ($j['log'] !== '' ? "\n  output: " . mb_substr(preg_replace('/\s+/', ' ', $j['log']), -400) : ''), $board['jobs']);
         if (!$b) return 'No agent has reported yet. The user connects a machine in Pilotage → Agents.' . ($jl ? "\nStarted from here, not reporting yet:\n" . implode("\n", $jl) : '') . $mline;
         $lines = [];

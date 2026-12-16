@@ -3,6 +3,19 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.109.0 (2026-12-16)
+
+How much of your Claude plan is used, on the agent board.
+
+- `agent-hook.sh status` is a status line for Claude Code: it prints « Max 23% (5h) 41% (week) » and sends the plan's
+  usage (`rate_limits` of the status line's data, Pro/Max plans) to `POST /api/agents/usage`, with the machine's token,
+  at most every 5 minutes or when a whole percentage moves. You add the line to `~/.claude/settings.json` yourself
+  (Pilotage → Agents → Connect a machine shows it); the installer does not touch your status line.
+- The board shows the latest reading next to its count, with the share of the week gone; the assistant reads it with
+  `agents_list`. When the week is used more than 5 points faster than it passes, one notification for that week.
+- The readings are kept (the last 5,000), to measure later what a closed point costs.
+- Tests: `tests/more/agent_usage.php` runs the script for real against a server.
+
 ## 1.108.0 (2026-12-13)
 
 Sign in with your fingerprint or face: passkeys (step B of the sign-in proposal).

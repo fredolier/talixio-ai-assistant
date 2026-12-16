@@ -85,7 +85,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   rules (1.46.0).
 - **G5:** search, filters and grouping by machine on the agent board.
 - **G8:** check whether claude.ai cloud and Remote Control sessions can report to the board. Until it is checked,
-  they have no way to report.
+  they have no way to report. Remote Control runs the user's own `claude` on the machine, so its sessions go through the
+  same `~/.claude/settings.json` hooks: to confirm on a real machine (PRD Talia/Fleet, task Z-2). Cloud sessions still
+  have no way.
+- **Cost of a closed point** (PRD Talia/Fleet, Z-1): from 1.109.0's plan readings (`agent_usage`, kept as a history),
+  compute the share of the plan a closed point costs, and spread the week's spending. Only the reading is built.
+- Done (1.109.0): the Claude plan's usage on the board, from Claude Code's status line (`agent-hook.sh status`), read by
+  the assistant, with one notification a week when it runs ahead of the week.
 - **Step 7 of the relay retirement:** remove the 410 tombstones and the one-time relay cleanup code
   (`src/Web.php`).
 - Board decisions grounded in the knowledge base (recall hits in the board prompt): to decide, then build.

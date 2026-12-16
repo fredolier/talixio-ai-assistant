@@ -250,6 +250,14 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   arrêter une (`agent_stop`), et vous demande votre accord avant, à chaque fois.
 - **La pastille** sur Pilotage dans le menu et sur l'onglet Agents compte les sessions dans *À vous*. Elle
   diminue à mesure que vous les ouvrez.
+- **Votre forfait Claude** (1.109.0) : à côté du compte en haut du tableau, la part consommée de votre forfait Claude
+  Pro/Max, sur 5 heures et sur la semaine, avec la part de la semaine déjà écoulée (d'après la dernière ligne d'état qui
+  l'a signalée). Pour l'avoir, ajoutez à `~/.claude/settings.json` sur une machine déjà connectée : `{ "statusLine":
+  { "type": "command", "command": "sh ~/.talixio/agent-hook.sh status" } }` (elle remplace votre ligne d'état éventuelle ;
+  Connecter une machine l'affiche aussi). La session affiche alors « Max 23% (5h) 41% (week) » et l'envoie à Talixio, au
+  plus toutes les 5 minutes ou quand le chiffre bouge. Si la semaine est consommée plus vite qu'elle ne passe (5 points
+  d'avance), vous recevez une notification pour cette semaine. L'assistant le lit avec le tableau : demandez « combien me
+  reste-t-il de forfait ? ».
 - **Me notifier** (en haut du tableau) choisit ce qui arrive aussi sur votre téléphone et dans vos notifications (voir
   *Canaux et notifications*) : *Demandes d'autorisation* (par défaut), *Autorisations et tours terminés* (aussi chaque
   tour qu'un agent termine, avec ses derniers mots) ou *Aucun*.
