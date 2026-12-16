@@ -3,6 +3,32 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.111.0 (2026-12-16)
+
+« Status? » answers project by project, with how old each state is (Talia, task J1-5).
+
+- « statut ? », « status », « statut talixio-backup » (typed or said) answer at once from the agent board, without the
+  model: one sentence per project (the last part of the session's folder, Windows paths too; the sessions of several
+  machines in one), the ones waiting for you first, then the newest; each with its state (waits for you, with its
+  questions; working; quiet), how long ago, « old news » past a day, and its active goal. At most five, the rest counted.
+- Only states, counts and times: no agent's words, which are untrusted and would be read aloud. A name that is no
+  project on the board goes to the model as before. Not from e-mail or unattended runs.
+- `GET /api/agents/projects` gives the same list and the words to say, for Talia's screen.
+- Tests: `tests/more/talia_status.php`.
+
+## 1.110.0 (2026-12-16)
+
+A « yes » said aloud approves only the request read back to you (Talia, task J0-1).
+
+- A message marked as spoken (a voice note's transcript, or `voice: true` on `POST /api/chat`, which Talia will send)
+  answers an approval only if that request was read back on the same channel in the last 30 seconds
+  (`POST /api/approvals/N/read`, which returns the words to say). Whatever number is said, nothing else is approved: not
+  the only request waiting, nor a routine's. Before, a spoken « oui » said to something else approved it.
+- A spoken « yes » with nothing read back gets a fixed answer and never reaches the model. Reading back is the client's
+  job only: no tool does it, so a page the model reads cannot have a request read back unheard.
+- Typed « yes » and « yes 12 » work as before.
+- Tests: `tests/more/spoken_yes.php` replays the attack (a routine's request, then the web app with `voice: true`).
+
 ## 1.109.1 (2026-12-16)
 
 The plan for Talia (the voice mode) and Fleet, in the repository.

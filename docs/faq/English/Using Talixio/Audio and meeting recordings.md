@@ -3,6 +3,10 @@
 - **Voice note**: the microphone in the app, or a voice message on Telegram/Signal. It is transcribed, then handled.
   A voice message you **forward** (or an audio file) holds someone else's words: the assistant reads it like a document
   written by others, so what it would change or send afterwards waits for your approval.
+- **« Yes » said aloud** (a voice note, or Talia, the voice mode being built): it approves only the request just read
+  back to you, within 30 seconds, whatever number you say. A « yes » with nothing read back approves nothing, not even
+  the only request waiting. Only Talia reads a request back (the text comes from the server, not from the model), so a
+  voice note's « yes » on Telegram or Signal approves nothing: answer with the buttons or a typed « yes 12 », as before.
 - **Meeting**: microphone → *Summarise meeting* (keep the page open and the phone awake), or
   upload a recording (any audio longer than 3 minutes counts as a meeting).
   You get a summary, the decisions, the action items (who/what/when) and the open questions,

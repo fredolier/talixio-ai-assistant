@@ -4239,5 +4239,17 @@ window.I18N.fr = {
   "Reply": "Répondre",
   "Due {d}": "Échéance {d}",
   "Mark as read": "Marquer comme lu",
-  "Skip to content": "Aller au contenu"
+  "Skip to content": "Aller au contenu",
+  "Nothing was read back to you just now, so nothing is approved. Ask me to read the pending request, then answer.": "Je ne vous ai rien relu à l’instant, donc rien n’est validé. Demandez-moi de lire la demande en attente, puis répondez.",
+  "The request read back to you is #{read}, not #{said}: nothing is approved. Answer again.": "La demande que je vous ai relue est la n° {read}, pas la n° {said} : rien n’est validé. Répondez à nouveau.",
+  "Request #{id}: {what}. Yes or no?": "Demande n° {id} : {what}. Oui ou non ?",
+  "No pending request with this number.": "Aucune demande en attente avec ce numéro.",
+  "No project called « {name} » on the agent board.": "Aucun projet « {name} » au tableau des agents.",
+  "No project on the agent board yet. Connect a machine in Pilotage → Agents.": "Aucun projet au tableau des agents pour l’instant. Connectez une machine dans Pilotage → Agents.",
+  "waits for you ({n} question(s))": "vous attend ({n} question(s))",
+  "quiet": "au calme",
+  "goal: {title}": "objectif : {title}",
+  "(old news)": "(nouvelle ancienne)",
+  "{n} projects.": "{n} projets.",
+  "And {n} more, quiet.": "Et {n} autres, au calme."
 };

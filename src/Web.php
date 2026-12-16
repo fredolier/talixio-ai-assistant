@@ -276,7 +276,7 @@ final class Web
             (bool)preg_match('#^/api/spaces/(\d+)/read$#', $path, $mm) && $m === 'POST' => (function () use ($mm) { $this->app->spaces()->markRead((int)$mm[1]); return ['ok' => true]; })(),
             (bool)preg_match('#^/api/messages/(\d+)/undo$#', $path, $mm) && $m === 'POST' => $this->undoTurn((int)$mm[1]),
             $path === '/api/chat/stop' && $m === 'POST' => (function () use ($s) { $s->set('chat_stop', (string)microtime(true)); return ['ok' => true]; })(),
-            $path === '/api/chat' && $m === 'POST' => $this->chat((string)($b['text'] ?? ''), array_map('intval', (array)($b['files'] ?? [])), !empty($b['meeting']), null, (int)($b['space'] ?? 0), (int)($b['editing'] ?? 0)),
+            $path === '/api/chat' && $m === 'POST' => $this->chat(self::spoken($b), array_map('intval', (array)($b['files'] ?? [])), !empty($b['meeting']), null, (int)($b['space'] ?? 0), (int)($b['editing'] ?? 0)),
             $path === '/api/feedback' && $m === 'GET' => ['feedback' => $this->app->routines()->feedback()],
             $path === '/api/feedback' && $m === 'POST' => ['id' => $this->app->routines()->vote((int)($b['task'] ?? 0), (string)($b['item'] ?? ''), (int)($b['vote'] ?? 0),
                 (string)($b['note'] ?? ''), isset($b['message']) ? (int)$b['message'] : null)],
@@ -285,6 +285,9 @@ final class Web
             $path === '/api/capture' && $m === 'POST' => $this->app->routines()->capture(($b['kind'] ?? '') === 'note' ? 'note' : 'task', (string)($b['text'] ?? ''), (int)($b['space'] ?? 0)),
             $path === '/api/approvals' => ['approvals' => array_map(fn($a) => $a + ['args_decoded' => json_decode($a['args'], true),
                 'routine_title' => (int)$a['routine'] && Routines::grantable($a['tool']) ? ($this->app->store->task((int)$a['routine'])['title'] ?? null) : null], $this->app->approvals()->pending())],
+            // 1.110.0: Talia reads a request aloud, then a spoken « yes » can approve it, for a short while
+            (bool)preg_match('#^/api/approvals/(\d+)/read$#', $path, $mm) && $m === 'POST' => $this->app->approvals()->readBack((int)$mm[1], 'web')
+                ?? $this->fail(404, 'No pending request with this number.'),
             (bool)preg_match('#^/api/approvals/(\d+)/(approve|reject|always)$#', $path, $mm) && $m === 'POST' => (function () use ($mm) {
                 $before = $this->app->store->maxMessageId();
                 $msg = $mm[2] === 'always' ? $this->app->approvals()->always((int)$mm[1]) : $this->app->approvals()->decide((int)$mm[1], $mm[2] === 'approve', 'web');
@@ -1300,6 +1303,16 @@ final class Web
             ], 'backup' => ['last' => (int)$s->get('backup_last', '0') ?: null, 'file' => basename($s->get('backup_last_file')) ?: null, 'keep' => $this->app->cfg->backupKeep]];
     }
 
+    /**
+     * The message's text; said aloud (Talia sends `voice: true`), it carries the spoken mark « 🎤 » that a voice note's
+     * transcript already has: a spoken « yes » then approves only the request read back to you (Agent::chat, 1.110.0).
+     */
+    private static function spoken(array $b): string
+    {
+        $text = (string)($b['text'] ?? '');
+        return !empty($b['voice']) && !Agent::isSpoken($text) ? Agent::SPOKEN . ' ' . ltrim($text) : $text;
+    }
+
     private function chat(string $text, array $files = [], bool $meeting = false, ?callable $onEvent = null, int $space = 0, int $editing = 0): array
     {
         // 1.105.0: asked from the assistant beside a file being edited (one of the files attached): the model is told to change it
@@ -1340,7 +1353,7 @@ final class Web
         };
         echo ": stream\n\n"; @flush();
         try {
-            $result = $this->chat((string)($b['text'] ?? ''), array_map('intval', (array)($b['files'] ?? [])), !empty($b['meeting']),
+            $result = $this->chat(self::spoken($b), array_map('intval', (array)($b['files'] ?? [])), !empty($b['meeting']),
                 fn(array $e) => $send($e['type'], $e), (int)($b['space'] ?? 0), (int)($b['editing'] ?? 0));
             $send('done', $result);
         } catch (\Throwable $e) {
@@ -2254,6 +2267,7 @@ final class Web
         $id = fn(string $p) => preg_match('#^/api/agents/s/([\w.:-]+)/' . $p . '$#', $path, $mm) ? $mm[1] : null;
         return match (true) {
             $path === '/api/agents' && $m === 'GET' => $hub->board(),
+            $path === '/api/agents/projects' && $m === 'GET' => ['projects' => $hub->projects(), 'say' => $hub->statusText()], // 1.111.0: « status? » (Talia, J1-5)
             $path === '/api/agents/install-code' && $m === 'POST' => (function () use ($hub, $b) {
                 Shares::remember($this->app); // 1.48.0: the address as this signed-in user reaches it
                 try { return $hub->installCode((string)($b['machine'] ?? ''), !empty($b['listener']), (string)($b['roots'] ?? ''), !empty($b['auto']), !empty($b['unauto'])); }
