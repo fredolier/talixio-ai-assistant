@@ -1,0 +1,666 @@
+[
+ {
+  "jalon": "Z",
+  "id": "Z-1",
+  "tache": "Ligne d'état de tes sessions Claude Code qui envoie le pourcentage du forfait Max au registre ; calcul « % du forfait par point fermé » (tu poses toi-même le fichier de réglages)",
+  "points": 2,
+  "refs": "R264, R265, J0-5",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Z",
+  "id": "Z-2",
+  "tache": "Test : les sessions Remote Control remontent au tableau des agents de l'assistant",
+  "points": 2,
+  "refs": "R098, ex-J3-3",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Z",
+  "id": "Z-3",
+  "tache": "Brancher backup, Projet client A, Projet client B et debian au tableau des agents",
+  "points": 2,
+  "refs": "R298",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J0",
+  "id": "J0-1",
+  "tache": "Le « oui » vocal ne valide que la demande relue, dans une fenêtre courte ; test qui rejoue l'attaque (y compris une demande de routine)",
+  "points": 2,
+  "refs": "src/Agent.php:408-417",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J0",
+  "id": "J0-2",
+  "tache": "Page d'essai sur ton téléphone : parler, transcrire avec deux transcripteurs, mesurer le délai ; l'audio sort par le contrôle de sortie, refus testé en Confidentiel",
+  "points": 3,
+  "refs": "R120, R109",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J0",
+  "id": "J0-3",
+  "tache": "Choix de la voix parmi trois (téléphone, Piper)",
+  "points": 2,
+  "refs": "R186",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J0",
+  "id": "J0-4",
+  "tache": "Lexique de tes noms propres pour la transcription",
+  "points": 1,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J0",
+  "id": "J0-6",
+  "tache": "Portée du renommage de la pièce « fleet » de l'assistant",
+  "points": 1,
+  "refs": "décision 1",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J0",
+  "id": "J0-7",
+  "tache": "Spec docs/design/talia.md, ROADMAP et FAQ",
+  "points": 2,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "A",
+  "id": "J1-1",
+  "tache": "Écran Talia dans l'assistant, orbe à six états, sons",
+  "points": 5,
+  "refs": "R186",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "A",
+  "id": "J1-2",
+  "tache": "Boucle parole, transcription, réponse courte, voix",
+  "points": 5,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "A",
+  "id": "J1-4",
+  "tache": "File « en attente de toi » (approbations, écran « À vous » de Talixio Code)",
+  "points": 5,
+  "refs": "R195, R227",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "A",
+  "id": "J1-5",
+  "tache": "« Statut ? » à la voix, projet par projet, avec la fraîcheur de chaque état",
+  "points": 3,
+  "refs": "R196, R298",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "A",
+  "id": "J1-6",
+  "tache": "Bouton stop et mot « stop » : Talia se tait et coupe ce qui vient d'être validé ; mode trajet",
+  "points": 3,
+  "refs": "R184, R249, R250",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "A",
+  "id": "J1-7",
+  "tache": "Messages marqués « dit à la voix », traduction, FAQ, tests",
+  "points": 3,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "B",
+  "id": "B-1",
+  "tache": "Un Chantier existant devient un objectif réel, sans Fleet : lancé à la voix, suivi, compte rendu",
+  "points": 5,
+  "refs": "R160, R299",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "B",
+  "id": "J1-3",
+  "tache": "Cartes de décision et de compte rendu à la voix, classes A, B, C ; réponses « A » ou « A, mais… »",
+  "points": 5,
+  "refs": "R158, R267, R268",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "B",
+  "id": "J3-5",
+  "tache": "Questions des sessions lues en carte, ta réponse vaut réponse directe",
+  "points": 5,
+  "refs": "R190, R191",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "B",
+  "id": "B-2",
+  "tache": "Arrêt par objectif",
+  "points": 2,
+  "refs": "R105",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "B",
+  "id": "B-3",
+  "tache": "Une semaine d'essai réel et bilan chiffré (forfait, questions, résultat)",
+  "points": 2,
+  "refs": "R299",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J6a",
+  "id": "J6-0",
+  "tache": "Petite appli Android : enveloppe de l'écran Talia, bouton parler",
+  "points": 3,
+  "refs": "R280, R301",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J6a",
+  "id": "J6-2",
+  "tache": "Notification permanente, bouton du casque",
+  "points": 3,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J6a",
+  "id": "J6-3",
+  "tache": "Téléchargement de l'APK signé depuis l'assistant, mise à jour proposée",
+  "points": 2,
+  "refs": "R297",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D1",
+  "id": "D-1",
+  "tache": "debian : geler prd-007 et la preuve #265 en l'état, retirer et renouveler les secrets commités dans un dépôt d'infrastructure",
+  "points": 2,
+  "refs": "R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D1",
+  "id": "D-2",
+  "tache": "debian : inventaire unique de toutes les machines, en JSON",
+  "points": 3,
+  "refs": "R016, R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D1",
+  "id": "D-3",
+  "tache": "debian : collecteur d'état (paquets, mises à jour, services, disque, dernière sauvegarde)",
+  "points": 5,
+  "refs": "R013, R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D1",
+  "id": "D-4",
+  "tache": "debian : CVE par machine (suivi de sécurité Debian), sans modèle",
+  "points": 5,
+  "refs": "R014, R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D1",
+  "id": "D-5",
+  "tache": "debian : connecteur « infra » en lecture pour l'assistant et Fleet",
+  "points": 3,
+  "refs": "R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D2",
+  "id": "D-6",
+  "tache": "debian : alertes par webhook vers l'assistant",
+  "points": 3,
+  "refs": "R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D2",
+  "id": "D-7",
+  "tache": "debian : actions avec simulation obligatoire, puis exécution sur accord, journalisées",
+  "points": 8,
+  "refs": "R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D2",
+  "id": "D-8",
+  "tache": "debian : connecteur « infra » en action, classé action et soumis à accord",
+  "points": 2,
+  "refs": "R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D2",
+  "id": "D-9",
+  "tache": "debian : dépôt apt signé pour les paquets talixio-*",
+  "points": 3,
+  "refs": "R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D2",
+  "id": "D-10",
+  "tache": "debian installe et configure talixio-backup sur chaque machine (droits d'écriture seule vers la sauvegarde)",
+  "points": 5,
+  "refs": "R015, R303",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D2",
+  "id": "D-11",
+  "tache": "Parcs séparés : une installation de debian par parc (le tien, chaque client), accès, journal et alertes séparés",
+  "points": 5,
+  "refs": "R304",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D2",
+  "id": "D-12",
+  "tache": "Talia : « état du parc », « quelles CVE critiques ? », « mets à jour le groupe web », accord à la voix tracé",
+  "points": 3,
+  "refs": "R204, R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sa",
+  "id": "S-1",
+  "tache": "Jetons à portée réduite dans l'API Fleet",
+  "points": 5,
+  "refs": "R163",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sa",
+  "id": "S-2",
+  "tache": "Objet mission dans l'API Fleet : identifiant, état, résultat, dépense",
+  "points": 8,
+  "refs": "R164",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sa",
+  "id": "S-3",
+  "tache": "Accord humain dans Fleet, remonté à l'assistant",
+  "points": 5,
+  "refs": "D9",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sa",
+  "id": "S-4",
+  "tache": "Plafond dur d'appels claude en parallèle",
+  "points": 2,
+  "refs": "R170",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sa",
+  "id": "S-6",
+  "tache": "L'assistant lit la dépense de Fleet",
+  "points": 3,
+  "refs": "R147",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sa",
+  "id": "S-11",
+  "tache": "Connecteur assistant ↔ maître Fleet (contrôle de sortie, certificat épinglé), tunnel VM → maison",
+  "points": 5,
+  "refs": "R172, R305",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J2",
+  "id": "J2-1",
+  "tache": "Cartes chiffre, courbe et tableau",
+  "points": 5,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J2",
+  "id": "J2-2",
+  "tache": "Brancher l'état du parc (voie debian) dans les cartes",
+  "points": 2,
+  "refs": "R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J2",
+  "id": "J2-3",
+  "tache": "Source Dolibarr en lecture",
+  "points": 3,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J2",
+  "id": "J2-5",
+  "tache": "Mode réunion lancé à la voix : enregistrement visible, résumé, actions proposées, agendas",
+  "points": 5,
+  "refs": "R252, R253",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J2",
+  "id": "J2-4",
+  "tache": "Rapport et appli demandés à la voix",
+  "points": 3,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J2",
+  "id": "J2-9",
+  "tache": "Finition de livraison (tests, FAQ deux langues, traduction, CHANGELOG)",
+  "points": 2,
+  "refs": "R306",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-1",
+  "tache": "Chantiers devient Objectifs pour de bon ; un objectif peut vivre sans dépôt",
+  "points": 3,
+  "refs": "R160",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-2",
+  "tache": "Fleet (« Mon équipe d'agents ») dans l'onglet Agents",
+  "points": 3,
+  "refs": "R160, R296",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-4",
+  "tache": "Porte de lecture de l'assistant pour Fleet, table d'autorisations par agent et par demande, testée contre un espace Confidentiel",
+  "points": 8,
+  "refs": "R261, R262",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "S-5",
+  "tache": "Registre des quotas dans l'assistant : fournisseurs, types d'appel, parts dédiées, alertes",
+  "points": 5,
+  "refs": "R244–R246",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "S-13",
+  "tache": "Lissage de la dépense sur la semaine et le mois ; le fond de tâche ralentit en premier",
+  "points": 3,
+  "refs": "R270",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-6",
+  "tache": "Gestes réservés préparés et rappelés au bon moment",
+  "points": 3,
+  "refs": "R194",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-7",
+  "tache": "Mandat de nuit et paquet de questions au réveil",
+  "points": 3,
+  "refs": "R202",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-8",
+  "tache": "Veilleurs sans IA et récepteur de webhooks",
+  "points": 8,
+  "refs": "R208–R216",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-9",
+  "tache": "Analyse proactive de la mémoire",
+  "points": 3,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-10",
+  "tache": "Indicateurs collectés",
+  "points": 3,
+  "refs": "R089",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-11",
+  "tache": "Finition de livraison",
+  "points": 2,
+  "refs": "R306",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sc",
+  "id": "S-8",
+  "tache": "Fleet lance des sessions Claude Code : conteneur, branche, session, versionné (ou via l'écouteur de l'assistant, chemin plus court)",
+  "points": 8,
+  "refs": "R241–R243",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sc",
+  "id": "S-9",
+  "tache": "Garde-fous des sessions lancées : hooks, push sur leur branche seulement, branche protégée côté serveur git",
+  "points": 3,
+  "refs": "R234",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sc",
+  "id": "S-14",
+  "tache": "Mesurer la charge réelle d'une session Claude Code sur le NAS, l'i3 et la VM, puis fixer le placement",
+  "points": 1,
+  "refs": "R290, R291, R294",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sc",
+  "id": "S-15",
+  "tache": "Comptes dédiés et clés révocables sur la VM et l'i3 seulement (debian reste seul à toucher les machines gérées)",
+  "points": 2,
+  "refs": "R295",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sc",
+  "id": "S-10",
+  "tache": "Premier essai : une session Claude Code lancée par Fleet sur un projet de test",
+  "points": 3,
+  "refs": "R233",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J6b",
+  "id": "J6-4",
+  "tache": "Choix du moteur de mot d'éveil Android",
+  "points": 2,
+  "refs": "R301",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J6b",
+  "id": "J6-1",
+  "tache": "Mot d'éveil « Talia » dans l'appli Android",
+  "points": 8,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J4",
+  "id": "J4-1",
+  "tache": "Oreilles en Python pour le PC (mot d'éveil)",
+  "points": 5,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J4",
+  "id": "J4-2",
+  "tache": "Station du bureau, réglage et mesure 9 fois sur 10",
+  "points": 3,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J4",
+  "id": "J4-3",
+  "tache": "Dépôt talixio-talia",
+  "points": 1,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J4",
+  "id": "J4-4",
+  "tache": "Écoute au bureau : aucun son ne sort avant le mot d'éveil, voyant ; validation sensible confirmée sur le téléphone",
+  "points": 3,
+  "refs": "R108, R110",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-1",
+  "tache": "Brancher alertes et actions du parc (voie debian) au pilote infra",
+  "points": 2,
+  "refs": "R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-2",
+  "tache": "Dolibarr : factures en brouillon et relances",
+  "points": 5,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-3",
+  "tache": "Dev sur plusieurs projets clients par Fleet et sessions",
+  "points": 8,
+  "refs": "R241",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-4a",
+  "tache": "LinkedIn : publication autonome par l'API officielle, plafonds, publication différée",
+  "points": 5,
+  "refs": "R238, R260",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-4b",
+  "tache": "Site : publication autonome",
+  "points": 5,
+  "refs": "R005",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-4c",
+  "tache": "Statistiques site et LinkedIn",
+  "points": 3,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-4d",
+  "tache": "Campagnes de mails et autres réseaux",
+  "points": 3,
+  "refs": "R004, R006",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-5",
+  "tache": "Argent dans un budget (plafond de la carte)",
+  "points": 5,
+  "refs": "R236, R240",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-9",
+  "tache": "Finition de livraison",
+  "points": 2,
+  "refs": "R306",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J7",
+  "id": "J7-1",
+  "tache": "Audit en cascade par la hiérarchie des maîtres",
+  "points": 8,
+  "refs": "R217–R221",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J7",
+  "id": "S-7",
+  "tache": "Canal d'audit du maître",
+  "points": 5,
+  "refs": "R222",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J7",
+  "id": "S-12",
+  "tache": "Demande d'un enfant à son parent pour les informations d'un autre enfant, autorisée par les règles du parent, journalisée",
+  "points": 5,
+  "refs": "R255, R256",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J7",
+  "id": "J7-2",
+  "tache": "Carnet d'amélioration et essais A/B des consignes",
+  "points": 5,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J7",
+  "id": "J7-3",
+  "tache": "Revue mensuelle de cinq missions tirées au hasard",
+  "points": 2,
+  "refs": "",
+  "etat": "à faire"
+ }
+]

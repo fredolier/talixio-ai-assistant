@@ -1,0 +1,4700 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRD Talia et Fleet</title>
+<meta name="claude:search" content="Document d'exigences produit pour un assistant vocal et un moteur d'agents IA, avec une matrice de traçabilité filtrable de 291 points, des maquettes d'écrans de téléphone et d'ordinateur, la liste des conflits et des trous, et les constats de trois revues contradictoires. Style noir et blanc avec un aplat menthe. Aussi appelé PRD, RTM, cahier des charges, matrice de traçabilité des exigences.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0c0c);--ink:light-dark(#0c0c0c,#f2f2f2);--mute:light-dark(#5b5b5b,#a8a8a8);--line:light-dark(#e3e3e3,#2a2a2a);--soft:light-dark(#f4f4f4,#171717);--mint:#b8f5d0;--mintink:light-dark(#0c0c0c,#b8f5d0);--warn:light-dark(#b42318,#ff8a80);--ok:light-dark(#0f6b3a,#7ee2a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,38px);margin-top:.2em}h3{font-size:20px;margin-top:1.2em}
+p{max-width:70ch}a{color:inherit}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mint{background:var(--mint);color:#0c0c0c}
+.dark{background:#0c0c0c;color:#f2f2f2;color-scheme:dark}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.lede{font-size:18px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+@media(max-width:560px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fig b{display:block;font:700 clamp(30px,4vw,44px)/1 "Space Grotesk",sans-serif}.fig span{font-size:14px}
+.stack3{display:grid;gap:10px}
+.layer{border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center}
+.layer h3{margin:0;font-size:22px}.layer p{margin:0;font-size:15px}
+.l1{background:#0c0c0c;color:#f2f2f2}.l2{background:#fff;color:#0c0c0c;border:2px solid #0c0c0c}.l3{background:#0c0c0c;color:var(--mint)}
+.l3 p{color:#e8e8e8}
+.side{display:flex;gap:10px;flex-wrap:wrap}.side div{flex:1 1 180px;border:2px dashed #0c0c0c;border-radius:14px;padding:12px 14px;font-size:14px}
+.arrow{font:600 13px Inter;text-align:center;opacity:.75}
+nav.scroll{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px)}
+@media(max-width:900px){nav.scroll{position:static}}
+nav.scroll a{flex:none;padding:8px 12px;border-radius:999px;text-decoration:none;font-size:14px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--soft)}
+.decs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.dec{background:var(--bg);color:var(--ink);border-radius:14px;padding:16px;border:1px solid var(--line)}
+.dec b{font-family:"Space Grotesk";font-size:18px;display:block;margin-bottom:6px}
+.dec .rec{margin-top:8px;font-size:14px}.dec .rec::before{content:"Ma reco : ";font-weight:600}
+.dec small{color:var(--mute)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 11px;border-bottom:1px solid var(--line)}
+th{background:var(--soft);font-weight:600;position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+.t-EF{background:var(--mint);color:#0c0c0c;border-color:transparent}.t-DEC{background:#0c0c0c;color:#fff;border-color:transparent}
+:root[data-theme=dark] .t-DEC{background:#fff;color:#0c0c0c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .t-DEC{background:#fff;color:#0c0c0c}}
+.t-QO{border-style:dashed}.t-HP{color:var(--mute)}
+.sev-b{color:var(--warn);font-weight:600}.ok{color:var(--ok);font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.chip{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px Inter;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select,input[type=search]{min-height:44px;font:16px Inter;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=search]{flex:1 1 220px}
+:focus-visible{outline:3px solid #3aa86b;outline-offset:2px}
+.count{font-size:14px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute)}
+.rv{font-size:12px;color:var(--mute);white-space:nowrap}
+/* maquettes */
+.wide{grid-column:span 2}@media(max-width:700px){.wide{grid-column:auto}}
+.mocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:28px;align-items:start}
+.mock h3{margin-top:0}.mock p.cap{font-size:14px;color:var(--mute);margin:.6em 0 0}
+.phone{width:min(300px,100%);margin:0 auto;aspect-ratio:9/18.5;border-radius:38px;background:#07090c;border:9px solid #1d1f23;box-shadow:0 18px 40px rgba(0,0,0,.25);color:#e9eef2;padding:16px 14px;display:flex;flex-direction:column;gap:10px;font-size:13px;overflow:hidden;position:relative}
+.phone .sb{display:flex;justify-content:space-between;font-size:11px;opacity:.7}
+.pulse{font-size:12px;background:#11161c;border-radius:999px;padding:6px 10px;text-align:center;color:#b8f5d0}
+.orb{width:120px;height:120px;margin:6px auto 0;border-radius:50%;background:radial-gradient(circle at 38% 35%,#eafff2 0,#b8f5d0 28%,#3aa86b 62%,#0c3a24 100%);box-shadow:0 0 0 10px rgba(184,245,208,.08),0 0 60px rgba(184,245,208,.35);animation:breathe 3.2s ease-in-out infinite}
+.orb.sm{width:46px;height:46px;margin:0;box-shadow:0 0 24px rgba(184,245,208,.35)}
+@keyframes breathe{50%{transform:scale(1.05)}}
+.said{font-size:12px;opacity:.65;text-align:center}
+.say{font-size:15px;line-height:1.35;text-align:center;padding:0 4px}
+.card{background:#141a21;border:1px solid #232b35;border-radius:14px;padding:10px 12px}
+.card h4{margin:0 0 6px;font:600 13px Inter;color:#b8f5d0}
+.card .row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:3px 0;border-top:1px solid #1f2730}.card .row:first-of-type{border-top:0}
+.btns{margin-top:auto;display:flex;justify-content:space-around;align-items:center}
+.btns span{width:46px;height:46px;border-radius:50%;background:#141a21;border:1px solid #2a333e;display:grid;place-items:center;font-size:11px}
+.btns span.mic{width:62px;height:62px;background:#b8f5d0;color:#0c0c0c;font-weight:600}
+.states{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+.states span{font-size:12.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--line)}
+.opt{display:flex;gap:6px;margin-top:8px}.opt span{flex:1;text-align:center;padding:7px 4px;border-radius:10px;background:#1c242d;font-size:12px}
+.opt span.go{background:#b8f5d0;color:#0c0c0c;font-weight:600}
+.cls{flex:none;align-self:center;display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:#b8f5d0;color:#0c0c0c}
+.cls.b{background:#ffd88a}
+.desk{border-radius:14px;border:1px solid var(--line);background:var(--bg);overflow:hidden;box-shadow:0 14px 32px rgba(0,0,0,.12);font-size:13px}
+.desk .top{display:flex;gap:6px;align-items:center;padding:8px 12px;background:var(--soft);border-bottom:1px solid var(--line)}
+.desk .top i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.desk .body{display:grid;grid-template-columns:110px minmax(0,1fr);min-height:300px}
+.desk .rail{background:var(--soft);padding:10px 8px;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.desk .rail span{padding:4px 6px;border-radius:6px}.desk .rail .on{background:var(--ink);color:var(--bg)}
+.desk .main{padding:12px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}.tabs span{padding:4px 9px;border-radius:999px;border:1px solid var(--line);font-size:12px}.tabs .on{background:var(--mint);color:#0c0c0c;border-color:transparent;font-weight:600}
+.obj{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.obj .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.bar{height:6px;border-radius:9px;background:var(--soft);margin:6px 0 4px;overflow:hidden}.bar i{display:block;height:100%;background:#3aa86b}
+.meta{font-size:11.5px;color:var(--mute)}
+.msg{margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--soft)}.msg.me{background:var(--mint);color:#0c0c0c;margin-left:20%}
+.badge{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:999px;border:1px solid currentColor;margin-left:6px;opacity:.8}
+.crans{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:6px 0}.crans span{flex:1;text-align:center;padding:5px 2px;font-size:11.5px}.crans .on{background:var(--ink);color:var(--bg)}
+.prop{border:2px solid var(--ink);border-radius:10px;padding:8px 10px}
+.flex2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:600px){.flex2{grid-template-columns:minmax(0,1fr)}.desk .body{grid-template-columns:minmax(0,1fr)}.desk .rail{display:none}}
+.cap3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:820px){.cap3{grid-template-columns:minmax(0,1fr)}}
+.mini{background:#07090c;color:#e9eef2;border-radius:22px;padding:14px;font-size:13px;min-height:250px;display:flex;flex-direction:column;gap:8px;border:6px solid #1d1f23}
+.steps{display:grid;gap:10px}
+.step{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.step b.j{font:700 28px/1 "Space Grotesk";}
+.step .done{font-size:14px;margin-top:6px}.step .done::before{content:"Fini quand : ";font-weight:600}
+.par{border:2px dashed var(--ink)}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.rvw{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:20px}
+.rvw div{border-radius:14px;padding:16px;background:var(--soft)}
+.bdc{width:100%;height:auto;display:block;margin-top:12px}
+.rvw b{font:700 30px/1 "Space Grotesk";display:block}
+footer{font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}.layer{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band mint">
+ <div class="wrap hero">
+  <div>
+   <p style="margin:0 0 10px;font-weight:600">PRD v1.1 · 16 décembre 2026 · trois revues Fable 5.2, puis lecture de tes sessions de dev</p>
+   <h1>Talia et Fleet : tout ce que tu as dit, tracé, croisé et contesté</h1>
+   <p class="lede">Talia est la voix de ton assistant, Fleet fait travailler les agents, le code se fait en sessions Claude Code, que Fleet saura lancer. Chaque point de la conversation a un numéro, un type et sa source. Trois relecteurs ont cherché à casser le travail : 11 points bloquants ont été trouvés et sont traités. Avant toute planification, huit décisions te reviennent, juste en dessous.</p>
+   <div class="figs">
+    <div class="fig"><b>310</b><span>points tracés</span></div>
+    <div class="fig"><b>22</b><span>conflits</span></div>
+    <div class="fig"><b>33</b><span>trous</span></div>
+    <div class="fig"><b>110</b><span>constats de revue</span></div>
+   </div>
+  </div>
+  <div class="stack3" aria-label="Les trois couches">
+   <div class="layer l1"><h3>Talia</h3><p>Tu parles, elle répond court et montre une carte. Un mode de l'assistant, sur ton Android d'abord.</p></div>
+   <div class="arrow">objectifs, questions, validations ↓ · ↑ comptes rendus, cartes</div>
+   <div class="layer l2"><h3>Assistant</h3><p>Mémoire, objectifs, validations, budget et registre des quotas, tableau des sessions. Le cerveau que tu utilises déjà.</p></div>
+   <div class="arrow">missions ↓ · ↑ résultats, dépense, demandes d'accord</div>
+   <div class="layer l3"><h3>Fleet</h3><p>Les agents, les modèles de plusieurs fournisseurs, les conteneurs, la veille et les auditeurs qui l'améliorent.</p></div>
+   <div class="side"><div><b>Sessions Claude Code</b><br>le code de tes projets clients, suivies par le tableau</div><div><b>Le monde</b><br>Dolibarr, banque, site, LinkedIn, serveurs</div></div>
+  </div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#decisions">À trancher</a><a href="#vision">Vision</a><a href="#voix">Voix</a><a href="#ecrans">Écrans</a><a href="#objectifs">Objectifs</a><a href="#fleet">Fleet</a><a href="#veilleurs">Veilleurs</a><a href="#contexte">Coordination</a><a href="#llm">Modèles et quotas</a><a href="#memoire">Mémoire</a><a href="#amelioration">Auto-amélioration</a><a href="#gardes">Garde-fous</a><a href="#integration">Intégration</a><a href="#methode">Méthode de dev</a><a href="#jalons">Jalons</a><a href="#conflits">Conflits et trous</a><a href="#rtm">Matrice</a><a href="#revues">Revues</a><a href="#sources">Sources</a>
+</nav>
+
+<section class="band dark" id="decisions">
+ <div class="wrap">
+  <h2>Huit décisions à prendre avant de planifier (sept tranchées)</h2>
+  <p>Ce sont les points où la matrice bute sur une contradiction que je ne peux pas trancher à ta place. Chacun a ma recommandation et renvoie aux lignes concernées.</p>
+  <div class="decs" id="decs"></div>
+  <h3 style="color:var(--mint)">Et les questions pratiques</h3>
+  <p>Ta banque, le CMS du site, l'outil de statistiques, LinkedIn perso ou page, ton statut juridique, un premier objectif chiffré, le modèle de ton Android, le micro du PC, la machine qui héberge tout, un premier sujet long terme pour tester, et où lire la méthode Projet client A et Talixio Code sur Planète Visa V2. Elles sont toutes dans la matrice, filtre « Question ouverte ».</p>
+ </div>
+</section>
+
+<section class="band" id="vision"><div class="wrap">
+ <h2>Vision : tu donnes des objectifs, quelque chose de vivant travaille</h2>
+ <p>Tu veux faire tourner Talixio par des agents sur trois pilotages, business (visibilité et administratif), infrastructure et projets de dev, puis sur n'importe quel objectif long terme, une théorie ou une conférence. Tu parles presque uniquement à la voix, depuis ton téléphone et ton PC, et le système te montre des comptes rendus, des tableaux de bord et des questions générés à la volée. Tout passe par ton assistant, que tu aimes et ne veux pas perdre. Le tout tient dans ton forfait Max à 200 €, puis dans un budget en euros quand d'autres fournisseurs arrivent.</p>
+ <p>Deux faits changent la lecture depuis la v0.1. L'assistant refuse déjà l'abonnement Max pour les espaces Confidentiel et Secret, car c'est une offre grand public : l'administratif et tes projets clients demanderont une clé professionnelle ou un fournisseur européen payant (R169). Et Fleet n'applique encore aucune règle de confidentialité : il ne recevra que des données de niveau Interne tant que ce n'est pas réglé (R165).</p>
+</div></section>
+
+<section class="band" id="voix" style="background:var(--soft)"><div class="wrap">
+ <h2>Talia : une voix qui parle peu, montre une carte et ne valide jamais seule ce qui compte</h2>
+ <div class="cols">
+  <div>
+   <h3>La chaîne</h3>
+   <p>Mot d'éveil local (PC et bureau au jalon 4, Android natif au jalon 6), détection de fin de parole, transcription, modèle de l'assistant, voix, carte. Le transcripteur de l'assistant travaille sur un fichier terminé, sans flux : le délai réel d'un tour se mesure au jalon 0 avant toute promesse. Il suit le niveau de l'espace : le plus rapide en Interne, local au-dessus, et Talia prévient que ce sera plus lent.</p>
+   <p>La voix est le produit : une voix neuronale française choisie par toi parmi trois, la voix du téléphone n'étant qu'un secours. Talia ne dit jamais « que puis-je faire ? », elle dit ce qui compte.</p>
+  </div>
+  <div>
+   <h3>Les moments durs, prévus</h3>
+   <p><b>Tes noms propres.</b> Tes messages montrent la dictée écrire « Talexio », « Dolibar », « Fit ». Talia tient un lexique tiré de ta mémoire, affiche ce qu'elle a compris et demande quand la cible d'une action est douteuse. Critère : 18 phrases sur 20.</p>
+   <p><b>Plusieurs décisions.</b> Elle annonce « quatre décisions, deux minutes », commence par celle qui bloque un agent, accepte « oui, non, plus tard, explique, arrête ».</p>
+   <p><b>Au volant.</b> « Talia, je conduis » : rien à l'écran, aucun toucher, le reste gardé pour l'arrêt.</p>
+   <p><b>Réponse longue, reprise.</b> Trois phrases puis « je détaille ? », lecture par blocs, et « on reprend plus tard » pose un marque-page.</p>
+   <p><b>La couper.</b> Au jalon 1, micro fermé pendant qu'elle parle, un toucher la coupe ; l'interruption à la voix vient au jalon 4 si l'écho est maîtrisé.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="ecrans"><div class="wrap">
+ <h2>Écrans : un écran nouveau, aucun onglet de plus</h2>
+ <p>La v0.1 ajoutait quatre onglets à Pilotage, qui en a déjà quatre. La revue produit l'a contesté et elle avait raison : tout tient dans l'existant, plus l'écran Talia. Voici les cinq maquettes qu'elle demandait en priorité, puis le tableau complet.</p>
+ <div class="mocks">
+  <div class="mock">
+   <h3>1. Talia sur ton téléphone</h3>
+   <div class="phone" role="img" aria-label="Maquette de l'écran Talia sur téléphone">
+    <div class="sb"><span>9:02</span><span>Talia</span></div>
+    <div class="pulse">3 agents au travail · 2 décisions pour toi · forfait 41 %</div>
+    <div class="orb"></div>
+    <div class="said">« Talia, qu'est-ce qui m'attend ? »</div>
+    <div class="say">Deux décisions, et la sauvegarde de cette nuit est passée. Le détail est à l'écran.</div>
+    <div class="card"><h4>Point du jour</h4>
+     <div class="row"><span>Décisions</span><b>2</b></div>
+     <div class="row"><span>Mails à répondre</span><b>3</b></div>
+     <div class="row"><span>Sauvegardes</span><b>OK</b></div>
+     <div class="row"><span>Objectif conférence</span><b>4 pistes</b></div></div>
+    <div class="btns"><span>clavier</span><span class="mic">parler</span><span>stop</span></div>
+   </div>
+   <div class="states" aria-label="Six états de l'orbe"><span>j'écoute</span><span>je réfléchis</span><span>je parle</span><span>j'attends ta décision</span><span>des agents travaillent</span><span>hors ligne</span></div>
+   <p class="cap">Glisser vers le bas ramène au chat, au même endroit. Un seul micro sur l'écran.</p>
+  </div>
+  <div class="mock wide">
+   <h3>2. Une décision à la voix, de bout en bout</h3>
+   <div class="cap3">
+    <div class="mini"><div class="orb sm"></div><div class="say" style="text-align:left">« Quatre décisions, deux minutes. La première bloque un agent. »</div><div class="card"><h4>À décider</h4><div class="row"><span>Relancer la sauvegarde Clients</span><span class="cls">A</span></div><div class="row"><span>Envoyer la relance Dupont</span><span class="cls b">B</span></div><div class="row"><span>Piste salle pour la conférence</span><span class="cls">A</span></div><div class="row"><span>Virement fournisseur</span><span>à l'écran</span></div></div></div>
+    <div class="mini"><span class="cls">A · à la voix</span><div class="say" style="text-align:left">« Je relance la sauvegarde du dossier Clients ? Je le recommande, elle a échoué cette nuit. »</div><div class="said" style="text-align:left">« Oui. »</div><div class="card"><h4>Fait</h4>Sauvegarde relancée · annulable 10 s · notée « dit à la voix »</div></div>
+    <div class="mini"><span class="cls b">B · voix puis toucher</span><div class="say" style="text-align:left">« J'envoie la relance à Dupont ? C'est la deuxième, ton ton habituel. »</div><div class="said" style="text-align:left">« Oui. »</div><div class="card"><h4>Relance Dupont, facture 2026-114</h4>Ce que ça fait : un mail en ton nom. Risque : faible.<div class="opt"><span class="go">Envoyer</span><span>Montre</span><span>Plus tard</span></div></div></div>
+   </div>
+   <p class="cap">Un « oui » dit ouvre la carte ; il n'exécute seul que la classe A. Aujourd'hui dans l'assistant, un « oui » transcrit approuverait directement : c'est corrigé avant toute voix (R157).</p>
+  </div>
+  <div class="mock wide">
+   <h3>3. Pilotage › Objectifs (ex-Chantiers)</h3>
+   <div class="desk" role="img" aria-label="Maquette de l'onglet Objectifs de Pilotage">
+    <div class="top"><i></i><i></i><i></i><span style="margin-left:8px">Pilotage</span></div>
+    <div class="body">
+     <div class="rail"><span>Chat</span><span>Tâches</span><span>Fichiers</span><span>Apps</span><span>Notifications</span><span class="on">Pilotage</span><span>Talia</span></div>
+     <div class="main">
+      <div class="tabs"><span class="on">Objectifs</span><span>Agents</span><span>Rôles</span><span>Base de connaissance</span></div>
+      <div class="flex2">
+       <div>
+        <div class="obj"><div class="t"><span>Préparer la conférence de mars</span><span>4 pistes</span></div><div class="bar"><i style="width:35%"></i></div><div class="meta">Fleet · 3 agents · 12 % du budget · point vendredi</div></div>
+        <div class="obj"><div class="t"><span>Infra : rien de critique non corrigé</span><span>calme</span></div><div class="bar"><i style="width:80%"></i></div><div class="meta">permanent · observation</div></div>
+        <div class="obj"><div class="t"><span>Projet client A : lot 3 livré</span><span>1 question</span></div><div class="bar"><i style="width:60%"></i></div><div class="meta">objectif de dev · session Claude Code</div></div>
+        <div class="obj"><div class="t"><span>Factures du mois avant le 5</span><span>brouillons</span></div><div class="bar"><i style="width:50%"></i></div><div class="meta">admin · Dolibarr en lecture</div></div>
+       </div>
+       <div class="obj" style="margin:0">
+        <div class="t"><span>Préparer la conférence de mars</span><span>arrêter</span></div>
+        <div class="meta" style="margin-top:4px">Critère : salle, date et 3 intervenants proposés avant le 20 janvier</div>
+        <div class="crans" aria-label="Cran d'autonomie"><span class="on">Tu me proposes</span><span>Tu fais et tu me dis</span><span>Tu fais</span></div>
+        <div class="meta">Qui travaille : chercheur de salles, veille intervenants, rédacteur</div>
+        <div class="msg" style="font-size:12px">Proposition : salle de 120 places à Lyon le 18 mars, deux devis joints.</div>
+        <div class="meta">Journal des décisions · budget 12 % de l'enveloppe · prochain point vendredi 9 h</div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+   <p class="cap">Un seul mot visible, « Objectif ». Un objectif de dev et une directive deviennent deux façons d'exécuter un objectif, pas deux listes.</p>
+  </div>
+  <div class="mock">
+   <h3>4. Le même échange dans ton chat</h3>
+   <div class="desk" role="img" aria-label="Maquette du chat avec les échanges vocaux">
+    <div class="top"><i></i><i></i><i></i><span style="margin-left:8px">Chat · Général</span></div>
+    <div class="main">
+     <div class="msg me">Talia, qu'est-ce qui m'attend ?<span class="badge">dit à la voix</span></div>
+     <div class="msg">Deux décisions, et la sauvegarde de cette nuit est passée.<span class="badge">réponse parlée</span></div>
+     <div class="msg"><b>Point du jour</b> · carte conservée ici</div>
+     <div class="msg me">Oui.<span class="badge">dit à la voix</span></div>
+     <div class="msg">Validation n° 12 approuvée à la voix puis touchée, 9 h 04 · Relance Dupont envoyée · <u>voir</u> · <u>annuler</u></div>
+    </div>
+   </div>
+   <p class="cap">Rien ne vit seulement dans Talia : chaque carte est aussi un message, un rapport va dans Fichiers sous son objectif.</p>
+  </div>
+  <div class="mock wide">
+   <h3>5. Une proposition d'amélioration, et « Ce que Talia peut faire seule »</h3>
+   <div class="desk" role="img" aria-label="Maquette d'une proposition d'auditeur et de la page d'autonomie">
+    <div class="top"><i></i><i></i><i></i><span style="margin-left:8px">Pilotage › Rôles</span></div>
+    <div class="main">
+     <div class="prop"><b>Proposition de l'auditeur</b> · rôle « rédacteur »<div class="meta" style="margin:4px 0">Passer la rédaction sur Mistral Medium : 40 % moins cher, qualité égale sur 12 cas figés, 0 correction de ta part.</div><div class="opt"><span class="go" style="background:var(--mint)">Accepter</span><span style="background:var(--soft);color:var(--ink)">Refuser</span><span style="background:var(--soft);color:var(--ink)">Montre</span></div></div>
+     <h4 style="margin:12px 0 4px;font:600 13px Inter">Ce que Talia peut faire seule</h4>
+     <div class="meta">Conférence de mars</div><div class="crans"><span>Tu me proposes</span><span class="on">Tu fais et tu me dis</span><span>Tu fais</span></div>
+     <div class="meta">Toujours à toi : argent et déclarations, fusion et déploiement, identifiants, monter une autonomie, niveaux de confidentialité, plafonds, appareils, connecteurs.</div>
+    </div>
+   </div>
+   <p class="cap">Trois propositions par semaine au plus. La voix peut réduire une autonomie, jamais l'élargir.</p>
+  </div>
+ </div>
+ <h3>Tous les écrans touchés</h3>
+ <div class="tbl"><table class="stack"><thead><tr><th>Écran</th><th>Aujourd'hui</th><th>Ce qui change</th><th>Ampleur</th></tr></thead><tbody id="screens"></tbody></table></div>
+</div></section>
+
+<section class="band" id="objectifs" style="background:var(--soft)"><div class="wrap">
+ <h2>Objectifs : une boucle pour tout sujet, et une proactivité qui a un budget</h2>
+ <p>Tu dis l'objectif ; Talia le cadre en deux ou trois questions et te montre un plan court ; les agents prennent chacun une piste ; ils cherchent et proposent sans t'attendre ; Talia fait le point au rythme choisi. Tes trois pilotages deviennent trois objectifs permanents parmi d'autres.</p>
+ <p>L'objectif actuel de Pilotage est lié à une machine, un dossier et des commandes de vérification : un objectif long terme sans dépôt est un nouvel objet, et l'objectif de code en devient un cas particulier. Côté Fleet, l'API n'a pas encore d'objet mission : on envoie un texte au maître, sans identifiant ni résultat en retour. C'est un préalable (R164).</p>
+ <p>Tout ce qui tourne sans que tu l'aies demandé, veille, audit, revue des oublis, a une seule enveloppe « fond de tâche », coupée en premier. Ta règle (M40) : la dépense est lissée, la part consommée suit la part de semaine ou de mois écoulée ; en avance, le fond de tâche ralentit, ce que tu demandes passe avant (R161, R270). Talia te dérange selon un réglage unique : seulement ce qui te bloque, aussi les points d'étape, ou tout, avec des heures calmes.</p>
+</div></section>
+
+<section class="band" id="fleet"><div class="wrap">
+ <h2>Fleet aujourd'hui : un cœur solide et sûr, mais il lui manque l'accord humain, la mémoire longue et les VM</h2>
+ <p>Ta question était : est-ce qu'on se lance la fleur au fusil ? Voici l'état lu dans le code de la version 0.31.1, corrigé par la revue technique (qui a relevé que Docker avait bien été essayé pour de vrai).</p>
+ <div class="tbl"><table class="stack"><thead><tr><th>Capacité</th><th>Aujourd'hui</th><th>À ajouter</th><th>Garde-fou</th></tr></thead><tbody id="caps"></tbody></table></div>
+</div></section>
+
+<section class="band" id="veilleurs" style="background:var(--soft)"><div class="wrap">
+ <h2>Veilleurs : des agents sans IA, qui ne coûtent rien tant que rien n'arrive</h2>
+ <p>Tu l'as relevé (M23) : beaucoup d'agents n'ont pas besoin de réfléchir, seulement d'attendre. Un veilleur écoute un webhook, un événement, une échéance ou une sonde. Quand quelque chose arrive, il réveille son parent, ou son parent passe relever sa boîte. Le modèle n'est appelé qu'à ce moment-là, sur un événement déjà filtré.</p>
+ <div class="cols">
+  <div><h3>Ce qui existe</h3><p>Fleet a des tâches planifiées, mais elles sont créées par toi seul et remises au maître comme une consigne, donc toujours au modèle. Il envoie des webhooks (paquet notify) mais n'en reçoit pas, et un agent ne peut rien planifier. L'assistant a ses routines, l'entrée des sessions et des vérifications d'objectif que l'écouteur de machine lance déjà sans modèle.</p></div>
+  <div><h3>Ce que je propose</h3><p>Un nouveau genre de nœud dans Fleet, sans modèle, défini par une règle : la source, le filtre, le seuil et le parent à prévenir. Le récepteur joignable d'internet reste dans l'assistant, déjà public, qui transmet après contrôle. Chaque événement est une donnée non fiable : signature vérifiée, débit limité, doublons écartés. Il ne porte jamais de consigne et ne déclenche jamais d'acte (R208–R216).</p></div>
+  <div><h3>Cas d'usage à élaborer avec toi</h3><p>Pipeline terminé, ticket Jira du PO client, mail d'un client, CVE publiée, certificat qui expire, sauvegarde en échec, mention LinkedIn, nouvelle offre d'un fournisseur, quota à 70 %. Deux questions restent : qui crée un veilleur (toi seul, ou un agent qui le propose), et où vit le récepteur.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="contexte"><div class="wrap">
+ <h2>Contexte et coordination : par le parent et un dossier partagé, pas de messagerie entre agents</h2>
+ <div class="cols">
+  <div><h3>Ce qui existe</h3><p>Chaque agent tient des notes qui durent ; un agent permanent les retrouve après un redémarrage. Un parent prend les fichiers de ses enfants, même sur une autre machine. Sur une même machine, une équipe partage déjà un dossier en lecture, comme le paquet d'audit. Un enfant ne parle qu'à son parent : c'est un principe de sécurité, pas un oubli.</p></div>
+  <div><h3>Ce qui manque</h3><p>Le résumé d'une conversation longue, sans quoi une mission de plusieurs jours déborde. La reprise des agents ordinaires après redémarrage. Le dossier partagé entre machines ou conteneurs. Un journal de décisions par objectif, que Talia lit pour te répondre « où on en est ». La coordination reste confiée au parent, qui a vu tout ce que ses enfants lui ont rendu.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="llm" style="background:var(--soft)"><div class="wrap">
+ <h2>Modèles et quotas : Fleet choisit le modèle de ses agents, l'assistant tient les comptes</h2>
+ <p>Tu préfères tout mettre dans Fleet (« idéalement, à voir »). La revue technique a montré pourquoi le registre des quotas ne peut pas y vivre : Fleet ne voit pas tes sessions Claude Code, il compte en jetons sans prix, et ton assistant de tous les jours dépendrait d'un programme encore jeune. Ma reco révisée : Fleet route les appels de ses agents par tâche et par effort (un alias par niveau d'effort dès aujourd'hui), l'assistant garde son routage pour la conversation et la voix et tient le registre, avec les prix, le budget, le recalage sur tes factures et les alertes. Il lit la dépense de Fleet en lecture seule. Si Fleet tombe, Talia continue.</p>
+ <div class="cols">
+  <div><h3>Ce qui est mesurable</h3><p>Les clés d'API, en dollars, déjà recalées sur factures. Le forfait Max en pourcentage : Claude Code donne à sa ligne d'état la part consommée des fenêtres de 5 heures et de 7 jours, et l'heure de remise à zéro. Chaque session l'enverra au registre (R264, R265). L'assistant reconnaît déjà le message de limite et l'heure de reprise ; Fleet non. Un essai au jalon 0 dira ce que la commande claude expose avant la limite.</p></div>
+  <div><h3>Ce qui protège ta réserve</h3><p>Fleet peut ouvrir seize appels claude en même temps sur ton forfait. Tant qu'on ne le mesure pas, un plafond dur côté Fleet garde ta part (R170). Seuils : ceux de l'assistant, 80 % modèle rapide et 100 % arrêt, plus une alerte avant.</p></div>
+  <div><h3>Dosage et nouvelles offres</h3><p>Talia propose quand ça coince : décaler la veille à la nuit, passer la rédaction sur Mistral. L'agent de veille de Fleet suit déjà prix et modèles des fournisseurs. DeepSeek est chinois ; son modèle V4.1 Flash est proposé en Allemagne par AKI.IO, à vérifier.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="memoire"><div class="wrap">
+ <h2>Mémoire : l'assistant reste propriétaire, Fleet lit par une porte étroite</h2>
+ <p>« Tu te souviens de l'étude sur ça, où on en est, faut-il la relancer ? » : Talia y répond directement, elle est dans l'assistant, qui a déjà la recherche hybride sur tes conversations, les dossiers de projets et ce qu'il a appris de toi. Pour Fleet, il n'existe aucune porte aujourd'hui. Le bon modèle est celui de la fédération de l'assistant : vue fermée par défaut, un secret par appelant, plafonds, journal, révocation, contenu marqué non fiable. Chaque réponse est traitée comme une sortie vers le modèle de l'agent : contrôle du niveau, masquage, ligne au journal, appelant borné au niveau Interne. Un test rejoue la lecture d'un espace Confidentiel et doit échouer.</p>
+ <p>L'analyse proactive est une routine : objectifs sans point depuis longtemps, promesses sans suite, mails sans réponse, études à relancer. Elle propose dans le point du jour, sur l'enveloppe « fond de tâche ».</p>
+</div></section>
+
+<section class="band" id="amelioration" style="background:var(--soft)"><div class="wrap">
+ <h2>Auto-amélioration : un audit en cascade, mesuré sur une vérité qui ne vient pas des agents</h2>
+ <p>Tu veux des agents qui observent, challengent, retirent ou refont les agents inutiles, avec des indicateurs. Trois faits du code cadrent la proposition. Aucun agent de Fleet ne peut lire le journal : l'auditeur tourne donc dans l'assistant et lit l'API de Fleet. Les rôles durables viennent de paquets que tu installes : l'auditeur en propose une nouvelle version par l'atelier, tu l'installes. Seules les consignes libres peuvent varier sans toi, c'est là que l'essai A/B est possible.</p>
+ <p><b>Ta variante (M24, M25) devient la reco.</b> Chaque maître interroge ses agents, a un ou plusieurs auditeurs, et fait remonter une synthèse courte et chiffrée à son parent, qui a ses propres auditeurs, jusqu'au sommet. Ça suit la règle de Fleet où un enfant ne parle qu'à son parent. À chaque étage, l'auditeur n'audite ni lui-même ni son maître. L'assistant ne garde que l'audit du maître racine et ta revue mensuelle. La limite actuelle : un agent ne lit pas le journal, donc l'auditeur ne verrait que ce que les agents ont rendu. D'où le <b>canal d'audit</b> que tu proposes : le maître lit, en lecture seule, ce que son sous-arbre a vraiment fait. C'est une évolution de Fleet, candidate pour la première demande de dev (R217–R223).</p>
+ <div class="cols">
+  <div><h3>Les règles</h3><p>Un indicateur ne compte que s'il a une vérité extérieure : ta correction ou ton refus, une vérification rejouée, le critère atteint. L'auditeur utilise un autre modèle que l'audité et ne s'audite pas. Chaque proposition est rejouée sur des cas figés que les agents ne touchent pas. Un changement à la fois. Une proposition qui affaiblit une consigne de prudence est refusée, pas présentée comme une optimisation.</p></div>
+  <div><h3>Ce que tu vois et dis</h3><p>Un carnet de trois lignes par semaine, lu par Talia sur demande. « Fais-le », « non », « montre », « annule le dernier changement », « pause l'amélioration ». Ta règle (M35) : sous le maître, les agents s'améliorent seuls tant qu'ils restent dans leur mission, ce qui se vérifie sans modèle (aucun outil, droit, budget ou destinataire en plus, aucune prudence affaiblie). Sur le maître et les rôles installés, ce sont des propositions que tu valides. Chaque mois, Talia tire cinq missions au hasard et te demande « bien ou pas bien ».</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="gardes"><div class="wrap">
+ <h2>Garde-fous : trois classes d'actions, trois crans d'autonomie, une voix qui réduit sans jamais élargir</h2>
+ <div class="cols">
+  <div><h3>A · à la voix</h3><p>Ce qui se défait ou ne sort pas : créer une tâche ou une note, lancer une recherche, répondre à une question d'agent dans le périmètre de son objectif, mettre en pause, arrêter, faire taire, baisser une autonomie.</p></div>
+  <div><h3>B · voix puis toucher</h3><p>Envoyer un mail ou un message, publier hors du périmètre de l'objectif (LinkedIn et sites sont autonomes dans leur objectif, M27), soumettre un formulaire, pousser sur sa branche, supprimer dans un projet, installer, lancer une VM. Confirmer, c'est toucher la carte dans une session ouverte de l'appli.</p></div>
+  <div><h3>C · jamais depuis Talia</h3><p>Argent au-delà du budget, déclarations fiscales et juridiques, fusion et déploiement en production, identifiants, « toujours autoriser », monter une autonomie, changer un niveau de confidentialité, relever un plafond, appairer un appareil, ajouter un connecteur.</p></div>
+ </div>
+ <p>Tu ne vois qu'un réglage par objectif, en trois crans : « tu me proposes », « tu fais et tu me dis », « tu fais ». Ce sont les modes existants de l'assistant ; l'échelle L1 à L6 reste la mécanique interne et les paliers 1 à 4 de l'architecture disparaissent comme vocabulaire. Une voix inconnue au bureau n'obtient que la classe A, et Talia n'y lit rien à voix haute. Tout texte venu de Fleet est une donnée non fiable, qui ne déclenche jamais un outil d'action. Fleet n'a qu'un jeton, qui donne tout : il faudra des jetons à portée réduite avant de le relier.</p>
+</div></section>
+
+<section class="band" id="integration" style="background:var(--soft)"><div class="wrap">
+ <h2>Intégration : dans l'assistant, sans nouveau dépôt avant le mot d'éveil</h2>
+ <p>Talia est un mode de l'assistant, en JavaScript comme le reste, qui reprend la dictée. Les petites « oreilles » du mot d'éveil, en Python pour le PC et la station du bureau, en Kotlin pour Android, auront leur dépôt au jalon 4. La spec ira dans <code>docs/design/talia.md</code> de l'assistant quand tu lanceras le dev (rien n'est créé aujourd'hui). Le connecteur vers Fleet passe par le contrôle de sortie de l'assistant, épingle le certificat du maître, et ses outils ne peuvent pas commencer par <code>fleet_</code> : un test de l'assistant l'interdit depuis le retrait de l'ancien relais.</p>
+ <p>Le renommage : « fleet » a trois sens dans l'assistant (la classe qui gère les instances d'un serveur partagé, la « flotte » des agents dans les textes, des restes de l'ancien relais), soit 577 occurrences. Aucune page ne s'appelle Fleet à l'écran et <code>fleet.json</code> tient la racine des clés. Reco : renommer d'abord les textes que tu vois, le reste plus tard ou jamais. Ta phrase « tu peux renommer Fit » ne dit pas lequel : c'est la décision 1.</p>
+</div></section>
+
+<section class="band" id="methode"><div class="wrap">
+ <h2>Méthode de dev : Talia se branche sur ta façon de travailler, elle ne la remplace pas</h2>
+ <p>J'ai lu tes sessions talixio-code, Projet client A, projet-client-b, talixio-ai-assistant et talixio-backup, sans rien y écrire. Surtout les dernières semaines : août à novembre sont peu couverts. Une correction d'abord : les « questions T1–T7 » n'existent pas. T1–T7 désigne des menaces dans tes fichiers de sécurité, et la 1.17.1 de l'assistant l'a corrigé en échelle L. Tes documents de rôle gardent l'ancienne formulation.</p>
+ <div class="tbl"><table class="stack"><thead><tr><th>Ce qui existe</th><th>Ce que Talia et Fleet en font</th></tr></thead><tbody>
+  <tr><td><b>Échelle L.</b> L1 Technique, L2 Conception, L3 Solution décidés et journalisés par l'agent ; au-dessus, le PO (L4–L5 dans talixio-code, L4 Produit à L6 Valeurs dans l'assistant).</td><td>Talia ne te parle que de ce qui monte au PO. Les trois crans par objectif restent ce que tu vois (R187).</td></tr>
+  <tr><td><b>Carte de question.</b> Niveau, motif parmi neuf, 2 à 4 options, une recommandée, imposée par un hook.</td><td>Talia la lit en une phrase ; tu réponds comme aujourd'hui : « A », « vas-y », « D1 A, D2 B ». Ta réponse doit compter comme la tienne : aujourd'hui une réponse relayée est refusée et tu retapes « A » (R189–R191).</td></tr>
+  <tr><td><b>Autopilot et gates.</b> Les questions partent vers le cockpit, jamais les approbations. GATE_3 valide le PRD d'une épopée, GATE_5 la clôt sur CI verte. tools-workflow est la seule porte sur l'état.</td><td>Talia et Fleet lisent l'état par tools-workflow et ne l'écrivent pas. Mémoire et leçons restent dans le dépôt (R192, R193, R199).</td></tr>
+  <tr><td><b>Gestes réservés.</b> Tu pousses, poses l'étiquette, fusionnes, cliques deploy, lances le script sur la VM, colles les journaux de CI et les réponses de Teams.</td><td>Talia prépare chaque geste (commande, machine, lien) et te le rappelle au bon moment ; pipeline, Jira et Teams arrivent seuls quand c'est possible (R194, R197, R204).</td></tr>
+  <tr><td><b>Ce qui attend.</b> Une session est restée des dizaines de tours sur une permission que personne ne voyait ; une relecture attend deux décisions.</td><td>Une seule file « en attente de toi » pour toutes les sessions, et « statut ? » à la voix, avec l'heure de chaque état (R195, R196).</td></tr>
+  <tr><td><b>Mandat de nuit.</b> « Vas-y le plus loin possible, garde les questions pour demain matin. »</td><td>Talia sait le donner et te rend le paquet de questions au réveil (R202).</td></tr>
+  <tr><td><b>Coût.</b> Environ 450 k jetons de cache par tour dans une session ; 85 % du coût d'une épopée venait de l'orchestrateur.</td><td>Ni Talia ni Fleet n'ajoutent d'orchestrateur à gros contexte. Reste à décider ce que devient l'orchestrateur à tick de 10 minutes (R200, R205).</td></tr>
+ </tbody></table></div>
+ <p><b>Ce que l'auditeur a déjà fait sur Talixio Code.</b> Ta session d'audit ne fait pas que relire : elle pilote une session de code, rangée par rangée, accepte ou renvoie chaque diff, décide seule de L1 à L3 et tient un burndown. C'est déjà le schéma maître + auditeur. Ses mesures : en mode auto, 0 invite sur 971 appels ; avec une identité git réglée, plus aucun commit ne te demande d'accord. Talixio Code a déjà un écran « À vous » qui regroupe les questions de tous les projets : Talia le lit au lieu de le refaire. En revanche, l'auditeur se réveille toutes les 30 minutes et relit environ 95 k jetons pour dire « Rien de nouveau » : c'est exactement ce qu'un veilleur sans IA éviterait (R225–R232, <a href="README.md#hors-du-dépôt">note</a>).</p>
+ <p>Dans Projet client A, il y a deux PO : le client, qui recette et ferme les tickets Jira, et toi, qui tiens les gates et les poussées. Le modèle de rôles les distingue (R201).</p>
+</div></section>
+
+<section class="band dark" id="jalons"><div class="wrap">
+ <h2>Jalons : tes projets à la voix et un premier objectif réel d'abord, debian et Fleet en parallèle</h2>
+ <p>Une seule liste de jalons, validée par toi (M30). Rien ne démarre avant ton feu vert.</p>
+ <div class="steps" id="steps"></div>
+ <h3 style="margin-top:40px">Burndown : 83 tâches, <span id="bdtot"></span> points</h3>
+ <p>Une estimation par tâche, en points : 1, moins d'une demi-journée de session ; 2, une demi-journée ; 3, une journée ; 5, deux à trois jours ; 8, une semaine. C'est mon estimation d'aujourd'hui, sans vitesse mesurée. La ligne réelle partira de ton feu vert. Les dates ci-dessous sont une première estimation ; elles seront recalées après J0, quand la vitesse sera mesurée. Comme dans tes autres projets, les tâches découvertes en route s'ajouteront et feront monter la ligne.</p>
+ <svg id="bd" class="bdc" viewBox="0 0 720 260" role="img" aria-label="Points restants après chaque jalon"></svg>
+ <h3 style="margin-top:32px">Dates estimées</h3>
+ <p id="dtxt"></p>
+ <div class="tbl"><table class="stack"><thead><tr><th>Jalon</th><th>Jours de session</th><th>Fin si rien de nouveau</th><th>Fin probable (×1,6)</th><th>Fin prudente (×2,5)</th></tr></thead><tbody id="dates"></tbody></table></div>
+ <details style="margin-top:16px"><summary>Les 83 tâches</summary><div class="tbl"><table class="stack"><thead><tr><th>Jalon</th><th>Id</th><th>Tâche</th><th>Points</th><th>Lien</th></tr></thead><tbody id="tasks"></tbody></table></div></details>
+</div></section>
+
+<section class="band" id="conflits"><div class="wrap">
+ <h2>Conflits et trous : 22 tensions, 33 manques, chacun avec sa sortie</h2>
+ <h3>Conflits</h3>
+ <div class="tbl"><table class="stack"><thead><tr><th>N°</th><th>Tension</th><th>Proposition</th><th>État</th></tr></thead><tbody id="conf"></tbody></table></div>
+ <h3>Trous</h3>
+ <div class="tbl"><table class="stack"><thead><tr><th>N°</th><th>Manque</th><th>Où</th><th>État</th></tr></thead><tbody id="gaps"></tbody></table></div>
+</div></section>
+
+<section class="band" id="rtm" style="background:var(--soft)"><div class="wrap">
+ <h2>Matrice de traçabilité : 310 points, chacun avec sa source</h2>
+ <p>Mxx renvoie à ton message (liste en bas), Dxx à une décision prise sur carte, « Claude » à une proposition déjà faite ou ajoutée après revue. La colonne Revue dit quel constat a corrigé ou ajouté la ligne : TR traçabilité, TE technique, PR produit.</p>
+ <div class="filters" id="typef" role="group" aria-label="Filtrer par type"></div>
+ <div class="filters">
+  <select id="secf" aria-label="Section"><option value="">Toutes les sections</option></select>
+  <select id="stf" aria-label="État"><option value="">Tous les états</option></select>
+  <input type="search" id="q" placeholder="Chercher un mot, un M07, un R120…" aria-label="Chercher">
+  <button class="chip" id="rvf" aria-pressed="false">Touchées par la revue</button>
+ </div>
+ <p class="count" id="cnt"></p>
+ <div class="tbl"><table class="stack"><thead><tr><th>ID</th><th>Type</th><th>Énoncé</th><th>Source</th><th>Section</th><th>Jalon</th><th>État</th><th>Revue</th></tr></thead><tbody id="rows"></tbody></table></div>
+</div></section>
+
+<section class="band" id="revues"><div class="wrap">
+ <h2>Les revues : ce qui a été contesté, corrigé, et ce qui reste ouvert</h2>
+ <p>Tu avais demandé des revues par des sous-agents en Fable 5.2 qui challengent le travail. Trois relecteurs indépendants ont lu le brouillon v0.1 sans voir les avis des autres : l'un contre tes messages mot à mot, l'un contre le code des deux dépôts, l'un contre l'interface réelle et l'usage. Leurs rapports complets sont joints, sans retouche.</p>
+ <div class="rvw">
+  <div><b>42</b>Traçabilité · 2 bloquants, 32 majeurs, 8 mineurs<br><small>« La RTM n'est pas recevable en l'état : trois décisions sont attribuées à Fred sans phrase qui les porte. »</small><br><a href="revues/review-tracabilite.md">Rapport complet</a></div>
+  <div><b>36</b>Technique · 4 bloquants, 23 majeurs, 9 mineurs<br><small>« Il confie les quotas et un objectif commun à une API Fleet qui n'a ni objet mission, ni mesure du forfait, ni jetons à portée réduite. »</small><br><a href="revues/review-technique.md">Rapport complet</a></div>
+  <div><b>32</b>Produit · 5 bloquants, 22 majeurs, 5 mineurs<br><small>« Le PRD couvre ce que Fred a dit, pas encore ce qu'il va vivre. »</small><br><a href="revues/review-produit.md">Rapport complet</a></div>
+ </div>
+ <h3 style="margin-top:32px">Deuxième passe (16/12 au soir, après tes décisions)</h3>
+ <p>À ta demande (M57), trois nouveaux relecteurs Fable 5.2 ont challengé le PRD, la matrice, les maquettes et le plan, avec l'analyse d'écart de talixio-debian. Leurs rapports sont joints sans retouche ; ce que j'en ai fait est dans les lignes R298 à R310 et dans le nouvel ordre des jalons.</p>
+ <div class="rvw">
+  <div><b>17</b>Planning · 4 bloquants, 9 majeurs, 4 moyens ou mineurs<br><small>« L'ordre ne sert pas tes deux demandes : un objectif réel arrive au mieux le 24 mars 2027. »</small><br><a href="revues/review2-planning.md">Rapport complet</a></div>
+  <div><b>22</b>Technique · 2 bloquants, 17 majeurs, 3 mineurs<br><small>« debian multi-client est faisable, mais pas comme un seul système partagé : une installation par parc. »</small><br><a href="revues/review2-technique.md">Rapport complet</a></div>
+  <div><b>22</b>Produit · 2 bloquants, 14 majeurs, 6 mineurs<br><small>« Les scènes vocales datent de 12 h 27, tes décisions de 17 h 53 et après. »</small><br><a href="revues/review2-produit.md">Rapport complet</a></div>
+  <div><b>9</b>Écart talixio-debian · 2 bloquants (pas de CVE, pas de connecteur)<br><small>« Depuis août, le travail porte sur une console d'opérateur ; prd-007 est en pause. »</small><br><a href="README.md#hors-du-dépôt">Analyse complète</a></div>
+ </div>
+ <p>Les deux failles bloquantes qui touchaient au code ont été vérifiées par moi dans le dépôt avant d'être retenues : le « oui » transcrit qui approuve sans modèle (<code>src/Agent.php:408</code>) et l'abonnement Max refusé en Confidentiel (<code>src/Privacy.php:377-394</code>).</p>
+ <div class="tbl"><table class="stack"><thead><tr><th>Constat</th><th>Gravité</th><th>Contesté</th><th>Ce que j'en ai fait</th></tr></thead><tbody id="rv"></tbody></table></div>
+ <details><summary>Ce qui reste ouvert après les revues</summary><ul id="open"></ul></details>
+</div></section>
+
+<section class="band" id="sources" style="background:var(--soft)"><div class="wrap">
+ <h2>Sources : tes 58 messages, quatre décisions et tes sessions de dev</h2>
+ <p>Le verbatim complet est joint (<a href="README.md#hors-du-dépôt">sources-fred.md</a>), avec la matrice brute (<a href="rtm-v1.1.json">rtm-v1.1.json</a>). Code lu : talixio-ai-assistant 1.108.0 et talixio-ai-agent-network 0.31.1. Tes sessions Claude Code ont été lues le 16/12, en lecture seule (rapports joints : <a href="README.md#hors-du-dépôt">talixio-code</a>, <a href="README.md#hors-du-dépôt">Projet client A et projet-client-b</a>, <a href="README.md#hors-du-dépôt">assistant et backup</a>). Non lus : console-cve-client, talixio-infra, la session principale de talixio-backup (appareil de confiance exigé).</p>
+ <div class="tbl"><table class="stack"><thead><tr><th>Id</th><th>Date (UTC)</th><th>Ce que tu as dit</th></tr></thead><tbody id="src"></tbody></table></div>
+</div></section>
+
+<footer class="band dark"><div class="wrap">
+ <p>Les chiffres et noms dans les maquettes sont des exemples. Rien n'a été développé ni planifié : ce document attend ta revue.</p>
+</div></footer>
+
+<script>
+{
+const RTM = [
+{
+"id": "R001",
+"type": "CTX",
+"text": "Faire tourner Talixio en grande partie par des agents IA : Fred donne des objectifs, regarde, n'arbitre que l'essentiel.",
+"src": "M01, M02",
+"sec": "S1",
+"step": "—",
+"state": "—",
+"note": "Hypothèse de Claude confirmée « à peu près » par Fred (M02).",
+"rv": ""
+},
+{
+"id": "R002",
+"type": "EF",
+"text": "Pilote visibilité : atteindre de façon autonome un objectif chiffré donné par Fred (ex. « 1 000 vues »), avec mesure du résultat.",
+"src": "M02",
+"sec": "S10",
+"step": "J5",
+"state": "à construire",
+"note": "Stats site et LinkedIn absentes.",
+"rv": "TR-12"
+},
+{
+"id": "R003",
+"type": "EF",
+"text": "Campagnes LinkedIn mises en place par les agents.",
+"src": "M02",
+"sec": "S10",
+"step": "J5",
+"state": "à construire",
+"note": "Voir conflit C10 (CGU LinkedIn).",
+"rv": ""
+},
+{
+"id": "R004",
+"type": "EF",
+"text": "Envois de mails (prospection, campagnes) par les agents.",
+"src": "M02",
+"sec": "S10",
+"step": "J5",
+"state": "partiel",
+"note": "L'assistant envoie un mail après validation ; pas d'outil de campagne.",
+"rv": ""
+},
+{
+"id": "R005",
+"type": "EF",
+"text": "Publication sur le site talixio.com.",
+"src": "M02",
+"sec": "S10",
+"step": "J5",
+"state": "à construire",
+"note": "CMS inconnu (Q-CMS).",
+"rv": ""
+},
+{
+"id": "R006",
+"type": "EF",
+"text": "Réseaux sociaux en général (au-delà de LinkedIn).",
+"src": "M02",
+"sec": "S10",
+"step": "J5",
+"state": "à construire",
+"note": "Réseaux à lister avec Fred.",
+"rv": ""
+},
+{
+"id": "R007",
+"type": "EF",
+"text": "Admin : faire les déclarations URSSAF.",
+"src": "M02",
+"sec": "S10",
+"step": "J5",
+"state": "à construire",
+"note": "Limite proposée : préparées par l'agent, déposées par Fred (C01, R154).",
+"rv": "TR-11"
+},
+{
+"id": "R008",
+"type": "EF",
+"text": "Admin : gérer les comptes bancaires (lecture, rapprochement).",
+"src": "M02",
+"sec": "S10",
+"step": "J5",
+"state": "à construire",
+"note": "« Mes comptes » : banque, comptabilité ou les deux ? (R139).",
+"rv": "TR-11"
+},
+{
+"id": "R009",
+"type": "EF",
+"text": "Admin : gérer Dolibarr et faire les factures.",
+"src": "M02",
+"sec": "S10",
+"step": "J2",
+"state": "partiel",
+"note": "Connecteur Dolibarr listé dans l'assistant, à installer et vérifier.",
+"rv": ""
+},
+{
+"id": "R010",
+"type": "EF",
+"text": "Admin : faire les virements quand il y en a.",
+"src": "M02",
+"sec": "S10",
+"step": "J5",
+"state": "à construire",
+"note": "Préparés seulement : signature forte de la banque (C01).",
+"rv": ""
+},
+{
+"id": "R011",
+"type": "ENF",
+"text": "Autonomie « complète » : il travaille seul, Fred donne juste des objectifs.",
+"src": "M02, M13",
+"sec": "S11",
+"step": "J7",
+"state": "à trancher",
+"note": "Conflit C01 avec les signatures obligatoires.",
+"rv": ""
+},
+{
+"id": "R012",
+"type": "EF",
+"text": "Pilote infra : surveillance et monitoring, Fred « regarde ce qui se passe ».",
+"src": "M02",
+"sec": "S10",
+"step": "J5",
+"state": "à construire",
+"note": "talixio-infra non lu.",
+"rv": ""
+},
+{
+"id": "R013",
+"type": "EF",
+"text": "Pilote infra : déploiement automatique.",
+"src": "M02",
+"sec": "S10",
+"step": "J5",
+"state": "à construire",
+"note": "",
+"rv": ""
+},
+{
+"id": "R014",
+"type": "EF",
+"text": "Pilote infra : gestion des CVE et de la sécurité.",
+"src": "M02",
+"sec": "S10",
+"step": "J5",
+"state": "à construire",
+"note": "console-cve-client (GitLab) non lu.",
+"rv": ""
+},
+{
+"id": "R015",
+"type": "EF",
+"text": "Pilote infra : sauvegardes (talixio-backup).",
+"src": "M02",
+"sec": "S10",
+"step": "J5",
+"state": "partiel",
+"note": "talixio-backup existe, pas branché.",
+"rv": ""
+},
+{
+"id": "R016",
+"type": "EF",
+"text": "Pilote infra : configuration.",
+"src": "M02",
+"sec": "S10",
+"step": "J5",
+"state": "à construire",
+"note": "",
+"rv": ""
+},
+{
+"id": "R017",
+"type": "EF",
+"text": "Pilote dev : piloter plusieurs projets avec très peu d'interaction et des objectifs larges.",
+"src": "M02, M09",
+"sec": "S10",
+"step": "J3",
+"state": "partiel",
+"note": "Tableau des agents et Objectifs existent ; un objectif long terme sans dépôt est un nouvel objet.",
+"rv": "TE-26"
+},
+{
+"id": "R018",
+"type": "CT",
+"text": "Les trois pilotes sont contraints par le forfait Max 200 € d'Anthropic.",
+"src": "M02",
+"sec": "S7",
+"step": "J0",
+"state": "à construire",
+"note": "Compteur lisible en pourcentage (R264).",
+"rv": "TR-30 M38"
+},
+{
+"id": "R019",
+"type": "CT",
+"text": "Les pilotages se font depuis l'assistant IA de Fred.",
+"src": "M02",
+"sec": "S12",
+"step": "J0–J5",
+"state": "à construire",
+"note": "",
+"rv": "TR-4"
+},
+{
+"id": "R020",
+"type": "CTX",
+"text": "Briques existantes : env de dev Claude, gestion d'infra, backup, assistant, lanceur d'agents.",
+"src": "M02",
+"sec": "S12",
+"step": "—",
+"state": "—",
+"note": "Inventaire fait le 15/12.",
+"rv": ""
+},
+{
+"id": "R021",
+"type": "DEC",
+"text": "Commencer par un plan d'architecture global.",
+"src": "D01",
+"sec": "S14",
+"step": "fait",
+"state": "livré, à compléter",
+"note": "Doc « Architecture des trois pilotes ». M03 : étude à compléter.",
+"rv": "TR-9"
+},
+{
+"id": "R022",
+"type": "CTX",
+"text": "Fred fournira d'autres projets et briques ; l'étude sera complétée à leur réception.",
+"src": "M03",
+"sec": "S12",
+"step": "—",
+"state": "ouvert",
+"note": "Non lus : talixio-code, console-cve-client, talixio-infra, méthode Projet client A.",
+"rv": "TR-24"
+},
+{
+"id": "R023",
+"type": "EF",
+"text": "Discuter quasiment entièrement à la voix, depuis le téléphone et depuis le PC.",
+"src": "M04",
+"sec": "S2",
+"step": "J1, J4",
+"state": "à construire",
+"note": "Dictée existe ; voix parlée absente.",
+"rv": ""
+},
+{
+"id": "R024",
+"type": "EF",
+"text": "Interfaces générées à la volée : comptes rendus, tableaux de bord, questions.",
+"src": "M04",
+"sec": "S3",
+"step": "J2",
+"state": "partiel",
+"note": "Apps et cartes d'approbation existent.",
+"rv": ""
+},
+{
+"id": "R025",
+"type": "ENF",
+"text": "Style « ordinateur de Star Trek » : on discute, il répond, il décide, il résume.",
+"src": "M04",
+"sec": "S2",
+"step": "J1",
+"state": "à construire",
+"note": "",
+"rv": ""
+},
+{
+"id": "R026",
+"type": "ENF",
+"text": "Hyper intuitif, très peu de technique.",
+"src": "M04",
+"sec": "S2",
+"step": "—",
+"state": "à construire",
+"note": "Conflit C13.",
+"rv": ""
+},
+{
+"id": "R027",
+"type": "ENF",
+"text": "Interaction homme-machine fluide.",
+"src": "M04",
+"sec": "S2",
+"step": "J1",
+"state": "à construire",
+"note": "Délai mesuré à J1 ; objectif < 4 s non promis.",
+"rv": ""
+},
+{
+"id": "R028",
+"type": "EF",
+"text": "Talia pilote les choses : elle agit, pas seulement répond.",
+"src": "M04",
+"sec": "S4",
+"step": "J3",
+"state": "partiel",
+"note": "Outils de l'assistant ; gardes R103, R158.",
+"rv": "TR-30"
+},
+{
+"id": "R029",
+"type": "QO",
+"text": "Prise de contrôle du PC façon « Skydive » : Fred ne sait pas s'il la veut ; l'idée retenue est l'interaction.",
+"src": "M04",
+"sec": "S5",
+"step": "—",
+"state": "ouvert",
+"note": "Position de Claude en R142.",
+"rv": "TR-14"
+},
+{
+"id": "R030",
+"type": "EF",
+"text": "Écoute quasi permanente façon Alexa ; idéalement sans appuyer sur un bouton.",
+"src": "M05, D02",
+"sec": "S2",
+"step": "J4, J6",
+"state": "à construire",
+"note": "« d'un appuyer » lu comme « sans appuyer » : à confirmer. Conflits C06, C21.",
+"rv": "TR-16"
+},
+{
+"id": "R031",
+"type": "DEC",
+"text": "Nom de l'assistant et mot d'éveil : Talia.",
+"src": "D02",
+"sec": "S2",
+"step": "fait",
+"state": "fait",
+"note": "",
+"rv": ""
+},
+{
+"id": "R032",
+"type": "MET",
+"text": "Proposer des scénarios d'usage et montrer l'interaction.",
+"src": "M06",
+"sec": "S2",
+"step": "fait",
+"state": "fait",
+"note": "Page démo Talia.",
+"rv": "TR-28"
+},
+{
+"id": "R033",
+"type": "CT",
+"text": "Tenir ce qui est proposé, aller au bout, faire marcher ce qui a été convenu ensemble.",
+"src": "M06",
+"sec": "S13",
+"step": "—",
+"state": "—",
+"note": "Moyen proposé : un critère de fin par jalon (S13).",
+"rv": "TR-18"
+},
+{
+"id": "R034",
+"type": "EF",
+"text": "À la demande, Talia construit elle-même un rapport détaillé ou une appli dynamique (ex. utilisation des VM, derniers patchs).",
+"src": "M07",
+"sec": "S3",
+"step": "J2",
+"state": "partiel",
+"note": "Rapports PDF/Word et Apps existent ; sources infra absentes. Forme proposée : R145.",
+"rv": "TR-17"
+},
+{
+"id": "R035",
+"type": "ENF",
+"text": "Effet « 22e siècle » : une expérience qui impressionne.",
+"src": "M07",
+"sec": "S2",
+"step": "—",
+"state": "—",
+"note": "Avec R049 « génial et beau » ; critère : R156.",
+"rv": "TR-30"
+},
+{
+"id": "R036",
+"type": "EF",
+"text": "Le téléphone tôt, pour expérimenter et faire des retours.",
+"src": "M07",
+"sec": "S13",
+"step": "J1",
+"state": "à construire",
+"note": "",
+"rv": ""
+},
+{
+"id": "R037",
+"type": "DEC",
+"text": "Téléphone : Android d'abord ; iPhone plus tard.",
+"src": "M10",
+"sec": "S2",
+"step": "fait",
+"state": "fait",
+"note": "",
+"rv": ""
+},
+{
+"id": "R038",
+"type": "QO",
+"text": "Qui fait la reconnaissance vocale ?",
+"src": "M08",
+"sec": "S2",
+"step": "J1",
+"state": "à trancher",
+"note": "Transcriber : Gemini, OpenAI, whisper.cpp local, Voxtral via Mistral. Selon le niveau de l'espace (PR-10). Fichier terminé, pas de flux (TE-27).",
+"rv": "TR-22"
+},
+{
+"id": "R039",
+"type": "EF",
+"text": "Réponses parlées (synthèse vocale).",
+"src": "M04 (déduit), Claude 16/12",
+"sec": "S2",
+"step": "J1",
+"state": "à construire",
+"note": "Absent de l'assistant. Fleet a une nature « speech » jamais essayée en réel. Voix neuronale à choisir par Fred (PR-28).",
+"rv": "TR-22"
+},
+{
+"id": "R040",
+"type": "EF",
+"text": "Détection de fin de parole (silence).",
+"src": "Claude 16/12",
+"sec": "S2",
+"step": "J1",
+"state": "à construire",
+"note": "",
+"rv": ""
+},
+{
+"id": "R041",
+"type": "REC",
+"text": "Parler peu : trois phrases par défaut, puis « je détaille ? ».",
+"src": "M07, Claude 16/12",
+"sec": "S2",
+"step": "J1",
+"state": "à construire",
+"note": "Lecture par blocs sur demande, marque-page (PR-14).",
+"rv": "TR-40"
+},
+{
+"id": "R042",
+"type": "REC",
+"text": "Talia prend l'initiative : briefing lu à voix haute, notification courte, alerte infra grave.",
+"src": "Claude 16/12",
+"sec": "S2",
+"step": "J2",
+"state": "partiel",
+"note": "Briefing et push existent.",
+"rv": "TR-25"
+},
+{
+"id": "R043",
+"type": "MET",
+"text": "Montrer les impacts écran par écran dans l'assistant.",
+"src": "M12",
+"sec": "S3",
+"step": "—",
+"state": "fait",
+"note": "Tableau S3 + cinq maquettes.",
+"rv": "TR-6 PR-30"
+},
+{
+"id": "R044",
+"type": "REC",
+"text": "Chaque échange vocal devient un message de la conversation, marqué « dit à la voix ».",
+"src": "Claude 16/12 (réponse à M08)",
+"sec": "S3",
+"step": "J1",
+"state": "à construire",
+"note": "",
+"rv": "TR-18"
+},
+{
+"id": "R045",
+"type": "REC",
+"text": "Une validation à la voix est la même validation, notée « approuvée à la voix ».",
+"src": "Claude 16/12 (réponse à M08)",
+"sec": "S3",
+"step": "J1",
+"state": "à construire",
+"note": "Une validation dite ouvre la carte ; elle n'exécute seule que la classe A (R158).",
+"rv": "TR-18 PR-1"
+},
+{
+"id": "R046",
+"type": "CTX",
+"text": "Fred utilise l'assistant tous les jours et l'aime.",
+"src": "M08",
+"sec": "S3",
+"step": "—",
+"state": "—",
+"note": "Proposé : rien ne vit seulement dans Talia (R146).",
+"rv": "TR-18"
+},
+{
+"id": "R047",
+"type": "EF",
+"text": "Les applis vont dans Apps, les rapports dans Fichiers, le travail des agents dans Pilotage.",
+"src": "Claude 16/12",
+"sec": "S3",
+"step": "J2",
+"state": "partiel",
+"note": "",
+"rv": ""
+},
+{
+"id": "R048",
+"type": "REC",
+"text": "Cartes typées (chiffre, courbe, tableau, décision, compte rendu) plutôt que du HTML libre à chaque fois.",
+"src": "Claude 16/12",
+"sec": "S3",
+"step": "J2",
+"state": "à construire",
+"note": "Standard MCP Apps évoqué.",
+"rv": "TR-25"
+},
+{
+"id": "R049",
+"type": "ENF",
+"text": "Génial et beau.",
+"src": "M14",
+"sec": "S3",
+"step": "—",
+"state": "—",
+"note": "Exigence transverse.",
+"rv": ""
+},
+{
+"id": "R050",
+"type": "ENF",
+"text": "Sentir qu'il y a quelque chose de vivant qui travaille pour lui.",
+"src": "M15",
+"sec": "S3",
+"step": "J3",
+"state": "à construire",
+"note": "Pouls, « pendant ton absence », orbe qui respire (R168).",
+"rv": "PR-29"
+},
+{
+"id": "R051",
+"type": "EF",
+"text": "N'importe quel objectif long terme (théorie, conférence, meeting) se lance à la voix.",
+"src": "M07",
+"sec": "S4",
+"step": "J3",
+"state": "à construire",
+"note": "Les Objectifs de Pilotage sont réservés au dev.",
+"rv": ""
+},
+{
+"id": "R052",
+"type": "EF",
+"text": "Talia organise le travail et le confie à Fleet.",
+"src": "M07",
+"sec": "S4",
+"step": "J3",
+"state": "à construire",
+"note": "Connecteur assistant → Fleet à écrire (l'API Fleet existe).",
+"rv": ""
+},
+{
+"id": "R053",
+"type": "EF",
+"text": "Agents proactifs : ils cherchent, proposent, trouvent des solutions sans attendre.",
+"src": "M07",
+"sec": "S4",
+"step": "J3",
+"state": "partiel",
+"note": "Missions Fleet à critère de réussite ; tâches planifiées.",
+"rv": ""
+},
+{
+"id": "R054",
+"type": "REC",
+"text": "Une boucle unique en cinq temps pour tout objectif ; les trois pilotes sont trois objectifs permanents.",
+"src": "Claude 16/12",
+"sec": "S4",
+"step": "J3",
+"state": "à construire",
+"note": "",
+"rv": ""
+},
+{
+"id": "R055",
+"type": "REC",
+"text": "Chaque objectif a son espace, son budget, son rythme de point et son niveau d'autonomie.",
+"src": "Claude 16/12",
+"sec": "S4",
+"step": "J3",
+"state": "partiel",
+"note": "Espaces existent.",
+"rv": ""
+},
+{
+"id": "R056",
+"type": "QO",
+"text": "Premier vrai sujet long terme pour tester la boucle.",
+"src": "Claude 16/12",
+"sec": "S4",
+"step": "J3",
+"state": "ouvert",
+"note": "",
+"rv": ""
+},
+{
+"id": "R057",
+"type": "EF",
+"text": "Les agents accèdent à des VM existantes.",
+"src": "M13",
+"sec": "S5",
+"step": "J3",
+"state": "partiel",
+"note": "Cible ssh jamais essayée sur une vraie machine ; le plafond y est tenu par l'agent, la vraie barrière est le compte distant.",
+"rv": "TE-8"
+},
+{
+"id": "R058",
+"type": "EF",
+"text": "Les agents créent des VM pour des environnements de test.",
+"src": "M13",
+"sec": "S5",
+"step": "J5",
+"state": "à construire",
+"note": "Aucun paquet VM. Les cibles ssh sont écrites à la main : il faut un lot de cibles déclarées d'avance par Fred.",
+"rv": "TE-7"
+},
+{
+"id": "R059",
+"type": "EF",
+"text": "Les agents créent et lancent des conteneurs Docker.",
+"src": "M13",
+"sec": "S5",
+"step": "J3",
+"state": "partiel",
+"note": "Paquets docker et task essayés pour de vrai ; ssh contre un serveur local seulement. Limites : un conteneur à la fois, 10 min, sans réseau à l'exécution, pas de service durable ni Compose.",
+"rv": "TE-5"
+},
+{
+"id": "R060",
+"type": "EF",
+"text": "Les agents écrivent des API, clients ou CLI pour se connecter et tester.",
+"src": "M13",
+"sec": "S5",
+"step": "J3",
+"state": "partiel",
+"note": "Écrire : oui. Exécuter : tout dans un même conteneur jetable, 10 min. Serveur + client séparés : à ajouter.",
+"rv": "TE-6 TR-23"
+},
+{
+"id": "R061",
+"type": "EF",
+"text": "Les agents se connectent à LinkedIn (dire comment).",
+"src": "M13",
+"sec": "S5",
+"step": "J5",
+"state": "à construire",
+"note": "Accès web M5 à faire ; CGU LinkedIn (C10).",
+"rv": ""
+},
+{
+"id": "R062",
+"type": "ENF",
+"text": "Hyper autonome dans ses environnements de test.",
+"src": "M13",
+"sec": "S5",
+"step": "J5",
+"state": "à trancher",
+"note": "Isolation OS absente (D5) : C01, T05.",
+"rv": ""
+},
+{
+"id": "R063",
+"type": "HYP",
+"text": "Fleet bien configuré, avec les bonnes commandes, saura tout faire.",
+"src": "M13",
+"sec": "S5",
+"step": "—",
+"state": "à vérifier",
+"note": "Contesté : il manque approbation humaine, compaction, web, isolation.",
+"rv": ""
+},
+{
+"id": "R064",
+"type": "EF",
+"text": "Sauvegarde de contexte des agents.",
+"src": "M13",
+"sec": "S6",
+"step": "J3",
+"state": "partiel",
+"note": "Notes mémoire par agent ; pas de compaction (M4) ; agents ordinaires perdus au redémarrage.",
+"rv": ""
+},
+{
+"id": "R065",
+"type": "EF",
+"text": "Échange de contexte entre agents.",
+"src": "M13",
+"sec": "S6",
+"step": "J3",
+"state": "partiel",
+"note": "Dossier partagé en lecture : existe sur une même machine (paquet audit). Manque : entre machines ou conteneurs.",
+"rv": "TE-10"
+},
+{
+"id": "R066",
+"type": "EF",
+"text": "Dialogue et coordination entre agents.",
+"src": "M13",
+"sec": "S6",
+"step": "J3",
+"state": "partiel",
+"note": "Enfant ↔ parent seulement (G2), par principe de sécurité : C08.",
+"rv": ""
+},
+{
+"id": "R067",
+"type": "EF",
+"text": "Fleet crée lui-même des agents intelligents qui gèrent le routage, les quotas et les priorités.",
+"src": "M14",
+"sec": "S6",
+"step": "J3",
+"state": "partiel",
+"note": "Créer des agents : oui. Agents qui gèrent les quotas : non.",
+"rv": "TR-8"
+},
+{
+"id": "R068",
+"type": "EF",
+"text": "Plusieurs fournisseurs de LLM, dont un européen : Gemini, Claude (Code), Mistral, DeepSeek…",
+"src": "M14",
+"sec": "S7",
+"step": "J0",
+"state": "partiel",
+"note": "Fleet : 15 fournisseurs, 74 modèles au catalogue ; assistant : routage par usage.",
+"rv": "TE-28 TR-23"
+},
+{
+"id": "R069",
+"type": "EF",
+"text": "Router chaque appel selon le modèle et l'effort.",
+"src": "M14",
+"sec": "S7",
+"step": "J3",
+"state": "partiel",
+"note": "Par agent dès aujourd'hui (un alias par effort) ; par appel : à écrire si la mesure le justifie.",
+"rv": "TE-19"
+},
+{
+"id": "R070",
+"type": "EF",
+"text": "Gérer les quotas de chaque fournisseur.",
+"src": "M14",
+"sec": "S7",
+"step": "J0",
+"state": "à construire",
+"note": "Fleet B5 à étudier, B4 à faire.",
+"rv": ""
+},
+{
+"id": "R071",
+"type": "EF",
+"text": "Prioriser et décider s'il faut appeler, quand, et lequel.",
+"src": "M14",
+"sec": "S7",
+"step": "J3",
+"state": "à construire",
+"note": "",
+"rv": "TR-23"
+},
+{
+"id": "R072",
+"type": "CT",
+"text": "Préférence de Fred : la gestion multi-fournisseurs vit dans Fleet (« idéalement », « à voir »).",
+"src": "M14",
+"sec": "S7",
+"step": "J0",
+"state": "à trancher",
+"note": "Reco révisée en R147 (C03).",
+"rv": "TR-19"
+},
+{
+"id": "R073",
+"type": "QO",
+"text": "DeepSeek comme fournisseur « européen » ?",
+"src": "M14",
+"sec": "S7",
+"step": "—",
+"state": "ouvert",
+"note": "DeepSeek est chinois. Son modèle V4.1 Flash est listé chez AKI.IO, traité en Allemagne (ModelCatalog de l'assistant). À vérifier chez le fournisseur.",
+"rv": "TR-30"
+},
+{
+"id": "R074",
+"type": "EF",
+"text": "Alerter Fred des problèmes de quota.",
+"src": "M15",
+"sec": "S7",
+"step": "J0",
+"state": "à construire",
+"note": "",
+"rv": ""
+},
+{
+"id": "R075",
+"type": "EF",
+"text": "Doser l'effort selon les objectifs et les ressources disponibles.",
+"src": "M15",
+"sec": "S7",
+"step": "J3",
+"state": "à construire",
+"note": "Budget Fleet invisible des agents (B2).",
+"rv": ""
+},
+{
+"id": "R076",
+"type": "EF",
+"text": "Proposer des solutions quand les ressources manquent.",
+"src": "M15",
+"sec": "S7",
+"step": "J3",
+"state": "à construire",
+"note": "",
+"rv": ""
+},
+{
+"id": "R077",
+"type": "EF",
+"text": "Repérer de nouvelles ressources et offres.",
+"src": "M15",
+"sec": "S7",
+"step": "J3",
+"state": "partiel",
+"note": "Exemple « catalogue » de Fleet ; talixio-cloud-inventory.",
+"rv": ""
+},
+{
+"id": "R078",
+"type": "REC",
+"text": "Enveloppes Dev 40 / Business 25 / Réserve Fred 20 / Infra 15 %, régulation à 70 % et 85 %.",
+"src": "D01, Claude 15/12",
+"sec": "S7",
+"step": "J0",
+"state": "à trancher",
+"note": "Seuils : partir de ceux de l'assistant (80 % modèle rapide, 100 % arrêt) plus une alerte avant.",
+"rv": "TR-9 TE-30"
+},
+{
+"id": "R079",
+"type": "HYP",
+"text": "Utiliser l'abonnement Max pour des agents autonomes reste dans les conditions d'Anthropic.",
+"src": "Claude 15/12",
+"sec": "S7",
+"step": "J0",
+"state": "à vérifier",
+"note": "Fleet Q8 ; règles changées plusieurs fois en 2026.",
+"rv": ""
+},
+{
+"id": "R080",
+"type": "REC",
+"text": "Un budget voix et un modèle rapide pour l'oral.",
+"src": "Claude 16/12",
+"sec": "S7",
+"step": "J1",
+"state": "à construire",
+"note": "Pas d'usage « réponse parlée » dans Routing : prendre fast ou en créer un.",
+"rv": "TE-29"
+},
+{
+"id": "R081",
+"type": "EF",
+"text": "Talia et Fleet ont accès à la base de l'assistant comme mémoire et base de connaissances.",
+"src": "M15",
+"sec": "S8",
+"step": "J3",
+"state": "à construire",
+"note": "Aucune API de lecture. Modèle à suivre : la fédération. Côté Fleet : un paquet « assistant » avec jeton en secret.",
+"rv": "TE-18"
+},
+{
+"id": "R082",
+"type": "EF",
+"text": "« Rappelle-moi où on en est sur telle étude, faut-il la relancer ? »",
+"src": "M15",
+"sec": "S8",
+"step": "J3",
+"state": "partiel",
+"note": "Recall (FTS5 + vecteurs) et dossiers de projets existent.",
+"rv": ""
+},
+{
+"id": "R083",
+"type": "EF",
+"text": "Analyses périodiques et proactives de la base pour repérer les oublis.",
+"src": "M15",
+"sec": "S8",
+"step": "J3",
+"state": "partiel",
+"note": "Mind, briefing ; suivis « en attente de réponse » au backlog.",
+"rv": ""
+},
+{
+"id": "R084",
+"type": "QO",
+"text": "Qui interroge qui : agents Fleet via l'assistant, ou autre ?",
+"src": "M15",
+"sec": "S8",
+"step": "J3",
+"state": "à trancher",
+"note": "Reco : l'assistant reste propriétaire ; réponses traitées comme une sortie (masquage, journal), appelant borné au niveau Interne.",
+"rv": "TE-17 TE-2"
+},
+{
+"id": "R085",
+"type": "ENF",
+"text": "Vraiment intelligent.",
+"src": "M15",
+"sec": "S8",
+"step": "—",
+"state": "—",
+"note": "",
+"rv": ""
+},
+{
+"id": "R086",
+"type": "EF",
+"text": "Des agents auditeurs observent ce qui se passe dans Fleet.",
+"src": "M16",
+"sec": "S9",
+"step": "J7",
+"state": "à construire",
+"note": "Variante de Fred (M24) : audit en cascade par la hiérarchie, R217–R221.",
+"rv": "TE-11 M24"
+},
+{
+"id": "R087",
+"type": "EF",
+"text": "Ils retirent ou refont les agents inutiles.",
+"src": "M16",
+"sec": "S9",
+"step": "J7",
+"state": "à construire",
+"note": "Rôles de paquet : nouvelle version par l'atelier, installée par Fred. Consignes libres : variables par le maître.",
+"rv": "TE-12"
+},
+{
+"id": "R088",
+"type": "EF",
+"text": "Ils challengent ce qui a été fait.",
+"src": "M16",
+"sec": "S9",
+"step": "J7",
+"state": "à construire",
+"note": "Paquet audit = modèle.",
+"rv": ""
+},
+{
+"id": "R089",
+"type": "EF",
+"text": "Ils fixent des indicateurs pour savoir si c'est mieux ou moins bien.",
+"src": "M16",
+"sec": "S9",
+"step": "J7",
+"state": "à construire",
+"note": "Un indicateur ne compte que s'il a une vérité extérieure aux agents. Codes d'événement stables à ajouter dans Fleet.",
+"rv": "PR-22 TE-36"
+},
+{
+"id": "R090",
+"type": "ENF",
+"text": "Fleet s'améliore tout seul, en continu.",
+"src": "M16",
+"sec": "S9",
+"step": "J7",
+"state": "à construire",
+"note": "Conflit C09 avec « le maître ne se donne pas de pouvoirs ».",
+"rv": ""
+},
+{
+"id": "R091",
+"type": "REC",
+"text": "Garde-fous de l'auto-amélioration.",
+"src": "Claude 16/12",
+"sec": "S9",
+"step": "J7",
+"state": "à construire",
+"note": "Ajout de Claude, pas dit par Fred.",
+"rv": ""
+},
+{
+"id": "R092",
+"type": "EF",
+"text": "Avoir un statut sur les projets clients et partenaires.",
+"src": "M09",
+"sec": "S10",
+"step": "J3",
+"state": "partiel",
+"note": "Dossiers de projets (Knowledge) ; vue par projet client à faire.",
+"rv": ""
+},
+{
+"id": "R093",
+"type": "EF",
+"text": "Faire avancer ces projets.",
+"src": "M09",
+"sec": "S10",
+"step": "J3",
+"state": "partiel",
+"note": "Pour les sessions lancées par l'écouteur d'une machine ; pas pour le Remote Control tant que R098 n'est pas vérifié.",
+"rv": "TE-25 TR-8"
+},
+{
+"id": "R094",
+"type": "DEC",
+"text": "Le dev reste sur les sessions Claude Code (skills, contexte).",
+"src": "M11",
+"sec": "S10",
+"step": "fait",
+"state": "fait",
+"note": "",
+"rv": ""
+},
+{
+"id": "R095",
+"type": "EF",
+"text": "Flux fluide de questions, retours et validations ; maquettes à valider.",
+"src": "M09",
+"sec": "S10",
+"step": "J3",
+"state": "partiel",
+"note": "Autonomie L1-L6, envoi de fichier au tableau. File d'attente vocale : R158.",
+"rv": "PR-13"
+},
+{
+"id": "R096",
+"type": "ENF",
+"text": "Retours pertinents, qui suivent le bon workflow (Projet client A, Talixio Code).",
+"src": "M09",
+"sec": "S10",
+"step": "J3",
+"state": "à construire",
+"note": "Le bon workflow est décrit en R187–R199 (échelle L, carte de question, gates, tools-workflow).",
+"rv": "LS"
+},
+{
+"id": "R097",
+"type": "QO",
+"text": "Où lire la méthode Projet client A et sa version étendue (Talixio Code sur Planète Visa V2) ; Fred lancera une session.",
+"src": "M09, M10",
+"sec": "S10",
+"step": "—",
+"state": "résolu (lecture partielle)",
+"note": "Sessions lues le 16/12 en lecture seule (M21, M22) : surtout les dernières semaines ; août–novembre peu couverts. Méthode : R187–R207.",
+"rv": "TR-21 LS"
+},
+{
+"id": "R098",
+"type": "HYP",
+"text": "Les sessions Remote Control remontent au tableau des agents (test prioritaire).",
+"src": "Claude 16/12",
+"sec": "S10",
+"step": "J3",
+"state": "à vérifier",
+"note": "G8 au backlog de l'assistant.",
+"rv": "TR-28"
+},
+{
+"id": "R099",
+"type": "QO",
+"text": "Ce que Fred fait en Remote Control et ne veut pas perdre.",
+"src": "Claude 16/12",
+"sec": "S10",
+"step": "—",
+"state": "ouvert",
+"note": "",
+"rv": ""
+},
+{
+"id": "R100",
+"type": "REC",
+"text": "Fleet ne code pas : audits, veille, recherche.",
+"src": "Claude 16/12",
+"sec": "S10",
+"step": "—",
+"state": "tranché",
+"note": "Tranché par M28 : Fleet lance des sessions Claude Code (R241).",
+"rv": "TR-5 M26 M28"
+},
+{
+"id": "R101",
+"type": "EF",
+"text": "Vue par projet client (plusieurs dépôts ou machines, ses gates).",
+"src": "M09, Claude 16/12",
+"sec": "S3",
+"step": "J3",
+"state": "à construire",
+"note": "",
+"rv": "TR-42"
+},
+{
+"id": "R102",
+"type": "QO",
+"text": "Quelle banque ?",
+"src": "Claude 15/12",
+"sec": "S10",
+"step": "J5",
+"state": "ouvert",
+"note": "Bloque R008, R010.",
+"rv": "TR-39"
+},
+{
+"id": "R103",
+"type": "REC",
+"text": "Virements et déclarations toujours signés par Fred.",
+"src": "Claude 15/12",
+"sec": "S11",
+"step": "—",
+"state": "tranché",
+"note": "Tranché par M27 : R236–R238.",
+"rv": "TR-27 M27"
+},
+{
+"id": "R104",
+"type": "REC",
+"text": "Paliers d'autonomie 1-4 par type d'action, montée sur historique propre.",
+"src": "Claude 15/12",
+"sec": "S11",
+"step": "J5",
+"state": "à trancher",
+"note": "Proposé : trois crans visibles (R159) ; L1-L6 reste interne ; les paliers 1-4 disparaissent comme vocabulaire.",
+"rv": "PR-18"
+},
+{
+"id": "R105",
+"type": "REC",
+"text": "Arrêt d'urgence par pilote ou objectif.",
+"src": "Claude 15/12",
+"sec": "S11",
+"step": "J3",
+"state": "partiel",
+"note": "Arrêt d'un agent et de sa branche existe dans Fleet.",
+"rv": ""
+},
+{
+"id": "R106",
+"type": "EF",
+"text": "Approbation humaine qui remonte de Fleet jusqu'à l'assistant et Talia.",
+"src": "Claude 16/12",
+"sec": "S11",
+"step": "J3",
+"state": "partiel",
+"note": "Côté assistant : tableau des agents réutilisable. Côté Fleet : D9 à écrire dans le programme (un paquet ne bloque rien).",
+"rv": "TE-9"
+},
+{
+"id": "R107",
+"type": "CT",
+"text": "Invariants de l'assistant : sorties via Http::check, notify() avec niveau et type, tout appel de modèle masqué (lot compris), outil classé lecture ou action, test qui rejoue l'attaque pour toute correction de sécurité, rien n'autorise seul un push, une suppression, une installation ou .claude/settings*.",
+"src": "CLAUDE.md",
+"sec": "S11",
+"step": "—",
+"state": "—",
+"note": "",
+"rv": "TR-29"
+},
+{
+"id": "R108",
+"type": "ENF",
+"text": "Aucun son ne quitte l'appareil avant le mot d'éveil ; voyant d'écoute ; « Talia, silence ».",
+"src": "Claude 16/12",
+"sec": "S11",
+"step": "J4",
+"state": "à construire",
+"note": "",
+"rv": "TR-25"
+},
+{
+"id": "R109",
+"type": "ENF",
+"text": "Les transcriptions suivent les niveaux de confidentialité et le verrou Europe.",
+"src": "Claude 16/12",
+"sec": "S11",
+"step": "J1",
+"state": "partiel",
+"note": "Transcripteur et synthèse selon le niveau de l'espace ; au-dessus d'Interne, rien n'est lu à voix haute hors casque.",
+"rv": "TR-25 PR-10"
+},
+{
+"id": "R110",
+"type": "ENF",
+"text": "Au bureau, toute voix peut parler à Talia : validations sensibles confirmées sur le téléphone.",
+"src": "Claude 16/12",
+"sec": "S11",
+"step": "J4",
+"state": "à construire",
+"note": "Confirmer = toucher la carte dans une session ouverte ; voix inconnue : classe A au plus.",
+"rv": "PR-19"
+},
+{
+"id": "R111",
+"type": "CTX",
+"text": "Fleet est jeune : ssh réel et fournisseurs de voix jamais essayés ; cloisonnement par le programme seulement.",
+"src": "README Fleet",
+"sec": "S11",
+"step": "—",
+"state": "—",
+"note": "À éprouver à chaque jalon.",
+"rv": "TR-28 TE-5"
+},
+{
+"id": "R112",
+"type": "QO",
+"text": "Nouveau dépôt ou client de l'assistant ? Quel langage, quelle techno ?",
+"src": "M08",
+"sec": "S12",
+"step": "—",
+"state": "réponse proposée",
+"note": "Fred penchait vers « un client spécifique […] C'est peut-être la solution ». Voir R113.",
+"rv": "TR-42"
+},
+{
+"id": "R113",
+"type": "REC",
+"text": "Talia est un mode de l'assistant, pas un nouveau cerveau.",
+"src": "Claude 16/12",
+"sec": "S12",
+"step": "J1",
+"state": "tranché",
+"note": "Validé par M41 (R271).",
+"rv": "M41"
+},
+{
+"id": "R114",
+"type": "REC",
+"text": "Spec dans talixio-ai-assistant (docs/design/talia.md), pas de nouveau dépôt avant le jalon 4.",
+"src": "Claude 16/12 (réponse à M10)",
+"sec": "S12",
+"step": "—",
+"state": "à confirmer",
+"note": "Non désignée en M11. Fichier non créé (pas de dev).",
+"rv": "TR-1"
+},
+{
+"id": "R115",
+"type": "DEC",
+"text": "Agent Network s'appelle Fleet.",
+"src": "M07, M13",
+"sec": "S12",
+"step": "fait",
+"state": "tranché",
+"note": "Fleet (M48, R285).",
+"rv": "TR-3 M48"
+},
+{
+"id": "R116",
+"type": "QO",
+"text": "« Renommer Fit » : quoi exactement ? La classe Fleet de l'assistant, les textes « flotte », ou Agent Network ?",
+"src": "M11",
+"sec": "S12",
+"step": "J0",
+"state": "tranché",
+"note": "« Fit » = Fleet (M48).",
+"rv": "TR-2 TE-13 TE-15 M48"
+},
+{
+"id": "R117",
+"type": "REC",
+"text": "Connecteur assistant ↔ maître Fleet, lecture d'abord, créer et arrêter après validation.",
+"src": "Claude 15/12",
+"sec": "S12",
+"step": "J0",
+"state": "à construire",
+"note": "L'API Fleet n'a pas d'objet mission (R164) ni de jeton réduit (R163) ; certificat à épingler.",
+"rv": "TE-3 TE-22 TE-35"
+},
+{
+"id": "R118",
+"type": "CTX",
+"text": "Dépôt de l'assistant ajouté au projet.",
+"src": "D03",
+"sec": "S12",
+"step": "fait",
+"state": "fait",
+"note": "",
+"rv": "TR-9"
+},
+{
+"id": "R119",
+"type": "QO",
+"text": "Quel modèle de téléphone Android ?",
+"src": "Claude 16/12",
+"sec": "S2",
+"step": "J1",
+"state": "ouvert",
+"note": "",
+"rv": "TR-39"
+},
+{
+"id": "R120",
+"type": "REC",
+"text": "Feuille de route de l'architecture : socle, infra en observation, dev, admin, visibilité, autonomie.",
+"src": "Claude 15/12",
+"sec": "S13",
+"step": "—",
+"state": "à trancher",
+"note": "Trois feuilles de route existent (0-5, 1-6, J0-J7) : C04.",
+"rv": "TR-38"
+},
+{
+"id": "R121",
+"type": "REC",
+"text": "Plan Talia en six étapes, téléphone d'abord, critères de fin.",
+"src": "Claude 16/12",
+"sec": "S13",
+"step": "—",
+"state": "à trancher",
+"note": "Diffère de R120 (C04).",
+"rv": ""
+},
+{
+"id": "R122",
+"type": "CTX",
+"text": "Projet énorme, mais Fred pense qu'on peut y arriver.",
+"src": "M18",
+"sec": "S13",
+"step": "—",
+"state": "—",
+"note": "Moyen : incréments vérifiables (S13).",
+"rv": "TR-18"
+},
+{
+"id": "R123",
+"type": "CT",
+"text": "Pas de dev tout de suite : étude approfondie d'abord.",
+"src": "M12",
+"sec": "S14",
+"step": "—",
+"state": "respecté",
+"note": "",
+"rv": ""
+},
+{
+"id": "R124",
+"type": "MET",
+"text": "Revues par sous-agents Fable 5.2, constats visibles : contesté, corrigé, ouvert.",
+"src": "M09, M12",
+"sec": "S14",
+"step": "—",
+"state": "fait",
+"note": "Section « Revues ».",
+"rv": "TR-7 TR-28"
+},
+{
+"id": "R125",
+"type": "MET",
+"text": "Réfléchir à fond, pas « la fleur au fusil » : état des lieux honnête de Fleet.",
+"src": "M12, M13",
+"sec": "S14",
+"step": "—",
+"state": "fait",
+"note": "Section 5.",
+"rv": "TR-23"
+},
+{
+"id": "R126",
+"type": "MET",
+"text": "PRD avec RTM : tout tracé, revu, analysé, croisé avant de planifier.",
+"src": "M17",
+"sec": "S14",
+"step": "—",
+"state": "fait",
+"note": "",
+"rv": "TR-7 TR-28"
+},
+{
+"id": "R127",
+"type": "CT",
+"text": "Pas de planification avant que tout soit revu, analysé et croisé ; Fred regarde ensuite.",
+"src": "M17",
+"sec": "S14",
+"step": "—",
+"state": "respecté",
+"note": "Les jalons sont des rattachements, pas un planning.",
+"rv": "TR-24"
+},
+{
+"id": "R128",
+"type": "MET",
+"text": "Classer chaque point de la conversation par type, y compris hors PRD.",
+"src": "M18",
+"sec": "S14",
+"step": "—",
+"state": "fait",
+"note": "",
+"rv": "TR-7 TR-28"
+},
+{
+"id": "R129",
+"type": "HP",
+"text": "Demande d'accès au dépôt invisible pour Fred, qui a bloqué le travail.",
+"src": "M19, M20",
+"sec": "—",
+"step": "—",
+"state": "—",
+"note": "Incident d'outil, hors produit. L'exigence qu'il révèle est R148.",
+"rv": "TR-20"
+},
+{
+"id": "R130",
+"type": "HP",
+"text": "Mot d'éveil dans l'appli web, ou écran verrouillé, avant le jalon 6.",
+"src": "Claude 16/12",
+"sec": "S2",
+"step": "—",
+"state": "—",
+"note": "",
+"rv": ""
+},
+{
+"id": "R131",
+"type": "HP",
+"text": "Interrompre Talia à la voix pendant qu'elle parle.",
+"src": "Claude 16/12",
+"sec": "S2",
+"step": "—",
+"state": "—",
+"note": "Proposé : J1 micro fermé pendant que Talia parle, un toucher la coupe ; « stop » toujours ; interruption vocale à J4 si l'écho est maîtrisé.",
+"rv": "PR-16"
+},
+{
+"id": "R132",
+"type": "HP",
+"text": "Délai de réponse garanti avant mesure.",
+"src": "Claude 16/12",
+"sec": "S2",
+"step": "—",
+"state": "—",
+"note": "",
+"rv": ""
+},
+{
+"id": "R133",
+"type": "CTX",
+"text": "Compteur du forfait Max : lisible en pourcentage par fenêtre (5 h, 7 jours) depuis Claude Code.",
+"src": "Claude 16/12",
+"sec": "S7",
+"step": "—",
+"state": "corrigé",
+"note": "Corrigé par R264 ; c'était à tort hors périmètre.",
+"rv": "M38"
+},
+{
+"id": "R134",
+"type": "HP",
+"text": "Publication LinkedIn automatique avant de savoir ce que LinkedIn autorise.",
+"src": "Claude 16/12",
+"sec": "S10",
+"step": "—",
+"state": "—",
+"note": "",
+"rv": ""
+},
+{
+"id": "R135",
+"type": "HP",
+"text": "Mot d'éveil sur iPhone, reconnaissance du locuteur, zéro faux réveil.",
+"src": "Claude 16/12",
+"sec": "S2",
+"step": "—",
+"state": "—",
+"note": "",
+"rv": ""
+},
+{
+"id": "R136",
+"type": "QO",
+"text": "Quelles sont exactement les « deux propositions » validées en M11 ?",
+"src": "M11",
+"sec": "S12",
+"step": "—",
+"state": "ouvert",
+"note": "Lecture la plus directe : sessions Claude Code + renommer.",
+"rv": "TR-1"
+},
+{
+"id": "R137",
+"type": "CT",
+"text": "Assembler les briques existantes plutôt que reconstruire ; tout nouveau composant dit pourquoi une brique ne suffit pas.",
+"src": "M02, M07",
+"sec": "S12",
+"step": "—",
+"state": "à appliquer",
+"note": "",
+"rv": "TR-10"
+},
+{
+"id": "R138",
+"type": "EF",
+"text": "Prendre en charge tout l'administratif de Talixio (liste ouverte : URSSAF, comptes, Dolibarr, factures, virements, « etc. »).",
+"src": "M02",
+"sec": "S10",
+"step": "J5",
+"state": "à construire",
+"note": "",
+"rv": "TR-11"
+},
+{
+"id": "R139",
+"type": "QO",
+"text": "« Gérer mes comptes » : banque, comptabilité ou les deux ? Autres obligations (TVA, impôts) ?",
+"src": "M02",
+"sec": "S10",
+"step": "—",
+"state": "ouvert",
+"note": "",
+"rv": "TR-11"
+},
+{
+"id": "R140",
+"type": "EF",
+"text": "Trois pilotages distincts : business (visibilité + admin), infrastructure, projets de développement.",
+"src": "M02",
+"sec": "S10",
+"step": "—",
+"state": "à construire",
+"note": "",
+"rv": "TR-12"
+},
+{
+"id": "R141",
+"type": "EF",
+"text": "Gérer la répartition du quota du forfait Max entre les pilotages.",
+"src": "M02, D01",
+"sec": "S7",
+"step": "J0",
+"state": "à construire",
+"note": "",
+"rv": "TR-13"
+},
+{
+"id": "R142",
+"type": "REC",
+"text": "Navigateur piloté seulement en dernier recours, pour un site sans API, avec accord.",
+"src": "Claude 15/12",
+"sec": "S5",
+"step": "—",
+"state": "à trancher",
+"note": "",
+"rv": "TR-14"
+},
+{
+"id": "R143",
+"type": "HYP",
+"text": "« Skydive » désigne un produit OpenAI de contrôle du PC (mot dicté) : nom à vérifier.",
+"src": "M04",
+"sec": "—",
+"step": "—",
+"state": "à vérifier",
+"note": "",
+"rv": "TR-14"
+},
+{
+"id": "R144",
+"type": "EF",
+"text": "Talia prend elle-même des décisions dans un périmètre délégué par Fred.",
+"src": "M04",
+"sec": "S11",
+"step": "J3",
+"state": "à trancher",
+"note": "Périmètre : R158, R159, C01.",
+"rv": "TR-15"
+},
+{
+"id": "R145",
+"type": "REC",
+"text": "Trois tailles de réponse : résumé, rapport, appli.",
+"src": "Claude 16/12",
+"sec": "S3",
+"step": "J2",
+"state": "à trancher",
+"note": "",
+"rv": "TR-17"
+},
+{
+"id": "R146",
+"type": "EF",
+"text": "Tout ce qui se passe via Talia est visible et retrouvable dans l'assistant ; toute carte montrée est aussi un message du chat.",
+"src": "M08",
+"sec": "S3",
+"step": "J1",
+"state": "à construire",
+"note": "",
+"rv": "TR-18 PR-31"
+},
+{
+"id": "R147",
+"type": "REC",
+"text": "Fleet route les appels de ses agents ; le registre des quotas vit dans l'assistant (prix, budget, factures, alertes), qui lit Fleet en lecture seule.",
+"src": "Claude (après revue)",
+"sec": "S7",
+"step": "J0",
+"state": "tranché",
+"note": "Validé par M29 (R244), avec quotas par fournisseur, type d'appel et part dédiée (R245).",
+"rv": "TE-4 TR-19 M29"
+},
+{
+"id": "R148",
+"type": "EF",
+"text": "Fred sait à tout moment si un agent travaille, a fini ou attend quelque chose de lui ; une demande en attente ne reste jamais invisible.",
+"src": "M17, M19, M20",
+"sec": "S11",
+"step": "J1",
+"state": "à construire",
+"note": "",
+"rv": "TR-20"
+},
+{
+"id": "R149",
+"type": "EF",
+"text": "Les agents de dev codent, suivent le dev et produisent les maquettes.",
+"src": "M09",
+"sec": "S10",
+"step": "J3",
+"state": "partiel",
+"note": "",
+"rv": "TR-21"
+},
+{
+"id": "R150",
+"type": "EF",
+"text": "Transcrire le français de Fred avec ses noms propres (Talixio, Talia, Dolibarr, URSSAF, Fleet, Projet client A) : lexique, sous-titre de ce qui est compris, question si la cible d'une action est douteuse.",
+"src": "M04, M08",
+"sec": "S2",
+"step": "J1",
+"state": "partiel",
+"note": "Critère proposé : 18 phrases sur 20 comprises.",
+"rv": "TR-22 PR-11"
+},
+{
+"id": "R151",
+"type": "CTX",
+"text": "Fred aime les scénarios proposés et la brièveté du résumé.",
+"src": "M07",
+"sec": "S2",
+"step": "—",
+"state": "—",
+"note": "",
+"rv": "TR-23"
+},
+{
+"id": "R152",
+"type": "MET",
+"text": "Résumé de tout ce qui a été dit.",
+"src": "M09",
+"sec": "S14",
+"step": "—",
+"state": "fait",
+"note": "Ce PRD.",
+"rv": "TR-23"
+},
+{
+"id": "R153",
+"type": "MET",
+"text": "Interroger Talixio AI et Claude Auditor sur Talixio Code.",
+"src": "M10",
+"sec": "S14",
+"step": "—",
+"state": "fait",
+"note": "Fait aussi par lecture directe des sessions (M21, M22).",
+"rv": "TR-23 LS"
+},
+{
+"id": "R154",
+"type": "HYP",
+"text": "La signature de Fred est juridiquement obligatoire pour les virements (authentification forte) et les déclarations.",
+"src": "Claude 15/12",
+"sec": "S11",
+"step": "—",
+"state": "à vérifier",
+"note": "Vaut surtout pour les virements ; voir R240.",
+"rv": "TR-27 M27"
+},
+{
+"id": "R155",
+"type": "CT",
+"text": "Conventions du dépôt de l'assistant : interface en français via t(), FAQ en deux langues, ROADMAP et CHANGELOG à chaque livraison, jetons de taille.",
+"src": "CLAUDE.md",
+"sec": "S12",
+"step": "—",
+"state": "à appliquer",
+"note": "",
+"rv": "TR-29"
+},
+{
+"id": "R156",
+"type": "QO",
+"text": "Comment Fred jugera-t-il « génial, beau, vivant, intelligent » ?",
+"src": "M04, M07, M14, M15",
+"sec": "S13",
+"step": "—",
+"state": "ouvert",
+"note": "Proposé : sur maquette, puis sur téléphone à J1.",
+"rv": "TR-31"
+},
+{
+"id": "R157",
+"type": "CT",
+"text": "Un tour de parole porte le canal « voice », exclu du raccourci « oui / ok 12 » qui approuve aujourd'hui sans modèle ; test qui rejoue l'attaque.",
+"src": "Revue PR-1, src/Agent.php:408",
+"sec": "S11",
+"step": "J0",
+"state": "à construire",
+"note": "Faille vérifiée dans le code : bloquante avant toute voix.",
+"rv": "PR-1"
+},
+{
+"id": "R158",
+"type": "REC",
+"text": "Trois classes d'actions : A à la voix (réversible), B voix puis toucher, C jamais depuis Talia. La voix peut réduire, jamais élargir.",
+"src": "Claude (après revue)",
+"sec": "S11",
+"step": "J1",
+"state": "à trancher",
+"note": "",
+"rv": "PR-17"
+},
+{
+"id": "R159",
+"type": "REC",
+"text": "Un seul réglage d'autonomie par objectif, en trois crans : « tu me proposes », « tu fais et tu me dis », « tu fais » ; une liste « toujours à toi ».",
+"src": "Claude (après revue)",
+"sec": "S11",
+"step": "J3",
+"state": "validé à l'essai",
+"note": "Fred (M52) : « on va essayer » les trois crans ; on mesure à J3 et on ajuste.",
+"rv": "PR-18 M52"
+},
+{
+"id": "R160",
+"type": "REC",
+"text": "Aucun onglet nouveau : Chantiers devient Objectifs, Agents accueille Fleet, Rôles reçoit les propositions des auditeurs, quotas dans Activité et coûts.",
+"src": "Claude (après revue)",
+"sec": "S3",
+"step": "J3",
+"state": "à trancher",
+"note": "",
+"rv": "PR-2 PR-3 PR-4 PR-5 PR-6"
+},
+{
+"id": "R161",
+"type": "REC",
+"text": "Enveloppe « fond de tâche » pour tout ce qui tourne sans demande (veille, audit, proactivité) : 10 % de la semaine, coupée en premier.",
+"src": "Claude (après revue)",
+"sec": "S7",
+"step": "J3",
+"state": "à trancher",
+"note": "Précisé par M40 : la proactivité est voulue, bornée par le lissage (R270) plutôt que par un plafond fixe de 10 %.",
+"rv": "PR-23 M40"
+},
+{
+"id": "R162",
+"type": "REC",
+"text": "L'auditeur de Fleet tourne dans l'assistant et lit l'API Fleet ; il ne s'audite pas et utilise un autre modèle.",
+"src": "Claude (après revue)",
+"sec": "S9",
+"step": "J7",
+"state": "à revoir",
+"note": "Remplacée par la cascade (R221) si Fred la valide ; l'assistant garde l'audit du sommet.",
+"rv": "TE-11 PR-22 M24"
+},
+{
+"id": "R163",
+"type": "EF",
+"text": "Jetons de l'API Fleet à portée réduite (lecture ; lecture + message ; administration) ; l'assistant ne reçoit jamais le troisième.",
+"src": "Revue TE-22",
+"sec": "S12",
+"step": "J3",
+"state": "à construire",
+"note": "",
+"rv": "TE-22"
+},
+{
+"id": "R164",
+"type": "EF",
+"text": "Objet mission dans l'API Fleet : identifiant, état, résultat lisibles ; résumé du fil du maître.",
+"src": "Revue TE-3",
+"sec": "S6",
+"step": "J3",
+"state": "à construire",
+"note": "Préalable à « Objectif commun ».",
+"rv": "TE-3"
+},
+{
+"id": "R165",
+"type": "CT",
+"text": "Tant que Fleet n'applique aucune règle de confidentialité, il ne reçoit que des données de niveau Interne.",
+"src": "Revue TE-2",
+"sec": "S11",
+"step": "J3",
+"state": "à appliquer",
+"note": "",
+"rv": "TE-2"
+},
+{
+"id": "R166",
+"type": "REC",
+"text": "Mode trajet : rien à l'écran, aucune demande de toucher, le reste gardé pour l'arrêt.",
+"src": "Claude (après revue)",
+"sec": "S2",
+"step": "J1",
+"state": "à trancher",
+"note": "",
+"rv": "PR-12"
+},
+{
+"id": "R167",
+"type": "REC",
+"text": "File de décisions vocale : compte et durée annoncés, la plus bloquante d'abord, « oui / non / plus tard / explique / arrête », pause après cinq.",
+"src": "Claude (après revue)",
+"sec": "S2",
+"step": "J1",
+"state": "à trancher",
+"note": "",
+"rv": "PR-13"
+},
+{
+"id": "R168",
+"type": "REC",
+"text": "Pouls permanent (« 3 agents au travail · 2 décisions · forfait 41 % ») et carte « pendant ton absence ».",
+"src": "Claude (après revue)",
+"sec": "S3",
+"step": "J1",
+"state": "à trancher",
+"note": "",
+"rv": "PR-29"
+},
+{
+"id": "R169",
+"type": "CT",
+"text": "L'abonnement Max est classé « grand public » : l'assistant le refuse en Confidentiel et Secret. Admin et projets clients demandent une clé pro ou un fournisseur européen.",
+"src": "src/Privacy.php:377-394",
+"sec": "S7",
+"step": "J0",
+"state": "à trancher",
+"note": "Vérifié dans le code.",
+"rv": "TE-1"
+},
+{
+"id": "R170",
+"type": "CT",
+"text": "Plafond dur côté Fleet (appels claude simultanés, budget par jour) tant que le forfait n'est pas mesuré : Fleet peut en ouvrir 16.",
+"src": "Revue TE-21",
+"sec": "S7",
+"step": "J3",
+"state": "à construire",
+"note": "",
+"rv": "TE-21"
+},
+{
+"id": "R171",
+"type": "REC",
+"text": "Renommage en deux temps : d'abord les textes visibles (« flotte », notification non traduite) ; la classe, fleetctl.php et fleet.json plus tard ou jamais.",
+"src": "Claude (après revue)",
+"sec": "S12",
+"step": "J0",
+"state": "à trancher",
+"note": "fleet.json tient la racine des clés.",
+"rv": "TE-15"
+},
+{
+"id": "R172",
+"type": "CT",
+"text": "Tout texte venu de Fleet est une donnée non fiable pour l'assistant ; il ne déclenche jamais un outil d'action.",
+"src": "Revue TE-23",
+"sec": "S11",
+"step": "J3",
+"state": "à construire",
+"note": "",
+"rv": "TE-23"
+},
+{
+"id": "R173",
+"type": "QO",
+"text": "Règles de la prospection par mail (consentement, désinscription, réputation du domaine).",
+"src": "M02",
+"sec": "S10",
+"step": "J5",
+"state": "ouvert",
+"note": "",
+"rv": "TR-36"
+},
+{
+"id": "R174",
+"type": "QO",
+"text": "Où tout tourne en continu, et qui surveille la machine qui héberge le surveillant ?",
+"src": "Revue TR-36",
+"sec": "S10",
+"step": "J0",
+"state": "ouvert",
+"note": "",
+"rv": "TR-36"
+},
+{
+"id": "R175",
+"type": "QO",
+"text": "Coût de la voix (transcription, synthèse) hors forfait Max.",
+"src": "Revue TR-36",
+"sec": "S7",
+"step": "J0",
+"state": "ouvert",
+"note": "",
+"rv": "TR-36"
+},
+{
+"id": "R176",
+"type": "QO",
+"text": "« Talia » : le nom de tout l'assistant, ou seulement de son mode vocal ?",
+"src": "D02, M15",
+"sec": "S12",
+"step": "—",
+"state": "tranché",
+"note": "Talia = mode client de l'assistant (R271) ; le nom vaut pour sa voix et son personnage.",
+"rv": "TR-36 M41"
+},
+{
+"id": "R177",
+"type": "QO",
+"text": "Quel CMS pour talixio.com ?",
+"src": "Claude 15/12",
+"sec": "S10",
+"step": "J5",
+"state": "ouvert",
+"note": "Bloque R005.",
+"rv": "TR-39"
+},
+{
+"id": "R178",
+"type": "QO",
+"text": "Quel outil de statistiques ?",
+"src": "Claude 15/12",
+"sec": "S10",
+"step": "J5",
+"state": "ouvert",
+"note": "Bloque R002.",
+"rv": "TR-39"
+},
+{
+"id": "R179",
+"type": "QO",
+"text": "LinkedIn : profil personnel, page entreprise, ou les deux ?",
+"src": "Claude 15/12",
+"sec": "S10",
+"step": "J5",
+"state": "ouvert",
+"note": "Profil ou page : les deux possibles par l'API officielle ; reste à dire lesquels utiliser.",
+"rv": "TR-39 M36"
+},
+{
+"id": "R180",
+"type": "QO",
+"text": "Quelle machine héberge l'assistant et Fleet ?",
+"src": "Claude 15/12",
+"sec": "S12",
+"step": "J0",
+"state": "ouvert",
+"note": "",
+"rv": "TR-39"
+},
+{
+"id": "R181",
+"type": "QO",
+"text": "Statut juridique de Talixio (micro, EURL…) ?",
+"src": "Claude 15/12",
+"sec": "S10",
+"step": "J5",
+"state": "ouvert",
+"note": "Bloque R007.",
+"rv": "TR-39"
+},
+{
+"id": "R182",
+"type": "QO",
+"text": "Premier objectif chiffré pour la visibilité ?",
+"src": "Claude 15/12",
+"sec": "S10",
+"step": "J5",
+"state": "ouvert",
+"note": "",
+"rv": "TR-39"
+},
+{
+"id": "R183",
+"type": "QO",
+"text": "Le PC a-t-il un bon micro ?",
+"src": "Claude 16/12",
+"sec": "S2",
+"step": "J4",
+"state": "ouvert",
+"note": "",
+"rv": "TR-39"
+},
+{
+"id": "R184",
+"type": "REC",
+"text": "Fred peut couper Talia quand il veut (toucher, « stop »).",
+"src": "Claude 16/12",
+"sec": "S2",
+"step": "J1",
+"state": "à trancher",
+"note": "",
+"rv": "TR-40 PR-16"
+},
+{
+"id": "R185",
+"type": "REC",
+"text": "Une question à la fois, fermée, avec la recommandation de Talia.",
+"src": "Claude 16/12",
+"sec": "S2",
+"step": "J1",
+"state": "à trancher",
+"note": "",
+"rv": "TR-40"
+},
+{
+"id": "R186",
+"type": "REC",
+"text": "Langage de Talia : six états de l'orbe, quatre sons, voix neuronale française choisie par Fred, jamais « que puis-je faire ? ».",
+"src": "Claude (après revue)",
+"sec": "S3",
+"step": "J1",
+"state": "à trancher",
+"note": "",
+"rv": "PR-28"
+},
+{
+"id": "R187",
+"type": "CTX",
+"text": "Échelle de décision réelle : L1 Technique, L2 Conception, L3 Solution décidés par l'agent et journalisés (scenario:decision:record) ; L4–L5 (talixio-code) ou L4 Produit, L5 Business, L6 Valeurs (assistant) remontent au PO.",
+"src": "sess. talixio-code/code/orchestrator, sess. Projet client A 15/12",
+"sec": "S10",
+"step": "J3",
+"state": "existant",
+"note": "Le niveau déclaré n'est pas vérifié par l'outil.",
+"rv": "LS"
+},
+{
+"id": "R188",
+"type": "CTX",
+"text": "Les « questions typées T1–T7 » n'existent pas : T1–T7 désigne des menaces dans les security.md ; le CHANGELOG de l'assistant (1.17.1) corrige en échelle L.",
+"src": "sess. talixio-code/code/orchestrator",
+"sec": "S10",
+"step": "—",
+"state": "corrigé",
+"note": "Corrige une note antérieure de Claude. Tes documents de rôle (« Règles de décision.md »…) gardent l'ancienne formulation.",
+"rv": "LS"
+},
+{
+"id": "R189",
+"type": "CTX",
+"text": "Carte de question : qui demande, niveau, motif parmi neuf (argent, production, irréversible, utilisateurs finaux, droits, déploiement, priorité, périmètre, hors du mandat), 2 à 4 options avec contrepartie, une recommandée ; vérifiée par scenario:question:check et imposée par un hook (règle F3).",
+"src": "sess. Projet client A 15/12, sess. projet-client-b 16/12",
+"sec": "S10",
+"step": "J3",
+"state": "existant",
+"note": "Le hook donne des faux positifs.",
+"rv": "LS"
+},
+{
+"id": "R190",
+"type": "EF",
+"text": "Talia lit les questions des sessions au format de la carte, en une phrase, avec le motif et l'option recommandée ; Fred répond comme aujourd'hui : « A », « vas-y », « D1 A, D2 B ».",
+"src": "sess. talixio-code/code/orchestrator, M04",
+"sec": "S2",
+"step": "J3",
+"state": "à construire",
+"note": "",
+"rv": "LS"
+},
+{
+"id": "R191",
+"type": "CT",
+"text": "Une réponse dite à Talia doit compter comme réponse directe de Fred dans la session : aujourd'hui une réponse relayée depuis Talixio est refusée et Fred retape « A ».",
+"src": "sess. talixio-code/code/orchestrator 22/11",
+"sec": "S11",
+"step": "J3",
+"state": "à construire",
+"note": "Ne lève jamais une approbation ni une permission (classe B/C).",
+"rv": "LS"
+},
+{
+"id": "R192",
+"type": "CTX",
+"text": "Autopilot : /autopilot-on|off|status renvoie, session par session, les questions vers le cockpit ; arrêté par défaut ; approbations et permissions jamais routées. Sous autopilot, une gate propre passe seule, une escalade attend le PO.",
+"src": "sess. talixio-code/code/orchestrator, sess. Projet client A 15/12",
+"sec": "S10",
+"step": "J3",
+"state": "existant",
+"note": "",
+"rv": "LS"
+},
+{
+"id": "R193",
+"type": "CTX",
+"text": "Gates : GATE_3 valide le PRD d'une épopée, GATE_5 la clôt sur CI verte ; GATE_1, 2, 4 jugées par le PO. ./tools-workflow est la seule porte sur l'état (lecture brute de state.yaml bloquée).",
+"src": "sess. talixio-code/code/orchestrator, sess. Projet client A 15/12",
+"sec": "S10",
+"step": "J3",
+"state": "existant",
+"note": "",
+"rv": "LS"
+},
+{
+"id": "R194",
+"type": "EF",
+"text": "Talia prépare les gestes réservés à Fred (push, étiquette, fusion, deploy:dev ou prod, script sur la VM) : commande exacte, machine, lien du pipeline, puis rappel au bon moment.",
+"src": "sess. talixio-code/code/orchestrator, sess. projet-client-b 16/12, sess. talixio-ai-assistant 13/12",
+"sec": "S10",
+"step": "J3",
+"state": "à construire",
+"note": "Classe B ou C : préparer, jamais exécuter à la voix.",
+"rv": "LS"
+},
+{
+"id": "R195",
+"type": "EF",
+"text": "Une file unique « en attente de Fred » pour toutes les sessions : questions, permissions en attente avec leur texte, gestes manuels, revues humaines ; triée et dictable.",
+"src": "sess. talixio-code/code/orchestrator, sess. backup-validation 12/12",
+"sec": "S3",
+"step": "J3",
+"state": "partiel",
+"note": "Existe déjà dans le cockpit de Talixio Code (écran « À vous », R227) ; reste à l'étendre aux autres sessions et à la voix.",
+"rv": "LS AUD"
+},
+{
+"id": "R196",
+"type": "EF",
+"text": "« Statut ? » à la voix : bilan par projet (avancement chiffré, récent, bloqué, ce qui revient à Fred), avec l'heure de chaque état, puis une proposition fermée.",
+"src": "sess. backup-validation 12/12, sess. talixio-code/code/orchestrator",
+"sec": "S2",
+"step": "J3",
+"state": "à construire",
+"note": "",
+"rv": "LS"
+},
+{
+"id": "R197",
+"type": "EF",
+"text": "Ce que Fred recopie aujourd'hui arrive seul : état du pipeline, réponses Jira du PO client, réponses de l'équipe sur Teams.",
+"src": "sess. Projet client A 15/12, sess. projet-client-b 16/12",
+"sec": "S10",
+"step": "J5",
+"state": "à construire",
+"note": "Connecteurs Jira et Teams à vérifier.",
+"rv": "LS"
+},
+{
+"id": "R198",
+"type": "ENF",
+"text": "Les comptes rendus gardent le format des sessions : Fait, Tests, Pas vérifié, Pas fait, À essayer de ton côté ; rien d'affirmé sans preuve.",
+"src": "sess. talixio-ai-assistant 13/12",
+"sec": "S2",
+"step": "J3",
+"state": "existant",
+"note": "",
+"rv": "LS"
+},
+{
+"id": "R199",
+"type": "CT",
+"text": "L'état et les leçons vivent dans le dépôt (state.yaml via tools-workflow, process-lessons.md, /scenario-save-memory) : Talia et Fleet le lisent, ne le réécrivent pas.",
+"src": "sess. talixio-code/code/orchestrator 19/09",
+"sec": "S10",
+"step": "J3",
+"state": "à construire",
+"note": "",
+"rv": "LS"
+},
+{
+"id": "R200",
+"type": "CT",
+"text": "Coût du contexte : environ 450 k jetons de cache par tour dans une session, 85 % du coût d'une épopée dans l'orchestrateur, une reprise à 332 k ; Talia et Fleet n'ajoutent pas un nouvel orchestrateur à gros contexte.",
+"src": "sess. talixio-code/code/orchestrator, sess. projet-client-b 16/12, sess. talixio-ai-assistant 13/12",
+"sec": "S7",
+"step": "J3",
+"state": "à construire",
+"note": "Règles en place : pause en fin d'épopée, phases de 10 tâches au plus.",
+"rv": "LS"
+},
+{
+"id": "R201",
+"type": "MET",
+"text": "Deux PO dans Projet client A : le PO client (recette sur DEV, ferme les tickets Jira) et Fred (gates, tampons de défauts, poussées). Le modèle de rôles doit les distinguer.",
+"src": "sess. Projet client A 15/12",
+"sec": "S10",
+"step": "J3",
+"state": "à construire",
+"note": "",
+"rv": "LS"
+},
+{
+"id": "R202",
+"type": "EF",
+"text": "Mandat de nuit : « Vas-y le plus loin possible cette nuit, garde les questions pour demain matin » ; Talia sait donner ce mandat borné et rend le paquet de questions au réveil.",
+"src": "sess. Projet client A 15/12 13/12, sess. projet-client-b 16/12",
+"sec": "S4",
+"step": "J3",
+"state": "à construire",
+"note": "",
+"rv": "LS"
+},
+{
+"id": "R203",
+"type": "CTX",
+"text": "Fred dicte déjà ses messages (« goût du PO » pour « go du PO ») : Talia reformule et fait confirmer tout acte irréversible.",
+"src": "sess. Projet client A 15/12",
+"sec": "S2",
+"step": "J1",
+"state": "existant",
+"note": "",
+"rv": "LS"
+},
+{
+"id": "R204",
+"type": "EF",
+"text": "Talia dit sur quelle machine lancer une commande.",
+"src": "sess. debian 05/12",
+"sec": "S2",
+"step": "J3",
+"state": "à construire",
+"note": "Une commande a été lancée sur la mauvaise machine.",
+"rv": "LS"
+},
+{
+"id": "R205",
+"type": "QO",
+"text": "L'orchestrateur à tick de 10 minutes de talixio-code : Fleet le remplace, l'enveloppe, ou on le garde à côté du tableau des agents ?",
+"src": "sess. talixio-code/code/orchestrator 15/11",
+"sec": "S10",
+"step": "J3",
+"state": "ouvert",
+"note": "L'auditeur prépare un essai mesuré : page courte contre orchestrateur sur une vraie épopée ; retirer l'orchestrateur est ta décision, sur chiffres.",
+"rv": "LS AUD"
+},
+{
+"id": "R206",
+"type": "QO",
+"text": "La session principale de talixio-backup n'a pas pu être lue (appareil de confiance exigé) : rôles et décisions clé/bucket non lus.",
+"src": "M22",
+"sec": "S10",
+"step": "—",
+"state": "ouvert",
+"note": "Tu peux l'ouvrir toi-même.",
+"rv": "LS"
+},
+{
+"id": "R207",
+"type": "MET",
+"text": "Lecture seule des sessions talixio-code, code, orchestrator, debian, Projet client A, projet-client-b, talixio-ai-assistant, backup-validation et audit (16/12).",
+"src": "M21, M22",
+"sec": "S14",
+"step": "—",
+"state": "fait",
+"note": "Rien n'a été écrit dans aucune session.",
+"rv": "LS"
+},
+{
+"id": "R208",
+"type": "EF",
+"text": "Des agents sans IA, les veilleurs : ils écoutent un webhook, un événement, une échéance ou une sonde, sans appeler de modèle.",
+"src": "M23",
+"sec": "S5",
+"step": "J3",
+"state": "à construire",
+"note": "",
+"rv": "M23"
+},
+{
+"id": "R209",
+"type": "EF",
+"text": "Quand un veilleur a reçu quelque chose : il réveille son parent, ou son parent vient relever sa boîte. Les deux modes sont possibles.",
+"src": "M23",
+"sec": "S6",
+"step": "J3",
+"state": "à construire",
+"note": "",
+"rv": "M23"
+},
+{
+"id": "R210",
+"type": "ENF",
+"text": "Un veilleur ne coûte aucun jeton tant que rien n'arrive ; le modèle n'est appelé que sur un événement filtré, et la dépense va à l'enveloppe de l'objectif.",
+"src": "Claude (M23)",
+"sec": "S7",
+"step": "J3",
+"state": "à construire",
+"note": "",
+"rv": "M23"
+},
+{
+"id": "R211",
+"type": "CT",
+"text": "Un événement entrant est une donnée non fiable : signature vérifiée, débit limité, doublons écartés ; il ne porte jamais une consigne et ne déclenche jamais un acte.",
+"src": "Claude (M23)",
+"sec": "S11",
+"step": "J3",
+"state": "à construire",
+"note": "Prolonge R172.",
+"rv": "M23"
+},
+{
+"id": "R212",
+"type": "CTX",
+"text": "Existant : Fleet a des tâches planifiées (créées par Fred seul, remises au maître comme une consigne, donc au modèle) et envoie des webhooks (paquet notify) mais n'en reçoit pas ; un agent ne peut pas planifier. L'assistant a ses routines, l'entrée des sessions (/api/agents/hook) et des vérifications d'objectif lancées sans modèle par l'écouteur de machine.",
+"src": "Code Fleet 0.31.1, assistant 1.108.0",
+"sec": "S5",
+"step": "—",
+"state": "existant",
+"note": "src/schedule.rs ; packs/notify ; Web.php /api/agents/check (1.57.0).",
+"rv": "M23"
+},
+{
+"id": "R213",
+"type": "QO",
+"text": "Qui crée un veilleur : toi seul, comme une tâche planifiée, ou un agent qui le propose et toi qui l'acceptes ?",
+"src": "M23",
+"sec": "S11",
+"step": "J3",
+"state": "ouvert",
+"note": "",
+"rv": "M23"
+},
+{
+"id": "R214",
+"type": "QO",
+"text": "Cas d'usage à élaborer : pipeline terminé, ticket Jira du PO client, mail d'un client, CVE publiée, certificat qui expire, sauvegarde en échec, mention LinkedIn, nouvelle offre de fournisseur, quota à 70 %.",
+"src": "M23",
+"sec": "S5",
+"step": "J3",
+"state": "ouvert",
+"note": "Liste à valider avec toi.",
+"rv": "M23"
+},
+{
+"id": "R215",
+"type": "QO",
+"text": "Où vit le récepteur de webhooks, qui doit être joignable d'internet : l'assistant (déjà public) ou le maître Fleet ?",
+"src": "M23",
+"sec": "S12",
+"step": "J3",
+"state": "ouvert",
+"note": "Lié à R174, R180.",
+"rv": "M23"
+},
+{
+"id": "R216",
+"type": "REC",
+"text": "Le veilleur est un nouveau genre de nœud de Fleet, sans modèle, défini par une règle (source, filtre, seuil) et rattaché à un parent ; le récepteur public reste dans l'assistant, qui transmet après contrôle.",
+"src": "Claude (M23)",
+"sec": "S5",
+"step": "J3",
+"state": "à trancher",
+"note": "",
+"rv": "M23"
+},
+{
+"id": "R217",
+"type": "EF",
+"text": "Audit en cascade : chaque maître interroge ses agents, a un ou plusieurs auditeurs, et fait remonter la synthèse à son parent, qui a ses propres auditeurs, jusqu'au sommet.",
+"src": "M24",
+"sec": "S9",
+"step": "J7",
+"state": "à construire",
+"note": "Conforme à la règle de Fleet : un enfant ne parle qu'à son parent.",
+"rv": "M24"
+},
+{
+"id": "R218",
+"type": "CT",
+"text": "Un agent de Fleet ne lit pas le journal : l'auditeur d'un maître ne voit que ce que les agents ont rendu. Il faut une vue d'audit en lecture seule du sous-arbre, ouverte par le maître, ou des indicateurs calculés sans modèle.",
+"src": "Code Fleet (D12)",
+"sec": "S9",
+"step": "J7",
+"state": "à construire",
+"note": "",
+"rv": "M24"
+},
+{
+"id": "R219",
+"type": "CT",
+"text": "À chaque étage, l'auditeur n'audite ni lui-même ni son maître, et utilise un autre modèle ; le maître racine est audité depuis l'assistant, sur une vérité extérieure (R089).",
+"src": "Claude (M24)",
+"sec": "S9",
+"step": "J7",
+"state": "à construire",
+"note": "",
+"rv": "M24"
+},
+{
+"id": "R220",
+"type": "ENF",
+"text": "Ce qui remonte d'un étage est une synthèse courte et chiffrée, pas les échanges : le coût de l'audit ne grossit pas avec la profondeur.",
+"src": "Claude (M24)",
+"sec": "S7",
+"step": "J7",
+"state": "à construire",
+"note": "Va sur l'enveloppe fond de tâche (R161).",
+"rv": "M24"
+},
+{
+"id": "R222",
+"type": "EF",
+"text": "Un canal d'audit dans Fleet : le maître peut auditer ses agents (lire leurs journaux ou équivalent), à évaluer comme évolution de Fleet.",
+"src": "M25",
+"sec": "S9",
+"step": "S",
+"state": "à construire",
+"note": "Fred : « à voir si c'est indispensable » ; candidat pour la première demande de dev. Réalise R218.",
+"rv": "M25"
+},
+{
+"id": "R223",
+"type": "QO",
+"text": "Le canal d'audit est-il la première amélioration de Fleet à lancer côté dev ?",
+"src": "M25",
+"sec": "S13",
+"step": "S",
+"state": "ouvert",
+"note": "Fred le propose sans trancher.",
+"rv": "M25"
+},
+{
+"id": "R224",
+"type": "CTX",
+"text": "Fred écrit « Talixio AI Agent Fleet » : indice pour le nom, pas encore une décision.",
+"src": "M25",
+"sec": "S12",
+"step": "—",
+"state": "à confirmer",
+"note": "Voir R115.",
+"rv": "M25"
+},
+{
+"id": "R221",
+"type": "REC",
+"text": "Reco révisée : la cascade de Fred devient le modèle d'audit de Fleet ; l'assistant ne garde que l'audit du sommet et ta revue mensuelle.",
+"src": "Claude (M24)",
+"sec": "S9",
+"step": "J7",
+"state": "à trancher",
+"note": "Remplace R162.",
+"rv": "M24"
+},
+{
+"id": "R233",
+"type": "EF",
+"text": "Fleet lance des agents qui contiennent Claude Code : chacun dans son conteneur, son clone du projet et sa branche, avec tes skills et Talixio Code, pour des scénarios en parallèle.",
+"src": "M26",
+"sec": "S5",
+"step": "S",
+"state": "à construire",
+"note": "Aujourd'hui Fleet lance claude sans outils, réglages ni commandes (src/model/cli.rs:359) : un modèle, pas un codeur.",
+"rv": "M26"
+},
+{
+"id": "R234",
+"type": "CT",
+"text": "Un agent Claude Code de Fleet reste sous les règles des sessions : mode auto avec les hooks, push sur sa branche seulement, fusion, étiquette et déploiement à toi ; plafond dur d'agents claude en parallèle sur le forfait.",
+"src": "Claude (M26)",
+"sec": "S11",
+"step": "S",
+"state": "à construire",
+"note": "",
+"rv": "M26"
+},
+{
+"id": "R235",
+"type": "QO",
+"text": "Deux agents sur deux branches du même projet : qui fusionne et qui tranche un conflit entre eux (le maître, l'auditeur, toi) ?",
+"src": "Claude (M26)",
+"sec": "S6",
+"step": "S",
+"state": "ouvert",
+"note": "Leçon Projet client A : deux agents ne partagent jamais un port ni un fichier de processus.",
+"rv": "M26"
+},
+{
+"id": "R236",
+"type": "DEC",
+"text": "Argent : autonome dans un budget, bloqué au-delà.",
+"src": "M27",
+"sec": "S11",
+"step": "J5",
+"state": "décidé",
+"note": "Résout C01 pour l'argent.",
+"rv": "M27"
+},
+{
+"id": "R237",
+"type": "DEC",
+"text": "Déclarations fiscales, juridiques et assimilées : bloquées, c'est toi qui déposes.",
+"src": "M27",
+"sec": "S11",
+"step": "J5",
+"state": "décidé",
+"note": "Résout C01 pour les déclarations officielles.",
+"rv": "M27"
+},
+{
+"id": "R238",
+"type": "DEC",
+"text": "Publications et déclarations sur LinkedIn ou un site : autonomes.",
+"src": "M27",
+"sec": "S11",
+"step": "J5",
+"state": "décidé",
+"note": "Change la classe B : publier n'exige plus ton toucher, dans le périmètre de l'objectif.",
+"rv": "M27"
+},
+{
+"id": "R239",
+"type": "QO",
+"text": "Le budget de l'argent : par mois, par objectif, par fournisseur ? Un nouveau bénéficiaire passe-t-il quand même par toi ?",
+"src": "Claude (M27)",
+"sec": "S11",
+"step": "J5",
+"state": "ouvert",
+"note": "Reco : un nouveau bénéficiaire et tout ce qui dépasse le budget passent par toi.",
+"rv": "M27"
+},
+{
+"id": "R240",
+"type": "HYP",
+"text": "La banque exige ta signature forte pour un virement : l'autonomie « dans le budget » vaut pour les paiements par carte virtuelle plafonnée, abonnements ou prélèvements, pas forcément pour les virements.",
+"src": "Claude (M27)",
+"sec": "S11",
+"step": "J5",
+"state": "à vérifier",
+"note": "Prolonge R154.",
+"rv": "M27"
+},
+{
+"id": "R241",
+"type": "DEC",
+"text": "Les deux se rejoignent : Fleet lance des sessions Claude Code ; le dev des projets passe par elles.",
+"src": "M28",
+"sec": "S5",
+"step": "S",
+"state": "décidé",
+"note": "Résout C02 et la décision 6. Réalise R233.",
+"rv": "M28"
+},
+{
+"id": "R242",
+"type": "EF",
+"text": "Dans ce projet, on outille Fleet de commandes pour créer les conteneurs, créer les sessions et tout lancer.",
+"src": "M28",
+"sec": "S5",
+"step": "S",
+"state": "à construire",
+"note": "Sous forme de paquet Fleet (les rôles et commandes durables viennent de paquets installés par toi).",
+"rv": "M28"
+},
+{
+"id": "R243",
+"type": "ENF",
+"text": "Tout est versionné : les commandes, les images de conteneur, la configuration des sessions lancées.",
+"src": "M28",
+"sec": "S12",
+"step": "S",
+"state": "à construire",
+"note": "Comme Talixio Code : une version par release, la flotte refuse un paquet qui n'est pas sa release.",
+"rv": "M28"
+},
+{
+"id": "R244",
+"type": "DEC",
+"text": "Le registre des quotas vit dans l'assistant, au niveau des fournisseurs.",
+"src": "M29",
+"sec": "S7",
+"step": "J0",
+"state": "décidé",
+"note": "Résout C03 et la décision 3 (R147). « Il y a des chances » : accord sur la reco.",
+"rv": "M29"
+},
+{
+"id": "R245",
+"type": "EF",
+"text": "Des quotas posés par-dessus : par fournisseur, par type d'appel, et des parts dédiées (ex. une part pour Talia et l'assistant, une pour Fleet, une par pilote).",
+"src": "M29",
+"sec": "S7",
+"step": "J3",
+"state": "à construire",
+"note": "Rejoint les enveloppes Dev / Business / Infra / réserve et l'enveloppe fond de tâche (R161).",
+"rv": "M29"
+},
+{
+"id": "R246",
+"type": "QO",
+"text": "Quels types d'appel pour les quotas : conversation, voix, agents Fleet, sessions Claude Code, fond de tâche ?",
+"src": "Claude (M29)",
+"sec": "S7",
+"step": "J3",
+"state": "ouvert",
+"note": "",
+"rv": "M29"
+},
+{
+"id": "R247",
+"type": "DEC",
+"text": "Une seule liste de jalons, et on avance.",
+"src": "M30",
+"sec": "S13",
+"step": "—",
+"state": "décidé",
+"note": "Résout C04 et la décision 7.",
+"rv": "M30"
+},
+{
+"id": "R248",
+"type": "EF",
+"text": "Un burndown, avec une estimation de chaque tâche.",
+"src": "M30",
+"sec": "S13",
+"step": "—",
+"state": "fait (estimation)",
+"note": "55 tâches, 235 points (taches.json) ; pas encore de vitesse mesurée.",
+"rv": "M30"
+},
+{
+"id": "R249",
+"type": "DEC",
+"text": "Un bouton stop, et Talia obéit aussi au mot « stop » : elle se tait et envoie l'arrêt à l'assistant.",
+"src": "M31",
+"sec": "S2",
+"step": "J1",
+"state": "décidé",
+"note": "Résout C05 pour l'arrêt ; l'interruption pendant qu'elle parle reste à J4.",
+"rv": "M31"
+},
+{
+"id": "R250",
+"type": "QO",
+"text": "Que coupe « stop » : la tâche en cours, la dernière lancée, ou tout ?",
+"src": "M31",
+"sec": "S2",
+"step": "J1",
+"state": "tranché",
+"note": "Tranché par M47 : « stop » coupe ce qui vient d'être validé (R284).",
+"rv": "M31 M47"
+},
+{
+"id": "R251",
+"type": "DEC",
+"text": "Écoute sur mot d'éveil par défaut : rien ne part avant le mot.",
+"src": "M32",
+"sec": "S2",
+"step": "J4",
+"state": "décidé",
+"note": "Résout C06 pour l'usage courant.",
+"rv": "M32"
+},
+{
+"id": "R252",
+"type": "EF",
+"text": "Un mode réunion : tout enregistrer, puis des agents reconnaissent les personnes, résument, proposent des actions et mettent à jour les agendas.",
+"src": "M32",
+"sec": "S2",
+"step": "J2",
+"state": "partiel",
+"note": "Existe déjà dans l'assistant : enregistrement de réunion sauvegardé toutes les 5 secondes et « Résumer la réunion », classé dans l'espace. Manquent : lancement à la voix, noms des personnes en transcription locale, actions et agendas.",
+"rv": "M32"
+},
+{
+"id": "R253",
+"type": "CT",
+"text": "Le mode réunion se lance et s'arrête explicitement, se voit à l'écran pendant tout l'enregistrement, et les participants doivent en être informés.",
+"src": "Claude (M32)",
+"sec": "S11",
+"step": "J2",
+"state": "à construire",
+"note": "Le consentement des personnes enregistrées est une obligation, pas un réglage.",
+"rv": "M32"
+},
+{
+"id": "R254",
+"type": "CTX",
+"text": "Les « trois crans visibles » ne parlaient pas à Fred : à reformuler simplement dans la page.",
+"src": "M33",
+"sec": "S11",
+"step": "—",
+"state": "fait",
+"note": "Fait dans la réponse du 16/12.",
+"rv": "M33 M52"
+},
+{
+"id": "R255",
+"type": "DEC",
+"text": "Un enfant ne parle jamais directement à un autre enfant : tout passe par son parent.",
+"src": "M34",
+"sec": "S6",
+"step": "S",
+"state": "décidé",
+"note": "Résout C08. C'est déjà la règle G2 de Fleet.",
+"rv": "M34"
+},
+{
+"id": "R256",
+"type": "EF",
+"text": "Un enfant peut demander à son parent les informations d'un autre enfant ; le parent décide, selon ses commandes et ses consignes, s'il les transmet.",
+"src": "M34",
+"sec": "S6",
+"step": "S",
+"state": "à construire",
+"note": "Routage validé par le parent ; chaque transmission va au journal.",
+"rv": "M34"
+},
+{
+"id": "R257",
+"type": "DEC",
+"text": "Auto-amélioration partout. Sur le maître : seulement des propositions, que tu valides. Sous le maître : les agents s'améliorent seuls tant qu'ils restent dans le cadre de leur mission.",
+"src": "M35",
+"sec": "S9",
+"step": "J7",
+"state": "décidé",
+"note": "Résout C09 ; remplace la règle « validation facultative après cinq » (C20) pour les enfants.",
+"rv": "M35"
+},
+{
+"id": "R258",
+"type": "CT",
+"text": "« Dans le cadre de la mission » se vérifie sans modèle : aucun outil, droit, budget ou destinataire en plus, aucune consigne de prudence affaiblie ; sinon c'est une proposition pour toi.",
+"src": "Claude (M35)",
+"sec": "S11",
+"step": "J7",
+"state": "à construire",
+"note": "Chaque changement est journalisé et réversible d'un mot (« annule le dernier changement »).",
+"rv": "M35"
+},
+{
+"id": "R259",
+"type": "DEC",
+"text": "Fred donne la main sur LinkedIn : les agents créent le contenu à partir de ce qu'il leur a donné et publient ; il vérifie après et fait modifier.",
+"src": "M36",
+"sec": "S10",
+"step": "J5",
+"state": "décidé",
+"note": "Résout C10 pour la publication.",
+"rv": "M36"
+},
+{
+"id": "R260",
+"type": "CT",
+"text": "Publication par l'API officielle de LinkedIn seulement (Posts API : ton profil avec w_member_social, ta page avec la gestion de communauté). Pas d'invitations ni de messages automatiques, pas d'aspiration de profils : interdit par LinkedIn, risque de fermeture du compte.",
+"src": "Claude (M36), doc LinkedIn",
+"sec": "S11",
+"step": "J5",
+"state": "à construire",
+"note": "learn.microsoft.com/linkedin/marketing/community-management/shares/posts-api",
+"rv": "M36"
+},
+{
+"id": "R261",
+"type": "DEC",
+"text": "Fleet peut interroger l'assistant, par son maître, avec un système d'autorisation : pour chaque agent et chaque genre de demande, autorisé ou pas.",
+"src": "M37",
+"sec": "S8",
+"step": "J3",
+"state": "décidé",
+"note": "Résout C11. Garde la porte étroite : niveau Interne au plus, masquage, journal.",
+"rv": "M37"
+},
+{
+"id": "R262",
+"type": "EF",
+"text": "Une table d'autorisations que tu tiens : quel agent (transmis par le maître) peut demander quoi (espaces, genres de données, recherche, écriture jamais) ; refus par défaut, chaque demande au journal.",
+"src": "Claude (M37)",
+"sec": "S8",
+"step": "J3",
+"state": "à construire",
+"note": "Comme la fédération de l'assistant : un secret par appelant, plafonds, révocation.",
+"rv": "M37"
+},
+{
+"id": "R263",
+"type": "DEC",
+"text": "Fournisseurs payants : un budget en euros. Forfait Max : des parts en pourcentage du forfait.",
+"src": "M38",
+"sec": "S7",
+"step": "J0",
+"state": "décidé",
+"note": "Résout C12.",
+"rv": "M38"
+},
+{
+"id": "R264",
+"type": "CTX",
+"text": "Le reste du forfait Max est lisible : Claude Code donne à sa ligne d'état le pourcentage consommé des fenêtres de 5 heures et de 7 jours et leur heure de remise à zéro (rate_limits.five_hour, rate_limits.seven_day), pour les abonnés Pro, Max et Ultra, après la première réponse d'une session ; le flux d'une session porte aussi des événements de limite.",
+"src": "Doc Claude Code (statusline), 16/12",
+"sec": "S7",
+"step": "J0",
+"state": "existant",
+"note": "Fragile (revue 2) : rien ne lit rate_limits dans l'assistant aujourd'hui, et la ligne d'état est probablement absente en claude -p ; à prouver par Z-1.",
+"rv": "M38 REV2"
+},
+{
+"id": "R265",
+"type": "EF",
+"text": "Chaque session Claude Code (la tienne, celles de Fleet) envoie ces pourcentages au registre de l'assistant par sa ligne d'état ; Fleet lit les événements de limite de ses appels. Le registre calcule les parts et alerte.",
+"src": "Claude (M38)",
+"sec": "S7",
+"step": "S",
+"state": "à construire",
+"note": "",
+"rv": "M38"
+},
+{
+"id": "R266",
+"type": "DEC",
+"text": "Principalement la voix, objectif « mode Star Trek » : j'explique, je dis.",
+"src": "M39",
+"sec": "S2",
+"step": "J1",
+"state": "décidé",
+"note": "Résout C13.",
+"rv": "M39"
+},
+{
+"id": "R267",
+"type": "EF",
+"text": "Répondre à une proposition par son option (« A », « B ») ou par une option avec commentaire (« A, mais… ») : l'agent comprend qu'il applique A avec ces changements et le redit avant d'agir.",
+"src": "M39",
+"sec": "S2",
+"step": "J1",
+"state": "à construire",
+"note": "",
+"rv": "M39"
+},
+{
+"id": "R268",
+"type": "EF",
+"text": "Sur l'écran, un bouton par option pour répondre d'un toucher quand c'est clair.",
+"src": "M39",
+"sec": "S3",
+"step": "J1",
+"state": "à construire",
+"note": "Les cartes de question des sessions ont déjà 2 à 4 options et une recommandée (R189).",
+"rv": "M39"
+},
+{
+"id": "R269",
+"type": "DEC",
+"text": "Proactivité importante, dans un budget de quota : le but est que le travail se fasse pour toi et te décharge.",
+"src": "M40",
+"sec": "S4",
+"step": "J3",
+"state": "décidé",
+"note": "Résout C14.",
+"rv": "M40"
+},
+{
+"id": "R270",
+"type": "EF",
+"text": "Dépense lissée sur la période : à tout moment, la part consommée suit à peu près la part de période écoulée (forfait sur sa semaine, budget en euros sur son mois : à mi-mois, la moitié). En avance, le travail proactif ralentit en premier ; ce que tu demandes passe avant.",
+"src": "M40",
+"sec": "S7",
+"step": "S",
+"state": "à construire",
+"note": "Exemple de Fred : 20 €/mois, la moitié le 15.",
+"rv": "M40"
+},
+{
+"id": "R271",
+"type": "DEC",
+"text": "Talia est un mode de l'assistant : une application cliente qui offre la voix et des interactions propres, sur l'API de l'assistant. Pas un nouveau cerveau.",
+"src": "M41",
+"sec": "S12",
+"step": "J1",
+"state": "décidé",
+"note": "Résout C16 et la décision 2.",
+"rv": "M41"
+},
+{
+"id": "R272",
+"type": "CT",
+"text": "Talia n'a pas de logique métier à elle : tout passe par l'API de l'assistant (mêmes droits, mêmes validations, même journal) ; elle peut vivre dans l'appli web puis dans une appli Android, sans rien dupliquer.",
+"src": "Claude (M41)",
+"sec": "S12",
+"step": "J1",
+"state": "à construire",
+"note": "",
+"rv": "M41"
+},
+{
+"id": "R273",
+"type": "DEC",
+"text": "Prudence : les données marquées Confidentiel ou Secret ne vont pas vers le forfait Max (grand public), même si ça limite des choses.",
+"src": "M42",
+"sec": "S11",
+"step": "J0",
+"state": "décidé",
+"note": "Résout C18. Garde la règle actuelle de l'assistant (src/Privacy.php:377-394).",
+"rv": "M42"
+},
+{
+"id": "R274",
+"type": "DEC",
+"text": "La veille et le développement commercial de Talixio peuvent tourner sur des modèles moins chers (DeepSeek, etc.) ; le code reste côté Claude Code.",
+"src": "M42",
+"sec": "S7",
+"step": "J3",
+"state": "décidé",
+"note": "",
+"rv": "M42"
+},
+{
+"id": "R275",
+"type": "CT",
+"text": "Un modèle hébergé hors d'Europe (DeepSeek chez son éditeur, en Chine) ne reçoit que des données publiques ou de niveau Interne ; pour plus, un hébergeur européen du même modèle.",
+"src": "Claude (M42)",
+"sec": "S11",
+"step": "J3",
+"state": "à construire",
+"note": "Le niveau de chaque espace décide, comme aujourd'hui.",
+"rv": "M42"
+},
+{
+"id": "R276",
+"type": "QO",
+"text": "Payer une clé pro ou un fournisseur européen pour l'administratif et les projets clients : plus tard, ou pas du tout pour l'instant ?",
+"src": "M42",
+"sec": "S7",
+"step": "J5",
+"state": "tranché",
+"note": "Plus tard (M49, R287).",
+"rv": "M42 M49"
+},
+{
+"id": "R277",
+"type": "CTX",
+"text": "Les agents de l'assistant (PHP) réagissent moins vite ; Fleet peut faire tourner des démons en temps réel. Le partage assistant / Fleet est un travail de design à faire.",
+"src": "M43",
+"sec": "S12",
+"step": "J3",
+"state": "ouvert",
+"note": "",
+"rv": "M43"
+},
+{
+"id": "R278",
+"type": "REC",
+"text": "Règle de partage proposée : l'assistant garde ce que tu vois et décides (conversation, voix, mémoire, validations, registre des quotas, tâches courtes et routines qui te répondent) ; Fleet prend ce qui dure, tourne en continu ou en parallèle (veilleurs, démons, missions de plusieurs jours, conteneurs, sessions Claude Code). La fabrique d'agents de l'assistant, déjà gelée, ne grandit plus.",
+"src": "Claude (M43), validé M51",
+"sec": "S12",
+"step": "J3",
+"state": "validé",
+"note": "Cohérent avec le gel de la fabrique d'agents (ROADMAP de l'assistant, 2026-12-02). Fred : « on suit tes recos » (M51).",
+"rv": "M43, M51"
+},
+{
+"id": "R279",
+"type": "DEC",
+"text": "Sur le téléphone, les deux : dire « Talia » réveille le téléphone et il écoute, et un bouton active aussi.",
+"src": "M44",
+"sec": "S2",
+"step": "J1–J6",
+"state": "décidé",
+"note": "Résout C21. Bouton dès J1 ; le mot d'éveil téléphone poche fermée demande l'appli native (J6), une page web ne peut pas écouter en arrière-plan.",
+"rv": "M44"
+},
+{
+"id": "R280",
+"type": "DEC",
+"text": "L'appli Android à mot d'éveil (J6) passe avant le mot d'éveil du PC (J4) : juste après J2, sans attendre J3 ; le PC vient juste après.",
+"src": "M55",
+"sec": "S13",
+"step": "J6",
+"state": "tranché",
+"note": "Question ouverte par Claude (M44), tranchée par Fred (M55).",
+"rv": "M44, M55"
+},
+{
+"id": "R297",
+"type": "EF",
+"text": "L'appli Android se télécharge depuis l'assistant (page de téléchargement de l'APK signé, mise à jour proposée dans l'appli).",
+"src": "M55",
+"sec": "S13",
+"step": "J6",
+"state": "à faire",
+"note": "Hors Play Store au départ : installation « sources inconnues » à autoriser une fois sur le téléphone.",
+"rv": "M55"
+},
+{
+"id": "R281",
+"type": "DEC",
+"text": "Règles de modèles par client, par partenaire et par projet : tu décides pour chacun s'il faut de l'européen, du non européen accepté, etc.",
+"src": "M45",
+"sec": "S11",
+"step": "J5",
+"state": "décidé",
+"note": "Résout C22. La revue 2 signale une contradiction avec R274 et la pratique actuelle d'Projet client A et Projet client B : le défaut « européen seulement pour le code client » est à confirmer par toi.",
+"rv": "M45 REV2"
+},
+{
+"id": "R282",
+"type": "DEC",
+"text": "À la voix, selon la criticité : pour certaines demandes un « oui » suffit et ça part ; pour les plus critiques, un clic sur l'écran.",
+"src": "M46",
+"sec": "S11",
+"step": "J1",
+"state": "décidé",
+"note": "Résout C17 ; c'est la frontière entre les classes A et B.",
+"rv": "M46"
+},
+{
+"id": "R283",
+"type": "EF",
+"text": "Tu règles toi-même, par genre d'action, ce qui part sur un « oui » et ce qui demande un clic ; Talia redit toujours l'action avant un « oui ».",
+"src": "Claude (M46)",
+"sec": "S11",
+"step": "J1",
+"state": "à construire",
+"note": "Point de départ : la liste A/B/C du PRD. La classe C reste hors de Talia.",
+"rv": "M46"
+},
+{
+"id": "R284",
+"type": "DEC",
+"text": "« Stop » coupe juste ce qui vient d'être validé.",
+"src": "M47",
+"sec": "S2",
+"step": "J1",
+"state": "décidé",
+"note": "Résout R250 et le reste de C05. « Stop tout » (pause générale) reste une proposition, non demandée.",
+"rv": "M47"
+},
+{
+"id": "R285",
+"type": "DEC",
+"text": "« Renommer Fit » voulait dire Fleet : le nom technique d'Agent Network est Fleet.",
+"src": "M48",
+"sec": "S12",
+"step": "J0",
+"state": "décidé",
+"note": "Résout la décision 1 et R115/R116.",
+"rv": "M48"
+},
+{
+"id": "R286",
+"type": "EF",
+"text": "Dans l'assistant, le nom affiché n'est pas « Fleet » mais un nom parlant en français, du genre « Mes agents » ou « Mon équipe d'agents » (à choisir).",
+"src": "M48",
+"sec": "S3",
+"step": "J3",
+"state": "à construire",
+"note": "Les textes « flotte » de l'assistant suivent ce nom ; la classe interne qui gère les instances garde son rôle et peut changer de nom plus tard.",
+"rv": "M48"
+},
+{
+"id": "R287",
+"type": "DEC",
+"text": "Plus tard, une clé pro (ou un modèle local) pour l'administratif et les clients ; pas maintenant, trop cher.",
+"src": "M49",
+"sec": "S7",
+"step": "J5",
+"state": "décidé",
+"note": "Résout la décision 4 et R276. En attendant, ces espaces n'utilisent que ce qui est permis à leur niveau.",
+"rv": "M49"
+},
+{
+"id": "R288",
+"type": "ENF",
+"text": "Le routage permet d'ajouter plus tard une clé pro ou un modèle local par simple réglage, sans changer le reste.",
+"src": "Claude (M49)",
+"sec": "S7",
+"step": "S",
+"state": "à construire",
+"note": "L'assistant sait déjà utiliser un modèle local (Ollama, whisper.cpp).",
+"rv": "M49"
+},
+{
+"id": "R289",
+"type": "CTX",
+"text": "Machine actuelle : une dizaine d'années, 16 Go de mémoire, disques HDD, Proxmox à jour, avec le programme de sauvegarde ; disque et processeur un peu justes.",
+"src": "M50",
+"sec": "S12",
+"step": "J0",
+"state": "existant",
+"note": "",
+"rv": "M50"
+},
+{
+"id": "R290",
+"type": "REC",
+"text": "Elle suffit pour l'assistant, le maître Fleet et les veilleurs (légers, les modèles tournent chez les fournisseurs). Elle ne suffit pas pour plusieurs sessions Claude Code en parallèle avec leurs tests : compter environ 2 cœurs et 4 à 8 Go par session, et surtout un SSD (les tests de Talixio Code sont passés de 2 h à quelques minutes en quittant un disque lent).",
+"src": "Claude (M50)",
+"sec": "S12",
+"step": "S",
+"state": "à trancher",
+"note": "Pas de modèle local : il faudrait une grosse carte graphique.",
+"rv": "M50"
+},
+{
+"id": "R291",
+"type": "QO",
+"text": "Pour les sessions en parallèle : un SSD ajouté à la machine actuelle, un mini-PC (8 cœurs, 32 à 64 Go, SSD NVMe), une VM chez un hébergeur européen, ou un autre de tes nœuds Proxmox ?",
+"src": "M50",
+"sec": "S12",
+"step": "S",
+"state": "répondu en partie",
+"note": "Fred a listé ses machines (M53) ; placement proposé R294.",
+"rv": "M50, M53"
+},
+{
+"id": "R292",
+"type": "DEC",
+"text": "L'assistant reste pour l'instant sur la machine actuelle ; Claude aura accès aux différentes machines de Fred.",
+"src": "M53",
+"sec": "S12",
+"step": "S",
+"state": "tranché",
+"note": "",
+"rv": "M53"
+},
+{
+"id": "R293",
+"type": "CTX",
+"text": "Machines disponibles : NAS Intel N150 16 Go sous Proxmox ; mini-PC i3-7100U 8 Go ; VM 16 Go chez hébergeur (hébergeur néerlandais, donc en Europe).",
+"src": "M53",
+"sec": "S12",
+"step": "S",
+"state": "noté",
+"note": "« Seeker » dans la dictée : sans objet, Fred dit de l'oublier (M56).",
+"rv": "M53, M56"
+},
+{
+"id": "R294",
+"type": "REC",
+"text": "Placement proposé : maître Fleet et veilleurs sur le NAS N150 (sobre, allumé en continu) ; sessions Claude Code sur la VM hébergeur (2 à 3 en parallèle avec 16 Go, SSD probable) ; l'i3 pour les environnements de test jetables. À confirmer par la mesure S-14.",
+"src": "Claude (M53)",
+"sec": "S12",
+"step": "S",
+"state": "proposé",
+"note": "",
+"rv": "M53"
+},
+{
+"id": "R295",
+"type": "EF",
+"text": "Accès de Claude/Fleet aux machines : un compte dédié par machine, droits limités, clés révocables, chaque accès au journal ; rien sur la machine de sauvegarde sans accord.",
+"src": "M53",
+"sec": "S12",
+"step": "S",
+"state": "à faire",
+"note": "Invariant : rien n'autorise seul une suppression ou une installation.",
+"rv": "M53"
+},
+{
+"id": "R296",
+"type": "QO",
+"text": "Nom affiché des agents dans l'assistant, plus marquant que « Mon équipe d'agents » : proposés L'Équipage (recommandé, avec « Le Pont » pour l'écran de suivi), La Brigade, La Ruche.",
+"src": "M54",
+"sec": "S5",
+"step": "J3",
+"state": "tranché",
+"note": "Fred a choisi « Mon équipe d'agents » sur la carte (D04). Fleet reste le nom technique.",
+"rv": "M48, M54, D04"
+},
+{
+"id": "R298",
+"type": "EF",
+"text": "Piloter tôt par Talia tous les projets de dev (talixio-backup, Projet client A, Projet client B, talixio-debian…) : état, questions, ce qui t'attend.",
+"src": "M57",
+"sec": "S10",
+"step": "A",
+"state": "à faire",
+"note": "Jalon Z (sessions au tableau) puis A (statut à la voix).",
+"rv": "M57"
+},
+{
+"id": "R299",
+"type": "EF",
+"text": "Tester tôt l'activation d'au moins un objectif réel, business ou code, par Talia.",
+"src": "M57",
+"sec": "S9",
+"step": "B",
+"state": "à faire",
+"note": "Jalon B, sans attendre Fleet. Objectif conseillé : « voir mon parc et ses CVE » (code, se vérifie d'un coup d'œil).",
+"rv": "M57"
+},
+{
+"id": "R300",
+"type": "CT",
+"text": "Budget de la passe : forfait Max à 22 % le mercredi soir, remise à zéro dimanche 14 h, Projet client B et Projet client A tournent en parallèle ; on commence s'il reste du budget.",
+"src": "M57",
+"sec": "S12",
+"step": "Z",
+"state": "noté",
+"note": "",
+"rv": "M57"
+},
+{
+"id": "R301",
+"type": "REC",
+"text": "Android en deux temps : J6a petite appli téléchargeable (écran Talia, bouton, casque) juste après A, puis J6b le mot d'éveil.",
+"src": "Revue 2 planning et produit",
+"sec": "S13",
+"step": "J6a",
+"state": "proposé",
+"note": "Répond à M55 plus vite.",
+"rv": "M55, revue 2"
+},
+{
+"id": "R302",
+"type": "EF",
+"text": "talixio-debian mené au bout, prioritaire : gestion d'infra par configuration (inventaire et état voulu), collecte d'état et monitoring, paquets, CVE, actions avec simulation puis accord, piloté depuis Talia. Voie debian à part (D1 lecture, D2 action).",
+"src": "M57",
+"sec": "S12",
+"step": "D1",
+"state": "à faire",
+"note": "Analyse d'écart : methode/debian-ecart.md. Dérive constatée : une console d'opérateur au procédé très lourd, sans CVE ni connecteur.",
+"rv": "M57"
+},
+{
+"id": "R303",
+"type": "EF",
+"text": "talixio-debian installe et configure talixio-backup sur les machines.",
+"src": "M58",
+"sec": "S12",
+"step": "D2",
+"state": "à faire",
+"note": "debian ne reçoit que des droits d'écriture seule vers la sauvegarde.",
+"rv": "M58"
+},
+{
+"id": "R304",
+"type": "EF",
+"text": "Gestion globale de ton parc et potentiellement de parcs de clients (dont client X) : une installation de debian par parc, accès, journal et alertes séparés.",
+"src": "M58",
+"sec": "S12",
+"step": "D2",
+"state": "à faire",
+"note": "Fleet ne sait pas séparer deux clients (un seul jeton qui donne tout, src/api.rs:258) : le cloisonnement se fait par installation.",
+"rv": "M58, revue 2 technique"
+},
+{
+"id": "R305",
+"type": "REC",
+"text": "Placement corrigé : maître Fleet dans une VM isolée sur le NAS, constructions de conteneurs sur l'i3 seulement, tunnel VM hébergeur → maison (l'enfant appelle le maître, src/link.rs:149), battement de cœur extérieur.",
+"src": "Revue 2 technique",
+"sec": "S12",
+"step": "Sa",
+"state": "proposé",
+"note": "Risque principal : le jeton du forfait Max et le jeton git sur une VM louée ; la vraie barrière est la branche protégée côté serveur git.",
+"rv": "revue 2"
+},
+{
+"id": "R306",
+"type": "ENF",
+"text": "Chaque livraison dans l'assistant compte sa finition : suites PHP et navigateur, FAQ en deux langues, traductions, ROADMAP, CHANGELOG, test de sécurité pour tout outil nouveau.",
+"src": "Revue 2 planning",
+"sec": "S12",
+"step": "tous",
+"state": "à faire",
+"note": "Une tâche de 2 points par jalon de l'assistant.",
+"rv": "revue 2"
+},
+{
+"id": "R307",
+"type": "QO",
+"text": "Quel niveau de confidentialité pour Projet client A, Projet client B et le parc client X ? En Confidentiel, l'assistant refuse le forfait Max : Talia ne pourrait en parler qu'avec un autre modèle, et debian doit tout calculer sans modèle.",
+"src": "Revue 2 produit et technique",
+"sec": "S7",
+"step": "B",
+"state": "ouvert",
+"note": "src/Privacy.php:377,391.",
+"rv": "M42, M58, revue 2"
+},
+{
+"id": "R308",
+"type": "REC",
+"text": "Refaire les scènes vocales d'un bloc avant le code : elles datent d'avant tes décisions (stop, « oui » selon criticité, « A, mais… », mode réunion, Android d'abord, quotas en € et %, « Mon équipe d'agents »), avec une maquette animée et sonore pour juger le « vivant ».",
+"src": "Revue 2 produit",
+"sec": "S3",
+"step": "Z",
+"state": "proposé",
+"note": "Aucun code, peu de forfait.",
+"rv": "M04, revue 2"
+},
+{
+"id": "R309",
+"type": "HP",
+"text": "Le coût d'un jour de session en % du forfait Max n'est pas mesuré : les dates restent une fourchette (×1,6 à ×2,5) jusqu'à la mesure Z-1, recalées après 20 points fermés.",
+"src": "Revue 2 planning",
+"sec": "S12",
+"step": "Z",
+"state": "à mesurer",
+"note": "L'auditeur relit environ 95 000 jetons toutes les 30 minutes (R231) : espacer ses réveils économise du forfait.",
+"rv": "revue 2"
+},
+{
+"id": "R310",
+"type": "CTX",
+"text": "Clés S3 commitées dans git dans talixio-infra : à retirer et renouveler, quel que soit le plan (geste de ta main).",
+"src": "Lecture de la session talixio-infra (14/12)",
+"sec": "S12",
+"step": "D1",
+"state": "à faire",
+"note": "",
+"rv": "revue 2"
+},
+{
+"id": "R225",
+"type": "CTX",
+"text": "L'auditeur pilote déjà une session de code : il écrit des instructions numérotées, relit chaque diff, accepte ou renvoie, publie un burndown, décide seul de L1 à L3 et ne demande à Fred que le L4+ et ses gestes.",
+"src": "sess. auditeur + page burndown (13/12)",
+"sec": "S9",
+"step": "—",
+"state": "existant",
+"note": "C'est le schéma maître + auditeur de M24, déjà vécu avec des sessions Claude Code.",
+"rv": "AUD"
+},
+{
+"id": "R226",
+"type": "CTX",
+"text": "Mesure de l'auditeur : en mode auto, 0 invite sur 971 appels (33 en 49 min avant) ; avec une identité git configurée, 0 commit sur 705 demande une approbation (522 sur 549 avant).",
+"src": "sess. auditeur + page burndown (13/12)",
+"sec": "S10",
+"step": "—",
+"state": "existant",
+"note": "À reprendre comme indicateurs de Fleet (vérité extérieure).",
+"rv": "AUD"
+},
+{
+"id": "R227",
+"type": "CTX",
+"text": "Talixio Code a déjà un écran « À vous » : toutes les questions en attente de tous les projets, répondues au même endroit.",
+"src": "sess. auditeur + page burndown (13/12)",
+"sec": "S3",
+"step": "J3",
+"state": "existant",
+"note": "R195 doit le lire ou le reprendre, pas le refaire.",
+"rv": "AUD"
+},
+{
+"id": "R228",
+"type": "CTX",
+"text": "La politique de décision de Talixio Code tient en tes 19 lignes ; panneaux L4/L5 et charte des valeurs supprimés le 3/12.",
+"src": "sess. auditeur + page burndown (13/12)",
+"sec": "S10",
+"step": "—",
+"state": "existant",
+"note": "Précise R187.",
+"rv": "AUD"
+},
+{
+"id": "R229",
+"type": "CTX",
+"text": "Le hook refuse trois actes qui sont à Fred : passer outre la CI, relancer un job (dont deploy:dev), lancer un autre claude.",
+"src": "sess. auditeur + page burndown (13/12)",
+"sec": "S11",
+"step": "—",
+"state": "existant",
+"note": "Cohérent avec la classe C de Talia.",
+"rv": "AUD"
+},
+{
+"id": "R230",
+"type": "QO",
+"text": "Pilote automatique de Talixio Code : le finir ou le retirer ? Décision ouverte chez l'auditeur.",
+"src": "sess. auditeur + page burndown (13/12)",
+"sec": "S10",
+"step": "J3",
+"state": "ouvert",
+"note": "Lié à R192.",
+"rv": "AUD"
+},
+{
+"id": "R231",
+"type": "CT",
+"text": "L'auditeur se réveille toutes les 30 minutes et relit environ 95 k jetons pour dire « Rien de nouveau » : c'est le cas type d'un veilleur sans IA qui ne le réveillerait que sur un événement.",
+"src": "sess. auditeur + page burndown (13/12)",
+"sec": "S7",
+"step": "J3",
+"state": "à construire",
+"note": "Justifie R208–R210.",
+"rv": "AUD"
+},
+{
+"id": "R232",
+"type": "QO",
+"text": "Ta liste « de ton côté » chez l'auditeur (environ 15 points, dont 7 de sécurité) : Talia la lit-elle telle quelle dans sa file « en attente de toi » ?",
+"src": "sess. auditeur + page burndown (13/12)",
+"sec": "S3",
+"step": "J3",
+"state": "ouvert",
+"note": "",
+"rv": "AUD"
+}
+];
+const TASKS = [
+ {
+  "jalon": "Z",
+  "id": "Z-1",
+  "tache": "Ligne d'état de tes sessions Claude Code qui envoie le pourcentage du forfait Max au registre ; calcul « % du forfait par point fermé » (tu poses toi-même le fichier de réglages)",
+  "points": 2,
+  "refs": "R264, R265, J0-5",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Z",
+  "id": "Z-2",
+  "tache": "Test : les sessions Remote Control remontent au tableau des agents de l'assistant",
+  "points": 2,
+  "refs": "R098, ex-J3-3",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Z",
+  "id": "Z-3",
+  "tache": "Brancher backup, Projet client A, Projet client B et debian au tableau des agents",
+  "points": 2,
+  "refs": "R298",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J0",
+  "id": "J0-1",
+  "tache": "Le « oui » vocal ne valide que la demande relue, dans une fenêtre courte ; test qui rejoue l'attaque (y compris une demande de routine)",
+  "points": 2,
+  "refs": "src/Agent.php:408-417",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J0",
+  "id": "J0-2",
+  "tache": "Page d'essai sur ton téléphone : parler, transcrire avec deux transcripteurs, mesurer le délai ; l'audio sort par le contrôle de sortie, refus testé en Confidentiel",
+  "points": 3,
+  "refs": "R120, R109",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J0",
+  "id": "J0-3",
+  "tache": "Choix de la voix parmi trois (téléphone, Piper)",
+  "points": 2,
+  "refs": "R186",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J0",
+  "id": "J0-4",
+  "tache": "Lexique de tes noms propres pour la transcription",
+  "points": 1,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J0",
+  "id": "J0-6",
+  "tache": "Portée du renommage de la pièce « fleet » de l'assistant",
+  "points": 1,
+  "refs": "décision 1",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J0",
+  "id": "J0-7",
+  "tache": "Spec docs/design/talia.md, ROADMAP et FAQ",
+  "points": 2,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "A",
+  "id": "J1-1",
+  "tache": "Écran Talia dans l'assistant, orbe à six états, sons",
+  "points": 5,
+  "refs": "R186",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "A",
+  "id": "J1-2",
+  "tache": "Boucle parole, transcription, réponse courte, voix",
+  "points": 5,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "A",
+  "id": "J1-4",
+  "tache": "File « en attente de toi » (approbations, écran « À vous » de Talixio Code)",
+  "points": 5,
+  "refs": "R195, R227",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "A",
+  "id": "J1-5",
+  "tache": "« Statut ? » à la voix, projet par projet, avec la fraîcheur de chaque état",
+  "points": 3,
+  "refs": "R196, R298",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "A",
+  "id": "J1-6",
+  "tache": "Bouton stop et mot « stop » : Talia se tait et coupe ce qui vient d'être validé ; mode trajet",
+  "points": 3,
+  "refs": "R184, R249, R250",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "A",
+  "id": "J1-7",
+  "tache": "Messages marqués « dit à la voix », traduction, FAQ, tests",
+  "points": 3,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "B",
+  "id": "B-1",
+  "tache": "Un Chantier existant devient un objectif réel, sans Fleet : lancé à la voix, suivi, compte rendu",
+  "points": 5,
+  "refs": "R160, R299",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "B",
+  "id": "J1-3",
+  "tache": "Cartes de décision et de compte rendu à la voix, classes A, B, C ; réponses « A » ou « A, mais… »",
+  "points": 5,
+  "refs": "R158, R267, R268",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "B",
+  "id": "J3-5",
+  "tache": "Questions des sessions lues en carte, ta réponse vaut réponse directe",
+  "points": 5,
+  "refs": "R190, R191",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "B",
+  "id": "B-2",
+  "tache": "Arrêt par objectif",
+  "points": 2,
+  "refs": "R105",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "B",
+  "id": "B-3",
+  "tache": "Une semaine d'essai réel et bilan chiffré (forfait, questions, résultat)",
+  "points": 2,
+  "refs": "R299",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J6a",
+  "id": "J6-0",
+  "tache": "Petite appli Android : enveloppe de l'écran Talia, bouton parler",
+  "points": 3,
+  "refs": "R280, R301",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J6a",
+  "id": "J6-2",
+  "tache": "Notification permanente, bouton du casque",
+  "points": 3,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J6a",
+  "id": "J6-3",
+  "tache": "Téléchargement de l'APK signé depuis l'assistant, mise à jour proposée",
+  "points": 2,
+  "refs": "R297",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D1",
+  "id": "D-1",
+  "tache": "debian : geler prd-007 et la preuve #265 en l'état, retirer et renouveler les secrets commités dans un dépôt d'infrastructure",
+  "points": 2,
+  "refs": "R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D1",
+  "id": "D-2",
+  "tache": "debian : inventaire unique de toutes les machines, en JSON",
+  "points": 3,
+  "refs": "R016, R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D1",
+  "id": "D-3",
+  "tache": "debian : collecteur d'état (paquets, mises à jour, services, disque, dernière sauvegarde)",
+  "points": 5,
+  "refs": "R013, R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D1",
+  "id": "D-4",
+  "tache": "debian : CVE par machine (suivi de sécurité Debian), sans modèle",
+  "points": 5,
+  "refs": "R014, R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D1",
+  "id": "D-5",
+  "tache": "debian : connecteur « infra » en lecture pour l'assistant et Fleet",
+  "points": 3,
+  "refs": "R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D2",
+  "id": "D-6",
+  "tache": "debian : alertes par webhook vers l'assistant",
+  "points": 3,
+  "refs": "R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D2",
+  "id": "D-7",
+  "tache": "debian : actions avec simulation obligatoire, puis exécution sur accord, journalisées",
+  "points": 8,
+  "refs": "R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D2",
+  "id": "D-8",
+  "tache": "debian : connecteur « infra » en action, classé action et soumis à accord",
+  "points": 2,
+  "refs": "R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D2",
+  "id": "D-9",
+  "tache": "debian : dépôt apt signé pour les paquets talixio-*",
+  "points": 3,
+  "refs": "R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D2",
+  "id": "D-10",
+  "tache": "debian installe et configure talixio-backup sur chaque machine (droits d'écriture seule vers la sauvegarde)",
+  "points": 5,
+  "refs": "R015, R303",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D2",
+  "id": "D-11",
+  "tache": "Parcs séparés : une installation de debian par parc (le tien, chaque client), accès, journal et alertes séparés",
+  "points": 5,
+  "refs": "R304",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "D2",
+  "id": "D-12",
+  "tache": "Talia : « état du parc », « quelles CVE critiques ? », « mets à jour le groupe web », accord à la voix tracé",
+  "points": 3,
+  "refs": "R204, R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sa",
+  "id": "S-1",
+  "tache": "Jetons à portée réduite dans l'API Fleet",
+  "points": 5,
+  "refs": "R163",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sa",
+  "id": "S-2",
+  "tache": "Objet mission dans l'API Fleet : identifiant, état, résultat, dépense",
+  "points": 8,
+  "refs": "R164",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sa",
+  "id": "S-3",
+  "tache": "Accord humain dans Fleet, remonté à l'assistant",
+  "points": 5,
+  "refs": "D9",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sa",
+  "id": "S-4",
+  "tache": "Plafond dur d'appels claude en parallèle",
+  "points": 2,
+  "refs": "R170",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sa",
+  "id": "S-6",
+  "tache": "L'assistant lit la dépense de Fleet",
+  "points": 3,
+  "refs": "R147",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sa",
+  "id": "S-11",
+  "tache": "Connecteur assistant ↔ maître Fleet (contrôle de sortie, certificat épinglé), tunnel VM → maison",
+  "points": 5,
+  "refs": "R172, R305",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J2",
+  "id": "J2-1",
+  "tache": "Cartes chiffre, courbe et tableau",
+  "points": 5,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J2",
+  "id": "J2-2",
+  "tache": "Brancher l'état du parc (voie debian) dans les cartes",
+  "points": 2,
+  "refs": "R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J2",
+  "id": "J2-3",
+  "tache": "Source Dolibarr en lecture",
+  "points": 3,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J2",
+  "id": "J2-5",
+  "tache": "Mode réunion lancé à la voix : enregistrement visible, résumé, actions proposées, agendas",
+  "points": 5,
+  "refs": "R252, R253",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J2",
+  "id": "J2-4",
+  "tache": "Rapport et appli demandés à la voix",
+  "points": 3,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J2",
+  "id": "J2-9",
+  "tache": "Finition de livraison (tests, FAQ deux langues, traduction, CHANGELOG)",
+  "points": 2,
+  "refs": "R306",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-1",
+  "tache": "Chantiers devient Objectifs pour de bon ; un objectif peut vivre sans dépôt",
+  "points": 3,
+  "refs": "R160",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-2",
+  "tache": "Fleet (« Mon équipe d'agents ») dans l'onglet Agents",
+  "points": 3,
+  "refs": "R160, R296",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-4",
+  "tache": "Porte de lecture de l'assistant pour Fleet, table d'autorisations par agent et par demande, testée contre un espace Confidentiel",
+  "points": 8,
+  "refs": "R261, R262",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "S-5",
+  "tache": "Registre des quotas dans l'assistant : fournisseurs, types d'appel, parts dédiées, alertes",
+  "points": 5,
+  "refs": "R244–R246",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "S-13",
+  "tache": "Lissage de la dépense sur la semaine et le mois ; le fond de tâche ralentit en premier",
+  "points": 3,
+  "refs": "R270",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-6",
+  "tache": "Gestes réservés préparés et rappelés au bon moment",
+  "points": 3,
+  "refs": "R194",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-7",
+  "tache": "Mandat de nuit et paquet de questions au réveil",
+  "points": 3,
+  "refs": "R202",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-8",
+  "tache": "Veilleurs sans IA et récepteur de webhooks",
+  "points": 8,
+  "refs": "R208–R216",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-9",
+  "tache": "Analyse proactive de la mémoire",
+  "points": 3,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-10",
+  "tache": "Indicateurs collectés",
+  "points": 3,
+  "refs": "R089",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J3",
+  "id": "J3-11",
+  "tache": "Finition de livraison",
+  "points": 2,
+  "refs": "R306",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sc",
+  "id": "S-8",
+  "tache": "Fleet lance des sessions Claude Code : conteneur, branche, session, versionné (ou via l'écouteur de l'assistant, chemin plus court)",
+  "points": 8,
+  "refs": "R241–R243",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sc",
+  "id": "S-9",
+  "tache": "Garde-fous des sessions lancées : hooks, push sur leur branche seulement, branche protégée côté serveur git",
+  "points": 3,
+  "refs": "R234",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sc",
+  "id": "S-14",
+  "tache": "Mesurer la charge réelle d'une session Claude Code sur le NAS, l'i3 et la VM, puis fixer le placement",
+  "points": 1,
+  "refs": "R290, R291, R294",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sc",
+  "id": "S-15",
+  "tache": "Comptes dédiés et clés révocables sur la VM et l'i3 seulement (debian reste seul à toucher les machines gérées)",
+  "points": 2,
+  "refs": "R295",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "Sc",
+  "id": "S-10",
+  "tache": "Premier essai : une session Claude Code lancée par Fleet sur un projet de test",
+  "points": 3,
+  "refs": "R233",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J6b",
+  "id": "J6-4",
+  "tache": "Choix du moteur de mot d'éveil Android",
+  "points": 2,
+  "refs": "R301",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J6b",
+  "id": "J6-1",
+  "tache": "Mot d'éveil « Talia » dans l'appli Android",
+  "points": 8,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J4",
+  "id": "J4-1",
+  "tache": "Oreilles en Python pour le PC (mot d'éveil)",
+  "points": 5,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J4",
+  "id": "J4-2",
+  "tache": "Station du bureau, réglage et mesure 9 fois sur 10",
+  "points": 3,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J4",
+  "id": "J4-3",
+  "tache": "Dépôt talixio-talia",
+  "points": 1,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J4",
+  "id": "J4-4",
+  "tache": "Écoute au bureau : aucun son ne sort avant le mot d'éveil, voyant ; validation sensible confirmée sur le téléphone",
+  "points": 3,
+  "refs": "R108, R110",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-1",
+  "tache": "Brancher alertes et actions du parc (voie debian) au pilote infra",
+  "points": 2,
+  "refs": "R302",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-2",
+  "tache": "Dolibarr : factures en brouillon et relances",
+  "points": 5,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-3",
+  "tache": "Dev sur plusieurs projets clients par Fleet et sessions",
+  "points": 8,
+  "refs": "R241",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-4a",
+  "tache": "LinkedIn : publication autonome par l'API officielle, plafonds, publication différée",
+  "points": 5,
+  "refs": "R238, R260",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-4b",
+  "tache": "Site : publication autonome",
+  "points": 5,
+  "refs": "R005",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-4c",
+  "tache": "Statistiques site et LinkedIn",
+  "points": 3,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-4d",
+  "tache": "Campagnes de mails et autres réseaux",
+  "points": 3,
+  "refs": "R004, R006",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-5",
+  "tache": "Argent dans un budget (plafond de la carte)",
+  "points": 5,
+  "refs": "R236, R240",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J5",
+  "id": "J5-9",
+  "tache": "Finition de livraison",
+  "points": 2,
+  "refs": "R306",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J7",
+  "id": "J7-1",
+  "tache": "Audit en cascade par la hiérarchie des maîtres",
+  "points": 8,
+  "refs": "R217–R221",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J7",
+  "id": "S-7",
+  "tache": "Canal d'audit du maître",
+  "points": 5,
+  "refs": "R222",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J7",
+  "id": "S-12",
+  "tache": "Demande d'un enfant à son parent pour les informations d'un autre enfant, autorisée par les règles du parent, journalisée",
+  "points": 5,
+  "refs": "R255, R256",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J7",
+  "id": "J7-2",
+  "tache": "Carnet d'amélioration et essais A/B des consignes",
+  "points": 5,
+  "refs": "",
+  "etat": "à faire"
+ },
+ {
+  "jalon": "J7",
+  "id": "J7-3",
+  "tache": "Revue mensuelle de cinq missions tirées au hasard",
+  "points": 2,
+  "refs": "",
+  "etat": "à faire"
+ }
+];
+const DATES = {"start": "17/12/2026", "rows": [["Z", 1.5, "21/12/2026", "22/12/2026", "23/12/2026"], ["J0", 3.3, "28/12/2026", "31/12/2026", "07/01/2027"], ["A", 10.5, "13/01/2027", "26/01/2027", "15/02/2027"], ["B", 8.5, "26/01/2027", "15/02/2027", "17/03/2027"], ["D1", 7.5, "30/12/2026", "06/01/2027", "15/01/2027"], ["J6a", 2.5, "29/01/2027", "19/02/2027", "26/03/2027"], ["D2", 13.5, "20/01/2027", "05/02/2027", "04/03/2027"], ["Sa", 14.0, "08/01/2027", "21/01/2027", "08/02/2027"], ["J2", 8.0, "10/02/2027", "10/03/2027", "26/04/2027"], ["J3", 20.0, "10/03/2027", "26/04/2027", "07/07/2027"], ["Sc", 7.9, "20/01/2027", "09/02/2027", "08/03/2027"], ["J6b", 5.5, "18/03/2027", "07/05/2027", "28/07/2027"], ["J4", 4.9, "25/03/2027", "20/05/2027", "16/08/2027"], ["J5", 18.0, "21/04/2027", "01/07/2027", "18/10/2027"], ["J7", 13.0, "29/03/2027", "27/05/2027", "24/08/2027"]], "end_o": "21/04/2027", "end_p": "01/07/2027", "end_q": "18/10/2027", "total": 138.6};
+const TYPES = {EF:"Exigence fonctionnelle",ENF:"Exigence non fonctionnelle",CT:"Contrainte",DEC:"Décision prise",REC:"Recommandation de Claude",QO:"Question ouverte",HYP:"Hypothèse",HP:"Hors périmètre",CTX:"Contexte",MET:"Méthode"};
+const SECS = {S1:"Vision",S2:"Voix",S3:"Écrans",S4:"Objectifs",S5:"Fleet, capacités",S6:"Coordination",S7:"Modèles et quotas",S8:"Mémoire",S9:"Auto-amélioration",S10:"Pilotes",S11:"Garde-fous",S12:"Intégration",S13:"Jalons",S14:"Méthode","—":"Hors section"};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+
+const DECS = [
+ ["1. Que veut dire « renommer Fit » ? ✓ Tranché (M48)","Ta réponse : c'était Fleet. Le nom technique est Fleet ; dans l'assistant, un nom parlant, comme « Mes agents » ou « Mon équipe d'agents ».","Nom affiché choisi : « Mon équipe d'agents » (D04). Les textes « flotte » le suivent ; la classe interne des instances peut être renommée plus tard.","R115, R116, R285, R286, R296"],
+ ["2. Talia est-elle l'assistant, ou sa voix ? ✓ Tranché (M41)","Ta réponse : un mode de l'assistant, une application cliente qui offre la voix et des interactions propres, sur l'API de l'assistant.","Talia n'a pas de logique à elle : mêmes droits, validations et journal que l'assistant ; d'abord dans l'appli web, plus tard en appli Android.","R113, R176, R271, R272"],
+ ["3. Qui tient les comptes des quotas ? ✓ Tranché (M29)","Ta réponse : plutôt l'assistant, au niveau des fournisseurs, avec des quotas posés par-dessus : par fournisseur, par type d'appel, et des parts dédiées, par exemple une pour Talia et l'assistant.","Fleet choisit les modèles de ses agents et puise dans sa part ; l'assistant tient le registre, les parts et les alertes. Reste à lister les types d'appel.","C03, R147, R244–R246"],
+ ["4. Accepter de payer pour les données sensibles ? ✓ Tranché (M42, M49)","Tes réponses : prudence, rien de confidentiel vers le forfait Max ; veille et commercial sur des modèles moins chers ; un jour, une clé pro ou un modèle local pour l'administratif et les clients, pas maintenant.","Le routage est prévu pour ajouter cette clé ou ce modèle local par un simple réglage.","C18, R273–R276, R287, R288"],
+ ["5. Jusqu'où va « complètement autonome » ? ✓ Tranché (M27)","Ta réponse : l'argent est autonome dans un budget, bloqué au-delà ; les déclarations fiscales et juridiques sont bloquées ; LinkedIn et les sites sont autonomes.","Reste à fixer le budget (par mois, par objectif ?) et le sort d'un nouveau bénéficiaire. La banque peut exiger ta signature forte pour un virement : l'autonomie passera d'abord par des paiements plafonnés.","C01, R236–R240"],
+ ["6. Fleet a-t-il le droit d'écrire du code ? ✓ Tranché (M28)","Ta réponse : on lie les deux. Fleet lance des sessions Claude Code, et on l'outille dans ce projet de commandes qui créent les conteneurs, les sessions et lancent le tout, en versionnant.","Par étapes : d'abord une session sur un projet de test, mêmes hooks, push sur sa branche seulement, fusion et déploiement à toi, plafond dur de sessions en parallèle.","C02, R233–R235, R241–R243"],
+ ["7. Valides-tu la feuille de route unique ? ✓ Tranché (M30)","Ta réponse : une seule liste de jalons, et on avance, avec un burndown et une estimation par tâche.","Fait : 83 tâches estimées en points, burndown dans la section Jalons. Dates estimées juste dessous, recalées sur la vitesse réelle après J0.","C04, R247, R248"],
+ ["8. Quelle machine héberge l'assistant et Fleet ? ✓ Tranché en partie (M50, M53)","Ta machine : une dizaine d'années, 16 Go, disques HDD, Proxmox, la sauvegarde dessus ; disque et processeur un peu justes.","Elle suffit pour l'assistant, le maître Fleet et les veilleurs. Pour plusieurs sessions Claude Code en parallèle, il faut un SSD et plus de mémoire : environ 2 cœurs et 4 à 8 Go par session. Tu as aussi un NAS N150 16 Go, un i3 8 Go et une VM hébergeur 16 Go (M53). Proposé : l'assistant reste où il est ; le maître Fleet et les veilleurs sur le NAS ; les sessions Claude Code sur la VM ; l'i3 pour les tests jetables. La mesure S-14 confirme.","R180, R289–R295"]
+];
+$("decs").innerHTML = DECS.map(d => `<div class="dec"><b>${esc(d[0])}</b>${esc(d[1])}<div class="rec">${esc(d[2])}</div><small>${esc(d[3])}</small></div>`).join("");
+
+const SCREENS = [
+ ["Talia (nouveau)","—","Plein écran : orbe à six états, pouls, sous-titre, une carte, trois boutons. Entrée par le bouton central du téléphone, l'appui long sur l'icône, « Parler » dans une notification","Nouveau"],
+ ["Chat","Messages, cartes d'approbation, dictée","Badge « dit à la voix », cartes conservées, « approuvée à la voix puis touchée ». L'enregistrement de réunion passe dans le menu + : un seul micro","Moyen"],
+ ["Pilotage › Chantiers","Directives du directeur","Devient Objectifs : tout objectif long terme, cran d'autonomie, journal des décisions, arrêt","Grand (nouvel objet)"],
+ ["Pilotage › Agents","Sessions Claude Code","Deux groupes : sessions de code et agents Fleet ; filtre par projet client ; arrêt par objectif et général","Moyen"],
+ ["Pilotage › Rôles","Catalogue, évaluer, améliorer","Reçoit les propositions des auditeurs et le carnet d'amélioration","Petit"],
+ ["Pilotage › Base de connaissance","Coup d'œil bibliothèque","Ce que Fleet a le droit de lire","Petit"],
+ ["Activité et coûts","Dépenses, usages","Section Quotas : par fournisseur et enveloppe, fond de tâche, prévision, offres repérées ; actions « dites à la voix »","Moyen"],
+ ["Notifications","Cinq types","Un seul type nouveau, « Objectifs » ; quotas dans Système","Moyen (types, canaux, FAQ)"],
+ ["Réglages › Canaux","Canaux et table des notifications","Voix comme canal ; « Talia me dérange pour… » ; heures calmes","Petit"],
+ ["Réglages › Talia","—","Voix (trois au choix), transcripteur selon le niveau, mot d'éveil, appareils","Moyen"],
+ ["Ce que Talia peut faire seule","Réglages › Sécurité, panneau Autonomie, cases d'un objectif","Une page : trois crans par objectif et la liste « toujours à toi »","Moyen"],
+ ["Automatisations","Routines et missions","Routine « revue des oublis » ; missions Fleet d'un objectif","Petit"],
+ ["Tâches, Fichiers, Apps","Kanban, Bibliothèque, applis","Sous-missions d'un objectif, rapports rangés par objectif, sources infra, Fleet et quotas","Petit à moyen"],
+ ["Réglages › Comptes connectés","Comptes et connecteurs","Fleet (adresse, jeton réduit), Dolibarr, banque, CMS","Petit"],
+ ["Connexion et appareils","Appareils de connexion","Appairer le téléphone qui parle (geste de classe C)","Petit"],
+ ["Confidentialité","Niveaux par espace","Ce que la voix envoie, conservation des enregistrements","Petit"],
+ ["FAQ","Pages en deux langues","Nouvelle page Talia ; mises à jour Pilotage, interface, canaux, audio","Moyen"]
+];
+$("screens").innerHTML = SCREENS.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+
+const CAPS = [
+ ["Accéder à une VM","Cible ssh, testée avec un faux ssh ; le plafond y est tenu par l'agent","Essai réel ; lot de cibles déclarées par toi","Compte distant dédié, seule vraie barrière ; qui prend le maître prend toutes les cibles"],
+ ["Créer une VM de test","Rien","Paquet « vm » (Proxmox ou libvirt : créer depuis un gabarit, détruire, durée de vie) qui remplit des cibles déclarées d'avance","Quota de VM, réseau isolé, classe B ; sinon le maître devrait s'ajouter une cible, ce qui change un principe"],
+ ["Docker","Paquets docker et task essayés pour de vrai ; un conteneur à la fois, 10 min, sans réseau à l'exécution, pas de service durable ni Compose","Plusieurs conteneurs ensemble, service le temps d'une mission","Machine Docker à part : la construction tourne en root avec le réseau, sur du code choisi par un modèle"],
+ ["API, client, CLI de test","Écrire des fichiers ; tout exécuter dans un même conteneur jetable","Serveur et client séparés ; résultats de tests remontés proprement","Aucun interpréteur permis hors conteneur"],
+ ["Web","Lire une page (paquet catalogue)","Navigateur avec session, formulaires","Liste de sites, classe B"],
+ ["LinkedIn","Rien","Paquet sur le modèle de notify : page fixée par toi, jeton en secret, renouvellement prévu","Brouillon puis toucher ; bloqué tant que l'accord humain n'existe pas ; profil perso ou page : ta réponse"],
+ ["Mail sortant","Paquet notify, destinataires fixes","Passer par l'assistant : brouillons, validation","Jamais seul au début"],
+ ["Accord humain","Absent dans Fleet ; le tableau de l'assistant sait déjà demander et attendre","Dans le programme Fleet : une commande sensible attend la réponse","Un paquet « demander » ne suffit pas, l'agent choisirait de demander"],
+ ["Mission longue","Pas de résumé de conversation ; agents ordinaires perdus au redémarrage","Résumé, points de reprise, objet mission dans l'API","—"],
+ ["Isolation","Faite par le programme, pas par le système","Comptes dédiés, Landlock ou seccomp","Commandes écrites au plus serré en attendant"]
+];
+$("caps").innerHTML = CAPS.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+
+const STEPS = [
+ ["Z","Semaine zéro, petite et réversible","Mesure du forfait (tu poses toi-même le fichier de réglages), test des sessions qui remontent au tableau des agents, branchement de backup, Projet client A, Projet client B et debian. Pas d'écran, pas de voix.","tu vois tes quatre projets dans l'assistant et ce qu'une journée de session coûte en % du forfait."],
+ ["J0","Essai de voix","Le « oui » vocal ne valide plus que la demande relue, avec son test. Page d'essai sur ton téléphone, deux transcripteurs, verrou Europe testé. Tu choisis la voix. Lexique de tes noms propres.","tu as parlé à la page d'essai et les chiffres sont dans le PRD."],
+ ["A","Statut de mes projets à la voix","Écran Talia, boucle voix, file « en attente de toi », « statut ? » projet par projet, bouton et mot « stop ».","« où en est Projet client A ? » donne le vrai état et sa fraîcheur ; deux questions enchaînées sans toucher."],
+ ["B","Premier objectif réel, sans Fleet","Un Chantier existant devient objectif lancé à la voix ; cartes de décision, réponses « A, mais… » ; questions des sessions en carte ; arrêt par objectif ; une semaine d'essai avec bilan.","objectif conseillé : « voir mon parc et ses CVE » ; il revient seul avec un résultat que tu vérifies d'un coup d'œil."],
+ ["D1","talixio-debian en lecture (voie debian)","Geler la console et la preuve #265, renouveler les secrets commités, inventaire unique, collecteur d'état, CVE sans modèle, connecteur « infra » en lecture.","l'assistant liste toutes tes machines, leurs mises à jour en attente et leurs CVE critiques."],
+ ["J6a","Petite appli Android","Écran Talia dans une appli téléchargeable depuis l'assistant, bouton parler, bouton du casque, mise à jour proposée.","l'appli est sur ton téléphone, installée depuis l'assistant."],
+ ["D2","talixio-debian en action","Alertes, actions avec simulation puis accord, dépôt apt signé, installation et configuration de talixio-backup, un parc par client, Talia sur le parc.","« mets à jour le groupe web » : simulation, ton accord à la voix, exécution, compte rendu ; backup installé par debian sur une machine neuve."],
+ ["Sa","Socle Fleet minimal (voie Fleet)","Jetons à portée réduite, objet mission, accord humain dans Fleet, plafond d'appels claude, dépense lue par l'assistant, connecteur et tunnel.","une mission de test lancée depuis l'assistant, suivie, arrêtée, sa dépense visible."],
+ ["J2","Résumé, rapport ou appli","Cartes chiffre, courbe, tableau ; état du parc et Dolibarr en lecture ; mode réunion.","« détaille l'utilisation des VM » produit un rapport, « fais-en une appli » donne un tableau qui se tient à jour."],
+ ["J3","Objectifs confiés à Mon équipe d'agents","Objectifs pour de bon, Fleet dans Agents, porte de lecture avec autorisations, registre des quotas et lissage, gestes réservés, mandat de nuit, veilleurs, mémoire, indicateurs.","un sujet lancé à la voix revient seul avec des propositions, dans son budget."],
+ ["Sc","Sessions de code lancées par Fleet","Conteneur, branche, session versionnée, garde-fous, mesure de charge et placement, comptes sur la VM et l'i3.","une session Claude Code lancée par Fleet sur un projet de test pousse sur sa branche, rien d'autre."],
+ ["J6b","Mot d'éveil sur Android","Choix du moteur, « Talia » qui réveille l'appli.","tu dis « Talia » sans sortir le téléphone de ta poche."],
+ ["J4","Mot d'éveil sur le PC et au bureau","Petites oreilles en Python, écoute au bureau sans son sortant avant le mot d'éveil.","9 fois sur 10 à deux mètres, moins d'un faux réveil par jour."],
+ ["J5","Les pilotes, un par un","Infra branchée sur debian, Dolibarr, dev multi-projets, LinkedIn, site, statistiques, mails, argent dans un budget.","panne simulée → alerte ; facture en retard → relance proposée ; un post LinkedIn publié seul dans son plafond."],
+ ["J7","Auto-amélioration active","Audit en cascade, canal d'audit, demandes entre enfants par le parent, carnet d'amélioration.","une proposition acceptée améliore un indicateur à vérité extérieure."]
+];
+{
+ const ORDER=["Z","J0","A","B","D1","J6a","D2","Sa","J2","J3","Sc","J6b","J4","J5","J7"], tot=TASKS.reduce((a,t)=>a+t.points,0);
+ $("bdtot").textContent=tot;
+ $("tasks").innerHTML=TASKS.map(t=>`<tr><td>${esc(t.jalon)}</td><td>${esc(t.id)}</td><td>${esc(t.tache)}</td><td>${t.points}</td><td>${esc(t.refs)}</td></tr>`).join("");
+ const W=720,H=260,L=40,R=16,T=18,B=34,n=ORDER.length,x=i=>L+(W-L-R)*i/n,y=v=>T+(H-T-B)*(1-v/tot);
+ let g="",rem=tot,pts=[[0,tot]];
+ for(const v of [0,Math.round(tot/2),tot]) g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#333"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" fill="#aaa" font-size="12">${v}</text>`;
+ ORDER.forEach((j,i)=>{rem-=TASKS.filter(t=>t.jalon===j).reduce((a,t)=>a+t.points,0);pts.push([i+1,rem]);g+=`<text x="${(x(i)+x(i+1))/2}" y="${H-12}" text-anchor="middle" fill="#ddd" font-size="12">${j}</text>`;});
+ let d=`M${x(0)},${y(tot)}`;pts.slice(1).forEach(([i,v])=>d+=` H${x(i)} V${y(v)}`);
+ g+=`<path d="${d}" fill="none" stroke="#b8f5d0" stroke-width="3"/>`;
+ pts.slice(1,-1).forEach(([i,v])=>g+=`<text x="${x(i)+4}" y="${y(v)-6}" fill="#b8f5d0" font-size="11">${v}</text>`);
+ $("bd").innerHTML=g;
+}
+$("dates").innerHTML=DATES.rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${String(r[1]).replace(".",",")}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td></tr>`).join("");
+$("dtxt").textContent=`Hypothèses : départ le jeudi ${DATES.start} si tu donnes ton feu vert à la semaine zéro ; un point vaut une part de journée de session (1 : 0,4 jour ; 2 : 0,5 ; 3 : 1 ; 5 : 2,5 ; 8 : 5) ; trois voies, une par dépôt : l'assistant (Z, J0, A, B, J6a, J2, J3, J6b, J4, J5), talixio-debian (D1, D2), Fleet (Sa, Sc, J7) ; J3 attend le socle Fleet, J5 attend debian et les sessions de code ; jours ouvrés seulement. « Probable » ajoute 60 % de travail découvert en route, « prudente » 150 % : la revue 2 montre que les tâches trouvées en font trouver d\'autres. Le coût d\'un jour de session en % du forfait n\'est pas encore mesuré : tant que Z ne l\'a pas mesuré, trois voies ensemble ne sont pas garanties à côté d\'Projet client A et Projet client B. Total : ${String(DATES.total).replace(".",",")} jours de session. Fin : ${DATES.end_o} si rien de nouveau, ${DATES.end_p} en probable, ${DATES.end_q} en prudent. Recalage après les 20 premiers points fermés.`;
+$("steps").innerHTML = STEPS.map(s => `<div class="step${s[0]==="S"?" par":""}" style="border-color:#333"><b class="j" style="color:var(--mint)">${esc(s[0])}</b><div><b>${esc(s[1])}</b><div>${esc(s[2])}</div><div class="done">${esc(s[3])}</div></div></div>`).join("");
+
+const CONF = [
+ ["C01","Autonomie complète (R011) contre signature de Fred pour l'argent et les déclarations (R103, R154)","Argent autonome dans un budget ; déclarations officielles bloquées ; LinkedIn et sites autonomes","tranché par toi (M27)"],
+ ["C02","Fleet qui fait tout (R067) contre dev en sessions Claude Code (R094) et « Fleet ne code pas » (R100)","Fleet lance les sessions Claude Code, outillé de commandes versionnées","tranché par toi (M28)"],
+ ["C03","Routage et quotas dans Fleet (R072) contre registre dans l'assistant (R147)","Fleet route, l'assistant compte, avec des parts par fournisseur, type d'appel et usage","tranché par toi (M29)"],
+ ["C04","Trois feuilles de route (R120, R121, v0.1)","Une seule liste de jalons J0-J7 + socle S, avec burndown","tranché par toi (M30)"],
+ ["C05","« Tu coupes quand tu veux » contre « pas d'interruption vocale »","Bouton stop et mot « stop » dès J1 ; « stop » coupe ce qui vient d'être validé ; interruption pendant qu'elle parle à J4","tranché par toi (M31, M47)"],
+ ["C06","Écoute permanente (R030) contre confidentialité et bureau partagé (R108, R110)","Mot d'éveil par défaut ; en plus, un mode réunion lancé exprès, visible, participants prévenus (R252, R253)","tranché par toi (M32)"],
+ ["C07","Deux échelles d'autonomie : L1 à L6 dans tes sessions, paliers 1 à 4 dans mon premier document","Pour toi, un seul réglage par objectif : « tu me proposes », « tu fais et tu me dis », « tu fais ». L1 à L6 reste la mécanique interne","✓ Tranché : à l'essai (M52)"],
+ ["C08","Coordination entre agents (R066) contre « un enfant ne parle qu'à son parent »","Tout passe par le parent ; un enfant peut lui demander les infos d'un autre, le parent décide selon ses règles","tranché par toi (M34)"],
+ ["C09","Auto-amélioration contre « le maître ne se donne pas de pouvoirs »","Partout ; sur le maître, des propositions que tu valides ; sous le maître, seul tant que ça reste dans la mission","tranché par toi (M35)"],
+ ["C10","Campagnes LinkedIn autonomes (R003) contre conditions de LinkedIn (R134)","Tu donnes la main : les agents écrivent et publient par l'API officielle (profil et page), tu relis après ; jamais d'invitations ni de messages automatiques","tranché par toi (M36)"],
+ ["C11","Fleet lit la base de l'assistant (R081) contre confidentialité","Le maître demande pour ses agents ; une table d'autorisations que tu tiens dit qui peut demander quoi ; refus par défaut, journal","tranché par toi (M37)"],
+ ["C12","Forfait Max 200 € (R018) contre fournisseurs payants (R068)","Budget en euros pour les fournisseurs payants ; parts en pourcentage du forfait Max, lu depuis Claude Code","tranché par toi (M38)"],
+ ["C13","Voix quasi exclusive (R023) contre validations hors voix et écrans","Principalement la voix ; tu réponds « A », « B » ou « A, mais… », ou d'un bouton par option quand c'est clair","tranché par toi (M39)"],
+ ["C14","Proactivité sans attendre (R053) contre quotas","Proactivité voulue, dépense lissée : la part consommée suit la part de semaine ou de mois écoulée ; en avance, le travail de fond ralentit d'abord","tranché par toi (M40)"],
+ ["C15","Statut via Remote Control contre G8 non vérifié","Reclassé en hypothèse à tester (R098)","reclassé"],
+ ["C16","« Talia = mode de l'assistant » pas formellement validé","Application cliente sur l'API de l'assistant","tranché par toi (M41)"],
+ ["C17","Validation à la voix (R045) contre voix non authentifiée","Selon la criticité : un « oui » suffit pour ce que tu choisis, un clic pour le plus critique ; Talia redit l'action avant","tranché par toi (M46)"],
+ ["C18","Abonnement Max grand public contre données de travail (R169)","Prudence : rien de confidentiel vers le Max ; veille et commercial sur des modèles moins chers ; payer pour l'admin reste ouvert (R276)","tranché par toi (M42)"],
+ ["C19","Deux fabriques d'agents : celle de l'assistant (PHP, gelée) et Fleet (démons, temps réel)","Reco : l'assistant garde ce que tu vois et décides et les tâches courtes ; Fleet prend ce qui dure, tourne en continu ou en parallèle (R278)","✓ Tranché : on suit la reco (M51)"],
+ ["C20","Amélioration « automatique » (R090) contre validation de Fred (R091)","Les enfants s'améliorent seuls dans leur mission, contrôlé sans modèle (R258) ; le maître et les rôles installés passent par toi","tranché par toi (M35)"],
+ ["C21","Voix sans bouton sur Android contre mot d'éveil Android en dernier (J6)","Les deux : bouton dès J1, « Talia » qui réveille le téléphone avec l'appli native ; J6 (Android) passe avant J4 (PC), juste après J2 (M55)","tranché par toi (M44, M55)"],
+ ["C22","Code des clients et partenaires contre modèles non européens de Fleet","Une règle par client, partenaire et projet, que tu fixes ; européen seulement tant que rien n'est réglé","tranché par toi (M45)"]
+];
+$("conf").innerHTML = CONF.map(r => `<tr>${r.map((c,i) => `<td${i===3&&c.startsWith("à trancher")?' class="sev-b"':''}>${esc(c)}</td>`).join("")}</tr>`).join("");
+
+const GAPS = [
+ ["T01","Accord humain dans Fleet","Fleet (D9)","partiel côté assistant"],["T02","Résumé des conversations longues","Fleet (M4)","à construire"],["T03","Navigateur avec session","Fleet (M5)","à construire"],["T04","Création de VM et lot de cibles","Fleet","à construire"],["T05","Isolation par le système","Fleet (D5)","à construire"],["T06","Budget en argent, budget restant visible par l'agent, alerte avant épuisement","Fleet (B4, B2, B3)","à construire"],["T07","Mesure du forfait Max","Assistant, Fleet","essai à J0"],["T08","Répertoire des rôles qui apprend","Fleet (R2, R3)","à construire"],["T09","Indicateurs à vérité extérieure","Assistant","à construire"],["T10","Porte de lecture de l'assistant","Assistant","à construire"],["T11","Objet mission dans l'API Fleet","Fleet","à construire"],["T12","Notifications de Fleet via l'assistant","Assistant","à construire"],["T13","API Fleet instable","Fleet","à stabiliser"],["T14","Fusionné avec R039 (voix parlée)","—","fusionné"],["T15","Briques non lues : talixio-code, console-cve-client, talixio-infra, Projet client A","Étude","ouvert"],["T16","Retiré : l'iPhone est reporté par toi","—","retiré"],["T17","Fusionné avec C17","—","fusionné"],["T18","Conservation des enregistrements vocaux","Assistant","à décider"],["T19","Coût du « vivant »","Assistant","couvert par R161"],["T20","Fleet en panne","Assistant","couvert par R147"],["T21","Portée du renommage, deux catalogues de modèles qui divergent","Les deux","ouvert"],["T22","Vérification des résultats des agents","Les deux","préalable à J7"],["T23","Fleet sans règle de confidentialité","Fleet","contourné par R165"],["T24","Seize appels claude simultanés possibles","Fleet","R170"],["T25","Jeton unique de l'API Fleet","Fleet","R163"],["T26","Chaîne d'injection page web → agent → Talia","Les deux","R172"],["T27","Transcription en flux si le délai est trop long","Assistant","selon mesure J0"],["T28","Coffre de secrets et droits par agent (banque, URSSAF, LinkedIn, ssh)","Les deux","à construire"],["T29","Règles de prospection par mail","Business","R173"],["T30","Hébergement jour et nuit, surveillance du surveillant","Infra","R174"],["T31","Coût de la voix hors forfait","Assistant","R175"],["T32","Nom de Talia","Produit","R176"],["T33","Un « oui » transcrit approuve sans modèle","Assistant","R157, avant toute voix"]
+];
+$("gaps").innerHTML = GAPS.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+
+const RV = [
+ ["PR-1 Un « oui » transcrit approuve une action en attente","bloquant","Produit","Vérifié dans le code, retenu : canal voix exclu, test d'attaque, au J0 (R157, T33)"],
+ ["PR-2 Quatre onglets ajoutés à Pilotage","bloquant","Produit","Accepté : aucun onglet nouveau (R160, maquette 3)"],
+ ["PR-17 Liste « jamais à la voix » trop courte","bloquant","Produit","Accepté : trois classes A, B, C (R158)"],
+ ["PR-22 Indicateurs jugés par la flotte elle-même","bloquant","Produit","Accepté : vérité extérieure, J7 lié à T22"],
+ ["PR-24 Jalon 0 trop gros, retarde le téléphone","bloquant","Produit","Accepté : J0 réduit à l'essai de voix, socle Fleet en parallèle"],
+ ["TE-1 Forfait Max interdit pour les données de travail","bloquant","Technique","Vérifié dans le code, retenu : C18, R169, décision 4"],
+ ["TE-2 Fleet n'applique aucune règle de confidentialité","bloquant","Technique","Accepté : niveau Interne seulement (R165, T23)"],
+ ["TE-3 L'API Fleet n'a pas d'objet mission","bloquant","Technique","Accepté : préalable R164, T11 réécrit"],
+ ["TE-4 Le registre des quotas ne peut pas vivre dans Fleet","bloquant","Technique","Accepté, ma reco change ; reste ta décision car contraire à ta préférence (décision 3)"],
+ ["TR-1 Spec dans l'assistant classée décision sans phrase de Fred","bloquant","Traçabilité","Accepté : recommandation à confirmer (R114), question R136"],
+ ["TR-2 « Renommer Fit » interprété","bloquant","Traçabilité","Accepté : question R116, décision 1"],
+ ["TR-3 Fleet donné comme nom décidé","majeur","Traçabilité","Accepté : à confirmer, M13 dit « il faut voir »"],
+ ["TE-5 Docker « jamais essayé » est faux","majeur","Technique","Corrigé : essayé pour de vrai, limites réelles ajoutées"],
+ ["TE-7 VM : cibles écrites à la main","majeur","Technique","Corrigé : lot de cibles déclarées d'avance"],
+ ["TE-9 L'accord humain existe à moitié","majeur","Technique","Corrigé : partiel, le tableau de l'assistant est réutilisable"],
+ ["TE-11 Aucun agent ne peut lire le journal","majeur","Technique","Accepté : auditeur dans l'assistant (R162)"],
+ ["TE-13/15 Trois sens de « fleet », 577 occurrences, fleet.json","majeur","Technique","Accepté : renommage des textes visibles d'abord (R171)"],
+ ["TE-14 Aucune page « Fleet » dans l'admin","majeur","Technique","Corrigé : ligne supprimée du tableau des écrans"],
+ ["TE-17 « Pseudonymisation par espace » est faux","majeur","Technique","Corrigé : réponse traitée comme une sortie"],
+ ["TE-21/22/23 Seize appels claude, jeton unique, injection","majeur","Technique","Ajoutés : R170, R163, R172, T24 à T26"],
+ ["TE-24 Deux fabriques d'agents","majeur","Technique","Ajouté : C19, tranché (M51)"],
+ ["PR-11 Noms propres mal transcrits","majeur","Produit","Ajouté : lexique et critère 18/20 (R150)"],
+ ["PR-12/13/14 Volant, plusieurs décisions, réponse longue","majeur","Produit","Ajoutés : R166, R167, R041"],
+ ["PR-18 Cinq mécanismes d'autonomie","majeur","Produit","Accepté : trois crans visibles (R159)"],
+ ["PR-25 J1 sans cartes","majeur","Produit","Accepté : J1 avec les cartes qui existent déjà"],
+ ["PR-28/29 Rien ne rend l'écran beau ni vivant","majeur","Produit","Accepté : langage de Talia, pouls, maquettes (R186, R168)"],
+ ["TR-10 à TR-22 Une dizaine d'idées manquantes ou déformées","majeur","Traçabilité","Ajoutées : R137 à R150 (réutiliser, tout l'admin, Planète Visa V2, décisions de Talia, demande invisible…)"],
+ ["TR-26 Engagements de Claude sans verbatim","majeur","Traçabilité","En partie : sources = documents publiés et fils, cités par date ; verbatim des messages de Claude non ajouté"],
+ ["TR-31 « Génial, beau, vivant » non vérifiables","majeur","Traçabilité","Ajouté : question R156, jugé sur maquette puis à J1"],
+ ["TR-38 Faux conflits et doublons","mineur","Traçabilité","Corrigé : C15, C16 reclassés, T16 retiré, T14 et T17 fusionnés"],
+ ["TR-41 Dix lignes à scinder encore","mineur","Traçabilité","Refusé pour l'instant : gardées groupées pour la lisibilité ; R102, R119 et R041 scindées"],
+ ["PR-21 Chiffres de l'amélioration (3 par semaine, 5 %)","majeur","Produit","Repris comme propositions à ajuster, pas comme engagements"]
+];
+$("rv").innerHTML = RV.map(r => `<tr><td>${esc(r[0])}</td><td class="${r[1]==="bloquant"?"sev-b":""}">${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("");
+const OPEN = ["Le matériel des sessions en parallèle (décision 8 en partie ; les autres sont tranchées), et 25 questions ouvertes de la matrice.","TR-26 : le verbatim des messages de Claude n'est pas dans les sources ; seuls tes messages le sont.","TR-41 : une dizaine de lignes regroupent encore deux idées proches.","TE-20 : ce que la commande claude expose du reste du forfait n'est pas vérifié.","TE-34 : la durée de vie d'un jeton LinkedIn n'est pas vérifiée.","Les états côté Fleet viennent de la lecture du code et de sa spec, pas d'essais.","Les briques non lues (talixio-code, console-cve-client, talixio-infra, Projet client A) peuvent changer les pilotes."];
+$("open").innerHTML = OPEN.map(o => `<li>${esc(o)}</li>`).join("");
+
+const SRC = [["M01","15/12 21:17","Qu'est-ce que tu penses que j'essaye de faire ?"],["M02","15/12 21:44","Trois pilotages autonomes (business, infra, dev) par objectifs, sous le forfait Max, pilotés depuis l'assistant"],["D01","15/12 21:46","Carte : plan d'architecture global d'abord"],["M03","15/12 21:52","Je te donnerai les autres briques, étude à compléter"],["M04","16/12 11:25","Presque tout à la voix, interfaces générées, façon Star Trek, très peu de technique"],["M05","16/12 11:28","Écoute permanente façon Alexa, idéalement sans bouton"],["M06","16/12 12:04","Scénarios, un nom, et tiens ce que tu proposes"],["D02","16/12 12:08","Carte : le nom est Talia"],["M07","16/12 12:16","Rapports et applis à la demande, n'importe quel objectif long terme, Fleet, téléphone tôt, agents qui n'attendent pas"],["M08","16/12 12:19","Nouveau dépôt ou client de l'assistant ? Techno, reconnaissance vocale, comment je le vois dans l'assistant"],["M09","16/12 12:22","Statut et avancée des projets de dev, sessions ou Fleet, Projet client A et Talixio Code, résumé et revues Fable"],["M10","16/12 12:39","Android ; Projet client A et Talixio Code ; quand passer en dépôt Git ?"],["M11","16/12 12:41","OK pour tes deux propositions : sessions Claude Code, et renommer « Fit »"],["D03","16/12 12:41","Carte : dépôt de l'assistant ajouté au projet"],["M12","16/12 12:42","Trop rapide : impacts écran par écran, pas de dev, revues visibles"],["M13","16/12 12:44","Fleet : VM, Docker, API et CLI de test, LinkedIn, contexte et coordination"],["M14","16/12 12:48","Plusieurs fournisseurs de LLM, routage, quotas, priorités, idéalement dans Fleet ; génial et beau"],["M15","16/12 12:50","Accès à la base de l'assistant, analyses proactives, vivant, alertes quotas, nouvelles ressources"],["M16","16/12 12:52","Fleet qui s'améliore tout seul : auditeurs, indicateurs, agents retirés ou refaits"],["M17","16/12 12:53","Un PRD avec RTM : tout revu, analysé, croisé avant de planifier"],["M18","16/12 12:54","Classe chaque point par type, même hors PRD"],["M19","16/12 13:14","Tu travailles ou tu attends quelque chose ?"],["M20","16/12 13:15","Je ne vois pas ta demande d'accès"],["M21","16/12 17:39","Sessions talixio-debian, talixio-code, projet-client-a, projet-client-b disponibles"],["M22","16/12 17:39","Et talixio-ai-assistant et talixio-backup aussi"],["M23","16/12 17:44","Des agents sans IA, en écoute d'événements ou de webhooks ; lui ou son parent vient voir"],["M24","16/12 17:46","Auto-amélioration : un maître interroge ses agents, a ses auditeurs, remonte à son parent, par hiérarchie"],["M25","16/12 17:47","Un canal d'audit pour que le maître audite ses agents ; peut-être la première amélioration côté dev"],["M26","16/12 17:51","Fleet qui lance des agents avec Claude Code, sur plusieurs branches et scénarios en parallèle"],["M27","16/12 17:53","Argent autonome dans un budget ; déclarations fiscales et juridiques bloquées ; LinkedIn et sites autonomes"],["M28","16/12 17:53","Lier les deux : Fleet lance des sessions Claude, outillé de commandes (conteneurs, sessions), versionnées"],["M29","16/12 17:54","Quotas plutôt dans l'assistant, par fournisseur et par type d'appel, avec des parts dédiées (Talia, assistant…)"],["M30","16/12 17:54","Une seule liste de jalons, et on avance ; un burndown avec une estimation par tâche"],["M31","16/12 17:55","Un bouton stop, et « stop » à la voix ; que coupe-t-il : la tâche en cours, la dernière, tout ?"],["M32","16/12 17:56","Mot d'éveil, oui ; et un mode réunion qui enregistre tout pour des agents (résumés, actions, agendas)"],["M33","16/12 17:56","Les trois crans visibles : je ne sais pas ce que c'est"],["M34","16/12 17:56","Un enfant passe toujours par son parent, qui peut router une demande vers un autre enfant s'il l'autorise"],["M35","16/12 17:57","Auto-amélioration partout ; sur le maître, des propositions que je valide ; les enfants seuls dans le cadre de leur mission"],["M36","16/12 17:58","Je donne la main sur LinkedIn : les agents créent et publient, je vérifie et fais modifier"],["M37","16/12 17:59","Fleet peut demander à l'assistant, avec des autorisations par agent et par demande"],["M38","16/12 17:59","Budget en euros ; pour le forfait Max, un pourcentage, si on trouve le quota restant"],["M39","16/12 18:00","Principalement la voix ; « A », « B » ou « A avec un commentaire », ou un bouton A"],["M40","16/12 18:01","Proactivité importante dans un budget ; tenir la semaine et le mois (20 € par mois, la moitié le 15)"],["M41","16/12 18:01","Talia : un mode de l'assistant, application cliente sur son API"],["M42","16/12 18:03","Prudence : pas de confidentiel vers le Max ; DeepSeek pour la veille et le commercial ; le code chez Claude Code"],["M43","16/12 18:04","Agents de l'assistant moins réactifs, Fleet en temps réel : quoi mettre où, à voir"],["M44","16/12 18:04","Sur le téléphone, les deux : « Talia » qui le réveille, et un bouton"],["M45","16/12 18:05","Modèles européens ou non : une règle par client, partenaire et projet"],["M46","16/12 18:06","À la voix : un « oui » suffit selon la criticité, un clic pour le plus critique"],["M47","16/12 18:07","« Stop » coupe juste ce qui vient d'être validé"],["M48","16/12 18:07","« Fit », c'était Fleet ; dans l'assistant, plutôt « Mes agents » ou « Mon équipe d'agents »"],["M49","16/12 18:08","Un jour une clé pro ou un modèle local pour l'admin et les clients ; trop cher pour l'instant"],["M50","16/12 18:08","Machine actuelle : dix ans, 16 Go, HDD, Proxmox ; que faut-il comme matériel ?"],["M51","16/12 18:14","C19 : on suit tes recommandations"],["M52","16/12 18:14","C07 : les trois crans, on essaie aussi"],["M53","16/12 18:15","L'assistant reste où il est ; NAS N150, i3 et VM hébergeur disponibles"],["M54","16/12 18:16","Nom affiché : je ne sais pas encore, propose plus sexy"],["D04","16/12 18:17","Carte : « Mon équipe d'agents »"],["M55","16/12 18:24","J6 avant : une petite appli Android sur mon téléphone, téléchargeable depuis l'assistant ; le PC juste après"],["M56","16/12 18:24","« Seeker » à côté de la VM : à oublier"],["M57","16/12 18:27","Nouvelle passe Fable ; un objectif réel tôt par Talia ; piloter mes projets de dev par Talia ; mener talixio-debian au bout"],["M58","16/12 18:32","debian installe et configure talixio-backup ; mon parc et des parcs clients"]];
+$("src").innerHTML = SRC.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+
+// matrice
+const state = {types:new Set(), sec:"", st:"", q:"", rv:false};
+const counts = {}; RTM.forEach(r => counts[r.type] = (counts[r.type]||0)+1);
+$("typef").innerHTML = Object.keys(TYPES).filter(t => counts[t]).map(t => `<button class="chip" data-t="${t}" aria-pressed="false">${esc(TYPES[t])} · ${counts[t]}</button>`).join("");
+$("secf").innerHTML += Object.entries(SECS).map(([k,v]) => `<option value="${esc(k)}">${esc(k==="—"?v:k+" "+v)}</option>`).join("");
+[...new Set(RTM.map(r => r.state))].sort().forEach(s => $("stf").insertAdjacentHTML("beforeend", `<option value="${esc(s)}">${esc(s)}</option>`));
+function draw(){
+ const q = state.q.toLowerCase();
+ const list = RTM.filter(r => (!state.types.size || state.types.has(r.type)) && (!state.sec || r.sec===state.sec) && (!state.st || r.state===state.st) && (!state.rv || r.rv) && (!q || Object.values(r).join(" ").toLowerCase().includes(q)));
+ $("cnt").textContent = `${list.length} ligne${list.length>1?"s":""} sur ${RTM.length}`;
+ $("rows").innerHTML = list.map(r => `<tr><td><b>${esc(r.id)}</b></td><td><span class="tag t-${esc(r.type)}" title="${esc(TYPES[r.type])}">${esc(r.type)}</span></td><td>${esc(r.text)}${r.note?`<div class="note">${esc(r.note)}</div>`:""}</td><td>${esc(r.src)}</td><td>${esc(r.sec)}</td><td>${esc(r.step)}</td><td>${esc(r.state)}</td><td class="rv">${esc(r.rv)}</td></tr>`).join("");
+}
+$("typef").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; const t = b.dataset.t; state.types.has(t)?state.types.delete(t):state.types.add(t); b.setAttribute("aria-pressed", state.types.has(t)); draw(); });
+$("secf").addEventListener("change", e => { state.sec = e.target.value; draw(); });
+$("stf").addEventListener("change", e => { state.st = e.target.value; draw(); });
+$("q").addEventListener("input", e => { state.q = e.target.value; draw(); });
+$("rvf").addEventListener("click", e => { state.rv = !state.rv; e.currentTarget.setAttribute("aria-pressed", state.rv); draw(); });
+draw();
+}
+</script>
+</body>
+</html>

@@ -3,6 +3,14 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.109.1 (2026-12-16)
+
+The plan for Talia (the voice mode) and Fleet, in the repository.
+
+- `docs/design/talia/`: the traced PRD page, its matrix, the task list and dates, both review passes and the animated
+  voice scenes. Client names and internal addresses are replaced (the repository is public).
+- `docs/ROADMAP.md` gets the area, in milestone order.
+
 ## 1.109.0 (2026-12-16)
 
 How much of your Claude plan is used, on the agent board.
