@@ -119,6 +119,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J1-5's server side (1.111.0): « status? » project by project with freshness, `GET /api/agents/projects`.
 - Left from J1-5: the voice itself (Talia's screen, J1-1/J1-2) is not built; the « project » is the folder's last part, so
   two different repositories with the same folder name are one; CI state per project is not read (the board has none).
+- Done: J0-4 (1.112.0, proper names for transcription: hints to the service, misheard forms corrected after).
+- Left from J0-4: Mistral's `context_bias` is sent as one comma-separated field, written from its documentation's
+  title only (the page could not be read from the build container): to check on a real Voxtral call (the fallback
+  without names keeps it working); Scaleway, OVHcloud and Infomaniak get no hint.
 - Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
   on the board).
 

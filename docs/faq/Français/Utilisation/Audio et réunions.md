@@ -7,6 +7,11 @@
   qu'on vient de vous relire, dans les 30 secondes, quel que soit le numéro dit. Un « oui » sans relecture ne valide rien,
   pas même la seule demande en attente. Seule Talia relit une demande (le texte vient du serveur, pas du modèle) : le « oui »
   d'une note vocale sur Telegram ou Signal ne valide donc rien ; répondez par les boutons ou un « oui 12 » tapé, comme avant.
+- **Vos noms propres** (1.112.0) : Réglages → Documents → *Noms pour la transcription*, par exemple
+  « Talia = Thalia, Tahlia; Talixio; Dolibarr ». Séparez les noms par « ; » ; après « = », les façons dont un nom est mal
+  entendu, remplacées par le nom après chaque transcription (notes vocales, dictée, réunions). Les noms sont aussi donnés
+  au service comme indices : Gemini, OpenAI, Mistral et whisper.cpp en local ; pas aux autres fournisseurs européens, dont
+  on ne sait pas s'ils les acceptent. Si un service les refuse, on le lui redemande sans.
 - **Réunion** : micro → *Résumer la réunion* (gardez la page ouverte et le téléphone allumé), ou
   téléversez un enregistrement (tout audio de plus de 3 minutes compte comme une réunion).
   Vous recevez un résumé, les décisions, les actions (qui/quoi/quand) et les questions ouvertes,

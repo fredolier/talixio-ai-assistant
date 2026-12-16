@@ -7,6 +7,11 @@
   back to you, within 30 seconds, whatever number you say. A « yes » with nothing read back approves nothing, not even
   the only request waiting. Only Talia reads a request back (the text comes from the server, not from the model), so a
   voice note's « yes » on Telegram or Signal approves nothing: answer with the buttons or a typed « yes 12 », as before.
+- **Your proper names** (1.112.0): Settings → Documents → *Names for transcription*, for example
+  « Talia = Thalia, Tahlia; Talixio; Dolibarr ». Separate the names with « ; »; after « = », the ways a name gets
+  misheard, replaced by the name after every transcription (voice notes, dictation, meetings). The names are also given
+  to the service as hints: Gemini, OpenAI, Mistral and local whisper.cpp; not to the other European providers, whose
+  support is not known. If a service refuses them, it is asked again without.
 - **Meeting**: microphone → *Summarise meeting* (keep the page open and the phone awake), or
   upload a recording (any audio longer than 3 minutes counts as a meeting).
   You get a summary, the decisions, the action items (who/what/when) and the open questions,

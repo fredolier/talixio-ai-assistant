@@ -4251,5 +4251,7 @@ window.I18N.fr = {
   "goal: {title}": "objectif : {title}",
   "(old news)": "(nouvelle ancienne)",
   "{n} projects.": "{n} projets.",
-  "And {n} more, quiet.": "Et {n} autres, au calme."
+  "And {n} more, quiet.": "Et {n} autres, au calme.",
+  "Names for transcription": "Noms pour la transcription",
+  "Your proper names, so that voice notes and Talia spell them right: « Talia = Thalia, Tahlia; Talixio; Dolibarr ». Separate them with « ; »; after « = », how they get misheard (replaced after transcription). Given to the transcription service as hints.": "Vos noms propres, pour que les notes vocales et Talia les écrivent juste : « Talia = Thalia, Tahlia; Talixio; Dolibarr ». Séparez-les par « ; » ; après « = », la façon dont ils sont mal entendus (remplacée après la transcription). Donnés au service de transcription comme indices."
 };

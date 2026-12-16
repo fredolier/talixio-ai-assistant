@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.112.0 (2026-12-16)
+
+Your proper names for transcription (Talia, task J0-4).
+
+- Settings → Documents → *Names for transcription*: « Talia = Thalia, Tahlia; Talixio; Dolibarr » (at most 100 names).
+  After « = », how a name gets misheard: replaced by the name, as whole words in any case, after every transcription
+  (voice notes, dictation, meetings, Talia).
+- The names go to the service as hints: in Gemini's instructions, OpenAI's `prompt`, Mistral's `context_bias`,
+  whisper.cpp's `--prompt`. The other European providers get none (support not known). A service that refuses them
+  (4xx other than 401, 413, 429) is asked once more without them.
+- Tests: in `tests/more/misc.php` (Transcriber).
+
 ## 1.111.0 (2026-12-16)
 
 « Status? » answers project by project, with how old each state is (Talia, task J1-5).
