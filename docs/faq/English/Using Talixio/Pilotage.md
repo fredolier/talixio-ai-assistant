@@ -227,6 +227,13 @@ The board updates by itself every few seconds while you look at it.
   time.
 - **The badge** on Pilotage in the menu and on the Agents tab counts the sessions in *Needs you*. It goes down as you
   open them.
+- **Your Claude plan** (1.109.0): next to the count at the top of the board, how much of your Claude Pro/Max plan is used,
+  over 5 hours and over the week, with the share of the week already gone (from the last status line that reported).
+  To have it, add to `~/.claude/settings.json` on a machine already connected: `{ "statusLine": { "type": "command",
+  "command": "sh ~/.talixio/agent-hook.sh status" } }` (it replaces a status line you already have; Connect a machine
+  shows it too). The session then shows « Max 23% (5h) 41% (week) » and sends it to Talixio, at most every 5 minutes
+  or when it moves. When the week is used faster than it passes (5 points ahead), you get one notification for that
+  week. The assistant reads it with the board: ask « how much of my plan is left? ».
 - **Notify me** (top of the board) chooses what also reaches your phone and your notifications (see *Channels and
   notifications*): *Permission requests* (the default), *Permissions and finished turns* (also each turn an agent
   finishes, with its last words), or *Nothing*.

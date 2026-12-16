@@ -53,7 +53,7 @@ final class Web
         if ($path === '/api/spotify/callback' && $method === 'GET') { $this->spotifyCallback(); return; }
         if ($path === '/api/mcp/oauth/callback' && $method === 'GET') { $this->mcpOAuthCallback(); return; }
         if ($path === '/api/agents/install' && $method === 'GET') { $this->agentInstall(); return; } // 1.48.0: curl … | sh with a one-time code, no session
-        if (in_array($path, ['/api/agents/hook', '/api/agents/wait', '/api/agents/next', '/api/agents/job', '/api/agents/file', '/api/agents/check'], true)) { $this->agentHook($path, $method); return; } // a coding agent's hook script: the agents token, no session here
+        if (in_array($path, ['/api/agents/hook', '/api/agents/wait', '/api/agents/next', '/api/agents/job', '/api/agents/file', '/api/agents/check', '/api/agents/usage'], true)) { $this->agentHook($path, $method); return; } // a coding agent's hook script: the agents token, no session here
         if (str_starts_with($path, '/api/federation/') && in_array($path, ['/api/federation/pair', '/api/federation/push', '/api/federation/pull', '/api/federation/bye', '/api/federation/ask', '/api/federation/queries'], true)) { $this->federationPublic($path, $method); return; } // another person's assistant: its own secret, no session here
         ob_start(); // anything printed by accident is dropped, not mixed into the JSON
         // 1.68.3: a session only with its cookie, or to sign in: an anonymous request leaves no session file
@@ -2186,6 +2186,14 @@ final class Web
                     [$code, $resp] = $n > AgentHub::MAX_FILE ? [413, ['error' => 'file too large (' . intdiv(AgentHub::MAX_FILE, 1_000_000) . ' MB at most)']]
                         : $hub->receiveFile((string)($_GET['agent'] ?? 'claude-code'), (string)($_GET['session'] ?? ''), $machine, (string)($_SERVER['HTTP_X_TALIXIO_NAME'] ?? 'file'), $tmp);
                 } finally { if (is_file($tmp)) @unlink($tmp); }
+                $this->json($resp, $code);
+                return;
+            }
+            if ($path === '/api/agents/usage') { // 1.109.0: the plan's usage, from the status line (agent-hook.sh status)
+                if ($method !== 'POST') $this->fail(405, 'POST only');
+                $u = json_decode(Body::read(4096) ?? $this->fail(413, 'Request too large.'), true);
+                if (!is_array($u)) $this->fail(400, 'JSON object expected');
+                [$code, $resp] = $hub->usage($u, $machine);
                 $this->json($resp, $code);
                 return;
             }

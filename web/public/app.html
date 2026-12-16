@@ -263,6 +263,8 @@
                   <pre class="ab-snippet no-i18n" id="ab-snippet"></pre>
                   <button type="button" class="btn small" id="ab-copy">Copy</button></li>
                 <li>Start a new Claude Code session: it appears here.</li>
+                <li><span>Optional, to follow how much of your Claude plan is used: add this status line to ~/.claude/settings.json (it replaces the status line you may have):</span>
+                  <pre class="ab-snippet no-i18n">{ "statusLine": { "type": "command", "command": "sh ~/.talixio/agent-hook.sh status" } }</pre></li>
                 <li><span>Optional, to start and stop sessions from here: download the listener, save it next to the script, and leave it running on that machine:</span>
                   <a class="btn small" id="ab-dl-listen" href="api/agents/listen.sh" download="agent-listen.sh">Download the listener</a>
                   <br><code class="no-i18n">sh ~/.talixio/agent-listen.sh</code>

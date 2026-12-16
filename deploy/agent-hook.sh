@@ -5,6 +5,8 @@
 #   sh agent-hook.sh permission  report a permission request, wait up to TALIXIO_WAIT seconds for allow/deny
 #   sh agent-hook.sh reply       report the end of a turn, then wait in the background for a reply (exit 2 wakes the session)
 #   sh agent-hook.sh send <file> <session_id>   send a file the agent made (a report, a page, a PDF) to the session's thread
+#   sh agent-hook.sh status      Claude Code's status line (statusLine.command): prints how much of the plan is used and
+#                                sends it to Talixio, at most every TALIXIO_USAGE_EVERY seconds (default 300) or when it moves
 # A session started from the board by agent-listen.sh carries TALIXIO_JOB, which links it to that job.
 # Other agents: pipe {"session_id":"…","hook_event_name":"Stop","last_assistant_message":"…","cwd":"…"} with TALIXIO_AGENT=<name>.
 U=@URL@
@@ -49,6 +51,27 @@ if [ "$mode" = send ]; then
   fi
   echo "talixio: not sent ($code): $(sed -n 's/.*"error" *: *"\([^"]*\)".*/\1/p' "$out")" >&2
   exit 1
+fi
+if [ "$mode" = status ]; then
+  # 1.109.0: rate_limits from the status line's JSON (Pro/Max plans, after the session's first answer), no jq needed
+  in=$(tr -d ' \n\r\t')
+  win() { printf '%s' "$in" | sed -n "s/.*\"$1\":{\([^}]*\)}.*/\1/p"; }
+  num() { printf '%s' "$1" | sed -n "s/.*\"$2\":\([0-9][0-9.]*\).*/\1/p"; }
+  f=$(win five_hour); w=$(win seven_day)
+  fp=$(num "$f" used_percentage); fr=$(num "$f" resets_at); wp=$(num "$w" used_percentage); wr=$(num "$w" resets_at)
+  [ -n "$fp$wp" ] || { printf 'Talixio\n'; exit 0; }
+  line=Max
+  [ -n "$fp" ] && line="$line ${fp%.*}% (5h)"
+  [ -n "$wp" ] && line="$line ${wp%.*}% (week)"
+  printf '%s\n' "$line"
+  st="${TALIXIO_HOME:-$HOME/.talixio}/usage.last"; now=$(date +%s); key="${fp%.*}/${wp%.*}"
+  last=$(cat "$st" 2>/dev/null); lt=${last%% *}; lk=${last#* }
+  case "$lt" in ''|*[!0-9]*) lt=0 ;; esac
+  [ "$lk" = "$key" ] && [ $((now - lt)) -lt "${TALIXIO_USAGE_EVERY:-300}" ] && exit 0
+  printf '%s %s\n' "$now" "$key" > "$st" 2>/dev/null
+  printf '{"five":%s,"five_reset":%s,"week":%s,"week_reset":%s}' "${fp:-null}" "${fr:-0}" "${wp:-null}" "${wr:-0}" \
+    | curl -sS -m 3 -o /dev/null -H @"$AUTH" -H "X-Talixio-Machine: $M" -H 'Content-Type: application/json' --data-binary @- "$U/api/agents/usage" 2>/dev/null
+  exit 0
 fi
 in=$(cat)
 sid=$(printf '%s' "$in" | tr '\n' ' ' | sed -n 's/.*"session_id" *: *"\([^"]*\)".*/\1/p')

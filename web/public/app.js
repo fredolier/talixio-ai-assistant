@@ -8254,6 +8254,14 @@ async function abRefresh() {
   if (AB.sel && !AB.sel.startsWith('job:') && !AB.sessions.some(s => s.id === AB.sel)) { AB.sel = null; if (AB.pane === 'ab-detail') abPane('ab-empty'); }
   $('#ab-sub').textContent = AB.sessions.length ? [pN('1 session', '{n} sessions', AB.sessions.length), need ? pN('1 needs you', '{n} need you', need) : ''].filter(Boolean).join(' · ')
     : t('No agent has reported yet.');
+  { const u = d.usage; // 1.109.0: the Claude plan, as a status line last reported it
+    const pc = v => Math.round(v) + ' %', bits = u ? [u.five != null ? t('{pct} over 5 hours', { pct: pc(u.five) }) : '', u.week != null ? t('{pct} of the week', { pct: pc(u.week) }) : ''].filter(Boolean) : [];
+    if (bits.length) {
+      const el = document.createElement('span'); el.className = 'ab-usage' + (u.ahead ? ' warn' : '');
+      el.textContent = ' · ' + t('Claude plan: {usage}', { usage: bits.join(', ') }) + (u.elapsed != null ? ' ' + t('({pct} of the week gone)', { pct: u.elapsed + ' %' }) : '');
+      el.title = t('Reported by {machine}, {when}', { machine: u.machine || '?', when: new Date(u.ts * 1000).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) });
+      $('#ab-sub').append(el);
+    } }
   if (!AB.sessions.length && !AB.offered && AB.pane !== 'ab-setup') { AB.offered = true; abTool('ab-setup', abSetupLoad); }
   abRender();
   if (AB.sel && AB.pane === 'ab-detail') abOpen(AB.sel, true);

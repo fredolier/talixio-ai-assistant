@@ -4151,6 +4151,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #view-pilotage .ab-head{gap:var(--sp-2) var(--sp-4);margin:0 0 var(--sp-4);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);border:1px solid var(--border);border-radius:var(--r);background:var(--card);box-shadow:var(--shadow-xs)}
 #view-pilotage .ab-title h3{margin:0;font-size:var(--fs-3);line-height:var(--lh-3);font-weight:var(--fw-semibold);color:var(--foreground)}
 #view-pilotage #ab-sub{font-size:var(--fs-2);color:var(--muted-foreground)}
+#view-pilotage #ab-sub .ab-usage.warn{color:var(--warning)}
 #view-pilotage .ab-tools{gap:var(--sp-2)}
 #view-pilotage .ab-tools > .btn{gap:var(--sp-2)}
 #view-pilotage #ab-new-btn::before{content:none}
