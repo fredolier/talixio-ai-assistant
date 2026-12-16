@@ -384,6 +384,45 @@ final class Agent
         return $pct >= 75; // the same plan reworded ("il me faut…" / "j'ai besoin…") is around 80 %
     }
 
+    /** « lis-moi la demande » → read, « qu'est-ce qui m'attend ? » → count; null for anything else. */
+    public static function parseWaiting(string $text): ?string
+    {
+        $t = mb_strtolower(trim($text));
+        $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace(['’', "'"], "'", $t)));
+        if (preg_match("/^(?:(?:lis|relis|lire)(?:-moi| moi)? (?:la |les )?(?:demande|validation)s?(?: en attente)?|quelle demande|read (?:me )?the (?:pending )?request|which request)$/u", $t)) return 'read';
+        if (preg_match("/^(?:qu'est-ce qui m'attend|qu'est ce qui m'attend|quoi de neuf pour moi|what(?:'s| is) waiting(?: for me)?|what waits for me)$/u", $t)) return 'count';
+        return null;
+    }
+
+    /**
+     * The oldest request this channel may answer, read back (Approvals::readBack). Its words go out only where the space's
+     * level allows them: a chat app outside the app hears only the number for a space above Internal.
+     */
+    private function readNext(string $channel): string
+    {
+        $here = array_values(array_filter($this->app->approvals()->pending(), fn($a) => in_array($a['channel'], [$channel, '', 'schedule', 'job', 'heartbeat'], true)));
+        if (!$here) return I18n::t($this->app, 'Nothing waits for your approval.');
+        $a = $here[0];
+        if ($channel !== 'web' && $this->app->privacy()->spaceLevel((int)$a['space']) !== 'internal')
+            return I18n::t($this->app, 'Request #{id} waits, in a space above Internal: open the app to read it.', ['id' => (int)$a['id']]);
+        $read = $this->app->approvals()->readBack((int)$a['id'], $channel);
+        $more = count($here) - 1;
+        return $read['say'] . ($more > 0 ? ' ' . I18n::t($this->app, '({n} more after this one.)', ['n' => $more]) : '');
+    }
+
+    /** What waits for you, counted: approvals, agents that need you, unread notifications. */
+    private function waitingText(): string
+    {
+        $n = [count($this->app->approvals()->pending()), $this->app->agentHub()->needCount(), $this->app->notifier()->unread()];
+        if (!array_sum($n)) return I18n::t($this->app, 'Nothing waits for you.');
+        $parts = array_filter([
+            $n[0] ? I18n::t($this->app, '{n} request(s) to approve', ['n' => $n[0]]) : '',
+            $n[1] ? I18n::t($this->app, '{n} agent session(s) that need you', ['n' => $n[1]]) : '',
+            $n[2] ? I18n::t($this->app, '{n} unread notification(s)', ['n' => $n[2]]) : '',
+        ]);
+        return I18n::t($this->app, 'Waiting for you: {list}.', ['list' => implode(', ', $parts)]) . ($n[0] ? ' ' . I18n::t($this->app, 'Say « read me the request » to hear the first one.') : '');
+    }
+
     /** The mark of words said aloud: a voice note's transcript, a message Talia sends (1.110.0). */
     public const SPOKEN = '🎤';
 
@@ -425,6 +464,14 @@ final class Agent
                 default => $this->app->approvals()->decide($read, $ans[0], $channel),
             };
             if ($read === null || ($ans[1] !== null && $ans[1] !== $read)) $store->addMessage('assistant', $channel, $reply, null, [], $space);
+            return $reply;
+        }
+        // 1.113.0 (Talia, J1-4): « lis-moi la demande » reads the oldest request waiting back, from the server (the words are
+        // the request's own, not the model's), and opens the spoken « yes » window; « qu'est-ce qui m'attend ? » counts
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && ($ask = self::parseWaiting(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = $ask === 'read' ? $this->readNext($channel) : $this->waitingText();
+            $store->addMessage('assistant', $channel, $reply, ['waiting' => $ask], [], $space);
             return $reply;
         }
         // "yes 12" / "non" answers a pending approval request directly, without a model call (not by email: a From line is easy to forge)

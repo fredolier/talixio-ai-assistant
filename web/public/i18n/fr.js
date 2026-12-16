@@ -4252,6 +4252,15 @@ window.I18N.fr = {
   "(old news)": "(nouvelle ancienne)",
   "{n} projects.": "{n} projets.",
   "And {n} more, quiet.": "Et {n} autres, au calme.",
+  "Nothing waits for your approval.": "Aucune demande n’attend votre validation.",
+  "Request #{id} waits, in a space above Internal: open the app to read it.": "La demande n° {id} attend, dans un espace au-dessus d’Interne : ouvrez l’app pour la lire.",
+  "({n} more after this one.)": "({n} autre(s) après celle-ci.)",
+  "Nothing waits for you.": "Rien ne vous attend.",
+  "{n} request(s) to approve": "{n} demande(s) à valider",
+  "{n} agent session(s) that need you": "{n} session(s) d’agent qui ont besoin de vous",
+  "{n} unread notification(s)": "{n} notification(s) non lue(s)",
+  "Waiting for you: {list}.": "Ce qui vous attend : {list}.",
+  "Say « read me the request » to hear the first one.": "Dites « lis-moi la demande » pour entendre la première.",
   "Names for transcription": "Noms pour la transcription",
   "Your proper names, so that voice notes and Talia spell them right: « Talia = Thalia, Tahlia; Talixio; Dolibarr ». Separate them with « ; »; after « = », how they get misheard (replaced after transcription). Given to the transcription service as hints.": "Vos noms propres, pour que les notes vocales et Talia les écrivent juste : « Talia = Thalia, Tahlia; Talixio; Dolibarr ». Séparez-les par « ; » ; après « = », la façon dont ils sont mal entendus (remplacée après la transcription). Donnés au service de transcription comme indices."
 };

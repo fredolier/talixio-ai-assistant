@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.113.0 (2026-12-16)
+
+« Read me the request » and « what's waiting? », said or typed (Talia, task J1-4, server side).
+
+- « lis-moi la demande » (« read me the request ») reads back the oldest request this channel may answer, in its own
+  words, from the server and never from the model, and says how many follow: a spoken « oui » or « non » then answers
+  it within 30 seconds (1.110.0). A voice note on Telegram or Signal can approve that way now; there, a request from a
+  space above Internal is only named by its number, and not read back.
+- « qu'est-ce qui m'attend ? » (« what's waiting? ») counts the requests to approve, the agent sessions that need you and
+  the unread notifications, in one sentence. Both without the model.
+- Tests: `tests/more/talia_waiting.php`.
+
 ## 1.112.0 (2026-12-16)
 
 Your proper names for transcription (Talia, task J0-4).

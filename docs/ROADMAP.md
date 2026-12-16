@@ -114,8 +114,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: Z-1 (1.109.0, the plan's usage on the agent board), J0-1 (1.110.0, a spoken « yes » approves only the request
   read back in the last 30 seconds, `POST /api/approvals/N/read`).
 - Left from J0-1: the 30-second window is fixed in the code (`Approvals::SPOKEN_WINDOW`); the web app's own microphone
-  button still dictates into the text box (you read it before sending: typed rules); a voice note on Telegram or Signal
-  can no longer approve by voice at all, since only Talia reads back.
+  button still dictates into the text box (you read it before sending: typed rules).
+- Done: J1-4's server side (1.113.0): « lis-moi la demande » reads the oldest request back, « qu'est-ce qui m'attend ? »
+  counts. Left: the queue's screen in Talia, and the questions of Talixio Code's « À vous » screen (not on the board).
 - Done: J1-5's server side (1.111.0): « status? » project by project with freshness, `GET /api/agents/projects`.
 - Left from J1-5: the voice itself (Talia's screen, J1-1/J1-2) is not built; the « project » is the folder's last part, so
   two different repositories with the same folder name are one; CI state per project is not read (the board has none).

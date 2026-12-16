@@ -5,8 +5,11 @@
   comme un document écrit par d'autres, et ce qu'il changerait ou enverrait ensuite attend votre validation.
 - **« Oui » dit à la voix** (une note vocale, ou Talia, le mode vocal en construction) : il ne valide que la demande
   qu'on vient de vous relire, dans les 30 secondes, quel que soit le numéro dit. Un « oui » sans relecture ne valide rien,
-  pas même la seule demande en attente. Seule Talia relit une demande (le texte vient du serveur, pas du modèle) : le « oui »
-  d'une note vocale sur Telegram ou Signal ne valide donc rien ; répondez par les boutons ou un « oui 12 » tapé, comme avant.
+  pas même la seule demande en attente. Dites ou tapez « lis-moi la demande » : la plus ancienne demande en attente vous est
+  relue, avec ses propres mots (venus du serveur, jamais du modèle) et le nombre de celles qui suivent ; puis « oui » ou
+  « non ». Sur Telegram ou Signal, une demande d'un espace au-dessus d'Interne n'est nommée que par son numéro.
+  « Qu'est-ce qui m'attend ? » compte les demandes, les sessions d'agent qui ont besoin de vous et les notifications non
+  lues (1.113.0).
 - **Vos noms propres** (1.112.0) : Réglages → Documents → *Noms pour la transcription*, par exemple
   « Talia = Thalia, Tahlia; Talixio; Dolibarr ». Séparez les noms par « ; » ; après « = », les façons dont un nom est mal
   entendu, remplacées par le nom après chaque transcription (notes vocales, dictée, réunions). Les noms sont aussi donnés
