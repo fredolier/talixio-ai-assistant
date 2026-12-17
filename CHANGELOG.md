@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.128.1 (2026-12-17)
+
+Talia's answers without the model in French.
+
+- The sentences the server writes and the screen shows as they are (Talia's answers without the model: what waits, the
+  request read back, the objectives, the morning point) took their French only from the server's short list, so with a
+  French interface Talia said them in English. They now take it from the interface's dictionary too (`I18n::web`).
+- Tests: `tests/more/i18n_server.php`.
+
 ## 1.128.0 (2026-12-17)
 
 The plan's use smoothed over the week, objectives first (task S-13; decided: spending smoothed).

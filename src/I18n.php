@@ -202,9 +202,26 @@ final class I18n
 
     public static function tl(string $lang, string $text, array $vars = []): string
     {
-        $out = $lang === 'fr' ? (self::FR[$text] ?? $text) : $text;
+        $out = $lang === 'fr' ? (self::FR[$text] ?? self::web()[$text] ?? $text) : $text;
         foreach ($vars as $k => $v) $out = str_replace('{' . $k . '}', (string)$v, $out);
         return $lang === 'fr' ? self::agree($out, $vars) : $out;
+    }
+
+    /** @var array<string,string>|null */
+    private static ?array $web = null;
+
+    /**
+     * The interface's French dictionary (web/public/i18n/fr.js), for the sentences the server writes that the screen only
+     * shows as they are: Talia's answers without the model are said aloud from the server's text (1.128.1).
+     */
+    private static function web(): array
+    {
+        if (self::$web !== null) return self::$web;
+        $js = (string)@file_get_contents(dirname(__DIR__) . '/web/public/i18n/fr.js');
+        $js = (string)preg_replace('/^window\.I18N = window\.I18N \|\| \{\};\s*/', '', $js);
+        $js = (string)preg_replace('#^/\*.*?\*/\s*#s', '', $js);
+        $d = preg_match('/^window\.I18N\.fr = (\{.*\});\s*$/s', $js, $m) ? json_decode($m[1], true) : null;
+        return self::$web = is_array($d) ? array_filter($d, 'is_string') : [];
     }
 
     /** "fichier(s)" agrees with the number among the values (one and zero singular, more plural), as i18n.js does (audit U16). */
