@@ -3,6 +3,11 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.131.1 (2026-12-17)
+
+- A short WAV clip is encoded before it goes to the transcriber again (1.131.0 sent it as it was; uncompressed, it is
+  larger, and the Gemini test expected the encoded audio). The compressed formats still go as they are.
+
 ## 1.131.0 (2026-12-17)
 
 Talia faster, and an Android test build before the signing key exists (Fred's first try: slow to start, no app yet).

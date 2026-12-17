@@ -201,7 +201,7 @@ final class Transcriber
     {
         if (trim((string)shell_exec('command -v ffmpeg 2>/dev/null')) === '') return $path;
         // 1.131.0: a short clip in a format the services take (Talia's sentences) goes as it is: no re-encoding to wait for
-        if (filesize($path) < 2_000_000 && preg_match('/\.(?:webm|ogg|oga|opus|mp3|m4a|mp4|wav)$/i', $path)) return $path;
+        if (filesize($path) < 2_000_000 && preg_match('/\.(?:webm|ogg|oga|opus|mp3|m4a|mp4)$/i', $path)) return $path; // not wav: uncompressed, smaller once encoded
         $out = tempnam(sys_get_temp_dir(), 'talixio-audio') . '.ogg';
         exec('ffmpeg -nostdin -loglevel error -y -i ' . escapeshellarg($path) . ' -vn -ac 1 -ar 16000 -c:a libopus -b:a 24k ' . escapeshellarg($out) . ' 2>&1', $o, $code);
         return $code === 0 && filesize($out) > 0 ? $out : $path;
