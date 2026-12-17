@@ -20,7 +20,7 @@ final class Transcriber
         $lex = self::lexicon($this->cfg()->transcribeLexicon);
         try { return self::correct($this->raw($file, $meeting), $lex); }
         catch (\RuntimeException $first) {
-            if (!self::busy($first) || $this->cfg !== null) throw $first; // a setup given on purpose (the trial compares two): no other one
+            if (!(self::busy($first) || self::refused($first)) || $this->cfg !== null) throw $first; // a setup given on purpose (the trial compares two): no other one
             // 1.130.1: the service is busy (rate limit, 5xx, network): the next transcriber set up takes the recording; with
             // none, the same one once more after a short wait. Each goes through the same rules (level, outside requests).
             $tried = [$this->label($this->cfg())];
@@ -31,11 +31,11 @@ final class Transcriber
                     return self::correct($text, $lex);
                 } catch (\Throwable $e) { $tried[] = $this->label($alt); Log::info('transcription: fallback ' . $this->label($alt) . ' failed: ' . mb_substr($e->getMessage(), 0, 160)); }
             }
-            if (count($tried) === 1) {
+            if (count($tried) === 1 && !self::refused($first)) {
                 usleep(self::$retryWait * 1000);
                 try { return self::correct($this->raw($file, $meeting), $lex); } catch (\RuntimeException $again) { if (!self::busy($again)) throw $again; }
             }
-            throw new TranscriptionBusy($tried[0], $this->anonymous(), $first->getMessage());
+            throw new TranscriptionBusy($tried[0], $this->anonymous(), $first->getMessage(), self::refused($first));
         }
     }
 
@@ -46,6 +46,12 @@ final class Transcriber
     public static function busy(\Throwable $e): bool
     {
         return (bool)preg_match('/\((?:429|5\d\d|0)\)|rate.?limit|quota|overloaded|timed? ?out|could not resolve|connection/i', $e->getMessage());
+    }
+
+    /** The service refused the key (401, 403): it cannot be used until the key is fixed; the next one is tried. */
+    public static function refused(\Throwable $e): bool
+    {
+        return (bool)preg_match('/\((?:401|403)\)/', $e->getMessage());
     }
 
     /** The service a setup transcribes with, for logs and messages. */

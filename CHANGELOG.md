@@ -3,6 +3,14 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.130.2 (2026-12-17)
+
+A refused transcription key said in plain words.
+
+- A key the transcriber refuses (401, 403) hands the recording to the next transcriber set up, is not asked again, and
+  ends in a sentence asking to check the key (pasted whole, right project, still valid) instead of the service's JSON.
+- Tests: `tests/more/transcribe_busy.php`.
+
 ## 1.130.1 (2026-12-17)
 
 A busy transcriber hands over (first try of Talia on Android: OVHcloud answered 429, shown as raw JSON).
