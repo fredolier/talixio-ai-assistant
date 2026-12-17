@@ -61,8 +61,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ### Library (`docs/design/bibliotheque.md`)
 - Regex-search results joining the main selection bar (they still have their own bar).
-- An agent's HTML page that needs its scripts (charts in JavaScript), opened with them in its own sandbox
-  (1.47.0: not built; 1.66.0 only added the selection script).
+- Done (1.115.1): an agent's HTML page (kept under `/Agents/`) runs its own inline scripts, in a sandbox of its own
+  origin with no network. Left: scripts it loads from elsewhere (a chart library from a CDN) stay blocked; the viewer has
+  no "Mask the selection" on such a page (it is framed from the server, not as srcdoc); a page moved out of `/Agents/`
+  loses its scripts.
 - Knowledge freshness (audit 8.6, accepted in D10): "replaced by" links, dates in citations, contradictions
   flagged.
 - Left from the CSV table (1.90.0): find and replace; filtering one column (the filter looks at every cell);

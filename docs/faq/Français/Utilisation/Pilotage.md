@@ -235,8 +235,11 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   `sh ~/.talixio/agent-hook.sh send <fichier> <session>` pour cela. Vous pouvez aussi le lui demander dans une réponse :
   « envoie-moi le rapport ». Le fichier apparaît dans le fil de la session avec **Ouvrir** et **Télécharger**, et il est
   gardé dans la bibliothèque sous **Agents → <projet>** (un fichier du même nom est gardé à côté du précédent, jamais à
-  sa place). Ouvrir l'affiche dans la visionneuse habituelle : une page HTML s'affiche **sans ses scripts**, donc une page
-  qui dessine ses graphiques en JavaScript ne montre que son texte. 25 Mo au plus par fichier. L'assistant voit aussi les
+  sa place). Ouvrir l'affiche dans la visionneuse habituelle. Depuis la 1.115.1, une page HTML gardée sous **Agents**
+  exécute **ses propres scripts** : un rapport qui dessine ses graphiques en JavaScript (un burndown) les montre, dans la
+  visionneuse, dans un nouvel onglet et par un lien de partage. Ils tournent dans un bac à sable à part : ils ne chargent
+  rien de l'extérieur et ne joignent aucun serveur. Une page du dossier Agents déplacée ailleurs, ou toute autre page
+  HTML, s'affiche toujours sans ses scripts. 25 Mo au plus par fichier. L'assistant voit aussi les
   fichiers dans le fil et peut les lire. Scripts de hook installés avant la 1.47.0 : téléchargez le script à nouveau,
   sinon `send` est inconnu et rien ne le signale à l'agent.
 - **Autres agents.** Tout outil capable de lancer une commande quand quelque chose se passe peut se signaler de la même
