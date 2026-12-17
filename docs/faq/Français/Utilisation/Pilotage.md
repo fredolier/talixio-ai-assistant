@@ -260,7 +260,9 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   Connecter une machine l'affiche aussi). La session affiche alors « Max 23% (5h) 41% (week) » et l'envoie à Talixio, au
   plus toutes les 5 minutes ou quand le chiffre bouge. Si la semaine est consommée plus vite qu'elle ne passe (5 points
   d'avance), vous recevez une notification pour cette semaine. L'assistant le lit avec le tableau : demandez « combien me
-  reste-t-il de forfait ? ».
+  reste-t-il de forfait ? ». Depuis 1.128.0, les objectifs ralentissent en premier : tant que la semaine est consommée avec
+  plus de 5 points d'avance, un objectif attend (30 minutes à 6 heures, sa carte dit pourquoi) que la part rattrape ;
+  vos propres sessions ne sont pas retenues.
 - **« Statut ? »** (1.111.0) : tapez ou dites « statut ? » dans la discussion et la réponse vient tout de suite, sans le
   modèle : une phrase par projet (le nom du dossier, les sessions de plusieurs machines ensemble), ceux qui vous attendent
   d'abord, avec l'âge de la nouvelle (« talixio-backup : au travail, il y a 2 min. » ; « (nouvelle ancienne) » au-delà

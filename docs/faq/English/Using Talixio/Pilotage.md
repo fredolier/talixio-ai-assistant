@@ -235,7 +235,9 @@ The board updates by itself every few seconds while you look at it.
   "command": "sh ~/.talixio/agent-hook.sh status" } }` (it replaces a status line you already have; Connect a machine
   shows it too). The session then shows « Max 23% (5h) 41% (week) » and sends it to Talixio, at most every 5 minutes
   or when it moves. When the week is used faster than it passes (5 points ahead), you get one notification for that
-  week. The assistant reads it with the board: ask « how much of my plan is left? ».
+  week. The assistant reads it with the board: ask « how much of my plan is left? ». From 1.128.0 the objectives slow
+  down first: while the week is used more than 5 points ahead, an objective waits (30 minutes to 6 hours, its card says
+  why) until the share catches up; your own sessions are not held.
 - **« Status? »** (1.111.0): type or say « statut ? » (or « status ») in the chat and the answer comes at once, without
   the model: one sentence per project (the folder's name, sessions of several machines together), the ones waiting for
   you first, with how old the news is (« talixio-backup: working, 2 min ago. »; « (old news) » past a day). At most five

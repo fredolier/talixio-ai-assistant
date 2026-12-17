@@ -507,6 +507,20 @@ final class AgentHub
             'ahead' => $week !== null && $elapsed !== null && $wr > time() && $week > $elapsed + 5];
     }
 
+    /**
+     * How long background objectives wait so the plan's use stays even over the week (1.128.0, S-13): 0 when the use reported
+     * in the last two hours is not ahead of the week's share by more than 5 points; else the time for the share to catch up,
+     * 30 minutes to 6 hours.
+     */
+    public function smoothWait(?int $now = null): int
+    {
+        $now ??= time();
+        $u = $this->usageNow();
+        if (!$u || !$u['ahead'] || $u['ts'] < $now - 7200) return 0;
+        $behind = (float)$u['week'] - 5 - (float)$u['elapsed']; // points of the week to wait for
+        return (int)max(1800, min(6 * 3600, $behind / 100 * 604800));
+    }
+
     /** A machine can report: a machine token not revoked, or the old shared token still in force. */
     public function connected(): bool
     {
@@ -1164,6 +1178,13 @@ final class AgentHub
         if ($until === 0 && ($reset = self::limitReset((string)$g['crash'], (string)$s['last_message'])) !== null) {
             $this->goalSet($gid, ['wait_until' => $reset, 'why' => 'it waits for its usage limit to reset']);
             $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'Claude Code hit its usage limit: the objective goes on at {time}.', ['time' => date('H:i', $reset)]));
+            return;
+        }
+        // 1.128.0 (S-13; PRD: spending smoothed over the week, background work slows first): the plan's use reported by the
+        // machines (Z-1) is ahead of the week's share: the objective waits until the share catches up (6 h at most), then goes on
+        if (($wait = $this->smoothWait()) > 0) {
+            $this->goalSet($gid, ['wait_until' => time() + $wait, 'why' => 'the plan is ahead of the week: it waits so the use stays even']);
+            $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'The plan is used ahead of the week: the objective waits until {time} so the use stays even.', ['time' => date('H:i', time() + $wait)]));
             return;
         }
         $why = match (true) {

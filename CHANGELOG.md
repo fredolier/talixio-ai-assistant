@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.128.0 (2026-12-17)
+
+The plan's use smoothed over the week, objectives first (task S-13; decided: spending smoothed).
+
+- When the use the machines report (Z-1, the status line) is more than 5 points ahead of the week's share, an objective
+  that would go on waits until the share catches up, 30 minutes to 6 hours (`AgentHub::smoothWait`, the same wait as a
+  usage limit), with the reason on its card. A report older than two hours changes nothing; sessions you drive are not
+  held.
+- Tests: `tests/more/talia_smooth.php`.
+
 ## 1.127.0 (2026-12-17)
 
 The night mandate and the morning pack (task J3-7).

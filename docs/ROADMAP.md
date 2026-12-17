@@ -168,6 +168,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J3-7 (1.127.0): the night mandate (a rule until 08:00) and the morning pack.
 - Left from J3-7: the morning pack is asked, not pushed at a set time (a routine can ask it); the mandate is one rule for
   every agent, not per project.
+- Done: S-13 for the Claude plan (1.128.0): objectives wait while the week is used ahead of its share.
+- Left from S-13: the month and the paid providers (€) are not smoothed (S-5, the quota register, first); routines and
+  jobs are not slowed.
 - Done: J6-0's code (1.123.0, `android/`, decided by Fred: in this repository): WebView app, native voice, Speak
   shortcut, headset button. Not built here (no Android SDK in the container): the CI job builds it.
 - Done in part: J6-2 (1.124.0): the permanent notification opens Talia listening over the lock screen.

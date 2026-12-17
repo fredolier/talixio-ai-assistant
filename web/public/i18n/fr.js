@@ -4304,6 +4304,8 @@ window.I18N.fr = {
   "Read its question with « lis-moi la question ».": "Écoutez sa question avec « lis-moi la question ».",
   "Open the app to read its report.": "Ouvrez l'application pour lire son compte rendu.",
   "Its report: {start}": "Son compte rendu : {start}",
+  "The plan is used ahead of the week: the objective waits until {time} so the use stays even.": "Le forfait est consommé en avance sur la semaine : l'objectif attend jusqu'à {time} pour lisser la consommation.",
+  "the plan is ahead of the week: it waits so the use stays even": "le forfait est en avance sur la semaine : il attend pour lisser la consommation",
   "Night mandate cleared.": "Mandat de nuit annulé.",
   "Noted until {time}: « {text} ». Your agents are answered by it tonight; what you keep for yourself waits for the morning. Say « le point du matin » when you are up.": "Noté jusqu'à {time} : « {text} ». Vos agents seront répondus selon ce mandat cette nuit ; ce que vous gardez pour vous attend le matin. Dites « le point du matin » au réveil.",
   "Say « lis-moi la question » to hear the agents' questions one by one.": "Dites « lis-moi la question » pour entendre les questions des agents une par une.",
