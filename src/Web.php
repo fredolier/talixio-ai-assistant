@@ -1395,6 +1395,7 @@ final class Web
         $space = (int)($body['space'] ?? 0); // dictated in this space: transcribed by its rules (1.41.3)
         if ($space && $this->app->spaces()->get($space)) $this->app->setSpace($space);
         try { $text = $this->app->transcriber()->transcribe($f, false); }
+        catch (TranscriptionBusy $e) { Log::info('transcription: ' . $e->getMessage()); $this->app->library()->purgeFile($id); $this->fail(503, $e->say($this->app)); } // fail() exits: the finally would not run
         finally { $this->app->library()->purgeFile($id); } // dictation leaves nothing behind
         return ['text' => trim($text)];
     }

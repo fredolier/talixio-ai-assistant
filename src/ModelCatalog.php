@@ -110,6 +110,7 @@ final class ModelCatalog
         ['name' => 'TimesFM (BigQuery AI.FORECAST)', 'id' => 'bigquery-timesfm', 'prov' => 'google', 'type' => 'Forecast', 'rank' => 8, 'est' => true, 'soon' => true],
         // Transcription at the European providers (OpenAI-compatible audio API). No price is invented: they show « — ».
         ['name' => 'Whisper large v3', 'id' => 'whisper-large-v3', 'prov' => 'ovhcloud',   'type' => 'Voice', 'rank' => 6, 'est' => true],
+        ['name' => 'Whisper large v3 turbo', 'id' => 'whisper-large-v3-turbo', 'prov' => 'ovhcloud', 'type' => 'Voice', 'rank' => 5, 'est' => true], // 1.130.1: a third of the price, faster
         ['name' => 'Whisper large v3', 'id' => 'whisper-large-v3', 'prov' => 'scaleway',   'type' => 'Voice', 'rank' => 6, 'est' => true],
         ['name' => 'Whisper',          'id' => 'whisper',          'prov' => 'infomaniak', 'type' => 'Voice', 'rank' => 6, 'est' => true],
         // Embeddings (library search, the latent classifier, Mind) — priced per Mtok of input. Chosen via the

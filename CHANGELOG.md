@@ -3,6 +3,20 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.130.1 (2026-12-17)
+
+A busy transcriber hands over (first try of Talia on Android: OVHcloud answered 429, shown as raw JSON).
+
+- A refusal that means « busy » (429, 5xx, unreachable) gives the recording to the next transcriber set up: European AI
+  accounts with a transcription model (Mistral's Voxtral…), whisper.cpp on this server, then Gemini and OpenAI with the
+  main keys, each through the space's rules (`Transcriber::fallbacks`). With none, the same one is asked once more after
+  2 seconds.
+- Then a 503 with a sentence in the user's language (`TranscriptionBusy`): who is busy, and, for OVHcloud used without
+  a key, that its limits are low and how to lift them. Dictation leaves nothing behind in that case too.
+- The voice trial still shows each transcriber's own result: no hand-over there.
+- OVHcloud's Whisper large v3 turbo can be chosen for voice (Settings → AI models): a third of the price, faster.
+- Tests: `tests/more/transcribe_busy.php`.
+
 ## 1.130.0 (2026-12-17)
 
 The quota register (task S-5; decided: quotas held by the assistant, at the providers' level, spending smoothed).

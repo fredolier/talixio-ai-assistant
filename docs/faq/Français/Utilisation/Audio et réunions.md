@@ -107,6 +107,11 @@ Choisissez le modèle avec le bouton **V** d'une ligne du tableau : Whisper ou V
 - **Local (whisper.cpp)** : l'audio ne quitte pas le serveur, c'est gratuit, mais plus lent (environ la
   moitié de la durée de l'enregistrement sur 4 cœurs) et sans noms d'intervenants.
 - **Fournisseurs européens** (OVHcloud, Scaleway, Infomaniak : Whisper ; Mistral : Voxtral) : l'audio reste en Europe.
+- **Quand le transcripteur est saturé** (1.130.1 : trop de demandes, erreur du serveur, injoignable) : le transcripteur
+  suivant configuré prend l'enregistrement (un compte d'IA européen comme Mistral, puis whisper.cpp sur ce serveur, puis
+  Gemini ou OpenAI, chacun selon les règles de l'espace) ; s'il n'y en a pas, il est redemandé une fois, puis vous lisez
+  pourquoi, en clair. OVHcloud marche sans clé, avec des limites très basses : ajoutez sa clé (Comptes d'IA) ou un
+  second transcripteur.
 - **Aucun modèle choisi** : automatique. Le fournisseur européen d'abord, s'il est votre fournisseur principal ou si le
   **Verrou Europe (RGPD)** est activé (verrou activé sans fournisseur européen prêt : seulement en local) ; sinon Gemini si
   une clé est renseignée ; puis OpenAI s'il est votre fournisseur ; puis local si whisper.cpp est installé ; sinon pas de

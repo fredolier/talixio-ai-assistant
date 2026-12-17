@@ -97,6 +97,10 @@ length from which a recording counts as a meeting. The options:
 - **Local (whisper.cpp)**: the audio never leaves the server, and it is free, but slower (about
   half the length of the recording on 4 cores) and without speaker names.
 - **European providers** (OVHcloud, Scaleway, Infomaniak: Whisper; Mistral: Voxtral): the audio stays in Europe.
+- **When the transcriber is busy** (1.130.1: too many requests, a server error, unreachable): the next transcriber set up
+  takes the recording (a European AI account such as Mistral, then whisper.cpp on this server, then Gemini or OpenAI,
+  each within the space's rules); with none, it is asked once more, then you read why, in plain words. OVHcloud works
+  without a key, with very low limits: add its key (AI accounts) or a second transcriber.
 - **No model chosen**: automatic. The European provider first, when it is your main provider or the **Europe lock (GDPR)**
   is on (with the lock on and no European provider ready, only local is used); otherwise Gemini if a key is set; then
   OpenAI if it is your provider; then local if whisper.cpp is installed; otherwise no transcription.
