@@ -47,6 +47,8 @@
   « A », « option B », « A, mais … », « vas-y », « non », or « réponds : … » for anything else. It goes to the session as
   your own answer, as when typed on the board; Talia's card also shows one button per option. An agent asking to run
   a tool on your machine can be refused by voice (« non »), never allowed: allow it on the board.
+- **Cards** (1.126.0): when Talia answers with figures, the screen shows them as a card under the spoken answer: a
+  figure with its change, a curve, or a table (the chat shows the same cards).
 - **The Android app** (1.123.0, being built): Talia's screen in an app, with the phone's own voice, a *Speak* shortcut
   on the home screen (long press on the icon) and the headset's button while it is open. It asks for your assistant's
   address on first launch and shows nothing else inside. A permanent notification « Talia · Touch to speak » (1.124.0)

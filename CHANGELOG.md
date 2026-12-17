@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.126.0 (2026-12-17)
+
+Cards in answers: a figure, a curve, a table (task J2-1).
+
+- A fenced block « ```card » holding JSON is drawn as a card in the chat and on Talia's screen: `number` (value, unit,
+  change, note), `line` (points drawn as a curve, with its span and ends), `table` (columns and rows). Every value is
+  escaped; a block that is not a card stays a code block (`mdCard` in `app.js`).
+- Words said aloud: the model is told to put figures in such a card after « --- » (`Agent::SPOKEN_STYLE`).
+- Tests: `tests/browser/cards1126.mjs`, `tests/more/talia_screen.php`.
+
 ## 1.125.0 (2026-12-17)
 
 The signed Android APK, served by the assistant, and the update offered (task J6-3; PRD R297).

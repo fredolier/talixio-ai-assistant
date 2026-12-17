@@ -161,8 +161,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   session's last message, not a separate document.
 - Done in part: J2-5 and J2-4 (1.122.0): « mode réunion » starts the meeting recorder; a report or an app asked aloud is
   made and said in one sentence.
-- Left from J2-5/J2-4: the meeting's end by voice (« fin de la réunion ») and the agendas (R252/R253); J2-1 cards
-  (number, curve, table), J2-2 the fleet's state, J2-3 Dolibarr read.
+- Left from J2-5/J2-4: the meeting's end by voice (« fin de la réunion ») and the agendas (R252/R253); J2-2 the fleet's
+  state, J2-3 Dolibarr read.
+- Done: J2-1 (1.126.0): cards (figure, curve, table) in answers, the chat's and Talia's.
+- Left from J2-1: the cards are asked of the model for spoken answers only; no bar chart or several curves.
 - Done: J6-0's code (1.123.0, `android/`, decided by Fred: in this repository): WebView app, native voice, Speak
   shortcut, headset button. Not built here (no Android SDK in the container): the CI job builds it.
 - Done in part: J6-2 (1.124.0): the permanent notification opens Talia listening over the lock screen.

@@ -51,6 +51,8 @@
   La réponse part à la session comme la vôtre, comme tapée sur le tableau ; la carte de Talia montre aussi un bouton par
   option. Un agent qui demande à lancer un outil sur votre machine peut être refusé à la voix (« non »), jamais
   autorisé : autorisez-le sur le tableau.
+- **Cartes** (1.126.0) : quand Talia répond avec des chiffres, l'écran les montre en carte sous la réponse parlée : un
+  chiffre avec son évolution, une courbe ou un tableau (la discussion montre les mêmes cartes).
 - **L'appli Android** (1.123.0, en construction) : l'écran de Talia dans une appli, avec la voix du téléphone, un
   raccourci *Parler* sur l'écran d'accueil (appui long sur l'icône) et le bouton du casque tant qu'elle est ouverte. Elle
   demande l'adresse de votre assistant au premier lancement et n'affiche rien d'autre. Une notification permanente

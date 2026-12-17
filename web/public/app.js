@@ -50,12 +50,47 @@ const INTENT_MD = new RegExp(String.raw`\[([^\]]+)\]\((${INTENT_HREF.source.slic
 const CITE_SVG = '<svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>'; // icon('file-text'), written out: tests/run.php runs this line alone
 // Safe Markdown: escapes everything first, then adds formatting (headings, lists with nesting and
 // checkboxes, tables, quotes, rules, code, links, citations, phone buttons).
+/**
+ * A card in an answer (1.126.0, Talia J2-1): a fenced block « ```card » holding JSON, drawn as a figure, a curve or a table.
+ *   {"type":"number","title":"Visits","value":1240,"unit":"/week","delta":"+12 %","note":"since Monday"}
+ *   {"type":"line","title":"Visits","points":[["Mon",120],["Tue",180]],"unit":""}
+ *   {"type":"table","title":"Machines","columns":["Name","State"],"rows":[["nas","ok"]]}
+ * The text arrives escaped (md escapes everything first): it is unescaped to read the JSON, every value escaped again.
+ * Anything else stays a code block.
+ */
+function mdCard(escaped) {
+  let c;
+  try { c = JSON.parse(escaped.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')); } catch { return ''; }
+  if (!c || typeof c !== 'object') return '';
+  const head = c.title ? `<div class="mdcard-title">${esc(String(c.title))}</div>` : '';
+  const num = v => typeof v === 'number' && isFinite(v) ? new Intl.NumberFormat(LOCALE.length ? LOCALE : 'en-US', { maximumFractionDigits: 2 }).format(v) : esc(String(v ?? ''));
+  if (c.type === 'number' && c.value != null) {
+    return `<div class="mdcard mdcard-number">${head}<div class="mdcard-value">${num(c.value)}${c.unit ? `<span class="mdcard-unit">${esc(String(c.unit))}</span>` : ''}</div>`
+      + `${c.delta ? `<div class="mdcard-delta">${esc(String(c.delta))}</div>` : ''}${c.note ? `<div class="mdcard-note">${esc(String(c.note))}</div>` : ''}</div>`;
+  }
+  if (c.type === 'line' && Array.isArray(c.points)) {
+    const pts = c.points.filter(p => Array.isArray(p) && typeof p[1] === 'number' && isFinite(p[1])).slice(0, 200);
+    if (pts.length < 2) return '';
+    const vs = pts.map(p => p[1]), lo = Math.min(...vs), hi = Math.max(...vs), span = hi - lo || 1, W = 300, H = 90;
+    const xy = pts.map((p, i) => `${(i / (pts.length - 1) * W).toFixed(1)},${(H - 6 - (p[1] - lo) / span * (H - 12)).toFixed(1)}`).join(' ');
+    const label = `${esc(String(pts[0][0]))} → ${esc(String(pts.at(-1)[0]))}`;
+    return `<div class="mdcard mdcard-line">${head}<svg class="mdcard-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(String(c.title || ''))}: ${label}"><polyline points="${xy}" fill="none" vector-effect="non-scaling-stroke"/></svg>`
+      + `<div class="mdcard-axis"><span>${esc(String(pts[0][0]))}</span><span>${num(lo)} – ${num(hi)}${c.unit ? ' ' + esc(String(c.unit)) : ''}</span><span>${esc(String(pts.at(-1)[0]))}</span></div></div>`;
+  }
+  if (c.type === 'table' && Array.isArray(c.rows)) {
+    const cols = Array.isArray(c.columns) ? c.columns : [];
+    const rows = c.rows.filter(Array.isArray).slice(0, 100);
+    return `<div class="mdcard mdcard-table">${head}<div class="table-wrap"><table>${cols.length ? `<thead><tr>${cols.map(h => `<th>${esc(String(h))}</th>`).join('')}</tr></thead>` : ''}`
+      + `<tbody>${rows.map(r => `<tr>${r.map(v => `<td>${num(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  }
+  return '';
+}
 function md(src) {
   const blocks = [];
   const keep = html => { blocks.push(html); return `\u0000${blocks.length - 1}\u0000`; };
   // \u0000 marks a kept-aside piece (keep): never taken from the text, so no address can carry one into an attribute
   let s = esc(String(src).replace(/\u0000/g, '').replace(/\r\n?/g, '\n').replace(/\t/g, '    '))
-    .replace(/^ {0,3}```[\w+-]*\n([\s\S]*?)\n? {0,3}```[ ]*$/gm, (_, code) => '\n' + keep(`<pre><code>${code}</code></pre>`) + '\n');
+    .replace(/^ {0,3}```([\w+-]*)\n([\s\S]*?)\n? {0,3}```[ ]*$/gm, (_, lang, code) => '\n' + keep((lang === 'card' && mdCard(code)) || `<pre><code>${code}</code></pre>`) + '\n');
   // links are made first and kept aside: the formatting after them never reaches inside an address or a tag
   const fmt = t => t
     .replace(/\*\*([^*\n]+?)\*\*|__([^_\n]+?)__/g, (_, a, b) => `<strong>${a ?? b}</strong>`)

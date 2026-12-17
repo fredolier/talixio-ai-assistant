@@ -39,7 +39,7 @@ private repositories (`methode/*.md`), and the machine inventory. Links to them 
 | J6a | Small Android app | WebView around Talia, native voice, Speak shortcut, headset button (**code done in 1.123.0**, `android/`), permanent notification (**1.124.0**), signed APK from the assistant (**1.125.0**) |
 | D1 → D2 | talixio-debian, read then act | one inventory, state collector, CVE per machine without a model, read-only « infra » connector; then actions |
 | Sa → Sc → J7 | Fleet | connector, budgets per agent, Claude Code sessions launched by Fleet, self-improvement |
-| J2, J3, J6b, J4, J5 | | reports and apps on request, generalised goals, Android wake word, PC wake word, the three pilots |
+| J2, J3, J6b, J4, J5 | | reports and apps on request (**cards, meeting and reports by voice done in 1.122.0–1.126.0**), generalised goals, Android wake word, PC wake word, the three pilots |
 
 The first real goal named for B: « show my fleet of machines and its CVEs » (talixio-debian D1 feeds it).
 
