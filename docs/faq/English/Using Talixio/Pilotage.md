@@ -213,8 +213,10 @@ The board updates by itself every few seconds while you look at it.
   `sh ~/.talixio/agent-hook.sh send <file> <session>` for that. You can also just ask it, in a reply: « send me the
   report ». The file shows in the session's thread with **Open** and **Download**, and is kept in the library under
   **Agents → <project>** (a file of the same name is kept beside the earlier one, never over it). Open shows it on the
-  usual viewer: an HTML page is shown **without its scripts**, so a page that draws its charts with JavaScript shows
-  only its text. 25 MB at most per file. The assistant sees the files in the thread too and can read them. Hook scripts
+  usual viewer. Since 1.115.1, an HTML page kept under **Agents** runs **its own scripts**, so a report that draws its
+  charts in JavaScript (a burndown) shows them, in the viewer, in a new tab and through a share link. They run in a
+  sandbox of their own: they load nothing from outside and reach no server. A page from the Agents folder moved
+  elsewhere, or any other HTML page, is still shown without its scripts. 25 MB at most per file. The assistant sees the files in the thread too and can read them. Hook scripts
   set up before 1.47.0: download the script again, or `send` is unknown and nothing tells the agent about it.
 - **Other agents.** Any tool that can run a command when something happens can report the same way: pipe a JSON object
   `{"session_id": "…", "hook_event_name": "Stop", "last_assistant_message": "…", "cwd": "…"}` to

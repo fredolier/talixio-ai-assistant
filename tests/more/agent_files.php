@@ -117,4 +117,25 @@ $web('/api/login', ['password' => 'pw']);
 $t = $web('/api/agents/s/' . rawurlencode('claude-code:w1') . '/thread');
 check('agent files: the page gets the file in the thread', ($fe = array_values(array_filter($t['events'] ?? [], fn($x) => $x['kind'] === 'file'))) && json_decode($fe[0]['text'], true)['name'] === 'Q3 résumé.pdf', $t['_raw']);
 
+// 1.115.1: an agent's HTML report draws its chart in JavaScript (the prd-007 burndown showed an empty chart): its page
+// runs its own inline scripts, still in a sandbox of its own origin with no network; any other HTML page keeps them off
+$rep = "$d/burndown.html"; file_put_contents($rep, '<!doctype html><html><head><title>b</title></head><body><svg id="s"></svg><script>document.getElementById("s").setAttribute("data-drawn","1")</script></body></html>');
+$runSh(['send', $rep, 'w1']);
+$rf = array_values(array_filter($wa->agentHub()->thread('claude-code:w1')['events'], fn($x) => $x['kind'] === 'file' && str_contains($x['text'], 'burndown.html')));
+$rid = $rf ? (int)json_decode($rf[0]['text'], true)['file'] : 0;
+$v = $web("/api/files/$rid/view");
+$csp = (string)($v['_headers']['content-security-policy'] ?? '');
+check('agent files: an agent\'s HTML page is served with its own scripts allowed, in a sandbox', $rid > 0 && str_contains($csp, "script-src 'unsafe-inline'") && preg_match('/sandbox[^;]*allow-scripts/', $csp) === 1, $csp);
+check('agent files: that page still has its own origin, no network, no forms', !str_contains($csp, 'allow-same-origin') && str_starts_with($csp, "default-src 'none'")
+    && !str_contains($csp, 'connect-src') && str_contains($csp, "form-action 'none'") && !preg_match('/script-src[^;]*(https?:|\*|\'self\')/', $csp), $csp);
+check('agent files: the page\'s own policy (first in its head) allows its inline script too', preg_match('/<head[^>]*><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'/', $v['_raw']) === 1, substr($v['_raw'], 0, 300));
+$pv = $web("/api/files/$rid/preview");
+check('agent files: the library viewer is told to frame the page from the server (a srcdoc frame would keep the app\'s policy)', ($pv['scripted'] ?? false) === true && !isset($pv['html']), $pv['_raw']);
+$other = $tmp('<!doctype html><html><head></head><body><script>1</script></body></html>');
+$oid = $wa->files()->save($other, 'page.html', 'text/html', '/Inbox');
+$ov = $web("/api/files/$oid/view");
+$ocsp = (string)($ov['_headers']['content-security-policy'] ?? '');
+check('agent files: any other HTML page keeps its scripts off', $ocsp !== '' && !str_contains($ocsp, 'allow-scripts') && !str_contains($ocsp, 'script-src')
+    && !isset($web("/api/files/$oid/preview")['scripted']), $ocsp);
+
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

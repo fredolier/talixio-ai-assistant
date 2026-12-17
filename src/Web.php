@@ -1579,6 +1579,7 @@ final class Web
         $f = $this->app->files()->get($id) ?? $this->fail(404, 'not found');
         if (!is_file($f['path'])) $this->fail(404, 'The file is missing on the server.');
         if (!Preview::renders($f)) $this->fail(400, 'No page preview for this kind of file.');
+        if (Preview::scripted($f)) return ['file' => $this->fileInfo($f), 'scripted' => true]; // 1.115.1: an agent's page runs its scripts, so the viewer frames /view (a srcdoc frame keeps the app's own policy, which blocks them)
         $html = (new Preview($this->app))->render($f);
         if (($_GET['pii'] ?? '1') !== '0') $html = $this->app->pii()->highlight($html, $f); // pseudonymisation: masked values marked in the page
         return ['file' => $this->fileInfo($f), 'html' => $this->app->pii()->asWritten(Preview::withSelection($html))]; // "Mask the selection" from the rendered view (1.66.0)
@@ -1730,7 +1731,8 @@ final class Web
         header('X-Content-Type-Options: nosniff');
         header('Cache-Control: private, no-cache');
         // own opaque origin, no scripts, no forms, nothing loaded from outside (a picture in an email tells its sender it was read)
-        header("Content-Security-Policy: default-src 'none'; img-src data: 'self'; style-src 'unsafe-inline'; font-src data:; sandbox allow-popups allow-popups-to-escape-sandbox"); // nothing from outside (audit S16)
+        if (Preview::scripted($f)) header('Content-Security-Policy: ' . Preview::SCRIPTED_POLICY . "; form-action 'none'; sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox"); // an agent's page: its own scripts, still its own origin and no network (1.115.1)
+        else header("Content-Security-Policy: default-src 'none'; img-src data: 'self'; style-src 'unsafe-inline'; font-src data:; sandbox allow-popups allow-popups-to-escape-sandbox"); // nothing from outside (audit S16)
         header('Referrer-Policy: no-referrer');
         echo $html;
     }

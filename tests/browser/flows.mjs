@@ -1016,7 +1016,7 @@ const flows = {
     await page.waitForFunction(() => /webshop/.test(document.querySelector('#ab-cols [data-col=working]')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
     check('agent board: the board follows by itself (no reload): the session is working again', /webshop/.test(await page.textContent('#ab-cols [data-col=working]')), await page.textContent('#ab-cols'));
     // 1.47.0: the agent sends a file it made; the thread shows it, and Open shows it on its sandboxed viewer
-    const rep = join(data, 'sales report.html'); writeFileSync(rep, '<!doctype html><h1>Q3 sales</h1><script>document.title="ran"</script>');
+    const rep = join(data, 'sales report.html'); writeFileSync(rep, '<!doctype html><h1>Q3 sales</h1><script>document.title="ran";fetch("/api/files").then(()=>{document.title="reached"},()=>{})</script>');
     const sent = await new Promise(res => { const p = spawn('sh', [sh, 'send', rep, 'bt-1']); let out = ''; p.stdout.on('data', x => out += x); p.on('close', code => res({ code, out })); });
     check('agent board: the hook script sends a file the agent made', sent.code === 0 && /Sent to Talixio: sales report\.html/.test(sent.out), JSON.stringify(sent));
     await page.waitForSelector('#ab-detail .ab-file', { timeout: 8000 });
@@ -1026,7 +1026,10 @@ const flows = {
     const [tab] = await Promise.all([page.context().waitForEvent('page'), page.click('#ab-detail .ab-file a[target=_blank]')]);
     await tab.waitForLoadState();
     const csp = await page.evaluate(h => fetch(h).then(r => r.headers.get('content-security-policy')), href);
-    check('agent board: Open shows the page, sandboxed: its scripts do not run', /Q3 sales/.test(await tab.textContent('body')) && await tab.title() !== 'ran' && /sandbox/.test(csp || ''), `${await tab.title()} ${csp}`);
+    await tab.waitForTimeout(500); // the page's fetch has had time to answer, or to be refused
+    // 1.115.1: an agent's page runs its own scripts (its charts), in a sandbox of its own origin that reaches no server
+    check('agent board: Open shows the page with its own scripts, sandboxed: they reach no server', /Q3 sales/.test(await tab.textContent('body')) && await tab.title() === 'ran'
+      && /sandbox[^;]*allow-scripts/.test(csp || '') && !/allow-same-origin/.test(csp || ''), `${await tab.title()} ${csp}`);
     await tab.close();
     // 1.49.0: two panes; a permission is answered from the list, its whole command shown; Next goes from one waiting session to the other
     await page.click('#ab-detail [data-abact=close]');
