@@ -30,6 +30,9 @@
 - **Driving** (1.116.0, mode trajet): say « je conduis » (or tick *Driving*): hands-free stays on, the cards are hidden
   and Talia is told nothing is shown, so it says everything. Say « je suis arrivé » at the end: Talia tells you what
   waits for you.
+- **In the chat** (1.117.0): what you said aloud (to Talia, or a voice note) shows with a *Said aloud* label, and
+  Talia's answers to it with *Answered aloud*: only their part before the « --- » line was read to you. Edit a message
+  said aloud and it is sent as typed.
 - **Meeting**: microphone → *Summarise meeting* (keep the page open and the phone awake), or
   upload a recording (any audio longer than 3 minutes counts as a meeting).
   You get a summary, the decisions, the action items (who/what/when) and the open questions,

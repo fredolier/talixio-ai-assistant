@@ -138,6 +138,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   or a job (« stop per objective » is B-2); no interruption by voice while Talia speaks (J4, echo cancellation); the
   mode trajet is told by voice or a box, not by the car's Bluetooth (needs the Android app, J6); classes A/B/C (J1-3)
   will decide what may go out on a « oui » while driving. Set aside: « stop everything » (a general pause), not asked.
+- Done: J1-7 (1.117.0): messages said aloud, and the answers to them, are labelled in the chat.
+- Left from J1-7: Telegram and Signal show nothing of it (their own voice messages are their mark).
 - Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
   on the board).
 

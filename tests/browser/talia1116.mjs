@@ -1,7 +1,7 @@
 // 1.116.0 (Talia, J1-6): « stop » and the Stop button cut what was just approved (the server is told, POST /api/talia/stop);
 // while something approved aloud is held, Talia says how to cancel it and listens for « stop ». Mode trajet: « je conduis »
 // hides the cards and sends drive: true, « je suis arrivé » ends it and asks what waits. Same fake microphone and voice as
-// talia1115.mjs.
+// talia1115.mjs. 1.117.0 (J1-7): the chat labels what was said aloud.
 import { idle, track } from './flows.mjs';
 
 export default async ({ browser, base, check }) => {
@@ -68,5 +68,16 @@ export default async ({ browser, base, check }) => {
     check('talia drive: while driving, what is said goes with drive: true', chats.at(-1)?.drive === true && chats.at(-1)?.voice === true, JSON.stringify(chats.at(-1)));
     await turn('je suis arrivé', () => window.__said.length > 0 && document.querySelector('#talia-orb').dataset.state === 'veille');
     check('talia drive: « je suis arrivé » turns it off and asks what waits', !await p.isChecked('#talia-drive') && /attend/i.test(chats.at(-1)?.text || '') && chats.at(-1)?.drive === false, JSON.stringify(chats.at(-1)));
+
+    // 1.117.0 (J1-7): in the chat, what was said aloud is labelled, without the mark
+    await p.evaluate(() => { location.hash = '#chat'; }); await idle(p);
+    await p.waitForSelector('#thread .msg.user .chip.spoken', { timeout: 10000 });
+    const shown = await p.evaluate(() => {
+      const u = [...document.querySelectorAll('#thread .msg.user')].find(x => x.querySelector('.chip.spoken'));
+      const a = [...document.querySelectorAll('#thread .msg.assistant')].find(x => x.querySelector('.chip.spoken'));
+      return { label: u?.querySelector('.chip.spoken').textContent, bubble: u?.querySelector('.bubble').textContent, answer: a?.querySelector('.chip.spoken').textContent };
+    });
+    check('talia said aloud: the chat labels the words said aloud « Dit à la voix », without the 🎤 mark, and the answer « Répondu à la voix »',
+      shown.label === 'Dit à la voix' && !shown.bubble.includes('🎤') && shown.answer === 'Répondu à la voix', JSON.stringify(shown));
   } finally { await phone.close(); }
 };

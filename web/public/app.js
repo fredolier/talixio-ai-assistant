@@ -148,6 +148,17 @@ const money = v => v == null ? '' : v === 0 ? usdf(0, 0) : v < 0.01 ? '< ' + usd
 const ktok = n => n >= 1000 ? new Intl.NumberFormat(LOCALE.length ? LOCALE : 'en-US', { maximumFractionDigits: n >= 10000 ? 0 : 1, minimumFractionDigits: n >= 10000 ? 0 : 1 }).format(n / 1000) + (LANG === 'en' ? 'k' : ' k') : String(n);
 const fmtTime = ts => new Date(ts * 1000).toLocaleString(LOCALE, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
+/**
+ * Words said aloud (1.117.0, J1-7): a voice note's transcript and what Talia heard carry the mark « 🎤 » at the start of a
+ * line; the chat shows a « Said aloud » label instead of the mark. Talia's answers to them say « Answered aloud ».
+ */
+const SPOKEN_MARK = /^[ \t]*🎤[ \t]*/mu;
+const unspoken = text => String(text || '').replace(SPOKEN_MARK, '');
+function spokenChip(m) {
+  if (m.role === 'user' && SPOKEN_MARK.test(m.content || '')) return `<span class="chip spoken">${icon('mic')}${esc(t('Said aloud'))}</span>`;
+  if (m.role === 'assistant' && m.meta?.spoken) return `<span class="chip spoken">${icon('audio-lines')}${esc(t('Answered aloud'))}</span>`;
+  return '';
+}
 function renderMessage(m) {
   const el = document.createElement('div');
   if (m.role === 'user' && m.channel === 'schedule') {
@@ -173,12 +184,12 @@ function renderMessage(m) {
   }
   el.className = `msg ${m.role}`;
   if (m.id) { el.dataset.id = m.id; el.dataset.channel = m.channel; }
-  const chip = CHANNEL[m.channel] ? `<span class="chip ${m.channel}">${CHANNEL[m.channel]}</span>` : '';
+  const chip = (CHANNEL[m.channel] ? `<span class="chip ${m.channel}">${CHANNEL[m.channel]}</span>` : '') + spokenChip(m);
   const atts = (m.files || []).map(f => f.kind === 'image'
       ? `<a href="api/files/${f.id}" target="_blank" rel="noopener"><img src="api/files/${f.id}" alt="${esc(f.name)}" loading="lazy"></a>`
       : f.kind === 'audio' ? `<audio controls preload="none" src="api/files/${f.id}"></audio>`
       : `<a class="fchip" href="api/files/${f.id}" target="_blank" rel="noopener">${f.kind === 'pdf' ? 'PDF' : 'File'} · ${esc(f.name)}</a>`).join('');
-  const body = m.content.replace(/^\[attached [^\]]*\]$/gm, '').trim();
+  const body = unspoken(m.content.replace(/^\[attached [^\]]*\]$/gm, '')).trim();
   const mt = m.meta;
   const usage = mt && (mt.in + mt.out) > 0 ? `<span class="tier" title="${esc(mt.model)} · ${nf.format(mt.in)} in / ${nf.format(mt.out)} out tokens">${esc(shortModel(mt.model))} · ${ktok(mt.in + mt.out)} tok${mt.cost_known ? ' · ' + money(mt.cost) : ''}</span>` : '';
   const acts = m.id && body ? `<span class="acts"><button type="button" class="act" data-act="copy" title="Copy" aria-label="Copy">${ICON.copy}</button>`
@@ -230,7 +241,7 @@ async function copyText(text) {
 
 /** Copy any message; get a new answer to, or edit, the latest exchange. */
 async function messageAction(act, m, el) {
-  const body = m.content.replace(/^\[attached [^\]]*\]$/gm, '').trim();
+  const body = unspoken(m.content.replace(/^\[attached [^\]]*\]$/gm, '')).trim();
   if (act === 'copy') return copyText(body);
   if (state.sending) return toast('Wait for the answer to finish (or stop it) first.');
   const userEl = act === 'edit' ? el : [...$('#thread').querySelectorAll('.msg.user[data-id]')].filter(u => +u.dataset.id < m.id).pop();
@@ -241,7 +252,7 @@ async function messageAction(act, m, el) {
     for (const id of d.removed) $(`#thread [data-id="${id}"]`)?.remove();
     state.lastId = Math.max(0, ...[...$('#thread').querySelectorAll('[data-id]')].map(x => +x.dataset.id));
     state.pending = d.files.map(f => ({ id: f.id, info: f })); renderPending();
-    $('#input').value = d.text; autosize(); markLast();
+    $('#input').value = unspoken(d.text); autosize(); markLast(); // edited, it is typed: the spoken mark stays behind
     if (act === 'retry') send(); else { $('#input').focus(); saveDraft(); }
   } catch (e) { toast(e.message); }
 }

@@ -26,4 +26,10 @@ $seen = end($fake->calls);
 $all = ($seen['system'] ?? '') . "\n" . ($seen['context'] ?? '') . "\n" . json_encode($seen['messages'] ?? [], JSON_UNESCAPED_UNICODE);
 check('talia screen: typed, no such instruction', !str_contains($all, 'The user said this message aloud'));
 
+// 1.117.0 (J1-7): the answers to words said aloud are marked so in the conversation, the typed ones not
+$msgs = array_values(array_filter($app->store->messagesAfter(0, 200, 0), fn($m) => $m['role'] === 'assistant'));
+$meta = fn($m) => is_array($m['meta']) ? $m['meta'] : (json_decode((string)$m['meta'], true) ?: []);
+check('talia said aloud: the answer to words said aloud is marked spoken', !empty($meta($msgs[0])['spoken']), json_encode($msgs[0]['meta'] ?? null));
+check('talia said aloud: the answer to typed words is not', empty($meta($msgs[1])['spoken']));
+
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

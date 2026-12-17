@@ -32,6 +32,9 @@
 - **Au volant** (1.116.0, mode trajet) : dites « je conduis » (ou cochez *Au volant*) : les mains libres restent
   actives, les cartes sont cachées et Talia sait que rien n'est affiché, elle dit donc tout. Dites « je suis arrivé » à
   la fin : Talia vous dit ce qui vous attend.
+- **Dans la discussion** (1.117.0) : ce que vous avez dit à la voix (à Talia, ou en note vocale) porte l'étiquette *Dit
+  à la voix*, et les réponses de Talia l'étiquette *Répondu à la voix* : seule leur partie avant la ligne « --- » vous a
+  été lue. Un message dit à la voix que vous modifiez repart comme tapé.
 - **Réunion** : micro → *Résumer la réunion* (gardez la page ouverte et le téléphone allumé), ou
   téléversez un enregistrement (tout audio de plus de 3 minutes compte comme une réunion).
   Vous recevez un résumé, les décisions, les actions (qui/quoi/quand) et les questions ouvertes,

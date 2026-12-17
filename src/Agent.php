@@ -478,7 +478,7 @@ final class Agent
                 $ans[1] !== null && $ans[1] !== $read => I18n::t($this->app, 'The request read back to you is #{read}, not #{said}: nothing is approved. Answer again.', ['read' => $read, 'said' => $ans[1]]),
                 default => $this->app->approvals()->decide($read, $ans[0], $channel, $ans[0] ? Approvals::HOLD : 0),
             };
-            if ($read === null || ($ans[1] !== null && $ans[1] !== $read)) $store->addMessage('assistant', $channel, $reply, null, [], $space);
+            if ($read === null || ($ans[1] !== null && $ans[1] !== $read)) $store->addMessage('assistant', $channel, $reply, ['spoken' => true], [], $space);
             return $reply;
         }
         // 1.116.0 (Talia, J1-6): « stop » said aloud cancels what was just approved on this channel and is still held, at once,
@@ -486,7 +486,7 @@ final class Agent
         if (!$files && self::isSpoken($text) && self::isStop(self::unspoken($text))) {
             $store->addMessage('user', $channel, $text, null, [], $space);
             $reply = $this->app->approvals()->stop($channel)['say'];
-            $store->addMessage('assistant', $channel, $reply, ['stop' => true], [], $space);
+            $store->addMessage('assistant', $channel, $reply, ['stop' => true, 'spoken' => true], [], $space);
             return $reply;
         }
         // 1.113.0 (Talia, J1-4): « lis-moi la demande » reads the oldest request waiting back, from the server (the words are
@@ -494,7 +494,7 @@ final class Agent
         if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && ($ask = self::parseWaiting(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
             $store->addMessage('user', $channel, $text, null, [], $space);
             $reply = $ask === 'read' ? $this->readNext($channel) : $this->waitingText();
-            $store->addMessage('assistant', $channel, $reply, ['waiting' => $ask], [], $space);
+            $store->addMessage('assistant', $channel, $reply, ['waiting' => $ask] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
             return $reply;
         }
         // "yes 12" / "non" answers a pending approval request directly, without a model call (not by email: a From line is easy to forge)
@@ -525,7 +525,7 @@ final class Agent
             && ($only === '' || array_filter($this->app->agentHub()->projects(), fn($p) => str_contains(mb_strtolower($p['project']), mb_strtolower($only))))) {
             $store->addMessage('user', $channel, $text, null, [], $space);
             $reply = $this->app->agentHub()->statusText($only);
-            $store->addMessage('assistant', $channel, $reply, ['status' => true], [], $space);
+            $store->addMessage('assistant', $channel, $reply, ['status' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
             return $reply;
         }
         $prompt = $text;
@@ -678,6 +678,7 @@ final class Agent
             $trace = Privacy::end();
             if ($trace) $meta = ($meta ?? []) + ['trace' => $trace, 'level' => $level];
             if ($this->routine) $meta = ($meta ?? []) + ['routine' => $this->routine]; // its items can be rated 👍/👎
+            if (self::isSpoken($text)) $meta = ($meta ?? []) + ['spoken' => true]; // 1.117.0 (J1-7): an answer to words said aloud, shown so
             $store->addMessage('assistant', $channel, $reply, $meta, [], $space);
             if (isset($meta['model'])) $this->maybeLearn($prompt, $reply, $toolsBefore);
             return $reply;

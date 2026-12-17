@@ -4280,6 +4280,8 @@ window.I18N.fr = {
   "Stopped {n} approved actions. Nothing went out.": "{n} actions validées arrêtées. Rien n'est parti.",
   "Too late to stop: {what} already went ahead.": "Trop tard pour arrêter : {what} est déjà parti.",
   "Stopped.": "Arrêté.",
+  "Said aloud": "Dit à la voix",
+  "Answered aloud": "Répondu à la voix",
   "Read the answer aloud": "Lire la réponse à voix haute",
   "Measures": "Mesures",
   "From the end of your sentence: each transcription, then the answer. Kept on this page until you leave it.": "Depuis la fin de votre phrase : chaque transcription, puis la réponse. Gardées sur cette page jusqu’à ce que vous la quittiez.",

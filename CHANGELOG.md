@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.117.0 (2026-12-17)
+
+Messages said aloud are labelled in the chat (task J1-7).
+
+- A message carrying the spoken mark « 🎤 » (Talia, a voice note's transcript) shows a *Said aloud* label in place of
+  the mark; the answers to it, *Answered aloud* (`meta.spoken`, set by the agent and by Talia's fast paths: « stop »,
+  « statut ? », « lis-moi la demande », a spoken « oui » with nothing read back). Copying or editing it drops the mark:
+  edited, a message is typed.
+- Tests: `tests/more/talia_screen.php` (the mark on the answer), `tests/browser/talia1116.mjs` (the labels in the chat).
+
 ## 1.116.0 (2026-12-17)
 
 « Stop » cuts what was just approved; the mode trajet (task J1-6; PRD R184, R249, R250 as decided: stop cuts what was
