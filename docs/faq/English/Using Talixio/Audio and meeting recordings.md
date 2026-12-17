@@ -14,11 +14,15 @@
   misheard, replaced by the name after every transcription (voice notes, dictation, meetings). The names are also given
   to the service as hints: Gemini, OpenAI, Mistral and local whisper.cpp; not to the other European providers, whose
   support is not known. If a service refuses them, it is asked again without.
-- **Talia (voice trial)** (1.114.0, More → Talia): tap the orb, speak, tap again. You see what the space's transcriber
-  heard and, when a second one is set up (whisper.cpp on this server, else Gemini), what it heard, each with its time;
-  then the assistant's answer, read aloud by your phone's own voice, with its time. A table keeps the measures while the
-  page is open. Each transcriber follows the space's rules: in a Confidential space a service that may not hear it shows
-  its refusal. What you say goes to the chat as spoken, so a « oui » there approves only a request read back to you.
+- **Talia** (1.114.0 trial, 1.115.0 screen; More → Talia, or Assistant → Talia in the sidebar): tap the orb and speak.
+  The orb shows six states: idle, listening, thinking, speaking, waiting for your answer (amber: a request was just read
+  back to you) and error, with a short sound for listening, thinking, waiting and error (*Sounds* turns them off).
+  *Hands-free* (on by default): the recording stops by itself after a short silence once you have spoken, and Talia
+  listens again when it waits for your « oui » or « non ». Talia answers short and aloud, with your phone's own voice;
+  the details stay on screen, in a card. **Stop** silences it and drops what was being recorded. What you say goes to
+  the chat as spoken, so a « oui » there approves only a request read back to you. *Trial* compares two transcribers
+  (the space's and whisper.cpp or Gemini), each timed, and keeps a table of the measures while the page is open; each
+  follows the space's rules (in a Confidential space, a service that may not hear it shows its refusal).
 - **Meeting**: microphone → *Summarise meeting* (keep the page open and the phone awake), or
   upload a recording (any audio longer than 3 minutes counts as a meeting).
   You get a summary, the decisions, the action items (who/what/when) and the open questions,

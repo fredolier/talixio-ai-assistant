@@ -70,7 +70,7 @@
         <div id="more-assistants" class="more-assistants only-mobile" hidden></div>
         <a href="#tasks" data-view="tasks">Automations</a>
         <a href="#activity" data-view="activity">Activity and costs</a>
-        <a href="#talia" data-view="talia">Talia (voice trial)</a>
+        <a href="#talia" data-view="talia">Talia</a>
         <a href="#apps" data-view="apps" class="only-mobile">Apps</a>
         <a href="#mail" data-view="mail" class="only-mobile">Mail to handle</a>
         <a href="#people" data-view="people" class="only-mobile">People</a>
@@ -962,19 +962,25 @@
       <div class="table-wrap"><table id="tools"><thead><tr><th>When</th><th>Tool</th><th>Input</th><th>Result</th></tr></thead><tbody></tbody></table></div>
     </section>
     <section id="view-talia" class="view page talia-page" hidden>
-      <header class="page-head"><h2>Talia (voice trial)</h2><p class="muted">Speak, see what each transcriber heard and how long it took, then hear the answer. A trial of the voice mode, to measure on your phone before building it.</p></header>
+      <header class="page-head"><h2>Talia</h2><p class="muted">Speak to the assistant. Talia answers short and aloud; the details stay on screen.</p></header>
       <div class="talia-stage">
-        <button id="talia-orb" class="talia-orb" type="button" aria-pressed="false" data-state="idle"><span class="talia-core" aria-hidden="true"></span><span class="sr-only">Speak</span></button>
-        <p id="talia-state" class="talia-state" aria-live="polite">Tap and speak; tap again when you are done.</p>
+        <button id="talia-orb" class="talia-orb" type="button" aria-pressed="false" data-state="veille"><span class="talia-core" aria-hidden="true"></span><span class="sr-only">Speak</span></button>
+        <p id="talia-state" class="talia-state" aria-live="polite">Tap and speak.</p>
+        <p id="talia-sub" class="talia-sub no-i18n" aria-live="polite"></p>
+        <button id="talia-stop" class="btn" type="button" hidden>Stop</button>
       </div>
       <div class="talia-opts">
-        <label class="small"><input type="checkbox" id="talia-ask" checked> Send what I said to the assistant</label>
+        <label class="small"><input type="checkbox" id="talia-loop" checked> Hands-free: stop at the end of my sentence, listen again when Talia asks</label>
         <label class="small"><input type="checkbox" id="talia-speak" checked> Read the answer aloud</label>
+        <label class="small"><input type="checkbox" id="talia-sounds" checked> Sounds</label>
+        <label class="small"><input type="checkbox" id="talia-trial"> Trial: compare two transcribers and time each step</label>
       </div>
       <div id="talia-results" class="talia-results"></div>
-      <h3>Measures</h3>
-      <p class="muted small">From the end of your sentence: each transcription, then the answer. Kept on this page until you leave it.</p>
-      <div class="table-wrap"><table id="talia-measures"><thead><tr><th>Said</th><th>Transcription</th><th>Answer</th><th>Total</th></tr></thead><tbody></tbody></table></div>
+      <div id="talia-measure-box" hidden>
+        <h3>Measures</h3>
+        <p class="muted small">From the end of your sentence: each transcription, then the answer. Kept on this page until you leave it.</p>
+        <div class="table-wrap"><table id="talia-measures"><thead><tr><th>Said</th><th>Transcription</th><th>Answer</th><th>Total</th></tr></thead><tbody></tbody></table></div>
+      </div>
     </section>
   </main>
 </div>

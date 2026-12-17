@@ -126,7 +126,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   without names keeps it working); Scaleway, OVHcloud and Infomaniak get no hint.
 - Done: J0-2 (1.114.0, the voice trial page: two transcribers timed, the answer read by the phone's voice).
 - Left from J0-2: no measure taken on a real phone yet; the voice is the phone's (J0-3 compares three, Piper not
-  installed); the answer is read once complete (no streaming of the voice); no silence detection (tap to stop).
+  installed); the answer is read once complete (no streaming of the voice).
+- Done: J1-1 and J1-2 (1.115.0, the Talia screen: six states, four sounds, hands-free with silence detection, short
+  spoken answers with details after « --- »).
+- Left from J1-1/J1-2: the silence threshold is fixed (level 6 of 128, 1.3 s), not tuned on a real phone; Stop does
+  not yet cut what was just approved (J1-6), nor answer the word « stop »; no wake word (J4/J6b); the screen keeps no
+  history across visits (the chat has it); the trial's two transcriptions double the transcription cost of a turn.
 - Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
   on the board).
 

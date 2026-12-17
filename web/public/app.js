@@ -8757,84 +8757,151 @@ async function pilotKb() {
     </div>`;
 }
 
-// ---- Talia, the voice trial (1.114.0, J0-2): speak, two transcriptions timed, the answer read aloud ----
-const talia = { rec: null, wired: false };
-function taliaSet(state, text) {
-  const orb = $('#talia-orb'); orb.dataset.state = state; orb.setAttribute('aria-pressed', state === 'listening' ? 'true' : 'false');
-  $('#talia-state').textContent = text;
+// ---- Talia (1.114.0 trial, 1.115.0 screen: J1-1, J1-2) ----
+// One orb and six states (PRD R186): veille (idle), ecoute (listening), pense (thinking), parle (speaking), attend (waits for
+// your answer: a request was read back to you), erreur. Four sounds: listening, thinking, waiting, error. Hands-free, the
+// recording stops after a silence once you have spoken, and Talia listens again when it waits for your answer. What is
+// said goes to the chat as spoken (voice: true): the answer's part before a « --- » line is read aloud, the rest shown.
+const talia = { rec: null, wired: false, busy: false, ac: null };
+const TALIA_STATES = { veille: 'Tap and speak.', ecoute: 'Listening…', pense: 'Thinking…', parle: 'Speaking…', attend: 'Your answer?', erreur: '' };
+function taliaTone(state) {
+  if (!$('#talia-sounds').checked) return;
+  const f = { ecoute: [660, 880], pense: [520], attend: [880, 660, 880], erreur: [330, 220] }[state];
+  if (!f) return;
+  try {
+    const ac = talia.ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    f.forEach((hz, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + i * 0.11;
+      o.type = 'sine'; o.frequency.value = hz;
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.08, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
+      o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 0.25);
+    });
+  } catch { /* no audio: the orb still shows the state */ }
 }
-/** What to read aloud: the answer without its Markdown, links and code. */
-function taliaSpoken(md) {
-  return String(md || '').replace(/```[\s\S]*?```/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+function taliaSet(state, text) {
+  const orb = $('#talia-orb');
+  if (orb.dataset.state !== state) taliaTone(state);
+  orb.dataset.state = state; orb.setAttribute('aria-pressed', state === 'ecoute' ? 'true' : 'false');
+  $('#talia-state').textContent = text ?? t(TALIA_STATES[state] || '');
+  $('#talia-stop').hidden = !['ecoute', 'pense', 'parle', 'attend'].includes(state);
+}
+/** The part of an answer to read aloud: before a « --- » line, without Markdown, links and code. */
+function taliaSpoken(text) {
+  const head = String(text || '').split(/\n\s*-{3,}\s*\n/)[0];
+  return head.replace(/```[\s\S]*?```/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/[*_`#>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1200);
 }
 function taliaSay(text) {
   if (!$('#talia-speak').checked || !window.speechSynthesis || !text) return Promise.resolve();
   return new Promise(done => {
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = document.documentElement.lang === 'fr' ? 'fr-FR' : 'en-US';
+    u.lang = document.documentElement.lang === 'fr' ? 'fr-FR' : 'en-US'; u.rate = 1.05;
     u.onend = u.onerror = () => done();
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   });
 }
-async function taliaStop() {
-  const r = talia.rec; talia.rec = null;
-  await new Promise(ok => { r.media.onstop = ok; r.media.stop(); });
-  r.stream.getTracks().forEach(tr => tr.stop());
-  const blob = new Blob(r.chunks, { type: r.media.mimeType || 'audio/webm' });
-  if (blob.size < 800) { taliaSet('idle', t('Nothing was recorded. Tap and speak.')); return; }
-  const t0 = performance.now();
-  taliaSet('thinking', t('Transcribing…'));
-  const box = $('#talia-results'); box.replaceChildren();
+/** Whether a request was read back to you on the app in the last 30 seconds: Talia then waits for « oui » or « non ». */
+async function taliaWaits() {
   try {
-    const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm';
-    const info = await uploadFile(blob, `talia-${Date.now()}.${ext}`, '');
-    const res = await post('api/talia/trial', { id: info.id, space: state.space });
-    const heard = performance.now() - t0;
-    for (const x of res.results) {
-      const card = document.createElement('div'); card.className = 'talia-card' + (x.error ? ' failed' : '');
-      card.innerHTML = `<div class="talia-card-head"><b class="no-i18n">${esc(x.label)}</b><span class="muted small">${esc(t('{s} s', { s: (x.ms / 1000).toFixed(1) }))}</span></div>`
-        + `<p class="no-i18n">${esc(x.error || x.text || t('Nothing was recognised.'))}</p>`;
-      box.append(card);
-    }
-    const said = (res.results.find(x => x.text) || {}).text || '';
-    let answered = 0;
-    if (said && $('#talia-ask').checked) {
-      taliaSet('thinking', t('The assistant is answering…'));
-      const t1 = performance.now();
-      const out = await post('api/chat', { text: said, voice: true, space: state.space });
-      const reply = [...(out.messages || [])].reverse().find(m => m.role === 'assistant');
-      answered = performance.now() - t1;
-      const card = document.createElement('div'); card.className = 'talia-card talia-answer';
-      card.innerHTML = `<div class="talia-card-head"><b>${esc(t('Answer'))}</b><span class="muted small">${esc(t('{s} s', { s: (answered / 1000).toFixed(1) }))}</span></div><div class="no-i18n md">${reply ? md(reply.content) : ''}</div>`;
-      box.append(card);
-      if (reply) { taliaSet('speaking', t('Speaking…')); await taliaSay(taliaSpoken(reply.content)); }
-    }
+    const { approvals } = await api('api/approvals');
+    const now = Date.now() / 1000;
+    return (approvals || []).some(a => a.read_channel === 'web' && +a.read_at > now - 30);
+  } catch { return false; }
+}
+function taliaCard(title, secs, html, cls = '') {
+  const card = document.createElement('div'); card.className = 'talia-card ' + cls;
+  card.innerHTML = `<div class="talia-card-head"><b class="no-i18n">${esc(title)}</b>${secs == null ? '' : `<span class="muted small">${esc(t('{s} s', { s: (secs / 1000).toFixed(1) }))}</span>`}</div>${html}`;
+  $('#talia-results').prepend(card);
+  return card;
+}
+/** Stops what Talia is doing: the recording (dropped), the voice, the hands-free loop for this turn. */
+function taliaHalt() {
+  if (talia.rec) { const r = talia.rec; talia.rec = null; r.dropped = true; try { r.media.stop(); } catch {} r.stream.getTracks().forEach(tr => tr.stop()); clearInterval(r.watch); }
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  talia.stopped = true;
+  taliaSet('veille');
+}
+async function taliaTurn(r) {
+  const blob = new Blob(r.chunks, { type: r.media.mimeType || 'audio/webm' });
+  if (blob.size < 800 || !r.spoke) { taliaSet('veille', r.spoke ? t('Nothing was recorded. Tap and speak.') : t('Tap and speak.')); return; }
+  const trial = $('#talia-trial').checked, t0 = performance.now();
+  talia.stopped = false;
+  taliaSet('pense', t('Transcribing…'));
+  const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm';
+  const info = await uploadFile(blob, `talia-${Date.now()}.${ext}`, '');
+  let said = '', results = null;
+  if (trial) {
+    results = (await post('api/talia/trial', { id: info.id, space: state.space })).results;
+    said = (results.find(x => x.text) || {}).text || '';
+  } else said = (await post('api/transcribe', { id: info.id, space: state.space })).text || '';
+  const heard = performance.now() - t0;
+  if (talia.stopped) return;
+  if (results) for (const x of [...results].reverse()) taliaCard(x.label, x.ms, `<p class="no-i18n">${esc(x.error || x.text || t('Nothing was recognised.'))}</p>`, x.error ? 'failed' : '');
+  if (!said) { taliaSet('veille', t('Nothing was recognised.')); return; }
+  $('#talia-sub').textContent = '« ' + said + ' »';
+  taliaSet('pense');
+  const t1 = performance.now();
+  const out = await post('api/chat', { text: said, voice: true, space: state.space });
+  const answered = performance.now() - t1;
+  if (talia.stopped) return;
+  const reply = [...(out.messages || [])].reverse().find(m => m.role === 'assistant');
+  const content = reply ? String(reply.content) : '';
+  taliaCard('Talia', trial ? answered : null, `<div class="no-i18n md">${md(content)}</div>`, 'talia-answer');
+  if (trial) {
+    $('#talia-measure-box').hidden = false;
     const row = document.createElement('tr');
-    const cells = [said || '—', res.results.map(x => `${x.label} ${x.error ? '✕' : (x.ms / 1000).toFixed(1) + ' s'}`).join(' · '),
-      answered ? (answered / 1000).toFixed(1) + ' s' : '—', ((heard + answered) / 1000).toFixed(1) + ' s'];
+    const cells = [said, results.map(x => `${x.label} ${x.error ? '✕' : (x.ms / 1000).toFixed(1) + ' s'}`).join(' · '), (answered / 1000).toFixed(1) + ' s', ((heard + answered) / 1000).toFixed(1) + ' s'];
     for (const c of cells) { const td = document.createElement('td'); td.className = 'no-i18n'; td.textContent = c; row.append(td); }
     $('#talia-measures tbody').prepend(row);
-    taliaSet('idle', t('Tap and speak; tap again when you are done.'));
-  } catch (e) { taliaSet('error', e.message); }
+  }
+  const spoken = taliaSpoken(content);
+  $('#talia-sub').textContent = spoken;
+  taliaSet('parle');
+  await taliaSay(spoken);
+  if (talia.stopped) return;
+  if (await taliaWaits()) {
+    taliaSet('attend');
+    if ($('#talia-loop').checked) await taliaListen();
+  } else taliaSet('veille');
 }
-async function taliaToggle() {
-  if (talia.rec) return taliaStop();
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { taliaSet('error', t('Dictation needs a recent browser over HTTPS.')); return; }
+/** Records until tapped again, or, hands-free, until 1.3 s of silence after you spoke (30 s at most). */
+async function taliaListen() {
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { taliaSet('erreur', t('Dictation needs a recent browser over HTTPS.')); return; }
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch { taliaSet('error', t('Microphone access was refused.')); return; }
+  catch { taliaSet('erreur', t('Microphone access was refused.')); return; }
   if (window.speechSynthesis) speechSynthesis.cancel();
   const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(ty => MediaRecorder.isTypeSupported(ty)) || '';
   const media = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined);
-  const chunks = []; media.ondataavailable = e => e.data.size && chunks.push(e.data);
-  talia.rec = { media, chunks, stream };
-  media.start(); taliaSet('listening', t('Listening… tap when you are done.'));
+  const r = { media, chunks: [], stream, spoke: false, quiet: 0, started: Date.now() };
+  media.ondataavailable = e => e.data.size && r.chunks.push(e.data);
+  media.onstop = () => { clearInterval(r.watch); stream.getTracks().forEach(tr => tr.stop()); if (!r.dropped) taliaTurn(r).catch(e => taliaSet('erreur', e.message)); };
+  try { // the level of the voice, to find the end of the sentence (and whether anything was said at all)
+    const ac = talia.ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    const an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    r.watch = setInterval(() => {
+      an.getByteTimeDomainData(buf);
+      let sum = 0; for (const v of buf) sum += (v - 128) * (v - 128);
+      const loud = Math.sqrt(sum / buf.length) > 6;
+      if (loud) { r.spoke = true; r.quiet = 0; } else r.quiet += 100;
+      const hands = $('#talia-loop').checked;
+      if (talia.rec === r && ((hands && r.spoke && r.quiet >= 1300) || Date.now() - r.started > 30000 || (hands && !r.spoke && Date.now() - r.started > 8000))) { talia.rec = null; media.stop(); }
+    }, 100);
+  } catch { r.spoke = true; } // no level to read: the tap ends the sentence
+  talia.rec = r;
+  media.start(250); taliaSet('ecoute');
+}
+async function taliaToggle() {
+  if (talia.rec) { const r = talia.rec; talia.rec = null; r.spoke = true; r.media.stop(); return; }
+  if (['pense', 'parle'].includes($('#talia-orb').dataset.state)) { taliaHalt(); return; }
+  await taliaListen();
 }
 async function loadTalia() {
   if (talia.wired) return;
   talia.wired = true;
-  $('#talia-orb').onclick = () => taliaToggle().catch(e => taliaSet('error', e.message));
+  $('#talia-orb').onclick = () => taliaToggle().catch(e => taliaSet('erreur', e.message));
+  $('#talia-stop').onclick = () => taliaHalt();
 }
 
 const VIEWS = { chat: null, notifications: loadNotifications, board: loadBoard, library: loadLibrary, tasks: loadTasks, mail: loadMail, people: loadPeople, jobs: loadJobs, apps: loadApps, memory: loadMemory, settings: loadSettings, activity: loadActivity, privacy: loadPrivacy, pilotage: loadPilotage, talia: loadTalia };
@@ -9085,7 +9152,7 @@ function shellNext() {
   nav.append(group('', [['notifications']]),
     group('Work', [['chat'], ['board'], ['library'], ['people'], ['mail']]),
     group('Automate', [['tasks', make('tasks', 'Automations')], ['pilotage'], ['apps']]),
-    group('Assistant', [['memory', make('memory', 'Memory')], ['privacy', make('privacy', 'Privacy')], ['activity', make('activity', 'Usage')], ['talia', make('talia', 'Talia (voice trial)')], ['settings', make('settings', 'Settings')]]));
+    group('Assistant', [['memory', make('memory', 'Memory')], ['privacy', make('privacy', 'Privacy')], ['activity', make('activity', 'Usage')], ['talia', make('talia', 'Talia')], ['settings', make('settings', 'Settings')]]));
   rail.insertBefore(nav, more);
   for (const a of nav.querySelectorAll('a[data-view]')) a.insertAdjacentHTML('afterbegin', icon(NAV_ICONS[a.dataset.view]));
   $('#more-btn').insertAdjacentHTML('afterbegin', icon('layout-grid'));
