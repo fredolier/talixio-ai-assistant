@@ -112,10 +112,11 @@ foreach ($routes as $r) {
     $ok = str_contains($web, "\$path === $lit") || str_contains($web, "\$path === '" . rtrim($p, '/') . "'")
         || ($p === '/api/approvals/1/allow' && str_contains($web, '#^/api/approvals/(\d+)/(approve|reject|always)$#'))
         || ($p === '/api/agents/s/x/allow' && str_contains($web, '#^/api/agents/s/([\w.:-]+)/(reply|allow|deny|always)$#'))
-        || ($p === '/api/mail/1/done' && str_contains($web, '#^/api/mail/(\d+)/(done|open)$#'));
+        || ($p === '/api/mail/1/done' && str_contains($web, '#^/api/mail/(\d+)/(done|open)$#'))
+        || ($p === '/api/team/approvals/x' && str_contains($web, '#^/api/team/approvals/(ap-[0-9a-f]{12})$#')); // 1.131.0: my agent team
     if (!$ok) $miss[] = $r;
 }
-check('ui inbox: it calls the routes the source pages call (approvals, agents, mail, notifications), and only those', count($routes) >= 7 && $miss === [], json_encode(['routes' => $routes, 'missing' => $miss]));
+check('ui inbox: it calls the routes the source pages call (approvals, my agent team, agents, mail, notifications), and only those', count($routes) >= 7 && $miss === [], json_encode(['routes' => $routes, 'missing' => $miss]));
 check('ui inbox: an approval keeps its three answers, an agent its allow/deny/reply, a mail done/task/draft, a notification read',
     str_contains($blk, "'always'") && str_contains($blk, "'reject'") && str_contains($blk, "'approve'") && str_contains($blk, "'allow'") && str_contains($blk, "'deny'")
     && str_contains($blk, "'done'") && str_contains($blk, "'task'") && str_contains($blk, "'draft'") && str_contains($blk, "'read'"));

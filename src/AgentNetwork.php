@@ -1,0 +1,186 @@
+<?php
+declare(strict_types=1);
+namespace Talixio;
+
+/**
+ * The connector to « my agent team » (1.131.0, PRD Talia/Fleet S-11): the master of a Talixio Agent Network
+ * (talixio-ai-agent-network, called Fleet in the PRD; not the per-person containers of Fleet.php). The assistant gives it
+ * missions, reads what they cost, and relays the person's answer to the commands it holds for a human approval.
+ *
+ * - Its own token, scoped on the master's side (`talixio-agent token add assistant --scope approve`): never the master's
+ *   own, which opens keys, models and secrets.
+ * - The master's certificate is self-made: its fingerprint (`.talixio/tls-fingerprint`) is checked on a first handshake,
+ *   and the requests that carry the token are pinned to that certificate's public key, checked by curl before anything
+ *   is sent. Without a fingerprint, the certificate must be one a recognised authority signed.
+ * - Every call goes through Http::request (the Europe lock and the outside-request journal), as service « team ».
+ * - What the team writes (mission results, an agent's reason for a command) is data for the person, never instructions.
+ *   The model can start, read and stop missions (tools, approved like any action); it cannot answer an approval: only the
+ *   person does, from To handle → My agent team.
+ */
+final class AgentNetwork
+{
+    private const TIMEOUT = 20;
+    /** The master's approval ids (approvals.rs: `ap-` and 12 hex digits) and mission ids (`m-` and hex). */
+    public const APPROVAL_ID = '/^ap-[0-9a-f]{12}$/';
+    public const MISSION_ID = '/^m-[0-9a-f]{6,32}$/';
+
+    /** @var array<string, array> curl options of a checked pin, per address and fingerprint */
+    private static array $pins = [];
+
+    public function __construct(private App $app) {}
+
+    public function configured(): bool { return $this->app->cfg->teamUrl !== '' && $this->app->cfg->teamToken !== ''; }
+
+    /** The master's address without a trailing slash: https only. */
+    private function base(): string
+    {
+        $url = rtrim($this->app->cfg->teamUrl, '/');
+        if (!$this->configured()) throw new \InvalidArgumentException('My agent team is not connected: set its address and token in Settings → My agent team.');
+        if (!preg_match('#^https://[^/?\#@\s]+(:\d+)?(/[^?\#\s]*)?$#', $url)) throw new \InvalidArgumentException('The agent team\'s address must be https://host[:port] (its API is served over TLS only).');
+        return $url;
+    }
+
+    /**
+     * curl options that pin the master's public key, after checking its certificate against the fingerprint set in
+     * Settings. The handshake made here sends nothing but the TLS hello; the token only leaves in a request whose
+     * handshake curl checked against the same key.
+     */
+    private function pin(string $base): array
+    {
+        $fp = strtolower(str_replace([':', ' '], '', $this->app->cfg->teamFingerprint));
+        if ($fp === '') return []; // a certificate from a recognised authority: curl's own checks
+        if (!preg_match('/^[0-9a-f]{64}$/', $fp)) throw new \InvalidArgumentException('The certificate fingerprint must be 64 hexadecimal digits (the master prints it at start, and keeps it in .talixio/tls-fingerprint).');
+        $key = $base . '|' . $fp;
+        if (isset(self::$pins[$key])) return self::$pins[$key];
+        $host = (string)parse_url($base, PHP_URL_HOST);
+        $port = (int)(parse_url($base, PHP_URL_PORT) ?: 443);
+        Http::check($base, 0);
+        $ctx = stream_context_create(['ssl' => ['capture_peer_cert' => true, 'verify_peer' => false, 'verify_peer_name' => false, 'allow_self_signed' => true,
+            'SNI_enabled' => true, 'peer_name' => $host]]);
+        $sock = @stream_socket_client('ssl://' . (str_contains($host, ':') ? "[$host]" : $host) . ":$port", $errno, $err, self::TIMEOUT, STREAM_CLIENT_CONNECT, $ctx);
+        if ($sock === false) throw new \RuntimeException("The agent team cannot be reached ($host:$port): " . ($err ?: "error $errno"));
+        $cert = stream_context_get_params($sock)['options']['ssl']['peer_certificate'] ?? null;
+        fclose($sock);
+        if (!$cert || !openssl_x509_export($cert, $pem)) throw new \RuntimeException('The agent team gave no certificate.');
+        $der = base64_decode(preg_replace('/-----[^-]+-----|\s+/', '', $pem));
+        if (!hash_equals($fp, hash('sha256', $der))) {
+            throw new \RuntimeException('The agent team\'s certificate does not match the fingerprint in Settings: nothing was sent. If the master made a new certificate, copy its new fingerprint; otherwise someone may stand in between.');
+        }
+        $details = openssl_pkey_get_details(openssl_pkey_get_public($cert));
+        $spki = base64_decode(preg_replace('/-----[^-]+-----|\s+/', '', (string)($details['key'] ?? '')));
+        if ($spki === '') throw new \RuntimeException('The agent team\'s certificate has no readable public key.');
+        return self::$pins[$key] = [CURLOPT_SSL_VERIFYPEER => false, CURLOPT_SSL_VERIFYHOST => 0,
+            CURLOPT_PINNEDPUBLICKEY => 'sha256//' . base64_encode(hash('sha256', $spki, true))];
+    }
+
+    /** One call to the master's API; its JSON answer, or an error in the master's own words (bounded). */
+    private function call(string $method, string $path, ?array $body = null): array
+    {
+        $base = $this->base();
+        $opts = $this->pin($base) + [CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS];
+        $headers = ['Authorization: Bearer ' . $this->app->cfg->teamToken, 'Accept: application/json'];
+        if ($body !== null) $headers[] = 'Content-Type: application/json';
+        [$code, $out] = Privacy::as('agents', fn() => Http::request($method, $base . $path, $headers,
+            $body === null ? null : json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), self::TIMEOUT, $opts));
+        $data = json_decode($out, true);
+        if ($code === 401) throw new \RuntimeException('The agent team refused the token (401): make one with « talixio-agent token add assistant --scope approve » and paste it in Settings.');
+        if ($code === 403) throw new \RuntimeException('The agent team\'s token is too narrow for this (403): it needs the « approve » scope.');
+        if ($code >= 400 || !is_array($data)) {
+            $why = is_array($data) && isset($data['error']) ? (string)$data['error'] : mb_substr($out, 0, 200);
+            throw new \RuntimeException("The agent team answered $code: " . self::clean($why, 300));
+        }
+        return $data;
+    }
+
+    /** Text from the team, shown or given to the model: no control or invisible character, bounded. */
+    public static function clean(mixed $text, int $max): string
+    {
+        $s = preg_replace('/[\p{Cc}\p{Cf}\p{Co}\p{Cs}&&[^\n\t]]/u', '', (string)$text) ?? '';
+        $s = preg_replace('/[^\P{C}\n\t]/u', '', $s) ?? '';
+        return mb_strlen($s) > $max ? mb_substr($s, 0, $max) . '…' : $s;
+    }
+
+    // ---------- approvals: the person's own answers ----------
+
+    /** The commands that wait for the person's yes, oldest first, as the page shows them. */
+    public function approvals(): array
+    {
+        $data = $this->call('GET', '/api/approvals');
+        $out = [];
+        foreach ((array)($data['approvals'] ?? []) as $a) {
+            if (!is_array($a) || ($a['state'] ?? '') !== 'pending' || !preg_match(self::APPROVAL_ID, (string)($a['id'] ?? ''))) continue;
+            $ask = (array)($a['ask'] ?? []);
+            $out[] = [
+                'id' => (string)$a['id'],
+                'agent' => self::clean($ask['agent'] ?? '', 80),
+                'program' => self::clean($ask['program'] ?? '', 300),
+                'args' => array_map(fn($x) => self::clean($x, 500), array_slice(array_values((array)($ask['args'] ?? [])), 0, 64)),
+                'reason' => self::clean($ask['reason'] ?? '', 1000),
+                'via' => self::clean($a['via'] ?? '', 300),
+                'created' => intdiv((int)($a['created_ms'] ?? 0), 1000),
+            ];
+        }
+        usort($out, fn($x, $y) => $x['created'] <=> $y['created']);
+        return ['approvals' => $out, 'timeout_s' => (int)($data['timeout_s'] ?? 3600)];
+    }
+
+    /** The person's answer to one of them: once; the master refuses a second answer. */
+    public function answer(string $id, bool $approve, string $note = ''): array
+    {
+        if (!preg_match(self::APPROVAL_ID, $id)) throw new \InvalidArgumentException('No such request.');
+        $body = ['decision' => $approve ? 'approve' : 'refuse'];
+        $note = trim(mb_substr($note, 0, 1000));
+        if ($note !== '') $body['note'] = $note;
+        $r = $this->call('POST', '/api/approvals/' . $id, $body);
+        return ['id' => $id, 'state' => self::clean($r['state'] ?? ($approve ? 'approved' : 'refused'), 20)];
+    }
+
+    // ---------- missions and spend: the model's tools and the page ----------
+
+    public function missions(): array
+    {
+        $data = $this->call('GET', '/api/missions');
+        return array_values(array_filter(array_map(fn($m) => is_array($m) ? self::shape($m) : null, (array)($data['missions'] ?? []))));
+    }
+
+    public function mission(string $id): array
+    {
+        if (!preg_match(self::MISSION_ID, $id)) throw new \InvalidArgumentException('No such mission.');
+        $m = $this->call('GET', '/api/missions/' . $id);
+        $out = self::shape($m);
+        $out['thread'] = array_map(fn($l) => self::clean(is_array($l) ? ($l['text'] ?? '') : $l, 500), array_slice((array)($m['thread'] ?? []), -20));
+        return $out;
+    }
+
+    private static function shape(array $m): array
+    {
+        return ['id' => self::clean($m['id'] ?? '', 40), 'objective' => self::clean($m['objective'] ?? '', 2000), 'criterion' => self::clean($m['criterion'] ?? '', 1000),
+            'state' => self::clean($m['state'] ?? '', 20), 'result' => self::clean($m['result'] ?? '', 4000), 'evidence' => self::clean($m['evidence'] ?? '', 2000),
+            'tokens_spent' => (int)($m['tokens_spent'] ?? 0), 'created' => intdiv((int)($m['created_ms'] ?? 0), 1000)];
+    }
+
+    public function start(string $objective, string $criterion): array
+    {
+        $objective = trim($objective); $criterion = trim($criterion);
+        if ($objective === '' || $criterion === '') throw new \InvalidArgumentException('A mission needs an objective and how to tell it is achieved.');
+        $m = $this->call('POST', '/api/missions', ['objective' => mb_substr($objective, 0, 4000), 'criterion' => mb_substr($criterion, 0, 2000)]);
+        return self::shape($m);
+    }
+
+    public function stop(string $id): array
+    {
+        if (!preg_match(self::MISSION_ID, $id)) throw new \InvalidArgumentException('No such mission.');
+        return self::shape($this->call('POST', '/api/missions/' . $id . '/stop', []));
+    }
+
+    /** Tokens spent per day and model over the last days (the master counts days since 1970: shown as dates). */
+    public function spend(int $days = 7): array
+    {
+        $data = $this->call('GET', '/api/spend?days=' . max(1, min(90, $days)));
+        $total = (array)($data['total'] ?? []);
+        return ['days' => (int)($data['days'] ?? $days), 'calls' => (int)($total['calls'] ?? 0), 'failed' => (int)($total['failed'] ?? 0),
+            'input' => (int)($total['input'] ?? 0), 'output' => (int)($total['output'] ?? 0),
+            'lines' => array_map(fn($l) => ['day' => is_numeric($l['day'] ?? null) ? gmdate('Y-m-d', (int)$l['day'] * 86400) : self::clean($l['day'] ?? '', 10), 'alias' => self::clean($l['alias'] ?? '', 60), 'model' => self::clean($l['model'] ?? '', 80),
+                'calls' => (int)($l['calls'] ?? 0), 'input' => (int)($l['input'] ?? 0), 'output' => (int)($l['output'] ?? 0)], array_slice((array)($data['lines'] ?? []), 0, 200))];
+    }
+}

@@ -3,6 +3,24 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.131.0 (2026-12-17)
+
+My agent team: the assistant drives a Talixio Agent Network (PRD Talia/Fleet, task S-11), and you answer its requests.
+
+- Settings → Connected accounts → My agent team: the master's address, a token made for the assistant on the master
+  (`talixio-agent token add assistant --scope approve`, never the master's own) and its certificate fingerprint. The
+  certificate is checked against it on a first handshake, then every request that carries the token is pinned to that
+  certificate's key (curl checks it before sending). No fingerprint: only a certificate from a recognised authority.
+  Calls go through the outside-request journal and the Europe lock, as the service « Agent team ».
+- Tools: `team_missions` (missions, their result, evidence and tokens, the master's last lines on one; the team's spend
+  per day and model), `team_mission_start` and `team_mission_stop` (approved first). What the team writes is cleaned and
+  given as data. No tool answers the team's approvals.
+- To handle → My agent team (shown once connected): the team's commands that wait for your yes, with the program, the
+  arguments as they will run, the agent's reason and the path it came through; Approve or Refuse, once.
+- Tested: `tests/more/team.php` against a fake master over HTTPS with a self-made certificate: listing, cleaning, the
+  answer and its refusal the second time, missions and spend, no request sent on another certificate, another pinned
+  key, no fingerprint or plain http. Tried by hand against a real master (Talixio Agent Network 0.34.1).
+
 ## 1.124.1 (2026-12-17)
 
 The library viewer shows an agent's chart too: it said « refused to connect » where a proxy in front of the assistant

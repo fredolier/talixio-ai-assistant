@@ -147,7 +147,7 @@ final class Web
         $area = explode('/', $path)[2] ?? '';
         return match ($area) {
             'logout', 'devices', 'passkeys', 'status', 'assistants', 'claude-login', 'transfer', 'settings', 'sovereign', 'security', 'update', 'doctor', 'activity', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
-            'messages', 'chat', 'spaces', 'feedback', 'capture', 'search', 'approvals', 'conductor', 'pilot', 'federation' => $this->routeChat($m, $path, $b),
+            'messages', 'chat', 'spaces', 'feedback', 'capture', 'search', 'approvals', 'team', 'conductor', 'pilot', 'federation' => $this->routeChat($m, $path, $b),
             'tasks', 'heartbeats', 'heartbeat', 'jobs', 'directives', 'mail', 'contacts' => $this->routeWork($m, $path, $b),
             'google', 'microsoft', 'spotify', 'oauth', 'legifrance', 'connectors', 'site-apis', 'mcp', 'store', 'shell', 'meaning', 'dav' => $this->routeConnectors($m, $path, $b),
             'memory', 'mind', 'skills', 'roles', 'scripts' => $this->routeMind($m, $path, $b),
@@ -300,6 +300,10 @@ final class Web
                 $msg = $mm[2] === 'always' ? $this->app->approvals()->always((int)$mm[1]) : $this->app->approvals()->decide((int)$mm[1], $mm[2] === 'approve', 'web');
                 return ['message' => $msg, 'messages' => $this->app->store->messagesAfter($before)];
             })(),
+            // 1.131.0: my agent team (Talixio Agent Network): what its commands wait for, answered by the person only
+            $path === '/api/team' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->approvals() + ['missions' => array_slice($t->missions(), 0, 20)]),
+            (bool)preg_match('#^/api/team/approvals/(ap-[0-9a-f]{12})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->answer($mm[1],
+                match ((string)($b['decision'] ?? '')) { 'approve' => true, 'refuse' => false, default => $this->fail(400, 'decision: approve or refuse') }, (string)($b['note'] ?? ''))),
             $path === '/api/search' => ['results' => array_map(fn($h) => array_intersect_key($h, array_flip(['kind', 'ref', 'ts', 'label', 'text', 'keyword', 'sim'])),
                 Privacy::forPerson(fn() => $this->app->recall()->search((string)($_GET['q'] ?? ''), 20, PHP_INT_MAX, null, null, null, ($_GET['mode'] ?? '') !== 'quick'))),
                 'more' => ($_GET['mode'] ?? '') === 'quick' && $this->app->recall()->meaningEnabled()],
@@ -2468,6 +2472,20 @@ final class Web
         $_SESSION = [];
         session_destroy();
         return ['ok' => true];
+    }
+
+    /**
+     * A call to my agent team for the person (1.131.0): no content of a space goes out (a list, a yes or a no, the person's
+     * note), so the space's level does not block it; the Europe lock and the journal still apply (Http::request).
+     */
+    private function team(callable $fn): array
+    {
+        $t = $this->app->team();
+        if (!$t->configured()) return ['configured' => false, 'approvals' => [], 'missions' => []];
+        try { return Privacy::approved(fn() => $fn($t)); }
+        catch (PrivacyBlocked $e) { $this->fail(403, $e->getMessage()); }
+        catch (\InvalidArgumentException $e) { $this->fail(400, $e->getMessage()); }
+        catch (\RuntimeException $e) { $this->fail(502, $e->getMessage()); }
     }
 
     private function fail(int $code, string $msg): never

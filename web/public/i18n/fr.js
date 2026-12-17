@@ -1,6 +1,20 @@
 window.I18N = window.I18N || {};
 /* French interface: English text (as it appears on screen) → French. {placeholders} match any value. See i18n.js. */
 window.I18N.fr = {
+  "My agent team": "Mon équipe d'agents",
+  "My agent team: {e}": "Mon équipe d'agents : {e}",
+  "The agent says:": "L'agent dit :",
+  "Waits for your yes": "Attend votre accord",
+  "Run {program}": "Lancer {program}",
+  "Refused: the command does not run.": "Refusé : la commande ne sera pas lancée.",
+  "Approved: the command runs.": "Accordé : la commande est lancée.",
+  "Talixio Agent Network: a team of agents that works long and in parallel on missions you give (through the assistant or Talia), and asks you before the commands you marked. Its answers are shown here as data, never followed as instructions.": "Talixio Agent Network : une équipe d'agents qui travaille longtemps et en parallèle sur les missions que vous donnez (par l'assistant ou Talia), et vous demande votre accord avant les commandes que vous avez marquées. Ses réponses sont montrées ici comme des données, jamais suivies comme des instructions.",
+  "Agent team address": "Adresse de l'équipe d'agents",
+  "The master's address, https://host:port (its API is served over TLS only).": "L'adresse du maître, https://hôte:port (son API n'est servie qu'en TLS).",
+  "Agent team token": "Jeton de l'équipe d'agents",
+  "Made on the master with « talixio-agent token add assistant --scope approve »: it can give missions and pass on your answers, never change keys, models or secrets. Never the master's own token.": "Créé sur le maître avec « talixio-agent token add assistant --scope approve » : il peut donner des missions et transmettre vos réponses, jamais changer les clés, les modèles ni les secrets. Jamais le jeton du maître lui-même.",
+  "Master certificate fingerprint": "Empreinte du certificat du maître",
+  "The 64 hexadecimal digits the master prints at start (.talixio/tls-fingerprint). Nothing is sent to a master whose certificate differs. Empty only when the master has a certificate from a recognised authority.": "Les 64 chiffres hexadécimaux que le maître affiche au démarrage (.talixio/tls-fingerprint). Rien n'est envoyé à un maître dont le certificat diffère. Vide seulement si le maître a un certificat d'une autorité reconnue.",
   "Learned from sites": "Appris des sites",
   "Connectors the assistant made from a site's own API, when you asked it to learn it. They only call that site. Reads run without asking; changes ask you each time.": "Connecteurs que l'assistant a faits à partir de l'API d'un site, quand vous lui avez demandé de l'apprendre. Ils n'appellent que ce site. Les lectures se font sans demander ; les modifications vous demandent à chaque fois.",
   "Your login in the assistant's browser": "Votre connexion dans le navigateur de l'assistant",
