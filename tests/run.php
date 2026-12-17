@@ -2192,7 +2192,7 @@ if (need('node', 'the task list checks')) {
 }
 $appHtml = (string)file_get_contents(__DIR__ . '/../web/public/app.html');
 check('task list: the tasks page has a List tab next to the board', str_contains($appHtml, 'data-mode="list"') && strpos($appHtml, 'data-mode="board"') < strpos($appHtml, 'data-mode="list"'));
-check('the page asks for the scripts and styles of its own version', str_contains($body, "<script src=\"v/$v/app.js\"></script>") && str_contains($body, "href=\"v/$v/app.css\"")
+check('the page asks for the scripts and styles of its own version', preg_match("#<script nonce=\"[A-Za-z0-9+/=]+\" src=\"v/$v/app.js\"></script>#", $body) === 1 && str_contains($body, "href=\"v/$v/app.css\"")
     && str_contains($body, "<script src=\"v/$v/i18n.js\"></script>") && !str_contains($body, "v/$v/manifest"));
 [$code, $h, $js] = $raw("/v/$v/i18n/fr.js");
 [$code2, $h2] = $raw('/v/0123456789ab/../app.html');
