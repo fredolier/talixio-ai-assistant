@@ -51,6 +51,9 @@
   La réponse part à la session comme la vôtre, comme tapée sur le tableau ; la carte de Talia montre aussi un bouton par
   option. Un agent qui demande à lancer un outil sur votre machine peut être refusé à la voix (« non »), jamais
   autorisé : autorisez-le sur le tableau.
+- **À la voix** (1.122.0) : dites « mode réunion » (« enregistre la réunion ») à Talia : l'enregistreur de réunion de la
+  discussion démarre, visible là ; touchez *Résumer la réunion* à la fin. Demandez à voix haute un rapport (« fais-moi un
+  rapport sur … ») ou une appli : il est fait, Talia dit en une phrase ce qu'il dit et où il est, le lien reste à l'écran.
 - **Réunion** : micro → *Résumer la réunion* (gardez la page ouverte et le téléphone allumé), ou
   téléversez un enregistrement (tout audio de plus de 3 minutes compte comme une réunion).
   Vous recevez un résumé, les décisions, les actions (qui/quoi/quand) et les questions ouvertes,

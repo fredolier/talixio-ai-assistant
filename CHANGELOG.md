@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.122.0 (2026-12-17)
+
+A meeting recorded and a report or an app asked for by voice (tasks J2-5 and J2-4, in part).
+
+- « mode réunion », « enregistre la réunion », « meeting mode » said to Talia start the chat's meeting recorder (the one
+  of the microphone menu, saved as it goes), visible in the chat; *Summarise meeting* at the end gives the summary,
+  decisions and actions as before.
+- Words said aloud asking for a report or a document are answered by making it (`kb_make_document`) and saying in one
+  sentence what it says and that it is in Files; an app or a dashboard, by `app_save`; the link after « --- »
+  (`Agent::SPOKEN_STYLE`).
+- Tests: `tests/more/talia_screen.php`, `tests/browser/talia1116.mjs`.
+
 ## 1.121.0 (2026-12-17)
 
 An objective launched from the chat or by voice, followed and reported aloud (task B-1, without Fleet; PRD R160, R299).

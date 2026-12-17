@@ -47,6 +47,9 @@
   « A », « option B », « A, mais … », « vas-y », « non », or « réponds : … » for anything else. It goes to the session as
   your own answer, as when typed on the board; Talia's card also shows one button per option. An agent asking to run
   a tool on your machine can be refused by voice (« non »), never allowed: allow it on the board.
+- **By voice** (1.122.0): say « mode réunion » (« enregistre la réunion ») to Talia: the chat's meeting recorder starts,
+  visible there; tap *Summarise meeting* at the end. Ask aloud for a report (« fais-moi un rapport sur … ») or an app:
+  it is made, Talia says in one sentence what it says and where it is, the link stays on screen.
 - **Meeting**: microphone → *Summarise meeting* (keep the page open and the phone awake), or
   upload a recording (any audio longer than 3 minutes counts as a meeting).
   You get a summary, the decisions, the action items (who/what/when) and the open questions,

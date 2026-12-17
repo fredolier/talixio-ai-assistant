@@ -8836,6 +8836,11 @@ function taliaDriveWord(said) {
   if (/^(je suis arrivée?|fin du trajet|i'?ve arrived|i'?m here|end of the drive)$/.test(x)) return 'off';
   return '';
 }
+/** « mode réunion », « enregistre la réunion » (1.122.0, J2-5): the meeting recorder of the chat starts, visible there. */
+function taliaMeetingWord(said) {
+  const x = said.toLowerCase().replace(/[.!,]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^talia /, '');
+  return /^(mode réunion|enregistre la réunion|enregistre la reunion|on commence la réunion|meeting mode|record the meeting)$/.test(x);
+}
 function taliaDriving(on) {
   $('#talia-drive').checked = on;
   if (on) $('#talia-loop').checked = true;
@@ -8926,6 +8931,11 @@ async function taliaTurn(r) {
     $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('veille'); return;
   }
   if (drive === 'off') { taliaDriving(false); said = t("What's waiting for me?"); }
+  if (taliaMeetingWord(said)) {
+    const say = t('Recording the meeting. At the end, tap « Summarise meeting ».');
+    $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('veille');
+    location.hash = '#chat'; await startRecording(); return;
+  }
   taliaSet('pense');
   const t1 = performance.now();
   const out = await post('api/chat', { text: said, voice: true, drive: $('#talia-drive').checked, space: state.space });
