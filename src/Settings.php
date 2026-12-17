@@ -124,6 +124,10 @@ final class Settings
                 ['TALIXIO_PISTE_CLIENT_ID', 'PISTE client ID', 'text', 'From piste.gouv.fr → your application. Subscribe it to the Légifrance and JudiLibre APIs.'],
                 ['TALIXIO_PISTE_CLIENT_SECRET', 'PISTE client secret', 'secret', ''],
             ]],
+            'infra' => ['Infrastructure', 'Read the state of your machines (updates, security fixes, failed services, backups) from their talixio-monit collector. Read only.', [
+                ['TALIXIO_INFRA_URL', 'Collector address', 'url', 'The talixio-monit server, e.g. https://monit.example.com'],
+                ['TALIXIO_INFRA_TOKEN', 'Read token', 'secret', 'On the collector: talixio-monit-admin token:create talia reader'],
+            ]],
             'signal' => ['Signal', 'A number dedicated to the assistant, registered with "sudo talixio signal register" (in Docker: "docker exec -it talixio-<you> talixio signal register"; see the README).', [
                 ['TALIXIO_SIGNAL_NUMBER', 'Assistant\'s number', 'text', '+33…'],
                 ['TALIXIO_SIGNAL_ALLOWED', 'Your numbers', 'list', 'The only numbers it answers.'],
@@ -216,7 +220,7 @@ final class Settings
         'assistant' => 'essentials', 'tasks' => 'essentials',
         'brain' => 'model', 'budget' => 'model', 'prediction' => 'model',
         'notify' => 'channels', 'email' => 'channels', 'signal' => 'channels', 'telegram' => 'channels',
-        'mailbox' => 'accounts', 'calendar' => 'accounts', 'spotify' => 'accounts', 'legifrance' => 'accounts',
+        'mailbox' => 'accounts', 'calendar' => 'accounts', 'spotify' => 'accounts', 'legifrance' => 'accounts', 'infra' => 'accounts',
         'search' => 'library', 'documents' => 'library', 'models' => 'model', 'learning' => 'learning',
         'browser' => 'security', 'shell' => 'security', 'privacy' => 'security',
         'maintenance' => 'system', 'advanced' => 'system',
