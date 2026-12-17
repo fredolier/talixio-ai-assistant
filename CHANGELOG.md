@@ -3,6 +3,21 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.129.0 (2026-12-17)
+
+The gestures only you make, prepared and reminded (Talia, task J3-6; PRD R194).
+
+- A push, a merge, a label, a deploy, a script on a machine: an agent session writes it down with
+  `sh agent-hook.sh gesture <session> <kind> "<command>" "<title>" "<link>" [minutes]` (sessions learn it at their start;
+  `POST /api/agents/gesture`, the session names the project, the token the machine), and the assistant with the new tool
+  `gesture_prepare` (acts: it asks after content written by others; class A by voice). Nothing runs it (`Gestures`).
+- Reminded when due: a notice (type reminder, by the worker), « qu'est-ce qui m'attend ? » and the morning point count
+  them. « lis-moi le geste » reads the earliest due one, title and machine, never the command (it stays on the screen,
+  shown only in the app); « geste fait » marks it done within 30 minutes of the reading.
+- Talia's screen: *Only you*, one card per gesture with the command to copy, the pipeline's link (http(s) only), *Done*
+  and *Not to do* (`GET /api/gestures`, `POST /api/gestures/<id>/done|drop`).
+- Tests: `tests/more/talia_gestures.php`, `tests/browser/gestures1129.mjs`.
+
 ## 1.128.1 (2026-12-17)
 
 Talia's answers without the model in French.

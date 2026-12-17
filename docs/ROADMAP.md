@@ -168,6 +168,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J3-7 (1.127.0): the night mandate (a rule until 08:00) and the morning pack.
 - Left from J3-7: the morning pack is asked, not pushed at a set time (a routine can ask it); the mandate is one rule for
   every agent, not per project.
+- Done: J3-6 (1.129.0): the gestures only Fred makes, prepared by a session (`agent-hook.sh gesture`) or the assistant
+  (`gesture_prepare`), reminded when due, read aloud without the command, marked done by him; nothing runs them.
+- Left from J3-6: « the right time » is a time, not an event (the pipeline turning green, the merge request approved:
+  J3-8's watchers); Talixio Code's own « À vous » gestures are not imported.
 - Done: S-13 for the Claude plan (1.128.0): objectives wait while the week is used ahead of its share.
 - Left from S-13: the month and the paid providers (€) are not smoothed (S-5, the quota register, first); routines and
   jobs are not slowed.

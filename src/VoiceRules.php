@@ -17,7 +17,7 @@ final class VoiceRules
     public const A = ['kb_save_note', 'kb_make_document', 'kb_move', 'kb_trash', 'memory_append', 'memory_replace', 'contact_save',
         'board_add', 'board_update', 'board_log_time', 'board_prioritize', 'schedule_task', 'schedule_job', 'cancel_task', 'cancel_job',
         'archive_job', 'continue_job', 'app_save', 'agent_stop', 'agent_answer', 'routine_feedback', 'mind_observe', 'directive_rate',
-        'spotify_control', 'spotify_play', 'spotify_save', 'calendar_add'];
+        'spotify_control', 'spotify_play', 'spotify_save', 'calendar_add', 'gesture_prepare'];
     public const C = ['shell_run', 'shell_save', 'script_run', 'script_save', 'script_delete', 'connector_install_github', 'asset_install',
         'role_install', 'browser_save_login', 'usage_bill', 'skill_delete', 'skill_save', 'site_api_save'];
     /** A connector's action whose name speaks of money or declarations: never by voice. */

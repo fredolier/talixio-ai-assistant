@@ -55,7 +55,7 @@ final class Web
         if ($path === '/api/spotify/callback' && $method === 'GET') { $this->spotifyCallback(); return; }
         if ($path === '/api/mcp/oauth/callback' && $method === 'GET') { $this->mcpOAuthCallback(); return; }
         if ($path === '/api/agents/install' && $method === 'GET') { $this->agentInstall(); return; } // 1.48.0: curl … | sh with a one-time code, no session
-        if (in_array($path, ['/api/agents/hook', '/api/agents/wait', '/api/agents/next', '/api/agents/job', '/api/agents/file', '/api/agents/check', '/api/agents/usage'], true)) { $this->agentHook($path, $method); return; } // a coding agent's hook script: the agents token, no session here
+        if (in_array($path, ['/api/agents/hook', '/api/agents/wait', '/api/agents/next', '/api/agents/job', '/api/agents/file', '/api/agents/check', '/api/agents/usage', '/api/agents/gesture'], true)) { $this->agentHook($path, $method); return; } // a coding agent's hook script: the agents token, no session here
         if (str_starts_with($path, '/api/federation/') && in_array($path, ['/api/federation/pair', '/api/federation/push', '/api/federation/pull', '/api/federation/bye', '/api/federation/ask', '/api/federation/queries'], true)) { $this->federationPublic($path, $method); return; } // another person's assistant: its own secret, no session here
         ob_start(); // anything printed by accident is dropped, not mixed into the JSON
         // 1.68.3: a session only with its cookie, or to sign in: an anonymous request leaves no session file
@@ -95,6 +95,13 @@ final class Web
                 self::sendPath($ta->path(), 'application/vnd.android.package-archive', self::disposition('attachment', "talia-{$i['version']}.apk"), "default-src 'none'; sandbox", false); return;
             }
             if ($path === '/api/talia/stop' && $method === 'POST') { $this->json($this->app->approvals()->stop('web')); return; } // 1.116.0 (J1-6): the Stop button, the word « stop »
+            // 1.129.0 (J3-6): the gestures only you make, on Talia's screen; « done » and « drop » are yours alone
+            if ($path === '/api/gestures' && $method === 'GET') { $gs = $this->app->gestures(); $this->json(['waiting' => $gs->waiting(true), 'recent' => $gs->recent()]); return; }
+            if (preg_match('#^/api/gestures/(\d+)/(done|drop)$#', $path, $gm) && $method === 'POST') {
+                $g = $this->app->gestures()->close((int)$gm[1], $gm[2] === 'done');
+                if (!$g) $this->fail(404, 'No such gesture.');
+                $this->json($g); return;
+            }
             if ($piece) { [$code, $r] = $this->recordingPiece($rm[1]); $this->json($r, $code); return; }
             if (str_starts_with($path, '/api/recordings')) { $this->json($this->recordings($path, $method, $body)); return; }
             if ($package) { $this->json(['space' => $this->importSpace('file')]); return; }
@@ -2262,6 +2269,14 @@ final class Web
                 $u = json_decode(Body::read(4096) ?? $this->fail(413, 'Request too large.'), true);
                 if (!is_array($u)) $this->fail(400, 'JSON object expected');
                 [$code, $resp] = $hub->usage($u, $machine);
+                $this->json($resp, $code);
+                return;
+            }
+            if ($path === '/api/agents/gesture') { // 1.129.0 (J3-6): a gesture only the user makes, prepared by a session (agent-hook.sh gesture)
+                if ($method !== 'POST') $this->fail(405, 'POST only');
+                $g = json_decode(Body::read(8192) ?? $this->fail(413, 'Request too large.'), true);
+                if (!is_array($g)) $this->fail(400, 'JSON object expected');
+                [$code, $resp] = $hub->gesture($g, $machine);
                 $this->json($resp, $code);
                 return;
             }

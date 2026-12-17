@@ -51,6 +51,12 @@
   La réponse part à la session comme la vôtre, comme tapée sur le tableau ; la carte de Talia montre aussi un bouton par
   option. Un agent qui demande à lancer un outil sur votre machine peut être refusé à la voix (« non »), jamais
   autorisé : autorisez-le sur le tableau.
+- **Les gestes que vous seul faites** (1.129.0) : un push, une fusion, une étiquette, un déploiement, un script sur une
+  de vos machines. Une session d'agent ou l'assistant (« rappelle-moi de pousser la branche à 18 h ») le prépare : la
+  commande exacte, la machine, le lien du pipeline. Rien ne le lance. Il apparaît sous *Vous seul* sur l'écran de Talia
+  et un avis vous prévient quand il est dû ; « qu'est-ce qui m'attend ? » et le point du matin le comptent. Dites
+  « lis-moi le geste » pour l'entendre (la commande reste à l'écran, avec un bouton pour la copier), puis « geste fait »
+  une fois fait (dans les 30 minutes), ou touchez *Fait*.
 - **Cartes** (1.126.0) : quand Talia répond avec des chiffres, l'écran les montre en carte sous la réponse parlée : un
   chiffre avec son évolution, une courbe ou un tableau (la discussion montre les mêmes cartes).
 - **L'appli Android** (1.123.0, en construction) : l'écran de Talia dans une appli, avec la voix du téléphone, un

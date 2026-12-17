@@ -79,5 +79,21 @@ final class AgentTools
                 return "objective #{$r['goal']['id']} « {$r['goal']['title']} » started: its session starts on {$a['machine']} within seconds; ask « où en est l'objectif … » to follow it.";
             },
             fn(array $a) => "Start the objective « " . mb_substr((string)($a['title'] ?? ''), 0, 200) . " » on {$a['machine']} in {$a['folder']}, checked by: " . str_replace("\n", ' · ', mb_substr((string)($a['checks'] ?? ''), 0, 600)));
+        // 1.129.0 (J3-6): a gesture only the user makes, written down and reminded; nothing runs it
+        $this->tools->register('gesture_prepare', 'Prepare a gesture only the user may make (a push, a merge, a label, a deploy, a script on one of their machines): '
+            . 'the exact command, the machine, the pipeline or merge request link, and when to remind them. Nothing runs it: it is written on Talia\'s screen, '
+            . 'reminded when due (a notice, « qu\'est-ce qui m\'attend ? », the morning point) and marked done by the user. Use it when the user asks to be '
+            . 'reminded of such a step, or when a step of theirs is the next one; never to have something run.',
+            ['kind' => ['type' => 'string', 'enum' => Gestures::KINDS], 'title' => ['type' => 'string', 'description' => 'what it does, in a few words'],
+             'command' => ['type' => 'string', 'description' => 'the exact command to type, if any'], 'machine' => ['type' => 'string'],
+             'link' => ['type' => 'string', 'description' => 'https link: the pipeline, the merge request'], 'project' => ['type' => 'string'],
+             'in_minutes' => ['type' => 'integer', 'description' => 'remind in this many minutes (0 or absent: now)']],
+            ['kind', 'title'],
+            function (array $a) {
+                try { $g = $this->app->gestures()->prepare($a + ['due' => ($m = (int)($a['in_minutes'] ?? 0)) > 0 ? time() + 60 * min($m, 60 * 24 * 30) : 0], 'assistant'); }
+                catch (\InvalidArgumentException $e) { return 'error: ' . $e->getMessage(); }
+                return "gesture #{$g['id']} « {$g['title']} » written down" . ($g['due'] > time() ? ', reminded at ' . date('Y-m-d H:i', $g['due']) : ', reminded now')
+                    . '. It is on Talia\'s screen; the user marks it done.';
+            });
     }
 }

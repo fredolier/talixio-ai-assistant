@@ -4375,3 +4375,9 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .mdcard-svg{display:block;width:100%;height:var(--mdcard-h);stroke:var(--brand);stroke-width:2}
 .mdcard-axis{display:flex;justify-content:space-between;gap:var(--sp-2);font-size:var(--fs-1);color:var(--muted-foreground)}
 .mdcard-table table{width:100%}
+/* === section: gestures only you make (1.129.0) === */
+.talia-gestures{margin:var(--sp-4) 0}
+.talia-gesture-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--talia-col),1fr));gap:var(--sp-3)}
+.talia-gesture{border:1px solid var(--status-waiting);border-radius:var(--r);padding:var(--sp-3);background:var(--card)}
+.talia-gesture .talia-gesture-cmd{margin:var(--sp-2) 0;padding:var(--sp-2);border-radius:var(--r-sm);background:var(--muted);font-size:var(--fs-1);white-space:pre-wrap;word-break:break-all}
+.talia-page.driving .talia-gestures{display:none}

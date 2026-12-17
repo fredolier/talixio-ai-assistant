@@ -45,6 +45,7 @@ final class Tools
         'spaces' => [['spaces'], '/espace|space/iu', 'the user\'s spaces'],
         'connectors' => [['connector_', 'site_api_'], '/\bmcp\b|\bapi\b|connect(eu|o)rs?|github|plugin|intégration|integration/iu', 'install a connector (MCP server) from GitHub'],
         'apps' => [['app_'], '/\bapps?\b|appli|widget|dashboard|tableau de bord|mini.?app|outil visuel|visuali[sz]/iu', 'small apps for the Apps menu (build, list, change)'],
+        'gestures' => [['gesture_'], '/geste|gesture|\\bpush|pousse|fusionn|\\bmerge|déploi|deploy|étiquette|\\blabel|rappelle-moi de|remind me to/iu', 'gestures only the user makes (push, merge, deploy), reminded'],
         'usage' => [['usage_'], '/coût|cost|budget|dépens|spent|spend|token|usage|consomm|factur|bill|prix|price|combien|how much/iu', 'what the assistant has spent'],
     ];
 
@@ -1335,7 +1336,7 @@ final class Tools
     /** Tools that change something or send something out: after content written by others, they ask first. */
     public const EFFECTS = ['agent_answer', 'agent_start', 'agent_stop', 'agents_priorities', 'app_save', 'archive_job', 'asset_install', 'asset_publish', 'asset_publish_file', 'board_add', 'board_delete', 'board_invite',
         'board_log_time', 'board_prioritize', 'board_update', 'browser_click', 'browser_save_login', 'browser_select', 'browser_type', 'calendar_add',
-        'cancel_job', 'cancel_task', 'conductor_dispatch', 'goal_start', 'connector_install_github', 'contact_save', 'continue_job', 'delegate', 'direct', 'directive_rate',
+        'cancel_job', 'cancel_task', 'conductor_dispatch', 'gesture_prepare', 'goal_start', 'connector_install_github', 'contact_save', 'continue_job', 'delegate', 'direct', 'directive_rate',
         'directive_steer', 'kb_make_document',
         'kb_move', 'kb_save_note', 'kb_trash', 'mail_send', 'memory_append', 'memory_replace', 'mind_observe', 'peer_ask', 'peer_publish',
         'peer_send', 'role_case_add', 'role_evaluate', 'role_improve', 'role_install', 'role_publish', 'role_record', 'role_save', 'routine_feedback',

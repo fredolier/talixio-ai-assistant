@@ -8940,6 +8940,45 @@ function taliaOptions(card, q) {
   }
   card.append(row);
 }
+/**
+ * A gesture only you make (1.129.0, J3-6): what, where, the exact command to copy, the pipeline's link; « Done » or « Drop ».
+ * Nothing here runs it.
+ */
+function taliaGestureCard(g, onClose) {
+  const box = document.createElement('div'); box.className = 'talia-gesture'; box.dataset.id = g.id;
+  const kinds = { push: t('Push'), merge: t('Merge'), label: t('Label'), deploy: t('Deploy'), script: t('Script'), other: t('Gesture') };
+  const where = [g.machine, g.project].filter(Boolean).join(' · ');
+  const link = /^https?:\/\//i.test(g.link || '') ? `<a class="no-i18n" href="${esc(g.link)}" target="_blank" rel="noopener noreferrer">${esc(g.link)}</a>` : '';
+  box.innerHTML = `<div class="talia-card-head"><b class="no-i18n">${esc(g.title)}</b><span class="chip">${esc(kinds[g.kind] || kinds.other)}</span></div>`
+    + (where ? `<p class="muted small no-i18n">${esc(where)}</p>` : '')
+    + (g.command ? `<pre class="talia-gesture-cmd no-i18n"><code>${esc(g.command)}</code></pre>` : '')
+    + (link ? `<p class="small">${link}</p>` : '')
+    + (g.source ? `<p class="muted small">${esc(t('Prepared by {who}', { who: g.source }))}</p>` : '');
+  const row = document.createElement('div'); row.className = 'talia-confirm';
+  if (g.command) {
+    const c = document.createElement('button'); c.type = 'button'; c.className = 'btn'; c.textContent = t('Copy the command');
+    c.onclick = async () => { try { await navigator.clipboard.writeText(g.command); toast(t('Copied')); } catch { toast(t('Copy did not work in this browser.')); } };
+    row.append(c);
+  }
+  for (const [d, label, cls] of [['done', t('Done'), 'btn btn-primary'], ['drop', t('Not to do'), 'btn btn-quiet']]) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label;
+    b.onclick = async () => {
+      row.querySelectorAll('button').forEach(x => { x.disabled = true; });
+      try { await post(`api/gestures/${g.id}/${d}`); row.textContent = d === 'done' ? t('Marked done.') : t('Set aside.'); onClose?.(); }
+      catch (e) { row.textContent = e.message; }
+    };
+    row.append(b);
+  }
+  box.append(row);
+  return box;
+}
+/** The gestures that wait, on Talia's screen (hidden when none). */
+async function taliaGestures() {
+  const r = await api('api/gestures');
+  const list = $('#talia-gesture-list'); list.textContent = '';
+  for (const g of r.waiting || []) list.append(taliaGestureCard(g, () => setTimeout(() => taliaGestures().catch(() => {}), 800)));
+  $('#talia-gestures').hidden = !(r.waiting || []).length;
+}
 /** Stops what Talia is doing: the recording (dropped), the voice, the hands-free loop for this turn. */
 /** The Android app says when the phone's voice has finished (MainActivity.spoken). */
 // taliaToggle is global already (a classic script): the app calls it for its « Speak » shortcut and the headset button
@@ -8993,6 +9032,8 @@ async function taliaTurn(r) {
   const card = taliaCard('Talia', trial ? answered : null, `<div class="no-i18n md">${md(content)}</div>`, 'talia-answer');
   if (reply?.meta?.confirm) taliaConfirm(card, +reply.meta.confirm);
   if (reply?.meta?.question) taliaOptions(card, reply.meta.question);
+  if (reply?.meta?.gesture) card.append(taliaGestureCard(reply.meta.gesture, () => taliaGestures().catch(() => {})));
+  if (reply?.meta?.waiting === 'gesture_done') taliaGestures().catch(() => {});
   if (trial) {
     $('#talia-measure-box').hidden = false;
     const row = document.createElement('tr');
@@ -9045,6 +9086,7 @@ async function taliaToggle() {
   await taliaListen();
 }
 async function loadTalia() {
+  taliaGestures().catch(() => {});
   if (talia.wired) return;
   talia.wired = true;
   $('#talia-orb').onclick = () => taliaToggle().catch(e => taliaSet('erreur', e.message));

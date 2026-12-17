@@ -494,6 +494,25 @@ final class AgentHub
         return [200, ['ok' => true]];
     }
 
+    /**
+     * 1.129.0 (J3-6): a gesture only the user makes, prepared by a session (POST /api/agents/gesture, agent-hook.sh gesture):
+     * kind, command, title, link, minutes; the session names the project, the machine is the token's unless named.
+     * Written down and reminded (Gestures), never run.
+     */
+    public function gesture(array $g, string $machine): array
+    {
+        $sid = (string)($g['session'] ?? '');
+        $s = $sid !== '' ? $this->app->store->q('SELECT * FROM agent_sessions WHERE id = ? AND machine = ?', [$sid, $machine])->fetch() : false;
+        $m = (int)($g['minutes'] ?? 0);
+        try {
+            $r = $this->app->gestures()->prepare(['kind' => (string)($g['kind'] ?? ''), 'title' => (string)($g['title'] ?? ''), 'command' => (string)($g['command'] ?? ''),
+                'machine' => trim((string)($g['machine'] ?? '')) ?: $machine, 'link' => (string)($g['link'] ?? ''),
+                'project' => $s ? self::projectOf((string)$s['cwd']) : '', 'due' => $m > 0 ? time() + 60 * min($m, 60 * 24 * 30) : 0],
+                $s ? self::label($s) : "agent on $machine");
+        } catch (\InvalidArgumentException $e) { return [400, ['error' => $e->getMessage()]]; }
+        return [200, ['ok' => true, 'id' => $r['id'], 'title' => $r['title']]];
+    }
+
     /** The latest reading of the plan (null: none yet), with the share of the week gone and whether it runs ahead. */
     public function usageNow(): ?array
     {

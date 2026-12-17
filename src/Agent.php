@@ -384,13 +384,15 @@ final class Agent
         return $pct >= 75; // the same plan reworded ("il me faut…" / "j'ai besoin…") is around 80 %
     }
 
-    /** « lis-moi la demande » → read, « qu'est-ce qui m'attend ? » → count; null for anything else. */
+    /** « lis-moi la demande » → read, « qu'est-ce qui m'attend ? » → count, « lis-moi le geste » → gesture, « geste fait » → gesture_done; null otherwise. */
     public static function parseWaiting(string $text): ?string
     {
         $t = mb_strtolower(trim($text));
         $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace(['’', "'"], "'", $t)));
         if (preg_match("/^(?:(?:lis|relis|lire)(?:-moi| moi)? (?:la |les )?(?:demande|validation)s?(?: en attente)?|quelle demande|read (?:me )?the (?:pending )?request|which request)$/u", $t)) return 'read';
         if (preg_match("/^(?:(?:lis|relis|lire)(?:-moi| moi)? (?:la |les )?questions?(?: en attente)?|quelle question|read (?:me )?the (?:next )?question|which question)$/u", $t)) return 'question';
+        if (preg_match("/^(?:(?:lis|relis|lire)(?:-moi| moi)? (?:le |les )?gestes?(?: (?:en attente|à faire|a faire))?|quel geste|read (?:me )?the (?:next )?gesture|which gesture)$/u", $t)) return 'gesture';
+        if (preg_match("/^(?:(?:le )?geste (?:fait|effectué|effectue|terminé|termine)|c'est fait pour le geste|(?:the )?gesture (?:is )?done)$/u", $t)) return 'gesture_done';
         if (preg_match("/^(?:qu'est-ce qui m'attend|qu'est ce qui m'attend|quoi de neuf pour moi|what(?:'s| is) waiting(?: for me)?|what waits for me)$/u", $t)) return 'count';
         return null;
     }
@@ -414,14 +416,16 @@ final class Agent
     /** What waits for you, counted: approvals, agents that need you, unread notifications. */
     private function waitingText(): string
     {
-        $n = [count($this->app->approvals()->pending()), $this->app->agentHub()->needCount(), $this->app->notifier()->unread()];
+        $n = [count($this->app->approvals()->pending()), $this->app->agentHub()->needCount(), $this->app->notifier()->unread(), count($this->app->gestures()->waiting())];
         if (!array_sum($n)) return I18n::t($this->app, 'Nothing waits for you.');
         $parts = array_filter([
             $n[0] ? I18n::t($this->app, '{n} request(s) to approve', ['n' => $n[0]]) : '',
             $n[1] ? I18n::t($this->app, '{n} agent session(s) that need you', ['n' => $n[1]]) : '',
             $n[2] ? I18n::t($this->app, '{n} unread notification(s)', ['n' => $n[2]]) : '',
+            $n[3] ? I18n::t($this->app, '{n} gesture(s) only you can do', ['n' => $n[3]]) : '',
         ]);
-        return I18n::t($this->app, 'Waiting for you: {list}.', ['list' => implode(', ', $parts)]) . ($n[0] ? ' ' . I18n::t($this->app, 'Say « read me the request » to hear the first one.') : '');
+        return I18n::t($this->app, 'Waiting for you: {list}.', ['list' => implode(', ', $parts)]) . ($n[0] ? ' ' . I18n::t($this->app, 'Say « read me the request » to hear the first one.') : '')
+            . (!$n[0] && $n[3] ? ' ' . I18n::t($this->app, 'Say « read me the gesture » to hear it.') : '');
     }
 
     /** The mark of words said aloud: a voice note's transcript, a message Talia sends (1.110.0). */
@@ -597,13 +601,18 @@ final class Agent
         // the request's own, not the model's), and opens the spoken « yes » window; « qu'est-ce qui m'attend ? » counts
         if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && ($ask = self::parseWaiting(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
             $store->addMessage('user', $channel, $text, null, [], $space);
-            $card = null;
+            $card = null; $gesture = null;
             if ($ask === 'question') { // 1.119.0 (J3-5): a session's question as a card; its words go out where the level allows
                 ['say' => $reply, 'card' => $card] = $this->app->taliaQuestions()->readNext($channel);
                 if ($card && $channel !== 'web' && $this->app->privacy()->effective() !== 'internal') $reply = I18n::t($this->app, 'An agent session needs you: open the app to read it.');
-            } else $reply = $ask === 'read' ? $this->readNext($channel) : $this->waitingText();
+            } elseif ($ask === 'gesture') { // 1.129.0 (J3-6): a gesture only you make; its command is shown, never said
+                ['say' => $reply, 'card' => $g] = $this->app->gestures()->readNext($channel);
+                if ($g && $channel !== 'web' && $this->app->privacy()->effective() !== 'internal') $reply = I18n::t($this->app, 'A gesture waits for you: open the app to read it.');
+                elseif ($g && $channel === 'web') $gesture = $g;
+            } else $reply = match ($ask) { 'read' => $this->readNext($channel), 'gesture_done' => $this->app->gestures()->doneSaid($channel), default => $this->waitingText() };
             $store->addMessage('assistant', $channel, $reply, ['waiting' => $ask] + (self::isSpoken($text) ? ['spoken' => true] : [])
-                + ($card ? ['question' => ['id' => $card['id'], 'kind' => $card['kind'], 'options' => $card['options'], 'recommended' => $card['recommended']]] : []), [], $space);
+                + ($card ? ['question' => ['id' => $card['id'], 'kind' => $card['kind'], 'options' => $card['options'], 'recommended' => $card['recommended']]] : [])
+                + ($gesture ? ['gesture' => $gesture] : []), [], $space);
             return $reply;
         }
         // "yes 12" / "non" answers a pending approval request directly, without a model call (not by email: a From line is easy to forge)
