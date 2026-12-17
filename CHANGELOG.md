@@ -3,6 +3,39 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.124.0 (2026-12-17)
+
+Talia for Android: the permanent notification (task J6-2, in part).
+
+- « Talia · Touch to speak » stays in the shade and on the lock screen; a touch (or its *Speak* button) opens Talia over
+  the lock screen, screen on, listening. Posted by the app: no background service. Asks for the notification
+  permission on Android 13 and later.
+- Tests: `tests/more/android_app.php`.
+
+## 1.123.0 (2026-12-17)
+
+Talia for Android, first version (task J6-0; PRD R280, R301; `android/`).
+
+- A small Kotlin app shows the assistant's `#talia` page in a WebView and adds what a WebView lacks: the phone's voice
+  (TextToSpeech, `window.TaliaNative`), the microphone permission for the assistant's own address only, a *Speak* home
+  screen shortcut and the headset button (both call `taliaToggle()`). Any other site opens in the browser. Its version
+  is `VERSION`; a release is signed only with the owner's key, from the environment (`android/README.md`).
+- The Talia page speaks through the app's bridge when it is there (the WebView has no `speechSynthesis`).
+- CI: a job `android app` builds the debug APK with the runner's SDK (none in the assistant's image).
+- Tests: `tests/more/android_app.php` (the bridge's names on both sides, the origin rule, no key), `tests/browser/talia1123.mjs`.
+
+## 1.122.0 (2026-12-17)
+
+A meeting recorded and a report or an app asked for by voice (tasks J2-5 and J2-4, in part).
+
+- « mode réunion », « enregistre la réunion », « meeting mode » said to Talia start the chat's meeting recorder (the one
+  of the microphone menu, saved as it goes), visible in the chat; *Summarise meeting* at the end gives the summary,
+  decisions and actions as before.
+- Words said aloud asking for a report or a document are answered by making it (`kb_make_document`) and saying in one
+  sentence what it says and that it is in Files; an app or a dashboard, by `app_save`; the link after « --- »
+  (`Agent::SPOKEN_STYLE`).
+- Tests: `tests/more/talia_screen.php`, `tests/browser/talia1116.mjs`.
+
 ## 1.121.0 (2026-12-17)
 
 An objective launched from the chat or by voice, followed and reported aloud (task B-1, without Fleet; PRD R160, R299).

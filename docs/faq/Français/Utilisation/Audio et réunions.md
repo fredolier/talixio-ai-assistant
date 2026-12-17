@@ -51,6 +51,14 @@
   La réponse part à la session comme la vôtre, comme tapée sur le tableau ; la carte de Talia montre aussi un bouton par
   option. Un agent qui demande à lancer un outil sur votre machine peut être refusé à la voix (« non »), jamais
   autorisé : autorisez-le sur le tableau.
+- **L'appli Android** (1.123.0, en construction) : l'écran de Talia dans une appli, avec la voix du téléphone, un
+  raccourci *Parler* sur l'écran d'accueil (appui long sur l'icône) et le bouton du casque tant qu'elle est ouverte. Elle
+  demande l'adresse de votre assistant au premier lancement et n'affiche rien d'autre. Une notification permanente
+  « Talia · Touchez pour parler » (1.124.0) l'ouvre à l'écoute, même sur l'écran verrouillé. Pas encore téléchargeable
+  depuis l'assistant (J6-3).
+- **À la voix** (1.122.0) : dites « mode réunion » (« enregistre la réunion ») à Talia : l'enregistreur de réunion de la
+  discussion démarre, visible là ; touchez *Résumer la réunion* à la fin. Demandez à voix haute un rapport (« fais-moi un
+  rapport sur … ») ou une appli : il est fait, Talia dit en une phrase ce qu'il dit et où il est, le lien reste à l'écran.
 - **Réunion** : micro → *Résumer la réunion* (gardez la page ouverte et le téléphone allumé), ou
   téléversez un enregistrement (tout audio de plus de 3 minutes compte comme une réunion).
   Vous recevez un résumé, les décisions, les actions (qui/quoi/quand) et les questions ouvertes,

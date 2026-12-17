@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="speak" android:enabled="true" android:icon="@drawable/ic_mic"
+        android:shortcutShortLabel="@string/speak">
+        <intent android:action="com.talixio.talia.SPEAK" android:targetPackage="com.talixio.talia"
+            android:targetClass="com.talixio.talia.MainActivity" />
+    </shortcut>
+</shortcuts>

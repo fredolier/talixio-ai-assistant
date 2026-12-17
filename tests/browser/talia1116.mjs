@@ -104,5 +104,12 @@ export default async ({ browser, base, check }) => {
     });
     check('talia said aloud: the chat labels the words said aloud « Dit à la voix », without the 🎤 mark, and the answer « Répondu à la voix »',
       shown.label === 'Dit à la voix' && !shown.bubble.includes('🎤') && shown.answer === 'Répondu à la voix', JSON.stringify(shown));
+
+    // 1.122.0 (J2-5): « mode réunion » starts the chat's meeting recorder, visible there
+    await p.evaluate(() => { location.hash = '#talia'; }); await idle(p);
+    await turn('mode réunion', () => location.hash === '#chat');
+    await p.waitForSelector('#recorder:not([hidden])', { timeout: 5000 });
+    check('talia meeting: « mode réunion » says so and opens the recorder in the chat', await p.isVisible('#rec-meeting') && (await p.evaluate(() => window.__said.some(s => /réunion/i.test(s)))));
+    await p.click('#rec-cancel');
   } finally { await phone.close(); }
 };

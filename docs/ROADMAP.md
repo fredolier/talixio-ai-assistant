@@ -158,6 +158,15 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from B-1: the real trial (an existing worksite of Fred's made an objective, B-3's week of use); Worksites
   (directives) do not become objectives by themselves (R160, the tab rename, is a decision); the report is read from the
   session's last message, not a separate document.
+- Done in part: J2-5 and J2-4 (1.122.0): « mode réunion » starts the meeting recorder; a report or an app asked aloud is
+  made and said in one sentence.
+- Left from J2-5/J2-4: the meeting's end by voice (« fin de la réunion ») and the agendas (R252/R253); J2-1 cards
+  (number, curve, table), J2-2 the fleet's state, J2-3 Dolibarr read.
+- Done: J6-0's code (1.123.0, `android/`, decided by Fred: in this repository): WebView app, native voice, Speak
+  shortcut, headset button. Not built here (no Android SDK in the container): the CI job builds it.
+- Done in part: J6-2 (1.124.0): the permanent notification opens Talia listening over the lock screen.
+- Left from J6a: J6-2's headset button with the screen off, J6-3 (signed APK served by the
+  assistant, update offered; the owner's key as a CI secret in a separate workflow), a test on a real phone.
 - Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
   on the board).
 

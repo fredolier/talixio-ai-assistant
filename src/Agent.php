@@ -431,7 +431,7 @@ final class Agent
      * How to answer words said aloud (1.115.0): Talia reads the part before a line « --- » aloud; what follows it is shown
      * only. Short, plain, no Markdown in the spoken part, and no « what can I do for you » (PRD R186).
      */
-    public const SPOKEN_STYLE = "## Said aloud\nThe user said this message aloud (Talia, the voice mode). Start with what is to be heard: one to three short sentences, plain words, no Markdown, no list, no link, no emoji. Never end with an offer such as « what else can I do ». When details help (figures, a list, a link), put them after a line holding only ---: they are shown, not read.";
+    public const SPOKEN_STYLE = "## Said aloud\nThe user said this message aloud (Talia, the voice mode). Start with what is to be heard: one to three short sentences, plain words, no Markdown, no list, no link, no emoji. Never end with an offer such as « what else can I do ». When details help (figures, a list, a link), put them after a line holding only ---: they are shown, not read. Asked aloud for a report or a document, make it (kb_make_document) and say in one sentence what it says and that it is in Files; asked for an app or a dashboard, make it (app_save) and say it is ready; the link goes after ---.";
 
     /** Set for this turn by « oui, mais … » (1.118.0): what the model is told about the request set aside. */
     private string $revise = '';

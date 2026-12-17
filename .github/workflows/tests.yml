@@ -75,3 +75,21 @@ jobs:
       - name: Start the app as the fleet does
         if: ${{ !cancelled() }}
         run: tests/fleet-smoke.sh talixio:ci ${{ matrix.server }}
+
+  # Talia for Android (android/, 1.123.0): the runner's own Android SDK, JDK 17 and Gradle build the debug APK, so a
+  # change that breaks the app shows here. No key and no upload: the signed APK is the owner's (android/README.md).
+  android:
+    name: android app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Build the debug APK
+        working-directory: android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          gradle --version
+          gradle --no-daemon assembleDebug
+          ls -l app/build/outputs/apk/debug/

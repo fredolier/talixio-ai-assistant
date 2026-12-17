@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Talia</string>
+    <string name="speak">Parler</string>
+    <string name="server_title">L\'adresse de votre assistant</string>
+    <string name="server_hint">https://assistant.exemple.fr</string>
+    <string name="server_bad">L\'adresse doit commencer par https://</string>
+    <string name="ok">OK</string>
+    <string name="mic_refused">Talia a besoin du micro pour vous entendre.</string>
+    <string name="channel">Talia, toujours à portée</string>
+    <string name="touch_to_speak">Touchez pour parler</string>
+</resources>

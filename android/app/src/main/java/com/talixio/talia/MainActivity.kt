@@ -1,0 +1,199 @@
+package com.talixio.talia
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.os.Build
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.text.InputType
+import android.view.KeyEvent
+import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.EditText
+import android.widget.Toast
+import java.util.Locale
+
+/**
+ * Talia for Android (J6a, 1.123.0; PRD R280, R301): the assistant's Talia screen (#talia) in a WebView, signed in like the
+ * browser. What the web page cannot do in a WebView, the app does: the phone's voice (Android's TextToSpeech, exposed as
+ * window.TaliaNative: the WebView has no speechSynthesis), the microphone permission, a « Speak » shortcut on the home
+ * screen, and the headset's button. Only the assistant's own address is shown inside; any other link opens in the browser.
+ */
+class MainActivity : Activity() {
+    private lateinit var web: WebView
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var origin = ""
+    private var speakOnLoad = false
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        web = WebView(this)
+        setContentView(web)
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.settings.mediaPlaybackRequiresUserGesture = false
+        web.addJavascriptInterface(Bridge(), "TaliaNative")
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
+                if (sameOrigin(req.url)) return false
+                startActivity(Intent(Intent.ACTION_VIEW, req.url)) // never another site inside, with the bridge
+                return true
+            }
+            override fun onPageFinished(view: WebView, url: String) {
+                if (speakOnLoad && sameOrigin(Uri.parse(url))) { speakOnLoad = false; listen() }
+            }
+        }
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                // the microphone, for the assistant's own page only
+                if (!sameOrigin(request.origin) || !request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) { request.deny(); return }
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                } else {
+                    pending = request
+                    requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MIC)
+                }
+            }
+        }
+        tts = TextToSpeech(this) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+            tts?.language = if (Locale.getDefault().language == "fr") Locale.FRANCE else Locale.getDefault()
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(id: String) {}
+                override fun onDone(id: String) { spoken(id) }
+                @Deprecated("Deprecated in Java") override fun onError(id: String) { spoken(id) }
+                override fun onError(id: String, code: Int) { spoken(id) }
+            })
+        }
+        speakOnLoad = intent?.action == SPEAK
+        if (speakOnLoad) wakeOver()
+        notifyAlways()
+        origin = getPreferences(MODE_PRIVATE).getString("origin", "") ?: ""
+        if (origin.isEmpty()) askServer() else open()
+    }
+
+    private var pending: PermissionRequest? = null
+
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
+        if (code == NOTIFY) { if (results.isNotEmpty() && results[0] == PackageManager.PERMISSION_GRANTED) notifyAlways(); return }
+        if (code != MIC) return
+        val ok = results.isNotEmpty() && results[0] == PackageManager.PERMISSION_GRANTED
+        pending?.let { if (ok) it.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else it.deny() }
+        pending = null
+        if (!ok) Toast.makeText(this, R.string.mic_refused, Toast.LENGTH_LONG).show()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == SPEAK) { wakeOver(); listen() }
+    }
+
+    /** The headset's button (a wired or Bluetooth headset, while the app is in front): Talia listens, or stops. */
+    override fun onKeyDown(code: Int, event: KeyEvent): Boolean {
+        if (code == KeyEvent.KEYCODE_HEADSETHOOK || code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) { listen(); return true }
+        if (code == KeyEvent.KEYCODE_BACK && web.canGoBack()) { web.goBack(); return true }
+        return super.onKeyDown(code, event)
+    }
+
+    override fun onDestroy() {
+        tts?.shutdown()
+        web.destroy()
+        super.onDestroy()
+    }
+
+    /** From the notification or the shortcut: over the lock screen, screen on (J6-2). */
+    private fun wakeOver() {
+        if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
+    }
+
+    /**
+     * The permanent notification (J6-2, 1.124.0): « Talia · Touch to speak », always in the shade and on the lock screen;
+     * a touch opens Talia listening. It is posted by the app (no service, nothing runs in the background).
+     */
+    private fun notifyAlways() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY); return
+        }
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.channel), NotificationManager.IMPORTANCE_LOW))
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).setAction(SPEAK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_mic).setContentTitle(getString(R.string.app_name)).setContentText(getString(R.string.touch_to_speak))
+            .setContentIntent(open).setOngoing(true).setShowWhen(false).setVisibility(Notification.VISIBILITY_PUBLIC)
+            .addAction(Notification.Action.Builder(null, getString(R.string.speak), open).build())
+            .build()
+        nm.notify(1, n)
+    }
+
+    private fun sameOrigin(u: Uri): Boolean {
+        val o = Uri.parse(origin)
+        return u.scheme == "https" && u.host == o.host && u.port == o.port
+    }
+
+    private fun open() {
+        web.loadUrl("$origin/#talia")
+    }
+
+    private fun listen() {
+        web.evaluateJavascript("location.hash='#talia'; window.taliaToggle && taliaToggle().catch(()=>{});", null)
+    }
+
+    private fun askServer() {
+        val input = EditText(this)
+        input.hint = getString(R.string.server_hint)
+        input.inputType = InputType.TYPE_TEXT_VARIATION_URI
+        AlertDialog.Builder(this).setTitle(R.string.server_title).setView(input).setCancelable(false)
+            .setPositiveButton(R.string.ok) { _, _ ->
+                val v = input.text.toString().trim().trimEnd('/')
+                val u = Uri.parse(v)
+                if (u.scheme != "https" || u.host.isNullOrEmpty()) {
+                    Toast.makeText(this, R.string.server_bad, Toast.LENGTH_LONG).show(); askServer(); return@setPositiveButton
+                }
+                origin = "https://" + u.host + (if (u.port > 0) ":" + u.port else "") + (u.path ?: "").trimEnd('/')
+                getPreferences(MODE_PRIVATE).edit().putString("origin", origin).apply()
+                open()
+            }.show()
+    }
+
+    private fun spoken(id: String) {
+        runOnUiThread { web.evaluateJavascript("window.taliaSpokenNative && taliaSpokenNative(${org.json.JSONObject.quote(id)});", null) }
+    }
+
+    /** What the Talia page calls (app.js: taliaSay, taliaHalt). */
+    inner class Bridge {
+        @JavascriptInterface fun ready(): Boolean = ttsReady
+        @JavascriptInterface fun speak(text: String, lang: String, id: String) {
+            val t = tts ?: return spoken(id)
+            if (!ttsReady) return spoken(id)
+            t.language = if (lang.startsWith("fr")) Locale.FRANCE else Locale.US
+            t.setSpeechRate(1.05f)
+            t.speak(text.take(4000), TextToSpeech.QUEUE_FLUSH, null, id)
+        }
+        @JavascriptInterface fun stop() { tts?.stop() }
+        @JavascriptInterface fun version(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+    }
+
+    companion object {
+        const val SPEAK = "com.talixio.talia.SPEAK"
+        const val MIC = 7
+        const val NOTIFY = 8
+        const val CHANNEL = "talia"
+    }
+}
