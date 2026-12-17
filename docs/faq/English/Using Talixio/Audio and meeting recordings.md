@@ -64,7 +64,8 @@
   and uninstall it before the next one.
 - **Faster** (1.131.0): the sentence is heard in one request and kept nowhere, the microphone stays open between
   sentences (let go 20 seconds after Talia goes idle, or when you leave), the end of your sentence is heard after 1.1 s of
-  silence, and a short clip goes to the transcriber as it is.
+  silence, and a short clip goes to the transcriber as it is. From 1.132.0 Talia starts speaking at the first complete
+  sentence of the answer, while the rest is still being written.
 - **By voice** (1.122.0): say « mode réunion » (« enregistre la réunion ») to Talia: the chat's meeting recorder starts,
   visible there; tap *Summarise meeting* at the end. Ask aloud for a report (« fais-moi un rapport sur … ») or an app:
   it is made, Talia says in one sentence what it says and where it is, the link stays on screen.

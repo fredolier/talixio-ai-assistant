@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.132.0 (2026-12-17)
+
+Talia speaks as the answer is written.
+
+- Talia's screen asks for the answer as a stream (the chat's), and says each complete sentence of the spoken part (before
+  « --- ») as soon as it is written, while the rest still comes (`taliaChat`, `taliaSpeech`). At the end, only what was
+  not said yet is said; an answer rewritten on the way is not said twice; an answer in one piece (no model) is said
+  whole. A code block is never read in part.
+- Tests: `tests/browser/talia1132.mjs`.
+
 ## 1.131.1 (2026-12-17)
 
 - A short WAV clip is encoded before it goes to the transcriber again (1.131.0 sent it as it was; uncompressed, it is

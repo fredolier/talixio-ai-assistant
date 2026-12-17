@@ -8994,6 +8994,66 @@ function taliaHalt() {
   taliaSet('veille');
   taliaStop(false);
 }
+/**
+ * The answer as it is written (1.132.0): the chat's stream; each text piece goes to onText. Returns what /api/chat returns.
+ */
+async function taliaChat(body, onText) {
+  const res = await fetch('api/chat', { method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-Talixio': '1', Accept: 'text/event-stream' }, body: JSON.stringify({ ...body, stream: true }) });
+  if (res.status === 401) { showLogin(); throw new Error(t('Please sign in.')); }
+  if (!res.ok || !res.body) throw new Error(t('Server error (HTTP {code})', { code: res.status }));
+  if ((res.headers.get('Content-Type') || '').includes('application/json')) return res.json(); // an answer in one piece
+  const reader = res.body.getReader(), dec = new TextDecoder(); let buf = '', done = null;
+  while (true) {
+    const { value, done: end } = await reader.read();
+    if (end) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n\n')) >= 0) {
+      const block = buf.slice(0, i); buf = buf.slice(i + 2);
+      const ev = (block.match(/^event: (.*)$/m) || [])[1], data = (block.match(/^data: (.*)$/m) || [])[1];
+      if (!ev || !data) continue;
+      const d = JSON.parse(data);
+      if (ev === 'text') onText(d.text);
+      else if (ev === 'tool') onText('\n\n');
+      else if (ev === 'done') done = d;
+      else if (ev === 'fail') throw new Error(d.error);
+    }
+  }
+  if (!done) throw new Error(t('The connection was interrupted. The answer will appear when ready.'));
+  return done;
+}
+/**
+ * Talia speaks as the answer is written (1.132.0): each sentence of the spoken part (before « --- ») is said once it is
+ * complete, while the rest is still coming. At the end, what was not said yet of the final answer is said; if the answer
+ * was rewritten on the way (another model took over), nothing is said twice.
+ */
+function taliaSpeech() {
+  let raw = '', done = 0, said = '', cut = false, chain = Promise.resolve();
+  const say = s => { said = (said + ' ' + s).trim(); chain = chain.then(() => { if (talia.stopped) return; taliaSet('parle'); return taliaSay(s); }); };
+  return {
+    feed(delta) {
+      if (cut) return;
+      raw += delta;
+      const parts = raw.split(/\n\s*-{3,}\s*(?:\n|$)/);
+      if (parts.length > 1) cut = true;
+      const head = parts[0];
+      if ((head.match(/```/g) || []).length % 2) return; // inside a code block: wait for its end
+      const clean = taliaSpoken(head);
+      const rest = clean.slice(done);
+      const m = cut ? [rest] : rest.match(/^[\s\S]*?[.!?…](?=\s)(?:[\s\S]*[.!?…](?=\s))?/);
+      if (!m || !m[0].trim()) return;
+      done += m[0].length;
+      say(m[0].trim());
+    },
+    finish(final) {
+      const f = String(final || '').trim();
+      if (!said) say(f);
+      else if (f.startsWith(said) && f.slice(said.length).trim()) say(f.slice(said.length).trim());
+      return chain;
+    },
+  };
+}
 /** The sentence heard, in one request (1.131.0): the audio goes with the request and is never kept. */
 async function taliaHear(blob, ext) {
   const fd = new FormData(); fd.append('file', blob, `talia-${Date.now()}.${ext}`); fd.append('space', String(state.space ?? 0));
@@ -9047,7 +9107,8 @@ async function taliaTurn(r) {
   }
   taliaSet('pense');
   const t1 = performance.now();
-  const out = await post('api/chat', { text: said, voice: true, drive: $('#talia-drive').checked, space: state.space });
+  const speech = taliaSpeech();
+  const out = await taliaChat({ text: said, voice: true, drive: $('#talia-drive').checked, space: state.space }, d => speech.feed(d));
   const answered = performance.now() - t1;
   if (talia.stopped) return;
   const reply = [...(out.messages || [])].reverse().find(m => m.role === 'assistant');
@@ -9068,7 +9129,7 @@ async function taliaTurn(r) {
   $('#talia-sub').textContent = spoken;
   taliaSet('parle');
   const waiting = reply?.meta?.question ? Promise.resolve('answer') : taliaWaits(); // asked while Talia speaks (1.131.0)
-  await taliaSay(spoken);
+  await speech.finish(spoken);
   if (talia.stopped) return;
   const waits = await waiting;
   if (waits) {

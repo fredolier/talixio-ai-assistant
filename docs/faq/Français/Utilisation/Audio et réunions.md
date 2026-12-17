@@ -70,7 +70,8 @@
   avant la suivante.
 - **Plus rapide** (1.131.0) : la phrase est entendue en une seule requête et n'est gardée nulle part, le micro reste ouvert
   entre deux phrases (relâché 20 secondes après que Talia s'est mise en veille, ou quand vous quittez), la fin de votre
-  phrase est détectée après 1,1 s de silence, et un court extrait part au transcripteur tel quel.
+  phrase est détectée après 1,1 s de silence, et un court extrait part au transcripteur tel quel. Depuis 1.132.0, Talia
+  commence à parler dès la première phrase complète de la réponse, pendant que la suite s'écrit.
 - **À la voix** (1.122.0) : dites « mode réunion » (« enregistre la réunion ») à Talia : l'enregistreur de réunion de la
   discussion démarre, visible là ; touchez *Résumer la réunion* à la fin. Demandez à voix haute un rapport (« fais-moi un
   rapport sur … ») ou une appli : il est fait, Talia dit en une phrase ce qu'il dit et où il est, le lien reste à l'écran.
