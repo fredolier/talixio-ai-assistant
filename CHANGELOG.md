@@ -3,6 +3,11 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.133.1 (2026-12-17)
+
+- Tests: `tests/more/talia_hear.php` reached the server through the Host header that `php -S` echoes; FrankenPHP does
+  not echo it, so the suite failed there. `web_app()` now gives its port (`_port`).
+
 ## 1.133.0 (2026-12-17)
 
 The Android app installs from a link, with no key to make.

@@ -24,8 +24,8 @@ $web = web_app($w, $env);
 $web('/api/login', ['password' => 'a-long-password-123']);
 $audio = "$w/s.webm"; file_put_contents($audio, str_repeat("\x1a", 3000));
 $hear = function (string $file, string $name, string $jar = 'a') use ($w, $web) {
-    $host = (string)($web('/api/status', null, $jar)['_headers']['host'] ?? '');
-    $ch = curl_init("http://$host/api/talia/hear");
+    $port = (int)$web('/api/status', null, $jar)['_port'];
+    $ch = curl_init("http://127.0.0.1:$port/api/talia/hear");
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEFILE => "$w/ck-$jar", CURLOPT_TIMEOUT => 20, CURLOPT_HTTPHEADER => ['X-Talixio: 1', 'X-Forwarded-For: 203.0.113.7'],
         CURLOPT_POST => true, CURLOPT_POSTFIELDS => ['file' => new CURLFile($file, 'audio/webm', $name), 'space' => '0']]);
     $raw = (string)curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
