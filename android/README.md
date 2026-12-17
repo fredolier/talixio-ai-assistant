@@ -8,7 +8,9 @@ a WebView, signed in like in the browser, plus what a WebView cannot do by itsel
 - the microphone permission, for the assistant's own address only;
 - a **Speak** shortcut on the home screen (long press on the icon), and the headset's button while the app is open:
   both call `taliaToggle()`;
-- only your assistant's `https` address is shown inside; any other link opens in the browser.
+- only your assistant's `https` address is shown inside; any other link opens in the browser;
+- a permanent notification « Talia · Touch to speak » (1.124.0), in the shade and on the lock screen: a touch opens Talia
+  over the lock screen, listening. Posted by the app itself: no service, nothing runs in the background.
 
 On first launch it asks for the assistant's address (`https://…`). Its version is the assistant's `VERSION`.
 
@@ -22,6 +24,7 @@ A release APK is signed only with the owner's key, given to the build through `T
 
 ## Not yet
 
-- A permanent notification and the headset button with the screen off (J6-2: a foreground service).
+- The headset button with the screen off (a media session in a foreground service), and listening without opening
+  the screen (the WebView does not record in the background).
 - The signed APK downloaded from the assistant, and the update offered (J6-3).
 - The wake word (J6b).

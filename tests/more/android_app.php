@@ -20,3 +20,5 @@ check('android: only the assistant\'s own https address inside; the microphone f
 check('android: its version is the assistant\'s VERSION', str_contains($gradle, 'rootProject.file("../VERSION")'));
 $keys = array_merge(glob("$root/android/**/*.jks") ?: [], glob("$root/android/*.jks") ?: [], glob("$root/android/*.keystore") ?: [], glob("$root/android/app/*.keystore") ?: [], glob("$root/android/app/*.jks") ?: []);
 check('android: no signing key in the repository (the owner signs in CI)', !$keys && !preg_match('/storePassword\s*=\s*"/', $gradle), implode(', ', $keys));
+check('android: the permanent notification opens Talia listening, an immutable intent, and no background service (1.124.0)', str_contains($kt, 'setOngoing(true)')
+    && str_contains($kt, 'PendingIntent.FLAG_IMMUTABLE') && str_contains($kt, 'setAction(SPEAK)') && !str_contains($manifest, '<service'));

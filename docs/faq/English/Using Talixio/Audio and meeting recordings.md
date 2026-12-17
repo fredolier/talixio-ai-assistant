@@ -49,7 +49,8 @@
   a tool on your machine can be refused by voice (« non »), never allowed: allow it on the board.
 - **The Android app** (1.123.0, being built): Talia's screen in an app, with the phone's own voice, a *Speak* shortcut
   on the home screen (long press on the icon) and the headset's button while it is open. It asks for your assistant's
-  address on first launch and shows nothing else inside. Not downloadable from the assistant yet (J6-3).
+  address on first launch and shows nothing else inside. A permanent notification « Talia · Touch to speak » (1.124.0)
+  opens it listening, even over the lock screen. Not downloadable from the assistant yet (J6-3).
 - **By voice** (1.122.0): say « mode réunion » (« enregistre la réunion ») to Talia: the chat's meeting recorder starts,
   visible there; tap *Summarise meeting* at the end. Ask aloud for a report (« fais-moi un rapport sur … ») or an app:
   it is made, Talia says in one sentence what it says and where it is, the link stays on screen.

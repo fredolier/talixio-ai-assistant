@@ -4,6 +4,11 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.os.Build
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -77,6 +82,8 @@ class MainActivity : Activity() {
             })
         }
         speakOnLoad = intent?.action == SPEAK
+        if (speakOnLoad) wakeOver()
+        notifyAlways()
         origin = getPreferences(MODE_PRIVATE).getString("origin", "") ?: ""
         if (origin.isEmpty()) askServer() else open()
     }
@@ -84,6 +91,7 @@ class MainActivity : Activity() {
     private var pending: PermissionRequest? = null
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
+        if (code == NOTIFY) { if (results.isNotEmpty() && results[0] == PackageManager.PERMISSION_GRANTED) notifyAlways(); return }
         if (code != MIC) return
         val ok = results.isNotEmpty() && results[0] == PackageManager.PERMISSION_GRANTED
         pending?.let { if (ok) it.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else it.deny() }
@@ -93,7 +101,7 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == SPEAK) listen()
+        if (intent.action == SPEAK) { wakeOver(); listen() }
     }
 
     /** The headset's button (a wired or Bluetooth headset, while the app is in front): Talia listens, or stops. */
@@ -107,6 +115,31 @@ class MainActivity : Activity() {
         tts?.shutdown()
         web.destroy()
         super.onDestroy()
+    }
+
+    /** From the notification or the shortcut: over the lock screen, screen on (J6-2). */
+    private fun wakeOver() {
+        if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
+    }
+
+    /**
+     * The permanent notification (J6-2, 1.124.0): « Talia · Touch to speak », always in the shade and on the lock screen;
+     * a touch opens Talia listening. It is posted by the app (no service, nothing runs in the background).
+     */
+    private fun notifyAlways() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY); return
+        }
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.channel), NotificationManager.IMPORTANCE_LOW))
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).setAction(SPEAK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_mic).setContentTitle(getString(R.string.app_name)).setContentText(getString(R.string.touch_to_speak))
+            .setContentIntent(open).setOngoing(true).setShowWhen(false).setVisibility(Notification.VISIBILITY_PUBLIC)
+            .addAction(Notification.Action.Builder(null, getString(R.string.speak), open).build())
+            .build()
+        nm.notify(1, n)
     }
 
     private fun sameOrigin(u: Uri): Boolean {
@@ -160,5 +193,7 @@ class MainActivity : Activity() {
     companion object {
         const val SPEAK = "com.talixio.talia.SPEAK"
         const val MIC = 7
+        const val NOTIFY = 8
+        const val CHANNEL = "talia"
     }
 }

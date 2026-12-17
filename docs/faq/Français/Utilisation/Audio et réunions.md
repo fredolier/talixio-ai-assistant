@@ -53,8 +53,9 @@
   autorisé : autorisez-le sur le tableau.
 - **L'appli Android** (1.123.0, en construction) : l'écran de Talia dans une appli, avec la voix du téléphone, un
   raccourci *Parler* sur l'écran d'accueil (appui long sur l'icône) et le bouton du casque tant qu'elle est ouverte. Elle
-  demande l'adresse de votre assistant au premier lancement et n'affiche rien d'autre. Pas encore téléchargeable depuis
-  l'assistant (J6-3).
+  demande l'adresse de votre assistant au premier lancement et n'affiche rien d'autre. Une notification permanente
+  « Talia · Touchez pour parler » (1.124.0) l'ouvre à l'écoute, même sur l'écran verrouillé. Pas encore téléchargeable
+  depuis l'assistant (J6-3).
 - **À la voix** (1.122.0) : dites « mode réunion » (« enregistre la réunion ») à Talia : l'enregistreur de réunion de la
   discussion démarre, visible là ; touchez *Résumer la réunion* à la fin. Demandez à voix haute un rapport (« fais-moi un
   rapport sur … ») ou une appli : il est fait, Talia dit en une phrase ce qu'il dit et où il est, le lien reste à l'écran.

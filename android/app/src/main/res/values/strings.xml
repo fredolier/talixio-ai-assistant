@@ -6,4 +6,6 @@
     <string name="server_bad">The address must start with https://</string>
     <string name="ok">OK</string>
     <string name="mic_refused">Talia needs the microphone to hear you.</string>
+    <string name="channel">Talia, always at hand</string>
+    <string name="touch_to_speak">Touch to speak</string>
 </resources>

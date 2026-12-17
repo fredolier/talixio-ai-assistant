@@ -164,7 +164,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   (number, curve, table), J2-2 the fleet's state, J2-3 Dolibarr read.
 - Done: J6-0's code (1.123.0, `android/`, decided by Fred: in this repository): WebView app, native voice, Speak
   shortcut, headset button. Not built here (no Android SDK in the container): the CI job builds it.
-- Left from J6a: J6-2 (permanent notification, headset button with the screen off), J6-3 (signed APK served by the
+- Done in part: J6-2 (1.124.0): the permanent notification opens Talia listening over the lock screen.
+- Left from J6a: J6-2's headset button with the screen off, J6-3 (signed APK served by the
   assistant, update offered; the owner's key as a CI secret in a separate workflow), a test on a real phone.
 - Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
   on the board).

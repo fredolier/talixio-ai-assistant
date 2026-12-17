@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.124.0 (2026-12-17)
+
+Talia for Android: the permanent notification (task J6-2, in part).
+
+- « Talia · Touch to speak » stays in the shade and on the lock screen; a touch (or its *Speak* button) opens Talia over
+  the lock screen, screen on, listening. Posted by the app: no background service. Asks for the notification
+  permission on Android 13 and later.
+- Tests: `tests/more/android_app.php`.
+
 ## 1.123.0 (2026-12-17)
 
 Talia for Android, first version (task J6-0; PRD R280, R301; `android/`).
