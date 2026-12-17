@@ -15,6 +15,12 @@
   entendu, remplacées par le nom après chaque transcription (notes vocales, dictée, réunions). Les noms sont aussi donnés
   au service comme indices : Gemini, OpenAI, Mistral et whisper.cpp en local ; pas aux autres fournisseurs européens, dont
   on ne sait pas s'ils les acceptent. Si un service les refuse, on le lui redemande sans.
+- **Talia (essai de la voix)** (1.114.0, Plus → Talia) : touchez l'orbe, parlez, touchez à nouveau. Vous voyez ce
+  qu'a entendu le transcripteur de l'espace et, quand un second est configuré (whisper.cpp sur ce serveur, sinon Gemini),
+  ce qu'il a entendu, chacun avec son temps ; puis la réponse de l'assistant, lue par la voix de votre téléphone, avec son
+  temps. Un tableau garde les mesures tant que la page est ouverte. Chaque transcripteur suit les règles de l'espace : dans
+  un espace Confidentiel, un service qui n'a pas le droit d'entendre affiche son refus. Ce que vous dites part dans la
+  discussion comme parlé : un « oui » n'y valide donc qu'une demande qu'on vous a relue.
 - **Réunion** : micro → *Résumer la réunion* (gardez la page ouverte et le téléphone allumé), ou
   téléversez un enregistrement (tout audio de plus de 3 minutes compte comme une réunion).
   Vous recevez un résumé, les décisions, les actions (qui/quoi/quand) et les questions ouvertes,

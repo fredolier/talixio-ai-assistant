@@ -8757,7 +8757,87 @@ async function pilotKb() {
     </div>`;
 }
 
-const VIEWS = { chat: null, notifications: loadNotifications, board: loadBoard, library: loadLibrary, tasks: loadTasks, mail: loadMail, people: loadPeople, jobs: loadJobs, apps: loadApps, memory: loadMemory, settings: loadSettings, activity: loadActivity, privacy: loadPrivacy, pilotage: loadPilotage };
+// ---- Talia, the voice trial (1.114.0, J0-2): speak, two transcriptions timed, the answer read aloud ----
+const talia = { rec: null, wired: false };
+function taliaSet(state, text) {
+  const orb = $('#talia-orb'); orb.dataset.state = state; orb.setAttribute('aria-pressed', state === 'listening' ? 'true' : 'false');
+  $('#talia-state').textContent = text;
+}
+/** What to read aloud: the answer without its Markdown, links and code. */
+function taliaSpoken(md) {
+  return String(md || '').replace(/```[\s\S]*?```/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`#>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1200);
+}
+function taliaSay(text) {
+  if (!$('#talia-speak').checked || !window.speechSynthesis || !text) return Promise.resolve();
+  return new Promise(done => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = document.documentElement.lang === 'fr' ? 'fr-FR' : 'en-US';
+    u.onend = u.onerror = () => done();
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  });
+}
+async function taliaStop() {
+  const r = talia.rec; talia.rec = null;
+  await new Promise(ok => { r.media.onstop = ok; r.media.stop(); });
+  r.stream.getTracks().forEach(tr => tr.stop());
+  const blob = new Blob(r.chunks, { type: r.media.mimeType || 'audio/webm' });
+  if (blob.size < 800) { taliaSet('idle', t('Nothing was recorded. Tap and speak.')); return; }
+  const t0 = performance.now();
+  taliaSet('thinking', t('Transcribing…'));
+  const box = $('#talia-results'); box.replaceChildren();
+  try {
+    const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm';
+    const info = await uploadFile(blob, `talia-${Date.now()}.${ext}`, '');
+    const res = await post('api/talia/trial', { id: info.id, space: state.space });
+    const heard = performance.now() - t0;
+    for (const x of res.results) {
+      const card = document.createElement('div'); card.className = 'talia-card' + (x.error ? ' failed' : '');
+      card.innerHTML = `<div class="talia-card-head"><b class="no-i18n">${esc(x.label)}</b><span class="muted small">${esc(t('{s} s', { s: (x.ms / 1000).toFixed(1) }))}</span></div>`
+        + `<p class="no-i18n">${esc(x.error || x.text || t('Nothing was recognised.'))}</p>`;
+      box.append(card);
+    }
+    const said = (res.results.find(x => x.text) || {}).text || '';
+    let answered = 0;
+    if (said && $('#talia-ask').checked) {
+      taliaSet('thinking', t('The assistant is answering…'));
+      const t1 = performance.now();
+      const out = await post('api/chat', { text: said, voice: true, space: state.space });
+      const reply = [...(out.messages || [])].reverse().find(m => m.role === 'assistant');
+      answered = performance.now() - t1;
+      const card = document.createElement('div'); card.className = 'talia-card talia-answer';
+      card.innerHTML = `<div class="talia-card-head"><b>${esc(t('Answer'))}</b><span class="muted small">${esc(t('{s} s', { s: (answered / 1000).toFixed(1) }))}</span></div><div class="no-i18n md">${reply ? md(reply.content) : ''}</div>`;
+      box.append(card);
+      if (reply) { taliaSet('speaking', t('Speaking…')); await taliaSay(taliaSpoken(reply.content)); }
+    }
+    const row = document.createElement('tr');
+    const cells = [said || '—', res.results.map(x => `${x.label} ${x.error ? '✕' : (x.ms / 1000).toFixed(1) + ' s'}`).join(' · '),
+      answered ? (answered / 1000).toFixed(1) + ' s' : '—', ((heard + answered) / 1000).toFixed(1) + ' s'];
+    for (const c of cells) { const td = document.createElement('td'); td.className = 'no-i18n'; td.textContent = c; row.append(td); }
+    $('#talia-measures tbody').prepend(row);
+    taliaSet('idle', t('Tap and speak; tap again when you are done.'));
+  } catch (e) { taliaSet('error', e.message); }
+}
+async function taliaToggle() {
+  if (talia.rec) return taliaStop();
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { taliaSet('error', t('Dictation needs a recent browser over HTTPS.')); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch { taliaSet('error', t('Microphone access was refused.')); return; }
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(ty => MediaRecorder.isTypeSupported(ty)) || '';
+  const media = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined);
+  const chunks = []; media.ondataavailable = e => e.data.size && chunks.push(e.data);
+  talia.rec = { media, chunks, stream };
+  media.start(); taliaSet('listening', t('Listening… tap when you are done.'));
+}
+async function loadTalia() {
+  if (talia.wired) return;
+  talia.wired = true;
+  $('#talia-orb').onclick = () => taliaToggle().catch(e => taliaSet('error', e.message));
+}
+
+const VIEWS = { chat: null, notifications: loadNotifications, board: loadBoard, library: loadLibrary, tasks: loadTasks, mail: loadMail, people: loadPeople, jobs: loadJobs, apps: loadApps, memory: loadMemory, settings: loadSettings, activity: loadActivity, privacy: loadPrivacy, pilotage: loadPilotage, talia: loadTalia };
 function route() {
   const fm = location.hash.match(/^#file\/(\d+)(?:\/p(\d+))?$/); // a document link from a mail
   if (fm) { openCited(+fm[1], +fm[2] || 0); return; }
@@ -8770,7 +8850,7 @@ function route() {
   document.querySelectorAll('.subtabs a').forEach(a => {
     const on = a.dataset.view === v; a.classList.toggle('active', on); a.setAttribute('aria-selected', on ? 'true' : 'false');
   });
-  $('#more-btn').classList.toggle('active', ['tasks', 'jobs', 'activity'].includes(v));
+  $('#more-btn').classList.toggle('active', ['tasks', 'jobs', 'activity', 'talia'].includes(v));
   closeMore();
   if (v !== 'library') closeViewer();
   if (v !== 'board') { clearTimeout(loadBoard.t); }
@@ -8990,7 +9070,7 @@ $('#rail-toggle').onclick = () => {
 // entries in labelled groups, Automations, Memory, Privacy, Usage and Settings as entries of their own (More is the phone's
 // fifth tab only), and Pilotage in More on a phone. Icons only from 761 to 1279 px, whatever the toggle says.
 const NAV_ICONS = { inbox: 'inbox', chat: 'message-square', board: 'square-check-big', library: 'folder', apps: 'layers', notifications: 'bell', mail: 'mail', people: 'users',
-  pilotage: 'gauge', tasks: 'workflow', jobs: 'activity', activity: 'chart-column', memory: 'brain', privacy: 'shield', settings: 'settings' };
+  pilotage: 'gauge', tasks: 'workflow', jobs: 'activity', activity: 'chart-column', memory: 'brain', privacy: 'shield', settings: 'settings', talia: 'audio-lines' };
 function shellNext() {
   const rail = $('.rail'), more = rail.querySelector('.more-wrap');
   const entry = v => rail.querySelector(`:scope > a[data-view=${v}]`);
@@ -9005,7 +9085,7 @@ function shellNext() {
   nav.append(group('', [['notifications']]),
     group('Work', [['chat'], ['board'], ['library'], ['people'], ['mail']]),
     group('Automate', [['tasks', make('tasks', 'Automations')], ['pilotage'], ['apps']]),
-    group('Assistant', [['memory', make('memory', 'Memory')], ['privacy', make('privacy', 'Privacy')], ['activity', make('activity', 'Usage')], ['settings', make('settings', 'Settings')]]));
+    group('Assistant', [['memory', make('memory', 'Memory')], ['privacy', make('privacy', 'Privacy')], ['activity', make('activity', 'Usage')], ['talia', make('talia', 'Talia (voice trial)')], ['settings', make('settings', 'Settings')]]));
   rail.insertBefore(nav, more);
   for (const a of nav.querySelectorAll('a[data-view]')) a.insertAdjacentHTML('afterbegin', icon(NAV_ICONS[a.dataset.view]));
   $('#more-btn').insertAdjacentHTML('afterbegin', icon('layout-grid'));

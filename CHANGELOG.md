@@ -3,6 +3,19 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.114.0 (2026-12-17)
+
+Talia's voice trial, to measure on the phone (task J0-2).
+
+- More → **Talia (voice trial)**: an orb to tap, speak, tap again. The recording is transcribed by the space's
+  transcriber and by a second one when set up (whisper.cpp on this server, else Gemini), each timed
+  (`POST /api/talia/trial`); then sent to the assistant as spoken (`voice: true`) and its answer read aloud by the
+  phone's own voice (speechSynthesis), timed too. A table keeps the measures while the page is open.
+- Each transcription goes through the space's rules and the outside-request control: in a Confidential space the
+  European provider hears it and Gemini is refused, shown as that service's error. The recording is not kept.
+- `Transcriber` takes another setup than the space's (the second transcriber).
+- Tests: `tests/more/talia_trial.php`; the page is in the accessibility pass (`tests/browser/a11y.mjs`).
+
 ## 1.113.0 (2026-12-16)
 
 « Read me the request » and « what's waiting? », said or typed (Talia, task J1-4, server side).

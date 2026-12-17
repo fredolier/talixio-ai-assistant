@@ -85,6 +85,7 @@ final class Web
             if ($path === '/api/chat' && $method === 'POST' && !empty($body['stream'])) { $this->chatStream($body); return; }
             if ($path === '/api/files' && $method === 'POST') { $this->json($this->upload()); return; }
             if ($path === '/api/transcribe' && $method === 'POST') { $this->json($this->transcribe($body)); return; }
+            if ($path === '/api/talia/trial' && $method === 'POST') { $this->json($this->taliaTrial($body)); return; } // 1.114.0 (Talia, J0-2)
             if ($piece) { [$code, $r] = $this->recordingPiece($rm[1]); $this->json($r, $code); return; }
             if (str_starts_with($path, '/api/recordings')) { $this->json($this->recordings($path, $method, $body)); return; }
             if ($package) { $this->json(['space' => $this->importSpace('file')]); return; }
@@ -1374,6 +1375,42 @@ final class Web
         try { $text = $this->app->transcriber()->transcribe($f, false); }
         finally { $this->app->library()->purgeFile($id); } // dictation leaves nothing behind
         return ['text' => trim($text)];
+    }
+
+    /**
+     * 1.114.0 (Talia, J0-2): the voice trial. The recording is transcribed by the space's transcriber and by a second one
+     * when one is set up (whisper.cpp on this server, else Gemini), each timed; each goes through the same rules as any
+     * transcription (the level of the space, the outside-request control), so a refusal shows as that service's error.
+     * The recording is deleted afterwards, as with dictation.
+     */
+    private function taliaTrial(array $body): array
+    {
+        $id = (int)($body['id'] ?? 0);
+        $f = $this->app->files()->get($id) ?: $this->fail(404, 'no such recording');
+        if (!str_starts_with((string)$f['mime'], 'audio/') && !str_starts_with((string)$f['mime'], 'video/')) $this->fail(400, 'not an audio recording');
+        $space = (int)($body['space'] ?? 0);
+        if ($space && $this->app->spaces()->get($space)) $this->app->setSpace($space);
+        $main = $this->app->voiceCfg();
+        $setups = [$main->transcribe => $main];
+        $second = match (true) {
+            $main->transcribe !== 'local' && Transcriber::whisperReady() => 'local',
+            $main->transcribe !== 'gemini' && $main->geminiKey !== '' => 'gemini',
+            default => null,
+        };
+        if ($second !== null) { $alt = clone $main; $alt->transcribe = $second; $alt->transcribeModel = ''; $setups[$second] = $alt; }
+        $names = ['gemini' => 'Gemini', 'openai' => 'OpenAI', 'sovereign' => Sovereign::info($main->sovereign)['name'] ?? 'European provider', 'local' => 'whisper.cpp (this server)', 'off' => 'off'];
+        $results = [];
+        try {
+            foreach ($setups as $mode => $cfg) {
+                $t0 = microtime(true);
+                try {
+                    if ($mode === 'off') throw new \RuntimeException('Transcription is off. Turn it on in Settings → Voice.');
+                    $text = trim((new Transcriber($this->app, $cfg))->transcribe($f, false)); $error = '';
+                } catch (\Throwable $e) { $text = ''; $error = $e->getMessage(); }
+                $results[] = ['service' => $mode, 'label' => $names[$mode] ?? $mode, 'text' => $text, 'error' => $error, 'ms' => (int)round((microtime(true) - $t0) * 1000)];
+            }
+        } finally { $this->app->library()->purgeFile($id); }
+        return ['results' => $results, 'level' => $this->app->privacy()->spaceLevel($space)];
     }
 
     private function upload(): array
