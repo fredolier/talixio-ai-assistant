@@ -390,6 +390,7 @@ final class Agent
         $t = mb_strtolower(trim($text));
         $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace(['’', "'"], "'", $t)));
         if (preg_match("/^(?:(?:lis|relis|lire)(?:-moi| moi)? (?:la |les )?(?:demande|validation)s?(?: en attente)?|quelle demande|read (?:me )?the (?:pending )?request|which request)$/u", $t)) return 'read';
+        if (preg_match("/^(?:(?:lis|relis|lire)(?:-moi| moi)? (?:la |les )?questions?(?: en attente)?|quelle question|read (?:me )?the (?:next )?question|which question)$/u", $t)) return 'question';
         if (preg_match("/^(?:qu'est-ce qui m'attend|qu'est ce qui m'attend|quoi de neuf pour moi|what(?:'s| is) waiting(?: for me)?|what waits for me)$/u", $t)) return 'count';
         return null;
     }
@@ -477,6 +478,16 @@ final class Agent
             $spaces->setForChannel($channel, (int)$to['id']);
             return I18n::t($this->app, 'Now in the space "{name}". "/space general" to come back.', ['name' => $to['name']]);
         }
+        // 1.119.0 (J3-5, R190/R191): after a session's question was read aloud on this channel, the answer said aloud goes to
+        // that session as yours: a letter, « A, mais … », « vas-y », « non », « réponds : … ». Anything else is an ordinary message.
+        if (!$files && self::isSpoken($text) && ($q = $this->app->taliaQuestions()->target($channel)) !== null
+            && ($qa = TaliaQuestions::parseAnswer(self::unspoken($text))) !== null) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            try { $reply = $this->app->taliaQuestions()->answer($q, $qa, $channel); }
+            catch (\InvalidArgumentException $e) { $reply = $e->getMessage(); }
+            $store->addMessage('assistant', $channel, $reply, ['spoken' => true], [], $space);
+            return $reply;
+        }
         // 1.110.0 (J0-1): a spoken « yes » approves only the request read back to you on this channel in the last moments
         // (Approvals::readBack), whatever number it names: a « oui » said to something else, or misheard, approves nothing,
         // not even the only request waiting (a routine's included). It never reaches the model either. Only the client reads a
@@ -520,8 +531,13 @@ final class Agent
         // the request's own, not the model's), and opens the spoken « yes » window; « qu'est-ce qui m'attend ? » counts
         if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && ($ask = self::parseWaiting(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
             $store->addMessage('user', $channel, $text, null, [], $space);
-            $reply = $ask === 'read' ? $this->readNext($channel) : $this->waitingText();
-            $store->addMessage('assistant', $channel, $reply, ['waiting' => $ask] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            $card = null;
+            if ($ask === 'question') { // 1.119.0 (J3-5): a session's question as a card; its words go out where the level allows
+                ['say' => $reply, 'card' => $card] = $this->app->taliaQuestions()->readNext($channel);
+                if ($card && $channel !== 'web' && $this->app->privacy()->effective() !== 'internal') $reply = I18n::t($this->app, 'An agent session needs you: open the app to read it.');
+            } else $reply = $ask === 'read' ? $this->readNext($channel) : $this->waitingText();
+            $store->addMessage('assistant', $channel, $reply, ['waiting' => $ask] + (self::isSpoken($text) ? ['spoken' => true] : [])
+                + ($card ? ['question' => ['id' => $card['id'], 'kind' => $card['kind'], 'options' => $card['options'], 'recommended' => $card['recommended']]] : []), [], $space);
             return $reply;
         }
         // "yes 12" / "non" answers a pending approval request directly, without a model call (not by email: a From line is easy to forge)

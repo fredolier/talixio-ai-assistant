@@ -42,6 +42,11 @@
 - **« Oui, mais … »** (1.118.0): answer a request read back with « oui, mais en français » (or « plus court »…): the
   request is set aside, nothing goes out, and the assistant prepares it again with your change, says it back, and asks
   again.
+- **Your agents' questions** (1.119.0): say « lis-moi la question »: Talia reads the oldest agent session that needs
+  you as a card: the project, the question, its options and the one recommended. Then answer aloud within 90 seconds:
+  « A », « option B », « A, mais … », « vas-y », « non », or « réponds : … » for anything else. It goes to the session as
+  your own answer, as when typed on the board; Talia's card also shows one button per option. An agent asking to run
+  a tool on your machine can be refused by voice (« non »), never allowed: allow it on the board.
 - **Meeting**: microphone → *Summarise meeting* (keep the page open and the phone awake), or
   upload a recording (any audio longer than 3 minutes counts as a meeting).
   You get a summary, the decisions, the action items (who/what/when) and the open questions,

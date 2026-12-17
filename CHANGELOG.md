@@ -3,6 +3,21 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.119.0 (2026-12-17)
+
+The agent sessions' questions, read aloud as cards and answered aloud (task J3-5; PRD R190, R191, R268).
+
+- « lis-moi la question » (« read me the question ») reads the oldest session that needs you in one sentence: the
+  project, the question (the assistant's summary when it looked, else the message's last question), the options parsed
+  from « A) … » lines, the one recommended, and how many follow (`TaliaQuestions`). Outside the app, above Internal, only
+  that a session needs you.
+- For 90 seconds the answer said aloud goes to that session by « you », as typed on the board (R191): « A », « option B »,
+  « A, mais … », « vas-y », « non », « réponds : … ». Anything else is an ordinary message; a typed « A » is not sent.
+  Reading a request back closes the window, and the other way round: the last thing read is answered.
+- A permission request (an agent wants to run a tool) is class C: « non » denies it, « oui » never allows it.
+- The Talia card shows one button per option, the recommended one in colour; a touch sends the letter.
+- Tests: `tests/more/talia_questions.php`, `tests/browser/talia1116.mjs`.
+
 ## 1.118.0 (2026-12-17)
 
 What a « yes » said aloud may approve: three classes; « oui, mais … » (task J1-3, its approvals part; PRD R158, R267,

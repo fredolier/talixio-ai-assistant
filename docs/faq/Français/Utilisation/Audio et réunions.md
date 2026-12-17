@@ -45,6 +45,12 @@
 - **« Oui, mais … »** (1.118.0) : répondez à une demande relue « oui, mais en français » (ou « plus court »…) : la
   demande est mise de côté, rien ne part, et l'assistant la prépare à nouveau avec votre changement, vous le redit et
   redemande.
+- **Les questions de vos agents** (1.119.0) : dites « lis-moi la question » : Talia lit la plus ancienne session d'agent
+  qui a besoin de vous comme une carte : le projet, la question, ses options et celle recommandée. Répondez ensuite à
+  la voix dans les 90 secondes : « A », « option B », « A, mais … », « vas-y », « non », ou « réponds : … » pour le reste.
+  La réponse part à la session comme la vôtre, comme tapée sur le tableau ; la carte de Talia montre aussi un bouton par
+  option. Un agent qui demande à lancer un outil sur votre machine peut être refusé à la voix (« non »), jamais
+  autorisé : autorisez-le sur le tableau.
 - **Réunion** : micro → *Résumer la réunion* (gardez la page ouverte et le téléphone allumé), ou
   téléversez un enregistrement (tout audio de plus de 3 minutes compte comme une réunion).
   Vous recevez un résumé, les décisions, les actions (qui/quoi/quand) et les questions ouvertes,

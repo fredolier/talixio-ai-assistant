@@ -8868,6 +8868,26 @@ function taliaConfirm(card, id) {
   });
   card.append(row);
 }
+/**
+ * A session's question read as a card (1.119.0, J3-5): one button per option, the recommended one first in colour (R268).
+ * A touch sends the letter to the session as your answer, as on the board.
+ */
+function taliaOptions(card, q) {
+  const opts = Object.entries(q.options || {});
+  if (q.kind !== 'question' || !opts.length) return;
+  const row = document.createElement('div'); row.className = 'talia-confirm';
+  for (const [k, v] of opts) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (k === q.recommended ? ' btn-primary' : '');
+    b.textContent = k; b.title = v; b.setAttribute('aria-label', `${k}: ${v}`);
+    b.onclick = async () => {
+      row.querySelectorAll('button').forEach(x => { x.disabled = true; });
+      try { await post(`api/agents/s/${encodeURIComponent(q.id)}/reply`, { text: k }); row.textContent = t('Sent to the session: {text}', { text: k }); }
+      catch (e) { row.textContent = e.message; }
+    };
+    row.append(b);
+  }
+  card.append(row);
+}
 /** Stops what Talia is doing: the recording (dropped), the voice, the hands-free loop for this turn. */
 function taliaHalt() {
   if (talia.rec) { const r = talia.rec; talia.rec = null; r.dropped = true; try { r.media.stop(); } catch {} r.stream.getTracks().forEach(tr => tr.stop()); clearInterval(r.watch); }
@@ -8911,6 +8931,7 @@ async function taliaTurn(r) {
   const content = reply ? String(reply.content) : '';
   const card = taliaCard('Talia', trial ? answered : null, `<div class="no-i18n md">${md(content)}</div>`, 'talia-answer');
   if (reply?.meta?.confirm) taliaConfirm(card, +reply.meta.confirm);
+  if (reply?.meta?.question) taliaOptions(card, reply.meta.question);
   if (trial) {
     $('#talia-measure-box').hidden = false;
     const row = document.createElement('tr');
@@ -8923,7 +8944,7 @@ async function taliaTurn(r) {
   taliaSet('parle');
   await taliaSay(spoken);
   if (talia.stopped) return;
-  const waits = await taliaWaits();
+  const waits = reply?.meta?.question ? 'answer' : await taliaWaits();
   if (waits) {
     taliaSet('attend', waits === 'stop' ? t('Say « stop » to cancel.') : undefined);
     if ($('#talia-loop').checked) await taliaListen();

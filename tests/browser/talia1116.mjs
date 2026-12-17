@@ -79,6 +79,19 @@ export default async ({ browser, base, check }) => {
     await p.click('.talia-confirm button[data-d=approve]');
     await p.waitForFunction(() => !document.querySelector('.talia-confirm button'), null, { timeout: 5000 });
     check('talia classes: the touch approves it and the card says so', approved === 1 && (await p.textContent('.talia-confirm')).includes('mail sent'));
+    // 1.119.0 (J3-5): a session's question read as a card: one button per option, the recommended one in colour
+    await p.unroute('**/api/chat');
+    await p.route('**/api/chat', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ messages: [{ role: 'assistant', content: 'talixio-backup : Quelle option ? Les options : A, ce soir ; B, table par table.',
+      meta: { spoken: true, question: { id: 'claude-code:mig', kind: 'question', options: { A: 'ce soir', B: 'table par table' }, recommended: 'B' } } }] }) }));
+    let sent = null;
+    await p.route('**/api/agents/s/*/reply', r => { sent = JSON.parse(r.request().postData() || '{}'); return r.fulfill({ contentType: 'application/json', body: '{"listening":"reply"}' }); });
+    await turn('lis-moi la question', () => !!document.querySelector('.talia-confirm button[aria-label^="B"]') && window.__states.includes('attend'));
+    const opts = await p.$$eval('.talia-answer .talia-confirm button', bs => bs.map(b => [b.textContent, b.classList.contains('btn-primary')]));
+    check('talia questions: one button per option, the recommended one in colour, and Talia waits for the answer', JSON.stringify(opts) === '[["A",false],["B",true]]', JSON.stringify(opts));
+    await p.click('#talia-stop');
+    await p.click('.talia-answer .talia-confirm button[aria-label^="B"]');
+    await p.waitForFunction(() => /B/.test(document.querySelector('.talia-answer .talia-confirm').textContent) && !document.querySelector('.talia-answer .talia-confirm button'), null, { timeout: 5000 });
+    check('talia questions: a touch sends the letter to the session', sent?.text === 'B', JSON.stringify(sent));
     await p.unroute('**/api/chat');
 
     // 1.117.0 (J1-7): in the chat, what was said aloud is labelled, without the mark

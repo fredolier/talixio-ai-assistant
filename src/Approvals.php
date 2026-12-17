@@ -77,6 +77,7 @@ final class Approvals
         $st = $this->app->store;
         $st->q("UPDATE approvals SET read_at = NULL, read_channel = '' WHERE read_channel = ?", [$channel]);
         $st->q('UPDATE approvals SET read_at = ?, read_channel = ? WHERE id = ?', [time(), $channel, $id]);
+        $st->set("talia.question.$channel", ''); // the last thing read is the one answered (a session's question, 1.119.0)
         $what = explode("\n", (string)$a['summary'])[0];
         // 1.118.0 (J1-3): the class is said with the request, so the answer it takes is known before answering
         $say = match ($this->app->voiceRules()->classOf((string)$a['tool'], json_decode((string)$a['args'], true) ?: [])) {

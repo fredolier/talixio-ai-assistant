@@ -146,6 +146,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   agent's proposal (J3-5 reads the sessions' questions); the classes are by tool, not by content (an email to yourself
   is B like any email); no screen to set them per kind (a text setting, R283 has no mockup); in mode trajet, B requests
   are not yet gathered into « to see when stopped » (they wait in the approvals list).
+- Done: J3-5 (1.119.0): the sessions' questions read as cards, answered aloud (or by a button per option) as yours.
+- Left from J3-5: Talixio Code's own « À vous » screen is not read (its questions reach the board only through the
+  hooks); R191 on Talixio Code's side (a relayed answer refused there) is in that repository; options are parsed from
+  « A) … » lines only.
 - Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
   on the board).
 
