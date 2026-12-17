@@ -17,7 +17,7 @@ final class TaliaApp
     /** ['available' => bool, 'version' => '1.2.3'|null, 'size' => bytes, 'sha256' => hex|null] */
     public function info(): array
     {
-        $meta = json_decode((string)@file_get_contents($this->dir() . '/talia.json'), true) ?: [];
+        $meta = JsonFile::read($this->dir() . '/talia.json');
         $ok = is_file($this->path()) && preg_match('/^\d+\.\d+\.\d+$/', (string)($meta['version'] ?? ''));
         return ['available' => (bool)$ok, 'version' => $ok ? $meta['version'] : null, 'size' => $ok ? (int)filesize($this->path()) : 0, 'sha256' => $ok ? ($meta['sha256'] ?? null) : null];
     }
@@ -33,7 +33,7 @@ final class TaliaApp
         @mkdir($this->dir(), 0700, true);
         $tmp = $this->path() . '.tmp';
         if (!copy($file, $tmp) || !rename($tmp, $this->path())) throw new \RuntimeException('Could not copy the APK.');
-        file_put_contents($this->dir() . '/talia.json', (string)json_encode(['version' => $version, 'sha256' => hash_file('sha256', $this->path()), 'at' => time()]));
+        JsonFile::write($this->dir() . '/talia.json', ['version' => $version, 'sha256' => hash_file('sha256', $this->path()), 'at' => time()]);
         return $this->info();
     }
 }
