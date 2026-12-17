@@ -1,0 +1,108 @@
+// 1.116.0 (Talia, J1-6): « stop » and the Stop button cut what was just approved (the server is told, POST /api/talia/stop);
+// while something approved aloud is held, Talia says how to cancel it and listens for « stop ». Mode trajet: « je conduis »
+// hides the cards and sends drive: true, « je suis arrivé » ends it and asks what waits. Same fake microphone and voice as
+// talia1115.mjs. 1.117.0 (J1-7): the chat labels what was said aloud.
+import { idle, track } from './flows.mjs';
+
+export default async ({ browser, base, check }) => {
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'fr-FR' });
+  await phone.addInitScript(track);
+  await phone.addInitScript(() => {
+    window.__said = []; window.__states = [];
+    window.__mic = { on: false };
+    const fake = { speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); }, cancel() {}, getVoices: () => [] };
+    Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true });
+    navigator.mediaDevices.getUserMedia = async () => {
+      const ac = new AudioContext(), o = ac.createOscillator(), g = ac.createGain(), dst = ac.createMediaStreamDestination();
+      o.frequency.value = 300; g.gain.value = 0; o.connect(g).connect(dst); o.start();
+      window.__mic.gain = g; window.__mic.ac = ac;
+      return dst.stream;
+    };
+    window.__speak = ms => { window.__mic.gain.gain.value = 0.6; setTimeout(() => { window.__mic.gain.gain.value = 0; }, ms); };
+  });
+  const p = await phone.newPage();
+  let transcript = 'oui', held = true; const stops = [], chats = [];
+  await p.route('**/api/transcribe', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: transcript }) }));
+  await p.route('**/api/approvals', async r => {
+    if (r.request().method() !== 'GET') return r.continue();
+    const list = held ? [{ id: 7, summary: 'x', hold_until: Math.floor(Date.now() / 1000) + 10 }] : [];
+    await r.fulfill({ contentType: 'application/json', body: JSON.stringify({ approvals: [], held: list }) });
+  });
+  await p.route('**/api/talia/stop', async r => { stops.push(1); held = false;
+    await r.fulfill({ contentType: 'application/json', body: JSON.stringify({ stopped: [7], gone: [], say: 'Arrêté : x. Rien n’est parti.' }) }); });
+  p.on('request', q => { if (q.url().endsWith('/api/chat') && q.method() === 'POST') chats.push(JSON.parse(q.postData() || '{}')); });
+  const turn = async (words, until) => {
+    transcript = words;
+    await p.evaluate(() => { window.__states = []; window.__said = []; });
+    if (await p.getAttribute('#talia-orb', 'data-state') !== 'ecoute') await p.click('#talia-orb');
+    await p.waitForFunction(() => document.querySelector('#talia-orb').dataset.state === 'ecoute', null, { timeout: 5000 });
+    await p.evaluate(() => window.__speak(700));
+    await p.waitForFunction(until, null, { timeout: 20000 });
+  };
+  try {
+    await p.goto(`${base}/`); await p.waitForSelector('#login:not([hidden]), #shell:not([hidden])', { timeout: 10000 });
+    if (await p.isVisible('#password')) { await p.fill('#password', 'pw'); await p.click('#login-form button[type=submit]'); }
+    await p.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(p);
+    await p.evaluate(() => { location.hash = '#talia'; }); await idle(p);
+    await p.evaluate(() => new MutationObserver(() => { const s = document.querySelector('#talia-orb').dataset.state; if (window.__states.at(-1) !== s) window.__states.push(s); })
+      .observe(document.querySelector('#talia-orb'), { attributes: true, attributeFilter: ['data-state'] }));
+
+    // something approved aloud is held: Talia says how to cancel it and listens for « stop »
+    await turn('oui', () => window.__states.includes('attend') && document.querySelector('#talia-orb').dataset.state === 'ecoute');
+    check('talia stop: while an approval is held, Talia waits for « stop » and listens again', (await p.textContent('#talia-state')) !== '' , await p.textContent('#talia-state'));
+    await turn('stop', () => window.__said.some(s => s.includes('Rien')) && document.querySelector('#talia-orb').dataset.state === 'veille');
+    check('talia stop: the word « stop » goes to the server at once (no chat turn) and Talia says what it cut', stops.length === 1 && !chats.some(c => c.text === 'stop'), JSON.stringify(chats));
+
+    // the Stop button sends the stop too
+    await p.click('#talia-orb');
+    await p.waitForFunction(() => document.querySelector('#talia-orb').dataset.state === 'ecoute', null, { timeout: 5000 });
+    await p.click('#talia-stop');
+    await p.waitForTimeout(300);
+    check('talia stop: the Stop button sends the stop to the server', stops.length === 2, String(stops.length));
+
+    // mode trajet
+    await turn('je conduis', () => window.__said.some(s => /trajet/i.test(s)) && document.querySelector('#talia-orb').dataset.state === 'veille');
+    check('talia drive: « je conduis » turns the mode trajet on: checked, cards hidden', await p.isChecked('#talia-drive') && await p.isChecked('#talia-loop')
+      && await p.evaluate(() => document.querySelector('#view-talia').classList.contains('driving') && getComputedStyle(document.querySelector('#talia-results')).display === 'none'));
+    await turn('statut ?', () => window.__said.length > 0 && document.querySelector('#talia-orb').dataset.state === 'veille');
+    check('talia drive: while driving, what is said goes with drive: true', chats.at(-1)?.drive === true && chats.at(-1)?.voice === true, JSON.stringify(chats.at(-1)));
+    await turn('je suis arrivé', () => window.__said.length > 0 && document.querySelector('#talia-orb').dataset.state === 'veille');
+    check('talia drive: « je suis arrivé » turns it off and asks what waits', !await p.isChecked('#talia-drive') && /attend/i.test(chats.at(-1)?.text || '') && chats.at(-1)?.drive === false, JSON.stringify(chats.at(-1)));
+
+    // 1.118.0 (J1-3): a request that leaves the server, said « oui » aloud, is confirmed with a touch: one button per answer
+    await p.route('**/api/chat', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ messages: [{ role: 'assistant', content: 'La demande #9 sort du serveur : confirmez-la.', meta: { spoken: true, confirm: 9 } }] }) }));
+    let approved = 0;
+    await p.route('**/api/approvals/9/approve', r => { approved++; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ message: 'Done: mail sent\n\nok', messages: [] }) }); });
+    await turn('oui', () => !!document.querySelector('.talia-confirm') && document.querySelector('#talia-orb').dataset.state === 'veille');
+    const btns = await p.$$eval('.talia-confirm button', bs => bs.map(b => [b.textContent, b.getBoundingClientRect().height]));
+    check('talia classes: the card shows Valider #9 and Refuser, touch-sized', btns.length === 2 && btns[0][0].includes('Valider') && btns[0][0].includes('#9') && btns.every(b => b[1] >= 32), JSON.stringify(btns));
+    await p.click('.talia-confirm button[data-d=approve]');
+    await p.waitForFunction(() => !document.querySelector('.talia-confirm button'), null, { timeout: 5000 });
+    check('talia classes: the touch approves it and the card says so', approved === 1 && (await p.textContent('.talia-confirm')).includes('mail sent'));
+    // 1.119.0 (J3-5): a session's question read as a card: one button per option, the recommended one in colour
+    await p.unroute('**/api/chat');
+    await p.route('**/api/chat', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ messages: [{ role: 'assistant', content: 'talixio-backup : Quelle option ? Les options : A, ce soir ; B, table par table.',
+      meta: { spoken: true, question: { id: 'claude-code:mig', kind: 'question', options: { A: 'ce soir', B: 'table par table' }, recommended: 'B' } } }] }) }));
+    let sent = null;
+    await p.route('**/api/agents/s/*/reply', r => { sent = JSON.parse(r.request().postData() || '{}'); return r.fulfill({ contentType: 'application/json', body: '{"listening":"reply"}' }); });
+    await turn('lis-moi la question', () => !!document.querySelector('.talia-confirm button[aria-label^="B"]') && window.__states.includes('attend'));
+    const opts = await p.$$eval('.talia-answer .talia-confirm button', bs => bs.map(b => [b.textContent, b.classList.contains('btn-primary')]));
+    check('talia questions: one button per option, the recommended one in colour, and Talia waits for the answer', JSON.stringify(opts) === '[["A",false],["B",true]]', JSON.stringify(opts));
+    await p.click('#talia-stop');
+    await p.click('.talia-answer .talia-confirm button[aria-label^="B"]');
+    await p.waitForFunction(() => /B/.test(document.querySelector('.talia-answer .talia-confirm').textContent) && !document.querySelector('.talia-answer .talia-confirm button'), null, { timeout: 5000 });
+    check('talia questions: a touch sends the letter to the session', sent?.text === 'B', JSON.stringify(sent));
+    await p.unroute('**/api/chat');
+
+    // 1.117.0 (J1-7): in the chat, what was said aloud is labelled, without the mark
+    await p.evaluate(() => { location.hash = '#chat'; }); await idle(p);
+    await p.waitForSelector('#thread .msg.user .chip.spoken', { timeout: 10000 });
+    const shown = await p.evaluate(() => {
+      const u = [...document.querySelectorAll('#thread .msg.user')].find(x => x.querySelector('.chip.spoken'));
+      const a = [...document.querySelectorAll('#thread .msg.assistant')].find(x => x.querySelector('.chip.spoken'));
+      return { label: u?.querySelector('.chip.spoken').textContent, bubble: u?.querySelector('.bubble').textContent, answer: a?.querySelector('.chip.spoken').textContent };
+    });
+    check('talia said aloud: the chat labels the words said aloud « Dit à la voix », without the 🎤 mark, and the answer « Répondu à la voix »',
+      shown.label === 'Dit à la voix' && !shown.bubble.includes('🎤') && shown.answer === 'Répondu à la voix', JSON.stringify(shown));
+  } finally { await phone.close(); }
+};

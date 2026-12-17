@@ -23,6 +23,30 @@
   the chat as spoken, so a « oui » there approves only a request read back to you. *Trial* compares two transcribers
   (the space's and whisper.cpp or Gemini), each timed, and keeps a table of the measures while the page is open; each
   follows the space's rules (in a Confidential space, a service that may not hear it shows its refusal).
+- **« Stop »** (1.116.0): a « oui » said aloud waits 10 seconds before anything goes out, and Talia says so. Say
+  « stop » (or « arrête », « annule »), or tap **Stop**, in that time: nothing goes out, and the chat records it. After
+  that, Talia says honestly that it already went ahead: an email sent cannot be called back. A « oui » by button or
+  typed runs at once, as before. A typed « stop » is an ordinary message.
+- **Driving** (1.116.0, mode trajet): say « je conduis » (or tick *Driving*): hands-free stays on, the cards are hidden
+  and Talia is told nothing is shown, so it says everything. Say « je suis arrivé » at the end: Talia tells you what
+  waits for you.
+- **In the chat** (1.117.0): what you said aloud (to Talia, or a voice note) shows with a *Said aloud* label, and
+  Talia's answers to it with *Answered aloud*: only their part before the « --- » line was read to you. Edit a message
+  said aloud and it is sent as typed.
+- **What a spoken « oui » approves** (1.118.0): what can be undone (a note, a task, a calendar entry without guests)
+  goes ahead after the 10 seconds. What leaves the server (an email, a message, a web form, an invitation, a
+  connector's action) is confirmed with a touch: Talia's card shows *Approve* and *Refuse*; while driving it waits
+  until you stop. Code, commands, installs and money are never approved by voice: open the request in the app. « Non »
+  always works. The request read back tells you which answer it takes. Settings → Documents → *Stricter rules for a
+  « yes » said aloud* makes an action stricter (« mail_send = C »), never looser.
+- **« Oui, mais … »** (1.118.0): answer a request read back with « oui, mais en français » (or « plus court »…): the
+  request is set aside, nothing goes out, and the assistant prepares it again with your change, says it back, and asks
+  again.
+- **Your agents' questions** (1.119.0): say « lis-moi la question »: Talia reads the oldest agent session that needs
+  you as a card: the project, the question, its options and the one recommended. Then answer aloud within 90 seconds:
+  « A », « option B », « A, mais … », « vas-y », « non », or « réponds : … » for anything else. It goes to the session as
+  your own answer, as when typed on the board; Talia's card also shows one button per option. An agent asking to run
+  a tool on your machine can be refused by voice (« non »), never allowed: allow it on the board.
 - **Meeting**: microphone → *Summarise meeting* (keep the page open and the phone awake), or
   upload a recording (any audio longer than 3 minutes counts as a meeting).
   You get a summary, the decisions, the action items (who/what/when) and the open questions,

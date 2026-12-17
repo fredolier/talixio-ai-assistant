@@ -390,6 +390,7 @@ final class Agent
         $t = mb_strtolower(trim($text));
         $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace(['’', "'"], "'", $t)));
         if (preg_match("/^(?:(?:lis|relis|lire)(?:-moi| moi)? (?:la |les )?(?:demande|validation)s?(?: en attente)?|quelle demande|read (?:me )?the (?:pending )?request|which request)$/u", $t)) return 'read';
+        if (preg_match("/^(?:(?:lis|relis|lire)(?:-moi| moi)? (?:la |les )?questions?(?: en attente)?|quelle question|read (?:me )?the (?:next )?question|which question)$/u", $t)) return 'question';
         if (preg_match("/^(?:qu'est-ce qui m'attend|qu'est ce qui m'attend|quoi de neuf pour moi|what(?:'s| is) waiting(?: for me)?|what waits for me)$/u", $t)) return 'count';
         return null;
     }
@@ -432,6 +433,40 @@ final class Agent
      */
     public const SPOKEN_STYLE = "## Said aloud\nThe user said this message aloud (Talia, the voice mode). Start with what is to be heard: one to three short sentences, plain words, no Markdown, no list, no link, no emoji. Never end with an offer such as « what else can I do ». When details help (figures, a list, a link), put them after a line holding only ---: they are shown, not read.";
 
+    /** Set for this turn by « oui, mais … » (1.118.0): what the model is told about the request set aside. */
+    private string $revise = '';
+
+    private function driving(): bool { return $this->app->driving; }
+
+    /** « oui, mais en français » → « en français »; « yes but shorter » → « shorter »; null otherwise (1.118.0). */
+    public static function parseYesBut(string $text): ?string
+    {
+        return preg_match('/^\s*(?:oui|yes|ok|d\'accord|a)\s*,?\s*(?:mais|but)\b[\s,:]*(\S.*)$/isu', $text, $m) ? trim($m[1]) : null;
+    }
+
+    /** « où en est l'objectif migration ? » → « migration »; « où en sont mes objectifs ? » → '' (all); null otherwise (1.121.0). */
+    public static function parseGoalStatus(string $text): ?string
+    {
+        $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace('’', "'", trim($text))));
+        if (preg_match("/^(?:talia[\\s,]*)?(?:où en sont|ou en sont|statut de|status of)\\s+(?:mes |les |my |the )?(?:objectifs|objectives|goals)$/iu", $t)) return '';
+        return preg_match("/^(?:talia[\\s,]*)?(?:où en est|ou en est|statut de|status of|compte[ -]rendu de|rapport de|report (?:of|on)|how is|where is)\\s+(?:l'\\s*|le |la |the )?(?:objectif|objective|goal)\\s+(?:de |du |des |sur |on |about )?[«\"]?\\s*(.+?)\\s*[»\"]?(?:\\s+(?:doing|going))?$/iu", $t, $m) ? trim($m[1]) : null;
+    }
+
+    /** « arrête l'objectif migration », « stop objective backup » → « migration », « backup »; null otherwise (1.120.0). */
+    public static function parseStopGoal(string $text): ?string
+    {
+        return preg_match("/^\\s*(?:talia[\\s,]*)?(?:arr[êe]te|stoppe|stop|coupe|halt|stop the)\\s+(?:l['’]\\s*|le |la )?(?:objectif|objective|goal)\\s+(?:de |du |des |sur |on |about )?[«\"]?\\s*(.+?)\\s*[»\"]?\\s*[.!]*\\s*$/iu", $text, $m) ? trim($m[1]) : null;
+    }
+
+    /** « stop », « Talia stop », « arrête », « annule » alone (1.116.0): the word that cuts. */
+    public static function isStop(string $text): bool
+    {
+        return (bool)preg_match('/^\s*(?:talia[\s,]*)?(?:stop+|stoppe|arr[êe]te(?:[\s-]+tout)?|annule(?:[\s-]+(?:tout|ça|ca))?|cancel|halt)(?:[\s,]*talia)?\s*[.!]*\s*$/iu', $text);
+    }
+
+    /** Added to SPOKEN_STYLE while the user drives (1.116.0, mode trajet): nothing is shown, so nothing goes after ---. */
+    public const DRIVE_STYLE = "The user is driving: nothing is shown to them and they cannot touch the screen. Say only what is to be heard, put nothing after ---, and when something needs the screen, say it will wait until they stop.";
+
     public static function isSpoken(string $text): bool { return str_starts_with(ltrim($text), self::SPOKEN); }
 
     private static function unspoken(string $text): string { return ltrim(substr(ltrim($text), strlen(self::SPOKEN))); }
@@ -457,6 +492,16 @@ final class Agent
             $spaces->setForChannel($channel, (int)$to['id']);
             return I18n::t($this->app, 'Now in the space "{name}". "/space general" to come back.', ['name' => $to['name']]);
         }
+        // 1.119.0 (J3-5, R190/R191): after a session's question was read aloud on this channel, the answer said aloud goes to
+        // that session as yours: a letter, « A, mais … », « vas-y », « non », « réponds : … ». Anything else is an ordinary message.
+        if (!$files && self::isSpoken($text) && ($q = $this->app->taliaQuestions()->target($channel)) !== null
+            && ($qa = TaliaQuestions::parseAnswer(self::unspoken($text))) !== null) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            try { $reply = $this->app->taliaQuestions()->answer($q, $qa, $channel); }
+            catch (\InvalidArgumentException $e) { $reply = $e->getMessage(); }
+            $store->addMessage('assistant', $channel, $reply, ['spoken' => true], [], $space);
+            return $reply;
+        }
         // 1.110.0 (J0-1): a spoken « yes » approves only the request read back to you on this channel in the last moments
         // (Approvals::readBack), whatever number it names: a « oui » said to something else, or misheard, approves nothing,
         // not even the only request waiting (a routine's included). It never reaches the model either. Only the client reads a
@@ -464,20 +509,63 @@ final class Agent
         if (!$files && $channel !== 'email' && self::isSpoken($text) && ($ans = Approvals::parseReply(self::unspoken($text))) !== null) {
             $store->addMessage('user', $channel, $text, null, [], $space);
             $read = $this->app->approvals()->spokenTarget($channel);
+            $a = $read !== null ? $this->app->approvals()->get($read) : null;
+            // 1.118.0 (J1-3, R158): a spoken « yes » approves class A only; B waits for a touch on the screen; C, the app only
+            $class = $a && $ans[0] ? $this->app->voiceRules()->classOf((string)$a['tool'], json_decode((string)$a['args'], true) ?: []) : 'A';
             $reply = match (true) {
                 $read === null => I18n::t($this->app, 'Nothing was read back to you just now, so nothing is approved. Ask me to read the pending request, then answer.'),
                 $ans[1] !== null && $ans[1] !== $read => I18n::t($this->app, 'The request read back to you is #{read}, not #{said}: nothing is approved. Answer again.', ['read' => $read, 'said' => $ans[1]]),
-                default => $this->app->approvals()->decide($read, $ans[0], $channel),
+                $class === 'B' => $this->driving()
+                    ? I18n::t($this->app, 'Request #{id} needs a touch on the screen: it will wait until you stop.', ['id' => $read])
+                    : I18n::t($this->app, 'Request #{id} goes out of the server: confirm it with a touch on the screen.', ['id' => $read]),
+                $class === 'C' => I18n::t($this->app, 'Request #{id} is never approved by voice: open it in the app.', ['id' => $read]),
+                default => $this->app->approvals()->decide($read, $ans[0], $channel, $ans[0] ? Approvals::HOLD : 0),
             };
-            if ($read === null || ($ans[1] !== null && $ans[1] !== $read)) $store->addMessage('assistant', $channel, $reply, null, [], $space);
+            if ($read === null || ($ans[1] !== null && $ans[1] !== $read) || $class !== 'A')
+                $store->addMessage('assistant', $channel, $reply, ['spoken' => true] + ($class === 'B' && $read !== null && ($ans[1] === null || $ans[1] === $read) ? ['confirm' => $read] : []), [], $space);
+            return $reply;
+        }
+        // 1.118.0 (J1-3, R267): « oui, mais … » to a request read back sets it aside (nothing runs) and asks the model to
+        // prepare it again with the change, say the change back and ask again: a new request, read back in turn
+        $this->revise = '';
+        if (!$files && self::isSpoken($text) && ($but = self::parseYesBut(self::unspoken($text))) !== null
+            && ($read = $this->app->approvals()->spokenTarget($channel)) !== null && ($a = $this->app->approvals()->revise($read)) !== null) {
+            $this->revise = "## Answer to request #$read\nThe user answered the request read back to them, « " . explode("\n", (string)$a['summary'])[0]
+                . " », with « yes, but »: $but\nThat request was set aside and nothing was done. Prepare the same action again with these changes (call the tool again: it asks for approval again), and say the change back in one sentence.";
+        }
+        // 1.121.0 (B-1): « où en est l'objectif X ? », « compte rendu de l'objectif X »: from the board, without the model
+        if (!$files && $channel !== 'email' && ($goal = self::parseGoalStatus(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = $this->app->agentHub()->goalStatusText($goal, $channel === 'web' || $this->app->privacy()->effective() === 'internal');
+            $store->addMessage('assistant', $channel, $reply, ['goal_status' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            return $reply;
+        }
+        // 1.120.0 (B-2, R105): « arrête l'objectif X » stops that objective and its agent, without a model (it can be resumed)
+        if (!$files && $channel !== 'email' && ($goal = self::parseStopGoal(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = $this->app->agentHub()->stopGoalNamed($goal);
+            $store->addMessage('assistant', $channel, $reply, ['goal_stop' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            return $reply;
+        }
+        // 1.116.0 (Talia, J1-6): « stop » said aloud cancels what was just approved on this channel and is still held, at once,
+        // without a model; what already went ahead is said honestly (Approvals::stop)
+        if (!$files && self::isSpoken($text) && self::isStop(self::unspoken($text))) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = $this->app->approvals()->stop($channel)['say'];
+            $store->addMessage('assistant', $channel, $reply, ['stop' => true, 'spoken' => true], [], $space);
             return $reply;
         }
         // 1.113.0 (Talia, J1-4): « lis-moi la demande » reads the oldest request waiting back, from the server (the words are
         // the request's own, not the model's), and opens the spoken « yes » window; « qu'est-ce qui m'attend ? » counts
         if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && ($ask = self::parseWaiting(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
             $store->addMessage('user', $channel, $text, null, [], $space);
-            $reply = $ask === 'read' ? $this->readNext($channel) : $this->waitingText();
-            $store->addMessage('assistant', $channel, $reply, ['waiting' => $ask], [], $space);
+            $card = null;
+            if ($ask === 'question') { // 1.119.0 (J3-5): a session's question as a card; its words go out where the level allows
+                ['say' => $reply, 'card' => $card] = $this->app->taliaQuestions()->readNext($channel);
+                if ($card && $channel !== 'web' && $this->app->privacy()->effective() !== 'internal') $reply = I18n::t($this->app, 'An agent session needs you: open the app to read it.');
+            } else $reply = $ask === 'read' ? $this->readNext($channel) : $this->waitingText();
+            $store->addMessage('assistant', $channel, $reply, ['waiting' => $ask] + (self::isSpoken($text) ? ['spoken' => true] : [])
+                + ($card ? ['question' => ['id' => $card['id'], 'kind' => $card['kind'], 'options' => $card['options'], 'recommended' => $card['recommended']]] : []), [], $space);
             return $reply;
         }
         // "yes 12" / "non" answers a pending approval request directly, without a model call (not by email: a From line is easy to forge)
@@ -508,7 +596,7 @@ final class Agent
             && ($only === '' || array_filter($this->app->agentHub()->projects(), fn($p) => str_contains(mb_strtolower($p['project']), mb_strtolower($only))))) {
             $store->addMessage('user', $channel, $text, null, [], $space);
             $reply = $this->app->agentHub()->statusText($only);
-            $store->addMessage('assistant', $channel, $reply, ['status' => true], [], $space);
+            $store->addMessage('assistant', $channel, $reply, ['status' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
             return $reply;
         }
         $prompt = $text;
@@ -580,7 +668,7 @@ final class Agent
                 if (($why = $privacy->modelBlocked($level)) !== null) throw new PrivacyBlocked($why);
                 if (($why = $this->app->cfg->modelProblem()) !== null) throw new PrivacyBlocked($why); // nothing to answer with yet: say how to set it up
                 $extra = trim(($recalled !== '' ? "## Possibly relevant from past conversations\n$recalled" : '') . "\n\n" . $this->faqFor($prompt));
-                if (self::isSpoken($text)) $extra = trim("$extra\n\n" . self::SPOKEN_STYLE); // 1.115.0 (Talia, J1-2): said aloud, answered to be heard
+                if (self::isSpoken($text)) $extra = trim("$extra\n\n" . self::SPOKEN_STYLE . ($this->app->driving ? "\n" . self::DRIVE_STYLE : '') . ($this->revise !== '' ? "\n\n" . $this->revise : '')); // 1.115.0 (Talia, J1-2): said aloud, answered to be heard
                 [$reply, $meta] = $this->run($channel, $tier, 'chat', $history, $extra, 'main', null, null, $onEvent);
                 // the same answer as last time, and no tool used: the model is stuck in a loop; once, a stronger one takes over
                 $before = '';
@@ -661,6 +749,7 @@ final class Agent
             $trace = Privacy::end();
             if ($trace) $meta = ($meta ?? []) + ['trace' => $trace, 'level' => $level];
             if ($this->routine) $meta = ($meta ?? []) + ['routine' => $this->routine]; // its items can be rated 👍/👎
+            if (self::isSpoken($text)) $meta = ($meta ?? []) + ['spoken' => true]; // 1.117.0 (J1-7): an answer to words said aloud, shown so
             $store->addMessage('assistant', $channel, $reply, $meta, [], $space);
             if (isset($meta['model'])) $this->maybeLearn($prompt, $reply, $toolsBefore);
             return $reply;

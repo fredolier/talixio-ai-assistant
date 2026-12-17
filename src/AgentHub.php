@@ -1265,6 +1265,75 @@ final class AgentHub
     }
 
     /** Stop an objective (and its session), or let a paused one go on: more runs and time, its checks again. */
+    /**
+     * « arrête l'objectif migration » (1.120.0, B-2; PRD R105): the running or paused objectives whose title or project holds
+     * these words (case and accents aside). Exactly one is stopped; returns what to say.
+     */
+    private static function fold(string $x): string
+    {
+        return mb_strtolower(trim((string)preg_replace('/\s+/', ' ', strtr($x, ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'à' => 'a', 'â' => 'a', 'î' => 'i', 'ô' => 'o', 'û' => 'u', 'ù' => 'u', 'ç' => 'c', 'É' => 'e']))));
+    }
+
+    /** The objectives whose title or project holds these words: [all considered, the matches]. Live ones only, or all. */
+    private function goalsNamed(string $name, bool $live): array
+    {
+        $want = self::fold($name);
+        $states = array_merge(self::GOAL_ACTIVE, ['paused']);
+        $all = $live ? $this->app->store->q('SELECT * FROM agent_goals WHERE state IN (' . implode(',', array_fill(0, count($states), '?')) . ') ORDER BY id', $states)->fetchAll()
+            : $this->app->store->q('SELECT * FROM agent_goals ORDER BY updated DESC, id DESC LIMIT 50')->fetchAll();
+        return [$all, array_values(array_filter($all, fn($g) => $want !== '' && (str_contains(self::fold((string)$g['title']), $want) || str_contains(self::fold(self::projectOf((string)$g['cwd'])), $want))))];
+    }
+
+    /**
+     * « où en est l'objectif migration ? », « compte rendu de l'objectif migration » (1.121.0, B-1): one objective's state in
+     * one or two sentences, without the model: its state, turns, checks passed, how old; done, the start of its report (in
+     * the app only: $full). With no name, every objective running, one line each.
+     */
+    public function goalStatusText(string $name, bool $full = true): string
+    {
+        $app = $this->app;
+        $word = fn(string $st) => I18n::t($app, match ($st) { 'starting' => 'starting', 'working' => 'working', 'checking', 'checked' => 'checking its work',
+            'needs_you' => 'waiting for you', 'reporting' => 'writing its report', 'done' => 'done', 'stopped' => 'stopped', 'paused' => 'paused', 'failed' => 'failed', default => $st });
+        $line = function (array $g) use ($app, $word, $full): string {
+            $res = json_decode((string)$g['result'], true) ?: [];
+            $ok = count(array_filter($res, fn($r) => !empty($r['ok'])));
+            $text = I18n::t($app, '« {title} »: {state}, turn {runs} of {max}', ['title' => $g['title'], 'state' => $word((string)$g['state']), 'runs' => (int)$g['runs'], 'max' => (int)$g['max_runs']])
+                . ($res ? ', ' . I18n::t($app, '{ok} of {n} checks pass', ['ok' => $ok, 'n' => count($res)]) : '')
+                . ' (' . self::ago($app, time() - (int)$g['updated']) . ').';
+            if ($g['state'] === 'needs_you') $text .= ' ' . I18n::t($app, 'Read its question with « lis-moi la question ».');
+            if ($g['state'] === 'done') {
+                $s = $g['session'] !== '' ? $this->get((string)$g['session']) : null;
+                $report = trim((string)preg_replace('/\s+/', ' ', str_replace(['**', '#', '`'], '', (string)($s['last_message'] ?? ''))));
+                if (!$full) $text .= ' ' . I18n::t($app, 'Open the app to read its report.');
+                elseif ($report !== '') { // its first sentences, about 60 characters at least, 400 at most
+                    $start = '';
+                    foreach (preg_split('/(?<=[.!?])\s+/u', $report) as $sent) { $start = trim("$start $sent"); if (mb_strlen($start) >= 60) break; }
+                    $text .= ' ' . I18n::t($app, 'Its report: {start}', ['start' => mb_substr($start, 0, 400)]);
+                }
+            }
+            return $text;
+        };
+        if (trim($name) === '') {
+            [$all] = $this->goalsNamed('', true);
+            return $all ? implode(' ', array_map($line, array_slice($all, 0, 5))) . (count($all) > 5 ? ' ' . I18n::t($app, '({n} more after this one.)', ['n' => count($all) - 5]) : '')
+                : I18n::t($app, 'No objective is running.');
+        }
+        [$all, $hit] = $this->goalsNamed($name, false);
+        if (!$hit) return I18n::t($app, 'No objective matches « {name} ».', ['name' => $name]);
+        $live = array_values(array_filter($hit, fn($g) => in_array($g['state'], [...self::GOAL_ACTIVE, 'paused'], true)));
+        return $line(($live ?: $hit)[0]); // the running one, else the latest
+    }
+
+    public function stopGoalNamed(string $name): string
+    {
+        [$all, $hit] = $this->goalsNamed($name, true);
+        if (!$hit) return $all ? I18n::t($this->app, 'No running objective matches « {name} ». Running: {list}.', ['name' => $name, 'list' => implode(', ', array_map(fn($g) => $g['title'], $all))])
+            : I18n::t($this->app, 'No objective is running.');
+        if (count($hit) > 1) return I18n::t($this->app, 'Several objectives match « {name} »: {list}. Say which.', ['name' => $name, 'list' => implode(', ', array_map(fn($g) => $g['title'], $hit))]);
+        $this->goalAct((int)$hit[0]['id'], 'stop');
+        return I18n::t($this->app, 'Stopped the objective « {title} »: its agent is stopped. Resume it from Pilotage → Objectives.', ['title' => $hit[0]['title']]);
+    }
+
     public function goalAct(int $gid, string $act, string $text = ''): array
     {
         $g = $this->goal($gid) ?? throw new \InvalidArgumentException('no such objective');

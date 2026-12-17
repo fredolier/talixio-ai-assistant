@@ -148,6 +148,17 @@ const money = v => v == null ? '' : v === 0 ? usdf(0, 0) : v < 0.01 ? '< ' + usd
 const ktok = n => n >= 1000 ? new Intl.NumberFormat(LOCALE.length ? LOCALE : 'en-US', { maximumFractionDigits: n >= 10000 ? 0 : 1, minimumFractionDigits: n >= 10000 ? 0 : 1 }).format(n / 1000) + (LANG === 'en' ? 'k' : ' k') : String(n);
 const fmtTime = ts => new Date(ts * 1000).toLocaleString(LOCALE, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
+/**
+ * Words said aloud (1.117.0, J1-7): a voice note's transcript and what Talia heard carry the mark « 🎤 » at the start of a
+ * line; the chat shows a « Said aloud » label instead of the mark. Talia's answers to them say « Answered aloud ».
+ */
+const SPOKEN_MARK = /^[ \t]*🎤[ \t]*/mu;
+const unspoken = text => String(text || '').replace(SPOKEN_MARK, '');
+function spokenChip(m) {
+  if (m.role === 'user' && SPOKEN_MARK.test(m.content || '')) return `<span class="chip spoken">${icon('mic')}${esc(t('Said aloud'))}</span>`;
+  if (m.role === 'assistant' && m.meta?.spoken) return `<span class="chip spoken">${icon('audio-lines')}${esc(t('Answered aloud'))}</span>`;
+  return '';
+}
 function renderMessage(m) {
   const el = document.createElement('div');
   if (m.role === 'user' && m.channel === 'schedule') {
@@ -173,12 +184,12 @@ function renderMessage(m) {
   }
   el.className = `msg ${m.role}`;
   if (m.id) { el.dataset.id = m.id; el.dataset.channel = m.channel; }
-  const chip = CHANNEL[m.channel] ? `<span class="chip ${m.channel}">${CHANNEL[m.channel]}</span>` : '';
+  const chip = (CHANNEL[m.channel] ? `<span class="chip ${m.channel}">${CHANNEL[m.channel]}</span>` : '') + spokenChip(m);
   const atts = (m.files || []).map(f => f.kind === 'image'
       ? `<a href="api/files/${f.id}" target="_blank" rel="noopener"><img src="api/files/${f.id}" alt="${esc(f.name)}" loading="lazy"></a>`
       : f.kind === 'audio' ? `<audio controls preload="none" src="api/files/${f.id}"></audio>`
       : `<a class="fchip" href="api/files/${f.id}" target="_blank" rel="noopener">${f.kind === 'pdf' ? 'PDF' : 'File'} · ${esc(f.name)}</a>`).join('');
-  const body = m.content.replace(/^\[attached [^\]]*\]$/gm, '').trim();
+  const body = unspoken(m.content.replace(/^\[attached [^\]]*\]$/gm, '')).trim();
   const mt = m.meta;
   const usage = mt && (mt.in + mt.out) > 0 ? `<span class="tier" title="${esc(mt.model)} · ${nf.format(mt.in)} in / ${nf.format(mt.out)} out tokens">${esc(shortModel(mt.model))} · ${ktok(mt.in + mt.out)} tok${mt.cost_known ? ' · ' + money(mt.cost) : ''}</span>` : '';
   const acts = m.id && body ? `<span class="acts"><button type="button" class="act" data-act="copy" title="Copy" aria-label="Copy">${ICON.copy}</button>`
@@ -230,7 +241,7 @@ async function copyText(text) {
 
 /** Copy any message; get a new answer to, or edit, the latest exchange. */
 async function messageAction(act, m, el) {
-  const body = m.content.replace(/^\[attached [^\]]*\]$/gm, '').trim();
+  const body = unspoken(m.content.replace(/^\[attached [^\]]*\]$/gm, '')).trim();
   if (act === 'copy') return copyText(body);
   if (state.sending) return toast('Wait for the answer to finish (or stop it) first.');
   const userEl = act === 'edit' ? el : [...$('#thread').querySelectorAll('.msg.user[data-id]')].filter(u => +u.dataset.id < m.id).pop();
@@ -241,7 +252,7 @@ async function messageAction(act, m, el) {
     for (const id of d.removed) $(`#thread [data-id="${id}"]`)?.remove();
     state.lastId = Math.max(0, ...[...$('#thread').querySelectorAll('[data-id]')].map(x => +x.dataset.id));
     state.pending = d.files.map(f => ({ id: f.id, info: f })); renderPending();
-    $('#input').value = d.text; autosize(); markLast();
+    $('#input').value = unspoken(d.text); autosize(); markLast(); // edited, it is typed: the spoken mark stays behind
     if (act === 'retry') send(); else { $('#input').focus(); saveDraft(); }
   } catch (e) { toast(e.message); }
 }
@@ -8804,13 +8815,40 @@ function taliaSay(text) {
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   });
 }
-/** Whether a request was read back to you on the app in the last 30 seconds: Talia then waits for « oui » or « non ». */
+/**
+ * What Talia waits for after speaking: 'answer' when a request was read back to you in the last 30 seconds (« oui » or
+ * « non »), 'stop' while something you just approved aloud is held (1.116.0: « stop » still cancels it), else ''.
+ */
 async function taliaWaits() {
   try {
-    const { approvals } = await api('api/approvals');
+    const { approvals, held } = await api('api/approvals');
     const now = Date.now() / 1000;
-    return (approvals || []).some(a => a.read_channel === 'web' && +a.read_at > now - 30);
-  } catch { return false; }
+    if ((approvals || []).some(a => a.read_channel === 'web' && +a.read_at > now - 30)) return 'answer';
+    return (held || []).some(a => +a.hold_until > now) ? 'stop' : '';
+  } catch { return ''; }
+}
+/** « stop », « arrête », « annule » alone (as Agent::isStop on the server). */
+const taliaIsStop = said => /^\s*(?:talia[\s,]*)?(?:stop+|stoppe|arr[êe]te(?:[\s-]+tout)?|annule(?:[\s-]+(?:tout|ça|ca))?|cancel|halt)(?:[\s,]*talia)?\s*[.!]*\s*$/iu.test(said);
+/** Mode trajet (1.116.0): « je conduis » turns it on, « je suis arrivé » off. */
+function taliaDriveWord(said) {
+  const x = said.toLowerCase().replace(/[.!,]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^talia /, '');
+  if (/^(je conduis|je prends la route|mode trajet|i'?m driving|driving mode)$/.test(x)) return 'on';
+  if (/^(je suis arrivée?|fin du trajet|i'?ve arrived|i'?m here|end of the drive)$/.test(x)) return 'off';
+  return '';
+}
+function taliaDriving(on) {
+  $('#talia-drive').checked = on;
+  if (on) $('#talia-loop').checked = true;
+  $('#view-talia').classList.toggle('driving', on);
+}
+/** The Stop button and the word « stop » (J1-6): Talia goes quiet and the server cancels what you just approved aloud. */
+async function taliaStop(spoken) {
+  let out = null;
+  try { out = await post('api/talia/stop', {}); } catch { /* offline: the voice is cut all the same */ }
+  const said = out && (out.stopped?.length || out.gone?.length || spoken) ? out.say : '';
+  $('#talia-sub').textContent = said || '';
+  if (said) { taliaSet('parle'); await taliaSay(said); }
+  taliaSet('veille', said || undefined);
 }
 function taliaCard(title, secs, html, cls = '') {
   const card = document.createElement('div'); card.className = 'talia-card ' + cls;
@@ -8818,12 +8856,49 @@ function taliaCard(title, secs, html, cls = '') {
   $('#talia-results').prepend(card);
   return card;
 }
+/**
+ * A request that leaves the server (class B, 1.118.0): said « oui » aloud, it is confirmed here with a touch, one button
+ * per answer (PRD R158, R268). Driving, the cards are hidden: it waits until you stop.
+ */
+function taliaConfirm(card, id) {
+  const row = document.createElement('div'); row.className = 'talia-confirm';
+  row.innerHTML = `<button type="button" class="btn btn-primary" data-d="approve">${esc(t('Approve'))} #${id}</button><button type="button" class="btn" data-d="reject">${esc(t('Refuse'))}</button>`;
+  row.querySelectorAll('button').forEach(b => b.onclick = async () => {
+    row.querySelectorAll('button').forEach(x => { x.disabled = true; });
+    try {
+      const r = await post(`api/approvals/${id}/${b.dataset.d}`);
+      row.textContent = String(r.message || t(b.dataset.d === 'reject' ? 'Rejected' : 'Approved')).split('\n')[0];
+    } catch (e) { row.textContent = e.message; }
+  });
+  card.append(row);
+}
+/**
+ * A session's question read as a card (1.119.0, J3-5): one button per option, the recommended one first in colour (R268).
+ * A touch sends the letter to the session as your answer, as on the board.
+ */
+function taliaOptions(card, q) {
+  const opts = Object.entries(q.options || {});
+  if (q.kind !== 'question' || !opts.length) return;
+  const row = document.createElement('div'); row.className = 'talia-confirm';
+  for (const [k, v] of opts) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (k === q.recommended ? ' btn-primary' : '');
+    b.textContent = k; b.title = v; b.setAttribute('aria-label', `${k}: ${v}`);
+    b.onclick = async () => {
+      row.querySelectorAll('button').forEach(x => { x.disabled = true; });
+      try { await post(`api/agents/s/${encodeURIComponent(q.id)}/reply`, { text: k }); row.textContent = t('Sent to the session: {text}', { text: k }); }
+      catch (e) { row.textContent = e.message; }
+    };
+    row.append(b);
+  }
+  card.append(row);
+}
 /** Stops what Talia is doing: the recording (dropped), the voice, the hands-free loop for this turn. */
 function taliaHalt() {
   if (talia.rec) { const r = talia.rec; talia.rec = null; r.dropped = true; try { r.media.stop(); } catch {} r.stream.getTracks().forEach(tr => tr.stop()); clearInterval(r.watch); }
   if (window.speechSynthesis) speechSynthesis.cancel();
   talia.stopped = true;
   taliaSet('veille');
+  taliaStop(false);
 }
 async function taliaTurn(r) {
   const blob = new Blob(r.chunks, { type: r.media.mimeType || 'audio/webm' });
@@ -8843,14 +8918,24 @@ async function taliaTurn(r) {
   if (results) for (const x of [...results].reverse()) taliaCard(x.label, x.ms, `<p class="no-i18n">${esc(x.error || x.text || t('Nothing was recognised.'))}</p>`, x.error ? 'failed' : '');
   if (!said) { taliaSet('veille', t('Nothing was recognised.')); return; }
   $('#talia-sub').textContent = '« ' + said + ' »';
+  if (taliaIsStop(said)) { await taliaStop(true); return; }
+  const drive = taliaDriveWord(said);
+  if (drive === 'on') {
+    taliaDriving(true);
+    const say = t('Driving mode: I tell you everything, nothing to read. Say « I have arrived » at the end.');
+    $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('veille'); return;
+  }
+  if (drive === 'off') { taliaDriving(false); said = t("What's waiting for me?"); }
   taliaSet('pense');
   const t1 = performance.now();
-  const out = await post('api/chat', { text: said, voice: true, space: state.space });
+  const out = await post('api/chat', { text: said, voice: true, drive: $('#talia-drive').checked, space: state.space });
   const answered = performance.now() - t1;
   if (talia.stopped) return;
   const reply = [...(out.messages || [])].reverse().find(m => m.role === 'assistant');
   const content = reply ? String(reply.content) : '';
-  taliaCard('Talia', trial ? answered : null, `<div class="no-i18n md">${md(content)}</div>`, 'talia-answer');
+  const card = taliaCard('Talia', trial ? answered : null, `<div class="no-i18n md">${md(content)}</div>`, 'talia-answer');
+  if (reply?.meta?.confirm) taliaConfirm(card, +reply.meta.confirm);
+  if (reply?.meta?.question) taliaOptions(card, reply.meta.question);
   if (trial) {
     $('#talia-measure-box').hidden = false;
     const row = document.createElement('tr');
@@ -8863,8 +8948,9 @@ async function taliaTurn(r) {
   taliaSet('parle');
   await taliaSay(spoken);
   if (talia.stopped) return;
-  if (await taliaWaits()) {
-    taliaSet('attend');
+  const waits = reply?.meta?.question ? 'answer' : await taliaWaits();
+  if (waits) {
+    taliaSet('attend', waits === 'stop' ? t('Say « stop » to cancel.') : undefined);
     if ($('#talia-loop').checked) await taliaListen();
   } else taliaSet('veille');
 }
@@ -8906,6 +8992,7 @@ async function loadTalia() {
   talia.wired = true;
   $('#talia-orb').onclick = () => taliaToggle().catch(e => taliaSet('erreur', e.message));
   $('#talia-stop').onclick = () => taliaHalt();
+  $('#talia-drive').onchange = e => taliaDriving(e.target.checked);
 }
 
 const VIEWS = { chat: null, notifications: loadNotifications, board: loadBoard, library: loadLibrary, tasks: loadTasks, mail: loadMail, people: loadPeople, jobs: loadJobs, apps: loadApps, memory: loadMemory, settings: loadSettings, activity: loadActivity, privacy: loadPrivacy, pilotage: loadPilotage, talia: loadTalia };

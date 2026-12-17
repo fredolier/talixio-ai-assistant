@@ -49,7 +49,9 @@ $reply = $app->agent()->chat('web', Agent::SPOKEN . " oui $routine");
 check('spoken yes: a number other than the one read back approves nothing', $status($routine) === 'pending' && $status($mail) === 'pending'
     && str_contains($reply, "#$mail") && str_contains($reply, "#$routine"), $reply);
 $app->agent()->chat('web', Agent::SPOKEN . ' oui');
-check('spoken yes: « oui » approves the request read back, and only it', $status($mail) === 'done' && $status($routine) === 'pending');
+check('spoken yes: « oui » approves the request read back, and only it (held, 1.116.0)', $status($mail) === 'held' && $status($routine) === 'pending');
+$app->approvals()->release(time() + Approvals::HOLD);
+check('spoken yes: once its hold is over it runs', $status($mail) === 'done');
 $app->agent()->chat('web', Agent::SPOKEN . ' oui');
 check('spoken yes: once answered, a second « oui » approves nothing else', $status($routine) === 'pending');
 
@@ -76,6 +78,9 @@ $rb = $web("/api/approvals/$wid/read", []);
 check('spoken yes (web): POST /api/approvals/N/read answers with the words to say', $rb['_code'] === 200 && ($rb['id'] ?? 0) === $wid && str_contains((string)($rb['say'] ?? ''), "#$wid"), $rb['_raw']);
 check('spoken yes (web): reading an unknown request is a 404', $web('/api/approvals/999/read', [])['_code'] === 404);
 $web('/api/chat', ['text' => 'oui', 'voice' => true]);
-check('spoken yes (web): after the read back, the spoken « oui » approves it', $st() === 'done', (string)$st());
+check('spoken yes (web): after the read back, the spoken « oui » approves it (held a few seconds)', $st() === 'held', (string)$st());
+$wa->store->q('UPDATE approvals SET hold_until = ? WHERE id = ?', [time() - 1, $wid]);
+$web('/api/approvals');
+check('spoken yes (web): the app\'s poll lets it go ahead once its hold is over, worker or not', $st() === 'done', (string)$st());
 
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

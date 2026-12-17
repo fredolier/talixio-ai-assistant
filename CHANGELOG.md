@@ -3,6 +3,86 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.121.0 (2026-12-17)
+
+An objective launched from the chat or by voice, followed and reported aloud (task B-1, without Fleet; PRD R160, R299).
+
+- New tool `goal_start` (acts, asks first; by voice a class B touch): starts an objective of the agent board (machine,
+  folder, name, prompt, checks, time limit) as Pilotage → Objectives does.
+- « où en est l'objectif X ? », « où en sont mes objectifs ? », « compte rendu de l'objectif X »: answered from the board
+  without the model (`AgentHub::goalStatusText`): state, turn, checks passed, how old; done, the first sentences of the
+  agent's report (only the state from a chat app outside above Internal).
+- The agent board's tools move from `Tools.php` to `AgentTools.php` (the split-as-we-go rule).
+- Tests: `tests/more/talia_goal_status.php`.
+
+## 1.120.0 (2026-12-17)
+
+Stop one objective by name (task B-2; PRD R105).
+
+- « arrête l'objectif migration » (« stop objective backup »), typed or said aloud, stops the running or paused
+  objective whose title or project holds those words, and its agent, without the model (`AgentHub::stopGoalNamed`).
+  Several matches or none: the answer names what runs, nothing is stopped. Not by email (a From line is easy to forge).
+- Tests: `tests/more/talia_goal_stop.php`.
+
+## 1.119.0 (2026-12-17)
+
+The agent sessions' questions, read aloud as cards and answered aloud (task J3-5; PRD R190, R191, R268).
+
+- « lis-moi la question » (« read me the question ») reads the oldest session that needs you in one sentence: the
+  project, the question (the assistant's summary when it looked, else the message's last question), the options parsed
+  from « A) … » lines, the one recommended, and how many follow (`TaliaQuestions`). Outside the app, above Internal, only
+  that a session needs you.
+- For 90 seconds the answer said aloud goes to that session by « you », as typed on the board (R191): « A », « option B »,
+  « A, mais … », « vas-y », « non », « réponds : … ». Anything else is an ordinary message; a typed « A » is not sent.
+  Reading a request back closes the window, and the other way round: the last thing read is answered.
+- A permission request (an agent wants to run a tool) is class C: « non » denies it, « oui » never allows it.
+- The Talia card shows one button per option, the recommended one in colour; a touch sends the letter.
+- Tests: `tests/more/talia_questions.php`, `tests/browser/talia1116.mjs`.
+
+## 1.118.0 (2026-12-17)
+
+What a « yes » said aloud may approve: three classes; « oui, mais … » (task J1-3, its approvals part; PRD R158, R267,
+R268).
+
+- Security: a spoken « oui » to a request read back ran it whatever it was (an email to a client, a command, a payment
+  through a connector). `VoiceRules` now classes every action: A (can be undone: notes, tasks, a calendar entry
+  without guests…) goes ahead after the hold; B (leaves the server: email, messages, web forms, invitations,
+  publications, connectors' actions, anything unknown) waits for a touch, and Talia's card shows one button per answer
+  (*Approve #N*, *Refuse*); C (commands, scripts, installs, saved sign-ins, billing, a connector's payment or
+  declaration) is never approved by voice. « Non » works for all. The read-back says which answer the request takes.
+- Settings → Documents → *Stricter rules for a « yes » said aloud* (`TALIXIO_VOICE_CLASSES`, « mail_send = C »): the
+  stricter of the default and the setting wins, so the voice can be narrowed, never widened.
+- « oui, mais … » to a request read back sets it aside (status `revised`, nothing runs) and the model is told to
+  prepare it again with the change and say the change back: the new request is read back in turn.
+- Tests: `tests/more/talia_classes.php` (replays the spoken « oui » to an email and to a command), `tests/browser/talia1116.mjs`
+  (the confirm card).
+
+## 1.117.0 (2026-12-17)
+
+Messages said aloud are labelled in the chat (task J1-7).
+
+- A message carrying the spoken mark « 🎤 » (Talia, a voice note's transcript) shows a *Said aloud* label in place of
+  the mark; the answers to it, *Answered aloud* (`meta.spoken`, set by the agent and by Talia's fast paths: « stop »,
+  « statut ? », « lis-moi la demande », a spoken « oui » with nothing read back). Copying or editing it drops the mark:
+  edited, a message is typed.
+- Tests: `tests/more/talia_screen.php` (the mark on the answer), `tests/browser/talia1116.mjs` (the labels in the chat).
+
+## 1.116.0 (2026-12-17)
+
+« Stop » cuts what was just approved; the mode trajet (task J1-6; PRD R184, R249, R250 as decided: stop cuts what was
+just approved).
+
+- A « oui » said aloud (Talia, a voice note) no longer runs the action at once: it is held 10 seconds
+  (`Approvals::HOLD`, status `held`) and the answer says how to cancel it. The worker lets it go ahead when the time is
+  up, and so does the app's next look at the approvals when no worker runs. A « oui » by button or typed runs at once.
+- « stop », « arrête », « annule » said aloud, or Talia's **Stop** button (`POST /api/talia/stop`), cancel what this
+  channel approved and is still held (status `stopped`, noted in the chat), and stop the answer being written. Past
+  the hold, Talia says honestly that it already went ahead. A typed « stop » is an ordinary message. On the Talia
+  screen, while something is held, Talia waits for « stop » and listens again (hands-free).
+- Mode trajet: « je conduis » (or *Driving*) hides the cards and sends `drive: true`; the model is then told nothing
+  is shown (`Agent::DRIVE_STYLE`). « je suis arrivé » ends it and asks what waits.
+- `GET /api/approvals` also lists what is held (`held`).
+- Tests: `tests/more/talia_stop.php`, `tests/browser/talia1116.mjs`; `tests/more/spoken_yes.php` now expects the hold.
 ## 1.115.1 (2026-12-17)
 
 An agent's report that draws its chart in JavaScript shows it (the prd-007 burndown showed an empty chart).

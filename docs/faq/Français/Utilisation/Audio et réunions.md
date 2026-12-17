@@ -25,6 +25,32 @@
   compare deux transcripteurs (celui de l'espace et whisper.cpp ou Gemini), chronométrés, et garde un tableau des mesures
   tant que la page est ouverte ; chacun suit les règles de l'espace (dans un espace Confidentiel, un service qui n'a pas
   le droit d'entendre affiche son refus).
+- **« Stop »** (1.116.0) : un « oui » dit à la voix attend 10 secondes avant que rien ne parte, et Talia le dit. Dites
+  « stop » (ou « arrête », « annule »), ou touchez **Stop**, dans ce délai : rien ne part, et la discussion le note.
+  Après, Talia dit honnêtement que c'est déjà parti : un mail envoyé ne se rattrape pas. Un « oui » par bouton ou tapé
+  part tout de suite, comme avant. Un « stop » tapé est un message ordinaire.
+- **Au volant** (1.116.0, mode trajet) : dites « je conduis » (ou cochez *Au volant*) : les mains libres restent
+  actives, les cartes sont cachées et Talia sait que rien n'est affiché, elle dit donc tout. Dites « je suis arrivé » à
+  la fin : Talia vous dit ce qui vous attend.
+- **Dans la discussion** (1.117.0) : ce que vous avez dit à la voix (à Talia, ou en note vocale) porte l'étiquette *Dit
+  à la voix*, et les réponses de Talia l'étiquette *Répondu à la voix* : seule leur partie avant la ligne « --- » vous a
+  été lue. Un message dit à la voix que vous modifiez repart comme tapé.
+- **Ce qu'un « oui » parlé valide** (1.118.0) : ce qui peut se défaire (une note, une tâche, un rendez-vous sans invités)
+  part après les 10 secondes. Ce qui sort du serveur (un mail, un message, un formulaire web, une invitation, l'action
+  d'un connecteur) se confirme d'un toucher : la carte de Talia montre *Valider* et *Refuser* ; au volant, elle attend
+  que vous soyez arrêté. Le code, les commandes, les installations et l'argent ne se valident jamais à la voix : ouvrez
+  la demande dans l'application. « Non » marche toujours. La demande relue dit quelle réponse elle attend. Réglages →
+  Documents → *Règles plus strictes pour un « oui » dit à la voix* rend une action plus stricte (« mail_send = C »),
+  jamais plus souple.
+- **« Oui, mais … »** (1.118.0) : répondez à une demande relue « oui, mais en français » (ou « plus court »…) : la
+  demande est mise de côté, rien ne part, et l'assistant la prépare à nouveau avec votre changement, vous le redit et
+  redemande.
+- **Les questions de vos agents** (1.119.0) : dites « lis-moi la question » : Talia lit la plus ancienne session d'agent
+  qui a besoin de vous comme une carte : le projet, la question, ses options et celle recommandée. Répondez ensuite à
+  la voix dans les 90 secondes : « A », « option B », « A, mais … », « vas-y », « non », ou « réponds : … » pour le reste.
+  La réponse part à la session comme la vôtre, comme tapée sur le tableau ; la carte de Talia montre aussi un bouton par
+  option. Un agent qui demande à lancer un outil sur votre machine peut être refusé à la voix (« non »), jamais
+  autorisé : autorisez-le sur le tableau.
 - **Réunion** : micro → *Résumer la réunion* (gardez la page ouverte et le téléphone allumé), ou
   téléversez un enregistrement (tout audio de plus de 3 minutes compte comme une réunion).
   Vous recevez un résumé, les décisions, les actions (qui/quoi/quand) et les questions ouvertes,

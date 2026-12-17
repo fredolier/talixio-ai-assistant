@@ -31,6 +31,7 @@ final class Approvals
         $deadline = time() + $this->app->cfg->approvalWaitSeconds;
         while (time() < $deadline) {
             $a = $this->get($id);
+            if ($a['status'] === 'held') { $this->release(); sleep(1); continue; } // a « yes » said aloud: « stop » can still cancel it
             if ($a['status'] !== 'pending') return $a['status'] === 'approved';
             sleep(2);
         }
@@ -76,7 +77,14 @@ final class Approvals
         $st = $this->app->store;
         $st->q("UPDATE approvals SET read_at = NULL, read_channel = '' WHERE read_channel = ?", [$channel]);
         $st->q('UPDATE approvals SET read_at = ?, read_channel = ? WHERE id = ?', [time(), $channel, $id]);
-        $say = I18n::t($this->app, 'Request #{id}: {what}. Yes or no?', ['id' => $id, 'what' => explode("\n", (string)$a['summary'])[0]]);
+        $st->set("talia.question.$channel", ''); // the last thing read is the one answered (a session's question, 1.119.0)
+        $what = explode("\n", (string)$a['summary'])[0];
+        // 1.118.0 (J1-3): the class is said with the request, so the answer it takes is known before answering
+        $say = match ($this->app->voiceRules()->classOf((string)$a['tool'], json_decode((string)$a['args'], true) ?: [])) {
+            'B' => I18n::t($this->app, 'Request #{id}: {what}. Say yes, then confirm on the screen; or no.', ['id' => $id, 'what' => $what]),
+            'C' => I18n::t($this->app, 'Request #{id}: {what}. This one is approved in the app only; you can say no.', ['id' => $id, 'what' => $what]),
+            default => I18n::t($this->app, 'Request #{id}: {what}. Yes or no?', ['id' => $id, 'what' => $what]),
+        };
         return ['id' => $id, 'say' => $say, 'until' => time() + self::SPOKEN_WINDOW];
     }
 
@@ -94,17 +102,34 @@ final class Approvals
         return $this->app->store->q("SELECT * FROM approvals WHERE status='pending' ORDER BY id")->fetchAll();
     }
 
+    /** « oui, mais … » (1.118.0): the request read back is set aside, nothing runs; the model prepares it again. */
+    public function revise(int $id): ?array
+    {
+        $a = $this->get($id);
+        if (!$a || $this->app->store->q("UPDATE approvals SET status = 'revised', decided = ? WHERE id = ? AND status = 'pending'", [time(), $id])->rowCount() !== 1) return null;
+        return $a;
+    }
+
+    /** What this channel approved aloud and is still held (« stop » cancels it): id, summary, hold_until. */
+    public function held(string $channel): array
+    {
+        return $this->app->store->q("SELECT id, summary, hold_until FROM approvals WHERE status = 'held' AND decided_channel = ? ORDER BY id", [$channel])->fetchAll();
+    }
+
     public function get(int $id): ?array { return $this->app->store->q('SELECT * FROM approvals WHERE id=?', [$id])->fetch() ?: null; }
 
     /** Approve (run the action) or reject. Records the outcome in the conversation. Returns a short message. */
-    public function decide(int $id, bool $approve, string $channel = 'web'): string
+    public function decide(int $id, bool $approve, string $channel = 'web', int $hold = 0): string
     {
         $st = $this->app->store;
         $a = $this->get($id);
         if (!$a) return I18n::t($this->app, "There's no approval request #{id}.", ['id' => $id]);
         if ($a['status'] !== 'pending') return I18n::t($this->app, 'Request #{id} was already {status}.', ['id' => $id, 'status' => $a['status']]);
+        // 1.116.0 (Talia, J1-6): a « yes » said aloud is held a few seconds before anything goes out; « stop » in that time cancels it
+        $held = $approve && $hold > 0;
         // claim it atomically so two clicks can't run it twice
-        if ($st->q("UPDATE approvals SET status=?, decided=? WHERE id=? AND status='pending'", [$approve ? 'approved' : 'rejected', time(), $id])->rowCount() !== 1) {
+        if ($st->q("UPDATE approvals SET status=?, decided=?, decided_channel=?, hold_until=? WHERE id=? AND status='pending'",
+            [$held ? 'held' : ($approve ? 'approved' : 'rejected'), time(), $channel, $held ? time() + $hold : null, $id])->rowCount() !== 1) {
             return I18n::t($this->app, 'Request #{id} was already handled.', ['id' => $id]);
         }
         $quiet = $channel !== 'web' && $this->app->privacy()->spaceLevel((int)$a['space']) !== 'internal'; // 1.67.4: a chat app outside gets no summary
@@ -113,6 +138,63 @@ final class Approvals
             $st->addMessage('assistant', 'approval', $msg, null, [], (int)$a['space']);
             return $quiet ? I18n::t($this->app, 'Cancelled #{id}.', ['id' => $id]) : $msg;
         }
+        if ($held) return $quiet ? I18n::t($this->app, 'Approved #{id}. It goes ahead in {n} seconds: say « stop » to cancel.', ['id' => $id, 'n' => $hold])
+            : I18n::t($this->app, 'Approved: {what}. It goes ahead in {n} seconds: say « stop » to cancel.', ['what' => $a['summary'], 'n' => $hold]);
+        return $this->run($a, $channel);
+    }
+
+    /** How long a « yes » said aloud waits before the action goes ahead (1.116.0): the time to say « stop ». */
+    public const HOLD = 10;
+
+    /**
+     * Held approvals whose time is up go ahead (the worker, and the app's polls when no worker runs). Each one is claimed
+     * held → approved first, so two callers never run it twice. Returns how many went ahead.
+     */
+    public function release(?int $now = null): int
+    {
+        $now ??= time(); $st = $this->app->store; $n = 0;
+        foreach ($st->q("SELECT * FROM approvals WHERE status = 'held' AND hold_until <= ? ORDER BY id", [$now])->fetchAll() as $a) {
+            if ($st->q("UPDATE approvals SET status = 'approved' WHERE id = ? AND status = 'held'", [(int)$a['id']])->rowCount() !== 1) continue;
+            $n++;
+            if ($a['mode'] === 'inline') continue; // the waiting session carries on (ask())
+            try { $this->run($a, (string)$a['decided_channel']); }
+            catch (\Throwable $e) { Log::warn("held approval {$a['id']}: {$e->getMessage()}"); }
+        }
+        return $n;
+    }
+
+    /**
+     * « Stop » (1.116.0, J1-6; PRD R249/R250): cancels what this channel has just approved and is still held. What already
+     * went out is said honestly: it cannot be called back. Also stops the answer being written (chat_stop).
+     * Returns ['stopped' => ids, 'gone' => ids, 'say' => text].
+     */
+    public function stop(string $channel): array
+    {
+        $st = $this->app->store; $now = time();
+        $st->set('chat_stop', (string)microtime(true));
+        $stopped = [];
+        foreach ($st->q("SELECT * FROM approvals WHERE status = 'held' AND decided_channel = ? ORDER BY id", [$channel])->fetchAll() as $a) {
+            if ($st->q("UPDATE approvals SET status = 'stopped', hold_until = NULL WHERE id = ? AND status = 'held'", [(int)$a['id']])->rowCount() !== 1) continue;
+            $stopped[] = $a;
+            $st->addMessage('assistant', 'approval', I18n::t($this->app, 'Stopped before it went ahead: {what}', ['what' => $a['summary']]), null, [], (int)$a['space']);
+        }
+        $gone = $stopped ? [] : $st->q("SELECT * FROM approvals WHERE status IN ('approved','done','failed') AND decided_channel = ? AND decided >= ? ORDER BY decided DESC, id DESC LIMIT 1",
+            [$channel, $now - 120])->fetchAll();
+        $name = fn(array $a) => $channel !== 'web' && $this->app->privacy()->spaceLevel((int)$a['space']) !== 'internal' ? '#' . $a['id'] : explode("\n", (string)$a['summary'])[0];
+        $say = match (true) {
+            count($stopped) === 1 => I18n::t($this->app, 'Stopped: {what}. Nothing went out.', ['what' => $name($stopped[0])]),
+            count($stopped) > 1 => I18n::t($this->app, 'Stopped {n} approved actions. Nothing went out.', ['n' => count($stopped)]),
+            (bool)$gone => I18n::t($this->app, 'Too late to stop: {what} already went ahead.', ['what' => $name($gone[0])]),
+            default => I18n::t($this->app, 'Stopped.'),
+        };
+        return ['stopped' => array_map(fn($a) => (int)$a['id'], $stopped), 'gone' => array_map(fn($a) => (int)$a['id'], $gone), 'say' => $say];
+    }
+
+    /** Runs an approved action and records its result. */
+    private function run(array $a, string $channel): string
+    {
+        $st = $this->app->store; $id = (int)$a['id'];
+        $quiet = $channel !== 'web' && $this->app->privacy()->spaceLevel((int)$a['space']) !== 'internal';
         if ($a['mode'] === 'inline') return $quiet ? I18n::t($this->app, 'Approved #{id}. Continuing.', ['id' => $id]) : I18n::t($this->app, 'Approved: {what}. Continuing.', ['what' => $a['summary']]); // the waiting session carries on
         $before = $this->app->space; $this->app->setSpace((int)$a['space']);
         $was = Privacy::snapshot(); Privacy::trustAgain(); // what this one action reads is recorded with its result

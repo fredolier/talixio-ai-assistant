@@ -33,7 +33,7 @@ $reply = $app->agent()->chat('web', Agent::SPOKEN . ' lis-moi la demande');
 check('talia waiting: the oldest is read back with its own words, the rest counted', str_contains($reply, "Request #$first: Run kb_save_note: first-request. Yes or no?")
     && str_contains($reply, '(1 more after this one.)') && $app->approvals()->spokenTarget('web') === $first, $reply);
 $app->agent()->chat('web', Agent::SPOKEN . ' oui');
-check('talia waiting: then a spoken « oui » approves that one only', $status($first) === 'done' && $status($second) === 'pending');
+check('talia waiting: then a spoken « oui » approves that one only (held: « stop » can cancel it)', $status($first) === 'held' && $status($second) === 'pending');
 $reply = $app->agent()->chat('web', Agent::SPOKEN . ' lis-moi la demande');
 $app->agent()->chat('web', Agent::SPOKEN . ' non');
 check('talia waiting: the next one, then « non »', str_contains($reply, "#$second") && !str_contains($reply, 'more after') && $status($second) === 'rejected', $reply);

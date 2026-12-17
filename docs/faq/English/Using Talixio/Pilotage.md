@@ -242,6 +242,16 @@ The board updates by itself every few seconds while you look at it.
   projects, the rest counted. « statut talixio-backup » gives that one only; a name that is no project on the board goes
   to the model as usual. Only states and times: no agent's words. Talia, the voice mode, reads the same answer
   (`GET /api/agents/projects`).
+- **« Stop the objective … »** (1.120.0): type or say « arrête l'objectif migration » (« stop objective backup »): the
+  running or paused objective whose title or project holds those words stops, with its agent, at once and without the
+  model. Several matches or none: it says which run, and stops nothing. Resume it from Objectives.
+- **An objective from the chat or by voice** (1.121.0): « mets un objectif sur talixio-backup : faire passer les tests »:
+  the assistant proposes the objective (machine, folder, name, the checks that prove it is met) and starts it once you
+  approve (by voice, a touch on the screen). Follow it with « où en est l'objectif backup ? » (state, turn, checks
+  passed, how old), « où en sont mes objectifs ? » for all, and « compte rendu de l'objectif backup » once done: the
+  start of its report, read at once without the model (outside the app above Internal, only the state).
+- **« Read me the question »** (1.119.0): Talia reads the oldest session that needs you as a card, and your spoken « A »,
+  « A, mais … » or « vas-y » goes to it as your answer (see *Voice notes, meetings and transcription*).
 - **Notify me** (top of the board) chooses what also reaches your phone and your notifications (see *Channels and
   notifications*): *Permission requests* (the default), *Permissions and finished turns* (also each turn an agent
   finishes, with its last words), or *Nothing*.

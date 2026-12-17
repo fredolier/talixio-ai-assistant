@@ -138,6 +138,8 @@ final class Store
         $this->addColumn('approvals', 'routine', 'INTEGER NOT NULL DEFAULT 0'); // asked by this routine, after reading the web: "always" grants it
         $this->addColumn('approvals', 'read_at', 'INTEGER'); // read back aloud by Talia (1.110.0): a spoken « yes » answers this one only
         $this->addColumn('approvals', 'read_channel', "TEXT NOT NULL DEFAULT ''");
+        $this->addColumn('approvals', 'hold_until', 'INTEGER'); // a « yes » said aloud waits until then; « stop » cancels it (1.116.0)
+        $this->addColumn('approvals', 'decided_channel', "TEXT NOT NULL DEFAULT ''");
         // monthly watches were written "M H 1-7 * D" until 1.35.7, which cron reads as "days 1-7 OR every D": the first D of the month
         foreach ($this->db->query("SELECT id, cron FROM tasks WHERE cron GLOB '[0-9]* [0-9]* 1-7 [*] [0-7]'")->fetchAll() as $t) {
             $cron = preg_replace('/^(\d+ \d+) 1-7 \* ([0-7])$/', '$1 * * $2#1', (string)$t['cron']);
