@@ -8807,7 +8807,12 @@ function taliaSpoken(text) {
     .replace(/[*_`#>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1200);
 }
 function taliaSay(text) {
-  if (!$('#talia-speak').checked || !window.speechSynthesis || !text) return Promise.resolve();
+  if (!$('#talia-speak').checked || !text) return Promise.resolve();
+  if (window.TaliaNative?.ready?.()) return new Promise(done => { // the Android app (1.123.0): the phone's own voice, the WebView has none
+    const id = 's' + Date.now(); talia.native = { id, done };
+    window.TaliaNative.speak(text, document.documentElement.lang === 'fr' ? 'fr-FR' : 'en-US', id);
+  });
+  if (!window.speechSynthesis) return Promise.resolve();
   return new Promise(done => {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = document.documentElement.lang === 'fr' ? 'fr-FR' : 'en-US'; u.rate = 1.05;
@@ -8898,9 +8903,13 @@ function taliaOptions(card, q) {
   card.append(row);
 }
 /** Stops what Talia is doing: the recording (dropped), the voice, the hands-free loop for this turn. */
+/** The Android app says when the phone's voice has finished (MainActivity.spoken). */
+// taliaToggle is global already (a classic script): the app calls it for its « Speak » shortcut and the headset button
+window.taliaSpokenNative = id => { if (talia.native?.id === id) { const d = talia.native.done; talia.native = null; d(); } };
 function taliaHalt() {
   if (talia.rec) { const r = talia.rec; talia.rec = null; r.dropped = true; try { r.media.stop(); } catch {} r.stream.getTracks().forEach(tr => tr.stop()); clearInterval(r.watch); }
   if (window.speechSynthesis) speechSynthesis.cancel();
+  if (talia.native) { try { window.TaliaNative.stop(); } catch {} window.taliaSpokenNative(talia.native.id); }
   talia.stopped = true;
   taliaSet('veille');
   taliaStop(false);

@@ -1,0 +1,43 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.talixio.talia"
+    compileSdk = 35
+    defaultConfig {
+        applicationId = "com.talixio.talia"
+        minSdk = 26
+        targetSdk = 35
+        // the assistant's VERSION file: one version for the server and the app
+        val v = rootProject.file("../VERSION").readText().trim()
+        versionName = v
+        versionCode = v.split(".").let { (it[0].toInt() * 10000 + it[1].toInt()) * 100 + it[2].toInt() }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            // signed by the owner's key in CI only (TALIA_KEYSTORE…): never a key in this public repository
+            val ks = System.getenv("TALIA_KEYSTORE")
+            if (ks != null && file(ks).exists()) {
+                signingConfig = signingConfigs.create("owner") {
+                    storeFile = file(ks)
+                    storePassword = System.getenv("TALIA_KEYSTORE_PASSWORD")
+                    keyAlias = System.getenv("TALIA_KEY_ALIAS")
+                    keyPassword = System.getenv("TALIA_KEY_PASSWORD")
+                }
+            }
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.webkit:webkit:1.12.1")
+}

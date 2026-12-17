@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.123.0 (2026-12-17)
+
+Talia for Android, first version (task J6-0; PRD R280, R301; `android/`).
+
+- A small Kotlin app shows the assistant's `#talia` page in a WebView and adds what a WebView lacks: the phone's voice
+  (TextToSpeech, `window.TaliaNative`), the microphone permission for the assistant's own address only, a *Speak* home
+  screen shortcut and the headset button (both call `taliaToggle()`). Any other site opens in the browser. Its version
+  is `VERSION`; a release is signed only with the owner's key, from the environment (`android/README.md`).
+- The Talia page speaks through the app's bridge when it is there (the WebView has no `speechSynthesis`).
+- CI: a job `android app` builds the debug APK with the runner's SDK (none in the assistant's image).
+- Tests: `tests/more/android_app.php` (the bridge's names on both sides, the origin rule, no key), `tests/browser/talia1123.mjs`.
+
 ## 1.122.0 (2026-12-17)
 
 A meeting recorded and a report or an app asked for by voice (tasks J2-5 and J2-4, in part).

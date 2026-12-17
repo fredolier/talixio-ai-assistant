@@ -1,0 +1,22 @@
+<?php
+declare(strict_types=1);
+// 1.123.0 (Talia, J6a): the Android app (android/) and the page it shows agree. The bridge's names are the same on both
+// sides; the app shows only the assistant's own address (any other link opens in the browser, so no other site gets the
+// bridge or the microphone); its version is the assistant's VERSION; no signing key in the repository.
+require_once __DIR__ . '/../helpers.php';
+
+$root = dirname(__DIR__, 2);
+$kt = (string)@file_get_contents("$root/android/app/src/main/java/com/talixio/talia/MainActivity.kt");
+$js = (string)file_get_contents("$root/web/public/app.js");
+$gradle = (string)@file_get_contents("$root/android/app/build.gradle.kts");
+$manifest = (string)@file_get_contents("$root/android/app/src/main/AndroidManifest.xml");
+check('android: the app is there', $kt !== '' && $gradle !== '' && $manifest !== '');
+foreach (['ready', 'speak', 'stop'] as $f)
+    check("android: the bridge's $f() is offered by the app and used by the page", str_contains($kt, "@JavascriptInterface fun $f(") && (str_contains($js, "TaliaNative.$f(") || str_contains($js, "TaliaNative?.$f?.(")));
+check('android: the page is told when the voice ends, under the name the app calls', str_contains($kt, 'taliaSpokenNative(') && str_contains($js, 'window.taliaSpokenNative ='));
+check('android: the shortcut and the headset button call a global taliaToggle', str_contains($kt, 'taliaToggle()') && preg_match('/^async function taliaToggle\(/m', $js));
+check('android: only the assistant\'s own https address inside; the microphone for it only', str_contains($kt, 'shouldOverrideUrlLoading') && str_contains($kt, 'u.scheme == "https"')
+    && str_contains($kt, '!sameOrigin(request.origin)') && str_contains($manifest, 'android:usesCleartextTraffic="false"'));
+check('android: its version is the assistant\'s VERSION', str_contains($gradle, 'rootProject.file("../VERSION")'));
+$keys = array_merge(glob("$root/android/**/*.jks") ?: [], glob("$root/android/*.jks") ?: [], glob("$root/android/*.keystore") ?: [], glob("$root/android/app/*.keystore") ?: [], glob("$root/android/app/*.jks") ?: []);
+check('android: no signing key in the repository (the owner signs in CI)', !$keys && !preg_match('/storePassword\s*=\s*"/', $gradle), implode(', ', $keys));
