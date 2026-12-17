@@ -23,6 +23,13 @@
   the chat as spoken, so a « oui » there approves only a request read back to you. *Trial* compares two transcribers
   (the space's and whisper.cpp or Gemini), each timed, and keeps a table of the measures while the page is open; each
   follows the space's rules (in a Confidential space, a service that may not hear it shows its refusal).
+- **« Stop »** (1.116.0): a « oui » said aloud waits 10 seconds before anything goes out, and Talia says so. Say
+  « stop » (or « arrête », « annule »), or tap **Stop**, in that time: nothing goes out, and the chat records it. After
+  that, Talia says honestly that it already went ahead: an email sent cannot be called back. A « oui » by button or
+  typed runs at once, as before. A typed « stop » is an ordinary message.
+- **Driving** (1.116.0, mode trajet): say « je conduis » (or tick *Driving*): hands-free stays on, the cards are hidden
+  and Talia is told nothing is shown, so it says everything. Say « je suis arrivé » at the end: Talia tells you what
+  waits for you.
 - **Meeting**: microphone → *Summarise meeting* (keep the page open and the phone awake), or
   upload a recording (any audio longer than 3 minutes counts as a meeting).
   You get a summary, the decisions, the action items (who/what/when) and the open questions,

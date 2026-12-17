@@ -432,6 +432,15 @@ final class Agent
      */
     public const SPOKEN_STYLE = "## Said aloud\nThe user said this message aloud (Talia, the voice mode). Start with what is to be heard: one to three short sentences, plain words, no Markdown, no list, no link, no emoji. Never end with an offer such as « what else can I do ». When details help (figures, a list, a link), put them after a line holding only ---: they are shown, not read.";
 
+    /** « stop », « Talia stop », « arrête », « annule » alone (1.116.0): the word that cuts. */
+    public static function isStop(string $text): bool
+    {
+        return (bool)preg_match('/^\s*(?:talia[\s,]*)?(?:stop+|stoppe|arr[êe]te(?:[\s-]+tout)?|annule(?:[\s-]+(?:tout|ça|ca))?|cancel|halt)(?:[\s,]*talia)?\s*[.!]*\s*$/iu', $text);
+    }
+
+    /** Added to SPOKEN_STYLE while the user drives (1.116.0, mode trajet): nothing is shown, so nothing goes after ---. */
+    public const DRIVE_STYLE = "The user is driving: nothing is shown to them and they cannot touch the screen. Say only what is to be heard, put nothing after ---, and when something needs the screen, say it will wait until they stop.";
+
     public static function isSpoken(string $text): bool { return str_starts_with(ltrim($text), self::SPOKEN); }
 
     private static function unspoken(string $text): string { return ltrim(substr(ltrim($text), strlen(self::SPOKEN))); }
@@ -467,9 +476,17 @@ final class Agent
             $reply = match (true) {
                 $read === null => I18n::t($this->app, 'Nothing was read back to you just now, so nothing is approved. Ask me to read the pending request, then answer.'),
                 $ans[1] !== null && $ans[1] !== $read => I18n::t($this->app, 'The request read back to you is #{read}, not #{said}: nothing is approved. Answer again.', ['read' => $read, 'said' => $ans[1]]),
-                default => $this->app->approvals()->decide($read, $ans[0], $channel),
+                default => $this->app->approvals()->decide($read, $ans[0], $channel, $ans[0] ? Approvals::HOLD : 0),
             };
             if ($read === null || ($ans[1] !== null && $ans[1] !== $read)) $store->addMessage('assistant', $channel, $reply, null, [], $space);
+            return $reply;
+        }
+        // 1.116.0 (Talia, J1-6): « stop » said aloud cancels what was just approved on this channel and is still held, at once,
+        // without a model; what already went ahead is said honestly (Approvals::stop)
+        if (!$files && self::isSpoken($text) && self::isStop(self::unspoken($text))) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = $this->app->approvals()->stop($channel)['say'];
+            $store->addMessage('assistant', $channel, $reply, ['stop' => true], [], $space);
             return $reply;
         }
         // 1.113.0 (Talia, J1-4): « lis-moi la demande » reads the oldest request waiting back, from the server (the words are
@@ -580,7 +597,7 @@ final class Agent
                 if (($why = $privacy->modelBlocked($level)) !== null) throw new PrivacyBlocked($why);
                 if (($why = $this->app->cfg->modelProblem()) !== null) throw new PrivacyBlocked($why); // nothing to answer with yet: say how to set it up
                 $extra = trim(($recalled !== '' ? "## Possibly relevant from past conversations\n$recalled" : '') . "\n\n" . $this->faqFor($prompt));
-                if (self::isSpoken($text)) $extra = trim("$extra\n\n" . self::SPOKEN_STYLE); // 1.115.0 (Talia, J1-2): said aloud, answered to be heard
+                if (self::isSpoken($text)) $extra = trim("$extra\n\n" . self::SPOKEN_STYLE . ($this->app->driving ? "\n" . self::DRIVE_STYLE : '')); // 1.115.0 (Talia, J1-2): said aloud, answered to be heard
                 [$reply, $meta] = $this->run($channel, $tier, 'chat', $history, $extra, 'main', null, null, $onEvent);
                 // the same answer as last time, and no tool used: the model is stuck in a loop; once, a stronger one takes over
                 $before = '';

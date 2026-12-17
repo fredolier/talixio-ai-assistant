@@ -15,6 +15,8 @@ final class App
     public int $space = 0;
     /** 1.105.0: the file open in the editor beside the chat for this request (its reference tells the model to change it), 0: none */
     public int $editingFile = 0;
+    /** The user drives (Talia's mode trajet, 1.116.0): answers said aloud show nothing. */
+    public bool $driving = false;
     /** The channel of the conversation being answered: approvals it raises are answered by a bare "yes" there only. */
     public string $channel = '';
     public int $routine = 0; // the routine being run (Agent::runTask): what it may do without asking after reading the web (Routines::allows)

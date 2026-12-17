@@ -129,9 +129,15 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   installed); the answer is read once complete (no streaming of the voice).
 - Done: J1-1 and J1-2 (1.115.0, the Talia screen: six states, four sounds, hands-free with silence detection, short
   spoken answers with details after « --- »).
-- Left from J1-1/J1-2: the silence threshold is fixed (level 6 of 128, 1.3 s), not tuned on a real phone; Stop does
-  not yet cut what was just approved (J1-6), nor answer the word « stop »; no wake word (J4/J6b); the screen keeps no
-  history across visits (the chat has it); the trial's two transcriptions double the transcription cost of a turn.
+- Left from J1-1/J1-2: the silence threshold is fixed (level 6 of 128, 1.3 s), not tuned on a real phone; no wake word
+  (J4/J6b); the screen keeps no history across visits (the chat has it); the trial's two transcriptions double the
+  transcription cost of a turn.
+- Done: J1-6 (1.116.0): a « oui » said aloud is held 10 s, « stop » or the Stop button cancels it, Talia says when it is
+  too late; mode trajet (« je conduis » / « je suis arrivé »).
+- Left from J1-6: the hold is fixed (`Approvals::HOLD`, no setting); « stop » cuts approvals only, not an agent session
+  or a job (« stop per objective » is B-2); no interruption by voice while Talia speaks (J4, echo cancellation); the
+  mode trajet is told by voice or a box, not by the car's Bluetooth (needs the Android app, J6); classes A/B/C (J1-3)
+  will decide what may go out on a « oui » while driving. Set aside: « stop everything » (a general pause), not asked.
 - Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
   on the board).
 

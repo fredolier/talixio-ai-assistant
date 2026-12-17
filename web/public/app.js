@@ -8800,13 +8800,40 @@ function taliaSay(text) {
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   });
 }
-/** Whether a request was read back to you on the app in the last 30 seconds: Talia then waits for « oui » or « non ». */
+/**
+ * What Talia waits for after speaking: 'answer' when a request was read back to you in the last 30 seconds (« oui » or
+ * « non »), 'stop' while something you just approved aloud is held (1.116.0: « stop » still cancels it), else ''.
+ */
 async function taliaWaits() {
   try {
-    const { approvals } = await api('api/approvals');
+    const { approvals, held } = await api('api/approvals');
     const now = Date.now() / 1000;
-    return (approvals || []).some(a => a.read_channel === 'web' && +a.read_at > now - 30);
-  } catch { return false; }
+    if ((approvals || []).some(a => a.read_channel === 'web' && +a.read_at > now - 30)) return 'answer';
+    return (held || []).some(a => +a.hold_until > now) ? 'stop' : '';
+  } catch { return ''; }
+}
+/** « stop », « arrête », « annule » alone (as Agent::isStop on the server). */
+const taliaIsStop = said => /^\s*(?:talia[\s,]*)?(?:stop+|stoppe|arr[êe]te(?:[\s-]+tout)?|annule(?:[\s-]+(?:tout|ça|ca))?|cancel|halt)(?:[\s,]*talia)?\s*[.!]*\s*$/iu.test(said);
+/** Mode trajet (1.116.0): « je conduis » turns it on, « je suis arrivé » off. */
+function taliaDriveWord(said) {
+  const x = said.toLowerCase().replace(/[.!,]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^talia /, '');
+  if (/^(je conduis|je prends la route|mode trajet|i'?m driving|driving mode)$/.test(x)) return 'on';
+  if (/^(je suis arrivée?|fin du trajet|i'?ve arrived|i'?m here|end of the drive)$/.test(x)) return 'off';
+  return '';
+}
+function taliaDriving(on) {
+  $('#talia-drive').checked = on;
+  if (on) $('#talia-loop').checked = true;
+  $('#view-talia').classList.toggle('driving', on);
+}
+/** The Stop button and the word « stop » (J1-6): Talia goes quiet and the server cancels what you just approved aloud. */
+async function taliaStop(spoken) {
+  let out = null;
+  try { out = await post('api/talia/stop', {}); } catch { /* offline: the voice is cut all the same */ }
+  const said = out && (out.stopped?.length || out.gone?.length || spoken) ? out.say : '';
+  $('#talia-sub').textContent = said || '';
+  if (said) { taliaSet('parle'); await taliaSay(said); }
+  taliaSet('veille', said || undefined);
 }
 function taliaCard(title, secs, html, cls = '') {
   const card = document.createElement('div'); card.className = 'talia-card ' + cls;
@@ -8820,6 +8847,7 @@ function taliaHalt() {
   if (window.speechSynthesis) speechSynthesis.cancel();
   talia.stopped = true;
   taliaSet('veille');
+  taliaStop(false);
 }
 async function taliaTurn(r) {
   const blob = new Blob(r.chunks, { type: r.media.mimeType || 'audio/webm' });
@@ -8839,9 +8867,17 @@ async function taliaTurn(r) {
   if (results) for (const x of [...results].reverse()) taliaCard(x.label, x.ms, `<p class="no-i18n">${esc(x.error || x.text || t('Nothing was recognised.'))}</p>`, x.error ? 'failed' : '');
   if (!said) { taliaSet('veille', t('Nothing was recognised.')); return; }
   $('#talia-sub').textContent = '« ' + said + ' »';
+  if (taliaIsStop(said)) { await taliaStop(true); return; }
+  const drive = taliaDriveWord(said);
+  if (drive === 'on') {
+    taliaDriving(true);
+    const say = t('Driving mode: I tell you everything, nothing to read. Say « I have arrived » at the end.');
+    $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('veille'); return;
+  }
+  if (drive === 'off') { taliaDriving(false); said = t("What's waiting for me?"); }
   taliaSet('pense');
   const t1 = performance.now();
-  const out = await post('api/chat', { text: said, voice: true, space: state.space });
+  const out = await post('api/chat', { text: said, voice: true, drive: $('#talia-drive').checked, space: state.space });
   const answered = performance.now() - t1;
   if (talia.stopped) return;
   const reply = [...(out.messages || [])].reverse().find(m => m.role === 'assistant');
@@ -8859,8 +8895,9 @@ async function taliaTurn(r) {
   taliaSet('parle');
   await taliaSay(spoken);
   if (talia.stopped) return;
-  if (await taliaWaits()) {
-    taliaSet('attend');
+  const waits = await taliaWaits();
+  if (waits) {
+    taliaSet('attend', waits === 'stop' ? t('Say « stop » to cancel.') : undefined);
     if ($('#talia-loop').checked) await taliaListen();
   } else taliaSet('veille');
 }
@@ -8902,6 +8939,7 @@ async function loadTalia() {
   talia.wired = true;
   $('#talia-orb').onclick = () => taliaToggle().catch(e => taliaSet('erreur', e.message));
   $('#talia-stop').onclick = () => taliaHalt();
+  $('#talia-drive').onchange = e => taliaDriving(e.target.checked);
 }
 
 const VIEWS = { chat: null, notifications: loadNotifications, board: loadBoard, library: loadLibrary, tasks: loadTasks, mail: loadMail, people: loadPeople, jobs: loadJobs, apps: loadApps, memory: loadMemory, settings: loadSettings, activity: loadActivity, privacy: loadPrivacy, pilotage: loadPilotage, talia: loadTalia };

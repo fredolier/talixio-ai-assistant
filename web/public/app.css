@@ -4356,6 +4356,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .talia-page .talia-opts label{display:flex;align-items:center;gap:var(--sp-2);margin:0;width:auto;min-height:var(--sp-10)}
 .talia-page .talia-opts input{width:auto;flex:none;margin:0}
 .talia-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--talia-col),1fr));gap:var(--sp-3);margin:var(--sp-4) 0}
+.talia-page.driving .talia-results,.talia-page.driving #talia-measure-box{display:none}
 .talia-card{border:1px solid var(--border);border-radius:var(--r);padding:var(--sp-3);background:var(--card)}
 .talia-card.failed{border-color:var(--destructive);background:var(--status-failed-bg)}
 .talia-card.talia-answer{grid-column:1/-1;border-color:var(--brand-border)}

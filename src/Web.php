@@ -86,6 +86,7 @@ final class Web
             if ($path === '/api/files' && $method === 'POST') { $this->json($this->upload()); return; }
             if ($path === '/api/transcribe' && $method === 'POST') { $this->json($this->transcribe($body)); return; }
             if ($path === '/api/talia/trial' && $method === 'POST') { $this->json($this->taliaTrial($body)); return; } // 1.114.0 (Talia, J0-2)
+            if ($path === '/api/talia/stop' && $method === 'POST') { $this->json($this->app->approvals()->stop('web')); return; } // 1.116.0 (J1-6): the Stop button, the word « stop »
             if ($piece) { [$code, $r] = $this->recordingPiece($rm[1]); $this->json($r, $code); return; }
             if (str_starts_with($path, '/api/recordings')) { $this->json($this->recordings($path, $method, $body)); return; }
             if ($package) { $this->json(['space' => $this->importSpace('file')]); return; }
@@ -229,6 +230,8 @@ final class Web
     private function routeChat(string $m, string $path, array $b): array
     {
         $s = $this->app->store;
+        $this->app->driving = !empty($b['voice']) && !empty($b['drive']); // Talia's mode trajet (1.116.0): nothing shown, answers said only
+        if (str_starts_with($path, '/api/approvals')) $this->app->approvals()->release(); // a « yes » said aloud whose time is up goes ahead, worker or not
         return match (true) {
             $path === '/api/messages' => (function () use ($s) {
                 $space = (int)($_GET['space'] ?? 0);
@@ -285,7 +288,8 @@ final class Web
             // quick capture: a task or a note in one step, without the model
             $path === '/api/capture' && $m === 'POST' => $this->app->routines()->capture(($b['kind'] ?? '') === 'note' ? 'note' : 'task', (string)($b['text'] ?? ''), (int)($b['space'] ?? 0)),
             $path === '/api/approvals' => ['approvals' => array_map(fn($a) => $a + ['args_decoded' => json_decode($a['args'], true),
-                'routine_title' => (int)$a['routine'] && Routines::grantable($a['tool']) ? ($this->app->store->task((int)$a['routine'])['title'] ?? null) : null], $this->app->approvals()->pending())],
+                'routine_title' => (int)$a['routine'] && Routines::grantable($a['tool']) ? ($this->app->store->task((int)$a['routine'])['title'] ?? null) : null], $this->app->approvals()->pending()),
+                'held' => $this->app->approvals()->held('web')],
             // 1.110.0: Talia reads a request aloud, then a spoken « yes » can approve it, for a short while
             (bool)preg_match('#^/api/approvals/(\d+)/read$#', $path, $mm) && $m === 'POST' => $this->app->approvals()->readBack((int)$mm[1], 'web')
                 ?? $this->fail(404, 'No pending request with this number.'),
@@ -1354,6 +1358,7 @@ final class Web
         };
         echo ": stream\n\n"; @flush();
         try {
+            $this->app->driving = !empty($b['voice']) && !empty($b['drive']);
             $result = $this->chat(self::spoken($b), array_map('intval', (array)($b['files'] ?? [])), !empty($b['meeting']),
                 fn(array $e) => $send($e['type'], $e), (int)($b['space'] ?? 0), (int)($b['editing'] ?? 0));
             $send('done', $result);

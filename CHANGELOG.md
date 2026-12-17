@@ -3,6 +3,23 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.116.0 (2026-12-17)
+
+« Stop » cuts what was just approved; the mode trajet (task J1-6; PRD R184, R249, R250 as decided: stop cuts what was
+just approved).
+
+- A « oui » said aloud (Talia, a voice note) no longer runs the action at once: it is held 10 seconds
+  (`Approvals::HOLD`, status `held`) and the answer says how to cancel it. The worker lets it go ahead when the time is
+  up, and so does the app's next look at the approvals when no worker runs. A « oui » by button or typed runs at once.
+- « stop », « arrête », « annule » said aloud, or Talia's **Stop** button (`POST /api/talia/stop`), cancel what this
+  channel approved and is still held (status `stopped`, noted in the chat), and stop the answer being written. Past
+  the hold, Talia says honestly that it already went ahead. A typed « stop » is an ordinary message. On the Talia
+  screen, while something is held, Talia waits for « stop » and listens again (hands-free).
+- Mode trajet: « je conduis » (or *Driving*) hides the cards and sends `drive: true`; the model is then told nothing
+  is shown (`Agent::DRIVE_STYLE`). « je suis arrivé » ends it and asks what waits.
+- `GET /api/approvals` also lists what is held (`held`).
+- Tests: `tests/more/talia_stop.php`, `tests/browser/talia1116.mjs`; `tests/more/spoken_yes.php` now expects the hold.
+
 ## 1.115.0 (2026-12-17)
 
 The Talia screen: speak, hear a short answer, hands-free (tasks J1-1 and J1-2).

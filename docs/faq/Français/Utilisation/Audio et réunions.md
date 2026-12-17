@@ -25,6 +25,13 @@
   compare deux transcripteurs (celui de l'espace et whisper.cpp ou Gemini), chronométrés, et garde un tableau des mesures
   tant que la page est ouverte ; chacun suit les règles de l'espace (dans un espace Confidentiel, un service qui n'a pas
   le droit d'entendre affiche son refus).
+- **« Stop »** (1.116.0) : un « oui » dit à la voix attend 10 secondes avant que rien ne parte, et Talia le dit. Dites
+  « stop » (ou « arrête », « annule »), ou touchez **Stop**, dans ce délai : rien ne part, et la discussion le note.
+  Après, Talia dit honnêtement que c'est déjà parti : un mail envoyé ne se rattrape pas. Un « oui » par bouton ou tapé
+  part tout de suite, comme avant. Un « stop » tapé est un message ordinaire.
+- **Au volant** (1.116.0, mode trajet) : dites « je conduis » (ou cochez *Au volant*) : les mains libres restent
+  actives, les cartes sont cachées et Talia sait que rien n'est affiché, elle dit donc tout. Dites « je suis arrivé » à
+  la fin : Talia vous dit ce qui vous attend.
 - **Réunion** : micro → *Résumer la réunion* (gardez la page ouverte et le téléphone allumé), ou
   téléversez un enregistrement (tout audio de plus de 3 minutes compte comme une réunion).
   Vous recevez un résumé, les décisions, les actions (qui/quoi/quand) et les questions ouvertes,
