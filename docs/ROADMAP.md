@@ -63,7 +63,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Regex-search results joining the main selection bar (they still have their own bar).
 - Done (1.115.1): an agent's HTML page (kept under `/Agents/`) runs its own inline scripts, in a sandbox of its own
   origin with no network. Left: scripts it loads from elsewhere (a chart library from a CDN) stay blocked; the viewer has
-  no "Mask the selection" on such a page (it is framed from the server, not as srcdoc); a page moved out of `/Agents/`
+  no "Mask the selection" and no masked-values marks on such a page; in the viewer (1.124.1: srcdoc frame, the app's
+  nonce) its inline event attributes (`onclick=`) do not run, only its `<script>` blocks; a page moved out of `/Agents/`
   loses its scripts.
 - Knowledge freshness (audit 8.6, accepted in D10): "replaced by" links, dates in citations, contradictions
   flagged.

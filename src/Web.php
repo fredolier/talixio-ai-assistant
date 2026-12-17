@@ -30,7 +30,8 @@ final class Web
             // previews of documents run in sandboxed srcdoc frames that inherit this policy: no inline scripts but the viewer's selection one (its hash), web pictures and styles allowed
             $connect = Links::origins() ? "; connect-src 'self' " . implode(' ', Links::origins()) : ''; // a space moved to another assistant goes there from this page
             $office = $this->app->collabora()->origin(); $office = $office !== '' ? " $office" : ''; // 1.96.0: Collabora's frame and the form that opens it
-            header("Content-Security-Policy: default-src 'self'$connect; script-src 'self' " . Preview::selectionHash() . "; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'self'$office; frame-src 'self'$office; frame-ancestors 'self'");
+            $nonce = base64_encode(random_bytes(18)); // 1.124.1: app.js carries it (the browser hides it from the page) and gives it to an agent's page in the viewer
+            header("Content-Security-Policy: default-src 'self'$connect; script-src 'self' " . Preview::selectionHash() . " 'nonce-$nonce'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'self'$office; frame-src 'self'$office; frame-ancestors 'self'");
             header('X-Frame-Options: SAMEORIGIN'); // no other site can frame the app and trick a click (older browsers read this one)
             $html = (string)file_get_contents(dirname(__DIR__) . '/web/public/app.html');
             // data-session: whether this browser holds a session at all, so the page shows the sign-in without a refused request first (audit U14)
@@ -39,6 +40,7 @@ final class Web
             // the scripts' address carries the version (v/<version>/app.js, served by router.php): a page always gets the
             // scripts of its own version, never older ones from an installed app's cache, even an older service worker's
             $html = preg_replace('/(<script src="|<link rel="stylesheet" href=")((?:i18n\/)?[a-z0-9]+\.(?:js|css))"/', '$1v/' . self::assetVersion() . '/$2"', $html);
+            $html = str_replace('<script src="v/' . self::assetVersion() . '/app.js"', '<script nonce="' . $nonce . '" src="v/' . self::assetVersion() . '/app.js"', $html);
             echo preg_replace('/<head>/', '<head><base href="' . htmlspecialchars(Config::basePath() . '/') . '">', $html, 1); // every address in the app is relative to it
             return;
         }
@@ -1584,7 +1586,10 @@ final class Web
         $f = $this->app->files()->get($id) ?? $this->fail(404, 'not found');
         if (!is_file($f['path'])) $this->fail(404, 'The file is missing on the server.');
         if (!Preview::renders($f)) $this->fail(400, 'No page preview for this kind of file.');
-        if (Preview::scripted($f)) return ['file' => $this->fileInfo($f), 'scripted' => true]; // 1.115.1: an agent's page runs its scripts, so the viewer frames /view (a srcdoc frame keeps the app's own policy, which blocks them)
+        // 1.115.1: an agent's page runs its own scripts. 1.124.1: still in the srcdoc frame (a proxy in front may forbid framing
+        // a page of the server), which keeps the app's policy too: the app adds its page's nonce to the page's inline scripts.
+        // Neither the masked-values marks (they could land inside a script) nor the selection script (its policy has no nonce).
+        if (Preview::scripted($f)) return ['file' => $this->fileInfo($f), 'scripted' => true, 'html' => $this->app->pii()->asWritten((new Preview($this->app))->render($f))];
         $html = (new Preview($this->app))->render($f);
         if (($_GET['pii'] ?? '1') !== '0') $html = $this->app->pii()->highlight($html, $f); // pseudonymisation: masked values marked in the page
         return ['file' => $this->fileInfo($f), 'html' => $this->app->pii()->asWritten(Preview::withSelection($html))]; // "Mask the selection" from the rendered view (1.66.0)

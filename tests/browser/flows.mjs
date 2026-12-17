@@ -938,7 +938,7 @@ const flows = {
     check('site apis: Remove takes it away', (await api(page, 'api/site-apis')).apis.map(a => a.name).join() === 'shop');
   },
 
-  async agentBoard({ page, check, data }) {
+  async agentBoard({ page, check, data, browser, base }) {
     // 1.36.0: a coding agent reports itself through the hook script; the board shows its own words and sends answers back
     await go(page, 'pilotage');
     await page.click('#view-pilotage .ptab[data-ptab=agents]');
@@ -1031,6 +1031,18 @@ const flows = {
     check('agent board: Open shows the page with its own scripts, sandboxed: they reach no server', /Q3 sales/.test(await tab.textContent('body')) && await tab.title() === 'ran'
       && /sandbox[^;]*allow-scripts/.test(csp || '') && !/allow-same-origin/.test(csp || ''), `${await tab.title()} ${csp}`);
     await tab.close();
+    // 1.124.1: in the library viewer too, even where a proxy in front refuses to frame the server's pages (X-Frame-Options)
+    const vctx = await browser.newContext(), vp = await vctx.newPage(); // its own page: the board stays as it is for what follows
+    await vp.route('**/api/files/*/view*', r => r.fulfill({ status: 200, headers: { 'X-Frame-Options': 'DENY', 'Content-Type': 'text/html' }, body: 'refused' }));
+    await vp.goto(base + '/'); await vp.waitForSelector('#password'); await vp.fill('#password', 'pw'); await vp.press('#password', 'Enter');
+    await vp.waitForSelector('#shell:not([hidden])');
+    await vp.evaluate(id => openFile(id), +href.match(/files\/(\d+)\//)[1]);
+    await vp.waitForSelector('#viewer-frame', { state: 'attached', timeout: 8000 });
+    await vp.waitForTimeout(800);
+    const vf = await (await vp.$('#viewer-frame')).contentFrame();
+    const seen = vf ? await vf.evaluate(() => [document.title, document.body.textContent]) : [];
+    check('agent board: the library viewer runs the agent\'s page scripts too, in its own frame: they reach no server', seen[0] === 'ran' && /Q3 sales/.test(seen[1] || ''), JSON.stringify(seen));
+    await vctx.close();
     // 1.49.0: two panes; a permission is answered from the list, its whole command shown; Next goes from one waiting session to the other
     await page.click('#ab-detail [data-abact=close]');
     await run('event', { session_id: 'bt-3', cwd: '/work/blog', hook_event_name: 'Stop', last_assistant_message: 'Draft ready. Publish it?' });

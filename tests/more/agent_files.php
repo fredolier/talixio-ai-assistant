@@ -130,7 +130,15 @@ check('agent files: that page still has its own origin, no network, no forms', !
     && !str_contains($csp, 'connect-src') && str_contains($csp, "form-action 'none'") && !preg_match('/script-src[^;]*(https?:|\*|\'self\')/', $csp), $csp);
 check('agent files: the page\'s own policy (first in its head) allows its inline script too', preg_match('/<head[^>]*><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'/', $v['_raw']) === 1, substr($v['_raw'], 0, 300));
 $pv = $web("/api/files/$rid/preview");
-check('agent files: the library viewer is told to frame the page from the server (a srcdoc frame would keep the app\'s policy)', ($pv['scripted'] ?? false) === true && !isset($pv['html']), $pv['_raw']);
+check('agent files: the library viewer gets the page marked as scripted, its own policy first, no selection script', ($pv['scripted'] ?? false) === true
+    && str_contains($pv['html'] ?? '', 'content="default-src \'none\'; script-src \'unsafe-inline\'') && !str_contains($pv['html'] ?? '', 'selectionchange'), $pv['_raw']);
+// 1.124.1: the viewer keeps the page in its srcdoc frame (a proxy in front may refuse to frame /view): the app's page policy
+// carries a nonce, on app.js's tag, that the app adds to that page's inline scripts
+$ap = $web('/');
+$apCsp = (string)($ap['_headers']['content-security-policy'] ?? '');
+check('agent files: the app\'s page allows the scripts of its nonce, and app.js carries it', preg_match("/script-src [^;]*'nonce-([A-Za-z0-9+\/=]{20,})'/", $apCsp, $nm) === 1
+    && str_contains($ap['_raw'], '<script nonce="' . $nm[1] . '" src="v/'), $apCsp);
+check('agent files: a new nonce for each load of the page', preg_match("/'nonce-([^']+)'/", (string)($web('/')['_headers']['content-security-policy'] ?? ''), $nm2) === 1 && $nm2[1] !== $nm[1]);
 $other = $tmp('<!doctype html><html><head></head><body><script>1</script></body></html>');
 $oid = $wa->files()->save($other, 'page.html', 'text/html', '/Inbox');
 $ov = $web("/api/files/$oid/view");

@@ -3,6 +3,20 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.124.1 (2026-12-17)
+
+The library viewer shows an agent's chart too: it said « refused to connect » where a proxy in front of the assistant
+forbids framing its pages (1.115.1 framed `/api/files/N/view`).
+
+- The viewer keeps such a page in its srcdoc frame, as for every document. That frame keeps the app's own policy, so the
+  app's page now carries a nonce (new on each load, on `app.js`'s tag, which the browser hides from the page) and the app
+  adds it to the agent page's inline scripts. The page's own policy, first in its head, still lets nothing load and
+  nothing connect; the frame keeps its own opaque origin.
+- Such a page gets neither the masked-values marks (they could land inside its script) nor the selection script.
+- Tested: PHP, `tests/more/agent_files.php`: the app's page policy with a nonce on `app.js`, a new one on each load; the
+  preview of an agent's page with its own policy and no selection script. Browser: the viewer runs the page's script
+  while `/view` answers `X-Frame-Options: DENY`, and the script's request to the server is refused.
+
 ## 1.124.0 (2026-12-17)
 
 Talia for Android: the permanent notification (task J6-2, in part).

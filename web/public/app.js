@@ -6400,12 +6400,15 @@ async function fillPreview(frame, id) {
   frame.srcdoc = `<body style="margin:0;background:${esc(bg)}"><p style="font:14px sans-serif;color:${esc(cs.color)};opacity:.7;padding:16px">${esc(t('Loading…'))}</p></body>`;
   try {
     const d = await api(`api/files/${id}/preview`);
-    // 1.115.1: an agent's HTML page runs its own scripts (its charts): framed from the server, whose policy allows them
-    if (d.scripted) { frame.removeAttribute('srcdoc'); frame.src = `api/files/${id}/view`; } else frame.srcdoc = d.html;
+    // 1.115.1: an agent's HTML page runs its own scripts (its charts). 1.124.1: in this srcdoc frame, which keeps this page's
+    // policy, through this page's nonce on its inline scripts (framing the server's /view can be refused by a proxy in front);
+    // its own policy, first in its head, still lets nothing load and nothing connect
+    frame.srcdoc = d.scripted && PAGE_NONCE ? d.html.replace(/<script\b(?![^>]*\bsrc\s*=)/gi, `<script nonce="${PAGE_NONCE}"`) : d.html;
   }
   catch (e) { frame.srcdoc = `<p style="font:14px sans-serif;color:#b42318;padding:16px">${esc(e.message)}</p>`; }
 }
 const FRAME_SANDBOX = 'allow-popups allow-popups-to-escape-sandbox';
+const PAGE_NONCE = document.currentScript?.nonce || ''; // 1.124.1: the nonce this page's policy allows (read while app.js starts)
 // 1.66.0: the viewer's frame may run scripts (never allow-same-origin: its own opaque origin) for the one script its page
 // allows by hash, which says what is selected in it ("Mask the selection")
 let frameSelection = '';
