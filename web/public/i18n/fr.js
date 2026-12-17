@@ -4304,6 +4304,8 @@ window.I18N.fr = {
   "Read its question with « lis-moi la question ».": "Écoutez sa question avec « lis-moi la question ».",
   "Open the app to read its report.": "Ouvrez l'application pour lire son compte rendu.",
   "Its report: {start}": "Son compte rendu : {start}",
+  "Update Talia for Android to version {v}": "Mettre à jour Talia pour Android en version {v}",
+  "Get Talia for Android (version {v})": "Installer Talia pour Android (version {v})",
   "Recording the meeting. At the end, tap « Summarise meeting ».": "J'enregistre la réunion. À la fin, touchez « Résumer la réunion ».",
   "No objective matches « {name} ».": "Aucun objectif ne correspond à « {name} ».",
   "Several objectives match « {name} »: {list}. Say which.": "Plusieurs objectifs correspondent à « {name} » : {list}. Dites lequel.",

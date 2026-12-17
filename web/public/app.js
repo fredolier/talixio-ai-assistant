@@ -9015,6 +9015,24 @@ async function loadTalia() {
   $('#talia-orb').onclick = () => taliaToggle().catch(e => taliaSet('erreur', e.message));
   $('#talia-stop').onclick = () => taliaHalt();
   $('#talia-drive').onchange = e => taliaDriving(e.target.checked);
+  taliaAndroid().catch(() => {});
+}
+/** « 1.10.0 » > « 1.9.3 » */
+const newerVersion = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+/**
+ * The Android app (1.125.0, J6-3): on an Android phone in the browser, a link to the APK this server holds; in the app, the
+ * update when the server holds a newer version.
+ */
+async function taliaAndroid() {
+  const box = $('#talia-android');
+  const info = await api('api/talia/app');
+  if (!info.available) return;
+  const mine = window.TaliaNative?.version?.() || '';
+  const link = text => `<a href="api/talia/app.apk" download>${esc(text)}</a>`;
+  if (mine && newerVersion(info.version, mine)) box.innerHTML = link(t('Update Talia for Android to version {v}', { v: info.version }));
+  else if (!mine && /Android/i.test(navigator.userAgent)) box.innerHTML = link(t('Get Talia for Android (version {v})', { v: info.version }));
+  else return;
+  box.hidden = false;
 }
 
 const VIEWS = { chat: null, notifications: loadNotifications, board: loadBoard, library: loadLibrary, tasks: loadTasks, mail: loadMail, people: loadPeople, jobs: loadJobs, apps: loadApps, memory: loadMemory, settings: loadSettings, activity: loadActivity, privacy: loadPrivacy, pilotage: loadPilotage, talia: loadTalia };

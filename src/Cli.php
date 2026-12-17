@@ -80,6 +80,11 @@ final class Cli
                     touch(Jobs::drainFile($app->cfg->dataDir));
                     echo count($app->store->jobsWithStatus('running')), "\n";
                     return 0;
+                case 'talia-apk': // 1.125.0 (J6-3): the signed Android APK the assistant serves: talia-apk <file.apk> <version>
+                    try { $i = $app->taliaApp()->install((string)($argv[2] ?? ''), (string)($argv[3] ?? '')); }
+                    catch (\InvalidArgumentException | \RuntimeException $e) { fwrite(STDERR, $e->getMessage() . "\n"); return 1; }
+                    echo "Talia for Android {$i['version']} served (", (int)ceil($i['size'] / 1048576), " MB, sha256 {$i['sha256']}).\n";
+                    return 0;
                 case 'backup':
                     echo $app->backup()->run(), "\n";
                     return 0;

@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.125.0 (2026-12-17)
+
+The signed Android APK, served by the assistant, and the update offered (task J6-3; PRD R297).
+
+- `talixio talia-apk <file.apk> <version>` puts the APK in place (an APK only: a zip holding `AndroidManifest.xml`;
+  a version x.y.z). Signed in: `GET /api/talia/app` gives its version, size and checksum, `GET /api/talia/app.apk` the file.
+- Talia's screen: on an Android phone in the browser, *Get Talia for Android (version …)*; in the app, *Update … to
+  version …* when the server holds a newer one.
+- CI: the workflow *android release* (run by hand) builds the release APK signed with the owner's key from the
+  repository's secrets and attaches it to a release `talia-<VERSION>`; no key in the repository.
+- Tests: `tests/more/talia_apk.php`, `tests/browser/talia1123.mjs`.
+
 ## 1.124.1 (2026-12-17)
 
 The library viewer shows an agent's chart too: it said « refused to connect » where a proxy in front of the assistant

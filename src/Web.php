@@ -88,6 +88,12 @@ final class Web
             if ($path === '/api/files' && $method === 'POST') { $this->json($this->upload()); return; }
             if ($path === '/api/transcribe' && $method === 'POST') { $this->json($this->transcribe($body)); return; }
             if ($path === '/api/talia/trial' && $method === 'POST') { $this->json($this->taliaTrial($body)); return; } // 1.114.0 (Talia, J0-2)
+            if ($path === '/api/talia/app' && $method === 'GET') { $this->json($this->app->taliaApp()->info()); return; } // 1.125.0 (J6-3)
+            if ($path === '/api/talia/app.apk' && $method === 'GET') {
+                $ta = $this->app->taliaApp(); $i = $ta->info();
+                if (!$i['available']) $this->fail(404, 'The Android app is not on this server yet.');
+                self::sendPath($ta->path(), 'application/vnd.android.package-archive', self::disposition('attachment', "talia-{$i['version']}.apk"), "default-src 'none'; sandbox", false); return;
+            }
             if ($path === '/api/talia/stop' && $method === 'POST') { $this->json($this->app->approvals()->stop('web')); return; } // 1.116.0 (J1-6): the Stop button, the word « stop »
             if ($piece) { [$code, $r] = $this->recordingPiece($rm[1]); $this->json($r, $code); return; }
             if (str_starts_with($path, '/api/recordings')) { $this->json($this->recordings($path, $method, $body)); return; }

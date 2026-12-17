@@ -166,8 +166,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J6-0's code (1.123.0, `android/`, decided by Fred: in this repository): WebView app, native voice, Speak
   shortcut, headset button. Not built here (no Android SDK in the container): the CI job builds it.
 - Done in part: J6-2 (1.124.0): the permanent notification opens Talia listening over the lock screen.
-- Left from J6a: J6-2's headset button with the screen off, J6-3 (signed APK served by the
-  assistant, update offered; the owner's key as a CI secret in a separate workflow), a test on a real phone.
+- Done: J6-3 (1.125.0): the release workflow signs the APK with the owner's key, `talixio talia-apk` puts it on the
+  server, Talia's screen offers it and the update.
+- Left from J6a: J6-2's headset button with the screen off; the keystore and the secrets (Fred); a test on a real phone;
+  the APK is copied to the server by hand (no download from GitHub by the assistant).
 - Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
   on the board).
 

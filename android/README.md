@@ -22,9 +22,17 @@ with the runner's SDK, JDK 17 and Gradle. Locally, with an Android SDK: `cd andr
 A release APK is signed only with the owner's key, given to the build through `TALIA_KEYSTORE`,
 `TALIA_KEYSTORE_PASSWORD`, `TALIA_KEY_ALIAS` and `TALIA_KEY_PASSWORD`. No key ever goes in this public repository.
 
+## The signed APK, served by the assistant (1.125.0)
+
+1. Once: make a keystore (`keytool -genkeypair -v -keystore talia.jks -alias talia -keyalg RSA -keysize 4096 -validity
+   10000`), keep it safe, and add the repository secrets `TALIA_KEYSTORE_B64` (`base64 -w0 talia.jks`),
+   `TALIA_KEYSTORE_PASSWORD`, `TALIA_KEY_ALIAS`, `TALIA_KEY_PASSWORD`.
+2. Actions → *android release* → *Run workflow*: a release `talia-<VERSION>` holds the signed APK.
+3. On the assistant's server: `talixio talia-apk talia-<VERSION>.apk <VERSION>`. Talia's screen then shows *Get Talia for
+   Android* on an Android phone, and the app shows the update when the server holds a newer version.
+
 ## Not yet
 
 - The headset button with the screen off (a media session in a foreground service), and listening without opening
   the screen (the WebView does not record in the background).
-- The signed APK downloaded from the assistant, and the update offered (J6-3).
 - The wake word (J6b).
