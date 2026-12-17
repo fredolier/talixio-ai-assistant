@@ -61,7 +61,11 @@
   the server holds it (1.125.0: the owner runs the *android release* workflow, then `talixio talia-apk`, see
   `android/README.md`); the app offers each new version. Before the signing key exists (1.131.0), the same workflow
   makes a *test build* (a pre-release on GitHub, « Talia (test) » beside the real app): install it from the release page,
-  and uninstall it before the next one.
+  and uninstall it before the next one. Since 1.133.0 there is nothing to do: a server installed with `install.sh`
+  fetches each new build from GitHub by itself (within about 15 minutes after a new version, otherwise every 6 hours),
+  checks it and signs it with its own key, made once and kept on the server. You only tap *Get Talia for Android*
+  (allow installs from the browser once); later versions are signed with the same key, so they install over it. An APK
+  you put there yourself with `talixio talia-apk` is kept; `TALIXIO_TALIA_BUILD=off` turns the fetching off.
 - **Faster** (1.131.0): the sentence is heard in one request and kept nowhere, the microphone stays open between
   sentences (let go 20 seconds after Talia goes idle, or when you leave), the end of your sentence is heard after 1.1 s of
   silence, and a short clip goes to the transcriber as it is. From 1.132.0 Talia starts speaking at the first complete

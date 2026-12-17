@@ -89,7 +89,10 @@ final class Web
             if ($path === '/api/transcribe' && $method === 'POST') { $this->json($this->transcribe($body)); return; }
             if ($path === '/api/talia/hear' && $method === 'POST') { $this->json($this->taliaHear()); return; } // 1.131.0: the sentence in one request
             if ($path === '/api/talia/trial' && $method === 'POST') { $this->json($this->taliaTrial($body)); return; } // 1.114.0 (Talia, J0-2)
-            if ($path === '/api/talia/app' && $method === 'GET') { $this->json($this->app->taliaApp()->info()); return; } // 1.125.0 (J6-3)
+            if ($path === '/api/talia/app' && $method === 'GET') { // 1.125.0 (J6-3); 1.133.0: none yet, the build is looked for (at most every 15 minutes)
+                $ta = $this->app->taliaApp(); if (!$ta->info()['available']) $ta->refresh();
+                $this->json($ta->info()); return;
+            }
             if ($path === '/api/talia/app.apk' && $method === 'GET') {
                 $ta = $this->app->taliaApp(); $i = $ta->info();
                 if (!$i['available']) $this->fail(404, 'The Android app is not on this server yet.');

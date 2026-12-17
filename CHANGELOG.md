@@ -3,6 +3,20 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.133.0 (2026-12-17)
+
+The Android app installs from a link, with no key to make.
+
+- The CI publishes each unsigned build of Talia for Android (`.github/workflows/android-build.yml`, pre-release
+  `talia-build`). The assistant fetches it by itself (worker, `/api/talia/app`, `talixio talia-apk fetch`), checks its
+  sha256, and signs it with its own key, made once and kept in its data folder (`ApkSigner`, JAR v1 signature; the app
+  targets Android 10's SDK so the signature is accepted). Talia's screen then offers it; later builds carry the same
+  key. On by default when the server was installed with `install.sh`; `TALIXIO_TALIA_BUILD` turns it off or points
+  elsewhere. An APK signed with the owner's key stays as it is.
+- Fetching follows redirects itself (https only), goes through the outside-request journal, and refuses an APK name
+  that leaves the build's folder.
+- Tests: `tests/more/talia_apk_server.php`; the CI job `android app` checks the PHP signature with `apksigner`.
+
 ## 1.132.0 (2026-12-17)
 
 Talia speaks as the answer is written.

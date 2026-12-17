@@ -1,0 +1,40 @@
+# Talia for Android, unsigned (1.133.0): at each version on the default branch, the release APK is built without any key
+# and put on the pre-release « talia-build » (replaced each time) with its description talia-unsigned.json. The
+# assistant's server takes it, signs it with its own key (src/ApkSigner.php, made once on the server) and serves it: the
+# owner has no key to make. The signed path (android-release.yml, the owner's key in the secrets) stays possible.
+name: android build
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'VERSION']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Build the unsigned release APK
+        working-directory: android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          gradle --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/talia-unsigned.apk"
+          v="$(cat ../VERSION)"
+          printf '{"version":"%s","sha256":"%s","apk":"talia-unsigned.apk","commit":"%s"}\n' "$v" "$(sha256sum "$RUNNER_TEMP/talia-unsigned.apk" | cut -d' ' -f1)" "$GITHUB_SHA" > "$RUNNER_TEMP/talia-unsigned.json"
+          cat "$RUNNER_TEMP/talia-unsigned.json"
+      - name: Put it on the pre-release talia-build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view talia-build --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create talia-build --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "Talia for Android, unsigned build" \
+            --notes "The newest Talia for Android, unsigned: the assistant's server signs it with its own key and serves it. Not to install as it is."
+          gh release upload talia-build "$RUNNER_TEMP/talia-unsigned.apk" "$RUNNER_TEMP/talia-unsigned.json" --repo "$GITHUB_REPOSITORY" --clobber

@@ -91,5 +91,11 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
           gradle --version
-          gradle --no-daemon assembleDebug
-          ls -l app/build/outputs/apk/debug/
+          gradle --no-daemon assembleDebug assembleRelease
+          ls -l app/build/outputs/apk/debug/ app/build/outputs/apk/release/
+      - name: Sign the release APK as the assistant's server does, and check it with Android's own verifier
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          php -r 'require "src/ApkSigner.php"; (new Talixio\ApkSigner(getenv("RUNNER_TEMP") . "/talia-key"))->sign($argv[1]);' "$apk"
+          bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$bt/apksigner" verify --verbose --min-sdk-version 26 "$apk"

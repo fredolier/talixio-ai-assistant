@@ -188,8 +188,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done in part: J6-2 (1.124.0): the permanent notification opens Talia listening over the lock screen.
 - Done: J6-3 (1.125.0): the release workflow signs the APK with the owner's key, `talixio talia-apk` puts it on the
   server, Talia's screen offers it and the update.
-- Left from J6a: J6-2's headset button with the screen off; the keystore and the secrets (Fred); a test on a real phone;
-  the APK is copied to the server by hand (no download from GitHub by the assistant).
+- Done: J6-3 without a gesture (1.133.0): CI publishes the unsigned build (`android-build.yml`, release `talia-build`),
+  the assistant fetches it, checks its sha256 and signs it with its own key (`ApkSigner`, JAR v1 signature, made once
+  in the data folder); `targetSdk` 29 so Android accepts that signature. The owner's keystore path stays as an option.
+- Left from J6a: J6-2's headset button with the screen off; a test on a real phone; an APK v2 signature in PHP (would
+  allow `targetSdk` ≥ 30 and Play-style installs); the key's backup goes with the data folder's.
 - Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
   on the board).
 

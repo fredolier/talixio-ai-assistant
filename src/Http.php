@@ -235,7 +235,7 @@ final class Http
         return (ord($bin[$bytes]) & $mask) === (ord($n[$bytes]) & $mask);
     }
 
-    private static function resolveUrl(string $base, string $loc): string
+    public static function resolveUrl(string $base, string $loc): string
     {
         if (preg_match('#^https?://#i', $loc)) return $loc;
         $p = parse_url($base);
