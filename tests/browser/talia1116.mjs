@@ -69,6 +69,18 @@ export default async ({ browser, base, check }) => {
     await turn('je suis arrivé', () => window.__said.length > 0 && document.querySelector('#talia-orb').dataset.state === 'veille');
     check('talia drive: « je suis arrivé » turns it off and asks what waits', !await p.isChecked('#talia-drive') && /attend/i.test(chats.at(-1)?.text || '') && chats.at(-1)?.drive === false, JSON.stringify(chats.at(-1)));
 
+    // 1.118.0 (J1-3): a request that leaves the server, said « oui » aloud, is confirmed with a touch: one button per answer
+    await p.route('**/api/chat', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ messages: [{ role: 'assistant', content: 'La demande #9 sort du serveur : confirmez-la.', meta: { spoken: true, confirm: 9 } }] }) }));
+    let approved = 0;
+    await p.route('**/api/approvals/9/approve', r => { approved++; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ message: 'Done: mail sent\n\nok', messages: [] }) }); });
+    await turn('oui', () => !!document.querySelector('.talia-confirm') && document.querySelector('#talia-orb').dataset.state === 'veille');
+    const btns = await p.$$eval('.talia-confirm button', bs => bs.map(b => [b.textContent, b.getBoundingClientRect().height]));
+    check('talia classes: the card shows Valider #9 and Refuser, touch-sized', btns.length === 2 && btns[0][0].includes('Valider') && btns[0][0].includes('#9') && btns.every(b => b[1] >= 32), JSON.stringify(btns));
+    await p.click('.talia-confirm button[data-d=approve]');
+    await p.waitForFunction(() => !document.querySelector('.talia-confirm button'), null, { timeout: 5000 });
+    check('talia classes: the touch approves it and the card says so', approved === 1 && (await p.textContent('.talia-confirm')).includes('mail sent'));
+    await p.unroute('**/api/chat');
+
     // 1.117.0 (J1-7): in the chat, what was said aloud is labelled, without the mark
     await p.evaluate(() => { location.hash = '#chat'; }); await idle(p);
     await p.waitForSelector('#thread .msg.user .chip.spoken', { timeout: 10000 });

@@ -35,6 +35,16 @@
 - **Dans la discussion** (1.117.0) : ce que vous avez dit à la voix (à Talia, ou en note vocale) porte l'étiquette *Dit
   à la voix*, et les réponses de Talia l'étiquette *Répondu à la voix* : seule leur partie avant la ligne « --- » vous a
   été lue. Un message dit à la voix que vous modifiez repart comme tapé.
+- **Ce qu'un « oui » parlé valide** (1.118.0) : ce qui peut se défaire (une note, une tâche, un rendez-vous sans invités)
+  part après les 10 secondes. Ce qui sort du serveur (un mail, un message, un formulaire web, une invitation, l'action
+  d'un connecteur) se confirme d'un toucher : la carte de Talia montre *Valider* et *Refuser* ; au volant, elle attend
+  que vous soyez arrêté. Le code, les commandes, les installations et l'argent ne se valident jamais à la voix : ouvrez
+  la demande dans l'application. « Non » marche toujours. La demande relue dit quelle réponse elle attend. Réglages →
+  Documents → *Règles plus strictes pour un « oui » dit à la voix* rend une action plus stricte (« mail_send = C »),
+  jamais plus souple.
+- **« Oui, mais … »** (1.118.0) : répondez à une demande relue « oui, mais en français » (ou « plus court »…) : la
+  demande est mise de côté, rien ne part, et l'assistant la prépare à nouveau avec votre changement, vous le redit et
+  redemande.
 - **Réunion** : micro → *Résumer la réunion* (gardez la page ouverte et le téléphone allumé), ou
   téléversez un enregistrement (tout audio de plus de 3 minutes compte comme une réunion).
   Vous recevez un résumé, les décisions, les actions (qui/quoi/quand) et les questions ouvertes,

@@ -77,7 +77,13 @@ final class Approvals
         $st = $this->app->store;
         $st->q("UPDATE approvals SET read_at = NULL, read_channel = '' WHERE read_channel = ?", [$channel]);
         $st->q('UPDATE approvals SET read_at = ?, read_channel = ? WHERE id = ?', [time(), $channel, $id]);
-        $say = I18n::t($this->app, 'Request #{id}: {what}. Yes or no?', ['id' => $id, 'what' => explode("\n", (string)$a['summary'])[0]]);
+        $what = explode("\n", (string)$a['summary'])[0];
+        // 1.118.0 (J1-3): the class is said with the request, so the answer it takes is known before answering
+        $say = match ($this->app->voiceRules()->classOf((string)$a['tool'], json_decode((string)$a['args'], true) ?: [])) {
+            'B' => I18n::t($this->app, 'Request #{id}: {what}. Say yes, then confirm on the screen; or no.', ['id' => $id, 'what' => $what]),
+            'C' => I18n::t($this->app, 'Request #{id}: {what}. This one is approved in the app only; you can say no.', ['id' => $id, 'what' => $what]),
+            default => I18n::t($this->app, 'Request #{id}: {what}. Yes or no?', ['id' => $id, 'what' => $what]),
+        };
         return ['id' => $id, 'say' => $say, 'until' => time() + self::SPOKEN_WINDOW];
     }
 
@@ -93,6 +99,14 @@ final class Approvals
     {
         $this->app->store->q("UPDATE approvals SET status='expired', decided=? WHERE status='pending' AND created < ?", [time(), time() - 7 * 86400]);
         return $this->app->store->q("SELECT * FROM approvals WHERE status='pending' ORDER BY id")->fetchAll();
+    }
+
+    /** « oui, mais … » (1.118.0): the request read back is set aside, nothing runs; the model prepares it again. */
+    public function revise(int $id): ?array
+    {
+        $a = $this->get($id);
+        if (!$a || $this->app->store->q("UPDATE approvals SET status = 'revised', decided = ? WHERE id = ? AND status = 'pending'", [time(), $id])->rowCount() !== 1) return null;
+        return $a;
     }
 
     /** What this channel approved aloud and is still held (« stop » cancels it): id, summary, hold_until. */

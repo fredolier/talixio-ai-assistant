@@ -246,6 +246,7 @@ final class App
     public function legifrance(): Legifrance { return new Legifrance($this); }
     public function eurlex(): Eurlex { return new Eurlex($this); }
     public function approvals(): Approvals { return new Approvals($this); }
+    public function voiceRules(): VoiceRules { return new VoiceRules($this); }
     public function skills(): Skills { return new Skills($this); }
     public function assessor(): Assessor { return new Assessor($this); }
     public function director(): Director { return new Director($this); }

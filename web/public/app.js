@@ -8852,6 +8852,22 @@ function taliaCard(title, secs, html, cls = '') {
   $('#talia-results').prepend(card);
   return card;
 }
+/**
+ * A request that leaves the server (class B, 1.118.0): said « oui » aloud, it is confirmed here with a touch, one button
+ * per answer (PRD R158, R268). Driving, the cards are hidden: it waits until you stop.
+ */
+function taliaConfirm(card, id) {
+  const row = document.createElement('div'); row.className = 'talia-confirm';
+  row.innerHTML = `<button type="button" class="btn btn-primary" data-d="approve">${esc(t('Approve'))} #${id}</button><button type="button" class="btn" data-d="reject">${esc(t('Refuse'))}</button>`;
+  row.querySelectorAll('button').forEach(b => b.onclick = async () => {
+    row.querySelectorAll('button').forEach(x => { x.disabled = true; });
+    try {
+      const r = await post(`api/approvals/${id}/${b.dataset.d}`);
+      row.textContent = String(r.message || t(b.dataset.d === 'reject' ? 'Rejected' : 'Approved')).split('\n')[0];
+    } catch (e) { row.textContent = e.message; }
+  });
+  card.append(row);
+}
 /** Stops what Talia is doing: the recording (dropped), the voice, the hands-free loop for this turn. */
 function taliaHalt() {
   if (talia.rec) { const r = talia.rec; talia.rec = null; r.dropped = true; try { r.media.stop(); } catch {} r.stream.getTracks().forEach(tr => tr.stop()); clearInterval(r.watch); }
@@ -8893,7 +8909,8 @@ async function taliaTurn(r) {
   if (talia.stopped) return;
   const reply = [...(out.messages || [])].reverse().find(m => m.role === 'assistant');
   const content = reply ? String(reply.content) : '';
-  taliaCard('Talia', trial ? answered : null, `<div class="no-i18n md">${md(content)}</div>`, 'talia-answer');
+  const card = taliaCard('Talia', trial ? answered : null, `<div class="no-i18n md">${md(content)}</div>`, 'talia-answer');
+  if (reply?.meta?.confirm) taliaConfirm(card, +reply.meta.confirm);
   if (trial) {
     $('#talia-measure-box').hidden = false;
     const row = document.createElement('tr');

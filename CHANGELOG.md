@@ -3,6 +3,24 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.118.0 (2026-12-17)
+
+What a « yes » said aloud may approve: three classes; « oui, mais … » (task J1-3, its approvals part; PRD R158, R267,
+R268).
+
+- Security: a spoken « oui » to a request read back ran it whatever it was (an email to a client, a command, a payment
+  through a connector). `VoiceRules` now classes every action: A (can be undone: notes, tasks, a calendar entry
+  without guests…) goes ahead after the hold; B (leaves the server: email, messages, web forms, invitations,
+  publications, connectors' actions, anything unknown) waits for a touch, and Talia's card shows one button per answer
+  (*Approve #N*, *Refuse*); C (commands, scripts, installs, saved sign-ins, billing, a connector's payment or
+  declaration) is never approved by voice. « Non » works for all. The read-back says which answer the request takes.
+- Settings → Documents → *Stricter rules for a « yes » said aloud* (`TALIXIO_VOICE_CLASSES`, « mail_send = C »): the
+  stricter of the default and the setting wins, so the voice can be narrowed, never widened.
+- « oui, mais … » to a request read back sets it aside (status `revised`, nothing runs) and the model is told to
+  prepare it again with the change and say the change back: the new request is read back in turn.
+- Tests: `tests/more/talia_classes.php` (replays the spoken « oui » to an email and to a command), `tests/browser/talia1116.mjs`
+  (the confirm card).
+
 ## 1.117.0 (2026-12-17)
 
 Messages said aloud are labelled in the chat (task J1-7).

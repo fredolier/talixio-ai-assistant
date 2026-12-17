@@ -33,6 +33,15 @@
 - **In the chat** (1.117.0): what you said aloud (to Talia, or a voice note) shows with a *Said aloud* label, and
   Talia's answers to it with *Answered aloud*: only their part before the « --- » line was read to you. Edit a message
   said aloud and it is sent as typed.
+- **What a spoken « oui » approves** (1.118.0): what can be undone (a note, a task, a calendar entry without guests)
+  goes ahead after the 10 seconds. What leaves the server (an email, a message, a web form, an invitation, a
+  connector's action) is confirmed with a touch: Talia's card shows *Approve* and *Refuse*; while driving it waits
+  until you stop. Code, commands, installs and money are never approved by voice: open the request in the app. « Non »
+  always works. The request read back tells you which answer it takes. Settings → Documents → *Stricter rules for a
+  « yes » said aloud* makes an action stricter (« mail_send = C »), never looser.
+- **« Oui, mais … »** (1.118.0): answer a request read back with « oui, mais en français » (or « plus court »…): the
+  request is set aside, nothing goes out, and the assistant prepares it again with your change, says it back, and asks
+  again.
 - **Meeting**: microphone → *Summarise meeting* (keep the page open and the phone awake), or
   upload a recording (any audio longer than 3 minutes counts as a meeting).
   You get a summary, the decisions, the action items (who/what/when) and the open questions,

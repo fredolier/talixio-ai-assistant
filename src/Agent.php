@@ -432,6 +432,17 @@ final class Agent
      */
     public const SPOKEN_STYLE = "## Said aloud\nThe user said this message aloud (Talia, the voice mode). Start with what is to be heard: one to three short sentences, plain words, no Markdown, no list, no link, no emoji. Never end with an offer such as « what else can I do ». When details help (figures, a list, a link), put them after a line holding only ---: they are shown, not read.";
 
+    /** Set for this turn by « oui, mais … » (1.118.0): what the model is told about the request set aside. */
+    private string $revise = '';
+
+    private function driving(): bool { return $this->app->driving; }
+
+    /** « oui, mais en français » → « en français »; « yes but shorter » → « shorter »; null otherwise (1.118.0). */
+    public static function parseYesBut(string $text): ?string
+    {
+        return preg_match('/^\s*(?:oui|yes|ok|d\'accord|a)\s*,?\s*(?:mais|but)\b[\s,:]*(\S.*)$/isu', $text, $m) ? trim($m[1]) : null;
+    }
+
     /** « stop », « Talia stop », « arrête », « annule » alone (1.116.0): the word that cuts. */
     public static function isStop(string $text): bool
     {
@@ -473,13 +484,29 @@ final class Agent
         if (!$files && $channel !== 'email' && self::isSpoken($text) && ($ans = Approvals::parseReply(self::unspoken($text))) !== null) {
             $store->addMessage('user', $channel, $text, null, [], $space);
             $read = $this->app->approvals()->spokenTarget($channel);
+            $a = $read !== null ? $this->app->approvals()->get($read) : null;
+            // 1.118.0 (J1-3, R158): a spoken « yes » approves class A only; B waits for a touch on the screen; C, the app only
+            $class = $a && $ans[0] ? $this->app->voiceRules()->classOf((string)$a['tool'], json_decode((string)$a['args'], true) ?: []) : 'A';
             $reply = match (true) {
                 $read === null => I18n::t($this->app, 'Nothing was read back to you just now, so nothing is approved. Ask me to read the pending request, then answer.'),
                 $ans[1] !== null && $ans[1] !== $read => I18n::t($this->app, 'The request read back to you is #{read}, not #{said}: nothing is approved. Answer again.', ['read' => $read, 'said' => $ans[1]]),
+                $class === 'B' => $this->driving()
+                    ? I18n::t($this->app, 'Request #{id} needs a touch on the screen: it will wait until you stop.', ['id' => $read])
+                    : I18n::t($this->app, 'Request #{id} goes out of the server: confirm it with a touch on the screen.', ['id' => $read]),
+                $class === 'C' => I18n::t($this->app, 'Request #{id} is never approved by voice: open it in the app.', ['id' => $read]),
                 default => $this->app->approvals()->decide($read, $ans[0], $channel, $ans[0] ? Approvals::HOLD : 0),
             };
-            if ($read === null || ($ans[1] !== null && $ans[1] !== $read)) $store->addMessage('assistant', $channel, $reply, ['spoken' => true], [], $space);
+            if ($read === null || ($ans[1] !== null && $ans[1] !== $read) || $class !== 'A')
+                $store->addMessage('assistant', $channel, $reply, ['spoken' => true] + ($class === 'B' && $read !== null && ($ans[1] === null || $ans[1] === $read) ? ['confirm' => $read] : []), [], $space);
             return $reply;
+        }
+        // 1.118.0 (J1-3, R267): « oui, mais … » to a request read back sets it aside (nothing runs) and asks the model to
+        // prepare it again with the change, say the change back and ask again: a new request, read back in turn
+        $this->revise = '';
+        if (!$files && self::isSpoken($text) && ($but = self::parseYesBut(self::unspoken($text))) !== null
+            && ($read = $this->app->approvals()->spokenTarget($channel)) !== null && ($a = $this->app->approvals()->revise($read)) !== null) {
+            $this->revise = "## Answer to request #$read\nThe user answered the request read back to them, « " . explode("\n", (string)$a['summary'])[0]
+                . " », with « yes, but »: $but\nThat request was set aside and nothing was done. Prepare the same action again with these changes (call the tool again: it asks for approval again), and say the change back in one sentence.";
         }
         // 1.116.0 (Talia, J1-6): « stop » said aloud cancels what was just approved on this channel and is still held, at once,
         // without a model; what already went ahead is said honestly (Approvals::stop)
@@ -597,7 +624,7 @@ final class Agent
                 if (($why = $privacy->modelBlocked($level)) !== null) throw new PrivacyBlocked($why);
                 if (($why = $this->app->cfg->modelProblem()) !== null) throw new PrivacyBlocked($why); // nothing to answer with yet: say how to set it up
                 $extra = trim(($recalled !== '' ? "## Possibly relevant from past conversations\n$recalled" : '') . "\n\n" . $this->faqFor($prompt));
-                if (self::isSpoken($text)) $extra = trim("$extra\n\n" . self::SPOKEN_STYLE . ($this->app->driving ? "\n" . self::DRIVE_STYLE : '')); // 1.115.0 (Talia, J1-2): said aloud, answered to be heard
+                if (self::isSpoken($text)) $extra = trim("$extra\n\n" . self::SPOKEN_STYLE . ($this->app->driving ? "\n" . self::DRIVE_STYLE : '') . ($this->revise !== '' ? "\n\n" . $this->revise : '')); // 1.115.0 (Talia, J1-2): said aloud, answered to be heard
                 [$reply, $meta] = $this->run($channel, $tier, 'chat', $history, $extra, 'main', null, null, $onEvent);
                 // the same answer as last time, and no tool used: the model is stuck in a loop; once, a stronger one takes over
                 $before = '';

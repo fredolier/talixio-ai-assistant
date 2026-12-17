@@ -140,6 +140,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   will decide what may go out on a « oui » while driving. Set aside: « stop everything » (a general pause), not asked.
 - Done: J1-7 (1.117.0): messages said aloud, and the answers to them, are labelled in the chat.
 - Left from J1-7: Telegram and Signal show nothing of it (their own voice messages are their mark).
+- Done: J1-3, for approvals (1.118.0): classes A/B/C for a spoken « oui » (`VoiceRules`), a touch for B on Talia's card,
+  a setting that only narrows, « oui, mais … ».
+- Left from J1-3: report cards (a goal's report read as a card) and decision cards with lettered options from an
+  agent's proposal (J3-5 reads the sessions' questions); the classes are by tool, not by content (an email to yourself
+  is B like any email); no screen to set them per kind (a text setting, R283 has no mockup); in mode trajet, B requests
+  are not yet gathered into « to see when stopped » (they wait in the approvals list).
 - Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
   on the board).
 
