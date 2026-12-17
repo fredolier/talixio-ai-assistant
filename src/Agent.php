@@ -426,6 +426,12 @@ final class Agent
     /** The mark of words said aloud: a voice note's transcript, a message Talia sends (1.110.0). */
     public const SPOKEN = '🎤';
 
+    /**
+     * How to answer words said aloud (1.115.0): Talia reads the part before a line « --- » aloud; what follows it is shown
+     * only. Short, plain, no Markdown in the spoken part, and no « what can I do for you » (PRD R186).
+     */
+    public const SPOKEN_STYLE = "## Said aloud\nThe user said this message aloud (Talia, the voice mode). Start with what is to be heard: one to three short sentences, plain words, no Markdown, no list, no link, no emoji. Never end with an offer such as « what else can I do ». When details help (figures, a list, a link), put them after a line holding only ---: they are shown, not read.";
+
     public static function isSpoken(string $text): bool { return str_starts_with(ltrim($text), self::SPOKEN); }
 
     private static function unspoken(string $text): string { return ltrim(substr(ltrim($text), strlen(self::SPOKEN))); }
@@ -574,6 +580,7 @@ final class Agent
                 if (($why = $privacy->modelBlocked($level)) !== null) throw new PrivacyBlocked($why);
                 if (($why = $this->app->cfg->modelProblem()) !== null) throw new PrivacyBlocked($why); // nothing to answer with yet: say how to set it up
                 $extra = trim(($recalled !== '' ? "## Possibly relevant from past conversations\n$recalled" : '') . "\n\n" . $this->faqFor($prompt));
+                if (self::isSpoken($text)) $extra = trim("$extra\n\n" . self::SPOKEN_STYLE); // 1.115.0 (Talia, J1-2): said aloud, answered to be heard
                 [$reply, $meta] = $this->run($channel, $tier, 'chat', $history, $extra, 'main', null, null, $onEvent);
                 // the same answer as last time, and no tool used: the model is stuck in a loop; once, a stronger one takes over
                 $before = '';

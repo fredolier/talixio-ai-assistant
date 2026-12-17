@@ -3,6 +3,34 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.115.0 (2026-12-17)
+
+The Talia screen: speak, hear a short answer, hands-free (tasks J1-1 and J1-2).
+
+- More → **Talia** (Assistant → Talia in the sidebar) becomes the voice screen; the 1.114.0 trial is its *Trial* option.
+  The orb has six states (PRD R186): idle, listening, thinking, speaking, waiting for your answer (a request was just
+  read back), error; four short sounds (listening, thinking, waiting, error), which *Sounds* turns off.
+- *Hands-free* (default): the recording stops after 1.3 s of silence once you have spoken (30 s at most, 8 s if nothing
+  is said), and Talia listens again when it waits for your « oui » or « non ». **Stop** silences it and drops the
+  recording. The words heard and the words said show as subtitles; the whole answer stays as a card.
+- Words said aloud are answered to be heard: the model is told to start with one to three short plain sentences, then
+  put the details after a « --- » line (shown, not read), and never to end with an offer (`Agent::SPOKEN_STYLE`).
+- Tests: `tests/more/talia_screen.php`; `tests/browser/talia1115.mjs` runs the screen on a phone with a fake microphone
+  and voice (the states in order, the spoken part, waiting then listening again, Stop).
+
+## 1.114.0 (2026-12-17)
+
+Talia's voice trial, to measure on the phone (task J0-2).
+
+- More → **Talia (voice trial)**: an orb to tap, speak, tap again. The recording is transcribed by the space's
+  transcriber and by a second one when set up (whisper.cpp on this server, else Gemini), each timed
+  (`POST /api/talia/trial`); then sent to the assistant as spoken (`voice: true`) and its answer read aloud by the
+  phone's own voice (speechSynthesis), timed too. A table keeps the measures while the page is open.
+- Each transcription goes through the space's rules and the outside-request control: in a Confidential space the
+  European provider hears it and Gemini is refused, shown as that service's error. The recording is not kept.
+- `Transcriber` takes another setup than the space's (the second transcriber).
+- Tests: `tests/more/talia_trial.php`; the page is in the accessibility pass (`tests/browser/a11y.mjs`).
+
 ## 1.113.0 (2026-12-16)
 
 « Read me the request » and « what's waiting? », said or typed (Talia, task J1-4, server side).

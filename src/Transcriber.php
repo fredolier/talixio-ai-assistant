@@ -8,13 +8,16 @@ namespace Talixio;
  */
 final class Transcriber
 {
-    public function __construct(private App $app) {}
+    /** $cfg: another transcription setup than the space's (the Talia trial compares two, 1.114.0). */
+    public function __construct(private App $app, private ?Config $cfg = null) {}
 
-    public function enabled(): bool { return $this->app->voiceCfg()->transcribe !== 'off'; }
+    private function cfg(): Config { return $this->cfg ?? $this->app->voiceCfg(); }
+
+    public function enabled(): bool { return $this->cfg()->transcribe !== 'off'; }
 
     public function transcribe(array $file, bool $meeting): string
     {
-        $lex = self::lexicon($this->app->voiceCfg()->transcribeLexicon);
+        $lex = self::lexicon($this->cfg()->transcribeLexicon);
         return self::correct($this->raw($file, $meeting), $lex);
     }
 
@@ -53,7 +56,7 @@ final class Transcriber
 
     private function raw(array $file, bool $meeting): string
     {
-        $c = $this->app->voiceCfg();
+        $c = $this->cfg();
         if (!$this->enabled()) throw new \RuntimeException('transcription is off: set GEMINI_API_KEY (or TALIXIO_TRANSCRIBE=openai with an OpenAI key, or local with whisper.cpp)');
         if ($c->transcribe === 'local') { Privacy::local('Transcription (whisper.cpp)'); return $this->local($file['path'], $meeting); }
         $path = $this->compress($file['path']);
@@ -126,7 +129,7 @@ final class Transcriber
 
     private function prompt(bool $meeting): string
     {
-        $names = self::names(self::lexicon($this->app->voiceCfg()->transcribeLexicon));
+        $names = self::names(self::lexicon($this->cfg()->transcribeLexicon));
         return $this->instructions($meeting) . ($names ? "\nThese proper names may be said; spell them exactly so: " . implode(', ', $names) . '.' : '');
     }
 
@@ -139,14 +142,14 @@ final class Transcriber
 
     private function model(): string
     {
-        $c = $this->app->voiceCfg();
+        $c = $this->cfg();
         if (str_starts_with($c->transcribeModel, 'gemini')) return $c->transcribeModel; // a whisper.cpp model name left from local transcription is not one
         return $c->provider === 'gemini' && $c->tier('standard')->model !== '' ? $c->tier('standard')->model : GeminiModels::FALLBACK['standard'];
     }
 
     private function gemini(string $path, bool $meeting): string
     {
-        $c = $this->app->voiceCfg();
+        $c = $this->cfg();
         $mime = str_ends_with($path, '.ogg') ? 'audio/ogg' : ((new \finfo(FILEINFO_MIME_TYPE))->file($path) ?: 'audio/mpeg');
         if ($mime === 'video/webm' || $mime === 'audio/webm') $mime = 'audio/webm';
         $key = ['x-goog-api-key: ' . $c->geminiKey];
@@ -181,7 +184,7 @@ final class Transcriber
     /** Gemini Files API resumable upload for recordings too large to send inline. */
     private function geminiUpload(string $path, string $mime): array
     {
-        $c = $this->app->voiceCfg();
+        $c = $this->cfg();
         $size = filesize($path);
         $uploadBase = preg_replace('#/(v1\w*)$#', '/upload/$1', $c->geminiBaseUrl);
         [$code, $body, $h] = Http::request('POST', "$uploadBase/files", [
@@ -207,7 +210,7 @@ final class Transcriber
      */
     private function hint(string $service): array
     {
-        $names = self::names(self::lexicon($this->app->voiceCfg()->transcribeLexicon));
+        $names = self::names(self::lexicon($this->cfg()->transcribeLexicon));
         if (!$names) return [];
         return match ($service) {
             'openai' => ['prompt' => 'Proper names: ' . implode(', ', $names) . '.'],
@@ -270,7 +273,7 @@ final class Transcriber
     /** On this server with whisper.cpp: 16 kHz mono WAV in, JSON segments out. Long: about a third to two thirds of the recording's length on 4 cores. */
     private function local(string $path, bool $meeting): string
     {
-        [$bin, $model] = self::whisper($this->app->voiceCfg());
+        [$bin, $model] = self::whisper($this->cfg());
         if ($bin === '') throw new \RuntimeException('local transcription: whisper.cpp is not installed (' . self::whisperHint() . ')');
         if (!is_file($model)) throw new \RuntimeException("local transcription: model file not found: $model (" . self::whisperHint() . ')');
         $tmp = tempnam(sys_get_temp_dir(), 'talixio-whisper');
@@ -279,7 +282,7 @@ final class Transcriber
             exec('ffmpeg -nostdin -loglevel error -y -i ' . escapeshellarg($path) . ' -vn -ac 1 -ar 16000 -c:a pcm_s16le ' . escapeshellarg($wav) . ' 2>&1', $o, $code);
             if ($code !== 0 || !is_file($wav)) throw new \RuntimeException('local transcription: ffmpeg could not read the audio: ' . mb_substr(implode(' ', $o), 0, 200));
             $threads = self::cores();
-            $names = self::names(self::lexicon($this->app->voiceCfg()->transcribeLexicon));
+            $names = self::names(self::lexicon($this->cfg()->transcribeLexicon));
             $cmd = 'nice -n 10 ' . escapeshellarg($bin) . ' -m ' . escapeshellarg($model) . ' -f ' . escapeshellarg($wav) . " -l auto -t $threads -np -oj -of " . escapeshellarg($tmp)
                 . ($names ? ' --prompt ' . escapeshellarg(implode(', ', $names) . '.') : '') . ' 2>&1';
             $o = []; exec($cmd, $o, $code);
