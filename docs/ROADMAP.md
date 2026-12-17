@@ -152,6 +152,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   « A) … » lines only.
 - Done: B-2 (1.120.0): « arrête l'objectif … » stops one objective and its agent.
 - Left from B-2: per pilot (Business, Infra, Dev) needs the pilots first; Fleet agents are not reached (Fleet's own stop).
+- Done: B-1's code (1.121.0): `goal_start`, « où en est l'objectif … », « compte rendu de l'objectif … ».
+- Left from B-1: the real trial (an existing worksite of Fred's made an objective, B-3's week of use); Worksites
+  (directives) do not become objectives by themselves (R160, the tab rename, is a decision); the report is read from the
+  session's last message, not a separate document.
 - Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
   on the board).
 

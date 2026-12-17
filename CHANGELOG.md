@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.121.0 (2026-12-17)
+
+An objective launched from the chat or by voice, followed and reported aloud (task B-1, without Fleet; PRD R160, R299).
+
+- New tool `goal_start` (acts, asks first; by voice a class B touch): starts an objective of the agent board (machine,
+  folder, name, prompt, checks, time limit) as Pilotage → Objectives does.
+- « où en est l'objectif X ? », « où en sont mes objectifs ? », « compte rendu de l'objectif X »: answered from the board
+  without the model (`AgentHub::goalStatusText`): state, turn, checks passed, how old; done, the first sentences of the
+  agent's report (only the state from a chat app outside above Internal).
+- The agent board's tools move from `Tools.php` to `AgentTools.php` (the split-as-we-go rule).
+- Tests: `tests/more/talia_goal_status.php`.
+
 ## 1.120.0 (2026-12-17)
 
 Stop one objective by name (task B-2; PRD R105).

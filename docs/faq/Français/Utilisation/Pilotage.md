@@ -267,6 +267,12 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
 - **« Arrête l'objectif … »** (1.120.0) : tapez ou dites « arrête l'objectif migration » : l'objectif en cours ou en pause
   dont le titre ou le projet contient ces mots s'arrête, avec son agent, tout de suite et sans le modèle. Plusieurs ou
   aucun : la réponse dit lesquels tournent, et rien n'est arrêté. Reprenez-le depuis Objectifs.
+- **Un objectif depuis la discussion ou à la voix** (1.121.0) : « mets un objectif sur talixio-backup : faire passer les
+  tests » : l'assistant propose l'objectif (machine, dossier, nom, les vérifications qui prouvent qu'il est atteint) et
+  le lance une fois validé (à la voix, d'un toucher sur l'écran). Suivez-le avec « où en est l'objectif backup ? » (état,
+  tour, vérifications qui passent, âge), « où en sont mes objectifs ? » pour tous, et « compte rendu de l'objectif
+  backup » une fois fini : le début de son compte rendu, lu tout de suite sans le modèle (hors de l'application au-dessus
+  d'Interne, seulement l'état).
 - **« Lis-moi la question »** (1.119.0) : Talia lit la plus ancienne session qui a besoin de vous comme une carte, et votre
   « A », « A, mais … » ou « vas-y » dit à la voix lui part comme votre réponse (voir *Notes vocales, réunions et
   transcription*).

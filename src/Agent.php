@@ -444,6 +444,14 @@ final class Agent
         return preg_match('/^\s*(?:oui|yes|ok|d\'accord|a)\s*,?\s*(?:mais|but)\b[\s,:]*(\S.*)$/isu', $text, $m) ? trim($m[1]) : null;
     }
 
+    /** « où en est l'objectif migration ? » → « migration »; « où en sont mes objectifs ? » → '' (all); null otherwise (1.121.0). */
+    public static function parseGoalStatus(string $text): ?string
+    {
+        $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace('’', "'", trim($text))));
+        if (preg_match("/^(?:talia[\\s,]*)?(?:où en sont|ou en sont|statut de|status of)\\s+(?:mes |les |my |the )?(?:objectifs|objectives|goals)$/iu", $t)) return '';
+        return preg_match("/^(?:talia[\\s,]*)?(?:où en est|ou en est|statut de|status of|compte[ -]rendu de|rapport de|report (?:of|on)|how is|where is)\\s+(?:l'\\s*|le |la |the )?(?:objectif|objective|goal)\\s+(?:de |du |des |sur |on |about )?[«\"]?\\s*(.+?)\\s*[»\"]?(?:\\s+(?:doing|going))?$/iu", $t, $m) ? trim($m[1]) : null;
+    }
+
     /** « arrête l'objectif migration », « stop objective backup » → « migration », « backup »; null otherwise (1.120.0). */
     public static function parseStopGoal(string $text): ?string
     {
@@ -524,6 +532,13 @@ final class Agent
             && ($read = $this->app->approvals()->spokenTarget($channel)) !== null && ($a = $this->app->approvals()->revise($read)) !== null) {
             $this->revise = "## Answer to request #$read\nThe user answered the request read back to them, « " . explode("\n", (string)$a['summary'])[0]
                 . " », with « yes, but »: $but\nThat request was set aside and nothing was done. Prepare the same action again with these changes (call the tool again: it asks for approval again), and say the change back in one sentence.";
+        }
+        // 1.121.0 (B-1): « où en est l'objectif X ? », « compte rendu de l'objectif X »: from the board, without the model
+        if (!$files && $channel !== 'email' && ($goal = self::parseGoalStatus(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = $this->app->agentHub()->goalStatusText($goal, $channel === 'web' || $this->app->privacy()->effective() === 'internal');
+            $store->addMessage('assistant', $channel, $reply, ['goal_status' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            return $reply;
         }
         // 1.120.0 (B-2, R105): « arrête l'objectif X » stops that objective and its agent, without a model (it can be resumed)
         if (!$files && $channel !== 'email' && ($goal = self::parseStopGoal(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {

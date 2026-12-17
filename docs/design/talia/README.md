@@ -35,7 +35,7 @@ private repositories (`methode/*.md`), and the machine inventory. Links to them 
 | Z | Week zero | Z-1 plan usage on the board (**done in 1.109.0**), Z-2 Remote Control sessions on the agent board, Z-3 the dev projects on the board |
 | J0 | Groundwork | voice « yes » bound to the reviewed request (**done in 1.110.0**), phone test page (two transcribers, delay; **done in 1.114.0**), voice choice, proper-noun lexicon (**done in 1.112.0**), scope of the `Fleet.php` rename, this spec |
 | A | Project status by voice | Talia screen (six-state orb, sounds), speech loop (**both done in 1.115.0**), « waiting for you » queue (**server side done in 1.113.0**), « status? » per project with freshness (**server side done in 1.111.0**), stop and mode trajet (**done in 1.116.0**), messages marked said aloud (**done in 1.117.0**) |
-| B | A first real goal, without Fleet | an existing worksite launched and followed by voice, decision cards A/B/C (**approvals part done in 1.118.0**), session questions read as cards (**done in 1.119.0**), stop per goal (**done in 1.120.0**), one week of real use |
+| B | A first real goal, without Fleet | an existing worksite launched and followed by voice (**code done in 1.121.0**, the real trial is Fred's), decision cards A/B/C (**approvals part done in 1.118.0**), session questions read as cards (**done in 1.119.0**), stop per goal (**done in 1.120.0**), one week of real use |
 | J6a | Small Android app | |
 | D1 → D2 | talixio-debian, read then act | one inventory, state collector, CVE per machine without a model, read-only « infra » connector; then actions |
 | Sa → Sc → J7 | Fleet | connector, budgets per agent, Claude Code sessions launched by Fleet, self-improvement |
