@@ -6387,7 +6387,11 @@ async function fillPreview(frame, id) {
   const cs = getComputedStyle(frame.parentElement || document.body); // 1.99.1: the theme's colours, not a white page in dark mode
   const bg = cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'transparent' : cs.backgroundColor;
   frame.srcdoc = `<body style="margin:0;background:${esc(bg)}"><p style="font:14px sans-serif;color:${esc(cs.color)};opacity:.7;padding:16px">${esc(t('Loading…'))}</p></body>`;
-  try { frame.srcdoc = (await api(`api/files/${id}/preview`)).html; }
+  try {
+    const d = await api(`api/files/${id}/preview`);
+    // 1.115.1: an agent's HTML page runs its own scripts (its charts): framed from the server, whose policy allows them
+    if (d.scripted) { frame.removeAttribute('srcdoc'); frame.src = `api/files/${id}/view`; } else frame.srcdoc = d.html;
+  }
   catch (e) { frame.srcdoc = `<p style="font:14px sans-serif;color:#b42318;padding:16px">${esc(e.message)}</p>`; }
 }
 const FRAME_SANDBOX = 'allow-popups allow-popups-to-escape-sandbox';

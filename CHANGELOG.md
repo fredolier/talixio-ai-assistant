@@ -3,6 +3,23 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.115.1 (2026-12-17)
+
+An agent's report that draws its chart in JavaScript shows it (the prd-007 burndown showed an empty chart).
+
+- An HTML page kept under **Agents** (what a coding agent sends with `agent-hook.sh send`) runs its own inline scripts:
+  opened from the session's thread, in the library's viewer or through a share link. Every other HTML page (a saved web
+  page, an email, a download) still shows without them.
+- They run in a sandbox of their own origin (never `allow-same-origin`), with `default-src 'none'` (no connection, nothing
+  loaded from outside) and no forms: the page reads nothing of the assistant and sends nothing. Scripts it would load
+  from elsewhere (a CDN) stay blocked.
+- The library viewer frames such a page from the server (`/api/files/N/view`), since a srcdoc frame keeps the app's own
+  policy, which blocks inline scripts; `/api/files/N/preview` answers `scripted: true` for it.
+- **Help pages, in both languages:** Pilotage (Files from your agents).
+- Tested: PHP, `tests/more/agent_files.php` (fails before this change): the agent's page served with its scripts, its
+  own origin, no network and no forms; its own policy first in its head; the viewer told to frame it; another HTML page
+  with its scripts still off. By hand in Chromium: the chart drawn when opened in a tab and in the library viewer.
+
 ## 1.115.0 (2026-12-17)
 
 The Talia screen: speak, hear a short answer, hands-free (tasks J1-1 and J1-2).

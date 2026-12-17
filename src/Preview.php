@@ -27,7 +27,7 @@ final class Preview
         try {
             return match (true) {
                 $f['note'] || in_array($ext, ['md', 'markdown'], true) => self::page($f['name'], '<article class="doc">' . Markdown::document(self::utf8($raw())) . '</article>'),
-                in_array($ext, ['html', 'htm'], true) || str_contains($f['mime'], 'html') => self::htmlPage(self::utf8($raw())),
+                in_array($ext, ['html', 'htm'], true) || str_contains($f['mime'], 'html') => self::htmlPage(self::utf8($raw()), self::scripted($f)),
                 $ext === 'eml' || $f['mime'] === 'message/rfc822' => $this->email($raw(), $f['name']),
                 in_array($ext, ['csv', 'tsv'], true) || $f['mime'] === 'text/csv' => self::page($f['name'], self::csv(self::utf8($raw()), $ext === 'tsv' ? "\t" : null)),
                 $ext === 'json' => self::page($f['name'], '<pre class="code">' . self::e(self::prettyJson(self::utf8($raw()))) . '</pre>'),
@@ -118,10 +118,28 @@ CSS;
         return mb_check_encoding($s, 'UTF-8') ? $s : mb_convert_encoding($s, 'UTF-8', 'Windows-1252');
     }
 
-    /** A saved web page as it looks; served sandboxed without scripts. Links open in a new tab. */
-    public static function htmlPage(string $html): string
+    /**
+     * The policy of an HTML page a coding agent sent (1.115.1): its own inline scripts run (a chart drawn in JavaScript),
+     * nothing else does; nothing loads from outside and it reaches no server (default-src 'none' covers connect-src).
+     */
+    public const SCRIPTED_POLICY = "default-src 'none'; script-src 'unsafe-inline'; img-src data: blob: 'self'; style-src 'unsafe-inline'; font-src data:";
+
+    /**
+     * Does this file's page run its own scripts (1.115.1)? Only an HTML page kept under /Agents/, where the files a coding
+     * agent sends land (1.47.0): its report draws its charts in JavaScript. Every other page (a saved web page, an email, a
+     * download) keeps its scripts off. Served in a sandbox of its own origin (never allow-same-origin): its script reads
+     * nothing of the assistant, and with connect-src 'none' and no forms it sends nothing anywhere.
+     */
+    public static function scripted(array $f): bool
     {
-        $base = self::CSP . '<base target="_blank">'; // first in the head: before anything of the page can load
+        $html = in_array(strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION)), ['html', 'htm'], true) || str_contains((string)($f['mime'] ?? ''), 'html');
+        return $html && empty($f['note']) && str_starts_with(rtrim((string)($f['folder'] ?? ''), '/') . '/', '/Agents/');
+    }
+
+    /** A saved web page as it looks; served sandboxed without scripts (an agent's page: with its own, 1.115.1). Links open in a new tab. */
+    public static function htmlPage(string $html, bool $scripts = false): string
+    {
+        $base = ($scripts ? '<meta http-equiv="Content-Security-Policy" content="' . self::SCRIPTED_POLICY . '">' : self::CSP) . '<base target="_blank">'; // first in the head: before anything of the page can load
         if (preg_match('/<head\b[^>]*>/i', $html, $m, PREG_OFFSET_CAPTURE)) return substr_replace($html, $m[0][0] . $base, $m[0][1], strlen($m[0][0]));
         return '<!doctype html><meta charset="utf-8">' . $base . $html;
     }
