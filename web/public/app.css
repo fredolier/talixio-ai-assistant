@@ -4381,3 +4381,11 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .talia-gesture{border:1px solid var(--status-waiting);border-radius:var(--r);padding:var(--sp-3);background:var(--card)}
 .talia-gesture .talia-gesture-cmd{margin:var(--sp-2) 0;padding:var(--sp-2);border-radius:var(--r-sm);background:var(--muted);font-size:var(--fs-1);white-space:pre-wrap;word-break:break-all}
 .talia-page.driving .talia-gestures{display:none}
+/* === section: quota register (1.130.0) === */
+.quotas{margin:var(--sp-5) 0}
+.quotas #quota-table input{width:7em}
+.quotas .quota-more{gap:var(--sp-4);align-items:flex-end;margin-top:var(--sp-3)}
+.quotas .quota-more label{display:flex;flex-direction:column;gap:var(--sp-1);margin:0;width:auto}
+.quotas .quota-more input{width:8em}
+.quotas td.quota-low b{color:var(--status-waiting)}
+.quotas td.quota-over b{color:var(--destructive)}

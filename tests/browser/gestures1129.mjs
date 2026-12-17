@@ -24,6 +24,9 @@ export default async ({ page, check }) => {
     await page.click('#talia-gesture-list .talia-gesture[data-id="1"] .btn-primary');
     await page.waitForFunction(() => document.querySelectorAll('#talia-gesture-list .talia-gesture').length === 1, null, { timeout: 5000 });
     check('gestures: « Done » marks it done on the server, the list follows', posted.length === 1 && posted[0] === 'gestures/1/done', JSON.stringify(posted));
+    await page.unroute('**/api/gestures'); await page.unroute('**/api/gestures/*/*');
+    const real = await page.evaluate(async () => { const l = await api('api/gestures'); let e = ''; try { await post('api/gestures/999/done'); } catch (x) { e = x.message; } return { l, e }; });
+    check('gestures: the server lists them and refuses an unknown one', Array.isArray(real.l.waiting) && Array.isArray(real.l.recent) && /No such gesture|Aucun|introuvable/i.test(real.e), JSON.stringify(real));
   } finally {
     await page.unroute('**/api/gestures'); await page.unroute('**/api/gestures/*/*');
     await page.evaluate(() => { location.hash = '#chat'; }); await idle(page);

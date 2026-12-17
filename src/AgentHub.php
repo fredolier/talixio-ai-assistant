@@ -540,6 +540,20 @@ final class AgentHub
         return (int)max(1800, min(6 * 3600, $behind / 100 * 604800));
     }
 
+    /**
+     * 1.130.0 (S-5): how long objectives wait because their share of the plan's week (Quotas, objectives_week) is used: 0
+     * with no share, no recent reading (2 h) or the share not reached; else until the week resets, 6 hours at most (looked
+     * at again then).
+     */
+    public function shareWait(?int $now = null): int
+    {
+        $now ??= time();
+        $share = $this->app->quotas()->limits()['objectives_week'];
+        $u = $share ? $this->usageNow() : null;
+        if (!$u || $u['week'] === null || $u['ts'] < $now - 7200 || (float)$u['week'] < $share) return 0;
+        return (int)max(1800, min(6 * 3600, ($u['week_reset'] ?: $now) - $now));
+    }
+
     /** A machine can report: a machine token not revoked, or the old shared token still in force. */
     public function connected(): bool
     {
@@ -1204,6 +1218,12 @@ final class AgentHub
         if (($wait = $this->smoothWait()) > 0) {
             $this->goalSet($gid, ['wait_until' => time() + $wait, 'why' => 'the plan is ahead of the week: it waits so the use stays even']);
             $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'The plan is used ahead of the week: the objective waits until {time} so the use stays even.', ['time' => date('H:i', time() + $wait)]));
+            return;
+        }
+        // 1.130.0 (S-5): objectives have their share of the plan's week (Activity → Quotas); the rest is kept for you
+        if (($wait = $this->shareWait()) > 0) {
+            $this->goalSet($gid, ['wait_until' => time() + $wait, 'why' => "the objectives' share of the plan's week is used: the rest is kept for you"]);
+            $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, "The objectives' share of the plan is used: the objective waits until {time}.", ['time' => date('H:i', time() + $wait)]));
             return;
         }
         $why = match (true) {

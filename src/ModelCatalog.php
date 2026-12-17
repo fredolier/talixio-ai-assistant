@@ -269,4 +269,7 @@ final class ModelCatalog
 
     /** The seed provider ids, for validation elsewhere. @return list<string> */
     public static function providerIds(): array { return array_column(self::PROVIDERS, 'id'); }
+
+    /** A seed provider's name (« Mistral AI »), or the id itself when it is none (1.130.0, the quota register). */
+    public static function providerName(string $id): string { return array_column(self::PROVIDERS, 'name', 'id')[$id] ?? $id; }
 }

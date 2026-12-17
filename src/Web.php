@@ -159,7 +159,7 @@ final class Web
     {
         $area = explode('/', $path)[2] ?? '';
         return match ($area) {
-            'logout', 'devices', 'passkeys', 'status', 'assistants', 'claude-login', 'transfer', 'settings', 'sovereign', 'security', 'update', 'doctor', 'activity', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
+            'logout', 'devices', 'passkeys', 'status', 'assistants', 'claude-login', 'transfer', 'settings', 'sovereign', 'security', 'update', 'doctor', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
             'messages', 'chat', 'spaces', 'feedback', 'capture', 'search', 'approvals', 'conductor', 'pilot', 'federation' => $this->routeChat($m, $path, $b),
             'tasks', 'heartbeats', 'heartbeat', 'jobs', 'directives', 'mail', 'contacts' => $this->routeWork($m, $path, $b),
             'google', 'microsoft', 'spotify', 'oauth', 'legifrance', 'connectors', 'site-apis', 'mcp', 'store', 'shell', 'meaning', 'dav' => $this->routeConnectors($m, $path, $b),
@@ -206,6 +206,7 @@ final class Web
             $path === '/api/catalogue' && $m === 'GET' => $this->app->catalogue()->catalogue(),
             $path === '/api/catalogue/refresh' && $m === 'POST' => $this->app->catalogue()->refresh(time()),
             $path === '/api/activity' => $this->activity(),
+            $path === '/api/quotas' && $m === 'POST' => ['limits' => $this->app->quotas()->setLimits($b), 'quotas' => $this->app->quotas()->register()], // 1.130.0 (S-5)
             $path === '/api/bill' && $m === 'POST' => (function () use ($b) {
                 try { return $this->app->calibration()->report((float)($b['amount'] ?? -1), (string)($b['currency'] ?? 'EUR'), (string)($b['month'] ?? '')); }
                 catch (\InvalidArgumentException $e) { $this->fail(400, $e->getMessage()); }
@@ -1314,6 +1315,7 @@ final class Web
             'calibration' => ['text' => $this->app->calibration()->describe(I18n::lang($this->app)), 'reports' => array_reverse($this->app->calibration()->reports()),
                 'last_month' => date('Y-m', strtotime('first day of last month'))],
             'billing' => $this->app->billing()->status(),
+            'quotas' => $this->app->quotas()->register() + ['names' => array_combine($ids = array_merge(ModelCatalog::providerIds(), ['max', 'other']), array_map([Quotas::class, 'providerName'], $ids))],
             'memory' => [
                 'messages' => (int)$s->q('SELECT COUNT(*) FROM messages')->fetchColumn(),
                 'summaries' => (int)$s->q('SELECT COUNT(*) FROM summaries')->fetchColumn(),

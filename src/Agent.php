@@ -144,6 +144,9 @@ final class Agent
         if ($status['state'] === 'blocked') throw new Abort('budget exhausted: ' . $budget->describe());
         if ($status['state'] === 'low') $tierName = 'fast';
         [$cfg, $tier] = $this->app->tierFor($tierName); // routing may send this usage to another provider/model
+        // 1.130.0 (S-5): a quota used up stops background work on it for the month; what the user asks still goes
+        if (($why = $this->app->quotas()->blocks($source, $cfg->provider === 'claude-code' ? 'max' : (ModelCatalog::providerOf($cfg) ?? 'other'))) !== null) throw new Abort("quota: $why");
+        if ($this->voiceChannel !== '' && $source === $this->voiceChannel) $source = 'voice';
         $pricing = $this->app->pricingFor($cfg);
         $meta = ['tier' => $tier->name, 'model' => $tier->label(), 'in' => 0, 'out' => 0, 'cost' => 0.0, 'cost_known' => true];
         $onUsage = function (array $u) use (&$meta, $pricing, $source, $tier, $cfg, $jobId, $guard, $budget) {
@@ -437,6 +440,9 @@ final class Agent
      */
     public const SPOKEN_STYLE = "## Said aloud\nThe user said this message aloud (Talia, the voice mode). Start with what is to be heard: one to three short sentences, plain words, no Markdown, no list, no link, no emoji. Never end with an offer such as « what else can I do ». When details help (figures, a list, a link), put them after a line holding only ---: they are shown, not read. Asked aloud for a report or a document, make it (kb_make_document) and say in one sentence what it says and that it is in Files; asked for an app or a dashboard, make it (app_save) and say it is ready; the link goes after ---. Figures are shown best as a card after ---: a fenced block ```card holding JSON, one of {\"type\":\"number\",\"title\":…,\"value\":…,\"unit\":…,\"delta\":…}, {\"type\":\"line\",\"title\":…,\"points\":[[label,value],…]}, {\"type\":\"table\",\"title\":…,\"columns\":[…],\"rows\":[[…],…]}.";
 
+    /** The channel of the turn said aloud (1.130.0): its model calls are counted as « voice » in the quota register. */
+    private string $voiceChannel = '';
+
     /** Set for this turn by « oui, mais … » (1.118.0): what the model is told about the request set aside. */
     private string $revise = '';
 
@@ -507,6 +513,7 @@ final class Agent
     public function chat(string $channel, string $text, string $tier = 'standard', array $files = [], ?callable $onEvent = null, ?int $space = null, ?array $trust = null): string
     {
         $store = $this->app->store;
+        $this->voiceChannel = self::isSpoken($text) ? $channel : ''; // 1.130.0: what is asked aloud is counted as « voice » (Quotas)
         $spaces = $this->app->spaces();
         $space ??= $spaces->forChannel($channel); // chat apps write to the space chosen with "/space name"
         if (!$spaces->get($space)) $space = 0;

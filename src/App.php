@@ -250,6 +250,7 @@ final class App
     public function taliaQuestions(): TaliaQuestions { return new TaliaQuestions($this); }
     public function taliaApp(): TaliaApp { return new TaliaApp($this); }
     public function gestures(): Gestures { return new Gestures($this); }
+    public function quotas(): Quotas { return new Quotas($this); }
     public function skills(): Skills { return new Skills($this); }
     public function assessor(): Assessor { return new Assessor($this); }
     public function director(): Director { return new Director($this); }

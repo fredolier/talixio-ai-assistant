@@ -3,6 +3,19 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.130.0 (2026-12-17)
+
+The quota register (task S-5; decided: quotas held by the assistant, at the providers' level, spending smoothed).
+
+- Activity → Quotas: what each provider cost this month, by call type: conversation, voice (what is asked aloud is now
+  counted as « voice »), background (`Quotas`). A monthly limit per provider and one for background work
+  (`POST /api/quotas`); at 80 % and 100 % one notice each, each month (the worker); at 100 % background model calls on it
+  stop until the 1st (`Agent::run`), what you ask never.
+- The Claude plan in its own unit, the share of its week: the objectives' share (`objectives_week`); past it, objectives
+  wait for the week's reset, 6 hours at a time (`AgentHub::shareWait`).
+- `usage_report` gives the register (« combien me reste-t-il ? »).
+- Tests: `tests/more/quotas.php`, `tests/browser/quotas1130.mjs`.
+
 ## 1.129.0 (2026-12-17)
 
 The gestures only you make, prepared and reminded (Talia, task J3-6; PRD R194).

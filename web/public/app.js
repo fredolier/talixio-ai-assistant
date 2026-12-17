@@ -7629,7 +7629,7 @@ function chartHover(chart) {
 
 async function loadActivity() {
   loadHeartbeats().catch(() => {});
-  const { usage, tools, budget, by_tier, by_source, memory, backup, calibration, billing, incidents = [] } = await api('api/activity');
+  const { usage, tools, budget, by_tier, by_source, memory, backup, calibration, billing, quotas, incidents = [] } = await api('api/activity');
   const meter = (label, spent, limit) => {
     const pct = limit > 0 ? Math.min(100, spent / limit * 100) : 0;
     const cls = !limit ? '' : pct >= 100 ? 'blocked' : pct >= 80 ? 'low' : '';
@@ -7640,6 +7640,7 @@ async function loadActivity() {
   $('#calib-text').textContent = calibration.text;
   if (!$('#bill-month').value) $('#bill-month').value = calibration.last_month;
   renderBilling(billing);
+  if (quotas) renderQuotas(quotas);
   $('#bills tbody').innerHTML = calibration.reports.length ? calibration.reports.map(r => `<tr><td>${esc(r.from)} → ${esc(r.to)}</td><td>${r.amount.toFixed(2)} ${esc(r.currency)}</td><td>$${r.estimate.toFixed(2)}</td><td>${r.estimate >= 0.01 ? '×' + (r.usd / r.estimate).toFixed(2) : '–'}</td></tr>`).join('')
     : '<tr><td colspan="4" class="muted">No bill recorded yet.</td></tr>';
   const rows = list => list.length ? list.map(r => `<tr><td>${esc(r.name || '-')}</td><td>${nf.format(r.calls)}</td><td>${ktok(+r.input + +r.output)}</td><td>${r.cost == null ? '?' : money(+r.cost) || '$0'}</td></tr>`).join('')
@@ -10049,6 +10050,43 @@ $('#billing-sync').onclick = async e => {
   try { renderBilling(await post('api/billing/sync', {})); loadActivity(); }
   catch (err) { toast(err.message); }
   finally { e.target.disabled = false; }
+};
+/**
+ * The quota register (1.130.0, S-5): each provider this month by call type, its limit (editable), the background limit and
+ * the objectives' share of the Claude plan's week.
+ */
+function renderQuotas(q) {
+  state.quotaNames = q.names || {};
+  const name = id => state.quotaNames[id] || id;
+  const cell = v => v ? esc(usdf(v, v < 1 ? 3 : 2)) : '–';
+  const rows = q.providers.map(p => `<tr data-p="${esc(p.id)}"><td class="no-i18n">${esc(name(p.id))}</td><td>${cell(p.types.conversation)}</td><td>${cell(p.types.voice)}</td><td>${cell(p.types.background)}</td>`
+    + `<td class="${p.ratio >= 1 ? 'quota-over' : p.ratio >= 0.8 ? 'quota-low' : ''}"><b>${esc(usdf(p.spent))}</b>${p.limit ? ` <span class="muted small">${esc(Math.round(p.ratio * 100) + ' %')}</span>` : ''}</td>`
+    + `<td><input type="number" min="0" step="0.5" value="${p.limit ?? ''}" aria-label="${esc(t('Limit for {name}', { name: name(p.id) }))}"></td></tr>`);
+  $('#quota-table tbody').innerHTML = rows.join('') || `<tr><td colspan="6" class="muted">${esc(t('Nothing spent on models this month.'))}</td></tr>`;
+  const shown = new Set(q.providers.map(p => p.id));
+  $('#quota-add').innerHTML = `<option value="">–</option>` + Object.keys(state.quotaNames).filter(id => !shown.has(id) && id !== 'max').map(id => `<option value="${esc(id)}" class="no-i18n">${esc(name(id))}</option>`).join('');
+  $('#quota-background').value = q.limits.type.background ?? '';
+  $('#quota-objectives').value = q.limits.objectives_week || '';
+  const m = q.max;
+  $('#quota-max').textContent = m && m.week != null ? t('Claude plan: {used}% of the week used, {elapsed}% of the week gone.', { used: Math.round(m.week), elapsed: m.elapsed ?? '?' })
+    + (q.limits.objectives_week ? ' ' + t('Objectives stop at {share}%.', { share: q.limits.objectives_week }) : '') : t('Claude plan: no reading yet (the status line of a Claude Code session sends it).');
+}
+$('#quota-add').onchange = e => {
+  const id = e.target.value; if (!id) return;
+  const tr = document.createElement('tr'); tr.dataset.p = id;
+  tr.innerHTML = `<td class="no-i18n">${esc(state.quotaNames?.[id] || id)}</td><td>–</td><td>–</td><td>–</td><td>–</td><td><input type="number" min="0" step="0.5" aria-label="${esc(t('Limit for {name}', { name: state.quotaNames?.[id] || id }))}"></td>`;
+  const body = $('#quota-table tbody'); if (!body.querySelector('tr[data-p]')) body.textContent = '';
+  body.append(tr); e.target.querySelector(`option[value="${CSS.escape(id)}"]`)?.remove(); e.target.value = ''; tr.querySelector('input').focus();
+};
+$('#quota-form').onsubmit = async e => {
+  e.preventDefault();
+  const provider = {};
+  $('#quota-table tbody').querySelectorAll('tr[data-p]').forEach(tr => { const v = +tr.querySelector('input').value; if (v > 0) provider[tr.dataset.p] = v; });
+  const bg = +$('#quota-background').value;
+  try {
+    const r = await post('api/quotas', { provider, type: bg > 0 ? { background: bg } : {}, objectives_week: +$('#quota-objectives').value || 0 });
+    renderQuotas({ ...r.quotas, names: state.quotaNames }); toast(t('Quotas saved.'));
+  } catch (err) { toast(err.message); }
 };
 $('#bill-form').onsubmit = async e => {
   e.preventDefault();

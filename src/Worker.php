@@ -78,7 +78,8 @@ final class Worker
         $store = $app->store;
         $this->guard('jobs', fn() => $app->jobs()->dispatch());
         $this->guard('approvals', fn() => $app->approvals()->release());
-        $this->guard('gestures', fn() => $app->gestures()->remind()); // 1.129.0: a gesture only you make, reminded when it is due // 1.116.0: a « yes » said aloud goes ahead once « stop » can no longer cancel it
+        $this->guard('gestures', fn() => $app->gestures()->remind());
+        $this->guard('quotas', fn() => $app->quotas()->check()); // 1.130.0: a quota at 80 % or 100 % warns once a month // 1.129.0: a gesture only you make, reminded when it is due // 1.116.0: a « yes » said aloud goes ahead once « stop » can no longer cancel it
         $this->guard('conductor', function () use ($app) { $c = $app->conductor(); if ($c->busy()) $c->poll(); }); // advance Tier-D code sessions only when any is live
         $this->guard('pilot', fn() => $app->pilot()->tick($now)); // the assistant looks at agents' questions
         if (!Transfer::paused($store) && $now - $this->lastFed >= 60) { $this->lastFed = $now; $this->guard('federation', fn() => $app->federation()->tick($now)); } // other people's assistants: poll, and the daily digest

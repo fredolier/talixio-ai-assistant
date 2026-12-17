@@ -676,7 +676,7 @@ final class Tools
                 return ($r['sent'] || $r['queued'] ? 'sent to: ' . (implode(', ', $r['sent']) ?: 'nobody now') . ($r['queued'] ? '; waiting to be fetched by: ' . implode(', ', $r['queued']) : '') : 'the digest is not shared with any assistant yet (Settings → Other assistants).') . "\n\n" . $r['digest']['body'];
             });
         (new AgentTools($this, $this->app))->register(); // the agent board's tools (moved out in 1.121.0)
-        $this->register('usage_report', 'Your spending: budget status, cost and tokens by tier and by source (chat, schedules, jobs...) today and this month.',
+        $this->register('usage_report', 'Your spending: budget status, cost and tokens by tier and by source (chat, schedules, jobs...) today and this month, and the quotas by provider (the Claude plan\'s week included).',
             [], [], fn() => $this->usageReport());
         $this->register('usage_bill', "Record what the AI provider really billed (the figure the user read in the provider's console), to correct your cost estimates. Default period: last month.",
             ['amount' => ['type' => 'number'], 'currency' => ['type' => 'string', 'enum' => ['EUR', 'USD']],
@@ -1796,7 +1796,8 @@ final class Tools
         return $this->app->budget()->describe() . ' ' . $this->app->calibration()->describe() . ($real !== '' ? " $real" : '') . ' The figures below are uncorrected estimates.'
             . "\n\nToday by tier:\n" . $fmt($s->usageBy('tier', $today))
             . "\nToday by source:\n" . $fmt($s->usageBy('source', $today))
-            . "\nThis month by model:\n" . $fmt($s->usageBy('model', $month));
+            . "\nThis month by model:\n" . $fmt($s->usageBy('model', $month))
+            . "\n\nQuotas (Activity → Quotas): " . $this->app->quotas()->text();
     }
 
     private function fetch(string $url): string
