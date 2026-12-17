@@ -22,3 +22,9 @@ $keys = array_merge(glob("$root/android/**/*.jks") ?: [], glob("$root/android/*.
 check('android: no signing key in the repository (the owner signs in CI)', !$keys && !preg_match('/storePassword\s*=\s*"/', $gradle), implode(', ', $keys));
 check('android: the permanent notification opens Talia listening, an immutable intent, and no background service (1.124.0)', str_contains($kt, 'setOngoing(true)')
     && str_contains($kt, 'PendingIntent.FLAG_IMMUTABLE') && str_contains($kt, 'setAction(SPEAK)') && !str_contains($manifest, '<service'));
+
+// 1.131.0: a test build before the owner's key exists, beside the signed app; the workflow falls back to it, never a key in the repository
+$wf = (string)@file_get_contents("$root/.github/workflows/android-release.yml");
+check('android: the test build has its own id and version, so it installs beside the signed app', str_contains($gradle, 'applicationIdSuffix = ".test"') && str_contains($gradle, 'versionNameSuffix = "-test"'));
+check('android: without the secrets, the release workflow makes a test pre-release, never a signed one', str_contains($wf, 'assembleDebug') && str_contains($wf, '--prerelease') && str_contains($wf, 'talia-$v-test')
+    && !preg_match('/-----BEGIN|keystore.*=\s*[A-Za-z0-9+\/]{40,}/', $wf));

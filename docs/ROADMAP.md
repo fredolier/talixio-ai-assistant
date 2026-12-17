@@ -168,6 +168,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J3-7 (1.127.0): the night mandate (a rule until 08:00) and the morning pack.
 - Left from J3-7: the morning pack is asked, not pushed at a set time (a routine can ask it); the mandate is one rule for
   every agent, not per project.
+- Planned (decided by Fred, 17 December 2026): J6c, Talia on the watch, right after J6a is installed: Wear OS first, a Zepp
+  OS (Amazfit) variant noted; spec in `docs/design/talia/README.md`. Not coded before J6a is in use.
 - Done: J3-6 (1.129.0): the gestures only Fred makes, prepared by a session (`agent-hook.sh gesture`) or the assistant
   (`gesture_prepare`), reminded when due, read aloud without the command, marked done by him; nothing runs them.
 - Left from J3-6: « the right time » is a time, not an event (the pipeline turning green, the merge request approved:

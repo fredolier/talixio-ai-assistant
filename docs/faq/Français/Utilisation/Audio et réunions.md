@@ -65,7 +65,12 @@
   « Talia · Touchez pour parler » (1.124.0) l'ouvre à l'écoute, même sur l'écran verrouillé. Installez-la depuis l'écran
   de Talia sur votre téléphone (*Installer Talia pour Android*), une fois que le serveur la détient (1.125.0 : le
   propriétaire lance le workflow *android release*, puis `talixio talia-apk`, voir `android/README.md`) ; l'appli propose
-  chaque nouvelle version.
+  chaque nouvelle version. Avant que la clé de signature existe (1.131.0), le même workflow fait une *version de test*
+  (une pré-version sur GitHub, à côté de la vraie appli) : installez-la depuis la page de la version, et désinstallez-la
+  avant la suivante.
+- **Plus rapide** (1.131.0) : la phrase est entendue en une seule requête et n'est gardée nulle part, le micro reste ouvert
+  entre deux phrases (relâché 20 secondes après que Talia s'est mise en veille, ou quand vous quittez), la fin de votre
+  phrase est détectée après 1,1 s de silence, et un court extrait part au transcripteur tel quel.
 - **À la voix** (1.122.0) : dites « mode réunion » (« enregistre la réunion ») à Talia : l'enregistreur de réunion de la
   discussion démarre, visible là ; touchez *Résumer la réunion* à la fin. Demandez à voix haute un rapport (« fais-moi un
   rapport sur … ») ou une appli : il est fait, Talia dit en une phrase ce qu'il dit et où il est, le lien reste à l'écran.

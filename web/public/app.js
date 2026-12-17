@@ -8836,6 +8836,7 @@ function taliaSet(state, text) {
   const orb = $('#talia-orb');
   if (orb.dataset.state !== state) taliaTone(state);
   orb.dataset.state = state; orb.setAttribute('aria-pressed', state === 'ecoute' ? 'true' : 'false');
+  if (['veille', 'erreur'].includes(state)) taliaMic('later'); else if (state === 'ecoute') clearTimeout(talia.micTimer);
   $('#talia-state').textContent = text ?? t(TALIA_STATES[state] || '');
   $('#talia-stop').hidden = !['ecoute', 'pense', 'parle', 'attend'].includes(state);
 }
@@ -8985,13 +8986,34 @@ async function taliaGestures() {
 // taliaToggle is global already (a classic script): the app calls it for its « Speak » shortcut and the headset button
 window.taliaSpokenNative = id => { if (talia.native?.id === id) { const d = talia.native.done; talia.native = null; d(); } };
 function taliaHalt() {
-  if (talia.rec) { const r = talia.rec; talia.rec = null; r.dropped = true; try { r.media.stop(); } catch {} r.stream.getTracks().forEach(tr => tr.stop()); clearInterval(r.watch); }
+  if (talia.rec) { const r = talia.rec; talia.rec = null; r.dropped = true; try { r.media.stop(); } catch {} clearInterval(r.watch); }
+  taliaMic(true);
   if (window.speechSynthesis) speechSynthesis.cancel();
   if (talia.native) { try { window.TaliaNative.stop(); } catch {} window.taliaSpokenNative(talia.native.id); }
   talia.stopped = true;
   taliaSet('veille');
   taliaStop(false);
 }
+/** The sentence heard, in one request (1.131.0): the audio goes with the request and is never kept. */
+async function taliaHear(blob, ext) {
+  const fd = new FormData(); fd.append('file', blob, `talia-${Date.now()}.${ext}`); fd.append('space', String(state.space ?? 0));
+  const res = await fetch('api/talia/hear', { method: 'POST', body: fd, headers: { 'X-Talixio': '1' }, credentials: 'same-origin' });
+  let d = {}; try { d = await res.json(); } catch {}
+  if (res.status === 401) showLogin();
+  if (!res.ok) throw new Error(d.error || t('Transcription failed (HTTP {code})', { code: res.status }));
+  return d.text || '';
+}
+/**
+ * The microphone stays open between sentences (1.131.0): asking for it again each time cost a moment on phones. It is let
+ * go 20 seconds after Talia goes idle, when you leave the page or the app, and on Stop.
+ */
+function taliaMic(release) {
+  clearTimeout(talia.micTimer);
+  if (release === 'later') { talia.micTimer = setTimeout(() => taliaMic(true), 20000); return; }
+  if (release && talia.stream) { talia.stream.getTracks().forEach(tr => tr.stop()); talia.stream = null; talia.level = null; }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && !talia.rec) taliaMic(true); });
+window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#talia') && !talia.rec) taliaMic(true); });
 async function taliaTurn(r) {
   const blob = new Blob(r.chunks, { type: r.media.mimeType || 'audio/webm' });
   if (blob.size < 800 || !r.spoke) { taliaSet('veille', r.spoke ? t('Nothing was recorded. Tap and speak.') : t('Tap and speak.')); return; }
@@ -8999,12 +9021,12 @@ async function taliaTurn(r) {
   talia.stopped = false;
   taliaSet('pense', t('Transcribing…'));
   const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm';
-  const info = await uploadFile(blob, `talia-${Date.now()}.${ext}`, '');
   let said = '', results = null;
   if (trial) {
+    const info = await uploadFile(blob, `talia-${Date.now()}.${ext}`, '');
     results = (await post('api/talia/trial', { id: info.id, space: state.space })).results;
     said = (results.find(x => x.text) || {}).text || '';
-  } else said = (await post('api/transcribe', { id: info.id, space: state.space })).text || '';
+  } else said = await taliaHear(blob, ext);
   const heard = performance.now() - t0;
   if (talia.stopped) return;
   if (results) for (const x of [...results].reverse()) taliaCard(x.label, x.ms, `<p class="no-i18n">${esc(x.error || x.text || t('Nothing was recognised.'))}</p>`, x.error ? 'failed' : '');
@@ -9045,29 +9067,36 @@ async function taliaTurn(r) {
   const spoken = taliaSpoken(content);
   $('#talia-sub').textContent = spoken;
   taliaSet('parle');
+  const waiting = reply?.meta?.question ? Promise.resolve('answer') : taliaWaits(); // asked while Talia speaks (1.131.0)
   await taliaSay(spoken);
   if (talia.stopped) return;
-  const waits = reply?.meta?.question ? 'answer' : await taliaWaits();
+  const waits = await waiting;
   if (waits) {
     taliaSet('attend', waits === 'stop' ? t('Say « stop » to cancel.') : undefined);
-    if ($('#talia-loop').checked) await taliaListen();
+    // the microphone is still open (1.131.0): a short pause lets the « your turn » tone play out before listening, so it is
+    // heard, and not recorded as the start of your answer
+    if ($('#talia-loop').checked) { await new Promise(res => setTimeout(res, 400)); if (!talia.stopped) await taliaListen(); }
   } else taliaSet('veille');
 }
-/** Records until tapped again, or, hands-free, until 1.3 s of silence after you spoke (30 s at most). */
+/** Records until tapped again, or, hands-free, until 1.1 s of silence after you spoke (30 s at most). */
 async function taliaListen() {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { taliaSet('erreur', t('Dictation needs a recent browser over HTTPS.')); return; }
-  let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch { taliaSet('erreur', t('Microphone access was refused.')); return; }
+  let stream = talia.stream?.active ? talia.stream : null;
+  if (!stream) {
+    try { stream = talia.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); talia.level = null; }
+    catch { taliaSet('erreur', t('Microphone access was refused.')); return; }
+  }
   if (window.speechSynthesis) speechSynthesis.cancel();
   const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(ty => MediaRecorder.isTypeSupported(ty)) || '';
   const media = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined);
   const r = { media, chunks: [], stream, spoke: false, quiet: 0, started: Date.now() };
   media.ondataavailable = e => e.data.size && r.chunks.push(e.data);
-  media.onstop = () => { clearInterval(r.watch); stream.getTracks().forEach(tr => tr.stop()); if (!r.dropped) taliaTurn(r).catch(e => taliaSet('erreur', e.message)); };
+  media.onstop = () => { clearInterval(r.watch); if (!r.dropped) taliaTurn(r).catch(e => taliaSet('erreur', e.message)); };
   try { // the level of the voice, to find the end of the sentence (and whether anything was said at all)
     const ac = talia.ac ||= new (window.AudioContext || window.webkitAudioContext)();
-    const an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an);
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    if (!talia.level) { const a = ac.createAnalyser(); a.fftSize = 1024; ac.createMediaStreamSource(stream).connect(a); talia.level = a; } // one per open microphone
+    const an = talia.level;
     const buf = new Uint8Array(an.fftSize);
     r.watch = setInterval(() => {
       an.getByteTimeDomainData(buf);
@@ -9075,7 +9104,7 @@ async function taliaListen() {
       const loud = Math.sqrt(sum / buf.length) > 6;
       if (loud) { r.spoke = true; r.quiet = 0; } else r.quiet += 100;
       const hands = $('#talia-loop').checked;
-      if (talia.rec === r && ((hands && r.spoke && r.quiet >= 1300) || Date.now() - r.started > 30000 || (hands && !r.spoke && Date.now() - r.started > 8000))) { talia.rec = null; media.stop(); }
+      if (talia.rec === r && ((hands && r.spoke && r.quiet >= 1100) || Date.now() - r.started > 30000 || (hands && !r.spoke && Date.now() - r.started > 8000))) { talia.rec = null; media.stop(); }
     }, 100);
   } catch { r.spoke = true; } // no level to read: the tap ends the sentence
   talia.rec = r;

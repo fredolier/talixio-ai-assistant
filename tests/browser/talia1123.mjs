@@ -23,6 +23,7 @@ export default async ({ browser, base, check }) => {
   const p = await phone.newPage();
   let transcript = 'statut ?', readBack = false;
   await p.route('**/api/transcribe', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: transcript }) }));
+  await p.route('**/api/talia/hear', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: transcript }) }));
   await p.route('**/api/approvals', async r => {
     if (r.request().method() !== 'GET') return r.continue();
     const approvals = readBack ? [{ id: 7, tool: 'kb_save_note', summary: 'x', status: 'pending', read_channel: 'web', read_at: Math.floor(Date.now() / 1000), args: '{}' }] : [];

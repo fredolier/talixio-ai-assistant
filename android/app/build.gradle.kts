@@ -16,6 +16,11 @@ android {
         versionCode = v.split(".").let { (it[0].toInt() * 10000 + it[1].toInt()) * 100 + it[2].toInt() }
     }
     buildTypes {
+        debug {
+            // 1.131.0: the test build installs beside the signed app (another id), to try Talia before the owner's key exists
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+        }
         release {
             isMinifyEnabled = false
             // signed by the owner's key in CI only (TALIA_KEYSTORE…): never a key in this public repository

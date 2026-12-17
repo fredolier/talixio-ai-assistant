@@ -87,6 +87,7 @@ final class Web
             if ($path === '/api/chat' && $method === 'POST' && !empty($body['stream'])) { $this->chatStream($body); return; }
             if ($path === '/api/files' && $method === 'POST') { $this->json($this->upload()); return; }
             if ($path === '/api/transcribe' && $method === 'POST') { $this->json($this->transcribe($body)); return; }
+            if ($path === '/api/talia/hear' && $method === 'POST') { $this->json($this->taliaHear()); return; } // 1.131.0: the sentence in one request
             if ($path === '/api/talia/trial' && $method === 'POST') { $this->json($this->taliaTrial($body)); return; } // 1.114.0 (Talia, J0-2)
             if ($path === '/api/talia/app' && $method === 'GET') { $this->json($this->app->taliaApp()->info()); return; } // 1.125.0 (J6-3)
             if ($path === '/api/talia/app.apk' && $method === 'GET') {
@@ -1434,6 +1435,28 @@ final class Web
             }
         } finally { $this->app->library()->purgeFile($id); }
         return ['results' => $results, 'level' => $this->app->privacy()->spaceLevel($space)];
+    }
+
+    /**
+     * 1.131.0 (Talia, faster): POST /api/talia/hear, the audio as the multipart file `file` (+ space): transcribed at once,
+     * in one request, never kept (no library file to make and purge, as dictation did in two requests).
+     */
+    private function taliaHear(): array
+    {
+        $f = $_FILES['file'] ?? null;
+        if (!$f || ($f['error'] ?? 1) !== UPLOAD_ERR_OK) $this->fail(400, 'Upload failed.');
+        if ((int)$f['size'] > 25_000_000) $this->fail(413, 'File too large.');
+        $ext = strtolower((string)pathinfo((string)$f['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, ['webm', 'ogg', 'oga', 'opus', 'mp3', 'm4a', 'mp4', 'wav'], true)) $this->fail(400, 'not an audio recording');
+        if (!$this->app->transcriber()->enabled()) $this->fail(400, 'Transcription is off. Turn it on in Settings → Voice.');
+        $space = (int)($_POST['space'] ?? 0);
+        if ($space && $this->app->spaces()->get($space)) $this->app->setSpace($space);
+        $tmp = sys_get_temp_dir() . '/talixio-hear-' . bin2hex(random_bytes(6)) . ".$ext";
+        if (!move_uploaded_file((string)$f['tmp_name'], $tmp) && !copy((string)$f['tmp_name'], $tmp)) $this->fail(500, 'Upload failed.');
+        try { $text = $this->app->transcriber()->transcribe(['path' => $tmp, 'name' => "talia.$ext", 'mime' => "audio/$ext"], false); }
+        catch (TranscriptionBusy $e) { @unlink($tmp); Log::info('transcription: ' . $e->getMessage()); $this->fail(503, $e->say($this->app)); } // fail() exits: no finally
+        finally { @unlink($tmp); }
+        return ['text' => trim($text)];
     }
 
     private function upload(): array

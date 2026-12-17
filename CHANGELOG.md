@@ -3,6 +3,21 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.131.0 (2026-12-17)
+
+Talia faster, and an Android test build before the signing key exists (Fred's first try: slow to start, no app yet).
+
+- One request for the sentence: `POST /api/talia/hear` takes the audio with the request and answers its words; nothing
+  is kept (dictation made a library file, then asked for it in a second request). A short clip (under 2 MB, a format the
+  services take) goes to the transcriber as it is, without re-encoding.
+- The microphone stays open between sentences, let go 20 seconds after Talia goes idle, when the page or the app is
+  left, and on Stop; the end of the sentence is heard after 1.1 s of silence (1.3 before); what Talia waits for next is
+  asked while she speaks; a short pause after « your turn » keeps its tone out of the recording.
+- `android release` without the signing secrets makes a test pre-release `talia-<VERSION>-test`: the debug APK, id
+  `com.talixio.talia.test`, beside the signed app.
+- Tests: `tests/more/talia_hear.php`, `tests/more/android_app.php` (extended); the Talia browser flows hear through the
+  new request.
+
 ## 1.130.2 (2026-12-17)
 
 A refused transcription key said in plain words.

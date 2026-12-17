@@ -22,6 +22,13 @@ with the runner's SDK, JDK 17 and Gradle. Locally, with an Android SDK: `cd andr
 A release APK is signed only with the owner's key, given to the build through `TALIA_KEYSTORE`,
 `TALIA_KEYSTORE_PASSWORD`, `TALIA_KEY_ALIAS` and `TALIA_KEY_PASSWORD`. No key ever goes in this public repository.
 
+## A test build, before the key exists (1.131.0)
+
+Actions → *android release* → *Run workflow* without the secrets below makes a pre-release `talia-<VERSION>-test`: the
+debug APK (id `com.talixio.talia.test`, version `<VERSION>-test`), signed with the runner's throwaway key. Open it on the
+phone from the release page and install it (allow installs from the browser once). It sits beside the signed app; each
+test build has another key, so uninstall it before installing the next one. The assistant does not serve it.
+
 ## The signed APK, served by the assistant (1.125.0)
 
 1. Once: make a keystore (`keytool -genkeypair -v -keystore talia.jks -alias talia -keyalg RSA -keysize 4096 -validity

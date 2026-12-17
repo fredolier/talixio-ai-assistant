@@ -59,7 +59,12 @@
   address on first launch and shows nothing else inside. A permanent notification « Talia · Touch to speak » (1.124.0)
   opens it listening, even over the lock screen. Get it from Talia's screen on your phone (*Get Talia for Android*), once
   the server holds it (1.125.0: the owner runs the *android release* workflow, then `talixio talia-apk`, see
-  `android/README.md`); the app offers each new version.
+  `android/README.md`); the app offers each new version. Before the signing key exists (1.131.0), the same workflow
+  makes a *test build* (a pre-release on GitHub, « Talia (test) » beside the real app): install it from the release page,
+  and uninstall it before the next one.
+- **Faster** (1.131.0): the sentence is heard in one request and kept nowhere, the microphone stays open between
+  sentences (let go 20 seconds after Talia goes idle, or when you leave), the end of your sentence is heard after 1.1 s of
+  silence, and a short clip goes to the transcriber as it is.
 - **By voice** (1.122.0): say « mode réunion » (« enregistre la réunion ») to Talia: the chat's meeting recorder starts,
   visible there; tap *Summarise meeting* at the end. Ask aloud for a report (« fais-moi un rapport sur … ») or an app:
   it is made, Talia says in one sentence what it says and where it is, the link stays on screen.
