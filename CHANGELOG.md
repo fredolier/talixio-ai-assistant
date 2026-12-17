@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.120.0 (2026-12-17)
+
+Stop one objective by name (task B-2; PRD R105).
+
+- « arrête l'objectif migration » (« stop objective backup »), typed or said aloud, stops the running or paused
+  objective whose title or project holds those words, and its agent, without the model (`AgentHub::stopGoalNamed`).
+  Several matches or none: the answer names what runs, nothing is stopped. Not by email (a From line is easy to forge).
+- Tests: `tests/more/talia_goal_stop.php`.
+
 ## 1.119.0 (2026-12-17)
 
 The agent sessions' questions, read aloud as cards and answered aloud (task J3-5; PRD R190, R191, R268).

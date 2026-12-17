@@ -150,6 +150,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from J3-5: Talixio Code's own « À vous » screen is not read (its questions reach the board only through the
   hooks); R191 on Talixio Code's side (a relayed answer refused there) is in that repository; options are parsed from
   « A) … » lines only.
+- Done: B-2 (1.120.0): « arrête l'objectif … » stops one objective and its agent.
+- Left from B-2: per pilot (Business, Infra, Dev) needs the pilots first; Fleet agents are not reached (Fleet's own stop).
 - Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
   on the board).
 

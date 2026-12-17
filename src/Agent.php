@@ -444,6 +444,12 @@ final class Agent
         return preg_match('/^\s*(?:oui|yes|ok|d\'accord|a)\s*,?\s*(?:mais|but)\b[\s,:]*(\S.*)$/isu', $text, $m) ? trim($m[1]) : null;
     }
 
+    /** « arrête l'objectif migration », « stop objective backup » → « migration », « backup »; null otherwise (1.120.0). */
+    public static function parseStopGoal(string $text): ?string
+    {
+        return preg_match("/^\\s*(?:talia[\\s,]*)?(?:arr[êe]te|stoppe|stop|coupe|halt|stop the)\\s+(?:l['’]\\s*|le |la )?(?:objectif|objective|goal)\\s+(?:de |du |des |sur |on |about )?[«\"]?\\s*(.+?)\\s*[»\"]?\\s*[.!]*\\s*$/iu", $text, $m) ? trim($m[1]) : null;
+    }
+
     /** « stop », « Talia stop », « arrête », « annule » alone (1.116.0): the word that cuts. */
     public static function isStop(string $text): bool
     {
@@ -518,6 +524,13 @@ final class Agent
             && ($read = $this->app->approvals()->spokenTarget($channel)) !== null && ($a = $this->app->approvals()->revise($read)) !== null) {
             $this->revise = "## Answer to request #$read\nThe user answered the request read back to them, « " . explode("\n", (string)$a['summary'])[0]
                 . " », with « yes, but »: $but\nThat request was set aside and nothing was done. Prepare the same action again with these changes (call the tool again: it asks for approval again), and say the change back in one sentence.";
+        }
+        // 1.120.0 (B-2, R105): « arrête l'objectif X » stops that objective and its agent, without a model (it can be resumed)
+        if (!$files && $channel !== 'email' && ($goal = self::parseStopGoal(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = $this->app->agentHub()->stopGoalNamed($goal);
+            $store->addMessage('assistant', $channel, $reply, ['goal_stop' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            return $reply;
         }
         // 1.116.0 (Talia, J1-6): « stop » said aloud cancels what was just approved on this channel and is still held, at once,
         // without a model; what already went ahead is said honestly (Approvals::stop)

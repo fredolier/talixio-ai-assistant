@@ -1265,6 +1265,24 @@ final class AgentHub
     }
 
     /** Stop an objective (and its session), or let a paused one go on: more runs and time, its checks again. */
+    /**
+     * « arrête l'objectif migration » (1.120.0, B-2; PRD R105): the running or paused objectives whose title or project holds
+     * these words (case and accents aside). Exactly one is stopped; returns what to say.
+     */
+    public function stopGoalNamed(string $name): string
+    {
+        $fold = fn(string $x) => mb_strtolower(trim((string)preg_replace('/\s+/', ' ', strtr($x, ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'à' => 'a', 'â' => 'a', 'î' => 'i', 'ô' => 'o', 'û' => 'u', 'ù' => 'u', 'ç' => 'c', 'É' => 'e']))));
+        $want = $fold($name);
+        $live = array_merge(self::GOAL_ACTIVE, ['paused']);
+        $all = $this->app->store->q('SELECT * FROM agent_goals WHERE state IN (' . implode(',', array_fill(0, count($live), '?')) . ') ORDER BY id', $live)->fetchAll();
+        $hit = array_values(array_filter($all, fn($g) => $want !== '' && (str_contains($fold((string)$g['title']), $want) || str_contains($fold(self::projectOf((string)$g['cwd'])), $want))));
+        if (!$hit) return $all ? I18n::t($this->app, 'No running objective matches « {name} ». Running: {list}.', ['name' => $name, 'list' => implode(', ', array_map(fn($g) => $g['title'], $all))])
+            : I18n::t($this->app, 'No objective is running.');
+        if (count($hit) > 1) return I18n::t($this->app, 'Several objectives match « {name} »: {list}. Say which.', ['name' => $name, 'list' => implode(', ', array_map(fn($g) => $g['title'], $hit))]);
+        $this->goalAct((int)$hit[0]['id'], 'stop');
+        return I18n::t($this->app, 'Stopped the objective « {title} »: its agent is stopped. Resume it from Pilotage → Objectives.', ['title' => $hit[0]['title']]);
+    }
+
     public function goalAct(int $gid, string $act, string $text = ''): array
     {
         $g = $this->goal($gid) ?? throw new \InvalidArgumentException('no such objective');

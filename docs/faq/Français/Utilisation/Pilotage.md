@@ -264,6 +264,12 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   d'un jour). Cinq projets au plus, les autres comptés. « statut talixio-backup » ne donne que celui-là ; un nom qui n'est
   pas un projet du tableau part au modèle comme d'habitude. Seulement des états et des heures, aucun mot des agents.
   Talia, le mode vocal, lit la même réponse (`GET /api/agents/projects`).
+- **« Arrête l'objectif … »** (1.120.0) : tapez ou dites « arrête l'objectif migration » : l'objectif en cours ou en pause
+  dont le titre ou le projet contient ces mots s'arrête, avec son agent, tout de suite et sans le modèle. Plusieurs ou
+  aucun : la réponse dit lesquels tournent, et rien n'est arrêté. Reprenez-le depuis Objectifs.
+- **« Lis-moi la question »** (1.119.0) : Talia lit la plus ancienne session qui a besoin de vous comme une carte, et votre
+  « A », « A, mais … » ou « vas-y » dit à la voix lui part comme votre réponse (voir *Notes vocales, réunions et
+  transcription*).
 - **Me notifier** (en haut du tableau) choisit ce qui arrive aussi sur votre téléphone et dans vos notifications (voir
   *Canaux et notifications*) : *Demandes d'autorisation* (par défaut), *Autorisations et tours terminés* (aussi chaque
   tour qu'un agent termine, avec ses derniers mots) ou *Aucun*.
