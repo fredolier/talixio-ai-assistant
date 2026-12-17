@@ -250,6 +250,11 @@ The board updates by itself every few seconds while you look at it.
   approve (by voice, a touch on the screen). Follow it with « où en est l'objectif backup ? » (state, turn, checks
   passed, how old), « où en sont mes objectifs ? » for all, and « compte rendu de l'objectif backup » once done: the
   start of its report, read at once without the model (outside the app above Internal, only the state).
+- **Night mandate and morning pack** (1.127.0): before bed, say or type « mandat de nuit : avance sur la migration, réponds A
+  quand c'est recommandé »: until 08:00 it is one more of your standing rules (Autonomy) by which the assistant answers
+  your agents; what you keep for yourself (pushes, deletions, payments…) still waits for you. In the morning, « le point du
+  matin » (« bonjour Talia ») gives the objectives, what waits for you, and ends the night. « mandat de nuit : rien »
+  clears it.
 - **« Read me the question »** (1.119.0): Talia reads the oldest session that needs you as a card, and your spoken « A »,
   « A, mais … » or « vas-y » goes to it as your answer (see *Voice notes, meetings and transcription*).
 - **Notify me** (top of the board) chooses what also reaches your phone and your notifications (see *Channels and

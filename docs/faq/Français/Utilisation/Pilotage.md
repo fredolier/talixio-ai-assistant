@@ -276,6 +276,11 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   tour, vérifications qui passent, âge), « où en sont mes objectifs ? » pour tous, et « compte rendu de l'objectif
   backup » une fois fini : le début de son compte rendu, lu tout de suite sans le modèle (hors de l'application au-dessus
   d'Interne, seulement l'état).
+- **Mandat de nuit et point du matin** (1.127.0) : avant de dormir, dites ou tapez « mandat de nuit : avance sur la
+  migration, réponds A quand c'est recommandé » : jusqu'à 8 h, c'est une règle de plus (Autonomie) selon laquelle
+  l'assistant répond à vos agents ; ce que vous gardez pour vous (push, suppressions, paiements…) vous attend toujours. Le
+  matin, « le point du matin » (« bonjour Talia ») donne les objectifs, ce qui vous attend, et termine la nuit. « mandat de
+  nuit : rien » l'annule.
 - **« Lis-moi la question »** (1.119.0) : Talia lit la plus ancienne session qui a besoin de vous comme une carte, et votre
   « A », « A, mais … » ou « vas-y » dit à la voix lui part comme votre réponse (voir *Notes vocales, réunions et
   transcription*).

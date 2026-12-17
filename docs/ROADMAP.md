@@ -165,6 +165,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   state, J2-3 Dolibarr read.
 - Done: J2-1 (1.126.0): cards (figure, curve, table) in answers, the chat's and Talia's.
 - Left from J2-1: the cards are asked of the model for spoken answers only; no bar chart or several curves.
+- Done: J3-7 (1.127.0): the night mandate (a rule until 08:00) and the morning pack.
+- Left from J3-7: the morning pack is asked, not pushed at a set time (a routine can ask it); the mandate is one rule for
+  every agent, not per project.
 - Done: J6-0's code (1.123.0, `android/`, decided by Fred: in this repository): WebView app, native voice, Speak
   shortcut, headset button. Not built here (no Android SDK in the container): the CI job builds it.
 - Done in part: J6-2 (1.124.0): the permanent notification opens Talia listening over the lock screen.

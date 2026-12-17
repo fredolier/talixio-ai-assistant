@@ -444,6 +444,29 @@ final class Agent
         return preg_match('/^\s*(?:oui|yes|ok|d\'accord|a)\s*,?\s*(?:mais|but)\b[\s,:]*(\S.*)$/isu', $text, $m) ? trim($m[1]) : null;
     }
 
+    /** « mandat de nuit : avance sur la migration » → its text; « mandat de nuit : rien » → '' (cleared); null otherwise. */
+    public static function parseNight(string $text): ?string
+    {
+        if (!preg_match("/^\\s*(?:talia[\\s,]*)?(?:mandat de nuit|consigne de nuit|night mandate)\\s*[:,]\\s*(.+?)\\s*[.!]*\\s*$/isu", $text, $m)) return null;
+        return preg_match('/^(?:rien|aucun|annule|none|nothing|cancel)$/iu', trim($m[1])) ? '' : trim($m[1]);
+    }
+
+    /** « le point du matin », « bonjour Talia », « qu'est-ce qui s'est passé cette nuit ? » */
+    public static function isMorning(string $text): bool
+    {
+        $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace('’', "'", mb_strtolower(trim($text)))));
+        return (bool)preg_match("/^(?:talia[\s,]*)?(?:le point du matin|point du matin|bonjour talia|qu'est-ce qui s'est passé cette nuit|quoi de neuf ce matin|morning briefing|good morning talia|what happened (?:last night|overnight))$/u", $t);
+    }
+
+    /** The morning's pack (1.127.0): the objectives, what waits for you, and how to hear the questions one by one. */
+    private function morningText(): string
+    {
+        $parts = [$this->app->agentHub()->goalStatusText(''), $this->waitingText()];
+        if ($this->app->taliaQuestions()->pending()) $parts[] = I18n::t($this->app, 'Say « lis-moi la question » to hear the agents\' questions one by one.');
+        if ($this->app->pilot()->nightSince()) $this->app->pilot()->setNight(''); // the night is over
+        return implode(' ', array_filter($parts));
+    }
+
     /** « où en est l'objectif migration ? » → « migration »; « où en sont mes objectifs ? » → '' (all); null otherwise (1.121.0). */
     public static function parseGoalStatus(string $text): ?string
     {
@@ -532,6 +555,21 @@ final class Agent
             && ($read = $this->app->approvals()->spokenTarget($channel)) !== null && ($a = $this->app->approvals()->revise($read)) !== null) {
             $this->revise = "## Answer to request #$read\nThe user answered the request read back to them, « " . explode("\n", (string)$a['summary'])[0]
                 . " », with « yes, but »: $but\nThat request was set aside and nothing was done. Prepare the same action again with these changes (call the tool again: it asks for approval again), and say the change back in one sentence.";
+        }
+        // 1.127.0 (J3-7): « mandat de nuit : … » before bed; « le point du matin » when up: without the model
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true)) {
+            $plain = self::isSpoken($text) ? self::unspoken($text) : $text;
+            $night = self::parseNight($plain);
+            if ($night !== null || self::isMorning($plain)) {
+                $store->addMessage('user', $channel, $text, null, [], $space);
+                if ($night !== null) {
+                    $set = $this->app->pilot()->setNight($night);
+                    $reply = $set['text'] === '' ? I18n::t($this->app, 'Night mandate cleared.')
+                        : I18n::t($this->app, 'Noted until {time}: « {text} ». Your agents are answered by it tonight; what you keep for yourself waits for the morning. Say « le point du matin » when you are up.', ['time' => date('H:i', $set['until']), 'text' => $set['text']]);
+                } else $reply = $this->morningText();
+                $store->addMessage('assistant', $channel, $reply, ['night' => $night !== null] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+                return $reply;
+            }
         }
         // 1.121.0 (B-1): « où en est l'objectif X ? », « compte rendu de l'objectif X »: from the board, without the model
         if (!$files && $channel !== 'email' && ($goal = self::parseGoalStatus(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {

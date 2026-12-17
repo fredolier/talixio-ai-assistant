@@ -3,6 +3,17 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.127.0 (2026-12-17)
+
+The night mandate and the morning pack (task J3-7).
+
+- « mandat de nuit : … » (« night mandate: … »), typed or said aloud: until 08:00 the next morning, its words are one more
+  standing rule in the prompts by which the assistant answers the agents and the objectives (`Pilot::night`); the
+  user's kept limits are applied in code as before. « mandat de nuit : rien » clears it.
+- « le point du matin », « bonjour Talia », « qu'est-ce qui s'est passé cette nuit ? »: the objectives running, what waits
+  for you, how to hear the agents' questions; it ends the night mandate. No model.
+- Tests: `tests/more/talia_night.php`.
+
 ## 1.126.0 (2026-12-17)
 
 Cards in answers: a figure, a curve, a table (task J2-1).
