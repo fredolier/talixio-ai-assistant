@@ -107,6 +107,26 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   talixio-ai-agent-network; the assistant keeps the board, hook, listener and objectives. Decide later: connect to the
   agent network's API, then retire Director/Assessor/Relay/Conductor.
 
+### Talia (voice mode) and Fleet (`docs/design/talia/`)
+- The traced PRD (310 matrix points, 83 tasks) is in `docs/design/talia/`; its task list `taches.json` is the backlog of
+  this area, in milestone order: Z week zero, J0 groundwork, A project status by voice, B a first real goal without
+  Fleet, J6a small Android app, then J2, J3, J6b, J4, J5; the talixio-debian lane D1 → D2 and the Fleet lane Sa → Sc → J7.
+- Done: Z-1 (1.109.0, the plan's usage on the agent board), J0-1 (1.110.0, a spoken « yes » approves only the request
+  read back in the last 30 seconds, `POST /api/approvals/N/read`).
+- Left from J0-1: the 30-second window is fixed in the code (`Approvals::SPOKEN_WINDOW`); the web app's own microphone
+  button still dictates into the text box (you read it before sending: typed rules).
+- Done: J1-4's server side (1.113.0): « lis-moi la demande » reads the oldest request back, « qu'est-ce qui m'attend ? »
+  counts. Left: the queue's screen in Talia, and the questions of Talixio Code's « À vous » screen (not on the board).
+- Done: J1-5's server side (1.111.0): « status? » project by project with freshness, `GET /api/agents/projects`.
+- Left from J1-5: the voice itself (Talia's screen, J1-1/J1-2) is not built; the « project » is the folder's last part, so
+  two different repositories with the same folder name are one; CI state per project is not read (the board has none).
+- Done: J0-4 (1.112.0, proper names for transcription: hints to the service, misheard forms corrected after).
+- Left from J0-4: Mistral's `context_bias` is sent as one comma-separated field, written from its documentation's
+  title only (the page could not be read from the build container): to check on a real Voxtral call (the fallback
+  without names keeps it working); Scaleway, OVHcloud and Infomaniak get no hint.
+- Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
+  on the board).
+
 ### Roles and the agent factory (`docs/design/agent-factory.md`)
 - Teams (`kind: team`, a saved set of roles).
 - Tier C, the disposable desktop environment (phase 5).

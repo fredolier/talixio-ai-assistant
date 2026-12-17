@@ -258,6 +258,12 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   plus toutes les 5 minutes ou quand le chiffre bouge. Si la semaine est consommée plus vite qu'elle ne passe (5 points
   d'avance), vous recevez une notification pour cette semaine. L'assistant le lit avec le tableau : demandez « combien me
   reste-t-il de forfait ? ».
+- **« Statut ? »** (1.111.0) : tapez ou dites « statut ? » dans la discussion et la réponse vient tout de suite, sans le
+  modèle : une phrase par projet (le nom du dossier, les sessions de plusieurs machines ensemble), ceux qui vous attendent
+  d'abord, avec l'âge de la nouvelle (« talixio-backup : au travail, il y a 2 min. » ; « (nouvelle ancienne) » au-delà
+  d'un jour). Cinq projets au plus, les autres comptés. « statut talixio-backup » ne donne que celui-là ; un nom qui n'est
+  pas un projet du tableau part au modèle comme d'habitude. Seulement des états et des heures, aucun mot des agents.
+  Talia, le mode vocal, lit la même réponse (`GET /api/agents/projects`).
 - **Me notifier** (en haut du tableau) choisit ce qui arrive aussi sur votre téléphone et dans vos notifications (voir
   *Canaux et notifications*) : *Demandes d'autorisation* (par défaut), *Autorisations et tours terminés* (aussi chaque
   tour qu'un agent termine, avec ses derniers mots) ou *Aucun*.

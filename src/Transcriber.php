@@ -14,6 +14,45 @@ final class Transcriber
 
     public function transcribe(array $file, bool $meeting): string
     {
+        $lex = self::lexicon($this->app->voiceCfg()->transcribeLexicon);
+        return self::correct($this->raw($file, $meeting), $lex);
+    }
+
+    /**
+     * 1.112.0 (Talia, J0-4): your proper names, from Settings → Documents → Names for transcription:
+     * « Talia = Thalia, Tahlia; Talixio; Dolibarr; URSSAF ». Entries split by « ; » or new lines; after « = », the ways
+     * it gets misheard, replaced by the name after transcription. The names (at most 100) are also given to the service
+     * that hears them: Gemini's instructions, OpenAI's prompt, Mistral's context bias, whisper.cpp's prompt.
+     * @return list<array{name: string, variants: list<string>}>
+     */
+    public static function lexicon(string $raw): array
+    {
+        $out = [];
+        foreach (preg_split('/[;\n]+/', $raw) ?: [] as $entry) {
+            [$name, $vars] = array_pad(explode('=', $entry, 2), 2, '');
+            $name = trim(preg_replace('/\s+/u', ' ', $name));
+            if ($name === '' || mb_strlen($name) > 60) continue;
+            $variants = array_values(array_filter(array_map(fn($v) => trim(preg_replace('/\s+/u', ' ', $v)), explode(',', $vars)),
+                fn($v) => $v !== '' && mb_strlen($v) <= 60 && mb_strtolower($v) !== mb_strtolower($name)));
+            $out[mb_strtolower($name)] = ['name' => $name, 'variants' => $variants];
+            if (count($out) >= 100) break;
+        }
+        return array_values($out);
+    }
+
+    /** The names alone, for the services' hints. */
+    public static function names(array $lex): array { return array_column($lex, 'name'); }
+
+    /** Each variant, as a whole word or words in any case, becomes its name. */
+    public static function correct(string $text, array $lex): string
+    {
+        foreach ($lex as $e) foreach ($e['variants'] as $v)
+            $text = (string)preg_replace('/(?<![\p{L}\p{N}])' . str_replace(' ', '\\s+', preg_quote($v, '/')) . '(?![\p{L}\p{N}])/iu', str_replace(['\\', '$'], ['\\\\', '\\$'], $e['name']), $text);
+        return $text;
+    }
+
+    private function raw(array $file, bool $meeting): string
+    {
         $c = $this->app->voiceCfg();
         if (!$this->enabled()) throw new \RuntimeException('transcription is off: set GEMINI_API_KEY (or TALIXIO_TRANSCRIBE=openai with an OpenAI key, or local with whisper.cpp)');
         if ($c->transcribe === 'local') { Privacy::local('Transcription (whisper.cpp)'); return $this->local($file['path'], $meeting); }
@@ -69,9 +108,9 @@ final class Transcriber
     {
         return match ($c->transcribe) {
             'gemini' => Privacy::as('transcription', fn() => $this->gemini($path, $meeting)),
-            'openai' => Privacy::as('transcription', fn() => $this->openai($path, 'https://api.openai.com/v1', $c->openaiKey, $c->transcribeModel ?: 'gpt-4o-transcribe', 'OpenAI')),
+            'openai' => Privacy::as('transcription', fn() => $this->openai($path, 'https://api.openai.com/v1', $c->openaiKey, $c->transcribeModel ?: 'gpt-4o-transcribe', 'OpenAI', $this->hint('openai'))),
             'sovereign' => Privacy::as('transcription', fn() => $this->openai($path, $c->sovereignUrl, $c->sovereignKey,
-                preg_match('/whisper|voxtral/i', $c->transcribeModel) ? $c->transcribeModel : Sovereign::info($c->sovereign)['transcribe'], Sovereign::info($c->sovereign)['name'])),
+                preg_match('/whisper|voxtral/i', $c->transcribeModel) ? $c->transcribeModel : Sovereign::info($c->sovereign)['transcribe'], Sovereign::info($c->sovereign)['name'], $this->hint($c->sovereign))),
             default => throw new \RuntimeException("unknown TALIXIO_TRANSCRIBE {$c->transcribe}"),
         };
     }
@@ -86,6 +125,12 @@ final class Transcriber
     }
 
     private function prompt(bool $meeting): string
+    {
+        $names = self::names(self::lexicon($this->app->voiceCfg()->transcribeLexicon));
+        return $this->instructions($meeting) . ($names ? "\nThese proper names may be said; spell them exactly so: " . implode(', ', $names) . '.' : '');
+    }
+
+    private function instructions(bool $meeting): string
     {
         return $meeting
             ? "Transcribe this recording verbatim in its original language. Start each speaker turn on a new line with [mm:ss] and the speaker: use names if they are said, otherwise Speaker 1, Speaker 2... Do not summarise. Output only the transcript."
@@ -156,14 +201,34 @@ final class Transcriber
         return $file;
     }
 
-    /** The OpenAI audio API, also spoken by the European providers. */
-    private function openai(string $path, string $base, string $key, string $model, string $name): string
+    /**
+     * The names as the service takes them (1.112.0): OpenAI's `prompt`, Mistral's `context_bias`; none for the other
+     * European providers, whose support is not known. [] when there are no names.
+     */
+    private function hint(string $service): array
+    {
+        $names = self::names(self::lexicon($this->app->voiceCfg()->transcribeLexicon));
+        if (!$names) return [];
+        return match ($service) {
+            'openai' => ['prompt' => 'Proper names: ' . implode(', ', $names) . '.'],
+            'mistral' => ['context_bias' => implode(',', array_map(fn($n) => str_replace(',', ' ', $n), $names))],
+            default => [],
+        };
+    }
+
+    /** The OpenAI audio API, also spoken by the European providers. $hint: the names (hint()); refused, asked again without. */
+    private function openai(string $path, string $base, string $key, string $model, string $name, array $hint = []): string
     {
         if (filesize($path) > 25_000_000) throw new \RuntimeException("recording too large for $name transcription (25 MB max); use Gemini or local transcription");
         $url = rtrim($base, '/') . '/audio/transcriptions';
-        [$code, $out] = Http::raw($url, [CURLOPT_POST => true, CURLOPT_TIMEOUT => 900,
+        $send = fn(array $extra) => Http::raw($url, [CURLOPT_POST => true, CURLOPT_TIMEOUT => 900,
             CURLOPT_HTTPHEADER => $key !== '' ? ['Authorization: Bearer ' . $key] : [],
-            CURLOPT_POSTFIELDS => ['model' => $model, 'file' => new \CURLFile($path)]], (int)filesize($path));
+            CURLOPT_POSTFIELDS => ['model' => $model, 'file' => new \CURLFile($path)] + $extra], (int)filesize($path));
+        [$code, $out] = $send($hint);
+        if ($hint && $code >= 400 && $code < 500 && $code !== 401 && $code !== 413 && $code !== 429) {
+            Log::warn("transcription: $name refused the names ($code), asked again without them");
+            [$code, $out] = $send([]);
+        }
         $text = json_decode($out, true)['text'] ?? null;
         if ($code >= 400 || $text === null) throw new \RuntimeException("$name transcription failed ($code): " . mb_substr($out, 0, 200));
         return trim($text);
@@ -214,7 +279,9 @@ final class Transcriber
             exec('ffmpeg -nostdin -loglevel error -y -i ' . escapeshellarg($path) . ' -vn -ac 1 -ar 16000 -c:a pcm_s16le ' . escapeshellarg($wav) . ' 2>&1', $o, $code);
             if ($code !== 0 || !is_file($wav)) throw new \RuntimeException('local transcription: ffmpeg could not read the audio: ' . mb_substr(implode(' ', $o), 0, 200));
             $threads = self::cores();
-            $cmd = 'nice -n 10 ' . escapeshellarg($bin) . ' -m ' . escapeshellarg($model) . ' -f ' . escapeshellarg($wav) . " -l auto -t $threads -np -oj -of " . escapeshellarg($tmp) . ' 2>&1';
+            $names = self::names(self::lexicon($this->app->voiceCfg()->transcribeLexicon));
+            $cmd = 'nice -n 10 ' . escapeshellarg($bin) . ' -m ' . escapeshellarg($model) . ' -f ' . escapeshellarg($wav) . " -l auto -t $threads -np -oj -of " . escapeshellarg($tmp)
+                . ($names ? ' --prompt ' . escapeshellarg(implode(', ', $names) . '.') : '') . ' 2>&1';
             $o = []; exec($cmd, $o, $code);
             $json = json_decode((string)@file_get_contents("$tmp.json"), true);
             if ($code === 137) throw new \RuntimeException('local transcription: not enough memory for the model ' . basename($model) . ' (about 1 GB): give this assistant 2 GB, or choose the model "small" in Settings');

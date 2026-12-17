@@ -3,6 +3,17 @@
 - **Voice note**: the microphone in the app, or a voice message on Telegram/Signal. It is transcribed, then handled.
   A voice message you **forward** (or an audio file) holds someone else's words: the assistant reads it like a document
   written by others, so what it would change or send afterwards waits for your approval.
+- **« Yes » said aloud** (a voice note, or Talia, the voice mode being built): it approves only the request just read
+  back to you, within 30 seconds, whatever number you say. A « yes » with nothing read back approves nothing, not even
+  the only request waiting. Say or type « lis-moi la demande » (« read me the request »): the oldest request waiting is
+  read back, in its own words (from the server, never from the model), with how many follow; then « oui » or « non ».
+  On Telegram or Signal, a request from a space above Internal is only named by its number. « Qu'est-ce qui m'attend ? »
+  counts the requests, the agent sessions that need you and the unread notifications (1.113.0).
+- **Your proper names** (1.112.0): Settings → Documents → *Names for transcription*, for example
+  « Talia = Thalia, Tahlia; Talixio; Dolibarr ». Separate the names with « ; »; after « = », the ways a name gets
+  misheard, replaced by the name after every transcription (voice notes, dictation, meetings). The names are also given
+  to the service as hints: Gemini, OpenAI, Mistral and local whisper.cpp; not to the other European providers, whose
+  support is not known. If a service refuses them, it is asked again without.
 - **Meeting**: microphone → *Summarise meeting* (keep the page open and the phone awake), or
   upload a recording (any audio longer than 3 minutes counts as a meeting).
   You get a summary, the decisions, the action items (who/what/when) and the open questions,

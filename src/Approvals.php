@@ -62,6 +62,32 @@ final class Approvals
         return $id;
     }
 
+    /** How long a request read back aloud can be approved by a spoken « yes » (1.110.0). */
+    public const SPOKEN_WINDOW = 30;
+
+    /**
+     * Talia reads this request aloud on this channel: from now on, for SPOKEN_WINDOW seconds, a spoken « yes » or « no »
+     * answers it and nothing else (Agent::chat). Reading one forgets the others read before. Returns what to say.
+     */
+    public function readBack(int $id, string $channel): ?array
+    {
+        $a = $this->get($id);
+        if (!$a || $a['status'] !== 'pending') return null;
+        $st = $this->app->store;
+        $st->q("UPDATE approvals SET read_at = NULL, read_channel = '' WHERE read_channel = ?", [$channel]);
+        $st->q('UPDATE approvals SET read_at = ?, read_channel = ? WHERE id = ?', [time(), $channel, $id]);
+        $say = I18n::t($this->app, 'Request #{id}: {what}. Yes or no?', ['id' => $id, 'what' => explode("\n", (string)$a['summary'])[0]]);
+        return ['id' => $id, 'say' => $say, 'until' => time() + self::SPOKEN_WINDOW];
+    }
+
+    /** The request read back on this channel, still pending and within the window; null if none. */
+    public function spokenTarget(string $channel): ?int
+    {
+        $id = $this->app->store->q("SELECT id FROM approvals WHERE status = 'pending' AND read_channel = ? AND read_at >= ? ORDER BY read_at DESC, id DESC LIMIT 1",
+            [$channel, time() - self::SPOKEN_WINDOW])->fetchColumn();
+        return $id === false ? null : (int)$id;
+    }
+
     public function pending(): array
     {
         $this->app->store->q("UPDATE approvals SET status='expired', decided=? WHERE status='pending' AND created < ?", [time(), time() - 7 * 86400]);

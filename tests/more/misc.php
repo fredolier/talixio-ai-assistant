@@ -745,11 +745,39 @@ $routes(['POST /eu/v1/audio/transcriptions' => [500, ['error' => 'busy']]]);
 $e1 = $err(fn() => $tr->transcribe($beep, false));
 check('transcriber: a model name that is not theirs is replaced; errors are reported', str_contains($e1, 'Scaleway transcription failed (500)') && str_contains($calls()[0]['body'] ?? '', 'whisper-large-v3')
     && ($calls()[0]['auth'] ?? '') === '', $e1);
+// 1.112.0 (Talia, J0-4): your proper names, as hints for the service and corrected after
+$lex = Transcriber::lexicon("Talia = Thalia, Tahlia ;Talixio\n Dolibarr = Doli bar, dolibarr; ; " . str_repeat('x', 61));
+check('transcriber names: the list reads names and their misheard forms', $lex === [['name' => 'Talia', 'variants' => ['Thalia', 'Tahlia']],
+    ['name' => 'Talixio', 'variants' => []], ['name' => 'Dolibarr', 'variants' => ['Doli bar']]], json_encode($lex));
+check('transcriber names: a misheard form becomes the name, as whole words, in any case', Transcriber::correct('thalia, ouvre Doli  bar. Thaliase reste.', $lex) === 'Talia, ouvre Dolibarr. Thaliase reste.'
+    && Transcriber::correct('x', Transcriber::lexicon('$1 = a')) === 'x' && Transcriber::correct('a b', Transcriber::lexicon('$1 = a')) === '$1 b', Transcriber::correct('thalia, ouvre Doli  bar. Thaliase reste.', $lex));
+check('transcriber names: at most 100', count(Transcriber::lexicon(implode(';', array_map(fn($i) => "n$i", range(1, 150))))) === 100);
+$tc->transcribeLexicon = 'Talia = Thalia; Talixio'; $tc->sovereignKey = 'sk-eu'; $tc->transcribeModel = 'whisper-large-v3';
+$routes(['POST /eu/v1/audio/transcriptions' => [200, ['text' => 'Thalia, statut ?']]]);
+$out = $tr->transcribe($beep, false);
+check('transcriber names: corrected after transcription; no hint to a provider whose support is unknown (Scaleway)', $out === 'Talia, statut ?'
+    && !str_contains($calls()[0]['body'] ?? '', 'context_bias') && !str_contains($calls()[0]['body'] ?? '', 'Talixio'), $out);
+$tc->sovereign = 'mistral'; $tc->transcribeModel = 'voxtral-mini-latest';
+$routes(['POST /eu/v1/audio/transcriptions' => [200, ['text' => 'Thalia, statut ?']]]);
+$out = $tr->transcribe($beep, false);
+check('transcriber names: Mistral gets them as its context bias', $out === 'Talia, statut ?' && str_contains($calls()[0]['body'] ?? '', 'context_bias') && str_contains($calls()[0]['body'] ?? '', 'Talia,Talixio'), $calls()[0]['body'] ?? '');
+$routes(['POST /eu/v1/audio/transcriptions' => [422, ['detail' => 'context_bias not allowed']]]);
+$e1 = $err(fn() => $tr->transcribe($beep, false));
+check('transcriber names: refused, asked again once without them', count($calls()) === 2 && !str_contains($calls()[1]['body'] ?? '', 'context_bias') && str_contains($e1, 'failed (422)'), $e1);
+$hint = (new \ReflectionMethod(Transcriber::class, 'hint'))->invoke($tr, 'openai');
+check('transcriber names: OpenAI gets them in its prompt', $hint === ['prompt' => 'Proper names: Talia, Talixio.'], json_encode($hint));
+$tc->transcribeLexicon = ''; $tc->sovereign = 'scaleway';
+check('transcriber names: none, no hint', (new \ReflectionMethod(Transcriber::class, 'hint'))->invoke($tr, 'mistral') === []);
 // Gemini
 $tc->transcribe = 'gemini'; $tc->geminiKey = 'gk'; $tc->geminiBaseUrl = "$F/gem/v1beta"; $tc->transcribeModel = 'gemini-2.5-flash';
 $routes(['POST /gem/v1beta/models/gemini-2.5-flash:generateContent' => [200, ['candidates' => [['content' => ['parts' => [['text' => '[00:00] Alex: hi']]]]], 'usageMetadata' => ['promptTokenCount' => 10, 'candidatesTokenCount' => 5]]]]);
 $out = $tr->transcribe($beep, true);
 $gb = json_decode($calls()[0]['body'] ?? '', true) ?: [];
+$tc->transcribeLexicon = 'Talia = Thalia; Talixio';
+$routes(['POST /gem/v1beta/models/gemini-2.5-flash:generateContent' => [200, ['candidates' => [['content' => ['parts' => [['text' => 'x']]]]]]]]);
+$tr->transcribe($beep, true);
+check('transcriber names: Gemini is told how to spell them', str_contains($calls()[0]['body'] ?? '', 'spell them exactly so: Talia, Talixio.'), $calls()[0]['body'] ?? '');
+$tc->transcribeLexicon = '';
 check('transcriber: Gemini with Flash 2.5 thinks not at all and counts the usage', $out === '[00:00] Alex: hi' && ($gb['generationConfig']['thinkingConfig']['thinkingBudget'] ?? null) === 0
     && ($gb['contents'][0]['parts'][0]['inline_data']['mime_type'] ?? '') === 'audio/ogg' && (int)$ta->store->q("SELECT COUNT(*) FROM usage WHERE source = 'transcription'")->fetchColumn() >= 1, $out);
 $tc->transcribeModel = 'small'; $tc->provider = 'gemini'; $tc->tiers['standard']->model = 'gemini-3-pro';

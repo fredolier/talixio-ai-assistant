@@ -3,6 +3,64 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.113.0 (2026-12-16)
+
+« Read me the request » and « what's waiting? », said or typed (Talia, task J1-4, server side).
+
+- « lis-moi la demande » (« read me the request ») reads back the oldest request this channel may answer, in its own
+  words, from the server and never from the model, and says how many follow: a spoken « oui » or « non » then answers
+  it within 30 seconds (1.110.0). A voice note on Telegram or Signal can approve that way now; there, a request from a
+  space above Internal is only named by its number, and not read back.
+- « qu'est-ce qui m'attend ? » (« what's waiting? ») counts the requests to approve, the agent sessions that need you and
+  the unread notifications, in one sentence. Both without the model.
+- Tests: `tests/more/talia_waiting.php`.
+
+## 1.112.0 (2026-12-16)
+
+Your proper names for transcription (Talia, task J0-4).
+
+- Settings → Documents → *Names for transcription*: « Talia = Thalia, Tahlia; Talixio; Dolibarr » (at most 100 names).
+  After « = », how a name gets misheard: replaced by the name, as whole words in any case, after every transcription
+  (voice notes, dictation, meetings, Talia).
+- The names go to the service as hints: in Gemini's instructions, OpenAI's `prompt`, Mistral's `context_bias`,
+  whisper.cpp's `--prompt`. The other European providers get none (support not known). A service that refuses them
+  (4xx other than 401, 413, 429) is asked once more without them.
+- Tests: in `tests/more/misc.php` (Transcriber).
+
+## 1.111.0 (2026-12-16)
+
+« Status? » answers project by project, with how old each state is (Talia, task J1-5).
+
+- « statut ? », « status », « statut talixio-backup » (typed or said) answer at once from the agent board, without the
+  model: one sentence per project (the last part of the session's folder, Windows paths too; the sessions of several
+  machines in one), the ones waiting for you first, then the newest; each with its state (waits for you, with its
+  questions; working; quiet), how long ago, « old news » past a day, and its active goal. At most five, the rest counted.
+- Only states, counts and times: no agent's words, which are untrusted and would be read aloud. A name that is no
+  project on the board goes to the model as before. Not from e-mail or unattended runs.
+- `GET /api/agents/projects` gives the same list and the words to say, for Talia's screen.
+- Tests: `tests/more/talia_status.php`.
+
+## 1.110.0 (2026-12-16)
+
+A « yes » said aloud approves only the request read back to you (Talia, task J0-1).
+
+- A message marked as spoken (a voice note's transcript, or `voice: true` on `POST /api/chat`, which Talia will send)
+  answers an approval only if that request was read back on the same channel in the last 30 seconds
+  (`POST /api/approvals/N/read`, which returns the words to say). Whatever number is said, nothing else is approved: not
+  the only request waiting, nor a routine's. Before, a spoken « oui » said to something else approved it.
+- A spoken « yes » with nothing read back gets a fixed answer and never reaches the model. Reading back is the client's
+  job only: no tool does it, so a page the model reads cannot have a request read back unheard.
+- Typed « yes » and « yes 12 » work as before.
+- Tests: `tests/more/spoken_yes.php` replays the attack (a routine's request, then the web app with `voice: true`).
+
+## 1.109.1 (2026-12-16)
+
+The plan for Talia (the voice mode) and Fleet, in the repository.
+
+- `docs/design/talia/`: the traced PRD page, its matrix, the task list and dates, both review passes and the animated
+  voice scenes. Client names and internal addresses are replaced (the repository is public).
+- `docs/ROADMAP.md` gets the area, in milestone order.
+
 ## 1.109.0 (2026-12-16)
 
 How much of your Claude plan is used, on the agent board.

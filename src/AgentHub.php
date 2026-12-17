@@ -916,6 +916,102 @@ final class AgentHub
     public function goal(int $id): ?array { $g = $this->app->store->q('SELECT * FROM agent_goals WHERE id = ?', [$id])->fetch(); return $g ?: null; }
 
     /** The objectives on the board, the active ones first. */
+    /** The project a folder is: its last part, for Windows paths too (« D:\\dev\\talixio-backup » → talixio-backup). */
+    public static function projectOf(string $cwd): string
+    {
+        $parts = preg_split('#[\\\\/]+#', rtrim($cwd, '/\\')) ?: [];
+        return (string)end($parts);
+    }
+
+    /** How fresh a state is: live (under 10 minutes), today (under 24 hours), old. */
+    public static function freshness(int $ts, ?int $now = null): string
+    {
+        $age = ($now ?? time()) - $ts;
+        return $age < 600 ? 'live' : ($age < 86400 ? 'today' : 'old');
+    }
+
+    /**
+     * 1.111.0 (Talia, J1-5): the board by project, for « status? »: each folder's sessions and goals in one line, the
+     * newest state first, with how old it is. Only states, counts and times: no agent's words (they are untrusted, and
+     * this is read aloud). A project waiting for you comes first.
+     */
+    public function projects(): array
+    {
+        $board = $this->board(); $by = [];
+        foreach ($board['sessions'] as $s) {
+            $name = self::projectOf((string)$s['cwd']) ?: (string)$s['agent'];
+            $p = &$by[mb_strtolower($name)];
+            $p ??= ['project' => $name, 'machines' => [], 'sessions' => 0, 'working' => 0, 'need' => 0, 'questions' => 0, 'updated' => 0, 'goals' => 0, 'goal' => ''];
+            $p['sessions']++;
+            if ($s['column'] === 'working') $p['working']++;
+            if ($s['column'] === 'need') $p['need']++;
+            if ($s['state'] === 'permission' || $s['question'] !== '') $p['questions']++;
+            if ($s['machine'] !== '' && !in_array($s['machine'], $p['machines'], true)) $p['machines'][] = $s['machine'];
+            $p['updated'] = max($p['updated'], (int)$s['updated']);
+            unset($p);
+        }
+        foreach ($board['goals'] as $g) {
+            if (!$g['active']) continue;
+            $name = self::projectOf((string)$g['cwd']);
+            $p = &$by[mb_strtolower($name)];
+            $p ??= ['project' => $name, 'machines' => [], 'sessions' => 0, 'working' => 0, 'need' => 0, 'questions' => 0, 'updated' => 0, 'goals' => 0, 'goal' => ''];
+            $p['goals']++; $p['goal'] = $p['goal'] ?: (string)$g['title'];
+            $p['updated'] = max($p['updated'], (int)$g['updated']);
+            unset($p);
+        }
+        $now = time();
+        $out = array_map(fn($p) => $p + ['state' => $p['need'] ? 'need' : ($p['working'] ? 'working' : 'quiet'), 'age' => $now - $p['updated'],
+            'fresh' => self::freshness($p['updated'], $now)], array_values($by));
+        usort($out, fn($a, $b) => [$b['need'] > 0, $b['updated']] <=> [$a['need'] > 0, $a['updated']]);
+        return $out;
+    }
+
+    /** « 3 min ago », « 2 h ago », « 4 days ago », in the app's language. */
+    public static function ago(App $app, int $age): string
+    {
+        return match (true) {
+            $age < 90 => I18n::t($app, 'just now'),
+            $age < 5400 => I18n::t($app, '{n} min ago', ['n' => (int)round($age / 60)]),
+            $age < 129600 => I18n::t($app, '{n} h ago', ['n' => (int)round($age / 3600)]),
+            default => I18n::t($app, '{n} days ago', ['n' => (int)round($age / 86400)]),
+        };
+    }
+
+    /**
+     * What « status? » answers, short enough to be read aloud: one sentence per project (at most $max, the rest counted),
+     * or one project's detail when $only names it. Built here, without the model.
+     */
+    public function statusText(string $only = '', int $max = 5): string
+    {
+        $all = $this->projects(); $app = $this->app;
+        if ($only !== '') {
+            $q = mb_strtolower(trim($only));
+            $all = array_values(array_filter($all, fn($p) => str_contains(mb_strtolower($p['project']), $q)));
+            if (!$all) return I18n::t($app, 'No project called « {name} » on the agent board.', ['name' => trim($only)]);
+        }
+        if (!$all) return I18n::t($app, 'No project on the agent board yet. Connect a machine in Pilotage → Agents.');
+        $line = function (array $p) use ($app): string {
+            $state = match ($p['state']) {
+                'need' => $p['questions'] ? I18n::t($app, 'waits for you ({n} question(s))', ['n' => $p['questions']]) : I18n::t($app, 'waits for you'),
+                'working' => I18n::t($app, 'working'),
+                default => I18n::t($app, 'quiet'),
+            };
+            $goal = $p['goals'] ? ' · ' . I18n::t($app, 'goal: {title}', ['title' => $p['goal']]) : '';
+            $old = $p['fresh'] === 'old' ? ' ' . I18n::t($app, '(old news)') : '';
+            return "{$p['project']}: $state, " . self::ago($app, $p['age']) . "$old$goal.";
+        };
+        $shown = array_slice($all, 0, $max);
+        $more = count($all) - count($shown);
+        $head = count($all) === 1 ? '' : I18n::t($app, '{n} projects.', ['n' => count($all)]) . ' ';
+        return $head . implode(' ', array_map($line, $shown)) . ($more > 0 ? ' ' . I18n::t($app, 'And {n} more, quiet.', ['n' => $more]) : '');
+    }
+
+    /** « statut ? », « status », « statut talixio-backup » (said or typed): the project to detail ('' for all), or null. */
+    public static function parseStatus(string $text): ?string
+    {
+        return preg_match('/^\s*(?:status|statut|état|etat)(?:\s+(?:de|du|of)?\s*([\p{L}\p{N}._ -]{1,60}?))?\s*[?.!]*\s*$/iu', $text, $m) ? trim($m[1] ?? '') : null;
+    }
+
     public function goals(): array
     {
         return array_map(fn($g) => $this->shapeGoal($g), $this->app->store->q("SELECT * FROM agent_goals ORDER BY CASE WHEN state IN ('" . implode("','", self::GOAL_ACTIVE) . "') THEN 0 ELSE 1 END, updated DESC LIMIT 30")->fetchAll());

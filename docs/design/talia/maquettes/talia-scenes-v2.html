@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talia, scènes v2</title>
+<meta name="claude:search" content="Maquette animée et sonore d'un assistant vocal nommé Talia, sur un téléphone Android : on choisit une scène et on la regarde se dérouler, avec une orbe qui écoute, réfléchit et parle, des sous-titres et des cartes de décision. Neuf scènes : statut des projets, réponse « A, mais… », accord selon la criticité, stop, parc de machines et failles, premier objectif, mode réunion, forfait, installation de l'appli. Sorte de storyboard interactif ou de démo produit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#06222e;--bg2:#0b3040;--ink:#e8f4f8;--mute:#9fc0cc;--ice:#dff1f7;--card:#f4fafc;--cink:#06222e;--acc:#ff6b4a;--ok:#4fd1a5;--todo:#ffb84a;--line:#1d4a5c;--rec:#ff4a5c}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5.5vw,50px)}
+h2{font-size:clamp(24px,3.6vw,34px);margin-bottom:12px}
+h3{font-size:19px}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.mute{color:var(--mute)}
+.lede{font-size:18px;color:var(--ice);margin-top:14px}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:clamp(20px,4vw,56px);align-items:start;margin-top:28px}
+.stage>div:last-child{position:sticky;top:12px}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}.stage>div:last-child{position:static;order:-1}}
+.list{display:grid;gap:8px}
+.list button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;text-align:left;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:44px}
+.list button b{font-family:"Space Grotesk",Inter,sans-serif;font-size:17px}
+.list button small{grid-column:2;color:var(--mute);font-size:14px}
+.list button span{grid-row:span 2;font-family:"Space Grotesk",Inter,sans-serif;color:var(--acc);font-size:15px;padding-top:2px}
+.list button[aria-pressed=true]{background:var(--ice);color:var(--cink);border-color:var(--ice)}
+.list button[aria-pressed=true] small{color:#355a68}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ctl button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--ice)}
+.ctl button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.ctl button[aria-pressed=true]{background:var(--ice);color:var(--cink)}
+/* téléphone */
+.phone{width:min(360px,100%);margin:0 auto;background:linear-gradient(160deg,#16323e,#081820);border-radius:42px;padding:12px;border:1px solid #2a5566;box-shadow:0 30px 70px #000a,inset 0 1px 0 #3d6c7e}
+.screen{position:relative;background:linear-gradient(180deg,#0f2a36,#0a2029);border-radius:32px;height:min(680px,88vh);display:flex;flex-direction:column;overflow:hidden}
+.sbar{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);padding:10px 22px 0}
+.cam{width:10px;height:10px;border-radius:50%;background:#02090c;margin:-14px auto 0}
+.top{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 4px;font-size:13px;color:var(--mute)}
+.team{display:flex;align-items:center;gap:6px}
+.team i{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:beat 2.4s infinite}
+.team i:nth-child(2){animation-delay:.4s}.team i:nth-child(3){animation-delay:.8s}
+@keyframes beat{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+.rec{display:none;margin:4px 12px 0;padding:6px 10px;border-radius:10px;background:var(--rec);color:#fff;font-size:13px;font-weight:600}
+.rec.on{display:block;animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.75}}
+.orbw{display:grid;place-items:center;padding:8px 0 4px}
+.orb{position:relative;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bff3ff,#38b6d8 45%,#0d5f7c 80%);box-shadow:0 0 40px #38b6d855;transition:transform .4s,box-shadow .4s}
+.orb::before,.orb::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid #7fd8ef;opacity:0}
+.s-ecoute .orb{transform:scale(1.06);box-shadow:0 0 60px #7fd8efaa}
+.s-ecoute .orb::before{animation:ring 1.4s infinite}
+.s-ecoute .orb::after{animation:ring 1.4s .7s infinite}
+@keyframes ring{0%{opacity:.8;transform:scale(.9)}100%{opacity:0;transform:scale(1.35)}}
+.s-pense .orb{animation:think 1.2s infinite linear;background:conic-gradient(from 0deg,#38b6d8,#bff3ff,#0d5f7c,#38b6d8)}
+@keyframes think{to{transform:rotate(360deg)}}
+.s-parle .orb{animation:talk .5s infinite alternate}
+@keyframes talk{from{transform:scale(.97)}to{transform:scale(1.08)}}
+.s-attend .orb{background:radial-gradient(circle at 35% 30%,#ffe0d6,#ff8a6a 45%,#b8402a 80%);box-shadow:0 0 50px #ff6b4a66;animation:breathe 2.6s infinite}
+@keyframes breathe{50%{transform:scale(1.05)}}
+.s-veille .orb{opacity:.75;animation:breathe 4s infinite}
+.state{text-align:center;font-size:13px;color:var(--mute);margin-top:8px;min-height:20px}
+.sub{padding:6px 16px;min-height:76px;font-size:15px;color:var(--ice);text-align:center}
+.sub b{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.sub.me{color:#ffd9cf}
+.cards{flex:1;overflow:auto;padding:4px 12px;display:flex;flex-direction:column;justify-content:flex-start;gap:8px}
+.card{background:var(--card);color:var(--cink);border-radius:16px;padding:12px;font-size:14px;animation:up .35s ease-out}
+@keyframes up{from{transform:translateY(16px);opacity:0}}
+.card h4{margin:0 0 6px;font:600 15px "Space Grotesk",Inter,sans-serif;display:flex;justify-content:space-between;gap:8px}
+.card h4 span{font:500 12px Inter,sans-serif;color:#4b6a76}
+.row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid #dce9ee}
+.row em{font-style:normal;font-weight:600;text-align:right}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btns span{padding:6px 10px;border-radius:999px;background:#dfeef3;font-weight:600;font-size:13px}
+.btns span.go{background:var(--cink);color:#fff}
+.btns span.hot{background:var(--acc);color:#fff;animation:breathe 1.4s infinite}
+.bar{height:6px;border-radius:9px;background:#dce9ee;overflow:hidden;margin:2px 0 4px}.bar i{display:block;height:100%;background:#2a9d7a}.bar i.w{background:#e5892a}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2a9d7a;margin-right:6px}.dot.w{background:#e5892a}.dot.r{background:#d43a2a}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#ffe3da;color:#9a2f18}
+.nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #1d4a5c;font-size:12px;color:var(--mute);text-align:center}
+.nav div{padding:10px 0 14px}.nav .on{color:var(--ice);font-weight:600}
+.acts{display:flex;justify-content:space-between;align-items:center;padding:8px 16px}
+.btn-ptt{width:52px;height:52px;border-radius:50%;background:var(--acc);box-shadow:0 6px 18px #0008;display:grid;place-items:center}
+.btn-ptt::before{content:"";width:14px;height:20px;border-radius:8px;border:3px solid #fff}
+.btn-stop{height:40px;padding:0 14px;border-radius:999px;background:#2a1418;color:#ffb3b3;border:1px solid #6a2a30;font-size:13px;font-weight:600;display:grid;place-items:center}
+.dlg{margin-top:20px;display:grid;gap:8px}
+.say{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:10px;font-size:15px;opacity:.45;transition:opacity .3s}
+.say.done{opacity:1}
+.say b{color:var(--mute);font-weight:500}
+.say.f span{color:#ffd9cf}
+.say.x span{color:var(--mute);font-style:italic}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;margin-top:16px}
+.rules div{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px}
+.rules b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:18px;margin-bottom:6px;color:var(--ice)}
+.rules small{display:block;color:var(--mute);margin-top:8px;font-size:13px}
+.tbl{overflow-x:auto;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.p-ok{color:var(--ok);background:#0f3b3a}.p-td{color:var(--todo);background:#3b2f17}.p-br{color:#7fc8ff;background:#0f3150}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band"><div class="in">
+ <h1>Talia, version de tes décisions du 16 décembre</h1>
+ <p class="lede">Choisis une scène et regarde-la se dérouler sur ton Android : l'orbe écoute, réfléchit, parle ou t'attend, « Mon équipe d'agents » bat en haut de l'écran quand elle travaille. Active le son pour entendre les signaux, et la voix pour que ton navigateur lise Talia.</p>
+ <p class="mute" style="font-size:14px">Les noms, montants et machines sont des exemples. Rien de tout ça n'est encore construit : c'est la maquette qui sert à juger avant le code.</p>
+ <div class="stage">
+  <div>
+   <div class="list" id="list"></div>
+   <div class="dlg" id="dlg"></div>
+  </div>
+  <div>
+   <div class="phone"><div class="screen s-veille" id="scr">
+    <div class="sbar"><span>9:41</span><span>5G · 82 %</span></div><div class="cam"></div>
+    <div class="top"><span>Talia</span><span class="team" title="Mon équipe d'agents"><i></i><i></i><i></i> Mon équipe d'agents · <b id="nag">3</b></span></div>
+    <div class="rec" id="rec">● Mode réunion : tout est enregistré</div>
+    <div class="orbw"><div class="orb"></div></div>
+    <div class="state" id="st">En veille</div>
+    <div class="sub" id="sub"></div>
+    <div class="cards" id="cards"></div>
+    <div class="acts"><div class="btn-stop">Stop</div><div class="btn-ptt" aria-hidden="true"></div></div>
+    <div class="nav"><div class="on">Talia</div><div>À toi</div><div>Objectifs</div><div>Plus</div></div>
+   </div></div>
+   <div class="ctl" style="justify-content:center">
+    <button class="main" id="play">Lire la scène</button>
+    <button id="next">Étape suivante</button>
+    <button id="snd" aria-pressed="false">Son</button>
+    <button id="tts" aria-pressed="false">Voix du navigateur</button>
+   </div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" style="background:var(--bg2)"><div class="in">
+ <h2>Les règles que montrent les scènes</h2>
+ <p>Chaque règle vient d'une de tes réponses. Les scènes ne font rien d'autre.</p>
+ <div class="rules" id="rules"></div>
+</div></section>
+
+<section class="band"><div class="in">
+ <h2>Ce que chaque scène demande de construire</h2>
+ <p>Rattaché aux jalons du PRD. « Existe » veut dire déjà dans l'assistant aujourd'hui.</p>
+ <div class="tbl"><table class="stack"><thead><tr><th>Scène</th><th>Jalon</th><th>Existe</th><th>À construire</th></tr></thead><tbody id="build"></tbody></table></div>
+</div></section>
+
+<script>
+{
+const C={
+ statut:`<div class="card"><h4>Mes projets <span>à l'instant</span></h4><div class="row"><span><i class="dot"></i>Projet client B</span><em>CI verte · il y a 12 min</em></div><div class="row"><span><i class="dot w"></i>Projet client A</span><em>1 question · il y a 3 min</em></div><div class="row"><span><i class="dot"></i>talixio-backup</span><em>en pause · hier</em></div><div class="row"><span><i class="dot r"></i>talixio-debian</span><em>bloqué · il y a 2 h</em></div></div>`,
+ q:`<div class="card"><h4>Question Projet client A <span>niveau L4</span></h4>Le formulaire garde-t-il le champ « région » ?<div class="btns"><span class="go">A, garder</span><span>B, retirer</span></div></div>`,
+ qok:`<div class="card"><h4>Compris <span>à valider</span></h4>A : garder le champ, mais <b>sans</b> le rendre obligatoire.<div class="btns"><span class="go">Oui</span><span>Corriger</span></div></div>`,
+ mail:`<div class="card"><h4>Relance de paiement <span class="tag">critique : toucher</span></h4><div class="row"><span>À</span><em>client exemple</em></div><div class="row"><span>Facture</span><em>1 200 €, 15 jours de retard</em></div><div class="btns"><span class="hot">Toucher pour envoyer</span><span>Modifier</span><span>Non</span></div></div>`,
+ cal:`<div class="card"><h4>Agenda <span>validé à la voix</span></h4><div class="row"><span>Jeudi 10 h</span><em>Point Projet client A, 30 min</em></div><div class="row"><span>Part dans</span><em>10 s · « stop » annule</em></div></div>`,
+ calx:`<div class="card"><h4>Annulé <span>rien n'est parti</span></h4><div class="row"><span>Jeudi 10 h</span><em>pas créé</em></div></div>`,
+ parc:`<div class="card"><h4>Mon parc <span>il y a 4 min</span></h4><div class="row"><span><i class="dot"></i>8 machines</span><em>toutes joignables</em></div><div class="row"><span><i class="dot w"></i>Mises à jour</span><em>23 en attente</em></div><div class="row"><span><i class="dot r"></i>Failles critiques</span><em>2, groupe web</em></div><div class="row"><span><i class="dot"></i>Sauvegardes</span><em>toutes de la nuit</em></div></div>`,
+ sim:`<div class="card"><h4>Simulation : groupe web <span class="tag">action : toucher</span></h4><div class="row"><span>Machines</span><em>web-1, web-2</em></div><div class="row"><span>Paquets</span><em>openssl, libssl3, nginx</em></div><div class="row"><span>Redémarrage</span><em>nginx, 3 s chacune</em></div><div class="row"><span>Retour arrière</span><em>prévu</em></div><div class="btns"><span class="hot">Toucher pour appliquer</span><span>Ce soir 22 h</span><span>Non</span></div></div>`,
+ simok:`<div class="card"><h4>Groupe web à jour <span>compte rendu</span></h4><div class="row"><span>web-1, web-2</span><em>2 failles fermées</em></div><div class="row"><span>Sites</span><em>répondent</em></div><div class="row"><span>Journal</span><em>accord vocal + toucher, 21:42</em></div></div>`,
+ obj:`<div class="card"><h4>Nouvel objectif <span>créé</span></h4><div class="row"><span>But</span><em>parc à jour, zéro faille critique</em></div><div class="row"><span>Autonomie</span><em>tu me proposes</em></div><div class="row"><span>Budget</span><em>2 % du forfait par semaine</em></div><div class="row"><span>Point</span><em>chaque matin, 8 h</em></div></div>`,
+ obj2:`<div class="card"><h4>Point du matin <span>objectif parc</span></h4><div class="row"><span>Failles critiques</span><em>0 (2 fermées hier)</em></div><div class="row"><span>Mises à jour</span><em>11 restantes, sans risque</em></div><div class="btns"><span class="go">Les appliquer ce soir</span><span>Plus tard</span></div></div>`,
+ reu:`<div class="card"><h4>Réunion · 34 min <span>résumé</span></h4><div class="row"><span>Décidé</span><em>lot 2 livré le 15 janvier</em></div><div class="row"><span>Actions</span><em>3, dont 1 pour toi</em></div><div class="row"><span>Agenda</span><em>point de suivi le 8 janvier</em></div><div class="btns"><span class="go">Envoyer le compte rendu</span><span>Relire</span></div></div>`,
+ quota:`<div class="card"><h4>Forfait Max <span>remise à zéro dimanche 14 h</span></h4><div class="row"><span>Consommé cette semaine</span><em>22 %</em></div><div class="bar"><i style="width:22%"></i></div><div class="row"><span>Rythme prévu à ce jour</span><em>51 %</em></div><div class="row"><span>Talia</span><em>3 %</em></div><div class="row"><span>Mon équipe d'agents</span><em>12 %</em></div><div class="row"><span>Sessions de code</span><em>7 %</em></div></div>`,
+ eur:`<div class="card"><h4>Fournisseurs payants <span>décembre</span></h4><div class="row"><span>DeepSeek (veille)</span><em>4,10 € sur 20 €</em></div><div class="bar"><i style="width:20%"></i></div><div class="row"><span>Mistral (transcription)</span><em>6,80 € sur 10 €</em></div><div class="bar"><i class="w" style="width:68%"></i></div><div class="row"><span>Lissage</span><em>la moitié au 15, tenu</em></div></div>`,
+ apk:`<div class="card"><h4>Installer Talia sur Android <span>depuis l'assistant</span></h4><div class="row"><span>Version</span><em>0.1 · signée</em></div><div class="row"><span>Une seule fois</span><em>autoriser cette source</em></div><div class="row"><span>Mises à jour</span><em>proposées dans l'appli</em></div><div class="btns"><span class="go">Télécharger</span><span>Scanner le QR</span></div></div>`
+};
+// étapes : [qui, texte, état, carte?]  qui : f Fred, t Talia, x geste ou système
+const S=[
+{id:"statut",t:"Où en sont mes projets ?",w:"En marchant · jalon A",j:"A",steps:[
+ ["f","Talia, où en sont mes projets ?","ecoute"],
+ ["t","Je regarde.","pense"],
+ ["t","Projet client B a sa CI verte. Projet client A t'attend avec une question. Backup est en pause depuis hier, et debian est bloqué depuis deux heures.","parle","statut"],
+ ["f","Pourquoi debian est bloqué ?","ecoute"],
+ ["t","La session attend que tu relances un déploiement. Je te le garde dans « À toi » avec le lien exact.","parle"]]},
+{id:"amais",t:"Répondre « A, mais… »",w:"En voiture · jalon B",j:"B",steps:[
+ ["t","Projet client A te demande : garder le champ « région », A, ou le retirer, B ? Je pencherais pour A, c'est dans la spec validée.","attend","q"],
+ ["f","A, mais pas obligatoire.","ecoute"],
+ ["t","Je redis : A, on garde le champ, sans le rendre obligatoire. C'est bien ça ?","attend","qok"],
+ ["f","Oui.","ecoute"],
+ ["t","Transmis à la session, comme ta réponse directe. Ce « oui » ne valait que pour cette question.","parle"]]},
+{id:"crit",t:"Un « oui » selon la criticité",w:"Au bureau · jalons J0 et B",j:"J0",steps:[
+ ["t","Une facture de 1 200 € a quinze jours de retard. Je te lis la relance ?","attend"],
+ ["f","Vas-y.","ecoute"],
+ ["t","Bonjour, sauf erreur de notre part, la facture de novembre reste à régler. Quatre lignes, la facture jointe. Un mail à un client, c'est critique pour toi : touche pour l'envoyer.","attend","mail"],
+ ["x","Tu touches « envoyer » sur la carte.","pense"],
+ ["t","Envoyé. Je te remets la facture en tête dans une semaine si rien n'est payé.","parle"]]},
+{id:"stop",t:"« Stop » coupe ce qui vient d'être validé",w:"Entre deux rendez-vous · jalon A",j:"A",steps:[
+ ["f","Mets un point Projet client A jeudi à 10 h.","ecoute"],
+ ["t","C'est noté pour jeudi 10 h, trente minutes.","parle","cal"],
+ ["f","Stop.","ecoute"],
+ ["t","Annulé, rien n'est parti. Je me tais.","veille","calx"]]},
+{id:"parc",t:"Mon parc et ses failles",w:"Le soir · voie debian D1 et D2",j:"D2",steps:[
+ ["f","Talia, état du parc ?","ecoute"],
+ ["t","Je regarde.","pense"],
+ ["t","Huit machines joignables, sauvegardes de la nuit toutes faites. Deux failles critiques sur le groupe web, et 23 mises à jour en attente.","parle","parc"],
+ ["f","Mets à jour le groupe web.","ecoute"],
+ ["t","J'ai simulé : trois paquets sur web-1 et web-2, nginx redémarre trois secondes chacune, retour arrière prévu. Installer, c'est une action : touche pour appliquer.","attend","sim"],
+ ["x","Tu touches « appliquer ».","pense"],
+ ["t","C'est fait. Les deux failles sont fermées et les sites répondent. Tout est au journal.","parle","simok"]]},
+{id:"obj",t:"Mon premier objectif réel",w:"Le lundi matin · jalon B",j:"B",steps:[
+ ["f","Talia, nouvel objectif : je veux un parc à jour, sans faille critique.","ecoute"],
+ ["t","Je le confie à Mon équipe d'agents. Ils regardent chaque nuit et me proposent, ils n'installent rien sans toi. Budget, deux pour cent du forfait par semaine. Point chaque matin à 8 h. On y va ?","attend","obj"],
+ ["f","Vas-y.","ecoute"],
+ ["x","Le lendemain, 8 h.","veille"],
+ ["t","Bonjour Fred. Objectif parc : plus aucune faille critique. Il reste onze mises à jour sans risque. Je les propose pour ce soir ?","attend","obj2"]]},
+{id:"reunion",t:"Mode réunion",w:"En visio avec un client · jalon J2",j:"J2",steps:[
+ ["f","Talia, mode réunion.","ecoute"],
+ ["t","Je l'annonce : cette réunion est enregistrée pour en faire le compte rendu. Le bandeau rouge reste visible tant que j'écoute.","parle"],
+ ["x","34 minutes plus tard : « Talia, fin de réunion ».","ecoute"],
+ ["t","Le lot 2 est livré le 15 janvier, trois actions dont une pour toi, et un point de suivi le 8. J'envoie le compte rendu aux participants ?","attend","reu"],
+ ["f","Oui, et mets le point dans l'agenda.","ecoute"],
+ ["t","Un envoi à un client, c'est critique : je te laisse toucher « envoyer ». Le point du 8 est dans l'agenda.","parle"]]},
+{id:"quota",t:"Combien il me reste ?",w:"Le mercredi soir · jalons Z et J3",j:"Z",steps:[
+ ["f","Talia, combien il reste de forfait ?","ecoute"],
+ ["t","Tu as consommé 22 % du forfait Max, il se recharge dimanche à 14 h. On est en dessous du rythme : de quoi lancer la semaine zéro.","parle","quota"],
+ ["f","Et les payants ?","ecoute"],
+ ["t","DeepSeek a dépensé 4 € sur 20 ce mois-ci, Mistral 6,80 € sur 10. La moitié du budget au 15, c'est tenu.","parle","eur"]]},
+{id:"apk",t:"Installer l'appli Android",w:"Une seule fois · jalon J6a",j:"J6a",steps:[
+ ["x","Dans l'assistant, menu Plus, « Talia sur ton téléphone ».","veille","apk"],
+ ["x","Tu télécharges, tu autorises cette source une fois.","pense"],
+ ["t","Bonjour Fred, je suis installée. Touche le bouton orange pour me parler, ou le bouton de ton casque. Le mot « Talia » viendra plus tard.","parle"]]}
+];
+const R=[
+ ["« Oui » selon la criticité","Un « oui » vocal suffit pour ce qui n'est pas critique. Pour le critique (un mail à un client, une installation, de l'argent), tu touches la carte. Le « oui » ne vaut que pour l'action que Talia vient de redire.","M46, J0-1"],
+ ["« Stop » coupe ce qui vient d'être validé","Le bouton Stop ou le mot « stop » : Talia se tait et annule ce qui vient d'être validé, s'il n'est pas encore parti. Un mail déjà envoyé ne s'annule pas.","M31, M47"],
+ ["« A, mais… »","Tu réponds par une lettre, avec ou sans nuance. Talia redit ce qu'elle a compris en une phrase, puis attend ton « oui ».","M39"],
+ ["Simulation avant toute action sur une machine","Talia montre ce qui va changer, le retour arrière prévu, et attend que tu touches. Tout part au journal.","M58, R302"],
+ ["Mon équipe d'agents","C'est le nom affiché. Trois points battent en haut de l'écran quand elle travaille, et s'arrêtent quand rien ne tourne.","D04"],
+ ["Forfait en %, payants en euros","Le Max se lit en pourcentage avec sa remise à zéro, les fournisseurs payants en euros, avec une dépense lissée sur le mois.","M38, M40"],
+ ["Mode réunion visible","Talia annonce l'enregistrement et garde un bandeau rouge tant qu'elle écoute.","M32"],
+ ["Android d'abord, sans Play Store","Tu télécharges l'appli depuis l'assistant, et elle propose ensuite ses mises à jour. Le mot d'éveil vient après, le PC ensuite.","M55, R297"]
+];
+const B=[
+ ["Où en sont mes projets ?","Z, A","Tableau des agents, sessions de code et leurs questions","Sessions Remote Control au tableau (à tester), statut à la voix avec fraîcheur"],
+ ["Répondre « A, mais… »","B","Questions des sessions, cartes de choix","Reformulation, réponse vocale qui compte comme réponse directe"],
+ ["Un « oui » selon la criticité","J0, B","Approbations, envoi de mail après accord","« Oui » lié à l'action relue (correctif J0-1), classe critique à toucher"],
+ ["« Stop »","A","—","Annulation de ce qui vient d'être validé, délai avant départ"],
+ ["Mon parc et ses failles","D1, D2","debian crée des conteneurs, monit, dashboard","Inventaire, collecte, CVE, simulation, connecteur infra"],
+ ["Mon premier objectif réel","B","Objectifs de Pilotage pour les sessions de code","Objectif lancé à la voix, budget, point du matin"],
+ ["Mode réunion","J2","Enregistrement de réunion et résumé","Lancement à la voix, annonce, envoi et agenda"],
+ ["Combien il me reste ?","Z, J3","Page Utilisation","Mesure du % Max (Z-1), registre en euros, lissage"],
+ ["Installer l'appli Android","J6a","PWA et appairage par QR","Appli signée, page de téléchargement, mises à jour"]
+];
+const $=id=>document.getElementById(id);
+const LAB={veille:"En veille",ecoute:"J'écoute",pense:"Je réfléchis",parle:"Je parle",attend:"À toi de répondre"};
+let cur=0,k=0,timer=null,snd=false,tts=false,ac=null;
+$("rules").innerHTML=R.map(r=>`<div><b>${r[0]}</b>${r[1]}<small>${r[2]}</small></div>`).join("");
+$("build").innerHTML=B.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td><span class="pill p-ok">Existe</span> ${r[2]}</td><td><span class="pill p-td">À faire</span> ${r[3]}</td></tr>`).join("");
+const list=()=>{$("list").innerHTML=S.map((s,i)=>`<button aria-pressed="${i===cur}" data-i="${i}"><span>${s.j}</span><b>${s.t}</b><small>${s.w}</small></button>`).join("")};
+const tone=st=>{if(!snd)return;ac=ac||new AudioContext();const f={ecoute:[660,880],pense:[520],parle:[440,550],attend:[880,660,880],veille:[330]}[st]||[440];f.forEach((hz,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=hz;const t0=ac.currentTime+i*.11;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.08,t0+.02);g.gain.exponentialRampToValueAtTime(.001,t0+.22);o.connect(g).connect(ac.destination);o.start(t0);o.stop(t0+.25)})};
+const speak=(who,txt)=>{if(!tts||!("speechSynthesis" in window)||who!=="t")return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang="fr-FR";u.rate=1.05;speechSynthesis.speak(u)};
+const reset=()=>{clearTimeout(timer);timer=null;k=0;$("play").textContent="Lire la scène";$("cards").innerHTML="";$("sub").textContent="";$("sub").className="sub";set("veille");$("rec").className="rec";$("nag").textContent=3;
+ $("dlg").innerHTML=S[cur].steps.map(s=>`<div class="say ${s[0]}"><b>${s[0]==="f"?"Fred":s[0]==="t"?"Talia":"·"}</b><span>${s[1]}</span></div>`).join("")};
+const set=st=>{$("scr").className="screen s-"+st;$("st").textContent=LAB[st]||""};
+const step=()=>{const s=S[cur].steps;if(k>=s.length){clearTimeout(timer);timer=null;$("play").textContent="Revoir la scène";return false}
+ const [who,txt,st,card]=s[k];set(st);tone(st);speak(who,txt);
+ $("sub").className="sub"+(who==="f"?" me":"");$("sub").innerHTML=`<b>${who==="f"?"Toi":who==="t"?"Talia":""}</b>`;$("sub").append(txt);
+ if(card){if(card==="calx"||card==="simok"||card==="qok"||card==="obj2")$("cards").innerHTML="";$("cards").insertAdjacentHTML("beforeend",C[card]);const cs=$("cards").children;while(cs.length>2)cs[0].remove()}
+ if(S[cur].id==="reunion")$("rec").className=k>=1&&k<=2?"rec on":"rec";
+ if(S[cur].id==="obj"&&k>=2)$("nag").textContent=4;
+ $("dlg").children[k].classList.add("done");k++;return true};
+const auto=()=>{if(!step())return;const len=S[cur].steps[k-1][1].length;timer=setTimeout(auto,Math.min(7000,1600+len*45))};
+$("list").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;cur=+b.dataset.i;list();reset()});
+$("play").addEventListener("click",()=>{if(timer){clearTimeout(timer);timer=null;$("play").textContent="Reprendre";return}if(k>=S[cur].steps.length)reset();$("play").textContent="Pause";auto()});
+$("next").addEventListener("click",()=>{clearTimeout(timer);timer=null;$("play").textContent="Reprendre";if(k>=S[cur].steps.length)reset();step()});
+$("snd").addEventListener("click",e=>{snd=!snd;e.target.setAttribute("aria-pressed",snd);if(snd)tone("ecoute")});
+$("tts").addEventListener("click",e=>{tts=!tts;e.target.setAttribute("aria-pressed",tts);if(!tts&&"speechSynthesis" in window)speechSynthesis.cancel()});
+list();reset();
+// ouvre à mi-scène pour montrer l'écran vivant
+for(let i=0;i<3;i++)step();
+}
+</script>
+</body>
+</html>

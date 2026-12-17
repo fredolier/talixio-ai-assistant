@@ -3,6 +3,18 @@
 - **Note vocale** : le micro dans l'app, ou un message vocal sur Telegram/Signal. Elle est transcrite puis traitée.
   Un message vocal que vous **transférez** (ou un fichier audio) contient les mots de quelqu'un d'autre : l'assistant le lit
   comme un document écrit par d'autres, et ce qu'il changerait ou enverrait ensuite attend votre validation.
+- **« Oui » dit à la voix** (une note vocale, ou Talia, le mode vocal en construction) : il ne valide que la demande
+  qu'on vient de vous relire, dans les 30 secondes, quel que soit le numéro dit. Un « oui » sans relecture ne valide rien,
+  pas même la seule demande en attente. Dites ou tapez « lis-moi la demande » : la plus ancienne demande en attente vous est
+  relue, avec ses propres mots (venus du serveur, jamais du modèle) et le nombre de celles qui suivent ; puis « oui » ou
+  « non ». Sur Telegram ou Signal, une demande d'un espace au-dessus d'Interne n'est nommée que par son numéro.
+  « Qu'est-ce qui m'attend ? » compte les demandes, les sessions d'agent qui ont besoin de vous et les notifications non
+  lues (1.113.0).
+- **Vos noms propres** (1.112.0) : Réglages → Documents → *Noms pour la transcription*, par exemple
+  « Talia = Thalia, Tahlia; Talixio; Dolibarr ». Séparez les noms par « ; » ; après « = », les façons dont un nom est mal
+  entendu, remplacées par le nom après chaque transcription (notes vocales, dictée, réunions). Les noms sont aussi donnés
+  au service comme indices : Gemini, OpenAI, Mistral et whisper.cpp en local ; pas aux autres fournisseurs européens, dont
+  on ne sait pas s'ils les acceptent. Si un service les refuse, on le lui redemande sans.
 - **Réunion** : micro → *Résumer la réunion* (gardez la page ouverte et le téléphone allumé), ou
   téléversez un enregistrement (tout audio de plus de 3 minutes compte comme une réunion).
   Vous recevez un résumé, les décisions, les actions (qui/quoi/quand) et les questions ouvertes,
