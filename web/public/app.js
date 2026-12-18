@@ -8280,10 +8280,28 @@ async function abRefresh() {
       el.title = t('Reported by {machine}, {when}', { machine: u.machine || '?', when: new Date(u.ts * 1000).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) });
       $('#ab-sub').append(el);
     } }
+  abCosts(d.costs);
   if (!AB.sessions.length && !AB.offered && AB.pane !== 'ab-setup') { AB.offered = true; abTool('ab-setup', abSetupLoad); }
   abRender();
   if (AB.sel && AB.pane === 'ab-detail') abOpen(AB.sel, true);
   else if (AB.pane === 'ab-empty' || !AB.pane) abPane(AB.pane || 'ab-empty');
+}
+/**
+ * 1.150.0: what each session cost this week of the plan, on every machine, companion and Fleet session alike, with its
+ * estimated share of the week used (its cost over all of them, times the week's percentage). Costs are Claude Code's own
+ * estimate at list price: on a plan, they only say how the week is shared.
+ */
+function abCosts(c) {
+  const box = $('#ab-costs'); if (!box) return;
+  box.hidden = !(c && c.sessions && c.sessions.length);
+  if (box.hidden) return;
+  const usd = v => usdf(v);
+  $('#ab-costs-sum').textContent = t('This week, by session: {total} in all', { total: usd(c.total) }) + (c.week != null ? ' · ' + t('{pct} of the week', { pct: Math.round(c.week) + ' %' }) : '');
+  $('#ab-costs-body').innerHTML = `<p class="muted small">${esc(t('Claude Code\'s estimate at list price: on a plan it is not billed, it shows how the week is shared. The share is the session\'s part of the week used.'))}</p>
+    <div class="ab-costs-table"><table><thead><tr><th>${esc(t('Session'))}</th><th>${esc(t('Machine'))}</th><th class="num">${esc(t('Minutes'))}</th><th class="num">${esc(t('Cost'))}</th><th class="num">${esc(t('Share of the week'))}</th></tr></thead><tbody>
+    ${c.sessions.map(s => `<tr><td class="no-i18n">${esc(s.project || s.id)}${s.agent === 'fleet' ? ` <span class="chip">${esc(t('Fleet'))}</span>` : ''}</td><td class="no-i18n">${esc(s.machine)}</td>
+      <td class="num no-i18n">${s.minutes}</td><td class="num no-i18n">${usd(s.cost)}</td><td class="num no-i18n">${s.share != null ? s.share.toLocaleString(LOCALE) + ' %' : '—'}</td></tr>`).join('')}
+    </tbody></table></div>`;
 }
 async function abSetupLoad() {
   try { const r = await api('api/agents/setup'); $('#ab-snippet').textContent = JSON.stringify(r.settings, null, 2); await abTokens(); } catch (e) { toast(e.message); }

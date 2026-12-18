@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.150.0 (2026-12-18)
+
+The week's Claude plan, shared among every session (PRD Talia/Fleet: the burndown for every companion).
+
+- The status line (`agent-hook.sh status`) now also sends its session's cost so far (`cost.total_cost_usd`, Claude Code's
+  estimate at list price) and duration; Talixio Agent Network's code sessions send theirs when they end (agent `fleet`).
+- Pilotage → Agents → **This week, by session**: each session of this week of the plan, its project, machine, minutes,
+  cost and share of the week used (the week's percentage split by cost). The assistant reads it with the board.
+- Run `agent-install.sh` again on each machine (or copy the new `agent-hook.sh`) to send the cost.
+
 ## 1.145.0 (2026-12-18)
 
 My agent team: its routes over several LLM providers (Talixio Agent Network 0.37.0).

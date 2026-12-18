@@ -236,6 +236,11 @@ The board updates by itself every few seconds while you look at it.
   shows it too). The session then shows « Max 23% (5h) 41% (week) » and sends it to Talixio, at most every 5 minutes
   or when it moves. When the week is used faster than it passes (5 points ahead), you get one notification for that
   week. The assistant reads it with the board: ask « how much of my plan is left? ».
+- **This week, by session** (1.150.0): under the board's header, every Claude Code session that worked this week of the
+  plan, on every machine with the status line, and Fleet's code sessions: its project, machine, minutes, cost and its
+  **share of the week**. The cost is Claude Code's own estimate at list price (on a plan, nothing is billed); the share
+  splits the week's percentage by cost, so you see which sessions take the plan. The assistant reads it too: ask
+  « which sessions used my plan this week? ».
 - **« Status? »** (1.111.0): type or say « statut ? » (or « status ») in the chat and the answer comes at once, without
   the model: one sentence per project (the folder's name, sessions of several machines together), the ones waiting for
   you first, with how old the news is (« talixio-backup: working, 2 min ago. »; « (old news) » past a day). At most five
