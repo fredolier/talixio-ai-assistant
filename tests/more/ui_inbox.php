@@ -107,7 +107,7 @@ $routes = array_values(array_unique($rt[1]));
 $miss = [];
 foreach ($routes as $r) {
     $p = '/' . preg_replace('/\?.*$/', '', $r);
-    $p = preg_replace('/\$\{[^}]*\.uid\}/', '1', $p); $p = preg_replace('/\$\{[^}]*\.id\}/', '1', $p); $p = preg_replace('/\$\{encodeURIComponent[^}]*\}/', 'x', $p); $p = preg_replace('/\$\{a\}/', 'allow', $p); $p = preg_replace('/\$\{[^}]*\.dataset\.(?:revoke|read|team)\}/', '1', $p);
+    $p = preg_replace('/\$\{[^}]*\.uid\}/', '1', $p); $p = preg_replace('/\$\{[^}]*\.id\}/', '1', $p); $p = preg_replace('/\$\{encodeURIComponent[^}]*\}/', 'x', $p); $p = preg_replace('/\$\{a\}/', 'allow', $p); $p = preg_replace('/\$\{[^}]*\.dataset\.(?:revoke|read|team)\}/', '1', $p); $p = preg_replace('/\$\{li\.dataset\.trial\}/', 'x', $p);
     $lit = "'" . $p . "'";
     $ok = str_contains($web, "\$path === $lit") || str_contains($web, "\$path === '" . rtrim($p, '/') . "'")
         || ($p === '/api/approvals/1/allow' && str_contains($web, '#^/api/approvals/(\d+)/(approve|reject|always)$#'))
@@ -117,7 +117,8 @@ foreach ($routes as $r) {
         || ($p === '/api/team/improvements/1' && str_contains($web, '#^/api/team/improvements/([1-9][0-9]{0,9})$#')) // its notebook (J7)
         || ($p === '/api/team/grants/1/revoke' && str_contains($web, '#^/api/team/grants/([1-9][0-9]{0,9})/revoke$#')) // 1.201.0: the library's read gate (J3-4)
         || ($p === '/api/team/reads/1' && str_contains($web, '#^/api/team/reads/([1-9][0-9]{0,9})$#'))
-        || ($p === '/api/team/teams/1' && str_contains($web, '#^/api/team/teams/([1-9][0-9]{0,9})$#')); // 1.216.0: the team factory
+        || ($p === '/api/team/teams/1' && str_contains($web, '#^/api/team/teams/([1-9][0-9]{0,9})$#')) // 1.216.0: the team factory
+        || ($p === '/api/team/trials/x' && str_contains($web, '#^/api/team/trials/([a-z][a-z0-9-]{1,39})$#')); // and its A/B trials
     if (!$ok) $miss[] = $r;
 }
 check('ui inbox: it calls the routes the source pages call (approvals, my agent team, agents, mail, notifications), and only those', count($routes) >= 7 && $miss === [], json_encode(['routes' => $routes, 'missing' => $miss]));

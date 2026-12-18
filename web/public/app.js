@@ -10179,6 +10179,35 @@ function teamMore() {
   }
   teamMoreRender();
 }
+/**
+ * 1.216.0 (agent-network 0.53.0, the audit of the audit): figures, not opinions. The dashboard per role and version (30
+ * days: missions, share achieved, retries, tokens and minutes a mission, the real tokens against the role's estimate);
+ * the A/B trials of a new version of a team role, adopted or dropped by the person; the reviewer's score on drills.
+ */
+function teamAuditHtml(tm) {
+  if (!tm || tm.error) return '';
+  const d = tm.dashboard || {}, dr = tm.drills || {}, nf = x => Number(x).toLocaleString(), pc = v => v == null ? '—' : v + ' %';
+  const diff = { 'harder than estimated': t('Harder than estimated'), 'easier than estimated': t('Easier than estimated'), 'as estimated': t('As estimated') };
+  const rows = (d.roles || []).map(r => `<tr><td class="no-i18n">${esc(r.role)}</td><td class="no-i18n">${esc(r.version)}</td><td class="num">${r.missions}</td><td class="num">${r.achieved_pct} %</td>
+    <td class="num">${r.retries}</td><td class="num">${nf(r.tokens_per_mission)}${r.estimate != null ? ` / ${nf(r.estimate)}` : ''}</td><td class="num">${r.minutes_per_mission}</td><td>${esc(diff[r.difficulty] || '')}</td></tr>`).join('');
+  const side = s => esc(t('{m} missions, {p} % achieved, {r} retries, {k} tokens a mission', { m: s.missions, p: s.achieved_pct, r: s.retries, k: nf(s.tokens_per_mission) }));
+  const trial = x => `<li class="team-item" data-trial="${esc(x.name.replace(/^team\//, ''))}"><div class="team-line"><b class="no-i18n">${esc(x.name)}</b><span class="chip">${esc(t('A/B trial'))}</span></div>
+    <div class="team-text">${esc(t('In force:'))} ${side(x.a)}</div><div class="team-text">${esc(t('New version:'))} ${side(x.b)}</div>
+    <div class="team-acts"><button class="btn small" type="button" data-x="drop">${esc(t('Keep the version in force'))}</button>
+      <button class="btn small btn-primary" type="button" data-x="${x.a.missions >= x.needed && x.b.missions >= x.needed ? 'adopt' : 'force'}">${icon('check')}${esc(t(x.a.missions >= x.needed && x.b.missions >= x.needed ? 'Adopt the new version' : 'Adopt it now'))}</button></div></li>`;
+  const score = s => `<li class="no-i18n">${esc(t('Reviewer version {v}: caught {c} of {n} planted defects ({p}), named {k}; {f} false alarms on {o} clean proposals ({q}).',
+    { v: s.version || '?', c: s.caught, n: s.defective, p: pc(s.detection_pct), k: s.named, f: s.false_alarms, o: s.clean, q: pc(s.false_alarm_pct) }))}</li>`;
+  return `<h3 class="team-h">${esc(t('The team in figures (30 days)'))}</h3>
+    ${rows ? `<div class="team-table"><table><thead><tr><th>${esc(t('Role'))}</th><th>${esc(t('Version'))}</th><th class="num">${esc(t('Missions'))}</th><th class="num">${esc(t('Achieved'))}</th>
+      <th class="num">${esc(t('Retries'))}</th><th class="num">${esc(t('Tokens a mission (estimated)'))}</th><th class="num">${esc(t('Minutes a mission'))}</th><th>${esc(t('Difficulty'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      : `<p class="muted small">${esc(t('No figures yet: they come as the team works.'))}</p>`}
+    ${(d.trials || []).length ? `<p class="muted small">${esc(t('A new version of a team role runs beside the one in force until you keep one. Give it a few missions on each side first.'))}</p><ul class="team-list">${d.trials.map(trial).join('')}</ul>` : ''}
+    <h3 class="team-h">${esc(t('The reviewer, tested'))}</h3>
+    <p class="muted small">${esc(t('A drill is a proposal with a planted defect, or none, that the reviewer cannot tell from a real one. It is never applied.'))}</p>
+    ${(dr.scores || []).length ? `<ul class="team-roles">${dr.scores.map(score).join('')}</ul>` : ''}
+    ${dr.waiting ? `<p class="muted small">${esc(t('{n} drill(s) waiting for the reviewer.', { n: dr.waiting }))}</p>` : ''}
+    <p><button id="team-drill" class="btn small" type="button">${esc(t('Run a drill'))}</button></p>`;
+}
 function teamMoreRender() {
   const box = $('#team-more'); if (!box || box.hidden) return;
   const a = IX.audit, au = a?.audit, notes = a?.improvements || [], open = notes.filter(p => p.state === 'proposed'), done = notes.filter(p => p.state !== 'proposed').slice(0, 10);
@@ -10223,7 +10252,7 @@ function teamMoreRender() {
     ${IX.gateToken ? `<p class="muted small" role="status">${esc(t('Its token, shown once: give it to that role on the master as ASSISTANT_LIBRARY_TOKEN.'))} <code class="team-token no-i18n">${esc(IX.gateToken)}</code></p>` : ''}
     ${(gt?.reads || []).length ? `<details class="what-args"><summary>${esc(t('Last reads ({n})', { n: gt.reads.length }))}</summary><ul class="team-list">${gt.reads.map(readLi).join('')}</ul></details>` : ''}`;
   // 1.216.0: the team factory: the team proposes its roles (architect), a reviewer checks, the person approves or refuses here
-  const tm = IX.teams, tps = (tm?.proposals || []), topen = tps.filter(p => p.state === 'proposed'), tdone = tps.filter(p => p.state !== 'proposed').slice(0, 5);
+  const tm = IX.teams, tps = (tm?.proposals || []).filter(p => !p.drill), topen = tps.filter(p => p.state === 'proposed'), tdone = tps.filter(p => p.state !== 'proposed').slice(0, 5);
   const troleLi = r => `<li><b class="no-i18n">team/${esc(r.name)}</b> <span class="no-i18n">${esc(r.description)}</span>
     <div class="ix-meta">${r.commands.length ? `<span>${esc(t('Commands: {list}', { list: r.commands.join(', ') }))}</span>` : `<span>${esc(t('No command'))}</span>`}
       ${r.from ? `<span>${esc(t('From the role {role}, whose secrets it keeps for the commands they share', { role: r.from }))}</span>` : ''}${r.model ? `<span>${esc(t('Model: {m}', { m: r.model }))}</span>` : ''}
@@ -10244,7 +10273,8 @@ function teamMoreRender() {
     ${tm?.error ? `<p class="inbox-intro no-i18n" role="status">${esc(tm.error)}</p>` : ''}
     ${topen.length || tdone.length ? `<ul class="team-list">${topen.concat(tdone).map(tprop).join('')}</ul>` : tm && !tm.error ? `<p class="muted small">${esc(t('No team proposal yet.'))}</p>` : ''}
     ${(tm?.roles || []).length ? `<details class="what-args"><summary>${esc(t('Team roles in force ({n})', { n: tm.roles.length }))}</summary><ul class="team-roles">${tm.roles.map(r => `<li><b class="no-i18n">${esc(r.name)}</b> <span class="chip">${esc(t('version {v}', { v: r.version }))}</span> <span class="no-i18n">${esc(r.role.description)}</span>
-      <div class="ix-meta">${Object.entries(r.agents || {}).map(([k, v]) => `<span class="no-i18n">${esc(k)}: ${v}</span>`).join('')}</div></li>`).join('')}</ul></details>` : ''}`;
+      <div class="ix-meta">${Object.entries(r.agents || {}).map(([k, v]) => `<span class="no-i18n">${esc(k)}: ${v}</span>`).join('')}</div></li>`).join('')}</ul></details>` : ''}
+    ${teamAuditHtml(tm)}`;
   box.innerHTML = `${teamsHtml}
     ${head('team-h-audit', 'How the team is doing')}
     ${a?.error ? `<p class="inbox-intro no-i18n" role="status">${esc(a.error)}</p>` : !au ? `<p class="muted small">${esc(t('Loading…'))}</p>`
@@ -10280,6 +10310,18 @@ function teamMoreRender() {
       await post(`api/team/teams/${li.dataset.team}`, { decision: b.dataset.t === 'refuse' ? 'refuse' : 'approve', force: b.dataset.t === 'force' });
       toast(t(b.dataset.t === 'refuse' ? 'Refused' : 'Approved: its roles are offered to the team now.')); IX.auditAt = 0; teamMore();
     } catch (e) { toast(e.message); b.disabled = false; }
+  };
+  for (const li of box.querySelectorAll('.team-item[data-trial]')) for (const b of li.querySelectorAll('[data-x]')) b.onclick = async () => {
+    b.disabled = true;
+    try {
+      await post(`api/team/trials/${li.dataset.trial}`, { decision: b.dataset.x === 'drop' ? 'drop' : 'adopt', force: b.dataset.x === 'force' });
+      toast(t('Recorded')); IX.auditAt = 0; teamMore();
+    } catch (e) { toast(e.message); b.disabled = false; }
+  };
+  const drillBtn = $('#team-drill');
+  if (drillBtn) drillBtn.onclick = async () => {
+    drillBtn.disabled = true;
+    try { await post('api/team/drills', {}); toast(t('Drill given to the team: its score shows once reviewed.')); IX.auditAt = 0; teamMore(); } catch (e) { toast(e.message); drillBtn.disabled = false; }
   };
   $('#team-code').onsubmit = async e => {
     e.preventDefault(); const f = e.target, b = f.querySelector('[type=submit]'); b.disabled = true;

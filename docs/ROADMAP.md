@@ -293,10 +293,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: the team factory's assistant side (1.216.0, with agent-network 0.51.0, decision 70 there): « compose l'équipe
   pour … » (`team_compose`), « lis-moi la proposition d'équipe » (`team_proposals`), To handle → My agent team → Team
   proposals, approved or refused by the person only (force for one not reviewed), team roles in force with their version.
+- Done with it (1.216.0, agent-network 0.53.0): the audit of the audit's figures: the team in figures per role and
+  version, A/B trials adopted or dropped by the person, the reviewer's drills and score.
 - Left from the team factory: deciding by voice (today the page only, as for the notebook); a notification when a
-  reviewed proposal waits; the audit of the audit: a dashboard per team and per role (time, cost, objective reached,
-  retries, estimated vs real difficulty), trap cases to score the reviewer and the auditors (detection and false alarms),
-  an A/B trial required before a team role's new instructions are adopted.
+  reviewed proposal waits; the cost in euros per team (the master holds no price); drills for the auditors
+  (`oversight/auditor`), not only the reviewer.
 - Done: the visibility objective (1.206.0): `team_visibility_objective`, a mission a publication day for the team's
   `publish/publisher` (text waiting in `/Visibility/posts|articles` or a new one), refusals said, a delay with a hold (J5-4a: prepared,
   said, « annule la publication », then out as written), a point every Monday

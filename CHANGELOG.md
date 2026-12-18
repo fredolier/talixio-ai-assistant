@@ -15,6 +15,11 @@ The team composes itself (with Talixio Agent Network 0.51.0, the team factory).
   their agents did.
 - **New:** « lis-moi la proposition d'équipe » (tool `team_proposals`, a read written by others). No tool decides on a
   proposal: only the person, on the page.
+- **New (with agent-network 0.53.0, the audit of the audit):** under Team proposals, *The team in figures* per role
+  and version (missions, share achieved, retries, tokens and minutes a mission, difficulty against the estimate);
+  *A/B trials* of a new version of a team role, adopted or dropped by the person (three missions each, or *Adopt it
+  now*); *The reviewer, tested*: **Run a drill** and the reviewer's detection and false-alarm rates. Drills never show
+  among the proposals to approve.
 
 ## 1.214.0 (2026-12-18)
 

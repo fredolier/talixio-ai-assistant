@@ -79,6 +79,19 @@ it.
 
 This needs Talixio Agent Network 0.51.0 or later on the master.
 
+### The team in figures, the reviewer tested, A/B trials
+With Talixio Agent Network 0.53.0, the same section shows three things you read as figures:
+- **The team in figures (30 days)**: per role and version, the missions, the share achieved, the retries (a mission
+  given again after a failure), and the tokens and minutes a mission. The difficulty compares the tokens spent with the
+  budget the proposal estimated ("harder than estimated", "easier than estimated").
+- **A/B trials**: when you approve a new version of a role already in force, it does not replace the old one at once.
+  Both run side by side on similar missions. You see their figures, then choose **Adopt the new version** or **Keep the
+  version in force**. Three missions on each side are needed. Before that, the button reads **Adopt it now**.
+- **The reviewer, tested**: **Run a drill** has the team file a proposal with a planted defect (a command too many, a
+  role twice, instructions without a measure, an absurd budget) or none. The reviewer cannot tell it from a real one.
+  It is never applied and does not show among the proposals to approve. Its score says how many defects the reviewer
+  caught, how many it named, and its false alarms on clean proposals.
+
 ## Your library as the team's memory
 The team can read one folder of your library, so its agents start from what you already wrote (plans, notes, transcripts).
 In Settings → My agent team, set a **token for the team to read the library** (32 characters or more) and the **folder**

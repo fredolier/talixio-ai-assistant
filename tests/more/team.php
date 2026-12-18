@@ -151,6 +151,17 @@ $ob = json_decode($lastReq()['body'] ?? '', true)['objective'] ?? '';
 check('team factory: compose gives the master the factory\'s steps and no start of the work', $mc['id'] === 'm-00aa11bb22cd' && str_contains($ob, 'staffing/architect') && str_contains($ob, 'staffing/reviewer')
     && str_contains($ob, 'team_view') && str_contains($ob, 'Inventory the Talixio fleet') && str_contains($ob, 'talixio-debian holds') && str_contains($ob, 'Create no agent of a team role'), $ob);
 $tw = $web('/api/team/teams');
+check('team factory web: the figures: per role, the trials, the reviewer\'s drills', ($tw['dashboard']['roles'][0]['difficulty'] ?? '') === 'harder than estimated' && $tw['dashboard']['roles'][0]['estimate'] === 100
+    && $tw['dashboard']['trials'][0]['b']['missions'] === 1 && $tw['drills']['scores'][0]['detection_pct'] === 75 && $tw['drills']['waiting'] === 1, $tw['_raw']);
+check('team factory: the model reads the figures, trials and drill scores', str_contains($tp2 = $tt->run('team_proposals', []), 'team/writer v2: 4 missions, 75% achieved, 1 retries, 450 tokens and 10 min a mission, harder than estimated')
+    && str_contains($tp2, 'A/B trial of team/writer: in force 3 missions 67%, new version 1 missions 100%') && str_contains($tp2, 'caught 3 of 4 planted defects, 1 false alarms on 2 clean'), $tp2);
+$dw = $web('/api/team/drills', []);
+check('team factory web: the person runs a drill', $dw['_code'] === 200 && $dw['proposal'] === 9 && $lastReq()['path'] === '/api/teams/drills', $dw['_raw']);
+check('team factory web: adopting a trial with too few missions is refused by the master and says so', $web('/api/team/trials/writer', ['decision' => 'adopt'])['_code'] === 502);
+$ad = $web('/api/team/trials/writer', ['decision' => 'adopt', 'force' => true]);
+check('team factory web: adopted with force', $ad['_code'] === 200 && $ad['state'] === 'adopted' && json_decode($lastReq()['body'] ?? '', true) === ['decision' => 'adopt', 'force' => true], $ad['_raw']);
+check('team factory web: a trial decision that is neither is refused; a name that is not a role is not routed', $web('/api/team/trials/writer', ['decision' => 'maybe'])['_code'] === 400
+    && $web('/api/team/trials/..%2Fkeys', ['decision' => 'drop'])['_code'] === 404);
 check('team factory web: the page reads proposals and roles, cleaned', $tw['_code'] === 200 && ($tw['proposals'][0]['roles'][0]['from'] ?? '') === 'debian/operator'
     && $tw['proposals'][0]['reason'] === 'No infra role yet' && $tw['proposals'][1]['problems'][0] === 'the command x/y is not installed' && $tw['roles'][0]['agents'] === ['achieved' => 3, 'impossible' => 1], $tw['_raw']);
 check('team factory web: a decision that is neither is refused', $web('/api/team/teams/3', ['decision' => 'maybe'])['_code'] === 400);

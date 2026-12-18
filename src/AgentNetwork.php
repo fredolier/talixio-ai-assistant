@@ -329,12 +329,34 @@ final class AgentNetwork
                 'retire' => array_values(array_map(fn($n) => self::clean($n, 60), array_slice(array_filter((array)($body['retire'] ?? []), 'is_string'), 0, 12))),
                 'problems' => array_values(array_map(fn($x) => self::clean($x, 300), array_slice(array_filter((array)($p['problems'] ?? []), 'is_string'), 0, 20))),
                 'review' => ['by' => self::clean($review['by'] ?? '', 80), 'verdict' => self::clean($review['verdict'] ?? '', 20), 'note' => self::clean($review['note'] ?? '', 4000)],
-                'note' => self::clean($p['note'] ?? '', 1000), 'created' => intdiv(max(0, (int)($p['created_ms'] ?? 0)), 1000)];
+                'note' => self::clean($p['note'] ?? '', 1000), 'created' => intdiv(max(0, (int)($p['created_ms'] ?? 0)), 1000), 'drill' => (bool)($p['drill'] ?? false)];
         }, array_slice(array_filter((array)($d['proposals'] ?? []), 'is_array'), 0, 100)));
+        // agent-network 0.53.0 (the audit of the audit): the dashboard, the reviewer's drills, the A/B trials
+        $num = fn($v) => is_numeric($v) ? (int)$v : 0;
+        $dash = (array)($d['dashboard'] ?? []);
+        $roleLine = fn($r) => ['role' => self::clean($r['role'] ?? '', 80), 'version' => self::clean($r['version'] ?? '', 20), 'agents' => $num($r['agents'] ?? 0), 'missions' => $num($r['missions'] ?? 0),
+            'achieved' => $num($r['achieved'] ?? 0), 'impossible' => $num($r['impossible'] ?? 0), 'achieved_pct' => $num($r['achieved_pct'] ?? 0), 'retries' => $num($r['retries'] ?? 0),
+            'errors' => $num($r['errors'] ?? 0), 'questions' => $num($r['questions'] ?? 0), 'tokens' => $num($r['tokens'] ?? 0), 'tokens_per_mission' => $num($r['tokens_per_mission'] ?? 0),
+            'estimate' => isset($r['estimate_tokens_per_mission']) && is_numeric($r['estimate_tokens_per_mission']) ? (int)$r['estimate_tokens_per_mission'] : null,
+            'difficulty' => in_array($r['difficulty'] ?? '', ['harder than estimated', 'easier than estimated', 'as estimated'], true) ? $r['difficulty'] : '',
+            'minutes' => $num($r['minutes'] ?? 0), 'minutes_per_mission' => $num($r['minutes_per_mission'] ?? 0)];
+        $side = fn($s) => ['missions' => $num($s['missions'] ?? 0), 'achieved_pct' => $num($s['achieved_pct'] ?? 0), 'retries' => $num($s['retries'] ?? 0),
+            'tokens_per_mission' => $num($s['tokens_per_mission'] ?? 0), 'minutes_per_mission' => $num($s['minutes_per_mission'] ?? 0)];
+        $dashboard = ['roles' => array_values(array_map($roleLine, array_slice(array_filter((array)($dash['roles'] ?? []), 'is_array'), 0, 100))),
+            'teams' => array_values(array_map(fn($t) => ['proposal' => $num($t['proposal'] ?? 0), 'objective' => self::clean($t['objective'] ?? '', 300), 'missions' => $num($t['missions'] ?? 0),
+                'achieved_pct' => $num($t['achieved_pct'] ?? 0), 'retries' => $num($t['retries'] ?? 0), 'tokens' => $num($t['tokens'] ?? 0), 'minutes' => $num($t['minutes'] ?? 0)], array_slice(array_filter((array)($dash['teams'] ?? []), 'is_array'), 0, 50))),
+            'trials' => array_values(array_map(fn($t) => ['name' => self::clean($t['name'] ?? '', 80), 'needed' => $num($t['needed'] ?? 3), 'a' => $side((array)($t['a'] ?? [])), 'b' => $side((array)($t['b'] ?? []))],
+                array_slice(array_filter((array)($dash['trials'] ?? []), 'is_array'), 0, 20)))];
+        $dr = (array)($d['drills'] ?? []);
+        $pct = fn($v) => is_numeric($v) ? (int)$v : null;
+        $drills = ['scores' => array_values(array_map(fn($s) => ['version' => self::clean($s['version'] ?? '', 20), 'defective' => $num($s['defective'] ?? 0), 'caught' => $num($s['caught'] ?? 0),
+            'named' => $num($s['named'] ?? 0), 'clean' => $num($s['clean'] ?? 0), 'false_alarms' => $num($s['false_alarms'] ?? 0), 'detection_pct' => $pct($s['detection_pct'] ?? null),
+            'named_pct' => $pct($s['named_pct'] ?? null), 'false_alarm_pct' => $pct($s['false_alarm_pct'] ?? null)], array_slice(array_filter((array)($dr['scores'] ?? []), 'is_array'), 0, 20))),
+            'waiting' => $num($dr['waiting'] ?? 0)];
         $roles = array_values(array_map(fn($r) => ['name' => self::clean($r['name'] ?? '', 80), 'version' => max(0, (int)($r['version'] ?? 0)), 'offered' => (bool)($r['offered'] ?? false),
             'role' => self::teamRole((array)($r['role'] ?? [])), 'agents' => array_map('intval', array_filter((array)($r['agents'] ?? []), 'is_numeric'))],
             array_slice(array_filter((array)($d['roles'] ?? []), 'is_array'), 0, 100)));
-        return ['proposals' => $proposals, 'roles' => $roles];
+        return ['proposals' => $proposals, 'roles' => $roles, 'dashboard' => $dashboard, 'drills' => $drills];
     }
 
     /** The person's decision on a team proposal (the page only, never a tool); force approves one not reviewed. */
@@ -346,6 +368,24 @@ final class AgentNetwork
         $r = $this->call('POST', '/api/teams/proposals/' . $id, $body);
         return ['id' => $id, 'state' => self::clean($r['state'] ?? ($approve ? 'approved' : 'refused'), 20),
             'changed' => array_values(array_map(fn($c) => self::clean($c, 80), array_filter((array)($r['changed'] ?? []), 'is_string')))];
+    }
+
+    /** A drill for the team's reviewer: a proposal with a planted defect or none, reviewed like any other (agent-network 0.53.0). */
+    public function teamDrill(): array
+    {
+        $r = $this->call('POST', '/api/teams/drills', []);
+        return ['proposal' => max(0, (int)($r['proposal'] ?? 0)), 'mission' => self::clean($r['mission'] ?? '', 40)];
+    }
+
+    /** The person ends an A/B trial of a team role: adopt the new version, or drop it (force: fewer missions than asked). */
+    public function trialDecide(string $name, bool $adopt, bool $force = false): array
+    {
+        $name = preg_replace('#^team(-trial)?/#', '', trim($name));
+        if (!preg_match('/^[a-z][a-z0-9-]{1,39}$/', $name)) throw new \InvalidArgumentException('No such trial.');
+        $body = ['decision' => $adopt ? 'adopt' : 'drop'];
+        if ($adopt && $force) $body['force'] = true;
+        $r = $this->call('POST', '/api/teams/trials/' . $name, $body);
+        return ['name' => 'team/' . $name, 'state' => self::clean($r['state'] ?? ($adopt ? 'adopted' : 'dropped'), 20)];
     }
 
     /**

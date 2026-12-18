@@ -84,6 +84,21 @@ aucun outil de l'assistant ne peut le faire.
 
 Il faut Talixio Agent Network 0.51.0 ou plus récent sur le maître.
 
+### L'équipe en chiffres, le relecteur mis à l'épreuve, les essais A/B
+Avec Talixio Agent Network 0.53.0, la même section montre trois choses qui se lisent en chiffres :
+- **L'équipe en chiffres (30 jours)** : par rôle et par version, les missions, la part atteinte, les reprises (une
+  mission redonnée après un échec), les jetons et les minutes par mission. La difficulté compare les jetons dépensés au
+  budget prévu par la proposition (« plus dur que prévu », « plus facile que prévu »).
+- **Les essais A/B** : quand vous validez une nouvelle version d'un rôle déjà en vigueur, elle ne remplace pas
+  l'ancienne tout de suite. Les deux tournent côte à côte sur des missions semblables. Vous voyez leurs chiffres, puis
+  vous choisissez **Adopter la nouvelle version** ou **Garder la version en vigueur**. Il faut trois missions de chaque
+  côté. Avant cela, le bouton devient **L'adopter dès maintenant**.
+- **Le relecteur, mis à l'épreuve** : **Lancer un exercice** fait déposer par l'équipe une proposition avec un défaut
+  planté (une commande en trop, un rôle en double, des consignes sans mesure, un budget absurde) ou sans défaut. Le
+  relecteur ne peut pas la distinguer d'une vraie. Elle n'est jamais appliquée et n'apparaît pas parmi les propositions
+  à valider. Son score dit combien de défauts il a repérés, combien il en a nommés, et ses fausses alertes sur les
+  propositions saines.
+
 ## Votre bibliothèque comme mémoire de l'équipe
 L'équipe peut lire un dossier de votre bibliothèque, pour que ses agents partent de ce que vous avez déjà écrit (plans,
 notes, transcriptions). Dans Réglages → Mon équipe d'agents, indiquez un **jeton de l'équipe pour lire la bibliothèque**
