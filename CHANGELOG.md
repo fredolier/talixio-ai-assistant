@@ -3,6 +3,35 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.205.0 (2026-12-18)
+
+Talia on your PC.
+
+- *talia-pc* (Windows, `desktop/talia_pc.py`, built by CI into the pre-release *talia-pc*): listens for « Talia » on the
+  PC's microphone with the same wake word models as the Android app, sends what you say next to the assistant and
+  reads the answer aloud; nothing leaves the PC before the word. Without a wake word model yet, Enter starts a turn.
+- It connects like a phone: Settings → Devices → *Connect a phone* now also shows the command to paste on the PC (no
+  password kept; the PC is listed among your devices and can be signed out).
+
+## 1.204.0 (2026-12-18)
+
+Dolibarr: reminders and draft invoices, always with your approval.
+
+- « relance les clients en retard »: one email per late customer, written from Dolibarr's late invoices with the tone
+  that fits how late they are, to the customer's address; each email is approved before it leaves.
+- Draft invoices in Dolibarr, after you approve the request (customer, lines, totals); validating and sending stay
+  yours in Dolibarr, and a « yes » said aloud never creates one. They need a second Dolibarr key, of a user who may
+  create invoices (Settings → Connected accounts → Dolibarr), so the reading key stays read-only.
+
+## 1.203.0 (2026-12-18)
+
+Talia says where the wait goes, and why it stays silent.
+
+- Talia's screen: *Check Talia* lists what your voice goes through on this server (version, transcriber, the model that
+  answers aloud, whether this space's level allows it, how an answer starts, budget, voice), each row saying what to
+  change; it shows by itself when no answer comes back. `talixio talia-check` prints it on the server.
+- Under the orb, each turn's times also show the transcription alone and when the first word arrived (measured by the
+  server).
 ## 1.202.0 (2026-12-18)
 
 Visibility figures for the Business pilot (PRD J5-4c).

@@ -77,6 +77,22 @@
   Talia pour Android* (autorisez une fois l'installation depuis le navigateur) ; les versions suivantes sont signées
   avec la même clé et s'installent par-dessus. Un APK posé à la main avec `talixio talia-apk` est gardé ;
   `TALIXIO_TALIA_BUILD=off` coupe la récupération.
+- **Talia sur votre PC** (1.205.0, Windows) : *talia-pc.exe* écoute « Talia » sur le micro du PC, puis envoie ce que
+  vous dites ensuite à l'assistant et lit la réponse courte à voix haute (les détails s'affichent dans sa fenêtre). Rien
+  ne quitte le PC avant le mot. Téléchargez-le depuis la pré-version *talia-pc* du dépôt de l'assistant
+  (github.com/fredolier/talixio-ai-assistant/releases/tag/talia-pc). Pour le connecter : Réglages → Appareils →
+  *Connecter un téléphone*, copiez la commande affichée sous le code (`talia-pc pair <adresse> <code>`, valable
+  2 minutes) et lancez-la dans un terminal ; le PC apparaît alors parmi vos appareils et peut y être déconnecté. Lancez
+  `talia-pc` pour écouter. Options : `--voice fr_FR-siwis-medium` (une voix Piper du serveur ; sinon la voix de
+  Windows), `--quick` (réponses rapides), `--space N`, `--say "…"` (un tour à partir d'un texte tapé). Tant que le
+  serveur n'a pas de modèle de mot d'éveil, appuyez sur Entrée pour parler.
+- **Vérifier Talia** (1.203.0) : quand Talia est lente ou muette, touchez *Vérifier Talia* sous l'orbe (la vérification
+  s'affiche aussi d'elle-même quand aucune réponse ne revient). Ligne par ligne : la version, le transcripteur, le modèle
+  qui répond à la voix, si le niveau de cet espace permet à ce modèle de répondre (le forfait Max est refusé dans un
+  espace Confidentiel, donc rien ne revient), le démarrage d'une réponse (un programme Claude Code par réponse prend
+  quelques secondes), le budget et la voix ; une ligne en rouge ou orange dit quoi changer. Sur le serveur,
+  `talixio talia-check [espace] [quick]` affiche la même chose. Les temps de chaque tour montrent aussi la transcription
+  seule et l'arrivée du premier mot.
 - **Réponses rapides** (1.200.0) : sur l'écran de Talia, cochez *Réponses rapides* et ce que vous dites à voix haute
   part vers le modèle rapide (Réglages → Modèle et budget) au lieu du modèle habituel : attente plus courte, réponse moins
   approfondie. Gardé sur chaque appareil. Sous l'orbe, chaque tour affiche quel modèle a répondu.

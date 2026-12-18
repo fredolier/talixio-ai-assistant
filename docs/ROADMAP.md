@@ -139,8 +139,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   voice chosen (French of France, Google's first), an answer that does not come back said aloud, the wait and each
   turn's times shown. Left: the cause of the missing answer on Fred's server is not known yet (his version and what
   showed are asked); the slow start with Claude Code (a program per answer) is not addressed.
-- Done (1.200.0): *Quick answers*, what is said aloud to the fast tier, and the model shown each turn. Left: no
-  measure of where the wait goes on Fred's server (transcription, model start, the answer itself).
+- Done (1.200.0): *Quick answers*, what is said aloud to the fast tier, and the model shown each turn.
+- Done (1.203.0): *Check Talia* (`TaliaCheck`, `GET /api/talia/check`, `talixio talia-check`): the chain read without a
+  model call, the space's level against the model (the likely cause of « no answer » with the Max plan in a
+  Confidential space); each turn's transcription time and first word, measured by the server. Left: no timed test call
+  of the model from the check (it would cost a turn); the measures are not kept (no history of turns' times).
 - Wake word, 18/12 measures (synthetic « Talia », 10.7 h of real audio held out): with 23,000 more positives, 82 %
   caught but 175 false wakes/h at 0.5; at most 1/h only at 25 % caught. The small MLP on openWakeWord's features does
   not reach the bar from synthetic voices alone; next: the CI run with 2 M real windows, then real « Talia » recordings
@@ -148,6 +151,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from J0-3: Piper is installed by hand (no install.sh step, no Docker image change); a voice is read sentence by
   sentence, each a request (no streaming of the sound inside a sentence); the voices are not compared side by side on a
   real phone (Fred's ear decides); no cloud voice (Mistral, ElevenLabs: confidentiality first).
+- Done in part: J4-1 (1.205.0): Talia's ears on a Windows PC (`desktop/talia_pc.py`, workflow *talia pc* →
+  pre-release `talia-pc`): openWakeWord's streaming pipeline as the Android app's, the models from `/api/talia/wake`,
+  paired as a device (`/api/pair`), one turn through `/api/talia/hear` and the streamed chat, the server's Piper voice or
+  Windows' own. J4-3 decided by Fred (18/12): it stays in `desktop/` of this repository, like the Android app. Left: J4-2 the
+  office station and its 9-out-of-10 measure; J4-4 a light that shows it listens (a console line today) and the
+  sensitive approvals confirmed on the phone; no tray icon, no start with Windows; the wake word model still misses the
+  bar (Enter instead); no echo cancellation (Talia's own voice is not heard as a new word because listening pauses).
 - Done: J1-1 and J1-2 (1.115.0, the Talia screen: six states, four sounds, hands-free with silence detection, short
   spoken answers with details after « --- »).
 - Left from J1-1/J1-2: the silence threshold is fixed (level 6 of 128, 1.3 s), not tuned on a real phone; no wake word
@@ -229,7 +239,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from J2-2: no curve over time (the collector's history is not drawn); one machine's detail stays text.
 - Left from J2-3: checked against a fake Dolibarr only (the field names `remaintopay`, `fin_validite` and the filter
   syntax are to confirm on Fred's own Dolibarr); the level of business figures (R307, open); no card (curve of
-  collections) yet; supplier invoices and bank lines not read; drafts and reminders are J5-2, gated.
+  collections) yet; supplier invoices and bank lines not read.
+- Done: J5-2 (1.204.0): payment reminders prepared from the late invoices (`dolibarr_reminders`, a read; each email goes
+  through `mail_send`, approved) and draft invoices (`dolibarr_invoice_draft`, always asked, class C by voice) with a
+  second key `TALIXIO_DOLIBARR_DRAFT_KEY`. Left: checked against a fake Dolibarr only (`POST /invoices` returning the
+  id, the fields `subprice`/`tva_tx`/`note_public` to confirm on Fred's Dolibarr); no product from the catalogue (free
+  lines only); no recurring invoice; the reminder's PDF of the invoice is not attached; no follow-up of the reminders
+  sent (a reminder twice in a week is not stopped). Set aside: validating or sending an invoice from the assistant.
 - Left from J3-10: per agent or per role (today the figures are for all); Fleet's own event codes (R089, J7); a
   replayed check on frozen cases (J7's audit); the weekly three-line notebook read by Talia.
 - Left from J3-9: the promises said in a conversation (« je te rappelle demain ») are not read (only gestures and

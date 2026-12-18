@@ -25,6 +25,8 @@ export default async ({ browser, base, check }) => {
     const { token, id: pid } = await (await resp).json();
     await a.waitForSelector('#pair-qr svg', { timeout: 8000 });
     check('devices: « Connect a phone » shows a QR code', await a.isVisible('#pair-qr svg') && /Waiting|attente/.test(await a.textContent('#pair-state')), await a.textContent('#pair-state'));
+    const cmd = await a.textContent('#pair-cmd');
+    check('devices 1.205: the same code as a command for Talia on a PC', await a.isVisible('#pair-cmd') && cmd === `talia-pc pair ${base} ${token}`, cmd);
 
     // the phone opens the code's address
     await b.goto(`${base}/#pair=${token}`); await b.waitForSelector('#login-pair:not([hidden])', { timeout: 10000 });
@@ -37,7 +39,7 @@ export default async ({ browser, base, check }) => {
     await a.waitForFunction(() => /Chrome (on|sur) Android/.test(document.querySelector('#pair-state').textContent), null, { timeout: 8000 });
     await a.waitForFunction(() => /Android/.test(document.querySelector('#device-list').textContent), null, { timeout: 8000 });
     const row = a.locator('#device-list li', { hasText: 'Android' });
-    check('devices: the computer sees the phone come in, paired from it', /paired from|appairé depuis/.test(await row.textContent()) && !await a.isVisible('#pair-qr svg'), await row.textContent());
+    check('devices: the computer sees the phone come in, paired from it', /paired from|appairé depuis/.test(await row.textContent()) && !await a.isVisible('#pair-qr svg') && !await a.isVisible('#pair-cmd'), await row.textContent());
     await row.locator('[data-revoke]').click();
     await a.waitForFunction(() => !/Android/.test(document.querySelector('#device-list').textContent), null, { timeout: 8000 });
     await b.reload(); await b.waitForSelector('#login:not([hidden])', { timeout: 10000 });
