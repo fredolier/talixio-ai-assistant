@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.210.0 (2026-12-18)
+## 1.211.0 (2026-12-18)
 
 Security review of the day's agent-team surfaces.
 

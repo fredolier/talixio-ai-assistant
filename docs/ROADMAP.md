@@ -875,7 +875,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     D15b removed, a toast still on screen in one run and the width of a time in the task history.
 
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
-- Done (1.210.0): security review of the day's agent-team surfaces (library gate, visibility, infrastructure pilot,
+- Done (1.211.0): security review of the day's agent-team surfaces (library gate, visibility, infrastructure pilot,
   `/api/team/*`, the team overview): an ask-mode search gave file text without asking (fixed), the visibility tool was
   not an untrusted source (fixed). Left: who besides the person can write into `/Visibility/posts|articles`, which the
   visibility objective publishes from on its own (synced or imported files), not reviewed yet.
