@@ -77,6 +77,10 @@
   Talia pour Android* (autorisez une fois l'installation depuis le navigateur) ; les versions suivantes sont signées
   avec la même clé et s'installent par-dessus. Un APK posé à la main avec `talixio talia-apk` est gardé ;
   `TALIXIO_TALIA_BUILD=off` coupe la récupération.
+- **Talia plus claire** (1.167.0) : la voix du téléphone est une voix française de France (celle de Google quand le
+  téléphone l'a, plutôt que le moteur du fabricant) ; une longue attente affiche « Je réfléchis encore… » avec ses
+  secondes ; quand aucune réponse ne revient, Talia le dit et renvoie au chat ; sous l'orbe, chaque tour affiche le temps
+  pour entendre et pour répondre, et la version (à donner quand Talia semble lente).
 - **Voix de Talia** (1.166.0) : sur l'écran de Talia, *Voix de Talia* choisit qui lit les réponses : la voix du
   téléphone (par défaut), ou une voix Piper fabriquée sur votre serveur (voix neuronales naturelles, hors ligne : le
   texte est lu sur votre serveur et seul le son revient au téléphone). Le choix n'apparaît que si le serveur a Piper et

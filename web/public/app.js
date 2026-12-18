@@ -9028,6 +9028,21 @@ function taliaSay(text) {
   });
   return taliaPhone(text);
 }
+/**
+ * 1.167.0: the browser's voice for the language, chosen rather than left to the phone's default (Fred's first try: a
+ * Samsung phone read French with a Spanish accent). A voice of the language itself (fr-FR before fr-CA), Google's
+ * before the others, one on the device before one on the network; none of the language: the browser's choice.
+ */
+function taliaBrowserVoice(lang) {
+  const all = window.speechSynthesis?.getVoices?.() || [], want = lang.toLowerCase(), base = want.slice(0, 2);
+  const score = v => { const l = String(v.lang || '').toLowerCase().replace('_', '-');
+    if (!l.startsWith(base)) return -1;
+    return (l === want ? 4 : 0) + (/google/i.test(v.name + ' ' + v.voiceURI) ? 2 : 0) + (v.localService ? 1 : 0); };
+  let best = null, top = -1;
+  for (const v of all) { const s = score(v); if (s > top) { top = s; best = v; } }
+  return top >= 0 ? best : null;
+}
+try { window.speechSynthesis?.getVoices(); } catch {} // the list fills late on Chrome: asked once early
 /** 1.166.0 (J0-3): a Piper voice of the server: the text read there, the sound played here (the sounds' AudioContext). */
 async function taliaPiper(voice, text) {
   const res = await fetch('api/talia/say', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Talixio': '1' }, credentials: 'same-origin', body: JSON.stringify({ voice, text }) });
@@ -9053,6 +9068,7 @@ function taliaPhone(text) {
   return new Promise(done => {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = document.documentElement.lang === 'fr' ? 'fr-FR' : 'en-US'; u.rate = 1.05;
+    const v = taliaBrowserVoice(u.lang); if (v) u.voice = v;
     u.onend = u.onerror = () => done();
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   });
@@ -9307,11 +9323,22 @@ async function taliaTurn(r) {
   taliaSet('pense');
   const t1 = performance.now();
   const speech = taliaSpeech();
-  const out = await taliaChat({ text: said, voice: true, drive: $('#talia-drive').checked, space: state.space }, d => speech.feed(d));
+  // 1.167.0: a long wait shows itself (« still thinking… 12 s ») instead of looking stuck
+  const tick = setInterval(() => { const s = Math.round((performance.now() - t1) / 1000);
+    if (s >= 5 && $('#talia-orb').dataset.state === 'pense') $('#talia-state').textContent = t('Still thinking… {s} s', { s }); }, 1000);
+  let out;
+  try { out = await taliaChat({ text: said, voice: true, drive: $('#talia-drive').checked, space: state.space }, d => speech.feed(d)); }
+  finally { clearInterval(tick); }
   const answered = performance.now() - t1;
   if (talia.stopped) return;
   const reply = [...(out.messages || [])].reverse().find(m => m.role === 'assistant');
   const content = reply ? String(reply.content) : '';
+  taliaTimes(heard, answered);
+  if (!content.trim()) { // 1.167.0: no answer came back: said, never a silent return to rest
+    const say = t('No answer came back. Look in the chat: it shows the answer when it arrives, or why it failed.');
+    taliaCard('Talia', answered, `<p>${esc(say)} <a href="#chat">${esc(t('See it in the chat'))}</a></p>`, 'failed');
+    $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('erreur', say); return;
+  }
   const card = taliaCard('Talia', trial ? answered : null, `<div class="no-i18n md">${md(content)}</div>`, 'talia-answer');
   if (reply?.meta?.confirm) taliaConfirm(card, +reply.meta.confirm);
   if (reply?.meta?.question) taliaOptions(card, reply.meta.question);
@@ -9386,6 +9413,12 @@ async function loadTalia() {
   taliaAndroid().catch(() => {});
   taliaWakeRow();
   taliaVoices().catch(() => {});
+}
+/** 1.167.0: how long hearing and answering took, and the version, under the orb: what to tell when it feels slow. */
+function taliaTimes(heard, answered) {
+  const el = $('#talia-times'); if (!el) return;
+  el.hidden = false;
+  el.textContent = t('Heard in {h} s · answered in {a} s', { h: (heard / 1000).toFixed(1), a: (answered / 1000).toFixed(1) }) + (state.status?.version ? ' · ' + state.status.version : '');
 }
 /** 1.166.0 (J0-3): the voice that reads the answers: this phone's, or one of the server's Piper voices; kept on this device. */
 async function taliaVoices() {

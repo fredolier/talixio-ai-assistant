@@ -70,6 +70,10 @@
   checks it and signs it with its own key, made once and kept on the server. You only tap *Get Talia for Android*
   (allow installs from the browser once); later versions are signed with the same key, so they install over it. An APK
   you put there yourself with `talixio talia-apk` is kept; `TALIXIO_TALIA_BUILD=off` turns the fetching off.
+- **Talia, clearer** (1.167.0): the phone's voice is a French voice of France (Google's when the phone has it, rather
+  than the phone maker's engine); a long wait shows « Still thinking… » with its seconds; when no answer comes back,
+  Talia says so and points to the chat; under the orb, each turn shows how long hearing and answering took, and the
+  version (what to tell when Talia feels slow).
 - **Talia's voice** (1.166.0): on Talia's screen, *Talia's voice* chooses who reads the answers: the phone's own voice
   (the default), or a Piper voice made on your server (natural neural voices, offline: the text is read on your server
   and only the sound comes back to the phone). The choice shows only when the server has Piper and at least one voice,

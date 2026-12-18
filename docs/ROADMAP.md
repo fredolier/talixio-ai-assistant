@@ -135,6 +135,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   installed); the answer is read once complete (no streaming of the voice).
 - Done: J0-3 (1.166.0): Talia's voice, the phone's or a Piper voice of the server (`TaliaVoice`, `POST /api/talia/say`,
   `talixio talia-voice`), chosen on Talia's screen and kept per device; the phone's voice reads when the server's fails.
+- Done (1.167.0, Fred's first try on 18/12: no answer seen, slow start, a Spanish-accented French voice): the phone's
+  voice chosen (French of France, Google's first), an answer that does not come back said aloud, the wait and each
+  turn's times shown. Left: the cause of the missing answer on Fred's server is not known yet (his version and what
+  showed are asked); the slow start with Claude Code (a program per answer) is not addressed.
 - Left from J0-3: Piper is installed by hand (no install.sh step, no Docker image change); a voice is read sentence by
   sentence, each a request (no streaming of the sound inside a sentence); the voices are not compared side by side on a
   real phone (Fred's ear decides); no cloud voice (Mistral, ElevenLabs: confidentiality first).

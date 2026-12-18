@@ -29,6 +29,18 @@ Your library as my agent team's memory (PRD Talia/Fleet).
   `GET /api/team/library`: Internal content only (a Confidential or Secret space's folder stays closed), as stored
   (masked with pseudonymisation), read only. To handle → My agent team shows whether it is open and how often it was read.
 
+## 1.167.0 (2026-12-18)
+
+After Fred's first try of Talia: a French voice, and nothing silent.
+
+- The phone's voice is now chosen: in a browser, a voice of the language itself (French of France), Google's before the
+  phone's own engine, one on the device before one on the network; in the Android app, Google's speech engine when the
+  phone has it, and its best French voice on the device. (A Samsung phone read French with a Spanish accent.)
+- When no answer comes back, Talia says so aloud and shows the way to the chat, where the answer arrives or the reason
+  it failed, instead of going quietly back to rest.
+- A long wait shows itself: « Still thinking… 12 s ». Under the orb, each turn shows how long hearing and answering
+  took, and the version.
+- FAQ: Voice notes, meetings and transcription, in both languages.
 
 ## 1.166.0 (2026-12-18)
 
