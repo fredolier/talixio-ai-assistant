@@ -376,7 +376,7 @@ final class Web
             (bool)preg_match('#^/api/team/grants/([1-9][0-9]{0,9})/revoke$#', $path, $mm) && $m === 'POST' => $this->gateCall(fn($l) => $l->revoke((int)$mm[1])),
             (bool)preg_match('#^/api/team/reads/([1-9][0-9]{0,9})$#', $path, $mm) && $m === 'POST' => $this->gateCall(fn($l) => $l->decide((int)$mm[1],
                 match ((string)($b['decision'] ?? '')) { 'approve' => true, 'refuse' => false, default => $this->fail(400, 'decision: approve or refuse') })),
-            // 1.215.0: the team factory: the team's proposals and roles; the person approves or refuses (force: not reviewed)
+            // 1.216.0: the team factory: the team's proposals and roles; the person approves or refuses (force: not reviewed)
             $path === '/api/team/teams' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->teams()),
             (bool)preg_match('#^/api/team/teams/([1-9][0-9]{0,9})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->teamDecide((int)$mm[1],
                 match ((string)($b['decision'] ?? '')) { 'approve' => true, 'refuse' => false, default => $this->fail(400, 'decision: approve or refuse') }, !empty($b['force']), (string)($b['note'] ?? ''))),

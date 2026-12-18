@@ -306,7 +306,7 @@ final class AgentNetwork
         return ['id' => $id, 'state' => self::clean($r['state'] ?? ($accept ? 'accepted' : 'refused'), 20)];
     }
 
-    // ---------- 1.215.0: the team factory (agent-network 0.51.0, decision 70) ----------
+    // ---------- 1.216.0: the team factory (agent-network 0.51.0, decision 70) ----------
 
     /** One role of a proposal or of the team, as the master gives it; what agents wrote is data. */
     private static function teamRole(array $r): array

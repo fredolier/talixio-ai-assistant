@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.215.0 (2026-12-18)
+## 1.216.0 (2026-12-18)
 
 The team composes itself (with Talixio Agent Network 0.51.0, the team factory).
 

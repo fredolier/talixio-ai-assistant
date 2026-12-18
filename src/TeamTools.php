@@ -120,7 +120,7 @@ final class TeamTools
             },
             fn(array $a) => is_string($t = self::trial($this->app, $a)) ? 'Try a role change A/B (refused before asking: ' . $t . ')'
                 : "Try a change to the role {$t['role']} A/B over {$t['tasks']} tasks. Variant b adds:\n" . $t['change']);
-        // 1.215.0: the team factory (agent-network 0.51.0): the team proposes its own roles, the person approves on the page
+        // 1.216.0: the team factory (agent-network 0.51.0): the team proposes its own roles, the person approves on the page
         $this->tools->register('team_compose', 'Have my agent team compose the team for an objective (« compose l\'équipe pour … », « monte une équipe qui … »): its architect '
             . 'proposes the roles (from the roles installed, as templates: what each does, its commands, model and budget), its reviewer checks the proposal, and the user approves or '
             . 'refuses it on To handle → My agent team. Also for a change to the team: a role missing, two that overlap, one that serves nothing. Nothing changes and no work starts before the '

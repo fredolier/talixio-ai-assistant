@@ -137,7 +137,7 @@ check('team web: the person accepts a proposal', $r['_code'] === 200 && $r['stat
 check('team web: a proposal decided once is not decided again', $web('/api/team/improvements/7', ['decision' => 'refuse'])['_code'] === 502);
 check('team web: a decision that is neither is refused (notebook)', $web('/api/team/improvements/7', ['decision' => 'maybe'])['_code'] === 400);
 check('team web: a proposal number that is not one is not routed', $web('/api/team/improvements/0', ['decision' => 'accept'])['_code'] === 404);
-// 1.215.0: the team factory: the team proposes its roles, a reviewer checks, the person decides on the page only
+// 1.216.0: the team factory: the team proposes its roles, a reviewer checks, the person decides on the page only
 $tt = (new Tools(App::fromEnv()));
 check('team factory: compose is an act, the proposals a read written by others; no tool decides', in_array('team_compose', Tools::EFFECTS, true) && in_array('team_proposals', Tools::READS, true)
     && Tools::untrustedSource('team_proposals') && !in_array('team_decide', $tt->names(), true) && !array_filter($tt->names(), fn($n) => str_starts_with($n, 'team_') && preg_match('/decide|approve/', $n)));

@@ -117,7 +117,7 @@ foreach ($routes as $r) {
         || ($p === '/api/team/improvements/1' && str_contains($web, '#^/api/team/improvements/([1-9][0-9]{0,9})$#')) // its notebook (J7)
         || ($p === '/api/team/grants/1/revoke' && str_contains($web, '#^/api/team/grants/([1-9][0-9]{0,9})/revoke$#')) // 1.201.0: the library's read gate (J3-4)
         || ($p === '/api/team/reads/1' && str_contains($web, '#^/api/team/reads/([1-9][0-9]{0,9})$#'))
-        || ($p === '/api/team/teams/1' && str_contains($web, '#^/api/team/teams/([1-9][0-9]{0,9})$#')); // 1.215.0: the team factory
+        || ($p === '/api/team/teams/1' && str_contains($web, '#^/api/team/teams/([1-9][0-9]{0,9})$#')); // 1.216.0: the team factory
     if (!$ok) $miss[] = $r;
 }
 check('ui inbox: it calls the routes the source pages call (approvals, my agent team, agents, mail, notifications), and only those', count($routes) >= 7 && $miss === [], json_encode(['routes' => $routes, 'missing' => $miss]));
