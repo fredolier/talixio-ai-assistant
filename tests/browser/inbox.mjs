@@ -61,7 +61,7 @@ export default async (ctx) => {
         const vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
         const rows = [...document.querySelectorAll('#inbox-list .ix-row')].filter(vis);
         const entry = document.querySelector('.rail a[data-view=inbox]'), badge = document.getElementById('inbox-count');
-        const tabs = [...document.querySelectorAll('#view-inbox [role=tab]')];
+        const tabs = [...document.querySelectorAll('#view-inbox [role=tab]')].filter(t => !t.hidden); // 1.131.0: « My agent team » shows once connected
         const total = (state.notifUnread || 0) + (state.pendingApprovals || 0) + (state.agentsNeed || 0);
         return { shown: !document.getElementById('view-inbox').hidden, title: document.querySelector('#view-inbox h2')?.textContent,
           kinds: [...new Set(rows.map(r => r.dataset.kind))], n: rows.length, entry: vis(entry), active: entry?.classList.contains('active'),

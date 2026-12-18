@@ -206,6 +206,15 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J6-0's code (1.123.0, `android/`, decided by Fred: in this repository): WebView app, native voice, Speak
   shortcut, headset button. Not built here (no Android SDK in the container): the CI job builds it.
 - Done in part: J6-2 (1.124.0): the permanent notification opens Talia listening over the lock screen.
+- Done: S-11's assistant side (1.138.0): My agent team (`AgentNetwork`, `TeamTools`), the master's certificate pinned,
+  its approvals answered from To handle → My agent team by the person only.
+- Done: J7's assistant side (1.138.0): under To handle → My agent team, how the team is doing (the master's synthesis,
+  R219: the master audited from the assistant), its missions, the improvement notebook decided by the person, the
+  monthly review of five missions drawn at random (J7-3).
+- Left from S-11: the tunnel from a VM to the house (infrastructure); Talia does not yet read the team's requests aloud
+  (they are class C for now: a touch on the page); the team's missions are in To handle → My agent team but not yet on
+  the burndown nor in Pilotage; a mission per pilot (Business, Infra, Dev) once the pilots exist; the team's spend
+  is not yet in the plan registry (S-5).
 - Done: J6-3 (1.126.1): the release workflow signs the APK with the owner's key, `talixio talia-apk` puts it on the
   server, Talia's screen offers it and the update.
 - Done: J6-3 without a gesture (1.133.0): CI publishes the unsigned build (`android-build.yml`, release `talia-build`),

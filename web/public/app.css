@@ -4075,6 +4075,24 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #view-inbox .ix-title:focus-visible{outline:var(--ring-width) solid var(--ring);outline-offset:var(--sp-half);border-radius:var(--r-sm)}
 #view-inbox .ix-sub{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
 #view-inbox .ix-sub:has(details){display:block;overflow:visible}
+/* 1.138.0: a command of my agent team is shown whole: what you approve is what runs */
+#view-inbox .ix-row[data-kind=team] .ix-sub{display:block;overflow:visible}
+/* 1.135.0: how my agent team is doing, its missions, notebook and monthly review, under its requests */
+#view-inbox .team-more{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-4)}
+#view-inbox .team-h{margin:var(--sp-3) 0 0;font-size:var(--fs-3);line-height:var(--lh-3);font-weight:var(--fw-medium)}
+#view-inbox .team-h .count{color:var(--muted-foreground);font-weight:normal}
+#view-inbox .team-summary{margin:0;padding:var(--sp-2) var(--sp-3);white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--border);border-radius:var(--r-sm);
+  background:var(--muted);color:var(--foreground);font-family:var(--font-mono);font-size:var(--fs-1);line-height:var(--lh-1)}
+#view-inbox .team-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+#view-inbox .team-item{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
+#view-inbox .team-line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);font-size:var(--fs-2);line-height:var(--lh-2)}
+#view-inbox .team-text{font-size:var(--fs-2);line-height:var(--lh-2);overflow-wrap:anywhere;white-space:pre-wrap}
+#view-inbox .team-acts{display:flex;justify-content:flex-end;gap:var(--sp-2)}
+#view-inbox .team-table{overflow-x:auto}
+#view-inbox .team-table table{width:100%;border-collapse:collapse;font-size:var(--fs-1)}
+#view-inbox .team-table :is(th,td){padding:var(--sp-1) var(--sp-2);text-align:left;border-bottom:1px solid var(--border)}
+#view-inbox .team-table .num{text-align:right;font-variant-numeric:tabular-nums}
+#view-inbox .ix-row[data-kind=team] .ix-sub pre{margin:var(--sp-1) 0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:var(--fs-1);color:var(--foreground)}
 #view-inbox .ix-sub code{padding:0 var(--sp-1);border-radius:var(--r-sm);background:var(--muted);color:var(--foreground);font-family:var(--font-mono);font-size:var(--fs-1)}
 #view-inbox .ix-sub :is(.ab-safe,.ab-risk){font-size:var(--fs-1);font-weight:var(--fw-medium)}
 #view-inbox .ix-sub .ab-safe{color:var(--status-done)}

@@ -9851,14 +9851,14 @@ automationsNext();
 // (the chat, the session in Pilotage, the Mail view, the notification's link) and keeps the source's own actions, through
 // the routes those pages call: nothing new on the server. The Notifications and Mail
 // views stay, reachable here (the notifications' entry under this one, in More on a phone).
-const IX = { tab: 'all', items: [], mailN: 0, mailAt: 0, sig: '', loading: null };
-const IX_TABS = [['all', 'Everything'], ['approvals', 'Approvals'], ['agents', 'Agent questions'], ['mail', 'Mail'], ['notifs', 'Notifications']];
-const IX_KIND = { approvals: 'approval', agents: 'agent', mail: 'mail', notifs: 'notif' };
+const IX = { tab: 'all', items: [], mailN: 0, mailAt: 0, sig: '', loading: null, team: false, teamN: 0, teamAt: 0 };
+const IX_TABS = [['all', 'Everything'], ['approvals', 'Approvals'], ['team', 'My agent team'], ['agents', 'Agent questions'], ['mail', 'Mail'], ['notifs', 'Notifications']];
+const IX_KIND = { approvals: 'approval', team: 'team', agents: 'agent', mail: 'mail', notifs: 'notif' };
 const IX_MAIL = ['reply', 'action']; // the mail to deal with; the rest stays in the Mail view
 const inboxSig = () => [state.notifUnread || 0, state.pendingApprovals || 0, state.agentsNeed || 0].join(',');
 function inboxBadge() {
   const b = $('#inbox-count'); if (!b) return;
-  const n = (state.notifUnread || 0) + (state.pendingApprovals || 0) + (state.agentsNeed || 0) + (IX.mailN || 0);
+  const n = (state.notifUnread || 0) + (state.pendingApprovals || 0) + (state.agentsNeed || 0) + (IX.mailN || 0) + (IX.teamN || 0);
   b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n;
 }
 /** The mail count for the badge, at most every five minutes (the sorting itself runs every fifteen). */
@@ -9867,17 +9867,32 @@ function inboxMailCount() {
   IX.mailAt = Date.now();
   api('api/mail').then(d => { IX.mailN = d.mailbox && d.enabled ? (d.emails || []).filter(m => m.status !== 'done' && IX_MAIL.includes(m.label)).length : 0; inboxBadge(); }).catch(() => {});
 }
+/**
+ * My agent team's commands waiting for your yes (1.138.0): counted for the badge at most every two minutes, only once the
+ * team is connected (Settings → My agent team). Its own requests expire after an hour: two minutes is a fair delay.
+ */
+function inboxTeamCount() {
+  if (!state.status || Date.now() - IX.teamAt < 120000) return;
+  IX.teamAt = Date.now();
+  api('api/team').then(d => { IX.team = !!d.configured; IX.teamN = (d.approvals || []).length; inboxBadge(); inboxTeamTab(); }).catch(() => {});
+}
+function inboxTeamTab() { const b = $('#inbox-tab-team'); if (b) b.hidden = !IX.team; }
 /** Called after every badge update: the inbox's badge follows, and the page reloads when a count it shows changed. */
 function inboxChanged() {
-  inboxBadge(); inboxMailCount();
+  inboxBadge(); inboxMailCount(); inboxTeamCount();
   const v = $('#view-inbox');
   if (v && !v.hidden && !IX.loading && inboxSig() !== IX.sig) loadInbox().catch(() => {});
 }
 async function loadInbox() {
   IX.loading = (async () => {
-    const got = await Promise.allSettled([api('api/approvals'), api('api/agents'), api('api/mail'), api('api/notifications')]);
-    if (got.every(g => g.status === 'rejected')) throw got[0].reason;
-    const [ap, ag, ml, nt] = got.map(g => g.status === 'fulfilled' ? g.value : null), items = [];
+    const got = await Promise.allSettled([api('api/approvals'), api('api/agents'), api('api/mail'), api('api/notifications'), api('api/team')]);
+    if (got.slice(0, 4).every(g => g.status === 'rejected')) throw got[0].reason;
+    const [ap, ag, ml, nt, tm] = got.map(g => g.status === 'fulfilled' ? g.value : null), items = [];
+    IX.teamError = got[4].status === 'rejected' ? got[4].reason.message : '';
+    if (tm) {
+      IX.team = !!tm.configured; IX.teamN = (tm.approvals || []).length; IX.teamAt = Date.now(); IX.missions = tm.missions || [];
+      for (const x of tm.approvals || []) items.push({ kind: 'team', id: x.id, ts: x.created, x });
+    }
     if (ap) { state.pendingApprovals = ap.approvals.length; for (const x of ap.approvals) items.push({ kind: 'approval', id: String(x.id), ts: x.created, x }); }
     if (ag) {
       const need = (ag.sessions || []).filter(s => s.column === 'need');
@@ -9909,8 +9924,59 @@ function inboxRender() {
   const shown = IX.tab === 'all' ? IX.items : IX.items.filter(i => i.kind === IX_KIND[IX.tab]);
   const list = $('#inbox-list'); list.innerHTML = '';
   for (const it of shown) list.append(inboxRow(it));
+  inboxTeamTab(); teamMore();
+  const err = $('#inbox-team-error'); err.hidden = !IX.teamError; err.textContent = IX.teamError ? t('My agent team: {e}', { e: IX.teamError }) : '';
   $('#inbox-empty').hidden = shown.length > 0;
   $('#inbox-all-read').hidden = !(state.notifUnread > 0);
+}
+/**
+ * 1.135.0 (PRD J7): under the team's requests, how the team is doing (the master's own synthesis, computed there without a
+ * model), its missions, the agents' improvement notebook (accepted or refused here, by the person only) and the monthly
+ * review (five closed missions drawn at random, to check that what was claimed holds). Everything an agent wrote is data.
+ */
+function teamMore() {
+  const box = $('#team-more'); if (!box) return;
+  box.hidden = !(IX.tab === 'team' && IX.team);
+  if (box.hidden) return;
+  if (!IX.audit || Date.now() - IX.auditAt > 60000) {
+    IX.auditAt = Date.now();
+    api('api/team/audit').then(d => { IX.audit = d; teamMoreRender(); }).catch(e => { IX.audit = { error: e.message }; teamMoreRender(); });
+  }
+  teamMoreRender();
+}
+function teamMoreRender() {
+  const box = $('#team-more'); if (!box || box.hidden) return;
+  const a = IX.audit, au = a?.audit, notes = a?.improvements || [], open = notes.filter(p => p.state === 'proposed'), done = notes.filter(p => p.state !== 'proposed').slice(0, 10);
+  const head = (id, label, n) => `<h3 id="${id}" class="team-h">${esc(t(label))}${n ? ` <span class="count no-i18n">${n}</span>` : ''}</h3>`;
+  const agents = (au?.agents || []).map(x => `<tr><td class="no-i18n">${esc(x.name)}${x.variant ? ` <span class="chip">${esc(x.variant)}</span>` : ''}</td><td class="no-i18n">${esc(x.role)}</td>
+    <td class="no-i18n">${esc(x.status)}</td><td class="num">${x.tokens}</td><td class="num">${x.achieved}</td><td class="num">${x.impossible}</td><td class="num">${x.errors}</td></tr>`).join('');
+  const mission = m => `<li class="team-item"><div class="team-line"><span class="chip">${esc(m.state)}</span><span class="no-i18n">${esc(m.objective)}</span></div>
+    <div class="ix-meta"><span>${esc(t('{n} tokens', { n: m.tokens_spent }))}</span>${m.created ? ixTime(m.created) : ''}</div>
+    ${m.result ? `<div class="team-text no-i18n">${esc(m.result)}</div>` : ''}${m.evidence ? `<div class="team-text no-i18n"><b>${esc(t('Evidence:'))}</b> ${esc(m.evidence)}</div>` : ''}
+    ${(m.thread || []).length ? `<details class="what-args"><summary>${esc(t('The master\'s thread'))}</summary><pre class="no-i18n">${esc(m.thread.join('\n'))}</pre></details>` : ''}</li>`;
+  const note = p => `<li class="team-item" data-id="${p.id}"><div class="team-line"><code class="no-i18n">${esc(p.target)}</code><span class="no-i18n">${esc(p.agent)}</span>${p.created ? ixTime(p.created) : ''}</div>
+    <div class="team-text no-i18n">${esc(p.proposal)}</div><div class="team-text no-i18n muted"><b>${esc(t('What it saw:'))}</b> ${esc(p.evidence)}</div>
+    ${p.state === 'proposed' ? `<div class="team-acts"><button class="btn small" type="button" data-a="refuse">${esc(t('Refuse'))}</button><button class="btn small btn-primary" type="button" data-a="accept">${icon('check')}${esc(t('Accept'))}</button></div>`
+      : `<div class="ix-meta"><span class="chip">${esc(t(p.state === 'accepted' ? 'Accepted' : 'Refused'))}</span></div>`}</li>`;
+  const rv = IX.review;
+  box.innerHTML = `${head('team-h-audit', 'How the team is doing')}
+    ${a?.error ? `<p class="inbox-intro no-i18n" role="status">${esc(a.error)}</p>` : !au ? `<p class="muted small">${esc(t('Loading…'))}</p>`
+      : `<pre class="team-summary no-i18n">${esc(au.summary)}</pre>${agents ? `<details class="what-args"><summary>${esc(t('Each agent ({n})', { n: au.agents.length }))}</summary>
+      <div class="team-table"><table><thead><tr><th>${esc(t('Agent'))}</th><th>${esc(t('Role'))}</th><th>${esc(t('State'))}</th><th class="num">${esc(t('Tokens'))}</th><th class="num">${esc(t('Done'))}</th><th class="num">${esc(t('Impossible'))}</th><th class="num">${esc(t('Errors'))}</th></tr></thead><tbody>${agents}</tbody></table></div></details>` : ''}`}
+    ${head('team-h-missions', 'Missions', (IX.missions || []).length)}
+    ${(IX.missions || []).length ? `<ul class="team-list">${IX.missions.map(mission).join('')}</ul>` : `<p class="muted small">${esc(t('No mission yet. Ask in the chat: « give my agent team a mission… ».'))}</p>`}
+    ${head('team-h-notes', 'Improvement notebook', open.length)}
+    <p class="muted small">${esc(t('The agents propose changes to their roles, tools or the way the team works. Accepting writes your decision; you apply the change yourself.'))}</p>
+    ${open.length || done.length ? `<ul class="team-list">${open.concat(done).map(note).join('')}</ul>` : `<p class="muted small">${esc(t('No proposal yet.'))}</p>`}
+    ${head('team-h-review', 'Monthly review')}
+    <p class="muted small">${esc(t('Five missions closed this month, drawn at random: check that what was claimed holds.'))}</p>
+    <p><button id="team-review" class="btn small" type="button">${icon('refresh-cw')}${esc(t(rv ? 'Draw again' : 'Draw five missions'))}</button></p>
+    ${rv?.error ? `<p class="inbox-intro no-i18n" role="status">${esc(rv.error)}</p>` : rv ? (rv.drawn.length ? `<ul class="team-list">${rv.drawn.map(mission).join('')}</ul>` : `<p class="muted small">${esc(t('No mission closed in the last 30 days.'))}</p>`) : ''}`;
+  for (const li of box.querySelectorAll('.team-item[data-id]')) for (const b of li.querySelectorAll('[data-a]')) b.onclick = async () => {
+    b.disabled = true;
+    try { await post(`api/team/improvements/${li.dataset.id}`, { decision: b.dataset.a }); toast(t('Recorded')); IX.audit = null; teamMore(); } catch (e) { toast(e.message); b.disabled = false; }
+  };
+  $('#team-review').onclick = async () => { try { IX.review = await api('api/team/review'); } catch (e) { IX.review = { error: e.message }; } teamMoreRender(); };
 }
 const ixStatus = (cls, ic, label) => `<span class="ix-status${cls ? ' ' + cls : ''}">${icon(ic)}${esc(label)}</span>`;
 const ixTime = ts => `<time datetime="${new Date(ts * 1000).toISOString()}">${esc(fmtTime(ts))}</time>`;
@@ -9929,6 +9995,12 @@ function inboxRow(it) {
       ? `<details class="what-args"><summary>${esc(t('Show the details'))}</summary><pre class="no-i18n">${esc(JSON.stringify(x.args_decoded, null, 2))}</pre></details>` : '';
     li.innerHTML = row('hand', '#chat', x.summary, args, ixStatus('waiting', 'hand', t('Waiting for approval')) + ixTime(x.created),
       (always ? btn('always', always, 'btn-quiet') : '') + btn('reject', t('Reject')) + btn('approve', t('Approve'), 'btn-primary', 'check'));
+  } else if (kind === 'team') { // 1.138.0: a command of my agent team that waits for your yes; what the agent wrote is data
+    const prog = x.program.split('/').pop();
+    const sub = `<pre class="no-i18n">${esc(x.program + '\n' + JSON.stringify(x.args, null, 1))}</pre>`
+      + (x.reason ? `<div class="no-i18n">${esc(t('The agent says:'))} « ${esc(x.reason)} »</div>` : '');
+    const meta = ixStatus('waiting', 'hand', t('Waits for your yes')) + `<span class="no-i18n">${esc(x.via || x.agent)}</span>` + ixTime(x.created);
+    li.innerHTML = row('bot', '#inbox', t('Run {program}', { program: prog }), sub, meta, btn('refuse', t('Refuse')) + btn('approve', t('Approve'), 'btn-primary', 'check'));
   } else if (kind === 'agent') { // a session of the board's « Needs you »: a permission is answered here, a question in its session
     const perm = x.state === 'permission';
     const sub = perm ? `<code class="no-i18n">${esc(String(x.question || '').slice(0, 400))}</code> ${abSafety(x)}` : `<span class="no-i18n">${esc(abTail(abPlain(x.last_message), 200))}</span>`;
@@ -9972,7 +10044,10 @@ async function inboxAct(it, a, b) {
   }
   row.querySelectorAll('.ix-acts button').forEach(y => y.disabled = true);
   try {
-    if (kind === 'approval') {
+    if (kind === 'team') {
+      const r = await post(`api/team/approvals/${encodeURIComponent(x.id)}`, { decision: a });
+      toast(t(r.state === 'refused' ? 'Refused: the command does not run.' : 'Approved: the command runs.'));
+    } else if (kind === 'approval') {
       const r = await post(`api/approvals/${x.id}/${a}`); appendMessages(r.messages); presenceBeat(); toast(t(a === 'reject' ? 'Rejected' : 'Approved'));
       await loadApprovals(); // the chat's card goes too
     } else if (kind === 'agent') {
@@ -9990,7 +10065,7 @@ function inboxNext() {
   sec.innerHTML = `<header class="inbox-head"><h2 id="inbox-title"></h2><div class="tabs" role="tablist">${IX_TABS.map(([k, label]) =>
       `<button class="tab" role="tab" type="button" id="inbox-tab-${k}" data-ix="${k}" aria-controls="inbox-panel" aria-selected="${k === 'all'}" tabindex="${k === 'all' ? 0 : -1}"><span>${esc(t(label))}</span><span class="count no-i18n"></span></button>`).join('')}</div></header>
     <p class="inbox-intro">${esc(t('What waits for you, in every space: approvals, agents’ questions, mail to deal with and unread notifications. Each one opens where it comes from.'))}</p>
-    <div id="inbox-panel" role="tabpanel" aria-labelledby="inbox-tab-all"><ul id="inbox-list" class="inbox-list"></ul>
+    <div id="inbox-panel" role="tabpanel" aria-labelledby="inbox-tab-all"><p id="inbox-team-error" class="inbox-intro no-i18n" role="status" hidden></p><ul id="inbox-list" class="inbox-list"></ul><div id="team-more" class="team-more" hidden></div>
       <div id="inbox-empty" class="empty" hidden><span class="tile">${icon('inbox')}</span><div class="empty-title">${esc(t('Nothing to handle'))}</div>
         <p class="empty-text">${esc(t('When the assistant or an agent needs you, it shows here.'))}</p><a class="btn small" href="#notifications">${icon('history')}${esc(t('All notifications'))}</a></div></div>
     <p class="inbox-foot"><a href="#notifications">${esc(t('All notifications'))}</a><a href="#mail">${esc(t('All mail'))}</a><a href="#pilotage">${esc(t('Agent board'))}</a>
