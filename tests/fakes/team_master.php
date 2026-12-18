@@ -58,11 +58,12 @@ while (true) {
         ['id' => 2, 'agent' => 'architect', 'state' => 'refused', 'problems' => ['the command x/y is not installed'], 'proposal' => ['objective' => 'Old', 'reason' => 'x', 'roles' => [], 'retire' => []], 'review' => ['by' => '', 'verdict' => '', 'note' => '']]],
         'roles' => [['name' => 'team/writer', 'version' => 2, 'offered' => true, 'proposal' => 1, 'role' => ['name' => 'writer', 'description' => 'Writes posts', 'instructions' => 'Write.', 'commands' => []], 'agents' => ['achieved' => 3, 'impossible' => 1]]], 'history' => [],
         'dashboard' => ['days' => 30, 'roles' => [['role' => 'team/writer', 'version' => '2', 'agents' => 2, 'missions' => 4, 'achieved' => 3, 'impossible' => 1, 'achieved_pct' => 75, 'retries' => 1, 'errors' => 0, 'questions' => 2,
-            'tokens' => 1800, 'tokens_per_mission' => 450, 'estimate_tokens_per_mission' => 100, 'difficulty' => 'harder than estimated', 'minutes' => 40, 'minutes_per_mission' => 10]],
-            'teams' => [['proposal' => 1, 'objective' => 'Visibility', 'missions' => 4, 'achieved_pct' => 75, 'retries' => 1, 'tokens' => 1800, 'minutes' => 40]],
+            'tokens' => 1800, 'tokens_per_mission' => 450, 'estimate_tokens_per_mission' => 100, 'difficulty' => 'harder than estimated', 'minutes' => 40, 'minutes_per_mission' => 10, 'tokens_by_model' => ['fast' => 12000000, 'local' => 5000]]],
+            'teams' => [['proposal' => 1, 'objective' => 'Visibility', 'missions' => 4, 'achieved_pct' => 75, 'retries' => 1, 'tokens' => 1800, 'minutes' => 40, 'tokens_by_model' => ['fast' => 12000000]]],
             'trials' => [['name' => 'team/writer', 'needed' => 3, 'a' => ['missions' => 3, 'achieved_pct' => 67, 'retries' => 1, 'tokens_per_mission' => 500, 'minutes_per_mission' => 9], 'b' => ['missions' => 1, 'achieved_pct' => 100, 'retries' => 0, 'tokens_per_mission' => 300, 'minutes_per_mission' => 5]]]],
-        'drills' => ['scores' => [['role' => 'staffing/reviewer', 'version' => '2', 'defective' => 4, 'caught' => 3, 'named' => 2, 'clean' => 2, 'false_alarms' => 1, 'detection_pct' => 75, 'named_pct' => 50, 'false_alarm_pct' => 50]], 'waiting' => 1]]);
-    elseif ($method === 'POST' && $path === '/api/teams/drills') $send(201, ['proposal' => 9, 'kind' => 'clean', 'mission' => 'm-00aa11bb22cf']);
+        'drills' => ['scores' => [['role' => 'staffing/reviewer', 'version' => '2', 'defective' => 4, 'caught' => 3, 'named' => 2, 'clean' => 2, 'false_alarms' => 1, 'detection_pct' => 75, 'named_pct' => 50, 'false_alarm_pct' => 50]], 'waiting' => 1,
+            'auditors' => [['role' => 'oversight/auditor', 'version' => '2', 'planted' => 2, 'caught' => 1, 'cases' => 3, 'false_alarms' => 1, 'detection_pct' => 50, 'false_alarm_pct' => 33]], 'auditors_waiting' => 0]]);
+    elseif ($method === 'POST' && $path === '/api/teams/drills') $send(201, (json_decode($body, true)['for'] ?? '') === 'auditor' ? ['drill' => 4, 'kind' => 'idle', 'mission' => 'm-00aa11bb22d0'] : ['proposal' => 9, 'kind' => 'clean', 'mission' => 'm-00aa11bb22cf']);
     elseif ($method === 'POST' && preg_match('#^/api/teams/trials/([a-z-]+)$#', $path, $m)) {
         $d = json_decode($body, true);
         if ($m[1] !== 'writer') $send(404, ['error' => 'no running trial for that role']);

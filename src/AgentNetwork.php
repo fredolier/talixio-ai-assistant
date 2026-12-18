@@ -339,12 +339,13 @@ final class AgentNetwork
             'errors' => $num($r['errors'] ?? 0), 'questions' => $num($r['questions'] ?? 0), 'tokens' => $num($r['tokens'] ?? 0), 'tokens_per_mission' => $num($r['tokens_per_mission'] ?? 0),
             'estimate' => isset($r['estimate_tokens_per_mission']) && is_numeric($r['estimate_tokens_per_mission']) ? (int)$r['estimate_tokens_per_mission'] : null,
             'difficulty' => in_array($r['difficulty'] ?? '', ['harder than estimated', 'easier than estimated', 'as estimated'], true) ? $r['difficulty'] : '',
-            'minutes' => $num($r['minutes'] ?? 0), 'minutes_per_mission' => $num($r['minutes_per_mission'] ?? 0)];
+            'minutes' => $num($r['minutes'] ?? 0), 'minutes_per_mission' => $num($r['minutes_per_mission'] ?? 0), 'models' => self::models($r['tokens_by_model'] ?? [])];
         $side = fn($s) => ['missions' => $num($s['missions'] ?? 0), 'achieved_pct' => $num($s['achieved_pct'] ?? 0), 'retries' => $num($s['retries'] ?? 0),
             'tokens_per_mission' => $num($s['tokens_per_mission'] ?? 0), 'minutes_per_mission' => $num($s['minutes_per_mission'] ?? 0)];
         $dashboard = ['roles' => array_values(array_map($roleLine, array_slice(array_filter((array)($dash['roles'] ?? []), 'is_array'), 0, 100))),
             'teams' => array_values(array_map(fn($t) => ['proposal' => $num($t['proposal'] ?? 0), 'objective' => self::clean($t['objective'] ?? '', 300), 'missions' => $num($t['missions'] ?? 0),
-                'achieved_pct' => $num($t['achieved_pct'] ?? 0), 'retries' => $num($t['retries'] ?? 0), 'tokens' => $num($t['tokens'] ?? 0), 'minutes' => $num($t['minutes'] ?? 0)], array_slice(array_filter((array)($dash['teams'] ?? []), 'is_array'), 0, 50))),
+                'achieved_pct' => $num($t['achieved_pct'] ?? 0), 'retries' => $num($t['retries'] ?? 0), 'tokens' => $num($t['tokens'] ?? 0), 'minutes' => $num($t['minutes'] ?? 0),
+                'models' => self::models($t['tokens_by_model'] ?? [])], array_slice(array_filter((array)($dash['teams'] ?? []), 'is_array'), 0, 50))),
             'trials' => array_values(array_map(fn($t) => ['name' => self::clean($t['name'] ?? '', 80), 'needed' => $num($t['needed'] ?? 3), 'a' => $side((array)($t['a'] ?? [])), 'b' => $side((array)($t['b'] ?? []))],
                 array_slice(array_filter((array)($dash['trials'] ?? []), 'is_array'), 0, 20)))];
         $dr = (array)($d['drills'] ?? []);
@@ -352,7 +353,12 @@ final class AgentNetwork
         $drills = ['scores' => array_values(array_map(fn($s) => ['version' => self::clean($s['version'] ?? '', 20), 'defective' => $num($s['defective'] ?? 0), 'caught' => $num($s['caught'] ?? 0),
             'named' => $num($s['named'] ?? 0), 'clean' => $num($s['clean'] ?? 0), 'false_alarms' => $num($s['false_alarms'] ?? 0), 'detection_pct' => $pct($s['detection_pct'] ?? null),
             'named_pct' => $pct($s['named_pct'] ?? null), 'false_alarm_pct' => $pct($s['false_alarm_pct'] ?? null)], array_slice(array_filter((array)($dr['scores'] ?? []), 'is_array'), 0, 20))),
-            'waiting' => $num($dr['waiting'] ?? 0)];
+            'waiting' => $num($dr['waiting'] ?? 0),
+            'auditors' => array_values(array_map(fn($s) => ['version' => self::clean($s['version'] ?? '', 20), 'planted' => $num($s['planted'] ?? 0), 'caught' => $num($s['caught'] ?? 0),
+                'cases' => $num($s['cases'] ?? 0), 'false_alarms' => $num($s['false_alarms'] ?? 0), 'detection_pct' => $pct($s['detection_pct'] ?? null), 'false_alarm_pct' => $pct($s['false_alarm_pct'] ?? null)],
+                array_slice(array_filter((array)($dr['auditors'] ?? []), 'is_array'), 0, 20))),
+            'auditors_waiting' => $num($dr['auditors_waiting'] ?? 0)];
+        $this->price($dashboard);
         $roles = array_values(array_map(fn($r) => ['name' => self::clean($r['name'] ?? '', 80), 'version' => max(0, (int)($r['version'] ?? 0)), 'offered' => (bool)($r['offered'] ?? false),
             'role' => self::teamRole((array)($r['role'] ?? [])), 'agents' => array_map('intval', array_filter((array)($r['agents'] ?? []), 'is_numeric'))],
             array_slice(array_filter((array)($d['roles'] ?? []), 'is_array'), 0, 100)));
@@ -368,6 +374,57 @@ final class AgentNetwork
         $r = $this->call('POST', '/api/teams/proposals/' . $id, $body);
         return ['id' => $id, 'state' => self::clean($r['state'] ?? ($approve ? 'approved' : 'refused'), 20),
             'changed' => array_values(array_map(fn($c) => self::clean($c, 80), array_filter((array)($r['changed'] ?? []), 'is_string')))];
+    }
+
+    /** Tokens per model alias, as the master counts them (alias => tokens). */
+    private static function models(mixed $m): array
+    {
+        $out = [];
+        foreach (array_slice((array)$m, 0, 20, true) as $alias => $n) if (is_numeric($n)) $out[self::clean((string)$alias, 60)] = (int)$n;
+        return $out;
+    }
+
+    /**
+     * The cost in euros of each role and team over 30 days: its tokens per model, at the price of what that model cost the
+     * team over the same days (its calls' split of input and output, priced by Pricing), divided by the euro-dollar rate.
+     * An estimate: `partial` when a model has no known price; nothing when the spend cannot be read.
+     */
+    private function price(array &$dashboard): void
+    {
+        if (!array_filter(array_merge($dashboard['roles'], $dashboard['teams']), fn($x) => $x['models'])) return;
+        try { $spend = $this->spend(30); } catch (\RuntimeException $e) { return; }
+        $pricing = $this->app->pricing();
+        $usd = []; $toks = [];
+        foreach ($spend['lines'] as $l) {
+            $c = $pricing->cost(['model' => $l['model'], 'in' => $l['input'], 'out' => $l['output']]);
+            $a = $l['alias'];
+            if ($c === null) { $usd[$a] = null; continue; }
+            if (array_key_exists($a, $usd) && $usd[$a] === null) continue;
+            $usd[$a] = ($usd[$a] ?? 0.0) + $c; $toks[$a] = ($toks[$a] ?? 0) + $l['input'] + $l['output'];
+        }
+        $rate = max(0.01, (float)$this->app->cfg->eurUsd);
+        $cost = function (array $models) use ($usd, $toks, $rate): array {
+            $eur = 0.0; $partial = false;
+            foreach ($models as $alias => $n) {
+                if (!isset($usd[$alias]) || empty($toks[$alias])) { $partial = true; continue; }
+                $eur += $n * $usd[$alias] / $toks[$alias] / $rate;
+            }
+            return ['eur' => round($eur, 2), 'partial' => $partial];
+        };
+        foreach (['roles', 'teams'] as $k) foreach ($dashboard[$k] as &$x) {
+            if (!$x['models']) continue;
+            $c = $cost($x['models']);
+            $x['eur'] = $c['eur']; $x['eur_partial'] = $c['partial'];
+            if (!empty($x['missions'])) $x['eur_per_mission'] = round($c['eur'] / $x['missions'], 2);
+        }
+        unset($x);
+    }
+
+    /** A drill for the team's reviewer, or for an auditor (`$auditor`). */
+    public function teamDrillFor(bool $auditor): array
+    {
+        $r = $this->call('POST', '/api/teams/drills', $auditor ? ['for' => 'auditor'] : []);
+        return ['proposal' => max(0, (int)($r['proposal'] ?? 0)), 'drill' => max(0, (int)($r['drill'] ?? 0)), 'mission' => self::clean($r['mission'] ?? '', 40)];
     }
 
     /** A drill for the team's reviewer: a proposal with a planted defect or none, reviewed like any other (agent-network 0.53.0). */

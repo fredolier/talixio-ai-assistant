@@ -174,6 +174,8 @@ final class TeamTools
         foreach ($t['dashboard']['roles'] ?? [] as $r) $out .= "{$r['role']} v{$r['version']}: {$r['missions']} missions, {$r['achieved_pct']}% achieved, {$r['retries']} retries, {$r['tokens_per_mission']} tokens and {$r['minutes_per_mission']} min a mission"
             . ($r['difficulty'] !== '' ? ", {$r['difficulty']}" : '') . " (30 days).\n";
         foreach ($t['dashboard']['trials'] ?? [] as $x) $out .= "A/B trial of {$x['name']}: in force {$x['a']['missions']} missions {$x['a']['achieved_pct']}%, new version {$x['b']['missions']} missions {$x['b']['achieved_pct']}%; the user adopts or drops it on the page.\n";
+        foreach ($t['dashboard']['teams'] ?? [] as $x) if (isset($x['eur'])) $out .= "Team of proposal {$x['proposal']} ({$x['objective']}): {$x['missions']} missions, {$x['achieved_pct']}% achieved, about {$x['eur']} €" . ($x['eur_partial'] ? ' (some models unpriced)' : '') . " over 30 days.\n";
+        foreach ($t['drills']['auditors'] ?? [] as $s) $out .= "Auditors v{$s['version']} on drills: caught {$s['caught']} of {$s['planted']} planted agents, {$s['false_alarms']} false alarms in {$s['cases']} cases.\n";
         foreach ($t['drills']['scores'] ?? [] as $s) $out .= "Reviewer v{$s['version']} on drills: caught {$s['caught']} of {$s['defective']} planted defects, {$s['false_alarms']} false alarms on {$s['clean']} clean proposals.\n";
         $out .= $t['roles'] ? 'Team roles in force: ' . implode(', ', array_map(fn($r) => "{$r['name']} v{$r['version']}", $t['roles'])) . '.' : 'No team role yet.';
         return $out;

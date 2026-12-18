@@ -4832,5 +4832,15 @@ window.I18N.fr = {
   "A drill is a proposal with a planted defect, or none, that the reviewer cannot tell from a real one. It is never applied.": "Un exercice est une proposition avec un défaut planté, ou sans défaut, que le relecteur ne peut pas distinguer d'une vraie. Il n'est jamais appliqué.",
   "{n} drill(s) waiting for the reviewer.": "{n} exercice(s) en attente du relecteur.",
   "Run a drill": "Lancer un exercice",
-  "Drill given to the team: its score shows once reviewed.": "Exercice confié à l'équipe : son score s'affiche une fois relu."
+  "Drill given to the team: its score shows once reviewed.": "Exercice confié à l'équipe : son score s'affiche une fois relu.",
+  "Cost a mission": "Coût par mission",
+  "Team": "Équipe",
+  "Minutes": "Minutes",
+  "Cost": "Coût",
+  "Costs are estimates: each model's tokens at the price of what it cost the team over 30 days. * : a model without a known price is left out.": "Les coûts sont des estimations : les jetons de chaque modèle au prix de ce qu'il a coûté à l'équipe sur 30 jours. * : un modèle sans prix connu est laissé de côté.",
+  "The auditors, tested": "Les auditeurs, mis à l'épreuve",
+  "An auditor drill gives an auditor the figures of a made-up branch with one agent to stop planted, or none: does it name the right one, and only that one?": "Un exercice d'auditeur lui donne les chiffres d'une branche inventée où un agent à arrêter est planté, ou aucun : nomme-t-il le bon, et seulement celui-là ?",
+  "Auditor version {v}: caught {c} of {n} planted agents ({p}); {f} false alarms in {o} cases ({q}).": "Auditeur version {v} : {c} agents plantés repérés sur {n} ({p}) ; {f} fausses alertes sur {o} cas ({q}).",
+  "{n} drill(s) waiting for an auditor.": "{n} exercice(s) en attente d'un auditeur.",
+  "Run an auditor drill": "Lancer un exercice d'auditeur"
 };

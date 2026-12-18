@@ -19,7 +19,8 @@ The team composes itself (with Talixio Agent Network 0.51.0, the team factory).
   and version (missions, share achieved, retries, tokens and minutes a mission, difficulty against the estimate);
   *A/B trials* of a new version of a team role, adopted or dropped by the person (three missions each, or *Adopt it
   now*); *The reviewer, tested*: **Run a drill** and the reviewer's detection and false-alarm rates. Drills never show
-  among the proposals to approve.
+  among the proposals to approve. *The auditors, tested*: **Run an auditor drill** and their rates. The cost in euros a
+  mission and per team, estimated from each model's tokens at what it cost the team over 30 days.
 
 ## 1.214.0 (2026-12-18)
 

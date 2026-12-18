@@ -380,7 +380,7 @@ final class Web
             $path === '/api/team/teams' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->teams()),
             (bool)preg_match('#^/api/team/teams/([1-9][0-9]{0,9})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->teamDecide((int)$mm[1],
                 match ((string)($b['decision'] ?? '')) { 'approve' => true, 'refuse' => false, default => $this->fail(400, 'decision: approve or refuse') }, !empty($b['force']), (string)($b['note'] ?? ''))),
-            $path === '/api/team/drills' && $m === 'POST' => $this->team(fn($t) => $t->teamDrill()),
+            $path === '/api/team/drills' && $m === 'POST' => $this->team(fn($t) => $t->teamDrillFor(($b['for'] ?? '') === 'auditor')),
             (bool)preg_match('#^/api/team/trials/([a-z][a-z0-9-]{1,39})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->trialDecide($mm[1],
                 match ((string)($b['decision'] ?? '')) { 'adopt' => true, 'drop' => false, default => $this->fail(400, 'decision: adopt or drop') }, !empty($b['force']))),
             $path === '/api/team/review' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->review()),

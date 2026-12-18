@@ -88,7 +88,9 @@ Il faut Talixio Agent Network 0.51.0 ou plus récent sur le maître.
 Avec Talixio Agent Network 0.53.0, la même section montre trois choses qui se lisent en chiffres :
 - **L'équipe en chiffres (30 jours)** : par rôle et par version, les missions, la part atteinte, les reprises (une
   mission redonnée après un échec), les jetons et les minutes par mission. La difficulté compare les jetons dépensés au
-  budget prévu par la proposition (« plus dur que prévu », « plus facile que prévu »).
+  budget prévu par la proposition (« plus dur que prévu », « plus facile que prévu »). Le coût par mission et par
+  équipe est une estimation en euros : les jetons de chaque modèle au prix de ce que ce modèle a coûté à l'équipe sur
+  30 jours (vos prix, Réglages → Modèles, et le taux euro-dollar). Un astérisque signale un modèle sans prix connu.
 - **Les essais A/B** : quand vous validez une nouvelle version d'un rôle déjà en vigueur, elle ne remplace pas
   l'ancienne tout de suite. Les deux tournent côte à côte sur des missions semblables. Vous voyez leurs chiffres, puis
   vous choisissez **Adopter la nouvelle version** ou **Garder la version en vigueur**. Il faut trois missions de chaque
@@ -98,6 +100,9 @@ Avec Talixio Agent Network 0.53.0, la même section montre trois choses qui se l
   relecteur ne peut pas la distinguer d'une vraie. Elle n'est jamais appliquée et n'apparaît pas parmi les propositions
   à valider. Son score dit combien de défauts il a repérés, combien il en a nommés, et ses fausses alertes sur les
   propositions saines.
+- **Les auditeurs, mis à l'épreuve** : **Lancer un exercice d'auditeur** fait confier à un auditeur les chiffres d'une
+  branche inventée. Un agent à arrêter y est planté (inactif depuis des heures, ou qui échoue sans cesse), ou aucun.
+  Son score dit combien d'agents plantés il a repérés, et combien de fois il a voulu arrêter un agent sain.
 
 ## Votre bibliothèque comme mémoire de l'équipe
 L'équipe peut lire un dossier de votre bibliothèque, pour que ses agents partent de ce que vous avez déjà écrit (plans,

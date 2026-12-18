@@ -296,8 +296,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done with it (1.216.0, agent-network 0.53.0): the audit of the audit's figures: the team in figures per role and
   version, A/B trials adopted or dropped by the person, the reviewer's drills and score.
 - Left from the team factory: deciding by voice (today the page only, as for the notebook); a notification when a
-  reviewed proposal waits; the cost in euros per team (the master holds no price); drills for the auditors
-  (`oversight/auditor`), not only the reviewer.
+  reviewed proposal waits. Done since: the cost in euros per team and per role (estimated, 1.216.0) and drills for the
+  auditors (`oversight/auditor`).
 - Done: the visibility objective (1.206.0): `team_visibility_objective`, a mission a publication day for the team's
   `publish/publisher` (text waiting in `/Visibility/posts|articles` or a new one), refusals said, a delay with a hold (J5-4a: prepared,
   said, « annule la publication », then out as written), a point every Monday

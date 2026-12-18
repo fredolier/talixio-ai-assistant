@@ -155,6 +155,14 @@ check('team factory web: the figures: per role, the trials, the reviewer\'s dril
     && $tw['dashboard']['trials'][0]['b']['missions'] === 1 && $tw['drills']['scores'][0]['detection_pct'] === 75 && $tw['drills']['waiting'] === 1, $tw['_raw']);
 check('team factory: the model reads the figures, trials and drill scores', str_contains($tp2 = $tt->run('team_proposals', []), 'team/writer v2: 4 missions, 75% achieved, 1 retries, 450 tokens and 10 min a mission, harder than estimated')
     && str_contains($tp2, 'A/B trial of team/writer: in force 3 missions 67%, new version 1 missions 100%') && str_contains($tp2, 'caught 3 of 4 planted defects, 1 false alarms on 2 clean'), $tp2);
+// 12M tokens of « fast » (mistral-small: its 30 days were 900 in, 300 out at 0.15/0.6 $ a million) = 3.15 $ = 2.86 € at 1.10; « local » unpriced
+$r0 = $tw['dashboard']['roles'][0]; $t0 = $tw['dashboard']['teams'][0];
+check('team factory web: the cost in euros per role and team, an estimate; a model without a price makes it partial', $r0['eur'] === 2.86 && $r0['eur_partial'] === true && $r0['eur_per_mission'] === 0.72
+    && $t0['eur'] === 2.86 && $t0['eur_partial'] === false && $tw['drills']['auditors'][0]['caught'] === 1, json_encode([$r0, $t0]));
+check('team factory: the model reads the team\'s cost and the auditors\' score', str_contains($tp2, 'Team of proposal 1 (Visibility): 4 missions, 75% achieved, about 2.86 € over 30 days.')
+    && str_contains($tp2, 'Auditors v2 on drills: caught 1 of 2 planted agents, 1 false alarms in 3 cases.'), $tp2);
+$aw = $web('/api/team/drills', ['for' => 'auditor']);
+check('team factory web: the person runs an auditor drill', $aw['_code'] === 200 && $aw['drill'] === 4 && json_decode($lastReq()['body'] ?? '', true) === ['for' => 'auditor'], $aw['_raw']);
 $dw = $web('/api/team/drills', []);
 check('team factory web: the person runs a drill', $dw['_code'] === 200 && $dw['proposal'] === 9 && $lastReq()['path'] === '/api/teams/drills', $dw['_raw']);
 check('team factory web: adopting a trial with too few missions is refused by the master and says so', $web('/api/team/trials/writer', ['decision' => 'adopt'])['_code'] === 502);
