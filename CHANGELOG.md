@@ -12,6 +12,24 @@ A meeting with Talia, from start to end by voice.
 - A meeting's summary now also offers the meetings and deadlines agreed as calendar entries, beside the action items.
 - talia-pc: « Talia, silence » stops listening until Enter; a request that leaves the server says to confirm it with a
   touch on the phone or in the app (anyone at the office can speak to the PC).
+## 1.206.0 (2026-12-18)
+
+The visibility objective, given to my agent team (Business pilot, LinkedIn and the site).
+
+- « lance l'objectif visibilité » (tool `team_visibility_objective`, approved once, voice class B): an editorial line,
+  targets in figures, LinkedIn posts (0 to 5, default 3: Monday, Wednesday, Friday) and site articles (0 to 2, default 1:
+  Tuesday) a week, an hour (default 8:00), a library folder of texts waiting (default `/Visibility`, with `posts` and
+  `articles` made).
+- On each publication day at that hour, one mission for the team's `publish/publisher`: the next text waiting, in name
+  order, published as written after the role's checks, or a new text on the line that repeats none of the recent titles.
+  The result's « Title: » line and link are kept; a publication that did not go out is said at once with the « Aloud: »
+  sentences. Every Monday, the week: what went out, totals, texts still waiting, the visibility figures
+  (1.202.0) when set, the targets. No model on this side.
+- « où en est l'objectif visibilité » (count, last title, links shown below), « arrête l'objectif visibilité » (stops the
+  publication going out too), the morning list of objectives. One visibility objective at a time.
+- A delay before a publication goes out (PRD J5-4a; `delay_minutes`, 0 to 120, default 30): the publisher first prepares
+  the text without publishing it, the person is told what goes out and when (the text below), « annule la publication »
+  (tool `team_visibility_cancel`) holds it for good; at its hour it goes out as written.
 
 ## 1.205.0 (2026-12-18)
 
@@ -42,6 +60,7 @@ Talia says where the wait goes, and why it stays silent.
   change; it shows by itself when no answer comes back. `talixio talia-check` prints it on the server.
 - Under the orb, each turn's times also show the transcription alone and when the first word arrived (measured by the
   server).
+
 ## 1.202.0 (2026-12-18)
 
 Visibility figures for the Business pilot (PRD J5-4c).

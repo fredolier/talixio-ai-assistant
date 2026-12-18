@@ -81,6 +81,25 @@ export ? » dit où il en est (et ces phrases une fois fini, la pull request aff
 l'objectif export » l'arrête. Le point du matin le cite. L'objectif est suivi toutes les deux minutes tant qu'il tourne,
 avec un seul appel à l'équipe.
 
+## L'objectif visibilité (LinkedIn et votre site)
+Dites ou écrivez « lance l'objectif visibilité » avec votre ligne éditoriale (à qui vous parlez, de quoi, sur quel ton, ce
+qu'il ne faut jamais dire, l'adresse de votre site) et vos cibles chiffrées (par exemple « 800 visiteurs par mois d'ici le
+18 mars »). L'assistant demande votre accord une fois, puis travaille sans demander : le lundi, le mercredi et le vendredi
+à 8 h (trois posts par semaine par défaut, jusqu'à cinq) un post LinkedIn part, le mardi un article du site (un par
+semaine par défaut, jusqu'à deux). À chaque fois, une mission part vers le `publish/publisher` de l'équipe (paquet
+`publish` d'agent-network, qui garde le jeton LinkedIn, le secret du site, le plafond par jour et le journal). Il prend le
+prochain texte en attente dans la bibliothèque, par ordre de nom, dans `/Visibility/posts` ou `/Visibility/articles`
+(créés pour vous ; un autre dossier peut être donné), et le publie tel quel après ses propres vérifications ; quand aucun
+n'attend, il en écrit un nouveau sur votre ligne, sans reprendre les titres récents. Une publication qui n'est pas partie
+(plafond, jeton refusé, texte contraire à une règle) est signalée aussitôt. Par défaut, chaque publication est d'abord
+préparée et part 30 minutes plus tard : une notification dit ce qui part et quand, avec le texte ; dites « annule la
+publication » pour la retenir (elle ne part jamais, la suivante suit). Donnez un autre délai au lancement (0 à 120
+minutes ; 0 publie tout de suite). Chaque lundi, une notification fait le point
+de la semaine : ce qui est parti, les totaux, les textes encore en attente, les chiffres de visibilité (Chiffres
+Business, s'ils sont réglés) et vos cibles. « Où en est l'objectif
+visibilité ? » dit combien sont parties et la dernière (les liens affichés dessous) ; « arrête l'objectif visibilité »
+l'arrête. Un seul objectif visibilité tourne à la fois. Aucun modèle ne tourne côté assistant ; l'équipe dépense le sien.
+
 ## Sessions de code
 Si le paquet `code` de l'équipe est installé, **Sessions de code** lance une session Claude Code sur l'un de ses
 projets : le nom du projet (celui de `CODE_PROJECTS` dans le paquet), la consigne et, si vous voulez, une branche

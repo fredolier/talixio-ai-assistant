@@ -126,6 +126,7 @@ final class Worker
         if (!$paused && $now - $this->lastTeamDev >= TeamDev::FOLLOW_EVERY && $app->team()->configured()) { // 1.173.0: a development objective given to the team, its end said once
             $this->lastTeamDev = $now;
             $this->guard('team dev', fn() => $app->teamDev()->follow($now));
+            $this->guard('team visibility', fn() => $app->teamVisibility()->tick($now)); // the visibility objective: today's publication, its follow-up, Monday's point
         }
         if ($now - $this->lastBatch >= 60) { // answers of the Mistral batches (summaries, the Mind)
             $this->lastBatch = $now;
