@@ -257,7 +257,7 @@ The board updates by itself every few seconds while you look at it.
   your agents; what you keep for yourself (pushes, deletions, payments…) still waits for you. In the morning, « le point du
   matin » (« bonjour Talia ») gives the objectives, what waits for you, and ends the night. « mandat de nuit : rien »
   clears it.
-- **What is left hanging** (1.135.0): the morning point also counts the loose ends, found without a model: an objective
+- **What is left hanging** (1.136.0): the morning point also counts the loose ends, found without a model: an objective
   without news for two days, one stopped and waiting for you, an email the mail sorting put in *To answer* that waits
   for days, a board task past its date, a gesture of yours or a request waiting for days, and a study (a background
   job's report) older than a month on a subject you spoke of this week. « Qu'est-ce qui traîne ? » (« what is left

@@ -1,4 +1,4 @@
-# Talia for Android, the signed APK (1.125.0, J6-3). Run by hand (Actions → android release → Run workflow): builds the
+# Talia for Android, the signed APK (1.125.1, J6-3). Run by hand (Actions → android release → Run workflow): builds the
 # release APK signed with the owner's key, kept in the repository's secrets (never in the repository), and attaches it to
 # a GitHub release « talia-<VERSION> ». Put it on the assistant with « talixio talia-apk talia.apk <VERSION> ».
 # Secrets: TALIA_KEYSTORE_B64 (the keystore, base64), TALIA_KEYSTORE_PASSWORD, TALIA_KEY_ALIAS, TALIA_KEY_PASSWORD.

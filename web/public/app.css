@@ -4389,7 +4389,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .quotas .quota-more input{width:8em}
 .quotas td.quota-low b{color:var(--status-waiting)}
 .quotas td.quota-over b{color:var(--destructive)}
-/* === section: watchers (1.134.0) === */
+/* === section: watchers (1.135.0) === */
 #view-tasks[data-au-tab=watchers]>:not(.au-bar,.au-watchers){display:none}
 #view-tasks:not([data-au-tab=watchers])>.au-watchers{display:none}
 #view-tasks .au-watchers{display:flex;flex-direction:column;gap:var(--sp-4);margin:var(--sp-2) 0 0}

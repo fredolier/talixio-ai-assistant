@@ -7580,7 +7580,7 @@ $('#hb-run').onclick = async () => {
   b.disabled = false; b.textContent = 'Check now';
 };
 
-/* 1.134.0 (J3-8): the watchers, agents without a model: a webhook, a page, a certificate, a date. You make them here;
+/* 1.135.0 (J3-8): the watchers, agents without a model: a webhook, a page, a certificate, a date. You make them here;
    what they receive is shown as it came, and wakes the routine you chose. */
 const WATCH_ICONS = { webhook: 'link', page: 'globe', cert: 'lock', date: 'calendar' };
 const WATCH_KINDS = { webhook: 'A webhook (GitHub, GitLab, a backup, any service)', page: 'A page that must answer', cert: 'A certificate that expires', date: 'A date' };
@@ -9281,7 +9281,7 @@ async function loadTalia() {
 /** « 1.10.0 » > « 1.9.3 » */
 const newerVersion = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 /**
- * The Android app (1.125.0, J6-3): on an Android phone in the browser, a link to the APK this server holds; in the app, the
+ * The Android app (1.125.1, J6-3): on an Android phone in the browser, a link to the APK this server holds; in the app, the
  * update when the server holds a newer version.
  */
 async function taliaAndroid() {

@@ -108,7 +108,7 @@ déplacez ou la renommez. Si la note a été supprimée, la mission l'indique. C
 Vous pouvez aussi le demander à l'assistant : « archive les missions terminées », « relance la veille vélo chaque
 lundi à 8 h », « retrouve la mission sur les hôtels ».
 
-## Veilleurs (1.134.0)
+## Veilleurs (1.135.0)
 
 **Automatisations → Veilleurs** surveille quelque chose pour vous **sans modèle** : un veilleur ne coûte rien tant que
 rien n'arrive.

@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Talixio;
 
 /**
- * The loose ends (1.135.0, J3-9; PRD: « l'analyse proactive ... objectifs sans point depuis longtemps, promesses sans
+ * The loose ends (1.136.0, J3-9; PRD: « l'analyse proactive ... objectifs sans point depuis longtemps, promesses sans
  * suite, mails sans réponse, études à relancer »). Found without a model, from what the assistant already holds:
  *   - an objective still running with no news for STALE days, or one stopped where it waits for you;
  *   - a gesture of yours that waits for days, a request to approve that waits for a day (promises without follow-up);

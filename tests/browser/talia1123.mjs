@@ -41,7 +41,7 @@ export default async ({ browser, base, check }) => {
     await p.waitForFunction(() => window.__said.length > 0 && document.querySelector('#talia-orb').dataset.state === 'veille', null, { timeout: 20000 });
     const said = await p.evaluate(() => window.__said);
     check('talia android: in the app, the answer is said by the phone\'s voice through the bridge, in French, then Talia is idle', said.length === 1 && said[0].startsWith('fr-FR:') && /project|projet/i.test(said[0]), JSON.stringify(said));
-    // 1.125.0 (J6-3): in the app, a newer APK on the server is offered
+    // 1.125.1 (J6-3): in the app, a newer APK on the server is offered
     const upd = await p.evaluate(() => { const b = document.querySelector('#talia-android'); return { hidden: b.hidden, text: b.textContent, href: b.querySelector('a')?.getAttribute('href') }; });
     check('talia android: the app offers the update when the server holds a newer version', !upd.hidden && /1\.200\.0/.test(upd.text) && /Mettre à jour/.test(upd.text) && upd.href === 'api/talia/app.apk', JSON.stringify(upd));
   } finally { await phone.close(); }

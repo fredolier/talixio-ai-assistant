@@ -1,6 +1,6 @@
 // Talia for Android (J6a, 1.123.0): a small app around the assistant's Talia screen. Built by CI (no Android SDK in the
 // assistant's image); see android/README.md.
-// 1.134.0: Google's mirror of Maven Central first: Maven Central answers 429 to the CI runners at times
+// 1.135.0: Google's mirror of Maven Central first: Maven Central answers 429 to the CI runners at times
 pluginManagement {
     repositories { google(); maven("https://maven-central.storage-download.googleapis.com/maven2/"); mavenCentral(); gradlePluginPortal() }
 }

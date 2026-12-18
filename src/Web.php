@@ -54,7 +54,7 @@ final class Web
         if ($path === '/api/microsoft/callback' && $method === 'GET') { $this->microsoftCallback(); return; }
         if ($path === '/api/spotify/callback' && $method === 'GET') { $this->spotifyCallback(); return; }
         if ($path === '/api/mcp/oauth/callback' && $method === 'GET') { $this->mcpOAuthCallback(); return; }
-        if (preg_match('#^/api/watch/([A-Za-z0-9]{1,64})$#', $path, $wm)) { $this->watchHook($wm[1], $method); return; } // 1.134.0 (J3-8): a watcher's webhook, signed with its secret, no session
+        if (preg_match('#^/api/watch/([A-Za-z0-9]{1,64})$#', $path, $wm)) { $this->watchHook($wm[1], $method); return; } // 1.135.0 (J3-8): a watcher's webhook, signed with its secret, no session
         if ($path === '/api/agents/install' && $method === 'GET') { $this->agentInstall(); return; } // 1.48.0: curl … | sh with a one-time code, no session
         if (in_array($path, ['/api/agents/hook', '/api/agents/wait', '/api/agents/next', '/api/agents/job', '/api/agents/file', '/api/agents/check', '/api/agents/usage', '/api/agents/gesture'], true)) { $this->agentHook($path, $method); return; } // a coding agent's hook script: the agents token, no session here
         if (str_starts_with($path, '/api/federation/') && in_array($path, ['/api/federation/pair', '/api/federation/push', '/api/federation/pull', '/api/federation/bye', '/api/federation/ask', '/api/federation/queries'], true)) { $this->federationPublic($path, $method); return; } // another person's assistant: its own secret, no session here
@@ -90,7 +90,7 @@ final class Web
             if ($path === '/api/transcribe' && $method === 'POST') { $this->json($this->transcribe($body)); return; }
             if ($path === '/api/talia/hear' && $method === 'POST') { $this->json($this->taliaHear()); return; } // 1.131.0: the sentence in one request
             if ($path === '/api/talia/trial' && $method === 'POST') { $this->json($this->taliaTrial($body)); return; } // 1.114.0 (Talia, J0-2)
-            if ($path === '/api/talia/app' && $method === 'GET') { // 1.125.0 (J6-3); 1.133.0: none yet, the build is looked for (at most every 15 minutes)
+            if ($path === '/api/talia/app' && $method === 'GET') { // 1.125.1 (J6-3); 1.133.0: none yet, the build is looked for (at most every 15 minutes)
                 $ta = $this->app->taliaApp(); if (!$ta->info()['available']) $ta->refresh();
                 $this->json($ta->info()); return;
             }
@@ -107,7 +107,7 @@ final class Web
                 if (!$g) $this->fail(404, 'No such gesture.');
                 $this->json($g); return;
             }
-            // 1.134.0 (J3-8): the watchers (Automations → Watchers), made and changed by you only
+            // 1.135.0 (J3-8): the watchers (Automations → Watchers), made and changed by you only
             if ($path === '/api/watchers' && $method === 'GET') { $ws = $this->app->watchers(); $this->json(['watchers' => $ws->all(), 'events' => $ws->events(0, 30), 'base' => $this->publicBase()]); return; }
             if ($path === '/api/watchers' && $method === 'POST') { $this->json($this->app->watchers()->create($body)); return; }
             if (preg_match('#^/api/watchers/(\d+)(?:/(secret|delete|seen))?$#', $path, $wm) && $method === 'POST') {
@@ -1571,7 +1571,7 @@ final class Web
         echo $body;
     }
 
-    /** This server's address as the outside reaches it (a watcher's webhook, 1.134.0): the public address when set. */
+    /** This server's address as the outside reaches it (a watcher's webhook, 1.135.0): the public address when set. */
     private function publicBase(): string
     {
         return rtrim($this->app->cfg->publicUrl !== '' ? $this->app->cfg->publicUrl : (Auth::https() ? 'https' : 'http') . '://' . (Auth::host() ?: 'localhost') . Config::basePath(), '/');
@@ -2273,7 +2273,7 @@ final class Web
      * The agent board (AgentHub). POST /api/agents/hook: one event from a hook script; GET /api/agents/wait: the script
      * asks whether an answer is waiting (200 the answer, 204 not yet, 410 stop waiting). The agents token only.
      */
-    /** 1.134.0 (J3-8): POST /api/watch/<token>, a watcher's webhook. The address and the secret's signature, no session. */
+    /** 1.135.0 (J3-8): POST /api/watch/<token>, a watcher's webhook. The address and the secret's signature, no session. */
     private function watchHook(string $token, string $method): void
     {
         ob_start();

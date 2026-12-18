@@ -102,7 +102,7 @@ move or rename it. If the note has been deleted, the job says so. Each finished 
 You can also ask the assistant: "archive the finished jobs", "run the bike watch again every
 Monday at 8 am", "find the job about hotels".
 
-## Watchers (1.134.0)
+## Watchers (1.135.0)
 
 **Automations → Watchers** watches something for you **without a model**: a watcher costs nothing while nothing comes.
 

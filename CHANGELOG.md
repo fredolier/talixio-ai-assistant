@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.135.0 (2026-12-18)
+## 1.136.0 (2026-12-18)
 
 What is left hanging, found without a model (J3-9).
 
@@ -14,7 +14,7 @@ What is left hanging, found without a model (J3-9).
   list to a routine; it counts as outside content (email subjects).
 - Tests: `tests/more/loose_ends.php`.
 
-## 1.134.0 (2026-12-18)
+## 1.135.0 (2026-12-18)
 
 The watchers: agents without a model (J3-8).
 
@@ -31,7 +31,7 @@ The watchers: agents without a model (J3-8).
 - The Android build takes its libraries from Google's mirror of Maven Central first, and tries a refused download
   again (Maven Central answered 429 to the CI runners, so the job « android app » failed with « plugin not found »).
 - Tests: `tests/more/watchers.php` (forged, missing and replayed signatures, the flood, an event that gives an order, a
-  page down and up, a local TLS server's certificate), `tests/browser/watchers1134.mjs`.
+  page down and up, a local TLS server's certificate), `tests/browser/watchers1135.mjs`.
 
 ## 1.133.1 (2026-12-17)
 
@@ -172,7 +172,7 @@ Cards in answers: a figure, a curve, a table (task J2-1).
 - Words said aloud: the model is told to put figures in such a card after « --- » (`Agent::SPOKEN_STYLE`).
 - Tests: `tests/browser/cards1126.mjs`, `tests/more/talia_screen.php`.
 
-## 1.125.0 (2026-12-17)
+## 1.125.1 (2026-12-17)
 
 The signed Android APK, served by the assistant, and the update offered (task J6-3; PRD R297).
 
@@ -183,6 +183,23 @@ The signed Android APK, served by the assistant, and the update offered (task J6
 - CI: the workflow *android release* (run by hand) builds the release APK signed with the owner's key from the
   repository's secrets and attaches it to a release `talia-<VERSION>`; no key in the repository.
 - Tests: `tests/more/talia_apk.php`, `tests/browser/talia1123.mjs`.
+
+## 1.125.0 (2026-12-17)
+
+The assistant reads the state of your machines (talixio-debian D-5): « état du parc », « quelles machines ont un
+problème ? », « où en est pve3-caddy ? ».
+
+- New read tool `infra_state`, in `src/InfraTools.php` (the split-as-we-go rule): without a host, one line per machine
+  from the talixio-monit collector (group, health, last report) and how many need attention (not OK, or no report for
+  a day); with a host, its latest daily state as talixio-debian's `state` task reports it: Debian release, package
+  count, pending updates with the security ones first, failed services, reboot needed, last backup. It reads only;
+  what it returns counts as written by others (machine and package names come from the machines).
+- Settings → Connected accounts → Infrastructure: `TALIXIO_INFRA_URL` (the collector) and `TALIXIO_INFRA_TOKEN` (a
+  reader token). Calls go through `Http::request` (level, Europe lock, journal).
+- FAQ: Connectors → « Your machines (talixio-monit) » / « Vos machines (talixio-monit) ».
+- Tested: `tests/more/infra_state.php` against a fake collector (`tests/fakes/infra.php`): not set up, refused token,
+  the fleet and its problems, one machine's daily state picked over a newer 5-minute push, a machine without the
+  state task, an unknown name.
 
 ## 1.124.1 (2026-12-17)
 

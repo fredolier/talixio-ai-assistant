@@ -42,7 +42,7 @@ debug APK (id `com.talixio.talia.test`, version `<VERSION>-test`), signed with t
 phone from the release page and install it (allow installs from the browser once). It sits beside the signed app; each
 test build has another key, so uninstall it before installing the next one. The assistant does not serve it.
 
-## The signed APK, served by the assistant (1.125.0)
+## The signed APK, served by the assistant (1.125.1)
 
 1. Once: make a keystore (`keytool -genkeypair -v -keystore talia.jks -alias talia -keyalg RSA -keysize 4096 -validity
    10000`), keep it safe, and add the repository secrets `TALIA_KEYSTORE_B64` (`base64 -w0 talia.jks`),

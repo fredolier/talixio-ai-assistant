@@ -1,4 +1,4 @@
-// 1.134.0 (J3-8): Automations → Watchers: a webhook watcher made from the page shows its address and its secret once,
+// 1.135.0 (J3-8): Automations → Watchers: a webhook watcher made from the page shows its address and its secret once,
 // is listed with its state, gets an event (signed) that shows under Latest events, is paused and deleted.
 import { idle } from './flows.mjs';
 

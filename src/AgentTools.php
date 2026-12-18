@@ -79,7 +79,7 @@ final class AgentTools
                 return "objective #{$r['goal']['id']} « {$r['goal']['title']} » started: its session starts on {$a['machine']} within seconds; ask « où en est l'objectif … » to follow it.";
             },
             fn(array $a) => "Start the objective « " . mb_substr((string)($a['title'] ?? ''), 0, 200) . " » on {$a['machine']} in {$a['folder']}, checked by: " . str_replace("\n", ' · ', mb_substr((string)($a['checks'] ?? ''), 0, 600)));
-        // 1.134.0 (J3-8): the watchers, read only: you make them in Automations → Watchers; their events are data from outside
+        // 1.135.0 (J3-8): the watchers, read only: you make them in Automations → Watchers; their events are data from outside
         $this->tools->register('watchers_list', 'The watchers (Automations → Watchers): webhooks, pages, certificates and dates watched without a model, '
             . 'each with its events and the routine it wakes. Making or changing one is done by the user on that page.', [], [],
             fn(array $a) => $this->app->watchers()->text());
@@ -95,7 +95,7 @@ final class AgentTools
                     . (!empty($a['details']) && $e['body'] !== '' ? "\n" . mb_substr($e['body'], 0, 1500) : '');
                 return implode("\n", $out);
             });
-        // 1.135.0 (J3-9): the loose ends, for a routine that proposes in the morning (it reads, it relaunches nothing)
+        // 1.136.0 (J3-9): the loose ends, for a routine that proposes in the morning (it reads, it relaunches nothing)
         $this->tools->register('loose_ends', 'What is left hanging, found without a model: objectives without news for days or waiting for the user, '
             . 'emails waiting for their answer, board tasks past their date, the user\'s gestures and requests waiting for days, studies older than a month '
             . 'on a subject spoken of this week. Use it to propose what to relaunch; it changes nothing.', [], [],

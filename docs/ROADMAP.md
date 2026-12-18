@@ -174,12 +174,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   (`gesture_prepare`), reminded when due, read aloud without the command, marked done by him; nothing runs them.
 - Left from J3-6: « the right time » is a time, not an event (the pipeline turning green, the merge request approved:
   J3-8's watchers); Talixio Code's own « À vous » gestures are not imported.
-- Done: J3-8 (1.134.0): the watchers, without a model (Automations → Watchers): a webhook signed with the watcher's
+- Done: J3-8 (1.135.0): the watchers, without a model (Automations → Watchers): a webhook signed with the watcher's
   secret (GitHub, GitLab, Bearer or HMAC), a page that must answer, a certificate that expires, a date; a filter;
   repeats dropped, 60 an hour; a notice and the chosen routine run at once (its own prompt; it reads `watch_events`,
   marked as outside content). R213 and R215 taken the safe way, to confirm with Fred: you alone make watchers; the
   public receiver is the assistant's.
-- Done: J3-9 (1.135.0): the loose ends without a model (`LooseEnds`): objectives without news or waiting, emails to
+- Done: J3-9 (1.136.0): the loose ends without a model (`LooseEnds`): objectives without news or waiting, emails to
   answer, tasks past their date, gestures and requests waiting, studies to relaunch; in the morning point, « qu'est-ce
   qui traîne ? », the read tool `loose_ends`.
 - Left from J3-9: the promises said in a conversation (« je te rappelle demain ») are not read (only gestures and
@@ -201,7 +201,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J6-0's code (1.123.0, `android/`, decided by Fred: in this repository): WebView app, native voice, Speak
   shortcut, headset button. Not built here (no Android SDK in the container): the CI job builds it.
 - Done in part: J6-2 (1.124.0): the permanent notification opens Talia listening over the lock screen.
-- Done: J6-3 (1.125.0): the release workflow signs the APK with the owner's key, `talixio talia-apk` puts it on the
+- Done: J6-3 (1.125.1): the release workflow signs the APK with the owner's key, `talixio talia-apk` puts it on the
   server, Talia's screen offers it and the update.
 - Done: J6-3 without a gesture (1.133.0): CI publishes the unsigned build (`android-build.yml`, release `talia-build`),
   the assistant fetches it, checks its sha256 and signs it with its own key (`ApkSigner`, JAR v1 signature, made once
@@ -986,7 +986,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Hub (§10):
   - may the curator approve low-risk assets alone?
   - an explicit "new version of…" link, or the automatic supersede?
-- The monitoring routine waiting for a connector (audit 9.1).
+- The monitoring routine waiting for a connector (audit 9.1). Done (1.125.0): the connector, read only (`infra_state`,
+  talixio-monit). Left: the routine itself (a daily « état du parc » with only the problems); CVE numbers in the
+  assistant (talixio-debian D-4 runs them in `talixio-cli cve`, the collector should run the match and serve it);
+  actions on machines (D-7/D-8, dry run then approval); `infra_state` in the voice scenes.
 - Signing in (`docs/design/connexion.md`): decided 2026-12-12, one sign-in for all spaces, all three steps, in the order
   C (done in 1.100.0), A (done in 1.102.0), B. Still open: path mode or subdomains on Frédéric's server; which phone
   browser.
