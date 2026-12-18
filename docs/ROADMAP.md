@@ -166,9 +166,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J6-0's code (1.123.0, `android/`, decided by Fred: in this repository): WebView app, native voice, Speak
   shortcut, headset button. Not built here (no Android SDK in the container): the CI job builds it.
 - Done in part: J6-2 (1.124.0): the permanent notification opens Talia listening over the lock screen.
-- Done: S-11's assistant side (1.134.0): My agent team (`AgentNetwork`, `TeamTools`), the master's certificate pinned,
+- Done: S-11's assistant side (1.138.0): My agent team (`AgentNetwork`, `TeamTools`), the master's certificate pinned,
   its approvals answered from To handle → My agent team by the person only.
-- Done: J7's assistant side (1.134.0): under To handle → My agent team, how the team is doing (the master's synthesis,
+- Done: J7's assistant side (1.138.0): under To handle → My agent team, how the team is doing (the master's synthesis,
   R219: the master audited from the assistant), its missions, the improvement notebook decided by the person, the
   monthly review of five missions drawn at random (J7-3).
 - Left from S-11: the tunnel from a VM to the house (infrastructure); Talia does not yet read the team's requests aloud
@@ -956,9 +956,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - may the curator approve low-risk assets alone?
   - an explicit "new version of…" link, or the automatic supersede?
 - The monitoring routine waiting for a connector (audit 9.1). Done (1.125.0): the connector, read only (`infra_state`,
-  talixio-monit). Left: the routine itself (a daily « état du parc » with only the problems); CVE numbers in the
-  assistant (talixio-debian D-4 runs them in `talixio-cli cve`, the collector should run the match and serve it);
-  actions on machines (D-7/D-8, dry run then approval); `infra_state` in the voice scenes.
+  talixio-monit). Left: the routine itself (a daily « état du parc » with only the problems); actions on machines
+  (D-7/D-8, dry run then approval); `infra_state` / `infra_cve` in the voice scenes. Done (1.126.0): CVE numbers
+  (`infra_cve`, matched by the collector) and the collector's signed alerts (`/api/infra/alert`).
 - Signing in (`docs/design/connexion.md`): decided 2026-12-12, one sign-in for all spaces, all three steps, in the order
   C (done in 1.100.0), A (done in 1.102.0), B. Still open: path mode or subdomains on Frédéric's server; which phone
   browser.

@@ -54,6 +54,12 @@ final class Web
         if ($path === '/api/microsoft/callback' && $method === 'GET') { $this->microsoftCallback(); return; }
         if ($path === '/api/spotify/callback' && $method === 'GET') { $this->spotifyCallback(); return; }
         if ($path === '/api/mcp/oauth/callback' && $method === 'GET') { $this->mcpOAuthCallback(); return; }
+        if ($path === '/api/infra/alert') { // D-6: the talixio-monit collector's signed alert, no session here
+            $body = $method === 'POST' ? (string)file_get_contents('php://input', false, null, 0, 65536) : '';
+            [$code, $msg] = $method === 'POST' ? (new InfraTools($this->app->tools, $this->app))->receiveAlert($body, (string)($_SERVER['HTTP_X_TALIXIO_SIGNATURE'] ?? '')) : [405, 'POST only'];
+            $this->json($code === 200 ? ['ok' => true] : ['error' => $msg], $code);
+            return;
+        }
         if ($path === '/api/agents/install' && $method === 'GET') { $this->agentInstall(); return; } // 1.48.0: curl … | sh with a one-time code, no session
         if (in_array($path, ['/api/agents/hook', '/api/agents/wait', '/api/agents/next', '/api/agents/job', '/api/agents/file', '/api/agents/check', '/api/agents/usage'], true)) { $this->agentHook($path, $method); return; } // a coding agent's hook script: the agents token, no session here
         if (str_starts_with($path, '/api/federation/') && in_array($path, ['/api/federation/pair', '/api/federation/push', '/api/federation/pull', '/api/federation/bye', '/api/federation/ask', '/api/federation/queries'], true)) { $this->federationPublic($path, $method); return; } // another person's assistant: its own secret, no session here
@@ -300,7 +306,7 @@ final class Web
                 $msg = $mm[2] === 'always' ? $this->app->approvals()->always((int)$mm[1]) : $this->app->approvals()->decide((int)$mm[1], $mm[2] === 'approve', 'web');
                 return ['message' => $msg, 'messages' => $this->app->store->messagesAfter($before)];
             })(),
-            // 1.134.0: my agent team (Talixio Agent Network): what its commands wait for, answered by the person only
+            // 1.138.0: my agent team (Talixio Agent Network): what its commands wait for, answered by the person only
             $path === '/api/team' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->approvals() + ['missions' => array_slice($t->missions(), 0, 20)]),
             (bool)preg_match('#^/api/team/approvals/(ap-[0-9a-f]{12})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->answer($mm[1],
                 match ((string)($b['decision'] ?? '')) { 'approve' => true, 'refuse' => false, default => $this->fail(400, 'decision: approve or refuse') }, (string)($b['note'] ?? ''))),
@@ -2480,7 +2486,7 @@ final class Web
     }
 
     /**
-     * A call to my agent team for the person (1.134.0): no content of a space goes out (a list, a yes or a no, the person's
+     * A call to my agent team for the person (1.138.0): no content of a space goes out (a list, a yes or a no, the person's
      * note), so the space's level does not block it; the Europe lock and the journal still apply (Http::request).
      */
     private function team(callable $fn): array

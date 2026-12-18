@@ -127,6 +127,7 @@ final class Settings
             'infra' => ['Infrastructure', 'Read the state of your machines (updates, security fixes, failed services, backups) from their talixio-monit collector. Read only.', [
                 ['TALIXIO_INFRA_URL', 'Collector address', 'url', 'The talixio-monit server, e.g. https://monit.example.com'],
                 ['TALIXIO_INFRA_TOKEN', 'Read token', 'secret', 'On the collector: talixio-monit-admin token:create talia reader'],
+                ['TALIXIO_INFRA_ALERT_SECRET', 'Alert secret', 'secret', 'At least 16 characters. The same as alerts.secret on the collector, whose alerts.webhook_url is this assistant\'s address followed by /api/infra/alert.'],
             ]],
             'signal' => ['Signal', 'A number dedicated to the assistant, registered with "sudo talixio signal register" (in Docker: "docker exec -it talixio-<you> talixio signal register"; see the README).', [
                 ['TALIXIO_SIGNAL_NUMBER', 'Assistant\'s number', 'text', '+33…'],

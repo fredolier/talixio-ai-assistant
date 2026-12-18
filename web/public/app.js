@@ -9587,7 +9587,7 @@ function inboxMailCount() {
   api('api/mail').then(d => { IX.mailN = d.mailbox && d.enabled ? (d.emails || []).filter(m => m.status !== 'done' && IX_MAIL.includes(m.label)).length : 0; inboxBadge(); }).catch(() => {});
 }
 /**
- * My agent team's commands waiting for your yes (1.134.0): counted for the badge at most every two minutes, only once the
+ * My agent team's commands waiting for your yes (1.138.0): counted for the badge at most every two minutes, only once the
  * team is connected (Settings → My agent team). Its own requests expire after an hour: two minutes is a fair delay.
  */
 function inboxTeamCount() {
@@ -9714,7 +9714,7 @@ function inboxRow(it) {
       ? `<details class="what-args"><summary>${esc(t('Show the details'))}</summary><pre class="no-i18n">${esc(JSON.stringify(x.args_decoded, null, 2))}</pre></details>` : '';
     li.innerHTML = row('hand', '#chat', x.summary, args, ixStatus('waiting', 'hand', t('Waiting for approval')) + ixTime(x.created),
       (always ? btn('always', always, 'btn-quiet') : '') + btn('reject', t('Reject')) + btn('approve', t('Approve'), 'btn-primary', 'check'));
-  } else if (kind === 'team') { // 1.134.0: a command of my agent team that waits for your yes; what the agent wrote is data
+  } else if (kind === 'team') { // 1.138.0: a command of my agent team that waits for your yes; what the agent wrote is data
     const prog = x.program.split('/').pop();
     const sub = `<pre class="no-i18n">${esc(x.program + '\n' + JSON.stringify(x.args, null, 1))}</pre>`
       + (x.reason ? `<div class="no-i18n">${esc(t('The agent says:'))} « ${esc(x.reason)} »</div>` : '');

@@ -28,8 +28,22 @@ referme.
 L'adresse doit être joignable depuis le serveur de l'assistant. Avec le verrou « Europe uniquement »,
 autorisez l'hôte du collecteur sur la page Confidentialité s'il n'est pas reconnu.
 
+## Failles connues (CVE)
+Demandez « quelles failles sur mes machines ? » ou « les CVE de pve3-caddy » : le collecteur compare les
+paquets de chaque machine au suivi de sécurité Debian (rafraîchi chaque jour par
+`talixio-monit-admin cve:refresh`), et l'assistant donne, par machine, chaque CVE avec la version qui la
+corrige, ou « pas encore de correctif ».
+
+## Alertes
+Le collecteur peut vous prévenir dès qu'une machine change d'état (OK → avertissement, avertissement →
+critique, retour à OK) : une notification sur vos canaux habituels, les critiques comme alertes de
+sécurité.
+1. Dans l'assistant, **Secret des alertes** (même page) : au moins 16 caractères au hasard.
+2. Sur le collecteur, dans `/etc/talixio-monit/config.yaml` :
+   `alerts: { webhook_url: https://<votre assistant>/api/infra/alert, secret: "<le même secret>" }`.
+
+Chaque alerte est signée ; une alerte non signée, falsifiée, ancienne ou rejouée est refusée.
+
 ## Ce qu'il ne fait pas encore
-- Agir sur une machine (mettre à jour, redémarrer, créer) : cela viendra, toujours avec une simulation
-  montrée d'abord et votre accord.
-- Donner les numéros de CVE eux-mêmes : pour l'instant, `talixio-cli cve <machines>` sur la machine
-  d'administration le fait.
+Agir sur une machine (mettre à jour, redémarrer, créer) : cela viendra, toujours avec une simulation
+montrée d'abord et votre accord.

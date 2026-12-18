@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.134.0 (2026-12-18)
+## 1.138.0 (2026-12-18)
 
 My agent team: the assistant drives a Talixio Agent Network (PRD Talia/Fleet, task S-11), and you answer its requests.
 
@@ -26,6 +26,22 @@ My agent team: the assistant drives a Talixio Agent Network (PRD Talia/Fleet, ta
 - Tested: `tests/more/team.php` against a fake master over HTTPS with a self-made certificate: listing, cleaning, the
   answer and its refusal the second time, missions and spend, no request sent on another certificate, another pinned
   key, no fingerprint or plain http; the audit, the notebook decided once, the review. Tried by hand against a real master (Talixio Agent Network 0.34.1).
+## 1.126.0 (2026-12-18)
+
+Your machines' known vulnerabilities, and an alert when one changes health (talixio-debian D-4 collector side, D-6).
+
+- New read tool `infra_cve`: the CVEs the talixio-monit collector matches from each machine's packages and the Debian
+  security tracker (`GET /api/v1/cve`, `/api/v1/hosts/{id}/cve`): totals and per machine without a host, every CVE
+  with the installed and the fixing version (or « no fix yet ») with one. It reads only; its output counts as written
+  by others.
+- `/api/infra/alert` receives the collector's health changes (`host.status_changed`), signed with HMAC-SHA256 over the
+  raw body (`TALIXIO_INFRA_ALERT_SECRET`, Settings → Connected accounts → Infrastructure, 16 characters at least). Off
+  without a secret; a forged signature, a body changed after signing, an event older than 10 minutes or one already
+  received is refused. A good one is a notification (`security` when the machine goes critical, `system` otherwise).
+- FAQ « Your machines » / « Vos machines »: CVEs and alerts.
+- Tested: `tests/more/infra_state.php`: `infra_cve` against the fake collector; the alert's attacks replayed (no
+  secret, forged, altered, old, replayed) and a good one notified.
+
 ## 1.125.0 (2026-12-17)
 
 The assistant reads the state of your machines (talixio-debian D-5): « état du parc », « quelles machines ont un
