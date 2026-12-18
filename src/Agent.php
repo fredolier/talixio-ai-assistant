@@ -605,6 +605,13 @@ final class Agent
             $store->addMessage('assistant', $channel, $reply, ['dolibarr' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
             return $reply;
         }
+        // 1.212.0 (J5-5): « combien reste-t-il dans le budget ? », without the model
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && Money::isAsk(self::isSpoken($text) ? self::unspoken($text) : $text)) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = $this->app->money()->text();
+            $store->addMessage('assistant', $channel, $reply, ['money' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            return $reply;
+        }
         // 1.210.0: « les échéances » and « qui relancer ? », without the model; prospects named only where they may be read
         if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true)) {
             $plain = self::isSpoken($text) ? self::unspoken($text) : $text;

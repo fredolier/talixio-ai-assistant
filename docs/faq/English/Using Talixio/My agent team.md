@@ -48,6 +48,10 @@ Under the requests, the same tab shows:
 - **Improvement notebook**: the agents propose changes to their roles, their tools or the way the team works, with what
   they saw. **Accept** or **Refuse** writes your decision on the master, once. Accepting does not change anything by
   itself: you apply the change (a role, a pack, the configuration).
+- **Try a change A/B**: for an accepted proposal on a role, say « essaie la proposition 3 en A/B » (or name the role and
+  the change). After your approval, the team runs its next tasks of that role half as they are (variant a) and half with
+  the change (variant b), on similar work, then reports the figures of each variant and which does better. Adopting the
+  better one stays yours.
 - **Monthly review**: **Draw five missions** picks five missions closed in the last 30 days, at random, with their
   result, evidence and the master's thread. Read them to check that what was claimed holds; draw again whenever you like.
 
