@@ -18,6 +18,9 @@ Update or restart your machines: the assistant shows the simulated plan, and car
 - Settings → Connected accounts → Infrastructure: **Actions address** (`TALIXIO_INFRA_CLI_URL`) and **Actions token**
   (`TALIXIO_INFRA_CLI_TOKEN`, a talixio-cli operator token).
 - FAQ « Your machines » / « Vos machines »: updating and restarting.
+- Fix: a document's rendered view could stay on « Loading… » although its preview had answered (the browser suite's
+  « pii » check, red on main): « Loading… » is now shown only when the preview takes more than 250 ms, a newer preview
+  wins over an older one, and a document that has not loaded within 3 s is set again.
 
 ## 1.150.0 (2026-12-18)
 
