@@ -27,7 +27,7 @@ import java.net.URL
 import java.security.MessageDigest
 
 /**
- * Listening for « Talia » (J6-1, 1.143.0): a foreground service, on only when the user turns it on from Talia's screen,
+ * Listening for « Talia » (J6-1, 1.151.0): a foreground service, on only when the user turns it on from Talia's screen,
  * with its notification (and Android's microphone marker) the whole time. Its three models come from the assistant
  * (GET /api/talia/wake, signed in like the page), kept by their sha256. The sound stays in memory, 80 ms at a time:
  * nothing is recorded or sent. On the word, the microphone is released and Talia opens listening, as with the button;

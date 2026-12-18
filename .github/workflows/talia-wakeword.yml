@@ -1,4 +1,4 @@
-# Talia's wake word (J6-1, 1.143.0): trains the model « Talia » from synthetic voices (espeak-ng and Piper's neural
+# Talia's wake word (J6-1, 1.151.0): trains the model « Talia » from synthetic voices (espeak-ng and Piper's neural
 # voices), measures it on held-out voices, and only when it holds the bar (80 % caught, at most one false wake per hour
 # of non-stop speech) puts it with openWakeWord's two feature models on the pre-release « talia-wake ». The assistant's
 # server takes them from there (src/TaliaWake.php) and the Android app downloads them from the server. No real voice

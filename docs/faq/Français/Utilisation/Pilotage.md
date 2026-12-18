@@ -263,6 +263,12 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   reste-t-il de forfait ? ». Depuis 1.128.0, les objectifs ralentissent en premier : tant que la semaine est consommée avec
   plus de 5 points d'avance, un objectif attend (30 minutes à 6 heures, sa carte dit pourquoi) que la part rattrape ;
   vos propres sessions ne sont pas retenues.
+- **Cette semaine, par session** (1.150.0) : sous l'en-tête du tableau, chaque session Claude Code qui a travaillé cette
+  semaine du forfait, sur toutes les machines qui ont la ligne d'état, et les sessions de code de Fleet : son projet, sa
+  machine, ses minutes, son coût et sa **part de la semaine**. Le coût est l'estimation de Claude Code au prix catalogue
+  (avec un forfait, rien n'est facturé) ; la part répartit le pourcentage de la semaine selon le coût, pour voir quelles
+  sessions prennent le forfait. L'assistant le lit aussi : demandez « quelles sessions ont pris mon forfait cette
+  semaine ? ».
 - **« Statut ? »** (1.111.0) : tapez ou dites « statut ? » dans la discussion et la réponse vient tout de suite, sans le
   modèle : une phrase par projet (le nom du dossier, les sessions de plusieurs machines ensemble), ceux qui vous attendent
   d'abord, avec l'âge de la nouvelle (« talixio-backup : au travail, il y a 2 min. » ; « (nouvelle ancienne) » au-delà

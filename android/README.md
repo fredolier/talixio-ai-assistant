@@ -57,7 +57,7 @@ test build has another key, so uninstall it before installing the next one. The 
   the screen (the WebView does not record in the background).
 - The wake word (J6b).
 
-## The wake word « Talia » (1.143.0)
+## The wake word « Talia » (1.151.0)
 
 `WakeService` (a foreground service, only while the user has ticked *Wake word* on Talia's screen) reads the microphone
 80 ms at a time and gives each chunk to `WakeDetector`: openWakeWord's pipeline on ONNX Runtime (melspectrogram →

@@ -105,7 +105,7 @@ final class Web
                 if (!$i['available']) $this->fail(404, 'The Android app is not on this server yet.');
                 self::sendPath($ta->path(), 'application/vnd.android.package-archive', self::disposition('attachment', "talia-{$i['version']}.apk"), "default-src 'none'; sandbox", false); return;
             }
-            if ($path === '/api/talia/wake' && $method === 'GET') { // 1.143.0 (J6-1): the wake word's models for the Android app
+            if ($path === '/api/talia/wake' && $method === 'GET') { // 1.151.0 (J6-1): the wake word's models for the Android app
                 $tw = $this->app->taliaWake(); if (!$tw->info()['available']) $tw->refresh();
                 $this->json($tw->info()); return;
             }
@@ -350,7 +350,8 @@ final class Web
             (bool)preg_match('#^/api/team/approvals/(ap-[0-9a-f]{12})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->answer($mm[1],
                 match ((string)($b['decision'] ?? '')) { 'approve' => true, 'refuse' => false, default => $this->fail(400, 'decision: approve or refuse') }, (string)($b['note'] ?? ''))),
             // 1.135.0 (PRD J7): how my agent team is doing, its improvement notebook (decided by the person), the monthly review
-            $path === '/api/team/audit' && $m === 'GET' => $this->team(fn($t) => ['configured' => true, 'audit' => $t->audit(), 'improvements' => $t->improvements()]),
+            $path === '/api/team/audit' && $m === 'GET' => $this->team(fn($t) => ['configured' => true, 'audit' => $t->audit(), 'improvements' => $t->improvements(),
+                'models' => (function () use ($t) { try { return $t->routes(); } catch (\RuntimeException $e) { return ['error' => $e->getMessage()]; } })()]),
             $path === '/api/team/review' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->review()),
             (bool)preg_match('#^/api/team/improvements/([1-9][0-9]{0,9})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->decide((int)$mm[1],
                 match ((string)($b['decision'] ?? '')) { 'accept' => true, 'refuse' => false, default => $this->fail(400, 'decision: accept or refuse') }, (string)($b['note'] ?? ''))),

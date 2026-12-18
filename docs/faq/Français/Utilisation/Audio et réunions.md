@@ -77,7 +77,7 @@
   Talia pour Android* (autorisez une fois l'installation depuis le navigateur) ; les versions suivantes sont signées
   avec la même clé et s'installent par-dessus. Un APK posé à la main avec `talixio talia-apk` est gardé ;
   `TALIXIO_TALIA_BUILD=off` coupe la récupération.
-- **Mot d'éveil « Talia »** (1.143.0, dans l'appli Android) : sur l'écran de Talia, cochez *Mot d'éveil*. Le téléphone
+- **Mot d'éveil « Talia »** (1.151.0, dans l'appli Android) : sur l'écran de Talia, cochez *Mot d'éveil*. Le téléphone
   écoute alors « Talia », même écran éteint et depuis une autre appli, et ouvre Talia en écoute quand il l'entend, comme
   le bouton *Parler*. L'écoute se fait sur le téléphone lui-même (la méthode d'openWakeWord) : rien n'est enregistré ni
   envoyé avant le mot ; la notification « J'écoute « Talia » » et le témoin de micro d'Android le montrent tout du long,
