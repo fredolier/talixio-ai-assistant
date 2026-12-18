@@ -91,7 +91,10 @@ semaine par défaut, jusqu'à deux). À chaque fois, une mission part vers le `p
 prochain texte en attente dans la bibliothèque, par ordre de nom, dans `/Visibility/posts` ou `/Visibility/articles`
 (créés pour vous ; un autre dossier peut être donné), et le publie tel quel après ses propres vérifications ; quand aucun
 n'attend, il en écrit un nouveau sur votre ligne, sans reprendre les titres récents. Une publication qui n'est pas partie
-(plafond, jeton refusé, texte contraire à une règle) est signalée aussitôt. Chaque lundi, une notification fait le point
+(plafond, jeton refusé, texte contraire à une règle) est signalée aussitôt. Par défaut, chaque publication est d'abord
+préparée et part 30 minutes plus tard : une notification dit ce qui part et quand, avec le texte ; dites « annule la
+publication » pour la retenir (elle ne part jamais, la suivante suit). Donnez un autre délai au lancement (0 à 120
+minutes ; 0 publie tout de suite). Chaque lundi, une notification fait le point
 de la semaine : ce qui est parti, les totaux, les textes encore en attente, les chiffres de visibilité (Chiffres
 Business, s'ils sont réglés) et vos cibles. « Où en est l'objectif
 visibilité ? » dit combien sont parties et la dernière (les liens affichés dessous) ; « arrête l'objectif visibilité »

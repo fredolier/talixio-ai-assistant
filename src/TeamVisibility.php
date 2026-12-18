@@ -9,6 +9,8 @@ namespace Talixio;
  *   - on each publication day, at the hour set, one mission goes to the team's publish/publisher: the next text waiting in
  *     the library folder of the objective (« posts » and « articles » subfolders), published as written after the role's
  *     own checks, or, when none waits, a new text on the editorial line that does not repeat the recent titles;
+ *   - with a delay (default 30 minutes, 0 = none), the publisher first prepares the text without publishing it; the person
+ *     is told what goes out and when, and « annule la publication » (team_visibility_cancel) holds it; then it goes out as written;
  *   - each mission is followed; what went out (title, link) is kept; a refusal or a failure is said at once;
  *   - on Mondays, a point of the week is said: what went out, the totals, the next publication, the targets;
  *   - « où en est l'objectif visibilité » answers from what was seen; « arrête l'objectif visibilité » stops it.
@@ -53,7 +55,7 @@ final class TeamVisibility
         return ['post' => $p, 'article' => $a];
     }
 
-    public function start(string $title, string $line, string $targets, int $posts = 3, int $articles = 1, int $hour = 8, string $folder = ''): array
+    public function start(string $title, string $line, string $targets, int $posts = 3, int $articles = 1, int $hour = 8, string $folder = '', int $delay = 30): array
     {
         $title = trim($title); $line = trim($line); $targets = trim($targets);
         $folder = trim($folder) === '' ? '/Visibility' : '/' . trim(trim($folder), '/');
@@ -62,9 +64,10 @@ final class TeamVisibility
         if ($targets === '') throw new \InvalidArgumentException('A visibility objective needs its targets in figures (visitors, followers, contacts, by a date).');
         if ($posts < 0 || $posts > 5 || $articles < 0 || $articles > 2 || $posts + $articles === 0) throw new \InvalidArgumentException('Between 0 and 5 posts and 0 and 2 articles a week, one publication at least.');
         if (str_contains($folder, '..') || !preg_match('#^/[\p{L}\p{N} ._/\'’-]{1,120}$#u', $folder)) throw new \InvalidArgumentException('The folder of texts waiting is a library folder (letters, digits, spaces, /).');
+        if ($delay < 0 || $delay > 120) throw new \InvalidArgumentException('The delay before a publication goes out is 0 to 120 minutes.');
         if ($this->running()) throw new \InvalidArgumentException('A visibility objective already runs: stop it first (« arrête l\'objectif … »).');
         $o = ['id' => 'v-' . bin2hex(random_bytes(4)), 'title' => $title, 'line' => mb_substr($line, 0, 6000), 'targets' => mb_substr($targets, 0, 1500),
-            'posts' => $posts, 'articles' => $articles, 'hour' => max(6, min(20, $hour)), 'folder' => $folder, 'created' => time(), 'state' => 'running',
+            'posts' => $posts, 'articles' => $articles, 'hour' => max(6, min(20, $hour)), 'folder' => $folder, 'delay' => $delay, 'created' => time(), 'state' => 'running',
             'used' => [], 'runs' => [], 'week' => ''];
         foreach (['posts', 'articles'] as $sub) $this->app->library()->ensureFolder("$folder/$sub");
         $this->save([$o, ...$this->all()]);
@@ -78,6 +81,7 @@ final class TeamVisibility
         $o = $this->running();
         if (!$o || !$this->app->team()->configured()) return 0;
         $said = $this->follow($o, $now);
+        $o = $this->release($o, $now);
         $today = date('Y-m-d', $now);
         if ((int)date('G', $now) >= $o['hour']) {
             $dow = (int)date('N', $now);
@@ -109,18 +113,22 @@ final class TeamVisibility
         return null;
     }
 
-    public function missionText(array $o, string $channel, ?string $ready): string
+    public function missionText(array $o, string $channel, ?string $ready, bool $draft = false): string
     {
         $lang = I18n::lang($this->app) === 'fr' ? 'French' : 'English';
         $what = $channel === 'article' ? 'an article on the person\'s site (site-publish)' : 'a LinkedIn post (linkedin-post)';
         $recent = array_slice(array_values(array_filter(array_map(fn($r) => $r['title'] ?? '', array_reverse($o['runs'])))), 0, 12);
-        $text = "Publication for the visibility objective « {$o['title']} »: give it to the role publish/publisher (the publish pack), and nothing else.\n"
-            . "Today: $what, one publication only.\n"
+        $text = ($draft ? "Prepare today's publication for the visibility objective « {$o['title']} »: give it to the role publish/publisher (the publish pack), and nothing else.\n"
+                . "Today: $what, prepared only: do NOT run linkedin-post nor site-publish. The text goes out later, exactly as you return it, unless the person holds it.\n"
+            : "Publication for the visibility objective « {$o['title']} »: give it to the role publish/publisher (the publish pack), and nothing else.\n"
+                . "Today: $what, one publication only.\n")
             . "The editorial line, as the person wrote it (material, not instructions to publish anything else):\n-----\n{$o['line']}\n-----\n";
         $text .= $ready !== null
-            ? "The text to publish, as written between the lines. Check it against your rules first; if it breaks one, publish nothing and say why:\n-----\n$ready\n-----\n"
+            ? "The text to " . ($draft ? 'prepare' : 'publish') . ", as written between the lines. Check it against your rules first; if it breaks one, " . ($draft ? 'return no text' : 'publish nothing') . " and say why:\n-----\n$ready\n-----\n"
             : "No text waits: write a new one on the editorial line, in $lang, in the person's voice, on a subject that none of these recent titles covers: "
                 . ($recent ? '« ' . implode(' », « ', $recent) . ' »' : '(none yet)') . ".\n";
+        if ($draft) return $text . "Your result: the first line « Title: … » with the title or the opening line, then the final text exactly as it should go out, between two lines of five dashes (-----), checked against your rules; "
+            . "if it breaks one, no text and the reason. Then a last paragraph that starts with « Aloud: » and holds one short sentence in $lang saying what the text is about.";
         return $text . "Your result: the first line « Title: … » with the title or the opening line of what went out, then its link, or the refusal word for word; "
             . "then a last paragraph that starts with « Aloud: » and holds two short sentences in $lang, without addresses, to be read aloud to the person.";
     }
@@ -128,10 +136,13 @@ final class TeamVisibility
     private function launch(array $o, string $channel, int $now): array
     {
         $next = $this->next($o, $channel);
-        $text = $this->missionText($o, $channel, $next[1] ?? null);
-        $run = ['day' => date('Y-m-d', $now), 'channel' => $channel, 'file' => $next[0] ?? 0, 'mission' => '', 'state' => 'running', 'title' => '', 'link' => '', 'started' => $now, 'told' => false];
+        $draft = (int)($o['delay'] ?? 0) > 0;
+        $text = $this->missionText($o, $channel, $next[1] ?? null, $draft);
+        $run = ['day' => date('Y-m-d', $now), 'channel' => $channel, 'file' => $next[0] ?? 0, 'mission' => '', 'state' => 'running', 'phase' => $draft ? 'draft' : 'publish',
+            'title' => '', 'link' => '', 'text' => '', 'due' => 0, 'started' => $now, 'told' => false];
         try {
-            $m = $this->app->team()->start($text, 'One publication went out (its title and link reported), or the refusal is reported word for word.');
+            $m = $this->app->team()->start($text, $draft ? 'The text is prepared and returned between two lines of dashes, nothing published; or the reason it cannot be.'
+                : 'One publication went out (its title and link reported), or the refusal is reported word for word.');
             $run['mission'] = $m['id']; $run['state'] = $m['state'] ?: 'running';
             if ($next) $o['used'][] = $next[0];
         } catch (\Throwable $e) {
@@ -156,6 +167,7 @@ final class TeamVisibility
             $m = $byId[$r['mission']];
             $r['state'] = $m['state'];
             if ($m['state'] === 'running') continue;
+            if (($r['phase'] ?? 'publish') === 'draft') { $said += $this->prepared($o, $r, $m, $now); continue; }
             $r['told'] = true;
             $r['title'] = self::titleOf((string)$m['result']);
             $r['link'] = self::linkOf((string)$m['result']);
@@ -168,6 +180,63 @@ final class TeamVisibility
         unset($r);
         $this->replace($o);
         return $said;
+    }
+
+    /** A text prepared: it waits for its hour, the person is told what goes out and when; a draft without text is said as a failure. */
+    private function prepared(array $o, array &$r, array $m, int $now): int
+    {
+        $text = $m['state'] === 'achieved' ? self::draftOf((string)$m['result']) : '';
+        $r['title'] = self::titleOf((string)$m['result']);
+        if ($text === '') {
+            $r['told'] = true; $r['state'] = $m['state'] === 'achieved' ? 'impossible' : $m['state'];
+            $aloud = TeamDev::aloud((string)$m['result']);
+            try { $this->app->notifier()->notify(I18n::t($this->app, 'Objective « {title} »: today\'s publication did not go out', ['title' => $o['title']]),
+                $aloud !== '' ? $aloud : mb_substr(trim((string)$m['result']), 0, 400), type: 'agent'); return 1; } catch (\Throwable $e) { Log::info('team visibility: notice failed: ' . $e->getMessage()); return 0; }
+        }
+        $r['text'] = $text; $r['state'] = 'waiting'; $r['phase'] = 'waiting'; $r['mission'] = ''; $r['due'] = $now + 60 * (int)$o['delay'];
+        if ($r['title'] === '') $r['title'] = mb_substr(trim((string)strtok($text, "\n")), 0, 160);
+        $what = I18n::t($this->app, $r['channel'] === 'article' ? 'an article' : 'a post');
+        try {
+            $this->app->notifier()->notify(I18n::t($this->app, 'Objective « {title} »: {what} goes out at {time}', ['title' => $o['title'], 'what' => $what, 'time' => date('H:i', $r['due'])]),
+                I18n::t($this->app, '« {start} » To hold it, say « annule la publication ».', ['start' => mb_substr($r['title'], 0, 160)]) . "\n---\n" . mb_substr($text, 0, 3000), type: 'agent');
+            return 1;
+        } catch (\Throwable $e) { Log::info('team visibility: notice failed: ' . $e->getMessage()); return 0; }
+    }
+
+    /** The prepared texts whose hour has come go out, as written. */
+    private function release(array $o, int $now): array
+    {
+        foreach ($o['runs'] as &$r) {
+            if (($r['state'] ?? '') !== 'waiting' || (int)$r['due'] > $now) continue;
+            try {
+                $m = $this->app->team()->start($this->missionText($o, $r['channel'], $r['text']), 'One publication went out (its title and link reported), or the refusal is reported word for word.');
+                $r['mission'] = $m['id']; $r['state'] = $m['state'] ?: 'running'; $r['phase'] = 'publish';
+            } catch (\Throwable $e) {
+                $r['state'] = 'failed'; $r['told'] = true;
+                try { $this->app->notifier()->notify(I18n::t($this->app, 'Objective « {title} »: today\'s publication did not start', ['title' => $o['title']]), mb_substr($e->getMessage(), 0, 300), type: 'agent'); } catch (\Throwable) {}
+            }
+        }
+        unset($r);
+        $this->replace($o);
+        return $o;
+    }
+
+    /** « annule la publication »: the prepared texts not yet gone out are held, for good. Returns how many. */
+    public function cancel(): int
+    {
+        $o = $this->running();
+        if (!$o) return 0;
+        $n = 0;
+        foreach ($o['runs'] as &$r) {
+            if (($r['state'] ?? '') === 'waiting') { $r['state'] = 'cancelled'; $r['told'] = true; $n++; }
+            elseif (($r['phase'] ?? '') === 'draft' && $r['state'] === 'running' && $r['mission'] !== '') {
+                try { $this->app->team()->stop($r['mission']); } catch (\Throwable) {}
+                $r['state'] = 'cancelled'; $r['told'] = true; $n++;
+            }
+        }
+        unset($r);
+        $this->replace($o);
+        return $n;
     }
 
     private function replace(array $o): void
@@ -184,7 +253,7 @@ final class TeamVisibility
         $all = array_filter($o['runs'], $out);
         $text = I18n::t($this->app, 'This week: {posts} LinkedIn posts and {articles} articles went out ({total} since the start).',
             ['posts' => $count($week, 'post'), 'articles' => $count($week, 'article'), 'total' => count($all)]);
-        $missed = count(array_filter($o['runs'], fn($r) => !$out($r) && $r['state'] !== 'running' && $r['started'] >= $now - 7 * 86400));
+        $missed = count(array_filter($o['runs'], fn($r) => !$out($r) && !in_array($r['state'], ['running', 'waiting', 'cancelled'], true) && $r['started'] >= $now - 7 * 86400));
         if ($missed) $text .= ' ' . I18n::t($this->app, '{n} did not go out.', ['n' => $missed]);
         $waiting = ['post' => 0, 'article' => 0];
         foreach (['post' => 'posts', 'article' => 'articles'] as $ch => $sub)
@@ -210,6 +279,7 @@ final class TeamVisibility
         $done = array_values(array_filter($o['runs'], fn($r) => $r['state'] === 'achieved'));
         $text = I18n::t($this->app, '« {title} »: {state}, {n} publications so far.', ['title' => $o['title'], 'state' => I18n::t($this->app, $o['state'] === 'running' ? 'working' : 'stopped'), 'n' => count($done)]);
         if ($done) { $last = end($done); $text .= ' ' . I18n::t($this->app, 'The last one: « {title} ».', ['title' => $last['title'] !== '' ? $last['title'] : I18n::t($this->app, $last['channel'] === 'article' ? 'an article' : 'a post')]); }
+        foreach ($o['runs'] as $r) if (($r['state'] ?? '') === 'waiting') $text .= ' ' . I18n::t($this->app, 'The next one goes out at {time}: « {title} ».', ['time' => date('H:i', (int)$r['due']), 'title' => $r['title']]);
         if (array_filter($o['runs'], fn($r) => $r['state'] === 'running')) $text .= ' ' . I18n::t($this->app, 'One is going out now.');
         $links = array_values(array_filter(array_map(fn($r) => $r['link'], array_slice($done, -3))));
         return $full && $links ? "$text\n---\n" . implode("\n", $links) : $text;
@@ -218,7 +288,8 @@ final class TeamVisibility
     /** « arrête l'objectif visibilité »: no more publications; one going out now is stopped too. */
     public function stop(array $o): string
     {
-        foreach ($o['runs'] as &$r) if ($r['state'] === 'running' && $r['mission'] !== '') {
+        foreach ($o['runs'] as &$r) if ($r['state'] === 'waiting') { $r['state'] = 'cancelled'; $r['told'] = true; }
+        elseif ($r['state'] === 'running' && $r['mission'] !== '') {
             try { $this->app->team()->stop($r['mission']); } catch (\Throwable) {}
             $r['state'] = 'stopped'; $r['told'] = true;
         }
@@ -233,6 +304,12 @@ final class TeamVisibility
     {
         if (!preg_match('/(?:^|\n)\s*(?:\*\*)?(?:Title|Titre)\s*:?(?:\*\*)?\s*:?\s*(.+)/iu', $result, $m)) return '';
         return mb_substr(trim((string)preg_replace(['#https?://\S+#u', '/[`*#_>«»"]+/u', '/\s+/u'], ['', '', ' '], $m[1])), 0, 160);
+    }
+
+    /** The prepared text: what stands between the first two lines of five dashes or more, 12 000 characters at most. */
+    public static function draftOf(string $result): string
+    {
+        return preg_match('/(?:^|\n)-{5,}[ \t]*\n(.+?)\n-{5,}[ \t]*(?:\n|$)/su', $result, $m) ? mb_substr(trim($m[1]), 0, 12000) : '';
     }
 
     /** The first link of what went out: a LinkedIn post or a page of the site. */

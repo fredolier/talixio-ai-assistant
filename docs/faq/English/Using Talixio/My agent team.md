@@ -83,7 +83,10 @@ one mission goes to the team's `publish/publisher` (agent-network's `publish` pa
 site's secret, the cap a day and the journal). It takes the next text waiting in the library, in name order, in
 `/Visibility/posts` or `/Visibility/articles` (made for you; another folder can be named), and publishes it as written
 after its own checks; when none waits, it writes a new one on your line that does not repeat the recent titles. A
-publication that did not go out (a cap, a token refused, a text that breaks a rule) is said at once. Every Monday a
+publication that did not go out (a cap, a token refused, a text that breaks a rule) is said at once. By default each
+publication is first prepared and goes out 30 minutes later: a notification says what goes out and when, with the text;
+say « annule la publication » to hold it (it never goes out, the next one follows). Give another delay when you start
+the objective (0 to 120 minutes; 0 publishes at once). Every Monday a
 notification gives the week: what went out, the totals, the texts still waiting, the visibility figures (Business
 figures, when set) and your targets. « Où en est l'objectif
 visibilité ? » says how many went out and the last one (the links shown below); « arrête l'objectif visibilité » stops

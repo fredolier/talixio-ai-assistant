@@ -81,18 +81,27 @@ final class TeamTools
              'posts_per_week' => ['type' => 'integer', 'description' => 'optional: LinkedIn posts a week, 0 to 5, default 3 (Monday, Wednesday, Friday)'],
              'articles_per_week' => ['type' => 'integer', 'description' => 'optional: site articles a week, 0 to 2, default 1 (Tuesday)'],
              'hour' => ['type' => 'integer', 'description' => 'optional: the hour of publication, 6 to 20, default 8'],
-             'folder' => ['type' => 'string', 'description' => 'optional: the library folder of texts waiting, default /Visibility']], ['title', 'line', 'targets'],
+             'folder' => ['type' => 'string', 'description' => 'optional: the library folder of texts waiting, default /Visibility'],
+             'delay_minutes' => ['type' => 'integer', 'description' => 'optional: the text is prepared first and goes out this many minutes later unless the user holds it (« annule la publication »), 0 to 120, default 30; 0 publishes at once']], ['title', 'line', 'targets'],
             function (array $a) {
                 if (($g = $this->tools->outsideRuntime('Give my agent team the visibility objective')) !== null) return $g;
                 if (!$this->app->team()->configured()) return 'error: my agent team is not connected (Settings → My agent team).';
-                try { $o = $this->app->teamVisibility()->start((string)$a['title'], (string)$a['line'], (string)$a['targets'], (int)($a['posts_per_week'] ?? 3), (int)($a['articles_per_week'] ?? 1), (int)($a['hour'] ?? 8) ?: 8, (string)($a['folder'] ?? '')); }
+                try { $o = $this->app->teamVisibility()->start((string)$a['title'], (string)$a['line'], (string)$a['targets'], (int)($a['posts_per_week'] ?? 3), (int)($a['articles_per_week'] ?? 1), (int)($a['hour'] ?? 8) ?: 8, (string)($a['folder'] ?? ''), (int)($a['delay_minutes'] ?? 30)); }
                 catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
                 $d = TeamVisibility::days($o['posts'], $o['articles']);
                 return "visibility objective « {$o['title']} » given to the team: posts on ISO days " . (implode(',', $d['post']) ?: 'none') . ', articles on ' . (implode(',', $d['article']) ?: 'none')
-                    . " at {$o['hour']}:00; texts waiting are read from {$o['folder']}/posts and {$o['folder']}/articles, in name order.";
+                    . " at {$o['hour']}:00" . ($o['delay'] > 0 ? ", each prepared first and going out {$o['delay']} minutes later unless held (« annule la publication »)" : ', published at once')
+                    . "; texts waiting are read from {$o['folder']}/posts and {$o['folder']}/articles, in name order.";
             },
             fn(array $a) => 'Give my agent team the visibility objective « ' . mb_substr((string)($a['title'] ?? ''), 0, 60) . ' »: ' . max(0, min(5, (int)($a['posts_per_week'] ?? 3))) . ' LinkedIn posts and '
                 . max(0, min(2, (int)($a['articles_per_week'] ?? 1))) . " site articles a week, published without asking.\nEditorial line: " . mb_substr((string)($a['line'] ?? ''), 0, 1200) . "\nTargets: " . mb_substr((string)($a['targets'] ?? ''), 0, 400));
+        $this->tools->register('team_visibility_cancel', 'Hold the visibility objective\'s publication that is prepared and not gone out yet (« annule la publication »): it never goes out; the objective goes on with the next one. '
+            . 'To stop the whole objective, « arrête l\'objectif … ». The user approves first.', [], [],
+            function (array $a) {
+                $n = $this->app->teamVisibility()->cancel();
+                return $n > 0 ? "$n prepared publication(s) held: they will not go out." : 'No publication is waiting to go out.';
+            },
+            fn(array $a) => 'Hold the prepared publication of the visibility objective: it will not go out.');
         $this->tools->register('team_mission_stop', 'Stop one of my agent team\'s missions (an id from team_missions): the master stops working on it. The user approves first.',
             ['mission' => ['type' => 'string']], ['mission'],
             function (array $a) {

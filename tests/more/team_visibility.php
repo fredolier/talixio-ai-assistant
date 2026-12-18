@@ -32,12 +32,12 @@ $va = App::fromEnv(); $va->cfg->notify = [];
 $vis = $va->teamVisibility();
 $line = "Talixio: European AI hosted at the client's, and a company run by its own agents. Plain voice, no client named, no price, no date promised.";
 $bad = [];
-foreach ([['', $line, '800 visitors'], ['visibility', 'too short', '800 visitors'], ['visibility', $line, ''], ['visibility', $line, '800', 9, 0], ['visibility', $line, '800', 0, 0], ['visibility', $line, '800', 3, 1, 8, '/../etc']] as $args) {
+foreach ([['', $line, '800 visitors'], ['visibility', 'too short', '800 visitors'], ['visibility', $line, ''], ['visibility', $line, '800', 9, 0], ['visibility', $line, '800', 0, 0], ['visibility', $line, '800', 3, 1, 8, '/../etc'], ['visibility', $line, '800', 3, 1, 8, '', 121]] as $args) {
     try { $vis->start(...$args); } catch (\InvalidArgumentException $e) { $bad[] = $e->getMessage(); }
 }
-check('visibility: a bad name, line, targets, cadence or folder is refused', count($bad) === 6, json_encode($bad));
+check('visibility: a bad name, line, targets, cadence, folder or delay is refused', count($bad) === 7, json_encode($bad));
 check('visibility: days for 3 posts and 1 article are Monday, Wednesday, Friday and Tuesday', \Talixio\TeamVisibility::days(3, 1) === ['post' => [1, 3, 5], 'article' => [2]]);
-$o = $vis->start('visibilité', $line, '800 visitors a month by 18 March', 3, 1, 8);
+$o = $vis->start('visibilité', $line, '800 visitors a month by 18 March', 3, 1, 8, '', 0);
 $va->library()->saveNote('/Visibility/posts', '01-launch.md', "I am handing my company to AI agents.\n\nThree rules: a budget, my signature, Europe.");
 check('visibility: the folders of texts waiting are made', $va->library()->exists('/Visibility/posts') && $va->library()->exists('/Visibility/articles'));
 try { $vis->start('second', $line, '1'); $dup = false; } catch (\InvalidArgumentException $e) { $dup = true; }
@@ -79,6 +79,40 @@ check('visibility: « arrête l\'objectif visibilité » stops it, nothing start
     && $vis->tick(mktime(8, 30, 0, 12, 23, 2026)) === 0, $sr);
 check('visibility: titleOf and linkOf read the publisher\'s result', \Talixio\TeamVisibility::titleOf("**Title:** « Hello » https://x.y/z") === 'Hello'
     && \Talixio\TeamVisibility::linkOf('see https://www.talixio.com/articles/a-b/.') === 'https://www.talixio.com/articles/a-b/');
+// with a delay: prepared first, said with its hour, held by « annule la publication », else out as written
+$o2 = $vis->start('visibilité', $line, '800 visitors', 3, 0, 8, '', 30);
+$posts = 0;
+$vis->tick(mktime(8, 5, 0, 12, 23, 2026)); // a Wednesday
+$obj = json_decode($lastReq()['body'] ?? '', true)['objective'] ?? '';
+check('visibility delay: the publisher prepares the text and is told not to publish', str_contains($obj, 'Prepare today\'s publication') && str_contains($obj, 'do NOT run linkedin-post nor site-publish')
+    && str_contains($obj, 'between two lines of five dashes'), $obj);
+file_put_contents("$log.missions", json_encode([['id' => 'm-00aa11bb22cd', 'objective' => 'x', 'state' => 'achieved', 'created_ms' => 1765000000000,
+    'result' => "Title: What AI must never do alone\n-----\nWhen agents work alone, the question is what they never do without me.\n\n#AgentsIA\n-----\n\nAloud: A post on the limits of agents."]]));
+$q1 = (int)$va->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn();
+check('visibility delay: the prepared text is said with its hour and how to hold it', $vis->tick(mktime(8, 10, 0, 12, 23, 2026)) === 1
+    && str_contains($n1 = $va->store->q('SELECT title || " | " || body FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), 'a post goes out at 08:40')
+    && str_contains($n1, 'say « annule la publication »') && str_contains($n1, 'When agents work alone'), $n1 ?? '');
+check('visibility delay: « où en est » gives the hour of the next one', str_contains($va->agentHub()->goalStatusText('visibilité'), 'The next one goes out at 08:40: « What AI must never do alone ».'));
+$n = count($requests());
+$vis->tick(mktime(8, 30, 0, 12, 23, 2026));
+check('visibility delay: before its hour, nothing goes out', !array_filter(array_slice($requests(), $n), fn($r) => ($r['method'] ?? '') === 'POST' && ($r['path'] ?? '') === '/api/missions'));
+@unlink("$log.missions");
+$vis->tick(mktime(8, 41, 0, 12, 23, 2026));
+$obj = json_decode($lastReq()['body'] ?? '', true)['objective'] ?? '';
+check('visibility delay: at its hour, the prepared text goes out as written', str_contains($obj, 'Today: a LinkedIn post (linkedin-post), one publication only')
+    && str_contains($obj, "-----\nWhen agents work alone, the question is what they never do without me.\n\n#AgentsIA\n-----"), $obj);
+file_put_contents("$log.missions", json_encode([['id' => 'm-00aa11bb22cd', 'objective' => 'x', 'state' => 'achieved', 'created_ms' => 1765000000000, 'result' => "Title: What AI must never do alone\n-----\nFriday's text.\n-----"]]));
+$vis->tick(mktime(8, 50, 0, 12, 23, 2026)); // Wednesday's publication ends (achieved)
+$vis->tick(mktime(8, 5, 0, 12, 25, 2026)); // Friday: prepared
+$vis->tick(mktime(8, 10, 0, 12, 25, 2026)); // its text arrives, it waits
+check('visibility delay: « annule la publication » holds the prepared text', $vis->cancel() === 1 && ($w = array_values(array_filter($vis->running()['runs'], fn($r) => $r['day'] === '2026-12-25')))
+    && $w[0]['state'] === 'cancelled', json_encode($w ?? []));
+$n = count($requests());
+$vis->tick(mktime(9, 0, 0, 12, 25, 2026));
+check('visibility delay: a held text never goes out', !array_filter(array_slice($requests(), $n), fn($r) => ($r['method'] ?? '') === 'POST' && ($r['path'] ?? '') === '/api/missions'));
+check('visibility delay: the hold tool is an action too', in_array('team_visibility_cancel', Tools::EFFECTS, true));
+check('visibility delay: draftOf reads the text between the dashes', \Talixio\TeamVisibility::draftOf("Title: x\n------\nline 1\nline 2\n------\nAloud: y") === "line 1\nline 2" && \Talixio\TeamVisibility::draftOf('no text') === '');
+$vis->stop($vis->running());
 @unlink("$log.missions");
 
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

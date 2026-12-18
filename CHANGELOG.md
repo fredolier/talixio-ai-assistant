@@ -18,6 +18,9 @@ The visibility objective, given to my agent team (Business pilot, LinkedIn and t
   (1.202.0) when set, the targets. No model on this side.
 - « où en est l'objectif visibilité » (count, last title, links shown below), « arrête l'objectif visibilité » (stops the
   publication going out too), the morning list of objectives. One visibility objective at a time.
+- A delay before a publication goes out (PRD J5-4a; `delay_minutes`, 0 to 120, default 30): the publisher first prepares
+  the text without publishing it, the person is told what goes out and when (the text below), « annule la publication »
+  (tool `team_visibility_cancel`) holds it for good; at its hour it goes out as written.
 
 ## 1.202.0 (2026-12-18)
 
