@@ -4662,5 +4662,7 @@ window.I18N.fr = {
   "Voice": "Voix",
   "No Piper on this server: the phone reads the answers.": "Pas de Piper sur ce serveur : le téléphone lit les réponses.",
   "Piper, {n} voice(s)": "Piper, {n} voix",
-  "Piper has no voice yet: talixio talia-voice fetch fr_FR-siwis-medium": "Piper n'a pas encore de voix : talixio talia-voice fetch fr_FR-siwis-medium"
+  "Piper has no voice yet: talixio talia-voice fetch fr_FR-siwis-medium": "Piper n'a pas encore de voix : talixio talia-voice fetch fr_FR-siwis-medium",
+  "Dolibarr key for draft invoices": "Clé Dolibarr pour les factures en brouillon",
+  "Optional: the API key of a second Dolibarr user who may create invoices (not validate them). The assistant prepares draft invoices with it, each after your approval. Empty: no drafts.": "Facultatif : la clé API d'un second utilisateur Dolibarr qui peut créer des factures (pas les valider). L'assistant prépare avec elle des factures en brouillon, chacune après votre accord. Vide : pas de brouillon."
 };

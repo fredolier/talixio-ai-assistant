@@ -137,6 +137,7 @@ final class Settings
             'dolibarr' => ['Dolibarr', 'Read your invoices, quotes and customers from your Dolibarr (its « API REST » module must be on). Read only.', [
                 ['TALIXIO_DOLIBARR_URL', 'Dolibarr address', 'url', 'e.g. https://erp.example.com'],
                 ['TALIXIO_DOLIBARR_KEY', 'Dolibarr API key', 'secret', 'In Dolibarr: the user\'s card → API key. Give that user read rights only (invoices, quotes, third parties).'],
+                ['TALIXIO_DOLIBARR_DRAFT_KEY', 'Dolibarr key for draft invoices', 'secret', 'Optional: the API key of a second Dolibarr user who may create invoices (not validate them). The assistant prepares draft invoices with it, each after your approval. Empty: no drafts.'],
             ]],
             'signal' => ['Signal', 'A number dedicated to the assistant, registered with "sudo talixio signal register" (in Docker: "docker exec -it talixio-<you> talixio signal register"; see the README).', [
                 ['TALIXIO_SIGNAL_NUMBER', 'Assistant\'s number', 'text', '+33…'],

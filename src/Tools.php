@@ -47,7 +47,7 @@ final class Tools
         'apps' => [['app_'], '/\bapps?\b|appli|widget|dashboard|tableau de bord|mini.?app|outil visuel|visuali[sz]/iu', 'small apps for the Apps menu (build, list, change)'],
         'gestures' => [['gesture_'], '/geste|gesture|\\bpush|pousse|fusionn|\\bmerge|déploi|deploy|étiquette|\\blabel|rappelle-moi de|remind me to/iu', 'gestures only the user makes (push, merge, deploy), reminded'],
         'indicators' => [['indicators'], '/indicateur|indicator|taux|rate|mesure|measure|performance|comment vont|how are/iu', 'the week\'s indicators from the user\'s decisions'],
-        'dolibarr' => [['dolibarr'], '/dolibarr|factur|invoice|devis|quote|impay|unpaid|doit de l|owes|client|customer|encaiss|chiffre d.affaires|revenue/iu', 'invoices, quotes and customers from Dolibarr'],
+        'dolibarr' => [['dolibarr', 'dolibarr_reminders', 'dolibarr_invoice_draft'], '/dolibarr|factur|invoice|devis|quote|impay|unpaid|doit de l|owes|client|customer|encaiss|chiffre d.affaires|revenue/iu', 'invoices, quotes and customers from Dolibarr'],
         'loose' => [['loose_ends'], '/traîne|traine|oubli|forgot|relanc|follow.?up|en plan|hanging|loose end|sans réponse|unanswered|en retard|overdue/iu', 'what is left hanging: objectives, emails, tasks, studies to relaunch'],
         'watchers' => [['watchers_', 'watch_'], '/veilleur|watcher|webhook|surveill|sonde|probe|certificat|certificate|pipeline|alerte|alert/iu', 'the watchers: webhooks, pages, certificates and dates watched without a model'],
         'usage' => [['usage_'], '/coût|cost|budget|dépens|spent|spend|token|usage|consomm|factur|bill|prix|price|combien|how much/iu', 'what the assistant has spent'],
@@ -1279,7 +1279,7 @@ final class Tools
     }
 
     /** Never allowed without asking, whatever TALIXIO_AUTO_APPROVE says: installing on the user's machines (talixio-debian D-8). */
-    public const ALWAYS_ASK = ['infra_execute'];
+    public const ALWAYS_ASK = ['infra_execute', 'dolibarr_invoice_draft'];
 
     /** Called by the model. Sensitive tools become approval requests. */
     /** Set by ShieldedProvider while a model runs (pseudonymisation): arguments restored, results masked for it. */
@@ -1337,14 +1337,14 @@ final class Tools
      * (a test checks each tool is in one of the two). fetch_url and browser_open have their own rule (addresses in that
      * content). space_notes and spaces read with their read actions only; connectors' tools that change something already ask.
      */
-    public const READS = ['dolibarr', 'infra_cve', 'infra_plan', 'infra_state', 'agents_knowledge', 'agents_list', 'app_get', 'app_list', 'ask_director', 'board_changes', 'board_get', 'board_list', 'browser_api_calls', 'browser_back', 'browser_open', 'browser_read',
+    public const READS = ['dolibarr', 'dolibarr_reminders', 'infra_cve', 'infra_plan', 'infra_state', 'agents_knowledge', 'agents_list', 'app_get', 'app_list', 'ask_director', 'board_changes', 'board_get', 'board_list', 'browser_api_calls', 'browser_back', 'browser_open', 'browser_read',
         'browser_screenshot', 'calendar_events', 'check_inbox', 'contact_find', 'decide', 'directive_inbox', 'directive_status', 'directive_tell', 'eurlex_get', 'eurlex_search',
         'fetch_url', 'file_read', 'forecast', 'judilibre_get', 'judilibre_search', 'kb_find', 'kb_inbox', 'kb_list', 'kb_recent',
         'kb_related', 'kb_search', 'kb_versions', 'legifrance_get', 'legifrance_search', 'list_jobs', 'list_tasks', 'mail_draft', 'mail_list', 'mail_read', 'mail_triage',
         'memory_read', 'peer_inbox', 'peer_list', 'peer_queries', 'peer_status', 'phone_action', 'role_find', 'script_read', 'search_memory', 'share_list',
         'skill_read', 'space_notes', 'spaces', 'spotify_now', 'team_missions', 'tools_more', 'indicators', 'loose_ends', 'usage_report', 'watch_events', 'watchers_list', 'web_search'];
     /** Tools that change something or send something out: after content written by others, they ask first. */
-    public const EFFECTS = ['infra_execute', 'agent_answer', 'agent_start', 'agent_stop', 'agents_priorities', 'app_save', 'archive_job', 'asset_install', 'asset_publish', 'asset_publish_file', 'board_add', 'board_delete', 'board_invite',
+    public const EFFECTS = ['infra_execute', 'dolibarr_invoice_draft', 'agent_answer', 'agent_start', 'agent_stop', 'agents_priorities', 'app_save', 'archive_job', 'asset_install', 'asset_publish', 'asset_publish_file', 'board_add', 'board_delete', 'board_invite',
         'board_log_time', 'board_prioritize', 'board_update', 'browser_click', 'browser_save_login', 'browser_select', 'browser_type', 'calendar_add',
         'cancel_job', 'cancel_task', 'conductor_dispatch', 'gesture_prepare', 'goal_start', 'connector_install_github', 'contact_save', 'continue_job', 'delegate', 'direct', 'directive_rate',
         'directive_steer', 'kb_make_document',
@@ -1356,7 +1356,7 @@ final class Tools
     /** Tools whose results are written by others: emails, web pages, search results, connectors. */
     public static function untrustedSource(string $name): bool
     {
-        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'browser_') || in_array($name, ['agents_knowledge', 'agents_list', 'team_missions', 'infra_cve', 'infra_plan', 'infra_state', 'dolibarr', 'mail_list', 'mail_read', 'mail_triage', 'fetch_url', 'web_search', 'file_read', 'kb_search', 'calendar_events', 'peer_inbox', 'peer_status', 'directive_inbox', 'check_inbox', 'watch_events', 'loose_ends'], true);
+        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'browser_') || in_array($name, ['agents_knowledge', 'agents_list', 'team_missions', 'infra_cve', 'infra_plan', 'infra_state', 'dolibarr', 'dolibarr_reminders', 'mail_list', 'mail_read', 'mail_triage', 'fetch_url', 'web_search', 'file_read', 'kb_search', 'calendar_events', 'peer_inbox', 'peer_status', 'directive_inbox', 'check_inbox', 'watch_events', 'loose_ends'], true);
     }
 
     /** Untrusted sources that hold the user's own data (not only the public web): a GET form must not carry it out. */

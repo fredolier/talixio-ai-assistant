@@ -127,6 +127,7 @@ final class Config
     public string $infraToken = '';
     public string $dolibarrUrl = '';  // J2-3: Dolibarr's REST API, read with a user's API key (DOLAPIKEY)
     public string $dolibarrKey = '';
+    public string $dolibarrDraftKey = ''; // J5-2 (1.202.0): a second user's key, who may create invoices: drafts only
     public string $infraAlertSecret = ''; // D-6: the collector signs its alerts with it (HMAC-SHA256)
     public string $infraCliUrl = '';   // D-8: the talixio-cli API (plan and execute actions on the machines), with an operator token
     public string $infraCliToken = '';
@@ -343,6 +344,7 @@ final class Config
         $c->infraAlertSecret = trim($e('TALIXIO_INFRA_ALERT_SECRET'));
         $c->dolibarrUrl = rtrim(trim($e('TALIXIO_DOLIBARR_URL')), '/');
         $c->dolibarrKey = trim($e('TALIXIO_DOLIBARR_KEY'));
+        $c->dolibarrDraftKey = trim($e('TALIXIO_DOLIBARR_DRAFT_KEY'));
         $c->infraCliUrl = rtrim(trim($e('TALIXIO_INFRA_CLI_URL')), '/');
         $c->infraCliToken = trim($e('TALIXIO_INFRA_CLI_TOKEN'));
         $c->infraFleet = strtolower(trim($e('TALIXIO_INFRA_FLEET')));

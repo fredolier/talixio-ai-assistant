@@ -232,7 +232,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from J2-2: no curve over time (the collector's history is not drawn); one machine's detail stays text.
 - Left from J2-3: checked against a fake Dolibarr only (the field names `remaintopay`, `fin_validite` and the filter
   syntax are to confirm on Fred's own Dolibarr); the level of business figures (R307, open); no card (curve of
-  collections) yet; supplier invoices and bank lines not read; drafts and reminders are J5-2, gated.
+  collections) yet; supplier invoices and bank lines not read.
+- Done: J5-2 (1.202.0): payment reminders prepared from the late invoices (`dolibarr_reminders`, a read; each email goes
+  through `mail_send`, approved) and draft invoices (`dolibarr_invoice_draft`, always asked, class C by voice) with a
+  second key `TALIXIO_DOLIBARR_DRAFT_KEY`. Left: checked against a fake Dolibarr only (`POST /invoices` returning the
+  id, the fields `subprice`/`tva_tx`/`note_public` to confirm on Fred's Dolibarr); no product from the catalogue (free
+  lines only); no recurring invoice; the reminder's PDF of the invoice is not attached; no follow-up of the reminders
+  sent (a reminder twice in a week is not stopped). Set aside: validating or sending an invoice from the assistant.
 - Left from J3-10: per agent or per role (today the figures are for all); Fleet's own event codes (R089, J7); a
   replayed check on frozen cases (J7's audit); the weekly three-line notebook read by Talia.
 - Left from J3-9: the promises said in a conversation (« je te rappelle demain ») are not read (only gestures and

@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.202.0 (2026-12-18)
+
+Dolibarr: reminders and draft invoices, always with your approval.
+
+- « relance les clients en retard »: one email per late customer, written from Dolibarr's late invoices with the tone
+  that fits how late they are, to the customer's address; each email is approved before it leaves.
+- Draft invoices in Dolibarr, after you approve the request (customer, lines, totals); validating and sending stay
+  yours in Dolibarr, and a « yes » said aloud never creates one. They need a second Dolibarr key, of a user who may
+  create invoices (Settings → Connected accounts → Dolibarr), so the reading key stays read-only.
+
 ## 1.201.0 (2026-12-18)
 
 Talia says where the wait goes, and why it stays silent.
