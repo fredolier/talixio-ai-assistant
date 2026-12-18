@@ -150,10 +150,11 @@ file_put_contents("$tls/serve.php", '<?php $s = stream_socket_server("tls://127.
 $tp = proc_open([PHP_BINARY, "$tls/serve.php"], [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $tpp);
 wait_port($tport);
 $cert = $ws->create(['name' => 'TLS', 'kind' => 'cert', 'url' => "https://127.0.0.1:$tport/", 'days' => 14]);
-$ws->tick($t0);
+$tc = strtotime(date('Y-m-d', $t0) . ' 12:00'); // noon: « the same day » 15 minutes later never crosses midnight
+$ws->tick($tc);
 $cw = $ws->get($cert['id']);
 check('watchers: a certificate that ends in fewer days than said fires', $cw['fired'] === 1 && in_array($cw['state'], ['2', '3'], true) && str_contains($ws->events($cert['id'])[0]['summary'], '127.0.0.1'), json_encode($cw));
-$ws->tick($t0 + 901);
+$ws->tick($tc + 901);
 check('watchers: the same day, said once', $ws->get($cert['id'])['fired'] === 1);
 proc_terminate($tp); proc_close($tp);
 
