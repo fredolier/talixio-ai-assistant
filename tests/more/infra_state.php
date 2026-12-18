@@ -42,5 +42,31 @@ check('infra: a machine without the state task says what it needs', str_contains
 $r = $app->tools->run('infra_state', ['host' => 'nope']);
 check('infra: an unknown machine', str_contains($r, 'No machine named « nope »'), $r);
 
+// infra_cve (talixio-debian D-4, computed by the collector)
+check('infra: infra_cve only reads too', in_array('infra_cve', Tools::READS, true) && !$app->tools->needsApproval('infra_cve') && Tools::untrustedSource('infra_cve'));
+$r = $app->tools->run('infra_cve', []);
+check('infra: CVE totals, per machine, unknown ones say why', str_contains($r, '2 CVE(s) on 1 of 3 machine(s)') && str_contains($r, 'pve3-caddy: 2 (high 1, fixable 1): CVE-2025-0001 openssl (fix 3.5.4-1)')
+    && str_contains($r, 'pihole-102: unknown (no state reported)'), $r);
+$r = $app->tools->run('infra_cve', ['host' => 'pve3-caddy']);
+check('infra: CVEs of one machine, with the fix or « no fix yet »', str_contains($r, 'high CVE-2025-0001: openssl 3.5.1-1 → fixed in 3.5.4-1') && str_contains($r, 'low CVE-2025-0002: glibc 2.41-12, no fix yet'), $r);
+
 proc_terminate($proc);
+
+// D-6: the collector's signed alert (security: replays the attacks: no secret, forged, old, replayed)
+$infra = new \Talixio\InfraTools($app->tools, $app);
+$body = json_encode(['event' => 'host.status_changed', 'hostname' => 'pve3-caddy', 'group' => 'pve3-admin', 'from' => 'OK', 'to' => 'CRITICAL', 'message' => null, 'reasons' => ['last backup 80 h ago'], 'at' => time()]);
+$app->cfg->infraAlertSecret = '';
+check('infra alert: off without a secret (404, nothing accepted)', $infra->receiveAlert($body, 'sha256=' . hash_hmac('sha256', $body, ''))[0] === 404);
+$app->cfg->infraAlertSecret = 'alert-secret-0123456789';
+$sig = 'sha256=' . hash_hmac('sha256', $body, 'alert-secret-0123456789');
+check('infra alert: a forged signature is refused', $infra->receiveAlert($body, 'sha256=' . hash_hmac('sha256', $body, 'guess'))[0] === 403);
+check('infra alert: a body changed after signing is refused', $infra->receiveAlert(str_replace('CRITICAL', 'OK', $body), $sig)[0] === 403);
+$old = json_encode(['event' => 'host.status_changed', 'hostname' => 'x', 'from' => 'OK', 'to' => 'WARNING', 'reasons' => [], 'at' => time() - 3600]);
+check('infra alert: an old event is refused', $infra->receiveAlert($old, 'sha256=' . hash_hmac('sha256', $old, 'alert-secret-0123456789'))[0] === 409);
+$before = (int)$app->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn();
+check('infra alert: a good one is accepted', $infra->receiveAlert($body, $sig)[0] === 200);
+$n = $app->store->q('SELECT title, body FROM notifications ORDER BY id DESC LIMIT 1')->fetch(\PDO::FETCH_ASSOC) ?: [];
+check('infra alert: it becomes a notification', (int)$app->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn() === $before + 1
+    && str_contains((string)($n['body'] ?? ''), 'pve3-caddy: OK → CRITICAL (last backup 80 h ago)'), json_encode($n));
+check('infra alert: the same event replayed is refused', $infra->receiveAlert($body, $sig)[0] === 409);
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

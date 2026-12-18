@@ -947,9 +947,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - may the curator approve low-risk assets alone?
   - an explicit "new version of…" link, or the automatic supersede?
 - The monitoring routine waiting for a connector (audit 9.1). Done (1.125.0): the connector, read only (`infra_state`,
-  talixio-monit). Left: the routine itself (a daily « état du parc » with only the problems); CVE numbers in the
-  assistant (talixio-debian D-4 runs them in `talixio-cli cve`, the collector should run the match and serve it);
-  actions on machines (D-7/D-8, dry run then approval); `infra_state` in the voice scenes.
+  talixio-monit). Left: the routine itself (a daily « état du parc » with only the problems); actions on machines
+  (D-7/D-8, dry run then approval); `infra_state` / `infra_cve` in the voice scenes. Done (1.126.0): CVE numbers
+  (`infra_cve`, matched by the collector) and the collector's signed alerts (`/api/infra/alert`).
 - Signing in (`docs/design/connexion.md`): decided 2026-12-12, one sign-in for all spaces, all three steps, in the order
   C (done in 1.100.0), A (done in 1.102.0), B. Still open: path mode or subdomains on Frédéric's server; which phone
   browser.

@@ -24,6 +24,79 @@ final class InfraTools
             ['host' => ['type' => 'string', 'description' => 'optional: a machine name from the list'],
              'only' => ['type' => 'string', 'enum' => ['problems'], 'description' => 'optional: only the machines that are not ok or did not report for a day']], [],
             fn(array $a) => $this->state(trim((string)($a['host'] ?? '')), (string)($a['only'] ?? '') === 'problems'));
+        $this->tools->register('infra_cve', "Known vulnerabilities (CVEs) on the user's machines, computed by their collector from each machine's packages and the Debian security tracker. "
+            . 'Without a host: the totals and, per machine, its high and medium ones. With a host: all of them, each with the package, the installed version and the version '
+            . 'that fixes it (or « no fix yet »). Read only: installing the fix is an update the user does.',
+            ['host' => ['type' => 'string', 'description' => 'optional: a machine name']], [],
+            fn(array $a) => $this->cve(trim((string)($a['host'] ?? ''))));
+    }
+
+    public function cve(string $host = ''): string
+    {
+        if (!$this->configured()) return 'The infrastructure is not connected: set the collector address and a read token in Settings → Connected accounts → Infrastructure.';
+        try {
+            if ($host === '') {
+                $d = $this->get('/api/v1/cve');
+                $t = $d['totals'] ?? [];
+                $out = [(int)($t['total'] ?? 0) . ' CVE(s) on ' . (int)($t['known'] ?? 0) . ' of ' . (int)($t['hosts'] ?? 0) . ' machine(s) with a known state, '
+                    . (int)($t['fixable'] ?? 0) . ' with a fix available, ' . (int)($t['high'] ?? 0) . ' high.'];
+                foreach ($d['hosts'] ?? [] as $h) {
+                    if (empty($h['known'])) { $out[] = '- ' . ($h['hostname'] ?? '?') . ': unknown (' . ($h['reason'] ?? '') . ')'; continue; }
+                    $s = $h['summary'] ?? [];
+                    if ((int)($s['total'] ?? 0) === 0) continue;
+                    $top = array_map(fn($f) => $f['cve'] . ' ' . $f['source'] . ($f['fixed'] ? ' (fix ' . $f['fixed'] . ')' : ' (no fix yet)'), array_slice($h['findings'] ?? [], 0, 5));
+                    $out[] = '- ' . $h['hostname'] . ': ' . $s['total'] . ' (high ' . $s['high'] . ', fixable ' . $s['fixable'] . ')' . ($top ? ': ' . implode(', ', $top) : '');
+                }
+                return implode("\n", $out);
+            }
+            $h = $this->get('/api/v1/hosts/by-name/' . rawurlencode($host));
+            $d = $this->get('/api/v1/hosts/' . (int)($h['id'] ?? 0) . '/cve');
+            if (empty($d['known'])) return ($d['hostname'] ?? $host) . ': CVEs unknown (' . ($d['reason'] ?? '') . ').';
+            $s = $d['summary'] ?? [];
+            $out = [$d['hostname'] . ' (' . ($d['codename'] ?? '?') . '): ' . (int)($s['total'] ?? 0) . ' CVE(s), ' . (int)($s['fixable'] ?? 0) . ' with a fix available.'];
+            foreach (array_slice($d['findings'] ?? [], 0, 40) as $f) {
+                $out[] = '- ' . $f['urgency'] . ' ' . $f['cve'] . ': ' . $f['source'] . ' ' . $f['installed'] . ($f['fixed'] ? ' → fixed in ' . $f['fixed'] : ', no fix yet');
+            }
+            if (count($d['findings'] ?? []) > 40) $out[] = '… and ' . (count($d['findings']) - 40) . ' more.';
+            return implode("\n", $out);
+        } catch (PrivacyBlocked $e) {
+            throw $e;
+        } catch (\InvalidArgumentException) {
+            return "No machine named « $host » reports to the collector. Call infra_state without a host for the list.";
+        } catch (\RuntimeException $e) {
+            return 'error: ' . $e->getMessage();
+        }
+    }
+
+    /**
+     * D-6: a health change pushed by the collector (talixio-monit AlertNotifier) to /api/infra/alert. Signed with
+     * HMAC-SHA256 over the raw body (TALIXIO_INFRA_ALERT_SECRET, 16 characters at least): unsigned, badly signed,
+     * older than 10 minutes or already seen (replayed) events are refused. A good one becomes a notification.
+     * @return array{0:int,1:string} HTTP status, message
+     */
+    public function receiveAlert(string $body, string $signature, ?int $now = null): array
+    {
+        $secret = $this->app->cfg->infraAlertSecret;
+        if (strlen($secret) < 16) return [404, 'not here'];
+        if (!hash_equals('sha256=' . hash_hmac('sha256', $body, $secret), $signature)) return [403, 'bad signature'];
+        $e = json_decode($body, true);
+        $now ??= time();
+        if (!is_array($e) || ($e['event'] ?? '') !== 'host.status_changed' || !is_string($e['hostname'] ?? null) || !is_numeric($e['at'] ?? null)) return [400, 'not an alert'];
+        if (abs($now - (int)$e['at']) > 600) return [409, 'too old'];
+        $seen = json_decode($this->app->store->get('infra.alerts.seen', '[]'), true) ?: [];
+        $id = hash('sha256', $signature);
+        if (in_array($id, $seen, true)) return [409, 'already received'];
+        $this->app->store->set('infra.alerts.seen', json_encode(array_slice(array_merge($seen, [$id]), -200)));
+
+        $host = mb_substr(preg_replace('/[^\w.\-]/u', '', $e['hostname']) ?? '', 0, 80);
+        $to = strtoupper((string)($e['to'] ?? '?'));
+        $from = $e['from'] !== null ? strtoupper((string)$e['from']) : null;
+        $reasons = array_slice(array_map(fn($r) => mb_substr((string)$r, 0, 160), is_array($e['reasons'] ?? null) ? $e['reasons'] : []), 0, 5);
+        $title = $to === 'OK' ? I18n::t($this->app, 'A machine is back to normal') : I18n::t($this->app, 'A machine needs attention');
+        $text = $host . ': ' . ($from ?? 'new') . ' → ' . $to . ($reasons ? ' (' . implode('; ', $reasons) . ')' : '');
+        if ($to === 'CRITICAL') $this->app->notifier()->notify($title, $text, level: 'internal', type: 'security');
+        else $this->app->notifier()->notify($title, $text, level: 'internal', type: 'system');
+        return [200, 'ok'];
     }
 
     public function configured(): bool
