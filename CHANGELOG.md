@@ -3,6 +3,19 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.167.0 (2026-12-18)
+
+After Fred's first try of Talia: a French voice, and nothing silent.
+
+- The phone's voice is now chosen: in a browser, a voice of the language itself (French of France), Google's before the
+  phone's own engine, one on the device before one on the network; in the Android app, Google's speech engine when the
+  phone has it, and its best French voice on the device. (A Samsung phone read French with a Spanish accent.)
+- When no answer comes back, Talia says so aloud and shows the way to the chat, where the answer arrives or the reason
+  it failed, instead of going quietly back to rest.
+- A long wait shows itself: « Still thinking… 12 s ». Under the orb, each turn shows how long hearing and answering
+  took, and the version.
+- FAQ: Voice notes, meetings and transcription, in both languages.
+
 ## 1.166.0 (2026-12-18)
 
 Talia's voice: the phone's, or a Piper voice of your server (J0-3).
