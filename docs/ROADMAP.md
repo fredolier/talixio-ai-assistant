@@ -151,6 +151,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from J0-3: Piper is installed by hand (no install.sh step, no Docker image change); a voice is read sentence by
   sentence, each a request (no streaming of the sound inside a sentence); the voices are not compared side by side on a
   real phone (Fred's ear decides); no cloud voice (Mistral, ElevenLabs: confidentiality first).
+- Done in part: J4-1 (1.203.0): Talia's ears on a Windows PC (`desktop/talia_pc.py`, workflow *talia pc* →
+  pre-release `talia-pc`): openWakeWord's streaming pipeline as the Android app's, the models from `/api/talia/wake`,
+  paired as a device (`/api/pair`), one turn through `/api/talia/hear` and the streamed chat, the server's Piper voice or
+  Windows' own. Left: where it lives for good (J4-3, `desktop/` or a talixio-talia repository: asked to Fred); J4-2 the
+  office station and its 9-out-of-10 measure; J4-4 a light that shows it listens (a console line today) and the
+  sensitive approvals confirmed on the phone; no tray icon, no start with Windows; the wake word model still misses the
+  bar (Enter instead); no echo cancellation (Talia's own voice is not heard as a new word because listening pauses).
 - Done: J1-1 and J1-2 (1.115.0, the Talia screen: six states, four sounds, hands-free with silence detection, short
   spoken answers with details after « --- »).
 - Left from J1-1/J1-2: the silence threshold is fixed (level 6 of 128, 1.3 s), not tuned on a real phone; no wake word

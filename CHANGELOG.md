@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.203.0 (2026-12-18)
+
+Talia on your PC.
+
+- *talia-pc* (Windows, `desktop/talia_pc.py`, built by CI into the pre-release *talia-pc*): listens for « Talia » on the
+  PC's microphone with the same wake word models as the Android app, sends what you say next to the assistant and
+  reads the answer aloud; nothing leaves the PC before the word. Without a wake word model yet, Enter starts a turn.
+- It connects like a phone: Settings → Devices → *Connect a phone* now also shows the command to paste on the PC (no
+  password kept; the PC is listed among your devices and can be signed out).
+
 ## 1.202.0 (2026-12-18)
 
 Dolibarr: reminders and draft invoices, always with your approval.

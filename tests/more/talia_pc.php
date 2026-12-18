@@ -1,0 +1,31 @@
+<?php
+declare(strict_types=1);
+// 1.203.0 (J4-1): Talia's ears on a PC (desktop/talia_pc.py): paired as a device with the code the app shows (no
+// password kept), one spoken turn against the real server, and a wrong or used code refused.
+require_once __DIR__ . '/../helpers.php';
+
+if (!need('python3', 'Talia on the PC')) return;
+$d = test_dir('talia-pc');
+$web = web_app($d, ['TALIXIO_WEB_PASSWORD' => 'a-long-password-123']);
+$web('/api/login', ['password' => 'a-long-password-123']);
+$pc = function (array $args) use ($d): array {
+    $p = proc_open(array_merge(['python3', '-I', dirname(__DIR__, 2) . '/desktop/talia_pc.py'], $args), [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null,
+        ['APPDATA' => "$d/pc", 'PATH' => getenv('PATH'), 'HOME' => "$d/pc"]);
+    $out = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
+    return [proc_close($p), $out];
+};
+@mkdir("$d/pc", 0700, true);
+$base = 'http://127.0.0.1:' . $web('/api/status')['_port'];
+[$code, $out] = $pc(['--say', 'bonjour']);
+check('talia pc: not paired, it says how to pair', $code !== 0 && str_contains($out, 'talia-pc pair'), $out);
+$code1 = $web('/api/devices/pair', [])['token'] ?? '';
+[$code, $out] = $pc(['pair', $base, $code1]);
+check('talia pc: paired with the code the app shows', $code === 0 && str_contains($out, 'signed in to'), $out);
+check('talia pc: the session is kept in the profile folder, readable by its owner only, and no password', is_file("$d/pc/Talia/cookies.txt")
+    && (fileperms("$d/pc/Talia/cookies.txt") & 0o077) === 0 && !str_contains((string)file_get_contents("$d/pc/Talia/config.json"), 'password'));
+$devs = $web('/api/devices')['devices'] ?? [];
+check('talia pc: it shows among the devices (and can be signed out there)', count($devs) >= 2 && (bool)array_filter($devs, fn($x) => ($x['via'] ?? '') === 'pair'), json_encode($devs));
+[$code, $out] = $pc(['--say', 'bonjour Talia']);
+check('talia pc: one spoken turn: the answer comes back and its time is shown', $code === 0 && str_contains($out, '« bonjour Talia »') && str_contains($out, 'answered in'), $out);
+[$code, $out] = $pc(['pair', $base, $code1]);
+check('talia pc: a used code is refused', $code !== 0 && str_contains($out, 'already used'), $out);

@@ -5118,16 +5118,19 @@ $('#pair-start').onclick = async () => {
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     $('#pair-qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
   } catch { $('#pair-qr').textContent = url; }
-  $('#pair-qr').hidden = $('#pair-howto').hidden = false; $('#pair-box').hidden = false; $('#pair-start').textContent = t('Show a new code');
+  // 1.203.0: the same code for a PC's talia-pc (Talia's ears on Windows), as a command to paste
+  $('#pair-cmd').textContent = `talia-pc pair ${new URL('./', document.baseURI).href.replace(/\/$/, '')} ${p.token}`;
+  $('#pair-cmd-copy').onclick = () => navigator.clipboard?.writeText($('#pair-cmd').textContent).then(() => toast(t('Copied')), () => {});
+  $('#pair-qr').hidden = $('#pair-howto').hidden = $('#pair-pc').hidden = $('#pair-cmd-row').hidden = false; $('#pair-box').hidden = false; $('#pair-start').textContent = t('Show a new code');
   const state_ = $('#pair-state');
   const tick = async () => {
     const left = Math.max(0, p.expires - Math.floor(Date.now() / 1000));
     let s; try { s = await api('api/devices/pair/' + p.id); } catch { return; }
     if (s.state === 'done') {
-      pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = true;
+      pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = $('#pair-pc').hidden = $('#pair-cmd-row').hidden = true;
       state_.textContent = t('{name} is connected.', { name: signedDeviceName(s.device) }); loadDevices();
     } else if (s.state === 'expired' || left === 0) {
-      pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = true; state_.textContent = t('The code expired. Show a new one.');
+      pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = $('#pair-pc').hidden = $('#pair-cmd-row').hidden = true; state_.textContent = t('The code expired. Show a new one.');
     } else state_.textContent = t('Waiting for the phone… {n} s left', { n: left });
   };
   state_.textContent = ''; tick(); pairing.timer = setInterval(tick, 2000);
