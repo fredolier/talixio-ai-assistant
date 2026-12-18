@@ -190,6 +190,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   without the model (customers named on the web app or at internal level).
 - Done: J2-2 (1.142.0): « état du parc » answered without the model, a sentence then a table card of the machines
   (needing attention first) and a CVE card; the late invoices as a card in « qui me doit de l'argent ? ».
+- Done: J6-4 (1.142.1, study): the Android wake-word engine, `docs/design/talia/wake-word-android.md`: openWakeWord
+  format on ONNX Runtime Android, livekit-wakeword if it misses the targets; Porcupine is out (no free key since
+  30 June 2026). J6-1 is coded once the choice is confirmed and the app is installed on the phone.
 - Left from J2-2: no curve over time (the collector's history is not drawn); one machine's detail stays text.
 - Left from J2-3: checked against a fake Dolibarr only (the field names `remaintopay`, `fin_validite` and the filter
   syntax are to confirm on Fred's own Dolibarr); the level of business figures (R307, open); no card (curve of

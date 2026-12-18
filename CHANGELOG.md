@@ -3,6 +3,11 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.142.1 (2026-12-18)
+
+- Study for Talia's wake word on Android (J6-4): the engines compared and the recommendation, in
+  `docs/design/talia/wake-word-android.md`. Nothing changes in the app.
+
 ## 1.142.0 (2026-12-18)
 
 The machines' state in cards (J2-2).
