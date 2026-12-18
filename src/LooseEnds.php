@@ -19,13 +19,17 @@ final class LooseEnds
     public const STALE = 2;
     /** A study is worth relaunching after this many days. */
     public const STUDY_AGE = 30;
+    /** A team mission still open after this many days. */
+    public const MISSION_AGE = 3;
+    /** Something already said comes back in the daily point after this many days. */
+    public const AGAIN = 7;
     /** At most this many lines of each kind. */
     private const EACH = 5;
 
     public function __construct(private App $app) {}
 
     /** @return list<array{kind:string, title:string, age:int, id:int|string}> the oldest first in each kind */
-    public function find(int $now = 0): array
+    public function find(int $now = 0, bool $team = false): array
     {
         $now = $now ?: time();
         $st = $this->app->store;
@@ -50,6 +54,13 @@ final class LooseEnds
                 $out[] = ['kind' => 'task', 'title' => "{$c['code']} {$c['title']}", 'age' => max(1, intdiv($now - (int)strtotime($c['due_date']), $day)), 'id' => (int)$c['id']];
         } catch (\PDOException) { /* no board yet */ }
         foreach ($this->studies($now) as $s) $out[] = $s;
+        if ($team && $this->app->team()->configured()) { // 1.172.0: the agent team's missions still open after days (a network call: the nudge and the list only)
+            try {
+                foreach ($this->app->team()->missions() as $m)
+                    if (!in_array($m['state'], ['achieved', 'impossible', 'done', 'cancelled', 'stopped', 'failed', 'refused'], true) && $m['created'] > 0 && $m['created'] < $now - self::MISSION_AGE * $day)
+                        $out[] = ['kind' => 'mission', 'title' => mb_substr($m['objective'], 0, 120), 'age' => intdiv($now - $m['created'], $day), 'id' => $m['id']];
+            } catch (\Throwable $e) { Log::info('loose ends: the team cannot be read: ' . $e->getMessage()); }
+        }
         // each kind: the oldest first, EACH at most
         $by = [];
         foreach ($out as $o) $by[$o['kind']][] = $o;
@@ -98,13 +109,46 @@ final class LooseEnds
     /** The list, one line each, for « qu'est-ce qui traîne ? » and the tool. */
     public function text(int $now = 0): string
     {
-        $items = $this->find($now);
+        $items = $this->find($now, true);
         if (!$items) return I18n::t($this->app, 'Nothing is left hanging.');
+        return I18n::t($this->app, 'Left hanging:') . "\n" . implode("\n", array_map(fn($i) => $this->line($i), $items));
+    }
+
+    private function line(array $i): string
+    {
         $label = ['objective' => 'Objective without news', 'objective_waits' => 'Objective waiting for you', 'email' => 'Email to answer', 'task' => 'Task past its date',
-            'gesture' => 'Your gesture', 'approval' => 'Request to approve', 'study' => 'Study to relaunch'];
-        $lines = [];
-        foreach ($items as $i) $lines[] = '- ' . I18n::t($this->app, $label[$i['kind']]) . ' : ' . $i['title'] . ' (' . I18n::t($this->app, '{n} day(s)', ['n' => $i['age']]) . ')';
-        return I18n::t($this->app, 'Left hanging:') . "\n" . implode("\n", $lines);
+            'gesture' => 'Your gesture', 'approval' => 'Request to approve', 'study' => 'Study to relaunch', 'mission' => 'Team mission open for days'];
+        return '- ' . I18n::t($this->app, $label[$i['kind']]) . ' : ' . $i['title'] . ' (' . I18n::t($this->app, '{n} day(s)', ['n' => $i['age']]) . ')';
+    }
+
+    /**
+     * 1.172.0 (PRD Fleet, proactive analyses): once a day at TALIXIO_LOOSE_ENDS_AT, without a model, a notification with
+     * what newly hangs; what was already said comes back after a week. Nothing new: nothing sent. Returns how many lines.
+     */
+    public function nudge(int $now): int
+    {
+        $at = $this->app->cfg->looseEndsAt;
+        if ($at === '' || date('H:i', $now) < str_pad($at, 5, '0', STR_PAD_LEFT)) return 0;
+        $st = $this->app->store;
+        $key = 'loose_ends.nudged.' . date('Y-m-d', $now);
+        if ($st->get($key) !== '') return 0;
+        $st->set($key, '1');
+        $said = json_decode((string)$st->get('loose_ends.said', '{}'), true) ?: [];
+        $said = array_filter($said, fn($ts) => (int)$ts > $now - 30 * 86400);
+        $fresh = [];
+        foreach ($this->find($now, true) as $i) {
+            $k = $i['kind'] . ':' . $i['id'];
+            if (isset($said[$k]) && (int)$said[$k] > $now - self::AGAIN * 86400) continue;
+            $fresh[] = $i + ['again' => isset($said[$k])];
+            $said[$k] = $now;
+        }
+        $st->set('loose_ends.said', json_encode($said));
+        if (!$fresh) return 0;
+        $lines = array_map(fn($i) => $this->line($i) . ($i['again'] ? ' ' . I18n::t($this->app, '(still, after a week)') : ''), array_slice($fresh, 0, 12));
+        $text = implode("\n", $lines) . (count($fresh) > 12 ? "\n…" : '') . "\n" . I18n::t($this->app, 'Say « what is left hanging? » for the list.');
+        try { $this->app->notifier()->notify(I18n::t($this->app, 'Left hanging: {n} to look at', ['n' => count($fresh)]), $text, type: 'reminder'); }
+        catch (\Throwable $e) { Log::warn("loose ends: {$e->getMessage()}"); }
+        return count($fresh);
     }
 
     /** « qu'est-ce qui traîne ? », « qu'est-ce que j'ai oublié ? », « what is left hanging? » */

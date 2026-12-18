@@ -219,6 +219,40 @@ final class AgentNetwork
                 array_slice(array_filter((array)($r['models'] ?? []), 'is_array'), 0, 8)))], array_slice(array_filter((array)($d['routes'] ?? []), 'is_array'), 0, 50)))];
     }
 
+    /**
+     * 1.171.0 (PRD Fleet, quota alerts): a team model at 80 % of a daily cap (calls or tokens), or at it, is said once a
+     * day and level (the master's day: UTC). A model in several routes is said once. Returns how many notices went.
+     */
+    public function checkQuotas(?int $now = null): int
+    {
+        if (!$this->configured()) return 0;
+        $day = gmdate('Y-m-d', $now ?? time());
+        $seen = []; $n = 0;
+        foreach ($this->routes()['routes'] as $r) foreach ($r['models'] as $m) {
+            $alias = $m['alias'];
+            if ($alias === '' || isset($seen[$alias])) continue;
+            $seen[$alias] = true;
+            $worst = null;
+            foreach (['calls', 'tokens'] as $k) {
+                $cap = $m["{$k}_per_day"]; if (!$cap) continue;
+                $ratio = $m["{$k}_today"] / $cap;
+                if ($worst === null || $ratio > $worst[0]) $worst = [$ratio, $k, $m["{$k}_today"], $cap];
+            }
+            if ($m['at_cap'] && ($worst === null || $worst[0] < 1)) $worst = [1.0, $worst[1] ?? 'calls', $worst[2] ?? $m['calls_today'], $worst[3] ?? 0];
+            if ($worst === null || $worst[0] < 0.8) continue;
+            $level = $worst[0] >= 1 ? 100 : 80;
+            $key = 'team.quota.' . hash('sha256', $alias);
+            $was = (string)$this->app->store->get($key, '');
+            if ($was === "$day:100" || $was === "$day:$level") continue;
+            $this->app->store->set($key, "$day:$level");
+            $title = $level >= 100 ? I18n::t($this->app, 'Agent team at its cap: {model}', ['model' => $alias]) : I18n::t($this->app, 'Agent team at 80 % of a cap: {model}', ['model' => $alias]);
+            $text = ($worst[3] ? I18n::t($this->app, $worst[1] === 'tokens' ? '{used} of {cap} tokens today.' : '{used} of {cap} calls today.', ['used' => number_format($worst[2]), 'cap' => number_format($worst[3])]) . ' ' : '')
+                . ($level >= 100 ? I18n::t($this->app, 'Its routes go to their next model until tomorrow; a route with no other model waits.') : I18n::t($this->app, 'Its routes will go to their next model once the cap is reached.'));
+            try { $this->app->notifier()->notify($title, $text, type: 'system'); $n++; } catch (\Throwable $e) { Log::info('team quotas: notice failed: ' . $e->getMessage()); }
+        }
+        return $n;
+    }
+
     // ---------- audit (1.135.0, PRD J7): how the team is doing, the notebook, the monthly review ----------
 
     /** The master's indicators of its tree, computed there without a model, and its short synthesis. */

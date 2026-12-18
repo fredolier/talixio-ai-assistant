@@ -46,6 +46,15 @@ Under the requests, the same tab shows:
 
 This needs Talixio Agent Network 0.36.0 or later on the master.
 
+## Your library as the team's memory
+The team can read one folder of your library, so its agents start from what you already wrote (plans, notes, transcripts).
+In Settings → My agent team, set a **token for the team to read the library** (32 characters or more) and the **folder**
+to open (for example `/Talixio`; empty means the whole library). On the master, install the `assistant` pack and give its
+command the same token (`ASSISTANT_LIBRARY_TOKEN`) and your assistant's address (`ASSISTANT_URL`). The team searches by
+keywords and reads one file at a time; it sees only Internal content (a Confidential or Secret space's folder stays
+closed), as stored: with pseudonymisation on, names stay masked. It writes nothing. The tab shows how many times it read
+and when. Empty the token to close it at once.
+
 ## Code sessions
 With the team's `code` pack installed, **Code sessions** starts a Claude Code session on one of its projects: the
 project's name (as in the pack's `CODE_PROJECTS`), the brief, and optionally a branch `fleet/…` to go on with. The team
@@ -62,6 +71,10 @@ today against its daily cap, and whether it is **at its daily cap** (then skippe
 sends to a model outside Europe: if none is left, the call is refused. Routes and caps are set in the master's
 configuration (`[routes.<name>]`, `max_calls_per_day`, `max_tokens_per_day`). In the chat, ask « which models does my
 team use? »: the assistant reads the same list. This needs Talixio Agent Network 0.37.0 or later.
+
+**Quota alerts.** When a model of the team reaches 80 % of its daily cap (calls or tokens), or the cap itself, the
+assistant tells you, once a day and level, in your notifications: which model, how much it used, and that its routes go
+to their next model. It checks every ten minutes; a model in several routes is said once.
 
 ## Limits
 - The space you are in does not block these calls: what goes out is a mission you approved, or a yes or a no. In a

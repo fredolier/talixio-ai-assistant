@@ -65,4 +65,25 @@ check('loose ends: in a chat app outside, the titles only where the level allows
 check('loose ends: the tool reads, and counts as outside content (email subjects)', in_array('loose_ends', Tools::READS, true) && Tools::untrustedSource('loose_ends')
     && str_contains($app->tools->run('loose_ends', []), 'Quote for the roof'));
 
+// 1.172.0 (PRD Fleet, proactive analyses): the daily point, without a model: what newly hangs, once a day, again after a week
+$count = fn() => (int)$st->q('SELECT COUNT(*) FROM notifications')->fetchColumn();
+$app->cfg->looseEndsAt = '09:00';
+$morning = strtotime('today 08:30', $now); $later = strtotime('today 09:05', $now);
+$n0 = $count();
+check('loose ends nudge: not before the time', $le->nudge($morning) === 0 && $count() === $n0);
+$sent = $le->nudge($later);
+$last = $st->q('SELECT title, body FROM notifications ORDER BY id DESC LIMIT 1')->fetch();
+check('loose ends nudge: at the time, one notification with what hangs', $sent >= 4 && $count() === $n0 + 1 && str_contains($last['body'], 'Quote for the roof') && str_contains($last['body'], 'Migrate the shop'), json_encode($last));
+check('loose ends nudge: once a day', $le->nudge($later + 3600) === 0 && $count() === $n0 + 1);
+check('loose ends nudge: the next day, nothing new means nothing sent', $le->nudge($later + $day) === 0 && $count() === $n0 + 1);
+$st->q("INSERT INTO mail_triage(uid, ts, sender, email, subject, snippet, label, by, created) VALUES(4, ?, 'Dan', 'd@x', 'Contract renewal', '', 'reply', 'model', ?)", [$now - 3 * $day, $now]);
+$sent = $le->nudge($later + 2 * $day);
+$last = $st->q('SELECT title, body FROM notifications ORDER BY id DESC LIMIT 1')->fetch();
+check('loose ends nudge: only what is new is said', $sent === 1 && str_contains($last['body'], 'Contract renewal') && !str_contains($last['body'], 'Quote for the roof'), json_encode($last));
+$sent = $le->nudge($later + 8 * $day);
+$last = $st->q('SELECT title, body FROM notifications ORDER BY id DESC LIMIT 1')->fetch();
+check('loose ends nudge: after a week, what still hangs comes back, marked so', $sent >= 4 && str_contains($last['body'], 'Quote for the roof') && (str_contains($last['body'], 'after a week') || str_contains($last['body'], 'après une semaine')), json_encode($last));
+$app->cfg->looseEndsAt = '';
+check('loose ends nudge: empty setting = off', $le->nudge($later + 20 * $day) === 0);
+
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

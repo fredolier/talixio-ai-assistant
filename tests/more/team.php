@@ -115,6 +115,17 @@ check('team web: the routes come with the audit: order, region, caps and today, 
 $rt = (new Tools(App::fromEnv()))->run('team_missions', ['routes' => true]);
 check('team: the model reads the routes and which model is at its cap', str_contains($rt, 'Route smart (Europe only):') && str_contains($rt, '1. eu [Europe] today 2 calls / 2 a day, 900 tokens — at its cap, skipped')
     && str_contains($rt, '2. local [Europe] today 1 calls, 300 tokens / 50000 a day'), $rt);
+// 1.171.0: quota alerts, once a day and level, the model at its cap only (the other is at 0.6 %)
+$qa = App::fromEnv(); $qa->cfg->notify = [];
+$q0 = (int)$qa->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn();
+$sent = $qa->team()->checkQuotas(gmmktime(10, 0, 0, 12, 18, 2026));
+$last = $qa->store->q('SELECT title, body FROM notifications ORDER BY id DESC LIMIT 1')->fetch();
+check('team quotas: a model at its daily cap is said, the one far from it is not', $sent === 1 && (int)$qa->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn() === $q0 + 1
+    && $last['title'] === 'Agent team at its cap: eu' && str_contains($last['body'], '2 of 2 calls today.'), json_encode($last));
+check('team quotas: said once a day', $qa->team()->checkQuotas(gmmktime(18, 0, 0, 12, 18, 2026)) === 0 && $qa->team()->checkQuotas(gmmktime(1, 0, 0, 12, 19, 2026)) === 1);
+$mis = array_values(array_filter($qa->looseEnds()->find(0, true), fn($x) => $x['kind'] === 'mission'));
+check('loose ends: a team mission open for days hangs (the list and the daily point only, not the quick count)', count($mis) === 1 && $mis[0]['title'] === 'Survey hosting' && $mis[0]['id'] === 'm-00aa11bb22cc'
+    && !in_array('mission', array_column($qa->looseEnds()->find(), 'kind'), true) && str_contains($qa->looseEnds()->text(), 'Survey hosting'), json_encode($mis));
 $r = $web('/api/team/improvements/7', ['decision' => 'accept', 'note' => 'yes']);
 check('team web: the person accepts a proposal', $r['_code'] === 200 && $r['state'] === 'accepted'
     && json_decode($lastReq()['body'] ?? '', true) === ['decision' => 'accepted', 'note' => 'yes'], $r['_raw']);
