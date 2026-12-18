@@ -123,6 +123,13 @@
   entre deux phrases (relâché 20 secondes après que Talia s'est mise en veille, ou quand vous quittez), la fin de votre
   phrase est détectée après 1,1 s de silence, et un court extrait part au transcripteur tel quel. Depuis 1.132.0, Talia
   commence à parler dès la première phrase complète de la réponse, pendant que la suite s'écrit.
+- **Une réunion de bout en bout à la voix** (1.207.0) : quand « mode réunion » lance l'enregistreur, Talia vous demande
+  de prévenir tout le monde dans la pièce qu'elle est enregistrée ; l'écran de Talia montre ensuite qu'une réunion est
+  en cours d'enregistrement. Dites « fin de la réunion » à Talia (revenu sur son écran, ou avec le mot d'éveil sur le
+  téléphone) : l'enregistrement s'arrête et est résumé comme avec *Résumer la réunion*. Le résumé propose ensuite vos
+  actions comme tâches et les réunions ou échéances convenues comme entrées d'agenda (invités seulement quand vous les
+  nommez). Sur le PC (*talia-pc*), « Talia, silence » arrête l'écoute jusqu'à ce que vous appuyiez sur Entrée, et une
+  demande qui sort du serveur attend un toucher sur votre téléphone ou dans l'app.
 - **À la voix** (1.122.0) : dites « mode réunion » (« enregistre la réunion ») à Talia : l'enregistreur de réunion de la
   discussion démarre, visible là ; touchez *Résumer la réunion* à la fin. Demandez à voix haute un rapport (« fais-moi un
   rapport sur … ») ou une appli : il est fait, Talia dit en une phrase ce qu'il dit et où il est, le lien reste à l'écran.

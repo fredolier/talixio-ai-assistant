@@ -9100,7 +9100,8 @@ function taliaDriveWord(said) {
 /** « mode réunion », « enregistre la réunion » (1.122.0, J2-5): the meeting recorder of the chat starts, visible there. */
 function taliaMeetingWord(said) {
   const x = said.toLowerCase().replace(/[.!,]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^talia /, '');
-  return /^(mode réunion|enregistre la réunion|enregistre la reunion|on commence la réunion|meeting mode|record the meeting)$/.test(x);
+  if (/^(fin de la réunion|fin de la reunion|la réunion est finie|la réunion est terminée|arrête la réunion|end of the meeting|end the meeting|stop the meeting)$/.test(x)) return 'end'; // 1.206.0 (R253)
+  return /^(mode réunion|enregistre la réunion|enregistre la reunion|on commence la réunion|meeting mode|record the meeting)$/.test(x) ? 'start' : '';
 }
 function taliaDriving(on) {
   $('#talia-drive').checked = on;
@@ -9319,10 +9320,18 @@ async function taliaTurn(r) {
     $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('veille'); return;
   }
   if (drive === 'off') { taliaDriving(false); said = t("What's waiting for me?"); }
-  if (taliaMeetingWord(said)) {
-    const say = t('Recording the meeting. At the end, tap « Summarise meeting ».');
+  const meeting = taliaMeetingWord(said);
+  if (meeting === 'start') { // 1.206.0 (R253): the people in the room are told it is recorded, and how it ends
+    const say = t('Recording the meeting: tell everyone in the room that it is recorded. At the end, say « fin de la réunion » to me, or tap « Summarise meeting ».');
     $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('veille');
-    location.hash = '#chat'; await startRecording(); return;
+    location.hash = '#chat'; await startRecording(); taliaMeetingBar(); return;
+  }
+  if (meeting === 'end') { // 1.206.0: the meeting ends by voice: summarised as with the button
+    const on = !!rec.media;
+    const say = on ? t('Meeting over: I summarise it, the summary comes in the chat.') : t('No meeting is being recorded.');
+    $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('veille');
+    if (on) { await finishRecording(true); taliaMeetingBar(); }
+    return;
   }
   taliaSet('pense');
   const t1 = performance.now();
@@ -9409,6 +9418,7 @@ async function taliaToggle() {
 }
 async function loadTalia() {
   taliaGestures().catch(() => {});
+  taliaMeetingBar();
   if (window.TaliaNative?.wakeIsOn) $('#talia-wake').checked = !!window.TaliaNative.wakeIsOn();
   if (talia.wired) return;
   talia.wired = true;
@@ -9422,6 +9432,11 @@ async function loadTalia() {
   try { $('#talia-quick').checked = localStorage.getItem('taliaQuick') === '1'; } catch {}
   $('#talia-quick').onchange = e => { try { localStorage.setItem('taliaQuick', e.target.checked ? '1' : '0'); } catch {} };
   $('#talia-check').onclick = () => taliaCheck().catch(e => toast(e.message));
+}
+/** 1.206.0 (R253): while a meeting is recorded, Talia's screen says so, and how to end it. */
+function taliaMeetingBar() {
+  const el = $('#talia-meeting'); if (!el) return;
+  el.hidden = !rec.media;
 }
 /** 1.167.0: how long hearing and answering took, and the version, under the orb: what to tell when it feels slow. */
 function taliaTimes(heard, answered, model, more = {}) {

@@ -4484,3 +4484,5 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 @media (max-width:760px){
   .pair-box .pair-cmd-row .btn{height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
 }
+/* === section: Talia's meeting (1.206.0) === */
+.talia-meeting{display:flex;align-items:center;gap:var(--sp-2);margin:var(--sp-2) auto;padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-left:var(--sp-1) solid var(--destructive);border-radius:var(--r-sm);background:var(--card);max-width:40em}

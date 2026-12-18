@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.207.0 (2026-12-18)
+
+A meeting with Talia, from start to end by voice.
+
+- « mode réunion »: Talia asks you to tell the people in the room that it is recorded, and its screen shows the
+  recording while it lasts; « fin de la réunion » ends it and summarises it, as *Summarise meeting* does.
+- A meeting's summary now also offers the meetings and deadlines agreed as calendar entries, beside the action items.
+- talia-pc: « Talia, silence » stops listening until Enter; a request that leaves the server says to confirm it with a
+  touch on the phone or in the app (anyone at the office can speak to the PC).
+
 ## 1.205.0 (2026-12-18)
 
 Talia on your PC.
