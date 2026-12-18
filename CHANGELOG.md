@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.170.0 (2026-12-18)
+
+Your library as my agent team's memory (PRD Talia/Fleet).
+
+- Settings → My agent team: a token for the team to read the library and the one folder it may read. The team's
+  `assistant` pack (Talixio Agent Network 0.39.0) searches it by keywords and reads one file at a time through
+  `GET /api/team/library`: Internal content only (a Confidential or Secret space's folder stays closed), as stored
+  (masked with pseudonymisation), read only. To handle → My agent team shows whether it is open and how often it was read.
+
 ## 1.160.0 (2026-12-18)
 
 Code sessions on my agent team, started and gone on with from the assistant (in place of the companion containers).

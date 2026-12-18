@@ -46,6 +46,15 @@ Under the requests, the same tab shows:
 
 This needs Talixio Agent Network 0.36.0 or later on the master.
 
+## Your library as the team's memory
+The team can read one folder of your library, so its agents start from what you already wrote (plans, notes, transcripts).
+In Settings → My agent team, set a **token for the team to read the library** (32 characters or more) and the **folder**
+to open (for example `/Talixio`; empty means the whole library). On the master, install the `assistant` pack and give its
+command the same token (`ASSISTANT_LIBRARY_TOKEN`) and your assistant's address (`ASSISTANT_URL`). The team searches by
+keywords and reads one file at a time; it sees only Internal content (a Confidential or Secret space's folder stays
+closed), as stored: with pseudonymisation on, names stay masked. It writes nothing. The tab shows how many times it read
+and when. Empty the token to close it at once.
+
 ## Code sessions
 With the team's `code` pack installed, **Code sessions** starts a Claude Code session on one of its projects: the
 project's name (as in the pack's `CODE_PROJECTS`), the brief, and optionally a branch `fleet/…` to go on with. The team

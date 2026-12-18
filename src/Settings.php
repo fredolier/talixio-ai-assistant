@@ -183,6 +183,8 @@ final class Settings
                 ['TALIXIO_TEAM_URL', 'Agent team address', 'url', 'The master\'s address, https://host:port (its API is served over TLS only).'],
                 ['TALIXIO_TEAM_TOKEN', 'Agent team token', 'secret', 'Made on the master with « talixio-agent token add assistant --scope approve »: it can give missions and pass on your answers, never change keys, models or secrets. Never the master\'s own token.'],
                 ['TALIXIO_TEAM_FINGERPRINT', 'Master certificate fingerprint', 'text', 'The 64 hexadecimal digits the master prints at start (.talixio/tls-fingerprint). Nothing is sent to a master whose certificate differs. Empty only when the master has a certificate from a recognised authority.'],
+                ['TALIXIO_TEAM_LIBRARY_TOKEN', 'Token for the team to read the library', 'secret', 'Empty: the team cannot read your library. 32 characters or more (for example « openssl rand -hex 24 »); give the same value to the master as ASSISTANT_LIBRARY_TOKEN (pack « assistant »). The team searches by keywords and reads one file at a time, Internal content only, masked as stored, read only.'],
+                ['TALIXIO_TEAM_LIBRARY_FOLDER', 'Library folder open to the team', 'text', 'One folder and its subfolders, for example /Talixio. Empty: the whole library (a Confidential or Secret space\'s folder always stays out).'],
             ]],
             'browser' => ['Browser and approvals', '', [
                 ['TALIXIO_BROWSER', 'Browser', 'select', 'Installed with install.sh --with-browser.', ['auto' => 'on when installed', 'off' => 'off']],

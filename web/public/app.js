@@ -9927,7 +9927,7 @@ async function loadInbox() {
     const [ap, ag, ml, nt, tm] = got.map(g => g.status === 'fulfilled' ? g.value : null), items = [];
     IX.teamError = got[4].status === 'rejected' ? got[4].reason.message : '';
     if (tm) {
-      IX.team = !!tm.configured; IX.teamN = (tm.approvals || []).length; IX.teamAt = Date.now(); IX.missions = tm.missions || [];
+      IX.team = !!tm.configured; IX.teamN = (tm.approvals || []).length; IX.teamAt = Date.now(); IX.missions = tm.missions || []; IX.library = tm.library || null;
       for (const x of tm.approvals || []) items.push({ kind: 'team', id: x.id, ts: x.created, x });
     }
     if (ap) { state.pendingApprovals = ap.approvals.length; for (const x of ap.approvals) items.push({ kind: 'approval', id: String(x.id), ts: x.created, x }); }
@@ -10017,6 +10017,10 @@ function teamMoreRender() {
       <label>${esc(t('Branch to go on with (optional)'))}<input name="branch" maxlength="90" autocomplete="off" placeholder="fleet/…"></label>
       <label class="team-code-brief">${esc(t('Brief'))}<textarea name="brief" rows="3" required maxlength="8000" placeholder="${esc(t('What the session should do, tests included…'))}"></textarea></label>
       <div class="team-acts"><button class="btn small btn-primary" type="submit">${esc(t('Start the session'))}</button></div></form>
+    ${head('team-h-library', 'Your library, as the team\'s memory')}
+    <p class="muted small">${esc(!IX.library?.enabled ? t('Closed: the team cannot read your library. Open one folder in Settings → My agent team.')
+      : t('Open to the team: {folder}, Internal content only, read only, masked as stored. Read {n} times.', { folder: IX.library.folder, n: IX.library.reads })
+        + (IX.library.last ? ' ' + t('Last read: {when}.', { when: new Date(IX.library.last * 1000).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : ''))}</p>
     ${head('team-h-missions', 'Missions', (IX.missions || []).length)}
     ${(IX.missions || []).length ? `<ul class="team-list">${IX.missions.map(mission).join('')}</ul>` : `<p class="muted small">${esc(t('No mission yet. Ask in the chat: « give my agent team a mission… ».'))}</p>`}
     ${head('team-h-notes', 'Improvement notebook', open.length)}

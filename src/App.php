@@ -284,6 +284,7 @@ final class App
     public function agentHub(): AgentHub { return $this->agentHub ??= new AgentHub($this); }
     /** My agent team: the master of a Talixio Agent Network (1.138.0, S-11). */
     public function team(): AgentNetwork { return $this->team ??= new AgentNetwork($this); }
+    public function teamLibrary(): TeamLibrary { return new TeamLibrary($this); }
     public function knowledge(): Knowledge { return $this->knowledge ??= new Knowledge($this); }
     public function google(): Google { return new Google($this); }
     public function microsoft(string $purpose = ''): Microsoft { return new Microsoft($this, $purpose); }
