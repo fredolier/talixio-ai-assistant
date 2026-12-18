@@ -139,6 +139,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   voice chosen (French of France, Google's first), an answer that does not come back said aloud, the wait and each
   turn's times shown. Left: the cause of the missing answer on Fred's server is not known yet (his version and what
   showed are asked); the slow start with Claude Code (a program per answer) is not addressed.
+- Done (1.200.0): *Quick answers*, what is said aloud to the fast tier, and the model shown each turn. Left: no
+  measure of where the wait goes on Fred's server (transcription, model start, the answer itself).
+- Wake word, 18/12 measures (synthetic « Talia », 10.7 h of real audio held out): with 23,000 more positives, 82 %
+  caught but 175 false wakes/h at 0.5; at most 1/h only at 25 % caught. The small MLP on openWakeWord's features does
+  not reach the bar from synthetic voices alone; next: the CI run with 2 M real windows, then real « Talia » recordings
+  of Fred's voice (a few dozen) or a larger model (openWakeWord's own trainer, with PyTorch).
 - Left from J0-3: Piper is installed by hand (no install.sh step, no Docker image change); a voice is read sentence by
   sentence, each a request (no streaming of the sound inside a sentence); the voices are not compared side by side on a
   real phone (Fred's ear decides); no cloud voice (Mistral, ElevenLabs: confidentiality first).

@@ -70,6 +70,9 @@
   checks it and signs it with its own key, made once and kept on the server. You only tap *Get Talia for Android*
   (allow installs from the browser once); later versions are signed with the same key, so they install over it. An APK
   you put there yourself with `talixio talia-apk` is kept; `TALIXIO_TALIA_BUILD=off` turns the fetching off.
+- **Quick answers** (1.200.0): on Talia's screen, tick *Quick answers* and what you say aloud goes to the fast model
+  (Settings → Model and budget) instead of the usual one: a shorter wait, a less thorough answer. Kept on each device.
+  Under the orb, each turn shows which model answered.
 - **Talia, clearer** (1.167.0): the phone's voice is a French voice of France (Google's when the phone has it, rather
   than the phone maker's engine); a long wait shows « Still thinking… » with its seconds; when no answer comes back,
   Talia says so and points to the chat; under the orb, each turn shows how long hearing and answering took, and the

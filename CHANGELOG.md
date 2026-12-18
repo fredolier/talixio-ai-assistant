@@ -25,6 +25,19 @@ The library's read gate for my agent team, agent by agent (PRD J3-4, with agent-
 - Every request is journaled (*Last reads*: agent, what, results, outcome); **Revoke** closes a token at once. Tokens
   are kept hashed and shown once. A Confidential or Secret space stays out whatever the grant.
 
+## 1.200.0 (2026-12-18)
+
+Talia, quicker when you want it; the wake word's training goes on after a stop.
+
+- Talia's screen: *Quick answers* sends what you say aloud to the fast model (Settings → Model and budget), for a
+  shorter wait; kept on each device, off by default. Typed messages are not affected.
+- Under the orb, each turn now also shows which model answered, beside the times and the version.
+- The wake word's trainer goes on from its last epoch when it is stopped (`CHECKPOINT=1`), and the workflow *talia
+  wake word* takes 12,000 more « Talia » clips and 2 million windows of real audio (inputs *positives*, *windows*).
+  Measured here: 82 % caught at 175 false wakes per hour of real audio (threshold 0.5), 25 % at 0.9 per hour: the bar
+  (80 % at most one per hour) is not reached yet, no model is published.
+- FAQ: Voice notes, meetings and transcription, in both languages.
+
 ## 1.190.0 (2026-12-18)
 
 Several fleets of machines (yours, a client's), each with its own talixio-debian installation (talixio-debian D-11).
