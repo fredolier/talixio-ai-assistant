@@ -253,6 +253,7 @@ final class App
     public function quotas(): Quotas { return new Quotas($this); }
     public function watchers(): Watchers { return new Watchers($this); }
     public function looseEnds(): LooseEnds { return new LooseEnds($this); }
+    public function indicators(): Indicators { return new Indicators($this); }
     public function skills(): Skills { return new Skills($this); }
     public function assessor(): Assessor { return new Assessor($this); }
     public function director(): Director { return new Director($this); }

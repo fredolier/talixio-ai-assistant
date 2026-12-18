@@ -591,6 +591,13 @@ final class Agent
             $store->addMessage('assistant', $channel, $reply, ['loose_ends' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
             return $reply;
         }
+        // 1.139.0 (J3-10): « les indicateurs »: the week's rates from truths outside the agents, without the model
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && Indicators::isAsk(self::isSpoken($text) ? self::unspoken($text) : $text)) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = $this->app->indicators()->text();
+            $store->addMessage('assistant', $channel, $reply, ['indicators' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            return $reply;
+        }
         // 1.121.0 (B-1): « où en est l'objectif X ? », « compte rendu de l'objectif X »: from the board, without the model
         if (!$files && $channel !== 'email' && ($goal = self::parseGoalStatus(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
             $store->addMessage('user', $channel, $text, null, [], $space);

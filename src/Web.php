@@ -1337,6 +1337,7 @@ final class Web
             'calibration' => ['text' => $this->app->calibration()->describe(I18n::lang($this->app)), 'reports' => array_reverse($this->app->calibration()->reports()),
                 'last_month' => date('Y-m', strtotime('first day of last month'))],
             'billing' => $this->app->billing()->status(),
+            'indicators' => $this->app->indicators()->report(), // 1.139.0 (J3-10)
             'quotas' => $this->app->quotas()->register() + ['names' => array_combine($ids = array_merge(ModelCatalog::providerIds(), ['max', 'other']), array_map([Quotas::class, 'providerName'], $ids))],
             'memory' => [
                 'messages' => (int)$s->q('SELECT COUNT(*) FROM messages')->fetchColumn(),

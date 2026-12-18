@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.139.0 (2026-12-18)
+
+The indicators, from truths outside the agents (J3-10).
+
+- Activity → Indicators: over the last 7 days, against the 7 before, the share of the agents' requests you approved, of
+  objectives met by their checks, of 👍 among your votes on the routines, of the gestures prepared for you that you did,
+  and the watchers' events; counted without a model, from your decisions only (`Indicators`). « Les indicateurs »
+  says them aloud without the model; the read tool `indicators` gives them to a routine.
+- Tests: `tests/more/indicators.php`, `tests/browser/indicators1139.mjs`.
+
 ## 1.137.0 (2026-12-18)
 
 A gesture of yours can be due on an event, not only at a time.

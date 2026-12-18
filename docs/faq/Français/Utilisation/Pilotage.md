@@ -289,6 +289,12 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   étude (le rapport d'une mission) de plus d'un mois sur un sujet dont vous avez parlé cette semaine. « Qu'est-ce qui
   traîne ? » les liste ; dans une messagerie extérieure, les titres seulement si le niveau le permet, sinon les nombres.
   Une routine peut les lire avec `loose_ends` pour proposer quoi relancer ; rien n'est relancé ni répondu par là.
+- **Indicateurs** (1.139.0, Activité → Indicateurs) : ce qu'a donné le travail des agents sur les 7 derniers jours,
+  comparé aux 7 d'avant, compté sans modèle et seulement à partir de ce que les agents ne décident pas : la part de
+  leurs demandes que vous avez approuvées (refus, « oui, mais » et demandes expirées comptent contre), des objectifs
+  atteints selon leurs vérifications, des 👍 parmi vos votes sur les routines, des gestes préparés pour vous que vous
+  avez faits ; avec les événements des veilleurs. « Les indicateurs » (« comment vont mes agents ? ») les dit à voix
+  haute ; une routine les lit avec `indicators`.
 - **« Lis-moi la question »** (1.119.0) : Talia lit la plus ancienne session qui a besoin de vous comme une carte, et votre
   « A », « A, mais … » ou « vas-y » dit à la voix lui part comme votre réponse (voir *Notes vocales, réunions et
   transcription*).

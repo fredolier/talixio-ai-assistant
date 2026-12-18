@@ -7722,7 +7722,7 @@ function chartHover(chart) {
 
 async function loadActivity() {
   loadHeartbeats().catch(() => {});
-  const { usage, tools, budget, by_tier, by_source, memory, backup, calibration, billing, quotas, incidents = [] } = await api('api/activity');
+  const { usage, tools, budget, by_tier, by_source, memory, backup, calibration, billing, quotas, indicators, incidents = [] } = await api('api/activity');
   const meter = (label, spent, limit) => {
     const pct = limit > 0 ? Math.min(100, spent / limit * 100) : 0;
     const cls = !limit ? '' : pct >= 100 ? 'blocked' : pct >= 80 ? 'low' : '';
@@ -7734,6 +7734,7 @@ async function loadActivity() {
   if (!$('#bill-month').value) $('#bill-month').value = calibration.last_month;
   renderBilling(billing);
   if (quotas) renderQuotas(quotas);
+  if (indicators) renderIndicators(indicators);
   $('#bills tbody').innerHTML = calibration.reports.length ? calibration.reports.map(r => `<tr><td>${esc(r.from)} → ${esc(r.to)}</td><td>${r.amount.toFixed(2)} ${esc(r.currency)}</td><td>$${r.estimate.toFixed(2)}</td><td>${r.estimate >= 0.01 ? '×' + (r.usd / r.estimate).toFixed(2) : '–'}</td></tr>`).join('')
     : '<tr><td colspan="4" class="muted">No bill recorded yet.</td></tr>';
   const rows = list => list.length ? list.map(r => `<tr><td>${esc(r.name || '-')}</td><td>${nf.format(r.calls)}</td><td>${ktok(+r.input + +r.output)}</td><td>${r.cost == null ? '?' : money(+r.cost) || '$0'}</td></tr>`).join('')
@@ -10239,6 +10240,21 @@ $('#billing-sync').onclick = async e => {
  * The quota register (1.130.0, S-5): each provider this month by call type, its limit (editable), the background limit and
  * the objectives' share of the Claude plan's week.
  */
+/* 1.139.0 (J3-10): the week's indicators, counted from truths outside the agents (your decisions, the checks, your votes). */
+function renderIndicators(d) {
+  const w = d.week, b = d.before;
+  const pct = (x, y) => x == null ? `<span class="muted">${esc(t('nothing yet'))}</span>`
+    : `<b class="no-i18n">${x} %</b>${y != null && y !== x ? ` <span class="muted small no-i18n">${x > y ? '▲' : '▼'} ${y} %</span>` : ''}`;
+  const rows = [
+    ['Requests you approved', pct(w.accepted, b.accepted), t('{a} approved, {r} refused, {v} « yes, but », {e} left to expire', { a: w.approved, r: w.refused, v: w.revised, e: w.expired })],
+    ['Objectives met by their checks', pct(w.goals, b.goals), t('{m} met, {s} stopped, {f} failed', { m: w.goals_met, s: w.goals_stopped, f: w.goals_failed })],
+    ['Your 👍 on the routines', pct(w.votes, b.votes), t('{u} 👍, {d} 👎', { u: w.votes_up, d: w.votes_down })],
+    ['Gestures prepared for you, done', pct(w.gestures, b.gestures), t('{d} done, {x} not to do', { d: w.gestures_done, x: w.gestures_dropped })],
+  ];
+  $('#indicators').innerHTML = `<h3>${esc(t('Indicators'))}</h3><p class="muted small">${esc(t('The last 7 days, against the 7 before. Counted without a model, only from what the agents do not decide: your decisions, the checks, your votes.'))}</p>
+    <div class="table-wrap"><table id="indicator-table"><tbody>${rows.map(([k, v, n]) => `<tr><th scope="row">${esc(t(k))}</th><td>${v}</td><td class="muted small">${esc(n)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="muted small">${esc(t('{n} watcher event(s) this week, {r} delivery(ies) refused for a bad signature in all; {l} loose end(s) now.', { n: w.watch_events, r: d.watch_refused, l: d.loose_ends }))}</p>`;
+}
 function renderQuotas(q) {
   state.quotaNames = q.names || {};
   const name = id => state.quotaNames[id] || id;

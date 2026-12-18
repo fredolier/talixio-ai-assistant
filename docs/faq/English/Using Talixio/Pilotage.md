@@ -263,6 +263,11 @@ The board updates by itself every few seconds while you look at it.
   job's report) older than a month on a subject you spoke of this week. « Qu'est-ce qui traîne ? » (« what is left
   hanging? ») lists them; in a chat app outside, titles only where the level allows, else counts. A routine can read
   them with `loose_ends` to propose what to relaunch; nothing is relaunched or answered by it.
+- **Indicators** (1.139.0, Activity → Indicators): what the agents' work gave over the last 7 days, against the 7
+  before, counted without a model and only from what the agents do not decide: the share of their requests you approved
+  (refused, « yes, but » and left to expire count against), of objectives met by their checks, of 👍 among your votes
+  on the routines, of the gestures prepared for you that you did; with the watchers' events. « Les indicateurs »
+  (« comment vont mes agents ? ») says them aloud; a routine reads them with `indicators`.
 - **« Read me the question »** (1.119.0): Talia reads the oldest session that needs you as a card, and your spoken « A »,
   « A, mais … » or « vas-y » goes to it as your answer (see *Voice notes, meetings and transcription*).
 - **Notify me** (top of the board) chooses what also reaches your phone and your notifications (see *Channels and

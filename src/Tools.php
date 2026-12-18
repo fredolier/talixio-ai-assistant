@@ -46,6 +46,7 @@ final class Tools
         'connectors' => [['connector_', 'site_api_'], '/\bmcp\b|\bapi\b|connect(eu|o)rs?|github|plugin|intégration|integration/iu', 'install a connector (MCP server) from GitHub'],
         'apps' => [['app_'], '/\bapps?\b|appli|widget|dashboard|tableau de bord|mini.?app|outil visuel|visuali[sz]/iu', 'small apps for the Apps menu (build, list, change)'],
         'gestures' => [['gesture_'], '/geste|gesture|\\bpush|pousse|fusionn|\\bmerge|déploi|deploy|étiquette|\\blabel|rappelle-moi de|remind me to/iu', 'gestures only the user makes (push, merge, deploy), reminded'],
+        'indicators' => [['indicators'], '/indicateur|indicator|taux|rate|mesure|measure|performance|comment vont|how are/iu', 'the week\'s indicators from the user\'s decisions'],
         'loose' => [['loose_ends'], '/traîne|traine|oubli|forgot|relanc|follow.?up|en plan|hanging|loose end|sans réponse|unanswered|en retard|overdue/iu', 'what is left hanging: objectives, emails, tasks, studies to relaunch'],
         'watchers' => [['watchers_', 'watch_'], '/veilleur|watcher|webhook|surveill|sonde|probe|certificat|certificate|pipeline|alerte|alert/iu', 'the watchers: webhooks, pages, certificates and dates watched without a model'],
         'usage' => [['usage_'], '/coût|cost|budget|dépens|spent|spend|token|usage|consomm|factur|bill|prix|price|combien|how much/iu', 'what the assistant has spent'],
@@ -1335,7 +1336,7 @@ final class Tools
         'fetch_url', 'file_read', 'forecast', 'judilibre_get', 'judilibre_search', 'kb_find', 'kb_inbox', 'kb_list', 'kb_recent',
         'kb_related', 'kb_search', 'kb_versions', 'legifrance_get', 'legifrance_search', 'list_jobs', 'list_tasks', 'mail_draft', 'mail_list', 'mail_read', 'mail_triage',
         'memory_read', 'peer_inbox', 'peer_list', 'peer_queries', 'peer_status', 'phone_action', 'role_find', 'script_read', 'search_memory', 'share_list',
-        'skill_read', 'space_notes', 'spaces', 'spotify_now', 'tools_more', 'loose_ends', 'usage_report', 'watch_events', 'watchers_list', 'web_search'];
+        'skill_read', 'space_notes', 'spaces', 'spotify_now', 'tools_more', 'indicators', 'loose_ends', 'usage_report', 'watch_events', 'watchers_list', 'web_search'];
     /** Tools that change something or send something out: after content written by others, they ask first. */
     public const EFFECTS = ['agent_answer', 'agent_start', 'agent_stop', 'agents_priorities', 'app_save', 'archive_job', 'asset_install', 'asset_publish', 'asset_publish_file', 'board_add', 'board_delete', 'board_invite',
         'board_log_time', 'board_prioritize', 'board_update', 'browser_click', 'browser_save_login', 'browser_select', 'browser_type', 'calendar_add',

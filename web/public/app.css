@@ -4409,3 +4409,6 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .au-watchers .wt-events{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-2)}
 .au-watchers .wt-ev{padding:var(--sp-1) 0;border-bottom:1px solid var(--border)}
 .au-watchers .wt-ev.new b{color:var(--brand)}
+/* === section: indicators (1.139.0) === */
+.indicators{margin:var(--sp-5) 0}
+.indicators #indicator-table th{font-weight:var(--fw-medium);text-align:left}

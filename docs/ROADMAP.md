@@ -182,6 +182,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J3-9 (1.136.0): the loose ends without a model (`LooseEnds`): objectives without news or waiting, emails to
   answer, tasks past their date, gestures and requests waiting, studies to relaunch; in the morning point, « qu'est-ce
   qui traîne ? », the read tool `loose_ends`.
+- Done: J3-10 (1.139.0): the indicators from truths outside the agents (`Indicators`): your decisions on their
+  requests, objectives met by their checks, your votes on routines, gestures done; week against week, on the Activity
+  page, « les indicateurs », the read tool `indicators`.
+- Left from J3-10: per agent or per role (today the figures are for all); Fleet's own event codes (R089, J7); a
+  replayed check on frozen cases (J7's audit); the weekly three-line notebook read by Talia.
 - Left from J3-9: the promises said in a conversation (« je te rappelle demain ») are not read (only gestures and
   requests count); a ready-made routine « proactive review » in Automations; the studies are matched by words of their
   title, not by meaning.

@@ -100,6 +100,10 @@ final class AgentTools
             . 'emails waiting for their answer, board tasks past their date, the user\'s gestures and requests waiting for days, studies older than a month '
             . 'on a subject spoken of this week. Use it to propose what to relaunch; it changes nothing.', [], [],
             fn(array $a) => $this->app->looseEnds()->text());
+        // 1.139.0 (J3-10): the indicators, counted from truths outside the agents (the user's decisions, the checks, the votes)
+        $this->tools->register('indicators', 'The week\'s indicators, with the week before: the share of requests the user approved, of objectives met by their checks, '
+            . 'of 👍 on the routines, of the gestures prepared for them that they did, and the watchers\' events. Counted without a model, from the user\'s own decisions.', [], [],
+            fn(array $a) => $this->app->indicators()->text() . "\n" . json_encode($this->app->indicators()->report(), JSON_UNESCAPED_UNICODE));
         // 1.129.0 (J3-6): a gesture only the user makes, written down and reminded; nothing runs it
         $this->tools->register('gesture_prepare', 'Prepare a gesture only the user may make (a push, a merge, a label, a deploy, a script on one of their machines): '
             . 'the exact command, the machine, the pipeline or merge request link, and when to remind them. Nothing runs it: it is written on Talia\'s screen, '
