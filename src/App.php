@@ -255,6 +255,7 @@ final class App
     public function watchers(): Watchers { return new Watchers($this); }
     public function looseEnds(): LooseEnds { return new LooseEnds($this); }
     public function indicators(): Indicators { return new Indicators($this); }
+    public function dolibarr(): Dolibarr { return new Dolibarr($this); }
     public function skills(): Skills { return new Skills($this); }
     public function assessor(): Assessor { return new Assessor($this); }
     public function director(): Director { return new Director($this); }

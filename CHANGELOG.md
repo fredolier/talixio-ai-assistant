@@ -3,6 +3,19 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.141.0 (2026-12-18)
+
+Dolibarr, read (J2-3).
+
+- Settings → Connected accounts → Dolibarr: the address and the API key of a Dolibarr user with read rights. The read
+  tool `dolibarr` gives the unpaid invoices (the late ones first, with the customer and what is left), the open quotes,
+  one customer (what they owe, their quotes, their last invoices) and a summary with the month's invoicing. It changes
+  nothing in Dolibarr; what it returns counts as written by others.
+- « Qui me doit de l'argent ? » and « les factures impayées », written or said to Talia, are answered without the
+  model: the totals, and the late customers named on the web app or where the level is internal.
+- A customer's name is reduced to letters, digits and spaces before it reaches Dolibarr's filter syntax.
+- FAQ: Connectors → Dolibarr (invoices and quotes), in both languages.
+
 ## 1.139.0 (2026-12-18)
 
 The indicators, from truths outside the agents (J3-10).

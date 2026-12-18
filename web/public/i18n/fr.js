@@ -4520,5 +4520,15 @@ window.I18N.fr = {
   "{s} s": "{s} s",
   "Speaking…": "Talia parle…",
   "Names for transcription": "Noms pour la transcription",
-  "Your proper names, so that voice notes and Talia spell them right: « Talia = Thalia, Tahlia; Talixio; Dolibarr ». Separate them with « ; »; after « = », how they get misheard (replaced after transcription). Given to the transcription service as hints.": "Vos noms propres, pour que les notes vocales et Talia les écrivent juste : « Talia = Thalia, Tahlia; Talixio; Dolibarr ». Séparez-les par « ; » ; après « = », la façon dont ils sont mal entendus (remplacée après la transcription). Donnés au service de transcription comme indices."
+  "Your proper names, so that voice notes and Talia spell them right: « Talia = Thalia, Tahlia; Talixio; Dolibarr ». Separate them with « ; »; after « = », how they get misheard (replaced after transcription). Given to the transcription service as hints.": "Vos noms propres, pour que les notes vocales et Talia les écrivent juste : « Talia = Thalia, Tahlia; Talixio; Dolibarr ». Séparez-les par « ; » ; après « = », la façon dont ils sont mal entendus (remplacée après la transcription). Donnés au service de transcription comme indices.",
+  "Read your invoices, quotes and customers from your Dolibarr (its « API REST » module must be on). Read only.": "Lire vos factures, devis et clients depuis votre Dolibarr (son module « API REST » doit être activé). Lecture seule.",
+  "Dolibarr address": "Adresse de Dolibarr",
+  "Dolibarr API key": "Clé API Dolibarr",
+  "In Dolibarr: the user's card → API key. Give that user read rights only (invoices, quotes, third parties).": "Dans Dolibarr : la fiche de l'utilisateur → Clé API. Donnez à cet utilisateur des droits de lecture seulement (factures, devis, tiers).",
+  "Dolibarr is not connected: set its address and an API key in Settings → Connected accounts → Dolibarr.": "Dolibarr n'est pas connecté : renseignez son adresse et une clé API dans Réglages → Comptes connectés → Dolibarr.",
+  "{n} unpaid invoice(s), {amount} left to collect, of which {late} late ({lateAmount}). {q} open quote(s) ({qAmount}). Invoiced this month: {month}.": "{n} facture(s) impayée(s), {amount} à encaisser, dont {late} en retard ({lateAmount}). {q} devis ouvert(s) ({qAmount}). Facturé ce mois-ci : {month}.",
+  "Dolibarr did not answer: {why}": "Dolibarr n'a pas répondu : {why}",
+  "Nobody owes you anything: no unpaid invoice.": "Personne ne vous doit rien : aucune facture impayée.",
+  "{n} unpaid invoice(s), {amount} left to collect, of which {late} late.": "{n} facture(s) impayée(s), {amount} à encaisser, dont {late} en retard.",
+  "Late: {list}.": "En retard : {list}."
 };

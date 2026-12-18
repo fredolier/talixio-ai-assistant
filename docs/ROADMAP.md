@@ -162,7 +162,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done in part: J2-5 and J2-4 (1.122.0): « mode réunion » starts the meeting recorder; a report or an app asked aloud is
   made and said in one sentence.
 - Left from J2-5/J2-4: the meeting's end by voice (« fin de la réunion ») and the agendas (R252/R253); J2-2 the fleet's
-  state, J2-3 Dolibarr read.
+  state (J2-3, Dolibarr read, is done in 1.141.0).
 - Done: J2-1 (1.126.2): cards (figure, curve, table) in answers, the chat's and Talia's.
 - Left from J2-1: the cards are asked of the model for spoken answers only; no bar chart or several curves.
 - Done: J3-7 (1.127.0): the night mandate (a rule until 08:00) and the morning pack.
@@ -185,6 +185,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J3-10 (1.139.0): the indicators from truths outside the agents (`Indicators`): your decisions on their
   requests, objectives met by their checks, your votes on routines, gestures done; week against week, on the Activity
   page, « les indicateurs », the read tool `indicators`.
+- Done: J2-3 (1.141.0): Dolibarr read (`Dolibarr`, Settings → Connected accounts → Dolibarr): unpaid and late
+  invoices, open quotes, one customer, the month's invoicing, the read tool `dolibarr`; « qui me doit de l'argent ? »
+  without the model (customers named on the web app or at internal level).
+- Left from J2-3: checked against a fake Dolibarr only (the field names `remaintopay`, `fin_validite` and the filter
+  syntax are to confirm on Fred's own Dolibarr); the level of business figures (R307, open); no card (curve of
+  collections) yet; supplier invoices and bank lines not read; drafts and reminders are J5-2, gated.
 - Left from J3-10: per agent or per role (today the figures are for all); Fleet's own event codes (R089, J7); a
   replayed check on frozen cases (J7's audit); the weekly three-line notebook read by Talia.
 - Left from J3-9: the promises said in a conversation (« je te rappelle demain ») are not read (only gestures and

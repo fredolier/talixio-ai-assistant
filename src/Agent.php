@@ -598,6 +598,13 @@ final class Agent
             $store->addMessage('assistant', $channel, $reply, ['indicators' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
             return $reply;
         }
+        // 1.141.0 (J2-3): « qui me doit de l'argent ? »: unpaid invoices from Dolibarr, without the model; customers named only where they may be read
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && Dolibarr::isAsk(self::isSpoken($text) ? self::unspoken($text) : $text)) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = $this->app->dolibarr()->owedText($channel === 'web' || $this->app->privacy()->effective() === 'internal');
+            $store->addMessage('assistant', $channel, $reply, ['dolibarr' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            return $reply;
+        }
         // 1.121.0 (B-1): « où en est l'objectif X ? », « compte rendu de l'objectif X »: from the board, without the model
         if (!$files && $channel !== 'email' && ($goal = self::parseGoalStatus(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
             $store->addMessage('user', $channel, $text, null, [], $space);

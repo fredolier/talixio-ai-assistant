@@ -47,6 +47,7 @@ final class Tools
         'apps' => [['app_'], '/\bapps?\b|appli|widget|dashboard|tableau de bord|mini.?app|outil visuel|visuali[sz]/iu', 'small apps for the Apps menu (build, list, change)'],
         'gestures' => [['gesture_'], '/geste|gesture|\\bpush|pousse|fusionn|\\bmerge|déploi|deploy|étiquette|\\blabel|rappelle-moi de|remind me to/iu', 'gestures only the user makes (push, merge, deploy), reminded'],
         'indicators' => [['indicators'], '/indicateur|indicator|taux|rate|mesure|measure|performance|comment vont|how are/iu', 'the week\'s indicators from the user\'s decisions'],
+        'dolibarr' => [['dolibarr'], '/dolibarr|factur|invoice|devis|quote|impay|unpaid|doit de l|owes|client|customer|encaiss|chiffre d.affaires|revenue/iu', 'invoices, quotes and customers from Dolibarr'],
         'loose' => [['loose_ends'], '/traîne|traine|oubli|forgot|relanc|follow.?up|en plan|hanging|loose end|sans réponse|unanswered|en retard|overdue/iu', 'what is left hanging: objectives, emails, tasks, studies to relaunch'],
         'watchers' => [['watchers_', 'watch_'], '/veilleur|watcher|webhook|surveill|sonde|probe|certificat|certificate|pipeline|alerte|alert/iu', 'the watchers: webhooks, pages, certificates and dates watched without a model'],
         'usage' => [['usage_'], '/coût|cost|budget|dépens|spent|spend|token|usage|consomm|factur|bill|prix|price|combien|how much/iu', 'what the assistant has spent'],
@@ -681,6 +682,7 @@ final class Tools
         (new AgentTools($this, $this->app))->register(); // the agent board's tools (moved out in 1.121.0)
         (new TeamTools($this, $this->app))->register(); // my agent team, Talixio Agent Network (1.138.0)
         (new InfraTools($this, $this->app))->register(); // the machines' state, read (talixio-debian D-5)
+        $this->app->dolibarr()->register($this); // invoices, quotes and customers, read (J2-3)
         $this->register('usage_report', 'Your spending: budget status, cost and tokens by tier and by source (chat, schedules, jobs...) today and this month, and the quotas by provider (the Claude plan\'s week included).',
             [], [], fn() => $this->usageReport());
         $this->register('usage_bill', "Record what the AI provider really billed (the figure the user read in the provider's console), to correct your cost estimates. Default period: last month.",
@@ -1332,7 +1334,7 @@ final class Tools
      * (a test checks each tool is in one of the two). fetch_url and browser_open have their own rule (addresses in that
      * content). space_notes and spaces read with their read actions only; connectors' tools that change something already ask.
      */
-    public const READS = ['infra_cve', 'infra_state', 'agents_knowledge', 'agents_list', 'app_get', 'app_list', 'ask_director', 'board_changes', 'board_get', 'board_list', 'browser_api_calls', 'browser_back', 'browser_open', 'browser_read',
+    public const READS = ['dolibarr', 'infra_cve', 'infra_state', 'agents_knowledge', 'agents_list', 'app_get', 'app_list', 'ask_director', 'board_changes', 'board_get', 'board_list', 'browser_api_calls', 'browser_back', 'browser_open', 'browser_read',
         'browser_screenshot', 'calendar_events', 'check_inbox', 'contact_find', 'decide', 'directive_inbox', 'directive_status', 'directive_tell', 'eurlex_get', 'eurlex_search',
         'fetch_url', 'file_read', 'forecast', 'judilibre_get', 'judilibre_search', 'kb_find', 'kb_inbox', 'kb_list', 'kb_recent',
         'kb_related', 'kb_search', 'kb_versions', 'legifrance_get', 'legifrance_search', 'list_jobs', 'list_tasks', 'mail_draft', 'mail_list', 'mail_read', 'mail_triage',
@@ -1351,7 +1353,7 @@ final class Tools
     /** Tools whose results are written by others: emails, web pages, search results, connectors. */
     public static function untrustedSource(string $name): bool
     {
-        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'browser_') || in_array($name, ['agents_knowledge', 'agents_list', 'team_missions', 'infra_cve', 'infra_state', 'mail_list', 'mail_read', 'mail_triage', 'fetch_url', 'web_search', 'file_read', 'kb_search', 'calendar_events', 'peer_inbox', 'peer_status', 'directive_inbox', 'check_inbox', 'watch_events', 'loose_ends'], true);
+        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'browser_') || in_array($name, ['agents_knowledge', 'agents_list', 'team_missions', 'infra_cve', 'infra_state', 'dolibarr', 'mail_list', 'mail_read', 'mail_triage', 'fetch_url', 'web_search', 'file_read', 'kb_search', 'calendar_events', 'peer_inbox', 'peer_status', 'directive_inbox', 'check_inbox', 'watch_events', 'loose_ends'], true);
     }
 
     /** Untrusted sources that hold the user's own data (not only the public web): a GET form must not carry it out. */
