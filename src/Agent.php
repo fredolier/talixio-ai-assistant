@@ -612,6 +612,19 @@ final class Agent
             $store->addMessage('assistant', $channel, $reply, ['infra' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
             return $reply;
         }
+        // D-12: « quelles CVE critiques ? » and « mets à jour le groupe web » (simulated, then one approval that « oui » carries out)
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true)) {
+            $said = self::isSpoken($text) ? self::unspoken($text) : $text;
+            $update = InfraTools::parseUpdate($said);
+            if ($update !== null || InfraTools::cveAsk($said)) {
+                $store->addMessage('user', $channel, $text, null, [], $space);
+                $infra = new InfraTools($this->app->tools, $this->app);
+                $names = $channel === 'web' || $this->app->privacy()->effective() === 'internal';
+                $reply = $update !== null ? $infra->spokenUpdate($update, $names) : $infra->spokenCve($names);
+                $store->addMessage('assistant', $channel, $reply, ['infra' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+                return $reply;
+            }
+        }
         // 1.121.0 (B-1): « où en est l'objectif X ? », « compte rendu de l'objectif X »: from the board, without the model
         if (!$files && $channel !== 'email' && ($goal = self::parseGoalStatus(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
             $store->addMessage('user', $channel, $text, null, [], $space);

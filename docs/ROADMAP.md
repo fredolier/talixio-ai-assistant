@@ -1072,6 +1072,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   plan as a table (machines × packages) instead of text; long upgrades run in talixio-cli's request (no job queue yet).
   Done (1.190.0): several fleets (D-11), each its own collector, talixio-cli, tokens and alert secret. Left: a client's
   fleet with its own approvers; the fleets in a form instead of JSON; a daily « état du parc » per fleet.
+  Done (1.191.0): « quelles CVE critiques ? » and « mets à jour le groupe … » said aloud (D-12), the update simulated
+  then approved by « oui ». Left: « redémarre … » aloud; reading the plan out loud beyond its count.
 - Signing in (`docs/design/connexion.md`): decided 2026-12-12, one sign-in for all spaces, all three steps, in the order
   C (done in 1.100.0), A (done in 1.102.0), B. Still open: path mode or subdomains on Frédéric's server; which phone
   browser.

@@ -94,6 +94,33 @@ $r = $app->tools->execute('infra_execute', ['plan' => 'a1b2c3d4e5f60718']);
 check('infra actions: a plan runs once (talixio-cli\'s refusal comes back as such)', str_contains($r, 'already executed'), $r);
 @unlink($cliLog); @unlink("$cliLog.done");
 
+// D-12: Talia for the machines, said aloud: « quelles CVE critiques ? », « mets à jour le groupe web », the « oui » kept
+check('voice: the CVE question is understood, spoken or written', \Talixio\InfraTools::cveAsk('Talia, quelles CVE critiques ?') && \Talixio\InfraTools::cveAsk('les failles critiques')
+    && \Talixio\InfraTools::cveAsk('which critical CVEs') && !\Talixio\InfraTools::cveAsk('qu\'est-ce qu\'une CVE'));
+check('voice: an update names a group or a machine, optionally a fleet; « mets à jour le site » is not one',
+    \Talixio\InfraTools::parseUpdate('Talia, mets à jour le groupe web.') === ['action' => 'upgrade', 'host' => '', 'group' => 'web', 'fleet' => '']
+    && \Talixio\InfraTools::parseUpdate('applique les correctifs de sécurité sur la machine pve3-caddy du parc client-a') === ['action' => 'security-upgrade', 'host' => 'pve3-caddy', 'group' => '', 'fleet' => 'client-a']
+    && \Talixio\InfraTools::parseUpdate('mets à jour le site') === null && \Talixio\InfraTools::parseUpdate('mets à jour l\'objectif ventes') === null);
+$reply = $app->agent()->chat('web', 'quelles CVE critiques ?');
+check('voice: the high CVEs, without the model, then a card', str_starts_with($reply, '1 high CVE(s) on 1 machine(s): pve3-caddy.') && str_contains($reply, '"title":"High CVEs"')
+    && str_contains($reply, 'CVE-2025-0001 openssl'), $reply);
+$says = (new \Talixio\InfraTools($app->tools, $app))->spokenCve(false);
+check('voice: where machines may not be named, the CVE counts only', $says === '1 high CVE(s) on 1 machine(s).', $says);
+@unlink($cliLog); @unlink("$cliLog.done");
+$app->channel = 'voice';
+$reply = $app->agent()->chat('voice', 'mets à jour le groupe pve3-admin');
+check('voice: the update is simulated and waits for a « oui », nothing carried out', str_starts_with($reply, 'Ready: 2 change(s) on the machine group pve3-admin, simulated, nothing changed yet. Say « oui »')
+    && str_contains((string)@file_get_contents($cliLog), '/api/v1/actions/plan') && !str_contains((string)@file_get_contents($cliLog), '/execute'), $reply);
+$req = preg_match('/request #(\d+)/', $reply, $m) ? (int)$m[1] : 0;
+$row = $app->store->q('SELECT tool, status FROM approvals WHERE id=?', [$req])->fetch(\PDO::FETCH_ASSOC) ?: [];
+check('voice: one approval request for infra_execute, pending', ($row['tool'] ?? '') === 'infra_execute' && ($row['status'] ?? '') === 'pending', json_encode($row));
+$app->approvals()->decide($req, true, 'voice');
+$row = $app->store->q('SELECT status, decided, decided_channel FROM approvals WHERE id=?', [$req])->fetch(\PDO::FETCH_ASSOC) ?: [];
+check('voice: the « oui » is kept: when and from where', in_array($row['status'], ['approved', 'done'], true) && (int)$row['decided'] > 0 && $row['decided_channel'] === 'voice'
+    && str_contains((string)file_get_contents($cliLog), '{"confirm":"c0ffee12"}'), json_encode($row));
+$app->channel = 'web';
+@unlink($cliLog); @unlink("$cliLog.done");
+
 // D-11: several fleets (one talixio-debian installation each): reads span them, actions name one, alerts say which
 $app->cfg->infraFleet = 'talixio';
 $app->cfg->infraFleets = \Talixio\Config::infraFleets(json_encode(['Client-A' => ['url' => "http://127.0.0.1:$port/", 'token' => 'client-a-reader-0123456789',

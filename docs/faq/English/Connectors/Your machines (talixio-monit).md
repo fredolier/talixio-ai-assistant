@@ -13,6 +13,17 @@ one sentence (how many machines, which need attention), then two cards: a table 
 needing attention first, and the number of known vulnerabilities. On a chat app (Telegram, Signal…) below
 the Internal level you get the counts only, no machine named.
 
+## Said aloud: critical CVEs, updating a group
+Also answered without the model, written or said:
+- « quelles CVE critiques ? »: the high ones (the Debian tracker's top urgency) per machine, over every fleet,
+  then a table card.
+- « mets à jour le groupe web », « mets à jour la machine pve3-caddy », « applique les correctifs de sécurité
+  sur le groupe web », optionally followed by « du parc <name> »: Talia simulates the update first and says how
+  many changes it would make (with a card per machine). Nothing changes yet: it waits for your « oui ». A
+  « oui » said aloud is held ten seconds (« stop » cancels it), then carried out exactly as simulated. The
+  request keeps who said yes, when, and from where (voice, app, chat app).
+A group or a machine must be named: « mets à jour le site » is not taken for a machine update.
+
 ## Where the state comes from
 Your machines report to their **talixio-monit** collector (talixio-debian): every five minutes their
 load, memory and disk, and once a day their full state (packages, pending updates with the security

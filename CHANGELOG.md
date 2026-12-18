@@ -3,6 +3,19 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.191.0 (2026-12-18)
+
+Talia for your machines, said aloud (talixio-debian D-12).
+
+- « quelles CVE critiques ? »: answered without the model: the high CVEs per machine over every fleet, then a table
+  card (counts only where machines may not be named).
+- « mets à jour le groupe web » / « … la machine X » / « applique les correctifs de sécurité sur … », optionally « du
+  parc X »: the update is simulated (talixio-cli), Talia says how many changes with a card per machine, and one
+  approval request for `infra_execute` waits for your « oui » (held ten seconds when said aloud, « stop » cancels).
+  The request keeps when and from where it was approved. A group or a machine must be named, so « mets à jour le
+  site » is not taken for it.
+- FAQ « Your machines » / « Vos machines »: said aloud.
+
 ## 1.190.0 (2026-12-18)
 
 Several fleets of machines (yours, a client's), each with its own talixio-debian installation (talixio-debian D-11).
