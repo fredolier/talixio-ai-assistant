@@ -129,7 +129,7 @@ final class Config
     public string $dolibarrKey = '';
     public string $dolibarrDraftKey = ''; // J5-2 (1.204.0): a second user's key, who may create invoices: drafts only
     public string $deadlines = '';
-    public float $moneyBudget = 0.0;   // 1.211.0 (J5-5): euros a month spent without asking (0: every spend asks)
+    public float $moneyBudget = 0.0;   // 1.212.0 (J5-5): euros a month spent without asking (0: every spend asks)
     public float $moneyMaxOne = 0.0;   // the most for one spend (0: the budget)
     public string $moneyCard = '';     // the name of the capped card to pay with (never its number)      // 1.210.0: the administrative deadlines, « URSSAF=monthly:last; CFE=yearly:12-15 »
     public string $siteStatsUrl = '';    // 1.202.0 (J5-4c): the site's own figures, GET …/_stats, with a read-only token

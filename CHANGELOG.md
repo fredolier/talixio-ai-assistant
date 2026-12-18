@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.212.0 (2026-12-18)
+## 1.213.0 (2026-12-18)
 
 A/B trials of the agent team's instructions (PRD J7-2).
 
@@ -13,7 +13,7 @@ A/B trials of the agent team's instructions (PRD J7-2).
   set by the parent, `audit_tree`); adopting a variant stays yours.
 - FAQ: My agent team, in both languages.
 
-## 1.211.0 (2026-12-18)
+## 1.212.0 (2026-12-18)
 
 Money within a budget (PRD J5-5).
 

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.211.0 (PRD J5-5, R236, R240): money within a fixed budget: autonomous below it, asked beyond it, a bank transfer
+// 1.212.0 (PRD J5-5, R236, R240): money within a fixed budget: autonomous below it, asked beyond it, a bank transfer
 // always asked, never by voice; taxes are never spent; subscriptions count every month until ended.
 require_once __DIR__ . '/../helpers.php';
 use Talixio\{App, Money, Tools, VoiceRules};

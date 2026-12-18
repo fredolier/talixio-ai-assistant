@@ -687,7 +687,7 @@ final class Tools
         (new InfraTools($this, $this->app))->register(); // the machines' state, read (talixio-debian D-5)
         $this->app->infraTeam()->register($this); // 1.209.0 (J5-1): the actions the team's infrastructure pilot proposed
         $this->app->dolibarr()->register($this); // invoices, quotes and customers, read (J2-3)
-        $this->app->money()->register($this); // 1.211.0 (J5-5): spending within the budget, beyond it asked
+        $this->app->money()->register($this); // 1.212.0 (J5-5): spending within the budget, beyond it asked
         $this->app->business()->register($this); // 1.210.0: prospects to follow up, administrative deadlines
         $this->app->visibility()->register($this); // 1.202.0 (J5-4c): the Business pilot's visibility figures, read
         $this->register('usage_report', 'Your spending: budget status, cost and tokens by tier and by source (chat, schedules, jobs...) today and this month, and the quotas by provider (the Claude plan\'s week included).',

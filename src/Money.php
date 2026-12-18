@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Talixio;
 
 /**
- * 1.211.0 (PRD J5-5, R236, R240): money within a fixed budget. The person's rule: autonomous within the budget, blocked
+ * 1.212.0 (PRD J5-5, R236, R240): money within a fixed budget. The person's rule: autonomous within the budget, blocked
  * beyond it.
  *
  * - TALIXIO_MONEY_BUDGET: euros a month the assistant and the agent team may spend without asking (0: every spend asks).
