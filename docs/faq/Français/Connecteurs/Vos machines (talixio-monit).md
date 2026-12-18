@@ -71,5 +71,19 @@ talixio-cli n'accepte les actions que sur sa propre machine (127.0.0.1) : faites
 cette machine, ou passez par un tunnel SSH. Chaque plan et chaque action est écrit dans le journal de
 talixio-cli (`/var/lib/talixio-cli/actions.jsonl`) et dans son journal d'audit.
 
+## Plusieurs parcs (le vôtre, celui d'un client)
+Chaque parc a sa propre installation talixio-debian : son collecteur, son talixio-cli, ses jetons et son
+secret d'alerte, si bien que les accès d'un parc n'ouvrent jamais un autre. Dans l'assistant, Réglages →
+Comptes connectés → Infrastructure :
+- **Nom de ce parc** : le nom du parc réglé au-dessus (le même que `alerts.fleet` sur son collecteur).
+- **Autres parcs** : les autres, en JSON, une entrée par parc avec l'adresse de son collecteur et son
+  jeton de lecture, et si besoin son secret d'alerte, l'adresse de son talixio-cli et son jeton d'actions.
+
+« État du parc » montre alors tous les parcs, avec une colonne Parc ; une question sur une machine la
+trouve dans le parc qui l'a ; vous pouvez interroger un seul parc par son nom. Une mise à jour ou un
+redémarrage nomme toujours son parc (Talia demande lequel quand plusieurs peuvent agir), et la demande
+d'accord dit de quel parc il s'agit. Une alerte est rangée sous le parc dont le secret l'a signée.
+
 ## Ce qu'il ne fait pas encore
-Créer une machine, ou agir sur tout le parc d'un client avec ses propres règles : cela viendra plus tard.
+Créer une machine, ou donner au parc d'un client ses propres règles d'accord (quelqu'un d'autre que vous
+qui approuve) : cela viendra plus tard.

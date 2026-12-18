@@ -1025,8 +1025,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   (D-7/D-8, dry run then approval); `infra_state` / `infra_cve` in the voice scenes. Done (1.126.0): CVE numbers
   (`infra_cve`, matched by the collector) and the collector's signed alerts (`/api/infra/alert`). Done (1.163.0): actions
   on machines (`infra_plan` simulated, `infra_execute` always approved, talixio-cli D-8). Left: a card that shows the
-  plan as a table (machines × packages) instead of text; long upgrades run in talixio-cli's request (no job queue yet);
-  fleets of clients with their own rules (D-11).
+  plan as a table (machines × packages) instead of text; long upgrades run in talixio-cli's request (no job queue yet).
+  Done (1.190.0): several fleets (D-11), each its own collector, talixio-cli, tokens and alert secret. Left: a client's
+  fleet with its own approvers; the fleets in a form instead of JSON; a daily « état du parc » per fleet.
 - Signing in (`docs/design/connexion.md`): decided 2026-12-12, one sign-in for all spaces, all three steps, in the order
   C (done in 1.100.0), A (done in 1.102.0), B. Still open: path mode or subdomains on Frédéric's server; which phone
   browser.

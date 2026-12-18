@@ -94,6 +94,46 @@ $r = $app->tools->execute('infra_execute', ['plan' => 'a1b2c3d4e5f60718']);
 check('infra actions: a plan runs once (talixio-cli\'s refusal comes back as such)', str_contains($r, 'already executed'), $r);
 @unlink($cliLog); @unlink("$cliLog.done");
 
+// D-11: several fleets (one talixio-debian installation each): reads span them, actions name one, alerts say which
+$app->cfg->infraFleet = 'talixio';
+$app->cfg->infraFleets = \Talixio\Config::infraFleets(json_encode(['Client-A' => ['url' => "http://127.0.0.1:$port/", 'token' => 'client-a-reader-0123456789',
+    'alert_secret' => 'client-a-alert-secret-0123456789', 'cli_url' => "http://127.0.0.1:$port", 'cli_token' => 'client-a-operator-0123456789'],
+    'bad name!' => ['url' => 'http://x', 'token' => 't'], 'nourl' => ['token' => 't']]));
+check('fleets: names are kept lower-case and checked, an entry without a collector is dropped', array_keys($app->cfg->infraFleets) === ['client-a']);
+$r = $app->tools->run('infra_state', []);
+check('fleets: without a fleet, each fleet answers under its name', str_contains($r, 'Fleet talixio: 3 machine(s)') && str_contains($r, 'Fleet client-a: 1 machine(s), 1 needing attention') && str_contains($r, 'client-a-web1 (client-a-prod): CRITICAL'), $r);
+$r = $app->tools->run('infra_state', ['fleet' => 'client-a']);
+check('fleets: one fleet asked, only that one', str_contains($r, 'client-a-web1') && !str_contains($r, 'pve3-caddy'), $r);
+$r = $app->tools->run('infra_state', ['host' => 'client-a-web1']);
+check('fleets: a machine is found in whichever fleet has it', str_starts_with($r, 'Fleet client-a: client-a-web1 (client-a-prod): CRITICAL'), $r);
+$r = $app->tools->run('infra_state', ['fleet' => 'nope']);
+check('fleets: an unknown fleet lists the fleets', str_contains($r, 'no fleet named « nope »') && str_contains($r, 'talixio, client-a'), $r);
+$r = $app->tools->run('infra_cve', []);
+check('fleets: CVEs per fleet', str_contains($r, 'Fleet client-a: 3 CVE(s)') && str_contains($r, 'Fleet talixio: 2 CVE(s)'), $r);
+$reply = $app->agent()->chat('web', 'état du parc');
+check('fleets: « état du parc » covers every fleet, with a fleet column, CVEs added up', str_starts_with($reply, '4 machine(s), 3 needing attention')
+    && preg_match('/```card\n(\{.*?\})\n```/s', $reply, $m) && ($c = json_decode($m[1], true))['rows'][0][0] === 'client-a' && str_contains($reply, '"value":5'), $reply);
+$r = $app->tools->run('infra_plan', ['action' => 'upgrade', 'host' => 'client-a-web1']);
+check('fleets: an action needs the fleet when several can act', str_contains($r, 'say which fleet (talixio, client-a)'), $r);
+$r = $app->tools->run('infra_plan', ['action' => 'upgrade', 'host' => 'client-a-web1', 'fleet' => 'client-a']);
+check('fleets: the plan goes to that fleet\'s talixio-cli, with its token', str_contains($r, 'Plan ffff0000aaaa1111') && str_contains($r, '(fleet client-a)')
+    && str_contains((string)@file_get_contents($cliLog), 'client-a /api/v1/actions/plan'), $r);
+$r = $app->tools->run('infra_execute', ['plan' => 'ffff0000aaaa1111']);
+preg_match('/request #(\d+)/', $r, $m);
+$sum = (string)$app->store->q('SELECT summary FROM approvals WHERE id=?', [(int)($m[1] ?? 0)])->fetchColumn();
+check('fleets: what the user approves names the fleet', str_contains($sum, 'upgrade on client-a-web1 (fleet client-a)'), $sum);
+@unlink($cliLog);
+$clientBody = json_encode(['event' => 'host.status_changed', 'fleet' => 'client-a', 'hostname' => 'client-a-web1', 'from' => 'OK', 'to' => 'CRITICAL', 'reasons' => [], 'at' => time()]);
+$infra = new \Talixio\InfraTools($app->tools, $app);
+check('fleets: an alert signed with the client\'s secret is filed under that fleet', $infra->receiveAlert($clientBody, 'sha256=' . hash_hmac('sha256', $clientBody, 'client-a-alert-secret-0123456789'))[0] === 200
+    && str_contains((string)$app->store->q('SELECT body FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), '[client-a] client-a-web1: OK → CRITICAL'));
+$app->cfg->infraAlertSecret = 'main-alert-secret-0123456789';
+$lie = json_encode(['event' => 'host.status_changed', 'fleet' => 'client-a', 'hostname' => 'client-a-web1', 'from' => 'OK', 'to' => 'OK', 'reasons' => [], 'at' => time()]);
+check('fleets (security): one fleet\'s secret cannot speak for another fleet', $infra->receiveAlert($lie, 'sha256=' . hash_hmac('sha256', $lie, 'main-alert-secret-0123456789'))[0] === 400);
+$app->cfg->infraAlertSecret = '';
+$app->cfg->infraFleet = '';
+$app->cfg->infraFleets = [];
+
 proc_terminate($proc);
 
 // D-6: the collector's signed alert (security: replays the attacks: no secret, forged, old, replayed)

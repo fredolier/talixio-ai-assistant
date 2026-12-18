@@ -128,6 +128,9 @@ final class Config
     public string $infraAlertSecret = ''; // D-6: the collector signs its alerts with it (HMAC-SHA256)
     public string $infraCliUrl = '';   // D-8: the talixio-cli API (plan and execute actions on the machines), with an operator token
     public string $infraCliToken = '';
+    public string $infraFleet = '';    // D-11: the name of the fleet above (e.g. "talixio"); empty = « main »
+    /** D-11: the other fleets, one talixio-debian installation each: name => [url, token, alert_secret, cli_url, cli_token] */
+    public array $infraFleets = [];
     public string $pisteTokenUrl = 'https://oauth.piste.gouv.fr/api/oauth/token';
     public string $pisteApiBase = 'https://api.piste.gouv.fr';
     public string $eurlexSparqlUrl = 'https://publications.europa.eu/webapi/rdf/sparql';
@@ -337,6 +340,8 @@ final class Config
         $c->dolibarrKey = trim($e('TALIXIO_DOLIBARR_KEY'));
         $c->infraCliUrl = rtrim(trim($e('TALIXIO_INFRA_CLI_URL')), '/');
         $c->infraCliToken = trim($e('TALIXIO_INFRA_CLI_TOKEN'));
+        $c->infraFleet = strtolower(trim($e('TALIXIO_INFRA_FLEET')));
+        $c->infraFleets = self::infraFleets($e('TALIXIO_INFRA_FLEETS'));
         foreach (['pisteTokenUrl' => 'TALIXIO_PISTE_TOKEN_URL', 'pisteApiBase' => 'TALIXIO_PISTE_API_BASE', 'eurlexSparqlUrl' => 'TALIXIO_EURLEX_SPARQL_URL', 'eurlexContentBase' => 'TALIXIO_EURLEX_CONTENT_BASE'] as $prop => $var) {
             if ($e($var) !== '') $c->$prop = rtrim($e($var), '/');
         }
@@ -570,4 +575,24 @@ final class Config
 
     /** The European provider has an address and, when it needs one, a key. */
     public function sovereignReady(): bool { return $this->sovereignUrl !== '' && ($this->sovereignKey !== '' || !Sovereign::info($this->sovereign)['key']); }
+
+    /**
+     * D-11: TALIXIO_INFRA_FLEETS, a JSON object {"client-a": {"url": …, "token": …, "alert_secret": …, "cli_url": …, "cli_token": …}}.
+     * A name is a-z 0-9 _ - (up to 32); an entry without a collector address or a read token is dropped.
+     * @return array<string, array{url: string, token: string, alert_secret: string, cli_url: string, cli_token: string}>
+     */
+    public static function infraFleets(string $json): array
+    {
+        $d = json_decode(trim($json) === '' ? '{}' : $json, true);
+        $out = [];
+        foreach (is_array($d) ? $d : [] as $name => $f) {
+            $name = strtolower(trim((string)$name));
+            if (!preg_match('/^[a-z0-9][a-z0-9_-]{0,31}$/', $name) || !is_array($f)) continue;
+            $v = fn(string $k) => trim((string)($f[$k] ?? ''));
+            if ($v('url') === '' || $v('token') === '') continue;
+            $out[$name] = ['url' => rtrim($v('url'), '/'), 'token' => $v('token'), 'alert_secret' => $v('alert_secret'),
+                'cli_url' => rtrim($v('cli_url'), '/'), 'cli_token' => $v('cli_token')];
+        }
+        return $out;
+    }
 }
