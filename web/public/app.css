@@ -4188,7 +4188,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #view-pilotage .ab-costs-table table{width:100%;border-collapse:collapse;font-size:var(--fs-1)}
 #view-pilotage .ab-costs-table :is(th,td){padding:var(--sp-1) var(--sp-2);text-align:left;border-bottom:1px solid var(--border)}
 #view-pilotage .ab-costs-table .num{text-align:right;font-variant-numeric:tabular-nums}
-/* 1.207.0 (PRD J3-2): my agent team on the board */
+/* 1.208.0 (PRD J3-2): my agent team on the board */
 #view-pilotage .ab-team{margin:0 0 var(--sp-2);padding:var(--sp-2) var(--sp-4);border:1px solid var(--border);border-radius:var(--r);background:var(--card)}
 #view-pilotage .ab-team.warn{border-color:var(--warning)}
 #view-pilotage .ab-team summary{cursor:pointer;font-size:var(--fs-2);color:var(--muted-foreground)}

@@ -269,7 +269,7 @@ final class AgentNetwork
     }
 
     /**
-     * 1.207.0 (PRD J3-2): the team at a glance, for the Agents board: each agent (name, role, depth, state, tokens, silence),
+     * 1.208.0 (PRD J3-2): the team at a glance, for the Agents board: each agent (name, role, depth, state, tokens, silence),
      * today's tokens, the missions open and the commands waiting for the person. Each part fails on its own: an older
      * master without one of these routes still shows the rest.
      */

@@ -4699,5 +4699,12 @@ window.I18N.fr = {
   "Not answering": "Ne répond plus",
   "Suspended": "En pause",
   "Starting": "Démarre",
-  "Idle": "Au repos"
+  "Idle": "Au repos",
+  "Proposed: {list}.": "Proposé : {list}.",
+  "Say « prépare l'action {n} » to simulate one; carrying it out asks you.": "Dites « prépare l'action {n} » pour en simuler une ; l'exécuter vous sera demandé.",
+  "The infrastructure pilot reported": "Le pilote infra a rendu compte",
+  "No action proposed by the infrastructure pilot.": "Aucune action proposée par le pilote infra.",
+  "No proposed action number {n}.": "Pas d'action proposée numéro {n}.",
+  "Infrastructure pilot": "Pilote infra",
+  "On: a machine that turns critical becomes a mission for my agent team (role infra/watcher, read only), which proposes the actions to take; you prepare and approve each one here. Needs the alert secret and My agent team.": "Activé : une machine qui passe en critique devient une mission pour mon équipe d'agents (rôle infra/watcher, en lecture seule), qui propose les actions à mener ; vous préparez et approuvez chacune ici. Demande le secret des alertes et Mon équipe d'agents."
 };

@@ -3,7 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.207.0 (2026-12-18)
+## 1.209.0 (2026-12-18)
+
+The infrastructure pilot (PRD J5-1).
+
+- With *Infrastructure pilot* on (Settings → Connected accounts → Infrastructure), a machine that turns critical becomes
+  a mission for My agent team's `infra/watcher` (agent-network 0.46.0, pack `infra`, read only), at most one per machine
+  every 6 hours. Its report is said once, with the proposed actions numbered.
+- « prépare l'action 2 » simulates a proposed action with talixio-cli, changing nothing; carrying it out always asks you.
+  Only well-formed actions are kept (security-upgrade, upgrade, restart with its unit, reboot, on a machine name).
+- Tool `infra_proposals` (read). FAQ: Your machines, in both languages.
+
+## 1.208.0 (2026-12-18)
 
 My agent team on the Agents board (PRD J3-2).
 

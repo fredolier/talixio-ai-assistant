@@ -132,6 +132,7 @@ final class Config
     public string $visibilityTargets = ''; // « site_visitors=800; linkedin_impressions=20000 » a month
     public string $visibilityGithub = '';  // public repositories whose stars count, owner/repo, comma-separated
     public string $visibilityGithubApi = 'https://api.github.com';
+    public string $infraTeam = 'off'; // 1.209.0 (J5-1): a critical machine becomes a mission for the team's infra/watcher
     public string $infraAlertSecret = ''; // D-6: the collector signs its alerts with it (HMAC-SHA256)
     public string $infraCliUrl = '';   // D-8: the talixio-cli API (plan and execute actions on the machines), with an operator token
     public string $infraCliToken = '';
@@ -346,6 +347,7 @@ final class Config
         $c->infraUrl = rtrim(trim($e('TALIXIO_INFRA_URL')), '/');
         $c->infraToken = trim($e('TALIXIO_INFRA_TOKEN'));
         $c->infraAlertSecret = trim($e('TALIXIO_INFRA_ALERT_SECRET'));
+        $c->infraTeam = strtolower(trim($e('TALIXIO_INFRA_TEAM', 'off')));
         $c->dolibarrUrl = rtrim(trim($e('TALIXIO_DOLIBARR_URL')), '/');
         $c->dolibarrKey = trim($e('TALIXIO_DOLIBARR_KEY'));
         $c->siteStatsUrl = rtrim(trim($e('TALIXIO_SITE_STATS_URL')), '/');
