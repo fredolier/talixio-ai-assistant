@@ -184,6 +184,23 @@ final class AgentNetwork
                 'calls' => (int)($l['calls'] ?? 0), 'input' => (int)($l['input'] ?? 0), 'output' => (int)($l['output'] ?? 0)], array_slice((array)($data['lines'] ?? []), 0, 200))];
     }
 
+    // ---------- routes (1.145.0, PRD Fleet: several LLM providers) ----------
+
+    /**
+     * The master's routes over several models (agent-network 0.37.0): for each, its models in order of preference, each
+     * with its region (Europe or not), its daily caps and what it took today. An older master has none: an empty list.
+     */
+    public function routes(): array
+    {
+        $d = $this->call('GET', '/api/models');
+        $n = fn($v) => is_numeric($v) ? max(0, (int)$v) : null;
+        return ['default' => self::clean($d['default'] ?? '', 60), 'routes' => array_values(array_map(fn($r) => ['name' => self::clean($r['name'] ?? '', 40),
+            'europe_only' => !empty($r['europe_only']), 'models' => array_values(array_map(fn($m) => ['alias' => self::clean($m['alias'] ?? '', 60), 'europe' => !empty($m['europe']),
+                'calls_per_day' => $n($m['calls_per_day'] ?? null), 'tokens_per_day' => $n($m['tokens_per_day'] ?? null),
+                'calls_today' => (int)$n($m['calls_today'] ?? 0), 'tokens_today' => (int)$n($m['tokens_today'] ?? 0), 'at_cap' => !empty($m['at_cap'])],
+                array_slice(array_filter((array)($r['models'] ?? []), 'is_array'), 0, 8)))], array_slice(array_filter((array)($d['routes'] ?? []), 'is_array'), 0, 50)))];
+    }
+
     // ---------- audit (1.135.0, PRD J7): how the team is doing, the notebook, the monthly review ----------
 
     /** The master's indicators of its tree, computed there without a model, and its short synthesis. */

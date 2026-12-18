@@ -57,6 +57,21 @@ $runSh($line(23.9, 41.4));
 check('agent usage: the same whole percentages within 5 minutes are not sent again', $count() === 1);
 $runSh($line(24.1, 41.4));
 check('agent usage: a move is sent at once', $count() === 2);
+// 1.150.0: each session's cost goes with the reading; the week is shared among every session, Fleet's included
+$withCost = fn(string $sid, float $cost, float $w) => json_encode(['session_id' => $sid, 'cost' => ['total_cost_usd' => $cost, 'total_duration_ms' => 1260000],
+    'rate_limits' => ['five_hour' => ['used_percentage' => 30, 'resets_at' => time() + 3600], 'seven_day' => ['resets_at' => $wr, 'used_percentage' => $w]]], JSON_PRETTY_PRINT);
+$runSh($withCost('sess-a1', 3.0, 50));
+$runSh($withCost('sess-a1', 2.5, 50)); // an older reading never lowers what the session cost
+$wa->agentHub()->event(['session_id' => 'run-7', 'hook_event_name' => 'SessionStart', 'cwd' => '/work/site', 'agent' => 'fleet'], 'fleet');
+[$cc] = $wa->agentHub()->usage(['agent' => 'fleet', 'session' => 'run-7', 'cost' => 1.0, 'duration_ms' => 600000], 'fleet');
+$co = $wa->agentHub()->board()['costs'];
+$byId = array_column($co['sessions'], null, 'id');
+check('agent usage: each session\'s cost, the highest kept, a Fleet session without a plan reading too', $cc === 200 && ($byId['claude-code:sess-a1']['cost'] ?? 0) === 3.0
+    && ($byId['claude-code:sess-a1']['minutes'] ?? 0) === 21 && ($byId['fleet:run-7']['cost'] ?? 0) === 1.0 && ($byId['fleet:run-7']['project'] ?? '') === 'site' && $co['total'] === 4.0, json_encode($co));
+check('agent usage: the week used is shared by cost', $byId['claude-code:sess-a1']['share'] === 37.5 && $byId['fleet:run-7']['share'] === 12.5 && $co['sessions'][0]['id'] === 'claude-code:sess-a1', json_encode($co));
+check('agent usage: the assistant reads the sessions by cost', str_contains($wa->agentHub()->summary(), "fleet:run-7 (site) on fleet: \$1, 10 min [12.5%]"), $wa->agentHub()->summary());
+check('agent usage: a session id that is not one, or a cost that is not a number, is not kept', $wa->agentHub()->usage(['session' => '../x', 'cost' => 1], 'm')[0] === 400
+    && $wa->agentHub()->usage(['session' => 'ok', 'cost' => '9'], 'm')[0] === 400 && $wa->agentHub()->usage(['session' => 'ok', 'cost' => -1], 'm')[0] === 400);
 $ch = curl_init("http://127.0.0.1:$port/api/agents/usage"); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_POSTFIELDS => '{"five":1}']);
 curl_exec($ch);
 check('agent usage: without the agents token, nothing is accepted', curl_getinfo($ch, CURLINFO_HTTP_CODE) === 401);

@@ -77,6 +77,10 @@ final class AgentHub
         // 1.109.0: how much of the Claude plan is used, as Claude Code's status line reports it (agent-hook.sh status)
         $app->store->db->exec('CREATE TABLE IF NOT EXISTS agent_usage(id INTEGER PRIMARY KEY, machine TEXT NOT NULL, ts INTEGER NOT NULL,
             five REAL, five_reset INTEGER NOT NULL DEFAULT 0, week REAL, week_reset INTEGER NOT NULL DEFAULT 0)');
+        // 1.150.0: what each Claude Code session cost (its status line's cost.total_cost_usd, or a Fleet session's result), to
+        // share the week's plan among every session: the user's machines, their companions and Fleet's code sessions
+        $app->store->db->exec('CREATE TABLE IF NOT EXISTS agent_cost(id TEXT PRIMARY KEY, machine TEXT NOT NULL, cost REAL NOT NULL, duration_ms INTEGER NOT NULL DEFAULT 0,
+            first_ts INTEGER NOT NULL, ts INTEGER NOT NULL)');
         $app->store->addColumn('agent_goals', 'wait_until', 'INTEGER NOT NULL DEFAULT 0'); // 1.59.1: Claude Code's usage limit resets then
     }
 
@@ -466,7 +470,7 @@ final class AgentHub
         try { $sug = $this->app->pilot()->boardProposals(); } catch (\Throwable) {}
         return ['rev' => (int)$this->app->store->get('agents.rev'), 'sessions' => array_map(fn($s) => $this->shape($s) + ['suggested' => $s['state'] === 'waiting' && isset($sug[Pilot::boardKey($s['id'], (int)$s['seq'])])], $rows),
             'jobs' => array_map(fn($j) => $this->shapeJob($j), $jobs), 'machines' => $this->machines(),
-            'connected' => $this->connected(), 'notify' => $this->notifyMode(), 'perms' => $this->permMode(), 'goals' => $this->goals(), 'usage' => $this->usageNow()] + $this->tokens();
+            'connected' => $this->connected(), 'notify' => $this->notifyMode(), 'perms' => $this->permMode(), 'goals' => $this->goals(), 'usage' => $this->usageNow(), 'costs' => $this->costs()] + $this->tokens();
     }
 
     /**
@@ -479,8 +483,9 @@ final class AgentHub
         $pct = fn($v) => is_int($v) || is_float($v) ? max(0.0, min(100.0, (float)$v)) : null;
         $at = fn($v) => is_int($v) || is_float($v) ? max(0, (int)$v) : 0;
         $five = $pct($u['five'] ?? null); $week = $pct($u['week'] ?? null);
-        if ($five === null && $week === null) return [400, ['error' => 'no usage in the reading']];
         $db = $this->app->store;
+        $cost = $this->sessionCost($u, $machine);
+        if ($five === null && $week === null) return $cost ? [200, ['ok' => true]] : [400, ['error' => 'no usage in the reading']];
         $db->q('INSERT INTO agent_usage(machine, ts, five, five_reset, week, week_reset) VALUES(?,?,?,?,?,?)',
             [mb_substr($machine, 0, 80), time(), $five, $at($u['five_reset'] ?? 0), $week, $at($u['week_reset'] ?? 0)]);
         $db->q('DELETE FROM agent_usage WHERE id <= (SELECT id FROM agent_usage ORDER BY id DESC LIMIT 1 OFFSET 5000)');
@@ -492,6 +497,43 @@ final class AgentHub
                 I18n::t($this->app, '{used}% of the week used, {elapsed}% of the week gone.', ['used' => (int)round($now['week']), 'elapsed' => $now['elapsed']]), type: 'system');
         }
         return [200, ['ok' => true]];
+    }
+
+    /**
+     * 1.150.0: one session's cost so far (cumulative: the highest reading is kept), with the agent that ran it. A session id
+     * as the board knows it; a cost in dollars as Claude Code estimates it at list price (on a plan, a share, not a bill).
+     */
+    private function sessionCost(array $u, string $machine): bool
+    {
+        $sid = trim((string)($u['session'] ?? ''));
+        $cost = $u['cost'] ?? null;
+        if ($sid === '' || !preg_match('/^[\w.:-]{1,100}$/', $sid) || !(is_int($cost) || is_float($cost)) || $cost < 0 || $cost > 100000) return false;
+        $agent = strtolower(trim((string)($u['agent'] ?? 'claude-code')));
+        if (!preg_match(self::AGENTS, $agent)) $agent = 'other';
+        $dur = is_int($u['duration_ms'] ?? null) ? max(0, min((int)$u['duration_ms'], 86400000 * 30)) : 0;
+        $now = time();
+        $this->app->store->q('INSERT INTO agent_cost(id, machine, cost, duration_ms, first_ts, ts) VALUES(?,?,?,?,?,?)
+            ON CONFLICT(id) DO UPDATE SET cost = MAX(cost, excluded.cost), duration_ms = MAX(duration_ms, excluded.duration_ms), ts = excluded.ts, machine = excluded.machine',
+            ["$agent:$sid", mb_substr(trim(preg_replace('/[^\w .@-]+/u', '', $machine)), 0, 40), (float)$cost, $dur, $now, $now]);
+        $this->app->store->q('DELETE FROM agent_cost WHERE ts < ?', [$now - 90 * 86400]);
+        $this->bumpRev();
+        return true;
+    }
+
+    /**
+     * 1.150.0: every session that worked this week of the plan (since the 7-day window opened, or the last 7 days), with what
+     * it cost and its estimated share of the week used: its cost over all of them, times the week's percentage.
+     */
+    public function costs(): array
+    {
+        $u = $this->usageNow();
+        $from = $u && $u['week_reset'] > time() ? $u['week_reset'] - 604800 : time() - 604800;
+        $rows = $this->app->store->q('SELECT c.*, s.cwd, s.state FROM agent_cost c LEFT JOIN agent_sessions s ON s.id = c.id WHERE c.ts >= ? ORDER BY c.cost DESC LIMIT 200', [$from])->fetchAll();
+        $total = array_sum(array_map(fn($r) => (float)$r['cost'], $rows));
+        $week = $u['week'] ?? null;
+        return ['from' => $from, 'total' => round($total, 2), 'week' => $week, 'sessions' => array_map(fn($r) => ['id' => $r['id'], 'agent' => strstr($r['id'], ':', true) ?: '',
+            'machine' => $r['machine'], 'project' => basename((string)($r['cwd'] ?? '')), 'cost' => round((float)$r['cost'], 2), 'minutes' => intdiv((int)$r['duration_ms'], 60000),
+            'last' => (int)$r['ts'], 'share' => $week !== null && $total > 0 ? round((float)$r['cost'] / $total * $week, 1) : null], array_slice($rows, 0, 50))];
     }
 
     /**
@@ -701,6 +743,9 @@ final class AgentHub
         $mline .= $u === null ? '' : "\nClaude plan (status line of {$u['machine']}, " . date('Y-m-d H:i', $u['ts']) . '): '
             . implode(', ', array_filter([$u['five'] !== null ? round($u['five']) . '% of the 5-hour window' : '', $u['week'] !== null ? round($u['week']) . '% of the week'
                 . ($u['elapsed'] !== null ? " ({$u['elapsed']}% of the week gone" . ($u['ahead'] ? ', used faster than the week passes' : '') . ')' : '') : '']));
+        $c = $board['costs'];
+        if ($c['sessions']) $mline .= "\nThis week's sessions by cost (Claude Code's estimate at list price, \${$c['total']} in all" . ($c['week'] !== null ? ', share of the week used in brackets' : '') . "):\n"
+            . implode("\n", array_map(fn($x) => "- {$x['id']}" . ($x['project'] !== '' ? " ({$x['project']})" : '') . " on {$x['machine']}: \${$x['cost']}, {$x['minutes']} min" . ($x['share'] !== null ? " [{$x['share']}%]" : ''), array_slice($c['sessions'], 0, 15)));
         $jl = array_map(fn($j) => "- job:{$j['id']} [{$j['state']}] on {$j['machine']} in {$j['cwd']}" . ($j['log'] !== '' ? "\n  output: " . mb_substr(preg_replace('/\s+/', ' ', $j['log']), -400) : ''), $board['jobs']);
         if (!$b) return 'No agent has reported yet. The user connects a machine in Pilotage → Agents.' . ($jl ? "\nStarted from here, not reporting yet:\n" . implode("\n", $jl) : '') . $mline;
         $lines = [];

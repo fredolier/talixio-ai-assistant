@@ -8410,10 +8410,28 @@ async function abRefresh() {
       el.title = t('Reported by {machine}, {when}', { machine: u.machine || '?', when: new Date(u.ts * 1000).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) });
       $('#ab-sub').append(el);
     } }
+  abCosts(d.costs);
   if (!AB.sessions.length && !AB.offered && AB.pane !== 'ab-setup') { AB.offered = true; abTool('ab-setup', abSetupLoad); }
   abRender();
   if (AB.sel && AB.pane === 'ab-detail') abOpen(AB.sel, true);
   else if (AB.pane === 'ab-empty' || !AB.pane) abPane(AB.pane || 'ab-empty');
+}
+/**
+ * 1.150.0: what each session cost this week of the plan, on every machine, companion and Fleet session alike, with its
+ * estimated share of the week used (its cost over all of them, times the week's percentage). Costs are Claude Code's own
+ * estimate at list price: on a plan, they only say how the week is shared.
+ */
+function abCosts(c) {
+  const box = $('#ab-costs'); if (!box) return;
+  box.hidden = !(c && c.sessions && c.sessions.length);
+  if (box.hidden) return;
+  const usd = v => usdf(v);
+  $('#ab-costs-sum').textContent = t('This week, by session: {total} in all', { total: usd(c.total) }) + (c.week != null ? ' · ' + t('{pct} of the week', { pct: Math.round(c.week) + ' %' }) : '');
+  $('#ab-costs-body').innerHTML = `<p class="muted small">${esc(t('Claude Code\'s estimate at list price: on a plan it is not billed, it shows how the week is shared. The share is the session\'s part of the week used.'))}</p>
+    <div class="ab-costs-table"><table><thead><tr><th>${esc(t('Session'))}</th><th>${esc(t('Machine'))}</th><th class="num">${esc(t('Minutes'))}</th><th class="num">${esc(t('Cost'))}</th><th class="num">${esc(t('Share of the week'))}</th></tr></thead><tbody>
+    ${c.sessions.map(s => `<tr><td class="no-i18n">${esc(s.project || s.id)}${s.agent === 'fleet' ? ` <span class="chip">${esc(t('Fleet'))}</span>` : ''}</td><td class="no-i18n">${esc(s.machine)}</td>
+      <td class="num no-i18n">${s.minutes}</td><td class="num no-i18n">${usd(s.cost)}</td><td class="num no-i18n">${s.share != null ? s.share.toLocaleString(LOCALE) + ' %' : '—'}</td></tr>`).join('')}
+    </tbody></table></div>`;
 }
 async function abSetupLoad() {
   try { const r = await api('api/agents/setup'); $('#ab-snippet').textContent = JSON.stringify(r.settings, null, 2); await abTokens(); } catch (e) { toast(e.message); }
@@ -9958,11 +9976,22 @@ function teamMoreRender() {
     <div class="team-text no-i18n">${esc(p.proposal)}</div><div class="team-text no-i18n muted"><b>${esc(t('What it saw:'))}</b> ${esc(p.evidence)}</div>
     ${p.state === 'proposed' ? `<div class="team-acts"><button class="btn small" type="button" data-a="refuse">${esc(t('Refuse'))}</button><button class="btn small btn-primary" type="button" data-a="accept">${icon('check')}${esc(t('Accept'))}</button></div>`
       : `<div class="ix-meta"><span class="chip">${esc(t(p.state === 'accepted' ? 'Accepted' : 'Refused'))}</span></div>`}</li>`;
-  const rv = IX.review;
+  const rv = IX.review, md = a?.models, nf = x => Number(x).toLocaleString(), cap = (v, used) => `<span class="no-i18n">${nf(used)}${v == null ? '' : ' / ' + nf(v)}</span>`;
+  // 1.145.0: the master's routes over several models, in their order of preference, with each one's region and daily caps
+  const route = r => `<li class="team-item"><div class="team-line"><b class="no-i18n">${esc(r.name)}</b>${r.europe_only ? `<span class="chip">${esc(t('Europe only'))}</span>` : ''}</div>
+    <div class="team-table"><table><thead><tr><th>#</th><th>${esc(t('Model'))}</th><th>${esc(t('Region'))}</th><th class="num">${esc(t('Calls today'))}</th><th class="num">${esc(t('Tokens today'))}</th><th>${esc(t('State'))}</th></tr></thead><tbody>
+    ${r.models.map((m, i) => `<tr><td class="num">${i + 1}</td><td class="no-i18n">${esc(m.alias)}</td><td>${esc(t(m.europe ? 'Europe' : 'Outside Europe'))}</td>
+      <td class="num">${cap(m.calls_per_day, m.calls_today)}</td><td class="num">${cap(m.tokens_per_day, m.tokens_today)}</td>
+      <td>${r.europe_only && !m.europe ? `<span class="chip">${esc(t('Skipped: outside Europe'))}</span>` : m.at_cap ? `<span class="chip team-cap">${esc(t('At its daily cap'))}</span>` : `<span class="chip">${esc(t('Available'))}</span>`}</td></tr>`).join('')}
+    </tbody></table></div></li>`;
   box.innerHTML = `${head('team-h-audit', 'How the team is doing')}
     ${a?.error ? `<p class="inbox-intro no-i18n" role="status">${esc(a.error)}</p>` : !au ? `<p class="muted small">${esc(t('Loading…'))}</p>`
       : `<pre class="team-summary no-i18n">${esc(au.summary)}</pre>${agents ? `<details class="what-args"><summary>${esc(t('Each agent ({n})', { n: au.agents.length }))}</summary>
       <div class="team-table"><table><thead><tr><th>${esc(t('Agent'))}</th><th>${esc(t('Role'))}</th><th>${esc(t('State'))}</th><th class="num">${esc(t('Tokens'))}</th><th class="num">${esc(t('Done'))}</th><th class="num">${esc(t('Impossible'))}</th><th class="num">${esc(t('Errors'))}</th></tr></thead><tbody>${agents}</tbody></table></div></details>` : ''}`}
+    ${head('team-h-routes', 'Models and routes', (md?.routes || []).length)}
+    <p class="muted small">${esc(t('A route tries its models in order: the first one allowed and under its daily cap answers. A Europe-only route never sends to a model outside Europe.'))}</p>
+    ${!md ? '' : md.error ? `<p class="inbox-intro no-i18n" role="status">${esc(md.error)}</p>` : (md.routes || []).length ? `<ul class="team-list">${md.routes.map(route).join('')}</ul>`
+      : `<p class="muted small">${esc(t('No route yet: every agent uses its own model (default: {m}). Routes are set in the master\'s configuration.', { m: md.default || '—' }))}</p>`}
     ${head('team-h-missions', 'Missions', (IX.missions || []).length)}
     ${(IX.missions || []).length ? `<ul class="team-list">${IX.missions.map(mission).join('')}</ul>` : `<p class="muted small">${esc(t('No mission yet. Ask in the chat: « give my agent team a mission… ».'))}</p>`}
     ${head('team-h-notes', 'Improvement notebook', open.length)}

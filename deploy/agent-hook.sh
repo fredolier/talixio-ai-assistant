@@ -77,12 +77,16 @@ if [ "$mode" = status ]; then
   [ -n "$fp" ] && line="$line ${fp%.*}% (5h)"
   [ -n "$wp" ] && line="$line ${wp%.*}% (week)"
   printf '%s\n' "$line"
-  st="${TALIXIO_HOME:-$HOME/.talixio}/usage.last"; now=$(date +%s); key="${fp%.*}/${wp%.*}"
+  # 1.150.0: this session's cost so far (Claude Code's estimate at list price), to share the week among the sessions
+  sid=$(printf '%s' "$in" | sed -n 's/.*"session_id":"\([A-Za-z0-9._:-]*\)".*/\1/p')
+  cost=$(num "$in" total_cost_usd); dur=$(num "$in" total_duration_ms); dur=${dur%.*}
+  st="${TALIXIO_HOME:-$HOME/.talixio}/usage.last"; now=$(date +%s); key="${fp%.*}/${wp%.*}/${cost%.*}"
   last=$(cat "$st" 2>/dev/null); lt=${last%% *}; lk=${last#* }
   case "$lt" in ''|*[!0-9]*) lt=0 ;; esac
   [ "$lk" = "$key" ] && [ $((now - lt)) -lt "${TALIXIO_USAGE_EVERY:-300}" ] && exit 0
   printf '%s %s\n' "$now" "$key" > "$st" 2>/dev/null
-  printf '{"five":%s,"five_reset":%s,"week":%s,"week_reset":%s}' "${fp:-null}" "${fr:-0}" "${wp:-null}" "${wr:-0}" \
+  extra=""; [ -n "$sid" ] && [ -n "$cost" ] && extra=",\"session\":\"$sid\",\"cost\":$cost,\"duration_ms\":${dur:-0}"
+  printf '{"five":%s,"five_reset":%s,"week":%s,"week_reset":%s%s}' "${fp:-null}" "${fr:-0}" "${wp:-null}" "${wr:-0}" "$extra" \
     | curl -sS -m 3 -o /dev/null -H @"$AUTH" -H "X-Talixio-Machine: $M" -H 'Content-Type: application/json' --data-binary @- "$U/api/agents/usage" 2>/dev/null
   exit 0
 fi
