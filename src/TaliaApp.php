@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Talixio;
 
 /**
- * The Android app's signed APK, served by the assistant (1.125.1, J6-3; PRD R297). The owner puts it in place with
+ * The Android app's signed APK, served by the assistant (1.126.1, J6-3; PRD R297). The owner puts it in place with
  * « talixio talia-apk <file.apk> <version> » (the release workflow builds it, signed with the owner's key); the phone
  * downloads it from Talia's screen, and the app offers the update when the server holds a newer version.
  */

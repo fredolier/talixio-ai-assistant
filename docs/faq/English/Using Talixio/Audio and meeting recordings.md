@@ -56,13 +56,13 @@
   ties it to a watcher (Automations → Watchers, see *Tasks and routines*), and the notice comes when that watcher
   receives its event; an agent session writes `on:<watcher name>` in place of the minutes. Delete the watcher and the
   gesture becomes due at once, not forgotten.
-- **Cards** (1.126.0): when Talia answers with figures, the screen shows them as a card under the spoken answer: a
+- **Cards** (1.126.2): when Talia answers with figures, the screen shows them as a card under the spoken answer: a
   figure with its change, a curve, or a table (the chat shows the same cards).
 - **The Android app** (1.123.0, being built): Talia's screen in an app, with the phone's own voice, a *Speak* shortcut
   on the home screen (long press on the icon) and the headset's button while it is open. It asks for your assistant's
   address on first launch and shows nothing else inside. A permanent notification « Talia · Touch to speak » (1.124.0)
   opens it listening, even over the lock screen. Get it from Talia's screen on your phone (*Get Talia for Android*), once
-  the server holds it (1.125.1: the owner runs the *android release* workflow, then `talixio talia-apk`, see
+  the server holds it (1.126.1: the owner runs the *android release* workflow, then `talixio talia-apk`, see
   `android/README.md`); the app offers each new version. Before the signing key exists (1.131.0), the same workflow
   makes a *test build* (a pre-release on GitHub, « Talia (test) » beside the real app): install it from the release page,
   and uninstall it before the next one. Since 1.133.0 there is nothing to do: a server installed with `install.sh`

@@ -163,7 +163,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   made and said in one sentence.
 - Left from J2-5/J2-4: the meeting's end by voice (« fin de la réunion ») and the agendas (R252/R253); J2-2 the fleet's
   state, J2-3 Dolibarr read.
-- Done: J2-1 (1.126.0): cards (figure, curve, table) in answers, the chat's and Talia's.
+- Done: J2-1 (1.126.2): cards (figure, curve, table) in answers, the chat's and Talia's.
 - Left from J2-1: the cards are asked of the model for spoken answers only; no bar chart or several curves.
 - Done: J3-7 (1.127.0): the night mandate (a rule until 08:00) and the morning pack.
 - Left from J3-7: the morning pack is asked, not pushed at a set time (a routine can ask it); the mandate is one rule for
@@ -201,7 +201,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J6-0's code (1.123.0, `android/`, decided by Fred: in this repository): WebView app, native voice, Speak
   shortcut, headset button. Not built here (no Android SDK in the container): the CI job builds it.
 - Done in part: J6-2 (1.124.0): the permanent notification opens Talia listening over the lock screen.
-- Done: J6-3 (1.125.1): the release workflow signs the APK with the owner's key, `talixio talia-apk` puts it on the
+- Done: J6-3 (1.126.1): the release workflow signs the APK with the owner's key, `talixio talia-apk` puts it on the
   server, Talia's screen offers it and the update.
 - Done: J6-3 without a gesture (1.133.0): CI publishes the unsigned build (`android-build.yml`, release `talia-build`),
   the assistant fetches it, checks its sha256 and signs it with its own key (`ApkSigner`, JAR v1 signature, made once
@@ -987,9 +987,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - may the curator approve low-risk assets alone?
   - an explicit "new version of…" link, or the automatic supersede?
 - The monitoring routine waiting for a connector (audit 9.1). Done (1.125.0): the connector, read only (`infra_state`,
-  talixio-monit). Left: the routine itself (a daily « état du parc » with only the problems); CVE numbers in the
-  assistant (talixio-debian D-4 runs them in `talixio-cli cve`, the collector should run the match and serve it);
-  actions on machines (D-7/D-8, dry run then approval); `infra_state` in the voice scenes.
+  talixio-monit). Left: the routine itself (a daily « état du parc » with only the problems); actions on machines
+  (D-7/D-8, dry run then approval); `infra_state` / `infra_cve` in the voice scenes. Done (1.126.0): CVE numbers
+  (`infra_cve`, matched by the collector) and the collector's signed alerts (`/api/infra/alert`).
 - Signing in (`docs/design/connexion.md`): decided 2026-12-12, one sign-in for all spaces, all three steps, in the order
   C (done in 1.100.0), A (done in 1.102.0), B. Still open: path mode or subdomains on Frédéric's server; which phone
   browser.

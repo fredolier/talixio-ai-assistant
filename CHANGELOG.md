@@ -172,7 +172,7 @@ The night mandate and the morning pack (task J3-7).
   for you, how to hear the agents' questions; it ends the night mandate. No model.
 - Tests: `tests/more/talia_night.php`.
 
-## 1.126.0 (2026-12-17)
+## 1.126.2 (2026-12-17)
 
 Cards in answers: a figure, a curve, a table (task J2-1).
 
@@ -182,7 +182,7 @@ Cards in answers: a figure, a curve, a table (task J2-1).
 - Words said aloud: the model is told to put figures in such a card after « --- » (`Agent::SPOKEN_STYLE`).
 - Tests: `tests/browser/cards1126.mjs`, `tests/more/talia_screen.php`.
 
-## 1.125.1 (2026-12-17)
+## 1.126.1 (2026-12-17)
 
 The signed Android APK, served by the assistant, and the update offered (task J6-3; PRD R297).
 
@@ -193,6 +193,22 @@ The signed Android APK, served by the assistant, and the update offered (task J6
 - CI: the workflow *android release* (run by hand) builds the release APK signed with the owner's key from the
   repository's secrets and attaches it to a release `talia-<VERSION>`; no key in the repository.
 - Tests: `tests/more/talia_apk.php`, `tests/browser/talia1123.mjs`.
+
+## 1.126.0 (2026-12-18)
+
+Your machines' known vulnerabilities, and an alert when one changes health (talixio-debian D-4 collector side, D-6).
+
+- New read tool `infra_cve`: the CVEs the talixio-monit collector matches from each machine's packages and the Debian
+  security tracker (`GET /api/v1/cve`, `/api/v1/hosts/{id}/cve`): totals and per machine without a host, every CVE
+  with the installed and the fixing version (or « no fix yet ») with one. It reads only; its output counts as written
+  by others.
+- `/api/infra/alert` receives the collector's health changes (`host.status_changed`), signed with HMAC-SHA256 over the
+  raw body (`TALIXIO_INFRA_ALERT_SECRET`, Settings → Connected accounts → Infrastructure, 16 characters at least). Off
+  without a secret; a forged signature, a body changed after signing, an event older than 10 minutes or one already
+  received is refused. A good one is a notification (`security` when the machine goes critical, `system` otherwise).
+- FAQ « Your machines » / « Vos machines »: CVEs and alerts.
+- Tested: `tests/more/infra_state.php`: `infra_cve` against the fake collector; the alert's attacks replayed (no
+  secret, forged, altered, old, replayed) and a good one notified.
 
 ## 1.125.0 (2026-12-17)
 

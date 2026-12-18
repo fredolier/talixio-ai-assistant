@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.125.1 (Talia, J6-3; PRD R297): the signed Android APK served by the assistant. « talixio talia-apk <file> <version> »
+// 1.126.1 (Talia, J6-3; PRD R297): the signed Android APK served by the assistant. « talixio talia-apk <file> <version> »
 // puts it in place (an APK only, a version x.y.z); signed in, the phone gets its version (GET /api/talia/app) and the file
 // (GET /api/talia/app.apk); signed out, nothing.
 require_once __DIR__ . '/../helpers.php';

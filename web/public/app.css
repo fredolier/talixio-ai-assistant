@@ -4364,7 +4364,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .talia-confirm{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-3)}
 .chat-view .msg .meta .chip.spoken{display:inline-flex;align-items:center;gap:var(--sp-1);background:var(--brand-soft);color:var(--foreground)}
 .chat-view .msg .meta .chip.spoken svg.i{width:var(--icon-sm);height:var(--icon-sm);vertical-align:0}
-/* === section: answer cards (1.126.0) === */
+/* === section: answer cards (1.126.2) === */
 :root{--mdcard-h:5.5rem;--mdcard-col:11rem}
 .mdcard{border:1px solid var(--border);border-radius:var(--r);padding:var(--sp-3);margin:var(--sp-2) 0;background:var(--card);max-width:var(--talia-sub)}
 .mdcard-title{font-size:var(--fs-1);color:var(--muted-foreground);margin-bottom:var(--sp-1)}

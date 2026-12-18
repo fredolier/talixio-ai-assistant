@@ -80,7 +80,7 @@ final class Cli
                     touch(Jobs::drainFile($app->cfg->dataDir));
                     echo count($app->store->jobsWithStatus('running')), "\n";
                     return 0;
-                case 'talia-apk': // 1.125.1 (J6-3): the signed Android APK the assistant serves: talia-apk <file.apk> <version>
+                case 'talia-apk': // 1.126.1 (J6-3): the signed Android APK the assistant serves: talia-apk <file.apk> <version>
                     if (($argv[2] ?? '') === 'fetch') { // 1.133.0: the newest build from the repository, signed here
                         $r = $app->taliaApp()->refresh(true);
                         echo match ($r['state']) { 'updated' => "Talia for Android {$r['info']['version']} signed here and served.", 'current' => "Talia for Android {$r['info']['version']} is the newest build.",

@@ -51,7 +51,7 @@ const CITE_SVG = '<svg class="i" aria-hidden="true"><use href="#i-file-text"/></
 // Safe Markdown: escapes everything first, then adds formatting (headings, lists with nesting and
 // checkboxes, tables, quotes, rules, code, links, citations, phone buttons).
 /**
- * A card in an answer (1.126.0, Talia J2-1): a fenced block « ```card » holding JSON, drawn as a figure, a curve or a table.
+ * A card in an answer (1.126.2, Talia J2-1): a fenced block « ```card » holding JSON, drawn as a figure, a curve or a table.
  *   {"type":"number","title":"Visits","value":1240,"unit":"/week","delta":"+12 %","note":"since Monday"}
  *   {"type":"line","title":"Visits","points":[["Mon",120],["Tue",180]],"unit":""}
  *   {"type":"table","title":"Machines","columns":["Name","State"],"rows":[["nas","ok"]]}
@@ -9282,7 +9282,7 @@ async function loadTalia() {
 /** « 1.10.0 » > « 1.9.3 » */
 const newerVersion = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 /**
- * The Android app (1.125.1, J6-3): on an Android phone in the browser, a link to the APK this server holds; in the app, the
+ * The Android app (1.126.1, J6-3): on an Android phone in the browser, a link to the APK this server holds; in the app, the
  * update when the server holds a newer version.
  */
 async function taliaAndroid() {

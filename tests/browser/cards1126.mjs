@@ -1,4 +1,4 @@
-// 1.126.0 (Talia, J2-1): cards in an answer. A fenced « ```card » block of JSON is drawn as a figure, a curve or a table;
+// 1.126.2 (Talia, J2-1): cards in an answer. A fenced « ```card » block of JSON is drawn as a figure, a curve or a table;
 // every value is escaped (a title that holds HTML stays text); anything that is not a card stays a code block.
 export default async ({ page, check }) => {
   const r = await page.evaluate(() => {

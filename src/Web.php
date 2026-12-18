@@ -55,6 +55,12 @@ final class Web
         if ($path === '/api/spotify/callback' && $method === 'GET') { $this->spotifyCallback(); return; }
         if ($path === '/api/mcp/oauth/callback' && $method === 'GET') { $this->mcpOAuthCallback(); return; }
         if (preg_match('#^/api/watch/([A-Za-z0-9]{1,64})$#', $path, $wm)) { $this->watchHook($wm[1], $method); return; } // 1.135.0 (J3-8): a watcher's webhook, signed with its secret, no session
+        if ($path === '/api/infra/alert') { // D-6: the talixio-monit collector's signed alert, no session here
+            $body = $method === 'POST' ? (string)file_get_contents('php://input', false, null, 0, 65536) : '';
+            [$code, $msg] = $method === 'POST' ? (new InfraTools($this->app->tools, $this->app))->receiveAlert($body, (string)($_SERVER['HTTP_X_TALIXIO_SIGNATURE'] ?? '')) : [405, 'POST only'];
+            $this->json($code === 200 ? ['ok' => true] : ['error' => $msg], $code);
+            return;
+        }
         if ($path === '/api/agents/install' && $method === 'GET') { $this->agentInstall(); return; } // 1.48.0: curl … | sh with a one-time code, no session
         if (in_array($path, ['/api/agents/hook', '/api/agents/wait', '/api/agents/next', '/api/agents/job', '/api/agents/file', '/api/agents/check', '/api/agents/usage', '/api/agents/gesture'], true)) { $this->agentHook($path, $method); return; } // a coding agent's hook script: the agents token, no session here
         if (str_starts_with($path, '/api/federation/') && in_array($path, ['/api/federation/pair', '/api/federation/push', '/api/federation/pull', '/api/federation/bye', '/api/federation/ask', '/api/federation/queries'], true)) { $this->federationPublic($path, $method); return; } // another person's assistant: its own secret, no session here
@@ -90,7 +96,7 @@ final class Web
             if ($path === '/api/transcribe' && $method === 'POST') { $this->json($this->transcribe($body)); return; }
             if ($path === '/api/talia/hear' && $method === 'POST') { $this->json($this->taliaHear()); return; } // 1.131.0: the sentence in one request
             if ($path === '/api/talia/trial' && $method === 'POST') { $this->json($this->taliaTrial($body)); return; } // 1.114.0 (Talia, J0-2)
-            if ($path === '/api/talia/app' && $method === 'GET') { // 1.125.1 (J6-3); 1.133.0: none yet, the build is looked for (at most every 15 minutes)
+            if ($path === '/api/talia/app' && $method === 'GET') { // 1.126.1 (J6-3); 1.133.0: none yet, the build is looked for (at most every 15 minutes)
                 $ta = $this->app->taliaApp(); if (!$ta->info()['available']) $ta->refresh();
                 $this->json($ta->info()); return;
             }
