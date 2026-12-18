@@ -4548,5 +4548,6 @@ window.I18N.fr = {
   "Machine health": "État",
   "Last heard from": "Dernier relevé",
   "Known vulnerabilities (CVEs)": "Failles connues (CVE)",
-  "{fixable} with a fix available, {high} high": "{fixable} avec un correctif, {high} élevée(s)"
+  "{fixable} with a fix available, {high} high": "{fixable} avec un correctif, {high} élevée(s)",
+  "Wake word: listen for « Talia » on this phone, even screen off (nothing is recorded or sent before the word)": "Mot d'éveil : écouter « Talia » sur ce téléphone, même écran éteint (rien n'est enregistré ni envoyé avant le mot)"
 };

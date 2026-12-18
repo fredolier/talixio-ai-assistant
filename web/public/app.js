@@ -8930,7 +8930,8 @@ function taliaSet(state, text) {
   const orb = $('#talia-orb');
   if (orb.dataset.state !== state) taliaTone(state);
   orb.dataset.state = state; orb.setAttribute('aria-pressed', state === 'ecoute' ? 'true' : 'false');
-  if (['veille', 'erreur'].includes(state)) taliaMic('later'); else if (state === 'ecoute') clearTimeout(talia.micTimer);
+  if (['veille', 'erreur'].includes(state)) { taliaMic('later'); try { window.TaliaNative?.wakeIdle?.(); } catch {} } // 1.143.0: the app listens for « Talia » again
+  else if (state === 'ecoute') clearTimeout(talia.micTimer);
   $('#talia-state').textContent = text ?? t(TALIA_STATES[state] || '');
   $('#talia-stop').hidden = !['ecoute', 'pense', 'parle', 'attend'].includes(state);
 }
@@ -9273,12 +9274,22 @@ async function taliaToggle() {
 }
 async function loadTalia() {
   taliaGestures().catch(() => {});
+  if (window.TaliaNative?.wakeIsOn) $('#talia-wake').checked = !!window.TaliaNative.wakeIsOn();
   if (talia.wired) return;
   talia.wired = true;
   $('#talia-orb').onclick = () => taliaToggle().catch(e => taliaSet('erreur', e.message));
   $('#talia-stop').onclick = () => taliaHalt();
   $('#talia-drive').onchange = e => taliaDriving(e.target.checked);
   taliaAndroid().catch(() => {});
+  taliaWakeRow();
+}
+/** 1.143.0 (J6-1): in the Android app, the wake word « Talia », listened for on the phone by the app (WakeService). */
+function taliaWakeRow() {
+  const n = window.TaliaNative;
+  if (!n?.wakeSupported?.()) return;
+  $('#talia-wake-row').hidden = false;
+  $('#talia-wake').checked = !!n.wakeIsOn();
+  $('#talia-wake').onchange = e => { n.wake(e.target.checked); setTimeout(() => { $('#talia-wake').checked = !!n.wakeIsOn(); }, 3000); };
 }
 /** « 1.10.0 » > « 1.9.3 » */
 const newerVersion = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };

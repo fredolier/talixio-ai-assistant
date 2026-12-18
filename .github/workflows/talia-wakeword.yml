@@ -1,0 +1,87 @@
+# Talia's wake word (J6-1, 1.143.0): trains the model « Talia » from synthetic voices (espeak-ng and Piper's neural
+# voices), measures it on held-out voices, and only when it holds the bar (80 % caught, at most one false wake per hour
+# of non-stop speech) puts it with openWakeWord's two feature models on the pre-release « talia-wake ». The assistant's
+# server takes them from there (src/TaliaWake.php) and the Android app downloads them from the server. No real voice
+# is used; nothing is signed.
+name: talia wake word
+
+on:
+  workflow_dispatch:
+    inputs:
+      scale:
+        description: 'More or fewer clips (1 = the full run, about 30 to 60 minutes)'
+        default: '1'
+      publish:
+        description: 'Put the model on talia-wake when it holds the bar'
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths: ['tools/wakeword/**']
+
+permissions:
+  contents: write
+
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q espeak-ng
+          python3 -m venv "$RUNNER_TEMP/venv" && . "$RUNNER_TEMP/venv/bin/activate"
+          pip install -q numpy scipy onnx onnxruntime piper-tts
+      - name: openWakeWord's feature models (v0.5.1, Apache 2.0), checked
+        run: |
+          mkdir -p "$RUNNER_TEMP/features" && cd "$RUNNER_TEMP/features"
+          for f in melspectrogram embedding_model; do
+            for n in 1 2 3; do curl -fsSL -o "$f.onnx" "https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/$f.onnx" && break; sleep $((n * 20)); done
+          done
+          printf '%s  %s\n' ba2b0e0f8b7b875369a2c89cb13360ff53bac436f2895cced9f479fa65eb176f melspectrogram.onnx \
+            70d164290c1d095d1d4ee149bc5e00543250a7316b59f31d056cff7bd3075c1f embedding_model.onnx | sha256sum -c -
+      - name: Piper voices (French and English, several speakers each)
+        continue-on-error: true # without them, espeak-ng alone (said in the report)
+        run: |
+          . "$RUNNER_TEMP/venv/bin/activate"
+          mkdir -p "$RUNNER_TEMP/voices"
+          python3 -m piper_tts.download_voices --download-dir "$RUNNER_TEMP/voices" \
+            fr_FR-mls-medium fr_FR-upmc-medium fr_FR-siwis-medium fr_FR-tom-medium fr_FR-gilles-low en_US-libritts_r-medium en_GB-vctk-medium
+          ls -la "$RUNNER_TEMP/voices"
+      - name: Train and measure
+        env:
+          SCALE: ${{ inputs.scale || '1' }}
+        run: |
+          . "$RUNNER_TEMP/venv/bin/activate"
+          python3 tools/wakeword/train.py --features "$RUNNER_TEMP/features" --out "$RUNNER_TEMP/out" --piper-voices "$RUNNER_TEMP/voices" --scale "$SCALE"
+          cp "$RUNNER_TEMP/features/"*.onnx "$RUNNER_TEMP/out/"
+      - name: The report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: talia-wake-report
+          path: ${{ runner.temp }}/out/
+      - name: Put it on the pre-release talia-wake (only when it holds the bar)
+        if: ${{ github.event_name == 'push' || inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          python3 - <<'PY'
+          import json, hashlib, os, sys
+          r = json.load(open("report.json"))
+          th = r["threshold"]; caught = r["caught"][str(th)] if str(th) in r["caught"] else r["caught"][th]
+          fa = r["false_wakes_per_hour"][str(th)] if str(th) in r["false_wakes_per_hour"] else r["false_wakes_per_hour"][th]
+          print(f"threshold {th}: {caught:.0%} caught, {fa:.1f} false wakes per hour of speech")
+          if caught < 0.8 or fa > 1.0:
+              sys.exit("Below the bar: not published.")
+          files = {f: hashlib.sha256(open(f, "rb").read()).hexdigest() for f in ("melspectrogram.onnx", "embedding_model.onnx", "talia.onnx")}
+          json.dump({"model": f"talia-{os.environ['GITHUB_RUN_NUMBER']}", "threshold": th, "files": files, "report": r, "commit": os.environ["GITHUB_SHA"]}, open("talia-wake.json", "w"))
+          PY
+          gh release view talia-wake --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create talia-wake --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "Talia's wake word" \
+            --notes "The model « Talia » and openWakeWord's feature models (Apache 2.0), taken by the assistant's server for the Android app."
+          gh release upload talia-wake melspectrogram.onnx embedding_model.onnx talia.onnx report.json talia-wake.json --repo "$GITHUB_REPOSITORY" --clobber

@@ -190,6 +190,14 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   without the model (customers named on the web app or at internal level).
 - Done: J2-2 (1.142.0): « état du parc » answered without the model, a sentence then a table card of the machines
   (needing attention first) and a CVE card; the late invoices as a card in « qui me doit de l'argent ? ».
+- Done: J6-1's code (1.143.0): the wake word « Talia » in the Android app: openWakeWord's pipeline on ONNX Runtime
+  (`WakeDetector`, checked equal to openWakeWord's Python), a foreground service while the user has it on
+  (`WakeService`), the switch on Talia's screen, the models served by the assistant (`TaliaWake`, `/api/talia/wake`,
+  `talixio talia-wake`), trained from synthetic voices by `tools/wakeword/train.py` and the workflow *talia wake word*
+  (published only at 80 % caught and at most one false wake per hour of speech).
+- Left from J6-1: the PRD's targets (9/10 at 2 m, under one false wake a day) measured on Fred's phone; a « false wake »
+  button that counts; a model trained with real recordings of the user's voice (none is used today); the battery over a
+  day; 32-bit phones (arm64 only).
 - Done: J6-4 (1.142.1, study): the Android wake-word engine, `docs/design/talia/wake-word-android.md`: openWakeWord
   format on ONNX Runtime Android, livekit-wakeword if it misses the targets; Porcupine is out (no free key since
   30 June 2026). J6-1 is coded once the choice is confirmed and the app is installed on the phone.

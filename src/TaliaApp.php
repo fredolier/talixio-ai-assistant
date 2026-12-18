@@ -30,7 +30,7 @@ final class TaliaApp
      */
     public const BUILD = 'https://github.com/fredolier/talixio-ai-assistant/releases/download/talia-build/talia-unsigned.json';
 
-    private function buildUrl(): string
+    public function buildUrl(): string
     {
         $u = trim((string)(getenv('TALIXIO_TALIA_BUILD') ?: ''));
         if ($u === '') return $this->app->updater()->installed() ? self::BUILD : '';
@@ -38,7 +38,7 @@ final class TaliaApp
     }
 
     /** GET over https, redirects followed by hand (each address through Http's check and journal), at most $max bytes. */
-    private function fetch(string $url, int $max): string
+    public function fetch(string $url, int $max): string
     {
         for ($hop = 0; $hop < 5; $hop++) {
             $local = (bool)preg_match('#^http://(?:127\.0\.0\.1|localhost)(?::\d+)?/#', $url); // a build on this machine (and the tests)

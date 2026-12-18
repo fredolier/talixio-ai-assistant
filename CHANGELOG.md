@@ -3,6 +3,22 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.143.0 (2026-12-18)
+
+The wake word « Talia » in the Android app (J6-1).
+
+- Talia's screen, in the Android app: *Wake word* makes the phone listen for « Talia », even screen off and from
+  another app; on the word, Talia opens listening, as with the *Speak* button. The listening is done on the phone
+  (openWakeWord's pipeline on ONNX Runtime, the same arithmetic as its Python code): nothing is recorded or sent before
+  the word; a notification and Android's microphone marker show it the whole time, with *Stop listening*.
+- The assistant serves the word's models to the app (`GET /api/talia/wake`, `/api/talia/wake/<name>.onnx`), taken from
+  the pre-release `talia-wake` beside the app's build, each checked against its sha256 and refused if it is no ONNX
+  model; `talixio talia-wake fetch`, or a model of your own with `talixio talia-wake <folder> [threshold]`.
+- `tools/wakeword/train.py` and the workflow *talia wake word*: the model trained from synthetic voices only (espeak-ng,
+  Piper's neural voices when available), measured on held-out voices, and published only when it catches 80 % of
+  « Talia » with at most one false wake per hour of speech.
+- FAQ: Voice notes, meetings and transcription → *Wake word « Talia »*, in both languages.
+
 ## 1.142.1 (2026-12-18)
 
 - Study for Talia's wake word on Android (J6-4): the engines compared and the recommendation, in
