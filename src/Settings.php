@@ -177,6 +177,11 @@ final class Settings
                 ['TALIXIO_EMBEDDINGS_MODEL', 'Embeddings model', 'text', 'Empty = the service\'s default. Ollama: qwen3-embedding:0.6b (recommended, multilingual), embeddinggemma, bge-m3. Install with install.sh --with-ollama; a new model must be pulled first (ollama pull …).'],
                 ['TALIXIO_EMBEDDINGS_DIMS', 'Vector size', 'number', 'Empty = automatic (512 for models built for it: faster search, nearly the same quality). 0 = full size. Changing it re-indexes memory in the background.'],
             ]],
+            'team' => ['My agent team', 'Talixio Agent Network: a team of agents that works long and in parallel on missions you give (through the assistant or Talia), and asks you before the commands you marked. Its answers are shown here as data, never followed as instructions.', [
+                ['TALIXIO_TEAM_URL', 'Agent team address', 'url', 'The master\'s address, https://host:port (its API is served over TLS only).'],
+                ['TALIXIO_TEAM_TOKEN', 'Agent team token', 'secret', 'Made on the master with « talixio-agent token add assistant --scope approve »: it can give missions and pass on your answers, never change keys, models or secrets. Never the master\'s own token.'],
+                ['TALIXIO_TEAM_FINGERPRINT', 'Master certificate fingerprint', 'text', 'The 64 hexadecimal digits the master prints at start (.talixio/tls-fingerprint). Nothing is sent to a master whose certificate differs. Empty only when the master has a certificate from a recognised authority.'],
+            ]],
             'browser' => ['Browser and approvals', '', [
                 ['TALIXIO_BROWSER', 'Browser', 'select', 'Installed with install.sh --with-browser.', ['auto' => 'on when installed', 'off' => 'off']],
                 ['TALIXIO_BROWSER_LANG', 'Browser language', 'text', 'fr-FR'],
@@ -223,7 +228,7 @@ final class Settings
         'assistant' => 'essentials', 'tasks' => 'essentials',
         'brain' => 'model', 'budget' => 'model', 'prediction' => 'model',
         'notify' => 'channels', 'email' => 'channels', 'signal' => 'channels', 'telegram' => 'channels',
-        'mailbox' => 'accounts', 'calendar' => 'accounts', 'spotify' => 'accounts', 'legifrance' => 'accounts', 'infra' => 'accounts',
+        'mailbox' => 'accounts', 'calendar' => 'accounts', 'spotify' => 'accounts', 'legifrance' => 'accounts', 'team' => 'accounts', 'infra' => 'accounts',
         'search' => 'library', 'documents' => 'library', 'models' => 'model', 'learning' => 'learning',
         'browser' => 'security', 'shell' => 'security', 'privacy' => 'security',
         'maintenance' => 'system', 'advanced' => 'system',

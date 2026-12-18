@@ -75,6 +75,9 @@ final class Config
     public string $geminiBaseUrl = 'https://generativelanguage.googleapis.com/v1beta';
     public string $transcribe = 'auto';          // resolved to gemini | openai | local | off
     public string $transcribeModel = '';
+    public string $teamUrl = '';                // 1.138.0: my agent team (Talixio Agent Network's master, AgentNetwork)
+    public string $teamToken = '';              // its scoped token (approve)
+    public string $teamFingerprint = '';        // the master's certificate fingerprint (sha256, hex)
     public string $voiceClasses = '';           // 1.118.0: « mail_send = C »: a « yes » said aloud made stricter for an action (VoiceRules)
     public string $transcribeLexicon = '';      // 1.112.0: « Talia = Thalia, Tahlia; Talixio »: your proper names for transcription
     public string $meetingTier = 'standard';
@@ -292,6 +295,9 @@ final class Config
         }
         $c->transcribeLexicon = mb_substr($e('TALIXIO_TRANSCRIBE_LEXICON', ''), 0, 4000);
         $c->voiceClasses = mb_substr($e('TALIXIO_VOICE_CLASSES', ''), 0, 2000);
+        $c->teamUrl = trim($e('TALIXIO_TEAM_URL', ''));
+        $c->teamToken = trim($e('TALIXIO_TEAM_TOKEN', ''));
+        $c->teamFingerprint = trim($e('TALIXIO_TEAM_FINGERPRINT', ''));
         $c->transcribeModel = $e('TALIXIO_TRANSCRIBE_MODEL', match ($c->transcribe) { 'openai' => 'gpt-4o-transcribe', 'sovereign' => Sovereign::SERVICES[$c->sovereign]['transcribe'], default => '' });
         $c->meetingTier = $e('TALIXIO_MEETING_TIER', 'standard');
         $c->voiceNoteMaxSeconds = (int)$e('TALIXIO_VOICE_NOTE_MAX_SECONDS', '180');

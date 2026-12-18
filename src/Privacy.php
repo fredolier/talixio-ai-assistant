@@ -334,6 +334,7 @@ final class Privacy
             foreach ($s['hosts'] as $h) if ($host === $h || (str_starts_with($h, '.') && str_ends_with($host, $h))) return ['id' => $id, 'name' => $s['name'], 'local' => false, 'host' => $host];
         }
         if ($c->ntfyUrl !== '' && $host === strtolower((string)parse_url($c->ntfyUrl, PHP_URL_HOST))) return ['id' => 'ntfy', 'name' => "ntfy ($host)", 'local' => false, 'host' => $host];
+        if ($c->teamUrl !== '' && $host === strtolower((string)parse_url($c->teamUrl, PHP_URL_HOST))) return ['id' => 'team', 'name' => "Agent team ($host)", 'local' => false, 'host' => $host];
         if ($c->searxngUrl !== '' && $host === strtolower((string)parse_url($c->searxngUrl, PHP_URL_HOST))) return ['id' => 'searxng', 'name' => "SearXNG ($host)", 'local' => false, 'host' => $host];
         foreach ([$c->anthropicBaseUrl, $c->openaiBaseUrl] as $base) {
             if ($host === strtolower((string)parse_url($base, PHP_URL_HOST))) return ['id' => 'model:' . $host, 'name' => $host, 'local' => false, 'host' => $host];
@@ -496,7 +497,7 @@ final class Privacy
     private static function label(array $svc, string $purpose): string
     {
         return ['search' => 'Web search', 'web' => 'Reading a web page', 'transcription' => 'Transcription', 'embeddings' => 'Search by meaning',
-            'connector' => 'Connector', 'calendar' => 'Calendar', 'music' => 'Music', 'chat' => 'Chat app', 'model' => 'Model', 'vision' => 'Reading images', 'billing' => 'Reading costs', 'assistants' => 'Other assistants', 'transfer' => 'Transfer', 'office' => 'Document editor (Collabora)'][$purpose] ?? ucfirst($purpose);
+            'connector' => 'Connector', 'calendar' => 'Calendar', 'music' => 'Music', 'chat' => 'Chat app', 'model' => 'Model', 'vision' => 'Reading images', 'billing' => 'Reading costs', 'assistants' => 'Other assistants', 'transfer' => 'Transfer', 'office' => 'Document editor (Collabora)', 'agents' => 'My agent team'][$purpose] ?? ucfirst($purpose);
     }
 
     private function log(string $service, string $purpose, int $bytes, string $level, bool $blocked, string $host = '', bool $euWould = false): void

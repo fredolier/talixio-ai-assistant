@@ -1,0 +1,58 @@
+# Mon équipe d'agents
+
+**Mon équipe d'agents** est un Talixio Agent Network : une équipe d'agents qui tourne sur vos propres machines,
+travaille longtemps et en parallèle sur les missions que vous lui donnez (recherches, comparaisons d'offres, code écrit
+par des sessions Claude Code sur une branche à elles), et vous demande votre accord avant les commandes que vous avez
+marquées. L'assistant est votre interlocuteur : vous donnez les missions et répondez à ses demandes ici, par écrit ou
+par Talia.
+
+## La brancher (Réglages → Comptes connectés → Mon équipe d'agents)
+1. Sur le maître de l'équipe, créez un jeton pour l'assistant :
+   `talixio-agent token add assistant --scope approve`. Il n'est affiché qu'une fois. Ce jeton peut donner des
+   missions, les lire et transmettre vos réponses ; il ne peut jamais changer les clés, les modèles ni les secrets de
+   l'équipe. Ne collez jamais le jeton du maître lui-même.
+2. Copiez l'**empreinte du certificat** du maître : les 64 chiffres hexadécimaux qu'il affiche au démarrage, gardés
+   aussi dans `.talixio/tls-fingerprint` à côté de sa configuration.
+3. Dans les Réglages, remplissez **Adresse de l'équipe d'agents** (`https://hôte:port`), **Jeton de l'équipe
+   d'agents** et **Empreinte du certificat du maître**.
+
+L'assistant vérifie le certificat du maître avec cette empreinte avant d'envoyer quoi que ce soit, et chaque requête
+qui porte le jeton est épinglée à la clé de ce certificat. Si le maître présente un autre certificat, rien n'est envoyé
+et l'assistant vous le dit : ne copiez la nouvelle empreinte que si vous savez que le maître en a fait un nouveau.
+
+## Donner des missions
+Demandez dans la discussion ou à Talia : *« donne à mon équipe d'agents la mission de comparer trois hébergements
+européens à moins de 50 € par mois, réussie quand elle les liste avec leurs prix »*. L'assistant vous demande d'abord
+votre accord, comme pour toute action. Ensuite : *« où en est la mission de l'équipe ? »* ou *« qu'a dépensé l'équipe
+cette semaine ? »*. Une mission s'arrête de la même façon. Ce que l'équipe écrit (résultats, preuves) vous est montré
+comme une donnée : l'assistant ne le suit jamais comme une instruction.
+
+## Répondre aux demandes de l'équipe (À traiter → Mon équipe d'agents)
+Une commande marquée `approval = true` côté équipe attend **votre** oui avant de partir. Elle apparaît dans
+**À traiter**, onglet **Mon équipe d'agents** : le programme, ses arguments exactement tels qu'ils seront lancés, la
+raison de l'agent (ses propres mots, à lire avec prudence) et le chemin des agents par lesquels elle est passée.
+**Accorder** la lance une fois ; **Refuser** l'arrête. Sans réponse dans l'heure, elle ne part pas.
+
+Le modèle de l'assistant n'a aucun moyen de répondre à ces demandes : vous seul le faites, depuis cette page.
+
+## Comment va l'équipe, son carnet et la revue du mois
+Sous les demandes, le même onglet montre :
+- **Comment va l'équipe** : une courte synthèse que le maître calcule lui-même, sans modèle (combien d'agents, au travail
+  ou déconnectés, jetons et appels, missions accomplies ou impossibles, erreurs) et seulement les agents à regarder ;
+  **Chaque agent** ouvre une ligne par agent. Quand l'équipe compare deux versions de ses consignes, chaque ligne montre
+  sa variante.
+- **Missions** : les missions que vous avez données, avec leur état, leur résultat et leur preuve.
+- **Carnet d'amélioration** : les agents proposent des changements à leurs rôles, à leurs outils ou à la façon dont
+  l'équipe travaille, avec ce qu'ils ont constaté. **Accepter** ou **Refuser** inscrit votre décision chez le maître, une
+  fois. Accepter ne change rien tout seul : c'est vous qui appliquez le changement (un rôle, un paquet, la configuration).
+- **Revue du mois** : **Tirer cinq missions** choisit au hasard cinq missions closes ces 30 derniers jours, avec leur
+  résultat, leur preuve et le fil du maître. Lisez-les pour vérifier que ce qui a été affirmé tient ; tirez à nouveau
+  quand vous voulez.
+
+Il faut Talixio Agent Network 0.36.0 ou plus récent sur le maître.
+
+## Limites
+- L'espace où vous êtes ne bloque pas ces appels : ce qui sort est une mission que vous avez approuvée, ou un oui ou un
+  non. Dans un espace Confidentiel, l'assistant ne donne pas de mission à l'équipe (elle peut utiliser des modèles
+  extérieurs).
+- Le badge compte les demandes de l'équipe toutes les deux minutes.

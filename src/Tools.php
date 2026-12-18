@@ -675,6 +675,7 @@ final class Tools
                 return ($r['sent'] || $r['queued'] ? 'sent to: ' . (implode(', ', $r['sent']) ?: 'nobody now') . ($r['queued'] ? '; waiting to be fetched by: ' . implode(', ', $r['queued']) : '') : 'the digest is not shared with any assistant yet (Settings → Other assistants).') . "\n\n" . $r['digest']['body'];
             });
         (new AgentTools($this, $this->app))->register(); // the agent board's tools (moved out in 1.121.0)
+        (new TeamTools($this, $this->app))->register(); // my agent team, Talixio Agent Network (1.138.0)
         (new InfraTools($this, $this->app))->register(); // the machines' state, read (talixio-debian D-5)
         $this->register('usage_report', 'Your spending: budget status, cost and tokens by tier and by source (chat, schedules, jobs...) today and this month.',
             [], [], fn() => $this->usageReport());
@@ -1335,7 +1336,7 @@ final class Tools
         'fetch_url', 'file_read', 'forecast', 'judilibre_get', 'judilibre_search', 'kb_find', 'kb_inbox', 'kb_list', 'kb_recent',
         'kb_related', 'kb_search', 'kb_versions', 'legifrance_get', 'legifrance_search', 'list_jobs', 'list_tasks', 'mail_draft', 'mail_list', 'mail_read', 'mail_triage',
         'memory_read', 'peer_inbox', 'peer_list', 'peer_queries', 'peer_status', 'phone_action', 'role_find', 'script_read', 'search_memory', 'share_list',
-        'skill_read', 'space_notes', 'spaces', 'spotify_now', 'tools_more', 'usage_report', 'web_search'];
+        'skill_read', 'space_notes', 'spaces', 'spotify_now', 'team_missions', 'tools_more', 'usage_report', 'web_search'];
     /** Tools that change something or send something out: after content written by others, they ask first. */
     public const EFFECTS = ['infra_execute', 'agent_answer', 'agent_start', 'agent_stop', 'agents_priorities', 'app_save', 'archive_job', 'asset_install', 'asset_publish', 'asset_publish_file', 'board_add', 'board_delete', 'board_invite',
         'board_log_time', 'board_prioritize', 'board_update', 'browser_click', 'browser_save_login', 'browser_select', 'browser_type', 'calendar_add',
@@ -1344,12 +1345,12 @@ final class Tools
         'kb_move', 'kb_save_note', 'kb_trash', 'mail_send', 'memory_append', 'memory_replace', 'mind_observe', 'peer_ask', 'peer_publish',
         'peer_send', 'role_case_add', 'role_evaluate', 'role_improve', 'role_install', 'role_publish', 'role_record', 'role_save', 'routine_feedback',
         'schedule_job', 'schedule_task', 'script_delete', 'script_run', 'script_save', 'share_create', 'share_revoke', 'shell_run', 'shell_save',
-        'site_api_save', 'skill_delete', 'skill_save', 'spotify_control', 'spotify_play', 'spotify_save', 'usage_bill'];
+        'site_api_save', 'skill_delete', 'skill_save', 'spotify_control', 'spotify_play', 'spotify_save', 'team_mission_start', 'team_mission_stop', 'usage_bill'];
 
     /** Tools whose results are written by others: emails, web pages, search results, connectors. */
     public static function untrustedSource(string $name): bool
     {
-        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'browser_') || in_array($name, ['agents_knowledge', 'agents_list', 'infra_cve', 'infra_plan', 'infra_state', 'mail_list', 'mail_read', 'mail_triage', 'fetch_url', 'web_search', 'file_read', 'kb_search', 'calendar_events', 'peer_inbox', 'peer_status', 'directive_inbox', 'check_inbox'], true);
+        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'browser_') || in_array($name, ['agents_knowledge', 'agents_list', 'team_missions', 'infra_cve', 'infra_plan', 'infra_state', 'mail_list', 'mail_read', 'mail_triage', 'fetch_url', 'web_search', 'file_read', 'kb_search', 'calendar_events', 'peer_inbox', 'peer_status', 'directive_inbox', 'check_inbox'], true);
     }
 
     /** Untrusted sources that hold the user's own data (not only the public web): a GET form must not carry it out. */

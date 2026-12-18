@@ -166,6 +166,15 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J6-0's code (1.123.0, `android/`, decided by Fred: in this repository): WebView app, native voice, Speak
   shortcut, headset button. Not built here (no Android SDK in the container): the CI job builds it.
 - Done in part: J6-2 (1.124.0): the permanent notification opens Talia listening over the lock screen.
+- Done: S-11's assistant side (1.138.0): My agent team (`AgentNetwork`, `TeamTools`), the master's certificate pinned,
+  its approvals answered from To handle → My agent team by the person only.
+- Done: J7's assistant side (1.138.0): under To handle → My agent team, how the team is doing (the master's synthesis,
+  R219: the master audited from the assistant), its missions, the improvement notebook decided by the person, the
+  monthly review of five missions drawn at random (J7-3).
+- Left from S-11: the tunnel from a VM to the house (infrastructure); Talia does not yet read the team's requests aloud
+  (they are class C for now: a touch on the page); the team's missions are in To handle → My agent team but not yet on
+  the burndown nor in Pilotage; a mission per pilot (Business, Infra, Dev) once the pilots exist; the team's spend
+  is not yet in the plan registry (S-5).
 - Left from J6a: J6-2's headset button with the screen off, J6-3 (signed APK served by the
   assistant, update offered; the owner's key as a CI secret in a separate workflow), a test on a real phone.
 - Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
@@ -949,7 +958,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - The monitoring routine waiting for a connector (audit 9.1). Done (1.125.0): the connector, read only (`infra_state`,
   talixio-monit). Left: the routine itself (a daily « état du parc » with only the problems); actions on machines
   (D-7/D-8, dry run then approval); `infra_state` / `infra_cve` in the voice scenes. Done (1.126.0): CVE numbers
-  (`infra_cve`, matched by the collector) and the collector's signed alerts (`/api/infra/alert`). Done (1.127.0): actions
+  (`infra_cve`, matched by the collector) and the collector's signed alerts (`/api/infra/alert`). Done (1.139.0): actions
   on machines (`infra_plan` simulated, `infra_execute` always approved, talixio-cli D-8). Left: a card that shows the
   plan as a table (machines × packages) instead of text; long upgrades run in talixio-cli's request (no job queue yet);
   fleets of clients with their own rules (D-11).
