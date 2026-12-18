@@ -367,6 +367,12 @@ final class Web
             // 1.135.0 (PRD J7): how my agent team is doing, its improvement notebook (decided by the person), the monthly review
             $path === '/api/team/audit' && $m === 'GET' => $this->team(fn($t) => ['configured' => true, 'audit' => $t->audit(), 'improvements' => $t->improvements(),
                 'models' => (function () use ($t) { try { return $t->routes(); } catch (\RuntimeException $e) { return ['error' => $e->getMessage()]; } })()]),
+            // 1.200.0 (PRD J3-4): the library's read gate for the team: one token per agent or role, its folders, read or ask, the journal
+            $path === '/api/team/grants' && $m === 'GET' => $this->app->teamLibrary()->gate(),
+            $path === '/api/team/grants' && $m === 'POST' => $this->gateCall(fn($l) => $l->grant((string)($b['name'] ?? ''), (string)($b['folders'] ?? ''), (string)($b['mode'] ?? 'read'))),
+            (bool)preg_match('#^/api/team/grants/([1-9][0-9]{0,9})/revoke$#', $path, $mm) && $m === 'POST' => $this->gateCall(fn($l) => $l->revoke((int)$mm[1])),
+            (bool)preg_match('#^/api/team/reads/([1-9][0-9]{0,9})$#', $path, $mm) && $m === 'POST' => $this->gateCall(fn($l) => $l->decide((int)$mm[1],
+                match ((string)($b['decision'] ?? '')) { 'approve' => true, 'refuse' => false, default => $this->fail(400, 'decision: approve or refuse') })),
             $path === '/api/team/review' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->review()),
             (bool)preg_match('#^/api/team/improvements/([1-9][0-9]{0,9})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->decide((int)$mm[1],
                 match ((string)($b['decision'] ?? '')) { 'accept' => true, 'refuse' => false, default => $this->fail(400, 'decision: accept or refuse') }, (string)($b['note'] ?? ''))),
@@ -2600,6 +2606,12 @@ final class Web
      * A call to my agent team for the person (1.138.0): no content of a space goes out (a list, a yes or a no, the person's
      * note), so the space's level does not block it; the Europe lock and the journal still apply (Http::request).
      */
+    private function gateCall(callable $fn): array
+    {
+        try { return $fn($this->app->teamLibrary()); }
+        catch (\InvalidArgumentException $e) { $this->fail(400, $e->getMessage()); }
+    }
+
     private function team(callable $fn): array
     {
         $t = $this->app->team();

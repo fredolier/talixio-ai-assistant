@@ -190,6 +190,8 @@ final class TeamVisibility
         foreach (['post' => 'posts', 'article' => 'articles'] as $ch => $sub)
             foreach ($this->app->library()->list("{$o['folder']}/$sub")['files'] ?? [] as $f) if (!in_array((int)$f['id'], $o['used'], true)) $waiting[$ch]++;
         $text .= ' ' . I18n::t($this->app, 'Texts waiting: {posts} posts, {articles} articles; the team writes the others.', ['posts' => $waiting['post'], 'articles' => $waiting['article']]);
+        $fig = $this->app->visibility(); // the Business figures (1.202.0), when connected or targeted
+        if ($fig->targets() || $fig->month('site_visitors', date('Y-m', $now)) !== null || $fig->month('linkedin_impressions', date('Y-m', $now)) !== null) $text .= ' ' . $fig->text(true, $now);
         return $text . "\n" . I18n::t($this->app, 'Targets: {targets}', ['targets' => $o['targets']]);
     }
 

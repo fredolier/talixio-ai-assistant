@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.201.0 (2026-12-18)
+## 1.204.0 (2026-12-18)
 
 The visibility objective, given to my agent team (Business pilot, LinkedIn and the site).
 
@@ -14,9 +14,33 @@ The visibility objective, given to my agent team (Business pilot, LinkedIn and t
 - On each publication day at that hour, one mission for the team's `publish/publisher`: the next text waiting, in name
   order, published as written after the role's checks, or a new text on the line that repeats none of the recent titles.
   The result's « Title: » line and link are kept; a publication that did not go out is said at once with the « Aloud: »
-  sentences. Every Monday, the week: what went out, totals, texts still waiting, the targets. No model on this side.
+  sentences. Every Monday, the week: what went out, totals, texts still waiting, the visibility figures
+  (1.202.0) when set, the targets. No model on this side.
 - « où en est l'objectif visibilité » (count, last title, links shown below), « arrête l'objectif visibilité » (stops the
   publication going out too), the morning list of objectives. One visibility objective at a time.
+
+## 1.202.0 (2026-12-18)
+
+Visibility figures for the Business pilot (PRD J5-4c).
+
+- « Les chiffres de visibilité » reads aloud this month's figures against your targets, without the model: site
+  visitors and pageviews counted by the site itself from its access log (no cookie, read once a day), LinkedIn impressions you say
+  (« impressions LinkedIn : 4 200 »), and GitHub stars.
+- Settings → Connected accounts → Business figures: the site's statistics address and read-only token, monthly
+  targets, repositories. With a LinkedIn target,
+  last week's figure is asked on Monday at 09:00 if you have not given it. The model reads the same figures (tool
+  « visibility »).
+
+## 1.201.0 (2026-12-18)
+
+The library's read gate for my agent team, agent by agent (PRD J3-4, with agent-network 0.43.0).
+
+- To handle → My agent team → *Your library, as the team's memory*: **Make its token** gives one agent or role of the
+  team its own token, its own folders and a mode: *Reads at once*, or *Asks for each file* (each new file waits for
+  your yes, which holds 7 days; the request is notified and counts in To handle).
+- Every request is journaled (*Last reads*: agent, what, results, outcome); **Revoke** closes a token at once. Tokens
+  are kept hashed and shown once. A Confidential or Secret space stays out whatever the grant.
+
 ## 1.200.0 (2026-12-18)
 
 Talia, quicker when you want it; the wake word's training goes on after a stop.

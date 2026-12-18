@@ -55,6 +55,15 @@ keywords and reads one file at a time; it sees only Internal content (a Confiden
 closed), as stored: with pseudonymisation on, names stay masked. It writes nothing. The tab shows how many times it read
 and when. Empty the token to close it at once.
 
+### One token per agent or role
+Under To handle → My agent team → *Your library, as the team's memory*, **Make its token** gives one agent or role of the
+team its own token: its name, its folders (one per line) and its mode. *Reads at once* serves what it asks; *Asks for each
+file* makes each file it has not read yet wait for your answer (a notification says who asks for what; **Allow for 7
+days** or **Refuse**, in the same place; it counts in To handle). The token is shown once: give it to that role on the
+master as `ASSISTANT_LIBRARY_TOKEN`. Every request is in *Last reads*, with the agent, what it looked for and whether it
+was served; **Revoke** closes a token at once. Whatever the grant, a Confidential or Secret space stays out, even inside
+a folder you named.
+
 ## A development objective, by voice
 Say or write « lance un objectif de dev sur le projet demo : ajouter l'export CSV, c'est fini quand les tests passent ».
 The assistant asks your approval (by voice: said, then a touch on the screen), then gives the team's lead the objective:
@@ -75,7 +84,8 @@ site's secret, the cap a day and the journal). It takes the next text waiting in
 `/Visibility/posts` or `/Visibility/articles` (made for you; another folder can be named), and publishes it as written
 after its own checks; when none waits, it writes a new one on your line that does not repeat the recent titles. A
 publication that did not go out (a cap, a token refused, a text that breaks a rule) is said at once. Every Monday a
-notification gives the week: what went out, the totals, the texts still waiting, your targets. « Où en est l'objectif
+notification gives the week: what went out, the totals, the texts still waiting, the visibility figures (Business
+figures, when set) and your targets. « Où en est l'objectif
 visibilité ? » says how many went out and the last one (the links shown below); « arrête l'objectif visibilité » stops
 it. One visibility objective runs at a time. No model runs on the assistant's side; the team spends its own.
 

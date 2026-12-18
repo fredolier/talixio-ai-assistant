@@ -44,14 +44,16 @@ try { $vis->start('second', $line, '1'); $dup = false; } catch (\InvalidArgument
 check('visibility: one objective runs at a time', $dup);
 $n = count($requests());
 check('visibility: before the hour, nothing starts', $vis->tick(mktime(7, 0, 0, 12, 21, 2026)) === 0 && count($requests()) === $n);
+$va->visibility()->record('site_visitors', '2026-12', 312, 'site');
 $q0 = (int)$va->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn();
 $said = $vis->tick(mktime(8, 5, 0, 12, 21, 2026)); // a Monday
 $obj = json_decode($lastReq()['body'] ?? '', true)['objective'] ?? '';
 check('visibility: Monday at the hour, the post goes to publish/publisher with the text waiting as written and the editorial line',
     str_contains($obj, 'role publish/publisher') && str_contains($obj, 'a LinkedIn post (linkedin-post), one publication only')
     && str_contains($obj, "-----\nI am handing my company to AI agents.\n\nThree rules: a budget, my signature, Europe.\n-----") && str_contains($obj, $line) && str_contains($obj, '« Aloud: »'), $obj);
-check('visibility: Monday\'s point of the week is said once', $said === 1 && (int)$va->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn() === $q0 + 1
-    && str_contains($va->store->q('SELECT body FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), 'Targets: 800 visitors a month by 18 March'));
+check('visibility: Monday\'s point of the week is said once, with the site\'s figures', $said === 1 && (int)$va->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn() === $q0 + 1
+    && str_contains($wk = $va->store->q('SELECT body FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), 'Targets: 800 visitors a month by 18 March')
+    && str_contains($wk, '312 unique visitors on the site'), $wk ?? '');
 $n = count($requests());
 $vis->tick(mktime(9, 0, 0, 12, 21, 2026));
 check('visibility: the same day, nothing starts twice and the week is not said again', !array_filter(array_slice($requests(), $n), fn($r) => ($r['path'] ?? '') === '/api/missions' && ($r['method'] ?? '') === 'POST')
