@@ -4776,5 +4776,17 @@ window.I18N.fr = {
   "Prospect to follow up": "Prospect à relancer",
   "Deadline to declare yourself": "Échéance à déclarer vous-même",
   "Administrative deadlines": "Échéances administratives",
-  "e.g. URSSAF=monthly:last; TVA=monthly:24; CFE=yearly:12-15 (quarterly:last for January, April, July, October). Reminded a week before and the day before, with what Dolibarr shows as invoiced over the period. You declare and sign yourself.": "Par exemple URSSAF=monthly:last; TVA=monthly:24; CFE=yearly:12-15 (quarterly:last pour janvier, avril, juillet, octobre). Rappelées une semaine avant et la veille, avec ce que Dolibarr montre comme facturé sur la période. Vous déclarez et signez vous-même."
+  "e.g. URSSAF=monthly:last; TVA=monthly:24; CFE=yearly:12-15 (quarterly:last for January, April, July, October). Reminded a week before and the day before, with what Dolibarr shows as invoiced over the period. You declare and sign yourself.": "Par exemple URSSAF=monthly:last; TVA=monthly:24; CFE=yearly:12-15 (quarterly:last pour janvier, avril, juillet, octobre). Rappelées une semaine avant et la veille, avec ce que Dolibarr montre comme facturé sur la période. Vous déclarez et signez vous-même.",
+  "{amount} a month": "{amount} par mois",
+  "Spent within the budget": "Dépense dans le budget",
+  "Spend approved by you": "Dépense approuvée par vous",
+  "Spent this month: {spent} of {budget}.": "Dépensé ce mois-ci : {spent} sur {budget}.",
+  "Spent this month: {spent} of a budget of {budget}, {left} left.": "Dépensé ce mois-ci : {spent} sur un budget de {budget}, il reste {left}.",
+  "(approved by you)": "(approuvé par vous)",
+  "Spending budget (€ a month)": "Budget de dépenses (€ par mois)",
+  "What the assistant and my agent team may spend each month without asking (a tool, a subscription, an ad). Beyond it, and for any bank transfer, you approve each spend on screen. 0 or empty: every spend asks.": "Ce que l'assistant et mon équipe d'agents peuvent dépenser chaque mois sans demander (un outil, un abonnement, une publicité). Au-delà, et pour tout virement, vous approuvez chaque dépense à l'écran. 0 ou vide : chaque dépense est demandée.",
+  "Most for one spend (€)": "Maximum pour une dépense (€)",
+  "Optional: a single spend above this asks you, even within the budget.": "Facultatif : une dépense au-dessus de ce montant vous est demandée, même dans le budget.",
+  "Card to pay with": "Carte de paiement",
+  "The name of a virtual card kept for this, e.g. « Qonto virtuelle Business » (never its number). Set its own monthly cap at the bank to the budget: that cap is the hard limit.": "Le nom d'une carte virtuelle gardée pour cela, par exemple « Qonto virtuelle Business » (jamais son numéro). Réglez son plafond mensuel à la banque sur le budget : ce plafond est la vraie limite."
 };

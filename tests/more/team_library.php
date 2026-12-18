@@ -52,7 +52,7 @@ check('team gate: a file in the Confidential space it names, or outside its fold
 check('team gate: within its folders, the file is served at once (read mode)', $get("file=$plan", $arch)['_code'] === 200);
 $a = $web('/api/team/grants', ['name' => 'scout', 'folders' => '/Talixio', 'mode' => 'ask']);
 $scout = $a['token'] ?? '';
-// 1.211.0 (security review): before the person's yes, an ask-mode search names the file but gives none of its text
+// 1.214.0 (security review): before the person's yes, an ask-mode search names the file but gives none of its text
 $s0 = $get('q=wombat', $scout);
 check('team gate: in ask mode a search gives no text of a file not allowed yet', $s0['_code'] === 200 && array_column($s0['results'] ?? [], 'path') === ['/Talixio/Plans/roadmap.md']
     && array_key_exists('snippet', $s0['results'][0] ?? []) && $s0['results'][0]['snippet'] === null && !str_contains($s0['_raw'], 'Launch the offer') && !str_contains($s0['_raw'], 'wombat'), $s0['_raw']);

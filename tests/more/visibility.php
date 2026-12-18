@@ -65,6 +65,6 @@ check('visibility: a plain-http address outside this machine is refused before a
 
 foreach ($saved as $k => $val) putenv($val === false ? $k : "$k=$val");
 
-// 1.211.0 (security review): the « most read » paths come from the site's access log, written by any visitor: what the
+// 1.214.0 (security review): the « most read » paths come from the site's access log, written by any visitor: what the
 // visibility tool returns counts as written by others, so the next act asks
 check('visibility: the tool\'s figures count as written by others (most-read paths come from visitors)', in_array('visibility', Tools::READS, true) && Tools::untrustedSource('visibility'));

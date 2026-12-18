@@ -52,6 +52,10 @@ Sous les demandes, le même onglet montre :
 - **Carnet d'amélioration** : les agents proposent des changements à leurs rôles, à leurs outils ou à la façon dont
   l'équipe travaille, avec ce qu'ils ont constaté. **Accepter** ou **Refuser** inscrit votre décision chez le maître, une
   fois. Accepter ne change rien tout seul : c'est vous qui appliquez le changement (un rôle, un paquet, la configuration).
+- **Essayer un changement en A/B** : pour une proposition acceptée sur un rôle, dites « essaie la proposition 3 en A/B »
+  (ou nommez le rôle et le changement). Après votre accord, l'équipe fait ses prochaines tâches de ce rôle pour moitié
+  comme avant (variante a) et pour moitié avec le changement (variante b), sur un travail semblable, puis rend les
+  chiffres de chaque variante et dit laquelle fait mieux. Adopter la meilleure reste votre geste.
 - **Revue du mois** : **Tirer cinq missions** choisit au hasard cinq missions closes ces 30 derniers jours, avec leur
   résultat, leur preuve et le fil du maître. Lisez-les pour vérifier que ce qui a été affirmé tient ; tirez à nouveau
   quand vous voulez.

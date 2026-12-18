@@ -82,7 +82,7 @@ final class TeamLibrary
         $hits = array_slice(array_values($hits), 0, $limit);
         $this->count('search');
         $this->journal($g, 'search', $query, 0, count($hits), 'served');
-        // 1.211.0: in « ask » mode a search names the files but gives no text of a file the person has not allowed to this
+        // 1.214.0: in « ask » mode a search names the files but gives no text of a file the person has not allowed to this
         // agent: up to 20 snippets of 400 characters a call would otherwise read the folder without asking.
         return [200, ['folder' => $g['folders'][0], 'folders' => $g['folders'], 'results' => array_map(fn($h) => ['file' => $h['id'], 'path' => Library::join($h['folder'], $h['name']), 'page' => $h['page'],
             'snippet' => $g['mode'] !== 'ask' || $this->allowedFile($g, (int)$h['id']) ? $h['snippet'] : null], $hits)]];

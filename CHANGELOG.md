@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.211.0 (2026-12-18)
+## 1.214.0 (2026-12-18)
 
 Security review of the day's agent-team surfaces.
 
@@ -12,6 +12,27 @@ Security review of the day's agent-team surfaces.
   the files and gives no text of a file the person has not allowed to that agent (7 days, as for a file read).
 - **Fix:** the visibility figures carry the site's most-read paths, which any visitor writes into the access log: the
   `visibility` tool now counts as a source written by others, so the next action after it asks.
+## 1.213.0 (2026-12-18)
+
+A/B trials of the agent team's instructions (PRD J7-2).
+
+- Tool `team_ab_trial` (approved first): from an accepted proposal of the notebook (« essaie la proposition 3 en A/B »),
+  or a role and a change, the team runs its next tasks of that role half as they are (variant a) and half with the change
+  (variant b), then reports the audit's figures per variant and a verdict. Uses what the team already has (variant labels
+  set by the parent, `audit_tree`); adopting a variant stays yours.
+- FAQ: My agent team, in both languages.
+
+## 1.212.0 (2026-12-18)
+
+Money within a budget (PRD J5-5).
+
+- *Spending budget*, *Most for one spend* and *Card to pay with* in Settings → Business figures. `money_spend`: within
+  the month's budget, a spend is allowed at once, recorded and said to you; beyond it, over the limit for one spend, or
+  for any bank transfer, it becomes `money_spend_over`, always asked on screen (never by a « yes » said aloud).
+- Subscriptions count every month until ended (`money_end`); `money_list` and « combien reste-t-il dans le budget ? »
+  give the month. Taxes, contributions and fines are refused: they stay yours. A card number in the settings is never kept.
+- FAQ: Spending within a budget, in both languages.
+
 ## 1.210.0 (2026-12-18)
 
 Prospects and deadlines (PRD Business pilot).
