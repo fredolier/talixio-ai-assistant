@@ -10049,7 +10049,7 @@ async function loadInbox() {
     const [ap, ag, ml, nt, tm] = got.map(g => g.status === 'fulfilled' ? g.value : null), items = [];
     IX.teamError = got[4].status === 'rejected' ? got[4].reason.message : '';
     if (tm) {
-      IX.team = !!tm.configured; IX.teamN = (tm.approvals || []).length; IX.teamAt = Date.now(); IX.missions = tm.missions || []; IX.library = tm.library || null;
+      IX.team = !!tm.configured; IX.teamN = (tm.approvals || []).length + (tm.library?.pending || 0); IX.teamAt = Date.now(); IX.missions = tm.missions || []; IX.library = tm.library || null;
       for (const x of tm.approvals || []) items.push({ kind: 'team', id: x.id, ts: x.created, x });
     }
     if (ap) { state.pendingApprovals = ap.approvals.length; for (const x of ap.approvals) items.push({ kind: 'approval', id: String(x.id), ts: x.created, x }); }
@@ -10100,6 +10100,7 @@ function teamMore() {
   if (!IX.audit || Date.now() - IX.auditAt > 60000) {
     IX.auditAt = Date.now();
     api('api/team/audit').then(d => { IX.audit = d; teamMoreRender(); }).catch(e => { IX.audit = { error: e.message }; teamMoreRender(); });
+    api('api/team/grants').then(d => { IX.gate = d; teamMoreRender(); }).catch(e => { IX.gate = { error: e.message }; teamMoreRender(); });
   }
   teamMoreRender();
 }
@@ -10125,6 +10126,27 @@ function teamMoreRender() {
       <td class="num">${cap(m.calls_per_day, m.calls_today)}</td><td class="num">${cap(m.tokens_per_day, m.tokens_today)}</td>
       <td>${r.europe_only && !m.europe ? `<span class="chip">${esc(t('Skipped: outside Europe'))}</span>` : m.at_cap ? `<span class="chip team-cap">${esc(t('At its daily cap'))}</span>` : `<span class="chip">${esc(t('Available'))}</span>`}</td></tr>`).join('')}
     </tbody></table></div></li>`;
+  // 1.200.0 (PRD J3-4): the library's read gate: one token per agent or role, its folders, read or ask; requests waiting; the journal
+  const gt = IX.gate, when = ts => new Date(ts * 1000).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const grantLi = g => `<li class="team-item" data-grant="${g.id}"><div class="team-line"><b class="no-i18n">${esc(g.name)}</b><span class="chip">${esc(t(g.mode === 'ask' ? 'Asks for each file' : 'Reads at once'))}</span>
+    ${g.revoked ? `<span class="chip">${esc(t('Revoked'))}</span>` : ''}<code class="no-i18n">${esc(g.folders.join(', '))}</code></div>
+    <div class="ix-meta"><span>${esc(t('Read {n} times.', { n: g.reads }))}</span>${g.used ? `<span>${esc(t('Last read: {when}.', { when: when(g.used) }))}</span>` : ''}</div>
+    ${g.revoked ? '' : `<div class="team-acts"><button class="btn small" type="button" data-revoke="${g.id}">${esc(t('Revoke'))}</button></div>`}</li>`;
+  const readLi = r => `<li class="team-item" data-read="${r.id}"><div class="team-line"><b class="no-i18n">${esc(r.agent)}</b><span class="no-i18n">${esc(r.what)}</span>${ixTime(r.at)}</div>
+    ${r.state === 'pending' ? `<div class="team-acts"><button class="btn small" type="button" data-d="refuse">${esc(t('Refuse'))}</button><button class="btn small btn-primary" type="button" data-d="approve">${icon('check')}${esc(t('Allow for 7 days'))}</button></div>`
+      : `<div class="ix-meta"><span class="chip">${esc({ served: t('Served'), refused: t('Refused'), approved: t('Allowed'), denied: t('Refused') }[r.state] || r.state)}</span>${r.kind === 'search' ? `<span>${esc(t('{n} results', { n: r.n }))}</span>` : ''}</div>`}</li>`;
+  const gateHtml = `${head('team-h-library', 'Your library, as the team\'s memory', (gt?.pending || []).length)}
+    <p class="muted small">${esc(t('Each agent or role of the team reads with its own token: only its folders, Internal content only (a Confidential or Secret space stays out), read only, masked as stored. « Asks for each file » waits for your yes before each new file.'))}</p>
+    ${IX.library?.legacy ? `<p class="muted small">${esc(t('The token in Settings → My agent team also reads {folder}, at once.', { folder: IX.library.folder }))}</p>` : ''}
+    ${gt?.error ? `<p class="inbox-intro no-i18n" role="status">${esc(gt.error)}</p>` : ''}
+    ${(gt?.pending || []).length ? `<ul class="team-list">${gt.pending.map(readLi).join('')}</ul>` : ''}
+    ${(gt?.grants || []).length ? `<ul class="team-list">${gt.grants.map(grantLi).join('')}</ul>` : `<p class="muted small">${esc(t('No agent has its own token yet.'))}</p>`}
+    <form class="team-grant" id="team-grant"><label>${esc(t('Agent or role'))}<input name="name" required maxlength="60" autocomplete="off" placeholder="assistant/archivist"></label>
+      <label>${esc(t('Mode'))}<select name="mode"><option value="read">${esc(t('Reads at once'))}</option><option value="ask">${esc(t('Asks for each file'))}</option></select></label>
+      <label class="team-grant-wide">${esc(t('Folders, one per line'))}<textarea name="folders" rows="2" required maxlength="900" placeholder="/Talixio"></textarea></label>
+      <div class="team-acts"><button class="btn small btn-primary" type="submit">${esc(t('Make its token'))}</button></div></form>
+    ${IX.gateToken ? `<p class="muted small" role="status">${esc(t('Its token, shown once: give it to that role on the master as ASSISTANT_LIBRARY_TOKEN.'))} <code class="team-token no-i18n">${esc(IX.gateToken)}</code></p>` : ''}
+    ${(gt?.reads || []).length ? `<details class="what-args"><summary>${esc(t('Last reads ({n})', { n: gt.reads.length }))}</summary><ul class="team-list">${gt.reads.map(readLi).join('')}</ul></details>` : ''}`;
   box.innerHTML = `${head('team-h-audit', 'How the team is doing')}
     ${a?.error ? `<p class="inbox-intro no-i18n" role="status">${esc(a.error)}</p>` : !au ? `<p class="muted small">${esc(t('Loading…'))}</p>`
       : `<pre class="team-summary no-i18n">${esc(au.summary)}</pre>${agents ? `<details class="what-args"><summary>${esc(t('Each agent ({n})', { n: au.agents.length }))}</summary>
@@ -10139,10 +10161,7 @@ function teamMoreRender() {
       <label>${esc(t('Branch to go on with (optional)'))}<input name="branch" maxlength="90" autocomplete="off" placeholder="fleet/…"></label>
       <label class="team-code-brief">${esc(t('Brief'))}<textarea name="brief" rows="3" required maxlength="8000" placeholder="${esc(t('What the session should do, tests included…'))}"></textarea></label>
       <div class="team-acts"><button class="btn small btn-primary" type="submit">${esc(t('Start the session'))}</button></div></form>
-    ${head('team-h-library', 'Your library, as the team\'s memory')}
-    <p class="muted small">${esc(!IX.library?.enabled ? t('Closed: the team cannot read your library. Open one folder in Settings → My agent team.')
-      : t('Open to the team: {folder}, Internal content only, read only, masked as stored. Read {n} times.', { folder: IX.library.folder, n: IX.library.reads })
-        + (IX.library.last ? ' ' + t('Last read: {when}.', { when: new Date(IX.library.last * 1000).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : ''))}</p>
+    ${gateHtml}
     ${head('team-h-missions', 'Missions', (IX.missions || []).length)}
     ${(IX.missions || []).length ? `<ul class="team-list">${IX.missions.map(mission).join('')}</ul>` : `<p class="muted small">${esc(t('No mission yet. Ask in the chat: « give my agent team a mission… ».'))}</p>`}
     ${head('team-h-notes', 'Improvement notebook', open.length)}
@@ -10162,6 +10181,19 @@ function teamMoreRender() {
       await post('api/team/code', { project: f.project.value, branch: f.branch.value, brief: f.brief.value });
       toast(t('Given to the team: the session shows on Pilotage → Agents when it starts.')); f.reset(); loadInbox().catch(() => {});
     } catch (err) { toast(err.message); } finally { b.disabled = false; }
+  };
+  for (const b of box.querySelectorAll('[data-revoke]')) b.onclick = async () => {
+    b.disabled = true;
+    try { await post(`api/team/grants/${b.dataset.revoke}/revoke`, {}); toast(t('Revoked')); IX.auditAt = 0; teamMore(); } catch (e) { toast(e.message); b.disabled = false; }
+  };
+  for (const li of box.querySelectorAll('.team-item[data-read]')) for (const b of li.querySelectorAll('[data-d]')) b.onclick = async () => {
+    b.disabled = true;
+    try { await post(`api/team/reads/${li.dataset.read}`, { decision: b.dataset.d }); toast(t('Recorded')); IX.auditAt = 0; teamMore(); loadInbox().catch(() => {}); } catch (e) { toast(e.message); b.disabled = false; }
+  };
+  $('#team-grant').onsubmit = async e => {
+    e.preventDefault(); const f = e.target, b = f.querySelector('[type=submit]'); b.disabled = true;
+    try { const r = await post('api/team/grants', { name: f.elements.name.value, mode: f.elements.mode.value, folders: f.folders.value }); IX.gateToken = r.token; IX.auditAt = 0; teamMore(); }
+    catch (err) { toast(err.message); b.disabled = false; }
   };
   $('#team-review').onclick = async () => { try { IX.review = await api('api/team/review'); } catch (e) { IX.review = { error: e.message }; } teamMoreRender(); };
 }

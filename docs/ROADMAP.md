@@ -250,6 +250,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J7's assistant side (1.138.0): under To handle → My agent team, how the team is doing (the master's synthesis,
   R219: the master audited from the assistant), its missions, the improvement notebook decided by the person, the
   monthly review of five missions drawn at random (J7-3).
+- Done: J3-4, the read gate for the team (1.201.0, with agent-network 0.43.0): `team_grants` (one token per agent or
+  role, kept hashed, shown once; its folders; mode read or ask, a yes holding 7 days) and `team_reads` (each request
+  journaled: agent, search or file, results, served/refused/pending/approved/denied), under To handle → My agent team;
+  Internal only even inside a named folder (tested against a Confidential space). Left: grants on other sources than
+  the library (mail, calendar: not open to the team at all today), a grant that expires by itself.
 - Done: a development objective by voice, end to end (1.173.0, with agent-network 0.42.0): `team_dev_objective`
   (« lance un objectif de dev sur le projet X », voice class B), the team's `code/lead` runs up to N sessions on one
   branch, the session opens the pull request (`CODE_OPEN_PR`), `TeamDev` follows the mission every 2 minutes while it

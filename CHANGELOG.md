@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.201.0 (2026-12-18)
+
+The library's read gate for my agent team, agent by agent (PRD J3-4, with agent-network 0.43.0).
+
+- To handle → My agent team → *Your library, as the team's memory*: **Make its token** gives one agent or role of the
+  team its own token, its own folders and a mode: *Reads at once*, or *Asks for each file* (each new file waits for
+  your yes, which holds 7 days; the request is notified and counts in To handle).
+- Every request is journaled (*Last reads*: agent, what, results, outcome); **Revoke** closes a token at once. Tokens
+  are kept hashed and shown once. A Confidential or Secret space stays out whatever the grant.
+
 ## 1.190.0 (2026-12-18)
 
 Several fleets of machines (yours, a client's), each with its own talixio-debian installation (talixio-debian D-11).
