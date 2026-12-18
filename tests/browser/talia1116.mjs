@@ -23,6 +23,7 @@ export default async ({ browser, base, check }) => {
   const p = await phone.newPage();
   let transcript = 'oui', held = true; const stops = [], chats = [];
   await p.route('**/api/transcribe', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: transcript }) }));
+  await p.route('**/api/talia/hear', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: transcript }) }));
   await p.route('**/api/approvals', async r => {
     if (r.request().method() !== 'GET') return r.continue();
     const list = held ? [{ id: 7, summary: 'x', hold_until: Math.floor(Date.now() / 1000) + 10 }] : [];

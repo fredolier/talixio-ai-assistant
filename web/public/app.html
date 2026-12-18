@@ -948,6 +948,21 @@
           <select id="bill-currency" aria-label="Currency"><option>EUR</option><option>USD</option></select> <button class="btn small" type="submit">Record the bill</button></form>
         <div class="table-wrap"><table id="bills"><thead><tr><th>Period</th><th>Billed</th><th>Estimated</th><th>Ratio</th></tr></thead><tbody></tbody></table></div>
       </details>
+      <section id="quotas" class="quotas">
+        <h3>Quotas</h3>
+        <p class="muted small">This month, by provider and by call type, against the limits you set. At 80 % and 100 % you get a notice; at 100 % background work on it (routines, jobs, the heartbeat…) stops until the 1st. What you ask is never stopped by a quota.</p>
+        <form id="quota-form" class="quota-form">
+          <div class="table-wrap"><table id="quota-table"><thead><tr><th>Provider</th><th>Conversation</th><th>Voice</th><th>Background</th><th>This month</th><th>Limit ($ per month)</th></tr></thead><tbody></tbody></table></div>
+          <div class="row wrap quota-more">
+            <label class="small">Add a limit for <select id="quota-add" aria-label="Provider"></select></label>
+            <label class="small">Background, all providers ($ per month) <input type="number" id="quota-background" min="0" step="0.5"></label>
+            <label class="small">Objectives' share of the Claude plan's week (%) <input type="number" id="quota-objectives" min="0" max="100" step="5"></label>
+            <button class="btn small btn-primary" type="submit">Save the quotas</button>
+          </div>
+        </form>
+        <p id="quota-max" class="muted small"></p>
+      </section>
+      <section id="indicators" class="indicators"></section>
       <div id="usage" class="usage"></div>
       <div class="split"><div><h3>This month by tier</h3><div class="table-wrap"><table id="by-tier"><thead><tr><th>Tier</th><th>Calls</th><th>Tokens</th><th>Cost</th></tr></thead><tbody></tbody></table></div></div>
         <div><h3>This month by source</h3><div class="table-wrap"><table id="by-source"><thead><tr><th>Source</th><th>Calls</th><th>Tokens</th><th>Cost</th></tr></thead><tbody></tbody></table></div></div></div>
@@ -976,6 +991,12 @@
         <label class="small"><input type="checkbox" id="talia-sounds" checked> Sounds</label>
         <label class="small"><input type="checkbox" id="talia-trial"> Trial: compare two transcribers and time each step</label>
       </div>
+      <p id="talia-android" class="muted small talia-android" hidden></p>
+      <section id="talia-gestures" class="talia-gestures" hidden>
+        <h3>Only you</h3>
+        <p class="muted small">Steps an agent or the assistant prepared for you: nothing runs them. Do them, then mark them done (or say « gesture done »).</p>
+        <div id="talia-gesture-list" class="talia-gesture-list"></div>
+      </section>
       <div id="talia-results" class="talia-results"></div>
       <div id="talia-measure-box" hidden>
         <h3>Measures</h3>

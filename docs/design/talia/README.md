@@ -36,12 +36,30 @@ private repositories (`methode/*.md`), and the machine inventory. Links to them 
 | J0 | Groundwork | voice « yes » bound to the reviewed request (**done in 1.110.0**), phone test page (two transcribers, delay; **done in 1.114.0**), voice choice, proper-noun lexicon (**done in 1.112.0**), scope of the `Fleet.php` rename, this spec |
 | A | Project status by voice | Talia screen (six-state orb, sounds), speech loop (**both done in 1.115.0**), « waiting for you » queue (**server side done in 1.113.0**), « status? » per project with freshness (**server side done in 1.111.0**), stop and mode trajet (**done in 1.116.0**), messages marked said aloud (**done in 1.117.0**) |
 | B | A first real goal, without Fleet | an existing worksite launched and followed by voice (**code done in 1.121.0**, the real trial is Fred's), decision cards A/B/C (**approvals part done in 1.118.0**), session questions read as cards (**done in 1.119.0**), stop per goal (**done in 1.120.0**), one week of real use |
-| J6a | Small Android app | WebView around Talia, native voice, Speak shortcut, headset button (**code done in 1.123.0**, `android/`), permanent notification (**1.124.0**), signed APK from the assistant |
+| J6a | Small Android app | WebView around Talia, native voice, Speak shortcut, headset button (**code done in 1.123.0**, `android/`), permanent notification (**1.124.0**), signed APK from the assistant (**1.126.1**) |
+| J6c | Talia on the watch | right after J6a is installed and used (decided by Fred, 17 December 2026); see « J6c » below |
 | D1 → D2 | talixio-debian, read then act | one inventory, state collector, CVE per machine without a model, read-only « infra » connector; then actions |
 | Sa → Sc → J7 | Fleet | connector, budgets per agent, Claude Code sessions launched by Fleet, self-improvement |
-| J2, J3, J6b, J4, J5 | | reports and apps on request, generalised goals, Android wake word, PC wake word, the three pilots |
+| J2, J3, J6b, J4, J5 | | reports and apps on request (**cards, meeting and reports by voice done in 1.122.0–1.126.2**), generalised goals, Android wake word, PC wake word, the three pilots |
 
 The first real goal named for B: « show my fleet of machines and its CVEs » (talixio-debian D1 feeds it).
+
+## J6c: Talia on the watch (planned, not built)
+
+Decided by Fred on 17 December 2026: a watch app right after the Android app (J6a), not coded before J6a is installed at
+his place. The same loop as the phone, one button: tap *Speak*, the sentence goes to the assistant
+(`POST /api/talia/hear` then `/api/chat` with `voice:true`), the short answer comes back (the part before « --- »).
+No screen of details on the wrist: they stay on the phone.
+
+- **Wear OS first** (Galaxy Watch, Pixel Watch): an Android app, so the phone app's Kotlin carries over: recording on the
+  watch, the watch's own voice (TextToSpeech), a tile and a complication for *Speak*, the network through the phone or
+  the watch's Wi-Fi/LTE. Same `android/` Gradle project, a `wear` module; signed with the same key.
+- **Variant Zepp OS (Amazfit)**: a mini-program in JavaScript, another code base. The watch records with Zepp OS's
+  Recorder (API 3.0, only models with a microphone), sends the file to the side service that runs in the Zepp app on the
+  phone, which calls the assistant. To check on the chosen model: Recorder available, a speaker; no voice synthesis on
+  the watch is known, so the answer would be shown as text with a vibration, or played as an audio file made by the
+  server (a TTS on the server, not built). Published through Zepp's developer programme (or installed in developer mode).
+- Not on a watch: the wake word, the class B confirmations (they need the phone's screen), class C.
 
 ## Decisions taken by Fred (16 December 2026)
 

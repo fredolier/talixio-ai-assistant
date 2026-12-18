@@ -86,8 +86,8 @@ export default async ({ page, base, check, root, data }) => {
         st: [...v.querySelectorAll('#tasks .task .au-st')].map(s => s.textContent.trim()), icons: v.querySelectorAll('.au-bar svg.i, .au-templates svg.i, #tasks svg.i').length,
         ask: !!v.querySelector('.au-bar .au-ask'), h3: [...v.querySelectorAll('.au-h')].map(h => h.textContent.trim()) };
     });
-    check(`automations next ${w}: a top bar holds the page's name, the link to Jobs and the tabs Scheduled · Periodic checks`,
-      st.bar && st.title === 'Automations' && st.other === 'Background work' && st.tabs.length === 2 && /^On a schedule/.test(st.tabs[0]) && st.tabs[1] === 'Periodic checks' && st.sel.join() === 'true,false' && st.ask, JSON.stringify(st));
+    check(`automations next ${w}: a top bar holds the page's name, the link to Jobs and the tabs Scheduled · Periodic checks · Watchers (1.135.0)`,
+      st.bar && st.title === 'Automations' && st.other === 'Background work' && st.tabs.length === 3 && /^On a schedule/.test(st.tabs[0]) && st.tabs[1] === 'Periodic checks' && st.tabs[2] === 'Watchers' && st.sel.join() === 'true,false,false' && st.ask, JSON.stringify(st));
     check(`automations next ${w}: a short header (the title is in the bar), the three templates in a grid, then « Your automations »`,
       !st.h2 && st.head > 20 && st.head < 140 && st.tpl.join() === 'briefing-card,weekly-card,watch-card' && (w !== 1440 || new Set(st.tops).size === 1)
       && st.h3.slice(0, 2).join() === 'Ready to use,Your automations', JSON.stringify(st));

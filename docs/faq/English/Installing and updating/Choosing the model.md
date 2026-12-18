@@ -114,4 +114,12 @@ another one for that tier.
   Activity shows what each source billed this month (*Sync now* reads it again). The Admin key only reads costs,
   stays on the server and is never given to Claude Code or tools. Mistral and Gemini have no such API: they keep the
   estimates and the bills you enter.
+- **Quotas** (1.130.0, Activity → Quotas): what each provider cost this month, split by call type: *conversation*
+  (what you type), *voice* (what you ask Talia aloud) and *background* (routines, jobs, the heartbeat, indexing,
+  transcription). Give a provider a monthly limit (*Add a limit for*), and the background work one for all providers.
+  At 80 % and 100 % a notice warns you, once each month; at 100 % background work on it stops until the 1st, while
+  what you ask still goes (only the budget above stops everything). The Claude plan is counted in its own unit, the
+  share of its week (the status line of your Claude Code sessions sends it): *Objectives' share* is the part
+  objectives may use; past it they wait for the week's reset, and the rest stays yours. Ask « combien me reste-t-il ? »:
+  the assistant reads the register.
 - With free Gemini, Google may use your data and the limits are low: turn on billing.

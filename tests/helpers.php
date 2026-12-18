@@ -95,7 +95,7 @@ function wait_web(int $port): void { for ($i = 0; $i < 200; $i++) { $c = @fsocko
 
 /**
  * Starts the web app on a free port with this environment; stopped when the process ends.
- * Returns a JSON client: $call(path, body|null, jar, method, headers) -> decoded body + _code (+ _raw, _headers).
+ * Returns a JSON client: $call(path, body|null, jar, method, headers) -> decoded body + _code (+ _raw, _headers, _port).
  */
 function web_app(string $dataDir, array $env = [], string $router = 'web/router.php'): \Closure
 {
@@ -121,7 +121,7 @@ function web_app(string $dataDir, array $env = [], string $router = 'web/router.
         $raw = (string)curl_exec($ch);
         $out = json_decode($raw, true);
         $out = is_array($out) ? $out : [];
-        $out['_code'] = curl_getinfo($ch, CURLINFO_HTTP_CODE); $out['_raw'] = $raw; $out['_headers'] = $hdr;
+        $out['_code'] = curl_getinfo($ch, CURLINFO_HTTP_CODE); $out['_raw'] = $raw; $out['_headers'] = $hdr; $out['_port'] = $port; // php -S echoes a Host header, FrankenPHP does not
         curl_close($ch);
         return $out;
     };

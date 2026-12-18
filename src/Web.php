@@ -54,6 +54,7 @@ final class Web
         if ($path === '/api/microsoft/callback' && $method === 'GET') { $this->microsoftCallback(); return; }
         if ($path === '/api/spotify/callback' && $method === 'GET') { $this->spotifyCallback(); return; }
         if ($path === '/api/mcp/oauth/callback' && $method === 'GET') { $this->mcpOAuthCallback(); return; }
+        if (preg_match('#^/api/watch/([A-Za-z0-9]{1,64})$#', $path, $wm)) { $this->watchHook($wm[1], $method); return; } // 1.135.0 (J3-8): a watcher's webhook, signed with its secret, no session
         if ($path === '/api/infra/alert') { // D-6: the talixio-monit collector's signed alert, no session here
             $body = $method === 'POST' ? (string)file_get_contents('php://input', false, null, 0, 65536) : '';
             [$code, $msg] = $method === 'POST' ? (new InfraTools($this->app->tools, $this->app))->receiveAlert($body, (string)($_SERVER['HTTP_X_TALIXIO_SIGNATURE'] ?? '')) : [405, 'POST only'];
@@ -61,7 +62,7 @@ final class Web
             return;
         }
         if ($path === '/api/agents/install' && $method === 'GET') { $this->agentInstall(); return; } // 1.48.0: curl … | sh with a one-time code, no session
-        if (in_array($path, ['/api/agents/hook', '/api/agents/wait', '/api/agents/next', '/api/agents/job', '/api/agents/file', '/api/agents/check', '/api/agents/usage'], true)) { $this->agentHook($path, $method); return; } // a coding agent's hook script: the agents token, no session here
+        if (in_array($path, ['/api/agents/hook', '/api/agents/wait', '/api/agents/next', '/api/agents/job', '/api/agents/file', '/api/agents/check', '/api/agents/usage', '/api/agents/gesture'], true)) { $this->agentHook($path, $method); return; } // a coding agent's hook script: the agents token, no session here
         if (str_starts_with($path, '/api/federation/') && in_array($path, ['/api/federation/pair', '/api/federation/push', '/api/federation/pull', '/api/federation/bye', '/api/federation/ask', '/api/federation/queries'], true)) { $this->federationPublic($path, $method); return; } // another person's assistant: its own secret, no session here
         ob_start(); // anything printed by accident is dropped, not mixed into the JSON
         // 1.68.3: a session only with its cookie, or to sign in: an anonymous request leaves no session file
@@ -93,8 +94,36 @@ final class Web
             if ($path === '/api/chat' && $method === 'POST' && !empty($body['stream'])) { $this->chatStream($body); return; }
             if ($path === '/api/files' && $method === 'POST') { $this->json($this->upload()); return; }
             if ($path === '/api/transcribe' && $method === 'POST') { $this->json($this->transcribe($body)); return; }
+            if ($path === '/api/talia/hear' && $method === 'POST') { $this->json($this->taliaHear()); return; } // 1.131.0: the sentence in one request
             if ($path === '/api/talia/trial' && $method === 'POST') { $this->json($this->taliaTrial($body)); return; } // 1.114.0 (Talia, J0-2)
+            if ($path === '/api/talia/app' && $method === 'GET') { // 1.126.1 (J6-3); 1.133.0: none yet, the build is looked for (at most every 15 minutes)
+                $ta = $this->app->taliaApp(); if (!$ta->info()['available']) $ta->refresh();
+                $this->json($ta->info()); return;
+            }
+            if ($path === '/api/talia/app.apk' && $method === 'GET') {
+                $ta = $this->app->taliaApp(); $i = $ta->info();
+                if (!$i['available']) $this->fail(404, 'The Android app is not on this server yet.');
+                self::sendPath($ta->path(), 'application/vnd.android.package-archive', self::disposition('attachment', "talia-{$i['version']}.apk"), "default-src 'none'; sandbox", false); return;
+            }
             if ($path === '/api/talia/stop' && $method === 'POST') { $this->json($this->app->approvals()->stop('web')); return; } // 1.116.0 (J1-6): the Stop button, the word « stop »
+            // 1.129.0 (J3-6): the gestures only you make, on Talia's screen; « done » and « drop » are yours alone
+            if ($path === '/api/gestures' && $method === 'GET') { $gs = $this->app->gestures(); $this->json(['waiting' => $gs->waiting(true), 'recent' => $gs->recent()]); return; }
+            if (preg_match('#^/api/gestures/(\d+)/(done|drop)$#', $path, $gm) && $method === 'POST') {
+                $g = $this->app->gestures()->close((int)$gm[1], $gm[2] === 'done');
+                if (!$g) $this->fail(404, 'No such gesture.');
+                $this->json($g); return;
+            }
+            // 1.135.0 (J3-8): the watchers (Automations → Watchers), made and changed by you only
+            if ($path === '/api/watchers' && $method === 'GET') { $ws = $this->app->watchers(); $this->json(['watchers' => $ws->all(), 'events' => $ws->events(0, 30), 'base' => $this->publicBase()]); return; }
+            if ($path === '/api/watchers' && $method === 'POST') { $this->json($this->app->watchers()->create($body)); return; }
+            if (preg_match('#^/api/watchers/(\d+)(?:/(secret|delete|seen))?$#', $path, $wm) && $method === 'POST') {
+                $ws = $this->app->watchers(); $wid = (int)$wm[1];
+                if (!$ws->get($wid)) $this->fail(404, 'No such watcher.');
+                $act = $wm[2] ?? '';
+                if ($act === 'delete') { $ws->delete($wid); $this->json(['ok' => true]); return; }
+                if ($act === 'seen') { $ws->events($wid, 100, true, true); $this->json($ws->get($wid)); return; }
+                $this->json($act === 'secret' ? $ws->newSecret($wid) : $ws->update($wid, $body)); return;
+            }
             if ($piece) { [$code, $r] = $this->recordingPiece($rm[1]); $this->json($r, $code); return; }
             if (str_starts_with($path, '/api/recordings')) { $this->json($this->recordings($path, $method, $body)); return; }
             if ($package) { $this->json(['space' => $this->importSpace('file')]); return; }
@@ -152,7 +181,7 @@ final class Web
     {
         $area = explode('/', $path)[2] ?? '';
         return match ($area) {
-            'logout', 'devices', 'passkeys', 'status', 'assistants', 'claude-login', 'transfer', 'settings', 'sovereign', 'security', 'update', 'doctor', 'activity', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
+            'logout', 'devices', 'passkeys', 'status', 'assistants', 'claude-login', 'transfer', 'settings', 'sovereign', 'security', 'update', 'doctor', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
             'messages', 'chat', 'spaces', 'feedback', 'capture', 'search', 'approvals', 'team', 'conductor', 'pilot', 'federation' => $this->routeChat($m, $path, $b),
             'tasks', 'heartbeats', 'heartbeat', 'jobs', 'directives', 'mail', 'contacts' => $this->routeWork($m, $path, $b),
             'google', 'microsoft', 'spotify', 'oauth', 'legifrance', 'connectors', 'site-apis', 'mcp', 'store', 'shell', 'meaning', 'dav' => $this->routeConnectors($m, $path, $b),
@@ -199,6 +228,7 @@ final class Web
             $path === '/api/catalogue' && $m === 'GET' => $this->app->catalogue()->catalogue(),
             $path === '/api/catalogue/refresh' && $m === 'POST' => $this->app->catalogue()->refresh(time()),
             $path === '/api/activity' => $this->activity(),
+            $path === '/api/quotas' && $m === 'POST' => ['limits' => $this->app->quotas()->setLimits($b), 'quotas' => $this->app->quotas()->register()], // 1.130.0 (S-5)
             $path === '/api/bill' && $m === 'POST' => (function () use ($b) {
                 try { return $this->app->calibration()->report((float)($b['amount'] ?? -1), (string)($b['currency'] ?? 'EUR'), (string)($b['month'] ?? '')); }
                 catch (\InvalidArgumentException $e) { $this->fail(400, $e->getMessage()); }
@@ -1316,6 +1346,8 @@ final class Web
             'calibration' => ['text' => $this->app->calibration()->describe(I18n::lang($this->app)), 'reports' => array_reverse($this->app->calibration()->reports()),
                 'last_month' => date('Y-m', strtotime('first day of last month'))],
             'billing' => $this->app->billing()->status(),
+            'indicators' => $this->app->indicators()->report(), // 1.139.0 (J3-10)
+            'quotas' => $this->app->quotas()->register() + ['names' => array_combine($ids = array_merge(ModelCatalog::providerIds(), ['max', 'other']), array_map([Quotas::class, 'providerName'], $ids))],
             'memory' => [
                 'messages' => (int)$s->q('SELECT COUNT(*) FROM messages')->fetchColumn(),
                 'summaries' => (int)$s->q('SELECT COUNT(*) FROM summaries')->fetchColumn(),
@@ -1395,6 +1427,7 @@ final class Web
         $space = (int)($body['space'] ?? 0); // dictated in this space: transcribed by its rules (1.41.3)
         if ($space && $this->app->spaces()->get($space)) $this->app->setSpace($space);
         try { $text = $this->app->transcriber()->transcribe($f, false); }
+        catch (TranscriptionBusy $e) { Log::info('transcription: ' . $e->getMessage()); $this->app->library()->purgeFile($id); $this->fail(503, $e->say($this->app)); } // fail() exits: the finally would not run
         finally { $this->app->library()->purgeFile($id); } // dictation leaves nothing behind
         return ['text' => trim($text)];
     }
@@ -1433,6 +1466,28 @@ final class Web
             }
         } finally { $this->app->library()->purgeFile($id); }
         return ['results' => $results, 'level' => $this->app->privacy()->spaceLevel($space)];
+    }
+
+    /**
+     * 1.131.0 (Talia, faster): POST /api/talia/hear, the audio as the multipart file `file` (+ space): transcribed at once,
+     * in one request, never kept (no library file to make and purge, as dictation did in two requests).
+     */
+    private function taliaHear(): array
+    {
+        $f = $_FILES['file'] ?? null;
+        if (!$f || ($f['error'] ?? 1) !== UPLOAD_ERR_OK) $this->fail(400, 'Upload failed.');
+        if ((int)$f['size'] > 25_000_000) $this->fail(413, 'File too large.');
+        $ext = strtolower((string)pathinfo((string)$f['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, ['webm', 'ogg', 'oga', 'opus', 'mp3', 'm4a', 'mp4', 'wav'], true)) $this->fail(400, 'not an audio recording');
+        if (!$this->app->transcriber()->enabled()) $this->fail(400, 'Transcription is off. Turn it on in Settings → Voice.');
+        $space = (int)($_POST['space'] ?? 0);
+        if ($space && $this->app->spaces()->get($space)) $this->app->setSpace($space);
+        $tmp = sys_get_temp_dir() . '/talixio-hear-' . bin2hex(random_bytes(6)) . ".$ext";
+        if (!move_uploaded_file((string)$f['tmp_name'], $tmp) && !copy((string)$f['tmp_name'], $tmp)) $this->fail(500, 'Upload failed.');
+        try { $text = $this->app->transcriber()->transcribe(['path' => $tmp, 'name' => "talia.$ext", 'mime' => "audio/$ext"], false); }
+        catch (TranscriptionBusy $e) { @unlink($tmp); Log::info('transcription: ' . $e->getMessage()); $this->fail(503, $e->say($this->app)); } // fail() exits: no finally
+        finally { @unlink($tmp); }
+        return ['text' => trim($text)];
     }
 
     private function upload(): array
@@ -1530,6 +1585,12 @@ final class Web
         header('Cache-Control: no-store');
         foreach ($headers as $h) header($h);
         echo $body;
+    }
+
+    /** This server's address as the outside reaches it (a watcher's webhook, 1.135.0): the public address when set. */
+    private function publicBase(): string
+    {
+        return rtrim($this->app->cfg->publicUrl !== '' ? $this->app->cfg->publicUrl : (Auth::https() ? 'https' : 'http') . '://' . (Auth::host() ?: 'localhost') . Config::basePath(), '/');
     }
 
     /** This server's address as Collabora reaches it: the public address when set, else the one the app is opened with. */
@@ -2228,6 +2289,20 @@ final class Web
      * The agent board (AgentHub). POST /api/agents/hook: one event from a hook script; GET /api/agents/wait: the script
      * asks whether an answer is waiting (200 the answer, 204 not yet, 410 stop waiting). The agents token only.
      */
+    /** 1.135.0 (J3-8): POST /api/watch/<token>, a watcher's webhook. The address and the secret's signature, no session. */
+    private function watchHook(string $token, string $method): void
+    {
+        ob_start();
+        if ($method !== 'POST') { $this->json(['error' => 'POST only'], 405); return; }
+        $h = [];
+        foreach ($_SERVER as $k => $v) if (str_starts_with($k, 'HTTP_')) $h[strtolower(str_replace('_', '-', substr($k, 5)))] = (string)$v;
+        $body = Body::read(Watchers::MAX_BODY);
+        if ($body === null) { $this->json(['error' => 'too large'], 413); return; }
+        try { [$code, $r] = $this->app->watchers()->receive($token, $h, $body); }
+        catch (\Throwable $e) { Log::error("watcher hook: {$e->getMessage()}"); [$code, $r] = [500, ['error' => 'server error']]; }
+        $this->json($r, $code);
+    }
+
     private function agentHook(string $path, string $method): void
     {
         ob_start();
@@ -2271,6 +2346,14 @@ final class Web
                 $u = json_decode(Body::read(4096) ?? $this->fail(413, 'Request too large.'), true);
                 if (!is_array($u)) $this->fail(400, 'JSON object expected');
                 [$code, $resp] = $hub->usage($u, $machine);
+                $this->json($resp, $code);
+                return;
+            }
+            if ($path === '/api/agents/gesture') { // 1.129.0 (J3-6): a gesture only the user makes, prepared by a session (agent-hook.sh gesture)
+                if ($method !== 'POST') $this->fail(405, 'POST only');
+                $g = json_decode(Body::read(8192) ?? $this->fail(413, 'Request too large.'), true);
+                if (!is_array($g)) $this->fail(400, 'JSON object expected');
+                [$code, $resp] = $hub->gesture($g, $machine);
                 $this->json($resp, $code);
                 return;
             }

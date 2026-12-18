@@ -260,7 +260,9 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   Connecter une machine l'affiche aussi). La session affiche alors « Max 23% (5h) 41% (week) » et l'envoie à Talixio, au
   plus toutes les 5 minutes ou quand le chiffre bouge. Si la semaine est consommée plus vite qu'elle ne passe (5 points
   d'avance), vous recevez une notification pour cette semaine. L'assistant le lit avec le tableau : demandez « combien me
-  reste-t-il de forfait ? ».
+  reste-t-il de forfait ? ». Depuis 1.128.0, les objectifs ralentissent en premier : tant que la semaine est consommée avec
+  plus de 5 points d'avance, un objectif attend (30 minutes à 6 heures, sa carte dit pourquoi) que la part rattrape ;
+  vos propres sessions ne sont pas retenues.
 - **« Statut ? »** (1.111.0) : tapez ou dites « statut ? » dans la discussion et la réponse vient tout de suite, sans le
   modèle : une phrase par projet (le nom du dossier, les sessions de plusieurs machines ensemble), ceux qui vous attendent
   d'abord, avec l'âge de la nouvelle (« talixio-backup : au travail, il y a 2 min. » ; « (nouvelle ancienne) » au-delà
@@ -276,6 +278,23 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   tour, vérifications qui passent, âge), « où en sont mes objectifs ? » pour tous, et « compte rendu de l'objectif
   backup » une fois fini : le début de son compte rendu, lu tout de suite sans le modèle (hors de l'application au-dessus
   d'Interne, seulement l'état).
+- **Mandat de nuit et point du matin** (1.127.0) : avant de dormir, dites ou tapez « mandat de nuit : avance sur la
+  migration, réponds A quand c'est recommandé » : jusqu'à 8 h, c'est une règle de plus (Autonomie) selon laquelle
+  l'assistant répond à vos agents ; ce que vous gardez pour vous (push, suppressions, paiements…) vous attend toujours. Le
+  matin, « le point du matin » (« bonjour Talia ») donne les objectifs, ce qui vous attend, et termine la nuit. « mandat de
+  nuit : rien » l'annule.
+- **Ce qui traîne** (1.136.0) : le point du matin compte aussi les fils qui pendent, trouvés sans modèle : un objectif
+  sans nouvelles depuis deux jours, un objectif à l'arrêt qui vous attend, un mail rangé dans *À répondre* qui attend
+  depuis des jours, une tâche du tableau en retard, un geste à vous ou une demande qui attendent depuis des jours, et une
+  étude (le rapport d'une mission) de plus d'un mois sur un sujet dont vous avez parlé cette semaine. « Qu'est-ce qui
+  traîne ? » les liste ; dans une messagerie extérieure, les titres seulement si le niveau le permet, sinon les nombres.
+  Une routine peut les lire avec `loose_ends` pour proposer quoi relancer ; rien n'est relancé ni répondu par là.
+- **Indicateurs** (1.139.0, Activité → Indicateurs) : ce qu'a donné le travail des agents sur les 7 derniers jours,
+  comparé aux 7 d'avant, compté sans modèle et seulement à partir de ce que les agents ne décident pas : la part de
+  leurs demandes que vous avez approuvées (refus, « oui, mais » et demandes expirées comptent contre), des objectifs
+  atteints selon leurs vérifications, des 👍 parmi vos votes sur les routines, des gestes préparés pour vous que vous
+  avez faits ; avec les événements des veilleurs. « Les indicateurs » (« comment vont mes agents ? ») les dit à voix
+  haute ; une routine les lit avec `indicators`.
 - **« Lis-moi la question »** (1.119.0) : Talia lit la plus ancienne session qui a besoin de vous comme une carte, et votre
   « A », « A, mais … » ou « vas-y » dit à la voix lui part comme votre réponse (voir *Notes vocales, réunions et
   transcription*).

@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.140.0 (2026-12-18)
+## 1.143.0 (2026-12-18)
 
 Update or restart your machines: the assistant shows the simulated plan, and carries it out once you approve
 (talixio-debian D-8).
@@ -18,6 +18,38 @@ Update or restart your machines: the assistant shows the simulated plan, and car
 - Settings → Connected accounts → Infrastructure: **Actions address** (`TALIXIO_INFRA_CLI_URL`) and **Actions token**
   (`TALIXIO_INFRA_CLI_TOKEN`, a talixio-cli operator token).
 - FAQ « Your machines » / « Vos machines »: updating and restarting.
+
+## 1.142.0 (2026-12-18)
+
+The machines' state in cards (J2-2).
+
+- « État du parc », « comment vont mes machines ? », written or said to Talia, are answered without the model: one
+  sentence (how many machines, which need attention), then a table card of the machines, those needing attention
+  first, and a card of the known vulnerabilities (CVEs). On a chat app below the internal level, the counts only.
+- « Qui me doit de l'argent ? » adds a card of the late invoices (customer, invoice, what is left, days late).
+
+## 1.141.0 (2026-12-18)
+
+Dolibarr, read (J2-3).
+
+- Settings → Connected accounts → Dolibarr: the address and the API key of a Dolibarr user with read rights. The read
+  tool `dolibarr` gives the unpaid invoices (the late ones first, with the customer and what is left), the open quotes,
+  one customer (what they owe, their quotes, their last invoices) and a summary with the month's invoicing. It changes
+  nothing in Dolibarr; what it returns counts as written by others.
+- « Qui me doit de l'argent ? » and « les factures impayées », written or said to Talia, are answered without the
+  model: the totals, and the late customers named on the web app or where the level is internal.
+- A customer's name is reduced to letters, digits and spaces before it reaches Dolibarr's filter syntax.
+- FAQ: Connectors → Dolibarr (invoices and quotes), in both languages.
+
+## 1.139.0 (2026-12-18)
+
+The indicators, from truths outside the agents (J3-10).
+
+- Activity → Indicators: over the last 7 days, against the 7 before, the share of the agents' requests you approved, of
+  objectives met by their checks, of 👍 among your votes on the routines, of the gestures prepared for you that you did,
+  and the watchers' events; counted without a model, from your decisions only (`Indicators`). « Les indicateurs »
+  says them aloud without the model; the read tool `indicators` gives them to a routine.
+- Tests: `tests/more/indicators.php`, `tests/browser/indicators1139.mjs`.
 
 ## 1.138.0 (2026-12-18)
 
@@ -42,6 +74,197 @@ My agent team: the assistant drives a Talixio Agent Network (PRD Talia/Fleet, ta
 - Tested: `tests/more/team.php` against a fake master over HTTPS with a self-made certificate: listing, cleaning, the
   answer and its refusal the second time, missions and spend, no request sent on another certificate, another pinned
   key, no fingerprint or plain http; the audit, the notebook decided once, the review. Tried by hand against a real master (Talixio Agent Network 0.34.1).
+
+## 1.137.0 (2026-12-18)
+
+A gesture of yours can be due on an event, not only at a time.
+
+- « Remind me to merge when the pipeline is green »: a gesture tied to a watcher (`gesture_prepare`'s `on_watcher`,
+  by name or number; `sh agent-hook.sh gesture … on:<watcher>` from a session) waits without a notice, and becomes due
+  and is reminded when that watcher fires (its filter passed). Talia's card says which watcher it waits for. An unknown
+  watcher is refused; a deleted one makes its gestures due at once.
+- Tests: `tests/more/watchers.php` (the gesture part).
+
+## 1.136.0 (2026-12-18)
+
+What is left hanging, found without a model (J3-9).
+
+- The morning point counts the loose ends: an objective without news for two days or stopped and waiting for you, an
+  email to answer that waits for days, a board task past its date, a gesture of yours or a request waiting for days, a
+  study older than a month on a subject spoken of this week (`LooseEnds`). « Qu'est-ce qui traîne ? » lists them,
+  without the model (titles in a chat app outside only where the level allows). The read tool `loose_ends` gives the
+  list to a routine; it counts as outside content (email subjects).
+- Tests: `tests/more/loose_ends.php`.
+
+## 1.135.0 (2026-12-18)
+
+The watchers: agents without a model (J3-8).
+
+- Automations → Watchers: a webhook (GitHub, GitLab, a backup, any service), a page that must answer, a certificate
+  that expires, a date. A watcher costs nothing while nothing comes; when an event passes its filter, a notice goes and
+  the routine chosen runs at once with its own prompt, and reads the events with the new read tool `watch_events`
+  (`watchers_list` too). Pages, certificates and dates are looked at by the worker, without a model.
+- The receiver, `POST /api/watch/<token>`, needs no session but the watcher's secret: GitHub's `X-Hub-Signature-256`,
+  GitLab's `X-Gitlab-Token`, `Authorization: Bearer` or `X-Talixio-Signature` (HMAC-SHA256 of the body), compared in
+  constant time; refusals counted. Repeats are dropped (delivery id, else the body, 7 days), 60 events an hour, 256 KB
+  at most. An event is data from outside: it is said without a model, never as an instruction, and `watch_events`
+  marks the turn as having read outside content (what acts afterwards asks).
+- « Qu'est-ce qui m'attend ? » counts the new events of the watchers that send no notice.
+- The Android build takes its libraries from Google's mirror of Maven Central first, and tries a refused download
+  again (Maven Central answered 429 to the CI runners, so the job « android app » failed with « plugin not found »).
+- Tests: `tests/more/watchers.php` (forged, missing and replayed signatures, the flood, an event that gives an order, a
+  page down and up, a local TLS server's certificate), `tests/browser/watchers1135.mjs`.
+
+## 1.133.1 (2026-12-17)
+
+- Tests: `tests/more/talia_hear.php` reached the server through the Host header that `php -S` echoes; FrankenPHP does
+  not echo it, so the suite failed there. `web_app()` now gives its port (`_port`).
+
+## 1.133.0 (2026-12-17)
+
+The Android app installs from a link, with no key to make.
+
+- The CI publishes each unsigned build of Talia for Android (`.github/workflows/android-build.yml`, pre-release
+  `talia-build`). The assistant fetches it by itself (worker, `/api/talia/app`, `talixio talia-apk fetch`), checks its
+  sha256, and signs it with its own key, made once and kept in its data folder (`ApkSigner`, JAR v1 signature; the app
+  targets Android 10's SDK so the signature is accepted). Talia's screen then offers it; later builds carry the same
+  key. On by default when the server was installed with `install.sh`; `TALIXIO_TALIA_BUILD` turns it off or points
+  elsewhere. An APK signed with the owner's key stays as it is.
+- Fetching follows redirects itself (https only), goes through the outside-request journal, and refuses an APK name
+  that leaves the build's folder.
+- Tests: `tests/more/talia_apk_server.php`; the CI job `android app` checks the PHP signature with `apksigner`.
+
+## 1.132.0 (2026-12-17)
+
+Talia speaks as the answer is written.
+
+- Talia's screen asks for the answer as a stream (the chat's), and says each complete sentence of the spoken part (before
+  « --- ») as soon as it is written, while the rest still comes (`taliaChat`, `taliaSpeech`). At the end, only what was
+  not said yet is said; an answer rewritten on the way is not said twice; an answer in one piece (no model) is said
+  whole. A code block is never read in part.
+- Tests: `tests/browser/talia1132.mjs`.
+
+## 1.131.1 (2026-12-17)
+
+- A short WAV clip is encoded before it goes to the transcriber again (1.131.0 sent it as it was; uncompressed, it is
+  larger, and the Gemini test expected the encoded audio). The compressed formats still go as they are.
+
+## 1.131.0 (2026-12-17)
+
+Talia faster, and an Android test build before the signing key exists (Fred's first try: slow to start, no app yet).
+
+- One request for the sentence: `POST /api/talia/hear` takes the audio with the request and answers its words; nothing
+  is kept (dictation made a library file, then asked for it in a second request). A short clip (under 2 MB, a format the
+  services take) goes to the transcriber as it is, without re-encoding.
+- The microphone stays open between sentences, let go 20 seconds after Talia goes idle, when the page or the app is
+  left, and on Stop; the end of the sentence is heard after 1.1 s of silence (1.3 before); what Talia waits for next is
+  asked while she speaks; a short pause after « your turn » keeps its tone out of the recording.
+- `android release` without the signing secrets makes a test pre-release `talia-<VERSION>-test`: the debug APK, id
+  `com.talixio.talia.test`, beside the signed app.
+- Tests: `tests/more/talia_hear.php`, `tests/more/android_app.php` (extended); the Talia browser flows hear through the
+  new request.
+
+## 1.130.2 (2026-12-17)
+
+A refused transcription key said in plain words.
+
+- A key the transcriber refuses (401, 403) hands the recording to the next transcriber set up, is not asked again, and
+  ends in a sentence asking to check the key (pasted whole, right project, still valid) instead of the service's JSON.
+- Tests: `tests/more/transcribe_busy.php`.
+
+## 1.130.1 (2026-12-17)
+
+A busy transcriber hands over (first try of Talia on Android: OVHcloud answered 429, shown as raw JSON).
+
+- A refusal that means « busy » (429, 5xx, unreachable) gives the recording to the next transcriber set up: European AI
+  accounts with a transcription model (Mistral's Voxtral…), whisper.cpp on this server, then Gemini and OpenAI with the
+  main keys, each through the space's rules (`Transcriber::fallbacks`). With none, the same one is asked once more after
+  2 seconds.
+- Then a 503 with a sentence in the user's language (`TranscriptionBusy`): who is busy, and, for OVHcloud used without
+  a key, that its limits are low and how to lift them. Dictation leaves nothing behind in that case too.
+- The voice trial still shows each transcriber's own result: no hand-over there.
+- OVHcloud's Whisper large v3 turbo can be chosen for voice (Settings → AI models): a third of the price, faster.
+- Tests: `tests/more/transcribe_busy.php`.
+
+## 1.130.0 (2026-12-17)
+
+The quota register (task S-5; decided: quotas held by the assistant, at the providers' level, spending smoothed).
+
+- Activity → Quotas: what each provider cost this month, by call type: conversation, voice (what is asked aloud is now
+  counted as « voice »), background (`Quotas`). A monthly limit per provider and one for background work
+  (`POST /api/quotas`); at 80 % and 100 % one notice each, each month (the worker); at 100 % background model calls on it
+  stop until the 1st (`Agent::run`), what you ask never.
+- The Claude plan in its own unit, the share of its week: the objectives' share (`objectives_week`); past it, objectives
+  wait for the week's reset, 6 hours at a time (`AgentHub::shareWait`).
+- `usage_report` gives the register (« combien me reste-t-il ? »).
+- Tests: `tests/more/quotas.php`, `tests/browser/quotas1130.mjs`.
+
+## 1.129.0 (2026-12-17)
+
+The gestures only you make, prepared and reminded (Talia, task J3-6; PRD R194).
+
+- A push, a merge, a label, a deploy, a script on a machine: an agent session writes it down with
+  `sh agent-hook.sh gesture <session> <kind> "<command>" "<title>" "<link>" [minutes]` (sessions learn it at their start;
+  `POST /api/agents/gesture`, the session names the project, the token the machine), and the assistant with the new tool
+  `gesture_prepare` (acts: it asks after content written by others; class A by voice). Nothing runs it (`Gestures`).
+- Reminded when due: a notice (type reminder, by the worker), « qu'est-ce qui m'attend ? » and the morning point count
+  them. « lis-moi le geste » reads the earliest due one, title and machine, never the command (it stays on the screen,
+  shown only in the app); « geste fait » marks it done within 30 minutes of the reading.
+- Talia's screen: *Only you*, one card per gesture with the command to copy, the pipeline's link (http(s) only), *Done*
+  and *Not to do* (`GET /api/gestures`, `POST /api/gestures/<id>/done|drop`).
+- Tests: `tests/more/talia_gestures.php`, `tests/browser/gestures1129.mjs`.
+
+## 1.128.1 (2026-12-17)
+
+Talia's answers without the model in French.
+
+- The sentences the server writes and the screen shows as they are (Talia's answers without the model: what waits, the
+  request read back, the objectives, the morning point) took their French only from the server's short list, so with a
+  French interface Talia said them in English. They now take it from the interface's dictionary too (`I18n::web`).
+- Tests: `tests/more/i18n_server.php`.
+
+## 1.128.0 (2026-12-17)
+
+The plan's use smoothed over the week, objectives first (task S-13; decided: spending smoothed).
+
+- When the use the machines report (Z-1, the status line) is more than 5 points ahead of the week's share, an objective
+  that would go on waits until the share catches up, 30 minutes to 6 hours (`AgentHub::smoothWait`, the same wait as a
+  usage limit), with the reason on its card. A report older than two hours changes nothing; sessions you drive are not
+  held.
+- Tests: `tests/more/talia_smooth.php`.
+
+## 1.127.0 (2026-12-17)
+
+The night mandate and the morning pack (task J3-7).
+
+- « mandat de nuit : … » (« night mandate: … »), typed or said aloud: until 08:00 the next morning, its words are one more
+  standing rule in the prompts by which the assistant answers the agents and the objectives (`Pilot::night`); the
+  user's kept limits are applied in code as before. « mandat de nuit : rien » clears it.
+- « le point du matin », « bonjour Talia », « qu'est-ce qui s'est passé cette nuit ? »: the objectives running, what waits
+  for you, how to hear the agents' questions; it ends the night mandate. No model.
+- Tests: `tests/more/talia_night.php`.
+
+## 1.126.2 (2026-12-17)
+
+Cards in answers: a figure, a curve, a table (task J2-1).
+
+- A fenced block « ```card » holding JSON is drawn as a card in the chat and on Talia's screen: `number` (value, unit,
+  change, note), `line` (points drawn as a curve, with its span and ends), `table` (columns and rows). Every value is
+  escaped; a block that is not a card stays a code block (`mdCard` in `app.js`).
+- Words said aloud: the model is told to put figures in such a card after « --- » (`Agent::SPOKEN_STYLE`).
+- Tests: `tests/browser/cards1126.mjs`, `tests/more/talia_screen.php`.
+
+## 1.126.1 (2026-12-17)
+
+The signed Android APK, served by the assistant, and the update offered (task J6-3; PRD R297).
+
+- `talixio talia-apk <file.apk> <version>` puts the APK in place (an APK only: a zip holding `AndroidManifest.xml`;
+  a version x.y.z). Signed in: `GET /api/talia/app` gives its version, size and checksum, `GET /api/talia/app.apk` the file.
+- Talia's screen: on an Android phone in the browser, *Get Talia for Android (version …)*; in the app, *Update … to
+  version …* when the server holds a newer one.
+- CI: the workflow *android release* (run by hand) builds the release APK signed with the owner's key from the
+  repository's secrets and attaches it to a release `talia-<VERSION>`; no key in the repository.
+- Tests: `tests/more/talia_apk.php`, `tests/browser/talia1123.mjs`.
 
 ## 1.126.0 (2026-12-18)
 
