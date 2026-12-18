@@ -128,7 +128,10 @@ final class Config
     public string $dolibarrUrl = '';  // J2-3: Dolibarr's REST API, read with a user's API key (DOLAPIKEY)
     public string $dolibarrKey = '';
     public string $dolibarrDraftKey = ''; // J5-2 (1.204.0): a second user's key, who may create invoices: drafts only
-    public string $deadlines = '';      // 1.210.0: the administrative deadlines, « URSSAF=monthly:last; CFE=yearly:12-15 »
+    public string $deadlines = '';
+    public float $moneyBudget = 0.0;   // 1.211.0 (J5-5): euros a month spent without asking (0: every spend asks)
+    public float $moneyMaxOne = 0.0;   // the most for one spend (0: the budget)
+    public string $moneyCard = '';     // the name of the capped card to pay with (never its number)      // 1.210.0: the administrative deadlines, « URSSAF=monthly:last; CFE=yearly:12-15 »
     public string $siteStatsUrl = '';    // 1.202.0 (J5-4c): the site's own figures, GET …/_stats, with a read-only token
     public string $siteStatsKey = '';
     public string $visibilityTargets = ''; // « site_visitors=800; linkedin_impressions=20000 » a month
@@ -354,6 +357,9 @@ final class Config
         $c->dolibarrKey = trim($e('TALIXIO_DOLIBARR_KEY'));
         $c->dolibarrDraftKey = trim($e('TALIXIO_DOLIBARR_DRAFT_KEY'));
         $c->deadlines = trim($e('TALIXIO_DEADLINES'));
+        $c->moneyBudget = max(0.0, min(100000.0, (float)$e('TALIXIO_MONEY_BUDGET', '0')));
+        $c->moneyMaxOne = max(0.0, (float)$e('TALIXIO_MONEY_MAX_ONE', '0'));
+        $c->moneyCard = trim(mb_substr((string)preg_replace('/\d{6,}/', '…', $e('TALIXIO_MONEY_CARD')), 0, 80));
         $c->siteStatsUrl = rtrim(trim($e('TALIXIO_SITE_STATS_URL')), '/');
         $c->siteStatsKey = trim($e('TALIXIO_SITE_STATS_KEY'));
         $c->visibilityTargets = trim($e('TALIXIO_VISIBILITY_TARGETS'));

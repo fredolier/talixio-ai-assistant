@@ -102,6 +102,24 @@ final class TeamTools
                 return $n > 0 ? "$n prepared publication(s) held: they will not go out." : 'No publication is waiting to go out.';
             },
             fn(array $a) => 'Hold the prepared publication of the visibility objective: it will not go out.');
+        $this->tools->register('team_ab_trial', 'Try a change to one of my agent team\'s roles side by side (A/B, « essaie la proposition 3 en A/B »): the team runs its '
+            . 'next tasks of that role half with the role\'s instructions as they are (variant a) and half with the change added (variant b), on similar work, '
+            . 'then reports the audit\'s figures per variant and which does better. Give improvement (an accepted proposal\'s id from the notebook, whose text is '
+            . 'the change), or role and change. Adopting the better variant stays the user\'s (the role\'s pack). The user approves first.',
+            ['improvement' => ['type' => 'integer', 'description' => 'an accepted proposal of the notebook, targeting role:<pack>/<role>'],
+             'role' => ['type' => 'string', 'description' => 'pack/role, e.g. publish/publisher (without improvement)'],
+             'change' => ['type' => 'string', 'description' => 'the instructions variant b adds (without improvement)'],
+             'tasks' => ['type' => 'integer', 'description' => 'how many tasks in all, 4 to 20 (6 by default)']], [],
+            function (array $a) {
+                if (($g = $this->tools->outsideRuntime('Try a role change A/B')) !== null) return $g;
+                $t = self::trial($this->app, $a);
+                if (is_string($t)) return $t;
+                try { $m = $this->app->team()->start($t['objective'], $t['criterion']); }
+                catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
+                return "A/B trial of {$t['role']} given to the team as mission {$m['id']} ({$m['state']}); its report compares variant a and b. Follow it with team_missions.";
+            },
+            fn(array $a) => is_string($t = self::trial($this->app, $a)) ? 'Try a role change A/B (refused before asking: ' . $t . ')'
+                : "Try a change to the role {$t['role']} A/B over {$t['tasks']} tasks. Variant b adds:\n" . $t['change']);
         $this->tools->register('team_mission_stop', 'Stop one of my agent team\'s missions (an id from team_missions): the master stops working on it. The user approves first.',
             ['mission' => ['type' => 'string']], ['mission'],
             function (array $a) {
@@ -135,5 +153,40 @@ final class TeamTools
     {
         $lines = array_map(fn($l) => "- {$l['day']} {$l['alias']} ({$l['model']}): {$l['calls']} calls, {$l['input']} in, {$l['output']} out", $s['lines']);
         return "The team's spending over {$s['days']} days: {$s['calls']} calls ({$s['failed']} failed), {$s['input']} tokens in, {$s['output']} out.\n" . implode("\n", $lines);
+    }
+
+    /**
+     * 1.212.0 (PRD J7-2): an A/B trial of a role's instructions as a mission for the team, with the labels spawn_agent
+     * takes (variant, set by the parent and never believed from the child) and audit_tree's summary per variant. Nothing new
+     * on the team's side: the mission says how to run it. The change comes from an accepted proposal, or from the person.
+     * @return array{role:string, change:string, tasks:int, objective:string, criterion:string}|string
+     */
+    public static function trial(App $app, array $a, ?array $notebook = null): array|string
+    {
+        $tasks = max(4, min(20, (int)($a['tasks'] ?? 6) ?: 6));
+        $tasks += $tasks % 2; // as many of each
+        $role = trim((string)($a['role'] ?? ''));
+        $change = trim((string)($a['change'] ?? ''));
+        if (!empty($a['improvement'])) {
+            try { $all = $notebook ?? $app->team()->improvements(); } catch (\RuntimeException $e) { return 'error: ' . $e->getMessage(); }
+            $p = current(array_filter($all, fn($x) => $x['id'] === (int)$a['improvement']));
+            if (!$p) return 'error: no proposal #' . (int)$a['improvement'] . ' in the notebook.';
+            if ($p['state'] !== 'accepted') return 'error: proposal #' . $p['id'] . ' is ' . ($p['state'] ?: 'not decided') . ': only a proposal the user accepted is tried.';
+            if (!preg_match('#^role:([a-z0-9-]{1,40}/[a-z0-9-]{1,40})$#i', $p['target'], $m)) return 'error: proposal #' . $p['id'] . ' targets ' . $p['target'] . ', not a role: an A/B trial is for a role\'s instructions.';
+            $role = $m[1];
+            $change = $change !== '' ? $change : $p['proposal'];
+        }
+        if (!preg_match('#^[a-z0-9-]{1,40}/[a-z0-9-]{1,40}$#i', $role)) return 'error: role is pack/role, e.g. publish/publisher.';
+        $change = trim(mb_substr((string)preg_replace('/[^\P{C}\n]/u', ' ', $change), 0, 3000));
+        if (mb_strlen($change) < 10) return 'error: say what variant b changes in the instructions.';
+        $half = intdiv($tasks, 2);
+        $objective = "A/B trial of the role $role's instructions, decided by the person. Over the next $tasks tasks of this role (the ordinary work you would give it), "
+            . "spawn its agents alternately: $half with spawn_agent role $role and variant \"a\" (the role's instructions as they are), $half with role $role, variant \"b\" "
+            . "and these instructions added, word for word:\n-----\n$change\n-----\nGive both variants work of the same kind and size. Change nothing else between them. "
+            . "When the $tasks tasks are done, call audit_tree and report its lines « Variant a » and « Variant b » as they are (agents, tokens, achieved, impossible, "
+            . "errors), then in one paragraph which variant does better and on which number, or that the numbers are too few to tell. Do not edit the role or its pack: "
+            . "adopting a variant is the person's.";
+        $criterion = "$tasks tasks of $role done, $half per variant, and the audit's figures for variant a and b reported with a verdict.";
+        return ['role' => $role, 'change' => $change, 'tasks' => $tasks, 'objective' => $objective, 'criterion' => $criterion];
     }
 }

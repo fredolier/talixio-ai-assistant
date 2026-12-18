@@ -145,6 +145,9 @@ final class Settings
                 ['TALIXIO_SITE_STATS_KEY', 'Site statistics token', 'secret', 'The read-only token the site\'s install printed (STATS_TOKEN), not the publishing secret.'],
                 ['TALIXIO_VISIBILITY_TARGETS', 'Monthly targets', 'text', 'e.g. site_visitors=800; linkedin_impressions=20000; github_stars=50. With a LinkedIn target, you are asked for last week\'s figure on Mondays.'],
                 ['TALIXIO_VISIBILITY_GITHUB', 'Repositories whose stars count', 'text', 'Public repositories, owner/repo, comma-separated.'],
+                ['TALIXIO_MONEY_BUDGET', 'Spending budget (€ a month)', 'text', 'What the assistant and my agent team may spend each month without asking (a tool, a subscription, an ad). Beyond it, and for any bank transfer, you approve each spend on screen. 0 or empty: every spend asks.'],
+                ['TALIXIO_MONEY_MAX_ONE', 'Most for one spend (€)', 'text', 'Optional: a single spend above this asks you, even within the budget.'],
+                ['TALIXIO_MONEY_CARD', 'Card to pay with', 'text', 'The name of a virtual card kept for this, e.g. « Qonto virtuelle Business » (never its number). Set its own monthly cap at the bank to the budget: that cap is the hard limit.'],
                 ['TALIXIO_DEADLINES', 'Administrative deadlines', 'text', 'e.g. URSSAF=monthly:last; TVA=monthly:24; CFE=yearly:12-15 (quarterly:last for January, April, July, October). Reminded a week before and the day before, with what Dolibarr shows as invoiced over the period. You declare and sign yourself.'],
             ]],
             'signal' => ['Signal', 'A number dedicated to the assistant, registered with "sudo talixio signal register" (in Docker: "docker exec -it talixio-<you> talixio signal register"; see the README).', [

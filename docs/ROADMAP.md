@@ -248,6 +248,14 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   id, the fields `subprice`/`tva_tx`/`note_public` to confirm on Fred's Dolibarr); no product from the catalogue (free
   lines only); no recurring invoice; the reminder's PDF of the invoice is not attached; no follow-up of the reminders
   sent (a reminder twice in a week is not stopped). Set aside: validating or sending an invoice from the assistant.
+- Done: J7-2 (1.212.0): A/B trials of a role's instructions (`team_ab_trial`), from an accepted proposal or the person's
+  change, as a team mission; the verdict comes in the mission's report. Left: no button on the notebook (by voice or
+  chat); the split rests on the lead following its mission (Fleet does not enforce half and half); no adoption from the
+  assistant (editing the role's pack stays the person's).
+- Done: J5-5 (1.211.0): money within a budget (`money_spend`, `money_spend_over` always asked and class C, `money_list`,
+  `money_end`, « combien reste-t-il dans le budget ? »). Left: the assistant decides and records, it does not pay (the
+  capped virtual card does; no bank or card API is connected); spends are not matched with the bank's lines or Dolibarr's
+  supplier invoices; Fleet's agents ask for money through their mission's report, not a command of their own.
 - Done: Business pilot, prospects and deadlines (1.210.0): a pipeline of prospects with dated follow-ups (`prospect_save`,
   `prospects`, « qui relancer ? », the daily point), the administrative deadlines (`TALIXIO_DEADLINES`, `deadlines`,
   « les échéances », a week before and the day before, the period's invoicing from Dolibarr; never declared nor signed),
