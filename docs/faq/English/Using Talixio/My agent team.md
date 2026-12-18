@@ -72,6 +72,10 @@ sends to a model outside Europe: if none is left, the call is refused. Routes an
 configuration (`[routes.<name>]`, `max_calls_per_day`, `max_tokens_per_day`). In the chat, ask « which models does my
 team use? »: the assistant reads the same list. This needs Talixio Agent Network 0.37.0 or later.
 
+**Quota alerts.** When a model of the team reaches 80 % of its daily cap (calls or tokens), or the cap itself, the
+assistant tells you, once a day and level, in your notifications: which model, how much it used, and that its routes go
+to their next model. It checks every ten minutes; a model in several routes is said once.
+
 ## Limits
 - The space you are in does not block these calls: what goes out is a mission you approved, or a yes or a no. In a
   Confidential space, the assistant does not give the team a mission (the team may use outside models).

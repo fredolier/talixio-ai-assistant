@@ -223,6 +223,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J7's assistant side (1.138.0): under To handle → My agent team, how the team is doing (the master's synthesis,
   R219: the master audited from the assistant), its missions, the improvement notebook decided by the person, the
   monthly review of five missions drawn at random (J7-3).
+- Done: quota alerts for the team (1.171.0, PRD Fleet): a team model at 80 % of a daily cap or at it is notified once a
+  day and level (checked every 10 minutes from `/api/models` routes). Left: a weekly or monthly cap on the team (the
+  master only counts per day), alerts on paid providers' € for the team (needs the master's prices).
 - Done: the library as the team's memory (1.170.0, PRD Fleet): `GET /api/team/library` with the team's own token, one
   folder, Internal only, as stored, read only, counted (agent-network pack `assistant`). Left: search by meaning for
   the team (keywords only, so no embeddings call is made on its behalf); chats and memory notes stay closed on purpose.

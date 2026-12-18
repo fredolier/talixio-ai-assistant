@@ -3,6 +3,14 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.171.0 (2026-12-18)
+
+Quota alerts for my agent team (PRD Fleet).
+
+- A team model at 80 % of its daily cap (calls or tokens), or at the cap, is said in the notifications once a day and
+  level, with what it used and that its routes go to their next model. Checked every ten minutes by the worker, only
+  when the team is connected.
+
 ## 1.170.0 (2026-12-18)
 
 Your library as my agent team's memory (PRD Talia/Fleet).

@@ -81,6 +81,11 @@ refusé. Routes et plafonds se règlent dans la configuration du maître (`[rout
 `max_tokens_per_day`). Dans la discussion, demandez « quels modèles utilise mon équipe ? » : l'assistant lit la même
 liste. Il faut Talixio Agent Network 0.37.0 ou plus récent.
 
+**Alertes de quotas.** Quand un modèle de l'équipe atteint 80 % de son plafond du jour (appels ou jetons), ou le plafond
+lui-même, l'assistant vous prévient, une fois par jour et par niveau, dans vos notifications : quel modèle, combien il a
+pris, et que ses routes passent au modèle suivant. Il regarde toutes les dix minutes ; un modèle présent dans plusieurs
+routes n'est signalé qu'une fois.
+
 ## Limites
 - L'espace où vous êtes ne bloque pas ces appels : ce qui sort est une mission que vous avez approuvée, ou un oui ou un
   non. Dans un espace Confidentiel, l'assistant ne donne pas de mission à l'équipe (elle peut utiliser des modèles

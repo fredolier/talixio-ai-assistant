@@ -4581,5 +4581,11 @@ window.I18N.fr = {
   "Machine health": "État",
   "Last heard from": "Dernier relevé",
   "Known vulnerabilities (CVEs)": "Failles connues (CVE)",
-  "{fixable} with a fix available, {high} high": "{fixable} avec un correctif, {high} élevée(s)"
+  "{fixable} with a fix available, {high} high": "{fixable} avec un correctif, {high} élevée(s)",
+  "Agent team at its cap: {model}": "Équipe d'agents au plafond : {model}",
+  "Agent team at 80 % of a cap: {model}": "Équipe d'agents à 80 % d'un plafond : {model}",
+  "{used} of {cap} tokens today.": "{used} jetons sur {cap} aujourd'hui.",
+  "{used} of {cap} calls today.": "{used} appels sur {cap} aujourd'hui.",
+  "Its routes go to their next model until tomorrow; a route with no other model waits.": "Ses routes passent au modèle suivant jusqu'à demain ; une route sans autre modèle attend.",
+  "Its routes will go to their next model once the cap is reached.": "Ses routes passeront au modèle suivant une fois le plafond atteint."
 };
