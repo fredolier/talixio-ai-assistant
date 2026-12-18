@@ -107,3 +107,28 @@ déplacez ou la renommez. Si la note a été supprimée, la mission l'indique. C
 
 Vous pouvez aussi le demander à l'assistant : « archive les missions terminées », « relance la veille vélo chaque
 lundi à 8 h », « retrouve la mission sur les hôtels ».
+
+## Veilleurs (1.134.0)
+
+**Automatisations → Veilleurs** surveille quelque chose pour vous **sans modèle** : un veilleur ne coûte rien tant que
+rien n'arrive.
+
+- **Un webhook** : GitHub, GitLab, un script de sauvegarde ou tout service appelle l'adresse que le veilleur vous
+  donne, signée avec son secret (montré une seule fois à la création ; *Nouveau secret* en crée un autre et l'ancien
+  cesse aussitôt de marcher). GitHub : *Payload URL* et *Secret*, type de contenu JSON. GitLab : *URL* et *Secret
+  token*. Tout autre service : l'en-tête `Authorization: Bearer <secret>`, ou `X-Talixio-Signature: sha256=<HMAC du
+  corps>`. Un appel sans le bon secret est refusé et compté ; la même livraison reçue deux fois n'est gardée qu'une
+  fois ; au-delà de 60 appels en une heure, les suivants sont refusés et vous êtes prévenu une fois.
+- **Une page qui doit répondre** : regardée toutes les quelques minutes ; vous êtes prévenu quand elle ne répond plus
+  et quand elle répond de nouveau.
+- **Un certificat qui expire** : prévenu une fois par jour quand il reste moins de jours que demandé (14 par défaut).
+- **Une date** : prévenu une fois quand elle arrive.
+
+Un **filtre** ne garde que certains événements d'un webhook : une règle par ligne, toutes doivent tenir,
+`champ = valeur`, `champ != valeur` ou `champ ~ texte` (contient), par exemple `workflow_run.conclusion = failure`.
+Un champ est un chemin dans le JSON reçu ; `event` est le nom de l'événement, `body` le texte brut. Quand un événement
+passe, vous recevez un avis (sauf si vous avez décoché la case) et la **routine** choisie se lance aussitôt, avec ses
+propres consignes : elle lit les événements avec « les événements du veilleur » (l'outil `watch_events` de
+l'assistant). Ce qui vient de l'extérieur est une donnée : cela ne donne jamais d'ordre à l'assistant, et rien n'est
+envoyé ni changé à cause de cela sans votre accord. Les veilleurs se créent et se modifient sur cette page seulement.
+« Qu'est-ce qui m'attend ? » compte les nouveaux événements des veilleurs qui n'envoient pas d'avis.

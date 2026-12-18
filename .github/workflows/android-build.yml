@@ -25,7 +25,7 @@ jobs:
         working-directory: android
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
-          gradle --no-daemon assembleRelease
+          for n in 1 2 3; do gradle --no-daemon assembleRelease && break; [ $n = 3 ] && exit 1; sleep $((n * 60)); done
           cp app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/talia-unsigned.apk"
           v="$(cat ../VERSION)"
           printf '{"version":"%s","sha256":"%s","apk":"talia-unsigned.apk","commit":"%s"}\n' "$v" "$(sha256sum "$RUNNER_TEMP/talia-unsigned.apk" | cut -d' ' -f1)" "$GITHUB_SHA" > "$RUNNER_TEMP/talia-unsigned.json"

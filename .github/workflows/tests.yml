@@ -91,7 +91,8 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
           gradle --version
-          gradle --no-daemon assembleDebug assembleRelease
+          # 1.134.0: a download refused for a while (Maven Central's 429) is tried again, twice, after a pause
+          for n in 1 2 3; do gradle --no-daemon assembleDebug assembleRelease && break; [ $n = 3 ] && exit 1; sleep $((n * 60)); done
           ls -l app/build/outputs/apk/debug/ app/build/outputs/apk/release/
       - name: Sign the release APK as the assistant's server does, and check it with Android's own verifier
         run: |

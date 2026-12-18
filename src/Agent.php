@@ -419,13 +419,14 @@ final class Agent
     /** What waits for you, counted: approvals, agents that need you, unread notifications. */
     private function waitingText(): string
     {
-        $n = [count($this->app->approvals()->pending()), $this->app->agentHub()->needCount(), $this->app->notifier()->unread(), count($this->app->gestures()->waiting())];
+        $n = [count($this->app->approvals()->pending()), $this->app->agentHub()->needCount(), $this->app->notifier()->unread(), count($this->app->gestures()->waiting()), $this->app->watchers()->unseenQuiet()];
         if (!array_sum($n)) return I18n::t($this->app, 'Nothing waits for you.');
         $parts = array_filter([
             $n[0] ? I18n::t($this->app, '{n} request(s) to approve', ['n' => $n[0]]) : '',
             $n[1] ? I18n::t($this->app, '{n} agent session(s) that need you', ['n' => $n[1]]) : '',
             $n[2] ? I18n::t($this->app, '{n} unread notification(s)', ['n' => $n[2]]) : '',
             $n[3] ? I18n::t($this->app, '{n} gesture(s) only you can do', ['n' => $n[3]]) : '',
+            $n[4] ? I18n::t($this->app, '{n} new watcher event(s)', ['n' => $n[4]]) : '',
         ]);
         return I18n::t($this->app, 'Waiting for you: {list}.', ['list' => implode(', ', $parts)]) . ($n[0] ? ' ' . I18n::t($this->app, 'Say « read me the request » to hear the first one.') : '')
             . (!$n[0] && $n[3] ? ' ' . I18n::t($this->app, 'Say « read me the gesture » to hear it.') : '');

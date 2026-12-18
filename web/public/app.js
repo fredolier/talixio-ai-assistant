@@ -1863,6 +1863,7 @@ function auSetTab(tab) {
   auTab = tab; const v = $('#view-tasks'); v.dataset.auTab = tab;
   v.querySelectorAll('.au-tabs [data-au-tab]').forEach(b => { const on = b.dataset.auTab === tab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   if (tab === 'checks') loadHeartbeats().catch(e => toast(e.message));
+  if (tab === 'watchers') loadWatchers().catch(e => toast(e.message));
 }
 /** Automations: a row's icon (what kind of automation) and its state. */
 function auTaskRow(el, task, watches) {
@@ -1915,7 +1916,8 @@ function automationsNext() {
   const tbar = tv.querySelector('.au-bar');
   tbar.insertAdjacentHTML('beforeend', `<div class="au-tabs tabs" role="tablist" aria-label="${esc(t('Automations'))}">`
     + `<button type="button" class="tab" role="tab" data-au-tab="sched" aria-controls="tasks">${esc(t('On a schedule'))} <span class="au-count no-i18n"></span></button>`
-    + `<button type="button" class="tab" role="tab" data-au-tab="checks" aria-controls="heartbeats">${esc(t('Periodic checks'))}</button></div>`
+    + `<button type="button" class="tab" role="tab" data-au-tab="checks" aria-controls="heartbeats">${esc(t('Periodic checks'))}</button>`
+    + `<button type="button" class="tab" role="tab" data-au-tab="watchers" aria-controls="watchers">${esc(t('Watchers'))}</button></div>`
     + `<button type="button" class="btn btn-quiet small au-ask" aria-label="${esc(t('Ask in the chat'))}">${icon('message-square-plus')}<span>${esc(t('Ask in the chat'))}</span></button>`);
   const tabs = [...tbar.querySelectorAll('.au-tabs [data-au-tab]')];
   tabs.forEach((b, i) => {
@@ -1936,6 +1938,7 @@ function automationsNext() {
   checks.querySelector('.au-hb-body').append($('#view-activity .hb-head'), $('#hb-info'));
   checks.append($('#heartbeats'));
   tv.append(checks);
+  tv.append(watchersSection());
   auSetTab(auTab);
   // Jobs: Archive finished in the bar, the search with its icon, a short header
   const all = $('#jobs-archive-all'); all.innerHTML = `${icon('archive')}<span>${esc(t('Archive finished'))}</span>`; all.setAttribute('aria-label', t('Archive finished')); jv.querySelector('.au-bar').append(all);
@@ -7576,6 +7579,96 @@ $('#hb-run').onclick = async () => {
   catch (e) { toast(e.message); }
   b.disabled = false; b.textContent = 'Check now';
 };
+
+/* 1.134.0 (J3-8): the watchers, agents without a model: a webhook, a page, a certificate, a date. You make them here;
+   what they receive is shown as it came, and wakes the routine you chose. */
+const WATCH_ICONS = { webhook: 'link', page: 'globe', cert: 'lock', date: 'calendar' };
+const WATCH_KINDS = { webhook: 'A webhook (GitHub, GitLab, a backup, any service)', page: 'A page that must answer', cert: 'A certificate that expires', date: 'A date' };
+function watchersSection() {
+  const s = document.createElement('section'); s.className = 'au-watchers';
+  s.innerHTML = `<div class="card au-hb"><span class="au-tile">${icon('eye')}</span><div class="au-hb-body"><b>${esc(t('Watchers'))}</b>
+      <p class="muted small">${esc(t('They watch without a model, so they cost nothing while nothing comes. When something comes, you get a notice and the routine you chose runs. What comes from outside is data: it never gives an order.'))}</p></div></div>
+    <details class="card wt-new" id="wt-new"><summary>${icon('plus')}<span>${esc(t('New watcher'))}</span></summary>
+      <form id="wt-form" class="wt-form">
+        <label>${esc(t('Name'))} <input name="name" required maxlength="80" placeholder="${esc(t('e.g. Pipeline of the site'))}"></label>
+        <label>${esc(t('What it watches'))} <select name="kind">${Object.entries(WATCH_KINDS).map(([k, v]) => `<option value="${k}">${esc(t(v))}</option>`).join('')}</select></label>
+        <label data-wt="page cert">${esc(t('Address'))} <input name="url" placeholder="https://"></label>
+        <label data-wt="page cert">${esc(t('Every (minutes)'))} <input name="every" type="number" min="5" max="1440" value="15"></label>
+        <label data-wt="cert">${esc(t('Warn when fewer days are left than'))} <input name="days" type="number" min="1" max="90" value="14"></label>
+        <label data-wt="date">${esc(t('Date'))} <input name="at" type="datetime-local"></label>
+        <label data-wt="webhook" class="wt-wide">${esc(t('Filter (one rule a line, optional)'))} <textarea name="filter" rows="2" placeholder="workflow_run.conclusion = failure&#10;repository.full_name ~ talixio"></textarea></label>
+        <label>${esc(t('Wakes the routine'))} <select name="task"><option value="0">${esc(t('none'))}</option></select></label>
+        <label class="wt-check"><input name="notify" type="checkbox" checked> ${esc(t('Send me a notice'))}</label>
+        <div class="row"><button class="btn btn-primary small" type="submit">${esc(t('Create'))}</button></div>
+      </form></details>
+    <div id="wt-secret" class="card wt-secret" hidden></div>
+    <div id="watchers" class="wt-list"></div>
+    <h3 class="au-h">${esc(t('Latest events'))}</h3><div id="wt-events" class="wt-events"></div>`;
+  const f = s.querySelector('#wt-form');
+  const kind = () => { const k = f.kind.value; f.querySelectorAll('[data-wt]').forEach(l => { l.hidden = !l.dataset.wt.split(' ').includes(k); }); };
+  f.kind.onchange = kind; kind();
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const b = { name: f.name.value, kind: f.kind.value, url: f.url.value, every: +f.every.value, days: +f.days.value, filter: f.filter.value, task: +f.task.value, notify: f.notify.checked };
+    if (b.kind === 'date') b.at = f.at.value ? Math.floor(new Date(f.at.value).getTime() / 1000) : 0;
+    try { const w = await post('api/watchers', b); f.reset(); kind(); $('#wt-new').open = false; toast(t('Watcher created.')); await loadWatchers(); if (w.secret) showWatchSecret(w); }
+    catch (err) { toast(err.message); }
+  };
+  return s;
+}
+let watchBase = '';
+function showWatchSecret(w) {
+  const box = $('#wt-secret'); box.hidden = false;
+  const url = watchBase + w.path;
+  box.innerHTML = `<b>${esc(t('Give this to the service that sends the webhook'))}</b>
+    <p class="muted small">${esc(t('The secret is shown this once. GitHub: Payload URL and Secret (content type JSON). GitLab: URL and Secret token. Anything else: the header « Authorization: Bearer <secret> ».'))}</p>
+    <div class="wt-kv"><span>${esc(t('Address'))}</span><code class="no-i18n">${esc(url)}</code><button class="btn small" type="button" data-copy="${esc(url)}">${icon('copy')}<span>${esc(t('Copy'))}</span></button></div>
+    <div class="wt-kv"><span>${esc(t('Secret'))}</span><code class="no-i18n">${esc(w.secret)}</code><button class="btn small" type="button" data-copy="${esc(w.secret)}">${icon('copy')}<span>${esc(t('Copy'))}</span></button></div>
+    <div class="row"><button class="btn small btn-quiet" type="button" data-a="hide">${esc(t('Done'))}</button></div>`;
+  box.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(b.dataset.copy));
+  box.querySelector('[data-a=hide]').onclick = () => { box.hidden = true; box.innerHTML = ''; };
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function watchState(w) {
+  if (!w.enabled) return t('Paused');
+  if (w.kind === 'page') return w.state === 'down' ? t('Does not answer') : w.state === 'up' ? t('Answers') : t('Not looked at yet');
+  if (w.kind === 'cert') return w.state === '' ? t('Not looked at yet') : t('{n} day(s) left', { n: w.state });
+  if (w.kind === 'date') return w.state === 'done' ? t('Passed') : fmtTime(w.at);
+  return w.fired ? t('{n} event(s)', { n: w.fired }) : t('Waiting for its first event');
+}
+async function loadWatchers() {
+  const [d, { tasks }] = await Promise.all([api('api/watchers'), api('api/tasks')]);
+  watchBase = d.base || '';
+  const sel = $('#wt-form').task, keep = sel.value;
+  sel.innerHTML = `<option value="0">${esc(t('none'))}</option>` + tasks.map(x => `<option value="${x.id}" class="no-i18n">${esc(x.title)}</option>`).join('');
+  sel.value = keep;
+  const routine = id => tasks.find(x => +x.id === +id)?.title || '#' + id;
+  const box = $('#watchers');
+  box.innerHTML = d.watchers.length ? '' : auEmpty('eye', 'No watcher yet', 'Watch a pipeline, a backup, a page or a certificate without spending a token: create one above.');
+  for (const w of d.watchers) {
+    const el = document.createElement('div'); el.className = 'task wt-row' + (w.enabled ? '' : ' paused'); el.dataset.id = w.id;
+    el.innerHTML = `<span class="au-ic">${icon(WATCH_ICONS[w.kind] || 'eye')}</span><div><h3 class="no-i18n">${esc(w.name)}</h3><div class="when">
+        <span class="chip">${esc(t(WATCH_KINDS[w.kind] || w.kind))}</span>${w.url ? `<span class="no-i18n muted">${esc(w.url)}</span>` : ''}
+        <span>${esc(watchState(w))}</span>${w.new ? `<span class="pill">${esc(t('{n} new', { n: w.new }))}</span>` : ''}
+        ${w.task ? `<span class="chip">${icon('repeat')}<span class="no-i18n">${esc(routine(w.task))}</span></span>` : ''}${w.refused ? `<span class="muted small">${esc(t('{n} refused (bad signature)', { n: w.refused }))}</span>` : ''}</div>
+        ${w.path ? `<code class="no-i18n small wt-url">${esc(watchBase + w.path)}</code>` : ''}</div>
+      <div class="actions">${w.new ? `<button class="btn small" data-a="seen">${esc(t('Mark read'))}</button>` : ''}${w.kind === 'webhook' ? `<button class="btn small" data-a="secret">${esc(t('New secret'))}</button>` : ''}
+        <button class="btn small" data-a="toggle">${esc(t(w.enabled ? 'Pause' : 'Resume'))}</button><button class="btn small btn-quiet" data-a="delete">${esc(t('Delete'))}</button></div>`;
+    el.querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
+      const a = b.dataset.a;
+      try {
+        if (a === 'delete') { if (!confirm(t('Delete the watcher « {name} » and its events?', { name: w.name }))) return; await post(`api/watchers/${w.id}/delete`); }
+        else if (a === 'secret') { if (!confirm(t('Make a new secret? The old one stops working at once.'))) return; showWatchSecret(await post(`api/watchers/${w.id}/secret`)); }
+        else if (a === 'seen') await post(`api/watchers/${w.id}/seen`);
+        else await post(`api/watchers/${w.id}`, { enabled: !w.enabled });
+        loadWatchers();
+      } catch (e) { toast(e.message); }
+    });
+    box.append(el);
+  }
+  $('#wt-events').innerHTML = d.events.length ? d.events.map(e => `<div class="wt-ev${e.seen ? '' : ' new'}"><span class="muted small">${fmtTime(e.at)}</span> <b class="no-i18n">${esc(e.name)}</b> <span class="no-i18n">${esc(e.summary)}</span></div>`).join('')
+    : `<p class="muted small">${esc(t('No event yet.'))}</p>`;
+}
 
 /** Bars with a value axis (round steps), a few dates underneath and a tooltip per day. */
 function tokenChart(days, byDay, costDay) {

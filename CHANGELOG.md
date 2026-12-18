@@ -3,6 +3,25 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.134.0 (2026-12-18)
+
+The watchers: agents without a model (J3-8).
+
+- Automations → Watchers: a webhook (GitHub, GitLab, a backup, any service), a page that must answer, a certificate
+  that expires, a date. A watcher costs nothing while nothing comes; when an event passes its filter, a notice goes and
+  the routine chosen runs at once with its own prompt, and reads the events with the new read tool `watch_events`
+  (`watchers_list` too). Pages, certificates and dates are looked at by the worker, without a model.
+- The receiver, `POST /api/watch/<token>`, needs no session but the watcher's secret: GitHub's `X-Hub-Signature-256`,
+  GitLab's `X-Gitlab-Token`, `Authorization: Bearer` or `X-Talixio-Signature` (HMAC-SHA256 of the body), compared in
+  constant time; refusals counted. Repeats are dropped (delivery id, else the body, 7 days), 60 events an hour, 256 KB
+  at most. An event is data from outside: it is said without a model, never as an instruction, and `watch_events`
+  marks the turn as having read outside content (what acts afterwards asks).
+- « Qu'est-ce qui m'attend ? » counts the new events of the watchers that send no notice.
+- The Android build takes its libraries from Google's mirror of Maven Central first, and tries a refused download
+  again (Maven Central answered 429 to the CI runners, so the job « android app » failed with « plugin not found »).
+- Tests: `tests/more/watchers.php` (forged, missing and replayed signatures, the flood, an event that gives an order, a
+  page down and up, a local TLS server's certificate), `tests/browser/watchers1134.mjs`.
+
 ## 1.133.1 (2026-12-17)
 
 - Tests: `tests/more/talia_hear.php` reached the server through the Host header that `php -S` echoes; FrankenPHP does

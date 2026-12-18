@@ -174,6 +174,15 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   (`gesture_prepare`), reminded when due, read aloud without the command, marked done by him; nothing runs them.
 - Left from J3-6: « the right time » is a time, not an event (the pipeline turning green, the merge request approved:
   J3-8's watchers); Talixio Code's own « À vous » gestures are not imported.
+- Done: J3-8 (1.134.0): the watchers, without a model (Automations → Watchers): a webhook signed with the watcher's
+  secret (GitHub, GitLab, Bearer or HMAC), a page that must answer, a certificate that expires, a date; a filter;
+  repeats dropped, 60 an hour; a notice and the chosen routine run at once (its own prompt; it reads `watch_events`,
+  marked as outside content). R213 and R215 taken the safe way, to confirm with Fred: you alone make watchers; the
+  public receiver is the assistant's.
+- Left from J3-8: a watcher proposed by an agent and accepted by Fred; waking an objective (Pilotage) and not only a
+  routine; a gesture due on an event (the pipeline green) instead of a time; Fleet's watchers as nodes of its tree
+  (R216) fed by this receiver; other sources (a mailbox, an RSS feed, a CVE list, the quota at 70 %: R214 to list with
+  Fred); a cost envelope per objective (R210: today the routine's model call is counted as background work).
 - Done: S-5 (1.130.0): the quota register (Activity → Quotas): spend by provider × call type (conversation, voice,
   background), monthly limits per provider and for background work, notices at 80/100 %, background stopped at 100 %,
   the objectives' share of the Claude plan's week.

@@ -54,6 +54,7 @@ final class Web
         if ($path === '/api/microsoft/callback' && $method === 'GET') { $this->microsoftCallback(); return; }
         if ($path === '/api/spotify/callback' && $method === 'GET') { $this->spotifyCallback(); return; }
         if ($path === '/api/mcp/oauth/callback' && $method === 'GET') { $this->mcpOAuthCallback(); return; }
+        if (preg_match('#^/api/watch/([A-Za-z0-9]{1,64})$#', $path, $wm)) { $this->watchHook($wm[1], $method); return; } // 1.134.0 (J3-8): a watcher's webhook, signed with its secret, no session
         if ($path === '/api/agents/install' && $method === 'GET') { $this->agentInstall(); return; } // 1.48.0: curl … | sh with a one-time code, no session
         if (in_array($path, ['/api/agents/hook', '/api/agents/wait', '/api/agents/next', '/api/agents/job', '/api/agents/file', '/api/agents/check', '/api/agents/usage', '/api/agents/gesture'], true)) { $this->agentHook($path, $method); return; } // a coding agent's hook script: the agents token, no session here
         if (str_starts_with($path, '/api/federation/') && in_array($path, ['/api/federation/pair', '/api/federation/push', '/api/federation/pull', '/api/federation/bye', '/api/federation/ask', '/api/federation/queries'], true)) { $this->federationPublic($path, $method); return; } // another person's assistant: its own secret, no session here
@@ -105,6 +106,17 @@ final class Web
                 $g = $this->app->gestures()->close((int)$gm[1], $gm[2] === 'done');
                 if (!$g) $this->fail(404, 'No such gesture.');
                 $this->json($g); return;
+            }
+            // 1.134.0 (J3-8): the watchers (Automations → Watchers), made and changed by you only
+            if ($path === '/api/watchers' && $method === 'GET') { $ws = $this->app->watchers(); $this->json(['watchers' => $ws->all(), 'events' => $ws->events(0, 30), 'base' => $this->publicBase()]); return; }
+            if ($path === '/api/watchers' && $method === 'POST') { $this->json($this->app->watchers()->create($body)); return; }
+            if (preg_match('#^/api/watchers/(\d+)(?:/(secret|delete|seen))?$#', $path, $wm) && $method === 'POST') {
+                $ws = $this->app->watchers(); $wid = (int)$wm[1];
+                if (!$ws->get($wid)) $this->fail(404, 'No such watcher.');
+                $act = $wm[2] ?? '';
+                if ($act === 'delete') { $ws->delete($wid); $this->json(['ok' => true]); return; }
+                if ($act === 'seen') { $ws->events($wid, 100, true, true); $this->json($ws->get($wid)); return; }
+                $this->json($act === 'secret' ? $ws->newSecret($wid) : $ws->update($wid, $body)); return;
             }
             if ($piece) { [$code, $r] = $this->recordingPiece($rm[1]); $this->json($r, $code); return; }
             if (str_starts_with($path, '/api/recordings')) { $this->json($this->recordings($path, $method, $body)); return; }
@@ -1559,6 +1571,12 @@ final class Web
         echo $body;
     }
 
+    /** This server's address as the outside reaches it (a watcher's webhook, 1.134.0): the public address when set. */
+    private function publicBase(): string
+    {
+        return rtrim($this->app->cfg->publicUrl !== '' ? $this->app->cfg->publicUrl : (Auth::https() ? 'https' : 'http') . '://' . (Auth::host() ?: 'localhost') . Config::basePath(), '/');
+    }
+
     /** This server's address as Collabora reaches it: the public address when set, else the one the app is opened with. */
     private function wopiBase(): string
     {
@@ -2255,6 +2273,20 @@ final class Web
      * The agent board (AgentHub). POST /api/agents/hook: one event from a hook script; GET /api/agents/wait: the script
      * asks whether an answer is waiting (200 the answer, 204 not yet, 410 stop waiting). The agents token only.
      */
+    /** 1.134.0 (J3-8): POST /api/watch/<token>, a watcher's webhook. The address and the secret's signature, no session. */
+    private function watchHook(string $token, string $method): void
+    {
+        ob_start();
+        if ($method !== 'POST') { $this->json(['error' => 'POST only'], 405); return; }
+        $h = [];
+        foreach ($_SERVER as $k => $v) if (str_starts_with($k, 'HTTP_')) $h[strtolower(str_replace('_', '-', substr($k, 5)))] = (string)$v;
+        $body = Body::read(Watchers::MAX_BODY);
+        if ($body === null) { $this->json(['error' => 'too large'], 413); return; }
+        try { [$code, $r] = $this->app->watchers()->receive($token, $h, $body); }
+        catch (\Throwable $e) { Log::error("watcher hook: {$e->getMessage()}"); [$code, $r] = [500, ['error' => 'server error']]; }
+        $this->json($r, $code);
+    }
+
     private function agentHook(string $path, string $method): void
     {
         ob_start();
