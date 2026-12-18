@@ -9,7 +9,7 @@ It **only reads**. It creates, changes and sends nothing in Dolibarr: invoices a
 ## Answers without the model
 « qui me doit de l'argent ? » and « les factures impayées » (written, or said to Talia) are answered straight
 from Dolibarr, without asking the model: the number of unpaid invoices, what is left to collect and how many
-are late. On the web app the late customers are named; on a chat app (Telegram, Signal…) they are named only
+are late, then a card of the late invoices. On the web app the late customers are named; on a chat app (Telegram, Signal…) they are named only
 when the level is Internal, otherwise you get the totals.
 
 Other questions (a customer, the quotes, the month's figures) go through the model, which calls the

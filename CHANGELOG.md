@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.142.0 (2026-12-18)
+
+The machines' state in cards (J2-2).
+
+- « État du parc », « comment vont mes machines ? », written or said to Talia, are answered without the model: one
+  sentence (how many machines, which need attention), then a table card of the machines, those needing attention
+  first, and a card of the known vulnerabilities (CVEs). On a chat app below the internal level, the counts only.
+- « Qui me doit de l'argent ? » adds a card of the late invoices (customer, invoice, what is left, days late).
+
 ## 1.141.0 (2026-12-18)
 
 Dolibarr, read (J2-3).

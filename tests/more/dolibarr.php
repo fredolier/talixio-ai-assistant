@@ -44,7 +44,8 @@ check('dolibarr: an unknown customer is said', str_contains($r, 'No customer nam
 check('dolibarr: « qui me doit de l\'argent ? » is understood, spoken or written', Dolibarr::isAsk("Talia, qui me doit de l'argent ?") && Dolibarr::isAsk('factures impayées')
     && Dolibarr::isAsk('who owes me money') && !Dolibarr::isAsk('qui me doit une réponse sur le devis Acme'));
 $reply = $app->agent()->chat("web", "qui me doit de l'argent ?");
-check('dolibarr: answered without the model, the late customers named on the web app', str_contains($reply, '3 unpaid invoice(s)') && str_contains($reply, 'Acme SARL 1 600 €') && str_contains($reply, "\n---\n"), $reply);
+check('dolibarr: answered without the model, the late customers named on the web app', str_contains($reply, '3 unpaid invoice(s)') && str_contains($reply, 'Acme SARL 1 600 €')
+    && str_contains($reply, "\n---\n```card\n") && str_contains($reply, '["Acme SARL","FA2611-0007",400,40]'), $reply);
 $reply = $app->agent()->chat("telegram", "qui me doit de l'argent ?");
 check('dolibarr: on a chat app, customers named only where the level is internal (the totals otherwise)', str_contains($reply, '3 unpaid invoice(s)')
     && ($app->privacy()->effective() === 'internal') === str_contains($reply, 'Acme'), $reply);

@@ -9,7 +9,7 @@ Il **lit seulement**. Il ne crée, ne modifie et n'envoie rien dans Dolibarr : f
 ## Des réponses sans le modèle
 « qui me doit de l'argent ? » et « les factures impayées » (écrits, ou dits à Talia) sont répondus directement
 depuis Dolibarr, sans interroger le modèle : le nombre de factures impayées, ce qui reste à encaisser et combien
-sont en retard. Dans l'application web, les clients en retard sont nommés ; dans une messagerie (Telegram,
+sont en retard, puis une carte des factures en retard. Dans l'application web, les clients en retard sont nommés ; dans une messagerie (Telegram,
 Signal…), ils ne le sont qu'au niveau Interne, sinon vous avez les totaux.
 
 Les autres questions (un client, les devis, les chiffres du mois) passent par le modèle, qui appelle l'outil

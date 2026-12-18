@@ -605,6 +605,13 @@ final class Agent
             $store->addMessage('assistant', $channel, $reply, ['dolibarr' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
             return $reply;
         }
+        // 1.142.0 (J2-2): « état du parc »: the machines from the collector, without the model, as cards where they may be named
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && InfraTools::isAsk(self::isSpoken($text) ? self::unspoken($text) : $text)) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = (new InfraTools($this->app->tools, $this->app))->spoken($channel === 'web' || $this->app->privacy()->effective() === 'internal');
+            $store->addMessage('assistant', $channel, $reply, ['infra' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            return $reply;
+        }
         // 1.121.0 (B-1): « où en est l'objectif X ? », « compte rendu de l'objectif X »: from the board, without the model
         if (!$files && $channel !== 'email' && ($goal = self::parseGoalStatus(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
             $store->addMessage('user', $channel, $text, null, [], $space);

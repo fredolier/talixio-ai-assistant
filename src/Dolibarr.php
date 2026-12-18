@@ -98,7 +98,11 @@ final class Dolibarr
         arsort($by);
         $parts = [];
         foreach (array_slice($by, 0, 5, true) as $c => $v) $parts[] = $c . ' ' . self::money($v);
-        return $head . "\n---\n" . I18n::t($this->app, 'Late: {list}.', ['list' => implode(', ', $parts)]);
+        $rows = array_map(fn($i) => [$i['customer'], $i['ref'], round($i['left'], 2), (int)floor(($now - $i['due']) / 86400)], array_slice($late, 0, 30));
+        usort($rows, fn($a, $b) => $b[3] <=> $a[3]);
+        $card = json_encode(['type' => 'table', 'title' => I18n::t($this->app, 'Late invoices'), 'columns' => [I18n::t($this->app, 'Customer name'), I18n::t($this->app, 'Invoice number'),
+            I18n::t($this->app, 'Left (€)'), I18n::t($this->app, 'Days late')], 'rows' => $rows], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        return $head . ' ' . I18n::t($this->app, 'Late: {list}.', ['list' => implode(', ', $parts)]) . "\n---\n```card\n" . $card . "\n```";
     }
 
     private function unpaidText(): string
