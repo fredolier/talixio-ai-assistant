@@ -131,6 +131,8 @@ final class Settings
                 ['TALIXIO_INFRA_ALERT_SECRET', 'Alert secret', 'secret', 'At least 16 characters. The same as alerts.secret on the collector, whose alerts.webhook_url is this assistant\'s address followed by /api/infra/alert.'],
                 ['TALIXIO_INFRA_CLI_URL', 'Actions address', 'url', 'Optional: the talixio-cli API, to update or restart machines after your approval. It only accepts actions on its own machine (127.0.0.1), so run the assistant there or reach it through an SSH tunnel.'],
                 ['TALIXIO_INFRA_CLI_TOKEN', 'Actions token', 'secret', 'A talixio-cli token with the operator role, limited to the machines it may act on if you want.'],
+                ['TALIXIO_INFRA_FLEET', 'Name of this fleet', 'text', 'Optional, e.g. talixio: the same as alerts.fleet on its collector. Empty = main.'],
+                ['TALIXIO_INFRA_FLEETS', 'Other fleets', 'secret', 'Optional, one talixio-debian installation per fleet (a client\'s, for instance), as JSON: {"client-a": {"url": "…", "token": "…", "alert_secret": "…", "cli_url": "…", "cli_token": "…"}}'],
             ]],
             'dolibarr' => ['Dolibarr', 'Read your invoices, quotes and customers from your Dolibarr (its « API REST » module must be on). Read only.', [
                 ['TALIXIO_DOLIBARR_URL', 'Dolibarr address', 'url', 'e.g. https://erp.example.com'],

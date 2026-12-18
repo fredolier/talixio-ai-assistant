@@ -23,21 +23,22 @@ final class InfraTools
             . '(the security ones first: each is a fix for known vulnerabilities), failed services, whether it must reboot, its last backup and how many packages it has. '
             . 'Read only: it changes nothing on the machines.',
             ['host' => ['type' => 'string', 'description' => 'optional: a machine name from the list'],
-             'only' => ['type' => 'string', 'enum' => ['problems'], 'description' => 'optional: only the machines that are not ok or did not report for a day']], [],
-            fn(array $a) => $this->state(trim((string)($a['host'] ?? '')), (string)($a['only'] ?? '') === 'problems'));
+             'only' => ['type' => 'string', 'enum' => ['problems'], 'description' => 'optional: only the machines that are not ok or did not report for a day'],
+             'fleet' => $this->fleetParam()], [],
+            fn(array $a) => $this->state(trim((string)($a['host'] ?? '')), (string)($a['only'] ?? '') === 'problems', self::fleetArg($a)));
         $this->tools->register('infra_cve', "Known vulnerabilities (CVEs) on the user's machines, computed by their collector from each machine's packages and the Debian security tracker. "
             . 'Without a host: the totals and, per machine, its high and medium ones. With a host: all of them, each with the package, the installed version and the version '
             . 'that fixes it (or « no fix yet »). Read only: installing the fix is an update the user does.',
-            ['host' => ['type' => 'string', 'description' => 'optional: a machine name']], [],
-            fn(array $a) => $this->cve(trim((string)($a['host'] ?? ''))));
+            ['host' => ['type' => 'string', 'description' => 'optional: a machine name'], 'fleet' => $this->fleetParam()], [],
+            fn(array $a) => $this->cve(trim((string)($a['host'] ?? '')), self::fleetArg($a)));
         $this->tools->register('infra_plan', "Prepare an action on the user's machines and show what it would change, without changing anything: it is simulated on each machine "
             . '(talixio-cli). Actions: security-upgrade (only the security fixes), upgrade (all pending updates, never a new package), restart (a systemd unit, give it as unit), '
             . 'reboot. Target one machine (host) or a group (group). Show the user the result, then call infra_execute with the plan id if they want it carried out: '
             . 'that asks for their approval. A plan expires after an hour.',
             ['action' => ['type' => 'string', 'enum' => ['security-upgrade', 'upgrade', 'restart', 'reboot']],
              'host' => ['type' => 'string', 'description' => 'a machine name (or group)'], 'group' => ['type' => 'string', 'description' => 'a group of machines (or host)'],
-             'unit' => ['type' => 'string', 'description' => 'for restart: the systemd unit, e.g. caddy.service']], ['action'],
-            fn(array $a) => $this->plan((string)$a['action'], trim((string)($a['host'] ?? '')), trim((string)($a['group'] ?? '')), trim((string)($a['unit'] ?? ''))));
+             'unit' => ['type' => 'string', 'description' => 'for restart: the systemd unit, e.g. caddy.service'], 'fleet' => $this->fleetParam()], ['action'],
+            fn(array $a) => $this->plan((string)$a['action'], trim((string)($a['host'] ?? '')), trim((string)($a['group'] ?? '')), trim((string)($a['unit'] ?? '')), self::fleetArg($a)));
         $this->tools->register('infra_execute', 'Carry out a plan made by infra_plan, exactly as it was shown (asks the user to approve first, always). A machine whose updates '
             . 'changed since the plan is left alone (make a new plan); a plan runs once.',
             ['plan' => ['type' => 'string', 'description' => 'the plan id infra_plan returned']], ['plan'],
@@ -45,10 +46,61 @@ final class InfraTools
             fn(array $a) => $this->executeSummary(trim((string)$a['plan'])));
     }
 
-    /** D-8: actions on the machines go through the talixio-cli API, set apart from the read-only collector. */
-    public function actionsConfigured(): bool
+    /**
+     * D-11: the fleets, one talixio-debian installation each (the user's own, each client's). The settings' collector is
+     * the first one, named TALIXIO_INFRA_FLEET (« main » when empty); TALIXIO_INFRA_FLEETS adds the others.
+     * @return array<string, array{url: string, token: string, alert_secret: string, cli_url: string, cli_token: string}>
+     */
+    public function fleets(): array
     {
-        return $this->app->cfg->infraCliUrl !== '' && $this->app->cfg->infraCliToken !== '';
+        $c = $this->app->cfg;
+        $out = [];
+        if ($c->infraUrl !== '' && $c->infraToken !== '') {
+            $out[$c->infraFleet !== '' ? $c->infraFleet : 'main'] = ['url' => rtrim($c->infraUrl, '/'), 'token' => $c->infraToken,
+                'alert_secret' => $c->infraAlertSecret, 'cli_url' => rtrim($c->infraCliUrl, '/'), 'cli_token' => $c->infraCliToken];
+        } elseif ($c->infraCliUrl !== '' && $c->infraCliToken !== '' || strlen($c->infraAlertSecret) >= 16) {
+            // actions or alerts without the collector: still a fleet, its reads say they are not connected
+            $out[$c->infraFleet !== '' ? $c->infraFleet : 'main'] = ['url' => '', 'token' => '', 'alert_secret' => $c->infraAlertSecret,
+                'cli_url' => rtrim($c->infraCliUrl, '/'), 'cli_token' => $c->infraCliToken];
+        }
+        foreach ($c->infraFleets as $name => $f) $out[$name] ??= $f;
+        return $out;
+    }
+
+    /** The fleets the model may name, said in the tools' parameter (registered once the settings are read). */
+    private function fleetParam(): array
+    {
+        $names = array_keys($this->fleets());
+        return ['type' => 'string', 'description' => count($names) > 1
+            ? 'optional: which fleet (' . implode(', ', $names) . '); without it, ' . $names[0] . (count($names) > 1 ? ' for actions, all fleets for reads' : '')
+            : 'optional: which fleet, when the user has several'];
+    }
+
+    private static function fleetArg(array $a): string
+    {
+        return strtolower(trim((string)($a['fleet'] ?? '')));
+    }
+
+    /** @return array{0: string, 1: array}|string the fleet's name and settings, or why not */
+    private function pick(string $fleet, bool $forActions = false): array|string
+    {
+        $all = $this->fleets();
+        if ($fleet !== '') {
+            return isset($all[$fleet]) ? [$fleet, $all[$fleet]] : "error: no fleet named « $fleet ». Fleets: " . (implode(', ', array_keys($all)) ?: 'none') . '.';
+        }
+        if ($forActions) {
+            $acting = array_filter($all, fn($f) => $f['cli_url'] !== '' && $f['cli_token'] !== '');
+            if (count($acting) > 1) return 'error: say which fleet (' . implode(', ', array_keys($acting)) . ').';
+            if ($acting) return [array_key_first($acting), reset($acting)];
+        }
+        return $all ? [array_key_first($all), reset($all)] : 'error: no fleet.';
+    }
+
+    /** D-8: actions on the machines go through the talixio-cli API, set apart from the read-only collector. */
+    public function actionsConfigured(string $fleet = ''): bool
+    {
+        $p = $this->pick($fleet, true);
+        return is_array($p) && $p[1]['cli_url'] !== '' && $p[1]['cli_token'] !== '';
     }
 
     /** Plans this assistant made: id => what it showed, its code and its expiry. The model passes the id only. */
@@ -58,14 +110,17 @@ final class InfraTools
         return array_filter(is_array($p) ? $p : [], fn($x) => is_array($x) && (int)($x['expires'] ?? 0) > time() - 86400);
     }
 
-    public function plan(string $action, string $host, string $group, string $unit = ''): string
+    public function plan(string $action, string $host, string $group, string $unit = '', string $fleet = ''): string
     {
-        if (!$this->actionsConfigured()) return 'Actions on the machines are not connected: set the talixio-cli address and an operator token in Settings → Connected accounts → Infrastructure.';
+        $p = $this->pick($fleet, true);
+        if (is_string($p)) return $p;
+        [$fleet, $f] = $p;
+        if (!$this->actionsConfigured($fleet)) return 'Actions on the machines are not connected: set the talixio-cli address and an operator token in Settings → Connected accounts → Infrastructure.';
         if (($host === '') === ($group === '')) return 'error: give either host or group.';
         $body = ['action' => $action, 'target' => $host !== '' ? ['hosts' => [$host]] : ['group' => $group]];
         if ($action === 'restart') $body['arg'] = $unit;
         try {
-            $d = $this->cli('POST', '/api/v1/actions/plan', $body);
+            $d = $this->cli($f, 'POST', '/api/v1/actions/plan', $body);
         } catch (PrivacyBlocked $e) {
             throw $e;
         } catch (\RuntimeException $e) {
@@ -73,7 +128,8 @@ final class InfraTools
         }
         $id = (string)($d['id'] ?? '');
         if (!preg_match('/^[a-f0-9]{16}$/', $id)) return 'error: talixio-cli did not return a plan.';
-        $what = $action . ($action === 'restart' ? ' ' . $unit : '') . ' on ' . ($host !== '' ? $host : 'group ' . $group);
+        $what = $action . ($action === 'restart' ? ' ' . $unit : '') . ' on ' . ($host !== '' ? $host : 'group ' . $group)
+            . (count($this->fleets()) > 1 ? ' (fleet ' . $fleet . ')' : '');
         $lines = [];
         foreach ((array)($d['hosts'] ?? []) as $name => $h) {
             if (empty($h['reachable'])) { $lines[] = "- $name: unreachable, left out"; continue; }
@@ -84,7 +140,7 @@ final class InfraTools
 " . implode("
 ", $lines);
         $plans = $this->plans();
-        $plans[$id] = ['summary' => $summary, 'confirm' => (string)($d['confirm'] ?? ''), 'expires' => time() + 3600];
+        $plans[$id] = ['summary' => $summary, 'confirm' => (string)($d['confirm'] ?? ''), 'expires' => time() + 3600, 'fleet' => $fleet];
         $this->app->store->set('infra.plans', json_encode(array_slice($plans, -50, null, true)));
         return "Plan $id, simulated, nothing changed yet: $summary
 "
@@ -101,11 +157,13 @@ final class InfraTools
 
     public function execute(string $id): string
     {
-        if (!$this->actionsConfigured()) return 'Actions on the machines are not connected.';
         $p = $this->plans()[$id] ?? null;
         if ($p === null) return 'error: no such plan made here. Make one with infra_plan.';
+        $fleet = (string)($p['fleet'] ?? '');
+        $f = $this->fleets()[$fleet] ?? ($fleet === '' ? (is_array($x = $this->pick('', true)) ? $x[1] : null) : null);
+        if ($f === null || $f['cli_url'] === '' || $f['cli_token'] === '') return 'Actions on the machines are not connected' . ($fleet !== '' ? " for fleet $fleet" : '') . '.';
         try {
-            $d = $this->cli('POST', '/api/v1/actions/' . $id . '/execute', ['confirm' => $p['confirm']]);
+            $d = $this->cli($f, 'POST', '/api/v1/actions/' . $id . '/execute', ['confirm' => $p['confirm']]);
         } catch (PrivacyBlocked $e) {
             throw $e;
         } catch (\RuntimeException $e) {
@@ -119,10 +177,9 @@ final class InfraTools
     }
 
     /** One call to the talixio-cli API; its `data`. A refusal of the plan (expired, run, drift) comes back as its message. */
-    private function cli(string $method, string $path, array $body): array
+    private function cli(array $f, string $method, string $path, array $body): array
     {
-        $c = $this->app->cfg;
-        [$code, $raw] = Http::request($method, $c->infraCliUrl . $path, ['Authorization: Bearer ' . $c->infraCliToken, 'Content-Type: application/json', 'Accept: application/json'],
+        [$code, $raw] = Http::request($method, $f['cli_url'] . $path, ['Authorization: Bearer ' . $f['cli_token'], 'Content-Type: application/json', 'Accept: application/json'],
             json_encode($body, JSON_UNESCAPED_SLASHES), 1800);
         $d = json_decode($raw, true);
         if ($code === 401 || $code === 403) throw new \RuntimeException('talixio-cli refused the token (HTTP ' . $code . '): it needs the operator role, and to reach these machines (TALIXIO_INFRA_CLI_TOKEN).');
@@ -131,41 +188,37 @@ final class InfraTools
         return is_array($d['data'] ?? null) ? $d['data'] : [];
     }
 
-    public function cve(string $host = ''): string
+    public function cve(string $host = '', string $fleet = ''): string
     {
-        if (!$this->configured()) return 'The infrastructure is not connected: set the collector address and a read token in Settings → Connected accounts → Infrastructure.';
-        try {
-            if ($host === '') {
-                $d = $this->get('/api/v1/cve');
-                $t = $d['totals'] ?? [];
-                $out = [(int)($t['total'] ?? 0) . ' CVE(s) on ' . (int)($t['known'] ?? 0) . ' of ' . (int)($t['hosts'] ?? 0) . ' machine(s) with a known state, '
-                    . (int)($t['fixable'] ?? 0) . ' with a fix available, ' . (int)($t['high'] ?? 0) . ' high.'];
-                foreach ($d['hosts'] ?? [] as $h) {
-                    if (empty($h['known'])) { $out[] = '- ' . ($h['hostname'] ?? '?') . ': unknown (' . ($h['reason'] ?? '') . ')'; continue; }
-                    $s = $h['summary'] ?? [];
-                    if ((int)($s['total'] ?? 0) === 0) continue;
-                    $top = array_map(fn($f) => $f['cve'] . ' ' . $f['source'] . ($f['fixed'] ? ' (fix ' . $f['fixed'] . ')' : ' (no fix yet)'), array_slice($h['findings'] ?? [], 0, 5));
-                    $out[] = '- ' . $h['hostname'] . ': ' . $s['total'] . ' (high ' . $s['high'] . ', fixable ' . $s['fixable'] . ')' . ($top ? ': ' . implode(', ', $top) : '');
-                }
-                return implode("\n", $out);
+        return $this->acrossFleets($fleet, $host, fn(array $f) => $this->cveOne($f, $host));
+    }
+
+    private function cveOne(array $f, string $host): string
+    {
+        if ($host === '') {
+            $d = $this->get($f, '/api/v1/cve');
+            $t = $d['totals'] ?? [];
+            $out = [(int)($t['total'] ?? 0) . ' CVE(s) on ' . (int)($t['known'] ?? 0) . ' of ' . (int)($t['hosts'] ?? 0) . ' machine(s) with a known state, '
+                . (int)($t['fixable'] ?? 0) . ' with a fix available, ' . (int)($t['high'] ?? 0) . ' high.'];
+            foreach ($d['hosts'] ?? [] as $h) {
+                if (empty($h['known'])) { $out[] = '- ' . ($h['hostname'] ?? '?') . ': unknown (' . ($h['reason'] ?? '') . ')'; continue; }
+                $s = $h['summary'] ?? [];
+                if ((int)($s['total'] ?? 0) === 0) continue;
+                $top = array_map(fn($x) => $x['cve'] . ' ' . $x['source'] . ($x['fixed'] ? ' (fix ' . $x['fixed'] . ')' : ' (no fix yet)'), array_slice($h['findings'] ?? [], 0, 5));
+                $out[] = '- ' . $h['hostname'] . ': ' . $s['total'] . ' (high ' . $s['high'] . ', fixable ' . $s['fixable'] . ')' . ($top ? ': ' . implode(', ', $top) : '');
             }
-            $h = $this->get('/api/v1/hosts/by-name/' . rawurlencode($host));
-            $d = $this->get('/api/v1/hosts/' . (int)($h['id'] ?? 0) . '/cve');
-            if (empty($d['known'])) return ($d['hostname'] ?? $host) . ': CVEs unknown (' . ($d['reason'] ?? '') . ').';
-            $s = $d['summary'] ?? [];
-            $out = [$d['hostname'] . ' (' . ($d['codename'] ?? '?') . '): ' . (int)($s['total'] ?? 0) . ' CVE(s), ' . (int)($s['fixable'] ?? 0) . ' with a fix available.'];
-            foreach (array_slice($d['findings'] ?? [], 0, 40) as $f) {
-                $out[] = '- ' . $f['urgency'] . ' ' . $f['cve'] . ': ' . $f['source'] . ' ' . $f['installed'] . ($f['fixed'] ? ' → fixed in ' . $f['fixed'] : ', no fix yet');
-            }
-            if (count($d['findings'] ?? []) > 40) $out[] = '… and ' . (count($d['findings']) - 40) . ' more.';
             return implode("\n", $out);
-        } catch (PrivacyBlocked $e) {
-            throw $e;
-        } catch (\InvalidArgumentException) {
-            return "No machine named « $host » reports to the collector. Call infra_state without a host for the list.";
-        } catch (\RuntimeException $e) {
-            return 'error: ' . $e->getMessage();
         }
+        $h = $this->get($f, '/api/v1/hosts/by-name/' . rawurlencode($host));
+        $d = $this->get($f, '/api/v1/hosts/' . (int)($h['id'] ?? 0) . '/cve');
+        if (empty($d['known'])) return ($d['hostname'] ?? $host) . ': CVEs unknown (' . ($d['reason'] ?? '') . ').';
+        $s = $d['summary'] ?? [];
+        $out = [$d['hostname'] . ' (' . ($d['codename'] ?? '?') . '): ' . (int)($s['total'] ?? 0) . ' CVE(s), ' . (int)($s['fixable'] ?? 0) . ' with a fix available.'];
+        foreach (array_slice($d['findings'] ?? [], 0, 40) as $x) {
+            $out[] = '- ' . $x['urgency'] . ' ' . $x['cve'] . ': ' . $x['source'] . ' ' . $x['installed'] . ($x['fixed'] ? ' → fixed in ' . $x['fixed'] : ', no fix yet');
+        }
+        if (count($d['findings'] ?? []) > 40) $out[] = '… and ' . (count($d['findings']) - 40) . ' more.';
+        return implode("\n", $out);
     }
 
     /**
@@ -176,10 +229,16 @@ final class InfraTools
      */
     public function receiveAlert(string $body, string $signature, ?int $now = null): array
     {
-        $secret = $this->app->cfg->infraAlertSecret;
-        if (strlen($secret) < 16) return [404, 'not here'];
-        if (!hash_equals('sha256=' . hash_hmac('sha256', $body, $secret), $signature)) return [403, 'bad signature'];
+        // D-11: each fleet signs with its own secret; the one that verifies says which fleet the alert is from
+        $secrets = array_filter(array_map(fn($f) => $f['alert_secret'], $this->fleets()), fn($x) => strlen($x) >= 16);
+        if (!$secrets) return [404, 'not here'];
+        $fleet = null;
+        foreach ($secrets as $name => $secret) {
+            if (hash_equals('sha256=' . hash_hmac('sha256', $body, $secret), $signature)) { $fleet = (string)$name; break; }
+        }
+        if ($fleet === null) return [403, 'bad signature'];
         $e = json_decode($body, true);
+        if (is_array($e) && isset($e['fleet']) && $e['fleet'] !== $fleet) return [400, 'signed by another fleet'];
         $now ??= time();
         if (!is_array($e) || ($e['event'] ?? '') !== 'host.status_changed' || !is_string($e['hostname'] ?? null) || !is_numeric($e['at'] ?? null)) return [400, 'not an alert'];
         if (abs($now - (int)$e['at']) > 600) return [409, 'too old'];
@@ -193,7 +252,7 @@ final class InfraTools
         $from = $e['from'] !== null ? strtoupper((string)$e['from']) : null;
         $reasons = array_slice(array_map(fn($r) => mb_substr((string)$r, 0, 160), is_array($e['reasons'] ?? null) ? $e['reasons'] : []), 0, 5);
         $title = $to === 'OK' ? I18n::t($this->app, 'A machine is back to normal') : I18n::t($this->app, 'A machine needs attention');
-        $text = $host . ': ' . ($from ?? 'new') . ' → ' . $to . ($reasons ? ' (' . implode('; ', $reasons) . ')' : '');
+        $text = (count($this->fleets()) > 1 ? '[' . $fleet . '] ' : '') . $host . ': ' . ($from ?? 'new') . ' → ' . $to . ($reasons ? ' (' . implode('; ', $reasons) . ')' : '');
         if ($to === 'CRITICAL') $this->app->notifier()->notify($title, $text, level: 'internal', type: 'security');
         else $this->app->notifier()->notify($title, $text, level: 'internal', type: 'system');
         return [200, 'ok'];
@@ -207,13 +266,18 @@ final class InfraTools
     public function spoken(bool $names): string
     {
         if (!$this->configured()) return I18n::t($this->app, 'The infrastructure is not connected: set the collector address and a read token in Settings → Connected accounts → Infrastructure.');
-        try {
-            $hosts = $this->get('/api/v1/hosts');
-            $hosts = array_values(array_filter($hosts['hosts'] ?? $hosts, 'is_array'));
-        } catch (PrivacyBlocked $e) {
-            throw $e;
-        } catch (\RuntimeException | \InvalidArgumentException $e) {
-            return I18n::t($this->app, 'The collector did not answer: {why}', ['why' => $e->getMessage()]);
+        $readable = array_filter($this->fleets(), fn($f) => $f['url'] !== '' && $f['token'] !== '');
+        $many = count($readable) > 1;
+        $hosts = [];
+        foreach ($readable as $name => $f) {
+            try {
+                $got = $this->get($f, '/api/v1/hosts');
+                foreach (array_filter($got['hosts'] ?? $got, 'is_array') as $h) $hosts[] = $h + ['_fleet' => $name];
+            } catch (PrivacyBlocked $e) {
+                throw $e;
+            } catch (\RuntimeException | \InvalidArgumentException $e) {
+                return I18n::t($this->app, 'The collector did not answer: {why}', ['why' => ($many ? $name . ': ' : '') . $e->getMessage()]);
+            }
         }
         if (!$hosts) return I18n::t($this->app, 'No machine reports to the collector yet.');
         $rows = [];
@@ -223,7 +287,8 @@ final class InfraTools
             $since = isset($h['seconds_since_report']) ? (int)$h['seconds_since_report'] : null;
             $problem = $status !== 'OK' || $since === null || $since > 86400;
             if ($problem) $bad[] = (string)($h['hostname'] ?? '?');
-            $rows[] = [$problem ? 0 : 1, [(string)($h['hostname'] ?? '?'), (string)($h['group'] ?? ''), $status, self::ago($since)]];
+            $row = [(string)($h['hostname'] ?? '?'), (string)($h['group'] ?? ''), $status, self::ago($since)];
+            $rows[] = [$problem ? 0 : 1, $many ? [$h['_fleet'], ...$row] : $row];
         }
         usort($rows, fn($a, $b) => [$a[0], $a[1][0]] <=> [$b[0], $b[1][0]]);
         sort($bad);
@@ -232,10 +297,16 @@ final class InfraTools
                       : I18n::t($this->app, '{n} machine(s), {bad} needing attention.', ['n' => count($hosts), 'bad' => count($bad)]));
         if (!$names) return $say;
         $cards = ["```card\n" . json_encode(['type' => 'table', 'title' => I18n::t($this->app, 'Your machines'),
-            'columns' => [I18n::t($this->app, 'Machine name'), I18n::t($this->app, 'Machine group'), I18n::t($this->app, 'Machine health'), I18n::t($this->app, 'Last heard from')],
+            'columns' => [...($many ? [I18n::t($this->app, 'Machine fleet')] : []), I18n::t($this->app, 'Machine name'), I18n::t($this->app, 'Machine group'), I18n::t($this->app, 'Machine health'), I18n::t($this->app, 'Last heard from')],
             'rows' => array_map(fn($r) => $r[1], array_slice($rows, 0, 60))], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n```"];
         try {
-            $t = $this->get('/api/v1/cve')['totals'] ?? null;
+            $t = null;
+            foreach ($readable as $f) {
+                $one = $this->get($f, '/api/v1/cve')['totals'] ?? null;
+                if (!is_array($one)) continue;
+                $t ??= ['total' => 0, 'fixable' => 0, 'high' => 0];
+                foreach (['total', 'fixable', 'high'] as $k) $t[$k] += (int)($one[$k] ?? 0);
+            }
             if (is_array($t)) $cards[] = "```card\n" . json_encode(['type' => 'number', 'title' => I18n::t($this->app, 'Known vulnerabilities (CVEs)'), 'value' => (int)($t['total'] ?? 0),
                 'note' => I18n::t($this->app, '{fixable} with a fix available, {high} high', ['fixable' => (int)($t['fixable'] ?? 0), 'high' => (int)($t['high'] ?? 0)])], JSON_UNESCAPED_UNICODE) . "\n```";
         } catch (\RuntimeException | \InvalidArgumentException) {
@@ -252,14 +323,14 @@ final class InfraTools
 
     public function configured(): bool
     {
-        return $this->app->cfg->infraUrl !== '' && $this->app->cfg->infraToken !== '';
+        foreach ($this->fleets() as $f) if ($f['url'] !== '' && $f['token'] !== '') return true;
+        return false;
     }
 
     /** One GET on the collector's API; its `data`. */
-    private function get(string $path): array
+    private function get(array $f, string $path): array
     {
-        $c = $this->app->cfg;
-        [$code, $body] = Http::request('GET', rtrim($c->infraUrl, '/') . $path, ['Authorization: Bearer ' . $c->infraToken, 'Accept: application/json'], null, 20);
+        [$code, $body] = Http::request('GET', $f['url'] . $path, ['Authorization: Bearer ' . $f['token'], 'Accept: application/json'], null, 20);
         $d = json_decode($body, true);
         if ($code === 401 || $code === 403) throw new \RuntimeException('the collector refused the token (HTTP ' . $code . '): check TALIXIO_INFRA_TOKEN in Settings → Connected accounts → Infrastructure.');
         if ($code === 404) throw new \InvalidArgumentException('not found');
@@ -267,18 +338,41 @@ final class InfraTools
         return is_array($d['data'] ?? null) ? $d['data'] : [];
     }
 
-    public function state(string $host = '', bool $problemsOnly = false): string
+    public function state(string $host = '', bool $problemsOnly = false, string $fleet = ''): string
+    {
+        return $this->acrossFleets($fleet, $host, fn(array $f) => $host === '' ? $this->overview($f, $problemsOnly) : $this->host($f, $host));
+    }
+
+    /**
+     * D-11: a read on one fleet (named), or on each fleet that has a collector. Without a host every fleet answers under its
+     * name; with a host, the first fleet that knows the machine answers.
+     * @param callable(array): string $read
+     */
+    private function acrossFleets(string $fleet, string $host, callable $read): string
     {
         if (!$this->configured()) return 'The infrastructure is not connected: set the collector address and a read token in Settings → Connected accounts → Infrastructure.';
-        try {
-            return $host === '' ? $this->fleet($problemsOnly) : $this->host($host);
-        } catch (PrivacyBlocked $e) {
-            throw $e;
-        } catch (\InvalidArgumentException) {
-            return "No machine named « $host » reports to the collector. Call infra_state without a host for the list.";
-        } catch (\RuntimeException $e) {
-            return 'error: ' . $e->getMessage();
+        $all = array_filter($this->fleets(), fn($f) => $f['url'] !== '' && $f['token'] !== '');
+        if ($fleet !== '') {
+            if (!isset($all[$fleet])) return "error: no fleet named « $fleet » with a collector. Fleets: " . implode(', ', array_keys($all)) . '.';
+            $all = [$fleet => $all[$fleet]];
         }
+        $many = count($this->fleets()) > 1;
+        $out = [];
+        foreach ($all as $name => $f) {
+            try {
+                $r = $read($f);
+            } catch (PrivacyBlocked $e) {
+                throw $e;
+            } catch (\InvalidArgumentException) {
+                continue; // that fleet does not know the machine
+            } catch (\RuntimeException $e) {
+                $r = 'error: ' . $e->getMessage();
+            }
+            if ($host !== '') return ($many ? "Fleet $name: " : '') . $r;
+            $out[] = ($many ? "Fleet $name: " : '') . $r;
+        }
+        if ($host !== '') return "No machine named « $host » reports to " . ($many ? 'any fleet\'s collector' : 'the collector') . '. Call infra_state without a host for the list.';
+        return implode("\n\n", $out);
     }
 
     private static function ago(?int $seconds): string
@@ -290,9 +384,9 @@ final class InfraTools
         };
     }
 
-    private function fleet(bool $problemsOnly): string
+    private function overview(array $f, bool $problemsOnly): string
     {
-        $hosts = $this->get('/api/v1/hosts');
+        $hosts = $this->get($f, '/api/v1/hosts');
         $hosts = $hosts['hosts'] ?? $hosts; // the list, bare or wrapped
         if (!$hosts) return 'No machine reports to the collector yet.';
         $lines = [];
@@ -311,16 +405,16 @@ final class InfraTools
         return $head . ($lines ? "\n" . implode("\n", $lines) : '');
     }
 
-    private function host(string $name): string
+    private function host(array $f, string $name): string
     {
-        $h = $this->get('/api/v1/hosts/by-name/' . rawurlencode($name));
+        $h = $this->get($f, '/api/v1/hosts/by-name/' . rawurlencode($name));
         $id = (int)($h['id'] ?? 0);
         $out = [($h['hostname'] ?? $name) . ' (' . ($h['group'] ?? 'no group') . '): ' . strtoupper((string)($h['status'] ?? 'UNKNOWN'))
             . ', last report ' . self::ago(isset($h['seconds_since_report']) ? (int)$h['seconds_since_report'] : null) . '.'];
         $state = null;
         $at = null;
         if ($id > 0) {
-            $hist = $this->get("/api/v1/hosts/$id/history?limit=60");
+            $hist = $this->get($f, "/api/v1/hosts/$id/history?limit=60");
             foreach ($hist['history'] ?? $hist['entries'] ?? $hist as $e) { // newest first: the latest daily state
                 $raw = is_array($e) ? ($e['raw_data'] ?? null) : null;
                 $inner = is_array($raw) ? ($raw['data'] ?? $raw) : null;

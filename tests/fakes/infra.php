@@ -2,6 +2,24 @@
 declare(strict_types=1);
 // A fake talixio-monit collector (talixio-debian) for tests/more/infra_state.php: the three read routes infra_state uses.
 header('Content-Type: application/json');
+// D-11: a second fleet (a client's), its own tokens, on the same fake server
+$auth = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+if (str_starts_with($auth, 'Bearer client-a-')) {
+    $p = (string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+    $ok = fn(array $d) => print(json_encode(['success' => true, 'data' => $d]));
+    if ($auth === 'Bearer client-a-operator-0123456789' && $p === '/api/v1/actions/plan') {
+        file_put_contents(sys_get_temp_dir() . '/talixio-fake-cli-' . $_SERVER['SERVER_PORT'] . '.log', "client-a $p\n", FILE_APPEND);
+        $ok(['id' => 'ffff0000aaaa1111', 'confirm' => 'cafe0001', 'changes' => 1, 'hosts' => ['client-a-web1' => ['reachable' => true, 'changes' => ['nginx 1.26.0-1 -> 1.26.3-1']]]]);
+        return;
+    }
+    if ($auth !== 'Bearer client-a-reader-0123456789') { http_response_code(401); echo '{"success":false}'; return; }
+    $hosts2 = [['id' => 7, 'hostname' => 'client-a-web1', 'group' => 'client-a-prod', 'status' => 'CRITICAL', 'seconds_since_report' => 100]];
+    if ($p === '/api/v1/hosts') { $ok($hosts2); return; }
+    if ($p === '/api/v1/hosts/by-name/client-a-web1') { $ok($hosts2[0]); return; }
+    if ($p === '/api/v1/hosts/7/history') { $ok(['history' => []]); return; }
+    if ($p === '/api/v1/cve') { $ok(['totals' => ['hosts' => 1, 'known' => 1, 'total' => 3, 'fixable' => 3, 'high' => 0], 'hosts' => []]); return; }
+    http_response_code(404); echo '{"success":false}'; return;
+}
 // D-8: the talixio-cli actions API (operator token), on the same fake server
 if (str_starts_with((string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/api/v1/actions/')) {
     if (($_SERVER['HTTP_AUTHORIZATION'] ?? '') !== 'Bearer operator-token-0123456789') { http_response_code(403); echo '{"success":false}'; return; }

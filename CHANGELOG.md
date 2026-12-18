@@ -3,6 +3,21 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.190.0 (2026-12-18)
+
+Several fleets of machines (yours, a client's), each with its own talixio-debian installation (talixio-debian D-11).
+
+- Settings → Connected accounts → Infrastructure: **Name of this fleet** (`TALIXIO_INFRA_FLEET`) and **Other fleets**
+  (`TALIXIO_INFRA_FLEETS`, JSON: per fleet its collector address and read token, alert secret, talixio-cli address and
+  actions token).
+- `infra_state`, `infra_cve`, `infra_plan` take a `fleet`: reads span every fleet (each under its name) and find a
+  machine in whichever fleet has it; an action goes to one fleet's talixio-cli with that fleet's token (the assistant
+  asks which when several can act), and the approval names the fleet. « État du parc » gains a fleet column and adds
+  the CVEs up.
+- Alerts: each fleet signs with its own secret; the secret that verifies says which fleet the alert is from, and an
+  alert claiming another fleet than its signer's is refused.
+- FAQ « Your machines » / « Vos machines »: several fleets.
+
 ## 1.173.0 (2026-12-18)
 
 A development objective by voice, from the ask to the pull request (with agent-network 0.42.0).

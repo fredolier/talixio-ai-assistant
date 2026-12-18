@@ -68,5 +68,19 @@ talixio-cli only accepts actions on its own machine (127.0.0.1): run the assista
 through an SSH tunnel. Every plan and every action is written to talixio-cli's journal
 (`/var/lib/talixio-cli/actions.jsonl`) and to its audit log.
 
+## Several fleets (yours, a client's)
+Each fleet has its own talixio-debian installation: its own collector, talixio-cli, tokens and alert
+secret, so one fleet's access never opens another. In the assistant, Settings → Connected accounts →
+Infrastructure:
+- **Name of this fleet**: the name of the fleet set up above (the same as `alerts.fleet` on its collector).
+- **Other fleets**: the others, as JSON, one entry per fleet with its collector address and read token,
+  and optionally its alert secret, talixio-cli address and actions token.
+
+Then « état du parc » shows every fleet, with a fleet column; asking about one machine finds it in
+whichever fleet has it; you can ask about one fleet by name. An update or a restart always names its
+fleet (Talia asks which when several can act), and the approval says which fleet it is. An alert is
+filed under the fleet whose secret signed it.
+
 ## What it does not do yet
-Create a machine, or act on a whole fleet of a client with its own rules: that comes later.
+Create a machine, or give a client's fleet its own approval rules (someone else than you approving):
+that comes later.
