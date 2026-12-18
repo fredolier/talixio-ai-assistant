@@ -4075,7 +4075,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #view-inbox .ix-title:focus-visible{outline:var(--ring-width) solid var(--ring);outline-offset:var(--sp-half);border-radius:var(--r-sm)}
 #view-inbox .ix-sub{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
 #view-inbox .ix-sub:has(details){display:block;overflow:visible}
-/* 1.131.0: a command of my agent team is shown whole: what you approve is what runs */
+/* 1.134.0: a command of my agent team is shown whole: what you approve is what runs */
 #view-inbox .ix-row[data-kind=team] .ix-sub{display:block;overflow:visible}
 #view-inbox .ix-row[data-kind=team] .ix-sub pre{margin:var(--sp-1) 0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:var(--fs-1);color:var(--foreground)}
 #view-inbox .ix-sub code{padding:0 var(--sp-1);border-radius:var(--r-sm);background:var(--muted);color:var(--foreground);font-family:var(--font-mono);font-size:var(--fs-1)}

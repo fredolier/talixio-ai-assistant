@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Talixio;
 
 /**
- * My agent team's tools (1.131.0, PRD Talia/Fleet S-11): give the team (Talixio Agent Network's master) a mission, follow
+ * My agent team's tools (1.134.0, PRD Talia/Fleet S-11): give the team (Talixio Agent Network's master) a mission, follow
  * it, stop it, and read what the team spent. The person approves a start and a stop like any action. Answering the
  * commands the team holds for a human approval is not a tool: only the person does it (To handle → My agent team).
  */

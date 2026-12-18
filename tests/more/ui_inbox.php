@@ -113,7 +113,7 @@ foreach ($routes as $r) {
         || ($p === '/api/approvals/1/allow' && str_contains($web, '#^/api/approvals/(\d+)/(approve|reject|always)$#'))
         || ($p === '/api/agents/s/x/allow' && str_contains($web, '#^/api/agents/s/([\w.:-]+)/(reply|allow|deny|always)$#'))
         || ($p === '/api/mail/1/done' && str_contains($web, '#^/api/mail/(\d+)/(done|open)$#'))
-        || ($p === '/api/team/approvals/x' && str_contains($web, '#^/api/team/approvals/(ap-[0-9a-f]{12})$#')); // 1.131.0: my agent team
+        || ($p === '/api/team/approvals/x' && str_contains($web, '#^/api/team/approvals/(ap-[0-9a-f]{12})$#')); // 1.134.0: my agent team
     if (!$ok) $miss[] = $r;
 }
 check('ui inbox: it calls the routes the source pages call (approvals, my agent team, agents, mail, notifications), and only those', count($routes) >= 7 && $miss === [], json_encode(['routes' => $routes, 'missing' => $miss]));

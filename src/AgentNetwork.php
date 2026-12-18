@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Talixio;
 
 /**
- * The connector to « my agent team » (1.131.0, PRD Talia/Fleet S-11): the master of a Talixio Agent Network
+ * The connector to « my agent team » (1.134.0, PRD Talia/Fleet S-11): the master of a Talixio Agent Network
  * (talixio-ai-agent-network, called Fleet in the PRD; not the per-person containers of Fleet.php). The assistant gives it
  * missions, reads what they cost, and relays the person's answer to the commands it holds for a human approval.
  *

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.131.0 (PRD Talia/Fleet S-11): my agent team, the master of a Talixio Agent Network, reached over HTTPS with a
+// 1.134.0 (PRD Talia/Fleet S-11): my agent team, the master of a Talixio Agent Network, reached over HTTPS with a
 // self-made certificate. Its token leaves only towards the certificate whose fingerprint is set; what the team writes is
 // cleaned and given as data; the model can start and read missions but has no tool to answer an approval.
 require_once __DIR__ . '/../helpers.php';
