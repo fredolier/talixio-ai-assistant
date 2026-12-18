@@ -5,8 +5,8 @@ attention, quelles mises à jour de sécurité attendent, quels services sont en
 redémarrer, et quand a eu lieu sa dernière sauvegarde. Demandez « état du parc », « quelles machines ont
 un problème ? » ou « où en est pve3-caddy ? ».
 
-Il **ne fait que lire**. Il ne change rien sur vos machines : les mises à jour et les redémarrages restent
-à vous.
+Lire ne change rien sur vos machines. Pour les mettre à jour ou les redémarrer, l'assistant vous montre
+d'abord ce qui changerait, et n'agit qu'après votre accord (voir « Mettre à jour et redémarrer » plus bas).
 
 ## « État du parc » d'un coup d'œil
 « état du parc » ou « comment vont mes machines ? », écrit ou dit à Talia, est répondu sans le modèle : une
@@ -50,6 +50,26 @@ sécurité.
 
 Chaque alerte est signée ; une alerte non signée, falsifiée, ancienne ou rejouée est refusée.
 
+## Mettre à jour et redémarrer
+Demandez « installe les correctifs de sécurité sur pve3 », « mets à jour pve3-caddy » ou « redémarre caddy
+sur pve3-caddy ». Cela se fait en deux temps :
+1. **Le plan** : l'action est simulée sur chaque machine (rien ne change) et l'assistant vous montre,
+   machine par machine, les paquets et versions qui seraient installés, ou le service qui redémarrerait.
+   Actions : les correctifs de sécurité seuls, toutes les mises à jour en attente (jamais un nouveau
+   paquet), redémarrer un service, redémarrer la machine.
+2. **Votre accord** : l'assistant vous le demande, avec ce plan dans la demande. Une fois que vous dites
+   oui, exactement ce plan est appliqué, une seule fois. Une machine dont les mises à jour ont changé
+   depuis le plan est laissée de côté (demandez un nouveau plan), et un plan expire au bout d'une heure.
+   Cet accord est toujours demandé, même si vous avez autorisé d'autres actions sans demande.
+
+Mise en place, sur la machine où tourne talixio-cli :
+1. Créez un jeton au rôle **operator** dans le fichier des jetons de talixio-cli (limitez-le à certaines
+   machines avec `hosts:` si vous voulez).
+2. Dans l'assistant, même page : **Adresse des actions** (l'API de talixio-cli) et **Jeton des actions**.
+
+talixio-cli n'accepte les actions que sur sa propre machine (127.0.0.1) : faites tourner l'assistant sur
+cette machine, ou passez par un tunnel SSH. Chaque plan et chaque action est écrit dans le journal de
+talixio-cli (`/var/lib/talixio-cli/actions.jsonl`) et dans son journal d'audit.
+
 ## Ce qu'il ne fait pas encore
-Agir sur une machine (mettre à jour, redémarrer, créer) : cela viendra, toujours avec une simulation
-montrée d'abord et votre accord.
+Créer une machine, ou agir sur tout le parc d'un client avec ses propres règles : cela viendra plus tard.

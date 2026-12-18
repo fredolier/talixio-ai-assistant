@@ -2,6 +2,28 @@
 declare(strict_types=1);
 // A fake talixio-monit collector (talixio-debian) for tests/more/infra_state.php: the three read routes infra_state uses.
 header('Content-Type: application/json');
+// D-8: the talixio-cli actions API (operator token), on the same fake server
+if (str_starts_with((string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/api/v1/actions/')) {
+    if (($_SERVER['HTTP_AUTHORIZATION'] ?? '') !== 'Bearer operator-token-0123456789') { http_response_code(403); echo '{"success":false}'; return; }
+    $p = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+    $in = json_decode((string)file_get_contents('php://input'), true) ?: [];
+    $log = sys_get_temp_dir() . '/talixio-fake-cli-' . $_SERVER['SERVER_PORT'] . '.log';
+    file_put_contents($log, $p . ' ' . json_encode($in) . "\n", FILE_APPEND);
+    if ($p === '/api/v1/actions/plan') {
+        echo json_encode(['success' => true, 'data' => ['id' => 'a1b2c3d4e5f60718', 'action' => $in['action'], 'arg' => $in['arg'] ?? null, 'confirm' => 'c0ffee12', 'changes' => 2,
+            'hosts' => ['pve3-caddy' => ['reachable' => true, 'changes' => ['libssl3 3.5.1-1 -> 3.5.4-1', 'openssl 3.5.1-1 -> 3.5.4-1']], 'old-box' => ['reachable' => false, 'changes' => []]],
+            'unreachable' => ['old-box']]]);
+        return;
+    }
+    if ($p === '/api/v1/actions/a1b2c3d4e5f60718/execute') {
+        if (($in['confirm'] ?? '') !== 'c0ffee12') { http_response_code(409); echo json_encode(['success' => false, 'error' => ['code' => 'PLAN_REFUSED', 'message' => 'wrong confirmation code']]); return; }
+        if (is_file($log . '.done')) { http_response_code(409); echo json_encode(['success' => false, 'error' => ['code' => 'PLAN_REFUSED', 'message' => 'this plan was already executed']]); return; }
+        touch($log . '.done');
+        echo json_encode(['success' => true, 'data' => ['plan' => 'a1b2c3d4e5f60718', 'failed' => 0, 'hosts' => ['pve3-caddy' => ['outcome' => 'done', 'detail' => 'ok'], 'old-box' => ['outcome' => 'skipped', 'detail' => 'was unreachable at plan time']]]]);
+        return;
+    }
+    http_response_code(404); echo '{"success":false}'; return;
+}
 if (($_SERVER['HTTP_AUTHORIZATION'] ?? '') !== 'Bearer reader-token-0123456789') { http_response_code(401); echo '{"success":false}'; return; }
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $hosts = [
