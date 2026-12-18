@@ -154,7 +154,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done in part: J4-1 (1.203.0): Talia's ears on a Windows PC (`desktop/talia_pc.py`, workflow *talia pc* →
   pre-release `talia-pc`): openWakeWord's streaming pipeline as the Android app's, the models from `/api/talia/wake`,
   paired as a device (`/api/pair`), one turn through `/api/talia/hear` and the streamed chat, the server's Piper voice or
-  Windows' own. Left: where it lives for good (J4-3, `desktop/` or a talixio-talia repository: asked to Fred); J4-2 the
+  Windows' own. J4-3 decided by Fred (18/12): it stays in `desktop/` of this repository, like the Android app. Left: J4-2 the
   office station and its 9-out-of-10 measure; J4-4 a light that shows it listens (a console line today) and the
   sensitive approvals confirmed on the phone; no tray icon, no start with Windows; the wake word model still misses the
   bar (Enter instead); no echo cancellation (Talia's own voice is not heard as a new word because listening pauses).
