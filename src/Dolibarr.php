@@ -36,8 +36,9 @@ final class Dolibarr
         $tools->register('dolibarr_reminders', 'Prepare payment reminders from Dolibarr: the late invoices grouped by customer, with the customer\'s email address, '
             . 'what is left on each invoice, how late it is, and the tone that fits (a first friendly reminder, a second one, a formal one). Write each email '
             . 'in the user\'s language from these facts and send it with mail_send (the user approves each one). With name: only that customer. It changes nothing in Dolibarr.',
-            ['name' => ['type' => 'string', 'description' => 'optional: one customer\'s name, or part of it']], [],
-            fn(array $a) => $this->remindersText(trim((string)($a['name'] ?? ''))));
+            ['name' => ['type' => 'string', 'description' => 'optional: one customer\'s name, or part of it'],
+             'again' => ['type' => 'boolean', 'description' => 'only when the user asks for it: include the invoices already reminded these last 7 days']], [],
+            fn(array $a) => $this->remindersText(trim((string)($a['name'] ?? '')), !empty($a['again'])));
         $tools->register('dolibarr_invoice_draft', 'Create a DRAFT invoice in the user\'s Dolibarr (asks the user to approve first, always). Dolibarr gives it a provisional '
             . 'reference; validating it (its final number) and sending it stay the user\'s, in Dolibarr. customer: the customer\'s name as in Dolibarr. Each line: '
             . 'label, qty, unit_price excluding tax, vat in percent (e.g. 20).',
@@ -134,18 +135,26 @@ final class Dolibarr
     }
 
     /** J5-2: the late invoices by customer, the facts a reminder needs. */
-    public function remindersText(string $name = ''): string
+    /** 1.210.0: an invoice is reminded once a week at most; the preparation is what is counted (the email then goes out after approval). */
+    public const REMIND_AGAIN = 7;
+
+    public function remindersText(string $name = '', bool $again = false, ?int $now = null): string
     {
         if (!$this->configured()) return I18n::t($this->app, 'Dolibarr is not connected: set its address and an API key in Settings → Connected accounts → Dolibarr.');
         try {
-            $now = time();
+            $now ??= time();
             $late = array_filter($this->unpaid(), fn($i) => $i['due'] > 0 && $i['due'] < $now);
+            $st = $this->app->store;
+            $done = array_filter(json_decode((string)$st->get('dolibarr.reminded', '{}'), true) ?: [], fn($ts) => (int)$ts > $now - 120 * 86400);
+            $held = [];
+            if (!$again) foreach ($late as $k => $i) if (isset($done[$i['ref']]) && (int)$done[$i['ref']] > $now - self::REMIND_AGAIN * 86400) { $held[] = $i['ref'] . ' (' . date('Y-m-d', (int)$done[$i['ref']]) . ')'; unset($late[$k]); }
             if ($name !== '') {
                 $c = $this->customer($name);
                 if (is_string($c)) return $c;
                 $late = array_filter($late, fn($i) => $i['socid'] === $c['id']);
             }
-            if (!$late) return $name !== '' ? 'No late invoice for this customer: no reminder to send.' : 'No late invoice: no reminder to send.';
+            $heldText = $held ? "\nAlready reminded these last " . self::REMIND_AGAIN . ' days, left out (not again before a week, unless the user asks): ' . implode(', ', $held) . '.' : '';
+            if (!$late) return ($name !== '' ? 'No late invoice for this customer to remind.' : 'No late invoice to remind.') . $heldText;
             $by = [];
             foreach ($late as $i) $by[$i['socid']][] = $i;
             uasort($by, fn($a, $b) => array_sum(array_column($b, 'left')) <=> array_sum(array_column($a, 'left')));
@@ -155,10 +164,12 @@ final class Dolibarr
                 $worst = max(array_map(fn($i) => (int)floor(($now - $i['due']) / 86400), $list));
                 $tone = $worst <= 15 ? 'first reminder, friendly (perhaps an oversight)' : ($worst <= 45 ? 'second reminder, clear, ask for a payment date' : 'formal reminder, firm, mention the amounts and dates precisely');
                 $out[] = '## ' . $list[0]['customer'] . ' — ' . ($email !== '' ? $email : 'no email address in Dolibarr (ask the user)') . "\nTone: $tone. Total left: " . self::money(array_sum(array_column($list, 'left'))) . '.';
+                foreach ($list as $i) $done[$i['ref']] = $now;
                 foreach ($list as $i) $out[] = '- invoice ' . $i['ref'] . ' of ' . date('Y-m-d', $i['date'] ?: $now) . ': ' . self::money($i['left']) . ' left of ' . self::money($i['total'])
                     . ', due ' . date('Y-m-d', $i['due']) . ' (' . (int)floor(($now - $i['due']) / 86400) . ' days late)';
             }
-            return implode("\n", $out);
+            $st->set('dolibarr.reminded', json_encode($done));
+            return implode("\n", $out) . $heldText;
         } catch (\RuntimeException $e) {
             return 'error: ' . $e->getMessage();
         }
@@ -301,6 +312,18 @@ final class Dolibarr
         return $l;
     }
 
+    /**
+     * 1.210.0: what was invoiced (validated invoices, credit notes included as they come) between two times, for a deadline.
+     * @return array{count:int, ht:float, ttc:float}
+     */
+    public function invoiced(int $from, int $to): array
+    {
+        $l = array_filter($this->invoices(['sortfield' => 't.datef', 'sortorder' => 'DESC', 'limit' => '500',
+            'sqlfilters' => "(t.datef:>=:'" . date('Y-m-d', $from) . "') and (t.datef:<=:'" . date('Y-m-d', $to) . "')"]),
+            fn($i) => $i['status'] >= 1 && $i['date'] >= $from && $i['date'] <= $to);
+        return ['count' => count($l), 'ht' => round(array_sum(array_column($l, 'ht')), 2), 'ttc' => round(array_sum(array_column($l, 'total')), 2)];
+    }
+
     /** @return list<array{ref:string,socid:int,customer:string,total:float,until:int}> the validated quotes not signed yet */
     public function quotes(): array
     {
@@ -324,7 +347,7 @@ final class Dolibarr
             $left = isset($i['remaintopay']) ? (float)$i['remaintopay'] : $total - (float)($i['totalpaid'] ?? $i['sumpayed'] ?? 0);
             $socid = (int)($i['socid'] ?? 0);
             $out[] = ['ref' => (string)($i['ref'] ?? '?'), 'socid' => $socid, 'customer' => $this->name($socid), 'date' => (int)($i['date'] ?? $i['datef'] ?? 0),
-                      'due' => (int)($i['date_lim_reglement'] ?? 0), 'total' => $total, 'left' => $paid ? 0.0 : round($left, 2),
+                      'due' => (int)($i['date_lim_reglement'] ?? 0), 'total' => $total, 'ht' => (float)($i['total_ht'] ?? 0), 'left' => $paid ? 0.0 : round($left, 2),
                       'status' => (int)($i['statut'] ?? $i['status'] ?? 0), 'paid' => $paid];
         }
         return $out;

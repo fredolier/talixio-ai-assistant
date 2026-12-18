@@ -145,6 +145,7 @@ final class Settings
                 ['TALIXIO_SITE_STATS_KEY', 'Site statistics token', 'secret', 'The read-only token the site\'s install printed (STATS_TOKEN), not the publishing secret.'],
                 ['TALIXIO_VISIBILITY_TARGETS', 'Monthly targets', 'text', 'e.g. site_visitors=800; linkedin_impressions=20000; github_stars=50. With a LinkedIn target, you are asked for last week\'s figure on Mondays.'],
                 ['TALIXIO_VISIBILITY_GITHUB', 'Repositories whose stars count', 'text', 'Public repositories, owner/repo, comma-separated.'],
+                ['TALIXIO_DEADLINES', 'Administrative deadlines', 'text', 'e.g. URSSAF=monthly:last; TVA=monthly:24; CFE=yearly:12-15 (quarterly:last for January, April, July, October). Reminded a week before and the day before, with what Dolibarr shows as invoiced over the period. You declare and sign yourself.'],
             ]],
             'signal' => ['Signal', 'A number dedicated to the assistant, registered with "sudo talixio signal register" (in Docker: "docker exec -it talixio-<you> talixio signal register"; see the README).', [
                 ['TALIXIO_SIGNAL_NUMBER', 'Assistant\'s number', 'text', '+33…'],
