@@ -256,7 +256,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J7's assistant side (1.138.0): under To handle → My agent team, how the team is doing (the master's synthesis,
   R219: the master audited from the assistant), its missions, the improvement notebook decided by the person, the
   monthly review of five missions drawn at random (J7-3).
-- Done: the visibility objective (1.204.0): `team_visibility_objective`, a mission a publication day for the team's
+- Done: the visibility objective (1.206.0): `team_visibility_objective`, a mission a publication day for the team's
   `publish/publisher` (text waiting in `/Visibility/posts|articles` or a new one), refusals said, a point every Monday
   with the visibility figures (`Visibility`, 1.202.0) when they are set. Left: a page for it in Pilotage; an article and
   the post that points to it on the same day are not linked yet; the publisher does not read the figures to choose its

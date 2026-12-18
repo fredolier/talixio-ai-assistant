@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.204.0 (2026-12-18)
+## 1.206.0 (2026-12-18)
 
 The visibility objective, given to my agent team (Business pilot, LinkedIn and the site).
 
