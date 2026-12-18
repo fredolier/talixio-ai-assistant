@@ -50,6 +50,9 @@ while (true) {
     }
     elseif ($method === 'GET' && str_starts_with($path, '/api/missions/review')) $send(200, ['days' => 30, 'closed' => 12, 'drawn' => [['id' => 'm-00aa11bb22ce', 'objective' => 'Count the offers',
         'criterion' => 'a number', 'state' => 'achieved', 'result' => 'There are 42.', 'evidence' => 'wc -l: 42', 'tokens_spent' => 300, 'created_ms' => 1765000000000, 'thread' => [['text' => 'master tool: wc']]]]]);
+    elseif ($method === 'GET' && $path === '/api/models') $send(200, ['default' => 'fast', 'models' => [], 'routes' => [['name' => "smart\u{202E}", 'europe_only' => true, 'models' => [
+        ['alias' => 'eu', 'europe' => true, 'calls_per_day' => 2, 'tokens_per_day' => null, 'calls_today' => 2, 'tokens_today' => 900, 'at_cap' => true],
+        ['alias' => 'local', 'europe' => true, 'calls_per_day' => null, 'tokens_per_day' => 50000, 'calls_today' => 1, 'tokens_today' => 300, 'at_cap' => false]]]]]);
     else $send(404, ['error' => 'not found']);
     fclose($c);
 }

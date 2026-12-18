@@ -16,12 +16,14 @@ final class TeamTools
     public function register(): void
     {
         $this->tools->register('team_missions', 'My agent team (Talixio Agent Network, when connected in Settings): its missions, each with its state (running, achieved, impossible, stopped, expired), '
-            . 'result and evidence, and the tokens it spent; with a mission id, that mission and the last lines of the master\'s work on it; with spend, the tokens the team spent per day and model. ' . self::DATA,
-            ['mission' => ['type' => 'string', 'description' => 'optional: a mission id (m-…) from the list'], 'spend' => ['type' => 'boolean', 'description' => 'optional: the spending of the last 7 days instead']], [],
+            . 'result and evidence, and the tokens it spent; with a mission id, that mission and the last lines of the master\'s work on it; with spend, the tokens the team spent per day and model; with routes, its routes over several models (order of preference, Europe only or not), each model\'s daily caps and what it took today. ' . self::DATA,
+            ['mission' => ['type' => 'string', 'description' => 'optional: a mission id (m-…) from the list'], 'spend' => ['type' => 'boolean', 'description' => 'optional: the spending of the last 7 days instead'],
+                'routes' => ['type' => 'boolean', 'description' => 'optional: the routes over several models and their daily caps instead']], [],
             function (array $a) {
                 try {
                     $team = $this->app->team();
                     if (!empty($a['spend'])) return self::spendText($team->spend(7));
+                    if (!empty($a['routes'])) return self::routesText($team->routes());
                     $id = trim((string)($a['mission'] ?? ''));
                     if ($id !== '') return self::DATA . "\n" . self::missionText($team->mission($id), true);
                     $list = $team->missions();
@@ -58,6 +60,15 @@ final class TeamTools
             . "\n  tokens spent: " . number_format($m['tokens_spent'], 0, '.', ' ');
         if ($full && !empty($m['thread'])) $out .= "\n  last lines of the master's work:\n" . implode("\n", array_map(fn($l) => '    ' . $l, $m['thread']));
         return $out;
+    }
+
+    public static function routesText(array $r): string
+    {
+        if (!$r['routes']) return "The team has no route over several models; its default model is {$r['default']}.";
+        $cap = fn($v, $w) => $v === null ? '' : " / $v $w";
+        return implode("\n", array_map(fn($x) => "Route {$x['name']}" . ($x['europe_only'] ? ' (Europe only)' : '') . ":\n" . implode("\n", array_map(fn($m, $i) => '  ' . ($i + 1) . ". {$m['alias']}"
+            . ($m['europe'] ? ' [Europe]' : ' [outside Europe]') . " today {$m['calls_today']} calls" . $cap($m['calls_per_day'], 'a day') . ", {$m['tokens_today']} tokens" . $cap($m['tokens_per_day'], 'a day')
+            . ($m['at_cap'] ? ' — at its cap, skipped' : ''), $x['models'], array_keys($x['models']))), $r['routes']));
     }
 
     public static function spendText(array $s): string

@@ -46,6 +46,14 @@ Under the requests, the same tab shows:
 
 This needs Talixio Agent Network 0.36.0 or later on the master.
 
+## Models and routes
+The same tab lists the team's **routes**: a route names several models in order of preference (for example a European
+model first, then another provider). For each model: its region (Europe or outside Europe), the calls and tokens it took
+today against its daily cap, and whether it is **at its daily cap** (then skipped). A route marked **Europe only** never
+sends to a model outside Europe: if none is left, the call is refused. Routes and caps are set in the master's
+configuration (`[routes.<name>]`, `max_calls_per_day`, `max_tokens_per_day`). In the chat, ask « which models does my
+team use? »: the assistant reads the same list. This needs Talixio Agent Network 0.37.0 or later.
+
 ## Limits
 - The space you are in does not block these calls: what goes out is a mission you approved, or a yes or a no. In a
   Confidential space, the assistant does not give the team a mission (the team may use outside models).
