@@ -57,9 +57,9 @@ fi
 if [ "$mode" = gesture ]; then
   # 1.129.0 (J3-6): JSON strings by hand (no jq): backslashes, quotes, tabs, line ends; other control characters dropped
   js() { printf '%s' "$1" | tr -d '\000-\010\013-\037' | sed 's/\\/\\\\/g; s/"/\\"/g; s/\t/\\t/g' | awk 'BEGIN{ORS=""} NR>1{print "\\n"} {print}'; }
-  [ -n "${2:-}" ] && [ -n "${3:-}" ] && [ -n "${4:-}${5:-}" ] || { echo "talixio: sh $0 gesture <session_id> <kind> <command> [title] [link] [minutes]" >&2; exit 1; }
-  min="${7:-0}"; case "$min" in ''|*[!0-9]*) min=0 ;; esac
-  r=$(printf '{"session":"%s","kind":"%s","command":"%s","title":"%s","link":"%s","minutes":%s}' "$(js "$2")" "$(js "$3")" "$(js "$4")" "$(js "${5:-}")" "$(js "${6:-}")" "$min" \
+  [ -n "${2:-}" ] && [ -n "${3:-}" ] && [ -n "${4:-}${5:-}" ] || { echo "talixio: sh $0 gesture <session_id> <kind> <command> [title] [link] [minutes|on:<watcher>]" >&2; exit 1; }
+  min="${7:-0}"; on=""; case "$min" in on:*) on="${min#on:}"; min=0 ;; ''|*[!0-9]*) min=0 ;; esac # 1.137.0: on:<watcher>, due when it fires
+  r=$(printf '{"session":"%s","kind":"%s","command":"%s","title":"%s","link":"%s","minutes":%s,"on":"%s"}' "$(js "$2")" "$(js "$3")" "$(js "$4")" "$(js "${5:-}")" "$(js "${6:-}")" "$min" "$(js "$on")" \
     | curl -sS -m 20 -H @"$AUTH" -H "X-Talixio-Machine: $M" -H 'Content-Type: application/json' --data-binary @- "$U/api/agents/gesture" 2>&1) || { echo "talixio: Talixio could not be reached: $r" >&2; exit 1; }
   case "$r" in *'"ok":true'*) echo "Written on the user's list: they will be reminded, and they mark it done. Do not run it yourself."; exit 0 ;; esac
   echo "talixio: not written: $(printf '%s' "$r" | sed -n 's/.*"error" *: *"\([^"]*\)".*/\1/p')" >&2
@@ -135,7 +135,7 @@ seq=$(printf '%s' "$r" | sed -n 's/.*"seq" *: *\([0-9][0-9]*\).*/\1/p')
 # stopped from the board: the agent stops here
 case "$r" in *'"stop":true'*) printf '%s\n' '{"continue":false,"stopReason":"Stopped from Talixio."}'; exit 0 ;; esac
 # at the start of a session, the agent learns how to show the user a file it made (Claude Code adds this to its context)
-case "$in" in *'"hook_event_name"'*'"SessionStart"'*) [ "$mode" = event ] && printf 'Talixio: to show the user a file you made (a report, an HTML page, a PDF, a picture), run: sh %s send <file> %s\nTalixio: when the next step is one only the user makes (a push, a merge, a label, a deploy, a script on a machine), write it down for them instead of waiting: sh %s gesture %s <push|merge|label|deploy|script|other> "<exact command>" "<title>" "<link>" [minutes]\n' "$0" "$sid" "$0" "$sid" ;; esac
+case "$in" in *'"hook_event_name"'*'"SessionStart"'*) [ "$mode" = event ] && printf 'Talixio: to show the user a file you made (a report, an HTML page, a PDF, a picture), run: sh %s send <file> %s\nTalixio: when the next step is one only the user makes (a push, a merge, a label, a deploy, a script on a machine), write it down for them instead of waiting: sh %s gesture %s <push|merge|label|deploy|script|other> "<exact command>" "<title>" "<link>" [minutes|on:<watcher name>]\n' "$0" "$sid" "$0" "$sid" ;; esac
 [ "$mode" = event ] && exit 0
 out=$(mktemp 2>/dev/null || echo "/tmp/talixio-hook.$$")
 trap 'rm -f "$out" ${TA:+"$TA"}' EXIT

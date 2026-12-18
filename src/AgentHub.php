@@ -507,7 +507,7 @@ final class AgentHub
         try {
             $r = $this->app->gestures()->prepare(['kind' => (string)($g['kind'] ?? ''), 'title' => (string)($g['title'] ?? ''), 'command' => (string)($g['command'] ?? ''),
                 'machine' => trim((string)($g['machine'] ?? '')) ?: $machine, 'link' => (string)($g['link'] ?? ''),
-                'project' => $s ? self::projectOf((string)$s['cwd']) : '', 'due' => $m > 0 ? time() + 60 * min($m, 60 * 24 * 30) : 0],
+                'project' => $s ? self::projectOf((string)$s['cwd']) : '', 'due' => $m > 0 ? time() + 60 * min($m, 60 * 24 * 30) : 0, 'on' => (string)($g['on'] ?? '')],
                 $s ? self::label($s) : "agent on $machine");
         } catch (\InvalidArgumentException $e) { return [400, ['error' => $e->getMessage()]]; }
         return [200, ['ok' => true, 'id' => $r['id'], 'title' => $r['title']]];

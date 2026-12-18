@@ -56,6 +56,33 @@ check('watchers: reading them marks the turn as having read outside content; bot
     && in_array('watch_events', Tools::READS, true) && in_array('watchers_list', Tools::READS, true) && !in_array('watch_events', Tools::EFFECTS, true));
 check('watchers: read, they are no longer new', $ws->get($w['id'])['new'] === 0 && str_contains($app->tools->run('watchers_list', []), 'Site pipeline'));
 
+// 1.137.0: a gesture of yours due when a watcher fires (the pipeline green), not at a time
+$green = $ws->create(['name' => 'Pipeline green', 'kind' => 'webhook', 'notify' => 0, 'filter' => 'workflow_run.conclusion = success']);
+$gs = $app->gestures();
+$g = $gs->prepare(['kind' => 'merge', 'title' => 'Merge PR 90', 'link' => 'https://example.org/pr/90', 'on' => 'pipeline GREEN'], 'test');
+check('watchers: a gesture can wait for a watcher, by its name (case ignored)', $g['watch'] === $green['id'] && $g['on'] === 'Pipeline green' && $g['due'] > time() + 86400 * 365);
+check('watchers: … not due, not reminded, not « waiting for you » yet', !in_array($g['id'], array_column($gs->waiting(), 'id'), true) && $g['reminded'] === 0
+    && in_array($g['id'], array_column($gs->waiting(true), 'id'), true));
+$bad = false; try { $gs->prepare(['kind' => 'merge', 'title' => 'x', 'on' => 'No such'], 'test'); } catch (\InvalidArgumentException) { $bad = true; }
+check('watchers: an unknown watcher is refused, not taken as « now »', $bad);
+$gt = substr($green['path'], 11);
+$red = json_encode(['workflow_run' => ['conclusion' => 'failure']]);
+$ws->receive($gt, ['authorization' => "Bearer {$green['secret']}"], $red);
+check('watchers: an event that does not pass the filter leaves the gesture waiting', $gs->get($g['id'])['due'] > time() + 86400);
+$before = $app->notifier()->unread();
+$okb = json_encode(['workflow_run' => ['conclusion' => 'success']]);
+$ws->receive($gt, ['authorization' => "Bearer {$green['secret']}"], $okb);
+$gg = $gs->get($g['id']);
+check('watchers: the pipeline green, the gesture is due now and reminded (one notice)', $gg['due'] <= time() && $gg['reminded'] > 0 && $app->notifier()->unread() === $before + 1 && in_array($g['id'], array_column($gs->waiting(), 'id'), true));
+\Talixio\Privacy::trustAgain(); // a new turn: the events read above made the next act ask first (as it should)
+$r = $app->tools->run('gesture_prepare', ['kind' => 'deploy', 'title' => 'Deploy the site', 'on_watcher' => (string)$green['id']]);
+check('watchers: the assistant prepares one on a watcher by its number', str_contains($r, 'when the watcher « Pipeline green » receives an event'), $r);
+$gs->close($g['id']);
+$deploy = array_values(array_filter($gs->waiting(true), fn($x) => $x['title'] === 'Deploy the site'))[0];
+$ws->delete($green['id']);
+check('watchers: its watcher deleted, a gesture that waited for it is due now (not forgotten)', $gs->get($deploy['id'])['due'] <= time() && $gs->get($deploy['id'])['reminded'] > 0);
+$gs->close($deploy['id'], false);
+
 // the rate: more than PER_HOUR in an hour is refused, said once
 $flood = $ws->create(['name' => 'Flood', 'kind' => 'webhook', 'notify' => 0]);
 $ft = substr($flood['path'], 11);

@@ -108,12 +108,13 @@ final class AgentTools
             ['kind' => ['type' => 'string', 'enum' => Gestures::KINDS], 'title' => ['type' => 'string', 'description' => 'what it does, in a few words'],
              'command' => ['type' => 'string', 'description' => 'the exact command to type, if any'], 'machine' => ['type' => 'string'],
              'link' => ['type' => 'string', 'description' => 'https link: the pipeline, the merge request'], 'project' => ['type' => 'string'],
-             'in_minutes' => ['type' => 'integer', 'description' => 'remind in this many minutes (0 or absent: now)']],
+             'in_minutes' => ['type' => 'integer', 'description' => 'remind in this many minutes (0 or absent: now)'],
+             'on_watcher' => ['type' => 'string', 'description' => 'remind when this watcher (watchers_list: its name or number) receives an event, e.g. the pipeline turning green, instead of at a time']],
             ['kind', 'title'],
             function (array $a) {
-                try { $g = $this->app->gestures()->prepare($a + ['due' => ($m = (int)($a['in_minutes'] ?? 0)) > 0 ? time() + 60 * min($m, 60 * 24 * 30) : 0], 'assistant'); }
+                try { $g = $this->app->gestures()->prepare($a + ['due' => ($m = (int)($a['in_minutes'] ?? 0)) > 0 ? time() + 60 * min($m, 60 * 24 * 30) : 0, 'on' => (string)($a['on_watcher'] ?? '')], 'assistant'); }
                 catch (\InvalidArgumentException $e) { return 'error: ' . $e->getMessage(); }
-                return "gesture #{$g['id']} « {$g['title']} » written down" . ($g['due'] > time() ? ', reminded at ' . date('Y-m-d H:i', $g['due']) : ', reminded now')
+                return "gesture #{$g['id']} « {$g['title']} » written down" . ($g['watch'] ? ", reminded when the watcher « {$g['on']} » receives an event" : ($g['due'] > time() ? ', reminded at ' . date('Y-m-d H:i', $g['due']) : ', reminded now'))
                     . '. It is on Talia\'s screen; the user marks it done.';
             });
     }

@@ -14,6 +14,8 @@ final class Gestures
     public const KINDS = ['push', 'merge', 'label', 'deploy', 'script', 'other'];
     /** How long after a gesture is read « geste fait » marks it: the time to go and do it. */
     public const DONE_WINDOW = 1800;
+    /** The due time of a gesture that waits for a watcher's event (1.137.0): set to now when the watcher fires. */
+    public const ON_EVENT = 4102444800;
     /** Waiting gestures kept at most: an agent that loops cannot fill the list. */
     public const MAX_WAITING = 100;
 
@@ -23,6 +25,9 @@ final class Gestures
             title TEXT NOT NULL, command TEXT NOT NULL DEFAULT '', machine TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '',
             project TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', due INTEGER NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'waiting', reminded INTEGER NOT NULL DEFAULT 0, done_at INTEGER NOT NULL DEFAULT 0)");
+        // 1.137.0: a gesture can wait for a watcher's event (the pipeline green) instead of a time
+        if (!in_array('watch', array_column($app->store->q('PRAGMA table_info(gestures)')->fetchAll(), 'name'), true))
+            $app->store->db->exec('ALTER TABLE gestures ADD COLUMN watch INTEGER NOT NULL DEFAULT 0');
     }
 
     /**
@@ -41,6 +46,11 @@ final class Gestures
         if ($link !== '' && !preg_match('~^https?://[^\s<>"]{1,2000}$~i', $link)) $link = ''; // a link, never javascript: or data:
         $project = trim(mb_substr(preg_replace('/[\x00-\x1f]/u', '', (string)($g['project'] ?? '')), 0, 120));
         $due = max(0, (int)($g['due'] ?? 0));
+        $watch = 0;
+        if (($on = trim((string)($g['on'] ?? ''))) !== '') { // « when the pipeline is green »: due when that watcher fires
+            $w = $this->app->watchers()->find($on) ?? throw new \InvalidArgumentException(I18n::t($this->app, 'No watcher named « {name} » (Automations → Watchers).', ['name' => mb_substr($on, 0, 80)]));
+            $watch = $w['id']; $due = self::ON_EVENT;
+        }
         $st = $this->app->store;
         $same = $st->q("SELECT * FROM gestures WHERE status = 'waiting' AND command = ? AND machine = ? AND title = ? ORDER BY id DESC LIMIT 1", [$command, $machine, $title])->fetch();
         if ($same) {
@@ -49,8 +59,8 @@ final class Gestures
         }
         if ((int)$st->q("SELECT COUNT(*) FROM gestures WHERE status = 'waiting'")->fetchColumn() >= self::MAX_WAITING)
             throw new \InvalidArgumentException('Too many gestures wait already: mark some done first.');
-        $st->q('INSERT INTO gestures(created, kind, title, command, machine, link, project, source, due) VALUES(?,?,?,?,?,?,?,?,?)',
-            [time(), $kind, $title, $command, $machine, $link, $project, mb_substr($source, 0, 120), $due]);
+        $st->q('INSERT INTO gestures(created, kind, title, command, machine, link, project, source, due, watch) VALUES(?,?,?,?,?,?,?,?,?,?)',
+            [time(), $kind, $title, $command, $machine, $link, $project, mb_substr($source, 0, 120), $due, $watch]);
         $id = (int)$st->db->lastInsertId();
         $this->remind(); // due now: the notice goes at once
         return $this->get($id);
@@ -59,21 +69,36 @@ final class Gestures
     public function get(int $id): ?array
     {
         $g = $this->app->store->q('SELECT * FROM gestures WHERE id = ?', [$id])->fetch();
-        return $g ? self::row($g) : null;
+        return $g ? $this->named(self::row($g)) : null;
+    }
+
+    /** The name of the watcher a gesture waits for, shown on its card. */
+    private function named(array $g): array
+    {
+        $g['on'] = $g['watch'] ? (string)($this->app->store->q('SELECT name FROM watchers WHERE id = ?', [$g['watch']])->fetchColumn() ?: '') : '';
+        return $g;
+    }
+
+    /** A watcher fired (1.137.0): the gestures that wait for it are due now, and reminded. */
+    public function onEvent(int $watcher): int
+    {
+        $n = $this->app->store->q("UPDATE gestures SET due = ? WHERE watch = ? AND status = 'waiting' AND due > ?", [time(), $watcher, time()])->rowCount();
+        if ($n) $this->remind();
+        return $n;
     }
 
     private static function row(array $g): array
     {
         return ['id' => (int)$g['id'], 'created' => (int)$g['created'], 'kind' => $g['kind'], 'title' => $g['title'], 'command' => $g['command'],
             'machine' => $g['machine'], 'link' => $g['link'], 'project' => $g['project'], 'source' => $g['source'], 'due' => (int)$g['due'],
-            'status' => $g['status'], 'reminded' => (int)$g['reminded'], 'done_at' => (int)$g['done_at']];
+            'status' => $g['status'], 'reminded' => (int)$g['reminded'], 'done_at' => (int)$g['done_at'], 'watch' => (int)($g['watch'] ?? 0)];
     }
 
     /** The gestures that wait and are due (or all that wait, with $all), the earliest first. */
     public function waiting(bool $all = false): array
     {
         $rows = $this->app->store->q("SELECT * FROM gestures WHERE status = 'waiting'" . ($all ? '' : ' AND due <= ?') . ' ORDER BY due, id', $all ? [] : [time()])->fetchAll();
-        return array_map([self::class, 'row'], $rows);
+        return array_map(fn($r) => $this->named(self::row($r)), $rows);
     }
 
     /** The last ones done or dropped, for the list on Talia's screen. */

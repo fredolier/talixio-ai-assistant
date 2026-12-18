@@ -56,7 +56,11 @@
   commande exacte, la machine, le lien du pipeline. Rien ne le lance. Il apparaît sous *Vous seul* sur l'écran de Talia
   et un avis vous prévient quand il est dû ; « qu'est-ce qui m'attend ? » et le point du matin le comptent. Dites
   « lis-moi le geste » pour l'entendre (la commande reste à l'écran, avec un bouton pour la copier), puis « geste fait »
-  une fois fait (dans les 30 minutes), ou touchez *Fait*.
+  une fois fait (dans les 30 minutes), ou touchez *Fait*. Depuis 1.137.0, un geste peut être dû sur un événement plutôt
+  qu'à une heure : « rappelle-moi de fusionner quand le pipeline est vert » le lie à un veilleur (Automatisations →
+  Veilleurs, voir *Tâches et routines*), et l'avis arrive quand ce veilleur reçoit son événement ; une session d'agent
+  écrit `on:<nom du veilleur>` à la place des minutes. Si le veilleur est supprimé, le geste devient dû aussitôt, il
+  n'est pas oublié.
 - **Cartes** (1.126.0) : quand Talia répond avec des chiffres, l'écran les montre en carte sous la réponse parlée : un
   chiffre avec son évolution, une courbe ou un tableau (la discussion montre les mêmes cartes).
 - **L'appli Android** (1.123.0, en construction) : l'écran de Talia dans une appli, avec la voix du téléphone, un

@@ -4373,6 +4373,8 @@ window.I18N.fr = {
   "Study to relaunch": "Étude à relancer",
   "{n} day(s)": "{n} jour(s)",
   "Left hanging:": "Ce qui traîne :",
+  "Reminded when « {name} » receives an event": "Rappelé quand « {name} » reçoit un événement",
+  "No watcher named « {name} » (Automations → Watchers).": "Aucun veilleur nommé « {name} » (Automatisations → Veilleurs).",
   "{service} is busy (too many requests): the transcription did not go through. Try again in a minute.": "{service} est saturé (trop de demandes) : la transcription n'a pas pu se faire. Réessayez dans une minute.",
   "It is used without a key, with low limits: add its key in Settings → AI accounts, or a second transcriber (Mistral, Gemini, whisper.cpp) to take over.": "Il est utilisé sans clé, avec des limites basses : ajoutez sa clé dans Réglages → Comptes d'IA, ou un second transcripteur (Mistral, Gemini, whisper.cpp) qui prendra le relais.",
   "{service} refused the key it was given (authentication failed): the transcription did not go through. Check the key in Settings → AI accounts: pasted whole, made in the right project, still valid.": "{service} a refusé la clé qu'on lui a donnée (échec d'authentification) : la transcription n'a pas pu se faire. Vérifiez la clé dans Réglages → Comptes d'IA : collée en entier, créée dans le bon projet, toujours valide.",

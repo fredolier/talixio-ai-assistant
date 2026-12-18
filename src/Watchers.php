@@ -78,6 +78,7 @@ final class Watchers
 
     public function delete(int $id): void
     {
+        $this->app->gestures()->onEvent($id); // a gesture that waited for it would wait forever: it is due now
         $this->app->store->q('DELETE FROM watcher_events WHERE watcher = ?', [$id]);
         $this->app->store->q('DELETE FROM watchers WHERE id = ?', [$id]);
     }
@@ -114,6 +115,15 @@ final class Watchers
             'days' => (int)$w['days'], 'filter' => $w['filter'], 'notify' => (bool)$w['notify'], 'task' => (int)$w['task'], 'space' => (int)$w['space'],
             'enabled' => (bool)$w['enabled'], 'checked' => (int)$w['checked'], 'state' => $w['state'], 'fired' => (int)$w['fired'], 'last_fired' => (int)$w['last_fired'],
             'refused' => (int)$w['refused'], 'new' => $new, 'path' => $w['token'] !== '' ? '/api/watch/' . $w['token'] : ''];
+    }
+
+    /** A watcher by its number (« 3 », « #3 ») or its name (case ignored). */
+    public function find(string $nameOrId): ?array
+    {
+        $x = trim($nameOrId);
+        if (preg_match('/^#?(\d+)$/', $x, $m)) return $this->get((int)$m[1]);
+        $id = $this->app->store->q('SELECT id FROM watchers WHERE lower(name) = lower(?) ORDER BY id LIMIT 1', [$x])->fetchColumn();
+        return $id ? $this->get((int)$id) : null;
     }
 
     public function all(): array
@@ -253,6 +263,7 @@ final class Watchers
         $st->q('UPDATE watchers SET fired = fired + 1, last_fired = ? WHERE id = ?', [time(), $id]);
         if ($w['notify']) $this->app->notifier()->notify(I18n::t($this->app, 'Watcher « {name} »', ['name' => $w['name']]), $summary, (int)$w['space'], level: 'internal', type: 'agent');
         if ($w['task'] && ($t = $st->task((int)$w['task'])) && $t['enabled']) $st->updateTask((int)$t['id'], ['next_run' => time()]);
+        $this->app->gestures()->onEvent($id); // 1.137.0: a gesture of yours that waited for this event is due now
     }
 
     /** The worker's minute: pages, certificates and dates whose time has come. No model. */

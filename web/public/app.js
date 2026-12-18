@@ -9048,6 +9048,7 @@ function taliaGestureCard(g, onClose) {
     + (where ? `<p class="muted small no-i18n">${esc(where)}</p>` : '')
     + (g.command ? `<pre class="talia-gesture-cmd no-i18n"><code>${esc(g.command)}</code></pre>` : '')
     + (link ? `<p class="small">${link}</p>` : '')
+    + (g.on && +g.due > Date.now() / 1000 ? `<p class="small">${esc(t('Reminded when « {name} » receives an event', { name: g.on }))}</p>` : '')
     + (g.source ? `<p class="muted small">${esc(t('Prepared by {who}', { who: g.source }))}</p>` : '');
   const row = document.createElement('div'); row.className = 'talia-confirm';
   if (g.command) {

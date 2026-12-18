@@ -172,8 +172,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   OS (Amazfit) variant noted; spec in `docs/design/talia/README.md`. Not coded before J6a is in use.
 - Done: J3-6 (1.129.0): the gestures only Fred makes, prepared by a session (`agent-hook.sh gesture`) or the assistant
   (`gesture_prepare`), reminded when due, read aloud without the command, marked done by him; nothing runs them.
-- Left from J3-6: « the right time » is a time, not an event (the pipeline turning green, the merge request approved:
-  J3-8's watchers); Talixio Code's own « À vous » gestures are not imported.
+- Left from J3-6: Talixio Code's own « À vous » gestures are not imported. (Done in 1.137.0: « the right time » can be a
+  watcher's event, the pipeline turning green, instead of a time.)
 - Done: J3-8 (1.135.0): the watchers, without a model (Automations → Watchers): a webhook signed with the watcher's
   secret (GitHub, GitLab, Bearer or HMAC), a page that must answer, a certificate that expires, a date; a filter;
   repeats dropped, 60 an hour; a notice and the chosen routine run at once (its own prompt; it reads `watch_events`,
@@ -186,7 +186,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   requests count); a ready-made routine « proactive review » in Automations; the studies are matched by words of their
   title, not by meaning.
 - Left from J3-8: a watcher proposed by an agent and accepted by Fred; waking an objective (Pilotage) and not only a
-  routine; a gesture due on an event (the pipeline green) instead of a time; Fleet's watchers as nodes of its tree
+  routine; Fleet's watchers as nodes of its tree
   (R216) fed by this receiver; other sources (a mailbox, an RSS feed, a CVE list, the quota at 70 %: R214 to list with
   Fred); a cost envelope per objective (R210: today the routine's model call is counted as background work).
 - Done: S-5 (1.130.0): the quota register (Activity → Quotas): spend by provider × call type (conversation, voice,

@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.137.0 (2026-12-18)
+
+A gesture of yours can be due on an event, not only at a time.
+
+- « Remind me to merge when the pipeline is green »: a gesture tied to a watcher (`gesture_prepare`'s `on_watcher`,
+  by name or number; `sh agent-hook.sh gesture … on:<watcher>` from a session) waits without a notice, and becomes due
+  and is reminded when that watcher fires (its filter passed). Talia's card says which watcher it waits for. An unknown
+  watcher is refused; a deleted one makes its gestures due at once.
+- Tests: `tests/more/watchers.php` (the gesture part).
+
 ## 1.136.0 (2026-12-18)
 
 What is left hanging, found without a model (J3-9).
