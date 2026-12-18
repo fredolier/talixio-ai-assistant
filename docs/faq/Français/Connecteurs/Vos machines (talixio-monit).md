@@ -82,6 +82,16 @@ talixio-cli n'accepte les actions que sur sa propre machine (127.0.0.1) : faites
 cette machine, ou passez par un tunnel SSH. Chaque plan et chaque action est écrit dans le journal de
 talixio-cli (`/var/lib/talixio-cli/actions.jsonl`) et dans son journal d'audit.
 
+## Le pilote infra (Mon équipe d'agents)
+Avec **Pilote infra** activé (Réglages → Comptes connectés → Infrastructure), une machine qui passe en critique devient
+aussi une mission pour votre équipe d'agents : son rôle `infra/watcher` (paquet `infra` sur le maître, en lecture seule)
+lit l'état et les CVE de la machine, trouve la cause probable et propose des actions. Quand il a fini, vous recevez une
+notification : ce qu'il a trouvé, lu à voix haute, et les actions numérotées (« 1. restart db1 postgresql.service ;
+2. security-upgrade db1 »). Dites **« prépare l'action 1 »** : l'assistant la simule avec talixio-cli, sans rien changer,
+et montre ce qu'elle ferait ; l'exécuter vous est demandé, toujours. L'équipe ne détient jamais le jeton de talixio-cli,
+et une machine reçoit au plus une mission toutes les 6 heures. Demande le secret des alertes, l'adresse des actions et
+Mon équipe d'agents.
+
 ## Plusieurs parcs (le vôtre, celui d'un client)
 Chaque parc a sa propre installation talixio-debian : son collecteur, son talixio-cli, ses jetons et son
 secret d'alerte, si bien que les accès d'un parc n'ouvrent jamais un autre. Dans l'assistant, Réglages →

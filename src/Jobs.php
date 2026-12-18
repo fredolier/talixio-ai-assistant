@@ -399,7 +399,8 @@ final class Jobs
         $j = $this->app->store->job($id);
         $head = $j['status'] === 'done' ? 'finished' : 'failed';
         $how = $j['kind'] === 'meeting'
-            ? "Give the user the meeting summary as written (keep the structure), then offer to add the user's own action items as tasks on the board (board_add, with due dates when stated)."
+            ? "Give the user the meeting summary as written (keep the structure), then offer to add the user's own action items as tasks on the board (board_add, with due dates when stated)"
+                . ($this->app->calendar()->canWrite() ? ", and the meetings or deadlines agreed with a date as calendar entries (calendar_add; guests only once the user names them)" : '') . '.' // 1.206.0 (R252): the agendas"
             : "Relay what matters to the user concisely, with sources; don't mention job numbers unless useful.";
         if ($j['status'] === 'failed' && str_contains((string)$j['result'], 'cost cap')) {
             $how = "It reached its cost cap before finishing. Tell the user, with whatever it found, and that it can carry on from where it stopped: "

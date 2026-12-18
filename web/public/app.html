@@ -187,6 +187,7 @@
                 </select></label>
             </div>
           </div>
+          <details class="ab-team" id="ab-team" hidden><summary id="ab-team-sum"></summary><div class="ab-team-body" id="ab-team-body"></div></details>
           <details class="ab-costs" id="ab-costs" hidden><summary id="ab-costs-sum"></summary><div class="ab-costs-body" id="ab-costs-body"></div></details>
           <div class="ab-main" id="ab-main">
             <nav class="ab-cols" id="ab-cols" aria-label="Sessions"></nav>
@@ -800,6 +801,8 @@
               <div id="pair-box" class="pair-box" hidden>
                 <p id="pair-howto" class="small">Scan this code with the phone's camera, then tap <b>Connect this device</b> on the phone. It works once, for 2 minutes. No password to type.</p>
                 <div id="pair-qr" class="qr"></div>
+                <p id="pair-pc" class="small muted">On a PC, for Talia's ears (talia-pc): run this command instead.</p>
+                <div id="pair-cmd-row" class="row pair-cmd-row"><code id="pair-cmd" class="pair-cmd no-i18n"></code><button id="pair-cmd-copy" class="btn small btn-quiet" type="button">Copy</button></div>
                 <p id="pair-state" class="small" role="status"></p>
                 <div class="row"><button id="pair-cancel" class="btn btn-quiet" type="button">Close</button></div>
               </div>
@@ -990,16 +993,23 @@
         <p id="talia-sub" class="talia-sub no-i18n" aria-live="polite"></p>
         <button id="talia-stop" class="btn" type="button" hidden>Stop</button>
       </div>
+      <p id="talia-meeting" class="talia-meeting small" role="status" hidden><span class="rec-dot" aria-hidden="true"></span> A meeting is being recorded. Say « fin de la réunion » to end it and get the summary.</p>
       <div class="talia-opts">
         <label class="small"><input type="checkbox" id="talia-drive"> Driving: nothing to read or touch, Talia says it all (or say « je conduis »)</label>
         <label class="small"><input type="checkbox" id="talia-loop" checked> Hands-free: stop at the end of my sentence, listen again when Talia asks</label>
         <label class="small"><input type="checkbox" id="talia-speak" checked> Read the answer aloud</label>
+        <label class="small"><input type="checkbox" id="talia-quick"> Quick answers: the fast model answers what I say aloud (shorter wait, less thorough)</label>
         <label class="small talia-voice-row" id="talia-voice-row" hidden>Talia’s voice <select id="talia-voice"></select></label>
         <label class="small"><input type="checkbox" id="talia-sounds" checked> Sounds</label>
         <label class="small" id="talia-wake-row" hidden><input type="checkbox" id="talia-wake"> Wake word: listen for « Talia » on this phone, even screen off (nothing is recorded or sent before the word)</label>
         <label class="small"><input type="checkbox" id="talia-trial"> Trial: compare two transcribers and time each step</label>
       </div>
       <p id="talia-times" class="muted small talia-times no-i18n" hidden></p>
+      <div class="talia-check">
+        <button id="talia-check" class="btn small" type="button">Check Talia</button>
+        <span class="muted small">What your voice goes through on this server, and what to change when Talia is slow or silent.</span>
+        <ul id="talia-check-list" class="talia-check-list" hidden></ul>
+      </div>
       <p id="talia-android" class="muted small talia-android" hidden></p>
       <section id="talia-gestures" class="talia-gestures" hidden>
         <h3>Only you</h3>

@@ -72,6 +72,54 @@ final class TeamTools
             },
             fn(array $a) => 'Give my agent team the development objective « ' . mb_substr((string)($a['title'] ?? ''), 0, 60) . ' » on ' . mb_substr((string)($a['project'] ?? ''), 0, 60)
                 . ', at most ' . max(1, min(6, (int)($a['sessions'] ?? 3) ?: 3)) . " sessions:\n" . mb_substr((string)($a['objective'] ?? ''), 0, 1200) . "\nDone when: " . mb_substr((string)($a['done_when'] ?? ''), 0, 600));
+        $this->tools->register('team_visibility_objective', 'Give my agent team the visibility objective (« lance l\'objectif visibilité »): on each publication day, at the hour set, its publish/publisher '
+            . 'publishes one LinkedIn post or one site article, the next text waiting in the library folder of the objective (subfolders posts and articles) or, when none waits, a new one on the editorial line. '
+            . 'Publishing is autonomous within the team\'s caps; a refusal is said at once, and every Monday a point of the week. « où en est l\'objectif … » and « arrête l\'objectif … » work on it. One runs at a time. The user approves first.',
+            ['title' => ['type' => 'string', 'description' => 'a short name, the one the user will say (« visibilité »)'],
+             'line' => ['type' => 'string', 'description' => 'the editorial line, self-contained: who it speaks to, the subjects (pillars), the voice, what never to say, the site address to point to; the team does not see this conversation'],
+             'targets' => ['type' => 'string', 'description' => 'the targets in figures with their dates (visitors a month, followers, contacts)'],
+             'posts_per_week' => ['type' => 'integer', 'description' => 'optional: LinkedIn posts a week, 0 to 5, default 3 (Monday, Wednesday, Friday)'],
+             'articles_per_week' => ['type' => 'integer', 'description' => 'optional: site articles a week, 0 to 2, default 1 (Tuesday)'],
+             'hour' => ['type' => 'integer', 'description' => 'optional: the hour of publication, 6 to 20, default 8'],
+             'folder' => ['type' => 'string', 'description' => 'optional: the library folder of texts waiting, default /Visibility'],
+             'delay_minutes' => ['type' => 'integer', 'description' => 'optional: the text is prepared first and goes out this many minutes later unless the user holds it (« annule la publication »), 0 to 120, default 30; 0 publishes at once']], ['title', 'line', 'targets'],
+            function (array $a) {
+                if (($g = $this->tools->outsideRuntime('Give my agent team the visibility objective')) !== null) return $g;
+                if (!$this->app->team()->configured()) return 'error: my agent team is not connected (Settings → My agent team).';
+                try { $o = $this->app->teamVisibility()->start((string)$a['title'], (string)$a['line'], (string)$a['targets'], (int)($a['posts_per_week'] ?? 3), (int)($a['articles_per_week'] ?? 1), (int)($a['hour'] ?? 8) ?: 8, (string)($a['folder'] ?? ''), (int)($a['delay_minutes'] ?? 30)); }
+                catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
+                $d = TeamVisibility::days($o['posts'], $o['articles']);
+                return "visibility objective « {$o['title']} » given to the team: posts on ISO days " . (implode(',', $d['post']) ?: 'none') . ', articles on ' . (implode(',', $d['article']) ?: 'none')
+                    . " at {$o['hour']}:00" . ($o['delay'] > 0 ? ", each prepared first and going out {$o['delay']} minutes later unless held (« annule la publication »)" : ', published at once')
+                    . "; texts waiting are read from {$o['folder']}/posts and {$o['folder']}/articles, in name order.";
+            },
+            fn(array $a) => 'Give my agent team the visibility objective « ' . mb_substr((string)($a['title'] ?? ''), 0, 60) . ' »: ' . max(0, min(5, (int)($a['posts_per_week'] ?? 3))) . ' LinkedIn posts and '
+                . max(0, min(2, (int)($a['articles_per_week'] ?? 1))) . " site articles a week, published without asking.\nEditorial line: " . mb_substr((string)($a['line'] ?? ''), 0, 1200) . "\nTargets: " . mb_substr((string)($a['targets'] ?? ''), 0, 400));
+        $this->tools->register('team_visibility_cancel', 'Hold the visibility objective\'s publication that is prepared and not gone out yet (« annule la publication »): it never goes out; the objective goes on with the next one. '
+            . 'To stop the whole objective, « arrête l\'objectif … ». The user approves first.', [], [],
+            function (array $a) {
+                $n = $this->app->teamVisibility()->cancel();
+                return $n > 0 ? "$n prepared publication(s) held: they will not go out." : 'No publication is waiting to go out.';
+            },
+            fn(array $a) => 'Hold the prepared publication of the visibility objective: it will not go out.');
+        $this->tools->register('team_ab_trial', 'Try a change to one of my agent team\'s roles side by side (A/B, « essaie la proposition 3 en A/B »): the team runs its '
+            . 'next tasks of that role half with the role\'s instructions as they are (variant a) and half with the change added (variant b), on similar work, '
+            . 'then reports the audit\'s figures per variant and which does better. Give improvement (an accepted proposal\'s id from the notebook, whose text is '
+            . 'the change), or role and change. Adopting the better variant stays the user\'s (the role\'s pack). The user approves first.',
+            ['improvement' => ['type' => 'integer', 'description' => 'an accepted proposal of the notebook, targeting role:<pack>/<role>'],
+             'role' => ['type' => 'string', 'description' => 'pack/role, e.g. publish/publisher (without improvement)'],
+             'change' => ['type' => 'string', 'description' => 'the instructions variant b adds (without improvement)'],
+             'tasks' => ['type' => 'integer', 'description' => 'how many tasks in all, 4 to 20 (6 by default)']], [],
+            function (array $a) {
+                if (($g = $this->tools->outsideRuntime('Try a role change A/B')) !== null) return $g;
+                $t = self::trial($this->app, $a);
+                if (is_string($t)) return $t;
+                try { $m = $this->app->team()->start($t['objective'], $t['criterion']); }
+                catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
+                return "A/B trial of {$t['role']} given to the team as mission {$m['id']} ({$m['state']}); its report compares variant a and b. Follow it with team_missions.";
+            },
+            fn(array $a) => is_string($t = self::trial($this->app, $a)) ? 'Try a role change A/B (refused before asking: ' . $t . ')'
+                : "Try a change to the role {$t['role']} A/B over {$t['tasks']} tasks. Variant b adds:\n" . $t['change']);
         $this->tools->register('team_mission_stop', 'Stop one of my agent team\'s missions (an id from team_missions): the master stops working on it. The user approves first.',
             ['mission' => ['type' => 'string']], ['mission'],
             function (array $a) {
@@ -105,5 +153,40 @@ final class TeamTools
     {
         $lines = array_map(fn($l) => "- {$l['day']} {$l['alias']} ({$l['model']}): {$l['calls']} calls, {$l['input']} in, {$l['output']} out", $s['lines']);
         return "The team's spending over {$s['days']} days: {$s['calls']} calls ({$s['failed']} failed), {$s['input']} tokens in, {$s['output']} out.\n" . implode("\n", $lines);
+    }
+
+    /**
+     * 1.213.0 (PRD J7-2): an A/B trial of a role's instructions as a mission for the team, with the labels spawn_agent
+     * takes (variant, set by the parent and never believed from the child) and audit_tree's summary per variant. Nothing new
+     * on the team's side: the mission says how to run it. The change comes from an accepted proposal, or from the person.
+     * @return array{role:string, change:string, tasks:int, objective:string, criterion:string}|string
+     */
+    public static function trial(App $app, array $a, ?array $notebook = null): array|string
+    {
+        $tasks = max(4, min(20, (int)($a['tasks'] ?? 6) ?: 6));
+        $tasks += $tasks % 2; // as many of each
+        $role = trim((string)($a['role'] ?? ''));
+        $change = trim((string)($a['change'] ?? ''));
+        if (!empty($a['improvement'])) {
+            try { $all = $notebook ?? $app->team()->improvements(); } catch (\RuntimeException $e) { return 'error: ' . $e->getMessage(); }
+            $p = current(array_filter($all, fn($x) => $x['id'] === (int)$a['improvement']));
+            if (!$p) return 'error: no proposal #' . (int)$a['improvement'] . ' in the notebook.';
+            if ($p['state'] !== 'accepted') return 'error: proposal #' . $p['id'] . ' is ' . ($p['state'] ?: 'not decided') . ': only a proposal the user accepted is tried.';
+            if (!preg_match('#^role:([a-z0-9-]{1,40}/[a-z0-9-]{1,40})$#i', $p['target'], $m)) return 'error: proposal #' . $p['id'] . ' targets ' . $p['target'] . ', not a role: an A/B trial is for a role\'s instructions.';
+            $role = $m[1];
+            $change = $change !== '' ? $change : $p['proposal'];
+        }
+        if (!preg_match('#^[a-z0-9-]{1,40}/[a-z0-9-]{1,40}$#i', $role)) return 'error: role is pack/role, e.g. publish/publisher.';
+        $change = trim(mb_substr((string)preg_replace('/[^\P{C}\n]/u', ' ', $change), 0, 3000));
+        if (mb_strlen($change) < 10) return 'error: say what variant b changes in the instructions.';
+        $half = intdiv($tasks, 2);
+        $objective = "A/B trial of the role $role's instructions, decided by the person. Over the next $tasks tasks of this role (the ordinary work you would give it), "
+            . "spawn its agents alternately: $half with spawn_agent role $role and variant \"a\" (the role's instructions as they are), $half with role $role, variant \"b\" "
+            . "and these instructions added, word for word:\n-----\n$change\n-----\nGive both variants work of the same kind and size. Change nothing else between them. "
+            . "When the $tasks tasks are done, call audit_tree and report its lines « Variant a » and « Variant b » as they are (agents, tokens, achieved, impossible, "
+            . "errors), then in one paragraph which variant does better and on which number, or that the numbers are too few to tell. Do not edit the role or its pack: "
+            . "adopting a variant is the person's.";
+        $criterion = "$tasks tasks of $role done, $half per variant, and the audit's figures for variant a and b reported with a verdict.";
+        return ['role' => $role, 'change' => $change, 'tasks' => $tasks, 'objective' => $objective, 'criterion' => $criterion];
     }
 }

@@ -139,9 +139,25 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   voice chosen (French of France, Google's first), an answer that does not come back said aloud, the wait and each
   turn's times shown. Left: the cause of the missing answer on Fred's server is not known yet (his version and what
   showed are asked); the slow start with Claude Code (a program per answer) is not addressed.
+- Done (1.200.0): *Quick answers*, what is said aloud to the fast tier, and the model shown each turn.
+- Done (1.203.0): *Check Talia* (`TaliaCheck`, `GET /api/talia/check`, `talixio talia-check`): the chain read without a
+  model call, the space's level against the model (the likely cause of « no answer » with the Max plan in a
+  Confidential space); each turn's transcription time and first word, measured by the server. Left: no timed test call
+  of the model from the check (it would cost a turn); the measures are not kept (no history of turns' times).
+- Wake word, 18/12 measures (synthetic « Talia », 10.7 h of real audio held out): with 23,000 more positives, 82 %
+  caught but 175 false wakes/h at 0.5; at most 1/h only at 25 % caught. The small MLP on openWakeWord's features does
+  not reach the bar from synthetic voices alone; next: the CI run with 2 M real windows, then real « Talia » recordings
+  of Fred's voice (a few dozen) or a larger model (openWakeWord's own trainer, with PyTorch).
 - Left from J0-3: Piper is installed by hand (no install.sh step, no Docker image change); a voice is read sentence by
   sentence, each a request (no streaming of the sound inside a sentence); the voices are not compared side by side on a
   real phone (Fred's ear decides); no cloud voice (Mistral, ElevenLabs: confidentiality first).
+- Done in part: J4-1 (1.205.0): Talia's ears on a Windows PC (`desktop/talia_pc.py`, workflow *talia pc* →
+  pre-release `talia-pc`): openWakeWord's streaming pipeline as the Android app's, the models from `/api/talia/wake`,
+  paired as a device (`/api/pair`), one turn through `/api/talia/hear` and the streamed chat, the server's Piper voice or
+  Windows' own. J4-3 decided by Fred (18/12): it stays in `desktop/` of this repository, like the Android app. Left: J4-2 the
+  office station and its 9-out-of-10 measure; J4-4 a light that shows it listens (a console line today; « Talia, silence » and the touch on the phone for what
+  leaves the server came in 1.207.0); no tray icon, no start with Windows; the wake word model still misses the
+  bar (Enter instead); no echo cancellation (Talia's own voice is not heard as a new word because listening pauses).
 - Done: J1-1 and J1-2 (1.115.0, the Talia screen: six states, four sounds, hands-free with silence detection, short
   spoken answers with details after « --- »).
 - Left from J1-1/J1-2: the silence threshold is fixed (level 6 of 128, 1.3 s), not tuned on a real phone; no wake word
@@ -180,8 +196,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   cannot move from one kind to the other; Fleet's objectives (J3 with Sa) will be a third source in the same tab.
 - Done in part: J2-5 and J2-4 (1.122.0): « mode réunion » starts the meeting recorder; a report or an app asked aloud is
   made and said in one sentence.
-- Left from J2-5/J2-4: the meeting's end by voice (« fin de la réunion ») and the agendas (R252/R253); J2-2 the fleet's
-  state (J2-2 done in 1.142.0, J2-3 Dolibarr read in 1.141.0).
+- Done (1.207.0, R252/R253): « fin de la réunion » ends and summarises the meeting, the people in the room are to be
+  told at the start, Talia's screen shows the recording, the summary offers calendar entries. Left: the people's names
+  in a local transcription (R252); « fin de la réunion » is heard only on Talia's screen (the recorder lives in the
+  chat), not on the PC; consent is asked to be said, not recorded.
 - Done: J2-1 (1.126.2): cards (figure, curve, table) in answers, the chat's and Talia's.
 - Left from J2-1: the cards are asked of the model for spoken answers only; no bar chart or several curves.
 - Done: J3-7 (1.127.0): the night mandate (a rule until 08:00) and the morning pack.
@@ -223,7 +241,29 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from J2-2: no curve over time (the collector's history is not drawn); one machine's detail stays text.
 - Left from J2-3: checked against a fake Dolibarr only (the field names `remaintopay`, `fin_validite` and the filter
   syntax are to confirm on Fred's own Dolibarr); the level of business figures (R307, open); no card (curve of
-  collections) yet; supplier invoices and bank lines not read; drafts and reminders are J5-2, gated.
+  collections) yet; supplier invoices and bank lines not read.
+- Done: J5-2 (1.204.0): payment reminders prepared from the late invoices (`dolibarr_reminders`, a read; each email goes
+  through `mail_send`, approved) and draft invoices (`dolibarr_invoice_draft`, always asked, class C by voice) with a
+  second key `TALIXIO_DOLIBARR_DRAFT_KEY`. Left: checked against a fake Dolibarr only (`POST /invoices` returning the
+  id, the fields `subprice`/`tva_tx`/`note_public` to confirm on Fred's Dolibarr); no product from the catalogue (free
+  lines only); no recurring invoice; the reminder's PDF of the invoice is not attached; no follow-up of the reminders
+  sent (a reminder twice in a week is not stopped). Set aside: validating or sending an invoice from the assistant.
+- Done: J7-2 (1.213.0): A/B trials of a role's instructions (`team_ab_trial`), from an accepted proposal or the person's
+  change, as a team mission; the verdict comes in the mission's report. Left: no button on the notebook (by voice or
+  chat); the split rests on the lead following its mission (Fleet does not enforce half and half); no adoption from the
+  assistant (editing the role's pack stays the person's).
+- Done: J5-5 (1.212.0): money within a budget (`money_spend`, `money_spend_over` always asked and class C, `money_list`,
+  `money_end`, « combien reste-t-il dans le budget ? »). Left: the assistant decides and records, it does not pay (the
+  capped virtual card does; no bank or card API is connected); spends are not matched with the bank's lines or Dolibarr's
+  supplier invoices; Fleet's agents ask for money through their mission's report, not a command of their own.
+- Done: Business pilot, prospects and deadlines (1.210.0): a pipeline of prospects with dated follow-ups (`prospect_save`,
+  `prospects`, « qui relancer ? », the daily point), the administrative deadlines (`TALIXIO_DEADLINES`, `deadlines`,
+  « les échéances », a week before and the day before, the period's invoicing from Dolibarr; never declared nor signed),
+  and an invoice reminded once a week at most. Left: no page or card for the pipeline (chat only); no link between a
+  prospect and its contact card or its emails (a reply does not move it to « replied » by itself); deadlines are fixed
+  rules (no public holiday shift, no list of forms per legal status: R307 and the legal status are open); the figure
+  shown is what was invoiced, not what was collected (Dolibarr payments are not read); Fleet's search for prospects is
+  an ordinary mission, with no dedicated role yet.
 - Left from J3-10: per agent or per role (today the figures are for all); Fleet's own event codes (R089, J7); a
   replayed check on frozen cases (J7's audit); the weekly three-line notebook read by Talia.
 - Left from J3-9: the promises said in a conversation (« je te rappelle demain ») are not read (only gestures and
@@ -250,6 +290,32 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J7's assistant side (1.138.0): under To handle → My agent team, how the team is doing (the master's synthesis,
   R219: the master audited from the assistant), its missions, the improvement notebook decided by the person, the
   monthly review of five missions drawn at random (J7-3).
+- Done: the visibility objective (1.206.0): `team_visibility_objective`, a mission a publication day for the team's
+  `publish/publisher` (text waiting in `/Visibility/posts|articles` or a new one), refusals said, a delay with a hold (J5-4a: prepared,
+  said, « annule la publication », then out as written), a point every Monday
+  with the visibility figures (`Visibility`, 1.202.0) when they are set. Left: a page for it in Pilotage; an article and
+  the post that points to it on the same day are not linked yet; the publisher does not read the figures to choose its
+  subjects.
+- Done: J5-4c's assistant side, the visibility figures (1.202.0, `Visibility`): the site's own figures (GET /_stats
+  of the site kit, counted from Caddy's access log without cookie, daily), LinkedIn impressions said by the person (member analytics are for approved tools only; asked on
+  Mondays at 09:00 when a LinkedIn target is set), GitHub stars of listed repositories; monthly targets
+  (`TALIXIO_VISIBILITY_TARGETS`); « les chiffres de visibilité » without a model; tool `visibility`. Left: the site
+  itself (none online today), LinkedIn by an approved tool (paid, to budget) if the spoken figure is
+  not enough, qualified contacts and articles published as figures, a card or chart on a page.
+- Done: J5-1, the infrastructure pilot (1.209.0, `InfraTeam`, with agent-network 0.46.0 pack `infra`): a CRITICAL alert
+  becomes a mission for the team's `infra/watcher` (opt-in `TALIXIO_INFRA_TEAM`, one per machine per 6 hours); its
+  `Proposed action:` lines are said numbered, « prépare l'action N » simulates one (infra_plan), infra_execute always asks.
+  Left: the weekly check is not scheduled by the assistant (a routine giving the mission works); group targets are
+  not proposed (one machine per action); a recovery (back to OK) does not close the mission.
+- Done: J3-2, my agent team on the Agents board (1.208.0, `GET /api/team/overview`): a strip above the board with each
+  agent (indented by depth, state, tokens, silence, errors), today's tokens, missions open and what waits for the person,
+  read at most once a minute, each part failing on its own. Left: the team's agents are not columns of the board (they
+  are not Claude Code sessions and are not answered there); no per-agent stop from the strip (stopping stays a mission).
+- Done: J3-4, the read gate for the team (1.201.0, with agent-network 0.43.0): `team_grants` (one token per agent or
+  role, kept hashed, shown once; its folders; mode read or ask, a yes holding 7 days) and `team_reads` (each request
+  journaled: agent, search or file, results, served/refused/pending/approved/denied), under To handle → My agent team;
+  Internal only even inside a named folder (tested against a Confidential space). Left: grants on other sources than
+  the library (mail, calendar: not open to the team at all today), a grant that expires by itself.
 - Done: a development objective by voice, end to end (1.173.0, with agent-network 0.42.0): `team_dev_objective`
   (« lance un objectif de dev sur le projet X », voice class B), the team's `code/lead` runs up to N sessions on one
   branch, the session opens the pull request (`CODE_OPEN_PR`), `TeamDev` follows the mission every 2 minutes while it
@@ -825,6 +891,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     D15b removed, a toast still on screen in one run and the width of a time in the task history.
 
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
+- Done (1.214.0): security review of the day's agent-team surfaces (library gate, visibility, infrastructure pilot,
+  `/api/team/*`, the team overview): an ask-mode search gave file text without asking (fixed), the visibility tool was
+  not an untrusted source (fixed). Left: who besides the person can write into `/Visibility/posts|articles`, which the
+  visibility objective publishes from on its own (synced or imported files), not reviewed yet.
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.
 - 7.5: reproducible images, with pinned versions and checksums, and optional build failures made visible.
 - The agent board hook passes its token on `curl`'s command line (visible in the process list):
@@ -1072,7 +1142,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   plan as a table (machines × packages) instead of text; long upgrades run in talixio-cli's request (no job queue yet).
   Done (1.190.0): several fleets (D-11), each its own collector, talixio-cli, tokens and alert secret. Left: a client's
   fleet with its own approvers; the fleets in a form instead of JSON; a daily « état du parc » per fleet.
-  Done (1.191.0): « quelles CVE critiques ? » and « mets à jour le groupe … » said aloud (D-12), the update simulated
+  Done (1.215.0): « quelles CVE critiques ? » and « mets à jour le groupe … » said aloud (D-12), the update simulated
   then approved by « oui ». Left: « redémarre … » aloud; reading the plan out loud beyond its count.
 - Signing in (`docs/design/connexion.md`): decided 2026-12-12, one sign-in for all spaces, all three steps, in the order
   C (done in 1.100.0), A (done in 1.102.0), B. Still open: path mode or subdomains on Frédéric's server; which phone

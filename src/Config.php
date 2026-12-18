@@ -127,6 +127,17 @@ final class Config
     public string $infraToken = '';
     public string $dolibarrUrl = '';  // J2-3: Dolibarr's REST API, read with a user's API key (DOLAPIKEY)
     public string $dolibarrKey = '';
+    public string $dolibarrDraftKey = ''; // J5-2 (1.204.0): a second user's key, who may create invoices: drafts only
+    public string $deadlines = '';
+    public float $moneyBudget = 0.0;   // 1.212.0 (J5-5): euros a month spent without asking (0: every spend asks)
+    public float $moneyMaxOne = 0.0;   // the most for one spend (0: the budget)
+    public string $moneyCard = '';     // the name of the capped card to pay with (never its number)      // 1.210.0: the administrative deadlines, « URSSAF=monthly:last; CFE=yearly:12-15 »
+    public string $siteStatsUrl = '';    // 1.202.0 (J5-4c): the site's own figures, GET …/_stats, with a read-only token
+    public string $siteStatsKey = '';
+    public string $visibilityTargets = ''; // « site_visitors=800; linkedin_impressions=20000 » a month
+    public string $visibilityGithub = '';  // public repositories whose stars count, owner/repo, comma-separated
+    public string $visibilityGithubApi = 'https://api.github.com';
+    public string $infraTeam = 'off'; // 1.209.0 (J5-1): a critical machine becomes a mission for the team's infra/watcher
     public string $infraAlertSecret = ''; // D-6: the collector signs its alerts with it (HMAC-SHA256)
     public string $infraCliUrl = '';   // D-8: the talixio-cli API (plan and execute actions on the machines), with an operator token
     public string $infraCliToken = '';
@@ -341,8 +352,19 @@ final class Config
         $c->infraUrl = rtrim(trim($e('TALIXIO_INFRA_URL')), '/');
         $c->infraToken = trim($e('TALIXIO_INFRA_TOKEN'));
         $c->infraAlertSecret = trim($e('TALIXIO_INFRA_ALERT_SECRET'));
+        $c->infraTeam = strtolower(trim($e('TALIXIO_INFRA_TEAM', 'off')));
         $c->dolibarrUrl = rtrim(trim($e('TALIXIO_DOLIBARR_URL')), '/');
         $c->dolibarrKey = trim($e('TALIXIO_DOLIBARR_KEY'));
+        $c->dolibarrDraftKey = trim($e('TALIXIO_DOLIBARR_DRAFT_KEY'));
+        $c->deadlines = trim($e('TALIXIO_DEADLINES'));
+        $c->moneyBudget = max(0.0, min(100000.0, (float)$e('TALIXIO_MONEY_BUDGET', '0')));
+        $c->moneyMaxOne = max(0.0, (float)$e('TALIXIO_MONEY_MAX_ONE', '0'));
+        $c->moneyCard = trim(mb_substr((string)preg_replace('/\d{6,}/', '…', $e('TALIXIO_MONEY_CARD')), 0, 80));
+        $c->siteStatsUrl = rtrim(trim($e('TALIXIO_SITE_STATS_URL')), '/');
+        $c->siteStatsKey = trim($e('TALIXIO_SITE_STATS_KEY'));
+        $c->visibilityTargets = trim($e('TALIXIO_VISIBILITY_TARGETS'));
+        $c->visibilityGithub = trim($e('TALIXIO_VISIBILITY_GITHUB'));
+        $c->visibilityGithubApi = rtrim(trim($e('TALIXIO_VISIBILITY_GITHUB_API', 'https://api.github.com')), '/') ?: 'https://api.github.com';
         $c->infraCliUrl = rtrim(trim($e('TALIXIO_INFRA_CLI_URL')), '/');
         $c->infraCliToken = trim($e('TALIXIO_INFRA_CLI_TOKEN'));
         $c->infraFleet = strtolower(trim($e('TALIXIO_INFRA_FLEET')));

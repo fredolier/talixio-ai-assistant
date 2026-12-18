@@ -1471,7 +1471,8 @@ final class AgentHub
             [$all] = $this->goalsNamed('', true);
             [$teams] = $this->teamsNamed('', true);
             $dev = $app->teamDev()->named(''); // 1.173.0: the development objectives given to the team
-            $lines = [...array_map($line, $all), ...array_map($team, $teams), ...array_map(fn($o) => $app->teamDev()->line($o, false), $dev)];
+            $vis = $app->teamVisibility()->named(''); // the visibility objective given to the team
+            $lines = [...array_map($line, $all), ...array_map($team, $teams), ...array_map(fn($o) => $app->teamDev()->line($o, false), $dev), ...array_map(fn($o) => $app->teamVisibility()->line($o, false), $vis)];
             return $lines ? implode(' ', array_slice($lines, 0, 5)) . (count($lines) > 5 ? ' ' . I18n::t($app, '({n} more after this one.)', ['n' => count($lines) - 5]) : '')
                 : I18n::t($app, 'No objective is running.');
         }
@@ -1479,6 +1480,7 @@ final class AgentHub
         if (!$hit) {
             [, $teams] = $this->teamsNamed($name, false);
             if (!$teams && ($dev = $app->teamDev()->named($name))) return $app->teamDev()->line($dev[0], $full);
+            if (!$teams && ($vis = $app->teamVisibility()->named($name))) return $app->teamVisibility()->line($vis[0], $full);
             if (!$teams) return I18n::t($app, 'No objective matches « {name} ».', ['name' => $name]);
             $live = array_values(array_filter($teams, fn($d) => in_array($d['status'], ['running', 'finalizing'], true)));
             return $team(($live ?: $teams)[0]);
@@ -1495,6 +1497,8 @@ final class AgentHub
         if (!$hit && !$teamHit) { // 1.173.0: a development objective given to my agent team
             $dev = array_values(array_filter($this->app->teamDev()->named($name), fn($o) => $o['state'] === 'running' && trim($name) !== ''));
             if (count($dev) === 1) { try { return $this->app->teamDev()->stop($dev[0]); } catch (\RuntimeException $e) { return $e->getMessage(); } }
+            $vis = array_values(array_filter($this->app->teamVisibility()->named($name), fn($o) => $o['state'] === 'running' && trim($name) !== ''));
+            if (count($vis) === 1) return $this->app->teamVisibility()->stop($vis[0]);
         }
         if (!$hit && !$teamHit) return $all || $teams ? I18n::t($this->app, 'No running objective matches « {name} ». Running: {list}.', ['name' => $name, 'list' => $titles([...$all, ...$teams])])
             : I18n::t($this->app, 'No objective is running.');

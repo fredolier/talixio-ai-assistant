@@ -605,6 +605,42 @@ final class Agent
             $store->addMessage('assistant', $channel, $reply, ['dolibarr' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
             return $reply;
         }
+        // 1.212.0 (J5-5): « combien reste-t-il dans le budget ? », without the model
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && Money::isAsk(self::isSpoken($text) ? self::unspoken($text) : $text)) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = $this->app->money()->text();
+            $store->addMessage('assistant', $channel, $reply, ['money' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            return $reply;
+        }
+        // 1.210.0: « les échéances » and « qui relancer ? », without the model; prospects named only where they may be read
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true)) {
+            $plain = self::isSpoken($text) ? self::unspoken($text) : $text;
+            if (Business::isDeadlinesAsk($plain) || Business::isFollowUpAsk($plain)) {
+                $store->addMessage('user', $channel, $text, null, [], $space);
+                $b = $this->app->business();
+                $reply = Business::isDeadlinesAsk($plain) ? $b->deadlinesText() : $b->followUpText($channel === 'web' || $this->app->privacy()->effective() === 'internal');
+                $store->addMessage('assistant', $channel, $reply, ['business' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+                return $reply;
+            }
+        }
+        // 1.202.0 (J5-4c): « impressions LinkedIn : 4 200 » is recorded, « les chiffres de visibilité » read aloud, without the model
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true)) {
+            $plain = self::isSpoken($text) ? self::unspoken($text) : $text;
+            $said = Visibility::parseSaid($plain);
+            if ($said !== null || Visibility::isAsk($plain)) {
+                $store->addMessage('user', $channel, $text, null, [], $space);
+                $reply = $said !== null ? $this->app->visibility()->said($said[0], $said[1]) : $this->app->visibility()->text();
+                $store->addMessage('assistant', $channel, $reply, ['visibility' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+                return $reply;
+            }
+        }
+        // 1.209.0 (J5-1): « prépare l'action 2 »: one of the infrastructure pilot's proposals simulated with talixio-cli, nothing changed
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && ($channel === 'web' || $this->app->privacy()->effective() === 'internal') && ($n = InfraTeam::parsePrepare(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = $this->app->infraTeam()->prepare($n);
+            $store->addMessage('assistant', $channel, $reply, ['infra' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            return $reply;
+        }
         // 1.142.0 (J2-2): « état du parc »: the machines from the collector, without the model, as cards where they may be named
         if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && InfraTools::isAsk(self::isSpoken($text) ? self::unspoken($text) : $text)) {
             $store->addMessage('user', $channel, $text, null, [], $space);

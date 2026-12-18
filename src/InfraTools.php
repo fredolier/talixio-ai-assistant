@@ -253,7 +253,10 @@ final class InfraTools
         $reasons = array_slice(array_map(fn($r) => mb_substr((string)$r, 0, 160), is_array($e['reasons'] ?? null) ? $e['reasons'] : []), 0, 5);
         $title = $to === 'OK' ? I18n::t($this->app, 'A machine is back to normal') : I18n::t($this->app, 'A machine needs attention');
         $text = (count($this->fleets()) > 1 ? '[' . $fleet . '] ' : '') . $host . ': ' . ($from ?? 'new') . ' → ' . $to . ($reasons ? ' (' . implode('; ', $reasons) . ')' : '');
-        if ($to === 'CRITICAL') $this->app->notifier()->notify($title, $text, level: 'internal', type: 'security');
+        if ($to === 'CRITICAL') {
+            $this->app->notifier()->notify($title, $text, level: 'internal', type: 'security');
+            $this->app->infraTeam()->onAlert($fleet, $host, $from ?? 'new', $to, $reasons, $now); // 1.209.0 (J5-1): the team investigates, if on
+        }
         else $this->app->notifier()->notify($title, $text, level: 'internal', type: 'system');
         return [200, 'ok'];
     }

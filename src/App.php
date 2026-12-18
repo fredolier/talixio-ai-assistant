@@ -258,6 +258,10 @@ final class App
     public function looseEnds(): LooseEnds { return new LooseEnds($this); }
     public function indicators(): Indicators { return new Indicators($this); }
     public function dolibarr(): Dolibarr { return new Dolibarr($this); }
+    public function visibility(): Visibility { return new Visibility($this); }
+    public function business(): Business { return new Business($this); }
+    public function money(): Money { return new Money($this); }
+    public function infraTeam(): InfraTeam { return new InfraTeam($this); }
     public function skills(): Skills { return new Skills($this); }
     public function assessor(): Assessor { return new Assessor($this); }
     public function director(): Director { return new Director($this); }
@@ -288,6 +292,7 @@ final class App
     public function team(): AgentNetwork { return $this->team ??= new AgentNetwork($this); }
     public function teamLibrary(): TeamLibrary { return new TeamLibrary($this); }
     public function teamDev(): TeamDev { return new TeamDev($this); }
+    public function teamVisibility(): TeamVisibility { return new TeamVisibility($this); }
     public function knowledge(): Knowledge { return $this->knowledge ??= new Knowledge($this); }
     public function google(): Google { return new Google($this); }
     public function microsoft(string $purpose = ''): Microsoft { return new Microsoft($this, $purpose); }

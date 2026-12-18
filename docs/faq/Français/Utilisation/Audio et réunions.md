@@ -77,6 +77,25 @@
   Talia pour Android* (autorisez une fois l'installation depuis le navigateur) ; les versions suivantes sont signées
   avec la même clé et s'installent par-dessus. Un APK posé à la main avec `talixio talia-apk` est gardé ;
   `TALIXIO_TALIA_BUILD=off` coupe la récupération.
+- **Talia sur votre PC** (1.205.0, Windows) : *talia-pc.exe* écoute « Talia » sur le micro du PC, puis envoie ce que
+  vous dites ensuite à l'assistant et lit la réponse courte à voix haute (les détails s'affichent dans sa fenêtre). Rien
+  ne quitte le PC avant le mot. Téléchargez-le depuis la pré-version *talia-pc* du dépôt de l'assistant
+  (github.com/fredolier/talixio-ai-assistant/releases/tag/talia-pc). Pour le connecter : Réglages → Appareils →
+  *Connecter un téléphone*, copiez la commande affichée sous le code (`talia-pc pair <adresse> <code>`, valable
+  2 minutes) et lancez-la dans un terminal ; le PC apparaît alors parmi vos appareils et peut y être déconnecté. Lancez
+  `talia-pc` pour écouter. Options : `--voice fr_FR-siwis-medium` (une voix Piper du serveur ; sinon la voix de
+  Windows), `--quick` (réponses rapides), `--space N`, `--say "…"` (un tour à partir d'un texte tapé). Tant que le
+  serveur n'a pas de modèle de mot d'éveil, appuyez sur Entrée pour parler.
+- **Vérifier Talia** (1.203.0) : quand Talia est lente ou muette, touchez *Vérifier Talia* sous l'orbe (la vérification
+  s'affiche aussi d'elle-même quand aucune réponse ne revient). Ligne par ligne : la version, le transcripteur, le modèle
+  qui répond à la voix, si le niveau de cet espace permet à ce modèle de répondre (le forfait Max est refusé dans un
+  espace Confidentiel, donc rien ne revient), le démarrage d'une réponse (un programme Claude Code par réponse prend
+  quelques secondes), le budget et la voix ; une ligne en rouge ou orange dit quoi changer. Sur le serveur,
+  `talixio talia-check [espace] [quick]` affiche la même chose. Les temps de chaque tour montrent aussi la transcription
+  seule et l'arrivée du premier mot.
+- **Réponses rapides** (1.200.0) : sur l'écran de Talia, cochez *Réponses rapides* et ce que vous dites à voix haute
+  part vers le modèle rapide (Réglages → Modèle et budget) au lieu du modèle habituel : attente plus courte, réponse moins
+  approfondie. Gardé sur chaque appareil. Sous l'orbe, chaque tour affiche quel modèle a répondu.
 - **Talia plus claire** (1.167.0) : la voix du téléphone est une voix française de France (celle de Google quand le
   téléphone l'a, plutôt que le moteur du fabricant) ; une longue attente affiche « Je réfléchis encore… » avec ses
   secondes ; quand aucune réponse ne revient, Talia le dit et renvoie au chat ; sous l'orbe, chaque tour affiche le temps
@@ -104,6 +123,13 @@
   entre deux phrases (relâché 20 secondes après que Talia s'est mise en veille, ou quand vous quittez), la fin de votre
   phrase est détectée après 1,1 s de silence, et un court extrait part au transcripteur tel quel. Depuis 1.132.0, Talia
   commence à parler dès la première phrase complète de la réponse, pendant que la suite s'écrit.
+- **Une réunion de bout en bout à la voix** (1.207.0) : quand « mode réunion » lance l'enregistreur, Talia vous demande
+  de prévenir tout le monde dans la pièce qu'elle est enregistrée ; l'écran de Talia montre ensuite qu'une réunion est
+  en cours d'enregistrement. Dites « fin de la réunion » à Talia (revenu sur son écran, ou avec le mot d'éveil sur le
+  téléphone) : l'enregistrement s'arrête et est résumé comme avec *Résumer la réunion*. Le résumé propose ensuite vos
+  actions comme tâches et les réunions ou échéances convenues comme entrées d'agenda (invités seulement quand vous les
+  nommez). Sur le PC (*talia-pc*), « Talia, silence » arrête l'écoute jusqu'à ce que vous appuyiez sur Entrée, et une
+  demande qui sort du serveur attend un toucher sur votre téléphone ou dans l'app.
 - **À la voix** (1.122.0) : dites « mode réunion » (« enregistre la réunion ») à Talia : l'enregistreur de réunion de la
   discussion démarre, visible là ; touchez *Résumer la réunion* à la fin. Demandez à voix haute un rapport (« fais-moi un
   rapport sur … ») ou une appli : il est fait, Talia dit en une phrase ce qu'il dit et où il est, le lien reste à l'écran.

@@ -79,6 +79,15 @@ talixio-cli only accepts actions on its own machine (127.0.0.1): run the assista
 through an SSH tunnel. Every plan and every action is written to talixio-cli's journal
 (`/var/lib/talixio-cli/actions.jsonl`) and to its audit log.
 
+## The infrastructure pilot (My agent team)
+With **Infrastructure pilot** on (Settings → Connected accounts → Infrastructure), a machine that turns critical also
+becomes a mission for your agent team: its `infra/watcher` role (pack `infra` on the master, read only) reads the
+machine's state and CVEs, finds the likely cause and proposes actions. When it is done you get one notification: what it
+found, read aloud, and the actions numbered (« 1. restart db1 postgresql.service; 2. security-upgrade db1 »). Say
+**« prépare l'action 1 »**: the assistant simulates it with talixio-cli, changing nothing, and shows what it would do;
+carrying it out is asked to you, always. The team never holds talixio-cli's token, and a machine gets at most one
+mission every 6 hours. Needs the alert secret, the actions address and My agent team.
+
 ## Several fleets (yours, a client's)
 Each fleet has its own talixio-debian installation: its own collector, talixio-cli, tokens and alert
 secret, so one fleet's access never opens another. In the assistant, Settings → Connected accounts →

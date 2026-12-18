@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.191.0 (2026-12-18)
+## 1.215.0 (2026-12-18)
 
 Talia for your machines, said aloud (talixio-debian D-12).
 
@@ -15,6 +15,164 @@ Talia for your machines, said aloud (talixio-debian D-12).
   The request keeps when and from where it was approved. A group or a machine must be named, so « mets à jour le
   site » is not taken for it.
 - FAQ « Your machines » / « Vos machines »: said aloud.
+## 1.214.0 (2026-12-18)
+
+Security review of the day's agent-team surfaces.
+
+- **Fix:** in *Asks for each file* mode, a library search by an agent of My agent team returned up to 20 snippets of
+  400 characters a call, without asking: repeated searches read the folder without the person's yes. A search now names
+  the files and gives no text of a file the person has not allowed to that agent (7 days, as for a file read).
+- **Fix:** the visibility figures carry the site's most-read paths, which any visitor writes into the access log: the
+  `visibility` tool now counts as a source written by others, so the next action after it asks.
+## 1.213.0 (2026-12-18)
+
+A/B trials of the agent team's instructions (PRD J7-2).
+
+- Tool `team_ab_trial` (approved first): from an accepted proposal of the notebook (« essaie la proposition 3 en A/B »),
+  or a role and a change, the team runs its next tasks of that role half as they are (variant a) and half with the change
+  (variant b), then reports the audit's figures per variant and a verdict. Uses what the team already has (variant labels
+  set by the parent, `audit_tree`); adopting a variant stays yours.
+- FAQ: My agent team, in both languages.
+
+## 1.212.0 (2026-12-18)
+
+Money within a budget (PRD J5-5).
+
+- *Spending budget*, *Most for one spend* and *Card to pay with* in Settings → Business figures. `money_spend`: within
+  the month's budget, a spend is allowed at once, recorded and said to you; beyond it, over the limit for one spend, or
+  for any bank transfer, it becomes `money_spend_over`, always asked on screen (never by a « yes » said aloud).
+- Subscriptions count every month until ended (`money_end`); `money_list` and « combien reste-t-il dans le budget ? »
+  give the month. Taxes, contributions and fines are refused: they stay yours. A card number in the settings is never kept.
+- FAQ: Spending within a budget, in both languages.
+
+## 1.210.0 (2026-12-18)
+
+Prospects and deadlines (PRD Business pilot).
+
+- Prospects to follow up: tool `prospect_save` (new, contacted, replied, meeting, proposal, won, lost; the next follow-up
+  dated by the stage unless given) and `prospects` (read): the follow-ups due come with what is known, the emails go
+  through `mail_send`, which you approve. « qui relancer ? » answers without the model; the follow-ups due join the daily
+  point on what is left hanging.
+- Administrative deadlines: *Administrative deadlines* in Settings → Business figures (`URSSAF=monthly:last;
+  CFE=yearly:12-15`), said a week before and the day before in the daily point, « les échéances » aloud, tool `deadlines`
+  (read) with what Dolibarr shows as invoiced over each period. Nothing is ever declared, paid or signed.
+- Payment reminders: an invoice whose reminder was prepared is left out for a week, unless you ask again (a J5-2 leftover).
+- FAQ: Prospects and deadlines, in both languages.
+
+## 1.209.0 (2026-12-18)
+
+The infrastructure pilot (PRD J5-1).
+
+- With *Infrastructure pilot* on (Settings → Connected accounts → Infrastructure), a machine that turns critical becomes
+  a mission for My agent team's `infra/watcher` (agent-network 0.46.0, pack `infra`, read only), at most one per machine
+  every 6 hours. Its report is said once, with the proposed actions numbered.
+- « prépare l'action 2 » simulates a proposed action with talixio-cli, changing nothing; carrying it out always asks you.
+  Only well-formed actions are kept (security-upgrade, upgrade, restart with its unit, reboot, on a machine name).
+- Tool `infra_proposals` (read). FAQ: Your machines, in both languages.
+
+## 1.208.0 (2026-12-18)
+
+My agent team on the Agents board (PRD J3-2).
+
+- Pilotage → Agents: once the team is connected, a strip above the board shows how it is doing: agents, how many are
+  working or no longer answering, today's tokens, missions open, commands waiting for you. Opened, it lists each agent
+  under the one that started it, with its state, tokens, silence and errors; **Open my agent team** leads to To handle.
+- `GET /api/team/overview`, read at most once a minute; an older master without one of its routes still shows the rest.
+- FAQ: My agent team, in both languages.
+
+
+## 1.207.0 (2026-12-18)
+
+A meeting with Talia, from start to end by voice.
+
+- « mode réunion »: Talia asks you to tell the people in the room that it is recorded, and its screen shows the
+  recording while it lasts; « fin de la réunion » ends it and summarises it, as *Summarise meeting* does.
+- A meeting's summary now also offers the meetings and deadlines agreed as calendar entries, beside the action items.
+- talia-pc: « Talia, silence » stops listening until Enter; a request that leaves the server says to confirm it with a
+  touch on the phone or in the app (anyone at the office can speak to the PC).
+## 1.206.0 (2026-12-18)
+
+The visibility objective, given to my agent team (Business pilot, LinkedIn and the site).
+
+- « lance l'objectif visibilité » (tool `team_visibility_objective`, approved once, voice class B): an editorial line,
+  targets in figures, LinkedIn posts (0 to 5, default 3: Monday, Wednesday, Friday) and site articles (0 to 2, default 1:
+  Tuesday) a week, an hour (default 8:00), a library folder of texts waiting (default `/Visibility`, with `posts` and
+  `articles` made).
+- On each publication day at that hour, one mission for the team's `publish/publisher`: the next text waiting, in name
+  order, published as written after the role's checks, or a new text on the line that repeats none of the recent titles.
+  The result's « Title: » line and link are kept; a publication that did not go out is said at once with the « Aloud: »
+  sentences. Every Monday, the week: what went out, totals, texts still waiting, the visibility figures
+  (1.202.0) when set, the targets. No model on this side.
+- « où en est l'objectif visibilité » (count, last title, links shown below), « arrête l'objectif visibilité » (stops the
+  publication going out too), the morning list of objectives. One visibility objective at a time.
+- A delay before a publication goes out (PRD J5-4a; `delay_minutes`, 0 to 120, default 30): the publisher first prepares
+  the text without publishing it, the person is told what goes out and when (the text below), « annule la publication »
+  (tool `team_visibility_cancel`) holds it for good; at its hour it goes out as written.
+
+## 1.205.0 (2026-12-18)
+
+Talia on your PC.
+
+- *talia-pc* (Windows, `desktop/talia_pc.py`, built by CI into the pre-release *talia-pc*): listens for « Talia » on the
+  PC's microphone with the same wake word models as the Android app, sends what you say next to the assistant and
+  reads the answer aloud; nothing leaves the PC before the word. Without a wake word model yet, Enter starts a turn.
+- It connects like a phone: Settings → Devices → *Connect a phone* now also shows the command to paste on the PC (no
+  password kept; the PC is listed among your devices and can be signed out).
+
+## 1.204.0 (2026-12-18)
+
+Dolibarr: reminders and draft invoices, always with your approval.
+
+- « relance les clients en retard »: one email per late customer, written from Dolibarr's late invoices with the tone
+  that fits how late they are, to the customer's address; each email is approved before it leaves.
+- Draft invoices in Dolibarr, after you approve the request (customer, lines, totals); validating and sending stay
+  yours in Dolibarr, and a « yes » said aloud never creates one. They need a second Dolibarr key, of a user who may
+  create invoices (Settings → Connected accounts → Dolibarr), so the reading key stays read-only.
+
+## 1.203.0 (2026-12-18)
+
+Talia says where the wait goes, and why it stays silent.
+
+- Talia's screen: *Check Talia* lists what your voice goes through on this server (version, transcriber, the model that
+  answers aloud, whether this space's level allows it, how an answer starts, budget, voice), each row saying what to
+  change; it shows by itself when no answer comes back. `talixio talia-check` prints it on the server.
+- Under the orb, each turn's times also show the transcription alone and when the first word arrived (measured by the
+  server).
+
+## 1.202.0 (2026-12-18)
+
+Visibility figures for the Business pilot (PRD J5-4c).
+
+- « Les chiffres de visibilité » reads aloud this month's figures against your targets, without the model: site
+  visitors and pageviews counted by the site itself from its access log (no cookie, read once a day), LinkedIn impressions you say
+  (« impressions LinkedIn : 4 200 »), and GitHub stars.
+- Settings → Connected accounts → Business figures: the site's statistics address and read-only token, monthly
+  targets, repositories. With a LinkedIn target,
+  last week's figure is asked on Monday at 09:00 if you have not given it. The model reads the same figures (tool
+  « visibility »).
+
+## 1.201.0 (2026-12-18)
+
+The library's read gate for my agent team, agent by agent (PRD J3-4, with agent-network 0.43.0).
+
+- To handle → My agent team → *Your library, as the team's memory*: **Make its token** gives one agent or role of the
+  team its own token, its own folders and a mode: *Reads at once*, or *Asks for each file* (each new file waits for
+  your yes, which holds 7 days; the request is notified and counts in To handle).
+- Every request is journaled (*Last reads*: agent, what, results, outcome); **Revoke** closes a token at once. Tokens
+  are kept hashed and shown once. A Confidential or Secret space stays out whatever the grant.
+
+## 1.200.0 (2026-12-18)
+
+Talia, quicker when you want it; the wake word's training goes on after a stop.
+
+- Talia's screen: *Quick answers* sends what you say aloud to the fast model (Settings → Model and budget), for a
+  shorter wait; kept on each device, off by default. Typed messages are not affected.
+- Under the orb, each turn now also shows which model answered, beside the times and the version.
+- The wake word's trainer goes on from its last epoch when it is stopped (`CHECKPOINT=1`), and the workflow *talia
+  wake word* takes 12,000 more « Talia » clips and 2 million windows of real audio (inputs *positives*, *windows*).
+  Measured here: 82 % caught at 175 false wakes per hour of real audio (threshold 0.5), 25 % at 0.9 per hour: the bar
+  (80 % at most one per hour) is not reached yet, no model is published.
+- FAQ: Voice notes, meetings and transcription, in both languages.
 
 ## 1.190.0 (2026-12-18)
 

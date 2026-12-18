@@ -5118,16 +5118,19 @@ $('#pair-start').onclick = async () => {
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     $('#pair-qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
   } catch { $('#pair-qr').textContent = url; }
-  $('#pair-qr').hidden = $('#pair-howto').hidden = false; $('#pair-box').hidden = false; $('#pair-start').textContent = t('Show a new code');
+  // 1.205.0: the same code for a PC's talia-pc (Talia's ears on Windows), as a command to paste
+  $('#pair-cmd').textContent = `talia-pc pair ${new URL('./', document.baseURI).href.replace(/\/$/, '')} ${p.token}`;
+  $('#pair-cmd-copy').onclick = () => navigator.clipboard?.writeText($('#pair-cmd').textContent).then(() => toast(t('Copied')), () => {});
+  $('#pair-qr').hidden = $('#pair-howto').hidden = $('#pair-pc').hidden = $('#pair-cmd-row').hidden = false; $('#pair-box').hidden = false; $('#pair-start').textContent = t('Show a new code');
   const state_ = $('#pair-state');
   const tick = async () => {
     const left = Math.max(0, p.expires - Math.floor(Date.now() / 1000));
     let s; try { s = await api('api/devices/pair/' + p.id); } catch { return; }
     if (s.state === 'done') {
-      pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = true;
+      pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = $('#pair-pc').hidden = $('#pair-cmd-row').hidden = true;
       state_.textContent = t('{name} is connected.', { name: signedDeviceName(s.device) }); loadDevices();
     } else if (s.state === 'expired' || left === 0) {
-      pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = true; state_.textContent = t('The code expired. Show a new one.');
+      pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = $('#pair-pc').hidden = $('#pair-cmd-row').hidden = true; state_.textContent = t('The code expired. Show a new one.');
     } else state_.textContent = t('Waiting for the phone… {n} s left', { n: left });
   };
   state_.textContent = ''; tick(); pairing.timer = setInterval(tick, 2000);
@@ -8440,6 +8443,7 @@ async function abRefresh() {
       $('#ab-sub').append(el);
     } }
   abCosts(d.costs);
+  abTeam();
   if (!AB.sessions.length && !AB.offered && AB.pane !== 'ab-setup') { AB.offered = true; abTool('ab-setup', abSetupLoad); }
   abRender();
   if (AB.sel && AB.pane === 'ab-detail') abOpen(AB.sel, true);
@@ -8461,6 +8465,42 @@ function abCosts(c) {
     ${c.sessions.map(s => `<tr><td class="no-i18n">${esc(s.project || s.id)}${s.agent === 'fleet' ? ` <span class="chip">${esc(t('Fleet'))}</span>` : ''}</td><td class="no-i18n">${esc(s.machine)}</td>
       <td class="num no-i18n">${s.minutes}</td><td class="num no-i18n">${usd(s.cost)}</td><td class="num no-i18n">${s.share != null ? s.share.toLocaleString(LOCALE) + ' %' : '—'}</td></tr>`).join('')}
     </tbody></table></div>`;
+}
+/**
+ * 1.208.0 (PRD J3-2): my agent team on the board, once it is connected (Settings → My agent team): its agents with their
+ * state, today's tokens, the missions open and what waits for you, read at most once a minute. Answering stays in
+ * Inbox → My agent team, where each command is shown in full.
+ */
+const AB_TEAM_STATE = { working: 'Working', idle: 'Idle', starting: 'Starting', suspended: 'Suspended', disconnected: 'Not answering', stopped: 'Stopped' };
+function abTeam(now) {
+  if (!now && Date.now() - (AB.teamAt || 0) < 60000) return;
+  AB.teamAt = Date.now();
+  api('api/team/overview').then(abTeamRender).catch(e => abTeamRender({ configured: true, error: e.message }));
+}
+function abTeamRender(d) {
+  const box = $('#ab-team'); if (!box) return;
+  box.hidden = !d.configured; if (box.hidden) return;
+  const nf = x => Number(x).toLocaleString(LOCALE), ags = d.agents || [];
+  const bits = d.error ? [t('not reachable')] : [
+    pN('1 agent', '{n} agents', ags.length + (d.more || 0)),
+    d.working ? pN('1 working', '{n} working', d.working) : '',
+    d.gone ? pN('1 not answering', '{n} not answering', d.gone) : '',
+    d.tokens_today != null ? t('{n} tokens today', { n: nf(d.tokens_today) }) : '',
+    d.missions_open ? pN('1 mission open', '{n} missions open', d.missions_open) : '',
+    d.waiting ? pN('1 waits for you', '{n} wait for you', d.waiting) : ''].filter(Boolean);
+  $('#ab-team-sum').textContent = t('My agent team') + ' · ' + bits.join(' · ');
+  box.classList.toggle('warn', !!(d.error || d.waiting || d.gone));
+  const silent = s => s >= 3600 ? t('silent {n} h', { n: Math.floor(s / 3600) }) : s >= 120 ? t('silent {n} min', { n: Math.floor(s / 60) }) : '';
+  $('#ab-team-body').innerHTML = (d.error ? `<p class="muted small no-i18n" role="status">${esc(d.error)}</p>` : '')
+    + (ags.length ? `<ul class="ab-team-list">${ags.map(a => `<li style="--depth:${Math.min(6, a.depth)}"><span class="ab-team-dot s-${esc(a.status)}" aria-hidden="true"></span>
+      <b class="no-i18n">${esc(a.name)}</b> <span class="muted small no-i18n">${esc(a.role)}</span>
+      <span class="small">${esc(t(AB_TEAM_STATE[a.status] || a.status))}</span>
+      <span class="muted small">${esc([t('{n} tokens', { n: nf(a.tokens) }), silent(a.silent_s), a.errors ? pN('1 error', '{n} errors', a.errors) : ''].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul>`
+      : d.error ? '' : `<p class="muted small">${esc(t('The master has no agent running.'))}</p>`)
+    + (d.more ? `<p class="muted small">${esc(t('And {n} more.', { n: d.more }))}</p>` : '')
+    + `<button type="button" class="btn btn-quiet small" data-ab-team-open>${esc(t('Open my agent team'))}</button>`;
+  const b = box.querySelector('[data-ab-team-open]');
+  b.onclick = () => { location.hash = '#inbox'; setTimeout(() => $('#inbox-tab-team')?.click(), 0); };
 }
 async function abSetupLoad() {
   try { const r = await api('api/agents/setup'); $('#ab-snippet').textContent = JSON.stringify(r.settings, null, 2); await abTokens(); } catch (e) { toast(e.message); }
@@ -8680,6 +8720,7 @@ function abFleetGo(s) {
 function abVisible() { return !$('#view-pilotage').hidden && $('.ptab[data-ptab="agents"]')?.getAttribute('aria-selected') === 'true' && !document.hidden; }
 
 async function pilotAgents() {
+  abTeam(true);
   abWire(); if (!AB.pane) abPane('ab-empty'); requestAnimationFrame(abFit); abRefresh().catch(e => toast(e.message)); // the relay's cockpit under the board went in 1.45.0
 }
 // the Pilotage menu badge + the Agents-subtab badge: sessions in « Needs you » (1.43.0)
@@ -9097,7 +9138,8 @@ function taliaDriveWord(said) {
 /** « mode réunion », « enregistre la réunion » (1.122.0, J2-5): the meeting recorder of the chat starts, visible there. */
 function taliaMeetingWord(said) {
   const x = said.toLowerCase().replace(/[.!,]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^talia /, '');
-  return /^(mode réunion|enregistre la réunion|enregistre la reunion|on commence la réunion|meeting mode|record the meeting)$/.test(x);
+  if (/^(fin de la réunion|fin de la reunion|la réunion est finie|la réunion est terminée|arrête la réunion|end of the meeting|end the meeting|stop the meeting)$/.test(x)) return 'end'; // 1.206.0 (R253)
+  return /^(mode réunion|enregistre la réunion|enregistre la reunion|on commence la réunion|meeting mode|record the meeting)$/.test(x) ? 'start' : '';
 }
 function taliaDriving(on) {
   $('#talia-drive').checked = on;
@@ -9276,7 +9318,7 @@ async function taliaHear(blob, ext) {
   let d = {}; try { d = await res.json(); } catch {}
   if (res.status === 401) showLogin();
   if (!res.ok) throw new Error(d.error || t('Transcription failed (HTTP {code})', { code: res.status }));
-  return d.text || '';
+  return { text: d.text || '', ms: d.ms ?? null };
 }
 /**
  * The microphone stays open between sentences (1.131.0): asking for it again each time cost a moment on phones. It is let
@@ -9293,6 +9335,7 @@ async function taliaTurn(r) {
   const blob = new Blob(r.chunks, { type: r.media.mimeType || 'audio/webm' });
   if (blob.size < 800 || !r.spoke) { taliaSet('veille', r.spoke ? t('Nothing was recorded. Tap and speak.') : t('Tap and speak.')); return; }
   const trial = $('#talia-trial').checked, t0 = performance.now();
+  talia.heardMs = null;
   talia.stopped = false;
   taliaSet('pense', t('Transcribing…'));
   const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm';
@@ -9301,7 +9344,7 @@ async function taliaTurn(r) {
     const info = await uploadFile(blob, `talia-${Date.now()}.${ext}`, '');
     results = (await post('api/talia/trial', { id: info.id, space: state.space })).results;
     said = (results.find(x => x.text) || {}).text || '';
-  } else said = await taliaHear(blob, ext);
+  } else { const h = await taliaHear(blob, ext); said = h.text; talia.heardMs = h.ms; }
   const heard = performance.now() - t0;
   if (talia.stopped) return;
   if (results) for (const x of [...results].reverse()) taliaCard(x.label, x.ms, `<p class="no-i18n">${esc(x.error || x.text || t('Nothing was recognised.'))}</p>`, x.error ? 'failed' : '');
@@ -9315,10 +9358,18 @@ async function taliaTurn(r) {
     $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('veille'); return;
   }
   if (drive === 'off') { taliaDriving(false); said = t("What's waiting for me?"); }
-  if (taliaMeetingWord(said)) {
-    const say = t('Recording the meeting. At the end, tap « Summarise meeting ».');
+  const meeting = taliaMeetingWord(said);
+  if (meeting === 'start') { // 1.206.0 (R253): the people in the room are told it is recorded, and how it ends
+    const say = t('Recording the meeting: tell everyone in the room that it is recorded. At the end, say « fin de la réunion » to me, or tap « Summarise meeting ».');
     $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('veille');
-    location.hash = '#chat'; await startRecording(); return;
+    location.hash = '#chat'; await startRecording(); taliaMeetingBar(); return;
+  }
+  if (meeting === 'end') { // 1.206.0: the meeting ends by voice: summarised as with the button
+    const on = !!rec.media;
+    const say = on ? t('Meeting over: I summarise it, the summary comes in the chat.') : t('No meeting is being recorded.');
+    $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('veille');
+    if (on) { await finishRecording(true); taliaMeetingBar(); }
+    return;
   }
   taliaSet('pense');
   const t1 = performance.now();
@@ -9327,16 +9378,17 @@ async function taliaTurn(r) {
   const tick = setInterval(() => { const s = Math.round((performance.now() - t1) / 1000);
     if (s >= 5 && $('#talia-orb').dataset.state === 'pense') $('#talia-state').textContent = t('Still thinking… {s} s', { s }); }, 1000);
   let out;
-  try { out = await taliaChat({ text: said, voice: true, drive: $('#talia-drive').checked, space: state.space }, d => speech.feed(d)); }
+  try { out = await taliaChat({ text: said, voice: true, drive: $('#talia-drive').checked, space: state.space, ...($('#talia-quick')?.checked ? { tier: 'fast' } : {}) }, d => speech.feed(d)); }
   finally { clearInterval(tick); }
   const answered = performance.now() - t1;
   if (talia.stopped) return;
   const reply = [...(out.messages || [])].reverse().find(m => m.role === 'assistant');
   const content = reply ? String(reply.content) : '';
-  taliaTimes(heard, answered);
+  taliaTimes(heard, answered, reply?.meta?.model, { transcribed: talia.heardMs, first: out.timing?.first_ms });
   if (!content.trim()) { // 1.167.0: no answer came back: said, never a silent return to rest
     const say = t('No answer came back. Look in the chat: it shows the answer when it arrives, or why it failed.');
     taliaCard('Talia', answered, `<p>${esc(say)} <a href="#chat">${esc(t('See it in the chat'))}</a></p>`, 'failed');
+    taliaCheck().catch(() => {}); // 1.203.0: the check says why, when the cause is on this server
     $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('erreur', say); return;
   }
   const card = taliaCard('Talia', trial ? answered : null, `<div class="no-i18n md">${md(content)}</div>`, 'talia-answer');
@@ -9404,6 +9456,7 @@ async function taliaToggle() {
 }
 async function loadTalia() {
   taliaGestures().catch(() => {});
+  taliaMeetingBar();
   if (window.TaliaNative?.wakeIsOn) $('#talia-wake').checked = !!window.TaliaNative.wakeIsOn();
   if (talia.wired) return;
   talia.wired = true;
@@ -9413,12 +9466,33 @@ async function loadTalia() {
   taliaAndroid().catch(() => {});
   taliaWakeRow();
   taliaVoices().catch(() => {});
+  // 1.200.0: « Quick answers »: what is said aloud goes to the fast model (Settings → Model and budget), kept on this device
+  try { $('#talia-quick').checked = localStorage.getItem('taliaQuick') === '1'; } catch {}
+  $('#talia-quick').onchange = e => { try { localStorage.setItem('taliaQuick', e.target.checked ? '1' : '0'); } catch {} };
+  $('#talia-check').onclick = () => taliaCheck().catch(e => toast(e.message));
+}
+/** 1.206.0 (R253): while a meeting is recorded, Talia's screen says so, and how to end it. */
+function taliaMeetingBar() {
+  const el = $('#talia-meeting'); if (!el) return;
+  el.hidden = !rec.media;
 }
 /** 1.167.0: how long hearing and answering took, and the version, under the orb: what to tell when it feels slow. */
-function taliaTimes(heard, answered) {
+function taliaTimes(heard, answered, model, more = {}) {
   const el = $('#talia-times'); if (!el) return;
   el.hidden = false;
-  el.textContent = t('Heard in {h} s · answered in {a} s', { h: (heard / 1000).toFixed(1), a: (answered / 1000).toFixed(1) }) + (state.status?.version ? ' · ' + state.status.version : '');
+  const s = ms => (ms / 1000).toFixed(1);
+  // 1.203.0: where the wait went: the transcription alone (the rest of « heard » is the sending), and the first word
+  el.textContent = t('Heard in {h} s · answered in {a} s', { h: s(heard), a: s(answered) })
+    + (more.transcribed != null ? ' · ' + t('transcription {s} s', { s: s(more.transcribed) }) : '')
+    + (more.first != null ? ' · ' + t('first word at {s} s', { s: s(more.first) }) : '')
+    + (model ? ' · ' + model : '') + (state.status?.version ? ' · ' + state.status.version : '');
+}
+/** 1.203.0: « Check Talia »: the server's answer, row by row (what to change when one is the cause). */
+async function taliaCheck() {
+  const q = new URLSearchParams({ space: String(state.space ?? 0), quick: $('#talia-quick')?.checked ? '1' : '' });
+  const { rows } = await api('api/talia/check?' + q), ul = $('#talia-check-list');
+  ul.innerHTML = (rows || []).map(r => `<li class="${esc(r.state)} no-i18n" data-key="${esc(r.key)}"><b>${esc(r.label)}</b> <span class="no-i18n">${esc(r.value)}</span>${r.hint ? `<p class="no-i18n">${esc(r.hint)}</p>` : ''}</li>`).join('');
+  ul.hidden = false;
 }
 /** 1.166.0 (J0-3): the voice that reads the answers: this phone's, or one of the server's Piper voices; kept on this device. */
 async function taliaVoices() {
@@ -10049,7 +10123,7 @@ async function loadInbox() {
     const [ap, ag, ml, nt, tm] = got.map(g => g.status === 'fulfilled' ? g.value : null), items = [];
     IX.teamError = got[4].status === 'rejected' ? got[4].reason.message : '';
     if (tm) {
-      IX.team = !!tm.configured; IX.teamN = (tm.approvals || []).length; IX.teamAt = Date.now(); IX.missions = tm.missions || []; IX.library = tm.library || null;
+      IX.team = !!tm.configured; IX.teamN = (tm.approvals || []).length + (tm.library?.pending || 0); IX.teamAt = Date.now(); IX.missions = tm.missions || []; IX.library = tm.library || null;
       for (const x of tm.approvals || []) items.push({ kind: 'team', id: x.id, ts: x.created, x });
     }
     if (ap) { state.pendingApprovals = ap.approvals.length; for (const x of ap.approvals) items.push({ kind: 'approval', id: String(x.id), ts: x.created, x }); }
@@ -10100,6 +10174,7 @@ function teamMore() {
   if (!IX.audit || Date.now() - IX.auditAt > 60000) {
     IX.auditAt = Date.now();
     api('api/team/audit').then(d => { IX.audit = d; teamMoreRender(); }).catch(e => { IX.audit = { error: e.message }; teamMoreRender(); });
+    api('api/team/grants').then(d => { IX.gate = d; teamMoreRender(); }).catch(e => { IX.gate = { error: e.message }; teamMoreRender(); });
   }
   teamMoreRender();
 }
@@ -10125,6 +10200,27 @@ function teamMoreRender() {
       <td class="num">${cap(m.calls_per_day, m.calls_today)}</td><td class="num">${cap(m.tokens_per_day, m.tokens_today)}</td>
       <td>${r.europe_only && !m.europe ? `<span class="chip">${esc(t('Skipped: outside Europe'))}</span>` : m.at_cap ? `<span class="chip team-cap">${esc(t('At its daily cap'))}</span>` : `<span class="chip">${esc(t('Available'))}</span>`}</td></tr>`).join('')}
     </tbody></table></div></li>`;
+  // 1.200.0 (PRD J3-4): the library's read gate: one token per agent or role, its folders, read or ask; requests waiting; the journal
+  const gt = IX.gate, when = ts => new Date(ts * 1000).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const grantLi = g => `<li class="team-item" data-grant="${g.id}"><div class="team-line"><b class="no-i18n">${esc(g.name)}</b><span class="chip">${esc(t(g.mode === 'ask' ? 'Asks for each file' : 'Reads at once'))}</span>
+    ${g.revoked ? `<span class="chip">${esc(t('Revoked'))}</span>` : ''}<code class="no-i18n">${esc(g.folders.join(', '))}</code></div>
+    <div class="ix-meta"><span>${esc(t('Read {n} times.', { n: g.reads }))}</span>${g.used ? `<span>${esc(t('Last read: {when}.', { when: when(g.used) }))}</span>` : ''}</div>
+    ${g.revoked ? '' : `<div class="team-acts"><button class="btn small" type="button" data-revoke="${g.id}">${esc(t('Revoke'))}</button></div>`}</li>`;
+  const readLi = r => `<li class="team-item" data-read="${r.id}"><div class="team-line"><b class="no-i18n">${esc(r.agent)}</b><span class="no-i18n">${esc(r.what)}</span>${ixTime(r.at)}</div>
+    ${r.state === 'pending' ? `<div class="team-acts"><button class="btn small" type="button" data-d="refuse">${esc(t('Refuse'))}</button><button class="btn small btn-primary" type="button" data-d="approve">${icon('check')}${esc(t('Allow for 7 days'))}</button></div>`
+      : `<div class="ix-meta"><span class="chip">${esc({ served: t('Served'), refused: t('Refused'), approved: t('Allowed'), denied: t('Refused') }[r.state] || r.state)}</span>${r.kind === 'search' ? `<span>${esc(t('{n} results', { n: r.n }))}</span>` : ''}</div>`}</li>`;
+  const gateHtml = `${head('team-h-library', 'Your library, as the team\'s memory', (gt?.pending || []).length)}
+    <p class="muted small">${esc(t('Each agent or role of the team reads with its own token: only its folders, Internal content only (a Confidential or Secret space stays out), read only, masked as stored. « Asks for each file » waits for your yes before each new file.'))}</p>
+    ${IX.library?.legacy ? `<p class="muted small">${esc(t('The token in Settings → My agent team also reads {folder}, at once.', { folder: IX.library.folder }))}</p>` : ''}
+    ${gt?.error ? `<p class="inbox-intro no-i18n" role="status">${esc(gt.error)}</p>` : ''}
+    ${(gt?.pending || []).length ? `<ul class="team-list">${gt.pending.map(readLi).join('')}</ul>` : ''}
+    ${(gt?.grants || []).length ? `<ul class="team-list">${gt.grants.map(grantLi).join('')}</ul>` : `<p class="muted small">${esc(t('No agent has its own token yet.'))}</p>`}
+    <form class="team-grant" id="team-grant"><label>${esc(t('Agent or role'))}<input name="name" required maxlength="60" autocomplete="off" placeholder="assistant/archivist"></label>
+      <label>${esc(t('Mode'))}<select name="mode"><option value="read">${esc(t('Reads at once'))}</option><option value="ask">${esc(t('Asks for each file'))}</option></select></label>
+      <label class="team-grant-wide">${esc(t('Folders, one per line'))}<textarea name="folders" rows="2" required maxlength="900" placeholder="/Talixio"></textarea></label>
+      <div class="team-acts"><button class="btn small btn-primary" type="submit">${esc(t('Make its token'))}</button></div></form>
+    ${IX.gateToken ? `<p class="muted small" role="status">${esc(t('Its token, shown once: give it to that role on the master as ASSISTANT_LIBRARY_TOKEN.'))} <code class="team-token no-i18n">${esc(IX.gateToken)}</code></p>` : ''}
+    ${(gt?.reads || []).length ? `<details class="what-args"><summary>${esc(t('Last reads ({n})', { n: gt.reads.length }))}</summary><ul class="team-list">${gt.reads.map(readLi).join('')}</ul></details>` : ''}`;
   box.innerHTML = `${head('team-h-audit', 'How the team is doing')}
     ${a?.error ? `<p class="inbox-intro no-i18n" role="status">${esc(a.error)}</p>` : !au ? `<p class="muted small">${esc(t('Loading…'))}</p>`
       : `<pre class="team-summary no-i18n">${esc(au.summary)}</pre>${agents ? `<details class="what-args"><summary>${esc(t('Each agent ({n})', { n: au.agents.length }))}</summary>
@@ -10139,10 +10235,7 @@ function teamMoreRender() {
       <label>${esc(t('Branch to go on with (optional)'))}<input name="branch" maxlength="90" autocomplete="off" placeholder="fleet/…"></label>
       <label class="team-code-brief">${esc(t('Brief'))}<textarea name="brief" rows="3" required maxlength="8000" placeholder="${esc(t('What the session should do, tests included…'))}"></textarea></label>
       <div class="team-acts"><button class="btn small btn-primary" type="submit">${esc(t('Start the session'))}</button></div></form>
-    ${head('team-h-library', 'Your library, as the team\'s memory')}
-    <p class="muted small">${esc(!IX.library?.enabled ? t('Closed: the team cannot read your library. Open one folder in Settings → My agent team.')
-      : t('Open to the team: {folder}, Internal content only, read only, masked as stored. Read {n} times.', { folder: IX.library.folder, n: IX.library.reads })
-        + (IX.library.last ? ' ' + t('Last read: {when}.', { when: new Date(IX.library.last * 1000).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : ''))}</p>
+    ${gateHtml}
     ${head('team-h-missions', 'Missions', (IX.missions || []).length)}
     ${(IX.missions || []).length ? `<ul class="team-list">${IX.missions.map(mission).join('')}</ul>` : `<p class="muted small">${esc(t('No mission yet. Ask in the chat: « give my agent team a mission… ».'))}</p>`}
     ${head('team-h-notes', 'Improvement notebook', open.length)}
@@ -10162,6 +10255,19 @@ function teamMoreRender() {
       await post('api/team/code', { project: f.project.value, branch: f.branch.value, brief: f.brief.value });
       toast(t('Given to the team: the session shows on Pilotage → Agents when it starts.')); f.reset(); loadInbox().catch(() => {});
     } catch (err) { toast(err.message); } finally { b.disabled = false; }
+  };
+  for (const b of box.querySelectorAll('[data-revoke]')) b.onclick = async () => {
+    b.disabled = true;
+    try { await post(`api/team/grants/${b.dataset.revoke}/revoke`, {}); toast(t('Revoked')); IX.auditAt = 0; teamMore(); } catch (e) { toast(e.message); b.disabled = false; }
+  };
+  for (const li of box.querySelectorAll('.team-item[data-read]')) for (const b of li.querySelectorAll('[data-d]')) b.onclick = async () => {
+    b.disabled = true;
+    try { await post(`api/team/reads/${li.dataset.read}`, { decision: b.dataset.d }); toast(t('Recorded')); IX.auditAt = 0; teamMore(); loadInbox().catch(() => {}); } catch (e) { toast(e.message); b.disabled = false; }
+  };
+  $('#team-grant').onsubmit = async e => {
+    e.preventDefault(); const f = e.target, b = f.querySelector('[type=submit]'); b.disabled = true;
+    try { const r = await post('api/team/grants', { name: f.elements.name.value, mode: f.elements.mode.value, folders: f.folders.value }); IX.gateToken = r.token; IX.auditAt = 0; teamMore(); }
+    catch (err) { toast(err.message); b.disabled = false; }
   };
   $('#team-review').onclick = async () => { try { IX.review = await api('api/team/review'); } catch (e) { IX.review = { error: e.message }; } teamMoreRender(); };
 }

@@ -54,6 +54,7 @@ final class LooseEnds
                 $out[] = ['kind' => 'task', 'title' => "{$c['code']} {$c['title']}", 'age' => max(1, intdiv($now - (int)strtotime($c['due_date']), $day)), 'id' => (int)$c['id']];
         } catch (\PDOException) { /* no board yet */ }
         foreach ($this->studies($now) as $s) $out[] = $s;
+        foreach ($this->app->business()->looseEnds($now) as $b) $out[] = $b; // 1.210.0: prospects to follow up, deadlines this week
         if ($team && $this->app->team()->configured()) { // 1.172.0: the agent team's missions still open after days (a network call: the nudge and the list only)
             try {
                 foreach ($this->app->team()->missions() as $m)
@@ -65,7 +66,7 @@ final class LooseEnds
         $by = [];
         foreach ($out as $o) $by[$o['kind']][] = $o;
         $res = [];
-        foreach ($by as $list) { usort($list, fn($a, $b) => $b['age'] <=> $a['age']); array_push($res, ...array_slice($list, 0, self::EACH)); }
+        foreach ($by as $kind => $list) { usort($list, fn($a, $b) => $kind === 'deadline' ? $a['age'] <=> $b['age'] : $b['age'] <=> $a['age']); array_push($res, ...array_slice($list, 0, self::EACH)); }
         return $res;
     }
 
@@ -102,6 +103,8 @@ final class LooseEnds
             ($n['gesture'] ?? 0) ? I18n::t($this->app, '{n} gesture(s) of yours waiting for days', ['n' => $n['gesture']]) : '',
             ($n['approval'] ?? 0) ? I18n::t($this->app, '{n} request(s) waiting since yesterday or before', ['n' => $n['approval']]) : '',
             ($n['study'] ?? 0) ? I18n::t($this->app, '{n} study(ies) to relaunch', ['n' => $n['study']]) : '',
+            ($n['prospect'] ?? 0) ? I18n::t($this->app, '{n} prospect(s) to follow up', ['n' => $n['prospect']]) : '',
+            ($n['deadline'] ?? 0) ? I18n::t($this->app, '{n} deadline(s) this week', ['n' => $n['deadline']]) : '',
         ]);
         return I18n::t($this->app, 'Left hanging: {list}.', ['list' => implode(', ', $parts)]) . ' ' . I18n::t($this->app, 'Say « what is left hanging? » for the list.');
     }
@@ -117,8 +120,10 @@ final class LooseEnds
     private function line(array $i): string
     {
         $label = ['objective' => 'Objective without news', 'objective_waits' => 'Objective waiting for you', 'email' => 'Email to answer', 'task' => 'Task past its date',
-            'gesture' => 'Your gesture', 'approval' => 'Request to approve', 'study' => 'Study to relaunch', 'mission' => 'Team mission open for days'];
-        return '- ' . I18n::t($this->app, $label[$i['kind']]) . ' : ' . $i['title'] . ' (' . I18n::t($this->app, '{n} day(s)', ['n' => $i['age']]) . ')';
+            'gesture' => 'Your gesture', 'approval' => 'Request to approve', 'study' => 'Study to relaunch', 'mission' => 'Team mission open for days',
+            'prospect' => 'Prospect to follow up', 'deadline' => 'Deadline to declare yourself'];
+        $when = $i['kind'] === 'deadline' ? ($i['age'] === 0 ? I18n::t($this->app, 'the last day is today') : I18n::t($this->app, '{n} day(s) left', ['n' => $i['age']])) : I18n::t($this->app, '{n} day(s)', ['n' => $i['age']]);
+        return '- ' . I18n::t($this->app, $label[$i['kind']]) . ' : ' . $i['title'] . ' (' . $when . ')';
     }
 
     /**

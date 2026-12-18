@@ -119,6 +119,7 @@ final class Web
                 if ($p === null) $this->fail(404, 'No such wake word model on this server.');
                 self::sendPath($p, 'application/octet-stream', self::disposition('attachment', $wm[1]), "default-src 'none'; sandbox", false); return;
             }
+            if ($path === '/api/talia/check' && $method === 'GET') { $this->json(['rows' => (new TaliaCheck($this->app))->rows((int)($_GET['space'] ?? 0), !empty($_GET['quick']))]); return; } // 1.203.0: what a spoken turn goes through here
             if ($path === '/api/talia/voices' && $method === 'GET') { $this->json($this->app->taliaVoice()->info()); return; } // 1.166.0 (J0-3): Piper's voices on this server
             if ($path === '/api/talia/say' && $method === 'POST') {
                 try { $wav = $this->app->taliaVoice()->say((string)($body['voice'] ?? ''), (string)($body['text'] ?? '')); }
@@ -364,9 +365,17 @@ final class Web
             $path === '/api/team/code' && $m === 'POST' => $this->team(fn($t) => ['configured' => true, 'mission' => $t->codeSession((string)($b['project'] ?? ''), (string)($b['brief'] ?? ''), (string)($b['branch'] ?? ''))]),
             (bool)preg_match('#^/api/team/approvals/(ap-[0-9a-f]{12})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->answer($mm[1],
                 match ((string)($b['decision'] ?? '')) { 'approve' => true, 'refuse' => false, default => $this->fail(400, 'decision: approve or refuse') }, (string)($b['note'] ?? ''))),
+            // 1.208.0 (PRD J3-2): my agent team on the Agents board: its agents, what they spent today, what waits for the person
+            $path === '/api/team/overview' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->overview()),
             // 1.135.0 (PRD J7): how my agent team is doing, its improvement notebook (decided by the person), the monthly review
             $path === '/api/team/audit' && $m === 'GET' => $this->team(fn($t) => ['configured' => true, 'audit' => $t->audit(), 'improvements' => $t->improvements(),
                 'models' => (function () use ($t) { try { return $t->routes(); } catch (\RuntimeException $e) { return ['error' => $e->getMessage()]; } })()]),
+            // 1.200.0 (PRD J3-4): the library's read gate for the team: one token per agent or role, its folders, read or ask, the journal
+            $path === '/api/team/grants' && $m === 'GET' => $this->app->teamLibrary()->gate(),
+            $path === '/api/team/grants' && $m === 'POST' => $this->gateCall(fn($l) => $l->grant((string)($b['name'] ?? ''), (string)($b['folders'] ?? ''), (string)($b['mode'] ?? 'read'))),
+            (bool)preg_match('#^/api/team/grants/([1-9][0-9]{0,9})/revoke$#', $path, $mm) && $m === 'POST' => $this->gateCall(fn($l) => $l->revoke((int)$mm[1])),
+            (bool)preg_match('#^/api/team/reads/([1-9][0-9]{0,9})$#', $path, $mm) && $m === 'POST' => $this->gateCall(fn($l) => $l->decide((int)$mm[1],
+                match ((string)($b['decision'] ?? '')) { 'approve' => true, 'refuse' => false, default => $this->fail(400, 'decision: approve or refuse') })),
             $path === '/api/team/review' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->review()),
             (bool)preg_match('#^/api/team/improvements/([1-9][0-9]{0,9})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->decide((int)$mm[1],
                 match ((string)($b['decision'] ?? '')) { 'accept' => true, 'refuse' => false, default => $this->fail(400, 'decision: accept or refuse') }, (string)($b['note'] ?? ''))),
@@ -1292,6 +1301,8 @@ final class Web
 
     private function auth(): Auth { return $this->auth ??= new Auth($this->app); }
     private ?Auth $auth = null;
+    /** 1.200.0: what is said aloud may ask the fast tier (Talia's « Quick answers »): only 'fast', only spoken. */
+    private string $chatTier = 'standard';
 
     private static function minutes(int $s): string { $m = (int)ceil($s / 60); return $m <= 1 ? 'a minute' : ($m < 120 ? "$m minutes" : (int)ceil($m / 60) . ' hours'); }
 
@@ -1413,7 +1424,7 @@ final class Web
             if ($meeting) $text = trim("meeting $text");
             $this->app->agent()->audio('web', $audio, $text, $onEvent, $space);
         } else {
-            $this->app->agent()->chat('web', $text, 'standard', $files, $onEvent, $space);
+            $this->app->agent()->chat('web', $text, $this->chatTier, $files, $onEvent, $space);
         }
         $this->app->spaces()->markRead($space);
         return ['messages' => $this->app->store->messagesAfter($before, 200, $space)];
@@ -1433,8 +1444,12 @@ final class Web
         echo ": stream\n\n"; @flush();
         try {
             $this->app->driving = !empty($b['voice']) && !empty($b['drive']);
+            $this->chatTier = !empty($b['voice']) && ($b['tier'] ?? '') === 'fast' ? 'fast' : 'standard';
+            $t0 = microtime(true); $first = null; // 1.203.0: when the first word left, and the whole answer, measured here
             $result = $this->chat(self::spoken($b), array_map('intval', (array)($b['files'] ?? [])), !empty($b['meeting']),
-                fn(array $e) => $send($e['type'], $e), (int)($b['space'] ?? 0), (int)($b['editing'] ?? 0));
+                function (array $e) use ($send, $t0, &$first) { if ($first === null && $e['type'] === 'text') $first = microtime(true) - $t0; $send($e['type'], $e); },
+                (int)($b['space'] ?? 0), (int)($b['editing'] ?? 0));
+            $result['timing'] = ['first_ms' => $first === null ? null : (int)round($first * 1000), 'total_ms' => (int)round((microtime(true) - $t0) * 1000)];
             $send('done', $result);
         } catch (\Throwable $e) {
             Log::error("web stream: {$e->getMessage()}");
@@ -1509,10 +1524,11 @@ final class Web
         if ($space && $this->app->spaces()->get($space)) $this->app->setSpace($space);
         $tmp = sys_get_temp_dir() . '/talixio-hear-' . bin2hex(random_bytes(6)) . ".$ext";
         if (!move_uploaded_file((string)$f['tmp_name'], $tmp) && !copy((string)$f['tmp_name'], $tmp)) $this->fail(500, 'Upload failed.');
+        $t0 = microtime(true);
         try { $text = $this->app->transcriber()->transcribe(['path' => $tmp, 'name' => "talia.$ext", 'mime' => "audio/$ext"], false); }
         catch (TranscriptionBusy $e) { @unlink($tmp); Log::info('transcription: ' . $e->getMessage()); $this->fail(503, $e->say($this->app)); } // fail() exits: no finally
         finally { @unlink($tmp); }
-        return ['text' => trim($text)];
+        return ['text' => trim($text), 'ms' => (int)round((microtime(true) - $t0) * 1000)]; // 1.203.0: the transcription alone
     }
 
     private function upload(): array
@@ -2597,6 +2613,12 @@ final class Web
      * A call to my agent team for the person (1.138.0): no content of a space goes out (a list, a yes or a no, the person's
      * note), so the space's level does not block it; the Europe lock and the journal still apply (Http::request).
      */
+    private function gateCall(callable $fn): array
+    {
+        try { return $fn($this->app->teamLibrary()); }
+        catch (\InvalidArgumentException $e) { $this->fail(400, $e->getMessage()); }
+    }
+
     private function team(callable $fn): array
     {
         $t = $this->app->team();

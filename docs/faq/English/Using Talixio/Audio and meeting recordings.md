@@ -70,6 +70,23 @@
   checks it and signs it with its own key, made once and kept on the server. You only tap *Get Talia for Android*
   (allow installs from the browser once); later versions are signed with the same key, so they install over it. An APK
   you put there yourself with `talixio talia-apk` is kept; `TALIXIO_TALIA_BUILD=off` turns the fetching off.
+- **Talia on your PC** (1.205.0, Windows): *talia-pc.exe* listens for « Talia » on the PC's microphone, then sends
+  what you say next to the assistant and reads the short answer aloud (the details print in its window). Nothing
+  leaves the PC before the word. Download it from the pre-release *talia-pc* of the assistant's repository
+  (github.com/fredolier/talixio-ai-assistant/releases/tag/talia-pc). To connect it: Settings → Devices → *Connect a
+  phone*, copy the command shown under the code (`talia-pc pair <address> <code>`, valid 2 minutes) and run it in a
+  terminal; the PC then shows among your devices and can be signed out there. Run `talia-pc` to listen. Options:
+  `--voice fr_FR-siwis-medium` (a Piper voice of the server; Windows' own voice otherwise), `--quick` (quick answers),
+  `--space N`, `--say "…"` (one turn from typed text). Until the server has a wake word model, press Enter to speak.
+- **Check Talia** (1.203.0): when Talia is slow or silent, tap *Check Talia* under the orb (it also shows by itself
+  when no answer comes back). Row by row: the version, the transcriber, the model that answers aloud, whether this
+  space's level lets that model answer (the Max plan is refused in a Confidential space, so nothing comes back), how an
+  answer starts (a Claude Code program per answer takes a few seconds), the budget and the voice; a row in red or orange
+  says what to change. On the server, `talixio talia-check [space] [quick]` prints the same. Each turn's times now also
+  show the transcription alone and when the first word arrived.
+- **Quick answers** (1.200.0): on Talia's screen, tick *Quick answers* and what you say aloud goes to the fast model
+  (Settings → Model and budget) instead of the usual one: a shorter wait, a less thorough answer. Kept on each device.
+  Under the orb, each turn shows which model answered.
 - **Talia, clearer** (1.167.0): the phone's voice is a French voice of France (Google's when the phone has it, rather
   than the phone maker's engine); a long wait shows « Still thinking… » with its seconds; when no answer comes back,
   Talia says so and points to the chat; under the orb, each turn shows how long hearing and answering took, and the
@@ -95,6 +112,12 @@
   sentences (let go 20 seconds after Talia goes idle, or when you leave), the end of your sentence is heard after 1.1 s of
   silence, and a short clip goes to the transcriber as it is. From 1.132.0 Talia starts speaking at the first complete
   sentence of the answer, while the rest is still being written.
+- **A meeting, start to end by voice** (1.207.0): when « mode réunion » starts the recorder, Talia asks you to tell
+  everyone in the room that it is recorded; Talia's screen then shows that a meeting is being recorded. Say « fin de la
+  réunion » to Talia (back on its screen, or with the wake word on the phone): the recording stops and is summarised as
+  with *Summarise meeting*. The summary then offers your action items as tasks and the meetings or deadlines agreed as
+  calendar entries (guests only once you name them). On the PC (*talia-pc*), « Talia, silence » stops listening until
+  you press Enter, and a request that leaves the server waits for a touch on your phone or in the app.
 - **By voice** (1.122.0): say « mode réunion » (« enregistre la réunion ») to Talia: the chat's meeting recorder starts,
   visible there; tap *Summarise meeting* at the end. Ask aloud for a report (« fais-moi un rapport sur … ») or an app:
   it is made, Talia says in one sentence what it says and where it is, the link stays on screen.

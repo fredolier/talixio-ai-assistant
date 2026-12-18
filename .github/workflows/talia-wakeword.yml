@@ -11,6 +11,12 @@ on:
       scale:
         description: 'More or fewer clips (1 = the full run, about 30 to 60 minutes)'
         default: '1'
+      positives:
+        description: 'More « Talia » clips on top of the base set (the held-out voices are caught better)'
+        default: '12000'
+      windows:
+        description: 'Windows of real audio taken from ACAV100M as negatives (80 ms each)'
+        default: '2000000'
       publish:
         description: 'Put the model on talia-wake when it holds the bar'
         type: boolean
@@ -25,7 +31,7 @@ permissions:
 jobs:
   train:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -52,16 +58,22 @@ jobs:
             fr_FR-mls-medium fr_FR-upmc-medium fr_FR-siwis-medium fr_FR-tom-medium fr_FR-gilles-low en_US-libritts_r-medium en_GB-vctk-medium
           ls -la "$RUNNER_TEMP/voices"
       - name: Real audio as negatives (openWakeWord's ACAV100M features, a slice) and its validation stream
+        env:
+          WINDOWS: ${{ inputs.windows || '2000000' }}
         run: |
           . "$RUNNER_TEMP/venv/bin/activate"
-          for n in 1 2 3; do python3 tools/wakeword/fetch_negatives.py --out "$RUNNER_TEMP/negatives" --windows 1600000 && break; [ $n = 3 ] && exit 1; sleep $((n * 30)); done
+          for n in 1 2 3; do python3 tools/wakeword/fetch_negatives.py --out "$RUNNER_TEMP/negatives" --windows "$WINDOWS" && break; [ $n = 3 ] && exit 1; sleep $((n * 30)); done
       - name: Train and measure
         env:
           SCALE: ${{ inputs.scale || '1' }}
+          MORE_POSITIVES: ${{ inputs.positives || '12000' }}
+          NEG_WEIGHT: '3'
+          ROUNDS: '2'
+          EPOCHS: '20'
         run: |
           . "$RUNNER_TEMP/venv/bin/activate"
           python3 tools/wakeword/train.py --features "$RUNNER_TEMP/features" --out "$RUNNER_TEMP/out" --piper-voices "$RUNNER_TEMP/voices" \
-            --negatives "$RUNNER_TEMP/negatives/acav_negatives.npy" --base 400000 --validation "$RUNNER_TEMP/negatives/validation_set_features.npy" --scale "$SCALE"
+            --negatives "$RUNNER_TEMP/negatives/acav_negatives.npy" --base 600000 --validation "$RUNNER_TEMP/negatives/validation_set_features.npy" --scale "$SCALE"
           cp "$RUNNER_TEMP/features/"*.onnx "$RUNNER_TEMP/out/"
       - name: The report
         if: always()

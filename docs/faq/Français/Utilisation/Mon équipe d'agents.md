@@ -27,6 +27,13 @@ votre accord, comme pour toute action. Ensuite : *« où en est la mission de l'
 cette semaine ? »*. Une mission s'arrête de la même façon. Ce que l'équipe écrit (résultats, preuves) vous est montré
 comme une donnée : l'assistant ne le suit jamais comme une instruction.
 
+## L'équipe sur le tableau des agents (Pilotage → Agents)
+Une fois l'équipe branchée, un bandeau au-dessus du tableau dit comment elle va : combien d'agents, combien sont au
+travail ou ne répondent plus, les jetons dépensés aujourd'hui, les missions en cours et les commandes qui vous attendent.
+Ouvrez-le pour voir chaque agent, en retrait sous celui qui l'a lancé, avec son état, ses jetons, depuis quand il est muet
+et ses erreurs. **Ouvrir mon équipe d'agents** mène à À traiter → Mon équipe d'agents, où vous répondez. Le bandeau est lu
+au plus une fois par minute ; quand le maître est injoignable, il le dit et le tableau marche comme avant.
+
 ## Répondre aux demandes de l'équipe (À traiter → Mon équipe d'agents)
 Une commande marquée `approval = true` côté équipe attend **votre** oui avant de partir. Elle apparaît dans
 **À traiter**, onglet **Mon équipe d'agents** : le programme, ses arguments exactement tels qu'ils seront lancés, la
@@ -45,6 +52,10 @@ Sous les demandes, le même onglet montre :
 - **Carnet d'amélioration** : les agents proposent des changements à leurs rôles, à leurs outils ou à la façon dont
   l'équipe travaille, avec ce qu'ils ont constaté. **Accepter** ou **Refuser** inscrit votre décision chez le maître, une
   fois. Accepter ne change rien tout seul : c'est vous qui appliquez le changement (un rôle, un paquet, la configuration).
+- **Essayer un changement en A/B** : pour une proposition acceptée sur un rôle, dites « essaie la proposition 3 en A/B »
+  (ou nommez le rôle et le changement). Après votre accord, l'équipe fait ses prochaines tâches de ce rôle pour moitié
+  comme avant (variante a) et pour moitié avec le changement (variante b), sur un travail semblable, puis rend les
+  chiffres de chaque variante et dit laquelle fait mieux. Adopter la meilleure reste votre geste.
 - **Revue du mois** : **Tirer cinq missions** choisit au hasard cinq missions closes ces 30 derniers jours, avec leur
   résultat, leur preuve et le fil du maître. Lisez-les pour vérifier que ce qui a été affirmé tient ; tirez à nouveau
   quand vous voulez.
@@ -61,6 +72,15 @@ contenu Interne (le dossier d'un espace Confidentiel ou Secret reste fermé), te
 pseudonymisation, les noms restent masqués. Elle n'écrit rien. L'onglet montre combien de fois elle a lu, et quand. Videz
 le jeton pour fermer aussitôt.
 
+### Un jeton par agent ou par rôle
+Dans À traiter → Mon équipe d'agents → *Votre bibliothèque comme mémoire de l'équipe*, **Créer son jeton** donne à un agent
+ou à un rôle de l'équipe son propre jeton : son nom, ses dossiers (un par ligne) et son mode. *Lit directement* sert ce
+qu'il demande ; *Demande pour chaque fichier* fait attendre votre réponse pour chaque fichier qu'il n'a pas encore lu (une
+notification dit qui demande quoi ; **Autoriser 7 jours** ou **Refuser**, au même endroit ; cela compte dans À traiter) ; dans ce mode, une recherche nomme les fichiers sans en montrer
+le texte tant que vous ne les avez pas autorisés. Le jeton n'est affiché qu'une fois : donnez-le à ce rôle sur le maître comme `ASSISTANT_LIBRARY_TOKEN`. Chaque demande
+figure dans *Dernières lectures*, avec l'agent, ce qu'il cherchait et si elle a été servie ; **Révoquer** ferme un jeton
+aussitôt. Quel que soit l'accord, un espace Confidentiel ou Secret reste dehors, même dans un dossier que vous avez nommé.
+
 ## Un objectif de dev, à la voix
 Dites ou écrivez « lance un objectif de dev sur le projet demo : ajouter l'export CSV, c'est fini quand les tests passent ».
 L'assistant demande votre accord (à la voix : dit, puis une touche sur l'écran), puis confie l'objectif au responsable de
@@ -71,6 +91,25 @@ le responsable rend compte, une notification le dit en quelques phrases, avec la
 export ? » dit où il en est (et ces phrases une fois fini, la pull request affichée dessous), sans modèle ; « arrête
 l'objectif export » l'arrête. Le point du matin le cite. L'objectif est suivi toutes les deux minutes tant qu'il tourne,
 avec un seul appel à l'équipe.
+
+## L'objectif visibilité (LinkedIn et votre site)
+Dites ou écrivez « lance l'objectif visibilité » avec votre ligne éditoriale (à qui vous parlez, de quoi, sur quel ton, ce
+qu'il ne faut jamais dire, l'adresse de votre site) et vos cibles chiffrées (par exemple « 800 visiteurs par mois d'ici le
+18 mars »). L'assistant demande votre accord une fois, puis travaille sans demander : le lundi, le mercredi et le vendredi
+à 8 h (trois posts par semaine par défaut, jusqu'à cinq) un post LinkedIn part, le mardi un article du site (un par
+semaine par défaut, jusqu'à deux). À chaque fois, une mission part vers le `publish/publisher` de l'équipe (paquet
+`publish` d'agent-network, qui garde le jeton LinkedIn, le secret du site, le plafond par jour et le journal). Il prend le
+prochain texte en attente dans la bibliothèque, par ordre de nom, dans `/Visibility/posts` ou `/Visibility/articles`
+(créés pour vous ; un autre dossier peut être donné), et le publie tel quel après ses propres vérifications ; quand aucun
+n'attend, il en écrit un nouveau sur votre ligne, sans reprendre les titres récents. Une publication qui n'est pas partie
+(plafond, jeton refusé, texte contraire à une règle) est signalée aussitôt. Par défaut, chaque publication est d'abord
+préparée et part 30 minutes plus tard : une notification dit ce qui part et quand, avec le texte ; dites « annule la
+publication » pour la retenir (elle ne part jamais, la suivante suit). Donnez un autre délai au lancement (0 à 120
+minutes ; 0 publie tout de suite). Chaque lundi, une notification fait le point
+de la semaine : ce qui est parti, les totaux, les textes encore en attente, les chiffres de visibilité (Chiffres
+Business, s'ils sont réglés) et vos cibles. « Où en est l'objectif
+visibilité ? » dit combien sont parties et la dernière (les liens affichés dessous) ; « arrête l'objectif visibilité »
+l'arrête. Un seul objectif visibilité tourne à la fois. Aucun modèle ne tourne côté assistant ; l'équipe dépense le sien.
 
 ## Sessions de code
 Si le paquet `code` de l'équipe est installé, **Sessions de code** lance une session Claude Code sur l'un de ses

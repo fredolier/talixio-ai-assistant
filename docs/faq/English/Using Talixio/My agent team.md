@@ -24,6 +24,13 @@ month, achieved when it lists them with their prices"*. The assistant asks your 
 ask *"where is the team's mission?"* or *"what did the team spend this week?"*. A mission can be stopped the same way.
 What the team writes (results, evidence) is shown to you as data: the assistant never follows it as instructions.
 
+## The team on the Agents board (Pilotage → Agents)
+Once the team is connected, a strip above the board says how it is doing: how many agents, how many are working or no
+longer answering, the tokens spent today, the missions open and the commands waiting for you. Open it to see each agent,
+indented under the one that started it, with its state, its tokens, how long it has been silent and its errors.
+**Open my agent team** takes you to To handle → My agent team, where you answer. The strip is read at most once a minute;
+when the master cannot be reached, it says so and the board works as before.
+
 ## Answering the team's requests (To handle → My agent team)
 A command marked `approval = true` on the team's side waits for **your** yes before it runs. It shows in **To handle**,
 under the **My agent team** tab: the program, its arguments exactly as they will run, the agent's reason (its own words,
@@ -41,6 +48,10 @@ Under the requests, the same tab shows:
 - **Improvement notebook**: the agents propose changes to their roles, their tools or the way the team works, with what
   they saw. **Accept** or **Refuse** writes your decision on the master, once. Accepting does not change anything by
   itself: you apply the change (a role, a pack, the configuration).
+- **Try a change A/B**: for an accepted proposal on a role, say « essaie la proposition 3 en A/B » (or name the role and
+  the change). After your approval, the team runs its next tasks of that role half as they are (variant a) and half with
+  the change (variant b), on similar work, then reports the figures of each variant and which does better. Adopting the
+  better one stays yours.
 - **Monthly review**: **Draw five missions** picks five missions closed in the last 30 days, at random, with their
   result, evidence and the master's thread. Read them to check that what was claimed holds; draw again whenever you like.
 
@@ -55,6 +66,16 @@ keywords and reads one file at a time; it sees only Internal content (a Confiden
 closed), as stored: with pseudonymisation on, names stay masked. It writes nothing. The tab shows how many times it read
 and when. Empty the token to close it at once.
 
+### One token per agent or role
+Under To handle → My agent team → *Your library, as the team's memory*, **Make its token** gives one agent or role of the
+team its own token: its name, its folders (one per line) and its mode. *Reads at once* serves what it asks; *Asks for each
+file* makes each file it has not read yet wait for your answer (a notification says who asks for what; **Allow for 7
+days** or **Refuse**, in the same place; it counts in To handle); in that mode a search names the files but shows
+none of their text until you allow them. The token is shown once: give it to that role on the
+master as `ASSISTANT_LIBRARY_TOKEN`. Every request is in *Last reads*, with the agent, what it looked for and whether it
+was served; **Revoke** closes a token at once. Whatever the grant, a Confidential or Secret space stays out, even inside
+a folder you named.
+
 ## A development objective, by voice
 Say or write « lance un objectif de dev sur le projet demo : ajouter l'export CSV, c'est fini quand les tests passent ».
 The assistant asks your approval (by voice: said, then a touch on the screen), then gives the team's lead the objective:
@@ -64,6 +85,24 @@ updates the branch's pull request; merging stays yours. When the lead reports, a
 with the pull request. « Où en est l'objectif export ? » reads where it stands (and those sentences once it has ended,
 the pull request shown below them), without a model; « arrête l'objectif export » stops it. The morning point lists it.
 The objective is followed every two minutes while it runs, with one call to the team.
+
+## The visibility objective (LinkedIn and your site)
+Say or write « lance l'objectif visibilité » with your editorial line (who you speak to, about what, in which voice, what
+never to say, your site's address) and your targets in figures (for example « 800 visitors a month by 18 March »). The
+assistant asks your approval once, then works without asking: on Monday, Wednesday and Friday at 8:00 (three posts a week
+by default, up to five) a LinkedIn post goes out, on Tuesday a site article (one a week by default, up to two). Each time,
+one mission goes to the team's `publish/publisher` (agent-network's `publish` pack, which holds the LinkedIn token, the
+site's secret, the cap a day and the journal). It takes the next text waiting in the library, in name order, in
+`/Visibility/posts` or `/Visibility/articles` (made for you; another folder can be named), and publishes it as written
+after its own checks; when none waits, it writes a new one on your line that does not repeat the recent titles. A
+publication that did not go out (a cap, a token refused, a text that breaks a rule) is said at once. By default each
+publication is first prepared and goes out 30 minutes later: a notification says what goes out and when, with the text;
+say « annule la publication » to hold it (it never goes out, the next one follows). Give another delay when you start
+the objective (0 to 120 minutes; 0 publishes at once). Every Monday a
+notification gives the week: what went out, the totals, the texts still waiting, the visibility figures (Business
+figures, when set) and your targets. « Où en est l'objectif
+visibilité ? » says how many went out and the last one (the links shown below); « arrête l'objectif visibilité » stops
+it. One visibility objective runs at a time. No model runs on the assistant's side; the team spends its own.
 
 ## Code sessions
 With the team's `code` pack installed, **Code sessions** starts a Claude Code session on one of its projects: the
