@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.202.0 (J5-2): Dolibarr: payment reminders prepared from the late invoices (a read; the email goes through mail_send),
+// 1.204.0 (J5-2): Dolibarr: payment reminders prepared from the late invoices (a read; the email goes through mail_send),
 // and draft invoices created with a second key, always asked, never by voice; nothing validates, sends or deletes.
 require_once __DIR__ . '/../helpers.php';
 use Talixio\{App, Dolibarr, Tools, VoiceRules};

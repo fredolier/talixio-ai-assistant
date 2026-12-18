@@ -139,6 +139,12 @@ final class Settings
                 ['TALIXIO_DOLIBARR_KEY', 'Dolibarr API key', 'secret', 'In Dolibarr: the user\'s card → API key. Give that user read rights only (invoices, quotes, third parties).'],
                 ['TALIXIO_DOLIBARR_DRAFT_KEY', 'Dolibarr key for draft invoices', 'secret', 'Optional: the API key of a second Dolibarr user who may create invoices (not validate them). The assistant prepares draft invoices with it, each after your approval. Empty: no drafts.'],
             ]],
+            'business' => ['Business figures', 'The visibility figures of the Business pilot: the site\'s own statistics (counted from its access log, no cookie), the LinkedIn impressions you say each week (« impressions LinkedIn : … »), GitHub stars, against your monthly targets. « Les chiffres de visibilité » reads them aloud.', [
+                ['TALIXIO_SITE_STATS_URL', 'Site statistics address', 'url', 'The site\'s own figures, e.g. https://www.talixio.com/_stats (the site kit counts the visits from its access log, without cookie). Read once a day.'],
+                ['TALIXIO_SITE_STATS_KEY', 'Site statistics token', 'secret', 'The read-only token the site\'s install printed (STATS_TOKEN), not the publishing secret.'],
+                ['TALIXIO_VISIBILITY_TARGETS', 'Monthly targets', 'text', 'e.g. site_visitors=800; linkedin_impressions=20000; github_stars=50. With a LinkedIn target, you are asked for last week\'s figure on Mondays.'],
+                ['TALIXIO_VISIBILITY_GITHUB', 'Repositories whose stars count', 'text', 'Public repositories, owner/repo, comma-separated.'],
+            ]],
             'signal' => ['Signal', 'A number dedicated to the assistant, registered with "sudo talixio signal register" (in Docker: "docker exec -it talixio-<you> talixio signal register"; see the README).', [
                 ['TALIXIO_SIGNAL_NUMBER', 'Assistant\'s number', 'text', '+33…'],
                 ['TALIXIO_SIGNAL_ALLOWED', 'Your numbers', 'list', 'The only numbers it answers.'],
@@ -238,7 +244,7 @@ final class Settings
         'assistant' => 'essentials', 'tasks' => 'essentials',
         'brain' => 'model', 'budget' => 'model', 'prediction' => 'model',
         'notify' => 'channels', 'email' => 'channels', 'signal' => 'channels', 'telegram' => 'channels',
-        'mailbox' => 'accounts', 'calendar' => 'accounts', 'spotify' => 'accounts', 'legifrance' => 'accounts', 'team' => 'accounts', 'infra' => 'accounts', 'dolibarr' => 'accounts',
+        'mailbox' => 'accounts', 'calendar' => 'accounts', 'spotify' => 'accounts', 'legifrance' => 'accounts', 'team' => 'accounts', 'infra' => 'accounts', 'dolibarr' => 'accounts', 'business' => 'accounts',
         'search' => 'library', 'documents' => 'library', 'models' => 'model', 'learning' => 'learning',
         'browser' => 'security', 'shell' => 'security', 'privacy' => 'security',
         'maintenance' => 'system', 'advanced' => 'system',

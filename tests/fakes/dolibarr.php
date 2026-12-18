@@ -3,7 +3,7 @@ declare(strict_types=1);
 // A fake Dolibarr REST API for tests/more/dolibarr.php: the read routes the dolibarr tool uses.
 header('Content-Type: application/json');
 $path = (string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-// J5-2 (1.202.0): drafts: only the drafts' key may create an invoice; what was sent is written beside, for the test
+// J5-2 (1.204.0): drafts: only the drafts' key may create an invoice; what was sent is written beside, for the test
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $key = $_SERVER['HTTP_DOLAPIKEY'] ?? '';
     if ($key !== 'draft-key-0123456789') { http_response_code($key === 'good-key-0123456789' ? 403 : 401); echo '{"error":{"code":403,"message":"Access denied"}}'; return; }

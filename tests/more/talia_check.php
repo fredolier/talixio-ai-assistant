@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.201.0: « Check Talia »: what a spoken turn goes through, read without calling a model; and each turn's timing (the
+// 1.203.0: « Check Talia »: what a spoken turn goes through, read without calling a model; and each turn's timing (the
 // transcription alone, the first word, the whole answer) measured by the server.
 require_once __DIR__ . '/../helpers.php';
 use Talixio\{App, TaliaCheck};

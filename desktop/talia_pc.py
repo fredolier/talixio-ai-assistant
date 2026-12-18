@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Talia's ears on a PC (J4-1, 1.203.0).
+Talia's ears on a PC (J4-1, 1.205.0).
 
 The PC listens for the word « Talia » on its own microphone, then sends what you say next to your assistant, and reads
 the short answer aloud. Nothing leaves the PC before the word: the sound stays in memory, 80 ms at a time, and goes
@@ -33,7 +33,7 @@ import urllib.request
 import uuid
 import wave
 
-VERSION = "1.203.0"
+VERSION = "1.205.0"
 RATE = 16000
 CHUNK = 1280      # 80 ms at 16 kHz
 CONTEXT = 480     # 3 × 160 samples before, as openWakeWord

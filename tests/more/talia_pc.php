@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.203.0 (J4-1): Talia's ears on a PC (desktop/talia_pc.py): paired as a device with the code the app shows (no
+// 1.205.0 (J4-1): Talia's ears on a PC (desktop/talia_pc.py): paired as a device with the code the app shows (no
 // password kept), one spoken turn against the real server, and a wrong or used code refused.
 require_once __DIR__ . '/../helpers.php';
 

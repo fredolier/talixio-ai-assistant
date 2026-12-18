@@ -4,7 +4,7 @@ The assistant can read your Dolibarr: who owes you money, which invoices are lat
 open, and where one customer stands. Ask « qui me doit de l'argent ? », « les factures impayées », « les devis
 en cours » or « où en est le client Acme ? ».
 
-It reads, and since 1.202.0 it also **prepares reminders** and **draft invoices**, always with your approval. It never
+It reads, and since 1.204.0 it also **prepares reminders** and **draft invoices**, always with your approval. It never
 validates (gives the final number), sends, pays or deletes an invoice: that stays with you, in Dolibarr.
 
 ## Payment reminders

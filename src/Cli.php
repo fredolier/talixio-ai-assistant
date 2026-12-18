@@ -104,7 +104,7 @@ final class Cli
                     catch (\InvalidArgumentException | \RuntimeException $e) { fwrite(STDERR, $e->getMessage() . "\n"); return 1; }
                     echo "Wake word served (threshold {$i['threshold']}, {$i['patience']} chunk(s) in a row): ", implode(', ', array_keys($i['files'])), ".\n";
                     return 0;
-                case 'talia-check': // 1.201.0: talia-check [space] [quick]: what a spoken turn goes through on this server
+                case 'talia-check': // 1.203.0: talia-check [space] [quick]: what a spoken turn goes through on this server
                     foreach ((new TaliaCheck($app))->rows((int)($argv[2] ?? 0), ($argv[3] ?? '') === 'quick') as $r)
                         echo ['ok' => '  ok  ', 'warn' => ' warn ', 'bad' => '  !!  '][$r['state']], "{$r['label']}: {$r['value']}", $r['hint'] !== '' ? "\n        {$r['hint']}" : '', "\n";
                     return 0;

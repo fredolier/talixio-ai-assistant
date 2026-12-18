@@ -4,7 +4,7 @@ L'assistant peut lire votre Dolibarr : qui vous doit de l'argent, quelles factur
 sont encore ouverts, et où en est un client. Demandez « qui me doit de l'argent ? », « les factures impayées »,
 « les devis en cours » ou « où en est le client Acme ? ».
 
-Il lit, et depuis 1.202.0 il **prépare aussi les relances** et des **factures en brouillon**, toujours avec votre
+Il lit, et depuis 1.204.0 il **prépare aussi les relances** et des **factures en brouillon**, toujours avec votre
 accord. Il ne valide jamais (numéro définitif), n'envoie, ne paie ni ne supprime une facture : cela reste à vous, dans
 Dolibarr.
 

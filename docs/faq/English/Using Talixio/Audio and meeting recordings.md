@@ -70,7 +70,7 @@
   checks it and signs it with its own key, made once and kept on the server. You only tap *Get Talia for Android*
   (allow installs from the browser once); later versions are signed with the same key, so they install over it. An APK
   you put there yourself with `talixio talia-apk` is kept; `TALIXIO_TALIA_BUILD=off` turns the fetching off.
-- **Talia on your PC** (1.203.0, Windows): *talia-pc.exe* listens for « Talia » on the PC's microphone, then sends
+- **Talia on your PC** (1.205.0, Windows): *talia-pc.exe* listens for « Talia » on the PC's microphone, then sends
   what you say next to the assistant and reads the short answer aloud (the details print in its window). Nothing
   leaves the PC before the word. Download it from the pre-release *talia-pc* of the assistant's repository
   (github.com/fredolier/talixio-ai-assistant/releases/tag/talia-pc). To connect it: Settings → Devices → *Connect a
@@ -78,7 +78,7 @@
   terminal; the PC then shows among your devices and can be signed out there. Run `talia-pc` to listen. Options:
   `--voice fr_FR-siwis-medium` (a Piper voice of the server; Windows' own voice otherwise), `--quick` (quick answers),
   `--space N`, `--say "…"` (one turn from typed text). Until the server has a wake word model, press Enter to speak.
-- **Check Talia** (1.201.0): when Talia is slow or silent, tap *Check Talia* under the orb (it also shows by itself
+- **Check Talia** (1.203.0): when Talia is slow or silent, tap *Check Talia* under the orb (it also shows by itself
   when no answer comes back). Row by row: the version, the transcriber, the model that answers aloud, whether this
   space's level lets that model answer (the Max plan is refused in a Confidential space, so nothing comes back), how an
   answer starts (a Claude Code program per answer takes a few seconds), the budget and the voice; a row in red or orange

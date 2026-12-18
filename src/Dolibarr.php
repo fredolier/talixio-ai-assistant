@@ -6,7 +6,7 @@ namespace Talixio;
  * Dolibarr (J2-3, Talia/Fleet PRD): the user's invoices, quotes and customers from their Dolibarr, through its REST API
  * (module « API REST » on, a user's API key sent as DOLAPIKEY).
  *
- * J5-2 (1.202.0): payment reminders are prepared from the late invoices (dolibarr_reminders, a read: the email itself
+ * J5-2 (1.204.0): payment reminders are prepared from the late invoices (dolibarr_reminders, a read: the email itself
  * goes through mail_send, which asks), and draft invoices are created (dolibarr_invoice_draft, always asked, never by
  * voice) with a second key, TALIXIO_DOLIBARR_DRAFT_KEY, of a Dolibarr user who may create invoices: the read key stays
  * read-only. Nothing here validates, sends or deletes an invoice: the number and the sending stay the user's, in Dolibarr.

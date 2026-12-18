@@ -1,4 +1,4 @@
-# Talia on the PC (1.203.0, J4-1): at each version on the default branch, desktop/talia_pc.py is built into one Windows
+# Talia on the PC (1.205.0, J4-1): at each version on the default branch, desktop/talia_pc.py is built into one Windows
 # program (talia-pc.exe, PyInstaller) and put on the pre-release « talia-pc » (replaced each time), with its sha256.
 # No key, no secret: the program pairs with the assistant like a phone (Settings → Devices).
 name: talia pc

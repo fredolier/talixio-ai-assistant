@@ -140,7 +140,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   turn's times shown. Left: the cause of the missing answer on Fred's server is not known yet (his version and what
   showed are asked); the slow start with Claude Code (a program per answer) is not addressed.
 - Done (1.200.0): *Quick answers*, what is said aloud to the fast tier, and the model shown each turn.
-- Done (1.201.0): *Check Talia* (`TaliaCheck`, `GET /api/talia/check`, `talixio talia-check`): the chain read without a
+- Done (1.203.0): *Check Talia* (`TaliaCheck`, `GET /api/talia/check`, `talixio talia-check`): the chain read without a
   model call, the space's level against the model (the likely cause of « no answer » with the Max plan in a
   Confidential space); each turn's transcription time and first word, measured by the server. Left: no timed test call
   of the model from the check (it would cost a turn); the measures are not kept (no history of turns' times).
@@ -151,7 +151,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from J0-3: Piper is installed by hand (no install.sh step, no Docker image change); a voice is read sentence by
   sentence, each a request (no streaming of the sound inside a sentence); the voices are not compared side by side on a
   real phone (Fred's ear decides); no cloud voice (Mistral, ElevenLabs: confidentiality first).
-- Done in part: J4-1 (1.203.0): Talia's ears on a Windows PC (`desktop/talia_pc.py`, workflow *talia pc* →
+- Done in part: J4-1 (1.205.0): Talia's ears on a Windows PC (`desktop/talia_pc.py`, workflow *talia pc* →
   pre-release `talia-pc`): openWakeWord's streaming pipeline as the Android app's, the models from `/api/talia/wake`,
   paired as a device (`/api/pair`), one turn through `/api/talia/hear` and the streamed chat, the server's Piper voice or
   Windows' own. J4-3 decided by Fred (18/12): it stays in `desktop/` of this repository, like the Android app. Left: J4-2 the
@@ -240,7 +240,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from J2-3: checked against a fake Dolibarr only (the field names `remaintopay`, `fin_validite` and the filter
   syntax are to confirm on Fred's own Dolibarr); the level of business figures (R307, open); no card (curve of
   collections) yet; supplier invoices and bank lines not read.
-- Done: J5-2 (1.202.0): payment reminders prepared from the late invoices (`dolibarr_reminders`, a read; each email goes
+- Done: J5-2 (1.204.0): payment reminders prepared from the late invoices (`dolibarr_reminders`, a read; each email goes
   through `mail_send`, approved) and draft invoices (`dolibarr_invoice_draft`, always asked, class C by voice) with a
   second key `TALIXIO_DOLIBARR_DRAFT_KEY`. Left: checked against a fake Dolibarr only (`POST /invoices` returning the
   id, the fields `subprice`/`tva_tx`/`note_public` to confirm on Fred's Dolibarr); no product from the catalogue (free
@@ -272,6 +272,17 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J7's assistant side (1.138.0): under To handle → My agent team, how the team is doing (the master's synthesis,
   R219: the master audited from the assistant), its missions, the improvement notebook decided by the person, the
   monthly review of five missions drawn at random (J7-3).
+- Done: J5-4c's assistant side, the visibility figures (1.202.0, `Visibility`): the site's own figures (GET /_stats
+  of the site kit, counted from Caddy's access log without cookie, daily), LinkedIn impressions said by the person (member analytics are for approved tools only; asked on
+  Mondays at 09:00 when a LinkedIn target is set), GitHub stars of listed repositories; monthly targets
+  (`TALIXIO_VISIBILITY_TARGETS`); « les chiffres de visibilité » without a model; tool `visibility`. Left: the site
+  itself (none online today), LinkedIn by an approved tool (paid, to budget) if the spoken figure is
+  not enough, qualified contacts and articles published as figures, a card or chart on a page.
+- Done: J3-4, the read gate for the team (1.201.0, with agent-network 0.43.0): `team_grants` (one token per agent or
+  role, kept hashed, shown once; its folders; mode read or ask, a yes holding 7 days) and `team_reads` (each request
+  journaled: agent, search or file, results, served/refused/pending/approved/denied), under To handle → My agent team;
+  Internal only even inside a named folder (tested against a Confidential space). Left: grants on other sources than
+  the library (mail, calendar: not open to the team at all today), a grant that expires by itself.
 - Done: a development objective by voice, end to end (1.173.0, with agent-network 0.42.0): `team_dev_objective`
   (« lance un objectif de dev sur le projet X », voice class B), the team's `code/lead` runs up to N sessions on one
   branch, the session opens the pull request (`CODE_OPEN_PR`), `TeamDev` follows the mission every 2 minutes while it

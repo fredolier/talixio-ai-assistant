@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.203.0 (2026-12-18)
+## 1.205.0 (2026-12-18)
 
 Talia on your PC.
 
@@ -13,7 +13,7 @@ Talia on your PC.
 - It connects like a phone: Settings → Devices → *Connect a phone* now also shows the command to paste on the PC (no
   password kept; the PC is listed among your devices and can be signed out).
 
-## 1.202.0 (2026-12-18)
+## 1.204.0 (2026-12-18)
 
 Dolibarr: reminders and draft invoices, always with your approval.
 
@@ -23,7 +23,7 @@ Dolibarr: reminders and draft invoices, always with your approval.
   yours in Dolibarr, and a « yes » said aloud never creates one. They need a second Dolibarr key, of a user who may
   create invoices (Settings → Connected accounts → Dolibarr), so the reading key stays read-only.
 
-## 1.201.0 (2026-12-18)
+## 1.203.0 (2026-12-18)
 
 Talia says where the wait goes, and why it stays silent.
 
@@ -32,6 +32,27 @@ Talia says where the wait goes, and why it stays silent.
   change; it shows by itself when no answer comes back. `talixio talia-check` prints it on the server.
 - Under the orb, each turn's times also show the transcription alone and when the first word arrived (measured by the
   server).
+## 1.202.0 (2026-12-18)
+
+Visibility figures for the Business pilot (PRD J5-4c).
+
+- « Les chiffres de visibilité » reads aloud this month's figures against your targets, without the model: site
+  visitors and pageviews counted by the site itself from its access log (no cookie, read once a day), LinkedIn impressions you say
+  (« impressions LinkedIn : 4 200 »), and GitHub stars.
+- Settings → Connected accounts → Business figures: the site's statistics address and read-only token, monthly
+  targets, repositories. With a LinkedIn target,
+  last week's figure is asked on Monday at 09:00 if you have not given it. The model reads the same figures (tool
+  « visibility »).
+
+## 1.201.0 (2026-12-18)
+
+The library's read gate for my agent team, agent by agent (PRD J3-4, with agent-network 0.43.0).
+
+- To handle → My agent team → *Your library, as the team's memory*: **Make its token** gives one agent or role of the
+  team its own token, its own folders and a mode: *Reads at once*, or *Asks for each file* (each new file waits for
+  your yes, which holds 7 days; the request is notified and counts in To handle).
+- Every request is journaled (*Last reads*: agent, what, results, outcome); **Revoke** closes a token at once. Tokens
+  are kept hashed and shown once. A Confidential or Secret space stays out whatever the grant.
 
 ## 1.200.0 (2026-12-18)
 

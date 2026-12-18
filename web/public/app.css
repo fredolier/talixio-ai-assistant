@@ -4097,6 +4097,11 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #view-inbox .team-code{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
 #view-inbox .team-code label{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-1);color:var(--muted-foreground)}
 #view-inbox .team-code :is(.team-code-brief,.team-acts){grid-column:1/-1}
+#view-inbox .team-grant{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
+#view-inbox .team-grant label{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-1);color:var(--muted-foreground)}
+#view-inbox .team-grant :is(.team-grant-wide,.team-acts){grid-column:1/-1}
+#view-inbox .team-grant select{font:inherit;color:var(--foreground);background:var(--muted);border:1px solid var(--border);border-radius:var(--r);padding:var(--sp-2) var(--sp-3);min-height:var(--h-btn)}
+#view-inbox .team-token{word-break:break-all;user-select:all}
 #view-inbox .ix-row[data-kind=team] .ix-sub pre{margin:var(--sp-1) 0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:var(--fs-1);color:var(--foreground)}
 #view-inbox .ix-sub code{padding:0 var(--sp-1);border-radius:var(--r-sm);background:var(--muted);color:var(--foreground);font-family:var(--font-mono);font-size:var(--fs-1)}
 #view-inbox .ix-sub :is(.ab-safe,.ab-risk){font-size:var(--fs-1);font-weight:var(--fw-medium)}
@@ -4463,7 +4468,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 /* === section: Talia's voice (1.166.0) === */
 .talia-opts .talia-voice-row{display:flex;align-items:center;gap:var(--sp-2)}
 .talia-opts .talia-voice-row select{min-height:var(--h-btn-lg);max-width:100%}
-/* === section: Talia's check (1.201.0) === */
+/* === section: Talia's check (1.203.0) === */
 .talia-check{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin:var(--sp-3) 0}
 .talia-check-list{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:var(--sp-1)}
 .talia-check-list li{border:1px solid var(--border);border-left:var(--sp-1) solid var(--brand);border-radius:var(--r-sm);padding:var(--sp-2) var(--sp-3);background:var(--card);font-size:var(--fs-2)}
@@ -4473,7 +4478,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 @media (max-width:760px){
   .talia-check .btn{height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
 }
-/* === section: Talia on the PC (1.203.0) === */
+/* === section: Talia on the PC (1.205.0) === */
 .pair-box .pair-cmd-row{align-items:center;gap:var(--sp-2);flex-wrap:nowrap}
 .pair-box .pair-cmd{flex:1 1 auto;min-width:0;word-break:break-all;font-size:var(--fs-1);padding:var(--sp-1) var(--sp-2);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--muted)}
 @media (max-width:760px){

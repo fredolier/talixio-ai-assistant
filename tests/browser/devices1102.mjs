@@ -26,7 +26,7 @@ export default async ({ browser, base, check }) => {
     await a.waitForSelector('#pair-qr svg', { timeout: 8000 });
     check('devices: « Connect a phone » shows a QR code', await a.isVisible('#pair-qr svg') && /Waiting|attente/.test(await a.textContent('#pair-state')), await a.textContent('#pair-state'));
     const cmd = await a.textContent('#pair-cmd');
-    check('devices 1.203: the same code as a command for Talia on a PC', await a.isVisible('#pair-cmd') && cmd === `talia-pc pair ${base} ${token}`, cmd);
+    check('devices 1.205: the same code as a command for Talia on a PC', await a.isVisible('#pair-cmd') && cmd === `talia-pc pair ${base} ${token}`, cmd);
 
     // the phone opens the code's address
     await b.goto(`${base}/#pair=${token}`); await b.waitForSelector('#login-pair:not([hidden])', { timeout: 10000 });

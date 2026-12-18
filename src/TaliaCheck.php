@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Talixio;
 
 /**
- * 1.201.0: « Check Talia »: what a spoken turn goes through on this server, read without calling any model: the version,
+ * 1.203.0: « Check Talia »: what a spoken turn goes through on this server, read without calling any model: the version,
  * the transcriber, the model that answers aloud, whether the space's level lets that model answer at all, how the model
  * starts, the budget, the voice. Each row says what to change when it is the cause of a silence or a long wait.
  */
