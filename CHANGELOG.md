@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.139.0 (2026-12-18)
+## 1.140.0 (2026-12-18)
 
 Update or restart your machines: the assistant shows the simulated plan, and carries it out once you approve
 (talixio-debian D-8).
