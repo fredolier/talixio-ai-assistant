@@ -84,7 +84,7 @@
   et *Arrêter l'écoute* dans la notification la coupe. Autorisez *Superposition sur d'autres applis* quand c'est
   demandé, pour que le mot ouvre l'écran directement ; sinon, une notification apparaît et vous la touchez. Le modèle du
   mot est entraîné dans le dépôt à partir de voix de synthèse seulement, publié quand il reconnaît au moins 80 % des
-  « Talia » avec au plus un faux réveil par heure de parole, et servi par votre assistant (`talixio talia-wake fetch` ;
+  « Talia » avec au plus un faux réveil par heure d'audio réel (11 h de parole, musique et bruit), et servi par votre assistant (`talixio talia-wake fetch` ;
   votre propre modèle avec `talixio talia-wake <dossier> [seuil]`). Pour les téléphones 64 bits (arm64), soit tous les
   Android récents.
 - **Plus rapide** (1.131.0) : la phrase est entendue en une seule requête et n'est gardée nulle part, le micro reste ouvert

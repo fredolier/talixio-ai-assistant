@@ -22,7 +22,10 @@ final class TaliaWake
 
     public function dir(): string { return $this->app->cfg->dataDir . '/android/wake'; }
 
-    /** ['available' => bool, 'model' => string|null, 'threshold' => float, 'files' => [name => ['sha256', 'size']]] */
+    /**
+     * ['available' => bool, 'model' => string|null, 'threshold' => float, 'patience' => int, 'files' => [name => ['sha256', 'size']]]
+     * patience: how many 80 ms chunks in a row must reach the threshold (the trainer chose it with the threshold).
+     */
     public function info(): array
     {
         $meta = JsonFile::read($this->dir() . '/wake.json');
@@ -30,10 +33,10 @@ final class TaliaWake
         foreach (self::FILES as $f) {
             $p = $this->dir() . '/' . $f;
             $sha = (string)($meta['files'][$f] ?? '');
-            if (!is_file($p) || !preg_match('/^[0-9a-f]{64}$/', $sha)) return ['available' => false, 'model' => null, 'threshold' => 0.5, 'files' => []];
+            if (!is_file($p) || !preg_match('/^[0-9a-f]{64}$/', $sha)) return ['available' => false, 'model' => null, 'threshold' => 0.5, 'patience' => 1, 'files' => []];
             $files[$f] = ['sha256' => $sha, 'size' => (int)filesize($p)];
         }
-        return ['available' => true, 'model' => (string)($meta['model'] ?? ''), 'threshold' => self::threshold($meta['threshold'] ?? 0.5), 'files' => $files];
+        return ['available' => true, 'model' => (string)($meta['model'] ?? ''), 'threshold' => self::threshold($meta['threshold'] ?? 0.5), 'patience' => self::patience($meta['patience'] ?? 1), 'files' => $files];
     }
 
     public function path(string $name): ?string
@@ -44,6 +47,11 @@ final class TaliaWake
     private static function threshold(mixed $t): float
     {
         return is_numeric($t) ? max(0.05, min(0.99, (float)$t)) : 0.5;
+    }
+
+    private static function patience(mixed $p): int
+    {
+        return is_numeric($p) ? max(1, min(5, (int)$p)) : 1;
     }
 
     /** The description's address: beside the app's build, in the release « talia-wake ». '' when the build is off. */
@@ -79,14 +87,14 @@ final class TaliaWake
                 if (!preg_match('/^[0-9a-f]{64}$/', $sha)) throw new \RuntimeException("No sha256 for $f in the description.");
                 $want[$f] = $sha;
             }
-            if ($info['available'] && array_map(fn($x) => $x['sha256'], $info['files']) === $want && self::threshold($d['threshold'] ?? 0.5) === $info['threshold']) return ['state' => 'current', 'info' => $info];
+            if ($info['available'] && array_map(fn($x) => $x['sha256'], $info['files']) === $want && self::threshold($d['threshold'] ?? 0.5) === $info['threshold'] && self::patience($d['patience'] ?? 1) === $info['patience']) return ['state' => 'current', 'info' => $info];
             $base = (string)preg_replace('#/[^/]+$#', '/', $url);
             $got = [];
             foreach ($want as $f => $sha) {
                 $got[$f] = ($info['files'][$f]['sha256'] ?? '') === $sha ? (string)file_get_contents($this->dir() . '/' . $f) : $ta->fetch($base . $f, self::MAX);
                 if (!hash_equals($sha, hash('sha256', $got[$f]))) throw new \RuntimeException("$f does not match its description (sha256).");
             }
-            return ['state' => 'updated', 'info' => $this->put($got, (string)($d['model'] ?? ''), self::threshold($d['threshold'] ?? 0.5), 'build')];
+            return ['state' => 'updated', 'info' => $this->put($got, (string)($d['model'] ?? ''), self::threshold($d['threshold'] ?? 0.5), 'build', self::patience($d['patience'] ?? 1))];
         } catch (\Throwable $e) {
             Log::info('talia wake word: no new model taken: ' . $e->getMessage());
             return ['state' => 'error', 'error' => $e->getMessage(), 'info' => $info];
@@ -94,7 +102,7 @@ final class TaliaWake
     }
 
     /** By hand: a folder holding the three files. Each must be an ONNX model (a protobuf, not a page or a script). */
-    public function install(string $folder, mixed $threshold = 0.5): array
+    public function install(string $folder, mixed $threshold = 0.5, mixed $patience = 1): array
     {
         $got = [];
         foreach (self::FILES as $f) {
@@ -102,11 +110,11 @@ final class TaliaWake
             if (!is_file($p) || filesize($p) > self::MAX) throw new \InvalidArgumentException("$f is missing in $folder, or larger than 20 MB.");
             $got[$f] = (string)file_get_contents($p);
         }
-        return $this->put($got, 'by hand ' . date('Y-m-d'), self::threshold($threshold), 'owner');
+        return $this->put($got, 'by hand ' . date('Y-m-d'), self::threshold($threshold), 'owner', self::patience($patience));
     }
 
     /** @param array<string,string> $got name => bytes */
-    private function put(array $got, string $model, float $threshold, string $by): array
+    private function put(array $got, string $model, float $threshold, string $by, int $patience = 1): array
     {
         foreach ($got as $f => $bytes) {
             // an ONNX file is a protobuf ModelProto: field 1 (ir_version, a varint) first; refuses a page, a script, an archive
@@ -119,7 +127,7 @@ final class TaliaWake
             if (file_put_contents($tmp, $bytes) !== strlen($bytes) || !rename($tmp, $this->dir() . '/' . $f)) throw new \RuntimeException("Could not write $f.");
             $shas[$f] = hash('sha256', $bytes);
         }
-        JsonFile::write($this->dir() . '/wake.json', ['model' => mb_substr($model, 0, 80), 'threshold' => $threshold, 'files' => $shas, 'at' => time(), 'by' => $by]);
+        JsonFile::write($this->dir() . '/wake.json', ['model' => mb_substr($model, 0, 80), 'threshold' => $threshold, 'patience' => $patience, 'files' => $shas, 'at' => time(), 'by' => $by]);
         Log::info('talia wake word: model ' . $model . ' served');
         return $this->info();
     }

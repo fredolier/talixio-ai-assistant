@@ -76,7 +76,7 @@
   notification « Listening for « Talia » » and Android's microphone marker show it the whole time, and *Stop listening*
   in the notification turns it off. Allow *Display over other apps* when asked, so that the word opens the screen
   straight; without it, a notice appears and you touch it. The word's model is trained in the repository from synthetic
-  voices only, published when it catches at least 80 % of « Talia » with at most one false wake per hour of speech, and
+  voices only, published when it catches at least 80 % of « Talia » with at most one false wake per hour of real audio (11 h of speech, music and noise), and
   served by your assistant (`talixio talia-wake fetch`; a model of your own with `talixio talia-wake <folder> [threshold]`).
   For 64-bit phones (arm64), which is every recent Android phone.
 - **Faster** (1.131.0): the sentence is heard in one request and kept nowhere, the microphone stays open between

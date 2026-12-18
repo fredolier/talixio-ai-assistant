@@ -54,14 +54,14 @@ jobs:
       - name: Real audio as negatives (openWakeWord's ACAV100M features, a slice) and its validation stream
         run: |
           . "$RUNNER_TEMP/venv/bin/activate"
-          for n in 1 2 3; do python3 tools/wakeword/fetch_negatives.py --out "$RUNNER_TEMP/negatives" --windows 400000 && break; [ $n = 3 ] && exit 1; sleep $((n * 30)); done
+          for n in 1 2 3; do python3 tools/wakeword/fetch_negatives.py --out "$RUNNER_TEMP/negatives" --windows 1600000 && break; [ $n = 3 ] && exit 1; sleep $((n * 30)); done
       - name: Train and measure
         env:
           SCALE: ${{ inputs.scale || '1' }}
         run: |
           . "$RUNNER_TEMP/venv/bin/activate"
           python3 tools/wakeword/train.py --features "$RUNNER_TEMP/features" --out "$RUNNER_TEMP/out" --piper-voices "$RUNNER_TEMP/voices" \
-            --negatives "$RUNNER_TEMP/negatives/acav_negatives.npy" --validation "$RUNNER_TEMP/negatives/validation_set_features.npy" --scale "$SCALE"
+            --negatives "$RUNNER_TEMP/negatives/acav_negatives.npy" --base 400000 --validation "$RUNNER_TEMP/negatives/validation_set_features.npy" --scale "$SCALE"
           cp "$RUNNER_TEMP/features/"*.onnx "$RUNNER_TEMP/out/"
       - name: The report
         if: always()
@@ -78,14 +78,12 @@ jobs:
           python3 - <<'PY'
           import json, hashlib, os, sys
           r = json.load(open("report.json"))
-          th = r["threshold"]; caught = r["caught"][str(th)] if str(th) in r["caught"] else r["caught"][th]
-          bar = r.get("false_wakes_per_hour_real_audio") or r["false_wakes_per_hour"]
-          fa = bar[str(th)] if str(th) in bar else bar[th]
-          print(f"threshold {th}: {caught:.0%} caught, {fa:.1f} false wakes per hour ({r.get('bar')})")
+          th, pat, caught, fa = r["threshold"], r["patience"], r["caught"], r["false_wakes_per_hour"]
+          print(f"threshold {th}, {pat} in a row: {caught:.0%} caught, {fa:.2f} false wakes per hour ({r['bar']})")
           if caught < 0.8 or fa > 1.0:
               sys.exit("Below the bar: not published.")
           files = {f: hashlib.sha256(open(f, "rb").read()).hexdigest() for f in ("melspectrogram.onnx", "embedding_model.onnx", "talia.onnx")}
-          json.dump({"model": f"talia-{os.environ['GITHUB_RUN_NUMBER']}", "threshold": th, "files": files, "report": r, "commit": os.environ["GITHUB_SHA"]}, open("talia-wake.json", "w"))
+          json.dump({"model": f"talia-{os.environ['GITHUB_RUN_NUMBER']}", "threshold": th, "patience": pat, "files": files, "report": r, "commit": os.environ["GITHUB_SHA"]}, open("talia-wake.json", "w"))
           PY
           gh release view talia-wake --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create talia-wake --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --prerelease --title "Talia's wake word" \

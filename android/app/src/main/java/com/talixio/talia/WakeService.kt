@@ -78,6 +78,8 @@ class WakeService : Service() {
         val det = try { models(origin) } catch (e: Exception) { null }
         if (det == null) { say(R.string.wake_no_model); main.post { shutdown() }; return }
         val threshold = getSharedPreferences(PREFS, MODE_PRIVATE).getFloat("threshold", 0.5f)
+        val patience = getSharedPreferences(PREFS, MODE_PRIVATE).getInt("patience", 1) // chunks in a row at the threshold
+        var inRow = 0
         val chunk = ShortArray(WakeDetector.CHUNK)
         var rec: AudioRecord? = null
         var last = 0L
@@ -103,7 +105,9 @@ class WakeService : Service() {
                 if (got < chunk.size) continue
                 val score = try { det.feed(chunk) } catch (e: Exception) { say(R.string.wake_no_model); main.post { shutdown() }; break }
                 val now = SystemClock.elapsedRealtime()
-                if (score >= threshold && now - last > 2000) {
+                inRow = if (score >= threshold) inRow + 1 else 0
+                if (inRow >= patience && now - last > 2000) {
+                    inRow = 0
                     last = now
                     paused = true
                     resumeAt = now + 60_000
@@ -131,7 +135,8 @@ class WakeService : Service() {
         }
         val info = JSONObject(String(get("api/talia/wake")))
         if (!info.optBoolean("available")) return null
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putFloat("threshold", info.optDouble("threshold", 0.5).toFloat()).apply()
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putFloat("threshold", info.optDouble("threshold", 0.5).toFloat())
+            .putInt("patience", info.optInt("patience", 1).coerceIn(1, 5)).apply()
         val files = info.getJSONObject("files")
         val dir = File(filesDir, "wake").apply { mkdirs() }
         val bytes = HashMap<String, ByteArray>()

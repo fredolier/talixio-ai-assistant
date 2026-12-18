@@ -199,7 +199,7 @@ def train(p, X, y, w, rng, epochs=30, lr=1e-3, bs=512, l2=1e-4):
         order = rng.permutation(len(X))
         loss = 0.0
         for i in range(0, len(X), bs):
-            idx = order[i: i + bs]; xb, yb, wb = X[idx], y[idx], w[idx]
+            idx = order[i: i + bs]; xb, yb, wb = X[idx].astype(np.float32), y[idx], w[idx]
             h1, h2, z = forward(p, xb)
             s = 1 / (1 + np.exp(-np.clip(z, -30, 30)))
             loss += float(np.sum(wb * -(yb * np.log(s + 1e-7) + (1 - yb) * np.log(1 - s + 1e-7))))
@@ -219,7 +219,23 @@ def train(p, X, y, w, rng, epochs=30, lr=1e-3, bs=512, l2=1e-4):
 
 
 def score(p, X):
-    return 1 / (1 + np.exp(-np.clip(forward(p, X.reshape(len(X), -1))[2], -30, 30)))
+    out = []
+    for i in range(0, len(X), 20000):
+        xb = np.asarray(X[i: i + 20000], dtype=np.float32).reshape(-1, 1536)
+        out.append(1 / (1 + np.exp(-np.clip(forward(p, xb)[2], -30, 30))))
+    return np.concatenate(out) if out else np.zeros(0, np.float32)
+
+
+def wakes(sc, th, patience, gap=25):
+    """How many times the phone would wake on these scores (one every 80 ms): patience chunks in a row at th or above,
+    then nothing for 2 s."""
+    ok = (sc >= th).astype(np.int32)
+    run = np.convolve(ok, np.ones(patience, np.int32), "valid") >= patience if len(ok) >= patience else np.zeros(0, bool)
+    n, last = 0, -10 ** 9
+    for j in np.where(run)[0]:
+        if j - last > gap:
+            n += 1; last = j
+    return n
 
 
 def export(p, path):
@@ -249,151 +265,186 @@ def main():
     ap.add_argument("--piper-voices", default="")
     ap.add_argument("--negatives", default="", help="real speech, music and noise as features (N, 16, 96): fetch_negatives.py")
     ap.add_argument("--validation", default="", help="openWakeWord's validation stream (N, 96): the false wakes per hour, measured on it")
+    ap.add_argument("--cache", default="", help="a folder where the synthetic features are kept between runs")
+    ap.add_argument("--base", type=int, default=400000, help="real windows in the first round; the rest is mined for the hardest")
     ap.add_argument("--scale", type=float, default=1.0, help="more or fewer clips (1 = the full run)")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
     rng = np.random.default_rng(a.seed); random.seed(a.seed)
-    feat = Features(a.features)
     os.makedirs(a.out, exist_ok=True)
-    tmp = tempfile.mkdtemp()
     t0 = time.time()
+    n = lambda k: max(10, int(k * a.scale))
+    cached = os.path.join(a.cache, f"synthetic-{a.seed}-{a.scale}.npz") if a.cache else ""
+    if cached and os.path.exists(cached):
+        d = np.load(cached, allow_pickle=True)
+        Xs, ys, held_pos, held_hard, held_stream, info = d["Xs"], d["ys"], list(d["held_pos"]), d["held_hard"], d["held_stream"], d["info"].item()
+        print(f"synthetic features from {cached}", flush=True)
+    else:
+        Xs, ys, held_pos, held_hard, held_stream, info = synthesise(a, rng, n)
+        if cached:
+            os.makedirs(a.cache, exist_ok=True)
+            np.savez(cached, Xs=Xs, ys=ys, held_pos=np.array(held_pos, dtype=object), held_hard=held_hard, held_stream=held_stream, info=np.array(info, dtype=object))
 
-    # speakers: espeak (language, variant) pairs and Piper (voice, speaker); a fifth held out for the measures
+    real = np.load(a.negatives, mmap_mode="r") if a.negatives else None
+    base = min(len(real), int(a.base * min(1.0, a.scale))) if real is not None else 0
+    X = np.concatenate([Xs, np.asarray(real[:base], dtype=np.float16).reshape(base, -1)]) if base else Xs
+    y = np.concatenate([ys, np.zeros(base, np.float32)]) if base else ys
+    negw = float(os.environ.get("NEG_WEIGHT", "10"))
+    weights = lambda y: np.where(y == 1, 1.0, y.sum() / max(1.0, len(y) - y.sum()) * negw).astype(np.float32)
+    print(f"{int(y.sum())} positive, {int(len(y) - y.sum())} negative ({base} of real audio) in {time.time() - t0:.0f} s", flush=True)
+    epochs = int(os.environ.get("EPOCHS", "30"))
+    p = train(init(rng), X, y, weights(y), rng, epochs=epochs)
+
+    # rounds of mining: the real windows not yet seen that the model scores highest come back as negatives
+    for r in range(int(os.environ.get("ROUNDS", "2")) if real is not None and len(real) > base else 0):
+        sc = score(p, real[base:])
+        hard = np.where(sc > 0.05)[0]
+        hard = hard[np.argsort(-sc[hard])][:150000]
+        print(f"round {r + 2}: {len(hard)} hard real windows (of {len(sc)}), {int(np.sum(sc > 0.5))} over 0.5", flush=True)
+        if len(hard) == 0:
+            break
+        X = np.concatenate([X, np.asarray(real[base:][np.sort(hard)], dtype=np.float16).reshape(len(hard), -1)])
+        y = np.concatenate([y, np.zeros(len(hard), np.float32)])
+        p = train(p, X, y, weights(y), rng, epochs=max(5, epochs // 2), lr=5e-4)
+
+    model = os.path.join(a.out, "talia.onnx")
+    export(p, model)
+
+    # ---- measures: held-out voices (each « Talia » scored as the phone would, chunk by chunk) and real audio ----
+    print("measuring…", flush=True)
+    ths, pats = (0.5, 0.7, 0.8, 0.9, 0.95, 0.98), (1, 2, 3)
+    pos_scores = [score(p, c) for c in held_pos]
+    vsc = None
+    if a.validation:
+        v = np.load(a.validation, mmap_mode="r").astype(np.float32)
+        vsc = score(p, np.lib.stride_tricks.sliding_window_view(v, (16, 96))[:, 0])
+        vh = len(v) * 0.08 / 3600
+    ssc = score(p, np.lib.stride_tricks.sliding_window_view(held_stream, (16, 96))[:, 0]) if len(held_stream) > 16 else np.zeros(0)
+    sh = len(held_stream) * 0.08 / 3600
+    hard_sc = score(p, held_hard) if len(held_hard) else np.zeros(0)
+    grid = []
+    for th in ths:
+        for pat in pats:
+            caught = float(np.mean([wakes(s, th, pat) > 0 for s in pos_scores])) if pos_scores else 0.0
+            grid.append({"threshold": th, "patience": pat, "caught": round(caught, 4),
+                         "false_wakes_per_hour_real_audio": round(wakes(vsc, th, pat) / vh, 2) if vsc is not None else None,
+                         "false_wakes_per_hour_synthetic_speech": round(wakes(ssc, th, pat) / sh, 2) if sh else None})
+    bar = "false_wakes_per_hour_real_audio" if vsc is not None else "false_wakes_per_hour_synthetic_speech"
+    ok = [g for g in grid if g[bar] is not None and g[bar] <= 1.0]
+    best = max(ok, key=lambda g: (g["caught"], -g[bar])) if ok else max(grid, key=lambda g: (-g[bar], g["caught"]))
+    report = {"threshold": best["threshold"], "patience": best["patience"], "caught": best["caught"], "false_wakes_per_hour": best[bar],
+              "bar": "real audio" if vsc is not None else "synthetic speech", "grid": grid,
+              "hard_negatives_over_0.5": round(float(np.mean(hard_sc >= 0.5)), 4) if len(hard_sc) else None,
+              "real_audio_hours": round(vh, 1) if vsc is not None else 0, "examples": {"positive": int(y.sum()), "negative": int(len(y) - y.sum())},
+              "speakers": info, "seconds": round(time.time() - t0)}
+    json.dump(report, open(os.path.join(a.out, "report.json"), "w"), indent=2)
+    print(json.dumps({k: v for k, v in report.items() if k != "grid"}, indent=2))
+    for g in grid:
+        print(g)
+
+
+def synthesise(a, rng, n):
+    """The synthetic part: training examples, and for the measures held-out « Talia » clips, single words and speech."""
+    feat = Features(a.features)
+    tmp = tempfile.mkdtemp()
     variants = espeak_variants()
     speakers = [("espeak", l, v) for l in ESPEAK_LANGS for v in [""] + variants]
     piper = Piper(a.piper_voices) if a.piper_voices else None
     if piper and piper.voices:
-        for model, n, fam in piper.voices:
-            for s in (range(n) if n > 1 else [None]):
+        for model, k, fam in piper.voices:
+            for s in (range(k) if k > 1 else [None]):
                 speakers.append(("piper", model, s, fam))
     random.shuffle(speakers)
     cut = len(speakers) // 5
     held, trainers = speakers[:cut], speakers[cut:]
-    print(f"{len(trainers)} training speakers, {len(held)} held out ({'with' if piper and piper.voices else 'without'} Piper)", flush=True)
+    info = {"train": len(trainers), "held_out": len(held), "piper": bool(piper and piper.voices)}
+    print(f"{len(trainers)} training speakers, {len(held)} held out ({'with' if info['piper'] else 'without'} Piper)", flush=True)
 
     def synth(sp, text):
         if sp[0] == "espeak":
-            lang = sp[1]
-            return espeak(text, lang, sp[2], int(rng.integers(110, 210)), int(rng.integers(25, 75)), tmp)
+            return espeak(text, sp[1], sp[2], int(rng.integers(110, 210)), int(rng.integers(25, 75)), tmp)
         return piper.say(sp[1], sp[2], text, rng.uniform(0.8, 1.3), tmp)
 
-    def words_for(sp):
+    def words(sp):
         lang = sp[1] if sp[0] == "espeak" else sp[3]
         return "fr" if str(lang).startswith("fr") else "en" if str(lang).startswith("en") else "other"
 
+    def wordlist(sp):
+        return WORDS_FR if words(sp) == "fr" else WORDS_EN
+
     babble = []
     for sp in random.sample(trainers, min(40, len(trainers))):
-        s = synth(sp, " ".join(sentences(rng, 3, WORDS_FR if words_for(sp) == "fr" else WORDS_EN)))
+        s = synth(sp, " ".join(sentences(rng, 3, wordlist(sp))))
         if s is not None:
             babble.append(s)
     babble = np.concatenate(babble) if babble else None
 
-    def build(sps, n_pos, n_hard, n_neg_sent, aug):
-        X, y = [], []
-        for i in range(n_pos):
+    def talia(sp):
+        s = synth(sp, random.choice(POSITIVE[words(sp)]))
+        if s is None or len(s) > CLIP - 1600:
+            return None
+        if rng.random() < 0.3:  # sometimes after other words, as in « bon, Talia »
+            lead = synth(sp, random.choice(wordlist(sp)))
+            if lead is not None:
+                s = np.concatenate([lead, np.zeros(int(rng.uniform(0.05, 0.4) * SR), np.float32), s])
+        return s
+
+    def stream_of(sps, k):
+        out = []
+        for i in range(k):
             sp = sps[i % len(sps)]
-            s = synth(sp, random.choice(POSITIVE[words_for(sp)]))
-            if s is None or len(s) > CLIP - 1600:
-                continue
-            if rng.random() < 0.3:  # sometimes after other words, as in « bon, Talia »
-                lead = synth(sp, random.choice(WORDS_FR if words_for(sp) == "fr" else WORDS_EN))
-                if lead is not None:
-                    s = np.concatenate([lead, np.zeros(int(rng.uniform(0.05, 0.4) * SR), np.float32), s])
-            for _ in range(aug):
-                e = feat.last16(place(s, rng, babble))
-                if e is not None:
-                    X.append(e); y.append(1)
-        for i in range(n_hard):  # single words placed as « Talia » is: a quarter confusable, the rest any word
-            sp = sps[i % len(sps)]
-            s = synth(sp, random.choice(CONFUSABLE) if rng.random() < 0.25 else random.choice(WORDS_FR if words_for(sp) == "fr" else WORDS_EN))
-            if s is None:
-                continue
+            s = synth(sp, sentences(rng, 1, wordlist(sp))[0])
+            if s is not None:
+                out.append(s); out.append(np.zeros(int(rng.uniform(0.1, 1.0) * SR), np.float32))
+        return np.concatenate(out) if out else np.zeros(CLIP, np.float32)
+
+    print("synthesising and computing features…", flush=True)
+    X, y = [], []
+    for i in range(n(4000)):
+        s = talia(trainers[i % len(trainers)])
+        for _ in range(2 if s is not None else 0):
             e = feat.last16(place(s, rng, babble))
             if e is not None:
-                X.append(e); y.append(0)
-        stream = []
-        for i in range(n_neg_sent):
-            sp = sps[i % len(sps)]
-            s = synth(sp, sentences(rng, 1, WORDS_FR if words_for(sp) == "fr" else WORDS_EN)[0])
-            if s is not None:
-                stream.append(s); stream.append(np.zeros(int(rng.uniform(0.1, 1.0) * SR), np.float32))
-        return X, y, stream
-
-    n = lambda k: max(10, int(k * a.scale))
-    print("synthesising and computing features…", flush=True)
-    X, y, stream = build(trainers, n(4000), n(12000), n(3000), 2)
-    # the stream of other speech, cut in windows: every embedding window of noisy 30 s pieces
-    neg_windows = []
-    full = np.concatenate(stream) if stream else np.zeros(CLIP, np.float32)
-    for i in range(0, len(full) - CLIP, 30 * SR):
+                X.append(e); y.append(1)
+    for i in range(n(12000)):  # single words placed as « Talia » is: a quarter confusable, the rest any word
+        sp = trainers[i % len(trainers)]
+        s = synth(sp, random.choice(CONFUSABLE) if rng.random() < 0.25 else random.choice(wordlist(sp)))
+        e = feat.last16(place(s, rng, babble)) if s is not None else None
+        if e is not None:
+            X.append(e); y.append(0)
+    full = stream_of(trainers, n(3000))
+    for i in range(0, len(full) - CLIP, 30 * SR):  # the other speech, every window of noisy 30 s pieces
         piece = full[i: i + 30 * SR]
         piece = piece * (rng.uniform(1500, 20000) / (np.abs(piece).max() + 1e-9)) + noise(len(piece), rng) * rng.uniform(10, 300)
         e = feat.embeddings(np.clip(piece, -32768, 32767))
-        neg_windows += [e[j: j + 16] for j in range(0, len(e) - 15)]
+        X += [e[j: j + 16] for j in range(0, len(e) - 15)]; y += [0] * max(0, len(e) - 15)
     for _ in range(n(1000)):  # noise alone
         e = feat.last16(np.clip(noise(CLIP, rng) * rng.uniform(5, 2000), -32768, 32767))
         if e is not None:
-            neg_windows.append(e)
-    X += neg_windows; y += [0] * len(neg_windows)
-    X = np.stack(X).astype(np.float32).reshape(len(X), -1); y = np.array(y, np.float32)
-    if a.negatives:  # real speech, music and noise (ACAV100M), the bulk of what the phone will hear
-        real = np.load(a.negatives, mmap_mode="r")
-        take = min(len(real), int(400000 * a.scale) if a.scale < 1 else len(real))
-        R = np.asarray(real[:take], dtype=np.float32).reshape(take, -1)
-        X = np.concatenate([X, R]); y = np.concatenate([y, np.zeros(take, np.float32)])
-        print(f"{take} windows of real audio added as negatives", flush=True)
-    pos = float(y.sum()); neg = float(len(y) - pos)
-    w = np.where(y == 1, 1.0, pos / neg * 3).astype(np.float32)  # false wakes cost more than a missed word
-    print(f"{int(pos)} positive and {int(neg)} negative examples in {time.time() - t0:.0f} s", flush=True)
+            X.append(e); y.append(0)
+    Xs = np.stack(X).astype(np.float16).reshape(len(X), -1); ys = np.array(y, np.float32)
 
-    p = train(init(rng), X, y, w, rng, epochs=int(os.environ.get("EPOCHS", "30")))
-    model = os.path.join(a.out, "talia.onnx")
-    export(p, model)
-
-    # ---- measures on the held-out speakers, through the exported model and the streaming path ----
-    print("measuring on held-out speakers…", flush=True)
-    sess = ort.InferenceSession(model)
-    Xp, yp, hstream = build(held, n(600), n(1200), n(800), 1)
-    caught = {}
-    for th in (0.3, 0.5, 0.7, 0.8, 0.9):
-        pos_s = [float(sess.run(None, {"x": e[None].astype(np.float32)})[0][0][0]) for e, t in zip(Xp, yp) if t == 1]
-        caught[th] = float(np.mean([s >= th for s in pos_s])) if pos_s else 0.0
-    hard = [float(sess.run(None, {"x": e[None].astype(np.float32)})[0][0][0]) for e, t in zip(Xp, yp) if t == 0]
-    hfull = np.concatenate(hstream) if hstream else np.zeros(CLIP, np.float32)
+    held_pos = []  # each held-out « Talia » in 3 s, all its windows, scored in a row as on the phone
+    for i in range(n(600)):
+        s = talia(held[i % len(held)])
+        if s is None:
+            continue
+        clip = np.concatenate([place(s, rng, babble, end_gap=rng.uniform(0.3, 0.8)), np.zeros(0, np.float32)])
+        clip = np.concatenate([clip, np.clip(noise(SR, rng) * 30, -32768, 32767)])
+        e = feat.embeddings(clip)
+        if len(e) >= 16:
+            held_pos.append(np.lib.stride_tricks.sliding_window_view(e, (16, 96))[:, 0].astype(np.float16))
+    held_hard = []
+    for i in range(n(1200)):
+        sp = held[i % len(held)]
+        s = synth(sp, random.choice(CONFUSABLE) if rng.random() < 0.5 else random.choice(wordlist(sp)))
+        e = feat.last16(place(s, rng, babble)) if s is not None else None
+        if e is not None:
+            held_hard.append(e)
+    hfull = stream_of(held, n(800))
     hfull = np.clip(hfull * (8000 / (np.abs(hfull).max() + 1e-9)) + noise(len(hfull), rng) * 50, -32768, 32767)
-    e = feat.embeddings(hfull)
-    hs = np.array([float(sess.run(None, {"x": e[j: j + 16][None].astype(np.float32)})[0][0][0]) for j in range(0, len(e) - 15)])
-    hours = len(hfull) / SR / 3600
-    fa = {}
-    for th in caught:
-        wakes, last = 0, -100
-        for j, s in enumerate(hs):  # one wake per 2 s at most, as on the phone
-            if s >= th and j - last > 25:
-                wakes += 1; last = j
-        fa[th] = wakes / hours if hours > 0 else 0.0
-    fa_real = {}
-    if a.validation:  # about 11 h of real audio, one window every 80 ms, as the phone sees it
-        v = np.load(a.validation, mmap_mode="r").astype(np.float32)
-        wins = np.lib.stride_tricks.sliding_window_view(v, (16, 96))[:, 0]
-        sc = np.concatenate([score(p, np.ascontiguousarray(wins[i: i + 20000])) for i in range(0, len(wins), 20000)])
-        vh = len(v) * 0.08 / 3600
-        for th in caught:
-            wakes, last = 0, -100
-            for j in np.where(sc >= th)[0]:
-                if j - last > 25:
-                    wakes += 1; last = j
-            fa_real[th] = wakes / vh
-        print(f"real audio: {vh:.1f} h", flush=True)
-    report = {"caught": caught, "false_wakes_per_hour": fa, "false_wakes_per_hour_real_audio": fa_real, "hard_negatives_over_0.5": float(np.mean([s >= 0.5 for s in hard])) if hard else 0.0,
-              "held_out_speech_hours": round(hours, 3), "examples": {"positive": int(pos), "negative": int(neg)},
-              "speakers": {"train": len(trainers), "held_out": len(held), "piper": bool(piper and piper.voices)}, "seconds": round(time.time() - t0)}
-    # the threshold: the lowest that keeps false wakes under 1 per hour of non-stop speech (a day holds far less)
-    bar = fa_real or fa  # the real audio when given: the synthetic speech is made of near-misses on purpose
-    th = next((t for t in sorted(caught) if bar[t] <= 1.0), 0.9)
-    report["bar"] = "real audio" if fa_real else "synthetic speech"
-    report["threshold"] = th
-    json.dump(report, open(os.path.join(a.out, "report.json"), "w"), indent=2)
-    print(json.dumps(report, indent=2))
+    held_stream = feat.embeddings(hfull).astype(np.float32)
+    return Xs, ys, held_pos, np.array(held_hard, np.float16), held_stream, info
 
 
 if __name__ == "__main__":
