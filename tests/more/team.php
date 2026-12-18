@@ -141,4 +141,42 @@ check('team web: the monthly review draws closed missions with their thread', $v
     && ($v['drawn'][0]['thread'][0] ?? '') === 'master tool: wc', $v['_raw']);
 check('team web: a master that refuses says why', str_contains($web('/api/team/approvals/ap-ffffffffffff', ['decision' => 'refuse'])['error'] ?? '', 'no longer waiting'));
 
+// 1.173.0: « lance un objectif de dev sur le projet X »: a mission for the team's code/lead, followed here, its end said once
+$da = App::fromEnv(); $da->cfg->notify = [];
+$dev = $da->teamDev();
+check('team dev: nothing to follow, no call', $dev->follow() === 0);
+$o = $dev->start('demo', 'export CSV', "Add a CSV export to the reports page.\nWith its test.", 'the test suite passes and the button exports', 9);
+$obj = json_decode($lastReq()['body'] ?? '', true)['objective'] ?? '';
+check('team dev: the objective goes to code/lead with the project, the brief as written, the criterion, a cap on sessions and the « Aloud: » paragraph',
+    $o['id'] === 'm-00aa11bb22cd' && $o['sessions'] === 6 && str_contains($obj, 'role code/lead') && str_contains($obj, "-----\nAdd a CSV export to the reports page.\nWith its test.\n-----")
+    && str_contains($obj, 'Done when: the test suite passes') && str_contains($obj, 'At most 6 Claude Code sessions') && str_contains($obj, 'never merge') && str_contains($obj, '« Aloud: »'), $obj);
+$n = count($requests()); $bad = [];
+foreach ([['demo; rm', 'x', 'a', 'b'], ['demo', '', 'a', 'b'], ['demo', "x\u{202E}", 'a', 'b'], ['demo', 'x', '', 'b'], ['demo', 'x', 'a', ' ']] as [$pj, $ti, $ob, $dw2]) {
+    try { $dev->start($pj, $ti, $ob, $dw2); } catch (\InvalidArgumentException $e) { $bad[] = $e->getMessage(); }
+}
+check('team dev: a bad project, name, objective or criterion is refused before anything is sent', count($bad) === 5 && count($requests()) === $n, json_encode($bad));
+check('team dev: the tool is an action (approved first, voice then touch) and goal_start points to it', in_array('team_dev_objective', Tools::EFFECTS, true)
+    && in_array('team_dev_objective', (new Tools($da))->names(), true) && (new \Talixio\VoiceRules($da))->classOf('team_dev_objective') === 'B');
+$st = $da->agentHub()->goalStatusText('export');
+check('team dev: « où en est l\'objectif export » answers from what was seen, without a model', str_contains($st, '« export CSV » on demo: working'), $st);
+file_put_contents("$log.missions", json_encode([['id' => 'm-00aa11bb22cd', 'objective' => 'x', 'state' => 'running', 'created_ms' => 1765000000000]]));
+$q0 = (int)$da->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn();
+check('team dev: still running, nothing said', $dev->follow() === 0 && (int)$da->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn() === $q0);
+file_put_contents("$log.missions", json_encode([['id' => 'm-00aa11bb22cd', 'objective' => 'x', 'state' => 'achieved', 'created_ms' => 1765000000000,
+    'result' => "Branch fleet/export-csv-20261218.\npull request: https://github.com/acme/app/pull/12\nTwo sessions.\n\nAloud: The CSV export is in place. **Its test passes.** Review the pull request https://github.com/acme/app/pull/12 then merge it. One more sentence."]]));
+check('team dev: the end is said once', $dev->follow() === 1 && $dev->follow() === 0);
+$last = $da->store->q('SELECT title, body FROM notifications ORDER BY id DESC LIMIT 1')->fetch();
+check('team dev: the notice says the « Aloud: » paragraph, plain, three sentences, and gives the pull request', $last['title'] === 'Development objective « export CSV »: done'
+    && str_contains($last['body'], '« export CSV » on demo: done. The CSV export is in place. Its test passes. Review the pull request then merge it.')
+    && !str_contains($last['body'], 'One more sentence') && str_contains($last['body'], 'Pull request: https://github.com/acme/app/pull/12'), json_encode($last));
+$st = $da->agentHub()->goalStatusText('export CSV');
+check('team dev: asked aloud, the sentences are read and the pull request is shown after ---', str_contains($st, 'Its test passes.') && str_contains($st, "\n---\nhttps://github.com/acme/app/pull/12"), $st);
+check('team dev: in the list of objectives (and the morning point) without the link', str_contains($all = $da->agentHub()->goalStatusText(''), '« export CSV » on demo: done') && !str_contains($all, '---'), $all);
+$o2 = $dev->start('demo', 'docs', 'Write the docs.', 'a README section');
+$sr = $da->agentHub()->stopGoalNamed('docs');
+check('team dev: « arrête l\'objectif docs » stops the team\'s mission', str_contains($sr, 'Stopped the objective « docs »') && $lastReq()['path'] === '/api/missions/m-00aa11bb22cd/stop', $sr);
+check('team dev: aloud() without the paragraph is empty, the pull request is still found', \Talixio\TeamDev::aloud("Done.\npull request: https://github.com/a/b/pull/3") === ''
+    && \Talixio\TeamDev::pullRequest("pull request: https://github.com/a/b/pull/3") === 'https://github.com/a/b/pull/3');
+@unlink("$log.missions");
+
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

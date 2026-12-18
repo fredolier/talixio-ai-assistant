@@ -61,6 +61,17 @@ contenu Interne (le dossier d'un espace Confidentiel ou Secret reste fermé), te
 pseudonymisation, les noms restent masqués. Elle n'écrit rien. L'onglet montre combien de fois elle a lu, et quand. Videz
 le jeton pour fermer aussitôt.
 
+## Un objectif de dev, à la voix
+Dites ou écrivez « lance un objectif de dev sur le projet demo : ajouter l'export CSV, c'est fini quand les tests passent ».
+L'assistant demande votre accord (à la voix : dit, puis une touche sur l'écran), puis confie l'objectif au responsable de
+l'équipe : il lance des sessions Claude Code sur une seule branche `fleet/<sujet>-<date>`, trois au plus sauf si vous
+dites un autre nombre (six au plus), jusqu'à ce que l'objectif soit atteint. Avec le réglage `CODE_OPEN_PR` du paquet
+(agent-network 0.42.0), chaque session ouvre ou met à jour la pull request de la branche ; la fusion reste à vous. Quand
+le responsable rend compte, une notification le dit en quelques phrases, avec la pull request. « Où en est l'objectif
+export ? » dit où il en est (et ces phrases une fois fini, la pull request affichée dessous), sans modèle ; « arrête
+l'objectif export » l'arrête. Le point du matin le cite. L'objectif est suivi toutes les deux minutes tant qu'il tourne,
+avec un seul appel à l'équipe.
+
 ## Sessions de code
 Si le paquet `code` de l'équipe est installé, **Sessions de code** lance une session Claude Code sur l'un de ses
 projets : le nom du projet (celui de `CODE_PROJECTS` dans le paquet), la consigne et, si vous voulez, une branche
