@@ -223,6 +223,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J7's assistant side (1.138.0): under To handle → My agent team, how the team is doing (the master's synthesis,
   R219: the master audited from the assistant), its missions, the improvement notebook decided by the person, the
   monthly review of five missions drawn at random (J7-3).
+- Done: proactive analyses (1.172.0, PRD Fleet): the loose ends said each day at `TALIXIO_LOOSE_ENDS_AT` (09:00), only
+  what is new, again after a week, the team's missions open for 3 days included; no model. Left: follow-ups owed by
+  others (an email you sent without an answer: needs the sent folder in the mail sorting), drafting the reminder email
+  itself (a model call, to be proposed as an approval).
 - Done: quota alerts for the team (1.171.0, PRD Fleet): a team model at 80 % of a daily cap or at it is notified once a
   day and level (checked every 10 minutes from `/api/models` routes). Left: a weekly or monthly cap on the team (the
   master only counts per day), alerts on paid providers' € for the team (needs the master's prices).

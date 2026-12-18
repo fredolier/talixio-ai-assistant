@@ -295,6 +295,11 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   étude (le rapport d'une mission) de plus d'un mois sur un sujet dont vous avez parlé cette semaine. « Qu'est-ce qui
   traîne ? » les liste ; dans une messagerie extérieure, les titres seulement si le niveau le permet, sinon les nombres.
   Une routine peut les lire avec `loose_ends` pour proposer quoi relancer ; rien n'est relancé ni répondu par là.
+- **Le point quotidien de ce qui traîne** (1.172.0) : chaque jour à 09:00 (Réglages → Canaux → Notifications, *Point quotidien
+  de ce qui traîne* ; vide le désactive), une notification liste ce qui vient de se mettre à traîner, sans modèle ; la
+  liste compte aussi les missions de l'équipe d'agents encore ouvertes au bout de trois jours. Ce qui a déjà été dit ne
+  revient pas avant une semaine, puis revient marqué *toujours là, après une semaine*. Un jour sans rien de nouveau
+  n'envoie rien.
 - **Indicateurs** (1.139.0, Activité → Indicateurs) : ce qu'a donné le travail des agents sur les 7 derniers jours,
   comparé aux 7 d'avant, compté sans modèle et seulement à partir de ce que les agents ne décident pas : la part de
   leurs demandes que vous avez approuvées (refus, « oui, mais » et demandes expirées comptent contre), des objectifs

@@ -164,6 +164,7 @@ final class Worker
         if ($paused) return;
         $this->guard('tasks calendar', fn() => $app->board()->syncGoogle());
         $this->guard('tasks reminder', fn() => $app->board()->remind($now));
+        $this->guard('loose ends', fn() => $app->looseEnds()->nudge($now)); // 1.172.0: what newly hangs, once a day, no model
     }
 
     /** Whether $seconds have passed since the last time this ran (kept in the database: a restart does not reset it). Marks it as run. */

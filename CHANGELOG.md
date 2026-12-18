@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.172.0 (2026-12-18)
+
+Proactive analyses: the daily point on what is left hanging (PRD Fleet).
+
+- Each day at 09:00 (Settings → Channels → Notifications, *Daily point on what is left hanging*, empty = off), one notification
+  lists what newly hangs, found without a model: objectives without news, emails to answer, tasks past their date,
+  your gestures, requests, and now the agent team's missions still open after three days. Said once, again after a
+  week; nothing new, nothing sent. « Qu'est-ce qui traîne ? » lists the team's missions too.
+
 ## 1.171.0 (2026-12-18)
 
 Quota alerts for my agent team (PRD Fleet).

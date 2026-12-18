@@ -4587,5 +4587,10 @@ window.I18N.fr = {
   "{used} of {cap} tokens today.": "{used} jetons sur {cap} aujourd'hui.",
   "{used} of {cap} calls today.": "{used} appels sur {cap} aujourd'hui.",
   "Its routes go to their next model until tomorrow; a route with no other model waits.": "Ses routes passent au modèle suivant jusqu'à demain ; une route sans autre modèle attend.",
-  "Its routes will go to their next model once the cap is reached.": "Ses routes passeront au modèle suivant une fois le plafond atteint."
+  "Its routes will go to their next model once the cap is reached.": "Ses routes passeront au modèle suivant une fois le plafond atteint.",
+  "Team mission open for days": "Mission de l'équipe ouverte depuis des jours",
+  "(still, after a week)": "(toujours là, après une semaine)",
+  "Left hanging: {n} to look at": "Ce qui traîne : {n} à regarder",
+  "Daily point on what is left hanging": "Point quotidien de ce qui traîne",
+  "At this time (e.g. 09:00), a notification lists what newly hangs: objectives without news, emails to answer, tasks past their date, your gestures, requests, the agent team's open missions. Said once, again after a week. Empty = off. No model call.": "À cette heure (par ex. 09:00), une notification liste ce qui vient de se mettre à traîner : objectifs sans nouvelles, mails à répondre, tâches en retard, vos gestes, demandes, missions ouvertes de l'équipe d'agents. Dit une fois, puis de nouveau après une semaine. Vide = désactivé. Aucun appel de modèle."
 };
