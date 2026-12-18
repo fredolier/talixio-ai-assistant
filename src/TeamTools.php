@@ -72,6 +72,27 @@ final class TeamTools
             },
             fn(array $a) => 'Give my agent team the development objective « ' . mb_substr((string)($a['title'] ?? ''), 0, 60) . ' » on ' . mb_substr((string)($a['project'] ?? ''), 0, 60)
                 . ', at most ' . max(1, min(6, (int)($a['sessions'] ?? 3) ?: 3)) . " sessions:\n" . mb_substr((string)($a['objective'] ?? ''), 0, 1200) . "\nDone when: " . mb_substr((string)($a['done_when'] ?? ''), 0, 600));
+        $this->tools->register('team_visibility_objective', 'Give my agent team the visibility objective (« lance l\'objectif visibilité »): on each publication day, at the hour set, its publish/publisher '
+            . 'publishes one LinkedIn post or one site article, the next text waiting in the library folder of the objective (subfolders posts and articles) or, when none waits, a new one on the editorial line. '
+            . 'Publishing is autonomous within the team\'s caps; a refusal is said at once, and every Monday a point of the week. « où en est l\'objectif … » and « arrête l\'objectif … » work on it. One runs at a time. The user approves first.',
+            ['title' => ['type' => 'string', 'description' => 'a short name, the one the user will say (« visibilité »)'],
+             'line' => ['type' => 'string', 'description' => 'the editorial line, self-contained: who it speaks to, the subjects (pillars), the voice, what never to say, the site address to point to; the team does not see this conversation'],
+             'targets' => ['type' => 'string', 'description' => 'the targets in figures with their dates (visitors a month, followers, contacts)'],
+             'posts_per_week' => ['type' => 'integer', 'description' => 'optional: LinkedIn posts a week, 0 to 5, default 3 (Monday, Wednesday, Friday)'],
+             'articles_per_week' => ['type' => 'integer', 'description' => 'optional: site articles a week, 0 to 2, default 1 (Tuesday)'],
+             'hour' => ['type' => 'integer', 'description' => 'optional: the hour of publication, 6 to 20, default 8'],
+             'folder' => ['type' => 'string', 'description' => 'optional: the library folder of texts waiting, default /Visibility']], ['title', 'line', 'targets'],
+            function (array $a) {
+                if (($g = $this->tools->outsideRuntime('Give my agent team the visibility objective')) !== null) return $g;
+                if (!$this->app->team()->configured()) return 'error: my agent team is not connected (Settings → My agent team).';
+                try { $o = $this->app->teamVisibility()->start((string)$a['title'], (string)$a['line'], (string)$a['targets'], (int)($a['posts_per_week'] ?? 3), (int)($a['articles_per_week'] ?? 1), (int)($a['hour'] ?? 8) ?: 8, (string)($a['folder'] ?? '')); }
+                catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
+                $d = TeamVisibility::days($o['posts'], $o['articles']);
+                return "visibility objective « {$o['title']} » given to the team: posts on ISO days " . (implode(',', $d['post']) ?: 'none') . ', articles on ' . (implode(',', $d['article']) ?: 'none')
+                    . " at {$o['hour']}:00; texts waiting are read from {$o['folder']}/posts and {$o['folder']}/articles, in name order.";
+            },
+            fn(array $a) => 'Give my agent team the visibility objective « ' . mb_substr((string)($a['title'] ?? ''), 0, 60) . ' »: ' . max(0, min(5, (int)($a['posts_per_week'] ?? 3))) . ' LinkedIn posts and '
+                . max(0, min(2, (int)($a['articles_per_week'] ?? 1))) . " site articles a week, published without asking.\nEditorial line: " . mb_substr((string)($a['line'] ?? ''), 0, 1200) . "\nTargets: " . mb_substr((string)($a['targets'] ?? ''), 0, 400));
         $this->tools->register('team_mission_stop', 'Stop one of my agent team\'s missions (an id from team_missions): the master stops working on it. The user approves first.',
             ['mission' => ['type' => 'string']], ['mission'],
             function (array $a) {

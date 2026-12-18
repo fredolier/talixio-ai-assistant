@@ -65,6 +65,20 @@ with the pull request. « Où en est l'objectif export ? » reads where it stand
 the pull request shown below them), without a model; « arrête l'objectif export » stops it. The morning point lists it.
 The objective is followed every two minutes while it runs, with one call to the team.
 
+## The visibility objective (LinkedIn and your site)
+Say or write « lance l'objectif visibilité » with your editorial line (who you speak to, about what, in which voice, what
+never to say, your site's address) and your targets in figures (for example « 800 visitors a month by 18 March »). The
+assistant asks your approval once, then works without asking: on Monday, Wednesday and Friday at 8:00 (three posts a week
+by default, up to five) a LinkedIn post goes out, on Tuesday a site article (one a week by default, up to two). Each time,
+one mission goes to the team's `publish/publisher` (agent-network's `publish` pack, which holds the LinkedIn token, the
+site's secret, the cap a day and the journal). It takes the next text waiting in the library, in name order, in
+`/Visibility/posts` or `/Visibility/articles` (made for you; another folder can be named), and publishes it as written
+after its own checks; when none waits, it writes a new one on your line that does not repeat the recent titles. A
+publication that did not go out (a cap, a token refused, a text that breaks a rule) is said at once. Every Monday a
+notification gives the week: what went out, the totals, the texts still waiting, your targets. « Où en est l'objectif
+visibilité ? » says how many went out and the last one (the links shown below); « arrête l'objectif visibilité » stops
+it. One visibility objective runs at a time. No model runs on the assistant's side; the team spends its own.
+
 ## Code sessions
 With the team's `code` pack installed, **Code sessions** starts a Claude Code session on one of its projects: the
 project's name (as in the pack's `CODE_PROJECTS`), the brief, and optionally a branch `fleet/…` to go on with. The team

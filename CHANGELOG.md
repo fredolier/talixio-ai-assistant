@@ -3,6 +3,21 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.191.0 (2026-12-18)
+
+The visibility objective, given to my agent team (Business pilot, LinkedIn and the site).
+
+- « lance l'objectif visibilité » (tool `team_visibility_objective`, approved once, voice class B): an editorial line,
+  targets in figures, LinkedIn posts (0 to 5, default 3: Monday, Wednesday, Friday) and site articles (0 to 2, default 1:
+  Tuesday) a week, an hour (default 8:00), a library folder of texts waiting (default `/Visibility`, with `posts` and
+  `articles` made).
+- On each publication day at that hour, one mission for the team's `publish/publisher`: the next text waiting, in name
+  order, published as written after the role's checks, or a new text on the line that repeats none of the recent titles.
+  The result's « Title: » line and link are kept; a publication that did not go out is said at once with the « Aloud: »
+  sentences. Every Monday, the week: what went out, totals, texts still waiting, the targets. No model on this side.
+- « où en est l'objectif visibilité » (count, last title, links shown below), « arrête l'objectif visibilité » (stops the
+  publication going out too), the morning list of objectives. One visibility objective at a time.
+
 ## 1.190.0 (2026-12-18)
 
 Several fleets of machines (yours, a client's), each with its own talixio-debian installation (talixio-debian D-11).

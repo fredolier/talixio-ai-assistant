@@ -4633,5 +4633,18 @@ window.I18N.fr = {
   "Its pull request is open.": "Sa pull request est ouverte.",
   "Stopped the objective « {title} »: my agent team stops working on it.": "Objectif « {title} » arrêté : mon équipe d'agents arrête d'y travailler.",
   "could not be done": "impossible à faire",
-  "expired": "expiré"
+  "expired": "expiré",
+  "Objective « {title} »: the week": "Objectif « {title} » : la semaine",
+  "Objective « {title} »: today's publication did not start": "Objectif « {title} » : la publication du jour n'a pas démarré",
+  "Objective « {title} »: today's publication did not go out": "Objectif « {title} » : la publication du jour n'est pas partie",
+  "This week: {posts} LinkedIn posts and {articles} articles went out ({total} since the start).": "Cette semaine : {posts} posts LinkedIn et {articles} articles publiés ({total} depuis le début).",
+  "{n} did not go out.": "{n} ne sont pas partis.",
+  "Texts waiting: {posts} posts, {articles} articles; the team writes the others.": "Textes en attente : {posts} posts, {articles} articles ; l'équipe écrit les autres.",
+  "Targets: {targets}": "Cibles : {targets}",
+  "« {title} »: {state}, {n} publications so far.": "« {title} » : {state}, {n} publications jusqu'ici.",
+  "The last one: « {title} ».": "La dernière : « {title} ».",
+  "an article": "un article",
+  "a post": "un post",
+  "One is going out now.": "Une publication part en ce moment.",
+  "Stopped the objective « {title} »: my agent team publishes nothing more for it.": "Objectif « {title} » arrêté : mon équipe d'agents ne publie plus rien pour lui."
 };

@@ -250,6 +250,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J7's assistant side (1.138.0): under To handle → My agent team, how the team is doing (the master's synthesis,
   R219: the master audited from the assistant), its missions, the improvement notebook decided by the person, the
   monthly review of five missions drawn at random (J7-3).
+- Done: the visibility objective (1.191.0): `team_visibility_objective`, a mission a publication day for the team's
+  `publish/publisher` (text waiting in `/Visibility/posts|articles` or a new one), refusals said, a point every Monday.
+  Left: the site's and LinkedIn's figures in the Monday point and against the targets (the Business figures, read from
+  `/_stats`); LinkedIn impressions are not given by LinkedIn's API to a member (approved tools only): said by the person
+  or left out; a page for it in Pilotage; an article and the post that points to it on the same day are not linked yet.
 - Done: a development objective by voice, end to end (1.173.0, with agent-network 0.42.0): `team_dev_objective`
   (« lance un objectif de dev sur le projet X », voice class B), the team's `code/lead` runs up to N sessions on one
   branch, the session opens the pull request (`CODE_OPEN_PR`), `TeamDev` follows the mission every 2 minutes while it
