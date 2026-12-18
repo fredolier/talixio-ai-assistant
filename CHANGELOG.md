@@ -3,6 +3,17 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.135.0 (2026-12-18)
+
+What is left hanging, found without a model (J3-9).
+
+- The morning point counts the loose ends: an objective without news for two days or stopped and waiting for you, an
+  email to answer that waits for days, a board task past its date, a gesture of yours or a request waiting for days, a
+  study older than a month on a subject spoken of this week (`LooseEnds`). « Qu'est-ce qui traîne ? » lists them,
+  without the model (titles in a chat app outside only where the level allows). The read tool `loose_ends` gives the
+  list to a routine; it counts as outside content (email subjects).
+- Tests: `tests/more/loose_ends.php`.
+
 ## 1.134.0 (2026-12-18)
 
 The watchers: agents without a model (J3-8).

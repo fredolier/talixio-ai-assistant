@@ -472,7 +472,7 @@ final class Agent
     /** The morning's pack (1.127.0): the objectives, what waits for you, and how to hear the questions one by one. */
     private function morningText(): string
     {
-        $parts = [$this->app->agentHub()->goalStatusText(''), $this->waitingText()];
+        $parts = [$this->app->agentHub()->goalStatusText(''), $this->waitingText(), $this->app->looseEnds()->brief()]; // 1.135.0 (J3-9): what is left hanging, counted
         if ($this->app->taliaQuestions()->pending()) $parts[] = I18n::t($this->app, 'Say « lis-moi la question » to hear the agents\' questions one by one.');
         if ($this->app->pilot()->nightSince()) $this->app->pilot()->setNight(''); // the night is over
         return implode(' ', array_filter($parts));
@@ -582,6 +582,14 @@ final class Agent
                 $store->addMessage('assistant', $channel, $reply, ['night' => $night !== null] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
                 return $reply;
             }
+        }
+        // 1.135.0 (J3-9): « qu'est-ce qui traîne ? »: the loose ends, without the model; titles only where they may be read
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && LooseEnds::isAsk(self::isSpoken($text) ? self::unspoken($text) : $text)) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $le = $this->app->looseEnds();
+            $reply = $channel === 'web' || $this->app->privacy()->effective() === 'internal' ? $le->text() : ($le->brief() ?: I18n::t($this->app, 'Nothing is left hanging.'));
+            $store->addMessage('assistant', $channel, $reply, ['loose_ends' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            return $reply;
         }
         // 1.121.0 (B-1): « où en est l'objectif X ? », « compte rendu de l'objectif X »: from the board, without the model
         if (!$files && $channel !== 'email' && ($goal = self::parseGoalStatus(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {

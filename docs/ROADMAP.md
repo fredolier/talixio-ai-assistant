@@ -179,6 +179,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   repeats dropped, 60 an hour; a notice and the chosen routine run at once (its own prompt; it reads `watch_events`,
   marked as outside content). R213 and R215 taken the safe way, to confirm with Fred: you alone make watchers; the
   public receiver is the assistant's.
+- Done: J3-9 (1.135.0): the loose ends without a model (`LooseEnds`): objectives without news or waiting, emails to
+  answer, tasks past their date, gestures and requests waiting, studies to relaunch; in the morning point, « qu'est-ce
+  qui traîne ? », the read tool `loose_ends`.
+- Left from J3-9: the promises said in a conversation (« je te rappelle demain ») are not read (only gestures and
+  requests count); a ready-made routine « proactive review » in Automations; the studies are matched by words of their
+  title, not by meaning.
 - Left from J3-8: a watcher proposed by an agent and accepted by Fred; waking an objective (Pilotage) and not only a
   routine; a gesture due on an event (the pipeline green) instead of a time; Fleet's watchers as nodes of its tree
   (R216) fed by this receiver; other sources (a mailbox, an RSS feed, a CVE list, the quota at 70 %: R214 to list with

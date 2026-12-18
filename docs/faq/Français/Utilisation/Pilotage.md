@@ -283,6 +283,12 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   l'assistant répond à vos agents ; ce que vous gardez pour vous (push, suppressions, paiements…) vous attend toujours. Le
   matin, « le point du matin » (« bonjour Talia ») donne les objectifs, ce qui vous attend, et termine la nuit. « mandat de
   nuit : rien » l'annule.
+- **Ce qui traîne** (1.135.0) : le point du matin compte aussi les fils qui pendent, trouvés sans modèle : un objectif
+  sans nouvelles depuis deux jours, un objectif à l'arrêt qui vous attend, un mail rangé dans *À répondre* qui attend
+  depuis des jours, une tâche du tableau en retard, un geste à vous ou une demande qui attendent depuis des jours, et une
+  étude (le rapport d'une mission) de plus d'un mois sur un sujet dont vous avez parlé cette semaine. « Qu'est-ce qui
+  traîne ? » les liste ; dans une messagerie extérieure, les titres seulement si le niveau le permet, sinon les nombres.
+  Une routine peut les lire avec `loose_ends` pour proposer quoi relancer ; rien n'est relancé ni répondu par là.
 - **« Lis-moi la question »** (1.119.0) : Talia lit la plus ancienne session qui a besoin de vous comme une carte, et votre
   « A », « A, mais … » ou « vas-y » dit à la voix lui part comme votre réponse (voir *Notes vocales, réunions et
   transcription*).

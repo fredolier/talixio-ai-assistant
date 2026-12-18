@@ -95,6 +95,11 @@ final class AgentTools
                     . (!empty($a['details']) && $e['body'] !== '' ? "\n" . mb_substr($e['body'], 0, 1500) : '');
                 return implode("\n", $out);
             });
+        // 1.135.0 (J3-9): the loose ends, for a routine that proposes in the morning (it reads, it relaunches nothing)
+        $this->tools->register('loose_ends', 'What is left hanging, found without a model: objectives without news for days or waiting for the user, '
+            . 'emails waiting for their answer, board tasks past their date, the user\'s gestures and requests waiting for days, studies older than a month '
+            . 'on a subject spoken of this week. Use it to propose what to relaunch; it changes nothing.', [], [],
+            fn(array $a) => $this->app->looseEnds()->text());
         // 1.129.0 (J3-6): a gesture only the user makes, written down and reminded; nothing runs it
         $this->tools->register('gesture_prepare', 'Prepare a gesture only the user may make (a push, a merge, a label, a deploy, a script on one of their machines): '
             . 'the exact command, the machine, the pipeline or merge request link, and when to remind them. Nothing runs it: it is written on Talia\'s screen, '
