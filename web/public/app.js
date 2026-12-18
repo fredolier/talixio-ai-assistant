@@ -8440,6 +8440,7 @@ async function abRefresh() {
       $('#ab-sub').append(el);
     } }
   abCosts(d.costs);
+  abTeam();
   if (!AB.sessions.length && !AB.offered && AB.pane !== 'ab-setup') { AB.offered = true; abTool('ab-setup', abSetupLoad); }
   abRender();
   if (AB.sel && AB.pane === 'ab-detail') abOpen(AB.sel, true);
@@ -8461,6 +8462,42 @@ function abCosts(c) {
     ${c.sessions.map(s => `<tr><td class="no-i18n">${esc(s.project || s.id)}${s.agent === 'fleet' ? ` <span class="chip">${esc(t('Fleet'))}</span>` : ''}</td><td class="no-i18n">${esc(s.machine)}</td>
       <td class="num no-i18n">${s.minutes}</td><td class="num no-i18n">${usd(s.cost)}</td><td class="num no-i18n">${s.share != null ? s.share.toLocaleString(LOCALE) + ' %' : '—'}</td></tr>`).join('')}
     </tbody></table></div>`;
+}
+/**
+ * 1.203.0 (PRD J3-2): my agent team on the board, once it is connected (Settings → My agent team): its agents with their
+ * state, today's tokens, the missions open and what waits for you, read at most once a minute. Answering stays in
+ * Inbox → My agent team, where each command is shown in full.
+ */
+const AB_TEAM_STATE = { working: 'Working', idle: 'Idle', starting: 'Starting', suspended: 'Suspended', disconnected: 'Not answering', stopped: 'Stopped' };
+function abTeam(now) {
+  if (!now && Date.now() - (AB.teamAt || 0) < 60000) return;
+  AB.teamAt = Date.now();
+  api('api/team/overview').then(abTeamRender).catch(e => abTeamRender({ configured: true, error: e.message }));
+}
+function abTeamRender(d) {
+  const box = $('#ab-team'); if (!box) return;
+  box.hidden = !d.configured; if (box.hidden) return;
+  const nf = x => Number(x).toLocaleString(LOCALE), ags = d.agents || [];
+  const bits = d.error ? [t('not reachable')] : [
+    pN('1 agent', '{n} agents', ags.length + (d.more || 0)),
+    d.working ? pN('1 working', '{n} working', d.working) : '',
+    d.gone ? pN('1 not answering', '{n} not answering', d.gone) : '',
+    d.tokens_today != null ? t('{n} tokens today', { n: nf(d.tokens_today) }) : '',
+    d.missions_open ? pN('1 mission open', '{n} missions open', d.missions_open) : '',
+    d.waiting ? pN('1 waits for you', '{n} wait for you', d.waiting) : ''].filter(Boolean);
+  $('#ab-team-sum').textContent = t('My agent team') + ' · ' + bits.join(' · ');
+  box.classList.toggle('warn', !!(d.error || d.waiting || d.gone));
+  const silent = s => s >= 3600 ? t('silent {n} h', { n: Math.floor(s / 3600) }) : s >= 120 ? t('silent {n} min', { n: Math.floor(s / 60) }) : '';
+  $('#ab-team-body').innerHTML = (d.error ? `<p class="muted small no-i18n" role="status">${esc(d.error)}</p>` : '')
+    + (ags.length ? `<ul class="ab-team-list">${ags.map(a => `<li style="--depth:${Math.min(6, a.depth)}"><span class="ab-team-dot s-${esc(a.status)}" aria-hidden="true"></span>
+      <b class="no-i18n">${esc(a.name)}</b> <span class="muted small no-i18n">${esc(a.role)}</span>
+      <span class="small">${esc(t(AB_TEAM_STATE[a.status] || a.status))}</span>
+      <span class="muted small">${esc([t('{n} tokens', { n: nf(a.tokens) }), silent(a.silent_s), a.errors ? pN('1 error', '{n} errors', a.errors) : ''].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul>`
+      : d.error ? '' : `<p class="muted small">${esc(t('The master has no agent running.'))}</p>`)
+    + (d.more ? `<p class="muted small">${esc(t('And {n} more.', { n: d.more }))}</p>` : '')
+    + `<button type="button" class="btn btn-quiet small" data-ab-team-open>${esc(t('Open my agent team'))}</button>`;
+  const b = box.querySelector('[data-ab-team-open]');
+  b.onclick = () => { location.hash = '#inbox'; setTimeout(() => $('#inbox-tab-team')?.click(), 0); };
 }
 async function abSetupLoad() {
   try { const r = await api('api/agents/setup'); $('#ab-snippet').textContent = JSON.stringify(r.settings, null, 2); await abTokens(); } catch (e) { toast(e.message); }
@@ -8680,6 +8717,7 @@ function abFleetGo(s) {
 function abVisible() { return !$('#view-pilotage').hidden && $('.ptab[data-ptab="agents"]')?.getAttribute('aria-selected') === 'true' && !document.hidden; }
 
 async function pilotAgents() {
+  abTeam(true);
   abWire(); if (!AB.pane) abPane('ab-empty'); requestAnimationFrame(abFit); abRefresh().catch(e => toast(e.message)); // the relay's cockpit under the board went in 1.45.0
 }
 // the Pilotage menu badge + the Agents-subtab badge: sessions in « Needs you » (1.43.0)

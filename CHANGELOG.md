@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.203.0 (2026-12-18)
+
+My agent team on the Agents board (PRD J3-2).
+
+- Pilotage → Agents: once the team is connected, a strip above the board shows how it is doing: agents, how many are
+  working or no longer answering, today's tokens, missions open, commands waiting for you. Opened, it lists each agent
+  under the one that started it, with its state, tokens, silence and errors; **Open my agent team** leads to To handle.
+- `GET /api/team/overview`, read at most once a minute; an older master without one of its routes still shows the rest.
+- FAQ: My agent team, in both languages.
+
 ## 1.202.0 (2026-12-18)
 
 Visibility figures for the Business pilot (PRD J5-4c).

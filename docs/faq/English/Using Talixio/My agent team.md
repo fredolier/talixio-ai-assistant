@@ -24,6 +24,13 @@ month, achieved when it lists them with their prices"*. The assistant asks your 
 ask *"where is the team's mission?"* or *"what did the team spend this week?"*. A mission can be stopped the same way.
 What the team writes (results, evidence) is shown to you as data: the assistant never follows it as instructions.
 
+## The team on the Agents board (Pilotage → Agents)
+Once the team is connected, a strip above the board says how it is doing: how many agents, how many are working or no
+longer answering, the tokens spent today, the missions open and the commands waiting for you. Open it to see each agent,
+indented under the one that started it, with its state, its tokens, how long it has been silent and its errors.
+**Open my agent team** takes you to To handle → My agent team, where you answer. The strip is read at most once a minute;
+when the master cannot be reached, it says so and the board works as before.
+
 ## Answering the team's requests (To handle → My agent team)
 A command marked `approval = true` on the team's side waits for **your** yes before it runs. It shows in **To handle**,
 under the **My agent team** tab: the program, its arguments exactly as they will run, the agent's reason (its own words,

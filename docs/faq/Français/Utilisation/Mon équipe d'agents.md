@@ -27,6 +27,13 @@ votre accord, comme pour toute action. Ensuite : *« où en est la mission de l'
 cette semaine ? »*. Une mission s'arrête de la même façon. Ce que l'équipe écrit (résultats, preuves) vous est montré
 comme une donnée : l'assistant ne le suit jamais comme une instruction.
 
+## L'équipe sur le tableau des agents (Pilotage → Agents)
+Une fois l'équipe branchée, un bandeau au-dessus du tableau dit comment elle va : combien d'agents, combien sont au
+travail ou ne répondent plus, les jetons dépensés aujourd'hui, les missions en cours et les commandes qui vous attendent.
+Ouvrez-le pour voir chaque agent, en retrait sous celui qui l'a lancé, avec son état, ses jetons, depuis quand il est muet
+et ses erreurs. **Ouvrir mon équipe d'agents** mène à À traiter → Mon équipe d'agents, où vous répondez. Le bandeau est lu
+au plus une fois par minute ; quand le maître est injoignable, il le dit et le tableau marche comme avant.
+
 ## Répondre aux demandes de l'équipe (À traiter → Mon équipe d'agents)
 Une commande marquée `approval = true` côté équipe attend **votre** oui avant de partir. Elle apparaît dans
 **À traiter**, onglet **Mon équipe d'agents** : le programme, ses arguments exactement tels qu'ils seront lancés, la

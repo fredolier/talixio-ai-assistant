@@ -112,6 +112,11 @@ check('team web: the notebook comes with the audit, cleaned', ($a['improvements'
 check('team web: the routes come with the audit: order, region, caps and today, cleaned', ($a['models']['routes'][0]['name'] ?? '') === 'smart'
     && $a['models']['routes'][0]['europe_only'] === true && $a['models']['routes'][0]['models'][0]['at_cap'] === true && $a['models']['routes'][0]['models'][0]['tokens_per_day'] === null
     && $a['models']['routes'][0]['models'][1]['tokens_per_day'] === 50000, $a['_raw']);
+// 1.203.0 (PRD J3-2): the team at a glance on the Agents board
+$o = $web('/api/team/overview');
+check('team web: the board\'s overview: each agent with its state, today\'s tokens, missions open, what waits for the person', $o['_code'] === 200 && $o['configured'] === true
+    && ($o['agents'][0]['name'] ?? '') === 'scout' && $o['agents'][0]['status'] === 'working' && $o['agents'][0]['depth'] === 1 && $o['working'] === 1 && $o['gone'] === 0
+    && $o['tokens_today'] === 1200 && $o['missions_open'] === 1 && $o['waiting'] >= 1 && $o['reached'] === true && !isset($o['agents'][0]['variant']), $o['_raw']);
 $rt = (new Tools(App::fromEnv()))->run('team_missions', ['routes' => true]);
 check('team: the model reads the routes and which model is at its cap', str_contains($rt, 'Route smart (Europe only):') && str_contains($rt, '1. eu [Europe] today 2 calls / 2 a day, 900 tokens — at its cap, skipped')
     && str_contains($rt, '2. local [Europe] today 1 calls, 300 tokens / 50000 a day'), $rt);
