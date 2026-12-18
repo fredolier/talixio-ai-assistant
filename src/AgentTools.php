@@ -64,7 +64,7 @@ final class AgentTools
             fn(array $a) => "Stop agent session {$a['session']}");
         $this->tools->register('goal_start', 'Start an objective on the agent board (Pilotage → Objectives): a Claude Code session on one of the user\'s machines works on it '
             . 'turn after turn until its checks pass, then writes its report. Use it when the user gives a goal to reach in a project (« make the backup tests pass », '
-            . '« finish the migration »), not for a one-off task (agent_start). Only machines whose listener runs (agents_list gives them and their folders). '
+            . '« finish the migration »), not for a one-off task (agent_start), and not for a project of my agent team (team_dev_objective). Only machines whose listener runs (agents_list gives them and their folders). '
             . 'checks: one to five commands run in the project folder that prove it is met, one per line, plain words (no quotes, $, ;, |, &, >, <, *), '
             . 'optionally followed by « => text the output must show ». The user approves first.',
             ['machine' => ['type' => 'string'], 'folder' => ['type' => 'string', 'description' => 'one of the folders agents_list gives for that machine, exactly'],

@@ -287,6 +287,7 @@ final class App
     /** My agent team: the master of a Talixio Agent Network (1.138.0, S-11). */
     public function team(): AgentNetwork { return $this->team ??= new AgentNetwork($this); }
     public function teamLibrary(): TeamLibrary { return new TeamLibrary($this); }
+    public function teamDev(): TeamDev { return new TeamDev($this); }
     public function knowledge(): Knowledge { return $this->knowledge ??= new Knowledge($this); }
     public function google(): Google { return new Google($this); }
     public function microsoft(string $purpose = ''): Microsoft { return new Microsoft($this, $purpose); }

@@ -55,6 +55,16 @@ keywords and reads one file at a time; it sees only Internal content (a Confiden
 closed), as stored: with pseudonymisation on, names stay masked. It writes nothing. The tab shows how many times it read
 and when. Empty the token to close it at once.
 
+## A development objective, by voice
+Say or write « lance un objectif de dev sur le projet demo : ajouter l'export CSV, c'est fini quand les tests passent ».
+The assistant asks your approval (by voice: said, then a touch on the screen), then gives the team's lead the objective:
+it runs Claude Code sessions on one branch `fleet/<topic>-<date>`, at most three unless you say another number (six at
+most), until the objective is met. With the pack's `CODE_OPEN_PR` setting (agent-network 0.42.0), each session opens or
+updates the branch's pull request; merging stays yours. When the lead reports, a notification says it in a few sentences,
+with the pull request. « Où en est l'objectif export ? » reads where it stands (and those sentences once it has ended,
+the pull request shown below them), without a model; « arrête l'objectif export » stops it. The morning point lists it.
+The objective is followed every two minutes while it runs, with one call to the team.
+
 ## Code sessions
 With the team's `code` pack installed, **Code sessions** starts a Claude Code session on one of its projects: the
 project's name (as in the pack's `CODE_PROJECTS`), the brief, and optionally a branch `fleet/…` to go on with. The team

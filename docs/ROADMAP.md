@@ -250,6 +250,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J7's assistant side (1.138.0): under To handle → My agent team, how the team is doing (the master's synthesis,
   R219: the master audited from the assistant), its missions, the improvement notebook decided by the person, the
   monthly review of five missions drawn at random (J7-3).
+- Done: a development objective by voice, end to end (1.173.0, with agent-network 0.42.0): `team_dev_objective`
+  (« lance un objectif de dev sur le projet X », voice class B), the team's `code/lead` runs up to N sessions on one
+  branch, the session opens the pull request (`CODE_OPEN_PR`), `TeamDev` follows the mission every 2 minutes while it
+  runs and says its end once (the lead's « Aloud: » paragraph + the pull request); « où en est / arrête l'objectif X »
+  and the morning point cover it. Left: the team's code projects listed in the assistant (the master keeps
+  `CODE_PROJECTS` as a secret: an unknown project is said by the master), a page listing these objectives (they show
+  among the team's missions), the pull request's review comments brought back to a next session by voice.
 - Done: proactive analyses (1.172.0, PRD Fleet): the loose ends said each day at `TALIXIO_LOOSE_ENDS_AT` (09:00), only
   what is new, again after a week, the team's missions open for 3 days included; no model. Left: follow-ups owed by
   others (an email you sent without an answer: needs the sent folder in the mail sorting), drafting the reminder email
