@@ -171,6 +171,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J7's assistant side (1.138.0): under To handle → My agent team, how the team is doing (the master's synthesis,
   R219: the master audited from the assistant), its missions, the improvement notebook decided by the person, the
   monthly review of five missions drawn at random (J7-3).
+- Done: the routes over several LLM providers, assistant side (1.145.0): To handle → My agent team lists each route,
+  its models in order with their region, daily caps and today's use; `team_missions` with `routes` reads them.
+- Left from the routes: caps in euros and the plan's % (the registry of 1.130.0) are not yet pushed to the master as
+  caps; a route per space level (Confidential → Europe only) is not chosen by the assistant yet.
 - Left from S-11: the tunnel from a VM to the house (infrastructure); Talia does not yet read the team's requests aloud
   (they are class C for now: a touch on the page); the team's missions are in To handle → My agent team but not yet on
   the burndown nor in Pilotage; a mission per pilot (Business, Infra, Dev) once the pilots exist; the team's spend

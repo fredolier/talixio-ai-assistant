@@ -311,7 +311,8 @@ final class Web
             (bool)preg_match('#^/api/team/approvals/(ap-[0-9a-f]{12})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->answer($mm[1],
                 match ((string)($b['decision'] ?? '')) { 'approve' => true, 'refuse' => false, default => $this->fail(400, 'decision: approve or refuse') }, (string)($b['note'] ?? ''))),
             // 1.135.0 (PRD J7): how my agent team is doing, its improvement notebook (decided by the person), the monthly review
-            $path === '/api/team/audit' && $m === 'GET' => $this->team(fn($t) => ['configured' => true, 'audit' => $t->audit(), 'improvements' => $t->improvements()]),
+            $path === '/api/team/audit' && $m === 'GET' => $this->team(fn($t) => ['configured' => true, 'audit' => $t->audit(), 'improvements' => $t->improvements(),
+                'models' => (function () use ($t) { try { return $t->routes(); } catch (\RuntimeException $e) { return ['error' => $e->getMessage()]; } })()]),
             $path === '/api/team/review' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->review()),
             (bool)preg_match('#^/api/team/improvements/([1-9][0-9]{0,9})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->decide((int)$mm[1],
                 match ((string)($b['decision'] ?? '')) { 'accept' => true, 'refuse' => false, default => $this->fail(400, 'decision: accept or refuse') }, (string)($b['note'] ?? ''))),

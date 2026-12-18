@@ -97,6 +97,12 @@ $a = $web('/api/team/audit');
 check('team web: the audit shows the master\'s synthesis and each agent, cleaned', $a['_code'] === 200 && str_contains($a['audit']['summary'] ?? '', 'Nothing stands out')
     && ($a['audit']['agents'][0]['name'] ?? '') === 'scout' && ($a['audit']['agents'][0]['errors'] ?? 0) === 3 && ($a['audit']['agents'][0]['variant'] ?? '') === 'A', $a['_raw']);
 check('team web: the notebook comes with the audit, cleaned', ($a['improvements'][0]['id'] ?? 0) === 7 && ($a['improvements'][0]['evidence'] ?? '') === 'Two surveys redone.', $a['_raw']);
+check('team web: the routes come with the audit: order, region, caps and today, cleaned', ($a['models']['routes'][0]['name'] ?? '') === 'smart'
+    && $a['models']['routes'][0]['europe_only'] === true && $a['models']['routes'][0]['models'][0]['at_cap'] === true && $a['models']['routes'][0]['models'][0]['tokens_per_day'] === null
+    && $a['models']['routes'][0]['models'][1]['tokens_per_day'] === 50000, $a['_raw']);
+$rt = (new Tools(App::fromEnv()))->run('team_missions', ['routes' => true]);
+check('team: the model reads the routes and which model is at its cap', str_contains($rt, 'Route smart (Europe only):') && str_contains($rt, '1. eu [Europe] today 2 calls / 2 a day, 900 tokens — at its cap, skipped')
+    && str_contains($rt, '2. local [Europe] today 1 calls, 300 tokens / 50000 a day'), $rt);
 $r = $web('/api/team/improvements/7', ['decision' => 'accept', 'note' => 'yes']);
 check('team web: the person accepts a proposal', $r['_code'] === 200 && $r['state'] === 'accepted'
     && json_decode($lastReq()['body'] ?? '', true) === ['decision' => 'accepted', 'note' => 'yes'], $r['_raw']);

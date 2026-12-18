@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.145.0 (2026-12-18)
+
+My agent team: its routes over several LLM providers (Talixio Agent Network 0.37.0).
+
+- To handle → My agent team → **Models and routes**: each route the master has, its models in order of preference, each
+  with its region (Europe or outside), calls and tokens today against its daily cap, and whether it is at its cap
+  (skipped) or outside Europe on a Europe-only route (skipped). Read from the master's `GET /api/models`; an older master
+  shows no route.
+- `team_missions` with `routes`: the model reads the same list (« which models does my team use? »).
+
 ## 1.138.0 (2026-12-18)
 
 My agent team: the assistant drives a Talixio Agent Network (PRD Talia/Fleet, task S-11), and you answer its requests.

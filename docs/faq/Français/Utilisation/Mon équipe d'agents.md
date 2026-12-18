@@ -51,6 +51,15 @@ Sous les demandes, le même onglet montre :
 
 Il faut Talixio Agent Network 0.36.0 ou plus récent sur le maître.
 
+## Modèles et routes
+Le même onglet liste les **routes** de l'équipe : une route nomme plusieurs modèles par ordre de préférence (par exemple
+un modèle européen d'abord, puis un autre fournisseur). Pour chaque modèle : sa région (Europe ou hors d'Europe), les
+appels et les jetons pris aujourd'hui face à son plafond du jour, et s'il a **atteint son plafond du jour** (il est alors
+sauté). Une route **Europe uniquement** n'envoie jamais à un modèle hors d'Europe : s'il n'en reste aucun, l'appel est
+refusé. Routes et plafonds se règlent dans la configuration du maître (`[routes.<nom>]`, `max_calls_per_day`,
+`max_tokens_per_day`). Dans la discussion, demandez « quels modèles utilise mon équipe ? » : l'assistant lit la même
+liste. Il faut Talixio Agent Network 0.37.0 ou plus récent.
+
 ## Limites
 - L'espace où vous êtes ne bloque pas ces appels : ce qui sort est une mission que vous avez approuvée, ou un oui ou un
   non. Dans un espace Confidentiel, l'assistant ne donne pas de mission à l'équipe (elle peut utiliser des modèles

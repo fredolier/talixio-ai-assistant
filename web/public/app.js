@@ -9677,11 +9677,22 @@ function teamMoreRender() {
     <div class="team-text no-i18n">${esc(p.proposal)}</div><div class="team-text no-i18n muted"><b>${esc(t('What it saw:'))}</b> ${esc(p.evidence)}</div>
     ${p.state === 'proposed' ? `<div class="team-acts"><button class="btn small" type="button" data-a="refuse">${esc(t('Refuse'))}</button><button class="btn small btn-primary" type="button" data-a="accept">${icon('check')}${esc(t('Accept'))}</button></div>`
       : `<div class="ix-meta"><span class="chip">${esc(t(p.state === 'accepted' ? 'Accepted' : 'Refused'))}</span></div>`}</li>`;
-  const rv = IX.review;
+  const rv = IX.review, md = a?.models, nf = x => Number(x).toLocaleString(), cap = (v, used) => `<span class="no-i18n">${nf(used)}${v == null ? '' : ' / ' + nf(v)}</span>`;
+  // 1.145.0: the master's routes over several models, in their order of preference, with each one's region and daily caps
+  const route = r => `<li class="team-item"><div class="team-line"><b class="no-i18n">${esc(r.name)}</b>${r.europe_only ? `<span class="chip">${esc(t('Europe only'))}</span>` : ''}</div>
+    <div class="team-table"><table><thead><tr><th>#</th><th>${esc(t('Model'))}</th><th>${esc(t('Region'))}</th><th class="num">${esc(t('Calls today'))}</th><th class="num">${esc(t('Tokens today'))}</th><th>${esc(t('State'))}</th></tr></thead><tbody>
+    ${r.models.map((m, i) => `<tr><td class="num">${i + 1}</td><td class="no-i18n">${esc(m.alias)}</td><td>${esc(t(m.europe ? 'Europe' : 'Outside Europe'))}</td>
+      <td class="num">${cap(m.calls_per_day, m.calls_today)}</td><td class="num">${cap(m.tokens_per_day, m.tokens_today)}</td>
+      <td>${r.europe_only && !m.europe ? `<span class="chip">${esc(t('Skipped: outside Europe'))}</span>` : m.at_cap ? `<span class="chip team-cap">${esc(t('At its daily cap'))}</span>` : `<span class="chip">${esc(t('Available'))}</span>`}</td></tr>`).join('')}
+    </tbody></table></div></li>`;
   box.innerHTML = `${head('team-h-audit', 'How the team is doing')}
     ${a?.error ? `<p class="inbox-intro no-i18n" role="status">${esc(a.error)}</p>` : !au ? `<p class="muted small">${esc(t('Loading…'))}</p>`
       : `<pre class="team-summary no-i18n">${esc(au.summary)}</pre>${agents ? `<details class="what-args"><summary>${esc(t('Each agent ({n})', { n: au.agents.length }))}</summary>
       <div class="team-table"><table><thead><tr><th>${esc(t('Agent'))}</th><th>${esc(t('Role'))}</th><th>${esc(t('State'))}</th><th class="num">${esc(t('Tokens'))}</th><th class="num">${esc(t('Done'))}</th><th class="num">${esc(t('Impossible'))}</th><th class="num">${esc(t('Errors'))}</th></tr></thead><tbody>${agents}</tbody></table></div></details>` : ''}`}
+    ${head('team-h-routes', 'Models and routes', (md?.routes || []).length)}
+    <p class="muted small">${esc(t('A route tries its models in order: the first one allowed and under its daily cap answers. A Europe-only route never sends to a model outside Europe.'))}</p>
+    ${!md ? '' : md.error ? `<p class="inbox-intro no-i18n" role="status">${esc(md.error)}</p>` : (md.routes || []).length ? `<ul class="team-list">${md.routes.map(route).join('')}</ul>`
+      : `<p class="muted small">${esc(t('No route yet: every agent uses its own model (default: {m}). Routes are set in the master\'s configuration.', { m: md.default || '—' }))}</p>`}
     ${head('team-h-missions', 'Missions', (IX.missions || []).length)}
     ${(IX.missions || []).length ? `<ul class="team-list">${IX.missions.map(mission).join('')}</ul>` : `<p class="muted small">${esc(t('No mission yet. Ask in the chat: « give my agent team a mission… ».'))}</p>`}
     ${head('team-h-notes', 'Improvement notebook', open.length)}
