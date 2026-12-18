@@ -82,8 +82,10 @@ final class TeamLibrary
         $hits = array_slice(array_values($hits), 0, $limit);
         $this->count('search');
         $this->journal($g, 'search', $query, 0, count($hits), 'served');
+        // 1.214.0: in « ask » mode a search names the files but gives no text of a file the person has not allowed to this
+        // agent: up to 20 snippets of 400 characters a call would otherwise read the folder without asking.
         return [200, ['folder' => $g['folders'][0], 'folders' => $g['folders'], 'results' => array_map(fn($h) => ['file' => $h['id'], 'path' => Library::join($h['folder'], $h['name']), 'page' => $h['page'],
-            'snippet' => $h['snippet']], $hits)]];
+            'snippet' => $g['mode'] !== 'ask' || $this->allowedFile($g, (int)$h['id']) ? $h['snippet'] : null], $hits)]];
     }
 
     private static function inside(string $folder, string $root): bool
@@ -105,6 +107,13 @@ final class TeamLibrary
         $this->count('file');
         $this->journal($g, 'file', $path, (int)$f['id'], 1, 'served');
         return [200, ['file' => (int)$f['id'], 'path' => $path, 'truncated' => mb_strlen($text) > self::MAX_TEXT, 'text' => mb_substr($text, 0, self::MAX_TEXT)]];
+    }
+
+    /** « ask » mode: the person said yes to this file for this grant in the last 7 days. */
+    private function allowedFile(array $g, int $file): bool
+    {
+        $last = $this->db()->q('SELECT state, decided FROM team_reads WHERE grant_id = ? AND file = ? AND state IN (\'pending\', \'approved\', \'denied\') ORDER BY id DESC LIMIT 1', [$g['id'], $file])->fetch();
+        return $last && $last['state'] === 'approved' && time() - (int)$last['decided'] < self::ASK_HOLDS;
     }
 
     /** « ask » mode: null when the person said yes to this file for this grant in the last 7 days; otherwise the answer to give. */

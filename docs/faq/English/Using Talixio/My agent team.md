@@ -70,7 +70,8 @@ and when. Empty the token to close it at once.
 Under To handle → My agent team → *Your library, as the team's memory*, **Make its token** gives one agent or role of the
 team its own token: its name, its folders (one per line) and its mode. *Reads at once* serves what it asks; *Asks for each
 file* makes each file it has not read yet wait for your answer (a notification says who asks for what; **Allow for 7
-days** or **Refuse**, in the same place; it counts in To handle). The token is shown once: give it to that role on the
+days** or **Refuse**, in the same place; it counts in To handle); in that mode a search names the files but shows
+none of their text until you allow them. The token is shown once: give it to that role on the
 master as `ASSISTANT_LIBRARY_TOKEN`. Every request is in *Last reads*, with the agent, what it looked for and whether it
 was served; **Revoke** closes a token at once. Whatever the grant, a Confidential or Secret space stays out, even inside
 a folder you named.

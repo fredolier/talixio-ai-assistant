@@ -1363,7 +1363,7 @@ final class Tools
     /** Tools whose results are written by others: emails, web pages, search results, connectors. */
     public static function untrustedSource(string $name): bool
     {
-        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'browser_') || in_array($name, ['agents_knowledge', 'agents_list', 'team_missions', 'infra_proposals', 'infra_cve', 'infra_plan', 'infra_state', 'dolibarr', 'dolibarr_reminders', 'prospects', 'deadlines', 'money_list', 'mail_list', 'mail_read', 'mail_triage', 'fetch_url', 'web_search', 'file_read', 'kb_search', 'calendar_events', 'peer_inbox', 'peer_status', 'directive_inbox', 'check_inbox', 'watch_events', 'loose_ends'], true);
+        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'browser_') || in_array($name, ['agents_knowledge', 'agents_list', 'team_missions', 'infra_proposals', 'infra_cve', 'infra_plan', 'infra_state', 'dolibarr', 'dolibarr_reminders', 'prospects', 'deadlines', 'money_list', 'mail_list', 'mail_read', 'mail_triage', 'fetch_url', 'web_search', 'file_read', 'kb_search', 'calendar_events', 'peer_inbox', 'peer_status', 'directive_inbox', 'check_inbox', 'watch_events', 'loose_ends', 'visibility'], true);
     }
 
     /** Untrusted sources that hold the user's own data (not only the public web): a GET form must not carry it out. */

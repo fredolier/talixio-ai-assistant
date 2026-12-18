@@ -6,6 +6,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../helpers.php';
 use Talixio\App;
 use Talixio\Visibility;
+use Talixio\Tools;
 
 $d = test_dir('visibility');
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS', 'TALIXIO_SITE_STATS_URL', 'TALIXIO_SITE_STATS_KEY',
@@ -63,3 +64,7 @@ $err = null; try { $v->fetchSite($now); } catch (\RuntimeException $e) { $err = 
 check('visibility: a plain-http address outside this machine is refused before anything is sent', $err !== null && str_contains($err, 'https'));
 
 foreach ($saved as $k => $val) putenv($val === false ? $k : "$k=$val");
+
+// 1.214.0 (security review): the « most read » paths come from the site's access log, written by any visitor: what the
+// visibility tool returns counts as written by others, so the next act asks
+check('visibility: the tool\'s figures count as written by others (most-read paths come from visitors)', in_array('visibility', Tools::READS, true) && Tools::untrustedSource('visibility'));
