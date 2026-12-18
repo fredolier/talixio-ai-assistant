@@ -37,6 +37,19 @@ while (true) {
     elseif ($method === 'POST' && $path === '/api/missions') { $d = json_decode($body, true); $send(201, ['id' => 'm-00aa11bb22cd', 'objective' => $d['objective'], 'criterion' => $d['criterion'], 'state' => 'running', 'tokens_spent' => 0, 'created_ms' => 1765000000000]); }
     elseif ($method === 'GET' && str_starts_with($path, '/api/spend')) $send(200, ['days' => 7, 'lines' => [['day' => '2026-12-17', 'alias' => 'fast', 'model' => 'mistral-small', 'calls' => 3, 'input' => 900, 'output' => 300]],
         'total' => ['calls' => 3, 'failed' => 0, 'input' => 900, 'output' => 300]]);
+    elseif ($method === 'GET' && $path === '/api/audit') $send(200, ['master' => ['name' => 'master', 'tokens' => 5000, 'status' => 'idle'],
+        'agents' => [['id' => 'a-1', 'name' => "scout\u{202E}", 'role' => 'inventory/scout', 'depth' => 1, 'status' => 'working', 'tokens' => 4000, 'calls' => 3, 'silent_s' => 5,
+            'unverified' => false, 'variant' => 'A', 'children' => 0, 'journal' => ['events' => 9, 'errors' => 1, 'tool_errors' => 2, 'questions' => 0, 'achieved' => 1, 'impossible' => 0]]],
+        'summary' => "1 agent(s): 1 working, 0 disconnected; 4000 tokens, 3 service call(s) in all.\nNothing stands out."]);
+    elseif ($method === 'GET' && $path === '/api/improvements') $send(200, ['improvements' => [['id' => 7, 'agent_id' => 'a-1', 'agent' => 'scout', 'target' => 'role:inventory/scout',
+        'proposal' => 'Ask for the region first.', 'evidence' => "Two surveys redone.\u{200B}", 'created_ms' => 1765000000000, 'state' => 'proposed', 'decided_ms' => null, 'note' => '']]]);
+    elseif ($method === 'POST' && preg_match('#^/api/improvements/(\d+)$#', $path, $m)) {
+        $d = json_decode($body, true);
+        if ($m[1] !== '7' || isset($answered['i' . $m[1]])) $send(404, ['error' => 'no open proposal by that number']);
+        else { $answered['i' . $m[1]] = true; $send(200, ['id' => 7, 'state' => $d['decision']]); }
+    }
+    elseif ($method === 'GET' && str_starts_with($path, '/api/missions/review')) $send(200, ['days' => 30, 'closed' => 12, 'drawn' => [['id' => 'm-00aa11bb22ce', 'objective' => 'Count the offers',
+        'criterion' => 'a number', 'state' => 'achieved', 'result' => 'There are 42.', 'evidence' => 'wc -l: 42', 'tokens_spent' => 300, 'created_ms' => 1765000000000, 'thread' => [['text' => 'master tool: wc']]]]]);
     else $send(404, ['error' => 'not found']);
     fclose($c);
 }

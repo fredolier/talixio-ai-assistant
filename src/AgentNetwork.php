@@ -183,4 +183,47 @@ final class AgentNetwork
             'lines' => array_map(fn($l) => ['day' => is_numeric($l['day'] ?? null) ? gmdate('Y-m-d', (int)$l['day'] * 86400) : self::clean($l['day'] ?? '', 10), 'alias' => self::clean($l['alias'] ?? '', 60), 'model' => self::clean($l['model'] ?? '', 80),
                 'calls' => (int)($l['calls'] ?? 0), 'input' => (int)($l['input'] ?? 0), 'output' => (int)($l['output'] ?? 0)], array_slice((array)($data['lines'] ?? []), 0, 200))];
     }
+
+    // ---------- audit (1.135.0, PRD J7): how the team is doing, the notebook, the monthly review ----------
+
+    /** The master's indicators of its tree, computed there without a model, and its short synthesis. */
+    public function audit(): array
+    {
+        $d = $this->call('GET', '/api/audit');
+        $n = fn($v) => max(0, (int)$v);
+        return ['summary' => self::clean($d['summary'] ?? '', 4000), 'master' => ['name' => self::clean($d['master']['name'] ?? '', 80), 'tokens' => $n($d['master']['tokens'] ?? 0)],
+            'agents' => array_map(fn($a) => ['name' => self::clean($a['name'] ?? '', 80), 'role' => self::clean($a['role'] ?? '', 80), 'depth' => $n($a['depth'] ?? 0),
+                'status' => self::clean($a['status'] ?? '', 20), 'tokens' => $n($a['tokens'] ?? 0), 'calls' => $n($a['calls'] ?? 0), 'silent_s' => $n($a['silent_s'] ?? 0),
+                'variant' => self::clean($a['variant'] ?? '', 16), 'unverified' => !empty($a['unverified']),
+                'errors' => $n(($a['journal']['errors'] ?? 0)) + $n(($a['journal']['tool_errors'] ?? 0)), 'achieved' => $n($a['journal']['achieved'] ?? 0),
+                'impossible' => $n($a['journal']['impossible'] ?? 0)], array_slice(array_filter((array)($d['agents'] ?? []), 'is_array'), 0, 200))];
+    }
+
+    /** The agents' improvement proposals, newest first; what they wrote is data. */
+    public function improvements(): array
+    {
+        $d = $this->call('GET', '/api/improvements');
+        return array_values(array_map(fn($p) => ['id' => max(0, (int)($p['id'] ?? 0)), 'agent' => self::clean($p['agent'] ?? '', 80), 'target' => self::clean($p['target'] ?? '', 60),
+            'proposal' => self::clean($p['proposal'] ?? '', 2000), 'evidence' => self::clean($p['evidence'] ?? '', 2000), 'state' => self::clean($p['state'] ?? '', 20),
+            'note' => self::clean($p['note'] ?? '', 1000), 'created' => intdiv(max(0, (int)($p['created_ms'] ?? 0)), 1000)], array_slice(array_filter((array)($d['improvements'] ?? []), 'is_array'), 0, 200)));
+    }
+
+    /** The person's decision on a proposal (the page only, never a tool). Applying it stays theirs. */
+    public function decide(int $id, bool $accept, string $note = ''): array
+    {
+        if ($id < 1) throw new \InvalidArgumentException('No such proposal.');
+        $r = $this->call('POST', '/api/improvements/' . $id, ['decision' => $accept ? 'accepted' : 'refused', 'note' => trim(mb_substr($note, 0, 1000))]);
+        return ['id' => $id, 'state' => self::clean($r['state'] ?? ($accept ? 'accepted' : 'refused'), 20)];
+    }
+
+    /** The monthly review: five missions closed in the last 30 days, drawn at random, with their thread. */
+    public function review(): array
+    {
+        $d = $this->call('GET', '/api/missions/review?n=5&days=30');
+        return ['closed' => max(0, (int)($d['closed'] ?? 0)), 'drawn' => array_values(array_map(function ($m) {
+            $out = self::shape($m);
+            $out['thread'] = array_map(fn($l) => self::clean(is_array($l) ? ($l['text'] ?? '') : $l, 500), array_slice((array)($m['thread'] ?? []), -20));
+            return $out;
+        }, array_slice(array_filter((array)($d['drawn'] ?? []), 'is_array'), 0, 5)))];
+    }
 }

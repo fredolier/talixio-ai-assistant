@@ -92,6 +92,20 @@ check('team web: the page reads the team\'s waiting requests and missions', $g['
 $r = $web('/api/team/approvals/ap-ffffffffffff', ['decision' => 'approve']);
 check('team web: the person\'s answer goes through', $r['_code'] === 200 && $r['state'] === 'approved', $r['_raw']);
 check('team web: a decision that is neither is refused', $web('/api/team/approvals/ap-ffffffffffff', ['decision' => 'maybe'])['_code'] === 400);
+// 1.135.0 (PRD J7): how the team is doing, the notebook decided by the person, the monthly review
+$a = $web('/api/team/audit');
+check('team web: the audit shows the master\'s synthesis and each agent, cleaned', $a['_code'] === 200 && str_contains($a['audit']['summary'] ?? '', 'Nothing stands out')
+    && ($a['audit']['agents'][0]['name'] ?? '') === 'scout' && ($a['audit']['agents'][0]['errors'] ?? 0) === 3 && ($a['audit']['agents'][0]['variant'] ?? '') === 'A', $a['_raw']);
+check('team web: the notebook comes with the audit, cleaned', ($a['improvements'][0]['id'] ?? 0) === 7 && ($a['improvements'][0]['evidence'] ?? '') === 'Two surveys redone.', $a['_raw']);
+$r = $web('/api/team/improvements/7', ['decision' => 'accept', 'note' => 'yes']);
+check('team web: the person accepts a proposal', $r['_code'] === 200 && $r['state'] === 'accepted'
+    && json_decode($lastReq()['body'] ?? '', true) === ['decision' => 'accepted', 'note' => 'yes'], $r['_raw']);
+check('team web: a proposal decided once is not decided again', $web('/api/team/improvements/7', ['decision' => 'refuse'])['_code'] === 502);
+check('team web: a decision that is neither is refused (notebook)', $web('/api/team/improvements/7', ['decision' => 'maybe'])['_code'] === 400);
+check('team web: a proposal number that is not one is not routed', $web('/api/team/improvements/0', ['decision' => 'accept'])['_code'] === 404);
+$v = $web('/api/team/review');
+check('team web: the monthly review draws closed missions with their thread', $v['_code'] === 200 && $v['closed'] === 12 && ($v['drawn'][0]['result'] ?? '') === 'There are 42.'
+    && ($v['drawn'][0]['thread'][0] ?? '') === 'master tool: wc', $v['_raw']);
 check('team web: a master that refuses says why', str_contains($web('/api/team/approvals/ap-ffffffffffff', ['decision' => 'refuse'])['error'] ?? '', 'no longer waiting'));
 
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

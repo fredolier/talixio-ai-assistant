@@ -35,6 +35,22 @@ raison de l'agent (ses propres mots, à lire avec prudence) et le chemin des age
 
 Le modèle de l'assistant n'a aucun moyen de répondre à ces demandes : vous seul le faites, depuis cette page.
 
+## Comment va l'équipe, son carnet et la revue du mois
+Sous les demandes, le même onglet montre :
+- **Comment va l'équipe** : une courte synthèse que le maître calcule lui-même, sans modèle (combien d'agents, au travail
+  ou déconnectés, jetons et appels, missions accomplies ou impossibles, erreurs) et seulement les agents à regarder ;
+  **Chaque agent** ouvre une ligne par agent. Quand l'équipe compare deux versions de ses consignes, chaque ligne montre
+  sa variante.
+- **Missions** : les missions que vous avez données, avec leur état, leur résultat et leur preuve.
+- **Carnet d'amélioration** : les agents proposent des changements à leurs rôles, à leurs outils ou à la façon dont
+  l'équipe travaille, avec ce qu'ils ont constaté. **Accepter** ou **Refuser** inscrit votre décision chez le maître, une
+  fois. Accepter ne change rien tout seul : c'est vous qui appliquez le changement (un rôle, un paquet, la configuration).
+- **Revue du mois** : **Tirer cinq missions** choisit au hasard cinq missions closes ces 30 derniers jours, avec leur
+  résultat, leur preuve et le fil du maître. Lisez-les pour vérifier que ce qui a été affirmé tient ; tirez à nouveau
+  quand vous voulez.
+
+Il faut Talixio Agent Network 0.36.0 ou plus récent sur le maître.
+
 ## Limites
 - L'espace où vous êtes ne bloque pas ces appels : ce qui sort est une mission que vous avez approuvée, ou un oui ou un
   non. Dans un espace Confidentiel, l'assistant ne donne pas de mission à l'équipe (elle peut utiliser des modèles

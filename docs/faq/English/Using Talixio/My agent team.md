@@ -32,6 +32,20 @@ answer within an hour, it does not run.
 
 The assistant's model has no way to answer these requests: only you do, from this page.
 
+## How the team is doing, its notebook and the monthly review
+Under the requests, the same tab shows:
+- **How the team is doing**: a short synthesis the master computes itself, without a model (how many agents, working or
+  disconnected, tokens and calls, missions done or impossible, errors) and only the agents worth a look; **Each agent**
+  opens one line per agent. When the team compares two versions of its instructions, each line shows its variant.
+- **Missions**: the missions you gave, with their state, result and evidence.
+- **Improvement notebook**: the agents propose changes to their roles, their tools or the way the team works, with what
+  they saw. **Accept** or **Refuse** writes your decision on the master, once. Accepting does not change anything by
+  itself: you apply the change (a role, a pack, the configuration).
+- **Monthly review**: **Draw five missions** picks five missions closed in the last 30 days, at random, with their
+  result, evidence and the master's thread. Read them to check that what was claimed holds; draw again whenever you like.
+
+This needs Talixio Agent Network 0.36.0 or later on the master.
+
 ## Limits
 - The space you are in does not block these calls: what goes out is a mission you approved, or a yes or a no. In a
   Confidential space, the assistant does not give the team a mission (the team may use outside models).
