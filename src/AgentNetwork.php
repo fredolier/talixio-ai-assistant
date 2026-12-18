@@ -268,6 +268,27 @@ final class AgentNetwork
                 'impossible' => $n($a['journal']['impossible'] ?? 0)], array_slice(array_filter((array)($d['agents'] ?? []), 'is_array'), 0, 200))];
     }
 
+    /**
+     * 1.208.0 (PRD J3-2): the team at a glance, for the Agents board: each agent (name, role, depth, state, tokens, silence),
+     * today's tokens, the missions open and the commands waiting for the person. Each part fails on its own: an older
+     * master without one of these routes still shows the rest.
+     */
+    public function overview(): array
+    {
+        $part = function (callable $fn) { try { return $fn(); } catch (\RuntimeException $e) { return null; } };
+        $audit = $part(fn() => $this->audit());
+        $spend = $part(fn() => $this->spend(1));
+        $missions = $part(fn() => $this->missions());
+        $approvals = $part(fn() => $this->approvals()['approvals']);
+        $agents = array_map(fn($a) => array_intersect_key($a, array_flip(['name', 'role', 'depth', 'status', 'tokens', 'silent_s', 'errors'])), $audit['agents'] ?? []);
+        $open = $missions === null ? null : count(array_filter($missions, fn($m) => $m['state'] === 'running'));
+        return ['master' => $audit['master']['name'] ?? '', 'agents' => array_slice($agents, 0, 60), 'more' => max(0, count($agents) - 60),
+            'working' => count(array_filter($agents, fn($a) => $a['status'] === 'working')),
+            'gone' => count(array_filter($agents, fn($a) => in_array($a['status'], ['disconnected', 'suspended'], true))),
+            'tokens_today' => $spend === null ? null : $spend['input'] + $spend['output'],
+            'missions_open' => $open, 'waiting' => $approvals === null ? null : count($approvals), 'reached' => $audit !== null];
+    }
+
     /** The agents' improvement proposals, newest first; what they wrote is data. */
     public function improvements(): array
     {

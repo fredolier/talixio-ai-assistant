@@ -7,6 +7,7 @@ final class Worker
 {
     private int $lastSummary = 0;
     private int $lastTeamDev = 0;
+    private int $lastInfraTeam = 0;
     private int $lastBatch = 0;
     private int $lastFed = 0;
     private int $lastEmail = 0;
@@ -122,6 +123,10 @@ final class Worker
             $this->guard('billing', fn() => $app->billing()->sync(false, $now)); // every 6 hours at most
             $this->guard('visibility', fn() => $app->visibility()->tick($now)); // 1.202.0 (J5-4c): the site's statistics and the stars once a day; LinkedIn asked on Mondays
             if ($app->team()->configured()) $this->guard('team quotas', fn() => $app->team()->checkQuotas($now)); // 1.171.0: a team model near or at its daily cap, said once a day
+        }
+        if (!$paused && $now - $this->lastInfraTeam >= InfraTeam::FOLLOW_EVERY && $app->team()->configured()) { // 1.209.0 (J5-1): the infrastructure pilot's reports
+            $this->lastInfraTeam = $now;
+            $this->guard('infra team', fn() => $app->infraTeam()->follow($now));
         }
         if (!$paused && $now - $this->lastTeamDev >= TeamDev::FOLLOW_EVERY && $app->team()->configured()) { // 1.173.0: a development objective given to the team, its end said once
             $this->lastTeamDev = $now;

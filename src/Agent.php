@@ -616,6 +616,13 @@ final class Agent
                 return $reply;
             }
         }
+        // 1.209.0 (J5-1): « prépare l'action 2 »: one of the infrastructure pilot's proposals simulated with talixio-cli, nothing changed
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && ($channel === 'web' || $this->app->privacy()->effective() === 'internal') && ($n = InfraTeam::parsePrepare(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = $this->app->infraTeam()->prepare($n);
+            $store->addMessage('assistant', $channel, $reply, ['infra' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            return $reply;
+        }
         // 1.142.0 (J2-2): « état du parc »: the machines from the collector, without the model, as cards where they may be named
         if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && InfraTools::isAsk(self::isSpoken($text) ? self::unspoken($text) : $text)) {
             $store->addMessage('user', $channel, $text, null, [], $space);
