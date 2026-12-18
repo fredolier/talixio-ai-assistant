@@ -52,6 +52,10 @@ check('team gate: a file in the Confidential space it names, or outside its fold
 check('team gate: within its folders, the file is served at once (read mode)', $get("file=$plan", $arch)['_code'] === 200);
 $a = $web('/api/team/grants', ['name' => 'scout', 'folders' => '/Talixio', 'mode' => 'ask']);
 $scout = $a['token'] ?? '';
+// 1.210.0 (security review): before the person's yes, an ask-mode search names the file but gives none of its text
+$s0 = $get('q=wombat', $scout);
+check('team gate: in ask mode a search gives no text of a file not allowed yet', $s0['_code'] === 200 && array_column($s0['results'] ?? [], 'path') === ['/Talixio/Plans/roadmap.md']
+    && array_key_exists('snippet', $s0['results'][0] ?? []) && $s0['results'][0]['snippet'] === null && !str_contains($s0['_raw'], 'Launch the offer') && !str_contains($s0['_raw'], 'wombat'), $s0['_raw']);
 $p1 = $get("file=$plan", $scout);
 $gate = $web('/api/team/grants');
 $pend = $gate['pending'][0] ?? [];
@@ -62,6 +66,7 @@ check('team gate: the waiting request counts in To handle', (int)(App::fromEnv()
 check('team gate: a decision that is neither is refused', $web('/api/team/reads/' . $pend['id'], ['decision' => 'maybe'])['_code'] === 400);
 check('team gate: the person allows it, then the agent reads it', $web('/api/team/reads/' . $pend['id'], ['decision' => 'approve'])['_code'] === 200
     && str_contains($get("file=$plan", $scout)['text'] ?? '', 'Launch the offer') && $web('/api/team/reads/' . $pend['id'], ['decision' => 'refuse'])['_code'] === 400);
+check('team gate: once allowed, the ask-mode search shows the file\'s text', ($get('q=wombat', $scout)['results'][0]['snippet'] ?? null) !== null);
 $note = (int)App::fromEnv()->library()->saveNote('/Talixio/Plans', 'later.md', "# Later\nNot yet.")['id'];
 App::fromEnv()->files()->processPending(60);
 $p2 = $get("file=$note", $scout);

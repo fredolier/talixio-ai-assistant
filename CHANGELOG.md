@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.210.0 (2026-12-18)
+
+Security review of the day's agent-team surfaces.
+
+- **Fix:** in *Asks for each file* mode, a library search by an agent of My agent team returned up to 20 snippets of
+  400 characters a call, without asking: repeated searches read the folder without the person's yes. A search now names
+  the files and gives no text of a file the person has not allowed to that agent (7 days, as for a file read).
+- **Fix:** the visibility figures carry the site's most-read paths, which any visitor writes into the access log: the
+  `visibility` tool now counts as a source written by others, so the next action after it asks.
+
 ## 1.209.0 (2026-12-18)
 
 The infrastructure pilot (PRD J5-1).

@@ -875,6 +875,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     D15b removed, a toast still on screen in one run and the width of a time in the task history.
 
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
+- Done (1.210.0): security review of the day's agent-team surfaces (library gate, visibility, infrastructure pilot,
+  `/api/team/*`, the team overview): an ask-mode search gave file text without asking (fixed), the visibility tool was
+  not an untrusted source (fixed). Left: who besides the person can write into `/Visibility/posts|articles`, which the
+  visibility objective publishes from on its own (synced or imported files), not reviewed yet.
 - 7.2: a real web server (FrankenPHP, D3). `php -S` still runs in the systemd unit and the Docker entrypoint.
 - 7.5: reproducible images, with pinned versions and checksums, and optional build failures made visible.
 - The agent board hook passes its token on `curl`'s command line (visible in the process list):
