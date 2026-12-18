@@ -8464,7 +8464,7 @@ function abCosts(c) {
     </tbody></table></div>`;
 }
 /**
- * 1.203.0 (PRD J3-2): my agent team on the board, once it is connected (Settings → My agent team): its agents with their
+ * 1.207.0 (PRD J3-2): my agent team on the board, once it is connected (Settings → My agent team): its agents with their
  * state, today's tokens, the missions open and what waits for you, read at most once a minute. Answering stays in
  * Inbox → My agent team, where each command is shown in full.
  */

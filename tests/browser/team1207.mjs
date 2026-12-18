@@ -1,4 +1,4 @@
-// 1.203.0 (J3-2): my agent team on the Agents board: a strip with its agents (indented by depth), today's tokens, what
+// 1.207.0 (J3-2): my agent team on the Agents board: a strip with its agents (indented by depth), today's tokens, what
 // waits for the person, a link to Inbox → My agent team; hidden while the team is not connected.
 import { idle } from './flows.mjs';
 

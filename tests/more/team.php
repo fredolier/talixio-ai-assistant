@@ -112,7 +112,7 @@ check('team web: the notebook comes with the audit, cleaned', ($a['improvements'
 check('team web: the routes come with the audit: order, region, caps and today, cleaned', ($a['models']['routes'][0]['name'] ?? '') === 'smart'
     && $a['models']['routes'][0]['europe_only'] === true && $a['models']['routes'][0]['models'][0]['at_cap'] === true && $a['models']['routes'][0]['models'][0]['tokens_per_day'] === null
     && $a['models']['routes'][0]['models'][1]['tokens_per_day'] === 50000, $a['_raw']);
-// 1.203.0 (PRD J3-2): the team at a glance on the Agents board
+// 1.207.0 (PRD J3-2): the team at a glance on the Agents board
 $o = $web('/api/team/overview');
 check('team web: the board\'s overview: each agent with its state, today\'s tokens, missions open, what waits for the person', $o['_code'] === 200 && $o['configured'] === true
     && ($o['agents'][0]['name'] ?? '') === 'scout' && $o['agents'][0]['status'] === 'working' && $o['agents'][0]['depth'] === 1 && $o['working'] === 1 && $o['gone'] === 0

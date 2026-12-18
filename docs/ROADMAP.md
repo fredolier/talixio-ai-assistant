@@ -262,7 +262,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   (`TALIXIO_VISIBILITY_TARGETS`); « les chiffres de visibilité » without a model; tool `visibility`. Left: the site
   itself (none online today), LinkedIn by an approved tool (paid, to budget) if the spoken figure is
   not enough, qualified contacts and articles published as figures, a card or chart on a page.
-- Done: J3-2, my agent team on the Agents board (1.203.0, `GET /api/team/overview`): a strip above the board with each
+- Done: J3-2, my agent team on the Agents board (1.207.0, `GET /api/team/overview`): a strip above the board with each
   agent (indented by depth, state, tokens, silence, errors), today's tokens, missions open and what waits for the person,
   read at most once a minute, each part failing on its own. Left: the team's agents are not columns of the board (they
   are not Claude Code sessions and are not answered there); no per-agent stop from the strip (stopping stays a mission).

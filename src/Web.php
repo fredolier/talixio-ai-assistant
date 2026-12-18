@@ -364,7 +364,7 @@ final class Web
             $path === '/api/team/code' && $m === 'POST' => $this->team(fn($t) => ['configured' => true, 'mission' => $t->codeSession((string)($b['project'] ?? ''), (string)($b['brief'] ?? ''), (string)($b['branch'] ?? ''))]),
             (bool)preg_match('#^/api/team/approvals/(ap-[0-9a-f]{12})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->answer($mm[1],
                 match ((string)($b['decision'] ?? '')) { 'approve' => true, 'refuse' => false, default => $this->fail(400, 'decision: approve or refuse') }, (string)($b['note'] ?? ''))),
-            // 1.203.0 (PRD J3-2): my agent team on the Agents board: its agents, what they spent today, what waits for the person
+            // 1.207.0 (PRD J3-2): my agent team on the Agents board: its agents, what they spent today, what waits for the person
             $path === '/api/team/overview' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->overview()),
             // 1.135.0 (PRD J7): how my agent team is doing, its improvement notebook (decided by the person), the monthly review
             $path === '/api/team/audit' && $m === 'GET' => $this->team(fn($t) => ['configured' => true, 'audit' => $t->audit(), 'improvements' => $t->improvements(),
