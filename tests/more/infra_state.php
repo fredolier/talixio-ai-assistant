@@ -5,10 +5,10 @@ require_once __DIR__ . '/../helpers.php';
 use Talixio\{App, Tools};
 
 $d = test_dir('infra-state');
-$keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS', 'TALIXIO_INFRA_URL', 'TALIXIO_INFRA_TOKEN'];
+$keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS', 'TALIXIO_INFRA_URL', 'TALIXIO_INFRA_TOKEN', 'TALIXIO_INFRA_CLI_URL', 'TALIXIO_INFRA_CLI_TOKEN', 'TALIXIO_AUTO_APPROVE'];
 $saved = array_combine($keys, array_map(fn($k) => getenv($k), $keys));
 putenv("TALIXIO_DATA_DIR=$d"); putenv('TALIXIO_PROVIDER=echo'); putenv('TALIXIO_NOTIFY=none'); putenv('TALIXIO_EMBEDDINGS=off');
-putenv('TALIXIO_INFRA_URL'); putenv('TALIXIO_INFRA_TOKEN');
+putenv('TALIXIO_INFRA_URL'); putenv('TALIXIO_INFRA_TOKEN'); putenv('TALIXIO_INFRA_CLI_URL'); putenv('TALIXIO_INFRA_CLI_TOKEN'); putenv('TALIXIO_AUTO_APPROVE');
 $app = App::fromEnv(); $app->cfg->notify = [];
 
 check('infra: infra_state only reads, asks nothing, and what it returns counts as written by others',
@@ -49,6 +49,40 @@ check('infra: CVE totals, per machine, unknown ones say why', str_contains($r, '
     && str_contains($r, 'pihole-102: unknown (no state reported)'), $r);
 $r = $app->tools->run('infra_cve', ['host' => 'pve3-caddy']);
 check('infra: CVEs of one machine, with the fix or « no fix yet »', str_contains($r, 'high CVE-2025-0001: openssl 3.5.1-1 → fixed in 3.5.4-1') && str_contains($r, 'low CVE-2025-0002: glibc 2.41-12, no fix yet'), $r);
+
+// D-8: actions through talixio-cli: plan (simulated) then execute (approved by the user, always)
+check('infra actions: infra_plan only simulates: read, no approval; infra_execute acts and always asks',
+    in_array('infra_plan', Tools::READS, true) && !$app->tools->needsApproval('infra_plan') && in_array('infra_execute', Tools::EFFECTS, true) && $app->tools->needsApproval('infra_execute'));
+$app->cfg->autoApprove = ['infra_execute'];
+check('infra actions: TALIXIO_AUTO_APPROVE cannot let infra_execute run without asking', $app->tools->needsApproval('infra_execute'));
+$app->cfg->autoApprove = [];
+$r = $app->tools->run('infra_plan', ['action' => 'security-upgrade', 'group' => 'pve3-admin']);
+check('infra actions: not set up, it says where to set it', str_contains($r, 'not connected') && str_contains($r, 'Infrastructure'), $r);
+$app->cfg->infraCliUrl = "http://127.0.0.1:$port";
+$app->cfg->infraCliToken = 'operator-token-0123456789';
+$cliLog = sys_get_temp_dir() . "/talixio-fake-cli-$port.log";
+@unlink($cliLog); @unlink("$cliLog.done");
+$r = $app->tools->run('infra_plan', ['action' => 'security-upgrade', 'group' => 'pve3-admin']);
+check('infra actions: the plan shows what would change, per machine, and names what to call next', str_contains($r, 'Plan a1b2c3d4e5f60718, simulated, nothing changed yet')
+    && str_contains($r, 'pve3-caddy: libssl3 3.5.1-1 -> 3.5.4-1, openssl 3.5.1-1 -> 3.5.4-1') && str_contains($r, 'old-box: unreachable') && str_contains($r, 'infra_execute'), $r);
+check('infra actions: the code stays in the assistant (the model never needs it)', !str_contains($r, 'c0ffee12'), $r);
+
+// security: a plan the assistant did not make is never sent, approved or not
+$r = $app->tools->run('infra_execute', ['plan' => '../../etc/passwd']);
+preg_match('/request #(\d+)/', $r, $m);
+$out = isset($m[1]) ? $app->approvals()->decide((int)$m[1], true) : $r;
+check('infra actions: an unknown plan is refused without calling talixio-cli', !str_contains((string)@file_get_contents($cliLog), 'execute'), $out);
+
+$r = $app->tools->run('infra_execute', ['plan' => 'a1b2c3d4e5f60718']);
+check('infra actions: execute asks first and nothing ran yet', str_contains($r, "Waiting for the user's approval") && !str_contains((string)@file_get_contents($cliLog), '/execute'), $r);
+preg_match('/request #(\d+)/', $r, $m);
+$sum = (string)$app->store->q('SELECT summary FROM approvals WHERE id=?', [(int)($m[1] ?? 0)])->fetchColumn();
+check('infra actions: what the user approves is the plan as it was shown', str_contains($sum, 'Carry out on the machines: security-upgrade on group pve3-admin (2 change(s))') && str_contains($sum, 'openssl 3.5.1-1 -> 3.5.4-1'), $sum);
+$out = $app->approvals()->decide((int)($m[1] ?? 0), true);
+check('infra actions: approved, it runs with the code kept by the assistant', str_contains((string)file_get_contents($cliLog), '{"confirm":"c0ffee12"}'), (string)file_get_contents($cliLog));
+$r = $app->tools->execute('infra_execute', ['plan' => 'a1b2c3d4e5f60718']);
+check('infra actions: a plan runs once (talixio-cli\'s refusal comes back as such)', str_contains($r, 'already executed'), $r);
+@unlink($cliLog); @unlink("$cliLog.done");
 
 proc_terminate($proc);
 

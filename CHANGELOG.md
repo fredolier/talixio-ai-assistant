@@ -3,6 +3,22 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.127.0 (2026-12-18)
+
+Update or restart your machines: the assistant shows the simulated plan, and carries it out once you approve
+(talixio-debian D-8).
+
+- New tool `infra_plan` (read): asks talixio-cli (`POST /api/v1/actions/plan`) to simulate security-upgrade, upgrade,
+  restart or reboot on a machine or a group, and shows per machine what would change. Nothing changes on the machines.
+- New tool `infra_execute` (act): carries out that plan (`POST /api/v1/actions/{id}/execute`). It always asks first,
+  with the plan as it was shown in the request; `TALIXIO_AUTO_APPROVE` cannot lift it (`Tools::ALWAYS_ASK`). The
+  plan's confirmation code stays in the assistant (the model passes the plan id only), and a plan the assistant did
+  not make is never sent. talixio-cli carries out the plan once, within the hour, and leaves alone a machine whose
+  updates changed since.
+- Settings → Connected accounts → Infrastructure: **Actions address** (`TALIXIO_INFRA_CLI_URL`) and **Actions token**
+  (`TALIXIO_INFRA_CLI_TOKEN`, a talixio-cli operator token).
+- FAQ « Your machines » / « Vos machines »: updating and restarting.
+
 ## 1.126.0 (2026-12-18)
 
 Your machines' known vulnerabilities, and an alert when one changes health (talixio-debian D-4 collector side, D-6).

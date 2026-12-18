@@ -121,6 +121,8 @@ final class Config
     public string $infraUrl = '';   // D-5: the talixio-monit collector (talixio-debian), read with a reader token
     public string $infraToken = '';
     public string $infraAlertSecret = ''; // D-6: the collector signs its alerts with it (HMAC-SHA256)
+    public string $infraCliUrl = '';   // D-8: the talixio-cli API (plan and execute actions on the machines), with an operator token
+    public string $infraCliToken = '';
     public string $pisteTokenUrl = 'https://oauth.piste.gouv.fr/api/oauth/token';
     public string $pisteApiBase = 'https://api.piste.gouv.fr';
     public string $eurlexSparqlUrl = 'https://publications.europa.eu/webapi/rdf/sparql';
@@ -323,6 +325,8 @@ final class Config
         $c->infraUrl = rtrim(trim($e('TALIXIO_INFRA_URL')), '/');
         $c->infraToken = trim($e('TALIXIO_INFRA_TOKEN'));
         $c->infraAlertSecret = trim($e('TALIXIO_INFRA_ALERT_SECRET'));
+        $c->infraCliUrl = rtrim(trim($e('TALIXIO_INFRA_CLI_URL')), '/');
+        $c->infraCliToken = trim($e('TALIXIO_INFRA_CLI_TOKEN'));
         foreach (['pisteTokenUrl' => 'TALIXIO_PISTE_TOKEN_URL', 'pisteApiBase' => 'TALIXIO_PISTE_API_BASE', 'eurlexSparqlUrl' => 'TALIXIO_EURLEX_SPARQL_URL', 'eurlexContentBase' => 'TALIXIO_EURLEX_CONTENT_BASE'] as $prop => $var) {
             if ($e($var) !== '') $c->$prop = rtrim($e($var), '/');
         }
