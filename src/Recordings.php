@@ -60,7 +60,10 @@ final class Recordings
         $fh = fopen($this->dir() . "/$id.part", 'ab');
         if (!$fh || !flock($fh, LOCK_EX)) throw new \RuntimeException('could not save the recording');
         try {
-            $m = $this->meta($id) ?? $m; // another request may have appended it while this one waited
+            // another request may have appended it while this one waited; or discarded it (1.163.0: the piece in flight when
+            // the recording was cancelled brought it back, the browser suite's « recording: cancelled » check, flaky in CI)
+            $m = $this->meta($id);
+            if ($m === null) { @unlink($this->dir() . "/$id.part"); throw new \DomainException('This recording is not on the server any more.'); }
             if ($seq !== $m['next']) return [$seq < $m['next'] ? 200 : 409, ['next' => $m['next'], 'bytes' => $m['bytes']]];
             fwrite($fh, $data); fflush($fh);
             $m['next']++; $m['bytes'] += strlen($data); $m['updated'] = time();
@@ -83,7 +86,11 @@ final class Recordings
     public function discard(string $id): void
     {
         if (!preg_match('/^[a-f0-9]{16}$/', $id)) return;
-        @unlink($this->dir() . "/$id.part"); @unlink($this->dir() . "/$id.json");
+        $part = $this->dir() . "/$id.part";
+        $fh = is_file($part) ? @fopen($part, 'rb') : false; // a piece being appended finishes first (chunk() holds this lock)
+        if ($fh) flock($fh, LOCK_EX);
+        @unlink($this->dir() . "/$id.json"); @unlink($part);
+        if ($fh) { flock($fh, LOCK_UN); fclose($fh); }
     }
 
     /** Unfinished recordings, newest first, with how long they are when ffprobe can tell. */

@@ -4,7 +4,8 @@ The assistant can tell you how your servers, containers and VMs are doing: which
 which security updates are waiting, which services failed, which machine must reboot, and when its last
 backup ran. Ask « état du parc », « quelles machines ont un problème ? » or « où en est pve3-caddy ? ».
 
-It **only reads**. It changes nothing on your machines: updates and restarts stay with you.
+Reading changes nothing on your machines. To update or restart them, the assistant first shows you what
+would change, and acts only once you approve (see « Updating and restarting » below).
 
 ## « État du parc » at a glance
 « état du parc » or « comment vont mes machines ? », written or said to Talia, is answered without the model:
@@ -46,6 +47,26 @@ to OK): a notification on your usual channels, critical ones as security alerts.
 
 Each alert is signed; an unsigned, forged, old or repeated one is refused.
 
+## Updating and restarting
+Ask « installe les correctifs de sécurité sur pve3 », « mets à jour pve3-caddy » or « redémarre caddy sur
+pve3-caddy ». It goes in two steps:
+1. **The plan**: the action is simulated on each machine (nothing changes) and the assistant shows you,
+   machine by machine, the packages and versions that would be installed, or the service that would
+   restart. Actions: security fixes only, all pending updates (never a new package), restart a service,
+   reboot.
+2. **Your approval**: the assistant asks, with that plan in the request. Once you say yes, exactly that
+   plan is carried out, once. A machine whose updates changed since the plan is left alone (ask for a new
+   plan), and a plan expires after an hour. This approval is always asked, even if you allowed other
+   actions to run without asking.
+
+Setting it up, on the machine that runs talixio-cli:
+1. Make a token with the **operator** role in talixio-cli's tokens file (limit it to some machines with
+   `hosts:` if you want).
+2. In the assistant, same page: **Actions address** (the talixio-cli API) and **Actions token**.
+
+talixio-cli only accepts actions on its own machine (127.0.0.1): run the assistant there, or reach it
+through an SSH tunnel. Every plan and every action is written to talixio-cli's journal
+(`/var/lib/talixio-cli/actions.jsonl`) and to its audit log.
+
 ## What it does not do yet
-Act on a machine (update, restart, create): that comes later, always with a dry run shown first and
-your approval.
+Create a machine, or act on a whole fleet of a client with its own rules: that comes later.

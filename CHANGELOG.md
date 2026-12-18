@@ -29,6 +29,30 @@ Your library as my agent team's memory (PRD Talia/Fleet).
   `GET /api/team/library`: Internal content only (a Confidential or Secret space's folder stays closed), as stored
   (masked with pseudonymisation), read only. To handle → My agent team shows whether it is open and how often it was read.
 
+## 1.163.0 (2026-12-18)
+
+Update or restart your machines: the assistant shows the simulated plan, and carries it out once you approve
+(talixio-debian D-8).
+
+- New tool `infra_plan` (read): asks talixio-cli (`POST /api/v1/actions/plan`) to simulate security-upgrade, upgrade,
+  restart or reboot on a machine or a group, and shows per machine what would change. Nothing changes on the machines.
+- New tool `infra_execute` (act): carries out that plan (`POST /api/v1/actions/{id}/execute`). It always asks first,
+  with the plan as it was shown in the request; `TALIXIO_AUTO_APPROVE` cannot lift it (`Tools::ALWAYS_ASK`). The
+  plan's confirmation code stays in the assistant (the model passes the plan id only), and a plan the assistant did
+  not make is never sent. talixio-cli carries out the plan once, within the hour, and leaves alone a machine whose
+  updates changed since.
+- Settings → Connected accounts → Infrastructure: **Actions address** (`TALIXIO_INFRA_CLI_URL`) and **Actions token**
+  (`TALIXIO_INFRA_CLI_TOKEN`, a talixio-cli operator token).
+- FAQ « Your machines » / « Vos machines »: updating and restarting.
+- Fix: a document's rendered view could stay on « Loading… » although its preview had answered (the browser suite's
+  « pii » check, red on main): « Loading… » is now shown only when the preview takes more than 250 ms, a newer preview
+  wins over an older one, and a document that has not loaded within 3 s is set again.
+- Fix: a recording cancelled while a piece was on its way could come back (the piece recreated its files): the piece now
+  finds it gone, under the same lock as the discard.
+- Fix: a reply that resumes an agent session could show twice in its thread when the session's prompt arrived before the
+  listener said the resume started: that prompt now delivers the replies it carries.
+- Fix: Ctrl+P could list the recent files in an old order, when the list from the server arrived after a file was opened.
+
 ## 1.160.0 (2026-12-18)
 
 Code sessions on my agent team, started and gone on with from the assistant (in place of the companion containers).

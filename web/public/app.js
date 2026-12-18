@@ -5724,7 +5724,12 @@ function libFavsLoad() {
         localStorage.removeItem(LSK + 'talixio.lib.pins');
       }
     } catch {}
-    try { const [a, b] = await Promise.all([api('api/library/favs'), api('api/library/recents')]); lib.favs = a.items; lib.recents = b.items; }
+    try {
+      const [a, b] = await Promise.all([api('api/library/favs'), api('api/library/recents')]); lib.favs = a.items;
+      // 1.163.0: a file opened while this list was on its way is newer than it (explorer 193's Ctrl+P check, flaky in CI):
+      // the server's list goes under what was opened here, not over it
+      const here = lib.recents; lib.recents = [...here, ...b.items.filter(x => !here.some(y => y.id === x.id))].slice(0, 20);
+    }
     catch { libFavsReady = null; }
   })();
 }
@@ -6435,15 +6440,32 @@ async function fillPreview(frame, id) {
   frameSelection = ''; // a new page: nothing selected in it yet
   const cs = getComputedStyle(frame.parentElement || document.body); // 1.99.1: the theme's colours, not a white page in dark mode
   const bg = cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'transparent' : cs.backgroundColor;
-  frame.srcdoc = `<body style="margin:0;background:${esc(bg)}"><p style="font:14px sans-serif;color:${esc(cs.color)};opacity:.7;padding:16px">${esc(t('Loading…'))}</p></body>`;
+  // 1.151.0: the frame could stay on « Loading… » with the preview answered in 40 ms (the browser suite's « pii » check, red
+  // on main in CI): two srcdoc navigations a few milliseconds apart, the second one lost. Now « Loading… » is shown only
+  // when the preview is slow, a newer call wins over an older one, and a document that has not loaded within 3 s is set again
+  const seq = frame.dataset.seq = String(Number(frame.dataset.seq || 0) + 1);
+  const mine = () => frame.dataset.seq === seq;
+  let loading = null;
+  const slow = setTimeout(() => {
+    if (!mine()) return;
+    loading = new Promise(r => { frame.addEventListener('load', r, { once: true }); setTimeout(r, 1000); });
+    frame.srcdoc = `<body style="margin:0;background:${esc(bg)}"><p style="font:14px sans-serif;color:${esc(cs.color)};opacity:.7;padding:16px">${esc(t('Loading…'))}</p></body>`;
+  }, 250);
+  let html;
   try {
     const d = await api(`api/files/${id}/preview`);
     // 1.115.1: an agent's HTML page runs its own scripts (its charts). 1.124.1: in this srcdoc frame, which keeps this page's
     // policy, through this page's nonce on its inline scripts (framing the server's /view can be refused by a proxy in front);
     // its own policy, first in its head, still lets nothing load and nothing connect
-    frame.srcdoc = d.scripted && PAGE_NONCE ? d.html.replace(/<script\b(?![^>]*\bsrc\s*=)/gi, `<script nonce="${PAGE_NONCE}"`) : d.html;
+    html = d.scripted && PAGE_NONCE ? d.html.replace(/<script\b(?![^>]*\bsrc\s*=)/gi, `<script nonce="${PAGE_NONCE}"`) : d.html;
   }
-  catch (e) { frame.srcdoc = `<p style="font:14px sans-serif;color:#b42318;padding:16px">${esc(e.message)}</p>`; }
+  catch (e) { html = `<p style="font:14px sans-serif;color:#b42318;padding:16px">${esc(e.message)}</p>`; }
+  clearTimeout(slow);
+  if (loading) await loading; // the « Loading… » page has committed: this navigation cannot be lost behind it
+  if (!mine()) return;
+  const loaded = new Promise(r => { frame.addEventListener('load', () => r(true), { once: true }); setTimeout(() => r(false), 3000); });
+  frame.srcdoc = html;
+  if (!(await loaded) && mine() && frame.isConnected) frame.srcdoc = html; // setting the same value navigates again
 }
 const FRAME_SANDBOX = 'allow-popups allow-popups-to-escape-sandbox';
 const PAGE_NONCE = document.currentScript?.nonce || ''; // 1.124.1: the nonce this page's policy allows (read while app.js starts)

@@ -6,7 +6,8 @@ namespace Talixio;
  * The infrastructure, read (D-5, Talia/Fleet PRD lane D1): the state of the user's machines from their talixio-monit
  * collector (talixio-debian). Every machine with talixio-core pushes its metrics every five minutes and its full state
  * once a day: packages, pending updates (security ones flagged), failed services, reboot needed, last backup
- * (talixio-debian docs/fleet-state.md). This only reads: actions on machines are D-7/D-8, gated.
+ * (talixio-debian docs/fleet-state.md). Actions (D-8) go to talixio-cli instead, in two steps: infra_plan simulates and shows
+ * what would change; infra_execute carries out that plan, unedited, once, after the user's approval (never auto-approved).
  *
  * Settings → Connected accounts → Infrastructure: TALIXIO_INFRA_URL (the collector, e.g. https://monit.example.com)
  * and TALIXIO_INFRA_TOKEN (a talixio-monit token with the read role: `talixio-monit-admin token:create talia reader`).
@@ -29,6 +30,105 @@ final class InfraTools
             . 'that fixes it (or « no fix yet »). Read only: installing the fix is an update the user does.',
             ['host' => ['type' => 'string', 'description' => 'optional: a machine name']], [],
             fn(array $a) => $this->cve(trim((string)($a['host'] ?? ''))));
+        $this->tools->register('infra_plan', "Prepare an action on the user's machines and show what it would change, without changing anything: it is simulated on each machine "
+            . '(talixio-cli). Actions: security-upgrade (only the security fixes), upgrade (all pending updates, never a new package), restart (a systemd unit, give it as unit), '
+            . 'reboot. Target one machine (host) or a group (group). Show the user the result, then call infra_execute with the plan id if they want it carried out: '
+            . 'that asks for their approval. A plan expires after an hour.',
+            ['action' => ['type' => 'string', 'enum' => ['security-upgrade', 'upgrade', 'restart', 'reboot']],
+             'host' => ['type' => 'string', 'description' => 'a machine name (or group)'], 'group' => ['type' => 'string', 'description' => 'a group of machines (or host)'],
+             'unit' => ['type' => 'string', 'description' => 'for restart: the systemd unit, e.g. caddy.service']], ['action'],
+            fn(array $a) => $this->plan((string)$a['action'], trim((string)($a['host'] ?? '')), trim((string)($a['group'] ?? '')), trim((string)($a['unit'] ?? ''))));
+        $this->tools->register('infra_execute', 'Carry out a plan made by infra_plan, exactly as it was shown (asks the user to approve first, always). A machine whose updates '
+            . 'changed since the plan is left alone (make a new plan); a plan runs once.',
+            ['plan' => ['type' => 'string', 'description' => 'the plan id infra_plan returned']], ['plan'],
+            fn(array $a) => $this->execute(trim((string)$a['plan'])),
+            fn(array $a) => $this->executeSummary(trim((string)$a['plan'])));
+    }
+
+    /** D-8: actions on the machines go through the talixio-cli API, set apart from the read-only collector. */
+    public function actionsConfigured(): bool
+    {
+        return $this->app->cfg->infraCliUrl !== '' && $this->app->cfg->infraCliToken !== '';
+    }
+
+    /** Plans this assistant made: id => what it showed, its code and its expiry. The model passes the id only. */
+    private function plans(): array
+    {
+        $p = json_decode($this->app->store->get('infra.plans', '{}'), true);
+        return array_filter(is_array($p) ? $p : [], fn($x) => is_array($x) && (int)($x['expires'] ?? 0) > time() - 86400);
+    }
+
+    public function plan(string $action, string $host, string $group, string $unit = ''): string
+    {
+        if (!$this->actionsConfigured()) return 'Actions on the machines are not connected: set the talixio-cli address and an operator token in Settings → Connected accounts → Infrastructure.';
+        if (($host === '') === ($group === '')) return 'error: give either host or group.';
+        $body = ['action' => $action, 'target' => $host !== '' ? ['hosts' => [$host]] : ['group' => $group]];
+        if ($action === 'restart') $body['arg'] = $unit;
+        try {
+            $d = $this->cli('POST', '/api/v1/actions/plan', $body);
+        } catch (PrivacyBlocked $e) {
+            throw $e;
+        } catch (\RuntimeException $e) {
+            return 'error: ' . $e->getMessage();
+        }
+        $id = (string)($d['id'] ?? '');
+        if (!preg_match('/^[a-f0-9]{16}$/', $id)) return 'error: talixio-cli did not return a plan.';
+        $what = $action . ($action === 'restart' ? ' ' . $unit : '') . ' on ' . ($host !== '' ? $host : 'group ' . $group);
+        $lines = [];
+        foreach ((array)($d['hosts'] ?? []) as $name => $h) {
+            if (empty($h['reachable'])) { $lines[] = "- $name: unreachable, left out"; continue; }
+            $c = is_array($h['changes'] ?? null) ? $h['changes'] : [];
+            $lines[] = "- $name: " . ($c ? implode(', ', array_slice($c, 0, 25)) . (count($c) > 25 ? ', … (' . count($c) . ' in all)' : '') : 'nothing to do');
+        }
+        $summary = $what . ' (' . (int)($d['changes'] ?? 0) . ' change(s)):' . "
+" . implode("
+", $lines);
+        $plans = $this->plans();
+        $plans[$id] = ['summary' => $summary, 'confirm' => (string)($d['confirm'] ?? ''), 'expires' => time() + 3600];
+        $this->app->store->set('infra.plans', json_encode(array_slice($plans, -50, null, true)));
+        return "Plan $id, simulated, nothing changed yet: $summary
+"
+            . ((int)($d['changes'] ?? 0) > 0 ? 'To carry it out exactly like this, call infra_execute with plan ' . $id . ' (the user approves it; valid one hour).' : 'Nothing to carry out.');
+    }
+
+    /** What the user approves: the plan as it was shown, never the model's words. */
+    public function executeSummary(string $id): string
+    {
+        $p = $this->plans()[$id] ?? null;
+        return $p === null ? "Carry out plan $id on the machines (a plan this assistant did not make: it will be refused)"
+            : 'Carry out on the machines: ' . $p['summary'];
+    }
+
+    public function execute(string $id): string
+    {
+        if (!$this->actionsConfigured()) return 'Actions on the machines are not connected.';
+        $p = $this->plans()[$id] ?? null;
+        if ($p === null) return 'error: no such plan made here. Make one with infra_plan.';
+        try {
+            $d = $this->cli('POST', '/api/v1/actions/' . $id . '/execute', ['confirm' => $p['confirm']]);
+        } catch (PrivacyBlocked $e) {
+            throw $e;
+        } catch (\RuntimeException $e) {
+            return 'error: ' . $e->getMessage();
+        }
+        $out = [];
+        foreach ((array)($d['hosts'] ?? []) as $name => $h) $out[] = "- $name: " . ($h['outcome'] ?? '?') . (($h['outcome'] ?? '') === 'done' ? '' : ' (' . mb_substr((string)($h['detail'] ?? ''), -300) . ')');
+        return 'Plan ' . $id . ' carried out' . ((int)($d['failed'] ?? 0) > 0 ? ', with ' . (int)$d['failed'] . ' machine(s) failing' : '') . ":
+" . implode("
+", $out);
+    }
+
+    /** One call to the talixio-cli API; its `data`. A refusal of the plan (expired, run, drift) comes back as its message. */
+    private function cli(string $method, string $path, array $body): array
+    {
+        $c = $this->app->cfg;
+        [$code, $raw] = Http::request($method, $c->infraCliUrl . $path, ['Authorization: Bearer ' . $c->infraCliToken, 'Content-Type: application/json', 'Accept: application/json'],
+            json_encode($body, JSON_UNESCAPED_SLASHES), 1800);
+        $d = json_decode($raw, true);
+        if ($code === 401 || $code === 403) throw new \RuntimeException('talixio-cli refused the token (HTTP ' . $code . '): it needs the operator role, and to reach these machines (TALIXIO_INFRA_CLI_TOKEN).');
+        if ($code === 500) throw new \RuntimeException('talixio-cli refused (HTTP 500): it accepts actions only on 127.0.0.1, so reach it through an SSH tunnel.');
+        if ($code < 200 || $code >= 300 || !is_array($d)) throw new \RuntimeException(is_array($d) && isset($d['error']['message']) ? 'talixio-cli: ' . $d['error']['message'] : 'talixio-cli did not answer (HTTP ' . $code . ')');
+        return is_array($d['data'] ?? null) ? $d['data'] : [];
     }
 
     public function cve(string $host = ''): string
