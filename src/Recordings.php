@@ -60,7 +60,7 @@ final class Recordings
         $fh = fopen($this->dir() . "/$id.part", 'ab');
         if (!$fh || !flock($fh, LOCK_EX)) throw new \RuntimeException('could not save the recording');
         try {
-            // another request may have appended it while this one waited; or discarded it (1.161.0: the piece in flight when
+            // another request may have appended it while this one waited; or discarded it (1.163.0: the piece in flight when
             // the recording was cancelled brought it back, the browser suite's « recording: cancelled » check, flaky in CI)
             $m = $this->meta($id);
             if ($m === null) { @unlink($this->dir() . "/$id.part"); throw new \DomainException('This recording is not on the server any more.'); }
