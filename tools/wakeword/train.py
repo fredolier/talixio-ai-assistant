@@ -193,7 +193,7 @@ def forward(p, x):
     return h1, h2, z
 
 
-def train(p, X, y, w, rng, epochs=30, lr=1e-3, bs=256, l2=1e-4):
+def train(p, X, y, w, rng, epochs=30, lr=1e-3, bs=512, l2=1e-4):
     m = {k: np.zeros_like(v) for k, v in p.items()}; v = {k: np.zeros_like(v) for k, v in p.items()}; t = 0
     for ep in range(epochs):
         order = rng.permutation(len(X))
@@ -247,6 +247,8 @@ def main():
     ap.add_argument("--features", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--piper-voices", default="")
+    ap.add_argument("--negatives", default="", help="real speech, music and noise as features (N, 16, 96): fetch_negatives.py")
+    ap.add_argument("--validation", default="", help="openWakeWord's validation stream (N, 96): the false wakes per hour, measured on it")
     ap.add_argument("--scale", type=float, default=1.0, help="more or fewer clips (1 = the full run)")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
@@ -334,6 +336,12 @@ def main():
             neg_windows.append(e)
     X += neg_windows; y += [0] * len(neg_windows)
     X = np.stack(X).astype(np.float32).reshape(len(X), -1); y = np.array(y, np.float32)
+    if a.negatives:  # real speech, music and noise (ACAV100M), the bulk of what the phone will hear
+        real = np.load(a.negatives, mmap_mode="r")
+        take = min(len(real), int(400000 * a.scale) if a.scale < 1 else len(real))
+        R = np.asarray(real[:take], dtype=np.float32).reshape(take, -1)
+        X = np.concatenate([X, R]); y = np.concatenate([y, np.zeros(take, np.float32)])
+        print(f"{take} windows of real audio added as negatives", flush=True)
     pos = float(y.sum()); neg = float(len(y) - pos)
     w = np.where(y == 1, 1.0, pos / neg * 3).astype(np.float32)  # false wakes cost more than a missed word
     print(f"{int(pos)} positive and {int(neg)} negative examples in {time.time() - t0:.0f} s", flush=True)
@@ -363,11 +371,26 @@ def main():
             if s >= th and j - last > 25:
                 wakes += 1; last = j
         fa[th] = wakes / hours if hours > 0 else 0.0
-    report = {"caught": caught, "false_wakes_per_hour": fa, "hard_negatives_over_0.5": float(np.mean([s >= 0.5 for s in hard])) if hard else 0.0,
+    fa_real = {}
+    if a.validation:  # about 11 h of real audio, one window every 80 ms, as the phone sees it
+        v = np.load(a.validation, mmap_mode="r").astype(np.float32)
+        wins = np.lib.stride_tricks.sliding_window_view(v, (16, 96))[:, 0]
+        sc = np.concatenate([score(p, np.ascontiguousarray(wins[i: i + 20000])) for i in range(0, len(wins), 20000)])
+        vh = len(v) * 0.08 / 3600
+        for th in caught:
+            wakes, last = 0, -100
+            for j in np.where(sc >= th)[0]:
+                if j - last > 25:
+                    wakes += 1; last = j
+            fa_real[th] = wakes / vh
+        print(f"real audio: {vh:.1f} h", flush=True)
+    report = {"caught": caught, "false_wakes_per_hour": fa, "false_wakes_per_hour_real_audio": fa_real, "hard_negatives_over_0.5": float(np.mean([s >= 0.5 for s in hard])) if hard else 0.0,
               "held_out_speech_hours": round(hours, 3), "examples": {"positive": int(pos), "negative": int(neg)},
               "speakers": {"train": len(trainers), "held_out": len(held), "piper": bool(piper and piper.voices)}, "seconds": round(time.time() - t0)}
     # the threshold: the lowest that keeps false wakes under 1 per hour of non-stop speech (a day holds far less)
-    th = next((t for t in sorted(caught) if fa[t] <= 1.0), 0.9)
+    bar = fa_real or fa  # the real audio when given: the synthetic speech is made of near-misses on purpose
+    th = next((t for t in sorted(caught) if bar[t] <= 1.0), 0.9)
+    report["bar"] = "real audio" if fa_real else "synthetic speech"
     report["threshold"] = th
     json.dump(report, open(os.path.join(a.out, "report.json"), "w"), indent=2)
     print(json.dumps(report, indent=2))

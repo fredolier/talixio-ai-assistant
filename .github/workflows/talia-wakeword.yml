@@ -1,6 +1,6 @@
 # Talia's wake word (J6-1, 1.151.0): trains the model « Talia » from synthetic voices (espeak-ng and Piper's neural
-# voices), measures it on held-out voices, and only when it holds the bar (80 % caught, at most one false wake per hour
-# of non-stop speech) puts it with openWakeWord's two feature models on the pre-release « talia-wake ». The assistant's
+# voices), measures it on held-out voices and on 11 h of real audio, and only when it holds the bar (80 % caught, at
+# most one false wake per hour of real audio) puts it with openWakeWord's two feature models on the pre-release « talia-wake ». The assistant's
 # server takes them from there (src/TaliaWake.php) and the Android app downloads them from the server. No real voice
 # is used; nothing is signed.
 name: talia wake word
@@ -51,12 +51,17 @@ jobs:
           python3 -m piper_tts.download_voices --download-dir "$RUNNER_TEMP/voices" \
             fr_FR-mls-medium fr_FR-upmc-medium fr_FR-siwis-medium fr_FR-tom-medium fr_FR-gilles-low en_US-libritts_r-medium en_GB-vctk-medium
           ls -la "$RUNNER_TEMP/voices"
+      - name: Real audio as negatives (openWakeWord's ACAV100M features, a slice) and its validation stream
+        run: |
+          . "$RUNNER_TEMP/venv/bin/activate"
+          for n in 1 2 3; do python3 tools/wakeword/fetch_negatives.py --out "$RUNNER_TEMP/negatives" --windows 400000 && break; [ $n = 3 ] && exit 1; sleep $((n * 30)); done
       - name: Train and measure
         env:
           SCALE: ${{ inputs.scale || '1' }}
         run: |
           . "$RUNNER_TEMP/venv/bin/activate"
-          python3 tools/wakeword/train.py --features "$RUNNER_TEMP/features" --out "$RUNNER_TEMP/out" --piper-voices "$RUNNER_TEMP/voices" --scale "$SCALE"
+          python3 tools/wakeword/train.py --features "$RUNNER_TEMP/features" --out "$RUNNER_TEMP/out" --piper-voices "$RUNNER_TEMP/voices" \
+            --negatives "$RUNNER_TEMP/negatives/acav_negatives.npy" --validation "$RUNNER_TEMP/negatives/validation_set_features.npy" --scale "$SCALE"
           cp "$RUNNER_TEMP/features/"*.onnx "$RUNNER_TEMP/out/"
       - name: The report
         if: always()
@@ -74,8 +79,9 @@ jobs:
           import json, hashlib, os, sys
           r = json.load(open("report.json"))
           th = r["threshold"]; caught = r["caught"][str(th)] if str(th) in r["caught"] else r["caught"][th]
-          fa = r["false_wakes_per_hour"][str(th)] if str(th) in r["false_wakes_per_hour"] else r["false_wakes_per_hour"][th]
-          print(f"threshold {th}: {caught:.0%} caught, {fa:.1f} false wakes per hour of speech")
+          bar = r.get("false_wakes_per_hour_real_audio") or r["false_wakes_per_hour"]
+          fa = bar[str(th)] if str(th) in bar else bar[th]
+          print(f"threshold {th}: {caught:.0%} caught, {fa:.1f} false wakes per hour ({r.get('bar')})")
           if caught < 0.8 or fa > 1.0:
               sys.exit("Below the bar: not published.")
           files = {f: hashlib.sha256(open(f, "rb").read()).hexdigest() for f in ("melspectrogram.onnx", "embedding_model.onnx", "talia.onnx")}

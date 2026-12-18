@@ -16,9 +16,10 @@ check('dolibarr: the tool only reads, asks nothing, and what it returns counts a
 $r = $app->tools->run('dolibarr', ['what' => 'summary']);
 check('dolibarr: not set up, it says where to set it', str_contains($r, 'Settings → Connected accounts → Dolibarr'), $r);
 
-$port = random_int(20000, 40000);
+$port = free_port(); // a port nobody holds (a random one once met another test's fake)
 $proc = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", __DIR__ . '/../fakes/dolibarr.php'], [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
-for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port); $i++) usleep(100000);
+register_shutdown_function(function () use ($proc) { proc_terminate($proc); });
+wait_port($port);
 $app->cfg->dolibarrUrl = "http://127.0.0.1:$port";
 $app->cfg->dolibarrKey = 'wrong-key-0123456789';
 $r = $app->tools->run('dolibarr', ['what' => 'unpaid']);
@@ -29,7 +30,7 @@ $r = $app->tools->run('dolibarr', ['what' => 'unpaid']);
 check('dolibarr: unpaid invoices, the latest due first, with the customer and what is left', str_contains($r, '3 unpaid invoice(s), 2 080,50 € left to collect')
     && strpos($r, 'FA2611-0007 Acme SARL: 400 € left of 600 €') < strpos($r, 'FA2612-0001') && strpos($r, 'FA2612-0001') < strpos($r, 'FA2612-0002')
     && str_contains($r, '(40 days late)') && !str_contains($r, 'FA2611-0003'), $r);
-$s = $app->dolibarr()->summary();
+try { $s = $app->dolibarr()->summary(); } catch (\RuntimeException $e) { $s = ['error' => $e->getMessage()]; }
 check('dolibarr: the summary counts unpaid, late and open quotes', $s['unpaid'] === ['count' => 3, 'total' => 2080.5] && $s['overdue'] === ['count' => 2, 'total' => 1600.0]
     && $s['quotes'] === ['count' => 1, 'total' => 2500.0], json_encode($s));
 $r = $app->tools->run('dolibarr', ['what' => 'quotes']);
