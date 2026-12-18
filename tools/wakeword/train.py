@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Trains Talia's wake word (J6-1, 1.151.0): a small openWakeWord-format model, « Talia » heard in the last 1.3 s.
+Trains Talia's wake word (J6-1, 1.161.0): a small openWakeWord-format model, « Talia » heard in the last 1.3 s.
 
 Positives and negatives are synthetic speech: espeak-ng (always: many languages, voice variants, speeds and pitches)
 and, when given, Piper's neural voices (--piper-voices: a folder of *.onnx voices with their .onnx.json; the French

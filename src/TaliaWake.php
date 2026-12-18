@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Talixio;
 
 /**
- * Talia's wake word for the Android app (J6-1, 1.151.0; study docs/design/talia/wake-word-android.md): the three
+ * Talia's wake word for the Android app (J6-1, 1.161.0; study docs/design/talia/wake-word-android.md): the three
  * openWakeWord models the app runs on the phone (melspectrogram.onnx and embedding_model.onnx, openWakeWord's own,
  * Apache 2.0; talia.onnx, the word « Talia », trained in this repository by tools/wakeword), served by the assistant so
  * that a model trained again reaches the phone without a new app. Nothing of the sound leaves the phone: the app only

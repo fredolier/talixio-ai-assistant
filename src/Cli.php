@@ -92,7 +92,7 @@ final class Cli
                     catch (\InvalidArgumentException | \RuntimeException $e) { fwrite(STDERR, $e->getMessage() . "\n"); return 1; }
                     echo "Talia for Android {$i['version']} served (", (int)ceil($i['size'] / 1048576), " MB, sha256 {$i['sha256']}).\n";
                     return 0;
-                case 'talia-wake': // 1.151.0 (J6-1): the wake word's models: talia-wake fetch | talia-wake <folder> [threshold] [patience]
+                case 'talia-wake': // 1.161.0 (J6-1): the wake word's models: talia-wake fetch | talia-wake <folder> [threshold] [patience]
                     if (($argv[2] ?? '') === 'fetch') {
                         $r = $app->taliaWake()->refresh(true);
                         echo match ($r['state']) { 'updated' => "Wake word model {$r['info']['model']} served.", 'current' => "The wake word model is the newest.",

@@ -70,7 +70,7 @@
   checks it and signs it with its own key, made once and kept on the server. You only tap *Get Talia for Android*
   (allow installs from the browser once); later versions are signed with the same key, so they install over it. An APK
   you put there yourself with `talixio talia-apk` is kept; `TALIXIO_TALIA_BUILD=off` turns the fetching off.
-- **Wake word « Talia »** (1.151.0, in the Android app): on Talia's screen, tick *Wake word*. The phone then listens for
+- **Wake word « Talia »** (1.161.0, in the Android app): on Talia's screen, tick *Wake word*. The phone then listens for
   « Talia », even screen off and from another app, and opens Talia listening when it hears it, as the *Speak* button
   does. It listens on the phone itself (openWakeWord's method): nothing is recorded or sent before the word; the
   notification « Listening for « Talia » » and Android's microphone marker show it the whole time, and *Stop listening*

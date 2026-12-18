@@ -7,7 +7,7 @@ import ai.onnxruntime.TensorInfo
 import java.nio.FloatBuffer
 
 /**
- * The wake word, on the phone (J6-1, 1.151.0): openWakeWord's pipeline, step for step as its Python streaming code
+ * The wake word, on the phone (J6-1, 1.161.0): openWakeWord's pipeline, step for step as its Python streaming code
  * (openwakeword/utils.py, AudioFeatures._streaming_features; checked against it to the last digit on a recording):
  * each 80 ms of 16 kHz audio (1280 samples, as int16 values in floats, with the 480 before) → melspectrogram.onnx →
  * frames of 32 values, x / 10 + 2 → the last 76 frames → embedding_model.onnx → 96 values → the last 16 of those →
