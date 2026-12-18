@@ -112,6 +112,12 @@
   sentences (let go 20 seconds after Talia goes idle, or when you leave), the end of your sentence is heard after 1.1 s of
   silence, and a short clip goes to the transcriber as it is. From 1.132.0 Talia starts speaking at the first complete
   sentence of the answer, while the rest is still being written.
+- **A meeting, start to end by voice** (1.207.0): when « mode réunion » starts the recorder, Talia asks you to tell
+  everyone in the room that it is recorded; Talia's screen then shows that a meeting is being recorded. Say « fin de la
+  réunion » to Talia (back on its screen, or with the wake word on the phone): the recording stops and is summarised as
+  with *Summarise meeting*. The summary then offers your action items as tasks and the meetings or deadlines agreed as
+  calendar entries (guests only once you name them). On the PC (*talia-pc*), « Talia, silence » stops listening until
+  you press Enter, and a request that leaves the server waits for a touch on your phone or in the app.
 - **By voice** (1.122.0): say « mode réunion » (« enregistre la réunion ») to Talia: the chat's meeting recorder starts,
   visible there; tap *Summarise meeting* at the end. Ask aloud for a report (« fais-moi un rapport sur … ») or an app:
   it is made, Talia says in one sentence what it says and where it is, the link stays on screen.

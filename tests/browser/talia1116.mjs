@@ -111,6 +111,14 @@ export default async ({ browser, base, check }) => {
     await turn('mode réunion', () => location.hash === '#chat');
     await p.waitForSelector('#recorder:not([hidden])', { timeout: 5000 });
     check('talia meeting: « mode réunion » says so and opens the recorder in the chat', await p.isVisible('#rec-meeting') && (await p.evaluate(() => window.__said.some(s => /réunion/i.test(s)))));
-    await p.click('#rec-cancel');
+    check('talia 1.206: the people in the room are to be told it is recorded, and how it ends', await p.evaluate(() => window.__said.some(s => /enregistrée/.test(s) && /fin de la réunion/.test(s))));
+    // 1.206.0 (R253): back on Talia's screen, the meeting shows, and « fin de la réunion » ends it
+    await p.evaluate(() => { location.hash = '#talia'; }); await idle(p);
+    check('talia 1.206: Talia\'s screen says a meeting is being recorded', await p.isVisible('#talia-meeting'));
+    await turn('fin de la réunion', () => window.__said.some(s => /Réunion terminée/.test(s)));
+    await p.waitForFunction(() => document.querySelector('#recorder').hidden, null, { timeout: 10000 });
+    check('talia 1.206: « fin de la réunion » ends the recording (summarised as with the button)', await p.evaluate(() => document.querySelector('#recorder').hidden) && !await p.isVisible('#talia-meeting'));
+    await turn('fin de la réunion', () => window.__said.some(s => /Aucune réunion/.test(s)));
+    check('talia 1.206: with no meeting recorded, Talia says so', true);
   } finally { await phone.close(); }
 };
