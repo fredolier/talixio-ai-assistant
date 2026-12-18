@@ -72,7 +72,9 @@ class MainActivity : Activity() {
                 }
             }
         }
-        tts = TextToSpeech(this) { status ->
+        // 1.167.0: Google's speech engine when the phone has it (Samsung's own read French with a Spanish accent)
+        val google = try { packageManager.getPackageInfo("com.google.android.tts", 0); "com.google.android.tts" } catch (e: Exception) { null }
+        tts = TextToSpeech(this, { status ->
             ttsReady = status == TextToSpeech.SUCCESS
             tts?.language = if (Locale.getDefault().language == "fr") Locale.FRANCE else Locale.getDefault()
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -81,7 +83,7 @@ class MainActivity : Activity() {
                 @Deprecated("Deprecated in Java") override fun onError(id: String) { spoken(id) }
                 override fun onError(id: String, code: Int) { spoken(id) }
             })
-        }
+        }, google)
         speakOnLoad = intent?.action == SPEAK
         if (speakOnLoad) wakeOver()
         notifyAlways()
@@ -210,7 +212,14 @@ class MainActivity : Activity() {
         @JavascriptInterface fun speak(text: String, lang: String, id: String) {
             val t = tts ?: return spoken(id)
             if (!ttsReady) return spoken(id)
-            t.language = if (lang.startsWith("fr")) Locale.FRANCE else Locale.US
+            val loc = if (lang.startsWith("fr")) Locale.FRANCE else Locale.US
+            t.language = loc
+            // 1.167.0: the best voice of the language on the phone itself (no network), not the engine's first
+            try {
+                t.voices?.filter { it.locale.language == loc.language && !it.isNetworkConnectionRequired && !it.features.contains("notInstalled") }
+                    ?.sortedWith(compareBy({ if (it.locale.country == loc.country) 0 else 1 }, { -it.quality }))
+                    ?.firstOrNull()?.let { t.voice = it }
+            } catch (e: Exception) { /* the language's default voice, then */ }
             t.setSpeechRate(1.05f)
             t.speak(text.take(4000), TextToSpeech.QUEUE_FLUSH, null, id)
         }
