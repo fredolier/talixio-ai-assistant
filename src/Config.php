@@ -127,6 +127,11 @@ final class Config
     public string $infraToken = '';
     public string $dolibarrUrl = '';  // J2-3: Dolibarr's REST API, read with a user's API key (DOLAPIKEY)
     public string $dolibarrKey = '';
+    public string $siteStatsUrl = '';    // 1.202.0 (J5-4c): the site's own figures, GET …/_stats, with a read-only token
+    public string $siteStatsKey = '';
+    public string $visibilityTargets = ''; // « site_visitors=800; linkedin_impressions=20000 » a month
+    public string $visibilityGithub = '';  // public repositories whose stars count, owner/repo, comma-separated
+    public string $visibilityGithubApi = 'https://api.github.com';
     public string $infraAlertSecret = ''; // D-6: the collector signs its alerts with it (HMAC-SHA256)
     public string $infraCliUrl = '';   // D-8: the talixio-cli API (plan and execute actions on the machines), with an operator token
     public string $infraCliToken = '';
@@ -343,6 +348,11 @@ final class Config
         $c->infraAlertSecret = trim($e('TALIXIO_INFRA_ALERT_SECRET'));
         $c->dolibarrUrl = rtrim(trim($e('TALIXIO_DOLIBARR_URL')), '/');
         $c->dolibarrKey = trim($e('TALIXIO_DOLIBARR_KEY'));
+        $c->siteStatsUrl = rtrim(trim($e('TALIXIO_SITE_STATS_URL')), '/');
+        $c->siteStatsKey = trim($e('TALIXIO_SITE_STATS_KEY'));
+        $c->visibilityTargets = trim($e('TALIXIO_VISIBILITY_TARGETS'));
+        $c->visibilityGithub = trim($e('TALIXIO_VISIBILITY_GITHUB'));
+        $c->visibilityGithubApi = rtrim(trim($e('TALIXIO_VISIBILITY_GITHUB_API', 'https://api.github.com')), '/') ?: 'https://api.github.com';
         $c->infraCliUrl = rtrim(trim($e('TALIXIO_INFRA_CLI_URL')), '/');
         $c->infraCliToken = trim($e('TALIXIO_INFRA_CLI_TOKEN'));
         $c->infraFleet = strtolower(trim($e('TALIXIO_INFRA_FLEET')));

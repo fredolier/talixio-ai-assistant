@@ -605,6 +605,17 @@ final class Agent
             $store->addMessage('assistant', $channel, $reply, ['dolibarr' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
             return $reply;
         }
+        // 1.202.0 (J5-4c): « impressions LinkedIn : 4 200 » is recorded, « les chiffres de visibilité » read aloud, without the model
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true)) {
+            $plain = self::isSpoken($text) ? self::unspoken($text) : $text;
+            $said = Visibility::parseSaid($plain);
+            if ($said !== null || Visibility::isAsk($plain)) {
+                $store->addMessage('user', $channel, $text, null, [], $space);
+                $reply = $said !== null ? $this->app->visibility()->said($said[0], $said[1]) : $this->app->visibility()->text();
+                $store->addMessage('assistant', $channel, $reply, ['visibility' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+                return $reply;
+            }
+        }
         // 1.142.0 (J2-2): « état du parc »: the machines from the collector, without the model, as cards where they may be named
         if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && InfraTools::isAsk(self::isSpoken($text) ? self::unspoken($text) : $text)) {
             $store->addMessage('user', $channel, $text, null, [], $space);

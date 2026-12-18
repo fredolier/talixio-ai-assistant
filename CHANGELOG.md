@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.202.0 (2026-12-18)
+
+Visibility figures for the Business pilot (PRD J5-4c).
+
+- « Les chiffres de visibilité » reads aloud this month's figures against your targets, without the model: site
+  visitors and pageviews counted by the site itself from its access log (no cookie, read once a day), LinkedIn impressions you say
+  (« impressions LinkedIn : 4 200 »), and GitHub stars.
+- Settings → Connected accounts → Business figures: the site's statistics address and read-only token, monthly
+  targets, repositories. With a LinkedIn target,
+  last week's figure is asked on Monday at 09:00 if you have not given it. The model reads the same figures (tool
+  « visibility »).
+
 ## 1.201.0 (2026-12-18)
 
 The library's read gate for my agent team, agent by agent (PRD J3-4, with agent-network 0.43.0).
