@@ -154,13 +154,13 @@
     <section id="view-pilotage" class="view page wide" hidden>
       <header class="page-head">
         <h2>Pilotage</h2>
-        <p class="muted small">Steer your assistant’s own work — its agents, roles and worksites — in one place. Speak to it; it’s more natural.</p>
+        <p class="muted small">Steer your assistant’s own work — its agents, roles and objectives — in one place. Speak to it; it’s more natural.</p>
       </header>
       <nav class="pilot-tabs" role="tablist" aria-label="Pilotage">
         <button type="button" class="ptab" data-ptab="kb" role="tab" id="ptab-kb" aria-controls="ppanel-kb"><span>Knowledge base</span><span class="ptab-src no-i18n" id="pilot-tab-kbsrc"></span></button>
         <button type="button" class="ptab" data-ptab="agents" role="tab" id="ptab-agents" aria-controls="ppanel-agents"><span>Agents</span><span class="ptab-badge no-i18n" id="pilot-tab-agents" hidden></span></button>
         <button type="button" class="ptab" data-ptab="roles" role="tab" id="ptab-roles" aria-controls="ppanel-roles"><span>Roles</span><span class="ptab-n no-i18n" id="pilot-tab-roles"></span></button>
-        <button type="button" class="ptab" data-ptab="chantiers" role="tab" id="ptab-chantiers" aria-controls="ppanel-chantiers"><span>Worksites</span><span class="ptab-n no-i18n" id="pilot-tab-chantiers"></span></button>
+        <button type="button" class="ptab" data-ptab="chantiers" role="tab" id="ptab-chantiers" aria-controls="ppanel-chantiers"><span>Objectives</span><span class="ptab-n no-i18n" id="pilot-tab-chantiers"></span></button>
       </nav>
 
       <div class="pilot-panel" data-ppanel="agents" id="ppanel-agents" role="tabpanel" aria-labelledby="ptab-agents" hidden>
@@ -286,6 +286,11 @@
       </div>
 
       <div class="pilot-panel" data-ppanel="chantiers" id="ppanel-chantiers" role="tabpanel" aria-labelledby="ptab-chantiers" hidden>
+        <div class="pobj-head"><p class="muted small">An objective runs until it is met: on a repository, a session on one of your machines works until its checks pass; without one, a team of roles works on it.</p>
+          <div class="pobj-new"><button type="button" class="btn" id="pobj-new-repo">New objective on a repository</button><button type="button" class="btn btn-quiet" id="pobj-new-team">New objective without a repository</button></div></div>
+        <h4 class="pobj-h">On a repository</h4>
+        <div id="pilot-goals" class="pobj-list"></div>
+        <h4 class="pobj-h">Without a repository</h4>
         <div id="pilot-chantiers" class="list dir-list"></div>
         <p class="muted small pilot-xlink"><a href="#activity">See full activity and costs</a> ▸ <span>every agent and tool, not only the director’s.</span></p>
       </div>
@@ -939,7 +944,7 @@
     </section>
     <section id="view-activity" class="view page" hidden>
       <header class="page-head"><h2>Activity</h2><p class="muted">Spending, model usage and every tool the assistant used. Costs are estimates from list prices.</p>
-        <p class="muted small pilot-xlink"><a href="#pilotage">Steer agents, roles and worksites in Pilotage</a> ▸ <span>the director’s own slice of this activity.</span></p></header>
+        <p class="muted small pilot-xlink"><a href="#pilotage">Steer agents, roles and objectives in Pilotage</a> ▸ <span>the director’s own slice of this activity.</span></p></header>
       <div id="budget" class="budget"></div>
       <details id="calib" class="calib"><summary class="muted small" id="calib-text"></summary>
         <div id="billing" class="billing" hidden><ul id="billing-list" class="small"></ul>
@@ -989,7 +994,9 @@
         <label class="small"><input type="checkbox" id="talia-drive"> Driving: nothing to read or touch, Talia says it all (or say « je conduis »)</label>
         <label class="small"><input type="checkbox" id="talia-loop" checked> Hands-free: stop at the end of my sentence, listen again when Talia asks</label>
         <label class="small"><input type="checkbox" id="talia-speak" checked> Read the answer aloud</label>
+        <label class="small talia-voice-row" id="talia-voice-row" hidden>Talia’s voice <select id="talia-voice"></select></label>
         <label class="small"><input type="checkbox" id="talia-sounds" checked> Sounds</label>
+        <label class="small" id="talia-wake-row" hidden><input type="checkbox" id="talia-wake"> Wake word: listen for « Talia » on this phone, even screen off (nothing is recorded or sent before the word)</label>
         <label class="small"><input type="checkbox" id="talia-trial"> Trial: compare two transcribers and time each step</label>
       </div>
       <p id="talia-android" class="muted small talia-android" hidden></p>

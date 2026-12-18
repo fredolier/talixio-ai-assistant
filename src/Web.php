@@ -110,6 +110,23 @@ final class Web
                 if (!$i['available']) $this->fail(404, 'The Android app is not on this server yet.');
                 self::sendPath($ta->path(), 'application/vnd.android.package-archive', self::disposition('attachment', "talia-{$i['version']}.apk"), "default-src 'none'; sandbox", false); return;
             }
+            if ($path === '/api/talia/wake' && $method === 'GET') { // 1.164.0 (J6-1): the wake word's models for the Android app
+                $tw = $this->app->taliaWake(); if (!$tw->info()['available']) $tw->refresh();
+                $this->json($tw->info()); return;
+            }
+            if (preg_match('#^/api/talia/wake/([a-z_]+\.onnx)$#', $path, $wm) && $method === 'GET') {
+                $p = $this->app->taliaWake()->path($wm[1]);
+                if ($p === null) $this->fail(404, 'No such wake word model on this server.');
+                self::sendPath($p, 'application/octet-stream', self::disposition('attachment', $wm[1]), "default-src 'none'; sandbox", false); return;
+            }
+            if ($path === '/api/talia/voices' && $method === 'GET') { $this->json($this->app->taliaVoice()->info()); return; } // 1.166.0 (J0-3): Piper's voices on this server
+            if ($path === '/api/talia/say' && $method === 'POST') {
+                try { $wav = $this->app->taliaVoice()->say((string)($body['voice'] ?? ''), (string)($body['text'] ?? '')); }
+                catch (\InvalidArgumentException $e) { $this->fail(400, I18n::t($this->app, $e->getMessage())); }
+                catch (\RuntimeException $e) { $this->fail(503, I18n::t($this->app, $e->getMessage())); }
+                header('Content-Type: audio/wav'); header('Content-Length: ' . strlen($wav)); header('Cache-Control: no-store'); header('X-Content-Type-Options: nosniff');
+                echo $wav; return;
+            }
             if ($path === '/api/talia/stop' && $method === 'POST') { $this->json($this->app->approvals()->stop('web')); return; } // 1.116.0 (J1-6): the Stop button, the word « stop »
             // 1.129.0 (J3-6): the gestures only you make, on Talia's screen; « done » and « drop » are yours alone
             if ($path === '/api/gestures' && $method === 'GET') { $gs = $this->app->gestures(); $this->json(['waiting' => $gs->waiting(true), 'recent' => $gs->recent()]); return; }

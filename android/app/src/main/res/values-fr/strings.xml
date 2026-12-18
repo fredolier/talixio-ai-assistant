@@ -8,4 +8,13 @@
     <string name="mic_refused">Talia a besoin du micro pour vous entendre.</string>
     <string name="channel">Talia, toujours à portée</string>
     <string name="touch_to_speak">Touchez pour parler</string>
+    <string name="later">Plus tard</string>
+    <string name="wake_no_model">Pas encore de modèle de mot d\'éveil sur votre assistant : « Talia » ne peut pas être écoutée.</string>
+    <string name="wake_channel">Écoute de « Talia »</string>
+    <string name="wake_listening">J\'écoute « Talia » · rien n\'est enregistré</string>
+    <string name="wake_stop">Arrêter l\'écoute</string>
+    <string name="wake_heard_channel">« Talia » entendu</string>
+    <string name="wake_heard">Vous avez dit « Talia » : touchez pour parler</string>
+    <string name="wake_overlay_title">Ouvrir Talia depuis n\'importe quelle appli ?</string>
+    <string name="wake_overlay_text">Pour que « Talia » ouvre l\'écran même quand vous êtes dans une autre appli, autorisez « Superposition sur d\'autres applis » pour Talia à l\'écran suivant. Sans cela, une notification apparaît et vous la touchez.</string>
 </resources>

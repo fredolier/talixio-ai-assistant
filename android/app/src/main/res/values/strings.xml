@@ -8,4 +8,13 @@
     <string name="mic_refused">Talia needs the microphone to hear you.</string>
     <string name="channel">Talia, always at hand</string>
     <string name="touch_to_speak">Touch to speak</string>
+    <string name="later">Later</string>
+    <string name="wake_no_model">No wake word model on your assistant yet: « Talia » cannot be listened for.</string>
+    <string name="wake_channel">Listening for « Talia »</string>
+    <string name="wake_listening">Listening for « Talia » · nothing is recorded</string>
+    <string name="wake_stop">Stop listening</string>
+    <string name="wake_heard_channel">« Talia » heard</string>
+    <string name="wake_heard">You said « Talia »: touch to speak</string>
+    <string name="wake_overlay_title">Open Talia from any app?</string>
+    <string name="wake_overlay_text">So that « Talia » opens the screen even when you are in another app, allow « Display over other apps » for Talia on the next screen. Without it, a notice appears and you touch it.</string>
 </resources>

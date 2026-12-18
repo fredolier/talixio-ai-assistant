@@ -415,8 +415,21 @@ tendance, spécialisation et actions *évaluer, publier, améliorer (A/B), archi
   l'efface que s'il n'a jamais tourné (un rôle qui a un historique reste archivé, avec son historique). Le rôle *évaluateur*
   est protégé : il n'a aucune action de cycle de vie.
 
-## Missions
-Les missions du directeur, menées par plusieurs agents : missions ouvertes, avancement et pilotage. On les lance depuis la zone de saisie de la
-conversation, depuis le chat.
+## Objectifs
+Depuis la 1.165.0, cet onglet s'appelle **Objectifs** (il s'appelait « Missions »). Un objectif court jusqu'à ce qu'il
+soit atteint, avec ou sans dépôt :
+
+- **Sur un dépôt :** une session Claude Code sur l'une de vos machines travaille dans un dossier de projet jusqu'à ce
+  que vos vérifications passent, puis écrit son rapport. Chaque carte montre son état, son tour, combien de
+  vérifications passent et **Ouvrir sur le tableau**, qui l'ouvre dans l'onglet Agents. **Nouvel objectif sur un dépôt**
+  ouvre le même formulaire.
+- **Sans dépôt :** les missions du directeur, une équipe de rôles qui travaille en parallèle (une veille, une
+  conférence, une étude). Chaque carte montre sa priorité, son avancement et son coût, ses agents dessous. **Nouvel
+  objectif sans dépôt** met « Nouvel objectif, sans dépôt : » dans la zone de saisie : dites ce que vous voulez, le
+  directeur l'organise.
+
+À la voix ou dans le chat, les deux répondent aux mêmes mots : « où en est l'objectif veille ? », « compte rendu de
+l'objectif conférence », « où en sont mes objectifs ? », « arrête l'objectif veille ». Quand deux objectifs portent ce
+nom, Talia demande lequel et n'arrête rien.
 
 Sur téléphone, les onglets défilent horizontalement.

@@ -1,6 +1,6 @@
 // Redesign D10 (docs/design/redesign/maquettes/pages/automatiser/pilotage.html): Pilotage, the director's cockpit, at
 // 1440, 1024 and 390 px, light and dark. The four tabs come in the mockup's order
-// (Agents, Worksites, Roles, Knowledge base, « Knowledge » on a phone); the agents' settings (Autonomy, Notify me,
+// (Agents, Objectives, Roles, Knowledge base, « Knowledge » on a phone); the agents' settings (Autonomy, Notify me,
 // Permissions, What I know) sit in one menu behind a sliders button; a session opens beside the list (over it on a
 // phone); a role's detail sits beside the specialization cards on a wide screen. In every tab and in the open session:
 // nothing overflows the page sideways except a deliberate scroller, the text reads at 4.5:1, the focus shows, the targets
@@ -85,8 +85,8 @@ export default async ctx => {
       await page.setViewportSize({ width: w, height: phone ? 844 : 900 });
       await page.goto(`${base}/?pl=${w}#pilotage`); await page.waitForSelector('#view-pilotage:not([hidden]) .pilot-tabs', { timeout: 10000 }); await idle(page);
       const tabs = await page.evaluate(() => [...document.querySelectorAll('#view-pilotage .ptab')].filter(b => b.getClientRects().length).map(b => ({ k: b.dataset.ptab, label: b.innerText.trim(), h: b.getBoundingClientRect().height })));
-      check(`pilotage next ${w}: four tabs in the mockup's order, « Worksites » (« Missions ») and ${phone ? '« Knowledge »' : '« Knowledge base »'}, ${phone ? 44 : 40} px high`,
-        tabs.map(x => x.k).join(',') === 'agents,chantiers,roles,kb' && /^Worksites/.test(tabs[1]?.label) && (phone ? /^Knowledge$/.test(tabs[3]?.label) : /^Knowledge base$/.test(tabs[3]?.label))
+      check(`pilotage next ${w}: four tabs in the mockup's order, « Objectives » (« Objectifs ») and ${phone ? '« Knowledge »' : '« Knowledge base »'}, ${phone ? 44 : 40} px high`,
+        tabs.map(x => x.k).join(',') === 'agents,chantiers,roles,kb' && /^Objectives/.test(tabs[1]?.label) && (phone ? /^Knowledge$/.test(tabs[3]?.label) : /^Knowledge base$/.test(tabs[3]?.label))
         && tabs.every(x => x.h >= (phone ? 43.5 : 39.5)), JSON.stringify(tabs));
       // the tabs' row is a scroller in the page's grid: a panel taller than the window must not squeeze it (seen in the flows' mobile check)
       const short = phone ? 360 : 420;
@@ -156,6 +156,15 @@ export default async ctx => {
       const folded = await page.isHidden('#pilot-chantiers .dir-workers');
       await page.click('#pilot-chantiers .task.dir .dir-exp'); await idle(page);
       check(`pilotage next ${w}: a work site shows its workers, and folds them`, shown && folded && await page.isVisible('#pilot-chantiers .dir-w'));
+      // 1.165.0 (J3-1): the objectives on a repository sit above those without one; « New objective on a repository » opens the board's form
+      const objs = await page.evaluate(() => ({ h: [...document.querySelectorAll('#ppanel-chantiers .pobj-h')].map(x => x.textContent.trim()),
+        above: !!(document.querySelector('#pilot-goals').compareDocumentPosition(document.querySelector('#pilot-chantiers')) & Node.DOCUMENT_POSITION_FOLLOWING),
+        filled: document.querySelector('#pilot-goals').children.length > 0 }));
+      await page.click('#pobj-new-repo'); await idle(page);
+      const form = await page.isVisible('#ab-goal');
+      check(`pilotage next ${w}: the Objectives tab lists those on a repository, then those without, and starts one on a repository from the board's form`,
+        objs.h.join('|') === 'On a repository|Without a repository' && objs.above && objs.filled && form && await page.isVisible('#ppanel-agents'), JSON.stringify({ ...objs, form }));
+      await page.click('#ab-goal [data-pane-close]'); await idle(page);
       await tab(page, 'roles');
       await page.click('#pilot-roles .pnode[data-role-select="d10-role"]'); await page.waitForSelector('#pilot-roles .prole-detail-card [data-role-archive="d10-role"]', { timeout: 6000 }); await idle(page);
       const rl = await page.evaluate(() => { const g = document.querySelector('#pilot-roles .pspec-grid').getBoundingClientRect(), d = document.querySelector('#prole-detail').getBoundingClientRect();

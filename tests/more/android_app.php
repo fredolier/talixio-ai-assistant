@@ -20,8 +20,18 @@ check('android: only the assistant\'s own https address inside; the microphone f
 check('android: its version is the assistant\'s VERSION', str_contains($gradle, 'rootProject.file("../VERSION")'));
 $keys = array_merge(glob("$root/android/**/*.jks") ?: [], glob("$root/android/*.jks") ?: [], glob("$root/android/*.keystore") ?: [], glob("$root/android/app/*.keystore") ?: [], glob("$root/android/app/*.jks") ?: []);
 check('android: no signing key in the repository (the owner signs in CI)', !$keys && !preg_match('/storePassword\s*=\s*"/', $gradle), implode(', ', $keys));
-check('android: the permanent notification opens Talia listening, an immutable intent, and no background service (1.124.0)', str_contains($kt, 'setOngoing(true)')
-    && str_contains($kt, 'PendingIntent.FLAG_IMMUTABLE') && str_contains($kt, 'setAction(SPEAK)') && !str_contains($manifest, '<service'));
+check('android: the permanent notification opens Talia listening, an immutable intent (1.124.0)', str_contains($kt, 'setOngoing(true)')
+    && str_contains($kt, 'PendingIntent.FLAG_IMMUTABLE') && str_contains($kt, 'setAction(SPEAK)'));
+// 1.164.0 (J6-1): one service only, the wake word's: not reachable by other apps, a microphone service, started only by
+// the user's switch (or again at launch once they turned it on), shown by its notification with a way to stop it
+$svc = (string)@file_get_contents("$root/android/app/src/main/java/com/talixio/talia/WakeService.kt");
+preg_match_all('/<service\b[^>]*>/', $manifest, $services);
+check('android: the only service is the wake word\'s, not exported, of the microphone type', count($services[0]) === 1 && str_contains($services[0][0], 'android:name=".WakeService"')
+    && str_contains($services[0][0], 'android:exported="false"') && str_contains($services[0][0], 'android:foregroundServiceType="microphone"'));
+check('android: the wake word starts from the user\'s switch only, in the foreground with a notice to stop it', substr_count($kt, 'WakeService.start(') === 2 && str_contains($kt, 'getBoolean("wake", false)')
+    && str_contains($svc, 'startForeground(') && str_contains($svc, 'R.string.wake_stop') && !str_contains($svc, 'FileOutputStream') && !preg_match('/\bPOST\b|setDoOutput/', $svc));
+foreach (['wakeSupported', 'wakeIsOn', 'wake', 'wakeIdle'] as $f)
+    check("android: the bridge's $f() is offered by the app and used by the page", str_contains($kt, "@JavascriptInterface fun $f(") && preg_match('/\\b' . $f . '(\\?\\.)?\\(/', $js));
 
 // 1.131.0: a test build before the owner's key exists, beside the signed app; the workflow falls back to it, never a key in the repository
 $wf = (string)@file_get_contents("$root/.github/workflows/android-release.yml");

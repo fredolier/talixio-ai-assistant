@@ -13,6 +13,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.text.InputType
@@ -86,6 +87,9 @@ class MainActivity : Activity() {
         notifyAlways()
         origin = getPreferences(MODE_PRIVATE).getString("origin", "") ?: ""
         if (origin.isEmpty()) askServer() else open()
+        // 1.164.0 (J6-1): the wake word stays on across launches once the user turned it on
+        if (origin.isNotEmpty() && !WakeService.running && getSharedPreferences(WakeService.PREFS, MODE_PRIVATE).getBoolean("wake", false)
+            && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) WakeService.start(this, origin)
     }
 
     private var pending: PermissionRequest? = null
@@ -94,6 +98,7 @@ class MainActivity : Activity() {
         if (code == NOTIFY) { if (results.isNotEmpty() && results[0] == PackageManager.PERMISSION_GRANTED) notifyAlways(); return }
         if (code != MIC) return
         val ok = results.isNotEmpty() && results[0] == PackageManager.PERMISSION_GRANTED
+        if (wakeAfterMic) { wakeAfterMic = false; if (ok) wakeOn() }
         pending?.let { if (ok) it.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else it.deny() }
         pending = null
         if (!ok) Toast.makeText(this, R.string.mic_refused, Toast.LENGTH_LONG).show()
@@ -110,6 +115,29 @@ class MainActivity : Activity() {
         if (code == KeyEvent.KEYCODE_BACK && web.canGoBack()) { web.goBack(); return true }
         return super.onKeyDown(code, event)
     }
+
+    override fun onResume() { super.onResume(); visible = true }
+    override fun onPause() { visible = false; super.onPause() }
+
+    /**
+     * The wake word on (J6-1): the microphone permission first; then, once, the offer of « display over other apps », so
+     * that « Talia » opens the screen straight even from another app (without it, a full-screen notice does).
+     */
+    private fun wakeOn() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            wakeAfterMic = true
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MIC); return
+        }
+        WakeService.start(this, origin)
+        val prefs = getSharedPreferences(WakeService.PREFS, MODE_PRIVATE)
+        if (!Settings.canDrawOverlays(this) && !prefs.getBoolean("overlay_asked", false)) {
+            prefs.edit().putBoolean("overlay_asked", true).apply()
+            AlertDialog.Builder(this).setTitle(R.string.wake_overlay_title).setMessage(R.string.wake_overlay_text)
+                .setPositiveButton(R.string.ok) { _, _ -> startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
+                .setNegativeButton(R.string.later, null).show()
+        }
+    }
+    private var wakeAfterMic = false
 
     override fun onDestroy() {
         tts?.shutdown()
@@ -187,6 +215,11 @@ class MainActivity : Activity() {
             t.speak(text.take(4000), TextToSpeech.QUEUE_FLUSH, null, id)
         }
         @JavascriptInterface fun stop() { tts?.stop() }
+        // 1.164.0 (J6-1): the wake word « Talia », turned on and off from Talia's screen
+        @JavascriptInterface fun wakeSupported(): Boolean = true
+        @JavascriptInterface fun wakeIsOn(): Boolean = WakeService.running
+        @JavascriptInterface fun wake(on: Boolean) { runOnUiThread { if (on) wakeOn() else WakeService.stop(this@MainActivity) } }
+        @JavascriptInterface fun wakeIdle() { WakeService.resume(this@MainActivity) }
         @JavascriptInterface fun version(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
     }
 
@@ -195,5 +228,6 @@ class MainActivity : Activity() {
         const val MIC = 7
         const val NOTIFY = 8
         const val CHANNEL = "talia"
+        @Volatile var visible = false
     }
 }

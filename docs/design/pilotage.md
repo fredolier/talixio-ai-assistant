@@ -34,7 +34,8 @@
 ## 0. Where it lives in the code (moved from CLAUDE.md in 1.68.1)
 
 `#view-pilotage`, 4 tabs (`.ptab[data-ptab]` → `.pilot-panel[data-ppanel]`):
-**kb, agents (pilot), roles, chantiers**. Loaders: `loadPilotage`, `pilotKb`,
+**kb, agents (pilot), roles, chantiers** (the « chantiers » tab is labelled **Objectives** since 1.165.0, J3-1: the
+board's objectives on a repository, then the director's directives as objectives without one). Loaders: `loadPilotage`, `pilotKb`,
 `pilotAgents`, `pilotRoles`, `pilotChantiers`, `pilotBadges`.
 
 - **Roles API** (`Web.php`): `GET /api/roles` (roles + overlaps + archived);
