@@ -77,6 +77,25 @@
   Talia pour Android* (autorisez une fois l'installation depuis le navigateur) ; les versions suivantes sont signées
   avec la même clé et s'installent par-dessus. Un APK posé à la main avec `talixio talia-apk` est gardé ;
   `TALIXIO_TALIA_BUILD=off` coupe la récupération.
+- **Voix de Talia** (1.166.0) : sur l'écran de Talia, *Voix de Talia* choisit qui lit les réponses : la voix du
+  téléphone (par défaut), ou une voix Piper fabriquée sur votre serveur (voix neuronales naturelles, hors ligne : le
+  texte est lu sur votre serveur et seul le son revient au téléphone). Le choix n'apparaît que si le serveur a Piper et
+  au moins une voix, et il est gardé sur chaque appareil. Pour les ajouter sur le serveur : installez Piper
+  (`pip install piper-tts`, ou réglez `TALIXIO_PIPER` sur son programme), puis `talixio talia-voice fetch
+  fr_FR-siwis-medium` (une voix de femme ; aussi `fr_FR-tom-medium`, `fr_FR-upmc-medium`… ; les noms sont ceux de
+  huggingface.co/rhasspy/piper-voices, chacun vérifié contre le md5 de l'index), ou `talixio talia-voice <dossier> <nom>`
+  pour des fichiers que vous avez déjà ; `talixio talia-voice list` les montre. Si la voix du serveur ne répond pas, celle
+  du téléphone lit à sa place et Talia le signale une fois.
+- **Mot d'éveil « Talia »** (1.164.0, dans l'appli Android) : sur l'écran de Talia, cochez *Mot d'éveil*. Le téléphone
+  écoute alors « Talia », même écran éteint et depuis une autre appli, et ouvre Talia en écoute quand il l'entend, comme
+  le bouton *Parler*. L'écoute se fait sur le téléphone lui-même (la méthode d'openWakeWord) : rien n'est enregistré ni
+  envoyé avant le mot ; la notification « J'écoute « Talia » » et le témoin de micro d'Android le montrent tout du long,
+  et *Arrêter l'écoute* dans la notification la coupe. Autorisez *Superposition sur d'autres applis* quand c'est
+  demandé, pour que le mot ouvre l'écran directement ; sinon, une notification apparaît et vous la touchez. Le modèle du
+  mot est entraîné dans le dépôt à partir de voix de synthèse seulement, publié quand il reconnaît au moins 80 % des
+  « Talia » avec au plus un faux réveil par heure d'audio réel (11 h de parole, musique et bruit), et servi par votre assistant (`talixio talia-wake fetch` ;
+  votre propre modèle avec `talixio talia-wake <dossier> [seuil]`). Pour les téléphones 64 bits (arm64), soit tous les
+  Android récents.
 - **Plus rapide** (1.131.0) : la phrase est entendue en une seule requête et n'est gardée nulle part, le micro reste ouvert
   entre deux phrases (relâché 20 secondes après que Talia s'est mise en veille, ou quand vous quittez), la fin de votre
   phrase est détectée après 1,1 s de silence, et un court extrait part au transcripteur tel quel. Depuis 1.132.0, Talia

@@ -56,3 +56,18 @@ test build has another key, so uninstall it before installing the next one. The 
 - The headset button with the screen off (a media session in a foreground service), and listening without opening
   the screen (the WebView does not record in the background).
 - The wake word (J6b).
+
+## The wake word « Talia » (1.164.0)
+
+`WakeService` (a foreground service, only while the user has ticked *Wake word* on Talia's screen) reads the microphone
+80 ms at a time and gives each chunk to `WakeDetector`: openWakeWord's pipeline on ONNX Runtime (melspectrogram →
+embedding → the word's model), the same arithmetic as openWakeWord's Python streaming code. The three models come from
+the assistant (`GET /api/talia/wake`, then `/api/talia/wake/<name>.onnx`, with the page's session cookie) and are kept
+by their sha256 in the app's files. On the word, the service releases the microphone and opens Talia listening
+(straight with *Display over other apps*, otherwise through a full-screen notice); Talia's page calls
+`TaliaNative.wakeIdle()` when it is back to rest, and the service listens again (after a minute at most otherwise).
+The page's bridge: `wakeSupported()`, `wakeIsOn()`, `wake(on)`, `wakeIdle()`. Only `arm64-v8a` is built (ONNX Runtime's
+native library); it is compressed in the APK so that the server's re-signing keeps it valid.
+
+The model is trained by `tools/wakeword/train.py` (synthetic voices: espeak-ng, and Piper's when present) in the
+workflow *talia wake word*, which publishes it on the pre-release `talia-wake` only when it holds the bar.
