@@ -155,8 +155,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   pre-release `talia-pc`): openWakeWord's streaming pipeline as the Android app's, the models from `/api/talia/wake`,
   paired as a device (`/api/pair`), one turn through `/api/talia/hear` and the streamed chat, the server's Piper voice or
   Windows' own. J4-3 decided by Fred (18/12): it stays in `desktop/` of this repository, like the Android app. Left: J4-2 the
-  office station and its 9-out-of-10 measure; J4-4 a light that shows it listens (a console line today) and the
-  sensitive approvals confirmed on the phone; no tray icon, no start with Windows; the wake word model still misses the
+  office station and its 9-out-of-10 measure; J4-4 a light that shows it listens (a console line today; « Talia, silence » and the touch on the phone for what
+  leaves the server came in 1.207.0); no tray icon, no start with Windows; the wake word model still misses the
   bar (Enter instead); no echo cancellation (Talia's own voice is not heard as a new word because listening pauses).
 - Done: J1-1 and J1-2 (1.115.0, the Talia screen: six states, four sounds, hands-free with silence detection, short
   spoken answers with details after « --- »).
@@ -196,8 +196,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   cannot move from one kind to the other; Fleet's objectives (J3 with Sa) will be a third source in the same tab.
 - Done in part: J2-5 and J2-4 (1.122.0): « mode réunion » starts the meeting recorder; a report or an app asked aloud is
   made and said in one sentence.
-- Left from J2-5/J2-4: the meeting's end by voice (« fin de la réunion ») and the agendas (R252/R253); J2-2 the fleet's
-  state (J2-2 done in 1.142.0, J2-3 Dolibarr read in 1.141.0).
+- Done (1.207.0, R252/R253): « fin de la réunion » ends and summarises the meeting, the people in the room are to be
+  told at the start, Talia's screen shows the recording, the summary offers calendar entries. Left: the people's names
+  in a local transcription (R252); « fin de la réunion » is heard only on Talia's screen (the recorder lives in the
+  chat), not on the PC; consent is asked to be said, not recorded.
 - Done: J2-1 (1.126.2): cards (figure, curve, table) in answers, the chat's and Talia's.
 - Left from J2-1: the cards are asked of the model for spoken answers only; no bar chart or several curves.
 - Done: J3-7 (1.127.0): the night mandate (a rule until 08:00) and the morning pack.
@@ -272,6 +274,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J7's assistant side (1.138.0): under To handle → My agent team, how the team is doing (the master's synthesis,
   R219: the master audited from the assistant), its missions, the improvement notebook decided by the person, the
   monthly review of five missions drawn at random (J7-3).
+- Done: the visibility objective (1.206.0): `team_visibility_objective`, a mission a publication day for the team's
+  `publish/publisher` (text waiting in `/Visibility/posts|articles` or a new one), refusals said, a delay with a hold (J5-4a: prepared,
+  said, « annule la publication », then out as written), a point every Monday
+  with the visibility figures (`Visibility`, 1.202.0) when they are set. Left: a page for it in Pilotage; an article and
+  the post that points to it on the same day are not linked yet; the publisher does not read the figures to choose its
+  subjects.
 - Done: J5-4c's assistant side, the visibility figures (1.202.0, `Visibility`): the site's own figures (GET /_stats
   of the site kit, counted from Caddy's access log without cookie, daily), LinkedIn impressions said by the person (member analytics are for approved tools only; asked on
   Mondays at 09:00 when a LinkedIn target is set), GitHub stars of listed repositories; monthly targets

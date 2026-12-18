@@ -33,7 +33,7 @@ import urllib.request
 import uuid
 import wave
 
-VERSION = "1.205.0"
+VERSION = "1.207.0"
 RATE = 16000
 CHUNK = 1280      # 80 ms at 16 kHz
 CONTEXT = 480     # 3 × 160 samples before, as openWakeWord
@@ -42,6 +42,7 @@ MAX_MELS = 970
 MAX_FEATS = 120
 FILES = ("melspectrogram.onnx", "embedding_model.onnx", "talia.onnx")
 STOP_WORDS = {"stop", "arrête", "arrete", "annule", "cancel"}
+SILENCE_WORDS = {"silence", "tais-toi", "tais toi", "chut", "be quiet", "quiet"}  # R108: « Talia, silence » stops listening until Enter
 
 
 def home() -> str:
@@ -285,6 +286,9 @@ def turn(api: Assistant, text: str, args) -> None:
         speak(api, args.voice, msg)
         return
     say_line(content)
+    confirm = next((m.get("meta", {}).get("confirm") for m in reversed(done.get("messages") or []) if m.get("role") == "assistant"), None)
+    if confirm:  # R110: at the office anyone can speak; what leaves the server is confirmed with a touch, on the phone or in the app
+        say_line(f"→ Request #{confirm}: confirm it with a touch on your phone (its notification) or in the app.")
     say_line(f"(answered in {time.time() - t0:.1f} s" + (f", first word at {timing['first_ms'] / 1000:.1f} s" if timing.get("first_ms") is not None else "") + ")")
     speak(api, args.voice, spoken(content))
 
@@ -332,10 +336,14 @@ def listen(api: Assistant, folder: str, args) -> None:
             else:
                 try:
                     text = api.hear(to_wav(audio), args.space)
-                    if text:
-                        turn(api, text, args)
-                    else:
+                    if not text:
                         say_line("Nothing was recognised.")
+                    elif re.sub(r"^talia[ ,]*", "", text.lower().strip(" .!?,")) in SILENCE_WORDS:
+                        say_line("Silence: I no longer listen. Press Enter to listen again.")
+                        input()
+                        say_line("Listening again.")
+                    else:
+                        turn(api, text, args)
                 except RuntimeError as e:
                     say_line(f"Error: {e}")
             stream.read(stream.read_available or 0)  # what was heard while Talia spoke is not a new word
