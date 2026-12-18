@@ -66,6 +66,10 @@ After Fred's first try of Talia: a French voice, and nothing silent.
   it failed, instead of going quietly back to rest.
 - A long wait shows itself: « Still thinking… 12 s ». Under the orb, each turn shows how long hearing and answering
   took, and the version.
+- The wake word's trainer goes on from its last epoch when it is stopped (`CHECKPOINT=1`), and the workflow *talia
+  wake word* takes 12,000 more « Talia » clips and 2 million windows of real audio (inputs *positives*, *windows*).
+  Measured here: 82 % caught at 175 false wakes per hour of real audio (threshold 0.5), 25 % at 0.9 per hour: the bar
+  (80 % at most one per hour) is not reached yet, no model is published.
 - FAQ: Voice notes, meetings and transcription, in both languages.
 
 ## 1.166.0 (2026-12-18)

@@ -193,9 +193,18 @@ def forward(p, x):
     return h1, h2, z
 
 
-def train(p, X, y, w, rng, epochs=30, lr=1e-3, bs=512, l2=1e-4):
-    m = {k: np.zeros_like(v) for k, v in p.items()}; v = {k: np.zeros_like(v) for k, v in p.items()}; t = 0
-    for ep in range(epochs):
+def train(p, X, y, w, rng, epochs=30, lr=1e-3, bs=512, l2=1e-4, ckpt=""):
+    """ckpt: a file the state is saved to after each epoch, and taken back from: a run killed midway goes on from there."""
+    m = {k: np.zeros_like(v) for k, v in p.items()}; v = {k: np.zeros_like(v) for k, v in p.items()}; t = 0; start = 0
+    if ckpt and os.path.exists(ckpt + ".done.npz"):
+        d = np.load(ckpt + ".done.npz")
+        print(f"  {os.path.basename(ckpt)}: done before, taken back", flush=True)
+        return {k: d[k] for k in p}
+    if ckpt and os.path.exists(ckpt + ".npz"):
+        d = np.load(ckpt + ".npz")
+        p = {k: d[k] for k in p}; m = {k: d["m_" + k] for k in p}; v = {k: d["v_" + k] for k in p}; t = int(d["t"]); start = int(d["ep"])
+        print(f"  {os.path.basename(ckpt)}: going on from epoch {start + 1}", flush=True)
+    for ep in range(start, epochs):
         order = rng.permutation(len(X))
         loss = 0.0
         for i in range(0, len(X), bs):
@@ -215,6 +224,11 @@ def train(p, X, y, w, rng, epochs=30, lr=1e-3, bs=512, l2=1e-4):
                 m[k] = 0.9 * m[k] + 0.1 * gk; v[k] = 0.999 * v[k] + 0.001 * gk * gk
                 p[k] -= (lr * (m[k] / (1 - 0.9 ** t)) / (np.sqrt(v[k] / (1 - 0.999 ** t)) + 1e-8)).astype(np.float32)
         print(f"  epoch {ep + 1}/{epochs} loss {loss / len(X):.4f}", flush=True)
+        if ckpt:
+            np.savez(ckpt + ".tmp.npz", t=t, ep=ep + 1, **p, **{"m_" + k: m[k] for k in p}, **{"v_" + k: v[k] for k in p})
+            os.replace(ckpt + ".tmp.npz", ckpt + ".npz")
+    if ckpt:
+        np.savez(ckpt + ".tmp.npz", **p); os.replace(ckpt + ".tmp.npz", ckpt + ".done.npz")
     return p
 
 
@@ -306,7 +320,8 @@ def main():
     weights = lambda y: np.where(y == 1, 1.0, y.sum() / max(1.0, len(y) - y.sum()) * negw).astype(np.float32)
     print(f"{int(y.sum())} positive, {int(len(y) - y.sum())} negative ({base} of real audio) in {time.time() - t0:.0f} s", flush=True)
     epochs = int(os.environ.get("EPOCHS", "30"))
-    p = train(init(rng), X, y, weights(y), rng, epochs=epochs)
+    ck = os.path.join(a.out, "checkpoint") if os.environ.get("CHECKPOINT") else ""  # CHECKPOINT=1: a killed run goes on
+    p = train(init(rng), X, y, weights(y), rng, epochs=epochs, ckpt=ck and ck + "-r1")
 
     # rounds of mining: the real windows not yet seen that the model scores highest come back as negatives
     for r in range(int(os.environ.get("ROUNDS", "2")) if real is not None and len(real) > base else 0):
@@ -318,7 +333,7 @@ def main():
             break
         X = np.concatenate([X, np.asarray(real[base:][np.sort(hard)], dtype=np.float16).reshape(len(hard), -1)])
         y = np.concatenate([y, np.zeros(len(hard), np.float32)])
-        p = train(p, X, y, weights(y), rng, epochs=max(5, epochs // 2), lr=5e-4)
+        p = train(p, X, y, weights(y), rng, epochs=max(5, epochs // 2), lr=5e-4, ckpt=ck and f"{ck}-r{r + 2}")
 
     model = os.path.join(a.out, "talia.onnx")
     export(p, model)
