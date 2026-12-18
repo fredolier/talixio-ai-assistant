@@ -8998,6 +8998,31 @@ function taliaSpoken(text) {
 }
 function taliaSay(text) {
   if (!$('#talia-speak').checked || !text) return Promise.resolve();
+  const voice = $('#talia-voice')?.value;
+  if (voice) return taliaPiper(voice, text).catch(e => { // 1.164.0 (J0-3): the server's voice failed: the phone's, this time
+    if (talia.stopped) return;
+    if (!talia.voiceWarned) { talia.voiceWarned = true; toast(t('The server\'s voice did not answer ({error}): the phone\'s voice reads instead.', { error: e.message })); }
+    return taliaPhone(text);
+  });
+  return taliaPhone(text);
+}
+/** 1.164.0 (J0-3): a Piper voice of the server: the text read there, the sound played here (the sounds' AudioContext). */
+async function taliaPiper(voice, text) {
+  const res = await fetch('api/talia/say', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Talixio': '1' }, credentials: 'same-origin', body: JSON.stringify({ voice, text }) });
+  if (!res.ok) { let m = `HTTP ${res.status}`; try { m = (await res.json()).error || m; } catch {} throw new Error(m); }
+  const bytes = await res.arrayBuffer();
+  if (talia.stopped) return;
+  const ac = talia.ac ||= new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state === 'suspended') await ac.resume().catch(() => {});
+  const buf = await ac.decodeAudioData(bytes);
+  return new Promise(done => {
+    const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
+    talia.piper = { src, done };
+    src.onended = () => { if (talia.piper?.src === src) talia.piper = null; done(); };
+    src.start();
+  });
+}
+function taliaPhone(text) {
   if (window.TaliaNative?.ready?.()) return new Promise(done => { // the Android app (1.123.0): the phone's own voice, the WebView has none
     const id = 's' + Date.now(); talia.native = { id, done };
     window.TaliaNative.speak(text, document.documentElement.lang === 'fr' ? 'fr-FR' : 'en-US', id);
@@ -9141,6 +9166,7 @@ function taliaHalt() {
   taliaMic(true);
   if (window.speechSynthesis) speechSynthesis.cancel();
   if (talia.native) { try { window.TaliaNative.stop(); } catch {} window.taliaSpokenNative(talia.native.id); }
+  if (talia.piper) { const p = talia.piper; talia.piper = null; try { p.src.stop(); } catch {} p.done(); }
   talia.stopped = true;
   taliaSet('veille');
   taliaStop(false);
@@ -9337,6 +9363,18 @@ async function loadTalia() {
   $('#talia-drive').onchange = e => taliaDriving(e.target.checked);
   taliaAndroid().catch(() => {});
   taliaWakeRow();
+  taliaVoices().catch(() => {});
+}
+/** 1.164.0 (J0-3): the voice that reads the answers: this phone's, or one of the server's Piper voices; kept on this device. */
+async function taliaVoices() {
+  const { voices } = await api('api/talia/voices'), sel = $('#talia-voice');
+  const lang = document.documentElement.lang === 'fr' ? 'fr' : 'en';
+  const list = (voices || []).slice().sort((a, b) => (b.lang.startsWith(lang) - a.lang.startsWith(lang)) || a.id.localeCompare(b.id));
+  sel.innerHTML = `<option value="">${esc(t('This phone\'s voice'))}</option>` + list.map(v => `<option value="${esc(v.id)}" class="no-i18n">${esc(v.name)} · ${esc(v.lang)}</option>`).join('');
+  let saved = ''; try { saved = localStorage.getItem('taliaVoice') || ''; } catch {}
+  sel.value = list.some(v => v.id === saved) ? saved : '';
+  $('#talia-voice-row').hidden = !list.length;
+  sel.onchange = () => { try { localStorage.setItem('taliaVoice', sel.value); } catch {} talia.voiceWarned = false; };
 }
 /** 1.161.0 (J6-1): in the Android app, the wake word « Talia », listened for on the phone by the app (WakeService). */
 function taliaWakeRow() {

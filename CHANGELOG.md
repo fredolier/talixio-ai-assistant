@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.164.0 (2026-12-18)
+
+Talia's voice: the phone's, or a Piper voice of your server (J0-3).
+
+- Talia's screen: *Talia's voice* chooses who reads the answers, the phone's own voice or one of the server's Piper
+  voices (natural neural voices, offline: the text is read on your server, the sound comes back). Shown when the server
+  has voices, kept per device; if the server's voice fails, the phone's reads instead and Talia says so once.
+- `talixio talia-voice fetch <name>` brings a voice from Piper's index (checked against its md5, ONNX only),
+  `talixio talia-voice <folder> <name>` installs one you have, `list` shows them; Piper is found on the PATH or with
+  `TALIXIO_PIPER`. `GET /api/talia/voices`, `POST /api/talia/say` (the text reaches Piper on its standard input only).
+- FAQ: Voice notes, meetings and transcription → *Talia's voice*, in both languages.
+
 ## 1.162.0 (2026-12-18)
 
 « Missions » becomes « Objectives », and an objective can live without a repository (J3-1).

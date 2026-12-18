@@ -104,6 +104,19 @@ final class Cli
                     catch (\InvalidArgumentException | \RuntimeException $e) { fwrite(STDERR, $e->getMessage() . "\n"); return 1; }
                     echo "Wake word served (threshold {$i['threshold']}, {$i['patience']} chunk(s) in a row): ", implode(', ', array_keys($i['files'])), ".\n";
                     return 0;
+                case 'talia-voice': // 1.164.0 (J0-3): talia-voice list | fetch <name> | <folder> <name> | say <name> <text> > out.wav
+                    $tv = $app->taliaVoice();
+                    try {
+                        if (($argv[2] ?? 'list') === 'list') {
+                            if ($tv->piper() === '') echo "Piper is not installed (pip install piper-tts, or set TALIXIO_PIPER).\n";
+                            foreach ($tv->voices() as $v) echo "{$v['id']}  {$v['name']}  {$v['lang']}\n";
+                            return 0;
+                        }
+                        if ($argv[2] === 'say') { echo $tv->say((string)($argv[3] ?? ''), implode(' ', array_slice($argv, 4))); return 0; }
+                        $v = $argv[2] === 'fetch' ? $tv->fetch((string)($argv[3] ?? '')) : $tv->install((string)$argv[2], (string)($argv[3] ?? ''));
+                        echo "Voice {$v['id']} installed.\n";
+                        return 0;
+                    } catch (\InvalidArgumentException | \RuntimeException $e) { fwrite(STDERR, $e->getMessage() . "\n"); return 1; }
                 case 'backup':
                     echo $app->backup()->run(), "\n";
                     return 0;

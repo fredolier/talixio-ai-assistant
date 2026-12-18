@@ -70,6 +70,14 @@
   checks it and signs it with its own key, made once and kept on the server. You only tap *Get Talia for Android*
   (allow installs from the browser once); later versions are signed with the same key, so they install over it. An APK
   you put there yourself with `talixio talia-apk` is kept; `TALIXIO_TALIA_BUILD=off` turns the fetching off.
+- **Talia's voice** (1.164.0): on Talia's screen, *Talia's voice* chooses who reads the answers: the phone's own voice
+  (the default), or a Piper voice made on your server (natural neural voices, offline: the text is read on your server
+  and only the sound comes back to the phone). The choice shows only when the server has Piper and at least one voice,
+  and it is kept on each device. To add them on the server: install Piper (`pip install piper-tts`, or set
+  `TALIXIO_PIPER` to its program), then `talixio talia-voice fetch fr_FR-siwis-medium` (a woman's voice; also
+  `fr_FR-tom-medium`, `fr_FR-upmc-medium`…; the names are those of huggingface.co/rhasspy/piper-voices, each checked
+  against the index's md5), or `talixio talia-voice <folder> <name>` for files you already have; `talixio talia-voice
+  list` shows them. If the server's voice does not answer, the phone's reads instead and Talia says so once.
 - **Wake word « Talia »** (1.161.0, in the Android app): on Talia's screen, tick *Wake word*. The phone then listens for
   « Talia », even screen off and from another app, and opens Talia listening when it hears it, as the *Speak* button
   does. It listens on the phone itself (openWakeWord's method): nothing is recorded or sent before the word; the

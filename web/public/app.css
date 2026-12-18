@@ -4460,3 +4460,6 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 @media (max-width:760px){
   #ppanel-chantiers .pobj-new .btn,#ppanel-chantiers .pobj .btn{height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
 }
+/* === section: Talia's voice (1.164.0) === */
+.talia-opts .talia-voice-row{display:flex;align-items:center;gap:var(--sp-2)}
+.talia-opts .talia-voice-row select{min-height:var(--h-btn-lg);max-width:100%}
