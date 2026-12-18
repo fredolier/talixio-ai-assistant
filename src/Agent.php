@@ -144,6 +144,9 @@ final class Agent
         if ($status['state'] === 'blocked') throw new Abort('budget exhausted: ' . $budget->describe());
         if ($status['state'] === 'low') $tierName = 'fast';
         [$cfg, $tier] = $this->app->tierFor($tierName); // routing may send this usage to another provider/model
+        // 1.130.0 (S-5): a quota used up stops background work on it for the month; what the user asks still goes
+        if (($why = $this->app->quotas()->blocks($source, $cfg->provider === 'claude-code' ? 'max' : (ModelCatalog::providerOf($cfg) ?? 'other'))) !== null) throw new Abort("quota: $why");
+        if ($this->voiceChannel !== '' && $source === $this->voiceChannel) $source = 'voice';
         $pricing = $this->app->pricingFor($cfg);
         $meta = ['tier' => $tier->name, 'model' => $tier->label(), 'in' => 0, 'out' => 0, 'cost' => 0.0, 'cost_known' => true];
         $onUsage = function (array $u) use (&$meta, $pricing, $source, $tier, $cfg, $jobId, $guard, $budget) {
@@ -384,13 +387,15 @@ final class Agent
         return $pct >= 75; // the same plan reworded ("il me faut…" / "j'ai besoin…") is around 80 %
     }
 
-    /** « lis-moi la demande » → read, « qu'est-ce qui m'attend ? » → count; null for anything else. */
+    /** « lis-moi la demande » → read, « qu'est-ce qui m'attend ? » → count, « lis-moi le geste » → gesture, « geste fait » → gesture_done; null otherwise. */
     public static function parseWaiting(string $text): ?string
     {
         $t = mb_strtolower(trim($text));
         $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace(['’', "'"], "'", $t)));
         if (preg_match("/^(?:(?:lis|relis|lire)(?:-moi| moi)? (?:la |les )?(?:demande|validation)s?(?: en attente)?|quelle demande|read (?:me )?the (?:pending )?request|which request)$/u", $t)) return 'read';
         if (preg_match("/^(?:(?:lis|relis|lire)(?:-moi| moi)? (?:la |les )?questions?(?: en attente)?|quelle question|read (?:me )?the (?:next )?question|which question)$/u", $t)) return 'question';
+        if (preg_match("/^(?:(?:lis|relis|lire)(?:-moi| moi)? (?:le |les )?gestes?(?: (?:en attente|à faire|a faire))?|quel geste|read (?:me )?the (?:next )?gesture|which gesture)$/u", $t)) return 'gesture';
+        if (preg_match("/^(?:(?:le )?geste (?:fait|effectué|effectue|terminé|termine)|c'est fait pour le geste|(?:the )?gesture (?:is )?done)$/u", $t)) return 'gesture_done';
         if (preg_match("/^(?:qu'est-ce qui m'attend|qu'est ce qui m'attend|quoi de neuf pour moi|what(?:'s| is) waiting(?: for me)?|what waits for me)$/u", $t)) return 'count';
         return null;
     }
@@ -414,14 +419,17 @@ final class Agent
     /** What waits for you, counted: approvals, agents that need you, unread notifications. */
     private function waitingText(): string
     {
-        $n = [count($this->app->approvals()->pending()), $this->app->agentHub()->needCount(), $this->app->notifier()->unread()];
+        $n = [count($this->app->approvals()->pending()), $this->app->agentHub()->needCount(), $this->app->notifier()->unread(), count($this->app->gestures()->waiting()), $this->app->watchers()->unseenQuiet()];
         if (!array_sum($n)) return I18n::t($this->app, 'Nothing waits for you.');
         $parts = array_filter([
             $n[0] ? I18n::t($this->app, '{n} request(s) to approve', ['n' => $n[0]]) : '',
             $n[1] ? I18n::t($this->app, '{n} agent session(s) that need you', ['n' => $n[1]]) : '',
             $n[2] ? I18n::t($this->app, '{n} unread notification(s)', ['n' => $n[2]]) : '',
+            $n[3] ? I18n::t($this->app, '{n} gesture(s) only you can do', ['n' => $n[3]]) : '',
+            $n[4] ? I18n::t($this->app, '{n} new watcher event(s)', ['n' => $n[4]]) : '',
         ]);
-        return I18n::t($this->app, 'Waiting for you: {list}.', ['list' => implode(', ', $parts)]) . ($n[0] ? ' ' . I18n::t($this->app, 'Say « read me the request » to hear the first one.') : '');
+        return I18n::t($this->app, 'Waiting for you: {list}.', ['list' => implode(', ', $parts)]) . ($n[0] ? ' ' . I18n::t($this->app, 'Say « read me the request » to hear the first one.') : '')
+            . (!$n[0] && $n[3] ? ' ' . I18n::t($this->app, 'Say « read me the gesture » to hear it.') : '');
     }
 
     /** The mark of words said aloud: a voice note's transcript, a message Talia sends (1.110.0). */
@@ -431,7 +439,10 @@ final class Agent
      * How to answer words said aloud (1.115.0): Talia reads the part before a line « --- » aloud; what follows it is shown
      * only. Short, plain, no Markdown in the spoken part, and no « what can I do for you » (PRD R186).
      */
-    public const SPOKEN_STYLE = "## Said aloud\nThe user said this message aloud (Talia, the voice mode). Start with what is to be heard: one to three short sentences, plain words, no Markdown, no list, no link, no emoji. Never end with an offer such as « what else can I do ». When details help (figures, a list, a link), put them after a line holding only ---: they are shown, not read. Asked aloud for a report or a document, make it (kb_make_document) and say in one sentence what it says and that it is in Files; asked for an app or a dashboard, make it (app_save) and say it is ready; the link goes after ---.";
+    public const SPOKEN_STYLE = "## Said aloud\nThe user said this message aloud (Talia, the voice mode). Start with what is to be heard: one to three short sentences, plain words, no Markdown, no list, no link, no emoji. Never end with an offer such as « what else can I do ». When details help (figures, a list, a link), put them after a line holding only ---: they are shown, not read. Asked aloud for a report or a document, make it (kb_make_document) and say in one sentence what it says and that it is in Files; asked for an app or a dashboard, make it (app_save) and say it is ready; the link goes after ---. Figures are shown best as a card after ---: a fenced block ```card holding JSON, one of {\"type\":\"number\",\"title\":…,\"value\":…,\"unit\":…,\"delta\":…}, {\"type\":\"line\",\"title\":…,\"points\":[[label,value],…]}, {\"type\":\"table\",\"title\":…,\"columns\":[…],\"rows\":[[…],…]}.";
+
+    /** The channel of the turn said aloud (1.130.0): its model calls are counted as « voice » in the quota register. */
+    private string $voiceChannel = '';
 
     /** Set for this turn by « oui, mais … » (1.118.0): what the model is told about the request set aside. */
     private string $revise = '';
@@ -442,6 +453,29 @@ final class Agent
     public static function parseYesBut(string $text): ?string
     {
         return preg_match('/^\s*(?:oui|yes|ok|d\'accord|a)\s*,?\s*(?:mais|but)\b[\s,:]*(\S.*)$/isu', $text, $m) ? trim($m[1]) : null;
+    }
+
+    /** « mandat de nuit : avance sur la migration » → its text; « mandat de nuit : rien » → '' (cleared); null otherwise. */
+    public static function parseNight(string $text): ?string
+    {
+        if (!preg_match("/^\\s*(?:talia[\\s,]*)?(?:mandat de nuit|consigne de nuit|night mandate)\\s*[:,]\\s*(.+?)\\s*[.!]*\\s*$/isu", $text, $m)) return null;
+        return preg_match('/^(?:rien|aucun|annule|none|nothing|cancel)$/iu', trim($m[1])) ? '' : trim($m[1]);
+    }
+
+    /** « le point du matin », « bonjour Talia », « qu'est-ce qui s'est passé cette nuit ? » */
+    public static function isMorning(string $text): bool
+    {
+        $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace('’', "'", mb_strtolower(trim($text)))));
+        return (bool)preg_match("/^(?:talia[\s,]*)?(?:le point du matin|point du matin|bonjour talia|qu'est-ce qui s'est passé cette nuit|quoi de neuf ce matin|morning briefing|good morning talia|what happened (?:last night|overnight))$/u", $t);
+    }
+
+    /** The morning's pack (1.127.0): the objectives, what waits for you, and how to hear the questions one by one. */
+    private function morningText(): string
+    {
+        $parts = [$this->app->agentHub()->goalStatusText(''), $this->waitingText(), $this->app->looseEnds()->brief()]; // 1.136.0 (J3-9): what is left hanging, counted
+        if ($this->app->taliaQuestions()->pending()) $parts[] = I18n::t($this->app, 'Say « lis-moi la question » to hear the agents\' questions one by one.');
+        if ($this->app->pilot()->nightSince()) $this->app->pilot()->setNight(''); // the night is over
+        return implode(' ', array_filter($parts));
     }
 
     /** « où en est l'objectif migration ? » → « migration »; « où en sont mes objectifs ? » → '' (all); null otherwise (1.121.0). */
@@ -480,6 +514,7 @@ final class Agent
     public function chat(string $channel, string $text, string $tier = 'standard', array $files = [], ?callable $onEvent = null, ?int $space = null, ?array $trust = null): string
     {
         $store = $this->app->store;
+        $this->voiceChannel = self::isSpoken($text) ? $channel : ''; // 1.130.0: what is asked aloud is counted as « voice » (Quotas)
         $spaces = $this->app->spaces();
         $space ??= $spaces->forChannel($channel); // chat apps write to the space chosen with "/space name"
         if (!$spaces->get($space)) $space = 0;
@@ -533,6 +568,50 @@ final class Agent
             $this->revise = "## Answer to request #$read\nThe user answered the request read back to them, « " . explode("\n", (string)$a['summary'])[0]
                 . " », with « yes, but »: $but\nThat request was set aside and nothing was done. Prepare the same action again with these changes (call the tool again: it asks for approval again), and say the change back in one sentence.";
         }
+        // 1.127.0 (J3-7): « mandat de nuit : … » before bed; « le point du matin » when up: without the model
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true)) {
+            $plain = self::isSpoken($text) ? self::unspoken($text) : $text;
+            $night = self::parseNight($plain);
+            if ($night !== null || self::isMorning($plain)) {
+                $store->addMessage('user', $channel, $text, null, [], $space);
+                if ($night !== null) {
+                    $set = $this->app->pilot()->setNight($night);
+                    $reply = $set['text'] === '' ? I18n::t($this->app, 'Night mandate cleared.')
+                        : I18n::t($this->app, 'Noted until {time}: « {text} ». Your agents are answered by it tonight; what you keep for yourself waits for the morning. Say « le point du matin » when you are up.', ['time' => date('H:i', $set['until']), 'text' => $set['text']]);
+                } else $reply = $this->morningText();
+                $store->addMessage('assistant', $channel, $reply, ['night' => $night !== null] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+                return $reply;
+            }
+        }
+        // 1.136.0 (J3-9): « qu'est-ce qui traîne ? »: the loose ends, without the model; titles only where they may be read
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && LooseEnds::isAsk(self::isSpoken($text) ? self::unspoken($text) : $text)) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $le = $this->app->looseEnds();
+            $reply = $channel === 'web' || $this->app->privacy()->effective() === 'internal' ? $le->text() : ($le->brief() ?: I18n::t($this->app, 'Nothing is left hanging.'));
+            $store->addMessage('assistant', $channel, $reply, ['loose_ends' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            return $reply;
+        }
+        // 1.139.0 (J3-10): « les indicateurs »: the week's rates from truths outside the agents, without the model
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && Indicators::isAsk(self::isSpoken($text) ? self::unspoken($text) : $text)) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = $this->app->indicators()->text();
+            $store->addMessage('assistant', $channel, $reply, ['indicators' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            return $reply;
+        }
+        // 1.141.0 (J2-3): « qui me doit de l'argent ? »: unpaid invoices from Dolibarr, without the model; customers named only where they may be read
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && Dolibarr::isAsk(self::isSpoken($text) ? self::unspoken($text) : $text)) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = $this->app->dolibarr()->owedText($channel === 'web' || $this->app->privacy()->effective() === 'internal');
+            $store->addMessage('assistant', $channel, $reply, ['dolibarr' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            return $reply;
+        }
+        // 1.142.0 (J2-2): « état du parc »: the machines from the collector, without the model, as cards where they may be named
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && InfraTools::isAsk(self::isSpoken($text) ? self::unspoken($text) : $text)) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $reply = (new InfraTools($this->app->tools, $this->app))->spoken($channel === 'web' || $this->app->privacy()->effective() === 'internal');
+            $store->addMessage('assistant', $channel, $reply, ['infra' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+            return $reply;
+        }
         // 1.121.0 (B-1): « où en est l'objectif X ? », « compte rendu de l'objectif X »: from the board, without the model
         if (!$files && $channel !== 'email' && ($goal = self::parseGoalStatus(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
             $store->addMessage('user', $channel, $text, null, [], $space);
@@ -559,13 +638,18 @@ final class Agent
         // the request's own, not the model's), and opens the spoken « yes » window; « qu'est-ce qui m'attend ? » counts
         if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && ($ask = self::parseWaiting(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
             $store->addMessage('user', $channel, $text, null, [], $space);
-            $card = null;
+            $card = null; $gesture = null;
             if ($ask === 'question') { // 1.119.0 (J3-5): a session's question as a card; its words go out where the level allows
                 ['say' => $reply, 'card' => $card] = $this->app->taliaQuestions()->readNext($channel);
                 if ($card && $channel !== 'web' && $this->app->privacy()->effective() !== 'internal') $reply = I18n::t($this->app, 'An agent session needs you: open the app to read it.');
-            } else $reply = $ask === 'read' ? $this->readNext($channel) : $this->waitingText();
+            } elseif ($ask === 'gesture') { // 1.129.0 (J3-6): a gesture only you make; its command is shown, never said
+                ['say' => $reply, 'card' => $g] = $this->app->gestures()->readNext($channel);
+                if ($g && $channel !== 'web' && $this->app->privacy()->effective() !== 'internal') $reply = I18n::t($this->app, 'A gesture waits for you: open the app to read it.');
+                elseif ($g && $channel === 'web') $gesture = $g;
+            } else $reply = match ($ask) { 'read' => $this->readNext($channel), 'gesture_done' => $this->app->gestures()->doneSaid($channel), default => $this->waitingText() };
             $store->addMessage('assistant', $channel, $reply, ['waiting' => $ask] + (self::isSpoken($text) ? ['spoken' => true] : [])
-                + ($card ? ['question' => ['id' => $card['id'], 'kind' => $card['kind'], 'options' => $card['options'], 'recommended' => $card['recommended']]] : []), [], $space);
+                + ($card ? ['question' => ['id' => $card['id'], 'kind' => $card['kind'], 'options' => $card['options'], 'recommended' => $card['recommended']]] : [])
+                + ($gesture ? ['gesture' => $gesture] : []), [], $space);
             return $reply;
         }
         // "yes 12" / "non" answers a pending approval request directly, without a model call (not by email: a From line is easy to forge)

@@ -6,6 +6,12 @@ backup ran. Ask « état du parc », « quelles machines ont un problème ? » o
 
 It **only reads**. It changes nothing on your machines: updates and restarts stay with you.
 
+## « État du parc » at a glance
+« état du parc » or « comment vont mes machines ? », written or said to Talia, is answered without the model:
+one sentence (how many machines, which need attention), then two cards: a table of the machines, the ones
+needing attention first, and the number of known vulnerabilities. On a chat app (Telegram, Signal…) below
+the Internal level you get the counts only, no machine named.
+
 ## Where the state comes from
 Your machines report to their **talixio-monit** collector (talixio-debian): every five minutes their
 load, memory and disk, and once a day their full state (packages, pending updates with the security

@@ -101,3 +101,25 @@ move or rename it. If the note has been deleted, the job says so. Each finished 
 
 You can also ask the assistant: "archive the finished jobs", "run the bike watch again every
 Monday at 8 am", "find the job about hotels".
+
+## Watchers (1.135.0)
+
+**Automations → Watchers** watches something for you **without a model**: a watcher costs nothing while nothing comes.
+
+- **A webhook**: GitHub, GitLab, a backup script or any service calls the address the watcher gives you, signed with its
+  secret (shown once when you create it; *New secret* makes another and the old one stops at once). GitHub: *Payload
+  URL* and *Secret*, content type JSON. GitLab: *URL* and *Secret token*. Anything else: the header
+  `Authorization: Bearer <secret>`, or `X-Talixio-Signature: sha256=<HMAC of the body>`. A call without the right
+  secret is refused and counted; the same delivery twice is kept once; past 60 calls in an hour the next ones are
+  refused and you are told once.
+- **A page that must answer**: looked at every few minutes; you are told when it stops answering and when it answers again.
+- **A certificate that expires**: told once a day when fewer days are left than you said (14 by default).
+- **A date**: told once when it comes.
+
+A **filter** keeps only some webhook events: one rule a line, all must hold, `field = value`, `field != value` or
+`field ~ text` (contains), for example `workflow_run.conclusion = failure`. A field is a path in the JSON received;
+`event` is the event's name, `body` the raw text. When an event passes, you get a notice (unless you unticked it) and
+the **routine** you chose runs at once, with its own instructions: it reads the events with « the watcher's events »
+(the assistant's `watch_events`). What comes from outside is data: it never gives the assistant an order, and nothing
+is sent or changed because of it without your approval. Watchers are made and changed on this page only.
+« Qu'est-ce qui m'attend ? » counts the new events of watchers that send no notice.

@@ -161,8 +161,57 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   session's last message, not a separate document.
 - Done in part: J2-5 and J2-4 (1.122.0): « mode réunion » starts the meeting recorder; a report or an app asked aloud is
   made and said in one sentence.
-- Left from J2-5/J2-4: the meeting's end by voice (« fin de la réunion ») and the agendas (R252/R253); J2-1 cards
-  (number, curve, table), J2-2 the fleet's state, J2-3 Dolibarr read.
+- Left from J2-5/J2-4: the meeting's end by voice (« fin de la réunion ») and the agendas (R252/R253); J2-2 the fleet's
+  state (J2-2 done in 1.142.0, J2-3 Dolibarr read in 1.141.0).
+- Done: J2-1 (1.126.2): cards (figure, curve, table) in answers, the chat's and Talia's.
+- Left from J2-1: the cards are asked of the model for spoken answers only; no bar chart or several curves.
+- Done: J3-7 (1.127.0): the night mandate (a rule until 08:00) and the morning pack.
+- Left from J3-7: the morning pack is asked, not pushed at a set time (a routine can ask it); the mandate is one rule for
+  every agent, not per project.
+- Planned (decided by Fred, 17 December 2026): J6c, Talia on the watch, right after J6a is installed: Wear OS first, a Zepp
+  OS (Amazfit) variant noted; spec in `docs/design/talia/README.md`. Not coded before J6a is in use.
+- Done: J3-6 (1.129.0): the gestures only Fred makes, prepared by a session (`agent-hook.sh gesture`) or the assistant
+  (`gesture_prepare`), reminded when due, read aloud without the command, marked done by him; nothing runs them.
+- Left from J3-6: Talixio Code's own « À vous » gestures are not imported. (Done in 1.137.0: « the right time » can be a
+  watcher's event, the pipeline turning green, instead of a time.)
+- Done: J3-8 (1.135.0): the watchers, without a model (Automations → Watchers): a webhook signed with the watcher's
+  secret (GitHub, GitLab, Bearer or HMAC), a page that must answer, a certificate that expires, a date; a filter;
+  repeats dropped, 60 an hour; a notice and the chosen routine run at once (its own prompt; it reads `watch_events`,
+  marked as outside content). R213 and R215 taken the safe way, to confirm with Fred: you alone make watchers; the
+  public receiver is the assistant's.
+- Done: J3-9 (1.136.0): the loose ends without a model (`LooseEnds`): objectives without news or waiting, emails to
+  answer, tasks past their date, gestures and requests waiting, studies to relaunch; in the morning point, « qu'est-ce
+  qui traîne ? », the read tool `loose_ends`.
+- Done: J3-10 (1.139.0): the indicators from truths outside the agents (`Indicators`): your decisions on their
+  requests, objectives met by their checks, your votes on routines, gestures done; week against week, on the Activity
+  page, « les indicateurs », the read tool `indicators`.
+- Done: J2-3 (1.141.0): Dolibarr read (`Dolibarr`, Settings → Connected accounts → Dolibarr): unpaid and late
+  invoices, open quotes, one customer, the month's invoicing, the read tool `dolibarr`; « qui me doit de l'argent ? »
+  without the model (customers named on the web app or at internal level).
+- Done: J2-2 (1.142.0): « état du parc » answered without the model, a sentence then a table card of the machines
+  (needing attention first) and a CVE card; the late invoices as a card in « qui me doit de l'argent ? ».
+- Left from J2-2: no curve over time (the collector's history is not drawn); one machine's detail stays text.
+- Left from J2-3: checked against a fake Dolibarr only (the field names `remaintopay`, `fin_validite` and the filter
+  syntax are to confirm on Fred's own Dolibarr); the level of business figures (R307, open); no card (curve of
+  collections) yet; supplier invoices and bank lines not read; drafts and reminders are J5-2, gated.
+- Left from J3-10: per agent or per role (today the figures are for all); Fleet's own event codes (R089, J7); a
+  replayed check on frozen cases (J7's audit); the weekly three-line notebook read by Talia.
+- Left from J3-9: the promises said in a conversation (« je te rappelle demain ») are not read (only gestures and
+  requests count); a ready-made routine « proactive review » in Automations; the studies are matched by words of their
+  title, not by meaning.
+- Left from J3-8: a watcher proposed by an agent and accepted by Fred; waking an objective (Pilotage) and not only a
+  routine; Fleet's watchers as nodes of its tree
+  (R216) fed by this receiver; other sources (a mailbox, an RSS feed, a CVE list, the quota at 70 %: R214 to list with
+  Fred); a cost envelope per objective (R210: today the routine's model call is counted as background work).
+- Done: S-5 (1.130.0): the quota register (Activity → Quotas): spend by provider × call type (conversation, voice,
+  background), monthly limits per provider and for background work, notices at 80/100 %, background stopped at 100 %,
+  the objectives' share of the Claude plan's week.
+- Left from S-5 (R246 still open with Fred): no share per pilot (Dev/Business/Infra) nor for Fleet (its calls do not
+  reach the assistant yet); the Claude plan is one figure for the week, not split by type; a limit in € (it is in $ like
+  the budget).
+- Done: S-13 for the Claude plan (1.128.0): objectives wait while the week is used ahead of its share.
+- Left from S-13: the month and the paid providers (€) are not smoothed (S-5, the quota register, first); routines and
+  jobs are not slowed.
 - Done: J6-0's code (1.123.0, `android/`, decided by Fred: in this repository): WebView app, native voice, Speak
   shortcut, headset button. Not built here (no Android SDK in the container): the CI job builds it.
 - Done in part: J6-2 (1.124.0): the permanent notification opens Talia listening over the lock screen.
@@ -175,8 +224,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   (they are class C for now: a touch on the page); the team's missions are in To handle → My agent team but not yet on
   the burndown nor in Pilotage; a mission per pilot (Business, Infra, Dev) once the pilots exist; the team's spend
   is not yet in the plan registry (S-5).
-- Left from J6a: J6-2's headset button with the screen off, J6-3 (signed APK served by the
-  assistant, update offered; the owner's key as a CI secret in a separate workflow), a test on a real phone.
+- Done: J6-3 (1.126.1): the release workflow signs the APK with the owner's key, `talixio talia-apk` puts it on the
+  server, Talia's screen offers it and the update.
+- Done: J6-3 without a gesture (1.133.0): CI publishes the unsigned build (`android-build.yml`, release `talia-build`),
+  the assistant fetches it, checks its sha256 and signs it with its own key (`ApkSigner`, JAR v1 signature, made once
+  in the data folder); `targetSdk` 29 so Android accepts that signature. The owner's keystore path stays as an option.
+- Left from J6a: J6-2's headset button with the screen off; a test on a real phone; an APK v2 signature in PHP (would
+  allow `targetSdk` ≥ 30 and Play-style installs); the key's backup goes with the data folder's.
 - Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
   on the board).
 

@@ -1,0 +1,36 @@
+<?php
+declare(strict_types=1);
+// A fake Dolibarr REST API for tests/more/dolibarr.php: the read routes the dolibarr tool uses.
+header('Content-Type: application/json');
+if (($_SERVER['HTTP_DOLAPIKEY'] ?? '') !== 'good-key-0123456789') { http_response_code(401); echo '{"error":{"code":401}}'; return; }
+$path = (string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$now = time();
+$day = 86400;
+$third = [1 => 'Acme SARL', 2 => 'Bistro du Port', 3 => 'Cabinet Martin'];
+$inv = [
+    ['ref' => 'FA2612-0001', 'socid' => 1, 'date' => $now - 40 * $day, 'date_lim_reglement' => $now - 10 * $day, 'total_ttc' => '1200.00', 'remaintopay' => '1200', 'paye' => '0', 'statut' => '1'],
+    ['ref' => 'FA2612-0002', 'socid' => 2, 'date' => $now - 5 * $day, 'date_lim_reglement' => $now + 25 * $day, 'total_ttc' => '480.50', 'remaintopay' => '480.5', 'paye' => '0', 'statut' => '1'],
+    ['ref' => 'FA2611-0007', 'socid' => 1, 'date' => $now - 70 * $day, 'date_lim_reglement' => $now - 40 * $day, 'total_ttc' => '600.00', 'sumpayed' => '200', 'paye' => '0', 'statut' => '1'],
+    ['ref' => 'FA2611-0003', 'socid' => 3, 'date' => $now - 80 * $day, 'date_lim_reglement' => $now - 50 * $day, 'total_ttc' => '900.00', 'remaintopay' => '0', 'paye' => '1', 'statut' => '2'],
+];
+$q = $_GET;
+if ($path === '/api/index.php/invoices') {
+    $l = $inv;
+    if (($q['status'] ?? '') === 'unpaid') $l = array_values(array_filter($l, fn($i) => $i['paye'] === '0' && $i['statut'] === '1'));
+    if (isset($q['thirdparty_ids'])) $l = array_values(array_filter($l, fn($i) => (string)$i['socid'] === $q['thirdparty_ids']));
+    if (!$l) { http_response_code(404); echo '{"error":{"code":404,"message":"No invoice found"}}'; return; }
+    echo json_encode($l); return;
+}
+if ($path === '/api/index.php/proposals') {
+    if (($q['sqlfilters'] ?? '') !== '(t.fk_statut:=:1)') { http_response_code(400); echo '{}'; return; }
+    echo json_encode([['ref' => 'PR2612-0004', 'socid' => 3, 'total_ttc' => '2500', 'statut' => '1', 'fin_validite' => $now + 20 * $day]]); return;
+}
+if ($path === '/api/index.php/thirdparties') {
+    if (!preg_match("/^\\(t\\.nom:like:'%([^'%]+)%'\\)$/", (string)($q['sqlfilters'] ?? ''), $m)) { http_response_code(400); echo '{}'; return; }
+    $l = [];
+    foreach ($third as $id => $n) if (stripos($n, $m[1]) !== false) $l[] = ['id' => (string)$id, 'name' => $n];
+    if (!$l) { http_response_code(404); echo '{}'; return; }
+    echo json_encode($l); return;
+}
+if (preg_match('#^/api/index.php/thirdparties/(\d+)$#', $path, $m) && isset($third[(int)$m[1]])) { echo json_encode(['id' => $m[1], 'name' => $third[(int)$m[1]]]); return; }
+http_response_code(404); echo '{}';

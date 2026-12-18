@@ -129,6 +129,10 @@ final class Settings
                 ['TALIXIO_INFRA_TOKEN', 'Read token', 'secret', 'On the collector: talixio-monit-admin token:create talia reader'],
                 ['TALIXIO_INFRA_ALERT_SECRET', 'Alert secret', 'secret', 'At least 16 characters. The same as alerts.secret on the collector, whose alerts.webhook_url is this assistant\'s address followed by /api/infra/alert.'],
             ]],
+            'dolibarr' => ['Dolibarr', 'Read your invoices, quotes and customers from your Dolibarr (its « API REST » module must be on). Read only.', [
+                ['TALIXIO_DOLIBARR_URL', 'Dolibarr address', 'url', 'e.g. https://erp.example.com'],
+                ['TALIXIO_DOLIBARR_KEY', 'Dolibarr API key', 'secret', 'In Dolibarr: the user\'s card → API key. Give that user read rights only (invoices, quotes, third parties).'],
+            ]],
             'signal' => ['Signal', 'A number dedicated to the assistant, registered with "sudo talixio signal register" (in Docker: "docker exec -it talixio-<you> talixio signal register"; see the README).', [
                 ['TALIXIO_SIGNAL_NUMBER', 'Assistant\'s number', 'text', '+33…'],
                 ['TALIXIO_SIGNAL_ALLOWED', 'Your numbers', 'list', 'The only numbers it answers.'],
@@ -226,7 +230,7 @@ final class Settings
         'assistant' => 'essentials', 'tasks' => 'essentials',
         'brain' => 'model', 'budget' => 'model', 'prediction' => 'model',
         'notify' => 'channels', 'email' => 'channels', 'signal' => 'channels', 'telegram' => 'channels',
-        'mailbox' => 'accounts', 'calendar' => 'accounts', 'spotify' => 'accounts', 'legifrance' => 'accounts', 'team' => 'accounts', 'infra' => 'accounts',
+        'mailbox' => 'accounts', 'calendar' => 'accounts', 'spotify' => 'accounts', 'legifrance' => 'accounts', 'team' => 'accounts', 'infra' => 'accounts', 'dolibarr' => 'accounts',
         'search' => 'library', 'documents' => 'library', 'models' => 'model', 'learning' => 'learning',
         'browser' => 'security', 'shell' => 'security', 'privacy' => 'security',
         'maintenance' => 'system', 'advanced' => 'system',

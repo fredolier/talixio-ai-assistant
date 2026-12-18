@@ -99,6 +99,57 @@ final class InfraTools
         return [200, 'ok'];
     }
 
+    /**
+     * J2-2 (1.142.0): « état du parc » said or written, answered without the model: one sentence to hear, then after
+     * « --- » a table card of the machines (the ones needing attention first) and a card of the CVEs. $names false
+     * (a chat app below internal): the counts only, no machine named, no card.
+     */
+    public function spoken(bool $names): string
+    {
+        if (!$this->configured()) return I18n::t($this->app, 'The infrastructure is not connected: set the collector address and a read token in Settings → Connected accounts → Infrastructure.');
+        try {
+            $hosts = $this->get('/api/v1/hosts');
+            $hosts = array_values(array_filter($hosts['hosts'] ?? $hosts, 'is_array'));
+        } catch (PrivacyBlocked $e) {
+            throw $e;
+        } catch (\RuntimeException | \InvalidArgumentException $e) {
+            return I18n::t($this->app, 'The collector did not answer: {why}', ['why' => $e->getMessage()]);
+        }
+        if (!$hosts) return I18n::t($this->app, 'No machine reports to the collector yet.');
+        $rows = [];
+        $bad = [];
+        foreach ($hosts as $h) {
+            $status = strtoupper((string)($h['status'] ?? 'UNKNOWN'));
+            $since = isset($h['seconds_since_report']) ? (int)$h['seconds_since_report'] : null;
+            $problem = $status !== 'OK' || $since === null || $since > 86400;
+            if ($problem) $bad[] = (string)($h['hostname'] ?? '?');
+            $rows[] = [$problem ? 0 : 1, [(string)($h['hostname'] ?? '?'), (string)($h['group'] ?? ''), $status, self::ago($since)]];
+        }
+        usort($rows, fn($a, $b) => [$a[0], $a[1][0]] <=> [$b[0], $b[1][0]]);
+        sort($bad);
+        $say = !$bad ? I18n::t($this->app, '{n} machine(s), all fine.', ['n' => count($hosts)])
+            : ($names ? I18n::t($this->app, '{n} machine(s), {bad} needing attention: {list}.', ['n' => count($hosts), 'bad' => count($bad), 'list' => implode(', ', array_slice($bad, 0, 4)) . (count($bad) > 4 ? ', …' : '')])
+                      : I18n::t($this->app, '{n} machine(s), {bad} needing attention.', ['n' => count($hosts), 'bad' => count($bad)]));
+        if (!$names) return $say;
+        $cards = ["```card\n" . json_encode(['type' => 'table', 'title' => I18n::t($this->app, 'Your machines'),
+            'columns' => [I18n::t($this->app, 'Machine name'), I18n::t($this->app, 'Machine group'), I18n::t($this->app, 'Machine health'), I18n::t($this->app, 'Last heard from')],
+            'rows' => array_map(fn($r) => $r[1], array_slice($rows, 0, 60))], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n```"];
+        try {
+            $t = $this->get('/api/v1/cve')['totals'] ?? null;
+            if (is_array($t)) $cards[] = "```card\n" . json_encode(['type' => 'number', 'title' => I18n::t($this->app, 'Known vulnerabilities (CVEs)'), 'value' => (int)($t['total'] ?? 0),
+                'note' => I18n::t($this->app, '{fixable} with a fix available, {high} high', ['fixable' => (int)($t['fixable'] ?? 0), 'high' => (int)($t['high'] ?? 0)])], JSON_UNESCAPED_UNICODE) . "\n```";
+        } catch (\RuntimeException | \InvalidArgumentException) {
+            // an older collector without CVEs: the machines alone
+        }
+        return $say . "\n---\n" . implode("\n\n", $cards);
+    }
+
+    public static function isAsk(string $text): bool
+    {
+        $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace('’', "'", mb_strtolower(trim($text)))));
+        return (bool)preg_match("/^(?:talia[\\s,]*)?(?:l'?état du parc|état du parc|comment vont (?:mes|les) machines|quelles machines ont un problème|mes machines|le parc|how are my machines(?: doing)?|the fleet's state|machines state)$/u", $t);
+    }
+
     public function configured(): bool
     {
         return $this->app->cfg->infraUrl !== '' && $this->app->cfg->infraToken !== '';

@@ -120,4 +120,13 @@ souvent, choisissez-en un autre pour ce niveau.
   Activité montre ce que chaque source a facturé ce mois-ci (*Synchroniser* relit les chiffres). La clé Admin ne sert
   qu'à lire les coûts, reste sur le serveur et n'est jamais donnée à Claude Code ni aux outils. Mistral et Gemini
   n'ont pas cette API : ils gardent les estimations et les factures que vous saisissez.
+- **Quotas** (1.130.0, Activité → Quotas) : ce que chaque fournisseur a coûté ce mois-ci, par type d'appel :
+  *conversation* (ce que vous tapez), *voix* (ce que vous demandez à Talia à voix haute) et *fond de tâche* (routines,
+  missions, battement de cœur, indexation, transcription). Donnez une limite mensuelle à un fournisseur (*Ajouter une
+  limite pour*), et une au fond de tâche pour tous les fournisseurs. À 80 % et 100 %, un avis vous prévient, une fois
+  par mois ; à 100 %, le fond de tâche sur ce quota s'arrête jusqu'au 1er, et ce que vous demandez passe toujours
+  (seul le budget ci-dessus arrête tout). Le forfait Claude se compte dans son unité, la part de sa semaine (la ligne
+  d'état de vos sessions Claude Code l'envoie) : la *part des objectifs* est ce que les objectifs peuvent en utiliser ;
+  au-delà, ils attendent la remise à zéro de la semaine, et le reste vous est gardé. Demandez « combien me reste-t-il ? » :
+  l'assistant lit le registre.
 - Avec Gemini gratuit, Google peut utiliser vos données et les limites sont basses : activez la facturation.

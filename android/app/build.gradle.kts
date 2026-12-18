@@ -9,13 +9,20 @@ android {
     defaultConfig {
         applicationId = "com.talixio.talia"
         minSdk = 26
-        targetSdk = 35
+        // 1.133.0: Android 10's rules, so the JAR signature the assistant's server makes (src/ApkSigner.php) is accepted
+        // (apps that target Android 11 or later must carry the v2 signature, which needs Android's own tools)
+        targetSdk = 29
         // the assistant's VERSION file: one version for the server and the app
         val v = rootProject.file("../VERSION").readText().trim()
         versionName = v
         versionCode = v.split(".").let { (it[0].toInt() * 10000 + it[1].toInt()) * 100 + it[2].toInt() }
     }
     buildTypes {
+        debug {
+            // 1.131.0: the test build installs beside the signed app (another id), to try Talia before the owner's key exists
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+        }
         release {
             isMinifyEnabled = false
             // signed by the owner's key in CI only (TALIA_KEYSTORE…): never a key in this public repository
@@ -35,6 +42,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    // an app installed from the owner's server, not from a store: the store's target rule does not stop the build
+    lint { disable += "ExpiredTargetSdkVersion"; checkReleaseBuilds = false }
 }
 
 dependencies {

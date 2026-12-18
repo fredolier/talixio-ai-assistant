@@ -50,6 +50,16 @@ check('infra: CVE totals, per machine, unknown ones say why', str_contains($r, '
 $r = $app->tools->run('infra_cve', ['host' => 'pve3-caddy']);
 check('infra: CVEs of one machine, with the fix or « no fix yet »', str_contains($r, 'high CVE-2025-0001: openssl 3.5.1-1 → fixed in 3.5.4-1') && str_contains($r, 'low CVE-2025-0002: glibc 2.41-12, no fix yet'), $r);
 
+// 1.142.0 (J2-2): « état du parc » without the model: a sentence, then the machines and the CVEs as cards
+check('infra: « état du parc » is understood, spoken or written', \Talixio\InfraTools::isAsk("Talia, l'état du parc ?") && \Talixio\InfraTools::isAsk('comment vont mes machines')
+    && \Talixio\InfraTools::isAsk('how are my machines doing') && !\Talixio\InfraTools::isAsk('installe le parc de machines'));
+$reply = $app->agent()->chat('web', 'état du parc');
+check('infra: answered without the model: who needs attention, then a table card (problems first) and a CVE card', str_starts_with($reply, '3 machine(s), 2 needing attention: old-box, pve3-caddy.')
+    && preg_match('/\n---\n```card\n(\{.*?\})\n```/s', $reply, $m) && ($c = json_decode($m[1], true))['type'] === 'table' && $c['rows'][0][0] === 'old-box' && $c['rows'][2][0] === 'pihole-102'
+    && str_contains($reply, '"type":"number"') && str_contains($reply, '1 with a fix available, 1 high'), $reply);
+$says = (new \Talixio\InfraTools($app->tools, $app))->spoken(false);
+check('infra: where machines may not be named, the counts only, no card', $says === '3 machine(s), 2 needing attention.', $says);
+
 proc_terminate($proc);
 
 // D-6: the collector's signed alert (security: replays the attacks: no secret, forged, old, replayed)
