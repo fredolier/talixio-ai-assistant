@@ -70,6 +70,7 @@ final class Settings
                 ['TALIXIO_NOTIFY', 'Channels used', 'multi', 'Only configured channels are used.', ['webpush' => 'App notifications', 'email' => 'Email', 'signal' => 'Signal', 'telegram' => 'Telegram', 'ntfy' => 'ntfy']],
                 ['TALIXIO_NOTIFY_ROUTES', 'Channels per kind of notification', 'routes', 'Among the channels used above. The app\'s bell keeps every notification.', ['types' => Notifier::TYPES, 'channels' => ['webpush' => 'App notifications', 'email' => 'Email', 'signal' => 'Signal', 'telegram' => 'Telegram', 'ntfy' => 'ntfy']]],
                 ['TALIXIO_NOTIFY_NEUTRAL', 'Notifications without content', 'bool', 'Only "New message in General": the content stays in the app. Always so for Confidential and Secret spaces.'],
+                ['TALIXIO_LOOSE_ENDS_AT', 'Daily point on what is left hanging', 'text', 'At this time (e.g. 09:00), a notification lists what newly hangs: objectives without news, emails to answer, tasks past their date, your gestures, requests, the agent team\'s open missions. Said once, again after a week. Empty = off. No model call.'],
                 ['TALIXIO_HEARTBEAT_MINUTES', 'Periodic check (minutes)', 'number', 'Reads the HEARTBEAT.md checklist and tells you if something needs attention. 0 = off. Each check is a model call.'],
                 ['TALIXIO_NTFY_URL', 'ntfy address', 'secret', 'https://ntfy.sh/<long-random-topic>'],
                 ['TALIXIO_NTFY_TOKEN', 'ntfy token', 'secret', 'Only for a protected ntfy server.'],
@@ -185,6 +186,8 @@ final class Settings
                 ['TALIXIO_TEAM_URL', 'Agent team address', 'url', 'The master\'s address, https://host:port (its API is served over TLS only).'],
                 ['TALIXIO_TEAM_TOKEN', 'Agent team token', 'secret', 'Made on the master with « talixio-agent token add assistant --scope approve »: it can give missions and pass on your answers, never change keys, models or secrets. Never the master\'s own token.'],
                 ['TALIXIO_TEAM_FINGERPRINT', 'Master certificate fingerprint', 'text', 'The 64 hexadecimal digits the master prints at start (.talixio/tls-fingerprint). Nothing is sent to a master whose certificate differs. Empty only when the master has a certificate from a recognised authority.'],
+                ['TALIXIO_TEAM_LIBRARY_TOKEN', 'Token for the team to read the library', 'secret', 'Empty: the team cannot read your library. 32 characters or more (for example « openssl rand -hex 24 »); give the same value to the master as ASSISTANT_LIBRARY_TOKEN (pack « assistant »). The team searches by keywords and reads one file at a time, Internal content only, masked as stored, read only.'],
+                ['TALIXIO_TEAM_LIBRARY_FOLDER', 'Library folder open to the team', 'text', 'One folder and its subfolders, for example /Talixio. Empty: the whole library (a Confidential or Secret space\'s folder always stays out).'],
             ]],
             'browser' => ['Browser and approvals', '', [
                 ['TALIXIO_BROWSER', 'Browser', 'select', 'Installed with install.sh --with-browser.', ['auto' => 'on when installed', 'off' => 'off']],
@@ -261,7 +264,7 @@ final class Settings
     public const DEFAULTS = [
         'TALIXIO_NAME' => 'Talixio', 'TALIXIO_FORECAST_MODEL' => 'timesfm-2.5', 'TALIXIO_LANG' => 'auto', 'TALIXIO_TIMEZONE' => 'UTC', 'TALIXIO_HISTORY_MESSAGES' => '40', 'TALIXIO_HISTORY_TOKENS' => '12000', 'TALIXIO_PROVIDER' => 'anthropic',
         'TALIXIO_DEEP_THINKING_TOKENS' => '8000', 'TALIXIO_BUDGET_DAILY_USD' => '0', 'TALIXIO_BUDGET_MONTHLY_USD' => '0', 'TALIXIO_EUR_USD' => '1.10', 'TALIXIO_MAX_PARALLEL_JOBS' => '3',
-        'TALIXIO_JOB_MAX_USD' => '2.00', 'TALIXIO_JOB_MAX_USD_LIMIT' => '10', 'TALIXIO_JOB_EFFORT' => 'medium', 'TALIXIO_NOTIFY' => 'webpush,email,signal,telegram,ntfy', 'TALIXIO_HEARTBEAT_MINUTES' => '0', 'TALIXIO_TASK_REMINDER' => '18:00', 'TALIXIO_TASKS_GOOGLE' => '1',
+        'TALIXIO_JOB_MAX_USD' => '2.00', 'TALIXIO_JOB_MAX_USD_LIMIT' => '10', 'TALIXIO_JOB_EFFORT' => 'medium', 'TALIXIO_NOTIFY' => 'webpush,email,signal,telegram,ntfy', 'TALIXIO_HEARTBEAT_MINUTES' => '0', 'TALIXIO_TASK_REMINDER' => '18:00', 'TALIXIO_LOOSE_ENDS_AT' => '09:00', 'TALIXIO_TASKS_GOOGLE' => '1',
         'TALIXIO_SMTP_PORT' => '587', 'TALIXIO_SMTP_AUTH' => 'password', 'TALIXIO_MAILBOX_AUTH' => 'password', 'TALIXIO_SMTP_SECURITY' => 'auto', 'TALIXIO_IMAP_PORT' => '993', 'TALIXIO_EMAIL_REQUIRE_AUTH' => '1',
         'TALIXIO_MAILBOX_IMAP_PORT' => '993', 'TALIXIO_MAILBOX_SMTP_PORT' => '465', 'TALIXIO_SEARCH' => 'auto', 'TALIXIO_EMBEDDINGS' => 'auto',
         'TALIXIO_OLLAMA_URL' => 'http://127.0.0.1:11434', 'TALIXIO_EMBEDDINGS_DIMS' => '', 'TALIXIO_TRANSCRIBE' => 'auto', 'TALIXIO_MEETING_TIER' => 'standard', 'TALIXIO_VOICE_NOTE_MAX_SECONDS' => '180', 'TALIXIO_VISION_INDEX' => '1',

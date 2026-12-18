@@ -268,6 +268,10 @@ The board updates by itself every few seconds while you look at it.
   job's report) older than a month on a subject you spoke of this week. « Qu'est-ce qui traîne ? » (« what is left
   hanging? ») lists them; in a chat app outside, titles only where the level allows, else counts. A routine can read
   them with `loose_ends` to propose what to relaunch; nothing is relaunched or answered by it.
+- **The daily point on what is left hanging** (1.172.0): each day at 09:00 (Settings → Channels → Notifications, *Daily point
+  on what is left hanging*; empty turns it off), one notification lists what newly hangs, without a model; the list
+  also counts the agent team's missions still open after three days. Something already said is not said again for a
+  week, then comes back marked *still, after a week*. A day with nothing new sends nothing.
 - **Indicators** (1.139.0, Activity → Indicators): what the agents' work gave over the last 7 days, against the 7
   before, counted without a model and only from what the agents do not decide: the share of their requests you approved
   (refused, « yes, but » and left to expire count against), of objectives met by their checks, of 👍 among your votes

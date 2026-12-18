@@ -51,6 +51,16 @@ Sous les demandes, le même onglet montre :
 
 Il faut Talixio Agent Network 0.36.0 ou plus récent sur le maître.
 
+## Votre bibliothèque comme mémoire de l'équipe
+L'équipe peut lire un dossier de votre bibliothèque, pour que ses agents partent de ce que vous avez déjà écrit (plans,
+notes, transcriptions). Dans Réglages → Mon équipe d'agents, indiquez un **jeton de l'équipe pour lire la bibliothèque**
+(32 caractères ou plus) et le **dossier** à ouvrir (par exemple `/Talixio` ; vide : toute la bibliothèque). Sur le
+maître, installez le paquet `assistant` et donnez à sa commande le même jeton (`ASSISTANT_LIBRARY_TOKEN`) et l'adresse de
+votre assistant (`ASSISTANT_URL`). L'équipe cherche par mots-clés et lit un fichier à la fois ; elle ne voit que le
+contenu Interne (le dossier d'un espace Confidentiel ou Secret reste fermé), tel qu'il est stocké : avec la
+pseudonymisation, les noms restent masqués. Elle n'écrit rien. L'onglet montre combien de fois elle a lu, et quand. Videz
+le jeton pour fermer aussitôt.
+
 ## Sessions de code
 Si le paquet `code` de l'équipe est installé, **Sessions de code** lance une session Claude Code sur l'un de ses
 projets : le nom du projet (celui de `CODE_PROJECTS` dans le paquet), la consigne et, si vous voulez, une branche
@@ -70,6 +80,11 @@ sauté). Une route **Europe uniquement** n'envoie jamais à un modèle hors d'Eu
 refusé. Routes et plafonds se règlent dans la configuration du maître (`[routes.<nom>]`, `max_calls_per_day`,
 `max_tokens_per_day`). Dans la discussion, demandez « quels modèles utilise mon équipe ? » : l'assistant lit la même
 liste. Il faut Talixio Agent Network 0.37.0 ou plus récent.
+
+**Alertes de quotas.** Quand un modèle de l'équipe atteint 80 % de son plafond du jour (appels ou jetons), ou le plafond
+lui-même, l'assistant vous prévient, une fois par jour et par niveau, dans vos notifications : quel modèle, combien il a
+pris, et que ses routes passent au modèle suivant. Il regarde toutes les dix minutes ; un modèle présent dans plusieurs
+routes n'est signalé qu'une fois.
 
 ## Limites
 - L'espace où vous êtes ne bloque pas ces appels : ce qui sort est une mission que vous avez approuvée, ou un oui ou un

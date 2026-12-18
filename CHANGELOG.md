@@ -3,6 +3,32 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.172.0 (2026-12-18)
+
+Proactive analyses: the daily point on what is left hanging (PRD Fleet).
+
+- Each day at 09:00 (Settings → Channels → Notifications, *Daily point on what is left hanging*, empty = off), one notification
+  lists what newly hangs, found without a model: objectives without news, emails to answer, tasks past their date,
+  your gestures, requests, and now the agent team's missions still open after three days. Said once, again after a
+  week; nothing new, nothing sent. « Qu'est-ce qui traîne ? » lists the team's missions too.
+
+## 1.171.0 (2026-12-18)
+
+Quota alerts for my agent team (PRD Fleet).
+
+- A team model at 80 % of its daily cap (calls or tokens), or at the cap, is said in the notifications once a day and
+  level, with what it used and that its routes go to their next model. Checked every ten minutes by the worker, only
+  when the team is connected.
+
+## 1.170.0 (2026-12-18)
+
+Your library as my agent team's memory (PRD Talia/Fleet).
+
+- Settings → My agent team: a token for the team to read the library and the one folder it may read. The team's
+  `assistant` pack (Talixio Agent Network 0.39.0) searches it by keywords and reads one file at a time through
+  `GET /api/team/library`: Internal content only (a Confidential or Secret space's folder stays closed), as stored
+  (masked with pseudonymisation), read only. To handle → My agent team shows whether it is open and how often it was read.
+
 ## 1.167.0 (2026-12-18)
 
 After Fred's first try of Talia: a French voice, and nothing silent.
@@ -55,6 +81,7 @@ The wake word « Talia » in the Android app (J6-1).
   Piper's neural voices when available), measured on held-out voices, and published only when it catches 80 % of
   « Talia » with at most one false wake per hour of speech.
 - FAQ: Voice notes, meetings and transcription → *Wake word « Talia »*, in both languages.
+
 ## 1.163.0 (2026-12-18)
 
 Update or restart your machines: the assistant shows the simulated plan, and carries it out once you approve

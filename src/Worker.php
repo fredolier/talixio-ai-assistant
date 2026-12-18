@@ -119,6 +119,7 @@ final class Worker
             $this->guard('knowledge', fn() => $app->knowledge()->tick($now)); // 1.44.0: digests and dossiers of the coding agents' work
             $this->guard('graph', fn() => $app->graph()->tick($now));
             $this->guard('billing', fn() => $app->billing()->sync(false, $now)); // every 6 hours at most
+            if ($app->team()->configured()) $this->guard('team quotas', fn() => $app->team()->checkQuotas($now)); // 1.171.0: a team model near or at its daily cap, said once a day
         }
         if ($now - $this->lastBatch >= 60) { // answers of the Mistral batches (summaries, the Mind)
             $this->lastBatch = $now;
@@ -164,6 +165,7 @@ final class Worker
         if ($paused) return;
         $this->guard('tasks calendar', fn() => $app->board()->syncGoogle());
         $this->guard('tasks reminder', fn() => $app->board()->remind($now));
+        $this->guard('loose ends', fn() => $app->looseEnds()->nudge($now)); // 1.172.0: what newly hangs, once a day, no model
     }
 
     /** Whether $seconds have passed since the last time this ran (kept in the database: a restart does not reset it). Marks it as run. */

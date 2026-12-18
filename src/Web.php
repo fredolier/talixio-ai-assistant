@@ -61,6 +61,11 @@ final class Web
             $this->json($code === 200 ? ['ok' => true] : ['error' => $msg], $code);
             return;
         }
+        if ($path === '/api/team/library') { // 1.170.0: my agent team reads the library with its own token, no session here
+            [$code, $r] = $method === 'GET' ? $this->app->teamLibrary()->serve($_GET, (string)preg_replace('/^Bearer\s+/i', '', (string)($_SERVER['HTTP_AUTHORIZATION'] ?? ''))) : [405, ['error' => 'GET only']];
+            $this->json($r, $code);
+            return;
+        }
         if ($path === '/api/agents/install' && $method === 'GET') { $this->agentInstall(); return; } // 1.48.0: curl … | sh with a one-time code, no session
         if (in_array($path, ['/api/agents/hook', '/api/agents/wait', '/api/agents/next', '/api/agents/job', '/api/agents/file', '/api/agents/check', '/api/agents/usage', '/api/agents/gesture'], true)) { $this->agentHook($path, $method); return; } // a coding agent's hook script: the agents token, no session here
         if (str_starts_with($path, '/api/federation/') && in_array($path, ['/api/federation/pair', '/api/federation/push', '/api/federation/pull', '/api/federation/bye', '/api/federation/ask', '/api/federation/queries'], true)) { $this->federationPublic($path, $method); return; } // another person's assistant: its own secret, no session here
@@ -354,7 +359,7 @@ final class Web
                 return ['message' => $msg, 'messages' => $this->app->store->messagesAfter($before)];
             })(),
             // 1.138.0: my agent team (Talixio Agent Network): what its commands wait for, answered by the person only
-            $path === '/api/team' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->approvals() + ['missions' => array_slice($t->missions(), 0, 20)]),
+            $path === '/api/team' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->approvals() + ['missions' => array_slice($t->missions(), 0, 20), 'library' => $this->app->teamLibrary()->stats()]),
             // 1.160.0: a code session on the team, started or gone on with by the person
             $path === '/api/team/code' && $m === 'POST' => $this->team(fn($t) => ['configured' => true, 'mission' => $t->codeSession((string)($b['project'] ?? ''), (string)($b['brief'] ?? ''), (string)($b['branch'] ?? ''))]),
             (bool)preg_match('#^/api/team/approvals/(ap-[0-9a-f]{12})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->answer($mm[1],
