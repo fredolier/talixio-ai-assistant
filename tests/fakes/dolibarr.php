@@ -17,8 +17,8 @@ $now = time();
 $day = 86400;
 $third = [1 => 'Acme SARL', 2 => 'Bistro du Port', 3 => 'Cabinet Martin'];
 $inv = [
-    ['ref' => 'FA2612-0001', 'socid' => 1, 'date' => $now - 40 * $day, 'date_lim_reglement' => $now - 10 * $day, 'total_ttc' => '1200.00', 'remaintopay' => '1200', 'paye' => '0', 'statut' => '1'],
-    ['ref' => 'FA2612-0002', 'socid' => 2, 'date' => $now - 5 * $day, 'date_lim_reglement' => $now + 25 * $day, 'total_ttc' => '480.50', 'remaintopay' => '480.5', 'paye' => '0', 'statut' => '1'],
+    ['ref' => 'FA2612-0001', 'socid' => 1, 'date' => $now - 40 * $day, 'date_lim_reglement' => $now - 10 * $day, 'total_ttc' => '1200.00', 'total_ht' => '1000.00', 'remaintopay' => '1200', 'paye' => '0', 'statut' => '1'],
+    ['ref' => 'FA2612-0002', 'socid' => 2, 'date' => $now - 5 * $day, 'date_lim_reglement' => $now + 25 * $day, 'total_ttc' => '480.50', 'total_ht' => '400.42', 'remaintopay' => '480.5', 'paye' => '0', 'statut' => '1'],
     ['ref' => 'FA2611-0007', 'socid' => 1, 'date' => $now - 70 * $day, 'date_lim_reglement' => $now - 40 * $day, 'total_ttc' => '600.00', 'sumpayed' => '200', 'paye' => '0', 'statut' => '1'],
     ['ref' => 'FA2611-0003', 'socid' => 3, 'date' => $now - 80 * $day, 'date_lim_reglement' => $now - 50 * $day, 'total_ttc' => '900.00', 'remaintopay' => '0', 'paye' => '1', 'statut' => '2'],
 ];
