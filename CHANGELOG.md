@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.160.0 (2026-12-18)
+
+Code sessions on my agent team, started and gone on with from the assistant (in place of the companion containers).
+
+- To handle → My agent team → **Code sessions**: a project of the team's code pack, a brief, optionally a branch
+  `fleet/…` to go on with; the team runs one Claude Code session with `code-start` and reports its branch and commits.
+- Pilotage → Agents: an ended Fleet session's card offers **Start a session on this branch** with the next brief.
+- Tool `team_code_session` (an action, approved first). Project and branch names are checked before anything is sent.
+
 ## 1.150.0 (2026-12-18)
 
 The week's Claude plan, shared among every session (PRD Talia/Fleet: the burndown for every companion).

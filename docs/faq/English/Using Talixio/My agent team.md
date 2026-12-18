@@ -46,6 +46,15 @@ Under the requests, the same tab shows:
 
 This needs Talixio Agent Network 0.36.0 or later on the master.
 
+## Code sessions
+With the team's `code` pack installed, **Code sessions** starts a Claude Code session on one of its projects: the
+project's name (as in the pack's `CODE_PROJECTS`), the brief, and optionally a branch `fleet/…` to go on with. The team
+runs it in a disposable container, on a branch `fleet/<topic>-<date>`, and pushes only that branch: merging stays yours.
+The session shows on Pilotage → Agents (with the pack's board settings), with its brief, result, branch and cost. When it
+has ended, its card there offers **Start a session on this branch**: write what comes next (your remarks after a review,
+a next step) and a new session reads the branch's last commits and your brief, then pushes the branch again. This is how
+the team replaces companion containers. In the chat: « have my team fix … in demo » (the assistant asks you first).
+
 ## Models and routes
 The same tab lists the team's **routes**: a route names several models in order of preference (for example a European
 model first, then another provider). For each model: its region (Europe or outside Europe), the calls and tokens it took

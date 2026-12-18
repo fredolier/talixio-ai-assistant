@@ -338,6 +338,8 @@ final class Web
             })(),
             // 1.138.0: my agent team (Talixio Agent Network): what its commands wait for, answered by the person only
             $path === '/api/team' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->approvals() + ['missions' => array_slice($t->missions(), 0, 20)]),
+            // 1.160.0: a code session on the team, started or gone on with by the person
+            $path === '/api/team/code' && $m === 'POST' => $this->team(fn($t) => ['configured' => true, 'mission' => $t->codeSession((string)($b['project'] ?? ''), (string)($b['brief'] ?? ''), (string)($b['branch'] ?? ''))]),
             (bool)preg_match('#^/api/team/approvals/(ap-[0-9a-f]{12})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->answer($mm[1],
                 match ((string)($b['decision'] ?? '')) { 'approve' => true, 'refuse' => false, default => $this->fail(400, 'decision: approve or refuse') }, (string)($b['note'] ?? ''))),
             // 1.135.0 (PRD J7): how my agent team is doing, its improvement notebook (decided by the person), the monthly review

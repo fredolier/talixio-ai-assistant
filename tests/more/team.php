@@ -59,6 +59,18 @@ $m = $team->start('Survey hosting in Europe', 'three offers with prices');
 check('team: a mission starts with its objective and criterion', $m['id'] === 'm-00aa11bb22cd' && $m['state'] === 'running'
     && json_decode($lastReq()['body'] ?? '', true) === ['objective' => 'Survey hosting in Europe', 'criterion' => 'three offers with prices']);
 
+// 1.160.0: a code session as a mission of the team: the project, the branch to go on with and the brief, checked first
+$cs = $team->codeSession('demo', "Add a CSV export.\nTests included.", 'fleet/csv-20261218-0930');
+$obj = json_decode($lastReq()['body'] ?? '', true)['objective'] ?? '';
+check('team: a code session is a mission naming code-start, the project, the branch and the brief as written', $cs['state'] === 'running'
+    && str_contains($obj, 'code-start demo fleet/csv-20261218-0930 <brief>') && str_contains($obj, "-----\nAdd a CSV export.\nTests included.\n-----"), $obj);
+$n = count($requests());
+$bad = []; foreach ([['demo; rm', 'x', ''], ['demo', 'x', 'main'], ['demo', 'x', 'fleet/../main'], ['demo', '  ', '']] as [$pj, $br, $bn]) {
+    try { $team->codeSession($pj, $br, $bn); } catch (\InvalidArgumentException $e) { $bad[] = $e->getMessage(); }
+}
+check('team: a project, a branch that is not the team\'s or an empty brief is refused before anything is sent', count($bad) === 4 && count($requests()) === $n, json_encode($bad));
+check('team: the code session tool is an action, approved first', in_array('team_code_session', Tools::EFFECTS, true) && in_array('team_code_session', $tools->names(), true));
+
 // the key curl pins is checked in its own handshake, before the request: another key, and nothing leaves
 $n = count($requests());
 $pins = new \ReflectionProperty(\Talixio\AgentNetwork::class, 'pins');
@@ -109,6 +121,10 @@ check('team web: the person accepts a proposal', $r['_code'] === 200 && $r['stat
 check('team web: a proposal decided once is not decided again', $web('/api/team/improvements/7', ['decision' => 'refuse'])['_code'] === 502);
 check('team web: a decision that is neither is refused (notebook)', $web('/api/team/improvements/7', ['decision' => 'maybe'])['_code'] === 400);
 check('team web: a proposal number that is not one is not routed', $web('/api/team/improvements/0', ['decision' => 'accept'])['_code'] === 404);
+$c = $web('/api/team/code', ['project' => 'demo', 'brief' => 'Fix the typo.']);
+check('team web: the person starts a code session from the page', $c['_code'] === 200 && ($c['mission']['id'] ?? '') === 'm-00aa11bb22cd'
+    && str_contains(json_decode($lastReq()['body'] ?? '', true)['objective'] ?? '', 'on a new branch fleet/<topic>-<date>'), $c['_raw']);
+check('team web: a branch that is not the team\'s is refused (code session)', $web('/api/team/code', ['project' => 'demo', 'brief' => 'x', 'branch' => 'main'])['_code'] === 400);
 $v = $web('/api/team/review');
 check('team web: the monthly review draws closed missions with their thread', $v['_code'] === 200 && $v['closed'] === 12 && ($v['drawn'][0]['result'] ?? '') === 'There are 42.'
     && ($v['drawn'][0]['thread'][0] ?? '') === 'master tool: wc', $v['_raw']);

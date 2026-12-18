@@ -42,6 +42,19 @@ final class TeamTools
                 return "mission {$m['id']} given to the team ({$m['state']}); follow it with team_missions.";
             },
             fn(array $a) => 'Give my agent team the mission: ' . mb_substr((string)($a['objective'] ?? ''), 0, 1200) . "\nAchieved when: " . mb_substr((string)($a['criterion'] ?? ''), 0, 600));
+        $this->tools->register('team_code_session', 'Have my agent team run one Claude Code session on one of its code projects: it works on a branch fleet/<topic>-<date> in a '
+            . 'disposable container and pushes only that branch (merging stays the user\'s). With branch, it goes on with that branch (remarks after a review, a next step). The session '
+            . 'shows on Pilotage → Agents; follow it with team_missions. The user approves first.',
+            ['project' => ['type' => 'string', 'description' => 'a project name from the team\'s code projects'], 'brief' => ['type' => 'string', 'description' => 'what the session should do, self-contained'],
+             'branch' => ['type' => 'string', 'description' => 'optional: fleet/… to go on with']], ['project', 'brief'],
+            function (array $a) {
+                if (($g = $this->tools->outsideRuntime('Have my agent team run a code session')) !== null) return $g;
+                try { $m = $this->app->team()->codeSession((string)$a['project'], (string)$a['brief'], (string)($a['branch'] ?? '')); }
+                catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
+                return "code session asked to the team as mission {$m['id']} ({$m['state']}); it shows on Pilotage → Agents when it starts.";
+            },
+            fn(array $a) => 'Have my agent team run a Claude Code session on ' . mb_substr((string)($a['project'] ?? ''), 0, 60) . (trim((string)($a['branch'] ?? '')) !== '' ? ' (going on with ' . mb_substr((string)$a['branch'], 0, 90) . ')' : '')
+                . ":\n" . mb_substr((string)($a['brief'] ?? ''), 0, 1200));
         $this->tools->register('team_mission_stop', 'Stop one of my agent team\'s missions (an id from team_missions): the master stops working on it. The user approves first.',
             ['mission' => ['type' => 'string']], ['mission'],
             function (array $a) {

@@ -167,6 +167,24 @@ final class AgentNetwork
         return self::shape($m);
     }
 
+    /**
+     * 1.160.0 (in place of the companion containers): a Claude Code session on the team's code pack, as a mission the master
+     * carries out with `code-start` (and the approval the master asks for it, if any). A project as named in the pack's
+     * CODE_PROJECTS; a branch `fleet/…` to go on with one; the brief passed as is.
+     */
+    public function codeSession(string $project, string $brief, string $branch = ''): array
+    {
+        $project = trim($project); $brief = trim($brief); $branch = trim($branch);
+        if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,59}$/', $project)) throw new \InvalidArgumentException('A project is a name from the team\'s code projects (letters, digits, . _ -).');
+        if ($branch !== '' && !preg_match('#^fleet/[A-Za-z0-9][A-Za-z0-9._-]{0,79}$#', $branch)) throw new \InvalidArgumentException('A branch to go on with is one the team made: fleet/<topic>-<date>.');
+        if ($brief === '') throw new \InvalidArgumentException('Write the brief: what the session should do.');
+        $brief = mb_substr($brief, 0, 8000);
+        $objective = "Start one Claude Code session with the code pack (the command code-start), and nothing else: project \"$project\""
+            . ($branch !== '' ? ", going on with the branch \"$branch\" (code-start $project $branch <brief>)" : ', on a new branch fleet/<topic>-<date>')
+            . ". Give it this brief exactly as written between the lines:\n-----\n$brief\n-----\nWhen the session ends, report its branch, its commits and its result.";
+        return $this->start($objective, 'The session has ended and its branch, commits and result are reported; or why it could not start.');
+    }
+
     public function stop(string $id): array
     {
         if (!preg_match(self::MISSION_ID, $id)) throw new \InvalidArgumentException('No such mission.');

@@ -8279,6 +8279,13 @@ function abWire() {
         toast({ off: t('Resumed. The assistant’s reading is off: answer it yourself.'), budget: t('Resumed. The budget is reached: the assistant did not read it.'), failed: t('Resumed, but the assistant could not read it: answer it yourself.'),
           no_question: t('Resumed: the assistant sees nothing to do next. Write what it should do.') }[r.analysis] || t('Resumed: the assistant’s proposal is below.'));
       }
+      else if (act === 'fleetgo') { // 1.160.0: a new session of the team on this session's branch
+        const g = abFleetBranch(AB.sessions.find(x => x.id === AB.sel)), ta = $('#ab-fleet-brief');
+        if (!g || !ta || !ta.value.trim()) { ta?.focus(); return; }
+        b.disabled = true;
+        await post('api/team/code', { project: g.project, branch: g.branch, brief: ta.value });
+        ta.value = ''; toast(t('Given to the team: the session shows on Pilotage → Agents when it starts.')); b.disabled = false;
+      }
       else if (act === 'usesug') { const ta = $('#ab-reply'); if (ta) { ta.value = b.dataset.text; ta.focus(); } return; }
       else if (act === 'judge') {
         const ok = b.dataset.ok === '1', note = ok ? '' : (prompt(t('What should it have answered?')) || '');
@@ -8611,7 +8618,7 @@ async function abOpen(id, quiet) {
   if (fresh) {
     box.dataset.id = id;
     box.innerHTML = `<div class="ab-d-top"></div><div class="ab-thread"></div><div class="ab-dock"><div class="ab-dock-top"></div>${over ? `<p class="muted small">${esc(s.state === 'stopped' ? t('This session was stopped.') : t('This session has ended.'))}</p>${s.agent === 'claude-code' && (s.state === 'ended' || s.job) ? `<div class="ab-reopen"><button type="button" class="btn small btn-primary" data-abact="reopen">${esc(t('Resume and re-read'))}</button>
-        <span class="muted small">${esc(t('The assistant reads where it stopped and proposes what to do next. Your answer continues this same session on its machine (the listener must run there).'))}</span></div>` : ''}`
+        <span class="muted small">${esc(t('The assistant reads where it stopped and proposes what to do next. Your answer continues this same session on its machine (the listener must run there).'))}</span></div>` : ''}${abFleetGo(s)}`
       : `<div class="ab-compose"><textarea id="ab-reply" rows="1" placeholder="${esc(t('Reply to this session…'))}"></textarea><button type="button" class="btn small btn-primary" data-abact="send">${esc(t('Send'))}</button></div>${s.agent === 'claude-code' && !s.job ? `<p class="ab-relay-note muted small">${esc(t('Claude Code takes this as a message passed on by its hook, not as typed in its window: for a sensitive step (a push, a change in another project) it may ask you to confirm there.'))}</p>` : ''}`}</div>`;
   }
   const pct = x => Math.round(x.confidence * 100) + '%';
@@ -8634,6 +8641,18 @@ async function abOpen(id, quiet) {
   abPane('ab-detail');
   abRender();
   if (!quiet && s.column === 'need' && s.state === 'waiting') post(`api/agents/s/${encodeURIComponent(id)}/seen`, {}).catch(() => {});
+}
+/** 1.160.0: a Fleet session's project (its folder /fleet/<project>) and the branch it pushed, read from its last message. */
+function abFleetBranch(s) {
+  if (!s || s.agent !== 'fleet') return null;
+  const b = /pushed to (fleet\/[A-Za-z0-9][A-Za-z0-9._-]{0,79})/.exec(s.last_message || ''), p = /^\/fleet\/([A-Za-z0-9][A-Za-z0-9._-]{0,59})$/.exec(s.cwd || '');
+  return b && p ? { branch: b[1], project: p[1] } : null;
+}
+function abFleetGo(s) {
+  const g = abFleetBranch(s); if (!g) return '';
+  return `<div class="ab-reopen ab-fleet-go"><label class="small" for="ab-fleet-brief">${esc(t('Go on with the branch {branch}', { branch: g.branch }))}</label>
+    <textarea id="ab-fleet-brief" rows="2" maxlength="8000" placeholder="${esc(t('What the next session should do (remarks after your review, a next step)…'))}"></textarea>
+    <span><button type="button" class="btn small btn-primary" data-abact="fleetgo">${esc(t('Start a session on this branch'))}</button> <span class="muted small">${esc(t('A new session of your agent team reads the branch\'s last commits and this brief, then pushes the branch again.'))}</span></span></div>`;
 }
 // while the Agents tab is on screen, the 4-second poll keeps the board live
 function abVisible() { return !$('#view-pilotage').hidden && $('.ptab[data-ptab="agents"]')?.getAttribute('aria-selected') === 'true' && !document.hidden; }
@@ -9992,6 +10011,12 @@ function teamMoreRender() {
     <p class="muted small">${esc(t('A route tries its models in order: the first one allowed and under its daily cap answers. A Europe-only route never sends to a model outside Europe.'))}</p>
     ${!md ? '' : md.error ? `<p class="inbox-intro no-i18n" role="status">${esc(md.error)}</p>` : (md.routes || []).length ? `<ul class="team-list">${md.routes.map(route).join('')}</ul>`
       : `<p class="muted small">${esc(t('No route yet: every agent uses its own model (default: {m}). Routes are set in the master\'s configuration.', { m: md.default || '—' }))}</p>`}
+    ${head('team-h-code', 'Code sessions')}
+    <p class="muted small">${esc(t('A Claude Code session on one of the team\'s projects, in a disposable container: it works on a branch fleet/… and pushes only that branch; merging stays yours. It shows on Pilotage → Agents.'))}</p>
+    <form class="team-code" id="team-code"><label>${esc(t('Project'))}<input name="project" required maxlength="60" autocomplete="off" placeholder="demo"></label>
+      <label>${esc(t('Branch to go on with (optional)'))}<input name="branch" maxlength="90" autocomplete="off" placeholder="fleet/…"></label>
+      <label class="team-code-brief">${esc(t('Brief'))}<textarea name="brief" rows="3" required maxlength="8000" placeholder="${esc(t('What the session should do, tests included…'))}"></textarea></label>
+      <div class="team-acts"><button class="btn small btn-primary" type="submit">${esc(t('Start the session'))}</button></div></form>
     ${head('team-h-missions', 'Missions', (IX.missions || []).length)}
     ${(IX.missions || []).length ? `<ul class="team-list">${IX.missions.map(mission).join('')}</ul>` : `<p class="muted small">${esc(t('No mission yet. Ask in the chat: « give my agent team a mission… ».'))}</p>`}
     ${head('team-h-notes', 'Improvement notebook', open.length)}
@@ -10004,6 +10029,13 @@ function teamMoreRender() {
   for (const li of box.querySelectorAll('.team-item[data-id]')) for (const b of li.querySelectorAll('[data-a]')) b.onclick = async () => {
     b.disabled = true;
     try { await post(`api/team/improvements/${li.dataset.id}`, { decision: b.dataset.a }); toast(t('Recorded')); IX.audit = null; teamMore(); } catch (e) { toast(e.message); b.disabled = false; }
+  };
+  $('#team-code').onsubmit = async e => {
+    e.preventDefault(); const f = e.target, b = f.querySelector('[type=submit]'); b.disabled = true;
+    try {
+      await post('api/team/code', { project: f.project.value, branch: f.branch.value, brief: f.brief.value });
+      toast(t('Given to the team: the session shows on Pilotage → Agents when it starts.')); f.reset(); loadInbox().catch(() => {});
+    } catch (err) { toast(err.message); } finally { b.disabled = false; }
   };
   $('#team-review').onclick = async () => { try { IX.review = await api('api/team/review'); } catch (e) { IX.review = { error: e.message }; } teamMoreRender(); };
 }

@@ -4093,6 +4093,10 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #view-inbox .team-table :is(th,td){padding:var(--sp-1) var(--sp-2);text-align:left;border-bottom:1px solid var(--border)}
 #view-inbox .team-table .num{text-align:right;font-variant-numeric:tabular-nums}
 #view-inbox .team-item .team-cap{color:var(--status-waiting)}
+/* 1.160.0: a code session on the team */
+#view-inbox .team-code{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
+#view-inbox .team-code label{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-1);color:var(--muted-foreground)}
+#view-inbox .team-code :is(.team-code-brief,.team-acts){grid-column:1/-1}
 #view-inbox .ix-row[data-kind=team] .ix-sub pre{margin:var(--sp-1) 0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:var(--fs-1);color:var(--foreground)}
 #view-inbox .ix-sub code{padding:0 var(--sp-1);border-radius:var(--r-sm);background:var(--muted);color:var(--foreground);font-family:var(--font-mono);font-size:var(--fs-1)}
 #view-inbox .ix-sub :is(.ab-safe,.ab-risk){font-size:var(--fs-1);font-weight:var(--fw-medium)}
@@ -4179,6 +4183,8 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #view-pilotage .ab-costs-table table{width:100%;border-collapse:collapse;font-size:var(--fs-1)}
 #view-pilotage .ab-costs-table :is(th,td){padding:var(--sp-1) var(--sp-2);text-align:left;border-bottom:1px solid var(--border)}
 #view-pilotage .ab-costs-table .num{text-align:right;font-variant-numeric:tabular-nums}
+/* 1.160.0: go on with a Fleet session's branch */
+#view-pilotage .ab-fleet-go{display:flex;flex-direction:column;gap:var(--sp-1)}
 #view-pilotage .ab-tools{gap:var(--sp-2)}
 #view-pilotage .ab-tools > .btn{gap:var(--sp-2)}
 #view-pilotage #ab-new-btn::before{content:none}
