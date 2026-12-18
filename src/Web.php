@@ -1292,6 +1292,8 @@ final class Web
 
     private function auth(): Auth { return $this->auth ??= new Auth($this->app); }
     private ?Auth $auth = null;
+    /** 1.200.0: what is said aloud may ask the fast tier (Talia's « Quick answers »): only 'fast', only spoken. */
+    private string $chatTier = 'standard';
 
     private static function minutes(int $s): string { $m = (int)ceil($s / 60); return $m <= 1 ? 'a minute' : ($m < 120 ? "$m minutes" : (int)ceil($m / 60) . ' hours'); }
 
@@ -1413,7 +1415,7 @@ final class Web
             if ($meeting) $text = trim("meeting $text");
             $this->app->agent()->audio('web', $audio, $text, $onEvent, $space);
         } else {
-            $this->app->agent()->chat('web', $text, 'standard', $files, $onEvent, $space);
+            $this->app->agent()->chat('web', $text, $this->chatTier, $files, $onEvent, $space);
         }
         $this->app->spaces()->markRead($space);
         return ['messages' => $this->app->store->messagesAfter($before, 200, $space)];
@@ -1433,6 +1435,7 @@ final class Web
         echo ": stream\n\n"; @flush();
         try {
             $this->app->driving = !empty($b['voice']) && !empty($b['drive']);
+            $this->chatTier = !empty($b['voice']) && ($b['tier'] ?? '') === 'fast' ? 'fast' : 'standard';
             $result = $this->chat(self::spoken($b), array_map('intval', (array)($b['files'] ?? [])), !empty($b['meeting']),
                 fn(array $e) => $send($e['type'], $e), (int)($b['space'] ?? 0), (int)($b['editing'] ?? 0));
             $send('done', $result);
