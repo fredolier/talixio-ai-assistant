@@ -223,6 +223,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J7's assistant side (1.138.0): under To handle → My agent team, how the team is doing (the master's synthesis,
   R219: the master audited from the assistant), its missions, the improvement notebook decided by the person, the
   monthly review of five missions drawn at random (J7-3).
+- Done: code sessions on the team from the assistant (1.160.0): To handle → My agent team → Code sessions, a Fleet
+  session's card on the board goes on with its branch, tool `team_code_session` (approved first). Left: a session is
+  not a live conversation (Claude Code runs headless, each step is a new session on the branch); the list of the
+  team's projects is typed, not read from the master (CODE_PROJECTS is a secret setting there).
 - Done: the routes over several LLM providers, assistant side (1.145.0): To handle → My agent team lists each route,
   its models in order with their region, daily caps and today's use; `team_missions` with `routes` reads them.
 - Left from the routes: caps in euros and the plan's % (the registry of 1.130.0) are not yet pushed to the master as
@@ -1019,7 +1023,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - The monitoring routine waiting for a connector (audit 9.1). Done (1.125.0): the connector, read only (`infra_state`,
   talixio-monit). Left: the routine itself (a daily « état du parc » with only the problems); actions on machines
   (D-7/D-8, dry run then approval); `infra_state` / `infra_cve` in the voice scenes. Done (1.126.0): CVE numbers
-  (`infra_cve`, matched by the collector) and the collector's signed alerts (`/api/infra/alert`). Done (1.152.0): actions
+  (`infra_cve`, matched by the collector) and the collector's signed alerts (`/api/infra/alert`). Done (1.161.0): actions
   on machines (`infra_plan` simulated, `infra_execute` always approved, talixio-cli D-8). Left: a card that shows the
   plan as a table (machines × packages) instead of text; long upgrades run in talixio-cli's request (no job queue yet);
   fleets of clients with their own rules (D-11).

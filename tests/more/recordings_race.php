@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.152.0: a piece that arrives after the recording was discarded must not bring it back. The race itself (the piece
+// 1.161.0: a piece that arrives after the recording was discarded must not bring it back. The race itself (the piece
 // already past its first check when the discard lands, then recreating the files) is closed in Recordings::chunk/discard
 // under the file lock; this checks the sequential case stays refused and leaves nothing.
 require_once __DIR__ . '/../helpers.php';
