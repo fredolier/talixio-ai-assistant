@@ -61,6 +61,15 @@ contenu Interne (le dossier d'un espace Confidentiel ou Secret reste fermé), te
 pseudonymisation, les noms restent masqués. Elle n'écrit rien. L'onglet montre combien de fois elle a lu, et quand. Videz
 le jeton pour fermer aussitôt.
 
+### Un jeton par agent ou par rôle
+Dans À traiter → Mon équipe d'agents → *Votre bibliothèque comme mémoire de l'équipe*, **Créer son jeton** donne à un agent
+ou à un rôle de l'équipe son propre jeton : son nom, ses dossiers (un par ligne) et son mode. *Lit directement* sert ce
+qu'il demande ; *Demande pour chaque fichier* fait attendre votre réponse pour chaque fichier qu'il n'a pas encore lu (une
+notification dit qui demande quoi ; **Autoriser 7 jours** ou **Refuser**, au même endroit ; cela compte dans À traiter).
+Le jeton n'est affiché qu'une fois : donnez-le à ce rôle sur le maître comme `ASSISTANT_LIBRARY_TOKEN`. Chaque demande
+figure dans *Dernières lectures*, avec l'agent, ce qu'il cherchait et si elle a été servie ; **Révoquer** ferme un jeton
+aussitôt. Quel que soit l'accord, un espace Confidentiel ou Secret reste dehors, même dans un dossier que vous avez nommé.
+
 ## Un objectif de dev, à la voix
 Dites ou écrivez « lance un objectif de dev sur le projet demo : ajouter l'export CSV, c'est fini quand les tests passent ».
 L'assistant demande votre accord (à la voix : dit, puis une touche sur l'écran), puis confie l'objectif au responsable de

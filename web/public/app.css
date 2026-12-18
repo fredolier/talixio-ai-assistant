@@ -4097,6 +4097,11 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #view-inbox .team-code{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
 #view-inbox .team-code label{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-1);color:var(--muted-foreground)}
 #view-inbox .team-code :is(.team-code-brief,.team-acts){grid-column:1/-1}
+#view-inbox .team-grant{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
+#view-inbox .team-grant label{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-1);color:var(--muted-foreground)}
+#view-inbox .team-grant :is(.team-grant-wide,.team-acts){grid-column:1/-1}
+#view-inbox .team-grant select{font:inherit;color:var(--foreground);background:var(--muted);border:1px solid var(--border);border-radius:var(--r);padding:var(--sp-2) var(--sp-3);min-height:var(--h-btn)}
+#view-inbox .team-token{word-break:break-all;user-select:all}
 #view-inbox .ix-row[data-kind=team] .ix-sub pre{margin:var(--sp-1) 0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:var(--fs-1);color:var(--foreground)}
 #view-inbox .ix-sub code{padding:0 var(--sp-1);border-radius:var(--r-sm);background:var(--muted);color:var(--foreground);font-family:var(--font-mono);font-size:var(--fs-1)}
 #view-inbox .ix-sub :is(.ab-safe,.ab-risk){font-size:var(--fs-1);font-weight:var(--fw-medium)}
