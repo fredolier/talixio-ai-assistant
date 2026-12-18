@@ -5724,7 +5724,12 @@ function libFavsLoad() {
         localStorage.removeItem(LSK + 'talixio.lib.pins');
       }
     } catch {}
-    try { const [a, b] = await Promise.all([api('api/library/favs'), api('api/library/recents')]); lib.favs = a.items; lib.recents = b.items; }
+    try {
+      const [a, b] = await Promise.all([api('api/library/favs'), api('api/library/recents')]); lib.favs = a.items;
+      // 1.152.0: a file opened while this list was on its way is newer than it (explorer 193's Ctrl+P check, flaky in CI):
+      // the server's list goes under what was opened here, not over it
+      const here = lib.recents; lib.recents = [...here, ...b.items.filter(x => !here.some(y => y.id === x.id))].slice(0, 20);
+    }
     catch { libFavsReady = null; }
   })();
 }

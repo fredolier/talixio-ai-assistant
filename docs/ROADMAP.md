@@ -1019,7 +1019,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - The monitoring routine waiting for a connector (audit 9.1). Done (1.125.0): the connector, read only (`infra_state`,
   talixio-monit). Left: the routine itself (a daily « état du parc » with only the problems); actions on machines
   (D-7/D-8, dry run then approval); `infra_state` / `infra_cve` in the voice scenes. Done (1.126.0): CVE numbers
-  (`infra_cve`, matched by the collector) and the collector's signed alerts (`/api/infra/alert`). Done (1.151.0): actions
+  (`infra_cve`, matched by the collector) and the collector's signed alerts (`/api/infra/alert`). Done (1.152.0): actions
   on machines (`infra_plan` simulated, `infra_execute` always approved, talixio-cli D-8). Left: a card that shows the
   plan as a table (machines × packages) instead of text; long upgrades run in talixio-cli's request (no job queue yet);
   fleets of clients with their own rules (D-11).

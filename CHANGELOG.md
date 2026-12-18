@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.151.0 (2026-12-18)
+## 1.152.0 (2026-12-18)
 
 Update or restart your machines: the assistant shows the simulated plan, and carries it out once you approve
 (talixio-debian D-8).
@@ -21,6 +21,11 @@ Update or restart your machines: the assistant shows the simulated plan, and car
 - Fix: a document's rendered view could stay on « Loading… » although its preview had answered (the browser suite's
   « pii » check, red on main): « Loading… » is now shown only when the preview takes more than 250 ms, a newer preview
   wins over an older one, and a document that has not loaded within 3 s is set again.
+- Fix: a recording cancelled while a piece was on its way could come back (the piece recreated its files): the piece now
+  finds it gone, under the same lock as the discard.
+- Fix: a reply that resumes an agent session could show twice in its thread when the session's prompt arrived before the
+  listener said the resume started: that prompt now delivers the replies it carries.
+- Fix: Ctrl+P could list the recent files in an old order, when the list from the server arrived after a file was opened.
 
 ## 1.150.0 (2026-12-18)
 

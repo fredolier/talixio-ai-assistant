@@ -228,6 +228,7 @@ final class AgentHub
                 // it is already in the thread (queued, then delivered) and was already counted as your answer
                 if (str_contains($p, self::RELAYED)) break;
                 if ((int)$s['job'] > 0 && $this->justDelivered($id, $p)) break; // 1.50.0: a reply the listener resumed it with, already shown
+                if ((int)$s['job'] > 0 && $this->deliverResumed($s, $p)) break; // 1.152.0: the same, when its prompt arrives before the listener said it started
                 $lastEv = $this->app->store->q('SELECT kind, text FROM agent_events WHERE session = ? ORDER BY id DESC LIMIT 1', [$id])->fetch();
                 if (!$lastEv || $lastEv['kind'] !== 'started' || trim($lastEv['text']) !== trim($p)) $this->log($id, 'you', 'prompt', $p); // a started job's prompt is already shown
                 if ($s['state'] === 'waiting') { // answered in the terminal: what the assistant expected is scored, and the answer is a decision (1.44.0)
@@ -377,6 +378,23 @@ final class AgentHub
     }
 
     /** The prompt is the text of the replies delivered last (the listener resumed the session with them, joined) */
+    /**
+     * 1.152.0: the resumed session's prompt can reach us before the listener reports that the resume started (the browser
+     * suite's « agent resume » check showed the reply twice in CI): if that prompt is exactly the replies the resume
+     * carries, they are delivered now, as « started » would have done, and the prompt is not shown again.
+     */
+    private function deliverResumed(array $s, string $p): bool
+    {
+        $j = $this->app->store->q("SELECT * FROM agent_jobs WHERE session = ? AND state = 'sent' AND upto > 0 ORDER BY id DESC LIMIT 1", [$s['id']])->fetch();
+        if (!$j) return false;
+        $c = $this->app->store->q("SELECT * FROM agent_commands WHERE session = ? AND delivered IS NULL AND kind = 'reply' AND id <= ? ORDER BY id", [$s['id'], (int)$j['upto']])->fetchAll();
+        if (!$c || trim(implode("\n\n", array_column($c, 'text'))) !== trim($p)) return false;
+        foreach (array_slice($c, 1) as $more) $this->deliver($more, []);
+        $this->deliver($c[0], ['seq' => (int)$s['seq'] + 1]);
+        $this->app->store->q('UPDATE agent_jobs SET upto = 0, tries = 0 WHERE id = ?', [(int)$j['id']]);
+        return true;
+    }
+
     private function justDelivered(string $id, string $p): bool
     {
         $t = [];
