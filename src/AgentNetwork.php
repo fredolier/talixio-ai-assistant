@@ -306,6 +306,65 @@ final class AgentNetwork
         return ['id' => $id, 'state' => self::clean($r['state'] ?? ($accept ? 'accepted' : 'refused'), 20)];
     }
 
+    // ---------- 1.215.0: the team factory (agent-network 0.51.0, decision 70) ----------
+
+    /** One role of a proposal or of the team, as the master gives it; what agents wrote is data. */
+    private static function teamRole(array $r): array
+    {
+        return ['name' => self::clean($r['name'] ?? '', 60), 'description' => self::clean($r['description'] ?? '', 300), 'instructions' => self::clean($r['instructions'] ?? '', 6000),
+            'commands' => array_values(array_map(fn($c) => self::clean($c, 120), array_slice(array_filter((array)($r['commands'] ?? []), 'is_string'), 0, 16))),
+            'model' => self::clean($r['model'] ?? '', 60), 'budget_tokens' => max(0, (int)($r['budget_tokens'] ?? 0)), 'from' => self::clean($r['from'] ?? '', 120)];
+    }
+
+    /** Team proposals (with their problems and review), the team roles in force with how their agents did, the history. */
+    public function teams(): array
+    {
+        $d = $this->call('GET', '/api/teams');
+        $proposals = array_values(array_map(function ($p) {
+            $body = (array)($p['proposal'] ?? []);
+            $review = (array)($p['review'] ?? []);
+            return ['id' => max(0, (int)($p['id'] ?? 0)), 'agent' => self::clean($p['agent'] ?? '', 80), 'state' => self::clean($p['state'] ?? '', 20),
+                'objective' => self::clean($body['objective'] ?? '', 1000), 'reason' => self::clean($body['reason'] ?? '', 2000),
+                'roles' => array_values(array_map(fn($r) => self::teamRole((array)$r), array_slice(array_filter((array)($body['roles'] ?? []), 'is_array'), 0, 12))),
+                'retire' => array_values(array_map(fn($n) => self::clean($n, 60), array_slice(array_filter((array)($body['retire'] ?? []), 'is_string'), 0, 12))),
+                'problems' => array_values(array_map(fn($x) => self::clean($x, 300), array_slice(array_filter((array)($p['problems'] ?? []), 'is_string'), 0, 20))),
+                'review' => ['by' => self::clean($review['by'] ?? '', 80), 'verdict' => self::clean($review['verdict'] ?? '', 20), 'note' => self::clean($review['note'] ?? '', 4000)],
+                'note' => self::clean($p['note'] ?? '', 1000), 'created' => intdiv(max(0, (int)($p['created_ms'] ?? 0)), 1000)];
+        }, array_slice(array_filter((array)($d['proposals'] ?? []), 'is_array'), 0, 100)));
+        $roles = array_values(array_map(fn($r) => ['name' => self::clean($r['name'] ?? '', 80), 'version' => max(0, (int)($r['version'] ?? 0)), 'offered' => (bool)($r['offered'] ?? false),
+            'role' => self::teamRole((array)($r['role'] ?? [])), 'agents' => array_map('intval', array_filter((array)($r['agents'] ?? []), 'is_numeric'))],
+            array_slice(array_filter((array)($d['roles'] ?? []), 'is_array'), 0, 100)));
+        return ['proposals' => $proposals, 'roles' => $roles];
+    }
+
+    /** The person's decision on a team proposal (the page only, never a tool); force approves one not reviewed. */
+    public function teamDecide(int $id, bool $approve, bool $force = false, string $note = ''): array
+    {
+        if ($id < 1) throw new \InvalidArgumentException('No such proposal.');
+        $body = ['decision' => $approve ? 'approve' : 'refuse', 'note' => trim(mb_substr($note, 0, 1000))];
+        if ($approve && $force) $body['force'] = true;
+        $r = $this->call('POST', '/api/teams/proposals/' . $id, $body);
+        return ['id' => $id, 'state' => self::clean($r['state'] ?? ($approve ? 'approved' : 'refused'), 20),
+            'changed' => array_values(array_map(fn($c) => self::clean($c, 80), array_filter((array)($r['changed'] ?? []), 'is_string')))];
+    }
+
+    /**
+     * « Compose l'équipe pour … »: a mission for the master, which has its staffing/architect propose the team and its
+     * staffing/reviewer check it. Nothing changes before the person approves on the page.
+     */
+    public function compose(string $objective, string $context = ''): array
+    {
+        $objective = trim($objective); $context = trim($context);
+        if ($objective === '') throw new \InvalidArgumentException('Say the objective the team is for.');
+        $text = "Team factory: compose the team for this objective, written by the person between the lines:\n-----\n" . mb_substr($objective, 0, 3000) . "\n-----\n"
+            . ($context !== '' ? "What the person adds (where to look, what exists, constraints):\n-----\n" . mb_substr($context, 0, 3000) . "\n-----\n" : '')
+            . "1. Read the installed roles and the open proposals with team_view.\n"
+            . "2. Create one agent of the role staffing/architect; give it the objective, what the person adds, and the roles it needs from team_view (in full: it does not read them otherwise). It files a proposal with propose_team.\n"
+            . "3. When the journal says the proposal is filed, create one agent of the role staffing/reviewer and give it that proposal in full (team_view with its number). It reviews it with review_team.\n"
+            . "4. Report the proposal's number, its roles in one line each, the reviewer's verdict and its main point. Create no agent of a team role and do not start the work: the person approves the team first (To handle → My agent team).";
+        return $this->start($text, 'A team proposal is filed and reviewed, and its number, roles and verdict are reported; or why it could not be.');
+    }
+
     /** The monthly review: five missions closed in the last 30 days, drawn at random, with their thread. */
     public function review(): array
     {

@@ -62,6 +62,28 @@ Sous les demandes, le même onglet montre :
 
 Il faut Talixio Agent Network 0.36.0 ou plus récent sur le maître.
 
+## L'équipe qui se compose elle-même (Propositions d'équipe)
+Vous n'avez pas à écrire les rôles de l'équipe. Dites à l'assistant ou à Talia : *« compose l'équipe pour faire
+l'inventaire du parc Talixio et le gérer depuis talixio-debian »*. Vous pouvez ajouter où chercher ou ce qui existe déjà.
+Après votre accord, l'équipe s'en charge en trois temps :
+1. son **architecte** propose les rôles à partir de ceux qui sont déjà installés, qui servent de modèles : ce que chacun
+   fait, ses commandes, son modèle et son budget conseillés ;
+2. son **relecteur** vérifie la proposition : droits, coût, rôles en double, rôle inutile, résultat mesurable ;
+3. la proposition vous attend dans **À traiter → Mon équipe d'agents → Propositions d'équipe**. Vous y voyez chaque
+   rôle, ses consignes, l'avis du relecteur et ce qui empêche de l'appliquer s'il y a un problème.
+
+**Valider l'équipe** rend ses rôles (`team/…`) disponibles tout de suite, dans une nouvelle version. **Refuser** ne
+change rien. Une proposition pas encore relue ne se valide qu'avec **Valider sans relecture**. Donnez ensuite le travail
+à l'équipe comme une mission. Pour faire évoluer l'équipe (un rôle qui manque, deux qui font la même chose, un qui ne
+sert à rien), demandez-le de la même façon. Les auditeurs de l'équipe peuvent aussi le proposer d'eux-mêmes.
+
+Un rôle d'équipe n'utilise que des commandes déjà installées sur le maître. Il n'apporte ni droit, ni dossier, ni
+secret nouveau. Il ne garde les secrets du rôle dont il part que pour les commandes qu'ils ont en commun, et la carte le
+dit. *« Lis-moi la proposition d'équipe »* la fait lire par l'assistant. Valider reste un geste à vous, sur cette page :
+aucun outil de l'assistant ne peut le faire.
+
+Il faut Talixio Agent Network 0.51.0 ou plus récent sur le maître.
+
 ## Votre bibliothèque comme mémoire de l'équipe
 L'équipe peut lire un dossier de votre bibliothèque, pour que ses agents partent de ce que vous avez déjà écrit (plans,
 notes, transcriptions). Dans Réglages → Mon équipe d'agents, indiquez un **jeton de l'équipe pour lire la bibliothèque**

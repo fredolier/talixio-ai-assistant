@@ -3,6 +3,19 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.215.0 (2026-12-18)
+
+The team composes itself (with Talixio Agent Network 0.51.0, the team factory).
+
+- **New:** « compose l'équipe pour … » (tool `team_compose`, asked first) has the team's architect propose the roles for
+  an objective, using the installed roles as templates, and its reviewer check them. The proposal waits in To handle →
+  My agent team → **Team proposals**: each role with its instructions, commands, model, budget and template, the
+  reviewer's verdict, and what keeps it from being applied. **Approve the team** or **Refuse**, once; a proposal not
+  reviewed yet only with **Approve without review**. The team roles in force are listed with their version and how
+  their agents did.
+- **New:** « lis-moi la proposition d'équipe » (tool `team_proposals`, a read written by others). No tool decides on a
+  proposal: only the person, on the page.
+
 ## 1.214.0 (2026-12-18)
 
 Security review of the day's agent-team surfaces.

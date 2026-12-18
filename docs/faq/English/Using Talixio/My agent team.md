@@ -57,6 +57,28 @@ Under the requests, the same tab shows:
 
 This needs Talixio Agent Network 0.36.0 or later on the master.
 
+## The team composes itself (Team proposals)
+You do not write the team's roles. Tell the assistant or Talia: *"compose the team to inventory the Talixio fleet and
+run it from talixio-debian"*. You can add where to look or what already exists. After your approval, the team works in
+three steps:
+1. its **architect** proposes the roles, using the roles already installed as templates: what each one does, its
+   commands, and its advised model and budget;
+2. its **reviewer** checks the proposal: rights, cost, overlapping roles, useless roles, measurable result;
+3. the proposal waits for you in **To handle → My agent team → Team proposals**. You see each role, its instructions,
+   the reviewer's verdict, and what keeps it from being applied if there is a problem.
+
+**Approve the team** makes its roles (`team/…`) available at once, as a new version. **Refuse** changes nothing. A
+proposal that has not been reviewed yet can only be approved with **Approve without review**. Then give the team the
+work as a mission. To change the team (a missing role, two roles doing the same work, one that serves nothing), ask the
+same way. The team's auditors may also propose it on their own.
+
+A team role only uses commands already installed on the master. It brings no new right, folder or secret. It keeps the
+secrets of the role it starts from only for the commands they share, and the card says so. *"Read me the team
+proposal"* has the assistant read it to you. Approving stays your own act, on this page: no tool of the assistant can do
+it.
+
+This needs Talixio Agent Network 0.51.0 or later on the master.
+
 ## Your library as the team's memory
 The team can read one folder of your library, so its agents start from what you already wrote (plans, notes, transcripts).
 In Settings → My agent team, set a **token for the team to read the library** (32 characters or more) and the **folder**

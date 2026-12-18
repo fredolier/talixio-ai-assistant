@@ -120,6 +120,29 @@ final class TeamTools
             },
             fn(array $a) => is_string($t = self::trial($this->app, $a)) ? 'Try a role change A/B (refused before asking: ' . $t . ')'
                 : "Try a change to the role {$t['role']} A/B over {$t['tasks']} tasks. Variant b adds:\n" . $t['change']);
+        // 1.215.0: the team factory (agent-network 0.51.0): the team proposes its own roles, the person approves on the page
+        $this->tools->register('team_compose', 'Have my agent team compose the team for an objective (« compose l\'équipe pour … », « monte une équipe qui … »): its architect '
+            . 'proposes the roles (from the roles installed, as templates: what each does, its commands, model and budget), its reviewer checks the proposal, and the user approves or '
+            . 'refuses it on To handle → My agent team. Also for a change to the team: a role missing, two that overlap, one that serves nothing. Nothing changes and no work starts before the '
+            . 'user approves; then give the work with team_mission_start. Follow it with team_proposals. The user approves first.',
+            ['objective' => ['type' => 'string', 'description' => 'what the team is for, self-contained: the team does not see this conversation'],
+             'context' => ['type' => 'string', 'description' => 'optional: what the user said about where to look, what exists (a repository, machines, tools) and constraints']], ['objective'],
+            function (array $a) {
+                if (($g = $this->tools->outsideRuntime('Have my agent team compose a team')) !== null) return $g;
+                try { $m = $this->app->team()->compose((string)$a['objective'], (string)($a['context'] ?? '')); }
+                catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
+                return "asked to the team as mission {$m['id']}: its architect proposes, its reviewer checks; the proposal then waits for the user on To handle → My agent team (team_proposals reads it).";
+            },
+            fn(array $a) => 'Have my agent team compose the team for: ' . mb_substr((string)($a['objective'] ?? ''), 0, 1200)
+                . (trim((string)($a['context'] ?? '')) !== '' ? "\nWhat it should know: " . mb_substr((string)$a['context'], 0, 800) : ''));
+        $this->tools->register('team_proposals', 'My agent team\'s team proposals (« lis-moi la proposition d\'équipe », « quelle équipe propose-t-il ? »): each with its objective, the roles it '
+            . 'creates or changes (what each does, commands, model, budget, the installed role it starts from), the roles it retires, the reviewer\'s verdict and what cannot be applied; and the team '
+            . 'roles in force with their version. Approving or refusing is the user\'s, on To handle → My agent team, never a tool. ' . self::DATA,
+            ['proposal' => ['type' => 'integer', 'description' => 'optional: one proposal in full, by its number']], [],
+            function (array $a) {
+                try { $t = $this->app->team()->teams(); } catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
+                return self::DATA . "\n" . self::teamsText($t, (int)($a['proposal'] ?? 0));
+            });
         $this->tools->register('team_mission_stop', 'Stop one of my agent team\'s missions (an id from team_missions): the master stops working on it. The user approves first.',
             ['mission' => ['type' => 'string']], ['mission'],
             function (array $a) {
@@ -128,6 +151,27 @@ final class TeamTools
                 return "mission {$m['id']}: {$m['state']}.";
             },
             fn(array $a) => 'Stop the agent team\'s mission ' . mb_substr((string)($a['mission'] ?? ''), 0, 40));
+    }
+
+    /** Team proposals as text: the open ones in full (or one by its number), the others in a line; the roles in force. */
+    public static function teamsText(array $t, int $one = 0): string
+    {
+        $role = fn($r) => "  - team/{$r['name']}: {$r['description']}" . ($r['commands'] ? ' Commands: ' . implode(', ', $r['commands']) . '.' : '')
+            . ($r['from'] !== '' ? " From {$r['from']}." : '') . ($r['model'] !== '' ? " Model {$r['model']}." : '') . ($r['budget_tokens'] ? " Budget {$r['budget_tokens']} tokens a mission." : '');
+        $full = fn($p) => "Proposal {$p['id']} ({$p['state']}, from {$p['agent']}): {$p['objective']}\n Why: {$p['reason']}\n"
+            . ($p['roles'] ? implode("\n", array_map($role, $p['roles'])) . "\n" : '') . ($p['retire'] ? ' Retires: ' . implode(', ', array_map(fn($n) => "team/$n", $p['retire'])) . "\n" : '')
+            . ($p['review']['verdict'] !== '' ? " Review by {$p['review']['by']}: {$p['review']['verdict']}. " . mb_substr($p['review']['note'], 0, 1500) . "\n" : " Not reviewed yet.\n")
+            . ($p['problems'] ? ' Cannot be applied as it is: ' . implode('; ', $p['problems']) . "\n" : '');
+        if ($one > 0) {
+            foreach ($t['proposals'] as $p) if ($p['id'] === $one) return $full($p);
+            return "No team proposal $one.";
+        }
+        $open = array_filter($t['proposals'], fn($p) => $p['state'] === 'proposed');
+        $out = $open ? implode('', array_map($full, $open)) : "No team proposal waits for the user.\n";
+        $done = array_slice(array_filter($t['proposals'], fn($p) => $p['state'] !== 'proposed'), 0, 5);
+        if ($done) $out .= 'Decided: ' . implode('; ', array_map(fn($p) => "{$p['id']} {$p['state']} ({$p['objective']})", $done)) . "\n";
+        $out .= $t['roles'] ? 'Team roles in force: ' . implode(', ', array_map(fn($r) => "{$r['name']} v{$r['version']}", $t['roles'])) . '.' : 'No team role yet.';
+        return $out;
     }
 
     public static function missionText(array $m, bool $full): string

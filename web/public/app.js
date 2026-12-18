@@ -10175,6 +10175,7 @@ function teamMore() {
     IX.auditAt = Date.now();
     api('api/team/audit').then(d => { IX.audit = d; teamMoreRender(); }).catch(e => { IX.audit = { error: e.message }; teamMoreRender(); });
     api('api/team/grants').then(d => { IX.gate = d; teamMoreRender(); }).catch(e => { IX.gate = { error: e.message }; teamMoreRender(); });
+    api('api/team/teams').then(d => { IX.teams = d; teamMoreRender(); }).catch(e => { IX.teams = { error: e.message }; teamMoreRender(); });
   }
   teamMoreRender();
 }
@@ -10221,7 +10222,31 @@ function teamMoreRender() {
       <div class="team-acts"><button class="btn small btn-primary" type="submit">${esc(t('Make its token'))}</button></div></form>
     ${IX.gateToken ? `<p class="muted small" role="status">${esc(t('Its token, shown once: give it to that role on the master as ASSISTANT_LIBRARY_TOKEN.'))} <code class="team-token no-i18n">${esc(IX.gateToken)}</code></p>` : ''}
     ${(gt?.reads || []).length ? `<details class="what-args"><summary>${esc(t('Last reads ({n})', { n: gt.reads.length }))}</summary><ul class="team-list">${gt.reads.map(readLi).join('')}</ul></details>` : ''}`;
-  box.innerHTML = `${head('team-h-audit', 'How the team is doing')}
+  // 1.215.0: the team factory: the team proposes its roles (architect), a reviewer checks, the person approves or refuses here
+  const tm = IX.teams, tps = (tm?.proposals || []), topen = tps.filter(p => p.state === 'proposed'), tdone = tps.filter(p => p.state !== 'proposed').slice(0, 5);
+  const troleLi = r => `<li><b class="no-i18n">team/${esc(r.name)}</b> <span class="no-i18n">${esc(r.description)}</span>
+    <div class="ix-meta">${r.commands.length ? `<span>${esc(t('Commands: {list}', { list: r.commands.join(', ') }))}</span>` : `<span>${esc(t('No command'))}</span>`}
+      ${r.from ? `<span>${esc(t('From the role {role}, whose secrets it keeps for the commands they share', { role: r.from }))}</span>` : ''}${r.model ? `<span>${esc(t('Model: {m}', { m: r.model }))}</span>` : ''}
+      ${r.budget_tokens ? `<span>${esc(t('{n} tokens a mission', { n: nf(r.budget_tokens) }))}</span>` : ''}</div>
+    <details class="what-args"><summary>${esc(t('Its instructions'))}</summary><pre class="no-i18n">${esc(r.instructions)}</pre></details></li>`;
+  const tprop = p => `<li class="team-item" data-team="${p.id}"><div class="team-line"><b class="no-i18n">#${p.id}</b><span class="no-i18n">${esc(p.objective)}</span><span class="no-i18n">${esc(p.agent)}</span>${p.created ? ixTime(p.created) : ''}</div>
+    <div class="team-text no-i18n muted">${esc(p.reason)}</div>
+    ${p.roles.length ? `<ul class="team-roles">${p.roles.map(troleLi).join('')}</ul>` : ''}
+    ${p.retire.length ? `<div class="team-text">${esc(t('Retires: {list}', { list: p.retire.map(n => 'team/' + n).join(', ') }))}</div>` : ''}
+    ${p.review.verdict ? `<div class="team-text"><span class="chip">${esc(t(p.review.verdict === 'ok' ? 'Reviewed: nothing blocks' : 'Reviewed: concerns'))}</span> <span class="no-i18n">${esc(p.review.by)}</span></div><div class="team-text no-i18n">${esc(p.review.note)}</div>`
+      : p.state === 'proposed' ? `<div class="team-text"><span class="chip">${esc(t('Not reviewed yet'))}</span></div>` : ''}
+    ${p.problems.length ? `<div class="team-text"><b>${esc(t('Cannot be applied as it is:'))}</b> <span class="no-i18n">${esc(p.problems.join('; '))}</span></div>` : ''}
+    ${p.state === 'proposed' ? `<div class="team-acts"><button class="btn small" type="button" data-t="refuse">${esc(t('Refuse'))}</button>${p.problems.length ? ''
+      : `<button class="btn small btn-primary" type="button" data-t="${p.review.verdict ? 'approve' : 'force'}">${icon('check')}${esc(t(p.review.verdict ? 'Approve the team' : 'Approve without review'))}</button>`}</div>`
+      : `<div class="ix-meta"><span class="chip">${esc(t(p.state === 'approved' ? 'Approved' : 'Refused'))}</span></div>`}</li>`;
+  const teamsHtml = `${head('team-h-teams', 'Team proposals', topen.length)}
+    <p class="muted small">${esc(t('The team composes itself: its architect proposes roles from those installed, its reviewer checks, you decide. A role only uses commands already installed and brings no new right. Ask in the chat: « compose l\'équipe pour … ».'))}</p>
+    ${tm?.error ? `<p class="inbox-intro no-i18n" role="status">${esc(tm.error)}</p>` : ''}
+    ${topen.length || tdone.length ? `<ul class="team-list">${topen.concat(tdone).map(tprop).join('')}</ul>` : tm && !tm.error ? `<p class="muted small">${esc(t('No team proposal yet.'))}</p>` : ''}
+    ${(tm?.roles || []).length ? `<details class="what-args"><summary>${esc(t('Team roles in force ({n})', { n: tm.roles.length }))}</summary><ul class="team-roles">${tm.roles.map(r => `<li><b class="no-i18n">${esc(r.name)}</b> <span class="chip">${esc(t('version {v}', { v: r.version }))}</span> <span class="no-i18n">${esc(r.role.description)}</span>
+      <div class="ix-meta">${Object.entries(r.agents || {}).map(([k, v]) => `<span class="no-i18n">${esc(k)}: ${v}</span>`).join('')}</div></li>`).join('')}</ul></details>` : ''}`;
+  box.innerHTML = `${teamsHtml}
+    ${head('team-h-audit', 'How the team is doing')}
     ${a?.error ? `<p class="inbox-intro no-i18n" role="status">${esc(a.error)}</p>` : !au ? `<p class="muted small">${esc(t('Loading…'))}</p>`
       : `<pre class="team-summary no-i18n">${esc(au.summary)}</pre>${agents ? `<details class="what-args"><summary>${esc(t('Each agent ({n})', { n: au.agents.length }))}</summary>
       <div class="team-table"><table><thead><tr><th>${esc(t('Agent'))}</th><th>${esc(t('Role'))}</th><th>${esc(t('State'))}</th><th class="num">${esc(t('Tokens'))}</th><th class="num">${esc(t('Done'))}</th><th class="num">${esc(t('Impossible'))}</th><th class="num">${esc(t('Errors'))}</th></tr></thead><tbody>${agents}</tbody></table></div></details>` : ''}`}
@@ -10248,6 +10273,13 @@ function teamMoreRender() {
   for (const li of box.querySelectorAll('.team-item[data-id]')) for (const b of li.querySelectorAll('[data-a]')) b.onclick = async () => {
     b.disabled = true;
     try { await post(`api/team/improvements/${li.dataset.id}`, { decision: b.dataset.a }); toast(t('Recorded')); IX.audit = null; teamMore(); } catch (e) { toast(e.message); b.disabled = false; }
+  };
+  for (const li of box.querySelectorAll('.team-item[data-team]')) for (const b of li.querySelectorAll('[data-t]')) b.onclick = async () => {
+    b.disabled = true;
+    try {
+      await post(`api/team/teams/${li.dataset.team}`, { decision: b.dataset.t === 'refuse' ? 'refuse' : 'approve', force: b.dataset.t === 'force' });
+      toast(t(b.dataset.t === 'refuse' ? 'Refused' : 'Approved: its roles are offered to the team now.')); IX.auditAt = 0; teamMore();
+    } catch (e) { toast(e.message); b.disabled = false; }
   };
   $('#team-code').onsubmit = async e => {
     e.preventDefault(); const f = e.target, b = f.querySelector('[type=submit]'); b.disabled = true;
