@@ -6,6 +6,7 @@ namespace Talixio;
 final class Worker
 {
     private int $lastSummary = 0;
+    private int $lastTeamDev = 0;
     private int $lastBatch = 0;
     private int $lastFed = 0;
     private int $lastEmail = 0;
@@ -120,6 +121,10 @@ final class Worker
             $this->guard('graph', fn() => $app->graph()->tick($now));
             $this->guard('billing', fn() => $app->billing()->sync(false, $now)); // every 6 hours at most
             if ($app->team()->configured()) $this->guard('team quotas', fn() => $app->team()->checkQuotas($now)); // 1.171.0: a team model near or at its daily cap, said once a day
+        }
+        if (!$paused && $now - $this->lastTeamDev >= TeamDev::FOLLOW_EVERY && $app->team()->configured()) { // 1.173.0: a development objective given to the team, its end said once
+            $this->lastTeamDev = $now;
+            $this->guard('team dev', fn() => $app->teamDev()->follow($now));
         }
         if ($now - $this->lastBatch >= 60) { // answers of the Mistral batches (summaries, the Mind)
             $this->lastBatch = $now;

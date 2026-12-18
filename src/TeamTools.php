@@ -55,6 +55,23 @@ final class TeamTools
             },
             fn(array $a) => 'Have my agent team run a Claude Code session on ' . mb_substr((string)($a['project'] ?? ''), 0, 60) . (trim((string)($a['branch'] ?? '')) !== '' ? ' (going on with ' . mb_substr((string)$a['branch'], 0, 90) . ')' : '')
                 . ":\n" . mb_substr((string)($a['brief'] ?? ''), 0, 1200));
+        $this->tools->register('team_dev_objective', 'Give my agent team a development objective on one of its code projects (« lance un objectif de dev sur le projet X »): its lead runs '
+            . 'Claude Code sessions on one branch fleet/<topic>-<date>, at most the number given, until the objective is done by its criterion; the sessions open the pull request; merging stays the user\'s. '
+            . 'The user is told when it ends, with a few sentences read aloud and the pull request; « où en est l\'objectif … » and « arrête l\'objectif … » work on it. '
+            . 'Use it for a project of the team; goal_start is for a folder on one of the user\'s own machines. The user approves first.',
+            ['project' => ['type' => 'string', 'description' => 'a project name from the team\'s code projects'],
+             'title' => ['type' => 'string', 'description' => 'a short name, the one the user will say (« où en est l\'objectif … »)'],
+             'objective' => ['type' => 'string', 'description' => 'what to do, self-contained: the team does not see this conversation'],
+             'done_when' => ['type' => 'string', 'description' => 'how to tell it is done, checkable (tests that pass, a behaviour)'],
+             'sessions' => ['type' => 'integer', 'description' => 'optional: at most this many sessions, 1 to 6, default 3']], ['project', 'title', 'objective', 'done_when'],
+            function (array $a) {
+                if (($g = $this->tools->outsideRuntime('Give my agent team a development objective')) !== null) return $g;
+                try { $o = $this->app->teamDev()->start((string)$a['project'], (string)$a['title'], (string)$a['objective'], (string)$a['done_when'], (int)($a['sessions'] ?? 3) ?: 3); }
+                catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
+                return "development objective « {$o['title']} » given to the team as mission {$o['id']}; the user is told when it ends; « où en est l'objectif {$o['title']} » follows it.";
+            },
+            fn(array $a) => 'Give my agent team the development objective « ' . mb_substr((string)($a['title'] ?? ''), 0, 60) . ' » on ' . mb_substr((string)($a['project'] ?? ''), 0, 60)
+                . ', at most ' . max(1, min(6, (int)($a['sessions'] ?? 3) ?: 3)) . " sessions:\n" . mb_substr((string)($a['objective'] ?? ''), 0, 1200) . "\nDone when: " . mb_substr((string)($a['done_when'] ?? ''), 0, 600));
         $this->tools->register('team_mission_stop', 'Stop one of my agent team\'s missions (an id from team_missions): the master stops working on it. The user approves first.',
             ['mission' => ['type' => 'string']], ['mission'],
             function (array $a) {

@@ -18,6 +18,17 @@ Several fleets of machines (yours, a client's), each with its own talixio-debian
   alert claiming another fleet than its signer's is refused.
 - FAQ « Your machines » / « Vos machines »: several fleets.
 
+## 1.173.0 (2026-12-18)
+
+A development objective by voice, from the ask to the pull request (with agent-network 0.42.0).
+
+- « Lance un objectif de dev sur le projet X » gives my agent team a development objective (`team_dev_objective`,
+  approved first; by voice, said then touched): its lead runs Claude Code sessions on one branch, three at most by
+  default, until the objective is met, and the sessions open the pull request. Merging stays yours.
+- Its end is said once in a notification: a few sentences written to be read aloud, then the pull request. Followed every
+  two minutes while it runs, with one call to the team.
+- « Où en est l'objectif X ? », « arrête l'objectif X » and the morning point cover these objectives, without a model.
+
 ## 1.172.0 (2026-12-18)
 
 Proactive analyses: the daily point on what is left hanging (PRD Fleet).

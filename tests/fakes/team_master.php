@@ -33,6 +33,8 @@ while (true) {
         if (isset($answered[$m[1]])) $send(400, ['error' => "approval {$m[1]} is no longer waiting (approved)"]);
         else { $answered[$m[1]] = true; $d = json_decode($body, true); $send(200, ['id' => $m[1], 'state' => $d['decision'] === 'approve' ? 'approved' : 'refused']); }
     }
+    elseif ($method === 'GET' && $path === '/api/missions' && is_file("$log.missions")) $send(200, ['missions' => json_decode((string)file_get_contents("$log.missions"), true)]); // 1.173.0: a test sets them
+    elseif ($method === 'POST' && preg_match('#^/api/missions/(m-[0-9a-f]{12})/stop$#', $path, $m)) $send(200, ['id' => $m[1], 'objective' => 'x', 'state' => 'stopped', 'created_ms' => 1765000000000]);
     elseif ($method === 'GET' && $path === '/api/missions') $send(200, ['missions' => [['id' => 'm-00aa11bb22cc', 'objective' => 'Survey hosting', 'criterion' => 'three offers', 'state' => 'running', 'tokens_spent' => 1200, 'created_ms' => 1765000000000]]]);
     elseif ($method === 'POST' && $path === '/api/missions') { $d = json_decode($body, true); $send(201, ['id' => 'm-00aa11bb22cd', 'objective' => $d['objective'], 'criterion' => $d['criterion'], 'state' => 'running', 'tokens_spent' => 0, 'created_ms' => 1765000000000]); }
     elseif ($method === 'GET' && str_starts_with($path, '/api/spend')) $send(200, ['days' => 7, 'lines' => [['day' => '2026-12-17', 'alias' => 'fast', 'model' => 'mistral-small', 'calls' => 3, 'input' => 900, 'output' => 300]],

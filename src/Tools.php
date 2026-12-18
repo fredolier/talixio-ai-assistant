@@ -1351,7 +1351,7 @@ final class Tools
         'kb_move', 'kb_save_note', 'kb_trash', 'mail_send', 'memory_append', 'memory_replace', 'mind_observe', 'peer_ask', 'peer_publish',
         'peer_send', 'role_case_add', 'role_evaluate', 'role_improve', 'role_install', 'role_publish', 'role_record', 'role_save', 'routine_feedback',
         'schedule_job', 'schedule_task', 'script_delete', 'script_run', 'script_save', 'share_create', 'share_revoke', 'shell_run', 'shell_save',
-        'site_api_save', 'skill_delete', 'skill_save', 'spotify_control', 'spotify_play', 'spotify_save', 'team_code_session', 'team_mission_start', 'team_mission_stop', 'usage_bill'];
+        'site_api_save', 'skill_delete', 'skill_save', 'spotify_control', 'spotify_play', 'spotify_save', 'team_code_session', 'team_dev_objective', 'team_mission_start', 'team_mission_stop', 'usage_bill'];
 
     /** Tools whose results are written by others: emails, web pages, search results, connectors. */
     public static function untrustedSource(string $name): bool

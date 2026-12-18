@@ -4626,5 +4626,12 @@ window.I18N.fr = {
   "Left hanging: {n} to look at": "Ce qui traîne : {n} à regarder",
   "Daily point on what is left hanging": "Point quotidien de ce qui traîne",
   "At this time (e.g. 09:00), a notification lists what newly hangs: objectives without news, emails to answer, tasks past their date, your gestures, requests, the agent team's open missions. Said once, again after a week. Empty = off. No model call.": "À cette heure (par ex. 09:00), une notification liste ce qui vient de se mettre à traîner : objectifs sans nouvelles, mails à répondre, tâches en retard, vos gestes, demandes, missions ouvertes de l'équipe d'agents. Dit une fois, puis de nouveau après une semaine. Vide = désactivé. Aucun appel de modèle.",
-  "Wake word: listen for « Talia » on this phone, even screen off (nothing is recorded or sent before the word)": "Mot d'éveil : écouter « Talia » sur ce téléphone, même écran éteint (rien n'est enregistré ni envoyé avant le mot)"
+  "Wake word: listen for « Talia » on this phone, even screen off (nothing is recorded or sent before the word)": "Mot d'éveil : écouter « Talia » sur ce téléphone, même écran éteint (rien n'est enregistré ni envoyé avant le mot)",
+  "Development objective « {title} »: {state}": "Objectif de dev « {title} » : {state}",
+  "Pull request: {url}": "Pull request : {url}",
+  "« {title} » on {project}: {state}": "« {title} » sur {project} : {state}",
+  "Its pull request is open.": "Sa pull request est ouverte.",
+  "Stopped the objective « {title} »: my agent team stops working on it.": "Objectif « {title} » arrêté : mon équipe d'agents arrête d'y travailler.",
+  "could not be done": "impossible à faire",
+  "expired": "expiré"
 };
