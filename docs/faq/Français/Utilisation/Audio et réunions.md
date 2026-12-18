@@ -51,11 +51,36 @@
   La réponse part à la session comme la vôtre, comme tapée sur le tableau ; la carte de Talia montre aussi un bouton par
   option. Un agent qui demande à lancer un outil sur votre machine peut être refusé à la voix (« non »), jamais
   autorisé : autorisez-le sur le tableau.
+- **Les gestes que vous seul faites** (1.129.0) : un push, une fusion, une étiquette, un déploiement, un script sur une
+  de vos machines. Une session d'agent ou l'assistant (« rappelle-moi de pousser la branche à 18 h ») le prépare : la
+  commande exacte, la machine, le lien du pipeline. Rien ne le lance. Il apparaît sous *Vous seul* sur l'écran de Talia
+  et un avis vous prévient quand il est dû ; « qu'est-ce qui m'attend ? » et le point du matin le comptent. Dites
+  « lis-moi le geste » pour l'entendre (la commande reste à l'écran, avec un bouton pour la copier), puis « geste fait »
+  une fois fait (dans les 30 minutes), ou touchez *Fait*. Depuis 1.137.0, un geste peut être dû sur un événement plutôt
+  qu'à une heure : « rappelle-moi de fusionner quand le pipeline est vert » le lie à un veilleur (Automatisations →
+  Veilleurs, voir *Tâches et routines*), et l'avis arrive quand ce veilleur reçoit son événement ; une session d'agent
+  écrit `on:<nom du veilleur>` à la place des minutes. Si le veilleur est supprimé, le geste devient dû aussitôt, il
+  n'est pas oublié.
+- **Cartes** (1.126.2) : quand Talia répond avec des chiffres, l'écran les montre en carte sous la réponse parlée : un
+  chiffre avec son évolution, une courbe ou un tableau (la discussion montre les mêmes cartes).
 - **L'appli Android** (1.123.0, en construction) : l'écran de Talia dans une appli, avec la voix du téléphone, un
   raccourci *Parler* sur l'écran d'accueil (appui long sur l'icône) et le bouton du casque tant qu'elle est ouverte. Elle
   demande l'adresse de votre assistant au premier lancement et n'affiche rien d'autre. Une notification permanente
-  « Talia · Touchez pour parler » (1.124.0) l'ouvre à l'écoute, même sur l'écran verrouillé. Pas encore téléchargeable
-  depuis l'assistant (J6-3).
+  « Talia · Touchez pour parler » (1.124.0) l'ouvre à l'écoute, même sur l'écran verrouillé. Installez-la depuis l'écran
+  de Talia sur votre téléphone (*Installer Talia pour Android*), une fois que le serveur la détient (1.126.1 : le
+  propriétaire lance le workflow *android release*, puis `talixio talia-apk`, voir `android/README.md`) ; l'appli propose
+  chaque nouvelle version. Avant que la clé de signature existe (1.131.0), le même workflow fait une *version de test*
+  (une pré-version sur GitHub, à côté de la vraie appli) : installez-la depuis la page de la version, et désinstallez-la
+  avant la suivante. Depuis 1.133.0, plus rien à faire : un serveur installé avec `install.sh` récupère seul chaque
+  nouvelle construction sur GitHub (dans le quart d'heure après une nouvelle version, sinon toutes les 6 heures), la
+  vérifie et la signe avec sa propre clé, créée une fois et gardée sur le serveur. Vous touchez seulement *Installer
+  Talia pour Android* (autorisez une fois l'installation depuis le navigateur) ; les versions suivantes sont signées
+  avec la même clé et s'installent par-dessus. Un APK posé à la main avec `talixio talia-apk` est gardé ;
+  `TALIXIO_TALIA_BUILD=off` coupe la récupération.
+- **Plus rapide** (1.131.0) : la phrase est entendue en une seule requête et n'est gardée nulle part, le micro reste ouvert
+  entre deux phrases (relâché 20 secondes après que Talia s'est mise en veille, ou quand vous quittez), la fin de votre
+  phrase est détectée après 1,1 s de silence, et un court extrait part au transcripteur tel quel. Depuis 1.132.0, Talia
+  commence à parler dès la première phrase complète de la réponse, pendant que la suite s'écrit.
 - **À la voix** (1.122.0) : dites « mode réunion » (« enregistre la réunion ») à Talia : l'enregistreur de réunion de la
   discussion démarre, visible là ; touchez *Résumer la réunion* à la fin. Demandez à voix haute un rapport (« fais-moi un
   rapport sur … ») ou une appli : il est fait, Talia dit en une phrase ce qu'il dit et où il est, le lien reste à l'écran.
@@ -97,6 +122,11 @@ Choisissez le modèle avec le bouton **V** d'une ligne du tableau : Whisper ou V
 - **Local (whisper.cpp)** : l'audio ne quitte pas le serveur, c'est gratuit, mais plus lent (environ la
   moitié de la durée de l'enregistrement sur 4 cœurs) et sans noms d'intervenants.
 - **Fournisseurs européens** (OVHcloud, Scaleway, Infomaniak : Whisper ; Mistral : Voxtral) : l'audio reste en Europe.
+- **Quand le transcripteur est saturé** (1.130.1 : trop de demandes, erreur du serveur, injoignable) : le transcripteur
+  suivant configuré prend l'enregistrement (un compte d'IA européen comme Mistral, puis whisper.cpp sur ce serveur, puis
+  Gemini ou OpenAI, chacun selon les règles de l'espace) ; s'il n'y en a pas, il est redemandé une fois, puis vous lisez
+  pourquoi, en clair. OVHcloud marche sans clé, avec des limites très basses : ajoutez sa clé (Comptes d'IA) ou un
+  second transcripteur.
 - **Aucun modèle choisi** : automatique. Le fournisseur européen d'abord, s'il est votre fournisseur principal ou si le
   **Verrou Europe (RGPD)** est activé (verrou activé sans fournisseur européen prêt : seulement en local) ; sinon Gemini si
   une clé est renseignée ; puis OpenAI s'il est votre fournisseur ; puis local si whisper.cpp est installé ; sinon pas de

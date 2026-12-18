@@ -18,7 +18,85 @@ final class Transcriber
     public function transcribe(array $file, bool $meeting): string
     {
         $lex = self::lexicon($this->cfg()->transcribeLexicon);
-        return self::correct($this->raw($file, $meeting), $lex);
+        try { return self::correct($this->raw($file, $meeting), $lex); }
+        catch (\RuntimeException $first) {
+            if (!(self::busy($first) || self::refused($first)) || $this->cfg !== null) throw $first; // a setup given on purpose (the trial compares two): no other one
+            // 1.130.1: the service is busy (rate limit, 5xx, network): the next transcriber set up takes the recording; with
+            // none, the same one once more after a short wait. Each goes through the same rules (level, outside requests).
+            $tried = [$this->label($this->cfg())];
+            foreach ($this->fallbacks() as $alt) {
+                try {
+                    $text = (new self($this->app, $alt))->raw($file, $meeting);
+                    Log::info('transcription: ' . $tried[0] . ' busy (' . mb_substr($first->getMessage(), 0, 120) . '), done by ' . $this->label($alt));
+                    return self::correct($text, $lex);
+                } catch (\Throwable $e) { $tried[] = $this->label($alt); Log::info('transcription: fallback ' . $this->label($alt) . ' failed: ' . mb_substr($e->getMessage(), 0, 160)); }
+            }
+            if (count($tried) === 1 && !self::refused($first)) {
+                usleep(self::$retryWait * 1000);
+                try { return self::correct($this->raw($file, $meeting), $lex); } catch (\RuntimeException $again) { if (!self::busy($again)) throw $again; }
+            }
+            throw new TranscriptionBusy($tried[0], $this->anonymous(), $first->getMessage(), self::refused($first));
+        }
+    }
+
+    /** Milliseconds before the one retry when no other transcriber is set up (tests lower it). */
+    public static int $retryWait = 2000;
+
+    /** A refusal that says « busy, not now » (rate limit, server error, unreachable), not « this recording is wrong ». */
+    public static function busy(\Throwable $e): bool
+    {
+        return (bool)preg_match('/\((?:429|5\d\d|0)\)|rate.?limit|quota|overloaded|timed? ?out|could not resolve|connection/i', $e->getMessage());
+    }
+
+    /** The service refused the key (401, 403): it cannot be used until the key is fixed; the next one is tried. */
+    public static function refused(\Throwable $e): bool
+    {
+        return (bool)preg_match('/\((?:401|403)\)/', $e->getMessage());
+    }
+
+    /** The service a setup transcribes with, for logs and messages. */
+    public function label(Config $c): string
+    {
+        return match ($c->transcribe) { 'gemini' => 'Gemini', 'openai' => 'OpenAI', 'local' => 'whisper.cpp', 'sovereign' => Sovereign::info($c->sovereign)['name'] ?? $c->sovereign, default => $c->transcribe };
+    }
+
+    /** A European provider used without its key (OVHcloud allows it, with low limits). */
+    private function anonymous(): bool
+    {
+        $c = $this->cfg();
+        return $c->transcribe === 'sovereign' && $c->sovereignKey === '';
+    }
+
+    /**
+     * The other transcribers set up, to take over when this one is busy: European AI accounts with a transcription model
+     * (Mistral's Voxtral, OVHcloud's Whisper…), whisper.cpp on this server, then Gemini and OpenAI with the main keys.
+     * @return list<Config>
+     */
+    public function fallbacks(): array
+    {
+        $cur = $this->cfg();
+        $seen = [$cur->transcribe . '|' . ($cur->transcribe === 'sovereign' ? $cur->sovereign . '|' . $cur->sovereignKey : '')];
+        $out = [];
+        $add = function (Config $base, string $mode) use (&$out, &$seen, $cur) {
+            $key = $mode . '|' . ($mode === 'sovereign' ? $base->sovereign . '|' . $base->sovereignKey : '');
+            if (in_array($key, $seen, true)) return;
+            $seen[] = $key;
+            $c = clone $base; $c->transcribe = $mode; $c->transcribeModel = $mode === 'local' ? $this->app->cfg->transcribeModel : '';
+            $c->transcribeLexicon = $cur->transcribeLexicon;
+            $out[] = $c;
+        };
+        $main = $this->app->cfg;
+        $accounts = [];
+        try { $accounts = $this->app->accounts()->all(); } catch (\Throwable) {}
+        foreach (array_merge([['id' => '']], $accounts) as $a) {
+            $c = $this->app->accountConfig((string)$a['id']);
+            if ($c && $c->sovereign !== '' && ($a['id'] === '' ? $main->provider === 'sovereign' || $main->transcribe === 'sovereign' : $c->provider === 'sovereign')
+                && $c->sovereignReady() && (Sovereign::info($c->sovereign)['transcribe'] ?? '') !== '') $add($c, 'sovereign');
+        }
+        if (self::whisperReady()) $add($main, 'local');
+        if ($main->geminiKey !== '') $add($main, 'gemini');
+        if ($main->openaiKey !== '' && $main->provider === 'openai') $add($main, 'openai');
+        return $out;
     }
 
     /**
@@ -122,6 +200,8 @@ final class Transcriber
     private function compress(string $path): string
     {
         if (trim((string)shell_exec('command -v ffmpeg 2>/dev/null')) === '') return $path;
+        // 1.131.0: a short clip in a format the services take (Talia's sentences) goes as it is: no re-encoding to wait for
+        if (filesize($path) < 2_000_000 && preg_match('/\.(?:webm|ogg|oga|opus|mp3|m4a|mp4)$/i', $path)) return $path; // not wav: uncompressed, smaller once encoded
         $out = tempnam(sys_get_temp_dir(), 'talixio-audio') . '.ogg';
         exec('ffmpeg -nostdin -loglevel error -y -i ' . escapeshellarg($path) . ' -vn -ac 1 -ar 16000 -c:a libopus -b:a 24k ' . escapeshellarg($out) . ' 2>&1', $o, $code);
         return $code === 0 && filesize($out) > 0 ? $out : $path;
@@ -233,7 +313,7 @@ final class Transcriber
             [$code, $out] = $send([]);
         }
         $text = json_decode($out, true)['text'] ?? null;
-        if ($code >= 400 || $text === null) throw new \RuntimeException("$name transcription failed ($code): " . mb_substr($out, 0, 200));
+        if ($code >= 400 || $text === null) throw new \RuntimeException("$name transcription failed ($code): " . mb_substr($out, 0, 200), $code);
         return trim($text);
     }
 

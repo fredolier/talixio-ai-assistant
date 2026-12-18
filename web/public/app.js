@@ -50,12 +50,47 @@ const INTENT_MD = new RegExp(String.raw`\[([^\]]+)\]\((${INTENT_HREF.source.slic
 const CITE_SVG = '<svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>'; // icon('file-text'), written out: tests/run.php runs this line alone
 // Safe Markdown: escapes everything first, then adds formatting (headings, lists with nesting and
 // checkboxes, tables, quotes, rules, code, links, citations, phone buttons).
+/**
+ * A card in an answer (1.126.2, Talia J2-1): a fenced block « ```card » holding JSON, drawn as a figure, a curve or a table.
+ *   {"type":"number","title":"Visits","value":1240,"unit":"/week","delta":"+12 %","note":"since Monday"}
+ *   {"type":"line","title":"Visits","points":[["Mon",120],["Tue",180]],"unit":""}
+ *   {"type":"table","title":"Machines","columns":["Name","State"],"rows":[["nas","ok"]]}
+ * The text arrives escaped (md escapes everything first): it is unescaped to read the JSON, every value escaped again.
+ * Anything else stays a code block.
+ */
+function mdCard(escaped) {
+  let c;
+  try { c = JSON.parse(escaped.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')); } catch { return ''; }
+  if (!c || typeof c !== 'object') return '';
+  const head = c.title ? `<div class="mdcard-title">${esc(String(c.title))}</div>` : '';
+  const num = v => typeof v === 'number' && isFinite(v) ? new Intl.NumberFormat(LOCALE.length ? LOCALE : 'en-US', { maximumFractionDigits: 2 }).format(v) : esc(String(v ?? ''));
+  if (c.type === 'number' && c.value != null) {
+    return `<div class="mdcard mdcard-number">${head}<div class="mdcard-value">${num(c.value)}${c.unit ? `<span class="mdcard-unit">${esc(String(c.unit))}</span>` : ''}</div>`
+      + `${c.delta ? `<div class="mdcard-delta">${esc(String(c.delta))}</div>` : ''}${c.note ? `<div class="mdcard-note">${esc(String(c.note))}</div>` : ''}</div>`;
+  }
+  if (c.type === 'line' && Array.isArray(c.points)) {
+    const pts = c.points.filter(p => Array.isArray(p) && typeof p[1] === 'number' && isFinite(p[1])).slice(0, 200);
+    if (pts.length < 2) return '';
+    const vs = pts.map(p => p[1]), lo = Math.min(...vs), hi = Math.max(...vs), span = hi - lo || 1, W = 300, H = 90;
+    const xy = pts.map((p, i) => `${(i / (pts.length - 1) * W).toFixed(1)},${(H - 6 - (p[1] - lo) / span * (H - 12)).toFixed(1)}`).join(' ');
+    const label = `${esc(String(pts[0][0]))} → ${esc(String(pts.at(-1)[0]))}`;
+    return `<div class="mdcard mdcard-line">${head}<svg class="mdcard-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(String(c.title || ''))}: ${label}"><polyline points="${xy}" fill="none" vector-effect="non-scaling-stroke"/></svg>`
+      + `<div class="mdcard-axis"><span>${esc(String(pts[0][0]))}</span><span>${num(lo)} – ${num(hi)}${c.unit ? ' ' + esc(String(c.unit)) : ''}</span><span>${esc(String(pts.at(-1)[0]))}</span></div></div>`;
+  }
+  if (c.type === 'table' && Array.isArray(c.rows)) {
+    const cols = Array.isArray(c.columns) ? c.columns : [];
+    const rows = c.rows.filter(Array.isArray).slice(0, 100);
+    return `<div class="mdcard mdcard-table">${head}<div class="table-wrap"><table>${cols.length ? `<thead><tr>${cols.map(h => `<th>${esc(String(h))}</th>`).join('')}</tr></thead>` : ''}`
+      + `<tbody>${rows.map(r => `<tr>${r.map(v => `<td>${num(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  }
+  return '';
+}
 function md(src) {
   const blocks = [];
   const keep = html => { blocks.push(html); return `\u0000${blocks.length - 1}\u0000`; };
   // \u0000 marks a kept-aside piece (keep): never taken from the text, so no address can carry one into an attribute
   let s = esc(String(src).replace(/\u0000/g, '').replace(/\r\n?/g, '\n').replace(/\t/g, '    '))
-    .replace(/^ {0,3}```[\w+-]*\n([\s\S]*?)\n? {0,3}```[ ]*$/gm, (_, code) => '\n' + keep(`<pre><code>${code}</code></pre>`) + '\n');
+    .replace(/^ {0,3}```([\w+-]*)\n([\s\S]*?)\n? {0,3}```[ ]*$/gm, (_, lang, code) => '\n' + keep((lang === 'card' && mdCard(code)) || `<pre><code>${code}</code></pre>`) + '\n');
   // links are made first and kept aside: the formatting after them never reaches inside an address or a tag
   const fmt = t => t
     .replace(/\*\*([^*\n]+?)\*\*|__([^_\n]+?)__/g, (_, a, b) => `<strong>${a ?? b}</strong>`)
@@ -1828,6 +1863,7 @@ function auSetTab(tab) {
   auTab = tab; const v = $('#view-tasks'); v.dataset.auTab = tab;
   v.querySelectorAll('.au-tabs [data-au-tab]').forEach(b => { const on = b.dataset.auTab === tab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   if (tab === 'checks') loadHeartbeats().catch(e => toast(e.message));
+  if (tab === 'watchers') loadWatchers().catch(e => toast(e.message));
 }
 /** Automations: a row's icon (what kind of automation) and its state. */
 function auTaskRow(el, task, watches) {
@@ -1880,7 +1916,8 @@ function automationsNext() {
   const tbar = tv.querySelector('.au-bar');
   tbar.insertAdjacentHTML('beforeend', `<div class="au-tabs tabs" role="tablist" aria-label="${esc(t('Automations'))}">`
     + `<button type="button" class="tab" role="tab" data-au-tab="sched" aria-controls="tasks">${esc(t('On a schedule'))} <span class="au-count no-i18n"></span></button>`
-    + `<button type="button" class="tab" role="tab" data-au-tab="checks" aria-controls="heartbeats">${esc(t('Periodic checks'))}</button></div>`
+    + `<button type="button" class="tab" role="tab" data-au-tab="checks" aria-controls="heartbeats">${esc(t('Periodic checks'))}</button>`
+    + `<button type="button" class="tab" role="tab" data-au-tab="watchers" aria-controls="watchers">${esc(t('Watchers'))}</button></div>`
     + `<button type="button" class="btn btn-quiet small au-ask" aria-label="${esc(t('Ask in the chat'))}">${icon('message-square-plus')}<span>${esc(t('Ask in the chat'))}</span></button>`);
   const tabs = [...tbar.querySelectorAll('.au-tabs [data-au-tab]')];
   tabs.forEach((b, i) => {
@@ -1901,6 +1938,7 @@ function automationsNext() {
   checks.querySelector('.au-hb-body').append($('#view-activity .hb-head'), $('#hb-info'));
   checks.append($('#heartbeats'));
   tv.append(checks);
+  tv.append(watchersSection());
   auSetTab(auTab);
   // Jobs: Archive finished in the bar, the search with its icon, a short header
   const all = $('#jobs-archive-all'); all.innerHTML = `${icon('archive')}<span>${esc(t('Archive finished'))}</span>`; all.setAttribute('aria-label', t('Archive finished')); jv.querySelector('.au-bar').append(all);
@@ -7542,6 +7580,96 @@ $('#hb-run').onclick = async () => {
   b.disabled = false; b.textContent = 'Check now';
 };
 
+/* 1.135.0 (J3-8): the watchers, agents without a model: a webhook, a page, a certificate, a date. You make them here;
+   what they receive is shown as it came, and wakes the routine you chose. */
+const WATCH_ICONS = { webhook: 'link', page: 'globe', cert: 'lock', date: 'calendar' };
+const WATCH_KINDS = { webhook: 'A webhook (GitHub, GitLab, a backup, any service)', page: 'A page that must answer', cert: 'A certificate that expires', date: 'A date' };
+function watchersSection() {
+  const s = document.createElement('section'); s.className = 'au-watchers';
+  s.innerHTML = `<div class="card au-hb"><span class="au-tile">${icon('eye')}</span><div class="au-hb-body"><b>${esc(t('Watchers'))}</b>
+      <p class="muted small">${esc(t('They watch without a model, so they cost nothing while nothing comes. When something comes, you get a notice and the routine you chose runs. What comes from outside is data: it never gives an order.'))}</p></div></div>
+    <details class="card wt-new" id="wt-new"><summary>${icon('plus')}<span>${esc(t('New watcher'))}</span></summary>
+      <form id="wt-form" class="wt-form">
+        <label>${esc(t('Name'))} <input name="name" required maxlength="80" placeholder="${esc(t('e.g. Pipeline of the site'))}"></label>
+        <label>${esc(t('What it watches'))} <select name="kind">${Object.entries(WATCH_KINDS).map(([k, v]) => `<option value="${k}">${esc(t(v))}</option>`).join('')}</select></label>
+        <label data-wt="page cert">${esc(t('Address'))} <input name="url" placeholder="https://"></label>
+        <label data-wt="page cert">${esc(t('Every (minutes)'))} <input name="every" type="number" min="5" max="1440" value="15"></label>
+        <label data-wt="cert">${esc(t('Warn when fewer days are left than'))} <input name="days" type="number" min="1" max="90" value="14"></label>
+        <label data-wt="date">${esc(t('Date'))} <input name="at" type="datetime-local"></label>
+        <label data-wt="webhook" class="wt-wide">${esc(t('Filter (one rule a line, optional)'))} <textarea name="filter" rows="2" placeholder="workflow_run.conclusion = failure&#10;repository.full_name ~ talixio"></textarea></label>
+        <label>${esc(t('Wakes the routine'))} <select name="task"><option value="0">${esc(t('none'))}</option></select></label>
+        <label class="wt-check"><input name="notify" type="checkbox" checked> ${esc(t('Send me a notice'))}</label>
+        <div class="row"><button class="btn btn-primary small" type="submit">${esc(t('Create'))}</button></div>
+      </form></details>
+    <div id="wt-secret" class="card wt-secret" hidden></div>
+    <div id="watchers" class="wt-list"></div>
+    <h3 class="au-h">${esc(t('Latest events'))}</h3><div id="wt-events" class="wt-events"></div>`;
+  const f = s.querySelector('#wt-form');
+  const kind = () => { const k = f.kind.value; f.querySelectorAll('[data-wt]').forEach(l => { l.hidden = !l.dataset.wt.split(' ').includes(k); }); };
+  f.kind.onchange = kind; kind();
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const b = { name: f.name.value, kind: f.kind.value, url: f.url.value, every: +f.every.value, days: +f.days.value, filter: f.filter.value, task: +f.task.value, notify: f.notify.checked };
+    if (b.kind === 'date') b.at = f.at.value ? Math.floor(new Date(f.at.value).getTime() / 1000) : 0;
+    try { const w = await post('api/watchers', b); f.reset(); kind(); $('#wt-new').open = false; toast(t('Watcher created.')); await loadWatchers(); if (w.secret) showWatchSecret(w); }
+    catch (err) { toast(err.message); }
+  };
+  return s;
+}
+let watchBase = '';
+function showWatchSecret(w) {
+  const box = $('#wt-secret'); box.hidden = false;
+  const url = watchBase + w.path;
+  box.innerHTML = `<b>${esc(t('Give this to the service that sends the webhook'))}</b>
+    <p class="muted small">${esc(t('The secret is shown this once. GitHub: Payload URL and Secret (content type JSON). GitLab: URL and Secret token. Anything else: the header « Authorization: Bearer <secret> ».'))}</p>
+    <div class="wt-kv"><span>${esc(t('Address'))}</span><code class="no-i18n">${esc(url)}</code><button class="btn small" type="button" data-copy="${esc(url)}">${icon('copy')}<span>${esc(t('Copy'))}</span></button></div>
+    <div class="wt-kv"><span>${esc(t('Secret'))}</span><code class="no-i18n">${esc(w.secret)}</code><button class="btn small" type="button" data-copy="${esc(w.secret)}">${icon('copy')}<span>${esc(t('Copy'))}</span></button></div>
+    <div class="row"><button class="btn small btn-quiet" type="button" data-a="hide">${esc(t('Done'))}</button></div>`;
+  box.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(b.dataset.copy));
+  box.querySelector('[data-a=hide]').onclick = () => { box.hidden = true; box.innerHTML = ''; };
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function watchState(w) {
+  if (!w.enabled) return t('Paused');
+  if (w.kind === 'page') return w.state === 'down' ? t('Does not answer') : w.state === 'up' ? t('Answers') : t('Not looked at yet');
+  if (w.kind === 'cert') return w.state === '' ? t('Not looked at yet') : t('{n} day(s) left', { n: w.state });
+  if (w.kind === 'date') return w.state === 'done' ? t('Passed') : fmtTime(w.at);
+  return w.fired ? t('{n} event(s)', { n: w.fired }) : t('Waiting for its first event');
+}
+async function loadWatchers() {
+  const [d, { tasks }] = await Promise.all([api('api/watchers'), api('api/tasks')]);
+  watchBase = d.base || '';
+  const sel = $('#wt-form').task, keep = sel.value;
+  sel.innerHTML = `<option value="0">${esc(t('none'))}</option>` + tasks.map(x => `<option value="${x.id}" class="no-i18n">${esc(x.title)}</option>`).join('');
+  sel.value = keep;
+  const routine = id => tasks.find(x => +x.id === +id)?.title || '#' + id;
+  const box = $('#watchers');
+  box.innerHTML = d.watchers.length ? '' : auEmpty('eye', 'No watcher yet', 'Watch a pipeline, a backup, a page or a certificate without spending a token: create one above.');
+  for (const w of d.watchers) {
+    const el = document.createElement('div'); el.className = 'task wt-row' + (w.enabled ? '' : ' paused'); el.dataset.id = w.id;
+    el.innerHTML = `<span class="au-ic">${icon(WATCH_ICONS[w.kind] || 'eye')}</span><div><h3 class="no-i18n">${esc(w.name)}</h3><div class="when">
+        <span class="chip">${esc(t(WATCH_KINDS[w.kind] || w.kind))}</span>${w.url ? `<span class="no-i18n muted">${esc(w.url)}</span>` : ''}
+        <span>${esc(watchState(w))}</span>${w.new ? `<span class="pill">${esc(t('{n} new', { n: w.new }))}</span>` : ''}
+        ${w.task ? `<span class="chip">${icon('repeat')}<span class="no-i18n">${esc(routine(w.task))}</span></span>` : ''}${w.refused ? `<span class="muted small">${esc(t('{n} refused (bad signature)', { n: w.refused }))}</span>` : ''}</div>
+        ${w.path ? `<code class="no-i18n small wt-url">${esc(watchBase + w.path)}</code>` : ''}</div>
+      <div class="actions">${w.new ? `<button class="btn small" data-a="seen">${esc(t('Mark read'))}</button>` : ''}${w.kind === 'webhook' ? `<button class="btn small" data-a="secret">${esc(t('New secret'))}</button>` : ''}
+        <button class="btn small" data-a="toggle">${esc(t(w.enabled ? 'Pause' : 'Resume'))}</button><button class="btn small btn-quiet" data-a="delete">${esc(t('Delete'))}</button></div>`;
+    el.querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
+      const a = b.dataset.a;
+      try {
+        if (a === 'delete') { if (!confirm(t('Delete the watcher « {name} » and its events?', { name: w.name }))) return; await post(`api/watchers/${w.id}/delete`); }
+        else if (a === 'secret') { if (!confirm(t('Make a new secret? The old one stops working at once.'))) return; showWatchSecret(await post(`api/watchers/${w.id}/secret`)); }
+        else if (a === 'seen') await post(`api/watchers/${w.id}/seen`);
+        else await post(`api/watchers/${w.id}`, { enabled: !w.enabled });
+        loadWatchers();
+      } catch (e) { toast(e.message); }
+    });
+    box.append(el);
+  }
+  $('#wt-events').innerHTML = d.events.length ? d.events.map(e => `<div class="wt-ev${e.seen ? '' : ' new'}"><span class="muted small">${fmtTime(e.at)}</span> <b class="no-i18n">${esc(e.name)}</b> <span class="no-i18n">${esc(e.summary)}</span></div>`).join('')
+    : `<p class="muted small">${esc(t('No event yet.'))}</p>`;
+}
+
 /** Bars with a value axis (round steps), a few dates underneath and a tooltip per day. */
 function tokenChart(days, byDay, costDay) {
   const max = Math.max(0, ...days.map(d => byDay[d] || 0));
@@ -7594,7 +7722,7 @@ function chartHover(chart) {
 
 async function loadActivity() {
   loadHeartbeats().catch(() => {});
-  const { usage, tools, budget, by_tier, by_source, memory, backup, calibration, billing, incidents = [] } = await api('api/activity');
+  const { usage, tools, budget, by_tier, by_source, memory, backup, calibration, billing, quotas, indicators, incidents = [] } = await api('api/activity');
   const meter = (label, spent, limit) => {
     const pct = limit > 0 ? Math.min(100, spent / limit * 100) : 0;
     const cls = !limit ? '' : pct >= 100 ? 'blocked' : pct >= 80 ? 'low' : '';
@@ -7605,6 +7733,8 @@ async function loadActivity() {
   $('#calib-text').textContent = calibration.text;
   if (!$('#bill-month').value) $('#bill-month').value = calibration.last_month;
   renderBilling(billing);
+  if (quotas) renderQuotas(quotas);
+  if (indicators) renderIndicators(indicators);
   $('#bills tbody').innerHTML = calibration.reports.length ? calibration.reports.map(r => `<tr><td>${esc(r.from)} → ${esc(r.to)}</td><td>${r.amount.toFixed(2)} ${esc(r.currency)}</td><td>$${r.estimate.toFixed(2)}</td><td>${r.estimate >= 0.01 ? '×' + (r.usd / r.estimate).toFixed(2) : '–'}</td></tr>`).join('')
     : '<tr><td colspan="4" class="muted">No bill recorded yet.</td></tr>';
   const rows = list => list.length ? list.map(r => `<tr><td>${esc(r.name || '-')}</td><td>${nf.format(r.calls)}</td><td>${ktok(+r.input + +r.output)}</td><td>${r.cost == null ? '?' : money(+r.cost) || '$0'}</td></tr>`).join('')
@@ -8818,6 +8948,7 @@ function taliaSet(state, text) {
   const orb = $('#talia-orb');
   if (orb.dataset.state !== state) taliaTone(state);
   orb.dataset.state = state; orb.setAttribute('aria-pressed', state === 'ecoute' ? 'true' : 'false');
+  if (['veille', 'erreur'].includes(state)) taliaMic('later'); else if (state === 'ecoute') clearTimeout(talia.micTimer);
   $('#talia-state').textContent = text ?? t(TALIA_STATES[state] || '');
   $('#talia-stop').hidden = !['ecoute', 'pense', 'parle', 'attend'].includes(state);
 }
@@ -8923,18 +9054,139 @@ function taliaOptions(card, q) {
   }
   card.append(row);
 }
+/**
+ * A gesture only you make (1.129.0, J3-6): what, where, the exact command to copy, the pipeline's link; « Done » or « Drop ».
+ * Nothing here runs it.
+ */
+function taliaGestureCard(g, onClose) {
+  const box = document.createElement('div'); box.className = 'talia-gesture'; box.dataset.id = g.id;
+  const kinds = { push: t('Push'), merge: t('Merge'), label: t('Label'), deploy: t('Deploy'), script: t('Script'), other: t('Gesture') };
+  const where = [g.machine, g.project].filter(Boolean).join(' · ');
+  const link = /^https?:\/\//i.test(g.link || '') ? `<a class="no-i18n" href="${esc(g.link)}" target="_blank" rel="noopener noreferrer">${esc(g.link)}</a>` : '';
+  box.innerHTML = `<div class="talia-card-head"><b class="no-i18n">${esc(g.title)}</b><span class="chip">${esc(kinds[g.kind] || kinds.other)}</span></div>`
+    + (where ? `<p class="muted small no-i18n">${esc(where)}</p>` : '')
+    + (g.command ? `<pre class="talia-gesture-cmd no-i18n"><code>${esc(g.command)}</code></pre>` : '')
+    + (link ? `<p class="small">${link}</p>` : '')
+    + (g.on && +g.due > Date.now() / 1000 ? `<p class="small">${esc(t('Reminded when « {name} » receives an event', { name: g.on }))}</p>` : '')
+    + (g.source ? `<p class="muted small">${esc(t('Prepared by {who}', { who: g.source }))}</p>` : '');
+  const row = document.createElement('div'); row.className = 'talia-confirm';
+  if (g.command) {
+    const c = document.createElement('button'); c.type = 'button'; c.className = 'btn'; c.textContent = t('Copy the command');
+    c.onclick = async () => { try { await navigator.clipboard.writeText(g.command); toast(t('Copied')); } catch { toast(t('Copy did not work in this browser.')); } };
+    row.append(c);
+  }
+  for (const [d, label, cls] of [['done', t('Done'), 'btn btn-primary'], ['drop', t('Not to do'), 'btn btn-quiet']]) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label;
+    b.onclick = async () => {
+      row.querySelectorAll('button').forEach(x => { x.disabled = true; });
+      try { await post(`api/gestures/${g.id}/${d}`); row.textContent = d === 'done' ? t('Marked done.') : t('Set aside.'); onClose?.(); }
+      catch (e) { row.textContent = e.message; }
+    };
+    row.append(b);
+  }
+  box.append(row);
+  return box;
+}
+/** The gestures that wait, on Talia's screen (hidden when none). */
+async function taliaGestures() {
+  const r = await api('api/gestures');
+  const list = $('#talia-gesture-list'); list.textContent = '';
+  for (const g of r.waiting || []) list.append(taliaGestureCard(g, () => setTimeout(() => taliaGestures().catch(() => {}), 800)));
+  $('#talia-gestures').hidden = !(r.waiting || []).length;
+}
 /** Stops what Talia is doing: the recording (dropped), the voice, the hands-free loop for this turn. */
 /** The Android app says when the phone's voice has finished (MainActivity.spoken). */
 // taliaToggle is global already (a classic script): the app calls it for its « Speak » shortcut and the headset button
 window.taliaSpokenNative = id => { if (talia.native?.id === id) { const d = talia.native.done; talia.native = null; d(); } };
 function taliaHalt() {
-  if (talia.rec) { const r = talia.rec; talia.rec = null; r.dropped = true; try { r.media.stop(); } catch {} r.stream.getTracks().forEach(tr => tr.stop()); clearInterval(r.watch); }
+  if (talia.rec) { const r = talia.rec; talia.rec = null; r.dropped = true; try { r.media.stop(); } catch {} clearInterval(r.watch); }
+  taliaMic(true);
   if (window.speechSynthesis) speechSynthesis.cancel();
   if (talia.native) { try { window.TaliaNative.stop(); } catch {} window.taliaSpokenNative(talia.native.id); }
   talia.stopped = true;
   taliaSet('veille');
   taliaStop(false);
 }
+/**
+ * The answer as it is written (1.132.0): the chat's stream; each text piece goes to onText. Returns what /api/chat returns.
+ */
+async function taliaChat(body, onText) {
+  const res = await fetch('api/chat', { method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-Talixio': '1', Accept: 'text/event-stream' }, body: JSON.stringify({ ...body, stream: true }) });
+  if (res.status === 401) { showLogin(); throw new Error(t('Please sign in.')); }
+  if (!res.ok || !res.body) throw new Error(t('Server error (HTTP {code})', { code: res.status }));
+  if ((res.headers.get('Content-Type') || '').includes('application/json')) return res.json(); // an answer in one piece
+  const reader = res.body.getReader(), dec = new TextDecoder(); let buf = '', done = null;
+  while (true) {
+    const { value, done: end } = await reader.read();
+    if (end) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n\n')) >= 0) {
+      const block = buf.slice(0, i); buf = buf.slice(i + 2);
+      const ev = (block.match(/^event: (.*)$/m) || [])[1], data = (block.match(/^data: (.*)$/m) || [])[1];
+      if (!ev || !data) continue;
+      const d = JSON.parse(data);
+      if (ev === 'text') onText(d.text);
+      else if (ev === 'tool') onText('\n\n');
+      else if (ev === 'done') done = d;
+      else if (ev === 'fail') throw new Error(d.error);
+    }
+  }
+  if (!done) throw new Error(t('The connection was interrupted. The answer will appear when ready.'));
+  return done;
+}
+/**
+ * Talia speaks as the answer is written (1.132.0): each sentence of the spoken part (before « --- ») is said once it is
+ * complete, while the rest is still coming. At the end, what was not said yet of the final answer is said; if the answer
+ * was rewritten on the way (another model took over), nothing is said twice.
+ */
+function taliaSpeech() {
+  let raw = '', done = 0, said = '', cut = false, chain = Promise.resolve();
+  const say = s => { said = (said + ' ' + s).trim(); chain = chain.then(() => { if (talia.stopped) return; taliaSet('parle'); return taliaSay(s); }); };
+  return {
+    feed(delta) {
+      if (cut) return;
+      raw += delta;
+      const parts = raw.split(/\n\s*-{3,}\s*(?:\n|$)/);
+      if (parts.length > 1) cut = true;
+      const head = parts[0];
+      if ((head.match(/```/g) || []).length % 2) return; // inside a code block: wait for its end
+      const clean = taliaSpoken(head);
+      const rest = clean.slice(done);
+      const m = cut ? [rest] : rest.match(/^[\s\S]*?[.!?…](?=\s)(?:[\s\S]*[.!?…](?=\s))?/);
+      if (!m || !m[0].trim()) return;
+      done += m[0].length;
+      say(m[0].trim());
+    },
+    finish(final) {
+      const f = String(final || '').trim();
+      if (!said) say(f);
+      else if (f.startsWith(said) && f.slice(said.length).trim()) say(f.slice(said.length).trim());
+      return chain;
+    },
+  };
+}
+/** The sentence heard, in one request (1.131.0): the audio goes with the request and is never kept. */
+async function taliaHear(blob, ext) {
+  const fd = new FormData(); fd.append('file', blob, `talia-${Date.now()}.${ext}`); fd.append('space', String(state.space ?? 0));
+  const res = await fetch('api/talia/hear', { method: 'POST', body: fd, headers: { 'X-Talixio': '1' }, credentials: 'same-origin' });
+  let d = {}; try { d = await res.json(); } catch {}
+  if (res.status === 401) showLogin();
+  if (!res.ok) throw new Error(d.error || t('Transcription failed (HTTP {code})', { code: res.status }));
+  return d.text || '';
+}
+/**
+ * The microphone stays open between sentences (1.131.0): asking for it again each time cost a moment on phones. It is let
+ * go 20 seconds after Talia goes idle, when you leave the page or the app, and on Stop.
+ */
+function taliaMic(release) {
+  clearTimeout(talia.micTimer);
+  if (release === 'later') { talia.micTimer = setTimeout(() => taliaMic(true), 20000); return; }
+  if (release && talia.stream) { talia.stream.getTracks().forEach(tr => tr.stop()); talia.stream = null; talia.level = null; }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && !talia.rec) taliaMic(true); });
+window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#talia') && !talia.rec) taliaMic(true); });
 async function taliaTurn(r) {
   const blob = new Blob(r.chunks, { type: r.media.mimeType || 'audio/webm' });
   if (blob.size < 800 || !r.spoke) { taliaSet('veille', r.spoke ? t('Nothing was recorded. Tap and speak.') : t('Tap and speak.')); return; }
@@ -8942,12 +9194,12 @@ async function taliaTurn(r) {
   talia.stopped = false;
   taliaSet('pense', t('Transcribing…'));
   const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm';
-  const info = await uploadFile(blob, `talia-${Date.now()}.${ext}`, '');
   let said = '', results = null;
   if (trial) {
+    const info = await uploadFile(blob, `talia-${Date.now()}.${ext}`, '');
     results = (await post('api/talia/trial', { id: info.id, space: state.space })).results;
     said = (results.find(x => x.text) || {}).text || '';
-  } else said = (await post('api/transcribe', { id: info.id, space: state.space })).text || '';
+  } else said = await taliaHear(blob, ext);
   const heard = performance.now() - t0;
   if (talia.stopped) return;
   if (results) for (const x of [...results].reverse()) taliaCard(x.label, x.ms, `<p class="no-i18n">${esc(x.error || x.text || t('Nothing was recognised.'))}</p>`, x.error ? 'failed' : '');
@@ -8968,7 +9220,8 @@ async function taliaTurn(r) {
   }
   taliaSet('pense');
   const t1 = performance.now();
-  const out = await post('api/chat', { text: said, voice: true, drive: $('#talia-drive').checked, space: state.space });
+  const speech = taliaSpeech();
+  const out = await taliaChat({ text: said, voice: true, drive: $('#talia-drive').checked, space: state.space }, d => speech.feed(d));
   const answered = performance.now() - t1;
   if (talia.stopped) return;
   const reply = [...(out.messages || [])].reverse().find(m => m.role === 'assistant');
@@ -8976,6 +9229,8 @@ async function taliaTurn(r) {
   const card = taliaCard('Talia', trial ? answered : null, `<div class="no-i18n md">${md(content)}</div>`, 'talia-answer');
   if (reply?.meta?.confirm) taliaConfirm(card, +reply.meta.confirm);
   if (reply?.meta?.question) taliaOptions(card, reply.meta.question);
+  if (reply?.meta?.gesture) card.append(taliaGestureCard(reply.meta.gesture, () => taliaGestures().catch(() => {})));
+  if (reply?.meta?.waiting === 'gesture_done') taliaGestures().catch(() => {});
   if (trial) {
     $('#talia-measure-box').hidden = false;
     const row = document.createElement('tr');
@@ -8986,29 +9241,36 @@ async function taliaTurn(r) {
   const spoken = taliaSpoken(content);
   $('#talia-sub').textContent = spoken;
   taliaSet('parle');
-  await taliaSay(spoken);
+  const waiting = reply?.meta?.question ? Promise.resolve('answer') : taliaWaits(); // asked while Talia speaks (1.131.0)
+  await speech.finish(spoken);
   if (talia.stopped) return;
-  const waits = reply?.meta?.question ? 'answer' : await taliaWaits();
+  const waits = await waiting;
   if (waits) {
     taliaSet('attend', waits === 'stop' ? t('Say « stop » to cancel.') : undefined);
-    if ($('#talia-loop').checked) await taliaListen();
+    // the microphone is still open (1.131.0): a short pause lets the « your turn » tone play out before listening, so it is
+    // heard, and not recorded as the start of your answer
+    if ($('#talia-loop').checked) { await new Promise(res => setTimeout(res, 400)); if (!talia.stopped) await taliaListen(); }
   } else taliaSet('veille');
 }
-/** Records until tapped again, or, hands-free, until 1.3 s of silence after you spoke (30 s at most). */
+/** Records until tapped again, or, hands-free, until 1.1 s of silence after you spoke (30 s at most). */
 async function taliaListen() {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { taliaSet('erreur', t('Dictation needs a recent browser over HTTPS.')); return; }
-  let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch { taliaSet('erreur', t('Microphone access was refused.')); return; }
+  let stream = talia.stream?.active ? talia.stream : null;
+  if (!stream) {
+    try { stream = talia.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); talia.level = null; }
+    catch { taliaSet('erreur', t('Microphone access was refused.')); return; }
+  }
   if (window.speechSynthesis) speechSynthesis.cancel();
   const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(ty => MediaRecorder.isTypeSupported(ty)) || '';
   const media = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined);
   const r = { media, chunks: [], stream, spoke: false, quiet: 0, started: Date.now() };
   media.ondataavailable = e => e.data.size && r.chunks.push(e.data);
-  media.onstop = () => { clearInterval(r.watch); stream.getTracks().forEach(tr => tr.stop()); if (!r.dropped) taliaTurn(r).catch(e => taliaSet('erreur', e.message)); };
+  media.onstop = () => { clearInterval(r.watch); if (!r.dropped) taliaTurn(r).catch(e => taliaSet('erreur', e.message)); };
   try { // the level of the voice, to find the end of the sentence (and whether anything was said at all)
     const ac = talia.ac ||= new (window.AudioContext || window.webkitAudioContext)();
-    const an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an);
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    if (!talia.level) { const a = ac.createAnalyser(); a.fftSize = 1024; ac.createMediaStreamSource(stream).connect(a); talia.level = a; } // one per open microphone
+    const an = talia.level;
     const buf = new Uint8Array(an.fftSize);
     r.watch = setInterval(() => {
       an.getByteTimeDomainData(buf);
@@ -9016,7 +9278,7 @@ async function taliaListen() {
       const loud = Math.sqrt(sum / buf.length) > 6;
       if (loud) { r.spoke = true; r.quiet = 0; } else r.quiet += 100;
       const hands = $('#talia-loop').checked;
-      if (talia.rec === r && ((hands && r.spoke && r.quiet >= 1300) || Date.now() - r.started > 30000 || (hands && !r.spoke && Date.now() - r.started > 8000))) { talia.rec = null; media.stop(); }
+      if (talia.rec === r && ((hands && r.spoke && r.quiet >= 1100) || Date.now() - r.started > 30000 || (hands && !r.spoke && Date.now() - r.started > 8000))) { talia.rec = null; media.stop(); }
     }, 100);
   } catch { r.spoke = true; } // no level to read: the tap ends the sentence
   talia.rec = r;
@@ -9028,11 +9290,30 @@ async function taliaToggle() {
   await taliaListen();
 }
 async function loadTalia() {
+  taliaGestures().catch(() => {});
   if (talia.wired) return;
   talia.wired = true;
   $('#talia-orb').onclick = () => taliaToggle().catch(e => taliaSet('erreur', e.message));
   $('#talia-stop').onclick = () => taliaHalt();
   $('#talia-drive').onchange = e => taliaDriving(e.target.checked);
+  taliaAndroid().catch(() => {});
+}
+/** « 1.10.0 » > « 1.9.3 » */
+const newerVersion = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+/**
+ * The Android app (1.126.1, J6-3): on an Android phone in the browser, a link to the APK this server holds; in the app, the
+ * update when the server holds a newer version.
+ */
+async function taliaAndroid() {
+  const box = $('#talia-android');
+  const info = await api('api/talia/app');
+  if (!info.available) return;
+  const mine = window.TaliaNative?.version?.() || '';
+  const link = text => `<a href="api/talia/app.apk" download>${esc(text)}</a>`;
+  if (mine && newerVersion(info.version, mine)) box.innerHTML = link(t('Update Talia for Android to version {v}', { v: info.version }));
+  else if (!mine && /Android/i.test(navigator.userAgent)) box.innerHTML = link(t('Get Talia for Android (version {v})', { v: info.version }));
+  else return;
+  box.hidden = false;
 }
 
 const VIEWS = { chat: null, notifications: loadNotifications, board: loadBoard, library: loadLibrary, tasks: loadTasks, mail: loadMail, people: loadPeople, jobs: loadJobs, apps: loadApps, memory: loadMemory, settings: loadSettings, activity: loadActivity, privacy: loadPrivacy, pilotage: loadPilotage, talia: loadTalia };
@@ -10058,6 +10339,58 @@ $('#billing-sync').onclick = async e => {
   try { renderBilling(await post('api/billing/sync', {})); loadActivity(); }
   catch (err) { toast(err.message); }
   finally { e.target.disabled = false; }
+};
+/**
+ * The quota register (1.130.0, S-5): each provider this month by call type, its limit (editable), the background limit and
+ * the objectives' share of the Claude plan's week.
+ */
+/* 1.139.0 (J3-10): the week's indicators, counted from truths outside the agents (your decisions, the checks, your votes). */
+function renderIndicators(d) {
+  const w = d.week, b = d.before;
+  const pct = (x, y) => x == null ? `<span class="muted">${esc(t('nothing yet'))}</span>`
+    : `<b class="no-i18n">${x} %</b>${y != null && y !== x ? ` <span class="muted small no-i18n">${x > y ? '▲' : '▼'} ${y} %</span>` : ''}`;
+  const rows = [
+    ['Requests you approved', pct(w.accepted, b.accepted), t('{a} approved, {r} refused, {v} « yes, but », {e} left to expire', { a: w.approved, r: w.refused, v: w.revised, e: w.expired })],
+    ['Objectives met by their checks', pct(w.goals, b.goals), t('{m} met, {s} stopped, {f} failed', { m: w.goals_met, s: w.goals_stopped, f: w.goals_failed })],
+    ['Your 👍 on the routines', pct(w.votes, b.votes), t('{u} 👍, {d} 👎', { u: w.votes_up, d: w.votes_down })],
+    ['Gestures prepared for you, done', pct(w.gestures, b.gestures), t('{d} done, {x} not to do', { d: w.gestures_done, x: w.gestures_dropped })],
+  ];
+  $('#indicators').innerHTML = `<h3>${esc(t('Indicators'))}</h3><p class="muted small">${esc(t('The last 7 days, against the 7 before. Counted without a model, only from what the agents do not decide: your decisions, the checks, your votes.'))}</p>
+    <div class="table-wrap"><table id="indicator-table"><tbody>${rows.map(([k, v, n]) => `<tr><th scope="row">${esc(t(k))}</th><td>${v}</td><td class="muted small">${esc(n)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="muted small">${esc(t('{n} watcher event(s) this week, {r} delivery(ies) refused for a bad signature in all; {l} loose end(s) now.', { n: w.watch_events, r: d.watch_refused, l: d.loose_ends }))}</p>`;
+}
+function renderQuotas(q) {
+  state.quotaNames = q.names || {};
+  const name = id => state.quotaNames[id] || id;
+  const cell = v => v ? esc(usdf(v, v < 1 ? 3 : 2)) : '–';
+  const rows = q.providers.map(p => `<tr data-p="${esc(p.id)}"><td class="no-i18n">${esc(name(p.id))}</td><td>${cell(p.types.conversation)}</td><td>${cell(p.types.voice)}</td><td>${cell(p.types.background)}</td>`
+    + `<td class="${p.ratio >= 1 ? 'quota-over' : p.ratio >= 0.8 ? 'quota-low' : ''}"><b>${esc(usdf(p.spent))}</b>${p.limit ? ` <span class="muted small">${esc(Math.round(p.ratio * 100) + ' %')}</span>` : ''}</td>`
+    + `<td><input type="number" min="0" step="0.5" value="${p.limit ?? ''}" aria-label="${esc(t('Limit for {name}', { name: name(p.id) }))}"></td></tr>`);
+  $('#quota-table tbody').innerHTML = rows.join('') || `<tr><td colspan="6" class="muted">${esc(t('Nothing spent on models this month.'))}</td></tr>`;
+  const shown = new Set(q.providers.map(p => p.id));
+  $('#quota-add').innerHTML = `<option value="">–</option>` + Object.keys(state.quotaNames).filter(id => !shown.has(id) && id !== 'max').map(id => `<option value="${esc(id)}" class="no-i18n">${esc(name(id))}</option>`).join('');
+  $('#quota-background').value = q.limits.type.background ?? '';
+  $('#quota-objectives').value = q.limits.objectives_week || '';
+  const m = q.max;
+  $('#quota-max').textContent = m && m.week != null ? t('Claude plan: {used}% of the week used, {elapsed}% of the week gone.', { used: Math.round(m.week), elapsed: m.elapsed ?? '?' })
+    + (q.limits.objectives_week ? ' ' + t('Objectives stop at {share}%.', { share: q.limits.objectives_week }) : '') : t('Claude plan: no reading yet (the status line of a Claude Code session sends it).');
+}
+$('#quota-add').onchange = e => {
+  const id = e.target.value; if (!id) return;
+  const tr = document.createElement('tr'); tr.dataset.p = id;
+  tr.innerHTML = `<td class="no-i18n">${esc(state.quotaNames?.[id] || id)}</td><td>–</td><td>–</td><td>–</td><td>–</td><td><input type="number" min="0" step="0.5" aria-label="${esc(t('Limit for {name}', { name: state.quotaNames?.[id] || id }))}"></td>`;
+  const body = $('#quota-table tbody'); if (!body.querySelector('tr[data-p]')) body.textContent = '';
+  body.append(tr); e.target.querySelector(`option[value="${CSS.escape(id)}"]`)?.remove(); e.target.value = ''; tr.querySelector('input').focus();
+};
+$('#quota-form').onsubmit = async e => {
+  e.preventDefault();
+  const provider = {};
+  $('#quota-table tbody').querySelectorAll('tr[data-p]').forEach(tr => { const v = +tr.querySelector('input').value; if (v > 0) provider[tr.dataset.p] = v; });
+  const bg = +$('#quota-background').value;
+  try {
+    const r = await post('api/quotas', { provider, type: bg > 0 ? { background: bg } : {}, objectives_week: +$('#quota-objectives').value || 0 });
+    renderQuotas({ ...r.quotas, names: state.quotaNames }); toast(t('Quotas saved.'));
+  } catch (err) { toast(err.message); }
 };
 $('#bill-form').onsubmit = async e => {
   e.preventDefault();

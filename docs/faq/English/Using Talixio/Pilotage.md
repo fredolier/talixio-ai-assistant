@@ -235,7 +235,9 @@ The board updates by itself every few seconds while you look at it.
   "command": "sh ~/.talixio/agent-hook.sh status" } }` (it replaces a status line you already have; Connect a machine
   shows it too). The session then shows « Max 23% (5h) 41% (week) » and sends it to Talixio, at most every 5 minutes
   or when it moves. When the week is used faster than it passes (5 points ahead), you get one notification for that
-  week. The assistant reads it with the board: ask « how much of my plan is left? ».
+  week. The assistant reads it with the board: ask « how much of my plan is left? ». From 1.128.0 the objectives slow
+  down first: while the week is used more than 5 points ahead, an objective waits (30 minutes to 6 hours, its card says
+  why) until the share catches up; your own sessions are not held.
 - **This week, by session** (1.150.0): under the board's header, every Claude Code session that worked this week of the
   plan, on every machine with the status line, and Fleet's code sessions: its project, machine, minutes, cost and its
   **share of the week**. The cost is Claude Code's own estimate at list price (on a plan, nothing is billed); the share
@@ -255,6 +257,22 @@ The board updates by itself every few seconds while you look at it.
   approve (by voice, a touch on the screen). Follow it with « où en est l'objectif backup ? » (state, turn, checks
   passed, how old), « où en sont mes objectifs ? » for all, and « compte rendu de l'objectif backup » once done: the
   start of its report, read at once without the model (outside the app above Internal, only the state).
+- **Night mandate and morning pack** (1.127.0): before bed, say or type « mandat de nuit : avance sur la migration, réponds A
+  quand c'est recommandé »: until 08:00 it is one more of your standing rules (Autonomy) by which the assistant answers
+  your agents; what you keep for yourself (pushes, deletions, payments…) still waits for you. In the morning, « le point du
+  matin » (« bonjour Talia ») gives the objectives, what waits for you, and ends the night. « mandat de nuit : rien »
+  clears it.
+- **What is left hanging** (1.136.0): the morning point also counts the loose ends, found without a model: an objective
+  without news for two days, one stopped and waiting for you, an email the mail sorting put in *To answer* that waits
+  for days, a board task past its date, a gesture of yours or a request waiting for days, and a study (a background
+  job's report) older than a month on a subject you spoke of this week. « Qu'est-ce qui traîne ? » (« what is left
+  hanging? ») lists them; in a chat app outside, titles only where the level allows, else counts. A routine can read
+  them with `loose_ends` to propose what to relaunch; nothing is relaunched or answered by it.
+- **Indicators** (1.139.0, Activity → Indicators): what the agents' work gave over the last 7 days, against the 7
+  before, counted without a model and only from what the agents do not decide: the share of their requests you approved
+  (refused, « yes, but » and left to expire count against), of objectives met by their checks, of 👍 among your votes
+  on the routines, of the gestures prepared for you that you did; with the watchers' events. « Les indicateurs »
+  (« comment vont mes agents ? ») says them aloud; a routine reads them with `indicators`.
 - **« Read me the question »** (1.119.0): Talia reads the oldest session that needs you as a card, and your spoken « A »,
   « A, mais … » or « vas-y » goes to it as your answer (see *Voice notes, meetings and transcription*).
 - **Notify me** (top of the board) chooses what also reaches your phone and your notifications (see *Channels and

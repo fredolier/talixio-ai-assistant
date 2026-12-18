@@ -5,6 +5,8 @@
 #   sh agent-hook.sh permission  report a permission request, wait up to TALIXIO_WAIT seconds for allow/deny
 #   sh agent-hook.sh reply       report the end of a turn, then wait in the background for a reply (exit 2 wakes the session)
 #   sh agent-hook.sh send <file> <session_id>   send a file the agent made (a report, a page, a PDF) to the session's thread
+#   sh agent-hook.sh gesture <session_id> <kind> <command> [title] [link] [minutes]   a step only the user makes (kind: push,
+#                                merge, label, deploy, script, other): written on Talia's screen and reminded, never run
 #   sh agent-hook.sh status      Claude Code's status line (statusLine.command): prints how much of the plan is used and
 #                                sends it to Talixio, at most every TALIXIO_USAGE_EVERY seconds (default 300) or when it moves
 # A session started from the board by agent-listen.sh carries TALIXIO_JOB, which links it to that job.
@@ -50,6 +52,17 @@ if [ "$mode" = send ]; then
     exit 0
   fi
   echo "talixio: not sent ($code): $(sed -n 's/.*"error" *: *"\([^"]*\)".*/\1/p' "$out")" >&2
+  exit 1
+fi
+if [ "$mode" = gesture ]; then
+  # 1.129.0 (J3-6): JSON strings by hand (no jq): backslashes, quotes, tabs, line ends; other control characters dropped
+  js() { printf '%s' "$1" | tr -d '\000-\010\013-\037' | sed 's/\\/\\\\/g; s/"/\\"/g; s/\t/\\t/g' | awk 'BEGIN{ORS=""} NR>1{print "\\n"} {print}'; }
+  [ -n "${2:-}" ] && [ -n "${3:-}" ] && [ -n "${4:-}${5:-}" ] || { echo "talixio: sh $0 gesture <session_id> <kind> <command> [title] [link] [minutes|on:<watcher>]" >&2; exit 1; }
+  min="${7:-0}"; on=""; case "$min" in on:*) on="${min#on:}"; min=0 ;; ''|*[!0-9]*) min=0 ;; esac # 1.137.0: on:<watcher>, due when it fires
+  r=$(printf '{"session":"%s","kind":"%s","command":"%s","title":"%s","link":"%s","minutes":%s,"on":"%s"}' "$(js "$2")" "$(js "$3")" "$(js "$4")" "$(js "${5:-}")" "$(js "${6:-}")" "$min" "$(js "$on")" \
+    | curl -sS -m 20 -H @"$AUTH" -H "X-Talixio-Machine: $M" -H 'Content-Type: application/json' --data-binary @- "$U/api/agents/gesture" 2>&1) || { echo "talixio: Talixio could not be reached: $r" >&2; exit 1; }
+  case "$r" in *'"ok":true'*) echo "Written on the user's list: they will be reminded, and they mark it done. Do not run it yourself."; exit 0 ;; esac
+  echo "talixio: not written: $(printf '%s' "$r" | sed -n 's/.*"error" *: *"\([^"]*\)".*/\1/p')" >&2
   exit 1
 fi
 if [ "$mode" = status ]; then
@@ -126,7 +139,7 @@ seq=$(printf '%s' "$r" | sed -n 's/.*"seq" *: *\([0-9][0-9]*\).*/\1/p')
 # stopped from the board: the agent stops here
 case "$r" in *'"stop":true'*) printf '%s\n' '{"continue":false,"stopReason":"Stopped from Talixio."}'; exit 0 ;; esac
 # at the start of a session, the agent learns how to show the user a file it made (Claude Code adds this to its context)
-case "$in" in *'"hook_event_name"'*'"SessionStart"'*) [ "$mode" = event ] && printf 'Talixio: to show the user a file you made (a report, an HTML page, a PDF, a picture), run: sh %s send <file> %s\n' "$0" "$sid" ;; esac
+case "$in" in *'"hook_event_name"'*'"SessionStart"'*) [ "$mode" = event ] && printf 'Talixio: to show the user a file you made (a report, an HTML page, a PDF, a picture), run: sh %s send <file> %s\nTalixio: when the next step is one only the user makes (a push, a merge, a label, a deploy, a script on a machine), write it down for them instead of waiting: sh %s gesture %s <push|merge|label|deploy|script|other> "<exact command>" "<title>" "<link>" [minutes|on:<watcher name>]\n' "$0" "$sid" "$0" "$sid" ;; esac
 [ "$mode" = event ] && exit 0
 out=$(mktemp 2>/dev/null || echo "/tmp/talixio-hook.$$")
 trap 'rm -f "$out" ${TA:+"$TA"}' EXIT

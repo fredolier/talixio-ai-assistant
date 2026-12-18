@@ -110,6 +110,7 @@ final class ModelCatalog
         ['name' => 'TimesFM (BigQuery AI.FORECAST)', 'id' => 'bigquery-timesfm', 'prov' => 'google', 'type' => 'Forecast', 'rank' => 8, 'est' => true, 'soon' => true],
         // Transcription at the European providers (OpenAI-compatible audio API). No price is invented: they show « — ».
         ['name' => 'Whisper large v3', 'id' => 'whisper-large-v3', 'prov' => 'ovhcloud',   'type' => 'Voice', 'rank' => 6, 'est' => true],
+        ['name' => 'Whisper large v3 turbo', 'id' => 'whisper-large-v3-turbo', 'prov' => 'ovhcloud', 'type' => 'Voice', 'rank' => 5, 'est' => true], // 1.130.1: a third of the price, faster
         ['name' => 'Whisper large v3', 'id' => 'whisper-large-v3', 'prov' => 'scaleway',   'type' => 'Voice', 'rank' => 6, 'est' => true],
         ['name' => 'Whisper',          'id' => 'whisper',          'prov' => 'infomaniak', 'type' => 'Voice', 'rank' => 6, 'est' => true],
         // Embeddings (library search, the latent classifier, Mind) — priced per Mtok of input. Chosen via the
@@ -269,4 +270,7 @@ final class ModelCatalog
 
     /** The seed provider ids, for validation elsewhere. @return list<string> */
     public static function providerIds(): array { return array_column(self::PROVIDERS, 'id'); }
+
+    /** A seed provider's name (« Mistral AI »), or the id itself when it is none (1.130.0, the quota register). */
+    public static function providerName(string $id): string { return array_column(self::PROVIDERS, 'name', 'id')[$id] ?? $id; }
 }

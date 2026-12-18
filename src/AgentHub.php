@@ -536,6 +536,25 @@ final class AgentHub
             'last' => (int)$r['ts'], 'share' => $week !== null && $total > 0 ? round((float)$r['cost'] / $total * $week, 1) : null], array_slice($rows, 0, 50))];
     }
 
+    /**
+     * 1.129.0 (J3-6): a gesture only the user makes, prepared by a session (POST /api/agents/gesture, agent-hook.sh gesture):
+     * kind, command, title, link, minutes; the session names the project, the machine is the token's unless named.
+     * Written down and reminded (Gestures), never run.
+     */
+    public function gesture(array $g, string $machine): array
+    {
+        $sid = (string)($g['session'] ?? '');
+        $s = $sid !== '' ? $this->app->store->q('SELECT * FROM agent_sessions WHERE id = ? AND machine = ?', [$sid, $machine])->fetch() : false;
+        $m = (int)($g['minutes'] ?? 0);
+        try {
+            $r = $this->app->gestures()->prepare(['kind' => (string)($g['kind'] ?? ''), 'title' => (string)($g['title'] ?? ''), 'command' => (string)($g['command'] ?? ''),
+                'machine' => trim((string)($g['machine'] ?? '')) ?: $machine, 'link' => (string)($g['link'] ?? ''),
+                'project' => $s ? self::projectOf((string)$s['cwd']) : '', 'due' => $m > 0 ? time() + 60 * min($m, 60 * 24 * 30) : 0, 'on' => (string)($g['on'] ?? '')],
+                $s ? self::label($s) : "agent on $machine");
+        } catch (\InvalidArgumentException $e) { return [400, ['error' => $e->getMessage()]]; }
+        return [200, ['ok' => true, 'id' => $r['id'], 'title' => $r['title']]];
+    }
+
     /** The latest reading of the plan (null: none yet), with the share of the week gone and whether it runs ahead. */
     public function usageNow(): ?array
     {
@@ -547,6 +566,34 @@ final class AgentHub
         return ['machine' => $r['machine'], 'ts' => (int)$r['ts'], 'five' => $r['five'] === null ? null : (float)$r['five'], 'five_reset' => (int)$r['five_reset'],
             'week' => $week, 'week_reset' => $wr, 'elapsed' => $elapsed,
             'ahead' => $week !== null && $elapsed !== null && $wr > time() && $week > $elapsed + 5];
+    }
+
+    /**
+     * How long background objectives wait so the plan's use stays even over the week (1.128.0, S-13): 0 when the use reported
+     * in the last two hours is not ahead of the week's share by more than 5 points; else the time for the share to catch up,
+     * 30 minutes to 6 hours.
+     */
+    public function smoothWait(?int $now = null): int
+    {
+        $now ??= time();
+        $u = $this->usageNow();
+        if (!$u || !$u['ahead'] || $u['ts'] < $now - 7200) return 0;
+        $behind = (float)$u['week'] - 5 - (float)$u['elapsed']; // points of the week to wait for
+        return (int)max(1800, min(6 * 3600, $behind / 100 * 604800));
+    }
+
+    /**
+     * 1.130.0 (S-5): how long objectives wait because their share of the plan's week (Quotas, objectives_week) is used: 0
+     * with no share, no recent reading (2 h) or the share not reached; else until the week resets, 6 hours at most (looked
+     * at again then).
+     */
+    public function shareWait(?int $now = null): int
+    {
+        $now ??= time();
+        $share = $this->app->quotas()->limits()['objectives_week'];
+        $u = $share ? $this->usageNow() : null;
+        if (!$u || $u['week'] === null || $u['ts'] < $now - 7200 || (float)$u['week'] < $share) return 0;
+        return (int)max(1800, min(6 * 3600, ($u['week_reset'] ?: $now) - $now));
     }
 
     /** A machine can report: a machine token not revoked, or the old shared token still in force. */
@@ -1209,6 +1256,19 @@ final class AgentHub
         if ($until === 0 && ($reset = self::limitReset((string)$g['crash'], (string)$s['last_message'])) !== null) {
             $this->goalSet($gid, ['wait_until' => $reset, 'why' => 'it waits for its usage limit to reset']);
             $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'Claude Code hit its usage limit: the objective goes on at {time}.', ['time' => date('H:i', $reset)]));
+            return;
+        }
+        // 1.128.0 (S-13; PRD: spending smoothed over the week, background work slows first): the plan's use reported by the
+        // machines (Z-1) is ahead of the week's share: the objective waits until the share catches up (6 h at most), then goes on
+        if (($wait = $this->smoothWait()) > 0) {
+            $this->goalSet($gid, ['wait_until' => time() + $wait, 'why' => 'the plan is ahead of the week: it waits so the use stays even']);
+            $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'The plan is used ahead of the week: the objective waits until {time} so the use stays even.', ['time' => date('H:i', time() + $wait)]));
+            return;
+        }
+        // 1.130.0 (S-5): objectives have their share of the plan's week (Activity → Quotas); the rest is kept for you
+        if (($wait = $this->shareWait()) > 0) {
+            $this->goalSet($gid, ['wait_until' => time() + $wait, 'why' => "the objectives' share of the plan's week is used: the rest is kept for you"]);
+            $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, "The objectives' share of the plan is used: the objective waits until {time}.", ['time' => date('H:i', time() + $wait)]));
             return;
         }
         $why = match (true) {

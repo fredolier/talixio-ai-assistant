@@ -47,10 +47,33 @@
   « A », « option B », « A, mais … », « vas-y », « non », or « réponds : … » for anything else. It goes to the session as
   your own answer, as when typed on the board; Talia's card also shows one button per option. An agent asking to run
   a tool on your machine can be refused by voice (« non »), never allowed: allow it on the board.
+- **Gestures only you make** (1.129.0): a push, a merge, a label, a deploy, a script on one of your machines. An agent
+  session or the assistant (« rappelle-moi de pousser la branche à 18 h ») prepares it: the exact command, the machine,
+  the pipeline's link. Nothing runs it. It shows under *Only you* on Talia's screen and you get a notice when it is due;
+  « qu'est-ce qui m'attend ? » and the morning point count it. Say « lis-moi le geste » to hear it (the command stays on
+  the screen, with a button to copy it), then « geste fait » once done (within 30 minutes), or tap *Done*. Since
+  1.137.0 a gesture can be due on an event instead of a time: « rappelle-moi de fusionner quand le pipeline est vert »
+  ties it to a watcher (Automations → Watchers, see *Tasks and routines*), and the notice comes when that watcher
+  receives its event; an agent session writes `on:<watcher name>` in place of the minutes. Delete the watcher and the
+  gesture becomes due at once, not forgotten.
+- **Cards** (1.126.2): when Talia answers with figures, the screen shows them as a card under the spoken answer: a
+  figure with its change, a curve, or a table (the chat shows the same cards).
 - **The Android app** (1.123.0, being built): Talia's screen in an app, with the phone's own voice, a *Speak* shortcut
   on the home screen (long press on the icon) and the headset's button while it is open. It asks for your assistant's
   address on first launch and shows nothing else inside. A permanent notification « Talia · Touch to speak » (1.124.0)
-  opens it listening, even over the lock screen. Not downloadable from the assistant yet (J6-3).
+  opens it listening, even over the lock screen. Get it from Talia's screen on your phone (*Get Talia for Android*), once
+  the server holds it (1.126.1: the owner runs the *android release* workflow, then `talixio talia-apk`, see
+  `android/README.md`); the app offers each new version. Before the signing key exists (1.131.0), the same workflow
+  makes a *test build* (a pre-release on GitHub, « Talia (test) » beside the real app): install it from the release page,
+  and uninstall it before the next one. Since 1.133.0 there is nothing to do: a server installed with `install.sh`
+  fetches each new build from GitHub by itself (within about 15 minutes after a new version, otherwise every 6 hours),
+  checks it and signs it with its own key, made once and kept on the server. You only tap *Get Talia for Android*
+  (allow installs from the browser once); later versions are signed with the same key, so they install over it. An APK
+  you put there yourself with `talixio talia-apk` is kept; `TALIXIO_TALIA_BUILD=off` turns the fetching off.
+- **Faster** (1.131.0): the sentence is heard in one request and kept nowhere, the microphone stays open between
+  sentences (let go 20 seconds after Talia goes idle, or when you leave), the end of your sentence is heard after 1.1 s of
+  silence, and a short clip goes to the transcriber as it is. From 1.132.0 Talia starts speaking at the first complete
+  sentence of the answer, while the rest is still being written.
 - **By voice** (1.122.0): say « mode réunion » (« enregistre la réunion ») to Talia: the chat's meeting recorder starts,
   visible there; tap *Summarise meeting* at the end. Ask aloud for a report (« fais-moi un rapport sur … ») or an app:
   it is made, Talia says in one sentence what it says and where it is, the link stays on screen.
@@ -88,6 +111,10 @@ length from which a recording counts as a meeting. The options:
 - **Local (whisper.cpp)**: the audio never leaves the server, and it is free, but slower (about
   half the length of the recording on 4 cores) and without speaker names.
 - **European providers** (OVHcloud, Scaleway, Infomaniak: Whisper; Mistral: Voxtral): the audio stays in Europe.
+- **When the transcriber is busy** (1.130.1: too many requests, a server error, unreachable): the next transcriber set up
+  takes the recording (a European AI account such as Mistral, then whisper.cpp on this server, then Gemini or OpenAI,
+  each within the space's rules); with none, it is asked once more, then you read why, in plain words. OVHcloud works
+  without a key, with very low limits: add its key (AI accounts) or a second transcriber.
 - **No model chosen**: automatic. The European provider first, when it is your main provider or the **Europe lock (GDPR)**
   is on (with the lock on and no European provider ready, only local is used); otherwise Gemini if a key is set; then
   OpenAI if it is your provider; then local if whisper.cpp is installed; otherwise no transcription.

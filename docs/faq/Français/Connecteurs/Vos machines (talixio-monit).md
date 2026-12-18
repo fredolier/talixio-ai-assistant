@@ -8,6 +8,12 @@ un problème ? » ou « où en est pve3-caddy ? ».
 Il **ne fait que lire**. Il ne change rien sur vos machines : les mises à jour et les redémarrages restent
 à vous.
 
+## « État du parc » d'un coup d'œil
+« état du parc » ou « comment vont mes machines ? », écrit ou dit à Talia, est répondu sans le modèle : une
+phrase (combien de machines, lesquelles sont à regarder), puis deux cartes : un tableau des machines, celles
+à regarder en premier, et le nombre de failles connues. Dans une messagerie (Telegram, Signal…) sous le
+niveau Interne, vous avez les nombres seulement, sans nom de machine.
+
 ## D'où vient l'état
 Vos machines envoient leur état à leur collecteur **talixio-monit** (talixio-debian) : toutes les cinq
 minutes leur charge, leur mémoire et leur disque, et une fois par jour leur état complet (paquets, mises
