@@ -675,6 +675,7 @@ final class Tools
                 return ($r['sent'] || $r['queued'] ? 'sent to: ' . (implode(', ', $r['sent']) ?: 'nobody now') . ($r['queued'] ? '; waiting to be fetched by: ' . implode(', ', $r['queued']) : '') : 'the digest is not shared with any assistant yet (Settings → Other assistants).') . "\n\n" . $r['digest']['body'];
             });
         (new AgentTools($this, $this->app))->register(); // the agent board's tools (moved out in 1.121.0)
+        (new InfraTools($this, $this->app))->register(); // the machines' state, read (talixio-debian D-5)
         $this->register('usage_report', 'Your spending: budget status, cost and tokens by tier and by source (chat, schedules, jobs...) today and this month.',
             [], [], fn() => $this->usageReport());
         $this->register('usage_bill', "Record what the AI provider really billed (the figure the user read in the provider's console), to correct your cost estimates. Default period: last month.",
@@ -1326,7 +1327,7 @@ final class Tools
      * (a test checks each tool is in one of the two). fetch_url and browser_open have their own rule (addresses in that
      * content). space_notes and spaces read with their read actions only; connectors' tools that change something already ask.
      */
-    public const READS = ['agents_knowledge', 'agents_list', 'app_get', 'app_list', 'ask_director', 'board_changes', 'board_get', 'board_list', 'browser_api_calls', 'browser_back', 'browser_open', 'browser_read',
+    public const READS = ['infra_state', 'agents_knowledge', 'agents_list', 'app_get', 'app_list', 'ask_director', 'board_changes', 'board_get', 'board_list', 'browser_api_calls', 'browser_back', 'browser_open', 'browser_read',
         'browser_screenshot', 'calendar_events', 'check_inbox', 'contact_find', 'decide', 'directive_inbox', 'directive_status', 'directive_tell', 'eurlex_get', 'eurlex_search',
         'fetch_url', 'file_read', 'forecast', 'judilibre_get', 'judilibre_search', 'kb_find', 'kb_inbox', 'kb_list', 'kb_recent',
         'kb_related', 'kb_search', 'kb_versions', 'legifrance_get', 'legifrance_search', 'list_jobs', 'list_tasks', 'mail_draft', 'mail_list', 'mail_read', 'mail_triage',
@@ -1345,7 +1346,7 @@ final class Tools
     /** Tools whose results are written by others: emails, web pages, search results, connectors. */
     public static function untrustedSource(string $name): bool
     {
-        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'browser_') || in_array($name, ['agents_knowledge', 'agents_list', 'mail_list', 'mail_read', 'mail_triage', 'fetch_url', 'web_search', 'file_read', 'kb_search', 'calendar_events', 'peer_inbox', 'peer_status', 'directive_inbox', 'check_inbox'], true);
+        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'browser_') || in_array($name, ['agents_knowledge', 'agents_list', 'infra_state', 'mail_list', 'mail_read', 'mail_triage', 'fetch_url', 'web_search', 'file_read', 'kb_search', 'calendar_events', 'peer_inbox', 'peer_status', 'directive_inbox', 'check_inbox'], true);
     }
 
     /** Untrusted sources that hold the user's own data (not only the public web): a GET form must not carry it out. */

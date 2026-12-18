@@ -3,6 +3,23 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.125.0 (2026-12-17)
+
+The assistant reads the state of your machines (talixio-debian D-5): « état du parc », « quelles machines ont un
+problème ? », « où en est pve3-caddy ? ».
+
+- New read tool `infra_state`, in `src/InfraTools.php` (the split-as-we-go rule): without a host, one line per machine
+  from the talixio-monit collector (group, health, last report) and how many need attention (not OK, or no report for
+  a day); with a host, its latest daily state as talixio-debian's `state` task reports it: Debian release, package
+  count, pending updates with the security ones first, failed services, reboot needed, last backup. It reads only;
+  what it returns counts as written by others (machine and package names come from the machines).
+- Settings → Connected accounts → Infrastructure: `TALIXIO_INFRA_URL` (the collector) and `TALIXIO_INFRA_TOKEN` (a
+  reader token). Calls go through `Http::request` (level, Europe lock, journal).
+- FAQ: Connectors → « Your machines (talixio-monit) » / « Vos machines (talixio-monit) ».
+- Tested: `tests/more/infra_state.php` against a fake collector (`tests/fakes/infra.php`): not set up, refused token,
+  the fleet and its problems, one machine's daily state picked over a newer 5-minute push, a machine without the
+  state task, an unknown name.
+
 ## 1.124.1 (2026-12-17)
 
 The library viewer shows an agent's chart too: it said « refused to connect » where a proxy in front of the assistant

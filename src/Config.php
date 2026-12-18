@@ -118,6 +118,8 @@ final class Config
     public string $spotifyApiBase = 'https://api.spotify.com/v1';
     public string $pisteClientId = '';
     public string $pisteClientSecret = '';
+    public string $infraUrl = '';   // D-5: the talixio-monit collector (talixio-debian), read with a reader token
+    public string $infraToken = '';
     public string $pisteTokenUrl = 'https://oauth.piste.gouv.fr/api/oauth/token';
     public string $pisteApiBase = 'https://api.piste.gouv.fr';
     public string $eurlexSparqlUrl = 'https://publications.europa.eu/webapi/rdf/sparql';
@@ -317,6 +319,8 @@ final class Config
         }
         $c->pisteClientId = trim($e('TALIXIO_PISTE_CLIENT_ID'));
         $c->pisteClientSecret = trim($e('TALIXIO_PISTE_CLIENT_SECRET'));
+        $c->infraUrl = rtrim(trim($e('TALIXIO_INFRA_URL')), '/');
+        $c->infraToken = trim($e('TALIXIO_INFRA_TOKEN'));
         foreach (['pisteTokenUrl' => 'TALIXIO_PISTE_TOKEN_URL', 'pisteApiBase' => 'TALIXIO_PISTE_API_BASE', 'eurlexSparqlUrl' => 'TALIXIO_EURLEX_SPARQL_URL', 'eurlexContentBase' => 'TALIXIO_EURLEX_CONTENT_BASE'] as $prop => $var) {
             if ($e($var) !== '') $c->$prop = rtrim($e($var), '/');
         }
