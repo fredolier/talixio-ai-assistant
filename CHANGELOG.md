@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.201.0 (2026-12-18)
+
+Talia says where the wait goes, and why it stays silent.
+
+- Talia's screen: *Check Talia* lists what your voice goes through on this server (version, transcriber, the model that
+  answers aloud, whether this space's level allows it, how an answer starts, budget, voice), each row saying what to
+  change; it shows by itself when no answer comes back. `talixio talia-check` prints it on the server.
+- Under the orb, each turn's times also show the transcription alone and when the first word arrived (measured by the
+  server).
+
 ## 1.200.0 (2026-12-18)
 
 Talia, quicker when you want it; the wake word's training goes on after a stop.

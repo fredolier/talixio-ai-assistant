@@ -139,8 +139,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   voice chosen (French of France, Google's first), an answer that does not come back said aloud, the wait and each
   turn's times shown. Left: the cause of the missing answer on Fred's server is not known yet (his version and what
   showed are asked); the slow start with Claude Code (a program per answer) is not addressed.
-- Done (1.200.0): *Quick answers*, what is said aloud to the fast tier, and the model shown each turn. Left: no
-  measure of where the wait goes on Fred's server (transcription, model start, the answer itself).
+- Done (1.200.0): *Quick answers*, what is said aloud to the fast tier, and the model shown each turn.
+- Done (1.201.0): *Check Talia* (`TaliaCheck`, `GET /api/talia/check`, `talixio talia-check`): the chain read without a
+  model call, the space's level against the model (the likely cause of « no answer » with the Max plan in a
+  Confidential space); each turn's transcription time and first word, measured by the server. Left: no timed test call
+  of the model from the check (it would cost a turn); the measures are not kept (no history of turns' times).
 - Wake word, 18/12 measures (synthetic « Talia », 10.7 h of real audio held out): with 23,000 more positives, 82 %
   caught but 175 false wakes/h at 0.5; at most 1/h only at 25 % caught. The small MLP on openWakeWord's features does
   not reach the bar from synthetic voices alone; next: the CI run with 2 M real windows, then real « Talia » recordings

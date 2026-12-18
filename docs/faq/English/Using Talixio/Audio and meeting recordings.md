@@ -70,6 +70,12 @@
   checks it and signs it with its own key, made once and kept on the server. You only tap *Get Talia for Android*
   (allow installs from the browser once); later versions are signed with the same key, so they install over it. An APK
   you put there yourself with `talixio talia-apk` is kept; `TALIXIO_TALIA_BUILD=off` turns the fetching off.
+- **Check Talia** (1.201.0): when Talia is slow or silent, tap *Check Talia* under the orb (it also shows by itself
+  when no answer comes back). Row by row: the version, the transcriber, the model that answers aloud, whether this
+  space's level lets that model answer (the Max plan is refused in a Confidential space, so nothing comes back), how an
+  answer starts (a Claude Code program per answer takes a few seconds), the budget and the voice; a row in red or orange
+  says what to change. On the server, `talixio talia-check [space] [quick]` prints the same. Each turn's times now also
+  show the transcription alone and when the first word arrived.
 - **Quick answers** (1.200.0): on Talia's screen, tick *Quick answers* and what you say aloud goes to the fast model
   (Settings → Model and budget) instead of the usual one: a shorter wait, a less thorough answer. Kept on each device.
   Under the orb, each turn shows which model answered.

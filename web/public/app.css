@@ -4463,3 +4463,13 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 /* === section: Talia's voice (1.166.0) === */
 .talia-opts .talia-voice-row{display:flex;align-items:center;gap:var(--sp-2)}
 .talia-opts .talia-voice-row select{min-height:var(--h-btn-lg);max-width:100%}
+/* === section: Talia's check (1.201.0) === */
+.talia-check{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin:var(--sp-3) 0}
+.talia-check-list{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:var(--sp-1)}
+.talia-check-list li{border:1px solid var(--border);border-left:var(--sp-1) solid var(--brand);border-radius:var(--r-sm);padding:var(--sp-2) var(--sp-3);background:var(--card);font-size:var(--fs-2)}
+.talia-check-list li.warn{border-left-color:var(--warning)}
+.talia-check-list li.bad{border-left-color:var(--destructive)}
+.talia-check-list li p{margin:var(--sp-1) 0 0;color:var(--muted-foreground)}
+@media (max-width:760px){
+  .talia-check .btn{height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
+}
