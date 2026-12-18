@@ -8032,7 +8032,7 @@ window.addEventListener('message', async e => {
   } catch (err) { reply({ error: err.message }); }
 });
 
-// ---- Pilotage: the director's cockpit (agents · worksites · roles · knowledge) ----
+// ---- Pilotage: the director's cockpit (agents · objectives · roles · knowledge) ----
 const PILOT_TABS = ['kb', 'agents', 'roles', 'chantiers'];
 function pilotTab() { try { const v = localStorage.getItem('pilotTab'); return PILOT_TABS.includes(v) ? v : 'agents'; } catch { return 'agents'; } }
 function showPilotTab(tab) {
@@ -8055,7 +8055,7 @@ async function loadPilotage() {
 async function pilotBadges() {
   const setN = (sel, v) => { const el = $(sel); if (el) el.textContent = v > 0 ? ' ' + v : ''; };
   api('api/roles').then(({ roles }) => setN('#pilot-tab-roles', (roles || []).length)).catch(() => {});
-  api('api/jobs').then(({ directives }) => setN('#pilot-tab-chantiers', (directives || []).length)).catch(() => {});
+  Promise.all([api('api/jobs'), api('api/agents')]).then(([{ directives }, { goals }]) => setN('#pilot-tab-chantiers', (directives || []).length + (goals || []).length)).catch(() => {});
   api('api/library/kb').then(kb => { const el = $('#pilot-tab-kbsrc'), src = (kb.space || '').trim(); if (el) el.textContent = src ? ' · ' + src : ''; }).catch(() => {});
 }
 function pilotAgo(ts) {
@@ -8689,12 +8689,30 @@ function setFleetBadge() {
     const el = $(sel); if (!el) continue; el.hidden = !n; el.textContent = n ? txt : '';
   }
 }
+// 1.165.0 (J3-1, PRD R160): the « Missions » tab becomes « Objectives » for good: the objectives on a repository (the board's,
+// a session that works until its checks pass) and those without one (the director's directives, a team of roles), one tab
+let pobjWired = false;
 async function pilotChantiers() {
-  const box = $('#pilot-chantiers');
-  try {
-    const { directives } = await api('api/jobs');
-    renderDirectives(directives || [], box, pilotChantiers);
-  } catch (e) { box.innerHTML = `<div class="placeholder">${esc(e.message)}</div>`; }
+  const box = $('#pilot-chantiers'), goals = $('#pilot-goals');
+  if (!pobjWired) {
+    pobjWired = true;
+    $('#pobj-new-repo').onclick = () => { showPilotTab('agents'); setTimeout(() => { if (AB.pane !== 'ab-goal') $('#ab-goal-btn').click(); }, 0); };
+    $('#pobj-new-team').onclick = () => { $('#input').value = t('New objective, without a repository:') + ' '; location.hash = '#chat'; setTimeout(() => $('#input').focus(), 0); };
+    goals.addEventListener('click', e => { const b = e.target.closest('[data-pobj-open]'); if (b) $('#pobj-new-repo').click(); });
+  }
+  const [a, j] = await Promise.allSettled([api('api/agents'), api('api/jobs')]);
+  if (a.status === 'fulfilled') {
+    const st = AB_GOAL_STATE(), list = a.value.goals || [];
+    goals.innerHTML = list.length ? list.map(g => {
+      const cls = g.state === 'done' ? 'ok' : ['paused', 'needs_you', 'failed'].includes(g.state) ? 'warn' : g.active ? 'run' : '';
+      const ok = (g.result || []).filter(r => r.ok).length, n = (g.result || []).length;
+      return `<div class="pobj ${cls}"><div class="pobj-top"><b class="no-i18n">${esc(g.title)}</b> <span class="pobj-st">${esc(st[g.state] || g.state)}</span></div>
+        <div class="muted small"><span class="no-i18n">${esc(g.project)} · ${esc(g.machine)}</span> · ${esc(t('run {n} of {max}', { n: g.runs, max: g.max_runs }))}${n ? ' · ' + esc(t('{ok} of {n} checks pass', { ok, n })) : ''}</div>
+        <button type="button" class="btn btn-quiet small" data-pobj-open="${g.id}">${esc(t('Open on the board'))}</button></div>`;
+    }).join('') : `<div class="placeholder">${esc(t('No objective on a repository yet: give a session on one of your machines an objective, with the checks that say it is met.'))}</div>`;
+  } else goals.innerHTML = `<div class="placeholder">${esc(a.reason.message)}</div>`;
+  if (j.status === 'fulfilled') renderDirectives(j.value.directives || [], box, pilotChantiers);
+  else box.innerHTML = `<div class="placeholder">${esc(j.reason.message)}</div>`;
 }
 const PILOT_TREND = { up: '↑', down: '↓', flat: '→', new: '·' };
 function pRing(acc) { // acceptance 0..1 (or null) → a small donut showing the accept rate
@@ -8989,7 +9007,8 @@ function taliaSet(state, text) {
   const orb = $('#talia-orb');
   if (orb.dataset.state !== state) taliaTone(state);
   orb.dataset.state = state; orb.setAttribute('aria-pressed', state === 'ecoute' ? 'true' : 'false');
-  if (['veille', 'erreur'].includes(state)) taliaMic('later'); else if (state === 'ecoute') clearTimeout(talia.micTimer);
+  if (['veille', 'erreur'].includes(state)) { taliaMic('later'); try { window.TaliaNative?.wakeIdle?.(); } catch {} } // 1.164.0: the app listens for « Talia » again
+  else if (state === 'ecoute') clearTimeout(talia.micTimer);
   $('#talia-state').textContent = text ?? t(TALIA_STATES[state] || '');
   $('#talia-stop').hidden = !['ecoute', 'pense', 'parle', 'attend'].includes(state);
 }
@@ -9001,6 +9020,31 @@ function taliaSpoken(text) {
 }
 function taliaSay(text) {
   if (!$('#talia-speak').checked || !text) return Promise.resolve();
+  const voice = $('#talia-voice')?.value;
+  if (voice) return taliaPiper(voice, text).catch(e => { // 1.166.0 (J0-3): the server's voice failed: the phone's, this time
+    if (talia.stopped) return;
+    if (!talia.voiceWarned) { talia.voiceWarned = true; toast(t('The server\'s voice did not answer ({error}): the phone\'s voice reads instead.', { error: e.message })); }
+    return taliaPhone(text);
+  });
+  return taliaPhone(text);
+}
+/** 1.166.0 (J0-3): a Piper voice of the server: the text read there, the sound played here (the sounds' AudioContext). */
+async function taliaPiper(voice, text) {
+  const res = await fetch('api/talia/say', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Talixio': '1' }, credentials: 'same-origin', body: JSON.stringify({ voice, text }) });
+  if (!res.ok) { let m = `HTTP ${res.status}`; try { m = (await res.json()).error || m; } catch {} throw new Error(m); }
+  const bytes = await res.arrayBuffer();
+  if (talia.stopped) return;
+  const ac = talia.ac ||= new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state === 'suspended') await ac.resume().catch(() => {});
+  const buf = await ac.decodeAudioData(bytes);
+  return new Promise(done => {
+    const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
+    talia.piper = { src, done };
+    src.onended = () => { if (talia.piper?.src === src) talia.piper = null; done(); };
+    src.start();
+  });
+}
+function taliaPhone(text) {
   if (window.TaliaNative?.ready?.()) return new Promise(done => { // the Android app (1.123.0): the phone's own voice, the WebView has none
     const id = 's' + Date.now(); talia.native = { id, done };
     window.TaliaNative.speak(text, document.documentElement.lang === 'fr' ? 'fr-FR' : 'en-US', id);
@@ -9144,6 +9188,7 @@ function taliaHalt() {
   taliaMic(true);
   if (window.speechSynthesis) speechSynthesis.cancel();
   if (talia.native) { try { window.TaliaNative.stop(); } catch {} window.taliaSpokenNative(talia.native.id); }
+  if (talia.piper) { const p = talia.piper; talia.piper = null; try { p.src.stop(); } catch {} p.done(); }
   talia.stopped = true;
   taliaSet('veille');
   taliaStop(false);
@@ -9332,12 +9377,34 @@ async function taliaToggle() {
 }
 async function loadTalia() {
   taliaGestures().catch(() => {});
+  if (window.TaliaNative?.wakeIsOn) $('#talia-wake').checked = !!window.TaliaNative.wakeIsOn();
   if (talia.wired) return;
   talia.wired = true;
   $('#talia-orb').onclick = () => taliaToggle().catch(e => taliaSet('erreur', e.message));
   $('#talia-stop').onclick = () => taliaHalt();
   $('#talia-drive').onchange = e => taliaDriving(e.target.checked);
   taliaAndroid().catch(() => {});
+  taliaWakeRow();
+  taliaVoices().catch(() => {});
+}
+/** 1.166.0 (J0-3): the voice that reads the answers: this phone's, or one of the server's Piper voices; kept on this device. */
+async function taliaVoices() {
+  const { voices } = await api('api/talia/voices'), sel = $('#talia-voice');
+  const lang = document.documentElement.lang === 'fr' ? 'fr' : 'en';
+  const list = (voices || []).slice().sort((a, b) => (b.lang.startsWith(lang) - a.lang.startsWith(lang)) || a.id.localeCompare(b.id));
+  sel.innerHTML = `<option value="">${esc(t('This phone\'s voice'))}</option>` + list.map(v => `<option value="${esc(v.id)}" class="no-i18n">${esc(v.name)} · ${esc(v.lang)}</option>`).join('');
+  let saved = ''; try { saved = localStorage.getItem('taliaVoice') || ''; } catch {}
+  sel.value = list.some(v => v.id === saved) ? saved : '';
+  $('#talia-voice-row').hidden = !list.length;
+  sel.onchange = () => { try { localStorage.setItem('taliaVoice', sel.value); } catch {} talia.voiceWarned = false; };
+}
+/** 1.164.0 (J6-1): in the Android app, the wake word « Talia », listened for on the phone by the app (WakeService). */
+function taliaWakeRow() {
+  const n = window.TaliaNative;
+  if (!n?.wakeSupported?.()) return;
+  $('#talia-wake-row').hidden = false;
+  $('#talia-wake').checked = !!n.wakeIsOn();
+  $('#talia-wake').onchange = e => { n.wake(e.target.checked); setTimeout(() => { $('#talia-wake').checked = !!n.wakeIsOn(); }, 3000); };
 }
 /** « 1.10.0 » > « 1.9.3 » */
 const newerVersion = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };

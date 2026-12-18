@@ -133,6 +133,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J0-2 (1.114.0, the voice trial page: two transcribers timed, the answer read by the phone's voice).
 - Left from J0-2: no measure taken on a real phone yet; the voice is the phone's (J0-3 compares three, Piper not
   installed); the answer is read once complete (no streaming of the voice).
+- Done: J0-3 (1.166.0): Talia's voice, the phone's or a Piper voice of the server (`TaliaVoice`, `POST /api/talia/say`,
+  `talixio talia-voice`), chosen on Talia's screen and kept per device; the phone's voice reads when the server's fails.
+- Left from J0-3: Piper is installed by hand (no install.sh step, no Docker image change); a voice is read sentence by
+  sentence, each a request (no streaming of the sound inside a sentence); the voices are not compared side by side on a
+  real phone (Fred's ear decides); no cloud voice (Mistral, ElevenLabs: confidentiality first).
 - Done: J1-1 and J1-2 (1.115.0, the Talia screen: six states, four sounds, hands-free with silence detection, short
   spoken answers with details after « --- »).
 - Left from J1-1/J1-2: the silence threshold is fixed (level 6 of 128, 1.3 s), not tuned on a real phone; no wake word
@@ -162,6 +167,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from B-1: the real trial (an existing worksite of Fred's made an objective, B-3's week of use); Worksites
   (directives) do not become objectives by themselves (R160, the tab rename, is a decision); the report is read from the
   session's last message, not a separate document.
+- Done: J3-1 (1.165.0, R160 decided by Fred on 18/12): Pilotage's « Missions » (« Worksites ») tab is **Objectives** for
+  good: the objectives on a repository (the board's) and those without one (the director's directives, a team of
+  roles) side by side, each with its *New objective* button; « où en est / compte rendu / arrête l'objectif … » reach
+  both kinds.
+- Left from J3-1: the internal names stay (`data-ptab="chantiers"`, `pilotChantiers`, the `directives` table, the
+  `Director` class); an objective without a repository has no checks (its result is the director's aggregate), and one
+  cannot move from one kind to the other; Fleet's objectives (J3 with Sa) will be a third source in the same tab.
 - Done in part: J2-5 and J2-4 (1.122.0): « mode réunion » starts the meeting recorder; a report or an app asked aloud is
   made and said in one sentence.
 - Left from J2-5/J2-4: the meeting's end by voice (« fin de la réunion ») and the agendas (R252/R253); J2-2 the fleet's
@@ -193,6 +205,17 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   without the model (customers named on the web app or at internal level).
 - Done: J2-2 (1.142.0): « état du parc » answered without the model, a sentence then a table card of the machines
   (needing attention first) and a CVE card; the late invoices as a card in « qui me doit de l'argent ? ».
+- Done: J6-1's code (1.164.0): the wake word « Talia » in the Android app: openWakeWord's pipeline on ONNX Runtime
+  (`WakeDetector`, checked equal to openWakeWord's Python), a foreground service while the user has it on
+  (`WakeService`), the switch on Talia's screen, the models served by the assistant (`TaliaWake`, `/api/talia/wake`,
+  `talixio talia-wake`), trained from synthetic voices by `tools/wakeword/train.py` and the workflow *talia wake word*
+  (published only at 80 % caught and at most one false wake per hour of speech).
+- Left from J6-1: the PRD's targets (9/10 at 2 m, under one false wake a day) measured on Fred's phone; a « false wake »
+  button that counts; a model trained with real recordings of the user's voice (none is used today); the battery over a
+  day; 32-bit phones (arm64 only).
+- Done: J6-4 (1.142.1, study): the Android wake-word engine, `docs/design/talia/wake-word-android.md`: openWakeWord
+  format on ONNX Runtime Android, livekit-wakeword if it misses the targets; Porcupine is out (no free key since
+  30 June 2026). J6-1 is coded once the choice is confirmed and the app is installed on the phone.
 - Left from J2-2: no curve over time (the collector's history is not drawn); one machine's detail stays text.
 - Left from J2-3: checked against a fake Dolibarr only (the field names `remaintopay`, `fin_validite` and the filter
   syntax are to confirm on Fred's own Dolibarr); the level of business figures (R307, open); no card (curve of

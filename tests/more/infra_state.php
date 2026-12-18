@@ -16,9 +16,9 @@ check('infra: infra_state only reads, asks nothing, and what it returns counts a
 $r = $app->tools->run('infra_state', []);
 check('infra: not set up, it says where to set it', str_contains($r, 'Settings → Connected accounts → Infrastructure'), $r);
 
-$port = random_int(20000, 40000);
+$port = free_port(); // a port nobody holds
 $proc = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", __DIR__ . '/../fakes/infra.php'], [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
-for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port); $i++) usleep(100000);
+wait_port($port);
 
 $app->cfg->infraUrl = "http://127.0.0.1:$port";
 $app->cfg->infraToken = 'wrong-token-0123456789';

@@ -176,15 +176,16 @@ Depuis la 1.88.0, c'est la seule : il n'y a plus d'autre interface à choisir, n
 
 ## Pilotage
 
-- **Une seule barre :** le titre et les onglets côte à côte, dans un nouvel ordre : **Agents**, **Missions**,
+- **Une seule barre :** le titre et les onglets côte à côte, dans un nouvel ordre : **Agents**, **Objectifs**,
   **Rôles**, **Base de connaissance** (« Connaissances » sur un téléphone). L'onglet affiché est souligné.
 - **Agents :** la barre d'outils garde **Nouvelle session**, **Objectifs** et **Connecter une machine** ;
   **Autonomie**, **Ce que je sais**, **Me notifier** et **Autorisations** se trouvent désormais dans le menu de réglages,
   derrière le bouton à curseurs à droite (**Échap** ou un clic ailleurs le ferme). Les sessions sont listées à gauche,
   regroupées comme avant (vous attendent, au travail, calmes), et celle que vous ouvrez s'affiche à côté de la liste ;
   sur un téléphone elle couvre l'écran, et la flèche vous ramène à la liste.
-- **Missions :** chaque mission est une carte avec sa priorité (P1 à P3), son avancement et son coût ; les agents
-  qui y travaillent sont listés dessous, chacun avec son état. La flèche les replie ou les déplie.
+- **Objectifs** (« Missions » avant la 1.165.0) : ceux sur un dépôt d'abord, puis ceux sans dépôt ; chacun de ces
+  derniers est une carte avec sa priorité (P1 à P3), son avancement et son coût ; les agents qui y travaillent sont
+  listés dessous, chacun avec son état. La flèche les replie ou les déplie.
 - **Rôles :** les spécialités sont des cartes, deux par deux ; le rôle choisi est mis en évidence et son détail
   s'affiche à droite sur un grand écran (sous les cartes sinon).
 - **Base de connaissance :** une carte avec les trois compteurs.

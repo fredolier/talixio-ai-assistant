@@ -16,7 +16,11 @@ android {
         val v = rootProject.file("../VERSION").readText().trim()
         versionName = v
         versionCode = v.split(".").let { (it[0].toInt() * 10000 + it[1].toInt()) * 100 + it[2].toInt() }
+        // 1.164.0 (J6-1): the wake word's ONNX Runtime, for today's phones only (64-bit ARM): a smaller app
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
+    // the native library compressed and extracted at install: the server's re-signing (ApkSigner) need not keep any alignment
+    packaging { jniLibs { useLegacyPackaging = true } }
     buildTypes {
         debug {
             // 1.131.0: the test build installs beside the signed app (another id), to try Talia before the owner's key exists
@@ -49,4 +53,5 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.webkit:webkit:1.12.1")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0") // 1.164.0 (J6-1): the wake word, on the phone
 }

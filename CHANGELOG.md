@@ -3,6 +3,45 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.166.0 (2026-12-18)
+
+Talia's voice: the phone's, or a Piper voice of your server (J0-3).
+
+- Talia's screen: *Talia's voice* chooses who reads the answers, the phone's own voice or one of the server's Piper
+  voices (natural neural voices, offline: the text is read on your server, the sound comes back). Shown when the server
+  has voices, kept per device; if the server's voice fails, the phone's reads instead and Talia says so once.
+- `talixio talia-voice fetch <name>` brings a voice from Piper's index (checked against its md5, ONNX only),
+  `talixio talia-voice <folder> <name>` installs one you have, `list` shows them; Piper is found on the PATH or with
+  `TALIXIO_PIPER`. `GET /api/talia/voices`, `POST /api/talia/say` (the text reaches Piper on its standard input only).
+- FAQ: Voice notes, meetings and transcription → *Talia's voice*, in both languages.
+
+## 1.165.0 (2026-12-18)
+
+« Missions » becomes « Objectives », and an objective can live without a repository (J3-1).
+
+- Pilotage: the « Missions » tab (« Worksites ») is now **Objectives**. It shows the objectives on a repository (a
+  session on one of your machines that works until its checks pass, with *Open on the board*) and those without one
+  (the director's teams of roles), each with its button to start a new one.
+- Talia and the chat: « où en est l'objectif … », « compte rendu de l'objectif … », « où en sont mes objectifs ? » and
+  « arrête l'objectif … » reach the objectives without a repository too (their parts done, the start of their result;
+  stopping one stops its team). When the name fits two objectives, Talia asks which and stops nothing.
+- FAQ: Pilotage and The interface, in both languages.
+
+## 1.164.0 (2026-12-18)
+
+The wake word « Talia » in the Android app (J6-1).
+
+- Talia's screen, in the Android app: *Wake word* makes the phone listen for « Talia », even screen off and from
+  another app; on the word, Talia opens listening, as with the *Speak* button. The listening is done on the phone
+  (openWakeWord's pipeline on ONNX Runtime, the same arithmetic as its Python code): nothing is recorded or sent before
+  the word; a notification and Android's microphone marker show it the whole time, with *Stop listening*.
+- The assistant serves the word's models to the app (`GET /api/talia/wake`, `/api/talia/wake/<name>.onnx`), taken from
+  the pre-release `talia-wake` beside the app's build, each checked against its sha256 and refused if it is no ONNX
+  model; `talixio talia-wake fetch`, or a model of your own with `talixio talia-wake <folder> [threshold]`.
+- `tools/wakeword/train.py` and the workflow *talia wake word*: the model trained from synthetic voices only (espeak-ng,
+  Piper's neural voices when available), measured on held-out voices, and published only when it catches 80 % of
+  « Talia » with at most one false wake per hour of speech.
+- FAQ: Voice notes, meetings and transcription → *Wake word « Talia »*, in both languages.
 ## 1.163.0 (2026-12-18)
 
 Update or restart your machines: the assistant shows the simulated plan, and carries it out once you approve
@@ -55,6 +94,10 @@ My agent team: its routes over several LLM providers (Talixio Agent Network 0.37
   (skipped) or outside Europe on a Europe-only route (skipped). Read from the master's `GET /api/models`; an older master
   shows no route.
 - `team_missions` with `routes`: the model reads the same list (« which models does my team use? »).
+## 1.142.1 (2026-12-18)
+
+- Study for Talia's wake word on Android (J6-4): the engines compared and the recommendation, in
+  `docs/design/talia/wake-word-android.md`. Nothing changes in the app.
 
 ## 1.142.0 (2026-12-18)
 
