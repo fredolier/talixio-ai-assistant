@@ -12,6 +12,19 @@ Security review of the day's agent-team surfaces.
   the files and gives no text of a file the person has not allowed to that agent (7 days, as for a file read).
 - **Fix:** the visibility figures carry the site's most-read paths, which any visitor writes into the access log: the
   `visibility` tool now counts as a source written by others, so the next action after it asks.
+## 1.210.0 (2026-12-18)
+
+Prospects and deadlines (PRD Business pilot).
+
+- Prospects to follow up: tool `prospect_save` (new, contacted, replied, meeting, proposal, won, lost; the next follow-up
+  dated by the stage unless given) and `prospects` (read): the follow-ups due come with what is known, the emails go
+  through `mail_send`, which you approve. « qui relancer ? » answers without the model; the follow-ups due join the daily
+  point on what is left hanging.
+- Administrative deadlines: *Administrative deadlines* in Settings → Business figures (`URSSAF=monthly:last;
+  CFE=yearly:12-15`), said a week before and the day before in the daily point, « les échéances » aloud, tool `deadlines`
+  (read) with what Dolibarr shows as invoiced over each period. Nothing is ever declared, paid or signed.
+- Payment reminders: an invoice whose reminder was prepared is left out for a week, unless you ask again (a J5-2 leftover).
+- FAQ: Prospects and deadlines, in both languages.
 
 ## 1.209.0 (2026-12-18)
 

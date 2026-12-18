@@ -248,6 +248,14 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   id, the fields `subprice`/`tva_tx`/`note_public` to confirm on Fred's Dolibarr); no product from the catalogue (free
   lines only); no recurring invoice; the reminder's PDF of the invoice is not attached; no follow-up of the reminders
   sent (a reminder twice in a week is not stopped). Set aside: validating or sending an invoice from the assistant.
+- Done: Business pilot, prospects and deadlines (1.210.0): a pipeline of prospects with dated follow-ups (`prospect_save`,
+  `prospects`, « qui relancer ? », the daily point), the administrative deadlines (`TALIXIO_DEADLINES`, `deadlines`,
+  « les échéances », a week before and the day before, the period's invoicing from Dolibarr; never declared nor signed),
+  and an invoice reminded once a week at most. Left: no page or card for the pipeline (chat only); no link between a
+  prospect and its contact card or its emails (a reply does not move it to « replied » by itself); deadlines are fixed
+  rules (no public holiday shift, no list of forms per legal status: R307 and the legal status are open); the figure
+  shown is what was invoiced, not what was collected (Dolibarr payments are not read); Fleet's search for prospects is
+  an ordinary mission, with no dedicated role yet.
 - Left from J3-10: per agent or per role (today the figures are for all); Fleet's own event codes (R089, J7); a
   replayed check on frozen cases (J7's audit); the weekly three-line notebook read by Talia.
 - Left from J3-9: the promises said in a conversation (« je te rappelle demain ») are not read (only gestures and

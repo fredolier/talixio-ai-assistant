@@ -259,6 +259,7 @@ final class App
     public function indicators(): Indicators { return new Indicators($this); }
     public function dolibarr(): Dolibarr { return new Dolibarr($this); }
     public function visibility(): Visibility { return new Visibility($this); }
+    public function business(): Business { return new Business($this); }
     public function infraTeam(): InfraTeam { return new InfraTeam($this); }
     public function skills(): Skills { return new Skills($this); }
     public function assessor(): Assessor { return new Assessor($this); }

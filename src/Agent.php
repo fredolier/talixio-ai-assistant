@@ -605,6 +605,17 @@ final class Agent
             $store->addMessage('assistant', $channel, $reply, ['dolibarr' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
             return $reply;
         }
+        // 1.210.0: « les échéances » and « qui relancer ? », without the model; prospects named only where they may be read
+        if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true)) {
+            $plain = self::isSpoken($text) ? self::unspoken($text) : $text;
+            if (Business::isDeadlinesAsk($plain) || Business::isFollowUpAsk($plain)) {
+                $store->addMessage('user', $channel, $text, null, [], $space);
+                $b = $this->app->business();
+                $reply = Business::isDeadlinesAsk($plain) ? $b->deadlinesText() : $b->followUpText($channel === 'web' || $this->app->privacy()->effective() === 'internal');
+                $store->addMessage('assistant', $channel, $reply, ['business' => true] + (self::isSpoken($text) ? ['spoken' => true] : []), [], $space);
+                return $reply;
+            }
+        }
         // 1.202.0 (J5-4c): « impressions LinkedIn : 4 200 » is recorded, « les chiffres de visibilité » read aloud, without the model
         if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true)) {
             $plain = self::isSpoken($text) ? self::unspoken($text) : $text;
