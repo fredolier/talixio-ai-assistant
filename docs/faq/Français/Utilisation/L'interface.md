@@ -183,7 +183,7 @@ Depuis la 1.88.0, c'est la seule : il n'y a plus d'autre interface à choisir, n
   derrière le bouton à curseurs à droite (**Échap** ou un clic ailleurs le ferme). Les sessions sont listées à gauche,
   regroupées comme avant (vous attendent, au travail, calmes), et celle que vous ouvrez s'affiche à côté de la liste ;
   sur un téléphone elle couvre l'écran, et la flèche vous ramène à la liste.
-- **Objectifs** (« Missions » avant la 1.162.0) : ceux sur un dépôt d'abord, puis ceux sans dépôt ; chacun de ces
+- **Objectifs** (« Missions » avant la 1.165.0) : ceux sur un dépôt d'abord, puis ceux sans dépôt ; chacun de ces
   derniers est une carte avec sa priorité (P1 à P3), son avancement et son coût ; les agents qui y travaillent sont
   listés dessous, chacun avec son état. La flèche les replie ou les déplie.
 - **Rôles :** les spécialités sont des cartes, deux par deux ; le rôle choisi est mis en évidence et son détail

@@ -133,7 +133,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J0-2 (1.114.0, the voice trial page: two transcribers timed, the answer read by the phone's voice).
 - Left from J0-2: no measure taken on a real phone yet; the voice is the phone's (J0-3 compares three, Piper not
   installed); the answer is read once complete (no streaming of the voice).
-- Done: J0-3 (1.164.0): Talia's voice, the phone's or a Piper voice of the server (`TaliaVoice`, `POST /api/talia/say`,
+- Done: J0-3 (1.166.0): Talia's voice, the phone's or a Piper voice of the server (`TaliaVoice`, `POST /api/talia/say`,
   `talixio talia-voice`), chosen on Talia's screen and kept per device; the phone's voice reads when the server's fails.
 - Left from J0-3: Piper is installed by hand (no install.sh step, no Docker image change); a voice is read sentence by
   sentence, each a request (no streaming of the sound inside a sentence); the voices are not compared side by side on a
@@ -167,7 +167,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from B-1: the real trial (an existing worksite of Fred's made an objective, B-3's week of use); Worksites
   (directives) do not become objectives by themselves (R160, the tab rename, is a decision); the report is read from the
   session's last message, not a separate document.
-- Done: J3-1 (1.162.0, R160 decided by Fred on 18/12): Pilotage's « Missions » (« Worksites ») tab is **Objectives** for
+- Done: J3-1 (1.165.0, R160 decided by Fred on 18/12): Pilotage's « Missions » (« Worksites ») tab is **Objectives** for
   good: the objectives on a repository (the board's) and those without one (the director's directives, a team of
   roles) side by side, each with its *New objective* button; « où en est / compte rendu / arrête l'objectif … » reach
   both kinds.
@@ -205,7 +205,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   without the model (customers named on the web app or at internal level).
 - Done: J2-2 (1.142.0): « état du parc » answered without the model, a sentence then a table card of the machines
   (needing attention first) and a CVE card; the late invoices as a card in « qui me doit de l'argent ? ».
-- Done: J6-1's code (1.161.0): the wake word « Talia » in the Android app: openWakeWord's pipeline on ONNX Runtime
+- Done: J6-1's code (1.164.0): the wake word « Talia » in the Android app: openWakeWord's pipeline on ONNX Runtime
   (`WakeDetector`, checked equal to openWakeWord's Python), a foreground service while the user has it on
   (`WakeService`), the switch on Talia's screen, the models served by the assistant (`TaliaWake`, `/api/talia/wake`,
   `talixio talia-wake`), trained from synthetic voices by `tools/wakeword/train.py` and the workflow *talia wake word*
@@ -1046,7 +1046,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - The monitoring routine waiting for a connector (audit 9.1). Done (1.125.0): the connector, read only (`infra_state`,
   talixio-monit). Left: the routine itself (a daily « état du parc » with only the problems); actions on machines
   (D-7/D-8, dry run then approval); `infra_state` / `infra_cve` in the voice scenes. Done (1.126.0): CVE numbers
-  (`infra_cve`, matched by the collector) and the collector's signed alerts (`/api/infra/alert`).
+  (`infra_cve`, matched by the collector) and the collector's signed alerts (`/api/infra/alert`). Done (1.163.0): actions
+  on machines (`infra_plan` simulated, `infra_execute` always approved, talixio-cli D-8). Left: a card that shows the
+  plan as a table (machines × packages) instead of text; long upgrades run in talixio-cli's request (no job queue yet);
+  fleets of clients with their own rules (D-11).
 - Signing in (`docs/design/connexion.md`): decided 2026-12-12, one sign-in for all spaces, all three steps, in the order
   C (done in 1.100.0), A (done in 1.102.0), B. Still open: path mode or subdomains on Frédéric's server; which phone
   browser.

@@ -156,7 +156,7 @@ export default async ctx => {
       const folded = await page.isHidden('#pilot-chantiers .dir-workers');
       await page.click('#pilot-chantiers .task.dir .dir-exp'); await idle(page);
       check(`pilotage next ${w}: a work site shows its workers, and folds them`, shown && folded && await page.isVisible('#pilot-chantiers .dir-w'));
-      // 1.162.0 (J3-1): the objectives on a repository sit above those without one; « New objective on a repository » opens the board's form
+      // 1.165.0 (J3-1): the objectives on a repository sit above those without one; « New objective on a repository » opens the board's form
       const objs = await page.evaluate(() => ({ h: [...document.querySelectorAll('#ppanel-chantiers .pobj-h')].map(x => x.textContent.trim()),
         above: !!(document.querySelector('#pilot-goals').compareDocumentPosition(document.querySelector('#pilot-chantiers')) & Node.DOCUMENT_POSITION_FOLLOWING),
         filled: document.querySelector('#pilot-goals').children.length > 0 }));

@@ -1,4 +1,4 @@
-// 1.164.0 (Talia, J0-3): the voice that reads Talia's answers: the phone's, or a Piper voice of the server. The choice is
+// 1.166.0 (Talia, J0-3): the voice that reads Talia's answers: the phone's, or a Piper voice of the server. The choice is
 // shown only when the server has voices, kept on the device; the server's sound is played, and when it does not answer
 // the phone's voice reads instead, with one notice.
 import { idle, track } from './flows.mjs';
@@ -21,7 +21,7 @@ export default async ({ browser, base, check }) => {
   await ctx.addInitScript(track);
   await ctx.addInitScript(() => {
     window.__spoken = [];
-    window.TaliaNative = { ready: () => true, speak(text, lang, id) { window.__spoken.push(text); setTimeout(() => window.taliaSpokenNative(id), 30); }, stop() {}, version: () => '1.164.0' };
+    window.TaliaNative = { ready: () => true, speak(text, lang, id) { window.__spoken.push(text); setTimeout(() => window.taliaSpokenNative(id), 30); }, stop() {}, version: () => '1.166.0' };
   });
   const said = []; let down = false;
   const p = await ctx.newPage();

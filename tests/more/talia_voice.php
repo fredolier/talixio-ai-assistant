@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.164.0 (J0-3): Talia's voice, the phone's or a Piper voice of the server. The text reaches Piper on its standard input
+// 1.166.0 (J0-3): Talia's voice, the phone's or a Piper voice of the server. The text reaches Piper on its standard input
 // (never its command line), only an installed voice is used (no path), a slow Piper is stopped, and a voice brought
 // from Piper's index is checked against its md5 and must be ONNX.
 require_once __DIR__ . '/../helpers.php';

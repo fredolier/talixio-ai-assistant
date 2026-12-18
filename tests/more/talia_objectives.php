@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.162.0 (J3-1; PRD R160): « Chantiers » becomes « Objectives » for good, and an objective can live without a repository:
+// 1.165.0 (J3-1; PRD R160): « Chantiers » becomes « Objectives » for good, and an objective can live without a repository:
 // the director's directives (a team of roles, no folder) answer « où en est l'objectif X ? » and « arrête l'objectif X » too.
 require_once __DIR__ . '/../helpers.php';
 use Talixio\{Agent, App};

@@ -124,10 +124,12 @@ final class Settings
                 ['TALIXIO_PISTE_CLIENT_ID', 'PISTE client ID', 'text', 'From piste.gouv.fr → your application. Subscribe it to the Légifrance and JudiLibre APIs.'],
                 ['TALIXIO_PISTE_CLIENT_SECRET', 'PISTE client secret', 'secret', ''],
             ]],
-            'infra' => ['Infrastructure', 'Read the state of your machines (updates, security fixes, failed services, backups) from their talixio-monit collector. Read only.', [
+            'infra' => ['Infrastructure', 'Read the state of your machines (updates, security fixes, failed services, backups) from their talixio-monit collector. With the talixio-cli address too, updates and restarts can be prepared, then carried out once you approve.', [
                 ['TALIXIO_INFRA_URL', 'Collector address', 'url', 'The talixio-monit server, e.g. https://monit.example.com'],
                 ['TALIXIO_INFRA_TOKEN', 'Read token', 'secret', 'On the collector: talixio-monit-admin token:create talia reader'],
                 ['TALIXIO_INFRA_ALERT_SECRET', 'Alert secret', 'secret', 'At least 16 characters. The same as alerts.secret on the collector, whose alerts.webhook_url is this assistant\'s address followed by /api/infra/alert.'],
+                ['TALIXIO_INFRA_CLI_URL', 'Actions address', 'url', 'Optional: the talixio-cli API, to update or restart machines after your approval. It only accepts actions on its own machine (127.0.0.1), so run the assistant there or reach it through an SSH tunnel.'],
+                ['TALIXIO_INFRA_CLI_TOKEN', 'Actions token', 'secret', 'A talixio-cli token with the operator role, limited to the machines it may act on if you want.'],
             ]],
             'dolibarr' => ['Dolibarr', 'Read your invoices, quotes and customers from your Dolibarr (its « API REST » module must be on). Read only.', [
                 ['TALIXIO_DOLIBARR_URL', 'Dolibarr address', 'url', 'e.g. https://erp.example.com'],

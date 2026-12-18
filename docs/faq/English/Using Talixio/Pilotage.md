@@ -377,7 +377,7 @@ specialization and the actions *evaluate, publish, improve (A/B), archive*. Role
   lifecycle actions.
 
 ## Objectives
-Since 1.162.0 this tab is called **Objectives** (it was « Worksites », « Missions » in French). An objective runs until it
+Since 1.165.0 this tab is called **Objectives** (it was « Worksites », « Missions » in French). An objective runs until it
 is met, and it can live with or without a repository:
 
 - **On a repository:** a Claude Code session on one of your machines works in a project folder until the checks you

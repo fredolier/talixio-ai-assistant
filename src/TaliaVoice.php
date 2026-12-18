@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Talixio;
 
 /**
- * Talia's voice (J0-3, 1.164.0): the phone's own voice, or a Piper voice made on this server (Piper: rhasspy's neural
+ * Talia's voice (J0-3, 1.166.0): the phone's own voice, or a Piper voice made on this server (Piper: rhasspy's neural
  * text to speech, offline, MIT; its voices on huggingface.co/rhasspy/piper-voices, each with its licence). Nothing goes
  * out: the text is read on this machine, the sound goes back to the phone.
  *

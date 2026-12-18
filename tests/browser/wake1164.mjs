@@ -1,4 +1,4 @@
-// 1.161.0 (Talia, J6-1): in the Android app, Talia's screen turns the wake word « Talia » on and off through the app's
+// 1.164.0 (Talia, J6-1): in the Android app, Talia's screen turns the wake word « Talia » on and off through the app's
 // bridge (window.TaliaNative.wake), and tells the app to listen again once Talia is back to rest (wakeIdle). In a
 // browser, where nothing can listen for the word, the switch is not shown.
 import { idle, track } from './flows.mjs';
@@ -16,7 +16,7 @@ export default async ({ browser, base, check }) => {
     window.__wake = { on: false, calls: [], idle: 0 };
     Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true });
     window.TaliaNative = {
-      ready: () => true, speak(text, lang, id) { setTimeout(() => window.taliaSpokenNative(id), 30); }, stop() {}, version: () => '1.161.0',
+      ready: () => true, speak(text, lang, id) { setTimeout(() => window.taliaSpokenNative(id), 30); }, stop() {}, version: () => '1.164.0',
       wakeSupported: () => true, wakeIsOn: () => window.__wake.on,
       wake(on) { window.__wake.calls.push(on); window.__wake.on = on; }, wakeIdle() { window.__wake.idle++; },
     };

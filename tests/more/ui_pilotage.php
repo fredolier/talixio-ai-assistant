@@ -91,7 +91,7 @@ $gone = array_values(array_filter($ids, fn($id) => substr_count($html, "id=\"$id
 check('ui pilotage: every id of Pilotage is in app.html, once', $gone === [], json_encode($gone));
 $view = preg_match('~<section id="view-pilotage".*?\n    </section>~s', $html, $m) ? $m[0] : '';
 preg_match_all('/data-ptab="(\w+)"/', $view, $order);
-check('ui pilotage: the markup keeps its tab order, « Objectives » (1.162.0, J3-1) and the toolbar\'s seven controls (pilotNext moves them at run time)',
+check('ui pilotage: the markup keeps its tab order, « Objectives » (1.165.0, J3-1) and the toolbar\'s seven controls (pilotNext moves them at run time)',
     implode(',', $order[1]) === 'kb,agents,roles,chantiers' && str_contains($view, '<span>Objectives</span>') && !preg_match('/ab-set-(btn|menu)/', $view)
     && (bool)preg_match('~<div class="ab-tools">\s*<button[^>]*id="ab-new-btn".*id="ab-goal-btn".*id="ab-connect".*id="ab-auto-btn".*id="ab-know-btn".*id="ab-notify".*id="ab-perms".*?</div>~s', $view));
 check('ui pilotage: the tabs, their loaders and the roles API are as they were', str_contains($js, "const PILOT_TABS = ['kb', 'agents', 'roles', 'chantiers'];")
@@ -102,7 +102,7 @@ check('ui pilotage: the tabs, their loaders and the roles API are as they were',
 $fn = preg_match('/\nfunction pilotNext\(\) \{.*?\n\}\n/s', $js, $m) ? $m[0] : '';
 check('ui pilotage: app.js reshapes Pilotage always, called after the Files step, with no flag left', $fn !== ''
     && (bool)preg_match("/\nlibNext\(\);\n(?:.*\n)*?pilotNext\(\);\n/", $js) && substr_count($js, "\npilotNext();") === 1 && !str_contains($js, 'uiMode('));
-check('ui pilotage: it orders the tabs as the mockup, Agents first, names the phone\'s « Knowledge », and names the objectives « Objectifs » (1.162.0, J3-1: « Missions » before, never « Chantiers »: audit 8.5)',
+check('ui pilotage: it orders the tabs as the mockup, Agents first, names the phone\'s « Knowledge », and names the objectives « Objectifs » (1.165.0, J3-1: « Missions » before, never « Chantiers »: audit 8.5)',
     str_contains($fn, "['agents', 'chantiers', 'roles', 'kb']") && str_contains($fn, "t('Knowledge')") && !preg_match('/textContent = t\(/', $fn)
     && str_contains($fr, '"Objectives": "Objectifs"') && (bool)preg_match('/"Knowledge": "[^"]+"/', $fr));
 check('ui pilotage: it gathers Autonomy, What I know, Notify me and Permissions in one settings menu, which Escape and a click outside shut',

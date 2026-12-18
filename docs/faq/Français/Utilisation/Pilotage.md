@@ -411,7 +411,7 @@ tendance, spécialisation et actions *évaluer, publier, améliorer (A/B), archi
   est protégé : il n'a aucune action de cycle de vie.
 
 ## Objectifs
-Depuis la 1.162.0, cet onglet s'appelle **Objectifs** (il s'appelait « Missions »). Un objectif court jusqu'à ce qu'il
+Depuis la 1.165.0, cet onglet s'appelle **Objectifs** (il s'appelait « Missions »). Un objectif court jusqu'à ce qu'il
 soit atteint, avec ou sans dépôt :
 
 - **Sur un dépôt :** une session Claude Code sur l'une de vos machines travaille dans un dossier de projet jusqu'à ce

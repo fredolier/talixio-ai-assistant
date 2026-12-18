@@ -87,7 +87,7 @@ class MainActivity : Activity() {
         notifyAlways()
         origin = getPreferences(MODE_PRIVATE).getString("origin", "") ?: ""
         if (origin.isEmpty()) askServer() else open()
-        // 1.161.0 (J6-1): the wake word stays on across launches once the user turned it on
+        // 1.164.0 (J6-1): the wake word stays on across launches once the user turned it on
         if (origin.isNotEmpty() && !WakeService.running && getSharedPreferences(WakeService.PREFS, MODE_PRIVATE).getBoolean("wake", false)
             && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) WakeService.start(this, origin)
     }
@@ -215,7 +215,7 @@ class MainActivity : Activity() {
             t.speak(text.take(4000), TextToSpeech.QUEUE_FLUSH, null, id)
         }
         @JavascriptInterface fun stop() { tts?.stop() }
-        // 1.161.0 (J6-1): the wake word « Talia », turned on and off from Talia's screen
+        // 1.164.0 (J6-1): the wake word « Talia », turned on and off from Talia's screen
         @JavascriptInterface fun wakeSupported(): Boolean = true
         @JavascriptInterface fun wakeIsOn(): Boolean = WakeService.running
         @JavascriptInterface fun wake(on: Boolean) { runOnUiThread { if (on) wakeOn() else WakeService.stop(this@MainActivity) } }

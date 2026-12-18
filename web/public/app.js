@@ -5724,7 +5724,12 @@ function libFavsLoad() {
         localStorage.removeItem(LSK + 'talixio.lib.pins');
       }
     } catch {}
-    try { const [a, b] = await Promise.all([api('api/library/favs'), api('api/library/recents')]); lib.favs = a.items; lib.recents = b.items; }
+    try {
+      const [a, b] = await Promise.all([api('api/library/favs'), api('api/library/recents')]); lib.favs = a.items;
+      // 1.163.0: a file opened while this list was on its way is newer than it (explorer 193's Ctrl+P check, flaky in CI):
+      // the server's list goes under what was opened here, not over it
+      const here = lib.recents; lib.recents = [...here, ...b.items.filter(x => !here.some(y => y.id === x.id))].slice(0, 20);
+    }
     catch { libFavsReady = null; }
   })();
 }
@@ -6435,15 +6440,32 @@ async function fillPreview(frame, id) {
   frameSelection = ''; // a new page: nothing selected in it yet
   const cs = getComputedStyle(frame.parentElement || document.body); // 1.99.1: the theme's colours, not a white page in dark mode
   const bg = cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'transparent' : cs.backgroundColor;
-  frame.srcdoc = `<body style="margin:0;background:${esc(bg)}"><p style="font:14px sans-serif;color:${esc(cs.color)};opacity:.7;padding:16px">${esc(t('Loading…'))}</p></body>`;
+  // 1.151.0: the frame could stay on « Loading… » with the preview answered in 40 ms (the browser suite's « pii » check, red
+  // on main in CI): two srcdoc navigations a few milliseconds apart, the second one lost. Now « Loading… » is shown only
+  // when the preview is slow, a newer call wins over an older one, and a document that has not loaded within 3 s is set again
+  const seq = frame.dataset.seq = String(Number(frame.dataset.seq || 0) + 1);
+  const mine = () => frame.dataset.seq === seq;
+  let loading = null;
+  const slow = setTimeout(() => {
+    if (!mine()) return;
+    loading = new Promise(r => { frame.addEventListener('load', r, { once: true }); setTimeout(r, 1000); });
+    frame.srcdoc = `<body style="margin:0;background:${esc(bg)}"><p style="font:14px sans-serif;color:${esc(cs.color)};opacity:.7;padding:16px">${esc(t('Loading…'))}</p></body>`;
+  }, 250);
+  let html;
   try {
     const d = await api(`api/files/${id}/preview`);
     // 1.115.1: an agent's HTML page runs its own scripts (its charts). 1.124.1: in this srcdoc frame, which keeps this page's
     // policy, through this page's nonce on its inline scripts (framing the server's /view can be refused by a proxy in front);
     // its own policy, first in its head, still lets nothing load and nothing connect
-    frame.srcdoc = d.scripted && PAGE_NONCE ? d.html.replace(/<script\b(?![^>]*\bsrc\s*=)/gi, `<script nonce="${PAGE_NONCE}"`) : d.html;
+    html = d.scripted && PAGE_NONCE ? d.html.replace(/<script\b(?![^>]*\bsrc\s*=)/gi, `<script nonce="${PAGE_NONCE}"`) : d.html;
   }
-  catch (e) { frame.srcdoc = `<p style="font:14px sans-serif;color:#b42318;padding:16px">${esc(e.message)}</p>`; }
+  catch (e) { html = `<p style="font:14px sans-serif;color:#b42318;padding:16px">${esc(e.message)}</p>`; }
+  clearTimeout(slow);
+  if (loading) await loading; // the « Loading… » page has committed: this navigation cannot be lost behind it
+  if (!mine()) return;
+  const loaded = new Promise(r => { frame.addEventListener('load', () => r(true), { once: true }); setTimeout(() => r(false), 3000); });
+  frame.srcdoc = html;
+  if (!(await loaded) && mine() && frame.isConnected) frame.srcdoc = html; // setting the same value navigates again
 }
 const FRAME_SANDBOX = 'allow-popups allow-popups-to-escape-sandbox';
 const PAGE_NONCE = document.currentScript?.nonce || ''; // 1.124.1: the nonce this page's policy allows (read while app.js starts)
@@ -8667,7 +8689,7 @@ function setFleetBadge() {
     const el = $(sel); if (!el) continue; el.hidden = !n; el.textContent = n ? txt : '';
   }
 }
-// 1.162.0 (J3-1, PRD R160): the « Missions » tab becomes « Objectives » for good: the objectives on a repository (the board's,
+// 1.165.0 (J3-1, PRD R160): the « Missions » tab becomes « Objectives » for good: the objectives on a repository (the board's,
 // a session that works until its checks pass) and those without one (the director's directives, a team of roles), one tab
 let pobjWired = false;
 async function pilotChantiers() {
@@ -8985,7 +9007,7 @@ function taliaSet(state, text) {
   const orb = $('#talia-orb');
   if (orb.dataset.state !== state) taliaTone(state);
   orb.dataset.state = state; orb.setAttribute('aria-pressed', state === 'ecoute' ? 'true' : 'false');
-  if (['veille', 'erreur'].includes(state)) { taliaMic('later'); try { window.TaliaNative?.wakeIdle?.(); } catch {} } // 1.161.0: the app listens for « Talia » again
+  if (['veille', 'erreur'].includes(state)) { taliaMic('later'); try { window.TaliaNative?.wakeIdle?.(); } catch {} } // 1.164.0: the app listens for « Talia » again
   else if (state === 'ecoute') clearTimeout(talia.micTimer);
   $('#talia-state').textContent = text ?? t(TALIA_STATES[state] || '');
   $('#talia-stop').hidden = !['ecoute', 'pense', 'parle', 'attend'].includes(state);
@@ -8999,14 +9021,14 @@ function taliaSpoken(text) {
 function taliaSay(text) {
   if (!$('#talia-speak').checked || !text) return Promise.resolve();
   const voice = $('#talia-voice')?.value;
-  if (voice) return taliaPiper(voice, text).catch(e => { // 1.164.0 (J0-3): the server's voice failed: the phone's, this time
+  if (voice) return taliaPiper(voice, text).catch(e => { // 1.166.0 (J0-3): the server's voice failed: the phone's, this time
     if (talia.stopped) return;
     if (!talia.voiceWarned) { talia.voiceWarned = true; toast(t('The server\'s voice did not answer ({error}): the phone\'s voice reads instead.', { error: e.message })); }
     return taliaPhone(text);
   });
   return taliaPhone(text);
 }
-/** 1.164.0 (J0-3): a Piper voice of the server: the text read there, the sound played here (the sounds' AudioContext). */
+/** 1.166.0 (J0-3): a Piper voice of the server: the text read there, the sound played here (the sounds' AudioContext). */
 async function taliaPiper(voice, text) {
   const res = await fetch('api/talia/say', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Talixio': '1' }, credentials: 'same-origin', body: JSON.stringify({ voice, text }) });
   if (!res.ok) { let m = `HTTP ${res.status}`; try { m = (await res.json()).error || m; } catch {} throw new Error(m); }
@@ -9365,7 +9387,7 @@ async function loadTalia() {
   taliaWakeRow();
   taliaVoices().catch(() => {});
 }
-/** 1.164.0 (J0-3): the voice that reads the answers: this phone's, or one of the server's Piper voices; kept on this device. */
+/** 1.166.0 (J0-3): the voice that reads the answers: this phone's, or one of the server's Piper voices; kept on this device. */
 async function taliaVoices() {
   const { voices } = await api('api/talia/voices'), sel = $('#talia-voice');
   const lang = document.documentElement.lang === 'fr' ? 'fr' : 'en';
@@ -9376,7 +9398,7 @@ async function taliaVoices() {
   $('#talia-voice-row').hidden = !list.length;
   sel.onchange = () => { try { localStorage.setItem('taliaVoice', sel.value); } catch {} talia.voiceWarned = false; };
 }
-/** 1.161.0 (J6-1): in the Android app, the wake word « Talia », listened for on the phone by the app (WakeService). */
+/** 1.164.0 (J6-1): in the Android app, the wake word « Talia », listened for on the phone by the app (WakeService). */
 function taliaWakeRow() {
   const n = window.TaliaNative;
   if (!n?.wakeSupported?.()) return;

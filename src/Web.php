@@ -105,7 +105,7 @@ final class Web
                 if (!$i['available']) $this->fail(404, 'The Android app is not on this server yet.');
                 self::sendPath($ta->path(), 'application/vnd.android.package-archive', self::disposition('attachment', "talia-{$i['version']}.apk"), "default-src 'none'; sandbox", false); return;
             }
-            if ($path === '/api/talia/wake' && $method === 'GET') { // 1.161.0 (J6-1): the wake word's models for the Android app
+            if ($path === '/api/talia/wake' && $method === 'GET') { // 1.164.0 (J6-1): the wake word's models for the Android app
                 $tw = $this->app->taliaWake(); if (!$tw->info()['available']) $tw->refresh();
                 $this->json($tw->info()); return;
             }
@@ -114,7 +114,7 @@ final class Web
                 if ($p === null) $this->fail(404, 'No such wake word model on this server.');
                 self::sendPath($p, 'application/octet-stream', self::disposition('attachment', $wm[1]), "default-src 'none'; sandbox", false); return;
             }
-            if ($path === '/api/talia/voices' && $method === 'GET') { $this->json($this->app->taliaVoice()->info()); return; } // 1.164.0 (J0-3): Piper's voices on this server
+            if ($path === '/api/talia/voices' && $method === 'GET') { $this->json($this->app->taliaVoice()->info()); return; } // 1.166.0 (J0-3): Piper's voices on this server
             if ($path === '/api/talia/say' && $method === 'POST') {
                 try { $wav = $this->app->taliaVoice()->say((string)($body['voice'] ?? ''), (string)($body['text'] ?? '')); }
                 catch (\InvalidArgumentException $e) { $this->fail(400, I18n::t($this->app, $e->getMessage())); }

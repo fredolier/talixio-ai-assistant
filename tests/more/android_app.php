@@ -22,7 +22,7 @@ $keys = array_merge(glob("$root/android/**/*.jks") ?: [], glob("$root/android/*.
 check('android: no signing key in the repository (the owner signs in CI)', !$keys && !preg_match('/storePassword\s*=\s*"/', $gradle), implode(', ', $keys));
 check('android: the permanent notification opens Talia listening, an immutable intent (1.124.0)', str_contains($kt, 'setOngoing(true)')
     && str_contains($kt, 'PendingIntent.FLAG_IMMUTABLE') && str_contains($kt, 'setAction(SPEAK)'));
-// 1.161.0 (J6-1): one service only, the wake word's: not reachable by other apps, a microphone service, started only by
+// 1.164.0 (J6-1): one service only, the wake word's: not reachable by other apps, a microphone service, started only by
 // the user's switch (or again at launch once they turned it on), shown by its notification with a way to stop it
 $svc = (string)@file_get_contents("$root/android/app/src/main/java/com/talixio/talia/WakeService.kt");
 preg_match_all('/<service\b[^>]*>/', $manifest, $services);

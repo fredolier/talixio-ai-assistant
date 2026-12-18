@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.161.0 (J6-1): the wake word's models (openWakeWord's two and « Talia »), served to the Android app. Taken from the
+// 1.164.0 (J6-1): the wake word's models (openWakeWord's two and « Talia »), served to the Android app. Taken from the
 // pre-release « talia-wake » beside the app's build, each file checked against its description; put by hand otherwise.
 require_once __DIR__ . '/../helpers.php';
 use Talixio\{App, TaliaWake};
