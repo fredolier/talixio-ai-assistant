@@ -28,17 +28,18 @@ maison travail réunion projet client facture devis serveur machine message appe
 bonjour merci salut oui non peut-être alors voilà donc mais parce que quand comment pourquoi combien beaucoup peu très
 bien mal grand petit nouveau vieux premier dernier rapide lent chaud froid ouvre ferme lance arrête envoie lis écris
 rappelle note calcule cherche montre écoute regarde attends commence termine continue rouge bleu vert noir blanc
-italie talon tailleur taille ta lia allier tahiti dalida amélia natalie thalès australie atelier tableau total valeur
+italie talon tailleur taille allier tahiti dalida amélia natalie thalès australie atelier tableau total valeur
 salade malade balade allô alerte alors là pas là t'as lu t'as vu il y a déjà italien bataille médaille""".split()
 WORDS_EN = """the a an and is are with for in on by not more all do say go see know can want come take give find talk
 love pass put tomorrow yesterday today morning evening week month year house work meeting project client invoice server
 machine message call phone car road office coffee hello thanks hi yes no maybe so well but because when how why much
 many very good bad big small new old first last fast slow hot cold open close start stop send read write remember note
-italy tally tallied dahlia daily thalia natalia australia italian alien tail tale tailor tile talent trolley lia
+italy tally tallied dahlia daily australia italian alien tail tale tailor tile talent trolley
 really totally volley""".split()
-CONFUSABLE = ["Italie", "Italia", "Dalia", "Dahlia", "Natalie", "Tahiti", "t'as lu ?", "ta lie", "tailler", "Thalès",
+# never a word that holds the sound « talia » itself (Italia, Natalia, Thalia, « ta lie »): those would teach it to miss
+CONFUSABLE = ["Italie", "Dalia", "Dahlia", "Natalie", "Tahiti", "t'as lu ?", "tailler", "Thalès",
               "Amélia", "Australia", "tally", "Daily", "Talent", "Atalante", "Malia", "Galia", "Tania", "Kalia",
-              "ça y est", "voilà", "allô", "hallo", "Julia", "Talon", "Tagliatelle", "Taille", "Natalia", "Alia"]
+              "ça y est", "voilà", "allô", "hallo", "Julia", "Talon", "Tagliatelle", "Taille", "Alia"]
 POSITIVE = {"fr": ["Talia", "Talia !", "Talia ?", "Talia,"], "en": ["Talia", "Tahlia", "Talia!"], "other": ["Talia", "Talía"]}
 ESPEAK_LANGS = ["fr-fr", "fr-be", "fr-ch", "en-us", "en-gb", "en-gb-x-rp", "it", "es", "pt", "de", "nl", "ca", "ro"]
 
@@ -292,13 +293,17 @@ def main():
             s = synth(sp, random.choice(POSITIVE[words_for(sp)]))
             if s is None or len(s) > CLIP - 1600:
                 continue
+            if rng.random() < 0.3:  # sometimes after other words, as in « bon, Talia »
+                lead = synth(sp, random.choice(WORDS_FR if words_for(sp) == "fr" else WORDS_EN))
+                if lead is not None:
+                    s = np.concatenate([lead, np.zeros(int(rng.uniform(0.05, 0.4) * SR), np.float32), s])
             for _ in range(aug):
                 e = feat.last16(place(s, rng, babble))
                 if e is not None:
                     X.append(e); y.append(1)
-        for i in range(n_hard):
+        for i in range(n_hard):  # single words placed as « Talia » is: a quarter confusable, the rest any word
             sp = sps[i % len(sps)]
-            s = synth(sp, random.choice(CONFUSABLE))
+            s = synth(sp, random.choice(CONFUSABLE) if rng.random() < 0.25 else random.choice(WORDS_FR if words_for(sp) == "fr" else WORDS_EN))
             if s is None:
                 continue
             e = feat.last16(place(s, rng, babble))
@@ -314,7 +319,7 @@ def main():
 
     n = lambda k: max(10, int(k * a.scale))
     print("synthesising and computing features…", flush=True)
-    X, y, stream = build(trainers, n(4000), n(2000), n(3000), 2)
+    X, y, stream = build(trainers, n(4000), n(12000), n(3000), 2)
     # the stream of other speech, cut in windows: every embedding window of noisy 30 s pieces
     neg_windows = []
     full = np.concatenate(stream) if stream else np.zeros(CLIP, np.float32)
@@ -322,7 +327,7 @@ def main():
         piece = full[i: i + 30 * SR]
         piece = piece * (rng.uniform(1500, 20000) / (np.abs(piece).max() + 1e-9)) + noise(len(piece), rng) * rng.uniform(10, 300)
         e = feat.embeddings(np.clip(piece, -32768, 32767))
-        neg_windows += [e[j: j + 16] for j in range(0, len(e) - 15, 2)]
+        neg_windows += [e[j: j + 16] for j in range(0, len(e) - 15)]
     for _ in range(n(1000)):  # noise alone
         e = feat.last16(np.clip(noise(CLIP, rng) * rng.uniform(5, 2000), -32768, 32767))
         if e is not None:
@@ -340,7 +345,7 @@ def main():
     # ---- measures on the held-out speakers, through the exported model and the streaming path ----
     print("measuring on held-out speakers…", flush=True)
     sess = ort.InferenceSession(model)
-    Xp, yp, hstream = build(held, n(600), n(400), n(800), 1)
+    Xp, yp, hstream = build(held, n(600), n(1200), n(800), 1)
     caught = {}
     for th in (0.3, 0.5, 0.7, 0.8, 0.9):
         pos_s = [float(sess.run(None, {"x": e[None].astype(np.float32)})[0][0][0]) for e, t in zip(Xp, yp) if t == 1]
