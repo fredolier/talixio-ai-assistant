@@ -77,6 +77,9 @@
   Talia pour Android* (autorisez une fois l'installation depuis le navigateur) ; les versions suivantes sont signées
   avec la même clé et s'installent par-dessus. Un APK posé à la main avec `talixio talia-apk` est gardé ;
   `TALIXIO_TALIA_BUILD=off` coupe la récupération.
+- **Réponses rapides** (1.200.0) : sur l'écran de Talia, cochez *Réponses rapides* et ce que vous dites à voix haute
+  part vers le modèle rapide (Réglages → Modèle et budget) au lieu du modèle habituel : attente plus courte, réponse moins
+  approfondie. Gardé sur chaque appareil. Sous l'orbe, chaque tour affiche quel modèle a répondu.
 - **Talia plus claire** (1.167.0) : la voix du téléphone est une voix française de France (celle de Google quand le
   téléphone l'a, plutôt que le moteur du fabricant) ; une longue attente affiche « Je réfléchis encore… » avec ses
   secondes ; quand aucune réponse ne revient, Talia le dit et renvoie au chat ; sous l'orbe, chaque tour affiche le temps

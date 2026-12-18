@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.191.0 (2026-12-18)
+## 1.201.0 (2026-12-18)
 
 The visibility objective, given to my agent team (Business pilot, LinkedIn and the site).
 
@@ -17,6 +17,18 @@ The visibility objective, given to my agent team (Business pilot, LinkedIn and t
   sentences. Every Monday, the week: what went out, totals, texts still waiting, the targets. No model on this side.
 - « où en est l'objectif visibilité » (count, last title, links shown below), « arrête l'objectif visibilité » (stops the
   publication going out too), the morning list of objectives. One visibility objective at a time.
+## 1.200.0 (2026-12-18)
+
+Talia, quicker when you want it; the wake word's training goes on after a stop.
+
+- Talia's screen: *Quick answers* sends what you say aloud to the fast model (Settings → Model and budget), for a
+  shorter wait; kept on each device, off by default. Typed messages are not affected.
+- Under the orb, each turn now also shows which model answered, beside the times and the version.
+- The wake word's trainer goes on from its last epoch when it is stopped (`CHECKPOINT=1`), and the workflow *talia
+  wake word* takes 12,000 more « Talia » clips and 2 million windows of real audio (inputs *positives*, *windows*).
+  Measured here: 82 % caught at 175 false wakes per hour of real audio (threshold 0.5), 25 % at 0.9 per hour: the bar
+  (80 % at most one per hour) is not reached yet, no model is published.
+- FAQ: Voice notes, meetings and transcription, in both languages.
 
 ## 1.190.0 (2026-12-18)
 

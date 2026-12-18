@@ -15,6 +15,7 @@ window.I18N.fr = {
   "Stopped the objective « {title} »: its team is stopped.": "Objectif « {title} » arrêté : son équipe est arrêtée.",
   "Talia’s voice": "Voix de Talia",
   "Still thinking… {s} s": "Je réfléchis encore… {s} s",
+  "Quick answers: the fast model answers what I say aloud (shorter wait, less thorough)": "Réponses rapides : le modèle rapide répond à ce que je dis à voix haute (attente plus courte, moins approfondi)",
   "No answer came back. Look in the chat: it shows the answer when it arrives, or why it failed.": "Aucune réponse n’est revenue. Regardez dans le chat : la réponse y apparaît quand elle arrive, ou la raison de l’échec.",
   "See it in the chat": "Voir dans le chat",
   "Heard in {h} s · answered in {a} s": "Entendu en {h} s · réponse en {a} s",
