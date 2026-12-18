@@ -3,9 +3,13 @@ declare(strict_types=1);
 namespace Talixio;
 
 /**
- * Dolibarr, read (J2-3, Talia/Fleet PRD): the user's invoices, quotes and customers from their Dolibarr, through its
- * REST API (module « API REST » on, a user's API key sent as DOLAPIKEY). Only reads: drafts of invoices and payment
- * reminders are J5-2, later and gated.
+ * Dolibarr (J2-3, Talia/Fleet PRD): the user's invoices, quotes and customers from their Dolibarr, through its REST API
+ * (module « API REST » on, a user's API key sent as DOLAPIKEY).
+ *
+ * J5-2 (1.204.0): payment reminders are prepared from the late invoices (dolibarr_reminders, a read: the email itself
+ * goes through mail_send, which asks), and draft invoices are created (dolibarr_invoice_draft, always asked, never by
+ * voice) with a second key, TALIXIO_DOLIBARR_DRAFT_KEY, of a Dolibarr user who may create invoices: the read key stays
+ * read-only. Nothing here validates, sends or deletes an invoice: the number and the sending stay the user's, in Dolibarr.
  *
  * Settings → Connected accounts → Dolibarr: TALIXIO_DOLIBARR_URL (the Dolibarr address, e.g. https://erp.example.com)
  * and TALIXIO_DOLIBARR_KEY (the API key of a Dolibarr user who may read invoices, quotes and third parties: give it
@@ -29,6 +33,142 @@ final class Dolibarr
             ['what' => ['type' => 'string', 'enum' => ['summary', 'unpaid', 'quotes', 'customer']],
              'name' => ['type' => 'string', 'description' => 'with what=customer: the customer\'s name, or part of it']], ['what'],
             fn(array $a) => $this->run((string)($a['what'] ?? 'summary'), trim((string)($a['name'] ?? ''))));
+        $tools->register('dolibarr_reminders', 'Prepare payment reminders from Dolibarr: the late invoices grouped by customer, with the customer\'s email address, '
+            . 'what is left on each invoice, how late it is, and the tone that fits (a first friendly reminder, a second one, a formal one). Write each email '
+            . 'in the user\'s language from these facts and send it with mail_send (the user approves each one). With name: only that customer. It changes nothing in Dolibarr.',
+            ['name' => ['type' => 'string', 'description' => 'optional: one customer\'s name, or part of it']], [],
+            fn(array $a) => $this->remindersText(trim((string)($a['name'] ?? ''))));
+        $tools->register('dolibarr_invoice_draft', 'Create a DRAFT invoice in the user\'s Dolibarr (asks the user to approve first, always). Dolibarr gives it a provisional '
+            . 'reference; validating it (its final number) and sending it stay the user\'s, in Dolibarr. customer: the customer\'s name as in Dolibarr. Each line: '
+            . 'label, qty, unit_price excluding tax, vat in percent (e.g. 20).',
+            ['customer' => ['type' => 'string'],
+             'lines' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['label' => ['type' => 'string'], 'qty' => ['type' => 'number'],
+                 'unit_price' => ['type' => 'number'], 'vat' => ['type' => 'number']], 'required' => ['label', 'qty', 'unit_price']]],
+             'note' => ['type' => 'string', 'description' => 'optional: a note on the invoice, for the customer']], ['customer', 'lines'],
+            fn(array $a) => $this->draft((string)($a['customer'] ?? ''), (array)($a['lines'] ?? []), (string)($a['note'] ?? '')),
+            fn(array $a) => $this->draftSummary((string)($a['customer'] ?? ''), (array)($a['lines'] ?? [])));
+    }
+
+    /**
+     * J5-2: the lines of a draft, checked: 1 to 50, a label, a quantity above zero, a price of zero or more, a VAT rate
+     * from 0 to 100 (20 when not given). An error string when one is wrong.
+     * @return list<array{label:string,qty:float,price:float,vat:float}>|string
+     */
+    public static function lines(array $lines): array|string
+    {
+        if (!$lines || count($lines) > 50) return 'error: give 1 to 50 lines.';
+        $out = [];
+        foreach (array_values($lines) as $n => $l) {
+            if (!is_array($l)) return 'error: line ' . ($n + 1) . ' is not a line.';
+            $label = trim((string)preg_replace('/[\x00-\x08\x0b-\x1f\x7f]+/', ' ', (string)($l['label'] ?? '')));
+            $qty = is_numeric($l['qty'] ?? null) ? (float)$l['qty'] : 0.0;
+            $price = is_numeric($l['unit_price'] ?? null) ? (float)$l['unit_price'] : -1.0;
+            $vat = isset($l['vat']) && $l['vat'] !== '' ? (is_numeric($l['vat']) ? (float)$l['vat'] : -1.0) : 20.0;
+            if ($label === '' || mb_strlen($label) > 500) return 'error: line ' . ($n + 1) . ' needs a label (500 characters at most).';
+            if ($qty <= 0 || $qty > 1e6) return 'error: line ' . ($n + 1) . ': the quantity must be above zero.';
+            if ($price < 0 || $price > 1e8) return 'error: line ' . ($n + 1) . ': the unit price must be zero or more.';
+            if ($vat < 0 || $vat > 100) return 'error: line ' . ($n + 1) . ': the VAT rate is a percentage from 0 to 100.';
+            $out[] = ['label' => $label, 'qty' => $qty, 'price' => round($price, 4), 'vat' => $vat];
+        }
+        return $out;
+    }
+
+    /** @return array{0:float,1:float} the total excluding tax and including it */
+    public static function totals(array $lines): array
+    {
+        $ht = 0.0; $ttc = 0.0;
+        foreach ($lines as $l) { $h = round($l['qty'] * $l['price'], 2); $ht += $h; $ttc += round($h * (1 + $l['vat'] / 100), 2); }
+        return [round($ht, 2), round($ttc, 2)];
+    }
+
+    /** What the approval request shows: the customer, each line, the totals. */
+    public function draftSummary(string $customer, array $lines): string
+    {
+        $l = self::lines($lines);
+        if (is_string($l)) return 'Create a draft invoice in Dolibarr for « ' . trim($customer) . ' » (' . $l . ')';
+        [$ht, $ttc] = self::totals($l);
+        return 'Create a draft invoice in Dolibarr for « ' . trim($customer) . ' »: ' . self::money($ht) . ' excl. tax, ' . self::money($ttc) . " incl. tax\n"
+            . implode("\n", array_map(fn($x) => '- ' . $x['label'] . ': ' . rtrim(rtrim(number_format($x['qty'], 2, '.', ''), '0'), '.') . ' × ' . self::money($x['price']) . ' (VAT ' . $x['vat'] . ' %)', $l))
+            . "\nIt stays a draft: you validate and send it in Dolibarr.";
+    }
+
+    /** J5-2: creates the draft (after the user's approval). */
+    public function draft(string $customer, array $lines, string $note = ''): string
+    {
+        if (!$this->configured()) return I18n::t($this->app, 'Dolibarr is not connected: set its address and an API key in Settings → Connected accounts → Dolibarr.');
+        $key = $this->app->cfg->dolibarrDraftKey;
+        if ($key === '') return 'error: drafts need a second Dolibarr key, of a user who may create invoices: TALIXIO_DOLIBARR_DRAFT_KEY in Settings → Connected accounts → Dolibarr (the read key stays read-only).';
+        $l = self::lines($lines);
+        if (is_string($l)) return $l;
+        try {
+            $c = $this->customer($customer);
+            if (is_string($c)) return $c;
+            $body = ['socid' => $c['id'], 'type' => 0, 'date' => time(), 'lines' => array_map(fn($x) => ['desc' => $x['label'], 'qty' => $x['qty'], 'subprice' => $x['price'],
+                'tva_tx' => $x['vat'], 'product_type' => 1], $l)];
+            $note = trim(mb_substr($note, 0, 2000));
+            if ($note !== '') $body['note_public'] = $note;
+            $id = $this->send('POST', '/invoices', $body, $key);
+            $id = is_array($id) ? (int)($id['id'] ?? 0) : (int)$id;
+            if ($id <= 0) return 'error: Dolibarr did not return the new invoice.';
+            $made = $this->get('/invoices/' . $id);
+            [$ht, $ttc] = self::totals($l);
+            return 'Draft invoice ' . (string)($made['ref'] ?? "#$id") . ' created in Dolibarr for ' . $c['name'] . ': ' . self::money($ht) . ' excl. tax, ' . self::money($ttc)
+                . ' incl. tax. It is a draft: validate it (its final number) and send it in Dolibarr.';
+        } catch (\RuntimeException $e) {
+            return 'error: ' . $e->getMessage();
+        }
+    }
+
+    /** One customer by name: the one whose name is it (case aside), else the only one that contains it; an error string otherwise. */
+    private function customer(string $name): array|string
+    {
+        $q = trim((string)preg_replace('/[^\p{L}\p{N} .&-]+/u', ' ', $name));
+        if (mb_strlen($q) < 2) return 'error: give at least two letters of the customer\'s name.';
+        $found = array_values(array_filter($this->get('/thirdparties', ['sqlfilters' => "(t.nom:like:'%" . str_replace("'", '', $q) . "%')", 'limit' => '10']), 'is_array'));
+        $nameOf = fn(array $x) => (string)($x['name'] ?? $x['nom'] ?? '');
+        $exact = array_values(array_filter($found, fn($x) => mb_strtolower($nameOf($x)) === mb_strtolower(trim($name))));
+        $pick = count($exact) === 1 ? $exact[0] : (count($found) === 1 ? $found[0] : null);
+        if ($pick === null) return $found ? 'error: several customers match « ' . $name . ' »: ' . implode(', ', array_map($nameOf, $found)) . '. Give the exact name.'
+            : "error: no customer named « $name » in Dolibarr.";
+        return ['id' => (int)($pick['id'] ?? 0), 'name' => $nameOf($pick), 'email' => trim((string)($pick['email'] ?? ''))];
+    }
+
+    /** J5-2: the late invoices by customer, the facts a reminder needs. */
+    public function remindersText(string $name = ''): string
+    {
+        if (!$this->configured()) return I18n::t($this->app, 'Dolibarr is not connected: set its address and an API key in Settings → Connected accounts → Dolibarr.');
+        try {
+            $now = time();
+            $late = array_filter($this->unpaid(), fn($i) => $i['due'] > 0 && $i['due'] < $now);
+            if ($name !== '') {
+                $c = $this->customer($name);
+                if (is_string($c)) return $c;
+                $late = array_filter($late, fn($i) => $i['socid'] === $c['id']);
+            }
+            if (!$late) return $name !== '' ? 'No late invoice for this customer: no reminder to send.' : 'No late invoice: no reminder to send.';
+            $by = [];
+            foreach ($late as $i) $by[$i['socid']][] = $i;
+            uasort($by, fn($a, $b) => array_sum(array_column($b, 'left')) <=> array_sum(array_column($a, 'left')));
+            $out = [count($by) . ' customer(s) to remind. Write one email per customer; send each with mail_send.'];
+            foreach (array_slice($by, 0, 20, true) as $socid => $list) {
+                $email = $this->email((int)$socid);
+                $worst = max(array_map(fn($i) => (int)floor(($now - $i['due']) / 86400), $list));
+                $tone = $worst <= 15 ? 'first reminder, friendly (perhaps an oversight)' : ($worst <= 45 ? 'second reminder, clear, ask for a payment date' : 'formal reminder, firm, mention the amounts and dates precisely');
+                $out[] = '## ' . $list[0]['customer'] . ' — ' . ($email !== '' ? $email : 'no email address in Dolibarr (ask the user)') . "\nTone: $tone. Total left: " . self::money(array_sum(array_column($list, 'left'))) . '.';
+                foreach ($list as $i) $out[] = '- invoice ' . $i['ref'] . ' of ' . date('Y-m-d', $i['date'] ?: $now) . ': ' . self::money($i['left']) . ' left of ' . self::money($i['total'])
+                    . ', due ' . date('Y-m-d', $i['due']) . ' (' . (int)floor(($now - $i['due']) / 86400) . ' days late)';
+            }
+            return implode("\n", $out);
+        } catch (\RuntimeException $e) {
+            return 'error: ' . $e->getMessage();
+        }
+    }
+
+    private function email(int $socid): string
+    {
+        try { $t = $this->get('/thirdparties/' . $socid); } catch (\RuntimeException) { return ''; }
+        $e = trim((string)($t['email'] ?? ''));
+        return filter_var($e, FILTER_VALIDATE_EMAIL) ? $e : '';
     }
 
     public function configured(): bool
@@ -216,6 +356,17 @@ final class Dolibarr
         $d = json_decode($body, true);
         if ($code < 200 || $code >= 300 || !is_array($d)) throw new \RuntimeException('Dolibarr did not answer (HTTP ' . $code . '): is the « API REST » module on?');
         return $d;
+    }
+
+    /** One write on Dolibarr's REST API, with the drafts' key. */
+    private function send(string $method, string $path, array $body, string $key): mixed
+    {
+        $url = rtrim($this->app->cfg->dolibarrUrl, '/') . '/api/index.php' . $path;
+        [$code, $out] = Http::request($method, $url, ['DOLAPIKEY: ' . $key, 'Accept: application/json', 'Content-Type: application/json'],
+            json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 20);
+        if ($code === 401 || $code === 403) throw new \RuntimeException('Dolibarr refused the drafts\' key (HTTP ' . $code . '): check TALIXIO_DOLIBARR_DRAFT_KEY, and that its user may create invoices.');
+        if ($code < 200 || $code >= 300) throw new \RuntimeException('Dolibarr refused the draft (HTTP ' . $code . '): ' . mb_substr(trim(strip_tags((string)$out)), 0, 200));
+        return json_decode((string)$out, true);
     }
 
     public static function money(float $v): string

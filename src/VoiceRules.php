@@ -19,7 +19,7 @@ final class VoiceRules
         'archive_job', 'continue_job', 'app_save', 'agent_stop', 'agent_answer', 'routine_feedback', 'mind_observe', 'directive_rate',
         'spotify_control', 'spotify_play', 'spotify_save', 'calendar_add', 'gesture_prepare', 'team_mission_stop'];
     public const C = ['shell_run', 'shell_save', 'script_run', 'script_save', 'script_delete', 'connector_install_github', 'asset_install',
-        'role_install', 'browser_save_login', 'usage_bill', 'skill_delete', 'skill_save', 'site_api_save'];
+        'role_install', 'browser_save_login', 'usage_bill', 'skill_delete', 'skill_save', 'site_api_save', 'dolibarr_invoice_draft'];
     /** A connector's action whose name speaks of money or declarations: never by voice. */
     private const MONEY = '/pay|transfer|virement|iban|invoice|factur|declar|tax|urssaf|impot|impôt|bank|banque|refund|rembours/i';
 

@@ -137,6 +137,7 @@ final class Settings
             'dolibarr' => ['Dolibarr', 'Read your invoices, quotes and customers from your Dolibarr (its « API REST » module must be on). Read only.', [
                 ['TALIXIO_DOLIBARR_URL', 'Dolibarr address', 'url', 'e.g. https://erp.example.com'],
                 ['TALIXIO_DOLIBARR_KEY', 'Dolibarr API key', 'secret', 'In Dolibarr: the user\'s card → API key. Give that user read rights only (invoices, quotes, third parties).'],
+                ['TALIXIO_DOLIBARR_DRAFT_KEY', 'Dolibarr key for draft invoices', 'secret', 'Optional: the API key of a second Dolibarr user who may create invoices (not validate them). The assistant prepares draft invoices with it, each after your approval. Empty: no drafts.'],
             ]],
             'business' => ['Business figures', 'The visibility figures of the Business pilot: the site\'s own statistics (counted from its access log, no cookie), the LinkedIn impressions you say each week (« impressions LinkedIn : … »), GitHub stars, against your monthly targets. « Les chiffres de visibilité » reads them aloud.', [
                 ['TALIXIO_SITE_STATS_URL', 'Site statistics address', 'url', 'The site\'s own figures, e.g. https://www.talixio.com/_stats (the site kit counts the visits from its access log, without cookie). Read once a day.'],
