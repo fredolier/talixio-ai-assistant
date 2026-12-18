@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.162.0 (2026-12-18)
+
+« Missions » becomes « Objectives », and an objective can live without a repository (J3-1).
+
+- Pilotage: the « Missions » tab (« Worksites ») is now **Objectives**. It shows the objectives on a repository (a
+  session on one of your machines that works until its checks pass, with *Open on the board*) and those without one
+  (the director's teams of roles), each with its button to start a new one.
+- Talia and the chat: « où en est l'objectif … », « compte rendu de l'objectif … », « où en sont mes objectifs ? » and
+  « arrête l'objectif … » reach the objectives without a repository too (their parts done, the start of their result;
+  stopping one stops its team). When the name fits two objectives, Talia asks which and stops nothing.
+- FAQ: Pilotage and The interface, in both languages.
+
 ## 1.161.0 (2026-12-18)
 
 The wake word « Talia » in the Android app (J6-1).

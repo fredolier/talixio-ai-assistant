@@ -8010,7 +8010,7 @@ window.addEventListener('message', async e => {
   } catch (err) { reply({ error: err.message }); }
 });
 
-// ---- Pilotage: the director's cockpit (agents · worksites · roles · knowledge) ----
+// ---- Pilotage: the director's cockpit (agents · objectives · roles · knowledge) ----
 const PILOT_TABS = ['kb', 'agents', 'roles', 'chantiers'];
 function pilotTab() { try { const v = localStorage.getItem('pilotTab'); return PILOT_TABS.includes(v) ? v : 'agents'; } catch { return 'agents'; } }
 function showPilotTab(tab) {
@@ -8033,7 +8033,7 @@ async function loadPilotage() {
 async function pilotBadges() {
   const setN = (sel, v) => { const el = $(sel); if (el) el.textContent = v > 0 ? ' ' + v : ''; };
   api('api/roles').then(({ roles }) => setN('#pilot-tab-roles', (roles || []).length)).catch(() => {});
-  api('api/jobs').then(({ directives }) => setN('#pilot-tab-chantiers', (directives || []).length)).catch(() => {});
+  Promise.all([api('api/jobs'), api('api/agents')]).then(([{ directives }, { goals }]) => setN('#pilot-tab-chantiers', (directives || []).length + (goals || []).length)).catch(() => {});
   api('api/library/kb').then(kb => { const el = $('#pilot-tab-kbsrc'), src = (kb.space || '').trim(); if (el) el.textContent = src ? ' · ' + src : ''; }).catch(() => {});
 }
 function pilotAgo(ts) {
@@ -8667,12 +8667,30 @@ function setFleetBadge() {
     const el = $(sel); if (!el) continue; el.hidden = !n; el.textContent = n ? txt : '';
   }
 }
+// 1.162.0 (J3-1, PRD R160): the « Missions » tab becomes « Objectives » for good: the objectives on a repository (the board's,
+// a session that works until its checks pass) and those without one (the director's directives, a team of roles), one tab
+let pobjWired = false;
 async function pilotChantiers() {
-  const box = $('#pilot-chantiers');
-  try {
-    const { directives } = await api('api/jobs');
-    renderDirectives(directives || [], box, pilotChantiers);
-  } catch (e) { box.innerHTML = `<div class="placeholder">${esc(e.message)}</div>`; }
+  const box = $('#pilot-chantiers'), goals = $('#pilot-goals');
+  if (!pobjWired) {
+    pobjWired = true;
+    $('#pobj-new-repo').onclick = () => { showPilotTab('agents'); setTimeout(() => { if (AB.pane !== 'ab-goal') $('#ab-goal-btn').click(); }, 0); };
+    $('#pobj-new-team').onclick = () => { $('#input').value = t('New objective, without a repository:') + ' '; location.hash = '#chat'; setTimeout(() => $('#input').focus(), 0); };
+    goals.addEventListener('click', e => { const b = e.target.closest('[data-pobj-open]'); if (b) $('#pobj-new-repo').click(); });
+  }
+  const [a, j] = await Promise.allSettled([api('api/agents'), api('api/jobs')]);
+  if (a.status === 'fulfilled') {
+    const st = AB_GOAL_STATE(), list = a.value.goals || [];
+    goals.innerHTML = list.length ? list.map(g => {
+      const cls = g.state === 'done' ? 'ok' : ['paused', 'needs_you', 'failed'].includes(g.state) ? 'warn' : g.active ? 'run' : '';
+      const ok = (g.result || []).filter(r => r.ok).length, n = (g.result || []).length;
+      return `<div class="pobj ${cls}"><div class="pobj-top"><b class="no-i18n">${esc(g.title)}</b> <span class="pobj-st">${esc(st[g.state] || g.state)}</span></div>
+        <div class="muted small"><span class="no-i18n">${esc(g.project)} · ${esc(g.machine)}</span> · ${esc(t('run {n} of {max}', { n: g.runs, max: g.max_runs }))}${n ? ' · ' + esc(t('{ok} of {n} checks pass', { ok, n })) : ''}</div>
+        <button type="button" class="btn btn-quiet small" data-pobj-open="${g.id}">${esc(t('Open on the board'))}</button></div>`;
+    }).join('') : `<div class="placeholder">${esc(t('No objective on a repository yet: give a session on one of your machines an objective, with the checks that say it is met.'))}</div>`;
+  } else goals.innerHTML = `<div class="placeholder">${esc(a.reason.message)}</div>`;
+  if (j.status === 'fulfilled') renderDirectives(j.value.directives || [], box, pilotChantiers);
+  else box.innerHTML = `<div class="placeholder">${esc(j.reason.message)}</div>`;
 }
 const PILOT_TREND = { up: '↑', down: '↓', flat: '→', new: '·' };
 function pRing(acc) { // acceptance 0..1 (or null) → a small donut showing the accept rate

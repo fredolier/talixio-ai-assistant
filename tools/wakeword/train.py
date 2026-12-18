@@ -285,6 +285,19 @@ def main():
             os.makedirs(a.cache, exist_ok=True)
             np.savez(cached, Xs=Xs, ys=ys, held_pos=np.array(held_pos, dtype=object), held_hard=held_hard, held_stream=held_stream, info=np.array(info, dtype=object))
 
+    more = int(os.environ.get("MORE_POSITIVES", "0"))  # more « Talia » clips: the held-out voices are caught better
+    if more:
+        mp = os.path.join(a.cache, f"positives-{a.seed}-{more}.npy") if a.cache else ""
+        if mp and os.path.exists(mp):
+            Xp = np.load(mp)
+        else:
+            random.seed(a.seed)  # the same speakers held out as in the first synthesis
+            Xp = synthesise(a, np.random.default_rng(a.seed + 1000), n, only_positives=more)
+            if mp:
+                np.save(mp, Xp)
+        Xs, ys = np.concatenate([Xs, Xp]), np.concatenate([ys, np.ones(len(Xp), np.float32)])
+        print(f"{len(Xp)} more positive examples", flush=True)
+
     real = np.load(a.negatives, mmap_mode="r") if a.negatives else None
     base = min(len(real), int(a.base * min(1.0, a.scale))) if real is not None else 0
     X = np.concatenate([Xs, np.asarray(real[:base], dtype=np.float16).reshape(base, -1)]) if base else Xs
@@ -343,8 +356,9 @@ def main():
         print(g)
 
 
-def synthesise(a, rng, n):
-    """The synthetic part: training examples, and for the measures held-out « Talia » clips, single words and speech."""
+def synthesise(a, rng, n, only_positives=0):
+    """The synthetic part: training examples, and for the measures held-out « Talia » clips, single words and speech.
+    With only_positives, that many more « Talia » clips from the same training speakers, and nothing else (same split)."""
     feat = Features(a.features)
     tmp = tempfile.mkdtemp()
     variants = espeak_variants()
@@ -397,6 +411,17 @@ def synthesise(a, rng, n):
             if s is not None:
                 out.append(s); out.append(np.zeros(int(rng.uniform(0.1, 1.0) * SR), np.float32))
         return np.concatenate(out) if out else np.zeros(CLIP, np.float32)
+
+    if only_positives:
+        print(f"synthesising {only_positives} more « Talia » clips…", flush=True)
+        X = []
+        for i in range(only_positives):
+            s = talia(trainers[(i * 7919) % len(trainers)])
+            for _ in range(2 if s is not None else 0):
+                e = feat.last16(place(s, rng, babble))
+                if e is not None:
+                    X.append(e)
+        return np.stack(X).astype(np.float16).reshape(len(X), -1)
 
     print("synthesising and computing features…", flush=True)
     X, y = [], []

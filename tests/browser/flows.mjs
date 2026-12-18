@@ -1472,9 +1472,9 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     check('pilotage: the autonomy settings are saved on the server', pol.enabled === true && pol.levels.L2.mode === 'tell' && pol.levels.L4.mode === 'ask' && pol.priorities.join('|') === 'Client work first|Internal tools later');
     const st = await api(page, 'api/status');
     check('pilotage: the status poll no longer carries the relay\'s unread count', !('fleet_unread' in st));
-    // tab switching reveals the Worksites/Chantiers board (the Director's directives)
+    // tab switching reveals the Objectives board (the board's objectives and the Director's directives)
     await page.click('#view-pilotage .ptab[data-ptab=chantiers]'); await idle(page);
-    check('pilotage: Worksites tab opens', await page.isVisible('.pilot-panel[data-ppanel=chantiers]'));
+    check('pilotage: Objectives tab opens', await page.isVisible('.pilot-panel[data-ppanel=chantiers]'));
     await page.click('#view-pilotage .ptab[data-ptab=roles]');
     await page.waitForSelector('#pilot-roles .pnode', { timeout: 6000 });
     check('pilotage: Roles tab opens the specialization map (slice 2)', await page.isVisible('.pilot-panel[data-ppanel=roles]'));

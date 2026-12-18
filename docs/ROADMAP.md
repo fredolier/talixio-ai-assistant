@@ -162,6 +162,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from B-1: the real trial (an existing worksite of Fred's made an objective, B-3's week of use); Worksites
   (directives) do not become objectives by themselves (R160, the tab rename, is a decision); the report is read from the
   session's last message, not a separate document.
+- Done: J3-1 (1.162.0, R160 decided by Fred on 18/12): Pilotage's « Missions » (« Worksites ») tab is **Objectives** for
+  good: the objectives on a repository (the board's) and those without one (the director's directives, a team of
+  roles) side by side, each with its *New objective* button; « où en est / compte rendu / arrête l'objectif … » reach
+  both kinds.
+- Left from J3-1: the internal names stay (`data-ptab="chantiers"`, `pilotChantiers`, the `directives` table, the
+  `Director` class); an objective without a repository has no checks (its result is the director's aggregate), and one
+  cannot move from one kind to the other; Fleet's objectives (J3 with Sa) will be a third source in the same tab.
 - Done in part: J2-5 and J2-4 (1.122.0): « mode réunion » starts the meeting recorder; a report or an app asked aloud is
   made and said in one sentence.
 - Left from J2-5/J2-4: the meeting's end by voice (« fin de la réunion ») and the agendas (R252/R253); J2-2 the fleet's

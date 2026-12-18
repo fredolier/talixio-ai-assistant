@@ -1,6 +1,18 @@
 window.I18N = window.I18N || {};
 /* French interface: English text (as it appears on screen) → French. {placeholders} match any value. See i18n.js. */
 window.I18N.fr = {
+  "Steer your assistant’s own work — its agents, roles and objectives — in one place. Speak to it; it’s more natural.": "Pilotez le travail de votre assistant (ses agents, ses rôles et ses objectifs) en un seul endroit. Parlez-lui, c’est plus naturel.",
+  "Steer agents, roles and objectives in Pilotage": "Piloter les agents, les rôles et les objectifs dans Pilotage",
+  "An objective runs until it is met: on a repository, a session on one of your machines works until its checks pass; without one, a team of roles works on it.": "Un objectif court jusqu’à ce qu’il soit atteint : sur un dépôt, une session sur l’une de vos machines travaille jusqu’à ce que ses vérifications passent ; sans dépôt, une équipe de rôles s’en charge.",
+  "New objective on a repository": "Nouvel objectif sur un dépôt",
+  "New objective without a repository": "Nouvel objectif sans dépôt",
+  "On a repository": "Sur un dépôt",
+  "Without a repository": "Sans dépôt",
+  "New objective, without a repository:": "Nouvel objectif, sans dépôt :",
+  "Open on the board": "Ouvrir sur le tableau",
+  "No objective on a repository yet: give a session on one of your machines an objective, with the checks that say it is met.": "Aucun objectif sur un dépôt pour l’instant : confiez un objectif à une session sur l’une de vos machines, avec les vérifications qui disent qu’il est atteint.",
+  "« {title} »: {state}, {done} of {n} parts done, no repository": "« {title} » : {state}, {done} parties faites sur {n}, sans dépôt",
+  "Stopped the objective « {title} »: its team is stopped.": "Objectif « {title} » arrêté : son équipe est arrêtée.",
   "My agent team": "Mon équipe d'agents",
   "How the team is doing": "Comment va l'équipe",
   "Models and routes": "Modèles et routes",

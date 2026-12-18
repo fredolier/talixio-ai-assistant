@@ -376,7 +376,19 @@ specialization and the actions *evaluate, publish, improve (A/B), archive*. Role
   only if it never ran (a role with history stays archived, with its history). The *assessor* role is protected: it has no
   lifecycle actions.
 
-## Worksites
-The director's directives: open worksites, their progress and steering. They are launched from the chat box, from the chat.
+## Objectives
+Since 1.162.0 this tab is called **Objectives** (it was « Worksites », « Missions » in French). An objective runs until it
+is met, and it can live with or without a repository:
+
+- **On a repository:** a Claude Code session on one of your machines works in a project folder until the checks you
+  set pass, then writes its report. Each card shows its state, its turn, how many checks pass and **Open on the board**,
+  which opens it in the Agents tab. **New objective on a repository** opens the same form.
+- **Without a repository:** the director's directives, a team of roles that works in parallel (a watch, a conference,
+  a study). Each card shows its priority, its progress and its cost, its workers underneath. **New objective without a
+  repository** puts « New objective, without a repository: » in the chat box: say what you want, the director plans it.
+
+By voice or in the chat, both kinds answer the same words: « où en est l'objectif veille ? », « compte rendu de
+l'objectif conférence », « où en sont mes objectifs ? », « arrête l'objectif veille ». When two objectives match the
+name, Talia asks which and stops nothing.
 
 On a phone, the tabs scroll sideways.

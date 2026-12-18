@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // Redesign D10 (docs/design/redesign/maquettes/pages/automatiser/pilotage.html): Pilotage, the director's cockpit
 // (#view-pilotage). Its CSS is one section of app.css where every selector needs #view-pilotage, and every size is a token
-// of the scale or of the section's own block; the markup and its hooks stay (the markup's tab order, « Worksites », the
+// of the scale or of the section's own block; the markup and its hooks stay (the markup's tab order, « Objectives », the
 // toolbar's seven controls), the tabs' loaders and the roles API are untouched, and the script that reorders the tabs (the
 // work sites keep « Missions », audit 8.5's vocabulary) and gathers the agents' settings in a menu runs at start. 1.88.0
 // (D15b): one interface: no .ui-next, no flag in the script. Automations and Jobs (D11) are not styled here. The browser side is in tests/browser/pilotage.mjs.
@@ -91,8 +91,8 @@ $gone = array_values(array_filter($ids, fn($id) => substr_count($html, "id=\"$id
 check('ui pilotage: every id of Pilotage is in app.html, once', $gone === [], json_encode($gone));
 $view = preg_match('~<section id="view-pilotage".*?\n    </section>~s', $html, $m) ? $m[0] : '';
 preg_match_all('/data-ptab="(\w+)"/', $view, $order);
-check('ui pilotage: the markup keeps its tab order, « Worksites » and the toolbar\'s seven controls (pilotNext moves them at run time)',
-    implode(',', $order[1]) === 'kb,agents,roles,chantiers' && str_contains($view, '<span>Worksites</span>') && !preg_match('/ab-set-(btn|menu)/', $view)
+check('ui pilotage: the markup keeps its tab order, « Objectives » (1.162.0, J3-1) and the toolbar\'s seven controls (pilotNext moves them at run time)',
+    implode(',', $order[1]) === 'kb,agents,roles,chantiers' && str_contains($view, '<span>Objectives</span>') && !preg_match('/ab-set-(btn|menu)/', $view)
     && (bool)preg_match('~<div class="ab-tools">\s*<button[^>]*id="ab-new-btn".*id="ab-goal-btn".*id="ab-connect".*id="ab-auto-btn".*id="ab-know-btn".*id="ab-notify".*id="ab-perms".*?</div>~s', $view));
 check('ui pilotage: the tabs, their loaders and the roles API are as they were', str_contains($js, "const PILOT_TABS = ['kb', 'agents', 'roles', 'chantiers'];")
     && str_contains($js, '({ agents: pilotAgents, chantiers: pilotChantiers, roles: pilotRoles, kb: pilotKb }[tab])')
@@ -102,9 +102,9 @@ check('ui pilotage: the tabs, their loaders and the roles API are as they were',
 $fn = preg_match('/\nfunction pilotNext\(\) \{.*?\n\}\n/s', $js, $m) ? $m[0] : '';
 check('ui pilotage: app.js reshapes Pilotage always, called after the Files step, with no flag left', $fn !== ''
     && (bool)preg_match("/\nlibNext\(\);\n(?:.*\n)*?pilotNext\(\);\n/", $js) && substr_count($js, "\npilotNext();") === 1 && !str_contains($js, 'uiMode('));
-check('ui pilotage: it orders the tabs as the mockup, Agents first, names the phone\'s « Knowledge », and leaves the work sites their name (« Missions », not « Chantiers »: audit 8.5)',
+check('ui pilotage: it orders the tabs as the mockup, Agents first, names the phone\'s « Knowledge », and names the objectives « Objectifs » (1.162.0, J3-1: « Missions » before, never « Chantiers »: audit 8.5)',
     str_contains($fn, "['agents', 'chantiers', 'roles', 'kb']") && str_contains($fn, "t('Knowledge')") && !preg_match('/textContent = t\(/', $fn)
-    && str_contains($fr, '"Worksites": "Missions"') && (bool)preg_match('/"Knowledge": "[^"]+"/', $fr));
+    && str_contains($fr, '"Objectives": "Objectifs"') && (bool)preg_match('/"Knowledge": "[^"]+"/', $fr));
 check('ui pilotage: it gathers Autonomy, What I know, Notify me and Permissions in one settings menu, which Escape and a click outside shut',
     str_contains($fn, 'ab-set-btn') && str_contains($fn, 'ab-set-menu') && str_contains($fn, "'#ab-auto-btn'") && str_contains($fn, "'#ab-know-btn'")
     && str_contains($fn, "'Escape'") && str_contains($fn, 'aria-expanded'));

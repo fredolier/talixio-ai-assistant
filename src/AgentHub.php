@@ -1390,6 +1390,36 @@ final class AgentHub
     }
 
     /**
+     * The objectives without a repository (1.162.0, J3-1; PRD R160): the director's directives, a team of roles that works
+     * without a folder. Same answer: [all considered, the matches], live ones only (running, finalizing) or the 20 latest.
+     */
+    private function teamsNamed(string $name, bool $live): array
+    {
+        $space = (int)$this->app->space;
+        $all = $live ? $this->app->store->q("SELECT * FROM directives WHERE status IN ('running','finalizing') AND space = ? ORDER BY id", [$space])->fetchAll()
+            : $this->app->store->directives(20, $space);
+        $want = self::fold($name);
+        return [$all, array_values(array_filter($all, fn($d) => $want !== '' && str_contains(self::fold((string)$d['title']), $want)))];
+    }
+
+    /** One objective without a repository, in a sentence: its state, its parts done, how old; done, the start of its result. */
+    private function teamLine(array $d, bool $full): string
+    {
+        $app = $this->app;
+        $w = $app->store->directiveWorkers((int)$d['id']);
+        $done = count(array_filter($w, fn($x) => in_array($x['status'], ['done', 'failed', 'cancelled'], true)));
+        $state = I18n::t($app, match ((string)$d['status']) { 'running' => 'working', 'finalizing' => 'writing its report', 'done' => 'done', 'cancelled' => 'stopped', 'failed' => 'failed', default => (string)$d['status'] });
+        $text = I18n::t($app, '« {title} »: {state}, {done} of {n} parts done, no repository', ['title' => $d['title'], 'state' => $state, 'done' => $done, 'n' => count($w)])
+            . ' (' . self::ago($app, time() - (int)($d['finished'] ?: $d['ts'])) . ').';
+        if ($d['status'] === 'done') {
+            $result = trim((string)preg_replace('/\s+/', ' ', str_replace(['**', '#', '`'], '', (string)$d['result'])));
+            if (!$full) $text .= ' ' . I18n::t($app, 'Open the app to read its report.');
+            elseif ($result !== '') $text .= ' ' . I18n::t($app, 'Its report: {start}', ['start' => mb_substr($result, 0, 300)]);
+        }
+        return $text;
+    }
+
+    /**
      * « où en est l'objectif migration ? », « compte rendu de l'objectif migration » (1.121.0, B-1): one objective's state in
      * one or two sentences, without the model: its state, turns, checks passed, how old; done, the start of its report (in
      * the app only: $full). With no name, every objective running, one line each.
@@ -1418,13 +1448,21 @@ final class AgentHub
             }
             return $text;
         };
+        $team = fn(array $d) => $this->teamLine($d, $full);
         if (trim($name) === '') {
             [$all] = $this->goalsNamed('', true);
-            return $all ? implode(' ', array_map($line, array_slice($all, 0, 5))) . (count($all) > 5 ? ' ' . I18n::t($app, '({n} more after this one.)', ['n' => count($all) - 5]) : '')
+            [$teams] = $this->teamsNamed('', true);
+            $lines = [...array_map($line, $all), ...array_map($team, $teams)];
+            return $lines ? implode(' ', array_slice($lines, 0, 5)) . (count($lines) > 5 ? ' ' . I18n::t($app, '({n} more after this one.)', ['n' => count($lines) - 5]) : '')
                 : I18n::t($app, 'No objective is running.');
         }
         [$all, $hit] = $this->goalsNamed($name, false);
-        if (!$hit) return I18n::t($app, 'No objective matches « {name} ».', ['name' => $name]);
+        if (!$hit) {
+            [, $teams] = $this->teamsNamed($name, false);
+            if (!$teams) return I18n::t($app, 'No objective matches « {name} ».', ['name' => $name]);
+            $live = array_values(array_filter($teams, fn($d) => in_array($d['status'], ['running', 'finalizing'], true)));
+            return $team(($live ?: $teams)[0]);
+        }
         $live = array_values(array_filter($hit, fn($g) => in_array($g['state'], [...self::GOAL_ACTIVE, 'paused'], true)));
         return $line(($live ?: $hit)[0]); // the running one, else the latest
     }
@@ -1432,9 +1470,15 @@ final class AgentHub
     public function stopGoalNamed(string $name): string
     {
         [$all, $hit] = $this->goalsNamed($name, true);
-        if (!$hit) return $all ? I18n::t($this->app, 'No running objective matches « {name} ». Running: {list}.', ['name' => $name, 'list' => implode(', ', array_map(fn($g) => $g['title'], $all))])
+        [$teams, $teamHit] = $this->teamsNamed($name, true); // 1.162.0: the objectives without a repository too
+        $titles = fn(array $l) => implode(', ', array_map(fn($g) => $g['title'], $l));
+        if (!$hit && !$teamHit) return $all || $teams ? I18n::t($this->app, 'No running objective matches « {name} ». Running: {list}.', ['name' => $name, 'list' => $titles([...$all, ...$teams])])
             : I18n::t($this->app, 'No objective is running.');
-        if (count($hit) > 1) return I18n::t($this->app, 'Several objectives match « {name} »: {list}. Say which.', ['name' => $name, 'list' => implode(', ', array_map(fn($g) => $g['title'], $hit))]);
+        if (count($hit) + count($teamHit) > 1) return I18n::t($this->app, 'Several objectives match « {name} »: {list}. Say which.', ['name' => $name, 'list' => $titles([...$hit, ...$teamHit])]);
+        if ($teamHit) {
+            $this->app->director()->steer((int)$teamHit[0]['id'], 'cancel');
+            return I18n::t($this->app, 'Stopped the objective « {title} »: its team is stopped.', ['title' => $teamHit[0]['title']]);
+        }
         $this->goalAct((int)$hit[0]['id'], 'stop');
         return I18n::t($this->app, 'Stopped the objective « {title} »: its agent is stopped. Resume it from Pilotage → Objectives.', ['title' => $hit[0]['title']]);
     }
