@@ -119,6 +119,7 @@ final class Web
                 if ($p === null) $this->fail(404, 'No such wake word model on this server.');
                 self::sendPath($p, 'application/octet-stream', self::disposition('attachment', $wm[1]), "default-src 'none'; sandbox", false); return;
             }
+            if ($path === '/api/talia/check' && $method === 'GET') { $this->json(['rows' => (new TaliaCheck($this->app))->rows((int)($_GET['space'] ?? 0), !empty($_GET['quick']))]); return; } // 1.203.0: what a spoken turn goes through here
             if ($path === '/api/talia/voices' && $method === 'GET') { $this->json($this->app->taliaVoice()->info()); return; } // 1.166.0 (J0-3): Piper's voices on this server
             if ($path === '/api/talia/say' && $method === 'POST') {
                 try { $wav = $this->app->taliaVoice()->say((string)($body['voice'] ?? ''), (string)($body['text'] ?? '')); }
@@ -1444,8 +1445,11 @@ final class Web
         try {
             $this->app->driving = !empty($b['voice']) && !empty($b['drive']);
             $this->chatTier = !empty($b['voice']) && ($b['tier'] ?? '') === 'fast' ? 'fast' : 'standard';
+            $t0 = microtime(true); $first = null; // 1.203.0: when the first word left, and the whole answer, measured here
             $result = $this->chat(self::spoken($b), array_map('intval', (array)($b['files'] ?? [])), !empty($b['meeting']),
-                fn(array $e) => $send($e['type'], $e), (int)($b['space'] ?? 0), (int)($b['editing'] ?? 0));
+                function (array $e) use ($send, $t0, &$first) { if ($first === null && $e['type'] === 'text') $first = microtime(true) - $t0; $send($e['type'], $e); },
+                (int)($b['space'] ?? 0), (int)($b['editing'] ?? 0));
+            $result['timing'] = ['first_ms' => $first === null ? null : (int)round($first * 1000), 'total_ms' => (int)round((microtime(true) - $t0) * 1000)];
             $send('done', $result);
         } catch (\Throwable $e) {
             Log::error("web stream: {$e->getMessage()}");
@@ -1520,10 +1524,11 @@ final class Web
         if ($space && $this->app->spaces()->get($space)) $this->app->setSpace($space);
         $tmp = sys_get_temp_dir() . '/talixio-hear-' . bin2hex(random_bytes(6)) . ".$ext";
         if (!move_uploaded_file((string)$f['tmp_name'], $tmp) && !copy((string)$f['tmp_name'], $tmp)) $this->fail(500, 'Upload failed.');
+        $t0 = microtime(true);
         try { $text = $this->app->transcriber()->transcribe(['path' => $tmp, 'name' => "talia.$ext", 'mime' => "audio/$ext"], false); }
         catch (TranscriptionBusy $e) { @unlink($tmp); Log::info('transcription: ' . $e->getMessage()); $this->fail(503, $e->say($this->app)); } // fail() exits: no finally
         finally { @unlink($tmp); }
-        return ['text' => trim($text)];
+        return ['text' => trim($text), 'ms' => (int)round((microtime(true) - $t0) * 1000)]; // 1.203.0: the transcription alone
     }
 
     private function upload(): array

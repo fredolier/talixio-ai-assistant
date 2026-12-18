@@ -18,10 +18,10 @@ export default async ({ browser, base, check }) => {
   });
   const p = await ctx.newPage();
   let mode = 'empty'; const bodies = [];
-  await p.route('**/api/talia/hear', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: 'bonjour Talia' }) }));
+  await p.route('**/api/talia/hear', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: 'bonjour Talia', ...(mode === 'slow' ? { ms: 800 } : {}) }) }));
   await p.route('**/api/chat', async r => {
     bodies.push(JSON.parse(r.request().postData() || '{}'));
-    if (mode === 'slow') { await new Promise(res => setTimeout(res, 6500)); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ messages: [{ role: 'assistant', content: 'Bonjour Fred.', meta: { model: 'Fast model X' } }] }) }); }
+    if (mode === 'slow') { await new Promise(res => setTimeout(res, 6500)); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ messages: [{ role: 'assistant', content: 'Bonjour Fred.', meta: { model: 'Fast model X' } }], timing: { first_ms: 1200, total_ms: 6400 } }) }); }
     return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ messages: [] }) });
   });
   const turn = async () => {
@@ -45,12 +45,18 @@ export default async ({ browser, base, check }) => {
     check('talia 1.167: no answer back: Talia says so aloud, in French, with the way to the chat, never a silent rest', /Aucune réponse n’est revenue/.test(empty.said) && /Aucune réponse/.test(empty.card) && empty.link, JSON.stringify(empty));
     check('talia 1.167: the times of the turn and the version show under the orb', /^Entendu en \d+,?\.?\d* s · réponse en \d+[.,]\d s · \d+\.\d+\.\d+$/.test(empty.times), empty.times);
 
+    await p.waitForSelector('#talia-check-list:not([hidden]) li', { timeout: 10000 });
+    const rows = await p.evaluate(() => [...document.querySelectorAll('#talia-check-list li')].map(li => li.className + ':' + li.textContent));
+    check('talia 1.203: no answer back: the check shows what the voice goes through here, the test model flagged', rows.length === 7 && rows.some(r => /^warn.*Modèle de test/.test(r)), JSON.stringify(rows));
+
     mode = 'slow';
     await turn();
     await p.waitForFunction(() => /Je réfléchis encore… \d+ s/.test(document.querySelector('#talia-state').textContent), null, { timeout: 20000 });
     await p.waitForFunction(() => window.__said.some(x => x.text === 'Bonjour Fred.'), null, { timeout: 20000 });
     check('talia 1.167: a long wait says « still thinking » with its seconds, then the answer is read', true);
-    check('talia 1.200: the model that answered shows with the times', /· Fast model X ·/.test(await p.evaluate(() => document.querySelector('#talia-times').textContent)));
+    const slowTimes = await p.evaluate(() => document.querySelector('#talia-times').textContent);
+    check('talia 1.200: the model that answered shows with the times', /· Fast model X ·/.test(slowTimes), slowTimes);
+    check('talia 1.203: the transcription alone and the first word show with the times', /· transcription 0[.,]8 s · premier mot à 1[.,]2 s ·/.test(slowTimes), slowTimes);
     check('talia 1.200: without « Quick answers », no tier is asked', bodies.every(b => !('tier' in b)) && bodies.every(b => b.voice === true), JSON.stringify(bodies.map(b => b.tier)));
     await p.click('#talia-quick');
     await p.reload(); await idle(p); await p.evaluate(() => { location.hash = '#talia'; }); await idle(p);

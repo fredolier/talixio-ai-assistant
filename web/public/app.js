@@ -5118,16 +5118,19 @@ $('#pair-start').onclick = async () => {
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     $('#pair-qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
   } catch { $('#pair-qr').textContent = url; }
-  $('#pair-qr').hidden = $('#pair-howto').hidden = false; $('#pair-box').hidden = false; $('#pair-start').textContent = t('Show a new code');
+  // 1.205.0: the same code for a PC's talia-pc (Talia's ears on Windows), as a command to paste
+  $('#pair-cmd').textContent = `talia-pc pair ${new URL('./', document.baseURI).href.replace(/\/$/, '')} ${p.token}`;
+  $('#pair-cmd-copy').onclick = () => navigator.clipboard?.writeText($('#pair-cmd').textContent).then(() => toast(t('Copied')), () => {});
+  $('#pair-qr').hidden = $('#pair-howto').hidden = $('#pair-pc').hidden = $('#pair-cmd-row').hidden = false; $('#pair-box').hidden = false; $('#pair-start').textContent = t('Show a new code');
   const state_ = $('#pair-state');
   const tick = async () => {
     const left = Math.max(0, p.expires - Math.floor(Date.now() / 1000));
     let s; try { s = await api('api/devices/pair/' + p.id); } catch { return; }
     if (s.state === 'done') {
-      pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = true;
+      pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = $('#pair-pc').hidden = $('#pair-cmd-row').hidden = true;
       state_.textContent = t('{name} is connected.', { name: signedDeviceName(s.device) }); loadDevices();
     } else if (s.state === 'expired' || left === 0) {
-      pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = true; state_.textContent = t('The code expired. Show a new one.');
+      pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = $('#pair-pc').hidden = $('#pair-cmd-row').hidden = true; state_.textContent = t('The code expired. Show a new one.');
     } else state_.textContent = t('Waiting for the phone… {n} s left', { n: left });
   };
   state_.textContent = ''; tick(); pairing.timer = setInterval(tick, 2000);
@@ -9314,7 +9317,7 @@ async function taliaHear(blob, ext) {
   let d = {}; try { d = await res.json(); } catch {}
   if (res.status === 401) showLogin();
   if (!res.ok) throw new Error(d.error || t('Transcription failed (HTTP {code})', { code: res.status }));
-  return d.text || '';
+  return { text: d.text || '', ms: d.ms ?? null };
 }
 /**
  * The microphone stays open between sentences (1.131.0): asking for it again each time cost a moment on phones. It is let
@@ -9331,6 +9334,7 @@ async function taliaTurn(r) {
   const blob = new Blob(r.chunks, { type: r.media.mimeType || 'audio/webm' });
   if (blob.size < 800 || !r.spoke) { taliaSet('veille', r.spoke ? t('Nothing was recorded. Tap and speak.') : t('Tap and speak.')); return; }
   const trial = $('#talia-trial').checked, t0 = performance.now();
+  talia.heardMs = null;
   talia.stopped = false;
   taliaSet('pense', t('Transcribing…'));
   const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm';
@@ -9339,7 +9343,7 @@ async function taliaTurn(r) {
     const info = await uploadFile(blob, `talia-${Date.now()}.${ext}`, '');
     results = (await post('api/talia/trial', { id: info.id, space: state.space })).results;
     said = (results.find(x => x.text) || {}).text || '';
-  } else said = await taliaHear(blob, ext);
+  } else { const h = await taliaHear(blob, ext); said = h.text; talia.heardMs = h.ms; }
   const heard = performance.now() - t0;
   if (talia.stopped) return;
   if (results) for (const x of [...results].reverse()) taliaCard(x.label, x.ms, `<p class="no-i18n">${esc(x.error || x.text || t('Nothing was recognised.'))}</p>`, x.error ? 'failed' : '');
@@ -9371,10 +9375,11 @@ async function taliaTurn(r) {
   if (talia.stopped) return;
   const reply = [...(out.messages || [])].reverse().find(m => m.role === 'assistant');
   const content = reply ? String(reply.content) : '';
-  taliaTimes(heard, answered, reply?.meta?.model);
+  taliaTimes(heard, answered, reply?.meta?.model, { transcribed: talia.heardMs, first: out.timing?.first_ms });
   if (!content.trim()) { // 1.167.0: no answer came back: said, never a silent return to rest
     const say = t('No answer came back. Look in the chat: it shows the answer when it arrives, or why it failed.');
     taliaCard('Talia', answered, `<p>${esc(say)} <a href="#chat">${esc(t('See it in the chat'))}</a></p>`, 'failed');
+    taliaCheck().catch(() => {}); // 1.203.0: the check says why, when the cause is on this server
     $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('erreur', say); return;
   }
   const card = taliaCard('Talia', trial ? answered : null, `<div class="no-i18n md">${md(content)}</div>`, 'talia-answer');
@@ -9454,12 +9459,25 @@ async function loadTalia() {
   // 1.200.0: « Quick answers »: what is said aloud goes to the fast model (Settings → Model and budget), kept on this device
   try { $('#talia-quick').checked = localStorage.getItem('taliaQuick') === '1'; } catch {}
   $('#talia-quick').onchange = e => { try { localStorage.setItem('taliaQuick', e.target.checked ? '1' : '0'); } catch {} };
+  $('#talia-check').onclick = () => taliaCheck().catch(e => toast(e.message));
 }
 /** 1.167.0: how long hearing and answering took, and the version, under the orb: what to tell when it feels slow. */
-function taliaTimes(heard, answered, model) {
+function taliaTimes(heard, answered, model, more = {}) {
   const el = $('#talia-times'); if (!el) return;
   el.hidden = false;
-  el.textContent = t('Heard in {h} s · answered in {a} s', { h: (heard / 1000).toFixed(1), a: (answered / 1000).toFixed(1) }) + (model ? ' · ' + model : '') + (state.status?.version ? ' · ' + state.status.version : '');
+  const s = ms => (ms / 1000).toFixed(1);
+  // 1.203.0: where the wait went: the transcription alone (the rest of « heard » is the sending), and the first word
+  el.textContent = t('Heard in {h} s · answered in {a} s', { h: s(heard), a: s(answered) })
+    + (more.transcribed != null ? ' · ' + t('transcription {s} s', { s: s(more.transcribed) }) : '')
+    + (more.first != null ? ' · ' + t('first word at {s} s', { s: s(more.first) }) : '')
+    + (model ? ' · ' + model : '') + (state.status?.version ? ' · ' + state.status.version : '');
+}
+/** 1.203.0: « Check Talia »: the server's answer, row by row (what to change when one is the cause). */
+async function taliaCheck() {
+  const q = new URLSearchParams({ space: String(state.space ?? 0), quick: $('#talia-quick')?.checked ? '1' : '' });
+  const { rows } = await api('api/talia/check?' + q), ul = $('#talia-check-list');
+  ul.innerHTML = (rows || []).map(r => `<li class="${esc(r.state)} no-i18n" data-key="${esc(r.key)}"><b>${esc(r.label)}</b> <span class="no-i18n">${esc(r.value)}</span>${r.hint ? `<p class="no-i18n">${esc(r.hint)}</p>` : ''}</li>`).join('');
+  ul.hidden = false;
 }
 /** 1.166.0 (J0-3): the voice that reads the answers: this phone's, or one of the server's Piper voices; kept on this device. */
 async function taliaVoices() {

@@ -127,6 +127,7 @@ final class Config
     public string $infraToken = '';
     public string $dolibarrUrl = '';  // J2-3: Dolibarr's REST API, read with a user's API key (DOLAPIKEY)
     public string $dolibarrKey = '';
+    public string $dolibarrDraftKey = ''; // J5-2 (1.204.0): a second user's key, who may create invoices: drafts only
     public string $siteStatsUrl = '';    // 1.202.0 (J5-4c): the site's own figures, GET …/_stats, with a read-only token
     public string $siteStatsKey = '';
     public string $visibilityTargets = ''; // « site_visitors=800; linkedin_impressions=20000 » a month
@@ -350,6 +351,7 @@ final class Config
         $c->infraTeam = strtolower(trim($e('TALIXIO_INFRA_TEAM', 'off')));
         $c->dolibarrUrl = rtrim(trim($e('TALIXIO_DOLIBARR_URL')), '/');
         $c->dolibarrKey = trim($e('TALIXIO_DOLIBARR_KEY'));
+        $c->dolibarrDraftKey = trim($e('TALIXIO_DOLIBARR_DRAFT_KEY'));
         $c->siteStatsUrl = rtrim(trim($e('TALIXIO_SITE_STATS_URL')), '/');
         $c->siteStatsKey = trim($e('TALIXIO_SITE_STATS_KEY'));
         $c->visibilityTargets = trim($e('TALIXIO_VISIBILITY_TARGETS'));
