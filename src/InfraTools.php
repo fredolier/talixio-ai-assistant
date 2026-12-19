@@ -318,6 +318,102 @@ final class InfraTools
         return $say . "\n---\n" . implode("\n\n", $cards);
     }
 
+    /** D-12: « quelles CVE critiques ? » (the tracker's « high » is the top urgency), said or written. */
+    public static function cveAsk(string $text): bool
+    {
+        $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace('’', "'", mb_strtolower(trim($text)))));
+        return (bool)preg_match("/^(?:talia[\\s,]*)?(?:quelles? (?:sont les )?(?:cve|failles)(?: de sécurité)?(?: critiques| graves| importantes| élevées)|(?:les )?(?:cve|failles) critiques|(?:which|what are the) critical cves|critical cves)(?: (?:sur|de) (?:mes|les) machines| du parc)?$/u", $t);
+    }
+
+    /**
+     * D-12: « mets à jour le groupe web », « applique les correctifs de sécurité sur la machine pve3-caddy », with
+     * optionally « du parc client-a ». A group or a machine must be named (« groupe », « machine », « serveur »), so
+     * « mets à jour le site » is not taken for it.
+     * @return ?array{action: string, host: string, group: string, fleet: string}
+     */
+    public static function parseUpdate(string $text): ?array
+    {
+        $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace('’', "'", mb_strtolower(trim($text)))));
+        $t = (string)preg_replace('/^talia[\s,]*/u', '', $t);
+        $fleet = '';
+        if (preg_match('/^(.*?) (?:du|sur le|dans le) parc ([a-z0-9][a-z0-9_-]{0,31})$/u', $t, $m)) { $t = $m[1]; $fleet = $m[2]; }
+        if (preg_match('/^(?:mets|met|mettre|fais la mise) à jour (?:de )?(?:(le groupe|la machine|le serveur) )([a-z0-9][a-z0-9._-]{0,62})$/u', $t, $m)) $action = 'upgrade';
+        elseif (preg_match('/^(?:applique|installe|passe) les (?:correctifs|mises à jour) de sécurité (?:sur|à|au|du|de) (?:(le groupe|la machine|le serveur) )([a-z0-9][a-z0-9._-]{0,62})$/u', $t, $m)) $action = 'security-upgrade';
+        elseif (preg_match('/^update (?:(the group|group|machine|the machine|server) )([a-z0-9][a-z0-9._-]{0,62})$/u', $t, $m)) $action = 'upgrade';
+        else return null;
+        $isGroup = str_contains($m[1], 'group');
+        return ['action' => $action, 'host' => $isGroup ? '' : $m[2], 'group' => $isGroup ? $m[2] : '', 'fleet' => $fleet];
+    }
+
+    /**
+     * D-12: the update said aloud. The plan is simulated first (talixio-cli), then infra_execute is asked for: one
+     * approval request, which « oui » carries out (held a few seconds, « stop » cancels) and which keeps who decided,
+     * when and from where (approvals: decided, decided_channel). Nothing runs before that « oui ».
+     */
+    public function spokenUpdate(array $u, bool $names): string
+    {
+        $r = $this->plan($u['action'], $u['host'], $u['group'], '', $u['fleet']);
+        $target = $u['group'] !== '' ? I18n::t($this->app, 'the machine group {name}', ['name' => $u['group']]) : $u['host'];
+        if (!preg_match('/^Plan ([a-f0-9]{16}), simulated/', $r, $m)) {
+            if (str_contains($r, 'not connected')) return I18n::t($this->app, 'Updates are not connected: set the talixio-cli address and an operator token in Settings → Connected accounts → Infrastructure.');
+            if (str_contains($r, 'say which fleet')) return I18n::t($this->app, 'Which fleet? Say for instance « mets à jour {target} du parc {fleet} ».', ['target' => $target, 'fleet' => preg_match('/\(([a-z0-9_-]+)/', $r, $f) ? $f[1] : '…']);
+            return I18n::t($this->app, 'The update could not be prepared: {why}', ['why' => preg_replace('/^error: /', '', $r)]);
+        }
+        $id = $m[1];
+        $changes = preg_match('/\((\d+) change\(s\)\)/', $r, $c) ? (int)$c[1] : 0;
+        if ($changes === 0) return I18n::t($this->app, 'Nothing to update on {target}.', ['target' => $target]);
+        $ask = $this->app->tools->run('infra_execute', ['plan' => $id]);
+        $req = preg_match('/request #(\d+)/', $ask, $q) ? (int)$q[1] : 0;
+        $say = $names
+            ? I18n::t($this->app, 'Ready: {n} change(s) on {target}, simulated, nothing changed yet. Say « oui » to carry it out (request #{id}, valid one hour).', ['n' => $changes, 'target' => $target, 'id' => $req])
+            : I18n::t($this->app, 'Ready: {n} change(s), simulated, nothing changed yet. Say « oui » to carry it out (request #{id}, valid one hour).', ['n' => $changes, 'id' => $req]);
+        if (!$names) return $say;
+        $rows = [];
+        foreach (array_slice(explode("\n", $r), 1) as $line) {
+            if (preg_match('/^- ([^:]+): (.*)$/u', $line, $l)) $rows[] = [$l[1], mb_substr($l[2], 0, 300)];
+        }
+        return $say . "\n---\n```card\n" . json_encode(['type' => 'table', 'title' => I18n::t($this->app, 'What the update would change'),
+            'columns' => [I18n::t($this->app, 'Machine name'), I18n::t($this->app, 'Machine changes')], 'rows' => array_slice($rows, 0, 40)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n```";
+    }
+
+    /** D-12: « quelles CVE critiques ? »: the high ones per machine, over every fleet; counts only where machines may not be named. */
+    public function spokenCve(bool $names): string
+    {
+        if (!$this->configured()) return I18n::t($this->app, 'The infrastructure is not connected: set the collector address and a read token in Settings → Connected accounts → Infrastructure.');
+        $readable = array_filter($this->fleets(), fn($f) => $f['url'] !== '' && $f['token'] !== '');
+        $many = count($readable) > 1;
+        $rows = []; $high = 0; $total = 0; $fixable = 0;
+        foreach ($readable as $name => $f) {
+            try {
+                $d = $this->get($f, '/api/v1/cve');
+            } catch (PrivacyBlocked $e) {
+                throw $e;
+            } catch (\RuntimeException | \InvalidArgumentException $e) {
+                return I18n::t($this->app, 'The collector did not answer: {why}', ['why' => ($many ? $name . ': ' : '') . $e->getMessage()]);
+            }
+            $total += (int)($d['totals']['total'] ?? 0);
+            $fixable += (int)($d['totals']['fixable'] ?? 0);
+            foreach ($d['hosts'] ?? [] as $h) {
+                $n = (int)($h['summary']['high'] ?? 0);
+                if (empty($h['known']) || $n === 0) continue;
+                $high += $n;
+                $top = array_map(fn($x) => $x['cve'] . ' ' . $x['source'] . ($x['fixed'] ? '' : ' (no fix yet)'),
+                    array_slice(array_values(array_filter($h['findings'] ?? [], fn($x) => ($x['urgency'] ?? '') === 'high')), 0, 3));
+                $rows[] = [...($many ? [$name] : []), (string)$h['hostname'], $n, implode(', ', $top)];
+            }
+        }
+        if ($high === 0) return I18n::t($this->app, 'No high CVE known on your machines. {total} CVE(s) in all, {fixable} with a fix available.', ['total' => $total, 'fixable' => $fixable]);
+        usort($rows, fn($a, $b) => $b[$many ? 2 : 1] <=> $a[$many ? 2 : 1]);
+        $hosts = array_map(fn($r) => $r[$many ? 1 : 0], $rows);
+        $say = $names
+            ? I18n::t($this->app, '{n} high CVE(s) on {m} machine(s): {list}.', ['n' => $high, 'm' => count($rows), 'list' => implode(', ', array_slice($hosts, 0, 4)) . (count($hosts) > 4 ? ', …' : '')])
+            : I18n::t($this->app, '{n} high CVE(s) on {m} machine(s).', ['n' => $high, 'm' => count($rows)]);
+        if (!$names) return $say;
+        return $say . "\n---\n```card\n" . json_encode(['type' => 'table', 'title' => I18n::t($this->app, 'High CVEs'),
+            'columns' => [...($many ? [I18n::t($this->app, 'Machine fleet')] : []), I18n::t($this->app, 'Machine name'), I18n::t($this->app, 'High CVE count'), I18n::t($this->app, 'First high CVEs')],
+            'rows' => array_slice($rows, 0, 40)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n```";
+    }
+
     public static function isAsk(string $text): bool
     {
         $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace('’', "'", mb_strtolower(trim($text)))));

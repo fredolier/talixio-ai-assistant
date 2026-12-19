@@ -14,6 +14,17 @@ phrase (combien de machines, lesquelles sont à regarder), puis deux cartes : un
 à regarder en premier, et le nombre de failles connues. Dans une messagerie (Telegram, Signal…) sous le
 niveau Interne, vous avez les nombres seulement, sans nom de machine.
 
+## À la voix : failles critiques, mise à jour d'un groupe
+Répondu aussi sans le modèle, à l'écrit ou à la voix :
+- « quelles CVE critiques ? » : les failles élevées (l'urgence la plus haute du suivi de sécurité Debian) par
+  machine, sur tous les parcs, puis une carte en tableau.
+- « mets à jour le groupe web », « mets à jour la machine pve3-caddy », « applique les correctifs de sécurité
+  sur le groupe web », éventuellement suivi de « du parc <nom> » : Talia simule d'abord la mise à jour et dit
+  combien de changements elle ferait (avec une carte par machine). Rien ne change encore : elle attend votre
+  « oui ». Un « oui » dit à voix haute est retenu dix secondes (« stop » l'annule), puis appliqué exactement
+  comme simulé. La demande garde qui a dit oui, quand, et d'où (voix, appli, messagerie).
+Il faut nommer un groupe ou une machine : « mets à jour le site » n'est pas pris pour une mise à jour de machine.
+
 ## D'où vient l'état
 Vos machines envoient leur état à leur collecteur **talixio-monit** (talixio-debian) : toutes les cinq
 minutes leur charge, leur mémoire et leur disque, et une fois par jour leur état complet (paquets, mises
