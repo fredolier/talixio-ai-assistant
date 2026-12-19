@@ -163,6 +163,8 @@ session sur cette branche** : écrivez la suite (vos remarques après relecture,
 lit les derniers commits de la branche et votre consigne, puis pousse à nouveau la branche. C'est ainsi que l'équipe
 remplace les conteneurs compagnons. Dans la discussion : « fais corriger … dans demo par mon équipe » (l'assistant vous
 demande d'abord).
+Après une mise à jour de l'équipe, « reconstruis l'image des sessions » (ou « run code-image ») fait reconstruire
+l'image où tournent ses sessions ; l'assistant vous demande d'abord, et l'équipe rend l'image construite ou l'erreur.
 
 ## Modèles et routes
 Le même onglet liste les **routes** de l'équipe : une route nomme plusieurs modèles par ordre de préférence (par exemple

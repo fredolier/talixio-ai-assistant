@@ -3,6 +3,12 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.218.0 (2026-12-19)
+
+- **New:** « rebuild the session image » (or « run code-image ») in the chat has my agent team rebuild the image its
+  code sessions run in, after a team update. The assistant asks you first; the team's master runs the code pack's
+  `code-image` itself, starts no child and no session, and reports the image it built or the error.
+
 ## 1.217.3 (2026-12-19)
 
 - **Fixed:** a code session asked to my agent team told its master to run the session itself; only the role
