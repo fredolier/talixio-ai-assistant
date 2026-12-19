@@ -63,7 +63,7 @@ check('team: a mission starts with its objective and criterion', $m['id'] === 'm
 $cs = $team->codeSession('demo', "Add a CSV export.\nTests included.", 'fleet/csv-20261218-0930');
 $obj = json_decode($lastReq()['body'] ?? '', true)['objective'] ?? '';
 check('team: a code session is a mission naming code-start, the project, the branch and the brief as written', $cs['state'] === 'running'
-    && str_contains($obj, 'code-start demo fleet/csv-20261218-0930 <brief>') && str_contains($obj, "-----\nAdd a CSV export.\nTests included.\n-----"), $obj);
+    && str_contains($obj, 'code-start demo fleet/csv-20261218-0930 <brief>') && str_contains($obj, 'a child with the role code/lead') && str_contains($obj, 'never run code-start yourself') && str_contains($obj, "-----\nAdd a CSV export.\nTests included.\n-----"), $obj);
 $n = count($requests());
 $bad = []; foreach ([['demo; rm', 'x', ''], ['demo', 'x', 'main'], ['demo', 'x', 'fleet/../main'], ['demo', '  ', '']] as [$pj, $br, $bn]) {
     try { $team->codeSession($pj, $br, $bn); } catch (\InvalidArgumentException $e) { $bad[] = $e->getMessage(); }
