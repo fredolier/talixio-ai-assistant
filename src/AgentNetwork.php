@@ -186,6 +186,14 @@ final class AgentNetwork
         return $this->start($objective, 'The session has ended and its branch, commits and result are reported; or why it could not start.');
     }
 
+    /** 1.218.0: the sessions' image, rebuilt by the master itself with the code pack's code-image (after an update of the pack). */
+    public function buildImage(): array
+    {
+        return $this->start("Run the code pack's command code-image yourself (the master holds its secret), and nothing else: it builds the image "
+            . "Claude Code sessions run in, talixio-code:<pack version>, on the operator's Docker. Start no child and no session. Report the image it built, or its error as printed.",
+            'code-image has ended and its result (the image built, or the error) is reported.');
+    }
+
     public function stop(string $id): array
     {
         if (!preg_match(self::MISSION_ID, $id)) throw new \InvalidArgumentException('No such mission.');

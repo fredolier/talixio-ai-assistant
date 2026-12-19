@@ -152,6 +152,8 @@ The session shows on Pilotage → Agents (with the pack's board settings), with 
 has ended, its card there offers **Start a session on this branch**: write what comes next (your remarks after a review,
 a next step) and a new session reads the branch's last commits and your brief, then pushes the branch again. This is how
 the team replaces companion containers. In the chat: « have my team fix … in demo » (the assistant asks you first).
+After a team update, « rebuild the session image » (or « run code-image ») has the team rebuild the image its
+sessions run in; the assistant asks you first, and the team reports the image it built or the error.
 
 ## Models and routes
 The same tab lists the team's **routes**: a route names several models in order of preference (for example a European
