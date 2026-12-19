@@ -879,6 +879,8 @@ window.I18N.fr = {
 "Install Talixio like a native app on your computer and phone: its own window and icon, notifications, and \"Share to Talixio\" from other apps on Android.": "Installez Talixio comme une app native sur votre ordinateur et votre téléphone : sa propre fenêtre et son icône, les notifications, et « Partager vers Talixio » depuis les autres apps sur Android.",
 "Install the app": "Installer l'app",
 "Install updates automatically at night": "Installer les mises à jour automatiquement la nuit",
+"GitHub token for the Talia app (private repository)": "Jeton GitHub pour l'appli Talia (dépôt privé)",
+"Only when the repository is private: a fine-grained token with Contents: Read on this repository alone. Used to fetch the Talia app and its wake word, sent to api.github.com only.": "Seulement si le dépôt est privé : un jeton fine-grained avec Contents : Read sur ce seul dépôt. Sert à récupérer l'appli Talia et son mot d'éveil, envoyé à api.github.com seulement.",
 "Install with install.sh --with-signal, register a number, then fill in Configuration → Signal": "Installez avec install.sh --with-signal, enregistrez un numéro, puis remplissez Configuration → Signal",
 "Installed with install.sh --with-browser.": "Installé avec install.sh --with-browser.",
 "installed, off (Settings → Sandboxed shell).": "installé, désactivé (Réglages → Shell en bac à sable).",

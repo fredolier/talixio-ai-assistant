@@ -231,6 +231,7 @@ final class Settings
                 ['TALIXIO_BACKUP_FILES', 'Include received files', 'bool', 'Recordings, PDFs…'],
                 ['TALIXIO_BACKUP_DIR', 'Backup folder', 'text', 'Empty = /var/lib/talixio/backups. Use another disk to survive losing the VM.'],
                 ['TALIXIO_AUTO_UPDATE', 'Install updates automatically at night', 'bool', 'Otherwise you get a notification and press "Update".'],
+                ['TALIXIO_TALIA_BUILD_TOKEN', 'GitHub token for the Talia app (private repository)', 'secret', 'Only when the repository is private: a fine-grained token with Contents: Read on this repository alone. Used to fetch the Talia app and its wake word, sent to api.github.com only.'],
             ]],
             'privacy' => ['Masked personal data', 'Stronger detection of the names to mask, on this server only.', [
                 ['TALIXIO_PII_MODEL', 'Local detection model (Ollama)', 'text', 'Optional. An Ollama model on this server (e.g. qwen3:8b) that also looks for names of persons and companies when a document is stored, in the background. Nothing is sent outside: an Ollama address that is not on this server or its network is refused. Empty = off.'],

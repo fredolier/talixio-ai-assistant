@@ -7,6 +7,12 @@
 - **À la main** : dans le dossier du dépôt, `git pull && sudo ./install.sh` (réglages et données conservés ;
   ajoutez les mêmes options `--with-…` que la première fois si vous voulez les garder à jour).
 - Les apps ouvertes affichent « Une nouvelle version est prête – Recharger ».
+- **Dépôt GitHub privé** (1.217.0) : créez sur GitHub un jeton limité au dépôt (*fine-grained token*, droit
+  *Contents : Read*). Sur le serveur, avec le compte propriétaire du dossier du dépôt, lancez
+  `git config credential.helper store` puis une fois `git fetch`, et donnez votre identifiant GitHub avec le jeton
+  comme mot de passe (gardé dans `~/.git-credentials` de ce compte). Mettez ensuite le même jeton dans Réglages →
+  *Sauvegardes et mises à jour* → *Jeton GitHub pour l'appli Talia* : sans lui, l'appli Talia et son mot d'éveil ne se
+  mettent plus à jour (ce qui est installé continue de marcher). Pour couper l'accès, révoquez le jeton sur GitHub.
 
 ## Serveur à plusieurs (Docker)
 - Page d'administration → **Mises à jour** : l'image est reconstruite depuis le dépôt, puis chaque

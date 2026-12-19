@@ -14,6 +14,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## Backlog: not built yet
 
+### A private repository (1.217.0)
+- Done (1.217.0): the Talia app and its wake word are fetched through GitHub's API with a read-only token
+  (`TALIXIO_TALIA_BUILD_TOKEN`), sent to the API's host only; the FAQ says how to give `git fetch` the same token.
+- Left: the updater does not read the token itself (git's own credential store does it); a GitLab build address
+  (generic packages, `PRIVATE-TOKEN`) is not handled, for the day the repository moves there.
+
 ### Privacy and pseudonymisation (`docs/design/pseudonymisation.md`)
 - Done: 1.65.0 masking for the models, 1.66.0 "Mask the selection" in the rendered view, 1.67.0 conversation and
   activity log stored masked, with highlights in chat, 1.67.2 everyday words never masked, the list one click away, 1.67.3 the list by page and by letter.
