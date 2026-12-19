@@ -46,8 +46,8 @@ final class TeamDev
         $sessions = max(1, min(6, $sessions));
         $lang = I18n::lang($this->app) === 'fr' ? 'French' : 'English';
         $text = "Development objective « $title » on the code project \"$project\": give it to the role code/lead (the code pack), and nothing else.\n"
-            . "What to do, exactly as written between the lines:\n-----\n" . mb_substr($objective, 0, 6000) . "\n-----\n"
-            . 'Done when: ' . mb_substr($doneWhen, 0, 1500) . "\n"
+            . "What to do, exactly as written between the lines:\n-----\n" . AgentNetwork::fenced($objective, 5000, 'The objective') . "\n-----\n"
+            . 'Done when: ' . str_replace("\n", ' ', AgentNetwork::fenced($doneWhen, 1000, 'Done when')) . "\n"
             . "At most $sessions Claude Code sessions, all on one branch fleet/<topic>-<date> (code-start, then code-start $project <that branch> <brief> to go on). "
             . "Each session pushes the branch and its pull request is opened or updated by the session; never merge.\n"
             . "Your result: the branch, the pull request address (the line « pull request: … » of the last session), whether it is done by its criterion, what a reviewer should look at first; "
@@ -135,6 +135,7 @@ final class TeamDev
     /** The pull request named in a result (the session's line « pull request: https://… »), GitHub or another forge. */
     public static function pullRequest(string $result): string
     {
-        return preg_match('#https://[A-Za-z0-9.-]+/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(?:pull|merge_requests|pulls)/\d+#', $result, $m) ? $m[0] : '';
+        // the forges a session opens requests on: GitHub, or a GitLab (`/-/merge_requests/`); an address of another shape, written by an agent, is not passed on
+        return preg_match('#https://(?:github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/\d+|[A-Za-z0-9.-]+(?::\d{1,5})?/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+/-/merge_requests/\d+)(?![\w/])#', $result, $m) ? $m[0] : '';
     }
 }

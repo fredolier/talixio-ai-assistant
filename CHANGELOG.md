@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.217.4 (2026-12-20)
+
+- **Fixed:** a mission for my agent team was cut at 4000 characters, though the master takes 8000; the rules the assistant
+  writes after your text (« never merge », « do not start the work », the « Aloud: » paragraph) were lost with a long brief.
+  A text the team cannot take is now refused, with the limit, never cut.
+- **Security:** a line of dashes in your text can no longer close the frame it is given in and add rules after it; the team
+  factory says the objective is relayed by your assistant, not written by you word for word.
+- **Fixed:** a long report from the team lost its end, where the « Aloud: » paragraph and the pull request are: it now keeps
+  its start and its end.
+- **Changed:** an approval card for the team says how many characters of a long brief it does not show.
+- **Security:** the pull request named in a development objective's notice comes from GitHub or a GitLab only.
+
 ## 1.217.3 (2026-12-19)
 
 - **Fixed:** a code session asked to my agent team told its master to run the session itself; only the role

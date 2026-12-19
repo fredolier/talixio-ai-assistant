@@ -14,6 +14,14 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## Backlog: not built yet
 
+### Night audit of my agent team's connector (1.217.4)
+- Done (1.217.4): missions refused past the master's limits instead of cut; fences of dashes broken in the person's text;
+  long reports kept by their start and end; approval cards say what they leave out; pull requests from GitHub or GitLab only.
+- Left (found by the same audit, on the team's side): a wait command for `code/lead` (Fleet 0.57.0); the reviewer reads a
+  team proposal only through the master's retelling (give it a read-only `team_view`); a mission the master never closes
+  stays « running » for seven days with nothing said (notify after some hours without change); the master's thread is
+  never compacted.
+
 ### A private repository (1.217.0)
 - Done (1.217.0): the Talia app and its wake word are fetched through GitHub's API with a read-only token
   (`TALIXIO_TALIA_BUILD_TOKEN`), sent to the API's host only; the FAQ says how to give `git fetch` the same token.
