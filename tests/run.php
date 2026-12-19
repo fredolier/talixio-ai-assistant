@@ -664,6 +664,9 @@ check('tools focus: every chat tool is in the core or in a group', $orphans === 
 $fl = $all->focus('lance une session de code sur le projet demo pour ajouter HELLO.md');
 check('tools focus: a code session brings the agent team\'s tools', in_array('team_code_session', $names($fl), true) && in_array('team_missions', $names($fl), true));
 check('tools focus: a server question brings the infra tools', in_array('infra_state', $names($all->focus('état des serveurs du parc')), true));
+$desc = fn(string $n) => (string)(array_column($all->schemas(), 'description', 'name')[$n] ?? '');
+check('tools: a session on a project of the team is sent to team_code_session, not to a machine or the director (1.217.2)', str_contains($desc('agent_start'), 'team_code_session')
+    && str_contains($desc('conductor_dispatch'), 'team_code_session') && str_contains($desc('team_code_session'), 'never conclude a project is unknown'));
 $lf = fn($p) => Talixio\Tools::loginFile($p, ['/data/home', '/srv/talixio-data']);
 check('browser_save_login: only a .json file under the home or data folder', $lf('~/.strider/ubereats/cookies.json') === '/data/home/.strider/ubereats/cookies.json'
     && $lf('/srv/talixio-data/x/c.json') === '/srv/talixio-data/x/c.json' && str_starts_with($lf('/etc/c.json'), 'error:')

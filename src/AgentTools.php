@@ -42,7 +42,8 @@ final class AgentTools
                 default => "Send to agent session {$a['session']}: " . mb_substr((string)($a['text'] ?? ''), 0, 1500),
             });
         $this->tools->register('agent_start', 'Start a new coding-agent session (Claude Code) on one of the user\'s machines, in a folder it already reported, with what it should do. '
-            . 'Only machines whose listener is running can (agents_list names them, with their folders). The session then reports on the board like the others. The user approves first.',
+            . 'Only machines whose listener is running can (agents_list names them, with their folders). The session then reports on the board like the others. The user approves first. '
+            . 'A project that is not one of those folders goes to my agent team instead (team_code_session).',
             ['machine' => ['type' => 'string'], 'folder' => ['type' => 'string', 'description' => 'one of the folders agents_list gives for that machine, exactly'],
              'prompt' => ['type' => 'string', 'description' => 'what the session should do, as you would type it in Claude Code']], ['machine', 'folder', 'prompt'],
             function (array $a) {
