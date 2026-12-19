@@ -3,6 +3,25 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.216.0 (2026-12-18)
+
+The team composes itself (with Talixio Agent Network 0.51.0, the team factory).
+
+- **New:** « compose l'équipe pour … » (tool `team_compose`, asked first) has the team's architect propose the roles for
+  an objective, using the installed roles as templates, and its reviewer check them. The proposal waits in To handle →
+  My agent team → **Team proposals**: each role with its instructions, commands, model, budget and template, the
+  reviewer's verdict, and what keeps it from being applied. **Approve the team** or **Refuse**, once; a proposal not
+  reviewed yet only with **Approve without review**. The team roles in force are listed with their version and how
+  their agents did.
+- **New:** « lis-moi la proposition d'équipe » (tool `team_proposals`, a read written by others). No tool decides on a
+  proposal: only the person, on the page.
+- **New (with agent-network 0.53.0, the audit of the audit):** under Team proposals, *The team in figures* per role
+  and version (missions, share achieved, retries, tokens and minutes a mission, difficulty against the estimate);
+  *A/B trials* of a new version of a team role, adopted or dropped by the person (three missions each, or *Adopt it
+  now*); *The reviewer, tested*: **Run a drill** and the reviewer's detection and false-alarm rates. Drills never show
+  among the proposals to approve. *The auditors, tested*: **Run an auditor drill** and their rates. The cost in euros a
+  mission and per team, estimated from each model's tokens at what it cost the team over 30 days.
+
 ## 1.215.0 (2026-12-18)
 
 Talia for your machines, said aloud (talixio-debian D-12).
@@ -15,6 +34,7 @@ Talia for your machines, said aloud (talixio-debian D-12).
   The request keeps when and from where it was approved. A group or a machine must be named, so « mets à jour le
   site » is not taken for it.
 - FAQ « Your machines » / « Vos machines »: said aloud.
+
 ## 1.214.0 (2026-12-18)
 
 Security review of the day's agent-team surfaces.

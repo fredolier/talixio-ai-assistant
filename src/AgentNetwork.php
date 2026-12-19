@@ -306,6 +306,162 @@ final class AgentNetwork
         return ['id' => $id, 'state' => self::clean($r['state'] ?? ($accept ? 'accepted' : 'refused'), 20)];
     }
 
+    // ---------- 1.216.0: the team factory (agent-network 0.51.0, decision 70) ----------
+
+    /** One role of a proposal or of the team, as the master gives it; what agents wrote is data. */
+    private static function teamRole(array $r): array
+    {
+        return ['name' => self::clean($r['name'] ?? '', 60), 'description' => self::clean($r['description'] ?? '', 300), 'instructions' => self::clean($r['instructions'] ?? '', 6000),
+            'commands' => array_values(array_map(fn($c) => self::clean($c, 120), array_slice(array_filter((array)($r['commands'] ?? []), 'is_string'), 0, 16))),
+            'model' => self::clean($r['model'] ?? '', 60), 'budget_tokens' => max(0, (int)($r['budget_tokens'] ?? 0)), 'from' => self::clean($r['from'] ?? '', 120)];
+    }
+
+    /** Team proposals (with their problems and review), the team roles in force with how their agents did, the history. */
+    public function teams(): array
+    {
+        $d = $this->call('GET', '/api/teams');
+        $proposals = array_values(array_map(function ($p) {
+            $body = (array)($p['proposal'] ?? []);
+            $review = (array)($p['review'] ?? []);
+            return ['id' => max(0, (int)($p['id'] ?? 0)), 'agent' => self::clean($p['agent'] ?? '', 80), 'state' => self::clean($p['state'] ?? '', 20),
+                'objective' => self::clean($body['objective'] ?? '', 1000), 'reason' => self::clean($body['reason'] ?? '', 2000),
+                'roles' => array_values(array_map(fn($r) => self::teamRole((array)$r), array_slice(array_filter((array)($body['roles'] ?? []), 'is_array'), 0, 12))),
+                'retire' => array_values(array_map(fn($n) => self::clean($n, 60), array_slice(array_filter((array)($body['retire'] ?? []), 'is_string'), 0, 12))),
+                'problems' => array_values(array_map(fn($x) => self::clean($x, 300), array_slice(array_filter((array)($p['problems'] ?? []), 'is_string'), 0, 20))),
+                'review' => ['by' => self::clean($review['by'] ?? '', 80), 'verdict' => self::clean($review['verdict'] ?? '', 20), 'note' => self::clean($review['note'] ?? '', 4000)],
+                'note' => self::clean($p['note'] ?? '', 1000), 'created' => intdiv(max(0, (int)($p['created_ms'] ?? 0)), 1000), 'drill' => (bool)($p['drill'] ?? false)];
+        }, array_slice(array_filter((array)($d['proposals'] ?? []), 'is_array'), 0, 100)));
+        // agent-network 0.53.0 (the audit of the audit): the dashboard, the reviewer's drills, the A/B trials
+        $num = fn($v) => is_numeric($v) ? (int)$v : 0;
+        $dash = (array)($d['dashboard'] ?? []);
+        $roleLine = fn($r) => ['role' => self::clean($r['role'] ?? '', 80), 'version' => self::clean($r['version'] ?? '', 20), 'agents' => $num($r['agents'] ?? 0), 'missions' => $num($r['missions'] ?? 0),
+            'achieved' => $num($r['achieved'] ?? 0), 'impossible' => $num($r['impossible'] ?? 0), 'achieved_pct' => $num($r['achieved_pct'] ?? 0), 'retries' => $num($r['retries'] ?? 0),
+            'errors' => $num($r['errors'] ?? 0), 'questions' => $num($r['questions'] ?? 0), 'tokens' => $num($r['tokens'] ?? 0), 'tokens_per_mission' => $num($r['tokens_per_mission'] ?? 0),
+            'estimate' => isset($r['estimate_tokens_per_mission']) && is_numeric($r['estimate_tokens_per_mission']) ? (int)$r['estimate_tokens_per_mission'] : null,
+            'difficulty' => in_array($r['difficulty'] ?? '', ['harder than estimated', 'easier than estimated', 'as estimated'], true) ? $r['difficulty'] : '',
+            'minutes' => $num($r['minutes'] ?? 0), 'minutes_per_mission' => $num($r['minutes_per_mission'] ?? 0), 'models' => self::models($r['tokens_by_model'] ?? [])];
+        $side = fn($s) => ['missions' => $num($s['missions'] ?? 0), 'achieved_pct' => $num($s['achieved_pct'] ?? 0), 'retries' => $num($s['retries'] ?? 0),
+            'tokens_per_mission' => $num($s['tokens_per_mission'] ?? 0), 'minutes_per_mission' => $num($s['minutes_per_mission'] ?? 0)];
+        $dashboard = ['roles' => array_values(array_map($roleLine, array_slice(array_filter((array)($dash['roles'] ?? []), 'is_array'), 0, 100))),
+            'teams' => array_values(array_map(fn($t) => ['proposal' => $num($t['proposal'] ?? 0), 'objective' => self::clean($t['objective'] ?? '', 300), 'missions' => $num($t['missions'] ?? 0),
+                'achieved_pct' => $num($t['achieved_pct'] ?? 0), 'retries' => $num($t['retries'] ?? 0), 'tokens' => $num($t['tokens'] ?? 0), 'minutes' => $num($t['minutes'] ?? 0),
+                'models' => self::models($t['tokens_by_model'] ?? [])], array_slice(array_filter((array)($dash['teams'] ?? []), 'is_array'), 0, 50))),
+            'trials' => array_values(array_map(fn($t) => ['name' => self::clean($t['name'] ?? '', 80), 'needed' => $num($t['needed'] ?? 3), 'a' => $side((array)($t['a'] ?? [])), 'b' => $side((array)($t['b'] ?? []))],
+                array_slice(array_filter((array)($dash['trials'] ?? []), 'is_array'), 0, 20)))];
+        $dr = (array)($d['drills'] ?? []);
+        $pct = fn($v) => is_numeric($v) ? (int)$v : null;
+        $drills = ['scores' => array_values(array_map(fn($s) => ['version' => self::clean($s['version'] ?? '', 20), 'defective' => $num($s['defective'] ?? 0), 'caught' => $num($s['caught'] ?? 0),
+            'named' => $num($s['named'] ?? 0), 'clean' => $num($s['clean'] ?? 0), 'false_alarms' => $num($s['false_alarms'] ?? 0), 'detection_pct' => $pct($s['detection_pct'] ?? null),
+            'named_pct' => $pct($s['named_pct'] ?? null), 'false_alarm_pct' => $pct($s['false_alarm_pct'] ?? null)], array_slice(array_filter((array)($dr['scores'] ?? []), 'is_array'), 0, 20))),
+            'waiting' => $num($dr['waiting'] ?? 0),
+            'auditors' => array_values(array_map(fn($s) => ['version' => self::clean($s['version'] ?? '', 20), 'planted' => $num($s['planted'] ?? 0), 'caught' => $num($s['caught'] ?? 0),
+                'cases' => $num($s['cases'] ?? 0), 'false_alarms' => $num($s['false_alarms'] ?? 0), 'detection_pct' => $pct($s['detection_pct'] ?? null), 'false_alarm_pct' => $pct($s['false_alarm_pct'] ?? null)],
+                array_slice(array_filter((array)($dr['auditors'] ?? []), 'is_array'), 0, 20))),
+            'auditors_waiting' => $num($dr['auditors_waiting'] ?? 0)];
+        $this->price($dashboard);
+        $roles = array_values(array_map(fn($r) => ['name' => self::clean($r['name'] ?? '', 80), 'version' => max(0, (int)($r['version'] ?? 0)), 'offered' => (bool)($r['offered'] ?? false),
+            'role' => self::teamRole((array)($r['role'] ?? [])), 'agents' => array_map('intval', array_filter((array)($r['agents'] ?? []), 'is_numeric'))],
+            array_slice(array_filter((array)($d['roles'] ?? []), 'is_array'), 0, 100)));
+        return ['proposals' => $proposals, 'roles' => $roles, 'dashboard' => $dashboard, 'drills' => $drills];
+    }
+
+    /** The person's decision on a team proposal (the page only, never a tool); force approves one not reviewed. */
+    public function teamDecide(int $id, bool $approve, bool $force = false, string $note = ''): array
+    {
+        if ($id < 1) throw new \InvalidArgumentException('No such proposal.');
+        $body = ['decision' => $approve ? 'approve' : 'refuse', 'note' => trim(mb_substr($note, 0, 1000))];
+        if ($approve && $force) $body['force'] = true;
+        $r = $this->call('POST', '/api/teams/proposals/' . $id, $body);
+        return ['id' => $id, 'state' => self::clean($r['state'] ?? ($approve ? 'approved' : 'refused'), 20),
+            'changed' => array_values(array_map(fn($c) => self::clean($c, 80), array_filter((array)($r['changed'] ?? []), 'is_string')))];
+    }
+
+    /** Tokens per model alias, as the master counts them (alias => tokens). */
+    private static function models(mixed $m): array
+    {
+        $out = [];
+        foreach (array_slice((array)$m, 0, 20, true) as $alias => $n) if (is_numeric($n)) $out[self::clean((string)$alias, 60)] = (int)$n;
+        return $out;
+    }
+
+    /**
+     * The cost in euros of each role and team over 30 days: its tokens per model, at the price of what that model cost the
+     * team over the same days (its calls' split of input and output, priced by Pricing), divided by the euro-dollar rate.
+     * An estimate: `partial` when a model has no known price; nothing when the spend cannot be read.
+     */
+    private function price(array &$dashboard): void
+    {
+        if (!array_filter(array_merge($dashboard['roles'], $dashboard['teams']), fn($x) => $x['models'])) return;
+        try { $spend = $this->spend(30); } catch (\RuntimeException $e) { return; }
+        $pricing = $this->app->pricing();
+        $usd = []; $toks = [];
+        foreach ($spend['lines'] as $l) {
+            $c = $pricing->cost(['model' => $l['model'], 'in' => $l['input'], 'out' => $l['output']]);
+            $a = $l['alias'];
+            if ($c === null) { $usd[$a] = null; continue; }
+            if (array_key_exists($a, $usd) && $usd[$a] === null) continue;
+            $usd[$a] = ($usd[$a] ?? 0.0) + $c; $toks[$a] = ($toks[$a] ?? 0) + $l['input'] + $l['output'];
+        }
+        $rate = max(0.01, (float)$this->app->cfg->eurUsd);
+        $cost = function (array $models) use ($usd, $toks, $rate): array {
+            $eur = 0.0; $partial = false;
+            foreach ($models as $alias => $n) {
+                if (!isset($usd[$alias]) || empty($toks[$alias])) { $partial = true; continue; }
+                $eur += $n * $usd[$alias] / $toks[$alias] / $rate;
+            }
+            return ['eur' => round($eur, 2), 'partial' => $partial];
+        };
+        foreach (['roles', 'teams'] as $k) foreach ($dashboard[$k] as &$x) {
+            if (!$x['models']) continue;
+            $c = $cost($x['models']);
+            $x['eur'] = $c['eur']; $x['eur_partial'] = $c['partial'];
+            if (!empty($x['missions'])) $x['eur_per_mission'] = round($c['eur'] / $x['missions'], 2);
+        }
+        unset($x);
+    }
+
+    /** A drill for the team's reviewer, or for an auditor (`$auditor`). */
+    public function teamDrillFor(bool $auditor): array
+    {
+        $r = $this->call('POST', '/api/teams/drills', $auditor ? ['for' => 'auditor'] : []);
+        return ['proposal' => max(0, (int)($r['proposal'] ?? 0)), 'drill' => max(0, (int)($r['drill'] ?? 0)), 'mission' => self::clean($r['mission'] ?? '', 40)];
+    }
+
+    /** A drill for the team's reviewer: a proposal with a planted defect or none, reviewed like any other (agent-network 0.53.0). */
+    public function teamDrill(): array
+    {
+        $r = $this->call('POST', '/api/teams/drills', []);
+        return ['proposal' => max(0, (int)($r['proposal'] ?? 0)), 'mission' => self::clean($r['mission'] ?? '', 40)];
+    }
+
+    /** The person ends an A/B trial of a team role: adopt the new version, or drop it (force: fewer missions than asked). */
+    public function trialDecide(string $name, bool $adopt, bool $force = false): array
+    {
+        $name = preg_replace('#^team(-trial)?/#', '', trim($name));
+        if (!preg_match('/^[a-z][a-z0-9-]{1,39}$/', $name)) throw new \InvalidArgumentException('No such trial.');
+        $body = ['decision' => $adopt ? 'adopt' : 'drop'];
+        if ($adopt && $force) $body['force'] = true;
+        $r = $this->call('POST', '/api/teams/trials/' . $name, $body);
+        return ['name' => 'team/' . $name, 'state' => self::clean($r['state'] ?? ($adopt ? 'adopted' : 'dropped'), 20)];
+    }
+
+    /**
+     * « Compose l'équipe pour … »: a mission for the master, which has its staffing/architect propose the team and its
+     * staffing/reviewer check it. Nothing changes before the person approves on the page.
+     */
+    public function compose(string $objective, string $context = ''): array
+    {
+        $objective = trim($objective); $context = trim($context);
+        if ($objective === '') throw new \InvalidArgumentException('Say the objective the team is for.');
+        $text = "Team factory: compose the team for this objective, written by the person between the lines:\n-----\n" . mb_substr($objective, 0, 3000) . "\n-----\n"
+            . ($context !== '' ? "What the person adds (where to look, what exists, constraints):\n-----\n" . mb_substr($context, 0, 3000) . "\n-----\n" : '')
+            . "1. Read the installed roles and the open proposals with team_view.\n"
+            . "2. Create one agent of the role staffing/architect; give it the objective, what the person adds, and the roles it needs from team_view (in full: it does not read them otherwise). It files a proposal with propose_team.\n"
+            . "3. When the journal says the proposal is filed, create one agent of the role staffing/reviewer and give it that proposal in full (team_view with its number). It reviews it with review_team.\n"
+            . "4. Report the proposal's number, its roles in one line each, the reviewer's verdict and its main point. Create no agent of a team role and do not start the work: the person approves the team first (To handle → My agent team).";
+        return $this->start($text, 'A team proposal is filed and reviewed, and its number, roles and verdict are reported; or why it could not be.');
+    }
+
     /** The monthly review: five missions closed in the last 30 days, drawn at random, with their thread. */
     public function review(): array
     {

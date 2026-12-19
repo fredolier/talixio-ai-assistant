@@ -69,6 +69,8 @@ check('loose ends: the tool reads, and counts as outside content (email subjects
 $count = fn() => (int)$st->q('SELECT COUNT(*) FROM notifications')->fetchColumn();
 $app->cfg->looseEndsAt = '09:00';
 $morning = strtotime('today 08:30', $now); $later = strtotime('today 09:05', $now);
+// Carol's « fresh » email (an hour old at $now) would be old enough two days after 09:05 when the suite runs before 10:05: closed here
+$st->q("UPDATE mail_triage SET status = 'done' WHERE uid = 3");
 $n0 = $count();
 check('loose ends nudge: not before the time', $le->nudge($morning) === 0 && $count() === $n0);
 $sent = $le->nudge($later);

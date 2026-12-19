@@ -62,6 +62,48 @@ Sous les demandes, le même onglet montre :
 
 Il faut Talixio Agent Network 0.36.0 ou plus récent sur le maître.
 
+## L'équipe qui se compose elle-même (Propositions d'équipe)
+Vous n'avez pas à écrire les rôles de l'équipe. Dites à l'assistant ou à Talia : *« compose l'équipe pour faire
+l'inventaire du parc Talixio et le gérer depuis talixio-debian »*. Vous pouvez ajouter où chercher ou ce qui existe déjà.
+Après votre accord, l'équipe s'en charge en trois temps :
+1. son **architecte** propose les rôles à partir de ceux qui sont déjà installés, qui servent de modèles : ce que chacun
+   fait, ses commandes, son modèle et son budget conseillés ;
+2. son **relecteur** vérifie la proposition : droits, coût, rôles en double, rôle inutile, résultat mesurable ;
+3. la proposition vous attend dans **À traiter → Mon équipe d'agents → Propositions d'équipe**. Vous y voyez chaque
+   rôle, ses consignes, l'avis du relecteur et ce qui empêche de l'appliquer s'il y a un problème.
+
+**Valider l'équipe** rend ses rôles (`team/…`) disponibles tout de suite, dans une nouvelle version. **Refuser** ne
+change rien. Une proposition pas encore relue ne se valide qu'avec **Valider sans relecture**. Donnez ensuite le travail
+à l'équipe comme une mission. Pour faire évoluer l'équipe (un rôle qui manque, deux qui font la même chose, un qui ne
+sert à rien), demandez-le de la même façon. Les auditeurs de l'équipe peuvent aussi le proposer d'eux-mêmes.
+
+Un rôle d'équipe n'utilise que des commandes déjà installées sur le maître. Il n'apporte ni droit, ni dossier, ni
+secret nouveau. Il ne garde les secrets du rôle dont il part que pour les commandes qu'ils ont en commun, et la carte le
+dit. *« Lis-moi la proposition d'équipe »* la fait lire par l'assistant. Valider reste un geste à vous, sur cette page :
+aucun outil de l'assistant ne peut le faire.
+
+Il faut Talixio Agent Network 0.51.0 ou plus récent sur le maître.
+
+### L'équipe en chiffres, le relecteur mis à l'épreuve, les essais A/B
+Avec Talixio Agent Network 0.53.0, la même section montre trois choses qui se lisent en chiffres :
+- **L'équipe en chiffres (30 jours)** : par rôle et par version, les missions, la part atteinte, les reprises (une
+  mission redonnée après un échec), les jetons et les minutes par mission. La difficulté compare les jetons dépensés au
+  budget prévu par la proposition (« plus dur que prévu », « plus facile que prévu »). Le coût par mission et par
+  équipe est une estimation en euros : les jetons de chaque modèle au prix de ce que ce modèle a coûté à l'équipe sur
+  30 jours (vos prix, Réglages → Modèles, et le taux euro-dollar). Un astérisque signale un modèle sans prix connu.
+- **Les essais A/B** : quand vous validez une nouvelle version d'un rôle déjà en vigueur, elle ne remplace pas
+  l'ancienne tout de suite. Les deux tournent côte à côte sur des missions semblables. Vous voyez leurs chiffres, puis
+  vous choisissez **Adopter la nouvelle version** ou **Garder la version en vigueur**. Il faut trois missions de chaque
+  côté. Avant cela, le bouton devient **L'adopter dès maintenant**.
+- **Le relecteur, mis à l'épreuve** : **Lancer un exercice** fait déposer par l'équipe une proposition avec un défaut
+  planté (une commande en trop, un rôle en double, des consignes sans mesure, un budget absurde) ou sans défaut. Le
+  relecteur ne peut pas la distinguer d'une vraie. Elle n'est jamais appliquée et n'apparaît pas parmi les propositions
+  à valider. Son score dit combien de défauts il a repérés, combien il en a nommés, et ses fausses alertes sur les
+  propositions saines.
+- **Les auditeurs, mis à l'épreuve** : **Lancer un exercice d'auditeur** fait confier à un auditeur les chiffres d'une
+  branche inventée. Un agent à arrêter y est planté (inactif depuis des heures, ou qui échoue sans cesse), ou aucun.
+  Son score dit combien d'agents plantés il a repérés, et combien de fois il a voulu arrêter un agent sain.
+
 ## Votre bibliothèque comme mémoire de l'équipe
 L'équipe peut lire un dossier de votre bibliothèque, pour que ses agents partent de ce que vous avez déjà écrit (plans,
 notes, transcriptions). Dans Réglages → Mon équipe d'agents, indiquez un **jeton de l'équipe pour lire la bibliothèque**

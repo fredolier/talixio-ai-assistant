@@ -57,6 +57,46 @@ Under the requests, the same tab shows:
 
 This needs Talixio Agent Network 0.36.0 or later on the master.
 
+## The team composes itself (Team proposals)
+You do not write the team's roles. Tell the assistant or Talia: *"compose the team to inventory the Talixio fleet and
+run it from talixio-debian"*. You can add where to look or what already exists. After your approval, the team works in
+three steps:
+1. its **architect** proposes the roles, using the roles already installed as templates: what each one does, its
+   commands, and its advised model and budget;
+2. its **reviewer** checks the proposal: rights, cost, overlapping roles, useless roles, measurable result;
+3. the proposal waits for you in **To handle → My agent team → Team proposals**. You see each role, its instructions,
+   the reviewer's verdict, and what keeps it from being applied if there is a problem.
+
+**Approve the team** makes its roles (`team/…`) available at once, as a new version. **Refuse** changes nothing. A
+proposal that has not been reviewed yet can only be approved with **Approve without review**. Then give the team the
+work as a mission. To change the team (a missing role, two roles doing the same work, one that serves nothing), ask the
+same way. The team's auditors may also propose it on their own.
+
+A team role only uses commands already installed on the master. It brings no new right, folder or secret. It keeps the
+secrets of the role it starts from only for the commands they share, and the card says so. *"Read me the team
+proposal"* has the assistant read it to you. Approving stays your own act, on this page: no tool of the assistant can do
+it.
+
+This needs Talixio Agent Network 0.51.0 or later on the master.
+
+### The team in figures, the reviewer tested, A/B trials
+With Talixio Agent Network 0.53.0, the same section shows three things you read as figures:
+- **The team in figures (30 days)**: per role and version, the missions, the share achieved, the retries (a mission
+  given again after a failure), and the tokens and minutes a mission. The difficulty compares the tokens spent with the
+  budget the proposal estimated ("harder than estimated", "easier than estimated"). The cost a mission and per team is
+  an estimate in euros: each model's tokens at the price of what that model cost the team over 30 days (your prices,
+  Settings → Models, and the euro-dollar rate). An asterisk marks a model without a known price.
+- **A/B trials**: when you approve a new version of a role already in force, it does not replace the old one at once.
+  Both run side by side on similar missions. You see their figures, then choose **Adopt the new version** or **Keep the
+  version in force**. Three missions on each side are needed. Before that, the button reads **Adopt it now**.
+- **The reviewer, tested**: **Run a drill** has the team file a proposal with a planted defect (a command too many, a
+  role twice, instructions without a measure, an absurd budget) or none. The reviewer cannot tell it from a real one.
+  It is never applied and does not show among the proposals to approve. Its score says how many defects the reviewer
+  caught, how many it named, and its false alarms on clean proposals.
+- **The auditors, tested**: **Run an auditor drill** has an auditor read the figures of a made-up branch. One agent to
+  stop is planted in it (idle for hours, or failing again and again), or none. Its score says how many planted agents
+  it caught, and how often it wanted to stop a healthy one.
+
 ## Your library as the team's memory
 The team can read one folder of your library, so its agents start from what you already wrote (plans, notes, transcripts).
 In Settings → My agent team, set a **token for the team to read the library** (32 characters or more) and the **folder**
