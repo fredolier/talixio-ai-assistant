@@ -657,6 +657,13 @@ check('tools focus: a connector question brings the GitHub installer, which asks
     && !in_array('connector_install_github', $names($foc2), true) && $app->tools->needsApproval('connector_install_github'));
 check('tools focus: "regarde sur Uber Eats" calls for the browser', (bool)preg_match(Talixio\Tools::GROUPS['browser'][1], 'regarde sur uber eat pour une repas à 2 dans le 13006')
     && (bool)preg_match(Talixio\Tools::GROUPS['browser'][1], 'check on deliveroo') && !preg_match(Talixio\Tools::GROUPS['browser'][1], 'Bonjour, quoi de neuf ?'));
+// 1.217.1: a tool of the chat in no group never reached the model in a focused answer (Fleet's team_code_session)
+$inGroup = fn(string $n) => (bool)array_filter(Talixio\Tools::GROUPS, fn($g) => (bool)array_filter($g[0], fn($p) => str_ends_with($p, '_') ? str_starts_with($n, $p) : $n === $p));
+$orphans = array_values(array_filter($names($all), fn($n) => !$inGroup($n) && !in_array($n, $names($all->focus('')), true) && !str_starts_with($n, 'mcp_')));
+check('tools focus: every chat tool is in the core or in a group', $orphans === [], implode(', ', $orphans));
+$fl = $all->focus('lance une session de code sur le projet demo pour ajouter HELLO.md');
+check('tools focus: a code session brings the agent team\'s tools', in_array('team_code_session', $names($fl), true) && in_array('team_missions', $names($fl), true));
+check('tools focus: a server question brings the infra tools', in_array('infra_state', $names($all->focus('état des serveurs du parc')), true));
 $lf = fn($p) => Talixio\Tools::loginFile($p, ['/data/home', '/srv/talixio-data']);
 check('browser_save_login: only a .json file under the home or data folder', $lf('~/.strider/ubereats/cookies.json') === '/data/home/.strider/ubereats/cookies.json'
     && $lf('/srv/talixio-data/x/c.json') === '/srv/talixio-data/x/c.json' && str_starts_with($lf('/etc/c.json'), 'error:')

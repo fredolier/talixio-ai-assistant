@@ -3,6 +3,14 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.217.1 (2026-12-19)
+
+- **Fixed:** with a European or OpenAI-compatible model (tools sent *Automatic* or *Focused*), the assistant could not
+  reach my agent team (Fleet), the agents on your machines or the servers: their tools were in no group, so the model
+  never saw them and, asked for a code session, fell back on the director or on its own workers. They now come with
+  the conversation (« session de code », « équipe », « serveurs »…) or through *more tools*. A test checks that every
+  tool of the chat is in a group.
+
 ## 1.217.0 (2026-12-19)
 
 Ready for a private repository.
