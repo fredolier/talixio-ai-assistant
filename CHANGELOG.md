@@ -3,6 +3,12 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.217.3 (2026-12-19)
+
+- **Fixed:** a code session asked to my agent team told its master to run the session itself; only the role
+  `code/lead` holds the sessions' secrets, so the master was refused and concluded that secrets were missing. The
+  mission now asks for a child with the role `code/lead`, as development objectives already did.
+
 ## 1.217.2 (2026-12-19)
 
 - **Fixed:** asked « lance une session de code sur demo », the assistant looked for a machine of yours (Pilotage →

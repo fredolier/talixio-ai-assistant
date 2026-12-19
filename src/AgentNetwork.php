@@ -179,7 +179,8 @@ final class AgentNetwork
         if ($branch !== '' && !preg_match('#^fleet/[A-Za-z0-9][A-Za-z0-9._-]{0,79}$#', $branch)) throw new \InvalidArgumentException('A branch to go on with is one the team made: fleet/<topic>-<date>.');
         if ($brief === '') throw new \InvalidArgumentException('Write the brief: what the session should do.');
         $brief = mb_substr($brief, 0, 8000);
-        $objective = "Start one Claude Code session with the code pack (the command code-start), and nothing else: project \"$project\""
+        $objective = "Give this to a child with the role code/lead (the code pack: that role alone holds the sessions' secrets, so never run code-start yourself and never add secrets), "
+            . "for one Claude Code session and nothing else: project \"$project\""
             . ($branch !== '' ? ", going on with the branch \"$branch\" (code-start $project $branch <brief>)" : ', on a new branch fleet/<topic>-<date>')
             . ". Give it this brief exactly as written between the lines:\n-----\n$brief\n-----\nWhen the session ends, report its branch, its commits and its result.";
         return $this->start($objective, 'The session has ended and its branch, commits and result are reported; or why it could not start.');
