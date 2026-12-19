@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.217.0 (2026-12-19)
+
+Ready for a private repository.
+
+- **New:** Settings → Backups and updates → *GitHub token for the Talia app* (`TALIXIO_TALIA_BUILD_TOKEN`). When the
+  repository is private, the server fetches the Talia app and its wake word through GitHub's API (the release by its
+  tag, then the file by id) with a fine-grained token, *Contents: Read* on the repository alone. The token goes to the
+  API's address only, never to the storage the API redirects to. Without the setting nothing changes.
+- **Docs:** Updating Talixio says how to keep updates working from a private repository (git's credential store for
+  the account that owns the folder, the same token).
+- Not tried: against the real GitHub API with a private repository (tested against a fake API that answers like it).
+
 ## 1.216.0 (2026-12-18)
 
 The team composes itself (with Talixio Agent Network 0.51.0, the team factory).

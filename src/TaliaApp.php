@@ -37,15 +37,53 @@ final class TaliaApp
         return match ($u) { 'off' => '', 'on' => self::BUILD, default => $u };
     }
 
+    /**
+     * 1.217.0: a private repository. With TALIXIO_TALIA_BUILD_TOKEN (a fine-grained token, Contents: Read on the
+     * repository alone), an address github.com/<owner>/<repo>/releases/download/<tag>/<file> is read through GitHub's API:
+     * the release by its tag, then its file by id. The token goes to the API's address only, never to the address the API
+     * redirects to (the file's storage, a signed link) nor to any other host.
+     */
+    public static function apiFor(string $url): ?array
+    {
+        if (!preg_match('#^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/releases/download/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)$#', $url, $m)) return null;
+        foreach ([$m[1], $m[2], $m[3], $m[4]] as $part) if ($part === '.' || $part === '..') return null;
+        return ['owner' => $m[1], 'repo' => $m[2], 'tag' => $m[3], 'file' => $m[4]];
+    }
+
+    private function token(): string { return trim((string)(getenv('TALIXIO_TALIA_BUILD_TOKEN') ?: '')); }
+
+    private function api(): string { return rtrim(trim((string)(getenv('TALIXIO_TALIA_GITHUB_API') ?: '')) ?: 'https://api.github.com', '/'); }
+
     /** GET over https, redirects followed by hand (each address through Http's check and journal), at most $max bytes. */
     public function fetch(string $url, int $max): string
     {
+        $token = $this->token();
+        if ($token !== '' && ($a = self::apiFor($url)) !== null) {
+            $base = $this->api() . '/repos/' . rawurlencode($a['owner']) . '/' . rawurlencode($a['repo']);
+            $rel = json_decode($this->get($base . '/releases/tags/' . rawurlencode($a['tag']), 2000000, 'application/vnd.github+json', $token), true);
+            foreach ((array)($rel['assets'] ?? []) as $asset) {
+                if (!is_array($asset) || ($asset['name'] ?? null) !== $a['file']) continue;
+                $id = $asset['id'] ?? null;
+                if (!is_int($id)) break;
+                return $this->get($base . '/releases/assets/' . $id, $max, 'application/octet-stream', $token);
+            }
+            throw new \RuntimeException("No file {$a['file']} in the release {$a['tag']} (or the token cannot read it).");
+        }
+        return $this->get($url, $max, 'application/octet-stream, application/json', '');
+    }
+
+    /** $token goes to the API's own address only (a renamed repository's redirect stays there); the file's storage never sees it. */
+    private function get(string $url, int $max, string $accept, string $token): string
+    {
+        $apiHost = (string)parse_url($this->api(), PHP_URL_HOST);
         for ($hop = 0; $hop < 5; $hop++) {
             $local = (bool)preg_match('#^http://(?:127\.0\.0\.1|localhost)(?::\d+)?/#', $url); // a build on this machine (and the tests)
             if (!str_starts_with($url, 'https://') && !$local) throw new \RuntimeException('Not an https address: ' . mb_substr($url, 0, 120));
-            [$code, $body, $h] = Privacy::as('talia app', fn() => Privacy::approved(fn() => Http::request('GET', $url, ['Accept: application/octet-stream, application/json'], null, 300,
+            $headers = ['Accept: ' . $accept];
+            if ($token !== '' && (string)parse_url($url, PHP_URL_HOST) === $apiHost) $headers[] = 'Authorization: Bearer ' . $token;
+            [$code, $body, $h] = Privacy::as('talia app', fn() => Privacy::approved(fn() => Http::request('GET', $url, $headers, null, 300,
                 [CURLOPT_MAXFILESIZE => $max, CURLOPT_PROTOCOLS => $local ? CURLPROTO_HTTP : CURLPROTO_HTTPS])));
-                        if ($code >= 300 && $code < 400 && ($loc = (string)($h['location'] ?? '')) !== '') { $url = Http::resolveUrl($url, $loc); continue; }
+            if ($code >= 300 && $code < 400 && ($loc = (string)($h['location'] ?? '')) !== '') { $url = Http::resolveUrl($url, $loc); continue; }
             if ($code !== 200) throw new \RuntimeException("HTTP $code from " . (string)parse_url($url, PHP_URL_HOST));
             if (strlen($body) > $max) throw new \RuntimeException('Too large.');
             return $body;

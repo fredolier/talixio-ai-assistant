@@ -7,6 +7,12 @@
 - **By hand**: in the repository folder, `git pull && sudo ./install.sh` (settings and data are kept;
   add the same `--with-…` options as the first time if you want to keep them up to date).
 - Open apps show "A new version of Talixio is ready. – Reload".
+- **Private GitHub repository** (1.217.0): on GitHub, create a token limited to the repository (*fine-grained token*,
+  permission *Contents: Read*). On the server, as the account that owns the repository folder, run
+  `git config credential.helper store` then `git fetch` once, and give your GitHub login with the token as password
+  (kept in that account's `~/.git-credentials`). Then put the same token in Settings → *Backups and updates* →
+  *GitHub token for the Talia app*: without it, the Talia app and its wake word stop updating (what is installed keeps
+  working). To cut off access, revoke the token on GitHub.
 
 ## Server for several people (Docker)
 - Admin page → **Updates**: the image is rebuilt from the repository, then each

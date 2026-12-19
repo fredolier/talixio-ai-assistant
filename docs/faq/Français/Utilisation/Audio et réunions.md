@@ -76,7 +76,9 @@
   vérifie et la signe avec sa propre clé, créée une fois et gardée sur le serveur. Vous touchez seulement *Installer
   Talia pour Android* (autorisez une fois l'installation depuis le navigateur) ; les versions suivantes sont signées
   avec la même clé et s'installent par-dessus. Un APK posé à la main avec `talixio talia-apk` est gardé ;
-  `TALIXIO_TALIA_BUILD=off` coupe la récupération.
+  `TALIXIO_TALIA_BUILD=off` coupe la récupération. Si le dépôt est privé (1.217.0), le serveur a besoin d'un jeton en
+  lecture seule : Réglages → *Sauvegardes et mises à jour* → *Jeton GitHub pour l'appli Talia* (voir *Mettre à jour
+  Talixio*).
 - **Talia sur votre PC** (1.205.0, Windows) : *talia-pc.exe* écoute « Talia » sur le micro du PC, puis envoie ce que
   vous dites ensuite à l'assistant et lit la réponse courte à voix haute (les détails s'affichent dans sa fenêtre). Rien
   ne quitte le PC avant le mot. Téléchargez-le depuis la pré-version *talia-pc* du dépôt de l'assistant

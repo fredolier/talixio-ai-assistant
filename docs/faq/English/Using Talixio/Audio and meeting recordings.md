@@ -69,7 +69,9 @@
   fetches each new build from GitHub by itself (within about 15 minutes after a new version, otherwise every 6 hours),
   checks it and signs it with its own key, made once and kept on the server. You only tap *Get Talia for Android*
   (allow installs from the browser once); later versions are signed with the same key, so they install over it. An APK
-  you put there yourself with `talixio talia-apk` is kept; `TALIXIO_TALIA_BUILD=off` turns the fetching off.
+  you put there yourself with `talixio talia-apk` is kept; `TALIXIO_TALIA_BUILD=off` turns the fetching off. If the
+  repository is private (1.217.0), the server needs a read-only token: Settings → *Backups and updates* → *GitHub token
+  for the Talia app* (see *Updating Talixio*).
 - **Talia on your PC** (1.205.0, Windows): *talia-pc.exe* listens for « Talia » on the PC's microphone, then sends
   what you say next to the assistant and reads the short answer aloud (the details print in its window). Nothing
   leaves the PC before the word. Download it from the pre-release *talia-pc* of the assistant's repository
