@@ -44,7 +44,9 @@ final class TeamTools
             fn(array $a) => 'Give my agent team the mission: ' . mb_substr((string)($a['objective'] ?? ''), 0, 1200) . "\nAchieved when: " . mb_substr((string)($a['criterion'] ?? ''), 0, 600));
         $this->tools->register('team_code_session', 'Have my agent team run one Claude Code session on one of its code projects: it works on a branch fleet/<topic>-<date> in a '
             . 'disposable container and pushes only that branch (merging stays the user\'s). With branch, it goes on with that branch (remarks after a review, a next step). The session '
-            . 'shows on Pilotage → Agents; follow it with team_missions. The user approves first.',
+            . 'shows on Pilotage → Agents; follow it with team_missions. The user approves first. '
+            . 'Use it for « session de code sur <projet> » whenever the project is not a folder that agents_list gives: the team keeps its own list of code projects, '
+            . 'which you do not see, and its answer says if it does not know the project; never conclude a project is unknown without asking the team.',
             ['project' => ['type' => 'string', 'description' => 'a project name from the team\'s code projects'], 'brief' => ['type' => 'string', 'description' => 'what the session should do, self-contained'],
              'branch' => ['type' => 'string', 'description' => 'optional: fleet/… to go on with']], ['project', 'brief'],
             function (array $a) {

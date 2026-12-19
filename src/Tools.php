@@ -621,7 +621,7 @@ final class Tools
             [], [], fn() => $this->workerInbox());
         // The conductor: dispatch a role as a delegated Claude Code session (Tier D) — a real repo/git/shell for long work.
         $this->register('conductor_dispatch',
-            "Delegate one role to a background Claude Code session (Tier D) for work that needs a real codebase, git and shell over a long run — not a quick chat task or headless-browser job. The role must already exist (role_find first, role_save if missing). It becomes a directive with one worker, reports back when the session finishes, and is rated and improved like any other directive. For several roles at once, use 'direct' with per-worker tiers instead.",
+            "Delegate one role to a background Claude Code session (Tier D) for work that needs a real codebase, git and shell over a long run — not a quick chat task or headless-browser job. The role must already exist (role_find first, role_save if missing). It becomes a directive with one worker, reports back when the session finishes, and is rated and improved like any other directive. For several roles at once, use 'direct' with per-worker tiers instead. A code session on a project of my agent team (Fleet) goes to team_code_session instead.",
             ['role' => ['type' => 'string'], 'task' => ['type' => 'string', 'description' => 'what this session should accomplish'],
                 'goal' => ['type' => 'string', 'description' => 'the overall goal the session serves'],
                 'tier' => ['type' => 'string', 'enum' => Tier::NAMES, 'description' => "override the role's default model tier"]],

@@ -3,6 +3,12 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.217.2 (2026-12-19)
+
+- **Fixed:** asked « lance une session de code sur demo », the assistant looked for a machine of yours (Pilotage →
+  Agents) or the director, and said the project was unknown, while it is a project of my agent team. The tools now
+  say it: a project that is not a folder of your machines goes to the team, which knows its own projects.
+
 ## 1.217.1 (2026-12-19)
 
 - **Fixed:** with a European or OpenAI-compatible model (tools sent *Automatic* or *Focused*), the assistant could not
