@@ -14,8 +14,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## Backlog: not built yet
 
-### Night audit of my agent team's connector (1.217.4)
-- Done (1.217.4): missions refused past the master's limits instead of cut; fences of dashes broken in the person's text;
+### Night audit of my agent team's connector (1.218.1)
+- Done (1.218.1): missions refused past the master's limits instead of cut; fences of dashes broken in the person's text;
   long reports kept by their start and end; approval cards say what they leave out; pull requests from GitHub or GitLab only.
 - Left (found by the same audit, on the team's side): a wait command for `code/lead` (Fleet 0.57.0); the reviewer reads a
   team proposal only through the master's retelling (give it a read-only `team_view`); a mission the master never closes

@@ -57,6 +57,17 @@ final class TeamTools
             },
             fn(array $a) => 'Have my agent team run a Claude Code session on ' . mb_substr((string)($a['project'] ?? ''), 0, 60) . (trim((string)($a['branch'] ?? '')) !== '' ? ' (going on with ' . mb_substr((string)$a['branch'], 0, 90) . ')' : '')
                 . ":\n" . AgentNetwork::shown((string)($a['brief'] ?? ''), 1200));
+        $this->tools->register('team_code_image', 'Have my agent team rebuild the image its Claude Code sessions run in (the code pack\'s code-image, « run code-image », '
+            . '« reconstruis l\'image des sessions »), after an update of the team or when a session answers that its image is missing. It is not a code project and not a session. The user approves first.',
+            [], [],
+            function (array $a) {
+                if (($g = $this->tools->outsideRuntime('Have my agent team rebuild its sessions\' image')) !== null) return $g;
+                if (!$this->app->team()->configured()) return 'error: my agent team is not connected (Settings → My agent team).';
+                try { $m = $this->app->team()->buildImage(); }
+                catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
+                return "the team rebuilds its sessions' image as mission {$m['id']} ({$m['state']}); follow it with team_missions.";
+            },
+            fn(array $a) => 'Have my agent team rebuild the image its Claude Code sessions run in (code-image).');
         $this->tools->register('team_dev_objective', 'Give my agent team a development objective on one of its code projects (« lance un objectif de dev sur le projet X »): its lead runs '
             . 'Claude Code sessions on one branch fleet/<topic>-<date>, at most the number given, until the objective is done by its criterion; the sessions open the pull request; merging stays the user\'s. '
             . 'The user is told when it ends, with a few sentences read aloud and the pull request; « où en est l\'objectif … » and « arrête l\'objectif … » work on it. '

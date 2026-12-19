@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.217.4 (2026-12-20)
+## 1.218.1 (2026-12-20)
 
 - **Fixed:** a mission for my agent team was cut at 4000 characters, though the master takes 8000; the rules the assistant
   writes after your text (« never merge », « do not start the work », the « Aloud: » paragraph) were lost with a long brief.
@@ -14,6 +14,12 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   its start and its end.
 - **Changed:** an approval card for the team says how many characters of a long brief it does not show.
 - **Security:** the pull request named in a development objective's notice comes from GitHub or a GitLab only.
+
+## 1.218.0 (2026-12-19)
+
+- **New:** « rebuild the session image » (or « run code-image ») in the chat has my agent team rebuild the image its
+  code sessions run in, after a team update. The assistant asks you first; the team's master runs the code pack's
+  `code-image` itself, starts no child and no session, and reports the image it built or the error.
 
 ## 1.217.3 (2026-12-19)
 

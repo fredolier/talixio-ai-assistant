@@ -86,6 +86,13 @@ check('team: a long report keeps its end, where the « Aloud: » paragraph and t
 check('team dev: a pull request is read from GitHub or a GitLab only', \Talixio\TeamDev::pullRequest('pull request: https://gitlab.example.org/g/p/-/merge_requests/4') === 'https://gitlab.example.org/g/p/-/merge_requests/4'
     && \Talixio\TeamDev::pullRequest('pull request: https://evil.example/a/b/pull/3') === '' && \Talixio\TeamDev::pullRequest('see https://github.com/a/b/pull/3x') === '');
 check('team: the code session tool is an action, approved first', in_array('team_code_session', Tools::EFFECTS, true) && in_array('team_code_session', $tools->names(), true));
+// 1.218.0: the sessions' image, rebuilt by the master itself (« run code-image » said to the assistant became a code project)
+$im = $team->buildImage();
+$obj = json_decode($lastReq()['body'] ?? '', true)['objective'] ?? '';
+check('team: rebuilding the image is a mission for the master itself, code-image and nothing else', $im['state'] === 'running'
+    && str_contains($obj, 'code-image yourself') && str_contains($obj, 'Start no child and no session'), $obj);
+check('team: the image tool is an action, approved first, and « run code-image » brings it', in_array('team_code_image', Tools::EFFECTS, true) && in_array('team_code_image', $tools->names(), true)
+    && (bool)preg_match(Tools::GROUPS['team'][1], 'run code-image') && (bool)preg_match(Tools::GROUPS['team'][1], "reconstruis l'image des sessions"));
 
 // the key curl pins is checked in its own handshake, before the request: another key, and nothing leaves
 $n = count($requests());
