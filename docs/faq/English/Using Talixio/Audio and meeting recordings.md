@@ -14,6 +14,15 @@
   misheard, replaced by the name after every transcription (voice notes, dictation, meetings). The names are also given
   to the service as hints: Gemini, OpenAI, Mistral and local whisper.cpp; not to the other European providers, whose
   support is not known. If a service refuses them, it is asked again without.
+- **« For you » and « Objectives » on Talia's screen** (1.224.0): the two buttons at the bottom now open Talia's own
+  lists instead of other pages. *For you* is one list, the oldest first: requests to approve (as decision cards), the
+  agents' questions (one line per option) and the gestures only you make (dashed border, the command to copy). Its
+  number counts all three. *Objectives* shows each objective, where it is (state, run, checks passed) and *Stop* for one
+  that runs, plus the teams' objectives. *Everything in « À traiter »* and *Everything in Pilotage* open the full pages;
+  Escape or *Close* closes the list. A new sound, « done », plays only once an action has really been carried out (a
+  request approved, the ten seconds over, a gesture marked done). Vibrations follow the sounds: one short when Talia
+  listens, two short when it is your turn, one long on an error, one firm when done (Talia's settings → *Vibrations*;
+  the Android app vibrates by itself). During a meeting, sounds are off, vibrations stay.
 - **Readable decisions** (1.223.0): when Talia reads you a request, its card says how to answer: *Say yes · can be
   undone for 10 s*, *Say yes, then tap the card*, or *In the app only* (no approve button then, *Open in the app*). Under
   it: what, in one sentence, what will leave, and a button that names the action (*Yes: …*). After a « oui », a bar

@@ -140,6 +140,9 @@ final class Web
                 echo $wav; return;
             }
             if ($path === '/api/talia/stop' && $method === 'POST') { $this->json($this->app->approvals()->stop('web')); return; } // 1.116.0 (J1-6): the Stop button, the word « stop »
+            // 1.224.0 (lot 4 of docs/design/talia/presence.md): « For you », one list on Talia's screen: the requests to approve
+            // (as decision cards), the agents' questions, the gestures only you make; the oldest first
+            if ($path === '/api/talia/todo' && $method === 'GET') { $this->json(['items' => $this->app->taliaTodo()]); return; }
             // 1.129.0 (J3-6): the gestures only you make, on Talia's screen; « done » and « drop » are yours alone
             if ($path === '/api/gestures' && $method === 'GET') { $gs = $this->app->gestures(); $this->json(['waiting' => $gs->waiting(true), 'recent' => $gs->recent()]); return; }
             if (preg_match('#^/api/gestures/(\d+)/(done|drop)$#', $path, $gm) && $method === 'POST') {

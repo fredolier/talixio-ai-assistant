@@ -230,6 +230,15 @@ class MainActivity : Activity() {
         @JavascriptInterface fun wake(on: Boolean) { runOnUiThread { if (on) wakeOn() else WakeService.stop(this@MainActivity) } }
         @JavascriptInterface fun wakeIdle() { WakeService.resume(this@MainActivity) }
         @JavascriptInterface fun version(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+        // 1.224.0 (lot 4): the states felt in the hand: « 25 », « 25,90,25 » (on/off/on, ms), the sounds' grammar
+        @JavascriptInterface fun vibrate(pattern: String) {
+            val ms = pattern.split(',').mapNotNull { it.trim().toLongOrNull()?.coerceIn(0L, 1000L) }.take(8)
+            if (ms.isEmpty()) return
+            val v = getSystemService(android.os.Vibrator::class.java) ?: return
+            if (!v.hasVibrator()) return
+            val wave = LongArray(ms.size + 1) { if (it == 0) 0L else ms[it - 1] } // starts at once: 0, then on/off/on
+            v.vibrate(android.os.VibrationEffect.createWaveform(wave, -1))
+        }
     }
 
     companion object {

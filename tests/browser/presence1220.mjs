@@ -60,7 +60,9 @@ export default async ({ browser, base, check }) => {
     });
     check('presence 1.220: listening, the light takes the text colour and the ring grows with the level', /250, 250, 250/.test(ring.c) && /matrix\(1\.4/.test(ring.tr), JSON.stringify(ring));
 
-    await p.click('#talia-goals'); await idle(p);
-    check('presence 1.220: « Objectifs » opens Pilotage on its objectives', await p.evaluate(() => location.hash === '#pilotage' && document.querySelector('.ptab[data-ptab=chantiers]')?.getAttribute('aria-selected') === 'true'));
+    // 1.224.0: « Objectifs » opens Talia's own list; its « Tout dans Pilotage » opens Pilotage on its objectives
+    await p.click('#talia-goals'); await p.waitForSelector('#talia-list:not([hidden])');
+    await p.click('#talia-list-all'); await idle(p);
+    check('presence 1.220: « Objectifs » leads to Pilotage on its objectives', await p.evaluate(() => location.hash === '#pilotage' && document.querySelector('.ptab[data-ptab=chantiers]')?.getAttribute('aria-selected') === 'true'));
   } finally { await ctx.close(); }
 };

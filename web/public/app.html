@@ -998,6 +998,11 @@
         <div class="talia-thread-head"><h3 id="talia-thread-h" tabindex="-1">Today</h3><button id="talia-thread-close" class="btn btn-quiet small" type="button">Close</button></div>
         <div id="talia-thread-list" class="talia-thread-list"></div>
       </section>
+      <section id="talia-list" class="talia-thread talia-list" aria-labelledby="talia-list-h" hidden>
+        <div class="talia-thread-head"><h3 id="talia-list-h" tabindex="-1"></h3><button id="talia-list-close" class="btn btn-quiet small" type="button">Close</button></div>
+        <div id="talia-list-items" class="talia-thread-list"></div>
+        <a id="talia-list-all" class="btn btn-quiet small talia-list-all"></a>
+      </section>
       <p id="talia-meeting" class="talia-meeting small" role="status" hidden><span class="rec-dot" aria-hidden="true"></span> A meeting is being recorded. Say « fin de la réunion » to end it and get the summary.</p>
       <p id="talia-meeting-live" class="talia-meeting-live small no-i18n" aria-live="off" hidden></p>
       <div class="talia-stage">
@@ -1027,6 +1032,7 @@
           <label class="small"><input type="checkbox" id="talia-speak" checked> Read the answer aloud</label>
           <label class="small talia-voice-row" id="talia-voice-row" hidden>Talia’s voice <select id="talia-voice"></select></label>
           <label class="small"><input type="checkbox" id="talia-sounds" checked> Sounds</label>
+          <label class="small"><input type="checkbox" id="talia-buzz" checked> Vibrations</label>
           <label class="small"><input type="checkbox" id="talia-quick"> Quick answers: the fast model answers what I say aloud (shorter wait, less thorough)</label>
         </div>
         <h4>Situations</h4>

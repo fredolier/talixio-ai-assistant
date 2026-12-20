@@ -4649,3 +4649,15 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .talia-hold i{display:block;height:100%;background:var(--brand);transform-origin:left;animation:talia-hold var(--talia-hold) linear forwards}
 @keyframes talia-hold{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .talia-hold-say{margin:0;color:var(--muted-foreground)}
+/* === section: Talia's lists (1.224.0) === */
+/* Lot 4 of docs/design/talia/presence.md: « For you » and « Objectives » open in a panel on Talia's screen. A gesture only
+   you make has a dashed amber border (this is not Talia's to do); a running objective, a thin brand edge on top. */
+.talia-list-all{align-self:flex-start}
+.talia-todo-item .talia-decide{margin-top:0}
+.talia-only-you{border-style:dashed;border-color:var(--status-waiting)}
+.talia-only-you .talia-gesture{border:0;padding:0;background:none}
+.talia-goal-top{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-3)}
+.talia-goal-st{flex:none;font-size:var(--fs-1);color:var(--muted-foreground)}
+.talia-goal.running{border-top-color:var(--brand)}
+.talia-goal p{margin:var(--sp-1) 0}
+.talia-goal .btn{margin-top:var(--sp-2)}
