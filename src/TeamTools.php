@@ -41,7 +41,7 @@ final class TeamTools
                 catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
                 return "mission {$m['id']} given to the team ({$m['state']}); follow it with team_missions.";
             },
-            fn(array $a) => 'Give my agent team the mission: ' . mb_substr((string)($a['objective'] ?? ''), 0, 1200) . "\nAchieved when: " . mb_substr((string)($a['criterion'] ?? ''), 0, 600));
+            fn(array $a) => 'Give my agent team the mission: ' . AgentNetwork::shown((string)($a['objective'] ?? ''), 1200) . "\nAchieved when: " . AgentNetwork::shown((string)($a['criterion'] ?? ''), 600));
         $this->tools->register('team_code_session', 'Have my agent team run one Claude Code session on one of its code projects: it works on a branch fleet/<topic>-<date> in a '
             . 'disposable container and pushes only that branch (merging stays the user\'s). With branch, it goes on with that branch (remarks after a review, a next step). The session '
             . 'shows on Pilotage → Agents; follow it with team_missions. The user approves first. '
@@ -56,7 +56,7 @@ final class TeamTools
                 return "code session asked to the team as mission {$m['id']} ({$m['state']}); it shows on Pilotage → Agents when it starts.";
             },
             fn(array $a) => 'Have my agent team run a Claude Code session on ' . mb_substr((string)($a['project'] ?? ''), 0, 60) . (trim((string)($a['branch'] ?? '')) !== '' ? ' (going on with ' . mb_substr((string)$a['branch'], 0, 90) . ')' : '')
-                . ":\n" . mb_substr((string)($a['brief'] ?? ''), 0, 1200));
+                . ":\n" . AgentNetwork::shown((string)($a['brief'] ?? ''), 1200));
         $this->tools->register('team_code_image', 'Have my agent team rebuild the image its Claude Code sessions run in (the code pack\'s code-image, « run code-image », '
             . '« reconstruis l\'image des sessions »), after an update of the team or when a session answers that its image is missing. It is not a code project and not a session. The user approves first.',
             [], [],
@@ -84,7 +84,7 @@ final class TeamTools
                 return "development objective « {$o['title']} » given to the team as mission {$o['id']}; the user is told when it ends; « où en est l'objectif {$o['title']} » follows it.";
             },
             fn(array $a) => 'Give my agent team the development objective « ' . mb_substr((string)($a['title'] ?? ''), 0, 60) . ' » on ' . mb_substr((string)($a['project'] ?? ''), 0, 60)
-                . ', at most ' . max(1, min(6, (int)($a['sessions'] ?? 3) ?: 3)) . " sessions:\n" . mb_substr((string)($a['objective'] ?? ''), 0, 1200) . "\nDone when: " . mb_substr((string)($a['done_when'] ?? ''), 0, 600));
+                . ', at most ' . max(1, min(6, (int)($a['sessions'] ?? 3) ?: 3)) . " sessions:\n" . AgentNetwork::shown((string)($a['objective'] ?? ''), 1200) . "\nDone when: " . AgentNetwork::shown((string)($a['done_when'] ?? ''), 600));
         $this->tools->register('team_visibility_objective', 'Give my agent team the visibility objective (« lance l\'objectif visibilité »): on each publication day, at the hour set, its publish/publisher '
             . 'publishes one LinkedIn post or one site article, the next text waiting in the library folder of the objective (subfolders posts and articles) or, when none waits, a new one on the editorial line. '
             . 'Publishing is autonomous within the team\'s caps; a refusal is said at once, and every Monday a point of the week. « où en est l\'objectif … » and « arrête l\'objectif … » work on it. One runs at a time. The user approves first.',
@@ -146,7 +146,7 @@ final class TeamTools
                 catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
                 return "asked to the team as mission {$m['id']}: its architect proposes, its reviewer checks; the proposal then waits for the user on To handle → My agent team (team_proposals reads it).";
             },
-            fn(array $a) => 'Have my agent team compose the team for: ' . mb_substr((string)($a['objective'] ?? ''), 0, 1200)
+            fn(array $a) => 'Have my agent team compose the team for: ' . AgentNetwork::shown((string)($a['objective'] ?? ''), 1200)
                 . (trim((string)($a['context'] ?? '')) !== '' ? "\nWhat it should know: " . mb_substr((string)$a['context'], 0, 800) : ''));
         $this->tools->register('team_proposals', 'My agent team\'s team proposals (« lis-moi la proposition d\'équipe », « quelle équipe propose-t-il ? »): each with its objective, the roles it '
             . 'creates or changes (what each does, commands, model, budget, the installed role it starts from), the roles it retires, the reviewer\'s verdict and what cannot be applied; and the team '
