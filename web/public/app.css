@@ -4661,3 +4661,42 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .talia-goal.running{border-top-color:var(--brand)}
 .talia-goal p{margin:var(--sp-1) 0}
 .talia-goal .btn{margin-top:var(--sp-2)}
+/* === section: Talia on a big screen, and her small light everywhere (1.225.0) === */
+/* Lot 5 of docs/design/talia/presence.md. On a phone the two wrappers vanish (display: contents) and the order is the
+   phone's: what to read on top, the light, the cards, the dock under the thumb. On a big screen, three zones: the
+   presence on the left (the light at 200 px, its sentence, Stop, never moving), the canvas in the middle (the answer's
+   cards side by side, the day's thread), « For you » and « Objectives » as a column on the right. */
+:root{--talia-orb-wide:12.5rem;--talia-pres-w:22.5rem;--talia-side-w:22.5rem;--talia-canvas-max:75rem;--talia-col-wide:20rem;--talia-mini:var(--h-btn-lg)}
+.talia-pres,.talia-canvas{display:contents}
+.talia-page .talia-thread,.talia-page .talia-list,.talia-page .talia-meeting,.talia-page .talia-meeting-live{order:1}
+.talia-page .talia-stage{order:2}
+.talia-page .talia-first,.talia-page .talia-gestures,.talia-page .talia-results{order:3}
+.talia-page .talia-dock{order:4}
+@media (min-width:1100px){
+  #view-talia.talia-page{display:grid;grid-template-columns:var(--talia-pres-w) minmax(0,1fr) auto;grid-template-rows:auto 1fr;column-gap:var(--sp-8);align-items:start;padding-inline:var(--sp-8)}
+  .talia-page .talia-top{grid-column:1/-1}
+  .talia-page .talia-pres{display:flex;flex-direction:column;gap:var(--sp-4);position:sticky;top:var(--sp-4);grid-column:1;grid-row:2}
+  .talia-page .talia-canvas{display:flex;flex-direction:column;gap:var(--sp-4);grid-column:2;grid-row:2;max-width:var(--talia-canvas-max);min-width:0}
+  .talia-page .talia-list{grid-column:3;grid-row:2;width:var(--talia-side-w);position:sticky;top:var(--sp-4);max-height:calc(100dvh - var(--sp-16));overflow-y:auto}
+  .talia-page .talia-stage,.talia-page.showing .talia-stage{flex:0 0 auto;padding:var(--sp-10) 0 var(--sp-4)}
+  .talia-page .talia-pres .talia-orb{width:var(--talia-orb-wide);height:var(--talia-orb-wide)}
+  .talia-page .talia-sub{font-size:var(--fs-6);line-height:var(--lh-6)}
+  .talia-page .talia-dock{position:static;background:none;justify-content:center}
+  .talia-turn{grid-template-columns:repeat(auto-fit,minmax(var(--talia-col-wide),1fr))}
+  .talia-page .talia-turn>.talia-card{grid-column:auto}
+  .talia-page .talia-results{margin:0}
+}
+/* the small light, everywhere but Talia's screen and the chat (which has its own microphone): its state, a touch to speak */
+.talia-mini{position:fixed;right:var(--sp-6);bottom:var(--sp-6);z-index:40;width:var(--talia-mini);height:var(--talia-mini);padding:0;border:0;border-radius:50%;background:none;color:var(--brand);cursor:pointer}
+.talia-mini>span{position:absolute;border-radius:50%;pointer-events:none}
+.talia-mini .talia-mini-halo{inset:-30%;background:radial-gradient(circle,currentColor 0%,transparent 68%);opacity:var(--talia-aura)}
+.talia-mini .talia-mini-core{inset:var(--sp-2);background:currentColor;box-shadow:var(--shadow-sm)}
+.talia-mini .talia-mini-dot{top:0;right:0;width:var(--sp-3);height:var(--sp-3);background:var(--status-waiting);border:2px solid var(--background)}
+.talia-mini:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.talia-mini[data-state=ecoute]{color:var(--foreground)}
+.talia-mini[data-state=attend]{color:var(--status-waiting)}
+.talia-mini[data-state=erreur]{color:var(--destructive)}
+.talia-mini[data-state=pense] .talia-mini-core{transform:scale(.8)}
+.talia-mini[data-state=veille] .talia-mini-core{animation:talia-breath var(--talia-breath) var(--talia-ease-breath) infinite}
+@media (max-width:760px){.talia-mini{right:var(--sp-4);bottom:calc(var(--h-tabbar) + var(--sp-4) + env(safe-area-inset-bottom,0px))}}
+@media (prefers-reduced-motion:reduce){.talia-mini *{animation:none}}

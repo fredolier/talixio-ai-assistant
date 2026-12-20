@@ -4912,5 +4912,6 @@ window.I18N.fr = {
   "A request to approve": "Une demande à valider",
   "No objective yet: tell Talia what you want reached.": "Aucun objectif pour l'instant : dis à Talia ce que tu veux atteindre.",
   "A team of roles": "Une équipe de rôles",
-  "{ok} of {n} done": "{ok} sur {n} terminés"
+  "{ok} of {n} done": "{ok} sur {n} terminés",
+  "Speak to Talia": "Parler à Talia"
 };

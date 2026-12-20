@@ -9118,6 +9118,7 @@ function taliaSet(state, text) {
   const orb = $('#talia-orb');
   if (orb.dataset.state !== state) taliaTone(state);
   orb.dataset.state = state; orb.setAttribute('aria-pressed', state === 'ecoute' ? 'true' : 'false');
+  const mini = $('#talia-mini'); if (mini) { mini.dataset.state = state; mini.setAttribute('aria-pressed', state === 'ecoute' ? 'true' : 'false'); } // 1.225.0
   if (['veille', 'erreur'].includes(state)) { taliaMic('later'); try { window.TaliaNative?.wakeIdle?.(); } catch {} } // 1.164.0: the app listens for « Talia » again
   else if (state === 'ecoute') clearTimeout(talia.micTimer);
   $('#talia-state').textContent = text ?? t(TALIA_STATES[state] || '');
@@ -9264,6 +9265,7 @@ async function taliaStop(spoken) {
  * your decision. The thread keeps today only, on this device.
  */
 const TALIA_TIDY_MS = () => window.TALIXIO_TIDY_MS || 10000;
+const TALIA_WIDE = () => matchMedia('(min-width: 1100px)').matches; // 1.225.0 (lot 5): the big screen's three zones
 const taliaDay = () => new Date().toLocaleDateString('sv');
 function taliaThread() {
   try { const d = JSON.parse(localStorage.getItem('taliaThread') || '{}'); return d.day === taliaDay() && Array.isArray(d.items) ? d.items : []; } catch { return []; }
@@ -9275,7 +9277,8 @@ function taliaShow(said = '') {
   $('#talia-results').append(el);
   talia.shown = { el, said, parts: [], held: false };
   $('#view-talia').classList.add('showing');
-  $('#talia-dock-orb').append($('#talia-orb')); // the light steps aside, into the dock
+  if (!TALIA_WIDE()) $('#talia-dock-orb').append($('#talia-orb')); // the light steps aside, into the dock (on a big screen it never moves)
+  if ($('#view-talia').hidden) $('#talia-mini .talia-mini-dot').hidden = false; // 1.225.0: an answer waits on Talia's screen
   return el;
 }
 function taliaTidy(now = false) {
@@ -9308,6 +9311,23 @@ function taliaThreadOpen(open) {
   taliaFold(list);
   if (!items.length) list.innerHTML = `<p class="muted">${esc(t('Nothing yet today.'))}</p>`;
   $('#talia-thread h3').focus();
+}
+/**
+ * 1.225.0 (lot 5 of docs/design/talia/presence.md): Talia's small light, on every view but hers and the chat's (which has
+ * its own microphone): it shows her state; a touch speaks to her from where you are (the answer is said; its cards wait
+ * on her screen, and a dot says so); with that dot, at rest, a touch opens her screen.
+ */
+function taliaMini(view) {
+  const m = $('#talia-mini'); if (!m) return;
+  m.hidden = view === 'talia' || view === 'chat';
+  if (view === 'talia') m.querySelector('.talia-mini-dot').hidden = true;
+  if (m.dataset.wired) return;
+  m.dataset.wired = '1';
+  m.onclick = () => {
+    const dot = m.querySelector('.talia-mini-dot');
+    if (!dot.hidden && m.dataset.state === 'veille') { location.hash = '#talia'; return; }
+    taliaToggle().catch(e => taliaSet('erreur', e.message));
+  };
 }
 /**
  * 1.224.0 (lot 4 of docs/design/talia/presence.md): « For you » and « Objectives » as Talia's own lists, in a panel on her
@@ -9932,6 +9952,7 @@ function route() {
     const on = a.dataset.view === v; a.classList.toggle('active', on); a.setAttribute('aria-selected', on ? 'true' : 'false');
   });
   $('#more-btn').classList.toggle('active', ['tasks', 'jobs', 'activity', 'talia'].includes(v));
+  taliaMini(v);
   if (document.documentElement.classList.contains('talia-dark') !== (v === 'talia')) { // 1.220.0: Talia's screen is dark unless the light theme is chosen
     document.documentElement.classList.toggle('talia-dark', v === 'talia'); applyTheme();
   }

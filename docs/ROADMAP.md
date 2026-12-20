@@ -168,6 +168,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.219.0, Fred could not find where to get Talia): Talia's screen offers the Android app and talia-pc.exe (served
   by the assistant, `TaliaPc`, `/api/talia/pc(.exe)`) with the command that connects the PC, and says why either is
   missing. Left: no installer for the PC (a plain program, no start menu entry); the QR code opens the page, not the APK.
+- Done (1.225.0, Talia's redesign, lot 5 of `docs/design/talia/presence.md`, the last): on a screen of 1 100 px and more,
+  three zones (the presence on the left, 200 px light that never moves, the sentence at 24 px; the canvas in the middle,
+  the answer's cards side by side; « For you » / « Objectives » as a right column); on a phone the wrappers vanish
+  (display: contents) and nothing changes. Talia's small light on every view but hers and the chat: her state, a touch
+  speaks from where you are, an amber dot when an answer waits on her screen. Left: no card panel over the other pages
+  (the cards wait on her screen); no keyboard (space held to speak, Escape to stop) nor full-screen button on the PC;
+  Talia as the assistant's home and out of « More » on the phone is still Fred's decision (D6).
 - Done (1.224.0, Talia's redesign, lot 4 of `docs/design/talia/presence.md`): « For you » and « Objectives » open
   Talia's own lists on her screen (`GET /api/talia/todo`, `App::taliaTodo`: requests, agents' questions and gestures in
   one list, the oldest first; objectives with state, runs, checks and Stop, the teams' directives too); the « done »
@@ -200,7 +207,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   that recognises a known person from one meeting to the next only with that person's consent (GDPR, biometric data).
 - Done in part (1.220.0, Talia's redesign, lot 1 of `docs/design/talia/presence.md`): an empty, dark screen, a light
   whose colour says who speaks and whose ring follows the microphone, the settings in a sheet (four groups), the install
-  card once under the light, « For you » and « Objectives » under the thumb. Next, in order (lot 2 done in 1.222.0, lot 3 in 1.223.0, lot 4 in 1.224.0):
+  card once under the light, « For you » and « Objectives » under the thumb. All five lots built (lot 2 in 1.222.0, lot 3 in 1.223.0, lot 4 in 1.224.0, lot 5 in 1.225.0):
   [done] lot 3, readable approvals (the gesture written, the button naming the action and its
   recipient, the 10 s ring, class C without a button, options said by their word, spoken-style rules, « silence »,
   « répète », « plus tard », « fin de réunion »); lot 4, « For you » and « Objectives » as Talia's own lists, the « done »

@@ -14,6 +14,12 @@
   misheard, replaced by the name after every transcription (voice notes, dictation, meetings). The names are also given
   to the service as hints: Gemini, OpenAI, Mistral and local whisper.cpp; not to the other European providers, whose
   support is not known. If a service refuses them, it is asked again without.
+- **Talia on a big screen, and her small light everywhere** (1.225.0): on a wide screen (a PC), Talia's screen has
+  three zones: on the left, the light (bigger), her sentence, Stop and the two buttons, which never move; in the middle,
+  the answer's cards side by side and the day's thread; on the right, *For you* or *Objectives* as a column. On every
+  other page but the chat, a small light at the bottom right shows Talia's state: touch it to speak to her from where
+  you are (the answer is said; its cards wait on her screen, and an amber dot says so: touch the light again to go
+  there). The phone's layout does not change.
 - **« For you » and « Objectives » on Talia's screen** (1.224.0): the two buttons at the bottom now open Talia's own
   lists instead of other pages. *For you* is one list, the oldest first: requests to approve (as decision cards), the
   agents' questions (one line per option) and the gestures only you make (dashed border, the command to copy). Its
