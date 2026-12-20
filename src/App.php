@@ -20,6 +20,8 @@ final class App
     /** The channel of the conversation being answered: approvals it raises are answered by a bare "yes" there only. */
     public string $channel = '';
     public int $routine = 0; // the routine being run (Agent::runTask): what it may do without asking after reading the web (Routines::allows)
+    /** 1.221.0: the transcript so far of the meeting being recorded, when the user asks Talia about it during the meeting. */
+    public string $meetingLive = '';
     /** Told to the model with the next tool result (e.g. a background job nearing its cost cap). */
     public string $notice = '';
     /** The background job this process is running (its tool steps are kept so it can be continued). */

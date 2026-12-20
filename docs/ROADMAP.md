@@ -168,6 +168,22 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.219.0, Fred could not find where to get Talia): Talia's screen offers the Android app and talia-pc.exe (served
   by the assistant, `TaliaPc`, `/api/talia/pc(.exe)`) with the command that connects the PC, and says why either is
   missing. Left: no installer for the PC (a plain program, no start menu entry); the QR code opens the page, not the APK.
+- Done (1.221.0, Fred, 20/12: « important »): a meeting started on Talia's screen is transcribed as it goes (30 s
+  pieces, `Recordings::live`, the end of the previous pieces given to the next so the speaker labels carry over), Talia
+  answers « what did we decide? » from it during the meeting, and the minutes come from the pieces without sending the
+  whole recording again. Left: live only for a meeting started from Talia (not from the chat's record button); a word
+  cut at a piece's boundary may be lost or doubled; speakers are told apart by the transcriber per piece, not by their
+  voice (no diarization such as pyannote on the server yet: a heavy install; whisper.cpp gives no labels); a voiceprint
+  that recognises a known person from one meeting to the next only with that person's consent (GDPR, biometric data).
+- Done in part (1.220.0, Talia's redesign, lot 1 of `docs/design/talia/presence.md`): an empty, dark screen, a light
+  whose colour says who speaks and whose ring follows the microphone, the settings in a sheet (four groups), the install
+  card once under the light, « For you » and « Objectives » under the thumb. Next, in order: lot 2, one card at a time while the light
+  steps aside, the day's thread; lot 3, readable approvals (the gesture written, the button naming the action and its
+  recipient, the 10 s ring, class C without a button, options said by their word, spoken-style rules, « silence »,
+  « répète », « plus tard », « fin de réunion »); lot 4, « For you » and « Objectives » as Talia's own lists, the « done »
+  sound, vibrations in the Android app; lot 5, the PC in three zones and a small light everywhere in the assistant.
+  Waiting for Fred: Talia as the assistant's home and out of « More » on the phone (the bottom bar of five is a design
+  decision, D6). Set aside: a face or an avatar, settings on the main screen, a permanent dashboard.
 - Done in part: J4-1 (1.205.0): Talia's ears on a Windows PC (`desktop/talia_pc.py`, workflow *talia pc* →
   pre-release `talia-pc`): openWakeWord's streaming pipeline as the Android app's, the models from `/api/talia/wake`,
   paired as a device (`/api/pair`), one turn through `/api/talia/hear` and the streamed chat, the server's Piper voice or

@@ -72,15 +72,66 @@ final class Recordings
         return [200, ['next' => $m['next'], 'bytes' => $m['bytes']]];
     }
 
-    /** The recording becomes a file in the library (its duration read, like any upload); returns [file id, meeting]. */
-    public function finish(string $id, string $name = ''): array
+    /**
+     * The recording becomes a file in the library (its duration read, like any upload); returns [file id, meeting].
+     * 1.221.0: when the browser says it sent $live pieces to transcribe as it went and all of them are here, their text is the
+     * file's text: the summary starts at once, nothing is transcribed twice. A piece missing: the whole file, as before.
+     */
+    public function finish(string $id, string $name = '', int $live = 0): array
     {
         $m = $this->meta($id) ?? throw new \DomainException('This recording is not on the server any more.');
         $part = $this->dir() . "/$id.part";
         if (!$m['bytes'] || !is_file($part)) { $this->discard($id); throw new \DomainException('Nothing was recorded.'); }
         $fid = $this->app->files()->save($part, $name !== '' ? Library::cleanName($name) : $m['name'], $m['mime'], $m['folder'] !== '' ? $m['folder'] : Library::INBOX);
-        @unlink($part); @unlink($this->dir() . "/$id.json");
+        $said = $live > 0 ? $this->liveText($id) : null;
+        if ($said !== null && $said['n'] >= $live && !$said['missing'] && trim($said['text']) !== '') $this->app->files()->knownText($fid, $said['text']);
+        @unlink($part); @unlink($this->dir() . "/$id.json"); @unlink($this->dir() . "/$id.live.json");
         return [$fid, (bool)$m['meeting']];
+    }
+
+    /** Seconds of audio in each piece the browser sends to be transcribed as the meeting goes (it cuts them itself). */
+    public const LIVE_SECONDS = 30;
+
+    /**
+     * 1.221.0: a piece of a meeting, a standalone file of about LIVE_SECONDS, transcribed now (by the rules of the recording's
+     * folder and space, like the file it will become), with the end of the transcript so far, so a voice keeps its label.
+     * Kept next to the recording until it is finished or discarded. A piece sent again replaces its text.
+     */
+    public function live(string $id, int $seq, string $audio, string $ext): array
+    {
+        $m = $this->meta($id) ?? throw new \DomainException('This recording is not on the server any more.');
+        if ($seq < 0 || $seq > 20000) throw new \DomainException('This recording is not on the server any more.');
+        $so = $this->liveText($id);
+        $before = implode("\n", array_slice(array_filter($so['pieces'], fn($k) => $k < $seq, ARRAY_FILTER_USE_KEY), -3));
+        $taint = Privacy::$taint;
+        Privacy::raise($this->app->privacy()->folderLevel((string)$m['folder']));
+        try {
+            $t = $this->app->transcriber();
+            $text = ($before !== '' ? $t->continuing($before) : $t)->transcribe(['path' => $audio, 'name' => "live.$ext", 'mime' => "audio/$ext"], true);
+        } finally { Privacy::$taint = $taint; }
+        $text = Transcriber::shift(trim($text), $seq * self::LIVE_SECONDS);
+        $f = $this->dir() . "/$id.live.json";
+        $fh = fopen($f . '.lock', 'c');
+        if ($fh) flock($fh, LOCK_EX);
+        try {
+            if ($this->meta($id) === null) throw new \DomainException('This recording is not on the server any more.');
+            $all = json_decode((string)@file_get_contents($f), true) ?: [];
+            $all[(string)$seq] = $text;
+            JsonFile::write($f, $all, 0600, JSON_INVALID_UTF8_SUBSTITUTE);
+        } finally { if ($fh) { flock($fh, LOCK_UN); fclose($fh); @unlink($f . '.lock'); } }
+        return ['seq' => $seq, 'text' => $text];
+    }
+
+    /** The meeting transcribed so far: its pieces in order, how many, whether one before the last is missing. */
+    public function liveText(string $id): array
+    {
+        if (!preg_match('/^[a-f0-9]{16}$/', $id)) return ['text' => '', 'n' => 0, 'missing' => false, 'pieces' => []];
+        $all = json_decode((string)@file_get_contents($this->dir() . "/$id.live.json"), true) ?: [];
+        $pieces = [];
+        foreach ($all as $k => $v) $pieces[(int)$k] = (string)$v;
+        ksort($pieces);
+        $n = $pieces ? max(array_keys($pieces)) + 1 : 0;
+        return ['text' => implode("\n", array_filter($pieces, fn($p) => trim($p) !== '')), 'n' => $n, 'missing' => count($pieces) < $n, 'pieces' => $pieces];
     }
 
     public function discard(string $id): void
@@ -89,7 +140,7 @@ final class Recordings
         $part = $this->dir() . "/$id.part";
         $fh = is_file($part) ? @fopen($part, 'rb') : false; // a piece being appended finishes first (chunk() holds this lock)
         if ($fh) flock($fh, LOCK_EX);
-        @unlink($this->dir() . "/$id.json"); @unlink($part);
+        @unlink($this->dir() . "/$id.json"); @unlink($part); @unlink($this->dir() . "/$id.live.json");
         if ($fh) { flock($fh, LOCK_UN); fclose($fh); }
     }
 

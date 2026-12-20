@@ -1035,7 +1035,9 @@ async function loadFolderList() {
 function themePref() { try { return JSON.parse(localStorage.getItem(LSK + 'talixio.theme') || '{}'); } catch { return {}; } }
 function applyTheme() {
   const t = themePref();
-  if (t.mode === 'light' || t.mode === 'dark') document.documentElement.dataset.theme = t.mode; else delete document.documentElement.dataset.theme;
+  // 1.220.0: Talia's screen is dark (a light shows in the dark) unless the light theme is chosen: the dark theme itself
+  const mode = document.documentElement.classList.contains('talia-dark') && t.mode !== 'light' ? 'dark' : t.mode;
+  if (mode === 'light' || mode === 'dark') document.documentElement.dataset.theme = mode; else delete document.documentElement.dataset.theme;
   applyTint();
 }
 function applyTint() {
@@ -1372,7 +1374,7 @@ async function recPump() {
     }
   } finally { rec.pumping = false; }
 }
-async function startRecording() {
+async function startRecording(opts = {}) {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { toast('Recording needs a recent browser over HTTPS.'); return; }
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
@@ -1386,19 +1388,72 @@ async function startRecording() {
     .then(d => { if (rec.media) { rec.id = d.recording.id; recHint(); recPump(); } else post(`api/recordings/${d.recording.id}/discard`).catch(() => {}); })
     .catch(() => {}); // an older server, or none: kept here and uploaded at the end
   rec.media.start(REC_SLICE); rec.start = Date.now();
+  rec.live = opts.live && $('#talia-meeting') ? { seq: 0, queue: [], ok: new Set(), failed: false, last: '', mime: type } : null;
+  if (rec.live) recLiveSegment(stream); // 1.221.0: Talia's meeting, transcribed as it goes
   try { rec.wake = await navigator.wakeLock?.request('screen'); } catch {}
   $('#recorder').hidden = false; $('#composer').hidden = true; recHint();
   const tick = () => { const s = Math.floor((Date.now() - rec.start) / 1000); $('#rec-time').textContent = `${Math.floor(s / 3600) ? Math.floor(s / 3600) + ':' : ''}${String(Math.floor(s / 60) % 60).padStart(Math.floor(s / 3600) ? 2 : 1, '0')}:${String(s % 60).padStart(2, '0')}`; };
   tick(); rec.timer = setInterval(tick, 1000);
 }
+/**
+ * 1.221.0: a meeting started from Talia is also cut into standalone pieces of about 30 s (a second recorder on the same
+ * microphone), each sent to be transcribed at once: the summary then starts as soon as it ends, and Talia can answer
+ * « what did we decide? » during it. The recording itself is sent as before, piece by piece, and stays the reference.
+ */
+const LIVE_MS = () => window.TALIXIO_LIVE_MS || 30000; // a test shortens it
+function recLiveSegment(stream) {
+  const L = rec.live; if (!L || !rec.media) return;
+  const mr = new MediaRecorder(stream, L.mime ? { mimeType: L.mime, audioBitsPerSecond: 32000 } : undefined);
+  const parts = [], seq = L.seq++;
+  mr.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+  mr.onstop = () => { L.queue.push({ seq, blob: new Blob(parts, { type: mr.mimeType || L.mime || 'audio/webm' }), last: !rec.media }); recLivePump(); };
+  mr.start(); L.mr = mr;
+  L.timer = setTimeout(() => { if (mr.state !== 'inactive') mr.stop(); recLiveSegment(stream); }, LIVE_MS());
+}
+async function recLivePump() {
+  const L = rec.live; if (!L || L.pumping) return;
+  L.pumping = true;
+  try {
+    await rec.starting;
+    while (L.queue.length && rec.live === L) {
+      const { seq, blob, last } = L.queue[0];
+      if (!rec.id) { L.failed = true; L.queue.shift(); continue; }
+      if (last && blob.size < 2000) { L.seq = Math.min(L.seq, seq); L.queue.shift(); continue; } // the last breath of a meeting: nothing to hear
+      const ext = (blob.type || '').includes('mp4') ? 'm4a' : (blob.type || '').includes('ogg') ? 'ogg' : 'webm';
+      let done = false;
+      for (let i = 0; i < 3 && !done; i++) {
+        const fd = new FormData(); fd.append('file', blob, `live-${seq}.${ext}`); fd.append('space', String(state.space ?? 0));
+        try {
+          const r = await fetch(`api/recordings/${rec.id}/live?seq=${seq}`, { method: 'POST', headers: { 'X-Talixio': '1' }, credentials: 'same-origin', body: fd });
+          if (r.ok) { const d = await r.json(); L.ok.add(seq); done = true; const line = String(d.text || '').trim().split('\n').pop(); if (line) { L.last = line; taliaMeetingBar(); } }
+          else if (r.status === 404 || r.status === 400) break;
+        } catch {}
+        if (!done) await new Promise(res => setTimeout(res, 2000 * (i + 1)));
+      }
+      if (!done) L.failed = true;
+      L.queue.shift();
+    }
+  } finally { L.pumping = false; }
+}
+/** How many live pieces the server has, all of them, or 0 (then the whole recording is transcribed, as before). */
+async function recLiveCount() {
+  const L = rec.live; if (!L) return 0;
+  for (let i = 0; i < 240 && (L.queue.length || L.pumping || (L.mr && L.mr.state !== 'inactive')); i++) await new Promise(res => setTimeout(res, 250));
+  const n = L.seq; let all = !L.failed && n > 0;
+  for (let k = 0; k < n && all; k++) all = L.ok.has(k);
+  return all ? n : 0;
+}
 function stopRecording(cancel = false) {
   return new Promise(resolve => {
     clearInterval(rec.timer); try { rec.wake?.release(); } catch {}
+    if (rec.live) { clearTimeout(rec.live.timer); if (cancel) rec.live = null; }
     $('#recorder').hidden = true; $('#composer').hidden = false;
     if (!rec.media) return resolve(null);
     rec.media.onstop = () => {
+      if (rec.live?.mr && rec.live.mr.state !== 'inactive') rec.live.mr.stop(); // its last piece, before the microphone goes
       rec.media.stream.getTracks().forEach(t => t.stop());
       const b = new Blob(rec.chunks, { type: rec.media.mimeType || 'audio/webm' }); rec.media = null;
+      taliaMeetingBar(); // Talia's screen: the meeting is over as soon as the microphone is
       if (cancel && rec.id) { post(`api/recordings/${rec.id}/discard`).catch(() => {}); rec.id = null; }
       resolve(b);
     };
@@ -1418,7 +1473,8 @@ async function finishRecording(meeting) {
   toast(meeting ? 'Uploading the recording…' : 'Sending your voice note…');
   try {
     let info;
-    if (await recFlush()) info = (await post(`api/recordings/${rec.id}/finish`, { name })).file;
+    const live = await recLiveCount(); rec.live = null;
+    if (await recFlush()) info = (await post(`api/recordings/${rec.id}/finish`, { name, live })).file;
     else {
       if (rec.id) post(`api/recordings/${rec.id}/discard`).catch(() => {}); // what part of it got there is not needed: the whole of it is sent now
       info = await uploadFile(blob, name, spaceOf(state.space).folder || '');
@@ -9029,7 +9085,7 @@ async function pilotKb() {
 // recording stops after a silence once you have spoken, and Talia listens again when it waits for your answer. What is
 // said goes to the chat as spoken (voice: true): the answer's part before a « --- » line is read aloud, the rest shown.
 const talia = { rec: null, wired: false, busy: false, ac: null };
-const TALIA_STATES = { veille: 'Tap and speak.', ecoute: 'Listening…', pense: 'Thinking…', parle: 'Speaking…', attend: 'Your answer?', erreur: '' };
+const TALIA_STATES = { veille: 'Say « Talia », or tap the light.', ecoute: 'Listening…', pense: 'Thinking…', parle: 'Speaking…', attend: 'Your answer?', erreur: '' };
 function taliaTone(state) {
   if (!$('#talia-sounds').checked) return;
   const f = { ecoute: [660, 880], pense: [520], attend: [880, 660, 880], erreur: [330, 220] }[state];
@@ -9138,13 +9194,38 @@ function taliaDriveWord(said) {
 /** « mode réunion », « enregistre la réunion » (1.122.0, J2-5): the meeting recorder of the chat starts, visible there. */
 function taliaMeetingWord(said) {
   const x = said.toLowerCase().replace(/[.!,]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^talia /, '');
-  if (/^(fin de la réunion|fin de la reunion|la réunion est finie|la réunion est terminée|arrête la réunion|end of the meeting|end the meeting|stop the meeting)$/.test(x)) return 'end'; // 1.206.0 (R253)
+  if (/^(fin de la réunion|fin de la reunion|fin de réunion|fin de reunion|la réunion est finie|la réunion est terminée|arrête la réunion|end of the meeting|end the meeting|stop the meeting)$/.test(x)) return 'end'; // 1.206.0 (R253)
   return /^(mode réunion|enregistre la réunion|enregistre la reunion|on commence la réunion|meeting mode|record the meeting)$/.test(x) ? 'start' : '';
 }
 function taliaDriving(on) {
   $('#talia-drive').checked = on;
   if (on) $('#talia-loop').checked = true;
   $('#view-talia').classList.toggle('driving', on);
+  taliaCtx();
+}
+/** 1.220.0: the one line at the top of Talia's screen: a situation that lasts (driving), else nothing. */
+function taliaCtx() {
+  const el = $('#talia-ctx'); if (!el) return;
+  el.textContent = $('#talia-drive')?.checked ? t('Driving · nothing to look at') : '';
+}
+/** 1.220.0: « For you »: what waits for you (approvals, agents' questions), the count on the dock. */
+function taliaTodo() {
+  const n = (state.pendingApprovals || 0) + (state.agentsNeed || 0), b = $('#talia-todo-n'); if (!b) return;
+  b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n;
+}
+/** 1.220.0: Talia's settings, a sheet: everything that was under the orb (options, devices, diagnostics). */
+function taliaSheet(open) {
+  const sh = $('#talia-sheet'), btn = $('#talia-settings');
+  sh.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) $('#talia-sheet-close').focus(); else btn.focus();
+}
+/** 1.220.0: the first time, « Talia on your phone and your PC » sits under the orb; « Later » puts it in the settings. */
+function taliaFirst() {
+  let seen = false; try { seen = localStorage.getItem('taliaGetSeen') === '1'; } catch {}
+  const get = $('#talia-get'), later = $('#talia-get-later');
+  if (seen || window.TaliaNative) { $('#talia-devices').append(get); later.hidden = true; $('#talia-devices-note').hidden = true; return; }
+  $('#talia-first').append(get); later.hidden = false; $('#talia-devices-note').hidden = false;
+  later.onclick = () => { try { localStorage.setItem('taliaGetSeen', '1'); } catch {} taliaFirst(); };
 }
 /** The Stop button and the word « stop » (J1-6): Talia goes quiet and the server cancels what you just approved aloud. */
 async function taliaStop(spoken) {
@@ -9362,7 +9443,7 @@ async function taliaTurn(r) {
   if (meeting === 'start') { // 1.206.0 (R253): the people in the room are told it is recorded, and how it ends
     const say = t('Recording the meeting: tell everyone in the room that it is recorded. At the end, say « fin de la réunion » to me, or tap « Summarise meeting ».');
     $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('veille');
-    location.hash = '#chat'; await startRecording(); taliaMeetingBar(); return;
+    await startRecording({ live: true }); taliaMeetingBar(); return; // 1.221.0: it stays on Talia's screen
   }
   if (meeting === 'end') { // 1.206.0: the meeting ends by voice: summarised as with the button
     const on = !!rec.media;
@@ -9378,7 +9459,7 @@ async function taliaTurn(r) {
   const tick = setInterval(() => { const s = Math.round((performance.now() - t1) / 1000);
     if (s >= 5 && $('#talia-orb').dataset.state === 'pense') $('#talia-state').textContent = t('Still thinking… {s} s', { s }); }, 1000);
   let out;
-  try { out = await taliaChat({ text: said, voice: true, drive: $('#talia-drive').checked, space: state.space, ...($('#talia-quick')?.checked ? { tier: 'fast' } : {}) }, d => speech.feed(d)); }
+  try { out = await taliaChat({ text: said, voice: true, drive: $('#talia-drive').checked, space: state.space, ...(rec.live && rec.id ? { live: rec.id } : {}), ...($('#talia-quick')?.checked ? { tier: 'fast' } : {}) }, d => speech.feed(d)); }
   finally { clearInterval(tick); }
   const answered = performance.now() - t1;
   if (talia.stopped) return;
@@ -9440,7 +9521,8 @@ async function taliaListen() {
     r.watch = setInterval(() => {
       an.getByteTimeDomainData(buf);
       let sum = 0; for (const v of buf) sum += (v - 128) * (v - 128);
-      const loud = Math.sqrt(sum / buf.length) > 6;
+      const rms = Math.sqrt(sum / buf.length), loud = rms > 6;
+      $('#talia-orb').style.setProperty('--talia-level', Math.min(1, rms / 40).toFixed(2)); // 1.220.0: the ring follows the real voice
       if (loud) { r.spoke = true; r.quiet = 0; } else r.quiet += 100;
       const hands = $('#talia-loop').checked;
       if (talia.rec === r && ((hands && r.spoke && r.quiet >= 1100) || Date.now() - r.started > 30000 || (hands && !r.spoke && Date.now() - r.started > 8000))) { talia.rec = null; media.stop(); }
@@ -9458,8 +9540,18 @@ async function loadTalia() {
   taliaGestures().catch(() => {});
   taliaMeetingBar();
   if (window.TaliaNative?.wakeIsOn) $('#talia-wake').checked = !!window.TaliaNative.wakeIsOn();
+  taliaTodo(); taliaCtx();
   if (talia.wired) return;
   talia.wired = true;
+  $('#talia-settings').innerHTML = icon('settings');
+  $('#talia-todo .talia-dock-i').innerHTML = icon('inbox');
+  $('#talia-goals .talia-dock-i').innerHTML = icon('gauge');
+  $('#talia-todo').href = '#' + 'inbox'; // the inbox is the script's own (built by it)
+  $('#talia-goals').onclick = () => { try { localStorage.setItem('pilotTab', 'chantiers'); } catch {} };
+  $('#talia-settings').onclick = () => taliaSheet($('#talia-sheet').hidden);
+  $('#talia-sheet-close').onclick = () => taliaSheet(false);
+  $('#talia-sheet').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); taliaSheet(false); } });
+  taliaFirst();
   $('#talia-orb').onclick = () => taliaToggle().catch(e => taliaSet('erreur', e.message));
   $('#talia-stop').onclick = () => taliaHalt();
   $('#talia-drive').onchange = e => taliaDriving(e.target.checked);
@@ -9475,6 +9567,8 @@ async function loadTalia() {
 function taliaMeetingBar() {
   const el = $('#talia-meeting'); if (!el) return;
   el.hidden = !rec.media;
+  const live = $('#talia-meeting-live'); // 1.221.0: the last line transcribed, as the meeting goes
+  live.hidden = !rec.media || !rec.live?.last; live.textContent = rec.live?.last || '';
 }
 /** 1.167.0: how long hearing and answering took, and the version, under the orb: what to tell when it feels slow. */
 function taliaTimes(heard, answered, model, more = {}) {
@@ -9578,6 +9672,9 @@ function route() {
     const on = a.dataset.view === v; a.classList.toggle('active', on); a.setAttribute('aria-selected', on ? 'true' : 'false');
   });
   $('#more-btn').classList.toggle('active', ['tasks', 'jobs', 'activity', 'talia'].includes(v));
+  if (document.documentElement.classList.contains('talia-dark') !== (v === 'talia')) { // 1.220.0: Talia's screen is dark unless the light theme is chosen
+    document.documentElement.classList.toggle('talia-dark', v === 'talia'); applyTheme();
+  }
   closeMore();
   if (v !== 'library') closeViewer();
   if (v !== 'board') { clearTimeout(loadBoard.t); }
@@ -11163,6 +11260,7 @@ if (!navigator.onLine) onlineState();
 function setBadge() {
   const u = state.notifUnread || 0, n = u + (state.pendingApprovals || 0);
   { const b = $('#notif-count'); b.textContent = u > 99 ? '99+' : u; b.hidden = !u; }
+  taliaTodo();
   if (!('setAppBadge' in navigator)) return;
   (n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }

@@ -15,6 +15,24 @@
   entendu, remplacées par le nom après chaque transcription (notes vocales, dictée, réunions). Les noms sont aussi donnés
   au service comme indices : Gemini, OpenAI, Mistral et whisper.cpp en local ; pas aux autres fournisseurs européens, dont
   on ne sait pas s'ils les acceptent. Si un service les refuse, on le lui redemande sans.
+- **Une réunion transcrite au fur et à mesure** (1.221.0) : sur l'écran de Talia, dites « mode réunion » ; l'écran reste
+  sur Talia et toutes les 30 secondes le dernier morceau est transcrit, sa dernière ligne s'affiche sous la lumière.
+  Pendant la réunion, demandez à Talia « qu'est-ce qu'on a décidé ? » ou « qui a parlé du budget ? » : elle répond
+  d'après la réunion jusque-là. Dites « fin de la réunion » (ou « fin de réunion ») : le compte rendu vient tout de suite
+  des morceaux déjà transcrits, sans renvoyer tout l'enregistrement. Les intervenants sont étiquetés (« Speaker 1 », ou
+  leur nom quand il est dit) et suivis d'un morceau à l'autre ; dans le compte rendu, Talia ne les nomme que si la
+  conversation montre qui ils sont, et vous demande qui sont les autres. Un morceau qui n'a pas pu partir est rattrapé
+  par la transcription habituelle à la fin. L'enregistrement prend le niveau de confidentialité du dossier, comme tout
+  enregistrement.
+- **Le nouvel écran de Talia** (1.220.0) : un écran vide et sombre, avec une seule lumière. Sa couleur dit qui
+  parle : celle de Talia quand elle parle ou attend, la couleur du texte pendant que vous parlez (l'anneau autour suit
+  votre voix), l'ambre quand elle attend votre réponse ; en erreur, la lumière s'éteint et seul son contour reste. Les
+  options, *Vérifier Talia*, les temps et *Talia sur votre téléphone et votre PC* sont derrière le rouage en haut à
+  droite (*Réglages de Talia* : Ma façon de parler, Situations, Mes appareils, Diagnostic). La première fois, la carte
+  d'installation s'affiche sous la lumière ; *Plus tard* la range dans *Mes appareils*. En bas : *À toi* (demandes et
+  questions des agents qui vous attendent, avec leur nombre) et *Objectifs* (Pilotage → Objectifs). L'écran est sombre
+  même quand le système est clair ; il n'est clair que si vous choisissez le thème clair. Plus bas, « sous l'orbe »
+  veut dire désormais dans les *Réglages de Talia*.
 - **Talia** (essai en 1.114.0, écran en 1.115.0 ; Plus → Talia, ou Assistant → Talia dans la barre latérale) : touchez
   l'orbe et parlez. L'orbe a six états : veille, écoute, réflexion, parole, attente de votre réponse (orange : une demande
   vient de vous être relue) et erreur, avec un son court pour l'écoute, la réflexion, l'attente et l'erreur (*Sons* les

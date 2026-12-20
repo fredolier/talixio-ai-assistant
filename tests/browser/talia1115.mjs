@@ -37,7 +37,7 @@ export default async ({ browser, base, check }) => {
     await p.evaluate(() => { location.hash = '#talia'; }); await idle(p);
     await p.evaluate(() => new MutationObserver(() => { const s = document.querySelector('#talia-orb').dataset.state; if (window.__states.at(-1) !== s) window.__states.push(s); })
       .observe(document.querySelector('#talia-orb'), { attributes: true, attributeFilter: ['data-state'] }));
-    check('talia screen: the orb waits, idle, in French', await p.getAttribute('#talia-orb', 'data-state') === 'veille' && (await p.textContent('#talia-state')).includes('Touchez et parlez'),
+    check('talia screen: the orb waits, idle, in French', await p.getAttribute('#talia-orb', 'data-state') === 'veille' && (await p.textContent('#talia-state')).includes('Dis « Talia », ou touche la lumière'),
       await p.textContent('#talia-state'));
 
     await p.click('#talia-orb');

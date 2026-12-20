@@ -3,6 +3,32 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.221.0 (2026-12-20)
+
+A meeting transcribed as it goes, on Talia's screen.
+
+- **New:** « mode réunion » on Talia keeps the screen on Talia and sends a piece every 30 seconds
+  (`POST /api/recordings/<id>/live`); each piece is transcribed with the end of the previous ones, so the speaker
+  labels carry over, and its last line shows under the light.
+- **New:** during the meeting, what you ask Talia is answered with the meeting so far (« what did we decide? »).
+- **New:** at « fin de la réunion » (or « fin de réunion »), the minutes come from the pieces already transcribed; the
+  whole recording is transcribed again only if a piece is missing. The minutes name a speaker only when the
+  conversation shows who they are, and end by asking who the others are.
+- **Fixed (1.220.0):** Talia's dark screen keeps its colours as tokens (on the root while Talia shows), the light's
+  colours and sizes come from tokens, and « For you » gets its link from the script.
+
+## 1.220.0 (2026-12-20)
+
+Talia's new screen: the first lot of the redesign (`docs/design/talia/presence.md`).
+
+- **New:** an empty, dark screen with one light. Its colour says who speaks (Talia's, yours while you speak, amber
+  when it waits for your answer; in error the light goes out), each state has its own shape, and the ring follows the
+  microphone's real level. Dark even when the system is light, unless you choose the light theme.
+- **New:** *Talia's settings*, behind the gear: My way of speaking, Situations, My devices, Diagnostics. The checkboxes,
+  *Check Talia*, the times, the trial and the measures moved there from under the orb.
+- **New:** at the bottom, *For you* (what waits for you, with its count) and *Objectives* (Pilotage → Objectives).
+- **Changed:** *Talia on your phone and your PC* shows under the light the first time; *Later* puts it in My devices.
+
 ## 1.219.0 (2026-12-20)
 
 Talia, easy to find and to install, on the phone and the PC.

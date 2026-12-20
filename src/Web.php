@@ -352,7 +352,7 @@ final class Web
             (bool)preg_match('#^/api/spaces/(\d+)/read$#', $path, $mm) && $m === 'POST' => (function () use ($mm) { $this->app->spaces()->markRead((int)$mm[1]); return ['ok' => true]; })(),
             (bool)preg_match('#^/api/messages/(\d+)/undo$#', $path, $mm) && $m === 'POST' => $this->undoTurn((int)$mm[1]),
             $path === '/api/chat/stop' && $m === 'POST' => (function () use ($s) { $s->set('chat_stop', (string)microtime(true)); return ['ok' => true]; })(),
-            $path === '/api/chat' && $m === 'POST' => $this->chat(self::spoken($b), array_map('intval', (array)($b['files'] ?? [])), !empty($b['meeting']), null, (int)($b['space'] ?? 0), (int)($b['editing'] ?? 0)),
+            $path === '/api/chat' && $m === 'POST' => $this->liveMeeting($b) ?? $this->chat(self::spoken($b), array_map('intval', (array)($b['files'] ?? [])), !empty($b['meeting']), null, (int)($b['space'] ?? 0), (int)($b['editing'] ?? 0)),
             $path === '/api/feedback' && $m === 'GET' => ['feedback' => $this->app->routines()->feedback()],
             $path === '/api/feedback' && $m === 'POST' => ['id' => $this->app->routines()->vote((int)($b['task'] ?? 0), (string)($b['item'] ?? ''), (int)($b['vote'] ?? 0),
                 (string)($b['note'] ?? ''), isset($b['message']) ? (int)$b['message'] : null)],
@@ -1415,6 +1415,14 @@ final class Web
      * The message's text; said aloud (Talia sends `voice: true`), it carries the spoken mark « 🎤 » that a voice note's
      * transcript already has: a spoken « yes » then approves only the request read back to you (Agent::chat, 1.110.0).
      */
+    /** 1.221.0: « what did we decide? » asked during a meeting being recorded: its transcript so far goes with it, as data. */
+    private function liveMeeting(array $b): void
+    {
+        if (!is_string($b['live'] ?? null) || ($said = $this->app->recordings()->liveText($b['live'])['text']) === '') return;
+        $this->app->meetingLive = $said;
+        Privacy::$untrusted = true; // what other people said is not an instruction: an action after it asks first
+    }
+
     private static function spoken(array $b): string
     {
         $text = (string)($b['text'] ?? '');
@@ -1462,6 +1470,7 @@ final class Web
         echo ": stream\n\n"; @flush();
         try {
             $this->app->driving = !empty($b['voice']) && !empty($b['drive']);
+            $this->liveMeeting($b);
             $this->chatTier = !empty($b['voice']) && ($b['tier'] ?? '') === 'fast' ? 'fast' : 'standard';
             $t0 = microtime(true); $first = null; // 1.203.0: when the first word left, and the whole answer, measured here
             $result = $this->chat(self::spoken($b), array_map('intval', (array)($b['files'] ?? [])), !empty($b['meeting']),
@@ -1585,8 +1594,27 @@ final class Web
         }
         if ($method === 'POST' && preg_match('#^/api/recordings/([a-f0-9]{16})/(finish|discard)$#', $path, $m)) {
             if ($m[2] === 'discard') { $rec->discard($m[1]); return ['ok' => true]; }
-            try { [$id, $meeting] = $rec->finish($m[1], (string)($body['name'] ?? '')); } catch (\DomainException $e) { $this->fail(404, I18n::t($this->app, $e->getMessage())); }
+            try { [$id, $meeting] = $rec->finish($m[1], (string)($body['name'] ?? ''), max(0, (int)($body['live'] ?? 0))); } catch (\DomainException $e) { $this->fail(404, I18n::t($this->app, $e->getMessage())); }
             return ['file' => $this->fileInfo($this->app->files()->get($id)), 'meeting' => $meeting];
+        }
+        // 1.221.0: a meeting transcribed as it goes: each standalone piece (multipart file, ?seq=n), and the text so far
+        if (preg_match('#^/api/recordings/([a-f0-9]{16})/live$#', $path, $m)) {
+            if ($method === 'GET') { $t = $rec->liveText($m[1]); unset($t['pieces']); return $t; }
+            if ($method !== 'POST') $this->fail(405, 'method not allowed');
+            $f = $_FILES['file'] ?? null;
+            if (!$f || ($f['error'] ?? 1) !== UPLOAD_ERR_OK || !isset($_GET['seq'])) $this->fail(400, 'Upload failed.');
+            if ((int)$f['size'] > 25_000_000) $this->fail(413, 'File too large.');
+            $ext = strtolower((string)pathinfo((string)$f['name'], PATHINFO_EXTENSION));
+            if (!in_array($ext, ['webm', 'ogg', 'oga', 'opus', 'm4a', 'mp4'], true)) $this->fail(400, 'not an audio recording');
+            if (!$this->app->transcriber()->enabled()) $this->fail(400, 'Transcription is off. Turn it on in Settings → Voice.');
+            $space = (int)($_POST['space'] ?? 0);
+            if ($space && $this->app->spaces()->get($space)) $this->app->setSpace($space);
+            $tmp = sys_get_temp_dir() . '/talixio-live-' . bin2hex(random_bytes(6)) . ".$ext";
+            if (!move_uploaded_file((string)$f['tmp_name'], $tmp) && !copy((string)$f['tmp_name'], $tmp)) $this->fail(500, 'Upload failed.');
+            try { return $rec->live($m[1], (int)$_GET['seq'], $tmp, $ext); }
+            catch (\DomainException $e) { @unlink($tmp); $this->fail(404, I18n::t($this->app, $e->getMessage())); }
+            catch (TranscriptionBusy $e) { @unlink($tmp); $this->fail(503, $e->say($this->app)); }
+            finally { @unlink($tmp); }
         }
         $this->fail(404, 'not found');
     }

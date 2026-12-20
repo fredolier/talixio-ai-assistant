@@ -32,6 +32,7 @@ export default async ({ browser, base, check }) => {
     await signIn(p);
     const row = await p.evaluate(() => ({ hidden: document.querySelector('#talia-wake-row').hidden, text: document.querySelector('#talia-wake-row').textContent, on: document.querySelector('#talia-wake').checked }));
     check('wake: in the app, the switch « Talia » is shown, off, in French', !row.hidden && /Mot d.éveil/.test(row.text) && !row.on, JSON.stringify(row));
+    await p.click('#talia-settings'); // 1.220.0: in Talia's settings
     await p.click('#talia-wake');
     check('wake: turning it on asks the app to listen for the word', JSON.stringify(await p.evaluate(() => window.__wake.calls)) === '[true]');
     const before = await p.evaluate(() => window.__wake.idle);

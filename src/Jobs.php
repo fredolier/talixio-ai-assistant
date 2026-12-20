@@ -51,7 +51,10 @@ final class Jobs
         $title = 'Meeting summary: ' . ($f ? preg_replace('/\.[a-z0-9]+$/i', '', $f['name']) : "recording #$fileId");
         $instructions = "Summarise this meeting for the user." . ($note !== '' ? " The user said: \"$note\"." : '')
             . "\n\nWrite, in the meeting's language:\n1. **Summary** (5-10 lines)\n2. **Decisions**\n3. **Action items**: who, what, by when (\"not stated\" if unknown)\n"
-            . "4. **Open questions / follow-ups**\n5. **Participants** (as named in the transcript)\nBe factual: only what the transcript supports.";
+            . "4. **Open questions / follow-ups**\n5. **Participants** (as named in the transcript)\nBe factual: only what the transcript supports."
+            // 1.221.0: the transcriber labels the voices (Speaker 1, 2…); a name the meeting itself gives (« merci Paul ») replaces a label,
+            // a guess never does, and the user is asked who the others are
+            . "\nThe transcript labels voices as Speaker 1, Speaker 2…: where the conversation itself shows who a speaker is (they are addressed or introduce themselves), use that name throughout and say once how you know; never guess from the content alone. End with one line asking the user who the speakers still unnamed are, if any.";
         return $this->app->store->addJob($title, $instructions, $this->app->cfg->meetingTier, max($this->app->cfg->jobMaxUsd, 1.0), 'meeting', $fileId, $space, ['meeting']);
     }
 
