@@ -16,6 +16,7 @@ final class EchoProvider implements Provider
             return rtrim($m[2], "\n") . "\n" . trim($m[1]);
         }
         $reply = "Echo mode (no AI model configured yet): \"$last\"\n\nSet TALIXIO_PROVIDER and an API key in /etc/talixio/talixio.env, then restart.";
+        if (str_contains($context, '## The meeting being recorded now') && str_contains($context, 'Speaker')) $reply .= "\n\n(The meeting so far was given with the question.)"; // 1.221.0: so a test sees it
         // TALIXIO_ECHO_DELAY_MS: a pause between words, so a test can see a stream arrive word by word (1.72.6)
         $pause = max(0, min(10_000, (int)getenv('TALIXIO_ECHO_DELAY_MS')));
         if ($onEvent) foreach (preg_split('/(?<= )/', $reply) as $w) { $onEvent(['type' => 'text', 'text' => $w]); if ($pause) usleep($pause * 1000); }

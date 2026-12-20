@@ -226,6 +226,20 @@ final class Files
         }
     }
 
+    /**
+     * 1.221.0: a file whose text is already known (a meeting transcribed as it went): stored like a read text (masked,
+     * indexed), unless a reader already took it. True when it was stored.
+     */
+    public function knownText(int $id, string $text): bool
+    {
+        if ($this->app->store->q("UPDATE files SET status = 'processing' WHERE id = ? AND status = 'pending'", [$id])->rowCount() !== 1) return false;
+        if (!mb_check_encoding($text, 'UTF-8')) $text = mb_convert_encoding($text, 'UTF-8', 'UTF-8, ISO-8859-1');
+        [$stored, $masked] = $this->app->pii()->storeText($id, $text);
+        $this->app->store->q("UPDATE files SET text=?, status='ready', pii=? WHERE id=?", [$stored, $masked, $id]);
+        $this->index($id);
+        return true;
+    }
+
     private function extract(array $f): string
     {
         $path = $f['path']; $name = strtolower($f['name']);

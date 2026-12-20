@@ -210,8 +210,13 @@ final class Transcriber
     private function prompt(bool $meeting): string
     {
         $names = self::names(self::lexicon($this->cfg()->transcribeLexicon));
-        return $this->instructions($meeting) . ($names ? "\nThese proper names may be said; spell them exactly so: " . implode(', ', $names) . '.' : '');
+        return $this->instructions($meeting) . ($names ? "\nThese proper names may be said; spell them exactly so: " . implode(', ', $names) . '.' : '')
+            . ($meeting && $this->context !== '' ? "\n\nThis recording continues a meeting. Its transcript so far ends like this (keep the same label for the same voice, and a name once it was said):\n" . $this->context : '');
     }
+
+    /** 1.221.0: the end of a meeting's transcript so far, given with its next piece (labels kept from one piece to the next). */
+    private string $context = '';
+    public function continuing(string $tail): self { $t = clone $this; $t->context = mb_substr(trim($tail), -1500); return $t; }
 
     private function instructions(bool $meeting): string
     {

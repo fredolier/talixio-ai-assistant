@@ -12,10 +12,9 @@ export default async ({ browser, base, check }) => {
     window.__mic = { on: false };
     const fake = { speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); }, cancel() {}, getVoices: () => [] };
     Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true });
-    navigator.mediaDevices.getUserMedia = async () => {
-      const ac = new AudioContext(), o = ac.createOscillator(), g = ac.createGain(), dst = ac.createMediaStreamDestination();
-      o.frequency.value = 300; g.gain.value = 0; o.connect(g).connect(dst); o.start();
-      window.__mic.gain = g; window.__mic.ac = ac;
+    navigator.mediaDevices.getUserMedia = async () => { // one microphone: Talia's ears and the meeting recorder (1.221.0) hear the same voice
+      if (!window.__mic.ac) { const ac = new AudioContext(), o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 300; g.gain.value = 0; o.connect(g); o.start(); window.__mic.gain = g; window.__mic.ac = ac; }
+      const dst = window.__mic.ac.createMediaStreamDestination(); window.__mic.gain.connect(dst);
       return dst.stream;
     };
     window.__speak = ms => { window.__mic.gain.gain.value = 0.6; setTimeout(() => { window.__mic.gain.gain.value = 0; }, ms); };
@@ -106,18 +105,24 @@ export default async ({ browser, base, check }) => {
     check('talia said aloud: the chat labels the words said aloud « Dit à la voix », without the 🎤 mark, and the answer « Répondu à la voix »',
       shown.label === 'Dit à la voix' && !shown.bubble.includes('🎤') && shown.answer === 'Répondu à la voix', JSON.stringify(shown));
 
-    // 1.122.0 (J2-5): « mode réunion » starts the chat's meeting recorder, visible there
-    await p.evaluate(() => { location.hash = '#talia'; }); await idle(p);
-    await turn('mode réunion', () => location.hash === '#chat');
-    await p.waitForSelector('#recorder:not([hidden])', { timeout: 5000 });
-    check('talia meeting: « mode réunion » says so and opens the recorder in the chat', await p.isVisible('#rec-meeting') && (await p.evaluate(() => window.__said.some(s => /réunion/i.test(s)))));
+    // 1.122.0 (J2-5): « mode réunion » starts the meeting recorder; 1.221.0: Talia's screen stays, the meeting is transcribed as it goes
+    await p.evaluate(() => { location.hash = '#talia'; window.TALIXIO_LIVE_MS = 1200; }); await idle(p);
+    const live = [], fin = [];
+    await p.route('**/api/recordings/*/live?seq=*', r => { live.push(new URL(r.request().url()).searchParams.get('seq'));
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ seq: 0, text: '[00:01] Speaker 1: On garde la salle de Lyon.' }) }); });
+    p.on('request', q => { if (/\/api\/recordings\/[a-f0-9]+\/finish$/.test(q.url())) fin.push(JSON.parse(q.postData() || '{}')); });
+    await turn('mode réunion', () => !document.querySelector('#recorder').hidden);
+    check('talia meeting: « mode réunion » says so, starts the recorder, and stays on Talia\'s screen (1.221.0)', await p.evaluate(() => location.hash === '#talia') && (await p.evaluate(() => window.__said.some(s => /réunion/i.test(s)))));
+    await p.waitForFunction(() => /salle de Lyon/.test(document.querySelector('#talia-meeting-live')?.textContent || ''), null, { timeout: 15000 });
+    check('talia 1.221: pieces of the meeting are sent to be transcribed as it goes, the last line shown under the meeting bar', live.length >= 1 && live[0] === '0', JSON.stringify(live));
     check('talia 1.206: the people in the room are to be told it is recorded, and how it ends', await p.evaluate(() => window.__said.some(s => /enregistrée/.test(s) && /fin de la réunion/.test(s))));
-    // 1.206.0 (R253): back on Talia's screen, the meeting shows, and « fin de la réunion » ends it
-    await p.evaluate(() => { location.hash = '#talia'; }); await idle(p);
+    // 1.206.0 (R253): on Talia's screen, the meeting shows, and « fin de la réunion » ends it
     check('talia 1.206: Talia\'s screen says a meeting is being recorded', await p.isVisible('#talia-meeting'));
     await turn('fin de la réunion', () => window.__said.some(s => /Réunion terminée/.test(s)));
     await p.waitForFunction(() => document.querySelector('#recorder').hidden, null, { timeout: 10000 });
     check('talia 1.206: « fin de la réunion » ends the recording (summarised as with the button)', await p.evaluate(() => document.querySelector('#recorder').hidden) && !await p.isVisible('#talia-meeting'));
+    await new Promise(res => setTimeout(res, 800));
+    check('talia 1.221: at the end, the server is told how many pieces it transcribed (all of them, or 0 for the whole file)', fin.length === 1 && Number.isInteger(fin[0].live) && fin[0].live >= 0, JSON.stringify(fin));
     await turn('fin de la réunion', () => window.__said.some(s => /Aucune réunion/.test(s)));
     check('talia 1.206: with no meeting recorded, Talia says so', true);
   } finally { await phone.close(); }

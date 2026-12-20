@@ -4506,16 +4506,12 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
    per state so it reads without colour or motion. The settings live in a sheet; « For you » and « Objectives » sit under
    the thumb. Times and sizes as tokens. */
 :root{--talia-breath:5s;--talia-spin:1.6s;--talia-talk:1.8s;--talia-wait:2.4s;--talia-shift:240ms;--talia-in:320ms;
-  --talia-ease-breath:cubic-bezier(.45,0,.55,1);--talia-aura:.26;--talia-sheet-w:28rem}
+  --talia-ease-breath:cubic-bezier(.45,0,.55,1);--talia-aura:.26;--talia-sheet-w:28rem;
+  --talia-light:#fff;--talia-shade:#000;--talia-arc-w:3px;--talia-arc-in:2.5px;--talia-follow:80ms}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--talia-aura:.5}}
 :root[data-theme=dark]{--talia-aura:.5}
-/* dark by default on Talia's screen (a light shows in the dark); light only when the light theme is chosen */
-:root:not([data-theme=light]) #view-talia{color-scheme:dark;--background:#0a0a0b;--foreground:#fafafa;--card:#111113;--card-foreground:#fafafa;
-  --popover:#161618;--popover-foreground:#fafafa;--muted:#1b1b1e;--muted-foreground:#a1a1aa;--border:#27272a;--border-strong:#3a3a40;--input:#6b6b74;
-  --input-bg:#0e0e10;--brand:#2dd4bf;--brand-foreground:#042f2e;--brand-soft:#0d2a27;--brand-border:#1f5f58;--primary-hover:#5eead4;
-  --destructive:#ff7a7a;--status-waiting:#f5b544;--status-waiting-bg:#2a2010;--status-done:#4ed08e;--status-failed-bg:#2d1515;
-  --secondary:#1f1f23;--secondary-foreground:#fafafa;--accent:#1f1f23;--accent-foreground:#fafafa;--talia-aura:.5;
-  background:var(--background);color:var(--foreground)}
+/* dark by default on Talia's screen (a light shows in the dark): route() puts .talia-dark on the root and applyTheme()
+   then uses the dark theme itself while Talia shows, unless the light theme is chosen */
 .talia-page{position:relative}
 .talia-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:var(--h-btn-lg)}
 .talia-ctx{margin:0;color:var(--muted-foreground)}
@@ -4524,23 +4520,23 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .talia-gear:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .talia-gear svg.i{width:var(--icon-lg);height:var(--icon-lg)}
 .talia-page .talia-stage{flex:1 0 auto;justify-content:center;padding:var(--sp-10) 0}
-.talia-page .talia-orb{--c:var(--brand);--talia-level:0;position:relative;width:var(--talia-orb);height:var(--talia-orb);padding:0;border:0;border-radius:50%;background:none;box-shadow:none;cursor:pointer}
+.talia-page .talia-orb{color:var(--brand);position:relative;width:var(--talia-orb);height:var(--talia-orb);padding:0;border:0;border-radius:50%;background:none;box-shadow:none;cursor:pointer}
 .talia-orb:focus-visible{outline:2px solid var(--ring);outline-offset:var(--sp-6)}
 .talia-orb>span[aria-hidden]{position:absolute;border-radius:50%;pointer-events:none}
-.talia-halo{inset:-45%;background:radial-gradient(circle,var(--c) 0%,transparent 68%);opacity:var(--talia-aura);transition:opacity var(--talia-shift) var(--ease)}
-.talia-page .talia-core{inset:0;width:auto;height:auto;opacity:1;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 80%,#fff) 0%,var(--c) 58%,color-mix(in srgb,var(--c) 84%,#000) 100%);transition:transform var(--talia-shift) var(--ease),background var(--talia-shift) var(--ease)}
-.talia-ring{inset:0;border:1.5px solid var(--c);opacity:0}
-.talia-arc{inset:calc(var(--sp-2) * -1);opacity:0;background:conic-gradient(from 0deg,transparent 0 68%,var(--c) 100%);
-  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}
+.talia-halo{inset:-45%;background:radial-gradient(circle,currentColor 0%,transparent 68%);opacity:var(--talia-aura);transition:opacity var(--talia-shift) var(--ease)}
+.talia-page .talia-core{inset:0;width:auto;height:auto;opacity:1;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,currentColor 80%,var(--talia-light)) 0%,currentColor 58%,color-mix(in srgb,currentColor 84%,var(--talia-shade)) 100%);transition:transform var(--talia-shift) var(--ease),background var(--talia-shift) var(--ease)}
+.talia-ring{inset:0;border:1.5px solid currentColor;opacity:0}
+.talia-arc{inset:calc(var(--sp-2) * -1);opacity:0;background:conic-gradient(from 0deg,transparent 0 68%,currentColor 100%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - var(--talia-arc-w)),var(--talia-shade) calc(100% - var(--talia-arc-in)));mask:radial-gradient(farthest-side,transparent calc(100% - var(--talia-arc-w)),var(--talia-shade) calc(100% - var(--talia-arc-in)))}
 /* idle: it breathes, twelve times a minute */
 .talia-orb[data-state=veille] .talia-core{transform:scale(.92);animation:talia-breath var(--talia-breath) var(--talia-ease-breath) infinite}
 .talia-orb[data-state=veille] .talia-halo{opacity:calc(var(--talia-aura) * .6);animation:talia-glow var(--talia-breath) var(--talia-ease-breath) infinite}
 @keyframes talia-breath{50%{transform:scale(.96)}}
 @keyframes talia-glow{50%{opacity:var(--talia-aura)}}
 /* listening: your colour; the ring follows the microphone's real level */
-.talia-orb[data-state=ecoute]{--c:var(--foreground)}
+.talia-orb[data-state=ecoute]{color:var(--foreground)}
 .talia-orb[data-state=ecoute] .talia-core{transform:scale(1.04)}
-.talia-orb[data-state=ecoute] .talia-ring{opacity:.55;transform:scale(calc(1.1 + var(--talia-level) * .3));transition:transform 80ms linear}
+.talia-orb[data-state=ecoute] .talia-ring{opacity:.55;transform:scale(calc(1.1 + var(--talia-level,0) * .3));transition:transform var(--talia-follow) linear}
 /* thinking: it gathers, a line of light turns (the one linear motion) */
 .talia-orb[data-state=pense] .talia-core{transform:scale(.8)}
 .talia-orb[data-state=pense] .talia-halo{opacity:calc(var(--talia-aura) * .5)}
@@ -4553,15 +4549,15 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 @keyframes talia-talk{0%,100%{transform:scale(1)}18%{transform:scale(1.05)}40%{transform:scale(1.01)}62%{transform:scale(1.06)}}
 @keyframes talia-wave{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.55);opacity:0}}
 /* your answer awaited: amber, a ring held open */
-.talia-orb[data-state=attend]{--c:var(--status-waiting)}
+.talia-orb[data-state=attend]{color:var(--status-waiting)}
 .talia-orb[data-state=attend] .talia-ring{opacity:.6;transform:scale(1.26)}
 .talia-orb[data-state=attend] .talia-ring-2{opacity:0}
 .talia-orb[data-state=attend] .talia-core{animation:talia-wait var(--talia-wait) var(--talia-ease-breath) infinite}
 @keyframes talia-wait{0%,45%,100%{transform:scale(1)}20%{transform:scale(1.06)}}
 /* error: the light goes out, the outline stays */
-.talia-orb[data-state=erreur]{--c:var(--destructive)}
+.talia-orb[data-state=erreur]{color:var(--destructive)}
 .talia-orb[data-state=erreur] .talia-halo{opacity:0}
-.talia-orb[data-state=erreur] .talia-core{background:transparent;border:2px solid var(--c);transform:scale(.92);animation:talia-out var(--talia-in) var(--ease) 1}
+.talia-orb[data-state=erreur] .talia-core{background:transparent;border:2px solid currentColor;transform:scale(.92);animation:talia-out var(--talia-in) var(--ease) 1}
 @keyframes talia-out{0%{transform:scale(1)}40%{transform:scale(.86)}100%{transform:scale(.92)}}
 @media (prefers-reduced-motion:reduce){.talia-orb *{animation:none!important;transition:none!important}}
 .talia-page .talia-state{font-size:var(--fs-3)}
@@ -4586,4 +4582,5 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 @media (max-width:760px){
   .talia-sheet .btn,.talia-get-head .btn{height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
 }
-
+/* === section: Talia's meeting as it goes (1.221.0) === */
+.talia-meeting-live{margin:0 auto;max-width:40em;color:var(--muted-foreground);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
