@@ -75,7 +75,7 @@ export default async ({ browser, base, check }) => {
     await p.route('**/api/approvals/9/approve', r => { approved++; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ message: 'Done: mail sent\n\nok', messages: [] }) }); });
     await turn('oui', () => !!document.querySelector('.talia-confirm') && document.querySelector('#talia-orb').dataset.state === 'veille');
     const btns = await p.$$eval('.talia-confirm button', bs => bs.map(b => [b.textContent, b.getBoundingClientRect().height]));
-    check('talia classes: the card shows Valider #9 and Refuser, touch-sized', btns.length === 2 && btns[0][0].includes('Valider') && btns[0][0].includes('#9') && btns.every(b => b[1] >= 32), JSON.stringify(btns));
+    check('talia classes: after the « oui », the card shows « Toucher pour confirmer #9 » and Refuser, touch-sized (1.223.0)', btns.length === 2 && btns[0][0].includes('Toucher pour confirmer') && btns[0][0].includes('#9') && btns.every(b => b[1] >= 40), JSON.stringify(btns));
     await p.click('.talia-confirm button[data-d=approve]');
     await p.waitForFunction(() => !document.querySelector('.talia-confirm button'), null, { timeout: 5000 });
     check('talia classes: the touch approves it and the card says so', approved === 1 && (await p.textContent('.talia-confirm')).includes('mail sent'));
@@ -86,11 +86,12 @@ export default async ({ browser, base, check }) => {
     let sent = null;
     await p.route('**/api/agents/s/*/reply', r => { sent = JSON.parse(r.request().postData() || '{}'); return r.fulfill({ contentType: 'application/json', body: '{"listening":"reply"}' }); });
     await turn('lis-moi la question', () => !!document.querySelector('.talia-confirm button[aria-label^="B"]') && window.__states.includes('attend'));
-    const opts = await p.$$eval('.talia-answer .talia-confirm button', bs => bs.map(b => [b.textContent, b.classList.contains('btn-primary')]));
-    check('talia questions: one button per option, the recommended one in colour, and Talia waits for the answer', JSON.stringify(opts) === '[["A",false],["B",true]]', JSON.stringify(opts));
+    const opts = await p.$$eval('.talia-answer .talia-confirm button', bs => bs.map(b => [b.querySelector('.talia-opt-k').textContent, b.textContent.includes('table par table'), b.classList.contains('talia-opt-rec'), Math.round(b.getBoundingClientRect().height)]));
+    check('talia questions: one full line per option, its letter in a pill and its words, the recommended one marked, and Talia waits for the answer (1.223.0)',
+      opts.length === 2 && opts[0][0] === 'A' && !opts[0][2] && opts[1][0] === 'B' && opts[1][1] && opts[1][2] && opts.every(o => o[3] >= 40), JSON.stringify(opts));
     await p.click('#talia-stop');
     await p.click('.talia-answer .talia-confirm button[aria-label^="B"]');
-    await p.waitForFunction(() => /B/.test(document.querySelector('.talia-answer .talia-confirm').textContent) && !document.querySelector('.talia-answer .talia-confirm button'), null, { timeout: 5000 });
+    await p.waitForFunction(() => /: B/.test(document.querySelector('.talia-answer .talia-opt-note')?.textContent || '') && document.querySelector('.talia-answer .talia-opt.chosen')?.getAttribute('aria-label').startsWith('B'), null, { timeout: 5000 });
     check('talia questions: a touch sends the letter to the session', sent?.text === 'B', JSON.stringify(sent));
     await p.unroute('**/api/chat');
 

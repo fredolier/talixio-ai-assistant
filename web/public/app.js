@@ -9184,6 +9184,10 @@ async function taliaWaits() {
     return (held || []).some(a => +a.hold_until > now) ? 'stop' : '';
   } catch { return ''; }
 }
+/** « silence », « chut », « tais-toi » alone (1.223.0): quiet, nothing cancelled. */
+const taliaIsSilence = said => /^\s*(?:talia[\s,]*)?(?:silence|chut+|tais[\s-]toi|ta g[uu]eule|quiet|hush|shush)(?:[\s,]*talia)?\s*[.!]*\s*$/iu.test(said);
+/** « répète », « redis » alone (1.223.0): the last answer said again. */
+const taliaIsRepeat = said => /^\s*(?:talia[\s,]*)?(?:r[ée]p[èeé]te(?:[\s-]+(?:s'il te pla[iî]t|stp))?|redis(?:[\s-]+le)?|tu peux r[ée]p[ée]ter\s*\??|repeat(?: that)?|say (?:it )?again)(?:[\s,]*talia)?\s*[.!?]*\s*$/iu.test(said);
 /** « stop », « arrête », « annule » alone (as Agent::isStop on the server). */
 const taliaIsStop = said => /^\s*(?:talia[\s,]*)?(?:stop+|stoppe|arr[êe]te(?:[\s-]+tout)?|annule(?:[\s-]+(?:tout|ça|ca))?|cancel|halt)(?:[\s,]*talia)?\s*[.!]*\s*$/iu.test(said);
 /** Mode trajet (1.116.0): « je conduis » turns it on, « je suis arrivé » off. */
@@ -9234,6 +9238,7 @@ async function taliaStop(spoken) {
   let out = null;
   try { out = await post('api/talia/stop', {}); } catch { /* offline: the voice is cut all the same */ }
   const said = out && (out.stopped?.length || out.gone?.length || spoken) ? out.say : '';
+  if (out?.stopped?.length) document.querySelectorAll('.talia-held').forEach(c => c.dispatchEvent(new CustomEvent('talia-stopped', { detail: out.say }))); // 1.223.0
   $('#talia-sub').textContent = said || '';
   if (said) { taliaSet('parle'); await taliaSay(said); }
   taliaSet('veille', said || undefined);
@@ -9315,7 +9320,8 @@ function taliaFold(box) {
  */
 function taliaConfirm(card, id) {
   const row = document.createElement('div'); row.className = 'talia-confirm';
-  row.innerHTML = `<button type="button" class="btn btn-primary" data-d="approve">${esc(t('Approve'))} #${id}</button><button type="button" class="btn" data-d="reject">${esc(t('Refuse'))}</button>`;
+  // 1.223.0 (lot 3): after the « yes », the main button says the gesture that is left
+  row.innerHTML = `<button type="button" class="btn btn-primary" data-d="approve">${esc(t('Tap to confirm'))} <span class="no-i18n">#${id}</span></button><button type="button" class="btn" data-d="reject">${esc(t('Refuse'))}</button>`;
   row.querySelectorAll('button').forEach(b => b.onclick = async () => {
     row.querySelectorAll('button').forEach(x => { x.disabled = true; });
     try {
@@ -9332,18 +9338,75 @@ function taliaConfirm(card, id) {
 function taliaOptions(card, q) {
   const opts = Object.entries(q.options || {});
   if (q.kind !== 'question' || !opts.length) return;
-  const row = document.createElement('div'); row.className = 'talia-confirm';
+  // 1.223.0 (lot 3): one line per option, full width, its letter in a pill (said by its words, the letter stays on screen);
+  // the chosen one stays lit, the others fade, then the answer is written under them
+  const row = document.createElement('div'); row.className = 'talia-confirm talia-opts-list';
   for (const [k, v] of opts) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (k === q.recommended ? ' btn-primary' : '');
-    b.textContent = k; b.title = v; b.setAttribute('aria-label', `${k}: ${v}`);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'talia-opt' + (k === q.recommended ? ' talia-opt-rec' : '');
+    b.innerHTML = `<span class="talia-opt-k no-i18n" aria-hidden="true">${esc(k)}</span><span class="no-i18n">${esc(v)}</span>${k === q.recommended ? `<span class="talia-opt-tag">${esc(t('Recommended'))}</span>` : ''}`;
+    b.setAttribute('aria-label', `${k}: ${v}`);
     b.onclick = async () => {
-      row.querySelectorAll('button').forEach(x => { x.disabled = true; });
-      try { await post(`api/agents/s/${encodeURIComponent(q.id)}/reply`, { text: k }); row.textContent = t('Sent to the session: {text}', { text: k }); }
-      catch (e) { row.textContent = e.message; }
+      row.querySelectorAll('button').forEach(x => { x.disabled = true; x.classList.toggle('chosen', x === b); });
+      const note = document.createElement('p'); note.className = 'small talia-opt-note'; row.after(note);
+      try { await post(`api/agents/s/${encodeURIComponent(q.id)}/reply`, { text: k }); note.textContent = t('Sent to the session: {text}', { text: k }); }
+      catch (e) { note.textContent = e.message; }
     };
     row.append(b);
   }
   card.append(row);
+}
+/**
+ * 1.223.0 (lot 3): a request read back, as a decision card: how to say yes, written (never a class letter); what, in one
+ * sentence; what will leave, on a calm surface; a button that names the action. In the app only (c): no approve button,
+ * one that opens the app's approvals.
+ */
+function taliaDecision(card, a) {
+  const how = { a: t('Say yes · can be undone for 10 s'), b: t('Say yes, then tap the card'), c: t('In the app only') }[a.how] || '';
+  const box = document.createElement('div'); box.className = 'talia-decide'; box.dataset.how = a.how;
+  box.innerHTML = `<p class="talia-how"><span class="talia-pill" aria-hidden="true"></span>${esc(how)}</p><p class="talia-what no-i18n">${esc(a.what)}</p>`
+    + (a.detail ? `<p class="talia-detail no-i18n">${esc(a.detail)}</p>` : '');
+  const row = document.createElement('div'); row.className = 'talia-confirm';
+  if (a.how === 'c') {
+    const go = document.createElement('a'); go.className = 'btn'; go.href = '#chat'; go.textContent = t('Open in the app'); row.append(go);
+  } else {
+    const short = a.what.length > 48 ? a.what.slice(0, 47) + '…' : a.what;
+    row.innerHTML = `<button type="button" class="btn btn-primary" data-d="approve"></button><button type="button" class="btn" data-d="reject">${esc(t('Refuse'))}</button>`;
+    row.firstChild.textContent = t('Yes: {what}', { what: short });
+    row.querySelectorAll('button').forEach(b => b.onclick = async () => {
+      row.querySelectorAll('button').forEach(x => { x.disabled = true; });
+      try { const r = await post(`api/approvals/${a.id}/${b.dataset.d}`); row.textContent = String(r.message || t(b.dataset.d === 'reject' ? 'Rejected' : 'Approved')).split('\n')[0]; }
+      catch (e) { row.textContent = e.message; }
+    });
+  }
+  box.append(row);
+  card.append(box);
+}
+/**
+ * 1.223.0 (lot 3): what was just approved aloud and is held: its ring of ten seconds, emptying, « say stop to cancel »,
+ * and a Cancel button. At the end, « Gone ahead. »; cancelled, what the server says (« nothing went out »).
+ */
+async function taliaHeld() {
+  let held = [];
+  try { held = (await api('api/approvals')).held || []; } catch { return; }
+  const now = Date.now() / 1000;
+  for (const h of held.filter(x => +x.hold_until > now)) {
+    const left = Math.max(0, +h.hold_until - now);
+    const card = taliaCard(t('Approved by voice'), null, `<p class="no-i18n">${esc(String(h.summary).split('\n')[0])}</p><div class="talia-hold" role="progressbar" aria-label="${esc(t('Time left to cancel'))}"><i></i></div><p class="small talia-hold-say">${esc(t('Say « stop » to cancel.'))}</p>`, 'talia-held');
+    if (talia.shown) talia.shown.held = true;
+    const bar = card.querySelector('.talia-hold i');
+    bar.style.animationDuration = left.toFixed(2) + 's';
+    const row = document.createElement('div'); row.className = 'talia-confirm';
+    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn'; cancel.textContent = t('Cancel');
+    row.append(cancel); card.append(row);
+    const end = setTimeout(() => { card.querySelector('.talia-hold-say').textContent = t('Gone ahead.'); row.remove(); card.querySelector('.talia-hold').remove(); }, left * 1000);
+    card.addEventListener('talia-stopped', e => { clearTimeout(end); card.querySelector('.talia-hold-say').textContent = e.detail || t('Stopped.'); row.remove(); card.querySelector('.talia-hold')?.remove(); });
+    cancel.onclick = async () => {
+      clearTimeout(end); cancel.disabled = true;
+      let say = t('Stopped.');
+      try { say = (await post('api/talia/stop', {})).say || say; } catch {}
+      card.querySelector('.talia-hold-say').textContent = say; row.remove(); card.querySelector('.talia-hold')?.remove();
+    };
+  }
 }
 /**
  * A gesture only you make (1.129.0, J3-6): what, where, the exact command to copy, the pipeline's link; « Done » or « Drop ».
@@ -9501,6 +9564,12 @@ async function taliaTurn(r) {
   if (!said) { taliaSet('veille', t('Nothing was recognised.')); return; }
   $('#talia-sub').textContent = '« ' + said + ' »';
   if (taliaIsStop(said)) { await taliaStop(true); return; }
+  // 1.223.0 (lot 3): « silence » quiets Talia and cancels nothing; « répète » says the last answer again (no new turn)
+  if (taliaIsSilence(said)) { taliaSet('veille', t('Quiet. Nothing was cancelled.')); return; }
+  if (taliaIsRepeat(said)) {
+    if (!talia.lastSpoken) { taliaSet('veille', t('Nothing to repeat yet.')); return; }
+    $('#talia-sub').textContent = talia.lastSpoken; taliaSet('parle'); await taliaSay(talia.lastSpoken); taliaSet('veille'); return;
+  }
   const drive = taliaDriveWord(said);
   if (drive === 'on') {
     taliaDriving(true);
@@ -9543,9 +9612,10 @@ async function taliaTurn(r) {
   }
   show();
   const card = taliaCard('Talia', trial ? answered : null, `<div class="no-i18n md">${md(content)}</div>`, 'talia-answer', { text: content });
-  if (reply?.meta?.confirm || reply?.meta?.question || reply?.meta?.gesture) talia.shown.held = true; // a decision waits: it stays
+  if (reply?.meta?.confirm || reply?.meta?.question || reply?.meta?.gesture || reply?.meta?.approval) talia.shown.held = true; // a decision waits: it stays
   if (reply?.meta?.confirm) taliaConfirm(card, +reply.meta.confirm);
   if (reply?.meta?.question) taliaOptions(card, reply.meta.question);
+  if (reply?.meta?.approval) taliaDecision(card, reply.meta.approval);
   if (reply?.meta?.gesture) card.append(taliaGestureCard(reply.meta.gesture, () => taliaGestures().catch(() => {})));
   if (reply?.meta?.waiting === 'gesture_done') taliaGestures().catch(() => {});
   if (trial) {
@@ -9556,12 +9626,14 @@ async function taliaTurn(r) {
     $('#talia-measures tbody').prepend(row);
   }
   const spoken = taliaSpoken(content);
+  talia.lastSpoken = spoken;
   $('#talia-sub').textContent = spoken;
   taliaSet('parle');
   const waiting = reply?.meta?.question ? Promise.resolve('answer') : taliaWaits(); // asked while Talia speaks (1.131.0)
   await speech.finish(spoken);
   if (talia.stopped) return;
   const waits = await waiting;
+  if (waits === 'stop') taliaHeld().catch(() => {}); // 1.223.0: the ten seconds, visible
   if (waits) {
     taliaSet('attend', waits === 'stop' ? t('Say « stop » to cancel.') : undefined);
     // the microphone is still open (1.131.0): a short pause lets the « your turn » tone play out before listening, so it is

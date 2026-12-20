@@ -4891,5 +4891,19 @@ window.I18N.fr = {
   "Earlier today": "Plus tôt aujourd'hui",
   "Earlier today ({n})": "Plus tôt aujourd'hui ({n})",
   "Nothing yet today.": "Rien encore aujourd'hui.",
-  "And {n} more": "Et {n} de plus"
+  "And {n} more": "Et {n} de plus",
+  "Tap to confirm": "Toucher pour confirmer",
+  "Recommended": "Recommandée",
+  "Say yes · can be undone for 10 s": "Dis oui · annulable 10 s",
+  "Say yes, then tap the card": "Dis oui, puis touche la carte",
+  "In the app only": "Dans l'appli seulement",
+  "Open in the app": "Ouvrir dans l'appli",
+  "Yes: {what}": "Oui : {what}",
+  "Approved by voice": "Validé à la voix",
+  "Time left to cancel": "Temps restant pour annuler",
+  "Gone ahead.": "C'est parti.",
+  "Quiet. Nothing was cancelled.": "Silence. Rien n'est annulé.",
+  "Nothing to repeat yet.": "Rien à répéter pour l'instant.",
+  "I would lean towards: {option}": "Je pencherais pour : {option}",
+  "Kept for later.": "Je la garde."
 };

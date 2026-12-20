@@ -37,8 +37,11 @@ final class TaliaQuestions
         $sugg = $this->app->pilot()->boardSuggestion((string)$s['id'], (int)$s['seq']);
         $question = trim((string)($sugg['summary'] ?? '')) ?: self::question($msg);
         $parts = [I18n::t($this->app, '{project}: {question}', ['project' => $project, 'question' => rtrim($question, ' .')])];
-        if ($options) $parts[] = I18n::t($this->app, 'The options: {list}', ['list' => implode('; ', array_map(fn($k, $v) => "$k, " . mb_substr($v, 0, 80), array_keys($options), $options))]);
-        if ($rec) $parts[] = I18n::t($this->app, 'The one recommended: {option}', ['option' => $rec]);
+        // 1.223.0 (lot 3 of docs/design/talia/presence.md): the options are said by their words, never by their letter (« A »
+        // is heard as « ah », and letters also name the voice classes); the letters stay on the screen
+        $word = fn(string $v) => rtrim(mb_substr($v, 0, 80), ' .');
+        if ($options) $parts[] = I18n::t($this->app, 'The options: {list}', ['list' => implode('; ', array_map($word, $options))]);
+        if ($rec) $parts[] = I18n::t($this->app, 'I would lean towards: {option}', ['option' => $word($options[$rec])]);
         $parts[] = I18n::t($this->app, 'Your answer?');
         return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'question', 'say' => implode('. ', $parts), 'options' => $options, 'recommended' => $rec];
     }
@@ -87,6 +90,32 @@ final class TaliaQuestions
         if (!is_array($r) || (int)($r['at'] ?? 0) < time() - self::WINDOW) return null;
         $s = $this->app->agentHub()->get((string)$r['id']);
         return $s && (int)$s['seq'] === (int)$r['seq'] && in_array($s['state'], ['waiting', 'permission'], true) ? $s : null;
+    }
+
+    /**
+     * 1.223.0: an option said by its words or its place (« migrer table par table », « la deuxième », « la dernière »):
+     * its letter, as parseAnswer gives it; null when no single option is meant.
+     */
+    public static function byWord(string $text, array $options): ?array
+    {
+        if (!$options) return null;
+        $norm = fn(string $x) => trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($x)));
+        $t = $norm($text);
+        $t = preg_replace('/^(?:(?:je prends|je choisis|on prend|prends|choisis|plutôt|plutot)\s+)?(?:la |le |l |option )?/u', '', $t);
+        $keys = array_keys($options);
+        $places = ['premiere' => 0, 'première' => 0, 'first' => 0, 'deuxieme' => 1, 'deuxième' => 1, 'seconde' => 1, 'second' => 1, 'troisieme' => 2, 'troisième' => 2, 'third' => 2, 'quatrieme' => 3, 'quatrième' => 3];
+        if (isset($places[$t]) && isset($keys[$places[$t]])) return ['reply', $keys[$places[$t]]];
+        if (in_array($t, ['derniere', 'dernière', 'last'], true)) return ['reply', end($keys)];
+        if ($t === '') return null;
+        $score = [];
+        foreach ($options as $k => $v) {
+            $o = $norm($v);
+            if ($o === $t || str_starts_with($o, $t . ' ') || str_starts_with($t, $o)) return ['reply', $k];
+            $words = array_filter(explode(' ', $o), fn($w) => mb_strlen($w) >= 4);
+            $score[$k] = count(array_filter($words, fn($w) => preg_match('/(?:^| )' . preg_quote($w, '/') . '(?: |$)/u', $t)));
+        }
+        arsort($score); $top = array_slice($score, 0, 2, true); $v = array_values($top);
+        return $v[0] > 0 && ($v[1] ?? 0) < $v[0] ? ['reply', (string)array_key_first($top)] : null;
     }
 
     public function forget(string $channel): void { $this->app->store->set("talia.question.$channel", ''); }

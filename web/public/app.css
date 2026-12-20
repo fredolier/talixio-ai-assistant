@@ -4621,3 +4621,31 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .talia-page .mdcard-table .table-wrap{border:0;border-radius:0;background:none}
 .talia-page .mdcard-table td:first-child{color:var(--foreground);white-space:normal}
 .talia-page .mdcard-table :is(td,th):last-child{text-align:right;font-variant-numeric:tabular-nums}
+/* === section: Talia's readable decisions (1.223.0) === */
+/* Lot 3 of docs/design/talia/presence.md: a decision card writes how to answer (never a class letter): a full teal pill
+   « say yes · 10 s to undo », an amber ringed pill « say yes, then tap », an empty grey ringed pill « in the app only »
+   (no approve button); what in one sentence, what leaves on a calm surface, a button naming the action. The ten seconds
+   after a « yes » show as a bar emptying. Options: one full-width line each, the letter in a pill. */
+:root{--talia-pill:var(--sp-3);--talia-opt-h:var(--h-btn-lg);--talia-bar:var(--sp-1);--talia-fade:.4;--talia-hold:10s}
+.talia-decide{display:flex;flex-direction:column;gap:var(--sp-3);margin-top:var(--sp-3)}
+.talia-how{display:flex;align-items:center;gap:var(--sp-2);margin:0;font-size:var(--fs-2);color:var(--muted-foreground)}
+.talia-pill{flex:none;width:var(--talia-pill);height:var(--talia-pill);border-radius:50%;border:2px solid var(--brand);background:var(--brand)}
+.talia-decide[data-how=b] .talia-pill{border-color:var(--status-waiting);background:transparent}
+.talia-decide[data-how=c] .talia-pill{border-color:var(--muted-foreground);background:transparent}
+.talia-what{margin:0;font-size:var(--fs-4);font-weight:500}
+.talia-detail{margin:0;padding:var(--sp-3);border-radius:var(--r-sm);background:var(--muted);font-size:var(--fs-2);white-space:pre-wrap;overflow-wrap:anywhere}
+.talia-page .talia-confirm .btn{height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
+.talia-opts-list{display:flex;flex-direction:column;gap:var(--sp-2)}
+.talia-opt{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:var(--talia-opt-h);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r);background:var(--card);color:var(--foreground);font:inherit;text-align:left;cursor:pointer}
+.talia-opt:hover{background:var(--accent)}
+.talia-opt:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.talia-opt-k{flex:none;display:grid;place-items:center;width:var(--h-btn-sm);height:var(--h-btn-sm);border-radius:50%;background:var(--muted);font-size:var(--fs-2);font-weight:600}
+.talia-opt-rec .talia-opt-k{background:var(--brand);color:var(--brand-foreground)}
+.talia-opt-tag{margin-left:auto;font-size:var(--fs-1);color:var(--muted-foreground)}
+.talia-opt:disabled{cursor:default;opacity:var(--talia-fade)}
+.talia-opt.chosen{opacity:1;background:var(--brand-soft);border-color:var(--brand-border)}
+.talia-opt-note{margin:var(--sp-2) 0 0}
+.talia-hold{height:var(--talia-bar);border-radius:var(--r-pill);background:var(--muted);overflow:hidden;margin:var(--sp-2) 0}
+.talia-hold i{display:block;height:100%;background:var(--brand);transform-origin:left;animation:talia-hold var(--talia-hold) linear forwards}
+@keyframes talia-hold{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.talia-hold-say{margin:0;color:var(--muted-foreground)}

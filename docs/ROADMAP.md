@@ -168,6 +168,15 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.219.0, Fred could not find where to get Talia): Talia's screen offers the Android app and talia-pc.exe (served
   by the assistant, `TaliaPc`, `/api/talia/pc(.exe)`) with the command that connects the PC, and says why either is
   missing. Left: no installer for the PC (a plain program, no start menu entry); the QR code opens the page, not the APK.
+- Done (1.223.0, Talia's redesign, lot 3 of `docs/design/talia/presence.md`): readable decisions. A request read back
+  on the web comes with its card (`Approvals::card`: how to say yes written, what, what leaves, a button naming the
+  action; in the app only, no approve button); the ten seconds after a « oui » as a bar emptying, with Cancel; after a
+  « oui » to a request that leaves the server, « Tap to confirm »; options said by their words and answered by words,
+  place or letter (`TaliaQuestions::byWord`), one full line each on screen; « silence », « répète », « plus tard »
+  (`Agent::isLater`, the window closes); the rules of a sentence written to be heard in `SPOKEN_STYLE`. Left: the button
+  names the action with the request's own summary (no per-tool verb and recipient); « silence » cannot cut Talia while
+  she speaks (no listening while she speaks: the orb's touch stops her, and cancels as « stop » does); the 10 s bar
+  starts when the answer has been said, so it may show less than ten seconds.
 - Done (1.222.0, Talia's redesign, lot 2 of `docs/design/talia/presence.md`): one answer at a time, the light steps
   aside into the dock (64 px) while the cards come up (320 ms, 60 ms apart; out in 200 ms), the answer before goes to the
   day's thread (« Earlier today », or pull down; today only, on the device), at rest an untouched answer leaves after
@@ -184,8 +193,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   that recognises a known person from one meeting to the next only with that person's consent (GDPR, biometric data).
 - Done in part (1.220.0, Talia's redesign, lot 1 of `docs/design/talia/presence.md`): an empty, dark screen, a light
   whose colour says who speaks and whose ring follows the microphone, the settings in a sheet (four groups), the install
-  card once under the light, « For you » and « Objectives » under the thumb. Next, in order (lot 2 done in 1.222.0):
-  lot 3, readable approvals (the gesture written, the button naming the action and its
+  card once under the light, « For you » and « Objectives » under the thumb. Next, in order (lot 2 done in 1.222.0, lot 3 in 1.223.0):
+  [done] lot 3, readable approvals (the gesture written, the button naming the action and its
   recipient, the 10 s ring, class C without a button, options said by their word, spoken-style rules, « silence »,
   « répète », « plus tard », « fin de réunion »); lot 4, « For you » and « Objectives » as Talia's own lists, the « done »
   sound, vibrations in the Android app; lot 5, the PC in three zones and a small light everywhere in the assistant.
