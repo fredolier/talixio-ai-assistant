@@ -994,30 +994,39 @@
         </div>
         <button id="talia-settings" class="talia-gear" type="button" aria-haspopup="dialog" aria-controls="talia-sheet" aria-expanded="false" aria-label="Talia's settings" title="Talia's settings"></button>
       </header>
-      <section id="talia-thread" class="talia-thread" aria-labelledby="talia-thread-h" hidden>
-        <div class="talia-thread-head"><h3 id="talia-thread-h" tabindex="-1">Today</h3><button id="talia-thread-close" class="btn btn-quiet small" type="button">Close</button></div>
-        <div id="talia-thread-list" class="talia-thread-list"></div>
-      </section>
-      <p id="talia-meeting" class="talia-meeting small" role="status" hidden><span class="rec-dot" aria-hidden="true"></span> A meeting is being recorded. Say « fin de la réunion » to end it and get the summary.</p>
-      <p id="talia-meeting-live" class="talia-meeting-live small no-i18n" aria-live="off" hidden></p>
-      <div class="talia-stage">
-        <button id="talia-orb" class="talia-orb" type="button" aria-pressed="false" data-state="veille"><span class="talia-halo" aria-hidden="true"></span><span class="talia-ring" aria-hidden="true"></span><span class="talia-ring talia-ring-2" aria-hidden="true"></span><span class="talia-arc" aria-hidden="true"></span><span class="talia-core" aria-hidden="true"></span><span class="sr-only">Speak</span></button>
-        <p id="talia-state" class="talia-state" aria-live="polite">Say « Talia », or tap the light.</p>
-        <p id="talia-sub" class="talia-sub no-i18n" aria-live="polite"></p>
-        <button id="talia-stop" class="btn" type="button" hidden>Stop</button>
+      <div class="talia-pres">
+        <div class="talia-stage">
+          <button id="talia-orb" class="talia-orb" type="button" aria-pressed="false" data-state="veille"><span class="talia-halo" aria-hidden="true"></span><span class="talia-ring" aria-hidden="true"></span><span class="talia-ring talia-ring-2" aria-hidden="true"></span><span class="talia-arc" aria-hidden="true"></span><span class="talia-core" aria-hidden="true"></span><span class="sr-only">Speak</span></button>
+          <p id="talia-state" class="talia-state" aria-live="polite">Say « Talia », or tap the light.</p>
+          <p id="talia-sub" class="talia-sub no-i18n" aria-live="polite"></p>
+          <button id="talia-stop" class="btn" type="button" hidden>Stop</button>
+        </div>
+        <nav class="talia-dock" aria-label="Talia">
+          <a id="talia-todo" class="talia-dock-a"><span class="talia-dock-i" aria-hidden="true"></span><span>For you</span><b id="talia-todo-n" class="talia-n no-i18n" hidden></b></a>
+          <span id="talia-dock-orb" class="talia-dock-orb"></span>
+          <a id="talia-goals" class="talia-dock-a" href="#pilotage"><span class="talia-dock-i" aria-hidden="true"></span><span>Objectives</span></a>
+        </nav>
       </div>
-      <div id="talia-first" class="talia-first"></div>
-      <section id="talia-gestures" class="talia-gestures" hidden>
-        <h3>Only you</h3>
-        <p class="muted small">Steps an agent or the assistant prepared for you: nothing runs them. Do them, then mark them done (or say « gesture done »).</p>
-        <div id="talia-gesture-list" class="talia-gesture-list"></div>
+      <div class="talia-canvas">
+        <section id="talia-thread" class="talia-thread" aria-labelledby="talia-thread-h" hidden>
+          <div class="talia-thread-head"><h3 id="talia-thread-h" tabindex="-1">Today</h3><button id="talia-thread-close" class="btn btn-quiet small" type="button">Close</button></div>
+          <div id="talia-thread-list" class="talia-thread-list"></div>
+        </section>
+        <p id="talia-meeting" class="talia-meeting small" role="status" hidden><span class="rec-dot" aria-hidden="true"></span> A meeting is being recorded. Say « fin de la réunion » to end it and get the summary.</p>
+        <p id="talia-meeting-live" class="talia-meeting-live small no-i18n" aria-live="off" hidden></p>
+        <div id="talia-first" class="talia-first"></div>
+        <section id="talia-gestures" class="talia-gestures" hidden>
+          <h3>Only you</h3>
+          <p class="muted small">Steps an agent or the assistant prepared for you: nothing runs them. Do them, then mark them done (or say « gesture done »).</p>
+          <div id="talia-gesture-list" class="talia-gesture-list"></div>
+        </section>
+        <div id="talia-results" class="talia-results"></div>
+      </div>
+      <section id="talia-list" class="talia-thread talia-list" aria-labelledby="talia-list-h" hidden>
+        <div class="talia-thread-head"><h3 id="talia-list-h" tabindex="-1"></h3><button id="talia-list-close" class="btn btn-quiet small" type="button">Close</button></div>
+        <div id="talia-list-items" class="talia-thread-list"></div>
+        <a id="talia-list-all" class="btn btn-quiet small talia-list-all"></a>
       </section>
-      <div id="talia-results" class="talia-results"></div>
-      <nav class="talia-dock" aria-label="Talia">
-        <a id="talia-todo" class="talia-dock-a"><span class="talia-dock-i" aria-hidden="true"></span><span>For you</span><b id="talia-todo-n" class="talia-n no-i18n" hidden></b></a>
-        <span id="talia-dock-orb" class="talia-dock-orb"></span>
-        <a id="talia-goals" class="talia-dock-a" href="#pilotage"><span class="talia-dock-i" aria-hidden="true"></span><span>Objectives</span></a>
-      </nav>
       <div id="talia-sheet" class="talia-sheet" role="dialog" aria-labelledby="talia-sheet-title" hidden>
         <div class="talia-sheet-head"><h3 id="talia-sheet-title">Talia's settings</h3><button id="talia-sheet-close" class="btn small btn-quiet" type="button">Close</button></div>
         <h4>My way of speaking</h4>
@@ -1027,6 +1036,7 @@
           <label class="small"><input type="checkbox" id="talia-speak" checked> Read the answer aloud</label>
           <label class="small talia-voice-row" id="talia-voice-row" hidden>Talia’s voice <select id="talia-voice"></select></label>
           <label class="small"><input type="checkbox" id="talia-sounds" checked> Sounds</label>
+          <label class="small"><input type="checkbox" id="talia-buzz" checked> Vibrations</label>
           <label class="small"><input type="checkbox" id="talia-quick"> Quick answers: the fast model answers what I say aloud (shorter wait, less thorough)</label>
         </div>
         <h4>Situations</h4>
@@ -1072,6 +1082,7 @@
       </div>
     </section>
   </main>
+  <button id="talia-mini" class="talia-mini" type="button" data-state="veille" aria-label="Speak to Talia" title="Speak to Talia" hidden><span class="talia-mini-halo" aria-hidden="true"></span><span class="talia-mini-core" aria-hidden="true"></span><span class="talia-mini-dot" aria-hidden="true" hidden></span></button>
 </div>
 <dialog id="capture-dialog" class="dialog capture-dialog" aria-labelledby="cap-title">
   <form id="capture-form" method="dialog" class="fields">

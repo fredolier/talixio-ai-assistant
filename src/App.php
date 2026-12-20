@@ -310,4 +310,23 @@ final class App
     public function transcriber(): Transcriber { return new Transcriber($this); }
     public function webPush(): WebPush { return new WebPush($this); }
     public function signal(): Signal { return new Signal($this); }
+
+    /**
+     * « For you » (1.224.0, lot 4): everything that waits for you, in one list, the oldest first: requests to approve (as
+     * Talia's decision cards), agent sessions that need you (question or permission), gestures only you make. Read only.
+     */
+    public function taliaTodo(): array
+    {
+        $items = [];
+        foreach ($this->approvals()->pending() as $a) if ($c = $this->approvals()->card((int)$a['id'])) $items[] = ['kind' => 'approval', 'at' => (int)$a['created'], 'approval' => $c];
+        $q = $this->taliaQuestions();
+        foreach ($q->pending() as $s) {
+            $c = $q->card($s);
+            $items[] = ['kind' => 'question', 'at' => (int)$s['updated'], 'question' => ['id' => $c['id'], 'kind' => $c['kind'], 'project' => $c['project'], 'say' => $c['say'],
+                'options' => $c['options'], 'recommended' => $c['recommended']]];
+        }
+        foreach ($this->gestures()->waiting(true) as $g) $items[] = ['kind' => 'gesture', 'at' => (int)($g['created'] ?? $g['due'] ?? 0), 'gesture' => $g];
+        usort($items, fn($x, $y) => $x['at'] <=> $y['at']);
+        return $items;
+    }
 }

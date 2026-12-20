@@ -15,6 +15,22 @@
   entendu, remplacées par le nom après chaque transcription (notes vocales, dictée, réunions). Les noms sont aussi donnés
   au service comme indices : Gemini, OpenAI, Mistral et whisper.cpp en local ; pas aux autres fournisseurs européens, dont
   on ne sait pas s'ils les acceptent. Si un service les refuse, on le lui redemande sans.
+- **Talia sur grand écran, et sa petite lumière partout** (1.225.0) : sur un écran large (un PC), l'écran de Talia a
+  trois zones : à gauche, la lumière (plus grande), sa phrase, Arrêter et les deux boutons, qui ne bougent jamais ; au
+  milieu, les cartes de la réponse côte à côte et le fil du jour ; à droite, *À toi* ou *Objectifs* en colonne. Sur
+  toutes les autres pages sauf le chat, une petite lumière en bas à droite montre l'état de Talia : touchez-la pour lui
+  parler sans quitter la page (la réponse est dite ; ses cartes attendent sur son écran, et un point ambre le signale :
+  touchez de nouveau la lumière pour y aller). Sur téléphone, rien ne change.
+- **« À toi » et « Objectifs » sur l'écran de Talia** (1.224.0) : les deux boutons du bas ouvrent maintenant les listes
+  de Talia au lieu d'autres pages. *À toi* est une seule liste, la plus ancienne d'abord : les demandes à valider (en
+  cartes de décision), les questions des agents (une ligne par option) et les gestes que vous seul faites (bordure en
+  pointillés, la commande à copier). Son chiffre compte les trois. *Objectifs* montre chaque objectif, où il en est
+  (état, tour, vérifications qui passent) et *Arrêter* pour celui qui tourne, plus les objectifs des équipes. *Tout dans
+  « À traiter »* et *Tout dans Pilotage* ouvrent les pages complètes ; Échap ou *Fermer* referme la liste. Un nouveau
+  son, « fait », ne sonne qu'une fois une action vraiment faite (une demande validée, les dix secondes écoulées, un geste
+  noté fait). Les vibrations suivent les sons : une courte quand Talia écoute, deux courtes quand c'est à vous, une
+  longue en erreur, une ferme quand c'est fait (Réglages de Talia → *Vibrations* ; l'appli Android vibre d'elle-même).
+  Pendant une réunion, les sons se taisent, les vibrations restent.
 - **Des décisions lisibles** (1.223.0) : quand Talia vous lit une demande, sa carte dit comment répondre : *Dis oui ·
   annulable 10 s*, *Dis oui, puis touche la carte*, ou *Dans l'appli seulement* (alors pas de bouton d'accord, mais
   *Ouvrir dans l'appli*). Dessous : ce qui est demandé, en une phrase, ce qui partira, et un bouton qui nomme l'action

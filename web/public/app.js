@@ -9087,23 +9087,38 @@ async function pilotKb() {
 const talia = { rec: null, wired: false, busy: false, ac: null };
 const TALIA_STATES = { veille: 'Say « Talia », or tap the light.', ecoute: 'Listening…', pense: 'Thinking…', parle: 'Speaking…', attend: 'Your answer?', erreur: '' };
 function taliaTone(state) {
-  if (!$('#talia-sounds').checked) return;
-  const f = { ecoute: [660, 880], pense: [520], attend: [880, 660, 880], erreur: [330, 220] }[state];
+  taliaBuzz(state);
+  // 1.224.0 (lot 4): five sounds, « fait » added (an action really carried out); during a meeting, sounds off, vibrations only
+  if (!$('#talia-sounds').checked || rec.media) return;
+  const f = { ecoute: [660, 880], pense: [520], attend: [880, 660, 880], erreur: [330, 220], fait: [784] }[state];
   if (!f) return;
   try {
     const ac = talia.ac ||= new (window.AudioContext || window.webkitAudioContext)();
     f.forEach((hz, i) => {
       const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + i * 0.11;
       o.type = 'sine'; o.frequency.value = hz;
-      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.08, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
-      o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 0.25);
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(state === 'fait' ? 0.1 : 0.08, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + (state === 'fait' ? 0.3 : 0.22));
+      o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 0.32);
     });
   } catch { /* no audio: the orb still shows the state */ }
 }
+/**
+ * 1.224.0 (lot 4): vibrations, the sounds' grammar: one short = listening; two short = your turn; one long = failed; one
+ * short and firm = done. The Android app vibrates natively (TaliaNative.vibrate); a browser on Android, navigator.vibrate.
+ */
+const TALIA_BUZZ = { ecoute: [25], attend: [25, 90, 25], erreur: [320], fait: [45] };
+function taliaBuzz(state) {
+  const p = TALIA_BUZZ[state]; if (!p || $('#talia-buzz')?.checked === false) return;
+  try { if (window.TaliaNative?.vibrate) window.TaliaNative.vibrate(p.join(',')); else navigator.vibrate?.(p); } catch {}
+  talia.buzzed = state; // the tests read what would have vibrated
+}
+/** An action really carried out (1.224.0): the « fait » sound and vibration. Never before the server said so. */
+function taliaDone() { taliaTone('fait'); }
 function taliaSet(state, text) {
   const orb = $('#talia-orb');
   if (orb.dataset.state !== state) taliaTone(state);
   orb.dataset.state = state; orb.setAttribute('aria-pressed', state === 'ecoute' ? 'true' : 'false');
+  const mini = $('#talia-mini'); if (mini) { mini.dataset.state = state; mini.setAttribute('aria-pressed', state === 'ecoute' ? 'true' : 'false'); } // 1.225.0
   if (['veille', 'erreur'].includes(state)) { taliaMic('later'); try { window.TaliaNative?.wakeIdle?.(); } catch {} } // 1.164.0: the app listens for « Talia » again
   else if (state === 'ecoute') clearTimeout(talia.micTimer);
   $('#talia-state').textContent = text ?? t(TALIA_STATES[state] || '');
@@ -9215,9 +9230,9 @@ function taliaCtx() {
   el.textContent = $('#talia-drive')?.checked ? t('Driving · nothing to look at') : '';
 }
 /** 1.220.0: « For you »: what waits for you (approvals, agents' questions), the count on the dock. */
-function taliaTodo() {
-  const n = (state.pendingApprovals || 0) + (state.agentsNeed || 0), b = $('#talia-todo-n'); if (!b) return;
-  b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n;
+function taliaTodo() { // 1.224.0: the count of « For you » (gestures included), read again at most every 10 s while Talia shows
+  if (!$('#talia-todo-n') || $('#view-talia').hidden || Date.now() - (talia.todoAt || 0) < 10000) return;
+  talia.todoAt = Date.now(); taliaTodoCount();
 }
 /** 1.220.0: Talia's settings, a sheet: everything that was under the orb (options, devices, diagnostics). */
 function taliaSheet(open) {
@@ -9250,6 +9265,7 @@ async function taliaStop(spoken) {
  * your decision. The thread keeps today only, on this device.
  */
 const TALIA_TIDY_MS = () => window.TALIXIO_TIDY_MS || 10000;
+const TALIA_WIDE = () => matchMedia('(min-width: 1100px)').matches; // 1.225.0 (lot 5): the big screen's three zones
 const taliaDay = () => new Date().toLocaleDateString('sv');
 function taliaThread() {
   try { const d = JSON.parse(localStorage.getItem('taliaThread') || '{}'); return d.day === taliaDay() && Array.isArray(d.items) ? d.items : []; } catch { return []; }
@@ -9261,7 +9277,8 @@ function taliaShow(said = '') {
   $('#talia-results').append(el);
   talia.shown = { el, said, parts: [], held: false };
   $('#view-talia').classList.add('showing');
-  $('#talia-dock-orb').append($('#talia-orb')); // the light steps aside, into the dock
+  if (!TALIA_WIDE()) $('#talia-dock-orb').append($('#talia-orb')); // the light steps aside, into the dock (on a big screen it never moves)
+  if ($('#view-talia').hidden) $('#talia-mini .talia-mini-dot').hidden = false; // 1.225.0: an answer waits on Talia's screen
   return el;
 }
 function taliaTidy(now = false) {
@@ -9295,6 +9312,103 @@ function taliaThreadOpen(open) {
   if (!items.length) list.innerHTML = `<p class="muted">${esc(t('Nothing yet today.'))}</p>`;
   $('#talia-thread h3').focus();
 }
+/**
+ * 1.225.0 (lot 5 of docs/design/talia/presence.md): Talia's small light, on every view but hers and the chat's (which has
+ * its own microphone): it shows her state; a touch speaks to her from where you are (the answer is said; its cards wait
+ * on her screen, and a dot says so); with that dot, at rest, a touch opens her screen.
+ */
+function taliaMini(view) {
+  const m = $('#talia-mini'); if (!m) return;
+  m.hidden = view === 'talia' || view === 'chat';
+  if (view === 'talia') m.querySelector('.talia-mini-dot').hidden = true;
+  if (m.dataset.wired) return;
+  m.dataset.wired = '1';
+  m.onclick = () => {
+    const dot = m.querySelector('.talia-mini-dot');
+    if (!dot.hidden && m.dataset.state === 'veille') { location.hash = '#talia'; return; }
+    taliaToggle().catch(e => taliaSet('erreur', e.message));
+  };
+}
+/**
+ * 1.224.0 (lot 4 of docs/design/talia/presence.md): « For you » and « Objectives » as Talia's own lists, in a panel on her
+ * screen, not other pages. « For you » is one list, the oldest first: requests (decision cards), agents' questions (one
+ * line per option), gestures only you make. « Objectives »: those launched, where each is, « Stop » for one that runs.
+ */
+async function taliaList(kind) {
+  const box = $('#talia-list'), items = $('#talia-list-items');
+  if (!box.hidden && box.dataset.kind === kind) { taliaListClose(); return; }
+  if (!$('#talia-thread').hidden) taliaThreadOpen(false);
+  box.dataset.kind = kind; box.hidden = false;
+  $('#talia-todo').setAttribute('aria-expanded', kind === 'todo' ? 'true' : 'false');
+  $('#talia-goals').setAttribute('aria-expanded', kind === 'goals' ? 'true' : 'false');
+  $('#talia-list-h').textContent = t(kind === 'todo' ? 'For you' : 'Objectives');
+  const all = $('#talia-list-all');
+  all.href = kind === 'todo' ? '#' + 'inbox' : '#pilotage';
+  all.textContent = t(kind === 'todo' ? 'Everything in the inbox' : 'Everything in Pilotage');
+  all.onclick = kind === 'goals' ? () => { try { localStorage.setItem('pilotTab', 'chantiers'); } catch {} } : null;
+  items.innerHTML = `<p class="muted">${esc(t('Loading…'))}</p>`;
+  $('#talia-list-h').focus();
+  try { await (kind === 'todo' ? taliaTodoList(items) : taliaGoalList(items)); }
+  catch (e) { items.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+}
+function taliaListClose() {
+  const box = $('#talia-list'), kind = box.dataset.kind;
+  box.hidden = true;
+  for (const id of ['#talia-todo', '#talia-goals']) $(id).setAttribute('aria-expanded', 'false');
+  $(kind === 'goals' ? '#talia-goals' : '#talia-todo').focus();
+}
+async function taliaTodoCount(n) {
+  if (n == null) { try { n = (await api('api/talia/todo')).items.length; } catch { return; } }
+  const b = $('#talia-todo-n'); b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n;
+}
+async function taliaTodoList(box) {
+  const { items } = await api('api/talia/todo');
+  taliaTodoCount(items.length);
+  box.textContent = '';
+  if (!items.length) { box.innerHTML = `<p class="muted">${esc(t('Nothing waits for you.'))}</p>`; return; }
+  const again = () => setTimeout(() => { if (!$('#talia-list').hidden && $('#talia-list').dataset.kind === 'todo') taliaTodoList(box).catch(() => {}); }, 1200);
+  for (const it of items) {
+    const a = document.createElement('article'); a.className = 'talia-past talia-todo-item'; a.dataset.kind = it.kind;
+    if (it.kind === 'approval') { a.innerHTML = `<p class="talia-past-said small">${esc(t('A request to approve'))}</p>`; taliaDecision(a, it.approval); }
+    else if (it.kind === 'question') {
+      a.innerHTML = `<p class="talia-past-said small no-i18n">${esc(it.question.project)}</p><p class="no-i18n">${esc(it.question.say)}</p>`;
+      taliaOptions(a, it.question);
+      if (it.question.kind === 'permission') a.insertAdjacentHTML('beforeend', `<a class="btn btn-quiet small" href="#pilotage">${esc(t('Open on the board'))}</a>`);
+    } else if (it.kind === 'gesture') { a.classList.add('talia-only-you'); a.append(taliaGestureCard(it.gesture, again)); }
+    box.append(a);
+  }
+}
+async function taliaGoalList(box) {
+  const [ag, jb] = await Promise.allSettled([api('api/agents'), api('api/jobs')]);
+  const st = AB_GOAL_STATE(), goals = ag.status === 'fulfilled' ? (ag.value.goals || []).slice(0, 12) : [];
+  const dirs = jb.status === 'fulfilled' ? (jb.value.directives || []).slice(0, 8) : [];
+  box.textContent = '';
+  if (!goals.length && !dirs.length) { box.innerHTML = `<p class="muted">${esc(t('No objective yet: tell Talia what you want reached.'))}</p>`; return; }
+  for (const g of goals) {
+    const a = document.createElement('article'); a.className = 'talia-past talia-goal' + (g.active ? ' running' : '');
+    const ok = (g.result || []).filter(r => r.ok).length, n = (g.result || []).length;
+    a.innerHTML = `<div class="talia-goal-top"><b class="no-i18n">${esc(g.title)}</b><span class="talia-goal-st">${esc(st[g.state] || g.state)}</span></div>`
+      + `<p class="talia-past-said small"><span class="no-i18n">${esc(g.project)}</span> · ${esc(t('run {n} of {max}', { n: g.runs, max: g.max_runs }))}${n ? ' · ' + esc(t('{ok} of {n} checks pass', { ok, n })) : ''}</p>`
+      + (g.why ? `<p class="small no-i18n">${esc(String(g.why).slice(0, 240))}</p>` : '');
+    if (g.active) {
+      const stop = document.createElement('button'); stop.type = 'button'; stop.className = 'btn small'; stop.textContent = t('Stop');
+      stop.onclick = async () => {
+        stop.disabled = true;
+        try { await post(`api/agents/goals/${g.id}/stop`); stop.replaceWith(Object.assign(document.createElement('p'), { className: 'small', textContent: t('Stopped.') })); }
+        catch (e) { stop.disabled = false; toast(e.message); }
+      };
+      a.append(stop);
+    }
+    box.append(a);
+  }
+  for (const d of dirs) {
+    const total = (d.workers || []).length, done = (d.workers || []).filter(w => ['done', 'failed', 'cancelled'].includes(w.status)).length;
+    const a = document.createElement('article'); a.className = 'talia-past talia-goal' + (['running', 'finalizing'].includes(d.status) ? ' running' : '');
+    a.innerHTML = `<div class="talia-goal-top"><b class="no-i18n">${esc(d.title)}</b><span class="talia-goal-st">${esc(t(d.status))}</span></div>`
+      + `<p class="talia-past-said small">${esc(t('A team of roles'))}${total ? ' · ' + esc(t('{ok} of {n} done', { ok: done, n: total })) : ''}</p>`;
+    box.append(a);
+  }
+}
 function taliaCard(title, secs, html, cls = '', keep = null) {
   const card = document.createElement('div'); card.className = 'talia-card ' + cls;
   card.innerHTML = `<div class="talia-card-head"><b class="no-i18n">${esc(title)}</b>${secs == null ? '' : `<span class="muted small">${esc(t('{s} s', { s: (secs / 1000).toFixed(1) }))}</span>`}</div>${html}`;
@@ -9327,6 +9441,7 @@ function taliaConfirm(card, id) {
     try {
       const r = await post(`api/approvals/${id}/${b.dataset.d}`);
       row.textContent = String(r.message || t(b.dataset.d === 'reject' ? 'Rejected' : 'Approved')).split('\n')[0];
+      if (b.dataset.d === 'approve') taliaDone();
     } catch (e) { row.textContent = e.message; }
   });
   card.append(row);
@@ -9374,7 +9489,7 @@ function taliaDecision(card, a) {
     row.firstChild.textContent = t('Yes: {what}', { what: short });
     row.querySelectorAll('button').forEach(b => b.onclick = async () => {
       row.querySelectorAll('button').forEach(x => { x.disabled = true; });
-      try { const r = await post(`api/approvals/${a.id}/${b.dataset.d}`); row.textContent = String(r.message || t(b.dataset.d === 'reject' ? 'Rejected' : 'Approved')).split('\n')[0]; }
+      try { const r = await post(`api/approvals/${a.id}/${b.dataset.d}`); row.textContent = String(r.message || t(b.dataset.d === 'reject' ? 'Rejected' : 'Approved')).split('\n')[0]; if (b.dataset.d === 'approve') taliaDone(); taliaTodoCount(); }
       catch (e) { row.textContent = e.message; }
     });
   }
@@ -9398,7 +9513,7 @@ async function taliaHeld() {
     const row = document.createElement('div'); row.className = 'talia-confirm';
     const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn'; cancel.textContent = t('Cancel');
     row.append(cancel); card.append(row);
-    const end = setTimeout(() => { card.querySelector('.talia-hold-say').textContent = t('Gone ahead.'); row.remove(); card.querySelector('.talia-hold').remove(); }, left * 1000);
+    const end = setTimeout(() => { card.querySelector('.talia-hold-say').textContent = t('Gone ahead.'); row.remove(); card.querySelector('.talia-hold').remove(); taliaDone(); }, left * 1000);
     card.addEventListener('talia-stopped', e => { clearTimeout(end); card.querySelector('.talia-hold-say').textContent = e.detail || t('Stopped.'); row.remove(); card.querySelector('.talia-hold')?.remove(); });
     cancel.onclick = async () => {
       clearTimeout(end); cancel.disabled = true;
@@ -9433,7 +9548,7 @@ function taliaGestureCard(g, onClose) {
     const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label;
     b.onclick = async () => {
       row.querySelectorAll('button').forEach(x => { x.disabled = true; });
-      try { await post(`api/gestures/${g.id}/${d}`); row.textContent = d === 'done' ? t('Marked done.') : t('Set aside.'); onClose?.(); }
+      try { await post(`api/gestures/${g.id}/${d}`); row.textContent = d === 'done' ? t('Marked done.') : t('Set aside.'); if (d === 'done') taliaDone(); onClose?.(); }
       catch (e) { row.textContent = e.message; }
     };
     row.append(b);
@@ -9683,14 +9798,24 @@ async function loadTalia() {
   taliaGestures().catch(() => {});
   taliaMeetingBar();
   if (window.TaliaNative?.wakeIsOn) $('#talia-wake').checked = !!window.TaliaNative.wakeIsOn();
-  taliaTodo(); taliaCtx();
+  taliaCtx(); talia.todoAt = Date.now(); taliaTodoCount();
   if (talia.wired) return;
   talia.wired = true;
   $('#talia-settings').innerHTML = icon('settings');
   $('#talia-todo .talia-dock-i').innerHTML = icon('inbox');
   $('#talia-goals .talia-dock-i').innerHTML = icon('gauge');
   $('#talia-todo').href = '#' + 'inbox'; // the inbox is the script's own (built by it)
-  $('#talia-goals').onclick = () => { try { localStorage.setItem('pilotTab', 'chantiers'); } catch {} };
+  // 1.224.0 (lot 4): « For you » and « Objectives » open Talia's own lists; a click with a modifier still opens the page
+  for (const [id, kind] of [['#talia-todo', 'todo'], ['#talia-goals', 'goals']]) {
+    $(id).setAttribute('aria-controls', 'talia-list'); $(id).setAttribute('aria-expanded', 'false');
+    $(id).onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); taliaList(kind); };
+  }
+  $('#talia-list-close').onclick = () => taliaListClose();
+  // Escape closes the list, even once its button was used up (the focus then falls back to the page)
+  $('#view-talia').addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#talia-list').hidden && $('#talia-sheet').hidden) { e.stopPropagation(); taliaListClose(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#view-talia').hidden && !$('#talia-list').hidden && $('#talia-sheet').hidden && document.activeElement === document.body) taliaListClose(); });
+  try { $('#talia-buzz').checked = localStorage.getItem('taliaBuzz') !== '0'; } catch {}
+  $('#talia-buzz').onchange = e => { try { localStorage.setItem('taliaBuzz', e.target.checked ? '1' : '0'); } catch {} };
   $('#talia-settings').onclick = () => taliaSheet($('#talia-sheet').hidden);
   $('#talia-sheet-close').onclick = () => taliaSheet(false);
   $('#talia-sheet').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); taliaSheet(false); } });
@@ -9827,6 +9952,7 @@ function route() {
     const on = a.dataset.view === v; a.classList.toggle('active', on); a.setAttribute('aria-selected', on ? 'true' : 'false');
   });
   $('#more-btn').classList.toggle('active', ['tasks', 'jobs', 'activity', 'talia'].includes(v));
+  taliaMini(v);
   if (document.documentElement.classList.contains('talia-dark') !== (v === 'talia')) { // 1.220.0: Talia's screen is dark unless the light theme is chosen
     document.documentElement.classList.toggle('talia-dark', v === 'talia'); applyTheme();
   }

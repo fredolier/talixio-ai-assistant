@@ -42,7 +42,7 @@ final class PkAuthenticator
     public function cose(): array
     {
         $d = openssl_pkey_get_details($this->key);
-        return $this->alg === 'ES256' ? [1 => 2, 3 => -7, -1 => 1, -2 => $d['ec']['x'], -3 => $d['ec']['y']]
+        return $this->alg === 'ES256' ? [1 => 2, 3 => -7, -1 => 1, -2 => str_pad($d['ec']['x'], 32, "\0", STR_PAD_LEFT), -3 => str_pad($d['ec']['y'], 32, "\0", STR_PAD_LEFT)] // OpenSSL drops leading zero bytes (1 key in ~64); an authenticator always sends 32
             : [1 => 3, 3 => -257, -1 => $d['rsa']['n'], -2 => $d['rsa']['e']];
     }
     public function create(array $opt, string $origin, array $o = []): array

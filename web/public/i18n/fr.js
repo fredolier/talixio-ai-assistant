@@ -4905,5 +4905,13 @@ window.I18N.fr = {
   "Quiet. Nothing was cancelled.": "Silence. Rien n'est annulé.",
   "Nothing to repeat yet.": "Rien à répéter pour l'instant.",
   "I would lean towards: {option}": "Je pencherais pour : {option}",
-  "Kept for later.": "Je la garde."
+  "Kept for later.": "Je la garde.",
+  "Vibrations": "Vibrations",
+  "Everything in the inbox": "Tout dans « À traiter »",
+  "Everything in Pilotage": "Tout dans Pilotage",
+  "A request to approve": "Une demande à valider",
+  "No objective yet: tell Talia what you want reached.": "Aucun objectif pour l'instant : dis à Talia ce que tu veux atteindre.",
+  "A team of roles": "Une équipe de rôles",
+  "{ok} of {n} done": "{ok} sur {n} terminés",
+  "Speak to Talia": "Parler à Talia"
 };

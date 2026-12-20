@@ -3,6 +3,26 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.225.0 (2026-12-20)
+
+Talia on a big screen, and her small light everywhere: lot 5, the last of the redesign (`docs/design/talia/presence.md`).
+
+- **New:** on a wide screen, Talia's screen in three zones: the light, her sentence and Stop on the left, never moving;
+  the answer's cards side by side in the middle; « For you » or « Objectives » as a column on the right.
+- **New:** a small light on every other page but the chat shows Talia's state; a touch speaks to her from there, and a
+  dot says when an answer waits on her screen.
+
+## 1.224.0 (2026-12-20)
+
+Talia's lists: lot 4 of the redesign (`docs/design/talia/presence.md`).
+
+- **New:** « For you » opens one list on Talia's screen: requests to approve, agents' questions and gestures only you
+  make, the oldest first, each answerable there; its number counts all three.
+- **New:** « Objectives » lists the objectives with where each is and Stop, and the teams' objectives.
+- **New:** the « done » sound and vibration, only once an action is really carried out.
+- **New:** vibrations follow the sounds (listening, your turn, error, done), in the Android app and on Android browsers;
+  Talia's settings → Vibrations turns them off. During a meeting, sounds are off and vibrations stay.
+
 ## 1.223.0 (2026-12-20)
 
 Talia's readable decisions: lot 3 of the redesign (`docs/design/talia/presence.md`).
