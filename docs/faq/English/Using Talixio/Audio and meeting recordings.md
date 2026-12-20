@@ -72,6 +72,13 @@
   you put there yourself with `talixio talia-apk` is kept; `TALIXIO_TALIA_BUILD=off` turns the fetching off. If the
   repository is private (1.217.0), the server needs a read-only token: Settings → *Backups and updates* → *GitHub token
   for the Talia app* (see *Updating Talixio*).
+- **Where to get Talia** (1.219.0): open Talia's screen (More → Talia; Settings → Devices links to it). Under
+  *Talia on your phone and your PC*: **Android**: *Download Talia for Android*; on a computer, scan the QR code with
+  the phone to open the same page there (signed in), tap the link, open the downloaded file and allow installs from
+  the browser once. **Windows PC**: *Download talia-pc.exe*, then *Connect this PC*: run the command shown once in a
+  terminal, in the folder of talia-pc.exe (it works once, for 2 minutes), then `talia-pc` to listen. When either is not
+  there yet, the screen says why (not fetched yet, the fetching off on this server, or the error of the last try);
+  `talixio talia-apk fetch` and `talixio talia-pc fetch` fetch them now on the server.
 - **Talia on your PC** (1.205.0, Windows): *talia-pc.exe* listens for « Talia » on the PC's microphone, then sends
   what you say next to the assistant and reads the short answer aloud (the details print in its window). Nothing
   leaves the PC before the word. Download it from the pre-release *talia-pc* of the assistant's repository

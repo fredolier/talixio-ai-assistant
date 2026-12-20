@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.219.0 (2026-12-20)
+
+Talia, easy to find and to install, on the phone and the PC.
+
+- **New:** Talia's screen has *Talia on your phone and your PC*: the Android app's download (with a QR code on a
+  computer, to open the page on the phone) and *talia-pc.exe* with *Connect this PC*, which shows the one command to
+  run. Settings → Devices links to it.
+- **New:** the server takes talia-pc.exe from the repository's build like the Android app (checked against its sha256,
+  and as a Windows program) and serves it; `talixio talia-pc fetch`.
+- **Fixed:** when the Android app was not on the server, Talia's screen showed nothing; it now says why (not fetched
+  yet, the fetching off, or the last error), and offers the app on a computer too, not only on an Android browser.
+
 ## 1.218.1 (2026-12-20)
 
 - **Fixed:** a mission for my agent team was cut at 4000 characters, though the master takes 8000; the rules the assistant

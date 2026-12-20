@@ -92,6 +92,11 @@ final class Cli
                     catch (\InvalidArgumentException | \RuntimeException $e) { fwrite(STDERR, $e->getMessage() . "\n"); return 1; }
                     echo "Talia for Android {$i['version']} served (", (int)ceil($i['size'] / 1048576), " MB, sha256 {$i['sha256']}).\n";
                     return 0;
+                case 'talia-pc': // 1.219.0: talia-pc fetch: talia-pc.exe from the repository's build, served on Talia's screen
+                    $r = $app->taliaPc()->refresh(true);
+                    echo match ($r['state']) { 'updated' => "Talia for the PC {$r['info']['version']} served.", 'current' => "Talia for the PC {$r['info']['version']} is the newest build.",
+                        'off' => 'TALIXIO_TALIA_BUILD=off.', default => 'No build taken: ' . ($r['error'] ?? $r['state']) }, "\n";
+                    return $r['state'] === 'error' ? 1 : 0;
                 case 'talia-wake': // 1.164.0 (J6-1): the wake word's models: talia-wake fetch | talia-wake <folder> [threshold] [patience]
                     if (($argv[2] ?? '') === 'fetch') {
                         $r = $app->taliaWake()->refresh(true);
