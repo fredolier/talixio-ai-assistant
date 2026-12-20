@@ -88,6 +88,27 @@ final class Approvals
         return ['id' => $id, 'say' => $say, 'until' => time() + self::SPOKEN_WINDOW];
     }
 
+    /** « plus tard » (1.223.0): nothing read back on this channel any more; the request stays pending. */
+    public function forgetRead(string $channel): void
+    {
+        $this->app->store->q("UPDATE approvals SET read_at = NULL, read_channel = '' WHERE read_channel = ?", [$channel]);
+    }
+
+    /**
+     * A request as Talia's decision card shows it (1.223.0, lot 3): what (the summary's first line), the rest of the summary
+     * (what will leave), and how it is answered: a = « yes » said aloud (10 s to stop), b = « yes » then a touch, c = in the
+     * app only. The letter is never shown or said: the card writes the gesture.
+     */
+    public function card(int $id): ?array
+    {
+        $a = $this->get($id);
+        if (!$a) return null;
+        $lines = explode("\n", (string)$a['summary']);
+        $class = $this->app->voiceRules()->classOf((string)$a['tool'], json_decode((string)$a['args'], true) ?: []);
+        return ['id' => $id, 'what' => mb_substr(trim($lines[0]), 0, 200), 'detail' => mb_substr(trim(implode("\n", array_slice($lines, 1))), 0, 600),
+            'how' => strtolower($class), 'hold' => self::HOLD];
+    }
+
     /** The request read back on this channel, still pending and within the window; null if none. */
     public function spokenTarget(string $channel): ?int
     {

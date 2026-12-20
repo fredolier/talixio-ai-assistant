@@ -15,6 +15,15 @@
   entendu, remplacées par le nom après chaque transcription (notes vocales, dictée, réunions). Les noms sont aussi donnés
   au service comme indices : Gemini, OpenAI, Mistral et whisper.cpp en local ; pas aux autres fournisseurs européens, dont
   on ne sait pas s'ils les acceptent. Si un service les refuse, on le lui redemande sans.
+- **Des décisions lisibles** (1.223.0) : quand Talia vous lit une demande, sa carte dit comment répondre : *Dis oui ·
+  annulable 10 s*, *Dis oui, puis touche la carte*, ou *Dans l'appli seulement* (alors pas de bouton d'accord, mais
+  *Ouvrir dans l'appli*). Dessous : ce qui est demandé, en une phrase, ce qui partira, et un bouton qui nomme l'action
+  (*Oui : …*). Après un « oui », une barre se vide pendant les dix secondes : dites « stop » ou touchez *Annuler* et rien
+  ne part ; à la fin, *C'est parti.* Les options d'un agent sont dites par leurs mots (« garder ou retirer ») : répondez
+  par les mots, « la deuxième » ou la lettre ; à l'écran, chaque option est une ligne entière avec sa lettre. Nouveaux
+  mots : « silence » (Talia se tait, rien n'est annulé), « répète » (la dernière réponse à nouveau), « plus tard » (ce qui
+  a été lu reste en attente ; un « oui » ensuite ne valide rien). Les réponses parlées sont plus courtes : la réponse
+  d'abord, trois éléments au plus, une question au plus.
 - **Une réponse à la fois** (1.222.0) : quand Talia répond, la lumière se range dans la barre du bas, entre *À toi* et
   *Objectifs*, et les cartes de la réponse montent au milieu. Un tableau montre cinq lignes, puis *Et N de plus*. À la
   réponse suivante, la précédente part dans le fil du jour ; au repos, une réponse part aussi au bout de dix secondes,

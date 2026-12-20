@@ -412,6 +412,7 @@ final class Agent
         if ($channel !== 'web' && $this->app->privacy()->spaceLevel((int)$a['space']) !== 'internal')
             return I18n::t($this->app, 'Request #{id} waits, in a space above Internal: open the app to read it.', ['id' => (int)$a['id']]);
         $read = $this->app->approvals()->readBack((int)$a['id'], $channel);
+        $this->readCard = $channel === 'web' ? $this->app->approvals()->card((int)$a['id']) : null; // 1.223.0: the screen's decision card
         $more = count($here) - 1;
         return $read['say'] . ($more > 0 ? ' ' . I18n::t($this->app, '({n} more after this one.)', ['n' => $more]) : '');
     }
@@ -439,7 +440,9 @@ final class Agent
      * How to answer words said aloud (1.115.0): Talia reads the part before a line « --- » aloud; what follows it is shown
      * only. Short, plain, no Markdown in the spoken part, and no « what can I do for you » (PRD R186).
      */
-    public const SPOKEN_STYLE = "## Said aloud\nThe user said this message aloud (Talia, the voice mode). Start with what is to be heard: one to three short sentences, plain words, no Markdown, no list, no link, no emoji. Never end with an offer such as « what else can I do ». When details help (figures, a list, a link), put them after a line holding only ---: they are shown, not read. Asked aloud for a report or a document, make it (kb_make_document) and say in one sentence what it says and that it is in Files; asked for an app or a dashboard, make it (app_save) and say it is ready; the link goes after ---. Figures are shown best as a card after ---: a fenced block ```card holding JSON, one of {\"type\":\"number\",\"title\":…,\"value\":…,\"unit\":…,\"delta\":…}, {\"type\":\"line\",\"title\":…,\"points\":[[label,value],…]}, {\"type\":\"table\",\"title\":…,\"columns\":[…],\"rows\":[[…],…]}.";
+    public const SPOKEN_STYLE = "## Said aloud\nThe user said this message aloud (Talia, the voice mode). Start with what is to be heard: one to three short sentences, plain words, no Markdown, no list, no link, no emoji. Never end with an offer such as « what else can I do ». When details help (figures, a list, a link), put them after a line holding only ---: they are shown, not read. Asked aloud for a report or a document, make it (kb_make_document) and say in one sentence what it says and that it is in Files; asked for an app or a dashboard, make it (app_save) and say it is ready; the link goes after ---. Figures are shown best as a card after ---: a fenced block ```card holding JSON, one of {\"type\":\"number\",\"title\":…,\"value\":…,\"unit\":…,\"delta\":…}, {\"type\":\"line\",\"title\":…,\"points\":[[label,value],…]}, {\"type\":\"table\",\"title\":…,\"columns\":[…],\"rows\":[[…],…]}."
+        // 1.223.0 (lot 3, docs/design/talia/presence.md): the rules of a sentence written to be heard
+        . "\nTo be heard: start with the answer (no « well », no « of course »); at most twenty-five words before ---, one idea per sentence, under fifteen words each; three items at most to the ear, beyond that the count and the most important one; one exact figure per sentence, written as it is said, no code, no address, no identifier; everyday words, none technical the user did not use; end with one closed question or a full stop, never two questions; an option is named by its words, never its letter, two or three at most, with your view in half a sentence; for an action say what will happen, for whom, how much, when, then ask, and never say it is done before the tool answered; when something is shown, say it is on the screen; unsure what was meant, offer two readings at most; nothing to say, say so in under five words; no apology, no politeness, no exclamation mark.";
 
     /** The channel of the turn said aloud (1.130.0): its model calls are counted as « voice » in the quota register. */
     private string $voiceChannel = '';
@@ -448,6 +451,15 @@ final class Agent
     private string $revise = '';
 
     private function driving(): bool { return $this->app->driving; }
+
+    /** The request just read back on the web, as the decision card shows it (1.223.0). */
+    private ?array $readCard = null;
+
+    /** « plus tard », « later »: the request or question read back waits, nothing more is said (1.223.0, lot 3). */
+    public static function isLater(string $text): bool
+    {
+        return (bool)preg_match('/^\s*(?:talia[\s,]*)?(?:plus tard|pas maintenant|on verra|later|not now)(?:[\s,]*talia)?\s*[.!]*\s*$/iu', $text);
+    }
 
     /** « oui, mais en français » → « en français »; « yes but shorter » → « shorter »; null otherwise (1.118.0). */
     public static function parseYesBut(string $text): ?string
@@ -527,10 +539,19 @@ final class Agent
             $spaces->setForChannel($channel, (int)$to['id']);
             return I18n::t($this->app, 'Now in the space "{name}". "/space general" to come back.', ['name' => $to['name']]);
         }
+        // 1.223.0 (lot 3): « plus tard » to what was just read back: it stays waiting, the spoken « yes » window closes
+        if (!$files && self::isSpoken($text) && self::isLater(self::unspoken($text))
+            && ($this->app->approvals()->spokenTarget($channel) !== null || $this->app->taliaQuestions()->target($channel) !== null)) {
+            $store->addMessage('user', $channel, $text, null, [], $space);
+            $this->app->approvals()->forgetRead($channel); $this->app->taliaQuestions()->forget($channel);
+            $reply = I18n::t($this->app, 'Kept for later.');
+            $store->addMessage('assistant', $channel, $reply, ['spoken' => true, 'later' => true], [], $space);
+            return $reply;
+        }
         // 1.119.0 (J3-5, R190/R191): after a session's question was read aloud on this channel, the answer said aloud goes to
         // that session as yours: a letter, « A, mais … », « vas-y », « non », « réponds : … ». Anything else is an ordinary message.
         if (!$files && self::isSpoken($text) && ($q = $this->app->taliaQuestions()->target($channel)) !== null
-            && ($qa = TaliaQuestions::parseAnswer(self::unspoken($text))) !== null) {
+            && ($qa = TaliaQuestions::parseAnswer(self::unspoken($text)) ?? TaliaQuestions::byWord(self::unspoken($text), TaliaQuestions::options((string)$q['last_message']))) !== null) {
             $store->addMessage('user', $channel, $text, null, [], $space);
             try { $reply = $this->app->taliaQuestions()->answer($q, $qa, $channel); }
             catch (\InvalidArgumentException $e) { $reply = $e->getMessage(); }
@@ -687,7 +708,7 @@ final class Agent
         // the request's own, not the model's), and opens the spoken « yes » window; « qu'est-ce qui m'attend ? » counts
         if (!$files && !in_array($channel, ['email', 'schedule', 'job', 'heartbeat'], true) && ($ask = self::parseWaiting(self::isSpoken($text) ? self::unspoken($text) : $text)) !== null) {
             $store->addMessage('user', $channel, $text, null, [], $space);
-            $card = null; $gesture = null;
+            $card = null; $gesture = null; $this->readCard = null;
             if ($ask === 'question') { // 1.119.0 (J3-5): a session's question as a card; its words go out where the level allows
                 ['say' => $reply, 'card' => $card] = $this->app->taliaQuestions()->readNext($channel);
                 if ($card && $channel !== 'web' && $this->app->privacy()->effective() !== 'internal') $reply = I18n::t($this->app, 'An agent session needs you: open the app to read it.');
@@ -698,7 +719,7 @@ final class Agent
             } else $reply = match ($ask) { 'read' => $this->readNext($channel), 'gesture_done' => $this->app->gestures()->doneSaid($channel), default => $this->waitingText() };
             $store->addMessage('assistant', $channel, $reply, ['waiting' => $ask] + (self::isSpoken($text) ? ['spoken' => true] : [])
                 + ($card ? ['question' => ['id' => $card['id'], 'kind' => $card['kind'], 'options' => $card['options'], 'recommended' => $card['recommended']]] : [])
-                + ($gesture ? ['gesture' => $gesture] : []), [], $space);
+                + ($gesture ? ['gesture' => $gesture] : []) + ($this->readCard ? ['approval' => $this->readCard] : []), [], $space);
             return $reply;
         }
         // "yes 12" / "non" answers a pending approval request directly, without a model call (not by email: a From line is easy to forge)

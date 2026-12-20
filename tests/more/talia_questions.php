@@ -35,7 +35,7 @@ $add('mig', '/home/dev/talixio-backup', 'waiting', 600, last: $card);
 $add('perm', '/home/dev/talixio-debian', 'permission', 60, question: 'Bash: rm -rf build');
 $reply = $app->agent()->chat('web', Agent::SPOKEN . ' lis-moi la question');
 check('talia questions: the oldest is read as a card: project, question, options, recommended, how many after', str_contains($reply, 'talixio-backup')
-    && str_contains($reply, 'Quelle option') && str_contains($reply, 'B, Migrer table par table') && str_contains($reply, 'recommended: B') && str_contains($reply, '1 more'), $reply);
+    && str_contains($reply, 'Quelle option') && str_contains($reply, 'Migrer table par table') && str_contains($reply, 'lean towards: Migrer table par table') && !preg_match('/\\b[ABC],/', $reply) && str_contains($reply, '1 more'), $reply);
 $msgs = $app->store->messagesAfter(0, 500, 0); $last = end($msgs);
 $meta = is_array($last['meta']) ? $last['meta'] : (json_decode((string)$last['meta'], true) ?: []);
 check('talia questions: the card goes with the answer (the screen shows a button per option)', ($meta['question']['id'] ?? '') === 'claude-code:mig' && count($meta['question']['options'] ?? []) === 3 && ($meta['question']['recommended'] ?? '') === 'B', json_encode($meta));

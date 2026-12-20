@@ -14,6 +14,14 @@
   misheard, replaced by the name after every transcription (voice notes, dictation, meetings). The names are also given
   to the service as hints: Gemini, OpenAI, Mistral and local whisper.cpp; not to the other European providers, whose
   support is not known. If a service refuses them, it is asked again without.
+- **Readable decisions** (1.223.0): when Talia reads you a request, its card says how to answer: *Say yes · can be
+  undone for 10 s*, *Say yes, then tap the card*, or *In the app only* (no approve button then, *Open in the app*). Under
+  it: what, in one sentence, what will leave, and a button that names the action (*Yes: …*). After a « oui », a bar
+  empties over the ten seconds: say « stop » or tap *Cancel* and nothing goes out; at the end, *Gone ahead.* An agent's
+  options are said by their words (« garder ou retirer »): answer with the words, « la deuxième » or the letter; on the
+  screen each option is a full line with its letter. New words: « silence » (Talia stops, nothing is cancelled),
+  « répète » (the last answer again), « plus tard » (what was read stays waiting; a « oui » after it approves nothing).
+  Talia's spoken answers are shorter: the answer first, three items at most, one question at most.
 - **One answer at a time** (1.222.0): when Talia answers, the light moves into the bar at the bottom, between *For you*
   and *Objectives*, and the answer's cards come up in the middle. A table shows five rows, then *And N more*. When the
   next answer comes, the one before goes to the day's thread; at rest, an answer also leaves after ten seconds, unless

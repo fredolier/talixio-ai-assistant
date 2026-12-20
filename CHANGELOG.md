@@ -3,6 +3,21 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.223.0 (2026-12-20)
+
+Talia's readable decisions: lot 3 of the redesign (`docs/design/talia/presence.md`).
+
+- **New:** a request read back comes with a decision card: how to say yes, written (never a class letter), what, what
+  will leave, and a button that names the action; « in the app only » has no approve button.
+- **New:** after a « oui », the ten seconds show as a bar emptying, with Cancel; then « Gone ahead. », or what « stop »
+  cut.
+- **New:** an agent's options are said by their words and answered by words, « la deuxième » or the letter; on screen,
+  one full line per option.
+- **New:** « silence » (quiet, nothing cancelled), « répète » (the last answer again), « plus tard » (what was read stays
+  waiting, and a « oui » after it approves nothing).
+- **Changed:** spoken answers follow the rules of a sentence written to be heard: the answer first, short sentences,
+  three items at most, one closed question at most, no apology.
+
 ## 1.222.0 (2026-12-20)
 
 Talia's answers, one at a time: lot 2 of the redesign (`docs/design/talia/presence.md`).
