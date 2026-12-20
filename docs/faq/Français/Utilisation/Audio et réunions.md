@@ -15,6 +15,15 @@
   entendu, remplacées par le nom après chaque transcription (notes vocales, dictée, réunions). Les noms sont aussi donnés
   au service comme indices : Gemini, OpenAI, Mistral et whisper.cpp en local ; pas aux autres fournisseurs européens, dont
   on ne sait pas s'ils les acceptent. Si un service les refuse, on le lui redemande sans.
+- **Le nouvel écran de Talia** (1.220.0) : un écran vide et sombre, avec une seule lumière. Sa couleur dit qui
+  parle : celle de Talia quand elle parle ou attend, la couleur du texte pendant que vous parlez (l'anneau autour suit
+  votre voix), l'ambre quand elle attend votre réponse ; en erreur, la lumière s'éteint et seul son contour reste. Les
+  options, *Vérifier Talia*, les temps et *Talia sur votre téléphone et votre PC* sont derrière le rouage en haut à
+  droite (*Réglages de Talia* : Ma façon de parler, Situations, Mes appareils, Diagnostic). La première fois, la carte
+  d'installation s'affiche sous la lumière ; *Plus tard* la range dans *Mes appareils*. En bas : *À toi* (demandes et
+  questions des agents qui vous attendent, avec leur nombre) et *Objectifs* (Pilotage → Objectifs). L'écran est sombre
+  même quand le système est clair ; il n'est clair que si vous choisissez le thème clair. Plus bas, « sous l'orbe »
+  veut dire désormais dans les *Réglages de Talia*.
 - **Talia** (essai en 1.114.0, écran en 1.115.0 ; Plus → Talia, ou Assistant → Talia dans la barre latérale) : touchez
   l'orbe et parlez. L'orbe a six états : veille, écoute, réflexion, parole, attente de votre réponse (orange : une demande
   vient de vous être relue) et erreur, avec un son court pour l'écoute, la réflexion, l'attente et l'erreur (*Sons* les

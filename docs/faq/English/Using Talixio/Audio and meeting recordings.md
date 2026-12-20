@@ -14,6 +14,14 @@
   misheard, replaced by the name after every transcription (voice notes, dictation, meetings). The names are also given
   to the service as hints: Gemini, OpenAI, Mistral and local whisper.cpp; not to the other European providers, whose
   support is not known. If a service refuses them, it is asked again without.
+- **Talia's new screen** (1.220.0): an empty, dark screen with one light. Its colour says who speaks: Talia's colour
+  when it speaks or waits, the text colour while you speak (the ring around it follows your voice), amber when it
+  waits for your answer; in error the light goes out and only its outline stays. The options, *Check Talia*, the
+  times and *Talia on your phone and your PC* are behind the gear at the top right (*Talia's settings*: My way of
+  speaking, Situations, My devices, Diagnostics). The first time, the install card shows under the light; *Later*
+  puts it in *My devices*. At the bottom: *For you* (requests and agents' questions waiting for you, with their
+  count) and *Objectives* (Pilotage → Objectives). The screen is dark even when the system is light; it is light only
+  when you choose the light theme. Below, « under the orb » now means in *Talia's settings*.
 - **Talia** (1.114.0 trial, 1.115.0 screen; More → Talia, or Assistant → Talia in the sidebar): tap the orb and speak.
   The orb shows six states: idle, listening, thinking, speaking, waiting for your answer (amber: a request was just read
   back to you) and error, with a short sound for listening, thinking, waiting and error (*Sounds* turns them off).

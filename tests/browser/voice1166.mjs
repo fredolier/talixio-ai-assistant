@@ -31,6 +31,7 @@ export default async ({ browser, base, check }) => {
     return down ? r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Piper took too long.' }) }) : r.fulfill({ contentType: 'audio/wav', body: wav }); });
   try {
     await signIn(p);
+    await p.click('#talia-settings'); // 1.220.0: in Talia's settings
     await p.waitForSelector('#talia-voice-row:not([hidden])', { timeout: 5000 });
     const row = await p.evaluate(() => ({ text: document.querySelector('#talia-voice-row').textContent, opts: [...document.querySelectorAll('#talia-voice option')].map(o => o.value), val: document.querySelector('#talia-voice').value,
       h: document.querySelector('#talia-voice').getBoundingClientRect().height }));
@@ -44,6 +45,7 @@ export default async ({ browser, base, check }) => {
     check('voice: with a Piper voice, the server reads the text and the sound is played to its end', said.length === 1 && said[0].voice === 'fr_FR-siwis-medium' && said[0].text === 'La sauvegarde est passée.'
       && Date.now() - t0 >= 150 && (await p.evaluate(() => window.__spoken.length)) === 1, JSON.stringify(said));
     await p.reload(); await idle(p); await p.evaluate(() => { location.hash = '#talia'; }); await idle(p);
+    await p.click('#talia-settings'); // 1.220.0: in Talia's settings
     await p.waitForSelector('#talia-voice-row:not([hidden])', { timeout: 5000 });
     check('voice: the choice is kept on the device', await p.evaluate(() => document.querySelector('#talia-voice').value) === 'fr_FR-siwis-medium');
     down = true;

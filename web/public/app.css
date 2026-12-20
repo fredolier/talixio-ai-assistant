@@ -4386,19 +4386,9 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 
 /* === section: talia trial (1.114.0) === */
 /* Talia's voice trial (J0-2): one orb and its state, the transcriptions side by side. Sizes and times as tokens. */
-:root{--talia-orb:9rem;--talia-col:14rem;--talia-breathe:1.4s;--talia-talk:.6s;--talia-spin:1s;--talia-ease:.2s;--talia-sub:36rem}
+:root{--talia-orb:9rem;--talia-col:14rem;--talia-sub:36rem}
 .talia-stage{display:flex;flex-direction:column;align-items:center;gap:var(--sp-4);padding:var(--sp-6) 0}
-.talia-orb{width:var(--talia-orb);height:var(--talia-orb);border-radius:50%;border:1px solid var(--brand-border);background:radial-gradient(circle at 35% 30%,var(--brand-soft),var(--brand));cursor:pointer;display:grid;place-items:center;box-shadow:var(--shadow-md);transition:transform var(--talia-ease)}
-.talia-orb:focus-visible{outline:2px solid var(--ring);outline-offset:var(--sp-1)}
-.talia-core{width:40%;height:40%;border-radius:50%;background:var(--brand-foreground);opacity:.85}
-.talia-orb[data-state=ecoute]{animation:talia-breathe var(--talia-breathe) ease-in-out infinite}
-.talia-orb[data-state=pense] .talia-core{animation:talia-think var(--talia-spin) linear infinite;border-radius:var(--r-sm)}
-.talia-orb[data-state=parle]{animation:talia-breathe var(--talia-talk) ease-in-out infinite}
-.talia-orb[data-state=erreur]{background:radial-gradient(circle at 35% 30%,var(--status-failed-bg),var(--destructive))}
-.talia-orb[data-state=attend]{background:radial-gradient(circle at 35% 30%,var(--status-waiting-bg),var(--status-waiting));animation:talia-breathe var(--talia-breathe) ease-in-out infinite}
-.talia-orb[data-state=veille]{opacity:.9}
-@keyframes talia-breathe{50%{transform:scale(1.08)}}
-@keyframes talia-think{to{transform:rotate(360deg)}}
+/* the orb itself: section « Talia's presence (1.220.0) » below */
 .talia-state{color:var(--muted-foreground);text-align:center;min-height:var(--lh-4)}
 .talia-sub{text-align:center;max-width:var(--talia-sub);min-height:var(--lh-5);margin:0}
 .talia-opts{display:flex;flex-wrap:wrap;gap:var(--sp-4);justify-content:center}
@@ -4510,3 +4500,90 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 @media (max-width:760px){
   .talia-get .btn{height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
 }
+/* === section: Talia's presence (1.220.0) === */
+/* The design team's direction (docs/design/talia/presence.md): an empty, dark screen, a light that breathes, its colour
+   says who speaks (Talia: brand; you: the text colour; your answer awaited: amber; error: the light goes out), one shape
+   per state so it reads without colour or motion. The settings live in a sheet; « For you » and « Objectives » sit under
+   the thumb. Times and sizes as tokens. */
+:root{--talia-breath:5s;--talia-spin:1.6s;--talia-talk:1.8s;--talia-wait:2.4s;--talia-shift:240ms;--talia-in:320ms;
+  --talia-ease-breath:cubic-bezier(.45,0,.55,1);--talia-aura:.26;--talia-sheet-w:28rem}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--talia-aura:.5}}
+:root[data-theme=dark]{--talia-aura:.5}
+/* dark by default on Talia's screen (a light shows in the dark); light only when the light theme is chosen */
+:root:not([data-theme=light]) #view-talia{color-scheme:dark;--background:#0a0a0b;--foreground:#fafafa;--card:#111113;--card-foreground:#fafafa;
+  --popover:#161618;--popover-foreground:#fafafa;--muted:#1b1b1e;--muted-foreground:#a1a1aa;--border:#27272a;--border-strong:#3a3a40;--input:#6b6b74;
+  --input-bg:#0e0e10;--brand:#2dd4bf;--brand-foreground:#042f2e;--brand-soft:#0d2a27;--brand-border:#1f5f58;--primary-hover:#5eead4;
+  --destructive:#ff7a7a;--status-waiting:#f5b544;--status-waiting-bg:#2a2010;--status-done:#4ed08e;--status-failed-bg:#2d1515;
+  --secondary:#1f1f23;--secondary-foreground:#fafafa;--accent:#1f1f23;--accent-foreground:#fafafa;--talia-aura:.5;
+  background:var(--background);color:var(--foreground)}
+.talia-page{position:relative}
+.talia-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:var(--h-btn-lg)}
+.talia-ctx{margin:0;color:var(--muted-foreground)}
+.talia-gear{display:grid;place-items:center;width:var(--h-btn-lg);height:var(--h-btn-lg);border:0;border-radius:50%;background:transparent;color:var(--muted-foreground);cursor:pointer}
+.talia-gear:hover{color:var(--foreground);background:var(--muted)}
+.talia-gear:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.talia-gear svg.i{width:var(--icon-lg);height:var(--icon-lg)}
+.talia-page .talia-stage{flex:1 0 auto;justify-content:center;padding:var(--sp-10) 0}
+.talia-page .talia-orb{--c:var(--brand);--talia-level:0;position:relative;width:var(--talia-orb);height:var(--talia-orb);padding:0;border:0;border-radius:50%;background:none;box-shadow:none;cursor:pointer}
+.talia-orb:focus-visible{outline:2px solid var(--ring);outline-offset:var(--sp-6)}
+.talia-orb>span[aria-hidden]{position:absolute;border-radius:50%;pointer-events:none}
+.talia-halo{inset:-45%;background:radial-gradient(circle,var(--c) 0%,transparent 68%);opacity:var(--talia-aura);transition:opacity var(--talia-shift) var(--ease)}
+.talia-page .talia-core{inset:0;width:auto;height:auto;opacity:1;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 80%,#fff) 0%,var(--c) 58%,color-mix(in srgb,var(--c) 84%,#000) 100%);transition:transform var(--talia-shift) var(--ease),background var(--talia-shift) var(--ease)}
+.talia-ring{inset:0;border:1.5px solid var(--c);opacity:0}
+.talia-arc{inset:calc(var(--sp-2) * -1);opacity:0;background:conic-gradient(from 0deg,transparent 0 68%,var(--c) 100%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}
+/* idle: it breathes, twelve times a minute */
+.talia-orb[data-state=veille] .talia-core{transform:scale(.92);animation:talia-breath var(--talia-breath) var(--talia-ease-breath) infinite}
+.talia-orb[data-state=veille] .talia-halo{opacity:calc(var(--talia-aura) * .6);animation:talia-glow var(--talia-breath) var(--talia-ease-breath) infinite}
+@keyframes talia-breath{50%{transform:scale(.96)}}
+@keyframes talia-glow{50%{opacity:var(--talia-aura)}}
+/* listening: your colour; the ring follows the microphone's real level */
+.talia-orb[data-state=ecoute]{--c:var(--foreground)}
+.talia-orb[data-state=ecoute] .talia-core{transform:scale(1.04)}
+.talia-orb[data-state=ecoute] .talia-ring{opacity:.55;transform:scale(calc(1.1 + var(--talia-level) * .3));transition:transform 80ms linear}
+/* thinking: it gathers, a line of light turns (the one linear motion) */
+.talia-orb[data-state=pense] .talia-core{transform:scale(.8)}
+.talia-orb[data-state=pense] .talia-halo{opacity:calc(var(--talia-aura) * .5)}
+.talia-orb[data-state=pense] .talia-arc{opacity:1;animation:talia-turn var(--talia-spin) linear infinite}
+@keyframes talia-turn{to{transform:rotate(360deg)}}
+/* speaking: two waves leave it */
+.talia-orb[data-state=parle] .talia-core{animation:talia-talk var(--talia-talk) var(--talia-ease-breath) infinite}
+.talia-orb[data-state=parle] .talia-ring{opacity:.5;animation:talia-wave var(--talia-talk) var(--ease) infinite}
+.talia-orb[data-state=parle] .talia-ring-2{opacity:.25;animation-delay:calc(var(--talia-talk) / 2);animation-fill-mode:backwards}
+@keyframes talia-talk{0%,100%{transform:scale(1)}18%{transform:scale(1.05)}40%{transform:scale(1.01)}62%{transform:scale(1.06)}}
+@keyframes talia-wave{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.55);opacity:0}}
+/* your answer awaited: amber, a ring held open */
+.talia-orb[data-state=attend]{--c:var(--status-waiting)}
+.talia-orb[data-state=attend] .talia-ring{opacity:.6;transform:scale(1.26)}
+.talia-orb[data-state=attend] .talia-ring-2{opacity:0}
+.talia-orb[data-state=attend] .talia-core{animation:talia-wait var(--talia-wait) var(--talia-ease-breath) infinite}
+@keyframes talia-wait{0%,45%,100%{transform:scale(1)}20%{transform:scale(1.06)}}
+/* error: the light goes out, the outline stays */
+.talia-orb[data-state=erreur]{--c:var(--destructive)}
+.talia-orb[data-state=erreur] .talia-halo{opacity:0}
+.talia-orb[data-state=erreur] .talia-core{background:transparent;border:2px solid var(--c);transform:scale(.92);animation:talia-out var(--talia-in) var(--ease) 1}
+@keyframes talia-out{0%{transform:scale(1)}40%{transform:scale(.86)}100%{transform:scale(.92)}}
+@media (prefers-reduced-motion:reduce){.talia-orb *{animation:none!important;transition:none!important}}
+.talia-page .talia-state{font-size:var(--fs-3)}
+.talia-page .talia-sub{font-size:var(--fs-5);line-height:var(--lh-5);font-weight:500}
+.talia-first:empty{display:none}
+.talia-get-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2)}
+/* the dock, under the thumb: For you (with its count) and Objectives */
+.talia-dock{position:sticky;bottom:0;display:flex;justify-content:space-between;gap:var(--sp-4);padding:var(--sp-2) 0;background:var(--background);margin-top:auto}
+.talia-dock-a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-1);min-width:calc(var(--h-btn-lg) * 2);min-height:var(--h-btn-lg);color:var(--muted-foreground);font-size:var(--fs-2);text-decoration:none;border-radius:var(--r-sm)}
+.talia-dock-a:hover{color:var(--foreground)}
+.talia-dock-i svg.i{width:var(--icon-lg);height:var(--icon-lg)}
+.talia-n{position:absolute;top:0;right:var(--sp-3);min-width:var(--sp-5);height:var(--sp-5);padding:0 var(--sp-1);border-radius:var(--r-pill);background:var(--status-waiting);color:var(--background);font-size:var(--fs-1);display:grid;place-items:center}
+/* Talia's settings: a sheet from the bottom on a phone, a panel at the right on a computer */
+.talia-sheet{position:fixed;inset:auto 0 0 0;max-height:85vh;overflow:auto;z-index:60;padding:var(--sp-4) var(--sp-5) var(--sp-8);background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:var(--r) var(--r) 0 0;box-shadow:var(--shadow-xl)}
+.talia-sheet h4{margin:var(--sp-5) 0 var(--sp-2);font-size:var(--fs-2);font-weight:500;color:var(--muted-foreground)}
+.talia-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+.talia-sheet-head h3{margin:0}
+.talia-sheet .talia-opts{justify-content:flex-start;flex-direction:column;align-items:stretch;gap:var(--sp-1)}
+.talia-sheet .talia-opts label{border-top:1px solid var(--border);padding:var(--sp-2) 0}
+.talia-sheet .talia-opts label:first-child{border-top:0}
+@media (min-width:761px){.talia-sheet{inset:var(--sp-6) var(--sp-6) var(--sp-6) auto;width:var(--talia-sheet-w);max-height:none;border-radius:var(--r)}}
+@media (max-width:760px){
+  .talia-sheet .btn,.talia-get-head .btn{height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
+}
+

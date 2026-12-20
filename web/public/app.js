@@ -9029,7 +9029,7 @@ async function pilotKb() {
 // recording stops after a silence once you have spoken, and Talia listens again when it waits for your answer. What is
 // said goes to the chat as spoken (voice: true): the answer's part before a « --- » line is read aloud, the rest shown.
 const talia = { rec: null, wired: false, busy: false, ac: null };
-const TALIA_STATES = { veille: 'Tap and speak.', ecoute: 'Listening…', pense: 'Thinking…', parle: 'Speaking…', attend: 'Your answer?', erreur: '' };
+const TALIA_STATES = { veille: 'Say « Talia », or tap the light.', ecoute: 'Listening…', pense: 'Thinking…', parle: 'Speaking…', attend: 'Your answer?', erreur: '' };
 function taliaTone(state) {
   if (!$('#talia-sounds').checked) return;
   const f = { ecoute: [660, 880], pense: [520], attend: [880, 660, 880], erreur: [330, 220] }[state];
@@ -9145,6 +9145,31 @@ function taliaDriving(on) {
   $('#talia-drive').checked = on;
   if (on) $('#talia-loop').checked = true;
   $('#view-talia').classList.toggle('driving', on);
+  taliaCtx();
+}
+/** 1.220.0: the one line at the top of Talia's screen: a situation that lasts (driving), else nothing. */
+function taliaCtx() {
+  const el = $('#talia-ctx'); if (!el) return;
+  el.textContent = $('#talia-drive')?.checked ? t('Driving · nothing to look at') : '';
+}
+/** 1.220.0: « For you »: what waits for you (approvals, agents' questions), the count on the dock. */
+function taliaTodo() {
+  const n = (state.pendingApprovals || 0) + (state.agentsNeed || 0), b = $('#talia-todo-n'); if (!b) return;
+  b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n;
+}
+/** 1.220.0: Talia's settings, a sheet: everything that was under the orb (options, devices, diagnostics). */
+function taliaSheet(open) {
+  const sh = $('#talia-sheet'), btn = $('#talia-settings');
+  sh.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) $('#talia-sheet-close').focus(); else btn.focus();
+}
+/** 1.220.0: the first time, « Talia on your phone and your PC » sits under the orb; « Later » puts it in the settings. */
+function taliaFirst() {
+  let seen = false; try { seen = localStorage.getItem('taliaGetSeen') === '1'; } catch {}
+  const get = $('#talia-get'), later = $('#talia-get-later');
+  if (seen || window.TaliaNative) { $('#talia-devices').append(get); later.hidden = true; $('#talia-devices-note').hidden = true; return; }
+  $('#talia-first').append(get); later.hidden = false; $('#talia-devices-note').hidden = false;
+  later.onclick = () => { try { localStorage.setItem('taliaGetSeen', '1'); } catch {} taliaFirst(); };
 }
 /** The Stop button and the word « stop » (J1-6): Talia goes quiet and the server cancels what you just approved aloud. */
 async function taliaStop(spoken) {
@@ -9440,7 +9465,8 @@ async function taliaListen() {
     r.watch = setInterval(() => {
       an.getByteTimeDomainData(buf);
       let sum = 0; for (const v of buf) sum += (v - 128) * (v - 128);
-      const loud = Math.sqrt(sum / buf.length) > 6;
+      const rms = Math.sqrt(sum / buf.length), loud = rms > 6;
+      $('#talia-orb').style.setProperty('--talia-level', Math.min(1, rms / 40).toFixed(2)); // 1.220.0: the ring follows the real voice
       if (loud) { r.spoke = true; r.quiet = 0; } else r.quiet += 100;
       const hands = $('#talia-loop').checked;
       if (talia.rec === r && ((hands && r.spoke && r.quiet >= 1100) || Date.now() - r.started > 30000 || (hands && !r.spoke && Date.now() - r.started > 8000))) { talia.rec = null; media.stop(); }
@@ -9458,8 +9484,17 @@ async function loadTalia() {
   taliaGestures().catch(() => {});
   taliaMeetingBar();
   if (window.TaliaNative?.wakeIsOn) $('#talia-wake').checked = !!window.TaliaNative.wakeIsOn();
+  taliaTodo(); taliaCtx();
   if (talia.wired) return;
   talia.wired = true;
+  $('#talia-settings').innerHTML = icon('settings');
+  $('#talia-todo .talia-dock-i').innerHTML = icon('inbox');
+  $('#talia-goals .talia-dock-i').innerHTML = icon('gauge');
+  $('#talia-goals').onclick = () => { try { localStorage.setItem('pilotTab', 'chantiers'); } catch {} };
+  $('#talia-settings').onclick = () => taliaSheet($('#talia-sheet').hidden);
+  $('#talia-sheet-close').onclick = () => taliaSheet(false);
+  $('#talia-sheet').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); taliaSheet(false); } });
+  taliaFirst();
   $('#talia-orb').onclick = () => taliaToggle().catch(e => taliaSet('erreur', e.message));
   $('#talia-stop').onclick = () => taliaHalt();
   $('#talia-drive').onchange = e => taliaDriving(e.target.checked);
@@ -11163,6 +11198,7 @@ if (!navigator.onLine) onlineState();
 function setBadge() {
   const u = state.notifUnread || 0, n = u + (state.pendingApprovals || 0);
   { const b = $('#notif-count'); b.textContent = u > 99 ? '99+' : u; b.hidden = !u; }
+  taliaTodo();
   if (!('setAppBadge' in navigator)) return;
   (n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }

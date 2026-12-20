@@ -45,6 +45,7 @@ export default async ({ browser, base, check }) => {
     check('talia 1.167: no answer back: Talia says so aloud, in French, with the way to the chat, never a silent rest', /Aucune réponse n’est revenue/.test(empty.said) && /Aucune réponse/.test(empty.card) && empty.link, JSON.stringify(empty));
     check('talia 1.167: the times of the turn and the version show under the orb', /^Entendu en \d+,?\.?\d* s · réponse en \d+[.,]\d s · \d+\.\d+\.\d+$/.test(empty.times), empty.times);
 
+    await p.click('#talia-settings'); // 1.220.0: the diagnostics live in Talia's settings
     await p.waitForSelector('#talia-check-list:not([hidden]) li', { timeout: 10000 });
     const rows = await p.evaluate(() => [...document.querySelectorAll('#talia-check-list li')].map(li => li.className + ':' + li.textContent));
     check('talia 1.203: no answer back: the check shows what the voice goes through here, the test model flagged', rows.length === 7 && rows.some(r => /^warn.*Modèle de test/.test(r)), JSON.stringify(rows));
@@ -58,6 +59,7 @@ export default async ({ browser, base, check }) => {
     check('talia 1.200: the model that answered shows with the times', /· Fast model X ·/.test(slowTimes), slowTimes);
     check('talia 1.203: the transcription alone and the first word show with the times', /· transcription 0[.,]8 s · premier mot à 1[.,]2 s ·/.test(slowTimes), slowTimes);
     check('talia 1.200: without « Quick answers », no tier is asked', bodies.every(b => !('tier' in b)) && bodies.every(b => b.voice === true), JSON.stringify(bodies.map(b => b.tier)));
+    if (!await p.isVisible('#talia-quick')) await p.click('#talia-settings');
     await p.click('#talia-quick');
     await p.reload(); await idle(p); await p.evaluate(() => { location.hash = '#talia'; }); await idle(p);
     const kept = await p.evaluate(() => document.querySelector('#talia-quick').checked);

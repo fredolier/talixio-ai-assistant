@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.220.0 (2026-12-20)
+
+Talia's new screen: the first lot of the redesign (`docs/design/talia/presence.md`).
+
+- **New:** an empty, dark screen with one light. Its colour says who speaks (Talia's, yours while you speak, amber
+  when it waits for your answer; in error the light goes out), each state has its own shape, and the ring follows the
+  microphone's real level. Dark even when the system is light, unless you choose the light theme.
+- **New:** *Talia's settings*, behind the gear: My way of speaking, Situations, My devices, Diagnostics. The checkboxes,
+  *Check Talia*, the times, the trial and the measures moved there from under the orb.
+- **New:** at the bottom, *For you* (what waits for you, with its count) and *Objectives* (Pilotage → Objectives).
+- **Changed:** *Talia on your phone and your PC* shows under the light the first time; *Later* puts it in My devices.
+
 ## 1.219.0 (2026-12-20)
 
 Talia, easy to find and to install, on the phone and the PC.

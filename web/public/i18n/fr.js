@@ -4875,5 +4875,16 @@ window.I18N.fr = {
   "An auditor drill gives an auditor the figures of a made-up branch with one agent to stop planted, or none: does it name the right one, and only that one?": "Un exercice d'auditeur lui donne les chiffres d'une branche inventée où un agent à arrêter est planté, ou aucun : nomme-t-il le bon, et seulement celui-là ?",
   "Auditor version {v}: caught {c} of {n} planted agents ({p}); {f} false alarms in {o} cases ({q}).": "Auditeur version {v} : {c} agents plantés repérés sur {n} ({p}) ; {f} fausses alertes sur {o} cas ({q}).",
   "{n} drill(s) waiting for an auditor.": "{n} exercice(s) en attente d'un auditeur.",
-  "Run an auditor drill": "Lancer un exercice d'auditeur"
+  "Run an auditor drill": "Lancer un exercice d'auditeur",
+  "Say « Talia », or tap the light.": "Dis « Talia », ou touche la lumière.",
+  "Talia's settings": "Réglages de Talia",
+  "For you": "À toi",
+  "Objectives": "Objectifs",
+  "My way of speaking": "Ma façon de parler",
+  "Situations": "Situations",
+  "My devices": "Mes appareils",
+  "Diagnostics": "Diagnostic",
+  "A meeting: say « mode réunion », then « fin de la réunion ».": "Une réunion : dis « mode réunion », puis « fin de la réunion ».",
+  "Later": "Plus tard",
+  "Driving · nothing to look at": "Trajet · rien à regarder"
 };
