@@ -1,4 +1,4 @@
-<!-- Talia's redesign (20/12/2026). The design team's synthesis: four Fable 5.2 experts (UX in the spirit of Don Norman, visual design after Jony Ive and Dieter Rams, a « Steve Jobs »-like product view, voice interaction), then a review of the mock-up. Lot 1 is built in 1.220.0. -->
+<!-- Talia's redesign (20/12/2026). The design team's synthesis: four Fable 5.2 experts (UX in the spirit of Don Norman, visual design after Jony Ive and Dieter Rams, a « Steve Jobs »-like product view, voice interaction), then a review of the mock-up. Lot 1 is built in 1.220.0, lot 2 in 1.222.0 (divergences: the cards come up when the answer is complete, the figure at the scale's largest step, 32 px; the thread on the device). -->
 
 # Talia, le vrai design : synthèse et arbitrages
 

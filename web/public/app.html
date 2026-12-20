@@ -988,9 +988,16 @@
     </section>
     <section id="view-talia" class="view page talia-page" hidden>
       <header class="talia-top">
-        <p id="talia-ctx" class="talia-ctx small" aria-live="polite"></p>
+        <div class="talia-top-l">
+          <p id="talia-ctx" class="talia-ctx small" aria-live="polite"></p>
+          <button id="talia-before" class="btn btn-quiet small talia-before" type="button" aria-controls="talia-thread" aria-expanded="false" hidden>Earlier today</button>
+        </div>
         <button id="talia-settings" class="talia-gear" type="button" aria-haspopup="dialog" aria-controls="talia-sheet" aria-expanded="false" aria-label="Talia's settings" title="Talia's settings"></button>
       </header>
+      <section id="talia-thread" class="talia-thread" aria-labelledby="talia-thread-h" hidden>
+        <div class="talia-thread-head"><h3 id="talia-thread-h" tabindex="-1">Today</h3><button id="talia-thread-close" class="btn btn-quiet small" type="button">Close</button></div>
+        <div id="talia-thread-list" class="talia-thread-list"></div>
+      </section>
       <p id="talia-meeting" class="talia-meeting small" role="status" hidden><span class="rec-dot" aria-hidden="true"></span> A meeting is being recorded. Say « fin de la réunion » to end it and get the summary.</p>
       <p id="talia-meeting-live" class="talia-meeting-live small no-i18n" aria-live="off" hidden></p>
       <div class="talia-stage">
@@ -1008,6 +1015,7 @@
       <div id="talia-results" class="talia-results"></div>
       <nav class="talia-dock" aria-label="Talia">
         <a id="talia-todo" class="talia-dock-a"><span class="talia-dock-i" aria-hidden="true"></span><span>For you</span><b id="talia-todo-n" class="talia-n no-i18n" hidden></b></a>
+        <span id="talia-dock-orb" class="talia-dock-orb"></span>
         <a id="talia-goals" class="talia-dock-a" href="#pilotage"><span class="talia-dock-i" aria-hidden="true"></span><span>Objectives</span></a>
       </nav>
       <div id="talia-sheet" class="talia-sheet" role="dialog" aria-labelledby="talia-sheet-title" hidden>

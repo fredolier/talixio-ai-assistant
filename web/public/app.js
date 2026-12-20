@@ -74,7 +74,7 @@ function mdCard(escaped) {
     const vs = pts.map(p => p[1]), lo = Math.min(...vs), hi = Math.max(...vs), span = hi - lo || 1, W = 300, H = 90;
     const xy = pts.map((p, i) => `${(i / (pts.length - 1) * W).toFixed(1)},${(H - 6 - (p[1] - lo) / span * (H - 12)).toFixed(1)}`).join(' ');
     const label = `${esc(String(pts[0][0]))} → ${esc(String(pts.at(-1)[0]))}`;
-    return `<div class="mdcard mdcard-line">${head}<svg class="mdcard-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(String(c.title || ''))}: ${label}"><polyline points="${xy}" fill="none" vector-effect="non-scaling-stroke"/></svg>`
+    return `<div class="mdcard mdcard-line">${head}<svg class="mdcard-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(String(c.title || ''))}: ${label}"><polygon class="mdcard-area" points="0,${H} ${xy} ${W},${H}"/><polyline points="${xy}" fill="none" vector-effect="non-scaling-stroke"/></svg>`
       + `<div class="mdcard-axis"><span>${esc(String(pts[0][0]))}</span><span>${num(lo)} – ${num(hi)}${c.unit ? ' ' + esc(String(c.unit)) : ''}</span><span>${esc(String(pts.at(-1)[0]))}</span></div></div>`;
   }
   if (c.type === 'table' && Array.isArray(c.rows)) {
@@ -9108,6 +9108,8 @@ function taliaSet(state, text) {
   else if (state === 'ecoute') clearTimeout(talia.micTimer);
   $('#talia-state').textContent = text ?? t(TALIA_STATES[state] || '');
   $('#talia-stop').hidden = !['ecoute', 'pense', 'parle', 'attend'].includes(state);
+  clearTimeout(talia.tidyT); // 1.222.0: back at rest, the answer goes to the day's thread after a while, unless you hold it
+  if (state === 'veille' && talia.shown && !talia.shown.held) talia.tidyT = setTimeout(() => taliaTidy(), TALIA_TIDY_MS());
 }
 /** The part of an answer to read aloud: before a « --- » line, without Markdown, links and code. */
 function taliaSpoken(text) {
@@ -9236,11 +9238,76 @@ async function taliaStop(spoken) {
   if (said) { taliaSet('parle'); await taliaSay(said); }
   taliaSet('veille', said || undefined);
 }
-function taliaCard(title, secs, html, cls = '') {
+/**
+ * 1.222.0 (lot 2 of docs/design/talia/presence.md): one answer at a time. The answer shown is a « turn »: its cards come
+ * up while the light steps aside into the dock; the turn before goes to the day's thread (« Earlier today », or pull the
+ * screen down). Back at rest, the turn leaves for the thread after TALIA_TIDY_MS, unless you touched it or it waits for
+ * your decision. The thread keeps today only, on this device.
+ */
+const TALIA_TIDY_MS = () => window.TALIXIO_TIDY_MS || 10000;
+const taliaDay = () => new Date().toLocaleDateString('sv');
+function taliaThread() {
+  try { const d = JSON.parse(localStorage.getItem('taliaThread') || '{}'); return d.day === taliaDay() && Array.isArray(d.items) ? d.items : []; } catch { return []; }
+}
+function taliaThreadSave(items) { try { localStorage.setItem('taliaThread', JSON.stringify({ day: taliaDay(), items: items.slice(0, 40) })); } catch {} }
+function taliaShow(said = '') {
+  taliaTidy(true);
+  const el = document.createElement('div'); el.className = 'talia-turn';
+  $('#talia-results').append(el);
+  talia.shown = { el, said, parts: [], held: false };
+  $('#view-talia').classList.add('showing');
+  $('#talia-dock-orb').append($('#talia-orb')); // the light steps aside, into the dock
+  return el;
+}
+function taliaTidy(now = false) {
+  clearTimeout(talia.tidyT);
+  const s = talia.shown; if (!s) return;
+  talia.shown = null;
+  if (s.parts.length) { taliaThreadSave([{ at: Date.now(), said: s.said, parts: s.parts }, ...taliaThread()]); taliaBefore(); }
+  if (now || matchMedia('(prefers-reduced-motion: reduce)').matches) s.el.remove();
+  else { s.el.classList.add('leaving'); setTimeout(() => s.el.remove(), 220); }
+  $('#view-talia').classList.remove('showing');
+  $('.talia-stage').prepend($('#talia-orb')); // the light takes the centre again
+}
+function taliaBefore() {
+  const n = taliaThread().length, b = $('#talia-before');
+  b.hidden = !n; b.textContent = t('Earlier today ({n})', { n });
+}
+function taliaThreadOpen(open) {
+  const box = $('#talia-thread');
+  box.hidden = !open; $('#talia-before').setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (!open) { $('#talia-before').focus(); return; }
+  const list = $('#talia-thread-list'); list.textContent = '';
+  const items = taliaThread();
+  for (const it of items) {
+    const a = document.createElement('article'); a.className = 'talia-past';
+    const when = new Date(it.at).toLocaleTimeString(LOCALE.length ? LOCALE : 'en-US', { hour: '2-digit', minute: '2-digit' });
+    a.innerHTML = `<p class="talia-past-said small"><span class="no-i18n">${it.said ? esc('« ' + it.said + ' »') + ' · ' : ''}${esc(when)}</span></p>`
+      + (it.parts || []).map(p => p.failed ? `<p class="no-i18n">${esc(p.text)}</p>` : `<div class="no-i18n md">${md(p.text)}</div>`).join('');
+    list.append(a);
+  }
+  taliaFold(list);
+  if (!items.length) list.innerHTML = `<p class="muted">${esc(t('Nothing yet today.'))}</p>`;
+  $('#talia-thread h3').focus();
+}
+function taliaCard(title, secs, html, cls = '', keep = null) {
   const card = document.createElement('div'); card.className = 'talia-card ' + cls;
   card.innerHTML = `<div class="talia-card-head"><b class="no-i18n">${esc(title)}</b>${secs == null ? '' : `<span class="muted small">${esc(t('{s} s', { s: (secs / 1000).toFixed(1) }))}</span>`}</div>${html}`;
-  $('#talia-results').prepend(card);
+  (talia.shown?.el || taliaShow()).append(card);
+  if (keep) talia.shown.parts.push(keep);
+  taliaFold(card);
   return card;
+}
+/** A table shows five rows, then « and N more » that unfolds. */
+function taliaFold(box) {
+  box.querySelectorAll('.mdcard-table tbody').forEach(tb => {
+    const rows = [...tb.rows]; if (rows.length <= 6) return;
+    rows.slice(5).forEach(r => { r.hidden = true; });
+    const more = document.createElement('button'); more.type = 'button'; more.className = 'btn btn-quiet small talia-more';
+    more.textContent = t('And {n} more', { n: rows.length - 5 });
+    more.onclick = () => { rows.forEach(r => { r.hidden = false; }); more.remove(); };
+    tb.closest('.mdcard').append(more);
+  });
 }
 /**
  * A request that leaves the server (class B, 1.118.0): said « oui » aloud, it is confirmed here with a touch, one button
@@ -9428,7 +9495,9 @@ async function taliaTurn(r) {
   } else { const h = await taliaHear(blob, ext); said = h.text; talia.heardMs = h.ms; }
   const heard = performance.now() - t0;
   if (talia.stopped) return;
-  if (results) for (const x of [...results].reverse()) taliaCard(x.label, x.ms, `<p class="no-i18n">${esc(x.error || x.text || t('Nothing was recognised.'))}</p>`, x.error ? 'failed' : '');
+  const turn = talia.turnN = (talia.turnN || 0) + 1, show = () => { if (talia.shown?.turn !== turn) { taliaShow(said); talia.shown.turn = turn; } };
+  if (results) show();
+  if (results) for (const x of results) taliaCard(x.label, x.ms, `<p class="no-i18n">${esc(x.error || x.text || t('Nothing was recognised.'))}</p>`, x.error ? 'failed' : '');
   if (!said) { taliaSet('veille', t('Nothing was recognised.')); return; }
   $('#talia-sub').textContent = '« ' + said + ' »';
   if (taliaIsStop(said)) { await taliaStop(true); return; }
@@ -9468,11 +9537,13 @@ async function taliaTurn(r) {
   taliaTimes(heard, answered, reply?.meta?.model, { transcribed: talia.heardMs, first: out.timing?.first_ms });
   if (!content.trim()) { // 1.167.0: no answer came back: said, never a silent return to rest
     const say = t('No answer came back. Look in the chat: it shows the answer when it arrives, or why it failed.');
-    taliaCard('Talia', answered, `<p>${esc(say)} <a href="#chat">${esc(t('See it in the chat'))}</a></p>`, 'failed');
+    show(); taliaCard('Talia', answered, `<p>${esc(say)} <a href="#chat">${esc(t('See it in the chat'))}</a></p>`, 'failed', { text: say, failed: true });
     taliaCheck().catch(() => {}); // 1.203.0: the check says why, when the cause is on this server
     $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('erreur', say); return;
   }
-  const card = taliaCard('Talia', trial ? answered : null, `<div class="no-i18n md">${md(content)}</div>`, 'talia-answer');
+  show();
+  const card = taliaCard('Talia', trial ? answered : null, `<div class="no-i18n md">${md(content)}</div>`, 'talia-answer', { text: content });
+  if (reply?.meta?.confirm || reply?.meta?.question || reply?.meta?.gesture) talia.shown.held = true; // a decision waits: it stays
   if (reply?.meta?.confirm) taliaConfirm(card, +reply.meta.confirm);
   if (reply?.meta?.question) taliaOptions(card, reply.meta.question);
   if (reply?.meta?.gesture) card.append(taliaGestureCard(reply.meta.gesture, () => taliaGestures().catch(() => {})));
@@ -9562,6 +9633,18 @@ async function loadTalia() {
   try { $('#talia-quick').checked = localStorage.getItem('taliaQuick') === '1'; } catch {}
   $('#talia-quick').onchange = e => { try { localStorage.setItem('taliaQuick', e.target.checked ? '1' : '0'); } catch {} };
   $('#talia-check').onclick = () => taliaCheck().catch(e => toast(e.message));
+  // 1.222.0: the day's thread: « Earlier today », or pull the screen down from the top; Escape closes it
+  taliaBefore();
+  $('#talia-before').onclick = () => taliaThreadOpen($('#talia-thread').hidden);
+  $('#talia-thread-close').onclick = () => taliaThreadOpen(false);
+  $('#talia-thread').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); taliaThreadOpen(false); } });
+  const hold = () => { if (talia.shown) { talia.shown.held = true; clearTimeout(talia.tidyT); } };
+  for (const ev of ['pointerdown', 'focusin', 'wheel']) $('#talia-results').addEventListener(ev, hold, { passive: true });
+  let pull = null;
+  $('#view-talia').addEventListener('touchstart', e => { pull = (document.scrollingElement.scrollTop || 0) <= 0 && $('#view-talia').scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+  $('#view-talia').addEventListener('touchmove', e => {
+    if (pull != null && e.touches[0].clientY - pull > 80 && $('#talia-thread').hidden && taliaThread().length) { pull = null; taliaThreadOpen(true); }
+  }, { passive: true });
 }
 /** 1.206.0 (R253): while a meeting is recorded, Talia's screen says so, and how to end it. */
 function taliaMeetingBar() {

@@ -14,6 +14,11 @@
   misheard, replaced by the name after every transcription (voice notes, dictation, meetings). The names are also given
   to the service as hints: Gemini, OpenAI, Mistral and local whisper.cpp; not to the other European providers, whose
   support is not known. If a service refuses them, it is asked again without.
+- **One answer at a time** (1.222.0): when Talia answers, the light moves into the bar at the bottom, between *For you*
+  and *Objectives*, and the answer's cards come up in the middle. A table shows five rows, then *And N more*. When the
+  next answer comes, the one before goes to the day's thread; at rest, an answer also leaves after ten seconds, unless
+  you touched it or it waits for your decision. *Earlier today* (top left), or pulling the screen down, opens the
+  thread: today's questions and answers, newest first, on this device. Escape or *Close* closes it.
 - **A meeting transcribed as it goes** (1.221.0): on Talia's screen, say « mode réunion »; the screen stays on Talia
   and every 30 seconds the last piece is transcribed, its last line shown under the light. During the meeting, ask
   Talia « what did we decide? » or « who spoke about the budget? »: she answers from the meeting so far. Say « fin de

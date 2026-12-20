@@ -3,6 +3,17 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.222.0 (2026-12-20)
+
+Talia's answers, one at a time: lot 2 of the redesign (`docs/design/talia/presence.md`).
+
+- **New:** when Talia answers, the light steps aside into the bar at the bottom and the answer's cards come up; the
+  answer before goes to the day's thread, opened by « Earlier today » or by pulling the screen down.
+- **New:** at rest, an answer leaves for the thread after ten seconds, unless you touched it or it waits for your
+  decision.
+- **Changed:** Talia's cards are redrawn: no coloured edge or shadow, a bigger figure, a table of five rows then « and N
+  more », an area under the line.
+
 ## 1.221.0 (2026-12-20)
 
 A meeting transcribed as it goes, on Talia's screen.
