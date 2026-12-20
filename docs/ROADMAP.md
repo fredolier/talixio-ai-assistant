@@ -168,6 +168,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.219.0, Fred could not find where to get Talia): Talia's screen offers the Android app and talia-pc.exe (served
   by the assistant, `TaliaPc`, `/api/talia/pc(.exe)`) with the command that connects the PC, and says why either is
   missing. Left: no installer for the PC (a plain program, no start menu entry); the QR code opens the page, not the APK.
+- Done (1.222.0, Talia's redesign, lot 2 of `docs/design/talia/presence.md`): one answer at a time, the light steps
+  aside into the dock (64 px) while the cards come up (320 ms, 60 ms apart; out in 200 ms), the answer before goes to the
+  day's thread (« Earlier today », or pull down; today only, on the device), at rest an untouched answer leaves after
+  10 s and one waiting for a decision stays, tables show five rows then « and N more », the line card gets its area,
+  cards lose coloured edges and shadows. Left: the cards come up when the answer is complete, not line by line in step
+  with the voice; the figure is 32 px (the scale's largest step), not 48; the thread is on the device only (the chat
+  keeps the history); several cards side by side on a big screen wait for lot 5.
 - Done (1.221.0, Fred, 20/12: « important »): a meeting started on Talia's screen is transcribed as it goes (30 s
   pieces, `Recordings::live`, the end of the previous pieces given to the next so the speaker labels carry over), Talia
   answers « what did we decide? » from it during the meeting, and the minutes come from the pieces without sending the
@@ -177,8 +184,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   that recognises a known person from one meeting to the next only with that person's consent (GDPR, biometric data).
 - Done in part (1.220.0, Talia's redesign, lot 1 of `docs/design/talia/presence.md`): an empty, dark screen, a light
   whose colour says who speaks and whose ring follows the microphone, the settings in a sheet (four groups), the install
-  card once under the light, « For you » and « Objectives » under the thumb. Next, in order: lot 2, one card at a time while the light
-  steps aside, the day's thread; lot 3, readable approvals (the gesture written, the button naming the action and its
+  card once under the light, « For you » and « Objectives » under the thumb. Next, in order (lot 2 done in 1.222.0):
+  lot 3, readable approvals (the gesture written, the button naming the action and its
   recipient, the 10 s ring, class C without a button, options said by their word, spoken-style rules, « silence »,
   « répète », « plus tard », « fin de réunion »); lot 4, « For you » and « Objectives » as Talia's own lists, the « done »
   sound, vibrations in the Android app; lot 5, the PC in three zones and a small light everywhere in the assistant.

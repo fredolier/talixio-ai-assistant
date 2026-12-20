@@ -15,6 +15,12 @@
   entendu, remplacées par le nom après chaque transcription (notes vocales, dictée, réunions). Les noms sont aussi donnés
   au service comme indices : Gemini, OpenAI, Mistral et whisper.cpp en local ; pas aux autres fournisseurs européens, dont
   on ne sait pas s'ils les acceptent. Si un service les refuse, on le lui redemande sans.
+- **Une réponse à la fois** (1.222.0) : quand Talia répond, la lumière se range dans la barre du bas, entre *À toi* et
+  *Objectifs*, et les cartes de la réponse montent au milieu. Un tableau montre cinq lignes, puis *Et N de plus*. À la
+  réponse suivante, la précédente part dans le fil du jour ; au repos, une réponse part aussi au bout de dix secondes,
+  sauf si vous l'avez touchée ou si elle attend votre décision. *Plus tôt aujourd'hui* (en haut à gauche), ou tirer
+  l'écran vers le bas, ouvre le fil : les questions et réponses du jour, les plus récentes d'abord, sur cet appareil.
+  Échap ou *Fermer* le referme.
 - **Une réunion transcrite au fur et à mesure** (1.221.0) : sur l'écran de Talia, dites « mode réunion » ; l'écran reste
   sur Talia et toutes les 30 secondes le dernier morceau est transcrit, sa dernière ligne s'affiche sous la lumière.
   Pendant la réunion, demandez à Talia « qu'est-ce qu'on a décidé ? » ou « qui a parlé du budget ? » : elle répond

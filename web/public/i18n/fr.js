@@ -4887,5 +4887,9 @@ window.I18N.fr = {
   "A meeting: say « mode réunion », then « fin de la réunion ».": "Une réunion : dis « mode réunion », puis « fin de la réunion ».",
   "Later": "Plus tard",
   "Driving · nothing to look at": "Trajet · rien à regarder",
-  "« Talia on your phone and your PC » is under the light until you choose « Later ».": "« Talia sur votre téléphone et votre PC » reste sous la lumière tant que vous n'avez pas choisi « Plus tard »."
+  "« Talia on your phone and your PC » is under the light until you choose « Later ».": "« Talia sur votre téléphone et votre PC » reste sous la lumière tant que vous n'avez pas choisi « Plus tard ».",
+  "Earlier today": "Plus tôt aujourd'hui",
+  "Earlier today ({n})": "Plus tôt aujourd'hui ({n})",
+  "Nothing yet today.": "Rien encore aujourd'hui.",
+  "And {n} more": "Et {n} de plus"
 };

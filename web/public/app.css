@@ -4584,3 +4584,40 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 }
 /* === section: Talia's meeting as it goes (1.221.0) === */
 .talia-meeting-live{margin:0 auto;max-width:40em;color:var(--muted-foreground);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* === section: Talia's answers, one at a time (1.222.0) === */
+/* Lot 2 of docs/design/talia/presence.md: the answer's cards come up while the light steps aside into the dock (Talia
+   « moves over to show »), one answer at a time; the one before goes to the day's thread. The cards lose their coloured
+   edges and shadows: on the dark screen a card is the one lit surface. The figure uses the scale's largest step. */
+:root{--talia-orb-small:4rem;--talia-card-in:320ms;--talia-card-out:200ms;--talia-step:60ms;--talia-row:2.75rem}
+.talia-top-l{display:flex;align-items:center;gap:var(--sp-3);min-width:0}
+.talia-thread{display:flex;flex-direction:column;gap:var(--sp-3);margin:var(--sp-2) 0 var(--sp-4)}
+.talia-thread-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+.talia-thread-head h3{margin:0;font-size:var(--fs-3)}
+.talia-thread-list{display:flex;flex-direction:column;gap:var(--sp-3)}
+.talia-past{border:1px solid var(--border);border-radius:var(--r);padding:var(--sp-4);background:var(--card)}
+.talia-past-said{margin:0 0 var(--sp-2);color:var(--muted-foreground)}
+.talia-dock-orb{display:grid;place-items:center}
+.talia-page .talia-dock .talia-orb{width:var(--talia-orb-small);height:var(--talia-orb-small);animation:talia-aside var(--talia-card-in) var(--ease) 1}
+@keyframes talia-aside{from{transform:scale(1.8) translateY(calc(var(--sp-10) * -1));opacity:.5}}
+.talia-page.showing .talia-stage{flex:0 0 auto;padding:var(--sp-4) 0 0}
+.talia-results>.talia-turn{grid-column:1/-1}
+.talia-turn{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--talia-col),1fr));gap:var(--sp-3)}
+.talia-turn>.talia-card{animation:talia-card-in var(--talia-card-in) var(--ease) backwards}
+.talia-turn>.talia-card:nth-child(2){animation-delay:var(--talia-step)}
+.talia-turn>.talia-card:nth-child(n+3){animation-delay:calc(var(--talia-step) * 2)}
+@keyframes talia-card-in{from{opacity:0;transform:translateY(var(--sp-4))}}
+.talia-turn.leaving{animation:talia-card-out var(--talia-card-out) var(--ease) forwards}
+@keyframes talia-card-out{to{opacity:0;transform:translateY(calc(var(--sp-2) * -1))}}
+.talia-page .talia-card,.talia-page .talia-card.talia-answer{padding:var(--sp-5);border-color:var(--border);box-shadow:none}
+.talia-page .mdcard{border:0;padding:0;background:none;max-width:none}
+.talia-page .mdcard-value{font-size:var(--fs-7)}
+.talia-page .mdcard-delta{color:var(--muted-foreground)}
+.talia-page .mdcard-table tbody tr{height:var(--talia-row)}
+.talia-page .talia-more{margin-top:var(--sp-2)}
+.mdcard-area{stroke:none;fill:var(--brand);fill-opacity:.1}
+@media (prefers-reduced-motion:reduce){.talia-turn,.talia-turn>.talia-card,.talia-page .talia-dock .talia-orb{animation:none}}
+.talia-page.showing .talia-first{display:none}
+.talia-page .mdcard-table table{min-width:0}
+.talia-page .mdcard-table .table-wrap{border:0;border-radius:0;background:none}
+.talia-page .mdcard-table td:first-child{color:var(--foreground);white-space:normal}
+.talia-page .mdcard-table :is(td,th):last-child{text-align:right;font-variant-numeric:tabular-nums}
