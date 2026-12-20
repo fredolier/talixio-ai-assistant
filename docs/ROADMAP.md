@@ -165,6 +165,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from J0-3: Piper is installed by hand (no install.sh step, no Docker image change); a voice is read sentence by
   sentence, each a request (no streaming of the sound inside a sentence); the voices are not compared side by side on a
   real phone (Fred's ear decides); no cloud voice (Mistral, ElevenLabs: confidentiality first).
+- Done (1.219.0, Fred could not find where to get Talia): Talia's screen offers the Android app and talia-pc.exe (served
+  by the assistant, `TaliaPc`, `/api/talia/pc(.exe)`) with the command that connects the PC, and says why either is
+  missing. Left: no installer for the PC (a plain program, no start menu entry); the QR code opens the page, not the APK.
 - Done in part: J4-1 (1.205.0): Talia's ears on a Windows PC (`desktop/talia_pc.py`, workflow *talia pc* →
   pre-release `talia-pc`): openWakeWord's streaming pipeline as the Android app's, the models from `/api/talia/wake`,
   paired as a device (`/api/pair`), one turn through `/api/talia/hear` and the streamed chat, the server's Piper voice or

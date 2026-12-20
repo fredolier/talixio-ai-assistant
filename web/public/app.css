@@ -4497,3 +4497,16 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 }
 /* === section: Talia's meeting (1.206.0) === */
 .talia-meeting{display:flex;align-items:center;gap:var(--sp-2);margin:var(--sp-2) auto;padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-left:var(--sp-1) solid var(--destructive);border-radius:var(--r-sm);background:var(--card);max-width:40em}
+/* === section: getting Talia (1.219.0) === */
+.talia-get{margin:var(--sp-5) 0;display:flex;flex-direction:column;gap:var(--sp-3)}
+.talia-get h3{margin:0}
+.talia-get-row{border:1px solid var(--border);border-radius:var(--r-sm);padding:var(--sp-3);background:var(--card)}
+.talia-get-row h4{margin:0 0 var(--sp-2)}
+.talia-get-row p{margin:var(--sp-2) 0 0}
+.talia-get-qr{width:calc(var(--sp-6) * 6);margin-top:var(--sp-2)}
+.talia-pc-pair{margin-top:var(--sp-3)}
+.talia-pc-cmd-row{align-items:center;gap:var(--sp-2);flex-wrap:nowrap}
+.talia-pc-cmd{flex:1 1 auto;min-width:0;word-break:break-all;font-size:var(--fs-1);padding:var(--sp-1) var(--sp-2);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--muted)}
+@media (max-width:760px){
+  .talia-get .btn{height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
+}

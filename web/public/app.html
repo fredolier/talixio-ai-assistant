@@ -798,6 +798,7 @@
             <div class="card set-card" id="devices-card">
               <div class="row between"><h4>Devices</h4><button id="pair-start" class="btn" type="button">Connect a phone</button></div>
               <p class="muted small">Where you are signed in. Sign out a device you lost or no longer use: it is asked for the password again.</p>
+              <p class="small"><a href="#talia">Talia for Android and for the PC: download them on Talia's screen</a></p>
               <div id="pair-box" class="pair-box" hidden>
                 <p id="pair-howto" class="small">Scan this code with the phone's camera, then tap <b>Connect this device</b> on the phone. It works once, for 2 minutes. No password to type.</p>
                 <div id="pair-qr" class="qr"></div>
@@ -1011,6 +1012,21 @@
         <ul id="talia-check-list" class="talia-check-list" hidden></ul>
       </div>
       <p id="talia-android" class="muted small talia-android" hidden></p>
+      <section id="talia-get" class="talia-get" hidden>
+        <h3>Talia on your phone and your PC</h3>
+        <div class="talia-get-row">
+          <h4>Android</h4>
+          <div id="talia-get-android" class="small"></div>
+        </div>
+        <div class="talia-get-row">
+          <h4>Windows PC</h4>
+          <div id="talia-get-pc" class="small"></div>
+          <div id="talia-pc-pair" class="talia-pc-pair" hidden>
+            <p class="small">In a terminal, in the folder where talia-pc.exe is, run this command once (it works once, for 2 minutes). Then run <code class="no-i18n">talia-pc</code> to listen.</p>
+            <div class="row talia-pc-cmd-row"><code id="talia-pc-cmd" class="talia-pc-cmd no-i18n"></code><button id="talia-pc-copy" class="btn small btn-quiet" type="button">Copy</button></div>
+          </div>
+        </div>
+      </section>
       <section id="talia-gestures" class="talia-gestures" hidden>
         <h3>Only you</h3>
         <p class="muted small">Steps an agent or the assistant prepared for you: nothing runs them. Do them, then mark them done (or say « gesture done »).</p>

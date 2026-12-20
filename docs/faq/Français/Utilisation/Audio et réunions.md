@@ -79,6 +79,14 @@
   `TALIXIO_TALIA_BUILD=off` coupe la récupération. Si le dépôt est privé (1.217.0), le serveur a besoin d'un jeton en
   lecture seule : Réglages → *Sauvegardes et mises à jour* → *Jeton GitHub pour l'appli Talia* (voir *Mettre à jour
   Talixio*).
+- **Où récupérer Talia** (1.219.0) : ouvrez l'écran de Talia (Plus → Talia ; Réglages → Appareils y mène). Sous
+  *Talia sur votre téléphone et votre PC* : **Android** : *Télécharger Talia pour Android* ; sur un ordinateur, scannez
+  le QR code avec le téléphone pour ouvrir la même page dessus (connecté), touchez le lien, ouvrez le fichier téléchargé
+  et autorisez une fois les installations depuis le navigateur. **PC Windows** : *Télécharger talia-pc.exe*, puis
+  *Connecter ce PC* : lancez une fois la commande affichée dans un terminal, dans le dossier de talia-pc.exe (elle marche
+  une fois, pendant 2 minutes), puis `talia-pc` pour écouter. Quand l'un des deux n'est pas encore là, l'écran dit
+  pourquoi (pas encore récupéré, récupération coupée sur ce serveur, ou l'erreur de la dernière tentative) ;
+  `talixio talia-apk fetch` et `talixio talia-pc fetch` les récupèrent tout de suite sur le serveur.
 - **Talia sur votre PC** (1.205.0, Windows) : *talia-pc.exe* écoute « Talia » sur le micro du PC, puis envoie ce que
   vous dites ensuite à l'assistant et lit la réponse courte à voix haute (les détails s'affichent dans sa fenêtre). Rien
   ne quitte le PC avant le mot. Téléchargez-le depuis la pré-version *talia-pc* du dépôt de l'assistant

@@ -252,6 +252,7 @@ final class App
     public function taliaApp(): TaliaApp { return new TaliaApp($this); }
     public function taliaWake(): TaliaWake { return new TaliaWake($this); }
     public function taliaVoice(): TaliaVoice { return new TaliaVoice($this); }
+    public function taliaPc(): TaliaPc { return new TaliaPc($this); }
     public function gestures(): Gestures { return new Gestures($this); }
     public function quotas(): Quotas { return new Quotas($this); }
     public function watchers(): Watchers { return new Watchers($this); }
