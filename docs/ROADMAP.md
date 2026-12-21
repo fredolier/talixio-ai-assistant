@@ -123,6 +123,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - The Director reads a project's dossier before starting agent work (`director-knowledge.md` §7).
 - Objectives: the "context commands and decision log" idea discussed for 1.60.0.
 - Board pairing token: rotation with a "last used" date (unsure).
+- Done (1.226.0): the missions back in Pilotage → Objectives (my agent team's and the background helpers'), and a
+  notice when a team mission started from the chat ends. Left: a mission's result is shown as text only (no link to the
+  team's thread); the team's missions started elsewhere than the chat (infra, dev, visibility objectives) keep their own
+  notices and are listed here too without being told twice.
 - Agent factory frozen (assessor, 2026-12-02): spawning and orchestrating teams of agents is to come from
   talixio-ai-agent-network; the assistant keeps the board, hook, listener and objectives. Decide later: connect to the
   agent network's API, then retire Director/Assessor/Relay/Conductor.

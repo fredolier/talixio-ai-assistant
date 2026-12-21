@@ -295,6 +295,7 @@ final class App
     public function team(): AgentNetwork { return $this->team ??= new AgentNetwork($this); }
     public function teamLibrary(): TeamLibrary { return new TeamLibrary($this); }
     public function teamDev(): TeamDev { return new TeamDev($this); }
+    public function teamMissions(): TeamMissions { return new TeamMissions($this); }
     public function teamVisibility(): TeamVisibility { return new TeamVisibility($this); }
     public function knowledge(): Knowledge { return $this->knowledge ??= new Knowledge($this); }
     public function google(): Google { return new Google($this); }

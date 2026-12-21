@@ -390,6 +390,12 @@ is met, and it can live with or without a repository:
 - **Without a repository:** the director's directives, a team of roles that works in parallel (a watch, a conference,
   a study). Each card shows its priority, its progress and its cost, its workers underneath. **New objective without a
   repository** puts « New objective, without a repository: » in the chat box: say what you want, the director plans it.
+- **Missions** (1.226.0): the work the chat hands off when it says « mission »: a mission given to **my agent team**
+  (its state, its age, its tokens, and its **Result** to unfold once it ends) and a **background helper** (a study or a
+  search run by one sub-agent, with its report note once written; **All background work** opens More → Background work).
+  The heading counts those under way. When a mission ends, a notice says so: a helper's report comes in the chat, a team
+  mission's notice gives the start of its result. If my agent team is not connected, the section says so: missions then
+  go to background helpers.
 
 By voice or in the chat, both kinds answer the same words: « où en est l'objectif veille ? », « compte rendu de
 l'objectif conférence », « où en sont mes objectifs ? », « arrête l'objectif veille ». When two objectives match the
