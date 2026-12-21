@@ -1,0 +1,27 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Talixio</title><style>
+html,body{height:auto}body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans)}
+.cover{position:relative;width:960px;height:288px;overflow:hidden}
+svg{position:absolute;inset:0;width:960px;height:288px;stroke:none}
+.brand{fill:var(--logo-tile)}.ink{fill:var(--foreground)}.tint{fill:var(--brand-border)}.wait{fill:var(--status-waiting)}.calm{fill:var(--muted)}.cut{fill:var(--logo-glyph)}
+.name{position:absolute;left:var(--sp-8);bottom:var(--sp-8);max-width:440px}
+h1{margin:0;font-size:104px;line-height:.95;font-weight:600;letter-spacing:-.05em}
+p{margin:var(--sp-3) 0 0;font-size:14px;line-height:20px;color:var(--muted-foreground)}
+</style></head><body><div class="cover">
+<!-- blocks: logo-tile 256x288 · foreground 96x96 · brand-border 96x96 · status-waiting 48x48 · muted 96x192
+     arrangement: one tall slab bleeding off the top, bottom and left of the zone, satellites stacked on its right
+     pattern: the speech bubble of the logo (« un assistant qui demande avant d’agir »), cut out of the slab at three sizes
+     scales: 96 = 2 x sp-12, 48 = sp-12, corners r (12) and r x 2 on the large bubble -->
+<svg viewBox="0 0 960 288" aria-hidden="true">
+<rect class="brand" x="496" y="0" width="256" height="288"/>
+<path class="cut" d="M560 64h128a24 24 0 0 1 24 24v72a24 24 0 0 1-24 24h-68l-40 32v-32h-20a24 24 0 0 1-24-24v-72a24 24 0 0 1 24-24z"/>
+<rect class="ink" x="752" y="0" width="112" height="144"/>
+<rect class="tint" x="752" y="144" width="112" height="144"/>
+<rect class="calm" x="864" y="0" width="96" height="144"/>
+<rect class="wait" x="864" y="144" width="96" height="48"/>
+<rect class="calm" x="864" y="192" width="96" height="96"/>
+<path class="ink" d="M784 184h48a12 12 0 0 1 12 12v28a12 12 0 0 1-12 12h-24l-16 13v-13h-8a12 12 0 0 1-12-12v-28a12 12 0 0 1 12-12z"/>
+</svg>
+<div class="name"><h1>Talixio</h1><p>Un assistant qui travaille pour vous, et qui demande avant d’agir.</p></div>
+</div></body></html>

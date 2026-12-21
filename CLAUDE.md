@@ -17,6 +17,7 @@ step for the frontend — the files are served as-is. UI language is **French**
 - `web/public/i18n/fr.js` — the French dictionary (`"English": "Français"`).
 - `docs/design/*.md` — design specs (e.g. `pilotage.md`). Read the relevant one
   before changing a feature; it records deliberate divergences from mockups.
+- `tools/design-sync/` — the claude.ai design system, built from the code: re-sync after a token or component change.
 - `tests/` — see below.
 
 ## Running tests (always before you push)
