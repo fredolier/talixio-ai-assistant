@@ -27,7 +27,7 @@ export const components = [
 - Le libellé est toujours visible ; le texte indicatif ne le remplace pas.
 - L’aide va dans \`.help\`, l’erreur dans \`.err\`, avec \`aria-invalid="true"\` sur le champ. L’erreur dit quoi corriger.
 - Le contour est \`input\`, à 3:1 au moins ; le focus le remplace par \`ring\`.
-- Un \`select\` n’a pas de style commun dans l’application : il prend celui de son contenant, ici \`.set-card\` (Réglages).`,
+- Un \`select\` a le même aspect partout : 36 px de haut, 28 px avec la classe \`small\` (ligne de tableau, barre d’outils), 44 px sur téléphone. Une page le place et règle sa largeur, rien d’autre.`,
     html: `<div class="ds-grid"><div class="field"><label for="f1">Nom de l’espace</label><input id="f1" value="Clients"><p class="help">Il apparaît dans la barre latérale.</p></div>
 <div class="field"><label for="f2">Modèle</label><select id="f2"><option>Équilibré (recommandé)</option><option>Rapide</option></select></div>
 <div class="field"><label for="f3">Adresse d’envoi</label><input id="f3" value="c.verdier@exemple" aria-invalid="true" aria-describedby="f3e"><p class="err" id="f3e">Il manque la fin de l’adresse (par exemple .fr).</p></div>

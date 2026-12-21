@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.226.2 (2026-12-21)
+
+The drop-down lists look the same everywhere.
+
+- **Fixed:** each page dressed its drop-down lists its own way, and some not at all (the filters of the masked data, the
+  quotas, the voice trial): four looks are left where there were fifteen to eighteen. One height, one corner, one arrow,
+  a smaller size in the table rows and tool bars, and 44 px on a phone. A long value ends with « … » instead of being cut.
+- A test (`tests/more/selects.php`) refuses a page rule that gives a list its own size, corners, font or background.
+
 ## 1.226.1 (2026-12-21)
 
 The design system can be sent to Claude from the code. Nothing changes in the app.
