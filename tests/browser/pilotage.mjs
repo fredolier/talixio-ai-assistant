@@ -76,6 +76,7 @@ export default async ctx => {
     + "$h->event(['session_id'=>'d10-need','hook_event_name'=>'Stop','cwd'=>'/work/d10-shop','last_assistant_message'=>\"The invoices are tidy. What next?\\nA) Send them\\nB) Wait for Monday\"],'d10box');"
     + "$h->event(['session_id'=>'d10-work','hook_event_name'=>'UserPromptSubmit','cwd'=>'/work/d10-api','prompt'=>'Write the tests'],'d10box');"
     + "$a->skills()->save('d10-role','A role for the D10 test','Do the D10 thing.',['kind'=>'role']);"
+    + "$m=$a->store->addJob('D10 mission: study the market','i','standard',1,'agent');$a->store->updateJob($m,['status'=>'running']);"
     + "echo $d;");
   const pref = await page.evaluate(() => localStorage.getItem('pilotTab'));
 
@@ -159,11 +160,13 @@ export default async ctx => {
       // 1.165.0 (J3-1): the objectives on a repository sit above those without one; « New objective on a repository » opens the board's form
       const objs = await page.evaluate(() => ({ h: [...document.querySelectorAll('#ppanel-chantiers .pobj-h')].map(x => x.textContent.trim()),
         above: !!(document.querySelector('#pilot-goals').compareDocumentPosition(document.querySelector('#pilot-chantiers')) & Node.DOCUMENT_POSITION_FOLLOWING),
-        filled: document.querySelector('#pilot-goals').children.length > 0 }));
+        filled: document.querySelector('#pilot-goals').children.length > 0,
+        mission: [...document.querySelectorAll('#pilot-missions [data-pmission=job]')].some(x => /D10 mission: study the market/.test(x.textContent) && x.classList.contains('run')) }));
       await page.click('#pobj-new-repo'); await idle(page);
       const form = await page.isVisible('#ab-goal');
-      check(`pilotage next ${w}: the Objectives tab lists those on a repository, then those without, and starts one on a repository from the board's form`,
-        objs.h.join('|') === 'On a repository|Without a repository' && objs.above && objs.filled && form && await page.isVisible('#ppanel-agents'), JSON.stringify({ ...objs, form }));
+      // 1.226.0: the missions handed off from the chat show there too, under the objectives
+      check(`pilotage next ${w}: the Objectives tab lists those on a repository, then those without, then the missions under way, and starts one on a repository from the board's form`,
+        objs.h.join('|') === 'On a repository|Without a repository|Missions (1 under way)' && objs.mission && objs.above && objs.filled && form && await page.isVisible('#ppanel-agents'), JSON.stringify({ ...objs, form }));
       await page.click('#ab-goal [data-pane-close]'); await idle(page);
       await tab(page, 'roles');
       await page.click('#pilot-roles .pnode[data-role-select="d10-role"]'); await page.waitForSelector('#pilot-roles .prole-detail-card [data-role-archive="d10-role"]', { timeout: 6000 }); await idle(page);
@@ -184,7 +187,7 @@ export default async ctx => {
   } finally {
     // leave the board, the work sites and the roles as the flows expect them
     await page.evaluate(async id => { try { await post(`api/agents/s/${encodeURIComponent(id)}/forget`, {}); } catch {} try { await post('api/agents/s/claude-code%3Ad10-work/forget', {}); } catch {} }, NEED).catch(() => {});
-    php(ctx, `$a->store->q('DELETE FROM jobs WHERE directive = ?', [${dir}]);$a->store->q('DELETE FROM directives WHERE id = ?', [${dir}]);`);
+    php(ctx, `$a->store->q("DELETE FROM jobs WHERE title = 'D10 mission: study the market'");$a->store->q('DELETE FROM jobs WHERE directive = ?', [${dir}]);$a->store->q('DELETE FROM directives WHERE id = ?', [${dir}]);`);
     await page.evaluate(async () => { try { await post('api/roles/d10-role/archive', { on: true }); await post('api/roles/d10-role/delete', {}); } catch {} }).catch(() => {});
     await page.evaluate(p => { if (p == null) localStorage.removeItem('pilotTab'); else localStorage.setItem('pilotTab', p); }, pref).catch(() => {});
   }

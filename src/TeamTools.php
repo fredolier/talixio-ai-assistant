@@ -39,7 +39,8 @@ final class TeamTools
                 if (($g = $this->tools->outsideRuntime('Give my agent team a mission')) !== null) return $g;
                 try { $m = $this->app->team()->start((string)$a['objective'], (string)$a['criterion']); }
                 catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
-                return "mission {$m['id']} given to the team ({$m['state']}); follow it with team_missions.";
+                $this->app->teamMissions()->track($m, (string)$a['objective']);
+                return "mission {$m['id']} given to the team ({$m['state']}); follow it with team_missions. Tell the user it shows on Pilotage → Objectives → Missions and that a notice comes when it ends.";
             },
             fn(array $a) => 'Give my agent team the mission: ' . AgentNetwork::shown((string)($a['objective'] ?? ''), 1200) . "\nAchieved when: " . AgentNetwork::shown((string)($a['criterion'] ?? ''), 600));
         $this->tools->register('team_code_session', 'Have my agent team run one Claude Code session on one of its code projects: it works on a branch fleet/<topic>-<date> in a '

@@ -247,6 +247,23 @@ $sr = $da->agentHub()->stopGoalNamed('docs');
 check('team dev: « arrête l\'objectif docs » stops the team\'s mission', str_contains($sr, 'Stopped the objective « docs »') && $lastReq()['path'] === '/api/missions/m-00aa11bb22cd/stop', $sr);
 check('team dev: aloud() without the paragraph is empty, the pull request is still found', \Talixio\TeamDev::aloud("Done.\npull request: https://github.com/a/b/pull/3") === ''
     && \Talixio\TeamDev::pullRequest("pull request: https://github.com/a/b/pull/3") === 'https://github.com/a/b/pull/3');
+// 1.226.0: a mission given from the chat (team_mission_start) is followed too, its end said once with where to read it all
+$ma = App::fromEnv(); $ma->cfg->notify = [];
+$tmm = $ma->teamMissions();
+$n = count($requests());
+check('team missions: nothing started from the chat, no call', $tmm->follow() === 0 && count($requests()) === $n);
+$tmm->track(['id' => 'm-00aa11bb22cf', 'state' => 'running'], "Study   the market\nfor Talixio AI Assistant");
+file_put_contents("$log.missions", json_encode([['id' => 'm-00aa11bb22cf', 'objective' => 'x', 'state' => 'running', 'created_ms' => 1765000000000]]));
+$q0 = (int)$ma->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn();
+check('team missions: still running, nothing said', $tmm->follow() === 0 && (int)$ma->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn() === $q0);
+file_put_contents("$log.missions", json_encode([['id' => 'm-00aa11bb22cf', 'objective' => 'x', 'state' => 'achieved', 'created_ms' => 1765000000000, 'result' => "Three competitors found.\u{202E} " . str_repeat('a', 900)]]));
+check('team missions: the end is said once', $tmm->follow() === 1 && $tmm->follow() === 0 && $tmm->open() === []);
+$last = $ma->store->q('SELECT title, body FROM notifications ORDER BY id DESC LIMIT 1')->fetch();
+check('team missions: the notice gives the state, the person\'s objective, the start of the result (cleaned) and where to read it all',
+    $last['title'] === 'Mission of my agent team: done' && str_contains($last['body'], '« Study the market for Talixio AI Assistant »')
+    && str_contains($last['body'], 'Three competitors found.') && !str_contains($last['body'], "\u{202E}") && mb_strlen($last['body']) < 900
+    && str_contains($last['body'], 'Pilotage → Objectives → Missions'), json_encode($last, JSON_UNESCAPED_UNICODE));
+@unlink("$log.missions");
 // 1.209.0 (PRD J5-1): the infrastructure pilot: a critical machine becomes a mission for the team's infra/watcher
 $da->cfg->infraAlertSecret = 'alert-secret-0123456789'; $da->cfg->infraTeam = 'off';
 $infra = new \Talixio\InfraTools($da->tools, $da);

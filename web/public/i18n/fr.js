@@ -4913,5 +4913,15 @@ window.I18N.fr = {
   "No objective yet: tell Talia what you want reached.": "Aucun objectif pour l'instant : dis à Talia ce que tu veux atteindre.",
   "A team of roles": "Une équipe de rôles",
   "{ok} of {n} done": "{ok} sur {n} terminés",
-  "Speak to Talia": "Parler à Talia"
+  "Speak to Talia": "Parler à Talia",
+  "Work handed off from the chat: to my agent team, or to a background helper. A notice comes when each one ends.": "Le travail confié depuis la discussion : à mon équipe d'agents, ou à un assistant en arrière-plan. Une notification arrive quand chacun se termine.",
+  "waiting": "en attente",
+  "Background helper": "Assistant en arrière-plan",
+  "All background work": "Tous les travaux en arrière-plan",
+  "My agent team is not connected: missions go to background helpers. Connect it in Settings → My agent team.": "Mon équipe d'agents n'est pas connectée : les missions vont aux assistants en arrière-plan. Connecte-la dans Réglages → Mon équipe d'agents.",
+  "My agent team did not answer: {e}": "Mon équipe d'agents n'a pas répondu : {e}",
+  "No mission yet. Ask in the chat, e.g. « give my agent team a mission… » or « look into … in the background ».": "Aucune mission pour l'instant. Demande-le dans la discussion, par exemple « donne une mission à mon équipe d'agents… » ou « étudie … en arrière-plan ».",
+  "Missions ({n} under way)": "Missions ({n} en cours)",
+  "Mission of my agent team: {state}": "Mission de mon équipe d'agents : {state}",
+  "The whole result: Pilotage → Objectives → Missions, or ask « what did my team find? ».": "Le résultat complet : Pilotage → Objectifs → Missions, ou demande « qu'a trouvé mon équipe ? »."
 };

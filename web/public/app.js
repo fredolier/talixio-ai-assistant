@@ -8114,7 +8114,10 @@ async function loadPilotage() {
 async function pilotBadges() {
   const setN = (sel, v) => { const el = $(sel); if (el) el.textContent = v > 0 ? ' ' + v : ''; };
   api('api/roles').then(({ roles }) => setN('#pilot-tab-roles', (roles || []).length)).catch(() => {});
-  Promise.all([api('api/jobs'), api('api/agents')]).then(([{ directives }, { goals }]) => setN('#pilot-tab-chantiers', (directives || []).length + (goals || []).length)).catch(() => {});
+  Promise.allSettled([api('api/jobs'), api('api/agents'), api('api/team')]).then(([j, a, tm]) => {
+    const jv = j.status === 'fulfilled' ? j.value : {}, goals = a.status === 'fulfilled' ? a.value.goals || [] : [];
+    setN('#pilot-tab-chantiers', (jv.directives || []).length + goals.length + pilotMissionsOpen(jv.jobs || [], tm.status === 'fulfilled' ? tm.value : null));
+  });
   api('api/library/kb').then(kb => { const el = $('#pilot-tab-kbsrc'), src = (kb.space || '').trim(); if (el) el.textContent = src ? ' · ' + src : ''; }).catch(() => {});
 }
 function pilotAgo(ts) {
@@ -8797,7 +8800,8 @@ async function pilotChantiers() {
     $('#pobj-new-team').onclick = () => { $('#input').value = t('New objective, without a repository:') + ' '; location.hash = '#chat'; setTimeout(() => $('#input').focus(), 0); };
     goals.addEventListener('click', e => { const b = e.target.closest('[data-pobj-open]'); if (b) $('#pobj-new-repo').click(); });
   }
-  const [a, j] = await Promise.allSettled([api('api/agents'), api('api/jobs')]);
+  const [a, j, tm] = await Promise.allSettled([api('api/agents'), api('api/jobs'), api('api/team')]);
+  renderPilotMissions(j.status === 'fulfilled' ? j.value.jobs || [] : [], tm.status === 'fulfilled' ? tm.value : null, tm.status === 'rejected' ? tm.reason.message : '');
   if (a.status === 'fulfilled') {
     const st = AB_GOAL_STATE(), list = a.value.goals || [];
     goals.innerHTML = list.length ? list.map(g => {
@@ -8810,6 +8814,31 @@ async function pilotChantiers() {
   } else goals.innerHTML = `<div class="placeholder">${esc(a.reason.message)}</div>`;
   if (j.status === 'fulfilled') renderDirectives(j.value.directives || [], box, pilotChantiers);
   else box.innerHTML = `<div class="placeholder">${esc(j.reason.message)}</div>`;
+}
+// 1.226.0: the missions, back in Pilotage. The chat calls « mission » what it hands off (Agent.php): a mission given to my
+// agent team (team_mission_start) or a background helper (delegate). Since « Missions » became « Objectives » (1.165.0),
+// neither showed in Pilotage: the team's sat under To do → My agent team, the helpers' under More → Background work.
+const PMISSION_ST = { running: 'working', queued: 'waiting', achieved: 'done', done: 'done', impossible: 'could not be done', failed: 'failed', stopped: 'stopped', cancelled: 'stopped', expired: 'expired' };
+function pilotMissionsOpen(jobs, team) {
+  return (team?.missions || []).filter(m => m.state === 'running').length + jobs.filter(x => !x.directive && x.kind === 'agent' && ['queued', 'running'].includes(x.status)).length;
+}
+function renderPilotMissions(jobs, team, err) {
+  const box = $('#pilot-missions'); if (!box) return;
+  const cls = st => ['achieved', 'done'].includes(st) ? 'ok' : ['impossible', 'failed', 'expired'].includes(st) ? 'warn' : ['running', 'queued'].includes(st) ? 'run' : '';
+  const word = st => esc(t(PMISSION_ST[st] || st));
+  const teamRows = (team?.missions || []).slice(0, 10).map(m => `<div class="pobj ${cls(m.state)}" data-pmission="team"><div class="pobj-top"><b class="no-i18n">${esc(m.objective.length > 160 ? m.objective.slice(0, 160) + '…' : m.objective)}</b> <span class="pobj-st">${word(m.state)}</span></div>
+      <div class="muted small">${esc(t('My agent team'))} · ${esc(pilotAgo(m.created))}${m.tokens_spent ? ' · ' + esc(t('{n} tokens', { n: nf.format(m.tokens_spent) })) : ''}</div>
+      ${m.result ? `<details class="pmission-res"><summary>${esc(t('Result'))}</summary><div class="no-i18n">${esc(m.result)}</div></details>` : ''}</div>`);
+  const helpers = jobs.filter(x => !x.directive && x.kind === 'agent').slice(0, 10).map(x => `<div class="pobj ${cls(x.status)}" data-pmission="job"><div class="pobj-top"><b class="no-i18n">${esc(x.title)}</b> <span class="pobj-st">${word(x.status)}</span></div>
+      <div class="muted small">${esc(t('Background helper'))} · ${esc(pilotAgo(+x.created))}${x.report && !x.report.deleted ? ` · <a class="no-i18n" href="/files/${x.report.id}">${esc(x.report.name)}</a>` : ''}</div></div>`);
+  const notes = [];
+  if (team && team.configured === false) notes.push(`<p class="muted small">${esc(t('My agent team is not connected: missions go to background helpers. Connect it in Settings → My agent team.'))}</p>`);
+  if (err) notes.push(`<p class="muted small">${esc(t('My agent team did not answer: {e}', { e: err }))}</p>`);
+  const rows = [...teamRows, ...helpers];
+  box.innerHTML = notes.join('') + (rows.length ? rows.join('') : `<div class="placeholder">${esc(t('No mission yet. Ask in the chat, e.g. « give my agent team a mission… » or « look into … in the background ».'))}</div>`)
+    + (helpers.length ? `<p><a class="btn btn-quiet small pobj-all" href="#jobs">${esc(t('All background work'))}</a></p>` : '');
+  const h = $('#pobj-missions-h'), n = pilotMissionsOpen(jobs, team);
+  if (h) h.textContent = n ? t('Missions ({n} under way)', { n }) : t('Missions');
 }
 const PILOT_TREND = { up: '↑', down: '↓', flat: '→', new: '·' };
 function pRing(acc) { // acceptance 0..1 (or null) → a small donut showing the accept rate

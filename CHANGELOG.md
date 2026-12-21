@@ -3,6 +3,22 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.226.0 (2026-12-21)
+
+The missions are back in Pilotage, and a mission given to my agent team says when it ends.
+
+- **Fixed:** since « Missions » became « Objectives » (1.165.0), what the chat calls a « mission » showed nowhere in
+  Pilotage: a mission for my agent team sat under To do → My agent team, a background helper under More → Background
+  work. Pilotage → Objectives now has a **Missions** section under the objectives: the team's missions (state, age,
+  tokens, the result to unfold) and the background helpers (with their report note), the heading counting those under
+  way; the tab's number counts them too. When my agent team is not connected, the section says so.
+- **Fixed:** a mission given to my agent team from the chat (`team_mission_start`) was told to nobody when it ended:
+  only the development and visibility objectives and the infrastructure pilot had a follow-up. It is now followed every
+  two minutes while it runs (`src/TeamMissions.php`), and its end is said once by a notice: its state, your objective,
+  the start of its result (cleaned, as data) and where to read the rest.
+- The assistant, when it starts a mission, now says where to follow it (Pilotage → Objectives) and that a notice comes.
+- FAQ: Pilotage, in both languages.
+
 ## 1.225.0 (2026-12-20)
 
 Talia on a big screen, and her small light everywhere: lot 5, the last of the redesign (`docs/design/talia/presence.md`).
