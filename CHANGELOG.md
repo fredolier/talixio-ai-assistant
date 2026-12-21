@@ -3,6 +3,14 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.226.1 (2026-12-21)
+
+The design system can be sent to Claude from the code. Nothing changes in the app.
+
+- `tools/design-sync/` builds the « Talixio » design system for claude.ai from `web/public/`: 81 colours in light and dark,
+  the type styles, sizes and spacing, Geist, the logo, and 24 components with their guide and preview. The build fails
+  when a preview does not have the application's own computed styles, in either theme. See its `README.md`.
+
 ## 1.226.0 (2026-12-21)
 
 The missions are back in Pilotage, and a mission given to my agent team says when it ends.
