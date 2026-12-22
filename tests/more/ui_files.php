@@ -77,7 +77,7 @@ check('ui files: the inspector and reading widths are the socle\'s (--inspector-
 check('ui files: and none of the section\'s tokens is the scale (--fs, --sp, --r, --h-btn, --lh)', $tok !== [] && array_filter(array_keys($tok), fn($k) => preg_match('/^--(fs|sp|r|h-btn|lh)(-|$)/', $k)) === []);
 check('ui files: the breakpoints are the socle\'s (760 / 1279)', str_contains($css, '(max-width:760px)') && str_contains($css, '(max-width:1279px)'));
 check('ui files: the reader is an overlay over the scrim, its page at the reading width', (bool)preg_match('/#viewer\.viewer\{[^}]*box-shadow:var\(--shadow-xl\),0 0 0 100vmax var\(--overlay\)/', $css)
-    && (bool)preg_match('/\.md-visual\{[^}]*max-width:var\(--reading-w\)/', $css));
+    && (bool)preg_match('/\.mde-page>\*\{[^}]*max-width:var\(--reading-w\)/', (string)file_get_contents("$root/web/public/app.css")));
 
 // ---------- the hooks stay; the markup has no icon of its own ----------
 $ids = ['view-library', 'lib-upload-input', 'lib-toolbar', 'lib-tree-btn', 'lib-back', 'lib-up', 'lib-crumbs', 'lib-search', 'lib-search-toggle', 'lib-q', 'lib-scope', 'lib-regex',

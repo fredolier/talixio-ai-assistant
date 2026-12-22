@@ -1662,6 +1662,14 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     await page.waitForSelector('#pii-model-text:not([hidden])', { timeout: 6000 });
     const seen = await page.textContent('#pii-model-text');
     check('pii: "As the model sees it" shows markers instead of the name and the address', /PERSON_\d+/.test(seen) && !seen.includes('Quillard') && !seen.includes('bq.flow@'));
+    // 1.228.0: "Mask the selection" from the Markdown page, then (below) from a file shown in a frame
+    await page.waitForSelector('#viewer .ProseMirror p', { timeout: 10000 });
+    await page.evaluate(() => { const n = document.querySelector('#viewer .ProseMirror p').lastChild, i = n.data.indexOf('demain'); document.querySelector('#viewer .ProseMirror').focus(); getSelection().setBaseAndExtent(n, i, n, i + 6); });
+    await page.click('#pii-sel');
+    check('pii: a word selected in a Markdown page can be masked', await page.isVisible('#pii-sel-form') && (await page.textContent('#pii-sel-text')).includes('demain'), await page.textContent('#pii-sel-text'));
+    const htmlId = await page.evaluate(async () => (await post('api/library/note', { folder: '/Inbox', name: 'pii-flow.html', content: '<p>Rendez-vous avec Mme Bérénice Quillard demain.</p>' })).file.id);
+    await page.evaluate(id => openFile(id), htmlId); await page.waitForSelector('#viewer-frame', { timeout: 10000 });
+    await page.waitForSelector('#viewer-pii', { timeout: 10000 }); await page.evaluate(() => { document.querySelector('#viewer-pii').open = true; });
     // 1.66.0: "Mask the selection" from the rendered view (a sandboxed frame: its one allowed script says what is selected)
     await page.evaluate(() => { window.__tlxFrame = document.querySelector('#viewer-frame'); });
     const frame = await (await page.$('#viewer-frame')).contentFrame();
@@ -1697,6 +1705,7 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     check('pii: a document\'s own scripts never run in the viewer (only the selection one, by its hash)', await page.evaluate(() => frameSelection === '') && blocked.length === 0, blocked.join(' | '));
     await page.evaluate(async id => { await fetch(`api/files/${id}/delete`, { method: 'POST', headers: { 'X-Talixio': '1', 'content-type': 'application/json' }, body: '{}' }); }, evil);
     await page.evaluate(async id => { await fetch(`api/files/${id}/delete`, { method: 'POST', headers: { 'X-Talixio': '1', 'content-type': 'application/json' }, body: '{}' }); closeViewer(); }, id);
+    await page.evaluate(id => post(`api/files/${id}/delete`, {}), htmlId);
     // 1.67.0: the conversation is stored masked; on screen the real text, its masked values highlighted
     await go(page, 'chat');
     await page.fill('#input', 'Rappeler Mme Bérénice Quillard vendredi.');

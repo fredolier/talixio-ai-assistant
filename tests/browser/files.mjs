@@ -32,8 +32,8 @@ const openReader = async page => {
   await page.waitForSelector('#viewer:not([hidden])', { timeout: 5000 });
 };
 const openEditor = async page => {
-  await page.click('#viewer-body [data-tab=edit]'); await idle(page);
   await page.waitForSelector('#viewer .ProseMirror h1', { timeout: 10000 });
+  if (await page.isVisible('#viewer-write')) await page.click('#viewer-write'); // a phone opens it to read
 };
 
 // in the page: contrast against the background actually under the element (semi-transparent layers composited)
@@ -182,16 +182,16 @@ export default async ({ page, base, check }) => {
       const ed = await page.evaluate(() => {
         const pm = document.querySelector('#viewer .ProseMirror'), h1 = pm.querySelector('h1'), root = getComputedStyle(document.documentElement);
         const px = v => { const p = document.createElement('div'); p.style.cssText = `position:absolute;width:${v}`; document.body.append(p); const x = p.getBoundingClientRect().width; p.remove(); return Math.round(x); };
-        const vis = document.querySelector('#viewer .md-visual').getBoundingClientRect();
+        const vis = document.querySelector('#viewer .mde-page>.milkdown').getBoundingClientRect();
         const tok = v => { const p = document.createElement('i'); p.style.color = `var(${v})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
-        const md = document.querySelector('#viewer .md-visual');
-        return { font: getComputedStyle(pm).fontFamily, bg: getComputedStyle(md).backgroundColor, card: tok('--card'), paper: getComputedStyle(md).boxShadow !== 'none' && getComputedStyle(md).borderTopColor === tok('--border-strong'), h1: Math.round(parseFloat(getComputedStyle(h1).fontSize)), fs6: px('var(--fs-6)'), tools: document.querySelectorAll('#viewer .mde-tools [data-tool]').length,
+        const md = document.querySelector('#viewer .mde-page>.milkdown');
+        return { font: getComputedStyle(pm).fontFamily, bg: getComputedStyle(md).backgroundColor, card: tok('--card'), paper: innerWidth < 768 || getComputedStyle(md).boxShadow !== 'none' && getComputedStyle(md).borderTopColor === tok('--border'), h1: Math.round(parseFloat(getComputedStyle(h1).fontSize)), fs6: px('var(--fs-6)'), tools: document.querySelectorAll('#viewer .mde-tools [data-tool]').length,
           brand: root.getPropertyValue('--brand').trim(), page: Math.round(vis.width), reading: px('var(--reading-w)'), avail: Math.round(document.querySelector('#viewer-body').clientWidth) };
       });
       check(`${at}: the editor is Milkdown in the socle's theme (Geist, headings on the scale, a page on the card colour, the reading width)`,
         /Geist/.test(ed.font) && ed.h1 === ed.fs6 && ed.tools >= 15 && ed.bg === ed.card && ed.paper && ed.page <= ed.reading + 2, JSON.stringify(ed));
-      const rcon = await page.evaluate(contrastOf, { text: '#viewer .ProseMirror p', heading: '#viewer .ProseMirror h1', title: '#viewer-name', path: '#viewer-path', ask: '#viewer-ask', tab: '#viewer-body .tab[aria-selected=true]' });
-      check(`${at}: reader text reaches 4.5:1 (body, heading, title, path, Ask, tab)`, Object.values(rcon).every(v => v >= 4.5), JSON.stringify(rcon));
+      const rcon = await page.evaluate(contrastOf, { text: '#viewer .ProseMirror p', heading: '#viewer .ProseMirror h1', title: '#viewer-name', path: '#viewer-path', ask: w === 390 ? '#viewer-save' : '#viewer-ask', outline: w === 390 ? '#viewer-save' : '#viewer-outline a' });
+      check(`${at}: reader text reaches 4.5:1 (body, heading, title, path, Ask or Save, outline)`, Object.values(rcon).every(v => v >= 4.5), JSON.stringify(rcon));
       const rwide = await page.evaluate(overflow);
       check(`${at}: the reader does not overflow sideways`, rwide.length === 0, rwide.slice(0, 5).join(' | '));
       if (w === 390) {

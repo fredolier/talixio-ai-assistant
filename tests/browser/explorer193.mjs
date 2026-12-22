@@ -45,8 +45,8 @@ export default async ({ page, base, check }) => {
   const tab = await page.$eval('.row-menu .row-menu-item:text-is("Open in a new tab")', a => ({ href: a.getAttribute('href'), target: a.target }));
   check('explorer 193: « open in a new tab » is a link to the preview, in a new tab', /^preview\/\d+\//.test(tab.href || '') && tab.target === '_blank', JSON.stringify(tab));
   await pick(page, 'Edit');
-  check('explorer 193: « edit » opens the file on its edit tab', (await page.textContent('#viewer-name')) === 'Orchard.md'
-    && (await page.getAttribute('#viewer-body [data-tab=edit]', 'aria-selected')) === 'true');
+  check('explorer 193: « edit » opens the note ready to write', (await page.textContent('#viewer-name')) === 'Orchard.md'
+    && await page.isVisible('#viewer .mde-tools') && await page.evaluate(() => document.activeElement?.classList.contains('ProseMirror')));
   await closeAll(page); await idle(page);
   await rowMenu(page, P); await pick(page, 'Full screen');
   check('explorer 193: « full screen » opens the file in full screen', (await page.textContent('#viewer-name')) === 'Plain.txt' && await page.evaluate(() => document.querySelector('#viewer').classList.contains('full')));

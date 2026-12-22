@@ -4960,5 +4960,20 @@ window.I18N.fr = {
   "Tip": "Astuce",
   "Important": "Important",
   "Warning": "Attention",
-  "Caution": "Danger"
+  "Caution": "Danger",
+  "Find and replace": "Rechercher et remplacer",
+  "Find and replace (Ctrl+F)": "Rechercher et remplacer (Ctrl+F)",
+  "Find": "Rechercher",
+  "Match the case": "Respecter les majuscules",
+  "Replace with": "Remplacer par",
+  "Replace all": "Tout remplacer",
+  "1 match": "1 résultat",
+  "{n} matches": "{n} résultats",
+  "1 replaced": "1 remplacement",
+  "{n} replaced": "{n} remplacements",
+  "Display": "Affichage",
+  "Edit the page": "Modifier la page",
+  "Reading view": "Mode lecture",
+  "Back to the page": "Revenir à la page",
+  "Markdown source": "Texte Markdown"
 };

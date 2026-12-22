@@ -1271,6 +1271,9 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
 - Done (1.227.0): delivery 1: the engine (`web/public/mdedit.js` over Milkdown 7.26.1 without Crepe), its bar, bubble,
   « / » menu, table bar and link bar; `Markdown::document` shows underline, highlight and call-outs. Left for delivery 4:
   the chat's `md()` does not know them yet, nor footnotes.
+- Done (1.228.0): delivery 2: one page to read and write (no View and Edit tabs), reading view, find and replace, the
+  outline beside the page, the tools under the page on a phone. Left: a search that ignores accents; the iPhone, whose
+  keyboard covers the bottom of the page (`interactive-widget` is Chrome's only).
 - Planned (2026-12-12): **a real file explorer**, 111 points in 4 steps: (1) explorer and full screen for the current
   editors (tabs, preview pane, context menu, Ctrl P, New dialog, assistant beside the file, favourites); (2) PDF.js
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online

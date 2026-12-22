@@ -14,11 +14,12 @@ export default async ({ page, base, check }) => {
   await page.goto(`${base}/#library`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
   const note = (name, content) => page.evaluate(async ([name, content]) => (await post('api/library/note', { folder: '/Mdedit 1226', name, content })).file.id, [name, content]);
   const text = id => page.evaluate(async id => (await api(`api/files/${id}/text`)).text, id);
+  /** The ⋯ menu beside the tools: the page or its Markdown (1.228.0). */
+  const mode = async () => { await page.click('#viewer-mode'); await page.click('.row-menu .row-menu-item:last-child'); };
   const id = await note('Header.md', HEAD + BODY);
 
   await page.evaluate(id => openFile(id), id);
   await page.waitForSelector('#viewer .ProseMirror h1', { state: 'attached', timeout: 10000 }); await idle(page);
-  await page.click('#viewer-body [data-tab=edit]');
   check('mdedit: a file with a header opens on the visual editor', await page.isVisible('#viewer .ProseMirror h1'));
   check('mdedit: the header is shown above the text, not as a heading', /title: Essai/.test(await page.textContent('#viewer .md-front')) && (await page.$$('#viewer .ProseMirror :is(h1,h2)')).length === 1);
   check('mdedit: opening the file changes nothing', (await page.evaluate(() => viewerContent())) === HEAD + BODY);
@@ -33,10 +34,10 @@ export default async ({ page, base, check }) => {
   check('mdedit: the text changed, the header saved as it was', saved === HEAD + BODY.replace('Bonjour', 'Bonjour !'), JSON.stringify(saved));
 
   // the source, and back: the header can be changed there
-  await page.click('#viewer-src'); await page.waitForSelector('#viewer .md-src:not([hidden])');
+  await mode(); await page.waitForSelector('#viewer .md-src:not([hidden])');
   check('mdedit: the source holds the header', (await page.inputValue('#viewer .md-src')).startsWith(HEAD));
   await page.fill('#viewer .md-src', (HEAD + BODY).replace('Essai', 'Autre'));
-  await page.click('#viewer-src'); await page.waitForSelector('#viewer .md-front');
+  await mode(); await page.waitForSelector('#viewer .md-front');
   check('mdedit: a header changed in the source is the one kept', /title: Autre/.test(await page.textContent('#viewer .md-front')) && (await page.evaluate(() => viewerContent())).startsWith('---\ntitle: Autre\n'));
 
   await page.click('#viewer .md-img-ask'); await page.waitForSelector('#viewer .md-img img', { state: 'attached' });

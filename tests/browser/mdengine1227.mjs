@@ -35,7 +35,7 @@ export default async ({ browser, page, base, root, check }) => {
     ids.push(id);
     await page.evaluate(id => openFile(id), id);
     await page.waitForSelector('#viewer .ProseMirror', { state: 'attached', timeout: 10000 }); await idle(page);
-    await page.click('#viewer-body [data-tab=edit]'); await page.waitForSelector('#viewer .ProseMirror', { timeout: 5000 });
+    await page.waitForSelector('#viewer .ProseMirror', { timeout: 5000 });
     return id;
   };
   const value = () => page.evaluate(() => viewerContent());
@@ -126,12 +126,10 @@ export default async ({ browser, page, base, root, check }) => {
   await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); await page.keyboard.press('Enter');
   check('mdengine: empty lines leave no tag in the file', !/<br/.test(await value()), JSON.stringify((await value()).slice(-60)));
 
-  // ---- saved, and shown by the View tab ----
+  // ---- saved, and shown in the browser's own tab (Open in a new tab) ----
   await page.click('#viewer-save'); await page.waitForFunction(() => /Saved|Enregistré/.test(document.querySelector('#viewer-state').textContent), null, { timeout: 10000 });
-  await page.click('#viewer-body [data-tab=view]');
-  const frame = page.frameLocator('#viewer-frame');
-  await frame.locator('.callout').first().waitFor({ timeout: 10000 });
-  check('mdengine: the View tab shows them too', await frame.locator('.callout').count() === 2 && await frame.locator('mark').first().textContent() === 'text' && await frame.locator('u').first().textContent() === 'short');
+  const web = await page.evaluate(async () => { const d = new DOMParser().parseFromString((await api(`api/files/${lib.file.id}/preview`)).html, 'text/html'); return ['.callout', 'mark', 'u'].map(s => [d.querySelectorAll(s).length, d.querySelector(s)?.textContent]); });
+  check('mdengine: the page opened in a new tab shows them too', web[0][0] === 2 && web[1][1] === 'text' && web[2][1] === 'short', JSON.stringify(web));
 
   // ---- Windows line ends are kept ----
   await open('Lines.md', '# A\r\n\r\nOne\r\n\r\nTwo\r\n'); await caretAfter('Two'); await page.keyboard.type('!');
@@ -139,7 +137,7 @@ export default async ({ browser, page, base, root, check }) => {
 
   // ---- a phone: one bar, fingers' size ----
   await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(100);
-  const bar = await page.evaluate(() => { const b = document.querySelector('#viewer .mde-tools'), k = [...b.querySelectorAll('button')].map(x => x.getBoundingClientRect()); return { h: b.offsetHeight, min: Math.min(...k.map(r => Math.min(r.width, r.height))), wide: document.documentElement.scrollWidth }; });
+  const bar = await page.evaluate(() => { const b = document.querySelector('#viewer .mde-tools'), k = [...b.querySelectorAll('button')].filter(x => x.offsetParent).map(x => x.getBoundingClientRect()); return { h: b.offsetHeight, min: Math.min(...k.map(r => Math.min(r.width, r.height))), wide: document.documentElement.scrollWidth }; });
   check('mdengine: on a phone the tools are one line, 44 px each', bar.h < 60 && bar.min >= 44 && bar.wide <= 390, JSON.stringify(bar));
   await page.setViewportSize({ width: 1400, height: 900 });
 

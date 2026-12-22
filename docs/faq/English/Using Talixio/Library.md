@@ -255,7 +255,7 @@ editor under your name and its device (« You (Firefox on Linux) »).
 ## Notes
 *＋ New → New note* creates an editable Markdown note. The assistant can also save notes (`kb_save_note`).
 
-*Edit* on a Markdown file opens it as a page: headings, lists, checklists, tables and links look as they will be read.
+A Markdown file opens as a page, read and written at the same place: click in the text and type.
 The bar above the page undoes and redoes, sets the style (paragraph, headings), bold, italic, underline, strikethrough,
 highlight and code, and makes lists, check boxes, links and tables; **Insert** adds a quote, a call-out, a block of code
 or a divider. On a computer, a selection also shows its own small bar.
@@ -270,7 +270,15 @@ or a divider. On a computer, a selection also shows its own small bar.
 
 The file stays plain Markdown: underline is written `<u>text</u>`, highlight `==text==` and a call-out `> [!NOTE]`.
 Saving writes again only what you changed; a file you open and save without changing it is kept exactly as it was.
-**Markdown** shows the source. *Full screen* gives the editor the whole window; Esc closes a menu first, then leaves it.
+
+- **Find and replace**: Ctrl+F, or the magnifier. Enter goes to the next match, Shift+Enter to the one before; **Aa**
+  matches the case.
+- **The outline** lists the headings beside the page; click one to go to it. Its button shows it or puts it away.
+- **Reading view**, in the **⋯** menu, takes the tools away: nothing is typed by mistake, a click opens a link, and the
+  boxes of a checklist can still be ticked. **Edit** comes back to writing. **Markdown source** is in the same menu.
+- **On a phone**, the file opens in the reading view; press **Edit** to write. The tools are then under the page.
+
+*Full screen* gives the page the whole window; Esc closes a menu or the search first, then leaves it.
 
 A header of properties at the top of the file (`---`, `title: …`, `---`) shows in grey above the text; change it in
 the **Markdown** source. A picture kept on another site shows as a button with the site's name: it is loaded only when
