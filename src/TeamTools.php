@@ -90,7 +90,7 @@ final class TeamTools
             . 'publishes one LinkedIn post or one site article, the next text waiting in the library folder of the objective (subfolders posts and articles) or, when none waits, a new one on the editorial line. '
             . 'Publishing is autonomous within the team\'s caps; a refusal is said at once, and every Monday a point of the week. « où en est l\'objectif … » and « arrête l\'objectif … » work on it. One runs at a time. The user approves first.',
             ['title' => ['type' => 'string', 'description' => 'a short name, the one the user will say (« visibilité »)'],
-             'line' => ['type' => 'string', 'description' => 'the editorial line, self-contained: who it speaks to, the subjects (pillars), the voice, what never to say, the site address to point to; the team does not see this conversation'],
+             'line' => ['type' => 'string', 'description' => 'the editorial line, self-contained: who it speaks to, the subjects (pillars), the voice, what never to say, the site address to point to; the team does not see this conversation. When the user says it is in the library (or does not dictate it), pass « library »: the file named « ligne éditoriale » in the objective\'s folder is used'],
              'targets' => ['type' => 'string', 'description' => 'the targets in figures with their dates (visitors a month, followers, contacts)'],
              'posts_per_week' => ['type' => 'integer', 'description' => 'optional: LinkedIn posts a week, 0 to 5, default 3 (Monday, Wednesday, Friday)'],
              'articles_per_week' => ['type' => 'integer', 'description' => 'optional: site articles a week, 0 to 2, default 1 (Tuesday)'],

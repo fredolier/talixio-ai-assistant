@@ -4656,6 +4656,8 @@ window.I18N.fr = {
   "expired": "expiré",
   "Objective « {title} »: the week": "Objectif « {title} » : la semaine",
   "Objective « {title} »: today's publication did not start": "Objectif « {title} » : la publication du jour n'a pas démarré",
+  "Objective « {title} »: a text is too long for my agent team": "Objectif « {title} » : un texte est trop long pour mon équipe d'agents",
+  "« {name} » has {n} characters, {max} at most: it is skipped. Shorten it and put it back in the library.": "« {name} » fait {n} caractères, {max} au plus : il est passé. Raccourcissez-le et redéposez-le dans la bibliothèque.",
   "Objective « {title} »: today's publication did not go out": "Objectif « {title} » : la publication du jour n'est pas partie",
   "This week: {posts} LinkedIn posts and {articles} articles went out ({total} since the start).": "Cette semaine : {posts} posts LinkedIn et {articles} articles publiés ({total} depuis le début).",
   "{n} did not go out.": "{n} ne sont pas partis.",

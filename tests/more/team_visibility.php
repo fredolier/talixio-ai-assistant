@@ -114,5 +114,27 @@ check('visibility delay: the hold tool is an action too', in_array('team_visibil
 check('visibility delay: draftOf reads the text between the dashes', \Talixio\TeamVisibility::draftOf("Title: x\n------\nline 1\nline 2\n------\nAloud: y") === "line 1\nline 2" && \Talixio\TeamVisibility::draftOf('no text') === '');
 $vis->stop($vis->running());
 @unlink("$log.missions");
+// 1.233.0 (audit of the launch): the line kept in the library, an article longer than the list's 4 000 characters, a text too long
+$va->library()->saveNote('/Visibility', 'ligne-editoriale.md', $line . ' Pillars: sovereignty, agents with rights, the founder\'s notebook.');
+$o3 = $vis->start('visibilité', 'in the library', '800 visitors', 0, 1, 8, '', 30);
+check('visibility: a line said « in the library » is read from the library\'s editorial line', str_contains($o3['line'], 'Pillars: sovereignty'), $o3['line']);
+$long = "# Why European AI\n\n" . str_repeat("A paragraph about hosting at the client's, with its reasons. ", 90) . "\nThe end of the article.";
+$va->library()->saveNote('/Visibility/articles', '01-too-long.md', str_repeat('x', 7000));
+$va->library()->saveNote('/Visibility/articles', '02-european.md', $long);
+$q2 = (int)$va->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn();
+$vis->tick(mktime(8, 5, 0, 12, 29, 2026)); // a Tuesday
+$obj = json_decode($lastReq()['body'] ?? '', true)['objective'] ?? '';
+check('visibility: an article too long for one mission is skipped and said, the next one is prepared', str_contains($obj, 'The end of the article.') && !str_contains($obj, 'xxxxxxxxxx')
+    && mb_strlen($obj) <= 8000 && str_contains($va->store->q('SELECT title || " " || body FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), '01-too-long.md'), mb_strlen($obj) . ' ' . substr($obj, 0, 300));
+file_put_contents("$log.missions", json_encode([['id' => 'm-00aa11bb22cd', 'objective' => 'x', 'state' => 'achieved', 'created_ms' => 1765000000000,
+    'result' => "Title: Why European AI\n-----\n$long\n-----\n\nAloud: An article on European AI."]]));
+$vis->tick(mktime(8, 10, 0, 12, 29, 2026));
+$w = array_values(array_filter($vis->running()['runs'], fn($r) => $r['day'] === '2026-12-29'))[0] ?? [];
+check('visibility: a prepared article longer than 4 000 characters waits whole, without a cut', ($w['state'] ?? '') === 'waiting' && ($w['text'] ?? '') === $long && !str_contains($w['text'] ?? '', 'characters …]'), mb_strlen($w['text'] ?? '') . ' ' . ($w['state'] ?? ''));
+@unlink("$log.missions");
+$vis->tick(mktime(8, 41, 0, 12, 29, 2026));
+$obj = json_decode($lastReq()['body'] ?? '', true)['objective'] ?? '';
+check('visibility: the long article goes out whole, in one mission the master takes', str_contains($obj, $long) && mb_strlen($obj) <= 8000, (string)mb_strlen($obj));
+$vis->stop($vis->running());
 
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

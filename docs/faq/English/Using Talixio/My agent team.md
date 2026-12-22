@@ -144,6 +144,11 @@ figures, when set) and your targets. « Où en est l'objectif
 visibilité ? » says how many went out and the last one (the links shown below); « arrête l'objectif visibilité » stops
 it. One visibility objective runs at a time. No model runs on the assistant's side; the team spends its own.
 
+By voice you cannot dictate a long editorial line: put it in the library as `/Visibility/ligne-editoriale.md` (a name with
+« ligne éditoriale » or « editorial line ») and say « la ligne éditoriale est dans la bibliothèque »: it is read from there.
+A site article travels whole in one mission of the team, so it holds about 6 500 characters at most; a longer text waiting
+is skipped and a notification names it, to be shortened and put back.
+
 ## Code sessions
 With the team's `code` pack installed, **Code sessions** starts a Claude Code session on one of its projects: the
 project's name (as in the pack's `CODE_PROJECTS`), the brief, and optionally a branch `fleet/…` to go on with. The team
