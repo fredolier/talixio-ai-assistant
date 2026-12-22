@@ -40,7 +40,7 @@
 Since 1.92.0, every file you open gets a **tab** above the list, next to a **Library** tab. Click a tab to go back
 to that file, ✕ to close it. A file you are editing keeps its changes when you switch tabs (a dot marks it); closing
 it asks a second click, so nothing is lost by mistake. Unsaved changes stay in this browser window only: they are
-never sent anywhere before you save. The list of open tabs (not their content) is remembered on this device.
+never sent anywhere before you save (a Markdown page saves itself as you type, see *Notes* below). The list of open tabs (not their content) is remembered on this device.
 
 The **Full screen** button (top right of an open file), or the **F** key, gives the file the whole window, for
 every kind of file. Since 1.106.0 the document gets the screen: the action buttons, the path, *Masked data* and the
@@ -72,7 +72,8 @@ When Collabora Online is set up, the kinds also include a blank **Word document*
 The **✦** button at the top of an open file opens the assistant on its right. Ask about the file ("summarise it",
 "what does it say about the deadline?", "write a paragraph on the budget"): it reads the file as last saved and
 answers under your question. **Copy** puts the answer in the clipboard; **Insert at the end** adds it at the end of a
-note or a text you can edit (not a table): the file then has unsaved changes, so you can read them and save, or not.
+note or a text you can edit (not a table): the file then has unsaved changes, so you can read them and save, or not (a Markdown
+page saves itself: Ctrl+Z takes it back).
 Each file keeps its own questions while the page is open; the questions and answers are also kept in the
 conversation of the space you are in, like any message.
 
@@ -94,7 +95,7 @@ assistant reads the file as it is in the editor, unsaved changes included, and g
 are listed one by one, with the line they start on: the removed lines in red, the added ones in green, the words that
 differ marked. **Accept** or **Refuse** each one, then **Apply the accepted changes**; **Accept all** applies them all
 at once and **Refuse all** sets the proposal aside. The accepted changes go into the editor: nothing is saved until you
-press **Save**, which keeps the previous version in the file's history as usual. If you typed in the file after asking,
+press **Save**, which keeps the previous version in the file's history as usual (a Markdown page saves them itself). If you typed in the file after asking,
 the proposal is not applied: ask again. A change is not kept in the conversation. It follows the same rules as any
 question to the assistant: the model of the space, the budget, the masking of personal data, and the level of the
 file's folder (a file of a Secret space's folder opened from General only goes to a model Secret allows).
@@ -112,7 +113,10 @@ PowerPoint editor, with the word « The assistant saved a new version of this fi
 have not saved yet, it waits: the reader says so, and **Reload** shows the assistant's version (what you typed since
 your last save is then dropped); in the text editor, **Save** merges both as below.
 
-If you have unsaved changes, nothing is lost: when you press **Save**, your version and the other one are **merged**.
+A **Markdown page** needs none of this: the text saved elsewhere comes in by itself, and what both sides changed is merged;
+you are asked only when both changed the same lines.
+
+In the other files, if you have unsaved changes, nothing is lost: when you press **Save**, your version and the other one are **merged**.
 Changes made in different places are all kept and put in the editor, for you to check before saving again. Where both
 changed the same lines, you choose which version wins there (**Keep my version there** or **Keep the other version
 there**); everything else from both is kept. **Cancel** leaves your text as it was, unsaved. This works for notes,
@@ -269,7 +273,11 @@ or a divider. On a computer, a selection also shows its own small bar.
   Ctrl+Shift+Z (redo).
 
 The file stays plain Markdown: underline is written `<u>text</u>`, highlight `==text==` and a call-out `> [!NOTE]`.
-Saving writes again only what you changed; a file you open and save without changing it is kept exactly as it was.
+Saving writes again only what you changed; a file you open without changing it is kept exactly as it was.
+
+- **It saves itself**: there is no Save button. What you type is saved a moment after you stop, and when you leave the page;
+  Ctrl+S saves at once. If the connection is lost, the page says **Not saved** and tries again by itself.
+- **What it was before** stays in *Versions*: one version for each time you work on the page.
 
 - **Find and replace**: Ctrl+F, or the magnifier. Enter goes to the next match, Shift+Enter to the one before; **Aa**
   matches the case.

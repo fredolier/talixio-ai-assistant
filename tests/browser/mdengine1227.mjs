@@ -127,7 +127,7 @@ export default async ({ browser, page, base, root, check }) => {
   check('mdengine: empty lines leave no tag in the file', !/<br/.test(await value()), JSON.stringify((await value()).slice(-60)));
 
   // ---- saved, and shown in the browser's own tab (Open in a new tab) ----
-  await page.click('#viewer-save'); await page.waitForFunction(() => /Saved|Enregistré/.test(document.querySelector('#viewer-state').textContent), null, { timeout: 10000 });
+  await page.keyboard.press('Control+s'); await page.waitForFunction(() => /Saved|Enregistré/.test(document.querySelector('#viewer-state').textContent), null, { timeout: 10000 });
   const web = await page.evaluate(async () => { const d = new DOMParser().parseFromString((await api(`api/files/${lib.file.id}/preview`)).html, 'text/html'); return ['.callout', 'mark', 'u'].map(s => [d.querySelectorAll(s).length, d.querySelector(s)?.textContent]); });
   check('mdengine: the page opened in a new tab shows them too', web[0][0] === 2 && web[1][1] === 'text' && web[2][1] === 'short', JSON.stringify(web));
 

@@ -569,8 +569,10 @@ final class Library
     /**
      * $rev (1.99.0, task 4.2): the file's content as the editor opened it (rev()); when it no longer is (saved from another
      * window or device, changed by the assistant or in Collabora), the save is refused (Conflict) and the browser merges.
+     * $draft (1.229.0): the editing session of a save made by itself while the person types. One version is kept per session
+     * (what the file was before it), and the text is read and indexed once the typing pauses (Files::replace).
      */
-    public function saveNote(string $folder, string $name, string $content, ?int $id = null, ?string $rev = null): array
+    public function saveNote(string $folder, string $name, string $content, ?int $id = null, ?string $rev = null, string $draft = ''): array
     {
         $files = $this->app->files();
         if ($id !== null) {
@@ -587,10 +589,15 @@ final class Library
                 }
                 $tmp = tempnam(sys_get_temp_dir(), 'note');
                 file_put_contents($tmp, $content);
-                try { $files->replace($id, $tmp, (string)$f['mime'], true); } // the earlier text kept as a version
+                try { $files->replace($id, $tmp, (string)$f['mime'], true, '', $draft === '' ? null : !$this->sameSession($f, $draft)); } // the earlier text kept as a version
                 finally { if (is_file($tmp)) @unlink($tmp); }
             } finally { if ($lk) { flock($lk, LOCK_UN); fclose($lk); } }
             if ($name !== '' && $name !== $f['name']) $id = (int)$this->renameFile($id, $name)['id'];
+            if ($draft !== '') {
+                $f = $files->get($id);
+                $this->app->store->set("edit:$id", json_encode([$draft, time(), self::rev($f)]));
+                return $f;
+            }
         } else {
             $name = trim($name) !== '' ? trim($name) : 'Note ' . date('Y-m-d H.i');
             if (!isset(self::TEXT_TYPES[strtolower(pathinfo($name, PATHINFO_EXTENSION))])) $name .= '.md';
@@ -601,6 +608,13 @@ final class Library
         }
         $files->text($id); // small: index right away
         return $files->get($id);
+    }
+
+    /** Is this save the next one of an editing session: the same window, without a long pause, on the content it saved last? */
+    private function sameSession(array $f, string $draft): bool
+    {
+        $s = json_decode($this->app->store->get("edit:{$f['id']}", '[]'), true);
+        return is_array($s) && ($s[0] ?? '') === $draft && (int)($s[1] ?? 0) > time() - 1800 && ($s[2] ?? '') === self::rev($f);
     }
 
     /** 1.99.0: what a file's content is, to tell whether it changed since it was opened (the bytes on disk, not the time). */

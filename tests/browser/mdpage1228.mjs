@@ -21,7 +21,7 @@ export default async ({ page, base, check }) => {
   const id = await note('Garden.md', DOC);
   await open(id);
   check('mdpage: a note opens on its page, with no View and Edit tabs and no frame', await page.isVisible('#viewer .ProseMirror h1') && !(await page.$('#viewer-body [data-tab]')) && !(await page.$('#viewer-frame')));
-  check('mdpage: on a computer it is ready to be written, one bar above it', await editable() && await page.isVisible('#viewer .mde-tools') && await page.isVisible('#viewer-save') && await page.isHidden('#viewer-write'));
+  check('mdpage: on a computer it is ready to be written, one bar above it', await editable() && await page.isVisible('#viewer .mde-tools') && await page.isHidden('#viewer-write'));
   check('mdpage: opening it changes nothing', (await value()) === DOC && !(await page.evaluate(id => ftabOf(id).dirty, id)));
 
   // ---- the outline, without full screen ----
@@ -56,18 +56,18 @@ export default async ({ page, base, check }) => {
   await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z'); await page.waitForTimeout(50);
 
   // ---- the reading view ----
-  await page.click('#viewer-save'); await page.waitForFunction(() => /Saved|Enregistré/.test(document.querySelector('#viewer-state').textContent), null, { timeout: 10000 });
+  await page.keyboard.press('Control+s'); await page.waitForFunction(() => /Saved|Enregistré/.test(document.querySelector('#viewer-state').textContent), null, { timeout: 10000 });
   await menu(1);
-  check('mdpage: the reading view takes the tools away', !(await editable()) && await page.isHidden('#viewer .mde-tools') && await page.isHidden('#viewer-save') && await page.isVisible('#viewer-write'));
+  check('mdpage: the reading view takes the tools away', !(await editable()) && await page.isHidden('#viewer .mde-tools') && await page.isVisible('#viewer-write'));
   const before = await value();
   await page.click('#viewer .ProseMirror h1'); await page.keyboard.type('zzz'); await page.keyboard.press('Control+b');
   check('mdpage: nothing can be typed in it', (await value()) === before);
   await page.click('#viewer .mde-tick:not([hidden])');
-  check('mdpage: a box can still be ticked, and saved', /- \[x\] Water/.test(await value()) && await page.isVisible('#viewer-save'));
+  check('mdpage: a box can still be ticked', /- \[x\] Water/.test(await value()));
   await page.keyboard.press('Control+f');
   check('mdpage: it can be searched, not replaced', await page.isVisible('#viewer .mde-find [name=q]') && await page.isHidden('#viewer .mde-replace'));
   await page.keyboard.press('Escape');
-  await page.click('#viewer-save'); await page.waitForFunction(() => document.querySelector('#viewer-save').hidden, null, { timeout: 10000 });
+  await page.waitForFunction(id => !ftabOf(id).dirty, id, { timeout: 10000 });
   await open(id);
   check('mdpage: the file reopens as it was left, in reading', !(await editable()));
   await page.click('#viewer-write');
