@@ -32,3 +32,15 @@ check('controls: no view redefines the state chip', $chip === [], json_encode(ar
 // ---- tables: no head in capitals, no first column in grey
 $heads = array_filter($rules, fn($r) => preg_match('/(?<![\w.#-])(th|td)(?![\w-])/', $r[1]) && (str_contains($r[2], 'uppercase') || (str_contains($r[1], 'td:first-child') && str_contains($r[2], '--muted-foreground'))));
 check('controls: no table has a head in capitals or a grey first column', $heads === [], json_encode(array_map(fn($r) => trim($r[1]), array_values($heads))));
+
+// ---- 1.226.5: the labels (.chip), the filters (.tag) and the level of a space (.privacy-badge) are written once; no card title in capitals
+$own = '/chat-view .privacy-badge(:has|svg)|\.privacy-badge:has|\.when \.chip|\.chip button|svg/'; // the level alone, on a narrow bar; a date said as text; what is inside
+$odd = [];
+foreach ($rules as [, $sel, $body]) foreach (preg_split('/,(?![^()]*\))/', trim((string)preg_replace('/\s+/', ' ', $sel))) as $one) {
+    $one = trim($one);
+    if (!preg_match('/(\.(chip|tag|utag)(?![\w-])|\.(privacy-badge|space-chip|dir-chip)(?![\w-]))[^\s>+~]*$/', $one) || preg_match('/^(span|button|:root button)?\.(chip|tag|utag|privacy-badge)(\.small|:where\(:not\(\.small\)\))?$|^:root :is\(button/', $one) || preg_match($own, $one)) continue;
+    foreach ($props($body) as $p) if (preg_match('/^(height|min-height|padding|font|font-size|font-weight|border-radius)$/', $p)) $odd[] = "$one { $p }";
+}
+check('controls: no page redefines a label, a filter or the level of a space', $odd === [], json_encode(array_slice(array_unique($odd), 0, 12)));
+$caps = array_filter($rules, fn($r) => preg_match('/\.(ucard|utag|tl-sort|chip|tag)(?![\w-])/', $r[1]) && str_contains($r[2], 'uppercase'));
+check('controls: no title of a model card, label or sort button in capitals', $caps === [], json_encode(array_map(fn($r) => trim($r[1]), array_values($caps))));

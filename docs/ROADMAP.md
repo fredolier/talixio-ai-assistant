@@ -498,8 +498,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 ### Interface redesign (`docs/design/redesign/`: `tech-components.md`, `maquettes/socle/`)
 - Done (1.226.1): the design system built from the code for claude.ai (`tools/design-sync/`). What building it showed:
   the lists, the fields, the states and the table heads were each dressed page by page. Done in 1.226.2 (`:root select`,
-  `.small`) and 1.226.3 (`:root input`, `:root textarea`, the state chip, `th`). Left: the labels of the filters
-  (`.chip`, `.tag`), the level badge of a space, and the model cards' titles in capitals.
+  `.small`) and 1.226.3 (`:root input`, `:root textarea`, the state chip, `th`) and 1.226.5 (`.chip`, `.tag`,
+  `.privacy-badge`, the model cards' titles). Left: the small headings of the menus and side panels, in capitals.
 - Done 1.73.0 (D1, foundations): the `?ui=next` / `?ui=old` flag (class `ui-next` on `<html>`, kept per browser and
   instance); the socle's tokens under `:root.ui-next` in shadcn's names, light, dark and space colour, the old tokens
   fed from them under the flag; Geist 5.3.0 and Geist Mono self-hosted (`vendor/geist-5.3.0/`); the Lucide subset
