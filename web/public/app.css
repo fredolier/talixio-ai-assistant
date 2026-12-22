@@ -629,6 +629,9 @@ tr:last-child td{border-bottom:0}
   background:var(--card); color:var(--foreground); min-height:100%;
 }
 .md-editor .milkdown .ProseMirror{padding:var(--sp-4) var(--sp-5) 40px 52px;outline:none;font-family:var(--font-sans);font-size:inherit;line-height:1.55;min-height:0;resize:none;background:none}
+.md-front{margin:var(--sp-3) var(--sp-3) 0;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-sm);background:var(--muted);color:var(--muted-foreground);font-size:var(--fs-2);overflow-wrap:anywhere} /* 1.226.4 */
+.md-img img{max-width:100%}
+.md-img-ask{max-width:100%;overflow:hidden}
 .md-editor .milkdown .ProseMirror h2{font-size:1.4em}.md-editor .milkdown .ProseMirror h3{font-size:1.2em}
 @media (max-width:600px){.md-editor .milkdown .ProseMirror{padding:var(--sp-3) var(--sp-3) 32px 36px}}
 .preview-page{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--background)}

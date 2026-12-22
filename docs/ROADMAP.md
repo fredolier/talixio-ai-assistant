@@ -1261,6 +1261,13 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
 
 ## Library
 
+- Planned (2026-12-22): **the Markdown editor redone**, 96 points in 7 deliveries: (0) its two faults; (1) Milkdown
+  without Crepe, underline, highlight and call-outs, only the changed blocks rewritten; (2) one page to read and write;
+  (3) automatic saving, one version per session; (4) pictures, sharing, exports; (5) the assistant's changes in the text;
+  (6) the same editor for tasks and memory, the old one (`makeRte`) removed. Left out: fonts and colours per word,
+  columns, page breaks (Collabora does them); comments in the margin and live co-writing are for later.
+- Done (1.226.4): delivery 0: the header of properties kept as it was, pictures from other sites loaded on demand. To
+  check in delivery 4: whether LibreOffice fetches such a picture when a Markdown file is exported to PDF or Word.
 - Planned (2026-12-12): **a real file explorer**, 111 points in 4 steps: (1) explorer and full screen for the current
   editors (tabs, preview pane, context menu, Ctrl P, New dialog, assistant beside the file, favourites); (2) PDF.js
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online
