@@ -17,7 +17,7 @@ fall inside it about four times out of five).
 - The assistant never invents figures: if you have not given any, it asks.
 
 ### Turning TimesFM on (Docker installation)
-1. Run `install-stack.sh --with-models` again from the clone. It builds the service (about 2 GB of memory while it works; the
+1. Admin page → **Services** → *Forecasts* → **Turn on** (or `install-stack.sh --with-models` from the clone). It builds the service (about 2 GB of memory while it works; the
    weights download the first time a forecast is asked, so the first one is slow).
 2. In **Settings → Model and budget → Forecast and decisions**, set *TimesFM service address* to `http://talixio-caddy:8765`
    (instances created from the admin page get it automatically).

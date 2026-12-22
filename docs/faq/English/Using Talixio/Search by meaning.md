@@ -25,11 +25,11 @@ embedding model (the *Embeddings* card). **Settings → Library and memory → S
   Without it, the comparison is done in PHP, more slowly but without losing anything.
 
 ## Several people (Docker)
-- Ollama is **shared**. Admin page → Settings → *Shared memory search (Ollama)*: the default model
-  and the *Download the model* button. Each person can choose another of the downloaded models.
+- Ollama is **shared**. Admin page → **Services** → *Memory search*: the default model
+  (*Use this model*), or *Only download it* to offer another one. Each person can choose another of the downloaded models.
 - Ollama is limited to half of the processors (`OLLAMA_CPUS` in the stack's `.env`), so that
   indexing does not take over the whole machine.
-- **Unticking** the shared Ollama stops it: its memory (1.5 GB) goes back to the assistants, and the
+- **Turning it off** there stops it: its memory (1.5 GB) goes back to the assistants, and the
   sizing calculation takes this into account. Each person can then use an online service.
 
 ## Modest server

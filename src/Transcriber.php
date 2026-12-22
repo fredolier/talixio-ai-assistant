@@ -328,7 +328,7 @@ final class Transcriber
         $bin = trim((string)shell_exec('command -v whisper-cli 2>/dev/null')) ?: (is_file(self::WHISPER_DIR . '/build/bin/whisper-cli') ? self::WHISPER_DIR . '/build/bin/whisper-cli' : '');
         $m = $c->transcribeModel !== '' ? $c->transcribeModel : self::WHISPER_MODEL;
         $model = str_contains($m, '/') ? $m : self::WHISPER_DIR . "/models/ggml-$m.bin";
-        if ($c->transcribeModel === '' && !is_file($model)) $model = (glob(self::WHISPER_DIR . '/models/ggml-*.bin') ?: [$model])[0]; // another model was installed
+        if (!str_contains($m, '/') && !is_file($model)) $model = (glob(self::WHISPER_DIR . '/models/ggml-*.bin') ?: [$model])[0]; // another model was installed, or the admin changed it for everyone
         return [$bin, $model];
     }
 
@@ -341,7 +341,7 @@ final class Transcriber
     /** How to install it, where this runs. */
     public static function whisperHint(): string
     {
-        return getenv('TALIXIO_MANAGED') === '1' ? 'the administrator runs deploy/docker/install-stack.sh, which downloads the model' : 'sudo ./install.sh --with-whisper';
+        return getenv('TALIXIO_MANAGED') === '1' ? 'the administrator turns it on in the admin page → Services → Transcription' : 'sudo ./install.sh --with-whisper';
     }
 
     /** Cores this process may use: the container's CPU limit when there is one, else the machine's. */

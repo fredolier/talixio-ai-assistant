@@ -72,6 +72,14 @@ file_put_contents("$hf/voices.json", $index(md5($model)));
 $v = $tv->fetch('fr_FR-tom-medium');
 check('talia voice: a voice from the index, checked, is installed', $v['id'] === 'fr_FR-tom-medium' && count($tv->voices()) === 2 && file_get_contents("$d/data/voices/fr_FR-tom-medium.onnx") === $model);
 
+// the voices the admin page put on a Docker server (FleetServices): a read-only folder shared by every assistant
+$sh = "$d/shared"; @mkdir($sh); foreach (['fr_FR-upmc-medium', 'fr_FR-tom-medium', 'fr_FR-half-medium'] as $v) { file_put_contents("$sh/$v.onnx", $model); if ($v !== 'fr_FR-half-medium') file_put_contents("$sh/$v.onnx.json", $cfg); }
+putenv("TALIXIO_SHARED_VOICES=$sh");
+check('talia voice: the server\'s shared voices join this assistant\'s own, each once, an incomplete one left out', array_column($tv->voices(), 'id') === ['fr_FR-siwis-medium', 'fr_FR-tom-medium', 'fr_FR-upmc-medium'], json_encode($tv->voices()));
+check('talia voice: a shared voice speaks', $tv->say('fr_FR-upmc-medium', 'Bonjour') === $wav);
+putenv('TALIXIO_SHARED_VOICES');
+check('talia voice: without the shared folder, its voices are gone', count($tv->voices()) === 2 && $refused(fn() => $tv->say('fr_FR-upmc-medium', 'x')));
+
 // the routes
 $web = web_app("$d/data", ['TALIXIO_PIPER' => "$bin/piper", 'TALIXIO_WEB_PASSWORD' => 'a-long-password-123']);
 check('talia voice: signed out, nothing', $web('/api/talia/voices')['_code'] === 401 && $web('/api/talia/say', ['voice' => 'fr_FR-siwis-medium', 'text' => 'x'])['_code'] === 401);

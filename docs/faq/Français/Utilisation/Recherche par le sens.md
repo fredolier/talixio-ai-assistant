@@ -25,11 +25,12 @@ d'embeddings (la carte *Embeddings*). **Réglages → Bibliothèque et mémoire 
   Sans lui, la comparaison se fait en PHP, plus lentement mais sans rien perdre.
 
 ## Plusieurs personnes (Docker)
-- L'Ollama est **partagé**. Page d'administration → Réglages → *Recherche partagée* : le modèle par défaut
-  et le bouton *Télécharger le modèle*. Chaque personne peut choisir un autre des modèles téléchargés.
+- L'Ollama est **partagé**. Page d'administration → **Services** → *Recherche dans la mémoire* : le modèle par défaut
+  (*Utiliser ce modèle*), ou *Le télécharger seulement* pour en proposer un autre. Chaque personne peut choisir un autre des
+  modèles téléchargés.
 - Ollama est limité à la moitié des processeurs (`OLLAMA_CPUS` dans le `.env` de la pile), pour qu'une
   indexation ne prenne pas toute la machine.
-- **Décocher** l'Ollama partagé l'arrête : sa mémoire (1,5 Go) revient aux assistants, et le calcul de
+- Le **désactiver** au même endroit l'arrête : sa mémoire (1,5 Go) revient aux assistants, et le calcul de
   dimensionnement en tient compte. Chacun peut alors utiliser un service en ligne.
 
 ## Serveur modeste

@@ -2,7 +2,7 @@
 
 ## Transcription (whisper.cpp)
 - The image contains whisper.cpp. The model is in the `talixio-whisper` volume, shared read-only
-  by all assistants; `install-stack.sh` fills it (`--whisper-model large-v3-turbo-q5_0`
+  by all assistants. The admin page fills it (**Services** → *Transcription*), or `install-stack.sh` (`--whisper-model large-v3-turbo-q5_0`
   by default, `small`, `medium`, or `none`). A model already installed on the server is copied.
 - The large model needs about 1 GB while transcribing: give the person 2 GB
   (admin page → limits), or choose `small`.

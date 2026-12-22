@@ -166,7 +166,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   caught but 175 false wakes/h at 0.5; at most 1/h only at 25 % caught. The small MLP on openWakeWord's features does
   not reach the bar from synthetic voices alone; next: the CI run with 2 M real windows, then real « Talia » recordings
   of Fred's voice (a few dozen) or a larger model (openWakeWord's own trainer, with PyTorch).
-- Left from J0-3: Piper is installed by hand (no install.sh step, no Docker image change); a voice is read sentence by
+- Done (1.231.0): the admin page's Services tab turns on Ollama, whisper.cpp, Piper, Collabora and TimesFM (`FleetServices`).
+  Left: a single server made with `install.sh` has no such page (its options stay the way); Signal still needs its
+  registration by command; a person's device does not switch to the server's voice by itself.
+- Left from J0-3: `install.sh` has no Piper step (Docker: the Services tab); a voice is read sentence by
   sentence, each a request (no streaming of the sound inside a sentence); the voices are not compared side by side on a
   real phone (Fred's ear decides); no cloud voice (Mistral, ElevenLabs: confidentiality first).
 - Done (1.219.0, Fred could not find where to get Talia): Talia's screen offers the Android app and talia-pc.exe (served

@@ -66,6 +66,13 @@ address becomes `https://assistant.example.com/fred/`: open it once and install 
 your phone. A transcription model already installed by `install.sh --with-whisper` is reused, and the
 person gets 2 GB and 2 processors so that it fits.
 
+### Services, on and off from the admin page
+Admin page → **Services**: memory search (Ollama), transcription (whisper.cpp), Talia's voice (Piper), documents
+(Collabora Online) and forecasts (TimesFM). The page names one of these five; the agent does the rest from what is
+written in `src/FleetServices.php` (images, pinned files and their SHA-256, limits), and refuses anything else. What was
+chosen there is kept in the agent's state and wins over `.env`; `install-stack.sh` reads it back (`fleetctl.php chosen`),
+unless one of its options (below) is given again.
+
 ### Transcription on the server (whisper.cpp)
 
 The image includes whisper.cpp. The model is in the volume `talixio-whisper`, shared read-only by every

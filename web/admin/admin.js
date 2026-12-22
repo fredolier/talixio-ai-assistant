@@ -77,7 +77,7 @@ async function load() {
   const s = state.server, m = s.memory_mb || {};
   $('#server').textContent = m.MemTotal ? t('Memory {u} / {t} GB · {n} cores · disk {f} GB free', { u: ((m.MemTotal - m.MemAvailable) / 1024).toFixed(1), t: (m.MemTotal / 1024).toFixed(1), n: s.cpu?.cores || '?', f: s.disk?.free_gb ?? '?' }) : '';
   renderHost(s);
-  renderPeople(); renderSettings(); renderJob(state.job);
+  renderPeople(); renderServices(); renderSettings(); renderJob(state.job);
   const img = s.image || {};
   $('#version').textContent = (img.built ? t('Running {sha} (branch {branch}, built {when}).', { sha: img.built, branch: img.branch || '?', when: when(img.built_at) }) : t('Running the image built at installation.')) + ' ' + t('Version {v}.', { v: state.version?.number || '?' });
   $('#rollback-btn').disabled = !img.previous;
@@ -259,17 +259,76 @@ $('#transfer-btn').onclick = async () => {
   try { await api('api/transfer', v); document.querySelector('[data-tab=update]').click(); renderJob(await api('api/job')); } catch (e) { toast(e.message); }
 };
 
+// ---- services ----
+const mb = n => n >= 1000 ? t('{n} GB', { n: (n / 1024).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) }) : t('{n} MB', { n });
+const picked = {}; // a model chosen in a card and not applied yet: kept when the page refreshes itself
+/** The optional services: what each does, what it costs, and one button to turn it on or off. */
+function renderServices() {
+  const box = $('#svc-list'), list = state.server.optional, m = state.server.memory_mb || {}, d = state.server.disk;
+  if (box.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return; // a choice being made
+  if (!list) { box.innerHTML = `<p class="warn">${esc(t('The services need this update on the agent: run the update, then come back.'))}</p>`; return; }
+  $('#svc-free').textContent = m.MemTotal ? t('Free on this server now: {m} of memory, {d} of disk.', { m: mb(m.MemAvailable), d: d ? mb(Math.round(d.free_gb * 1e9 / 1048576)) : '?' }) : '';
+  box.innerHTML = list.map(x => {
+    const bad = x.on && !['ready', 'running'].includes(x.state);
+    const cost = [x.memory_mb ? t('memory: up to {n}, all the time', { n: mb(x.memory_mb) }) : t('memory: only while it works'), t('disk: {n}', { n: mb(x.disk_mb) }) + (x.downloaded && !x.on ? ' (' + t('already downloaded') + ')' : '')];
+    const sel = picked[x.id] || x.model;
+    const have = x.id === 'ollama' ? (state.server.ollama_models || []).map(o => o.name + (o.size ? ` (${o.size})` : '')) : [];
+    const pick = x.choices ? `<div class="row wrap pick"><label class="inline">${esc(t('Model'))}<select data-model>${x.choices.map(c => `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>${esc(t(c.label))}</option>`).join('')}</select></label>
+      ${x.on ? `<button class="btn" data-act="on" type="button">${esc(t('Use this model'))}</button>` : ''}${x.on && x.id === 'ollama' ? `<button class="btn" data-act="pull" type="button">${esc(t('Only download it'))}</button>` : ''}</div>
+      ${have.length ? `<p class="muted small">${esc(t('Downloaded: {list}. People can pick any of them in their Settings.', { list: have.join(', ') }))}</p>` : ''}` : '';
+    return `<article class="svc-card" data-id="${esc(x.id)}"><div class="row wrap"><h3>${esc(t(x.name))}</h3><span class="muted small no-i18n">${esc(x.by)}</span>
+        <span class="pill ${bad ? 'warn' : x.on ? 'on' : ''}">${esc(t(bad ? 'stopped' : x.on ? 'on' : 'off'))}</span><span class="spacer"></span>
+        ${bad ? `<button class="btn primary" data-act="on" type="button">${esc(t('Start it again'))}</button>` : ''}
+        <button class="btn${x.on ? '' : ' primary'}" data-act="${x.on ? 'off' : 'on'}" type="button" aria-label="${esc(t(x.on ? 'Turn off: {name}' : 'Turn on: {name}', { name: t(x.name) }))}">${esc(t(x.on ? 'Turn off' : 'Turn on'))}</button></div>
+      <p>${esc(t(x.what))}</p><p class="muted small">${esc(cost.join(' · '))}</p>${pick}</article>`;
+  }).join('');
+  box.querySelectorAll('button, select').forEach(b => b.disabled = !!renderJob.running);
+}
+$('#svc-list').onclick = async e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const card = b.closest('[data-id]');
+  if (b.dataset.act !== 'pull') return turn(card.dataset.id, b.dataset.act === 'on');
+  try { await api('api/pull-model', { model: card.querySelector('[data-model]').value }); renderJob(await api('api/job')); } catch (err) { toast(err.message); }
+};
+$('#svc-list').onchange = e => { picked[e.target.closest('[data-id]').dataset.id] = e.target.value; };
+async function turn(id, on) {
+  const x = state.server.optional.find(s => s.id === id), m = state.server.memory_mb || {}, d = state.server.disk, name = t(x.name);
+  const model = $(`#svc-list [data-id="${id}"] [data-model]`)?.value || '', choice = x.choices?.find(c => c.id === model);
+  const notes = [], fields = [];
+  if (on) {
+    notes.push(t('The server downloads what it needs ({n} at most) and starts it. You can close this page meanwhile.', { n: mb(x.disk_mb) }));
+    const free = m.MemAvailable || 0, need = x.on ? 0 : x.memory_mb;
+    if (need && free < need + 512) notes.push('!' + t('Memory is short: {free} free for {need} needed. The server may slow down, or stop an assistant. Turn another service off first, or add memory.', { free: mb(free), need: mb(need) }));
+    if (!x.downloaded && d && d.free_gb * 953 < x.disk_mb + 2048) notes.push('!' + t('The disk is short: it will probably be refused.'));
+    const low = choice?.person_mb ? state.instances.filter(p => p.memory_mb < choice.person_mb) : [];
+    if (low.length) fields.push({ id: 'raise', type: 'checkbox', value: true, label: esc(t('Give {n} of memory to {who}: this model needs it while it transcribes', { n: mb(choice.person_mb), who: low.map(p => p.name || p.id).join(', ') })) });
+  } else {
+    notes.push(t(id === 'ollama' ? 'Assistants search by words only, or with the online service each person chose in their Settings.' : id === 'whisper' ? 'Recordings then need an online service (each person\'s Settings). In a Confidential space, they are no longer transcribed.' : id === 'voice' ? 'Talia then speaks with the voice of the phone or computer.' : id === 'collabora' ? 'Files stay as they are, but can no longer be edited in the browser. Close open documents first.' : 'Forecasts then use the simpler built-in method.'));
+    if (id !== 'ollama') fields.push({ id: 'delete', type: 'checkbox', value: false, label: esc(t('Also free the disk ({n}). It is downloaded again if you turn the service back on.', { n: mb(x.disk_mb) })) });
+  }
+  notes.push(t('Each assistant restarts for a few seconds: an answer being written is interrupted.'));
+  const v = await ask(t(on ? (x.on ? 'Apply to {name}?' : 'Turn on {name}?') : 'Turn off {name}?', { name }), { ok: t(on ? (x.on ? 'Apply' : 'Turn on') : 'Turn off'), fields,
+    html: notes.map(n => n[0] === '!' ? `<p class="warn">${esc(n.slice(1))}</p>` : `<p>${esc(n)}</p>`).join('') });
+  if (!v) return;
+  try { await api('api/service', { id, on, model, ...v }); delete picked[id]; renderJob(await api('api/job')); } catch (e) { toast(e.message); }
+}
+
 // ---- updates ----
 function renderJob(j) {
-  const box = $('#job');
+  const svc = ['service', 'pull-model'].includes(j?.kind), box = $(svc ? '#svc-job' : '#job');
+  $(svc ? '#job' : '#svc-job').hidden = true;
+  renderJob.running = j?.state === 'running';
+  document.querySelectorAll('#svc-list button, #svc-list select').forEach(b => b.disabled = renderJob.running);
   if (!j || j.state === 'none') { box.hidden = true; return; }
   box.hidden = false;
   box.className = 'job ' + j.state;
-  box.innerHTML = `<b>${esc({ update: 'Update', rollback: 'Back to the previous version', 'pull-model': 'Model download', transfer: 'Copy from another server' }[j.kind] || j.kind)}: ${esc(j.state === 'running' ? 'in progress' : j.state)}</b><p>${esc(j.message || '')}</p>`
+  const step = j.sentence ? t(j.sentence, j.vars || {}) : j.message || '';
+  if (svc) box.innerHTML = `<b>${esc(t((state.server.optional || []).find(x => x.id === (j.service || 'ollama'))?.name || 'Service'))} · ${esc(t(j.state === 'running' ? 'in progress' : j.state))}</b><p>${esc(step)}</p>`;
+  else box.innerHTML = `<b>${esc({ update: 'Update', rollback: 'Back to the previous version', 'pull-model': 'Model download', transfer: 'Copy from another server' }[j.kind] || j.kind)}: ${esc(j.state === 'running' ? 'in progress' : j.state)}</b><p>${esc(j.message || '')}</p>`
     + (j.log?.length ? `<pre class="out">${esc(j.log.join('\n'))}</pre>` : '');
   $('#update-btn').disabled = $('#rollback-btn').disabled = j.state === 'running';
   clearTimeout(renderJob.t);
-  if (j.state === 'running') renderJob.t = setTimeout(async () => { try { renderJob(await api('api/job')); } catch {} }, 3000);
+  if (j.state === 'running') renderJob.t = setTimeout(async () => { try { const n = await api('api/job'); renderJob(n); if (svc && n.state !== 'running') await load(); } catch { renderJob.t = setTimeout(() => load().catch(() => {}), 5000); } }, 3000);
 }
 /** Whether the branch has a newer version than the one running, and what changes. */
 async function checkUpdate() {
@@ -301,7 +360,7 @@ function renderSettings() {
   const s = state.settings;
   if (document.activeElement?.closest('#settings')) return; // don't overwrite what is being typed
   $('#st-domain').value = s.domain; document.querySelectorAll('[name=mode]').forEach(r => r.checked = r.value === s.mode);
-  $('#st-mem').value = s.memory_mb; $('#st-cpus').value = s.cpus; $('#st-ollama').checked = !!s.ollama; renderModels(s.ollama_model);
+  $('#st-mem').value = s.memory_mb; $('#st-cpus').value = s.cpus;
   $('#st-gid').value = s.google_client_id; $('#st-authserv').value = s.email_authserv || '';
   $('#st-eu').value = s.eu_provider || ''; $('#st-eu-url').value = s.eu_url || ''; $('#st-eu-only').checked = !!s.eu_only; $('#st-eu-mode').value = s.eu_lock_mode || 'enforce'; $('#st-eu-hosts').value = (s.eu_lock_hosts || '').split(',').filter(Boolean).join(', ');
   $('#st-gsecret').placeholder = t(s.google_client_secret ? 'unchanged' : 'not set'); $('#st-eu-key').placeholder = t(s.eu_key ? 'unchanged' : 'not set');
@@ -310,7 +369,7 @@ function renderSettings() {
 $('#settings').onsubmit = async e => {
   e.preventDefault();
   const body = { domain: $('#st-domain').value.trim(), mode: document.querySelector('[name=mode]:checked')?.value, memory_mb: +$('#st-mem').value, cpus: +$('#st-cpus').value,
-    ollama: $('#st-ollama').checked, ollama_model: $('#st-model').value.trim(), google_client_id: $('#st-gid').value.trim(), email_authserv: $('#st-authserv').value.trim(),
+    google_client_id: $('#st-gid').value.trim(), email_authserv: $('#st-authserv').value.trim(),
     eu_provider: $('#st-eu').value, eu_url: $('#st-eu-url').value.trim(), eu_only: $('#st-eu-only').checked, eu_lock_mode: $('#st-eu-mode').value, eu_lock_hosts: $('#st-eu-hosts').value.trim() };
   if ($('#st-gsecret').value) body.google_client_secret = $('#st-gsecret').value;
   if ($('#st-eu-key').value) body.eu_key = $('#st-eu-key').value.trim();
@@ -318,19 +377,6 @@ $('#settings').onsubmit = async e => {
   try { const r = await api('api/settings', body); $('#st-msg').textContent = r.recreated ? 'Saved; the assistants were restarted.' : 'Saved.'; $('#st-gsecret').value = $('#st-eu-key').value = ''; document.activeElement.blur(); load(); }
   catch (err) { $('#st-msg').textContent = err.message; }
 };
-/** The shared Ollama's model: the three local choices people also see in their Settings, and what is downloaded. */
-const MODELS = [['hf.co/TwinSunsLLC/multilingual-e5-small-gguf:Q8_0', 'very light (multilingual-e5-small, ≈ 0.3 GB)'], ['embeddinggemma', 'light (EmbeddingGemma, ≈ 0.7 GB)'], ['qwen3-embedding:0.6b', 'best quality (Qwen3-Embedding 0.6B, ≈ 1.5 GB)']];
-function renderModels(current) {
-  const have = (state.server?.ollama_models || []).map(m => m.name);
-  const isHere = m => have.some(h => h === m || h === m + ':latest');
-  const opts = MODELS.some(([m]) => m === current) ? MODELS : [...MODELS, [current, current]];
-  $('#st-model').innerHTML = opts.map(([m, l]) => `<option value="${esc(m)}" ${m === current ? 'selected' : ''}>${esc(t(l))}${isHere(m) ? ' ✓' : ''}</option>`).join('');
-  $('#ollama-models').textContent = state.settings.ollama
-    ? (have.length ? t('Downloaded: {list}. People can pick any of them in their Settings.', { list: (state.server.ollama_models || []).map(m => m.name + (m.size ? ` (${m.size})` : '')).join(', ') }) : t('No model downloaded yet.'))
-    : t('Ollama is turned off.');
-}
-$('#pull-btn').onclick = async () => { try { await api('api/pull-model', { model: $('#st-model').value }); document.querySelector('[data-tab=update]').click(); renderJob(await api('api/job')); } catch (e) { toast(e.message); } };
-
 // ---- security ----
 $('#ips').onsubmit = async e => { e.preventDefault(); try { const r = await api('api/allow-ips', { list: $('#ips-list').value }); $('#ips-msg').textContent = t('Saved.'); proxyWarning(r.proxy_entries); } catch (err) { $('#ips-msg').textContent = err.message; } };
 $('#pw').onsubmit = async e => {

@@ -8,6 +8,8 @@ declare(strict_types=1);
 //   php fleetctl.php reload               rewrite the Caddyfile and reload Caddy
 //   php fleetctl.php sync                 remake the containers this code would make differently (after an update)
 //   php fleetctl.php installed <branch>  record the image install-stack.sh just built (shown in the admin page)
+//   php fleetctl.php chosen               the services chosen in the admin page, for install-stack.sh (KEY=value lines)
+//   php fleetctl.php choose <service> <value>   what install-stack.sh was asked: models|collabora 1, whisper <model>
 //   php fleetctl.php list
 require __DIR__ . '/../../src/autoload.php';
 
@@ -27,8 +29,14 @@ try {
         case 'reload': $fleet->reloadCaddy(); echo "Caddy reloaded\n"; break;
         case 'sync': foreach ($fleet->sync() as $i) echo "$i made again\n"; break;
         case 'installed': $fleet->installed($id); break;
+        case 'chosen': // only what was chosen: a line missing leaves install-stack.sh's own answer
+            $set = $fleet->state()['settings'];
+            foreach (['models', 'collabora'] as $k) if ($set[$k] !== null) echo $k, '=', $set[$k] ? 1 : 0, "\n";
+            if ($set['whisper'] !== null) echo 'whisper=', $set['whisper'] === '' ? 'none' : $set['whisper'], "\n";
+            break;
+        case 'choose': $fleet->choose([$id => $id === 'whisper' ? ($name === 'none' ? '' : $name) : $name === '1']); break;
         case 'list': foreach ($fleet->list() as $i) echo "{$i['id']}\t{$i['state']}\t{$i['url']}\n"; break;
-        default: fwrite(STDERR, "usage: fleetctl.php init|adopt|create|reload|sync|installed|list\n"); exit(2);
+        default: fwrite(STDERR, "usage: fleetctl.php init|adopt|create|reload|sync|installed|chosen|choose|list\n"); exit(2);
     }
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . "\n");

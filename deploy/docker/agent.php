@@ -6,7 +6,7 @@ declare(strict_types=1);
 //   php -S 0.0.0.0:8090 /opt/talixio/deploy/docker/agent.php
 require __DIR__ . '/../../src/autoload.php';
 
-use Talixio\Fleet;
+use Talixio\{Fleet, FleetServices};
 
 ini_set('display_errors', '0');
 set_time_limit(0);
@@ -29,7 +29,7 @@ $token = (string)getenv('TALIXIO_AGENT_TOKEN');
 if (strlen($token) < 32 || !hash_equals($token, (string)($_SERVER['HTTP_X_AGENT_TOKEN'] ?? ''))) { $json(['error' => 'forbidden'], 403); return; }
 $b = json_decode((string)file_get_contents('php://input'), true) ?: [];
 
-/** Long actions (update, rollback, model download) run on their own; the admin page follows them in job.json. */
+/** Long actions (update, rollback, model download, a service turned on or off) run on their own; the admin page follows them in job.json. */
 $background = function (string $kind, string $arg = '') use ($state, $json, $fleet): void {
     $job = $fleet->job();
     if (($job['state'] ?? '') === 'running') { $json(['error' => 'Another long action is running: ' . ($job['kind'] ?? '')], 409); return; }
@@ -66,6 +66,7 @@ try {
             $before = $fleet->state()['settings'];
             $after = $fleet->setSettings($b);
             $fleet->reloadCaddy();
+            if (($before['domain'] ?? null) !== $after['domain']) { try { (new FleetServices($fleet))->domainChanged(); } catch (\Throwable $e) { error_log('collabora: ' . $e->getMessage()); } }
             if (($before['ollama'] ?? true) !== $after['ollama']) { try { $fleet->setOllama($after['ollama']); } catch (\Throwable $e) { error_log('ollama: ' . $e->getMessage()); } }
             // what instances get from these settings changed: make their containers again
             $keys = ['mode', 'ollama', 'ollama_model', 'google_client_id', 'google_client_secret', 'email_authserv', 'domain', 'eu_provider', 'eu_key', 'eu_url', 'eu_only', 'eu_lock_mode', 'eu_lock_hosts'];
@@ -85,6 +86,7 @@ try {
         $path === '/update' && $method === 'POST' => $background('update', (string)($b['branch'] ?? (getenv('TALIXIO_GIT_BRANCH') ?: 'main'))),
         $path === '/rollback' && $method === 'POST' => $background('rollback'),
         $path === '/pull-model' && $method === 'POST' => $background('pull-model', (string)($b['model'] ?? '')),
+        $path === '/service' && $method === 'POST' => $background('service', json_encode(FleetServices::request($b))), // one of a closed list, checked before anything runs
         $path === '/transfer' && $method === 'POST' => (function () use ($background, $b) {
             if (!Fleet::validId((string)($b['id'] ?? ''))) throw new \InvalidArgumentException('The identifier is 2 to 30 lower-case letters, digits or dashes, starting with a letter.');
             if (!preg_match('#^https://\S+$#', (string)($b['source'] ?? '')) || !preg_match('/^tx-[0-9a-f]{40}$/', (string)($b['code'] ?? ''))) throw new \InvalidArgumentException('The old assistant\'s address (https://…) and its transfer code (tx-…) are needed.');

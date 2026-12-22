@@ -3,6 +3,23 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.231.0 (2026-12-22)
+
+The server's services, turned on and off from the admin page.
+
+- **Added:** the admin page has a **Services** tab: memory search (Ollama), transcription (whisper.cpp), Talia's voice
+  (Piper), documents (Collabora Online) and forecasts (TimesFM). One button downloads what is needed, starts the service
+  and connects every assistant, with its progress; another stops it and, if asked, frees the disk. No command to type.
+- **Added:** before turning a service on, the page says what it takes and warns when memory or disk is short. Transcription
+  offers to give the assistants the memory its best model needs.
+- **Added:** Talia's voice on a Docker server: three French voices and an English one, shared by every assistant.
+- **Changed:** the shared Ollama's settings moved from the Settings tab to Services.
+- **Changed:** `install-stack.sh` keeps what was chosen in the Services tab, unless one of its options is given again.
+- **Security:** the page can only name one of these five services. Images, addresses and limits are fixed in the agent, the
+  files for transcription and the voice are checked against their SHA-256, and downloads run in a container that sees one
+  volume and nothing else.
+- FAQ: Services on the server (new), in both languages, and the pages that gave the commands.
+
 ## 1.229.0 (2026-12-22)
 
 A Markdown page saves itself.

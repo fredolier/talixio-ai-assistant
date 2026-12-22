@@ -315,6 +315,9 @@ check('fleet: models of an Ollama that fails are an empty list', $m1 === [] && $
 check('fleet: a model download needs a valid name', str_contains($throws(fn() => $f->pullModel('bad name')), 'Unexpected model name'));
 $e = $throws(fn() => $f->pullModel());
 check('fleet: a failed model download names the model of the settings', str_contains($e, 'ollama pull nomic-embed-text:v1.5'), $e);
+$rules([['POST', '#^/containers/talixio-ollama/exec#', 201, ['Id' => 'eol3']], ['GET', '#^/exec/eol3/json#', 200, ['ExitCode' => 1]],
+    ['POST', '#^/exec/eol3/start#', 200, 'frames' => ["\x1b[?2026h\x1b[?25l\x1b[1Gpulling manifest \x1b[K\x1b[?25h\x1b[?2026l\nError: no such host\n"]]]);
+check('fleet: a failed model download gives its last line, without the terminal\'s codes', ($e = $throws(fn() => $f->pullModel())) === 'RuntimeException: ollama pull nomic-embed-text:v1.5: Error: no such host', $e);
 $rules([['GET', '#^/containers/talixio-ollama/json#', 404, []]]);
 check('fleet: no Ollama container, no download', str_contains($throws(fn() => $f->pullModel('all-minilm')), 'is stopped') && $f->ollamaState() === 'missing');
 $rules([['POST', '#^/containers/talixio-ollama/exec#', 201, ['Id' => 'epull']], ['POST', '#^/exec/epull/start#', 200, 'frames' => ["pulling manifest\nsuccess\n"]]]);
@@ -704,6 +707,66 @@ $lf = $a('/api/login', ['password' => 'correct horse battery', 'code' => $freshC
 check('admin: the old password no longer signs in', $lf['_code'] === 401 && $lf['error'] === 'Wrong password or code.');
 $lo = $a('/api/login', ['password' => 'another long password', 'code' => $freshCode()]);
 check('admin: sign in with password and code', ($lo['ok'] ?? false) === true && $a('/api/me')['signed_in'] === true);
+// The optional services, on and off from the admin page (Services). A closed list, checked by the agent
+$svc = fn(array $x) => $a('/api/service', $x);
+$bad = [$svc(['id' => 'nginx', 'on' => true]), $svc(['id' => 'whisper', 'on' => true, 'model' => '../../etc/passwd']), $svc(['id' => 'whisper', 'on' => true, 'model' => 'medium']), $svc(['id' => 'ollama', 'on' => true, 'model' => 'x; rm -rf /'])];
+check('services: only the listed services and models, nothing starts otherwise', array_column($bad, '_code') === [400, 400, 400, 400] && str_contains($bad[0]['error'], 'Unknown service') && ($a('/api/job')['kind'] ?? '') !== 'service', json_encode(array_column($bad, 'error')));
+$helper = fn(int $exit = 0, string $log = '') => [['GET', '#^/containers/talixio-setup/json#', 200, ['State' => ['Status' => 'exited', 'ExitCode' => $exit]]], ['GET', '#^/containers/talixio-setup/logs#', 200, 'frames' => [$log]]];
+$setOf = fn() => $a('/api/state')['settings'];
+$madeWith = fn(array $lg, string $name) => json_decode((string)(array_values(array_filter($lg, fn($x) => $x['m'] === 'POST' && str_starts_with($x['p'], "/containers/create?name=$name")))[0]['b'] ?? 'null'), true);
+$a('/api/instances', ['id' => 'hal', 'name' => 'Hal']);
+$rules($helper()); $dlog();
+$svc(['id' => 'whisper', 'on' => true, 'model' => 'large-v3-turbo-q5_0', 'raise' => true, 'image' => 'evil/image', 'url' => 'https://evil.example']);
+$j = $waitJob(); $lg = $dlog(); $help = $madeWith($lg, 'talixio-setup');
+$mem = array_column($a('/api/state')['instances'], 'memory_mb', 'id');
+check('services: transcription downloads its model and gives the assistants the memory it needs', $j['state'] === 'done' && $j['service'] === 'whisper' && $setOf()['whisper'] === 'large-v3-turbo-q5_0' && ($mem['hal'] ?? 0) >= 2048, json_encode([$j, $mem]));
+check('services: the download runs in a container that sees one volume, no Docker, no capability, nothing the page sent', $help['HostConfig']['Mounts'] === [['Type' => 'volume', 'Source' => 'talixio-whisper', 'Target' => '/m']] && $help['HostConfig']['CapDrop'] === ['ALL']
+    && $help['HostConfig']['ReadonlyRootfs'] === true && $help['HostConfig']['Privileged'] === false && !str_contains((string)json_encode($lg), 'evil') && !str_contains((string)json_encode($help), 'docker.sock')
+    && in_array('394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2', $help['Entrypoint'], true), json_encode($help));
+$rules($helper(1, "size 12\nthe file received is not the expected one\n"));
+$svc(['id' => 'voice', 'on' => true]); $j = $waitJob();
+check('services: a file that is not the expected one turns nothing on', $j['state'] === 'failed' && str_contains($j['message'], 'piper.tar.gz: the file received is not the expected one') && $setOf()['voice'] === false, json_encode($j));
+$rules($helper()); $dlog();
+$svc(['id' => 'voice', 'on' => true]); $j = $waitJob(); $hal = $madeWith($dlog(), 'talixio-hal');
+check('services: Talia\'s voice reaches the assistants, read-only', $j['state'] === 'done' && in_array(['Type' => 'volume', 'Source' => 'talixio-piper', 'Target' => '/opt/piper', 'ReadOnly' => true], $hal['HostConfig']['Mounts'] ?? [], true)
+    && in_array('TALIXIO_SHARED_VOICES=/opt/piper/voices', $hal['Env'] ?? [], true) && in_array('TALIXIO_PIPER=/opt/piper/piper/piper', $hal['Env'], true), json_encode($j));
+$rules([['GET', '#^/containers/talixio-collabora/json#', 200, ['State' => ['Status' => 'restarting'], 'RestartCount' => 5]],
+    ['POST', '#^/images/create#', 200, 'raw' => "{\"status\":\"Pulling fs layer\",\"id\":\"a\"}\n{\"status\":\"Pull complete\",\"id\":\"a\"}\n"]]); $dlog();
+$svc(['id' => 'collabora', 'on' => true]); $j = $waitJob(); $lg = $dlog(); $col = $madeWith($lg, 'talixio-collabora');
+check('services: a service that does not start is turned off again and its container removed', $j['state'] === 'failed' && str_contains($j['message'], 'does not start') && $setOf()['collabora'] === false && $has($lg, 'DELETE', '#^/containers/talixio-collabora#'), json_encode($j));
+check('services: Collabora is made as compose.yml says, for this domain, and docker compose can take it over', $col['Image'] === 'collabora/code:latest' && str_contains($col['Env'][0], 'https://team.acme.example:443') && $col['HostConfig']['CapAdd'] === ['MKNOD'] && $col['HostConfig']['Privileged'] === false
+    && $col['HostConfig']['NetworkMode'] === 'talixio-ollama' && $col['Labels']['com.docker.compose.service'] === 'collabora' && !isset($col['HostConfig']['PortBindings']), json_encode($col));
+$rules([['POST', '#^/images/create#', 200, 'raw' => "{\"error\":\"toomanyrequests\"}\n"], ['GET', '#^/images/collabora#', 404, []]]);
+$svc(['id' => 'collabora', 'on' => true]); $j = $waitJob();
+check('services: a download Docker refuses is reported', $j['state'] === 'failed' && str_contains($j['message'], 'The download failed: toomanyrequests'), json_encode($j));
+$rules(); $dlog();
+$svc(['id' => 'whisper', 'on' => false, 'delete' => true]); $j = $waitJob(); $lg = $dlog(); $hal = $madeWith($lg, 'talixio-hal');
+check('services: transcription off: the assistants lose the model\'s folder, then the disk is freed', $j['state'] === 'done' && $setOf()['whisper'] === '' && $hal && !str_contains((string)json_encode($hal['HostConfig']['Mounts']), 'talixio-whisper') && array_is_list($hal['HostConfig']['Mounts'])
+    && $has($lg, 'DELETE', '#^/volumes/talixio-whisper#'), json_encode($j));
+$dlog(); $svc(['id' => 'ollama', 'on' => false]); $waitJob(); $lg = $dlog();
+check('services: memory search off stops Ollama', $setOf()['ollama'] === false && $has($lg, 'POST', '#^/containers/talixio-ollama/stop#'));
+$svc(['id' => 'ollama', 'on' => true, 'model' => 'embeddinggemma']); $j = $waitJob();
+check('services: … and on again with another model', $j['state'] === 'done' && $setOf()['ollama'] === true && $setOf()['ollama_model'] === 'embeddinggemma', json_encode($j));
+$opt = array_column($a('/api/state')['server']['optional'], null, 'id');
+check('services: the page gets each service with its state and what it costs', array_keys($opt) === ['ollama', 'whisper', 'voice', 'collabora', 'models'] && $opt['voice']['on'] === true && $opt['whisper']['on'] === false && $opt['collabora']['memory_mb'] === 2048
+    && $opt['ollama']['state'] === 'running', json_encode(array_map(fn($x) => $x['on'], $opt)));
+$whats = array_column($a('/api/audit')['entries'], 'what');
+check('services: each change is in the audit log', in_array('service turned on', $whats, true) && in_array('service turned off', $whats, true));
+$rules(); $a('/api/instances/hal/remove', ['confirm' => 'hal']);
+// the admin's choice wins over what install-stack.sh was given, and that script reads it back
+putenv('TALIXIO_COLLABORA=1'); putenv('TALIXIO_MODELS=1');
+check('services: turned off in the admin page, off whatever install-stack.sh set; not chosen there, the script decides', !Fleet::collaboraOn(['collabora' => false]) && Fleet::collaboraOn(['collabora' => null]) && Fleet::modelsOn([]) && !Fleet::modelsOn(['models' => false]));
+putenv('TALIXIO_COLLABORA'); putenv('TALIXIO_MODELS');
+$ctl = function (string ...$args) use ($d, $root, $sock) {
+    $p = proc_open([PHP_BINARY, "$root/deploy/docker/fleetctl.php", ...$args], [1 => ['pipe', 'w']], $pp, null, ['TALIXIO_STATE_DIR' => "$d/chosen", 'DOCKER_SOCKET' => $sock] + getenv());
+    $o = stream_get_contents($pp[1]); proc_close($p); return $o;
+};
+$c0 = $ctl('chosen'); $ctl('choose', 'collabora', '1'); $ctl('choose', 'whisper', 'none'); $c1 = $ctl('chosen');
+check('services: fleetctl gives install-stack.sh what was chosen, and nothing before a choice', $c0 === '' && $c1 === "collabora=1\nwhisper=none\n", $c1);
+$frJs = (string)file_get_contents("$root/web/public/i18n/fr.js"); $lost = [];
+foreach (Talixio\FleetServices::LIST as $x) foreach ([$x['name'], $x['what']] as $k) if (!str_contains($frJs, json_encode($k, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ':')) $lost[] = $k;
+check('services: each service is named and explained in French', $lost === [], json_encode($lost));
+
 // the agent out of reach
 $b = $client($serve("$root/deploy/docker/admin.php", ['TALIXIO_AGENT_URL' => 'http://127.0.0.1:' . free_port()] + $adminEnv, "$d/admin2.log"));
 $un = $b('/api/job');

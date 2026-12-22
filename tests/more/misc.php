@@ -847,7 +847,7 @@ $tc->transcribe = 'local'; $tc->transcribeModel = "$d/ggml-test.bin";
 $setEnv(['PATH' => "$d/empty-bin"]);
 check('transcriber: local without whisper.cpp says how to install it', str_contains($err(fn() => $tr->transcribe($beep, false)), 'whisper.cpp is not installed (sudo ./install.sh --with-whisper)'));
 $setEnv(['TALIXIO_MANAGED' => '1']);
-check('transcriber: on a managed server the administrator installs it', str_contains(Transcriber::whisperHint(), 'install-stack.sh'));
+check('transcriber: on a managed server the administrator installs it', str_contains(Transcriber::whisperHint(), 'Services → Transcription'));
 $restoreEnv();
 $setEnv(['PATH' => "$wb:$origPath"]);
 $tc->transcribeModel = "$d/no-model.bin";

@@ -6,6 +6,7 @@ version of the file (the earlier one stays in its versions), read and indexed ag
 their read-only preview. Collabora needs about **2 GB of memory**.
 
 ## On a Docker server (several people)
+Admin page → **Services** → *Documents* → **Turn on**. Or from the command line:
 ```bash
 sudo deploy/docker/install-stack.sh --domain assistant.example.com --with-collabora
 ```
