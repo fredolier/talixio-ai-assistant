@@ -23,7 +23,8 @@ which comes back with a report.
   most used are one click away), and a priority floor (P1 only, P2 and above…). *Clear filters* resets them, and
   the count says how many tasks are shown. The Board can also be sorted by priority, due date or title instead
   of your manual order. Agenda events only show when they match the words and no tag or priority is chosen.
-- The task editor opens as a side panel on a computer and full screen on a phone.
+- The task editor opens as a side panel on a computer and full screen on a phone. The description is written with the
+  library's editor: headings, lists, check boxes, call-outs, tables, pictures, and the « / » menu.
 - **Week** view to plan time: drag a task from "Not planned yet" onto the hour grid to book a slot; booked
   hours are counted against your hours a day. On a phone: tap a task, then a free slot.
 - **Month** view; a task can appear in Google Calendar, Outlook or through a private iCal link,

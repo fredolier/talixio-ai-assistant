@@ -63,12 +63,12 @@ final class Documents
     }
 
     /** 1.230.0: a Markdown file of the library as a Word or PDF file, kept until its text or its pictures change. @return string its path */
-    public function export(array $f, string $format): string
+    public function export(array $f, string $format, string $look = ''): string
     {
         if (!isset(self::DOC[$format])) throw new \InvalidArgumentException('format: pdf or docx');
         if (!$f['note'] && !in_array(strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION)), ['md', 'markdown'], true)) throw new \InvalidArgumentException('Only a Markdown file can be exported.');
         $title = preg_replace('/\.[^.]+$/', '', (string)$f['name']);
-        $html = self::paper(Markdown::document((string)file_get_contents($f['path'], false, null, 0, 20_000_000), I18n::lang($this->app), Preview::pictures($this->app, (string)$f['folder']), true), $title);
+        $html = self::paper(Markdown::document((string)file_get_contents($f['path'], false, null, 0, 20_000_000), I18n::lang($this->app), Preview::pictures($this->app, (string)$f['folder']), true), $title, $look);
         $out = $this->app->files()->madePath((int)$f['id'], $html, $format);
         if (is_file($out)) return $out;
         $tmp = sys_get_temp_dir() . '/talixio-doc-' . bin2hex(random_bytes(6));
@@ -82,7 +82,7 @@ final class Documents
 
     /** The page LibreOffice makes a Word or PDF file from. Only the pictures inside it stay: one kept elsewhere would be asked for,
      *  by Word, each time the file is opened. Plain colours and sizes: LibreOffice reads no variables. */
-    private static function paper(string $body, string $title): string
+    private static function paper(string $body, string $title, string $look = ''): string
     {
         $body = preg_replace_callback('/<img\b[^>]*>/i', function ($m) {
             if (!preg_match('/\ssrc\s*=\s*["\']?data:image\/(png|jpe?g|gif|webp);base64,/i', $m[0])) return preg_match('/\salt\s*=\s*"([^"]*)"/i', $m[0], $a) ? '[' . $a[1] . ']' : '';
@@ -94,10 +94,15 @@ final class Documents
         // what LibreOffice draws only when it is written on the element itself
         $body = preg_replace_callback('/<input type="checkbox" disabled( checked)?>/', fn($m) => isset($m[1]) ? '☒ ' : '☐ ', $body);
         $body = str_replace(['<mark>', '</mark>', '<table>', '<th>', '<th style="'], ['<span style="background:#fdf0a6">', '</span>', '<table width="100%" border="1" bordercolor="#c9d4d0" cellspacing="0" cellpadding="5">', '<th bgcolor="#f2f5f4">', '<th bgcolor="#f2f5f4" style="'], $body);
-        return '<!doctype html><html><head><meta charset="utf-8"><title>' . Preview::e($title) . '</title><style>' . self::CSS . '</style></head><body>' . $body . '</body></html>';
+        return '<!doctype html><html><head><meta charset="utf-8"><title>' . Preview::e($title) . '</title><style>' . self::CSS . (self::LOOKS[$look] ?? '') . '</style></head><body>' . $body . '</body></html>';
     }
     /** What a page holds, in CSS pixels: A4 less its margins. */
     private const PAGE = [640, 880];
+    /** 1.233.0: the appearances of a page (app.js, MD_LOOKS), on paper. */
+    private const LOOKS = [
+        'report' => 'body,p,li,td,th,h1,h2,h3,h4,h5,h6{font-family:"Liberation Serif","Times New Roman",serif} p,li{font-size:12pt;line-height:150%} h1{font-size:26pt;font-weight:normal} h2{font-size:18pt;font-weight:normal}',
+        'dense' => 'p,li{font-size:9.5pt;line-height:120%} p{margin-bottom:5pt} td,th{font-size:8.5pt} h1{font-size:17pt;margin-bottom:8pt} h2{font-size:13pt;margin-top:12pt} h3{font-size:11pt;margin-top:9pt}',
+    ];
     private const CSS = <<<'CSS'
 @page{size:21cm 29.7cm;margin:2cm}
 body,p,li,td,th,h1,h2,h3,h4,h5,h6{font-family:"Liberation Sans",Arial,sans-serif;color:#1d2523}

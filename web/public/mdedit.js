@@ -1,12 +1,13 @@
 /* Talixio — the Markdown editor (1.227.0): a document edited as a page, saved as a plain Markdown file.
  * Loaded by app.js the first time a Markdown file is edited. No request, nothing global but window.TalixioMd.
- * - TalixioMd.create(M, box, text, { bar, reading, locked, onChange, onScroll, openFile, pictures, assistant, onReview }): M is vendor/milkdown-<version>.js
+ * - TalixioMd.create(M, box, text, { bar, reading, locked, onChange, onScroll, openFile, pictures, assistant, onReview, label, hint, field }): M is vendor/milkdown-<version>.js
  *   (Milkdown and ProseMirror, the engine); this file holds what is ours: the marks and blocks Milkdown does not have, and the
  *   tools around the page. bar: where the tools go (above the page when not given). reading: the page is shown, not written
  *   (read(on) changes it); its check boxes still work, unless locked (a file one may not change).
  *   pictures: { add(file), pick() }, both giving { src, alt } or null: a picture kept in the library, then named in the text.
  *   assistant(instruction, passage): what the assistant makes of it (Markdown), null when it could not; its changes are shown in the
  *   text (review), each accepted or refused; onReview({ accepted, total, lost }) when none is left. Needs docdiff.js (TalixioDiff).
+ *   field: a small editor inside a form (a task, a memory file): what floats may leave its frame, and no <form> is nested.
  * What the file holds: common Markdown and GitHub's tables, check boxes and footnotes, plus
  *   underline <u>text</u>, highlight ==text==, call-outs « > [!NOTE] » (GitHub's five kinds).
  * Only the blocks that were changed are written again (preserveSourceCtx): the rest of the file keeps its characters.
@@ -197,9 +198,9 @@
     return out;
   }
 
-  async function create(M, box, text, { bar = null, reading = false, locked = false, onChange = () => {}, onScroll = () => {}, openFile = null, pictures = null, assistant = null, onReview = () => {} } = {}) {
+  async function create(M, box, text, { bar = null, reading = false, locked = false, onChange = () => {}, onScroll = () => {}, openFile = null, pictures = null, assistant = null, onReview = () => {}, label = '', hint: words0 = '', field = false } = {}) {
     box.classList.add('mde');
-    box.innerHTML = '<form class="mde-find" role="search" hidden></form><div class="mde-review" role="region" hidden></div><div class="mde-page"></div>'
+    box.innerHTML = '<div class="mde-find" role="search" hidden></div><div class="mde-review" role="region" hidden></div><div class="mde-page"></div>'
       + '<div class="mde-float mde-bubble" role="toolbar" hidden></div><div class="mde-float mde-tbar" role="toolbar" hidden></div><div class="mde-float mde-link" hidden></div><div class="mde-float mde-link mde-pic" hidden></div>'
       + '<div class="mde-float menu mde-slash" role="listbox" hidden></div><div class="mde-float menu mde-menu" hidden></div>';
     const $ = s => box.querySelector(s);
@@ -221,7 +222,7 @@
       toMarkdown: { match: n => n.type.name === 'callout', runner: (s, n) => s.openNode('callout', undefined, { kind: n.attrs.kind }).next(n.content).closeNode() } }));
     const hint = M.$prose(() => new M.Plugin({ props: { decorations(st) {
       const d = st.doc; if (reading || d.childCount !== 1 || d.firstChild.type.name !== 'paragraph' || d.firstChild.content.size) return null;
-      return M.DecorationSet.create(d, [M.Decoration.node(0, d.firstChild.nodeSize, { class: 'mde-empty', 'data-hint': T('Type / for headings, lists, tables…') })]);
+      return M.DecorationSet.create(d, [M.Decoration.node(0, d.firstChild.nodeSize, { class: 'mde-empty', 'data-hint': words0 || T('Type / for headings, lists, tables…') })]);
     } } }));
     const watch = M.$prose(() => new M.Plugin({ view: () => ({ update: (v, before) => { if (!ready) return; if (!before.doc.eq(v.state.doc)) { onChange(); count(); } refresh(); floats(); reviewed(); } }) }));
     // where a picture being sent will go: the place follows what is typed meanwhile
@@ -246,7 +247,7 @@
       ctx.update(M.remarkStringifyOptionsCtx, o => ({ ...o, bullet: '-', rule: '-', handlers: { ...o.handlers, ...WRITE } }));
       ctx.update('nodeView', v => [...v, ['image', n => image(n, shown)], ['list_item', (n, v2, at) => listItem(n, v2, at, locked)], ['callout', (n, v2, at) => callout(n, v2, at, menu)]]);
       ctx.update(M.editorViewOptionsCtx, o => ({ ...o, editable: () => !reading, handleKeyDown: keys,
-        attributes: () => ({ class: 'mde-doc', spellcheck: 'true', 'aria-label': T('Document'), role: 'textbox', 'aria-multiline': 'true', 'aria-readonly': String(reading), tabindex: '0' }),
+        attributes: () => ({ class: 'mde-doc', spellcheck: 'true', 'aria-label': label || T('Document'), role: 'textbox', 'aria-multiline': 'true', 'aria-readonly': String(reading), tabindex: '0' }),
         handleDOMEvents: { click: onLink, auxclick: onLink, mousedown: below, paste: dropped, drop: dropped, dragover: over } }));
     }).use(M.$remark('talixio', () => ours)).use(mark('underline', 'u')).use(highlight)
       .use(M.$inputRule(ctx => M.markRule(/(?<![=\S])==([^\s=](?:[^=]*[^\s=])?)==$/, highlight.type(ctx))))
@@ -351,16 +352,22 @@
     // ---- what floats over the page: placed in the box, so that it scrolls and closes with it ----
     function place(el, r, above) {
       el.hidden = false;
-      const a = box.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, gap = 6;
-      let y = above ? r.top - a.top - h - gap : r.bottom - a.top + gap;
-      if (y + h > a.height) y = r.top - a.top - h - gap;
-      if (y < 0) y = Math.min(r.bottom - a.top + gap, a.height - h);
-      el.style.left = Math.max(0, Math.min(r.left - a.left, a.width - w)) + 'px'; el.style.top = Math.max(0, y) + 'px';
+      const o = box.getBoundingClientRect(), a = field ? (box.closest('dialog') || document.documentElement).getBoundingClientRect() : o, w = el.offsetWidth, h = el.offsetHeight, gap = 6; // o: what it is placed from; a: what it stays in
+      const low = field ? Math.min(a.bottom, innerHeight) : a.bottom, high = field ? Math.max(a.top, 0) : a.top;
+      let y = above ? r.top - h - gap : r.bottom + gap;
+      if (y + h > low) y = r.top - h - gap;
+      if (y < high) y = Math.min(r.bottom + gap, low - h);
+      el.style.left = Math.max(a.left, Math.min(r.left, a.right - w)) - o.left + 'px'; el.style.top = Math.max(high, y) - o.top + 'px';
     }
     const caret = () => { const { from, to } = S().selection, a = view.coordsAtPos(from), b = view.coordsAtPos(to, from === to ? 1 : -1); return { left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) }; };
     const seen = r => { const p = page.getBoundingClientRect(); return r.bottom > p.top && r.top < p.bottom; };
     function shut() { if (pop.hidden) return; pop.hidden = true; pop.innerHTML = ''; pop.className = 'mde-float menu mde-menu'; pop.onclick = pop.onpointerover = null; pop.from?.setAttribute?.('aria-expanded', 'false'); pop.from = null; }
     function show(from, html, cls) { shut(); pop.innerHTML = html; if (cls) pop.classList.add(cls); pop.from = from; from?.setAttribute?.('aria-expanded', 'true'); place(pop, from ? from.getBoundingClientRect() : caret()); }
+    /** A small form without a <form>: there may be one around the editor. Enter in its field, or its main button. */
+    const answer = (el, done) => {
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) { e.preventDefault(); done(); } });
+      el.querySelector('.btn-primary').addEventListener('click', e => { e.stopPropagation(); done(); });
+    };
     const entry = (c, i, attrs = '') => `<button type="button" class="menu-item${c.danger ? ' danger' : ''}" data-i="${i}"${c.off?.() ? ' disabled' : ''} ${attrs}>${ic(c.icon)}<span class="${c.cls || ''}">${esc(T(c.label))}</span>${c.key ? `<span class="hint">${esc(T(c.key))}</span>` : ''}</button>`;
     function menu(from, L) {
       if (reading) return;
@@ -395,11 +402,10 @@
     function linkForm(from) {
       const was = linkAt(), { from: a, to: b, empty } = S().selection;
       linkbar.hidden = true;
-      show(from?.isConnected && from.offsetParent ? from : null, `<form class="mde-linkform"><label>${esc(T('Address of the link'))}<input type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…"></label><button class="btn small btn-primary">${esc(T('Apply'))}</button><p class="muted small" role="alert"></p></form>`, 'mde-pad');
+      show(from?.isConnected && from.offsetParent ? from : null, `<div class="mde-linkform"><label>${esc(T('Address of the link'))}<input type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…"></label><button type="button" class="btn small btn-primary">${esc(T('Apply'))}</button><p class="muted small" role="alert"></p></div>`, 'mde-pad');
       pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', T('Link'));
       const input = pop.querySelector('input'); input.value = was?.m.attrs.href || ''; input.focus(); input.select();
-      pop.querySelector('form').addEventListener('submit', e => {
-        e.preventDefault();
+      answer(pop.querySelector('.mde-linkform'), () => {
         const href = address(input.value);
         if (!href) { pop.querySelector('p').textContent = T('This is not an address a link can open.'); return; }
         shut();
@@ -466,10 +472,10 @@
       if (what === 'off') view.dispatch(S().tr.deleteSelection()), view.focus();
       if (what === 'edit') {
         const r = view.nodeDOM(at).getBoundingClientRect(); picbar.hidden = true;
-        show(null, `<form class="mde-linkform"><label>${esc(T('Description, for whoever does not see the picture'))}<input type="text" autocomplete="off"></label><button class="btn small btn-primary">${esc(T('Apply'))}</button></form>`, 'mde-pad');
+        show(null, `<div class="mde-linkform"><label>${esc(T('Description, for whoever does not see the picture'))}<input type="text" autocomplete="off"></label><button type="button" class="btn small btn-primary">${esc(T('Apply'))}</button></div>`, 'mde-pad');
         place(pop, r); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', T('Describe the picture'));
         const input = pop.querySelector('input'); input.value = n.attrs.alt || ''; input.focus(); input.select();
-        pop.querySelector('form').addEventListener('submit', x => { x.preventDefault(); const alt = input.value.trim().replace(/[[\]]/g, ''); shut(); view.dispatch(S().tr.setNodeMarkup(at, null, { ...n.attrs, alt })); view.focus(); });
+        answer(pop.querySelector('.mde-linkform'), () => { const alt = input.value.trim().replace(/[[\]]/g, ''); shut(); view.dispatch(S().tr.setNodeMarkup(at, null, { ...n.attrs, alt })); view.focus(); });
       }
     });
 
@@ -569,13 +575,13 @@
     const QUICK = [['Shorter', 'Make it shorter and keep what it says.'], ['Clearer', 'Rewrite it more clearly and simply, and keep what it says.'], ['Correct the mistakes', 'Correct the spelling, the grammar and the punctuation, and change nothing else.'], ['More formal', 'Make it more formal.']];
     function askForm(from) {
       const at = chosen();
-      show(from?.isConnected && from.offsetParent ? from : null, `<form class="mde-ask"><label>${esc(T(at ? 'What to change in the selection' : 'What to change in the page'))}<textarea rows="2" placeholder="${esc(T('For example: in the past tense, translate into English…'))}"></textarea></label>`
-        + `<div class="mde-quick">${QUICK.map((q, i) => `<button type="button" class="btn small" data-q="${i}">${esc(T(q[0]))}</button>`).join('')}</div><button class="btn small btn-primary">${esc(T('Propose the changes'))}</button></form>`, 'mde-pad');
+      show(from?.isConnected && from.offsetParent ? from : null, `<div class="mde-ask"><label>${esc(T(at ? 'What to change in the selection' : 'What to change in the page'))}<textarea rows="2" placeholder="${esc(T('For example: in the past tense, translate into English…'))}"></textarea></label>`
+        + `<div class="mde-quick">${QUICK.map((q, i) => `<button type="button" class="btn small" data-q="${i}">${esc(T(q[0]))}</button>`).join('')}</div><button type="button" class="btn small btn-primary">${esc(T('Propose the changes'))}</button></div>`, 'mde-pad');
       pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', T('Ask the assistant for a change'));
-      const f = pop.querySelector('form'), input = f.querySelector('textarea'), go = q => { if (!q.trim()) { input.focus(); return; } shut(); view.focus(); ask(q.trim(), at); };
+      const f = pop.querySelector('.mde-ask'), input = f.querySelector('textarea'), go = q => { if (!q.trim()) { input.focus(); return; } shut(); view.focus(); ask(q.trim(), at); };
       input.focus();
       input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(input.value); } });
-      f.addEventListener('submit', e => { e.preventDefault(); go(input.value); });
+      answer(f, () => go(input.value));
       f.addEventListener('click', e => { const q = e.target.closest('[data-q]'); if (q) { e.stopPropagation(); go(QUICK[+q.dataset.q][1]); } });
     }
     /** The assistant asked; its changes shown when they come, on the text as it is then. at: what chosen() gives. */
@@ -605,7 +611,7 @@
       + `<button type="button" class="mde-btn" data-f="case" aria-pressed="false" title="${esc(T('Match the case'))}" aria-label="${esc(T('Match the case'))}"><span class="no-i18n">Aa</span></button>`
       + `<span class="mde-replace"><input name="r" type="text" autocomplete="off" spellcheck="false" placeholder="${esc(T('Replace with'))}" aria-label="${esc(T('Replace with'))}">`
       + `<button type="button" class="btn small" data-f="replaceNext">${esc(T('Replace'))}</button><button type="button" class="btn small" data-f="replaceAll">${esc(T('Replace all'))}</button></span>` + act('close', 'x', 'Close');
-    const q = find.elements.q, by = find.elements.r, cased = find.querySelector('[data-f=case]'), hits = () => M.getMatchHighlights(S()).find();
+    const q = find.querySelector('[name=q]'), by = find.querySelector('[name=r]'), cased = find.querySelector('[data-f=case]'), hits = () => M.getMatchHighlights(S()).find();
     let from0 = 0; // where the caret was when the bar opened: the search starts there
     function count() {
       if (find.hidden) return;
@@ -633,7 +639,6 @@
       q.focus(); q.select(); query(!!q.value);
     }
     function findClose() { if (find.hidden) return; find.hidden = true; view.dispatch(M.setSearchState(S().tr, new M.SearchQuery({ search: '' }))); view.focus(); }
-    find.addEventListener('submit', e => { e.preventDefault(); });
     find.addEventListener('input', e => { query(e.target === q); });
     find.addEventListener('keydown', e => {
       if (e.key === 'Escape') { findClose(); e.stopPropagation(); e.preventDefault(); }

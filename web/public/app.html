@@ -528,7 +528,7 @@
             <div class="card mem-files">
               <div class="tabs" id="mem-tabs" role="tablist"></div>
               <p class="muted small" id="mem-help"></p>
-              <textarea id="mem-editor" class="editor" spellcheck="false" aria-label="File content"></textarea>
+              <div id="mem-editor"></div>
               <div class="row"><button id="mem-save" class="btn btn-primary" type="button">Save</button><button id="mem-revert" class="btn" type="button" hidden>Undo changes</button><span id="mem-state" class="muted small"></span></div>
             </div>
           </div>
@@ -1194,7 +1194,7 @@
         <button id="cd-invite-cancel" class="btn small btn-quiet danger" type="button">Cancel the meeting</button><button id="cd-invite-send" class="btn small" type="button">Send the invitations</button></div>
     </div>
     <div class="cd-label">Description</div>
-    <div id="cd-rte" class="rte"></div>
+    <div id="cd-rte"></div>
     <div class="cd-label">Waits for</div>
     <div class="deps"><div id="cd-deps" class="dep-list"></div>
       <div class="dep-add"><input id="cd-dep-q" placeholder="Add a task it waits for: code or words…" autocomplete="off" aria-label="Add a dependency"><div id="cd-dep-hits" class="dep-hits" hidden></div></div></div>

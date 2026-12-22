@@ -743,7 +743,7 @@ final class Web
             (bool)preg_match('#^/api/files/(\d+)/text$#', $path, $mm) => $this->fileText((int)$mm[1]),
             (bool)preg_match('#^/api/files/(\d+)/preview$#', $path, $mm) => $this->filePreview((int)$mm[1]),
             (bool)preg_match('#^/api/files/(\d+)/(move|rename|delete|reindex|copy)$#', $path, $mm) && $m === 'POST' => $this->fileAction((int)$mm[1], $mm[2], $b),
-            (bool)preg_match('#^/api/files/(\d+)/export/(pdf|docx)$#', $path, $mm) && $m === 'POST' => $this->exportFile((int)$mm[1], $mm[2]),
+            (bool)preg_match('#^/api/files/(\d+)/export/(pdf|docx)$#', $path, $mm) && $m === 'POST' => $this->exportFile((int)$mm[1], $mm[2], (string)($b['look'] ?? '')),
             (bool)preg_match('#^/api/files/(\d+)/versions$#', $path, $mm) => ['versions' => $this->app->files()->versions((int)($this->app->files()->get((int)$mm[1]) ?? $this->fail(404, 'not found'))['id'])],
             (bool)preg_match('#^/api/files/(\d+)/versions/(\d+)/restore$#', $path, $mm) && $m === 'POST' => ['file' => $this->fileInfo($this->app->files()->restoreVersion((int)$mm[1], (int)$mm[2]))],
             (bool)preg_match('#^/api/files/(\d+)/pdf-save$#', $path, $mm) && $m === 'POST' => $this->pdfSave((int)$mm[1]),
@@ -1925,20 +1925,20 @@ final class Web
     }
 
     /** 1.230.0: a Markdown page as a Word or PDF file. Made first (it takes a few seconds, and it can fail), then downloaded from its address. */
-    private function exportFile(int $id, string $format): array
+    private function exportFile(int $id, string $format, string $look): array
     {
         $f = $this->app->files()->get($id) ?? $this->fail(404, 'not found');
         $name = preg_replace('/\.[^.]+$/', '', (string)$f['name']) . ".$format";
-        try { $this->app->documents()->export($f, $format); }
+        try { $this->app->documents()->export($f, $format, $look); }
         catch (\InvalidArgumentException $e) { $this->fail(400, I18n::t($this->app, $e->getMessage())); }
         catch (\RuntimeException $e) { Log::warn("export #$id: {$e->getMessage()}"); $this->fail(500, I18n::t($this->app, Files::officeBinary() ? 'The file could not be made.' : 'Word and PDF files need LibreOffice on the server.')); }
-        return ['name' => $name, 'url' => "api/files/$id/export/$format/" . rawurlencode($name)];
+        return ['name' => $name, 'url' => "api/files/$id/export/$format/" . rawurlencode($name) . (in_array($look, ['report', 'dense'], true) ? "?look=$look" : '')];
     }
 
     private function serveExport(int $id, string $format): void
     {
         $f = $this->app->files()->get($id) ?? $this->fail(404, 'not found');
-        try { $path = $this->app->documents()->export($f, $format); } catch (\Throwable $e) { $this->fail(404, 'not found'); }
+        try { $path = $this->app->documents()->export($f, $format, (string)($_GET['look'] ?? '')); } catch (\Throwable $e) { $this->fail(404, 'not found'); }
         $this->sendPath($path, 'application/octet-stream', self::disposition('attachment', preg_replace('/\.[^.]+$/', '', (string)$f['name']) . ".$format"), "default-src 'none'; sandbox");
     }
 
