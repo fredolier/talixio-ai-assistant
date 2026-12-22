@@ -44,12 +44,13 @@ export default async ({ page, check, root, data }) => {
   await page.route('**/api/chat', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ messages: [
     { role: 'tool', content: `saved as a new version of /Assist 1105/Budget.md (file #${id}; the previous content is in its versions)` },
     { role: 'assistant', content: 'Done: the budget is in the file.' }] }) }));
-  let reopened = 0; await page.exposeFunction('__va1105', () => reopened++).catch(() => {});
-  await page.evaluate(() => { const o = window.openFile; window.openFile = (...a) => { window.__va1105?.(); return o(...a); }; });
+  // 1.229.0: put in the page itself, which is not opened again
+  await page.evaluate(async id => { const f = (await api(`api/files/${id}/text`)).file; await post('api/library/note', { id, folder: f.folder, name: f.name, content: '# Budget\n\nTotal: 1200.\n' }); }, id);
   await page.fill('#viewer-assist textarea', 'Fill the budget');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => /new version of this file/.test(document.querySelector('#toast')?.textContent || document.body.textContent), null, { timeout: 8000 }).catch(() => {});
-  check('assist 1105: a new version of the open file written by the assistant is shown at once', reopened > 0 && await page.isVisible('#viewer:not([hidden])'), String(reopened));
+  await page.waitForFunction(() => /Total: 1200/.test(document.querySelector('#viewer .ProseMirror')?.textContent), null, { timeout: 8000 }).catch(() => {});
+  check('assist 1105: a new version of the open file written by the assistant is shown at once', /Total: 1200/.test(await page.textContent('#viewer .ProseMirror')) && await page.isVisible('#viewer:not([hidden])'), await page.textContent('#viewer .ProseMirror'));
   await page.unroute('**/api/chat');
   await page.click('#viewer-assist [data-va-close]');
   await page.evaluate(() => { for (const t of [...ftabs.list]) ftabRemove(t.id); renderFtabs(); if (!document.querySelector('#viewer').hidden) closeViewer(); }); await idle(page);

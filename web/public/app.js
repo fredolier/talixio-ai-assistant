@@ -6621,7 +6621,12 @@ async function openFile(id, opts = {}) {
   }
   viewerEd?.destroy(); viewerEd = null; unmountPdf(); unmountOffice();
   body.innerHTML = html;
-  const dirty = () => { const s = $('#viewer-state'); if (s) s.textContent = 'Unsaved changes'; ftabDirty(f.id, true); viewerEd?.shown?.(); viewerChromeSoon(); };
+  tab.auto = false;
+  const dirty = () => {
+    if (!tab.auto) { const s = $('#viewer-state'); if (s) s.textContent = 'Unsaved changes'; }
+    ftabDirty(f.id, true); viewerChromeSoon();
+    if (tab.auto) viewerEd?.typed();
+  };
   let rte = null;
   if (wysiwyg) {
     if (tab.reading == null) tab.reading = matchMedia('(max-width:767px)').matches; // a phone opens to read: a touch would bring its keyboard
@@ -6629,6 +6634,7 @@ async function openFile(id, opts = {}) {
     if (lib.file !== f) { rte.destroy(); return; } // another file was opened meanwhile
     viewerEd = rte;
     mdActions(rte, tab, editable);
+    if (editable && rte.acts) mdAutosave(rte, f, tab);
   }
   if (csv) {
     try { await loadCsv(); } catch { toast('The table could not be loaded.'); }
@@ -6674,7 +6680,7 @@ async function openFile(id, opts = {}) {
       if (content() === mine) { // 1.99.1: typed while it was saving: that stays unsaved
         $('#viewer-state').textContent = 'Saved';
         if (rte) rte.saved();
-        ftabDirty(f.id, false); viewerEd?.shown?.();
+        ftabDirty(f.id, false);
       }
       const fr = $('#viewer-frame'); if (fr) fillPreview(fr, f.id);
       loadLibrary(); presenceBeat();
@@ -6685,7 +6691,7 @@ async function openFile(id, opts = {}) {
   });
   if (!csv && !rte?.toggleSource) $('#viewer-edit-box')?.addEventListener('input', dirty); // the table and the Markdown page say themselves what changed (their search is no change)
   $('#viewer-rte .rte-bar')?.addEventListener('click', e => { if (e.target.closest('button:not(.src)')) dirty(); });
-  if (draft != null && lib.file === f) { viewerEdit(); dirty(); }
+  if (draft != null && lib.file === f) { if (!tab.auto) viewerEdit(); dirty(); }
   if (office) { body.querySelector('[data-tab=office]')?.click(); mountOffice(f); }
   if (f.kind === 'pdf' && d.pages) mountPdf(f, opts.page, ro); // 1.94.0: the PDF drawn by PDF.js, with its annotations
   viewerChrome();
@@ -6848,19 +6854,27 @@ async function makeMdEditor(box, text, { source = false, reading = false, locked
   box.className = 'md-editor';
   box.innerHTML = '<div class="md-bar"><div class="md-tools"></div><div class="md-acts"></div></div><div class="md-visual"></div><textarea class="md-src editor" hidden spellcheck="true" aria-label="Content (Markdown)"></textarea>';
   const vis = box.querySelector('.md-visual'), bar = box.querySelector('.md-tools'), src = box.querySelector('.md-src');
-  let ed = null, loaded = text, srcMode = source, front = '', crlf = false;
+  let ed = null, loaded = text, srcMode = source, front = '', crlf = false, quiet = false;
   src.addEventListener('input', () => onChange());
   const build = async markdown => {
     await ed?.destroy(); ed = null;
     crlf = /\r\n/.test(markdown); // a file with Windows line ends keeps them
     const lf = markdown.replace(/\r\n?/g, '\n');
     front = mdFront(lf); loaded = markdown;
-    ed = await TalixioMd.create(M, vis, lf.slice(front.length), { bar, reading, locked, onChange, onScroll, openFile });
+    ed = await TalixioMd.create(M, vis, lf.slice(front.length), { bar, reading, locked, onChange: () => { if (!quiet) onChange(); }, onScroll, openFile });
     if (front) { // the file's properties: shown, and edited in the source only
       const h = document.createElement('p'); h.className = 'md-front no-i18n'; h.title = t('The file\'s properties: edit them in the Markdown source');
       h.textContent = front.split('\n').slice(1).filter(l => l.trim() && !/^(---|\.\.\.)\s*$/.test(l)).join(' · ');
       vis.querySelector('.mde-page').prepend(h);
     }
+  };
+  /** Another text put in the page where it differs: the caret, the scroll and the pictures shown stay. False when it cannot. */
+  const swap = markdown => {
+    const lf = markdown.replace(/\r\n?/g, '\n');
+    if (!ed || mdFront(lf) !== front) return false;
+    quiet = true; try { if (!ed.swap(lf.slice(front.length))) return false; } finally { quiet = false; }
+    crlf = /\r\n/.test(markdown); loaded = markdown; ed.settle();
+    return true;
   };
   const visual = () => {
     if (!ed?.changed) return loaded;
@@ -6893,9 +6907,11 @@ async function makeMdEditor(box, text, { source = false, reading = false, locked
     },
     /** 1.98.0: the whole text replaced (the assistant's changes accepted); it is what is saved, as given, until the next edit. */
     async replace(x) {
-      if (srcMode) src.value = x; else await build(x);
+      if (srcMode) src.value = x; else if (!swap(x)) await build(x);
       onChange();
     },
+    /** 1.229.0: the version saved elsewhere, put in place of this one: not a change of this window. */
+    async sync(x) { if (srcMode) src.value = x; else if (!swap(x)) await build(x); },
     destroy() { ed?.destroy(); ed = null; },
   };
 }
@@ -6909,12 +6925,9 @@ function mdActions(rte, tab, editable) {
   const act = (id, ic, label, more = '') => `<button id="${id}" class="mde-btn" type="button" title="${esc(t(label))}" aria-label="${esc(t(label))}"${more}>${icon(ic)}</button>`;
   rte.acts.innerHTML = act('viewer-plan', 'list-tree', 'Outline', ' aria-pressed="false"') + act('viewer-find', 'search', 'Find and replace (Ctrl+F)') + act('viewer-mode', 'ellipsis', 'Display', ' aria-haspopup="menu"')
     + '<span id="viewer-state" class="muted small" role="status"></span>'
-    + (editable ? '<button id="viewer-write" class="btn small" type="button">Edit</button><button id="viewer-save" class="btn small btn-primary" type="button">Save</button>' : '');
-  rte.shown = () => { // reading: Edit; writing: Save; a box ticked while reading: both
-    if (!editable) return;
-    $('#viewer-write').hidden = !rte.reading; $('#viewer-save').hidden = rte.reading && !tab.dirty;
-  };
-  rte.write = on => { tab.reading = !on; rte.read(!on); rte.shown(); if (on) rte.focus(); };
+    + (editable ? '<button id="viewer-write" class="btn small" type="button">Edit</button>' : '');
+  if (editable) $('#viewer-write').hidden = !rte.reading;
+  rte.write = on => { tab.reading = !on; rte.read(!on); if (editable) $('#viewer-write').hidden = on; if (on) rte.focus(); };
   const source = async () => { if (rte.reading && editable) rte.write(true); await rte.toggleSource(); $('#viewer-find').disabled = rte.source; viewerChrome(); };
   $('#viewer-plan').onclick = () => planToggle();
   $('#viewer-find').onclick = () => rte.find();
@@ -6923,8 +6936,70 @@ function mdActions(rte, tab, editable) {
     ...(editable && !rte.source ? [{ label: t(rte.reading ? 'Edit the page' : 'Reading view'), run: () => rte.write(rte.reading) }] : []),
     { label: t(rte.source ? 'Back to the page' : 'Markdown source'), run: source },
   ]); };
-  rte.shown();
 }
+/**
+ * 1.229.0: a Markdown page saves itself: a moment after the last key, at the latest every few seconds while one types, and
+ * as soon as the page is left (another file, another window, the phone locked). The server keeps one version per session.
+ * tab.failed: what could not be saved; it is tried again, and the tab shows its dot until it is.
+ */
+const AUTOSAVE = { pause: 1200, most: 8000, again: [3000, 10000, 30000] };
+function mdAutosave(rte, f, tab) {
+  const session = TAB_ID + '-' + (tab.session ||= Date.now().toString(36));
+  let timer = 0, since = 0, tries = 0, busy = null, merging = false;
+  const say = (text, title = '') => { if (viewerEd !== rte) return; const s = $('#viewer-state'); if (s) { s.textContent = text; s.title = title; } };
+  const later = ms => { clearTimeout(timer); timer = setTimeout(save, ms); };
+  const failed = on => { if (!!tab.failed !== on) { tab.failed = on; renderFtabs(); } };
+  async function send(mine) {
+    if (mine === tab.base) { ftabDirty(f.id, false); failed(false); say(t('Saved')); return true; }
+    say(t('Saving…'));
+    try {
+      const r = await post('api/library/note', { id: f.id, folder: f.folder, name: f.name, content: mine, rev: tab.rev || '', draft: session });
+      tab.base = mine; tab.rev = r.rev || ''; tab.typed = Date.now(); tries = 0; failed(false); lib.wrote = true;
+      if (viewerEd !== rte) { if (tab.draft == null || tab.draft === mine) ftabDirty(f.id, false); return true; }
+      if (rte.value === mine) { rte.saved(); ftabDirty(f.id, false); say(t('Saved')); }
+      return true;
+    } catch (e) {
+      if (e.status === 409 && viewerEd === rte) {
+        const was = tab.rev;
+        merging = true; try { await coeditMerge(f, tab, mine); } finally { merging = false; }
+        if (tab.rev !== was) later(0); else { failed(true); say(t('Not saved')); } // put off by the person: asked again at the next key
+        return false;
+      }
+      failed(true); say(t('Not saved'), e.message);
+      if (e.status && e.status < 500) { if (!tries++) toast(t('Not saved: {error}', { error: e.message })); } // said once; the next key tries again
+      else if (viewerEd === rte) later(AUTOSAVE.again[Math.min(tries++, AUTOSAVE.again.length - 1)]); // the connection, the server: again in a moment
+      return false;
+    }
+  }
+  /** The text now, saved after the save under way if there is one: true once the file holds it. */
+  function save() {
+    clearTimeout(timer); since = 0;
+    if (merging) { later(AUTOSAVE.pause); return Promise.resolve(false); }
+    if (!tab.dirty) return busy || Promise.resolve(true);
+    const mine = rte.value; // read now: the page may be gone by the time its turn comes
+    const p = (busy || Promise.resolve()).then(() => send(mine)).finally(() => { if (busy === p) busy = null; });
+    return busy = p;
+  }
+  tab.auto = true;
+  rte.typed = () => { tab.typed = Date.now(); since ||= tab.typed; if (!merging) later(Math.max(0, Math.min(AUTOSAVE.pause, since + AUTOSAVE.most - Date.now()))); };
+  rte.save = save;
+  /** The window closes: the text sent on its own, which a browser lets go on up to 64 KB. False when it cannot be. */
+  rte.last = () => {
+    const body = JSON.stringify({ id: f.id, folder: f.folder, name: f.name, content: rte.value, rev: tab.rev || '', draft: session });
+    if (busy || tab.failed || merging || new Blob([body]).size > 60000) return false;
+    fetch('api/library/note', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Talixio': '1' }, body }).catch(() => {});
+    return true;
+  };
+}
+/** What the open page has not saved yet, saved now (it is left, or the server is about to be asked for its text). */
+const viewerFlush = () => (viewerEd?.save && ftabOf(lib.file?.id)?.dirty ? viewerEd.save() : Promise.resolve(true));
+document.addEventListener('visibilitychange', () => { if (document.hidden) viewerFlush(); });
+$('#viewer').addEventListener('pointerdown', e => { if (e.target.closest('.viewer-actions, #viewer-versions, #viewer-assist, #viewer-pii')) viewerFlush(); });
+addEventListener('beforeunload', e => { // what cannot be sent on its own, or was refused: the browser asks before leaving
+  const L = ftabs.list.filter(x => x.auto && x.dirty);
+  if (!L.length || (L.length === 1 && L[0].id === lib.file?.id && viewerEd?.last?.())) return;
+  viewerFlush(); e.preventDefault();
+});
 /** The open file, ready to be written in: its Edit tab, or its page out of reading. */
 function viewerEdit() {
   const b = $('#viewer-body [data-tab=edit]');
@@ -6941,7 +7016,9 @@ function fullViewer(on) {
   viewerChrome();
 }
 function closeViewer() {
-  presenceStop();
+  const saved = viewerFlush();
+  presenceStop(saved);
+  saved.then(() => { if (lib.wrote) { lib.wrote = false; loadLibrary(); } }); // sizes and dates, once the page is left
   ftabStash(); fullViewer(false); viewerEd?.destroy(); viewerEd = null; viewerContent = null; unmountPdf(); unmountOffice();
   $('#viewer').hidden = true; lib.file = null; document.body.classList.remove('viewer-open'); renderFtabs();
   assistRender();
@@ -6969,8 +7046,9 @@ function presenceStart(f, tab) {
   $('#viewer-presence').hidden = true;
   presenceBeat();
 }
-function presenceStop() {
-  if (pres.id) presenceGone(pres.id);
+/** $after: the last save, which the server must have before it reads the file again (Presence::beat). */
+function presenceStop(after = Promise.resolve()) {
+  const id = pres.id; if (id) after.finally(() => { if (pres.id !== id) presenceGone(id); });
   pres.id = 0; pres.tab = null; pres.rev = ''; pres.seq++; clearInterval(pres.timer);
   $('#viewer-presence').hidden = true;
 }
@@ -6978,10 +7056,12 @@ function presenceGone(id) { // sent as the page goes away too: keepalive
   fetch(`api/files/${id}/presence`, { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Talixio': '1' },
     body: JSON.stringify({ tab: TAB_ID, gone: true }) }).catch(() => {});
 }
+/** Being edited: unsaved changes, or a page that saves itself typed in a minute ago at most. */
+const ftabEditing = tb => !!tb && (tb.dirty || (tb.typed || 0) > Date.now() - 60000);
 async function presenceBeat() {
   const id = pres.id; if (!id) return;
   const n = ++pres.seq;
-  let r; try { r = await post(`api/files/${id}/presence`, { tab: TAB_ID, device: device(), editing: !!ftabOf(id)?.dirty }); } catch { return; }
+  let r; try { r = await post(`api/files/${id}/presence`, { tab: TAB_ID, device: device(), editing: ftabEditing(ftabOf(id)) }); } catch { return; }
   if (n === pres.seq && pres.id === id) presenceRender(r);
 }
 function presenceRender(r) {
@@ -6991,7 +7071,8 @@ function presenceRender(r) {
   pres.rev ||= r.rev;
   const base = tab?.rev || pres.rev, dirty = tab ? !!ftabOf(pres.id)?.dirty : pres.dirty;
   const byAssistant = !!(base && r.rev && r.rev !== base && r.origin === 'assistant');
-  if (byAssistant && !dirty) { if (!pres.reloading) { pres.reloading = true; presenceReload(true); } return; }
+  if (tab?.auto && r.rev && base && r.rev !== base) { if (!dirty) presencePull(byAssistant); r = { ...r, rev: '' }; } // 1.229.0: the other version comes in by itself; with something unsaved here, the save under way merges both
+  else if (byAssistant && !dirty) { if (!pres.reloading) { pres.reloading = true; presenceReload(true); } return; }
   if (!tab && r.rev && !byAssistant) pres.rev = r.rev;
   const others = r.others || [];
   if (others.length) {
@@ -7009,6 +7090,17 @@ function presenceRender(r) {
   el.hidden = !parts.length;
 }
 $('#viewer-presence').addEventListener('click', e => { if (e.target.closest('[data-pres-reload]') && pres.id) presenceReload(false); });
+/** 1.229.0: the version saved elsewhere, put in the page while nothing here is unsaved: the caret and the place stay. */
+async function presencePull(byAssistant) {
+  const f = lib.file, tab = pres.tab, ed = viewerEd; if (!f || pres.pulling) return;
+  pres.pulling = true;
+  try {
+    const d = await api(`api/files/${f.id}/text`);
+    if (lib.file !== f || viewerEd !== ed || tab.dirty) return;
+    tab.base = d.text; tab.rev = d.rev || ''; await ed.sync(d.text); ftabDirty(f.id, false); viewerChromeSoon();
+    if (byAssistant) toast(t('The assistant saved a new version of this file.'));
+  } catch {} finally { pres.pulling = false; }
+}
 /** The open file again, on its version now; the Edit tab stays open. $auto: the assistant's version, shown by itself. */
 async function presenceReload(auto) {
   const editing = !!$('#viewer-body [data-tab=edit][aria-selected=true]');
@@ -7039,8 +7131,8 @@ async function coeditMerge(f, tab, mine) {
   }
   tab.base = d.text; tab.rev = d.rev || ''; // the next save is checked against the version just merged in
   await viewerReplace(m.text);
-  const msg = t('Merged with the version saved elsewhere: check it, then save.');
-  const st = $('#viewer-state'); if (st) st.textContent = msg;
+  const msg = t(tab.auto ? 'Merged with the version saved elsewhere.' : 'Merged with the version saved elsewhere: check it, then save.');
+  const st = $('#viewer-state'); if (st && !tab.auto) st.textContent = msg;
   toast(msg); presenceBeat();
 }
 function mergeAsk(n) {
@@ -7076,17 +7168,22 @@ function ftabDirty(id, on) {
 /** The open file's unsaved text goes into its tab before the reader shows something else. */
 function ftabStash() {
   const f = lib.file, tb = f && ftabOf(f.id);
-  if (tb?.dirty && viewerContent) { try { tb.draft = viewerContent(); } catch {} }
+  if (tb?.dirty && viewerContent) { try { tb.draft = viewerContent(); } catch {} viewerFlush(); }
 }
 /** The reader's ✕ and Escape: a saved file's tab closes, a tab with unsaved changes stays, with them. */
 function ftabLeave() {
   const f = lib.file;
-  if (f) { ftabStash(); if (!ftabOf(f.id)?.dirty) ftabRemove(f.id); }
+  if (f) {
+    const tb = ftabOf(f.id), saved = tb?.auto && viewerFlush();
+    ftabStash(); if (!tb?.dirty) ftabRemove(f.id);
+    else if (saved) saved.then(ok => { if (ok && lib.file?.id !== f.id && !tb.dirty) { ftabRemove(f.id); renderFtabs(); } }); // it goes once saved
+  }
   closeViewer();
 }
 /** A tab's own ✕: unsaved changes are dropped only on a second click. */
 function ftabClose(id) {
   const tb = ftabOf(id); if (!tb) return;
+  if (tb.auto && tb.dirty && !tb.failed && lib.file?.id === id && !$('#viewer').hidden) { ftabLeave(); return; }
   if (tb.dirty && !tb.confirm) { tb.confirm = true; renderFtabs(); toast(t('Unsaved changes: click ✕ again to close without saving.')); return; }
   ftabRemove(id);
   if (lib.file?.id === id) { lib.file = null; closeViewer(); } else renderFtabs();
@@ -7095,9 +7192,9 @@ const FT_ICON = { md: 'file-text', xls: 'file-spreadsheet', img: 'image', pdf: '
 function renderFtabs() {
   const v = $('#viewer'), open = !v.hidden, full = v.classList.contains('full'), cur = open ? lib.file?.id : null;
   const html = `<button type="button" class="ftab ftab-lib"${open ? '' : ' aria-current="page"'}>${icon('folder')}<span>${esc(t('Library'))}</span></button>`
-    + ftabs.list.map(x => `<span class="ftab${x.dirty ? ' dirty' : ''}${x.confirm ? ' confirm' : ''}" data-id="${x.id}"${x.id === cur ? ' aria-current="page"' : ''}>`
+    + ftabs.list.map(x => `<span class="ftab${x.dirty && (!x.auto || x.failed) ? ' dirty' : ''}${x.confirm ? ' confirm' : ''}" data-id="${x.id}"${x.id === cur ? ' aria-current="page"' : ''}>`
       + `<button type="button" class="ftab-open" title="${esc(x.name)}">${icon(FT_ICON[x.kind] || 'file')}<span class="ftab-name no-i18n">${esc(x.name)}</span>`
-      + (x.dirty ? `<i class="ftab-dot" title="${esc(t('Unsaved changes'))}"></i>` : '') + '</button>'
+      + (x.dirty && (!x.auto || x.failed) ? `<i class="ftab-dot" title="${esc(t('Unsaved changes'))}"></i>` : '') + '</button>'
       + `<button type="button" class="ftab-x" aria-label="${esc(t('Close {name}', { name: x.name }))}" title="${esc(t(x.confirm ? 'Click again to close without saving' : 'Close'))}">${icon('x')}</button></span>`).join('');
   for (const nav of [$('#lib-tabs'), $('#viewer-tabs')]) { if (nav) nav.innerHTML = html; }
   $('#lib-tabs').hidden = !ftabs.list.length;
@@ -7196,6 +7293,7 @@ document.addEventListener('keydown', e => {
   const open = !$('#viewer').hidden;
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 's' && open) { // Ctrl+S: save the open file
     const b = $('#viewer-save'); if (b && b.offsetParent) { e.preventDefault(); b.click(); }
+    else if (viewerEd?.save) { e.preventDefault(); viewerEd.save().then(ok => { if (ok && !ftabOf(lib.file?.id)?.dirty) { const st = $('#viewer-state'); if (st && viewerEd?.save) st.textContent = t('Saved'); } }); }
     return;
   }
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'f' && open && !e.target.closest?.('.mde-find') && !document.querySelector('dialog[open]')) {
@@ -7438,7 +7536,7 @@ async function assistApply(x, all = false) {
   x.applied = x.ok.filter(v => v === true).length;
   if (!await viewerReplace(text)) return;
   x.state = 'applied'; assistRender();
-  toast(t('Changes applied: save to keep them.'));
+  toast(t(ftabOf(lib.file?.id)?.auto ? 'Changes applied.' : 'Changes applied: save to keep them.'));
 }
 /** Text added at the end of the file being edited (it then has unsaved changes); false when it cannot be edited here. */
 async function viewerAppend(text) {

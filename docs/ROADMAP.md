@@ -1274,6 +1274,8 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
 - Done (1.228.0): delivery 2: one page to read and write (no View and Edit tabs), reading view, find and replace, the
   outline beside the page, the tools under the page on a phone. Left: a search that ignores accents; the iPhone, whose
   keyboard covers the bottom of the page (`interactive-widget` is Chrome's only).
+- Done (1.229.0): delivery 3: a Markdown page saves itself (`mdAutosave` in app.js, `Library::saveNote` with `$draft`,
+  `files.stale`), one version per session, the other window's text comes in by itself. Left: the same for `.txt` and tables.
 - Planned (2026-12-12): **a real file explorer**, 111 points in 4 steps: (1) explorer and full screen for the current
   editors (tabs, preview pane, context menu, Ctrl P, New dialog, assistant beside the file, favourites); (2) PDF.js
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online

@@ -4975,5 +4975,9 @@ window.I18N.fr = {
   "Edit the page": "Modifier la page",
   "Reading view": "Mode lecture",
   "Back to the page": "Revenir à la page",
-  "Markdown source": "Texte Markdown"
+  "Markdown source": "Texte Markdown",
+  "Not saved": "Non enregistré",
+  "Not saved: {error}": "Non enregistré : {error}",
+  "Merged with the version saved elsewhere.": "Fusionné avec la version enregistrée ailleurs.",
+  "Changes applied.": "Modifications appliquées."
 };

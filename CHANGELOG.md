@@ -3,6 +3,22 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.229.0 (2026-12-22)
+
+A Markdown page saves itself.
+
+- **Changed:** a Markdown page has no Save button any more: what you type is saved a moment after you stop, every few
+  seconds while you type, and when you leave the page. Ctrl+S saves at once. Other texts, tables and code keep **Save**.
+- **Added:** when a save fails (no connection, the server down), the page says « Not saved », its tab shows a dot, and it
+  tries again by itself; the browser asks before closing a page with something left to save.
+- **Changed:** one earlier version is kept per editing session, not one every ten minutes: a long afternoon of writing no
+  longer pushes the older versions out.
+- **Changed:** the same page open in two windows: the other window's text comes in by itself, the caret stays in place, and
+  changes made on both sides are merged without a question, unless both changed the same lines.
+- A page being typed is read and indexed for the search when the typing pauses, or as soon as the assistant reads it, not at
+  each save.
+- FAQ: Library, in both languages.
+
 ## 1.228.0 (2026-12-22)
 
 A Markdown file is one page, read and written at the same place.

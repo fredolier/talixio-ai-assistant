@@ -45,7 +45,7 @@ Depuis la 1.92.0, chaque fichier ouvert a son **onglet** au-dessus de la liste, 
 Cliquez un onglet pour revenir à ce fichier, ✕ pour le fermer. Un fichier en cours de modification garde ses
 changements quand vous changez d'onglet (un point le signale) ; le fermer demande un second clic, pour ne rien perdre
 par erreur. Les modifications non enregistrées restent dans cette fenêtre du navigateur : rien n'est envoyé avant
-l'enregistrement. La liste des onglets ouverts (pas leur contenu) est retenue sur cet appareil.
+l'enregistrement (une page Markdown s'enregistre seule pendant que vous tapez, voir *Notes* plus bas). La liste des onglets ouverts (pas leur contenu) est retenue sur cet appareil.
 
 Le bouton **Plein écran** (en haut à droite d'un fichier ouvert), ou la touche **F**, donne toute la fenêtre au
 fichier, quel que soit son type. Depuis la 1.106.0, le document a l'écran : les boutons d'action, le chemin,
@@ -81,7 +81,8 @@ Le bouton **✦** en haut d'un fichier ouvert affiche l'assistant à sa droite. 
 (« résume-le », « que dit-il de l'échéance ? », « écris un paragraphe sur le budget ») : il lit le fichier tel
 qu'enregistré en dernier et répond sous votre question. **Copier** met la réponse dans le presse-papiers ;
 **Insérer à la fin** l'ajoute à la fin d'une note ou d'un texte modifiable (pas d'un tableau) : le fichier a alors
-des modifications non enregistrées, que vous relisez avant d'enregistrer, ou non. Chaque fichier garde ses propres
+des modifications non enregistrées, que vous relisez avant d'enregistrer, ou non (une page Markdown s'enregistre
+seule : Ctrl+Z annule). Chaque fichier garde ses propres
 questions tant que la page est ouverte ; questions et réponses sont aussi gardées dans la conversation de l'espace
 où vous êtes, comme tout message.
 
@@ -105,7 +106,7 @@ comprises, et le rend modifié. Ses modifications sont listées une à une, avec
 retirées en rouge, les lignes ajoutées en vert, les mots qui diffèrent marqués. **Acceptez** ou **refusez** chacune,
 puis **Appliquer les modifications acceptées** ; **Tout accepter** les applique toutes d'un coup et **Tout refuser**
 écarte la proposition. Les modifications acceptées vont dans l'éditeur : rien n'est enregistré avant **Enregistrer**,
-qui garde la version précédente dans l'historique du fichier, comme d'habitude. Si vous avez tapé dans le fichier après
+qui garde la version précédente dans l'historique du fichier, comme d'habitude (une page Markdown les enregistre seule). Si vous avez tapé dans le fichier après
 avoir demandé, la proposition n'est pas appliquée : redemandez. Une modification n'est pas gardée dans la conversation.
 Elle suit les mêmes règles que toute question à l'assistant : le modèle de l'espace, le budget, le masquage des données
 personnelles et le niveau du dossier du fichier (un fichier du dossier d'un espace Secret, ouvert depuis Général, ne
@@ -126,7 +127,10 @@ enregistré une nouvelle version de ce fichier ». Si vous avez tapé quelque ch
 lecteur le dit, et **Recharger** montre la version de l'assistant (ce que vous avez tapé depuis votre dernier
 enregistrement est alors perdu) ; dans l'éditeur de texte, **Enregistrer** fusionne les deux comme ci-dessous.
 
-Si vous avez des modifications non enregistrées, rien n'est perdu : quand vous appuyez sur **Enregistrer**, votre
+Une **page Markdown** n'a pas besoin de tout cela : le texte enregistré ailleurs arrive tout seul, et ce que les deux côtés
+ont changé est fusionné ; une question n'est posée que si les deux ont changé les mêmes lignes.
+
+Dans les autres fichiers, si vous avez des modifications non enregistrées, rien n'est perdu : quand vous appuyez sur **Enregistrer**, votre
 version et l'autre sont **fusionnées**. Les modifications faites à des endroits différents sont toutes gardées et
 mises dans l'éditeur, pour que vous vérifiiez avant d'enregistrer à nouveau. Là où les deux ont changé les mêmes
 lignes, vous choisissez quelle version l'emporte (**Garder ma version** ou **Garder l'autre version**) ; tout le reste
@@ -295,9 +299,13 @@ ordinateur, une sélection affiche aussi sa petite barre.
   (annuler), Ctrl+Maj+Z (rétablir).
 
 Le fichier reste du Markdown simple : le souligné s'écrit `<u>texte</u>`, le surligné `==texte==` et un encadré
-`> [!NOTE]`. Enregistrer ne réécrit que ce que vous avez changé ; un fichier ouvert puis enregistré sans modification
-reste exactement tel quel.
+`> [!NOTE]`. Enregistrer ne réécrit que ce que vous avez changé ; un fichier ouvert sans modification reste
+exactement tel quel.
 
+- **Elle s'enregistre seule** : il n'y a pas de bouton Enregistrer. Ce que vous tapez est enregistré peu après la dernière
+  touche, et quand vous quittez la page ; Ctrl+S enregistre tout de suite. Si la connexion est coupée, la page affiche
+  **Non enregistré** et réessaie toute seule.
+- **Ce qu'elle était avant** reste dans *Versions* : une version pour chaque fois que vous travaillez sur la page.
 - **Rechercher et remplacer** : Ctrl+F, ou la loupe. Entrée va au résultat suivant, Maj+Entrée au précédent ; **Aa**
   respecte les majuscules.
 - **Le plan** donne les titres à côté de la page ; cliquez sur un titre pour y aller. Son bouton l'affiche ou le range.

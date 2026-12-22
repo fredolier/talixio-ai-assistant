@@ -65,9 +65,8 @@ export default async ({ page, base, check }) => {
   check('docedit: « apply » counts the accepted ones', /\(1\)/.test(await page.textContent(`${last} [data-va-apply]`)) && !(await page.isDisabled(`${last} [data-va-apply]`)));
   await page.click(`${last} [data-va-apply]`); await idle(page);
   check('docedit: only the accepted change goes into the editor', (await content(page)) === TRIP.replace('spring', 'June'), JSON.stringify(await content(page)));
-  check('docedit: the file then has unsaved changes', /Unsaved|non enregistr/i.test(await page.textContent('#viewer-state').catch(() => '')));
   check('docedit: the proposal says what was applied, its buttons gone', /1 .*2/.test(await page.textContent(`${last} .va-edit-head`)) && !(await page.$(`${last} [data-va-apply]`)));
-  await page.click('#viewer-save'); await idle(page);
+  await page.waitForFunction(id => !ftabOf(id).dirty, ids['Trip.md'], { timeout: 10000 }); // 1.229.0: a Markdown page saves itself
   const saved = await page.evaluate(async id => (await (await fetch(`api/files/${id}/text`, { headers: { 'X-Talixio': '1' } })).json()).text, ids['Trip.md']);
   check('docedit: saved, the file holds the accepted change only', saved === TRIP.replace('spring', 'June'), JSON.stringify(saved));
 

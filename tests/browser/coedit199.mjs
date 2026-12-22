@@ -19,6 +19,7 @@ const beat = async page => { await page.evaluate(() => presenceBeat()); await id
 const presence = page => page.evaluate(() => { const e = document.querySelector('#viewer-presence'); return e.hidden ? '' : e.textContent; });
 const edit = (page, text) => page.fill('#viewer-editor', text);
 const save = async page => { await page.click('#viewer-save'); await idle(page); };
+const saveMd = async page => { await page.evaluate(() => viewerFlush()); await idle(page); }; // 1.229.0: a Markdown page has no Save button
 const onDisk = (page, id) => page.evaluate(async id => (await (await fetch(`api/files/${id}/text`, { headers: { 'X-Talixio': '1' } })).json()).text, id);
 
 export default async ({ page, base, check, root, data }) => {
@@ -86,11 +87,13 @@ export default async ({ page, base, check, root, data }) => {
   await openMd(page); await openMd(b);
   const mdA = await content(page);
   await page.evaluate(t => viewerReplace(t), mdA.replace('Second.', 'Second, by A.')); await idle(page);
-  await b.evaluate(t => viewerReplace(t), mdA.replace('First.', 'First, by B.')); await idle(b); await save(b);
-  await save(page);
+  await b.evaluate(t => viewerReplace(t), mdA.replace('First.', 'First, by B.')); await idle(b); await saveMd(b);
+  await saveMd(page);
+  // whichever saved first by itself, the other's paragraph comes in
+  await page.waitForFunction(() => { const x = viewerContent(); return x.includes('First, by B.') && x.includes('Second, by A.'); }, null, { timeout: 15000 }).catch(() => {});
   const merged = await content(page);
   check('coedit: Markdown in the visual editor: both paragraphs merged, nothing asked', merged.includes('First, by B.') && merged.includes('Second, by A.') && !(await page.isVisible('#merge-dialog')), JSON.stringify(merged));
-  await save(page);
+  await saveMd(page);
   check('coedit: … and saved', (await onDisk(page, md)).includes('First, by B.') && (await onDisk(page, md)).includes('Second, by A.'));
 
   // 1.99.1 (review): a Windows file (\r\n) merges as well; the editor's own line ends kept
