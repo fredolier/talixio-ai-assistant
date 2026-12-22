@@ -18,6 +18,8 @@ The server's services, turned on and off from the admin page.
 - **Security:** the page can only name one of these five services. Images, addresses and limits are fixed in the agent, the
   files for transcription and the voice are checked against their SHA-256, and downloads run in a container that sees one
   volume and nothing else.
+- **Fixed:** a reply sent to a coding session could show twice in its thread, when the session resumed at the very moment
+  its machine reported it.
 - FAQ: Services on the server (new), in both languages, and the pages that gave the commands.
 
 ## 1.229.0 (2026-12-22)
