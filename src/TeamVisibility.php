@@ -210,6 +210,16 @@ final class TeamVisibility
             $r['told'] = true;
             $r['title'] = self::titleOf((string)$m['result']);
             $r['link'] = self::linkOf((string)$m['result']);
+            // 1.230.1: a rehearsal (the publish pack's PUBLISH_DRY_RUN=1) sends nothing: the text waiting is given back, so that
+            // a week of rehearsal does not use up the texts written in advance, and it is not counted as gone out
+            if ($m['state'] === 'achieved' && str_contains((string)$m['result'], 'not published (PUBLISH_DRY_RUN=1)')) {
+                $r['state'] = 'rehearsed'; $r['link'] = '';
+                $o['used'] = array_values(array_filter($o['used'], fn($id) => $id !== (int)($r['file'] ?? 0)));
+                try { $this->app->notifier()->notify(I18n::t($this->app, 'Objective « {title} »: a rehearsal, nothing went out', ['title' => $o['title']]),
+                    I18n::t($this->app, 'My agent team is in rehearsal (PUBLISH_DRY_RUN=1): « {start} » was checked and not published. Remove PUBLISH_DRY_RUN on the master to publish.', ['start' => mb_substr($r['title'] !== '' ? $r['title'] : '…', 0, 160)]), type: 'agent'); $said++; }
+                catch (\Throwable $e) { Log::info('team visibility: notice failed: ' . $e->getMessage()); }
+                continue;
+            }
             if ($m['state'] !== 'achieved') {
                 $aloud = TeamDev::aloud((string)$m['result']);
                 try { $this->app->notifier()->notify(I18n::t($this->app, 'Objective « {title} »: today\'s publication did not go out', ['title' => $o['title']]),
@@ -292,7 +302,7 @@ final class TeamVisibility
         $all = array_filter($o['runs'], $out);
         $text = I18n::t($this->app, 'This week: {posts} LinkedIn posts and {articles} articles went out ({total} since the start).',
             ['posts' => $count($week, 'post'), 'articles' => $count($week, 'article'), 'total' => count($all)]);
-        $missed = count(array_filter($o['runs'], fn($r) => !$out($r) && !in_array($r['state'], ['running', 'waiting', 'cancelled'], true) && $r['started'] >= $now - 7 * 86400));
+        $missed = count(array_filter($o['runs'], fn($r) => !$out($r) && !in_array($r['state'], ['running', 'waiting', 'cancelled', 'rehearsed'], true) && $r['started'] >= $now - 7 * 86400));
         if ($missed) $text .= ' ' . I18n::t($this->app, '{n} did not go out.', ['n' => $missed]);
         $waiting = ['post' => 0, 'article' => 0];
         foreach (['post' => 'posts', 'article' => 'articles'] as $ch => $sub)

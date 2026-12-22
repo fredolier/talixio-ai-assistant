@@ -136,5 +136,18 @@ $vis->tick(mktime(8, 41, 0, 12, 29, 2026));
 $obj = json_decode($lastReq()['body'] ?? '', true)['objective'] ?? '';
 check('visibility: the long article goes out whole, in one mission the master takes', str_contains($obj, $long) && mb_strlen($obj) <= 8000, (string)mb_strlen($obj));
 $vis->stop($vis->running());
+// 1.230.1: a rehearsal (PUBLISH_DRY_RUN=1) gives the text waiting back and is not counted as gone out
+$o4 = $vis->start('visibilité', $line, '800 visitors', 3, 0, 8, '', 0);
+$vis->tick(mktime(8, 5, 0, 1, 4, 2027)); // a Monday
+$used = $vis->running()['used'];
+file_put_contents("$log.missions", json_encode([['id' => 'm-00aa11bb22cd', 'objective' => 'x', 'state' => 'achieved', 'created_ms' => 1765000000000,
+    'result' => "Title: I am handing my company to AI agents.\nnot published (PUBLISH_DRY_RUN=1): 120 characters as urn:li:person:x\n\nAloud: Rehearsal done."]]));
+$vis->tick(mktime(8, 30, 0, 1, 4, 2027));
+$run = $vis->running();
+check('visibility: a rehearsal gives the text back, is said, and is not counted', count($used) === 1 && $run['used'] === [] && ($run['runs'][0]['state'] ?? '') === 'rehearsed'
+    && str_contains($va->store->q('SELECT title FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), 'a rehearsal, nothing went out')
+    && str_contains($vis->weekText($run, mktime(9, 0, 0, 1, 4, 2027)), '0 LinkedIn posts') && !str_contains($vis->weekText($run, mktime(9, 0, 0, 1, 4, 2027)), 'did not go out'), json_encode($run['runs']));
+@unlink("$log.missions");
+$vis->stop($vis->running());
 
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

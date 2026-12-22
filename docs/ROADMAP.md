@@ -373,7 +373,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   subjects.
 - Done: the visibility objective checked before its launch (1.230.1): prepared articles read whole, articles too long for one
   mission skipped and said, the editorial line read from the library by voice. Left: a page of the texts waiting and prepared
-  in Pilotage; a dry run that does not use up the texts waiting.
+  in Pilotage. Done since (1.230.1): a rehearsal (`PUBLISH_DRY_RUN=1`) gives the text back.
 - Done: J5-4c's assistant side, the visibility figures (1.202.0, `Visibility`): the site's own figures (GET /_stats
   of the site kit, counted from Caddy's access log without cookie, daily), LinkedIn impressions said by the person (member analytics are for approved tools only; asked on
   Mondays at 09:00 when a LinkedIn target is set), GitHub stars of listed repositories; monthly targets

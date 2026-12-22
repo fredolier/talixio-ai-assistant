@@ -10,6 +10,8 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   rules) was refused and its day lost: it is now skipped and named in a notification, a new article is asked at 6 000
   characters at most, and a long text written in advance travels without the editorial line. By voice, « la ligne
   éditoriale est dans la bibliothèque » reads the line from `/Visibility/ligne-editoriale.md`.
+- A rehearsal (the team's `PUBLISH_DRY_RUN=1`) no longer uses up the texts waiting: the text is given back, the publication
+  is not counted as gone out, and a notification says that nothing went out.
 
 ## 1.229.0 (2026-12-22)
 

@@ -147,7 +147,8 @@ it. One visibility objective runs at a time. No model runs on the assistant's si
 By voice you cannot dictate a long editorial line: put it in the library as `/Visibility/ligne-editoriale.md` (a name with
 « ligne éditoriale » or « editorial line ») and say « la ligne éditoriale est dans la bibliothèque »: it is read from there.
 A site article travels whole in one mission of the team, so it holds about 6 500 characters at most; a longer text waiting
-is skipped and a notification names it, to be shortened and put back.
+is skipped and a notification names it, to be shortened and put back. While the team rehearses (`PUBLISH_DRY_RUN=1` on its
+master), nothing goes out: each text is checked, a notification says it was a rehearsal, and the text stays waiting.
 
 ## Code sessions
 With the team's `code` pack installed, **Code sessions** starts a Claude Code session on one of its projects: the
