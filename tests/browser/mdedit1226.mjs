@@ -28,7 +28,7 @@ export default async ({ page, base, check }) => {
   check('mdedit: its button names the site', /pictures\.invalid/.test(await page.textContent('#viewer .md-img-ask')));
 
   await page.click('#viewer .ProseMirror h1'); await page.keyboard.press('End'); await page.keyboard.type(' !');
-  await page.click('#viewer-save');
+  await page.keyboard.press('Control+s');
   await page.waitForFunction(() => /Saved|Enregistré/.test(document.querySelector('#viewer-state').textContent), null, { timeout: 10000 });
   const saved = await text(id);
   check('mdedit: the text changed, the header saved as it was', saved === HEAD + BODY.replace('Bonjour', 'Bonjour !'), JSON.stringify(saved));

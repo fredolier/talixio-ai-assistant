@@ -33,7 +33,7 @@ while (true) {
         if (isset($answered[$m[1]])) $send(400, ['error' => "approval {$m[1]} is no longer waiting (approved)"]);
         else { $answered[$m[1]] = true; $d = json_decode($body, true); $send(200, ['id' => $m[1], 'state' => $d['decision'] === 'approve' ? 'approved' : 'refused']); }
     }
-    elseif ($method === 'GET' && preg_match('#^/api/missions/(m-[0-9a-f]{12})$#', $path, $m) && is_file("$log.missions")) { // 1.233.0: one mission, its result whole
+    elseif ($method === 'GET' && preg_match('#^/api/missions/(m-[0-9a-f]{12})$#', $path, $m) && is_file("$log.missions")) { // 1.230.1: one mission, its result whole
         $one = array_values(array_filter((array)json_decode((string)file_get_contents("$log.missions"), true), fn($x) => ($x['id'] ?? '') === $m[1]))[0] ?? null;
         $one ? $send(200, $one) : $send(404, ['error' => 'no such mission']);
     }

@@ -24,7 +24,7 @@ final class Presence
         $key = "presence:$id";
         $all = json_decode($this->app->store->get($key, '{}'), true);
         $all = is_array($all) ? array_filter($all, fn($p) => is_array($p) && (int)($p['ts'] ?? 0) > time() - self::TTL) : [];
-        if ($gone) unset($all[$tab]);
+        if ($gone) { unset($all[$tab]); $this->app->files()->settle($id); } // 1.229.0: what was typed there is searchable from now on
         else $all[$tab] = ['d' => self::device($device), 'e' => $editing, 'ts' => time()];
         $this->app->store->set($key, json_encode($all, JSON_UNESCAPED_UNICODE));
         $others = [];

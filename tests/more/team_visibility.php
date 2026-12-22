@@ -114,7 +114,7 @@ check('visibility delay: the hold tool is an action too', in_array('team_visibil
 check('visibility delay: draftOf reads the text between the dashes', \Talixio\TeamVisibility::draftOf("Title: x\n------\nline 1\nline 2\n------\nAloud: y") === "line 1\nline 2" && \Talixio\TeamVisibility::draftOf('no text') === '');
 $vis->stop($vis->running());
 @unlink("$log.missions");
-// 1.233.0 (audit of the launch): the line kept in the library, an article longer than the list's 4 000 characters, a text too long
+// 1.230.1 (audit of the launch): the line kept in the library, an article longer than the list's 4 000 characters, a text too long
 $va->library()->saveNote('/Visibility', 'ligne-editoriale.md', $line . ' Pillars: sovereignty, agents with rights, the founder\'s notebook.');
 $o3 = $vis->start('visibilité', 'in the library', '800 visitors', 0, 1, 8, '', 30);
 check('visibility: a line said « in the library » is read from the library\'s editorial line', str_contains($o3['line'], 'Pillars: sovereignty'), $o3['line']);

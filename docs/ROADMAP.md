@@ -371,7 +371,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   with the visibility figures (`Visibility`, 1.202.0) when they are set. Left: a page for it in Pilotage; an article and
   the post that points to it on the same day are not linked yet; the publisher does not read the figures to choose its
   subjects.
-- Done: the visibility objective checked before its launch (1.233.0): prepared articles read whole, articles too long for one
+- Done: the visibility objective checked before its launch (1.230.1): prepared articles read whole, articles too long for one
   mission skipped and said, the editorial line read from the library by voice. Left: a page of the texts waiting and prepared
   in Pilotage; a dry run that does not use up the texts waiting.
 - Done: J5-4c's assistant side, the visibility figures (1.202.0, `Visibility`): the site's own figures (GET /_stats
@@ -1277,6 +1277,8 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
 - Done (1.228.0): delivery 2: one page to read and write (no View and Edit tabs), reading view, find and replace, the
   outline beside the page, the tools under the page on a phone. Left: a search that ignores accents; the iPhone, whose
   keyboard covers the bottom of the page (`interactive-widget` is Chrome's only).
+- Done (1.229.0): delivery 3: a Markdown page saves itself (`mdAutosave` in app.js, `Library::saveNote` with `$draft`,
+  `files.stale`), one version per session, the other window's text comes in by itself. Left: the same for `.txt` and tables.
 - Planned (2026-12-12): **a real file explorer**, 111 points in 4 steps: (1) explorer and full screen for the current
   editors (tabs, preview pane, context menu, Ctrl P, New dialog, assistant beside the file, favourites); (2) PDF.js
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online

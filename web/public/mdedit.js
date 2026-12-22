@@ -467,6 +467,19 @@
       /** Shown to be read, or to be written. */
       read(on) { reading = on; tools.hidden = on; find.querySelector('.mde-replace').hidden = on; shut(); view.setProps({}); floats(); },
       find: findOpen,
+      /** Another text put in place of this one: what is the same is not drawn again, the caret keeps its place. */
+      swap(markdown) {
+        if (view.composing) return false;
+        const { doc, source } = ed.ctx.get('sourceParser')(markdown), was = S().doc, start0 = was.content.findDiffStart(doc.content);
+        const key = S().plugins.find(p => p.key.startsWith('MILKDOWN_MARKDOWN_SOURCE'))?.key;
+        let { a, b } = start0 == null ? {} : was.content.findDiffEnd(doc.content); const { anchor, head } = S().selection;
+        if (start0 > Math.min(a, b)) { const over = start0 - Math.min(a, b); a += over; b += over; } // a repeated letter counts once
+        const at = p => { if (start0 == null || p <= start0) return p; const n = p >= a ? p + b - a : Math.min(p, b); return Math.max(0, Math.min(n, doc.content.size)); };
+        const tr = S().tr.replace(0, was.content.size, doc.slice(0, doc.content.size));
+        if (key) tr.setMeta(key, { source });
+        tr.setSelection(M.TextSelection.between(tr.doc.resolve(at(anchor)), tr.doc.resolve(at(head)))); view.dispatch(tr);
+        return true;
+      },
       /** The headings of the page, in order: { level, text, el }. */
       headings() { const out = []; S().doc.descendants((n, p) => { if (n.type.name === 'heading' && n.textContent.trim()) out.push({ level: n.attrs.level, text: n.textContent, el: view.nodeDOM(p) }); return !n.isTextblock; }); return out; },
       /** The text without its Markdown, to count its words. */

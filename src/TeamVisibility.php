@@ -76,7 +76,7 @@ final class TeamVisibility
     }
 
     /**
-     * 1.233.0: the editorial line kept in the library, beside the texts waiting (« ligne éditoriale », « editorial line »):
+     * 1.230.1: the editorial line kept in the library, beside the texts waiting (« ligne éditoriale », « editorial line »):
      * by voice the person cannot paste it, so a short or empty line given to the tool means « the one in the library ».
      */
     public function lineFromLibrary(string $folder): ?string
@@ -132,7 +132,7 @@ final class TeamVisibility
     }
 
     /**
-     * 1.233.0: the longest text one mission carries. The master takes 8 000 characters of objective (1.217.4), the rules
+     * 1.230.1: the longest text one mission carries. The master takes 8 000 characters of objective (1.217.4), the rules
      * around the text take about 1 500, and a prepared text comes back to go out in a second mission: an article over this
      * was refused by the master and its day lost, so it is now skipped and said. A post stays under LinkedIn's 3 000.
      */
@@ -203,7 +203,7 @@ final class TeamVisibility
             $m = $byId[$r['mission']];
             $r['state'] = $m['state'];
             if ($m['state'] === 'running') continue;
-            // 1.233.0: the list keeps 4 000 characters of a result (its start and end): a prepared article came back cut, with
+            // 1.230.1: the list keeps 4 000 characters of a result (its start and end): a prepared article came back cut, with
             // the mark of the cut inside, and would have gone out so. The text is read whole from the mission itself.
             try { $m['result'] = $this->app->team()->result($r['mission']); } catch (\Throwable $e) { Log::info('team visibility: whole result unread: ' . $e->getMessage()); if (($r['phase'] ?? '') === 'draft' && str_contains((string)$m['result'], ' characters …]')) $m['result'] = ''; }
             if (($r['phase'] ?? 'publish') === 'draft') { $said += $this->prepared($o, $r, $m, $now); continue; }

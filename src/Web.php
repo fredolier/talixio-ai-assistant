@@ -734,7 +734,7 @@ final class Web
             $path === '/api/library/trash/empty' && $m === 'POST' => ['deleted' => $this->app->library()->purgeTrash(null)],
             $path === '/api/library/note' && $m === 'POST' => (function () use ($b) {
                 $f = $this->app->library()->saveNote((string)($b['folder'] ?? Library::NOTES), (string)($b['name'] ?? ''), (string)($b['content'] ?? ''),
-                    isset($b['id']) ? (int)$b['id'] : null, isset($b['rev']) ? (string)$b['rev'] : null);
+                    isset($b['id']) ? (int)$b['id'] : null, isset($b['rev']) ? (string)$b['rev'] : null, substr((string)($b['draft'] ?? ''), 0, 80));
                 return ['file' => $this->fileInfo($f), 'rev' => Library::rev($f)]; // 1.99.0: the content saved, for the next save
             })(),
             // 1.99.0 (task 4.2): who else has the file open (other windows, other devices) and whether it changed since

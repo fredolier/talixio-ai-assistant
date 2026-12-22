@@ -152,7 +152,7 @@ final class AgentNetwork
         return $out;
     }
 
-    /** 1.233.0: a mission's result whole (20 000 characters, as the master keeps it), for a text that goes out as written. */
+    /** 1.230.1: a mission's result whole (20 000 characters, as the master keeps it), for a text that goes out as written. */
     public function result(string $id): string
     {
         if (!preg_match(self::MISSION_ID, $id)) throw new \InvalidArgumentException('No such mission.');

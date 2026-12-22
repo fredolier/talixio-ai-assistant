@@ -3,13 +3,29 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.233.0 (2026-12-23)
+## 1.230.1 (2026-12-23)
 - The visibility objective, checked before its launch: a prepared site article longer than 4 000 characters came back cut
   (the team's mission list keeps the start and the end of a result) and would have gone out with the mark of the cut inside;
   the text is now read whole from the mission. An article too long for one mission of the team (8 000 characters with its
   rules) was refused and its day lost: it is now skipped and named in a notification, a new article is asked at 6 000
   characters at most, and a long text written in advance travels without the editorial line. By voice, « la ligne
   éditoriale est dans la bibliothèque » reads the line from `/Visibility/ligne-editoriale.md`.
+
+## 1.229.0 (2026-12-22)
+
+A Markdown page saves itself.
+
+- **Changed:** a Markdown page has no Save button any more: what you type is saved a moment after you stop, every few
+  seconds while you type, and when you leave the page. Ctrl+S saves at once. Other texts, tables and code keep **Save**.
+- **Added:** when a save fails (no connection, the server down), the page says « Not saved », its tab shows a dot, and it
+  tries again by itself; the browser asks before closing a page with something left to save.
+- **Changed:** one earlier version is kept per editing session, not one every ten minutes: a long afternoon of writing no
+  longer pushes the older versions out.
+- **Changed:** the same page open in two windows: the other window's text comes in by itself, the caret stays in place, and
+  changes made on both sides are merged without a question, unless both changed the same lines.
+- A page being typed is read and indexed for the search when the typing pauses, or as soon as the assistant reads it, not at
+  each save.
+- FAQ: Library, in both languages.
 
 ## 1.228.0 (2026-12-22)
 

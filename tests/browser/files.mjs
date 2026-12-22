@@ -190,8 +190,8 @@ export default async ({ page, base, check }) => {
       });
       check(`${at}: the editor is Milkdown in the socle's theme (Geist, headings on the scale, a page on the card colour, the reading width)`,
         /Geist/.test(ed.font) && ed.h1 === ed.fs6 && ed.tools >= 15 && ed.bg === ed.card && ed.paper && ed.page <= ed.reading + 2, JSON.stringify(ed));
-      const rcon = await page.evaluate(contrastOf, { text: '#viewer .ProseMirror p', heading: '#viewer .ProseMirror h1', title: '#viewer-name', path: '#viewer-path', ask: w === 390 ? '#viewer-save' : '#viewer-ask', outline: w === 390 ? '#viewer-save' : '#viewer-outline a' });
-      check(`${at}: reader text reaches 4.5:1 (body, heading, title, path, Ask or Save, outline)`, Object.values(rcon).every(v => v >= 4.5), JSON.stringify(rcon));
+      const rcon = await page.evaluate(contrastOf, { text: '#viewer .ProseMirror p', heading: '#viewer .ProseMirror h1', title: '#viewer-name', path: '#viewer-path', ask: w === 390 ? '#viewer .mde-style' : '#viewer-ask', outline: w === 390 ? '#viewer .mde-style' : '#viewer-outline a' });
+      check(`${at}: reader text reaches 4.5:1 (body, heading, title, path, Ask or the style, outline)`, Object.values(rcon).every(v => v >= 4.5), JSON.stringify(rcon));
       const rwide = await page.evaluate(overflow);
       check(`${at}: the reader does not overflow sideways`, rwide.length === 0, rwide.slice(0, 5).join(' | '));
       if (w === 390) {
@@ -203,7 +203,7 @@ export default async ({ page, base, check }) => {
       check(`${at}: the focus shows on the reader's buttons`, !!closeRing && closeRing.el === 'viewer-close' && closeRing.outline, JSON.stringify(closeRing));
       if (w === 1440 && theme === 'light') { // the editor still edits and saves, from the new look
         await page.click('#viewer .ProseMirror p'); await page.keyboard.press('End'); await page.keyboard.type(' Edited in D8.');
-        await page.click('#viewer-save'); await idle(page);
+        await page.keyboard.press('Control+s'); await idle(page);
         const saved = await page.evaluate(async () => (await (await fetch(`api/files/${lib.file.id}/text`)).json()).text);
         check(`${at}: an edit in the reader is saved`, /Edited in D8\./.test(saved) && (await page.textContent('#viewer-state')) === 'Saved', saved.slice(0, 120));
       }

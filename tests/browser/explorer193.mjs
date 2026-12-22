@@ -153,11 +153,10 @@ export default async ({ page, base, check }) => {
   check('explorer 193: the assistant answers under the question', /Summarise this file/.test(answer) && (await page.textContent('#viewer-assist .va-q')) === 'Summarise this file', answer);
   check('explorer 193: the answer has Copy and Insert at the end', await page.isVisible('#viewer-assist [data-va-copy]') && await page.isVisible('#viewer-assist [data-va-insert]'));
   await page.click('#viewer-assist [data-va-insert]'); await idle(page);
-  await page.waitForFunction(() => /Unsaved/.test(document.querySelector('#viewer-state')?.textContent || ''), null, { timeout: 4000 }).catch(() => {});
   const ed = await page.evaluate(() => viewerContent?.() || '');
-  check('explorer 193: « insert at the end » adds the answer after the text, not saved yet', ed.startsWith('# Orchard') && /Summarise this file/.test(ed.slice(ed.indexOf('pears')))
-    && /Unsaved/.test(await page.textContent('#viewer-state')), ed.slice(0, 200));
-  check('explorer 193: the file itself is unchanged until saved', (await j(page, `api/files/${O}/text`)).text === '# Orchard\n\nApples and pears.\n');
+  check('explorer 193: « insert at the end » adds the answer after the text', ed.startsWith('# Orchard') && /Summarise this file/.test(ed.slice(ed.indexOf('pears'))), ed.slice(0, 200));
+  await page.waitForFunction(id => !ftabOf(id).dirty, O, { timeout: 10000 });
+  check('explorer 193: the page saves it by itself, the text before is an earlier version', (await j(page, `api/files/${O}/text`)).text === ed && (await j(page, `api/files/${O}/versions`)).versions.length === 1);
   // a CSV answer is not inserted (no Insert at the end on a table)
   await page.evaluate(id => openFile(id), tb.id); await idle(page);
   check('explorer 193: the panel follows the file opened, its thread its own', await page.isVisible('#viewer-assist') && !(await page.isVisible('#viewer-assist .va-q')));
