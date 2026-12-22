@@ -19,6 +19,17 @@ The Markdown editor on its own engine: more tools, and a file that keeps its cha
   the libraries, with their licences.
 - FAQ: Library, in both languages.
 
+## 1.226.5 (2026-12-22)
+
+The last three differences between pages: the labels, the level of a space and the model cards.
+
+- **Fixed:** the labels (`.chip`: a channel, a version, a tier) are one size in the chat, the board, the agent team, the roles
+  and the memory. The filters by tag are the same round button in the tasks and the jobs, 44 px high on a phone.
+- **Fixed:** the level of a space (Internal, Confidential, Secret) is the same chip as the other states in the lists.
+- **Fixed:** the titles of the model cards, their « inherited » / « overridden » label and the sort buttons of the list are no
+  longer in capitals.
+- Tests: `tests/more/controls.php` refuses a page rule that redefines a label, a filter or a level.
+
 ## 1.226.4 (2026-12-22)
 
 Two faults of the Markdown editor corrected, before its redesign.
