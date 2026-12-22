@@ -575,7 +575,7 @@ tr:last-child td{border-bottom:0}
 .dav-blocked{padding:var(--sp-2) var(--sp-3);border-radius:var(--r-sm);border:1px solid var(--warning);color:var(--foreground)}
 .viewer-notice{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);padding:var(--sp-3) var(--sp-3);margin-bottom:10px;border-radius:var(--r);background:var(--brand-soft);color:var(--foreground);font-size:var(--fs-3)}
 .viewer.full{left:0;width:100%;border-left:0;box-shadow:none}
-.viewer.full .viewer-edit .rte-area,.viewer.full .viewer-edit .rte-src,.viewer.full .viewer-edit>.editor,.viewer.full .md-editor{width:100%;max-width:980px;margin:0 auto}
+.viewer.full .viewer-edit .rte-area,.viewer.full .viewer-edit .rte-src,.viewer.full .viewer-edit>.editor{width:100%;max-width:980px;margin:0 auto}
 /* the Markdown editor (web/public/mdedit.js): the .mde-* rules are with the reader's, below */
 .md-editor{flex:1;min-height:0;display:flex;flex-direction:column}
 .md-visual{flex:1;min-height:200px}
@@ -3173,6 +3173,11 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .viewer-body{gap:var(--sp-4);padding:var(--sp-6) var(--sp-6) calc(var(--sp-6) + env(safe-area-inset-bottom,0px));background:var(--muted)}
 #viewer .viewer-body>*{width:100%;max-width:var(--reading-w);margin-left:auto;margin-right:auto}
 #viewer.full .viewer-body>*{max-width:none}
+/* 1.228.0: a Markdown file is one page under one bar, edge to edge in the reader */
+#viewer .viewer-body>.viewer-edit:has(>#viewer-rte){max-width:none}
+#viewer .viewer-body:has(>.viewer-edit>.md-editor){gap:0;padding:0}
+#viewer .viewer-body:has(>.viewer-edit>.md-editor)>:not(.viewer-edit){flex:none;max-width:none;max-height:40%;overflow-y:auto;margin:0;padding:var(--sp-2) var(--sp-4);border:0;border-top:1px solid var(--border);border-radius:0;background:var(--card);font-size:var(--fs-2)}
+#viewer .viewer-body>.viewer-edit>#viewer-rte{flex:1;min-height:0}
 #viewer .viewer-body .tabs{flex:none}
 /* 1.92.0, the explorer: open files as tabs (library and reader), full screen with an outline and a status bar */
 :is(#view-library,#viewer) .ftabs{display:flex;align-items:flex-end;gap:var(--sp-half);padding:var(--sp-1) var(--sp-2) 0;background:var(--muted);border-bottom:1px solid var(--border);overflow-x:auto;flex:none;scrollbar-width:thin}
@@ -3194,6 +3199,9 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .viewer-outline{flex:none;width:var(--outline-w);overflow-y:auto;padding:var(--sp-5) var(--sp-3);border-right:1px solid var(--border);display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-2)}
 #viewer .viewer-outline b{color:var(--foreground);margin-bottom:var(--sp-1)}
 #viewer .viewer-outline a{color:var(--muted-foreground);text-decoration:none;padding-top:var(--sp-half);padding-bottom:var(--sp-half);border-radius:var(--r-sm);overflow-wrap:anywhere}
+#viewer .viewer-outline a[aria-current]{color:var(--foreground);background:var(--accent);font-weight:var(--fw-medium)}
+#viewer .viewer-main{position:relative}
+#viewer .viewer-outline.over{position:absolute;inset:calc(var(--h-btn-sm) + var(--sp-2) + 1px) auto 0 0;z-index:4;width:min(var(--w-popover),85%);background:var(--card);box-shadow:var(--shadow-lg)}
 #viewer .viewer-outline a:hover{color:var(--foreground);background:var(--accent)}
 #viewer .viewer-status{display:flex;align-items:center;gap:var(--sp-4);flex:none;min-height:var(--h-btn-sm);padding:0 var(--sp-4);border-top:1px solid var(--border);font-size:var(--fs-1);color:var(--muted-foreground);background:var(--card)}
 #viewer .viewer-status .viewer-keys{margin-left:auto}
@@ -3236,11 +3244,12 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .viewer-assist .va-add mark{background:none;color:var(--status-done);text-decoration:underline;font-weight:var(--fw-semibold)}
 #viewer .viewer-assist .va-hunk .btn[aria-pressed=true]{background:var(--accent);border-color:var(--border-strong)}
 @media (max-width:1279px){#viewer:not(.full) .viewer-main{position:relative}#viewer:not(.full) .viewer-assist{position:absolute;inset:0;z-index:2;width:auto;border-left:0}}
-@media (max-width:760px){#viewer .viewer-outline{display:none}#viewer .viewer-status .viewer-keys{display:none}}
+/* a phone, while writing: the tools at the very bottom, over the keyboard; the rest comes back with reading */
+@media (max-width:767px){#viewer:has(.mde-tools:not([hidden])) :is(.viewer-actions,.viewer-status,#viewer-pii,#viewer-versions){display:none}}
+@media (max-width:760px){#viewer .viewer-outline.over{top:calc(var(--h-btn-lg) + var(--sp-1) + 1px)}#viewer .viewer-outline:not(.over){display:none}#viewer .viewer-outline a{padding-top:var(--sp-2);padding-bottom:var(--sp-2)}#viewer .viewer-status .viewer-keys{display:none}}
 #viewer .viewer-body .doc-frame{border-color:var(--border-strong);box-shadow:var(--shadow-md)}
 #viewer .viewer-body .extracted{background:var(--card);border:1px solid var(--border);font-size:var(--fs-2)}
 #viewer .viewer-body h4{font-size:var(--fs-1);font-weight:var(--fw-medium);text-transform:none;letter-spacing:0;color:var(--muted-foreground)}
-#viewer .md-editor .md-visual{width:100%;max-width:var(--reading-w);margin:0 auto}
 #viewer .md-editor .md-src{font-family:var(--font-mono);font-size:var(--fs-2);background:var(--card)}
 /* 1.94.0: the PDF reader (web/public/pdfview.js, PDF.js): a bar, the pages on the calm surface, thumbnails on the left,
    comments on the right, the annotations over each page (highlights, notes, drawings) and a thread floating near them */
@@ -3426,8 +3435,21 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 /* === section: the Markdown editor === */
 :root{--mde-mark:rgb(250 204 21 / 0.36); --mde-field:200px}
 /* 1.227.0: the Markdown editor (web/public/mdedit.js): a bar of tools, the page under it, what floats over it */
-.mde{position:relative;display:flex;flex-direction:column;min-height:0;background:var(--card);border:1px solid var(--border-strong);border-radius:var(--r);box-shadow:var(--shadow-md);overflow:hidden}
-.mde-tools{flex:none;display:flex;align-items:center;gap:var(--sp-half);padding:var(--sp-1);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.md-editor{container-type:inline-size;overflow:hidden}
+.md-bar{flex:none;display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-1) var(--sp-3);background:var(--card);border-bottom:1px solid var(--border)}
+.md-tools{flex:0 1 auto;min-width:0}
+.md-acts{flex:1 0 auto;display:flex;align-items:center;gap:var(--sp-half)}
+.md-acts>*{flex:none}
+.md-acts>#viewer-state{flex:1 1 0;contain:inline-size;min-width:0;padding:0 var(--sp-2);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mde{position:relative;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.mde-tools{display:flex;align-items:center;gap:var(--sp-half);overflow-x:auto;scrollbar-width:none}
+.mde-find{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1);padding:var(--sp-2) var(--sp-3);background:var(--card);border-bottom:1px solid var(--border)}
+.mde-find input{flex:1 1 var(--mde-field);min-width:0;max-width:calc(1.5 * var(--mde-field))}
+.mde-find .btn{flex:none}
+.mde-replace:not([hidden]){flex:1 1 var(--mde-field);display:flex;align-items:center;gap:var(--sp-1)}
+.mde-count{min-width:calc(2 * var(--h-btn))}
+.mde-doc .ProseMirror-search-match{background:var(--mde-mark)}
+.mde-doc .ProseMirror-active-search-match{background:var(--brand);color:var(--brand-foreground)}
 .mde-tools>*{flex:none}
 .mde-btn{height:var(--h-btn-sm);min-width:var(--h-btn-sm);display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-1);padding:0 var(--sp-1);border:0;border-radius:var(--r-sm);background:none;color:var(--foreground);font-family:var(--font-sans);font-size:var(--fs-2);cursor:pointer}
 .mde-btn:hover:not(:disabled),.mde-btn[aria-expanded=true]{background:var(--accent)}
@@ -3438,7 +3460,13 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .mde-btn[data-tool=insert]{padding:0 var(--sp-2)}
 .mde-sep{width:1px;height:var(--sp-4);background:var(--border);margin:0 var(--sp-1)}
 .mde-page{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
-.mde-page>.milkdown{flex:1;display:flex;flex-direction:column}
+.mde-page{padding:var(--sp-5) var(--sp-4) var(--sp-8);background:var(--muted)}
+.mde-page>*{width:100%;max-width:var(--reading-w);margin:0 auto}
+.mde-page>.milkdown{flex:1 0 auto;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow-sm)}
+.mde-page>.md-front{margin-bottom:var(--sp-3);background:var(--card)}
+@container (max-width:960px){.mde-tools :is(.mde-sep,[data-tool=strike],[data-tool=code]){display:none}}
+@media (min-width:768px){@container (max-width:760px){.md-acts>#viewer-state{opacity:0}}}
+@container (max-width:760px){.mde-tools :is([data-tool=highlight],[data-tool=insert]>span){display:none}}
 .mde-float{position:absolute;z-index:5;background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border-strong);border-radius:var(--r);box-shadow:var(--shadow-lg);padding:var(--sp-1)}
 :is(.mde-bubble,.mde-tbar,.mde-link):not([hidden]){display:flex;align-items:center;gap:var(--sp-half);max-width:100%}
 .mde-link>span{max-width:calc(var(--w-popover) / 1.5);padding:0 var(--sp-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-2);color:var(--muted-foreground)}
@@ -3499,6 +3527,16 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 @media (max-width:767px){
   #viewer .viewer-body .mde-btn,#viewer .viewer-body .mde .menu-item{min-width:var(--h-btn-lg);height:auto;min-height:var(--h-btn-lg)}
   .mde-doc{padding:var(--sp-4) var(--sp-4) var(--sp-8)}
+  .mde-page{padding:0;background:var(--card)}.mde-page>.milkdown{border:0;border-radius:0;box-shadow:none}.mde-page>.md-front{width:auto;margin:var(--sp-3) var(--sp-3) 0;background:var(--muted)}
+  /* the buttons above the page, the tools under it, by the thumb and over the keyboard (interactive-widget=resizes-content) */
+  .md-bar{display:contents}
+  .mde-find input{flex-basis:0}.mde-find>[data-f=case]{display:none}
+  .mde-find>[data-f=close]{order:1}.mde-replace:not([hidden]){order:2;flex-basis:100%}
+  .md-acts{order:-1;flex:none;padding:var(--sp-half) var(--sp-2);background:var(--card);border-bottom:1px solid var(--border)}
+  .md-acts>#viewer-state{text-align:left}
+  .md-tools{order:1;flex:none;padding:var(--sp-half) var(--sp-1);background:var(--card);border-top:1px solid var(--border)}
+  .md-tools:has(>.mde-tools[hidden]){display:none}
+  body.viewer-open:has(#viewer .mde-tools:not([hidden])) .talia-mini{display:none}
   .mde-doc table{display:block;overflow-x:auto}.mde-doc :is(th,td){min-width:calc(2 * var(--h-btn-lg))}
 }
 

@@ -6118,7 +6118,7 @@ function libFileMenu(btn, f) {
       { label: t('Delete'), danger: true, run: async () => { try { await post(`api/files/${f.id}/delete`); toast(t('Moved to the trash')); ftabRemove(f.id); libRefresh(); } catch (e) { toast(e.message); } } }]),
   ]);
 }
-async function libOpenToEdit(id) { await openFile(id); if (lib.file?.id === id) $('#viewer-body [data-tab=edit]')?.click(); }
+async function libOpenToEdit(id) { await openFile(id); if (lib.file?.id === id) viewerEdit(); }
 async function libDuplicate(f) {
   try { const { file } = await post(`api/files/${f.id}/copy`); toast(t('Duplicated as {name}', { name: file.name })); libRefresh(); } catch (e) { toast(e.message); }
 }
@@ -6576,22 +6576,24 @@ async function openFile(id, opts = {}) {
   const officePages = f.kind === 'office' && d.pages; // LibreOffice installed: the real pages
   const rendered = RENDERED.includes(f.kind) && !officePages;
   const csv = f.kind === 'text' && /\.(csv|tsv)$/i.test(f.name) && typeof d.text === 'string'; // 1.90.0: a table (csv.js) is its view and its editor
-  const framed = rendered && !csv;
+  const ro = isReadonly(f.folder);
+  const editable = !ro && f.note || !ro && (f.kind === 'text' && f.size < 2_000_000 && !/\.(html?|eml)$/i.test(f.name));
+  // 1.228.0: a Markdown file is one page, read and written at the same place (mdedit.js); locked in a read-only folder
+  const wysiwyg = isMd(f.name) && !d.truncated && typeof d.text === 'string' && (f.note || (f.kind === 'text' && f.size < 2_000_000));
+  const framed = rendered && !csv && !wysiwyg;
   const opens = rendered || officePages || ['image', 'pdf', 'audio'].includes(f.kind);
   $('#viewer-open').href = officePages ? `api/files/${f.id}/pdf/${encodeURIComponent(f.name.replace(/\.[^.]+$/, ''))}.pdf` : rendered ? previewUrl(f) : fileUrl(f);
   $('#viewer-open').hidden = !opens;
   $('#viewer-download').href = fileUrl(f) + '?download=1'; $('#viewer-download').setAttribute('download', f.name);
   const del = $('#viewer-delete'); del.dataset.confirm = ''; del.textContent = 'Delete';
-  const ro = isReadonly(f.folder);
   for (const b of ['#viewer-rename', '#viewer-move', '#viewer-reindex', '#viewer-delete']) $(b).hidden = ro;
   $('#viewer-connector').hidden = !/\.zip$/i.test(lib.file?.name || '');
   $('#viewer-script').hidden = !/\.py$/i.test(lib.file?.name || '');
   $('#viewer-contribute').hidden = !(state.status?.fleet && spaceOf(state.space)?.hub_contribute && (f.kind === 'image' || f.note || f.kind === 'text'));
-  const editable = !ro && f.note || !ro && (f.kind === 'text' && f.size < 2_000_000 && !/\.(html?|eml)$/i.test(f.name));
   const hasText = !editable && (f.kind === 'office' || f.kind === 'pdf' || /\.(html?|eml)$/i.test(f.name)) && d.text && !/^\(No text found/.test(d.text);
   const paged = officePages || (f.kind === 'pdf' && d.pages);
   const office = !!d.office; // 1.96.0: Collabora Online opens it (docs/design/explorateur.md, 3.4): its tab comes first
-  const tabs = [office && ['office', ro ? 'Document' : 'Edit'], framed && ['view', 'View'], paged && ['pages', 'Pages'], editable && !csv && ['edit', 'Edit'], hasText && ['text', 'Text only']].filter(Boolean);
+  const tabs = [office && ['office', ro ? 'Document' : 'Edit'], framed && ['view', 'View'], paged && ['pages', 'Pages'], editable && !csv && !wysiwyg && ['edit', 'Edit'], hasText && ['text', 'Text only']].filter(Boolean);
   let html = '';
   // 1.102.1: Collabora is set up but does not answer: said, rather than an Edit tab that is simply missing
   if (!office && d.office_problem) html += `<p class="office-down muted small" role="status">${icon('triangle-exclamation-point')}<span>${esc(t('The document editor (Collabora) does not answer, so this file opens read-only. Asked: {e}', { e: d.office_problem }))}</span></p>`;
@@ -6606,10 +6608,10 @@ async function openFile(id, opts = {}) {
   if (office) html += `<div class="office-pane" data-pane="office"><div class="row office-row"><span id="office-state" class="muted small">Opening the document editor…</span><span class="spacer"></span><button id="viewer-full" class="btn small btn-quiet" type="button" aria-pressed="false" title="Full screen (Esc to leave)">Full screen</button></div><div class="office-host"></div></div>`;
   if (paged) html += `<div data-pane="pages">${pagesHtml()}</div>`;
   if (framed) html += `<iframe id="viewer-frame" class="doc-frame" data-pane="view" title="${esc(f.name)}" sandbox="${FRAME_SANDBOX} allow-scripts" referrerpolicy="no-referrer"></iframe>`;
-  const wysiwyg = editable && /\.(md|markdown)$/i.test(f.name);
   if (csv) html += `<div id="viewer-edit-box" class="viewer-edit viewer-csv-box"><div id="viewer-csv"></div>${editable ? '' : `<div class="row">${d.truncated ? '<span class="muted small">Only the beginning of this file is shown. Download it to see everything.</span>' : ''}<span class="spacer"></span><button id="viewer-full" class="btn small btn-quiet" type="button" aria-pressed="false" title="Full screen (Esc to leave)">Full screen</button></div>`}`
     + (editable ? '<div class="row"><button id="viewer-save" class="btn btn-primary" type="button">Save</button><span id="viewer-state" class="muted small"></span><span class="spacer"></span><button id="viewer-csv-src" class="btn small btn-quiet" type="button" aria-pressed="false" title="Edit the file as text">Text</button><button id="viewer-full" class="btn small btn-quiet" type="button" aria-pressed="false" title="Full screen (Esc to leave)">Full screen</button></div>' : '') + '</div>';
-  else if (editable) html += `<div id="viewer-edit-box" class="viewer-edit" data-pane="edit" ${framed ? 'hidden' : ''}>${wysiwyg ? '<div id="viewer-rte"></div>' : `<textarea id="viewer-editor" class="editor" spellcheck="true" aria-label="Content">${esc(d.text)}</textarea>`}<div class="row"><button id="viewer-save" class="btn btn-primary" type="button">Save</button><span id="viewer-state" class="muted small"></span><span class="spacer"></span>${wysiwyg ? '<button id="viewer-src" class="btn small btn-quiet" type="button" aria-pressed="false" title="Edit the Markdown source">Markdown</button>' : ''}<button id="viewer-full" class="btn small btn-quiet" type="button" aria-pressed="false" title="Full screen (Esc to leave)">Full screen</button></div></div>`;
+  else if (wysiwyg) html += `<div id="viewer-edit-box" class="viewer-edit"><div id="viewer-rte"><p class="muted small">${esc(t('Loading…'))}</p></div></div>`;
+  else if (editable) html += `<div id="viewer-edit-box" class="viewer-edit" data-pane="edit" ${framed ? 'hidden' : ''}><textarea id="viewer-editor" class="editor" spellcheck="true" aria-label="Content">${esc(d.text)}</textarea><div class="row"><button id="viewer-save" class="btn btn-primary" type="button">Save</button><span id="viewer-state" class="muted small"></span><span class="spacer"></span><button id="viewer-full" class="btn small btn-quiet" type="button" aria-pressed="false" title="Full screen (Esc to leave)">Full screen</button></div></div>`;
   html += '<details id="viewer-versions" class="versions" hidden></details>';
   if (hasText) html += `<pre class="extracted" data-pane="text" hidden>${esc(d.text)}${d.truncated ? '\n…' : ''}</pre>`;
   if (!rendered) {
@@ -6619,14 +6621,14 @@ async function openFile(id, opts = {}) {
   }
   viewerEd?.destroy(); viewerEd = null; unmountPdf(); unmountOffice();
   body.innerHTML = html;
-  const dirty = () => { const s = $('#viewer-state'); if (s) s.textContent = 'Unsaved changes'; ftabDirty(f.id, true); viewerChromeSoon(); };
+  const dirty = () => { const s = $('#viewer-state'); if (s) s.textContent = 'Unsaved changes'; ftabDirty(f.id, true); viewerEd?.shown?.(); viewerChromeSoon(); };
   let rte = null;
   if (wysiwyg) {
-    rte = await makeMdEditor($('#viewer-rte'), d.text, { onChange: dirty });
+    if (tab.reading == null) tab.reading = matchMedia('(max-width:767px)').matches; // a phone opens to read: a touch would bring its keyboard
+    rte = await makeMdEditor($('#viewer-rte'), d.text, { locked: !editable, reading: tab.reading || !editable, onChange: dirty, onScroll: planSpy });
     if (lib.file !== f) { rte.destroy(); return; } // another file was opened meanwhile
     viewerEd = rte;
-    const sb = $('#viewer-src'); sb.hidden = !rte.toggleSource; sb.setAttribute('aria-pressed', String(rte.source));
-    sb.onclick = async () => { sb.disabled = true; try { sb.setAttribute('aria-pressed', String(await rte.toggleSource())); } finally { sb.disabled = false; } };
+    mdActions(rte, tab, editable);
   }
   if (csv) {
     try { await loadCsv(); } catch { toast('The table could not be loaded.'); }
@@ -6645,7 +6647,7 @@ async function openFile(id, opts = {}) {
     const pg = body.querySelectorAll('.pdf-page')[opts.page - 1];
     if (pg) setTimeout(() => { pg.scrollIntoView({ block: 'start' }); pg.classList.add('flash'); }, 300);
   }
-  body.classList.toggle('framed', framed);
+  body.classList.toggle('framed', framed || wysiwyg);
   if (framed) fillPreview($('#viewer-frame'), f.id);
   showVersions(f, ro);
   piiPanel(f, d); // pseudonymisation: the document's masked values
@@ -6672,7 +6674,7 @@ async function openFile(id, opts = {}) {
       if (content() === mine) { // 1.99.1: typed while it was saving: that stays unsaved
         $('#viewer-state').textContent = 'Saved';
         if (rte) rte.saved();
-        ftabDirty(f.id, false);
+        ftabDirty(f.id, false); viewerEd?.shown?.();
       }
       const fr = $('#viewer-frame'); if (fr) fillPreview(fr, f.id);
       loadLibrary(); presenceBeat();
@@ -6681,9 +6683,9 @@ async function openFile(id, opts = {}) {
       else toast(err.message);
     } finally { b.disabled = false; }
   });
-  if (!csv) $('#viewer-edit-box')?.addEventListener('input', dirty); // the table says itself when a cell changed (its filter is no change)
+  if (!csv && !rte?.toggleSource) $('#viewer-edit-box')?.addEventListener('input', dirty); // the table and the Markdown page say themselves what changed (their search is no change)
   $('#viewer-rte .rte-bar')?.addEventListener('click', e => { if (e.target.closest('button:not(.src)')) dirty(); });
-  if (draft != null && lib.file === f) { body.querySelector('[data-tab=edit]')?.click(); dirty(); }
+  if (draft != null && lib.file === f) { viewerEdit(); dirty(); }
   if (office) { body.querySelector('[data-tab=office]')?.click(); mountOffice(f); }
   if (f.kind === 'pdf' && d.pages) mountPdf(f, opts.page, ro); // 1.94.0: the PDF drawn by PDF.js, with its annotations
   viewerChrome();
@@ -6829,9 +6831,10 @@ function mdFront(text) {
  * the text it was opened with as long as nothing changed, so a file is never reformatted just by opening it.
  * Without the editor (the script failed to load), the task editor (makeRte) does the job.
  */
-async function makeMdEditor(box, text, { source = false, onChange = () => {} } = {}) {
+async function makeMdEditor(box, text, { source = false, reading = false, locked = false, onChange = () => {}, onScroll = () => {} } = {}) {
   let M;
   try { M = await loadMilkdown(); } catch {
+    if (locked) { box.innerHTML = `<div class="extracted">${md(text)}</div>`; return { value: text, saved() {}, focus() {}, destroy() {}, source: false }; }
     box.className = 'rte';
     const r = makeRte(box, { label: true, source }); r.value = text; let loaded = text, base = r.value;
     return {
@@ -6843,8 +6846,8 @@ async function makeMdEditor(box, text, { source = false, onChange = () => {} } =
     };
   }
   box.className = 'md-editor';
-  box.innerHTML = '<div class="md-visual"></div><textarea class="md-src editor" hidden spellcheck="true" aria-label="Content (Markdown)"></textarea>';
-  const vis = box.querySelector('.md-visual'), src = box.querySelector('.md-src');
+  box.innerHTML = '<div class="md-bar"><div class="md-tools"></div><div class="md-acts"></div></div><div class="md-visual"></div><textarea class="md-src editor" hidden spellcheck="true" aria-label="Content (Markdown)"></textarea>';
+  const vis = box.querySelector('.md-visual'), bar = box.querySelector('.md-tools'), src = box.querySelector('.md-src');
   let ed = null, loaded = text, srcMode = source, front = '', crlf = false;
   src.addEventListener('input', () => onChange());
   const build = async markdown => {
@@ -6852,7 +6855,7 @@ async function makeMdEditor(box, text, { source = false, onChange = () => {} } =
     crlf = /\r\n/.test(markdown); // a file with Windows line ends keeps them
     const lf = markdown.replace(/\r\n?/g, '\n');
     front = mdFront(lf); loaded = markdown;
-    ed = await TalixioMd.create(M, vis, lf.slice(front.length), { onChange, openFile });
+    ed = await TalixioMd.create(M, vis, lf.slice(front.length), { bar, reading, locked, onChange, onScroll, openFile });
     if (front) { // the file's properties: shown, and edited in the source only
       const h = document.createElement('p'); h.className = 'md-front no-i18n'; h.title = t('The file\'s properties: edit them in the Markdown source');
       h.textContent = front.split('\n').slice(1).filter(l => l.trim() && !/^(---|\.\.\.)\s*$/.test(l)).join(' · ');
@@ -6864,14 +6867,21 @@ async function makeMdEditor(box, text, { source = false, onChange = () => {} } =
     const now = front + ed.markdown.replace(/\n*$/, '\n');
     return crlf ? now.replace(/\n/g, '\r\n') : now;
   };
-  if (srcMode) { src.value = text; vis.hidden = true; src.hidden = false; } else await build(text);
+  if (srcMode) { src.value = text; vis.hidden = bar.hidden = true; src.hidden = false; } else await build(text);
   return {
+    acts: box.querySelector('.md-acts'), // where the owner puts its own buttons, beside the tools
+    get reading() { return reading; },
+    read(on) { reading = on; src.readOnly = on; ed?.read(on); },
+    find() { if (srcMode) return false; ed.find(); return true; },
+    /** The page's headings and its text without the Markdown; null in the source. */
+    headings: () => (srcMode ? null : ed.headings()),
+    get text() { return srcMode ? null : ed.text; },
     get value() { return srcMode ? src.value : visual(); },
     get source() { return srcMode; },
     saved() { if (srcMode) return; loaded = visual(); ed.settle(); },
     async toggleSource() {
       if (srcMode) { await build(src.value); srcMode = false; } else { src.value = visual(); srcMode = true; }
-      vis.hidden = srcMode; src.hidden = !srcMode; this.focus();
+      vis.hidden = bar.hidden = srcMode; src.hidden = !srcMode; this.focus();
       return srcMode;
     },
     focus() { srcMode ? src.focus() : ed?.focus(); },
@@ -6888,6 +6898,37 @@ async function makeMdEditor(box, text, { source = false, onChange = () => {} } =
     },
     destroy() { ed?.destroy(); ed = null; },
   };
+}
+/** 1.228.0: the buttons beside the tools of a Markdown page: the outline, the search, the menu (reading, the source), then what
+ *  it is saved by. tab: the file's tab, which remembers whether it is being read. */
+function mdActions(rte, tab, editable) {
+  if (!rte.acts) { // the engine did not load: the plain editor, and its Save button
+    if (editable) $('#viewer-edit-box').insertAdjacentHTML('beforeend', '<div class="row"><button id="viewer-save" class="btn btn-primary" type="button">Save</button><span id="viewer-state" class="muted small"></span></div>');
+    return;
+  }
+  const act = (id, ic, label, more = '') => `<button id="${id}" class="mde-btn" type="button" title="${esc(t(label))}" aria-label="${esc(t(label))}"${more}>${icon(ic)}</button>`;
+  rte.acts.innerHTML = act('viewer-plan', 'list-tree', 'Outline', ' aria-pressed="false"') + act('viewer-find', 'search', 'Find and replace (Ctrl+F)') + act('viewer-mode', 'ellipsis', 'Display', ' aria-haspopup="menu"')
+    + '<span id="viewer-state" class="muted small" role="status"></span>'
+    + (editable ? '<button id="viewer-write" class="btn small" type="button">Edit</button><button id="viewer-save" class="btn small btn-primary" type="button">Save</button>' : '');
+  rte.shown = () => { // reading: Edit; writing: Save; a box ticked while reading: both
+    if (!editable) return;
+    $('#viewer-write').hidden = !rte.reading; $('#viewer-save').hidden = rte.reading && !tab.dirty;
+  };
+  rte.write = on => { tab.reading = !on; rte.read(!on); rte.shown(); if (on) rte.focus(); };
+  const source = async () => { if (rte.reading && editable) rte.write(true); await rte.toggleSource(); $('#viewer-find').disabled = rte.source; viewerChrome(); };
+  $('#viewer-plan').onclick = () => planToggle();
+  $('#viewer-find').onclick = () => rte.find();
+  if (editable) $('#viewer-write').onclick = () => rte.write(true);
+  $('#viewer-mode').onclick = e => { e.stopPropagation(); openRowMenu(e.currentTarget, [
+    ...(editable && !rte.source ? [{ label: t(rte.reading ? 'Edit the page' : 'Reading view'), run: () => rte.write(rte.reading) }] : []),
+    { label: t(rte.source ? 'Back to the page' : 'Markdown source'), run: source },
+  ]); };
+  rte.shown();
+}
+/** The open file, ready to be written in: its Edit tab, or its page out of reading. */
+function viewerEdit() {
+  const b = $('#viewer-body [data-tab=edit]');
+  if (b) b.click(); else if (viewerEd?.write && viewerContent) viewerEd.write(true); else if (viewerContent) viewerEd?.focus?.();
 }
 function fullViewer(on) {
   const v = $('#viewer'), b = $('#viewer-full'), fs = $('#viewer-fs');
@@ -6971,8 +7012,10 @@ $('#viewer-presence').addEventListener('click', e => { if (e.target.closest('[da
 /** The open file again, on its version now; the Edit tab stays open. $auto: the assistant's version, shown by itself. */
 async function presenceReload(auto) {
   const editing = !!$('#viewer-body [data-tab=edit][aria-selected=true]');
+  const page = $('#viewer .mde-page'), top = page?.scrollTop, caret = page?.contains(document.activeElement);
   await openFile(pres.id);
-  if (editing) $('#viewer-body [data-tab=edit]')?.click();
+  if (editing || caret) viewerEdit();
+  if (top) $('#viewer .mde-page')?.scrollTo(0, top); // 1.228.0: a document read or written stays at the same place
   if (auto) toast(t('The assistant saved a new version of this file.'));
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) presenceBeat(); });
@@ -7081,30 +7124,60 @@ function mdHeadings(text) {
 const countWords = text => (String(text || '').match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
 let viewerChromeT = 0;
 function viewerChromeSoon() { clearTimeout(viewerChromeT); viewerChromeT = setTimeout(viewerChrome, 400); }
-/** Full screen's frame: the tabs, the outline of a Markdown file and the status bar. */
+/** 1.228.0: the outline of a Markdown page. With room beside the page it stays open (the choice is kept); without, it comes
+ *  over the page from its button and goes once a heading is chosen. */
+const PLAN_KEY = LSK + 'talixio.lib.plan', PLAN_ROOM = 940;
+const plan = { side: true, over: false, room: null, pick: -1 };
+try { plan.side = localStorage.getItem(PLAN_KEY) !== '0'; } catch {}
+const planRoom = () => $('#viewer-body').clientWidth + ($('#viewer-outline').classList.contains('over') ? 0 : $('#viewer-outline').offsetWidth) >= PLAN_ROOM;
+function planToggle() {
+  if (planRoom()) { plan.side = !plan.side; try { localStorage.setItem(PLAN_KEY, plan.side ? '1' : '0'); } catch {} } else plan.over = !plan.over;
+  viewerChrome();
+}
+new ResizeObserver(() => { if (!$('#viewer').hidden && planRoom() !== plan.room) viewerChrome(); }).observe($('#viewer-body'));
+/** The heading being read, marked in the outline. */
+let planT = 0;
+function planSpy() {
+  cancelAnimationFrame(planT);
+  planT = requestAnimationFrame(() => {
+    const page = $('#viewer .mde-page'), L = $('#viewer-outline').hidden ? [] : [...$('#viewer-outline').querySelectorAll('a')], H = L.length && viewerEd?.headings?.();
+    if (!page || !H) return;
+    const p = page.getBoundingClientRect(), top = i => H[i]?.el?.getBoundingClientRect?.().top ?? Infinity;
+    if (!(top(plan.pick) >= p.top - 1 && top(plan.pick) < p.bottom)) plan.pick = -1; // the one just chosen, as long as it is on the screen (the last ones cannot reach the top)
+    let n = Math.max(0, plan.pick); if (plan.pick < 0) H.forEach((h, i) => { if (top(i) < p.top + 80) n = i; });
+    L.forEach((a, i) => { if (i === n) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+  });
+}
+/** The reader's frame: the tabs, the outline and the status bar of a Markdown page, and of any file in full screen. */
 function viewerChrome() {
-  const v = $('#viewer'), f = lib.file, full = !v.hidden && v.classList.contains('full');
+  const v = $('#viewer'), f = lib.file, full = !v.hidden && v.classList.contains('full'), page = !v.hidden && !!$('#viewer-rte');
   renderFtabs();
   const ol = $('#viewer-outline'), st = $('#viewer-status');
   if (!ol || !st) return;
-  if (!full || !f) { ol.hidden = true; st.hidden = true; return; }
-  let text = lib.viewText || '';
-  if (viewerContent) { try { text = viewerContent(); } catch {} }
-  const heads = isMd(f.name) ? mdHeadings(text) : [];
-  ol.hidden = !heads.length;
-  ol.innerHTML = heads.length ? `<b>${esc(t('Outline'))}</b>` + heads.map((h, i) => `<a href="#" data-h="${i}" class="no-i18n" style="padding-left:calc(var(--sp-3) * ${h.level - 1})">${esc(h.text)}</a>`).join('') : '';
+  if (!(full || page) || !f) { ol.hidden = true; st.hidden = true; return; }
+  let heads = page && viewerEd?.headings?.(), text = page && viewerEd?.text;
+  if (text == null || text === false) { text = lib.viewText || ''; if (viewerContent) { try { text = viewerContent(); } catch {} } }
+  heads ||= isMd(f.name) ? mdHeadings(text) : [];
+  plan.room = planRoom();
+  ol.classList.toggle('over', !plan.room);
+  ol.hidden = !heads.length || !(plan.room ? plan.side : plan.over);
+  const html = ol.hidden ? '' : `<b>${esc(t('Outline'))}</b>` + heads.map((h, i) => `<a href="#" data-h="${i}" class="no-i18n" style="padding-left:calc(var(--sp-3) * ${h.level - 1} + var(--sp-2))">${esc(h.text)}</a>`).join('');
+  if (ol._html !== html) { ol.innerHTML = html; ol._html = html; }
+  const pb = $('#viewer-plan'); if (pb) { pb.disabled = !heads.length; pb.setAttribute('aria-pressed', String(!ol.hidden)); }
+  planSpy();
   const type = isMd(f.name) ? 'Markdown' : /\.(csv|tsv)$/i.test(f.name) ? t('Table') : f.kind === 'text' ? t('Text') : fileLabel(f);
   const words = ['text', 'office', 'pdf'].includes(f.kind) || f.note ? t('{n} words', { n: countWords(text) }) : '';
   const lvl = LEVELS[lib.level]?.label;
   st.innerHTML = [type, words, lvl && t(lvl)].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')
-    + `<span class="viewer-keys">${esc(t(viewerContent ? 'Ctrl+S save · Esc leave full screen' : 'Esc leave full screen'))}</span>`;
+    + `<span class="viewer-keys">${!full ? '' : esc(t(viewerContent ? 'Ctrl+S save · Esc leave full screen' : 'Esc leave full screen'))}</span>`;
   st.hidden = false;
 }
 $('#viewer-outline').addEventListener('click', e => {
   const a = e.target.closest('a[data-h]'); if (!a) return; e.preventDefault();
   const n = +a.dataset.h;
-  const h = [...document.querySelectorAll('#viewer .ProseMirror :is(h1,h2,h3,h4,h5,h6)')][n];
-  if (h) { h.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+  if (!plan.room) { plan.over = false; viewerChrome(); }
+  const h = viewerEd?.headings?.()?.[n]?.el;
+  if (h) { h.scrollIntoView({ block: 'start', behavior: 'smooth' }); setTimeout(() => { plan.pick = n; planSpy(); }, 500); return; }
   const ta = document.querySelector('#viewer .md-src:not([hidden]), #viewer-editor');
   if (ta) { // the source: the cursor to the heading's line
     let seen = -1, pos = 0, fence = false;
@@ -7123,6 +7196,10 @@ document.addEventListener('keydown', e => {
   const open = !$('#viewer').hidden;
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 's' && open) { // Ctrl+S: save the open file
     const b = $('#viewer-save'); if (b && b.offsetParent) { e.preventDefault(); b.click(); }
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'f' && open && !e.target.closest?.('.mde-find') && !document.querySelector('dialog[open]')) {
+    if (viewerEd?.find?.()) e.preventDefault(); // Ctrl+F: the page's own search; pressed again in it, the browser's
     return;
   }
   if (e.ctrlKey || e.metaKey || e.key.toLowerCase() !== 'f' || typing(e.target) || document.querySelector('dialog[open]')) return;
@@ -7234,7 +7311,7 @@ function newFileDialog(where, name = '') {
       if (lib.folder !== file.folder) { location.hash = '#library' + (file.folder === '/' ? '' : file.folder); await new Promise(r => setTimeout(r, 150)); }
       await loadLibrary();
       await openFile(file.id, { full: true });
-      if (k !== 'ai') $('#viewer-body [data-tab=edit]')?.click();
+      if (k !== 'ai') viewerEdit();
     } catch (err) { st.textContent = ''; btn.disabled = false; toast(err.message); }
   };
   d.showModal(); sync();
@@ -7366,7 +7443,7 @@ async function assistApply(x, all = false) {
 /** Text added at the end of the file being edited (it then has unsaved changes); false when it cannot be edited here. */
 async function viewerAppend(text) {
   if (!viewerContent) return false;
-  $('#viewer-body [data-tab=edit]')?.click();
+  viewerEdit();
   if (viewerEd?.append) await viewerEd.append(text);
   else { const ta = $('#viewer-editor'); if (!ta) return false; ta.value = ta.value.replace(/\s*$/, '\n\n') + text.replace(/\s*$/, '\n'); ta.dispatchEvent(new Event('input', { bubbles: true })); }
   return true;
@@ -7374,7 +7451,7 @@ async function viewerAppend(text) {
 /** 1.98.0: the whole text of the file being edited replaced (the assistant's changes accepted); unsaved until saved. */
 async function viewerReplace(text) {
   if (!viewerContent) return false;
-  $('#viewer-body [data-tab=edit]')?.click();
+  viewerEdit();
   if (viewerEd?.replace) await viewerEd.replace(text);
   else { const ta = $('#viewer-editor'); if (!ta) return false; ta.value = text; ta.dispatchEvent(new Event('input', { bubbles: true })); }
   return true;
@@ -7424,7 +7501,7 @@ function pdfPageHtml(id, n, total) {
 }
 async function newNote(where) {
   const folder = (typeof where === 'string' ? where : lib.folder) === '/' ? '/Notes' : (typeof where === 'string' ? where : lib.folder);
-  try { const { file } = await post('api/library/note', { folder, name: '', content: '# ' }); await loadLibrary(); await openFile(file.id); $('#viewer-body [data-tab=edit]')?.click(); }
+  try { const { file } = await post('api/library/note', { folder, name: '', content: '# ' }); await loadLibrary(); await openFile(file.id); viewerEdit(); }
   catch (e) { toast(e.message); }
 }
 

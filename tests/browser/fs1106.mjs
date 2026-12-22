@@ -20,18 +20,17 @@ export default async ({ page, check }) => {
   }, sel);
   for (const [w, h, label] of [[1280, 860, 'computer'], [412, 915, 'phone']]) {
     await page.setViewportSize({ width: w, height: h });
-    for (const [id, sel, what] of [[html, '#viewer-frame', 'an HTML file'], [md, '#viewer-body [data-pane=view]', 'a Markdown file, read'], [md, '#viewer-edit-box', 'a Markdown file, edited']]) {
+    for (const [id, sel, what] of [[html, '#viewer-frame', 'an HTML file'], [md, '#viewer-edit-box', 'a Markdown file, read'], [md, '#viewer-edit-box', 'a Markdown file, edited']]) {
       await page.evaluate(i => openFile(i), id); await idle(page); await page.waitForSelector('#viewer:not([hidden])');
-      if (what.endsWith('edited')) { await page.click('#viewer-body .tabs [data-tab=edit]'); await idle(page); }
+      if (id === md) { await page.evaluate(on => viewerEd.write(on), what.endsWith('edited')); await idle(page); }
       if (!(await page.evaluate(() => document.querySelector('#viewer').classList.contains('full')))) { await page.click('#viewer-fs'); await idle(page); }
       const s = await look(sel);
       check(`fs 1106 (${label}): ${what} in full screen takes most of the screen`, s.full && s.doc >= s.h * (label === 'phone' ? 0.75 : 0.7), JSON.stringify(s));
       check(`fs 1106 (${label}): ${what} in full screen keeps one thin bar with the name and the way out`, s.head <= 52 && s.name && s.exit && s.pressed === 'true', JSON.stringify(s));
       check(`fs 1106 (${label}): ${what} in full screen hides the actions, the path, the masked data and the versions`, s.hidden.length === 0, JSON.stringify(s));
-      if (what.endsWith('edited')) check(`fs 1106 (${label}): the editor's own full screen button says it leaves, even for a file opened in full screen`,
-        await page.getAttribute('#viewer-full', 'aria-pressed') === 'true');
       if (label === 'phone') check(`fs 1106 (phone): ${what} in full screen hides the file tabs and the status bar`, !s.tabs && !s.status, JSON.stringify(s));
     }
+    await page.evaluate(() => viewerEd.write(false)); // on a phone the actions make room for the tools while writing
     await page.click('#viewer-fs'); await idle(page);
     const out = await look('#viewer-frame');
     check(`fs 1106 (${label}): the bar's button leaves full screen, the actions come back`, !out.full && out.hidden.includes('.viewer-actions'), JSON.stringify(out));

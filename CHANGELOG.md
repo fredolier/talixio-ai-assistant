@@ -3,6 +3,23 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.228.0 (2026-12-22)
+
+A Markdown file is one page, read and written at the same place.
+
+- **Changed:** a Markdown file has no View and Edit tabs any more: it opens on its page, under one bar of tools, and you
+  type where you read. On a phone it opens to be read; **Edit** starts writing.
+- **Added:** **find and replace** in the page (Ctrl+F, or the magnifier), with the number of matches and the case.
+- **Added:** the **outline** stays beside the page without full screen, and marks the heading being read. On a narrow
+  screen its button brings it over the page. The choice to show it is kept on this device.
+- **Added:** a **reading view** in the ⋯ menu: no tools, nothing typed by mistake, links open with a click; the boxes of a
+  checklist can still be ticked. **Markdown source** is in the same menu.
+- **Changed:** on a phone, the tools are under the page, over the keyboard, and the file's other buttons leave their place
+  to the text while you write.
+- A read-only file shows on the same page, without the tools. The number of words shows without full screen.
+- *Mask the selection* works from the page. A new version shown by itself keeps your place in the text.
+- FAQ: Library, in both languages.
+
 ## 1.227.0 (2026-12-22)
 
 The Markdown editor on its own engine: more tools, and a file that keeps its characters.

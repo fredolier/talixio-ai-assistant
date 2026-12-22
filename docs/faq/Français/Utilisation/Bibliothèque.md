@@ -278,8 +278,8 @@ apparaît dans l'éditeur sous votre nom et son appareil (« Vous (Firefox sur L
 ## Notes
 *＋ Nouveau → Nouvelle note* crée une note Markdown modifiable. L'assistant peut aussi en enregistrer (`kb_save_note`).
 
-*Modifier* sur un fichier Markdown l'ouvre comme une page : titres, listes, cases à cocher, tableaux et liens
-s'affichent comme à la lecture. La barre au-dessus de la page annule et rétablit, choisit le style (paragraphe,
+Un fichier Markdown s'ouvre comme une page, que l'on lit et que l'on écrit au même endroit : cliquez dans le texte et
+tapez. La barre au-dessus de la page annule et rétablit, choisit le style (paragraphe,
 titres), met en gras, en italique, souligne, barre, surligne et met en code, et fait les listes, les cases à cocher,
 les liens et les tableaux ; **Insérer** ajoute une citation, un encadré, un bloc de code ou un séparateur. Sur un
 ordinateur, une sélection affiche aussi sa petite barre.
@@ -296,8 +296,18 @@ ordinateur, une sélection affiche aussi sa petite barre.
 
 Le fichier reste du Markdown simple : le souligné s'écrit `<u>texte</u>`, le surligné `==texte==` et un encadré
 `> [!NOTE]`. Enregistrer ne réécrit que ce que vous avez changé ; un fichier ouvert puis enregistré sans modification
-reste exactement tel quel. **Markdown** montre la source. *Plein écran* donne toute la fenêtre à l'éditeur ; Échap
-ferme d'abord un menu, puis en sort.
+reste exactement tel quel.
+
+- **Rechercher et remplacer** : Ctrl+F, ou la loupe. Entrée va au résultat suivant, Maj+Entrée au précédent ; **Aa**
+  respecte les majuscules.
+- **Le plan** donne les titres à côté de la page ; cliquez sur un titre pour y aller. Son bouton l'affiche ou le range.
+- **Mode lecture**, dans le menu **⋯**, retire les outils : rien n'est tapé par erreur, un clic ouvre un lien, et les
+  cases d'une liste peuvent toujours être cochées. **Modifier** revient à l'écriture. **Texte Markdown** est dans le
+  même menu.
+- **Sur un téléphone**, le fichier s'ouvre en mode lecture ; appuyez sur **Modifier** pour écrire. Les outils sont alors
+  sous la page.
+
+*Plein écran* donne toute la fenêtre à la page ; Échap ferme d'abord un menu ou la recherche, puis en sort.
 
 Un en-tête de propriétés en haut du fichier (`---`, `titre: …`, `---`) s'affiche en gris au-dessus du texte ; il se
 modifie dans la source **Markdown**. Une image gardée sur un autre site s'affiche comme un bouton avec le nom du site :
