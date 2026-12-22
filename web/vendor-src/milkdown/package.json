@@ -1,8 +1,9 @@
 {
   "private": true,
-  "description": "Builds web/public/vendor/milkdown-<version>.{js,css}: the library's Markdown editor (see build.sh)",
+  "description": "Builds web/public/vendor/milkdown-<version>.js: the third-party part of the Markdown editor, whose own code is web/public/mdedit.js (see build.sh)",
   "dependencies": {
-    "@milkdown/crepe": "7.22.3",
-    "esbuild": "0.28.2"
+    "@milkdown/kit": "7.26.1",
+    "esbuild": "0.28.2",
+    "prosemirror-search": "1.1.2"
   }
 }

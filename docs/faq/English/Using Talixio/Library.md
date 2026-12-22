@@ -255,11 +255,22 @@ editor under your name and its device (« You (Firefox on Linux) »).
 ## Notes
 *＋ New → New note* creates an editable Markdown note. The assistant can also save notes (`kb_save_note`).
 
-*Edit* on a Markdown file opens a visual editor: headings, lists, checklists, tables and links look as they will
-be read. Type `/` on an empty line for headings, lists, quotes, code, tables or a divider; select text for the
-formatting toolbar; in a table, add or move rows and columns from its handles. **Markdown** switches to the source
-(files with HTML open on it). *Full screen* gives the editor the whole window; Esc closes a menu
-first, then leaves it. A file you open and save without changing it is kept exactly as it was.
+*Edit* on a Markdown file opens it as a page: headings, lists, checklists, tables and links look as they will be read.
+The bar above the page undoes and redoes, sets the style (paragraph, headings), bold, italic, underline, strikethrough,
+highlight and code, and makes lists, check boxes, links and tables; **Insert** adds a quote, a call-out, a block of code
+or a divider. On a computer, a selection also shows its own small bar.
+
+- **On an empty line**, type `/` to choose a heading, a list, a table, a call-out…
+- **In a table**, a bar above it adds a row or a column and aligns the column; its **⋯** moves or deletes them.
+- **A call-out** is a framed text; click its title to choose its kind: Note, Tip, Important, Warning or Caution.
+- **A link**: select the words, then Ctrl+K. With the cursor in a link, a small bar shows its address, to open, edit or
+  remove it. Ctrl+click opens it too.
+- **Keys**: Ctrl+B (bold), Ctrl+I (italic), Ctrl+U (underline), Ctrl+Shift+H (highlight), Ctrl+E (code), Ctrl+Z (undo),
+  Ctrl+Shift+Z (redo).
+
+The file stays plain Markdown: underline is written `<u>text</u>`, highlight `==text==` and a call-out `> [!NOTE]`.
+Saving writes again only what you changed; a file you open and save without changing it is kept exactly as it was.
+**Markdown** shows the source. *Full screen* gives the editor the whole window; Esc closes a menu first, then leaves it.
 
 A header of properties at the top of the file (`---`, `title: …`, `---`) shows in grey above the text; change it in
 the **Markdown** source. A picture kept on another site shows as a button with the site's name: it is loaded only when

@@ -36,13 +36,13 @@ final class Documents
         mkdir($tmp, 0700, true);
         try {
             if ($format === 'md') { $path = "$tmp/$base.md"; file_put_contents($path, $content); $mime = 'text/markdown'; }
-            elseif ($format === 'html') { $path = "$tmp/$base.html"; file_put_contents($path, self::htmlDoc($content, $from, $base)); $mime = 'text/html'; }
+            elseif ($format === 'html') { $path = "$tmp/$base.html"; file_put_contents($path, self::htmlDoc($content, $from, $base, I18n::lang($this->app))); $mime = 'text/html'; }
             elseif (isset(self::SHEET[$format])) {
                 file_put_contents("$tmp/in.csv", $from === 'csv' ? $content : self::toCsv($content, $from));
                 $path = $this->convert($tmp, 'in.csv', $format, self::SHEET[$format], "$base.$format");
                 $mime = '';
             } else {
-                file_put_contents("$tmp/in.html", self::htmlDoc($content, $from, $base));
+                file_put_contents("$tmp/in.html", self::htmlDoc($content, $from, $base, I18n::lang($this->app)));
                 $path = $this->convert($tmp, 'in.html', $format, self::DOC[$format], "$base.$format");
                 $mime = '';
             }
@@ -53,12 +53,12 @@ final class Documents
     }
 
     /** A styled, self-contained HTML page from Markdown or HTML. */
-    private static function htmlDoc(string $content, string $from, string $title): string
+    private static function htmlDoc(string $content, string $from, string $title, string $lang): string
     {
         if ($from === 'html') {
             return preg_match('/<(!doctype|html)[\s>]/i', $content) ? $content : Preview::page($title, '<div class="doc">' . $content . '</div>');
         }
-        return Preview::page($title, '<div class="doc">' . Markdown::document($content) . '</div>');
+        return Preview::page($title, '<div class="doc">' . Markdown::document($content, $lang) . '</div>');
     }
 
     /** CSV from a Markdown or HTML table (the first table found), so a sheet can be made from either. */

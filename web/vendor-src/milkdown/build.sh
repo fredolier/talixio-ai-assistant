@@ -1,11 +1,12 @@
 #!/bin/sh
-# Rebuilds the Markdown editor of the library (Milkdown Crepe, MIT) into web/public/vendor/.
-# The app has no build step: the result is committed. After a version change, update MILKDOWN in web/public/app.js.
+# Rebuilds the third-party part of the Markdown editor (Milkdown and ProseMirror, MIT) into web/public/vendor/.
+# The app has no build step: the result is committed. After a version change, update MILKDOWN in web/public/app.js, the
+# checksums in tests/more/ui_files.php, and remove the former files.
 set -e
 cd "$(dirname "$0")"
-npm install --no-audit --no-fund
-V=$(node -p "require('@milkdown/crepe/package.json').version")
+npm install --no-audit --no-fund --no-package-lock
+V=$(node -p "JSON.parse(require('fs').readFileSync('node_modules/@milkdown/kit/package.json')).version")
 OUT=../../public/vendor/milkdown-$V
-npx esbuild entry.js --bundle --format=esm --minify --legal-comments=eof --outfile=$OUT.js
-npx esbuild entry.css --bundle --minify --outfile=$OUT.css
-echo "built $OUT.js and $OUT.css"
+npx esbuild entry.js --bundle --format=esm --minify --legal-comments=eof --metafile=node_modules/meta.json --outfile=$OUT.js
+node licences.mjs node_modules/meta.json > $OUT.LICENSE.txt
+echo "built $OUT.js"

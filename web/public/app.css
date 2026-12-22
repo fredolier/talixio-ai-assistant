@@ -580,9 +580,9 @@ tr:last-child td{border-bottom:0}
 .viewer-notice{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);padding:var(--sp-3) var(--sp-3);margin-bottom:10px;border-radius:var(--r);background:var(--brand-soft);color:var(--foreground);font-size:var(--fs-3)}
 .viewer.full{left:0;width:100%;border-left:0;box-shadow:none}
 .viewer.full .viewer-edit .rte-area,.viewer.full .viewer-edit .rte-src,.viewer.full .viewer-edit>.editor,.viewer.full .md-editor{width:100%;max-width:980px;margin:0 auto}
-/* the Markdown editor (Milkdown, vendor/milkdown-*.css) in the app's colours */
+/* the Markdown editor (web/public/mdedit.js): the .mde-* rules are with the reader's, below */
 .md-editor{flex:1;min-height:0;display:flex;flex-direction:column}
-.md-visual{flex:1;min-height:200px;overflow:auto;border:1px solid var(--border);border-radius:var(--r);background:var(--card)}
+.md-visual{flex:1;min-height:200px}
 .md-src{flex:1;min-height:200px;resize:none}
 /* 1.90.0: a CSV file as a table (web/public/csv.js): letters and the header row stay on top, row numbers on the left */
 .viewer-csv-box{min-height:0}
@@ -620,24 +620,9 @@ tr:last-child td{border-bottom:0}
 .csv-foot{min-height:1em}
 .viewer.full #viewer-csv{width:100%}
 @media (pointer:coarse){.csv-colmenu{opacity:1;width:28px;height:28px}}
-.md-editor .milkdown{
-  --crepe-color-background:var(--card); --crepe-color-on-background:var(--foreground); --crepe-color-surface:var(--card);
-  --crepe-color-surface-low:var(--muted); --crepe-color-on-surface:var(--foreground); --crepe-color-on-surface-variant:var(--muted-foreground);
-  --crepe-color-outline:var(--muted-foreground); --crepe-color-primary:var(--brand); --crepe-color-secondary:var(--brand-soft);
-  --crepe-color-on-secondary:var(--foreground); --crepe-color-inverse:var(--foreground); --crepe-color-on-inverse:var(--card);
-  --crepe-color-inline-code:var(--destructive); --crepe-color-error:var(--destructive);
-  --crepe-color-hover:color-mix(in srgb,var(--foreground) 7%,transparent); --crepe-color-selected:color-mix(in srgb,var(--brand) 22%,transparent);
-  --crepe-color-inline-area:var(--muted); --crepe-base-font-size:var(--fs-3);
-  --crepe-font-title:var(--font-sans); --crepe-font-default:var(--font-sans); --crepe-font-code:var(--font-mono);
-  --crepe-shadow-1:0 1px 3px rgba(0,0,0,.18); --crepe-shadow-2:0 4px 14px rgba(0,0,0,.2);
-  background:var(--card); color:var(--foreground); min-height:100%;
-}
-.md-editor .milkdown .ProseMirror{padding:var(--sp-4) var(--sp-5) 40px 52px;outline:none;font-family:var(--font-sans);font-size:inherit;line-height:1.55;min-height:0;resize:none;background:none}
 .md-front{margin:var(--sp-3) var(--sp-3) 0;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-sm);background:var(--muted);color:var(--muted-foreground);font-size:var(--fs-2);overflow-wrap:anywhere} /* 1.226.4 */
 .md-img img{max-width:100%}
 .md-img-ask{max-width:100%;overflow:hidden}
-.md-editor .milkdown .ProseMirror h2{font-size:1.4em}.md-editor .milkdown .ProseMirror h3{font-size:1.2em}
-@media (max-width:600px){.md-editor .milkdown .ProseMirror{padding:var(--sp-3) var(--sp-3) 32px 36px}}
 .preview-page{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--background)}
 .pp-bar{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);padding-top:max(10px,env(safe-area-inset-top,0px));border-bottom:1px solid var(--border);background:var(--card)}
 .pp-title{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -3058,7 +3043,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
    - the tree is a column of --tree-w with a rule on its right, the preview pane one of --inspector-w;
    - the list is a card of 48 px rows (checkbox, badge, name, size, date, by, ⋯), the ⋯ always shown, Download in it;
    - the reader is an overlay in the middle of the window over the scrim (full screen on a phone), its page on the calm
-     surface at the reading width; Milkdown takes the socle's type and colours (its --crepe-* already come from the
+     surface at the reading width; the Markdown page takes the socle's type and colours (its rules come from the
      tokens through the old names, so only its sizes, paper and popups are set here; the vendored CSS is not edited).
    The old phone rules carry !important on the row grid and the badge size: the few answers below do too. */
 :root{--tree-w:232px; --inspector-w:344px; --reading-w:720px; --w-viewer:1200px; --w-filter:280px;
@@ -3253,19 +3238,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .viewer-body .doc-frame{border-color:var(--border-strong);box-shadow:var(--shadow-md)}
 #viewer .viewer-body .extracted{background:var(--card);border:1px solid var(--border);font-size:var(--fs-2)}
 #viewer .viewer-body h4{font-size:var(--fs-1);font-weight:var(--fw-medium);text-transform:none;letter-spacing:0;color:var(--muted-foreground)}
-/* Milkdown, in the socle's theme: a page on the card colour, Geist, headings on the scale */
-#viewer .md-editor .md-visual{background:var(--card);border:1px solid var(--border-strong);border-radius:var(--r);box-shadow:var(--shadow-md);max-width:var(--reading-w)}
-#viewer .md-editor .milkdown{background:var(--card);color:var(--card-foreground)}
-#viewer .md-editor .milkdown .ProseMirror{padding:var(--sp-8) var(--sp-10) var(--sp-10) var(--sp-12);font-family:var(--font-sans);font-size:var(--fs-4);line-height:var(--lh-4);color:var(--foreground)}
-#viewer .md-editor .milkdown .ProseMirror :is(h1,h2,h3,h4){font-family:var(--font-sans);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-snug);color:var(--foreground)}
-#viewer .md-editor .milkdown .ProseMirror h1{font-size:var(--fs-6);line-height:var(--lh-6);letter-spacing:var(--tracking-tight);margin-top:var(--sp-2)}
-#viewer .md-editor .milkdown .ProseMirror h2{font-size:var(--fs-5);line-height:var(--lh-5);margin-top:var(--sp-6)}
-#viewer .md-editor .milkdown .ProseMirror h3{font-size:var(--fs-4);line-height:var(--lh-4);margin-top:var(--sp-5)}
-#viewer .md-editor .milkdown .ProseMirror a{color:var(--brand)}
-#viewer .md-editor .milkdown .ProseMirror code{font-family:var(--font-mono);color:var(--foreground);background:var(--muted);border-radius:var(--r-sm)}
-#viewer .md-editor .milkdown .ProseMirror blockquote{border-left:2px solid var(--border-strong);color:var(--muted-foreground)}
-#viewer .md-editor .milkdown .ProseMirror :is(th,td){border-color:var(--border)}
-#viewer .md-editor .milkdown :is(.milkdown-slash-menu,.milkdown-toolbar,.link-preview,.link-edit,.top-bar-heading-dropdown){background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow-md)}
+#viewer .md-editor .md-visual{width:100%;max-width:var(--reading-w);margin:0 auto}
 #viewer .md-editor .md-src{font-family:var(--font-mono);font-size:var(--fs-2);background:var(--card)}
 /* 1.94.0: the PDF reader (web/public/pdfview.js, PDF.js): a bar, the pages on the calm surface, thumbnails on the left,
    comments on the right, the annotations over each page (highlights, notes, drawings) and a thread floating near them */
@@ -3435,7 +3408,6 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   #viewer .viewer-body summary{display:flex;align-items:center}
   #viewer .viewer-body .tab{min-height:var(--h-btn-lg)}
   #viewer .viewer-body{gap:var(--sp-3);padding:var(--sp-3) var(--sp-3) calc(var(--sp-3) + env(safe-area-inset-bottom,0px))}
-  #viewer .md-editor .milkdown .ProseMirror{padding:var(--sp-4) var(--sp-4) var(--sp-6) var(--sp-8)}
   #viewer .pdfv-bar .btn,#viewer .pdfv-pageno input,#viewer .pdfv-find input{min-height:var(--h-btn-lg);min-width:var(--h-btn-lg)}
   #viewer .pdfv-swatch{width:var(--h-btn-lg);height:var(--h-btn-lg)}
   #viewer .pdfv-tools{flex-wrap:wrap;padding-left:0;border-left:0}
@@ -3447,6 +3419,85 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   #viewer .pdfv-find input{flex:1;width:auto}
   #viewer .pdfv-side{position:absolute;inset:auto 0 0 0;z-index:5;width:auto;max-height:60%;box-shadow:var(--shadow-xl)}
   #viewer .pdfv-thumbs{display:none}
+}
+
+/* === section: the Markdown editor === */
+:root{--mde-mark:rgb(250 204 21 / 0.36); --mde-field:200px}
+/* 1.227.0: the Markdown editor (web/public/mdedit.js): a bar of tools, the page under it, what floats over it */
+.mde{position:relative;display:flex;flex-direction:column;min-height:0;background:var(--card);border:1px solid var(--border-strong);border-radius:var(--r);box-shadow:var(--shadow-md);overflow:hidden}
+.mde-tools{flex:none;display:flex;align-items:center;gap:var(--sp-half);padding:var(--sp-1);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.mde-tools>*{flex:none}
+.mde-btn{height:var(--h-btn-sm);min-width:var(--h-btn-sm);display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-1);padding:0 var(--sp-1);border:0;border-radius:var(--r-sm);background:none;color:var(--foreground);font-family:var(--font-sans);font-size:var(--fs-2);cursor:pointer}
+.mde-btn:hover:not(:disabled),.mde-btn[aria-expanded=true]{background:var(--accent)}
+.mde-btn[aria-pressed=true]{background:var(--brand-soft);color:var(--brand)}
+.mde-btn:disabled{opacity:.4;cursor:default}
+.mde-btn:focus-visible,.mde-kind:focus-visible,.mde-tick:focus-visible,.mde-grid button:focus-visible{outline:var(--ring-width) solid var(--ring);outline-offset:-2px}
+.mde-btn[data-tool=style]{justify-content:space-between;padding:0 var(--sp-2);min-width:calc(3 * var(--h-btn))}
+.mde-btn[data-tool=insert]{padding:0 var(--sp-2)}
+.mde-sep{width:1px;height:var(--sp-4);background:var(--border);margin:0 var(--sp-1)}
+.mde-page{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+.mde-page>.milkdown{flex:1;display:flex;flex-direction:column}
+.mde-float{position:absolute;z-index:5;background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border-strong);border-radius:var(--r);box-shadow:var(--shadow-lg);padding:var(--sp-1)}
+:is(.mde-bubble,.mde-tbar,.mde-link):not([hidden]){display:flex;align-items:center;gap:var(--sp-half);max-width:100%}
+.mde-link>span{max-width:calc(var(--w-popover) / 1.5);padding:0 var(--sp-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-2);color:var(--muted-foreground)}
+:is(.mde-slash,.mde-menu){max-height:min(var(--w-popover),90%);overflow-y:auto}
+.mde-menu.mde-pad{padding:var(--sp-3);min-width:0;max-width:100%}
+.mde .menu-item{font-family:var(--font-sans);cursor:pointer}
+.mde-menu .menu-item:disabled{opacity:.4;cursor:default}
+.mde-menu .menu-item[aria-checked=true]{color:var(--brand)}
+.menu-item .mde-h1{font-size:var(--fs-5);font-weight:var(--fw-semibold)}
+.menu-item .mde-h2{font-size:var(--fs-4);font-weight:var(--fw-semibold)}
+.menu-item :is(.mde-h3,.mde-h4){font-weight:var(--fw-semibold)}
+.mde-grid{display:grid;grid-template-columns:repeat(8,var(--sp-5));gap:var(--sp-half)}
+.mde-grid button{height:var(--sp-5);padding:0;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:none;cursor:pointer}
+.mde-grid button.on{background:var(--brand-soft);border-color:var(--brand)}
+.mde-pad p{margin:var(--sp-2) 0 0}.mde-pad p:empty{display:none}
+.mde-linkform{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--sp-2);width:var(--w-popover);max-width:100%}
+.mde-linkform label{flex:1 1 var(--mde-field);display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-2)}
+.mde-linkform p{flex-basis:100%;margin:0}
+/* the document itself: Geist, headings on the scale */
+.mde-doc{flex:1;padding:var(--sp-8) var(--sp-10) var(--sp-12);outline:none;font-family:var(--font-sans);font-size:var(--fs-4);line-height:var(--lh-4);color:var(--foreground);overflow-wrap:break-word;white-space:pre-wrap;white-space:break-spaces;font-variant-ligatures:none}
+#viewer .mde-doc:focus-visible{outline:none}
+.mde-page .md-front{flex:none}
+.mde-doc>*{margin:0 0 var(--sp-3)}
+.mde-doc :is(h1,h2,h3,h4,h5,h6){font-weight:var(--fw-semibold);letter-spacing:var(--tracking-snug);font-size:var(--fs-4);line-height:var(--lh-4);margin:var(--sp-5) 0 var(--sp-2);text-wrap:balance}
+.mde-doc h1{font-size:var(--fs-6);line-height:var(--lh-6);letter-spacing:var(--tracking-tight);margin-bottom:var(--sp-3)}
+.mde-doc h2{font-size:var(--fs-5);line-height:var(--lh-5);margin-top:var(--sp-6)}
+.mde-doc :is(h4,h5,h6){font-size:var(--fs-3);line-height:var(--lh-3)}
+.mde-doc :is(h5,h6){color:var(--muted-foreground)}
+.mde-doc>:first-child{margin-top:0}
+.mde-doc a{color:var(--brand);text-underline-offset:var(--sp-half)}
+.mde-doc mark{background:var(--mde-mark);color:inherit;border-radius:var(--r-sm)}
+.mde-doc :is(ul,ol){padding-left:var(--sp-6)}
+.mde-doc li{margin:var(--sp-1) 0}.mde-doc li p{margin:0 0 var(--sp-1)}.mde-doc li p:last-child{margin:0}
+.mde-doc li::marker{color:var(--muted-foreground)}
+.mde-doc li.mde-task{list-style:none;position:relative}
+.mde-tick{position:absolute;left:calc(-1 * var(--sp-6));top:var(--sp-half);width:var(--sp-5);height:var(--sp-5);display:grid;place-items:center;padding:0;border:1px solid var(--input);border-radius:var(--r-sm);background:var(--card);color:var(--brand-foreground);cursor:pointer}
+.mde-tick .i{width:var(--sp-3);height:var(--sp-3);visibility:hidden}
+.done>.mde-tick{background:var(--brand);border-color:var(--brand)}.done>.mde-tick .i{visibility:visible}
+.mde-task.done>div>p:first-child{color:var(--muted-foreground)}
+.mde-doc blockquote{margin-left:0;margin-right:0;padding-left:var(--sp-4);border-left:2px solid var(--border-strong);color:var(--muted-foreground)}
+.mde-doc :is(blockquote,.mde-callout>div)>*{margin:0 0 var(--sp-2)}.mde-doc :is(blockquote,.mde-callout>div)>:last-child{margin:0}
+.mde-callout{padding:var(--sp-3) var(--sp-4);border:1px solid var(--brand-border);border-radius:var(--r);background:var(--brand-soft)}
+.mde-callout:is([data-callout=WARNING],[data-callout=IMPORTANT]){background:var(--status-waiting-bg);border-color:color-mix(in srgb,var(--warning) 40%,var(--card))}
+.mde-callout[data-callout=CAUTION]{background:var(--status-failed-bg);border-color:color-mix(in srgb,var(--destructive) 40%,var(--card))}
+.mde-kind{display:inline-flex;align-items:center;gap:var(--sp-1);min-height:var(--sp-5);margin:0 0 var(--sp-1);padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--foreground);font-family:var(--font-sans);font-size:var(--fs-2);font-weight:var(--fw-semibold);cursor:pointer}
+.mde-kind .i{color:var(--brand)}.mde-callout:is([data-callout=WARNING],[data-callout=IMPORTANT]) .mde-kind .i{color:var(--warning)}.mde-callout[data-callout=CAUTION] .mde-kind .i{color:var(--destructive)}
+.mde-doc code{font-family:var(--font-mono);font-size:var(--fs-3);background:var(--muted);border-radius:var(--r-sm);padding:0 var(--sp-1)}
+.mde-doc pre{padding:var(--sp-3) var(--sp-4);border-radius:var(--r);background:var(--muted);overflow-x:auto;white-space:pre}.mde-doc pre code{padding:0;background:none;font-size:var(--fs-2)}
+.mde-doc hr{border:0;border-top:1px solid var(--border-strong);margin:var(--sp-6) 0}
+.mde-doc table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--border);border-radius:var(--r);font-size:var(--fs-3);line-height:var(--lh-3);font-variant-numeric:tabular-nums}
+.mde-doc :is(th,td){position:relative;padding:var(--sp-2) var(--sp-3);border-bottom:1px solid var(--border);vertical-align:top;min-width:var(--sp-10)}
+.mde-doc th{background:var(--muted);color:var(--foreground);font-size:var(--fs-3);font-weight:var(--fw-semibold)}
+.mde-doc tr:last-child>td{border-bottom:0}.mde-doc :is(th,td) p{margin:0}
+.mde-doc .selectedCell::after{content:"";position:absolute;inset:0;background:var(--brand);opacity:.14;pointer-events:none}
+.mde-doc dl{display:flex;gap:var(--sp-2);font-size:var(--fs-3);color:var(--muted-foreground)}.mde-doc dl :is(dd,p){margin:0}
+.mde-doc .ProseMirror-selectednode{outline:2px solid var(--ring);outline-offset:2px;border-radius:var(--r-sm)}
+.mde-doc .mde-empty::before{content:attr(data-hint);float:left;height:0;color:var(--muted-foreground);pointer-events:none}
+@media (max-width:767px){
+  #viewer .viewer-body .mde-btn,#viewer .viewer-body .mde .menu-item{min-width:var(--h-btn-lg);height:auto;min-height:var(--h-btn-lg)}
+  .mde-doc{padding:var(--sp-4) var(--sp-4) var(--sp-8)}
+  .mde-doc table{display:block;overflow-x:auto}.mde-doc :is(th,td){min-width:calc(2 * var(--h-btn-lg))}
 }
 
 /* === section: apps and login (D13) === */

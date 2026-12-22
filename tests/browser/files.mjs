@@ -33,7 +33,7 @@ const openReader = async page => {
 };
 const openEditor = async page => {
   await page.click('#viewer-body [data-tab=edit]'); await idle(page);
-  await page.waitForSelector('#viewer .milkdown .ProseMirror h1', { timeout: 10000 });
+  await page.waitForSelector('#viewer .ProseMirror h1', { timeout: 10000 });
 };
 
 // in the page: contrast against the background actually under the element (semi-transparent layers composited)
@@ -180,17 +180,17 @@ export default async ({ page, base, check }) => {
       check(`${at}: the reader's page sits on the calm surface, Ask first`, rd.body === rd.card && rd.askFirst === 'viewer-ask', JSON.stringify(rd));
       await openEditor(page);
       const ed = await page.evaluate(() => {
-        const pm = document.querySelector('#viewer .milkdown .ProseMirror'), h1 = pm.querySelector('h1'), root = getComputedStyle(document.documentElement);
+        const pm = document.querySelector('#viewer .ProseMirror'), h1 = pm.querySelector('h1'), root = getComputedStyle(document.documentElement);
         const px = v => { const p = document.createElement('div'); p.style.cssText = `position:absolute;width:${v}`; document.body.append(p); const x = p.getBoundingClientRect().width; p.remove(); return Math.round(x); };
         const vis = document.querySelector('#viewer .md-visual').getBoundingClientRect();
         const tok = v => { const p = document.createElement('i'); p.style.color = `var(${v})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
         const md = document.querySelector('#viewer .md-visual');
-        return { font: getComputedStyle(pm).fontFamily, bg: getComputedStyle(document.querySelector('#viewer .milkdown')).backgroundColor, card: tok('--card'), paper: getComputedStyle(md).boxShadow !== 'none' && getComputedStyle(md).borderTopColor === tok('--border-strong'), h1: Math.round(parseFloat(getComputedStyle(h1).fontSize)), fs6: px('var(--fs-6)'), primary: getComputedStyle(document.querySelector('#viewer .milkdown')).getPropertyValue('--crepe-color-primary').trim(),
+        return { font: getComputedStyle(pm).fontFamily, bg: getComputedStyle(md).backgroundColor, card: tok('--card'), paper: getComputedStyle(md).boxShadow !== 'none' && getComputedStyle(md).borderTopColor === tok('--border-strong'), h1: Math.round(parseFloat(getComputedStyle(h1).fontSize)), fs6: px('var(--fs-6)'), tools: document.querySelectorAll('#viewer .mde-tools [data-tool]').length,
           brand: root.getPropertyValue('--brand').trim(), page: Math.round(vis.width), reading: px('var(--reading-w)'), avail: Math.round(document.querySelector('#viewer-body').clientWidth) };
       });
       check(`${at}: the editor is Milkdown in the socle's theme (Geist, headings on the scale, a page on the card colour, the reading width)`,
-        /Geist/.test(ed.font) && ed.h1 === ed.fs6 && ed.primary !== '' && ed.bg === ed.card && ed.paper && ed.page <= ed.reading + 2, JSON.stringify(ed));
-      const rcon = await page.evaluate(contrastOf, { text: '#viewer .milkdown .ProseMirror p', heading: '#viewer .milkdown .ProseMirror h1', title: '#viewer-name', path: '#viewer-path', ask: '#viewer-ask', tab: '#viewer-body .tab[aria-selected=true]' });
+        /Geist/.test(ed.font) && ed.h1 === ed.fs6 && ed.tools >= 15 && ed.bg === ed.card && ed.paper && ed.page <= ed.reading + 2, JSON.stringify(ed));
+      const rcon = await page.evaluate(contrastOf, { text: '#viewer .ProseMirror p', heading: '#viewer .ProseMirror h1', title: '#viewer-name', path: '#viewer-path', ask: '#viewer-ask', tab: '#viewer-body .tab[aria-selected=true]' });
       check(`${at}: reader text reaches 4.5:1 (body, heading, title, path, Ask, tab)`, Object.values(rcon).every(v => v >= 4.5), JSON.stringify(rcon));
       const rwide = await page.evaluate(overflow);
       check(`${at}: the reader does not overflow sideways`, rwide.length === 0, rwide.slice(0, 5).join(' | '));
@@ -202,7 +202,7 @@ export default async ({ page, base, check }) => {
       const closeRing = await page.evaluate(ringOf);
       check(`${at}: the focus shows on the reader's buttons`, !!closeRing && closeRing.el === 'viewer-close' && closeRing.outline, JSON.stringify(closeRing));
       if (w === 1440 && theme === 'light') { // the editor still edits and saves, from the new look
-        await page.click('#viewer .milkdown .ProseMirror p'); await page.keyboard.press('End'); await page.keyboard.type(' Edited in D8.');
+        await page.click('#viewer .ProseMirror p'); await page.keyboard.press('End'); await page.keyboard.type(' Edited in D8.');
         await page.click('#viewer-save'); await idle(page);
         const saved = await page.evaluate(async () => (await (await fetch(`api/files/${lib.file.id}/text`)).json()).text);
         check(`${at}: an edit in the reader is saved`, /Edited in D8\./.test(saved) && (await page.textContent('#viewer-state')) === 'Saved', saved.slice(0, 120));

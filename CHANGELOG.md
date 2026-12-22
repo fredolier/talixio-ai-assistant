@@ -3,6 +3,22 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.227.0 (2026-12-22)
+
+The Markdown editor on its own engine: more tools, and a file that keeps its characters.
+
+- **Added:** in a Markdown file, **underline**, **highlight** and **call-outs** (Note, Tip, Important, Warning, Caution), an
+  Undo and a Redo button, a bubble on a selection, a table's own bar (add, align, move, delete) and the address of a link
+  under it. They are written `<u>text</u>`, `==text==` and `> [!NOTE]`, and the View tab, the shares and the exports show them.
+- **Changed:** saving writes again only the paragraphs, lists or tables you changed. The rest of the file keeps its
+  characters (it was all reformatted: bullets, table lines), Windows line ends included. Checked on every document of
+  the repository.
+- **Changed:** a file with HTML or a block of code opens on the page too, no longer on its source.
+- The tools are one line instead of two (three on a phone, now one that scrolls). Links open with Ctrl+click.
+- The editor is lighter to load: 180 KB instead of 242 KB. `web/public/mdedit.js` holds what is ours, `vendor/milkdown-7.26.1.js`
+  the libraries, with their licences.
+- FAQ: Library, in both languages.
+
 ## 1.226.4 (2026-12-22)
 
 Two faults of the Markdown editor corrected, before its redesign.

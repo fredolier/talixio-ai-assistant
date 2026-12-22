@@ -98,11 +98,11 @@ foreach (['lib-row', 'lib-folder', 'c-pick', 'pick', 'c-type', 'c-size', 'c-mod'
 check('ui files: app.js still builds the rows, the tree and the editor with their classes', $gone === [], json_encode($gone));
 
 // ---------- the vendored Milkdown is not edited ----------
-$vendor = ['milkdown-7.22.3.css' => '7192b9583baadacc7bd17f6129262c231641676a69025e2b3ccd879565c1c0d4', 'milkdown-7.22.3.js' => 'd8e75d6aaaddb17faaceafc28cfa7921e916c90de4b12d395bcc5a7e16b2fbb2',
-    'milkdown-7.22.3.LICENSE.txt' => 'a9d856fd85b6598d7e894ce064a35921f2fb9bb4d903b905dd8d7b639e05422f'];
+$vendor = ['milkdown-7.26.1.js' => '18e7c4dd600a46c3fccdb232c5df918c4a5759cbd0c151ac79ff80a22c991563',
+    'milkdown-7.26.1.LICENSE.txt' => 'e7bdb06749fbb48fc575079180ae16ca9a08055297c3d0cd783ca06d10f3897b'];
 $changed = [];
 foreach ($vendor as $f => $sum) if (!is_file("$pub/vendor/$f") || hash_file('sha256', "$pub/vendor/$f") !== $sum) $changed[] = $f;
-check('ui files: the vendored Milkdown (CSS, script, licence) is byte for byte the one shipped', $changed === [], json_encode($changed));
+check('ui files: the vendored Milkdown (script, licences) is byte for byte the one shipped', $changed === [], json_encode($changed));
 
 // ---------- the script: always, with icons the sprite has ----------
 check('ui files: app.js gives the library its icons, always; the old drawings (libSvg) are gone', (bool)preg_match("/^libNext\(\);$/m", $js) && str_contains($js, 'function libNext(')
