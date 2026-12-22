@@ -17,6 +17,7 @@ A Markdown file is one page, read and written at the same place.
 - **Changed:** on a phone, the tools are under the page, over the keyboard, and the file's other buttons leave their place
   to the text while you write.
 - A read-only file shows on the same page, without the tools. The number of words shows without full screen.
+- **Fixed:** the edge of a task's title under the pointer was too pale (now 3:1, like the other fields).
 - *Mask the selection* works from the page. A new version shown by itself keeps your place in the text.
 - FAQ: Library, in both languages.
 

@@ -182,6 +182,8 @@ export default async (ctx) => {
         // the menus put the focus on their first item in the next frame
         await page.waitForFunction(s => !!document.querySelector(s)?.contains(document.activeElement), open, { timeout: 2000 }).catch(() => {});
         const st = await page.evaluate(s => { const d = document.querySelector(s); return { open: !!d, inside: !!d?.contains(document.activeElement), at: document.activeElement?.id || document.activeElement?.tagName }; }, open);
+        // the pointer rests where the last click was, on the task's title or not: its edge shows only under it, so it is put there
+        if (n === 'card editor') { await page.hover('#cd-title'); await settle(page); }
         const a = await page.evaluate(`(${AUDIT})()`);
         await page.keyboard.press('Escape'); await page.waitForTimeout(150); await idle(page);
         const back = await page.evaluate(([s, o]) => ({ shut: !document.querySelector(s), back: !!document.activeElement?.matches(o) }), [open, opener]);
