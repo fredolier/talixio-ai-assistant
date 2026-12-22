@@ -696,6 +696,8 @@ window.I18N.fr = {
 "Echo (test, no model)": "Écho (test, sans modèle)",
 "Edit": "Modifier",
 "Edit the Markdown source": "Modifier la source Markdown",
+"The file's properties: edit them in the Markdown source": "Les propriétés du fichier : à modifier dans la source Markdown",
+"Show the picture from {host}": "Afficher l'image de {host}",
 "Edit the message": "Modifier le message",
 "Edit the tags": "Modifier les tags",
 "Edit this space…": "Modifier cet espace…",

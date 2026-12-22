@@ -105,7 +105,8 @@ export default async (ctx) => {
     check(`chat next ${w}: and shown with html.show-tech`, shown.tier && shown.id, JSON.stringify(shown));
 
     for (const theme of ['light', 'dark']) {
-      await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
+      // the buttons change colour over 120 ms: measured once they are there (a slow CI run read them half way)
+      await page.evaluate(async t => { document.documentElement.dataset.theme = t; await Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => {}))); }, theme);
       // nothing wider than the window
       const wide = await page.evaluate(() => {
         const scrolls = e => { for (let x = e.parentElement; x && x.id !== 'view-chat'; x = x.parentElement) { const o = getComputedStyle(x).overflowX; if (o === 'auto' || o === 'scroll') return true; } return false; };

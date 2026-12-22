@@ -281,9 +281,13 @@ apparaît dans l'éditeur sous votre nom et son appareil (« Vous (Firefox sur L
 *Modifier* sur un fichier Markdown ouvre un éditeur visuel : titres, listes, cases à cocher, tableaux et liens
 s'affichent comme à la lecture. Tapez `/` sur une ligne vide pour les titres, listes, citations, code, tableaux ou
 un séparateur ; sélectionnez du texte pour la barre de mise en forme ; dans un tableau, ajoutez ou déplacez lignes
-et colonnes depuis ses poignées. **Markdown** bascule sur la source (les fichiers avec en-tête YAML ou HTML
+et colonnes depuis ses poignées. **Markdown** bascule sur la source (les fichiers avec du HTML
 s'ouvrent dessus). *Plein écran* donne toute la fenêtre à l'éditeur ; Échap ferme d'abord un menu, puis en sort.
 Un fichier ouvert puis enregistré sans modification reste exactement tel quel.
+
+Un en-tête de propriétés en haut du fichier (`---`, `titre: …`, `---`) s'affiche en gris au-dessus du texte ; il se
+modifie dans la source **Markdown**. Une image gardée sur un autre site s'affiche comme un bouton avec le nom du site :
+elle n'est chargée que si vous appuyez dessus, car ce site sait alors que le document a été ouvert.
 
 ## Les fichiers CSV (tableaux)
 Un fichier `.csv` ou `.tsv` s'ouvre sous forme de tableau, comme dans un éditeur de CSV : les lettres des colonnes
