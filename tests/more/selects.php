@@ -13,6 +13,7 @@ foreach ($rules as [, $sel, $body]) {
     $flat = trim((string)preg_replace('/\s+/', ' ', $sel));
     if (!preg_match('/(?<![\w-])select(?![\w-])[^\s,>+~]*(\s*,|$)/', $flat)) continue;
     if (preg_match('/^:root (select(\.small)?|:is\(select,select\.small\))$/', $flat)) { $base++; continue; }
+    if (str_starts_with($flat, ':root :is(input')) continue; // 1.226.3: the fields' common size on a phone
     foreach (explode(';', $body) as $d) {
         $prop = trim(explode(':', $d, 2)[0]);
         if (preg_match('/^(padding|height|min-height|font|font-size|border-radius|appearance)/', $prop) || $prop === 'background') {

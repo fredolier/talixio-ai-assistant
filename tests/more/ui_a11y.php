@@ -75,7 +75,9 @@ check('ui a11y: the phone breakpoint is the socle\'s (760px), and reduced motion
 check('ui a11y: the skip link hides above the page and shows on focus, at a phone\'s target height', (bool)preg_match('/(?<![\w-])\.skip-link\{[^}]*position:fixed[^}]*min-height:var\(--h-btn-lg\)/', $css)
     && (bool)preg_match('/(?<![\w-])\.skip-link:focus\{[^}]*transform:none/', $css));
 check('ui a11y: main and the reader take the focus without a ring around the whole page', str_contains($css, "\n#shell main:focus,#viewer:focus{outline:none}"));
-check('ui a11y: the search fields keep a 3:1 edge (--input), the ring still showing on focus', str_contains($css, "\n:is(#set-search,#search-q,#jobs-search,") && str_contains($css, '):not(:focus-visible){border-color:var(--input)}'));
+$all = preg_replace('~/\*.*?\*/~s', '', (string)file_get_contents("$root/web/public/app.css"));
+check('ui a11y: the search fields keep a 3:1 edge (--input), the ring still showing on focus', (bool)preg_match('/\n:root input:where\([^{]*\{[^}]*border:1px solid var\(--input\)/', $all) // 1.226.3: every field has it, no longer a list of ids
+    && !preg_match('/#(set-search|search-q|jobs-search|cd-dep-q)[^{}]*\{[^}]*border(-color)?:/', $all) && (bool)preg_match('/:root select:focus-visible\{[^}]*border-color:var\(--ring\)/', $all));
 check('ui a11y: the palette\'s field shows a ring when it has the focus (D4 left it to the audit)', (bool)preg_match('/\n#palette \.command-head:focus-within\{[^}]*var\(--ring\)/', $css));
 check('ui a11y: Privacy\'s chips and its chosen letter read at 4.5:1', (bool)preg_match('/\n#view-privacy \.pv-chips span\{[^}]*background:transparent/', $css)
     && (bool)preg_match('/\n#view-privacy \.pii-letters button\.on\{[^}]*color:var\(--primary-foreground\)/', $css));
