@@ -278,12 +278,26 @@ apparaît dans l'éditeur sous votre nom et son appareil (« Vous (Firefox sur L
 ## Notes
 *＋ Nouveau → Nouvelle note* crée une note Markdown modifiable. L'assistant peut aussi en enregistrer (`kb_save_note`).
 
-*Modifier* sur un fichier Markdown ouvre un éditeur visuel : titres, listes, cases à cocher, tableaux et liens
-s'affichent comme à la lecture. Tapez `/` sur une ligne vide pour les titres, listes, citations, code, tableaux ou
-un séparateur ; sélectionnez du texte pour la barre de mise en forme ; dans un tableau, ajoutez ou déplacez lignes
-et colonnes depuis ses poignées. **Markdown** bascule sur la source (les fichiers avec du HTML
-s'ouvrent dessus). *Plein écran* donne toute la fenêtre à l'éditeur ; Échap ferme d'abord un menu, puis en sort.
-Un fichier ouvert puis enregistré sans modification reste exactement tel quel.
+*Modifier* sur un fichier Markdown l'ouvre comme une page : titres, listes, cases à cocher, tableaux et liens
+s'affichent comme à la lecture. La barre au-dessus de la page annule et rétablit, choisit le style (paragraphe,
+titres), met en gras, en italique, souligne, barre, surligne et met en code, et fait les listes, les cases à cocher,
+les liens et les tableaux ; **Insérer** ajoute une citation, un encadré, un bloc de code ou un séparateur. Sur un
+ordinateur, une sélection affiche aussi sa petite barre.
+
+- **Sur une ligne vide**, tapez `/` pour choisir un titre, une liste, un tableau, un encadré…
+- **Dans un tableau**, une barre au-dessus ajoute une ligne ou une colonne et aligne la colonne ; son **⋯** les
+  déplace ou les supprime.
+- **Un encadré** est un texte dans un cadre ; cliquez sur son titre pour choisir son type : Note, Astuce, Important,
+  Attention ou Danger.
+- **Un lien** : sélectionnez les mots, puis Ctrl+K. Quand le curseur est dans un lien, une petite barre montre son
+  adresse, pour l'ouvrir, la modifier ou retirer le lien. Ctrl+clic l'ouvre aussi.
+- **Raccourcis** : Ctrl+B (gras), Ctrl+I (italique), Ctrl+U (souligné), Ctrl+Maj+H (surligné), Ctrl+E (code), Ctrl+Z
+  (annuler), Ctrl+Maj+Z (rétablir).
+
+Le fichier reste du Markdown simple : le souligné s'écrit `<u>texte</u>`, le surligné `==texte==` et un encadré
+`> [!NOTE]`. Enregistrer ne réécrit que ce que vous avez changé ; un fichier ouvert puis enregistré sans modification
+reste exactement tel quel. **Markdown** montre la source. *Plein écran* donne toute la fenêtre à l'éditeur ; Échap
+ferme d'abord un menu, puis en sort.
 
 Un en-tête de propriétés en haut du fichier (`---`, `titre: …`, `---`) s'affiche en gris au-dessus du texte ; il se
 modifie dans la source **Markdown**. Une image gardée sur un autre site s'affiche comme un bouton avec le nom du site :

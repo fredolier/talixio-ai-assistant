@@ -570,3 +570,10 @@ check('files: a finished indexer is collected', $ix->getValue() === null);
 foreach ($envBefore as [$k, $v]) putenv($v === false ? $k : "$k=$v");
 
 if (realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) tests_done();
+
+// 1.227.0: what the Markdown editor writes and Markdown did not have (web/public/mdedit.js), shown by the View tab, the shares and the exports
+$own = Markdown::document("A ==big **deal**== and <u>this</u>, a == b, `x ==y== z`.\n\n> [!WARNING]\n> Mind *it*\n>\n> - one", 'fr');
+check('markdown: highlight, underline and call-outs', str_contains($own, 'A <mark>big <strong>deal</strong></mark> and <u>this</u>, a == b, <code>x ==y== z</code>.')
+    && str_contains($own, '<div class="callout warning"><p class="callout-kind">Attention</p><p>Mind <em>it</em></p>') && !str_contains($own, '<blockquote>'), $own);
+$bad = Markdown::document("<u onclick=\"x()\">a</u> ==<img src=x onerror=y>== <u><script>1</script></u>\n\n> [!NOTE\"><b>]\n> q");
+check('markdown: … and nothing else passes with them', !preg_match('/<(img|script|b)\b|<u [^>]*>/', $bad) && str_contains($bad, '<blockquote>'), $bad);

@@ -6622,8 +6622,7 @@ async function openFile(id, opts = {}) {
   const dirty = () => { const s = $('#viewer-state'); if (s) s.textContent = 'Unsaved changes'; ftabDirty(f.id, true); viewerChromeSoon(); };
   let rte = null;
   if (wysiwyg) {
-    const source = /<\/?[a-z][^>]*>|^ {0,3}```\w/im.test(d.text.slice(mdFront(d.text).length)); // HTML, code with a language: start on the source
-    rte = await makeMdEditor($('#viewer-rte'), d.text, { source, onChange: dirty });
+    rte = await makeMdEditor($('#viewer-rte'), d.text, { onChange: dirty });
     if (lib.file !== f) { rte.destroy(); return; } // another file was opened meanwhile
     viewerEd = rte;
     const sb = $('#viewer-src'); sb.hidden = !rte.toggleSource; sb.setAttribute('aria-pressed', String(rte.source));
@@ -6799,12 +6798,14 @@ function loadCsv() {
 }
 
 // ---- the library's Markdown editor: Milkdown (vendor/, loaded the first time it is needed) ----
-const MILKDOWN = 'vendor/milkdown-7.22.3';
+const MILKDOWN = 'vendor/milkdown-7.26.1.js';
 let milkdownLib = null;
+/** The engine (Milkdown, third party) and web/public/mdedit.js, which holds the rest of the editor. */
 function loadMilkdown() {
-  if (!document.querySelector(`link[href="${MILKDOWN}.css"]`)) document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="${MILKDOWN}.css">`);
   // from the page's address: app.js itself is served under v/<version>/
-  return milkdownLib ||= import(new URL(MILKDOWN + '.js', document.baseURI).href).catch(e => { milkdownLib = null; throw e; });
+  return milkdownLib ||= Promise.all([import(new URL(MILKDOWN, document.baseURI).href), window.TalixioMd || new Promise((ok, fail) => document.head.appendChild(
+    Object.assign(document.createElement('script'), { src: new URL('mdedit.js', APP_SRC).href, onload: ok, onerror: () => fail(new Error('mdedit.js')) })))])
+    .then(([m]) => m).catch(e => { milkdownLib = null; throw e; });
 }
 /** 1.226.4: the header of properties of a Markdown file (« --- », « key: value » lines, « --- » at the very top; the rule of
  *  src/Markdown.php), with the blank lines under it: '' when there is none. The visual editor knows nothing of it (it made it
@@ -6822,29 +6823,6 @@ function mdFront(text) {
   if (!keys) return '';
   let n = end + 1; while (n < lines.length && !lines[n].trim()) n++;
   return n < lines.length ? lines.slice(0, n).join('\n') + '\n' : text;
-}
-/** 1.226.4: a picture in the visual editor. One kept elsewhere is asked for only when the person says so: its server would
- *  know the document was read (audit S16, as the View tab does). shown: the addresses allowed while the file is open. */
-function mdImage(node, shown) {
-  const dom = document.createElement('span'); dom.className = 'md-img';
-  let now = null;
-  const draw = n => {
-    const src = String(n.attrs.src || ''), alt = n.attrs.alt || '';
-    if (now === src + '\n' + alt) return;
-    now = src + '\n' + alt;
-    let u = null; try { u = new URL(src, document.baseURI); } catch {}
-    if (u && (u.origin === location.origin || /^(data|blob):$/.test(u.protocol) || shown.has(src))) {
-      const i = document.createElement('img'); i.alt = alt; i.referrerPolicy = 'no-referrer'; i.src = src;
-      dom.replaceChildren(i); return;
-    }
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small md-img-ask'; b.disabled = u?.protocol !== 'https:';
-    b.innerHTML = icon('image') + '<span class="no-i18n"></span>'; b.title = alt;
-    b.lastChild.textContent = b.disabled ? (alt || src) : t('Show the picture from {host}', { host: u.host });
-    b.addEventListener('click', () => { shown.add(src); now = null; draw(node); });
-    dom.replaceChildren(b);
-  };
-  draw(node);
-  return { dom, update(n) { if (n.type !== node.type) return false; node = n; draw(n); return true; }, ignoreMutation: () => true, stopEvent: e => !!e.target.closest?.('.md-img-ask') };
 }
 /**
  * A Markdown file edited like a document, its source one click away (toggleSource). value is the file to save:
@@ -6864,51 +6842,39 @@ async function makeMdEditor(box, text, { source = false, onChange = () => {} } =
       focus: () => r.focus(), destroy() {}, source,
     };
   }
-  const T = window.t || (x => x);
   box.className = 'md-editor';
   box.innerHTML = '<div class="md-visual"></div><textarea class="md-src editor" hidden spellcheck="true" aria-label="Content (Markdown)"></textarea>';
   const vis = box.querySelector('.md-visual'), src = box.querySelector('.md-src');
-  let crepe = null, loaded = text, base = '', ready = false, srcMode = source, front = '';
-  const shown = new Set(); // the pictures from other sites the person asked to see
+  let ed = null, loaded = text, srcMode = source, front = '', crlf = false;
   src.addEventListener('input', () => onChange());
-  const item = l => ({ label: T(l) });
   const build = async markdown => {
-    ready = false;
-    await crepe?.destroy(); vis.innerHTML = '';
-    front = mdFront(markdown);
+    await ed?.destroy(); ed = null;
+    crlf = /\r\n/.test(markdown); // a file with Windows line ends keeps them
+    const lf = markdown.replace(/\r\n?/g, '\n');
+    front = mdFront(lf); loaded = markdown;
+    ed = await TalixioMd.create(M, vis, lf.slice(front.length), { onChange, openFile });
     if (front) { // the file's properties: shown, and edited in the source only
       const h = document.createElement('p'); h.className = 'md-front no-i18n'; h.title = t('The file\'s properties: edit them in the Markdown source');
       h.textContent = front.split('\n').slice(1).filter(l => l.trim() && !/^(---|\.\.\.)\s*$/.test(l)).join(' · ');
-      vis.append(h);
+      vis.querySelector('.mde-page').prepend(h);
     }
-    crepe = new M.CrepeBuilder({ root: vis, defaultValue: markdown.slice(front.length) });
-    crepe.editor.config(ctx => ctx.update('nodeView', v => [...v, ['image', node => mdImage(node, shown)]]));
-    crepe.editor.config(ctx => ctx.update(M.remarkStringifyOptionsCtx, o => ({ ...o, bullet: '-' })));
-    crepe.addFeature(M.cursor).addFeature(M.listItem).addFeature(M.table).addFeature(M.toolbar)
-      .addFeature(M.linkTooltip, { inputPlaceholder: T('Paste a link…') })
-      .addFeature(M.placeholder, { text: T('Type / for headings, lists, tables…') })
-      .addFeature(M.topBar, { headingOptions: [{ label: T('Paragraph'), level: null }, ...[1, 2, 3, 4, 5, 6].map(level => ({ label: T('Heading ' + level), level }))] })
-      .addFeature(M.blockEdit, {
-        textGroup: { label: T('Text'), text: item('Text'), h1: item('Heading 1'), h2: item('Heading 2'), h3: item('Heading 3'), h4: item('Heading 4'), h5: item('Heading 5'), h6: item('Heading 6'), quote: item('Quote'), divider: item('Divider') },
-        listGroup: { label: T('Lists'), bulletList: item('Bullet list'), orderedList: item('Numbered list'), taskList: item('Checklist') },
-        advancedGroup: { label: T('More'), image: null, math: null, codeBlock: item('Code'), table: item('Table') },
-      });
-    crepe.on(l => l.markdownUpdated((_, now) => { if (ready && now !== base) onChange(); }));
-    await crepe.create();
-    loaded = markdown; base = crepe.getMarkdown(); ready = true;
   };
-  const visual = () => { const m = crepe.getMarkdown(); return m === base ? loaded : front + m.replace(/\n*$/, '\n'); };
+  const visual = () => {
+    if (!ed?.changed) return loaded;
+    const now = front + ed.markdown.replace(/\n*$/, '\n');
+    return crlf ? now.replace(/\n/g, '\r\n') : now;
+  };
   if (srcMode) { src.value = text; vis.hidden = true; src.hidden = false; } else await build(text);
   return {
     get value() { return srcMode ? src.value : visual(); },
     get source() { return srcMode; },
-    saved() { if (srcMode) return; loaded = visual(); base = crepe.getMarkdown(); },
+    saved() { if (srcMode) return; loaded = visual(); ed.settle(); },
     async toggleSource() {
       if (srcMode) { await build(src.value); srcMode = false; } else { src.value = visual(); srcMode = true; }
       vis.hidden = srcMode; src.hidden = !srcMode; this.focus();
       return srcMode;
     },
-    focus() { srcMode ? src.focus() : vis.querySelector('.ProseMirror')?.focus(); },
+    focus() { srcMode ? src.focus() : ed?.focus(); },
     /** 1.93.0: text added at the end (the assistant's answer); the file then has unsaved changes. */
     async append(x) {
       const now = (srcMode ? src.value : visual()).replace(/\s*$/, '\n\n') + x.replace(/\s*$/, '\n');
@@ -6920,7 +6886,7 @@ async function makeMdEditor(box, text, { source = false, onChange = () => {} } =
       if (srcMode) src.value = x; else await build(x);
       onChange();
     },
-    destroy() { crepe?.destroy(); crepe = null; },
+    destroy() { ed?.destroy(); ed = null; },
   };
 }
 function fullViewer(on) {

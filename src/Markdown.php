@@ -32,8 +32,12 @@ final class Markdown
 
     // ---- full documents (library notes and .md files): CommonMark-style blocks + GitHub tables and task lists ----
 
-    public static function document(string $md): string
+    /** The language of the words this class adds itself (« Note » above a call-out). */
+    private static string $lang = 'en';
+
+    public static function document(string $md, string $lang = 'en'): string
     {
+        self::$lang = $lang;
         $lines = explode("\n", str_replace(["\r\n", "\r", "\t"], ["\n", "\n", '    '], $md));
         $front = self::frontMatter($lines);
         return $front . self::blocks($lines);
@@ -87,6 +91,12 @@ final class Markdown
                 while ($i < $n && trim($lines[$i]) !== '' && (preg_match('/^ {0,3}>/', $lines[$i]) || $q)) {
                     if (!preg_match('/^ {0,3}>/', $lines[$i]) && self::startsBlock($lines[$i])) break;
                     $q[] = preg_replace('/^ {0,3}> ?/', '', $lines[$i]); $i++;
+                }
+                // 1.227.0: a call-out (GitHub's five kinds), as the editor writes them (web/public/mdedit.js)
+                if (preg_match('/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i', $q[0], $m)) {
+                    $k = strtoupper($m[1]);
+                    $out[] = '<div class="callout ' . strtolower($k) . '"><p class="callout-kind">' . htmlspecialchars(I18n::tl(self::$lang, ucfirst(strtolower($k)))) . '</p>' . self::blocks(array_slice($q, 1)) . '</div>';
+                    continue;
                 }
                 $out[] = '<blockquote>' . self::blocks($q) . '</blockquote>';
                 continue;
@@ -202,6 +212,9 @@ final class Markdown
         $t = preg_replace('/(?<![*\w])\*(?=\S)(.+?)(?<=\S)\*(?!\*)/s', '<em>$1</em>', $t);
         $t = preg_replace('/(?<![_\w])_(?=\S)(.+?)(?<=\S)_(?![_\w])/s', '<em>$1</em>', $t);
         $t = preg_replace('/~~(?=\S)(.+?)(?<=\S)~~/s', '<s>$1</s>', $t);
+        // 1.227.0: ==highlight== and <u>underline</u>, as the editor writes them; the tag has no attribute, so nothing else passes
+        $t = preg_replace('/(?<!=)==(?=[^\s=])(.+?)(?<=[^\s=])==(?!=)/s', '<mark>$1</mark>', $t);
+        $t = preg_replace('#&lt;u&gt;(.+?)&lt;/u&gt;#si', '<u>$1</u>', $t);
         $t = preg_replace('/( {2,}|\\\\)\n/', "<br>\n", $t);
         return preg_replace_callback("/\x01(\d+)\x02/", fn($m) => $keep[(int)$m[1]], $t);
     }

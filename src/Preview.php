@@ -26,7 +26,7 @@ final class Preview
         $raw = fn() => (string)file_get_contents($f['path'], false, null, 0, 20_000_000);
         try {
             return match (true) {
-                $f['note'] || in_array($ext, ['md', 'markdown'], true) => self::page($f['name'], '<article class="doc">' . Markdown::document(self::utf8($raw())) . '</article>'),
+                $f['note'] || in_array($ext, ['md', 'markdown'], true) => self::page($f['name'], '<article class="doc">' . Markdown::document(self::utf8($raw()), I18n::lang($this->app)) . '</article>'),
                 in_array($ext, ['html', 'htm'], true) || str_contains($f['mime'], 'html') => self::htmlPage(self::utf8($raw()), self::scripted($f)),
                 $ext === 'eml' || $f['mime'] === 'message/rfc822' => $this->email($raw(), $f['name']),
                 in_array($ext, ['csv', 'tsv'], true) || $f['mime'] === 'text/csv' => self::page($f['name'], self::csv(self::utf8($raw()), $ext === 'tsv' ? "\t" : null)),
@@ -93,6 +93,9 @@ code{font:.88em ui-monospace,Menlo,Consolas,monospace;background:var(--sunk);pad
 pre{background:var(--sunk);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{background:none;padding:0}
 pre.code{white-space:pre-wrap;font:.86em/1.55 ui-monospace,Menlo,Consolas,monospace;margin:0}
 blockquote{margin:.8em 0;padding:.2em 1em;border-left:4px solid var(--line);color:var(--muted)}
+mark{background:#fdf0a6;color:inherit;border-radius:3px;padding:0 .15em}
+.callout{margin:.8em 0;padding:.6em 1em;border:1px solid #99e0d5;border-radius:8px;background:#effcf9} .callout>:last-child{margin-bottom:0} .callout-kind{margin:0 0 .2em;font-weight:600;font-size:.9em}
+.callout.warning,.callout.important{border-color:#e3b778;background:#fff7e8} .callout.caution{border-color:#e6a3a3;background:#fdf0f0}
 hr{border:0;border-top:1px solid var(--line);margin:1.5em 0}
 table.front{font-size:.84em;color:var(--muted);background:var(--sunk);border-radius:8px;border-collapse:separate;padding:6px 10px;margin:0 0 1.4em;width:100%}
 table.front th{text-align:left;font-weight:600;padding:2px 14px 2px 0;white-space:nowrap;vertical-align:top;border:0;background:none}

@@ -1,0 +1,414 @@
+/* Talixio — the Markdown editor (1.227.0): a document edited as a page, saved as a plain Markdown file.
+ * Loaded by app.js the first time a Markdown file is edited. No request, nothing global but window.TalixioMd.
+ * - TalixioMd.create(M, box, text, { onChange, openFile }): M is vendor/milkdown-<version>.js (Milkdown and ProseMirror, the
+ *   engine); this file holds what is ours: the marks and blocks Milkdown does not have, and the tools around the page.
+ * What the file holds: common Markdown and GitHub's tables, check boxes and footnotes, plus
+ *   underline <u>text</u>, highlight ==text==, call-outs « > [!NOTE] » (GitHub's five kinds).
+ * Only the blocks that were changed are written again (preserveSourceCtx): the rest of the file keeps its characters.
+ * Tools: one bar; a bubble on a selection; « / » on an empty line; a table's own bar; a link's address under it.
+ * Styles in app.css (.mde-*); strings through t() (i18n/fr.js). */
+(function () {
+  'use strict';
+  if (window.TalixioMd) return;
+  const T = (s, v) => (window.t ? window.t(s, v) : s.replace(/\{(\w+)\}/g, (_, k) => v?.[k] ?? ''));
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const ic = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const phone = () => matchMedia('(max-width:767px)').matches;
+  const KINDS = { NOTE: ['Note', 'info'], TIP: ['Tip', 'star'], IMPORTANT: ['Important', 'circle-exclamation-point'], WARNING: ['Warning', 'triangle-exclamation-point'], CAUTION: ['Caution', 'shield'] };
+
+  // ---- the file's text to the page: a remark plugin over Milkdown's tree (the same rules as src/Markdown.php) ----
+  /** What stands between an opening and a closing mark becomes one node of $type; a mark alone stays as it is. */
+  function pair(kids, open, close, type) {
+    const out = [];
+    for (let i = 0; i < kids.length; i++) {
+      const j = open(kids[i]) ? kids.findIndex((k, n) => n > i + 1 && close(k)) : -1;
+      if (j < 0) { out.push(kids[i]); continue; }
+      out.push({ type, children: pair(kids.slice(i + 1, j), open, close, type) }); i = j;
+    }
+    return out;
+  }
+  const tag = re => n => n.type === 'html' && re.test(n.value);
+  function highlights(kids) { // == opens before a character that is not a space, and closes after one
+    const cut = kids.flatMap(c => {
+      if (c.type !== 'text' || !c.value.includes('==')) return [c];
+      const parts = c.value.split(/(?<!=)(==)(?!=)/);
+      return parts.map((v, i) => i % 2 ? { type: 'eq', open: !/^\s/.test(parts[i + 1]), close: !/\s$/.test(parts[i - 1]) } : { type: 'text', value: v }).filter(n => n.type === 'eq' || n.value);
+    });
+    const out = [];
+    for (const n of pair(cut, n => n.type === 'eq' && n.open, n => n.type === 'eq' && n.close, 'highlight')) (function add(c, to) {
+      if (c.children) { const kids = c.children; c.children = []; kids.forEach(k => add(k, c.children)); }
+      const x = c.type === 'eq' ? { type: 'text', value: '==' } : c, last = to[to.length - 1];
+      if (x.type === 'text' && last?.type === 'text') to[to.length - 1] = { type: 'text', value: last.value + x.value }; else to.push(x);
+    })(n, out);
+    return out;
+  }
+  function ours() {
+    return function walk(n) {
+      if (!n.children) return;
+      if (n.type === 'blockquote') {
+        const p = n.children[0], first = p?.type === 'paragraph' && p.children[0];
+        const m = first?.type === 'text' && first.value.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(\n|$)/i);
+        if (m) {
+          n.type = 'callout'; n.kind = m[1].toUpperCase();
+          first.value = first.value.slice(m[0].length);
+          if (!first.value) p.children.shift();
+          if (p.children[0]?.type === 'break') p.children.shift();
+          if (!p.children.length && n.children.length > 1) n.children.shift();
+        }
+      }
+      if (n.children.some(tag(/^<u>$/i))) n.children = pair(n.children, tag(/^<u>$/i), tag(/^<\/u>$/i), 'underline');
+      if (n.children.some(c => c.type === 'text' && c.value.includes('=='))) n.children = highlights(n.children);
+      n.children.forEach(walk);
+    };
+  }
+  // ---- the page to the file's text ----
+  const WRITE = {
+    underline: (n, _, s, i) => '<u>' + s.containerPhrasing(n, { ...i, before: '>', after: '<' }) + '</u>',
+    highlight: (n, _, s, i) => '==' + s.containerPhrasing(n, { ...i, before: '=', after: '=' }) + '==',
+    callout: (n, _, s, i) => {
+      const done = s.enter('blockquote'), at = s.createTracker(i); at.move('> '); at.shift(2);
+      const text = s.indentLines(s.containerFlow(n, at.current()), (l, _n, blank) => '>' + (blank ? '' : ' ') + l);
+      done(); return `> [!${n.kind}]\n${text}`;
+    },
+  };
+
+  /** A picture. One kept elsewhere is asked for only when the person says so: its server would know the document was read
+   *  (audit S16, as the View tab does). shown: the addresses allowed while the file is open. */
+  function image(node, shown) {
+    const dom = document.createElement('span'); dom.className = 'md-img';
+    let now = null;
+    const draw = n => {
+      const src = String(n.attrs.src || ''), alt = n.attrs.alt || '';
+      if (now === src + '\n' + alt) return;
+      now = src + '\n' + alt;
+      let u = null; try { u = new URL(src, document.baseURI); } catch {}
+      if (u && (u.origin === location.origin || /^(data|blob):$/.test(u.protocol) || shown.has(src))) {
+        const i = document.createElement('img'); i.alt = alt; i.referrerPolicy = 'no-referrer'; i.src = src;
+        dom.replaceChildren(i); return;
+      }
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small md-img-ask'; b.disabled = u?.protocol !== 'https:';
+      b.innerHTML = ic('image') + '<span class="no-i18n"></span>'; b.title = alt;
+      b.lastChild.textContent = b.disabled ? (alt || src) : T('Show the picture from {host}', { host: u.host });
+      b.addEventListener('click', () => { shown.add(src); now = null; draw(node); });
+      dom.replaceChildren(b);
+    };
+    draw(node);
+    return { dom, update(n) { if (n.type !== node.type) return false; node = n; draw(n); return true; }, ignoreMutation: () => true, stopEvent: e => !!e.target.closest?.('.md-img-ask') };
+  }
+  /** A list item, with its check box when it has one. */
+  function listItem(node, view, getPos) {
+    const dom = document.createElement('li'), tick = document.createElement('button'), body = document.createElement('div');
+    tick.type = 'button'; tick.contentEditable = 'false'; tick.className = 'mde-tick'; tick.setAttribute('role', 'checkbox'); tick.setAttribute('aria-label', T('Done'));
+    tick.innerHTML = ic('check'); dom.append(tick, body);
+    const draw = n => { const c = n.attrs.checked; dom.className = c == null ? '' : 'mde-task' + (c ? ' done' : ''); tick.hidden = c == null; tick.setAttribute('aria-checked', String(!!c)); };
+    draw(node);
+    tick.addEventListener('mousedown', e => e.preventDefault());
+    tick.addEventListener('click', () => { const p = getPos(), n = view.state.doc.nodeAt(p); view.dispatch(view.state.tr.setNodeMarkup(p, null, { ...n.attrs, checked: !n.attrs.checked })); });
+    return { dom, contentDOM: body, update(n) { if (n.type !== node.type) return false; node = n; draw(n); return true; },
+      ignoreMutation: m => m.type !== 'selection' && !body.contains(m.target), stopEvent: e => tick.contains(e.target) };
+  }
+  /** A call-out: its kind (a menu) above its text. */
+  function callout(node, view, getPos, menu) {
+    const dom = document.createElement('div'), head = document.createElement('button'), body = document.createElement('div');
+    head.type = 'button'; head.className = 'mde-kind'; head.contentEditable = 'false'; head.setAttribute('aria-haspopup', 'menu'); head.title = T('Change the kind of call-out');
+    dom.append(head, body);
+    const draw = n => { const k = KINDS[n.attrs.kind] || KINDS.NOTE; dom.className = 'mde-callout'; dom.dataset.callout = n.attrs.kind; head.innerHTML = ic(k[1]) + `<span>${esc(T(k[0]))}</span>`; };
+    draw(node);
+    head.addEventListener('mousedown', e => e.preventDefault());
+    head.addEventListener('click', e => {
+      e.stopPropagation();
+      menu(head, Object.entries(KINDS).map(([kind, [label, icon]]) => ({ icon, label, on: () => node.attrs.kind === kind, run: () => view.dispatch(view.state.tr.setNodeMarkup(getPos(), null, { kind })) })));
+    });
+    return { dom, contentDOM: body, update(n) { if (n.type !== node.type) return false; node = n; draw(n); return true; },
+      ignoreMutation: m => m.type !== 'selection' && !body.contains(m.target), stopEvent: e => head.contains(e.target) };
+  }
+  /** The address of a link as it goes in the file: https:// added to a bare domain, null for what a link must not run. */
+  function address(v) {
+    v = v.trim();
+    if (/^(https?:\/\/|mailto:|tel:|#|\/(?!\/)|\.\.?\/)/i.test(v)) return v;
+    return /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(v) || !/^[^\s/]+\.[^\s]+$/.test(v) ? null : 'https://' + v;
+  }
+
+  async function create(M, box, text, { onChange = () => {}, openFile = null } = {}) {
+    box.classList.add('mde');
+    box.innerHTML = '<div class="mde-tools" role="toolbar"></div><div class="mde-page"></div>'
+      + '<div class="mde-float mde-bubble" role="toolbar" hidden></div><div class="mde-float mde-tbar" role="toolbar" hidden></div><div class="mde-float mde-link" hidden></div>'
+      + '<div class="mde-float menu mde-slash" role="listbox" hidden></div><div class="mde-float menu mde-menu" hidden></div>';
+    const $ = s => box.querySelector(s);
+    const tools = $('.mde-tools'), page = $('.mde-page'), bubble = $('.mde-bubble'), tbar = $('.mde-tbar'), linkbar = $('.mde-link'), slash = $('.mde-slash'), pop = $('.mde-menu');
+    tools.setAttribute('aria-label', T('Formatting')); bubble.setAttribute('aria-label', T('Selection')); tbar.setAttribute('aria-label', T('Table')); slash.setAttribute('aria-label', T('Insert'));
+    const cm = M.commonmark, gf = M.gfm, shown = new Set();
+    let view = null, ed = null, ready = false;
+
+    // ---- the engine ----
+    const mark = (id, name) => M.$markSchema(id, () => ({ parseDOM: [{ tag: name }], toDOM: () => [name, 0],
+      parseMarkdown: { match: n => n.type === id, runner: (s, n, type) => s.openMark(type).next(n.children).closeMark(type) },
+      toMarkdown: { match: m => m.type.name === id, runner: (s, m) => { s.withMark(m, id); } } }));
+    const highlight = mark('highlight', 'mark');
+    const calloutNode = M.$nodeSchema('callout', () => ({ group: 'block', content: 'block+', defining: true, attrs: { kind: { default: 'NOTE' } },
+      parseDOM: [{ tag: 'div[data-callout]', getAttrs: d => ({ kind: KINDS[d.dataset.callout] ? d.dataset.callout : 'NOTE' }) }], toDOM: n => ['div', { 'data-callout': n.attrs.kind }, 0],
+      parseMarkdown: { match: n => n.type === 'callout', runner: (s, n, type) => s.openNode(type, { kind: n.kind }).next(n.children).closeNode() },
+      toMarkdown: { match: n => n.type.name === 'callout', runner: (s, n) => s.openNode('callout', undefined, { kind: n.attrs.kind }).next(n.content).closeNode() } }));
+    const hint = M.$prose(() => new M.Plugin({ props: { decorations(st) {
+      const d = st.doc; if (d.childCount !== 1 || d.firstChild.type.name !== 'paragraph' || d.firstChild.content.size) return null;
+      return M.DecorationSet.create(d, [M.Decoration.node(0, d.firstChild.nodeSize, { class: 'mde-empty', 'data-hint': T('Type / for headings, lists, tables…') })]);
+    } } }));
+    const watch = M.$prose(() => new M.Plugin({ view: () => ({ update: (v, before) => { if (!ready) return; if (!before.doc.eq(v.state.doc)) onChange(); refresh(); floats(); } }) }));
+    // an empty line is not written « <br /> »: Markdown has no empty lines, and the other readers would show the tag
+    const base = cm.commonmark.filter(p => ![cm.remarkPreserveEmptyLinePlugin].flat(2).includes(p));
+    ed = await M.Editor.make().config(ctx => {
+      ctx.set(M.rootCtx, page); ctx.set(M.defaultValueCtx, text); ctx.set(M.preserveSourceCtx, true);
+      ctx.update(M.remarkStringifyOptionsCtx, o => ({ ...o, bullet: '-', rule: '-', handlers: { ...o.handlers, ...WRITE } }));
+      ctx.update('nodeView', v => [...v, ['image', n => image(n, shown)], ['list_item', listItem], ['callout', (n, v2, at) => callout(n, v2, at, menu)]]);
+      ctx.update(M.editorViewOptionsCtx, o => ({ ...o, attributes: { class: 'mde-doc', spellcheck: 'true', 'aria-label': T('Document'), role: 'textbox', 'aria-multiline': 'true' }, handleKeyDown: keys,
+        handleDOMEvents: { click: onLink, auxclick: onLink, mousedown: below } }));
+    }).use(M.$remark('talixio', () => ours)).use(mark('underline', 'u')).use(highlight)
+      .use(M.$inputRule(ctx => M.markRule(/(?<![=\S])==([^\s=](?:[^=]*[^\s=])?)==$/, highlight.type(ctx))))
+      // the call-out after the paragraph: the first block known is the one an empty page or quote is filled with
+      .use(base).use(calloutNode).use(gf.gfm).use(M.history).use(M.clipboard).use(hint).use(watch).create();
+    view = ed.ctx.get(M.editorViewCtx);
+
+    // ---- what the caret is in, and what the tools do ----
+    const S = () => view.state, types = () => S().schema;
+    const run = c => { c(S(), view.dispatch, view); view.focus(); };
+    const call = (name, arg) => { ed.ctx.get(M.commandsCtx).call((cm[name + 'Command'] || gf[name + 'Command']).key, arg); view.focus(); };
+    const inside = name => { const { $from } = S().selection; for (let d = $from.depth; d > 0; d--) if ($from.node(d).type.name === name) return $from.node(d); return null; };
+    const marked = name => { const { from, to, empty, $from } = S().selection, m = types().marks[name]; return empty ? !!m.isInSet(S().storedMarks || $from.marks()) : S().doc.rangeHasMark(from, to, m); };
+    const markTool = (name, icon, label, key) => ({ icon, label, key, on: () => marked(name), run: () => run(M.toggleMark(types().marks[name])) });
+    const block = (name, attrs) => run(M.setBlockType(types().nodes[name], attrs));
+    const wrap = name => run(inside(name) ? M.lift : M.wrapIn(types().nodes[name]));
+    const TOOL = {
+      undo: { icon: 'undo-2', label: 'Undo', key: 'Ctrl+Z', run: () => run(M.undo), off: () => !M.undoDepth(S()) },
+      redo: { icon: 'redo-2', label: 'Redo', key: 'Ctrl+Shift+Z', run: () => run(M.redo), off: () => !M.redoDepth(S()) },
+      bold: markTool('strong', 'bold', 'Bold', 'Ctrl+B'), italic: markTool('emphasis', 'italic', 'Italic', 'Ctrl+I'),
+      underline: markTool('underline', 'underline', 'Underline', 'Ctrl+U'), strike: markTool('strike_through', 'strikethrough', 'Strikethrough'),
+      highlight: markTool('highlight', 'highlighter', 'Highlight', 'Ctrl+Shift+H'), code: markTool('inlineCode', 'code', 'Code in the text', 'Ctrl+E'),
+      bullets: { icon: 'list', label: 'Bullet list', on: () => !!inside('bullet_list') && inside('list_item')?.attrs.checked == null, run: () => call('toggleBulletList') },
+      numbers: { icon: 'list-ordered', label: 'Numbered list', on: () => !!inside('ordered_list'), run: () => call('toggleOrderedList') },
+      tasks: { icon: 'list-checks', label: 'Checklist', on: () => inside('list_item')?.attrs.checked != null, run: () => call('toggleTaskList') },
+      link: { icon: 'link', label: 'Link', key: 'Ctrl+K', on: () => marked('link'), run: a => linkForm(a) },
+      table: { icon: 'table', label: 'Table', off: () => !!inside('table'), run: a => (phone() ? call('insertTable', { row: 3, col: 3 }) : grid(a)) },
+      quote: { icon: 'text-quote', label: 'Quote', on: () => !!inside('blockquote'), run: () => wrap('blockquote') },
+      callout: { icon: 'info', label: 'Call-out', on: () => !!inside('callout'), run: () => wrap('callout') },
+      pre: { icon: 'square-code', label: 'Block of code', on: () => !!inside('code_block'), run: () => block(inside('code_block') ? 'paragraph' : 'code_block') },
+      rule: { icon: 'minus', label: 'Divider', run: () => call('insertHr') },
+      text: { icon: 'pilcrow', label: 'Paragraph', on: () => styleName() === 'Paragraph', run: () => block('paragraph') },
+      style: { menu: true, label: 'Style', run: a => menu(a, ['text', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map(k => TOOL[k])) },
+      insert: { icon: 'plus', label: 'Insert', menu: true, run: a => menu(a, ['quote', 'callout', 'pre', 'rule'].map(k => TOOL[k])) },
+    };
+    for (let level = 1; level <= 6; level++) TOOL['h' + level] = { icon: 'heading-' + level, label: 'Heading ' + level, cls: 'mde-h' + level, on: () => inside('heading')?.attrs.level === level, run: () => block('heading', { level }) };
+    const SLASH = ['h1', 'h2', 'h3', 'text', 'bullets', 'numbers', 'tasks', 'table', 'quote', 'callout', 'pre', 'rule'];
+    const styleName = () => inside('code_block') ? 'Code' : inside('heading') ? 'Heading ' + inside('heading').attrs.level : 'Paragraph';
+    const TABLE = [
+      { icon: 'between-horizontal-start', label: 'Add a row', run: () => call('addRowAfter') }, { icon: 'between-vertical-start', label: 'Add a column', run: () => call('addColAfter') },
+      { icon: 'text-align-start', label: 'Align the column to the left', run: () => align('left') }, { icon: 'text-align-center', label: 'Center the column', run: () => align('center') },
+      { icon: 'text-align-end', label: 'Align the column to the right', run: () => align('right') },
+      { menu: true, icon: 'ellipsis', label: 'More', run: a => {
+        const r = M.selectedRect(S()), rows = r.map.height, cols = r.map.width; // the first row is the head: Markdown has no table without one
+        menu(a, [
+          { icon: 'arrow-up', label: 'Move the row up', off: () => r.top < 2, run: () => call('moveRow', { from: r.top, to: r.top - 1 }) },
+          { icon: 'arrow-down', label: 'Move the row down', off: () => !r.top || r.top >= rows - 1, run: () => call('moveRow', { from: r.top, to: r.top + 1 }) },
+          { icon: 'arrow-left', label: 'Move the column left', off: () => !r.left, run: () => call('moveCol', { from: r.left, to: r.left - 1 }) },
+          { icon: 'arrow-right', label: 'Move the column right', off: () => r.left >= cols - 1, run: () => call('moveCol', { from: r.left, to: r.left + 1 }) },
+          { icon: 'x', label: 'Delete the row', off: () => !r.top, run: () => run(M.deleteRow) },
+          { icon: 'x', label: 'Delete the column', off: () => cols < 2, run: () => run(M.deleteColumn) },
+          { icon: 'trash', label: 'Delete the table', danger: true, run: () => run(M.deleteTable) }]);
+      } },
+    ];
+    function align(to) { // the whole column, as Markdown writes it
+      const r = M.selectedRect(S()), tr = S().tr;
+      for (let y = 0; y < r.map.height; y++) for (let x = r.left; x < r.right; x++) { const p = r.map.map[y * r.map.width + x], n = r.table.nodeAt(p); if (n) tr.setNodeMarkup(r.tableStart + p, null, { ...n.attrs, alignment: to }); }
+      view.dispatch(tr); view.focus();
+    }
+
+    // ---- the bars ----
+    const say = c => T(c.label) + (c.key ? ` (${T(c.key)})` : '');
+    const button = (k, c, cls = '') => `<button type="button" class="mde-btn${cls}" data-tool="${k}" title="${esc(say(c))}" aria-label="${esc(T(c.label))}"${c.menu ? ' aria-haspopup="menu" aria-expanded="false"' : ''}${c.on ? ' aria-pressed="false"' : ''}>`
+      + (k === 'style' ? `<span class="mde-style"></span>${ic('chevron-down')}` : ic(c.icon) + (k === 'insert' ? `<span>${esc(T(c.label))}</span>` : '')) + '</button>';
+    const line = keys => keys.map(k => (k === '|' ? '<i class="mde-sep"></i>' : button(k, TOOL[k]))).join('');
+    tools.innerHTML = line(['undo', 'redo', '|', 'style', '|', 'bold', 'italic', 'underline', 'strike', 'highlight', 'code', '|', 'bullets', 'numbers', 'tasks', '|', 'link', 'table', 'insert']);
+    bubble.innerHTML = line(['bold', 'italic', 'underline', 'highlight', 'code', 'link']);
+    tbar.innerHTML = TABLE.map((c, i) => button('t' + i, c)).join('');
+    const toolOf = k => (/^t\d$/.test(k) ? TABLE[+k[1]] : TOOL[k]);
+    function refresh() {
+      box.querySelectorAll('[data-tool]').forEach(b => { const c = toolOf(b.dataset.tool); if (c.on) b.setAttribute('aria-pressed', String(!!c.on())); if (c.off) b.disabled = !!c.off(); });
+      $('.mde-style').textContent = T(styleName());
+      for (const bar of [tools, bubble, tbar]) { // the Tab key's stop is never a button that is off (Undo, on a new page)
+        const L = [...bar.querySelectorAll('button:not(:disabled)')];
+        if (L.length && !L.some(b => b.tabIndex === 0)) { bar.querySelectorAll('button').forEach(b => { b.tabIndex = -1; }); L[0].tabIndex = 0; }
+      }
+    }
+    // one stop of the Tab key per bar, then the arrows (the toolbar pattern)
+    for (const bar of [tools, bubble, tbar]) {
+      const all = () => [...bar.querySelectorAll('button')];
+      all().forEach((b, i) => { b.tabIndex = i ? -1 : 0; });
+      bar.addEventListener('focusin', e => all().forEach(b => { b.tabIndex = b === e.target ? 0 : -1; }));
+      bar.addEventListener('keydown', e => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+        const L = all().filter(b => !b.disabled); L[(L.indexOf(document.activeElement) + step + L.length) % L.length]?.focus(); e.preventDefault();
+      });
+    }
+    box.addEventListener('mousedown', e => { if (e.target.closest('.mde-tools button,.mde-float button')) e.preventDefault(); }); // the selection stays
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-tool]');
+      if (e.target.closest('.mde-menu')) return;
+      const again = b && pop.from === b && !pop.hidden; shut(); if (!b || again) return;
+      const c = toolOf(b.dataset.tool); if (!c.menu) bubble.hidden = true;
+      c.run(b); refresh();
+    });
+
+    // ---- what floats over the page: placed in the box, so that it scrolls and closes with it ----
+    function place(el, r, above) {
+      el.hidden = false;
+      const a = box.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, gap = 6;
+      let y = above ? r.top - a.top - h - gap : r.bottom - a.top + gap;
+      if (y + h > a.height) y = r.top - a.top - h - gap;
+      if (y < 0) y = Math.min(r.bottom - a.top + gap, a.height - h);
+      el.style.left = Math.max(0, Math.min(r.left - a.left, a.width - w)) + 'px'; el.style.top = Math.max(0, y) + 'px';
+    }
+    const caret = () => { const { from, to } = S().selection, a = view.coordsAtPos(from), b = view.coordsAtPos(to, from === to ? 1 : -1); return { left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) }; };
+    const seen = r => { const p = page.getBoundingClientRect(); return r.bottom > p.top && r.top < p.bottom; };
+    function shut() { if (pop.hidden) return; pop.hidden = true; pop.innerHTML = ''; pop.className = 'mde-float menu mde-menu'; pop.onclick = pop.onpointerover = null; pop.from?.setAttribute?.('aria-expanded', 'false'); pop.from = null; }
+    function show(from, html, cls) { shut(); pop.innerHTML = html; if (cls) pop.classList.add(cls); pop.from = from; from?.setAttribute?.('aria-expanded', 'true'); place(pop, from ? from.getBoundingClientRect() : caret()); }
+    const entry = (c, i, attrs = '') => `<button type="button" class="menu-item${c.danger ? ' danger' : ''}" data-i="${i}"${c.off?.() ? ' disabled' : ''} ${attrs}>${ic(c.icon)}<span class="${c.cls || ''}">${esc(T(c.label))}</span>${c.key ? `<span class="hint">${esc(T(c.key))}</span>` : ''}</button>`;
+    function menu(from, L) {
+      show(from, L.map((c, i) => entry(c, i, c.on ? `role="menuitemradio" aria-checked="${!!c.on()}"` : 'role="menuitem"')).join(''));
+      pop.setAttribute('role', 'menu');
+      pop.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; shut(); view.focus(); L[+b.dataset.i].run(from); refresh(); };
+      if (from && from.matches(':focus-visible')) pop.querySelector('button')?.focus();
+    }
+    pop.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { const f = pop.from; shut(); f ? f.focus() : view.focus(); e.stopPropagation(); e.preventDefault(); return; }
+      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key], L = [...pop.querySelectorAll('.menu-item:not(:disabled)')]; if (!step || !L.length) return;
+      L[(L.indexOf(document.activeElement) + step + L.length) % L.length].focus(); e.preventDefault();
+    });
+    function grid(from) { // the size of a new table, on a grid
+      const W = 8, H = 6, at = i => [i % W + 1, (i / W | 0) + 1], size = (x, y) => T('{x} columns × {y} rows', { x, y });
+      show(from, `<div class="mde-grid">${Array.from({ length: W * H }, (_, i) => `<button type="button" data-i="${i}" aria-label="${esc(size(...at(i)))}"></button>`).join('')}</div><p class="muted small no-i18n">${esc(T('Choose the size'))}</p>`, 'mde-pad');
+      pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', T('Table'));
+      const paint = e => { const n = e.target.dataset?.i; if (n == null) return; const [x, y] = at(+n); pop.querySelectorAll('[data-i]').forEach((b, i) => b.classList.toggle('on', i % W < x && (i / W | 0) < y)); pop.querySelector('p').textContent = size(x, y); };
+      pop.onpointerover = paint;
+      pop.onclick = e => { const n = e.target.dataset?.i; if (n == null) return; const [col, row] = at(+n); shut(); view.focus(); call('insertTable', { row: Math.max(2, row), col }); };
+    }
+
+    // ---- links ----
+    /** The link under the caret: its mark and where it starts and ends. */
+    function linkAt() {
+      const { $from } = S().selection, type = types().marks.link, m = type.isInSet($from.marks()) || type.isInSet($from.nodeAfter?.marks || []);
+      if (!m) return null;
+      let from = $from.start(), at = from, to = from, hit = null;
+      $from.parent.forEach(n => { const on = m.isInSet(n.marks); if (on && at !== to) from = at; if (on) to = at + n.nodeSize; at += n.nodeSize; if (on && $from.pos >= from && $from.pos <= to) hit = [from, to]; });
+      return hit && { m, from: hit[0], to: hit[1] };
+    }
+    function linkForm(from) {
+      const was = linkAt(), { from: a, to: b, empty } = S().selection;
+      linkbar.hidden = true;
+      show(from?.isConnected && from.offsetParent ? from : null, `<form class="mde-linkform"><label>${esc(T('Address of the link'))}<input type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…"></label><button class="btn small btn-primary">${esc(T('Apply'))}</button><p class="muted small" role="alert"></p></form>`, 'mde-pad');
+      pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', T('Link'));
+      const input = pop.querySelector('input'); input.value = was?.m.attrs.href || ''; input.focus(); input.select();
+      pop.querySelector('form').addEventListener('submit', e => {
+        e.preventDefault();
+        const href = address(input.value);
+        if (!href) { pop.querySelector('p').textContent = T('This is not an address a link can open.'); return; }
+        shut();
+        const type = types().marks.link, m = type.create({ href }), tr = S().tr;
+        if (was) tr.removeMark(was.from, was.to, type).addMark(was.from, was.to, m);
+        else if (empty) tr.insert(a, types().text(href, [m]));
+        else tr.addMark(a, b, m);
+        view.dispatch(tr); view.focus();
+      });
+    }
+    function linkOpen(href) {
+      const file = href.match(/^\/files\/(\d+)/);
+      if (file && openFile) openFile(+file[1]);
+      else if (/^(https?:\/\/|mailto:|tel:)/i.test(href)) window.open(href, '_blank', 'noopener,noreferrer');
+    }
+    const canOpen = href => /^(https?:\/\/|mailto:|tel:)/i.test(href) || !!openFile && /^\/files\/\d+/.test(href);
+    linkbar.innerHTML = `<span class="no-i18n"></span><button type="button" class="mde-btn" data-l="open" title="${esc(T('Open the link'))}" aria-label="${esc(T('Open the link'))}">${ic('external-link')}</button>`
+      + `<button type="button" class="mde-btn" data-l="edit" title="${esc(T('Edit the link'))}" aria-label="${esc(T('Edit the link'))}">${ic('pencil')}</button>`
+      + `<button type="button" class="mde-btn" data-l="off" title="${esc(T('Remove the link'))}" aria-label="${esc(T('Remove the link'))}">${ic('link-broken')}</button>`;
+    linkbar.addEventListener('click', e => {
+      const what = e.target.closest('[data-l]')?.dataset.l, l = what && linkAt(); if (!l) return;
+      e.stopPropagation();
+      if (what === 'open') linkOpen(l.m.attrs.href);
+      if (what === 'edit') linkForm(null);
+      if (what === 'off') { view.dispatch(S().tr.removeMark(l.from, l.to, types().marks.link)); view.focus(); }
+    });
+    function onLink(v, e) { // a link in the text never leaves the page by itself: Ctrl+click opens it, as in a word processor
+      const a = e.target.closest?.('a[href]'); if (!a) return false;
+      e.preventDefault();
+      if (e.type === 'auxclick' ? e.button === 1 : e.ctrlKey || e.metaKey) linkOpen(a.getAttribute('href'));
+      return false;
+    }
+
+    // ---- the end of the page: a line to write on under a table, a block of code, a call-out ----
+    const needsLine = () => { const n = S().doc.lastChild; return n.type.name !== 'paragraph'; };
+    function addLine() { const tr = S().tr, end = S().doc.content.size; tr.insert(end, types().nodes.paragraph.create()); tr.setSelection(M.TextSelection.create(tr.doc, end + 1)); view.dispatch(tr.scrollIntoView()); view.focus(); }
+    function below(v, e) {
+      if (!ready || e.button || e.target !== v.dom || !needsLine() || e.clientY <= v.dom.lastElementChild.getBoundingClientRect().bottom) return false;
+      e.preventDefault(); addLine(); return true;
+    }
+
+    // ---- the keyboard ----
+    let L = [], pick = 0, closed = null; // « / »: its choices, the one in hand, the line where Escape closed it
+    function choose(i) {
+      const c = TOOL[L[i]], { $from } = S().selection;
+      slash.hidden = true; view.dispatch(S().tr.delete($from.start(), $from.end())); c.run(null); refresh();
+    }
+    slash.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { e.stopPropagation(); choose(+b.dataset.i); } });
+    function keys(v, e) {
+      if (!ready || e.isComposing) return false;
+      if (!slash.hidden) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { pick = (pick + (e.key === 'ArrowDown' ? 1 : L.length - 1)) % L.length; floats(); return true; }
+        if (e.key === 'Enter' || e.key === 'Tab') { choose(pick); return true; }
+        if (e.key === 'Escape') { closed = S().selection.$from.start(); slash.hidden = true; e.stopPropagation(); return true; }
+      }
+      if (e.key === 'Escape' && !pop.hidden) { shut(); e.stopPropagation(); return true; }
+      const mod = (e.ctrlKey || e.metaKey) && !e.altKey, k = e.key.toLowerCase();
+      if (mod && !e.shiftKey && k === 'u') { TOOL.underline.run(); return true; }
+      if (mod && e.shiftKey && k === 'h') { TOOL.highlight.run(); return true; }
+      if (mod && !e.shiftKey && k === 'k' && (!S().selection.empty || linkAt())) { e.stopPropagation(); linkForm(null); return true; } // else: the command palette
+      if (e.key === 'ArrowDown' && needsLine() && S().selection.empty && S().selection.$from.end(1) >= S().doc.content.size - 1 && v.endOfTextblock('down')) {
+        const at = S().selection.$from; // on the last line of the last block
+        if (at.pos + at.depth >= S().doc.content.size - 1 || inside('table') && M.selectedRect(S()).bottom === M.selectedRect(S()).map.height) { addLine(); return true; }
+      }
+      return false;
+    }
+    function floats() {
+      const sel = S().selection, on = view.hasFocus(), words = !sel.empty && sel instanceof M.TextSelection && S().doc.textBetween(sel.from, sel.to).trim();
+      const hide = el => { el.hidden = true; };
+      if (on && words && !phone() && pop.hidden && !inside('code_block') && seen(caret())) place(bubble, caret(), true); else hide(bubble);
+      const table = on && bubble.hidden && inside('table') && view.domAtPos(sel.from).node;
+      const t = table && (table.nodeType === 1 ? table : table.parentElement).closest('table'), r = t && t.getBoundingClientRect();
+      if (r && seen(r)) place(tbar, { left: r.left, top: Math.max(r.top, page.getBoundingClientRect().top + tbar.offsetHeight), bottom: r.bottom }, true); else hide(tbar);
+      const link = on && sel.empty && pop.hidden && linkAt();
+      if (link && seen(caret())) { const href = link.m.attrs.href; linkbar.firstChild.textContent = href; linkbar.querySelector('[data-l=open]').hidden = !canOpen(href); place(linkbar, caret()); } else hide(linkbar);
+      const p = sel.$from.parent, m = on && sel.empty && p.type.name === 'paragraph' && p.textContent.match(/^\/([\p{L}\d -]*)$/u);
+      if (!m) { hide(slash); pick = 0; closed = null; return; }
+      if (closed === sel.$from.start()) return;
+      L = SLASH.filter(k => !TOOL[k].off?.() && plain(T(TOOL[k].label)).includes(plain(m[1].trim())));
+      if (!L.length) { hide(slash); return; }
+      pick = Math.min(pick, L.length - 1);
+      slash.innerHTML = L.map((k, i) => entry(TOOL[k], i, `role="option" aria-selected="${i === pick}"${i === pick ? ' data-active' : ''}`)).join('');
+      place(slash, caret()); slash.children[pick].scrollIntoView({ block: 'nearest' });
+    }
+    page.addEventListener('scroll', () => { shut(); floats(); }, { passive: true });
+    const moved = e => { if (!box.isConnected) return; if (!box.contains(e.target)) shut(); floats(); };
+    document.addEventListener('focusin', moved); document.addEventListener('pointerdown', moved);
+
+    const sized = new ResizeObserver(() => { if (ready) floats(); }); sized.observe(box); // the window, the phone's keyboard
+    let start = S().doc; ready = true; refresh();
+    return {
+      view, box,
+      get markdown() { return ed.action(M.getMarkdown()); },
+      /** Has the text changed since it was opened, or since settle()? */
+      get changed() { return !start.eq(S().doc); },
+      settle() { start = S().doc; },
+      focus() { view.focus(); },
+      destroy() { ready = false; sized.disconnect(); document.removeEventListener('focusin', moved); document.removeEventListener('pointerdown', moved); return ed.destroy(); },
+    };
+  }
+
+  window.TalixioMd = { create, address };
+})();
