@@ -112,6 +112,8 @@ Elle suit les mêmes règles que toute question à l'assistant : le modèle de l
 personnelles et le niveau du dossier du fichier (un fichier du dossier d'un espace Secret, ouvert depuis Général, ne
 part que vers un modèle que Secret autorise).
 
+Une page Markdown affiche ces modifications dans son texte, pas dans la liste : voir *Notes* plus bas.
+
 ## Le même fichier dans plusieurs fenêtres ou appareils
 Vous pouvez ouvrir un fichier dans plusieurs fenêtres ou sur plusieurs appareils (votre ordinateur et votre téléphone,
 deux onglets) en même temps. Sous le nom du fichier, le lecteur indique alors où il est aussi ouvert (« Ouvert aussi
@@ -320,6 +322,12 @@ exactement tel quel.
   serveur.
 - **Sur un téléphone**, le fichier s'ouvre en mode lecture ; appuyez sur **Modifier** pour écrire. Les outils sont alors
   sous la page.
+
+**Demandez une modification à l'assistant** avec le bouton aux étoiles : dites quoi changer, ou choisissez *Plus court*,
+*Plus clair*, *Corriger les fautes* ou *Plus formel*. Sélectionnez d'abord des mots pour ne changer que ceux-là. Ses
+modifications s'affichent dans la page : ce qui part est barré, ce qui arrive est à côté. Acceptez ou refusez chacune dans
+le texte, ou depuis la barre au-dessus de la page, qui permet aussi de tout accepter ou de tout refuser. Rien n'entre
+dans la page avant votre accord ; Ctrl+Z l'annule.
 
 *Plein écran* donne toute la fenêtre à la page ; Échap ferme d'abord un menu ou la recherche, puis en sort.
 

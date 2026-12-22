@@ -1,6 +1,6 @@
 // 1.98.0 (docs/design/explorateur.md, task 4.1): the assistant beside the open file proposes a change to it. Its changes are
 // shown one by one (removed lines, added lines, the words that differ marked), each accepted or refused; the accepted ones
-// go into the editor, unsaved until saved. With the echo model, « replace A with B » is done (src/EchoProvider.php).
+// go into the editor, unsaved until saved. A Markdown page shows them in its text instead (1.232.0, propose1232.mjs). With the echo model, « replace A with B » is done (src/EchoProvider.php).
 import { idle } from './flows.mjs';
 
 const FOLDER = '/Docedit 198';
@@ -16,7 +16,7 @@ async function seed(page) {
       ids[n] = r.file?.id ?? r.id ?? r.files?.[0]?.id;
     }
     return ids;
-  }, [FOLDER, [['Trip.md', TRIP], ['Seasons.csv', 'name,season\nAnn,spring\nBob,summer\n'], ['Plain.txt', 'One spring.\n']]]);
+  }, [FOLDER, [['Trip.txt', TRIP], ['Seasons.csv', 'name,season\nAnn,spring\nBob,summer\n'], ['Plain.txt', 'One spring.\n']]]);
 }
 const content = page => page.evaluate(() => viewerContent?.());
 const open = async (page, id) => {
@@ -39,9 +39,9 @@ export default async ({ page, base, check }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto(`${base}/${HASH}`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(page);
   const ids = await seed(page);
-  check('docedit: a note, a table and a text uploaded', !!ids['Trip.md'] && !!ids['Seasons.csv'] && !!ids['Plain.txt'], JSON.stringify(ids));
+  check('docedit: a note, a table and a text uploaded', !!ids['Trip.txt'] && !!ids['Seasons.csv'] && !!ids['Plain.txt'], JSON.stringify(ids));
 
-  await open(page, ids['Trip.md']);
+  await open(page, ids['Trip.txt']);
   await page.click('#viewer-assist-btn');
   check('docedit: the assistant beside a note offers « Change » next to « Ask »', await page.isVisible('#viewer-assist [data-va-propose]')
     && /Modifier|Change/.test(await page.textContent('#viewer-assist [data-va-propose]')));
@@ -66,8 +66,8 @@ export default async ({ page, base, check }) => {
   await page.click(`${last} [data-va-apply]`); await idle(page);
   check('docedit: only the accepted change goes into the editor', (await content(page)) === TRIP.replace('spring', 'June'), JSON.stringify(await content(page)));
   check('docedit: the proposal says what was applied, its buttons gone', /1 .*2/.test(await page.textContent(`${last} .va-edit-head`)) && !(await page.$(`${last} [data-va-apply]`)));
-  await page.waitForFunction(id => !ftabOf(id).dirty, ids['Trip.md'], { timeout: 10000 }); // 1.229.0: a Markdown page saves itself
-  const saved = await page.evaluate(async id => (await (await fetch(`api/files/${id}/text`, { headers: { 'X-Talixio': '1' } })).json()).text, ids['Trip.md']);
+  await page.click('#viewer-save'); await idle(page);
+  const saved = await page.evaluate(async id => (await (await fetch(`api/files/${id}/text`, { headers: { 'X-Talixio': '1' } })).json()).text, ids['Trip.txt']);
   check('docedit: saved, the file holds the accepted change only', saved === TRIP.replace('spring', 'June'), JSON.stringify(saved));
 
   // the document changed after the proposal: nothing is applied, the user is told

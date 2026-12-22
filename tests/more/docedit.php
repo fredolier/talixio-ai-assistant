@@ -46,6 +46,19 @@ check('docedit: nothing is written: the file is as it was', file_get_contents($p
 check('docedit: nothing is added to the conversation', (int)$app->store->q('SELECT COUNT(*) FROM messages')->fetchColumn() === $msgs);
 check('docedit: the usage is counted, as « document »', (int)$app->store->q("SELECT COUNT(*) FROM usage WHERE source = 'document'")->fetchColumn() === 1);
 
+// 1.232.0: some words selected: they alone are asked for, the document is there to be understood
+\Talixio\Privacy::begin();
+$r = $app->docEdit()->propose($id, 'Say autumn instead of spring', $draft, 0, 'The spring budget of sophie.martin@acme-industrie.fr');
+$call = end($fake->calls); $sent = \Talixio\Content::text(end($call['messages'])['content'] ?? '');
+check('docedit: a passage has its own instructions, no context and no tools', str_starts_with($call['system'], DocEdit::SYSTEM_PASSAGE) && $call['context'] === '' && $call['tools'] === []);
+check('docedit: … the document around it, and both masked', str_contains($sent, 'An unsaved line.') && preg_match('#<passage>\nThe spring budget of .+\n</passage>$#', $sent) && !str_contains($sent, 'sophie.martin@acme-industrie.fr'), $sent);
+$long = str_repeat("Far away.\n", 12_000) . "The spring budget.\n" . str_repeat("Far away.\n", 12_000);
+$app->docEdit()->propose($id, 'Say autumn', $long, 0, 'The spring budget.');
+$call = end($fake->calls); $sent = \Talixio\Content::text(end($call['messages'])['content'] ?? '');
+check('docedit: a passage of a very long document is changed, with what stands around it', mb_strlen($sent) < 101_000 && substr_count($sent, 'The spring budget.') === 2, (string)mb_strlen($sent));
+check('docedit: the tags the model may repeat are taken off', DocEdit::clean("<passage>\nNew.\n</passage>", 'Old.') === 'New.');
+$fake->calls = array_slice($fake->calls, 0, 1);
+
 // what it refuses
 $err = function (callable $f): string { try { $f(); return ''; } catch (\Throwable $e) { return get_class($e) . ': ' . $e->getMessage(); } };
 $pdf = $mk('Scan.pdf', "%PDF-1.4\n%%EOF\n");

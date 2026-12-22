@@ -3456,6 +3456,20 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .mde-find{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1);padding:var(--sp-2) var(--sp-3);background:var(--card);border-bottom:1px solid var(--border)}
 .mde-find input{flex:1 1 var(--mde-field);min-width:0;max-width:calc(1.5 * var(--mde-field))}
 .mde-find .btn{flex:none}
+.mde-review:not([hidden]){flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1);padding:var(--sp-2) var(--sp-3);background:var(--brand-soft);border-bottom:1px solid var(--brand-border);font-size:var(--fs-2)}
+.mde-review>[role=status]{margin-right:var(--sp-2);font-weight:var(--fw-semibold)}
+.mde-asked{background:var(--brand-soft);box-shadow:0 0 0 2px var(--brand-soft);border-radius:var(--r-sm)}
+.mde-old{color:var(--muted-foreground);background:var(--status-failed-bg);text-decoration:line-through;text-decoration-color:var(--destructive)}
+.mde-old.block{border-radius:var(--r-sm);opacity:.7}
+.mde-new ins{margin-left:var(--sp-half);padding:0 var(--sp-half);border-radius:var(--r-sm);background:var(--status-done-bg);color:var(--foreground);text-decoration:none}
+.mde-new.block>div>ul{list-style:disc}.mde-new{cursor:pointer}
+.mde-new.block{position:relative;margin:var(--sp-2) 0;list-style:none}
+.mde-new.block>div{padding:var(--sp-2) var(--sp-3);border-left:2px solid var(--success);border-radius:var(--r-sm);background:var(--status-done-bg)}.mde-new.block>div>:last-child{margin-bottom:0}
+.mde-new.on ins,.mde-new.block.on>div{box-shadow:0 0 0 1px var(--success)}
+.mde-verdict{display:inline-flex;gap:var(--sp-half);margin:0 var(--sp-1);vertical-align:middle;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);box-shadow:var(--shadow-xs)}
+.mde-verdict .mde-btn{min-width:var(--sp-6);height:var(--sp-6);padding:0}.mde-verdict [data-v=yes]{color:var(--success)}.mde-verdict [data-v=no]{color:var(--destructive)}
+.mde-ask{display:grid;gap:var(--sp-2);width:min(var(--w-popover),80vw)}.mde-ask label{display:grid;gap:var(--sp-1);font-size:var(--fs-2);color:var(--muted-foreground)}
+.mde-quick{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
 .mde-replace:not([hidden]){flex:1 1 var(--mde-field);display:flex;align-items:center;gap:var(--sp-1)}
 .mde-count{min-width:calc(2 * var(--h-btn))}
 .mde-doc .ProseMirror-search-match{background:var(--mde-mark)}
@@ -3540,6 +3554,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   .mde-page{padding:0;background:var(--card)}.mde-page>.milkdown{border:0;border-radius:0;box-shadow:none}.mde-page>.md-front{width:auto;margin:var(--sp-3) var(--sp-3) 0;background:var(--muted)}
   /* the buttons above the page, the tools under it, by the thumb and over the keyboard (interactive-widget=resizes-content) */
   .md-bar{display:contents}
+  .mde-verdict{display:none} /* the bar above has them, larger */
   .mde-find input{flex-basis:0}.mde-find>[data-f=case]{display:none}
   .mde-find>[data-f=close]{order:1}.mde-replace:not([hidden]){order:2;flex-basis:100%}
   .md-acts{order:-1;flex:none;padding:var(--sp-half) var(--sp-2);background:var(--card);border-bottom:1px solid var(--border)}

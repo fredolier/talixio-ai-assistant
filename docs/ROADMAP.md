@@ -1278,6 +1278,8 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   PDF (`Documents::export`), footnotes in `Markdown::document`, the same writing in the chat's `md()`. LibreOffice was
   tried: it fetches no outside picture itself, but a Word file kept the link to it, now taken out. Left: the size of a
   picture (Markdown has none), a caption under it, an export with the space's own letterhead.
+- Done (1.232.0): delivery 5: the assistant in the text (`changes()` and `review` in mdedit.js, `DocEdit` with `$passage`).
+  Left: ready-made requests of one's own; the answer shown as it is written.
 - Planned (2026-12-12): **a real file explorer**, 111 points in 4 steps: (1) explorer and full screen for the current
   editors (tabs, preview pane, context menu, Ctrl P, New dialog, assistant beside the file, favourites); (2) PDF.js
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online

@@ -1,10 +1,12 @@
 /* Talixio — the Markdown editor (1.227.0): a document edited as a page, saved as a plain Markdown file.
  * Loaded by app.js the first time a Markdown file is edited. No request, nothing global but window.TalixioMd.
- * - TalixioMd.create(M, box, text, { bar, reading, locked, onChange, onScroll, openFile, pictures }): M is vendor/milkdown-<version>.js
+ * - TalixioMd.create(M, box, text, { bar, reading, locked, onChange, onScroll, openFile, pictures, assistant, onReview }): M is vendor/milkdown-<version>.js
  *   (Milkdown and ProseMirror, the engine); this file holds what is ours: the marks and blocks Milkdown does not have, and the
  *   tools around the page. bar: where the tools go (above the page when not given). reading: the page is shown, not written
  *   (read(on) changes it); its check boxes still work, unless locked (a file one may not change).
  *   pictures: { add(file), pick() }, both giving { src, alt } or null: a picture kept in the library, then named in the text.
+ *   assistant(instruction, passage): what the assistant makes of it (Markdown), null when it could not; its changes are shown in the
+ *   text (review), each accepted or refused; onReview({ accepted, total, lost }) when none is left. Needs docdiff.js (TalixioDiff).
  * What the file holds: common Markdown and GitHub's tables, check boxes and footnotes, plus
  *   underline <u>text</u>, highlight ==text==, call-outs « > [!NOTE] » (GitHub's five kinds).
  * Only the blocks that were changed are written again (preserveSourceCtx): the rest of the file keeps its characters.
@@ -135,15 +137,75 @@
     return /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(v) || !/^[^\s/]+\.[^\s]+$/.test(v) ? null : 'https://' + v;
   }
 
-  async function create(M, box, text, { bar = null, reading = false, locked = false, onChange = () => {}, onScroll = () => {}, openFile = null, pictures = null } = {}) {
+  // ---- two versions of a page compared: what changes, and where ----
+  const SAYS = ['level', 'kind', 'src', 'alt', 'title', 'href', 'alignment', 'language', 'value', 'order'];
+  const seen = new WeakMap();
+  /** What a node says, in one string: its kind, its text, its marks; not what the engine adds for itself (ids, spacing). */
+  function sig(n) {
+    let s = seen.get(n); if (s != null) return s;
+    const a = SAYS.filter(k => n.attrs[k]).map(k => k + '=' + n.attrs[k]);
+    if (n.type.name === 'list_item') a.push('checked=' + n.attrs.checked); if (/^footnote/.test(n.type.name)) a.push('label=' + n.attrs.label);
+    s = `${n.type.name}(${a})${n.marks.map(m => m.type.name + (m.attrs.href || '')).sort()}`;
+    if (n.isText) s += ':' + n.text; else { const kids = []; n.forEach(c => kids.push(sig(c))); s += `{${kids.join('|')}}`; }
+    seen.set(n, s); return s;
+  }
+  /** A paragraph cut into words, each with its place in it. */
+  function words(node) {
+    const out = [];
+    node.forEach((c, at) => {
+      if (!c.isText) { out.push({ s: sig(c), from: at, to: at + c.nodeSize }); return; }
+      const how = sig(c.type.schema.text('x', c.marks));
+      for (const m of c.text.matchAll(/[\p{L}\p{N}_]+|\s+|[^\p{L}\p{N}_\s]/gu)) out.push({ s: how + m[0], text: m[0], from: at + m.index, to: at + m.index + m[0].length });
+    });
+    return out;
+  }
+  /** The changes from one page to another: [{ pieces: [{ from, to, nodes }], inline, list }], places in the first. */
+  function changes(was, now) {
+    const D = window.TalixioDiff, out = [];
+    const block = (from, to, nodes, parent) => out.push({ pieces: [{ from, to, nodes }], list: /_list$/.test(parent.type.name) ? parent : null });
+    const inline = (a, b, at) => {
+      const A = words(a), B = words(b), L = []; let by = 0;
+      for (const h of D.hunks(A.map(x => x.s), B.map(x => x.s))) {
+        const last = L[L.length - 1], gap = last && A.slice(last.a1, h.at);
+        const one = { a0: h.at, a1: h.at + h.del.length, b0: h.at + by, b1: h.at + by + h.add.length }; by += h.add.length - h.del.length;
+        if (last && gap.every(x => /^\s+$/.test(x.text || ''))) { last.a1 = one.a1; last.b1 = one.b1; } else L.push(one); // words beside each other change together
+      }
+      const n = A.reduce((k, x) => k + (x.text?.trim().length || 0), 0), gone = L.reduce((k, x) => k + A.slice(x.a0, x.a1).reduce((j, y) => j + (y.text?.trim().length || 0), 0), 0);
+      if (L.length > 3 && gone > n * 0.6) L.splice(0, L.length, { a0: 0, a1: A.length, b0: 0, b1: B.length }); // rewritten: the old sentence, then the new one
+      const place = (T, i, end) => (i < T.length ? T[i].from : end), nodes = x => { const k = []; b.content.cut(place(B, x.b0, b.content.size), x.b1 ? B[x.b1 - 1].to : 0).forEach(c => k.push(c)); return k; };
+      out.push({ inline: true, pieces: L.map(x => { const from = at + place(A, x.a0, a.content.size); return { from, to: x.a1 > x.a0 ? at + A[x.a1 - 1].to : from, nodes: x.b1 > x.b0 ? nodes(x) : [] }; }) });
+    };
+    const walk = (a, b, at) => {
+      const A = [], B = []; a.forEach((n, o) => A.push({ n, p: at + o })); b.forEach(n => B.push(n));
+      const H = D.hunks(A.map(x => sig(x.n)), B.map(sig)); let by = 0;
+      if (/^table/.test(a.type.name) && H.some(h => h.del.length !== h.add.length)) return false; // a row or a column more: the table is shown whole
+      for (const h of H) {
+        const olds = A.slice(h.at, h.at + h.del.length), news = B.slice(h.at + by, h.at + by + h.add.length); by += news.length - olds.length;
+        if (olds.length && olds.length === news.length) { olds.forEach((o, i) => pair(o, news[i], a)); continue; }
+        const last = olds[olds.length - 1], from = olds.length ? olds[0].p : h.at < A.length ? A[h.at].p : at + a.content.size;
+        block(from, last ? last.p + last.n.nodeSize : from, news, a);
+      }
+      return true;
+    };
+    const pair = (o, n, parent) => {
+      const same = o.n.type === n.type && sig(o.n.type.create(o.n.attrs)) === sig(n.type.create(n.attrs));
+      if (same && n.isTextblock && !n.type.spec.code) return inline(o.n, n, o.p + 1);
+      if (same && !n.isTextblock && !n.isLeaf) { const k = out.length; if (walk(o.n, n, o.p + 1)) return undefined; out.length = k; }
+      return block(o.p, o.p + o.n.nodeSize, [n], parent);
+    };
+    walk(was, now, 0);
+    return out;
+  }
+
+  async function create(M, box, text, { bar = null, reading = false, locked = false, onChange = () => {}, onScroll = () => {}, openFile = null, pictures = null, assistant = null, onReview = () => {} } = {}) {
     box.classList.add('mde');
-    box.innerHTML = '<form class="mde-find" role="search" hidden></form><div class="mde-page"></div>'
+    box.innerHTML = '<form class="mde-find" role="search" hidden></form><div class="mde-review" role="region" hidden></div><div class="mde-page"></div>'
       + '<div class="mde-float mde-bubble" role="toolbar" hidden></div><div class="mde-float mde-tbar" role="toolbar" hidden></div><div class="mde-float mde-link" hidden></div><div class="mde-float mde-link mde-pic" hidden></div>'
       + '<div class="mde-float menu mde-slash" role="listbox" hidden></div><div class="mde-float menu mde-menu" hidden></div>';
     const $ = s => box.querySelector(s);
     const tools = document.createElement('div'); tools.className = 'mde-tools'; tools.setAttribute('role', 'toolbar');
     if (bar) bar.replaceChildren(tools); else box.prepend(tools);
-    const find = $('.mde-find'), page = $('.mde-page'), bubble = $('.mde-bubble'), tbar = $('.mde-tbar'), linkbar = $('.mde-link'), picbar = $('.mde-pic'), slash = $('.mde-slash'), pop = $('.mde-menu');
+    const find = $('.mde-find'), page = $('.mde-page'), bubble = $('.mde-bubble'), tbar = $('.mde-tbar'), linkbar = $('.mde-link'), picbar = $('.mde-pic'), panel = $('.mde-review'), slash = $('.mde-slash'), pop = $('.mde-menu');
     tools.setAttribute('aria-label', T('Formatting')); bubble.setAttribute('aria-label', T('Selection')); tbar.setAttribute('aria-label', T('Table')); slash.setAttribute('aria-label', T('Insert'));
     const cm = M.commonmark, gf = M.gfm, shown = new Set();
     let view = null, ed = null, ready = false;
@@ -161,13 +223,22 @@
       const d = st.doc; if (reading || d.childCount !== 1 || d.firstChild.type.name !== 'paragraph' || d.firstChild.content.size) return null;
       return M.DecorationSet.create(d, [M.Decoration.node(0, d.firstChild.nodeSize, { class: 'mde-empty', 'data-hint': T('Type / for headings, lists, tables…') })]);
     } } }));
-    const watch = M.$prose(() => new M.Plugin({ view: () => ({ update: (v, before) => { if (!ready) return; if (!before.doc.eq(v.state.doc)) { onChange(); count(); } refresh(); floats(); } }) }));
+    const watch = M.$prose(() => new M.Plugin({ view: () => ({ update: (v, before) => { if (!ready) return; if (!before.doc.eq(v.state.doc)) { onChange(); count(); } refresh(); floats(); reviewed(); } }) }));
     // where a picture being sent will go: the place follows what is typed meanwhile
     const holes = new M.Plugin({ state: { init: () => M.DecorationSet.empty, apply(tr, set) {
       set = set.map(tr.mapping, tr.doc); const m = tr.getMeta(holes);
       if (m?.add != null) set = set.add(tr.doc, [M.Decoration.widget(m.add, () => { const x = document.createElement('span'); x.className = 'md-img-none'; x.textContent = T('Adding the picture…'); return x; }, { id: m.id })]);
       return m?.done ? set.remove(set.find(null, null, d => d.id === m.done)) : set;
     } }, props: { decorations: st => holes.getState(st) } });
+    // the assistant's changes: { list, on (the one looked at), asked (the words it is working on) }; their places follow what is typed
+    const review = new M.Plugin({ state: { init: () => ({ list: [] }), apply(tr, st) {
+      const m = tr.getMeta(review); if (m) st = { ...st, ...m };
+      if (!tr.docChanged || m?.list) return st;
+      const at = (p, side) => tr.mapping.map(p, side), move = x => (x.from === x.to ? { ...x, from: at(x.from, -1), to: at(x.from, -1) } : { ...x, from: at(x.from, 1), to: at(x.to, -1) });
+      const list = st.list.map(c => ({ ...c, pieces: c.pieces.map(p => ({ was: p, now: move(p) })).filter(p => p.was.from === p.was.to || p.now.from < p.now.to).map(p => p.now) })).filter(c => c.pieces.length);
+      const asked = st.asked && move(st.asked);
+      return { ...st, list, asked: asked && asked.from < asked.to ? asked : null };
+    } }, props: { decorations: st => shownChanges(st) } });
     // an empty line is not written « <br /> »: Markdown has no empty lines, and the other readers would show the tag
     const base = cm.commonmark.filter(p => ![cm.remarkPreserveEmptyLinePlugin].flat(2).includes(p));
     ed = await M.Editor.make().config(ctx => {
@@ -180,7 +251,7 @@
     }).use(M.$remark('talixio', () => ours)).use(mark('underline', 'u')).use(highlight)
       .use(M.$inputRule(ctx => M.markRule(/(?<![=\S])==([^\s=](?:[^=]*[^\s=])?)==$/, highlight.type(ctx))))
       // the call-out after the paragraph: the first block known is the one an empty page or quote is filled with
-      .use(base).use(calloutNode).use(gf.gfm).use(M.history).use(M.clipboard).use(hint).use(M.$prose(() => holes)).use(M.$prose(() => M.search())).use(watch).create();
+      .use(base).use(calloutNode).use(gf.gfm).use(M.history).use(M.clipboard).use(hint).use(M.$prose(() => holes)).use(M.$prose(() => review)).use(M.$prose(() => M.search())).use(watch).create();
     view = ed.ctx.get(M.editorViewCtx);
 
     // ---- what the caret is in, and what the tools do ----
@@ -215,6 +286,7 @@
       insert: { icon: 'plus', label: 'Insert', menu: true, run: a => menu(a, ['quote', 'callout', 'pre', 'rule'].map(k => TOOL[k])) },
     };
     for (let level = 1; level <= 6; level++) TOOL['h' + level] = { icon: 'heading-' + level, label: 'Heading ' + level, cls: 'mde-h' + level, on: () => inside('heading')?.attrs.level === level, run: () => block('heading', { level }) };
+    if (assistant) TOOL.ai = { icon: 'sparkles', label: 'Ask the assistant for a change', menu: true, off: () => !!waiting, run: a => askForm(a) };
     const SLASH = ['h1', 'h2', 'h3', 'text', 'bullets', 'numbers', 'tasks', ...(pictures ? ['picture'] : []), 'table', 'quote', 'callout', 'pre', 'rule'];
     const styleName = () => inside('code_block') ? 'Code' : inside('heading') ? 'Heading ' + inside('heading').attrs.level : 'Paragraph';
     const TABLE = [
@@ -244,8 +316,8 @@
     const button = (k, c, cls = '') => `<button type="button" class="mde-btn${cls}" data-tool="${k}" title="${esc(say(c))}" aria-label="${esc(T(c.label))}"${c.menu ? ' aria-haspopup="menu" aria-expanded="false"' : ''}${c.on ? ' aria-pressed="false"' : ''}>`
       + (k === 'style' ? `<span class="mde-style"></span>${ic('chevron-down')}` : ic(c.icon) + (k === 'insert' ? `<span>${esc(T(c.label))}</span>` : '')) + '</button>';
     const line = keys => keys.map(k => (k === '|' ? '<i class="mde-sep"></i>' : button(k, TOOL[k]))).join('');
-    tools.innerHTML = line(['undo', 'redo', '|', 'style', '|', 'bold', 'italic', 'underline', 'strike', 'highlight', 'code', '|', 'bullets', 'numbers', 'tasks', '|', 'link', ...(pictures ? ['picture'] : []), 'table', 'insert']);
-    bubble.innerHTML = line(['bold', 'italic', 'underline', 'strike', 'highlight', 'code', 'link']);
+    tools.innerHTML = line(['undo', 'redo', '|', 'style', '|', 'bold', 'italic', 'underline', 'strike', 'highlight', 'code', '|', 'bullets', 'numbers', 'tasks', '|', 'link', ...(pictures ? ['picture'] : []), 'table', 'insert', ...(assistant ? ['ai'] : [])]);
+    bubble.innerHTML = line(['bold', 'italic', 'underline', 'strike', 'highlight', 'code', 'link', ...(assistant ? ['ai'] : [])]);
     tbar.innerHTML = TABLE.map((c, i) => button('t' + i, c)).join('');
     const toolOf = k => (/^t\d$/.test(k) ? TABLE[+k[1]] : TOOL[k]);
     function refresh() {
@@ -409,6 +481,122 @@
       e.preventDefault(); addLine(); return true;
     }
 
+    // ---- the assistant's changes, in the text ----
+    let waiting = 0, asks = 0, tally = null; // waiting: the number of the request under way; tally: what was accepted so far
+    const changed = () => review.getState(S());
+    const draw = nodes => { // built in a page that loads nothing: a picture from another site stays its address
+      if (!types().cached.domSerializer) view.serializeForClipboard(S().doc.slice(0, S().doc.firstChild.nodeSize)); // ProseMirror makes its writer at the first copy
+      const calm = document.implementation.createHTMLDocument(''), d = types().cached.domSerializer.serializeFragment(S().doc.type.create(null, nodes).content, { document: calm });
+      d.querySelectorAll('img').forEach(i => { const src = i.getAttribute('src') || '', own = src.match(/^\/files\/(\d+)$/); if (own) i.setAttribute('src', 'api/files/' + own[1]); else i.replaceWith(`[${i.alt || src}]`); });
+      d.querySelectorAll('[data-callout]').forEach(c => { c.className = 'mde-callout'; const b = calm.createElement('div'); b.append(...c.childNodes); c.append(b); });
+      return document.importNode(d, true);
+    };
+    const verdict = (id, off) => { const b = document.createElement('span'); b.className = 'mde-verdict'; b.innerHTML = [['yes', 'check', 'Accept'], ['no', 'x', 'Refuse']].map(([k, i, l]) => `<button type="button" class="mde-btn" data-v="${k}" data-id="${id}" title="${esc(T(l))}" aria-label="${esc(T(l))}">${ic(i)}</button>`).join(''); return b; };
+    function shownChanges(st) {
+      const { list, on, asked } = review.getState(st), D = [];
+      if (asked) D.push(M.Decoration.inline(asked.from, asked.to, { class: 'mde-asked' }));
+      list.forEach(c => { const mine = c.id === on ? ' on' : '';
+        c.pieces.forEach((p, i) => {
+          const last = i === c.pieces.length - 1, el = () => {
+            const d = document.createElement(c.inline ? 'span' : c.list ? 'li' : 'div'); d.className = 'mde-new' + (c.inline ? '' : ' block') + mine; d.contentEditable = 'false'; d.dataset.change = c.id;
+            if (p.nodes.length) { const x = document.createElement(c.inline ? 'ins' : 'div'); x.append(c.inline ? drawWords(p.nodes) : draw(c.list ? [c.list.type.create(c.list.attrs, p.nodes)] : p.nodes)); d.append(x); }
+            if (last) d.append(verdict(c.id)); return d;
+          };
+          if (p.to > p.from) { if (c.inline) D.push(M.Decoration.inline(p.from, p.to, { class: 'mde-old' + mine })); else st.doc.nodesBetween(p.from, p.to, (n, at) => { if (at < p.from || at + n.nodeSize > p.to) return true; D.push(M.Decoration.node(at, at + n.nodeSize, { class: 'mde-old block' + mine })); return false; }); }
+          D.push(M.Decoration.widget(p.to, el, { side: 1, key: `${c.id}.${i}${mine}`, ignoreSelection: true, stopEvent: () => true }));
+        });
+      });
+      return M.DecorationSet.create(st.doc, D);
+    }
+    const drawWords = nodes => { const f = draw([types().nodes.paragraph.create(null, nodes)]), x = document.createDocumentFragment(); x.append(...f.firstChild.childNodes); return x; };
+    /** The page against another version of it: the number of changes now shown. */
+    function compare(now) {
+      const list = changes(S().doc, now).map((c, i) => ({ ...c, id: `${asks}-${i}` }));
+      tally = list.length ? { accepted: 0, total: list.length } : null;
+      view.dispatch(S().tr.setMeta(review, { list, on: list[0]?.id, asked: null })); if (list.length) look(0);
+      return list.length;
+    }
+    const index = () => { const { list, on } = changed(); return Math.max(0, list.findIndex(c => c.id === on)); };
+    function look(i) { // one change after the other, brought into view
+      const { list } = changed(); if (!list.length) return;
+      const c = list[(i + list.length) % list.length]; view.dispatch(S().tr.setMeta(review, { on: c.id }));
+      const el = view.dom.querySelector(`[data-change="${c.id}"]`), r = el?.getBoundingClientRect(), p = page.getBoundingClientRect();
+      if (r && (r.top < p.top || r.bottom > p.bottom)) el.scrollIntoView({ block: 'center' });
+    }
+    function decide(ids, yes) {
+      const { list, on } = changed(), mine = list.filter(c => ids.includes(c.id)), rest = list.filter(c => !ids.includes(c.id)), next = Math.max(0, list.findIndex(c => c.id === on)); if (!mine.length) return;
+      if (yes) {
+        const tr = S().tr;
+        for (const p of mine.flatMap(c => c.pieces).sort((a, b) => b.from - a.from)) { if (p.nodes.length) tr.replaceWith(p.from, p.to, p.nodes); else tr.deleteRange(p.from, p.to); }
+        tally.accepted += mine.length; view.dispatch(tr);
+      }
+      const left = changed().list.filter(c => rest.some(x => x.id === c.id));
+      view.dispatch(S().tr.setMeta(review, { list: left, on: left[Math.min(next, left.length - 1)]?.id }));
+      if (left.length) look(index());
+    }
+    function reviewed() { // the bar above the page, and the end of it
+      const { list } = changed(), was = panel.dataset.state;
+      if (tally && !list.length) { const t = tally; tally = null; panel.hidden = true; panel.dataset.state = ''; const held = panel.contains(document.activeElement); if (held) view.focus(); onReview(t); return; }
+      const state = waiting ? 'wait' : list.length ? `${index()}/${list.length}` : ''; if (state === was || !waiting && !list.length && !was) return;
+      panel.dataset.state = state; panel.hidden = !state; if (!state) return;
+      const b = (k, label, icon, cls = 'btn small') => `<button type="button" class="${cls}" data-r="${k}"${icon ? ` title="${esc(T(label))}" aria-label="${esc(T(label))}"` : ''}>${icon ? ic(icon) : esc(T(label))}</button>`;
+      const held = panel.contains(document.activeElement) && document.activeElement.dataset.r;
+      panel.setAttribute('aria-label', T('The assistant\'s changes'));
+      panel.innerHTML = waiting ? `<span class="va-wait">${ic('loader-circle')}</span><span role="status">${esc(T('The assistant is writing its changes…'))}</span>${b('stop', 'Cancel')}`
+        : `<span role="status">${esc(T('Change {n} of {total}', { n: index() + 1, total: list.length }))}</span>${b('prev', 'Previous change', 'chevron-up', 'mde-btn')}${b('next', 'Next change', 'chevron-down', 'mde-btn')}`
+          + `${b('yes', 'Accept', '', 'btn small btn-primary')}${b('no', 'Refuse')}<i class="mde-sep"></i>${b('all', 'Accept all', '', 'btn small btn-quiet')}${b('none', 'Refuse all', '', 'btn small btn-quiet')}`;
+      if (held) panel.querySelector(`[data-r=${held}]`)?.focus();
+    }
+    panel.addEventListener('click', e => {
+      const what = e.target.closest('[data-r]')?.dataset.r; if (!what) return;
+      const { list, on } = changed();
+      if (what === 'stop') { waiting = 0; view.dispatch(S().tr.setMeta(review, { asked: null })); refresh(); }
+      if (what === 'prev' || what === 'next') look(index() + (what === 'next' ? 1 : -1));
+      if (what === 'yes' || what === 'no') decide([on], what === 'yes');
+      if (what === 'all' || what === 'none') decide(list.map(c => c.id), what === 'all');
+    });
+    page.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { e.stopPropagation(); decide([b.dataset.id], b.dataset.v === 'yes'); return; }
+      const c = e.target.closest('[data-change]'); if (c) view.dispatch(S().tr.setMeta(review, { on: c.dataset.change })); });
+    /** The words selected, or the blocks when the selection spans several; null for the whole page. */
+    function chosen() {
+      let { from, to, $from, $to, empty } = S().selection; if (empty) return null;
+      if ($from.sameParent($to) && $from.parent.isTextblock && !$from.parent.type.spec.code) {
+        const s = S().doc.textBetween(from, to, '\n', '￼'); from += s.length - s.trimStart().length; to -= s.length - s.trimEnd().length;
+        return from < to ? { from, to, inline: true } : null;
+      }
+      return { from: $from.before(1), to: $to.depth ? $to.after(1) : to };
+    }
+    const QUICK = [['Shorter', 'Make it shorter and keep what it says.'], ['Clearer', 'Rewrite it more clearly and simply, and keep what it says.'], ['Correct the mistakes', 'Correct the spelling, the grammar and the punctuation, and change nothing else.'], ['More formal', 'Make it more formal.']];
+    function askForm(from) {
+      const at = chosen();
+      show(from?.isConnected && from.offsetParent ? from : null, `<form class="mde-ask"><label>${esc(T(at ? 'What to change in the selection' : 'What to change in the page'))}<textarea rows="2" placeholder="${esc(T('For example: in the past tense, translate into English…'))}"></textarea></label>`
+        + `<div class="mde-quick">${QUICK.map((q, i) => `<button type="button" class="btn small" data-q="${i}">${esc(T(q[0]))}</button>`).join('')}</div><button class="btn small btn-primary">${esc(T('Propose the changes'))}</button></form>`, 'mde-pad');
+      pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', T('Ask the assistant for a change'));
+      const f = pop.querySelector('form'), input = f.querySelector('textarea'), go = q => { if (!q.trim()) { input.focus(); return; } shut(); view.focus(); ask(q.trim(), at); };
+      input.focus();
+      input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(input.value); } });
+      f.addEventListener('submit', e => { e.preventDefault(); go(input.value); });
+      f.addEventListener('click', e => { const q = e.target.closest('[data-q]'); if (q) { e.stopPropagation(); go(QUICK[+q.dataset.q][1]); } });
+    }
+    /** The assistant asked; its changes shown when they come, on the text as it is then. at: what chosen() gives. */
+    async function ask(instruction, at) {
+      const me = waiting = ++asks;
+      view.dispatch(S().tr.setMeta(review, { list: [], on: null, asked: at })); tally = null; refresh(); reviewed();
+      const text = await assistant(instruction, at ? ed.action(M.getMarkdown({ from: at.from, to: at.to })).trim() : '');
+      if (!ready || waiting !== me) return; // cancelled, or another page
+      waiting = 0; const now = changed().asked;
+      let n = 0;
+      if (text != null && at && now) {
+        const got = ed.ctx.get(M.parserCtx)(text), one = got.childCount === 1 && got.firstChild.isTextblock, tr = S().tr;
+        if (!at.inline) tr.replaceWith(now.from, now.to, got.content);
+        else if (one) tr.replaceWith(now.from, now.to, got.firstChild.content);
+        else tr.replace(now.from, now.to, got.slice(1, got.content.size - 1));
+        n = compare(tr.doc);
+      } else if (text != null && !at) n = compare(ed.ctx.get(M.parserCtx)(text));
+      if (!n) { view.dispatch(S().tr.setMeta(review, { asked: null })); if (text != null) onReview({ accepted: 0, total: 0, lost: at && !now }); }
+      refresh(); reviewed();
+    }
+
     // ---- find and replace ----
     const act = (id, icon, label) => `<button type="button" class="mde-btn" data-f="${id}" title="${esc(T(label))}" aria-label="${esc(T(label))}">${ic(icon)}</button>`;
     find.setAttribute('aria-label', T('Find and replace'));
@@ -521,9 +709,12 @@
       /** Shown to be read, or to be written. */
       read(on) { reading = on; tools.hidden = on; find.querySelector('.mde-replace').hidden = on; shut(); view.setProps({}); floats(); },
       find: findOpen,
+      /** The changes that lead to another version of the page, shown in it to be accepted or refused: how many. */
+      review(markdown) { asks++; waiting = 0; const n = compare(ed.ctx.get(M.parserCtx)(markdown)); reviewed(); return n; },
       /** Another text put in place of this one: what is the same is not drawn again, the caret keeps its place. */
       swap(markdown) {
         if (view.composing) return false;
+        const lost = tally; if (lost) { tally = null; view.dispatch(S().tr.setMeta(review, { list: [], on: null })); reviewed(); onReview({ ...lost, lost: true }); }
         const { doc, source } = ed.ctx.get('sourceParser')(markdown), was = S().doc, start0 = was.content.findDiffStart(doc.content);
         const key = S().plugins.find(p => p.key.startsWith('MILKDOWN_MARKDOWN_SOURCE'))?.key;
         let { a, b } = start0 == null ? {} : was.content.findDiffEnd(doc.content); const { anchor, head } = S().selection;

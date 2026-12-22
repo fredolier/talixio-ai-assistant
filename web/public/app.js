@@ -6644,7 +6644,7 @@ async function openFile(id, opts = {}) {
   let rte = null;
   if (wysiwyg) {
     if (tab.reading == null) tab.reading = matchMedia('(max-width:767px)').matches; // a phone opens to read: a touch would bring its keyboard
-    rte = await makeMdEditor($('#viewer-rte'), d.text, { locked: !editable, pictures: editable ? mdPictures(f.folder) : null, reading: tab.reading || !editable, onChange: dirty, onScroll: planSpy });
+    rte = await makeMdEditor($('#viewer-rte'), d.text, { locked: !editable, pictures: editable ? mdPictures(f.folder) : null, assistant: editable ? (q, passage) => mdAssist(f, q, passage) : null, onReview: r => assistReviewed(f, r), reading: tab.reading || !editable, onChange: dirty, onScroll: planSpy });
     if (lib.file !== f) { rte.destroy(); return; } // another file was opened meanwhile
     viewerEd = rte;
     mdActions(rte, tab, editable);
@@ -6871,7 +6871,7 @@ function mdFront(text) {
  * the text it was opened with as long as nothing changed, so a file is never reformatted just by opening it.
  * Without the editor (the script failed to load), the task editor (makeRte) does the job.
  */
-async function makeMdEditor(box, text, { source = false, reading = false, locked = false, pictures = null, onChange = () => {}, onScroll = () => {} } = {}) {
+async function makeMdEditor(box, text, { source = false, reading = false, locked = false, pictures = null, assistant = null, onReview = () => {}, onChange = () => {}, onScroll = () => {} } = {}) {
   let M;
   try { M = await loadMilkdown(); } catch {
     if (locked) { box.innerHTML = `<div class="extracted">${md(text)}</div>`; return { value: text, saved() {}, focus() {}, destroy() {}, source: false }; }
@@ -6895,7 +6895,8 @@ async function makeMdEditor(box, text, { source = false, reading = false, locked
     crlf = /\r\n/.test(markdown); // a file with Windows line ends keeps them
     const lf = markdown.replace(/\r\n?/g, '\n');
     front = mdFront(lf); loaded = markdown;
-    ed = await TalixioMd.create(M, vis, lf.slice(front.length), { bar, reading, locked, onChange: () => { if (!quiet) onChange(); }, onScroll, openFile, pictures });
+    ed = await TalixioMd.create(M, vis, lf.slice(front.length), { bar, reading, locked, onChange: () => { if (!quiet) onChange(); }, onScroll, openFile, pictures, onReview,
+      assistant: assistant && (async (q, passage) => { const x = await assistant(q, passage); return x == null || passage ? x : x.replace(/\r\n?/g, '\n').slice(mdFront(x.replace(/\r\n?/g, '\n')).length); }) });
     if (front) { // the file's properties: shown, and edited in the source only
       const h = document.createElement('p'); h.className = 'md-front no-i18n'; h.title = t('The file\'s properties: edit them in the Markdown source');
       h.textContent = front.split('\n').slice(1).filter(l => l.trim() && !/^(---|\.\.\.)\s*$/.test(l)).join(' · ');
@@ -6944,6 +6945,8 @@ async function makeMdEditor(box, text, { source = false, reading = false, locked
       if (srcMode) src.value = x; else if (!swap(x)) await build(x);
       onChange();
     },
+    /** 1.232.0: the assistant's version, its changes shown in the page to accept or refuse: how many; null when the page cannot show them (the source, the header changed). */
+    review(x) { const lf = x.replace(/\r\n?/g, '\n'); return srcMode || mdFront(lf) !== front ? null : ed.review(lf.slice(front.length)); },
     /** 1.229.0: the version saved elsewhere, put in place of this one: not a change of this window. */
     async sync(x) { if (srcMode) src.value = x; else if (!swap(x)) await build(x); },
     destroy() { ed?.destroy(); ed = null; },
@@ -7489,6 +7492,8 @@ function assistHunk(x, h, k) {
 }
 function assistEditHtml(x, i) {
   if (x.err) return `<div class="va-a"><p class="va-err">${esc(x.err)}</p></div>`;
+  if (x.state === 'page') return `<div class="va-a va-edit" data-va-edit="${i}"><p>${esc(x.total === 1 ? t('1 change proposed, shown in the page: accept or refuse it there.') : t('{n} changes proposed, shown in the page: accept or refuse each one there.', { n: x.total }))}</p></div>`;
+  if (x.state === 'paged') return `<div class="va-a va-edit" data-va-edit="${i}"><p class="muted">${esc(x.applied || !x.lost ? (x.applied ? t('{n} of {total} changes accepted.', { n: x.applied, total: x.total }) : t('Changes refused.')) : t('Changes set aside.'))}</p></div>`;
   if (!x.hunks) return `<div class="va-a va-wait">${SPIN}${esc(t('The assistant is writing its changes…'))}</div>`;
   if (!x.hunks.length) return `<div class="va-a"><p class="muted">${esc(t('The assistant proposes no change.'))}</p></div>`;
   const n = x.hunks.length, ok = x.ok.filter(v => v === true).length;
@@ -7565,6 +7570,23 @@ async function assistDecide(f, x, p, d) {
   loadApprovals();
   if (lib.file?.id === f.id) assistRender();
 }
+/** 1.232.0: what the assistant makes of a Markdown page, or of the words selected in it (passage); null when it could not. */
+async function mdAssist(f, instruction, passage) {
+  const base = viewerContent();
+  try {
+    const [r] = await Promise.all([post(`api/files/${f.id}/propose`, { instruction, content: base, passage, space: state.space }), loadDiff()]);
+    return passage ? r.content : assistOnto(base, r.content);
+  } catch (e) { toast(t(e.message)); return null; }
+}
+/** The assistant's version of a text, on what the page holds now: what was typed while it was writing stays. */
+const assistOnto = (base, theirs) => { const now = viewerContent?.() ?? base; return now === base ? theirs : TalixioDiff.merge3(base, now, theirs).text; };
+/** The changes shown in the page are all decided: said, and in the panel when they were asked for there. */
+function assistReviewed(f, { accepted, total, lost }) {
+  const x = (assist.threads.get(f.id) || []).find(x => x.state === 'page');
+  if (x) { x.state = 'paged'; x.applied = accepted; x.lost = lost; }
+  toast(lost ? t('The document changed since this proposal: ask again.') : !total ? t('The assistant proposes no change.') : accepted ? t('{n} of {total} changes accepted.', { n: accepted, total }) : t('Changes refused.'));
+  if (lib.file?.id === f.id) assistRender();
+}
 /** 1.98.0: the change asked for, proposed by the assistant on the text as it is in the editor, shown change by change. */
 async function assistPropose(f, q) {
   const th = assist.threads.get(f.id) || []; assist.threads.set(f.id, th);
@@ -7572,6 +7594,11 @@ async function assistPropose(f, q) {
   const x = { q, edit: true, base, hunks: null, ok: [], state: 'review' }; th.push(x); assistRender();
   try {
     const [r] = await Promise.all([post(`api/files/${f.id}/propose`, { instruction: q, content: base, space: state.space }), loadDiff()]);
+    if (lib.file?.id === f.id && viewerEd?.review && r.content !== base) { // 1.232.0: a Markdown page shows them itself
+      for (const y of th) if (y.state === 'page') { y.state = 'paged'; y.lost = true; }
+      const n = viewerEd.review(assistOnto(base, r.content));
+      if (n) { x.state = 'page'; x.total = n; assistRender(); return; }
+    }
     x.hunks = TalixioDiff.hunks(base.split('\n'), r.content.split('\n'));
     x.ok = x.hunks.map(() => null);
   } catch (e) { x.err = e.message; }
