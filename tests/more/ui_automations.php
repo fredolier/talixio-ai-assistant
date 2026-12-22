@@ -79,7 +79,8 @@ foreach ($tk[1] as $body) if (preg_match_all('/(--[\w-]+)\s*:\s*([^;]+)/', $body
 $mock = (string)file_get_contents("$root/docs/design/redesign/maquettes/pages/automatiser/automatiser.css");
 $off = [];
 foreach ($tok as $k => $v) if (!preg_match('/^\d+(px|ch)$/', $v) || !preg_match('/(?<![\d.])' . preg_quote($v, '/') . '\b/', $mock)) $off[] = "$k: $v";
-check('ui automations: the view\'s own sizes (cost, search, filter, tiles, state, intro) are the mockup\'s', isset($tok['--au-w-cost'], $tok['--au-w-search'], $tok['--au-h-status'], $tok['--au-intro']) && $off === [], json_encode($off ?: $tok));
+check('ui automations: the view\'s own sizes (cost, search, filter, tiles, intro) are the mockup\'s', isset($tok['--au-w-cost'], $tok['--au-w-search'], $tok['--au-intro']) && $off === [], json_encode($off ?: $tok));
+check('ui automations: a state is 24 px high, as in the mockup, through the common chip (1.226.3)', (bool)preg_match('/--h-status:24px/', (string)file_get_contents("$root/web/public/app.css")) && (bool)preg_match('/\.au-st,[^{]*\{[^}]*height:var\(--h-status\)/', (string)file_get_contents("$root/web/public/app.css")));
 check('ui automations: they are the view\'s own (--au-*), never the scale or another step\'s token', $tok !== [] && array_filter(array_keys($tok), fn($k) => !str_starts_with($k, '--au-')) === []);
 check('ui automations: the breakpoints are the socle\'s (760 / 1279)', str_contains($css, '(max-width:760px)') && str_contains($css, '(max-width:1279px)')
     && preg_match_all('/@media\s*\(([^)]*)\)/', $css, $mq) && array_diff($mq[1], ['max-width:760px', 'max-width:1279px']) === []);

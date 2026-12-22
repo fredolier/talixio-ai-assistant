@@ -1826,7 +1826,7 @@ async function loadJobs() {
         ${spaceChip(j.space)}<span class="chip no-i18n">${esc(tierLabel(j.tier))}</span>${j.kind === 'agent' ? `<span class="chip" title="Effort">${esc(EFFORTS[j.effort || state.status?.job_effort] || j.effort || '')}</span>` : ''}<span>${money(+j.cost_usd) || '$0'} of ${+j.max_cost_usd > 0 ? '$' + (+j.max_cost_usd).toFixed(2) : 'no cap'}</span><span>${durText}</span><span>${fmtTime(j.created)}</span>${j.parent ? `<span class="chip" title="Carries on from job #${j.parent}">continues #${j.parent}</span>` : ''}</div>
         <div class="jtags">${tagHtml()}</div>${reportHtml || routineHtml ? `<div class="jreport">${reportHtml ? '📄 ' + reportHtml : ''}${routineHtml}</div>` : ''}</div>
       <div class="actions">${['queued', 'running'].includes(j.status) ? '<button class="btn small" data-a="cancel">Cancel</button>'
-        : j.kind !== 'reflect' ? `${tierSelect(j.tier, 'Model for running it again')}${j.kind === 'agent' ? effortSelect(j.effort || state.status?.job_effort || 'medium') : ''}<label class="cap" title="Cost cap for running it again (up to $${(+(state.status?.job_max_usd_limit ?? 10)).toFixed(2)})">$<input type="number" min="0.05" step="0.5" value="${(+j.max_cost_usd > 0 ? (j.status === 'failed' && /cost cap/.test(j.result || '') ? Math.min(+j.max_cost_usd * 2, +(state.status?.job_max_usd_limit ?? 10) || +j.max_cost_usd * 2) : +j.max_cost_usd) : (+(state.status?.job_max_usd) || 2)).toFixed(2)}" aria-label="Cost cap ($)"></label>${j.kind === 'agent' ? `<button class="btn small${j.status === 'failed' && /cost cap/.test(j.result || '') ? ' btn-primary' : ''}" data-a="continue" title="Carry on from where it stopped, with the cap and effort chosen here">Continue</button>` : ''}<button class="btn small" data-a="rerun" title="Start over with the same instructions">Run again</button>` : ''}${moreHtml}</div>
+        : j.kind !== 'reflect' ? `${tierSelect(j.tier, 'Model for running it again')}${j.kind === 'agent' ? effortSelect(j.effort || state.status?.job_effort || 'medium') : ''}<label class="cap" title="Cost cap for running it again (up to $${(+(state.status?.job_max_usd_limit ?? 10)).toFixed(2)})">$<input class="small" type="number" min="0.05" step="0.5" value="${(+j.max_cost_usd > 0 ? (j.status === 'failed' && /cost cap/.test(j.result || '') ? Math.min(+j.max_cost_usd * 2, +(state.status?.job_max_usd_limit ?? 10) || +j.max_cost_usd * 2) : +j.max_cost_usd) : (+(state.status?.job_max_usd) || 2)).toFixed(2)}" aria-label="Cost cap ($)"></label>${j.kind === 'agent' ? `<button class="btn small${j.status === 'failed' && /cost cap/.test(j.result || '') ? ' btn-primary' : ''}" data-a="continue" title="Carry on from where it stopped, with the cap and effort chosen here">Continue</button>` : ''}<button class="btn small" data-a="rerun" title="Start over with the same instructions">Run again</button>` : ''}${moreHtml}</div>
       <details><summary>${j.result ? 'Report and instructions' : 'Instructions'}</summary>
         ${j.result ? `<div class="doc-label">Report</div><div class="doc">${md(j.result)}</div>` : ''}
         <details class="instr"${j.result ? '' : ' open'}><summary class="doc-label">Instructions</summary><div class="doc">${md(j.instructions)}</div></details></details>`;
@@ -1835,7 +1835,7 @@ async function loadJobs() {
       el.querySelectorAll('.jtags .tag[data-tag]').forEach(t => t.onclick = () => { jobsFilter.tag = t.dataset.tag; saveJobsFilter(); loadJobs(); });
       el.querySelector('[data-a=tags]').onclick = () => {
         const box = el.querySelector('.jtags');
-        box.innerHTML = `<input class="tag-input" type="text" value="${esc(tagsOf(j).join(', '))}" placeholder="tags, separated by commas" aria-label="Tags">`;
+        box.innerHTML = `<input class="tag-input small" type="text" value="${esc(tagsOf(j).join(', '))}" placeholder="tags, separated by commas" aria-label="Tags">`;
         const inp = box.querySelector('input'); inp.focus(); inp.select();
         let done = false;
         const save = async keep => {
@@ -1864,7 +1864,7 @@ async function loadJobs() {
       const p = document.createElement('div'); p.className = 'jsched';
       const days = [1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}">${esc(new Date(2024, 0, 7 + d).toLocaleDateString(undefined, { weekday: 'long' }))}</option>`).join('');
       p.innerHTML = `<select class="small" data-f="rep" aria-label="${esc(t('Repeat'))}"><option value="week">${esc(t('Every week'))}</option><option value="day">${esc(t('Every day'))}</option><option value="weekdays">${esc(t('Every weekday'))}</option><option value="month">${esc(t('Every month, on the 1st'))}</option><option value="once">${esc(t('Once'))}</option></select>`
-        + `<select class="small" data-f="dow" aria-label="${esc(t('Day'))}">${days}</select><input data-f="date" type="date" aria-label="${esc(t('Date'))}" hidden><input data-f="time" type="time" aria-label="${esc(t('Time'))}" value="08:00">`
+        + `<select class="small" data-f="dow" aria-label="${esc(t('Day'))}">${days}</select><input class="small" data-f="date" type="date" aria-label="${esc(t('Date'))}" hidden><input class="small" data-f="time" type="time" aria-label="${esc(t('Time'))}" value="08:00">`
         + `<button class="btn small btn-primary" data-f="ok">${esc(t('Schedule'))}</button><span class="muted">${esc(t('Same instructions, model, effort and cap; the report comes in the chat and in the library.'))}</span>`;
       const f = n => p.querySelector(`[data-f=${n}]`);
       const sync = () => { f('dow').hidden = f('rep').value !== 'week'; f('date').hidden = f('rep').value !== 'once'; };
@@ -2482,7 +2482,7 @@ function listBulk() {
   }
   bar.innerHTML = `<b class="tl-n"></b>
     <select class="small" data-b="status" aria-label="Set status"><option value="">Set status…</option>${Object.entries(board.statuses).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
-    <label class="tl-date"><span>Reschedule</span> <input type="date" data-b="due" aria-label="New due date"></label>
+    <label class="tl-date"><span>Reschedule</span> <input class="small" type="date" data-b="due" aria-label="New due date"></label>
     <select class="small" data-b="priority" aria-label="Priority"><option value="">Priority…</option>${Object.entries(PRIO).map(([k, v]) => `<option value="${k}">P${k} · ${v}</option>`).join('')}</select>
     <select class="small" data-b="space" aria-label="Move to space"><option value="">Move to space…</option>${state.spaces.filter(x => !x.archived).map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>
     <form class="tl-tag"><input data-b="tag" placeholder="Add a tag" aria-label="Add a tag" autocomplete="off" size="9"><button class="btn small" type="submit">Add</button></form>
@@ -2961,7 +2961,7 @@ async function renderWeek() {
     tray.querySelector('.wk-load').innerHTML = `<div class="wk-load-nums small"><span>Booked this week</span><b class="no-i18n">${+(Math.round(tot * 4) / 4).toFixed(2)}h / ${capW}h</b></div>
       <div class="td-bar${tot > capW ? ' over' : ''}" role="progressbar" aria-label="Booked this week" aria-valuemin="0" aria-valuemax="${capW}" aria-valuenow="${Math.round(tot * 4) / 4}"><i style="width:${pct}%"></i></div>
       ${full.map(k => { const b = Math.round(booked(k) * 4) / 4; return `<p class="small ${b > cap ? 'late' : 'warn'}">${b > cap ? `${esc(cap1(dl(k, { weekday: 'long' })))} is over: ${fmtH(b)} of ${fmtH(cap)}.` : `${esc(cap1(dl(k, { weekday: 'long' })))} is full: ${fmtH(b)} of ${fmtH(cap)}.`}</p>`; }).join('')}
-      <label class="small muted wk-cap">Hours a day <input type="number" min="0" max="24" step="0.5" value="${cap}" aria-label="Hours a day"></label>
+      <label class="small muted wk-cap">Hours a day <input class="small" type="number" min="0" max="24" step="0.5" value="${cap}" aria-label="Hours a day"></label>
       <p class="muted small">Tasks and meetings with a time count.</p>`;
     const capIn = tray.querySelector('.wk-cap input');
     capIn.onchange = () => { const v = parseFloat(capIn.value); if (v >= 0 && v <= 24) { boardPrefs.cap = v; saveBoardPrefs(); draw(events); } };
