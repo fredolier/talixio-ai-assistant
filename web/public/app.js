@@ -486,7 +486,7 @@ function buildSpaceMenu(menu) {
   menu.innerHTML = active.map(item).join('')
     + '<hr>' + (state.space ? '<button class="space-item" type="button" data-act="edit">Edit this space…</button>'
       : `<label class="space-item gen-tier">${esc(t('Model for General'))} ${tierSelect(spaceOf(0)?.tier || 'standard', t('Model for General'))}</label>`
-        + (state.aiAccounts?.length ? `<label class="space-item gen-tier gen-account">${esc(t('AI account'))} <select class="tier-select" aria-label="${esc(t('AI account'))}">${accountOptions(spaceOf(0)?.account || '')}</select></label>` : ''))
+        + (state.aiAccounts?.length ? `<label class="space-item gen-tier gen-account">${esc(t('AI account'))} <select class="tier-select small" aria-label="${esc(t('AI account'))}">${accountOptions(spaceOf(0)?.account || '')}</select></label>` : ''))
     + '<button class="space-item" type="button" data-act="new">+ New space</button>'
     + '<button class="space-item" type="button" data-act="import">Import a space…</button>'
     + (archived.length ? `<details><summary class="muted small" style="padding:6px 10px">Archived (${archived.length})</summary>${archived.map(item).join('')}</details>` : '');
@@ -787,7 +787,7 @@ async function loadPrivacy() {
 const PII_TYPES = { PERSON: 'Person', ORG: 'Company', EMAIL: 'Email', PHONE: 'Phone', IBAN: 'IBAN', CARD: 'Card number', NIR: 'Social security number', SIRET: 'SIREN / SIRET', ADDRESS: 'Address', PROJECT: 'Project', OTHER: 'Other value' };
 const PII_POLICIES = [['default', 'Default'], ['send', 'Always send'], ['mask', 'Always mask'], ['ignore', 'Not personal data']];
 const piiTypeSelect = (sel = 'PERSON', id = '') => `<select${id ? ` id="${id}"` : ''} class="pii-type" aria-label="Type">${Object.entries(PII_TYPES).map(([k, l]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(t(l))}</option>`).join('')}</select>`;
-const piiPolicySelect = (id, p) => `<select class="pii-policy ${p === 'send' || p === 'ignore' ? 's' : 'm'}" data-entity="${id}" aria-label="For the models">${PII_POLICIES.map(([k, l]) => `<option value="${k}"${k === p ? ' selected' : ''}>${esc(t(l))}</option>`).join('')}</select>`;
+const piiPolicySelect = (id, p) => `<select class="pii-policy small ${p === 'send' || p === 'ignore' ? 's' : 'm'}" data-entity="${id}" aria-label="For the models">${PII_POLICIES.map(([k, l]) => `<option value="${k}"${k === p ? ' selected' : ''}>${esc(t(l))}</option>`).join('')}</select>`;
 const piiProgress = p => !p ? '' : p.doing && !p.left && p.rows_left ? (p.doing === 'masking' ? t('Masking the conversation and the activity log: {n} left', { n: p.rows_left })
     : t('Restoring the conversation and the activity log: {n} left', { n: p.rows_left }))
   : p.doing === 'masking' ? t('Masking: {done} / {total} documents', { done: p.total - p.left, total: p.total })
@@ -1685,13 +1685,13 @@ async function loadTasks() {
 /** fast / standard / deep, with the model behind each. */
 function tierSelect(current, label) {
   const tiers = state.status?.tiers || {};
-  return `<select class="tier-select" aria-label="${esc(label)}" title="${esc(label)}">${['fast', 'standard', 'deep'].map(n =>
+  return `<select class="tier-select small" aria-label="${esc(label)}" title="${esc(label)}">${['fast', 'standard', 'deep'].map(n =>
     `<option value="${n}"${n === current ? ' selected' : ''}>${n}${tiers[n] ? ' · ' + esc(shortModel(tiers[n])) : ''}</option>`).join('')}</select>`;
 }
 
 const EFFORTS = { low: 'low', medium: 'medium', high: 'high', xhigh: 'very high', max: 'max' };
 function effortSelect(current) {
-  return `<select class="effort-select" aria-label="Effort" title="Effort: deeper thinking and more steps, longer and more expensive">${Object.entries(EFFORTS).map(([v, l]) =>
+  return `<select class="effort-select small" aria-label="Effort" title="Effort: deeper thinking and more steps, longer and more expensive">${Object.entries(EFFORTS).map(([v, l]) =>
     `<option value="${v}"${v === current ? ' selected' : ''}>effort ${l}</option>`).join('')}</select>`;
 }
 
@@ -1863,8 +1863,8 @@ async function loadJobs() {
       if (el.querySelector('.jsched')) return el.querySelector('.jsched').remove();
       const p = document.createElement('div'); p.className = 'jsched';
       const days = [1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}">${esc(new Date(2024, 0, 7 + d).toLocaleDateString(undefined, { weekday: 'long' }))}</option>`).join('');
-      p.innerHTML = `<select data-f="rep" aria-label="${esc(t('Repeat'))}"><option value="week">${esc(t('Every week'))}</option><option value="day">${esc(t('Every day'))}</option><option value="weekdays">${esc(t('Every weekday'))}</option><option value="month">${esc(t('Every month, on the 1st'))}</option><option value="once">${esc(t('Once'))}</option></select>`
-        + `<select data-f="dow" aria-label="${esc(t('Day'))}">${days}</select><input data-f="date" type="date" aria-label="${esc(t('Date'))}" hidden><input data-f="time" type="time" aria-label="${esc(t('Time'))}" value="08:00">`
+      p.innerHTML = `<select class="small" data-f="rep" aria-label="${esc(t('Repeat'))}"><option value="week">${esc(t('Every week'))}</option><option value="day">${esc(t('Every day'))}</option><option value="weekdays">${esc(t('Every weekday'))}</option><option value="month">${esc(t('Every month, on the 1st'))}</option><option value="once">${esc(t('Once'))}</option></select>`
+        + `<select class="small" data-f="dow" aria-label="${esc(t('Day'))}">${days}</select><input data-f="date" type="date" aria-label="${esc(t('Date'))}" hidden><input data-f="time" type="time" aria-label="${esc(t('Time'))}" value="08:00">`
         + `<button class="btn small btn-primary" data-f="ok">${esc(t('Schedule'))}</button><span class="muted">${esc(t('Same instructions, model, effort and cap; the report comes in the chat and in the library.'))}</span>`;
       const f = n => p.querySelector(`[data-f=${n}]`);
       const sync = () => { f('dow').hidden = f('rep').value !== 'week'; f('date').hidden = f('rep').value !== 'once'; };
@@ -2404,8 +2404,8 @@ function renderTaskList() {
   const bar = document.createElement('div'); bar.className = 'tl-bar';
   bar.innerHTML = `<div class="tl-views" role="group" aria-label="Quick views">${Object.entries(LIST_VIEWS).map(([k, v]) => `<button type="button" class="fchip${P.lview === k ? ' on' : ''}" data-v="${k}" aria-pressed="${P.lview === k}">${v}</button>`).join('')}</div>
     <div class="tl-filters">
-      <label>Status <select data-f="lstatus"><option value="open">Not done</option><option value="any">All</option>${st.map(k => `<option value="${k}">${board.statuses[k]}</option>`).join('')}</select></label>
-      <label>Group by <select data-f="lgroup"><option value="due">Due date</option><option value="status">Status</option><option value="space">Space</option><option value="prio">Priority</option><option value="none">Nothing</option></select></label>
+      <label>Status <select class="small" data-f="lstatus"><option value="open">Not done</option><option value="any">All</option>${st.map(k => `<option value="${k}">${board.statuses[k]}</option>`).join('')}</select></label>
+      <label>Group by <select class="small" data-f="lgroup"><option value="due">Due date</option><option value="status">Status</option><option value="space">Space</option><option value="prio">Priority</option><option value="none">Nothing</option></select></label>
     </div>`;
   bar.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { P.lview = b.dataset.v; saveBoardPrefs(); renderTaskList(); });
   bar.querySelectorAll('select[data-f]').forEach(x => { x.value = P[x.dataset.f] || x.options[0].value; x.onchange = () => { P[x.dataset.f] = x.value; saveBoardPrefs(); renderTaskList(); }; });
@@ -2432,7 +2432,7 @@ function renderTaskList() {
       <span class="c-prio"><span class="prio p${c.priority}" title="${PRIO[c.priority]}">P${c.priority}</span></span>
       <span class="c-due ${dueClass(c)}">${due ? fmtDay(due) + (c.start_time ? ' ' + esc(c.start_time) : '') : '<span class="muted">—</span>'}</span>
       <span class="c-load">${c.estimate_hours != null || c.spent_hours ? (c.spent_hours ? fmtH(c.spent_hours) + '/' : '') + (fmtH(c.estimate_hours) || '?') : ''}</span>
-      <span class="c-status"><select aria-label="Status of ${esc(c.code)}">${st.map(k => `<option value="${k}"${k === c.status ? ' selected' : ''}>${board.statuses[k]}</option>`).join('')}</select></span>`;
+      <span class="c-status"><select class="small" aria-label="Status of ${esc(c.code)}">${st.map(k => `<option value="${k}"${k === c.status ? ' selected' : ''}>${board.statuses[k]}</option>`).join('')}</select></span>`;
     const box = el.querySelector('input');
     box.onclick = e => e.stopPropagation();
     box.onchange = () => { box.checked ? listSel.add(c.id) : listSel.delete(c.id); el.classList.toggle('sel', box.checked); listBulk(); };
@@ -2481,10 +2481,10 @@ function listBulk() {
     $('#view-board').append(bar);
   }
   bar.innerHTML = `<b class="tl-n"></b>
-    <select data-b="status" aria-label="Set status"><option value="">Set status…</option>${Object.entries(board.statuses).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+    <select class="small" data-b="status" aria-label="Set status"><option value="">Set status…</option>${Object.entries(board.statuses).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
     <label class="tl-date"><span>Reschedule</span> <input type="date" data-b="due" aria-label="New due date"></label>
-    <select data-b="priority" aria-label="Priority"><option value="">Priority…</option>${Object.entries(PRIO).map(([k, v]) => `<option value="${k}">P${k} · ${v}</option>`).join('')}</select>
-    <select data-b="space" aria-label="Move to space"><option value="">Move to space…</option>${state.spaces.filter(x => !x.archived).map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>
+    <select class="small" data-b="priority" aria-label="Priority"><option value="">Priority…</option>${Object.entries(PRIO).map(([k, v]) => `<option value="${k}">P${k} · ${v}</option>`).join('')}</select>
+    <select class="small" data-b="space" aria-label="Move to space"><option value="">Move to space…</option>${state.spaces.filter(x => !x.archived).map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>
     <form class="tl-tag"><input data-b="tag" placeholder="Add a tag" aria-label="Add a tag" autocomplete="off" size="9"><button class="btn small" type="submit">Add</button></form>
     <button type="button" class="btn small btn-quiet danger" data-b="trash">Move to trash</button>
     <button type="button" class="icon-btn" data-b="clear" aria-label="Clear the selection" title="Clear the selection (Esc)">✕</button>`;

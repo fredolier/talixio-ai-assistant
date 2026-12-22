@@ -396,7 +396,7 @@
         <div><b>Morning briefing</b><p class="muted small">Your day at a glance: calendar, emails to handle, reminders, weather.</p></div>
         <div class="row wrap">
           <label class="small">At <input id="brief-time" type="time" value="07:30"></label>
-          <select id="brief-days" aria-label="Days"><option value="1-5">weekdays</option><option value="*">every day</option><option value="1-6">Monday to Saturday</option></select>
+          <select id="brief-days" class="small" aria-label="Days"><option value="1-5">weekdays</option><option value="*">every day</option><option value="1-6">Monday to Saturday</option></select>
           <button id="brief-save" class="btn btn-primary small" type="button">Set up</button>
           <button id="brief-run" class="btn small" type="button" hidden>Send it now</button>
         </div>
@@ -404,7 +404,7 @@
       <div class="card briefing-card" id="weekly-card">
         <div><b>Weekly review</b><p class="muted small">What was done, what slipped, the week ahead and 3 priorities. The full review is saved as a note.</p></div>
         <div class="row wrap">
-          <select id="weekly-day" aria-label="Day"><option value="0">Sunday</option><option value="1">Monday</option><option value="5">Friday</option><option value="6">Saturday</option></select>
+          <select id="weekly-day" class="small" aria-label="Day"><option value="0">Sunday</option><option value="1">Monday</option><option value="5">Friday</option><option value="6">Saturday</option></select>
           <label class="small">At <input id="weekly-time" type="time" value="18:00"></label>
           <label class="small">In <input id="weekly-folder" placeholder="/Notes/Weekly reviews" size="18"></label>
           <button id="weekly-save" class="btn btn-primary small" type="button">Set up</button>
@@ -421,8 +421,8 @@
           <label for="watch-audience">For whom (optional)</label><input id="watch-audience" placeholder="Business owners, not technical">
           <label for="watch-format">Format of the draft (optional)</label><textarea id="watch-format" rows="2" placeholder="A title, a 2-line intro, 5 items with a short comment and the link"></textarea>
           <div class="row wrap">
-            <select id="watch-every" aria-label="How often"><option value="weekly">every week</option><option value="daily">every day</option><option value="monthly">every month</option></select>
-            <select id="watch-day" aria-label="Day"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select>
+            <select id="watch-every" class="small" aria-label="How often"><option value="weekly">every week</option><option value="daily">every day</option><option value="monthly">every month</option></select>
+            <select id="watch-day" class="small" aria-label="Day"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select>
             <label class="small">At <input id="watch-time" type="time" value="08:00"></label>
             <label class="small">Drafts in <input id="watch-folder" placeholder="/Drafts/Fil IA" size="18"></label>
           </div>
@@ -1172,7 +1172,7 @@
 </dialog>
 <dialog id="card-dialog" class="dialog card-dialog" aria-labelledby="cd-title" tabindex="-1">
   <form id="card-form" method="dialog">
-    <div class="cd-head"><span id="cd-code" class="code"></span><select id="cd-space" aria-label="Space"></select><span class="spacer"></span>
+    <div class="cd-head"><span id="cd-code" class="code"></span><select id="cd-space" class="small" aria-label="Space"></select><span class="spacer"></span>
       <button id="cd-close" class="icon-btn" type="button" aria-label="Close"></button></div>
     <input id="cd-title" class="cd-title" required maxlength="200" placeholder="What needs doing?" aria-label="Title" autocomplete="off">
     <div id="cd-warn" class="cd-warn" hidden></div>
