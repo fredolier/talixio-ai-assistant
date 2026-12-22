@@ -3,6 +3,17 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.226.3 (2026-12-22)
+
+Two faults of the Markdown editor corrected, before its redesign.
+
+- **Fixed:** a file that starts with a header of properties (`---`, `title: …`, `---`) had it turned into a heading when
+  the text was changed in the visual editor. The header now shows in grey above the text and is saved exactly as it was;
+  it is edited in the Markdown source. Such a file opens on the visual editor, no longer on its source.
+- **Security:** opening a Markdown file asked for its pictures kept on other sites, which told those sites it was read.
+  The editor now shows a button with the site's name, and asks for the picture only when you press it.
+- FAQ: Library, in both languages.
+
 ## 1.226.2 (2026-12-21)
 
 The drop-down lists look the same everywhere.

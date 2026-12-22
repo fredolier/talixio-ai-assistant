@@ -258,8 +258,12 @@ editor under your name and its device (« You (Firefox on Linux) »).
 *Edit* on a Markdown file opens a visual editor: headings, lists, checklists, tables and links look as they will
 be read. Type `/` on an empty line for headings, lists, quotes, code, tables or a divider; select text for the
 formatting toolbar; in a table, add or move rows and columns from its handles. **Markdown** switches to the source
-(files with front matter or HTML open on it). *Full screen* gives the editor the whole window; Esc closes a menu
+(files with HTML open on it). *Full screen* gives the editor the whole window; Esc closes a menu
 first, then leaves it. A file you open and save without changing it is kept exactly as it was.
+
+A header of properties at the top of the file (`---`, `title: …`, `---`) shows in grey above the text; change it in
+the **Markdown** source. A picture kept on another site shows as a button with the site's name: it is loaded only when
+you press it, because that site then knows the document was opened.
 
 ## CSV files (tables)
 A `.csv` or `.tsv` file opens as a table, the way a CSV editor shows it: column letters on top, the header row
