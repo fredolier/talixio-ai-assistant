@@ -27,7 +27,7 @@ export const components = [
 - Le libellé est toujours visible ; le texte indicatif ne le remplace pas.
 - L’aide va dans \`.help\`, l’erreur dans \`.err\`, avec \`aria-invalid="true"\` sur le champ. L’erreur dit quoi corriger.
 - Le contour est \`input\`, à 3:1 au moins ; le focus le remplace par \`ring\`.
-- Un \`select\` a le même aspect partout : 36 px de haut, 28 px avec la classe \`small\` (ligne de tableau, barre d’outils), 44 px sur téléphone. Une page le place et règle sa largeur, rien d’autre.`,
+- Un champ et un \`select\` ont la même hauteur partout : 36 px, 28 px avec la classe \`small\` (ligne de tableau, barre d’outils), 44 px sur téléphone. Une page les place et règle leur largeur, rien d’autre.`,
     html: `<div class="ds-grid"><div class="field"><label for="f1">Nom de l’espace</label><input id="f1" value="Clients"><p class="help">Il apparaît dans la barre latérale.</p></div>
 <div class="field"><label for="f2">Modèle</label><select id="f2"><option>Équilibré (recommandé)</option><option>Rapide</option></select></div>
 <div class="field"><label for="f3">Adresse d’envoi</label><input id="f3" value="c.verdier@exemple" aria-invalid="true" aria-describedby="f3e"><p class="err" id="f3e">Il manque la fin de l’adresse (par exemple .fr).</p></div>
@@ -91,7 +91,7 @@ export const components = [
 
   { name: 'Table', group: 'Information', height: 190, doc: `Des lignes comparables : \`.table-wrap > table.table\`.
 
-- En-têtes en petites lettres capitales, \`muted-foreground\`. La première colonne est grisée. Les nombres s’alignent à droite.
+- En-têtes en minuscules avec une majuscule au début, 13 px, \`muted-foreground\`. Toutes les colonnes ont la même couleur de texte. Les nombres s’alignent à droite.
 - La ligne choisie porte \`aria-selected="true"\` (fond \`brand-soft\`).
 - Le tableau défile dans son cadre, jamais la page.`,
     html: `<div class="table-wrap"><table class="table"><thead><tr><th>Travail</th><th>État</th><th>Dernière exécution</th><th style="text-align:right">Coût</th></tr></thead><tbody><tr aria-selected="true"><td>Briefing du matin</td><td><span class="badge-success">Terminé</span></td><td>Aujourd’hui, 08:02</td><td style="text-align:right">0,04 €</td></tr><tr><td>Veille presse</td><td><span class="badge-brand">En cours</span></td><td>Il y a 4 min</td><td style="text-align:right">0,12 €</td></tr><tr><td>Import de l’agenda</td><td><span class="badge-danger">Échec</span></td><td>Hier, 18:30</td><td style="text-align:right">—</td></tr></tbody></table></div>` },

@@ -1,4 +1,4 @@
-// 1.226.3: two faults of the Markdown editor. A header of properties is kept as it was when the text changes (it became a
+// 1.226.4: two faults of the Markdown editor. A header of properties is kept as it was when the text changes (it became a
 // heading), and a picture kept on another site is asked for only when the person presses its button (opening the file asked
 // for it, which told that site the document was read).
 import { idle } from './flows.mjs';

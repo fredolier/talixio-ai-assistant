@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.226.3 (2026-12-22)
+## 1.226.4 (2026-12-22)
 
 Two faults of the Markdown editor corrected, before its redesign.
 
@@ -13,6 +13,19 @@ Two faults of the Markdown editor corrected, before its redesign.
 - **Security:** opening a Markdown file asked for its pictures kept on other sites, which told those sites it was read.
   The editor now shows a button with the site's name, and asks for the picture only when you press it.
 - FAQ: Library, in both languages.
+
+## 1.226.3 (2026-12-22)
+
+The text fields, the states and the tables look the same everywhere, like the drop-down lists.
+
+- **Fixed:** the text fields had about ten heights and paddings (from 28 to 50 px): they are now as high as the lists beside
+  them, 36 px, or 28 px in the tool bars and the small cards; on a phone 44 px, with a 16 px text that an iPhone does not
+  zoom on. The text areas have one padding and one text size. A few borders too pale to see are at the common contrast.
+- **Fixed:** a state (waiting, approved, planned, done…) is one chip in the chat, To do, the apps, the automations and the
+  jobs; an approved or a refused app now has its colour. « Connected » is green like the other good states.
+- **Fixed:** the heads of the tables are no longer in capitals, and the first column is no longer grey: the agent team, the
+  agents' costs, the models, the quotas, the masked data.
+- Tests: `tests/more/controls.php` refuses a page rule that dresses a field, a state or a table head again.
 
 ## 1.226.2 (2026-12-21)
 

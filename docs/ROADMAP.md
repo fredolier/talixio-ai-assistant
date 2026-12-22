@@ -497,8 +497,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ### Interface redesign (`docs/design/redesign/`: `tech-components.md`, `maquettes/socle/`)
 - Done (1.226.1): the design system built from the code for claude.ai (`tools/design-sync/`). What building it showed:
-  ~~`select` has no common style~~ done in 1.226.2 (`:root select`, `.small`); not fixed: `.status` is redefined by the chat, the apps and the automations; an old table rule (upper-case headings,
-  greyed first column) still shows through the redesign's.
+  the lists, the fields, the states and the table heads were each dressed page by page. Done in 1.226.2 (`:root select`,
+  `.small`) and 1.226.3 (`:root input`, `:root textarea`, the state chip, `th`). Left: the labels of the filters
+  (`.chip`, `.tag`), the level badge of a space, and the model cards' titles in capitals.
 - Done 1.73.0 (D1, foundations): the `?ui=next` / `?ui=old` flag (class `ui-next` on `<html>`, kept per browser and
   instance); the socle's tokens under `:root.ui-next` in shadcn's names, light, dark and space colour, the old tokens
   fed from them under the flag; Geist 5.3.0 and Geist Mono self-hosted (`vendor/geist-5.3.0/`); the Lucide subset
@@ -684,7 +685,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   stopped by its cap, Run again, Archive and Delete in its details; the search with its icon. One empty state per page
   (`auEmpty()`: icon, title, sentence, Ask in the chat; on Jobs it also names the teams). On a phone the tabs take a
   second row of the bar and every target is 44 px. Tokens in the automations section: `--au-w-cost`, `--au-w-search`,
-  `--au-w-filter`, `--au-tile`, `--au-tile-hb`, `--au-h-status`, `--au-intro` (the mockup's values). Tests:
+  `--au-w-filter`, `--au-tile`, `--au-tile-hb`, `--au-h-status` (since 1.226.3 the common `--h-status`), `--au-intro` (the mockup's values). Tests:
   `tests/more/ui_automations.php`, `tests/browser/automations.mjs` (+ `automations-old.json`).
 - Left from D11:
   - **The inspector** of both mockups (an automation's or a job's details in a side panel, with its history, its next
@@ -1265,7 +1266,7 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   (3) automatic saving, one version per session; (4) pictures, sharing, exports; (5) the assistant's changes in the text;
   (6) the same editor for tasks and memory, the old one (`makeRte`) removed. Left out: fonts and colours per word,
   columns, page breaks (Collabora does them); comments in the margin and live co-writing are for later.
-- Done (1.226.3): delivery 0: the header of properties kept as it was, pictures from other sites loaded on demand. To
+- Done (1.226.4): delivery 0: the header of properties kept as it was, pictures from other sites loaded on demand. To
   check in delivery 4: whether LibreOffice fetches such a picture when a Markdown file is exported to PDF or Word.
 - Planned (2026-12-12): **a real file explorer**, 111 points in 4 steps: (1) explorer and full screen for the current
   editors (tabs, preview pane, context menu, Ctrl P, New dialog, assistant beside the file, favourites); (2) PDF.js
