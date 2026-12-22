@@ -170,6 +170,7 @@ final class Web
             if (preg_match('#^/api/files/(\d+)/view(?:/[^/]+)?$#', $path, $fm) && $method === 'GET') { $this->serveView((int)$fm[1]); return; }
             if (preg_match('#^/api/apps/(\d+)/frame$#', $path, $am) && $method === 'GET') { $this->serveApp((int)$am[1]); return; }
             if (preg_match('#^/api/files/(\d+)/pdf(?:/[^/]+)?$#', $path, $fm) && $method === 'GET') { $this->serveOfficePdf((int)$fm[1]); return; }
+            if (preg_match('#^/api/files/(\d+)/export/(pdf|docx)(?:/[^/]+)?$#', $path, $fm) && $method === 'GET') { $this->serveExport((int)$fm[1], $fm[2]); return; }
             if (preg_match('#^/api/files/(\d+)/versions/(\d+)/file$#', $path, $fm) && $method === 'GET') { $this->serveVersion((int)$fm[1], (int)$fm[2]); return; }
             if (preg_match('#^/api/files/(\d+)/(thumb|page/(\d+))$#', $path, $fm) && $method === 'GET') { $this->servePreview((int)$fm[1], (int)($fm[3] ?? 0)); return; }
             if ($path === '/api/library/zip' && $method === 'GET') { $this->serveZip((string)($_GET['folder'] ?? '/'), isset($_GET['ids']) && $_GET['ids'] !== '' ? array_map('intval', explode(',', (string)$_GET['ids'])) : null, isset($_GET['paths']) && $_GET['paths'] !== '' ? array_slice(explode('|', (string)$_GET['paths']), 0, 200) : null); return; }
@@ -742,6 +743,7 @@ final class Web
             (bool)preg_match('#^/api/files/(\d+)/text$#', $path, $mm) => $this->fileText((int)$mm[1]),
             (bool)preg_match('#^/api/files/(\d+)/preview$#', $path, $mm) => $this->filePreview((int)$mm[1]),
             (bool)preg_match('#^/api/files/(\d+)/(move|rename|delete|reindex|copy)$#', $path, $mm) && $m === 'POST' => $this->fileAction((int)$mm[1], $mm[2], $b),
+            (bool)preg_match('#^/api/files/(\d+)/export/(pdf|docx)$#', $path, $mm) && $m === 'POST' => $this->exportFile((int)$mm[1], $mm[2]),
             (bool)preg_match('#^/api/files/(\d+)/versions$#', $path, $mm) => ['versions' => $this->app->files()->versions((int)($this->app->files()->get((int)$mm[1]) ?? $this->fail(404, 'not found'))['id'])],
             (bool)preg_match('#^/api/files/(\d+)/versions/(\d+)/restore$#', $path, $mm) && $m === 'POST' => ['file' => $this->fileInfo($this->app->files()->restoreVersion((int)$mm[1], (int)$mm[2]))],
             (bool)preg_match('#^/api/files/(\d+)/pdf-save$#', $path, $mm) && $m === 'POST' => $this->pdfSave((int)$mm[1]),
@@ -1896,12 +1898,12 @@ final class Web
     }
 
     /** A readable page for documents (Markdown, HTML, Office, CSV, email...); media open natively. */
-    private function serveView(int $id): void
+    private function serveView(int $id, bool $shared = false): void
     {
         $f = $this->app->files()->get($id);
         if (!$f || !is_file($f['path'])) $this->fail(404, 'not found');
         if (!Preview::renders($f)) { $this->serveFile($id); return; }
-        $html = (new Preview($this->app))->render($f);
+        $html = (new Preview($this->app))->render($f, $shared);
         while (ob_get_level() > 0) ob_end_clean();
         header('Content-Type: text/html; charset=utf-8');
         header('X-Content-Type-Options: nosniff');
@@ -1920,6 +1922,24 @@ final class Web
         if (!$f || $f['kind'] !== 'office' || !Files::officeBinary()) $this->fail(404, 'not found');
         try { $pdf = $this->app->files()->officePdf($f); } catch (\Throwable $e) { $this->fail(500, $e->getMessage()); }
         $this->sendPath($pdf, 'application/pdf', self::disposition('inline', preg_replace('/\.[^.]+$/', '', $f['name']) . '.pdf'), "default-src 'none'; object-src 'self'");
+    }
+
+    /** 1.230.0: a Markdown page as a Word or PDF file. Made first (it takes a few seconds, and it can fail), then downloaded from its address. */
+    private function exportFile(int $id, string $format): array
+    {
+        $f = $this->app->files()->get($id) ?? $this->fail(404, 'not found');
+        $name = preg_replace('/\.[^.]+$/', '', (string)$f['name']) . ".$format";
+        try { $this->app->documents()->export($f, $format); }
+        catch (\InvalidArgumentException $e) { $this->fail(400, I18n::t($this->app, $e->getMessage())); }
+        catch (\RuntimeException $e) { Log::warn("export #$id: {$e->getMessage()}"); $this->fail(500, I18n::t($this->app, Files::officeBinary() ? 'The file could not be made.' : 'Word and PDF files need LibreOffice on the server.')); }
+        return ['name' => $name, 'url' => "api/files/$id/export/$format/" . rawurlencode($name)];
+    }
+
+    private function serveExport(int $id, string $format): void
+    {
+        $f = $this->app->files()->get($id) ?? $this->fail(404, 'not found');
+        try { $path = $this->app->documents()->export($f, $format); } catch (\Throwable $e) { $this->fail(404, 'not found'); }
+        $this->sendPath($path, 'application/octet-stream', self::disposition('attachment', preg_replace('/\.[^.]+$/', '', (string)$f['name']) . ".$format"), "default-src 'none'; sandbox");
     }
 
     private function servePreview(int $id, int $page): void
@@ -1989,7 +2009,7 @@ final class Web
             if (!self::shareViewable($f) && !$s['download']) { $this->shareHtml(403, $lang, $tr('Not allowed'), '<p>' . htmlspecialchars($tr('This kind of document can only be downloaded, and this link is for viewing only.')) . '</p>'); return; }
             $shares->logAccess($s, 'view', $fileId);
             if ($f['kind'] === 'office' && Files::officeBinary()) { $this->serveOfficePdf($fileId); return; }
-            if (Preview::renders($f)) { $this->serveView($fileId); return; }
+            if (Preview::renders($f)) { $this->serveView($fileId, true); return; }
             $this->serveFile($fileId);
             return;
         }

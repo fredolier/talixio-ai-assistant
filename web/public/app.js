@@ -95,11 +95,16 @@ function md(src) {
   const fmt = t => t
     .replace(/\*\*([^*\n]+?)\*\*|__([^_\n]+?)__/g, (_, a, b) => `<strong>${a ?? b}</strong>`)
     .replace(/(^|[^*\w])\*([^*\n]+?)\*(?!\w)/g, '$1<em>$2</em>')
-    .replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
+    .replace(/~~([^~\n]+)~~/g, '<del>$1</del>')
+    .replace(/(^|[^=\w])==(?=[^\s=])([^=\n]*[^\s=])==(?![=\w])/g, '$1<mark>$2</mark>') // 1.230.0: as the Markdown pages write them
+    .replace(/&lt;u&gt;([^\n]+?)&lt;\/u&gt;/gi, '<u>$1</u>');
   const link = (href, cls, t, blank) => /[\s"'<>\u0000]/.test(href) ? fmt(t) : keep(`<a href="${href}"${cls ? ` class="${cls}"` : ''}${blank ? ' target="_blank" rel="noopener"' : ''}>${fmt(t)}</a>`);
   const inline = t => fmt(t
     .replace(/`([^`\n]+)`/g, (_, c) => keep(`<code>${c}</code>`))
     .replace(/\\(&gt;|&amp;|[\\`*_\[\]()#+\-.!|~])/g, (_, c) => keep(c)) // \* is a plain star
+    // a picture of the library, and only of the library: one kept elsewhere would tell its server that the answer was read
+    .replace(/!\[([^\]]*)\]\(\/files\/(\d+)\)/g, (_, t, id) => keep(`<a href="#" class="cite md-pic" data-file="${id}"><img src="api/files/${id}" alt="${t.replace(/\u0000\d+\u0000/g, '')}" loading="lazy"></a>`))
+    .replace(/\[\^([^\]\s]+)\]/g, (m, k) => (notes.has(k) ? keep(`<sup>${notes.get(k).n ||= ++cited}</sup>`) : m))
     .replace(/\[([^\]]+)\]\(\/files\/(\d+)(?:#p(\d+))?\)/g, (_, t, id, pg) => keep(`<a href="#" class="cite" data-file="${id}"${pg ? ` data-page="${pg}"` : ''} title="Open the document${pg ? ' at page ' + pg : ''}">${CITE_SVG}${fmt(t)}</a>`))
     .replace(/\[([^\]]+)\]\((#library(?:\/[^\s)"\u0000]*)?)\)/g, (_, t, h) => keep(`<a href="${h}" class="cite folder">${FOLDER_SVG}${fmt(t)}</a>`)) // a library folder ("where is…?")
     // buttons that open an app on the phone (phone_action, Spotify): custom schemes only from this list
@@ -109,6 +114,8 @@ function md(src) {
     .replace(/\[▶\s*([^\]]+)\]\((https?:\/\/[^\s)"\u0000]+)\)/g, (_, t, h) => link(h, 'action', t, true))
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)"\u0000]+)\)/g, (_, t, h) => link(h, '', t, true))
     .replace(/(^|[\s(])(https?:\/\/[^\s<)"\u0000]+)/g, (_, pre, h) => pre + link(h, '', h, true)));
+  const notes = new Map(); let cited = 0; // the notes at the foot: [^1] in the text, « [^1]: … » anywhere
+  s = s.replace(/^ {0,3}\[\^([^\]\s]+)\]:[ ]*(.*(?:\n {4}\S.*)*)$/gm, (_, k, x) => { if (!notes.has(k)) notes.set(k, { x: x.replace(/\n +/g, ' ') }); return ''; });
   const lines = s.split('\n'), n = lines.length, out = [];
   const LIST = /^( *)([-*+•]|\d{1,3}[.)])\s+(.*)$/, HR = /^ {0,3}([-*_])( *\1){2,} *$/, HEAD = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
   const SEP = /^ *\|? *:?-{2,}:? *(\| *:?-{2,}:? *)*\|? *$/, QUOTE = /^ {0,3}&gt; ?/;
@@ -163,13 +170,20 @@ function md(src) {
     if (QUOTE.test(l)) {
       const q = [];
       while (i < n && QUOTE.test(lines[i])) { q.push(lines[i].replace(QUOTE, '')); i++; }
-      out.push(`<blockquote>${md(q.join('\n').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'))}</blockquote>`);
+      const kind = q[0].match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i)?.[1].toLowerCase();
+      if (kind) q.shift();
+      const inner = md(q.join('\n').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
+      out.push(kind ? `<div class="callout" data-kind="${kind}"><p class="callout-kind">${esc(t(kind[0].toUpperCase() + kind.slice(1)))}</p>${inner}</div>` : `<blockquote>${inner}</blockquote>`);
       continue;
     }
     if (LIST.test(l)) { out.push(list()); continue; }
     const para = [];
     while (i < n && lines[i].trim() && (!para.length || !startsBlock(i))) { para.push(lines[i].trim()); i++; }
     out.push(`<p>${inline(para.join('<br>'))}</p>`);
+  }
+  if (notes.size) {
+    for (const x of notes.values()) x.n ||= ++cited;
+    out.push(`<ol class="notes">${[...notes.values()].sort((a, b) => a.n - b.n).map(x => `<li>${inline(x.x)}</li>`).join('')}</ol>`);
   }
   let html = out.join('');
   for (let k = 0; k < 3 && html.includes('\u0000'); k++) html = html.replace(/\u0000(\d+)\u0000/g, (_, j) => blocks[+j]); // inline code inside blocks
@@ -6630,7 +6644,7 @@ async function openFile(id, opts = {}) {
   let rte = null;
   if (wysiwyg) {
     if (tab.reading == null) tab.reading = matchMedia('(max-width:767px)').matches; // a phone opens to read: a touch would bring its keyboard
-    rte = await makeMdEditor($('#viewer-rte'), d.text, { locked: !editable, reading: tab.reading || !editable, onChange: dirty, onScroll: planSpy });
+    rte = await makeMdEditor($('#viewer-rte'), d.text, { locked: !editable, pictures: editable ? mdPictures(f.folder) : null, reading: tab.reading || !editable, onChange: dirty, onScroll: planSpy });
     if (lib.file !== f) { rte.destroy(); return; } // another file was opened meanwhile
     viewerEd = rte;
     mdActions(rte, tab, editable);
@@ -6709,26 +6723,46 @@ async function postForm(path, fd) {
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
   return data;
 }
-/** A PDF of the library, chosen by its name (the PDF reader's « Add a PDF from the library »): { id, name } or null. */
-let pickPdfUi = null, pickPdfDone = null;
-function pickPdf(except) {
+/** A file of the library chosen by its name: { id, name } or null. key: one kind of choice (its palette is kept); test: which files are offered. */
+const pickers = {};
+function pickFile(key, { label, placeholder, empty, test }) {
   if (!window.TalixioUI?.command) return Promise.resolve(null);
-  const item = f => ({ id: 'pdf:' + f.id, label: f.name, hint: f.folder, raw: true, icon: icon('file'), keywords: f.folder, run: () => { const d = pickPdfDone; pickPdfDone = null; d?.({ id: f.id, name: f.name }); } });
-  const isPdf = f => fileFt(f) === 'pdf' && f.id !== pickPdfUi.except;
-  pickPdfUi ||= Object.assign(TalixioUI.command({
-    id: 'pick-pdf', label: t('Add a PDF from the library'), placeholder: t('PDF name…'), empty: t('No PDF found'), close: t('Close'),
-    groups: () => [{ label: t('Recent files'), items: lib.recents.filter(isPdf).map(item) }],
+  const p = pickers[key] ||= {}; p.test = test;
+  const item = f => ({ id: `${key}:${f.id}`, label: f.name, hint: f.folder, raw: true, icon: icon('file'), keywords: f.folder, run: () => { const d = p.done; p.done = null; d?.({ id: f.id, name: f.name }); } });
+  p.ui ||= TalixioUI.command({
+    id: 'pick-' + key, label, placeholder, empty, close: t('Close'),
+    groups: () => [{ label: t('Recent files'), items: lib.recents.filter(f => p.test(f)).map(item) }],
     dynamic: async (q, signal) => {
       const r = await api(`api/library/search?q=${encodeURIComponent(q)}&folder=%2F&mode=quick`, { signal });
-      return [{ label: t('Files'), items: (r.names?.files || []).filter(isPdf).slice(0, 12).map(item) }];
+      return [{ label: t('Files'), items: (r.names?.files || []).filter(f => p.test(f)).slice(0, 12).map(item) }];
     },
-  }), { except: 0 });
+  });
   return new Promise(res => {
-    pickPdfDone?.(null); pickPdfDone = res; pickPdfUi.except = except;
-    pickPdfUi.open(document.activeElement);
-    pickPdfUi.el?.addEventListener('close', () => setTimeout(() => { if (pickPdfDone === res) { pickPdfDone = null; res(null); } }), { once: true });
+    p.done?.(null); p.done = res;
+    p.ui.open(document.activeElement);
+    p.ui.el?.addEventListener('close', () => setTimeout(() => { if (p.done === res) { p.done = null; res(null); } }), { once: true });
   });
 }
+/** The PDF reader's « Add a PDF from the library ». */
+const pickPdf = except => pickFile('pdf', { label: t('Add a PDF from the library'), placeholder: t('PDF name…'), empty: t('No PDF found'), test: f => fileFt(f) === 'pdf' && f.id !== except });
+/** 1.230.0: a picture for a Markdown page: sent beside it, in « Images », or taken from the library. Named by its number: moved or renamed, it still shows. */
+const mdPictures = folder => ({
+  async add(file) {
+    try {
+      const d = new Date(), two = n => String(n).padStart(2, '0'), fd = new FormData(), ext = (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg').replace(/\W.*/, '');
+      const stamp = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`;
+      fd.append('file', file, /^image\.\w+$/i.test(file.name) || !file.name ? `${t('Picture')} ${stamp}.${ext}` : file.name); // a pasted picture has no name of its own
+      fd.append('folder', (folder === '/' ? '' : folder) + '/Images');
+      const { file: f } = await postForm('api/files', fd);
+      lib.wrote = true;
+      return { src: `/files/${f.id}`, alt: f.name.replace(/\.\w+$/, '').replace(/[[\]]/g, '') };
+    } catch (e) { toast(t('The picture was not added: {error}', { error: t(e.message) })); return null; }
+  },
+  async pick() {
+    const f = await pickFile('picture', { label: t('Add a picture from the library'), placeholder: t('Picture name…'), empty: t('No picture found'), test: f => fileFt(f) === 'img' });
+    return f && { src: `/files/${f.id}`, alt: f.name.replace(/\.\w+$/, '').replace(/[[\]]/g, '') };
+  },
+});
 let pdfViewLib = null, viewerPdf = null;
 function loadPdfView() {
   return pdfViewLib ||= new Promise((ok, fail) => document.head.appendChild(Object.assign(document.createElement('script'),
@@ -6837,7 +6871,7 @@ function mdFront(text) {
  * the text it was opened with as long as nothing changed, so a file is never reformatted just by opening it.
  * Without the editor (the script failed to load), the task editor (makeRte) does the job.
  */
-async function makeMdEditor(box, text, { source = false, reading = false, locked = false, onChange = () => {}, onScroll = () => {} } = {}) {
+async function makeMdEditor(box, text, { source = false, reading = false, locked = false, pictures = null, onChange = () => {}, onScroll = () => {} } = {}) {
   let M;
   try { M = await loadMilkdown(); } catch {
     if (locked) { box.innerHTML = `<div class="extracted">${md(text)}</div>`; return { value: text, saved() {}, focus() {}, destroy() {}, source: false }; }
@@ -6861,7 +6895,7 @@ async function makeMdEditor(box, text, { source = false, reading = false, locked
     crlf = /\r\n/.test(markdown); // a file with Windows line ends keeps them
     const lf = markdown.replace(/\r\n?/g, '\n');
     front = mdFront(lf); loaded = markdown;
-    ed = await TalixioMd.create(M, vis, lf.slice(front.length), { bar, reading, locked, onChange: () => { if (!quiet) onChange(); }, onScroll, openFile });
+    ed = await TalixioMd.create(M, vis, lf.slice(front.length), { bar, reading, locked, onChange: () => { if (!quiet) onChange(); }, onScroll, openFile, pictures });
     if (front) { // the file's properties: shown, and edited in the source only
       const h = document.createElement('p'); h.className = 'md-front no-i18n'; h.title = t('The file\'s properties: edit them in the Markdown source');
       h.textContent = front.split('\n').slice(1).filter(l => l.trim() && !/^(---|\.\.\.)\s*$/.test(l)).join(' · ');
@@ -6935,7 +6969,22 @@ function mdActions(rte, tab, editable) {
   $('#viewer-mode').onclick = e => { e.stopPropagation(); openRowMenu(e.currentTarget, [
     ...(editable && !rte.source ? [{ label: t(rte.reading ? 'Edit the page' : 'Reading view'), run: () => rte.write(rte.reading) }] : []),
     { label: t(rte.source ? 'Back to the page' : 'Markdown source'), run: source },
+    { sep: true },
+    { label: t('Export to Word'), run: () => mdExport(lib.file, 'docx') },
+    { label: t('Export to PDF'), run: () => mdExport(lib.file, 'pdf') },
   ]); };
+}
+/** 1.230.0: the page as a Word or PDF file, made on the server from what is saved, then downloaded. */
+async function mdExport(f, format) {
+  if (await viewerFlush() === false) return toast(t('Not saved'));
+  const say = () => toast(t('Making the file…')), wait = setInterval(say, 3000); say(); // LibreOffice takes a few seconds
+  let text;
+  try {
+    const r = await post(`api/files/${f.id}/export/${format}`, {});
+    const a = document.createElement('a'); a.href = r.url; a.download = r.name; document.body.append(a); a.click(); a.remove();
+    text = t('{name} is ready.', { name: r.name });
+  } catch (e) { text = t(e.message); }
+  clearInterval(wait); toast(text);
 }
 /**
  * 1.229.0: a Markdown page saves itself: a moment after the last key, at the latest every few seconds while one types, and

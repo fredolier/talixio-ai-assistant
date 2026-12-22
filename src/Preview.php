@@ -10,6 +10,8 @@ namespace Talixio;
 final class Preview
 {
     public const MAX_IMAGE = 3_000_000;
+    /** All the pictures of one document, once made smaller. */
+    private const MAX_PICTURES = 30_000_000;
 
     public function __construct(private App $app) {}
 
@@ -19,14 +21,34 @@ final class Preview
         return in_array($f['kind'], ['text', 'office'], true);
     }
 
-    public function render(array $f): string
+    /**
+     * 1.230.0: the pictures a Markdown document shows, by their file's number (Markdown::$picture): put inside the page, so that it
+     * needs no other address. $folder: where the document is; a picture of a stricter level stays out. $near: only the ones kept
+     * in that folder (a link for someone outside opens the document, not whatever else of the library its text names).
+     * @param ?\Closure $may one more condition, on the file
+     */
+    public static function pictures(App $app, string $folder, bool $near = false, ?\Closure $may = null): \Closure
+    {
+        $left = self::MAX_PICTURES; $level = Privacy::rank($app->privacy()->folderLevel($folder));
+        return function (int $id) use ($app, $folder, $near, $may, $level, &$left): ?array {
+            $f = $app->files()->get($id);
+            if (!$f || Privacy::rank($app->privacy()->folderLevel((string)$f['folder'])) > $level || $may && !$may($f)) return null;
+            if ($near && $f['folder'] !== $folder && !str_starts_with((string)$f['folder'], rtrim($folder, '/') . '/')) return null;
+            $p = $app->files()->picture($id);
+            if (!$p || ($left -= filesize($p['path'])) < 0) return null;
+            return ['data:' . $p['mime'] . ';base64,' . base64_encode((string)file_get_contents($p['path'])), $p['width'], $p['height']];
+        };
+    }
+
+    /** $shared: read by someone outside, through a link. */
+    public function render(array $f, bool $shared = false): string
     {
         $name = strtolower($f['name']);
         $ext = pathinfo($name, PATHINFO_EXTENSION);
         $raw = fn() => (string)file_get_contents($f['path'], false, null, 0, 20_000_000);
         try {
             return match (true) {
-                $f['note'] || in_array($ext, ['md', 'markdown'], true) => self::page($f['name'], '<article class="doc">' . Markdown::document(self::utf8($raw()), I18n::lang($this->app)) . '</article>'),
+                $f['note'] || in_array($ext, ['md', 'markdown'], true) => self::page($f['name'], '<article class="doc">' . Markdown::document(self::utf8($raw()), I18n::lang($this->app), self::pictures($this->app, (string)($f['folder'] ?? '/'), $shared)) . '</article>'),
                 in_array($ext, ['html', 'htm'], true) || str_contains($f['mime'], 'html') => self::htmlPage(self::utf8($raw()), self::scripted($f)),
                 $ext === 'eml' || $f['mime'] === 'message/rfc822' => $this->email($raw(), $f['name']),
                 in_array($ext, ['csv', 'tsv'], true) || $f['mime'] === 'text/csv' => self::page($f['name'], self::csv(self::utf8($raw()), $ext === 'tsv' ? "\t" : null)),
@@ -96,6 +118,7 @@ blockquote{margin:.8em 0;padding:.2em 1em;border-left:4px solid var(--line);colo
 mark{background:#fdf0a6;color:inherit;border-radius:3px;padding:0 .15em}
 .callout{margin:.8em 0;padding:.6em 1em;border:1px solid #99e0d5;border-radius:8px;background:#effcf9} .callout>:last-child{margin-bottom:0} .callout-kind{margin:0 0 .2em;font-weight:600;font-size:.9em}
 .callout.warning,.callout.important{border-color:#e3b778;background:#fff7e8} .callout.caution{border-color:#e6a3a3;background:#fdf0f0}
+.notes{margin-top:2em;padding-top:.6em;border-top:1px solid var(--line);font-size:.88em} .notes p{margin:.2em 0} .fn a{text-decoration:none} :target{background:#fdf0a6}
 hr{border:0;border-top:1px solid var(--line);margin:1.5em 0}
 table.front{font-size:.84em;color:var(--muted);background:var(--sunk);border-radius:8px;border-collapse:separate;padding:6px 10px;margin:0 0 1.4em;width:100%}
 table.front th{text-align:left;font-weight:600;padding:2px 14px 2px 0;white-space:nowrap;vertical-align:top;border:0;background:none}
