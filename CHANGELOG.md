@@ -16,6 +16,8 @@ Pictures in a Markdown page, and the page as a Word or PDF file.
 - **Security:** a Word or PDF file made by Talixio holds no picture from another site: Word would have asked that site for
   it at each opening, and told it the file was read. The words are kept, with a link.
 - **Changed:** what a phone hides in a photo (where it was taken) is taken out of the copy put in a document.
+- **Fixed:** the assistant's browser could fail to start when it was slow, then stayed unusable until Talixio restarted. It
+  waits for it properly, and tries again at the next page.
 - FAQ: Library, in both languages.
 
 ## 1.229.0 (2026-12-22)

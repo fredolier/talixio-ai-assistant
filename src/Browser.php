@@ -41,7 +41,7 @@ final class Browser
     {
         if (!self::$instance) {
             self::$instance = new self($app);
-            self::$instance->start();
+            try { self::$instance->start(); } catch (\Throwable $e) { self::shutdown(); throw $e; } // a start that failed is not kept: the next page tries again
             register_shutdown_function([self::class, 'shutdown']);
         }
         return self::$instance;
@@ -125,16 +125,16 @@ final class Browser
             if ($noSandbox || $c->browserNoSandbox) array_splice($args, 1, 0, ['--no-sandbox']);
             $this->proc = proc_open(self::command($args), [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', $this->profile . '/stderr.log', 'w']], $pipes);
             for ($i = 0; $i < 100; $i++) {
-                if (is_file($this->profile . '/DevToolsActivePort')) break;
+                if ($this->address()) break;
                 if (!proc_get_status($this->proc)['running']) break;
                 usleep(100000);
             }
-            if (is_file($this->profile . '/DevToolsActivePort')) break;
+            if ($at = $this->address()) break;
             @proc_terminate($this->proc);
             if ($noSandbox || $c->browserNoSandbox) throw new \RuntimeException('Chromium did not start: ' . mb_substr(trim((string)@file_get_contents($this->profile . '/stderr.log')), 0, 300));
             Log::warn('browser: Chromium sandbox unavailable on this system, retrying without it');
         }
-        [$port, $path] = array_map('trim', explode("\n", (string)file_get_contents($this->profile . '/DevToolsActivePort')) + [1 => '']);
+        [$port, $path] = $at;
         $this->ws = new WebSocket("ws://127.0.0.1:$port$path");
         $target = $this->call('Target.createTarget', ['url' => 'about:blank'], false)['targetId'];
         $this->session = $this->call('Target.attachToTarget', ['targetId' => $target, 'flatten' => true], false)['sessionId'];
@@ -143,6 +143,13 @@ final class Browser
         $this->call('Runtime.enable');
         $this->call('Network.enable', ['maxPostDataSize' => 65536]);
         $this->call('Fetch.enable', ['patterns' => [['urlPattern' => '*', 'requestStage' => 'Request']]]);
+    }
+
+    /** Where Chromium answers: [port, path], or null until its file holds both (it is created first, written after).
+     *  @return array{string,string}|null */
+    private function address(): ?array
+    {
+        return preg_match('~^(\d+)\s+(/\S+)~', (string)@file_get_contents($this->profile . '/DevToolsActivePort'), $m) ? [$m[1], $m[2]] : null;
     }
 
     /** Starts the filtering proxy (BrowserProxy) and returns its port; it ends with this process. */
