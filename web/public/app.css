@@ -218,6 +218,14 @@ main{min-width:0;height:100%;overflow:hidden}
 .bubble h3,.doc h3{font-size:var(--fs-4);margin:.7em 0 .35em} .bubble h4,.doc h4{font-size:var(--fs-4);margin:.7em 0 .3em} .bubble h5,.bubble h6,.doc h5,.doc h6{font-size:var(--fs-3);margin:.6em 0 .25em;color:var(--muted-foreground)}
 .bubble li,.doc li{margin:.15em 0} .bubble li>ul,.bubble li>ol,.doc li>ul,.doc li>ol{margin:.15em 0}
 .bubble blockquote,.doc blockquote{margin:.5em 0;padding:.1em 0 .1em 12px;border-left:3px solid var(--border);color:var(--muted-foreground)}
+/* 1.230.0: what the Markdown pages write, in the answers too */
+:is(.bubble,.doc) mark{background:var(--mde-mark);color:inherit;border-radius:var(--r-sm)}
+:is(.bubble,.doc) .callout{margin:var(--sp-2) 0;padding:var(--sp-2) var(--sp-3);border:1px solid var(--brand-border);border-radius:var(--r);background:var(--brand-soft)}
+:is(.bubble,.doc) .callout:is([data-kind=warning],[data-kind=important]){background:var(--status-waiting-bg);border-color:color-mix(in srgb,var(--warning) 40%,var(--card))}
+:is(.bubble,.doc) .callout[data-kind=caution]{background:var(--status-failed-bg);border-color:color-mix(in srgb,var(--destructive) 40%,var(--card))}
+:is(.bubble,.doc) .callout>:last-child{margin-bottom:0}:is(.bubble,.doc) .callout>.callout-kind{margin:0 0 var(--sp-1);font-size:var(--fs-2);font-weight:600}
+:is(.bubble,.doc) .notes{margin-top:var(--sp-3);padding-top:var(--sp-2);border-top:1px solid var(--border);font-size:var(--fs-2);color:var(--muted-foreground)}
+:is(.bubble,.doc) a.md-pic{display:block;padding:0;border:0;background:none}.md-pic img{display:block;max-width:100%;max-height:60vh;border-radius:var(--r-sm)}
 .bubble hr,.doc hr{border:0;border-top:1px solid var(--border);margin:.9em 0}
 .bubble .table,.doc .table{overflow-x:auto;margin:.5em 0;max-width:100%;padding-bottom:1px} /* the padding keeps the last row's border visible */
 .bubble table,.doc table{border-collapse:collapse;font-size:.9em;min-width:50%;overflow-wrap:normal;word-break:normal} /* whole words; too wide: the table scrolls (1.62.0) */
@@ -617,8 +625,10 @@ tr:last-child td{border-bottom:0}
 .viewer.full #viewer-csv{width:100%}
 @media (pointer:coarse){.csv-colmenu{opacity:1;width:28px;height:28px}}
 .md-front{margin:var(--sp-3) var(--sp-3) 0;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-sm);background:var(--muted);color:var(--muted-foreground);font-size:var(--fs-2);overflow-wrap:anywhere} /* 1.226.4 */
-.md-img img{max-width:100%}
+.md-img{display:inline-block;max-width:100%;vertical-align:bottom}.md-img img{display:block;max-width:100%}.ProseMirror-hideselection{caret-color:transparent}
+.ProseMirror img.ProseMirror-separator{display:inline;width:0;height:0;padding:0;border:0;outline:0}
 .md-img-ask{max-width:100%;overflow:hidden}
+.md-img-none{display:inline-flex;align-items:center;gap:var(--sp-2);max-width:100%;padding:var(--sp-1) var(--sp-3);border:1px dashed var(--border-strong);border-radius:var(--r-sm);color:var(--muted-foreground);font-size:var(--fs-2)}
 .preview-page{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--background)}
 .pp-bar{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);padding-top:max(10px,env(safe-area-inset-top,0px));border-bottom:1px solid var(--border);background:var(--card)}
 .pp-title{flex:1;min-width:0;display:flex;flex-direction:column}

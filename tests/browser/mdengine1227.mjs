@@ -120,7 +120,7 @@ export default async ({ browser, page, base, root, check }) => {
   await page.keyboard.type('/'); await page.waitForSelector('#viewer .mde-slash:not([hidden])');
   const all = await page.$$eval('#viewer .mde-slash .menu-item', e => e.length);
   await page.keyboard.type((await page.evaluate(() => t('Call-out'))).slice(0, 4).toLowerCase()); await page.waitForTimeout(60);
-  check('mdengine: « / » under a block of code offers the blocks, typing narrows them', all === 12 && await page.$$eval('#viewer .mde-slash .menu-item', e => e.length) === 1);
+  check('mdengine: « / » under a block of code offers the blocks, typing narrows them', all === 13 && await page.$$eval('#viewer .mde-slash .menu-item', e => e.length) === 1);
   await page.keyboard.press('Enter'); await page.keyboard.type('Careful');
   has('mdengine: the block chosen is written, the « / » is gone', await value(), '```\n\n> [!NOTE]\n> Careful\n');
   await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); await page.keyboard.press('Enter');
