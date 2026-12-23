@@ -85,6 +85,8 @@ final class TeamMissions
             $m = $byId[$o['id']];
             if ($m['state'] === 'running' || $m['state'] === '') continue;
             $o['told'] = true; $o['state'] = $m['state']; $o['ended'] = $now;
+            $o['prospects'] = $this->importProspects((string)$m['result'], $now);
+            if ($o['prospects'] > 0) $m['result'] = I18n::t($this->app, '{n} prospect(s) added to the follow-up.', ['n' => $o['prospects']]) . "\n" . $m['result'];
             if (($o['kind'] ?? '') === 'compose' && $m['state'] === 'achieved' && trim((string)($o['then'] ?? '')) !== '') {
                 try { $teams ??= $this->app->team()->teams()['proposals'] ?? []; } catch (\Throwable $e) { $teams = []; }
                 $n = self::proposalOf((string)$m['result'], $teams, (int)$o['created']);
@@ -119,6 +121,30 @@ final class TeamMissions
     }
 
     public const WAKES_A_DAY = 12;
+    private const MAX_PROSPECTS = 50;
+
+    /**
+     * 1.239.0: the companies a team's report gives as « Prospect: name | organisation | town | public professional address or - |
+     * why it fits | source » go into the follow-up (stage new), so that « qui relancer ? » and the pipeline see them. An
+     * address is kept only when it is one; nobody is written to. At the Confidential level nothing is written (the
+     * prospects are read in every space). @return int how many were added or completed
+     */
+    public function importProspects(string $result, int $now): int
+    {
+        if (!preg_match_all('/^[ \t]*[-*]?[ \t]*(?:\*\*)?Prospect(?:\*\*)?[ \t]*:[ \t]*(.+)$/imu', $result, $mm)) return 0;
+        if ($this->app->privacy()->effective() !== 'internal') return 0;
+        $n = 0;
+        foreach (array_slice($mm[1], 0, self::MAX_PROSPECTS) as $line) {
+            $f = array_map(fn($x) => trim(preg_replace('/[`*]+/u', '', $x)), explode('|', $line));
+            if (($f[0] ?? '') === '' || mb_strlen($f[0]) > 120) continue;
+            $email = filter_var($f[3] ?? '', FILTER_VALIDATE_EMAIL) ? (string)$f[3] : '';
+            $source = 'my agent team' . (preg_match('#^https://\S+$#', $f[5] ?? '') ? ', ' . $f[5] : '');
+            $note = implode('; ', array_filter([$f[2] ?? '', $f[4] ?? '']));
+            $r = $this->app->business()->save(['name' => $f[0], 'org' => $f[1] ?? '', 'email' => $email, 'source' => $source, 'note' => mb_substr($note, 0, 400)], $now);
+            if (is_array($r)) $n++;
+        }
+        return $n;
+    }
 
     private function wakesToday(int $now): int
     {

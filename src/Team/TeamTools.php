@@ -32,7 +32,9 @@ final class TeamTools
                 } catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
             });
         $this->tools->register('team_mission_start', 'Give my agent team a mission: a long or parallel piece of work (research, code by Claude Code sessions, a survey of offers…) '
-            . 'with the criterion that tells it is achieved. The team works alone and reports on team_missions; commands it holds under approval wait for the user. The user approves first.',
+            . 'with the criterion that tells it is achieved. The team works alone and reports on team_missions; commands it holds under approval wait for the user. '
+            . 'For a search of customers, ask the team to end its report with one line per company: « Prospect: name | organisation | town | public professional address or - | why it fits | source link »: '
+            . 'those lines go into the prospects by themselves (stage new), nobody is written to. The user approves first.',
             ['objective' => ['type' => 'string', 'description' => 'what to achieve, self-contained: the team does not see this conversation'],
              'criterion' => ['type' => 'string', 'description' => 'how to tell it is achieved, checkable']], ['objective', 'criterion'],
             function (array $a) {

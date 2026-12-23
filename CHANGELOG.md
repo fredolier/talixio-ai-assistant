@@ -14,6 +14,9 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - The end of a mission given from the chat wakes the assistant: it reads the report as data, does the next step the user
   already asked for, and writes with only the decisions left to them (TALIXIO_TEAM_WAKE, on by default, 12 turns a day at
   most; otherwise the plain notice).
+- The companies a team's report gives as « Prospect: name | organisation | town | address or - | why | source » go into the
+  prospects at the stage new (50 a report at most, nothing at the Confidential level), so the pipeline and « qui relancer ? »
+  see them; nobody is written to.
 
 ## 1.236.0 (2026-12-23)
 

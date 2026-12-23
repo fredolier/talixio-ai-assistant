@@ -401,8 +401,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   subjects.
 - Done: an objective in free words, one approval of the team (1.239.0): `team_compose` then, the proposal announced, the work
   started once approved, and the assistant woken when a mission given from the chat ends (TALIXIO_TEAM_WAKE). Left: the same wake
-  for the development and visibility objectives; a point per objective with its decisions; a deep tier by default for such objectives; prospects from the team into the follow-up and
-  the stages of the sales pipeline.
+  for the development and visibility objectives; a point per objective with its decisions; a deep tier by default for such objectives. Done too: prospects from the team's reports into the
+  follow-up (the stages new → won/lost already existed).
 - Done: the visibility objective checked before its launch (1.230.1): prepared articles read whole, articles too long for one
   mission skipped and said, the editorial line read from the library by voice. Left: a page of the texts waiting and prepared
   in Pilotage. Done since (1.230.1): a rehearsal (`PUBLISH_DRY_RUN=1`) gives the text back.
