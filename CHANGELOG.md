@@ -3,6 +3,23 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.230.0 (2026-12-22)
+
+Pictures in a Markdown page, and the page as a Word or PDF file.
+
+- **Added:** a **Picture** button (and `/picture`): from this device or from the library. A picture can also be pasted or
+  dropped where it should go. It is kept beside the page, in an *Images* folder; click it to describe, open or remove it.
+- **Added:** **Export to Word** and **Export to PDF** in the page's ⋯ menu, with its pictures, call-outs, tables, check
+  boxes and real footnotes. Made on the server with LibreOffice; the file's header of properties is left out.
+- **Changed:** highlights, underline, call-outs, footnotes and pictures of the library also show in the chat's answers and
+  in shared links. A link shows only the pictures kept in the document's own folder, never those of a stricter space.
+- **Security:** a Word or PDF file made by Talixio holds no picture from another site: Word would have asked that site for
+  it at each opening, and told it the file was read. The words are kept, with a link.
+- **Changed:** what a phone hides in a photo (where it was taken) is taken out of the copy put in a document.
+- **Fixed:** the assistant's browser could fail to start when it was slow, then stayed unusable until Talixio restarted. It
+  waits for it properly, and tries again at the next page.
+- FAQ: Library, in both languages.
+
 ## 1.229.0 (2026-12-22)
 
 A Markdown page saves itself.

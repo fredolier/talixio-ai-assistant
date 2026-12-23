@@ -35,12 +35,50 @@ final class Markdown
     /** The language of the words this class adds itself (« Note » above a call-out). */
     private static string $lang = 'en';
 
-    public static function document(string $md, string $lang = 'en'): string
+    /** 1.230.0: what a picture of the library, ![words](/files/ID), becomes: [its address in the page, width, height], or null (its words are shown). */
+    private static ?\Closure $picture = null;
+    /** For a Word or PDF file: LibreOffice's own footnotes, no file properties, nothing asked for outside. */
+    private static bool $paper = false;
+    /** The notes at the foot: their texts by name, and the names in the order they are cited. */
+    private static array $notes = [];
+    private static array $cited = [];
+
+    public static function document(string $md, string $lang = 'en', ?\Closure $picture = null, bool $paper = false): string
     {
-        self::$lang = $lang;
-        $lines = explode("\n", str_replace(["\r\n", "\r", "\t"], ["\n", "\n", '    '], $md));
-        $front = self::frontMatter($lines);
-        return $front . self::blocks($lines);
+        [self::$lang, self::$picture, self::$paper, self::$notes, self::$cited] = [$lang, $picture, $paper, [], []];
+        try {
+            $lines = explode("\n", str_replace(["\r\n", "\r", "\t"], ["\n", "\n", '    '], $md));
+            $front = self::frontMatter($lines);
+            return ($paper ? '' : $front) . self::blocks(self::takeNotes($lines)) . self::footnotes();
+        } finally { [self::$picture, self::$paper, self::$notes, self::$cited] = [null, false, [], []]; }
+    }
+
+    /** The lines without the notes' texts (« [^1]: … », and the indented lines after it), which are kept aside. */
+    private static function takeNotes(array $lines): array
+    {
+        $out = []; $fence = null; $n = count($lines);
+        for ($i = 0; $i < $n; $i++) {
+            $l = $lines[$i];
+            if (preg_match(self::FENCE, $l, $m)) { if ($fence === null) $fence = $m[1]; elseif ($m[1][0] === $fence[0] && strlen($m[1]) >= strlen($fence)) $fence = null; }
+            if ($fence !== null || !preg_match('/^ {0,3}\[\^([^\]\s]+)\]:\s*(.*)$/u', $l, $m)) { $out[] = $l; continue; }
+            $text = [$m[2]];
+            while ($i + 1 < $n && (preg_match('/^ {4}\S/', $lines[$i + 1]) || trim($lines[$i + 1]) === '' && preg_match('/^ {4}\S/', $lines[$i + 2] ?? ''))) $text[] = substr($lines[++$i], 4);
+            self::$notes[$m[1]] ??= $text;
+        }
+        return $out;
+    }
+
+    /** The notes, at the end of the document, in the order they are cited; one that is never cited comes last. */
+    private static function footnotes(): string
+    {
+        $html = '';
+        foreach (array_keys(self::$notes) as $name) self::$cited[$name] ??= count(self::$cited) + 1;
+        foreach (self::$cited as $name => $k) {
+            $body = self::blocks(self::$notes[$name]); // a note may cite another: already numbered
+            if (self::$paper) { $html .= "<div id=\"sdfootnote$k\"><p class=\"sdfootnote\"><a class=\"sdfootnotesym\" name=\"sdfootnote{$k}sym\" href=\"#sdfootnote{$k}anc\">$k</a> " . preg_replace('#^<p>(.*?)</p>#s', '$1</p>', $body, 1, $done) . ($done ? '' : '</p>') . '</div>'; continue; }
+            $html .= "<li id=\"fn-$k\">$body</li>";
+        }
+        return $html === '' || self::$paper ? $html : "\n<section class=\"notes\"><ol>$html</ol></section>";
     }
 
     /** A YAML header (--- key: value --- at the very top): shown as a small table of properties, not as a heading. */
@@ -95,6 +133,11 @@ final class Markdown
                 // 1.227.0: a call-out (GitHub's five kinds), as the editor writes them (web/public/mdedit.js)
                 if (preg_match('/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i', $q[0], $m)) {
                     $k = strtoupper($m[1]);
+                    if (self::$paper) { // a box: LibreOffice draws one only around a table's cell
+                        [$back, $side] = ['WARNING' => ['#fff7e8', '#e3b778'], 'IMPORTANT' => ['#fff7e8', '#e3b778'], 'CAUTION' => ['#fdf0f0', '#e6a3a3']][$k] ?? ['#effcf9', '#99e0d5'];
+                        $out[] = "<table width=\"100%\" border=\"1\" bordercolor=\"$side\" cellspacing=\"0\" cellpadding=\"8\"><tr><td bgcolor=\"$back\"><p><b>" . htmlspecialchars(I18n::tl(self::$lang, ucfirst(strtolower($k)))) . '</b></p>' . self::blocks(array_slice($q, 1)) . '</td></tr></table><p></p>';
+                        continue;
+                    }
                     $out[] = '<div class="callout ' . strtolower($k) . '"><p class="callout-kind">' . htmlspecialchars(I18n::tl(self::$lang, ucfirst(strtolower($k)))) . '</p>' . self::blocks(array_slice($q, 1)) . '</div>';
                     continue;
                 }
@@ -173,6 +216,12 @@ final class Markdown
             $items[] = $item;
         }
         $tag = $ordered ? 'ol' : 'ul';
+        if (self::$paper && !$ordered && count(array_filter($items, fn($it) => preg_match('/^\[[ xX]\]\s/', $it[0]))) === count($items)) { // boxes without a bullet before them
+            return implode('', array_map(function ($it) {
+                $body = self::blocks([substr($it[0], 4), ...array_slice($it, 1)]);
+                return '<p class="task">' . ($it[0][1] === ' ' ? '☐ ' : '☒ ') . (str_starts_with($body, '<p>') ? substr($body, 3) : "</p>$body");
+            }, $items));
+        }
         $html = "<$tag" . ($ordered && $start !== 1 ? " start=\"$start\"" : '') . '>';
         foreach ($items as $item) {
             $task = null;
@@ -196,9 +245,19 @@ final class Markdown
         };
         $t = preg_replace_callback('/(`+)(.+?)\1/s', fn($m) => $hold('<code>' . htmlspecialchars(trim($m[2])) . '</code>'), $t);
         $t = preg_replace_callback('/\\\\([\\\\`*_{}\[\]()#+\-.!|~<>])/', fn($m) => $hold(htmlspecialchars($m[1])), $t);
+        if (self::$notes) $t = preg_replace_callback('/\[\^([^\]\s]+)\]/u', function ($m) use ($hold) {
+            if (!isset(self::$notes[$m[1]])) return $m[0];
+            $first = !isset(self::$cited[$m[1]]); $k = self::$cited[$m[1]] ??= count(self::$cited) + 1;
+            if (self::$paper) return $hold($first ? "<a class=\"sdfootnoteanc\" name=\"sdfootnote{$k}anc\" href=\"#sdfootnote{$k}sym\"><sup>$k</sup></a>" : "<sup>$k</sup>");
+            return $hold("<sup class=\"fn\"><a href=\"#fn-$k\" target=\"_self\">$k</a></sup>");
+        }, $t);
         $dest = '((?:[^\s()]|\([^\s()]*\))+)';
         $t = preg_replace_callback('/!\[([^\]]*)\]\(\s*' . $dest . '(?:\s+"[^"]*")?\s*\)/', function ($m) use ($hold, $url) {
+            if (self::$picture && preg_match('#^/files/(\d+)$#', $m[2], $id) && ($pic = (self::$picture)((int)$id[1]))) {
+                return $hold('<img src="' . htmlspecialchars($pic[0], ENT_QUOTES) . '" alt="' . htmlspecialchars($m[1]) . '" width="' . (int)$pic[1] . '" height="' . (int)$pic[2] . '">');
+            }
             $u = preg_match('#^https://#i', $m[2]) ? $url($m[2]) : null;
+            if ($u && self::$paper) return $hold('<a href="' . $u . '">' . htmlspecialchars($m[1] ?: $m[2]) . '</a>'); // a file must not ask another server for it each time it is opened
             return $hold($u ? '<img src="' . $u . '" alt="' . htmlspecialchars($m[1]) . '">' : '[' . htmlspecialchars($m[1] ?: 'image') . ']');
         }, $t);
         $t = preg_replace_callback('/\[([^\]]+)\]\(\s*' . $dest . '(?:\s+"([^"]*)")?\s*\)/', function ($m) use ($hold, $url) {
