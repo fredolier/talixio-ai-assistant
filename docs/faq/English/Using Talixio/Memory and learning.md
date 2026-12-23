@@ -2,7 +2,8 @@
 
 - **Memory page**: one section at a time from the side menu (chips on a phone), each with a word on what it
   holds: *Character and values*, *Skills*, *Scripts*, *Conversation digest* and *Memory files*: `USER.md`
-  (about you), `MEMORY.md` (notes), `SOUL.md` (personality), `HEARTBEAT.md` (checklist), all editable. The box
+  (about you), `MEMORY.md` (notes), `SOUL.md` (personality), `HEARTBEAT.md` (checklist), all editable as a page, with
+  the library's editor. The box
   at the top searches the whole history; Esc or emptying it brings the sections back.
 - **Gradual forgetting**: the latest messages are sent word for word, older ones are summarised
   by period, then by week and by month. Nothing is deleted: everything stays searchable.

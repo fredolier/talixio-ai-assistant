@@ -320,6 +320,9 @@ exactement tel quel.
 - **Exporter en Word** et **Exporter en PDF**, dans le même menu, créent un fichier avec les images, les encadrés, les
   tableaux et les notes de bas de page, puis le téléchargent. La page, elle, ne change pas. Il faut LibreOffice sur le
   serveur.
+- **Apparence**, dans le même menu : *Standard*, *Rapport* (une police de livre, pour un texte à lire ou à imprimer) ou
+  *Compacte* (plus petite, pour des notes et de longs tableaux). Elle est gardée sur cet appareil, vaut pour toutes les pages
+  Markdown, ne change jamais le fichier, et les exports Word et PDF la suivent.
 - **Sur un téléphone**, le fichier s'ouvre en mode lecture ; appuyez sur **Modifier** pour écrire. Les outils sont alors
   sous la page.
 

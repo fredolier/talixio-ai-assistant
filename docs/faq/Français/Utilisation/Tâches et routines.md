@@ -27,6 +27,8 @@ ou plusieurs agents, qui revient avec un rapport.
   événements de l'agenda ne s'affichent que s'ils contiennent les mots cherchés et qu'aucune étiquette ni priorité
   n'est choisie.
 - L'éditeur de tâche s'ouvre en panneau latéral sur ordinateur et en plein écran sur téléphone.
+- La description s'écrit avec l'éditeur de la bibliothèque : titres, listes, cases à cocher, encadrés, tableaux, images, et
+  le menu « / ».
 - Vue **Semaine** pour planifier son temps : glissez une tâche de « Pas encore planifié » sur la grille horaire pour
   lui réserver un créneau ; les heures réservées sont comparées à vos heures par jour. Sur téléphone : touchez une
   tâche, puis un créneau libre.

@@ -2018,173 +2018,6 @@ function automationsNext() {
   $('#jobs-help').textContent = t('Research and multi-step work the assistant runs in the background. The report comes back in the chat.');
 }
 
-// ---- rich text editor: edits like a document, stores Markdown ----
-const RTE_BLOCKS = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'BLOCKQUOTE', 'PRE', 'HR', 'TABLE', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'FIGURE', 'MAIN', 'ASIDE', 'NAV', 'DL']);
-/** HTML (the editor, or something pasted) → Markdown that md() renders back the same way. */
-function htmlToMd(root) {
-  const escText = t => t.replace(/\\/g, '\\\\').replace(/([*`[\]]|~~)/g, '\\$1');
-  const wrap = (mark, s) => { const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/); return m[2] ? `${m[1]}${mark}${m[2]}${mark}${m[3]}` : s; };
-  const inline = node => { let s = ''; for (const n of node.childNodes) s += inl(n); return s; };
-  const inl = n => {
-    if (n.nodeType === 3) return escText(n.nodeValue.replace(/ /g, ' ').replace(/[ \t\r\n]+/g, ' '));
-    if (n.nodeType !== 1) return '';
-    switch (n.tagName) {
-      case 'B': case 'STRONG': return wrap('**', inline(n));
-      case 'I': case 'EM': return wrap('*', inline(n));
-      case 'S': case 'STRIKE': case 'DEL': return wrap('~~', inline(n));
-      case 'CODE': case 'KBD': case 'TT': return '`' + n.textContent.replace(/`/g, "'") + '`';
-      case 'BR': return '\n';
-      case 'A': {
-        const href = n.classList.contains('cite') ? `/files/${n.dataset.file}${n.dataset.page ? '#p' + n.dataset.page : ''}` : n.getAttribute('href') || '';
-        const text = inline(n).trim() || href;
-        if (!/^(https?:|\/files\/|tel:|sms:|mailto:|geo:|spotify:|deezer:|tg:|sgnl:|uber:|homeassistant:)/.test(href) && !INTENT_HREF.test(href)) return text;
-        return `[${n.classList.contains('action') ? '▶ ' : ''}${text.replace(/[[\]]/g, '')}](${href.replace(/ /g, '%20').replace(/\)/g, '%29')})`;
-      }
-      case 'SPAN': return n.classList.contains('check') ? '' : inline(n);
-      case 'IMG': case 'SVG': case 'svg': case 'STYLE': case 'SCRIPT': case 'BUTTON': return '';
-      default: return RTE_BLOCKS.has(n.tagName) || n.tagName === 'LI' ? '\n' + block(n) + '\n' : inline(n);
-    }
-  };
-  const para = s => s.split('\n').map(l => l.trim()).filter((l, i, a) => l || (i > 0 && i < a.length - 1))
-    .map(l => l.replace(/^(#|[-+*]\s|&gt;|>|\d+[.)]\s)/, m => '\\' + m)).join('\n').replace(/\n{2,}/g, '\n');
-  const blocks = node => {
-    const parts = []; let text = '';
-    const flush = () => { const p = para(text); if (p.trim()) parts.push(p); text = ''; };
-    for (const n of node.childNodes) {
-      if (n.nodeType === 1 && (RTE_BLOCKS.has(n.tagName) || n.tagName === 'LI')) { flush(); const b = block(n); if (b.trim()) parts.push(b); }
-      else text += inl(n);
-    }
-    flush();
-    return parts.join('\n\n');
-  };
-  const list = (n, depth) => {
-    const ordered = n.tagName === 'OL'; let i = +(n.getAttribute('start') || 1); const lines = [];
-    for (const li of n.children) {
-      if (li.tagName === 'UL' || li.tagName === 'OL') { lines.push(list(li, depth + 1)); continue; }
-      if (li.tagName !== 'LI') continue;
-      let text = ''; const subs = [];
-      for (const c of li.childNodes) {
-        if (c.nodeType === 1 && (c.tagName === 'UL' || c.tagName === 'OL')) subs.push(list(c, depth + 1));
-        else if (c.nodeType === 1 && RTE_BLOCKS.has(c.tagName)) text += ' ' + inline(c);
-        else text += inl(c);
-      }
-      const task = li.classList.contains('chk') ? (li.dataset.done === '1' ? '[x] ' : '[ ] ') : '';
-      lines.push('   '.repeat(depth) + (ordered ? `${i++}. ` : '- ') + task + text.replace(/\s*\n\s*/g, ' ').trim());
-      lines.push(...subs);
-    }
-    return lines.join('\n');
-  };
-  const block = n => {
-    switch (n.tagName) {
-      case 'H1': case 'H2': case 'H3': return '# ' + inline(n).replace(/\s+/g, ' ').trim();
-      case 'H4': return '## ' + inline(n).replace(/\s+/g, ' ').trim();
-      case 'H5': return '### ' + inline(n).replace(/\s+/g, ' ').trim();
-      case 'H6': return '#### ' + inline(n).replace(/\s+/g, ' ').trim();
-      case 'UL': case 'OL': return list(n, 0);
-      case 'LI': return '- ' + inline(n).trim();
-      case 'BLOCKQUOTE': return blocks(n).split('\n').map(l => l ? '> ' + l : '>').join('\n');
-      case 'PRE': return '```\n' + n.textContent.replace(/\n$/, '') + '\n```';
-      case 'HR': return '---';
-      case 'TABLE': {
-        const rows = [...n.querySelectorAll('tr')].map(tr => [...tr.children].map(td => inline(td).replace(/\s+/g, ' ').trim().replace(/\|/g, '\\|')));
-        if (!rows.length) return '';
-        const w = Math.max(...rows.map(r => r.length));
-        const line = r => '| ' + Array.from({ length: w }, (_, k) => r[k] ?? '').join(' | ') + ' |';
-        return [line(rows[0]), '|' + ' --- |'.repeat(w), ...rows.slice(1).map(line)].join('\n');
-      }
-      default: return blocks(n);
-    }
-  };
-  return blocks(root).replace(/\n{3,}/g, '\n\n').trim();
-}
-
-/** A Markdown editor that looks like the result. rte.value / rte.value = '...'; opts.source opens on the Markdown. */
-function makeRte(box, opts = {}) {
-  box.innerHTML = `<div class="rte-bar" role="toolbar" aria-label="Formatting">
-      <button type="button" data-c="bold" title="Bold (Ctrl+B)"><b>B</b></button><button type="button" data-c="italic" title="Italic (Ctrl+I)"><i>I</i></button>
-      <button type="button" data-c="strike" title="Strikethrough"><s>S</s></button><button type="button" data-c="h" title="Heading">H</button>
-      <span class="sep"></span><button type="button" data-c="ul" title="List">•</button><button type="button" data-c="ol" title="Numbered list">1.</button>
-      <button type="button" data-c="task" title="Checklist">☑</button><button type="button" data-c="quote" title="Quote">❝</button>
-      <button type="button" data-c="code" title="Code">&lt;/&gt;</button><button type="button" data-c="link" title="Link">🔗</button>
-      <span class="spacer"></span><button type="button" data-c="src" title="Edit the Markdown source" class="src">MD</button></div>
-    <div class="rte-area doc" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${opts.label ? 'Content' : 'Description'}" data-placeholder="${opts.label ? 'Write here…' : 'Details, steps, links… (checklists count as progress)'}"></div>
-    <textarea class="rte-src" hidden aria-label="${opts.label ? 'Content (Markdown)' : 'Description (Markdown)'}" spellcheck="true"></textarea>`;
-  const area = box.querySelector('.rte-area'), src = box.querySelector('.rte-src');
-  let srcMode = false;
-  const load = markdown => {
-    area.innerHTML = md(markdown || '');
-    area.querySelectorAll('li > span.check:first-child').forEach(s => {
-      const li = s.parentElement; li.classList.add('chk'); li.dataset.done = s.classList.contains('done') ? '1' : '0';
-      if (s.nextSibling?.nodeType === 3) s.nextSibling.nodeValue = s.nextSibling.nodeValue.replace(/^\s+/, '');
-      s.remove();
-    });
-    area.querySelectorAll('a').forEach(a => a.setAttribute('contenteditable', 'false'));
-    box.classList.toggle('empty', !markdown);
-  };
-  const exec = (c, v = null) => { area.focus(); document.execCommand(c, false, v); };
-  const blockOf = () => { const n = getSelection().anchorNode; const el = n && (n.nodeType === 1 ? n : n.parentElement); return el && area.contains(el) ? el : null; };
-  try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch {}
-  box.querySelector('.rte-bar').addEventListener('mousedown', e => { if (e.target.closest('button') && !e.target.closest('.src')) e.preventDefault(); }); // keep the selection
-  box.querySelector('.rte-bar').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    const el = blockOf();
-    switch (b.dataset.c) {
-      case 'bold': exec('bold'); break;
-      case 'italic': exec('italic'); break;
-      case 'strike': exec('strikeThrough'); break;
-      case 'h': exec('formatBlock', el?.closest('h3,h4,h5') ? 'p' : 'h3'); break;
-      case 'ul': exec('insertUnorderedList'); break;
-      case 'ol': exec('insertOrderedList'); break;
-      case 'quote': exec('formatBlock', el?.closest('blockquote') ? 'p' : 'blockquote'); break;
-      case 'task': {
-        let li = el?.closest('li');
-        if (!li) { exec('insertUnorderedList'); li = blockOf()?.closest('li'); if (li) { li.classList.add('chk'); li.dataset.done = '0'; } }
-        else { const on = !li.classList.contains('chk'); li.parentElement.querySelectorAll(':scope > li').forEach(x => { x.classList.toggle('chk', on); x.dataset.done = x.dataset.done || '0'; }); }
-        break;
-      }
-      case 'code': { const t = getSelection().toString(); if (t.includes('\n')) exec('insertHTML', `<pre><code>${esc(t)}</code></pre><p><br></p>`); else exec('insertHTML', `<code>${esc(t || 'code')}</code>&nbsp;`); break; }
-      case 'link': {
-        const url = prompt('Link address (https://…)', 'https://');
-        if (url && /^(https?:|mailto:|tel:)/i.test(url.trim())) { if (getSelection().isCollapsed) exec('insertHTML', `<a href="${esc(url.trim())}">${esc(url.trim())}</a>&nbsp;`); else exec('createLink', url.trim()); }
-        break;
-      }
-      case 'src':
-        srcMode = !srcMode;
-        if (srcMode) { src.value = htmlToMd(area); src.style.height = Math.max(area.offsetHeight, 140) + 'px'; } else load(src.value);
-        area.hidden = srcMode; src.hidden = !srcMode; b.classList.toggle('on', srcMode);
-        box.querySelectorAll('.rte-bar button:not(.src)').forEach(x => x.disabled = srcMode);
-        (srcMode ? src : area).focus();
-        break;
-    }
-    box.classList.remove('empty');
-  });
-  area.addEventListener('click', e => { // tick a checklist item
-    const li = e.target.closest('li.chk');
-    if (li && e.target === li && e.offsetX < 22) { li.dataset.done = li.dataset.done === '1' ? '0' : '1'; }
-  });
-  area.addEventListener('keyup', e => {
-    if (e.key === 'Enter') { const li = blockOf()?.closest('li.chk'); if (li && !li.textContent.trim()) li.dataset.done = '0'; }
-  });
-  area.addEventListener('input', () => box.classList.toggle('empty', !area.textContent.trim() && !area.querySelector('li,hr,table')));
-  area.addEventListener('paste', e => { // keep the structure of what is pasted, never its scripts or styles
-    e.preventDefault();
-    const html = e.clipboardData.getData('text/html'), text = e.clipboardData.getData('text/plain');
-    if (html) {
-      const doc = new DOMParser().parseFromString(html, 'text/html');
-      exec('insertHTML', md(htmlToMd(doc.body)));
-    } else exec('insertText', text);
-  });
-  return {
-    get value() { return srcMode ? src.value.trim() : htmlToMd(area); },
-    set value(v) {
-      srcMode = !!opts.source; area.hidden = srcMode; src.hidden = !srcMode; box.querySelector('.src').classList.toggle('on', srcMode);
-      box.querySelectorAll('.rte-bar button:not(.src)').forEach(x => x.disabled = srcMode);
-      if (srcMode) { src.value = v || ''; area.innerHTML = ''; } else load(v);
-    },
-    focus() { (srcMode ? src : area).focus(); },
-  };
-}
-
 // ---- tasks board ----
 const PRIO = { 1: 'Critical', 2: 'High', 3: 'Normal', 4: 'Low', 5: 'Someday' };
 const BICON = { due: icon('calendar'), load: icon('timer'), check: icon('square-check-big'), lock: icon('lock'), warn: icon('triangle-alert'), cal: icon('calendar-days') };
@@ -3123,7 +2956,7 @@ let cardRte = null;
 /** Open a task (id) or a new one (prefill: {space, status}). */
 async function openCard(id, prefill = {}) {
   const dlg = $('#card-dialog');
-  if (!cardRte) cardRte = makeRte($('#cd-rte'));
+  if (!cardRte) cardRte = mdField($('#cd-rte'), { label: t('Description'), hint: t('Details, steps, links… Type / for a list, a check box, a table'), folder: () => spaceOf(+$('#cd-space').value)?.folder || '/Notes' });
   let d = { card: { space: prefill.space ?? state.space, status: prefill.status || 'todo', priority: 3, title: prefill.title || '', body: prefill.body || '', due_date: prefill.due_date || null,
     tags: [], links: prefill.links || [], depends_on: [], blocks: [], in_calendar: 0 }, can_invite: true, history: [], time: [], depends_on: [], blocks: [] };
   if (id) { try { d = await api(`api/board/${id}`); } catch (e) { toast(e.message); return; } }
@@ -3231,7 +3064,7 @@ async function openCard(id, prefill = {}) {
     }
     try { const r = await post(`api/board/${c.id}/delete`); close(); toast(`${c.code} moved to the trash` + (r.waiting.length ? ` (${r.waiting.join(', ')} waited for it)` : '')); loadBoard(); } catch (err) { toast(err.message); }
   };
-  const formBody = () => ({ title: $('#cd-title').value, body: cardRte.value, status: $('#cd-status').value, priority: +$('#cd-priority').value, start_date: $('#cd-start').value,
+  const formBody = () => ({ title: $('#cd-title').value, body: cardRte.value.trim(), status: $('#cd-status').value, priority: +$('#cd-priority').value, start_date: $('#cd-start').value,
     due_date: $('#cd-due').value, start_time: $('#cd-from').value, end_time: $('#cd-from').value ? $('#cd-to').value : '', estimate_hours: $('#cd-estimate').value.trim(), in_calendar: $('#cd-cal').checked, tags: $('#cd-tags').value,
     attendees: $('#cd-guests').value, location: $('#cd-loc').value,
     space: +$('#cd-space').value, depends_on: deps.map(x => x.id), ...(isNew && c.links?.length ? { links: c.links } : {}) });
@@ -5672,9 +5505,11 @@ async function loadMemory() {
   }
   loadMemoryTab();
 }
+let memField = null; // the memory file open, in the Markdown editor
 function loadMemoryTab() {
   document.querySelectorAll('#mem-tabs .tab').forEach(b => b.setAttribute('aria-selected', String(b.textContent === state.memFile)));
-  $('#mem-editor').value = state.memFiles[state.memFile] ?? '';
+  memField ||= mdField($('#mem-editor'), { label: t('File content'), onChange: memChanged });
+  memField.value = state.memFiles[state.memFile] ?? '';
   $('#mem-help').textContent = MEM_HELP[state.memFile] || '';
   $('#mem-state').textContent = ''; $('#mem-revert').hidden = true;
   if (state.memInfo.dirty) { state.memInfo.dirty = false; renderMemNav(); }
@@ -6090,7 +5925,8 @@ function openRowMenu(btn, items) {
     if (it.head) { const h = document.createElement('div'); h.className = 'row-menu-head'; h.textContent = it.label; m.append(h); continue; }
     const a = document.createElement(it.href ? 'a' : 'button');
     if (it.href) { a.href = it.href; if (it.download) a.setAttribute('download', it.download); if (it.target) { a.target = it.target; a.rel = 'noopener'; } } else a.type = 'button';
-    a.className = 'row-menu-item' + (it.danger ? ' danger' : ''); a.setAttribute('role', 'menuitem'); a.textContent = it.label;
+    a.className = 'row-menu-item' + (it.danger ? ' danger' : ''); a.setAttribute('role', it.on == null ? 'menuitem' : 'menuitemradio'); a.textContent = it.label;
+    if (it.on != null) { a.setAttribute('aria-checked', String(it.on)); if (it.on) a.insertAdjacentHTML('beforeend', icon('check')); }
     a.addEventListener('click', e => { e.stopPropagation(); if (!it.href) e.preventDefault(); closeRowMenu(); it.run?.(); });
     m.append(a);
   }
@@ -6869,20 +6705,18 @@ function mdFront(text) {
 /**
  * A Markdown file edited like a document, its source one click away (toggleSource). value is the file to save:
  * the text it was opened with as long as nothing changed, so a file is never reformatted just by opening it.
- * Without the editor (the script failed to load), the task editor (makeRte) does the job.
+ * Without the editor (the script failed to load), its source is edited as plain text.
+ * field: a small one inside a form or a page (mdField): label, hint are its own words.
  */
-async function makeMdEditor(box, text, { source = false, reading = false, locked = false, pictures = null, assistant = null, onReview = () => {}, onChange = () => {}, onScroll = () => {} } = {}) {
+async function makeMdEditor(box, text, { source = false, reading = false, locked = false, pictures = null, assistant = null, onReview = () => {}, label = '', hint = '', field = false, onChange = () => {}, onScroll = () => {} } = {}) {
   let M;
   try { M = await loadMilkdown(); } catch {
     if (locked) { box.innerHTML = `<div class="extracted">${md(text)}</div>`; return { value: text, saved() {}, focus() {}, destroy() {}, source: false }; }
-    box.className = 'rte';
-    const r = makeRte(box, { label: true, source }); r.value = text; let loaded = text, base = r.value;
+    box.innerHTML = `<textarea class="md-src editor" spellcheck="true" aria-label="${esc(label || t('Content (Markdown)'))}"></textarea>`;
+    const a = box.firstChild; a.value = text; a.readOnly = reading; a.addEventListener('input', () => onChange());
     return {
-      get value() { return r.value === base ? loaded : r.value + '\n'; },
-      saved() { loaded = r.value + '\n'; base = r.value; },
-      append(x) { r.value = r.value.replace(/\s*$/, '\n\n') + x; onChange(); }, // 1.93.0: the assistant's answer, at the end
-      replace(x) { r.value = x.replace(/\n$/, ''); onChange(); }, // 1.98.0: the assistant's changes accepted
-      focus: () => r.focus(), destroy() {}, source,
+      get value() { return a.value; }, saved() {}, focus: () => a.focus(), destroy() {}, source: true,
+      append(x) { a.value = a.value.replace(/\s*$/, '\n\n') + x; onChange(); }, replace(x) { a.value = x; onChange(); }, // the assistant's answer, its accepted changes
     };
   }
   box.className = 'md-editor';
@@ -6895,7 +6729,7 @@ async function makeMdEditor(box, text, { source = false, reading = false, locked
     crlf = /\r\n/.test(markdown); // a file with Windows line ends keeps them
     const lf = markdown.replace(/\r\n?/g, '\n');
     front = mdFront(lf); loaded = markdown;
-    ed = await TalixioMd.create(M, vis, lf.slice(front.length), { bar, reading, locked, onChange: () => { if (!quiet) onChange(); }, onScroll, openFile, pictures, onReview,
+    ed = await TalixioMd.create(M, vis, lf.slice(front.length), { bar, reading, locked, onChange: () => { if (!quiet) onChange(); }, onScroll, openFile, pictures, onReview, label, hint, field,
       assistant: assistant && (async (q, passage) => { const x = await assistant(q, passage); return x == null || passage ? x : x.replace(/\r\n?/g, '\n').slice(mdFront(x.replace(/\r\n?/g, '\n')).length); }) });
     if (front) { // the file's properties: shown, and edited in the source only
       const h = document.createElement('p'); h.className = 'md-front no-i18n'; h.title = t('The file\'s properties: edit them in the Markdown source');
@@ -6952,6 +6786,31 @@ async function makeMdEditor(box, text, { source = false, reading = false, locked
     destroy() { ed?.destroy(); ed = null; },
   };
 }
+/**
+ * 1.233.0: the Markdown editor as a field: a task's description, a memory file. value can be read and set at any time: the
+ * editor loads behind, and until it is there the text it was given is the value. The text comes back as it was when nothing changed.
+ */
+function mdField(box, { label, hint = '', folder = null, onChange = () => {} }) {
+  let ed = null, text = '', n = 0;
+  box.className = 'mdf';
+  return {
+    get value() { return ed ? ed.value : text; },
+    set value(v) {
+      const mine = ++n, inner = document.createElement('div'); text = v; ed?.destroy(); ed = null; box.replaceChildren(inner);
+      makeMdEditor(inner, v, { field: true, label, hint, pictures: folder && { add: f => mdPictures(folder()).add(f), pick: () => mdPictures('').pick() }, onChange: () => onChange() }).then(e => {
+        if (mine !== n) { e.destroy(); return; } // another text was given meanwhile
+        ed = e; if (!e.acts) return;
+        e.acts.innerHTML = `<button type="button" class="mde-btn" aria-pressed="false" title="${esc(t('Markdown source'))}" aria-label="${esc(t('Markdown source'))}">${icon('file-text')}</button>`;
+        const b = e.acts.firstChild; b.onclick = async () => { b.setAttribute('aria-pressed', String(await e.toggleSource())); };
+      });
+    },
+    focus() { ed?.focus(); },
+  };
+}
+/** The three appearances of a Markdown page, kept on this device; an export takes the one on screen. */
+const MD_LOOKS = [['', 'Standard'], ['report', 'Report'], ['dense', 'Dense']];
+const mdLook = () => { try { const k = localStorage.getItem(LSK + 'talixio.mdlook') || ''; return MD_LOOKS.some(l => l[0] === k) ? k : ''; } catch { return ''; } };
+function mdLookSet(k) { try { localStorage.setItem(LSK + 'talixio.mdlook', k); } catch {} const e = $('#viewer-rte'); if (e) e.dataset.look = k; planSpy(); }
 /** 1.228.0: the buttons beside the tools of a Markdown page: the outline, the search, the menu (reading, the source), then what
  *  it is saved by. tab: the file's tab, which remembers whether it is being read. */
 function mdActions(rte, tab, editable) {
@@ -6959,6 +6818,7 @@ function mdActions(rte, tab, editable) {
     if (editable) $('#viewer-edit-box').insertAdjacentHTML('beforeend', '<div class="row"><button id="viewer-save" class="btn btn-primary" type="button">Save</button><span id="viewer-state" class="muted small"></span></div>');
     return;
   }
+  $('#viewer-rte').dataset.look = mdLook();
   const act = (id, ic, label, more = '') => `<button id="${id}" class="mde-btn" type="button" title="${esc(t(label))}" aria-label="${esc(t(label))}"${more}>${icon(ic)}</button>`;
   rte.acts.innerHTML = act('viewer-plan', 'list-tree', 'Outline', ' aria-pressed="false"') + act('viewer-find', 'search', 'Find and replace (Ctrl+F)') + act('viewer-mode', 'ellipsis', 'Display', ' aria-haspopup="menu"')
     + '<span id="viewer-state" class="muted small" role="status"></span>'
@@ -6972,6 +6832,7 @@ function mdActions(rte, tab, editable) {
   $('#viewer-mode').onclick = e => { e.stopPropagation(); openRowMenu(e.currentTarget, [
     ...(editable && !rte.source ? [{ label: t(rte.reading ? 'Edit the page' : 'Reading view'), run: () => rte.write(rte.reading) }] : []),
     { label: t(rte.source ? 'Back to the page' : 'Markdown source'), run: source },
+    ...(rte.source ? [] : [{ sep: true }, { label: t('Appearance'), head: true }, ...MD_LOOKS.map(([k, l]) => ({ label: t(l), on: mdLook() === k, run: () => mdLookSet(k) }))]),
     { sep: true },
     { label: t('Export to Word'), run: () => mdExport(lib.file, 'docx') },
     { label: t('Export to PDF'), run: () => mdExport(lib.file, 'pdf') },
@@ -6983,7 +6844,7 @@ async function mdExport(f, format) {
   const say = () => toast(t('Making the file…')), wait = setInterval(say, 3000); say(); // LibreOffice takes a few seconds
   let text;
   try {
-    const r = await post(`api/files/${f.id}/export/${format}`, {});
+    const r = await post(`api/files/${f.id}/export/${format}`, { look: mdLook() });
     const a = document.createElement('a'); a.href = r.url; a.download = r.name; document.body.append(a); a.click(); a.remove();
     text = t('{name} is ready.', { name: r.name });
   } catch (e) { text = t(e.message); }
@@ -11484,16 +11345,17 @@ $('#script-upload').onchange = async e => {
   } catch (err) { toast(err.message); }
 };
 $('#script-cancel').onclick = () => { $('#script-edit').hidden = true; };
-$('#mem-editor').addEventListener('input', () => {
-  const dirty = $('#mem-editor').value !== (state.memFiles[state.memFile] ?? '');
+function memChanged() {
+  const dirty = memField.value !== (state.memFiles[state.memFile] ?? '');
   $('#mem-state').textContent = dirty ? 'Unsaved changes' : ''; $('#mem-revert').hidden = !dirty;
   if (state.memInfo.dirty !== dirty) { state.memInfo.dirty = dirty; renderMemNav(); }
-});
+}
 $('#mem-revert').onclick = () => loadMemoryTab();
 $('#mem-save').onclick = async () => {
   try {
-    await post('api/memory', { file: state.memFile, content: $('#mem-editor').value });
-    state.memFiles[state.memFile] = $('#mem-editor').value; $('#mem-state').textContent = 'Saved';
+    const file = state.memFile, content = memField.value;
+    await post('api/memory', { file, content });
+    state.memFiles[file] = content; $('#mem-state').textContent = 'Saved';
     $('#mem-revert').hidden = true; state.memInfo.dirty = false; renderMemNav();
   } catch (e) { toast(e.message); }
 };

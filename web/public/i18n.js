@@ -99,12 +99,12 @@
   };
   if (!dict && !collect) { window.i18nApply = () => {}; return; }
 
-  const SKIP = '.bubble, .doc, pre, code, textarea, script, style, [contenteditable], .no-i18n, .rte-area';
+  const SKIP = '.bubble, .doc, pre, code, textarea, script, style, [contenteditable], .no-i18n';
   const ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'data-placeholder'];
   const INLINE = new Set(['B', 'STRONG', 'EM', 'I', 'CODE', 'A', 'BR', 'KBD', 'SMALL', 'SPAN', 'SUP', 'SUB', 'U']);
   const BLOCKISH = new Set(['P', 'LI', 'LABEL', 'SMALL', 'SUMMARY', 'SPAN', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'TD', 'TH', 'DT', 'DD', 'LEGEND', 'FIGCAPTION', 'BUTTON', 'A', 'B', 'STRONG', 'EM', 'OPTION']);
   const skipped = el => el.closest?.(SKIP);
-  const EDIT = 'textarea, [contenteditable], .rte-area'; // what the user types is kept; the field's own hints are translated
+  const EDIT = 'textarea, [contenteditable]'; // what the user types is kept; the field's own hints are translated
   const ownHints = el => el.matches?.(EDIT) && !el.parentElement?.closest(SKIP);
 
   /** An element holding text with only inline formatting, whose children carry nothing the code relies on. */

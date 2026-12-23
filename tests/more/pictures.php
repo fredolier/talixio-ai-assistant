@@ -59,6 +59,8 @@ else {
     $words = html_entity_decode(strip_tags($w['word/document.xml']));
     check('export: the call-out, the ticked box; not the file\'s properties', str_contains($words, 'Take a map.') && str_contains($words, '☒ Packed') && str_contains($words, '[Plan]') && !str_contains($words, 'owner'), $words);
     check('export: asked again, the same file is given', $app->documents()->export($note, 'docx') === $docx);
+    $rep = $app->documents()->export($note, 'docx', 'report');
+    check('export: the appearance on screen is the file\'s own', $rep !== $docx && str_contains(implode('', $zip($rep)), 'Liberation Serif') && $app->documents()->export($note, 'docx', '"><x') === $docx);
     $pdf = $app->documents()->export($note, 'pdf');
     check('export: PDF', str_starts_with((string)file_get_contents($pdf), '%PDF') && Files::pdfPages($pdf) === 1);
     $lib->saveNote('', '', "# Report\n\nOther.\n", (int)$note['id']);

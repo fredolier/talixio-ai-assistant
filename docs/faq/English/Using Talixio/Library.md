@@ -290,6 +290,9 @@ Saving writes again only what you changed; a file you open without changing it i
   boxes of a checklist can still be ticked. **Edit** comes back to writing. **Markdown source** is in the same menu.
 - **Export to Word** and **Export to PDF**, in the same menu, make a file with the page's pictures, call-outs, tables and
   footnotes, and download it. The page itself does not change. This needs LibreOffice on the server.
+- **Appearance**, in the same menu: *Standard*, *Report* (a book face, for a text to read or print) or *Dense* (smaller, for
+  notes and long tables). It is kept on this device, applies to every Markdown page, never changes the file, and Word and PDF
+  exports follow it.
 - **On a phone**, the file opens in the reading view; press **Edit** to write. The tools are then under the page.
 
 **Ask the assistant for a change** with the button with the stars: say what to change, or pick *Shorter*, *Clearer*, *Correct

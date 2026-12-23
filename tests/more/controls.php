@@ -11,7 +11,7 @@ $props = fn(string $body) => array_filter(array_map(fn($d) => trim(explode(':', 
 
 // ---- text fields: a rule whose last element is an input, without a check box, a radio… in it
 $own = '/checkbox|radio|::|:checked|:focus|:hover|:disabled|aria-invalid|\.changed|\.check|\.switch|cd-check|label input|c-pick|nf-kind|ms-pick|mb-lock|pl-switch|scope input|bool > input/'; // boxes and states
-$place = '/command-head|#viewer|\.composer|\.rte-|\.csv-|\.ab-compose|pl-auto textarea|\.tl-row|forced/'; // the palette, the reader's bars, the composers, the cells
+$place = '/command-head|#viewer|\.composer|\.csv-|\.ab-compose|pl-auto textarea|\.tl-row|forced/'; // the palette, the reader's bars, the composers, the cells
 $odd = []; $n = 0;
 foreach ($rules as [, $sel, $body]) {
     $flat = trim((string)preg_replace('/\s+/', ' ', $sel));

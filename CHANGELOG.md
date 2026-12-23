@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.233.0 (2026-12-23)
+
+One Markdown editor everywhere, and three appearances for a page.
+
+- **Changed:** a task's description and the memory files are written with the library's editor: the same buttons, the « / »
+  menu, call-outs, check boxes, tables, and pictures in a task. The Markdown is one button away. A text left as it was is
+  saved as it was, to the letter.
+- **Added:** the **appearance** of a Markdown page, in its ⋯ menu: *Standard*, *Report* or *Dense*. Kept on the device, never
+  written in the file; exports to Word and PDF follow it.
+- **Removed:** the older small editor. If the editor cannot be loaded, the text is edited as plain text.
+- FAQ: Library, Tasks and routines, Memory and learning, in both languages.
+
 ## 1.232.0 (2026-12-22)
 
 The assistant changes a Markdown page, and its changes show in the text.
