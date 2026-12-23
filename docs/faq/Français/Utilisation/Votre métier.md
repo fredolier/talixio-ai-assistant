@@ -14,7 +14,7 @@ Sur la même carte, ouvrez *Ce qui s'affiche* et cochez ce que vous voulez. Une 
 ses routines tournent encore et ses données restent. L'assistant ne la propose plus.
 
 ## Avocat
-- Un espace s'appelle une *affaire*, et *Personnes* devient *Clients et contacts*.
+- Un espace s'appelle une *affaire*, et *Contacts* devient *Clients et contacts*.
 - Une nouvelle affaire commence au niveau *Confidentiel*, si votre IA a le droit de le lire.
 - Les notifications ne citent plus le contenu, et vous pouvez inviter des personnes dans un dossier.
 - Avec une IA hébergée en Europe, tout reste en Europe. Avec une autre, la carte vous demande d'abord d'en choisir une.
