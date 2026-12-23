@@ -33,6 +33,10 @@ while (true) {
         if (isset($answered[$m[1]])) $send(400, ['error' => "approval {$m[1]} is no longer waiting (approved)"]);
         else { $answered[$m[1]] = true; $d = json_decode($body, true); $send(200, ['id' => $m[1], 'state' => $d['decision'] === 'approve' ? 'approved' : 'refused']); }
     }
+    elseif ($method === 'GET' && preg_match('#^/api/missions/(m-[0-9a-f]{12})$#', $path, $m) && is_file("$log.missions")) { // 1.230.1: one mission, its result whole
+        $one = array_values(array_filter((array)json_decode((string)file_get_contents("$log.missions"), true), fn($x) => ($x['id'] ?? '') === $m[1]))[0] ?? null;
+        $one ? $send(200, $one) : $send(404, ['error' => 'no such mission']);
+    }
     elseif ($method === 'GET' && $path === '/api/missions' && is_file("$log.missions")) $send(200, ['missions' => json_decode((string)file_get_contents("$log.missions"), true)]); // 1.173.0: a test sets them
     elseif ($method === 'POST' && preg_match('#^/api/missions/(m-[0-9a-f]{12})/stop$#', $path, $m)) $send(200, ['id' => $m[1], 'objective' => 'x', 'state' => 'stopped', 'created_ms' => 1765000000000]);
     elseif ($method === 'GET' && $path === '/api/missions') $send(200, ['missions' => [['id' => 'm-00aa11bb22cc', 'objective' => 'Survey hosting', 'criterion' => 'three offers', 'state' => 'running', 'tokens_spent' => 1200, 'created_ms' => 1765000000000]]]);

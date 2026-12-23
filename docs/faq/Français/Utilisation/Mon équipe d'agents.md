@@ -153,6 +153,13 @@ Business, s'ils sont réglés) et vos cibles. « Où en est l'objectif
 visibilité ? » dit combien sont parties et la dernière (les liens affichés dessous) ; « arrête l'objectif visibilité »
 l'arrête. Un seul objectif visibilité tourne à la fois. Aucun modèle ne tourne côté assistant ; l'équipe dépense le sien.
 
+À la voix, une longue ligne éditoriale ne se dicte pas : déposez-la dans la bibliothèque sous `/Visibility/ligne-editoriale.md`
+(un nom qui contient « ligne éditoriale » ou « editorial line ») et dites « la ligne éditoriale est dans la bibliothèque » : elle est
+lue là. Un article du site part entier dans une seule mission de l'équipe, donc 6 500 caractères environ au plus ; un texte plus long
+en attente est passé, et une notification le nomme pour qu'il soit raccourci puis redéposé. Pendant une répétition de l'équipe
+(`PUBLISH_DRY_RUN=1` sur son maître), rien ne part : chaque texte est vérifié, une notification dit que c'était une répétition, et
+le texte reste en attente.
+
 ## Sessions de code
 Si le paquet `code` de l'équipe est installé, **Sessions de code** lance une session Claude Code sur l'un de ses
 projets : le nom du projet (celui de `CODE_PROJECTS` dans le paquet), la consigne et, si vous voulez, une branche
