@@ -22,6 +22,7 @@ final class Web
         if ($path === '/share' && $method === 'POST') { $this->shareInbox(); return; }
         if (preg_match('#^/cal/tasks-([0-9a-f]{40})\.ics$#', $path, $cm) && $method === 'GET') { $this->tasksIcs($cm[1]); return; } // calendar apps have no session
         if (preg_match('#^/s/([A-Za-z0-9_-]{20,64})(?:/(view|download|thumb|zip)(?:/(\d+))?)?/?$#', $path, $sm)) { $this->sharePage($sm[1], $sm[2] ?? '', (int)($sm[3] ?? 0), $method); return; } // links for people outside
+        if ($path === '/guest' || str_starts_with($path, '/guest/')) { (new GuestPages($this->app, $this))->handle($method, $path); return; } // people invited to folders: their own account and session
         if (str_starts_with($path, '/wopi/files/')) { $this->wopi($method, substr($path, strlen('/wopi/files'))); return; } // 1.96.0: Collabora calling back, its token instead of a session
         if ($path === '/sso' && $method === 'GET') { $this->ssoEnter((string)($_GET['t'] ?? '')); return; } // opened from the person's other assistant
         if ($path === '/' || !str_starts_with($path, '/api/')) {
@@ -176,6 +177,7 @@ final class Web
             if (preg_match('#^/api/files/(\d+)/(thumb|page/(\d+))$#', $path, $fm) && $method === 'GET') { $this->servePreview((int)$fm[1], (int)($fm[3] ?? 0)); return; }
             if ($path === '/api/library/zip' && $method === 'GET') { $this->serveZip((string)($_GET['folder'] ?? '/'), isset($_GET['ids']) && $_GET['ids'] !== '' ? array_map('intval', explode(',', (string)$_GET['ids'])) : null, isset($_GET['paths']) && $_GET['paths'] !== '' ? array_slice(explode('|', (string)$_GET['paths']), 0, 200) : null); return; }
             if ($path === '/api/privacy/journal.csv' && $method === 'GET') { $this->privacyCsv(); return; }
+            if ($path === '/api/guests/log.csv' && $method === 'GET') { $this->guestCsv(); return; }
             if ($path === '/api/privacy/register' && $method === 'GET') {
                 header('Content-Type: text/markdown; charset=utf-8'); header('Cache-Control: no-store');
                 header('Content-Disposition: attachment; filename="record-of-processing-' . date('Y-m-d') . '.md"');
@@ -225,7 +227,7 @@ final class Web
             'tasks', 'heartbeats', 'heartbeat', 'jobs', 'directives', 'mail', 'contacts' => $this->routeWork($m, $path, $b),
             'google', 'microsoft', 'spotify', 'oauth', 'legifrance', 'connectors', 'site-apis', 'mcp', 'store', 'shell', 'meaning', 'dav' => $this->routeConnectors($m, $path, $b),
             'memory', 'mind', 'skills', 'roles', 'scripts' => $this->routeMind($m, $path, $b),
-            'library', 'files', 'shares', 'privacy' => $this->routeLibrary($m, $path, $b),
+            'library', 'files', 'shares', 'guests', 'privacy' => $this->routeLibrary($m, $path, $b),
             'board' => $this->board($m, $path, $b),
             'agents' => $this->agents($m, $path, $b),
             'apps' => $this->apps($m, $path, $b),
@@ -704,7 +706,7 @@ final class Web
     private function routeLibrary(string $m, string $path, array $b): array
     {
         return match (true) {
-            $path === '/api/library' => $this->app->library()->list((string)($_GET['folder'] ?? '/'), !empty($_GET['flat'])) + ['stats' => $this->app->library()->stats(), 'shared' => $this->app->shares()->sharedIndex(),
+            $path === '/api/library' => $this->app->library()->list((string)($_GET['folder'] ?? '/'), !empty($_GET['flat'])) + ['stats' => $this->app->library()->stats(), 'shared' => $this->app->shares()->sharedIndex(), 'guests' => $this->app->cfg->guests ? $this->app->guests()->openFolders() : null,
                 'level' => $this->app->privacy()->folderLevel(Library::normalize((string)($_GET['folder'] ?? '/')))],
             $path === '/api/privacy/eu-allow' && $m === 'POST' => $this->euAllow($b),
             $path === '/api/privacy' => $this->app->privacy()->overview() + ['journal' => $this->app->privacy()->journal(), 'eu_would' => $this->app->privacy()->euWould(), 'eu_lock' => ['on' => $this->app->cfg->sovereignOnly, 'mode' => $this->app->cfg->euLockMode, 'locked' => in_array('TALIXIO_EU_LOCK_HOSTS', Settings::locked(), true)]],
@@ -715,6 +717,11 @@ final class Web
             (bool)preg_match('#^/api/shares/(\d+)$#', $path, $mm) && $m === 'POST' => ['share' => $this->app->shares()->update((int)$mm[1], $b)],
             (bool)preg_match('#^/api/shares/(\d+)/revoke$#', $path, $mm) && $m === 'POST' => ['ok' => $this->app->shares()->revoke((int)$mm[1])],
             (bool)preg_match('#^/api/shares/(\d+)/log$#', $path, $mm) => ['log' => $this->app->shares()->accessLog((int)$mm[1])],
+            // people invited to folders (Guests): made and changed by you only, from here
+            $path === '/api/guests' && $m === 'GET' => ['on' => $this->app->guests()->on(), 'guests' => $this->app->guests()->all(), 'base' => $this->app->shares()->baseUrl()],
+            $path === '/api/guests' && $m === 'POST' => $this->app->guests()->invite((string)($b['name'] ?? ''), (string)($b['email'] ?? ''), (string)($b['folder'] ?? ''), !empty($b['add']), (int)($b['days'] ?? 90)),
+            $path === '/api/guests/log' => ['log' => $this->app->guests()->journal(isset($_GET['id']) ? (int)$_GET['id'] : null)],
+            (bool)preg_match('#^/api/guests/(\d+)/(folder|until|link|pause|resume|remove)$#', $path, $mm) && $m === 'POST' => $this->guestAction((int)$mm[1], $mm[2], $b),
             $path === '/api/library/tree' => ['tree' => $this->app->library()->tree(), 'stats' => $this->app->library()->stats(),
                 // 1.235.0: what others changed in 7 days and the person has not opened (the badge of « Recent changes »)
                 'unseen' => Privacy::forPerson(fn() => count(array_filter($this->app->library()->recent(168, false), fn($r) => $r['unseen'])))],
@@ -1849,7 +1856,7 @@ final class Web
                 if ($tmp === false || !copy($f['path'], $tmp)) $this->fail(500, 'could not copy the file');
                 // 1.99.1: a page of the FAQ (read only) is copied into /Documents; the copy never stays behind on a refusal
                 $to = Library::readonly((string)$f['folder']) ? '/Documents' : (string)$f['folder'];
-                try { $new = $this->app->files()->save($tmp, (string)$f['name'], (string)$f['mime'], $to); }
+                try { $new = $this->app->files()->save($tmp, (string)$f['name'], (string)$f['mime'], $to, false, $f['origin'] === 'guest' ? 'guest' : ''); }
                 finally { if (is_file($tmp)) @unlink($tmp); }
                 return ['file' => $this->fileInfo($this->app->files()->get($new) ?? $this->fail(404, 'not found'))];
             })(),
@@ -1966,7 +1973,7 @@ final class Web
         $this->sendPath($p, 'image/jpeg', 'inline', "default-src 'none'; sandbox");
     }
 
-    private function serveZip(string $folder, ?array $only = null, ?array $paths = null): void
+    public function serveZip(string $folder, ?array $only = null, ?array $paths = null): void
     {
         set_time_limit(0);
         $folder = Library::normalize($folder);
@@ -2020,9 +2027,7 @@ final class Web
             }
             if (!self::shareViewable($f) && !$s['download']) { $this->shareHtml(403, $lang, $tr('Not allowed'), '<p>' . htmlspecialchars($tr('This kind of document can only be downloaded, and this link is for viewing only.')) . '</p>'); return; }
             $shares->logAccess($s, 'view', $fileId);
-            if ($f['kind'] === 'office' && Files::officeBinary()) { $this->serveOfficePdf($fileId); return; }
-            if (Preview::renders($f)) { $this->serveView($fileId, true); return; }
-            $this->serveFile($fileId);
+            $this->serveShared($f, 'view');
             return;
         }
         $shares->logAccess($s, 'open');
@@ -2043,27 +2048,64 @@ final class Web
         $this->shareHtml(200, $lang, $title, $intro . $all . ($rows !== '' ? "<ul class=\"files\">$rows</ul>" : '<p class="muted">' . $h($tr('This folder is empty.')) . '</p>'));
     }
 
-    private static function shareViewable(array $f): bool
+    /** A document for someone outside (a link, or a person invited): the caller checked that this one is open to them. */
+    public function serveShared(array $f, string $how): void
+    {
+        $id = (int)$f['id'];
+        if ($how === 'thumb') $this->servePreview($id, 0);
+        elseif ($how === 'download') $this->serveFile($id, true);
+        elseif ($f['kind'] === 'office' && Files::officeBinary() && ($f['origin'] ?? '') !== 'guest') $this->serveOfficePdf($id); // a guest's file does not reach LibreOffice for them: what it links to could be on this server
+        elseif (Preview::renders($f)) $this->serveView($id, true);
+        else $this->serveFile($id);
+    }
+
+    private function guestAction(int $id, string $action, array $b): array
+    {
+        $g = $this->app->guests();
+        if ($action === 'link') return ['link' => $g->newLink($id), 'guest' => $g->get($id)];
+        if ($action === 'remove') { $g->remove($id); return ['ok' => true]; }
+        return ['guest' => match ($action) {
+            'folder' => $g->setFolder($id, (string)($b['folder'] ?? ''), !empty($b['close']) ? null : !empty($b['add'])),
+            'until' => $g->setEnd($id, (int)($b['days'] ?? -1)),
+            default => $g->pause($id, $action === 'pause'),
+        }];
+    }
+
+    /** The journal of the people invited, a year at most. A cell that starts as a formula is kept as text (a file's name comes from them). */
+    private function guestCsv(): void
+    {
+        header('Content-Type: text/csv; charset=utf-8'); header('Cache-Control: no-store');
+        header('Content-Disposition: attachment; filename="talixio-people-invited-' . date('Y-m-d') . '.csv"');
+        $out = fopen('php://output', 'w');
+        fputcsv($out, ['time', 'name', 'email', 'action', 'what', 'address'], ',', '"', '');
+        foreach ($this->app->guests()->journal(null, 100000) as $r) {
+            fputcsv($out, array_map(fn($v) => preg_match('/^[=+\-@\t\r]/', (string)$v) ? "'$v" : $v, [date('Y-m-d H:i:s', $r['ts']), $r['name'], $r['email'], $r['action'], $r['what'], $r['ip']]), ',', '"', '');
+        }
+        fclose($out);
+    }
+
+    public static function shareViewable(array $f): bool
     {
         $mime = (string)$f['mime'];
         if (str_contains($mime, 'svg') || str_contains($mime, 'xml') && $f['kind'] !== 'office') return false;
         return in_array($f['kind'], ['image', 'pdf', 'audio', 'text', 'office'], true);
     }
 
-    private static function shareSize(int $b): string
+    public static function shareSize(int $b): string
     {
         return $b < 1024 ? "$b B" : ($b < 1048576 ? round($b / 1024) . ' KB' : number_format($b / 1048576, 1) . ' MB');
     }
 
-    private function shareHtml(int $code, string $lang, string $title, string $body): void
+    /** $qr: the one page with a script, which draws a code to scan (guest.js). */
+    public function shareHtml(int $code, string $lang, string $title, string $body, bool $qr = false): void
     {
         while (ob_get_level() > 0) ob_end_clean();
         http_response_code($code);
         header('Content-Type: text/html; charset=utf-8');
         header('Cache-Control: no-store');
         header('X-Content-Type-Options: nosniff');
-        header("Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
-        $t = htmlspecialchars($title);
+        header("Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" . ($qr ? "; script-src 'self'" : ''));
+        $t = htmlspecialchars($title); $base = htmlspecialchars(Config::basePath());
         echo "<!doctype html><html lang=\"$lang\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>$t</title><style>"
             . ':root{--bg:#f2f5f4;--card:#fff;--ink:#16211e;--muted:#5d6b67;--line:#dfe6e3;--accent:#0e7c6b;--accent-ink:#fff;color-scheme:light dark}'
             . '@media (prefers-color-scheme:dark){:root{--bg:#0d1412;--card:#141d1a;--ink:#e6efec;--muted:#93a39e;--line:#26332f;--accent:#3dc9a7;--accent-ink:#06231c}}'
@@ -2074,9 +2116,10 @@ final class Web
             . '.meta{flex:1;min-width:0;display:flex;flex-direction:column}.meta b{overflow-wrap:anywhere}.meta span{color:var(--muted);font-size:.85rem}.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}'
             . '.btn{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font-size:.9rem;background:var(--card)}.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}'
             . '.pw{display:flex;flex-direction:column;gap:8px;max-width:340px}input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}'
-            . 'button{font:inherit;padding:8px 12px;border:0;border-radius:8px;background:var(--accent);color:var(--accent-ink);cursor:pointer}.err{color:#b42318}footer{margin-top:32px;color:var(--muted);font-size:.8rem}'
+            . 'button{font:inherit;padding:8px 12px;border:0;border-radius:8px;background:var(--accent);color:var(--accent-ink);cursor:pointer}.err{color:#b42318}.who{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.who span{margin-right:auto}button.btn{background:var(--card);color:var(--ink);border:1px solid var(--line)}.acts.left{justify-content:flex-start}'
+            . '.qr{width:200px;background:#fff;border-radius:8px;padding:8px}.qr svg{display:block;width:100%;height:auto}code{overflow-wrap:anywhere}@media (prefers-color-scheme:dark){.err{color:#ff9c8f}}footer{margin-top:32px;color:var(--muted);font-size:.8rem}'
             . "@media (max-width:520px){.files li{flex-wrap:wrap}.acts{width:100%;justify-content:flex-start}}</style></head><body><main><h1>$t</h1>$body<footer>"
-            . htmlspecialchars(I18n::tl($lang, 'Shared with Talixio.')) . '</footer></main></body></html>';
+            . htmlspecialchars(I18n::tl($lang, 'Shared with Talixio.')) . '</footer></main>' . ($qr ? "<script src=\"$base/vendor/qrcode.js\"></script><script src=\"$base/guest.js\"></script>" : '') . '</body></html>';
     }
 
     /** The journal of requests to the outside (90 days), as CSV: never the content, only who, what for and how much. */

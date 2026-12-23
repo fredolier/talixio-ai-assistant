@@ -182,6 +182,7 @@ final class Worker
         $this->guard('library changes', fn() => $app->library()->digest($now));
         if ($this->every('daily', 86400, $now)) {
             $this->guard('old shares', fn() => $app->shares()->purge());
+            $this->guard('invited people', fn() => $app->guests()->purge());
             $this->guard('privacy journal', fn() => $app->privacy()->purge());
             $this->guard('database clean-up', function () use ($store, $now, $app) { if ($n = $store->prune($now, $app->cfg->toolLogDays, $app->cfg->keepDays)) Log::info('clean-up: ' . json_encode($n)); });
         }

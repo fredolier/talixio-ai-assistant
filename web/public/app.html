@@ -1250,6 +1250,24 @@
   <div id="shs-list" class="shs-list"></div>
   <div class="row"><span class="spacer"></span><button id="shs-close" class="btn" type="button">Close</button></div>
 </dialog>
+<dialog id="guests-dialog" class="dialog shares-dialog" aria-labelledby="gu-title">
+  <h3 id="gu-title">People invited</h3>
+  <p class="muted small">Each one has their own account and sees the folders you open to them, their subfolders included, and nothing else: not your other documents, not the assistant.</p>
+  <div id="gu-new" class="guest-link" role="status" hidden></div>
+  <div id="gu-list" class="shs-list"></div>
+  <p id="gu-pick" class="muted small">To invite someone, open a folder, then ⋮ → Invite someone to this folder.</p>
+  <form id="gu-form" class="sh-form">
+    <h4>Invite someone new</h4>
+    <div class="sh-row">
+      <label>Name <input id="gu-name" type="text" maxlength="80" required></label>
+      <label>Email address <input id="gu-email" type="email" maxlength="200" required></label>
+      <label>They can <select id="gu-add"><option value="0" selected>Read</option><option value="1">Read and add</option></select></label>
+      <label>Access ends in <select id="gu-days"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="365">1 year</option><option value="0">No end date</option></select></label>
+    </div>
+    <div class="row"><button class="btn btn-primary" type="submit">Invite</button></div>
+  </form>
+  <div class="row"><a class="btn small btn-quiet" href="api/guests/log.csv" download>Download the journal</a><span class="spacer"></span><button id="gu-close" class="btn" type="button">Close</button></div>
+</dialog>
 <dialog id="move-sheet" class="dialog msheet" aria-label="Move a task"></dialog>
 <dialog id="board-side" class="dialog">
   <h3 id="bs-title"></h3><div id="bs-list" class="bs-list"></div>

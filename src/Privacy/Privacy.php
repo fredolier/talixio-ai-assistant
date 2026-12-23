@@ -718,6 +718,8 @@ final class Privacy
             $add('shares', 'Shared links', count($active) . ' active link(s) to your documents.', $open ? 'warn' : 'good',
                 $open ? "$open of them without a password: anyone with the link can open it." : 'All protected by a password.', [['label' => 'See the shares', 'href' => '#library/shares']]);
         }
+        if ($n = count(array_filter($this->app->cfg->guests ? $this->app->guests()->all() : [], fn($g) => in_array($g['state'], ['active', 'invited'], true))))
+            $add('guests', 'People invited', "$n person(s) with an account, for the folders you opened to them.", 'good', 'They see these folders only, never the assistant. Each opening is in their journal.', [['label' => 'See the people', 'href' => '#library/guests']]);
         return $out;
     }
 

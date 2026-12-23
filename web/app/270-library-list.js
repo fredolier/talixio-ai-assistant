@@ -17,14 +17,14 @@ function openRowMenu(btn, items) {
     a.addEventListener('click', e => { e.stopPropagation(); if (!it.href) e.preventDefault(); closeRowMenu(); it.run?.(); });
     m.append(a);
   }
-  document.body.append(m);
+  (btn.closest?.('dialog[open]') || document.body).append(m); // over a dialog, the page itself is behind
   const r = btn.getBoundingClientRect();
   m.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8)) + 'px';
   m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + 'px';
   rowMenuEl = m;
 }
 document.addEventListener('click', e => { if (!e.target.closest('.row-menu')) closeRowMenu(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && rowMenuEl) { e.stopPropagation(); closeRowMenu(); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && rowMenuEl) { e.stopPropagation(); e.preventDefault(); closeRowMenu(); } }, true);
 window.addEventListener('resize', closeRowMenu);
 window.addEventListener('scroll', closeRowMenu, true);
 
@@ -109,7 +109,7 @@ function fileRow(f, sub, keepCols = false) {
   const ft = fileFt(f); // a coloured type badge in the lists, the thumbnail on tiles
   const ico = (f.kind === 'image' || f.kind === 'pdf') && lib.view === 'tiles' ? `<img src="api/files/${f.id}/thumb" alt="" loading="lazy">` : FT_SHORT[label] || label.slice(0, 4);
   const status = f.status === 'pending' || f.status === 'processing' ? '<span class="pill pending">reading…</span>' : f.status === 'failed' ? '<span class="pill failed">unreadable</span>' : '';
-  const who = f.changed_by ? t(RECENT_BY[f.changed_by] || f.changed_by) : '';
+  const who = f.changed_by ? byWho(f.changed_by) : '';
   el.innerHTML = (cols ? `<span class="c-pick"><input type="checkbox" class="pick" aria-label="${esc(t('Select {name}', { name: f.name }))}"></span>` : '')
     + `<span class="ico${ft ? ' ft ' + ft : ''}">${ico}</span><span class="name"><b>${esc(f.name)}</b><span class="${sub ? 'snippet' : ''}">${sub ? esc(sub) : `${fmtSize(f.size)} · ${fmtDate(f.changed || f.created)}${f.duration ? ' · ' + Math.round(f.duration / 60) + ' min' : ''}`}</span></span>`
     + (cols ? `<span class="c-type">${esc(label)}</span><span class="c-size">${esc(fmtSize(f.size))}</span><span class="c-mod" title="${esc(fmtDayTime(f.changed || f.created))}">${esc(fmtDate(f.changed || f.created))}</span><span class="c-by no-i18n">${esc(who)}</span>` : '')
@@ -213,7 +213,7 @@ function renderList(list) {
     const el = document.createElement('a'); el.href = '#'; el.className = 'lib-row lib-folder';
     el.innerHTML = `<span class="c-pick"><input type="checkbox" class="pick" aria-label="${esc(window.t('Select'))}"></span><span class="ico folder">${icon('folder')}</span><span class="name"><b>${esc(t.name)}</b><span>${t.total} file${t.total === 1 ? '' : 's'}</span></span>`
       + `<span class="c-type">${esc(window.t('Folder'))}</span><span class="c-size">${esc(t.total === 1 ? window.t('1 file') : window.t('{n} files', { n: t.total }))}</span><span class="c-mod">${t.changed ? esc(fmtDate(t.changed)) : ''}</span><span class="c-by"></span>`
-      + `<span class="row-end">${lib.shared?.folders?.includes(t.path) ? `<span class="shared-mark" title="${esc(window.t('Shared by link'))}">${icon('link')}</span>` : ''}`
+      + `<span class="row-end">${lib.shared?.folders?.includes(t.path) ? `<span class="shared-mark" title="${esc(window.t('Shared by link'))}">${icon('link')}</span>` : ''}${lib.guests?.includes(t.path) ? `<span class="shared-mark" title="${esc(window.t('Open to people invited'))}">${icon('users')}</span>` : ''}`
       + (lib.readonly ? '' : `<button type="button" class="btn btn-quiet icon kebab" aria-label="${esc(window.t('Actions'))}" aria-haspopup="menu" title="${esc(window.t('Actions'))}">${icon('ellipsis')}</button>`) + `</span>`;
     el.dataset.path = t.path; el.dataset.total = t.total;
     const fcb = el.querySelector('.pick'); fcb.checked = lib.pickedF.has(t.path);

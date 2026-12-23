@@ -60,6 +60,7 @@ async function loadPrivacy() {
   $('#pv-flows').querySelectorAll('[data-fix]').forEach(b => b.onclick = async () => {
     const f = outside[+b.closest('[data-n]').dataset.n], x = f.fix[+b.dataset.fix];
     if (x.href === '#library/recent') { location.hash = '#library'; setTimeout(() => showLibRecent(), 300); return; }
+    if (x.href === '#library/guests') { location.hash = '#library'; setTimeout(() => openGuests(), 300); return; }
     if (x.href === '#library/shares') { location.hash = '#library'; setTimeout(() => openSharesManager(), 300); return; }
     if (x.href) { location.hash = x.href.split('/')[0]; return; }
     try { await post('api/settings', { changes: x.set }); toast('Saved.'); loadPrivacy(); } catch (e) { toast(e.message); }
