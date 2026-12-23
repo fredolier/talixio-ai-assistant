@@ -307,6 +307,9 @@ final class App
     public function shell(): Shell { return new Shell($this); }
     public function scripts(): Scripts { return new Scripts($this); }
     public function apps(): Apps { return new Apps($this); }
+    public function figures(): Figures { return new Figures($this); }
+    public function infra(): InfraTools { return new InfraTools($this->tools, $this); }
+    public function dashboard(): Dashboard { return new Dashboard($this); }
     public function mcp(): Mcp { return new Mcp($this); }
     public function siteApis(): SiteApis { return new SiteApis($this); }
     public function mcpOAuth(): McpOAuth { return new McpOAuth($this); }

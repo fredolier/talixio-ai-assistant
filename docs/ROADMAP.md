@@ -14,6 +14,14 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## Backlog: not built yet
 
+### Speed (1.237.0)
+- Done (1.237.0): indexes that hold all a frequent query needs (`Store::COVERING`; built beside the worker on a big database), the memory search in two steps
+  (`Recall::search`), Claude Code's text as it is written, the start's requests sent together, scripts kept by the browser,
+  the embedding model loaded when a conversation opens. `tests/more/speed.php` keeps it so.
+- Left: a Claude Code program is still started for each answer (not measured on an old machine); the search by meaning
+  compares every vector at each message (2 KB each: smaller ones, compared first, would read less); the Privacy page's count
+  of masked files still opens every file's text; `api/agents` sends the whole board every 4 s while it is open.
+
 ### Review of the code (1.234.1)
 - Done (1.234.1): the faults found, each with its test; the tests' safety net (`src_files()`, files that fail alone,
   `tests/README.md`, `tests/which.php`); one price per model; addresses, default models and ports written once.
@@ -36,10 +44,25 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   stays « running » for seven days with nothing said (notify after some hours without change); the master's thread is
   never compacted.
 
+### Updates at night on the Docker server (1.238.0)
+- Done (1.238.0): `FleetNight`, the clock in the agent (`fleetctl.php night`), the box and the result on the admin page.
+- Left: with several assistants, those moved before the one that fails stay on the new version (as with the button); the
+  tests of the branch are not looked at before installing; not tried on a real server yet.
+
+### An agent's question in one touch (1.238.0)
+- Done (1.238.0): its options as buttons, a reply written in the row, refused when the session has moved on.
+- Left: the assistant's own suggested answer is only in Pilotage; Pilotage itself does not send the question's number.
+
+### Dashboards on request (1.238.0)
+- Done (1.238.0): `Figures` (thirteen read-only blocks, among them the invoices and the machines) and `Dashboard` (an app
+  laid out from their names), from Talia, the chat or a dialog.
+- Left: no choice of a period or of one customer in a block; no size nor drag to move a block; no block for the mail, the
+  calendar or a connector (a mini-app does it); a dashboard cannot be shown on the Today page.
+
 ### Today, the page (1.236.0)
 - Done (1.236.0): requests, agents at work, the day and its numbers on one page (`HomePage`, `web/app/495-home.js`).
 - Left: it is read every 20 seconds, not pushed; no choice of what it shows; the figures of the invoices and of the
-  machines are not on it (planned with the dashboards composed on request).
+  machines are on a dashboard (1.238.0), not on it.
 
 ### Comfort of use (1.235.0)
 - Done (1.235.0): recent changes in one click with their count, approval cards that keep their buttons and speak the
@@ -189,7 +212,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.167.0, Fred's first try on 18/12: no answer seen, slow start, a Spanish-accented French voice): the phone's
   voice chosen (French of France, Google's first), an answer that does not come back said aloud, the wait and each
   turn's times shown. Left: the cause of the missing answer on Fred's server is not known yet (his version and what
-  showed are asked); the slow start with Claude Code (a program per answer) is not addressed.
+  showed are asked); the slow start with Claude Code (a program per answer): its text is said as it is written since 1.235.0.
 - Done (1.200.0): *Quick answers*, what is said aloud to the fast tier, and the model shown each turn.
 - Done (1.203.0): *Check Talia* (`TaliaCheck`, `GET /api/talia/check`, `talixio talia-check`): the chain read without a
   model call, the space's level against the model (the likely cause of « no answer » with the Max plan in a

@@ -17,6 +17,19 @@ la bibliothèque…
 - Créer ou modifier une app, c'est du code : l'assistant utilise pour cela votre modèle **deep** (si vous en avez
   réglé un), car les petits modèles s'y trompent souvent.
 
+## Un tableau de bord en une phrase
+
+Demandez à Talia ou dans la discussion : *« Fais-moi un tableau de bord avec mes factures, mes machines et mes tâches
+en retard. »* Il est prêt tout de suite, sans rien à valider : son code est celui de Talixio, et ses blocs ne font que lire.
+
+Vous pouvez aussi choisir à la main : **Apps → Nouveau tableau de bord**, cochez les blocs dans l'ordre voulu (10 au
+plus), puis **Créer**. **Choisir les blocs**, en haut du tableau de bord, le modifie ensuite.
+
+Les blocs : factures, factures en retard et facturé par mois (une fois Dolibarr connecté), vos machines et leurs failles
+connues (une fois le collecteur connecté), tâches, tâches en retard et à venir, tâches faites par jour, agents au
+travail, forfait Claude, dépenses d'IA du jour et par jour, prochaines routines. La page les relit chaque minute ; les
+factures et les machines sont demandées au plus une fois toutes les quelques minutes.
+
 ## Ce qu'une app peut afficher
 
 Chiffres clés (avec une flèche d'évolution et une petite courbe), courbes et barres (empilées aussi), camemberts et
@@ -31,6 +44,7 @@ Sources qu'une app peut déclarer :
 | Web | une adresse fixe (seuls quelques mots peuvent changer, comme un symbole boursier) |
 | Fichier / Dossier | un fichier de la bibliothèque, ou les fichiers d'un dossier (pratique avec une routine qui y range ses résultats) |
 | Recherche | une recherche dans la bibliothèque |
+| Chiffres prêts à l'emploi | les blocs d'un tableau de bord (plus haut) |
 | Tâches, Agenda, Contacts | ceux de Talixio |
 | Script | un de vos scripts enregistrés |
 | Connecteur | un outil d'un connecteur, **seulement si vous avez coché sa case *S'exécute sans demander*** dans Réglages → Comptes connectés → Connecteurs (MCP) |
@@ -44,11 +58,12 @@ stockage à elle), et :
 - elle ne reçoit des données que de **ses sources déclarées** : une adresse web fixe, un fichier ou un dossier de la
   bibliothèque, une recherche dans la bibliothèque, les tâches de son espace, votre agenda, vos contacts, un de vos
   scripts enregistrés, ou un outil de connecteur dont vous avez coché *S'exécute sans demander*. Rien d'autre ;
-- **toute app créée ou modifiée par l'assistant attend votre validation.** Ouvrez-la : vous voyez les sources qu'elle
+- **toute app dont l'assistant écrit ou modifie le code attend votre validation** (pas un tableau de bord fait de blocs :
+  l'assistant n'y donne que le nom des blocs). Ouvrez-la : vous voyez les sources qu'elle
   lit (et le code si vous voulez), puis *Approuver*. D'ici là, elle ne s'exécute pas du tout et ne reçoit aucune donnée ;
 - une app appartient à un espace et suit son niveau de confidentialité : les apps d'un espace Secret ne sont pas
   montrées ailleurs et ne lisent jamais le web. Une app d'un espace Confidentiel, ou qui lit un fichier ou un
-  dossier Confidentiel, n'atteint pas non plus le web ni un connecteur : ce qu'elle lit reste dans l'app. Les
+  dossier Confidentiel ou les chiffres prêts à l'emploi, n'atteint pas non plus le web ni un connecteur : ce qu'elle lit reste dans l'app. Les
   arguments d'un script ne peuvent pas commencer par `-`.
 
 Un outil de connecteur peut agir (envoyer, supprimer, payer), et ce que le connecteur dit de lui-même n'est pas pris

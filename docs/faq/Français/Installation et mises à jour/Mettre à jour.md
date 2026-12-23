@@ -18,6 +18,12 @@
 - Page d'administration → **Mises à jour** : l'image est reconstruite depuis le dépôt, puis chaque
   assistant passe dessus l'un après l'autre. Si l'un ne démarre pas, il revient à la version précédente
   et la mise à jour s'arrête. *Revenir à la version précédente* annule la dernière.
+- **Installer les mises à jour automatiquement la nuit** (1.238.0), dans le même onglet, désactivé tant que vous ne cochez pas
+  la case : ce qui est fusionné dans la branche en service est installé entre 2 h et 5 h du matin, à votre heure, jamais
+  pendant qu'un assistant a une mission en cours. Un assistant qui ne démarre pas revient à la version précédente, et
+  cette version n'est plus retentée ; une version que vous annulez à la main n'est pas réinstallée non plus. Un
+  téléchargement ou une construction qui échoue est retenté la nuit suivante. L'assistant que vous choisissez vous dit
+  le matin comment ça s'est passé.
 - L'onglet indique s'il existe une version plus récente sur la branche, et ce qui change. En fin de mise
   à jour, la page d'administration et son agent passent aussi sur la nouvelle version (depuis 0.19.6) :
   rechargez la page quelques secondes après.

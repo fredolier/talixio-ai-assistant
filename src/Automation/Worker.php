@@ -14,6 +14,10 @@ final class Worker
     private int $lastSignal = 0;
     private int $lastMcp = 0;
     private int $lastTriage = 0;
+    private int $lastQuotas = 0;
+    /** Everything is indexed by meaning: seconds before looking again (a new message waits that long at most). */
+    private const EMBED_REST = 15;
+    private int $nextEmbed = 0;
 
     public function __construct(private App $app) {}
 
@@ -45,6 +49,7 @@ final class Worker
             }
             $this->app->store->set('pages_indexed', '1');
         }
+        $this->buildIndexes();
         $paused = Transfer::paused($this->app->store); // a copy on its way to another server, or the old server after a move
         if ($paused) Log::info("paused by a transfer ({$paused['reason']}, {$paused['url']}): no channels, no routines");
         $tg = $cfg->telegramToken !== '' && !$paused ? new Telegram($cfg, $this->app) : null;
@@ -81,7 +86,7 @@ final class Worker
         $this->guard('jobs', fn() => $app->jobs()->dispatch());
         $this->guard('approvals', fn() => $app->approvals()->release());
         $this->guard('gestures', fn() => $app->gestures()->remind());
-        $this->guard('quotas', fn() => $app->quotas()->check());
+        if ($now - $this->lastQuotas >= 60) { $this->lastQuotas = $now; $this->guard('quotas', fn() => $app->quotas()->check()); } // adds up the month: once a minute is enough
         if (!Transfer::paused($store)) $this->guard('watchers', fn() => $app->watchers()->tick($now)); // 1.135.0 (J3-8): pages, certificates, dates; no model
         $this->guard('talia wake', fn() => $app->taliaWake()->refresh()); // 1.164.0 (J6-1): the wake word's models, beside the app's build
         $this->guard('talia pc', fn() => $app->taliaPc()->refresh()); // 1.219.0: talia-pc.exe, beside the app's build
@@ -161,11 +166,12 @@ final class Worker
             $store->set('catalogue_last', (string)$now);
             $this->guard('catalogue', fn() => $app->catalogue()->refresh($now));
         }
-        $this->guard('embeddings', fn() => $app->recall()->embedPending());
+        if ($now >= $this->nextEmbed) $this->guard('embeddings', function () use ($app, $now) { if ($app->recall()->embedPending() === 0) $this->nextEmbed = $now + self::EMBED_REST; });
         if ($this->every('update', 600, $now)) $this->guard('update', fn() => $app->updater()->notifyIfNew());
         if ($app->backup()->due($now)) $this->guard('backup', fn() => Log::info('backup: ' . $app->backup()->nightly($now)));
         // hourly and daily housekeeping from when it last ran (not "in the first 15 s of the hour", which a slow tick missed: audit Q14)
         if ($this->every('hourly', 3600, $now)) {
+            if (App::$inWorker) $this->buildIndexes(); // cut short the first time (a restart, a full disk)
             $this->guard('tasks trash', fn() => $app->board()->purge());
             $this->guard('jobs archive', fn() => $app->jobs()->autoArchive($now));
             $this->guard('library trash', fn() => $app->library()->purgeTrash());
@@ -181,6 +187,14 @@ final class Worker
         $this->guard('tasks calendar', fn() => $app->board()->syncGoogle());
         $this->guard('tasks reminder', fn() => $app->board()->remind($now));
         $this->guard('loose ends', fn() => $app->looseEnds()->nudge($now)); // 1.172.0: what newly hangs, once a day, no model
+    }
+
+    /** 1.237.0: the indexes an update adds to a big database, built beside the worker: nothing waits for them. */
+    private function buildIndexes(): void
+    {
+        $this->guard('database indexes', function () {
+            if ($this->app->store->missingIndexes()) Background::start([PHP_BINARY, dirname(__DIR__, 2) . '/bin/talixio', 'database-indexes'], $this->app->cfg->dataDir . '/database-indexes.log');
+        });
     }
 
     /** Whether $seconds have passed since the last time this ran (kept in the database: a restart does not reset it). Marks it as run. */

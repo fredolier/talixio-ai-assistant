@@ -47,6 +47,7 @@ final class FileRepository
     /** Whether $text names a document added by someone invited (its name was chosen by them). */
     public function namesGuestFile(string $text): bool
     {
+        if ($this->store->get('guest_files', '') === '') return false; // nobody invited ever added one: the table is not read
         foreach ($this->store->q("SELECT DISTINCT name FROM files WHERE origin = 'guest'")->fetchAll(\PDO::FETCH_COLUMN) as $n) if (str_contains($text, (string)$n)) return true;
         return false;
     }

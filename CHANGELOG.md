@@ -20,6 +20,41 @@ Settings → Library → *Invite people to folders*. While it is off, nothing ch
 - Not tried: with real people outside, nor on a phone other than an emulated one. An independent review of its security was
   made before delivery; what it found is fixed, each attack replayed by a test.
 
+## 1.238.0 (2026-12-23)
+
+**Dashboards on request**, an agent answered in one touch, and updates that install themselves at night on the Docker server.
+
+- **Ask Talia or the chat** (« make me a dashboard with my invoices, my machines and this week's tasks »), or pick the
+  blocks yourself: *Apps → New dashboard*. *Choose the blocks* changes it later.
+- **Thirteen blocks**: invoices (left to collect, late, quotes, this month), late invoices, invoiced per month, your
+  machines and their known vulnerabilities, tasks, late and coming tasks, tasks done per day, agents at work, the
+  Claude plan, the AI spending of today and per day, the next routines. They are read again every minute.
+- **Ready at once, no approval**: its code is Talixio's, not written by a model, and its blocks only read. An app whose
+  code the assistant writes still waits for your approval, and one that reads these figures never reaches the web.
+- **An agent's question in one touch**: in *To handle* and *Today*, the options an agent offers are buttons, the one it
+  recommends is marked; *Reply* and *Another answer* write in the row, without leaving the page. The answer goes to the
+  question that was shown: if the session has moved on since, it is refused.
+- **Updates at night** (server for several people): admin page → *Updates* → *Install updates automatically at night*. What is
+  merged is installed between 2 and 5, never while a mission is running. An assistant that does not start goes back to
+  the previous version, which is then not tried again; how it went is told in the morning. Off until you tick it.
+- On a phone, *Reject* and *Approve* are side by side in *To handle*.
+
+## 1.237.0 (2026-12-23)
+
+Faster, above all on an old server with a hard disk.
+
+- With Claude Code (your Claude plan), an answer shows, and Talia reads it, while it is being written. Until now the text
+  came only once the whole of it was ready.
+- The memory search made before each answer, the library, the spaces and the background work read far less of the disk: they
+  no longer open every document, message and vector to find a few. On a large library, this is prepared in the background
+  after the update: the assistant starts and answers meanwhile, and gets faster once it is done.
+- A first message after a long pause no longer waits for the model of the search by meaning to load: it is loaded when you
+  open a conversation, and an answer goes on with the search by words after 4 seconds.
+- The page opens faster: its first questions to the server go together, a conversation opens on its last 60 messages
+  (*Show earlier messages* brings the others), and the browser keeps the scripts of a version instead of asking for them again.
+- Under the hood: SQLite no longer waits for the disk at each write (`synchronous=NORMAL`). The database stays whole after a
+  power cut; only what was written in the last moments before it could be missing.
+
 ## 1.236.0 (2026-12-23)
 
 **Today**, a page that says where things stand in one look.

@@ -70,7 +70,8 @@ La page *Aujourd'hui*, en tête du menu (dans *Plus* sur un téléphone), dit o�
 ## La discussion
 
 - La conversation se lit en une colonne au milieu de l'écran. Vos messages sont sur un fond gris clair ; les réponses
-  de l'assistant sont du texte simple, sans cadre.
+  de l'assistant sont du texte simple, sans cadre, et s'affichent pendant qu'elles s'écrivent. Une conversation s'ouvre sur
+  ses 60 derniers messages ; le bouton en haut du fil affiche les précédents.
 - La zone où vous écrivez est une carte en bas : vous tapez en haut, et les boutons sont dessous : le trombone (joindre
   un fichier) à gauche ; Dicter, Enregistrer une note vocale ou une réunion, et Envoyer à droite.
 - Une action qui attend votre accord affiche « En attente de validation », ce que l'assistant veut faire, et **Voir le
@@ -184,6 +185,9 @@ La page *Aujourd'hui*, en tête du menu (dans *Plus* sur un téléphone), dit o�
   une validation ; **Autoriser**, **Refuser** ou **Répondre** pour un agent ; **Terminé**, **→ Tâche** ou **Préparer une
   réponse** pour un mail ; **Marquer comme lu** pour une notification. Un clic sur son titre l'ouvre là d'où elle
   vient : la discussion, la session dans Pilotage, la page Mails ou le lien de la notification.
+- **La question d'un agent** (1.238.0) se règle sur place, et dans *Aujourd'hui* : quand l'agent propose des choix, chacun est
+  un bouton et celui qu'il recommande est signalé ; un toucher l'envoie. **Autre réponse** ou **Répondre** ouvre un champ dans
+  la ligne même. Si l'agent a avancé depuis la lecture de la page, rien n'est envoyé et la page le dit.
 - Les pages Notifications et Mails ne changent pas ; les liens en bas de la page les ouvrent, avec Pilotage. Sur un
   écran, Notifications reste dans la barre latérale sous À traiter (sa pastille compte dans celle d'À traiter) ; sur
   un téléphone, elle passe dans **Plus**.

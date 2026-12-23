@@ -39,6 +39,13 @@ final class Cli
                 case 'embeddings-pull': // started by Settings → Search by meaning: download a model into this server's Ollama
                     (new Meaning($app))->pull((string)($argv[2] ?? ''));
                     return 0;
+                case 'embeddings-warm': // started when a conversation is opened: Ollama loads its model before the first message
+                    $app->embeddings->embed(['.'], 'query');
+                    return 0;
+                case 'database-indexes': // started by the worker after an update that adds some: the start does not wait for them
+                    $t = microtime(true);
+                    if ($n = $app->store->buildIndexes()) Log::info("database: $n index(es) built in " . round(microtime(true) - $t) . ' s');
+                    return 0;
                 case 'index': // started by the worker: read and index library files
                     $n = $app->files()->processPending(600);
                     if ($n) Log::info("library: indexed $n file(s)");
@@ -79,6 +86,12 @@ final class Cli
                     if (($argv[2] ?? '') === 'off') { @unlink(Jobs::drainFile($app->cfg->dataDir)); return 0; }
                     touch(Jobs::drainFile($app->cfg->dataDir));
                     echo count($app->store->jobsWithStatus('running')), "\n";
+                    return 0;
+                case 'tell-update': // 1.238.0: run by the server's agent the morning after: how the night's update went, in fixed sentences
+                    $v = (string)($argv[3] ?? ''); $ok = ($argv[2] ?? '') === 'ok';
+                    if (!preg_match('/^\d+\.\d+\.\d+$/', $v)) return 2;
+                    $app->notifier()->notify(I18n::t($app, $ok ? 'Talixio {v} was installed last night' : 'Talixio {v} could not be installed last night', ['v' => $v]),
+                        I18n::t($app, $ok ? 'What changes is in the library, in the FAQ’s news.' : 'You are still on the previous version, and nothing is lost. The reason is on the admin page, Updates tab.'), type: 'system');
                     return 0;
                 case 'talia-apk': // 1.126.1 (J6-3): the signed Android APK the assistant serves: talia-apk <file.apk> <version>
                     if (($argv[2] ?? '') === 'fetch') { // 1.133.0: the newest build from the repository, signed here
@@ -160,7 +173,7 @@ final class Cli
                     $p = proc_open(array_merge([$c->signalCli, '--config', $c->dataDir . '/signal', '-a', $c->signalNumber], array_slice($argv, 2)), [STDIN, STDOUT, STDERR], $pipes);
                     return is_resource($p) ? proc_close($p) : 1;
                 default:
-                    fwrite(STDERR, "usage: talixio version|worker|chat|doctor|sandbox-check|cleanup|backup|password|totp [off]|signal ARGS|transfer-pull URL CODE [--final] [--url URL]|mcp|index|job ID|drain [off]|store-outbox [done KEY HASH STATUS NOTE]\n");
+                    fwrite(STDERR, "usage: talixio version|worker|chat|doctor|sandbox-check|tell-update ok/failed VERSION|cleanup|backup|password|totp [off]|signal ARGS|transfer-pull URL CODE [--final] [--url URL]|mcp|index|job ID|drain [off]|store-outbox [done KEY HASH STATUS NOTE]\n");
                     return 2;
             }
         } catch (\Throwable $e) {

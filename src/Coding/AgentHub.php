@@ -438,9 +438,11 @@ final class AgentHub
     // ---------- the person's side (web session) and the assistant's ----------
 
     /** Send an answer: kind reply (text), allow or deny. It waits in the queue until the session's hook picks it up. */
-    public function command(string $id, string $kind, string $text = '', string $by = 'you', array $meta = []): array
+    public function command(string $id, string $kind, string $text = '', string $by = 'you', array $meta = [], ?int $seq = null): array
     {
         $s = $this->get($id) ?? throw new \InvalidArgumentException('no such agent session');
+        // 1.238.0: an answer given from a list is for the question that was shown there, never for one asked since
+        if ($seq !== null && $seq !== (int)$s['seq']) throw new \InvalidArgumentException('This session has moved on since: read what it asks now.');
         if (!in_array($kind, ['reply', 'allow', 'deny', 'always'], true)) throw new \InvalidArgumentException('reply, allow or deny');
         if ($kind === 'always') { // 1.53.0: allow, and save the rule Claude Code suggested (checked narrow) in the project
             if ($s['state'] === 'permission' && !json_decode((string)$s['rules'], true)) throw new \InvalidArgumentException('No rule narrow enough to save for this request: allow it once.');
@@ -1258,7 +1260,7 @@ final class AgentHub
             default => 'quiet',
         };
         $pending = (int)$this->app->store->q('SELECT COUNT(*) FROM agent_commands WHERE session = ? AND delivered IS NULL', [$s['id']])->fetchColumn();
-        return ['id' => $s['id'], 'agent' => $s['agent'], 'machine' => $s['machine'], 'cwd' => $s['cwd'], 'project' => basename((string)$s['cwd']),
+        return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'agent' => $s['agent'], 'machine' => $s['machine'], 'cwd' => $s['cwd'], 'project' => basename((string)$s['cwd']),
             'state' => $s['state'], 'column' => $col, 'last_message' => $s['last_message'], 'question' => $s['question'],
             'started' => (int)$s['started'], 'updated' => (int)$s['updated'], 'pending' => $pending,
             'doing' => (string)$s['doing'], 'stopping' => (int)$s['stop'] === 1, 'job' => (int)$s['job'],

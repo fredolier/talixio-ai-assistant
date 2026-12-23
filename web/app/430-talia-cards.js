@@ -83,7 +83,7 @@ async function taliaTodoList(box) {
   }
 }
 async function taliaGoalList(box) {
-  const [ag, jb] = await Promise.allSettled([api('api/agents'), api('api/jobs')]);
+  const [ag, jb] = await Promise.allSettled([api('api/agents'), api('api/jobs?brief=1')]);
   const st = AB_GOAL_STATE(), goals = ag.status === 'fulfilled' ? (ag.value.goals || []).slice(0, 12) : [];
   const dirs = jb.status === 'fulfilled' ? (jb.value.directives || []).slice(0, 8) : [];
   box.textContent = '';

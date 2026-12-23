@@ -3,8 +3,8 @@
 // ---- spaces: separate conversations ----
 state.space = 0; state.spaces = [];
 const spaceOf = id => state.spaces.find(x => x.id === id) || state.spaces[0] || { id: 0, name: 'General', slug: 'general', folder: '', color: '' };
-async function loadSpaces() {
-  try { const d = await api('api/spaces'); state.spaces = d.spaces; state.spaceColors = d.colors; } catch { state.spaces = state.spaces.length ? state.spaces : [{ id: 0, name: 'General', slug: 'general', folder: '', color: '', unread: 0 }]; }
+async function loadSpaces(asked) { // asked: the request the start already sent
+  try { const d = await (asked || api('api/spaces')); state.spaces = d.spaces; state.spaceColors = d.colors; } catch { state.spaces = state.spaces.length ? state.spaces : [{ id: 0, name: 'General', slug: 'general', folder: '', color: '', unread: 0 }]; }
   renderSpaceHead();
 }
 /** The composer's hint: the attached document to ask about, or the space and its confidentiality. */
@@ -43,6 +43,9 @@ function renderRailSpace() {
   name.classList.toggle('no-i18n', !general); // a space's own name is user content; "General" stays translatable
 }
 function showOtherUnread(n) { const b = $('#space-unread'); b.hidden = !n; b.textContent = n > 99 ? '99+' : n; b.title = n ? `${n} new answer(s) in other spaces` : ''; }
+/** The last messages of a space: enough to fill the screen at once, « Show earlier messages » brings the others. */
+const openingMessages = id => api(`api/messages?space=${id}&limit=60&read=1`);
+const savedSpace = () => { try { return +(localStorage.getItem(LSK + 'talixio.space') || 0); } catch { return 0; } };
 async function switchSpace(id, opts = {}) {
   state.space = id;
   try { localStorage.setItem(LSK + 'talixio.space', String(id)); } catch {}
@@ -51,7 +54,7 @@ async function switchSpace(id, opts = {}) {
   renderSpaceHead();
   state.lastId = 0; state.firstLoaded = 0; $('#thread').innerHTML = '';
   $('#input').value = ''; state.pending = []; renderPending(); autosize();
-  const first = await api(`api/messages?space=${id}&read=1`);
+  const first = await (opts.first || openingMessages(id));
   state.firstId = first.first_id;
   appendMessages(first.messages);
   restoreDraft();

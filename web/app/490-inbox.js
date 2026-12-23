@@ -7,7 +7,7 @@
 // (the chat, the session in Pilotage, the Mail view, the notification's link) and keeps the source's own actions, through
 // the routes those pages call: nothing new on the server. The Notifications and Mail
 // views stay, reachable here (the notifications' entry under this one, in More on a phone).
-const IX = { tab: 'all', items: [], mailN: 0, mailAt: 0, sig: '', loading: null, team: false, teamN: 0, teamAt: 0 };
+const IX = { tab: 'all', items: [], mailN: 0, mailAt: 0, sig: '', loading: null, team: false, teamN: 0, teamAt: 0, say: new Map(), saying: null };
 const IX_TABS = [['all', 'Everything'], ['approvals', 'Approvals'], ['team', 'My agent team'], ['agents', 'Agent questions'], ['mail', 'Mail'], ['notifs', 'Notifications']];
 const IX_KIND = { approvals: 'approval', team: 'team', agents: 'agent', mail: 'mail', notifs: 'notif' };
 const IX_MAIL = ['reply', 'action']; // the mail to deal with; the rest stays in the Mail view
@@ -328,7 +328,7 @@ function inboxRow(it) {
     const args = x.args_decoded && Object.keys(x.args_decoded).length && !['fetch_url', 'browser_open', 'web_search'].includes(x.tool)
       ? `<details class="what-args"><summary>${esc(t('Show the details'))}</summary><pre class="no-i18n">${esc(JSON.stringify(x.args_decoded, null, 2))}</pre></details>` : '';
     const say = apText(x);
-    li.innerHTML = row('hand', '#chat', say.title, (say.body ? `<div class="ix-body no-i18n">${esc(say.body)}</div>` : '') + args, ixStatus('waiting', 'hand', t('Waiting for approval')) + ixTime(x.created),
+    li.innerHTML = row('hand', '#chat', say.title, (say.body ? `<div class="ix-body no-i18n">${esc(say.body.replace(/\n\s*\n+/g, '\n'))}</div>` : '') + args, ixStatus('waiting', 'hand', t('Waiting for approval')) + ixTime(x.created),
       (always ? btn('always', always, 'btn-quiet') : '') + btn('reject', t('Reject')) + btn('approve', t('Approve'), 'btn-primary', 'check'));
   } else if (kind === 'team') { // 1.138.0: a command of my agent team that waits for your yes; what the agent wrote is data
     const prog = x.program.split('/').pop();
@@ -336,13 +336,17 @@ function inboxRow(it) {
       + (x.reason ? `<div class="no-i18n">${esc(t('The agent says:'))} « ${esc(x.reason)} »</div>` : '');
     const meta = ixStatus('waiting', 'hand', t('Waits for your yes')) + `<span class="no-i18n">${esc(x.via || x.agent)}</span>` + ixTime(x.created);
     li.innerHTML = row('bot', '#inbox', t('Run {program}', { program: prog }), sub, meta, btn('refuse', t('Refuse')) + btn('approve', t('Approve'), 'btn-primary', 'check'));
-  } else if (kind === 'agent') { // a session of the board's « Needs you »: a permission is answered here, a question in its session
-    const perm = x.state === 'permission';
-    const sub = perm ? `<code class="no-i18n">${esc(String(x.question || '').slice(0, 400))}</code> ${abSafety(x)}` : `<span class="no-i18n">${esc(abTail(abPlain(x.last_message), 200))}</span>`;
+  } else if (kind === 'agent') { // a session of the board's « Needs you »: a permission is answered here, a question too, by one of its options or in your words (1.238.0)
+    const perm = x.state === 'permission', q = perm ? null : abAsk(x.last_message), draft = IX.say.get(x.id);
+    const sub = perm ? `<code class="no-i18n">${esc(String(x.question || '').slice(0, 400))}</code> ${abSafety(x)}` : `<span class="no-i18n">${esc(q.ask)}</span>`;
     const meta = ixStatus('waiting', perm ? 'hand' : 'bot', perm ? t('Asks for permission') : t('Waits for your answer'))
       + (abMeta(x) ? `<span class="no-i18n">${esc(abMeta(x))}</span>` : '') + `<span>${esc(pilotAgo(x.updated))}</span>`;
     li.innerHTML = row('bot', '#pilotage', abTitle(x), sub, meta, perm ? btn('open', t('Open'), 'btn-quiet') + btn('deny', t('Deny')) + btn('allow', t('Allow'), 'btn-primary', 'check')
-      : btn('open', t('Reply'), 'btn-primary', 'message-square'));
+      : btn('open', t('Open'), 'btn-quiet') + btn('write', t(q.opts.length ? 'Another answer' : 'Reply'), q.opts.length ? '' : 'btn-primary', 'message-square'));
+    if (q?.opts.length) li.querySelector('.ix-meta').insertAdjacentHTML('beforebegin', `<div class="ix-opts" role="group" aria-label="${esc(t('Answer with one of its options:'))}">${q.opts.map(([k, v]) =>
+      `<button type="button" class="btn${k === q.best ? ' best' : ''}" data-say="${esc(k + ') ' + v)}"><b class="no-i18n">${esc(k)}</b><span class="no-i18n">${esc(v)}</span>${k === q.best ? `<em>${esc(t('recommended'))}</em>` : ''}</button>`).join('')}</div>`);
+    li.querySelectorAll('[data-say]').forEach(b => b.onclick = () => inboxAct(it, 'reply', b, b.dataset.say));
+    if (draft !== undefined) inboxWrite(it, li, draft);
   } else if (kind === 'mail') { // the Mail view's row (loadMail): the same answers
     const sub = `<span class="no-i18n">${esc(x.sender)}</span> · <span class="no-i18n">${esc(x.summary || x.snippet.slice(0, 160))}</span>`;
     const meta = ixStatus('', 'mail', t(MAIL_LABELS[x.label])) + (x.due ? ixStatus('waiting', 'clock', t('Due {d}', { d: x.due })) : '') + `<span>${esc(fmtDate(x.ts))}</span>`;
@@ -364,9 +368,27 @@ function inboxOpenAgent(id) {
   try { localStorage.setItem('pilotTab', 'agents'); } catch {}
   paletteGo('pilotage').then(() => abOpen(id));
 }
-async function inboxAct(it, a, b) {
+/** 1.238.0: the answer is written in the row itself; what is being written survives a redraw of the list. */
+function inboxWrite(it, li, text = '') {
+  const id = it.x.id; IX.say.set(id, text);
+  li.querySelector('[data-a=write]').hidden = true;
+  const f = document.createElement('form'); f.className = 'ix-write';
+  f.innerHTML = `<textarea rows="2" aria-label="${esc(t('Reply to this session…'))}" placeholder="${esc(t('Reply to this session…'))}"></textarea><button class="btn btn-primary" type="submit">${esc(t('Send'))}</button>`;
+  const ta = f.firstChild; ta.value = text;
+  ta.oninput = () => IX.say.set(id, ta.value);
+  ta.onkeydown = e => {
+    if (e.key === 'Escape') { IX.say.delete(id); f.remove(); const b = li.querySelector('[data-a=write]'); b.hidden = false; b.focus(); }
+    else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); f.requestSubmit(); }
+  };
+  f.onsubmit = e => { e.preventDefault(); if (ta.value.trim()) inboxAct(it, 'reply', f.lastChild, ta.value.trim()); };
+  li.querySelector('.ix-acts').before(f);
+  if (IX.saying === id) requestAnimationFrame(() => { if (document.activeElement === document.body) ta.focus(); });
+  ta.onfocus = () => { IX.saying = id; }; ta.onblur = () => { if (ta.isConnected) IX.saying = null; };
+}
+async function inboxAct(it, a, b, text = '') {
   const { kind, x } = it, row = b.closest('.ix-row');
   if (kind === 'agent' && a === 'open') { inboxOpenAgent(x.id); return; }
+  if (kind === 'agent' && a === 'write') { IX.saying = x.id; inboxWrite(it, row); row.querySelector('.ix-write textarea').focus(); row.querySelector('.ix-write').scrollIntoView({ block: 'center' }); return; }
   if (kind === 'mail' && a === 'task') { // as in the Mail view: the board's card editor, filled from the mail
     openCard(null, { space: state.space, title: x.subject, due_date: x.due || '', links: [{ type: 'email', ref: x.uid, label: x.subject }],
       body: `From ${x.sender} <${x.email}>, ${new Date(x.ts * 1000).toLocaleDateString(LOCALE)}${x.summary ? '\n\n' + x.summary : ''}` });
@@ -377,7 +399,7 @@ async function inboxAct(it, a, b) {
     $('#input').value = `Prepare a reply to the email from ${x.sender} "${x.subject}" (uid ${x.uid}) and save it as a draft. `; autosize(); $('#input').focus();
     return;
   }
-  row.querySelectorAll('.ix-acts button').forEach(y => y.disabled = true);
+  row.querySelectorAll('.ix-acts button, .ix-opts button, .ix-write button').forEach(y => y.disabled = true);
   try {
     if (kind === 'team') {
       const r = await post(`api/team/approvals/${encodeURIComponent(x.id)}`, { decision: a });
@@ -386,7 +408,7 @@ async function inboxAct(it, a, b) {
       const r = await post(`api/approvals/${x.id}/${a}`); appendMessages(r.messages); presenceBeat(); toast(t(a === 'reject' ? 'Rejected' : 'Approved'));
       await loadApprovals(); // the chat's card goes too
     } else if (kind === 'agent') {
-      const r = await post(`api/agents/s/${encodeURIComponent(x.id)}/${a}`, {});
+      const r = await post(`api/agents/s/${encodeURIComponent(x.id)}/${a}`, { ...(text ? { text } : {}), seq: x.seq }); IX.say.delete(x.id);
       toast(r.listening ? t('Sent to the session.') : t('Queued: if the terminal already shows its own prompt, answer there.'));
       AB.rev = -1;
     } else if (kind === 'mail') await post(`api/mail/${x.uid}/done`);

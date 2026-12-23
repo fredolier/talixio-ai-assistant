@@ -23,7 +23,7 @@ async function loadPilotage() {
 async function pilotBadges() {
   const setN = (sel, v) => { const el = $(sel); if (el) el.textContent = v > 0 ? ' ' + v : ''; };
   api('api/roles').then(({ roles }) => setN('#pilot-tab-roles', (roles || []).length)).catch(() => {});
-  Promise.allSettled([api('api/jobs'), api('api/agents'), api('api/team')]).then(([j, a, tm]) => {
+  Promise.allSettled([api('api/jobs?brief=1'), api('api/agents'), api('api/team')]).then(([j, a, tm]) => {
     const jv = j.status === 'fulfilled' ? j.value : {}, goals = a.status === 'fulfilled' ? a.value.goals || [] : [];
     setN('#pilot-tab-chantiers', (jv.directives || []).length + goals.length + pilotMissionsOpen(jv.jobs || [], tm.status === 'fulfilled' ? tm.value : null));
   });
@@ -58,6 +58,14 @@ function abOptions(msg) {
   }
   const keys = out.map(o => o[0]);
   return out.length >= 2 && out.length <= 6 && new Set(keys).size === keys.length && out.every(o => o[1]) ? out : [];
+}
+/** 1.238.0: a question as To handle and Today show it: what is asked, its options, the one the agent recommends. */
+function abAsk(msg) {
+  const text = String(msg || ''), all = abOptions(text), opts = all.length && (/[A-F]/.test(all[0][0]) || text.includes('?')) ? all : []; // « 1. 2. 3. » alone is a report
+  if (!opts.length) return { ask: abTail(abPlain(text), 200), opts, best: '' };
+  const at = text.search(new RegExp(`(?:^|\\s)[-*\\s]*\\(?${opts[0][0]}\\**[).:]`)), rec = text.match(/(?:recommand|recommend|préconis|reco)[\p{L}]*\s*:?\s*\**\s*(?:l['’]option\s+|option\s+)?\(?([A-F1-6])(?![\p{L}\d])/iu);
+  const best = opts.find(([k, v]) => rec ? k === rec[1].toUpperCase() : /\((?:recommand|recommend)/i.test(v));
+  return { ask: abTail(abPlain(at > 0 ? text.slice(0, at) : ''), 300), opts, best: best ? best[0] : '' };
 }
 function plRenderAuto() {
   const box = $('#pl-auto'), a = PL.auto; if (!box) return;

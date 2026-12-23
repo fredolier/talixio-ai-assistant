@@ -63,7 +63,8 @@ The *Today* page, first in the menu (in *More* on a phone), says where things st
 ## The chat
 
 - The conversation reads as one column in the middle of the screen. Your messages sit on a light grey background; the
-  assistant's answers are plain text, without a frame.
+  assistant's answers are plain text, without a frame, and show while they are being written. A conversation opens on its
+  last 60 messages; *Show earlier messages*, at the top, brings the others.
 - The box where you write is a card at the bottom: you type on top, and the buttons sit underneath it: the paper clip
   (attach a file) on the left; Dictate, Record a voice note or a meeting, and Send on the right.
 - An action waiting for your approval shows « Waiting for approval », what the assistant wants to do, and **Show the
@@ -171,6 +172,9 @@ The *Today* page, first in the menu (in *More* on a phone), says where things st
   **Allow**, **Deny** or **Reply** for an agent; **Done**, **→ Task** or **Prepare a reply** for a mail; **Mark as
   read** for a notification. Clicking its title opens it where it comes from: the chat, the session in Pilotage, the
   Mail page or the notification's link.
+- **An agent's question** (1.238.0) is answered there, and in *Today*: when the agent offers options, each is a button and
+  the one it recommends is marked; one touch sends it. **Another answer** or **Reply** opens a box in the line itself. If the
+  agent has moved on since the page was read, nothing is sent and the page says so.
 - The Notifications and Mail pages are unchanged; the links at the bottom of the page open them, with Pilotage. On a
   screen, Notifications stays in the sidebar under To handle (its badge is part of To handle's); on a phone it moves
   into **More**.

@@ -63,6 +63,7 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tab').forEach(t => t.hidden = t.id !== 'tab-' + b.dataset.tab);
   if (b.dataset.tab === 'activity') loadAudit();
   if (b.dataset.tab === 'store') loadStore();
+  if (b.dataset.tab === 'update') loadNight();
   if (b.dataset.tab === 'update' && Date.now() - (checkUpdate.at || 0) > 600000) checkUpdate();
 });
 
@@ -352,6 +353,24 @@ function renderJob(j) {
   clearTimeout(renderJob.t);
   if (j.state === 'running') renderJob.t = setTimeout(async () => { try { const n = await api('api/job'); renderJob(n); if ((svc || n.kind === 'clean') && n.state !== 'running') await load(); } catch { renderJob.t = setTimeout(() => load().catch(() => {}), 5000); } }, 3000);
 }
+/** 1.238.0: updates installed at night: the box, who is told, and how the last one went. An older agent has none of it. */
+async function loadNight() {
+  const box = $('#night'), s = state.settings; let d;
+  try { d = await api('api/night'); } catch { box.hidden = true; return; }
+  box.hidden = false;
+  const people = state.instances, tell = $('#night-tell');
+  $('#night-on').checked = !!s.auto_update;
+  tell.innerHTML = people.map(p => `<option value="${esc(p.id)}">${esc(p.name || p.id)}</option>`).join('') + `<option value="">${esc(t('nobody'))}</option>`;
+  tell.value = s.auto_update ? s.auto_update_tell : people[0]?.id || '';
+  const l = d.last, p = $('#night-last'); p.hidden = !l; p.className = l && !l.ok ? 'err small' : 'small';
+  if (l) p.textContent = l.ok ? t('Last night update: {v} installed ({when}).', { v: l.to, when: when(l.at) }) : t('Last night update: {v} was not installed ({when}). {why}', { v: l.to, when: when(l.at), why: l.why });
+}
+$('#night-on').onchange = $('#night-tell').onchange = async e => {
+  try {
+    const r = await api('api/settings', { auto_update: $('#night-on').checked, auto_update_tell: $('#night-tell').value, auto_update_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' });
+    state.settings = r.settings; toast(t('Saved.'));
+  } catch (err) { toast(err.message); if (e.target.type === 'checkbox') e.target.checked = !e.target.checked; }
+};
 /** Whether the branch has a newer version than the one running, and what changes. */
 async function checkUpdate() {
   const msg = $('#latest-msg'), ch = $('#latest-changes'), branch = $('#branch').value.trim() || 'main';
