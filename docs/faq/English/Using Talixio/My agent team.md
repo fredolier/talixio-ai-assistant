@@ -68,6 +68,14 @@ notice says so, then another when it ends, with the questions only you can answe
 report, does the next step you already asked for (one better mission when it fell short, the next part of your
 objective), and writes to you with only the decisions left to you. Its actions still ask you first. Twelve times a day at
 most; past that, or with Settings → My agent team → When a mission ends set to « a plain notice », you get the notice alone.
+Since 1.243.0 the same goes for the end of a development objective (what was done, its pull request, one better objective
+when it fell short; merging stays yours), and every Monday from 9 o'clock the assistant goes over all your running
+objectives: where each one stands, what it changes when one drifts, and the decisions left to you, in one message.
+
+**The point of an objective, and its decisions (1.243.0).** Ask « fais le point sur l'objectif avocats »: the assistant
+gives its state, the missions given for it, the team proposals waiting for you and the decisions taken (who, when). What
+you decide on an objective (« pas de prix sur le site pour l'instant ») is noted, and an approved or refused team proposal
+is noted by itself, so that you are not asked again.
 
 You do not write the team's roles. Tell the assistant or Talia: *"compose the team to inventory the Talixio fleet and
 run it from talixio-debian"*. You can add where to look or what already exists. After your approval, the team works in

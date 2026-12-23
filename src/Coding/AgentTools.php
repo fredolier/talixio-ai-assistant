@@ -101,6 +101,16 @@ final class AgentTools
             . 'emails waiting for their answer, board tasks past their date, the user\'s gestures and requests waiting for days, studies older than a month '
             . 'on a subject spoken of this week. Use it to propose what to relaunch; it changes nothing.', [], [],
             fn(array $a) => $this->app->looseEnds()->text());
+        // 1.243.0: the point of one objective and its decisions, as a thread of a project keeps them
+        $this->tools->register('goal_point', 'The point of one objective (or of all running ones with no name): its state, the missions given for it from the chat, '
+            . 'the team proposals waiting for the user, and the decisions taken on it (who, when). Read it before you report on an objective or ask the user '
+            . 'anything about it: what is decided is not asked again. It changes nothing.', ['name' => ['type' => 'string', 'description' => 'words of the objective\'s name; empty for all running ones']], [],
+            fn(array $a) => $this->app->objectives()->point((string)($a['name'] ?? '')));
+        $this->tools->register('goal_decision', 'Note a decision taken on an objective, so that it is never asked again: what the user decided (a price left out, a first audience, '
+            . 'a limit, a choice between options), or a choice you made within what they asked (by=assistant). One fact per call, in the user\'s words when they gave them.',
+            ['objective' => ['type' => 'string', 'description' => 'the objective\'s name, as goal_point or the board shows it'], 'decision' => ['type' => 'string'],
+             'by' => ['type' => 'string', 'enum' => ['person', 'assistant']]], ['objective', 'decision'],
+            fn(array $a) => $this->app->objectives()->decide((string)$a['objective'], (string)$a['decision'], (string)($a['by'] ?? 'person')));
         // 1.139.0 (J3-10): the indicators, counted from truths outside the agents (the user's decisions, the checks, the votes)
         $this->tools->register('indicators', 'The week\'s indicators, with the week before: the share of requests the user approved, of objectives met by their checks, '
             . 'of 👍 on the routines, of the gestures prepared for them that they did, and the watchers\' events. Counted without a model, from the user\'s own decisions.', [], [],
