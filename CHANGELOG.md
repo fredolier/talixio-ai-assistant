@@ -3,6 +3,21 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.234.1 (2026-12-23)
+
+After a review of the code: faults corrected, tests that miss nothing, values written once.
+
+- **Fixed:** the budget counts each model at the price the Models page shows. It had its own table: Haiku 5.5, Sonnet 5.5 and
+  Opus 5.5 were counted too high, Fable and GPT-5.1 not at all. Haiku 5.5's higher price past 100,000 tokens is counted, and
+  a model without a known price is said in the log. Fable 5.2 is in the list.
+- **Fixed:** the GitHub token for the Talia app, saved in Settings, is used (only the server's file was read).
+- **Security:** notices about a shared link and the daily list of loose ends keep to the level of the folder and the space
+  they speak of; stricter checks around the agent board's sessions, connectors being installed, calendar subscriptions,
+  requests received before sign-in, and routines that come with a moved space.
+- Under the hood: a test file run alone says when it fails; the checks that read the code see its sub-folders;
+  `tests/README.md` and `php tests/which.php <Class>`; the providers' addresses, default models and the server's ports each
+  written once; the settings missing from `config/talixio.env.example` added.
+
 ## 1.234.0 (2026-12-23)
 
 The server's disk, cleaned from the admin page.

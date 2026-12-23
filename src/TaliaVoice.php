@@ -26,14 +26,14 @@ final class TaliaVoice
     /** The voice's model file: one of this assistant's, else one the server shares; '' when there is none. */
     private function file(string $voice): string
     {
-        foreach ([$this->dir(), trim((string)(getenv('TALIXIO_SHARED_VOICES') ?: ''))] as $d) if ($d !== '' && is_file("$d/$voice.onnx") && is_file("$d/$voice.onnx.json")) return "$d/$voice.onnx";
+        foreach ([$this->dir(), $this->app->mainCfg->sharedVoices] as $d) if ($d !== '' && is_file("$d/$voice.onnx") && is_file("$d/$voice.onnx.json")) return "$d/$voice.onnx";
         return '';
     }
 
     /** The Piper command: TALIXIO_PIPER, else « piper » on the PATH; '' when there is none. */
     public function piper(): string
     {
-        $p = trim((string)(getenv('TALIXIO_PIPER') ?: ''));
+        $p = $this->app->mainCfg->piper;
         if ($p !== '') return is_file($p) && is_executable($p) ? $p : '';
         foreach (explode(PATH_SEPARATOR, (string)getenv('PATH')) as $d) {
             if ($d !== '' && is_file("$d/piper") && is_executable("$d/piper")) return "$d/piper";
@@ -47,7 +47,7 @@ final class TaliaVoice
     public function voices(): array
     {
         if ($this->piper() === '') return [];
-        $out = []; $shared = trim((string)(getenv('TALIXIO_SHARED_VOICES') ?: ''));
+        $out = []; $shared = $this->app->mainCfg->sharedVoices;
         foreach (array_merge(glob($this->dir() . '/*.onnx') ?: [], $shared !== '' ? (glob("$shared/*.onnx") ?: []) : []) as $f) {
             $id = basename($f, '.onnx');
             if (!self::valid($id) || $this->file($id) !== $f) continue; // no settings, or this assistant has its own copy
@@ -108,7 +108,7 @@ final class TaliaVoice
     {
         if (!self::valid($voice)) throw new \InvalidArgumentException('A voice name is like fr_FR-siwis-medium.');
         $ta = $this->app->taliaApp();
-        $base = rtrim(trim((string)(getenv('TALIXIO_PIPER_VOICES') ?: self::INDEX)), '/') . '/'; // a mirror, or the tests' fake
+        $base = rtrim($this->app->mainCfg->piperVoices ?: self::INDEX, '/') . '/'; // a mirror, or the tests' fake
         $index = json_decode($ta->fetch($base . 'voices.json', 5 * 1048576), true);
         $entry = is_array($index) ? ($index[$voice] ?? null) : null;
         if (!is_array($entry) || !is_array($entry['files'] ?? null)) throw new \InvalidArgumentException("No voice $voice in Piper's index.");

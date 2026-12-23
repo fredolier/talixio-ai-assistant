@@ -358,7 +358,7 @@ final class Privacy
     {
         $c = $cfg ?? self::$modelCfg ?? $this->app->cfg;
         return match ($c->provider) {
-            'anthropic' => $this->service($c->anthropicBaseUrl ?: 'https://api.anthropic.com')['id'],
+            'anthropic' => $this->service($c->anthropicBaseUrl ?: Config::ANTHROPIC_API)['id'],
             'openai', 'gemini', 'sovereign' => $this->service($c->openaiBaseUrl)['id'],
             'claude-code' => 'anthropic',
             default => 'local',

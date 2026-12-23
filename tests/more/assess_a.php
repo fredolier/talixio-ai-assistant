@@ -30,7 +30,7 @@ $ev('g1', ['hook_event_name' => 'SessionStart']);
 $ev('g1', ['hook_event_name' => 'PermissionRequest', 'tool_name' => 'Bash', 'tool_input' => ['command' => 'npm test']]);
 $hub->command('claude-code:g1', 'allow'); // answered after the hook had gone (the request was answered in the terminal)
 [, $r2] = $ev('g1', ['hook_event_name' => 'PermissionRequest', 'tool_name' => 'Bash', 'tool_input' => ['command' => 'git reset --hard HEAD~3']]);
-[$code] = $hub->wait('claude-code', 'g1', 'permission', $r2['seq']);
+[$code] = $hub->wait('claude-code', 'g1', 'permission', $r2['seq'], 'laptop');
 check('assess G1: the second request waits for its own answer', $code === 204, (string)$code);
 
 // ---- G2: commands that look like reads and are not
@@ -130,7 +130,7 @@ check('assess Q1: a missing file is still created', (Talixio\Settings::load($q1)
 
 // ---- Q2: every JSON state file goes through JsonFile (written whole, private): none written by hand
 $stray = [];
-foreach (glob(dirname(__DIR__, 2) . '/src/*.php') as $src) foreach (file($src) as $i => $l) if (preg_match('/file_put_contents\([^;]*json_encode/', $l)) $stray[] = basename($src) . ':' . ($i + 1);
+foreach (src_files() as $src) foreach (file($src) as $i => $l) if (preg_match('/file_put_contents\([^;]*json_encode/', $l)) $stray[] = basename($src) . ':' . ($i + 1);
 check('assess Q2: no JSON file is written with file_put_contents', $stray === [], implode(' ', $stray));
 $jf = "$d/q2/private.json"; Talixio\JsonFile::write($jf, ['cookie' => 'sid=1']);
 check('assess Q2: a JSON file is private', (fileperms($jf) & 0777) === 0600);

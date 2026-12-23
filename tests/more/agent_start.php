@@ -72,13 +72,13 @@ check('agent start: typing in the terminal again takes over: no stop left over',
 
 [, $r] = $ev('s3', ['hook_event_name' => 'PermissionRequest', 'tool_name' => 'Bash', 'tool_input' => ['command' => 'rm -rf /tmp/x']]);
 $hub->stop('claude-code:s3');
-[$code, $out] = $hub->wait('claude-code', 's3', 'permission', $r['seq']);
+[$code, $out] = $hub->wait('claude-code', 's3', 'permission', $r['seq'], 'laptop');
 $o = json_decode($out, true);
 check('agent start: a session waiting for a permission is denied and stopped at once', $code === 200 && $o['continue'] === false && $o['hookSpecificOutput']['decision']['behavior'] === 'deny'
     && $sess('claude-code:s3')['state'] === 'stopped', $out);
 [, $r] = $ev('s4', ['hook_event_name' => 'Stop', 'last_assistant_message' => 'Done. Deploy?']);
 $r2 = $hub->stop('claude-code:s4');
-check('agent start: a session that finished its turn is stopped now, and its hook stops waiting for a reply', $r2['how'] === 'now' && $hub->wait('claude-code', 's4', 'reply', $r['seq'])[0] === 410);
+check('agent start: a session that finished its turn is stopped now, and its hook stops waiting for a reply', $r2['how'] === 'now' && $hub->wait('claude-code', 's4', 'reply', $r['seq'], 'laptop')[0] === 410);
 
 // a job cancelled, a job that failed, a job that exited without ever reporting
 $j2 = $hub->start('laptop', '/home/me/shop', 'Later')['job'];

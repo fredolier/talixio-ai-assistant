@@ -171,7 +171,7 @@ final class App
         $c = clone ($via === 'ollama' ? $this->mainCfg : $a);
         $c->embeddings = $via;
         $c->embeddingsModel = $b['model'] !== '' ? $b['model'] : match ($via) {
-            'sovereign' => Sovereign::info($c->sovereign)['embed'], 'openai' => 'text-embedding-3-small', 'gemini' => 'gemini-embedding-001', default => $this->mainCfg->embeddingsModel };
+            'sovereign' => Sovereign::info($c->sovereign)['embed'], 'openai', 'gemini' => Config::EMBED_MODELS[$via], default => $this->mainCfg->embeddingsModel };
         $c->embeddingsDims = $this->mainCfg->embeddingsDims; $c->ollamaUrl = $this->mainCfg->ollamaUrl; $c->voyageKey = $this->mainCfg->voyageKey;
         if ($via === 'gemini' && $b['account'] !== '') $c->geminiKey = $a->openaiKey;
         return $c;

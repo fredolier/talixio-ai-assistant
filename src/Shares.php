@@ -231,9 +231,11 @@ final class Shares
         $st->q('UPDATE shares SET views = views + ?, last_access = ? WHERE id = ?', [$action === 'open' ? 1 : 0, time(), $s['id']]);
         if ($action === 'open' && (int)$s['views'] === 0 && $s['notify']) {
             $i = $this->info($s);
+            $f = $s['file_id'] ? $this->app->files()->get((int)$s['file_id']) : null;
             try {
                 $this->app->notifier()->notify(I18n::t($this->app, 'Shared link opened'), I18n::t($this->app, '"{name}"{who} was opened for the first time.',
-                    ['name' => $i['name'], 'who' => $i['label'] !== '' ? I18n::t($this->app, ' (for {label})', ['label' => $i['label']]) : '']), type: 'security');
+                    ['name' => $i['name'], 'who' => $i['label'] !== '' ? I18n::t($this->app, ' (for {label})', ['label' => $i['label']]) : '']),
+                    level: $this->app->privacy()->folderLevel((string)($f['folder'] ?? $s['folder'] ?? '')), type: 'security');
             } catch (\Throwable $e) { Log::warn("share notify: {$e->getMessage()}"); }
         }
     }

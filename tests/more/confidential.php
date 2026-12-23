@@ -56,6 +56,24 @@ $app->notifier()->notify('Acme summary', $reply, 0, type: 'reminder');
 check('confidential: a notice at the Internal level still carries its text', count($sent) === 3 && $sent[2] > $sent[0], json_encode($sent));
 Http::$hook = $hookWas; $app->cfg->notify = [];
 
+// ---- 1.234.1: a shared file's name, in the notice of its first opening, keeps to its folder's level
+$app->cfg->notify = ['ntfy']; $app->cfg->notifyNeutral = false; $sent = [];
+Http::$hook = function (string $url, int $bytes) use (&$sent) { $sent[] = $bytes; throw new \RuntimeException('offline in tests'); };
+$opened = function (array $what) use ($app): void { $s = $app->shares()->create($what, ['password' => 'a-long-one-12']); $app->shares()->logAccess($app->store->q('SELECT * FROM shares WHERE id = ?', [$s['id']])->fetch(), 'open'); };
+$long = $app->files()->save(tap_tmp('x'), str_repeat('acquisition-', 8) . '.txt', 'text/plain', '/Clients/Acme');
+$opened(['file' => $plan]); $opened(['folder' => '/Clients/Acme']); $opened(['file' => $long]);
+check('confidential: the notice of a shared file or folder\'s first opening does not name it', count($sent) === 3 && count(array_unique($sent)) === 1, json_encode($sent));
+$free = $app->files()->save(tap_tmp('x'), str_repeat('garden-', 12) . '.txt', 'text/plain', '/Garden'); $opened(['file' => $free]);
+check('confidential: at the Internal level it still does', count($sent) === 4 && $sent[3] > $sent[0], json_encode($sent));
+// ... and the daily list of loose ends, to the strictest space a line comes from
+$late = date('Y-m-d', time() - 3 * 86400); $due = $app->board()->create(['title' => str_repeat('Merger ', 12), 'due_date' => $late], (int)$acme['id']);
+$app->cfg->looseEndsAt = '00:00'; $sent = [];
+$app->looseEnds()->nudge(time());
+$app->board()->update($due['id'], ['status' => 'done']); $app->board()->create(['title' => str_repeat('Hedges ', 12), 'due_date' => $late], 0);
+$app->looseEnds()->nudge(time() + 86400);
+check('confidential: the daily loose ends do not carry a Confidential space\'s task outside, an Internal one\'s they do', count($sent) === 2 && $sent[1] > $sent[0] + 80, json_encode($sent));
+$app->cfg->looseEndsAt = ''; Http::$hook = $hookWas; $app->cfg->notify = [];
+
 // ---- C6: the e-mail channel above Internal, any chat app in a Secret space
 $fake->script = function ($last, $tools, $on) use ($usage) { $usage($on); return 'answered'; };
 $r = $app->agent()->chat('email', '/space Acme');

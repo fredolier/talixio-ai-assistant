@@ -30,6 +30,7 @@ $job = (int)$st->db->lastInsertId();
 $st->q("INSERT INTO tool_log(ts, tool, args, result, job_id) VALUES(?, 'web_search', '{}', 'ok', ?)", [time(), $job]);
 $st->q("INSERT INTO tasks(title, prompt, cron, enabled, created, space, job) VALUES('Weekly survey', '', '0 9 * * 1', 1, ?, ?, ?)", [time(), $id, $job]);
 $routine = (int)$st->db->lastInsertId();
+$st->q("UPDATE tasks SET allow = 'mail_send' WHERE id = ?", [$routine]);
 $m2 = $st->addMessage('assistant', 'web', "The quote is in [quote.txt](/files/$inFolder). See ACM-1.", ['routine' => $routine, 'tier' => 'deep'], [], $id);
 $sum = $st->addSummary($m1, $m2, time() - 60, time(), 'Talked about the Acme quote.', 1, $id);
 $st->set(\Talixio\Store::summarizedKey($id), (string)$m2);
@@ -82,8 +83,9 @@ check('move: its settings came along, not the account', $got['instructions'] ===
 check('move: the history says it moved', ($bb->spaces()->history($nid)[0]['what'] ?? '') === 'moved' && ($bb->spaces()->history($nid)[0]['detail'] ?? '') === 'Work'
     && count($bb->spaces()->history($nid)) >= 2, json_encode($bb->spaces()->history($nid)));
 $bs = $bb->store;
-$rt = $bs->q('SELECT title, enabled FROM tasks WHERE space = ?', [$nid])->fetchAll();
+$rt = $bs->q('SELECT title, enabled, allow FROM tasks WHERE space = ?', [$nid])->fetchAll();
 check('move: an imported routine arrives paused, to be turned on by the person (audit S15)', count($rt) === 1 && (int)$rt[0]['enabled'] === 0, json_encode($rt));
+check('move: ... and what it could do without asking there is asked again here', ($rt[0]['allow'] ?? null) === '', json_encode($rt));
 $msgs = $bs->q('SELECT * FROM messages WHERE space = ? ORDER BY id', [$nid])->fetchAll();
 $q = (int)$bs->q("SELECT id FROM files WHERE name = 'quote.txt'")->fetchColumn();
 $p = (int)$bs->q("SELECT id FROM files WHERE name = 'prices.txt'")->fetchColumn();

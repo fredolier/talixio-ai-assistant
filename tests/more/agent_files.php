@@ -30,7 +30,7 @@ check('agent files: the file is kept in the library, in /Agents/<project>, word 
 $ev = end($hub->thread('claude-code:s1')['events']);
 $j = json_decode($ev['text'], true);
 check('agent files: the thread shows it, from the agent', $ev['who'] === 'agent' && $ev['kind'] === 'file' && $j['file'] === (int)$f['id'] && $j['name'] === 'report.html', json_encode($ev));
-check('agent files: it does not move the session on (a hook waiting for a reply keeps waiting)', $hub->get('claude-code:s1')['seq'] == $seq && $hub->wait('claude-code', 's1', 'reply', $seq)[0] === 204);
+check('agent files: it does not move the session on (a hook waiting for a reply keeps waiting)', $hub->get('claude-code:s1')['seq'] == $seq && $hub->wait('claude-code', 's1', 'reply', $seq, 'laptop')[0] === 204);
 $tt = $hub->threadText('claude-code:s1');
 check('agent files: the assistant sees the file in the thread, with its id for file_read', str_contains($tt, 'report.html') && str_contains($tt, 'file #' . $f['id']), $tt);
 [, $out2] = $hub->receiveFile('claude-code', 's1', 'laptop', 'report.html', $tmp('<p>v2</p>'));

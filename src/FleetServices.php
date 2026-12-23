@@ -230,7 +230,7 @@ final class FleetServices
             $this->remake($id);
             $this->fleet->choose([$id => true]);
             $this->fleet->reloadCaddy(); // Caddy is its only door: it answers through it or not at all
-            $url = 'http://' . Fleet::CADDY . ($id === 'collabora' ? ':9980/collabora/hosting/discovery' : ':8765/health');
+            $url = 'http://' . Fleet::CADDY . ($id === 'collabora' ? ':' . Fleet::COLLABORA_PORT . '/collabora/hosting/discovery' : ':' . Fleet::MODELS_PORT . '/health');
             if (!$this->answers($id, $url)) throw new \RuntimeException('The service does not start on this server: it was turned off again.');
         } catch (\Throwable $e) {
             $this->fleet->choose([$id => false]); // its container is gone: off, whatever it was before

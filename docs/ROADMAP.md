@@ -14,6 +14,14 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## Backlog: not built yet
 
+### Review of the code (1.234.1)
+- Done (1.234.1): the faults found, each with its test; the tests' safety net (`src_files()`, files that fail alone,
+  `tests/README.md`, `tests/which.php`); one price per model; addresses, default models and ports written once.
+- Left, not started (your choice): `src/` in folders by subject; the big classes cut (`Web`, `Tools`, `Store`, then
+  `web/public/app.js`); the SQL written outside a class of its own.
+- Left (small): the list of loose ends takes each email as Internal; `getenv` is still used for what the server sets for
+  one assistant (`TALIXIO_INSTANCE*`, `TALIXIO_MANAGED`…), on purpose.
+
 ### Night audit of my agent team's connector (1.218.1)
 - Done (1.218.1): missions refused past the master's limits instead of cut; fences of dashes broken in the person's text;
   long reports kept by their start and end; approval cards say what they leave out; pull requests from GitHub or GitLab only.

@@ -78,6 +78,17 @@ $n = Secrets::migrate($app);
 check('secrets: values no key opens are left alone by migrating', $n === 0 && file_get_contents(Settings::file($d)) === $before, (string)$n);
 file_put_contents("$d/secret.key", $k1); Secrets::reset();
 
+// ---- 1.234.1: a connector's keys, while it installs (a background process reads them) and after
+$app->store->set('connector_install', json_encode(['name' => 'x', 'state' => 'done', 'env' => ['API_KEY' => 'left-behind-1']]));
+Secrets::migrate($app);
+check('secrets: the keys an older version left in a finished connector install are taken out', !str_contains($app->store->get('connector_install'), 'left-behind-1')
+    && str_contains($app->store->get('connector_install'), 'done'), $app->store->get('connector_install'));
+$z = new ZipArchive(); $z->open("$d/c.zip", ZipArchive::CREATE); $z->addFromString('server.py', 'print(1)'); $z->close();
+$zid = $app->files()->save("$d/c.zip", 'c.zip', 'application/zip', '/');
+(new \Talixio\ConnectorPackage($app))->install($zid, 'sealed', ['API_KEY' => 'waiting-key-1'], false);
+$raw = $app->store->get('connector_install');
+check('secrets: a connector\'s keys wait sealed for its install', !str_contains($raw, 'waiting-key-1') && (Secrets::openArray(json_decode($raw, true)['env'] ?? [])['API_KEY'] ?? '') === 'waiting-key-1', $raw);
+
 // ---- a key given by the multi-user server (TALIXIO_SECRET_KEY) wins over the file
 $k2 = Secrets::newKey(); putenv("TALIXIO_SECRET_KEY=$k2"); Secrets::reset();
 check('secrets: the server\'s key wins over the key file', Secrets::exportKey() === $k2 && !Secrets::stale(Secrets::seal('x')) && Secrets::open(Secrets::seal('x')) === 'x');

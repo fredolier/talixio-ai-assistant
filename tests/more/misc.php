@@ -3,7 +3,7 @@ declare(strict_types=1);
 // Worker, Cli, Spotify, Board, Config, Sovereign, Transcriber, Doctor, BrowserProxy, ConnectorPackage, Updater:
 // the branches the main suite leaves out. Outside services are a small scriptable server on 127.0.0.1.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{App, Board, Config, ConnectorPackage, Doctor, Sovereign, SpotifyError, Transcriber, Updater, Worker, Cli, Conflict, Http};
+use Talixio\{App, Board, Config, ConnectorPackage, Doctor, Secrets, Sovereign, SpotifyError, Transcriber, Updater, Worker, Cli, Conflict, Http};
 
 $d = test_dir('misc');
 $root = dirname(__DIR__, 2);
@@ -1028,10 +1028,12 @@ ConnectorPackage::$fetch = null;
 
 $cp->install($g['file'], 'pyt', ['PY_KEY' => 'KEY-123', 'PY_URL' => 'https://acme.example', 'lower' => 'x'], false);
 $st = json_decode($app->store->get('connector_install', ''), true);
-check('connector: the GitHub address is kept with the install', ($st['github'] ?? '') === 'https://github.com/acme/pyt/tree/dev' && $st['runtime'] === 'python' && $st['env'] === ['PY_KEY' => 'KEY-123', 'PY_URL' => 'https://acme.example']);
+check('connector: the GitHub address is kept with the install', ($st['github'] ?? '') === 'https://github.com/acme/pyt/tree/dev' && $st['runtime'] === 'python' && Secrets::openArray($st['env']) === ['PY_KEY' => 'KEY-123', 'PY_URL' => 'https://acme.example']);
 $tmpDir = "$cpDir/connectors/" . $st['tmp'];
 check('connector: links are not unpacked, executables stay executable', !file_exists("$tmpDir/link") && !is_link("$tmpDir/link") && (fileperms("$tmpDir/run.sh") & 0100));
 $cp->finish();
+$left = $app->store->get('connector_install', '');
+check('connector: once it is installed, no key stays in the state of the install', !str_contains($left, '"env"') && !str_contains($left, 'KEY-123'), $left);
 $cs = $cp->status(); $srv = $app->mcp()->servers()['pyt'] ?? [];
 check('connector: a server that does not answer is installed but said failing', $cs['state'] === 'failed' && str_contains($cs['error'] ?? '', 'did not answer') && ($srv['command'] ?? '') === 'python3'
     && ($srv['source']['github'] ?? '') === 'https://github.com/acme/pyt/tree/dev', json_encode([$cs, $srv]));

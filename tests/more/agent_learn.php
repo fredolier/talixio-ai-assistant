@@ -38,10 +38,10 @@ $state = fn(string $sid) => $hub->get("claude-code:$sid")['state'];
 // a permission request in a project; what the hook gets back at once (null: it waits for you)
 $ask = function (string $sid, string $cmd, string $cwd = '/w/shop') use ($hub) {
     [, $r] = $hub->event(['session_id' => $sid, 'cwd' => $cwd, 'hook_event_name' => 'PermissionRequest', 'tool_name' => 'Bash', 'tool_input' => ['command' => $cmd]], 'laptop');
-    [$code, $body] = $hub->wait('claude-code', $sid, 'permission', $r['seq']);
+    [$code, $body] = $hub->wait('claude-code', $sid, 'permission', $r['seq'], 'laptop');
     return $code === 200 ? (json_decode($body, true)['hookSpecificOutput']['decision']['behavior'] ?? '') : null;
 };
-$you = function (string $sid, string $kind) use ($hub) { $s = $hub->get("claude-code:$sid"); $hub->command("claude-code:$sid", $kind); $hub->wait('claude-code', $sid, 'permission', (int)$s['seq']); };
+$you = function (string $sid, string $kind) use ($hub) { $s = $hub->get("claude-code:$sid"); $hub->command("claude-code:$sid", $kind); $hub->wait('claude-code', $sid, 'permission', (int)$s['seq'], 'laptop'); };
 
 check('agent learn: out of the box, the assistant learns from you', $hub->board()['perms'] === 'learn');
 check('agent learn: a read-only request is allowed by the assistant, and the thread says why', $ask('a', 'head -c 300 /tmp/x.log; ls /tmp') === 'allow'
@@ -79,7 +79,7 @@ $you('d', 'deny');
 // an edit request in a project: true when the assistant allowed it at once; your answer, if it waits
 $edit = function (string $sid, string $cwd, string $path, string $answer = 'allow') use ($hub, $you) {
     [, $r] = $hub->event(['session_id' => $sid, 'cwd' => $cwd, 'hook_event_name' => 'PermissionRequest', 'tool_name' => 'Edit', 'tool_input' => ['file_path' => $path]], 'laptop');
-    [$code] = $hub->wait('claude-code', $sid, 'permission', $r['seq']);
+    [$code] = $hub->wait('claude-code', $sid, 'permission', $r['seq'], 'laptop');
     if ($code !== 200) $you($sid, $answer);
     return $code === 200;
 };

@@ -189,7 +189,7 @@ final class Transcriber
     {
         return match ($c->transcribe) {
             'gemini' => Privacy::as('transcription', fn() => $this->gemini($path, $meeting)),
-            'openai' => Privacy::as('transcription', fn() => $this->openai($path, 'https://api.openai.com/v1', $c->openaiKey, $c->transcribeModel ?: 'gpt-4o-transcribe', 'OpenAI', $this->hint('openai'))),
+            'openai' => Privacy::as('transcription', fn() => $this->openai($path, Config::OPENAI_API, $c->openaiKey, $c->transcribeModel ?: 'gpt-4o-transcribe', 'OpenAI', $this->hint('openai'))),
             'sovereign' => Privacy::as('transcription', fn() => $this->openai($path, $c->sovereignUrl, $c->sovereignKey,
                 preg_match('/whisper|voxtral/i', $c->transcribeModel) ? $c->transcribeModel : Sovereign::info($c->sovereign)['transcribe'], Sovereign::info($c->sovereign)['name'], $this->hint($c->sovereign))),
             default => throw new \RuntimeException("unknown TALIXIO_TRANSCRIBE {$c->transcribe}"),

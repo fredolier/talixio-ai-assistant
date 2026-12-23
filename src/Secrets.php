@@ -146,6 +146,7 @@ final class Secrets
         $n = 0;
         $dir = $app->cfg->dataDir;
         $transfer = is_file("$dir/" . self::TRANSFER_KEY);
+        (new ConnectorPackage($app))->forgetKeys();
         if (!self::enabled() && !$transfer) return 0;
         try {
             $n += Settings::reseal($dir) ? 1 : 0;

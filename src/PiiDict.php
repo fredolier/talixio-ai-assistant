@@ -36,9 +36,9 @@ final class PiiDict
     }
 
     /** Where the file is taken from: INSEE's address, or TALIXIO_PII_FIRSTNAMES_URL when INSEE moves it (https only). */
-    public static function url(): string
+    public function url(): string
     {
-        $u = trim((string)getenv('TALIXIO_PII_FIRSTNAMES_URL'));
+        $u = $this->app->mainCfg->piiFirstnamesUrl;
         return $u !== '' && str_starts_with($u, 'https://') ? $u : self::FIRSTNAMES['url'];
     }
 
@@ -46,13 +46,13 @@ final class PiiDict
     public function status(): array
     {
         $meta = json_decode($this->app->store->get('pii_dict_firstnames', ''), true);
-        return ['firstnames' => ['source' => ['url' => self::url()] + self::FIRSTNAMES, 'min_births' => self::MIN_BIRTHS, 'installed' => is_array($meta) ? $meta : null]];
+        return ['firstnames' => ['source' => ['url' => $this->url()] + self::FIRSTNAMES, 'min_births' => self::MIN_BIRTHS, 'installed' => is_array($meta) ? $meta : null]];
     }
 
     /** Downloads the first names now (the owner asked) and keeps them. Returns the status. */
     public function download(): array
     {
-        $url = self::url();
+        $url = $this->url();
         $body = '';
         for ($hop = 0; $hop < 4; $hop++) { // redirects are followed by hand: each address goes through Http's check and journal
             [$code, $body, $h] = Privacy::as('dictionary', fn() => Privacy::approved(fn() => Http::request('GET', $url, [], null, 300,

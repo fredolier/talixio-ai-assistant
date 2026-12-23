@@ -137,7 +137,7 @@ check('task reply stored with tier/cost meta', end($last)['content'] === 'Time t
 
 // pricing
 $p = new Pricing('mymodel=1/2');
-check('pricing: sonnet estimate', abs($p->cost(['model' => 'claude-sonnet-5-5', 'in' => 1_000_000, 'out' => 100_000]) - 4.5) < 1e-9);
+check('pricing: sonnet estimate', abs($p->cost(['model' => 'claude-sonnet-5-5', 'in' => 1_000_000, 'out' => 100_000]) - 3.0) < 1e-9);
 check('pricing: cache reads at 10%', abs($p->cost(['model' => 'claude-haiku', 'in' => 0, 'out' => 0, 'cache_read' => 1_000_000]) - 0.1) < 1e-9);
 check('pricing: override', abs($p->cost(['model' => 'mymodel', 'in' => 1_000_000, 'out' => 1_000_000]) - 3.0) < 1e-9);
 check('pricing: unknown model', $p->cost(['model' => 'mystery', 'in' => 1, 'out' => 1]) === null);

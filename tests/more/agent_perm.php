@@ -46,7 +46,7 @@ $ev('p1', ['hook_event_name' => 'SessionStart']);
 $s = $sess('claude-code:p1');
 check('agent perm: the board shows the rules it could save', $s['rules'] === ['Bash(npx playwright test:*)', 'Bash(tail:*)'] && $s['safety'] === '', json_encode($s));
 $hub->command('claude-code:p1', 'always');
-[$code, $body] = $hub->wait('claude-code', 'p1', 'permission', $r['seq']);
+[$code, $body] = $hub->wait('claude-code', 'p1', 'permission', $r['seq'], 'laptop');
 $dec = json_decode($body, true)['hookSpecificOutput']['decision'] ?? [];
 check('agent perm: « Always allow » allows, and hands Claude Code the rules to save in the project', $code === 200 && $dec['behavior'] === 'allow'
     && $dec['updatedPermissions'] === [['type' => 'addRules', 'rules' => [['toolName' => 'Bash', 'ruleContent' => 'npx playwright test:*'], ['toolName' => 'Bash', 'ruleContent' => 'tail:*']],
@@ -56,7 +56,7 @@ check('agent perm: the thread says what was saved', str_contains(implode(' ', ar
 [, $r] = $ev('p1', ['hook_event_name' => 'PermissionRequest', 'tool_name' => 'Bash', 'tool_input' => ['command' => 'ls /tmp/x'], 'permission_suggestions' => [$sug('Bash', 'ls:*')]]);
 check('agent perm: a read-only request says so', $sess('claude-code:p1')['safety'] === 'read');
 $hub->command('claude-code:p1', 'allow');
-$dec = json_decode($hub->wait('claude-code', 'p1', 'permission', $r['seq'])[1], true)['hookSpecificOutput']['decision'];
+$dec = json_decode($hub->wait('claude-code', 'p1', 'permission', $r['seq'], 'laptop')[1], true)['hookSpecificOutput']['decision'];
 check('agent perm: a plain « Allow » saves nothing', $dec === ['behavior' => 'allow']);
 
 [, $r] = $ev('p1', ['hook_event_name' => 'PermissionRequest', 'tool_name' => 'Bash', 'tool_input' => ['command' => 'git push origin main'], 'permission_suggestions' => [$sug('Bash', 'git push:*')]]);

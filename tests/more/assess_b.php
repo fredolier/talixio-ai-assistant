@@ -14,7 +14,7 @@ $hookWas = Http::$hook;
 
 // ---- B1: every notification in the code says its type
 $calls = $untyped = [];
-foreach (glob(dirname(__DIR__, 2) . '/src/*.php') as $f) {
+foreach (src_files() as $f) {
     $src = (string)file_get_contents($f);
     if (!preg_match_all('/notifier\(\)->notify\(/', $src, $mm, PREG_OFFSET_CAPTURE)) continue;
     foreach ($mm[0] as [$m, $at]) {

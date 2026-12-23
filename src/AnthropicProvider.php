@@ -4,7 +4,7 @@ namespace Talixio;
 
 final class AnthropicProvider implements Provider
 {
-    public function __construct(private string $key, private Tier $tier, private bool $webSearch, private string $baseUrl = 'https://api.anthropic.com') {}
+    public function __construct(private string $key, private Tier $tier, private bool $webSearch, private string $baseUrl = Config::ANTHROPIC_API) {}
 
     public function complete(string $system, string $context, array $messages, Tools $tools, callable $onUsage, ?callable $onEvent = null): string
     {

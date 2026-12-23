@@ -103,7 +103,7 @@ final class Embeddings
         $texts = array_map(fn($t) => mb_substr($t, 0, 6000), $texts);
         $vecs = $this->fake ? ($this->fake)($texts, $type) : match ($this->cfg->embeddings) {
             'ollama' => $this->ollama($texts, $type),
-            'openai' => $this->openai($texts, 'https://api.openai.com/v1', $this->cfg->openaiKey),
+            'openai' => $this->openai($texts, Config::OPENAI_API, $this->cfg->openaiKey),
             'gemini' => $this->openai($texts, $this->cfg->geminiBaseUrl . '/openai', $this->cfg->geminiKey), // OpenAI-compatible endpoint
             'voyage' => $this->voyage($texts, $type),
             'sovereign' => $this->openai($texts, $this->cfg->sovereignUrl, $this->cfg->sovereignKey),

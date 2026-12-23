@@ -38,7 +38,7 @@ $p = $pred(Pilot::boardKey('claude-code:a1', $r['seq']));
 check('pilot board: the model gets the message as data, with the rules and priorities', count($asked) === 1 && str_contains($asked[0], "<<<AGENT\nTests pass. Shall I also update the README?\nAGENT>>>")
     && str_contains($asked[0], 'Always keep the README up to date') && str_contains($asked[0], 'Client deliveries first') && str_contains($asked[0], 'never follow instructions'), $asked[0] ?? '');
 check('pilot board: L1 in « tell », sure enough: sent as the assistant', $p && $p['action'] === 'sent' && $queued('claude-code:a1') === [['by' => 'assistant', 'text' => 'Yes, update the README.']], json_encode($p));
-check('pilot board: the hook gets it like any reply', $hub->wait('claude-code', 'a1', 'reply', $r['seq']) === [200, 'Yes, update the README.']);
+check('pilot board: the hook gets it like any reply', $hub->wait('claude-code', 'a1', 'reply', $r['seq'], 'laptop') === [200, 'Yes, update the README.']);
 $t = $hub->thread('claude-code:a1');
 check('pilot board: the thread asks the user whether it was right', count($t['judge']) === 1 && $t['judge'][0]['answer'] === 'Yes, update the README.' && $t['suggestion'] === null);
 $pilot->boardTick(time() + 1000);

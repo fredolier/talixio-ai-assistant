@@ -158,7 +158,7 @@ Privacy::trustAgain(); Privacy::$taint = 0;
 $all = $app->tools->names();
 foreach (['calendarIcs' => ['https://cal.example/feed.ics']] as $k => $v) $app->cfg->$k = $v;
 $all = array_unique(array_merge($all, (new Tools($app))->names()));
-foreach (glob(__DIR__ . '/../../src/*.php') as $src) { // every tool registered anywhere, also those that need a service set up
+foreach (src_files() as $src) { // every tool registered anywhere, also those that need a service set up
     preg_match_all("/register\\('([a-z]+_[a-z_]+|[a-z]+)',/", (string)file_get_contents($src), $rm);
     if (str_contains((string)file_get_contents($src), 'Tools $t') || basename($src) === 'Tools.php') $all = array_merge($all, $rm[1]);
 }

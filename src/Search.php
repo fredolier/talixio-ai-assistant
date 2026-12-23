@@ -31,15 +31,18 @@ final class Search
         return $d;
     }
 
+    private const BRAVE_API = 'https://api.search.brave.com/res/v1/web/search';
+    private const TAVILY_API = 'https://api.tavily.com/search';
+
     private static function brave(Config $cfg, string $q): array
     {
-        $d = self::getJson('https://api.search.brave.com/res/v1/web/search?count=8&q=' . rawurlencode($q), ['X-Subscription-Token: ' . $cfg->braveKey]);
+        $d = self::getJson(self::BRAVE_API . '?count=8&q=' . rawurlencode($q), ['X-Subscription-Token: ' . $cfg->braveKey]);
         return array_map(fn($r) => [$r['title'] ?? '', $r['url'] ?? '', strip_tags($r['description'] ?? '')], $d['web']['results'] ?? []);
     }
 
     private static function tavily(Config $cfg, string $q): array
     {
-        $d = Http::json('https://api.tavily.com/search', ['query' => $q, 'max_results' => 8], ['Authorization: Bearer ' . $cfg->tavilyKey], 30);
+        $d = Http::json(self::TAVILY_API, ['query' => $q, 'max_results' => 8], ['Authorization: Bearer ' . $cfg->tavilyKey], 30);
         return array_map(fn($r) => [$r['title'] ?? '', $r['url'] ?? '', $r['content'] ?? ''], $d['results'] ?? []);
     }
 

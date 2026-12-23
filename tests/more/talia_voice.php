@@ -22,7 +22,7 @@ $app = App::fromEnv();
 $tv = $app->taliaVoice();
 check('talia voice: no Piper, no voice offered, and saying is refused', $tv->info() === ['piper' => false, 'voices' => []] && (function () use ($tv) { try { $tv->say('fr_FR-siwis-medium', 'bonjour'); return false; } catch (\RuntimeException) { return true; } })());
 
-putenv("TALIXIO_PIPER=$bin/piper");
+$app->mainCfg->piper = "$bin/piper";
 $src = "$d/src"; @mkdir($src);
 file_put_contents("$src/fr_FR-siwis-medium.onnx", "\x08\x07" . str_repeat('m', 100));
 file_put_contents("$src/fr_FR-siwis-medium.onnx.json", json_encode(['num_speakers' => 1]));
@@ -63,7 +63,7 @@ $port = free_port();
 $p = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', $hf], [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pp);
 register_shutdown_function(function () use ($p) { proc_terminate($p); proc_close($p); });
 wait_port($port);
-putenv("TALIXIO_PIPER_VOICES=http://127.0.0.1:$port/");
+$app->mainCfg->piperVoices = "http://127.0.0.1:$port/";
 $err = function (callable $f): string { try { $f(); return ''; } catch (\Throwable $e) { return $e->getMessage(); } };
 check('talia voice: a voice whose model does not match the index\'s md5 is refused', str_contains($err(fn() => $tv->fetch('fr_FR-tom-medium')), 'md5') && count($tv->voices()) === 1);
 check('talia voice: a path out of the voices\' tree in the index is refused', str_contains($err(fn() => $tv->fetch('fr_FR-evil-medium')), 'Unexpected path') || str_contains($err(fn() => $tv->fetch('fr_FR-evil-medium')), 'not an ONNX'));
@@ -74,10 +74,10 @@ check('talia voice: a voice from the index, checked, is installed', $v['id'] ===
 
 // the voices the admin page put on a Docker server (FleetServices): a read-only folder shared by every assistant
 $sh = "$d/shared"; @mkdir($sh); foreach (['fr_FR-upmc-medium', 'fr_FR-tom-medium', 'fr_FR-half-medium'] as $v) { file_put_contents("$sh/$v.onnx", $model); if ($v !== 'fr_FR-half-medium') file_put_contents("$sh/$v.onnx.json", $cfg); }
-putenv("TALIXIO_SHARED_VOICES=$sh");
+$app->mainCfg->sharedVoices = $sh;
 check('talia voice: the server\'s shared voices join this assistant\'s own, each once, an incomplete one left out', array_column($tv->voices(), 'id') === ['fr_FR-siwis-medium', 'fr_FR-tom-medium', 'fr_FR-upmc-medium'], json_encode($tv->voices()));
 check('talia voice: a shared voice speaks', $tv->say('fr_FR-upmc-medium', 'Bonjour') === $wav);
-putenv('TALIXIO_SHARED_VOICES');
+$app->mainCfg->sharedVoices = '';
 check('talia voice: without the shared folder, its voices are gone', count($tv->voices()) === 2 && $refused(fn() => $tv->say('fr_FR-upmc-medium', 'x')));
 
 // the routes

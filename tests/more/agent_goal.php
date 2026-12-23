@@ -39,7 +39,7 @@ check('goal: its session is linked when it reports', $goal($g['id'])['session'] 
 // its permission requests: the objective's rules, at once
 $perm = function (string $tool, array $in) use ($hub, $ev) {
     [, $r] = $ev('g1', ['hook_event_name' => 'PermissionRequest', 'tool_name' => $tool, 'tool_input' => $in, 'talixio_job' => 0]);
-    [$code, $b] = $hub->wait('claude-code', 'g1', 'permission', $r['seq']);
+    [$code, $b] = $hub->wait('claude-code', 'g1', 'permission', $r['seq'], 'vm');
     return $code === 200 ? json_decode($b, true)['hookSpecificOutput']['decision'] : null;
 };
 check('goal: what changes things in the project is allowed without you', ($perm('Edit', ['file_path' => '/w/shop/src/a.php'])['behavior'] ?? '') === 'allow'
@@ -55,7 +55,7 @@ check('goal: never a push to main or a forced push, a file outside the project, 
     && ($perm('Bash', ['command' => './tools-workflow deploy:prod'])['behavior'] ?? '') === 'deny');
 check('goal: a session outside an objective keeps the usual rules', (function () use ($hub, $ev) {
     [, $r] = $ev('other', ['hook_event_name' => 'PermissionRequest', 'tool_name' => 'Edit', 'tool_input' => ['file_path' => '/w/shop/src/a.php']]);
-    return $hub->wait('claude-code', 'other', 'permission', $r['seq'])[0] === 204;
+    return $hub->wait('claude-code', 'other', 'permission', $r['seq'], 'vm')[0] === 204;
 })());
 
 // its turn ends: the listener runs the checks; not met, it is told what is missing and goes on

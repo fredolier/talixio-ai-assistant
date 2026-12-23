@@ -5,6 +5,12 @@ namespace Talixio;
 /** All settings come from environment variables (see config/talixio.env.example). */
 final class Config
 {
+    /** The providers' own addresses, written once: a server of your own replaces them by its setting, never here. */
+    public const OPENAI_API = 'https://api.openai.com/v1';
+    public const ANTHROPIC_API = 'https://api.anthropic.com';
+    public const GITHUB_API = 'https://api.github.com';
+    /** The embedding model of each service when none is chosen (a European provider's own is in Sovereign::SERVICES). */
+    public const EMBED_MODELS = ['ollama' => 'qwen3-embedding:0.6b', 'openai' => 'text-embedding-3-small', 'voyage' => 'voyage-3.5-lite', 'gemini' => 'gemini-embedding-001'];
     /** Where the app is served: '' at the root of the site, '/fred' when several instances share one address (TALIXIO_BASE_PATH). */
     public static function basePath(): string
     {
@@ -85,7 +91,7 @@ final class Config
     public string $meetingTier = 'standard';
     public int $voiceNoteMaxSeconds = 180;       // longer audio is treated as a meeting recording
     public bool $visionIndex = true;             // library: describe images and read scanned PDFs with the fast model
-    public string $openaiBaseUrl = 'https://api.openai.com/v1';
+    public string $openaiBaseUrl = self::OPENAI_API;
     public string $claudeBin = 'claude';
     /** A second Claude subscription (AI account): the token from `claude setup-token`, given to the CLI instead of the server's login. */
     public string $claudeToken = '';
@@ -136,7 +142,15 @@ final class Config
     public string $siteStatsKey = '';
     public string $visibilityTargets = ''; // « site_visitors=800; linkedin_impressions=20000 » a month
     public string $visibilityGithub = '';  // public repositories whose stars count, owner/repo, comma-separated
-    public string $visibilityGithubApi = 'https://api.github.com';
+    public string $visibilityGithubApi = self::GITHUB_API;
+    // Talia's apps and voices (TaliaApp, TaliaPc, TaliaWake, TaliaVoice)
+    public string $taliaBuild = '';        // '' | on | off | the address of another build's description
+    public string $taliaBuildToken = '';   // a read-only GitHub token, for a private repository
+    public string $taliaGithubApi = self::GITHUB_API;
+    public string $piper = '';             // the Piper command; '' = looked for on the PATH
+    public string $piperVoices = '';       // a mirror of Piper's voices; '' = Piper's own
+    public string $sharedVoices = '';      // a folder of voices every assistant of this server reads
+    public string $piiFirstnamesUrl = '';  // the first-names file's address when INSEE moves it (https only)
     public string $infraTeam = 'off'; // 1.209.0 (J5-1): a critical machine becomes a mission for the team's infra/watcher
     public string $infraAlertSecret = ''; // D-6: the collector signs its alerts with it (HMAC-SHA256)
     public string $infraCliUrl = '';   // D-8: the talixio-cli API (plan and execute actions on the machines), with an operator token
@@ -279,9 +293,9 @@ final class Config
         $c->anthropicWorkspace = $e('ANTHROPIC_WORKSPACE_ID');
         $c->openaiAdminKey = $e('OPENAI_ADMIN_KEY');
         $c->openaiProject = $e('OPENAI_PROJECT_ID');
-        $c->anthropicBaseUrl = rtrim($e('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'), '/');
+        $c->anthropicBaseUrl = rtrim($e('ANTHROPIC_BASE_URL', self::ANTHROPIC_API), '/');
         $c->openaiKey = $e('OPENAI_API_KEY');
-        $c->openaiBaseUrl = rtrim($e('OPENAI_BASE_URL', 'https://api.openai.com/v1'), '/');
+        $c->openaiBaseUrl = rtrim($e('OPENAI_BASE_URL', self::OPENAI_API), '/');
         $c->geminiKey = $e('GEMINI_API_KEY');
         $c->geminiBaseUrl = preg_replace('#/openai$#', '', rtrim($e('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'), '/'));
         if ($c->provider === 'gemini') { // Gemini through its OpenAI-compatible endpoint
@@ -364,7 +378,14 @@ final class Config
         $c->siteStatsKey = trim($e('TALIXIO_SITE_STATS_KEY'));
         $c->visibilityTargets = trim($e('TALIXIO_VISIBILITY_TARGETS'));
         $c->visibilityGithub = trim($e('TALIXIO_VISIBILITY_GITHUB'));
-        $c->visibilityGithubApi = rtrim(trim($e('TALIXIO_VISIBILITY_GITHUB_API', 'https://api.github.com')), '/') ?: 'https://api.github.com';
+        $c->visibilityGithubApi = rtrim($e('TALIXIO_VISIBILITY_GITHUB_API', self::GITHUB_API), '/') ?: self::GITHUB_API;
+        $c->taliaBuild = $e('TALIXIO_TALIA_BUILD');
+        $c->taliaBuildToken = $e('TALIXIO_TALIA_BUILD_TOKEN');
+        $c->taliaGithubApi = rtrim($e('TALIXIO_TALIA_GITHUB_API', self::GITHUB_API), '/') ?: self::GITHUB_API;
+        $c->piper = $e('TALIXIO_PIPER');
+        $c->piperVoices = $e('TALIXIO_PIPER_VOICES');
+        $c->sharedVoices = $e('TALIXIO_SHARED_VOICES');
+        $c->piiFirstnamesUrl = $e('TALIXIO_PII_FIRSTNAMES_URL');
         $c->infraCliUrl = rtrim(trim($e('TALIXIO_INFRA_CLI_URL')), '/');
         $c->infraCliToken = trim($e('TALIXIO_INFRA_CLI_TOKEN'));
         $c->infraFleet = strtolower(trim($e('TALIXIO_INFRA_FLEET')));
@@ -432,8 +453,7 @@ final class Config
             };
         }
         $embedDefault = match ($c->embeddings) {
-            'ollama' => 'qwen3-embedding:0.6b', 'openai' => 'text-embedding-3-small', 'voyage' => 'voyage-3.5-lite', 'gemini' => 'gemini-embedding-001',
-            'sovereign' => Sovereign::SERVICES[$c->sovereign]['embed'], default => '',
+            'sovereign' => Sovereign::SERVICES[$c->sovereign]['embed'], default => self::EMBED_MODELS[$c->embeddings] ?? '',
         };
         $c->embeddingsModel = $e('TALIXIO_EMBEDDINGS_MODEL', $embedDefault);
         if ($c->embeddings !== 'ollama' && str_contains($c->embeddingsModel, ':')) $c->embeddingsModel = $embedDefault; // an Ollama model left from before the switch
@@ -542,10 +562,10 @@ final class Config
         $key = (string)($a['key'] ?? ''); $url = rtrim((string)($a['url'] ?? ''), '/');
         switch ($kind) {
             case 'anthropic':
-                $c->anthropicKey = $key; $c->anthropicBaseUrl = $url ?: 'https://api.anthropic.com';
+                $c->anthropicKey = $key; $c->anthropicBaseUrl = $url ?: self::ANTHROPIC_API;
                 break;
             case 'openai':
-                $c->openaiKey = $key; $c->openaiBaseUrl = $url ?: 'https://api.openai.com/v1';
+                $c->openaiKey = $key; $c->openaiBaseUrl = $url ?: self::OPENAI_API;
                 break;
             case 'gemini':
                 $c->openaiKey = $key; $c->openaiBaseUrl = ($url ?: $this->geminiBaseUrl) . '/openai';

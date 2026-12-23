@@ -59,6 +59,14 @@ foreach ([false, true] as $chunked) {
 [$c] = $send("$base/dav/", 'PROPPATCH', '<?xml version="1.0"?><d:propertyupdate xmlns:d="DAV:"><d:set><d:prop><d:x>y</d:x></d:prop></d:set></d:propertyupdate>', ['Content-Type: application/xml'], false, [CURLOPT_USERPWD => "talixio:$dpw"]);
 check('body caps: and answers one under it as before', $c === 207, (string)$c);
 
+// 1.234.1: before anyone is known, a JSON body is read up to a much lower limit
+foreach (['/api/login', '/api/federation/pair'] as $u) foreach ([false, true] as $chunked) {
+    [$c, $b] = $send("$base$u", 'POST', $over(Web::MAX_JSON_PUBLIC), ['Content-Type: application/json'], $chunked);
+    check("body caps: signed out, $u over " . (Web::MAX_JSON_PUBLIC >> 20) . ' MB is refused' . ($chunked ? ' (not announced)' : ''), $c === 413, "$c " . substr($b, 0, 120));
+}
+[$c] = $send("$base/api/recordings", 'POST', json_encode(['x' => str_repeat('a', 2 << 20)]), ['Content-Type: application/json'], false, $sess);
+check('body caps: signed in, a longer one goes through, as before', $c === 200, (string)$c);
+
 [, $rb] = $send("$base/api/recordings", 'POST', json_encode([]), ['Content-Type: application/json'], false, $sess);
 $rid = (string)(json_decode($rb, true)['recording']['id'] ?? '');
 foreach ([false, true] as $chunked) {
