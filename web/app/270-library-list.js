@@ -17,7 +17,7 @@ function openRowMenu(btn, items) {
     a.addEventListener('click', e => { e.stopPropagation(); if (!it.href) e.preventDefault(); closeRowMenu(); it.run?.(); });
     m.append(a);
   }
-  (btn.closest('dialog[open]') || document.body).append(m); // over a dialog, the page itself is behind
+  (btn.closest?.('dialog[open]') || document.body).append(m); // over a dialog, the page itself is behind
   const r = btn.getBoundingClientRect();
   m.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8)) + 'px';
   m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + 'px';
