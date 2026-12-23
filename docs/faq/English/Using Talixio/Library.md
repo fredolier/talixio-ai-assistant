@@ -269,6 +269,8 @@ or a divider. On a computer, a selection also shows its own small bar.
 - **A call-out** is a framed text; click its title to choose its kind: Note, Tip, Important, Warning or Caution.
 - **A link**: select the words, then Ctrl+K. With the cursor in a link, a small bar shows its address, to open, edit or
   remove it. Ctrl+click opens it too.
+- **A picture**: its button takes one from this device or from the library; you can also paste it or drop it where it
+  should go. It is kept beside the page, in an *Images* folder. Click it to describe it, open it or remove it.
 - **Keys**: Ctrl+B (bold), Ctrl+I (italic), Ctrl+U (underline), Ctrl+Shift+H (highlight), Ctrl+E (code), Ctrl+Z (undo),
   Ctrl+Shift+Z (redo).
 
@@ -284,6 +286,8 @@ Saving writes again only what you changed; a file you open without changing it i
 - **The outline** lists the headings beside the page; click one to go to it. Its button shows it or puts it away.
 - **Reading view**, in the **⋯** menu, takes the tools away: nothing is typed by mistake, a click opens a link, and the
   boxes of a checklist can still be ticked. **Edit** comes back to writing. **Markdown source** is in the same menu.
+- **Export to Word** and **Export to PDF**, in the same menu, make a file with the page's pictures, call-outs, tables and
+  footnotes, and download it. The page itself does not change. This needs LibreOffice on the server.
 - **On a phone**, the file opens in the reading view; press **Edit** to write. The tools are then under the page.
 
 *Full screen* gives the page the whole window; Esc closes a menu or the search first, then leaves it.
@@ -291,6 +295,9 @@ Saving writes again only what you changed; a file you open without changing it i
 A header of properties at the top of the file (`---`, `title: …`, `---`) shows in grey above the text; change it in
 the **Markdown** source. A picture kept on another site shows as a button with the site's name: it is loaded only when
 you press it, because that site then knows the document was opened.
+
+Pictures of the library also show in the chat's answers and in a shared link. A link shows only the pictures kept in the
+document's folder or below it: put there the ones the reader should see.
 
 ## CSV files (tables)
 A `.csv` or `.tsv` file opens as a table, the way a CSV editor shows it: column letters on top, the header row

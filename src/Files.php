@@ -506,6 +506,32 @@ final class Files
         return ['type' => 'image', 'mime' => $mime, 'data' => base64_encode($data)];
     }
 
+    /** A picture as it goes inside a document (a page, a Word or PDF file): 1600 px at most, turned the right way up. Null when it is not one. */
+    public function picture(int $id): ?array
+    {
+        $f = $this->get($id);
+        if (!$f || $f['kind'] !== 'image' || !is_file($f['path']) || (int)$f['size'] > 40_000_000) return null;
+        $info = @getimagesize($f['path']);
+        if (!$info || !in_array($info[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_GIF, IMAGETYPE_WEBP], true) || $info[0] * $info[1] > 60_000_000) return null;
+        $out = $this->previewPath($f, 'doc');
+        if (!is_file($out)) {
+            $data = (string)file_get_contents($f['path']);
+            $small = max($info[0], $info[1]) <= 1600 && strlen($data) <= 1_500_000;
+            if ($small && $info[2] === IMAGETYPE_PNG || !function_exists('imagecreatefromstring')) copy($f['path'], $out);
+            else { // written again: a photo's hidden data (where it was taken) does not travel with the document
+                $img = @imagecreatefromstring($data);
+                if (!$img) return null;
+                $turn = $info[2] === IMAGETYPE_JPEG && function_exists('exif_read_data') ? (int)((@exif_read_data($f['path']) ?: [])['Orientation'] ?? 1) : 1;
+                if ($deg = [3 => 180, 6 => 270, 8 => 90][$turn] ?? 0) $img = imagerotate($img, $deg, 0);
+                $w = imagesx($img); $h = imagesy($img); $scale = min(1, 1600 / max($w, $h));
+                if ($scale < 1) $img = imagescale($img, max(1, (int)($w * $scale)), max(1, (int)($h * $scale)));
+                if ($info[2] === IMAGETYPE_JPEG) imagejpeg($img, $out, 85); else { imagepalettetotruecolor($img); imagesavealpha($img, true); imagepng($img, $out); }
+            }
+        }
+        $done = @getimagesize($out);
+        return $done ? ['path' => $out, 'mime' => $done['mime'], 'width' => $done[0], 'height' => $done[1]] : null;
+    }
+
     // ---- previews (cached in data/previews; rebuilt when the file changes) ----
 
     private function previewPath(array $f, string $what): string
@@ -513,6 +539,14 @@ final class Files
         $dir = $this->app->cfg->dataDir . '/previews';
         if (!is_dir($dir)) mkdir($dir, 0750, true);
         return "$dir/{$f['id']}-$what-" . substr(md5($f['size'] . '|' . @filemtime($f['path'])), 0, 8) . '.jpg';
+    }
+
+    /** Where a file made from this one is kept (with its previews, and dropped with them); $of: what it was made from. */
+    public function madePath(int $id, string $of, string $ext): string
+    {
+        $dir = $this->app->cfg->dataDir . '/previews';
+        if (!is_dir($dir)) mkdir($dir, 0750, true);
+        return "$dir/$id-made-" . substr(sha1($of), 0, 16) . ".$ext";
     }
 
     public function dropPreviews(int $id): void

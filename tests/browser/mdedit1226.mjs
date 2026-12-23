@@ -15,7 +15,7 @@ export default async ({ page, base, check }) => {
   const note = (name, content) => page.evaluate(async ([name, content]) => (await post('api/library/note', { folder: '/Mdedit 1226', name, content })).file.id, [name, content]);
   const text = id => page.evaluate(async id => (await api(`api/files/${id}/text`)).text, id);
   /** The ⋯ menu beside the tools: the page or its Markdown (1.228.0). */
-  const mode = async () => { await page.click('#viewer-mode'); await page.click('.row-menu .row-menu-item:last-child'); };
+  const mode = async () => { await page.click('#viewer-mode'); await page.click('.row-menu .row-menu-item:has(+ .row-menu-sep)'); };
   const id = await note('Header.md', HEAD + BODY);
 
   await page.evaluate(id => openFile(id), id);
@@ -40,7 +40,7 @@ export default async ({ page, base, check }) => {
   await mode(); await page.waitForSelector('#viewer .md-front');
   check('mdedit: a header changed in the source is the one kept', /title: Autre/.test(await page.textContent('#viewer .md-front')) && (await page.evaluate(() => viewerContent())).startsWith('---\ntitle: Autre\n'));
 
-  await page.click('#viewer .md-img-ask'); await page.waitForSelector('#viewer .md-img img', { state: 'attached' });
+  await page.click('#viewer .md-img-ask'); await page.waitForSelector('#viewer .md-img :is(img, .md-img-none)', { state: 'attached' });
   await page.waitForTimeout(200);
   check('mdedit: the picture is asked for once its button is pressed', asked.length > 0);
   check('mdedit: the picture\'s Markdown is unchanged', (await page.evaluate(() => viewerContent())).includes('![plan](https://pictures.invalid/plan.png)'));

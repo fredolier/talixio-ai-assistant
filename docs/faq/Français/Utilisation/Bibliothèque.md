@@ -295,6 +295,9 @@ ordinateur, une sélection affiche aussi sa petite barre.
   Attention ou Danger.
 - **Un lien** : sélectionnez les mots, puis Ctrl+K. Quand le curseur est dans un lien, une petite barre montre son
   adresse, pour l'ouvrir, la modifier ou retirer le lien. Ctrl+clic l'ouvre aussi.
+- **Une image** : son bouton la prend sur cet appareil ou dans la bibliothèque ; vous pouvez aussi la coller, ou la
+  déposer à l'endroit voulu. Elle est gardée à côté de la page, dans un dossier *Images*. Cliquez dessus pour la
+  décrire, l'ouvrir ou la retirer.
 - **Raccourcis** : Ctrl+B (gras), Ctrl+I (italique), Ctrl+U (souligné), Ctrl+Maj+H (surligné), Ctrl+E (code), Ctrl+Z
   (annuler), Ctrl+Maj+Z (rétablir).
 
@@ -312,6 +315,9 @@ exactement tel quel.
 - **Mode lecture**, dans le menu **⋯**, retire les outils : rien n'est tapé par erreur, un clic ouvre un lien, et les
   cases d'une liste peuvent toujours être cochées. **Modifier** revient à l'écriture. **Texte Markdown** est dans le
   même menu.
+- **Exporter en Word** et **Exporter en PDF**, dans le même menu, créent un fichier avec les images, les encadrés, les
+  tableaux et les notes de bas de page, puis le téléchargent. La page, elle, ne change pas. Il faut LibreOffice sur le
+  serveur.
 - **Sur un téléphone**, le fichier s'ouvre en mode lecture ; appuyez sur **Modifier** pour écrire. Les outils sont alors
   sous la page.
 
@@ -320,6 +326,9 @@ exactement tel quel.
 Un en-tête de propriétés en haut du fichier (`---`, `titre: …`, `---`) s'affiche en gris au-dessus du texte ; il se
 modifie dans la source **Markdown**. Une image gardée sur un autre site s'affiche comme un bouton avec le nom du site :
 elle n'est chargée que si vous appuyez dessus, car ce site sait alors que le document a été ouvert.
+
+Les images de la bibliothèque s'affichent aussi dans les réponses du chat et dans un lien de partage. Un lien ne montre
+que les images gardées dans le dossier du document ou en dessous : mettez-y celles que le lecteur doit voir.
 
 ## Les fichiers CSV (tableaux)
 Un fichier `.csv` ou `.tsv` s'ouvre sous forme de tableau, comme dans un éditeur de CSV : les lettres des colonnes

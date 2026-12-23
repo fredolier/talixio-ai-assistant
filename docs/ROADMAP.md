@@ -1269,16 +1269,18 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   (3) automatic saving, one version per session; (4) pictures, sharing, exports; (5) the assistant's changes in the text;
   (6) the same editor for tasks and memory, the old one (`makeRte`) removed. Left out: fonts and colours per word,
   columns, page breaks (Collabora does them); comments in the margin and live co-writing are for later.
-- Done (1.226.4): delivery 0: the header of properties kept as it was, pictures from other sites loaded on demand. To
-  check in delivery 4: whether LibreOffice fetches such a picture when a Markdown file is exported to PDF or Word.
+- Done (1.226.4): delivery 0: the header of properties kept as it was, pictures from other sites loaded on demand.
 - Done (1.227.0): delivery 1: the engine (`web/public/mdedit.js` over Milkdown 7.26.1 without Crepe), its bar, bubble,
-  « / » menu, table bar and link bar; `Markdown::document` shows underline, highlight and call-outs. Left for delivery 4:
-  the chat's `md()` does not know them yet, nor footnotes.
+  « / » menu, table bar and link bar; `Markdown::document` shows underline, highlight and call-outs.
 - Done (1.228.0): delivery 2: one page to read and write (no View and Edit tabs), reading view, find and replace, the
   outline beside the page, the tools under the page on a phone. Left: a search that ignores accents; the iPhone, whose
   keyboard covers the bottom of the page (`interactive-widget` is Chrome's only).
 - Done (1.229.0): delivery 3: a Markdown page saves itself (`mdAutosave` in app.js, `Library::saveNote` with `$draft`,
   `files.stale`), one version per session, the other window's text comes in by itself. Left: the same for `.txt` and tables.
+- Done (1.230.0): delivery 4: pictures (`Files::picture`, `Preview::pictures`, `mdPictures` in app.js), exports to Word and
+  PDF (`Documents::export`), footnotes in `Markdown::document`, the same writing in the chat's `md()`. LibreOffice was
+  tried: it fetches no outside picture itself, but a Word file kept the link to it, now taken out. Left: the size of a
+  picture (Markdown has none), a caption under it, an export with the space's own letterhead.
 - Planned (2026-12-12): **a real file explorer**, 111 points in 4 steps: (1) explorer and full screen for the current
   editors (tabs, preview pane, context menu, Ctrl P, New dialog, assistant beside the file, favourites); (2) PDF.js
   with annotations, comments and page operations; (3) Word, Excel and PowerPoint through an optional Collabora Online

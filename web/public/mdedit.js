@@ -1,9 +1,10 @@
 /* Talixio — the Markdown editor (1.227.0): a document edited as a page, saved as a plain Markdown file.
  * Loaded by app.js the first time a Markdown file is edited. No request, nothing global but window.TalixioMd.
- * - TalixioMd.create(M, box, text, { bar, reading, locked, onChange, onScroll, openFile }): M is vendor/milkdown-<version>.js
+ * - TalixioMd.create(M, box, text, { bar, reading, locked, onChange, onScroll, openFile, pictures }): M is vendor/milkdown-<version>.js
  *   (Milkdown and ProseMirror, the engine); this file holds what is ours: the marks and blocks Milkdown does not have, and the
  *   tools around the page. bar: where the tools go (above the page when not given). reading: the page is shown, not written
  *   (read(on) changes it); its check boxes still work, unless locked (a file one may not change).
+ *   pictures: { add(file), pick() }, both giving { src, alt } or null: a picture kept in the library, then named in the text.
  * What the file holds: common Markdown and GitHub's tables, check boxes and footnotes, plus
  *   underline <u>text</u>, highlight ==text==, call-outs « > [!NOTE] » (GitHub's five kinds).
  * Only the blocks that were changed are written again (preserveSourceCtx): the rest of the file keeps its characters.
@@ -76,7 +77,7 @@
   };
 
   /** A picture. One kept elsewhere is asked for only when the person says so: its server would know the document was read
-   *  (audit S16, as the View tab does). shown: the addresses allowed while the file is open. */
+   *  (audit S16, as the View tab does). shown: the addresses allowed while the file is open. /files/ID is a picture of the library. */
   function image(node, shown) {
     const dom = document.createElement('span'); dom.className = 'md-img';
     let now = null;
@@ -84,9 +85,11 @@
       const src = String(n.attrs.src || ''), alt = n.attrs.alt || '';
       if (now === src + '\n' + alt) return;
       now = src + '\n' + alt;
-      let u = null; try { u = new URL(src, document.baseURI); } catch {}
+      const at = src.replace(/^\/files\/(\d+)$/, 'api/files/$1');
+      let u = null; try { u = new URL(at, document.baseURI); } catch {}
       if (u && (u.origin === location.origin || /^(data|blob):$/.test(u.protocol) || shown.has(src))) {
-        const i = document.createElement('img'); i.alt = alt; i.referrerPolicy = 'no-referrer'; i.src = src;
+        const i = document.createElement('img'); i.alt = alt; i.referrerPolicy = 'no-referrer'; i.src = at;
+        i.addEventListener('error', () => { const s = document.createElement('span'); s.className = 'md-img-none no-i18n'; s.innerHTML = ic('image'); s.append(T('Picture not found') + (alt ? ' · ' + alt : '')); i.replaceWith(s); });
         dom.replaceChildren(i); return;
       }
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small md-img-ask'; b.disabled = u?.protocol !== 'https:';
@@ -132,15 +135,15 @@
     return /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(v) || !/^[^\s/]+\.[^\s]+$/.test(v) ? null : 'https://' + v;
   }
 
-  async function create(M, box, text, { bar = null, reading = false, locked = false, onChange = () => {}, onScroll = () => {}, openFile = null } = {}) {
+  async function create(M, box, text, { bar = null, reading = false, locked = false, onChange = () => {}, onScroll = () => {}, openFile = null, pictures = null } = {}) {
     box.classList.add('mde');
     box.innerHTML = '<form class="mde-find" role="search" hidden></form><div class="mde-page"></div>'
-      + '<div class="mde-float mde-bubble" role="toolbar" hidden></div><div class="mde-float mde-tbar" role="toolbar" hidden></div><div class="mde-float mde-link" hidden></div>'
+      + '<div class="mde-float mde-bubble" role="toolbar" hidden></div><div class="mde-float mde-tbar" role="toolbar" hidden></div><div class="mde-float mde-link" hidden></div><div class="mde-float mde-link mde-pic" hidden></div>'
       + '<div class="mde-float menu mde-slash" role="listbox" hidden></div><div class="mde-float menu mde-menu" hidden></div>';
     const $ = s => box.querySelector(s);
     const tools = document.createElement('div'); tools.className = 'mde-tools'; tools.setAttribute('role', 'toolbar');
     if (bar) bar.replaceChildren(tools); else box.prepend(tools);
-    const find = $('.mde-find'), page = $('.mde-page'), bubble = $('.mde-bubble'), tbar = $('.mde-tbar'), linkbar = $('.mde-link'), slash = $('.mde-slash'), pop = $('.mde-menu');
+    const find = $('.mde-find'), page = $('.mde-page'), bubble = $('.mde-bubble'), tbar = $('.mde-tbar'), linkbar = $('.mde-link'), picbar = $('.mde-pic'), slash = $('.mde-slash'), pop = $('.mde-menu');
     tools.setAttribute('aria-label', T('Formatting')); bubble.setAttribute('aria-label', T('Selection')); tbar.setAttribute('aria-label', T('Table')); slash.setAttribute('aria-label', T('Insert'));
     const cm = M.commonmark, gf = M.gfm, shown = new Set();
     let view = null, ed = null, ready = false;
@@ -159,6 +162,12 @@
       return M.DecorationSet.create(d, [M.Decoration.node(0, d.firstChild.nodeSize, { class: 'mde-empty', 'data-hint': T('Type / for headings, lists, tables…') })]);
     } } }));
     const watch = M.$prose(() => new M.Plugin({ view: () => ({ update: (v, before) => { if (!ready) return; if (!before.doc.eq(v.state.doc)) { onChange(); count(); } refresh(); floats(); } }) }));
+    // where a picture being sent will go: the place follows what is typed meanwhile
+    const holes = new M.Plugin({ state: { init: () => M.DecorationSet.empty, apply(tr, set) {
+      set = set.map(tr.mapping, tr.doc); const m = tr.getMeta(holes);
+      if (m?.add != null) set = set.add(tr.doc, [M.Decoration.widget(m.add, () => { const x = document.createElement('span'); x.className = 'md-img-none'; x.textContent = T('Adding the picture…'); return x; }, { id: m.id })]);
+      return m?.done ? set.remove(set.find(null, null, d => d.id === m.done)) : set;
+    } }, props: { decorations: st => holes.getState(st) } });
     // an empty line is not written « <br /> »: Markdown has no empty lines, and the other readers would show the tag
     const base = cm.commonmark.filter(p => ![cm.remarkPreserveEmptyLinePlugin].flat(2).includes(p));
     ed = await M.Editor.make().config(ctx => {
@@ -167,11 +176,11 @@
       ctx.update('nodeView', v => [...v, ['image', n => image(n, shown)], ['list_item', (n, v2, at) => listItem(n, v2, at, locked)], ['callout', (n, v2, at) => callout(n, v2, at, menu)]]);
       ctx.update(M.editorViewOptionsCtx, o => ({ ...o, editable: () => !reading, handleKeyDown: keys,
         attributes: () => ({ class: 'mde-doc', spellcheck: 'true', 'aria-label': T('Document'), role: 'textbox', 'aria-multiline': 'true', 'aria-readonly': String(reading), tabindex: '0' }),
-        handleDOMEvents: { click: onLink, auxclick: onLink, mousedown: below } }));
+        handleDOMEvents: { click: onLink, auxclick: onLink, mousedown: below, paste: dropped, drop: dropped, dragover: over } }));
     }).use(M.$remark('talixio', () => ours)).use(mark('underline', 'u')).use(highlight)
       .use(M.$inputRule(ctx => M.markRule(/(?<![=\S])==([^\s=](?:[^=]*[^\s=])?)==$/, highlight.type(ctx))))
       // the call-out after the paragraph: the first block known is the one an empty page or quote is filled with
-      .use(base).use(calloutNode).use(gf.gfm).use(M.history).use(M.clipboard).use(hint).use(M.$prose(() => M.search())).use(watch).create();
+      .use(base).use(calloutNode).use(gf.gfm).use(M.history).use(M.clipboard).use(hint).use(M.$prose(() => holes)).use(M.$prose(() => M.search())).use(watch).create();
     view = ed.ctx.get(M.editorViewCtx);
 
     // ---- what the caret is in, and what the tools do ----
@@ -193,6 +202,9 @@
       numbers: { icon: 'list-ordered', label: 'Numbered list', on: () => !!inside('ordered_list'), run: () => call('toggleOrderedList') },
       tasks: { icon: 'list-checks', label: 'Checklist', on: () => inside('list_item')?.attrs.checked != null, run: () => call('toggleTaskList') },
       link: { icon: 'link', label: 'Link', key: 'Ctrl+K', on: () => marked('link'), run: a => linkForm(a) },
+      picture: { icon: 'image', label: 'Picture', menu: true, off: () => !!inside('code_block'), run: a => menu(a, [
+        { icon: 'upload', label: 'From this device', run: () => filePick.click() },
+        ...(pictures?.pick ? [{ icon: 'folder-open', label: 'From the library', run: async () => { const id = hole(S().selection.from), p = await pictures.pick(); fill(id, p); } }] : [])]) },
       table: { icon: 'table', label: 'Table', off: () => !!inside('table'), run: a => (phone() ? call('insertTable', { row: 3, col: 3 }) : grid(a)) },
       quote: { icon: 'text-quote', label: 'Quote', on: () => !!inside('blockquote'), run: () => wrap('blockquote') },
       callout: { icon: 'info', label: 'Call-out', on: () => !!inside('callout'), run: () => wrap('callout') },
@@ -203,7 +215,7 @@
       insert: { icon: 'plus', label: 'Insert', menu: true, run: a => menu(a, ['quote', 'callout', 'pre', 'rule'].map(k => TOOL[k])) },
     };
     for (let level = 1; level <= 6; level++) TOOL['h' + level] = { icon: 'heading-' + level, label: 'Heading ' + level, cls: 'mde-h' + level, on: () => inside('heading')?.attrs.level === level, run: () => block('heading', { level }) };
-    const SLASH = ['h1', 'h2', 'h3', 'text', 'bullets', 'numbers', 'tasks', 'table', 'quote', 'callout', 'pre', 'rule'];
+    const SLASH = ['h1', 'h2', 'h3', 'text', 'bullets', 'numbers', 'tasks', ...(pictures ? ['picture'] : []), 'table', 'quote', 'callout', 'pre', 'rule'];
     const styleName = () => inside('code_block') ? 'Code' : inside('heading') ? 'Heading ' + inside('heading').attrs.level : 'Paragraph';
     const TABLE = [
       { icon: 'between-horizontal-start', label: 'Add a row', run: () => call('addRowAfter') }, { icon: 'between-vertical-start', label: 'Add a column', run: () => call('addColAfter') },
@@ -232,7 +244,7 @@
     const button = (k, c, cls = '') => `<button type="button" class="mde-btn${cls}" data-tool="${k}" title="${esc(say(c))}" aria-label="${esc(T(c.label))}"${c.menu ? ' aria-haspopup="menu" aria-expanded="false"' : ''}${c.on ? ' aria-pressed="false"' : ''}>`
       + (k === 'style' ? `<span class="mde-style"></span>${ic('chevron-down')}` : ic(c.icon) + (k === 'insert' ? `<span>${esc(T(c.label))}</span>` : '')) + '</button>';
     const line = keys => keys.map(k => (k === '|' ? '<i class="mde-sep"></i>' : button(k, TOOL[k]))).join('');
-    tools.innerHTML = line(['undo', 'redo', '|', 'style', '|', 'bold', 'italic', 'underline', 'strike', 'highlight', 'code', '|', 'bullets', 'numbers', 'tasks', '|', 'link', 'table', 'insert']);
+    tools.innerHTML = line(['undo', 'redo', '|', 'style', '|', 'bold', 'italic', 'underline', 'strike', 'highlight', 'code', '|', 'bullets', 'numbers', 'tasks', '|', 'link', ...(pictures ? ['picture'] : []), 'table', 'insert']);
     bubble.innerHTML = line(['bold', 'italic', 'underline', 'strike', 'highlight', 'code', 'link']);
     tbar.innerHTML = TABLE.map((c, i) => button('t' + i, c)).join('');
     const toolOf = k => (/^t\d$/.test(k) ? TABLE[+k[1]] : TOOL[k]);
@@ -349,6 +361,46 @@
       return false;
     }
 
+    // ---- pictures ----
+    const filePick = document.createElement('input'); filePick.type = 'file'; filePick.accept = 'image/*'; filePick.multiple = true; filePick.hidden = true; box.append(filePick);
+    filePick.addEventListener('change', () => { add([...filePick.files], S().selection.from); filePick.value = ''; });
+    let sent = 0;
+    function hole(at) { const id = 'p' + (++sent); view.dispatch(S().tr.setMeta(holes, { add: at, id })); return id; }
+    function fill(id, p) { // the picture in its place; at the caret when that place is gone
+      if (!ready) return;
+      const at = holes.getState(S()).find(null, null, d => d.id === id)[0]?.from ?? S().selection.from, tr = S().tr.setMeta(holes, { done: id });
+      if (p) tr.insert(at, types().nodes.image.create({ src: p.src, alt: p.alt || '' }));
+      view.dispatch(tr); if (p) view.focus();
+    }
+    async function add(files, at) {
+      const L = files.filter(f => f.type.startsWith('image/')).map(f => [hole(at), f]);
+      for (const [id, f] of L) { let p = null; try { p = await pictures.add(f); } catch {} fill(id, p); }
+    }
+    function over(v, e) { if (pictures && !reading && e.dataTransfer?.types.includes('Files')) { e.preventDefault(); e.stopPropagation(); } return false; }
+    function dropped(v, e) { // a picture pasted or dropped; copied from a page, it is kept here rather than asked for there
+      const data = e.clipboardData || e.dataTransfer, files = [...(data?.files || [])].filter(f => f.type.startsWith('image/'));
+      if (!pictures || reading || !files.length || e.type === 'paste' && data.getData('text/plain').trim() || inside('code_block')) return false;
+      e.preventDefault(); e.stopPropagation();
+      add(files, e.type === 'drop' ? view.posAtCoords({ left: e.clientX, top: e.clientY })?.pos ?? S().selection.from : S().selection.from);
+      return true;
+    }
+    const picAt = () => (S().selection.node?.type.name === 'image' ? S().selection.node : null);
+    picbar.innerHTML = '<span class="no-i18n"></span>' + [['open', 'external-link', 'Open the picture'], ['edit', 'pencil', 'Describe the picture'], ['off', 'trash', 'Remove the picture']]
+      .map(([k, i, l]) => `<button type="button" class="mde-btn" data-l="${k}" title="${esc(T(l))}" aria-label="${esc(T(l))}">${ic(i)}</button>`).join('');
+    picbar.addEventListener('click', e => {
+      const what = e.target.closest('[data-l]')?.dataset.l, n = what && picAt(); if (!n) return;
+      e.stopPropagation(); const at = S().selection.from;
+      if (what === 'open') linkOpen(n.attrs.src);
+      if (what === 'off') view.dispatch(S().tr.deleteSelection()), view.focus();
+      if (what === 'edit') {
+        const r = view.nodeDOM(at).getBoundingClientRect(); picbar.hidden = true;
+        show(null, `<form class="mde-linkform"><label>${esc(T('Description, for whoever does not see the picture'))}<input type="text" autocomplete="off"></label><button class="btn small btn-primary">${esc(T('Apply'))}</button></form>`, 'mde-pad');
+        place(pop, r); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', T('Describe the picture'));
+        const input = pop.querySelector('input'); input.value = n.attrs.alt || ''; input.focus(); input.select();
+        pop.querySelector('form').addEventListener('submit', x => { x.preventDefault(); const alt = input.value.trim().replace(/[[\]]/g, ''); shut(); view.dispatch(S().tr.setNodeMarkup(at, null, { ...n.attrs, alt })); view.focus(); });
+      }
+    });
+
     // ---- the end of the page: a line to write on under a table, a block of code, a call-out ----
     const needsLine = () => { const n = S().doc.lastChild; return n.type.name !== 'paragraph'; };
     function addLine() { const tr = S().tr, end = S().doc.content.size; tr.insert(end, types().nodes.paragraph.create()); tr.setSelection(M.TextSelection.create(tr.doc, end + 1)); view.dispatch(tr.scrollIntoView()); view.focus(); }
@@ -442,6 +494,8 @@
       if (r && seen(r)) place(tbar, { left: r.left, top: Math.max(r.top, page.getBoundingClientRect().top + tbar.offsetHeight), bottom: r.bottom }, true); else hide(tbar);
       const link = on && sel.empty && pop.hidden && linkAt();
       if (link && seen(caret())) { const href = link.m.attrs.href; linkbar.firstChild.textContent = href; linkbar.querySelector('[data-l=open]').hidden = !canOpen(href); place(linkbar, caret()); } else hide(linkbar);
+      const pic = on && pop.hidden && picAt(), pr = pic && view.nodeDOM(sel.from)?.getBoundingClientRect();
+      if (pr && seen(pr)) { picbar.firstChild.textContent = pic.attrs.alt || T('No description'); picbar.querySelector('[data-l=open]').hidden = !canOpen(pic.attrs.src); place(picbar, { left: pr.left, top: pr.top, bottom: Math.min(pr.bottom, page.getBoundingClientRect().bottom - picbar.offsetHeight) }); } else hide(picbar);
       const p = sel.$from.parent, m = on && sel.empty && p.type.name === 'paragraph' && p.textContent.match(/^\/([\p{L}\d -]*)$/u);
       if (!m) { hide(slash); pick = 0; closed = null; return; }
       if (closed === sel.$from.start()) return;
