@@ -146,6 +146,12 @@ function renderBoard() {
     return;
   }
   for (const [st, label] of Object.entries(board.statuses)) root.append(boardCol(st, label, shown.filter(c => c.status === st), all ? null : +boardPrefs.space, root));
+  // 1.235.0: a phone shows one column at a time: the first time, the one in progress or to do, not an empty « Ideas »
+  if (isPhone() && !board.aimed && shown.length) {
+    board.aimed = true;
+    const st = ['doing', 'todo', ...Object.keys(board.statuses)].find(s => shown.some(c => c.status === s)), col = root.querySelector(`.kcol[data-status="${st}"]`);
+    if (col) root.scrollLeft += col.getBoundingClientRect().left - root.getBoundingClientRect().left - parseFloat(getComputedStyle(root).paddingLeft);
+  }
   if (!board.cards.length) {
     $('#board-summary').hidden = false;
     $('#board-summary').innerHTML = '<p class="muted small">No tasks yet. Add one in a column, or ask in the chat: <q>add a task: repaint the kitchen before December, about 2 days</q>.</p>';

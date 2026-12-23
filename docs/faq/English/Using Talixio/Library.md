@@ -236,10 +236,10 @@ editor under your name and its device (« You (Firefox on Linux) »).
   the others are its versions.
 
 ## Recent changes
-- *Recent changes* (⋮ menu at the top of the Library) lists the files created or changed in the last hour, today, 2 days or
+- *Recent changes* (the clock in the Library's bar, or the first entry of the folder tree) lists the files created or changed in the last hour, today, 2 days or
   7 days: folder, what happened (created, changed, moved, renamed, restored), by whom (**you**, **the assistant**,
   **a routine**, **the network drive**) and when. A dot marks a file someone else changed that you have not opened
-  since; *Mark all as seen* clears them. Click a file to open it.
+  since; *Mark all as seen* clears them. Click a file to open it. The number on the clock counts those of the last 7 days.
 - **Notifications**: one grouped notification in the app, at most hourly (or once a day, or never: the menu at the
   bottom), for the files *others* changed — never for your own changes. *Acknowledge* clears one file's dot; *Stop notifying* leaves a folder out of the notifications (*Notify again* undoes it).
 - The **morning briefing** has a line like "Since yesterday: 3 new and 2 changed files".

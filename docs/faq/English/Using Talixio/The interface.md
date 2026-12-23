@@ -21,9 +21,21 @@ interface to choose, in the settings or in the address.
 - **Escape** closes an open menu or dialog, and the keyboard goes back to the button that opened it.
 - Nothing is loaded from outside your server: the font and the icons are part of the app.
 
+## Today (1.236.0)
+
+The *Today* page, first in the menu (in *More* on a phone), says where things stand in one look:
+
+- **Waiting for you**: the three oldest requests, approved or rejected right there, and the count of the others.
+- **Your agents, live**: every agent at work (coding sessions, the assistant's missions, my agent team) and what it is
+  doing. Touch one to open it. The page reads itself again every 20 seconds.
+- **Your day**: late tasks, events and today's tasks. The circle ticks a task; *Undo* puts it back.
+- **Today's numbers**: tasks done, agents at work, the share of the Claude plan, the day's spending, files others changed
+  that you have not opened. Each number opens its page.
+- Tick *Open the assistant on this page* at the bottom to land on it each time, on this device only.
+
 ## The menu on the left and the bar at the bottom (1.75.0)
 
-- **On a computer**, the menu on the left lists every page in groups: *To handle* and *Notifications* at the top, then
+- **On a computer**, the menu on the left lists every page in groups: *Today*, *To handle* and *Notifications* at the top, then
   *Work* (Chat, Tasks, Files, People, Mail), *Automate* (Automations, Pilotage, Apps) and *Assistant* (Memory, Privacy, Usage,
   Settings). The space switch sits under the assistant's name; your account stays at the bottom. The button next to the
   name still folds the menu down to its icons, and the choice is remembered.
@@ -151,6 +163,8 @@ interface to choose, in the settings or in the address.
   what waits for you, in every space: the approvals the assistant asks for, the agents' questions (an agent asking for
   permission or waiting for your answer), the mail to answer or to do, and your unread notifications. Its badge is the
   total of all of them.
+- **Several at once** (1.235.0): with two requests or more, *Approve them together…* shows the list of what will be done, then
+  approves only those, in order, and stops at the first failure. Commands, money and installs are approved one by one.
 - Tabs sort them: **Everything**, **Approvals**, **Agent questions**, **Mail** and **Notifications**, each with its
   count. The arrow keys move from one tab to the next.
 - Each line has the same buttons as where it comes from: **Approve**, **Reject** or **Always allow** for an approval;

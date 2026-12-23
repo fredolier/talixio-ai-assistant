@@ -16,7 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { idle, track } from './flows.mjs';
 
-const VIEWS = ['chat', 'inbox', 'notifications', 'board', 'library', 'tasks', 'jobs', 'mail', 'people', 'apps', 'pilotage', 'memory', 'privacy', 'activity', 'settings', 'talia'];
+const VIEWS = ['home', 'chat', 'inbox', 'notifications', 'board', 'library', 'tasks', 'jobs', 'mail', 'people', 'apps', 'pilotage', 'memory', 'privacy', 'activity', 'settings', 'talia'];
 const FOLDER = '/A11y D14';
 
 /** The checks run in the page: everything visible, one pass. */

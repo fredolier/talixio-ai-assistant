@@ -52,3 +52,15 @@ check('explorer lib: a file duplicated gets a new id, a free name, in the same f
     && ($r['file']['folder'] ?? '') === '/Explorer' && ($r['file']['name'] ?? '') !== 'Alpha.md' && str_ends_with((string)($r['file']['name'] ?? ''), '.md'), $r['_raw']);
 check('explorer lib: with the same content', ($web("/api/files/$cp/text")['text'] ?? '') === ($web("/api/files/$a/text")['text'] ?? 'x'));
 check('explorer lib: duplicating a file that does not exist is refused', $web('/api/files/999999/copy', [])['_code'] === 404);
+
+// 1.235.0: what others changed and the person has not opened (the badge of « Recent changes »); a request's class (« approve them together »)
+putenv("TALIXIO_DATA_DIR=$d"); $app = new \Talixio\App(\Talixio\Config::fromEnv()); putenv("TALIXIO_DATA_DIR"); // the server's data, from here
+$unseen = fn() => (int)($web('/api/library/tree')['unseen'] ?? -1);
+$n0 = $unseen();
+$app->store->q("UPDATE files SET changed_by = 'assistant', change = 'changed', changed = ?, seen = NULL WHERE id = ?", [time(), $cp]);
+check('explorer lib: a change by the assistant counts as not opened', $n0 >= 0 && $unseen() === $n0 + 1, "$n0 -> " . $unseen());
+$app->store->q("UPDATE files SET changed_by = 'you' WHERE id = ?", [$cp]);
+check('explorer lib: a change of your own does not', $unseen() === $n0);
+$app->approvals()->request('shell_run', ['command' => 'ls'], 'Run ls'); $app->approvals()->request('board_add', ['title' => 'x'], 'Run board_add: title "x"');
+$cls = array_column($web('/api/approvals')['approvals'] ?? [], 'class', 'tool');
+check('explorer lib: a request says its class: a command is C, never approved with the others', ($cls['shell_run'] ?? '') === 'C' && ($cls['board_add'] ?? '') === 'A', json_encode($cls));
