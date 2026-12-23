@@ -100,8 +100,8 @@ async function loadTasks() {
   for (const t of tasks) {
     const el = document.createElement('div');
     el.className = 'task' + (t.enabled ? '' : ' paused');
-    const when = t.cron ? `Repeats · <code>${esc(t.cron)}</code>` : 'Once';
-    const next = t.enabled && t.next_text ? `Next: ${esc(t.next_text)}` : (t.last_run ? `Last ran ${fmtTime(t.last_run)}` : 'Paused');
+    const when = t.cron ? cronHtml(t.cron) : 'Once';
+    const next = t.enabled && t.next_text ? `Next: ${esc(fmtNext(t.next_run))}` : (t.last_run ? `Last ran ${fmtTime(t.last_run)}` : 'Paused');
     el.innerHTML = `<div><h3>${esc(t.title)}</h3><div class="when"><span class="chip">${when}</span>${t.space_name ? `<span class="chip" title="Answers in this space">${esc(t.space_name)}</span>` : ''}<span>${next}</span></div></div>
       <div class="actions">${tierSelect(t.tier, 'Model that runs this task')}${watches.some(w => w.id === t.id) ? '<button class="btn small" data-a="watch">Settings</button>' : ''}${t.feedback ? `<button class="btn small btn-quiet" data-a="feedback" title="${esc(window.t('What you rated on its messages'))}">👍👎 ${t.feedback}</button>` : ''}<button class="btn small" data-a="run" title="Run it now">Run now</button><button class="btn small" data-a="toggle">${t.enabled ? 'Pause' : 'Resume'}</button><button class="btn small btn-quiet" data-a="delete">Delete</button></div>
       <p class="prompt">${esc(t.prompt)}</p>${(t.allow || []).length ? `<div class="routine-allow small"><span class="muted">${esc(window.t('After reading the web, it may without asking:'))}</span>
@@ -363,6 +363,16 @@ function auSetTab(tab) {
   if (tab === 'checks') loadHeartbeats().catch(e => toast(e.message));
   if (tab === 'watchers') loadWatchers().catch(e => toast(e.message));
 }
+/** 1.235.0: a routine's hours in words (« every day at 08:00 »); a pattern without simple words stays as written. */
+function cronHtml(cron) {
+  const m = String(cron).trim().match(/^(\d{1,2}) (\d{1,2}) (\*|\d{1,2}) \* (\*|1-5|[0-7])$/), raw = `<code>${esc(cron)}</code>`;
+  if (!m || (m[3] !== '*' && m[4] !== '*')) return `Repeats · ${raw}`;
+  const at = `${m[2].padStart(2, '0')}:${m[1].padStart(2, '0')}`;
+  const say = m[3] !== '*' ? t('On day {d} of the month at {at}', { d: m[3], at }) : m[4] === '*' ? t('Every day at {at}', { at }) : m[4] === '1-5' ? t('On weekdays at {at}', { at })
+    : t('Every {day} at {at}', { day: new Date(2024, 0, 7 + m[4] % 7).toLocaleDateString(LOCALE, { weekday: 'long' }), at });
+  return `<span class="no-i18n" title="${esc(cron)}">${esc(say)}</span>`;
+}
+const fmtNext = ts => new Date(ts * 1000).toLocaleString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 /** Automations: a row's icon (what kind of automation) and its state. */
 function auTaskRow(el, task, watches) {
   const ic = watches.some(w => w.id === task.id) ? 'globe' : task.title === 'Morning briefing' ? 'sun' : task.title === 'Weekly review' ? 'calendar' : !task.cron ? 'bell' : 'repeat';

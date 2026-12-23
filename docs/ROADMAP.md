@@ -36,6 +36,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   stays « running » for seven days with nothing said (notify after some hours without change); the master's thread is
   never compacted.
 
+### Comfort of use (1.235.0)
+- Done (1.235.0): recent changes in one click with their count, approval cards that keep their buttons and speak the
+  person's language, several approvals at once (never class C), More as tiles, Talia's light out of the way, hours in words.
+- Left: the request's details stay JSON; the summaries of the rarer actions stay in English; the count reads up to 200
+  changes; no « next change » button in the reader; approving together has no voice form.
+
 ### A private repository (1.217.0)
 - Done (1.217.0): the Talia app and its wake word are fetched through GitHub's API with a read-only token
   (`TALIXIO_TALIA_BUILD_TOKEN`), sent to the API's host only; the FAQ says how to give `git fetch` the same token.

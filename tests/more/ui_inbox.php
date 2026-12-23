@@ -107,10 +107,10 @@ $routes = array_values(array_unique($rt[1]));
 $miss = [];
 foreach ($routes as $r) {
     $p = '/' . preg_replace('/\?.*$/', '', $r);
-    $p = preg_replace('/\$\{[^}]*\.uid\}/', '1', $p); $p = preg_replace('/\$\{[^}]*\.id\}/', '1', $p); $p = preg_replace('/\$\{encodeURIComponent[^}]*\}/', 'x', $p); $p = preg_replace('/\$\{a\}/', 'allow', $p); $p = preg_replace('/\$\{[^}]*\.dataset\.(?:revoke|read|team)\}/', '1', $p); $p = preg_replace('/\$\{li\.dataset\.trial\}/', 'x', $p);
+    $p = preg_replace('/\$\{[^}]*\.uid\}/', '1', $p); $p = preg_replace('/\$\{[^}]*\.id\}/', '1', $p); $p = preg_replace('/\$\{encodeURIComponent[^}]*\}/', 'x', $p); $p = preg_replace('/\$\{a\}/', 'allow', $p); $p = preg_replace('/\$\{id\}/', '1', $p); $p = preg_replace('/\$\{[^}]*\.dataset\.(?:revoke|read|team)\}/', '1', $p); $p = preg_replace('/\$\{li\.dataset\.trial\}/', 'x', $p);
     $lit = "'" . $p . "'";
     $ok = str_contains($web, "\$path === $lit") || str_contains($web, "\$path === '" . rtrim($p, '/') . "'")
-        || ($p === '/api/approvals/1/allow' && str_contains($web, '#^/api/approvals/(\d+)/(approve|reject|always)$#'))
+        || (in_array($p, ['/api/approvals/1/allow', '/api/approvals/1/approve'], true) && str_contains($web, '#^/api/approvals/(\d+)/(approve|reject|always)$#'))
         || ($p === '/api/agents/s/x/allow' && str_contains($web, '#^/api/agents/s/([\w.:-]+)/(reply|allow|deny|always)$#'))
         || ($p === '/api/mail/1/done' && str_contains($web, '#^/api/mail/(\d+)/(done|open)$#'))
         || ($p === '/api/team/approvals/x' && str_contains($web, '#^/api/team/approvals/(ap-[0-9a-f]{12})$#')) // 1.138.0: my agent team

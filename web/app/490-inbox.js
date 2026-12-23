@@ -80,10 +80,36 @@ function inboxRender() {
   const shown = IX.tab === 'all' ? IX.items : IX.items.filter(i => i.kind === IX_KIND[IX.tab]);
   const list = $('#inbox-list'); list.innerHTML = '';
   for (const it of shown) list.append(inboxRow(it));
-  inboxTeamTab(); teamMore();
+  inboxTeamTab(); teamMore(); inboxBulk();
   const err = $('#inbox-team-error'); err.hidden = !IX.teamError; err.textContent = IX.teamError ? t('My agent team: {e}', { e: IX.teamError }) : '';
   $('#inbox-empty').hidden = shown.length > 0;
   $('#inbox-all-read').hidden = !(state.notifUnread > 0);
+}
+/**
+ * 1.235.0: several requests answered at once. The button opens the list of what will be done; only the requests on that
+ * list go, in order, and the first failure stops there. The sensitive ones (class C of VoiceRules: commands, money,
+ * installs, code) are never in it: they are approved one by one.
+ */
+function inboxBulk() {
+  const box = $('#inbox-bulk'), all = IX.items.filter(i => i.kind === 'approval'), easy = all.filter(i => i.x.class !== 'C');
+  box.hidden = !(['all', 'approvals'].includes(IX.tab) && easy.length > 1);
+  if (box.hidden) { IX.bulk = null; return; }
+  if (IX.bulk && !IX.bulk.every(id => easy.some(i => i.id === id))) IX.bulk = null; // one was answered meanwhile: read the list again
+  const listed = IX.bulk && easy.filter(i => IX.bulk.includes(i.id));
+  box.innerHTML = listed
+    ? `<p><b>${esc(t('These {n} actions will be done now:', { n: listed.length }))}</b></p><ol>${listed.map(i => `<li class="no-i18n">${esc(apText(i.x).title)}</li>`).join('')}</ol>
+      ${all.length > easy.length ? `<p class="muted small">${esc(t('Commands, money and installs are approved one by one.'))}</p>` : ''}
+      <div class="ix-bulk-acts"><button class="btn small" type="button" data-b="no">${esc(t('Cancel'))}</button><button class="btn small btn-primary" type="button" data-b="yes">${icon('check')}${esc(t('Approve all {n}', { n: listed.length }))}</button></div>`
+    : `<div class="ix-bulk-acts"><span>${esc(t('{n} requests wait for your yes.', { n: easy.length }))}</span><button class="btn small" type="button" data-b="open">${icon('list-checks')}${esc(t('Approve them together…'))}</button></div>`;
+  box.querySelectorAll('[data-b]').forEach(b => b.onclick = async () => {
+    if (b.dataset.b === 'open') { IX.bulk = easy.map(i => i.id); inboxBulk(); $('#inbox-bulk [data-b=yes]').focus(); return; }
+    if (b.dataset.b === 'no') { IX.bulk = null; inboxBulk(); $('#inbox-bulk [data-b=open]').focus(); return; }
+    const ids = IX.bulk; IX.bulk = null; let n = 0;
+    box.querySelectorAll('button').forEach(x => x.disabled = true);
+    try { for (const id of ids) { const r = await post(`api/approvals/${id}/approve`); appendMessages(r.messages); n++; } toast(t('{n} approved', { n })); }
+    catch (e) { toast(t('{n} approved, then: {e}', { n, e: e.message })); }
+    await loadApprovals(); await loadInbox().catch(e => toast(e.message));
+  });
 }
 /**
  * 1.135.0 (PRD J7): under the team's requests, how the team is doing (the master's own synthesis, computed there without a
@@ -301,7 +327,8 @@ function inboxRow(it) {
       : x.routine_title ? t('Always allow for the routine "{title}"', { title: x.routine_title }) : '';
     const args = x.args_decoded && Object.keys(x.args_decoded).length && !['fetch_url', 'browser_open', 'web_search'].includes(x.tool)
       ? `<details class="what-args"><summary>${esc(t('Show the details'))}</summary><pre class="no-i18n">${esc(JSON.stringify(x.args_decoded, null, 2))}</pre></details>` : '';
-    li.innerHTML = row('hand', '#chat', x.summary, args, ixStatus('waiting', 'hand', t('Waiting for approval')) + ixTime(x.created),
+    const say = apText(x);
+    li.innerHTML = row('hand', '#chat', say.title, (say.body ? `<div class="ix-body no-i18n">${esc(say.body)}</div>` : '') + args, ixStatus('waiting', 'hand', t('Waiting for approval')) + ixTime(x.created),
       (always ? btn('always', always, 'btn-quiet') : '') + btn('reject', t('Reject')) + btn('approve', t('Approve'), 'btn-primary', 'check'));
   } else if (kind === 'team') { // 1.138.0: a command of my agent team that waits for your yes; what the agent wrote is data
     const prog = x.program.split('/').pop();
@@ -373,7 +400,7 @@ function inboxNext() {
   sec.innerHTML = `<header class="inbox-head"><h2 id="inbox-title"></h2><div class="tabs" role="tablist">${IX_TABS.map(([k, label]) =>
       `<button class="tab" role="tab" type="button" id="inbox-tab-${k}" data-ix="${k}" aria-controls="inbox-panel" aria-selected="${k === 'all'}" tabindex="${k === 'all' ? 0 : -1}"><span>${esc(t(label))}</span><span class="count no-i18n"></span></button>`).join('')}</div></header>
     <p class="inbox-intro">${esc(t('What waits for you, in every space: approvals, agents’ questions, mail to deal with and unread notifications. Each one opens where it comes from.'))}</p>
-    <div id="inbox-panel" role="tabpanel" aria-labelledby="inbox-tab-all"><p id="inbox-team-error" class="inbox-intro no-i18n" role="status" hidden></p><ul id="inbox-list" class="inbox-list"></ul><div id="team-more" class="team-more" hidden></div>
+    <div id="inbox-panel" role="tabpanel" aria-labelledby="inbox-tab-all"><p id="inbox-team-error" class="inbox-intro no-i18n" role="status" hidden></p><div id="inbox-bulk" class="inbox-bulk" hidden></div><ul id="inbox-list" class="inbox-list"></ul><div id="team-more" class="team-more" hidden></div>
       <div id="inbox-empty" class="empty" hidden><span class="tile">${icon('inbox')}</span><div class="empty-title">${esc(t('Nothing to handle'))}</div>
         <p class="empty-text">${esc(t('When the assistant or an agent needs you, it shows here.'))}</p><a class="btn small" href="#notifications">${icon('history')}${esc(t('All notifications'))}</a></div></div>
     <p class="inbox-foot"><a href="#notifications">${esc(t('All notifications'))}</a><a href="#mail">${esc(t('All mail'))}</a><a href="#pilotage">${esc(t('Agent board'))}</a>
@@ -398,6 +425,13 @@ function inboxNext() {
   $('.rail .nav a[data-view=notifications]').before(a);
   const m = Object.assign(document.createElement('a'), { href: '#notifications', className: 'only-mobile', textContent: t('Notifications') }); m.dataset.view = 'notifications';
   $('#more-sheet a[data-view=mail]').after(m);
+  // 1.235.0: on a phone, More is a sheet of tiles, each with its icon, the most used first
+  const sheet = $('#more-sheet'), end = $('#more-install');
+  for (const v of ['talia', 'pilotage', 'tasks', 'mail', 'people', 'apps', 'notifications', 'activity', 'memory', 'privacy', 'settings']) {
+    const e = sheet.querySelector(`a[data-view=${v}]`); if (!e) continue;
+    const s = e.querySelector('span') || Object.assign(document.createElement('span'), { textContent: e.textContent });
+    e.textContent = ''; e.insertAdjacentHTML('afterbegin', icon(NAV_ICONS[v])); e.append(s); end.before(e);
+  }
   // every badge update reaches this one (unread notifications, approvals, agents)
   const was = { setBadge, setFleetBadge };
   setBadge = () => { was.setBadge(); inboxChanged(); };

@@ -151,6 +151,8 @@ interface to choose, in the settings or in the address.
   what waits for you, in every space: the approvals the assistant asks for, the agents' questions (an agent asking for
   permission or waiting for your answer), the mail to answer or to do, and your unread notifications. Its badge is the
   total of all of them.
+- **Several at once** (1.235.0): with two requests or more, *Approve them together…* shows the list of what will be done, then
+  approves only those, in order, and stops at the first failure. Commands, money and installs are approved one by one.
 - Tabs sort them: **Everything**, **Approvals**, **Agent questions**, **Mail** and **Notifications**, each with its
   count. The arrow keys move from one tab to the next.
 - Each line has the same buttons as where it comes from: **Approve**, **Reject** or **Always allow** for an approval;

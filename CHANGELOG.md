@@ -3,6 +3,21 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.235.0 (2026-12-23)
+
+Fewer gestures, and nothing out of reach on a phone.
+
+- **Recent changes in one click**: a clock in the library's bar (on a phone too) and the first entry of the folder tree
+  open them, with the number of files others changed in 7 days that you have not opened. The period you chose is kept.
+  The tree's « Recent files » is now « Opened lately », which is what it lists.
+- **Approvals you can read**: the action in your language, the email's text under it. Fixed: with two or three requests
+  waiting, their cards were squeezed in the chat, and on a phone the buttons disappeared.
+- **Approve them together**: in *To handle*, several requests can be approved at once, from the list of what will be
+  done. Commands, money and installs stay one by one.
+- **On a phone**: *More* is a sheet of tiles with icons; Talia's light slides into the edge instead of covering a button;
+  the task board opens on the column in progress.
+- **Automations** say their hours in words (« every Monday at 09:00 ») and their next run in your language.
+
 ## 1.234.4 (2026-12-23)
 
 The interface's code sorted by subject. Nothing changes for you.
