@@ -5402,5 +5402,6 @@ window.I18N.fr = {
   "by you": "par vous",
   "Your objectives: the week": "Vos objectifs : la semaine",
   "Team proposal {n} approved": "Proposition d’équipe {n} approuvée",
-  "Team proposal {n} not approved": "Proposition d’équipe {n} non approuvée"
+  "Team proposal {n} not approved": "Proposition d’équipe {n} non approuvée",
+  "the assistant takes it up with its strongest model": "l’assistant prend le relais avec son modèle le plus fort"
 };

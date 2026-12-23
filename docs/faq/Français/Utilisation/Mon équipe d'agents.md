@@ -77,7 +77,9 @@ d'une mission réglé sur « une simple notification », vous recevez la notific
 Depuis la 1.243.0, il en va de même à la fin d'un objectif de développement (ce qui a été fait, sa pull request, un
 meilleur objectif s'il n'a pas abouti ; la fusion reste à vous), et chaque lundi à partir de 9 h l'assistant passe en revue
 tous vos objectifs en cours : où en est chacun, ce qu'il change quand l'un dérive, et les décisions qui vous reviennent,
-en un seul message.
+en un seul message. Une publication de visibilité qui n'est pas partie est reprise aussi (un texte corrigé quand la cause
+est dans le texte). Le choix « l'assistant prend le relais avec son modèle le plus fort » utilise votre niveau profond pour
+ces tours seulement.
 
 **Le point d'un objectif, et ses décisions (1.243.0).** Demandez « fais le point sur l'objectif avocats » : l'assistant
 donne son état, les missions données pour lui, les propositions d'équipe qui vous attendent et les décisions prises (qui,

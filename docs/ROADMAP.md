@@ -436,7 +436,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: an objective in free words, one approval of the team (1.239.0): `team_compose` then, the proposal announced, the work
   started once approved, and the assistant woken when a mission given from the chat ends (TALIXIO_TEAM_WAKE). Done since (1.243.0): the same wake
   for the development objectives, Monday's point of all running objectives taken up by the assistant, `goal_point` and `goal_decision`.
-  Left: a wake for a visibility publication that failed (today a notice); a deep tier by default for such objectives; the decisions shown in Pilotage. Done too: prospects from the team's reports into the
+  Also a wake for a visibility publication that failed, and TALIXIO_TEAM_WAKE=deep. Left: the decisions shown in Pilotage; deep by default (Fred's choice). Done too: prospects from the team's reports into the
   follow-up (the stages new → won/lost already existed).
 - Done: the stage signed_up (waiting list or trial) and the pipeline in one line (1.242.0); the team told how to write the
   site's page for one audience (« Page: avocats » through site-publish, served by the site kit at /avocats/, names allowed by the

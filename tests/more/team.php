@@ -302,6 +302,9 @@ check('objectives: goal_point gives the missions given for it and its decisions,
     && str_contains($pt, 'Part 1: a page for lawyers') && str_contains($pt, 'Decisions:') && str_contains($pt, '(by you) No price on the site') && str_contains($pt, '(team approved) Team proposal 7 approved'), $pt);
 check('objectives: goal_point reads, goal_decision acts without an approval card (a note of the assistant)', in_array('goal_point', Tools::READS, true) && in_array('goal_decision', Tools::EFFECTS, true)
     && !$ma->tools->needsApproval('goal_decision') && str_contains($ma->tools->run('goal_decision', ['objective' => 'Sell Talixio online to lawyers', 'decision' => 'Lawyers first', 'by' => 'assistant']), 'Noted'));
+putenv('TALIXIO_TEAM_WAKE=deep'); $cd = \Talixio\Config::fromEnv(); putenv('TALIXIO_TEAM_WAKE=off'); $co = \Talixio\Config::fromEnv(); putenv('TALIXIO_TEAM_WAKE');
+check('objectives: TALIXIO_TEAM_WAKE=deep wakes with the strongest model, off is the plain notice, on (default) the standard tier', $cd->teamWake && $cd->teamWakeTier === 'deep'
+    && !$co->teamWake && \Talixio\Config::fromEnv()->teamWakeTier === 'standard');
 check('objectives: a decision needs both parts', str_contains($ob->decide('', 'x'), 'Give the objective'));
 $mon = strtotime('2026-12-28 10:00'); $ma->store->set('objectives.week', ''); $wk = $ma->store->get('team.missions.wakes', '{}');
 $nw = (int)$ma->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn();

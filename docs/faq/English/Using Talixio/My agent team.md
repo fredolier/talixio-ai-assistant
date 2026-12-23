@@ -70,7 +70,9 @@ objective), and writes to you with only the decisions left to you. Its actions s
 most; past that, or with Settings → My agent team → When a mission ends set to « a plain notice », you get the notice alone.
 Since 1.243.0 the same goes for the end of a development objective (what was done, its pull request, one better objective
 when it fell short; merging stays yours), and every Monday from 9 o'clock the assistant goes over all your running
-objectives: where each one stands, what it changes when one drifts, and the decisions left to you, in one message.
+objectives: where each one stands, what it changes when one drifts, and the decisions left to you, in one message. A
+visibility publication that did not go out is taken up too (a corrected text when the cause is in the text). The choice
+« the assistant takes it up with its strongest model » uses your deep tier for these turns only.
 
 **The point of an objective, and its decisions (1.243.0).** Ask « fais le point sur l'objectif avocats »: the assistant
 gives its state, the missions given for it, the team proposals waiting for you and the decisions taken (who, when). What

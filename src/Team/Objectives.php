@@ -102,7 +102,7 @@ final class Objectives
         $this->app->store->set(self::WAKES, json_encode(['day' => date('Y-m-d', $now), 'n' => $this->wakesToday($now) + 1]));
         try {
             $reply = $this->app->agent()->runTask($title, "This is not a message from the user: an event of an objective you follow.\n" . $prompt
-                . "\nIf the user decided something on this objective that you have not noted, note it with goal_decision. Write the message for the user.", 'standard', $space);
+                . "\nIf the user decided something on this objective that you have not noted, note it with goal_decision. Write the message for the user.", $this->app->cfg->teamWakeTier, $space);
             if (trim($reply) === '') return (int)$plain();
             $this->app->notifier()->notify($title, $reply, $space, Agent::$lastLevel, type: 'agent');
             return 1;
