@@ -49,7 +49,7 @@ export default async ({ browser, base, check }) => {
 
     for (const [w, h] of [[1024, 768], [412, 891]]) {
       await p.setViewportSize({ width: w, height: h }); await idle(p);
-      const fit = await p.evaluate(() => { const v = document.querySelector('#view-home'); return { over: v.scrollWidth - v.clientWidth, small: [...v.querySelectorAll('button, a.btn')].filter(b => b.getClientRects().length && !b.matches('.tck')).filter(b => b.getBoundingClientRect().height < (innerWidth < 760 ? 43.5 : 27.5)).map(b => b.className + b.textContent.slice(0, 20)) }; });
+      const fit = await p.evaluate(() => { const v = document.querySelector('#view-home'); return { over: v.scrollWidth - v.clientWidth, small: [...v.querySelectorAll('button, a.btn')].filter(b => b.getClientRects().length).filter(b => b.getBoundingClientRect().height < (innerWidth < 760 ? 43.5 : 27.5)).map(b => b.className + b.textContent.slice(0, 20)) }; });
       check(`home 1.236: ${w} px: nothing wider than the page, every target its size`, fit.over <= 1 && fit.small.length === 0, JSON.stringify(fit));
     }
     await p.click('#more-btn');

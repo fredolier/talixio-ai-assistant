@@ -2771,9 +2771,9 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #view-board .drow:hover{background:var(--accent)}
 #view-board .drow:focus-visible{outline-offset:calc(-1 * var(--ring-width))}
 /* the round "done" box: drawn 18 px, pressed on a larger target */
-#view-board .tck{width:var(--h-btn-sm);height:var(--h-btn-sm);margin:calc(-1 * var(--sp-1));border:0;border-radius:50%;background:transparent}
-#view-board .tck::before{content:"";position:absolute;left:50%;top:50%;width:var(--tck);height:var(--tck);transform:translate(-50%,-50%);box-sizing:border-box;border:1px solid var(--input);border-radius:50%;background:var(--input-bg)}
-#view-board .tck:hover::before{border-color:var(--status-done)}
+:is(#view-board,#view-home) .tck{width:var(--h-btn-sm);height:var(--h-btn-sm);margin:calc(-1 * var(--sp-1));border:0;border-radius:50%;background:transparent}
+:is(#view-board,#view-home) .tck::before{content:"";position:absolute;left:50%;top:50%;width:var(--tck);height:var(--tck);transform:translate(-50%,-50%);box-sizing:border-box;border:1px solid var(--input);border-radius:50%;background:var(--input-bg)}
+:is(#view-board,#view-home) .tck:hover::before{border-color:var(--status-done)}
 #view-board .drow.done .tck{background:transparent;border-color:transparent}
 #view-board .drow.done .tck::before{border-color:var(--status-done);background:var(--status-done)}
 #view-board .drow.done .tck::after{left:50%;top:50%;width:var(--sp-1);height:var(--sp-2);transform:translate(-50%,-60%) rotate(45deg);border-color:var(--background);border-width:0 2px 2px 0}
@@ -2991,7 +2991,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   #view-board .td-head{gap:var(--sp-3)}
   #view-board .td-progress{flex-basis:100%}
   #view-board .drow{flex-wrap:wrap;row-gap:var(--sp-2);padding:var(--sp-2) 0}
-  #view-board .tck{width:var(--h-btn-lg);height:var(--h-btn-lg);margin:calc(-1 * var(--sp-2))}
+  :is(#view-board,#view-home) .tck{width:var(--h-btn-lg);height:var(--h-btn-lg);margin:calc(-1 * var(--sp-2))}
   #view-board .td-pills{order:5;flex-basis:100%;flex-wrap:nowrap;padding-left:var(--sp-10)}
   #view-board .td-pills .dpill{flex:1 1 0;min-height:var(--h-btn-lg);font-size:var(--fs-3)}
   /* List: the box, the title and its line, the state */
