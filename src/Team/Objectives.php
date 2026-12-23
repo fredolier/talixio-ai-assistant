@@ -151,7 +151,9 @@ final class Objectives
     public static function words(string $s): array
     {
         $s = mb_strtolower(trim($s));
-        $s = class_exists('Normalizer') ? preg_replace('/\p{Mn}/u', '', \Normalizer::normalize($s, \Normalizer::FORM_D)) : $s;
+        $s = class_exists('Normalizer') ? preg_replace('/\p{Mn}/u', '', (string)\Normalizer::normalize($s, \Normalizer::FORM_D))
+            : strtr($s, ['à' => 'a', 'â' => 'a', 'ä' => 'a', 'ç' => 'c', 'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'ö' => 'o',
+                'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ÿ' => 'y', 'œ' => 'oe', 'æ' => 'ae', 'É' => 'e']); // without intl (as in CI)
         return array_values(array_filter(preg_split('/[^\p{L}\p{N}]+/u', (string)$s), fn($w) => mb_strlen($w) >= 3));
     }
 
