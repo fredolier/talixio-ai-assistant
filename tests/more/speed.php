@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.236.0: what was slow on an old machine with a hard disk stays fast: the frequent queries never open the big rows, the
+// 1.237.0: what was slow on an old machine with a hard disk stays fast: the frequent queries never open the big rows, the
 // answer is said while it is written, a conversation opens on its last messages, the scripts are kept by the browser.
 require_once __DIR__ . '/../helpers.php';
 

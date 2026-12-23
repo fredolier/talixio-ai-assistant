@@ -188,7 +188,7 @@ final class Worker
         $this->guard('loose ends', fn() => $app->looseEnds()->nudge($now)); // 1.172.0: what newly hangs, once a day, no model
     }
 
-    /** 1.236.0: the indexes an update adds to a big database, built beside the worker: nothing waits for them. */
+    /** 1.237.0: the indexes an update adds to a big database, built beside the worker: nothing waits for them. */
     private function buildIndexes(): void
     {
         $this->guard('database indexes', function () {

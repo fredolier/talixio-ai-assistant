@@ -13,7 +13,7 @@ function route() {
   document.querySelectorAll('.subtabs a').forEach(a => {
     const on = a.dataset.view === v; a.classList.toggle('active', on); a.setAttribute('aria-selected', on ? 'true' : 'false');
   });
-  $('#more-btn').classList.toggle('active', ['tasks', 'jobs', 'activity', 'talia'].includes(v));
+  $('#more-btn').classList.toggle('active', ['tasks', 'jobs', 'activity', 'talia', 'home'].includes(v));
   taliaMini(v);
   if (document.documentElement.classList.contains('talia-dark') !== (v === 'talia')) { // 1.220.0: Talia's screen is dark unless the light theme is chosen
     document.documentElement.classList.toggle('talia-dark', v === 'talia'); applyTheme();
@@ -236,7 +236,7 @@ $('#rail-toggle').onclick = () => {
 // icon before each entry (app.html has no drawing of its own since 1.88.0), the
 // entries in labelled groups, Automations, Memory, Privacy, Usage and Settings as entries of their own (More is the phone's
 // fifth tab only), and Pilotage in More on a phone. Icons only from 761 to 1279 px, whatever the toggle says.
-const NAV_ICONS = { inbox: 'inbox', chat: 'message-square', board: 'square-check-big', library: 'folder', apps: 'layers', notifications: 'bell', mail: 'mail', people: 'users',
+const NAV_ICONS = { home: 'house', inbox: 'inbox', chat: 'message-square', board: 'square-check-big', library: 'folder', apps: 'layers', notifications: 'bell', mail: 'mail', people: 'users',
   pilotage: 'gauge', tasks: 'workflow', jobs: 'activity', activity: 'chart-column', memory: 'brain', privacy: 'shield', settings: 'settings', talia: 'audio-lines' };
 function shellNext() {
   const rail = $('.rail'), more = rail.querySelector('.more-wrap');

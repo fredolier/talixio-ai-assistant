@@ -20,6 +20,7 @@ async function startApp(early) {
   await switchSpace(id, { keepHash: !fromHash, first: early?.id === id ? early.first : null });
   loadApprovals();
   offerSavedRecordings();
+  homeFirst();
   route();
   clearInterval(state.pollTimer);
   state.pollTimer = setInterval(() => { poll(); }, 4000);

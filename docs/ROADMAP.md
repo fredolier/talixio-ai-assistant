@@ -14,8 +14,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## Backlog: not built yet
 
-### Speed (1.236.0)
-- Done (1.236.0): indexes that hold all a frequent query needs (`Store::COVERING`; built beside the worker on a big database), the memory search in two steps
+### Speed (1.237.0)
+- Done (1.237.0): indexes that hold all a frequent query needs (`Store::COVERING`; built beside the worker on a big database), the memory search in two steps
   (`Recall::search`), Claude Code's text as it is written, the start's requests sent together, scripts kept by the browser,
   the embedding model loaded when a conversation opens. `tests/more/speed.php` keeps it so.
 - Left: a Claude Code program is still started for each answer (not measured on an old machine); the search by meaning
@@ -43,6 +43,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   team proposal only through the master's retelling (give it a read-only `team_view`); a mission the master never closes
   stays « running » for seven days with nothing said (notify after some hours without change); the master's thread is
   never compacted.
+
+### Today, the page (1.236.0)
+- Done (1.236.0): requests, agents at work, the day and its numbers on one page (`HomePage`, `web/app/495-home.js`).
+- Left: it is read every 20 seconds, not pushed; no choice of what it shows; the figures of the invoices and of the
+  machines are not on it (planned with the dashboards composed on request).
 
 ### Comfort of use (1.235.0)
 - Done (1.235.0): recent changes in one click with their count, approval cards that keep their buttons and speak the
