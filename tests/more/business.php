@@ -23,6 +23,9 @@ $now = mktime(10, 0, 0, 12, 18, 2026);
 $p = $b->save(['name' => 'Claire Dupont', 'email' => 'Claire@Example.org', 'org' => 'Atelier Dupont', 'stage' => 'new', 'source' => 'LinkedIn post 3', 'note' => 'asked about hosting at home'], $now);
 check('business: a new prospect is due today', is_array($p) && $p['stage'] === 'new' && $p['email'] === 'claire@example.org' && date('Y-m-d', (int)$p['next_ts']) === '2026-12-18', json_encode($p));
 $p2 = $b->save(['name' => 'Marc', 'stage' => 'contacted'], $now);
+$p3 = $b->save(['name' => 'Maître Leroy', 'stage' => 'signed_up', 'source' => 'waiting list'], $now);
+check('business: signed_up (waiting list, trial) is a stage, followed up in two weeks', is_array($p3) && $p3['stage'] === 'signed_up' && date('Y-m-d', (int)$p3['next_ts']) === date('Y-m-d', strtotime('today', $now) + 14 * 86400), json_encode($p3));
+check('business: the pipeline is given as a funnel in one line', str_contains($b->prospectsText('all', '', $now), 'Pipeline: new 1 → contacted 1 → replied 0 → signed_up 1 → meeting 0 → proposal 0; won 0, lost 0.'), $b->prospectsText('all', '', $now));
 check('business: contacted is followed up a week later', is_array($p2) && date('Y-m-d', (int)$p2['next_ts']) === '2026-12-25');
 check('business: wrong input is refused', str_contains((string)$b->save(['name' => '', 'stage' => 'new'], $now), 'name')
     && str_contains((string)$b->save(['name' => 'X', 'email' => 'nope'], $now), 'not valid') && str_contains((string)$b->save(['name' => 'X', 'stage' => 'hot'], $now), 'stage is one of')
@@ -36,7 +39,7 @@ $due = $b->prospectsText('due', '', $now + 3 * 86400);
 check('business: the follow-ups due, with what is known and how to send (mail_send, approved)', str_contains($due, '2 follow-up(s) due') && str_contains($due, 'Claire Dupont (Atelier Dupont) — claire@example.org')
     && str_contains($due, 'wants a demo') && str_contains($due, 'mail_send') && str_contains($due, 'Marc — no email address'), $due);
 $b->save(['name' => 'Marc', 'stage' => 'lost'], $now);
-check('business: a lost prospect is never followed up', count($b->due($now + 30 * 86400)) === 1 && str_contains($b->prospectsText('all'), '## lost (1)'));
+check('business: a lost prospect is never followed up', count($b->due($now + 30 * 86400)) === 2 && str_contains($b->prospectsText('all'), '## lost (1)'));
 
 // deadlines
 $up = $b->upcoming($now);

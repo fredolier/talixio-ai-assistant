@@ -437,6 +437,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   started once approved, and the assistant woken when a mission given from the chat ends (TALIXIO_TEAM_WAKE). Left: the same wake
   for the development and visibility objectives; a point per objective with its decisions; a deep tier by default for such objectives. Done too: prospects from the team's reports into the
   follow-up (the stages new → won/lost already existed).
+- Done: the stage signed_up (waiting list or trial) and the pipeline in one line (1.242.0); the team told how to write the
+  site's page for one audience (« Page: avocats » through site-publish, served by the site kit at /avocats/, names allowed by the
+  site's owner). Left: a form on the site for the waiting list (today: the contact address); signed-up people coming in by themselves.
 - Done: the visibility objective checked before its launch (1.230.1): prepared articles read whole, articles too long for one
   mission skipped and said, the editorial line read from the library by voice. Left: a page of the texts waiting and prepared
   in Pilotage. Done since (1.230.1): a rehearsal (`PUBLISH_DRY_RUN=1`) gives the text back.

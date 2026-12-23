@@ -3,6 +3,13 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.242.0 (2026-12-23)
+- A prospect can be at the stage `signed_up`: on a waiting list or a trial, for an online sale, followed up two weeks
+  later. « mes prospects » starts with the pipeline in one line (new 3 → contacted 2 → … ; won 0, lost 1), for the weekly point.
+- `team_mission_start` tells the team how to write the site's page for one audience: a text whose first line after the title
+  is « Page: avocats », sent by site-publish, replaces that page (the site kit serves it at /avocats/ and takes only the
+  names its owner allowed).
+
 ## 1.241.0 (2026-12-23)
 
 Faster again, and the server says how fast it is.

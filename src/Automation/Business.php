@@ -16,9 +16,10 @@ namespace Talixio;
  */
 final class Business
 {
-    public const STAGES = ['new', 'contacted', 'replied', 'meeting', 'proposal', 'won', 'lost'];
+    /** 1.240.0: signed_up, for an online sale: on the waiting list or a trial, not paying yet. */
+    public const STAGES = ['new', 'contacted', 'replied', 'signed_up', 'meeting', 'proposal', 'won', 'lost'];
     /** Days to the next follow-up when a stage is saved without a date. */
-    private const NEXT = ['new' => 0, 'contacted' => 7, 'replied' => 3, 'meeting' => 7, 'proposal' => 7];
+    private const NEXT = ['new' => 0, 'contacted' => 7, 'replied' => 3, 'signed_up' => 14, 'meeting' => 7, 'proposal' => 7];
     /** A deadline is said this many days before. */
     public const NOTICE = 7;
 
@@ -32,7 +33,7 @@ final class Business
     public function register(Tools $tools): void
     {
         $tools->register('prospect_save', 'Add or update a prospect of the business (someone who might become a customer): name, email, organisation, stage '
-            . '(new, contacted, replied, meeting, proposal, won, lost), the date of the next follow-up (YYYY-MM-DD, or +N days; set by the stage when not given), '
+            . '(new, contacted, replied, signed_up — on the waiting list or a trial —, meeting, proposal, won, lost), the date of the next follow-up (YYYY-MM-DD, or +N days; set by the stage when not given), '
             . 'where they came from, and a note (one fact, dated automatically). After a follow-up email is sent, save stage contacted (or what fits) so the next '
             . 'follow-up is dated. Never invent a prospect or an address: only people the user named or that a source gave.',
             ['name' => ['type' => 'string'], 'email' => ['type' => 'string'], 'org' => ['type' => 'string'], 'stage' => ['type' => 'string', 'enum' => self::STAGES],
@@ -123,7 +124,8 @@ final class Business
             if (!$rows) return I18n::t($this->app, 'No prospect yet.');
             $by = [];
             foreach ($rows as $r) $by[$r['stage']][] = $r;
-            $out = [count($rows) . ' prospect(s).'];
+            $out = [count($rows) . ' prospect(s). Pipeline: ' . implode(' → ', array_map(fn($s) => "$s " . count($by[$s] ?? []), array_slice(self::STAGES, 0, 6)))
+                . '; won ' . count($by['won'] ?? []) . ', lost ' . count($by['lost'] ?? []) . '.']; // 1.240.0: the funnel in one line, for the weekly point
             foreach (self::STAGES as $s) if (!empty($by[$s])) {
                 $out[] = "## $s (" . count($by[$s]) . ')';
                 foreach (array_slice($by[$s], 0, 30) as $r) $out[] = '- ' . $this->label($r) . ($r['next_ts'] ? ', next follow-up ' . date('Y-m-d', (int)$r['next_ts']) : '');

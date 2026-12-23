@@ -5,8 +5,10 @@ Deux parties du pilote Business que l'assistant tient pour vous : les personnes 
 ## Les prospects à relancer
 Parlez à l'assistant de quelqu'un qui pourrait devenir client : « note Claire Dupont, de l'Atelier Dupont, comme
 prospect : elle a demandé un devis d'hébergement ». Il tient une courte liste par étape : **nouveau**, **contacté**,
-**a répondu**, **rendez-vous**, **proposition**, puis **gagné** ou **perdu**, avec la date de la prochaine relance (une
-semaine après un premier contact, trois jours après une réponse, sauf si vous donnez une date).
+**a répondu**, **inscrit** (sur une liste d'attente ou en essai, pour une vente en ligne ; depuis la 1.242.0),
+**rendez-vous**, **proposition**, puis **gagné** ou **perdu**, avec la date de la prochaine relance (une semaine après un
+premier contact, trois jours après une réponse, deux semaines après une inscription, sauf si vous donnez une date).
+« mes prospects » commence par toute la liste en une ligne : combien à chaque étape.
 
 - « qui relancer ? » (écrit, ou dit à Talia) répond tout de suite, sans le modèle : combien de relances sont à faire,
   et qui, dans l'application web ou au niveau Interne.
