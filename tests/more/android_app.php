@@ -7,7 +7,7 @@ require_once __DIR__ . '/../helpers.php';
 
 $root = dirname(__DIR__, 2);
 $kt = (string)@file_get_contents("$root/android/app/src/main/java/com/talixio/talia/MainActivity.kt");
-$js = (string)file_get_contents("$root/web/public/app.js");
+$js = Talixio\AppScript::source();
 $gradle = (string)@file_get_contents("$root/android/app/build.gradle.kts");
 $manifest = (string)@file_get_contents("$root/android/app/src/main/AndroidManifest.xml");
 check('android: the app is there', $kt !== '' && $gradle !== '' && $manifest !== '');

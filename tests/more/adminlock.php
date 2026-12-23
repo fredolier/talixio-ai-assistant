@@ -106,7 +106,7 @@ check('admin lock: without eu_only, nothing changes for the person', $r1['_code'
     json_encode([$r1['_code'], $r2['_code'], $r3['errors'] ?? null]));
 
 // ---- what the person sees ----
-$js = (string)file_get_contents("$root/web/public/app.js");
+$js = Talixio\AppScript::source();
 check('admin lock: the app shows locked settings read-only, "Set by your administrator"', str_contains($js, "t('Set by your administrator')") && str_contains($js, 'f.locked ? \' disabled\''));
 check('admin lock: the Privacy page asks the administrator instead of "Allow this host"', str_contains($js, "t('Ask your administrator to allow this address')") && str_contains($js, 'd.eu_lock?.locked'));
 foreach (['English/Privacy/Staying in Europe.md' => 'set on the admin page', 'Français/Confidentialité/Rester en Europe.md' => "réglé dans l'administration"] as $faq => $w)

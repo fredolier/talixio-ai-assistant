@@ -101,7 +101,7 @@ check('ui components: ui.js shows a tooltip on hover and focus, hides it with Es
 check('ui components: ui.js places an open popover next to the button that opened it', (bool)preg_match('/popovertarget|commandfor/', $ui_js) && str_contains($ui_js, "'toggle'"));
 check('ui components: ui.js closes a dialog on a click on its backdrop when it asks for it (closedby="any")', str_contains($ui_js, 'closedby'));
 check('ui components: ui.js stays small', count(file("$pub/ui.js")) < 300);
-$js = (string)file_get_contents("$pub/app.js");
+$js = Talixio\AppScript::source();
 check('ui components: toast() keeps #toast and draws it as the socle\'s toast, with its icon', (bool)preg_match("/function toast\(text\) \{[^}]*\\\$\('#toast'\)[^}]*\n\s*t\.innerHTML = icon\('info'\) \+ '<span class=\"toast-text\">/s", $js));
 
 if (realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) tests_done();

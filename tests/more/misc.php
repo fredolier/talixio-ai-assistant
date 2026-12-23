@@ -10,7 +10,7 @@ $root = dirname(__DIR__, 2);
 
 // audit Q24: the code nothing used is gone, and stays gone (classes built from data, such as t-flat or ty llm, are in use)
 $dead = array_filter(['libFiltered', 'pStateLabel', '.pilot-talk', '.ptt', '.micbig', '.pilot-composer', '.pilot-scale', '.viewer-md', '.mb-dh'],
-    fn($w) => str_contains((string)file_get_contents("$root/web/public/" . ($w[0] === '.' ? 'app.css' : 'app.js')), $w));
+    fn($w) => str_contains($w[0] === '.' ? (string)file_get_contents("$root/web/public/app.css") : Talixio\AppScript::source(), $w));
 check('hygiene: the unused functions and styles the audit listed are removed', !$dead, implode(' ', $dead));
 
 // install-stack.sh (audit, lot 6): what is given goes into commands and into .env, read as shell; it is checked before anything runs

@@ -13,7 +13,7 @@ check('brand: icon.svg is the bubble, not the « T. »', str_contains($svg, $bub
 $sprite = (string)file_get_contents("$pub/icons.js");
 check('brand: the sprite\'s logo is the bubble, at 512, 32 and 16 px', str_contains($sprite, $bubble) && !str_contains($sprite, $oldT)
     && !str_contains($sprite, 'cx="22" cy="22"') && !str_contains($sprite, 'x="10" y="10.5"'));
-$html = (string)file_get_contents("$pub/app.html"); $js = (string)file_get_contents("$pub/app.js"); $css = (string)file_get_contents("$pub/app.css");
+$html = (string)file_get_contents("$pub/app.html"); $js = Talixio\AppScript::source(); $css = (string)file_get_contents("$pub/app.css");
 check('brand: the menu\'s mark draws the logo (put in by app.js: app.html names no sprite icon)', str_contains($js, "\$('#brand-mark').innerHTML = '<svg class=\"logo\" aria-hidden=\"true\"><use href=\"#logo-mark\"/></svg>';")
     && str_contains($html, 'aria-label="Switch assistant" disabled></button>'));
 check('brand: … and so does the empty chat', str_contains($js, '<div class="mark" aria-hidden="true"><svg class="logo" aria-hidden="true"><use href="#logo-mark"/></svg></div><h3>'));

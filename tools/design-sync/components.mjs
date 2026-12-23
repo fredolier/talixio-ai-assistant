@@ -1,4 +1,4 @@
-// The components of the design system, in display order. The markup is the application's own (web/public/app.js and
+// The components of the design system, in display order. The markup is the application's own (web/app/ and
 // app.html): when a component changes there, change it here, then run build.mjs. The names in the previews are invented.
 // { name, group, height, width?: layout width, view?: the ancestor the application's rules need, doc, html }
 

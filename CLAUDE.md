@@ -1,7 +1,7 @@
 # Talixio AI assistant — working notes for Claude
 
 A personal/organisational AI assistant. **PHP backend** (`src/`) with a
-**vanilla-JS single-page frontend** (`web/public/app.{html,js,css}`). No build
+**vanilla-JS single-page frontend** (`web/app/`, `web/public/app.{html,css}`). No build
 step for the frontend — the files are served as-is. UI language is **French**
 (English source strings translated at runtime).
 
@@ -10,9 +10,8 @@ step for the frontend — the files are served as-is. UI language is **French**
 - `src/<subject>/*.php` — backend, one namespace, folders in `src/README.md`. `Web.php` is the HTTP router (big `match` on
   `$path`/`$m` returning arrays that become JSON). `App.php` wires services
   (`skills()`, `assessor()`, `director()`, `jobs()`, `library()`, `tools`, …).
-- `web/public/app.js` — the whole SPA. `api(path,opts)` / `post(path,body)`
-  helpers; `api()` throws `Error` with the server's `{error}` message on non-2xx.
-  Views are wired through a `VIEWS` map; each view has a loader function.
+- `web/app/*.js` — the SPA, one file per subject, sent as one `app.js` (`web/app/README.md`). `api(path,opts)` / `post(path,body)`;
+  `api()` throws `Error` with the server's `{error}` message on non-2xx. Views are wired through a `VIEWS` map; each view has a loader function.
 - `web/public/app.css` — all styles. Tokenised colours; light/dark.
 - `web/public/i18n/fr.js` — the French dictionary (`"English": "Français"`).
 - `docs/design/*.md` — design specs (e.g. `pilotage.md`). Read the relevant one

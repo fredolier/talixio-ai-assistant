@@ -3,7 +3,18 @@ declare(strict_types=1);
 // Front controller for `php -S ... -t web/public web/router.php`, and for FrankenPHP (deploy/frankenphp/Caddyfile).
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 if (getenv('TALIXIO_TEST_INFLIGHT')) { require_once __DIR__ . '/../src/autoload.php'; Talixio\InFlight::enter(); } // browser tests only: the requests in PHP now
-// the app's scripts and styles under their version (v/<version>/app.js): a new address for every version
+// the interface's script: the files of web/app/ sent as one (AppScript)
+if (preg_match('#^/(?:v/[0-9a-f]{12}/)?app\.js$#', $path)) {
+    require_once __DIR__ . '/../src/autoload.php';
+    $js = Talixio\AppScript::source();
+    header('Content-Type: text/javascript; charset=utf-8');
+    header('Cache-Control: no-cache');
+    header('Content-Length: ' . strlen($js));
+    header('X-Content-Type-Options: nosniff');
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') echo $js;
+    return true;
+}
+// the app's scripts and styles under their version (v/<version>/app.css): a new address for every version
 if (preg_match('#^/v/[0-9a-f]{12}/((?:i18n/)?[a-z0-9]+\.(js|css))$#', $path, $m) && is_file(__DIR__ . '/public/' . $m[1])) {
     header('Content-Type: ' . ($m[2] === 'css' ? 'text/css' : 'text/javascript') . '; charset=utf-8');
     header('Cache-Control: no-cache');

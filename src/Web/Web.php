@@ -1077,7 +1077,7 @@ final class Web
         if ($v !== null) return $v;
         $root = dirname(__DIR__, 2);
         $sig = '';
-        foreach (array_merge(glob("$root/web/public/*") ?: [], glob("$root/web/public/i18n/*") ?: [], ["$root/web/sw.template.js", "$root/VERSION.json"]) as $f) $sig .= $f . @filemtime($f) . @filesize($f);
+        foreach (array_merge(glob("$root/web/public/*") ?: [], AppScript::files(), glob("$root/web/public/i18n/*") ?: [], ["$root/web/sw.template.js", "$root/VERSION.json"]) as $f) $sig .= $f . @filemtime($f) . @filesize($f);
         return $v = substr(sha1($sig), 0, 12);
     }
 

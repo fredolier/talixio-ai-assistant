@@ -10,7 +10,7 @@ $sheets = glob("$root/web/public/*.css") ?: [];
 $css = implode("\n", array_map(fn($f) => (string)file_get_contents($f), $sheets));
 check('assess Q8: the app\'s style sheets are read (app.css among them)', in_array("$root/web/public/app.css", $sheets, true), json_encode($sheets));
 $html = (string)file_get_contents("$root/web/public/app.html");
-$js = (string)file_get_contents("$root/web/public/app.js");
+$js = Talixio\AppScript::source();
 $noComments = preg_replace('~/\*.*?\*/~s', '', $css);
 
 // the tokens, once, in :root

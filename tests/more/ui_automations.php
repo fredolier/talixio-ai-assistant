@@ -12,7 +12,7 @@ $root = dirname(__DIR__, 2);
 $pub = "$root/web/public";
 $raw = (string)file_get_contents("$pub/app.css");
 $html = (string)file_get_contents("$pub/app.html");
-$js = (string)file_get_contents("$pub/app.js");
+$js = Talixio\AppScript::source();
 $head = '/* === section: automations (D11) === */';
 
 // ---------- the section ----------
