@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Moving a space to another assistant (src/SpaceMove.php, import tickets in src/Links.php, routes in src/Web.php).
+// Moving a space to another assistant (src/Core/SpaceMove.php, import tickets in src/Web/Links.php, routes in src/Web/Web.php).
 require_once __DIR__ . '/../helpers.php';
 use Talixio\{App, Links, SpaceMove};
 

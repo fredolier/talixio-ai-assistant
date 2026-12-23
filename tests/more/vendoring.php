@@ -9,7 +9,7 @@ $pub = "$root/web/public";
 $vendor = "$pub/vendor";
 $version = '/-\d+\.\d+\.\d+(?:[.-]|$)/';
 // before this rule: one file kept under its old name. It is qrcode-generator 1.4.4 (byte for byte the same as 1.5.0 and
-// 1.5.2), MIT in its header; renaming it means changing the admin page's route too (src/AdminWeb.php): docs/ROADMAP.md.
+// 1.5.2), MIT in its header; renaming it means changing the admin page's route too (src/Fleet/AdminWeb.php): docs/ROADMAP.md.
 $legacy = ['qrcode.js'];
 $licenceNear = function (string $path): bool {
     if (is_dir($path)) return (bool)glob("$path/LICEN[CS]E*");

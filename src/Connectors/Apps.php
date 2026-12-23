@@ -423,7 +423,7 @@ final class Apps
     /** The frame's page: the kit and the app's code, run under a nonce, in a sandbox of its own origin. */
     public function page(array $app, string $nonce): string
     {
-        $kit = (string)file_get_contents(dirname(__DIR__) . '/web/public/appkit.js');
+        $kit = (string)file_get_contents(dirname(__DIR__, 2) . '/web/public/appkit.js');
         $safe = fn(string $s) => str_ireplace('</script', '<\/script', $s);
         return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . htmlspecialchars($app['name']) . '</title>'
             . '<script nonce="' . $nonce . '">' . $safe($kit) . '</script></head><body>' . $app['html']

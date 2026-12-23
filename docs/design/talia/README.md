@@ -65,13 +65,13 @@ No screen of details on the wrist: they stay on the phone.
 
 - Talia is a client of the assistant's API, not a new product; the code of steps 1–3 lives in this repository.
 - Quotas are held by the assistant (€ for paid providers, % of the Max plan), spending smoothed over the week.
-- Nothing Confidential goes to the Max plan (already enforced: `src/Privacy.php`).
+- Nothing Confidential goes to the Max plan (already enforced: `src/Privacy/Privacy.php`).
 - Money: autonomous within a set budget, blocked above. Tax and legal filings: always blocked (Fred signs).
   LinkedIn and website posts: autonomous.
 - Fleet launches Claude Code sessions (containers, branches, in parallel); merging and deploying stay with Fred.
 - « Stop » silences Talia and cuts what was just approved. A child agent goes through its parent.
 - Android (J6) before the PC wake word (J4); the APK is downloadable from the assistant.
-- Fleet is the technical name; the assistant's own `src/Fleet.php` (Docker manager) is to be renamed (scope: J0-6).
+- Fleet is the technical name; the assistant's own `src/Fleet/Fleet.php` (Docker manager) is to be renamed (scope: J0-6).
 
 Open: confidentiality level of the client projects, European-models default for client code, the budget's form, the
 cost of one session-day in % of the plan (Z-1 now measures it).

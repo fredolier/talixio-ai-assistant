@@ -231,7 +231,7 @@ final class Fleet
         // assistant whose sandbox the admin turned on gets them; the others keep Docker's defaults (1.70.0, W3).
         $sandbox = !empty($i['sandbox']);
         $secOpt = ['no-new-privileges'];
-        if ($sandbox) array_push($secOpt, 'seccomp=' . (string)file_get_contents(dirname(__DIR__) . '/deploy/docker/seccomp-sandbox.json'), 'apparmor=unconfined');
+        if ($sandbox) array_push($secOpt, 'seccomp=' . (string)file_get_contents(dirname(__DIR__, 2) . '/deploy/docker/seccomp-sandbox.json'), 'apparmor=unconfined');
         else $env[] = 'TALIXIO_SANDBOX=off'; // the shell and local connectors say to ask the admin, instead of failing
         // The web server (1.72.9, FrankenPHP step 1): php -S unless the admin moved this assistant to FrankenPHP. php adds
         // nothing, so an assistant on php keeps the container it had (same spec, no rebuild on upgrade).
@@ -1279,7 +1279,7 @@ final class Fleet
         return $this->needCatalog()->addFaq(self::faqList());
     }
 
-    private static function faqList(): string { return (string)@file_get_contents(dirname(__DIR__) . '/docs/faq/English/Connectors/Connector list.md'); }
+    private static function faqList(): string { return (string)@file_get_contents(dirname(__DIR__, 2) . '/docs/faq/English/Connectors/Connector list.md'); }
 
     public function storeRemove(string $id): void { $this->needCatalog()->remove($id); }
 
@@ -1416,7 +1416,7 @@ final class Fleet
     {
         $ctx = sys_get_temp_dir() . '/talixio-ctx-' . bin2hex(random_bytes(4)) . '.tar';
         try {
-            [$code, $out] = self::run(['tar', '-C', dirname(__DIR__), '-cf', $ctx, ...$paths]);
+            [$code, $out] = self::run(['tar', '-C', dirname(__DIR__, 2), '-cf', $ctx, ...$paths]);
             if ($code !== 0) throw new \RuntimeException("tar: $out");
             $this->build($ctx, ['t' => $tag, 'dockerfile' => $dockerfile], $progress);
         } finally { @unlink($ctx); }

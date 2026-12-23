@@ -6,9 +6,9 @@ require_once __DIR__ . '/../helpers.php';
 use Talixio\Config;
 
 $root = dirname(__DIR__, 2);
-preg_match_all('/\$e\(\'([A-Z0-9_]+)\'/', (string)file_get_contents("$root/src/Config.php"), $m);
+preg_match_all('/\$e\(\'([A-Z0-9_]+)\'/', (string)file_get_contents("$root/src/Core/Config.php"), $m);
 $read = array_values(array_unique($m[1]));
-$example = (string)file_get_contents("$root/config/talixio.env.example"); $page = (string)file_get_contents("$root/src/Settings.php");
+$example = (string)file_get_contents("$root/config/talixio.env.example"); $page = (string)file_get_contents("$root/src/Core/Settings.php");
 $lost = array_filter($read, fn($k) => !preg_match("/^(# )?$k=/m", $example) && !str_contains($page, "'$k'"));
 check('settings: each one read is on the Settings page or in the example file', count($read) > 180 && $lost === [], count($read) . ' ' . implode(' ', $lost));
 

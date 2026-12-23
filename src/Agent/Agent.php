@@ -225,7 +225,7 @@ final class Agent
         }
         $out = [];
         foreach ($pages as $i => $rel) {
-            $body = (string)@file_get_contents(dirname(__DIR__) . '/docs/faq/' . $rel);
+            $body = (string)@file_get_contents(dirname(__DIR__, 2) . '/docs/faq/' . $rel);
             if ($body === '') continue;
             $out[] = '## From the FAQ (' . Library::FAQ . '/' . $rel . '): '
                 . ($i === 0 ? 'how connectors work in Talixio. Answer from this, not from general knowledge.'

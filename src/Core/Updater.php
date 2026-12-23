@@ -11,7 +11,7 @@ final class Updater
     public function __construct(private App $app) {}
 
     public function installed(): bool { return is_file('/etc/talixio/install.conf') && is_file($this->appDir() . '/VERSION.json'); }
-    private function appDir(): string { return dirname(__DIR__); }
+    private function appDir(): string { return dirname(__DIR__, 2); }
 
     public function version(): array { return Version::get(); }
     /** Root writes the status in its own folder (never in the data folder, which this user owns: a link there could make root overwrite any file). */

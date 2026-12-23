@@ -19,7 +19,7 @@ final class TaliaCheck
         $t = fn(string $s, array $v = []) => I18n::t($a, $s, $v);
         $row = fn(string $key, string $label, string $value, string $state = 'ok', string $hint = '') => compact('key', 'label', 'value', 'state', 'hint');
         $rows = [];
-        $rows[] = $row('version', $t('Version'), trim((string)@file_get_contents(dirname(__DIR__) . '/VERSION')));
+        $rows[] = $row('version', $t('Version'), trim((string)@file_get_contents(dirname(__DIR__, 2) . '/VERSION')));
 
         $tr = $a->transcriber();
         $rows[] = $tr->enabled()

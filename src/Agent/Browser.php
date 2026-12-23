@@ -155,7 +155,7 @@ final class Browser
     /** Starts the filtering proxy (BrowserProxy) and returns its port; it ends with this process. */
     private function startProxy(): int
     {
-        $this->proxy = proc_open([PHP_BINARY, dirname(__DIR__) . '/bin/talixio', 'browser-proxy'], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', $this->profile . '/proxy.log', 'a']], $this->proxyPipes);
+        $this->proxy = proc_open([PHP_BINARY, dirname(__DIR__, 2) . '/bin/talixio', 'browser-proxy'], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', $this->profile . '/proxy.log', 'a']], $this->proxyPipes);
         $port = (int)fgets($this->proxyPipes[1]);
         if ($port <= 0) throw new \RuntimeException('browser: the network filter did not start: ' . mb_substr(trim((string)@file_get_contents($this->profile . '/proxy.log')), -300));
         return $port;

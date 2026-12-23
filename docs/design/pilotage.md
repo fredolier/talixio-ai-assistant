@@ -43,7 +43,7 @@ board's objectives on a repository, then the director's directives as objectives
   `evaluate / publish / improve / specialization / archive / delete`. Protected
   roles (the `assessor`, role #0) expose no lifecycle actions.
 - **How roles are created:** conversationally via the `role_save` tool
-  (`src/Tools.php`, runs a duplicate check), installed from the store
+  (`src/Agent/Tools.php`, runs a duplicate check), installed from the store
   (`role_install`), seeded by the director/fleet, or from the Rôles tab's
   **+ Nouveau rôle** form (`roleNew()` → `POST /api/roles`, since 1.6.0).
 - The deliberate divergences from the concept mockup are in the status note above.
@@ -307,7 +307,7 @@ The two genuinely new *concepts*, kept orthogonal (decided with the mockup:
   minutes: stacked delays (10–20 min per answer), summaries instead of the agents' words, model-chosen ids and timestamps,
   no way to answer a permission prompt. These were structural: a model sat in the transport. Decision D6 (the Pilotage
   target) is settled here: **the assistant is the orchestrator; the transport is code**.
-- **Shape.** `src/AgentHub.php` (tables `agent_sessions`, `agent_events`, `agent_commands`; kv `agents.token`, `agents.rev`).
+- **Shape.** `src/Coding/AgentHub.php` (tables `agent_sessions`, `agent_events`, `agent_commands`; kv `agents.token`, `agents.rev`).
   A hook script (`deploy/agent-hook.sh`, served with the address and token filled in by `GET /api/agents/hook.sh`) posts
   each hook event to `POST /api/agents/hook` and, for `permission` and `reply`, polls `GET /api/agents/wait` every 2–4 s
   (200 the answer, 204 not yet, 410 stop: the session's sequence number moved on). Short polls, never a held request, so a

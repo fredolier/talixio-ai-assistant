@@ -3,6 +3,13 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.234.2 (2026-12-23)
+
+The code sorted in folders. Nothing changes for you.
+
+- Under the hood: the 170 classes of `src/` are in 13 folders by subject, described in `src/README.md`; their code is the
+  same. An update keeps the old files until the restart, so that nothing running misses them.
+
 ## 1.234.1 (2026-12-23)
 
 After a review of the code: faults corrected, tests that miss nothing, values written once.

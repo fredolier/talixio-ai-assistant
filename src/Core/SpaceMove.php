@@ -73,7 +73,7 @@ final class SpaceMove
         $kv = [];
         foreach (['summarized' => Store::summarizedKey($id), 'portrait' => "mind_portrait_$id", 'reflected' => "mind_reflected_$id", 'log' => "space_log_$id"] as $k => $key) $kv[$k] = $st->get($key, '');
         $kv['card_seq'] = $sp['code'] !== '' ? $st->get("card_seq_{$sp['code']}", '0') : '0';
-        $meta = ['format' => self::FORMAT, 'version' => self::VERSION, 'talixio' => trim((string)@file_get_contents(dirname(__DIR__) . '/VERSION')), 'from' => $this->app->links()->current(),
+        $meta = ['format' => self::FORMAT, 'version' => self::VERSION, 'talixio' => trim((string)@file_get_contents(dirname(__DIR__, 2) . '/VERSION')), 'from' => $this->app->links()->current(),
             'exported' => time(), 'space' => $space, 'kv' => $kv,
             'counts' => ['messages' => count($d['messages']), 'tasks' => count($d['cards']), 'routines' => count($d['tasks']), 'jobs' => count($d['jobs']), 'files' => count($d['files'])]];
         $zipPath = tempnam(sys_get_temp_dir(), 'tlxsp');

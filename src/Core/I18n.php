@@ -217,7 +217,7 @@ final class I18n
     private static function web(): array
     {
         if (self::$web !== null) return self::$web;
-        $js = (string)@file_get_contents(dirname(__DIR__) . '/web/public/i18n/fr.js');
+        $js = (string)@file_get_contents(dirname(__DIR__, 2) . '/web/public/i18n/fr.js');
         $js = (string)preg_replace('/^window\.I18N = window\.I18N \|\| \{\};\s*/', '', $js);
         $js = (string)preg_replace('#^/\*.*?\*/\s*#s', '', $js);
         $d = preg_match('/^window\.I18N\.fr = (\{.*\});\s*$/s', $js, $m) ? json_decode($m[1], true) : null;

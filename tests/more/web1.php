@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// The web API's front half (src/Web.php: handle, route, board, callbacks, channels, share inbox, settings).
+// The web API's front half (src/Web/Web.php: handle, route, board, callbacks, channels, share inbox, settings).
 require_once __DIR__ . '/../helpers.php';
 use Talixio\{App, Auth};
 

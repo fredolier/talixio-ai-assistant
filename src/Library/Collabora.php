@@ -163,7 +163,7 @@ final class Collabora
         $base = trim((string)preg_replace('/\.' . $kind . '$/i', '', trim($name)));
         if ($base === '') $base = ($this->app->cfg->lang === 'fr' ? ['docx' => 'Document', 'xlsx' => 'Classeur', 'pptx' => 'Présentation'] : ['docx' => 'Document', 'xlsx' => 'Spreadsheet', 'pptx' => 'Presentation'])[$kind];
         $tmp = tempnam(sys_get_temp_dir(), 'blank');
-        if (!copy(__DIR__ . "/templates/office/blank.$kind", $tmp)) throw new \RuntimeException('could not copy the blank file');
+        if (!copy(dirname(__DIR__) . "/templates/office/blank.$kind", $tmp)) throw new \RuntimeException('could not copy the blank file');
         try { $id = $this->app->files()->save($tmp, "$base.$kind", $mime, $folder === '' ? '/Documents' : $folder, false, 'upload'); } // the guard refuses a read-only folder
         finally { if (is_file($tmp)) @unlink($tmp); }
         return $this->app->files()->get($id) ?? throw new NotFound('This file no longer exists.');

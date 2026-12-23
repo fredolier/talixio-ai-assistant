@@ -69,7 +69,7 @@ jobs:
           -e TALIXIO_TEST_SERVER=${{ matrix.server }} -e TALIXIO_REQUIRE_BROWSER=1
           talixio-test:ci tests/browser/run.mjs
 
-      # 1.72.25: the image started as the fleet starts an assistant (src/Fleet.php spec(): no capabilities, no new
+      # 1.72.25: the image started as the fleet starts an assistant (src/Fleet/Fleet.php spec(): no capabilities, no new
       # privileges, its own user, the sandbox's options when it is on), which the suites above do not do; on this runner
       # user namespaces are allowed, as on a Debian host
       - name: Start the app as the fleet does
@@ -97,6 +97,6 @@ jobs:
       - name: Sign the release APK as the assistant's server does, and check it with Android's own verifier
         run: |
           apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
-          php -r 'require "src/ApkSigner.php"; (new Talixio\ApkSigner(getenv("RUNNER_TEMP") . "/talia-key"))->sign($argv[1]);' "$apk"
+          php -r 'require "src/Talia/ApkSigner.php"; (new Talixio\ApkSigner(getenv("RUNNER_TEMP") . "/talia-key"))->sign($argv[1]);' "$apk"
           bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           "$bt/apksigner" verify --verbose --min-sdk-version 26 "$apk"

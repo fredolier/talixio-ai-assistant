@@ -24,7 +24,7 @@ check('tests alone: a file that dies keeps PHP\'s own exit code', $rc === 255, "
 
 // the checks that read the code go through src_files(): its sub-folders too, and never a short list
 $n = count(src_files());
-check('tests: src_files() reads all the code', $n >= 160 && $n >= count(glob(dirname(__DIR__, 2) . '/src/*.php')), (string)$n);
+check('tests: src_files() reads all the code', $n >= 160, (string)$n);
 $flat = [];
-foreach (glob(__DIR__ . '/*.php') as $f) if ($f !== __FILE__ && preg_match('#glob\([^;]*/src/\*\.php#', (string)file_get_contents($f))) $flat[] = basename($f);
+foreach (glob(__DIR__ . '/*.php') as $f) if ($f !== __FILE__ && preg_match('#glob\([^;]*/src/\*#', (string)file_get_contents($f))) $flat[] = basename($f);
 check('tests: no check reads src/ without its sub-folders', $flat === [], implode(', ', $flat));

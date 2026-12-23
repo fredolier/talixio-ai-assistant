@@ -102,7 +102,7 @@ foreach (['/app.js', '/icon.svg', '/manifest.json', '/app.css', '/i18n/fr.js'] a
 }
 $raw = (string)file_get_contents("$root/web/public/app.html");
 check('frankenphp: never the raw app.html: it goes through Web::handle', $route('/app.html') !== $raw);
-check('frankenphp: nothing outside web/public with ..', !str_contains($route('/../src/App.php'), 'namespace Talixio') && !str_contains($route('/../router.php'), 'Front controller'));
+check('frankenphp: nothing outside web/public with ..', !str_contains($route('/../src/Core/App.php'), 'namespace Talixio') && !str_contains($route('/../router.php'), 'Front controller'));
 
 // 1.72.10: the build looks up which Debian package owns each of FrankenPHP's libraries. On trixie, `dpkg -S` on a path
 // that usr-merge diverted (/lib/…/libreadline.so.8) exits 0 and prints only "diversion by … from/to" lines: the first

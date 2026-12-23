@@ -17,7 +17,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 ### Review of the code (1.234.1)
 - Done (1.234.1): the faults found, each with its test; the tests' safety net (`src_files()`, files that fail alone,
   `tests/README.md`, `tests/which.php`); one price per model; addresses, default models and ports written once.
-- Left, not started (your choice): `src/` in folders by subject; the big classes cut (`Web`, `Tools`, `Store`, then
+- Done (1.234.2): `src/` in 13 folders by subject (`src/README.md`), one namespace kept.
+- Left, not started (your choice): the big classes cut (`Web`, `Tools`, `Store`, then
   `web/public/app.js`); the SQL written outside a class of its own.
 - Left (small): the list of loose ends takes each email as Internal; `getenv` is still used for what the server sets for
   one assistant (`TALIXIO_INSTANCE*`, `TALIXIO_MANAGED`…), on purpose.
@@ -121,7 +122,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.109.0): the Claude plan's usage on the board, from Claude Code's status line (`agent-hook.sh status`), read by
   the assistant, with one notification a week when it runs ahead of the week.
 - **Step 7 of the relay retirement:** remove the 410 tombstones and the one-time relay cleanup code
-  (`src/Web.php`).
+  (`src/Web/Web.php`).
 - Board decisions grounded in the knowledge base (recall hits in the board prompt): to decide, then build.
 - Pilotage slice 7 leftovers:
   - snooze a question;
@@ -467,7 +468,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Multi-hop forwarding: excluded by design. If it is ever added, it reuses the relay's envelope.
 
 ### Models and budget
-- Forecast models marked *soon*: Granite TTM-r2, Toto, TiRex (`src/ModelCatalog.php`).
+- Forecast models marked *soon*: Granite TTM-r2, Toto, TiRex (`src/Model/ModelCatalog.php`).
 - The Chronos-2 / TimesFM image, tried with real weights (audit 9.3).
 
 ### Mail, calendar, contacts, channels
@@ -557,7 +558,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - ~~Basecoat's command script, vendored à la carte, with the palette (D4)~~: not needed, the palette is the app's
     own (`TalixioUI.command` in `ui.js`, D4).
   - `vendor/qrcode.js` has no version in its name (it is qrcode-generator 1.4.4): renaming it touches the admin page's
-    route (`src/AdminWeb.php`); `tests/more/vendoring.php` lists it as the one exception.
+    route (`src/Fleet/AdminWeb.php`); `tests/more/vendoring.php` lists it as the one exception.
 - Done 1.75.0 (D3, shell): under the flag, the sidebar in groups (Notifications; Work: Chat, Tasks, Files, People,
   Mail; Automate: Automations, Pilotage, Apps; Assistant: Memory, Privacy, Usage, Settings) with Lucide icons, built
   in `app.js` (`shellNext()`) from the existing links so ids, `data-view` and badges are kept; icons only from 761 to
@@ -739,7 +740,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   uses the socle's « T. » icons (D1): pinned by the test, manifest unchanged. Tests: `tests/more/ui_apps.php`,
   `tests/browser/apps.mjs` (+ `apps-old.json`).
 - Left from D13:
-  - **The admin page** (`web/admin/`, served by `src/AdminWeb.php`) has its own `admin.css` and does not load `app.css`:
+  - **The admin page** (`web/admin/`, served by `src/Fleet/AdminWeb.php`) has its own `admin.css` and does not load `app.css`:
     it gets the new look by loading the D1 tokens and components (a shared `tokens.css` both pages load, or a copy of the
     `:root.ui-next` blocks in `admin.css`) and its own `ui-next` flag; not forked here.
   - The PWA icons with no socle source: `icon-maskable-192.png`, `apple-touch-icon.png` and `badge-96.png` (the socle
@@ -962,7 +963,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     comparison runs with reduced motion and focuses only a few fields, so it cannot show their effect.
   - Section rules that change nothing in any captured state (about 80) stay: several sections' rules repeat each other,
     and removing one of a pair needs a per-pair review.
-  - `admin.css`, `appkit.js` (the apps' kit), `src/Preview.php`, the share page in `src/Web.php` and `docs/features.html`
+  - `admin.css`, `appkit.js` (the apps' kit), `src/Library/Preview.php`, the share page in `src/Web/Web.php` and `docs/features.html`
     are separate documents with their own `:root` and keep the older names: they are not read with `app.css`.
 - Left from D15:
   - ~~The older colour names still feed the new ones (`--accent`, `--muted`, `--line`, `--ink`… beside the shadcn names
@@ -1022,7 +1023,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - `shell_run "python3 /tools/<name>.py"` runs a saved script without its code being shown (the command is approved,
     not the script); in "ask" mode the command still asks.
   - The sandbox tools (`registerShell`, `shellRun`, `scriptSave`, `scriptRun`) were changed but not moved out of
-    `src/Tools.php` (three agents worked in it at once); the next change to them should move them.
+    `src/Agent/Tools.php` (three agents worked in it at once); the next change to them should move them.
   - An approved action that asks inline (a browser form, a changed script) from inside another approved action would
     hold the web request; only `script_run` now answers no instead.
   - Deletions on real paths: the owner's machine must run the install command again (an older hook sends no paths, so
@@ -1177,7 +1178,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   the browser flow's route race (Playwright's unroute does not wait for a handler in flight).
 - Done 1.72.16 to 1.72.18: the FrankenPHP 200 in place of a 413 (PHP's warnings printed before the status: the
   Caddyfile turns display_errors off from the start of each request); the agent hook fails on a 200 that names no file.
-- Done 1.72.22: every request body read whole is read up to a limit (src/Body.php, Web::jsonBody's approach): the admin
+- Done 1.72.22: every request body read whole is read up to a limit (src/Web/Body.php, Web::jsonBody's approach): the admin
   page 1 MB, WebDAV PROPPATCH 1 MB, a recording piece 16 MB, an agent event 16 MB, a job report 1 MB, 413 above; a
   check report is read up to 1 MB and kept as before (its first 40,000 characters).
 - Left from 1.72.22: Caddy's request_body still caps a WebDAV PUT at 510 MB where php -S does not; the agent hook and
@@ -1189,7 +1190,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   is not tried on a real Ubuntu 24.04 host (the row's warning says if it does not); the admin warning does not yet suggest
   the fix itself beyond running install-stack.sh.
 - Left from 1.72.24: the pii flow's intermittent "Loading…" is still open. Its timeout now lists the requests in PHP
-  (src/InFlight.php). If a run shows the server with no free thread, the owner decides: more threads (memory) or
+  (src/Web/InFlight.php). If a run shows the server with no free thread, the owner decides: more threads (memory) or
   FrankenPHP's max_wait_time.
 - Done 1.72.25: CI starts the image as the fleet does (tests/fleet-smoke.sh); FrankenPHP copied without its file
   capability; the admin page's sandbox warning carries bubblewrap's message and names install-stack.sh only where the

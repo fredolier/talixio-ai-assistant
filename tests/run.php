@@ -1648,7 +1648,7 @@ $writes = array_filter(explode("\n", $upd), fn($l) => preg_match('/(>>?|\btee|\b
 check('updates: the root script keeps its state outside the data folder and never writes into it',
     ($um[1] ?? '') === \Talixio\Updater::STATE_DIR && !str_starts_with(\Talixio\Updater::STATE_DIR . '/', '/var/lib/talixio/') && !$writes
     && str_contains($upd, '[ -L "$STATE" ]'), implode("\n", $writes));
-check('fleet: the service worker stays within its own assistant (no wider scope allowed)', !str_contains((string)file_get_contents(dirname(__DIR__) . '/src/Web.php'), 'Service-Worker-Allowed'));
+check('fleet: the service worker stays within its own assistant (no wider scope allowed)', !str_contains((string)file_get_contents(dirname(__DIR__) . '/src/Web/Web.php'), 'Service-Worker-Allowed'));
 
 // ---- local embeddings with Ollama (fake server) and chunked documents ----
 $op = $freePort();
@@ -2267,7 +2267,7 @@ check('library web: the content decides what opens in the browser, not the type 
     && \Talixio\Web::showsInline('pdf', 'application/pdf', 'application/pdf') && !\Talixio\Web::showsInline('pdf', 'application/pdf', 'text/plain')
     && !\Talixio\Web::showsInline('image', 'image/svg+xml', 'image/svg+xml') && \Talixio\Web::showsInline('audio', 'audio/webm', 'video/webm')
     && \Talixio\Web::showsInline('text', 'text/markdown', 'text/plain') && !\Talixio\Web::showsInline('text', 'text/plain', 'text/html'));
-$ie = \Talixio\Web::internalError(new \TypeError('Talixio\\Store::q(): Argument #1 in /srv/talixio/src/Store.php'));
+$ie = \Talixio\Web::internalError(new \TypeError('Talixio\\Store::q(): Argument #1 in /srv/talixio/src/Core/Store.php'));
 check('web: PHP errors are logged with a reference, the answer shows no internals', str_contains($ie, 'reference ') && !str_contains($ie, 'Store')
     && \Talixio\Web::internalError(new \RuntimeException('could not store the file')) === 'could not store the file');
 // a real two-page PDF

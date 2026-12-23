@@ -41,7 +41,7 @@ final class ClaudeLogin
         @unlink("$dir/code");
         self::setState($dir, ['state' => 'starting']);
         @unlink("$dir/log");
-        Background::start([PHP_BINARY, dirname(__DIR__) . '/bin/talixio', 'claude-login'], "$dir/log");
+        Background::start([PHP_BINARY, dirname(__DIR__, 2) . '/bin/talixio', 'claude-login'], "$dir/log");
         for ($i = 0; $i < 60; $i++) {
             usleep(250_000);
             $s = self::state($dir);

@@ -71,7 +71,9 @@ install -d -m 755 "$ETC"
 
 say "Copying the app to $APP"
 if [ -d "$APP" ]; then rm -rf "$APP.prev"; cp -a "$APP" "$APP.prev"; fi   # for "Restore previous version"
-rsync -a --delete --exclude .git --exclude data --exclude '*.deb' "$SRC/" "$APP/"
+# 1.234.2: the classes moved to folders of src/. The old files stay until the restart: the worker still running loads its
+# classes as it needs them, and would not find them any more
+rsync -a --delete --filter 'protect /src/*.php' --exclude .git --exclude data --exclude '*.deb' "$SRC/" "$APP/"
 chown -R root:root "$APP"
 chmod 755 "$APP/deploy/talixio-update.sh"
 ln -sf "$APP/deploy/talixio-cli" /usr/local/bin/talixio
@@ -265,6 +267,7 @@ systemctl daemon-reload
 systemctl enable -q talixio-worker talixio-web
 [ -f "$ETC/install.conf" ] && systemctl enable -q --now talixio-update.path talixio-update.timer
 systemctl restart talixio-worker talixio-web
+find "$APP/src" -maxdepth 1 -name '*.php' ! -name autoload.php -delete
 
 BIND="$(grep -E '^TALIXIO_WEB_BIND=' "$ENV" | cut -d= -f2-)"; BIND="${BIND:-127.0.0.1:8080}"
 PORT="${BIND##*:}"

@@ -82,7 +82,7 @@ foreach ($keep as $k => $v) $v === false ? putenv($k) : putenv("$k=$v");
 
 // ---- the admin page: a toggle per assistant, through the agent ----
 $agent = (string)file_get_contents("$root/deploy/docker/agent.php");
-$aw = (string)file_get_contents("$root/src/AdminWeb.php");
+$aw = (string)file_get_contents("$root/src/Fleet/AdminWeb.php");
 $js = (string)file_get_contents("$root/web/admin/admin.js");
 check('sandbox: the agent and the admin page have a per-assistant sandbox action', (bool)preg_match('/\|rename\|remove\|sandbox(\|web-server)?\)\$#/', $agent) && str_contains($agent, "'sandbox' => \$fleet->setSandbox(\$id, !empty(\$b['on']))")
     && (bool)preg_match('/\|rename\|remove\|sandbox(\|web-server)?\)\$#/', $aw) && str_contains($aw, "'email', 'on'"));

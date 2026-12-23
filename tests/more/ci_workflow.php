@@ -65,7 +65,7 @@ check('ci: with the options Fleet::spec gives (no capabilities, no new privilege
     && $spec['HostConfig']['ReadonlyRootfs'] === true && str_contains($smoke, '--read-only') && in_array('apparmor=unconfined', $spec['HostConfig']['SecurityOpt'], true)
     && str_contains($smoke, 'seccomp=$root/deploy/docker/seccomp-sandbox.json') && str_contains($smoke, 'TALIXIO_WEB_SERVER=frankenphp') && !str_contains($smoke, '--user'));
 check('ci: and tries the admin page\'s sandbox check, read from the image', str_contains($smoke, 'Talixio\\Fleet::SANDBOX_PROBE')
-    && str_contains((string)file_get_contents(dirname(__DIR__, 2) . '/src/Fleet.php'), '$this->exec($this->containerName($id), self::SANDBOX_PROBE'));
+    && str_contains((string)file_get_contents(dirname(__DIR__, 2) . '/src/Fleet/Fleet.php'), '$this->exec($this->containerName($id), self::SANDBOX_PROBE'));
 exec('bash -n ' . escapeshellarg(dirname(__DIR__, 2) . '/tests/fleet-smoke.sh') . ' 2>&1', $o2, $rc2);
 check('ci: the smoke script parses', $rc2 === 0, implode("\n", $o2));
 
