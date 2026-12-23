@@ -4,33 +4,33 @@ Status: plan, first written at 1.41.1 from a code reading and updated 2026-11-18
 
 **Owner's decisions (2026-11-18):** the Journal and Passes (G7) are retired, not migrated. The status file `pilot-status.md` (G6) is retired. The relay's threads and decisions are not archived as a file: they become the director's knowledge (`director-knowledge.md`): threads become digests, decisions become the decision log that precedents read. G8 (claude.ai cloud sessions) still needs a real test.
 
-Name trap: `src/Relay.php` and the tables `relay_messages` / `relay_grants` are the director-worker mailbox (`src/Director.php`, `src/Tools.php`). They are **not** the cloud relay and stay.
+Name trap: `src/Coding/Relay.php` and the tables `relay_messages` / `relay_grants` are the director-worker mailbox (`src/Agent/Director.php`, `src/Agent/Tools.php`). They are **not** the cloud relay and stay.
 
 ## 1. Inventory
 
 ### Backend
 | Item | Where | Fate |
 |---|---|---|
-| Bridge: `bindingFile` ... `fleetStatus` (pairing `setup`, `inbox`, `tick`, `pull`, `deliver`, `agentSay`, `toFleet`, `ground`, `inboxView`, journal, threads, unread, notify mode, status file) | `src/Conductor.php:99-942` | remove |
-| Tier D: `dispatch`, `poll`, `sessions`, `busy`, `guard` | `src/Conductor.php:33-98` | keep. `guard()` is shared by `dispatch`, `toFleet`, `agentSay`; it stays for `dispatch` |
-| Public routes `/api/conductor/inbox`, `/tick`, `/pull` and their handlers | `src/Web.php:47,48,50`, `1840-1887` | replace with a 410 tombstone (section 3) |
-| Session routes `GET /api/conductor`, `POST setup / disconnect / notify / read`, `agents/{id}/thread / read / say` | `src/Web.php:210`, `236-245` | remove |
-| `GET /api/pilot/status.md` | `src/Web.php:84-88` | G6 |
-| `fleet_unread` in `/api/status` | `src/Web.php:872` | replace (G1) |
-| Router area `'conductor'` | `src/Web.php:125` | remove (`'pilot'` stays) |
-| Tools `fleet_setup`, `fleet_dispatch`, `fleet_inbox`, `fleet_decide`, `fleet_status`, `fleet_disconnect` | `src/Tools.php:617-632`, `734-737` | remove |
-| Tool `fleet_priorities` | `src/Tools.php:633-640` | **shared**: writes `Pilot::setPolicy`, which the board uses (G3) |
-| Tool lists: group `'director'` prefix `fleet_`, `READS`, `EFFECTS`, `untrustedSource` | `src/Tools.php:37`, `1338`, `1346`, `1355` | edit (`conductor_` prefix stays) |
-| Legacy triage in `Pilot::tick` (after its `boardTick` call) | `src/Pilot.php:140-153` | reduce `tick` to `boardTick`; `src/Worker.php:81` unchanged |
-| `Pilot::wake`, `triagePrompt`, `decide`, `learnAnswer`, `proposal`; state keys `pending`, `last_wake` | `src/Pilot.php:126-130`, `291-298`, `313-344`, `372-375`, `452-456`, `37` | remove |
-| **S1** `Pilot` calls `conductor()->refreshStatusFile()` from shared code | `src/Pilot.php:99` (`setPolicy`), `406` (`score`) | cut or repoint (G6) |
-| **S2** `Pilot::precedents` reads `conductor()->decisions()` | `src/Pilot.php:440` | migrate the data first (section 3) |
-| Shared and staying: `limits`, `sensitive`, `score`, `verdict`, `same`, `levelOf`, `overview`, `setPolicy`, all `board*` | `src/Pilot.php` | keep |
-| `App::conductor()` | `src/App.php:219` | keep (Tier D) |
-| `Secrets::FILES` lists `conductor.json` | `src/Secrets.php:170` | remove after cleanup |
-| Comments naming the webhook | `src/Http.php:157`, `src/Pilot.php:8` | reword |
+| Bridge: `bindingFile` ... `fleetStatus` (pairing `setup`, `inbox`, `tick`, `pull`, `deliver`, `agentSay`, `toFleet`, `ground`, `inboxView`, journal, threads, unread, notify mode, status file) | `src/Coding/Conductor.php:99-942` | remove |
+| Tier D: `dispatch`, `poll`, `sessions`, `busy`, `guard` | `src/Coding/Conductor.php:33-98` | keep. `guard()` is shared by `dispatch`, `toFleet`, `agentSay`; it stays for `dispatch` |
+| Public routes `/api/conductor/inbox`, `/tick`, `/pull` and their handlers | `src/Web/Web.php:47,48,50`, `1840-1887` | replace with a 410 tombstone (section 3) |
+| Session routes `GET /api/conductor`, `POST setup / disconnect / notify / read`, `agents/{id}/thread / read / say` | `src/Web/Web.php:210`, `236-245` | remove |
+| `GET /api/pilot/status.md` | `src/Web/Web.php:84-88` | G6 |
+| `fleet_unread` in `/api/status` | `src/Web/Web.php:872` | replace (G1) |
+| Router area `'conductor'` | `src/Web/Web.php:125` | remove (`'pilot'` stays) |
+| Tools `fleet_setup`, `fleet_dispatch`, `fleet_inbox`, `fleet_decide`, `fleet_status`, `fleet_disconnect` | `src/Agent/Tools.php:617-632`, `734-737` | remove |
+| Tool `fleet_priorities` | `src/Agent/Tools.php:633-640` | **shared**: writes `Pilot::setPolicy`, which the board uses (G3) |
+| Tool lists: group `'director'` prefix `fleet_`, `READS`, `EFFECTS`, `untrustedSource` | `src/Agent/Tools.php:37`, `1338`, `1346`, `1355` | edit (`conductor_` prefix stays) |
+| Legacy triage in `Pilot::tick` (after its `boardTick` call) | `src/Coding/Pilot.php:140-153` | reduce `tick` to `boardTick`; `src/Automation/Worker.php:81` unchanged |
+| `Pilot::wake`, `triagePrompt`, `decide`, `learnAnswer`, `proposal`; state keys `pending`, `last_wake` | `src/Coding/Pilot.php:126-130`, `291-298`, `313-344`, `372-375`, `452-456`, `37` | remove |
+| **S1** `Pilot` calls `conductor()->refreshStatusFile()` from shared code | `src/Coding/Pilot.php:99` (`setPolicy`), `406` (`score`) | cut or repoint (G6) |
+| **S2** `Pilot::precedents` reads `conductor()->decisions()` | `src/Coding/Pilot.php:440` | migrate the data first (section 3) |
+| Shared and staying: `limits`, `sensitive`, `score`, `verdict`, `same`, `levelOf`, `overview`, `setPolicy`, all `board*` | `src/Coding/Pilot.php` | keep |
+| `App::conductor()` | `src/Core/App.php:219` | keep (Tier D) |
+| `Secrets::FILES` lists `conductor.json` | `src/Core/Secrets.php:170` | remove after cleanup |
+| Comments naming the webhook | `src/Core/Http.php:157`, `src/Coding/Pilot.php:8` | reword |
 
-There is no relay setting or env key (the notify mode lives in `conductor.json`) and no relay DB table or column. `jobs.session` and `kind='conductor'` (`src/Store.php:122`, `src/Jobs.php:255`) and `TALIXIO_CLAUDE_BIN` belong to Tier D. Relay notification titles such as `'Fleet orchestrator connected'` (`src/Conductor.php:323`) have no entry in `src/I18n.php` (only the two board strings at lines 88-89), so that file loses nothing.
+There is no relay setting or env key (the notify mode lives in `conductor.json`) and no relay DB table or column. `jobs.session` and `kind='conductor'` (`src/Core/Store.php:122`, `src/Automation/Jobs.php:255`) and `TALIXIO_CLAUDE_BIN` belong to Tier D. Relay notification titles such as `'Fleet orchestrator connected'` (`src/Coding/Conductor.php:323`) have no entry in `src/Core/I18n.php` (only the two board strings at lines 88-89), so that file loses nothing.
 
 ### Frontend
 | Item | Where | Fate |
@@ -62,7 +62,7 @@ There is no relay setting or env key (the notify mode lives in `conductor.json`)
 
 | The relay does today | On the board | Proof |
 |---|---|---|
-| Lists sessions across machines with state | `AgentHub::board` (`src/AgentHub.php:205`), `abRender` (`app.js:6923`) | `tests/more/agent_hub.php:24,30,53`; `flows.mjs:852` |
+| Lists sessions across machines with state | `AgentHub::board` (`src/Coding/AgentHub.php:205`), `abRender` (`app.js:6923`) | `tests/more/agent_hub.php:24,30,53`; `flows.mjs:852` |
 | Shows a question, as copied by the orchestrator | last message word for word, `AgentHub::event` (`:115-118`) | `agent_hub.php:53` |
 | Reply to a session | `AgentHub::command` (`:185`), `app.js:6866` | `agent_hub.php:61-68`; `flows.mjs:875` |
 | Approvals: display only | Allow / Deny (`AgentHub.php:103-108`) | `agent_hub.php:36-45`; `flows.mjs:880-883` |

@@ -40,7 +40,7 @@ if (method_exists($f, 'setWebServer')) {
     check('web server: only php or frankenphp', str_contains($throws(fn() => $g->setWebServer('a', 'apache')), 'php or frankenphp') && $g->state()['instances']['a']['web_server'] === 'php');
     check('web server: an unknown assistant is refused', str_contains($throws(fn() => $g->setWebServer('zed', 'php')), 'no instance zed'));
 }
-$src = (string)file_get_contents("$root/src/Fleet.php");
+$src = (string)file_get_contents("$root/src/Fleet/Fleet.php");
 check('web server: a created, adopted or transferred assistant starts on php', substr_count($src, "'sandbox' => false, 'web_server' => 'php']") === 3);
 check('web server: the list says what is stored and what the container runs', str_contains($src, "'web_server' => self::webServer(\$i)") && str_contains($src, "\$row['web_server_running']"));
 
@@ -54,7 +54,7 @@ check('web server: the container reads it from its own environment, set by the f
 
 // ---- the agent and the admin page ----
 $agent = (string)file_get_contents("$root/deploy/docker/agent.php");
-$admin = (string)file_get_contents("$root/src/AdminWeb.php");
+$admin = (string)file_get_contents("$root/src/Fleet/AdminWeb.php");
 $js = (string)file_get_contents("$root/web/admin/admin.js");
 check('web server: the agent has a per-assistant action', (bool)preg_match('/\|sandbox\|web-server\)\$#/', $agent) && str_contains($agent, "'web-server' => \$fleet->setWebServer(\$id, (string)(\$b['server'] ?? ''))"));
 check('web server: the admin page passes it through and logs it', (bool)preg_match('/\|sandbox\|web-server\)\$#/', $admin) && str_contains($admin, "'server'")

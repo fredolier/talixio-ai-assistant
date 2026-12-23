@@ -453,7 +453,7 @@ final class Files
         $work = $this->app->store->q("SELECT 1 FROM files WHERE (status = 'pending' OR (stale > 0 AND stale < ?)) AND deleted_at IS NULL LIMIT 1", [time() - self::DRAFT_IDLE])->fetchColumn()
             || ($this->app->cfg->autoFile !== 'off' && (new Filing($this->app))->pending());
         if (!$work) return;
-        $p = proc_open([PHP_BINARY, dirname(__DIR__) . '/bin/talixio', 'index'], [0 => ['file', '/dev/null', 'r'], 1 => ['file', 'php://stderr', 'w'], 2 => ['file', 'php://stderr', 'w']], $pipes);
+        $p = proc_open([PHP_BINARY, dirname(__DIR__, 2) . '/bin/talixio', 'index'], [0 => ['file', '/dev/null', 'r'], 1 => ['file', 'php://stderr', 'w'], 2 => ['file', 'php://stderr', 'w']], $pipes);
         if (is_resource($p)) self::$indexer = $p;
     }
 

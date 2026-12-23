@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// File versions and unique names (src/Files.php replace/keepVersion/versions, src/Library.php taken/freeName/replaceWith/mergeDuplicates).
+// File versions and unique names (src/Library/Files.php replace/keepVersion/versions, src/Library/Library.php taken/freeName/replaceWith/mergeDuplicates).
 require_once __DIR__ . '/../helpers.php';
 use Talixio\{App, Conflict};
 

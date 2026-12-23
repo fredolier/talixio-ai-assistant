@@ -18,7 +18,7 @@ final class Faq
     /** [library folder, file name, content] of every page, from the files shipped with this version. */
     public static function pages(): array
     {
-        $root = dirname(__DIR__);
+        $root = dirname(__DIR__, 2);
         $out = [];
         $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator("$root/docs/faq", \FilesystemIterator::SKIP_DOTS));
         foreach ($it as $f) {

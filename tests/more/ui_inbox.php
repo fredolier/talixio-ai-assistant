@@ -13,7 +13,7 @@ $raw = (string)file_get_contents("$pub/app.css");
 $html = (string)file_get_contents("$pub/app.html");
 $js = (string)file_get_contents("$pub/app.js");
 $fr = (string)file_get_contents("$pub/i18n/fr.js");
-$web = (string)file_get_contents("$root/src/Web.php");
+$web = (string)file_get_contents("$root/src/Web/Web.php");
 $head = '/* === section: inbox (D6) === */';
 
 // ---------- the section ----------

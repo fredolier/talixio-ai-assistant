@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// One sign-in across a person's linked assistants (src/Links.php, /sso in src/Web.php).
+// One sign-in across a person's linked assistants (src/Web/Links.php, /sso in src/Web/Web.php).
 require_once __DIR__ . '/../helpers.php';
 use Talixio\{App, Links};
 

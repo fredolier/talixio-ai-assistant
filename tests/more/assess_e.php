@@ -79,7 +79,7 @@ check('assess P5: the journal names the new services, and never holds what was s
     if (!method_exists(\Talixio\Privacy::class, 'note')) return false;
     \Talixio\Privacy::note('sandbox', 'shell', 3);
     $n = array_column($app->privacy()->journal()['today'], 'name', 'service');
-    return ($n['sandbox'] ?? '') === 'Sandbox with internet' && str_contains(file_get_contents(dirname(__DIR__, 2) . '/src/Store.php'), 'egress(id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, service TEXT NOT NULL, purpose TEXT NOT NULL, bytes INTEGER NOT NULL');
+    return ($n['sandbox'] ?? '') === 'Sandbox with internet' && str_contains(file_get_contents(dirname(__DIR__, 2) . '/src/Core/Store.php'), 'egress(id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, service TEXT NOT NULL, purpose TEXT NOT NULL, bytes INTEGER NOT NULL');
 })());
 $fr = (string)file_get_contents("$root/web/public/app.js");
 check('assess P5: the privacy page has a word for the new purposes', (bool)preg_match('/const PURPOSE = \{[^}]*email:[^}]*code:[^}]*shell:[^}]*browser:/s', $fr));
@@ -93,7 +93,7 @@ foreach (src_files() as $f) foreach (file($f) as $i => $line) {
 }
 check('assess P6: curl_init only in Http.php (and Fleet\'s Docker socket calls)', $raw === [], implode(' ', $raw));
 check('assess P6: each Docker socket call says why it stays raw', (function () use ($root) {
-    foreach (file("$root/src/Fleet.php") as $i => $l) if (str_contains($l, "curl_init('http://docker/") && !str_contains($l, '// raw:')) return false;
+    foreach (file("$root/src/Fleet/Fleet.php") as $i => $l) if (str_contains($l, "curl_init('http://docker/") && !str_contains($l, '// raw:')) return false;
     return true;
 })());
 $seen = [];
@@ -135,7 +135,7 @@ $sql = Library::within('/Données/É_t%');
 $got = $app->store->q("SELECT folder FROM (SELECT '/Données/É_t%/a' AS folder UNION ALL SELECT '/Données/Éxtz/a') WHERE {$sql[0]}", $sql[1])->fetchAll(\PDO::FETCH_COLUMN);
 check('assess W7: and takes accents, _ and % literally', $got === ['/Données/É_t%/a'], json_encode($got));
 $like = [];
-foreach (['Library.php', 'App.php', 'Filing.php'] as $f) foreach (file("$root/src/$f") as $i => $line) if (preg_match('/\b(folder|path)\s+(NOT\s+)?LIKE\b/i', $line)) $like[] = "$f:" . ($i + 1);
+foreach (['Library/Library.php', 'Core/App.php', 'Library/Filing.php'] as $f) foreach (file("$root/src/$f") as $i => $line) if (preg_match('/\b(folder|path)\s+(NOT\s+)?LIKE\b/i', $line)) $like[] = "$f:" . ($i + 1);
 check('assess W7: no LIKE left on a folder or a path', $like === [], implode(' ', $like));
 
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

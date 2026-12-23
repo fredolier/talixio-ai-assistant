@@ -1572,7 +1572,7 @@ final class AgentHub
         $q = fn(string $v) => "'" . str_replace("'", "'\\''", $v) . "'";
         $machine = self::machineName($machine) ?: (string)gethostname();
         return (string)preg_replace(['/@URL@/', '/@TOKEN@/', '/@MACHINE@/', '/@ROOTS@/'], array_map(fn($v) => str_replace(['\\', '$'], ['\\\\', '\\$'], $v), [$q($url), $q($inline ? $this->issue($machine) : ''), $q($machine), $q($roots)]),
-            (string)file_get_contents(dirname(__DIR__) . '/deploy/' . (in_array($file, ['agent-hook.sh', 'agent-listen.sh'], true) ? $file : 'agent-hook.sh')));
+            (string)file_get_contents(dirname(__DIR__, 2) . '/deploy/' . (in_array($file, ['agent-hook.sh', 'agent-listen.sh'], true) ? $file : 'agent-hook.sh')));
     }
 
     /**
@@ -1644,7 +1644,7 @@ final class AgentHub
         foreach (['TALIXIO_HOOK_EOF' => $hook, 'TALIXIO_LISTEN_EOF' => $listen] as $mark => $body) {
             if (preg_match('/^' . $mark . '$/m', $body)) throw new \RuntimeException('installer: a script holds its own end marker');
         }
-        $tpl = (string)file_get_contents(dirname(__DIR__) . '/deploy/agent-install.sh');
+        $tpl = (string)file_get_contents(dirname(__DIR__, 2) . '/deploy/agent-install.sh');
         $auto = !empty($c['auto']);
         return strtr($tpl, ['@AUTH_LINE@' => 'Authorization: Bearer ' . $this->issue($machine), '@HOOK@' => $hook, '@LISTEN@' => $listen, '@LISTENER@' => $c['listener'] ? '1' : '0', '@AUTO@' => $auto ? '1' : '0', '@UNAUTO@' => !empty($c['unauto']) ? '1' : '0',
             '@AUTO_JSON@' => (string)json_encode(['permissions' => self::AUTO_PERMISSIONS], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
@@ -1724,7 +1724,7 @@ final class AgentHub
         return trim(($s['cwd'] !== '' ? basename((string)$s['cwd']) : $s['agent']) . ($s['machine'] !== '' ? " ({$s['machine']})" : ''));
     }
 
-    /** "Bash: rm -rf build", "Edit: src/App.php": what a permission request is about, in one line. */
+    /** "Bash: rm -rf build", "Edit: src/Core/App.php": what a permission request is about, in one line. */
     public static function describeTool(string $tool, array $in): string
     {
         $main = $in['command'] ?? $in['file_path'] ?? $in['url'] ?? $in['path'] ?? $in['pattern'] ?? $in['query'] ?? null;

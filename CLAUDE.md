@@ -1,13 +1,13 @@
 # Talixio AI assistant — working notes for Claude
 
-A personal/organisational AI assistant. **PHP backend** (`src/*.php`) with a
+A personal/organisational AI assistant. **PHP backend** (`src/`) with a
 **vanilla-JS single-page frontend** (`web/public/app.{html,js,css}`). No build
 step for the frontend — the files are served as-is. UI language is **French**
 (English source strings translated at runtime).
 
 ## Layout
 
-- `src/*.php` — backend. `Web.php` is the HTTP router (big `match` on
+- `src/<subject>/*.php` — backend, one namespace, folders in `src/README.md`. `Web.php` is the HTTP router (big `match` on
   `$path`/`$m` returning arrays that become JSON). `App.php` wires services
   (`skills()`, `assessor()`, `director()`, `jobs()`, `library()`, `tools`, …).
 - `web/public/app.js` — the whole SPA. `api(path,opts)` / `post(path,body)`
@@ -53,7 +53,7 @@ step for the frontend — the files are served as-is. UI language is **French**
 - **Backlog (`docs/ROADMAP.md`):** the list of what was explored or promised and is not built yet. Read it before
   starting a feature. Each delivery moves what it completes to *Done (version)*, and adds what it leaves for later
   and the ideas set aside.
-- **`src/Tools.php`** is split as we go: the rule is in `docs/ROADMAP.md` (Operations and security leftovers).
+- **`src/Agent/Tools.php`** is split as we go: the rule is in `docs/ROADMAP.md` (Operations and security leftovers).
 - **i18n:** every user-facing string goes through `t('English')`. When you add
   one, add `"English": "Français"` to `web/public/i18n/fr.js` with the **exact**
   English key; `{placeholders}` must match on both sides (a test checks this).

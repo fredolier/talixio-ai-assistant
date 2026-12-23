@@ -19,9 +19,9 @@ check('assess C1: CLAUDE.md is under 90 lines, without the Pilotage detail', sub
 check('assess C1: the Pilotage detail is in docs/design/pilotage.md', str_contains((string)file_get_contents("$root/docs/design/pilotage.md"), 'Roles API'));
 
 // ---- C2: the retired relay's code is gone
-check('assess C2: no tombstone for the cloud orchestrator\'s routes', !str_contains((string)file_get_contents("$root/src/Web.php"), 'conductorRetired'));
+check('assess C2: no tombstone for the cloud orchestrator\'s routes', !str_contains((string)file_get_contents("$root/src/Web/Web.php"), 'conductorRetired'));
 check('assess C2: no relay import, no status-file cleanup, no learnAnswer', !method_exists(Knowledge::class, 'retireRelay') && !method_exists(Pilot::class, 'learnAnswer')
-    && !str_contains((string)file_get_contents("$root/src/Pilot.php"), 'pilot-status.md'));
+    && !str_contains((string)file_get_contents("$root/src/Coding/Pilot.php"), 'pilot-status.md'));
 @mkdir("$d/w", 0777, true);
 $web = web_app("$d/w", ['TALIXIO_WEB_PASSWORD' => 'a-long-password-123']);
 $r = $web('/api/conductor/inbox', ['type' => 'report', 'text' => 'hi'], 'anon', '', ['Authorization: Bearer old-secret']);
@@ -30,7 +30,7 @@ check('assess C2: an old orchestrator\'s call is an unknown, unsigned request no
 // ---- C3: no compiled Python in the repository, test fakes out of src
 $tracked = (string)shell_exec('git -C ' . escapeshellarg($root) . ' ls-files 2>/dev/null');
 check('assess C3: no .pyc file is tracked, and __pycache__/ is ignored', $tracked !== '' && !preg_match('/\.pyc$/m', $tracked) && preg_match('#^__pycache__/$#m', (string)@file_get_contents("$root/.gitignore")) === 1);
-check('assess C3: FakeClaudeCli lives in tests/fakes, not in src', !is_file("$root/src/FakeClaudeCli.php") && is_file("$root/tests/fakes/FakeClaudeCli.php") && class_exists(\Talixio\FakeClaudeCli::class));
+check('assess C3: FakeClaudeCli lives in tests/fakes, not in src', !in_array('FakeClaudeCli.php', array_map('basename', src_files()), true) && is_file("$root/tests/fakes/FakeClaudeCli.php") && class_exists(\Talixio\FakeClaudeCli::class));
 
 // ---- C4: a check that needs node says when it is skipped, and the skip is counted
 $raw = [];

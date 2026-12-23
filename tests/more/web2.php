@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// The web API's back half (src/Web.php from sovereign() on), the network drive (src/Dav.php) and links for people outside (src/Shares.php).
+// The web API's back half (src/Web/Web.php from sovereign() on), the network drive (src/Library/Dav.php) and links for people outside (src/Library/Shares.php).
 require_once __DIR__ . '/../helpers.php';
 use Talixio\{App, Auth, Web, Files, Skills};
 

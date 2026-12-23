@@ -90,8 +90,8 @@ $save = fn(string $cwd) => $throws(fn() => $mcp->saveRaw(json_encode(['mcpServer
 $refused = array_map($save, ['/srv/data', '..', 'connectors/../..', '../x', 'a/..']);
 check('mcp cwd: saving a cwd that is absolute or contains ".." is refused', count(array_filter($refused, fn($m) => str_contains($m, 'cwd'))) === 5, json_encode($refused));
 check('mcp cwd: a cwd inside the data folder saves as before', $save('connectors/anki') === '' && $save('connectors/a..b') === '');
-check('mcp cwd: the web route and the other writers go through the same check', substr_count((string)file_get_contents("$root/src/Web.php"), '->mcp()->saveRaw(') === 2
-    && str_contains((string)file_get_contents("$root/src/ConnectorPackage.php"), "'cwd' => \"connectors/\$name\"") && str_contains((string)file_get_contents("$root/src/ConnectorPackage.php"), '$mcp->saveRaw('));
+check('mcp cwd: the web route and the other writers go through the same check', substr_count((string)file_get_contents("$root/src/Web/Web.php"), '->mcp()->saveRaw(') === 2
+    && str_contains((string)file_get_contents("$root/src/Connectors/ConnectorPackage.php"), "'cwd' => \"connectors/\$name\"") && str_contains((string)file_get_contents("$root/src/Connectors/ConnectorPackage.php"), '$mcp->saveRaw('));
 
 // the store: a connector shared through the admin's store carries no cwd (a GitHub address or an https address only)
 $r = Apps::cleanRecipe(['github' => 'https://github.com/acme/conn', 'cwd' => '..', 'command' => 'sh']);

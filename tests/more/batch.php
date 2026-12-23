@@ -171,6 +171,6 @@ $pa->store->q('UPDATE batches SET checked = 0');
 check('batch: its answer comes back with the real values', $state === 'done' && $text === 'Contact: jean.dupont@acme.example.', (string)$text);
 
 // ---- the setting is on the Settings page
-check('batch: the setting is listed', str_contains((string)file_get_contents(dirname(__DIR__, 2) . '/src/Settings.php'), "'TALIXIO_MISTRAL_BATCH', 'Mistral: background work at half price'"));
+check('batch: the setting is listed', str_contains((string)file_get_contents(dirname(__DIR__, 2) . '/src/Core/Settings.php'), "'TALIXIO_MISTRAL_BATCH', 'Mistral: background work at half price'"));
 foreach ($keep as $k => $v) putenv($v === false ? $k : "$k=$v");
 putenv('TALIXIO_MISTRAL_BATCH');

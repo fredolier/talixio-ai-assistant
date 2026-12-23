@@ -64,7 +64,7 @@ $env(['TALIXIO_SANDBOX' => 'off']);
 check('sandbox probe: an assistant whose sandbox is off answers "unknown" (3), not "cannot start"', $rc === 3, "exit $rc: $txt");
 
 // ---- Fleet reads the exit codes: 0 starts, 1 cannot start, anything else unknown ----
-$fl = (string)file_get_contents("$root/src/Fleet.php");
+$fl = (string)file_get_contents("$root/src/Fleet/Fleet.php");
 check('sandbox probe: the admin page maps 0 / 1 / other to starts / cannot start / unknown',
     str_contains($fl, '$works = match ($code) { 0 => true, 1 => false, default => null };'));
 

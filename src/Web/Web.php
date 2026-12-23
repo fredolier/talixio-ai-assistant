@@ -33,7 +33,7 @@ final class Web
             $nonce = base64_encode(random_bytes(18)); // 1.124.1: app.js carries it (the browser hides it from the page) and gives it to an agent's page in the viewer
             header("Content-Security-Policy: default-src 'self'$connect; script-src 'self' " . Preview::selectionHash() . " 'nonce-$nonce'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'self'$office; frame-src 'self'$office; frame-ancestors 'self'");
             header('X-Frame-Options: SAMEORIGIN'); // no other site can frame the app and trick a click (older browsers read this one)
-            $html = (string)file_get_contents(dirname(__DIR__) . '/web/public/app.html');
+            $html = (string)file_get_contents(dirname(__DIR__, 2) . '/web/public/app.html');
             // data-session: whether this browser holds a session at all, so the page shows the sign-in without a refused request first (audit U14)
             $html = preg_replace('/<html lang="en">/', '<html lang="en" data-lang="' . htmlspecialchars($this->app->cfg->lang) . '" data-session="' . (isset($_COOKIE[self::cookie('talixio')]) ? '1' : '0') . '">', $html, 1); // the interface language (i18n.js)
             if ($this->app->cfg->lang === 'auto') I18n::remember($this->app, (string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
@@ -1067,7 +1067,7 @@ final class Web
     {
         header('Content-Type: text/javascript; charset=utf-8');
         header('Cache-Control: no-cache');
-        echo str_replace('__VERSION__', self::assetVersion(), (string)file_get_contents(dirname(__DIR__) . '/web/sw.template.js'));
+        echo str_replace('__VERSION__', self::assetVersion(), (string)file_get_contents(dirname(__DIR__, 2) . '/web/sw.template.js'));
     }
 
     /** A fingerprint of the app's files: the page asks for its scripts with it, and the service worker caches them under it. */
@@ -1075,7 +1075,7 @@ final class Web
     {
         static $v = null;
         if ($v !== null) return $v;
-        $root = dirname(__DIR__);
+        $root = dirname(__DIR__, 2);
         $sig = '';
         foreach (array_merge(glob("$root/web/public/*") ?: [], glob("$root/web/public/i18n/*") ?: [], ["$root/web/sw.template.js", "$root/VERSION.json"]) as $f) $sig .= $f . @filemtime($f) . @filesize($f);
         return $v = substr(sha1($sig), 0, 12);

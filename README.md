@@ -477,7 +477,7 @@ content-free.
 - **Activity page**: spending against your budget, cost by tier and by source, tokens per day, and
   an audit log of every tool call.
 
-Costs are estimates from list prices built into `src/Pricing.php` (Claude: Haiku $1/$5, Sonnet
+Costs are estimates from list prices built into `src/Model/Pricing.php` (Claude: Haiku $1/$5, Sonnet
 $3/$15, Opus $5/$25 per million tokens). Check your provider's pricing and override with
 `TALIXIO_PRICES` if they differ.
 
@@ -489,7 +489,7 @@ on the phone without a tap (would need a native Android app).
 install.sh                 install / update
 config/talixio.env.example all settings, documented
 deploy/                    systemd units, `talixio` CLI wrapper
-src/                       PHP app (no dependencies beyond php-curl, php-sqlite3, php-mbstring)
+src/                       PHP app, a folder per subject (src/README.md; needs only php-curl, php-sqlite3, php-mbstring)
 web/                       web app (router + static files, no build step)
 tests/run.php              php tests/run.php
 tests/browser/             node tests/browser/run.mjs (needs Playwright and Chromium)

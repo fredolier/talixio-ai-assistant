@@ -54,7 +54,7 @@ check('eu lock: reading a web page is not what the lock is about', $go('https://
 $list = $pv->euWould();
 check('eu lock: the Privacy page lists the hosts the lock would refuse, most used first', array_column($list, 'host') === ['llm.unknown.example', 'forecast.unknown.example', 'search.unknown.example', 'stt.unknown.example']
     && $list[0]['calls'] === 3 && $list[0]['purposes'] === ['model', 'embeddings', 'decision'], json_encode($list));
-$api = (string)file_get_contents("$root/src/Web.php");
+$api = (string)file_get_contents("$root/src/Web/Web.php");
 check('eu lock: the Privacy page gets them, and has a route to allow one', str_contains($api, "'eu_would' => \$this->app->privacy()->euWould()") && str_contains($api, "\$path === '/api/privacy/eu-allow' && \$m === 'POST'"));
 $saved = $pv->allowEuHost(' LLM.Unknown.example ');
 check('eu lock: "Allow this host" adds it to the owner\'s list, in the settings', $saved === ['llm.unknown.example'] && Settings::load("$d/data")['TALIXIO_EU_LOCK_HOSTS'] === 'llm.unknown.example', json_encode([$saved, Settings::load("$d/data")['TALIXIO_EU_LOCK_HOSTS'] ?? null]));

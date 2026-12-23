@@ -240,7 +240,7 @@ final class ConnectorPackage
         $state = ['name' => $name, 'state' => 'running', 'step' => 'unpacked', 'ts' => time(), 'tmp' => basename($tmp), 'file' => $fileId,
             'runtime' => $info['runtime'], 'entry' => $info['entry'], 'deps' => $info['deps'], 'build' => $info['build'], 'env' => Secrets::sealArray($clean)] + ($github ? ['github' => $github] : []);
         $this->setState($state);
-        if ($background) Background::start([PHP_BINARY, dirname(__DIR__) . '/bin/talixio', 'connector-install'], $this->app->cfg->dataDir . '/connectors/install.log');
+        if ($background) Background::start([PHP_BINARY, dirname(__DIR__, 2) . '/bin/talixio', 'connector-install'], $this->app->cfg->dataDir . '/connectors/install.log');
         Log::info("connector $name: installing from library file #$fileId");
         return ['ok' => true, 'name' => $name];
     }

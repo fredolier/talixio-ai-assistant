@@ -9,7 +9,7 @@
  * The reader: a bar (thumbnails, page number, zoom, fit to width, the tools, find, comments), the pages drawn only when
  * near the screen (a canvas, the text layer for selecting and finding, the annotations' layer), the thumbnails on the
  * left, the comments on the right.
- * Annotations (src/Annotations.php): a highlight (select text: a small menu offers Highlight / Comment; with the
+ * Annotations (src/Library/Annotations.php): a highlight (select text: a small menu offers Highlight / Comment; with the
  * highlighter on, the selection is highlighted at once), a note (click on the page), a drawing (draw with the pen: each
  * stroke is one drawing). Coordinates are fractions of the page, so they hold at any zoom. Each one opens its thread:
  * its comments (1.104.0: each can be edited), a reply, its colour, Resolve, Delete; the comments panel has a bin on each

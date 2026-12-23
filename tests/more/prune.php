@@ -57,7 +57,7 @@ check('prune: the settings reach the config (empty: the default, below 0: 0)', $
 $fields = \Talixio\Settings::fields();
 check('prune: each duration is in Settings, beside the actions log, with its default', !array_diff(array_keys($env), array_keys($fields))
     && \Talixio\Settings::DEFAULTS['TALIXIO_MIND_DAYS'] === '365' && \Talixio\Settings::DEFAULTS['TALIXIO_AGENT_MESSAGES_DAYS'] === '30');
-check('prune: the daily clean-up passes them', str_contains((string)file_get_contents(dirname(__DIR__, 2) . '/src/Worker.php'), '$store->prune($now, $app->cfg->toolLogDays, $app->cfg->keepDays)'));
+check('prune: the daily clean-up passes them', str_contains((string)file_get_contents(dirname(__DIR__, 2) . '/src/Automation/Worker.php'), '$store->prune($now, $app->cfg->toolLogDays, $app->cfg->keepDays)'));
 
 // archiving old jobs in one query, with the same rules as before
 putenv("TALIXIO_DATA_DIR=$d/app"); putenv('TALIXIO_PROVIDER=echo'); putenv('TALIXIO_NOTIFY=none');

@@ -40,7 +40,7 @@ services:
     cpus: ${OLLAMA_CPUS:-2}   # indexing a library keeps it busy: leave processors to the assistants
     security_opt: [no-new-privileges]
 
-  models:                     # optional (admin page → Services, or install-stack.sh --with-models; the agent makes the same container, src/FleetServices.php): TimesFM time-series forecasts; reachable only through Caddy
+  models:                     # optional (admin page → Services, or install-stack.sh --with-models; the agent makes the same container, src/Fleet/FleetServices.php): TimesFM time-series forecasts; reachable only through Caddy
     image: talixio-models:current
     container_name: talixio-models
     profiles: ["models"]
@@ -70,7 +70,7 @@ services:
     # that (security_opt), it never starts and Collabora answers nothing. Its own seccomp profile would allow the
     # namespaces instead (see docs/ROADMAP.md).
 
-  agent:                      # the only part with Docker access; a closed list of actions (src/Fleet.php)
+  agent:                      # the only part with Docker access; a closed list of actions (src/Fleet/Fleet.php)
     image: talixio:current
     container_name: talixio-agent
     restart: unless-stopped

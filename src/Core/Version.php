@@ -10,7 +10,7 @@ final class Version
 {
     public static function get(): array
     {
-        $root = dirname(__DIR__);
+        $root = dirname(__DIR__, 2);
         $number = trim((string)@file_get_contents("$root/VERSION")) ?: '0.0.0';
         $v = json_decode((string)@file_get_contents("$root/VERSION.json"), true) ?: [];
         if (!$v && is_file("$root/.git/HEAD")) $v = ['sha' => self::gitHead("$root/.git"), 'branch' => 'clone'];

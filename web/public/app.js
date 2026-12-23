@@ -6686,7 +6686,7 @@ function loadMilkdown() {
     .then(([m]) => m).catch(e => { milkdownLib = null; throw e; });
 }
 /** 1.226.4: the header of properties of a Markdown file (« --- », « key: value » lines, « --- » at the very top; the rule of
- *  src/Markdown.php), with the blank lines under it: '' when there is none. The visual editor knows nothing of it (it made it
+ *  src/Library/Markdown.php), with the blank lines under it: '' when there is none. The visual editor knows nothing of it (it made it
  *  a heading), so it never sees it: the header is put back as it was. */
 function mdFront(text) {
   const lines = String(text || '').split('\n');

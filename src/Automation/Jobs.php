@@ -257,7 +257,7 @@ final class Jobs
             if (count(self::$procs) >= $this->app->cfg->maxParallelJobs) break;
             if (($j['kind'] ?? '') === 'conductor') continue; // a Tier-D code session: the conductor runs it, not the in-process engine
             if (!$store->claimJob((int)$j['id'])) continue;
-            $proc = proc_open([PHP_BINARY, dirname(__DIR__) . '/bin/talixio', 'job', (string)$j['id']], [0 => ['file', '/dev/null', 'r'], 1 => STDERR, 2 => STDERR], $pipes);
+            $proc = proc_open([PHP_BINARY, dirname(__DIR__, 2) . '/bin/talixio', 'job', (string)$j['id']], [0 => ['file', '/dev/null', 'r'], 1 => STDERR, 2 => STDERR], $pipes);
             if (is_resource($proc)) self::$procs[(int)$j['id']] = $proc;
             else $store->updateJob((int)$j['id'], ['status' => 'failed', 'result' => 'Could not start the job process.', 'finished' => time()]);
         }

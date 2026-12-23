@@ -102,7 +102,7 @@ Frédéric : « 1 seule connexion pour tous les espaces », et les trois proposi
    autres ». Les sessions d'avant la 1.102.0 restent valides et entrent dans la liste à leur requête suivante.
 3. **B, les clés d'accès (livrée en 1.108.0).** Après une connexion par mot de passe, l'app propose une fois de créer une
    clé d'accès (WebAuthn, vérification de la personne exigée) ; la page de connexion la propose ensuite en premier. Elle
-   vaut mot de passe et code d'authentification. Vérification ES256/RS256 écrite en PHP (`src/Passkeys.php`, `src/Cbor.php`),
+   vaut mot de passe et code d'authentification. Vérification ES256/RS256 écrite en PHP (`src/Web/Passkeys.php`, `src/Web/Cbor.php`),
    attestation « none ». Chaque clé garde l'adresse où elle a été créée ; changer le mot de passe les supprime toutes.
    Réglages → Sécurité → *Clés d'accès* les liste et les supprime. Navigateur du téléphone visé : Chrome sur
    Android.

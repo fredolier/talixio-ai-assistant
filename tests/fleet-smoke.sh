@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 1.72.25: the app image started the way the fleet starts an assistant (src/Fleet.php, spec()), not the way the suites run
+# 1.72.25: the app image started the way the fleet starts an assistant (src/Fleet/Fleet.php, spec()), not the way the suites run
 # it (as root, with Docker's default capabilities). Production found the difference: an assistant moved to FrankenPHP
 # looped on "exec: frankenphp: Operation not permitted". For the server given, with its sandbox off and on:
 #   - the container must answer its health check (the route Fleet's Healthcheck asks for) within 90 s;

@@ -66,7 +66,7 @@ foreach (['/app.js' => 'javascript', '/app.css' => 'text/css', '/icon.svg' => 'i
 }
 [$c, $h, $b] = $req($pa, '/sw.js');
 check("servers ($server): /sw.js (the service worker, from Web) is served", $c === 200 && str_contains($h['content-type'] ?? '', 'javascript') && $b !== '', "$c");
-foreach (['/../src/App.php', '/%2e%2e/src/App.php', '/i18n/../../src/App.php', '/../router.php', '/router.php', '/../../VERSION', '/.git/config'] as $bad) {
+foreach (['/../src/Core/App.php', '/%2e%2e/src/Core/App.php', '/i18n/../../src/Core/App.php', '/../router.php', '/router.php', '/../../VERSION', '/.git/config'] as $bad) {
     [$c, , $b] = $req($pa, $bad);
     check("servers ($server): $bad gives nothing of the code", !str_contains($b, 'namespace Talixio') && !str_contains($b, 'Front controller') && !str_contains($b, '[core]')
         && !preg_match('/^\d+\.\d+\.\d+\s*$/', $b) && $c !== 500, "$c " . substr($b, 0, 80));

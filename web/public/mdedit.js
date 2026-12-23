@@ -23,7 +23,7 @@
   const phone = () => matchMedia('(max-width:767px)').matches;
   const KINDS = { NOTE: ['Note', 'info'], TIP: ['Tip', 'star'], IMPORTANT: ['Important', 'circle-exclamation-point'], WARNING: ['Warning', 'triangle-exclamation-point'], CAUTION: ['Caution', 'shield'] };
 
-  // ---- the file's text to the page: a remark plugin over Milkdown's tree (the same rules as src/Markdown.php) ----
+  // ---- the file's text to the page: a remark plugin over Milkdown's tree (the same rules as src/Library/Markdown.php) ----
   /** What stands between an opening and a closing mark becomes one node of $type; a mark alone stays as it is. */
   function pair(kids, open, close, type) {
     const out = [];

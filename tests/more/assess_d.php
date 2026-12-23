@@ -154,7 +154,7 @@ check('assess G7: the hooks report when a tool has run', isset(AgentHub::claudeS
 
 // ---- the agent factory is frozen; a stale comment
 check('assess D4: the backlog records the freeze', str_contains((string)file_get_contents("$root/docs/ROADMAP.md"), 'Agent factory frozen (assessor, 2026-12-02)'));
-check('assess D4: PermCheck no longer says nothing is allowed without your click', !str_contains((string)file_get_contents("$root/src/PermCheck.php"), 'nothing is allowed without your click'));
+check('assess D4: PermCheck no longer says nothing is allowed without your click', !str_contains((string)file_get_contents("$root/src/Coding/PermCheck.php"), 'nothing is allowed without your click'));
 
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");
 if (realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) tests_done();

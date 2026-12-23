@@ -1,6 +1,6 @@
 // 1.98.0 (docs/design/explorateur.md, task 4.1): the assistant beside the open file proposes a change to it. Its changes are
 // shown one by one (removed lines, added lines, the words that differ marked), each accepted or refused; the accepted ones
-// go into the editor, unsaved until saved. A Markdown page shows them in its text instead (1.232.0, propose1232.mjs). With the echo model, « replace A with B » is done (src/EchoProvider.php).
+// go into the editor, unsaved until saved. A Markdown page shows them in its text instead (1.232.0, propose1232.mjs). With the echo model, « replace A with B » is done (src/Model/EchoProvider.php).
 import { idle } from './flows.mjs';
 
 const FOLDER = '/Docedit 198';

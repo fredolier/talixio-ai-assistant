@@ -1,6 +1,6 @@
 // 1.232.0: the assistant's changes shown in the Markdown page itself: the words taken out struck through, the new ones beside
 // them, each change accepted or refused in the text or from the bar above; asked for the whole page or for the words selected.
-// With the echo model, « replace A with B » is done, and a passage is put in capitals otherwise (src/EchoProvider.php).
+// With the echo model, « replace A with B » is done, and a passage is put in capitals otherwise (src/Model/EchoProvider.php).
 import { idle } from './flows.mjs';
 
 const FOLDER = '/Propose 1232';

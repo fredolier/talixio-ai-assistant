@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // Which tests cover a class: php tests/which.php AgentHub   (the file named after it first, then those that name it most)
 $class = $argv[1] ?? '';
-if (!preg_match('/^\w+$/', $class) || !is_file(dirname(__DIR__) . "/src/$class.php")) { fwrite(STDERR, "usage: php tests/which.php <a class of src/, e.g. AgentHub>\n"); exit(2); }
+if (!preg_match('/^\w+$/', $class) || !glob(dirname(__DIR__) . "/src/*/$class.php")) { fwrite(STDERR, "usage: php tests/which.php <a class of src/, e.g. AgentHub>\n"); exit(2); }
 $found = [];
 foreach (array_merge([__DIR__ . '/run.php'], glob(__DIR__ . '/more/*.php')) as $f) {
     // the class by its name, or by App's method that gives it: $app->agentHub()

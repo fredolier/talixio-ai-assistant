@@ -17,7 +17,7 @@ Internet ──► Caddy (HTTPS) ── /admin/ ──► admin page ──► a
   other, the admin page, the agent or Ollama.
 - **The agent** is the only part with Docker access, and it only knows fixed actions (create,
   start, stop, remove an assistant, reset a password, update, reload Caddy). It builds every
-  container from one locked template (`src/Fleet.php`): no privileges, read-only system, memory and
+  container from one locked template (`src/Fleet/Fleet.php`): no privileges, read-only system, memory and
   CPU limits, its own volume and network. The admin page can't pass it any Docker option.
 - **The admin page** talks to the agent only. Password and authenticator code are both required;
   optional list of allowed addresses; every action is logged (Activity tab). Locked out by that list:
@@ -69,7 +69,7 @@ person gets 2 GB and 2 processors so that it fits.
 ### Services, on and off from the admin page
 Admin page → **Services**: memory search (Ollama), transcription (whisper.cpp), Talia's voice (Piper), documents
 (Collabora Online) and forecasts (TimesFM). The page names one of these five; the agent does the rest from what is
-written in `src/FleetServices.php` (images, pinned files and their SHA-256, limits), and refuses anything else. What was
+written in `src/Fleet/FleetServices.php` (images, pinned files and their SHA-256, limits), and refuses anything else. What was
 chosen there is kept in the agent's state and wins over `.env`; `install-stack.sh` reads it back (`fleetctl.php chosen`),
 unless one of its options (below) is given again.
 

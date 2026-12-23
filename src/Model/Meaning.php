@@ -91,7 +91,7 @@ final class Meaning
     {
         if (self::shared()) throw new \InvalidArgumentException('On this server the models are downloaded by the administrator (admin page → Settings → Shared memory search).');
         $this->app->store->set('meaning_pull', json_encode(['model' => $model, 'state' => 'running', 'ts' => time()]));
-        Background::start([PHP_BINARY, dirname(__DIR__) . '/bin/talixio', 'embeddings-pull', $model], $this->app->mainCfg->dataDir . '/embeddings-pull.log');
+        Background::start([PHP_BINARY, dirname(__DIR__, 2) . '/bin/talixio', 'embeddings-pull', $model], $this->app->mainCfg->dataDir . '/embeddings-pull.log');
     }
 
     /** The background download (talixio embeddings-pull MODEL). */

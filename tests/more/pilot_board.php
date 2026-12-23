@@ -115,7 +115,7 @@ check('pilot: the daily cap is bounded', $pilot->overview()['daily_cap'] === 200
 $stf = $app->cfg->dataDir . '/pilot-status.md';
 $pilot->setPolicy(['rules' => ['Rule after the status file']]);
 check('pilot: a setting change writes no status file', !is_file($stf));
-check('pilot: the board autonomy no longer reaches into the relay for its status file', !str_contains((string)file_get_contents(__DIR__ . '/../../src/Pilot.php'), 'refreshStatusFile'));
+check('pilot: the board autonomy no longer reaches into the relay for its status file', !str_contains((string)file_get_contents(__DIR__ . '/../../src/Coding/Pilot.php'), 'refreshStatusFile'));
 
 Pilot::$model = null;
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");
