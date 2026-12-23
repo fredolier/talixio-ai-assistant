@@ -7,6 +7,23 @@ final class Store
 {
     public \PDO $db;
 
+    /**
+     * Indexes that hold every column a frequent query needs, so it never opens the rows: a file's row carries its whole text,
+     * a passage's its text, a vector's 2 KB. Without them, the folder list or a message's memory search read 130 MB of the disk.
+     * On a big database they are built after the start, in the background (buildIndexes): until then the queries work, slower.
+     */
+    private const COVERING = [
+        'usage_ts_cost' => 'usage(ts, account, cost_usd)',
+        'messages_space_ts' => 'messages(space, ts)',
+        'messages_answers' => "messages(space, id) WHERE role = 'assistant'",
+        'files_list' => 'files(deleted_at, folder, name, mime, kind, size, duration, path, note, created, changed, changed_by, status)',
+        'notifications_unread' => 'notifications(id) WHERE read_at IS NULL',
+        'embeddings_model' => 'embeddings(model)',
+        'docs_meta' => 'docs(id, kind, ref, space)',
+    ];
+    /** Up to this size the covering indexes are built with the schema: it takes a moment. */
+    private const SMALL = 32 << 20;
+
     public function __construct(public readonly string $path)
     {
         if ($path !== ':memory:' && !is_dir(dirname($path))) mkdir(dirname($path), 0750, true);
@@ -20,6 +37,9 @@ final class Store
             try { if ($this->path === ':memory:' || strtolower((string)$this->db->query('PRAGMA journal_mode')->fetchColumn()) !== 'wal') $this->db->exec('PRAGMA journal_mode=WAL'); break; }
             catch (\PDOException $e) { if ($try >= 50 || !str_contains($e->getMessage(), 'locked')) throw $e; usleep(100_000); }
         }
+        // a WAL database stays whole after a power cut without waiting for the disk at each write (each wait is 10 to 25 ms on a
+        // hard disk, and an answer makes a dozen); only the last moments before the cut could be missing
+        $this->db->exec('PRAGMA synchronous=NORMAL');
         $this->migrateOnce();
     }
 
@@ -128,7 +148,7 @@ final class Store
         $this->addColumn('jobs', 'role', "TEXT NOT NULL DEFAULT ''"); // the worker role this job runs (kind='worker')
         $this->addColumn('jobs', 'session', "TEXT NOT NULL DEFAULT ''"); // a Tier-D delegated code session's handle (kind='conductor', Conductor)
         // what is read often: the costs of the day and month (every status call), the queue, a directive's workers, the routines due (audit Q18)
-        $this->db->exec('CREATE INDEX IF NOT EXISTS usage_ts ON usage(ts); CREATE INDEX IF NOT EXISTS jobs_status ON jobs(status);
+        $this->db->exec('CREATE INDEX IF NOT EXISTS jobs_status ON jobs(status);
             CREATE INDEX IF NOT EXISTS jobs_directive ON jobs(directive) WHERE directive IS NOT NULL; CREATE INDEX IF NOT EXISTS tasks_next_run ON tasks(next_run) WHERE enabled = 1;');
         $this->addColumn('jobs', 'trust', "TEXT NOT NULL DEFAULT ''"); // what the job read (Privacy::snapshot as JSON): carried into the work that follows it
         // the sorted inbox (Triage); also read by a contact's page, so it exists from the start
@@ -183,6 +203,7 @@ final class Store
         $this->addColumn('usage', 'cache_read', 'INTEGER NOT NULL DEFAULT 0');
         $this->addColumn('usage', 'cache_write', 'INTEGER NOT NULL DEFAULT 0');
         $this->addColumn('usage', 'account', "TEXT NOT NULL DEFAULT ''"); // the AI account billed ('' = the main settings, '-' = another service)
+        if ($this->path === ':memory:' || (int)@filesize($this->path) + (int)@filesize($this->path . '-wal') <= self::SMALL) $this->createIndexes(); // else: buildIndexes()
         // the user's 👍/👎 on what routines send (Routines), fed back into their next runs
         $this->db->exec('CREATE TABLE IF NOT EXISTS routine_feedback(id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, task INTEGER NOT NULL DEFAULT 0, title TEXT NOT NULL,
                 item TEXT NOT NULL, vote INTEGER NOT NULL, note TEXT NOT NULL DEFAULT \'\', message INTEGER);
@@ -253,6 +274,43 @@ final class Store
             $this->set('docs_backfilled', '1');
         }
         $this->piiRedoLeftReal();
+    }
+
+    /** The covering indexes this database does not have yet. @return list<string> */
+    public function missingIndexes(): array
+    {
+        return array_values(array_diff(array_keys(self::COVERING), $this->db->query("SELECT name FROM sqlite_master WHERE type = 'index'")->fetchAll(\PDO::FETCH_COLUMN)));
+    }
+
+    /** "INDEXED BY …" for a query that must read that index, or nothing while it is not built (SQLite refuses an unknown index). */
+    public function indexedBy(string $index): string { return in_array($index, $this->missingIndexes(), true) ? '' : "INDEXED BY $index"; }
+
+    /**
+     * Builds the missing covering indexes while the assistant answers (`talixio database-indexes`, started by the worker).
+     * Building one stops the other processes' writes, so the file is first read once without any lock: SQLite then finds it in
+     * memory, not on the disk, and each lock is short. One index at a time, with a pause for the writes that waited.
+     */
+    public function buildIndexes(): int
+    {
+        $lock = fopen("$this->path.indexes.lock", 'c');
+        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) return 0; // another process is at it
+        try {
+            if (!$this->missingIndexes()) return 0;
+            // by another program: closing the file here would drop the locks SQLite holds on it for this process
+            exec('nice -n 19 cat ' . escapeshellarg($this->path) . ' > /dev/null 2>&1');
+            return $this->createIndexes(300_000);
+        } finally { flock($lock, LOCK_UN); fclose($lock); }
+    }
+
+    private function createIndexes(int $pause = 0): int
+    {
+        $missing = $this->missingIndexes();
+        foreach ($missing as $name) {
+            $this->db->exec("CREATE INDEX IF NOT EXISTS $name ON " . self::COVERING[$name]);
+            if ($pause) usleep($pause);
+        }
+        $this->db->exec('DROP INDEX IF EXISTS usage_ts'); // usage_ts_cost holds it
+        return count($missing);
     }
 
     /**
@@ -612,8 +670,8 @@ final class Store
     public function updateDirective(int $id, array $fields): void { $this->update('directives', $id, $fields); }
     /** Atomically move a running directive to 'finalizing' so only one finishing worker finalizes it. */
     public function claimDirective(int $id): bool { return $this->q("UPDATE directives SET status='finalizing' WHERE id=? AND status='running'", [$id])->rowCount() > 0; }
-    /** Newest first; optionally only one space and/or one tag, archived or not, matching some words. */
-    public function jobs(int $limit = 50, ?int $space = null, string $tag = '', ?bool $archived = null, string $search = ''): array
+    /** Newest first; optionally only one space and/or one tag, archived or not, matching some words. $brief: without the instructions and the report. */
+    public function jobs(int $limit = 50, ?int $space = null, string $tag = '', ?bool $archived = null, string $search = '', bool $brief = false): array
     {
         $where = ["(kind IS NULL OR kind != 'worker')"]; $args = []; // workers show under their directive, not in the flat list
         if ($space !== null) { $where[] = 'space = ?'; $args[] = $space; }
@@ -624,7 +682,8 @@ final class Store
             $like = '%' . addcslashes($w, '%_\\') . '%'; array_push($args, $like, $like, $like);
         }
         $args[] = $limit;
-        return $this->q('SELECT * FROM jobs' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY id DESC LIMIT ?', $args)->fetchAll();
+        $cols = $brief ? implode(', ', array_diff(array_column($this->q('PRAGMA table_info(jobs)')->fetchAll(), 'name'), ['instructions', 'result', 'trust'])) : '*';
+        return $this->q("SELECT $cols FROM jobs" . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY id DESC LIMIT ?', $args)->fetchAll();
     }
 
     public function archivedJobs(): int { return (int)$this->q('SELECT COUNT(*) FROM jobs WHERE archived = 1')->fetchColumn(); }

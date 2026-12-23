@@ -12,6 +12,16 @@ final class AppScript
     /** The files, in the order they run. */
     public static function files(): array { return glob(dirname(__DIR__, 2) . '/web/app/*.js') ?: []; }
 
+    /**
+     * How long the browser may keep a script or a style. Under the address of the version served now, a year: what it
+     * holds never changes, a new version has a new address. Anywhere else (no version, or one a page kept from before an
+     * update asks for), it asks again each time.
+     */
+    public static function cacheControl(string $path): string
+    {
+        return str_starts_with($path, '/v/' . Web::assetVersion() . '/') ? 'public, max-age=31536000, immutable' : 'no-cache';
+    }
+
     /** app.js: the files one after the other, each under its name (the browser's console gives lines of the whole). */
     public static function source(): string
     {

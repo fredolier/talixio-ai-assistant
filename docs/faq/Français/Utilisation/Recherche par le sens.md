@@ -18,6 +18,8 @@ d'embeddings (la carte *Embeddings*). **Réglages → Bibliothèque et mémoire 
   la recherche par les mots reste disponible ; l'avancement s'affiche sous les choix.
 - **Mesurer sur ce serveur** donne le temps d'une recherche, d'une indexation (par passage) et de la
   comparaison avec tous les vecteurs : de quoi décider sur des chiffres.
+- Avec un modèle **sur ce serveur**, Ollama le garde chargé une heure après usage. Ensuite, il est rechargé quand vous ouvrez
+  une conversation ; si une réponse part avant qu'il soit prêt, elle cherche par les mots au bout de 4 secondes.
 - Les espaces **Secrets** ne sont indexés que par un modèle sur ce serveur, les **Confidentiels** aussi par
   le fournisseur européen. Avec un autre service en ligne, on y cherche par les mots.
 - **sqlite-vec** (dans l'image Docker, et installé par `install.sh`) compare les vecteurs dans SQLite,

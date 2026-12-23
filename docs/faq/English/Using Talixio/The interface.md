@@ -63,7 +63,8 @@ The *Today* page, first in the menu (in *More* on a phone), says where things st
 ## The chat
 
 - The conversation reads as one column in the middle of the screen. Your messages sit on a light grey background; the
-  assistant's answers are plain text, without a frame.
+  assistant's answers are plain text, without a frame, and show while they are being written. A conversation opens on its
+  last 60 messages; *Show earlier messages*, at the top, brings the others.
 - The box where you write is a card at the bottom: you type on top, and the buttons sit underneath it: the paper clip
   (attach a file) on the left; Dictate, Record a voice note or a meeting, and Send on the right.
 - An action waiting for your approval shows « Waiting for approval », what the assistant wants to do, and **Show the

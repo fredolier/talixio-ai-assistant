@@ -8,7 +8,7 @@ if (preg_match('#^/(?:v/[0-9a-f]{12}/)?app\.js$#', $path)) {
     require_once __DIR__ . '/../src/autoload.php';
     $js = Talixio\AppScript::source();
     header('Content-Type: text/javascript; charset=utf-8');
-    header('Cache-Control: no-cache');
+    header('Cache-Control: ' . Talixio\AppScript::cacheControl($path));
     header('Content-Length: ' . strlen($js));
     header('X-Content-Type-Options: nosniff');
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') echo $js;
@@ -16,8 +16,9 @@ if (preg_match('#^/(?:v/[0-9a-f]{12}/)?app\.js$#', $path)) {
 }
 // the app's scripts and styles under their version (v/<version>/app.css): a new address for every version
 if (preg_match('#^/v/[0-9a-f]{12}/((?:i18n/)?[a-z0-9]+\.(js|css))$#', $path, $m) && is_file(__DIR__ . '/public/' . $m[1])) {
+    require_once __DIR__ . '/../src/autoload.php';
     header('Content-Type: ' . ($m[2] === 'css' ? 'text/css' : 'text/javascript') . '; charset=utf-8');
-    header('Cache-Control: no-cache');
+    header('Cache-Control: ' . Talixio\AppScript::cacheControl($path));
     readfile(__DIR__ . '/public/' . $m[1]);
     return true;
 }

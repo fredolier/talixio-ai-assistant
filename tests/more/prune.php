@@ -25,7 +25,7 @@ $s->q('INSERT INTO tool_log(ts, tool, args, result) VALUES (?, ?, ?, ?)', [$now 
 $s->prune($now, 0);
 check('prune: 0 days keeps the whole tool log', (int)$s->q("SELECT COUNT(*) FROM tool_log WHERE result = 'very old'")->fetchColumn() === 1);
 $idx = array_column($s->q("SELECT name FROM sqlite_master WHERE type = 'index'")->fetchAll(), 'name');
-check('prune: the often-read columns are indexed', !array_diff(['usage_ts', 'jobs_status', 'jobs_directive', 'tasks_next_run'], $idx), json_encode($idx));
+check('prune: the often-read columns are indexed', !array_diff(['usage_ts_cost', 'jobs_status', 'jobs_directive', 'tasks_next_run'], $idx), json_encode($idx));
 $plan = implode(' ', array_column($s->q('EXPLAIN QUERY PLAN SELECT COALESCE(SUM(cost_usd),0) FROM usage WHERE ts >= ?', [$now])->fetchAll(), 'detail'));
 check('prune: the costs of the day read through the index', str_contains($plan, 'usage_ts'), $plan);
 
