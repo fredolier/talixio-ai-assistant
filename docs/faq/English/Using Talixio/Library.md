@@ -166,7 +166,7 @@ another PDF bring none of its annotations. A protected (encrypted) PDF cannot be
 for someone whose level lets them change the file.
 
 ## Word, Excel and PowerPoint in the app (Collabora Online)
-When your server has **Collabora Online** (on a Docker server, installed with `install-stack.sh --with-collabora`; or
+When your server has **Collabora Online** (on a Docker server, turned on in the admin page → **Services**; or
 set its address in **Settings → Documents → Collabora Online address**), a Word, Excel, PowerPoint or OpenDocument file
 opens on an **Edit** tab: the document editor, inside the reader, with its own menus. Its changes are saved by the
 editor itself (and when you close it); each save is a **new version** of the file, the earlier one kept in its

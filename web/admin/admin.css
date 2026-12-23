@@ -71,3 +71,11 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0} pre.out{background
 .store-list .card p{margin:0} .store-list details pre{max-height:320px;overflow:auto}
 #store-note .warn{color:var(--warn)}
 #ips-warn{color:var(--warn)}
+/* services */
+.svc-list{display:grid;gap:10px;margin-top:12px}
+.svc-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.svc-card h3{margin:0;font-size:1rem} .svc-card p{margin:6px 0 0}
+.svc-card label.inline{margin:0;max-width:100%} .svc-card .pick{margin-top:10px;align-items:flex-end}
+p.warn{color:var(--warn)}
+#svc-job{margin:0 0 4px}
+@media (max-width:600px){.svc-card .btn{flex:1 1 100%;order:9}}

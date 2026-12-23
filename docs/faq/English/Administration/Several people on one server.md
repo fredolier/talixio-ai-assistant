@@ -16,8 +16,9 @@ Ollama, the agent and the admin page, then shows a **setup code**.
   stop, restart, check, back up, limits (memory, processors), new password,
   reset two-step sign-in, remove (with or without their data).
 - *From another server*: bring in an existing assistant (see *Moving an assistant to another server*).
+- **Services**: turn on memory search, transcription, Talia's voice, documents and forecasts (see *Services on the server*).
 - **Updates**, **Settings** (domain, addresses as /person or as subdomains, default
-  limits, Ollama, Google client, the mail server's name for incoming email, shared European provider, and the Europe lock with its mode and allowed addresses: the people cannot undo it, see *Staying in Europe*), **Security** (allowed addresses, password), **Activity** (log).
+  limits, Google client, the mail server's name for incoming email, shared European provider, and the Europe lock with its mode and allowed addresses: the people cannot undo it, see *Staying in Europe*), **Security** (allowed addresses, password), **Activity** (log).
   The allowed addresses apply to every visitor; only the admin container's own health check, from inside the container,
   gets past them, and it receives nothing but « ok ».
   Behind a second proxy (one of your own in front of the server), the page sees the address of the person, not the

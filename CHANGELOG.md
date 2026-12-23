@@ -18,6 +18,25 @@ The assistant changes a Markdown page, and its changes show in the text.
 - **Added:** a passage of a document too long to be changed whole can be changed.
 - FAQ: Library, in both languages.
 
+## 1.231.0 (2026-12-23)
+
+The server's services, turned on and off from the admin page.
+
+- **Added:** the admin page has a **Services** tab: memory search (Ollama), transcription (whisper.cpp), Talia's voice
+  (Piper), documents (Collabora Online) and forecasts (TimesFM). One button downloads what is needed, starts the service
+  and connects every assistant, with its progress; another stops it and, if asked, frees the disk. No command to type.
+- **Added:** before turning a service on, the page says what it takes and warns when memory or disk is short. Transcription
+  offers to give the assistants the memory its best model needs.
+- **Added:** Talia's voice on a Docker server: three French voices and an English one, shared by every assistant.
+- **Changed:** the shared Ollama's settings moved from the Settings tab to Services.
+- **Changed:** `install-stack.sh` keeps what was chosen in the Services tab, unless one of its options is given again.
+- **Security:** the page can only name one of these five services. Images, addresses and limits are fixed in the agent, the
+  files for transcription and the voice are checked against their SHA-256, and downloads run in a container that sees one
+  volume and nothing else.
+- **Fixed:** a reply sent to a coding session could show twice in its thread, when the session resumed at the very moment
+  its machine reported it.
+- FAQ: Services on the server (new), in both languages, and the pages that gave the commands.
+
 ## 1.230.1 (2026-12-23)
 - The visibility objective, checked before its launch: a prepared site article longer than 4 000 characters came back cut
   (the team's mission list keeps the start and the end of a result) and would have gone out with the mark of the cut inside;

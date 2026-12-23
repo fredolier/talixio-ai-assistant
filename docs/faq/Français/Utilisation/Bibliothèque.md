@@ -184,7 +184,7 @@ inscrites. Les pages ajoutées depuis un autre PDF n'apportent pas ses annotatio
 être modifié ainsi. Pages n'apparaît que pour quelqu'un dont le niveau permet de modifier le fichier.
 
 ## Word, Excel et PowerPoint dans l'application (Collabora Online)
-Quand votre serveur a **Collabora Online** (sur un serveur Docker, installé avec `install-stack.sh --with-collabora` ; ou
+Quand votre serveur a **Collabora Online** (sur un serveur Docker, activé dans la page d'administration → **Services** ; ou
 indiquez son adresse dans **Réglages → Documents → Adresse de Collabora Online**), un fichier Word, Excel, PowerPoint ou
 OpenDocument s'ouvre sur un onglet **Modifier** : l'éditeur de documents, dans le lecteur, avec ses propres menus. Ses
 modifications sont enregistrées par l'éditeur lui-même (et à sa fermeture) ; chaque enregistrement est une **nouvelle

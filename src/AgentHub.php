@@ -227,8 +227,8 @@ final class AgentHub
                 // 1.49.1: a reply sent from here reaches Claude Code as the Stop hook's feedback, and comes back as a prompt:
                 // it is already in the thread (queued, then delivered) and was already counted as your answer
                 if (str_contains($p, self::RELAYED)) break;
-                if ((int)$s['job'] > 0 && $this->justDelivered($id, $p)) break; // 1.50.0: a reply the listener resumed it with, already shown
-                if ((int)$s['job'] > 0 && $this->deliverResumed($s, $p)) break; // 1.163.0: the same, when its prompt arrives before the listener said it started
+                // 1.50.0: a reply the listener resumed it with, already shown. 1.163.0: the same, when its prompt arrives before the listener said it started
+                if ((int)$s['job'] > 0 && $this->alone(fn() => $this->justDelivered($id, $p) || $this->deliverResumed($s, $p))) break;
                 $lastEv = $this->app->store->q('SELECT kind, text FROM agent_events WHERE session = ? ORDER BY id DESC LIMIT 1', [$id])->fetch();
                 if (!$lastEv || $lastEv['kind'] !== 'started' || trim($lastEv['text']) !== trim($p)) $this->log($id, 'you', 'prompt', $p); // a started job's prompt is already shown
                 if ($s['state'] === 'waiting') { // answered in the terminal: what the assistant expected is scored, and the answer is a decision (1.44.0)
@@ -377,7 +377,18 @@ final class AgentHub
         return [200, implode("\n\n", array_column($c, 'text'))];
     }
 
-    /** The prompt is the text of the replies delivered last (the listener resumed the session with them, joined) */
+    /**
+     * 1.231.0: read then write with no other request in between. The listener's « started » and the resumed session's
+     * prompt come at the same instant, each delivers the replies if the other has not: without this both did.
+     */
+    private function alone(callable $do): mixed
+    {
+        $db = $this->app->store->db;
+        $db->exec('BEGIN IMMEDIATE'); // waits (busy_timeout) for the other one
+        try { $r = $do(); $db->exec('COMMIT'); return $r; }
+        catch (\Throwable $e) { try { $db->exec('ROLLBACK'); } catch (\Throwable) {} throw $e; }
+    }
+
     /**
      * 1.163.0: the resumed session's prompt can reach us before the listener reports that the resume started (the browser
      * suite's « agent resume » check showed the reply twice in CI): if that prompt is exactly the replies the resume
@@ -395,6 +406,7 @@ final class AgentHub
         return true;
     }
 
+    /** The prompt is the text of the replies delivered last (the listener resumed the session with them, joined) */
     private function justDelivered(string $id, string $p): bool
     {
         $t = [];
@@ -923,10 +935,12 @@ final class AgentHub
         if ($state === 'started') {
             if ($j['state'] === 'cancelled') return [200, ['stop' => true]]; // cancelled while it was on its way: the listener ends it at once
             if ($j['state'] === 'sent' && $j['session'] !== '' && (int)$j['upto'] > 0 && ($s = $this->get($j['session']))) { // 1.52.1: the resume started: its replies are delivered now
-                $c = $this->app->store->q("SELECT * FROM agent_commands WHERE session = ? AND delivered IS NULL AND kind = 'reply' AND id <= ? ORDER BY id", [$s['id'], (int)$j['upto']])->fetchAll();
-                foreach (array_slice($c, 1) as $more) $this->deliver($more, []);
-                if ($c) $this->deliver($c[0], ['state' => 'working', 'question' => '', 'seq' => (int)$s['seq'] + 1, 'updated' => $now]);
-                $this->app->store->q('UPDATE agent_jobs SET upto = 0, tries = 0 WHERE id = ?', [$jid]);
+                $this->alone(function () use ($s, $j, $jid, $now) {
+                    $c = $this->app->store->q("SELECT * FROM agent_commands WHERE session = ? AND delivered IS NULL AND kind = 'reply' AND id <= ? ORDER BY id", [$s['id'], (int)$j['upto']])->fetchAll();
+                    foreach (array_slice($c, 1) as $more) $this->deliver($more, []);
+                    if ($c) $this->deliver($c[0], ['state' => 'working', 'question' => '', 'seq' => (int)$s['seq'] + 1, 'updated' => $now]);
+                    $this->app->store->q('UPDATE agent_jobs SET upto = 0, tries = 0 WHERE id = ?', [$jid]);
+                });
             }
             $this->app->store->q("UPDATE agent_jobs SET state = CASE WHEN session = '' THEN 'started' WHEN state = 'sent' THEN 'running' ELSE state END, pid = ?, updated = ? WHERE id = ?", [$pid, $now, $jid]);
         } else {

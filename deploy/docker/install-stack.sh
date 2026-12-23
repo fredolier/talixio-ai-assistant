@@ -23,11 +23,13 @@
 #   --with-collabora
 #                 also start Collabora Online (about 2 GB of memory): Word, Excel and PowerPoint files are then edited
 #                 in the assistants, under https://<domain>/collabora. Each save is a new version of the file.
+# These three can also be turned on and off later in the admin page → Services, without this script: it keeps what was
+# chosen there, unless one of the options above is given again.
 # Run it again to rebuild the image from this clone and restart the stack (the data stays).
 set -euo pipefail
 cd "$(dirname "$0")"
 STACK="$PWD"; REPO="$(cd ../.. && pwd)"
-DOMAIN=""; EMAIL=""; MIGRATE=""; NAME=""; PROXY=""; WMODEL="large-v3-turbo-q5_0"; REBUILD_BASE=""; WITH_MODELS=""; WITH_COLLABORA=""
+DOMAIN=""; EMAIL=""; MIGRATE=""; NAME=""; PROXY=""; WMODEL=""; REBUILD_BASE=""; WITH_MODELS=""; WITH_COLLABORA=""; ASKED_WMODEL=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --domain) DOMAIN="$2"; shift 2 ;;
@@ -35,17 +37,18 @@ while [ $# -gt 0 ]; do
     --migrate) MIGRATE="$2"; shift 2 ;;
     --name) NAME="$2"; shift 2 ;;
     --behind-proxy) PROXY="$2"; shift 2 ;;
-    --whisper-model) WMODEL="$2"; shift 2 ;;
+    --whisper-model) WMODEL="$2"; ASKED_WMODEL="$2"; shift 2 ;;
     --rebuild-base) REBUILD_BASE=1; shift ;;
     --with-models) WITH_MODELS=1; shift ;;
     --with-collabora) WITH_COLLABORA=1; shift ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
 done
+ASKED_MODELS="$WITH_MODELS"; ASKED_COLLABORA="$WITH_COLLABORA" # before .env is read, which sets the same names
 say() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 # these go into commands and into .env, which is read as shell: plain names only (audit, lot 6)
 [ -z "$MIGRATE" ] || [[ "$MIGRATE" =~ ^[a-z][a-z0-9-]{1,29}$ ]] || { echo "--migrate: 2 to 30 lower-case letters, digits or dashes, starting with a letter" >&2; exit 2; }
-[[ "$WMODEL" =~ ^[A-Za-z0-9._-]{1,60}$ ]] || { echo "--whisper-model: a model name such as large-v3-turbo-q5_0, small or none" >&2; exit 2; }
+[ -z "$WMODEL" ] || [[ "$WMODEL" =~ ^[A-Za-z0-9._-]{1,60}$ ]] || { echo "--whisper-model: a model name such as large-v3-turbo-q5_0, small or none" >&2; exit 2; }
 [ -z "$PROXY" ] || [[ "$PROXY" =~ ^([0-9.]+:|\[[0-9a-fA-F:]+\]:)?[0-9]{1,5}$ ]] || { echo "--behind-proxy: [ADDR:]PORT, e.g. 8080 or 127.0.0.1:8080" >&2; exit 2; }
 [ -z "$DOMAIN" ] || [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]{1,253}$ ]] || { echo "--domain: a host name such as assistant.example.com" >&2; exit 2; }
 [ -z "$EMAIL" ] || [[ "$EMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || { echo "--email: an address such as you@example.com" >&2; exit 2; }
@@ -112,6 +115,16 @@ fi
 sed -i '/^CADDY_DOMAIN_ALIAS=/d' "$ENV" # 1.102.4 wrote it behind a proxy: the public name does not answer from the server (1.102.5)
 set -a; . "$ENV"; set +a
 
+# the services chosen in the admin page (Services) win over what .env says; an option given now wins over both
+sed -i 's/^WITH_OFFICE=1$/WITH_COLLABORA=1/' "$ENV" 2>/dev/null || true # 1.96.0 called it --with-office (install.sh's --with-office is LibreOffice)
+if docker volume inspect talixio-agent-state >/dev/null 2>&1 && docker image inspect talixio:current >/dev/null 2>&1; then
+  CHOSEN="$(docker run --rm --user 0 --entrypoint php -v talixio-agent-state:/state -v "$REPO:/src:ro" talixio:current /src/deploy/docker/fleetctl.php chosen 2>/dev/null || true)"
+  case "$CHOSEN" in *models=0*) sed -i '/^WITH_MODELS=/d' "$ENV"; WITH_MODELS="$ASKED_MODELS" ;; *models=1*) WITH_MODELS=1 ;; esac
+  case "$CHOSEN" in *collabora=0*) sed -i '/^WITH_COLLABORA=/d' "$ENV"; WITH_COLLABORA="$ASKED_COLLABORA" ;; *collabora=1*) WITH_COLLABORA=1 ;; esac
+  [ -n "$WMODEL" ] || WMODEL="$(printf '%s\n' "$CHOSEN" | sed -n 's/^whisper=\([A-Za-z0-9._-]*\)$/\1/p' | head -1)"
+fi
+[ -n "$WMODEL" ] || WMODEL="large-v3-turbo-q5_0"
+
 # the dependencies (long) are an image of their own, rebuilt only when base.Dockerfile changes; the
 # application on top of it takes seconds
 BASE_TAG="talixio-base:$(sha1sum "$REPO/deploy/docker/base.Dockerfile" | cut -c1-12)"
@@ -124,14 +137,13 @@ if [ -n "$WITH_MODELS" ] || grep -q '^WITH_MODELS=1' "$ENV" 2>/dev/null; then # 
   docker build -t talixio-models:current -f "$REPO/deploy/docker/models.Dockerfile" "$REPO"
   sed -i '/^WITH_MODELS=/d' "$ENV"; echo 'WITH_MODELS=1' >> "$ENV"
 fi
-sed -i 's/^WITH_OFFICE=1$/WITH_COLLABORA=1/' "$ENV" 2>/dev/null || true # 1.96.0 called it --with-office (install.sh's --with-office is LibreOffice)
 if [ -n "$WITH_COLLABORA" ] || grep -q '^WITH_COLLABORA=1' "$ENV" 2>/dev/null; then # Collabora Online (documents): its own image, kept once asked for
   say "Collabora Online will start with the stack (its image downloads the first time)"
   sed -i '/^WITH_COLLABORA=/d' "$ENV"; echo 'WITH_COLLABORA=1' >> "$ENV"
 fi
 # the optional services asked for, together (compose reads one list)
 PROFILES="$(grep -q '^WITH_MODELS=1' "$ENV" && printf 'models,'; grep -q '^WITH_COLLABORA=1' "$ENV" && printf 'collabora,'; true)"
-sed -i '/^COMPOSE_PROFILES=/d' "$ENV"; [ -n "$PROFILES" ] && echo "COMPOSE_PROFILES=${PROFILES%,}" >> "$ENV"
+sed -i '/^COMPOSE_PROFILES=/d' "$ENV"; unset COMPOSE_PROFILES; [ -n "$PROFILES" ] && echo "COMPOSE_PROFILES=${PROFILES%,}" >> "$ENV"
 set -a; . "$ENV"; set +a
 docker tag "$BASE_TAG" talixio-base:current
 say "Building the Talixio image"
@@ -183,6 +195,11 @@ fi
 say "Starting the stack"
 docker compose -f "$STACK/compose.yml" --env-file "$ENV" up -d --remove-orphans
 for i in $(seq 1 30); do docker exec talixio-agent php -r 'exit(0);' 2>/dev/null && break; sleep 1; done
+
+# what was asked with an option is now the choice the admin page shows
+[ -z "$ASKED_MODELS" ] || docker exec talixio-agent php /opt/talixio/deploy/docker/fleetctl.php choose models 1
+[ -z "$ASKED_COLLABORA" ] || docker exec talixio-agent php /opt/talixio/deploy/docker/fleetctl.php choose collabora 1
+[ -z "$ASKED_WMODEL" ] || docker exec talixio-agent php /opt/talixio/deploy/docker/fleetctl.php choose whisper "$ASKED_WMODEL"
 
 if [ -n "$MIGRATE" ]; then
   docker exec talixio-agent php /opt/talixio/deploy/docker/fleetctl.php adopt "$MIGRATE" "$NAME"

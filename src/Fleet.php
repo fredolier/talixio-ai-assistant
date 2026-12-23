@@ -16,11 +16,11 @@ final class Fleet
 {
     public const IMAGE = 'talixio';
     public const BASE_IMAGE = 'talixio-base'; // the dependencies (deploy/docker/base.Dockerfile), tagged with that file's SHA-1
-    public const WHISPER = 'talixio-whisper';  // whisper.cpp models, shared read-only by everyone (install-stack.sh fills it)
+    public const WHISPER = 'talixio-whisper';  // whisper.cpp models, shared read-only by everyone (install-stack.sh or the admin page's Services fill it)
     public const STORE = 'talixio-store';      // the store's catalog: written by the agent, read-only for everyone
     public const PREFIX = 'talixio-';          // containers, volumes and networks of instances: talixio-<id>
     public const CADDY = 'talixio-caddy';
-    public const RESERVED = ['admin', 'api', 'cal', 'share', 'static', 'assets', 'www', 'mail', 'caddy', 'agent', 'ollama', 'control', 'current', 'previous', 'whisper', 'store', 'collabora'];
+    public const RESERVED = ['admin', 'api', 'cal', 'share', 'static', 'assets', 'www', 'mail', 'caddy', 'agent', 'ollama', 'control', 'current', 'previous', 'whisper', 'store', 'collabora', 'models', 'piper', 'setup'];
 
     private string $socket;
     private string $stateFile;
@@ -48,7 +48,9 @@ final class Fleet
         unset($s['settings']['apparmor_unconfined']);
         $s['settings'] = ($s['settings'] ?? []) + ['domain' => getenv('TALIXIO_DOMAIN') ?: 'localhost', 'mode' => 'path', 'memory_mb' => 1024, 'cpus' => 1.5,
             'ollama' => true, 'ollama_model' => 'qwen3-embedding:0.6b', 'google_client_id' => '', 'google_client_secret' => '', 'email_authserv' => '',
-            'eu_provider' => '', 'eu_key' => '', 'eu_url' => '', 'eu_only' => false, 'eu_lock_mode' => 'enforce', 'eu_lock_hosts' => '']; // own-d: enforce by default (owner's decision)
+            'eu_provider' => '', 'eu_key' => '', 'eu_url' => '', 'eu_only' => false, 'eu_lock_mode' => 'enforce', 'eu_lock_hosts' => '',
+            // the optional services (FleetServices). null: not chosen in the admin page, install-stack.sh's options decide
+            'models' => null, 'collabora' => null, 'whisper' => null, 'voice' => false]; // own-d: enforce by default (owner's decision)
         $s['instances'] = $s['instances'] ?? [];
         $s['image'] = $s['image'] ?? ['current' => self::IMAGE . ':current', 'previous' => null];
         return $s;
@@ -103,6 +105,18 @@ final class Fleet
         });
         $this->pruneImages(self::IMAGE . ":$tag");
         $this->job(); // a job the restart cut short
+    }
+
+    /** What the admin page's Services tab chose (FleetServices, install-stack.sh): these four and nothing else. */
+    public function choose(array $d): void
+    {
+        $this->mutate(function (array &$s) use ($d) {
+            foreach (['models', 'collabora', 'voice'] as $k) if (array_key_exists($k, $d)) $s['settings'][$k] = $d[$k] === null ? null : (bool)$d[$k];
+            if (isset($d['whisper'])) {
+                if (!preg_match('/^[A-Za-z0-9._-]{0,60}$/', (string)$d['whisper'])) throw new \InvalidArgumentException('Unexpected model name.');
+                $s['settings']['whisper'] = (string)$d['whisper'];
+            }
+        });
     }
 
     /** Domain, path or subdomains, default limits, shared services. */
@@ -177,12 +191,13 @@ final class Fleet
         if (!empty($i['password_hash'])) $env[] = 'TALIXIO_INIT_PASSWORD_HASH=' . $i['password_hash']; // written once into the volume, then the person's own
         if (!empty($i['reset'])) $env[] = 'TALIXIO_RESET=' . $i['reset'];                                // a new password or 2-step reset, applied once
         if ($set['ollama']) array_push($env, 'TALIXIO_EMBEDDINGS=ollama', 'TALIXIO_EMBEDDINGS_MODEL=' . $set['ollama_model'], 'TALIXIO_OLLAMA_URL=http://' . self::CADDY . ':11434');
-        if (self::modelsOn()) $env[] = 'TALIXIO_FORECAST_URL=http://' . self::CADDY . ':8765'; // the TimesFM service (install-stack.sh --with-models), through Caddy
-        if (self::collaboraOn()) array_push($env, 'TALIXIO_COLLABORA_URL=' . ($set['domain'] === 'localhost' ? 'http' : 'https') . '://' . $set['domain'] . '/collabora', // 1.96.0: Collabora (--with-collabora), for the browser
+        if (self::modelsOn($set)) $env[] = 'TALIXIO_FORECAST_URL=http://' . self::CADDY . ':8765'; // the TimesFM service (admin page → Services, or install-stack.sh --with-models), through Caddy
+        if (self::collaboraOn($set)) array_push($env, 'TALIXIO_COLLABORA_URL=' . ($set['domain'] === 'localhost' ? 'http' : 'https') . '://' . $set['domain'] . '/collabora', // 1.96.0: Collabora (--with-collabora), for the browser
             'TALIXIO_COLLABORA_INTERNAL_URL=http://' . self::CADDY . ':9980/collabora'); // … and its discovery, from the assistant, through Caddy
         // 1.102.5: behind another proxy the public address may not answer from this server: Collabora reads and saves the
         // files on Caddy's plain-HTTP site, the domain being Caddy's name on their network (compose.yml). Subdomains: not yet
-        if (self::collaboraOn() && self::behindProxy() && $set['mode'] === 'path') $env[] = 'TALIXIO_COLLABORA_WOPI_URL=http://' . $set['domain'] . '/' . $id;
+        if (!empty($set['voice'])) array_push($env, 'TALIXIO_PIPER=' . FleetServices::PIPER_DIR . '/piper/piper', 'TALIXIO_SHARED_VOICES=' . FleetServices::PIPER_DIR . '/voices'); // Talia's voice, made on this server
+        if (self::collaboraOn($set) && self::behindProxy() && $set['mode'] === 'path') $env[] = 'TALIXIO_COLLABORA_WOPI_URL=http://' . $set['domain'] . '/' . $id;
         if (($set['email_authserv'] ?? '') !== '') $env[] = 'TALIXIO_EMAIL_AUTHSERV_ID=' . $set['email_authserv']; // everyone's, unless a person sets their own in Settings
         if ($set['google_client_id'] !== '') array_push($env, 'TALIXIO_GOOGLE_CLIENT_ID=' . $set['google_client_id'], 'TALIXIO_GOOGLE_CLIENT_SECRET=' . $set['google_client_secret']);
         $env[] = 'TALIXIO_INSTANCE_NAME=' . ($i['name'] ?? '');
@@ -239,6 +254,9 @@ final class Fleet
                 'NetworkMode' => self::PREFIX . 'i-' . $id,
             ],
         ];
+        if (($set['whisper'] ?? null) === '') unset($spec['HostConfig']['Mounts'][1]); // transcription turned off in the admin page
+        if (!empty($set['voice'])) $spec['HostConfig']['Mounts'][] = ['Type' => 'volume', 'Source' => FleetServices::PIPER, 'Target' => FleetServices::PIPER_DIR, 'ReadOnly' => true];
+        $spec['HostConfig']['Mounts'] = array_values($spec['HostConfig']['Mounts']);
         if (!$sandbox) unset($spec['HostConfig']['MaskedPaths'], $spec['HostConfig']['ReadonlyPaths']); // Docker's own lists
         $spec['Labels']['talixio.spec'] = substr(sha1(json_encode($spec, JSON_UNESCAPED_SLASHES)), 0, 16); // sync() remakes a container made from another spec
         return $spec;
@@ -302,7 +320,8 @@ final class Fleet
         return [$code, $d ?? $out];
     }
 
-    private function ok(array $r, string $what, array $okCodes = [200, 201, 204, 304]): mixed
+    /** The decoded answer, or an exception saying what failed. */
+    public function ok(array $r, string $what, array $okCodes = [200, 201, 204, 304]): mixed
     {
         [$code, $d] = $r;
         if (!in_array($code, $okCodes, true)) throw new \RuntimeException("$what: " . (is_array($d) ? ($d['message'] ?? json_encode($d)) : mb_substr((string)$d, 0, 300)) . " (HTTP $code)");
@@ -458,7 +477,7 @@ final class Fleet
     }
 
     /** Docker's multiplexed log stream (8-byte headers) as text. */
-    private static function demux(string $raw): string
+    public static function demux(string $raw): string
     {
         $out = '';
         for ($p = 0; $p + 8 <= strlen($raw);) { $len = unpack('N', substr($raw, $p + 4, 4))[1]; $out .= substr($raw, $p + 8, $len); $p += 8 + $len; }
@@ -730,7 +749,7 @@ final class Fleet
         $cpu = ['cores' => (int)(is_array($info) ? ($info['NCPU'] ?? 0) : 0) ?: (int)trim((string)shell_exec('nproc')), 'model' => $model, 'load' => $load, 'busy_pct' => self::cpuBusy()];
         $host = ['os' => is_array($info) ? (string)($info['OperatingSystem'] ?? '') : '', 'kernel' => is_array($info) ? (string)($info['KernelVersion'] ?? '') : '',
             'docker' => is_array($info) ? (string)($info['ServerVersion'] ?? '') : '', 'uptime_s' => (int)(float)@file_get_contents('/proc/uptime')];
-        $out = ['memory_mb' => $mem, 'volumes_mb' => $vol, 'disk' => $disk, 'cpu' => $cpu, 'host' => $host, 'image' => $this->state()['image'], 'ollama_models' => $this->ollamaModels(), 'git_branch' => getenv('TALIXIO_GIT_BRANCH') ?: 'main', 'services' => $this->services()];
+        $out = ['memory_mb' => $mem, 'volumes_mb' => $vol, 'disk' => $disk, 'cpu' => $cpu, 'host' => $host, 'image' => $this->state()['image'], 'ollama_models' => $this->ollamaModels(), 'git_branch' => getenv('TALIXIO_GIT_BRANCH') ?: 'main', 'services' => $this->services(), 'optional' => (new FleetServices($this))->rows()];
         $out['sizing'] = self::sizing($out, $this->state());
         return $out;
     }
@@ -758,6 +777,8 @@ final class Fleet
         $list = [
             'caddy' => ['role' => 'HTTPS and addresses', 'probe' => 'http://' . self::CADDY . ':80/'],
             'ollama' => ['role' => 'Search by meaning (shared)', 'probe' => 'http://' . self::CADDY . ':11434/api/version'],
+            ...(self::collaboraOn($set = $this->state()['settings']) ? ['collabora' => ['role' => 'Documents edited in the browser', 'probe' => 'http://' . self::CADDY . ':9980/collabora/hosting/discovery']] : []),
+            ...(self::modelsOn($set) ? ['models' => ['role' => 'Forecasts', 'probe' => 'http://' . self::CADDY . ':8765/health']] : []),
             'agent' => ['role' => 'Runs the admin page\'s actions', 'probe' => null],
             'admin' => ['role' => 'This admin page', 'probe' => 'http://talixio-admin:8080/icon.svg'],
         ];
@@ -793,7 +814,7 @@ final class Fleet
     public static function sizing(array $srv, array $state): array
     {
         $people = $state['instances'] ?? []; $set = $state['settings'] ?? [];
-        $stack = 256 + 128 + 256 + (!empty($set['ollama']) ? 1536 : 0); // agent, admin, Caddy, Ollama (their limits in compose.yml)
+        $stack = 256 + 128 + 256 + (!empty($set['ollama']) ? 1536 : 0) + (self::collaboraOn($set) ? 2048 : 0) + (self::modelsOn($set) ? 2048 : 0); // agent, admin, Caddy, Ollama, Collabora, forecasts (their limits in compose.yml)
         $os = 1024;                                                        // the system and Docker itself
         $promised = array_sum(array_map(fn($i) => (int)$i['memory_mb'], $people)) + $stack;
         $total = (int)($srv['memory_mb']['MemTotal'] ?? 0); $avail = (int)($srv['memory_mb']['MemAvailable'] ?? 0);
@@ -876,7 +897,7 @@ final class Fleet
                 ? "\tauto_https off\n\tservers {\n\t\ttrusted_proxies static private_ranges\n\t}\n"
                 : "\temail " . (getenv('ACME_EMAIL') ?: 'admin@' . $dom) . "\n" . ($set['mode'] === 'subdomain' ? "\ton_demand_tls {\n\t\task http://talixio-agent:8090/ask\n\t}\n" : '')) . "}\n\n";
         $site = ($proxied ? ':80' : ($dom === 'localhost' ? 'http://localhost' : $dom)) . " {\n$common$admin";
-        if (self::collaboraOn()) $site .= "\thandle /collabora/* {\n\t\treverse_proxy talixio-collabora:9980\n\t}\n"; // 1.96.0: Collabora Online (its service root), for the browsers
+        if (self::collaboraOn($set)) $site .= "\thandle /collabora/* {\n\t\treverse_proxy talixio-collabora:9980\n\t}\n"; // 1.96.0: Collabora Online (its service root), for the browsers
         if ($set['mode'] === 'path') {
             // /<id> without its slash: a browser is sent to /<id>/, a network drive (PROPFIND, OPTIONS) reaches the assistant
             foreach ($ids as $id) $site .= "\t@$id-bare {\n\t\tpath /$id\n\t\tmethod GET HEAD\n\t}\n\tredir @$id-bare /$id/\n\t@$id path /$id /$id/*\n\thandle @$id {\n\t\turi strip_prefix /$id\n\t\treverse_proxy {$this->containerName($id)}:8080\n\t}\n";
@@ -891,17 +912,17 @@ final class Fleet
         }
         // Ollama for the instances: embeddings only (it has no password: nothing else gets through)
         $out .= "http://:11434 {\n\t@embed path /api/embed /api/embeddings /api/tags /api/version\n\thandle @embed {\n\t\treverse_proxy talixio-ollama:11434\n\t}\n\trespond 403\n}\n";
-        if (self::modelsOn()) // the TimesFM service for the instances: forecasts only (it has no password, so nothing else gets through)
+        if (self::modelsOn($set)) // the TimesFM service for the instances: forecasts only (it has no password, so nothing else gets through)
             $out .= "http://:8765 {\n\t@fc path /forecast /health\n\thandle @fc {\n\t\treverse_proxy talixio-models:8765\n\t}\n\trespond 403\n}\n";
-        if (self::collaboraOn()) // Collabora for the instances: its discovery only (the browser opens the rest on the main address)
+        if (self::collaboraOn($set)) // Collabora for the instances: its discovery only (the browser opens the rest on the main address)
             $out .= "http://:9980 {\n\t@disc path /collabora/hosting/discovery\n\thandle @disc {\n\t\treverse_proxy talixio-collabora:9980\n\t}\n\trespond 403\n}\n";
         return $out;
     }
 
-    /** The optional Collabora Online is part of this stack (install-stack.sh --with-collabora sets TALIXIO_COLLABORA=1). */
-    public static function collaboraOn(): bool { return getenv('TALIXIO_COLLABORA') === '1'; }
-    /** The optional TimesFM service is part of this stack (install-stack.sh --with-models sets TALIXIO_MODELS=1). */
-    public static function modelsOn(): bool { return getenv('TALIXIO_MODELS') === '1'; }
+    /** The optional Collabora Online is part of this stack: the admin page's choice, else install-stack.sh --with-collabora (TALIXIO_COLLABORA=1). */
+    public static function collaboraOn(array $set = []): bool { return $set['collabora'] ?? getenv('TALIXIO_COLLABORA') === '1'; }
+    /** The optional forecasting service is part of this stack: the admin page's choice, else install-stack.sh --with-models (TALIXIO_MODELS=1). */
+    public static function modelsOn(array $set = []): bool { return $set['models'] ?? getenv('TALIXIO_MODELS') === '1'; }
 
     /** Another reverse proxy (on another machine) does HTTPS in front of the stack: install-stack.sh --behind-proxy. */
     public static function behindProxy(): bool { return getenv('TALIXIO_BEHIND_PROXY') === '1'; }
@@ -1295,26 +1316,57 @@ final class Fleet
     /** Build an image from a tar of the sources (the classic builder of the Docker API: its cache is kept between updates). */
     private function build(string $context, array $query, callable $progress): void
     {
-        $ch = curl_init('http://docker/v1.44/build?' . http_build_query($query + ['rm' => '1', 'forcerm' => '1'])); // raw: the Docker socket on this machine
+        $this->stream('/build', $query + ['rm' => '1', 'forcerm' => '1'], $context, 'The build failed: ', function (array $line) use ($progress) {
+            if (isset($line['stream']) && preg_match('/^Step \d+\/\d+/', $line['stream'])) $progress('building', trim($line['stream']));
+        });
+    }
+
+    /** An optional service's image, built from files of the code this agent runs (FleetServices). */
+    public function buildFromApp(string $dockerfile, array $paths, string $tag, callable $progress): void
+    {
+        $ctx = sys_get_temp_dir() . '/talixio-ctx-' . bin2hex(random_bytes(4)) . '.tar';
+        try {
+            [$code, $out] = self::run(['tar', '-C', dirname(__DIR__), '-cf', $ctx, ...$paths]);
+            if ($code !== 0) throw new \RuntimeException("tar: $out");
+            $this->build($ctx, ['t' => $tag, 'dockerfile' => $dockerfile], $progress);
+        } finally { @unlink($ctx); }
+    }
+
+    /** An optional service's published image, downloaded (FleetServices names it). */
+    public function pullImage(string $image, callable $progress): void
+    {
+        $seen = $done = []; $shown = '';
+        $this->stream('/images/create', ['fromImage' => $image], null, 'The download failed: ', function (array $line) use ($progress, &$seen, &$done, &$shown) {
+            if (!isset($line['id'], $line['status'])) return;
+            if ($line['status'] === 'Pulling fs layer') $seen[$line['id']] = 1;
+            if (in_array($line['status'], ['Pull complete', 'Already exists'], true)) $seen[$line['id']] = $done[$line['id']] = 1;
+            if ($seen && $shown !== $now = count($done) . '/' . count($seen)) { $shown = $now; $progress('service', 'Downloading: {done} of {total} parts', ['done' => count($done), 'total' => count($seen)]); }
+        });
+    }
+
+    /** A Docker answer that comes as one JSON object per line while the work goes on; its error is thrown. */
+    private function stream(string $path, array $query, ?string $file, string $failed, callable $onLine): void
+    {
+        $ch = curl_init('http://docker/v1.44' . $path . '?' . http_build_query($query)); // raw: the Docker socket on this machine
         $buf = ''; $err = null;
-        $fh = fopen($context, 'rb');
-        curl_setopt_array($ch, [CURLOPT_UNIX_SOCKET_PATH => $this->socket, CURLOPT_POST => true, CURLOPT_TIMEOUT => 3600,
-            CURLOPT_UPLOAD => true, CURLOPT_CUSTOMREQUEST => 'POST', CURLOPT_INFILE => $fh, CURLOPT_INFILESIZE => filesize($context),
-            CURLOPT_HTTPHEADER => ['Content-Type: application/x-tar', 'Expect:'],
-            CURLOPT_WRITEFUNCTION => function ($ch, string $chunk) use (&$buf, &$err, $progress) {
+        $fh = $file !== null ? fopen($file, 'rb') : null;
+        curl_setopt_array($ch, [CURLOPT_UNIX_SOCKET_PATH => $this->socket, CURLOPT_POST => true, CURLOPT_TIMEOUT => 3600]
+            + ($fh ? [CURLOPT_UPLOAD => true, CURLOPT_CUSTOMREQUEST => 'POST', CURLOPT_INFILE => $fh, CURLOPT_INFILESIZE => filesize($file), CURLOPT_HTTPHEADER => ['Content-Type: application/x-tar', 'Expect:']] : [CURLOPT_POSTFIELDS => '']) + [
+            CURLOPT_WRITEFUNCTION => function ($ch, string $chunk) use (&$buf, &$err, $onLine) {
                 $buf .= $chunk;
                 while (($p = strpos($buf, "\n")) !== false) {
                     $line = json_decode(substr($buf, 0, $p), true); $buf = substr($buf, $p + 1);
                     if (!is_array($line)) continue;
                     if (isset($line['error'])) $err = $line['error'];
-                    elseif (isset($line['stream']) && preg_match('/^Step \d+\/\d+/', $line['stream'])) $progress('building', trim($line['stream']));
+                    else $onLine($line);
                 }
                 return strlen($chunk);
             }]);
         curl_exec($ch);
         $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        curl_close($ch); fclose($fh);
-        if ($err || $code >= 400) throw new \RuntimeException('The build failed: ' . ($err ?? "HTTP $code"));
+        curl_close($ch); if ($fh) fclose($fh);
+        if ($code >= 400) $err ??= json_decode($buf, true)['message'] ?? null;
+        if ($err || $code >= 400 || $code === 0) throw new \RuntimeException($failed . ($err ?? "HTTP $code"));
     }
 
     private function waitHealthy(string $id, int $seconds): bool
@@ -1334,9 +1386,12 @@ final class Fleet
     {
         $m = $model ?: $this->state()['settings']['ollama_model'];
         if (!preg_match('/^[a-z0-9][a-z0-9._:\/-]{0,100}$/i', $m)) throw new \InvalidArgumentException('Unexpected model name.');
-        if ($this->ollamaState() !== 'running') throw new \RuntimeException('The shared Ollama is stopped: turn it on first (Settings → Shared memory search).');
+        if ($this->ollamaState() !== 'running') throw new \RuntimeException('The shared Ollama is stopped: turn it on first (Services → Memory search).');
         [$code, $out] = $this->exec('talixio-ollama', ['ollama', 'pull', $m], 1800);
-        if ($code !== 0) throw new \RuntimeException("ollama pull $m: " . trim(mb_substr($out, -300)));
+        if ($code !== 0) { // its progress bar is drawn with terminal codes: only the last words are for a reader
+            $said = trim((string)preg_replace('/\x1b\[[0-9;?]*[A-Za-z]/', '', $out));
+            throw new \RuntimeException("ollama pull $m: " . mb_substr(trim((string)strrchr("\n$said", "\n")), -300));
+        }
         return "$m ready";
     }
 
