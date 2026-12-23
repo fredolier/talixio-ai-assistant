@@ -20,6 +20,9 @@ final class Store
         'notifications_unread' => 'notifications(id) WHERE read_at IS NULL',
         'embeddings_model' => 'embeddings(model)',
         'docs_meta' => 'docs(id, kind, ref, space)',
+        'files_masking' => 'files(pii, pii_deep) WHERE ' . FileRepository::HAS_TEXT,
+        'messages_masking' => 'messages(pii)', 'tool_log_masking' => 'tool_log(pii)', 'summaries_masking' => 'summaries(pii)',
+        'embeddings_small_model' => 'embeddings_small(model)',
     ];
     /** Up to this size the covering indexes are built with the schema: it takes a moment. */
     private const SMALL = 32 << 20;
@@ -88,6 +91,10 @@ final class Store
             CREATE TABLE IF NOT EXISTS push_subs(endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, ua TEXT NOT NULL, created INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS notifications(id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, url TEXT NOT NULL, space INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, read_at INTEGER);
             CREATE TABLE IF NOT EXISTS embeddings(doc_id INTEGER PRIMARY KEY, model TEXT NOT NULL, vec BLOB NOT NULL);
+            -- the same vectors on one byte per number instead of four: the ones compared at each message (Recall::similarities)
+            CREATE TABLE IF NOT EXISTS embeddings_small(doc_id INTEGER PRIMARY KEY, model TEXT NOT NULL, vec BLOB NOT NULL);
+            CREATE TRIGGER IF NOT EXISTS embeddings_small_gone AFTER DELETE ON embeddings BEGIN DELETE FROM embeddings_small WHERE doc_id = old.doc_id; END;
+            CREATE TRIGGER IF NOT EXISTS embeddings_small_old AFTER INSERT ON embeddings BEGIN DELETE FROM embeddings_small WHERE doc_id = new.doc_id; END;
             SQL);
         $this->addColumn('messages', 'meta', 'TEXT');
         $this->addColumn('messages', 'files', 'TEXT');
@@ -196,6 +203,7 @@ final class Store
         $this->addColumn('egress', 'eu_would', 'INTEGER NOT NULL DEFAULT 0');      // 1.71.0: 1 = the Europe lock in enforce mode would refuse it
         $this->addColumn('messages', 'pii', 'INTEGER NOT NULL DEFAULT 0'); // 1.67.0: 1 = stored masked (Pii), the pass masks or restores the others
         $this->addColumn('tool_log', 'pii', 'INTEGER NOT NULL DEFAULT 0');
+        foreach (['pii', 'pii_deep'] as $c) $this->addColumn('files', $c, 'INTEGER NOT NULL DEFAULT 0');
         $this->addColumn('summaries', 'pii', 'INTEGER NOT NULL DEFAULT 0'); // summaries stored masked too (and messages.meta, under messages.pii)
         if ($this->addColumn('tool_log', 'job_id', 'INTEGER')) $this->db->exec('CREATE INDEX IF NOT EXISTS tool_log_job ON tool_log(job_id) WHERE job_id IS NOT NULL');
         $this->addColumn('usage', 'tier', "TEXT NOT NULL DEFAULT ''");

@@ -142,6 +142,10 @@ final class Cli
                 case 'backup':
                     echo $app->backup()->run(), "\n";
                     return 0;
+                case 'speed': // started by the worker once per version, and by hand: how fast this server is
+                    $r = (new SpeedCheck($app))->run();
+                    foreach ($r['rows'] as $x) echo str_pad($x['label'], 40), ' ', str_pad($x['ms'] . ' ms', 12), $x['before'] === null ? '' : "(before: {$x['before']} ms)", "\n";
+                    return 0;
                 case 'doctor':
                     return self::doctor($app);
                 case 'cleanup': // the crash dumps (core.<pid>) the doctor lists

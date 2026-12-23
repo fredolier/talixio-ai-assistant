@@ -268,8 +268,8 @@ function abFit() {
   m.style.setProperty('--ab-h', Math.max(440, view.clientHeight - top - 20) + 'px');
 }
 async function abRefresh() {
-  const d = await api('api/agents');
-  if (d.rev === AB.rev) return;
+  const d = await api('api/agents' + (AB.rev >= 0 ? '?rev=' + AB.rev : ''));
+  if (d.same || d.rev === AB.rev) return;
   AB.rev = d.rev; AB.sessions = d.sessions || []; AB.jobs = d.jobs || []; AB.machines = d.machines || []; AB.goals = d.goals || [];
   if (AB.pane === 'ab-new') abNewForm();
   if (AB.pane === 'ab-goal') abGoalRender();

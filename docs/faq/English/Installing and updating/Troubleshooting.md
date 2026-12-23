@@ -4,6 +4,14 @@
 Settings → *Run checks* (or `sudo talixio doctor`, under Docker
 `docker exec talixio-<you> talixio doctor`): each line in red tells you what is wrong.
 
+## The assistant is slow
+Settings → *Speed*, beside *Run checks*: how long a memory search, a page or the first word of an answer takes on this
+server, with the figures of the version before and a verdict (fast, slow, too slow). The assistant measures itself about
+15 minutes after each update, and calls no paid model. *Measure now* does it again; *Copy the figures* gives a text to send.
+- *One write to the disk* is slow: the disk is the limit (an old hard disk, or a copy or a backup running).
+- *First word of an answer* alone is slow: it is the AI model, not the server. Claude Code takes a few seconds to start.
+- « The database is still being prepared »: an update adds indexes in the background; measure again a few minutes later.
+
 ## "Crash dumps in the data folder"
 A program crashed and left a `core.<number>` file (tens of MB each) in the data folder. The line says which program
 (php, soffice.bin for LibreOffice, whisper-cli…), how many, the latest date and what ended it (for example "SIGSEGV,

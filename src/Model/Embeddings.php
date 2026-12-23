@@ -123,6 +123,17 @@ final class Embeddings
         return pack('g*', ...array_map(fn($x) => $x / $n, $v));
     }
 
+    /**
+     * The vector on one byte per number instead of four, its largest number as 127: read four times faster, and a cosine that
+     * differs by a few thousandths (the scale does not matter to a cosine).
+     */
+    public static function small(string $vec): string
+    {
+        $v = unpack('g*', $vec) ?: [];
+        $k = 127 / (($v ? max(max($v), -min($v)) : 0) ?: 1);
+        return pack('c*', ...array_map(fn($x) => (int)round($x * $k), $v));
+    }
+
     public static function dot(string $a, string $b): float
     {
         $x = unpack('g*', $a); $y = unpack('g*', $b);

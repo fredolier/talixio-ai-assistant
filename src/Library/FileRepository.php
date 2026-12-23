@@ -14,7 +14,7 @@ final class FileRepository
     public const LIVE = 'SELECT id FROM files WHERE deleted_at IS NULL';
     /** A row without its text (which can be megabytes), for lists. */
     private const BRIEF = 'id, name, folder, mime, kind, size, duration, path, note, created, changed, changed_by';
-    private const HAS_TEXT = "status = 'ready' AND text IS NOT NULL AND text != ''";
+    public const HAS_TEXT = "status = 'ready' AND text IS NOT NULL AND text != ''";
     /** To read and index: never read, or saved while being typed and left alone since. */
     private const WAITING = "(status = 'pending' OR (stale > 0 AND stale < ?)) AND deleted_at IS NULL";
     /** The user's own writing: a note they changed themselves, or a file they uploaded (Files::own). */
@@ -240,13 +240,13 @@ final class FileRepository
     /** Texts still at $from (or to redo): [id, text, pii]. */
     public function toMask(int $from, int $limit): array
     {
-        return $this->store->q('SELECT id, text, pii FROM files WHERE pii IN (?, 2) AND ' . self::HAS_TEXT . ' ORDER BY id LIMIT ?', [$from, $limit])->fetchAll();
+        return $this->store->q("SELECT id, text, pii FROM files WHERE id IN (SELECT id FROM files {$this->store->indexedBy('files_masking')} WHERE pii IN (?, 2) AND " . self::HAS_TEXT . ' ORDER BY id LIMIT ?) ORDER BY id', [$from, $limit])->fetchAll();
     }
 
     /** [how many texts there are, how many are still at $from or to redo] */
     public function maskProgress(int $from): array
     {
-        return array_map('intval', $this->store->q('SELECT COUNT(*), COALESCE(SUM(pii IN (?, 2)), 0) FROM files WHERE ' . self::HAS_TEXT, [$from])->fetch(\PDO::FETCH_NUM));
+        return array_map('intval', $this->store->q('SELECT COUNT(*), COALESCE(SUM(pii IN (?, 2)), 0) FROM files ' . $this->store->indexedBy('files_masking') . ' WHERE ' . self::HAS_TEXT, [$from])->fetch(\PDO::FETCH_NUM));
     }
 
     /** Masked texts that hold one of these strings are to redo. Returns how many. */
@@ -268,7 +268,7 @@ final class FileRepository
     /** Masked texts the detection model has not read: [id, text]. */
     public function toDetect(int $limit): array
     {
-        return $this->store->q('SELECT id, text FROM files WHERE pii = 1 AND pii_deep = 0 AND ' . self::HAS_TEXT . ' ORDER BY id LIMIT ?', [$limit])->fetchAll();
+        return $this->store->q("SELECT id, text FROM files WHERE id IN (SELECT id FROM files {$this->store->indexedBy('files_masking')} WHERE pii = 1 AND pii_deep = 0 AND " . self::HAS_TEXT . ' ORDER BY id LIMIT ?) ORDER BY id', [$limit])->fetchAll();
     }
 
     /** What the detection model made of a text, unless it changed state meanwhile. */
