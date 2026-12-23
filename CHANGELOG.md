@@ -15,6 +15,34 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   already asked for, and writes with only the decisions left to them (TALIXIO_TEAM_WAKE, on by default, 12 turns a day at
   most; otherwise the plain notice).
 
+## 1.236.0 (2026-12-23)
+
+**Today**, a page that says where things stand in one look.
+
+- **What waits for you**: the three oldest requests, answered there with the buttons of *To handle*, and the count of the rest.
+- **Your agents, live**: every agent at work in one place, whoever runs it (coding sessions, the assistant's missions, my
+  agent team), with what it is doing. The page reads itself again every 20 seconds.
+- **Your day**: late tasks, events and today's tasks, ticked with one touch and put back with « Undo »; then what was
+  finished today and the routines to come.
+- **The numbers**: tasks done, agents at work, the Claude plan against the week, the day's spending, changed files.
+- It is the first entry of the menu (in *More* on a phone). A box at the bottom opens the assistant on it, on this
+  device only; without it the assistant opens on the chat, as before.
+
+## 1.235.0 (2026-12-23)
+
+Fewer gestures, and nothing out of reach on a phone.
+
+- **Recent changes in one click**: a clock in the library's bar (on a phone too) and the first entry of the folder tree
+  open them, with the number of files others changed in 7 days that you have not opened. The period you chose is kept.
+  The tree's « Recent files » is now « Opened lately », which is what it lists.
+- **Approvals you can read**: the action in your language, the email's text under it. Fixed: with two or three requests
+  waiting, their cards were squeezed in the chat, and on a phone the buttons disappeared.
+- **Approve them together**: in *To handle*, several requests can be approved at once, from the list of what will be
+  done. Commands, money and installs stay one by one.
+- **On a phone**: *More* is a sheet of tiles with icons; Talia's light slides into the edge instead of covering a button;
+  the task board opens on the column in progress.
+- **Automations** say their hours in words (« every Monday at 09:00 ») and their next run in your language.
+
 ## 1.234.4 (2026-12-23)
 
 The interface's code sorted by subject. Nothing changes for you.

@@ -214,6 +214,22 @@ function restoreDraft() {
 
 // ---- approvals ----
 const siteOf = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
+// 1.235.0: a request in the person's language: its first line is the title (its leading words translated, the rest as the
+// server wrote it: the address, the subject, the command), what follows is what will leave or be written.
+const AP_LEAD = [['Send email to ', 'Send an email to'], ['Send email', 'Send an email'], ['Add to calendar: ', 'Add to the calendar:'], ['Start a Claude Code session ', 'Start a Claude Code session'],
+  ['Install the connector from GitHub: ', 'Install the connector from GitHub:'], ['Fetch the web address ', 'Read the web page'], ['Open the web address ', 'Open the web page']];
+const AP_TOOLS = { board_add: 'Add a task', board_update: 'Change a task', board_delete: 'Delete a task', kb_save_note: 'Save a note', kb_make_document: 'Write a document', kb_move: 'Move a file', kb_trash: 'Put a file in the trash',
+  memory_append: 'Add to the memory', memory_replace: 'Change the memory', contact_save: 'Save a contact', schedule_task: 'Schedule a routine', cancel_task: 'Cancel a routine', app_save: 'Save an app', calendar_add: 'Add to the calendar' };
+function apText(a) {
+  const [first, ...rest] = String(a.summary || '').split('\n');
+  let title = first;
+  const run = first.match(/^Run ([a-z0-9_]+)(?:: (.*))?$/), lead = AP_LEAD.find(([k]) => first.startsWith(k));
+  if (run && AP_TOOLS[run[1]]) title = t(AP_TOOLS[run[1]]) + (run[2] ? (/^fr/.test(LOCALE || document.documentElement.lang) ? ' : ' : ': ') + run[2].replace(/^(?:title|name) (?=")/, '') : '');
+  else if (lead) title = `${t(lead[1])} ${first.slice(lead[0].length).replace(/ \(reply to email uid \d+\)/, ' ' + t('(a reply)'))}`.trim();
+  const body = rest.join('\n').trim().replace("(Asked after reading content written by others: an email, a web page, a document, an attachment or a connector's result.)",
+    () => t("(Asked after reading content written by others: an email, a web page, a document, an attachment or a connector's result.)"));
+  return { title, body };
+}
 async function loadApprovals() {
   let list = [];
   try { list = (await api('api/approvals')).approvals; } catch { return; }
@@ -224,7 +240,8 @@ async function loadApprovals() {
     const site = ['fetch_url', 'browser_open'].includes(a.tool) ? siteOf(a.args_decoded?.url || '') : '';
     const always = site ? t('Always allow {site}', {site}) : a.tool === 'web_search' ? t('Always allow web search')
       : a.routine_title ? t('Always allow for the routine "{title}"', { title: a.routine_title }) : '';
-    const what = `<div class="what">${esc(a.summary)}</div>${a.args_decoded && Object.keys(a.args_decoded).length && !['fetch_url', 'browser_open', 'web_search'].includes(a.tool)
+    const say = apText(a);
+    const what = `<div class="what"><span class="no-i18n">${esc(say.title)}</span>${say.body ? `<div class="what-body no-i18n">${esc(say.body)}</div>` : ''}</div>${a.args_decoded && Object.keys(a.args_decoded).length && !['fetch_url', 'browser_open', 'web_search'].includes(a.tool)
         ? `<details class="what-args"><summary>${esc(t('Show the details'))}</summary><pre class="no-i18n">${esc(JSON.stringify(a.args_decoded, null, 2))}</pre></details>` : ''}`;
     const alw = always ? `<button class="btn small" data-d="always" type="button">${esc(always)}</button>` : '';
     // D5: the socle's card: a status with its icon, the request's number as a technical detail, the actions at the foot (primary last)

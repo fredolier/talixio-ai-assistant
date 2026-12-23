@@ -11,6 +11,7 @@ async function startApp() {
   await switchSpace(sp ? sp.id : 0, { keepHash: !fromHash });
   loadApprovals();
   offerSavedRecordings();
+  homeFirst();
   route();
   clearInterval(state.pollTimer);
   state.pollTimer = setInterval(() => { poll(); }, 4000);
