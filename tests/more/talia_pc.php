@@ -18,6 +18,9 @@ $pc = function (array $args) use ($d): array {
 $base = 'http://127.0.0.1:' . $web('/api/status')['_port'];
 [$code, $out] = $pc(['--say', 'bonjour']);
 check('talia pc: not paired, it says how to pair', $code !== 0 && str_contains($out, 'talia-pc pair'), $out);
+$devs = new Talixio\Devices(new Talixio\Store(test_dir('talia-pc-codes') . '/t.db'));
+$codes = array_map(fn() => $devs->pair('', 'x')['token'], range(1, 400));
+check('talia pc: no code begins with « - », which would be read as an option', !preg_grep('/^-/', $codes));
 $code1 = $web('/api/devices/pair', [])['token'] ?? '';
 [$code, $out] = $pc(['pair', $base, $code1]);
 check('talia pc: paired with the code the app shows', $code === 0 && str_contains($out, 'signed in to'), $out);

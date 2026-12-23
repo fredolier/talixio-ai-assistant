@@ -16,6 +16,7 @@ The assistant changes a Markdown page, and its changes show in the text.
 - **Changed:** a change asked for in the panel beside a Markdown page shows in the page too. Texts and tables keep the list of
   changes in the panel.
 - **Added:** a passage of a document too long to be changed whole can be changed.
+- **Fixed:** one pairing code in 64 began with « - » and `talia-pc pair` refused it.
 - FAQ: Library, in both languages.
 
 ## 1.231.0 (2026-12-23)

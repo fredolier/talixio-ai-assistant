@@ -70,7 +70,7 @@ final class Devices
     public function pair(string $by, string $gen): array
     {
         $this->store->q('DELETE FROM pairings WHERE expires < ?', [time() - 3600]);
-        $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        do $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '='); while ($token[0] === '-'); // typed after « talia-pc pair », it would be read as an option
         $id = bin2hex(random_bytes(8)); $expires = time() + self::PAIR_TTL;
         $this->store->q('INSERT INTO pairings(id, hash, by_dev, gen, expires) VALUES(?,?,?,?,?)', [$id, hash('sha256', $token), $by, $gen, $expires]);
         return ['id' => $id, 'token' => $token, 'expires' => $expires];
