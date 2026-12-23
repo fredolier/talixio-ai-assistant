@@ -22,6 +22,22 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   the previous version, which is then not tried again; how it went is told in the morning. Off until you tick it.
 - On a phone, *Reject* and *Approve* are side by side in *To handle*.
 
+## 1.237.0 (2026-12-23)
+
+Faster, above all on an old server with a hard disk.
+
+- With Claude Code (your Claude plan), an answer shows, and Talia reads it, while it is being written. Until now the text
+  came only once the whole of it was ready.
+- The memory search made before each answer, the library, the spaces and the background work read far less of the disk: they
+  no longer open every document, message and vector to find a few. On a large library, this is prepared in the background
+  after the update: the assistant starts and answers meanwhile, and gets faster once it is done.
+- A first message after a long pause no longer waits for the model of the search by meaning to load: it is loaded when you
+  open a conversation, and an answer goes on with the search by words after 4 seconds.
+- The page opens faster: its first questions to the server go together, a conversation opens on its last 60 messages
+  (*Show earlier messages* brings the others), and the browser keeps the scripts of a version instead of asking for them again.
+- Under the hood: SQLite no longer waits for the disk at each write (`synchronous=NORMAL`). The database stays whole after a
+  power cut; only what was written in the last moments before it could be missing.
+
 ## 1.236.0 (2026-12-23)
 
 **Today**, a page that says where things stand in one look.

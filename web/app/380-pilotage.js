@@ -23,7 +23,7 @@ async function loadPilotage() {
 async function pilotBadges() {
   const setN = (sel, v) => { const el = $(sel); if (el) el.textContent = v > 0 ? ' ' + v : ''; };
   api('api/roles').then(({ roles }) => setN('#pilot-tab-roles', (roles || []).length)).catch(() => {});
-  Promise.allSettled([api('api/jobs'), api('api/agents'), api('api/team')]).then(([j, a, tm]) => {
+  Promise.allSettled([api('api/jobs?brief=1'), api('api/agents'), api('api/team')]).then(([j, a, tm]) => {
     const jv = j.status === 'fulfilled' ? j.value : {}, goals = a.status === 'fulfilled' ? a.value.goals || [] : [];
     setN('#pilot-tab-chantiers', (jv.directives || []).length + goals.length + pilotMissionsOpen(jv.jobs || [], tm.status === 'fulfilled' ? tm.value : null));
   });

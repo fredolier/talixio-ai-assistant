@@ -9,6 +9,32 @@ final class Recall
 
     public function __construct(private Store $store, private Embeddings $emb, private ?App $app = null) {}
 
+    /** Seconds an answer waits for the search by meaning before it goes on with the words alone (Ollama may be loading its model). */
+    private const ANSWER_WAIT = 4;
+    /** Ollama keeps the model an hour after its last use (Embeddings::ollama): used less than this ago, it is there. */
+    private const WARM = 3000;
+
+    /**
+     * Has Ollama load its model ahead, in the background, when it has not been used for a while: called when a conversation
+     * is opened, so that the first message does not wait for it.
+     */
+    public function warm(): void
+    {
+        if (!$this->emb->loads() || (int)$this->store->get('embed_used', '0') > time() - self::WARM) return;
+        $this->store->set('embed_used', (string)time());
+        try { Background::start([PHP_BINARY, dirname(__DIR__, 2) . '/bin/talixio', 'embeddings-warm'], '/dev/null'); }
+        catch (\Throwable $e) { Log::warn("embeddings: {$e->getMessage()}"); }
+    }
+
+    /** The query's vector; the model it took is noted as in use. */
+    private function vector(string $query, int $within): string
+    {
+        try { $v = $this->emb->embed([$query], 'query', $within)[0]; }
+        catch (\Throwable $e) { if ($within === self::ANSWER_WAIT) { $this->store->set('embed_used', '0'); $this->warm(); } throw $e; } // ready for the next message
+        if ($this->emb->loads() && (int)$this->store->get('embed_used', '0') < time() - 300) $this->store->set('embed_used', (string)time());
+        return $v;
+    }
+
     /** Build a safe FTS5 query: significant words OR-ed together. */
     public static function ftsQuery(string $q): string
     {
@@ -22,7 +48,7 @@ final class Recall
      * @return array<array{kind:string,ref:int,ts:int,label:string,text:string,score:float,sim:?float,keyword:bool}>
      */
     /** @param int|null $space conversations of this space only (documents are shared); null = every space */
-    public function search(string $query, int $limit = 8, int $beforeMessageId = PHP_INT_MAX, ?array $kinds = null, ?array $refs = null, ?int $space = null, bool $meaning = true): array
+    public function search(string $query, int $limit = 8, int $beforeMessageId = PHP_INT_MAX, ?array $kinds = null, ?array $refs = null, ?int $space = null, bool $meaning = true, int $within = 300): array
     {
         $refSet = $refs !== null ? array_flip($refs) : null;
         $exclude = fn(array $d) => ($d['kind'] === 'message' && (int)$d['ref'] >= $beforeMessageId) || ($space !== null && in_array($d['kind'], ['message', 'summary'], true) && (int)$d['space'] !== $space)
@@ -41,7 +67,9 @@ final class Recall
             if ($phrases) $fq = implode(' OR ', array_filter([$fq, ...array_map(fn($p) => '"' . $p . '"', $phrases)]));
         }
         if ($fq !== '') {
-            $rows = $this->store->q("SELECT d.* FROM docs_fts f JOIN docs d ON d.id = f.rowid WHERE docs_fts MATCH ?$only ORDER BY bm25(docs_fts) LIMIT 40", [$fq, ...$onlyArgs])->fetchAll();
+            // the 40 best first, from the index alone (docs_meta); then only their texts are read, not those of every match
+            $rows = $this->store->q("SELECT d.* FROM (SELECT f.rowid AS i, bm25(docs_fts) AS r FROM docs_fts f JOIN docs d {$this->store->indexedBy('docs_meta')} ON d.id = f.rowid
+                WHERE docs_fts MATCH ?$only ORDER BY r LIMIT 40) best JOIN docs d ON d.id = best.i ORDER BY best.r", [$fq, ...$onlyArgs])->fetchAll();
             $rank = 0;
             foreach ($rows as $d) {
                 if ($exclude($d)) continue;
@@ -50,7 +78,7 @@ final class Recall
         }
         if ($meaning && $this->emb->enabled()) { // without it: keywords only, instant (the library shows those first)
             try {
-                $q = $this->emb->embed([$embedQuery], 'query')[0];
+                $q = $this->vector($embedQuery, $within);
                 $sims = $this->similarities($q, $only, $onlyArgs);
                 $rank = 0;
                 foreach (array_slice($sims, 0, 60, true) as $id => $sim) {
@@ -87,7 +115,7 @@ final class Recall
      */
     public function similarities(string $q, string $only = '', array $onlyArgs = []): array
     {
-        $join = $only === '' ? '' : ' JOIN docs d ON d.id = e.doc_id';
+        $join = $only === '' ? '' : " JOIN docs d {$this->store->indexedBy('docs_meta')} ON d.id = e.doc_id";
         if ($vec = self::vec($this->store->path)) {
             try {
                 $st = $vec->prepare("SELECT e.doc_id, 1 - vec_distance_cosine(CAST(e.vec AS BLOB), ?) AS sim FROM embeddings e$join WHERE e.model = ?$only ORDER BY sim DESC LIMIT 60");
@@ -145,7 +173,7 @@ final class Recall
         // only the user's own writing comes by itself (1.41.2): a document or recording written by others, recalled into
         // a turn that counts as the user's, could give orders there with nothing marking it; the model can still look
         // it up with search_memory or kb_search, which mark what they find
-        $hits = array_filter($this->search($query, 8, $beforeMessageId, null, null, $space), fn($h) => ($h['keyword'] || ($h['sim'] ?? 0) >= $minSim) && !$this->byOthers($h));
+        $hits = array_filter($this->search($query, 8, $beforeMessageId, null, null, $space, true, self::ANSWER_WAIT), fn($h) => ($h['keyword'] || ($h['sim'] ?? 0) >= $minSim) && !$this->byOthers($h));
         return self::format(array_slice($hits, 0, 4), 500);
     }
 
@@ -190,8 +218,9 @@ final class Recall
         $skip = $this->app && !$this->emb->local($this->app) ? $this->app->privacy()->noOutsideEmbedding() : [];
         $not = $skip ? ' AND d.id NOT IN (' . implode(',', $skip) . ')' : '';
         do {
-            $docs = $this->store->q("SELECT d.id, d.text FROM docs d WHERE NOT EXISTS (SELECT 1 FROM embeddings e WHERE e.doc_id = d.id AND e.model = ?)$not ORDER BY d.id DESC LIMIT ?",
-                [$model, $batch])->fetchAll();
+            // found in the two indexes alone: read from the tables, this went through every text and every vector, each time the worker looked
+            $docs = $this->store->q("SELECT d.id, d.text FROM (SELECT d.id FROM docs d {$this->store->indexedBy('docs_meta')} WHERE NOT EXISTS (SELECT 1 FROM embeddings e {$this->store->indexedBy('embeddings_model')} WHERE e.doc_id = d.id AND e.model = ?)$not
+                ORDER BY d.id DESC LIMIT ?) missing JOIN docs d ON d.id = missing.id ORDER BY d.id DESC", [$model, $batch])->fetchAll();
             if (!$docs) break;
             $vecs = $this->emb->embed(array_column($docs, 'text'), 'document');
             foreach ($docs as $i => $d) {

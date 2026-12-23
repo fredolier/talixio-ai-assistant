@@ -18,6 +18,8 @@ embedding model (the *Embeddings* card). **Settings → Library and memory → S
   search by words stays available; the progress is shown under the choices.
 - **Measure on this server** gives the time for one search, for indexing (per passage) and for
   comparing against all the vectors: enough to decide based on numbers.
+- With a model **on this server**, Ollama keeps it loaded for an hour after use. After that, it is loaded again when you open
+  a conversation; if an answer starts before it is ready, it searches by words after 4 seconds.
 - **Secret** spaces are only indexed by a model on this server; **Confidential** ones also by
   the European provider. With another online service, they are searched by words.
 - **sqlite-vec** (in the Docker image, and installed by `install.sh`) compares the vectors in SQLite,

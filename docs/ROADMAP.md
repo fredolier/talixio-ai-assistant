@@ -14,6 +14,14 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## Backlog: not built yet
 
+### Speed (1.237.0)
+- Done (1.237.0): indexes that hold all a frequent query needs (`Store::COVERING`; built beside the worker on a big database), the memory search in two steps
+  (`Recall::search`), Claude Code's text as it is written, the start's requests sent together, scripts kept by the browser,
+  the embedding model loaded when a conversation opens. `tests/more/speed.php` keeps it so.
+- Left: a Claude Code program is still started for each answer (not measured on an old machine); the search by meaning
+  compares every vector at each message (2 KB each: smaller ones, compared first, would read less); the Privacy page's count
+  of masked files still opens every file's text; `api/agents` sends the whole board every 4 s while it is open.
+
 ### Review of the code (1.234.1)
 - Done (1.234.1): the faults found, each with its test; the tests' safety net (`src_files()`, files that fail alone,
   `tests/README.md`, `tests/which.php`); one price per model; addresses, default models and ports written once.
@@ -196,7 +204,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.167.0, Fred's first try on 18/12: no answer seen, slow start, a Spanish-accented French voice): the phone's
   voice chosen (French of France, Google's first), an answer that does not come back said aloud, the wait and each
   turn's times shown. Left: the cause of the missing answer on Fred's server is not known yet (his version and what
-  showed are asked); the slow start with Claude Code (a program per answer) is not addressed.
+  showed are asked); the slow start with Claude Code (a program per answer): its text is said as it is written since 1.235.0.
 - Done (1.200.0): *Quick answers*, what is said aloud to the fast tier, and the model shown each turn.
 - Done (1.203.0): *Check Talia* (`TaliaCheck`, `GET /api/talia/check`, `talixio talia-check`): the chain read without a
   model call, the space's level against the model (the likely cause of « no answer » with the Max plan in a

@@ -70,7 +70,8 @@ La page *Aujourd'hui*, en tête du menu (dans *Plus* sur un téléphone), dit o�
 ## La discussion
 
 - La conversation se lit en une colonne au milieu de l'écran. Vos messages sont sur un fond gris clair ; les réponses
-  de l'assistant sont du texte simple, sans cadre.
+  de l'assistant sont du texte simple, sans cadre, et s'affichent pendant qu'elles s'écrivent. Une conversation s'ouvre sur
+  ses 60 derniers messages ; le bouton en haut du fil affiche les précédents.
 - La zone où vous écrivez est une carte en bas : vous tapez en haut, et les boutons sont dessous : le trombone (joindre
   un fichier) à gauche ; Dicter, Enregistrer une note vocale ou une réunion, et Envoyer à droite.
 - Une action qui attend votre accord affiche « En attente de validation », ce que l'assistant veut faire, et **Voir le
