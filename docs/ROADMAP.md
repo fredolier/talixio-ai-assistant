@@ -36,10 +36,25 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   stays « running » for seven days with nothing said (notify after some hours without change); the master's thread is
   never compacted.
 
+### Updates at night on the Docker server (1.238.0)
+- Done (1.238.0): `FleetNight`, the clock in the agent (`fleetctl.php night`), the box and the result on the admin page.
+- Left: with several assistants, those moved before the one that fails stay on the new version (as with the button); the
+  tests of the branch are not looked at before installing; not tried on a real server yet.
+
+### An agent's question in one touch (1.238.0)
+- Done (1.238.0): its options as buttons, a reply written in the row, refused when the session has moved on.
+- Left: the assistant's own suggested answer is only in Pilotage; Pilotage itself does not send the question's number.
+
+### Dashboards on request (1.238.0)
+- Done (1.238.0): `Figures` (thirteen read-only blocks, among them the invoices and the machines) and `Dashboard` (an app
+  laid out from their names), from Talia, the chat or a dialog.
+- Left: no choice of a period or of one customer in a block; no size nor drag to move a block; no block for the mail, the
+  calendar or a connector (a mini-app does it); a dashboard cannot be shown on the Today page.
+
 ### Today, the page (1.236.0)
 - Done (1.236.0): requests, agents at work, the day and its numbers on one page (`HomePage`, `web/app/495-home.js`).
 - Left: it is read every 20 seconds, not pushed; no choice of what it shows; the figures of the invoices and of the
-  machines are not on it (planned with the dashboards composed on request).
+  machines are on a dashboard (1.238.0), not on it.
 
 ### Comfort of use (1.235.0)
 - Done (1.235.0): recent changes in one click with their count, approval cards that keep their buttons and speak the

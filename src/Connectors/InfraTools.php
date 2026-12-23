@@ -269,47 +269,18 @@ final class InfraTools
     public function spoken(bool $names): string
     {
         if (!$this->configured()) return I18n::t($this->app, 'The infrastructure is not connected: set the collector address and a read token in Settings → Connected accounts → Infrastructure.');
-        $readable = array_filter($this->fleets(), fn($f) => $f['url'] !== '' && $f['token'] !== '');
-        $many = count($readable) > 1;
-        $hosts = [];
-        foreach ($readable as $name => $f) {
-            try {
-                $got = $this->get($f, '/api/v1/hosts');
-                foreach (array_filter($got['hosts'] ?? $got, 'is_array') as $h) $hosts[] = $h + ['_fleet' => $name];
-            } catch (PrivacyBlocked $e) {
-                throw $e;
-            } catch (\RuntimeException | \InvalidArgumentException $e) {
-                return I18n::t($this->app, 'The collector did not answer: {why}', ['why' => ($many ? $name . ': ' : '') . $e->getMessage()]);
-            }
-        }
-        if (!$hosts) return I18n::t($this->app, 'No machine reports to the collector yet.');
-        $rows = [];
-        $bad = [];
-        foreach ($hosts as $h) {
-            $status = strtoupper((string)($h['status'] ?? 'UNKNOWN'));
-            $since = isset($h['seconds_since_report']) ? (int)$h['seconds_since_report'] : null;
-            $problem = $status !== 'OK' || $since === null || $since > 86400;
-            if ($problem) $bad[] = (string)($h['hostname'] ?? '?');
-            $row = [(string)($h['hostname'] ?? '?'), (string)($h['group'] ?? ''), $status, self::ago($since)];
-            $rows[] = [$problem ? 0 : 1, $many ? [$h['_fleet'], ...$row] : $row];
-        }
-        usort($rows, fn($a, $b) => [$a[0], $a[1][0]] <=> [$b[0], $b[1][0]]);
-        sort($bad);
-        $say = !$bad ? I18n::t($this->app, '{n} machine(s), all fine.', ['n' => count($hosts)])
-            : ($names ? I18n::t($this->app, '{n} machine(s), {bad} needing attention: {list}.', ['n' => count($hosts), 'bad' => count($bad), 'list' => implode(', ', array_slice($bad, 0, 4)) . (count($bad) > 4 ? ', …' : '')])
-                      : I18n::t($this->app, '{n} machine(s), {bad} needing attention.', ['n' => count($hosts), 'bad' => count($bad)]));
+        try { $m = $this->machines(); } catch (PrivacyBlocked $e) { throw $e; } catch (\RuntimeException $e) { return $e->getMessage(); }
+        ['bad' => $bad, 'rows' => $rows] = $m;
+        if (!$rows) return I18n::t($this->app, 'No machine reports to the collector yet.');
+        $say = !$bad ? I18n::t($this->app, '{n} machine(s), all fine.', ['n' => count($rows)])
+            : ($names ? I18n::t($this->app, '{n} machine(s), {bad} needing attention: {list}.', ['n' => count($rows), 'bad' => count($bad), 'list' => implode(', ', array_slice($bad, 0, 4)) . (count($bad) > 4 ? ', …' : '')])
+                      : I18n::t($this->app, '{n} machine(s), {bad} needing attention.', ['n' => count($rows), 'bad' => count($bad)]));
         if (!$names) return $say;
         $cards = ["```card\n" . json_encode(['type' => 'table', 'title' => I18n::t($this->app, 'Your machines'),
-            'columns' => [...($many ? [I18n::t($this->app, 'Machine fleet')] : []), I18n::t($this->app, 'Machine name'), I18n::t($this->app, 'Machine group'), I18n::t($this->app, 'Machine health'), I18n::t($this->app, 'Last heard from')],
-            'rows' => array_map(fn($r) => $r[1], array_slice($rows, 0, 60))], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n```"];
+            'columns' => $m['columns'],
+            'rows' => array_slice($rows, 0, 60)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n```"];
         try {
-            $t = null;
-            foreach ($readable as $f) {
-                $one = $this->get($f, '/api/v1/cve')['totals'] ?? null;
-                if (!is_array($one)) continue;
-                $t ??= ['total' => 0, 'fixable' => 0, 'high' => 0];
-                foreach (['total', 'fixable', 'high'] as $k) $t[$k] += (int)($one[$k] ?? 0);
-            }
+            $t = $this->cveTotals();
             if (is_array($t)) $cards[] = "```card\n" . json_encode(['type' => 'number', 'title' => I18n::t($this->app, 'Known vulnerabilities (CVEs)'), 'value' => (int)($t['total'] ?? 0),
                 'note' => I18n::t($this->app, '{fixable} with a fix available, {high} high', ['fixable' => (int)($t['fixable'] ?? 0), 'high' => (int)($t['high'] ?? 0)])], JSON_UNESCAPED_UNICODE) . "\n```";
         } catch (\RuntimeException | \InvalidArgumentException) {
@@ -317,6 +288,55 @@ final class InfraTools
         }
         return $say . "\n---\n" . implode("\n\n", $cards);
     }
+
+    /**
+     * 1.238.0: every machine of every fleet that can be read, those needing attention first, as the rows of a table.
+     * @return array{columns: list<string>, rows: list<list<string>>, bad: list<string>}
+     */
+    public function machines(): array
+    {
+        if (!$this->configured()) throw new \RuntimeException(I18n::t($this->app, 'The infrastructure is not connected: set the collector address and a read token in Settings → Connected accounts → Infrastructure.'));
+        $readable = $this->readable();
+        $many = count($readable) > 1;
+        $rows = $bad = [];
+        foreach ($readable as $name => $f) {
+            try {
+                $got = $this->get($f, '/api/v1/hosts');
+            } catch (PrivacyBlocked $e) {
+                throw $e;
+            } catch (\RuntimeException | \InvalidArgumentException $e) {
+                throw new \RuntimeException(I18n::t($this->app, 'The collector did not answer: {why}', ['why' => ($many ? $name . ': ' : '') . $e->getMessage()]));
+            }
+            foreach (array_filter($got['hosts'] ?? $got, 'is_array') as $h) {
+                $status = strtoupper((string)($h['status'] ?? 'UNKNOWN'));
+                $since = isset($h['seconds_since_report']) ? (int)$h['seconds_since_report'] : null;
+                $problem = $status !== 'OK' || $since === null || $since > 86400;
+                if ($problem) $bad[] = (string)($h['hostname'] ?? '?');
+                $row = [(string)($h['hostname'] ?? '?'), (string)($h['group'] ?? ''), $status, $this->since($since)];
+                $rows[] = [$problem ? 0 : 1, $many ? [$name, ...$row] : $row];
+            }
+        }
+        usort($rows, fn($a, $b) => [$a[0], $a[1][0]] <=> [$b[0], $b[1][0]]);
+        sort($bad);
+        return ['columns' => [...($many ? [I18n::t($this->app, 'Machine fleet')] : []), I18n::t($this->app, 'Machine name'), I18n::t($this->app, 'Machine group'), I18n::t($this->app, 'Machine health'), I18n::t($this->app, 'Last heard from')],
+            'rows' => array_column($rows, 1), 'bad' => $bad];
+    }
+
+    /** @return ?array{total:int, fixable:int, high:int} over every fleet; null from a collector that does not say them */
+    public function cveTotals(): ?array
+    {
+        if (!$this->configured()) throw new \RuntimeException(I18n::t($this->app, 'The infrastructure is not connected: set the collector address and a read token in Settings → Connected accounts → Infrastructure.'));
+        $t = null;
+        foreach ($this->readable() as $f) {
+            $one = $this->get($f, '/api/v1/cve')['totals'] ?? null;
+            if (!is_array($one)) continue;
+            $t ??= ['total' => 0, 'fixable' => 0, 'high' => 0];
+            foreach (['total', 'fixable', 'high'] as $k) $t[$k] += (int)($one[$k] ?? 0);
+        }
+        return $t;
+    }
+
+    private function readable(): array { return array_filter($this->fleets(), fn($f) => $f['url'] !== '' && $f['token'] !== ''); }
 
     /** D-12: « quelles CVE critiques ? » (the tracker's « high » is the top urgency), said or written. */
     public static function cveAsk(string $text): bool
@@ -472,6 +492,15 @@ final class InfraTools
         }
         if ($host !== '') return "No machine named « $host » reports to " . ($many ? 'any fleet\'s collector' : 'the collector') . '. Call infra_state without a host for the list.';
         return implode("\n\n", $out);
+    }
+
+    /** ago(), in the person's language: for a table they read. */
+    private function since(?int $s): string
+    {
+        if ($s === null || $s >= PHP_INT_MAX / 2) return I18n::t($this->app, 'never reported');
+        return match (true) {
+            $s < 120 => I18n::t($this->app, 'just now'), $s < 7200 => I18n::t($this->app, '{n} min ago', ['n' => intdiv($s, 60)]),
+            $s < 172800 => I18n::t($this->app, '{n} h ago', ['n' => intdiv($s, 3600)]), default => I18n::t($this->app, '{n} d ago', ['n' => intdiv($s, 86400)]) };
     }
 
     private static function ago(?int $seconds): string

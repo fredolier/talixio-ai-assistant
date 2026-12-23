@@ -184,6 +184,9 @@ La page *Aujourd'hui*, en tête du menu (dans *Plus* sur un téléphone), dit o�
   une validation ; **Autoriser**, **Refuser** ou **Répondre** pour un agent ; **Terminé**, **→ Tâche** ou **Préparer une
   réponse** pour un mail ; **Marquer comme lu** pour une notification. Un clic sur son titre l'ouvre là d'où elle
   vient : la discussion, la session dans Pilotage, la page Mails ou le lien de la notification.
+- **La question d'un agent** (1.238.0) se règle sur place, et dans *Aujourd'hui* : quand l'agent propose des choix, chacun est
+  un bouton et celui qu'il recommande est signalé ; un toucher l'envoie. **Autre réponse** ou **Répondre** ouvre un champ dans
+  la ligne même. Si l'agent a avancé depuis la lecture de la page, rien n'est envoyé et la page le dit.
 - Les pages Notifications et Mails ne changent pas ; les liens en bas de la page les ouvrent, avec Pilotage. Sur un
   écran, Notifications reste dans la barre latérale sous À traiter (sa pastille compte dans celle d'À traiter) ; sur
   un téléphone, elle passe dans **Plus**.
