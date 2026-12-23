@@ -257,10 +257,11 @@ apparaît dans l'éditeur sous votre nom et son appareil (« Vous (Firefox sur L
   le plus récent est gardé, les autres sont ses versions.
 
 ## Modifications récentes
-- *Modifications récentes* (menu ⋮ en haut de la Bibliothèque) liste les fichiers créés ou modifiés dans la dernière heure,
+- *Modifications récentes* (l'horloge dans la barre de la Bibliothèque, ou la première ligne de l'arbre des dossiers) liste les fichiers créés ou modifiés dans la dernière heure,
   aujourd'hui, sur 2 jours ou 7 jours : dossier, ce qui s'est passé (créé, modifié, déplacé, renommé, restauré),
   par qui (**vous**, **l'assistant**, **une routine**, **le lecteur réseau**) et quand. Un point signale un fichier
   modifié par un autre que vous et pas ouvert depuis ; *Tout marquer comme vu* les efface. Cliquez pour l'ouvrir.
+  Le nombre sur l'horloge compte ceux des 7 derniers jours.
 - **Notifications** : une notification groupée dans l'app, au plus toutes les heures (ou une fois par jour, ou
   jamais : le menu en bas), pour les fichiers modifiés *par d'autres* — jamais pour vos propres modifications.
   *Acquitter* efface le point d'un fichier ; *Ne plus notifier* exclut un dossier des notifications (*Notifier à nouveau* l'y remet).

@@ -366,6 +366,7 @@ final class Web
             // quick capture: a task or a note in one step, without the model
             $path === '/api/capture' && $m === 'POST' => $this->app->routines()->capture(($b['kind'] ?? '') === 'note' ? 'note' : 'task', (string)($b['text'] ?? ''), (int)($b['space'] ?? 0)),
             $path === '/api/approvals' => ['approvals' => array_map(fn($a) => $a + ['args_decoded' => json_decode($a['args'], true),
+                'class' => $this->app->voiceRules()->classOf((string)$a['tool'], json_decode((string)$a['args'], true) ?: []), // C: never in « approve them together »
                 'routine_title' => (int)$a['routine'] && Routines::grantable($a['tool']) ? ($this->app->store->task((int)$a['routine'])['title'] ?? null) : null], $this->app->approvals()->pending()),
                 'held' => $this->app->approvals()->held('web')],
             // 1.110.0: Talia reads a request aloud, then a spoken « yes » can approve it, for a short while
@@ -711,7 +712,9 @@ final class Web
             (bool)preg_match('#^/api/shares/(\d+)$#', $path, $mm) && $m === 'POST' => ['share' => $this->app->shares()->update((int)$mm[1], $b)],
             (bool)preg_match('#^/api/shares/(\d+)/revoke$#', $path, $mm) && $m === 'POST' => ['ok' => $this->app->shares()->revoke((int)$mm[1])],
             (bool)preg_match('#^/api/shares/(\d+)/log$#', $path, $mm) => ['log' => $this->app->shares()->accessLog((int)$mm[1])],
-            $path === '/api/library/tree' => ['tree' => $this->app->library()->tree(), 'stats' => $this->app->library()->stats()],
+            $path === '/api/library/tree' => ['tree' => $this->app->library()->tree(), 'stats' => $this->app->library()->stats(),
+                // 1.235.0: what others changed in 7 days and the person has not opened (the badge of « Recent changes »)
+                'unseen' => Privacy::forPerson(fn() => count(array_filter($this->app->library()->recent(168, false), fn($r) => $r['unseen'])))],
             $path === '/api/library/kb' => $this->kbGlance(),
             // mode=quick: keywords only, at once; then the full search (with meaning) completes it. more: a full search would add something
             $path === '/api/library/find-regex' => $this->app->library()->findRegex((string)($_GET['q'] ?? ''), (string)($_GET['folder'] ?? '/')),

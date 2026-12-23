@@ -56,7 +56,7 @@ final class Approvals
             // away from the app, the notice is all there is to judge by: the arguments go with it (the summary shortens long text)
             $json = json_encode($args, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
             $details = $args && mb_strlen($json) > 200 ? "\n\nDetails:\n" . mb_substr($json, 0, 1500) . (mb_strlen($json) > 1500 ? ' […]' : '') : '';
-            $this->app->notifier()->notify('Approval needed', "$summary$details\n\nApprove or refuse it in the app (request #$id).", $this->app->space, $this->app->privacy()->effective(), type: 'approval');
+            $this->app->notifier()->notify(I18n::t($this->app, 'Approval needed'), "$summary$details\n\n" . I18n::t($this->app, 'Approve or refuse it in the app (request #{n}).', ['n' => $id]), $this->app->space, $this->app->privacy()->effective(), type: 'approval');
         } catch (\Throwable $e) {
             Log::warn("approval notify: {$e->getMessage()}");
         }

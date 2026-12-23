@@ -9,13 +9,29 @@ function taliaMini(view) {
   const m = $('#talia-mini'); if (!m) return;
   m.hidden = view === 'talia' || view === 'chat';
   if (view === 'talia') m.querySelector('.talia-mini-dot').hidden = true;
+  taliaTuck();
   if (m.dataset.wired) return;
   m.dataset.wired = '1';
+  document.addEventListener('scroll', taliaTuck, { capture: true, passive: true });
+  window.addEventListener('resize', taliaTuck);
+  new MutationObserver(taliaTuck).observe($('#talia-mini').parentElement, { childList: true, subtree: true });
   m.onclick = () => {
     const dot = m.querySelector('.talia-mini-dot');
     if (!dot.hidden && m.dataset.state === 'veille') { location.hash = '#talia'; return; }
     taliaToggle().catch(e => taliaSet('erreur', e.message));
   };
+}
+/** 1.235.0: on a phone, the small light slides into the edge while a button or a field is under it, and comes back after. */
+function taliaTuck() {
+  clearTimeout(taliaTuck.t);
+  taliaTuck.t = setTimeout(() => {
+    const m = $('#talia-mini'); if (!m || m.hidden) return;
+    if (!isPhone()) { m.classList.remove('tucked'); return; }
+    const w = m.offsetWidth, x = m.offsetLeft, y = m.offsetTop; // its place at rest: a transform does not change it
+    const under = [[.1, .1], [.9, .1], [.5, .5], [.1, .9], [.9, .9], [.1, .5], [.5, .1], [.5, .9]].some(([a, b]) => document.elementsFromPoint(x + w * a, y + w * b)
+      .some(e => !m.contains(e) && e.closest('button, a[href], input, select, textarea, summary, [role=button]')));
+    m.classList.toggle('tucked', under);
+  }, 120);
 }
 /**
  * 1.224.0 (lot 4 of docs/design/talia/presence.md): « For you » and « Objectives » as Talia's own lists, in a panel on her

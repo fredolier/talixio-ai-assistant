@@ -322,7 +322,7 @@ const flows = {
     await page.waitForSelector('#approvals .approval', { timeout: 8000 });
     const first = page.locator('#approvals .approval').first();
     const what = await first.locator('.what').textContent();
-    check('approval noise: the request is one line, the long text given as its length', /Run board_add: title "CVE-\d", notes \([\d,]+ characters\)/.test(what) && !/echo kernel/.test(what), what);
+    check('approval noise: the request is one line, the long text given as its length', /Add a task: "CVE-\d", notes \([\d,]+ characters\)/.test(what) && !/echo kernel/.test(what), what);
     check('approval noise: the arguments are folded under it', (await first.locator('details.what-args').count()) === 1 && !(await first.locator('details.what-args pre').isVisible()));
     await first.locator('details.what-args summary').click();
     check('approval noise: they open on a click', /echo kernel/.test(await first.locator('details.what-args pre').textContent()));

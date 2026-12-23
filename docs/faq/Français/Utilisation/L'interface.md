@@ -164,6 +164,9 @@ Depuis la 1.88.0, c'est la seule : il n'y a plus d'autre interface à choisir, n
   téléphone. Elle rassemble ce qui vous attend, dans tous les espaces : les validations que demande l'assistant, les
   questions des agents (un agent qui demande une permission ou attend votre réponse), les mails à répondre ou à faire,
   et vos notifications non lues. Sa pastille en fait le total.
+- **Plusieurs à la fois** (1.235.0) : à partir de deux demandes, *Les valider ensemble…* montre la liste de ce qui va être fait,
+  puis ne valide que celles-là, dans l'ordre, et s'arrête au premier échec. Les commandes, l'argent et les installations se
+  valident une par une.
 - Des onglets les trient : **Tout**, **Validations**, **Questions des agents**, **Mails** et **Notifications**, chacun
   avec son nombre. Les flèches du clavier passent d'un onglet à l'autre.
 - Chaque ligne a les mêmes boutons que là d'où elle vient : **Valider**, **Refuser** ou **Toujours autoriser** pour
