@@ -388,6 +388,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   with the visibility figures (`Visibility`, 1.202.0) when they are set. Left: a page for it in Pilotage; an article and
   the post that points to it on the same day are not linked yet; the publisher does not read the figures to choose its
   subjects.
+- Done: an objective in free words, one approval of the team (1.239.0): `team_compose` then, the proposal announced, the work
+  started once approved. Left: waking the assistant itself when a result comes (today the notice goes to the person, the model
+  only sees it at the next message); a deep tier by default for such objectives; prospects from the team into the follow-up and
+  the stages of the sales pipeline.
 - Done: the visibility objective checked before its launch (1.230.1): prepared articles read whole, articles too long for one
   mission skipped and said, the editorial line read from the library by voice. Left: a page of the texts waiting and prepared
   in Pilotage. Done since (1.230.1): a rehearsal (`PUBLISH_DRY_RUN=1`) gives the text back.

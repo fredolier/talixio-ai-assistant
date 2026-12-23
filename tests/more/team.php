@@ -264,6 +264,25 @@ check('team missions: the notice gives the state, the person\'s objective, the s
     && str_contains($last['body'], 'Three competitors found.') && !str_contains($last['body'], "\u{202E}") && mb_strlen($last['body']) < 900
     && str_contains($last['body'], 'Pilotage → Objectives → Missions'), json_encode($last, JSON_UNESCAPED_UNICODE));
 @unlink("$log.missions");
+// 1.239.0: a team asked for from the chat with its work (team_compose then): the proposal said when ready, the work started once approved
+$tmm->trackCompose(['id' => 'm-00aa11bb22d1', 'state' => 'running'], 'Sell Talixio online to lawyers', "Part 1: a page for lawyers, as a draft.\nPart 2: 20 prospects from the public register.", '');
+file_put_contents("$log.missions", json_encode([['id' => 'm-00aa11bb22d1', 'objective' => 'x', 'state' => 'achieved', 'created_ms' => 1765000000000, 'result' => "Proposal 7 filed: team/writer, team/finder. Reviewer: ok."]]));
+file_put_contents("$log.teams", json_encode(['proposals' => [['id' => 7, 'agent' => 'architect', 'state' => 'proposed', 'created_ms' => 1765000000000, 'proposal' => ['objective' => 'Sell', 'roles' => [['name' => 'writer'], ['name' => 'finder']]]]]]));
+$n = count($requests());
+check('team compose then: the proposal is said when ready, nothing starts before approval', $tmm->follow() === 1
+    && str_contains($ma->store->q('SELECT title FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), 'Team proposal 7 is ready')
+    && !array_filter(array_slice($requests(), $n), fn($r) => ($r['method'] ?? '') === 'POST' && ($r['path'] ?? '') === '/api/missions') && count($tmm->open()) === 1);
+check('team compose then: still proposed, nothing starts', $tmm->follow() === 0);
+file_put_contents("$log.teams", json_encode(['proposals' => [['id' => 7, 'agent' => 'architect', 'state' => 'approved', 'created_ms' => 1765000000000, 'proposal' => ['objective' => 'Sell', 'roles' => [['name' => 'writer'], ['name' => 'finder']]]]]]));
+$tmm->follow();
+$obj = json_decode($lastReq()['body'] ?? '', true)['objective'] ?? '';
+check('team compose then: once approved, the work goes to the team with its roles, and the person is told', ($lastReq()['path'] ?? '') === '/api/missions'
+    && str_contains($obj, 'Part 2: 20 prospects') && str_contains($obj, 'team/writer, team/finder') && str_contains($obj, 'questions only the person can answer')
+    && str_contains($ma->store->q('SELECT title FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), 'Team approved: its work has started'), $obj);
+check('team compose then: the started work is followed like any mission', ($tmm->open()[0]['objective'] ?? '') === 'Part 1: a page for lawyers, as a draft. Part 2: 20 prospects from the public register.', json_encode($tmm->open()));
+check('team compose then: the proposal number is read from the report, or the newest one filed since', \Talixio\TeamMissions::proposalOf('Proposition n° 12 déposée', [], 0) === 12
+    && \Talixio\TeamMissions::proposalOf('done', [['id' => 4, 'state' => 'proposed', 'created' => 1000], ['id' => 5, 'state' => 'proposed', 'created' => 1000]], 1000) === 5);
+@unlink("$log.missions"); @unlink("$log.teams");
 // 1.209.0 (PRD J5-1): the infrastructure pilot: a critical machine becomes a mission for the team's infra/watcher
 $da->cfg->infraAlertSecret = 'alert-secret-0123456789'; $da->cfg->infraTeam = 'off';
 $infra = new \Talixio\InfraTools($da->tools, $da);

@@ -58,6 +58,12 @@ Under the requests, the same tab shows:
 This needs Talixio Agent Network 0.36.0 or later on the master.
 
 ## The team composes itself (Team proposals)
+**Give an objective in your own words (1.239.0).** Explain what you want as you would to a colleague, over one message
+or several: *"sell Talixio online to lawyers: a page, articles, LinkedIn, prospect research, follow-up; nothing goes out
+without me"*. The assistant splits it into parts, chooses who does each, and asks once to compose the team with its
+work. You are told when the team proposal is ready; once you approve it, the work goes to the team by itself, and a
+notice says so, then another when it ends, with the questions only you can answer.
+
 You do not write the team's roles. Tell the assistant or Talia: *"compose the team to inventory the Talixio fleet and
 run it from talixio-debian"*. You can add where to look or what already exists. After your approval, the team works in
 three steps:
