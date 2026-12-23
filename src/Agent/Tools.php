@@ -1332,7 +1332,7 @@ final class Tools
         if ($name === 'connector_install_github' && empty($args['commit'])) { // what the user approves is pinned to the commit the address points to now (audit S6)
             try { $args['commit'] = ConnectorPackage::commitOf((string)($args['url'] ?? '')); } catch (\Throwable $e) { return 'error: ' . $e->getMessage(); }
         }
-        $guard = isset($this->tools[$name]) && !$this->needsApproval($name) ? $this->afterUntrusted($name, $args) : null;
+        $guard = isset($this->tools[$name]) && !$this->needsApproval($name) ? $this->afterUntrusted($name, $args) ?? $this->intoGuests($name, $args) : null;
         if (isset($this->tools[$name]) && ($this->needsApproval($name) || $guard !== null)) {
             $routine = $guard !== null && Routines::grantable($name) ? $this->app->routine : 0; // "always allow" can then grant it to the routine
             try { $out = $this->app->approvals()->request($name, $args, $guard ?? ($this->approval[$name])($args), $routine); }
@@ -1403,8 +1403,9 @@ final class Tools
     private function afterUntrusted(string $name, array $args): ?string
     {
         if (!Privacy::$untrusted) return null;
-        if ($this->app->routine && $this->app->routines()->allows($this->app->routine, $name, $args)) return null; // you let this routine do it (its card lists it)
-        $why = "\n\n(Asked after reading content written by others: an email, a web page, a document, an attachment or a connector's result.)";
+        $guests = $this->readByGuests($name, $args); // text planted in a document must not carry others into a folder people outside read
+        if ($guests === null && $this->app->routine && $this->app->routines()->allows($this->app->routine, $name, $args)) return null; // you let this routine do it (its card lists it)
+        $why = ($guests !== null ? self::guestsSee($guests) : '') . "\n\n(Asked after reading content written by others: an email, a web page, a document, an attachment or a connector's result.)";
         if (in_array($name, ['fetch_url', 'browser_open'], true)) {
             $url = trim((string)($args['url'] ?? ''));
             return isset(Privacy::$links[$url]) || isset(Privacy::$links[rtrim($url, '/')]) || $this->app->cfg->trustedSite($url) ? null : ($name === 'fetch_url' ? 'Fetch' : 'Open') . " the web address $url$why";
@@ -1412,11 +1413,32 @@ final class Tools
         // shared memory and skills refuse Confidential work themselves (sharedWrite): an approval must not get round that
         if (in_array($name, ['memory_append', 'memory_replace', 'skill_save'], true) && $this->app->privacy()->effective() !== 'internal') return null;
         if ($name === 'space_notes' && ($args['action'] ?? 'read') !== 'read') return self::brief($name, $args) . $why;
+        if ($name === 'kb_versions' && ($args['action'] ?? 'list') === 'restore') return self::brief($name, $args) . $why;
         if ($name === 'spaces' && ($args['action'] ?? 'list') === 'restore') return self::brief($name, $args) . $why;
         // reads, and a connector tool you ticked as only reading; one of a connector you trust for everything may change things, so it asks here (1.41.4)
         if (in_array($name, self::READS, true) || (str_starts_with($name, 'mcp_') && (in_array($name, $this->readOnly, true) || isset($this->approval[$name])))) return null;
         if (in_array($name, ['browser_click', 'browser_type', 'browser_select'], true)) return null; // asked now, on the live page, by browserGuard
         return self::brief($name, $args) . $why; // anything else, also a tool not classified yet
+    }
+
+    /** What puts a document where people invited read it asks first, as a share does; a routine you allowed goes on by itself. */
+    private function intoGuests(string $name, array $args): ?string
+    {
+        $folder = $this->readByGuests($name, $args);
+        if ($folder === null || ($this->app->routine && $this->app->routines()->allows($this->app->routine, $name, $args))) return null;
+        return self::brief($name, $args) . self::guestsSee($folder);
+    }
+
+    private static function guestsSee(string $folder): string { return "\n\nThe people you invited to $folder will see it."; }
+
+    /** The folder a tool writes a document to, when people invited (Guests) read it. */
+    private function readByGuests(string $name, array $args): ?string
+    {
+        if (!$this->app->cfg->guests || !in_array($name, ['kb_save_note', 'kb_make_document', 'kb_move', 'kb_trash', 'kb_versions'], true)) return null;
+        if (in_array($name, ['kb_trash', 'kb_versions'], true) && ($args['action'] ?? 'list') !== 'restore') return null;
+        $folder = Library::normalize((string)($args['folder'] ?? ($this->spaceFolder() !== '' ? $this->spaceFolder() . '/Notes' : ($name === 'kb_make_document' ? Library::INBOX : Library::NOTES))));
+        if ($name !== 'kb_move' && isset($args['id'])) $folder = (string)($this->app->files()->get((int)$args['id'], true)['folder'] ?? $folder);
+        return $this->app->guests()->reads($folder) ? $folder : null;
     }
 
     /**
@@ -1456,6 +1478,8 @@ final class Tools
             preg_match_all('#https?://[^\s<>"\'`)\]]+#i', $out, $m);
             foreach ($m[0] as $u) Privacy::$links[rtrim($u, '.,;:!?')] = true;
         }
+        // a list of documents is the user's own, but for the names given by people invited
+        if (str_starts_with($name, 'kb_') && !Privacy::$untrusted && $this->app->fileRepository()->namesGuestFile($out)) Privacy::$untrusted = true;
         if ($this->app->notice !== '') { $out .= "\n\n" . $this->app->notice; $this->app->notice = ''; }
         return $out;
     }

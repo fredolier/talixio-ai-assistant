@@ -179,6 +179,7 @@ final class Settings
             ]],
             'documents' => ['Documents', 'How new documents are filed and read.', [
                 ['TALIXIO_AUTO_FILE', 'Filing new documents (Inbox)', 'select', 'The folder is guessed from your documents already filed (free), the fast model helps when unsure or to give a clear name.', ['suggest' => 'suggest, I confirm', 'auto' => 'file the obvious ones myself', 'off' => 'off']],
+                ['TALIXIO_GUESTS', 'Invite people to folders', 'bool', 'A colleague or a client gets their own account and sees only the folders you open to them (Library → ⋮ → People invited). They never reach the assistant or your search. Off: every access stops, nothing is lost.'],
                 ['TALIXIO_VISION_INDEX', 'Read images and scanned PDFs', 'select', 'Library: the fast model describes photos and transcribes scans so they can be searched (small cost per image or page).', ['1' => 'on', '0' => 'off']],
                 ['TALIXIO_TRANSCRIBE_LEXICON', 'Names for transcription', 'text', 'Your proper names, so that voice notes and Talia spell them right: « Talia = Thalia, Tahlia; Talixio; Dolibarr ». Separate them with « ; »; after « = », how they get misheard (replaced after transcription). Given to the transcription service as hints.'],
                 ['TALIXIO_VOICE_CLASSES', 'Stricter rules for a « yes » said aloud', 'text', 'By default a « yes » said to Talia approves what can be undone (A), asks a touch on the screen for what leaves the server (B), and never approves code, installs or money (C). Make an action stricter, never looser: « mail_send = C; calendar_add = B ».'],
@@ -286,7 +287,7 @@ final class Settings
         'TALIXIO_BROWSER' => 'auto', 'TALIXIO_BROWSER_LANG' => 'en-US', 'TALIXIO_BROWSER_ALLOW_PRIVATE' => '0', 'TALIXIO_BROWSER_NO_SANDBOX' => '0',
         'TALIXIO_APPROVAL_WAIT_SECONDS' => '600', 'TALIXIO_LEARN' => '1', 'TALIXIO_MIND' => '1', 'TALIXIO_GRAPH' => '0', 'TALIXIO_GRAPH_DAILY' => '100', 'TALIXIO_GEMINI_PAID' => '0', 'TALIXIO_NOTIFY_NEUTRAL' => '0', 'TALIXIO_LEARN_MIN_STEPS' => '4', 'TALIXIO_BACKUP_KEEP' => '7',
         'TALIXIO_BACKUP_FILES' => '1', 'TALIXIO_AUTO_UPDATE' => '0', 'TALIXIO_CLAUDE_BIN' => 'claude', 'TALIXIO_SIGNAL_CLI' => 'signal-cli',
-        'TALIXIO_RECALL_MIN_SIMILARITY' => '0.5', 'TALIXIO_SHELL' => 'off', 'TALIXIO_AUTO_FILE' => 'suggest', 'TALIXIO_MAIL_TRIAGE' => '1', 'TALIXIO_SHELL_NETWORK' => '0', 'TALIXIO_SHELL_TIMEOUT' => '120', 'TALIXIO_DEEP_REASONING_EFFORT' => '',
+        'TALIXIO_RECALL_MIN_SIMILARITY' => '0.5', 'TALIXIO_SHELL' => 'off', 'TALIXIO_AUTO_FILE' => 'suggest', 'TALIXIO_GUESTS' => '0', 'TALIXIO_MAIL_TRIAGE' => '1', 'TALIXIO_SHELL_NETWORK' => '0', 'TALIXIO_SHELL_TIMEOUT' => '120', 'TALIXIO_DEEP_REASONING_EFFORT' => '',
         'TALIXIO_SOVEREIGN' => 'ovhcloud', 'TALIXIO_SOVEREIGN_ONLY' => '0', 'TALIXIO_EU_LOCK_MODE' => 'enforce', 'TALIXIO_MISTRAL_BATCH' => '1',
         'TALIXIO_TOOL_LOG_DAYS' => '90', 'TALIXIO_AGENT_MESSAGES_DAYS' => '30', 'TALIXIO_FED_QUESTIONS_DAYS' => '90', 'TALIXIO_FED_INBOX_DAYS' => '180', 'TALIXIO_MIND_DAYS' => '365', 'TALIXIO_USAGE_DETAIL_DAYS' => '90', 'TALIXIO_MAIL_DAYS' => '90', 'TALIXIO_TOOLS' => 'auto', 'TALIXIO_ESCALATE' => 'auto',
     ];

@@ -47,7 +47,7 @@ final class Jobs
     {
         $f = $this->app->files()->get($fileId);
         $sp = $space ? $this->app->spaces()->get($space) : null;
-        if ($f && $f['folder'] === Library::INBOX) $this->app->library()->moveFile($fileId, ($sp['folder'] ?? '') !== '' ? $sp['folder'] . '/Meetings' : Library::MEETINGS);
+        if ($f && $f['folder'] === Library::INBOX) $this->app->library()->moveFile($fileId, ($sp['folder'] ?? '') !== '' && !$this->app->guests()->reads($sp['folder'] . '/Meetings') ? $sp['folder'] . '/Meetings' : Library::MEETINGS);
         $title = 'Meeting summary: ' . ($f ? preg_replace('/\.[a-z0-9]+$/i', '', $f['name']) : "recording #$fileId");
         $instructions = "Summarise this meeting for the user." . ($note !== '' ? " The user said: \"$note\"." : '')
             . "\n\nWrite, in the meeting's language:\n1. **Summary** (5-10 lines)\n2. **Decisions**\n3. **Action items**: who, what, by when (\"not stated\" if unknown)\n"
@@ -384,6 +384,10 @@ final class Jobs
                 $own = (int)($j['space'] ?? 0) > 0 ? (string)($this->app->spaces()->get((int)$j['space'])['folder'] ?? '') : '';
                 if ($own === '' || $p->writeDown($own, $level) !== null) { Log::warn("job {$j['id']}: report not saved in the library: " . $p->writeDown($folder, $level)); return; }
                 $folder = $own;
+            }
+            if ($this->app->guests()->reads($folder)) { // people invited read it: you put the report there if you want it seen
+                if ($p->writeDown(Library::INBOX, $level) !== null || $this->app->guests()->reads(Library::INBOX)) { Log::info("job {$j['id']}: report kept in the chat only: people invited read $folder"); return; }
+                $folder = Library::INBOX;
             }
             $this->app->library()->ensureFolder($folder);
             $title = trim(preg_replace('#[/\\\\:*?"<>|\x00-\x1f]+#', ' ', (string)$j['title']));

@@ -87,6 +87,14 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   updates the schema, is redone like a text older code left masked: its look-alike is read as that marker (the limit
   1.89.0 closed, for those rows only). The copy before an update is restored by hand (no button).
 
+### People invited (`docs/design/guests.md`)
+- Done (1.240.0): accounts for people invited, folder by folder, off by default.
+- Left (for a firm of 2 to 10 people): a colleague's own assistant reading a folder you share with it; shared tasks and
+  answers; roles (partner, associate, secretary); one AI key and one budget for the firm; the invitation sent by the app
+  instead of a link to copy.
+- Left (small): LibreOffice run without access to the data folder nor the network, so that guests' Office files can be
+  shown as PDF; a choice not to have guests' images and recordings read by a model.
+
 ### Library (`docs/design/bibliotheque.md`)
 - Regex-search results joining the main selection bar (they still have their own bar).
 - Done (1.115.1): an agent's HTML page (kept under `/Agents/`) runs its own inline scripts, in a sandbox of its own

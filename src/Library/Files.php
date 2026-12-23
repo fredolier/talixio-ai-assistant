@@ -90,6 +90,7 @@ final class Files
     {
         $f = $this->get($id) ?? throw new \InvalidArgumentException("no file $id");
         Library::guard((string)$f['folder']);
+        if ($f['origin'] === 'guest') $origin = 'guest'; // written by someone invited: correcting a word does not make it yours
         $path = (string)$f['path'];
         if (is_file($path) && filesize($path) === filesize($tmp) && sha1_file($path) === sha1_file($tmp)) { @unlink($tmp); return $f; } // nothing new
         if (is_file($path) && ($draft ?? !($quiet && $this->recentVersion($id)))) $this->keepVersion($f);
@@ -284,6 +285,18 @@ final class Files
     }
 
     /** Text of .docx/.xlsx/.pptx and OpenDocument files (they are zip archives of XML). */
+    /** Unpacked, a part of an Office file larger than this is not read: a small file can hold gigabytes. */
+    private const PART_MAX = 100_000_000;
+
+    /** A part of an Office file; false when it is not there. */
+    public static function part(\ZipArchive $zip, string $name): string|false
+    {
+        $st = $zip->statName($name);
+        if ($st === false) return false;
+        if ($st['size'] > self::PART_MAX) throw new \RuntimeException('this Office file is too large to read once unpacked');
+        return $zip->getFromName($name);
+    }
+
     public static function officeText(string $path, string $name): string
     {
         if (!class_exists(\ZipArchive::class)) throw new \RuntimeException('Office files need php-zip: run sudo ./install.sh again (or apt install php-zip)');
@@ -292,16 +305,16 @@ final class Files
         $xmlText = fn(string $xml) => trim(html_entity_decode(strip_tags(preg_replace(['#</w:p>|</a:p>|</text:p>|</text:h>|<text:line-break/>#', '#<w:tab/>|</table:table-cell>#'], ["\n", "\t"], $xml)), ENT_QUOTES | ENT_XML1, 'UTF-8'));
         $out = [];
         if (str_ends_with($name, '.docx')) {
-            $out[] = $xmlText((string)$zip->getFromName('word/document.xml'));
+            $out[] = $xmlText((string)self::part($zip, 'word/document.xml'));
         } elseif (str_ends_with($name, '.pptx')) {
-            for ($i = 1; ($x = $zip->getFromName("ppt/slides/slide$i.xml")) !== false; $i++) $out[] = "--- Slide $i\n" . $xmlText($x);
+            for ($i = 1; ($x = self::part($zip, "ppt/slides/slide$i.xml")) !== false; $i++) $out[] = "--- Slide $i\n" . $xmlText($x);
         } elseif (str_ends_with($name, '.xlsx')) {
             $shared = [];
-            if (($ss = $zip->getFromName('xl/sharedStrings.xml')) !== false) {
+            if (($ss = self::part($zip, 'xl/sharedStrings.xml')) !== false) {
                 preg_match_all('#<si>(.*?)</si>#s', $ss, $m);
                 foreach ($m[1] as $si) $shared[] = html_entity_decode(strip_tags($si), ENT_QUOTES | ENT_XML1, 'UTF-8');
             }
-            for ($i = 1; ($x = $zip->getFromName("xl/worksheets/sheet$i.xml")) !== false && $i <= 30; $i++) {
+            for ($i = 1; ($x = self::part($zip, "xl/worksheets/sheet$i.xml")) !== false && $i <= 30; $i++) {
                 $rows = [];
                 preg_match_all('#<row[^>]*>(.*?)</row>#s', $x, $rm);
                 foreach (array_slice($rm[1], 0, 5000) as $row) {
@@ -312,7 +325,7 @@ final class Files
                 $out[] = "--- Sheet $i\n" . implode("\n", $rows);
             }
         } else { // OpenDocument
-            $out[] = $xmlText((string)$zip->getFromName('content.xml'));
+            $out[] = $xmlText((string)self::part($zip, 'content.xml'));
         }
         $zip->close();
         return trim(preg_replace("/\n{3,}/", "\n\n", implode("\n\n", $out)));
@@ -421,7 +434,10 @@ final class Files
         if (is_file($out)) return $out;
         $bin = self::officeBinary() ?? throw new \RuntimeException('LibreOffice is not installed (install.sh --with-office)');
         $tmp = sys_get_temp_dir() . '/talixio-lo-' . bin2hex(random_bytes(6));
-        mkdir("$tmp/out", 0700, true);
+        mkdir("$tmp/out", 0700, true); mkdir("$tmp/profile/user", 0700, true);
+        // a document's links to other files or addresses are not followed: they would put them in the PDF
+        file_put_contents("$tmp/profile/user/registrymodifications.xcu", '<?xml version="1.0" encoding="UTF-8"?><oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema">'
+            . '<item oor:path="/org.openoffice.Office.Common/Security/Scripting"><prop oor:name="BlockUntrustedRefererLinks" oor:op="fuse"><value>true</value></prop></item></oor:items>');
         $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION)) ?: 'docx';
         copy($f['path'], "$tmp/in.$ext"); // a plain name: LibreOffice names its output after the input
         // its own profile each time: two conversions at once must not share one

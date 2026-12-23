@@ -109,6 +109,7 @@ final class Config
     public int $historyTokens = 12000;
     public string $shell = 'off';
     public string $autoFile = 'suggest';
+    public bool $guests = false; // 1.240.0: people invited to folders of the library (Guests)
     public bool $mailTriage = true;
     public string $googleClientId = '';
     public string $googleClientSecret = '';
@@ -398,6 +399,7 @@ final class Config
         $c->tasksGoogle = $e('TALIXIO_TASKS_GOOGLE', '1') !== '0';
         $c->mailTriage = $e('TALIXIO_MAIL_TRIAGE', '1') !== '0';
         $c->autoFile = in_array($e('TALIXIO_AUTO_FILE', 'suggest'), ['off', 'suggest', 'auto'], true) ? $e('TALIXIO_AUTO_FILE', 'suggest') : 'suggest';
+        $c->guests = $e('TALIXIO_GUESTS', '0') === '1';
         $c->shell = in_array($e('TALIXIO_SHELL', 'off'), ['off', 'ask', 'auto'], true) ? $e('TALIXIO_SHELL', 'off') : 'off';
         $c->shellNetwork = $e('TALIXIO_SHELL_NETWORK', '0') === '1';
         $c->shellTimeout = max(5, min(3600, (int)$e('TALIXIO_SHELL_TIMEOUT', '120')));

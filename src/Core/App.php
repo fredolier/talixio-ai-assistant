@@ -32,6 +32,7 @@ final class App
     private ?Knowledge $knowledge = null;
     private ?Privacy $privacy = null;
     private ?Pii $pii = null;
+    private ?Guests $guests = null;
     private ?PiiDict $piiDict = null;
     private ?PiiModel $piiModel = null;
     /** Set in tests to replace the configured model. */
@@ -276,6 +277,7 @@ final class App
     public function mind(): Mind { return new Mind($this); }
     public function graph(): Graph { return new Graph($this); }
     public function shares(): Shares { return new Shares($this); }
+    public function guests(): Guests { return $this->guests ??= new Guests($this); }
     public function privacy(): Privacy { return $this->privacy ??= new Privacy($this); }
     public function backup(): Backup { return new Backup($this); }
     public function updater(): Updater { return new Updater($this); }
