@@ -4215,6 +4215,17 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 :is(#view-inbox,#view-home) .ix-acts{grid-area:acts;position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--sp-2);max-width:calc(var(--inbox-w) / 2)}
 :is(#view-inbox,#view-home) .ix-acts .btn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 
+/* 1.238.0: an agent's question answered in the row: its options, one per line, or your own words */
+:is(#view-inbox,#view-home) .ix-opts{position:relative;z-index:1;display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-1) 0}
+:is(#view-inbox,#view-home) .ix-opts .btn{justify-content:flex-start;align-items:center;gap:var(--sp-2);height:auto;min-height:var(--h-btn);padding:var(--sp-2) var(--sp-3);white-space:normal;text-align:start}
+:is(#view-inbox,#view-home) .ix-opts .btn span{flex:1;min-width:0;overflow-wrap:anywhere}
+:is(#view-inbox,#view-home) .ix-opts .btn b{flex:none;color:var(--muted-foreground)}
+:is(#view-inbox,#view-home) .ix-opts .btn em{flex:none;font-style:normal;font-size:var(--fs-1);color:var(--brand)}
+:is(#view-inbox,#view-home) .ix-opts .btn.best{border-color:var(--brand)}
+:is(#view-inbox,#view-home) .ix-row:has(.ix-write){grid-template-areas:"ic main acts" "write write write"}
+:is(#view-inbox,#view-home) .ix-write{grid-area:write;position:relative;z-index:1;display:flex;align-items:flex-end;gap:var(--sp-2)}
+:is(#view-inbox,#view-home) .ix-write textarea{flex:1;min-width:0;resize:vertical}
+
 /* ---- the empty state and the foot ---- */
 #view-inbox .empty{margin:var(--sp-12) auto;align-items:center;text-align:center}
 #view-inbox .inbox-foot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-5);margin:0;font-size:var(--fs-2);color:var(--muted-foreground)}
@@ -4232,7 +4243,9 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   :is(#view-inbox,#view-home) .ix-acts{justify-content:stretch;max-width:none}
   #view-inbox .ix-bulk-acts .btn{min-height:var(--h-btn-lg)}
   :is(#view-inbox,#view-home) .ix-acts .btn{flex:1 1 auto;height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
-  :is(#view-inbox,#view-home) .ix-acts .btn-primary{order:-1;flex-basis:100%}
+  :is(#view-inbox,#view-home) .ix-acts:has(.btn:nth-child(3)) .btn-primary{order:-1;flex-basis:100%}
+  :is(#view-inbox,#view-home) .ix-row:has(.ix-write){grid-template-areas:"ic main" "write write" "acts acts"}
+  :is(#view-inbox,#view-home) :is(.ix-opts,.ix-write) .btn{min-height:var(--h-btn-lg)}
   :is(#view-inbox,#view-home) .what-args summary{min-height:var(--h-btn-lg)}
   #view-inbox :is(.inbox-foot a,.inbox-foot .btn,.empty .btn){display:inline-flex;align-items:center;min-height:var(--h-btn-lg);height:var(--h-btn-lg)}
   #view-inbox .inbox-foot #inbox-all-read{margin-left:0}
@@ -4850,7 +4863,16 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   #view-home .ix-meta time{display:none}
   #view-home .hm-agents{grid-template-columns:minmax(0,1fr);gap:var(--sp-2)}
   #view-home .hm-sec>header .btn,#view-home .hm-what{min-height:var(--h-btn-lg)}
-  #view-home .ix-acts .btn-primary{order:0;flex-basis:auto}
   #view-home .hm-foot{min-height:var(--h-btn-lg)}
 }
 @media (prefers-reduced-motion:reduce){#view-home .hm-dot{animation:none}}
+/* === section: a dashboard's blocks (1.238.0) === */
+.dash-dialog h3{margin:0 0 var(--sp-4)}
+.dash-dialog .field{display:flex;flex-direction:column;gap:var(--sp-1)}
+.dash-dialog .dash-blocks{margin:var(--sp-4) 0;padding:0;border:0;min-width:0}
+.dash-dialog .dash-blocks legend{padding:0;margin-bottom:var(--sp-2);font-size:var(--fs-2);color:var(--muted-foreground)}
+.dash-dialog .dash-blocks label{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--h-btn-lg);font-size:var(--fs-3)}
+.dash-dialog .dash-blocks input{flex:none;width:auto;margin:0}
+.dash-dialog .dash-blocks label>span{flex:1;min-width:0}
+.dash-dialog .dash-blocks .count{color:var(--brand);font-variant-numeric:tabular-nums}
+.dash-dialog .dash-acts{display:flex;justify-content:flex-end;gap:var(--sp-2)}

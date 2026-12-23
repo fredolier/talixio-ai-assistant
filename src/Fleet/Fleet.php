@@ -56,7 +56,8 @@ final class Fleet
             'ollama' => true, 'ollama_model' => 'qwen3-embedding:0.6b', 'google_client_id' => '', 'google_client_secret' => '', 'email_authserv' => '',
             'eu_provider' => '', 'eu_key' => '', 'eu_url' => '', 'eu_only' => false, 'eu_lock_mode' => 'enforce', 'eu_lock_hosts' => '',
             // the optional services (FleetServices). null: not chosen in the admin page, install-stack.sh's options decide
-            'models' => null, 'collabora' => null, 'whisper' => null, 'voice' => false]; // own-d: enforce by default (owner's decision)
+            'models' => null, 'collabora' => null, 'whisper' => null, 'voice' => false,
+            'auto_update' => false, 'auto_update_tz' => '', 'auto_update_tell' => '']; // updates installed at night (FleetNight); eu_lock_mode, own-d: enforce by default (owner's decision)
         $s['instances'] = $s['instances'] ?? [];
         $s['image'] = $s['image'] ?? ['current' => self::IMAGE . ':current', 'previous' => null];
         return $s;
@@ -146,6 +147,9 @@ final class Fleet
         if (isset($d['eu_provider'])) { if ($d['eu_provider'] !== '' && !isset(Sovereign::SERVICES[$d['eu_provider']])) throw new \InvalidArgumentException('Unknown European provider.'); $set['eu_provider'] = (string)$d['eu_provider']; }
         if (isset($d['eu_key'])) $set['eu_key'] = mb_substr(trim((string)$d['eu_key']), 0, 300);
         if (isset($d['eu_url'])) { $u = rtrim(trim((string)$d['eu_url']), '/'); if ($u !== '' && !preg_match('#^https://\S{4,300}$#', $u)) throw new \InvalidArgumentException('The European provider\'s address starts with https://.'); $set['eu_url'] = $u; }
+        if (isset($d['auto_update'])) $set['auto_update'] = (bool)$d['auto_update'];
+        if (isset($d['auto_update_tz'])) { if (!in_array($d['auto_update_tz'], \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true)) throw new \InvalidArgumentException('Unknown time zone.'); $set['auto_update_tz'] = $d['auto_update_tz']; }
+        if (isset($d['auto_update_tell'])) { if ($d['auto_update_tell'] !== '') self::has($s, (string)$d['auto_update_tell']); $set['auto_update_tell'] = (string)$d['auto_update_tell']; }
         if (isset($d['eu_only'])) $set['eu_only'] = (bool)$d['eu_only'];
         if (isset($d['eu_lock_mode'])) { if (!in_array($d['eu_lock_mode'], ['observe', 'enforce'], true)) throw new \InvalidArgumentException('The Europe lock\'s mode is observe or enforce.'); $set['eu_lock_mode'] = $d['eu_lock_mode']; }
         if (isset($d['eu_lock_hosts'])) { // addresses the lock lets through, as Settings' sites (1.72.0)
@@ -1355,15 +1359,7 @@ final class Fleet
         $url = getenv('TALIXIO_GIT_URL') ?: '';
         if ($url === '') throw new \RuntimeException('TALIXIO_GIT_URL is not set (in the stack\'s .env).');
         if (!preg_match('/^[A-Za-z0-9._\/-]{1,100}$/', $branch)) throw new \InvalidArgumentException('bad branch name');
-        $current = null;
-        foreach ($this->list() as $i) {
-            if ($i['state'] !== 'running') continue;
-            [$c1, $v] = $this->exec($this->containerName($i['id']), ['cat', '/opt/talixio/VERSION.json'], 20);
-            [$c2, $n] = $this->exec($this->containerName($i['id']), ['cat', '/opt/talixio/VERSION'], 20);
-            $v = $c1 === 0 ? (json_decode($v, true) ?: []) : [];
-            $current = ['sha' => (string)($v['sha'] ?? ''), 'date' => (string)($v['date'] ?? ''), 'subject' => (string)($v['subject'] ?? ''), 'number' => $c2 === 0 ? trim($n) : ''];
-            break;
-        }
+        $current = $this->running();
         [$code, $out] = self::run(['git', 'ls-remote', '--', $url, "refs/heads/$branch"], self::gitEnv());
         if ($code !== 0) $this->checkout($url, $branch, true); // throws with the explanation (private repository…)
         $sha = (string)strtok($out, "\t");
@@ -1392,6 +1388,19 @@ final class Fleet
         unset($latest['changelog']);
         return ['branch' => $branch, 'current' => $current, 'latest' => $latest, 'checked_at' => time(),
             'new' => $current === null || $current['sha'] !== $sha, 'changes' => mb_substr(implode("\n\n", $changes), 0, 12000)];
+    }
+
+    /** The version that runs, read in the first running assistant; null when none runs. */
+    public function running(): ?array
+    {
+        foreach ($this->list() as $i) {
+            if ($i['state'] !== 'running') continue;
+            [$c1, $v] = $this->exec($this->containerName($i['id']), ['cat', '/opt/talixio/VERSION.json'], 20);
+            [$c2, $n] = $this->exec($this->containerName($i['id']), ['cat', '/opt/talixio/VERSION'], 20);
+            $v = $c1 === 0 ? (json_decode($v, true) ?: []) : [];
+            return ['sha' => (string)($v['sha'] ?? ''), 'date' => (string)($v['date'] ?? ''), 'subject' => (string)($v['subject'] ?? ''), 'number' => $c2 === 0 ? trim($n) : ''];
+        }
+        return null;
     }
 
     /** [exit code, output] of a fixed command. */

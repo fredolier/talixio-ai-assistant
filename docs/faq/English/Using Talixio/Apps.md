@@ -15,6 +15,19 @@ tasks, a tracker for your expenses or habits, a table of a CSV file in the libra
 - Making or changing an app is code: the assistant uses your **deep** model for it (if you set one), as small models
   often get it wrong.
 
+## A dashboard in one sentence
+
+Ask Talia or the chat: *“Make me a dashboard with my invoices, my machines and my late tasks.”* It is ready at once,
+with nothing to approve: its code is Talixio's own, and its blocks only read.
+
+You can also choose by hand: **Apps → New dashboard**, tick the blocks in the order you want them (10 at most), then
+**Create**. **Choose the blocks**, at the top of the dashboard, changes it later.
+
+The blocks: invoices, late invoices and invoiced per month (once Dolibarr is connected), your machines and their known
+vulnerabilities (once the collector is connected), tasks, late and coming tasks, tasks done per day, agents at work,
+the Claude plan, AI spending of today and per day, next routines. The page reads them again every minute; invoices
+and machines are asked for every few minutes at most.
+
 ## What an app can show
 
 Key figures (with a change arrow and a small trend line), line and bar charts (stacked too), pies and donuts,
@@ -29,6 +42,7 @@ Sources an app can declare:
 | Web | a fixed address (only a few words of it may change, like a share symbol) |
 | File / Folder | a library file, or the files of a folder (handy with a routine that saves results there) |
 | Search | a search in the library |
+| Ready figures | the blocks of a dashboard (above) |
 | Tasks, Calendar, Contacts | those of Talixio |
 | Script | one of your saved scripts |
 | Connector | one tool of a connector, **only if you ticked its *Runs without asking* box** in Settings → Connected accounts → Connectors (MCP) |
@@ -41,10 +55,11 @@ An app is not free code. The assistant writes it with a small kit (charts, table
 - it gets data only from the **sources it declares**: a fixed web address, a library file or folder, a library
   search, the tasks of its space, your calendar, your contacts, one of your saved scripts, or a connector tool you
   ticked *Runs without asking*. Nothing else;
-- **every app the assistant makes or changes waits for your approval.** Open it: you see the sources it reads (and
+- **every app whose code the assistant writes or changes waits for your approval** (a dashboard made of blocks does
+  not: the assistant only gives the names of the blocks). Open it: you see the sources it reads (and
   the code if you like), then *Approve*. Until then it does not run at all and gets no data;
 - an app belongs to a space and follows its privacy level: apps of a Secret space are not shown elsewhere and never
-  read the web. An app of a Confidential space, or one that reads a Confidential file or folder, never reaches the
+  read the web. An app of a Confidential space, or one that reads a Confidential file or folder or the ready figures, never reaches the
   web or a connector either: what it reads stays in the app. Script arguments may not start with `-`.
 
 A connector tool can do things (send, delete, pay), and what the connector says about itself is not trusted: an app

@@ -68,6 +68,12 @@
       <button id="update-btn" class="btn primary" type="button">Build and update everyone</button>
       <button id="rollback-btn" class="btn" type="button">Back to the previous version</button></div>
     <p class="muted small">The new version is built from the git repository, then each assistant is moved to it one by one. If one does not start, it goes back to the previous version and the update stops.</p>
+    <div id="night" class="form" hidden>
+      <label class="check"><input id="night-on" type="checkbox"> <span><b>Install updates automatically at night</b>, between 2 and 5 in the morning</span></label>
+      <p class="muted small">What is merged into the branch in service is installed the next night, never while an assistant has a mission running. If an assistant does not start, it goes back to the previous version, and that version is not tried again. Going back by hand counts too.</p>
+      <label class="inline">Tell how it went, in the morning, to <select id="night-tell"></select></label>
+      <p id="night-last" class="small" hidden></p>
+    </div>
     <div id="job" class="job" hidden></div>
   </section>
 
