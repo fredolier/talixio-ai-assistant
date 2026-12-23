@@ -864,6 +864,14 @@ final class Web
             $e = Apps::EXAMPLES[(string)($b['key'] ?? '')] ?? $this->fail(404, 'no such example');
             return ['app' => $ap->save($e, 'you')];
         }
+        if ($path === '/api/apps/blocks' && $m === 'GET') { // 1.238.0: what a dashboard can show, and what is connected
+            $on = $this->app->figures()->available();
+            return ['blocks' => array_map(fn($k, $f) => ['key' => $k, 'title' => I18n::t($this->app, $f[0]), 'on' => in_array($k, $on, true)], array_keys(Figures::ALL), Figures::ALL)];
+        }
+        if ($path === '/api/apps/dashboard' && $m === 'POST') {
+            try { return ['app' => $this->app->dashboard()->save((string)($b['title'] ?? ''), (array)($b['blocks'] ?? []), 'you', isset($b['id']) ? (int)$b['id'] : null)]; }
+            catch (\InvalidArgumentException $e) { $this->fail(400, $e->getMessage()); }
+        }
         if ($path === '/api/apps/import' && $m === 'POST') {
             try { return ['app' => $ap->import($b)]; } catch (\InvalidArgumentException $e) { $this->fail(400, $e->getMessage()); }
         }
@@ -871,7 +879,7 @@ final class Web
         $id = (int)$mm[1]; $op = $mm[2] ?? '';
         try {
             return match (true) {
-                $op === '' && $m === 'GET' => (function () use ($ap, $id) { $a = $ap->get($id) ?? $this->fail(404, 'no such app'); return ['app' => $a, 'needs' => $ap->needs($a)]; })(),
+                $op === '' && $m === 'GET' => (function () use ($ap, $id) { $a = $ap->get($id) ?? $this->fail(404, 'no such app'); return ['app' => $a, 'needs' => $ap->needs($a), 'dashboard' => Dashboard::is($a)]; })(),
                 $op === 'package' && $m === 'GET' => ['package' => $ap->export($id)],
                 $op === 'send-ticket' && $m === 'POST' => ['package' => $ap->export($id)] + $this->app->links()->importTicket((string)($b['to'] ?? ''), 'app'),
                 $op === 'approve' && $m === 'POST' => (function () use ($ap, $id) { $ap->approve($id); return ['app' => $ap->get($id)]; })(),
@@ -2591,7 +2599,7 @@ final class Web
             })(),
             $id('(reply|allow|deny|always)') !== null && $m === 'POST' => (function () use ($hub, $path, $b) {
                 preg_match('#^/api/agents/s/([\w.:-]+)/(reply|allow|deny|always)$#', $path, $mm);
-                try { return $hub->command($mm[1], $mm[2], (string)($b['text'] ?? '')); }
+                try { return $hub->command($mm[1], $mm[2], (string)($b['text'] ?? ''), seq: isset($b['seq']) ? (int)$b['seq'] : null); }
                 catch (\InvalidArgumentException $e) { $this->fail(400, $e->getMessage()); }
             })(),
             default => $this->fail(404, 'not found'),

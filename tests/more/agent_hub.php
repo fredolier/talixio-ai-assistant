@@ -66,6 +66,9 @@ check('agent hub: a notice alone does not bring it back to Needs you', $col('cla
 $threw = false; try { $hub->command('claude-code:s1', 'reply', '  '); } catch (\InvalidArgumentException) { $threw = true; }
 check('agent hub: an empty reply is refused', $threw);
 check('agent hub: before a reply, the waiting hook hears nothing', $hub->wait('claude-code', 's1', 'reply', $seq, 'laptop') === [204, '']);
+$n = fn() => (int)$app->store->q("SELECT COUNT(*) FROM agent_commands WHERE session = 'claude-code:s1'")->fetchColumn(); $was = $n(); $seq = (int)$hub->get('claude-code:s1')['seq'];
+$threw = false; try { $hub->command('claude-code:s1', 'reply', 'A) Yes', seq: $seq - 1); } catch (\InvalidArgumentException) { $threw = true; }
+check('agent hub: an answer to a question the session has left is refused, nothing is queued', $threw && $n() === $was); // 1.238.0
 $hub->command('claude-code:s1', 'reply', 'Yes, add a test.');
 $hub->command('claude-code:s1', 'reply', 'And run the suite.');
 [$code, $body] = $hub->wait('claude-code', 's1', 'reply', $seq, 'laptop');

@@ -501,6 +501,43 @@ $head = trim((string)$git('rev-parse', 'HEAD'));
 check('fleet: check-update reads what runs and the newer changelog entries', $cu['new'] === true && $cu['current']['number'] === '1.0.0' && $cu['latest']['sha'] === $head && $cu['latest']['number'] === '1.2.0'
     && $cu['latest']['subject'] === 'Release 1.2.0' && str_contains($cu['changes'], '## 1.2.0') && str_contains($cu['changes'], '## 1.1.0') && !str_contains($cu['changes'], '## 1.0.0') && !isset($cu['latest']['changelog']), json_encode($cu));
 check('fleet: the branch is fetched again only when it moved', is_file("$d/st/latest.json") && $f->checkUpdate('main')['latest']['number'] === '1.2.0');
+// 1.238.0: the updates installed at night (FleetNight), once asked for
+$paris = fn(string $at) => (new DateTimeImmutable($at, new DateTimeZone('Europe/Paris')))->getTimestamp();
+$ran = []; $night = new Talixio\FleetNight($f, "$d/st", function (string $b) use (&$ran) { $ran[] = $b; });
+$jobIs = fn(?array $j) => $j ? file_put_contents("$d/st/job.json", json_encode($j)) : @unlink("$d/st/job.json");
+$runs = fn(string $sha, string $v, string $busy = '0') => $rules([['POST', '#^/containers/talixio-[a-z]+/exec#', 201, ['Id' => 'ev1'], 'body' => '#VERSION\.json#'], ['POST', '#^/containers/talixio-[a-z]+/exec#', 201, ['Id' => 'ev2'], 'body' => '#VERSION"#'],
+    ['POST', '#^/containers/talixio-[a-z]+/exec#', 201, ['Id' => 'ev3'], 'body' => '#"drain"#'], ['POST', '#^/containers/talixio-[a-z]+/exec#', 201, ['Id' => 'ev4'], 'body' => '#"tell-update"#'],
+    ['POST', '#^/exec/ev1/start#', 200, 'frames' => [json_encode(['sha' => $sha])]], ['POST', '#^/exec/ev2/start#', 200, 'frames' => ["$v\n"]], ['POST', '#^/exec/ev3/start#', 200, 'frames' => ["$busy\n"]]]);
+$old = str_repeat('1', 40); $jobIs(null); $runs($old, '1.0.0');
+check('fleet night: off unless it was asked for', $night->tick($paris('2026-12-24 03:00')) === 'not now' && $ran === []);
+check('fleet night: an unknown time zone or person is refused', str_contains($throws(fn() => $f->setSettings(['auto_update_tz' => 'Mars/Base'])), 'time zone') && $throws(fn() => $f->setSettings(['auto_update_tell' => 'nobody-here'])) !== '');
+$f->setSettings(['auto_update' => true, 'auto_update_tz' => 'Europe/Paris', 'auto_update_tell' => 'alice']);
+check('fleet night: only between 2 and 5, in the admin\'s time zone', $night->tick($paris('2026-12-24 01:50')) === 'not now' && $night->tick($paris('2026-12-24 05:00')) === 'not now' && $ran === []);
+$runs($old, '1.0.0', '1'); $dlog();
+check('fleet night: not while a mission is running, and the hold on new ones is lifted', $night->tick($paris('2026-12-24 02:10')) === 'a mission is running' && $ran === [] && array_filter($dlog(), fn($x) => str_contains($x['b'], '"drain","off"')) !== []);
+$runs($old, '1.0.0');
+check('fleet night: then the branch in service is installed, once', $night->tick($paris('2026-12-24 02:20')) === 'installing 1.2.0' && $ran === ['main']);
+$jobIs(['kind' => 'update', 'state' => 'running', 'updated' => time(), 'pid' => 0]);
+check('fleet night: nothing else while it runs', $night->tick($paris('2026-12-24 02:30')) === 'busy');
+$jobIs(['kind' => 'update', 'state' => 'failed', 'message' => 'alice did not start on the new version', 'log' => ['02:29:00 Moving alice to the new version…']]); $dlog();
+check('fleet night: it failed: nobody is woken up, and it is not tried again that night', $night->tick($paris('2026-12-24 02:40')) === 'not now' && $night->state()['last']['ok'] === false && $night->state()['skip'] === $head && !array_filter($dlog(), fn($x) => str_contains($x['b'], 'tell-update')));
+check('fleet night: said in the morning, in the assistant chosen, once', $night->tick($paris('2026-12-24 08:00')) === 'told' && array_filter($dlog(), fn($x) => str_contains($x['p'], 'talixio-alice') && str_contains($x['b'], '"tell-update","failed","1.2.0"')) !== [] && $night->tick($paris('2026-12-24 08:10')) === 'not now');
+check('fleet night: a version that did not start is never tried again', $night->tick($paris('2026-12-25 03:00')) === 'nothing to install' && count($ran) === 1);
+// a build that failed (network, disk) is tried again the next night; the one that worked is said too
+unlink("$d/st/night.json"); $jobIs(null);
+$night->tick($paris('2026-12-26 03:00')); $jobIs(['kind' => 'update', 'state' => 'failed', 'message' => 'The build failed', 'log' => ['03:01:00 Building…']]); $night->tick($paris('2026-12-26 04:00'));
+check('fleet night: a build that failed is tried again the next night', count($ran) === 2 && $night->tick($paris('2026-12-27 03:00')) === 'installing 1.2.0' && count($ran) === 3);
+$jobIs(['kind' => 'update', 'state' => 'done', 'message' => 'ok', 'log' => ['03:05:00 Moving alice to the new version…']]); $runs($head, '1.2.0'); $dlog();
+check('fleet night: the one that worked is said too', $night->tick($paris('2026-12-27 09:00')) === 'told' && array_filter($dlog(), fn($x) => str_contains($x['b'], '"tell-update","ok","1.2.0"')) !== []);
+check('fleet night: up to date, nothing to install', $night->tick($paris('2026-12-28 03:00')) === 'nothing to install');
+// undone by hand: left alone; a branch that went back: too
+$night->undone(); $runs($old, '1.0.0');
+check('fleet night: a version undone by hand is not installed again', $night->tick($paris('2026-12-29 03:00')) === 'nothing to install' && count($ran) === 3);
+unlink("$d/st/night.json"); $runs($old, '9.0.0');
+check('fleet night: never an older version', $night->tick($paris('2026-12-30 03:00')) === 'nothing to install' && count($ran) === 3);
+$jobIs(null); $f->setSettings(['auto_update' => false]);
+$rules([['POST', '#^/containers/talixio-alice/exec#', 201, ['Id' => 'ev1'], 'body' => '#VERSION\.json#'], ['GET', '#^/containers/talixio-erin/json#', 404, []]]);
+
 check('fleet: an unknown branch is said so', str_contains($throws(fn() => $f->checkUpdate('nope')), 'No branch nope'));
 putenv("TALIXIO_GIT_URL=file://$d/no-repo");
 check('fleet: an unreachable repository is said so', str_contains($throws(fn() => $f->checkUpdate('main')), 'Could not fetch the code'));

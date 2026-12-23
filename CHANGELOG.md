@@ -18,6 +18,25 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   prospects at the stage new (50 a report at most, nothing at the Confidential level), so the pipeline and « qui relancer ? »
   see them; nobody is written to.
 
+## 1.238.0 (2026-12-23)
+
+**Dashboards on request**, an agent answered in one touch, and updates that install themselves at night on the Docker server.
+
+- **Ask Talia or the chat** (« make me a dashboard with my invoices, my machines and this week's tasks »), or pick the
+  blocks yourself: *Apps → New dashboard*. *Choose the blocks* changes it later.
+- **Thirteen blocks**: invoices (left to collect, late, quotes, this month), late invoices, invoiced per month, your
+  machines and their known vulnerabilities, tasks, late and coming tasks, tasks done per day, agents at work, the
+  Claude plan, the AI spending of today and per day, the next routines. They are read again every minute.
+- **Ready at once, no approval**: its code is Talixio's, not written by a model, and its blocks only read. An app whose
+  code the assistant writes still waits for your approval, and one that reads these figures never reaches the web.
+- **An agent's question in one touch**: in *To handle* and *Today*, the options an agent offers are buttons, the one it
+  recommends is marked; *Reply* and *Another answer* write in the row, without leaving the page. The answer goes to the
+  question that was shown: if the session has moved on since, it is refused.
+- **Updates at night** (server for several people): admin page → *Updates* → *Install updates automatically at night*. What is
+  merged is installed between 2 and 5, never while a mission is running. An assistant that does not start goes back to
+  the previous version, which is then not tried again; how it went is told in the morning. Off until you tick it.
+- On a phone, *Reject* and *Approve* are side by side in *To handle*.
+
 ## 1.237.0 (2026-12-23)
 
 Faster, above all on an old server with a hard disk.

@@ -78,6 +78,7 @@ try {
         $path === '/caddyfile' => $json(['caddyfile' => $fleet->caddyfile()]),
         $path === '/check-update' => $json($fleet->checkUpdate((string)($_GET['branch'] ?? (getenv('TALIXIO_GIT_BRANCH') ?: 'main')))),
         $path === '/job' => $json($fleet->job()),
+        $path === '/night' => $json((object)(new Talixio\FleetNight($fleet, $state))->state()),
         $path === '/store' && $method === 'GET' => $json($fleet->storeState()),
         $path === '/store/decide' && $method === 'POST' => $json(['submission' => $fleet->storeDecide((string)($b['id'] ?? ''), !empty($b['approve']), (string)($b['note'] ?? ''))]),
         $path === '/store/add' && $method === 'POST' => $json(['id' => $fleet->storeAdd((string)($b['kind'] ?? ''), (array)($b['data'] ?? []))]),

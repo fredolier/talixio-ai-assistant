@@ -27,7 +27,10 @@ rename("$state/job.json.tmp", "$state/job.json");
 try {
     match ($kind) {
         'update' => $fleet->update($arg !== '' ? $arg : 'main', $progress),
-        'rollback' => $fleet->rollback($progress),
+        'rollback' => (function () use ($fleet, $state, $progress) {
+            try { (new Talixio\FleetNight($fleet, $state))->undone(); } catch (Throwable $e) { error_log('night: ' . $e->getMessage()); } // the night's update leaves this version alone
+            $fleet->rollback($progress);
+        })(),
         'clean' => $fleet->clean($progress),
         'pull-model' => $progress('done', $fleet->pullModel($arg !== '' ? $arg : null)),
         'service' => (new Talixio\FleetServices($fleet))->set(json_decode($arg, true) ?: [], $progress),

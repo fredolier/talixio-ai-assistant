@@ -12,7 +12,7 @@ namespace Talixio;
  */
 final class Apps
 {
-    public const TYPES = ['web', 'file', 'tasks', 'script', 'folder', 'search', 'calendar', 'contacts', 'mcp'];
+    public const TYPES = ['web', 'file', 'tasks', 'script', 'folder', 'search', 'calendar', 'contacts', 'mcp', 'figures'];
     private const MAX_CODE = 200_000;
     private const MAX_STATE = 200_000;
     private const WEB_PER_HOUR = 60;
@@ -259,8 +259,13 @@ final class Apps
                 if (is_string($args)) $args = json_decode($args, true) ?: [];
                 $c['args'] = array_slice((array)$args, 0, 20, true);
             }
+            if ($type === 'figures') { // 1.238.0: one block of Figures
+                $c['what'] = (string)($s['what'] ?? '');
+                if (!isset(Figures::ALL[$c['what']])) throw new \InvalidArgumentException("source $name: what is one of " . implode(', ', array_keys(Figures::ALL)));
+                $c['ttl'] = Figures::ALL[$c['what']][2];
+            }
             if (in_array($type, ['web', 'script', 'mcp'], true)) $c['ttl'] = max(5, min(1440, (int)($s['ttl'] ?? 30)));
-            $c['format'] = in_array($s['format'] ?? '', ['json', 'csv', 'text'], true) ? $s['format'] : (in_array($type, ['tasks', 'folder', 'search', 'calendar', 'contacts'], true) ? 'json' : 'text');
+            $c['format'] = in_array($s['format'] ?? '', ['json', 'csv', 'text'], true) ? $s['format'] : (in_array($type, ['tasks', 'folder', 'search', 'calendar', 'contacts', 'figures'], true) ? 'json' : 'text');
             $out[] = $c;
         }
         return $out;
@@ -328,7 +333,8 @@ final class Apps
         if ($src['type'] === 'contacts') {
             return array_map(fn($c) => array_intersect_key($c, array_flip(['id', 'name', 'email', 'phone', 'org', 'last_ts'])), $this->app->contacts()->search(mb_substr(trim((string)($params['q'] ?? '')), 0, 100), 200));
         }
-        $k = $src['name'] . ':' . json_encode($params);
+        if ($src['type'] === 'figures' && !$src['ttl']) return $this->app->figures()->read($src['what']);
+        $k = $src['name'] . ':' . json_encode($src['type'] === 'figures' ? [$src['what'], I18n::lang($this->app)] : $params);
         $hit = $this->app->store->q('SELECT ts, body FROM app_cache WHERE app = ? AND k = ?', [$app['id'], $k])->fetch();
         if ($hit && $hit['ts'] > time() - $src['ttl'] * 60) return self::parse((string)$hit['body'], $src['format']);
         if ($src['type'] === 'web' || $src['type'] === 'mcp') {
@@ -337,7 +343,9 @@ final class Apps
             $n = (int)$this->app->store->q('SELECT COUNT(*) FROM app_cache WHERE app = ? AND ts > ?', [$app['id'], time() - 3600])->fetchColumn();
             if ($n >= self::WEB_PER_HOUR) throw new \RuntimeException('too many requests this hour; try again later');
         }
-        if ($src['type'] === 'mcp') {
+        if ($src['type'] === 'figures') {
+            $body = json_encode($this->app->figures()->read($src['what']), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        } elseif ($src['type'] === 'mcp') {
             $mcp = $this->app->mcp();
             $srv = $mcp->servers()[$src['server']] ?? throw new \RuntimeException("no connector {$src['server']}");
             // only a tool you marked as only reading, in Settings → Connectors: an app never changes anything through a connector
@@ -369,6 +377,7 @@ final class Apps
         $p = $this->app->privacy();
         if ($p->spaceLevel($app['space']) !== 'internal') return true;
         foreach ($app['sources'] as $s) {
+            if ($s['type'] === 'figures') return true; // your invoices and machines: never beside a way out
             $folder = $s['type'] === 'file' ? (string)($this->app->files()->get((int)$s['file'])['folder'] ?? '') : (in_array($s['type'], ['folder', 'search'], true) ? $s['folder'] : null);
             if ($folder !== null && $folder !== '' && $p->folderLevel($folder) !== 'internal') return true;
         }
