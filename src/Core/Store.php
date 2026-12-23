@@ -432,11 +432,8 @@ final class Store
     {
         $files = [];
         foreach ($rows as $r) foreach (json_decode((string)$r['files'], true) ?: [] as $fid) $files[$fid] = true;
-        $info = [];
-        if ($files) {
-            $in = implode(',', array_map('intval', array_keys($files)));
-            foreach ($this->db->query("SELECT id, name, mime, kind, size, duration FROM files WHERE id IN ($in) AND deleted_at IS NULL") as $f) $info[$f['id']] = $f;
-        }
+        $info = array_map(fn($f) => ['id' => $f['id'], 'name' => $f['name'], 'mime' => $f['mime'], 'kind' => $f['kind'], 'size' => $f['size'], 'duration' => $f['duration']],
+            (new FileRepository($this))->brief(array_keys($files)));
         return array_map(fn($r) => ['meta' => $r['meta'] ? json_decode($r['meta'], true) : null,
             'files' => array_values(array_filter(array_map(fn($i) => $info[$i] ?? null, json_decode((string)$r['files'], true) ?: [])))] + $r, $rows);
     }

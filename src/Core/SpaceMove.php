@@ -46,8 +46,7 @@ final class SpaceMove
         $folder = (string)$sp['folder'];
         $fileIds = [];
         if ($folder !== '') {
-            [$w, $a] = Library::within($folder);
-            foreach ($st->q("SELECT id FROM files WHERE $w AND deleted_at IS NULL", $a)->fetchAll(\PDO::FETCH_COLUMN) as $f) $fileIds[(int)$f] = true;
+            foreach ($this->app->fileRepository()->idsBelow($folder) as $f) $fileIds[$f] = true;
         }
         foreach ($d['messages'] as $m) {
             foreach (json_decode((string)$m['files'], true) ?: [] as $f) $fileIds[(int)$f] = true;
@@ -60,7 +59,7 @@ final class SpaceMove
         }
         $d['files'] = [];
         foreach (array_keys($fileIds) as $f) {
-            $r = $st->q('SELECT * FROM files WHERE id = ? AND deleted_at IS NULL', [$f])->fetch();
+            $r = $this->app->fileRepository()->get($f);
             if ($r && is_file((string)$r['path']) && !Library::readonly((string)$r['folder'])) $d['files'][] = $r;
         }
         $d['folders'] = [];
@@ -181,7 +180,7 @@ final class SpaceMove
                 fclose($out); fclose($in);
                 chmod($path, 0640);
                 $created[] = $path;
-                $st->q('UPDATE files SET path = ?, size = ? WHERE id = ?', [$path, filesize($path), $nid]);
+                $this->app->fileRepository()->set($nid, ['path' => $path, 'size' => filesize($path)]);
                 $files[$old] = $nid;
             }
             $refs = fn(string $t) => self::rewriteFileRefs($t, $files);
@@ -372,10 +371,8 @@ final class SpaceMove
 
     private function folderUsed(string $folder): bool
     {
-        [$w, $a] = Library::within($folder);
-        [$w2, $a2] = Library::within($folder, 'path');
-        return (bool)($this->app->store->q("SELECT 1 FROM files WHERE $w AND deleted_at IS NULL LIMIT 1", $a)->fetchColumn()
-            || $this->app->store->q("SELECT 1 FROM folders WHERE $w2 LIMIT 1", $a2)->fetchColumn());
+        [$w, $a] = Library::within($folder, 'path');
+        return $this->app->fileRepository()->anyBelow($folder) || (bool)$this->app->store->q("SELECT 1 FROM folders WHERE $w LIMIT 1", $a)->fetchColumn();
     }
 
     /** Insert a row from a package: only the columns this database has (an older or newer Talixio may differ). */

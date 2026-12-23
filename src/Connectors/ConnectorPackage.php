@@ -83,8 +83,8 @@ final class ConnectorPackage
             else $z->close();
             $name = self::slug($g['dir'] !== '' ? basename($g['dir']) : $g['repo']) . '.zip';
             $lib = $this->app->library();
-            foreach ($this->app->store->q('SELECT id FROM files WHERE folder = ? AND name = ? AND deleted_at IS NULL', [self::FOLDER, $name])->fetchAll() as $old) {
-                $lib->deleteFile((int)$old['id']); // the previous download of the same repository (it stays in the trash)
+            foreach ($this->app->fileRepository()->named(self::FOLDER, $name) as $old) {
+                $lib->deleteFile($old); // the previous download of the same repository (it stays in the trash)
             }
             $id = $this->app->files()->save($tmp, $name, 'application/zip', self::FOLDER);
         } finally {
@@ -126,8 +126,7 @@ final class ConnectorPackage
     /** The .zip files of the library (candidates). */
     public function packages(): array
     {
-        $rows = $this->app->store->q("SELECT id, name, folder, size, created FROM files WHERE lower(name) LIKE '%.zip' AND deleted_at IS NULL ORDER BY (folder LIKE '/Connect%') DESC, created DESC LIMIT 200")->fetchAll();
-        return array_map(fn($r) => ['id' => (int)$r['id'], 'name' => $r['name'], 'folder' => $r['folder'], 'size' => (int)$r['size']], $rows);
+        return array_map(fn($r) => ['id' => (int)$r['id'], 'name' => $r['name'], 'folder' => $r['folder'], 'size' => (int)$r['size']], $this->app->fileRepository()->zips());
     }
 
     public static function slug(string $s): string

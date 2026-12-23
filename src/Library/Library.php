@@ -35,8 +35,7 @@ final class Library
     {
         if (self::$system) return;
         $by = $this->writer();
-        $this->app->store->q('UPDATE files SET changed = ?, changed_by = ?, change = ?, seen = CASE WHEN ? THEN ? ELSE NULL END WHERE id = ?',
-            [time(), $by, $what, (int)($by === 'you'), time(), $id]);
+        $this->app->fileRepository()->set($id, ['changed' => time(), 'changed_by' => $by, 'change' => $what, 'seen' => $by === 'you' ? time() : null]);
     }
 
     /**
@@ -46,12 +45,9 @@ final class Library
     public function recent(int $hours, bool $mine = true): array
     {
         $hours = max(1, min(24 * 31, $hours));
-        $rows = $this->app->store->q("SELECT id, name, folder, kind, changed, changed_by, change, seen FROM files
-            WHERE deleted_at IS NULL AND changed >= ? AND folder <> ? AND NOT " . self::under('folder') . ($mine ? '' : " AND changed_by <> 'you'") . ' ORDER BY changed DESC',
-            [time() - $hours * 3600, self::FAQ, ...self::underArgs(self::FAQ)]);
         $p = $this->app->privacy();
         $out = [];
-        while ($r = $rows->fetch()) {
+        foreach ($this->app->fileRepository()->changedSince(time() - $hours * 3600, $mine) as $r) {
             if ($p->hidden($p->folderLevel((string)$r['folder']), null, (string)$r['folder'])) continue;
             $out[] = ['id' => (int)$r['id'], 'name' => $r['name'], 'folder' => $r['folder'], 'kind' => $r['kind'], 'changed' => (int)$r['changed'],
                 'changed_by' => $r['changed_by'], 'change' => $r['change'], 'unseen' => $r['changed_by'] !== 'you' && $r['seen'] === null];
@@ -63,8 +59,8 @@ final class Library
     /** The person opened the file (or all of them: $id null). */
     public function seen(?int $id = null): void
     {
-        $id === null ? $this->app->store->q('UPDATE files SET seen = ? WHERE seen IS NULL OR seen < changed', [time()])
-            : $this->app->store->q('UPDATE files SET seen = ? WHERE id = ?', [time(), $id]);
+        $rows = $this->app->fileRepository();
+        $id === null ? $rows->markAllSeen(time()) : $rows->set($id, ['seen' => time()]);
     }
 
     /**
@@ -126,7 +122,7 @@ final class Library
     /** A file as the explorer's lists show it, or null when it is deleted, gone or hidden at this level. */
     private function listedFile(int $id): ?array
     {
-        $r = $this->app->store->q('SELECT id, name, folder, kind FROM files WHERE id = ? AND deleted_at IS NULL', [$id])->fetch();
+        $r = $this->app->fileRepository()->brief([$id])[$id] ?? null;
         if (!$r) return null;
         $p = $this->app->privacy();
         if ($p->hidden($p->folderLevel((string)$r['folder']), null, (string)$r['folder'])) return null;
@@ -238,18 +234,15 @@ final class Library
     {
         $path = self::normalize($path);
         if ($path === '/') return true;
-        [$w, $a] = self::within($path);
-        return (bool)$this->app->store->q('SELECT 1 FROM folders WHERE path = ?', [$path])->fetchColumn()
-            || (bool)$this->app->store->q("SELECT 1 FROM files WHERE $w AND deleted_at IS NULL LIMIT 1", $a)->fetchColumn();
+        return (bool)$this->app->store->q('SELECT 1 FROM folders WHERE path = ?', [$path])->fetchColumn() || $this->app->fileRepository()->anyBelow($path);
     }
 
     /** All folders with their file counts (direct, and including subfolders). */
     public function tree(): array
     {
-        $st = $this->app->store;
-        $paths = array_column($st->q('SELECT path FROM folders')->fetchAll(), 'path');
+        $paths = array_column($this->app->store->q('SELECT path FROM folders')->fetchAll(), 'path');
         $direct = []; $latest = [];
-        foreach ($st->q('SELECT folder, COUNT(*) n, MAX(COALESCE(changed, created)) m FROM files WHERE deleted_at IS NULL GROUP BY folder')->fetchAll() as $r) {
+        foreach ($this->app->fileRepository()->folders() as $r) {
             $direct[$r['folder']] = (int)$r['n'];
             $latest[$r['folder']] = (int)$r['m'];
             $paths[] = $r['folder'];
@@ -272,8 +265,7 @@ final class Library
         $folder = self::normalize($folder);
         $subs = [];
         if (!$flat) foreach ($this->tree() as $t) if ($t['path'] !== '/' && self::parent($t['path']) === $folder) $subs[] = $t;
-        [$w, $a] = $flat ? self::within($folder) : ['folder = ?', [$folder]]; // flat: every file below, no subfolders
-        $files = $this->app->store->q("SELECT id, name, mime, kind, size, duration, created, changed, changed_by, folder, status, note, suggestion, LENGTH(text) chars FROM files WHERE $w AND deleted_at IS NULL ORDER BY name COLLATE NOCASE" . ($flat ? ' LIMIT 2000' : ''), $a)->fetchAll();
+        $files = $this->app->fileRepository()->listing($folder, $flat); // flat: every file below, no subfolders
         $sugg = fn(?string $j) => ($d = json_decode((string)$j, true)) && !empty($d['folder']) ? $d : null; // only real suggestions, not done/dismissed
         return ['folder' => $folder, 'readonly' => self::readonly($folder), 'folders' => $subs, 'files' => array_map(fn($f) => ['id' => (int)$f['id'], 'size' => (int)$f['size'], 'note' => (bool)$f['note'], 'chars' => (int)$f['chars'],
             'created' => (int)$f['created'], 'changed' => (int)($f['changed'] ?? $f['created']), 'suggestion' => $sugg($f['suggestion'])] + $f, $files)];
@@ -302,13 +294,14 @@ final class Library
         $st->db->beginTransaction();
         try {
             $len = mb_strlen($from);
-            foreach (['folders' => 'path', 'files' => 'folder', 'shares' => 'folder'] as $table => $col) { // links to a folder follow it
+            $rows = $this->app->fileRepository();
+            $rows->moveBelow($from, $to);
+            foreach (['folders' => 'path', 'shares' => 'folder'] as $table => $col) { // links to a folder follow it
                 [$w, $a] = self::within($from, $col);
                 $st->q("UPDATE $table SET $col = ? || substr($col, ?) WHERE $w", [$to, $len + 1, ...$a]);
             }
             $this->ensureFolder($to);
-            [$w, $a] = self::within($to);
-            foreach ($st->q("SELECT id, name, folder FROM files WHERE $w", $a)->fetchAll() as $f) $this->relabel($f);
+            foreach ($rows->below($to, trashed: true) as $f) $this->relabel($f);
             $st->db->commit();
         } catch (\Throwable $e) {
             $st->db->rollBack();
@@ -323,11 +316,10 @@ final class Library
         $path = self::normalize($path);
         if ($path === '/') throw new \InvalidArgumentException('the root folder cannot be deleted');
         self::guard($path);
-        [$w, $a] = self::within($path);
-        $ids = array_column($this->app->store->q("SELECT id FROM files WHERE $w AND deleted_at IS NULL", $a)->fetchAll(), 'id');
+        $ids = $this->app->fileRepository()->idsBelow($path);
         if ($ids && !$recursive) throw new \InvalidArgumentException("$path is not empty (" . count($ids) . ' files)');
         $now = time();
-        foreach ($ids as $id) $this->trashFile((int)$id, $path, $now);
+        foreach ($ids as $id) $this->trashFile($id, $path, $now);
         [$w, $a] = self::within($path, 'path');
         $this->app->store->q("DELETE FROM folders WHERE $w", $a);
         return count($ids);
@@ -348,11 +340,11 @@ final class Library
             if ($replace === null) throw new Conflict("$folder already has a file named $name.");
             if ($replace) return $this->replaceWith($other, (int)$f['id']);
             $name = $this->freeName($folder, $name);
-            $this->app->store->q('UPDATE files SET name = ? WHERE id = ?', [$name, $id]);
+            $this->app->fileRepository()->set($id, ['name' => $name]);
             $f['name'] = $name;
         }
         $this->ensureFolder($folder);
-        $this->app->store->q('UPDATE files SET folder = ? WHERE id = ?', [$folder, $id]);
+        $this->app->fileRepository()->set($id, ['folder' => $folder]);
         $this->touch($id, 'moved');
         $this->relabel(['folder' => $folder] + $f);
         return $this->app->files()->get($id);
@@ -370,11 +362,11 @@ final class Library
             if ($replace) return $this->replaceWith($other, (int)$f['id']);
             $name = $this->freeName((string)$f['folder'], $name);
         }
-        $this->app->store->q('UPDATE files SET name = ? WHERE id = ?', [$name, $id]);
+        $this->app->fileRepository()->set($id, ['name' => $name]);
         if ($f['kind'] === 'text' && strtolower(pathinfo($name, PATHINFO_EXTENSION)) !== strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION))) {
             // a text file follows its new extension: page.md renamed page.html is shown as a web page, no longer as a note
             $mime = self::textMime($name);
-            $this->app->store->q('UPDATE files SET mime = ?, kind = ?, note = ? WHERE id = ?', [$mime, Files::kind($mime, $name), (int)self::isNoteName($name), $id]);
+            $this->app->fileRepository()->set($id, ['mime' => $mime, 'kind' => Files::kind($mime, $name), 'note' => (int)self::isNoteName($name)]);
         }
         $this->touch($id, 'renamed');
         $this->relabel(['name' => $name] + $f);
@@ -384,9 +376,7 @@ final class Library
     /** The file named $name in $folder (in any case), other than $except. */
     public function taken(string $folder, string $name, int $except = 0): ?int
     {
-        $id = $this->app->store->q('SELECT id FROM files WHERE folder = ? AND name = ? COLLATE NOCASE AND id != ? AND deleted_at IS NULL ORDER BY id LIMIT 1',
-            [self::normalize($folder), $name, $except])->fetchColumn();
-        return $id === false ? null : (int)$id;
+        return $this->app->fileRepository()->taken(self::normalize($folder), $name, $except);
     }
 
     /** $name, or "name (2).ext", "name (3).ext"… : the first one free in $folder. */
@@ -413,7 +403,7 @@ final class Library
         if (!is_file($s['path']) || !copy($s['path'], $tmp)) throw new \RuntimeException('could not read the file');
         try { $files->replace($target, $tmp, (string)$s['mime']); }
         finally { if (is_file($tmp)) @unlink($tmp); }
-        if ($s['note']) $this->app->store->q('UPDATE files SET note = 1 WHERE id = ?', [$target]);
+        if ($s['note']) $this->app->fileRepository()->set($target, ['note' => 1]);
         if (!$keep) $this->absorb($target, $s);
         return $files->get($target);
     }
@@ -423,7 +413,7 @@ final class Library
     {
         $st = $this->app->store; $id = (int)$s['id'];
         $st->deleteDocs(['file', 'transcript'], $id);
-        $st->q('DELETE FROM files WHERE id = ?', [$id]);
+        $this->app->fileRepository()->delete($id);
         if (is_file((string)$s['path'])) @unlink($s['path']);
         $this->app->files()->dropPreviews($id);
         foreach ($this->app->files()->versions($id) as $v) $st->q('UPDATE file_versions SET file_id = ? WHERE id = ?', [$target, $v['id']]);
@@ -439,12 +429,10 @@ final class Library
      */
     public function mergeDuplicates(): int
     {
-        $st = $this->app->store; $files = $this->app->files(); $n = 0;
-        $groups = $st->q('SELECT folder, name COLLATE NOCASE AS n FROM files WHERE deleted_at IS NULL GROUP BY folder, name COLLATE NOCASE HAVING COUNT(*) > 1')->fetchAll();
-        foreach ($groups as $g) {
-            if (self::readonly((string)$g['folder'])) continue;
-            $rows = $st->q('SELECT * FROM files WHERE folder = ? AND name = ? COLLATE NOCASE AND deleted_at IS NULL ORDER BY created DESC, id DESC', [$g['folder'], $g['n']])->fetchAll();
+        $files = $this->app->files(); $n = 0;
+        foreach ($this->app->fileRepository()->duplicates() as $rows) {
             $keep = array_shift($rows);
+            if (self::readonly((string)$keep['folder'])) continue;
             foreach (array_reverse($rows) as $old) { // oldest first, so the newest version is the last one kept
                 $files->keepVersion($keep, $old);
                 $this->absorb((int)$keep['id'], $old);
@@ -477,7 +465,7 @@ final class Library
     {
         $f = $this->app->files()->get($id) ?? throw new \InvalidArgumentException("no file $id");
         self::guard((string)$f['folder']);
-        $this->app->store->q('UPDATE files SET deleted_at = ?, deleted_with = ? WHERE id = ?', [$at ?? time(), $with, $id]);
+        $this->app->fileRepository()->set($id, ['deleted_at' => $at ?? time(), 'deleted_with' => $with]);
         $this->app->store->deleteDocs(['file', 'transcript'], $id); // out of searches; its text stays, for a restore
     }
 
@@ -487,7 +475,7 @@ final class Library
         $f = $this->app->files()->get($id, true) ?? throw new \InvalidArgumentException("no file $id");
         self::guard((string)$f['folder']);
         $this->app->store->deleteDocs(['file', 'transcript'], $id);
-        $this->app->store->q('DELETE FROM files WHERE id = ?', [$id]);
+        $this->app->fileRepository()->delete($id);
         if ($f['path'] !== '' && is_file($f['path'])) @unlink($f['path']);
         $this->app->files()->dropPreviews($id);
         $this->app->files()->purgeVersions($id);
@@ -514,9 +502,8 @@ final class Library
      */
     public function trash(): array
     {
-        $rows = $this->app->store->q('SELECT id, name, folder, kind, size, deleted_at, deleted_with FROM files WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, folder, name COLLATE NOCASE')->fetchAll();
         $out = []; $groups = [];
-        foreach ($rows as $r) {
+        foreach ($this->app->fileRepository()->trashed() as $r) {
             $at = (int)$r['deleted_at']; $until = $at + self::TRASH_DAYS * 86400;
             if ((string)$r['deleted_with'] === '') {
                 $out[] = ['type' => 'file', 'id' => (int)$r['id'], 'name' => $r['name'], 'folder' => $r['folder'], 'kind' => $r['kind'], 'size' => (int)$r['size'], 'deleted_at' => $at, 'until' => $until];
@@ -535,8 +522,8 @@ final class Library
     /** Back from the trash, to its folder (created again if needed). A file id, or a folder deletion (its path and time). */
     public function restore(?int $id = null, string $folder = '', int $at = 0): array
     {
-        if ($id) $ids = [$id];
-        else $ids = array_map('intval', array_column($this->app->store->q('SELECT id FROM files WHERE deleted_with = ? AND deleted_at = ?', [self::normalize($folder), $at])->fetchAll(), 'id'));
+        $rows = $this->app->fileRepository();
+        $ids = $id ? [$id] : $rows->trashedWith(self::normalize($folder), $at);
         $done = [];
         foreach ($ids as $i) {
             $f = $this->app->files()->get($i, true);
@@ -544,7 +531,7 @@ final class Library
             self::guard((string)$f['folder']);
             $this->ensureFolder((string)$f['folder']);
             $name = $this->freeName((string)$f['folder'], (string)$f['name'], $i); // its name taken since: keep both
-            $this->app->store->q('UPDATE files SET deleted_at = NULL, deleted_with = NULL, name = ? WHERE id = ?', [$name, $i]);
+            $rows->set($i, ['deleted_at' => null, 'deleted_with' => null, 'name' => $name]);
             $this->touch((int)$i, 'restored');
             if ($name !== $f['name']) $this->relabel(['name' => $name] + $f);
             if ($f['status'] === 'ready') $this->app->files()->index($i); // searchable again, from the text kept (nothing read again)
@@ -557,8 +544,8 @@ final class Library
     /** Empty the trash (or only what has been there for $days days). Returns the number of files deleted for good. */
     public function purgeTrash(?int $days = self::TRASH_DAYS): int
     {
-        $ids = $this->app->store->q('SELECT id FROM files WHERE deleted_at IS NOT NULL AND deleted_at <= ?', [$days === null ? PHP_INT_MAX : time() - $days * 86400])->fetchAll();
-        foreach ($ids as $r) $this->purgeFile((int)$r['id']);
+        $ids = $this->app->fileRepository()->trashedBefore($days === null ? PHP_INT_MAX : time() - $days * 86400);
+        foreach ($ids as $id) $this->purgeFile($id);
         if ($ids) Log::info('library trash: ' . count($ids) . ' files deleted for good');
         $v = $this->app->files()->purgeVersions(null, $days === null ? PHP_INT_MAX : time() - $days * 86400);
         if ($v) Log::info("library: $v earlier versions deleted for good");
@@ -604,7 +591,7 @@ final class Library
             $tmp = tempnam(sys_get_temp_dir(), 'note');
             file_put_contents($tmp, $content);
             $id = $files->save($tmp, $name, self::textMime($name), $folder, true); // same name: a new version of that file
-            if (self::isNoteName($name)) $this->app->store->q('UPDATE files SET note = 1 WHERE id = ?', [$id]);
+            if (self::isNoteName($name)) $this->app->fileRepository()->set($id, ['note' => 1]);
         }
         $files->text($id); // small: index right away
         return $files->get($id);
@@ -652,9 +639,8 @@ final class Library
             if ($folder !== '/' && !str_starts_with($t['path'], "$folder/")) continue;
             if (($r = $match($t['name'])) !== null) $folders[] = ['path' => $t['path'], 'total' => $t['total'], 'r' => $r];
         }
-        [$w, $a] = self::within($folder);
         $files = [];
-        foreach ($this->app->store->q("SELECT id, name, folder, kind FROM files WHERE deleted_at IS NULL AND $w", $a) as $f)
+        foreach ($this->app->fileRepository()->below($folder) as $f)
             if (($r = $match((string)$f['name'])) !== null) $files[] = ['id' => (int)$f['id'], 'name' => $f['name'], 'folder' => $f['folder'], 'kind' => $f['kind'], 'r' => $r];
         $sort = function (array $l) use ($limit) { usort($l, fn($x, $y) => $x['r'] <=> $y['r']); return array_map(function ($x) { unset($x['r']); return $x; }, array_slice($l, 0, $limit)); };
         return ['files' => $sort($files), 'folders' => $sort($folders)];
@@ -676,9 +662,8 @@ final class Library
             if ($folder !== '/' && $tn['path'] !== $folder && !str_starts_with($tn['path'], "$folder/")) continue;
             if (preg_match($re, (string)$tn['name'])) $folders[] = ['path' => $tn['path'], 'total' => $tn['total']];
         }
-        [$w, $a] = self::within($folder);
         $files = [];
-        foreach ($this->app->store->q("SELECT id, name, folder, kind, size FROM files WHERE deleted_at IS NULL AND $w ORDER BY folder, name", $a) as $f) {
+        foreach ($this->app->fileRepository()->below($folder) as $f) {
             if (preg_match($re, (string)$f['name'])) $files[] = ['id' => (int)$f['id'], 'name' => $f['name'], 'folder' => $f['folder'], 'kind' => $f['kind'], 'size' => (int)$f['size']];
             if (count($files) >= $limit) break;
         }
@@ -712,14 +697,13 @@ final class Library
     /** @return int[] */
     public function fileIds(string $folder): array
     {
-        [$w, $a] = self::within(self::normalize($folder));
-        return array_map('intval', array_column($this->app->store->q("SELECT id FROM files WHERE $w AND deleted_at IS NULL", $a)->fetchAll(), 'id'));
+        return $this->app->fileRepository()->idsBelow(self::normalize($folder));
     }
 
     public function stats(): array
     {
-        $r = $this->app->store->q("SELECT COUNT(*) n, COALESCE(SUM(size),0) bytes, SUM(status='pending') pending, SUM(status='failed') failed FROM files WHERE deleted_at IS NULL")->fetch();
-        $t = $this->app->store->q('SELECT COUNT(*) n, COALESCE(SUM(size),0) bytes FROM files WHERE deleted_at IS NOT NULL')->fetch();
+        $rows = $this->app->fileRepository();
+        $r = $rows->stats(); $t = $rows->trashStats();
         return ['files' => (int)$r['n'], 'bytes' => (int)$r['bytes'], 'pending' => (int)$r['pending'], 'failed' => (int)$r['failed'],
             'trash' => (int)$t['n'], 'trash_bytes' => (int)$t['bytes']];
     }

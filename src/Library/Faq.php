@@ -58,21 +58,21 @@ final class Faq
         $lock = @fopen($this->app->cfg->dataDir . '/faq.lock', 'c');
         if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) return 0; // another process is on it
         $known = json_decode($st->get('faq_files', ''), true) ?: []; // "folder/name" => [id, sha1]
-        $files = $this->app->files(); $lib = $this->app->library();
+        $files = $this->app->files(); $lib = $this->app->library(); $rows = $this->app->fileRepository();
         $keep = []; $n = 0;
         Library::$system = true;
         try {
             foreach ($pages as [$folder, $name, $text]) {
                 $key = "$folder/$name"; $sha = sha1($text);
                 [$id, $was] = $known[$key] ?? [0, ''];
-                $same = array_map('intval', $st->q('SELECT id FROM files WHERE folder = ? AND name = ? ORDER BY id', [$folder, Library::cleanName($name)])->fetchAll(\PDO::FETCH_COLUMN));
+                $same = $rows->named($folder, Library::cleanName($name), trashed: true);
                 if (!in_array((int)$id, $same, true)) [$id, $was] = [$same ? max($same) : 0, ''];
                 foreach ($same as $other) if ($other !== (int)$id) { $lib->purgeFile($other); $n++; } // copies left by an older version
                 $f = $id ? $files->get((int)$id) : null;
                 if ($f && $was === $sha) { $keep[$key] = [$id, $sha]; continue; }
                 if ($f) {
                     file_put_contents($f['path'], $text);
-                    $st->q("UPDATE files SET size = ?, text = NULL, status = 'pending', folder = ? WHERE id = ?", [strlen($text), $folder, $id]);
+                    $rows->set((int)$id, ['size' => strlen($text), 'text' => null, 'status' => 'pending', 'folder' => $folder]);
                 } else {
                     $tmp = tempnam(sys_get_temp_dir(), 'faq');
                     file_put_contents($tmp, $text);
@@ -82,14 +82,12 @@ final class Faq
                 $keep[$key] = [(int)$id, $sha]; $n++;
             }
             $kept = array_flip(array_column($keep, 0));
-            [$w, $a] = Library::within(Library::FAQ);
-            foreach ($st->q("SELECT id FROM files WHERE $w", $a)->fetchAll(\PDO::FETCH_COLUMN) as $id) { // pages of older versions, and copies
-                if (!isset($kept[(int)$id])) { $lib->purgeFile((int)$id); $n++; }
+            foreach ($rows->idsBelow(Library::FAQ, trashed: true) as $id) { // pages of older versions, and copies
+                if (!isset($kept[$id])) { $lib->purgeFile($id); $n++; }
             }
             [$w, $a] = Library::within(Library::FAQ, 'path'); // folders left empty by an older version
             foreach ($st->q("SELECT path FROM folders WHERE $w", $a)->fetchAll() as $r) {
-                [$fw, $fa] = Library::within($r['path']);
-                if (!$st->q("SELECT 1 FROM files WHERE $fw LIMIT 1", $fa)->fetchColumn()) $st->q('DELETE FROM folders WHERE path = ?', [$r['path']]);
+                if (!$rows->anyBelow($r['path'], trashed: true)) $st->q('DELETE FROM folders WHERE path = ?', [$r['path']]);
             }
         } finally {
             Library::$system = false;

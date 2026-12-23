@@ -111,8 +111,8 @@ final class Privacy
     {
         if (in_array($d['kind'], ['file', 'transcript'], true)) {
             if (!$this->strictSpaces()) return 'internal';
-            $folder = $this->app->store->q('SELECT folder FROM files WHERE id = ?', [(int)$d['ref']])->fetchColumn();
-            return $folder === false ? 'internal' : $this->folderLevel((string)$folder);
+            $folder = $this->app->fileRepository()->folderOf((int)$d['ref']);
+            return $folder === null ? 'internal' : $this->folderLevel($folder);
         }
         return $this->spaceLevel((int)($d['space'] ?? 0));
     }

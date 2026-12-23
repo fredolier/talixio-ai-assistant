@@ -1843,7 +1843,7 @@ final class Web
                 return ['file' => $this->fileInfo($this->app->files()->get($new) ?? $this->fail(404, 'not found'))];
             })(),
             'reindex' => (function () use ($id) {
-                $this->app->store->q("UPDATE files SET status = 'pending', text = NULL WHERE id = ? AND status != 'processing'", [$id]);
+                $this->app->fileRepository()->readAgain($id);
                 return ['file' => $this->fileInfo($this->app->files()->get($id) ?? $this->fail(404, 'not found'))];
             })(),
         };

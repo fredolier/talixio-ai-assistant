@@ -166,10 +166,9 @@ final class Apps
             $s = (array)$s;
             if (($s['type'] ?? '') === 'file') {
                 $path = (string)($s['path'] ?? '');
-                $f = $path !== '' ? $this->app->store->q('SELECT id FROM files WHERE folder = ? AND name = ? AND deleted_at IS NULL ORDER BY id DESC LIMIT 1',
-                    [Library::normalize(dirname($path)), basename($path)])->fetch() : null;
-                if (!$f) { $dropped[] = ['name' => (string)($s['name'] ?? ''), 'path' => $path]; continue; }
-                $s['file'] = (int)$f['id'];
+                $file = $path !== '' ? $this->app->fileRepository()->named(Library::normalize(dirname($path)), basename($path))[0] ?? null : null;
+                if (!$file) { $dropped[] = ['name' => (string)($s['name'] ?? ''), 'path' => $path]; continue; }
+                $s['file'] = $file;
             }
             unset($s['path']);
             $sources[] = $s;
@@ -317,8 +316,7 @@ final class Apps
                 $fmt = in_array($params['format'] ?? '', ['json', 'csv', 'text'], true) ? $params['format'] : (preg_match('/\.(json|csv)$/i', (string)$f['name'], $fm) ? strtolower($fm[1]) : 'text');
                 return self::parse($this->app->files()->text((int)$f['id']), $fmt);
             }
-            [$w, $wp] = Library::within(rtrim($src['folder'], '/') ?: '/');
-            $rows = $this->app->store->q("SELECT id, name, folder, size, created, changed, changed_by FROM files WHERE $w AND deleted_at IS NULL ORDER BY COALESCE(changed, created) DESC LIMIT 500", $wp)->fetchAll();
+            $rows = $this->app->fileRepository()->newestBelow(rtrim($src['folder'], '/') ?: '/', 500);
             return array_values(array_filter(array_map(fn($r) => ['id' => (int)$r['id'], 'name' => $r['name'], 'folder' => $r['folder'], 'size' => (int)$r['size'], 'created' => date('c', (int)$r['created']),
                 'changed' => date('c', (int)($r['changed'] ?? $r['created'])), 'changed_by' => (string)$r['changed_by']], $rows),
                 fn($r) => !$p->hidden($p->folderLevel($r['folder']), null, $r['folder'])));

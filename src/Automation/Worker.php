@@ -40,8 +40,8 @@ final class Worker
             $this->app->store->set('fix.merge_duplicates', '1');
         }
         if ($this->app->store->get('pages_indexed') === '') { // once: PDFs indexed by page, so answers can cite pages
-            foreach ($this->app->store->q("SELECT id FROM files WHERE status = 'ready' AND deleted_at IS NULL AND (kind = 'pdf' OR (kind = 'office' AND name LIKE '%.pptx'))")->fetchAll() as $r) {
-                try { $this->app->files()->index((int)$r['id']); } catch (\Throwable $e) { Log::warn("reindex {$r['id']}: {$e->getMessage()}"); }
+            foreach ($this->app->fileRepository()->paged() as $fid) {
+                try { $this->app->files()->index($fid); } catch (\Throwable $e) { Log::warn("reindex $fid: {$e->getMessage()}"); }
             }
             $this->app->store->set('pages_indexed', '1');
         }

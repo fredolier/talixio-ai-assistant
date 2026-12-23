@@ -68,9 +68,9 @@ final class App
     private function relocate(): void
     {
         $st = $this->store; $dir = $this->cfg->filesDir(); $n = 0;
-        foreach ($st->q("SELECT id, path FROM files WHERE path != '' AND NOT " . Library::under('path'), Library::underArgs($dir))->fetchAll() as $f) {
+        foreach ($this->fileRepository()->storedOutside($dir) as $f) {
             if (!preg_match('#/files/(\d{4}/\d{2}/[^/]+)$#', (string)$f['path'], $m) || !is_file("$dir/{$m[1]}")) continue;
-            $st->q('UPDATE files SET path = ? WHERE id = ?', ["$dir/{$m[1]}", $f['id']]);
+            $this->fileRepository()->set((int)$f['id'], ['path' => "$dir/{$m[1]}"]);
             $n++;
         }
         if ($n) Log::info("data folder moved to {$this->cfg->dataDir}: $n file path(s) updated");
@@ -239,6 +239,7 @@ final class App
     public function notifier(): Notifier { return new Notifier($this); }
     public function email(): Email { return new Email($this); }
     public function files(): Files { return new Files($this); }
+    public function fileRepository(): FileRepository { return new FileRepository($this->store); }
     public function recordings(): Recordings { return new Recordings($this); }
     public function library(): Library { return new Library($this); }
     public function annotations(): Annotations { return new Annotations($this); }
