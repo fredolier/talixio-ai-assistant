@@ -2466,7 +2466,7 @@ final class Web
             }
             if ($path === '/api/agents/check') { // 1.57.0: the listener sends an objective's check results
                 if ($method !== 'POST') $this->fail(405, 'POST only');
-                [$code, $resp] = $hub->goalReport($machine, (int)($_GET['id'] ?? 0), mb_substr(Body::head(self::MAX_AGENT_REPORT), 0, 40000));
+                [$code, $resp] = $hub->goals()->report($machine, (int)($_GET['id'] ?? 0), mb_substr(Body::head(self::MAX_AGENT_REPORT), 0, 40000));
                 $this->json($resp, $code);
                 return;
             }
@@ -2552,12 +2552,12 @@ final class Web
                 catch (\InvalidArgumentException $e) { $this->fail(400, I18n::t($this->app, $e->getMessage())); }
             })(),
             $path === '/api/agents/goals' && $m === 'POST' => (function () use ($hub, $b) { // 1.57.0: an objective
-                try { return $hub->goalStart((string)($b['machine'] ?? ''), (string)($b['cwd'] ?? ''), (string)($b['title'] ?? ''), (string)($b['prompt'] ?? ''),
+                try { return $hub->goals()->start((string)($b['machine'] ?? ''), (string)($b['cwd'] ?? ''), (string)($b['title'] ?? ''), (string)($b['prompt'] ?? ''),
                     (string)($b['checks'] ?? ''), array_map('strval', (array)($b['allow'] ?? [])), (string)($b['report'] ?? ''), (int)($b['max_runs'] ?? 20), (int)($b['hours'] ?? 12), 'you', (string)($b['guide'] ?? '')); }
                 catch (\InvalidArgumentException $e) { $this->fail(400, I18n::t($this->app, $e->getMessage())); }
             })(),
             (bool)preg_match('#^/api/agents/goals/(\d+)/(stop|resume|send|forget)$#', $path, $gm) && $m === 'POST' => (function () use ($hub, $gm, $b) {
-                try { return $hub->goalAct((int)$gm[1], $gm[2], (string)($b['text'] ?? '')); }
+                try { return $hub->goals()->act((int)$gm[1], $gm[2], (string)($b['text'] ?? '')); }
                 catch (\InvalidArgumentException $e) { $this->fail(400, I18n::t($this->app, $e->getMessage())); }
             })(),
             $path === '/api/agents/notify' && $m === 'POST' => $hub->setNotify((string)($b['mode'] ?? '')),

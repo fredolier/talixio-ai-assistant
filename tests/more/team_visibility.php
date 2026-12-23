@@ -61,7 +61,7 @@ check('visibility: the same day, nothing starts twice and the week is not said a
 file_put_contents("$log.missions", json_encode([['id' => 'm-00aa11bb22cd', 'objective' => 'x', 'state' => 'achieved', 'created_ms' => 1765000000000,
     'result' => "Title: I am handing my company to AI agents.\nPublished: https://www.linkedin.com/feed/update/urn:li:share:7123.\n\nAloud: The post is out. It opens the series."]]));
 check('visibility: a publication that went out is kept, not said', $vis->tick(mktime(10, 0, 0, 12, 21, 2026)) === 0 && (int)$va->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn() === $q0 + 1);
-$st = $va->agentHub()->goalStatusText('visibilité');
+$st = $va->agentHub()->goals()->statusText('visibilité');
 check('visibility: « où en est l\'objectif visibilité » says the count and the last title, without a model', str_contains($st, '« visibilité »: working, 1 publications so far.') && str_contains($st, 'The last one: « I am handing my company to AI agents. »'), $st);
 check('visibility: the link is kept', ($vis->running()['runs'][0]['link'] ?? '') === 'https://www.linkedin.com/feed/update/urn:li:share:7123', json_encode($vis->running()['runs'] ?? []));
 $vis->tick(mktime(8, 30, 0, 12, 22, 2026)); // a Tuesday: the article, none waiting
@@ -74,7 +74,7 @@ check('visibility: a publication refused is said at once, with its sentences', $
     && str_contains($va->store->q('SELECT title || " " || body FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), 'today\'s publication did not go out'));
 check('visibility: the tool is an action (approved first, voice then touch)', in_array('team_visibility_objective', Tools::EFFECTS, true)
     && in_array('team_visibility_objective', (new Tools($va))->names(), true) && (new \Talixio\VoiceRules($va))->classOf('team_visibility_objective') === 'B');
-$sr = $va->agentHub()->stopGoalNamed('visibilité');
+$sr = $va->agentHub()->goals()->stopNamed('visibilité');
 check('visibility: « arrête l\'objectif visibilité » stops it, nothing starts after', str_contains($sr, 'Stopped the objective « visibilité »') && $vis->running() === null
     && $vis->tick(mktime(8, 30, 0, 12, 23, 2026)) === 0, $sr);
 check('visibility: titleOf and linkOf read the publisher\'s result', \Talixio\TeamVisibility::titleOf("**Title:** « Hello » https://x.y/z") === 'Hello'
@@ -92,7 +92,7 @@ $q1 = (int)$va->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn();
 check('visibility delay: the prepared text is said with its hour and how to hold it', $vis->tick(mktime(8, 10, 0, 12, 23, 2026)) === 1
     && str_contains($n1 = $va->store->q('SELECT title || " | " || body FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), 'a post goes out at 08:40')
     && str_contains($n1, 'say « annule la publication »') && str_contains($n1, 'When agents work alone'), $n1 ?? '');
-check('visibility delay: « où en est » gives the hour of the next one', str_contains($va->agentHub()->goalStatusText('visibilité'), 'The next one goes out at 08:40: « What AI must never do alone ».'));
+check('visibility delay: « où en est » gives the hour of the next one', str_contains($va->agentHub()->goals()->statusText('visibilité'), 'The next one goes out at 08:40: « What AI must never do alone ».'));
 $n = count($requests());
 $vis->tick(mktime(8, 30, 0, 12, 23, 2026));
 check('visibility delay: before its hour, nothing goes out', !array_filter(array_slice($requests(), $n), fn($r) => ($r['method'] ?? '') === 'POST' && ($r['path'] ?? '') === '/api/missions'));

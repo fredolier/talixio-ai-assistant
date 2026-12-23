@@ -32,8 +32,8 @@ $app->store->q("INSERT INTO agent_sessions(id, agent, machine, cwd, state, quest
 $app->store->q("INSERT INTO agent_goals(machine, cwd, title, prompt, checks, state, session, deadline, created, updated) VALUES('m','/home/dev/p','Tests','p',?,'checking','claude-code:g',?,?,?)",
     [json_encode([['cmd' => 'make test', 'expect' => '']]), $now + 3600 * 10, $now, $now]);
 $gid = (int)$app->store->db->lastInsertId();
-$hub->goalReport('m', $gid, "=== 0 1\nfailed\n");
-$g = $hub->goal($gid);
+$hub->goals()->report('m', $gid, "=== 0 1\nfailed\n");
+$g = $hub->goals()->get($gid);
 check('smooth: the objective waits, says why, and nothing is sent to its session', (int)$g['wait_until'] > $now && str_contains((string)$g['why'], 'ahead of the week')
     && !$app->store->q("SELECT COUNT(*) FROM agent_commands WHERE session = 'claude-code:g'")->fetchColumn(), json_encode(['why' => $g['why'], 'until' => $g['wait_until'], 'state' => $g['state']]));
 

@@ -36,7 +36,7 @@ final class LooseEnds
         $day = 86400;
         $out = [];
         $hub = $this->app->agentHub();
-        foreach ($hub->goals() as $g) {
+        foreach ($hub->goals()->all() as $g) {
             if (in_array($g['state'], ['needs_you', 'paused'], true)) { if ($g['updated'] < $now - $day) $out[] = ['kind' => 'objective_waits', 'title' => $g['title'], 'age' => intdiv($now - $g['updated'], $day), 'id' => $g['id']]; }
             elseif ($g['active'] && $g['updated'] < $now - self::STALE * $day) $out[] = ['kind' => 'objective', 'title' => $g['title'], 'age' => intdiv($now - $g['updated'], $day), 'id' => $g['id']];
         }
