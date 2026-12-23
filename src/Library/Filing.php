@@ -77,7 +77,7 @@ final class Filing
         if ($s['folder'] === '' && $s['name'] === $f['name']) { $this->decided($id, 'done'); return null; }
         if ($s['folder'] === '') $s['folder'] = $f['folder'];
         $this->app->fileRepository()->set($id, ['suggestion' => json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
-        if ($this->app->cfg->autoFile === 'auto' && $s['confidence'] === 'high' && $f['folder'] === Library::INBOX) {
+        if ($this->app->cfg->autoFile === 'auto' && $s['confidence'] === 'high' && $f['folder'] === Library::INBOX && !$this->app->guests()->reads((string)$s['folder'])) { // a folder people invited read: you decide
             $this->apply($id);
             Log::info("filing: #$id → " . Library::join($s['folder'], $s['name']));
         }

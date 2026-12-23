@@ -40,6 +40,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `240-memory.js` | The memory page: skills, scripts, digest, notes |
 | `250-library.js` | The library: folders, tree, pins, preview pane, trash, recent changes |
 | `260-library-shares.js` | Links for people outside |
+| `265-library-guests.js` | People invited to folders: accounts, rights, journal |
 | `270-library-list.js` | The library's rows: menus, sort, filters, selection, upload |
 | `280-viewer.js` | A file open in the reader (openFile), a citation opened |
 | `290-viewer-pdf-office.js` | The PDF reader, Word, Excel and PowerPoint in Collabora, tables, comparisons |

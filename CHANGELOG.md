@@ -10,6 +10,23 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   is « Page: avocats », sent by site-publish, replaces that page (the site kit serves it at /avocats/ and takes only the
   names its owner allowed).
 
+## 1.240.0 (2026-12-23)
+
+**People invited**: a colleague or a client gets their own account and sees the folders you open to them. Off by default:
+Settings → Library → *Invite people to folders*. While it is off, nothing changes on your screen.
+
+- **Folder by folder**: library → ⋮ → *Invite someone to this folder…*, to read, or to read and add, until a date. You get a
+  link to send, which works once; the person chooses a password.
+- **They see that and nothing else**: not your other documents, not the assistant, not your search. Nothing they can replace
+  or delete. *Stop their access now* signs them out at once; a journal says who opened, downloaded or added what (CSV).
+- **Sensitive folders**: Confidential asks for a sign-in code and an end date; Secret is opened to nobody.
+- **The assistant** reads what they add as text written by others, and asks before it writes where they can read.
+- Fixed, for everyone: renaming a folder that holds a space left the space's folder and its level (Confidential, Secret)
+  behind; they now follow. An Office file that unpacks to an enormous size, or a sheet with a row numbered far away, no
+  longer exhausts the memory. LibreOffice no longer follows a document's links to other files.
+- Not tried: with real people outside, nor on a phone other than an emulated one. An independent review of its security was
+  made before delivery; what it found is fixed, each attack replayed by a test.
+
 ## 1.239.0 (2026-12-23)
 - An objective given in free words goes to my agent team with one approval of the team. `team_compose` takes the work
   to give the team (`then`): the person is told when the proposal is ready, and once they approve it on To handle → My

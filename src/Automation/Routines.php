@@ -40,7 +40,7 @@ final class Routines
             return ['kind' => 'task', 'code' => $c['code'], 'reply' => I18n::t($this->app, 'Task added: {code} {title} (P{p}).', ['code' => $c['code'], 'title' => $c['title'], 'p' => $c['priority']])];
         }
         $sp = $space ? $this->app->spaces()->get($space) : null;
-        $folder = ($sp['folder'] ?? '') !== '' ? $sp['folder'] : Library::INBOX;
+        $folder = ($sp['folder'] ?? '') !== '' && !$this->app->guests()->reads($sp['folder']) ? $sp['folder'] : Library::INBOX;
         $name = trim(mb_substr(preg_replace('/[\\\\\/:*?"<>|#\[\]]+/u', ' ', preg_replace('/^#+\s*/', '', $first)), 0, 60));
         $f = $this->app->library()->saveNote($folder, $name, $text);
         return ['kind' => 'note', 'id' => (int)$f['id'], 'reply' => I18n::t($this->app, 'Note saved: {link}', ['link' => '[' . preg_replace('/[\[\]]/', '', Library::join($f['folder'], $f['name'])) . "](/files/{$f['id']})"])];

@@ -158,6 +158,7 @@ final class Secrets
             $n += $app->mcp()->reseal() ? 1 : 0;
             $n += $app->accounts()->reseal() ? 1 : 0;
             $n += $app->federation()->reseal();
+            $n += $app->guests()->reseal();
         } catch (\Throwable $e) {
             Log::warn('secrets: could not seal everything: ' . $e->getMessage());
             return $n; // the transfer key stays until it works

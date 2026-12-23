@@ -18,7 +18,7 @@ final class FileRepository
     /** To read and index: never read, or saved while being typed and left alone since. */
     private const WAITING = "(status = 'pending' OR (stale > 0 AND stale < ?)) AND deleted_at IS NULL";
     /** The user's own writing: a note they changed themselves, or a file they uploaded (Files::own). */
-    private const OWN = "((note = 1 AND changed_by = 'you') OR origin = 'upload')";
+    private const OWN = "((note = 1 AND changed_by = 'you' AND origin != 'guest') OR origin = 'upload')";
 
     public function __construct(private Store $store) {}
 
@@ -42,6 +42,14 @@ final class FileRepository
     {
         $folder = $this->store->q('SELECT folder FROM files WHERE id = ?', [$id])->fetchColumn();
         return $folder === false ? null : (string)$folder;
+    }
+
+    /** Whether $text names a document added by someone invited (its name was chosen by them). */
+    public function namesGuestFile(string $text): bool
+    {
+        if ($this->store->get('guest_files', '') === '') return false; // nobody invited ever added one: the table is not read
+        foreach ($this->store->q("SELECT DISTINCT name FROM files WHERE origin = 'guest'")->fetchAll(\PDO::FETCH_COLUMN) as $n) if (str_contains($text, (string)$n)) return true;
+        return false;
     }
 
     /** A new row. Returns its id. */

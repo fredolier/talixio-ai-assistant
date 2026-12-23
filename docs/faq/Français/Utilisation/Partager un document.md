@@ -1,5 +1,7 @@
 # Partager un document avec quelqu'un d'extérieur
 
+Pour une personne qui revient souvent, ou qui doit vous envoyer des documents : voir *Inviter des personnes dans un dossier*.
+
 - Bibliothèque → *Partager* sur un document ou un dossier : pour qui, un message, jusqu'à quand
   (1, 7, 30, 90 jours ou sans fin), un mot de passe facultatif, lecture seule ou téléchargement.
 - La page n'exige pas de compte, s'affiche dans la langue du visiteur et n'est pas indexée par les moteurs de recherche.

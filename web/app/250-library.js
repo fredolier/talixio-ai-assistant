@@ -48,7 +48,7 @@ async function libPrevFill() {
   box.innerHTML = `<div class="lib-prev-top">${shown ? `<img src="api/files/${f.id}/thumb" alt="">` : f.kind === 'audio' ? `<audio controls preload="none" src="${esc(fileUrl(f))}"></audio>` : `<span class="ico big">${esc(fileLabel(f))}</span>`}</div>`
     + `<h3 class="no-i18n">${esc(f.name)}</h3>`
     + `<dl><dt>${esc(t('Type'))}</dt><dd>${esc(fileLabel(f))}</dd><dt>${esc(t('Size'))}</dt><dd>${esc(fmtSize(f.size))}</dd><dt>${esc(t('Modified'))}</dt><dd>${esc(fmtDayTime(f.changed || f.created))}</dd>`
-    + (f.changed_by ? `<dt>${esc(t('By'))}</dt><dd class="no-i18n">${esc(f.changed_by)}</dd>` : '') + `<dt>${esc(t('Folder'))}</dt><dd class="no-i18n">${esc(f.folder)}</dd></dl>`
+    + (f.changed_by ? `<dt>${esc(t('By'))}</dt><dd class="no-i18n">${esc(byWho(f.changed_by))}</dd>` : '') + `<dt>${esc(t('Folder'))}</dt><dd class="no-i18n">${esc(f.folder)}</dd></dl>`
     + `<div class="lib-prev-act"><button type="button" class="btn small btn-primary" data-open>${esc(t('Open'))}</button><button type="button" class="btn small" data-full>${icon('maximize')}${esc(t('Full screen'))}</button><a class="btn small" href="${esc(fileUrl(f))}?download=1" download="${esc(f.name)}">${esc(t('Download'))}</a></div>`
     + (['text', 'office', 'pdf'].includes(f.kind) || f.note ? '<pre class="lib-prev-text" hidden></pre>' : '');
   box.querySelector('[data-open]').onclick = () => openFile(f.id);
@@ -74,7 +74,7 @@ async function loadLibrary() {
   if (was !== undefined && was !== lib.folder && (libSearch.phase || libRegex.on)) libSearchClose(); // another folder: its content, not old results
   if (was !== undefined && was !== lib.folder) lib.flat = false; // 'everything below' belongs to the folder it was asked in
   const [tree, list] = await Promise.all([api('api/library/tree'), api('api/library?folder=' + encodeURIComponent(lib.folder) + (lib.flat ? '&flat=1' : ''))]);
-  lib.tree = tree.tree; lib.trash = tree.stats.trash || 0; libChanges(tree.unseen || 0); lib.shared = list.shared;
+  lib.tree = tree.tree; lib.trash = tree.stats.trash || 0; libChanges(tree.unseen || 0); lib.shared = list.shared; lib.guests = list.guests;
   lib.level = list.level || 'internal';
   if (was !== lib.folder) lib.filter = { kind: '', when: '', state: '' }; // a filter belongs to the folder it was set in
   lib.folder = list.folder; lib.readonly = !!list.readonly;
@@ -204,6 +204,7 @@ function libFolderToolsMenu(btn) {
     { label: t('Download zip'), href: `api/library/zip?folder=${encodeURIComponent(folder)}`, download: zipName },
     ...(folder === '/' || lib.readonly ? [] : [
       { label: t('Share…'), run: () => openShare({ folder }, name) },
+      ...(lib.guests ? [{ label: t('Invite someone to this folder…'), run: () => openGuests(folder) }] : []),
       { label: t('Rename or move'), run: () => libInline(folder, t('Folder path'), async v => { const { folder: nf } = await post('api/library/folder/move', { from: folder, to: v }); toast(t('Folder renamed')); libGo(nf); }) },
     ]),
     { sep: true },
@@ -211,6 +212,7 @@ function libFolderToolsMenu(btn) {
     sortItem('name', 'Name'), sortItem('kind', 'Type'), sortItem('size', 'Size'), sortItem('changed', 'Modified'),
     { sep: true },
     { label: t('Shares'), run: () => openSharesManager() },
+    ...(lib.guests ? [{ label: t('People invited'), run: () => openGuests() }] : []),
     { label: t('Recent changes'), run: () => showLibRecent() },
     { label: lib.trash ? t('Trash ({n})', { n: lib.trash }) : t('Trash'), run: () => showLibTrash() },
     ...(folder === '/' || lib.readonly ? [] : [{ sep: true }, { label: t('Delete this folder'), danger: true, run: () => {
@@ -293,7 +295,7 @@ async function showLibRecent(hours = recentHours) {
   $('#recent-range').querySelectorAll('[data-h]').forEach(b => b.onclick = () => showLibRecent(+b.dataset.h));
   const muted = new Set(r.muted);
   $('#recent-list').innerHTML = r.items.length ? r.items.map((x, i) => {
-    const what = t(x.change === 'created' ? 'created by {who}' : x.change === 'changed' ? 'changed by {who}' : x.change === 'moved' ? 'moved by {who}' : x.change === 'renamed' ? 'renamed by {who}' : 'restored by {who}', { who: t(RECENT_BY[x.changed_by] || x.changed_by) });
+    const what = t(x.change === 'created' ? 'created by {who}' : x.change === 'changed' ? 'changed by {who}' : x.change === 'moved' ? 'moved by {who}' : x.change === 'renamed' ? 'renamed by {who}' : 'restored by {who}', { who: byWho(x.changed_by) });
     return `<div class="trash-item recent-item${x.unseen ? ' unseen' : ''}">${CITE_SVG}<a href="#file/${x.id}" data-open="${i}"><b>${x.unseen ? '<span class="dot" title="' + esc(t('not opened since')) + '"></span>' : ''}${esc(x.name)}</b></a>
       <span class="row">${x.unseen ? `<button class="btn small" type="button" data-ack="${x.id}" title="${esc(t('Mark this change as seen'))}">${esc(t('Acknowledge'))}</button>` : ''}<button class="btn small btn-quiet" type="button" data-mute="${esc(x.folder)}" title="${esc(t('Notifications for this folder'))}">${esc(t(muted.has(x.folder) ? 'Notify again' : 'Stop notifying'))}</button></span>
       <span class="muted small">${esc(x.folder)} · ${esc(what)} · ${esc(fmtTime(x.changed))}</span></div>`;
