@@ -20,7 +20,8 @@ every assistant. There is no command to type: the server downloads what it needs
 - The best transcription model needs 2 GB for the person while it works: the confirmation offers to give it.
 - Forecasts take up to half an hour to prepare the first time.
 - Talia's voice is then chosen on Talia's screen, on each device: until then the phone's own voice reads.
-- When the disk is too short, the service is refused before anything is downloaded. When a service does not start, it is
+- When the disk is too short, the server first removes what nothing uses (see *Updating*, *Free up space*). If that is not
+  enough, the service is refused before anything is downloaded. When a service does not start, it is
   turned off again and the tab says so.
 - One service is turned on or off at a time.
 

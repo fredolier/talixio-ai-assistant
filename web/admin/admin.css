@@ -79,3 +79,4 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0} pre.out{background
 p.warn{color:var(--warn)}
 #svc-job{margin:0 0 4px}
 @media (max-width:600px){.svc-card .btn{flex:1 1 100%;order:9}}
+#disk{margin:14px max(16px,calc((100% - 1000px)/2)) 0}

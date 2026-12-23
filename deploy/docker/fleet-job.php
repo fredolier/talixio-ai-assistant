@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// A long action of the agent, run on its own: update | rollback | pull-model | transfer | service. Progress in <state>/job.json.
+// A long action of the agent, run on its own: update | rollback | pull-model | transfer | service | clean. Progress in <state>/job.json.
 require __DIR__ . '/../../src/autoload.php';
 
 $state = getenv('TALIXIO_STATE_DIR') ?: '/state';
@@ -28,6 +28,7 @@ try {
     match ($kind) {
         'update' => $fleet->update($arg !== '' ? $arg : 'main', $progress),
         'rollback' => $fleet->rollback($progress),
+        'clean' => $fleet->clean($progress),
         'pull-model' => $progress('done', $fleet->pullModel($arg !== '' ? $arg : null)),
         'service' => (new Talixio\FleetServices($fleet))->set(json_decode($arg, true) ?: [], $progress),
         'transfer' => (function () use ($fleet, $arg, $progress) { // arg: JSON {id, name, source, code, final}
@@ -36,6 +37,6 @@ try {
         })(),
     };
 } catch (Throwable $e) {
-    $progress('failed', $e->getMessage());
+    $e instanceof Talixio\FleetError ? $progress('failed', $e->sentence, $e->vars) : $progress('failed', $e->getMessage());
     exit(1);
 }

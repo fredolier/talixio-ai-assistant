@@ -104,6 +104,7 @@ final class Fleet
                 'branch' => preg_match('/^[A-Za-z0-9._\/-]{1,100}$/', $branch) ? $branch : ($s['image']['branch'] ?? '')];
         });
         $this->pruneImages(self::IMAGE . ":$tag");
+        $this->pruneCache(false);
         $this->job(); // a job the restart cut short
     }
 
@@ -742,7 +743,8 @@ final class Fleet
         }
         $cache = 0; foreach ((is_array($df) ? ($df['BuildCache'] ?? []) : []) as $b) $cache += (int)($b['Size'] ?? 0);
         $disk = @disk_total_space('/') ? ['total_gb' => round(disk_total_space('/') / 1e9, 1), 'free_gb' => round(disk_free_space('/') / 1e9, 1),
-            'images_gb' => round((int)(is_array($df) ? ($df['LayersSize'] ?? 0) : 0) / 1e9, 1), 'volumes_gb' => round($volTotal / 1000, 1), 'cache_gb' => round($cache / 1e9, 1)] : null;
+            'images_gb' => round((int)(is_array($df) ? ($df['LayersSize'] ?? 0) : 0) / 1e9, 1), 'volumes_gb' => round($volTotal / 1000, 1), 'cache_gb' => round($cache / 1e9, 1),
+            'cleanable_gb' => round($this->cleanable(is_array($df) ? $df : []) / 1e9, 1), 'low' => self::diskFree() < self::DISK_LOW] : null;
         [, $info] = $this->docker('GET', '/info');
         $model = ''; foreach (@file('/proc/cpuinfo') ?: [] as $l) if (preg_match('/^model name\s*:\s*(.+)$/', $l, $m)) { $model = trim($m[1]); break; }
         $load = array_map('floatval', array_slice(explode(' ', (string)@file_get_contents('/proc/loadavg')), 0, 3));
@@ -841,7 +843,7 @@ final class Fleet
             $checks[] = ['what' => 'disk', 'level' => $free < 5 || $free < $tot * 0.1 ? 'bad' : ($free < 15 || $free < $tot * 0.2 ? 'warn' : 'ok'),
                 'text' => $free < 5 || $free < $tot * 0.1 ? 'The disk is nearly full: updates (a new image is about 2.5 GB) and backups will fail.'
                     : ($free < 15 || $free < $tot * 0.2 ? 'Little free disk left: an update needs about 5 GB, and a transfer copies an assistant\'s data twice.' : 'Enough free disk.')];
-            if (($srv['disk']['cache_gb'] ?? 0) >= 2) $checks[] = ['what' => 'build_cache', 'level' => 'info', 'text' => 'Build cache: {gb} GB (docker builder prune frees it).', 'vars' => ['gb' => $srv['disk']['cache_gb']]];
+            if (($srv['disk']['cache_gb'] ?? 0) >= 2) $checks[] = ['what' => 'build_cache', 'level' => 'info', 'text' => 'Build cache: {gb} GB (Free up space removes it).', 'vars' => ['gb' => $srv['disk']['cache_gb']]];
         }
         $each = (int)($set['memory_mb'] ?? 1024);
         $room = $total > 0 ? max(0, intdiv($total - $os - $promised, max(256, $each))) : null;
@@ -963,10 +965,12 @@ final class Fleet
             // the dependencies: an image named after base.Dockerfile, built only when that file changed
             $base = self::BASE_IMAGE . ':' . substr(sha1((string)file_get_contents("$src/deploy/docker/base.Dockerfile")), 0, 12);
             if ($this->docker('GET', '/images/' . rawurlencode($base) . '/json')[0] !== 200) {
+                $this->makeRoom(self::DISK_BASE, $progress);
                 $progress('building', "The dependencies changed: building $base (several minutes)…");
                 $this->build($ctx, ['t' => $base, 'dockerfile' => 'deploy/docker/base.Dockerfile'], $progress);
             }
             $this->tag($base, self::BASE_IMAGE, 'current');
+            $this->makeRoom(self::DISK_BUILD, $progress);
             $git = fn(string ...$a) => trim(self::run(['git', '-C', $src, ...$a])[1]);
             $progress('building', "Building {$tag} from {$branch}…");
             $this->build($ctx, ['t' => $tag, 'buildargs' => json_encode(['BASE_IMAGE' => $base, 'VERSION_SHA' => $git('rev-parse', 'HEAD'),
@@ -993,6 +997,8 @@ final class Fleet
         }
         try { $this->reloadCaddy(); } catch (\Throwable $e) { error_log('caddy reload: ' . $e->getMessage()); }
         $this->pruneImages($tag);
+        $progress('rolling', 'Removing the build cache not used for a week…');
+        $this->pruneCache(false);
         $this->refreshStack($progress, 'Every instance runs the new version.');
     }
 
@@ -1012,6 +1018,84 @@ final class Fleet
                 if ($dated || $oldBase) $this->docker('DELETE', '/images/' . rawurlencode($name));
             }
         } catch (\Throwable $e) { error_log('image cleanup: ' . $e->getMessage()); }
+    }
+
+    // ---------- disk space (1.234.0) ----------
+
+    private const DISK_LOW = 7e9;    // below: the admin page warns. An update that changes the dependencies takes about 5 GB, a service up to 6.5
+    private const DISK_BASE = 5e9;   // free disk needed to build the dependencies
+    private const DISK_BUILD = 1.5e9; // … and the application on top of them
+
+    /** Tests: the free disk in bytes, instead of the machine's. */
+    public static ?\Closure $diskFreeFake = null;
+
+    /** Free bytes on the server's disk (the agent's own system lies on it). Not readable: no reason to warn or refuse. */
+    private static function diskFree(): float
+    {
+        return self::$diskFreeFake ? (float)(self::$diskFreeFake)() : (float)(@disk_free_space('/') ?: INF);
+    }
+
+    /**
+     * What Docker keeps and nothing uses: the build cache, the images without a name that no container uses, and the
+     * older versions of the assistant (not the previous one: it is the way back). Three fixed requests; a volume or a
+     * container is never touched, so neither are the data, the models and the voices.
+     */
+    public function clean(callable $progress): void
+    {
+        $before = self::diskFree();
+        $progress('cleaning', 'Removing the older versions…');
+        $this->pruneImages((string)($this->state()['image']['built'] ?? ''));
+        $progress('cleaning', 'Removing the unnamed images nothing uses…');
+        $failed = $this->pruneNameless();
+        $progress('cleaning', 'Removing the build cache (a few minutes on a slow disk)…');
+        $failed = $this->pruneCache(true) || $failed;
+        $free = self::diskFree();
+        if ($failed) throw new \RuntimeException('Docker could not remove everything: try again in a few minutes.');
+        $progress('done', '{gb} GB freed: {free} GB free now.', ['gb' => round(max(0, $free - $before) / 1e9, 1), 'free' => round($free / 1e9, 1)]);
+    }
+
+    /** Images without a name and without a container. True when Docker refused. */
+    private function pruneNameless(): bool
+    {
+        return $this->prune('/images/prune', ['filters' => '{"dangling":["true"]}']);
+    }
+
+    /** The build cache: all of it, or only what no build used for a week (after an update). True when Docker refused. */
+    private function pruneCache(bool $all): bool
+    {
+        return $this->prune('/build/prune', ['all' => 'true'] + ($all ? [] : ['filters' => '{"until":["168h"]}']));
+    }
+
+    /** Never fails what called it: a cleaning is a help, not a step. */
+    private function prune(string $path, array $query): bool
+    {
+        try { [$code, $r] = $this->docker('POST', $path, null, $query, 1800); }
+        catch (\Throwable $e) { [$code, $r] = [0, ['message' => $e->getMessage()]]; }
+        if ($code !== 200) error_log("disk cleanup $path: " . (is_array($r) ? ($r['message'] ?? $code) : $code));
+        return $code !== 200;
+    }
+
+    /** Enough free disk for what comes, cleaning first when there is not; refused before anything changed otherwise. */
+    public function makeRoom(float $need, callable $progress): void
+    {
+        if (self::diskFree() >= $need) return;
+        $progress('cleaning', 'The disk is short: removing what nothing uses first…');
+        $this->pruneImages((string)($this->state()['image']['built'] ?? ''));
+        $this->pruneNameless();
+        $this->pruneCache(true);
+        if (($f = self::diskFree()) < $need) throw new FleetError('Not enough disk: {need} GB needed, {free} GB free, after removing what nothing uses.', ['need' => round($need / 1e9, 1), 'free' => round($f / 1e9, 1)]);
+    }
+
+    /** Bytes clean() would free, from Docker's own account (/system/df). Layers shared with an image in use are not counted. */
+    private function cleanable(array $df): int
+    {
+        $sum = 0;
+        foreach ((array)($df['BuildCache'] ?? []) as $b) if (empty($b['InUse']) && empty($b['Shared'])) $sum += max(0, (int)($b['Size'] ?? 0));
+        foreach ((array)($df['Images'] ?? []) as $i) {
+            $names = array_diff((array)($i['RepoTags'] ?? []), ['<none>:<none>']);
+            if (!$names && (int)($i['Containers'] ?? 0) <= 0) $sum += max(0, (int)($i['Size'] ?? 0) - max(0, (int)($i['SharedSize'] ?? 0)));
+        }
+        return $sum;
     }
 
     /** Back to the image before the last update. */

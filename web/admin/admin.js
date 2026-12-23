@@ -113,7 +113,7 @@ function renderHost(s) {
     <div class="meters">
       ${meter('Memory', memPct, t('{u} of {t} GB used', { u: gb(used), t: gb(m.MemTotal) }), esc(t('{a} GB free now', { a: gb(m.MemAvailable) })) + swap + '<br>' + esc(t('Limits promised: {p} GB (people, shared services and system)', { p: gb(z.promised_mb || 0) })))}
       ${meter('Processors', cpuPct, t('{n} cores', { n: c.cores || '?' }), esc(t('Load {a} · {b} · {c} (1, 5, 15 min)', { a: (c.load?.[0] ?? 0).toFixed(2), b: load5.toFixed(2), c: (c.load?.[2] ?? 0).toFixed(2) })) + (c.busy_pct != null ? ' · ' + esc(t('{p}% busy now', { p: c.busy_pct })) : '') + (c.model ? '<br>' + esc(c.model) : '') + '<br>' + esc(t('Limits promised: {n} CPUs', { n: +(z.cpus_promised || 0).toFixed(2) })))}
-      ${d ? meter('Disk', diskPct, t('{f} GB free of {t}', { f: d.free_gb, t: d.total_gb }), esc(t('Images {i} GB · data {v} GB · build cache {c} GB', { i: d.images_gb ?? '?', v: d.volumes_gb ?? '?', c: d.cache_gb ?? '?' }))) : ''}
+      ${d ? meter('Disk', diskPct, t('{f} GB free of {t}', { f: d.free_gb, t: d.total_gb }), esc(t('Images {i} GB · data {v} GB · build cache {c} GB', { i: d.images_gb ?? '?', v: d.volumes_gb ?? '?', c: d.cache_gb ?? '?' })) + (d.cleanable_gb >= 0.5 && !d.low ? `<br><button class="btn small" data-clean type="button">${esc(t('Free up space (about {n} GB)', { n: d.cleanable_gb }))}</button>` : '')) : ''}
     </div>
     <h3>${esc(t('Services'))}</h3>
     <div class="services">${(s.services || []).map(serviceRow).join('')}</div>
@@ -121,6 +121,27 @@ function renderHost(s) {
     <ul class="checks">${(z.checks || []).map(k => `<li class="${k.level}"><span aria-hidden="true">${icon[k.level] || ''}</span> ${esc(t(k.text, k.vars || {}))}</li>`).join('')}
       ${z.room_for != null ? `<li class="info"><span aria-hidden="true">i</span> ${esc(t(z.room_for === 1 ? 'Room for about 1 more person at {mb} MB.' : 'Room for about {n} more people at {mb} MB each.', { n: z.room_for, mb: z.per_person_mb }))}</li>` : ''}</ul>`;
 }
+
+/** Above the tabs: the disk is nearly full, or a cleaning is running or has just ended. */
+function renderDisk(j) {
+  const box = $('#disk'), d = state?.server?.disk, mine = j?.kind === 'clean' && (j.state === 'running' || Date.now() / 1000 - (j.updated || 0) < 300);
+  box.hidden = !mine && !d?.low;
+  if (box.hidden) return;
+  const step = mine ? (j.sentence ? t(j.sentence, j.vars || {}) : t(j.message || '')) : '';
+  box.className = 'job ' + (mine ? j.state : 'failed');
+  box.innerHTML = (mine ? `<b>${esc(t('Disk cleanup'))} · ${esc(t(j.state === 'running' ? 'in progress' : j.state))}</b><p>${esc(step)}</p>` : '')
+    + (d?.low && !(mine && j.state === 'running') ? `<div class="row wrap"><p><b>${esc(t('The disk is nearly full: {f} GB free.', { f: d.free_gb }))}</b> ${esc(t('An update can need 5 GB, and a new service up to 6.5 GB.'))}</p><span class="spacer"></span>
+      ${d.cleanable_gb >= 0.1 ? `<button class="btn primary" data-clean type="button">${esc(t('Free up space (about {n} GB)', { n: d.cleanable_gb }))}</button>` : `<span class="muted small">${esc(t('Nothing left to clean: add disk space, or turn a service off and free its disk.'))}</span>`}</div>` : '');
+  box.querySelectorAll('[data-clean]').forEach(b => b.disabled = !!renderJob.running);
+}
+document.addEventListener('click', async e => {
+  if (!e.target.closest('[data-clean]')) return;
+  const v = await ask(t('Free up space?'), { ok: t('Free up space'), html: `<p>${esc(t('Removed: Docker\'s build cache, the images without a name that nothing uses, and the older versions of the assistant.'))}</p>
+    <p>${esc(t('Kept: conversations, files, memory, backups, models and voices, the services, and the previous version (to go back to it).'))}</p>
+    <p class="muted small">${esc(t('The assistants keep running. It takes a few minutes on a slow disk. If other software on this server builds Docker images, its next build will take longer.'))}</p>` });
+  if (!v) return;
+  try { await api('api/clean', {}); renderJob(await api('api/job')); } catch (err) { toast(err.message); }
+});
 
 /** One container's health in a few words: [level, text]. */
 function healthWords(x) {
@@ -299,7 +320,7 @@ async function turn(id, on) {
     notes.push(t('The server downloads what it needs ({n} at most) and starts it. You can close this page meanwhile.', { n: mb(x.disk_mb) }));
     const free = m.MemAvailable || 0, need = x.on ? 0 : x.memory_mb;
     if (need && free < need + 512) notes.push('!' + t('Memory is short: {free} free for {need} needed. The server may slow down, or stop an assistant. Turn another service off first, or add memory.', { free: mb(free), need: mb(need) }));
-    if (!x.downloaded && d && d.free_gb * 953 < x.disk_mb + 2048) notes.push('!' + t('The disk is short: it will probably be refused.'));
+    if (!x.downloaded && d && d.free_gb * 953 < x.disk_mb + 2048) notes.push('!' + t('The disk is short: what nothing uses is removed first, and the service is refused if that is not enough.'));
     const low = choice?.person_mb ? state.instances.filter(p => p.memory_mb < choice.person_mb) : [];
     if (low.length) fields.push({ id: 'raise', type: 'checkbox', value: true, label: esc(t('Give {n} of memory to {who}: this model needs it while it transcribes', { n: mb(choice.person_mb), who: low.map(p => p.name || p.id).join(', ') })) });
   } else {
@@ -318,9 +339,10 @@ function renderJob(j) {
   const svc = ['service', 'pull-model'].includes(j?.kind), box = $(svc ? '#svc-job' : '#job');
   $(svc ? '#job' : '#svc-job').hidden = true;
   renderJob.running = j?.state === 'running';
-  document.querySelectorAll('#svc-list button, #svc-list select').forEach(b => b.disabled = renderJob.running);
+  document.querySelectorAll('#svc-list button, #svc-list select, [data-clean]').forEach(b => b.disabled = renderJob.running);
+  renderDisk(j);
   if (!j || j.state === 'none') { box.hidden = true; return; }
-  box.hidden = false;
+  box.hidden = j.kind === 'clean'; // shown above the tabs
   box.className = 'job ' + j.state;
   const step = j.sentence ? t(j.sentence, j.vars || {}) : j.message || '';
   if (svc) box.innerHTML = `<b>${esc(t((state.server.optional || []).find(x => x.id === (j.service || 'ollama'))?.name || 'Service'))} · ${esc(t(j.state === 'running' ? 'in progress' : j.state))}</b><p>${esc(step)}</p>`;
@@ -328,7 +350,7 @@ function renderJob(j) {
     + (j.log?.length ? `<pre class="out">${esc(j.log.join('\n'))}</pre>` : '');
   $('#update-btn').disabled = $('#rollback-btn').disabled = j.state === 'running';
   clearTimeout(renderJob.t);
-  if (j.state === 'running') renderJob.t = setTimeout(async () => { try { const n = await api('api/job'); renderJob(n); if (svc && n.state !== 'running') await load(); } catch { renderJob.t = setTimeout(() => load().catch(() => {}), 5000); } }, 3000);
+  if (j.state === 'running') renderJob.t = setTimeout(async () => { try { const n = await api('api/job'); renderJob(n); if ((svc || n.kind === 'clean') && n.state !== 'running') await load(); } catch { renderJob.t = setTimeout(() => load().catch(() => {}), 5000); } }, 3000);
 }
 /** Whether the branch has a newer version than the one running, and what changes. */
 async function checkUpdate() {

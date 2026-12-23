@@ -29,9 +29,12 @@
   failed download): `sudo deploy/docker/install-stack.sh --rebuild-base`.
 - Disk space: since 1.63.0, each update (and each `install-stack.sh`) removes the older dated images
   (`talixio:20260101-120000`) and the older `talixio-base` images, keeping `talixio:current`, `talixio:previous` and
-  the dependencies in use. Images left by earlier versions go at the next update, or by hand:
-  `docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^talixio:[0-9]{8}-[0-9]{6}$' | xargs -r docker rmi`,
-  then `docker builder prune` for the build cache. (`docker image prune` alone frees nothing: these images still have a name.)
+  the dependencies in use. Since 1.234.0 it also removes the build cache not used for a week.
+- **Free up space**: admin page → **People** → *Disk*. It removes Docker's whole build cache, the images without a name
+  that nothing uses, and the older versions. It never touches the data, the models, the services or the previous version.
+  Below 7 GB free, the page shows a warning on every tab with the same button.
+- When the disk is too short for an update or a service, the server cleans first. If that is not enough, it refuses before
+  moving any assistant and says how much is missing.
 - From the command line: `git pull`, then `sudo deploy/docker/install-stack.sh` (no other option needed:
   the stack settings are kept in `deploy/docker/.env`).
 - Private GitHub repository: on GitHub, create a read-only token limited to the repository (*fine-grained token*,

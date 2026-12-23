@@ -153,7 +153,7 @@ final class FleetServices
     {
         $r = self::request($req);
         if (!$r['on']) { $this->off($r['id'], $r['delete'], $progress); return; }
-        $this->room($r['id']);
+        $this->room($r['id'], $progress);
         match ($r['id']) {
             'ollama' => $this->ollamaOn($r['model'], $progress),
             'whisper' => $this->whisperOn($r['model'], $r['raise'], $progress),
@@ -163,11 +163,10 @@ final class FleetServices
     }
 
     /** A full disk would stop every assistant: refused before the download, unless the files are already here. */
-    private function room(string $id): void
+    private function room(string $id, callable $progress): void
     {
         if ($this->downloaded($id) || ($id === 'ollama' && $this->fleet->ollamaState() !== 'missing')) return;
-        $free = (int)((@disk_free_space('/') ?: 0) / 1048576); $need = self::LIST[$id]['disk_mb'] + 2048;
-        if ($free > 0 && $free < $need) throw new \RuntimeException(sprintf('Not enough disk: %.1f GB needed (2 GB of margin included), %.1f GB free.', $need / 1024, $free / 1024));
+        $this->fleet->makeRoom((self::LIST[$id]['disk_mb'] + 2048) * 1048576, $progress); // 2 GB of margin; what nothing uses is removed first (1.234.0)
     }
 
     private function ollamaOn(string $model, callable $progress): void
