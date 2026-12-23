@@ -11,18 +11,14 @@ final class Google
 {
     public const SCOPES = 'openid email https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events';
 
-    public function __construct(private App $app) {}
+    private OAuthTokens $oauth;
+
+    public function __construct(private App $app) { $this->oauth = new OAuthTokens($app->store, 'google', $app->cfg->dataDir . '/google.json'); }
 
     public function configured(): bool { return $this->app->cfg->googleClientId !== '' && $this->app->cfg->googleClientSecret !== ''; }
-    public function connected(): bool { return $this->configured() && ($this->tokens()['refresh_token'] ?? '') !== ''; }
+    public function connected(): bool { return $this->configured() && $this->oauth->connected(); }
 
-    private function file(): string { return $this->app->cfg->dataDir . '/google.json'; }
-    public function tokens(): array { return JsonFile::read($this->file()); } // opened when sealed (audit S22)
-
-    private function saveTokens(array $t): void
-    {
-        JsonFile::write($this->file(), $t, 0600, 0, true); // sealed (audit S22), whole or not at all: a half-written token file would sign you out (audit Q12)
-    }
+    public function tokens(): array { return $this->oauth->all(); }
 
     /** Where Google sends the user back; must be listed in the OAuth client exactly like this. */
     /** $publicUrl (TALIXIO_PUBLIC_URL) wins over the address of the request, which a client could name. */
@@ -36,8 +32,7 @@ final class Google
     public function authUrl(string $redirect): string
     {
         if (!$this->configured()) throw new \InvalidArgumentException('Fill in the Google OAuth client ID and secret first (Settings → Calendar).');
-        $state = bin2hex(random_bytes(16));
-        $this->app->store->set('google_state', json_encode(['state' => $state, 'ts' => time(), 'redirect' => $redirect]));
+        $state = $this->oauth->begin($redirect);
         return $this->app->cfg->googleAuthUrl . '?' . http_build_query(['client_id' => $this->app->cfg->googleClientId, 'redirect_uri' => $redirect,
             'response_type' => 'code', 'scope' => self::SCOPES, 'access_type' => 'offline', 'prompt' => 'consent', 'include_granted_scopes' => 'true', 'state' => $state]);
     }
@@ -45,17 +40,12 @@ final class Google
     /** Back from Google: check the state, trade the code for tokens. */
     public function finish(string $code, string $state, string $error = ''): string
     {
-        $saved = json_decode($this->app->store->get('google_state'), true);
-        // a wrong state changes nothing: anyone can call this address, and must not cancel a sign-in in progress (audit, lot 6)
-        if (!is_array($saved) || !hash_equals((string)$saved['state'], $state) || $saved['ts'] < time() - 900) throw new \InvalidArgumentException('This sign-in link expired. Press "Connect" again.');
-        $this->app->store->set('google_state', '');
+        $saved = $this->oauth->accept($state);
         if ($error !== '') throw new \RuntimeException('Google: ' . strtok($error, "\r\n")); // its refusal, only on the way back from a sign-in started here
         $t = $this->token(['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => $saved['redirect']]);
         if (empty($t['refresh_token'])) throw new \RuntimeException('Google gave no lasting access. Remove Talixio from myaccount.google.com/permissions and connect again.');
-        $email = '';
-        if (!empty($t['id_token']) && count($p = explode('.', $t['id_token'])) === 3) $email = (string)(json_decode(base64_decode(strtr($p[1], '-_', '+/')), true)['email'] ?? '');
-        $this->saveTokens(['refresh_token' => $t['refresh_token'], 'access_token' => $t['access_token'] ?? '', 'expires' => time() + (int)($t['expires_in'] ?? 3000) - 60,
-            'email' => $email, 'connected' => time()]);
+        $email = (string)(OAuthTokens::claims($t)['email'] ?? '');
+        $this->oauth->keep($t, ['email' => $email]);
         return $email;
     }
 
@@ -66,7 +56,7 @@ final class Google
             try { Http::request('POST', $this->app->cfg->googleRevokeUrl . '?token=' . urlencode($t['refresh_token']), ['Content-Type: application/x-www-form-urlencoded'], '', 15); }
             catch (\Throwable $e) { Log::warn("google revoke: {$e->getMessage()}"); }
         }
-        if (!JsonFile::forget($this->file())) throw new \RuntimeException('The account could not be disconnected: its keys could not be removed from the server.');
+        $this->oauth->forget();
     }
 
     private function token(array $params): array
@@ -83,13 +73,8 @@ final class Google
 
     private function accessToken(): string
     {
-        $t = $this->tokens();
-        if (empty($t['refresh_token'])) throw new \RuntimeException('Google Calendar is not connected');
-        if (($t['access_token'] ?? '') !== '' && ($t['expires'] ?? 0) > time()) return $t['access_token'];
-        $n = $this->token(['grant_type' => 'refresh_token', 'refresh_token' => $t['refresh_token']]);
-        $t['access_token'] = $n['access_token']; $t['expires'] = time() + (int)($n['expires_in'] ?? 3000) - 60;
-        $this->saveTokens($t);
-        return $t['access_token'];
+        if (!$this->oauth->connected()) throw new \RuntimeException('Google Calendar is not connected');
+        return $this->oauth->access(fn(string $lasting) => $this->token(['grant_type' => 'refresh_token', 'refresh_token' => $lasting]));
     }
 
     private function api(string $method, string $path, ?array $body = null, array $query = []): array
