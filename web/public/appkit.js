@@ -19,7 +19,7 @@ input,select,textarea,button{font:inherit;color:inherit;background:var(--surface
 button{cursor:pointer;background:var(--accent);border-color:var(--accent);color:#fff}button.ghost{background:none;color:var(--ink);border-color:var(--line)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0;border-top:3px solid var(--t,var(--accent));box-shadow:0 1px 2px rgb(0 0 0/.04)}
-.stat b{display:block;font-size:1.9rem;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.stat b.tk-zero{color:var(--muted);font-weight:600}.stat span{color:var(--muted);font-size:.85rem}
+.stat b{display:block;font-size:clamp(1.4rem,6vw,1.9rem);line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.stat b.tk-zero{color:var(--muted);font-weight:600}.stat span{color:var(--muted);font-size:.85rem}
 .tk-table{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600;cursor:pointer;white-space:nowrap}
 td.n,th.n{text-align:right}

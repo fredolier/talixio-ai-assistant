@@ -252,6 +252,7 @@ final class AdminWeb
             return;
         }
         if ($path === '/api/check-update') { $this->json($this->agent('GET', '/check-update?' . http_build_query(['branch' => (string)($_GET['branch'] ?? 'main')]), null, 120)); return; }
+        if ($path === '/api/night') { $this->json($this->agent('GET', '/night')); return; }
         if ($path === '/api/job') { $this->json($this->agent('GET', '/job')); return; }
         if ($path === '/api/store') { $this->json($this->agent('GET', '/store', null, 300)); return; } // collects what assistants sent
         if ($path === '/api/store/decide' && $m === 'POST') {
@@ -303,7 +304,7 @@ final class AdminWeb
             return;
         }
         if ($path === '/api/settings' && $m === 'POST') {
-            $r = $this->agent('POST', '/settings', array_intersect_key($b, array_flip(['domain', 'mode', 'memory_mb', 'cpus', 'ollama', 'ollama_model', 'google_client_id', 'google_client_secret', 'email_authserv', 'eu_provider', 'eu_key', 'eu_url', 'eu_only', 'eu_lock_mode', 'eu_lock_hosts'])), 1000);
+            $r = $this->agent('POST', '/settings', array_intersect_key($b, array_flip(['domain', 'mode', 'memory_mb', 'cpus', 'ollama', 'ollama_model', 'google_client_id', 'google_client_secret', 'email_authserv', 'eu_provider', 'eu_key', 'eu_url', 'eu_only', 'eu_lock_mode', 'eu_lock_hosts', 'auto_update', 'auto_update_tz', 'auto_update_tell'])), 1000);
             $this->audit('settings changed', ['keys' => array_keys($b)]); // names only, never the values
             $this->json($r);
             return;

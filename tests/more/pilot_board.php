@@ -62,7 +62,7 @@ check('pilot board: the session shows the suggestion', ($hub->thread('claude-cod
 
 // the user answers: scored. Sending the suggestion = right; something else = wrong
 $hub->command('claude-code:b1', 'reply', 'slugify');
-check('pilot board: sending the suggestion scores it right', $pred(Pilot::boardKey('claude-code:b1', $sess('claude-code:b1')['seq'] ?? 0)) === null
+check('pilot board: sending the suggestion scores it right', $pred(Pilot::boardKey('claude-code:b1', $sess('claude-code:b1')['seq']))['hit'] === true
     && array_values(array_filter($pilot->state()['predictions'], fn($p) => $p['agent'] === 'claude-code:b1'))[0]['hit'] === true);
 $ev('b2', ['hook_event_name' => 'UserPromptSubmit', 'prompt' => 'No, keep the API name']);
 check('pilot board: an answer typed in the terminal scores it too', array_values(array_filter($pilot->state()['predictions'], fn($p) => $p['agent'] === 'claude-code:b2'))[0]['hit'] === false);

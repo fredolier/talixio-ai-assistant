@@ -8,14 +8,14 @@ let appFrame = null;
  * (README: « Les icônes d'app sont des tuiles Lucide »), and what it reads gets its icon in the approval card. */
 const APP_ICONS = [[/📈|📉|📊|💹/u, 'chart-column'], [/✅|☑|✔|📋/u, 'list-checks'], [/📅|🗓|📆/u, 'calendar-days'], [/⏱|⏰|🕐|⌛|⏳/u, 'clock'],
   [/🧾|💶|💰|💵|📑/u, 'file-spreadsheet'], [/📄|📝|📃/u, 'file-text'], [/🌐|🌍/u, 'globe'], [/👥|👤/u, 'users'], [/✉|📧/u, 'mail']];
-const SRC_ICONS = { web: 'globe', file: 'file-text', script: 'file-text', folder: 'folder', search: 'search', mcp: 'plug', calendar: 'calendar-days', contacts: 'users', tasks: 'list-checks', other: 'database' };
+const SRC_ICONS = { web: 'globe', file: 'file-text', script: 'file-text', folder: 'folder', search: 'search', mcp: 'plug', calendar: 'calendar-days', contacts: 'users', tasks: 'list-checks', figures: 'chart-column', other: 'database' };
 const appIconName = e => (APP_ICONS.find(([re]) => re.test(e || '')) || [0, 'layout-grid'])[1];
 
 const appTile = (a, dim = false) => `<span class="app-tile${dim ? ' dim' : ''}">${icon(appIconName(a.icon))}</span>`;
 const appSpace = id => { const sp = spaceOf(id); return `<i class="space-dot" style="background:${esc(id ? sp.color || 'var(--muted-foreground)' : 'var(--brand)')}"></i>${esc(id ? sp.name : t('General'))}`; };
 /** What a card says an app reads (README: « Une app dit ce qu'elle lit »): a host, a folder or a connector, never a full address. */
 function appReads(a) {
-  const what = r => ({ file: t('a file'), script: t('a script'), calendar: t('your calendar'), contacts: t('your contacts'), tasks: t('tasks'),
+  const what = r => ({ file: t('a file'), script: t('a script'), calendar: t('your calendar'), contacts: t('your contacts'), tasks: t('tasks'), figures: t('ready figures'),
     folder: t('folder {a}', { a: r.what }), search: t('folder {a}', { a: r.what }), mcp: t('connector {a}', { a: r.what }) }[r.type] || r.what || r.type);
   const list = [...new Set((a.reads || []).map(what).filter(Boolean))];
   return list.length ? `<span class="app-reads">${icon('eye')}<span class="txt no-i18n">${esc(t(a.status === 'pending' ? 'Will read: {list}' : 'Reads: {list}', { list: list.join(', ') }))}</span></span>` : '';
@@ -38,9 +38,42 @@ function appsNext() {
   intro.classList.add('apps-intro'); head.after(intro);
   head.insertAdjacentHTML('beforeend', `<span class="apps-sub">${esc(t('Made from the chat'))}</span><span class="grow"></span><span class="apps-acts">
     <button type="button" class="btn btn-quiet" id="apps-file" aria-label="${esc(t('Add an app from a file'))}">${icon('upload')}<span>${esc(t('Add an app from a file'))}</span></button>
+    <button type="button" class="btn" id="apps-dash" aria-label="${esc(t('New dashboard'))}">${icon('chart-column')}<span>${esc(t('New dashboard'))}</span></button>
     <button type="button" class="btn btn-primary" id="apps-ask" aria-label="${esc(t('Ask the assistant for app ideas'))}">${icon('message-square-plus')}<span>${esc(t('Ask the assistant for app ideas'))}</span></button>
     <input type="file" id="apps-import" accept=".json,application/json" hidden></span>`);
   $('#apps-file').onclick = () => $('#apps-import').click();
+  $('#apps-dash').onclick = () => dashPick().catch(e => toast(e.message));
+}
+/**
+ * 1.238.0: a dashboard without the chat: a title, the blocks to show, in the order they are ticked. The same thing as asking
+ * for it (app_dashboard); with `app`, the one to change. A block whose service is not connected cannot be ticked.
+ */
+async function dashPick(app = null) {
+  const sp = state.space ?? '', { blocks } = await api('api/apps/blocks');
+  let picked = app ? app.sources.map(s => s.what) : [];
+  const d = document.createElement('dialog'); d.className = 'dialog dash-dialog'; d.setAttribute('aria-labelledby', 'dash-h');
+  d.innerHTML = `<form method="dialog"><h3 id="dash-h">${esc(t(app ? 'Choose the blocks' : 'New dashboard'))}</h3>
+    <label class="field"><span>${esc(t('Title'))}</span><input id="dash-title" maxlength="60" required value="${esc(app ? app.name : t('My dashboard'))}"></label>
+    <fieldset class="dash-blocks"><legend>${esc(t('Blocks, in the order you tick them (10 at most)'))}</legend>${blocks.map(b => `<label${b.on ? '' : ' class="muted"'}><input type="checkbox" value="${esc(b.key)}"${picked.includes(b.key) ? ' checked' : ''}${b.on || picked.includes(b.key) ? '' : ' disabled'}>
+      <span>${esc(b.title)}${b.on ? '' : ` · ${esc(t('not connected'))}`}</span><b class="count no-i18n"></b></label>`).join('')}</fieldset>
+    <div class="row dash-acts"><button type="button" class="btn" data-no>${esc(t('Cancel'))}</button><button type="submit" class="btn btn-primary">${esc(t(app ? 'Save' : 'Create'))}</button></div></form>`;
+  document.body.append(d);
+  const boxes = [...d.querySelectorAll('[type=checkbox]')], go = d.querySelector('[type=submit]');
+  const paint = () => { go.disabled = !picked.length; for (const b of boxes) b.closest('label').querySelector('.count').textContent = picked.includes(b.value) ? picked.indexOf(b.value) + 1 : ''; };
+  boxes.forEach(b => b.onchange = () => {
+    if (b.checked && picked.length >= 10) { b.checked = false; toast(t('10 blocks at most.')); return; }
+    picked = b.checked ? [...picked, b.value] : picked.filter(k => k !== b.value); paint();
+  });
+  d.querySelector('[data-no]').onclick = () => d.close();
+  d.onclose = () => d.remove();
+  d.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); go.disabled = true;
+    try {
+      const r = await post('api/apps/dashboard?space=' + sp, { title: d.querySelector('#dash-title').value, blocks: picked, ...(app ? { id: app.id } : {}) });
+      d.close(); if (app) await openApp(app.id); else location.hash = '#apps/' + r.app.id;
+    } catch (err) { toast(err.message); go.disabled = false; }
+  };
+  paint(); d.showModal();
 }
 async function loadApps() {
   const id = +(location.hash.split('/')[1] || 0);
@@ -104,17 +137,18 @@ const storeStatus = it => it.status === 'approved' ? t('In the store') + (it.rea
 
 async function openApp(id) {
   const sp = state.space ?? '';
-  const { app, needs = [] } = await api(`api/apps/${id}?space=${sp}`);
+  const { app, needs = [], dashboard = false } = await api(`api/apps/${id}?space=${sp}`);
   $('#apps-list').hidden = true; $('#view-apps').classList.add('app-wide'); // an open app takes the whole page
   const box = $('#app-open'); box.hidden = false;
   const pending = app.status === 'pending';
   const src = s => ({ web: () => s.url, file: () => t('library file #{a}', { a: s.file }), script: () => t('script {a}', { a: s.script }),
     folder: () => t('the files of the folder {a}', { a: s.folder }), search: () => t('a search in the folder {a}', { a: s.folder }),
     mcp: () => t('the tool {a} of the connector {b}', { a: s.tool, b: s.server }), calendar: () => t('your calendar, {a} days ahead', { a: s.days }),
-    contacts: () => t('your contacts'), tasks: () => t('the tasks of this space') }[s.type] || (() => s.type))();
+    contacts: () => t('your contacts'), figures: () => t('ready figures: {a}', { a: s.what }), tasks: () => t('the tasks of this space') }[s.type] || (() => s.type))();
   // D13: the top bar (back, the app's tile, name and space, its actions with icons), then the app fills the rest
   const bar = `<div class="app-bar"><a class="btn btn-quiet btn-icon app-back" href="#apps" aria-label="${esc(t('Back to the apps'))}" title="${esc(t('Back to the apps'))}">${icon('arrow-left')}</a>
       ${appTile(app, pending)}<div class="app-title"><h3 class="app-name">${esc(app.name)}</h3><span class="app-sub no-i18n">${appSpace(app.space)}</span></div><span class="grow"></span>
+      ${dashboard ? `<button type="button" class="btn btn-quiet" id="app-blocks" aria-label="${esc(t('Choose the blocks'))}">${icon('sliders-horizontal')}<span>${esc(t('Choose the blocks'))}</span></button>` : ''}
       <button type="button" class="btn btn-quiet" id="app-edit" aria-label="${esc(t('Change in the chat'))}">${icon('message-square')}<span>${esc(t('Change in the chat'))}</span></button>
       <button type="button" class="btn btn-quiet" id="app-share" aria-label="${esc(t('Share'))}">${icon('link')}<span>${esc(t('Share'))}</span></button>
       <button type="button" class="btn btn-quiet" id="app-to-store" aria-label="${esc(t('Submit to the store'))}">${icon('upload')}<span>${esc(t('Submit to the store'))}</span></button>
@@ -133,6 +167,7 @@ async function openApp(id) {
   // D13: an app waiting for approval has no frame; without this test the handlers below were never set, and Approve did nothing
   if (appFrame) appFrame.el.onload = () => appFrame?.el.contentWindow?.postMessage({ talixio: 1, theme: document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light' }, '*');
   $('#app-edit').onclick = () => { location.hash = '#chat'; $('#input').value = t('Change the app “{a}” (#{b}): ', { a: app.name, b: id }); $('#input').focus(); };
+  if (dashboard) $('#app-blocks').onclick = () => dashPick(app).catch(e => toast(e.message));
   $('#app-del').onclick = async () => {
     if (!confirm(t('Delete the app “{a}”?', { a: app.name }))) return;
     await post(`api/apps/${id}/delete?space=${sp}`).catch(e => toast(e.message));

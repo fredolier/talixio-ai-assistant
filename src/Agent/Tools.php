@@ -224,6 +224,18 @@ final class Tools
                 } catch (\InvalidArgumentException $e) { return 'error: the app was NOT saved: ' . $e->getMessage() . '. Fix it and call app_save again.'; }
                 return "saved app #{$x['id']} \"{$x['name']}\"; it waits for the user's approval in the Apps menu: [{$x['name']}](#apps/{$x['id']})";
             });
+        $this->register('app_dashboard',
+            'Compose a dashboard from ready blocks, in the Apps menu: at once, right the first time, no approval needed. Prefer it to app_save whenever the blocks below cover what is asked. '
+            . 'blocks, in the order shown (10 at most): ' . Figures::describe() . '. id: a dashboard made this way, to change its title or its blocks. '
+            . 'For figures that are not in this list, use app_save. Give the user the link returned.',
+            ['title' => ['type' => 'string'], 'blocks' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => array_keys(Figures::ALL)]], 'id' => ['type' => 'integer']], ['title', 'blocks'],
+            function (array $a) {
+                if (is_string($a['blocks'])) $a['blocks'] = json_decode($a['blocks'], true) ?: preg_split('/[\s,]+/', $a['blocks'], -1, PREG_SPLIT_NO_EMPTY);
+                try { $x = $this->app->dashboard()->save((string)$a['title'], (array)$a['blocks'], 'assistant', isset($a['id']) ? (int)$a['id'] : null); }
+                catch (\InvalidArgumentException $e) { return 'error: the dashboard was NOT saved: ' . $e->getMessage(); }
+                $off = array_diff(array_column($x['sources'], 'what'), $this->app->figures()->available());
+                return "saved app #{$x['id']} \"{$x['name']}\", ready: [{$x['name']}](#apps/{$x['id']})" . ($off ? '. Not connected yet, so empty: ' . implode(', ', $off) . ' (Settings → Connected accounts)' : '');
+            });
         $this->register('routine_feedback',
             "Record the user's opinion on what a routine sent (morning briefing, weekly review, a watch...) when they say they liked it or not (\"stop telling me the weather\", \"the bit on X was great\"): its next runs follow it. routine: its title or id; item: what they rated, in a few words; vote: up or down; note: why, if they said.",
             ['routine' => ['type' => 'string'], 'item' => ['type' => 'string'], 'vote' => ['type' => 'string', 'enum' => ['up', 'down']], 'note' => ['type' => 'string']], ['routine', 'item', 'vote'],
@@ -1357,7 +1369,7 @@ final class Tools
         'memory_read', 'peer_inbox', 'peer_list', 'peer_queries', 'peer_status', 'phone_action', 'role_find', 'script_read', 'search_memory', 'share_list',
         'skill_read', 'space_notes', 'spaces', 'spotify_now', 'team_missions', 'team_proposals', 'tools_more', 'indicators', 'loose_ends', 'usage_report', 'watch_events', 'watchers_list', 'web_search'];
     /** Tools that change something or send something out: after content written by others, they ask first. */
-    public const EFFECTS = ['infra_execute', 'dolibarr_invoice_draft', 'team_ab_trial', 'prospect_save', 'money_spend', 'money_spend_over', 'money_end', 'agent_answer', 'agent_start', 'agent_stop', 'agents_priorities', 'app_save', 'archive_job', 'asset_install', 'asset_publish', 'asset_publish_file', 'board_add', 'board_delete', 'board_invite',
+    public const EFFECTS = ['infra_execute', 'dolibarr_invoice_draft', 'team_ab_trial', 'prospect_save', 'money_spend', 'money_spend_over', 'money_end', 'agent_answer', 'agent_start', 'agent_stop', 'agents_priorities', 'app_dashboard', 'app_save', 'archive_job', 'asset_install', 'asset_publish', 'asset_publish_file', 'board_add', 'board_delete', 'board_invite',
         'board_log_time', 'board_prioritize', 'board_update', 'browser_click', 'browser_save_login', 'browser_select', 'browser_type', 'calendar_add',
         'cancel_job', 'cancel_task', 'conductor_dispatch', 'gesture_prepare', 'goal_start', 'connector_install_github', 'contact_save', 'continue_job', 'delegate', 'direct', 'directive_rate',
         'directive_steer', 'kb_make_document',

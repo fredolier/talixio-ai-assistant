@@ -2,6 +2,7 @@
 declare(strict_types=1);
 // Agent commands for the install script (run inside the agent container):
 //   php fleetctl.php init                 write the Caddyfile (agent start), then heal in the background
+//   php fleetctl.php night                the updates installed at night, if the admin asked for them (started by init)
 //   php fleetctl.php heal                 add the store volume to an agent made without it, else sync
 //   php fleetctl.php adopt <id> [name]    an existing installation, already copied into the volume talixio-<id>
 //   php fleetctl.php create <id> [name]   a new person (prints the address and first password)
@@ -22,7 +23,14 @@ try {
             if (is_dir($dir) && is_writable($dir)) file_put_contents("$dir/Caddyfile", $fleet->caddyfile());
             try { $fleet->reloadCaddy(); } catch (Throwable) {} // Caddy may not be up yet: it reads the file when it starts
             if (file_exists(getenv('DOCKER_SOCKET') ?: '/var/run/docker.sock')) Talixio\Background::start([PHP_BINARY, __FILE__, 'heal'], (getenv('TALIXIO_STATE_DIR') ?: '/state') . '/heal.log');
+            if (file_exists(getenv('DOCKER_SOCKET') ?: '/var/run/docker.sock')) Talixio\Background::start([PHP_BINARY, __FILE__, 'night'], (getenv('TALIXIO_STATE_DIR') ?: '/state') . '/night.log');
             break;
+        case 'night': // the clock of the updates installed at night: one turn every ten minutes, as long as the container lives
+            for (;;) {
+                sleep(600);
+                try { $r = (new Talixio\FleetNight($fleet, getenv('TALIXIO_STATE_DIR') ?: '/state'))->tick(); if (!in_array($r, ['not now', 'busy'], true)) echo date('c'), " $r\n"; }
+                catch (Throwable $e) { echo date('c'), ' ', $e->getMessage(), "\n"; }
+            }
         case 'heal': foreach ($fleet->heal() as $i) echo date('c'), " $i made again\n"; break;
         case 'adopt': echo json_encode($fleet->adopt($id, $name)), "\n"; break;
         case 'create': $r = $fleet->create($id, $name); echo "Address: {$r['url']}\nPassword: {$r['password']}\n"; break;
@@ -36,7 +44,7 @@ try {
             break;
         case 'choose': $fleet->choose([$id => $id === 'whisper' ? ($name === 'none' ? '' : $name) : $name === '1']); break;
         case 'list': foreach ($fleet->list() as $i) echo "{$i['id']}\t{$i['state']}\t{$i['url']}\n"; break;
-        default: fwrite(STDERR, "usage: fleetctl.php init|adopt|create|reload|sync|installed|chosen|choose|list\n"); exit(2);
+        default: fwrite(STDERR, "usage: fleetctl.php init|night|adopt|create|reload|sync|installed|chosen|choose|list\n"); exit(2);
     }
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . "\n");
