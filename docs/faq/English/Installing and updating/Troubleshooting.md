@@ -46,7 +46,7 @@ open it and choose *Read again*.
 ## Local transcription fails
 - "not enough memory": under Docker, give the person 2 GB (admin page → limits),
   or choose the `small` model.
-- "model file not found": run `sudo ./install.sh --with-whisper` again (or `install-stack.sh` under Docker).
+- "model file not found": run `sudo ./install.sh --with-whisper` again (under Docker: admin page → Services → Transcription).
 
 ## An email or Signal channel does not answer
 **Settings → Channels**: the last error of each channel is shown there. Check that the sender is on the allowed list.

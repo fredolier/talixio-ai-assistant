@@ -109,6 +109,27 @@ $hub->command('claude-code:t1', 'reply', 'Yes');
 check('agent resume: a session not started from the board still gets its reply through its hook', $hub->wait('claude-code', 't1', 'reply', $r['seq'])[0] === 200
     && $hub->next('laptop') === [204, '']);
 
+// 1.231.0: the listener's « started » and the resumed session's prompt arrive in two requests at the same instant (the
+// browser suite showed the reply twice, now and then): whichever comes first, the reply is in the thread once
+$jobs = [];
+for ($n = 0; $n < 40; $n++) {
+    $jid = $jobs[$n] = $hub->start('laptop', '/home/me/shop', "Task $n")['job']['id'];
+    $hub->next('laptop'); $hub->jobReport('laptop', $jid, 'started', 50, '');
+    $ev("t$n", ['hook_event_name' => 'SessionStart', 'talixio_job' => $jid]);
+    $ev("t$n", ['hook_event_name' => 'Stop', 'last_assistant_message' => 'A or B?', 'talixio_job' => $jid]);
+    $hub->jobReport('laptop', $jid, 'exited', 0, 'A or B?');
+    $hub->command("claude-code:t$n", 'reply', "Option $n");
+    $hub->next('laptop');
+}
+$at = microtime(true) + 1; // both sides act on the same clock, every 25 ms
+$listener = proc_open([PHP_BINARY, '-r', 'require $argv[1]; $hub = Talixio\App::fromEnv()->agentHub();
+    foreach (json_decode($argv[3]) as $n => $jid) { while (microtime(true) < (float)$argv[2] + $n * 0.025); $hub->jobReport("laptop", $jid, "started", 51, ""); }',
+    dirname(__DIR__, 2) . '/src/autoload.php', sprintf('%.4F', $at), json_encode($jobs)], [1 => STDERR, 2 => STDERR], $lp);
+foreach ($jobs as $n => $jid) { while (microtime(true) < $at + $n * 0.025); $ev("t$n", ['hook_event_name' => 'UserPromptSubmit', 'prompt' => "Option $n", 'talixio_job' => $jid]); }
+$ended = proc_close($listener);
+$shown = array_map(fn($n) => count(array_filter($hub->thread("claude-code:t$n")['events'], fn($e) => $e['text'] === "Option $n" && $e['kind'] !== 'queued')), array_keys($jobs));
+check('agent resume: « started » and the prompt at the same instant: the reply is in the thread once', $ended === 0 && array_unique($shown) === [1], json_encode($shown));
+
 // the listener resumes only a session id it can pass safely
 check('agent resume: the listener script resumes with --resume, and checks the session id', str_contains($hub->script('laptop', 'agent-listen.sh'), '--resume "$sid"')
     && str_contains($hub->script('laptop', 'agent-listen.sh'), "*[!A-Za-z0-9_-]*"));

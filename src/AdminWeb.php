@@ -333,6 +333,13 @@ final class AdminWeb
             $this->json(['ok' => true]);
             return;
         }
+        if ($path === '/api/service' && $m === 'POST') { // one of the optional services on or off: the agent knows the list
+            $ask = ['id' => (string)($b['id'] ?? ''), 'on' => !empty($b['on']), 'model' => (string)($b['model'] ?? ''), 'delete' => !empty($b['delete']), 'raise' => !empty($b['raise'])];
+            $this->agent('POST', '/service', $ask);
+            $this->audit($ask['on'] ? 'service turned on' : 'service turned off', array_filter($ask));
+            $this->json(['ok' => true]);
+            return;
+        }
         foreach (['update', 'rollback', 'pull-model'] as $long) {
             if ($path === "/api/$long" && $m === 'POST') {
                 $arg = match ($long) { 'update' => ['branch' => (string)($b['branch'] ?? 'main')], 'pull-model' => ['model' => (string)($b['model'] ?? '')], default => [] };

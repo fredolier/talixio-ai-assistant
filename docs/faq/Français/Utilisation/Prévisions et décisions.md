@@ -18,7 +18,7 @@ vraie valeur devrait y tomber environ quatre fois sur cinq).
 - L'assistant n'invente jamais de chiffres : si vous n'en avez pas donné, il les demande.
 
 ### Activer TimesFM (installation Docker)
-1. Relancez `install-stack.sh --with-models` depuis le clone. Il construit le service (environ 2 Go de mémoire quand il travaille ;
+1. Page d'administration → **Services** → *Prévisions* → **Activer** (ou `install-stack.sh --with-models` depuis le clone). Le serveur construit le service (environ 2 Go de mémoire quand il travaille ;
    les poids se téléchargent à la première prévision demandée, la première est donc lente).
 2. Dans **Réglages → Modèle et budget → Prévisions et décisions**, renseignez *Adresse du service TimesFM* : `http://talixio-caddy:8765`
    (les instances créées depuis la page d'administration la reçoivent automatiquement).

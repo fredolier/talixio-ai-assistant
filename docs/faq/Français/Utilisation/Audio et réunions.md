@@ -162,7 +162,8 @@
 - **Voix de Talia** (1.166.0) : sur l'écran de Talia, *Voix de Talia* choisit qui lit les réponses : la voix du
   téléphone (par défaut), ou une voix Piper fabriquée sur votre serveur (voix neuronales naturelles, hors ligne : le
   texte est lu sur votre serveur et seul le son revient au téléphone). Le choix n'apparaît que si le serveur a Piper et
-  au moins une voix, et il est gardé sur chaque appareil. Pour les ajouter sur le serveur : installez Piper
+  au moins une voix, et il est gardé sur chaque appareil. Sur un serveur Docker, l'administrateur les ajoute
+  dans la page d'administration → **Services** → *Voix de Talia*. Sinon, sur le serveur : installez Piper
   (`pip install piper-tts`, ou réglez `TALIXIO_PIPER` sur son programme), puis `talixio talia-voice fetch
   fr_FR-siwis-medium` (une voix de femme ; aussi `fr_FR-tom-medium`, `fr_FR-upmc-medium`… ; les noms sont ceux de
   huggingface.co/rhasspy/piper-voices, chacun vérifié contre le md5 de l'index), ou `talixio talia-voice <dossier> <nom>`

@@ -10,7 +10,8 @@ namespace Talixio;
  * Piper itself is installed by you (`pip install piper-tts`, or the binary of a Piper release): the command is found on
  * the PATH, or set with TALIXIO_PIPER. The voices are in <data>/voices (name.onnx + name.onnx.json), brought with
  * « talixio talia-voice fetch <name> » (checked against the md5 of the voices' index; TALIXIO_PIPER_VOICES for a mirror)
- * or put there by hand.
+ * or put there by hand. On a Docker server the admin turns both on (Services → Talia's voice): Piper and its voices are
+ * then in a shared read-only folder, named by TALIXIO_PIPER and TALIXIO_SHARED_VOICES (FleetServices).
  */
 final class TaliaVoice
 {
@@ -21,6 +22,13 @@ final class TaliaVoice
     public function __construct(private App $app) {}
 
     public function dir(): string { return $this->app->cfg->dataDir . '/voices'; }
+
+    /** The voice's model file: one of this assistant's, else one the server shares; '' when there is none. */
+    private function file(string $voice): string
+    {
+        foreach ([$this->dir(), trim((string)(getenv('TALIXIO_SHARED_VOICES') ?: ''))] as $d) if ($d !== '' && is_file("$d/$voice.onnx") && is_file("$d/$voice.onnx.json")) return "$d/$voice.onnx";
+        return '';
+    }
 
     /** The Piper command: TALIXIO_PIPER, else « piper » on the PATH; '' when there is none. */
     public function piper(): string
@@ -39,10 +47,10 @@ final class TaliaVoice
     public function voices(): array
     {
         if ($this->piper() === '') return [];
-        $out = [];
-        foreach (glob($this->dir() . '/*.onnx') ?: [] as $f) {
+        $out = []; $shared = trim((string)(getenv('TALIXIO_SHARED_VOICES') ?: ''));
+        foreach (array_merge(glob($this->dir() . '/*.onnx') ?: [], $shared !== '' ? (glob("$shared/*.onnx") ?: []) : []) as $f) {
             $id = basename($f, '.onnx');
-            if (!self::valid($id) || !is_file("$f.json")) continue;
+            if (!self::valid($id) || $this->file($id) !== $f) continue; // no settings, or this assistant has its own copy
             $cfg = json_decode((string)file_get_contents("$f.json"), true) ?: [];
             [$lang, $who, $quality] = explode('-', $id);
             $out[] = ['id' => $id, 'name' => ucfirst(str_replace('_', ' ', $who)) . " ($quality)", 'lang' => str_replace('_', '-', $lang), 'speakers' => max(1, (int)($cfg['num_speakers'] ?? 1))];
@@ -65,13 +73,14 @@ final class TaliaVoice
     {
         $piper = $this->piper();
         if ($piper === '') throw new \RuntimeException('Piper is not installed on this server.');
-        if (!self::valid($voice) || !is_file($this->dir() . "/$voice.onnx")) throw new \InvalidArgumentException('No such voice on this server.');
+        $model = self::valid($voice) ? $this->file($voice) : '';
+        if ($model === '') throw new \InvalidArgumentException('No such voice on this server.');
         $text = trim((string)preg_replace('/\s+/u', ' ', str_replace("\0", '', $text)));
         if ($text === '') throw new \InvalidArgumentException('Nothing to say.');
         $text = mb_substr($text, 0, self::MAX_TEXT);
         $out = tempnam(sys_get_temp_dir(), 'talia-voice-');
         try {
-            $proc = proc_open([$piper, '-m', $this->dir() . "/$voice.onnx", '-f', $out], [0 => ['pipe', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['pipe', 'w']], $pipes, $this->dir());
+            $proc = proc_open([$piper, '-m', $model, '-f', $out], [0 => ['pipe', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['pipe', 'w']], $pipes, dirname($model));
             if (!is_resource($proc)) throw new \RuntimeException('Piper could not start.');
             fwrite($pipes[0], $text . "\n"); fclose($pipes[0]);
             stream_set_blocking($pipes[2], false);

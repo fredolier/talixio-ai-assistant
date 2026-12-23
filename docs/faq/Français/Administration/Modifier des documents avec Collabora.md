@@ -6,6 +6,7 @@ vierge. Chaque enregistrement est une nouvelle version du fichier (l'ancienne re
 à nouveau. Sans lui, ces fichiers gardent leur aperçu en lecture seule. Collabora demande environ **2 Go de mémoire**.
 
 ## Sur un serveur Docker (plusieurs personnes)
+Page d'administration → **Services** → *Documents* → **Activer**. Ou en ligne de commande :
 ```bash
 sudo deploy/docker/install-stack.sh --domain assistant.example.com --with-collabora
 ```

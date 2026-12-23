@@ -788,8 +788,9 @@ file_put_contents("$mail/1.eml", $eml);
 file_put_contents("$mail/2.eml", str_replace(['Fred <Fred@Example.com>', 'm1@'], ['Eve <eve@evil.com>', 'm2@'], $eml));
 file_put_contents("$mail/3.eml", str_replace(['dkim=pass', 'spf=pass', 'm1@'], ['dkim=none', 'spf=none', 'm3@'], $eml));
 $iport = $freePort(); $c->imapPort = $iport;
-$c->smtpPort = $port = $freePort();
-$ip = $spawn('imap.php', [(string)$iport, $mail]); $sp = $spawn('smtp.php', [(string)$port, $log]); $waitPort($iport); $waitPort($port);
+$ip = $spawn('imap.php', [(string)$iport, $mail]); $waitPort($iport);
+$c->smtpPort = $port = $freePort(); // once the first server holds its port: asked for together, both could get the same one
+$sp = $spawn('smtp.php', [(string)$port, $log]); $waitPort($port);
 $n = $app->email()->poll(new Imap('127.0.0.1', $iport, 'bot', 'x', 'INBOX', 'none'));
 proc_terminate($ip); proc_close($ip); proc_close($sp);
 check('email: only the verified allowlisted sender is answered', $n === 1, "answered $n");

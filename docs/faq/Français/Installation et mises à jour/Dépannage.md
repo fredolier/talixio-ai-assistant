@@ -48,7 +48,7 @@ ouvrez-le et choisissez *Relire*.
 ## La transcription locale échoue
 - « not enough memory » : sous Docker, donnez 2 Go à la personne (page d'administration → limites),
   ou choisissez le modèle `small`.
-- « model file not found » : relancez `sudo ./install.sh --with-whisper` (ou `install-stack.sh` sous Docker).
+- « model file not found » : relancez `sudo ./install.sh --with-whisper` (sous Docker : page d'administration → Services → Transcription).
 
 ## Un e-mail ou Signal ne répond pas
 **Réglages → Canaux** : la dernière erreur de chaque canal y est affichée. Vérifiez que l'expéditeur est dans la liste des autorisés.
