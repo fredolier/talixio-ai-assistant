@@ -34,7 +34,7 @@ final class ClaudeCodeProvider implements Provider
             $allowed = array_map(fn($n) => "mcp__talixio__$n", $tools->names());
             if ($this->webSearch && $tools->allowsWeb()) $allowed[] = 'WebSearch'; // pages are read with Talixio's fetch_url, which refuses local addresses
             if (glob("$work/*")) $allowed[] = 'Read(./*)'; // the images of this turn, nothing else on the machine
-            $cmd = [$this->bin, '-p', '--output-format', 'stream-json', '--verbose', '--max-turns', (string)$this->tier->maxSteps,
+            $cmd = [$this->bin, '-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--max-turns', (string)$this->tier->maxSteps,
                 '--disallowedTools', 'Bash,Edit,Write,MultiEdit,NotebookEdit,Task,Agent,Glob,Grep,WebFetch',
                 '--append-system-prompt', $sys];
             if ($tools->names()) {
@@ -52,17 +52,25 @@ final class ClaudeCodeProvider implements Provider
             if (!is_resource($proc)) throw new \RuntimeException("cannot run {$this->bin}");
             fwrite($pipes[0], $prompt);
             fclose($pipes[0]);
-            $result = null; $raw = ''; $web = [];
+            $result = null; $raw = ''; $web = []; $streamed = false;
             try {
                 while (($line = fgets($pipes[1])) !== false) {
-                    $raw .= $line;
                     $ev = json_decode($line, true);
+                    if (($ev['type'] ?? '') === 'stream_event') { // the text as it is written, not once the whole answer is
+                        $d = $ev['event']['delta'] ?? [];
+                        if (($d['type'] ?? '') === 'text_delta' && ($d['text'] ?? '') !== '' && $onEvent) { $streamed = true; $onEvent(['type' => 'text', 'text' => $d['text']]); }
+                        continue;
+                    }
+                    $raw .= $line;
                     if (!is_array($ev)) continue;
                     $this->markWeb($ev, $web, $trust);
                     if (($ev['type'] ?? '') === 'assistant' && $onEvent) {
                         foreach ($ev['message']['content'] ?? [] as $b) {
                             if (($b['type'] ?? '') === 'tool_use') $onEvent(['type' => 'tool', 'name' => preg_replace('/^mcp__talixio__/', '', $b['name']), 'input' => (array)($b['input'] ?? [])]);
-                            elseif (($b['type'] ?? '') === 'text' && $b['text'] !== '') $onEvent(['type' => 'text', 'text' => $b['text']]);
+                            elseif (($b['type'] ?? '') === 'text') { // whole again once written: said only if its pieces were not
+                                if (!$streamed && $b['text'] !== '') $onEvent(['type' => 'text', 'text' => $b['text']]);
+                                $streamed = false;
+                            }
                         }
                     }
                     if (($ev['type'] ?? '') === 'result') $result = $ev;

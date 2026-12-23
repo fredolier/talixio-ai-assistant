@@ -22,7 +22,7 @@ export default async ({ browser, base, check }) => {
     await p.route('**/api/agents', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ goals: [
       { id: 3, title: 'Tests verts sur demo', project: 'demo', machine: 'pve3', state: 'working', active: true, runs: 2, max_runs: 6, result: [{ ok: true }, { ok: false }], why: '' },
       { id: 2, title: 'Doc à jour', project: 'site', machine: 'pve3', state: 'done', active: false, runs: 1, max_runs: 3, result: [], why: '' }] }) }));
-    await p.route('**/api/jobs', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ directives: [{ id: 1, title: 'Plan LinkedIn', status: 'running', workers: [{ status: 'done' }, { status: 'running' }] }], jobs: [] }) }));
+    await p.route('**/api/jobs?brief=1', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ directives: [{ id: 1, title: 'Plan LinkedIn', status: 'running', workers: [{ status: 'done' }, { status: 'running' }] }], jobs: [] }) }));
     await p.route('**/api/agents/goals/3/stop', r => { stopped++; return r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); });
     await p.evaluate(() => { location.hash = '#talia'; }); await idle(p);
 

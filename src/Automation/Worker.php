@@ -14,6 +14,10 @@ final class Worker
     private int $lastSignal = 0;
     private int $lastMcp = 0;
     private int $lastTriage = 0;
+    private int $lastQuotas = 0;
+    /** Everything is indexed by meaning: seconds before looking again (a new message waits that long at most). */
+    private const EMBED_REST = 15;
+    private int $nextEmbed = 0;
 
     public function __construct(private App $app) {}
 
@@ -81,7 +85,7 @@ final class Worker
         $this->guard('jobs', fn() => $app->jobs()->dispatch());
         $this->guard('approvals', fn() => $app->approvals()->release());
         $this->guard('gestures', fn() => $app->gestures()->remind());
-        $this->guard('quotas', fn() => $app->quotas()->check());
+        if ($now - $this->lastQuotas >= 60) { $this->lastQuotas = $now; $this->guard('quotas', fn() => $app->quotas()->check()); } // adds up the month: once a minute is enough
         if (!Transfer::paused($store)) $this->guard('watchers', fn() => $app->watchers()->tick($now)); // 1.135.0 (J3-8): pages, certificates, dates; no model
         $this->guard('talia wake', fn() => $app->taliaWake()->refresh()); // 1.164.0 (J6-1): the wake word's models, beside the app's build
         $this->guard('talia pc', fn() => $app->taliaPc()->refresh()); // 1.219.0: talia-pc.exe, beside the app's build
@@ -161,7 +165,7 @@ final class Worker
             $store->set('catalogue_last', (string)$now);
             $this->guard('catalogue', fn() => $app->catalogue()->refresh($now));
         }
-        $this->guard('embeddings', fn() => $app->recall()->embedPending());
+        if ($now >= $this->nextEmbed) $this->guard('embeddings', function () use ($app, $now) { if ($app->recall()->embedPending() === 0) $this->nextEmbed = $now + self::EMBED_REST; });
         if ($this->every('update', 600, $now)) $this->guard('update', fn() => $app->updater()->notifyIfNew());
         if ($app->backup()->due($now)) $this->guard('backup', fn() => Log::info('backup: ' . $app->backup()->nightly($now)));
         // hourly and daily housekeeping from when it last ran (not "in the first 15 s of the hour", which a slow tick missed: audit Q14)

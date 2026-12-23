@@ -1,20 +1,29 @@
 // The start after sign-in, the sign-in form, the composer's and the search's wiring.
 
 let start = startApp;
-async function startApp() {
+/** Asked together when the page opens, not one after the other: each wait counts on a phone far from the server. The
+ *  messages are those of the space used last; another one in the address (#chat/<space>) is known only with the spaces. */
+function askEarly() {
+  const early = { status: api('api/status'), spaces: api('api/spaces'), id: savedSpace(), first: null };
+  if (!/^#chat\/./.test(location.hash)) early.first = openingMessages(early.id);
+  early.spaces.catch(() => {}); early.first?.catch(() => {}); // said by the status, which start() waits for
+  return early;
+}
+async function startApp(early) {
   $('#login').hidden = true; $('#shell').hidden = false;
-  await refreshStatus();
-  await loadSpaces();
+  await Promise.all([refreshStatus(await early?.status), loadSpaces(early?.spaces)]);
+  renderSpaceHead(); // the assistant's name comes with the status
   const fromHash = location.hash.match(/^#chat\/([\w-]+)/);
   let sp = fromHash ? state.spaces.find(x => x.slug === fromHash[1]) : null;
-  if (!sp) { let saved = 0; try { saved = +(localStorage.getItem(LSK + 'talixio.space') || 0); } catch {} sp = state.spaces.find(x => x.id === saved && !x.archived); }
-  await switchSpace(sp ? sp.id : 0, { keepHash: !fromHash });
+  if (!sp) { const saved = savedSpace(); sp = state.spaces.find(x => x.id === saved && !x.archived); }
+  const id = sp ? sp.id : 0;
+  await switchSpace(id, { keepHash: !fromHash, first: early?.id === id ? early.first : null });
   loadApprovals();
   offerSavedRecordings();
   route();
   clearInterval(state.pollTimer);
   state.pollTimer = setInterval(() => { poll(); }, 4000);
-  setInterval(refreshStatus, 60000);
+  setInterval(() => refreshStatus(), 60000);
   pushSubscription().then(sub => { $('#notify-btn').hidden = !!sub || !('PushManager' in window) && !/iPhone|iPad/.test(navigator.userAgent); }).catch(() => {});
 }
 

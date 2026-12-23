@@ -37,7 +37,7 @@ final class Web
             // data-session: whether this browser holds a session at all, so the page shows the sign-in without a refused request first (audit U14)
             $html = preg_replace('/<html lang="en">/', '<html lang="en" data-lang="' . htmlspecialchars($this->app->cfg->lang) . '" data-session="' . (isset($_COOKIE[self::cookie('talixio')]) ? '1' : '0') . '">', $html, 1); // the interface language (i18n.js)
             if ($this->app->cfg->lang === 'auto') I18n::remember($this->app, (string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
-            // the scripts' address carries the version (v/<version>/app.js, served by router.php): a page always gets the
+            // the scripts' address carries the version (v/<version>/app.js, served by router.php, kept by the browser): a page always gets the
             // scripts of its own version, never older ones from an installed app's cache, even an older service worker's
             $html = preg_replace('/(<script src="|<link rel="stylesheet" href=")((?:i18n\/)?[a-z0-9]+\.(?:js|css))"/', '$1v/' . self::assetVersion() . '/$2"', $html);
             $html = str_replace('<script src="v/' . self::assetVersion() . '/app.js"', '<script nonce="' . $nonce . '" src="v/' . self::assetVersion() . '/app.js"', $html);
@@ -312,8 +312,9 @@ final class Web
         return match (true) {
             $path === '/api/messages' => (function () use ($s) {
                 $space = (int)($_GET['space'] ?? 0);
-                $list = isset($_GET['before']) ? $s->messagesBefore((int)$_GET['before'], 100, $space) : $s->messagesAfter((int)($_GET['after'] ?? 0), 200, $space);
+                $list = isset($_GET['before']) ? $s->messagesBefore((int)$_GET['before'], 100, $space) : $s->messagesAfter((int)($_GET['after'] ?? 0), max(1, min(200, (int)($_GET['limit'] ?? 200))), $space);
                 if (!empty($_GET['read']) && ($_SERVER['HTTP_X_TALIXIO'] ?? '') === '1') $this->app->spaces()->markRead($space); // the user is looking at this conversation (the app's own request, not a link)
+                if (empty($_GET['after']) && !isset($_GET['before'])) $this->app->recall()->warm(); // a conversation is opened: a message may follow
                 return ['messages' => $list, 'first_id' => $s->firstMessageId($space),
                     'unread' => array_sum(array_map(fn($x) => $x['id'] !== $space ? $x['unread'] : 0, $this->app->spaces()->all()))];
             })(),
@@ -2128,7 +2129,7 @@ final class Web
     private function jobList(): array
     {
         $s = $this->app->store;
-        $jobs = $s->jobs(200, isset($_GET['space']) && $_GET['space'] !== '' ? (int)$_GET['space'] : null, (string)($_GET['tag'] ?? ''), !empty($_GET['archived']), (string)($_GET['q'] ?? ''));
+        $jobs = $s->jobs(200, isset($_GET['space']) && $_GET['space'] !== '' ? (int)$_GET['space'] : null, (string)($_GET['tag'] ?? ''), !empty($_GET['archived']), (string)($_GET['q'] ?? ''), !empty($_GET['brief']));
         $routines = $s->jobRoutines();
         foreach ($jobs as &$j) {
             $f = $j['report_file'] ? $this->app->files()->get((int)$j['report_file']) : null;

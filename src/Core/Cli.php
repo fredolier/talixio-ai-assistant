@@ -39,6 +39,9 @@ final class Cli
                 case 'embeddings-pull': // started by Settings → Search by meaning: download a model into this server's Ollama
                     (new Meaning($app))->pull((string)($argv[2] ?? ''));
                     return 0;
+                case 'embeddings-warm': // started when a conversation is opened: Ollama loads its model before the first message
+                    $app->embeddings->embed(['.'], 'query');
+                    return 0;
                 case 'index': // started by the worker: read and index library files
                     $n = $app->files()->processPending(600);
                     if ($n) Log::info("library: indexed $n file(s)");

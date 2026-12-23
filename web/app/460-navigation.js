@@ -188,10 +188,10 @@ $('#account-btn').onclick = e => {
 document.addEventListener('click', e => { if (!e.target.closest('.account')) closeAccountMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#account-menu').hidden) { closeAccountMenu(); $('#account-btn').focus(); } });
 
-async function refreshStatus() {
+async function refreshStatus(known) { // known: the answer the start already has
   try {
     state.statusAt = Date.now();
-    const s = state.status = await api('api/status');
+    const s = state.status = known || await api('api/status');
     const bn = $('#brand-name'); bn.textContent = bn.title = s.name; bn.classList.toggle('long', s.name.length > 14); document.title = s.name;
     renderAssistants(s.assistants, s.assistant);
     rememberAssistants(s.assistants, s.assistant);

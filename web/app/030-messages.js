@@ -209,10 +209,11 @@ function notifyBrowser(m) {
 }
 
 async function poll() {
-  if (!state.sending && state.status?.pending_approvals !== undefined) loadApprovals();
+  const watched = !document.hidden || 'Notification' in window && Notification.permission === 'granted'; // else nobody would know; back in view, poll() runs at once
+  if (watched && !state.sending && state.status?.pending_approvals !== undefined) loadApprovals();
   if (typeof abVisible === 'function' && abVisible()) abRefresh().catch(() => {});
   if (!document.hidden && Date.now() - (state.statusAt || 0) > 30000) refreshStatus(); // new notifications, worker state
-  if (state.sending || document.hidden && !('Notification' in window && Notification.permission === 'granted')) return;
+  if (state.sending || !watched) return;
   try {
     const looking = !document.hidden && location.hash.split('/')[0] !== '#' && $('#view-chat').hidden === false;
     const d = await api(`api/messages?space=${state.space}&after=${state.lastId}${looking ? '&read=1' : ''}`);
