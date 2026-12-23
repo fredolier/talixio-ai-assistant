@@ -36,6 +36,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   stays « running » for seven days with nothing said (notify after some hours without change); the master's thread is
   never compacted.
 
+### Today, the page (1.236.0)
+- Done (1.236.0): requests, agents at work, the day and its numbers on one page (`HomePage`, `web/app/495-home.js`).
+- Left: it is read every 20 seconds, not pushed; no choice of what it shows; the figures of the invoices and of the
+  machines are not on it (planned with the dashboards composed on request).
+
 ### Comfort of use (1.235.0)
 - Done (1.235.0): recent changes in one click with their count, approval cards that keep their buttons and speak the
   person's language, several approvals at once (never class C), More as tiles, Talia's light out of the way, hours in words.

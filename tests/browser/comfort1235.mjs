@@ -53,8 +53,8 @@ export default async ({ browser, base, check, root, data }) => {
       return p.waitForFunction(on => document.querySelector('#talia-mini').classList.contains('tucked') === on, on, { timeout: 3000 }).then(() => true, () => false); };
     check('comfort 1.235: on a phone Talia\'s light steps aside from a button, and comes back', await tuck(true) && await tuck(false));
     await p.click('#more-btn');
-    const more = await p.evaluate(() => { const a = [...document.querySelectorAll('#more-sheet a')].filter(x => x.getClientRects().length); return { n: a.length, icons: a.every(x => x.querySelector('svg.i')), row: new Set(a.slice(0, 3).map(x => Math.round(x.getBoundingClientRect().top))).size, first: a[0].textContent, light: document.querySelector('#talia-mini').getClientRects().length }; });
-    check('comfort 1.235: More is a sheet of tiles, three a row, each with its icon, Talia first, her light out of the way', more.n === 11 && more.icons && more.row === 1 && more.first === 'Talia' && more.light === 0, JSON.stringify(more));
+    const more = await p.evaluate(() => { const a = [...document.querySelectorAll('#more-sheet a')].filter(x => x.getClientRects().length); return { n: a.length, icons: a.every(x => x.querySelector('svg.i')), row: new Set(a.slice(0, 3).map(x => Math.round(x.getBoundingClientRect().top))).size, first: a.slice(0, 2).map(x => x.textContent).join(), light: document.querySelector('#talia-mini').getClientRects().length }; });
+    check('comfort 1.235: More is a sheet of tiles, three a row, each with its icon, Today then Talia first, her light out of the way', more.n === 12 && more.icons && more.row === 1 && more.first === "Aujourd'hui,Talia" && more.light === 0, JSON.stringify(more));
     await p.keyboard.press('Escape');
 
     await go('#tasks'); const when = await p.evaluate(() => [...document.querySelectorAll('#tasks .task')].find(x => /C1235/.test(x.textContent))?.querySelector('.when').textContent);

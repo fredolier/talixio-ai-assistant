@@ -3,6 +3,19 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.236.0 (2026-12-23)
+
+**Today**, a page that says where things stand in one look.
+
+- **What waits for you**: the three oldest requests, answered there with the buttons of *To handle*, and the count of the rest.
+- **Your agents, live**: every agent at work in one place, whoever runs it (coding sessions, the assistant's missions, my
+  agent team), with what it is doing. The page reads itself again every 20 seconds.
+- **Your day**: late tasks, events and today's tasks, ticked with one touch and put back with « Undo »; then what was
+  finished today and the routines to come.
+- **The numbers**: tasks done, agents at work, the Claude plan against the week, the day's spending, changed files.
+- It is the first entry of the menu (in *More* on a phone). A box at the bottom opens the assistant on it, on this
+  device only; without it the assistant opens on the chat, as before.
+
 ## 1.235.0 (2026-12-23)
 
 Fewer gestures, and nothing out of reach on a phone.

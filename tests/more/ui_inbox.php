@@ -23,6 +23,7 @@ check('ui inbox: app.css has the inbox section, once, after the shell (D3)', $at
 $sec = $at === false ? '' : substr($raw, $at + strlen($head));
 if (preg_match('~\n/\* ={3}~', $sec, $m, PREG_OFFSET_CAPTURE)) $sec = substr($sec, 0, $m[0][1]); // up to the next section, if one follows
 $css = preg_replace('~/\*.*?\*/~s', '', $sec);
+$css = str_replace(':is(#view-inbox,#view-home) ', '#view-inbox ', $css); // 1.236.0: « Today » shows the same rows
 check('ui inbox: every brace of the section is closed', $css !== '' && substr_count($css, '{') === substr_count($css, '}'));
 
 $sels = []; $medias = [];
@@ -99,7 +100,7 @@ check('ui inbox: its entry goes before Notifications in the rail, with a badge; 
     && str_contains($blk, ".rail .nav a[data-view=notifications]") && str_contains($blk, '#more-sheet'));
 check('ui inbox: the badge is the sum of what waits, kept with the old counts (setBadge, setFleetBadge wrapped, not rewritten)',
     str_contains($blk, '(state.notifUnread || 0) + (state.pendingApprovals || 0) + (state.agentsNeed || 0) + (IX.mailN || 0)') && str_contains($blk, 'setBadge = ') && str_contains($blk, 'setFleetBadge = '));
-check('ui inbox: the entry has the inbox icon and a place in the palette', (bool)preg_match("/const NAV_ICONS = \{ inbox: 'inbox',/", $js) && str_contains($js, "['inbox', 'To handle', "));
+check('ui inbox: the entry has the inbox icon and a place in the palette', (bool)preg_match("/const NAV_ICONS = \{[^}]*\binbox: 'inbox',/", $js) && str_contains($js, "['inbox', 'To handle', "));
 
 // every route it calls is one the server has: nothing new on the server
 preg_match_all("/(?:api|post)\(\s*[`']([^`']+)[`']/", $blk, $rt);

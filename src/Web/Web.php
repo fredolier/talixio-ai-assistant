@@ -220,7 +220,7 @@ final class Web
     {
         $area = explode('/', $path)[2] ?? '';
         return match ($area) {
-            'logout', 'devices', 'passkeys', 'status', 'assistants', 'claude-login', 'transfer', 'settings', 'sovereign', 'security', 'update', 'doctor', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
+            'logout', 'devices', 'passkeys', 'status', 'home', 'assistants', 'claude-login', 'transfer', 'settings', 'sovereign', 'security', 'update', 'doctor', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
             'messages', 'chat', 'spaces', 'feedback', 'capture', 'search', 'approvals', 'team', 'conductor', 'pilot', 'federation' => $this->routeChat($m, $path, $b),
             'tasks', 'heartbeats', 'heartbeat', 'jobs', 'directives', 'mail', 'contacts' => $this->routeWork($m, $path, $b),
             'google', 'microsoft', 'spotify', 'oauth', 'legifrance', 'connectors', 'site-apis', 'mcp', 'store', 'shell', 'meaning', 'dav' => $this->routeConnectors($m, $path, $b),
@@ -248,6 +248,7 @@ final class Web
             $path === '/api/passkeys' && $m === 'POST' => $this->passkeyRegister($b),
             (bool)preg_match('#^/api/passkeys/([A-Za-z0-9_-]{16,1400})/delete$#', $path, $mm) && $m === 'POST' => $this->passkeys()->delete($mm[1]) ? ['ok' => true] : $this->fail(404, 'This passkey is no longer here.'),
             $path === '/api/status' => $this->status(),
+            $path === '/api/home' && $m === 'GET' => (new HomePage($this->app))->data(), // 1.236.0: « Today »
             $path === '/api/assistants' && $m === 'GET' => ['current' => $this->app->links()->current(), 'assistants' => $this->app->links()->list()],
             $path === '/api/assistants/go' && $m === 'POST' => ['url' => $this->app->links()->ticket((string)($b['to'] ?? ''))],
             $path === '/api/claude-login/start' && $m === 'POST' => (new ClaudeLogin($this->app))->start(),

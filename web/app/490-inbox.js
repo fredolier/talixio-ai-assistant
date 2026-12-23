@@ -392,7 +392,7 @@ async function inboxAct(it, a, b) {
     } else if (kind === 'mail') await post(`api/mail/${x.uid}/done`);
     else { const r = await post('api/notifications/read', { id: x.id }); state.notifUnread = r.unread; }
   } catch (e) { toast(e.message); }
-  await loadInbox().catch(e => toast(e.message));
+  await ($('#view-home')?.hidden === false ? loadHome() : loadInbox()).catch(e => toast(e.message));
 }
 function inboxNext() {
   const sec = document.createElement('section');

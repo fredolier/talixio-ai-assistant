@@ -5,7 +5,7 @@
 // the sidebar (in More on a phone), the ⌘K / Ctrl+K palette (TalixioUI.command, ui.js) and the New menu. Both only navigate
 // and do what the views' own buttons do (the board's « + New task », Files' « New note » — an empty note in /Notes, opened
 // in the editor — and upload, People's « New contact », the space editor): nothing is sent or removed from here.
-const PALETTE_VIEWS = [['chat', 'Chat', 'conversation message'], ['inbox', 'To handle', 'inbox approvals agents questions waiting'], ['notifications', 'Notifications', 'inbox to handle'], ['board', 'Tasks', 'board kanban todo'],
+const PALETTE_VIEWS = [['home', 'Today', 'home day agents live numbers'], ['chat', 'Chat', 'conversation message'], ['inbox', 'To handle', 'inbox approvals agents questions waiting'], ['notifications', 'Notifications', 'inbox to handle'], ['board', 'Tasks', 'board kanban todo'],
   ['library', 'Files', 'library documents'], ['people', 'People', 'contacts'], ['mail', 'Mail', 'email inbox'], ['tasks', 'Automations', 'routines schedules reminders'],
   ['jobs', 'Background work', 'background jobs missions'], ['pilotage', 'Pilotage', 'director roles'], ['apps', 'Apps', 'applications'], ['memory', 'Memory', 'remember'],
   ['privacy', 'Privacy', 'confidentiality masking'], ['activity', 'Usage', 'activity costs budget'], ['settings', 'Settings', 'preferences configuration']];

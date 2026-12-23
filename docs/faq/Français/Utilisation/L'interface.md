@@ -23,9 +23,21 @@ Depuis la 1.88.0, c'est la seule : il n'y a plus d'autre interface à choisir, n
 - **Échap** ferme un menu ou un dialogue ouvert, et le clavier revient sur le bouton qui l'avait ouvert.
 - Rien n'est chargé hors de votre serveur : la police et les icônes font partie de l'app.
 
+## Aujourd'hui (1.236.0)
+
+La page *Aujourd'hui*, en tête du menu (dans *Plus* sur un téléphone), dit où en sont les choses d'un coup d'œil :
+
+- **En attente de vous** : les trois demandes les plus anciennes, que vous validez ou refusez sur place, et le nombre des autres.
+- **Vos agents en direct** : tous les agents au travail (sessions de code, missions de l'assistant, mon équipe d'agents)
+  et ce qu'ils font. Touchez-en un pour l'ouvrir. La page se relit toutes les 20 secondes.
+- **Votre journée** : les tâches en retard, les rendez-vous et les tâches du jour. Un rond coche la tâche ; *Annuler* la remet.
+- **Les chiffres du jour** : tâches faites, agents au travail, part du forfait Claude, dépense du jour, fichiers modifiés
+  par d'autres que vous n'avez pas ouverts. Chaque chiffre ouvre sa page.
+- Cochez *Ouvrir l'assistant sur cette page* en bas pour arriver dessus à chaque ouverture, sur cet appareil seulement.
+
 ## Le menu de gauche et la barre du bas (1.75.0)
 
-- **Sur un ordinateur**, le menu de gauche liste toutes les pages par groupes : *À traiter* et *Notifications* en
+- **Sur un ordinateur**, le menu de gauche liste toutes les pages par groupes : *Aujourd'hui*, *À traiter* et *Notifications* en
   tête, puis *Travailler* (Chat, Tâches, Fichiers, Contacts, Mails), *Automatiser* (Automatisations, Pilotage, Apps) et
   *Assistant* (Mémoire, Confidentialité, Utilisation, Réglages). Le choix de l'espace se trouve sous le nom de
   l'assistant ; votre compte reste en bas. Le bouton à côté du nom replie toujours le menu sur ses icônes, et ce choix
