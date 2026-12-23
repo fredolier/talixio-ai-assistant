@@ -3,7 +3,7 @@ declare(strict_types=1);
 // 1.113.0 (Talia, J1-4): « lis-moi la demande » reads the oldest request back from the server (its own words, never the
 // model's) and opens the 30-second window of the spoken « yes »; « qu'est-ce qui m'attend ? » counts what waits.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{Agent, App};
+use Talixio\{Agent, App, QuickAnswers};
 
 $d = test_dir('talia-waiting');
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS'];
@@ -18,9 +18,9 @@ $ask = function (string $channel, string $text, int $space = 0) use ($app): int 
 };
 $status = fn(int $id) => $app->approvals()->get($id)['status'];
 
-check('talia waiting: the phrases are understood, a sentence is not', Agent::parseWaiting('Lis-moi la demande.') === 'read' && Agent::parseWaiting('relis la demande en attente ?') === 'read'
-    && Agent::parseWaiting('read me the request') === 'read' && Agent::parseWaiting('Qu’est-ce qui m’attend ?') === 'count' && Agent::parseWaiting("what's waiting for me?") === 'count'
-    && Agent::parseWaiting('lis-moi la demande de devis du client et résume-la') === null);
+check('talia waiting: the phrases are understood, a sentence is not', QuickAnswers::parseWaiting('Lis-moi la demande.') === 'read' && QuickAnswers::parseWaiting('relis la demande en attente ?') === 'read'
+    && QuickAnswers::parseWaiting('read me the request') === 'read' && QuickAnswers::parseWaiting('Qu’est-ce qui m’attend ?') === 'count' && QuickAnswers::parseWaiting("what's waiting for me?") === 'count'
+    && QuickAnswers::parseWaiting('lis-moi la demande de devis du client et résume-la') === null);
 $reply = $app->agent()->chat('web', Agent::SPOKEN . ' lis-moi la demande');
 check('talia waiting: nothing to read says so', str_contains($reply, 'Nothing waits for your approval'), $reply);
 check('talia waiting: nothing waits', str_contains($app->agent()->chat('web', "qu'est-ce qui m'attend ?"), 'Nothing waits for you'));

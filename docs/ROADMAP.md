@@ -18,8 +18,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.234.1): the faults found, each with its test; the tests' safety net (`src_files()`, files that fail alone,
   `tests/README.md`, `tests/which.php`); one price per model; addresses, default models and ports written once.
 - Done (1.234.2): `src/` in 13 folders by subject (`src/README.md`), one namespace kept.
-- Left, not started (your choice): the big classes cut (`Web`, `Tools`, `Store`, then
-  `web/public/app.js`); the SQL written outside a class of its own.
+- Done (1.234.3): `FileRepository` (the only class that queries `files`), `OAuthTokens`, `Goals` (out of `AgentHub`),
+  `QuickAnswers` (out of `Agent`), no SQL in `Web.php`; tests keep it so (`file_repository.php`, `sql_places.php`).
+- Left, not started (your choice): `web/public/app.js` cut in modules; the routes of `Web`, `Tools` and `Store` cut
+  further; the other tables whose queries are spread (`approvals`, `tasks`, `agent_sessions`).
+- Left (small, found on the way): `Pii::redo()` puts every masked document back in the queue when the form has no
+  placeholder: more work than needed, nothing lost.
 - Left (small): the list of loose ends takes each email as Internal; `getenv` is still used for what the server sets for
   one assistant (`TALIXIO_INSTANCE*`, `TALIXIO_MANAGED`…), on purpose.
 

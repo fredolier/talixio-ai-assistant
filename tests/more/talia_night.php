@@ -4,7 +4,7 @@ declare(strict_types=1);
 // standing rule the assistant answers the agents by (the user's kept limits still apply in code); « le point du matin »
 // sums up the objectives and what waits, and ends the night. An ordinary sentence about the night sets nothing.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{Agent, App};
+use Talixio\{Agent, App, QuickAnswers};
 
 $d = test_dir('talia-night');
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS'];
@@ -13,9 +13,9 @@ putenv("TALIXIO_DATA_DIR=$d"); putenv('TALIXIO_PROVIDER=echo'); putenv('TALIXIO_
 $app = App::fromEnv(); $app->cfg->notify = [];
 $pilot = $app->pilot();
 
-check('night: parsed', Agent::parseNight('Mandat de nuit : avance sur la migration, pas de push.') === 'avance sur la migration, pas de push'
-    && Agent::parseNight('night mandate: nothing') === '' && Agent::parseNight("cette nuit, j'ai mal dormi") === null && Agent::parseNight('mandat') === null);
-check('night: the morning', Agent::isMorning('Bonjour Talia !') && Agent::isMorning('le point du matin') && !Agent::isMorning('bonjour, peux-tu m\'aider ?'));
+check('night: parsed', QuickAnswers::parseNight('Mandat de nuit : avance sur la migration, pas de push.') === 'avance sur la migration, pas de push'
+    && QuickAnswers::parseNight('night mandate: nothing') === '' && QuickAnswers::parseNight("cette nuit, j'ai mal dormi") === null && QuickAnswers::parseNight('mandat') === null);
+check('night: the morning', QuickAnswers::isMorning('Bonjour Talia !') && QuickAnswers::isMorning('le point du matin') && !QuickAnswers::isMorning('bonjour, peux-tu m\'aider ?'));
 
 $reply = $app->agent()->chat('web', Agent::SPOKEN . ' mandat de nuit : avance sur la migration, réponds A quand c\'est recommandé');
 $rule = $pilot->night();

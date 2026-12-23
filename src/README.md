@@ -3,7 +3,7 @@
 | Folder | What is in it |
 |---|---|
 | `Core` | What everything uses: `App` (wires the services), `Config` and `Settings`, `Store` (the database), `Http`, `Secrets`, the spaces, backups, versions |
-| `Agent` | The assistant itself: the conversation, the tools the model can call, memory, skills, approvals, the shell and the browser |
+| `Agent` | The assistant itself: the conversation, the answers given without a model, the tools the model can call, memory, skills, approvals, the shell and the browser |
 | `Model` | The AI models: one class per provider, prices, budget, routing, embeddings, transcription |
 | `Privacy` | What may leave the server, and what is masked before it does |
 | `Connectors` | Outside services: MCP servers, calendars, Spotify, law, Dolibarr, other people's assistants, the small apps |

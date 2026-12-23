@@ -4,7 +4,7 @@ declare(strict_types=1);
 // a session or the assistant, written down and reminded when due; read aloud without the command; marked done by you.
 // Nothing runs them.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{Agent, App, Gestures, Tools};
+use Talixio\{Agent, App, Gestures, Tools, QuickAnswers};
 
 $d = test_dir('talia-gestures');
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS'];
@@ -13,9 +13,9 @@ putenv("TALIXIO_DATA_DIR=$d"); putenv('TALIXIO_PROVIDER=echo'); putenv('TALIXIO_
 $app = App::fromEnv(); $app->cfg->notify = [];
 $gs = $app->gestures();
 
-check('talia gestures: the phrases are understood, a sentence is not', Agent::parseWaiting('Lis-moi le geste.') === 'gesture' && Agent::parseWaiting('quel geste ?') === 'gesture'
-    && Agent::parseWaiting('read me the gesture') === 'gesture' && Agent::parseWaiting('Geste fait !') === 'gesture_done' && Agent::parseWaiting('gesture done') === 'gesture_done'
-    && Agent::parseWaiting('le geste fait partie du plan') === null && Agent::parseWaiting('fait') === null);
+check('talia gestures: the phrases are understood, a sentence is not', QuickAnswers::parseWaiting('Lis-moi le geste.') === 'gesture' && QuickAnswers::parseWaiting('quel geste ?') === 'gesture'
+    && QuickAnswers::parseWaiting('read me the gesture') === 'gesture' && QuickAnswers::parseWaiting('Geste fait !') === 'gesture_done' && QuickAnswers::parseWaiting('gesture done') === 'gesture_done'
+    && QuickAnswers::parseWaiting('le geste fait partie du plan') === null && QuickAnswers::parseWaiting('fait') === null);
 
 $unread = $app->notifier()->unread();
 $g = $gs->prepare(['kind' => 'push', 'command' => 'git push origin feature/x', 'machine' => 'talixio', 'link' => 'https://ci.example/p/42', 'project' => 'site'], 'test');

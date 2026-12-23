@@ -4,7 +4,7 @@ declare(strict_types=1);
 // workflow's own commands, run by the listener), then asks it for its report. Its permission requests follow the rules
 // set when it started, so it does not wait for you; it stops when it makes no progress, or runs out of runs or time.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{AgentHub, App, Pilot};
+use Talixio\{AgentHub, App, Pilot, Goals};
 
 $d = test_dir('agent-goal');
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS'];
@@ -155,7 +155,7 @@ $hub->goals()->tick(true);
 check('goal: no usable reading: the board\'s plain word goes', str_starts_with($resume, "resume\n{$g2['job']}\n/w/shop\ng2\nThe objective is not met yet (run 4 of 20). What the checks show:"), $resume);
 $hub->jobReport('vm', $g2['job'], 'started', 304, '');
 $round('nope 5', 'Stage s5 done.');
-$app->store->q('UPDATE agent_goals SET checked = ? WHERE id = ?', [time() - \Talixio\Goals::READ_WAIT - 1, $g2['id']]);
+$app->store->q('UPDATE agent_goals SET checked = ? WHERE id = ?', [time() - Goals::READ_WAIT - 1, $g2['id']]);
 $hub->next('vm');
 check('goal: no worker read it in time: the board\'s plain word goes on the listener\'s poll', $goal($g2['id'])['state'] === 'working' && (int)$goal($g2['id'])['runs'] === 5);
 Pilot::$model = $before;
@@ -216,8 +216,8 @@ $hub->goals()->tick(true);
 [, $r] = $hub->next('vm');
 check('goal: once it resets, it goes on', str_starts_with($r, 'resume') && $goal($g6['id'])['state'] === 'working' && $goal($g6['id'])['why'] === '', $r);
 check('goal: a usage limit is read from its output, or a last message that is only that error; not from ordinary work',
-    \Talixio\Goals::limitReset('', "You've hit your limit · resets 3pm") > time() + 3000 && \Talixio\Goals::limitReset('API Error: 429 rate_limit_error') <= time() + 300
-    && \Talixio\Goals::limitReset('', 'Added a rate limiter; the usage limit page is done.') === null && \Talixio\Goals::limitReset('Error: ENOENT') === null);
+    Goals::limitReset('', "You've hit your limit · resets 3pm") > time() + 3000 && Goals::limitReset('API Error: 429 rate_limit_error') <= time() + 300
+    && Goals::limitReset('', 'Added a rate limiter; the usage limit page is done.') === null && Goals::limitReset('Error: ENOENT') === null);
 $hub->goals()->act($g6['id'], 'stop');
 $app->pilot()->setPolicy(['analyse' => true, 'enabled' => true]);
 $g7 = $hub->goals()->start('vm', '/w/shop', 'E12', 'Close E12.', 'ls')['goal'];

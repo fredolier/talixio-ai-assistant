@@ -3,7 +3,7 @@ declare(strict_types=1);
 // 1.68.2: the assessor's batch D, the agent board's reliability: « Work without asking » only for the sessions the board
 // starts, more steps that still ask, an objective's rules that let less through, and three ways a request was lost.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{AgentHub, App, Pilot};
+use Talixio\{AgentHub, App, Pilot, Goals};
 
 $root = dirname(__DIR__, 2);
 $d = test_dir('assess-d');
@@ -140,7 +140,7 @@ check('assess G7: the hook waits less than its own timeout', AgentHub::claudeSet
 // the resume is written once, whoever gets there first (a listener's poll, the worker)
 $g2 = $goal([], 'gn');
 $ev('gn', ['hook_event_name' => 'Stop', 'last_assistant_message' => 'Done a step.']);
-$nudge = new ReflectionMethod(\Talixio\Goals::class, 'nudge');
+$nudge = new ReflectionMethod(Goals::class, 'nudge');
 $nudge->invoke($hub->goals(), $hub->goals()->get($g2['id']), 'Go on.', true); $nudge->invoke($hub->goals(), $hub->goals()->get($g2['id']), 'Go on.', true);
 $n = (int)$app->store->q("SELECT COUNT(*) FROM agent_commands WHERE session = 'claude-code:gn' AND kind = 'reply' AND delivered IS NULL")->fetchColumn();
 check('assess G7: two resumes of the same turn make one message and one run', $n === 1 && (int)$hub->goals()->get($g2['id'])['runs'] === 1, "$n " . $hub->goals()->get($g2['id'])['runs']);

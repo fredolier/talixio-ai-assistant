@@ -3,7 +3,7 @@ declare(strict_types=1);
 // 1.120.0 (B-2; PRD R105): stop one objective by name, by voice or typed: « arrête l'objectif migration ». The objective and
 // its agent stop (it can be resumed from Pilotage); several matches or none are said, nothing is stopped then.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{Agent, App};
+use Talixio\{Agent, App, QuickAnswers};
 
 $d = test_dir('talia-goal-stop');
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS'];
@@ -13,7 +13,7 @@ $app = App::fromEnv(); $app->cfg->notify = [];
 $hub = $app->agentHub();
 
 foreach (["arrête l'objectif migration" => 'migration', 'Talia, stop objective backup.' => 'backup', 'coupe l’objectif « Site web »' => 'Site web', 'arrete le objectif du site' => 'site', 'stop' => null, "arrête de m'envoyer l'objectif" => null] as $said => $want)
-    check("goal stop: « $said »", Agent::parseStopGoal($said) === $want, var_export(Agent::parseStopGoal($said), true));
+    check("goal stop: « $said »", QuickAnswers::parseStopGoal($said) === $want, var_export(QuickAnswers::parseStopGoal($said), true));
 
 $reply = $app->agent()->chat('web', Agent::SPOKEN . " arrête l'objectif migration");
 check('goal stop: none running, it says so', str_contains($reply, 'No objective is running'), $reply);

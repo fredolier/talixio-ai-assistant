@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.234.3 (2026-12-23)
+
+The code's data and services, each in one place. Nothing changes for you.
+
+- Under the hood: the files table has one owner (`FileRepository`), where twenty classes wrote their own queries; the
+  sign-in tokens of Google, Microsoft and Spotify share one class (`OAuthTokens`); the web routes hold no SQL any more.
+- Under the hood: the objectives leave the agent board for a class of their own (`Goals`), and what is answered without a
+  model (« yes », « stop », « what waits for me? »…) leaves the conversation for another (`QuickAnswers`).
+
 ## 1.234.2 (2026-12-23)
 
 The code sorted in folders. Nothing changes for you.
