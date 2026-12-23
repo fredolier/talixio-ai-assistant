@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.235.0: what was slow on an old machine with a hard disk stays fast: the frequent queries never open the big rows, the
+// 1.236.0: what was slow on an old machine with a hard disk stays fast: the frequent queries never open the big rows, the
 // answer is said while it is written, a conversation opens on its last messages, the scripts are kept by the browser.
 require_once __DIR__ . '/../helpers.php';
 
@@ -42,6 +42,18 @@ check('speed: and still finds it', ($app->recall()->search('boiler', 8, PHP_INT_
 check('speed: what is missing is indexed by meaning once', $app->recall()->embedPending() === 1 && $app->recall()->embedPending() === 0);
 $p = $plans(fn() => $app->recall()->embedPending());
 check('speed: looking for what is missing opens no text and no vector', !preg_match('/^SCAN d\b(?!.*COVERING)/m', $p) && str_contains($p, 'embeddings_model'), $p);
+// a big database after an update: the indexes are not there yet, everything works, then they are built beside
+foreach (['docs_meta', 'embeddings_model', 'files_list', 'usage_ts_cost'] as $i) $st->db->exec("DROP INDEX $i");
+$st->db->exec('CREATE INDEX usage_ts ON usage(ts); PRAGMA user_version = 1; CREATE TABLE padding(x)');
+$st->db->exec('INSERT INTO padding VALUES (zeroblob(' . (40 << 20) . '))');
+$s2 = new Talixio\Store($st->path);
+check('speed: the start of a big database does not build them', $s2->missingIndexes() === ['usage_ts_cost', 'files_list', 'embeddings_model', 'docs_meta'], json_encode($s2->missingIndexes()));
+check('speed: until they are there, the memory search and its indexing work', ($app->recall()->search('boiler', 8, PHP_INT_MAX, null, null, 0)[0]['text'] ?? '') === 'the boiler of the house was serviced'
+    && count($app->recall()->similarities($app->embeddings->embed(['x'], 'query')[0], ' AND d.kind = ?', ['message'])) === 1 && $app->recall()->embedPending() === 0 && $app->library()->tree() !== []);
+exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__, 2) . '/bin/talixio') . ' database-indexes 2>&1', $said, $code);
+$idx = array_column($st->q("SELECT name FROM sqlite_master WHERE type = 'index'")->fetchAll(), 'name');
+check('speed: then the command the worker starts builds them, and drops the one they replace', $code === 0 && $s2->missingIndexes() === [] && !in_array('usage_ts', $idx, true), implode("\n", $said));
+check('speed: an open connection uses them at once', str_contains($plans(fn() => $app->recall()->search('boiler', 8, PHP_INT_MAX, null, null, 0)), 'docs_meta') && $s2->buildIndexes() === 0);
 $app->embeddings->fake = null;
 check('speed: a write does not wait for the disk each time (WAL, synchronous NORMAL)', (int)$st->db->query('PRAGMA synchronous')->fetchColumn() === 1 && $st->db->query('PRAGMA journal_mode')->fetchColumn() === 'wal');
 

@@ -49,6 +49,7 @@ final class Worker
             }
             $this->app->store->set('pages_indexed', '1');
         }
+        $this->buildIndexes();
         $paused = Transfer::paused($this->app->store); // a copy on its way to another server, or the old server after a move
         if ($paused) Log::info("paused by a transfer ({$paused['reason']}, {$paused['url']}): no channels, no routines");
         $tg = $cfg->telegramToken !== '' && !$paused ? new Telegram($cfg, $this->app) : null;
@@ -170,6 +171,7 @@ final class Worker
         if ($app->backup()->due($now)) $this->guard('backup', fn() => Log::info('backup: ' . $app->backup()->nightly($now)));
         // hourly and daily housekeeping from when it last ran (not "in the first 15 s of the hour", which a slow tick missed: audit Q14)
         if ($this->every('hourly', 3600, $now)) {
+            if (App::$inWorker) $this->buildIndexes(); // cut short the first time (a restart, a full disk)
             $this->guard('tasks trash', fn() => $app->board()->purge());
             $this->guard('jobs archive', fn() => $app->jobs()->autoArchive($now));
             $this->guard('library trash', fn() => $app->library()->purgeTrash());
@@ -184,6 +186,14 @@ final class Worker
         $this->guard('tasks calendar', fn() => $app->board()->syncGoogle());
         $this->guard('tasks reminder', fn() => $app->board()->remind($now));
         $this->guard('loose ends', fn() => $app->looseEnds()->nudge($now)); // 1.172.0: what newly hangs, once a day, no model
+    }
+
+    /** 1.236.0: the indexes an update adds to a big database, built beside the worker: nothing waits for them. */
+    private function buildIndexes(): void
+    {
+        $this->guard('database indexes', function () {
+            if ($this->app->store->missingIndexes()) Background::start([PHP_BINARY, dirname(__DIR__, 2) . '/bin/talixio', 'database-indexes'], $this->app->cfg->dataDir . '/database-indexes.log');
+        });
     }
 
     /** Whether $seconds have passed since the last time this ran (kept in the database: a restart does not reset it). Marks it as run. */

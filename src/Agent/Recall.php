@@ -68,7 +68,7 @@ final class Recall
         }
         if ($fq !== '') {
             // the 40 best first, from the index alone (docs_meta); then only their texts are read, not those of every match
-            $rows = $this->store->q("SELECT d.* FROM (SELECT f.rowid AS i, bm25(docs_fts) AS r FROM docs_fts f JOIN docs d INDEXED BY docs_meta ON d.id = f.rowid
+            $rows = $this->store->q("SELECT d.* FROM (SELECT f.rowid AS i, bm25(docs_fts) AS r FROM docs_fts f JOIN docs d {$this->store->indexedBy('docs_meta')} ON d.id = f.rowid
                 WHERE docs_fts MATCH ?$only ORDER BY r LIMIT 40) best JOIN docs d ON d.id = best.i ORDER BY best.r", [$fq, ...$onlyArgs])->fetchAll();
             $rank = 0;
             foreach ($rows as $d) {
@@ -115,7 +115,7 @@ final class Recall
      */
     public function similarities(string $q, string $only = '', array $onlyArgs = []): array
     {
-        $join = $only === '' ? '' : ' JOIN docs d INDEXED BY docs_meta ON d.id = e.doc_id';
+        $join = $only === '' ? '' : " JOIN docs d {$this->store->indexedBy('docs_meta')} ON d.id = e.doc_id";
         if ($vec = self::vec($this->store->path)) {
             try {
                 $st = $vec->prepare("SELECT e.doc_id, 1 - vec_distance_cosine(CAST(e.vec AS BLOB), ?) AS sim FROM embeddings e$join WHERE e.model = ?$only ORDER BY sim DESC LIMIT 60");
@@ -219,7 +219,7 @@ final class Recall
         $not = $skip ? ' AND d.id NOT IN (' . implode(',', $skip) . ')' : '';
         do {
             // found in the two indexes alone: read from the tables, this went through every text and every vector, each time the worker looked
-            $docs = $this->store->q("SELECT d.id, d.text FROM (SELECT d.id FROM docs d INDEXED BY docs_meta WHERE NOT EXISTS (SELECT 1 FROM embeddings e INDEXED BY embeddings_model WHERE e.doc_id = d.id AND e.model = ?)$not
+            $docs = $this->store->q("SELECT d.id, d.text FROM (SELECT d.id FROM docs d {$this->store->indexedBy('docs_meta')} WHERE NOT EXISTS (SELECT 1 FROM embeddings e {$this->store->indexedBy('embeddings_model')} WHERE e.doc_id = d.id AND e.model = ?)$not
                 ORDER BY d.id DESC LIMIT ?) missing JOIN docs d ON d.id = missing.id ORDER BY d.id DESC", [$model, $batch])->fetchAll();
             if (!$docs) break;
             $vecs = $this->emb->embed(array_column($docs, 'text'), 'document');

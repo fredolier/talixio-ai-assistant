@@ -14,8 +14,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## Backlog: not built yet
 
-### Speed (1.235.0)
-- Done (1.235.0): indexes that hold all a frequent query needs (`Store::migrate`), the memory search in two steps
+### Speed (1.236.0)
+- Done (1.236.0): indexes that hold all a frequent query needs (`Store::COVERING`; built beside the worker on a big database), the memory search in two steps
   (`Recall::search`), Claude Code's text as it is written, the start's requests sent together, scripts kept by the browser,
   the embedding model loaded when a conversation opens. `tests/more/speed.php` keeps it so.
 - Left: a Claude Code program is still started for each answer (not measured on an old machine); the search by meaning
