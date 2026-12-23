@@ -58,6 +58,17 @@ Under the requests, the same tab shows:
 This needs Talixio Agent Network 0.36.0 or later on the master.
 
 ## The team composes itself (Team proposals)
+**Give an objective in your own words (1.239.0).** Explain what you want as you would to a colleague, over one message
+or several: *"sell Talixio online to lawyers: a page, articles, LinkedIn, prospect research, follow-up; nothing goes out
+without me"*. The assistant splits it into parts, chooses who does each, and asks once to compose the team with its
+work. You are told when the team proposal is ready; once you approve it, the work goes to the team by itself, and a
+notice says so, then another when it ends, with the questions only you can answer.
+
+**When a mission ends, the assistant takes it up.** For a mission given from the chat, the assistant reads the team's
+report, does the next step you already asked for (one better mission when it fell short, the next part of your
+objective), and writes to you with only the decisions left to you. Its actions still ask you first. Twelve times a day at
+most; past that, or with Settings → My agent team → When a mission ends set to « a plain notice », you get the notice alone.
+
 You do not write the team's roles. Tell the assistant or Talia: *"compose the team to inventory the Talixio fleet and
 run it from talixio-debian"*. You can add where to look or what already exists. After your approval, the team works in
 three steps:

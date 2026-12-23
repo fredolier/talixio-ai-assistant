@@ -81,6 +81,7 @@ final class Config
     public string $geminiBaseUrl = 'https://generativelanguage.googleapis.com/v1beta';
     public string $transcribe = 'auto';          // resolved to gemini | openai | local | off
     public string $transcribeModel = '';
+    public bool $teamWake = true;               // 1.239.0: a mission of the team started from the chat wakes the assistant when it ends
     public string $teamUrl = '';                // 1.138.0: my agent team (Talixio Agent Network's master, AgentNetwork)
     public string $teamToken = '';              // its scoped token (approve)
     public string $teamFingerprint = '';        // the master's certificate fingerprint (sha256, hex)
@@ -329,6 +330,7 @@ final class Config
         $c->transcribeLexicon = mb_substr($e('TALIXIO_TRANSCRIBE_LEXICON', ''), 0, 4000);
         $c->voiceClasses = mb_substr($e('TALIXIO_VOICE_CLASSES', ''), 0, 2000);
         $c->teamUrl = trim($e('TALIXIO_TEAM_URL', ''));
+        $c->teamWake = strtolower(trim($e('TALIXIO_TEAM_WAKE', 'on'))) !== 'off';
         $c->teamToken = trim($e('TALIXIO_TEAM_TOKEN', ''));
         $c->teamFingerprint = trim($e('TALIXIO_TEAM_FINGERPRINT', ''));
         $c->teamLibraryToken = trim($e('TALIXIO_TEAM_LIBRARY_TOKEN', ''));

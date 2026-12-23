@@ -32,7 +32,9 @@ final class TeamTools
                 } catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
             });
         $this->tools->register('team_mission_start', 'Give my agent team a mission: a long or parallel piece of work (research, code by Claude Code sessions, a survey of offers…) '
-            . 'with the criterion that tells it is achieved. The team works alone and reports on team_missions; commands it holds under approval wait for the user. The user approves first.',
+            . 'with the criterion that tells it is achieved. The team works alone and reports on team_missions; commands it holds under approval wait for the user. '
+            . 'For a search of customers, ask the team to end its report with one line per company: « Prospect: name | organisation | town | public professional address or - | why it fits | source link »: '
+            . 'those lines go into the prospects by themselves (stage new), nobody is written to. The user approves first.',
             ['objective' => ['type' => 'string', 'description' => 'what to achieve, self-contained: the team does not see this conversation'],
              'criterion' => ['type' => 'string', 'description' => 'how to tell it is achieved, checkable']], ['objective', 'criterion'],
             function (array $a) {
@@ -138,17 +140,24 @@ final class TeamTools
         $this->tools->register('team_compose', 'Have my agent team compose the team for an objective (« compose l\'équipe pour … », « monte une équipe qui … »): its architect '
             . 'proposes the roles (from the roles installed, as templates: what each does, its commands, model and budget), its reviewer checks the proposal, and the user approves or '
             . 'refuses it on To handle → My agent team. Also for a change to the team: a role missing, two that overlap, one that serves nothing. Nothing changes and no work starts before the '
-            . 'user approves; then give the work with team_mission_start. Follow it with team_proposals. The user approves first.',
+            . 'user approves. Give the work in then: it goes to the team by itself as soon as the user approves the team, and the user is told when the proposal is ready and when the work starts, '
+            . 'so one objective said in free words needs one approval of the team. Follow it with team_proposals. The user approves first.',
             ['objective' => ['type' => 'string', 'description' => 'what the team is for, self-contained: the team does not see this conversation'],
-             'context' => ['type' => 'string', 'description' => 'optional: what the user said about where to look, what exists (a repository, machines, tools) and constraints']], ['objective'],
+             'context' => ['type' => 'string', 'description' => 'optional: what the user said about where to look, what exists (a repository, machines, tools) and constraints'],
+             'then' => ['type' => 'string', 'description' => 'the work to give the team once the user approves it, self-contained: the parts, in order, what each produces, the limits the user set (what waits for their approval, what never to do), the questions to bring back'],
+             'criterion' => ['type' => 'string', 'description' => 'optional: how to tell that work is achieved, checkable']], ['objective'],
             function (array $a) {
                 if (($g = $this->tools->outsideRuntime('Have my agent team compose a team')) !== null) return $g;
                 try { $m = $this->app->team()->compose((string)$a['objective'], (string)($a['context'] ?? '')); }
                 catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
+                $then = trim((string)($a['then'] ?? ''));
+                $this->app->teamMissions()->trackCompose($m, (string)$a['objective'], $then, (string)($a['criterion'] ?? ''));
+                if ($then !== '') return "asked to the team as mission {$m['id']}: its architect proposes, its reviewer checks; the user is told when the proposal is ready (To handle → My agent team), and once they approve it the work in then goes to the team by itself, with a notice. Tell the user so in two sentences.";
                 return "asked to the team as mission {$m['id']}: its architect proposes, its reviewer checks; the proposal then waits for the user on To handle → My agent team (team_proposals reads it).";
             },
             fn(array $a) => 'Have my agent team compose the team for: ' . AgentNetwork::shown((string)($a['objective'] ?? ''), 1200)
-                . (trim((string)($a['context'] ?? '')) !== '' ? "\nWhat it should know: " . mb_substr((string)$a['context'], 0, 800) : ''));
+                . (trim((string)($a['context'] ?? '')) !== '' ? "\nWhat it should know: " . mb_substr((string)$a['context'], 0, 800) : '')
+                . (trim((string)($a['then'] ?? '')) !== '' ? "\nOnce you approve the team, its work starts: " . AgentNetwork::shown((string)$a['then'], 1500) : ''));
         $this->tools->register('team_proposals', 'My agent team\'s team proposals (« lis-moi la proposition d\'équipe », « quelle équipe propose-t-il ? »): each with its objective, the roles it '
             . 'creates or changes (what each does, commands, model, budget, the installed role it starts from), the roles it retires, the reviewer\'s verdict and what cannot be applied; and the team '
             . 'roles in force with their version. Approving or refusing is the user\'s, on To handle → My agent team, never a tool. ' . self::DATA,
