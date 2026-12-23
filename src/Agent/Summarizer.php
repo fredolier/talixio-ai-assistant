@@ -106,6 +106,12 @@ final class Summarizer
         return false;
     }
 
+    /** How many summaries stand at each level (those not merged into another). */
+    public function levels(): array
+    {
+        return array_map('intval', $this->app->store->q('SELECT level, COUNT(*) FROM summaries WHERE merged_into IS NULL GROUP BY level')->fetchAll(\PDO::FETCH_KEY_PAIR));
+    }
+
     /** What the assistant reads before every answer: month, week and recent summaries not yet merged, oldest first, within a size limit. */
     public function digest(int $space = 0): string
     {

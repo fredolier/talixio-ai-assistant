@@ -1,0 +1,426 @@
+<?php
+declare(strict_types=1);
+namespace Talixio;
+
+/**
+ * What the server answers itself, without a model call: « yes » to a request, « stop », « read me the request », the status of
+ * the objectives, the unpaid invoices… (cut out of Agent in 1.234.3). One object per message. Each method below looks for one
+ * kind of ask: null means « not this one », and the next is tried; when none answers, the message goes to the model.
+ *
+ * To add an answer: a method that returns null or `$this->heard(); return $this->say(…)`, and its place in answer(). The order
+ * matters: the voice comes first (a spoken « yes » must never fall through to the typed one).
+ */
+final class QuickAnswers
+{
+    /** What comes from no one's hand: a scheduled task, a job's report, the heartbeat. */
+    private const UNATTENDED = ['schedule', 'job', 'heartbeat'];
+
+    /** Set by « oui, mais … » (1.118.0): what the model is told about the request set aside. */
+    public string $revise = '';
+
+    private readonly bool $spoken;
+    /** The message without the mark of the voice. */
+    private readonly string $plain;
+    /** The request just read back on the web, as the decision card shows it (1.223.0). */
+    private ?array $readCard = null;
+
+    public function __construct(private readonly App $app, private readonly string $channel, private readonly string $text, private readonly int $space)
+    {
+        $this->spoken = Agent::isSpoken($text);
+        $this->plain = Agent::unspoken($text);
+    }
+
+    /** The reply, already kept in the conversation; null when the message is for the model. */
+    public function answer(): ?string
+    {
+        return $this->later() ?? $this->sessionAnswer() ?? $this->spokenYes() ?? $this->yesBut()
+            ?? $this->nightAndMorning() ?? $this->looseEnds() ?? $this->indicators() ?? $this->unpaid() ?? $this->money() ?? $this->business() ?? $this->visibility()
+            ?? $this->prepareAction() ?? $this->machines() ?? $this->cveAndUpdates()
+            ?? $this->goalStatus() ?? $this->stopGoal() ?? $this->stop() ?? $this->waiting()
+            ?? $this->typedYes() ?? $this->capture();
+    }
+
+    /**
+     * 1.111.0 (Talia, J1-5): « status? » (said or typed) from the agent board, project by project with how old each state is; a
+     * name that is no project on the board goes to the model as usual. Asked apart: only once the channel may use the space.
+     */
+    public function boardStatus(): ?string
+    {
+        if (!$this->attended() || ($only = AgentHub::parseStatus($this->plain)) === null) return null;
+        $hub = $this->app->agentHub();
+        if ($only !== '' && !array_filter($hub->projects(), fn($p) => str_contains(mb_strtolower($p['project']), mb_strtolower($only)))) return null;
+        $this->heard();
+        return $this->say($hub->statusText($only), ['status' => true]);
+    }
+
+    // ---------- shared ----------
+
+    /** Written or said by the user on a channel that proves it (an e-mail's From line is easy to forge). */
+    private function attended(): bool { return $this->channel !== 'email' && !in_array($this->channel, self::UNATTENDED, true); }
+
+    /** May this channel hear names (customers, machines, titles)? A chat app hears them only at the Internal level. */
+    private function mayName(): bool { return $this->channel === 'web' || $this->app->privacy()->effective() === 'internal'; }
+
+    /** Keep the user's message, before the answer is worked out. */
+    private function heard(): void { $this->app->store->addMessage('user', $this->channel, $this->text, null, [], $this->space); }
+
+    /** Keep the reply and give it back. */
+    private function say(string $reply, array $meta = []): string
+    {
+        $this->app->store->addMessage('assistant', $this->channel, $reply, $meta + ($this->spoken ? ['spoken' => true] : []), [], $this->space);
+        return $reply;
+    }
+
+    // ---------- said aloud ----------
+
+    /** 1.223.0 (lot 3): « plus tard » to what was just read back: it stays waiting, the spoken « yes » window closes. */
+    private function later(): ?string
+    {
+        if (!$this->spoken || !self::isLater($this->plain)) return null;
+        $approvals = $this->app->approvals(); $questions = $this->app->taliaQuestions();
+        if ($approvals->spokenTarget($this->channel) === null && $questions->target($this->channel) === null) return null;
+        $this->heard();
+        $approvals->forgetRead($this->channel); $questions->forget($this->channel);
+        return $this->say(I18n::t($this->app, 'Kept for later.'), ['later' => true]);
+    }
+
+    /**
+     * 1.119.0 (J3-5, R190/R191): after a session's question was read aloud on this channel, the answer said aloud goes to that
+     * session as yours: a letter, « A, mais … », « vas-y », « non », « réponds : … ». Anything else is an ordinary message.
+     */
+    private function sessionAnswer(): ?string
+    {
+        if (!$this->spoken || ($q = $this->app->taliaQuestions()->target($this->channel)) === null) return null;
+        $a = TaliaQuestions::parseAnswer($this->plain) ?? TaliaQuestions::byWord($this->plain, TaliaQuestions::options((string)$q['last_message']));
+        if ($a === null) return null;
+        $this->heard();
+        try { $reply = $this->app->taliaQuestions()->answer($q, $a, $this->channel); }
+        catch (\InvalidArgumentException $e) { $reply = $e->getMessage(); }
+        return $this->say($reply);
+    }
+
+    /**
+     * 1.110.0 (J0-1): a spoken « yes » approves only the request read back to you on this channel in the last moments
+     * (Approvals::readBack), whatever number it names: a « oui » said to something else, or misheard, approves nothing, not even
+     * the only request waiting (a routine's included). It never reaches the model either. Only the client reads a request back
+     * (POST /api/approvals/N/read): no tool does, or a page read by the model could have one read back unheard.
+     */
+    private function spokenYes(): ?string
+    {
+        if (!$this->spoken || $this->channel === 'email' || ($ans = Approvals::parseReply($this->plain)) === null) return null;
+        $this->heard();
+        [$yes, $said] = $ans;
+        $read = $this->app->approvals()->spokenTarget($this->channel);
+        $a = $read !== null ? $this->app->approvals()->get($read) : null;
+        if ($read === null) return $this->say(I18n::t($this->app, 'Nothing was read back to you just now, so nothing is approved. Ask me to read the pending request, then answer.'));
+        if ($said !== null && $said !== $read) return $this->say(I18n::t($this->app, 'The request read back to you is #{read}, not #{said}: nothing is approved. Answer again.', ['read' => $read, 'said' => $said]));
+        // 1.118.0 (J1-3, R158): a spoken « yes » approves class A only; B waits for a touch on the screen; C, the app only
+        $class = $a && $yes ? $this->app->voiceRules()->classOf((string)$a['tool'], json_decode((string)$a['args'], true) ?: []) : 'A';
+        return match ($class) {
+            'B' => $this->say($this->app->driving
+                ? I18n::t($this->app, 'Request #{id} needs a touch on the screen: it will wait until you stop.', ['id' => $read])
+                : I18n::t($this->app, 'Request #{id} goes out of the server: confirm it with a touch on the screen.', ['id' => $read]), ['confirm' => $read]),
+            'C' => $this->say(I18n::t($this->app, 'Request #{id} is never approved by voice: open it in the app.', ['id' => $read])),
+            default => $this->app->approvals()->decide($read, $yes, $this->channel, $yes ? Approvals::HOLD : 0), // it keeps its own reply
+        };
+    }
+
+    /**
+     * 1.118.0 (J1-3, R267): « oui, mais … » to a request read back sets it aside (nothing runs) and asks the model ($revise) to
+     * prepare it again with the change, say the change back and ask again: a new request, read back in turn. Never answers.
+     */
+    private function yesBut(): ?string
+    {
+        if ($this->spoken && ($but = self::parseYesBut($this->plain)) !== null
+            && ($read = $this->app->approvals()->spokenTarget($this->channel)) !== null && ($a = $this->app->approvals()->revise($read)) !== null)
+            $this->revise = "## Answer to request #$read\nThe user answered the request read back to them, « " . explode("\n", (string)$a['summary'])[0]
+                . " », with « yes, but »: $but\nThat request was set aside and nothing was done. Prepare the same action again with these changes (call the tool again: it asks for approval again), and say the change back in one sentence.";
+        return null;
+    }
+
+    /**
+     * 1.116.0 (Talia, J1-6): « stop » said aloud cancels what was just approved on this channel and is still held, at once; what
+     * already went ahead is said honestly (Approvals::stop).
+     */
+    private function stop(): ?string
+    {
+        if (!$this->spoken || !self::isStop($this->plain)) return null;
+        $this->heard();
+        return $this->say($this->app->approvals()->stop($this->channel)['say'], ['stop' => true]);
+    }
+
+    // ---------- the day, the business ----------
+
+    /** 1.127.0 (J3-7): « mandat de nuit : … » before bed; « le point du matin » when up. */
+    private function nightAndMorning(): ?string
+    {
+        if (!$this->attended()) return null;
+        $night = self::parseNight($this->plain);
+        if ($night === null && !self::isMorning($this->plain)) return null;
+        $this->heard();
+        if ($night === null) return $this->say($this->morningText(), ['night' => false]);
+        $set = $this->app->pilot()->setNight($night);
+        return $this->say($set['text'] === '' ? I18n::t($this->app, 'Night mandate cleared.')
+            : I18n::t($this->app, 'Noted until {time}: « {text} ». Your agents are answered by it tonight; what you keep for yourself waits for the morning. Say « le point du matin » when you are up.', ['time' => date('H:i', $set['until']), 'text' => $set['text']]), ['night' => true]);
+    }
+
+    /** 1.136.0 (J3-9): « qu'est-ce qui traîne ? »: the loose ends; titles only where they may be read. */
+    private function looseEnds(): ?string
+    {
+        if (!$this->attended() || !LooseEnds::isAsk($this->plain)) return null;
+        $this->heard();
+        $ends = $this->app->looseEnds();
+        return $this->say($this->mayName() ? $ends->text() : ($ends->brief() ?: I18n::t($this->app, 'Nothing is left hanging.')), ['loose_ends' => true]);
+    }
+
+    /** 1.139.0 (J3-10): « les indicateurs »: the week's rates from truths outside the agents. */
+    private function indicators(): ?string
+    {
+        if (!$this->attended() || !Indicators::isAsk($this->plain)) return null;
+        $this->heard();
+        return $this->say($this->app->indicators()->text(), ['indicators' => true]);
+    }
+
+    /** 1.141.0 (J2-3): « qui me doit de l'argent ? »: unpaid invoices from Dolibarr; customers named only where they may be read. */
+    private function unpaid(): ?string
+    {
+        if (!$this->attended() || !Dolibarr::isAsk($this->plain)) return null;
+        $this->heard();
+        return $this->say($this->app->dolibarr()->owedText($this->mayName()), ['dolibarr' => true]);
+    }
+
+    /** 1.212.0 (J5-5): « combien reste-t-il dans le budget ? » */
+    private function money(): ?string
+    {
+        if (!$this->attended() || !Money::isAsk($this->plain)) return null;
+        $this->heard();
+        return $this->say($this->app->money()->text(), ['money' => true]);
+    }
+
+    /** 1.210.0: « les échéances » and « qui relancer ? »; prospects named only where they may be read. */
+    private function business(): ?string
+    {
+        if (!$this->attended()) return null;
+        $deadlines = Business::isDeadlinesAsk($this->plain);
+        if (!$deadlines && !Business::isFollowUpAsk($this->plain)) return null;
+        $this->heard();
+        $b = $this->app->business();
+        return $this->say($deadlines ? $b->deadlinesText() : $b->followUpText($this->mayName()), ['business' => true]);
+    }
+
+    /** 1.202.0 (J5-4c): « impressions LinkedIn : 4 200 » is recorded, « les chiffres de visibilité » read aloud. */
+    private function visibility(): ?string
+    {
+        if (!$this->attended()) return null;
+        $said = Visibility::parseSaid($this->plain);
+        if ($said === null && !Visibility::isAsk($this->plain)) return null;
+        $this->heard();
+        $v = $this->app->visibility();
+        return $this->say($said !== null ? $v->said($said[0], $said[1]) : $v->text(), ['visibility' => true]);
+    }
+
+    // ---------- the machines ----------
+
+    /** 1.209.0 (J5-1): « prépare l'action 2 »: one of the infrastructure pilot's proposals simulated with talixio-cli, nothing changed. */
+    private function prepareAction(): ?string
+    {
+        if (!$this->attended() || !$this->mayName() || ($n = InfraTeam::parsePrepare($this->plain)) === null) return null;
+        $this->heard();
+        return $this->say($this->app->infraTeam()->prepare($n), ['infra' => true]);
+    }
+
+    /** 1.142.0 (J2-2): « état du parc »: the machines from the collector, as cards where they may be named. */
+    private function machines(): ?string
+    {
+        if (!$this->attended() || !InfraTools::isAsk($this->plain)) return null;
+        $this->heard();
+        return $this->say((new InfraTools($this->app->tools, $this->app))->spoken($this->mayName()), ['infra' => true]);
+    }
+
+    /** D-12: « quelles CVE critiques ? » and « mets à jour le groupe web » (simulated, then one approval that « oui » carries out). */
+    private function cveAndUpdates(): ?string
+    {
+        if (!$this->attended()) return null;
+        $update = InfraTools::parseUpdate($this->plain);
+        if ($update === null && !InfraTools::cveAsk($this->plain)) return null;
+        $this->heard();
+        $infra = new InfraTools($this->app->tools, $this->app);
+        return $this->say($update !== null ? $infra->spokenUpdate($update, $this->mayName()) : $infra->spokenCve($this->mayName()), ['infra' => true]);
+    }
+
+    // ---------- the objectives ----------
+
+    /** 1.121.0 (B-1): « où en est l'objectif X ? », « compte rendu de l'objectif X »: from the board. */
+    private function goalStatus(): ?string
+    {
+        if ($this->channel === 'email' || ($name = self::parseGoalStatus($this->plain)) === null) return null;
+        $this->heard();
+        return $this->say($this->app->agentHub()->goals()->statusText($name, $this->mayName()), ['goal_status' => true]);
+    }
+
+    /** 1.120.0 (B-2, R105): « arrête l'objectif X » stops that objective and its agent (it can be resumed). */
+    private function stopGoal(): ?string
+    {
+        if ($this->channel === 'email' || ($name = self::parseStopGoal($this->plain)) === null) return null;
+        $this->heard();
+        return $this->say($this->app->agentHub()->goals()->stopNamed($name), ['goal_stop' => true]);
+    }
+
+    // ---------- what waits, « yes », notes ----------
+
+    /**
+     * 1.113.0 (Talia, J1-4): « lis-moi la demande » reads the oldest request waiting back, from the server (the words are the
+     * request's own, not the model's), and opens the spoken « yes » window; « qu'est-ce qui m'attend ? » counts.
+     */
+    private function waiting(): ?string
+    {
+        if (!$this->attended() || ($ask = self::parseWaiting($this->plain)) === null) return null;
+        $this->heard();
+        $shown = [];
+        if ($ask === 'question') { // 1.119.0 (J3-5): a session's question as a card; its words go out where the level allows
+            ['say' => $reply, 'card' => $card] = $this->app->taliaQuestions()->readNext($this->channel);
+            if ($card && !$this->mayName()) $reply = I18n::t($this->app, 'An agent session needs you: open the app to read it.');
+            if ($card) $shown['question'] = ['id' => $card['id'], 'kind' => $card['kind'], 'options' => $card['options'], 'recommended' => $card['recommended']];
+        } elseif ($ask === 'gesture') { // 1.129.0 (J3-6): a gesture only you make; its command is shown, never said
+            ['say' => $reply, 'card' => $gesture] = $this->app->gestures()->readNext($this->channel);
+            if ($gesture && !$this->mayName()) $reply = I18n::t($this->app, 'A gesture waits for you: open the app to read it.');
+            elseif ($gesture && $this->channel === 'web') $shown['gesture'] = $gesture;
+        } else {
+            $reply = match ($ask) { 'read' => $this->readNext(), 'gesture_done' => $this->app->gestures()->doneSaid($this->channel), default => $this->waitingText() };
+            if ($this->readCard) $shown['approval'] = $this->readCard;
+        }
+        return $this->say($reply, ['waiting' => $ask] + $shown);
+    }
+
+    /** « yes 12 » / « non » typed answers a pending request directly (not by email: a From line is easy to forge). */
+    private function typedYes(): ?string
+    {
+        if ($this->channel === 'email' || ($ans = Approvals::parseReply($this->text)) === null) return null;
+        $pending = $this->app->approvals()->pending();
+        // a bare "yes" never approves what another conversation asked; what ran unattended (schedules, jobs) is answered from wherever its notice went
+        $here = $this->answerable();
+        $id = $ans[1] ?? (count($here) === 1 ? (int)$here[0]['id'] : null);
+        if (!$pending || $id === null) return null;
+        $this->heard();
+        return $this->app->approvals()->decide($id, $ans[0], $this->channel);
+    }
+
+    /** « t: call the bank » adds a task, « n: … » saves a note: at once (by email too). */
+    private function capture(): ?string
+    {
+        if (in_array($this->channel, self::UNATTENDED, true) || ($cap = Routines::parseCapture($this->text)) === null) return null;
+        $this->heard();
+        try { $reply = $this->app->routines()->capture($cap[0], $cap[1], $this->space)['reply']; }
+        catch (\Throwable $e) { $reply = $this->app->agent()->failure($e); }
+        return $this->say($reply, ['capture' => $cap[0]]);
+    }
+
+    /** The requests that wait and that this channel may answer: its own, and those of what ran unattended. */
+    private function answerable(): array
+    {
+        return array_values(array_filter($this->app->approvals()->pending(), fn($a) => in_array($a['channel'], [$this->channel, '', ...self::UNATTENDED], true)));
+    }
+
+    /**
+     * The oldest request this channel may answer, read back (Approvals::readBack). Its words go out only where the space's
+     * level allows them: a chat app outside the app hears only the number for a space above Internal.
+     */
+    private function readNext(): string
+    {
+        $here = $this->answerable();
+        if (!$here) return I18n::t($this->app, 'Nothing waits for your approval.');
+        $a = $here[0];
+        if ($this->channel !== 'web' && $this->app->privacy()->spaceLevel((int)$a['space']) !== 'internal')
+            return I18n::t($this->app, 'Request #{id} waits, in a space above Internal: open the app to read it.', ['id' => (int)$a['id']]);
+        $read = $this->app->approvals()->readBack((int)$a['id'], $this->channel);
+        $this->readCard = $this->channel === 'web' ? $this->app->approvals()->card((int)$a['id']) : null; // 1.223.0: the screen's decision card
+        $more = count($here) - 1;
+        return $read['say'] . ($more > 0 ? ' ' . I18n::t($this->app, '({n} more after this one.)', ['n' => $more]) : '');
+    }
+
+    /** What waits for you, counted: approvals, agents that need you, unread notifications. */
+    private function waitingText(): string
+    {
+        $n = [count($this->app->approvals()->pending()), $this->app->agentHub()->needCount(), $this->app->notifier()->unread(), count($this->app->gestures()->waiting()), $this->app->watchers()->unseenQuiet()];
+        if (!array_sum($n)) return I18n::t($this->app, 'Nothing waits for you.');
+        $parts = array_filter([
+            $n[0] ? I18n::t($this->app, '{n} request(s) to approve', ['n' => $n[0]]) : '',
+            $n[1] ? I18n::t($this->app, '{n} agent session(s) that need you', ['n' => $n[1]]) : '',
+            $n[2] ? I18n::t($this->app, '{n} unread notification(s)', ['n' => $n[2]]) : '',
+            $n[3] ? I18n::t($this->app, '{n} gesture(s) only you can do', ['n' => $n[3]]) : '',
+            $n[4] ? I18n::t($this->app, '{n} new watcher event(s)', ['n' => $n[4]]) : '',
+        ]);
+        return I18n::t($this->app, 'Waiting for you: {list}.', ['list' => implode(', ', $parts)]) . ($n[0] ? ' ' . I18n::t($this->app, 'Say « read me the request » to hear the first one.') : '')
+            . (!$n[0] && $n[3] ? ' ' . I18n::t($this->app, 'Say « read me the gesture » to hear it.') : '');
+    }
+
+    /** The morning's pack (1.127.0): the objectives, what waits for you, and how to hear the questions one by one. */
+    private function morningText(): string
+    {
+        $parts = [$this->app->agentHub()->goals()->statusText(''), $this->waitingText(), $this->app->looseEnds()->brief()]; // 1.136.0 (J3-9): what is left hanging, counted
+        if ($this->app->taliaQuestions()->pending()) $parts[] = I18n::t($this->app, 'Say « lis-moi la question » to hear the agents\' questions one by one.');
+        if ($this->app->pilot()->nightSince()) $this->app->pilot()->setNight(''); // the night is over
+        return implode(' ', array_filter($parts));
+    }
+
+    // ---------- reading what was said ----------
+
+    /** « lis-moi la demande » → read, « qu'est-ce qui m'attend ? » → count, « lis-moi le geste » → gesture, « geste fait » → gesture_done; null otherwise. */
+    public static function parseWaiting(string $text): ?string
+    {
+        $t = mb_strtolower(trim($text));
+        $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace(['’', "'"], "'", $t)));
+        if (preg_match("/^(?:(?:lis|relis|lire)(?:-moi| moi)? (?:la |les )?(?:demande|validation)s?(?: en attente)?|quelle demande|read (?:me )?the (?:pending )?request|which request)$/u", $t)) return 'read';
+        if (preg_match("/^(?:(?:lis|relis|lire)(?:-moi| moi)? (?:la |les )?questions?(?: en attente)?|quelle question|read (?:me )?the (?:next )?question|which question)$/u", $t)) return 'question';
+        if (preg_match("/^(?:(?:lis|relis|lire)(?:-moi| moi)? (?:le |les )?gestes?(?: (?:en attente|à faire|a faire))?|quel geste|read (?:me )?the (?:next )?gesture|which gesture)$/u", $t)) return 'gesture';
+        if (preg_match("/^(?:(?:le )?geste (?:fait|effectué|effectue|terminé|termine)|c'est fait pour le geste|(?:the )?gesture (?:is )?done)$/u", $t)) return 'gesture_done';
+        if (preg_match("/^(?:qu'est-ce qui m'attend|qu'est ce qui m'attend|quoi de neuf pour moi|what(?:'s| is) waiting(?: for me)?|what waits for me)$/u", $t)) return 'count';
+        return null;
+    }
+
+    /** « plus tard », « later »: the request or question read back waits, nothing more is said (1.223.0, lot 3). */
+    public static function isLater(string $text): bool
+    {
+        return (bool)preg_match('/^\s*(?:talia[\s,]*)?(?:plus tard|pas maintenant|on verra|later|not now)(?:[\s,]*talia)?\s*[.!]*\s*$/iu', $text);
+    }
+
+    /** « oui, mais en français » → « en français »; « yes but shorter » → « shorter »; null otherwise (1.118.0). */
+    public static function parseYesBut(string $text): ?string
+    {
+        return preg_match('/^\s*(?:oui|yes|ok|d\'accord|a)\s*,?\s*(?:mais|but)\b[\s,:]*(\S.*)$/isu', $text, $m) ? trim($m[1]) : null;
+    }
+
+    /** « mandat de nuit : avance sur la migration » → its text; « mandat de nuit : rien » → '' (cleared); null otherwise. */
+    public static function parseNight(string $text): ?string
+    {
+        if (!preg_match("/^\\s*(?:talia[\\s,]*)?(?:mandat de nuit|consigne de nuit|night mandate)\\s*[:,]\\s*(.+?)\\s*[.!]*\\s*$/isu", $text, $m)) return null;
+        return preg_match('/^(?:rien|aucun|annule|none|nothing|cancel)$/iu', trim($m[1])) ? '' : trim($m[1]);
+    }
+
+    /** « le point du matin », « bonjour Talia », « qu'est-ce qui s'est passé cette nuit ? » */
+    public static function isMorning(string $text): bool
+    {
+        $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace('’', "'", mb_strtolower(trim($text)))));
+        return (bool)preg_match("/^(?:talia[\s,]*)?(?:le point du matin|point du matin|bonjour talia|qu'est-ce qui s'est passé cette nuit|quoi de neuf ce matin|morning briefing|good morning talia|what happened (?:last night|overnight))$/u", $t);
+    }
+
+    /** « où en est l'objectif migration ? » → « migration »; « où en sont mes objectifs ? » → '' (all); null otherwise (1.121.0). */
+    public static function parseGoalStatus(string $text): ?string
+    {
+        $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace('’', "'", trim($text))));
+        if (preg_match("/^(?:talia[\\s,]*)?(?:où en sont|ou en sont|statut de|status of)\\s+(?:mes |les |my |the )?(?:objectifs|objectives|goals)$/iu", $t)) return '';
+        return preg_match("/^(?:talia[\\s,]*)?(?:où en est|ou en est|statut de|status of|compte[ -]rendu de|rapport de|report (?:of|on)|how is|where is)\\s+(?:l'\\s*|le |la |the )?(?:objectif|objective|goal)\\s+(?:de |du |des |sur |on |about )?[«\"]?\\s*(.+?)\\s*[»\"]?(?:\\s+(?:doing|going))?$/iu", $t, $m) ? trim($m[1]) : null;
+    }
+
+    /** « arrête l'objectif migration », « stop objective backup » → « migration », « backup »; null otherwise (1.120.0). */
+    public static function parseStopGoal(string $text): ?string
+    {
+        return preg_match("/^\\s*(?:talia[\\s,]*)?(?:arr[êe]te|stoppe|stop|coupe|halt|stop the)\\s+(?:l['’]\\s*|le |la )?(?:objectif|objective|goal)\\s+(?:de |du |des |sur |on |about )?[«\"]?\\s*(.+?)\\s*[»\"]?\\s*[.!]*\\s*$/iu", $text, $m) ? trim($m[1]) : null;
+    }
+
+    /** « stop », « Talia stop », « arrête », « annule » alone (1.116.0): the word that cuts. */
+    public static function isStop(string $text): bool
+    {
+        return (bool)preg_match('/^\s*(?:talia[\s,]*)?(?:stop+|stoppe|arr[êe]te(?:[\s-]+tout)?|annule(?:[\s-]+(?:tout|ça|ca))?|cancel|halt)(?:[\s,]*talia)?\s*[.!]*\s*$/iu', $text);
+    }
+}

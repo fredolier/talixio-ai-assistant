@@ -75,7 +75,7 @@ final class AgentTools
             ['machine', 'folder', 'title', 'prompt', 'checks'],
             function (array $a) {
                 if (($g = $this->tools->outsideRuntime('Start an objective')) !== null) return $g;
-                try { $r = $this->app->agentHub()->goalStart((string)$a['machine'], (string)$a['folder'], (string)$a['title'], (string)$a['prompt'], (string)$a['checks'], [], '', 20, (int)($a['hours'] ?? 12) ?: 12, 'assistant'); }
+                try { $r = $this->app->agentHub()->goals()->start((string)$a['machine'], (string)$a['folder'], (string)$a['title'], (string)$a['prompt'], (string)$a['checks'], [], '', 20, (int)($a['hours'] ?? 12) ?: 12, 'assistant'); }
                 catch (\InvalidArgumentException $e) { return 'error: ' . $e->getMessage(); }
                 return "objective #{$r['goal']['id']} « {$r['goal']['title']} » started: its session starts on {$a['machine']} within seconds; ask « où en est l'objectif … » to follow it.";
             },

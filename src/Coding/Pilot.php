@@ -178,7 +178,7 @@ final class Pilot
     public function tick(int $now): void
     {
         $this->boardTick($now);
-        try { $this->app->agentHub()->goalsTick(true); } catch (\Throwable $e) { Log::warn("objectives: {$e->getMessage()}"); } // 1.57.0
+        try { $this->app->agentHub()->goals()->tick(true); } catch (\Throwable $e) { Log::warn("objectives: {$e->getMessage()}"); } // 1.57.0
     }
 
     // ---- the agent board (1.39.0) ---------------------------------------------------------------------------------
@@ -223,7 +223,7 @@ final class Pilot
         if ($this->app->budget()->status()['state'] !== 'ok') return 'budget';
         $row = $this->app->store->q("SELECT * FROM agent_sessions WHERE id = ? AND state = 'waiting'", [$session])->fetch();
         if (!$row || trim((string)$row['last_message']) === '') return 'no_question';
-        if ($this->app->agentHub()->inGoal($session)) return 'goal'; // 1.59.0: an objective's turns are read with the objective (goalResume)
+        if ($this->app->agentHub()->goals()->covers($session)) return 'goal'; // 1.59.0: an objective's turns are read with the objective (goalResume)
         return $this->decideBoard($row);
     }
 
@@ -270,7 +270,7 @@ final class Pilot
             AND NOT EXISTS (SELECT 1 FROM agent_commands c WHERE c.session = agent_sessions.id AND c.delivered IS NULL) ORDER BY updated", [$now - self::BOARD_FRESH])->fetchAll();
         $hub = $this->app->agentHub();
         return array_values(array_filter($rows, fn($r) => !isset($s['predictions'][$k = self::boardKey($r['id'], (int)$r['seq'])]) && !isset($s['board_seen'][$k])
-            && !$hub->inGoal((string)$r['id']))); // 1.59.0: an objective's turns are read with the objective
+            && !$hub->goals()->covers((string)$r['id']))); // 1.59.0: an objective's turns are read with the objective
     }
 
     /** What the user asked this session to do: its first prompt (the board's or the terminal's), for the analysis (1.51.0). */
@@ -348,7 +348,7 @@ final class Pilot
         $answer = is_array($j) ? mb_substr(trim((string)($j['answer'] ?? '')), 0, 2000) : '';
         $kind = is_array($j) ? (string)($j['kind'] ?? '') : '';
         // 1.57.0: in an objective, the next step is the objective's: the board tells the agent what is missing, not you
-        if ($kind === 'next' && $this->app->agentHub()->inGoal((string)$row['id'])) $kind = '';
+        if ($kind === 'next' && $this->app->agentHub()->goals()->covers((string)$row['id'])) $kind = '';
         if (!in_array($kind, ['answer', 'next'], true) || $answer === '') { // done, nothing asked, or no usable answer: remember the turn, do nothing
             $this->mutate(function (array $s) use ($key) { $s['board_seen'][$key] = time(); $s['board_seen'] = array_slice($s['board_seen'], -200, null, true); return [$s, null]; });
             return 'no_question';
@@ -430,7 +430,7 @@ final class Pilot
         $mind = '';
         try { $mind = trim($this->app->mind()->section(0, false)); } catch (\Throwable) {}
         $list = fn(array $a) => $a ? implode("\n", array_map(fn($i, $x) => ($i + 1) . ". $x", array_keys($a), $a)) : '(none)';
-        $checks = implode("\n", array_map(fn($r) => ($r['ok'] ? '[passes] ' : '[fails] ') . '$ ' . $r['cmd'] . ' → ' . ($r['ok'] ? 'exit ' . $r['code'] : AgentHub::checkMiss($r)) . "\n" . mb_substr((string)$r['out'], -1200),
+        $checks = implode("\n", array_map(fn($r) => ($r['ok'] ? '[passes] ' : '[fails] ') . '$ ' . $r['cmd'] . ' → ' . ($r['ok'] ? 'exit ' . $r['code'] : Goals::checkMiss($r)) . "\n" . mb_substr((string)$r['out'], -1200),
             json_decode((string)$g['result'], true) ?: []));
         $recent = $fence($this->recent((string)$row['id']), 'TASK');
         $crash = trim((string)($g['crash'] ?? ''));

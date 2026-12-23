@@ -594,9 +594,9 @@ final class Pii
     {
         $this->schema();
         $this->cleanCommon();
-        $s = $this->app->store;
+        $table = $this->app->fileRepository();
         $on = $this->enabled();
-        $rows = $s->q("SELECT id, text, pii FROM files WHERE pii IN (?, 2) AND status = 'ready' AND text IS NOT NULL AND text != '' ORDER BY id LIMIT $max", [$on ? 0 : 1])->fetchAll();
+        $rows = $table->toMask($on ? 0 : 1, $max);
         if (!$rows) { // then the conversation and the activity log (short rows: more at a time), then the detection model's pass
             $n = $this->tickRows($max * 5);
             return $n > 0 || !$on ? $n : $this->tickDeep();
@@ -607,7 +607,7 @@ final class Pii
             $id = (int)$r['id'];
             $text = (string)$r['text'];
             $new = !$on || self::unread($text) ? $this->restore($text) : ((int)$r['pii'] === 2 ? $this->maskStored($text, $id) : $this->mask($text, $id)); // 0: real (a look-alike stays as written), 2: masked, to redo
-            $s->q('UPDATE files SET text = ?, pii = ? WHERE id = ?', [$new, $on ? 1 : 0, $id]);
+            $table->set($id, ['text' => $new, 'pii' => $on ? 1 : 0]);
             if ($new !== $text) { try { $files->index($id); } catch (\Throwable $e) { Log::warn("pii: index #$id: {$e->getMessage()}"); } }
         }
         return count($rows);
@@ -635,7 +635,7 @@ final class Pii
                 $this->reload();
                 foreach ($drop as $f) {
                     $ph = '%' . addcslashes((string)$this->placeholderOf($f), '%_\\') . '%';
-                    $out['redone'] += $s->q("UPDATE files SET pii = 2 WHERE pii = 1 AND text LIKE ? ESCAPE '\\'", [$ph])->rowCount();
+                    $out['redone'] += $this->app->fileRepository()->remaskHolding((string)$this->placeholderOf($f));
                     foreach (['messages' => "content || ' ' || COALESCE(meta, '')", 'tool_log' => 'result', 'summaries' => 'text'] as $t => $c) $s->q("UPDATE $t SET pii = 2 WHERE pii = 1 AND $c LIKE ? ESCAPE '\\'", [$ph]);
                 }
             }
@@ -650,7 +650,7 @@ final class Pii
             $ph = $this->placeholderOf($f);
             if ($ph !== null) {
                 $like = ['%' . addcslashes($ph, '%_\\') . '%'];
-                $held = $s->q("SELECT 1 FROM files WHERE text LIKE ? ESCAPE '\\' LIMIT 1", $like)->fetchColumn()
+                $held = $this->app->fileRepository()->anyHolding($ph)
                     || $s->q("SELECT 1 FROM messages WHERE content LIKE ? ESCAPE '\\' OR meta LIKE ? ESCAPE '\\' LIMIT 1", [$like[0], $like[0]])->fetchColumn()
                     || $s->q("SELECT 1 FROM summaries WHERE text LIKE ? ESCAPE '\\' LIMIT 1", $like)->fetchColumn()
                     || $s->q("SELECT 1 FROM tool_log WHERE result LIKE ? ESCAPE '\\' OR args LIKE ? ESCAPE '\\' LIMIT 1", [$like[0], $like[0]])->fetchColumn();
@@ -675,8 +675,7 @@ final class Pii
         $this->schema();
         $s = $this->app->store;
         $on = $this->enabled();
-        $total = (int)$s->q("SELECT COUNT(*) FROM files WHERE status = 'ready' AND text IS NOT NULL AND text != ''")->fetchColumn();
-        $left = (int)$s->q("SELECT COUNT(*) FROM files WHERE pii IN (?, 2) AND status = 'ready' AND text IS NOT NULL AND text != ''", [$on ? 0 : 1])->fetchColumn();
+        [$total, $left] = $this->app->fileRepository()->maskProgress($on ? 0 : 1);
         $rows = (int)$s->q('SELECT (SELECT COUNT(*) FROM messages WHERE pii IN (?, 2)) + (SELECT COUNT(*) FROM tool_log WHERE pii IN (?, 2)) + (SELECT COUNT(*) FROM summaries WHERE pii IN (?, 2))',
             [$on ? 0 : 1, $on ? 0 : 1, $on ? 0 : 1])->fetchColumn();
         return ['on' => $on, 'forced' => $this->forced(), 'total' => $total, 'left' => $left, 'rows_left' => $rows, 'doing' => $left + $rows === 0 ? '' : ($on ? 'masking' : 'restoring')];
@@ -776,15 +775,15 @@ final class Pii
     {
         $model = $this->app->piiModel();
         if (!$model->enabled()) return 0;
-        $s = $this->app->store;
-        if ($s->get('pii_deep_model', '') !== $model->model()) { $s->q('UPDATE files SET pii_deep = 0'); $s->set('pii_deep_model', $model->model()); }
+        $s = $this->app->store; $table = $this->app->fileRepository();
+        if ($s->get('pii_deep_model', '') !== $model->model()) { $table->detectAllAgain(); $s->set('pii_deep_model', $model->model()); }
         if ((int)$s->get('pii_deep_wait', '0') > time()) return 0;
         $n = 0;
-        foreach ($s->q("SELECT id, text FROM files WHERE pii = 1 AND pii_deep = 0 AND status = 'ready' AND text IS NOT NULL AND text != '' ORDER BY id LIMIT $max")->fetchAll() as $r) {
+        foreach ($table->toDetect($max) as $r) {
             $id = (int)$r['id']; $text = (string)$r['text'];
             $new = self::unread($text) ? $text : $this->maskStored($text, $id, true);
             if ($model->why !== '') { $s->set('pii_deep_wait', (string)(time() + 1800)); break; } // not read: tried again later
-            $s->q('UPDATE files SET text = ?, pii_deep = 1 WHERE id = ? AND pii = 1', [$new, $id]);
+            $table->detected($id, $new);
             if ($new !== $text) { try { $this->app->files()->index($id); } catch (\Throwable $e) { Log::warn("pii: index #$id: {$e->getMessage()}"); } }
             $n++;
         }
@@ -801,8 +800,7 @@ final class Pii
         $n = 0;
         foreach ($forms as $f) {
             if ($f === '') continue;
-            $n += $this->app->store->q("UPDATE files SET pii = 2 WHERE pii = 1 AND (text LIKE ? ESCAPE '\\' OR text LIKE ? ESCAPE '\\')",
-                ['%' . addcslashes($f, '%_\\') . '%', '%' . addcslashes($this->placeholderOf($f) ?? "\0", '%_\\') . '%'])->rowCount();
+            $n += $this->app->fileRepository()->remaskHolding($f, $this->placeholderOf($f) ?? "\0");
             foreach (['messages' => "content || ' ' || COALESCE(meta, '')", 'tool_log' => 'result', 'summaries' => 'text'] as $t => $c) // 1.67.0: the conversation and the activity log too (not counted: the count is of documents); then the meta and the summaries
                 $this->app->store->q("UPDATE $t SET pii = 2 WHERE pii = 1 AND ($c LIKE ? ESCAPE '\\' OR $c LIKE ? ESCAPE '\\')",
                     ['%' . addcslashes($f, '%_\\') . '%', '%' . addcslashes($this->placeholderOf($f) ?? "\0", '%_\\') . '%']);
@@ -832,7 +830,7 @@ final class Pii
         $this->app->store->q("UPDATE pii_entities SET source = 'manual' WHERE id = ? AND source = 'rule'", [$v['entity']]);
         if ($file > 0) {
             $this->app->store->q('INSERT OR REPLACE INTO pii_doc_forms(file, form, entity) VALUES(?,?,?)', [$file, $form, $v['entity']]);
-            $this->app->store->q('UPDATE files SET pii = 2 WHERE id = ? AND pii = 1', [$file]); // masked, to redo (0: real, masked as is by the pass)
+            $this->app->fileRepository()->remask($file); // masked, to redo (0: real, masked as is by the pass)
             // only this document: the form must not be matched everywhere
             if (!$this->app->store->q('SELECT 1 FROM pii_doc_forms WHERE form = ? AND file != ?', [$form, $file])->fetchColumn()
                 && (string)$this->entities[$v['entity']]['source'] === 'manual' && $this->onlyHere($v['entity'])) {
@@ -852,10 +850,11 @@ final class Pii
     private function tickFile(int $file): void
     {
         if ($file <= 0 || !$this->enabled()) return;
-        $r = $this->app->store->q("SELECT text, pii FROM files WHERE id = ? AND status = 'ready'", [$file])->fetch();
-        if (!$r || $r['text'] === null) return;
+        $table = $this->app->fileRepository();
+        $r = $table->get($file, trashed: true);
+        if (!$r || $r['status'] !== 'ready' || $r['text'] === null) return;
         $new = (int)$r['pii'] === 0 ? $this->mask((string)$r['text'], $file) : $this->maskStored((string)$r['text'], $file); // 0: real
-        $this->app->store->q('UPDATE files SET text = ?, pii = 1 WHERE id = ?', [$new, $file]);
+        $table->set($file, ['text' => $new, 'pii' => 1]);
         if ($new !== $r['text']) $this->app->files()->index($file);
     }
 
@@ -961,9 +960,8 @@ final class Pii
     {
         $forms = $this->app->store->q('SELECT form, variant FROM pii_forms WHERE entity = ? ORDER BY id', [$e['id']])->fetchAll();
         $first = $forms[0]['form'] ?? $e['label'];
-        $docs = 0;
         $ph = '<' . $e['type'] . '_' . $e['id'];
-        $docs = (int)$this->app->store->q("SELECT COUNT(*) FROM files WHERE deleted_at IS NULL AND (text LIKE ? ESCAPE '\\')", ['%' . addcslashes($ph, '%_\\') . '%'])->fetchColumn();
+        $docs = $this->app->fileRepository()->countHolding($ph);
         return ['id' => (int)$e['id'], 'type' => $e['type'], 'label' => $first, 'placeholder' => substr($ph, 1), 'forms' => array_values(array_slice(array_column($forms, 'form'), 1)),
             'policy' => $e['policy'], 'source' => $e['source'], 'created' => (int)$e['created'], 'docs' => $docs];
     }

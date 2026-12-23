@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Talia says honestly that it already went ahead. Only words said aloud stop: a typed « stop » is a message like any other.
 // Mode trajet: answers said aloud while driving are told that nothing is shown.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{Agent, App, Approvals};
+use Talixio\{Agent, App, Approvals, QuickAnswers};
 
 $d = test_dir('talia-stop');
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS'];
@@ -22,9 +22,9 @@ $status = fn(int $id) => $app->approvals()->get($id)['status'];
 $yes = function (int $id) use ($app): string { $app->approvals()->readBack($id, 'web'); return $app->agent()->chat('web', Agent::SPOKEN . ' oui'); };
 
 foreach (['stop', 'Stop.', 'Talia, stop !', 'arrête', 'arrete tout', 'annule', 'annule ça', 'stop Talia'] as $w)
-    check("talia stop: « $w » is the word that cuts", Agent::isStop($w));
+    check("talia stop: « $w » is the word that cuts", QuickAnswers::isStop($w));
 foreach (['stop telling me about the weather', 'arrête de m\'envoyer ça', 'stoppez la routine du lundi', 'annule le rendez-vous de demain', 'non'] as $w)
-    check("talia stop: « $w » is not", !Agent::isStop($w));
+    check("talia stop: « $w » is not", !QuickAnswers::isStop($w));
 
 // a spoken « oui », then « stop » within the hold: nothing runs
 $a = $ask('mail-a');

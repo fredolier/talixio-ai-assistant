@@ -3,7 +3,7 @@ declare(strict_types=1);
 // 1.121.0 (B-1; PRD R160, R299): an objective launched from the chat or by voice (goal_start, approved first), followed with
 // « où en est l'objectif X ? », its report read with « compte rendu de l'objectif X », without the model.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{Agent, App, Tools};
+use Talixio\{Agent, App, Tools, QuickAnswers};
 
 $d = test_dir('talia-goal-status');
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS'];
@@ -19,7 +19,7 @@ $r = $app->tools->run('goal_start', ['machine' => 'nowhere', 'folder' => '/x', '
 check('goal status: called by the model, it becomes an approval request (nothing starts)', str_contains($r, 'Waiting for the user\'s approval') && !$app->store->q('SELECT COUNT(*) FROM agent_goals')->fetchColumn(), $r);
 
 foreach (["où en est l'objectif migration ?" => 'migration', 'Où en sont mes objectifs ?' => '', 'compte rendu de l’objectif « Site web »' => 'Site web', 'status of objective backup' => 'backup', 'où en est le projet' => null, 'statut ?' => null] as $said => $want)
-    check("goal status: « $said »", Agent::parseGoalStatus($said) === $want, var_export(Agent::parseGoalStatus($said), true));
+    check("goal status: « $said »", QuickAnswers::parseGoalStatus($said) === $want, var_export(QuickAnswers::parseGoalStatus($said), true));
 
 $reply = $app->agent()->chat('web', Agent::SPOKEN . ' où en sont mes objectifs ?');
 check('goal status: none, it says so', str_contains($reply, 'No objective is running'), $reply);

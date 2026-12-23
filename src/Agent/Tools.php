@@ -1471,9 +1471,7 @@ final class Tools
         elseif ($name === 'kb_search') { preg_match_all('/\(file #(\d+)/', $out, $m); $ids = array_map('intval', $m[1]); }
         else return false;
         if (!$ids) return true; // nothing found: nothing read
-        $ids = array_values(array_unique($ids));
-        $own = $this->app->store->q('SELECT COUNT(*) FROM files WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') AND ' . Files::OWN, $ids)->fetchColumn();
-        return (int)$own === count($ids);
+        return $this->app->files()->own(...$ids);
     }
 
     /** Run a browser action; if it submits a form that sends data, ask the user first and wait for the answer. */

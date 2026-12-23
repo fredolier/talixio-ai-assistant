@@ -39,13 +39,8 @@ final class Files
         return $declared;
     }
 
-    /**
-     * A library file that is the person's own writing (SQL, on the files table): a note they wrote in the app and last
-     * changed, or a document they uploaded from the app (1.72.2). Anything else is written by others for the guard.
-     */
     /** Seconds without a save after which a file edited as it is typed is read and indexed again (1.229.0). */
     public const DRAFT_IDLE = 90;
-    public const OWN = "((note = 1 AND changed_by = 'you') OR origin = 'upload')";
 
     public const VERSIONS_MAX = 20; // earlier contents kept per file (and each for Library::TRASH_DAYS days)
 
@@ -70,16 +65,15 @@ final class Files
         $dir = $c->filesDir() . '/' . date('Y/m');
         if (!is_dir($dir)) mkdir($dir, 0750, true);
         $kind = self::kind($mime, $name);
-        $st = $this->app->store;
+        $rows = $this->app->fileRepository();
         $lib->ensureFolder($folder);
-        $st->q('INSERT INTO files(name, mime, kind, size, path, created, folder, status, origin) VALUES(?,?,?,?,?,?,?,?,?)',
-            [$name, $mime, $kind, filesize($tmp), '', time(), $folder, $kind === 'other' ? 'ready' : 'pending', $origin]);
-        $id = (int)$st->db->lastInsertId();
+        $id = $rows->add(['name' => $name, 'mime' => $mime, 'kind' => $kind, 'size' => filesize($tmp), 'path' => '', 'created' => time(), 'folder' => $folder,
+            'status' => $kind === 'other' ? 'ready' : 'pending', 'origin' => $origin]);
         $path = "$dir/$id" . (preg_match('/\.([A-Za-z0-9]{1,10})$/', $name, $x) ? '.' . strtolower($x[1]) : ''); // the name lives in the database
         if (!@rename($tmp, $path) && !copy($tmp, $path)) throw new \RuntimeException('could not store the file');
         chmod($path, 0640);
         $duration = $kind === 'audio' ? self::duration($path) : null;
-        $st->q('UPDATE files SET path=?, duration=? WHERE id=?', [$path, $duration, $id]);
+        $rows->set($id, ['path' => $path, 'duration' => $duration]);
         $lib->touch($id, 'created');
         return $id;
     }
@@ -106,14 +100,14 @@ final class Files
         if ($mime === 'application/octet-stream' || $mime === 'text/plain' || $mime === 'application/x-empty') $mime = $f['mime']; // a guess no better than the one kept
         $kind = self::kind($mime, (string)$f['name']);
         if ($draft !== null && $f['status'] === 'ready' && $f['text'] !== null) {
-            $this->app->store->q('UPDATE files SET size = ?, mime = ?, origin = ?, stale = ? WHERE id = ?', [filesize($path), $mime, $origin, time(), $id]);
+            $this->app->fileRepository()->set($id, ['size' => filesize($path), 'mime' => $mime, 'origin' => $origin, 'stale' => time()]);
             $this->dropPreviews($id);
             $this->app->library()->touch($id, 'changed');
             return $this->get($id);
         }
         $this->app->store->deleteDocs(['file', 'transcript'], $id);
-        $this->app->store->q('UPDATE files SET size = ?, mime = ?, kind = ?, text = NULL, status = ?, duration = ?, origin = ?, stale = 0 WHERE id = ?', // new content: its origin is the new one's
-            [filesize($path), $mime, $kind, $kind === 'other' ? 'ready' : 'pending', $kind === 'audio' ? self::duration($path) : null, $origin, $id]);
+        $this->app->fileRepository()->set($id, ['size' => filesize($path), 'mime' => $mime, 'kind' => $kind, 'text' => null, 'status' => $kind === 'other' ? 'ready' : 'pending',
+            'duration' => $kind === 'audio' ? self::duration($path) : null, 'origin' => $origin, 'stale' => 0]); // new content: its origin is the new one's
         $this->dropPreviews($id);
         $this->app->library()->touch($id, 'changed');
         return $this->get($id);
@@ -185,14 +179,22 @@ final class Files
         return count($rows);
     }
 
+    /**
+     * Whether all these files are the person's own writing: notes they wrote in the app and last changed, or documents
+     * they uploaded from the app (1.72.2). Anything else is written by others for the guard.
+     */
+    public function own(int ...$ids): bool
+    {
+        $ids = array_unique($ids);
+        return $this->app->fileRepository()->countOwn($ids) === count($ids);
+    }
+
     /** A file; one in the trash only with $trashed (otherwise it is as if it were gone). The id of a file merged into another leads to that one. */
     public function get(int $id, bool $trashed = false): ?array
     {
-        $f = $this->app->store->q('SELECT * FROM files WHERE id=?' . ($trashed ? '' : ' AND deleted_at IS NULL'), [$id])->fetch() ?: null;
-        if ($f === null && !$trashed && ($to = $this->app->store->q('SELECT file_id FROM file_aliases WHERE id = ? AND id NOT IN (SELECT id FROM files)', [$id])->fetchColumn())) {
-            $f = $this->app->store->q('SELECT * FROM files WHERE id = ? AND deleted_at IS NULL', [(int)$to])->fetch() ?: null;
-        }
-        return $f;
+        $rows = $this->app->fileRepository();
+        $f = $rows->get($id, $trashed);
+        return $f === null && !$trashed && ($to = $rows->mergedInto($id)) ? $rows->get($to) : $f;
     }
 
     public static function duration(string $path): ?float
@@ -207,8 +209,8 @@ final class Files
         $f = $this->get($id) ?? throw new \RuntimeException("no file $id");
         if ($f['text'] !== null && $f['status'] === 'ready' && !$f['stale']) return $this->app->pii()->restore((string)$f['text']); // stored masked (pseudonymisation): the caller gets the real text
         // claim it, so the worker and a chat request never read (and pay for) the same file twice
-        $claimed = $this->app->store->q("UPDATE files SET status = 'processing' WHERE id = ? AND status != 'processing'", [$id])->rowCount() === 1;
-        if (!$claimed) {
+        $rows = $this->app->fileRepository();
+        if (!$rows->claim($id)) {
             $until = time() + 900;
             while (time() < $until) {
                 usleep(500_000);
@@ -217,20 +219,20 @@ final class Files
             }
             if ($f && $f['status'] === 'ready') return $this->app->pii()->restore((string)$f['text']);
             if ($f && $f['status'] === 'failed') throw new \RuntimeException((string)$f['text']);
-            $this->app->store->q("UPDATE files SET status = 'processing' WHERE id = ?", [$id]); // stale claim (crashed reader): take over
+            $rows->set($id, ['status' => 'processing']); // stale claim (crashed reader): take over
         }
         $taint = Privacy::$taint;
         Privacy::raise($this->app->privacy()->folderLevel((string)$f['folder'])); // transcription, image reading: by the rules of its folder
         try {
-            $this->app->store->q('UPDATE files SET stale = 0 WHERE id = ?', [$id]); // a save made while it is read marks it again
+            $rows->set($id, ['stale' => 0]); // a save made while it is read marks it again
             $text = $this->extract($f);
             if (!mb_check_encoding($text, 'UTF-8')) $text = mb_convert_encoding($text, 'UTF-8', 'UTF-8, ISO-8859-1');
             [$stored, $masked] = $this->app->pii()->storeText($id, $text); // pseudonymisation: what Talixio keeps of it is masked
-            $this->app->store->q("UPDATE files SET text=?, status='ready', pii=? WHERE id=?", [$stored, $masked, $id]);
+            $rows->set($id, ['text' => $stored, 'status' => 'ready', 'pii' => $masked]);
             $this->index($id);
             return $text; // the real text
         } catch (\Throwable $e) {
-            $this->app->store->q("UPDATE files SET status='failed', text=? WHERE id=?", ['(could not read this file: ' . $e->getMessage() . ')', $id]);
+            $rows->set($id, ['status' => 'failed', 'text' => '(could not read this file: ' . $e->getMessage() . ')']);
             Log::warn("reading file #$id ({$f['kind']}): {$e->getMessage()}");
             throw $e;
         } finally {
@@ -244,10 +246,11 @@ final class Files
      */
     public function knownText(int $id, string $text): bool
     {
-        if ($this->app->store->q("UPDATE files SET status = 'processing' WHERE id = ? AND status = 'pending'", [$id])->rowCount() !== 1) return false;
+        $rows = $this->app->fileRepository();
+        if (!$rows->claim($id, waiting: true)) return false;
         if (!mb_check_encoding($text, 'UTF-8')) $text = mb_convert_encoding($text, 'UTF-8', 'UTF-8, ISO-8859-1');
         [$stored, $masked] = $this->app->pii()->storeText($id, $text);
-        $this->app->store->q("UPDATE files SET text=?, status='ready', pii=? WHERE id=?", [$stored, $masked, $id]);
+        $rows->set($id, ['text' => $stored, 'status' => 'ready', 'pii' => $masked]);
         $this->index($id);
         return true;
     }
@@ -450,7 +453,7 @@ final class Files
             proc_close(self::$indexer);
             self::$indexer = null;
         }
-        $work = $this->app->store->q("SELECT 1 FROM files WHERE (status = 'pending' OR (stale > 0 AND stale < ?)) AND deleted_at IS NULL LIMIT 1", [time() - self::DRAFT_IDLE])->fetchColumn()
+        $work = $this->app->fileRepository()->waiting(time() - self::DRAFT_IDLE, 1)
             || ($this->app->cfg->autoFile !== 'off' && (new Filing($this->app))->pending());
         if (!$work) return;
         $p = proc_open([PHP_BINARY, dirname(__DIR__, 2) . '/bin/talixio', 'index'], [0 => ['file', '/dev/null', 'r'], 1 => ['file', 'php://stderr', 'w'], 2 => ['file', 'php://stderr', 'w']], $pipes);
@@ -466,15 +469,15 @@ final class Files
     }
 
     /** Files left half-read by a restart go back to the queue. */
-    public function recoverInterrupted(): void { $this->app->store->q("UPDATE files SET status = 'pending' WHERE status = 'processing'"); }
+    public function recoverInterrupted(): void { $this->app->fileRepository()->recoverInterrupted(); }
 
     /** Read and index waiting files (runs in the `talixio index` process; time-boxed). */
     public function processPending(float $seconds = 20): int
     {
         $n = 0; $until = microtime(true) + $seconds;
-        foreach ($this->app->store->q("SELECT id FROM files WHERE (status='pending' OR (stale > 0 AND stale < ?)) AND deleted_at IS NULL ORDER BY id LIMIT 20", [time() - self::DRAFT_IDLE])->fetchAll() as $r) {
+        foreach ($this->app->fileRepository()->waiting(time() - self::DRAFT_IDLE, 20) as $id) {
             if (microtime(true) > $until) break;
-            try { $this->text((int)$r['id']); } catch (\Throwable $e) { Log::warn("indexing file {$r['id']}: {$e->getMessage()}"); }
+            try { $this->text($id); } catch (\Throwable $e) { Log::warn("indexing file $id: {$e->getMessage()}"); }
             $n++;
         }
         if ($this->app->cfg->autoFile !== 'off') { // then: where should the new ones go?
@@ -610,8 +613,7 @@ final class Files
     {
         if (!class_exists(\ZipArchive::class)) throw new \RuntimeException('Downloading folders needs php-zip: run sudo ./install.sh again');
         $folder = Library::normalize($folder);
-        [$w, $a] = Library::within($folder);
-        $rows = $this->app->store->q("SELECT id, name, folder, path, size FROM files WHERE $w AND deleted_at IS NULL ORDER BY folder, name", $a)->fetchAll();
+        $rows = $this->app->fileRepository()->below($folder);
         if ($paths !== null) { // a selection of folders (and of files): their content, whole
             $paths = array_map([Library::class, 'normalize'], $paths);
             $rows = array_values(array_filter($rows, function ($r) use ($only, $paths) {

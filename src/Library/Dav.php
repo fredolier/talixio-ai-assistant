@@ -210,11 +210,11 @@ final class Dav
         if ($path === '/') return ['folder', '/'];
         $folder = Library::normalize(dirname($path)); $name = basename($path);
         if ($this->hidden($path) || $this->hidden($folder)) return null;
-        $st = $this->app->store;
-        $f = $st->q('SELECT * FROM files WHERE folder = ? AND name = ? AND deleted_at IS NULL ORDER BY id DESC LIMIT 1', [$folder, $name])->fetch();
+        $rows = $this->app->fileRepository();
+        $f = ($id = $rows->named($folder, $name)[0] ?? 0) ? $rows->get($id) : null;
         if (!$f && preg_match('/ \(#(\d+)\)(\.[^.]*)?$/', $name, $m)) {
-            $f = $st->q('SELECT * FROM files WHERE id = ? AND folder = ? AND deleted_at IS NULL', [(int)$m[1], $folder])->fetch();
-            if ($f && $this->shownName($f) !== $name) $f = false;
+            $f = $rows->get((int)$m[1]);
+            if ($f && ($f['folder'] !== $folder || $this->shownName($f) !== $name)) $f = null;
         }
         if ($f) return ['file', $f];
         $norm = Library::normalize($path);
@@ -225,7 +225,7 @@ final class Dav
 
     private function shownName(array $f): string
     {
-        $newest = (int)$this->app->store->q('SELECT MAX(id) FROM files WHERE folder = ? AND name = ? AND deleted_at IS NULL', [$f['folder'], $f['name']])->fetchColumn();
+        $newest = $this->app->fileRepository()->named((string)$f['folder'], (string)$f['name'])[0] ?? 0;
         return self::numbered((string)$f['name'], (int)$f['id'], $newest);
     }
 
@@ -459,12 +459,12 @@ final class Dav
         $lib = $this->app->library();
         $lib->createFolder($to);
         foreach ($lib->tree() as $t) if (str_starts_with($t['path'], "$from/")) $lib->createFolder($to . substr($t['path'], strlen($from)));
-        [$w, $a] = Library::within($from);
-        foreach ($this->app->store->q("SELECT * FROM files WHERE $w AND deleted_at IS NULL", $a)->fetchAll() as $f) {
+        $rows = $this->app->fileRepository();
+        foreach ($rows->below($from) as $f) {
             if (!is_file($f['path'])) continue;
             $tmp = tempnam(sys_get_temp_dir(), 'dav'); copy($f['path'], $tmp);
             $id = $this->app->files()->save($tmp, (string)$f['name'], (string)$f['mime'], $to . substr((string)$f['folder'], strlen($from)));
-            if ($f['note']) $this->app->store->q('UPDATE files SET note = 1 WHERE id = ?', [$id]);
+            if ($f['note']) $rows->set($id, ['note' => 1]);
             $lib->renameFile($id, (string)$f['name']);
         }
     }

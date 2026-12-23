@@ -3,7 +3,7 @@ declare(strict_types=1);
 // 1.68.2: the assessor's batch D, the agent board's reliability: « Work without asking » only for the sessions the board
 // starts, more steps that still ask, an objective's rules that let less through, and three ways a request was lost.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{AgentHub, App, Pilot};
+use Talixio\{AgentHub, App, Pilot, Goals};
 
 $root = dirname(__DIR__, 2);
 $d = test_dir('assess-d');
@@ -74,7 +74,7 @@ $ev = fn(string $sid, array $e) => $hub->event($e + ['session_id' => $sid, 'cwd'
 $ev('s0', ['hook_event_name' => 'SessionStart']);
 $hub->next('vm');
 $goal = function (array $allow, string $sid) use ($hub, $ev) {
-    $g = $hub->goalStart('vm', '/w/shop', "G $sid", 'Do it.', 'ls', $allow)['goal'];
+    $g = $hub->goals()->start('vm', '/w/shop', "G $sid", 'Do it.', 'ls', $allow)['goal'];
     $hub->next('vm'); $hub->jobReport('vm', $g['job'], 'started', 99, '');
     $ev($sid, ['hook_event_name' => 'SessionStart', 'talixio_job' => $g['job']]);
     return $g;
@@ -105,9 +105,9 @@ $round = function (array $g, string $sid, string $msg, array $says) use ($hub, $
     $ev($sid, ['hook_event_name' => 'Stop', 'last_assistant_message' => $msg]);
     $hub->jobReport('vm', $g['job'], 'exited', 0, '');
     $hub->next('vm');
-    $hub->goalReport('vm', $g['id'], "=== 0 1\nnope " . md5($msg) . "\n"); // a different result each time: progress
-    $hub->goalsTick(true);
-    $G = $hub->goal($g['id']);
+    $hub->goals()->report('vm', $g['id'], "=== 0 1\nnope " . md5($msg) . "\n"); // a different result each time: progress
+    $hub->goals()->tick(true);
+    $G = $hub->goals()->get($g['id']);
     $hub->next('vm'); $hub->jobReport('vm', $g['job'], 'started', 98, ''); // what was sent reaches it
     return $G;
 };
@@ -115,7 +115,7 @@ $g1 = $goal(['git'], 'gr');
 $G = $round($g1, 'gr', 'The tests pass on my branch. Shall I go on?', ['situation' => 'question', 'summary' => 'Ready.', 'question' => '', 'resume' => 'Yes: push the branch and open the pull request.',
     'needs_person' => false, 'level' => 'L2', 'confidence' => 0.9]);
 check('assess G5: a resume that pushes, deletes or pays is not sent by itself', $G['state'] === 'needs_you' && str_contains((string)$G['why'], 'always decide'), json_encode([$G['state'], $G['why']]));
-if ($G['state'] === 'needs_you') { $hub->goalAct($g1['id'], 'send'); $hub->next('vm'); $hub->jobReport('vm', $g1['job'], 'started', 98, ''); }
+if ($G['state'] === 'needs_you') { $hub->goals()->act($g1['id'], 'send'); $hub->next('vm'); $hub->jobReport('vm', $g1['job'], 'started', 98, ''); }
 $G = $round($g1, 'gr', 'Should I split the migration? (Level: L2)', ['situation' => 'question', 'summary' => 'Split?', 'question' => 'Split?', 'resume' => 'Yes, split it in two.',
     'needs_person' => false, 'level' => 'L2', 'confidence' => 0.9]);
 check('assess G5: a harmless one goes, and counts', $G['state'] === 'working', json_encode([$G['state'], $G['why']]));
@@ -140,10 +140,10 @@ check('assess G7: the hook waits less than its own timeout', AgentHub::claudeSet
 // the resume is written once, whoever gets there first (a listener's poll, the worker)
 $g2 = $goal([], 'gn');
 $ev('gn', ['hook_event_name' => 'Stop', 'last_assistant_message' => 'Done a step.']);
-$nudge = new ReflectionMethod(AgentHub::class, 'goalNudge');
-$nudge->invoke($hub, $hub->goal($g2['id']), 'Go on.', true); $nudge->invoke($hub, $hub->goal($g2['id']), 'Go on.', true);
+$nudge = new ReflectionMethod(Goals::class, 'nudge');
+$nudge->invoke($hub->goals(), $hub->goals()->get($g2['id']), 'Go on.', true); $nudge->invoke($hub->goals(), $hub->goals()->get($g2['id']), 'Go on.', true);
 $n = (int)$app->store->q("SELECT COUNT(*) FROM agent_commands WHERE session = 'claude-code:gn' AND kind = 'reply' AND delivered IS NULL")->fetchColumn();
-check('assess G7: two resumes of the same turn make one message and one run', $n === 1 && (int)$hub->goal($g2['id'])['runs'] === 1, "$n " . $hub->goal($g2['id'])['runs']);
+check('assess G7: two resumes of the same turn make one message and one run', $n === 1 && (int)$hub->goals()->get($g2['id'])['runs'] === 1, "$n " . $hub->goals()->get($g2['id'])['runs']);
 // answered in the terminal: the card goes back to « working » as soon as the tool runs
 $hub->event(['hook_event_name' => 'SessionStart', 'session_id' => 'tt', 'cwd' => '/w/shop'], 'vm');
 $hub->event(['hook_event_name' => 'PermissionRequest', 'session_id' => 'tt', 'cwd' => '/w/shop', 'tool_name' => 'Bash', 'tool_input' => ['command' => 'make build']], 'vm');

@@ -17,10 +17,13 @@ final class Microsoft
     /** Marks the events made for tasks (a named property of the event, invisible in Outlook). */
     private const TASK_PROP = 'String {00020329-0000-0000-C000-000000000046} Name talixioTask';
 
+    private OAuthTokens $oauth;
+
     /** $purpose: '' for the calendar, or the mail connection ('email', 'mailbox'). */
     public function __construct(private App $app, private string $purpose = '')
     {
         if (!in_array($purpose, self::PURPOSES, true)) throw new \InvalidArgumentException('Unknown Microsoft connection');
+        $this->oauth = new OAuthTokens($app->store, 'microsoft', $app->cfg->dataDir . ($purpose === '' ? '/microsoft.json' : "/microsoft-$purpose.json"));
     }
 
     private function scopes(): string { return $this->purpose === '' ? self::SCOPES : self::MAIL_SCOPES; }
@@ -40,15 +43,9 @@ final class Microsoft
     }
 
     public function configured(): bool { return $this->app->cfg->microsoftClientId !== '' && $this->app->cfg->microsoftClientSecret !== ''; }
-    public function connected(): bool { return $this->configured() && ($this->tokens()['refresh_token'] ?? '') !== ''; }
+    public function connected(): bool { return $this->configured() && $this->oauth->connected(); }
 
-    private function file(): string { return $this->app->cfg->dataDir . ($this->purpose === '' ? '/microsoft.json' : "/microsoft-{$this->purpose}.json"); }
-    public function tokens(): array { return JsonFile::read($this->file()); } // opened when sealed (audit S22)
-
-    private function saveTokens(array $t): void
-    {
-        JsonFile::write($this->file(), $t, 0600, 0, true); // sealed (audit S22), whole or not at all: a half-written token file would sign you out (audit Q12)
-    }
+    public function tokens(): array { return $this->oauth->all(); }
 
     /** Where Microsoft sends the user back; must be listed in the app registration exactly like this. */
     public static function redirectUri(string $publicUrl = ''): string { return preg_replace('#/api/google/callback$#', '/api/microsoft/callback', Google::redirectUri($publicUrl)); }
@@ -63,8 +60,7 @@ final class Microsoft
     public function authUrl(string $redirect): string
     {
         if (!$this->configured()) throw new \InvalidArgumentException('Fill in the Microsoft application ID and secret first (Settings → Calendar).');
-        $state = bin2hex(random_bytes(16));
-        $this->app->store->set('microsoft_state', json_encode(['state' => $state, 'ts' => time(), 'redirect' => $redirect, 'purpose' => $this->purpose]));
+        $state = $this->oauth->begin($redirect, ['purpose' => $this->purpose]);
         return $this->login('authorize') . '?' . http_build_query(['client_id' => $this->app->cfg->microsoftClientId, 'redirect_uri' => $redirect,
             'response_type' => 'code', 'response_mode' => 'query', 'scope' => $this->scopes(), 'prompt' => 'select_account', 'state' => $state]);
     }
@@ -76,10 +72,7 @@ final class Microsoft
      *  $error: what Microsoft sent back instead of a code. */
     public function finish(string $code, string $state, string $error = ''): string
     {
-        $saved = json_decode($this->app->store->get('microsoft_state'), true);
-        // a wrong state changes nothing: anyone can call this address, and must not cancel a sign-in in progress (audit, lot 6)
-        if (!is_array($saved) || !hash_equals((string)$saved['state'], $state) || $saved['ts'] < time() - 900) throw new \InvalidArgumentException('This sign-in link expired. Press "Connect" again.');
-        $this->app->store->set('microsoft_state', '');
+        $saved = $this->oauth->accept($state);
         $for = in_array($saved['purpose'] ?? '', self::PURPOSES, true) ? (string)$saved['purpose'] : '';
         $this->finished = $for; // the failure is shown with that connection too
         if ($error !== '') throw new \RuntimeException(str_contains($error, 'AADSTS50194') // an app for one organisation only
@@ -97,13 +90,9 @@ final class Microsoft
     {
         $t = $this->token(['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => $redirect, 'scope' => $this->scopes()]);
         if (empty($t['refresh_token'])) throw new \RuntimeException('Microsoft gave no lasting access: check that the app asks for offline_access, then connect again.');
-        $email = '';
-        if (!empty($t['id_token']) && count($p = explode('.', $t['id_token'])) === 3) {
-            $claims = json_decode(base64_decode(strtr($p[1], '-_', '+/')), true) ?: [];
-            $email = (string)($claims['email'] ?? $claims['preferred_username'] ?? '');
-        }
-        $this->saveTokens(['refresh_token' => $t['refresh_token'], 'access_token' => $t['access_token'] ?? '', 'expires' => time() + (int)($t['expires_in'] ?? 3000) - 60,
-            'email' => $email, 'connected' => time()]);
+        $claims = OAuthTokens::claims($t);
+        $email = (string)($claims['email'] ?? $claims['preferred_username'] ?? '');
+        $this->oauth->keep($t, ['email' => $email]);
         $this->app->store->set($this->errorKey(), '');
         return $email;
     }
@@ -111,7 +100,7 @@ final class Microsoft
     /** Microsoft has no revocation call for a single token: forgetting it is enough (remove the app at myapps.microsoft.com to revoke). */
     public function disconnect(): void
     {
-        if (!JsonFile::forget($this->file())) throw new \RuntimeException('The account could not be disconnected: its keys could not be removed from the server.');
+        $this->oauth->forget();
         $this->app->store->set($this->errorKey(), '');
     }
 
@@ -130,15 +119,8 @@ final class Microsoft
 
     public function accessToken(): string
     {
-        $t = $this->tokens();
-        if (empty($t['refresh_token'])) throw new \RuntimeException($this->purpose === '' ? 'Outlook is not connected' : 'The Microsoft account is not connected: press "Connect with Microsoft" under its Sign-in setting.');
-        if (($t['access_token'] ?? '') !== '' && ($t['expires'] ?? 0) > time()) return $t['access_token'];
-        $n = $this->token(['grant_type' => 'refresh_token', 'refresh_token' => $t['refresh_token'], 'scope' => $this->scopes()]);
-        $t['access_token'] = $n['access_token'];
-        $t['expires'] = time() + (int)($n['expires_in'] ?? 3000) - 60;
-        if (!empty($n['refresh_token'])) $t['refresh_token'] = $n['refresh_token']; // Microsoft rolls it
-        $this->saveTokens($t);
-        return $t['access_token'];
+        if (!$this->oauth->connected()) throw new \RuntimeException($this->purpose === '' ? 'Outlook is not connected' : 'The Microsoft account is not connected: press "Connect with Microsoft" under its Sign-in setting.');
+        return $this->oauth->access(fn(string $lasting) => $this->token(['grant_type' => 'refresh_token', 'refresh_token' => $lasting, 'scope' => $this->scopes()]));
     }
 
     /** $path: under the Graph base, or a full address (next pages). */

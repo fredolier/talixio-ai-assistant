@@ -40,11 +40,7 @@ final class Filing
     /** [folder, vec] of filed documents: the library is the training set. */
     private function examples(int $except): array
     {
-        $in = implode(',', array_fill(0, count(self::SKIP), '?'));
-        return $this->app->store->q("SELECT f.folder, e.vec FROM files f
-            JOIN docs d ON d.id = (SELECT MIN(id) FROM docs WHERE kind IN ('file','transcript') AND ref = f.id)
-            JOIN embeddings e ON e.doc_id = d.id AND e.model = ?
-            WHERE f.id != ? AND f.deleted_at IS NULL AND f.folder NOT IN ($in) AND f.folder != '/FAQ' AND substr(f.folder, 1, 5) != '/FAQ/' ORDER BY f.id DESC LIMIT 5000", [$this->app->embeddings->model(), $except, ...self::SKIP])->fetchAll(\PDO::FETCH_NUM);
+        return $this->app->fileRepository()->filedVectors($this->app->embeddings->model(), $except, self::SKIP);
     }
 
     /**
@@ -56,7 +52,7 @@ final class Filing
         $f = $this->app->files()->get($id);
         if (!$f || $f['status'] !== 'ready') return null;
         if (trim((string)$f['text']) === '' && !self::genericName($f['name']) && $f['folder'] === Library::INBOX) { // nothing to read: leave it
-            $this->app->store->q("UPDATE files SET suggestion = '{\"done\":true}' WHERE id = ?", [$id]);
+            $this->decided($id, 'done');
             return null;
         }
         $s = ['folder' => '', 'name' => $f['name'], 'why' => '', 'confidence' => 'low', 'by' => ''];
@@ -78,9 +74,9 @@ final class Filing
                 if ($needName && $m['name'] !== '') $s['name'] = $m['name'];
             }
         }
-        if ($s['folder'] === '' && $s['name'] === $f['name']) { $this->app->store->q("UPDATE files SET suggestion = '{\"done\":true}' WHERE id = ?", [$id]); return null; }
+        if ($s['folder'] === '' && $s['name'] === $f['name']) { $this->decided($id, 'done'); return null; }
         if ($s['folder'] === '') $s['folder'] = $f['folder'];
-        $this->app->store->q('UPDATE files SET suggestion = ? WHERE id = ?', [json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $id]);
+        $this->app->fileRepository()->set($id, ['suggestion' => json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
         if ($this->app->cfg->autoFile === 'auto' && $s['confidence'] === 'high' && $f['folder'] === Library::INBOX) {
             $this->apply($id);
             Log::info("filing: #$id → " . Library::join($s['folder'], $s['name']));
@@ -125,15 +121,18 @@ final class Filing
         $lib = $this->app->library();
         if ($folder !== '' && $folder !== $f['folder']) $f = $lib->moveFile($id, $folder);
         if ($name !== '' && $name !== $f['name']) $f = $lib->renameFile($id, $name);
-        $this->app->store->q("UPDATE files SET suggestion = '{\"done\":true}' WHERE id = ?", [$id]);
+        $this->decided($id, 'done');
         return $this->app->files()->get($id);
     }
 
-    public function dismiss(int $id): void { $this->app->store->q("UPDATE files SET suggestion = '{\"dismissed\":true}' WHERE id = ?", [$id]); }
+    public function dismiss(int $id): void { $this->decided($id, 'dismissed'); }
+
+    /** Nothing (more) to suggest for this file: 'done' or 'dismissed'. */
+    private function decided(int $id, string $how): void { $this->app->fileRepository()->set($id, ['suggestion' => json_encode([$how => true])]); }
 
     /** Inbox files ready and not yet looked at (background indexer). */
     public function pending(): array
     {
-        return array_map('intval', array_column($this->app->store->q("SELECT id FROM files WHERE folder = ? AND status = 'ready' AND suggestion IS NULL AND deleted_at IS NULL ORDER BY id LIMIT 10", [Library::INBOX])->fetchAll(), 'id'));
+        return $this->app->fileRepository()->toFile(Library::INBOX, 10);
     }
 }

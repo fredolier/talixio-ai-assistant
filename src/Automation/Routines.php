@@ -84,6 +84,8 @@ final class Routines
             'vote' => (int)$r['vote'], 'note' => $r['note'], 'message' => $r['message'] !== null ? (int)$r['message'] : null], $rows);
     }
 
+    public function feedbackCount(int $task): int { return (int)$this->app->store->q('SELECT COUNT(*) FROM routine_feedback WHERE task = ?', [$task])->fetchColumn(); }
+
     public function forget(int $id): bool { return $this->app->store->q('DELETE FROM routine_feedback WHERE id = ?', [$id])->rowCount() > 0; }
 
     /** For the routine's next run: what the user liked and didn't, so it adjusts. '' when there is none. */

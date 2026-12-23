@@ -21,9 +21,9 @@ check('loose ends: nothing at first', $le->find() === [] && $le->brief() === '' 
 $hub = $app->agentHub(); $hub->token();
 foreach (['shop', 'site', 'new'] as $i => $f) $hub->event(['hook_event_name' => 'SessionStart', 'session_id' => "s$i", 'cwd' => "/w/$f"], 'vm'); // the machine reports its folders
 $hub->next('vm');
-$g1 = $hub->goalStart('vm', '/w/shop', 'Migrate the shop', 'Migrate it.', 'make test')['goal'];
-$g2 = $hub->goalStart('vm', '/w/site', 'Site redesign', 'Redo it.', 'make test')['goal'];
-$g3 = $hub->goalStart('vm', '/w/new', 'Fresh one', 'Go.', 'make test')['goal'];
+$g1 = $hub->goals()->start('vm', '/w/shop', 'Migrate the shop', 'Migrate it.', 'make test')['goal'];
+$g2 = $hub->goals()->start('vm', '/w/site', 'Site redesign', 'Redo it.', 'make test')['goal'];
+$g3 = $hub->goals()->start('vm', '/w/new', 'Fresh one', 'Go.', 'make test')['goal'];
 $st->q("UPDATE agent_goals SET state = 'working', updated = ? WHERE id = ?", [$now - 4 * $day, $g1['id']]);
 $st->q("UPDATE agent_goals SET state = 'needs_you', updated = ? WHERE id = ?", [$now - 2 * $day, $g2['id']]);
 $st->q("UPDATE agent_goals SET state = 'stopped', updated = ? WHERE id = ?", [$now - 9 * $day, $g3['id']]);

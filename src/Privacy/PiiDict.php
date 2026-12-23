@@ -119,7 +119,7 @@ final class PiiDict
     {
         if (!$this->app->pii()->enabled()) return;
         $this->app->pii()->schema();
-        $this->app->store->q("UPDATE files SET pii = 2 WHERE pii = 1"); // 2: masked, to redo (0 now means real: masked as it is)
+        $this->app->fileRepository()->remaskAll(); // 2: masked, to redo (0 now means real: masked as it is)
     }
 
     /**

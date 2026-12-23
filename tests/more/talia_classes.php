@@ -6,7 +6,7 @@ declare(strict_types=1);
 // money) is never approved by voice. Settings can make an action stricter, never looser. « oui, mais … » sets the request
 // aside and the model prepares it again with the change.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{Agent, App, Approvals, VoiceRules};
+use Talixio\{Agent, App, Approvals, VoiceRules, QuickAnswers};
 
 $d = test_dir('talia-classes');
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS'];
@@ -66,7 +66,7 @@ $app->agent()->chat('web', Agent::SPOKEN . ' oui');
 check('voice classes: a note is approved by voice (held, then runs)', $status($note) === 'held');
 
 // « oui, mais … »
-check('yes but: parsed', Agent::parseYesBut('oui, mais en français') === 'en français' && Agent::parseYesBut('Yes but shorter please') === 'shorter please' && Agent::parseYesBut('oui') === null && Agent::parseYesBut('mais non') === null);
+check('yes but: parsed', QuickAnswers::parseYesBut('oui, mais en français') === 'en français' && QuickAnswers::parseYesBut('Yes but shorter please') === 'shorter please' && QuickAnswers::parseYesBut('oui') === null && QuickAnswers::parseYesBut('mais non') === null);
 $fake = new FakeModel();
 $fake->script = function ($last, $tools, $on) { $on(['model' => 'fake', 'in' => 1, 'out' => 1, 'cache_read' => 0, 'cache_write' => 0, 'cost' => null]); return 'Je le refais en français.'; };
 $app->providerOverride = $fake;

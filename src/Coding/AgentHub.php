@@ -84,6 +84,10 @@ final class AgentHub
         $app->store->addColumn('agent_goals', 'wait_until', 'INTEGER NOT NULL DEFAULT 0'); // 1.59.1: Claude Code's usage limit resets then
     }
 
+    private ?Goals $goals = null;
+    /** The objectives: the sessions the board keeps going until their checks pass. */
+    public function goals(): Goals { return $this->goals ??= new Goals($this->app, $this); }
+
     // ---------- the machine side (Bearer token) ----------
 
     /**
@@ -218,7 +222,7 @@ final class AgentHub
             $this->app->store->q("UPDATE agent_jobs SET session = ?, state = 'running', updated = ? WHERE id = ?", [$id, $now, $job]);
             $set['job'] = $job; $s['job'] = $job;
             $this->log($id, $j['by'], 'started', $j['prompt']);
-            $this->app->store->q("UPDATE agent_goals SET session = ?, state = CASE WHEN state = 'starting' THEN 'working' ELSE state END, updated = ? WHERE job = ? AND session = ''", [$id, $now, $job]);
+            $this->goals()->sessionStarted($job, $id);
         }
         $stop = (int)$s['stop'] === 1 && in_array($kind, ['PreToolUse', 'PermissionRequest', 'Notification', 'Stop'], true);
         if (($e['cwd'] ?? '') !== '') $set['cwd'] = mb_substr((string)$e['cwd'], 0, 300);
@@ -265,7 +269,7 @@ final class AgentHub
                 $this->log($id, 'agent', 'permission', $q);
                 // 1.67.4: an answer to an earlier request that never reached its hook is not this one's
                 $this->app->store->q("UPDATE agent_commands SET delivered = -1 WHERE session = ? AND delivered IS NULL AND kind IN ('allow','deny')", [$id]);
-                $goalSays = $this->goalPerm($id, (string)($e['tool_name'] ?? ''), (array)($e['tool_input'] ?? []), $safe, (string)($set['cwd'] ?? $s['cwd']),
+                $goalSays = $this->goals()->permission($id, (string)($e['tool_name'] ?? ''), (array)($e['tool_input'] ?? []), $safe, (string)($set['cwd'] ?? $s['cwd']),
                     is_array($e['talixio_paths'] ?? null) ? $e['talixio_paths'] : []); // S1: the paths as the machine reaches them (agent-hook.sh)
                 $auto = $goalSays ?? $this->permAuto($keys, (string)($set['cwd'] ?? $s['cwd']));
                 if ($auto === '' && $this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An agent asks for permission'), self::label($s) . ': ' . mb_substr($q, 0, 200), type: 'agent');
@@ -313,7 +317,7 @@ final class AgentHub
                     ['keys' => substr($auto, 5), 'n' => self::LEARN_AT]),
             });
         }
-        if ($kind === 'Stop' && !$stop) $this->goalTurnEnded($id);
+        if ($kind === 'Stop' && !$stop) $this->goals()->turnEnded($id);
         if ($kind === 'Stop' && !$stop && $last !== '') { try { $this->app->pilot()->wakeBoard(); } catch (\Throwable $e) { Log::warn("pilot: {$e->getMessage()}"); } } // 1.39.0: the assistant looks at it soon
         return [200, ['seq' => (int)($set['seq'] ?? $s['seq']), 'id' => $id] + ($stop ? ['stop' => true] : [])];
     }
@@ -455,8 +459,7 @@ final class AgentHub
             $this->decided($s, (string)$s['last_message'], $text, $by, $meta); // the first answer to this turn (a second one adds to it)
         $this->app->store->q('INSERT INTO agent_commands(session, ts, kind, text, by) VALUES(?,?,?,?,?)', [$id, time(), $kind, $text, $by]);
         $this->log($id, $by, 'queued', $kind === 'reply' ? $text : $kind);
-        if ($kind === 'reply' && $by === 'you' && ($g = $this->goalOf($id)) && $g['state'] === 'needs_you') // 1.59.1: answered in the session: the objective goes on
-            $this->goalSet((int)$g['id'], ['state' => 'working', 'ask' => '', 'why' => '']);
+        if ($kind === 'reply' && $by === 'you') $this->goals()->answered($id);
         if ($kind === 'reply' && $s['state'] === 'waiting' && (int)$s['job'] > 0) // 1.50.0: its process ended with its turn: the listener resumes it with the reply
             $this->app->store->q("UPDATE agent_jobs SET state = 'resume', updated = ? WHERE id = ? AND state = 'exited'", [time(), $s['job']]);
         $this->update($id, ['seen' => time()]);
@@ -499,14 +502,14 @@ final class AgentHub
     /** The board: every session not forgotten, newest first, with the revision the page polls to know whether to redraw. */
     public function board(): array
     {
-        $this->goalSync();
+        $this->goals()->sync();
         $rows = $this->app->store->q("SELECT * FROM agent_sessions ORDER BY updated DESC LIMIT 200")->fetchAll();
         $jobs = $this->app->store->q("SELECT * FROM agent_jobs WHERE session = '' AND state NOT IN ('cancelled','exited') ORDER BY id DESC LIMIT 50")->fetchAll();
         $sug = [];
         try { $sug = $this->app->pilot()->boardProposals(); } catch (\Throwable) {}
         return ['rev' => (int)$this->app->store->get('agents.rev'), 'sessions' => array_map(fn($s) => $this->shape($s) + ['suggested' => $s['state'] === 'waiting' && isset($sug[Pilot::boardKey($s['id'], (int)$s['seq'])])], $rows),
             'jobs' => array_map(fn($j) => $this->shapeJob($j), $jobs), 'machines' => $this->machines(),
-            'connected' => $this->connected(), 'notify' => $this->notifyMode(), 'perms' => $this->permMode(), 'goals' => $this->goals(), 'usage' => $this->usageNow(), 'costs' => $this->costs()] + $this->tokens();
+            'connected' => $this->connected(), 'notify' => $this->notifyMode(), 'perms' => $this->permMode(), 'goals' => $this->goals()->all(), 'usage' => $this->usageNow(), 'costs' => $this->costs()] + $this->tokens();
     }
 
     /**
@@ -878,18 +881,14 @@ final class AgentHub
         $was = (int)$this->app->store->q('SELECT polled FROM agent_machines WHERE machine = ?', [$machine])->fetchColumn();
         $this->app->store->q('INSERT INTO agent_machines(machine, polled) VALUES(?,?) ON CONFLICT(machine) DO UPDATE SET polled = excluded.polled', [$machine, time()]);
         if (time() - $was >= 30) $this->bumpRev(); // it starts listening: the board offers it
-        try { $this->goalsTick(); } catch (\Throwable $e) { Log::warn("objectives: {$e->getMessage()}"); } // 1.57.0: on its poll too, worker or not
+        try { $this->goals()->tick(); } catch (\Throwable $e) { Log::warn("objectives: {$e->getMessage()}"); } // 1.57.0: on its poll too, worker or not
         $j = $this->app->store->q("SELECT * FROM agent_jobs WHERE machine = ? AND stop = 1 AND state IN ('started','running') ORDER BY id LIMIT 1", [$machine])->fetch();
         if ($j) {
             $this->app->store->q("UPDATE agent_jobs SET stop = 2, updated = ? WHERE id = ?", [time(), $j['id']]); // 2: sent to the listener
             return [200, "stop\n{$j['id']}\n"];
         }
         // 1.57.0: an objective's checks, after its session's turn: run by the listener in the objective's folder
-        $g = $this->app->store->q("SELECT * FROM agent_goals WHERE machine = ? AND state = 'checking' AND sent < ? ORDER BY id LIMIT 1", [$machine, time() - self::CHECK_WAIT])->fetch();
-        if ($g) {
-            $this->app->store->q('UPDATE agent_goals SET sent = ?, updated = ? WHERE id = ?', [time(), time(), $g['id']]);
-            return [200, "check\n{$g['id']}\n{$g['cwd']}\n" . implode("\n", array_column(json_decode($g['checks'], true) ?: [], 'cmd'))];
-        }
+        if ($g = $this->goals()->toCheck($machine)) return [200, "check\n{$g['id']}\n{$g['cwd']}\n" . implode("\n", $g['commands'])];
         // 1.50.0: a reply to a session it started: claude -p --resume <session> with the reply as the prompt. 1.52.1: a resume
         // the listener did not confirm within RESUME_WAIT (an older listener, or one that lost it) is offered again; the
         // replies count as delivered only once it says it started
@@ -954,13 +953,12 @@ final class AgentHub
             $this->app->store->q('UPDATE agent_jobs SET state = ?, log = ?, updated = ? WHERE id = ?', [$failed ? 'failed' : 'exited', $log, $now, $jid]);
             $s = $j['session'] !== '' ? $this->get($j['session']) : null;
             if (!$failed && $s && $s['state'] === 'waiting' && (int)$j['stop'] === 0) { // 1.50.0: claude -p ends with its turn: a reply resumes it
-                $pending = (int)$this->app->store->q("SELECT COUNT(*) FROM agent_commands WHERE session = ? AND delivered IS NULL AND kind = 'reply'", [$s['id']])->fetchColumn();
-                if ($pending) $this->app->store->q("UPDATE agent_jobs SET state = 'resume' WHERE id = ?", [$jid]);
-            } elseif (!$failed && $s && !in_array($s['state'], ['ended', 'stopped'], true) && (int)$j['stop'] === 0 && $this->goalOf($s['id'])) {
+                if ($this->replyPending($s['id'])) $this->app->store->q("UPDATE agent_jobs SET state = 'resume' WHERE id = ?", [$jid]);
+            } elseif (!$failed && $s && !in_array($s['state'], ['ended', 'stopped'], true) && (int)$j['stop'] === 0 && $this->goals()->covers($s['id'])) {
                 // 1.59.0: in an objective, a run whose process ended before its turn did (an error, a limit) is read like a turn
                 $this->update($s['id'], ['state' => 'waiting', 'doing' => '', 'question' => '', 'seq' => (int)$s['seq'] + 1, 'updated' => $now]);
                 $this->log($s['id'], 'agent', 'notice', I18n::t($this->app, 'Its process ended before its turn did: the objective goes on, the assistant reads why.'));
-                $this->goalTurnEnded($s['id'], $log !== '' ? $log : '(no output)');
+                $this->goals()->turnEnded($s['id'], $log !== '' ? $log : '(no output)');
             } elseif ($s && $s['state'] !== 'ended') {
                 $this->update($s['id'], ['state' => $s['state'] === 'stopped' || $j['stop'] > 0 ? 'stopped' : 'ended', 'stop' => 0, 'doing' => '', 'seq' => (int)$s['seq'] + 1, 'updated' => $now]);
                 $this->log($s['id'], 'agent', 'end', 'The process ended.');
@@ -989,63 +987,8 @@ final class AgentHub
             'state' => $j['state'], 'log' => $j['log'], 'stopping' => (int)$j['stop'] > 0, 'by' => $j['by'], 'created' => (int)$j['created'], 'updated' => (int)$j['updated']];
     }
 
-    // ---------- objectives (1.57.0) ----------
+    // ---------- the board by project (1.111.0) ----------
 
-    /** How long a check handed to the listener may run before it is offered again. */
-    private const CHECK_WAIT = 1800;
-    /** The states in which the board keeps an objective going. */
-    private const GOAL_ACTIVE = ['starting', 'working', 'checking', 'checked', 'needs_you', 'reporting'];
-    /** What « Check first » an objective may allow when you tick it; the rest is never allowed by an objective. */
-    public const GOAL_ALLOW = ['git', 'delete', 'install', 'network', 'script'];
-    /** A check: one command, plain words only (no quotes, $, ;, |, &, >, <, *, ~): the listener runs exactly that. */
-    private const CHECK_RE = '#^[A-Za-z0-9_./:=,@+-]+( [A-Za-z0-9_./:=,@+-]+)*$#';
-
-    /**
-     * Start an objective: a session in a folder of a listening machine, kept going until every check passes, then asked
-     * for its report. $checks: one per line, "command" (passes on exit code 0) or "command => text" (passes when its
-     * output holds the text). $allow: the « Check first » kinds it may do (GOAL_ALLOW), and 'ask' to send you the rest
-     * instead of refusing it.
-     */
-    public function goalStart(string $machine, string $cwd, string $title, string $prompt, string $checks, array $allow = [], string $report = '', int $maxRuns = 20, int $hours = 12, string $by = 'you', string $guide = ''): array
-    {
-        $guide = mb_substr(trim($guide), 0, 3000);
-        $title = mb_substr(trim(preg_replace('/\s+/', ' ', $title)), 0, 200);
-        if ($title === '') throw new \InvalidArgumentException('Give the objective a name.');
-        $list = [];
-        foreach (preg_split('/\r?\n/', $checks) as $line) {
-            if (trim($line) === '') continue;
-            [$cmd, $expect] = array_map('trim', explode('=>', $line, 2) + [1 => '']);
-            $cmd = preg_replace('/\s+/', ' ', $cmd);
-            if (strlen($cmd) > 300 || !preg_match(self::CHECK_RE, $cmd)) throw new \InvalidArgumentException(I18n::t($this->app, 'A check is one command in plain words (no quotes, $, ;, |, &, >, < or *): {cmd}', ['cmd' => mb_substr($cmd, 0, 80)]));
-            if (PermCheck::bash($cmd)['level'] === 'risk') throw new \InvalidArgumentException(I18n::t($this->app, 'A check must not change anything risky: {cmd}', ['cmd' => $cmd]));
-            $list[] = ['cmd' => $cmd, 'expect' => mb_substr($expect, 0, 200)];
-        }
-        if (!$list) throw new \InvalidArgumentException('Give at least one check: the command that says the objective is met.');
-        if (count($list) > 5) throw new \InvalidArgumentException('At most 5 checks.');
-        $allow = array_values(array_intersect([...self::GOAL_ALLOW, 'ask'], $allow));
-        $maxRuns = max(1, min(100, $maxRuns)); $hours = max(1, min(72, $hours));
-        $report = mb_substr(trim($report), 0, 2000) ?: 'Write the final status report: what was done, what each check shows now, what is left for people and who owns it, and the CI status. Say "not read" for anything a command did not answer.';
-        $lines = implode("\n", array_map(fn($c) => '- `' . $c['cmd'] . '`' . ($c['expect'] !== '' ? ' (its output shows "' . $c['expect'] . '")' : ' (exit code 0)'), $list));
-        $full = trim($prompt) . "\n\n" . "Objective, set on the Talixio board: $title.\nIt is met when every one of these checks passes, run from the project folder:\n$lines\n\n"
-            . "Work through it on your own, step after step, without waiting for a confirmation: you have it. Ask only for a decision that is not yours to take "
-            . "(product direction, values, anything irreversible). End each turn with a short status: what you did, and what comes next. "
-            . "After each of your turns the board runs the checks and tells you what is still missing."
-            . ($guide !== '' ? "\n\nThe user's guidelines for this objective:\n$guide" : '');
-        $job = $this->start($machine, $cwd, $full, $by)['job'];
-        $now = time();
-        $this->app->store->q("INSERT INTO agent_goals(machine, cwd, title, prompt, guide, checks, report, allow, job, state, max_runs, deadline, created, updated) VALUES(?,?,?,?,?,?,?,?,?,'starting',?,?,?,?)",
-            [$machine, $cwd, $title, trim($prompt), $guide, (string)json_encode($list, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), $report, implode(',', $allow), $job['id'], $maxRuns, $now + $hours * 3600, $now, $now]);
-        $gid = (int)$this->app->store->db->lastInsertId();
-        $this->bumpRev();
-        return ['goal' => $this->shapeGoal($this->goal($gid))];
-    }
-
-    /** Does an objective keep this session going? */
-    public function inGoal(string $session): bool { return $this->goalOf($session) !== null; }
-
-    public function goal(int $id): ?array { $g = $this->app->store->q('SELECT * FROM agent_goals WHERE id = ?', [$id])->fetch(); return $g ?: null; }
-
-    /** The objectives on the board, the active ones first. */
     /** The project a folder is: its last part, for Windows paths too (« D:\\dev\\talixio-backup » → talixio-backup). */
     public static function projectOf(string $cwd): string
     {
@@ -1140,422 +1083,6 @@ final class AgentHub
     public static function parseStatus(string $text): ?string
     {
         return preg_match('/^\s*(?:status|statut|état|etat)(?:\s+(?:de|du|of)?\s*([\p{L}\p{N}._ -]{1,60}?))?\s*[?.!]*\s*$/iu', $text, $m) ? trim($m[1] ?? '') : null;
-    }
-
-    public function goals(): array
-    {
-        return array_map(fn($g) => $this->shapeGoal($g), $this->app->store->q("SELECT * FROM agent_goals ORDER BY CASE WHEN state IN ('" . implode("','", self::GOAL_ACTIVE) . "') THEN 0 ELSE 1 END, updated DESC LIMIT 30")->fetchAll());
-    }
-
-    private function shapeGoal(array $g): array
-    {
-        return ['id' => (int)$g['id'], 'machine' => $g['machine'], 'cwd' => $g['cwd'], 'project' => basename((string)$g['cwd']), 'title' => $g['title'], 'guide' => (string)($g['guide'] ?? ''),
-            'ask' => json_decode((string)($g['ask'] ?? ''), true) ?: null,
-            'checks' => json_decode($g['checks'], true) ?: [], 'allow' => array_values(array_filter(explode(',', (string)$g['allow']))), 'session' => $g['session'],
-            'job' => (int)$g['job'], 'state' => $g['state'], 'active' => in_array($g['state'], self::GOAL_ACTIVE, true), 'runs' => (int)$g['runs'],
-            'max_runs' => (int)$g['max_runs'], 'deadline' => (int)$g['deadline'], 'result' => json_decode((string)$g['result'], true) ?: [], 'checked' => (int)$g['checked'],
-            'why' => $g['why'], 'created' => (int)$g['created'], 'updated' => (int)$g['updated']];
-    }
-
-    private function goalSet(int $id, array $set): void
-    {
-        $set['updated'] = time();
-        $this->app->store->q('UPDATE agent_goals SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($set))) . ' WHERE id = ?', [...array_values($set), $id]);
-        $this->bumpRev();
-    }
-
-    private function goalOf(string $session): ?array
-    {
-        $g = $this->app->store->q("SELECT * FROM agent_goals WHERE session = ? AND state IN ('" . implode("','", self::GOAL_ACTIVE) . "') ORDER BY id DESC LIMIT 1", [$session])->fetch();
-        return $g ?: null;
-    }
-
-    /**
-     * A permission request from an objective's session, in its folder: null (not for the objective: the usual rules), else
-     * 'goal' (allowed) or 'goal-deny:<why>'. Allowed: what reads or changes things in the project, and the « Check first »
-     * kinds you ticked; never pushing to main or master or forcing a push, its own settings, the system, a deploy or
-     * code it cannot show. The rest is refused (the agent is told to do it another way), or sent to you when you said so.
-     */
-    private function goalPerm(string $session, string $tool, array $in, array $safe, string $cwd, array $real = []): ?string
-    {
-        $g = $this->goalOf($session);
-        if (!$g || ($cwd !== $g['cwd'] && !str_starts_with($cwd, rtrim($g['cwd'], '/') . '/'))) return null;
-        $allow = array_filter(explode(',', (string)$g['allow']));
-        $no = fn(string $why) => in_array('ask', $allow, true) ? null : "goal-deny:$why";
-        if (str_starts_with($tool, 'mcp__')) return $no('a tool outside the project');
-        if (in_array($tool, ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'], true)) {
-            $p = (string)($in['file_path'] ?? $in['notebook_path'] ?? '');
-            if ($safe['level'] === 'risk') return 'goal-deny:settings';
-            return str_starts_with($p, rtrim($g['cwd'], '/') . '/') ? 'goal' : $no('a file outside the project');
-        }
-        if (in_array($tool, ['WebFetch', 'WebSearch'], true)) return in_array('network', $allow, true) ? 'goal' : $no('network');
-        if ($safe['level'] !== 'risk') return 'goal';
-        $why = (string)$safe['why'];
-        if ($tool === 'Bash') { // 1.68.2: every risk of the command, not only its first
-            $cmd = (string)($in['command'] ?? '');
-            foreach (PermCheck::risks($cmd) ?? [$why] as $w) {
-                if ($w === 'git' && preg_match(self::PUSH_NEVER, $cmd)) return 'goal-deny:git';
-                if (!in_array($w, self::GOAL_ALLOW, true)) return "goal-deny:$w";
-                if (!in_array($w, $allow, true)) return $no($w);
-                // S1: on the paths the machine really reaches (links and .. followed), which agent-hook.sh sends; none sent: a no
-                if ($w === 'delete' && !PermCheck::deletesInside($cmd, $cwd, (string)$g['cwd'], $real)) return $no('a deletion outside the project');
-            }
-            return 'goal';
-        }
-        if (in_array($why, self::GOAL_ALLOW, true) && in_array($why, $allow, true)) return 'goal';
-        return in_array($why, self::GOAL_ALLOW, true) ? $no($why) : "goal-deny:$why";
-    }
-
-    /**
-     * A push an objective never makes, even with « git » ticked: forced (-f, --force…, a +ref), to main or master, or one
-     * that deletes a branch or a tag (--delete, -d, :ref, --prune) or pushes them all (--mirror, --all) (1.68.2).
-     */
-    private const PUSH_NEVER = '/\bgit\b.*\bpush\b.*(\s(-f|--force\S*|--mirror|--all|--prune|--delete|-d)\b|\s[:+]\S|[\s:+](main|master)\b)/';
-
-    /** A turn of an objective's session ended: the checks run next (on its listener). */
-    private function goalTurnEnded(string $session, string $crash = ''): void
-    {
-        $g = $this->goalOf($session);
-        if (!$g) return;
-        if ($g['state'] === 'reporting') { // its report: the objective is done
-            $s = $this->get($session);
-            $this->goalSet((int)$g['id'], ['state' => 'done', 'why' => '']);
-            $this->log($session, 'assistant', 'notice', I18n::t($this->app, 'Objective met: {title}.', ['title' => $g['title']]));
-            if ($this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective met: {title}', ['title' => $g['title']]), mb_substr(trim((string)($s['last_message'] ?? '')), 0, 1500), type: 'agent');
-            return;
-        }
-        $this->goalSet((int)$g['id'], ['state' => 'checking', 'sent' => 0, 'ask' => '', 'crash' => mb_substr($crash, -3000), 'wait_until' => 0]);
-    }
-
-    /**
-     * The listener's check results: "=== <n> <exit code>" then that check's output, for each check. Met: every check
-     * passes; the session is then asked for its report. Not met: it is told what is missing and goes on, unless the
-     * assistant answers it or proposes you an answer first, it made no progress (the same results 3 times), or it ran
-     * out of runs or time.
-     */
-    public function goalReport(string $machine, int $gid, string $body): array
-    {
-        $g = $this->goal($gid);
-        $machine = mb_substr(trim(preg_replace('/[^\w .@-]+/u', '', $machine)), 0, 40);
-        if (!$g || $g['machine'] !== $machine) return [404, ['error' => 'no such objective']];
-        if ($g['state'] !== 'checking') return [200, ['ok' => true]]; // stopped meanwhile, or a late copy
-        $checks = json_decode($g['checks'], true) ?: [];
-        // 1.59.1: after the checks, the listener adds a fingerprint of the project's git state (HEAD, status, diff): a
-        // workflow that takes its steps changes the project even while the final check still shows the same
-        $git = '';
-        if (preg_match('/^=== git\n(.*)\z/ms', $body, $gm, PREG_OFFSET_CAPTURE)) { $git = trim($gm[1][0]); $body = substr($body, 0, $gm[0][1]); }
-        $parts = preg_split('/^=== (\d+) (\d+)\n?/m', $body, -1, PREG_SPLIT_DELIM_CAPTURE);
-        $out = [];
-        for ($i = 1; $i + 1 < count($parts); $i += 3) $out[(int)$parts[$i]] = ['code' => (int)$parts[$i + 1], 'out' => mb_substr(rtrim((string)($parts[$i + 2] ?? '')), -2500)];
-        $res = []; $met = true;
-        foreach ($checks as $n => $c) {
-            $r = $out[$n] ?? ['code' => -1, 'out' => '(no result)'];
-            $ok = $r['code'] >= 0 && ($c['expect'] !== '' ? str_contains($r['out'], $c['expect']) : $r['code'] === 0);
-            $met = $met && $ok;
-            $res[] = ['cmd' => $c['cmd'], 'expect' => $c['expect'], 'code' => $r['code'], 'ok' => $ok, 'out' => $r['out']];
-        }
-        $fp = sha1(json_encode([array_map(fn($r) => [$r['code'], $r['out']], $res), $git]));
-        $same = $fp === $g['fp'] ? (int)$g['same'] + 1 : 0;
-        $this->goalSet($gid, ['state' => $met ? 'reporting' : 'checked', 'checked' => time(), 'result' => (string)json_encode($res, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 'fp' => $fp, 'same' => $same]);
-        if ($met) {
-            $this->log($g['session'], 'assistant', 'notice', I18n::t($this->app, 'Every check of the objective passes: the agent is asked for its report.'));
-            $this->goalNudge($this->goal($gid), "The objective is met: every check passes.\n\n" . $g['report'] . "\nDo not start new work.");
-            return [200, ['ok' => true]];
-        }
-        $this->goalDecide($this->goal($gid));
-        return [200, ['ok' => true]];
-    }
-
-    /** Worker tick: the objectives whose checks came back while the assistant was still reading the turn. */
-    public function goalsTick(bool $worker = false): void
-    {
-        $this->goalSync();
-        foreach ($this->app->store->q("SELECT * FROM agent_goals WHERE state = 'checked'")->fetchAll() as $g) $this->goalDecide($g, $worker);
-    }
-
-    /** How long a turn waits for the worker's reading before it goes on with the board's plain word (1.59.0). */
-    public const READ_WAIT = 300;
-    private const SITUATION = ['question' => 'a question', 'blocked' => 'it is blocked', 'stage_done' => 'a step is done', 'error' => 'an error',
-        'claims_done' => 'it says it is done', 'other' => 'other'];
-
-    /** What follows a check that did not pass (see goalReport). */
-    private function goalDecide(array $g, bool $worker = false): void
-    {
-        $s = $this->get((string)$g['session']);
-        if (!$s) return;
-        $gid = (int)$g['id'];
-        $pending = (int)$this->app->store->q("SELECT COUNT(*) FROM agent_commands WHERE session = ? AND delivered IS NULL AND kind = 'reply'", [$s['id']])->fetchColumn();
-        if ($pending) { $this->goalSet($gid, ['state' => 'working']); return; } // an answer already goes to it (yours, or the assistant's)
-        if ($s['state'] === 'working') { $this->goalSet($gid, ['state' => 'working']); return; } // it goes on already (you typed in its terminal)
-        // 1.59.1: Claude Code hit its usage limit: retrying now fails the same way and spends the runs; it goes on once it resets
-        $until = (int)($g['wait_until'] ?? 0);
-        if ($until > time()) return;
-        if ($until > 0 && (int)$g['checked'] < $until) { $this->goalSet($gid, ['checked' => time(), 'why' => '']); $g['checked'] = time(); } // it reset: the reading starts now
-        if ($until === 0 && ($reset = self::limitReset((string)$g['crash'], (string)$s['last_message'])) !== null) {
-            $this->goalSet($gid, ['wait_until' => $reset, 'why' => 'it waits for its usage limit to reset']);
-            $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'Claude Code hit its usage limit: the objective goes on at {time}.', ['time' => date('H:i', $reset)]));
-            return;
-        }
-        // 1.128.0 (S-13; PRD: spending smoothed over the week, background work slows first): the plan's use reported by the
-        // machines (Z-1) is ahead of the week's share: the objective waits until the share catches up (6 h at most), then goes on
-        if (($wait = $this->smoothWait()) > 0) {
-            $this->goalSet($gid, ['wait_until' => time() + $wait, 'why' => 'the plan is ahead of the week: it waits so the use stays even']);
-            $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'The plan is used ahead of the week: the objective waits until {time} so the use stays even.', ['time' => date('H:i', time() + $wait)]));
-            return;
-        }
-        // 1.130.0 (S-5): objectives have their share of the plan's week (Activity → Quotas); the rest is kept for you
-        if (($wait = $this->shareWait()) > 0) {
-            $this->goalSet($gid, ['wait_until' => time() + $wait, 'why' => "the objectives' share of the plan's week is used: the rest is kept for you"]);
-            $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, "The objectives' share of the plan is used: the objective waits until {time}.", ['time' => date('H:i', time() + $wait)]));
-            return;
-        }
-        $why = match (true) {
-            (int)$g['same'] >= 2 => 'no progress: the checks gave the same results 3 times in a row, and the project did not change',
-            (int)$g['runs'] >= (int)$g['max_runs'] => 'it used all its runs',
-            time() > (int)$g['deadline'] => 'it ran out of time',
-            default => '',
-        };
-        if ($why !== '') {
-            $this->goalSet($gid, ['state' => 'paused', 'why' => $why]);
-            $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'Objective paused: {why}.', ['why' => I18n::t($this->app, $why)]));
-            if ($this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective paused: {title}', ['title' => $g['title']]), I18n::t($this->app, $why), type: 'agent');
-            return;
-        }
-        // 1.59.0: the assistant reads why it stopped (a question, a blocker, a stage done, an error) and writes the next run;
-        // only what is not the objective's to decide waits for you. The model call is the worker's: a request does not wait for it.
-        $pilot = $this->app->pilot();
-        if ($pilot->goalReads() && time() - (int)$g['checked'] < self::READ_WAIT) { // after that, the board's plain word: no worker ran
-            if (!$worker) return;
-            $r = $pilot->goalResume($g, $s); // null: the model did not answer, the board's plain word goes
-            if ($r !== null) {
-                if ($r['send']) {
-                    $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'The assistant read the turn ({situation}): {summary}', ['situation' => I18n::t($this->app, self::SITUATION[$r['situation']] ?? 'other'), 'summary' => $r['summary']]));
-                    $this->goalNudge($g, $this->goalRun($g, $r['text']), true);
-                    return;
-                }
-                $this->goalSet($gid, ['state' => 'needs_you', 'why' => $r['why'] !== '' ? $r['why'] : 'the agent asked something only you can answer', 'ask' => (string)json_encode($r, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]);
-                $this->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'This waits for you ({level}): {summary}', ['level' => $r['level'], 'summary' => $r['summary']]));
-                if ($this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An objective waits for you: {title}', ['title' => $g['title']]),
-                    ($r['question'] !== '' ? $r['question'] : $r['summary']) . "\n" . I18n::t($this->app, 'Proposed:') . ' ' . mb_substr($r['text'], 0, 300), type: 'agent');
-                return;
-            }
-        }
-        $miss = [];
-        foreach (json_decode((string)$g['result'], true) ?: [] as $r) if (!$r['ok']) $miss[] = '$ ' . $r['cmd'] . ' → ' . self::checkMiss($r) . "\n" . mb_substr($r['out'], -1500);
-        $text = 'The objective is not met yet (run ' . ((int)$g['runs'] + 1) . ' of ' . $g['max_runs'] . "). What the checks show:\n\n" . implode("\n\n", $miss)
-            . "\n\nCarry on with the next step towards the objective.";
-        $this->goalNudge($g, $text, true);
-    }
-
-    /**
-     * 1.59.1: when Claude Code's usage limit resets (a time), if this run ended on it: its output after a crash, or a last
-     * message that is only that error. The reset time it gives, else in an hour (5 minutes for a rate limit). null: not a limit.
-     */
-    public static function limitReset(string $crash, string $last = ''): ?int
-    {
-        $last = trim($last);
-        $t = trim($crash) !== '' ? mb_substr($crash, -2000) : (mb_strlen($last) <= 400 && preg_match('/^(API Error|Claude AI usage limit|[^\n]{0,40}limit reached|You.ve hit your limit)/i', $last) ? $last : '');
-        if ($t === '') return null;
-        if (preg_match('/usage limit reached\|(\d{10})/i', $t, $m)) return max(time() + 60, (int)$m[1] + 60);
-        if (preg_match('/usage limit|limit reached|hit your limit|limit will reset|resets? (at )?\d/i', $t)) return time() + 3600;
-        if (preg_match('/\b429\b|rate.?limit/i', $t)) return time() + 300;
-        return null;
-    }
-
-    /** 1.59.1: why a check does not pass, in words: its output lacks the text it needs, or its exit code. */
-    public static function checkMiss(array $r): string
-    {
-        return ($r['expect'] ?? '') !== '' && (int)$r['code'] === 0 ? 'its output does not show "' . $r['expect'] . '"' : 'exit ' . $r['code'];
-    }
-
-    /** 1.59.0: the next run, as the assistant wrote it, then where the objective stands. */
-    private function goalRun(array $g, string $text): string
-    {
-        $fail = [];
-        foreach (json_decode((string)$g['result'], true) ?: [] as $r) if (!$r['ok']) $fail[] = '`' . $r['cmd'] . '` (' . self::checkMiss($r) . ')';
-        return trim($text) . "\n\nObjective: {$g['title']} (run " . ((int)$g['runs'] + 1) . ' of ' . $g['max_runs'] . '). '
-            . ($fail ? 'Checks not passing yet: ' . implode(', ', $fail) . '.' : '');
-    }
-
-    /** Send the session the board's word (not an answer of yours: it teaches nothing), and resume it. */
-    private function goalNudge(array $g, string $text, bool $run = false): void
-    {
-        $s = $this->get((string)$g['session']);
-        if (!$s || !in_array($s['state'], ['waiting', 'working', 'ready'], true)) { $this->goalSet((int)$g['id'], ['state' => 'stopped', 'why' => 'its session is not running']); return; }
-        // 1.68.2: a listener's poll and the worker may both get here for the same turn: the resume is written once, in one
-        // statement (no gap between « is one waiting? » and the insert), and only that one counts a run
-        $st = $this->app->store->q("INSERT INTO agent_commands(session, ts, kind, text, by) SELECT ?, ?, 'reply', ?, 'assistant'"
-            . ($run ? " WHERE NOT EXISTS (SELECT 1 FROM agent_commands WHERE session = ? AND delivered IS NULL AND kind = 'reply')" : ''),
-            [$s['id'], time(), mb_substr($text, 0, self::MAX_TEXT), ...($run ? [$s['id']] : [])]);
-        if ($st->rowCount() === 0) return;
-        $this->log($s['id'], 'assistant', 'queued', mb_substr($text, 0, self::MAX_TEXT));
-        if ((int)$s['job'] > 0) $this->app->store->q("UPDATE agent_jobs SET state = 'resume', updated = ? WHERE id = ? AND state = 'exited'", [time(), $s['job']]);
-        $this->goalSet((int)$g['id'], ($g['state'] === 'reporting' ? [] : ['state' => 'working']) + ($run ? ['runs' => (int)$g['runs'] + 1] : []) + ['why' => '', 'ask' => '']);
-    }
-
-    /** An objective whose session ended or was stopped is stopped too; one whose session never started has failed. */
-    private function goalSync(): void
-    {
-        foreach ($this->app->store->q("SELECT * FROM agent_goals WHERE state IN ('" . implode("','", self::GOAL_ACTIVE) . "')")->fetchAll() as $g) {
-            if ($g['session'] === '') {
-                $j = $this->job((int)$g['job']);
-                if (!$j || in_array($j['state'], ['failed', 'cancelled'], true)) $this->goalSet((int)$g['id'], ['state' => 'failed', 'why' => $j ? mb_substr((string)$j['log'], -300) : 'its session is gone']);
-                continue;
-            }
-            $s = $this->get($g['session']);
-            if (!$s || in_array($s['state'], ['ended', 'stopped'], true)) $this->goalSet((int)$g['id'], ['state' => 'stopped', 'why' => 'its session ended or was stopped']);
-        }
-    }
-
-    /** Stop an objective (and its session), or let a paused one go on: more runs and time, its checks again. */
-    /**
-     * « arrête l'objectif migration » (1.120.0, B-2; PRD R105): the running or paused objectives whose title or project holds
-     * these words (case and accents aside). Exactly one is stopped; returns what to say.
-     */
-    private static function fold(string $x): string
-    {
-        return mb_strtolower(trim((string)preg_replace('/\s+/', ' ', strtr($x, ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'à' => 'a', 'â' => 'a', 'î' => 'i', 'ô' => 'o', 'û' => 'u', 'ù' => 'u', 'ç' => 'c', 'É' => 'e']))));
-    }
-
-    /** The objectives whose title or project holds these words: [all considered, the matches]. Live ones only, or all. */
-    private function goalsNamed(string $name, bool $live): array
-    {
-        $want = self::fold($name);
-        $states = array_merge(self::GOAL_ACTIVE, ['paused']);
-        $all = $live ? $this->app->store->q('SELECT * FROM agent_goals WHERE state IN (' . implode(',', array_fill(0, count($states), '?')) . ') ORDER BY id', $states)->fetchAll()
-            : $this->app->store->q('SELECT * FROM agent_goals ORDER BY updated DESC, id DESC LIMIT 50')->fetchAll();
-        return [$all, array_values(array_filter($all, fn($g) => $want !== '' && (str_contains(self::fold((string)$g['title']), $want) || str_contains(self::fold(self::projectOf((string)$g['cwd'])), $want))))];
-    }
-
-    /**
-     * The objectives without a repository (1.165.0, J3-1; PRD R160): the director's directives, a team of roles that works
-     * without a folder. Same answer: [all considered, the matches], live ones only (running, finalizing) or the 20 latest.
-     */
-    private function teamsNamed(string $name, bool $live): array
-    {
-        $space = (int)$this->app->space;
-        $all = $live ? $this->app->store->q("SELECT * FROM directives WHERE status IN ('running','finalizing') AND space = ? ORDER BY id", [$space])->fetchAll()
-            : $this->app->store->directives(20, $space);
-        $want = self::fold($name);
-        return [$all, array_values(array_filter($all, fn($d) => $want !== '' && str_contains(self::fold((string)$d['title']), $want)))];
-    }
-
-    /** One objective without a repository, in a sentence: its state, its parts done, how old; done, the start of its result. */
-    private function teamLine(array $d, bool $full): string
-    {
-        $app = $this->app;
-        $w = $app->store->directiveWorkers((int)$d['id']);
-        $done = count(array_filter($w, fn($x) => in_array($x['status'], ['done', 'failed', 'cancelled'], true)));
-        $state = I18n::t($app, match ((string)$d['status']) { 'running' => 'working', 'finalizing' => 'writing its report', 'done' => 'done', 'cancelled' => 'stopped', 'failed' => 'failed', default => (string)$d['status'] });
-        $text = I18n::t($app, '« {title} »: {state}, {done} of {n} parts done, no repository', ['title' => $d['title'], 'state' => $state, 'done' => $done, 'n' => count($w)])
-            . ' (' . self::ago($app, time() - (int)($d['finished'] ?: $d['ts'])) . ').';
-        if ($d['status'] === 'done') {
-            $result = trim((string)preg_replace('/\s+/', ' ', str_replace(['**', '#', '`'], '', (string)$d['result'])));
-            if (!$full) $text .= ' ' . I18n::t($app, 'Open the app to read its report.');
-            elseif ($result !== '') $text .= ' ' . I18n::t($app, 'Its report: {start}', ['start' => mb_substr($result, 0, 300)]);
-        }
-        return $text;
-    }
-
-    /**
-     * « où en est l'objectif migration ? », « compte rendu de l'objectif migration » (1.121.0, B-1): one objective's state in
-     * one or two sentences, without the model: its state, turns, checks passed, how old; done, the start of its report (in
-     * the app only: $full). With no name, every objective running, one line each.
-     */
-    public function goalStatusText(string $name, bool $full = true): string
-    {
-        $app = $this->app;
-        $word = fn(string $st) => I18n::t($app, match ($st) { 'starting' => 'starting', 'working' => 'working', 'checking', 'checked' => 'checking its work',
-            'needs_you' => 'waiting for you', 'reporting' => 'writing its report', 'done' => 'done', 'stopped' => 'stopped', 'paused' => 'paused', 'failed' => 'failed', default => $st });
-        $line = function (array $g) use ($app, $word, $full): string {
-            $res = json_decode((string)$g['result'], true) ?: [];
-            $ok = count(array_filter($res, fn($r) => !empty($r['ok'])));
-            $text = I18n::t($app, '« {title} »: {state}, turn {runs} of {max}', ['title' => $g['title'], 'state' => $word((string)$g['state']), 'runs' => (int)$g['runs'], 'max' => (int)$g['max_runs']])
-                . ($res ? ', ' . I18n::t($app, '{ok} of {n} checks pass', ['ok' => $ok, 'n' => count($res)]) : '')
-                . ' (' . self::ago($app, time() - (int)$g['updated']) . ').';
-            if ($g['state'] === 'needs_you') $text .= ' ' . I18n::t($app, 'Read its question with « lis-moi la question ».');
-            if ($g['state'] === 'done') {
-                $s = $g['session'] !== '' ? $this->get((string)$g['session']) : null;
-                $report = trim((string)preg_replace('/\s+/', ' ', str_replace(['**', '#', '`'], '', (string)($s['last_message'] ?? ''))));
-                if (!$full) $text .= ' ' . I18n::t($app, 'Open the app to read its report.');
-                elseif ($report !== '') { // its first sentences, about 60 characters at least, 400 at most
-                    $start = '';
-                    foreach (preg_split('/(?<=[.!?])\s+/u', $report) as $sent) { $start = trim("$start $sent"); if (mb_strlen($start) >= 60) break; }
-                    $text .= ' ' . I18n::t($app, 'Its report: {start}', ['start' => mb_substr($start, 0, 400)]);
-                }
-            }
-            return $text;
-        };
-        $team = fn(array $d) => $this->teamLine($d, $full);
-        if (trim($name) === '') {
-            [$all] = $this->goalsNamed('', true);
-            [$teams] = $this->teamsNamed('', true);
-            $dev = $app->teamDev()->named(''); // 1.173.0: the development objectives given to the team
-            $vis = $app->teamVisibility()->named(''); // the visibility objective given to the team
-            $lines = [...array_map($line, $all), ...array_map($team, $teams), ...array_map(fn($o) => $app->teamDev()->line($o, false), $dev), ...array_map(fn($o) => $app->teamVisibility()->line($o, false), $vis)];
-            return $lines ? implode(' ', array_slice($lines, 0, 5)) . (count($lines) > 5 ? ' ' . I18n::t($app, '({n} more after this one.)', ['n' => count($lines) - 5]) : '')
-                : I18n::t($app, 'No objective is running.');
-        }
-        [$all, $hit] = $this->goalsNamed($name, false);
-        if (!$hit) {
-            [, $teams] = $this->teamsNamed($name, false);
-            if (!$teams && ($dev = $app->teamDev()->named($name))) return $app->teamDev()->line($dev[0], $full);
-            if (!$teams && ($vis = $app->teamVisibility()->named($name))) return $app->teamVisibility()->line($vis[0], $full);
-            if (!$teams) return I18n::t($app, 'No objective matches « {name} ».', ['name' => $name]);
-            $live = array_values(array_filter($teams, fn($d) => in_array($d['status'], ['running', 'finalizing'], true)));
-            return $team(($live ?: $teams)[0]);
-        }
-        $live = array_values(array_filter($hit, fn($g) => in_array($g['state'], [...self::GOAL_ACTIVE, 'paused'], true)));
-        return $line(($live ?: $hit)[0]); // the running one, else the latest
-    }
-
-    public function stopGoalNamed(string $name): string
-    {
-        [$all, $hit] = $this->goalsNamed($name, true);
-        [$teams, $teamHit] = $this->teamsNamed($name, true); // 1.165.0: the objectives without a repository too
-        $titles = fn(array $l) => implode(', ', array_map(fn($g) => $g['title'], $l));
-        if (!$hit && !$teamHit) { // 1.173.0: a development objective given to my agent team
-            $dev = array_values(array_filter($this->app->teamDev()->named($name), fn($o) => $o['state'] === 'running' && trim($name) !== ''));
-            if (count($dev) === 1) { try { return $this->app->teamDev()->stop($dev[0]); } catch (\RuntimeException $e) { return $e->getMessage(); } }
-            $vis = array_values(array_filter($this->app->teamVisibility()->named($name), fn($o) => $o['state'] === 'running' && trim($name) !== ''));
-            if (count($vis) === 1) return $this->app->teamVisibility()->stop($vis[0]);
-        }
-        if (!$hit && !$teamHit) return $all || $teams ? I18n::t($this->app, 'No running objective matches « {name} ». Running: {list}.', ['name' => $name, 'list' => $titles([...$all, ...$teams])])
-            : I18n::t($this->app, 'No objective is running.');
-        if (count($hit) + count($teamHit) > 1) return I18n::t($this->app, 'Several objectives match « {name} »: {list}. Say which.', ['name' => $name, 'list' => $titles([...$hit, ...$teamHit])]);
-        if ($teamHit) {
-            $this->app->director()->steer((int)$teamHit[0]['id'], 'cancel');
-            return I18n::t($this->app, 'Stopped the objective « {title} »: its team is stopped.', ['title' => $teamHit[0]['title']]);
-        }
-        $this->goalAct((int)$hit[0]['id'], 'stop');
-        return I18n::t($this->app, 'Stopped the objective « {title} »: its agent is stopped. Resume it from Pilotage → Objectives.', ['title' => $hit[0]['title']]);
-    }
-
-    public function goalAct(int $gid, string $act, string $text = ''): array
-    {
-        $g = $this->goal($gid) ?? throw new \InvalidArgumentException('no such objective');
-        if ($act === 'stop') {
-            if (!in_array($g['state'], self::GOAL_ACTIVE, true) && $g['state'] !== 'paused') throw new \InvalidArgumentException('This objective is not running.');
-            $this->goalSet($gid, ['state' => 'stopped', 'why' => 'stopped by you']);
-            if ($g['session'] !== '') { try { $this->stop($g['session']); } catch (\InvalidArgumentException) {} }
-            elseif ($g['job']) { try { $this->stop('job:' . $g['job']); } catch (\InvalidArgumentException) {} }
-        } elseif ($act === 'resume') {
-            if (!in_array($g['state'], ['paused', 'needs_you'], true)) throw new \InvalidArgumentException('Only a paused objective can go on.');
-            $this->goalSet($gid, ['state' => 'checking', 'sent' => 0, 'same' => 0, 'fp' => '', 'ask' => '', 'max_runs' => max((int)$g['max_runs'], (int)$g['runs'] + 10),
-                'deadline' => max((int)$g['deadline'], time() + 4 * 3600), 'why' => '']);
-        } elseif ($act === 'send') { // 1.59.0: what waited for you, answered: the proposal, or your words
-            if ($g['state'] !== 'needs_you') throw new \InvalidArgumentException('Nothing of this objective waits for you.');
-            $text = trim($text) !== '' ? trim($text) : (string)((json_decode((string)$g['ask'], true) ?: [])['text'] ?? '');
-            if ($text === '') throw new \InvalidArgumentException('Write the reply.');
-            $this->goalSet($gid, ['ask' => '']);
-            $this->log((string)$g['session'], 'you', 'notice', I18n::t($this->app, 'Your answer goes to the objective.'));
-            $this->goalNudge($this->goal($gid), $this->goalRun($g, $text), true);
-        } elseif ($act === 'forget') {
-            if (in_array($g['state'], self::GOAL_ACTIVE, true) || $g['state'] === 'paused') throw new \InvalidArgumentException('Stop it first.');
-            $this->app->store->q('DELETE FROM agent_goals WHERE id = ?', [$gid]); $this->bumpRev();
-            return ['ok' => true];
-        } else throw new \InvalidArgumentException('stop, resume, send or forget');
-        return ['goal' => $this->shapeGoal($this->goal($gid))];
     }
 
     // ---------- setup ----------
@@ -1677,6 +1204,26 @@ final class AgentHub
 
     // ---------- helpers ----------
 
+    /** Does an answer to this session wait to be delivered? */
+    public function replyPending(string $id): bool
+    {
+        return (bool)$this->app->store->q("SELECT 1 FROM agent_commands WHERE session = ? AND delivered IS NULL AND kind = 'reply' LIMIT 1", [$id])->fetchColumn();
+    }
+
+    /** The board's own word to a session (an objective's next run): it teaches nothing. $once: not when an answer already waits. False when nothing was sent. */
+    public function say(array $s, string $text, bool $once): bool
+    {
+        // 1.68.2: a listener's poll and the worker may both get here for the same turn: the resume is written once, in one
+        // statement (no gap between « is one waiting? » and the insert), and only that one counts a run
+        $st = $this->app->store->q("INSERT INTO agent_commands(session, ts, kind, text, by) SELECT ?, ?, 'reply', ?, 'assistant'"
+            . ($once ? " WHERE NOT EXISTS (SELECT 1 FROM agent_commands WHERE session = ? AND delivered IS NULL AND kind = 'reply')" : ''),
+            [$s['id'], time(), mb_substr($text, 0, self::MAX_TEXT), ...($once ? [$s['id']] : [])]);
+        if ($st->rowCount() === 0) return false;
+        $this->log($s['id'], 'assistant', 'queued', mb_substr($text, 0, self::MAX_TEXT));
+        if ((int)$s['job'] > 0) $this->app->store->q("UPDATE agent_jobs SET state = 'resume', updated = ? WHERE id = ? AND state = 'exited'", [time(), $s['job']]);
+        return true;
+    }
+
     public function get(string $id): ?array
     {
         $s = $this->app->store->q('SELECT * FROM agent_sessions WHERE id = ?', [$id])->fetch();
@@ -1689,7 +1236,8 @@ final class AgentHub
         $this->app->store->q('UPDATE agent_sessions SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($set))) . ' WHERE id = ?', [...array_values($set), $id]);
     }
 
-    private function log(string $id, string $who, string $kind, string $text): void
+    /** Something shown in a session's thread. */
+    public function log(string $id, string $who, string $kind, string $text): void
     {
         $this->app->store->q('INSERT INTO agent_events(session, ts, who, kind, text) VALUES(?,?,?,?,?)', [$id, time(), $who, $kind, mb_substr($text, 0, self::MAX_TEXT)]);
         $this->app->store->q('DELETE FROM agent_events WHERE session = ? AND id <= (SELECT id FROM agent_events WHERE session = ? ORDER BY id DESC LIMIT 1 OFFSET 500)', [$id, $id]);

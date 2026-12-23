@@ -5,13 +5,13 @@ declare(strict_types=1);
 // read back on the web comes with its decision card (what, what leaves, how it is answered, never a class letter); the
 // spoken style carries the rules of a sentence written to be heard.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{Agent, App, TaliaQuestions};
+use Talixio\{Agent, App, TaliaQuestions, QuickAnswers};
 
 $opts = ['A' => 'Garder le champ région', 'B' => 'Retirer le champ région', 'C' => 'Attendre la semaine prochaine'];
 foreach (['retirer le champ région' => 'B', 'la deuxième' => 'B', 'la dernière' => 'C', 'la première' => 'A', 'on attend la semaine prochaine' => 'C',
     'je prends garder' => 'A', 'Garder.' => 'A', 'le champ région' => null, 'statut ?' => null] as $said => $want)
     check("talia decisions: « $said » names option " . ($want ?? 'none'), (TaliaQuestions::byWord($said, $opts)[1] ?? null) === $want, json_encode(TaliaQuestions::byWord($said, $opts), JSON_UNESCAPED_UNICODE));
-check('talia decisions: later is said alone', Agent::isLater('plus tard') && Agent::isLater('Talia, pas maintenant.') && !Agent::isLater('rappelle-moi plus tard de payer'));
+check('talia decisions: later is said alone', QuickAnswers::isLater('plus tard') && QuickAnswers::isLater('Talia, pas maintenant.') && !QuickAnswers::isLater('rappelle-moi plus tard de payer'));
 check('talia decisions: the spoken style starts with the answer, names options by their words, ends with one question at most',
     str_contains(Agent::SPOKEN_STYLE, 'start with the answer') && str_contains(Agent::SPOKEN_STYLE, 'never its letter') && str_contains(Agent::SPOKEN_STYLE, 'never two questions'));
 

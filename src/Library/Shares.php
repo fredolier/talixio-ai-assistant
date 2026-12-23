@@ -160,11 +160,8 @@ final class Shares
      */
     public function files(array $s): array
     {
-        $ids = $s['file_id'] ? [(int)$s['file_id']] : [];
-        if (!$s['file_id']) {
-            [$w, $a] = Library::within((string)$s['folder']);
-            $ids = array_map('intval', array_column($this->app->store->q("SELECT id FROM files WHERE $w ORDER BY folder, name COLLATE NOCASE", $a)->fetchAll(), 'id'));
-        }
+        $ids = $s['file_id'] ? [(int)$s['file_id']]
+            : array_map('intval', array_column($this->app->fileRepository()->below((string)$s['folder'], ignoreCase: true), 'id'));
         $privacy = $this->app->privacy();
         $out = [];
         foreach ($ids as $id) {

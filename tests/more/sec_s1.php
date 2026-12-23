@@ -114,7 +114,7 @@ $hookSays = function (array $e) use ($hookF, $bin, $posted, $d): array {
 $hub = $app->agentHub();
 $goalIn = function (string $cwd, string $sid) use ($hub) {
     $hub->event(['session_id' => "$sid-seen", 'cwd' => $cwd, 'hook_event_name' => 'SessionStart'], 'vm'); $hub->next('vm'); // a folder this machine reported
-    $g = $hub->goalStart('vm', $cwd, "G $sid", 'Do it.', 'ls', ['delete'])['goal'];
+    $g = $hub->goals()->start('vm', $cwd, "G $sid", 'Do it.', 'ls', ['delete'])['goal'];
     $hub->next('vm'); $hub->jobReport('vm', $g['job'], 'started', 99, '');
     $hub->event(['session_id' => $sid, 'cwd' => $cwd, 'hook_event_name' => 'SessionStart', 'talixio_job' => $g['job']], 'vm');
 };

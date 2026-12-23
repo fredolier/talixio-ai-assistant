@@ -46,17 +46,16 @@ final class Graph
         $day = date('Y-m-d', $now);
         $used = $s->get('graph_day', '') === $day ? (int)$s->get('graph_used', '0') : 0;
         $left = min(self::PER_TICK, max(0, $this->app->cfg->graphDaily - $used));
-        $s->q('DELETE FROM graph_links WHERE file NOT IN (SELECT id FROM files WHERE deleted_at IS NULL)');
-        $s->q('DELETE FROM graph_files WHERE file NOT IN (SELECT id FROM files WHERE deleted_at IS NULL)');
+        $s->q('DELETE FROM graph_links WHERE file NOT IN (' . FileRepository::LIVE . ')');
+        $s->q('DELETE FROM graph_files WHERE file NOT IN (' . FileRepository::LIVE . ')');
         if ($left === 0) return 0;
-        $rows = $s->q("SELECT f.id, f.name, f.folder, f.text, g.hash FROM files f LEFT JOIN graph_files g ON g.file = f.id
-            WHERE f.status = 'ready' AND f.deleted_at IS NULL AND f.text IS NOT NULL AND f.text != '' ORDER BY f.id DESC")->fetchAll();
+        $read = $s->q('SELECT file, hash FROM graph_files')->fetchAll(\PDO::FETCH_KEY_PAIR);
         $done = 0;
-        foreach ($rows as $f) {
+        foreach ($this->app->fileRepository()->texts() as $f) {
             if ($done >= $left) break;
             $text = $this->app->pii()->restore((string)$f['text']); // stored masked (pseudonymisation): the real text, so masking it again reads nothing twice
             $hash = md5($text);
-            if ($f['hash'] === $hash) continue;
+            if (($read[(int)$f['id']] ?? null) === $hash) continue;
             $level = $this->app->privacy()->folderLevel((string)$f['folder']);
             if (Library::readonly((string)$f['folder']) || $this->app->privacy()->modelBlocked($level) !== null || str_starts_with((string)$f['text'], '(')) {
                 $this->save((int)$f['id'], $hash, $now, []); // not read (FAQ, privacy, no text): kept out until it changes
@@ -107,10 +106,8 @@ final class Graph
     /** Files the current work may read, among these ids, with their folder and name. */
     private function readable(array $ids): array
     {
-        if (!$ids) return [];
-        $in = implode(',', array_map('intval', $ids));
         $out = [];
-        foreach ($this->app->store->q("SELECT id, name, folder FROM files WHERE id IN ($in) AND deleted_at IS NULL")->fetchAll() as $f) {
+        foreach ($this->app->fileRepository()->brief($ids) as $f) {
             $level = $this->app->privacy()->folderLevel((string)$f['folder']);
             if ($this->app->privacy()->mayRead($level, null, (string)$f['folder'])) $out[(int)$f['id']] = $f;
         }
