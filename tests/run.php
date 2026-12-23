@@ -255,7 +255,9 @@ $qv = $app->embeddings->embed(['rail journey'], 'query')[0];
 if (Recall::vec($app->store->path)) { // run with -d sqlite3.extension_dir=<folder of vec0.so> to cover it
     $sv = $app->recall()->similarities($qv); putenv('TALIXIO_SQLITE_VEC=0'); $sp = $app->recall()->similarities($qv); putenv('TALIXIO_SQLITE_VEC');
     $top = fn(array $x) => array_map(fn($v) => round($v, 4), array_slice(array_values($x), 0, 10));
-    check('sqlite-vec: same similarities as the PHP comparison', $top($sv) === $top($sp) && array_key_first($sv) !== null && isset($sp[array_key_first($sv)]), json_encode([$top($sv), $top($sp)]));
+    // 1.241.0: sqlite-vec compares the vectors kept on one byte per number, PHP the full ones: a few thousandths apart at most
+    $close = count($top($sv)) === count($top($sp)) && max(array_map(fn($a, $b) => abs($a - $b), $top($sv), $top($sp))) < 0.005;
+    check('sqlite-vec: same similarities as the PHP comparison', $close && array_key_first($sv) !== null && isset($sp[array_key_first($sv)]), json_encode([$top($sv), $top($sp)]));
     check('sqlite-vec: reported as the engine', str_starts_with(Recall::vecEngine($app->store->path), 'sqlite-vec v'));
 } else check('sqlite-vec: absent here, vectors compared in PHP', Recall::vecEngine($app->store->path) === 'php' && count($app->recall()->similarities($qv)) > 0);
 $app->embeddings->fake = null;

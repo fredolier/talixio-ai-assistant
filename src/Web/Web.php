@@ -222,7 +222,7 @@ final class Web
     {
         $area = explode('/', $path)[2] ?? '';
         return match ($area) {
-            'logout', 'devices', 'passkeys', 'status', 'home', 'assistants', 'claude-login', 'transfer', 'settings', 'sovereign', 'security', 'update', 'doctor', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
+            'logout', 'devices', 'passkeys', 'status', 'home', 'assistants', 'claude-login', 'transfer', 'settings', 'sovereign', 'security', 'update', 'doctor', 'speed', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
             'messages', 'chat', 'spaces', 'feedback', 'capture', 'search', 'approvals', 'team', 'conductor', 'pilot', 'federation' => $this->routeChat($m, $path, $b),
             'tasks', 'heartbeats', 'heartbeat', 'jobs', 'directives', 'mail', 'contacts' => $this->routeWork($m, $path, $b),
             'google', 'microsoft', 'spotify', 'oauth', 'legifrance', 'connectors', 'site-apis', 'mcp', 'store', 'shell', 'meaning', 'dav' => $this->routeConnectors($m, $path, $b),
@@ -290,6 +290,8 @@ final class Web
             $path === '/api/update' => ['installed' => $this->app->updater()->installed(), 'version' => $this->app->updater()->version(),
                 'status' => $this->app->updater()->status(), 'auto' => $this->app->cfg->autoUpdate],
             (bool)preg_match('#^/api/update/(check|update|rollback)$#', $path, $mm) && $m === 'POST' => (function () use ($mm) { $this->app->updater()->request($mm[1]); return ['ok' => true]; })(),
+            $path === '/api/speed' && $m === 'GET' => ['speed' => (new SpeedCheck($this->app))->last()],
+            $path === '/api/speed' && $m === 'POST' => (function () { set_time_limit(0); return ['speed' => (new SpeedCheck($this->app))->run()]; })(),
             $path === '/api/doctor' && $m === 'POST' => (function () { set_time_limit(0); return ['results' => (new Doctor(App::fromEnv()))->run()]; })(),
             $path === '/api/doctor/clean-dumps' && $m === 'POST' => (function () { [$n, $bytes] = CoreDumps::clean($this->app->cfg->dataDir); return ['ok' => true, 'deleted' => $n, 'mb' => (int)ceil($bytes / 1048576)]; })(),
             $path === '/api/notifications' => ['notifications' => $this->app->notifier()->inbox(), 'unread' => $this->app->notifier()->unread()],
@@ -1499,6 +1501,7 @@ final class Web
                 (int)($b['space'] ?? 0), (int)($b['editing'] ?? 0));
             $result['timing'] = ['first_ms' => $first === null ? null : (int)round($first * 1000), 'total_ms' => (int)round((microtime(true) - $t0) * 1000)];
             $send('done', $result);
+            SpeedCheck::answered($this->app->store, $first);
         } catch (\Throwable $e) {
             Log::error("web stream: {$e->getMessage()}");
             $send('fail', ['error' => $e->getMessage()]);
@@ -2576,14 +2579,14 @@ final class Web
         $path = preg_replace_callback('#^(/api/agents/s/)([^/]+)#', fn($x) => $x[1] . rawurldecode($x[2]), $path); // the page encodes the ":" of "claude-code:<id>"
         $id = fn(string $p) => preg_match('#^/api/agents/s/([\w.:-]+)/' . $p . '$#', $path, $mm) ? $mm[1] : null;
         return match (true) {
-            $path === '/api/agents' && $m === 'GET' => $hub->board(),
+            $path === '/api/agents' && $m === 'GET' => $hub->board(isset($_GET['rev']) ? (int)$_GET['rev'] : null),
             $path === '/api/agents/projects' && $m === 'GET' => ['projects' => $hub->projects(), 'say' => $hub->statusText()], // 1.111.0: « status? » (Talia, J1-5)
             $path === '/api/agents/install-code' && $m === 'POST' => (function () use ($hub, $b) {
                 Shares::remember($this->app); // 1.48.0: the address as this signed-in user reaches it
                 try { return $hub->installCode((string)($b['machine'] ?? ''), !empty($b['listener']), (string)($b['roots'] ?? ''), !empty($b['auto']), !empty($b['unauto'])); }
                 catch (\InvalidArgumentException $e) { $this->fail(400, I18n::t($this->app, $e->getMessage())); } // 1.72.3: not over plain http
             })(),
-            $path === '/api/agents/setup' && $m === 'GET' => ['settings' => AgentHub::claudeSettings(), 'connected' => $hub->board()['connected']],
+            $path === '/api/agents/setup' && $m === 'GET' => ['settings' => AgentHub::claudeSettings(), 'connected' => $hub->connected()],
             ($path === '/api/agents/hook.sh' || $path === '/api/agents/listen.sh') && $m === 'GET' => (function () use ($hub, $path) {
                 $file = $path === '/api/agents/listen.sh' ? 'agent-listen.sh' : 'agent-hook.sh';
                 try { $body = $hub->script((string)($_GET['machine'] ?? ''), $file, (string)($_GET['roots'] ?? '')); }

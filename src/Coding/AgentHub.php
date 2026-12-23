@@ -501,15 +501,21 @@ final class AgentHub
         return ['session' => $this->shape($this->get($id)), 'analysis' => $read];
     }
 
-    /** The board: every session not forgotten, newest first, with the revision the page polls to know whether to redraw. */
-    public function board(): array
+    /**
+     * The board: every session not forgotten, newest first, with the revision the page polls to know whether to redraw. A
+     * page that says which revision it shows ($known) gets the revision alone while nothing changed: it asks every 4 seconds.
+     */
+    public function board(?int $known = null): array
     {
         $this->goals()->sync();
+        $rev = (int)$this->app->store->get('agents.rev'); // read first: a change made meanwhile is seen at the next poll
+        if ($known === $rev) return ['rev' => $rev, 'same' => true];
+        $pending = array_column($this->app->store->q('SELECT session, COUNT(*) AS n FROM agent_commands WHERE delivered IS NULL GROUP BY session')->fetchAll(), 'n', 'session');
         $rows = $this->app->store->q("SELECT * FROM agent_sessions ORDER BY updated DESC LIMIT 200")->fetchAll();
         $jobs = $this->app->store->q("SELECT * FROM agent_jobs WHERE session = '' AND state NOT IN ('cancelled','exited') ORDER BY id DESC LIMIT 50")->fetchAll();
         $sug = [];
         try { $sug = $this->app->pilot()->boardProposals(); } catch (\Throwable) {}
-        return ['rev' => (int)$this->app->store->get('agents.rev'), 'sessions' => array_map(fn($s) => $this->shape($s) + ['suggested' => $s['state'] === 'waiting' && isset($sug[Pilot::boardKey($s['id'], (int)$s['seq'])])], $rows),
+        return ['rev' => $rev, 'sessions' => array_map(fn($s) => $this->shape($s, (int)($pending[$s['id']] ?? 0)) + ['suggested' => $s['state'] === 'waiting' && isset($sug[Pilot::boardKey($s['id'], (int)$s['seq'])])], $rows),
             'jobs' => array_map(fn($j) => $this->shapeJob($j), $jobs), 'machines' => $this->machines(),
             'connected' => $this->connected(), 'notify' => $this->notifyMode(), 'perms' => $this->permMode(), 'goals' => $this->goals()->all(), 'usage' => $this->usageNow(), 'costs' => $this->costs()] + $this->tokens();
     }
@@ -1251,7 +1257,7 @@ final class AgentHub
     private function listening(array $s, string $for): bool { return $s['listening'] === $for && time() - (int)$s['polled'] < 20; }
 
     /** Needs you (a permission, or a finished turn not looked at yet), working, or quiet (looked at, ended). */
-    private function shape(array $s): array
+    private function shape(array $s, ?int $pending = null): array
     {
         $col = match (true) {
             $s['state'] === 'permission' => 'need',
@@ -1259,7 +1265,7 @@ final class AgentHub
             $s['state'] === 'waiting' && (int)$s['seen'] < (int)$s['updated'] => 'need',
             default => 'quiet',
         };
-        $pending = (int)$this->app->store->q('SELECT COUNT(*) FROM agent_commands WHERE session = ? AND delivered IS NULL', [$s['id']])->fetchColumn();
+        $pending ??= (int)$this->app->store->q('SELECT COUNT(*) FROM agent_commands WHERE session = ? AND delivered IS NULL', [$s['id']])->fetchColumn();
         return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'agent' => $s['agent'], 'machine' => $s['machine'], 'cwd' => $s['cwd'], 'project' => basename((string)$s['cwd']),
             'state' => $s['state'], 'column' => $col, 'last_message' => $s['last_message'], 'question' => $s['question'],
             'started' => (int)$s['started'], 'updated' => (int)$s['updated'], 'pending' => $pending,

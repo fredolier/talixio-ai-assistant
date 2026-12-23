@@ -10,6 +10,18 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   is « Page: avocats », sent by site-publish, replaces that page (the site kit serves it at /avocats/ and takes only the
   names its owner allowed).
 
+## 1.241.0 (2026-12-23)
+
+Faster again, and the server says how fast it is.
+
+- **Speed**, in Settings beside *Run checks*: what a memory search, a page or the first word of an answer takes on your
+  server, beside the figures of the version before. The assistant measures itself 15 minutes after each update, without
+  calling a paid model; *Measure now* does it again, *Copy the figures* lets you send them.
+- The search by meaning, made before each answer, reads seven times less of the disk for the same results. After the
+  update, the lighter copies are made in the background; until then the search works as before.
+- The agents' board, open on a screen, no longer sends itself whole every 4 seconds: only when something changed.
+- The Privacy page counts the masked documents without opening them, and the pass that masks new ones finds them at once.
+
 ## 1.240.0 (2026-12-23)
 
 **People invited**: a colleague or a client gets their own account and sees the folders you open to them. Off by default:
