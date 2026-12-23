@@ -52,7 +52,12 @@ final class Calendar
         $cached = json_decode($this->app->store->get($key), true);
         if (is_array($cached) && $cached['ts'] > time() - 300) return $cached['body'];
         $u = preg_replace('#^webcal://#i', 'https://', $url);
-        [$code, $body] = Http::request('GET', $u, ['Accept: text/calendar'], null, 30, [CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5]);
+        for ($hop = 0; ; $hop++) { // redirects by hand: each address goes through Http::check (the level, the Europe lock, the journal)
+            [$code, $body, $h] = Http::request('GET', $u, ['Accept: text/calendar'], null, 30);
+            if ($code < 300 || $code >= 400 || ($h['location'] ?? '') === '') break;
+            if ($hop === 5) throw new \RuntimeException('calendar feed: too many redirects');
+            $u = Http::resolveUrl($u, $h['location']);
+        }
         if ($code >= 400 || !str_contains($body, 'BEGIN:VCALENDAR')) throw new \RuntimeException("calendar feed HTTP $code");
         $this->app->store->set($key, json_encode(['ts' => time(), 'body' => $body]));
         return $body;

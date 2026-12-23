@@ -33,7 +33,7 @@ $hub->jobReport('laptop', $j['id'], 'exited', 0, 'Ready.');
 $s = $sess('claude-code:r1');
 check('agent resume: a board-started session that finished its turn stays answerable when its process ends', $s['state'] === 'waiting' && $s['column'] === 'need'
     && $hub->job($j['id'])['state'] === 'exited', json_encode($s));
-check('agent resume: its Stop hook is not the way back in: a reply is never handed to it', $hub->wait('claude-code', 'r1', 'reply', $seq)[0] === 410);
+check('agent resume: its Stop hook is not the way back in: a reply is never handed to it', $hub->wait('claude-code', 'r1', 'reply', $seq, 'laptop')[0] === 410);
 
 $c = $hub->command('claude-code:r1', 'reply', 'A');
 check('agent resume: a reply to it is queued for the machine\'s listener', $hub->job($j['id'])['state'] === 'resume' && $c['session']['pending'] === 1);
@@ -106,7 +106,7 @@ check('agent resume: a SessionEnd mid-turn, or of a terminal session, still ends
 // a session typed in a terminal keeps the hook's way
 [, $r] = $ev('t1', ['hook_event_name' => 'Stop', 'last_assistant_message' => 'Done?']);
 $hub->command('claude-code:t1', 'reply', 'Yes');
-check('agent resume: a session not started from the board still gets its reply through its hook', $hub->wait('claude-code', 't1', 'reply', $r['seq'])[0] === 200
+check('agent resume: a session not started from the board still gets its reply through its hook', $hub->wait('claude-code', 't1', 'reply', $r['seq'], 'laptop')[0] === 200
     && $hub->next('laptop') === [204, '']);
 
 // 1.231.0: the listener's « started » and the resumed session's prompt arrive in two requests at the same instant (the

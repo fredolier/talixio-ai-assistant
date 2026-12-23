@@ -44,14 +44,14 @@ final class LooseEnds
             if (max($g['due'], $g['created']) < $now - self::STALE * $day) $out[] = ['kind' => 'gesture', 'title' => $g['title'], 'age' => intdiv($now - max($g['due'], $g['created']), $day), 'id' => $g['id']];
         foreach ($this->app->approvals()->pending() as $a) {
             $at = (int)$a['created'];
-            if ($at < $now - $day) $out[] = ['kind' => 'approval', 'title' => mb_substr((string)$a['summary'], 0, 120), 'age' => intdiv($now - $at, $day), 'id' => (int)$a['id']];
+            if ($at < $now - $day) $out[] = ['kind' => 'approval', 'title' => mb_substr((string)$a['summary'], 0, 120), 'age' => intdiv($now - $at, $day), 'id' => (int)$a['id'], 'space' => (int)($a['space'] ?? 0)];
         }
         foreach ($st->q("SELECT uid, sender, subject, ts FROM mail_triage WHERE status = 'open' AND label = 'reply' AND ts < ? ORDER BY ts LIMIT " . self::EACH, [$now - self::STALE * $day])->fetchAll() as $m)
             $out[] = ['kind' => 'email', 'title' => trim("{$m['sender']} : {$m['subject']}"), 'age' => intdiv($now - (int)$m['ts'], $day), 'id' => (int)$m['uid']];
         $today = date('Y-m-d', $now);
         try {
-            foreach ($st->q("SELECT id, code, title, due_date FROM cards WHERE deleted_at IS NULL AND status NOT IN ('done', 'cancelled') AND due_date IS NOT NULL AND due_date <> '' AND due_date < ? ORDER BY due_date LIMIT " . self::EACH, [$today])->fetchAll() as $c)
-                $out[] = ['kind' => 'task', 'title' => "{$c['code']} {$c['title']}", 'age' => max(1, intdiv($now - (int)strtotime($c['due_date']), $day)), 'id' => (int)$c['id']];
+            foreach ($st->q("SELECT id, code, title, due_date, space FROM cards WHERE deleted_at IS NULL AND status NOT IN ('done', 'cancelled') AND due_date IS NOT NULL AND due_date <> '' AND due_date < ? ORDER BY due_date LIMIT " . self::EACH, [$today])->fetchAll() as $c)
+                $out[] = ['kind' => 'task', 'title' => "{$c['code']} {$c['title']}", 'age' => max(1, intdiv($now - (int)strtotime($c['due_date']), $day)), 'id' => (int)$c['id'], 'space' => (int)$c['space']];
         } catch (\PDOException) { /* no board yet */ }
         foreach ($this->studies($now) as $s) $out[] = $s;
         foreach ($this->app->business()->looseEnds($now) as $b) $out[] = $b; // 1.210.0: prospects to follow up, deadlines this week
@@ -77,14 +77,14 @@ final class LooseEnds
         $said = mb_strtolower(implode("\n", $st->q("SELECT content FROM messages WHERE role = 'user' AND ts > ? ORDER BY id DESC LIMIT 300", [$now - 7 * 86400])->fetchAll(\PDO::FETCH_COLUMN)));
         if ($said === '') return [];
         $out = [];
-        $rows = $st->q("SELECT id, title, finished FROM jobs WHERE status = 'done' AND COALESCE(archived, 0) = 0 AND report_file IS NOT NULL AND finished < ? AND finished > ? AND kind = 'agent' ORDER BY finished DESC LIMIT 100",
+        $rows = $st->q("SELECT id, title, finished, space FROM jobs WHERE status = 'done' AND COALESCE(archived, 0) = 0 AND report_file IS NOT NULL AND finished < ? AND finished > ? AND kind = 'agent' ORDER BY finished DESC LIMIT 100",
             [$now - self::STUDY_AGE * 86400, $now - 365 * 86400])->fetchAll();
         $again = array_map('intval', $st->q('SELECT job FROM tasks WHERE job IS NOT NULL AND enabled = 1')->fetchAll(\PDO::FETCH_COLUMN));
         foreach ($rows as $j) {
             if (in_array((int)$j['id'], $again, true)) continue; // a routine runs it again already
             $words = array_filter(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($j['title'])), fn($w) => mb_strlen($w) >= 5);
             $hits = array_filter($words, fn($w) => preg_match('/(?<![\p{L}\p{N}])' . preg_quote($w, '/') . '/u', $said));
-            if (count($hits) >= min(2, count($words)) && $hits) $out[] = ['kind' => 'study', 'title' => $j['title'], 'age' => intdiv($now - (int)$j['finished'], 86400), 'id' => (int)$j['id']];
+            if (count($hits) >= min(2, count($words)) && $hits) $out[] = ['kind' => 'study', 'title' => $j['title'], 'age' => intdiv($now - (int)$j['finished'], 86400), 'id' => (int)$j['id'], 'space' => (int)$j['space']];
         }
         return $out;
     }
@@ -151,7 +151,8 @@ final class LooseEnds
         if (!$fresh) return 0;
         $lines = array_map(fn($i) => $this->line($i) . ($i['again'] ? ' ' . I18n::t($this->app, '(still, after a week)') : ''), array_slice($fresh, 0, 12));
         $text = implode("\n", $lines) . (count($fresh) > 12 ? "\n…" : '') . "\n" . I18n::t($this->app, 'Say « what is left hanging? » for the list.');
-        try { $this->app->notifier()->notify(I18n::t($this->app, 'Left hanging: {n} to look at', ['n' => count($fresh)]), $text, type: 'reminder'); }
+        $level = Privacy::LEVELS[max(array_map(fn($i) => Privacy::rank($this->app->privacy()->spaceLevel((int)($i['space'] ?? 0))), $fresh))]; // the strictest space a line comes from
+        try { $this->app->notifier()->notify(I18n::t($this->app, 'Left hanging: {n} to look at', ['n' => count($fresh)]), $text, level: $level, type: 'reminder'); }
         catch (\Throwable $e) { Log::warn("loose ends: {$e->getMessage()}"); }
         return count($fresh);
     }

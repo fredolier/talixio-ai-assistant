@@ -32,7 +32,7 @@ final class TaliaApp
 
     public function buildUrl(): string
     {
-        $u = trim((string)(getenv('TALIXIO_TALIA_BUILD') ?: ''));
+        $u = $this->app->mainCfg->taliaBuild;
         if ($u === '') return $this->app->updater()->installed() ? self::BUILD : '';
         return match ($u) { 'off' => '', 'on' => self::BUILD, default => $u };
     }
@@ -50,16 +50,12 @@ final class TaliaApp
         return ['owner' => $m[1], 'repo' => $m[2], 'tag' => $m[3], 'file' => $m[4]];
     }
 
-    private function token(): string { return trim((string)(getenv('TALIXIO_TALIA_BUILD_TOKEN') ?: '')); }
-
-    private function api(): string { return rtrim(trim((string)(getenv('TALIXIO_TALIA_GITHUB_API') ?: '')) ?: 'https://api.github.com', '/'); }
-
     /** GET over https, redirects followed by hand (each address through Http's check and journal), at most $max bytes. */
     public function fetch(string $url, int $max): string
     {
-        $token = $this->token();
+        $token = $this->app->mainCfg->taliaBuildToken;
         if ($token !== '' && ($a = self::apiFor($url)) !== null) {
-            $base = $this->api() . '/repos/' . rawurlencode($a['owner']) . '/' . rawurlencode($a['repo']);
+            $base = $this->app->mainCfg->taliaGithubApi . '/repos/' . rawurlencode($a['owner']) . '/' . rawurlencode($a['repo']);
             $rel = json_decode($this->get($base . '/releases/tags/' . rawurlencode($a['tag']), 2000000, 'application/vnd.github+json', $token), true);
             foreach ((array)($rel['assets'] ?? []) as $asset) {
                 if (!is_array($asset) || ($asset['name'] ?? null) !== $a['file']) continue;
@@ -75,7 +71,7 @@ final class TaliaApp
     /** $token goes to the API's own address only (a renamed repository's redirect stays there); the file's storage never sees it. */
     private function get(string $url, int $max, string $accept, string $token): string
     {
-        $apiHost = (string)parse_url($this->api(), PHP_URL_HOST);
+        $apiHost = (string)parse_url($this->app->mainCfg->taliaGithubApi, PHP_URL_HOST);
         for ($hop = 0; $hop < 5; $hop++) {
             $local = (bool)preg_match('#^http://(?:127\.0\.0\.1|localhost)(?::\d+)?/#', $url); // a build on this machine (and the tests)
             if (!str_starts_with($url, 'https://') && !$local) throw new \RuntimeException('Not an https address: ' . mb_substr($url, 0, 120));

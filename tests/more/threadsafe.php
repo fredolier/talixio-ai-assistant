@@ -15,7 +15,7 @@ require_once __DIR__ . '/../helpers.php';
 use Talixio\{App, ClaudeCodeProvider, Env, JsonFile, Settings, ShellClaudeCli, Tier};
 
 $root = dirname(__DIR__, 2);
-$src = implode("\n", array_map(fn($f) => (string)file_get_contents($f), glob("$root/src/*.php")));
+$src = implode("\n", array_map(fn($f) => (string)file_get_contents($f), src_files()));
 $code = (string)preg_replace('#^\s*(//|\*|/\*).*$#m', '', $src); // the code, not its comments
 check('threadsafe: no putenv() in the app: a threaded server shares one environment between requests', !preg_match('/\bputenv\s*\(/', $code));
 check('threadsafe: no umask() in the app: a threaded server shares one umask between requests', !preg_match('/\bumask\s*\(/', $code));

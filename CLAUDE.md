@@ -18,7 +18,7 @@ step for the frontend — the files are served as-is. UI language is **French**
 - `docs/design/*.md` — design specs (e.g. `pilotage.md`). Read the relevant one
   before changing a feature; it records deliberate divergences from mockups.
 - `tools/design-sync/` — the claude.ai design system, built from the code: re-sync after a token or component change.
-- `tests/` — see below.
+- `tests/` — see below; guide: `tests/README.md`.
 
 ## Running tests (always before you push)
 
@@ -26,7 +26,7 @@ step for the frontend — the files are served as-is. UI language is **French**
   run it in the background and wait. Pipe its output (`php tests/run.php 2>&1 | cat > log`): redirected
   straight to a file, the first ~400 lines get overwritten by a child process (cause not found yet); the
   final count and exit code are right either way. Covers routes, version/changelog
-  consistency (`run.php` ~L397/400), and i18n dictionary validity (~L413).
+  consistency (`run.php` ~L397/400), i18n (~L413). One class: `php tests/which.php <Class>`, then `php tests/more/<file>.php`.
 - **Browser suite:** `node tests/browser/run.mjs` — prints `all passed (N)`.
   Flows live in `tests/browser/flows.mjs`. Harness boots `php -S` with
   `TALIXIO_PROVIDER=echo`, `TALIXIO_WEB_PASSWORD=pw`; logs in with password `pw`.
@@ -49,11 +49,11 @@ step for the frontend — the files are served as-is. UI language is **French**
   library. Any delivery that changes what a user sees or does (a page, tab, menu, setting, behaviour)
   updates the matching FAQ page **in both languages** in the same commit; a new feature area gets a
   new page. "What's new" pages are generated from `CHANGELOG.md`, but the how-to pages are not.
+- **No value written twice:** addresses, default models: `Config`; prices: `ModelCatalog`; settings: `Config::fromEnv()`, not `getenv`.
 - **Backlog (`docs/ROADMAP.md`):** the list of what was explored or promised and is not built yet. Read it before
   starting a feature. Each delivery moves what it completes to *Done (version)*, and adds what it leaves for later
   and the ideas set aside.
-- **`src/Tools.php`** is split as we go, not in a dedicated task: see the rule in `docs/ROADMAP.md` (Operations and
-  security leftovers).
+- **`src/Tools.php`** is split as we go: the rule is in `docs/ROADMAP.md` (Operations and security leftovers).
 - **i18n:** every user-facing string goes through `t('English')`. When you add
   one, add `"English": "Français"` to `web/public/i18n/fr.js` with the **exact**
   English key; `{placeholders}` must match on both sides (a test checks this).

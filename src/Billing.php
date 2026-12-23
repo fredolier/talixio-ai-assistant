@@ -36,7 +36,7 @@ final class Billing
             if (!$a || !in_array($a['kind'], self::KINDS, true) || ($a['admin_key'] ?? '') === '') continue;
             $url = rtrim((string)($a['url'] ?? ''), '/');
             $out[$a['id']] = ['id' => $a['id'], 'name' => $a['name'], 'kind' => $a['kind'], 'key' => $a['admin_key'], 'scope' => (string)($a['billing_scope'] ?? ''),
-                'base' => $url ?: ($a['kind'] === 'anthropic' ? 'https://api.anthropic.com' : 'https://api.openai.com/v1')];
+                'base' => $url ?: ($a['kind'] === 'anthropic' ? Config::ANTHROPIC_API : Config::OPENAI_API)];
         }
         return $out;
     }

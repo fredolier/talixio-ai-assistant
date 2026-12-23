@@ -81,12 +81,13 @@ final class Web
             $package = $path === '/api/spaces/import' && $method === 'POST'; // a .zip, read as a stream below
             $piece = $method === 'POST' && preg_match('#^/api/recordings/([a-f0-9]{16})/chunk$#', $path, $rm); // audio, not JSON
             $form = str_starts_with(strtolower((string)($_SERVER['CONTENT_TYPE'] ?? '')), 'multipart/form-data'); // parsed by PHP into $_POST and $_FILES
-            $body = $package || $piece || $form ? [] : $this->jsonBody();
+            $signed = !empty($_SESSION['ok']) && ($_SESSION['gen'] ?? '') === $this->auth()->generation();
+            $body = $package || $piece || $form ? [] : $this->jsonBody($signed ? self::MAX_JSON : self::MAX_JSON_PUBLIC);
             if ($path === '/api/login' && $method === 'POST') { $this->login((string)($body['password'] ?? ''), (string)($body['code'] ?? '')); return; }
             if ($path === '/api/pair' && $method === 'POST') { $this->pairEnter((string)($body['token'] ?? '')); return; } // 1.102.0: a phone with the code another device shows
             if ($path === '/api/passkey/options' && $method === 'POST') { $this->passkeyOptions(); return; } // 1.108.0: sign in with a passkey
             if ($path === '/api/passkey/login' && $method === 'POST') { $this->passkeyEnter($body); return; }
-            if (empty($_SESSION['ok']) || ($_SESSION['gen'] ?? '') !== $this->auth()->generation()) {
+            if (!$signed) {
                 if (session_status() === PHP_SESSION_ACTIVE && !$_SESSION) session_destroy(); // an unknown or empty one: no file left
                 $this->fail(401, 'Please sign in.');
             }
@@ -2181,15 +2182,17 @@ final class Web
     /** 1.72.6: a JSON request's body, read only up to MAX_JSON: a bigger one is refused before it fills the memory (a 400 MB
      *  body under post_max_size was read whole by anyone, signed in or not, and the request died out of memory). */
     public const MAX_JSON = 64 << 20;
+    /** Before anyone is known (sign-in, another person's assistant): decoded, 64 MB of small arrays take over 500 MB of memory. */
+    public const MAX_JSON_PUBLIC = 1 << 20;
     /** 1.72.22: the bodies read whole (Body::read): a recording piece is about 20 KB (5 s at 32 kbit/s); an agent hook event
      * carries the tool's input (a file the agent writes); a job report is the last 4,000 bytes of a log, a check's output
      * is kept up to 40,000 characters (the rest is not read) */
     public const MAX_RECORDING_PIECE = 16 << 20;
     public const MAX_AGENT_EVENT = 16 << 20;
     public const MAX_AGENT_REPORT = 1 << 20;
-    private function jsonBody(): mixed
+    private function jsonBody(int $max): mixed
     {
-        $raw = Body::read(self::MAX_JSON) ?? $this->fail(413, 'Request too large.');
+        $raw = Body::read($max) ?? $this->fail(413, 'Request too large.');
         return json_decode($raw, true) ?: [];
     }
 
@@ -2489,7 +2492,7 @@ final class Web
                 echo $body;
                 return;
             }
-            [$code, $body] = $hub->wait((string)($_GET['agent'] ?? 'claude-code'), (string)($_GET['session'] ?? ''), (string)($_GET['for'] ?? 'reply'), (int)($_GET['seq'] ?? -1));
+            [$code, $body] = $hub->wait((string)($_GET['agent'] ?? 'claude-code'), (string)($_GET['session'] ?? ''), (string)($_GET['for'] ?? 'reply'), (int)($_GET['seq'] ?? -1), $machine);
             while (ob_get_level() > 0) ob_end_clean();
             http_response_code($code);
             header('Content-Type: ' . (($_GET['for'] ?? '') === 'permission' ? 'application/json' : 'text/plain; charset=utf-8'));
@@ -2603,7 +2606,7 @@ final class Web
         try {
             $fed = $this->app->federation();
             $bearer = (string)preg_replace('/^Bearer\s+/i', '', (string)($_SERVER['HTTP_AUTHORIZATION'] ?? ''));
-            $body = $method === 'POST' ? $this->jsonBody() : [];
+            $body = $method === 'POST' ? $this->jsonBody(self::MAX_JSON_PUBLIC) : [];
             if (!is_array($body)) $this->fail(400, 'JSON object expected');
             [$code, $resp] = match (true) {
                 $path === '/api/federation/pair' && $method === 'POST' => $fed->pair($body),

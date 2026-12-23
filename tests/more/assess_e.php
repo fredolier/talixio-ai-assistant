@@ -86,7 +86,7 @@ check('assess P5: the privacy page has a word for the new purposes', (bool)preg_
 
 // ---- P6: no raw curl outside Http, except the Docker socket
 $raw = [];
-foreach (glob("$root/src/*.php") as $f) foreach (file($f) as $i => $line) {
+foreach (src_files() as $f) foreach (file($f) as $i => $line) {
     if (!str_contains($line, 'curl_init(') || basename($f) === 'Http.php') continue;
     if (basename($f) === 'Fleet.php' && str_contains($line, "curl_init('http://docker/")) continue; // the Docker socket: never leaves the machine
     $raw[] = basename($f) . ':' . ($i + 1);

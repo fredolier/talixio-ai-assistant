@@ -57,7 +57,7 @@ $in = array_values(array_filter($design, fn($p) => !$excluded($p, $di)));
 check('dockerignore: docs/design stays out of the image', $in === [], implode(', ', $in));
 check('dockerignore: the FAQ the app reads stays in', !$excluded('docs/faq/English/Privacy/Where my data goes.md', $di));
 $reads = [];
-foreach (glob("$root/src/*.php") as $f) foreach (file($f) as $n => $l) if (str_contains($l, 'docs/design') && !preg_match('~^\s*(\*|//|/\*)~', $l)) $reads[] = basename($f) . ':' . ($n + 1);
+foreach (src_files() as $f) foreach (file($f) as $n => $l) if (str_contains($l, 'docs/design') && !preg_match('~^\s*(\*|//|/\*)~', $l)) $reads[] = basename($f) . ':' . ($n + 1);
 check('dockerignore: no code reads docs/design', $reads === [], implode(', ', $reads));
 
 // nothing the image needs is left out: every tracked file of the app, the deploy scripts and the config

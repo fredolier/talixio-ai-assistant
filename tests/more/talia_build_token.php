@@ -4,7 +4,7 @@ declare(strict_types=1);
 // it) is read through GitHub's API: the release by its tag, then the file by id, which the API redirects to its storage.
 // The token goes to the API's address only: never to the storage the API redirects to, never without the setting.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{App, TaliaApp};
+use Talixio\{App, Settings, TaliaApp};
 
 check('talia build token: a release download address is read through the API', TaliaApp::apiFor('https://github.com/acme/app/releases/download/talia-build/talia-unsigned.json')
     === ['owner' => 'acme', 'repo' => 'app', 'tag' => 'talia-build', 'file' => 'talia-unsigned.json']);
@@ -73,5 +73,12 @@ putenv('TALIXIO_TALIA_BUILD=https://github.com/acme/app/releases/download/talia-
 putenv('TALIXIO_TALIA_BUILD_TOKEN=a-wrong-token');
 $r3 = App::fromEnv()->taliaApp()->refresh(true);
 check('talia build token: a token that cannot read the repository says so, nothing replaced', $r3['state'] === 'error' && str_contains($r3['error'], 'HTTP 404') && $ta->info()['version'] === '1.217.0', json_encode($r3));
+
+// 1.234.1: the token saved on the Settings page (settings.json, not the server's environment) is used too
+putenv('TALIXIO_TALIA_BUILD_TOKEN'); putenv('TALIXIO_TALIA_BUILD=https://github.com/acme/app/releases/download/talia-build/talia-unsigned.json');
+$w2 = test_dir('talia-build-saved'); putenv("TALIXIO_DATA_DIR=$w2");
+Settings::save($w2, ['TALIXIO_TALIA_BUILD_TOKEN' => 'tok-read-only']);
+$r4 = App::fromEnv()->taliaApp()->refresh(true);
+check('talia build token: the one saved in Settings is the one used', $r4['state'] === 'updated', json_encode($r4));
 
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

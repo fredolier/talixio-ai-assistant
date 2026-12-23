@@ -3,14 +3,14 @@ declare(strict_types=1);
 namespace Talixio;
 
 /**
- * Estimated cost per call in USD. Prices are per million tokens and matched by the first pattern
- * contained in the model name. Defaults are list prices as known when this was written: check
- * your provider's pricing page and override with TALIXIO_PRICES="pattern=in/out,...".
+ * Estimated cost per call in USD, per million tokens. Looked for in this order: TALIXIO_PRICES="pattern=in/out,…" (your
+ * own), the models page's price for that exact model (ModelCatalog), then the first pattern below contained in the name,
+ * for the models that page does not list. List prices as known when this was written: check your provider's page.
  */
 final class Pricing
 {
     public const DEFAULTS = [
-        'haiku' => [1.0, 5.0], 'sonnet' => [3.0, 15.0], 'opus' => [5.0, 25.0],
+        'haiku' => [1.0, 5.0], 'sonnet' => [3.0, 15.0], 'opus' => [5.0, 25.0], 'fable' => [10.0, 50.0], // a version not in the catalogue
         // Gemini 2.5 from Google's pricing page; newer Gemini models from third-party listings (Oct 2026), check them
         'gemini-2.5-flash-lite' => [0.1, 0.4], 'gemini-2.5-flash' => [0.3, 2.5], 'gemini-2.5-pro' => [1.25, 10.0],
         'flash-lite' => [0.25, 1.5], 'gemini-flash' => [0.75, 3.75], 'flash' => [0.75, 3.75], 'gemini' => [2.0, 12.0],
@@ -23,7 +23,9 @@ final class Pricing
     ];
 
     /** @var array<string,array{0:float,1:float}> */
-    private array $prices;
+    private array $custom;
+    /** @var array<string,true> models without a price, said once in the log */
+    private static array $unknown = [];
 
     public function __construct(string $overrides = '', private bool $localModels = false)
     {
@@ -31,23 +33,30 @@ final class Pricing
         foreach (array_filter(array_map('trim', explode(',', $overrides))) as $item) {
             if (preg_match('#^([^=]+)=([\d.]+)/([\d.]+)$#', $item, $m)) $custom[strtolower(trim($m[1]))] = [(float)$m[2], (float)$m[3]];
         }
-        $this->prices = $custom + self::DEFAULTS; // custom patterns are checked first
+        $this->custom = $custom;
     }
 
-    /** @return array{0:float,1:float}|null */
-    public function priceFor(string $model): ?array
+    /** @return array{0:float,1:float}|null in and out; $input: the request's input tokens (some models cost more past a length) */
+    public function priceFor(string $model, int $input = 0): ?array
     {
         $m = strtolower($model);
-        foreach ($this->prices as $pattern => $p) if (str_contains($m, $pattern)) return $p;
+        foreach ($this->custom as $pattern => $p) if (str_contains($m, (string)$pattern)) return $p;
+        if ($p = ModelCatalog::price($m)) return $p['long'] && $input > $p['long'][0] ? [$p['long'][1], $p['long'][2]] : [$p['pin'], $p['pout']];
+        foreach (self::DEFAULTS as $pattern => $p) if (str_contains($m, $pattern)) return $p;
         return $this->localModels ? [0.0, 0.0] : null;
     }
 
-    /** Anthropic cache: reads cost 10% of input, writes 125%. */
+    /** Anthropic cache: reads cost 10% of input, writes 125%. Null when no price is known: the budget cannot count it. */
     public function cost(array $u): ?float
     {
         if (isset($u['cost']) && $u['cost'] !== null) return (float)$u['cost'];
-        $p = $this->priceFor($u['model']);
-        if ($p === null) return null;
-        return ($u['in'] * $p[0] + ($u['cache_read'] ?? 0) * $p[0] * 0.1 + ($u['cache_write'] ?? 0) * $p[0] * 1.25 + $u['out'] * $p[1]) / 1e6;
+        $read = $u['cache_read'] ?? 0; $write = $u['cache_write'] ?? 0;
+        $p = $this->priceFor($u['model'], (int)($u['in'] + $read + $write));
+        if ($p === null) {
+            if (!isset(self::$unknown[$u['model']])) Log::warn("pricing: no price known for {$u['model']}, so its cost is not counted in the budget (TALIXIO_PRICES can give one)");
+            self::$unknown[$u['model']] = true;
+            return null;
+        }
+        return ($u['in'] * $p[0] + $read * $p[0] * 0.1 + $write * $p[0] * 1.25 + $u['out'] * $p[1]) / 1e6;
     }
 }

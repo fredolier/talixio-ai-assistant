@@ -122,7 +122,7 @@ $decides = function (string $sid, string $cwd, string $cmd) use ($hub, $hookSays
     $e = $hookSays(['session_id' => $sid, 'cwd' => $cwd, 'hook_event_name' => 'PermissionRequest', 'tool_name' => 'Bash', 'tool_input' => ['command' => $cmd]]);
     if (!$e) return 'nothing posted';
     [, $r] = $hub->event($e, 'vm');
-    [$code, $b] = $hub->wait('claude-code', $sid, 'permission', (int)($r['seq'] ?? 0));
+    [$code, $b] = $hub->wait('claude-code', $sid, 'permission', (int)($r['seq'] ?? 0), 'vm');
     return $code === 200 ? (json_decode($b, true)['hookSpecificOutput']['decision']['behavior'] ?? '') : 'asks';
 };
 $hub->event(['session_id' => 'sd0', 'cwd' => $p, 'hook_event_name' => 'SessionStart'], 'vm'); $hub->next('vm'); // the machine is known
@@ -139,7 +139,7 @@ check('S1 delete: a project opened through a link of its own', $decides('sd3', "
 // an event without the paths (an older hook): the deletion is not allowed by itself
 $goalIn($p, 'sd4');
 [, $r] = $hub->event(['session_id' => 'sd4', 'cwd' => $p, 'hook_event_name' => 'PermissionRequest', 'tool_name' => 'Bash', 'tool_input' => ['command' => 'rm -rf build']], 'vm');
-[$code, $b] = $hub->wait('claude-code', 'sd4', 'permission', (int)($r['seq'] ?? 0));
+[$code, $b] = $hub->wait('claude-code', 'sd4', 'permission', (int)($r['seq'] ?? 0), 'vm');
 check('S1 delete: without the paths the machine reached, no deletion goes by itself', $code === 200 && str_contains($b, '"deny"'), "$code $b");
 check('S1 delete: the files outside are still there', is_file("$o/keep.txt") && file_get_contents("$o/keep.txt") === 'keep');
 

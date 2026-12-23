@@ -29,9 +29,27 @@ function check(string $name, bool $ok, string $detail = ''): void {
     echo ($ok ? "ok   " : "FAIL ") . $name . ($ok || $detail === '' ? '' : "  -> $detail") . "\n";
     if (!$ok) $GLOBALS['fails']++;
 }
+/** Every PHP file of src/, its sub-folders included: what the checks that read the code go through. */
+function src_files(): array
+{
+    $out = [];
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__) . '/src', FilesystemIterator::SKIP_DOTS)) as $f) if ($f->getExtension() === 'php') $out[] = $f->getPathname();
+    sort($out);
+    return $out;
+}
+// A file of tests/more/ run on its own (php tests/more/x.php) ends with the summary and its exit code, even when it does not
+// call tests_done() itself: a failed check must never exit 0. The exit comes last, after the servers and folders are cleaned.
+if (PHP_SAPI === 'cli' && dirname((string)realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? ''))) === __DIR__ . '/more' && empty($GLOBALS['alone'])) {
+    $GLOBALS['alone'] = getmypid();
+    register_shutdown_function(function (): void {
+        $fatal = in_array(error_get_last()['type'] ?? 0, [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true); // PHP's own exit code (255) stands
+        if ($GLOBALS['alone'] === getmypid() && empty($GLOBALS['done']) && !$fatal) register_shutdown_function('tests_done');
+    });
+}
 /** Ends a test file run on its own: prints the summary and sets the exit code. */
 function tests_done(): void
 {
+    $GLOBALS['done'] = true;
     $sk = $GLOBALS['skips'] ? " ({$GLOBALS['skips']} skipped)" : '';
     echo $GLOBALS['fails'] ? "\n{$GLOBALS['fails']} FAILED$sk\n" : "\nall passed$sk\n";
     exit($GLOBALS['fails'] ? 1 : 0);

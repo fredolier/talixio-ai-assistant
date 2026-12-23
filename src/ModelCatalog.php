@@ -39,15 +39,16 @@ final class ModelCatalog
      * Seed models. LLM/vision carry `pin`/`pout` ($/million tokens; 0 = free). Voice/image carry `unit` (price per
      * minute or image; 0 = free), `unitKind` ('min'|'img') and `cur` ('$'|'€'). `est` marks a price that is an
      * estimate (the provider bills in another currency, or the figure could not be confirmed); `deprecated` marks a
-     * model the provider is retiring. Prices are indicative — check the provider. Ranks are relative capability.
+     * model the provider is retiring. `long` [tokens, in, out]: the prices of a request whose input is over that many tokens. Prices are indicative — check the provider. Ranks are relative capability.
      * Figures gathered Oct 2026 (Anthropic from the model's own pricing; the rest from public pricing trackers).
      */
     private const MODELS = [
         // Anthropic (Claude 5 family) — first-party prices (≤100K-token tier for Haiku). `id` is the API model string.
-        ['name' => 'Haiku 5.5',  'id' => 'claude-haiku-5-5',  'prov' => 'anthropic', 'type' => 'LLM', 'rank' => 6,  'pin' => 0.10, 'pout' => 0.50],
+        ['name' => 'Haiku 5.5',  'id' => 'claude-haiku-5-5',  'prov' => 'anthropic', 'type' => 'LLM', 'rank' => 6,  'pin' => 0.10, 'pout' => 0.50, 'long' => [100_000, 0.50, 2.50]],
         ['name' => 'Sonnet 5.5', 'id' => 'claude-sonnet-5-5', 'prov' => 'anthropic', 'type' => 'LLM', 'rank' => 8,  'pin' => 2.00, 'pout' => 10.0],
         ['name' => 'Opus 5.5',   'id' => 'claude-opus-5-5',   'prov' => 'anthropic', 'type' => 'LLM', 'rank' => 10, 'pin' => 4.00, 'pout' => 20.0],
         ['name' => 'Fable 5.1',  'id' => 'claude-fable-5-1',  'prov' => 'anthropic', 'type' => 'LLM', 'rank' => 9,  'pin' => 10.0, 'pout' => 50.0],
+        ['name' => 'Fable 5.2',  'id' => 'claude-fable-5-2',  'prov' => 'anthropic', 'type' => 'LLM', 'rank' => 9,  'pin' => 8.00, 'pout' => 40.0],
         // OpenAI
         ['name' => 'gpt-5.1',      'prov' => 'openai', 'type' => 'LLM', 'rank' => 9, 'pin' => 1.25, 'pout' => 10.0, 'est' => true],
         ['name' => 'gpt-5.1-mini', 'prov' => 'openai', 'type' => 'LLM', 'rank' => 6, 'pin' => 0.25, 'pout' => 2.00, 'est' => true],
@@ -133,6 +134,21 @@ final class ModelCatalog
     public const BY_PROVIDER = ['anthropic' => 'anthropic', 'claude-code' => 'anthropic', 'openai' => 'openai', 'gemini' => 'google'];
 
     public function __construct(private App $app) {}
+
+    /**
+     * A chat model's list price by its exact API name (a dated name, « …-20261001 », is its model's): Pricing's first
+     * source, so the budget counts what this page shows. A model two providers serve has its first row's price.
+     * @return array{pin:float, pout:float, long:?array{0:int,1:float,2:float}}|null 'long': the prices over that many input tokens
+     */
+    public static function price(string $model): ?array
+    {
+        static $by = null;
+        if ($by === null) {
+            $by = [];
+            foreach (self::MODELS as $m) if ($m['type'] === 'LLM' && isset($m['pin'], $m['pout'])) $by[strtolower($m['id'] ?? $m['name'])] ??= ['pin' => (float)$m['pin'], 'pout' => (float)$m['pout'], 'long' => $m['long'] ?? null];
+        }
+        return $by[strtolower((string)preg_replace('/-20\d{6}$/', '', $model))] ?? null;
+    }
 
     /**
      * The whole catalogue for the page: providers (each with the `sources` that can serve it — the credentials a

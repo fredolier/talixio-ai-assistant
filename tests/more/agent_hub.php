@@ -36,16 +36,21 @@ check('agent hub: a prompt typed in the session puts it in Working and shows in 
 $seq = $r['seq'];
 $s = $col('claude-code:s1');
 check('agent hub: a permission request goes to Needs you, said in one line', $s['column'] === 'need' && $s['question'] === 'Bash: rm -rf build', json_encode($s));
-check('agent hub: nothing is answered yet: the hook keeps waiting', $hub->wait('claude-code', 's1', 'permission', $seq) === [204, '']);
-check('agent hub: a hook holding an old sequence number stops waiting', $hub->wait('claude-code', 's1', 'permission', $seq - 1)[0] === 410);
+check('agent hub: nothing is answered yet: the hook keeps waiting', $hub->wait('claude-code', 's1', 'permission', $seq, 'laptop') === [204, '']);
+check('agent hub: a hook holding an old sequence number stops waiting', $hub->wait('claude-code', 's1', 'permission', $seq - 1, 'laptop')[0] === 410);
 $c = $hub->command('claude-code:s1', 'allow');
 check('agent hub: "allow" says the session is listening when its hook just asked', $c['listening'] === true && $c['session']['pending'] === 1);
-[$code, $body] = $hub->wait('claude-code', 's1', 'permission', $seq);
+// 1.234.1: a session belongs to the machine that reported it
+check('agent hub: another machine does not get its answers', $hub->wait('claude-code', 's1', 'permission', $seq, 'vm')[0] === 410);
+$before = $hub->get('claude-code:s1');
+[$code] = $hub->event(['session_id' => 's1', 'cwd' => '/elsewhere', 'hook_event_name' => 'SessionEnd'], 'vm');
+check('agent hub: nor can it move the session on, or take it over', $code === 403 && $hub->get('claude-code:s1') === $before, (string)$code);
+[$code, $body] = $hub->wait('claude-code', 's1', 'permission', $seq, 'laptop');
 $out = json_decode($body, true);
 check('agent hub: the hook gets Claude Code\'s own answer format', $code === 200 && $out['hookSpecificOutput']['hookEventName'] === 'PermissionRequest'
     && $out['hookSpecificOutput']['decision']['behavior'] === 'allow', $body);
 check('agent hub: once answered, the session is back to Working and the answer is not given twice', $col('claude-code:s1')['state'] === 'working'
-    && $hub->wait('claude-code', 's1', 'permission', $seq)[0] === 410);
+    && $hub->wait('claude-code', 's1', 'permission', $seq, 'laptop')[0] === 410);
 $threw = false; try { $hub->command('claude-code:s1', 'deny'); } catch (\InvalidArgumentException) { $threw = true; }
 check('agent hub: allow/deny is refused when no permission is asked', $threw);
 
@@ -60,12 +65,12 @@ $ev(['hook_event_name' => 'Notification', 'message' => 'Claude is waiting for yo
 check('agent hub: a notice alone does not bring it back to Needs you', $col('claude-code:s1')['column'] === 'quiet');
 $threw = false; try { $hub->command('claude-code:s1', 'reply', '  '); } catch (\InvalidArgumentException) { $threw = true; }
 check('agent hub: an empty reply is refused', $threw);
-check('agent hub: before a reply, the waiting hook hears nothing', $hub->wait('claude-code', 's1', 'reply', $seq) === [204, '']);
+check('agent hub: before a reply, the waiting hook hears nothing', $hub->wait('claude-code', 's1', 'reply', $seq, 'laptop') === [204, '']);
 $hub->command('claude-code:s1', 'reply', 'Yes, add a test.');
 $hub->command('claude-code:s1', 'reply', 'And run the suite.');
-[$code, $body] = $hub->wait('claude-code', 's1', 'reply', $seq);
+[$code, $body] = $hub->wait('claude-code', 's1', 'reply', $seq, 'laptop');
 check('agent hub: the hook gets the replies, in order, as plain text', $code === 200 && $body === "Yes, add a test.\n\nAnd run the suite.", $body);
-check('agent hub: the session is Working again and its old wait is over', $col('claude-code:s1')['state'] === 'working' && $hub->wait('claude-code', 's1', 'reply', $seq)[0] === 410);
+check('agent hub: the session is Working again and its old wait is over', $col('claude-code:s1')['state'] === 'working' && $hub->wait('claude-code', 's1', 'reply', $seq, 'laptop')[0] === 410);
 $kinds = array_map(fn($e) => $e['who'] . ':' . $e['kind'], $hub->thread('claude-code:s1')['events']);
 check('agent hub: the thread records what was queued and when it was delivered', in_array('you:queued', $kinds, true) && in_array('you:delivered', $kinds, true), implode(' ', $kinds));
 // 1.49.1: Claude Code reports the delivered reply back as a prompt (the Stop hook's feedback): an echo, not something typed there
@@ -78,13 +83,13 @@ check('agent hub: the hook script marks a reply the way the board recognises it'
 [, $r] = $ev(['hook_event_name' => 'Stop', 'last_assistant_message' => 'Done.']);
 $hub->command('claude-code:s1', 'reply', 'thanks');
 $ev(['hook_event_name' => 'UserPromptSubmit', 'prompt' => 'typed in the terminal instead']);
-check('agent hub: typing in the session itself ends the wait for a reply from here', $hub->wait('claude-code', 's1', 'reply', $r['seq'])[0] === 410);
+check('agent hub: typing in the session itself ends the wait for a reply from here', $hub->wait('claude-code', 's1', 'reply', $r['seq'], 'laptop')[0] === 410);
 
 $hub->event(['session_id' => 'x9', 'hook_event_name' => 'Stop', 'last_assistant_message' => 'codex here', 'agent' => 'Codex'], 'desk');
 check('agent hub: another agent reports with its own name', ($o = $col('codex:x9')) && $o['agent'] === 'codex' && $o['last_message'] === 'codex here');
 $hub->event(['session_id' => 'x9', 'hook_event_name' => 'SessionEnd', 'reason' => 'exit', 'agent' => 'codex'], 'desk');
 $threw = false; try { $hub->command('codex:x9', 'reply', 'hello?'); } catch (\InvalidArgumentException) { $threw = true; }
-check('agent hub: an ended session takes no answer and its hook stops', $threw && $col('codex:x9')['column'] === 'quiet' && $hub->wait('codex', 'x9', 'reply', 99)[0] === 410);
+check('agent hub: an ended session takes no answer and its hook stops', $threw && $col('codex:x9')['column'] === 'quiet' && $hub->wait('codex', 'x9', 'reply', 99, 'laptop')[0] === 410);
 $hub->forget('codex:x9');
 check('agent hub: forget removes the session and its thread', $col('codex:x9') === null && !$app->store->q("SELECT COUNT(*) FROM agent_events WHERE session = 'codex:x9'")->fetchColumn());
 

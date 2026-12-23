@@ -41,7 +41,7 @@ check('talia pc serve: a file that does not match its sha256 is refused, the ser
 $publish('<html>not a program</html>', '1.220.0');
 $r = $tp->refresh(true);
 check('talia pc serve: anything but a Windows program is refused', $r['state'] === 'error' && str_contains($r['error'], 'Windows'), json_encode($r));
-putenv('TALIXIO_TALIA_BUILD=off');
+$app->mainCfg->taliaBuild = 'off';
 check('talia pc serve: off, it says why', str_contains(TaliaPc::why($app, $app->taliaPc()->refresh(true)), 'does not fetch'));
 foreach ($saved as $k => $v) $v === false ? putenv($k) : putenv("$k=$v");
 

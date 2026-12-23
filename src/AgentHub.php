@@ -163,6 +163,12 @@ final class AgentHub
         return ['ok' => true];
     }
 
+    /** Whether a session belongs to another machine than the one speaking: its events, its answers and its files are its own machine's. */
+    private static function elsewhere(array $s, string $machine): bool
+    {
+        return $s['machine'] !== '' && self::machineName($machine) !== $s['machine'];
+    }
+
     /** A machine's name as the board keeps it: letters, digits, space . @ _ -, at most 40. */
     public static function machineName(string $machine): string
     {
@@ -198,13 +204,14 @@ final class AgentHub
         if (!preg_match(self::AGENTS, $agent)) $agent = 'other';
         $id = $agent . ':' . $sid;
         $now = time();
-        $machine = mb_substr(trim(preg_replace('/[^\w .@-]+/u', '', $machine)), 0, 40);
+        $machine = self::machineName($machine);
         $s = $this->get($id);
         if (!$s) {
             $this->app->store->q('INSERT INTO agent_sessions(id, agent, machine, cwd, state, started, updated) VALUES(?,?,?,?,?,?,?)',
                 [$id, $agent, $machine, mb_substr((string)($e['cwd'] ?? ''), 0, 300), 'ready', $now, $now]);
             $s = $this->get($id);
         }
+        if (self::elsewhere($s, $machine)) return [403, ['error' => 'this session runs on another machine']];
         $set = [];
         $job = (int)($e['talixio_job'] ?? 0);
         if ($job > 0 && (int)$s['job'] === 0 && ($j = $this->job($job)) && $j['session'] === '' && $j['machine'] === $machine) { // started from the board (1.38.0)
@@ -321,8 +328,7 @@ final class AgentHub
         $id = (preg_match(self::AGENTS, $agent) ? $agent : 'other') . ':' . $sid;
         $s = $this->get($id);
         if (!$s) return [404, ['error' => 'no such agent session']];
-        $machine = mb_substr(trim(preg_replace('/[^\w .@-]+/u', '', $machine)), 0, 40);
-        if ($s['machine'] !== '' && $machine !== $s['machine']) return [403, ['error' => 'this session runs on another machine']];
+        if (self::elsewhere($s, $machine)) return [403, ['error' => 'this session runs on another machine']];
         if (!is_file($tmp) || filesize($tmp) === 0) return [400, ['error' => 'empty file']];
         if (filesize($tmp) > self::MAX_FILE) return [413, ['error' => 'file too large (' . intdiv(self::MAX_FILE, 1_000_000) . ' MB at most)']];
         $name = basename(str_replace('\\', '/', $name));
@@ -341,11 +347,11 @@ final class AgentHub
      * reply wakes the session) or "permission". Returns [200, text|json] when there is one (and marks it delivered),
      * [204, ''] when not yet, [410, ''] when the wait is over (the session moved on, or ended).
      */
-    public function wait(string $agent, string $sid, string $for, int $seq): array
+    public function wait(string $agent, string $sid, string $for, int $seq, string $machine): array
     {
         $id = (preg_match(self::AGENTS, $agent) ? $agent : 'other') . ':' . $sid;
         $s = $this->get($id);
-        if (!$s || (int)$s['seq'] !== $seq || $s['state'] === 'ended') return [410, ''];
+        if (!$s || (int)$s['seq'] !== $seq || $s['state'] === 'ended' || self::elsewhere($s, $machine)) return [410, ''];
         $now = time();
         if ($for === 'permission') {
             if ($s['state'] !== 'permission') return [410, ''];

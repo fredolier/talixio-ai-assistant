@@ -67,9 +67,9 @@ $z = new ZipArchive(); $z->open($own, ZipArchive::CREATE); $z->addFromString('An
 $ta->install($own, '1.140.0'); @unlink($own);
 $mk($fake, '1.150.0');
 check('talia apk server: the owner\'s own APK is kept', $ta->refresh(true)['state'] === 'owner' && $ta->info()['version'] === '1.140.0');
-putenv('TALIXIO_TALIA_BUILD=off');
+$app->mainCfg->taliaBuild = 'off';
 check('talia apk server: « off » stops it', $ta->refresh(true)['state'] === 'off');
-putenv('TALIXIO_TALIA_BUILD=ftp://example.org/x.json');
+$app->mainCfg->taliaBuild = 'ftp://example.org/x.json';
 $app->store->set('talia.build.checked', '0'); @unlink("$w/android/talia.json"); @unlink($ta->path());
 check('talia apk server: only https (or this machine)', $ta->refresh(true)['state'] === 'error');
 check('talia apk server: not on a server without install.sh unless asked', (function () { putenv('TALIXIO_TALIA_BUILD'); return (App::fromEnv())->taliaApp()->refresh(true)['state'] === 'off'; })());

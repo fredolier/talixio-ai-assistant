@@ -83,7 +83,7 @@ $goal = function (array $allow, string $sid) use ($hub, $ev) {
 $asIs = function (string $cmd) { $m = ['.' => '/w/shop']; foreach (preg_split('/\s+/', $cmd) as $w) if ($w !== '' && $w[0] !== '-') $m[$w] = $w[0] === '/' ? $w : "/w/shop/$w"; return $m; };
 $perm = function (string $sid, string $cmd) use ($hub, $ev, $asIs) {
     [, $r] = $ev($sid, ['hook_event_name' => 'PermissionRequest', 'tool_name' => 'Bash', 'tool_input' => ['command' => $cmd], 'talixio_paths' => $asIs($cmd)]);
-    [$code, $b] = $hub->wait('claude-code', $sid, 'permission', $r['seq']);
+    [$code, $b] = $hub->wait('claude-code', $sid, 'permission', $r['seq'], 'vm');
     return $code === 200 ? (json_decode($b, true)['hookSpecificOutput']['decision']['behavior'] ?? '') : 'asks';
 };
 $goal(['git'], 'gg');

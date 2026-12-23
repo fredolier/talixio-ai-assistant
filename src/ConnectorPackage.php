@@ -47,7 +47,7 @@ final class ConnectorPackage
     {
         $g = self::parseGithub($url);
         if (preg_match('/^[0-9a-f]{40}$/', $g['ref'])) return $g['ref'];
-        $api = "https://api.github.com/repos/{$g['owner']}/{$g['repo']}/commits/" . rawurlencode($g['ref']);
+        $api = Config::GITHUB_API . "/repos/{$g['owner']}/{$g['repo']}/commits/" . rawurlencode($g['ref']);
         if (self::$fetch) $body = (string)(self::$fetch)($api);
         else {
             [$code, $body] = Http::safeGet($api, 2_000_000, 30);
@@ -238,7 +238,7 @@ final class ConnectorPackage
         $z->close();
         $github = (json_decode($this->app->store->get('connector_sources', ''), true) ?: [])[$fileId] ?? null;
         $state = ['name' => $name, 'state' => 'running', 'step' => 'unpacked', 'ts' => time(), 'tmp' => basename($tmp), 'file' => $fileId,
-            'runtime' => $info['runtime'], 'entry' => $info['entry'], 'deps' => $info['deps'], 'build' => $info['build'], 'env' => $clean] + ($github ? ['github' => $github] : []);
+            'runtime' => $info['runtime'], 'entry' => $info['entry'], 'deps' => $info['deps'], 'build' => $info['build'], 'env' => Secrets::sealArray($clean)] + ($github ? ['github' => $github] : []);
         $this->setState($state);
         if ($background) Background::start([PHP_BINARY, dirname(__DIR__) . '/bin/talixio', 'connector-install'], $this->app->cfg->dataDir . '/connectors/install.log');
         Log::info("connector $name: installing from library file #$fileId");
@@ -246,6 +246,16 @@ final class ConnectorPackage
     }
 
     private function setState(array $s): void { $this->app->store->set('connector_install', json_encode($s + ['ts' => time()], JSON_UNESCAPED_SLASHES)); }
+
+    /** An install from before finish() dropped the connector's keys left them in its state: taken out (Secrets::migrate). */
+    public function forgetKeys(): bool
+    {
+        $s = json_decode($this->app->store->get('connector_install', ''), true) ?: [];
+        if (!isset($s['env']) || ($s['state'] ?? '') === 'running') return false;
+        unset($s['env']);
+        $this->setState($s);
+        return true;
+    }
 
     /** For the web app: no env values (they may be secrets). */
     public function status(): array
@@ -281,6 +291,7 @@ final class ConnectorPackage
     {
         $s = json_decode($this->app->store->get('connector_install', ''), true) ?: [];
         if (($s['state'] ?? '') !== 'running') return;
+        $env = Secrets::openArray($s['env'] ?? []);
         $base = $this->dir(); $tmp = "$base/" . $s['tmp']; $name = $s['name']; $final = "$base/$name";
         $run = function (string $cmd, string $step) use (&$s, $tmp, $name): void {
             $s['step'] = $step; $this->setState($s);
@@ -304,7 +315,7 @@ final class ConnectorPackage
             $raw = json_decode($mcp->raw(), true) ?: ['mcpServers' => []];
             // paths relative to the data folder: they still hold after a move (install.sh → Docker, a transfer)
             $raw['mcpServers'][$name] = ['command' => $s['runtime'] === 'python' ? 'python3' : 'node', 'args' => [$entry], 'cwd' => "connectors/$name"]
-                + ($s['env'] ? ['env' => $s['env']] : []) + ['source' => ['library_file' => (int)$s['file']] + (isset($s['github']) ? ['github' => $s['github']] : []) + ['installed' => date('c')]]
+                + ($env ? ['env' => $env] : []) + ['source' => ['library_file' => (int)$s['file']] + (isset($s['github']) ? ['github' => $s['github']] : []) + ['installed' => date('c')]]
                 + array_intersect_key((array)($raw['mcpServers'][$name] ?? []), ['trust' => 1]);
             $mcp->saveRaw(json_encode($raw, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
             $s['step'] = 'connecting'; $this->setState($s);
@@ -321,7 +332,7 @@ final class ConnectorPackage
             $s['state'] = 'failed'; $s['error'] = $e->getMessage();
             Log::warn("connector $name: {$e->getMessage()}");
         }
-        unset($s['tmp']);
+        unset($s['tmp'], $s['env']); // the connector's keys are in mcp.json (sealed) from here, and nowhere else
         $this->setState($s);
     }
 }

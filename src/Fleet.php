@@ -20,6 +20,12 @@ final class Fleet
     public const STORE = 'talixio-store';      // the store's catalog: written by the agent, read-only for everyone
     public const PREFIX = 'talixio-';          // containers, volumes and networks of instances: talixio-<id>
     public const CADDY = 'talixio-caddy';
+    /** The ports inside the stack's networks (nothing there is published but Caddy), as the images listen on them. */
+    public const WEB_PORT = 8080;              // an assistant, and the admin page
+    public const OLLAMA_PORT = 11434;
+    public const MODELS_PORT = 8765;           // the forecast service
+    public const COLLABORA_PORT = 9980;
+    private const DOCKER_API = 'v1.44';        // Docker 25 and later
     public const RESERVED = ['admin', 'api', 'cal', 'share', 'static', 'assets', 'www', 'mail', 'caddy', 'agent', 'ollama', 'control', 'current', 'previous', 'whisper', 'store', 'collabora', 'models', 'piper', 'setup'];
 
     private string $socket;
@@ -191,10 +197,10 @@ final class Fleet
         $env = ['TALIXIO_BASE_PATH=' . ($set['mode'] === 'path' ? $id : ''), 'TALIXIO_INSTANCE=' . $id, 'TZ=' . ($i['timezone'] ?? 'Europe/Paris'), 'TALIXIO_TIMEZONE=' . ($i['timezone'] ?? 'Europe/Paris'), 'TALIXIO_TRUSTED_PROXIES=private']; // only Caddy reaches it, on the private network
         if (!empty($i['password_hash'])) $env[] = 'TALIXIO_INIT_PASSWORD_HASH=' . $i['password_hash']; // written once into the volume, then the person's own
         if (!empty($i['reset'])) $env[] = 'TALIXIO_RESET=' . $i['reset'];                                // a new password or 2-step reset, applied once
-        if ($set['ollama']) array_push($env, 'TALIXIO_EMBEDDINGS=ollama', 'TALIXIO_EMBEDDINGS_MODEL=' . $set['ollama_model'], 'TALIXIO_OLLAMA_URL=http://' . self::CADDY . ':11434');
-        if (self::modelsOn($set)) $env[] = 'TALIXIO_FORECAST_URL=http://' . self::CADDY . ':8765'; // the TimesFM service (admin page → Services, or install-stack.sh --with-models), through Caddy
+        if ($set['ollama']) array_push($env, 'TALIXIO_EMBEDDINGS=ollama', 'TALIXIO_EMBEDDINGS_MODEL=' . $set['ollama_model'], 'TALIXIO_OLLAMA_URL=http://' . self::CADDY . ':' . self::OLLAMA_PORT);
+        if (self::modelsOn($set)) $env[] = 'TALIXIO_FORECAST_URL=http://' . self::CADDY . ':' . self::MODELS_PORT; // the TimesFM service (admin page → Services, or install-stack.sh --with-models), through Caddy
         if (self::collaboraOn($set)) array_push($env, 'TALIXIO_COLLABORA_URL=' . ($set['domain'] === 'localhost' ? 'http' : 'https') . '://' . $set['domain'] . '/collabora', // 1.96.0: Collabora (--with-collabora), for the browser
-            'TALIXIO_COLLABORA_INTERNAL_URL=http://' . self::CADDY . ':9980/collabora'); // … and its discovery, from the assistant, through Caddy
+            'TALIXIO_COLLABORA_INTERNAL_URL=http://' . self::CADDY . ':' . self::COLLABORA_PORT . '/collabora'); // … and its discovery, from the assistant, through Caddy
         // 1.102.5: behind another proxy the public address may not answer from this server: Collabora reads and saves the
         // files on Caddy's plain-HTTP site, the domain being Caddy's name on their network (compose.yml). Subdomains: not yet
         if (!empty($set['voice'])) array_push($env, 'TALIXIO_PIPER=' . FleetServices::PIPER_DIR . '/piper/piper', 'TALIXIO_SHARED_VOICES=' . FleetServices::PIPER_DIR . '/voices'); // Talia's voice, made on this server
@@ -235,7 +241,7 @@ final class Fleet
             'Hostname' => $id,
             'Env' => $env,
             'Labels' => ['talixio.instance' => $id, 'talixio.managed' => '1'],
-            'Healthcheck' => ['Test' => ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:8080/sw.js'], 'Interval' => 30_000_000_000, 'Timeout' => 5_000_000_000, 'StartPeriod' => 20_000_000_000],
+            'Healthcheck' => ['Test' => ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:' . self::WEB_PORT . '/sw.js'], 'Interval' => 30_000_000_000, 'Timeout' => 5_000_000_000, 'StartPeriod' => 20_000_000_000],
             'HostConfig' => [
                 'Mounts' => [['Type' => 'volume', 'Source' => self::PREFIX . $id, 'Target' => '/data'],
                     ['Type' => 'volume', 'Source' => self::WHISPER, 'Target' => '/opt/whisper.cpp/models', 'ReadOnly' => true], // shared transcription models
@@ -308,7 +314,7 @@ final class Fleet
     /** @return array{0:int,1:mixed} status, decoded body (or raw string) */
     public function docker(string $method, string $path, ?array $body = null, array $query = [], int $timeout = 60, ?string $raw = null, array $headers = []): array
     {
-        $ch = curl_init('http://docker/v1.44' . $path . ($query ? '?' . http_build_query($query) : '')); // raw: the Docker socket on this machine, not a request to anyone
+        $ch = curl_init('http://docker/' . self::DOCKER_API . $path . ($query ? '?' . http_build_query($query) : '')); // raw: the Docker socket on this machine, not a request to anyone
         curl_setopt_array($ch, [CURLOPT_UNIX_SOCKET_PATH => $this->socket, CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout,
             CURLOPT_HTTPHEADER => array_merge(['Content-Type: application/json'], $headers)]);
         if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_SLASHES));
@@ -778,11 +784,11 @@ final class Fleet
         };
         $list = [
             'caddy' => ['role' => 'HTTPS and addresses', 'probe' => 'http://' . self::CADDY . ':80/'],
-            'ollama' => ['role' => 'Search by meaning (shared)', 'probe' => 'http://' . self::CADDY . ':11434/api/version'],
-            ...(self::collaboraOn($set = $this->state()['settings']) ? ['collabora' => ['role' => 'Documents edited in the browser', 'probe' => 'http://' . self::CADDY . ':9980/collabora/hosting/discovery']] : []),
-            ...(self::modelsOn($set) ? ['models' => ['role' => 'Forecasts', 'probe' => 'http://' . self::CADDY . ':8765/health']] : []),
+            'ollama' => ['role' => 'Search by meaning (shared)', 'probe' => 'http://' . self::CADDY . ':' . self::OLLAMA_PORT . '/api/version'],
+            ...(self::collaboraOn($set = $this->state()['settings']) ? ['collabora' => ['role' => 'Documents edited in the browser', 'probe' => 'http://' . self::CADDY . ':' . self::COLLABORA_PORT . '/collabora/hosting/discovery']] : []),
+            ...(self::modelsOn($set) ? ['models' => ['role' => 'Forecasts', 'probe' => 'http://' . self::CADDY . ':' . self::MODELS_PORT . '/health']] : []),
             'agent' => ['role' => 'Runs the admin page\'s actions', 'probe' => null],
-            'admin' => ['role' => 'This admin page', 'probe' => 'http://talixio-admin:8080/icon.svg'],
+            'admin' => ['role' => 'This admin page', 'probe' => 'http://talixio-admin:' . self::WEB_PORT . '/icon.svg'],
         ];
         $out = [];
         foreach ($list as $name => $d) {
@@ -888,7 +894,7 @@ final class Fleet
         $s ??= $this->state(); $set = $s['settings']; $dom = $set['domain'];
         $ids = array_keys($s['instances']); sort($ids);
         $common = "\tencode zstd gzip\n\theader {\n\t\t-Server\n\t\tStrict-Transport-Security \"max-age=31536000\"\n\t\tX-Content-Type-Options nosniff\n\t\tReferrer-Policy same-origin\n\t}\n";
-        $admin = "\tredir /admin /admin/\n\thandle_path /admin/* {\n\t\treverse_proxy talixio-admin:8080\n\t}\n";
+        $admin = "\tredir /admin /admin/\n\thandle_path /admin/* {\n\t\treverse_proxy talixio-admin:" . self::WEB_PORT . "\n\t}\n";
         // Windows' drive client (WebDAV) asks the server's root before an assistant's /<id>/dav/: a 404 there and it gives up
         $davRoot = "\t@davopt {\n\t\tmethod OPTIONS\n\t\tpath /\n\t}\n\thandle @davopt {\n\t\theader DAV \"1, 2\"\n\t\theader MS-Author-Via DAV\n\t\theader Allow \"OPTIONS, GET, HEAD\"\n\t\trespond 200\n\t}\n"
             . "\t@davfind {\n\t\tmethod PROPFIND\n\t\tpath /\n\t}\n\thandle @davfind {\n\t\theader Content-Type \"application/xml; charset=utf-8\"\n\t\trespond `" . self::DAV_ROOT . "` 207\n\t}\n";
@@ -899,25 +905,25 @@ final class Fleet
                 ? "\tauto_https off\n\tservers {\n\t\ttrusted_proxies static private_ranges\n\t}\n"
                 : "\temail " . (getenv('ACME_EMAIL') ?: 'admin@' . $dom) . "\n" . ($set['mode'] === 'subdomain' ? "\ton_demand_tls {\n\t\task http://talixio-agent:8090/ask\n\t}\n" : '')) . "}\n\n";
         $site = ($proxied ? ':80' : ($dom === 'localhost' ? 'http://localhost' : $dom)) . " {\n$common$admin";
-        if (self::collaboraOn($set)) $site .= "\thandle /collabora/* {\n\t\treverse_proxy talixio-collabora:9980\n\t}\n"; // 1.96.0: Collabora Online (its service root), for the browsers
+        if (self::collaboraOn($set)) $site .= "\thandle /collabora/* {\n\t\treverse_proxy talixio-collabora:" . self::COLLABORA_PORT . "\n\t}\n"; // 1.96.0: Collabora Online (its service root), for the browsers
         if ($set['mode'] === 'path') {
             // /<id> without its slash: a browser is sent to /<id>/, a network drive (PROPFIND, OPTIONS) reaches the assistant
-            foreach ($ids as $id) $site .= "\t@$id-bare {\n\t\tpath /$id\n\t\tmethod GET HEAD\n\t}\n\tredir @$id-bare /$id/\n\t@$id path /$id /$id/*\n\thandle @$id {\n\t\turi strip_prefix /$id\n\t\treverse_proxy {$this->containerName($id)}:8080\n\t}\n";
+            foreach ($ids as $id) $site .= "\t@$id-bare {\n\t\tpath /$id\n\t\tmethod GET HEAD\n\t}\n\tredir @$id-bare /$id/\n\t@$id path /$id /$id/*\n\thandle @$id {\n\t\turi strip_prefix /$id\n\t\treverse_proxy {$this->containerName($id)}:" . self::WEB_PORT . "\n\t}\n";
         } elseif ($proxied) { // subdomains: the proxy in front sends *.domain here
-            foreach ($ids as $id) $site .= "\t@$id host $id.$dom\n\thandle @$id {\n\t\treverse_proxy {$this->containerName($id)}:8080\n\t}\n";
+            foreach ($ids as $id) $site .= "\t@$id host $id.$dom\n\thandle @$id {\n\t\treverse_proxy {$this->containerName($id)}:" . self::WEB_PORT . "\n\t}\n";
         }
         $out .= $site . $home . "}\n\n";
         if ($set['mode'] === 'subdomain' && $dom !== 'localhost' && !$proxied) {
             $out .= "*.$dom {\n\ttls {\n\t\ton_demand\n\t}\n$common";
-            foreach ($ids as $id) $out .= "\t@$id host $id.$dom\n\thandle @$id {\n\t\treverse_proxy {$this->containerName($id)}:8080\n\t}\n";
+            foreach ($ids as $id) $out .= "\t@$id host $id.$dom\n\thandle @$id {\n\t\treverse_proxy {$this->containerName($id)}:" . self::WEB_PORT . "\n\t}\n";
             $out .= $home . "}\n\n";
         }
         // Ollama for the instances: embeddings only (it has no password: nothing else gets through)
-        $out .= "http://:11434 {\n\t@embed path /api/embed /api/embeddings /api/tags /api/version\n\thandle @embed {\n\t\treverse_proxy talixio-ollama:11434\n\t}\n\trespond 403\n}\n";
+        $out .= "http://:" . self::OLLAMA_PORT . " {\n\t@embed path /api/embed /api/embeddings /api/tags /api/version\n\thandle @embed {\n\t\treverse_proxy talixio-ollama:" . self::OLLAMA_PORT . "\n\t}\n\trespond 403\n}\n";
         if (self::modelsOn($set)) // the TimesFM service for the instances: forecasts only (it has no password, so nothing else gets through)
-            $out .= "http://:8765 {\n\t@fc path /forecast /health\n\thandle @fc {\n\t\treverse_proxy talixio-models:8765\n\t}\n\trespond 403\n}\n";
+            $out .= "http://:" . self::MODELS_PORT . " {\n\t@fc path /forecast /health\n\thandle @fc {\n\t\treverse_proxy talixio-models:" . self::MODELS_PORT . "\n\t}\n\trespond 403\n}\n";
         if (self::collaboraOn($set)) // Collabora for the instances: its discovery only (the browser opens the rest on the main address)
-            $out .= "http://:9980 {\n\t@disc path /collabora/hosting/discovery\n\thandle @disc {\n\t\treverse_proxy talixio-collabora:9980\n\t}\n\trespond 403\n}\n";
+            $out .= "http://:" . self::COLLABORA_PORT . " {\n\t@disc path /collabora/hosting/discovery\n\thandle @disc {\n\t\treverse_proxy talixio-collabora:" . self::COLLABORA_PORT . "\n\t}\n\trespond 403\n}\n";
         return $out;
     }
 
@@ -1187,8 +1193,8 @@ final class Fleet
      *  loopback before them. Only the exact check compose.yml used to set is moved; any other is left as it is. */
     private static function adminHealthcheck(array $c): array
     {
-        if (($c['Config']['Healthcheck']['Test'] ?? null) === ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:8080/icon.svg'])
-            $c['Config']['Healthcheck']['Test'][5] = 'http://127.0.0.1:8080/health';
+        if (($c['Config']['Healthcheck']['Test'] ?? null) === ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:' . self::WEB_PORT . '/icon.svg'])
+            $c['Config']['Healthcheck']['Test'][5] = 'http://127.0.0.1:' . self::WEB_PORT . '/health';
         return $c;
     }
 
@@ -1431,7 +1437,7 @@ final class Fleet
     /** A Docker answer that comes as one JSON object per line while the work goes on; its error is thrown. */
     private function stream(string $path, array $query, ?string $file, string $failed, callable $onLine): void
     {
-        $ch = curl_init('http://docker/v1.44' . $path . '?' . http_build_query($query)); // raw: the Docker socket on this machine
+        $ch = curl_init('http://docker/' . self::DOCKER_API . $path . '?' . http_build_query($query)); // raw: the Docker socket on this machine
         $buf = ''; $err = null;
         $fh = $file !== null ? fopen($file, 'rb') : null;
         curl_setopt_array($ch, [CURLOPT_UNIX_SOCKET_PATH => $this->socket, CURLOPT_POST => true, CURLOPT_TIMEOUT => 3600]
