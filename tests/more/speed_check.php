@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.240.0, the second pass on speed: the agents' board answers « nothing changed » in a line, the masking counts and passes read an
+// 1.241.0, the second pass on speed: the agents' board answers « nothing changed » in a line, the masking counts and passes read an
 // index, the search by meaning compares vectors four times smaller, and the server measures itself.
 require_once __DIR__ . '/../helpers.php';
 

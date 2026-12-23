@@ -18,7 +18,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.237.0): indexes that hold all a frequent query needs (`Store::COVERING`; built beside the worker on a big database), the memory search in two steps
   (`Recall::search`), Claude Code's text as it is written, the start's requests sent together, scripts kept by the browser,
   the embedding model loaded when a conversation opens. `tests/more/speed.php` keeps it so.
-- Done (1.240.0): vectors compared on one byte per number (`embeddings_small`, kept beside the full ones by triggers), the
+- Done (1.241.0): vectors compared on one byte per number (`embeddings_small`, kept beside the full ones by triggers), the
   board's « nothing new since revision N », masking counted from indexes, the server's own figures (`SpeedCheck`,
   Settings → Speed). `tests/more/speed_check.php` keeps it so.
 - Left: a Claude Code program is still started for each answer (the first word's time is now measured: read it on the real
@@ -425,6 +425,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   with the visibility figures (`Visibility`, 1.202.0) when they are set. Left: a page for it in Pilotage; an article and
   the post that points to it on the same day are not linked yet; the publisher does not read the figures to choose its
   subjects.
+- Done: an objective in free words, one approval of the team (1.239.0): `team_compose` then, the proposal announced, the work
+  started once approved, and the assistant woken when a mission given from the chat ends (TALIXIO_TEAM_WAKE). Left: the same wake
+  for the development and visibility objectives; a point per objective with its decisions; a deep tier by default for such objectives. Done too: prospects from the team's reports into the
+  follow-up (the stages new → won/lost already existed).
 - Done: the visibility objective checked before its launch (1.230.1): prepared articles read whole, articles too long for one
   mission skipped and said, the editorial line read from the library by voice. Left: a page of the texts waiting and prepared
   in Pilotage. Done since (1.230.1): a rehearsal (`PUBLISH_DRY_RUN=1`) gives the text back.

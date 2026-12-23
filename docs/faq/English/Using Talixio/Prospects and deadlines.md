@@ -14,7 +14,9 @@ three days after a reply, unless you give a date).
   came from), and each email is a request you approve before it leaves. It then moves the prospect to its next stage.
 - The follow-ups due also come in the daily point on what is left hanging (Settings → Daily point on what is left hanging).
 - My agent team can look for new prospects (« demande à mon équipe de trouver dix agences web en Bretagne… »): what it
-  finds is shown to you; nobody is written to and nothing is saved before you say so.
+  finds is shown to you, and since 1.239.0 the companies it reports go into the prospects at the stage **new**, with the
+  link they came from, once you have approved the mission. Nobody is written to; an address is kept only when the source
+  published it.
 
 ## Administrative deadlines
 In **Settings → Connected accounts → Business figures → Administrative deadlines**, list what you declare, for example

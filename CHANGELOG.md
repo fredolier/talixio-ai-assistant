@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.240.0 (2026-12-23)
+## 1.241.0 (2026-12-23)
 
 Faster again, and the server says how fast it is.
 
@@ -14,6 +14,21 @@ Faster again, and the server says how fast it is.
   update, the lighter copies are made in the background; until then the search works as before.
 - The agents' board, open on a screen, no longer sends itself whole every 4 seconds: only when something changed.
 - The Privacy page counts the masked documents without opening them, and the pass that masks new ones finds them at once.
+
+## 1.239.0 (2026-12-23)
+- An objective given in free words goes to my agent team with one approval of the team. `team_compose` takes the work
+  to give the team (`then`): the person is told when the proposal is ready, and once they approve it on To handle → My
+  agent team the work starts by itself, with its roles named, and is followed like any mission. Before, nobody was told the
+  proposal was ready, and an approved team waited for someone to come back and give it its work.
+- The assistant is told to own such objectives: the parts and who does each, one call to compose the team with its work,
+  three questions at most, the results gathered with the decisions only the user can take. Words of selling and
+  marketing (vente, prospect, campagne, SEO, carte blanche, pipeline…) now bring the team's tools in the focused mode.
+- The end of a mission given from the chat wakes the assistant: it reads the report as data, does the next step the user
+  already asked for, and writes with only the decisions left to them (TALIXIO_TEAM_WAKE, on by default, 12 turns a day at
+  most; otherwise the plain notice).
+- The companies a team's report gives as « Prospect: name | organisation | town | address or - | why | source » go into the
+  prospects at the stage new (50 a report at most, nothing at the Confidential level), so the pipeline and « qui relancer ? »
+  see them; nobody is written to.
 
 ## 1.238.0 (2026-12-23)
 
