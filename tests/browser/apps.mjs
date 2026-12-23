@@ -33,6 +33,7 @@ const go = async (page, base, w, h, theme, hash) => {
   await page.goto(`${base}/?w=${w}${hash}`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
   await page.evaluate(t => { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }, theme);
   await idle(page);
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => {})))); // the buttons ease their colour to the theme's: measured half-way, 3.72:1
 };
 const openList = async (page, base, w, h, theme) => { await go(page, base, w, h, theme, '#apps'); await page.waitForSelector('#apps-list .store-box', { timeout: 10000 }); await idle(page); };
 const openApp = async (page, base, w, h, theme, name) => {
