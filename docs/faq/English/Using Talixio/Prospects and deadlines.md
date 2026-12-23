@@ -5,8 +5,9 @@ Two parts of the Business pilot that the assistant keeps for you: the people to 
 ## Prospects to follow up
 Tell the assistant about someone who might become a customer: « note Claire Dupont, de l'Atelier Dupont, comme
 prospect : elle a demandé un devis d'hébergement ». It keeps a short pipeline: **new**, **contacted**, **replied**,
-**meeting**, **proposal**, then **won** or **lost**, with the date of the next follow-up (a week after a first contact,
-three days after a reply, unless you give a date).
+**signed up** (on a waiting list or a trial, for an online sale; since 1.242.0), **meeting**, **proposal**, then **won** or
+**lost**, with the date of the next follow-up (a week after a first contact, three days after a reply, two weeks after a
+sign-up, unless you give a date). « mes prospects » starts with the whole pipeline in one line: how many at each stage.
 
 - « qui relancer ? » (written, or said to Talia) answers straight away, without the model: how many follow-ups are due,
   and who, on the web app or at the Internal level.
