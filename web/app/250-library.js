@@ -74,7 +74,7 @@ async function loadLibrary() {
   if (was !== undefined && was !== lib.folder && (libSearch.phase || libRegex.on)) libSearchClose(); // another folder: its content, not old results
   if (was !== undefined && was !== lib.folder) lib.flat = false; // 'everything below' belongs to the folder it was asked in
   const [tree, list] = await Promise.all([api('api/library/tree'), api('api/library?folder=' + encodeURIComponent(lib.folder) + (lib.flat ? '&flat=1' : ''))]);
-  lib.tree = tree.tree; lib.trash = tree.stats.trash || 0; lib.shared = list.shared;
+  lib.tree = tree.tree; lib.trash = tree.stats.trash || 0; libChanges(tree.unseen || 0); lib.shared = list.shared;
   lib.level = list.level || 'internal';
   if (was !== lib.folder) lib.filter = { kind: '', when: '', state: '' }; // a filter belongs to the folder it was set in
   lib.folder = list.folder; lib.readonly = !!list.readonly;
@@ -148,6 +148,7 @@ function renderTree() {
   const hasKids = new Set(lib.tree.map(t => parentOf(t.path)));
   for (let p = lib.folder; p !== '/'; p = parentOf(p)) if (p !== lib.folder) treeOpen.add(p); // the way to the current folder
   const shown = t => { for (let p = parentOf(t.path); p !== '/'; p = parentOf(p)) if (!treeOpen.has(p)) return false; return true; };
+  const changes = `<a href="#" class="tree-changes" data-changes title="${esc(t('What was created or changed lately, and by whom'))}">${icon('history')}<span>${esc(t('Recent changes'))}</span>${lib.unseen ? `<b class="tree-new" aria-label="${esc(t('{n} not opened since', { n: lib.unseen }))}">${lib.unseen > 99 ? '99+' : lib.unseen}</b>` : ''}</a>`;
   const row = (path, name, depth, count, kids) => `<div class="tree-row${path === lib.folder ? ' active' : ''}" style="padding-left:${(depth - 1) * 14}px">`
     + (kids ? `<button class="tw${treeOpen.has(path) ? ' open' : ''}" type="button" data-toggle="${esc(path)}" aria-expanded="${treeOpen.has(path)}" aria-label="${esc(t(treeOpen.has(path) ? 'Fold {name}' : 'Unfold {name}', { name }))}">${icon('chevron-right')}</button>` : '<span class="tw"></span>')
     + `<a href="#" data-path="${esc(path)}" class="${path === lib.folder ? 'active' : ''}">${icon('folder')}<span>${esc(name)}</span>${count ? `<small>${count}</small>` : ''}</a></div>`;
@@ -156,16 +157,17 @@ function renderTree() {
   const anyOpen = lib.tree.some(t => treeOpen.has(t.path) && hasKids.has(t.path));
   const fileRow = (x, cls, extra = '') => `<div class="tree-row ${cls}"><span class="tw"></span><a href="#file/${x.id}" data-open-file="${x.id}" class="${lib.file?.id === x.id ? 'active' : ''}" title="${esc(x.folder + '/' + x.name)}">${icon({ xls: 'file-spreadsheet', img: 'image', pdf: 'file' }[fileFt(x)] || 'file-text')}<span class="no-i18n">${esc(x.name)}</span></a>${extra}</div>`;
   nav.innerHTML = `<div class="tree-head"><a href="#" data-path="/" class="${lib.folder === '/' ? 'active' : ''}">${icon('folder')}<span>${esc(t('All files'))}</span>${total ? `<small>${total}</small>` : ''}</a>`
-    + (anyOpen ? `<button class="tw fold-all" type="button" data-fold-all title="${esc(t('Fold every folder'))}" aria-label="${esc(t('Fold every folder'))}">${icon('chevrons-up-down')}</button>` : '') + '</div>'
+    + (anyOpen ? `<button class="tw fold-all" type="button" data-fold-all title="${esc(t('Fold every folder'))}" aria-label="${esc(t('Fold every folder'))}">${icon('chevrons-up-down')}</button>` : '') + '</div>' + changes
     + (pins.length ? `<div class="tree-pins tree-favs" role="group" aria-label="${esc(t('Favourites'))}"><div class="tree-pins-head">${esc(t('Favourites'))}</div>${pins.map(x => !x.id
       ? `<div class="tree-row pin"><span class="tw"></span><a href="#" data-path="${esc(x.folder)}" class="${x.folder === lib.folder ? 'active' : ''}" title="${esc(x.folder)}">${icon('star')}<span class="no-i18n">${esc(x.name)}</span></a><button type="button" class="tw unpin" data-unpin="${esc(x.folder)}" aria-label="${esc(t('Unpin from the tree'))}" title="${esc(t('Unpin from the tree'))}">${icon('x')}</button></div>`
       : fileRow(x, 'pin', `<button type="button" class="tw unpin" data-unfav="${x.id}" aria-label="${esc(t('Remove from the favourites'))}" title="${esc(t('Remove from the favourites'))}">${icon('x')}</button>`)).join('')}</div>` : '')
-    + (recents.length ? `<div class="tree-pins tree-recents" role="group" aria-label="${esc(t('Recent files'))}"><div class="tree-pins-head">${esc(t('Recent files'))}</div>${recents.map(x => fileRow(x, 'recent')).join('')}</div>` : '')
+    + (recents.length ? `<div class="tree-pins tree-recents" role="group" aria-label="${esc(t('Opened lately'))}"><div class="tree-pins-head">${esc(t('Opened lately'))}</div>${recents.map(x => fileRow(x, 'recent')).join('')}</div>` : '')
     + lib.tree.filter(shown).map(x => row(x.path, x.name, x.depth, x.total, hasKids.has(x.path))).join('')
     + `<a href="#" class="tree-trash" data-trash title="${esc(t('Deleted files, kept {n} days', { n: 30 }))}">${icon('trash-2')}<span>${esc(t('Trash'))}</span>${lib.trash ? `<small>${lib.trash}</small>` : ''}</a>`;
   nav.querySelectorAll('[data-unpin]').forEach(b => b.onclick = () => libTogglePin(b.dataset.unpin));
   nav.querySelectorAll('[data-unfav]').forEach(b => b.onclick = () => libFavSet({ file: +b.dataset.unfav }, false));
   nav.querySelectorAll('[data-open-file]').forEach(a => a.onclick = e => { e.preventDefault(); openFile(+a.dataset.openFile); });
+  nav.querySelector('[data-changes]').onclick = e => { e.preventDefault(); showLibRecent(); };
   nav.querySelector('[data-trash]').onclick = e => { e.preventDefault(); showLibTrash(); };
   nav.querySelectorAll('a[data-path]').forEach(a => {
     a.onclick = e => { e.preventDefault(); libGo(a.dataset.path); };
@@ -270,10 +272,21 @@ async function showLibTrash() {
 // ---- recent changes: what was created or changed lately, and by whom ----
 const RECENT_RANGES = [[1, 'Last hour'], [24, 'Today'], [48, '2 days'], [168, '7 days']];
 const RECENT_BY = { you: 'you', assistant: 'the assistant', routine: 'a routine', webdav: 'the network drive', share: 'a share' };
-let recentHours = 24;
+let recentHours = (() => { let h = 0; try { h = +localStorage.getItem(LSK + 'talixio.lib.recent'); } catch {} return RECENT_RANGES.some(([x]) => x === h) ? h : 24; })(); // the period last chosen (this browser)
+/** 1.235.0: the toolbar's « Recent changes » and the tree's first entry count what others changed in 7 days and you have not opened. */
+function libChanges(n) {
+  lib.unseen = n;
+  const b = $('#lib-changes'), label = t('Recent changes') + (n ? ' · ' + t('{n} not opened since', { n }) : '');
+  b.title = label; b.setAttribute('aria-label', label); b.querySelector('b').textContent = n > 99 ? '99+' : n || ''; b.querySelector('b').hidden = !n;
+}
+$('#lib-changes').onclick = () => showLibRecent();
+/** The count again after something was marked as seen in the dialog. */
+async function libChangesRefresh() {
+  try { libChanges((await api('api/library/tree')).unseen || 0); if (lib.tree) renderTree(); } catch {}
+}
 async function showLibRecent(hours = recentHours) {
   const d = $('#recent-dialog');
-  recentHours = hours;
+  recentHours = hours; try { localStorage.setItem(LSK + 'talixio.lib.recent', String(hours)); } catch {}
   let r;
   try { r = await api('api/library/recent?hours=' + hours); } catch (e) { toast(e.message); return; }
   $('#recent-range').innerHTML = RECENT_RANGES.map(([h, l]) => `<button class="rchip${h === hours ? ' on' : ''}" type="button" data-h="${h}" aria-pressed="${h === hours}">${esc(t(l))}</button>`).join('');
@@ -287,7 +300,7 @@ async function showLibRecent(hours = recentHours) {
   }).join('') : `<p class="muted">${esc(t('Nothing created or changed in that time.'))}</p>`;
   $('#recent-list').querySelectorAll('[data-open]').forEach(a => a.onclick = e => { e.preventDefault(); d.close(); openCited(r.items[+a.dataset.open].id); });
   $('#recent-list').querySelectorAll('[data-ack]').forEach(b => b.onclick = async () => {
-    try { await post('api/library/recent/seen', { id: +b.dataset.ack }); showLibRecent(); } catch (e) { toast(e.message); }
+    try { await post('api/library/recent/seen', { id: +b.dataset.ack }); showLibRecent(); libChangesRefresh(); } catch (e) { toast(e.message); }
   });
   $('#recent-list').querySelectorAll('[data-mute]').forEach(b => b.onclick = async () => {
     const f = b.dataset.mute;
@@ -296,7 +309,7 @@ async function showLibRecent(hours = recentHours) {
   $('#recent-muted').textContent = r.muted.length ? t('No notifications for: {list}', { list: r.muted.join(', ') }) : '';
   const sel = $('#recent-notify'); sel.value = r.notify;
   sel.onchange = async () => { try { await post('api/library/recent/settings', { notify: sel.value }); toast(t('Saved')); } catch (e) { toast(e.message); } };
-  $('#recent-seen').onclick = async () => { try { await post('api/library/recent/seen'); showLibRecent(); } catch (e) { toast(e.message); } };
+  $('#recent-seen').onclick = async () => { try { await post('api/library/recent/seen'); showLibRecent(); libChangesRefresh(); } catch (e) { toast(e.message); } };
   $('#recent-close').onclick = () => d.close();
   if (!d.open) d.showModal();
 }
