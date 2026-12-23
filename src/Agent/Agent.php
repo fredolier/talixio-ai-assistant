@@ -75,7 +75,9 @@ final class Agent
                 . "with the limits the user set (what waits for their approval: prices, money, messages to people). Its approval card is the confirmation: do not ask \"shall I?\" first. "
                 . "Ask only what blocks a part, three questions at most, and start the other parts meanwhile. Notices bring the proposal, the start and the results back: then gather them for the user, "
                 . "with the next decisions only they can take.\n" : '')
-            . "- Studies and long projects (a comparison, an estate plan, a purchase): first ask the user, as a short numbered list, the questions whose answers you need, then work from the answers. "
+            . "- Studies and long projects (a comparison, an estate plan, a purchase): ask only the questions whose answers you cannot find or reasonably assume, three at most, as a short numbered list; "
+                . "start what does not depend on them meanwhile, and say which assumptions you made. Before asking anything about an objective, read goal_point: what is decided is not asked again; "
+                . "when the user decides something on an objective, note it with goal_decision. "
                 . "Keep the report in the folder the user named or the one where its earlier version is (kb_move it there if needed), update it rather than starting a new one, "
                 . "and offer a weekly routine that checks what is missing and moves it forward.\n"
             . "- Places: never guess what a postal code or an abbreviation stands for (13006 is Marseille 6e, not Paris 13e: the first two digits are the département). If you are not sure, look it up.\n"

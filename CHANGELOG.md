@@ -15,6 +15,21 @@ as they are.
 - Admin page → Actions → *Profession and AI allowance…*: what a person's assistant starts with, and the AI you give them
   each month. They see the share left and cannot raise it.
 
+## 1.243.0 (2026-12-24)
+- The point of an objective: `goal_point` gives its state, the missions given for it from the chat, the team proposals
+  waiting for the person and the decisions taken on it. `goal_decision` notes a decision (who, when), and an approved or
+  refused team proposal is noted by itself, so that nothing decided is asked again.
+- The end of a development objective wakes the assistant, as the end of a mission does (1.239.0): it says what was done
+  and where the pull request is, gives the team one better objective when it fell short, and ends with the decisions left
+  to the person. One daily budget for every wake. A visibility publication that did not go out wakes it too: a corrected
+  text asked of the team when the cause is in the text, never one already out; otherwise what blocks.
+- Settings → My agent team → When a mission ends: a third choice, « the assistant takes it up with its strongest model »
+  (`TALIXIO_TEAM_WAKE=deep`), for these wakes only (never Claude at the Confidential level).
+- Every Monday from 9 o'clock, the assistant goes over the running objectives: where each one stands, what it changes when
+  one drifts, the decisions left to the person, in one message (a plain notice with the points when the wake is off).
+- Studies and long projects: three questions at most, only those that cannot be found or assumed, and the rest started
+  meanwhile; `goal_point` read before asking anything about an objective.
+
 ## 1.242.1 (2026-12-23)
 - Three checks that failed now and then; nothing changes on screen. The browser check « a word selected in the rendered
   view can be masked » double-clicked a few milliseconds after the document appeared, while Chromium still gave the mouse
