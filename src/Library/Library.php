@@ -296,10 +296,12 @@ final class Library
             $len = mb_strlen($from);
             $rows = $this->app->fileRepository();
             $rows->moveBelow($from, $to);
-            foreach (['folders' => 'path', 'shares' => 'folder'] as $table => $col) { // links to a folder follow it
+            foreach (['folders' => 'path', 'shares' => 'folder', 'spaces' => 'folder'] as $table => $col) { // links to a folder follow it, and the space it belongs to with its level (1.240.0: a parent renamed left it behind, and its Confidential documents without their level)
                 [$w, $a] = self::within($from, $col);
                 $st->q("UPDATE $table SET $col = ? || substr($col, ?) WHERE $w", [$to, $len + 1, ...$a]);
             }
+            $st->set('privacy_rev', (string)((int)$st->get('privacy_rev', '0') + 1));
+            $this->app->guests()->folderMoved($from, $to); // and what is opened to people invited
             $this->ensureFolder($to);
             foreach ($rows->below($to, trashed: true) as $f) $this->relabel($f);
             $st->db->commit();
@@ -322,6 +324,7 @@ final class Library
         foreach ($ids as $id) $this->trashFile($id, $path, $now);
         [$w, $a] = self::within($path, 'path');
         $this->app->store->q("DELETE FROM folders WHERE $w", $a);
+        $this->app->guests()->folderDeleted($path);
         return count($ids);
     }
 
@@ -401,7 +404,7 @@ final class Library
         if (!$keep) self::guard((string)$s['folder']);
         $tmp = tempnam(sys_get_temp_dir(), 'rep');
         if (!is_file($s['path']) || !copy($s['path'], $tmp)) throw new \RuntimeException('could not read the file');
-        try { $files->replace($target, $tmp, (string)$s['mime']); }
+        try { $files->replace($target, $tmp, (string)$s['mime'], false, $s['origin'] === 'guest' ? 'guest' : ''); }
         finally { if (is_file($tmp)) @unlink($tmp); }
         if ($s['note']) $this->app->fileRepository()->set($target, ['note' => 1]);
         if (!$keep) $this->absorb($target, $s);

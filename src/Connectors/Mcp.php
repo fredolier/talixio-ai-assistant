@@ -227,6 +227,8 @@ final class Mcp
         };
         $sp = $this->app->space ? (string)($this->app->spaces()->get($this->app->space)['folder'] ?? '') : '';
         $folder = Library::normalize($sp !== '' ? "$sp/Notes" : Library::NOTES);
+        if ($this->app->guests()->reads($folder)) $folder = Library::NOTES; // nobody chose to show it to the people invited there
+        if ($this->app->guests()->reads($folder)) return null;
         if ($this->app->privacy()->writeDown($folder, $this->app->privacy()->effective()) !== null) return null;
         try {
             $name = preg_replace('/[^A-Za-z0-9_-]+/', '-', "$server-$tool") . '-' . date('Y-m-d-His') . ".$ext";

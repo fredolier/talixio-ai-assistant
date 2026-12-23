@@ -474,7 +474,7 @@ final class Agent
             flock($lock, LOCK_EX);
         }
         $sf = $space ? $spaces->folderFor($space) : '';
-        if ($sf !== '') foreach ($files as $fid) { // attachments sent in a space are filed in its folder
+        if ($sf !== '' && !$this->app->guests()->reads($sf)) foreach ($files as $fid) { // attachments sent in a space are filed in its folder
             if (($this->app->files()->get((int)$fid)['folder'] ?? '') === Library::INBOX) $this->app->library()->moveFile((int)$fid, $sf);
         }
         [$previousSpace, $previousChannel] = [$this->app->space, $this->app->channel];

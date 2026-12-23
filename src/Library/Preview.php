@@ -159,7 +159,7 @@ CSS;
     public static function scripted(array $f): bool
     {
         $html = in_array(strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION)), ['html', 'htm'], true) || str_contains((string)($f['mime'] ?? ''), 'html');
-        return $html && empty($f['note']) && str_starts_with(rtrim((string)($f['folder'] ?? ''), '/') . '/', '/Agents/');
+        return $html && empty($f['note']) && ($f['origin'] ?? '') !== 'guest' && str_starts_with(rtrim((string)($f['folder'] ?? ''), '/') . '/', '/Agents/');
     }
 
     /** A saved web page as it looks; served sandboxed without scripts (an agent's page: with its own, 1.115.1). Links open in a new tab. */
@@ -234,7 +234,7 @@ CSS;
 
     private static function dom(\ZipArchive $z, string $name): ?\DOMXPath
     {
-        $xml = $z->getFromName($name);
+        $xml = Files::part($z, $name);
         if ($xml === false) return null;
         $d = new \DOMDocument();
         if (!@$d->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT | LIBXML_PARSEHUGE)) return null;
@@ -278,7 +278,7 @@ CSS;
         $st = $z->statName($name);
         if (!$st || $st['size'] > self::MAX_IMAGE) return null;
         $mime = match (strtolower(pathinfo($name, PATHINFO_EXTENSION))) { 'png' => 'image/png', 'jpg', 'jpeg' => 'image/jpeg', 'gif' => 'image/gif', 'webp' => 'image/webp', 'bmp' => 'image/bmp', default => null };
-        $data = $mime ? $z->getFromName($name) : false;
+        $data = $mime ? Files::part($z, $name) : false;
         return $data === false ? null : "data:$mime;base64," . base64_encode($data);
     }
 
@@ -434,8 +434,11 @@ CSS;
             if (!$grid) { $out .= '<p class="muted">(empty)</p>'; continue; }
             ksort($grid);
             $rows = [];
-            $minRow = array_key_first($grid); $maxRow = array_key_last($grid);
-            for ($r = $minRow; $r <= $maxRow; $r++) { $line = []; for ($c = 1; $c <= $maxCol; $c++) $line[] = $grid[$r][$c] ?? ''; $rows[] = $line; }
+            $last = array_key_first($grid) - 1;
+            foreach ($grid as $r => $cells) {
+                for ($gap = min($r - $last - 1, 20); $gap > 0; $gap--) $rows[] = array_fill(0, $maxCol, ''); // a row numbered 99,999,999 is not a hundred million lines
+                $line = []; for ($c = 1; $c <= $maxCol; $c++) $line[] = $cells[$c] ?? ''; $rows[] = $line; $last = $r;
+            }
             $out .= self::table($rows, false);
             if ($n > 1000) $out .= '<p class="muted">First 1,000 rows shown.</p>';
         }
