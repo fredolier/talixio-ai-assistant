@@ -40,7 +40,7 @@ check('objectives: the one on a repository goes on', $app->store->q("SELECT stat
 
 // the tab: « Objectives », both kinds in it
 $html = (string)file_get_contents(__DIR__ . '/../../web/public/app.html');
-$js = (string)file_get_contents(__DIR__ . '/../../web/public/app.js');
+$js = Talixio\AppScript::source();
 check('objectives: the Pilotage tab is « Objectives », with the objectives on a repository and those without, and a way to start each',
     str_contains($html, '<span>Objectives</span>') && !str_contains($html, 'Worksites') && str_contains($html, 'id="pilot-goals"') && str_contains($html, 'id="pobj-new-repo"') && str_contains($html, 'id="pobj-new-team"')
     && str_contains($js, "api('api/agents'), api('api/jobs')"));

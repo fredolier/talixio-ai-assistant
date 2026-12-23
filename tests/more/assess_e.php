@@ -81,7 +81,7 @@ check('assess P5: the journal names the new services, and never holds what was s
     $n = array_column($app->privacy()->journal()['today'], 'name', 'service');
     return ($n['sandbox'] ?? '') === 'Sandbox with internet' && str_contains(file_get_contents(dirname(__DIR__, 2) . '/src/Core/Store.php'), 'egress(id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, service TEXT NOT NULL, purpose TEXT NOT NULL, bytes INTEGER NOT NULL');
 })());
-$fr = (string)file_get_contents("$root/web/public/app.js");
+$fr = Talixio\AppScript::source();
 check('assess P5: the privacy page has a word for the new purposes', (bool)preg_match('/const PURPOSE = \{[^}]*email:[^}]*code:[^}]*shell:[^}]*browser:/s', $fr));
 
 // ---- P6: no raw curl outside Http, except the Docker socket

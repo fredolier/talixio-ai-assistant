@@ -97,7 +97,8 @@ $route = function (string $uri) use ($root, $d) {
     return $o;
 };
 @mkdir("$d/data");
-foreach (['/app.js', '/icon.svg', '/manifest.json', '/app.css', '/i18n/fr.js'] as $f) {
+check('frankenphp: the router sends /app.js, made of web/app', $route('/app.js') === Talixio\AppScript::source());
+foreach (['/icon.svg', '/manifest.json', '/app.css', '/i18n/fr.js'] as $f) {
     check("frankenphp: the router sends $f itself outside php -S", is_file("$root/web/public$f") && $route($f) === file_get_contents("$root/web/public$f"));
 }
 $raw = (string)file_get_contents("$root/web/public/app.html");

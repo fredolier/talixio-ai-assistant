@@ -113,7 +113,7 @@ putenv('TALIXIO_EU_LOCK_MODE=Observe'); check('eu lock: observe can still be cho
 check('eu lock: Settings shows enforce as the default', Settings::DEFAULTS['TALIXIO_EU_LOCK_MODE'] === 'enforce');
 $keys = array_keys(Settings::fields());
 check('eu lock: both settings are in Settings', in_array('TALIXIO_EU_LOCK_MODE', $keys, true) && in_array('TALIXIO_EU_LOCK_HOSTS', $keys, true));
-$js = (string)file_get_contents("$root/web/public/app.js");
+$js = Talixio\AppScript::source();
 check('eu lock: the Privacy page shows them with an "Allow this host" action', str_contains($js, 'Would be refused by the Europe lock') && str_contains($js, 'Allow this host') && str_contains($js, "post('api/privacy/eu-allow'"));
 foreach (['English' => 'Would be refused by the Europe lock', 'Français' => 'Serait refusé par le verrou Europe'] as $lang => $words) {
     $faq = implode("\n", array_map('file_get_contents', glob("$root/docs/faq/$lang/*/*.md")));

@@ -66,7 +66,7 @@ foreach (['python3', 'node', 'jq'] as $tool) {
     check("assess G4 ($tool): « Remove it » takes the mode and the board's asks away, yours stay", $rc === 0 && !isset($p['defaultMode']) && $p['ask'] === ['Bash(make deploy)'] && $p['allow'] === ['Bash(npm test)']
         && $json("$h2/.claude/settings.json.talixio-backup")['permissions'] == $old, "$rc $o $e " . json_encode($p));
 }
-$html = (string)file_get_contents("$root/web/public/app.html"); $js = (string)file_get_contents("$root/web/public/app.js");
+$html = (string)file_get_contents("$root/web/public/app.html"); $js = Talixio\AppScript::source();
 check('assess G4: the board offers it', str_contains($html, 'id="ab-unauto"') && str_contains($js, "unauto: \$('#ab-unauto').checked"));
 
 // ---- G5: an objective's rules

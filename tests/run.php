@@ -2176,7 +2176,7 @@ check('the app cannot be framed by another site', str_contains($h, "frame-ancest
 $v = \Talixio\Web::assetVersion();
 // the chat's Markdown: links are made before any other formatting reaches them
 if (need('node', 'the chat Markdown checks')) {
-    $js = (string)file_get_contents(dirname(__DIR__) . '/web/public/app.js');
+    $js = Talixio\AppScript::source();
     preg_match('/^const esc = .*$/m', $js, $e1); preg_match('/^const CITE_SVG = .*$/m', $js, $e2); preg_match('/^function md\(src\) \{.*?^\}$/ms', $js, $e3); preg_match('/^const INTENT_HREF = .*\n.*$/m', $js, $e4);
     $cases = ['[a](https://x.com/*b*/__c__)', '[*see* https://y.com](https://x.com)', 'https://x.com/a"onmouseover=alert(1)', 'go https://x.com/?a=1&b=2 now', '[**t**](tel:+33612345678)',
         \Talixio\PhoneLinks::make('app', 'com.sncf.connect'), '[x](intent://scan/#Intent;scheme=zxing;package=com.evil.app;end)', '[x](intent:#Intent;action=android.intent.action.CALL;end)'];
@@ -2190,7 +2190,7 @@ if (need('node', 'the chat Markdown checks')) {
 }
 // the task list: due-date groups and the "waiting" view
 if (need('node', 'the task list checks')) {
-    $js = (string)file_get_contents(dirname(__DIR__) . '/web/public/app.js');
+    $js = Talixio\AppScript::source();
     $grab = fn(string $re) => preg_match($re, $js, $m) ? $m[0] : '';
     $src = implode("\n", [$grab('/^const today = .*$/m'), $grab('/^const isoDay = .*$/m'), $grab('/^const addDays = .*$/m'), $grab('/^function listWaits\(c\) .*$/m'), $grab('/^function listDueGroup\(c\) \{.*?^\}$/ms')]);
     file_put_contents("$dir/tl.js", "let board = { refs: { 7: { status: 'todo' }, 8: { status: 'done' }, 9: { status: 'todo', deleted_at: 'x' } } };\n$src\nconst t0 = today();\n"

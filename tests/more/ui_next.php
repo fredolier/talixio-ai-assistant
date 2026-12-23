@@ -10,7 +10,7 @@ use Talixio\Web;
 $root = dirname(__DIR__, 2);
 $pub = "$root/web/public";
 $css = preg_replace('~/\*.*?\*/~s', '', (string)file_get_contents("$pub/app.css"));
-$js = (string)file_get_contents("$pub/app.js");
+$js = Talixio\AppScript::source();
 $socle = preg_replace('/,\s*\n\s*/', ',', preg_replace('~/\*.*?\*/~s', '', (string)file_get_contents("$root/docs/design/redesign/maquettes/socle/tokens.css")));
 
 /** The declarations of every rule whose selector is exactly $sel (in or out of a media query), merged. */
@@ -112,7 +112,7 @@ $flag = array_values(array_filter(['ui-next', 'UI_NEXT', 'uiMode', 'uiSwitch', '
 check('ui next: no flag is left: no ui-next class, UI_NEXT, uiMode(), uiSwitch or ?ui= reading in app.js, app.html or app.css', $flag === [] && substr_count($js, "'talixio.ui'") === 1,
     json_encode($flag) . ' ' . substr_count($js, "'talixio.ui'"));
 check('ui next: the page does not load them itself (app.js does, once)', !preg_match('/(ui|icons)\.js|vendor\/geist/', $html));
-$icon = (string)shell_exec('node -e ' . escapeshellarg('const s=require("fs").readFileSync(' . json_encode("$pub/app.js") . ',"utf8"); const m=s.match(/^function icon\(.*$/m); eval(m[0]); process.stdout.write(icon("inbox")+"|"+icon("x","i-sm"))') . ' 2>&1');
+$icon = (string)shell_exec('node -e ' . escapeshellarg('const s=require("fs").readFileSync(' . json_encode("$root/web/app/010-core.js") . ',"utf8"); const m=s.match(/^function icon\(.*$/m); eval(m[0]); process.stdout.write(icon("inbox")+"|"+icon("x","i-sm"))') . ' 2>&1');
 check('ui next: icon(name) gives the sprite\'s <svg>', $icon === '<svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>|<svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg>', $icon);
 check('ui next: ui.js is small and has no dependency', is_file("$pub/ui.js") && count(file("$pub/ui.js")) < 300 && !preg_match('/\b(import|require)\s*\(|^import /m', (string)file_get_contents("$pub/ui.js")));
 $rcs = 0;
@@ -126,7 +126,7 @@ $need = ["'ui.js'", "'icons.js'", "'vendor/geist-5.3.0/geist-latin-wght-normal.w
 check('ui next: the service worker caches ui.js and icons.js under the version, and the two fonts', array_filter($need, fn($n) => !str_contains($shell, $n)) === []
     && (bool)preg_match("/\['app\.css', 'app\.js', 'i18n\.js', 'i18n\/fr\.js', 'ui\.js', 'icons\.js'\]\.map\(u => 'v\/' \+ VERSION/", $shell), $shell);
 preg_match_all("/'([a-z0-9][\w.\/-]*\.(?:js|css|woff2|png|svg|json))'/", $shell, $files);
-$gone = array_values(array_filter($files[1], fn($f) => !is_file("$pub/$f")));
+$gone = array_values(array_filter($files[1], fn($f) => $f !== 'app.js' && !is_file("$pub/$f"))); // app.js: made of web/app (app_script.php)
 check('ui next: every file the service worker caches exists', $files[1] !== [] && $gone === [], json_encode($gone));
 
 // ---------- served as the page asks for them ----------

@@ -59,10 +59,10 @@ check("servers ($server): app.html goes through Web::handle: its CSP and X-Frame
 check("servers ($server): the page at / has its CSP too", $c === 200 && str_contains($h['content-security-policy'] ?? '', 'default-src'), json_encode($h));
 [$c, $h, $b] = $req($pa, '/v/0123456789ab/app.js');
 check("servers ($server): the versioned app.js: no-cache, JavaScript, the file", $c === 200 && ($h['cache-control'] ?? '') === 'no-cache'
-    && str_contains($h['content-type'] ?? '', 'javascript') && $b === file_get_contents("$root/web/public/app.js"), json_encode($h));
+    && str_contains($h['content-type'] ?? '', 'javascript') && $b === Talixio\AppScript::source(), json_encode($h));
 foreach (['/app.js' => 'javascript', '/app.css' => 'text/css', '/icon.svg' => 'image/svg+xml', '/i18n/fr.js' => 'javascript'] as $f => $type) {
     [$c, $h, $b] = $req($pa, $f);
-    check("servers ($server): $f is served as $type", $c === 200 && str_contains($h['content-type'] ?? '', $type) && $b === file_get_contents("$root/web/public$f"), "$c " . json_encode($h));
+    check("servers ($server): $f is served as $type", $c === 200 && str_contains($h['content-type'] ?? '', $type) && $b === ($f === '/app.js' ? Talixio\AppScript::source() : file_get_contents("$root/web/public$f")), "$c " . json_encode($h));
 }
 [$c, $h, $b] = $req($pa, '/sw.js');
 check("servers ($server): /sw.js (the service worker, from Web) is served", $c === 200 && str_contains($h['content-type'] ?? '', 'javascript') && $b !== '', "$c");

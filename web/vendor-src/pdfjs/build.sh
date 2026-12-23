@@ -5,7 +5,7 @@
 # decoders (JPEG 2000 and JBIG2 scans, colour profiles: wasm/ and iccs/) and, from the viewer's style sheet, only its text layer's rules
 # (text_layer.css: the transparent text laid over the page, for selecting and finding words).
 # The legacy build: the same library, with what it needs added for browsers a few versions old (Safari on an iPad).
-# After a version change, update PDFJS in web/public/app.js.
+# After a version change, update PDFJS in web/app/290-viewer-pdf-office.js.
 set -e
 cd "$(dirname "$0")"
 npm install --no-audit --no-fund

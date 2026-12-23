@@ -20,8 +20,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.234.2): `src/` in 13 folders by subject (`src/README.md`), one namespace kept.
 - Done (1.234.3): `FileRepository` (the only class that queries `files`), `OAuthTokens`, `Goals` (out of `AgentHub`),
   `QuickAnswers` (out of `Agent`), no SQL in `Web.php`; tests keep it so (`file_repository.php`, `sql_places.php`).
-- Left, not started (your choice): `web/public/app.js` cut in modules; the routes of `Web`, `Tools` and `Store` cut
-  further; the other tables whose queries are spread (`approvals`, `tasks`, `agent_sessions`).
+- Done (1.234.4): `web/public/app.js` cut in 59 files by subject (`web/app/`, `AppScript`, `app_script.php`), sent as one.
+- Left, not started (your choice): the longest functions of the interface (`renderWeek`, `abWire`,
+  `openFile`); the routes of `Web`, `Tools` and `Store` cut further; the other tables whose queries are spread (`approvals`, `tasks`, `agent_sessions`).
 - Left (small, found on the way): `Pii::redo()` puts every masked document back in the queue when the form has no
   placeholder: more work than needed, nothing lost.
 - Left (small): the list of loose ends takes each email as Internal; `getenv` is still used for what the server sets for

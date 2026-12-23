@@ -81,7 +81,7 @@ function census_missing(string $js, string $web): array
     return $missing;
 }
 
-$js = (string)file_get_contents(dirname(__DIR__, 2) . '/web/public/app.js');
+$js = Talixio\AppScript::source();
 $web = (string)file_get_contents(dirname(__DIR__, 2) . '/src/Web/Web.php');
 $paths = census_paths($js);
 check('census: the app\'s addresses are found (a broken reader would pass anything)', count($paths) > 250 && in_array('api/directives/{}/rate', $paths, true), count($paths) . ' ' . implode(' ', array_slice($paths, 0, 5)));

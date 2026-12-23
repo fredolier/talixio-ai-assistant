@@ -34,7 +34,7 @@ $r = $web('/api/privacy');
 check('space colour: nor the Privacy page', !str_contains($r['_raw'] ?? '', 'evil.example'), substr($r['_raw'] ?? '', 0, 300));
 
 // the page escapes it as well wherever it is written into a style attribute
-$js = (string)file_get_contents(dirname(__DIR__, 2) . '/web/public/app.js');
+$js = Talixio\AppScript::source();
 preg_match_all('/style="[^"]*\$\{(?!esc\()[^}]*color[^}]*\}/', $js, $m);
 check('space colour: app.js escapes every colour put in a style attribute', $m[0] === [], implode("\n", $m[0]));
 

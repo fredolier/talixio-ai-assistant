@@ -3,6 +3,13 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.234.4 (2026-12-23)
+
+The interface's code sorted by subject. Nothing changes for you.
+
+- Under the hood: `app.js` (11,800 lines) is written in 59 files, one per subject, in `web/app/`, described in
+  `web/app/README.md`; the browser still receives one script, the same as before.
+
 ## 1.234.3 (2026-12-23)
 
 The code's data and services, each in one place. Nothing changes for you.

@@ -1,0 +1,22 @@
+<?php
+declare(strict_types=1);
+namespace Talixio;
+
+/**
+ * The interface's script (1.234.4): written as one file per subject in web/app/, sent to the browser as one, app.js, in the
+ * order of the files' numbers. So a function of any file can be called from any other, the page asks for one script, and
+ * there is no build step: a file saved is served at the next request.
+ */
+final class AppScript
+{
+    /** The files, in the order they run. */
+    public static function files(): array { return glob(dirname(__DIR__, 2) . '/web/app/*.js') ?: []; }
+
+    /** app.js: the files one after the other, each under its name (the browser's console gives lines of the whole). */
+    public static function source(): string
+    {
+        $out = "'use strict';\n";
+        foreach (self::files() as $f) $out .= "\n// ======== web/app/" . basename($f) . " ========\n" . file_get_contents($f);
+        return $out;
+    }
+}
