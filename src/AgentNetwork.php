@@ -152,6 +152,14 @@ final class AgentNetwork
         return $out;
     }
 
+    /** 1.230.1: a mission's result whole (20 000 characters, as the master keeps it), for a text that goes out as written. */
+    public function result(string $id): string
+    {
+        if (!preg_match(self::MISSION_ID, $id)) throw new \InvalidArgumentException('No such mission.');
+        $m = $this->call('GET', '/api/missions/' . $id);
+        return self::clean($m['result'] ?? '', 20000);
+    }
+
     private static function shape(array $m): array
     {
         return ['id' => self::clean($m['id'] ?? '', 40), 'objective' => self::clean($m['objective'] ?? '', 2000), 'criterion' => self::clean($m['criterion'] ?? '', 1000),

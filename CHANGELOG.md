@@ -18,6 +18,16 @@ The assistant changes a Markdown page, and its changes show in the text.
 - **Added:** a passage of a document too long to be changed whole can be changed.
 - FAQ: Library, in both languages.
 
+## 1.230.1 (2026-12-23)
+- The visibility objective, checked before its launch: a prepared site article longer than 4 000 characters came back cut
+  (the team's mission list keeps the start and the end of a result) and would have gone out with the mark of the cut inside;
+  the text is now read whole from the mission. An article too long for one mission of the team (8 000 characters with its
+  rules) was refused and its day lost: it is now skipped and named in a notification, a new article is asked at 6 000
+  characters at most, and a long text written in advance travels without the editorial line. By voice, « la ligne
+  éditoriale est dans la bibliothèque » reads the line from `/Visibility/ligne-editoriale.md`.
+- A rehearsal (the team's `PUBLISH_DRY_RUN=1`) no longer uses up the texts waiting: the text is given back, the publication
+  is not counted as gone out, and a notification says that nothing went out.
+
 ## 1.230.0 (2026-12-22)
 
 Pictures in a Markdown page, and the page as a Word or PDF file.
