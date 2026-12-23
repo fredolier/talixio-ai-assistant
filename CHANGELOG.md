@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.231.0 (2026-12-22)
+## 1.231.0 (2026-12-23)
 
 The server's services, turned on and off from the admin page.
 
@@ -21,6 +21,16 @@ The server's services, turned on and off from the admin page.
 - **Fixed:** a reply sent to a coding session could show twice in its thread, when the session resumed at the very moment
   its machine reported it.
 - FAQ: Services on the server (new), in both languages, and the pages that gave the commands.
+
+## 1.230.1 (2026-12-23)
+- The visibility objective, checked before its launch: a prepared site article longer than 4 000 characters came back cut
+  (the team's mission list keeps the start and the end of a result) and would have gone out with the mark of the cut inside;
+  the text is now read whole from the mission. An article too long for one mission of the team (8 000 characters with its
+  rules) was refused and its day lost: it is now skipped and named in a notification, a new article is asked at 6 000
+  characters at most, and a long text written in advance travels without the editorial line. By voice, « la ligne
+  éditoriale est dans la bibliothèque » reads the line from `/Visibility/ligne-editoriale.md`.
+- A rehearsal (the team's `PUBLISH_DRY_RUN=1`) no longer uses up the texts waiting: the text is given back, the publication
+  is not counted as gone out, and a notification says that nothing went out.
 
 ## 1.230.0 (2026-12-22)
 
