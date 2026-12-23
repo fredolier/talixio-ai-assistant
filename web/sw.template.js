@@ -12,7 +12,7 @@ const SHELL = ['', ...['app.css', 'app.js', 'i18n.js', 'i18n/fr.js', 'ui.js', 'i
   'vendor/geist-5.3.0/geist-latin-wght-normal.woff2', 'vendor/geist-5.3.0/geist-mono-latin-wght-normal.woff2'].map(u => ROOT + u);
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, u.startsWith(ROOT + 'v/') ? {} : { cache: 'reload' })) /* the page just loaded v/…: not a second time */)));
 });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('talixio-') && k.endsWith(ROOT) && k !== CACHE) await caches.delete(k); // only this instance's

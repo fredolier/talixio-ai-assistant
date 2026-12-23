@@ -19,4 +19,5 @@ if (previewId) start = startPreview; // after sign-in, come back to the document
 registerServiceWorker();
 // no session cookie at all (said by the server in the page): the sign-in at once, without a refused request (audit U14)
 if (document.documentElement.dataset.session === '0' && navigator.onLine) showLogin();
-else api('api/status').then(async () => { await start(); if (!previewId) handleLaunch(); }).catch(() => showLogin());
+else if (previewId) api('api/status').then(() => start()).catch(() => showLogin());
+else { const early = askEarly(); early.status.then(async () => { await start(early); handleLaunch(); }).catch(() => showLogin()); }

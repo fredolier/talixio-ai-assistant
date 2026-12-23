@@ -90,19 +90,23 @@ final class Embeddings
     /**
      * @param string[] $texts
      * @param string $type "document" or "query"
+     * @param int $within seconds to wait for Ollama
      * @return array<int,string> packed, L2-normalised float32 vectors
      */
-    public function embed(array $texts, string $type): array
+    public function embed(array $texts, string $type, int $within = 300): array
     {
-        return Privacy::as('embeddings', fn() => $this->embedNow($texts, $type));
+        return Privacy::as('embeddings', fn() => $this->embedNow($texts, $type, $within));
     }
 
-    private function embedNow(array $texts, string $type): array
+    /** The model runs in Ollama, which loads it (seconds, from the disk) when it was not used for a while. */
+    public function loads(): bool { return $this->fake === null && $this->cfg->embeddings === 'ollama'; }
+
+    private function embedNow(array $texts, string $type, int $within): array
     {
         if ($this->mask !== null && !$this->onThisServer()) $texts = array_map($this->mask, $texts);
         $texts = array_map(fn($t) => mb_substr($t, 0, 6000), $texts);
         $vecs = $this->fake ? ($this->fake)($texts, $type) : match ($this->cfg->embeddings) {
-            'ollama' => $this->ollama($texts, $type),
+            'ollama' => $this->ollama($texts, $type, $within),
             'openai' => $this->openai($texts, Config::OPENAI_API, $this->cfg->openaiKey),
             'gemini' => $this->openai($texts, $this->cfg->geminiBaseUrl . '/openai', $this->cfg->geminiKey), // OpenAI-compatible endpoint
             'voyage' => $this->voyage($texts, $type),
@@ -127,13 +131,13 @@ final class Embeddings
         return $s;
     }
 
-    private function ollama(array $texts, string $type): array
+    private function ollama(array $texts, string $type, int $within): array
     {
         $model = $this->cfg->embeddingsModel;
         $r = Http::json($this->cfg->ollamaUrl . '/api/embed', [
             'model' => $model, 'input' => array_map(fn($t) => self::prepare($model, $t, $type), $texts),
             'keep_alive' => '1h', // stay loaded: the first call after a pause would otherwise reload the model
-        ], [], 300);
+        ], [], $within);
         return $r['embeddings'] ?? throw new \RuntimeException('ollama: no embeddings in response' . (isset($r['error']) ? ": {$r['error']}" : ''));
     }
 
