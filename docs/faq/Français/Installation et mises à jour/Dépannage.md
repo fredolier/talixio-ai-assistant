@@ -4,6 +4,15 @@
 Réglages → *Lancer les vérifications* (ou `sudo talixio doctor`, sous Docker
 `docker exec talixio-<vous> talixio doctor`) : chaque ligne en rouge dit ce qui ne va pas.
 
+## L'assistant est lent
+Réglages → *Vitesse*, à côté de *Lancer les vérifications* : le temps que prend sur ce serveur une recherche en mémoire, une
+page ou le premier mot d'une réponse, avec les chiffres de la version précédente et un verdict (rapide, lent, trop lent).
+L'assistant se mesure tout seul environ 15 minutes après chaque mise à jour, sans appeler de modèle payant.
+*Mesurer maintenant* recommence ; *Copier les chiffres* donne un texte à envoyer.
+- *Une écriture sur le disque* est lente : le disque est la limite (vieux disque dur, copie ou sauvegarde en cours).
+- Seul le *Premier mot d'une réponse* est lent : c'est le modèle d'IA, pas le serveur. Claude Code met quelques secondes à démarrer.
+- « La base se prépare encore » : une mise à jour ajoute des index en tâche de fond ; mesurez à nouveau quelques minutes après.
+
 ## « Fichiers de plantage dans le dossier des données » (crash dumps)
 Un programme a planté et laissé un fichier `core.<nombre>` (des dizaines de Mo chacun) dans le dossier des données.
 La ligne dit quel programme (php, soffice.bin pour LibreOffice, whisper-cli…), combien, la date du dernier et ce qui l'a

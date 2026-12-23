@@ -549,8 +549,14 @@
         <span class="dot"></span>
         <div class="sh-text"><b id="sh-title">Checking…</b><span id="sh-list" class="small"></span></div>
         <a id="eu-stamp" class="eu-stamp" href="#settings/model" hidden></a>
+        <button id="speed-open" class="btn btn-quiet" type="button">Speed</button>
         <button id="doctor-run" class="btn" type="button">Run checks</button>
       </div>
+      <section id="speed" class="speed card" aria-labelledby="speed-title" hidden>
+        <div class="speed-head"><h3 id="speed-title">Speed of this server</h3><button id="speed-run" class="btn btn-primary small" type="button">Measure now</button><button id="speed-copy" class="btn small" type="button" hidden>Copy the figures</button></div>
+        <p id="speed-say" class="muted small" role="status"></p>
+        <table id="speed-rows" class="speed-rows" hidden></table>
+      </section>
       <ul id="doctor" class="doctor card" hidden></ul>
 
       <nav id="set-chips" class="set-chips" aria-label="Sections"></nav>

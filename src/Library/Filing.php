@@ -32,7 +32,7 @@ final class Filing
         $vec = $st->q('SELECT vec FROM embeddings WHERE doc_id = ? AND model = ?', [$doc['id'], $model])->fetchColumn();
         if ($vec === false) {
             $vec = $this->app->embeddings->embed([$doc['text']], 'document')[0];
-            $st->q('INSERT OR REPLACE INTO embeddings(doc_id, model, vec) VALUES(?,?,?)', [$doc['id'], $model, $vec]);
+            $this->app->recall()->keep((int)$doc['id'], $model, $vec);
         }
         return $vec;
     }

@@ -118,8 +118,10 @@ final class Recall
         $join = $only === '' ? '' : " JOIN docs d {$this->store->indexedBy('docs_meta')} ON d.id = e.doc_id";
         if ($vec = self::vec($this->store->path)) {
             try {
-                $st = $vec->prepare("SELECT e.doc_id, 1 - vec_distance_cosine(CAST(e.vec AS BLOB), ?) AS sim FROM embeddings e$join WHERE e.model = ?$only ORDER BY sim DESC LIMIT 60");
-                $st->bindValue(1, $q, SQLITE3_BLOB);
+                $small = $this->smallReady();
+                [$table, $dist] = $small ? ['embeddings_small', 'vec_distance_cosine(vec_int8(CAST(e.vec AS BLOB)), vec_int8(?))'] : ['embeddings', 'vec_distance_cosine(CAST(e.vec AS BLOB), ?)'];
+                $st = $vec->prepare("SELECT e.doc_id, 1 - $dist AS sim FROM $table e$join WHERE e.model = ?$only ORDER BY sim DESC LIMIT 60");
+                $st->bindValue(1, $small ? Embeddings::small($q) : $q, SQLITE3_BLOB);
                 foreach ([$this->emb->model(), ...$onlyArgs] as $i => $v) $st->bindValue($i + 2, $v, is_int($v) ? SQLITE3_INTEGER : SQLITE3_TEXT);
                 $res = $st->execute(); $sims = [];
                 while ($r = $res->fetchArray(SQLITE3_ASSOC)) $sims[(int)$r['doc_id']] = (float)$r['sim'];
@@ -133,6 +135,40 @@ final class Recall
         foreach ($rows as $r) $sims[$r['doc_id']] = Embeddings::dot($q, $r['vec']);
         arsort($sims);
         return array_slice($sims, 0, 60, true);
+    }
+
+    /** A passage's vector, and its small copy. */
+    public function keep(int $doc, string $model, string $vec): void
+    {
+        $this->store->q('INSERT OR REPLACE INTO embeddings(doc_id, model, vec) VALUES(?,?,?)', [$doc, $model, $vec]); // drops the old small copy (Store: embeddings_small_old)
+        $this->store->q('INSERT OR REPLACE INTO embeddings_small(doc_id, model, vec) VALUES(?,?,?)', [$doc, $model, Embeddings::small($vec)]);
+    }
+
+    /** Every vector has its small copy (a copy never outlives its vector: the triggers in Store): two counts, from indexes. */
+    private function smallReady(): bool
+    {
+        $m = $this->emb->model();
+        return (bool)$this->store->q('SELECT (SELECT COUNT(*) FROM embeddings WHERE model = ?) = (SELECT COUNT(*) FROM embeddings_small WHERE model = ?)', [$m, $m])->fetchColumn();
+    }
+
+    /** The small copies missing after an update, or after a return to an older version (called by the worker). Returns how many were made. */
+    public function shrinkPending(float $seconds = 8.0): int
+    {
+        if (!$this->emb->enabled() || $this->smallReady()) return 0;
+        $until = microtime(true) + $seconds; $n = 0; $after = (int)$this->store->get('embed_small_after', '0');
+        do {
+            $rows = $this->store->q('SELECT e.doc_id, e.model, e.vec FROM embeddings e WHERE e.doc_id > ? AND NOT EXISTS (SELECT 1 FROM embeddings_small s WHERE s.doc_id = e.doc_id) ORDER BY e.doc_id LIMIT 500', [$after])->fetchAll();
+            $this->store->db->beginTransaction();
+            try {
+                // only if the vector is still the one read
+                foreach ($rows as $r) $this->store->q('INSERT OR REPLACE INTO embeddings_small(doc_id, model, vec) SELECT doc_id, model, ? FROM embeddings WHERE doc_id = ? AND CAST(vec AS BLOB) = CAST(? AS BLOB)', [Embeddings::small($r['vec']), $r['doc_id'], $r['vec']]);
+                $this->store->db->commit();
+            } catch (\Throwable $e) { $this->store->db->rollBack(); throw $e; }
+            $n += count($rows);
+            $after = count($rows) === 500 ? (int)end($rows)['doc_id'] : 0; // the end: from the start again next time, if some are still missing
+        } while ($after > 0 && microtime(true) < $until);
+        $this->store->set('embed_small_after', (string)$after);
+        return $n;
     }
 
     private static array $vecDb = [];
@@ -224,7 +260,7 @@ final class Recall
             if (!$docs) break;
             $vecs = $this->emb->embed(array_column($docs, 'text'), 'document');
             foreach ($docs as $i => $d) {
-                if (isset($vecs[$i])) $this->store->q('INSERT OR REPLACE INTO embeddings(doc_id, model, vec) VALUES(?,?,?)', [$d['id'], $model, $vecs[$i]]);
+                if (isset($vecs[$i])) $this->keep((int)$d['id'], $model, $vecs[$i]);
             }
             $done += count($docs);
         } while (microtime(true) < $until && $done < $max);

@@ -18,8 +18,9 @@ final class Worker
     /** Everything is indexed by meaning: seconds before looking again (a new message waits that long at most). */
     private const EMBED_REST = 15;
     private int $nextEmbed = 0;
+    private int $started;
 
-    public function __construct(private App $app) {}
+    public function __construct(private App $app) { $this->started = time(); }
 
     public function run(): never
     {
@@ -166,7 +167,9 @@ final class Worker
             $store->set('catalogue_last', (string)$now);
             $this->guard('catalogue', fn() => $app->catalogue()->refresh($now));
         }
+        if ($now >= $this->nextEmbed) $this->guard('small vectors', fn() => $app->recall()->shrinkPending());
         if ($now >= $this->nextEmbed) $this->guard('embeddings', function () use ($app, $now) { if ($app->recall()->embedPending() === 0) $this->nextEmbed = $now + self::EMBED_REST; });
+        if (App::$inWorker && $now - $this->started >= 900) $this->guard('speed', fn() => (new SpeedCheck($app))->due() && Background::start([PHP_BINARY, dirname(__DIR__, 2) . '/bin/talixio', 'speed'], '/dev/null'));
         if ($this->every('update', 600, $now)) $this->guard('update', fn() => $app->updater()->notifyIfNew());
         if ($app->backup()->due($now)) $this->guard('backup', fn() => Log::info('backup: ' . $app->backup()->nightly($now)));
         // hourly and daily housekeeping from when it last ran (not "in the first 15 s of the hour", which a slow tick missed: audit Q14)

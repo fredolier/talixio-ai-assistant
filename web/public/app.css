@@ -4876,3 +4876,16 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .dash-dialog .dash-blocks label>span{flex:1;min-width:0}
 .dash-dialog .dash-blocks .count{color:var(--brand);font-variant-numeric:tabular-nums}
 .dash-dialog .dash-acts{display:flex;justify-content:flex-end;gap:var(--sp-2)}
+/* === section: the speed of the server, in Settings === */
+.speed{display:flex;flex-direction:column;gap:var(--sp-3)}
+.speed-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.speed-head h3{flex:1 0 auto;margin:0}
+.speed p{margin:0}
+.speed-rows{display:table;width:100%;min-width:0;border-collapse:collapse;font-size:var(--fs-3);font-variant-numeric:tabular-nums}
+.speed-rows th,.speed-rows td{padding:var(--sp-2) var(--sp-1);border-bottom:1px solid var(--border);text-align:right;font-weight:400;white-space:nowrap}
+.speed-rows th:first-child{text-align:left;white-space:normal}
+.speed-rows thead th{font-size:var(--fs-2);color:var(--muted-foreground)}
+.speed-rows tr:last-child>*{border-bottom:0}
+.speed-state.ok{color:var(--status-done)}
+.speed-state.slow{color:var(--status-waiting)}
+.speed-state.bad{color:var(--destructive);font-weight:600}

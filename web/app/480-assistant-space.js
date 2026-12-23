@@ -133,7 +133,7 @@ function asstNext() {
       `<p class="asst-path"><span class="asst-page">${esc(t(ASST.find(p => p.id === v).title))}</span>${icon('chevron-right', 'i-sm')}<span class="asst-crumb"></span></p>`);
   }
   for (const id of ['#set-nav', '#mem-nav']) $(id).classList.add('asst-nav');
-  $('#view-settings .set-main').prepend($('#set-health'), $('#doctor')); // the band to review sits above the section
+  $('#view-settings .set-main').prepend($('#set-health'), $('#speed'), $('#doctor')); // the band to review sits above the section
   const h3 = v => [...$('#view-' + v).children].filter(x => x.tagName === 'H3');
   const p = h3('privacy'), a = h3('activity');
   asstWrap('privacy', [['level', $('#pv-level')], ['spaces', p[0]], ['masked', p[1]], ['flows', p[2]], ['security', p[3]], ['journal', p[4]]]);

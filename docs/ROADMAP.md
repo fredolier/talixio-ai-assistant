@@ -18,9 +18,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.237.0): indexes that hold all a frequent query needs (`Store::COVERING`; built beside the worker on a big database), the memory search in two steps
   (`Recall::search`), Claude Code's text as it is written, the start's requests sent together, scripts kept by the browser,
   the embedding model loaded when a conversation opens. `tests/more/speed.php` keeps it so.
-- Left: a Claude Code program is still started for each answer (not measured on an old machine); the search by meaning
-  compares every vector at each message (2 KB each: smaller ones, compared first, would read less); the Privacy page's count
-  of masked files still opens every file's text; `api/agents` sends the whole board every 4 s while it is open.
+- Done (1.240.0): vectors compared on one byte per number (`embeddings_small`, kept beside the full ones by triggers), the
+  board's « nothing new since revision N », masking counted from indexes, the server's own figures (`SpeedCheck`,
+  Settings → Speed). `tests/more/speed_check.php` keeps it so.
+- Left: a Claude Code program is still started for each answer (the first word's time is now measured: read it on the real
+  server before deciding); without sqlite-vec (an install outside Docker) the vectors are still compared whole, in PHP; Today
+  and Talia's cards ask for the whole board of the agents.
 
 ### Review of the code (1.234.1)
 - Done (1.234.1): the faults found, each with its test; the tests' safety net (`src_files()`, files that fail alone,

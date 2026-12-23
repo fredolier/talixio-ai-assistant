@@ -31,6 +31,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `150-settings-channels.js` | Push, the other channels, updates |
 | `160-settings-fields.js` | One setting: its input, its value, its first value |
 | `170-settings.js` | The settings page: sections, one Save, search |
+| `175-speed.js` | Settings → Speed: the server's own figures, to compare and copy |
 | `180-models-providers.js` | Model & budget: the tabs, the accounts of the providers, the budget |
 | `190-models-table.js` | Model & budget: the catalogue's table, the model of each use |
 | `200-settings-services.js` | Signing in with Claude, moving to another server, Spotify, Google, Outlook |
