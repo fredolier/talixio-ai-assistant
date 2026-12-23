@@ -22,7 +22,8 @@ lance et y branche les assistants.
   de les lui donner.
 - Les prévisions demandent jusqu'à une demi-heure de préparation la première fois.
 - La voix de Talia se choisit ensuite sur l'écran de Talia, sur chaque appareil : d'ici là, la voix du téléphone lit.
-- Quand le disque est trop juste, le service est refusé avant tout téléchargement. Quand un service ne démarre pas, il est
+- Quand le disque est trop juste, le serveur supprime d'abord ce que rien n'utilise (voir *Mettre à jour*, *Libérer de la
+  place*). Si cela ne suffit pas, le service est refusé avant tout téléchargement. Quand un service ne démarre pas, il est
   désactivé et l'onglet le dit.
 - Un seul service s'active ou se désactive à la fois.
 

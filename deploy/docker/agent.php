@@ -29,7 +29,7 @@ $token = (string)getenv('TALIXIO_AGENT_TOKEN');
 if (strlen($token) < 32 || !hash_equals($token, (string)($_SERVER['HTTP_X_AGENT_TOKEN'] ?? ''))) { $json(['error' => 'forbidden'], 403); return; }
 $b = json_decode((string)file_get_contents('php://input'), true) ?: [];
 
-/** Long actions (update, rollback, model download, a service turned on or off) run on their own; the admin page follows them in job.json. */
+/** Long actions (update, rollback, model download, a service turned on or off, disk cleanup) run on their own; the admin page follows them in job.json. */
 $background = function (string $kind, string $arg = '') use ($state, $json, $fleet): void {
     $job = $fleet->job();
     if (($job['state'] ?? '') === 'running') { $json(['error' => 'Another long action is running: ' . ($job['kind'] ?? '')], 409); return; }
@@ -85,6 +85,7 @@ try {
         $path === '/store/remove' && $method === 'POST' => (function () use ($fleet, $b, $json) { $fleet->storeRemove((string)($b['id'] ?? '')); $json(['ok' => true]); })(),
         $path === '/update' && $method === 'POST' => $background('update', (string)($b['branch'] ?? (getenv('TALIXIO_GIT_BRANCH') ?: 'main'))),
         $path === '/rollback' && $method === 'POST' => $background('rollback'),
+        $path === '/clean' && $method === 'POST' => $background('clean'), // takes nothing from the page: what goes is written in Fleet::clean
         $path === '/pull-model' && $method === 'POST' => $background('pull-model', (string)($b['model'] ?? '')),
         $path === '/service' && $method === 'POST' => $background('service', json_encode(FleetServices::request($b))), // one of a closed list, checked before anything runs
         $path === '/transfer' && $method === 'POST' => (function () use ($background, $b) {

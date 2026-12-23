@@ -340,7 +340,7 @@ final class AdminWeb
             $this->json(['ok' => true]);
             return;
         }
-        foreach (['update', 'rollback', 'pull-model'] as $long) {
+        foreach (['update', 'rollback', 'pull-model', 'clean'] as $long) {
             if ($path === "/api/$long" && $m === 'POST') {
                 $arg = match ($long) { 'update' => ['branch' => (string)($b['branch'] ?? 'main')], 'pull-model' => ['model' => (string)($b['model'] ?? '')], default => [] };
                 $this->agent('POST', "/$long", $arg);

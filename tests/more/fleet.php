@@ -306,6 +306,32 @@ check('fleet: server copes with Docker errors; Ollama turned off is marked so', 
     && !empty(array_column($srv['services'], null, 'name')['ollama']['disabled']));
 $f->setSettings(['ollama' => true]);
 
+// disk space (1.234.0): what nothing uses goes, by three fixed requests; never a volume, a container or the previous version
+$imgs = [['Id' => 'sha256:cur', 'RepoTags' => ['talixio:current', 'talixio:20261223-080000']], ['Id' => 'sha256:prev', 'RepoTags' => ['talixio:previous', 'talixio:20261222-080000']],
+    ['Id' => 'sha256:old', 'RepoTags' => ['talixio:20261101-080000']], ['Id' => 'sha256:base', 'RepoTags' => ['talixio-base:current', 'talixio-base:aaaaaaaaaaaa']], ['Id' => 'sha256:oll', 'RepoTags' => ['ollama/ollama:latest']]];
+$df = ['LayersSize' => 30e9, 'Volumes' => [], 'BuildCache' => [['Size' => 4e9], ['Size' => 2e9, 'InUse' => true], ['Size' => 1e9, 'Shared' => true]],
+    'Images' => [['RepoTags' => null, 'Containers' => 0, 'Size' => 3e9, 'SharedSize' => 1e9], ['RepoTags' => ['<none>:<none>'], 'Containers' => 1, 'Size' => 3e9], ['RepoTags' => ['ollama/ollama:latest'], 'Containers' => 0, 'Size' => 5e9]]];
+$free = 3.7e9; Fleet::$diskFreeFake = function () use (&$free) { return $free; };
+$rules([['GET', '#^/system/df#', 200, $df]]);
+$dk = $f->server()['disk'];
+check('disk: what can be freed is counted from what nothing uses, and a short disk is said', $dk === null || $dk['cleanable_gb'] == 6 && $dk['low'] === true, json_encode($dk));
+$steps = []; $say = function (string $phase, string $m, array $v = []) use (&$steps, &$free) { $steps[] = [$phase, $m, $v]; if (str_starts_with($m, 'Removing the build cache')) $free = 20e9; };
+$rules([['GET', '#^/images/json#', 200, $imgs]]); $dlog();
+$f->clean($say); $lg = $dlog();
+$gone = array_values(array_map(fn($r) => rawurldecode($r['p']), array_filter($lg, fn($r) => $r['m'] === 'DELETE')));
+$posts = array_values(array_map(fn($r) => urldecode($r['p']), array_filter($lg, fn($r) => $r['m'] === 'POST')));
+check('disk: the older version, the unnamed images and the build cache go; current, previous, the services and every volume stay',
+    !preg_grep('#volumes|containers|current|previous|base|ollama#', $gone) && in_array('/images/talixio:20261101-080000', array_map(fn($p) => preg_replace('/\?.*$/', '', $p), $gone), true)
+    && count($posts) === 2 && str_contains($posts[0], '/images/prune?filters={"dangling":["true"]}') && str_contains($posts[1], '/build/prune?all=true'), json_encode([$gone, $posts]));
+check('disk: the end says what was freed', end($steps) === ['done', '{gb} GB freed: {free} GB free now.', ['gb' => 16.3, 'free' => 20.0]], json_encode(end($steps)));
+$rules([['GET', '#^/images/json#', 200, $imgs], ['POST', '#^/build/prune#', 409, ['message' => 'a prune operation is already running']]]);
+check('disk: a cleaning Docker refuses is not said to be done', str_contains($throws(fn() => $f->clean($say)), 'try again'));
+$rules(); $free = 3e9; $steps = [];
+check('disk: too short even once cleaned, refused with the figures', str_contains($throws(fn() => $f->makeRoom(5e9, $say)), 'Not enough disk: 5 GB needed, 3 GB free'));
+$free = 6e9; $dlog(); $f->makeRoom(5e9, $say);
+check('disk: with enough room nothing is removed', $dlog() === []);
+Fleet::$diskFreeFake = null;
+
 // Ollama
 $rules([['POST', '#^/containers/talixio-ollama/exec#', 500, ['message' => 'gone']]]);
 $m1 = $f->ollamaModels();
@@ -766,6 +792,16 @@ check('services: fleetctl gives install-stack.sh what was chosen, and nothing be
 $frJs = (string)file_get_contents("$root/web/public/i18n/fr.js"); $lost = [];
 foreach (Talixio\FleetServices::LIST as $x) foreach ([$x['name'], $x['what']] as $k) if (!str_contains($frJs, json_encode($k, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ':')) $lost[] = $k;
 check('services: each service is named and explained in French', $lost === [], json_encode($lost));
+
+// the disk cleaned from the page: the page names nothing, the agent knows what goes
+$rules(); $dlog();
+
+$cl = $a('/api/clean', ['path' => '/volumes/prune', 'all' => true, 'filters' => '{}']);
+for ($n = 0; $n < 100 && (($j = $a('/api/job'))['state'] ?? '') === 'running'; $n++) usleep(100000);
+$lg = $dlog();
+check('disk: cleaned from the admin page, whatever it sends, only the fixed requests are made', ($cl['ok'] ?? false) === true && $j['kind'] === 'clean' && $j['state'] === 'done'
+    && !$has($lg, 'POST', '#volumes|containers|system#') && !$has($lg, 'DELETE', '#volumes|containers#') && $has($lg, 'POST', '#^/build/prune#'), json_encode([$j, array_map(fn($r) => $r['m'] . ' ' . $r['p'], $lg)]));
+check('disk: the cleaning is in the audit log', in_array('clean', array_column($a('/api/audit')['entries'], 'what'), true));
 
 // the agent out of reach
 $b = $client($serve("$root/deploy/docker/admin.php", ['TALIXIO_AGENT_URL' => 'http://127.0.0.1:' . free_port()] + $adminEnv, "$d/admin2.log"));

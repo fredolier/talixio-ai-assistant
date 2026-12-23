@@ -29,9 +29,13 @@
   téléchargement raté) : `sudo deploy/docker/install-stack.sh --rebuild-base`.
 - Place disque : depuis 1.63.0, chaque mise à jour (et chaque `install-stack.sh`) supprime les anciennes images datées
   (`talixio:20260101-120000`) et les anciennes images `talixio-base`, en gardant `talixio:current`, `talixio:previous` et
-  les dépendances utilisées. Celles laissées par les versions précédentes partent à la mise à jour suivante, ou à la main :
-  `docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^talixio:[0-9]{8}-[0-9]{6}$' | xargs -r docker rmi`,
-  puis `docker builder prune` pour le cache de construction. (`docker image prune` seul ne libère rien : ces images ont encore un nom.)
+  les dépendances utilisées. Depuis 1.234.0, elle supprime aussi le cache de construction inutilisé depuis une semaine.
+- **Libérer de la place** : page d'administration → **Contacts** → *Disque*. Le bouton supprime tout le cache de
+  construction de Docker, les images sans nom que rien n'utilise et les anciennes versions. Il ne touche jamais aux données,
+  aux modèles, aux services ni à la version précédente. Sous 7 Go libres, la page affiche un avertissement sur tous les
+  onglets, avec le même bouton.
+- Quand le disque est trop juste pour une mise à jour ou un service, le serveur fait d'abord ce ménage. Si cela ne suffit
+  pas, il refuse avant de toucher à un assistant et dit combien il manque.
 - En ligne de commande : `git pull`, puis `sudo deploy/docker/install-stack.sh` (sans autre option :
   les réglages de la pile sont gardés dans `deploy/docker/.env`).
 - Dépôt GitHub privé : créez sur GitHub un jeton à lecture seule limité au dépôt (*fine-grained token*,

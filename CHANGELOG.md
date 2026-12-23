@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.234.0 (2026-12-23)
+
+The server's disk, cleaned from the admin page.
+
+- **Added:** **Free up space** in the admin page (People → Disk): Docker's build cache, the images without a name that nothing
+  uses and the older versions of the assistant are removed. Data, models, services and the previous version are never touched.
+- **Added:** below 7 GB free, a warning on every tab of the admin page, with the same button.
+- **Changed:** each update also removes the build cache not used for a week. When the disk is too short for an update or a
+  service, the server cleans first, and refuses before moving any assistant if that is not enough.
+- **Security:** the page sends no detail with this request: what is removed is written in the agent.
+- FAQ: Updating, Services on the server, in both languages.
+
 ## 1.233.0 (2026-12-23)
 
 One Markdown editor everywhere, and three appearances for a page.
