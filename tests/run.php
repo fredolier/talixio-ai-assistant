@@ -3309,7 +3309,7 @@ $bd->update($mi['id'], ['attendees' => ['ann@example.com'], 'start_time' => '15:
 check('board: a change after the invitations says to send the update; bad guests are refused', $bd->get($mi['id'])['invite_state'] === 'outdated'
     && str_contains($ierr(['attendees' => 'ann@@example.com']), 'Not an email address') && str_contains($bd->line($bd->get($mi['id'])), 'out of date'));
 $sp = $spawn('smtp.php', [(string)$iport2, "$dir/invite2.log", '2']); $waitPort($iport2);
-$ir2 = $bd->invite($mi['id']); proc_terminate($sp); proc_close($sp);
+$ir2 = $bd->invite($mi['id']); proc_close($sp); // 1.242.1: it stops by itself after its two messages; killed at once, it sometimes had not written the second one yet
 $il2 = (string)@file_get_contents("$dir/invite2.log");
 check('board: the update goes to the guests, a removed guest is told it is cancelled', $ir2 === "{$mi['code']}: invitation updated for ann@example.com; cancelled for bob@example.org"
     && str_contains($il2, 'text/calendar; method=REQUEST') && str_contains($il2, 'text/calendar; method=CANCEL') && preg_match('/RCPT TO:<bob@example.org>\r?\n(?:(?!RCPT TO).)*method=CANCEL/s', $il2)
