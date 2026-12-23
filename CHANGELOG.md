@@ -3,6 +3,22 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.232.0 (2026-12-22)
+
+The assistant changes a Markdown page, and its changes show in the text.
+
+- **Added:** an **assistant** button above a Markdown page, and in the bar of a selection: say what to change, or pick
+  *Shorter*, *Clearer*, *Correct the mistakes* or *More formal*. With words selected, only those words change; without, the
+  whole page.
+- **Changed:** what the assistant proposes shows in the page itself: the words taken out struck through, the new ones beside
+  them. Each change is accepted or refused in the text, or from the bar above, which goes from one to the next. Nothing
+  enters the page before that. You can keep typing meanwhile; Undo takes an accepted change back.
+- **Changed:** a change asked for in the panel beside a Markdown page shows in the page too. Texts and tables keep the list of
+  changes in the panel.
+- **Added:** a passage of a document too long to be changed whole can be changed.
+- **Fixed:** one pairing code in 64 began with « - » and `talia-pc pair` refused it.
+- FAQ: Library, in both languages.
+
 ## 1.231.0 (2026-12-23)
 
 The server's services, turned on and off from the admin page.

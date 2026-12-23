@@ -100,6 +100,8 @@ the proposal is not applied: ask again. A change is not kept in the conversation
 question to the assistant: the model of the space, the budget, the masking of personal data, and the level of the
 file's folder (a file of a Secret space's folder opened from General only goes to a model Secret allows).
 
+A Markdown page shows these changes in its own text, not in the list: see *Notes* below.
+
 ## The same file in several windows or devices
 You can open a file in several windows or on several devices (your computer and your phone, two tabs) at the same time.
 Under the file's name, the reader then says where else it is open (« Also open on Firefox on Linux »), and whether you
@@ -289,6 +291,11 @@ Saving writes again only what you changed; a file you open without changing it i
 - **Export to Word** and **Export to PDF**, in the same menu, make a file with the page's pictures, call-outs, tables and
   footnotes, and download it. The page itself does not change. This needs LibreOffice on the server.
 - **On a phone**, the file opens in the reading view; press **Edit** to write. The tools are then under the page.
+
+**Ask the assistant for a change** with the button with the stars: say what to change, or pick *Shorter*, *Clearer*, *Correct
+the mistakes* or *More formal*. Select words first to change only those. Its changes show in the page: what goes is struck
+through, what comes is beside it. Accept or refuse each one in the text, or from the bar above the page, which also
+accepts or refuses them all. Nothing enters the page before you accept; Ctrl+Z takes it back.
 
 *Full screen* gives the page the whole window; Esc closes a menu or the search first, then leaves it.
 
