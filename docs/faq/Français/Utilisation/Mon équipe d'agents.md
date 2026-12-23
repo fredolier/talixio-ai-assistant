@@ -69,6 +69,12 @@ rien ne part sans moi »*. L'assistant le découpe, choisit qui fait chaque part
 l'équipe avec son travail. Une notification vous dit quand la proposition est prête ; dès que vous la validez, le travail
 part tout seul à l'équipe, une notification le dit, puis une autre à la fin, avec les questions que vous seul pouvez trancher.
 
+**À la fin d'une mission, l'assistant prend le relais.** Pour une mission donnée depuis la discussion, l'assistant lit le
+compte rendu de l'équipe, fait l'étape suivante que vous avez déjà demandée (une meilleure mission si elle n'a pas abouti,
+la partie suivante de votre objectif) et vous écrit avec seulement les décisions qui vous reviennent. Ses actions vous
+demandent toujours votre accord. Douze fois par jour au plus ; au-delà, ou avec Réglages → Mon équipe d'agents → À la fin
+d'une mission réglé sur « une simple notification », vous recevez la notification seule.
+
 Vous n'avez pas à écrire les rôles de l'équipe. Dites à l'assistant ou à Talia : *« compose l'équipe pour faire
 l'inventaire du parc Talixio et le gérer depuis talixio-debian »*. Vous pouvez ajouter où chercher ou ce qui existe déjà.
 Après votre accord, l'équipe s'en charge en trois temps :

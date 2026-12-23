@@ -389,8 +389,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   the post that points to it on the same day are not linked yet; the publisher does not read the figures to choose its
   subjects.
 - Done: an objective in free words, one approval of the team (1.239.0): `team_compose` then, the proposal announced, the work
-  started once approved. Left: waking the assistant itself when a result comes (today the notice goes to the person, the model
-  only sees it at the next message); a deep tier by default for such objectives; prospects from the team into the follow-up and
+  started once approved, and the assistant woken when a mission given from the chat ends (TALIXIO_TEAM_WAKE). Left: the same wake
+  for the development and visibility objectives; a point per objective with its decisions; a deep tier by default for such objectives; prospects from the team into the follow-up and
   the stages of the sales pipeline.
 - Done: the visibility objective checked before its launch (1.230.1): prepared articles read whole, articles too long for one
   mission skipped and said, the editorial line read from the library by voice. Left: a page of the texts waiting and prepared

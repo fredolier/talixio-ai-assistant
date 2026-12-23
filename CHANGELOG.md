@@ -11,6 +11,9 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - The assistant is told to own such objectives: the parts and who does each, one call to compose the team with its work,
   three questions at most, the results gathered with the decisions only the user can take. Words of selling and
   marketing (vente, prospect, campagne, SEO, carte blanche, pipeline…) now bring the team's tools in the focused mode.
+- The end of a mission given from the chat wakes the assistant: it reads the report as data, does the next step the user
+  already asked for, and writes with only the decisions left to them (TALIXIO_TEAM_WAKE, on by default, 12 turns a day at
+  most; otherwise the plain notice).
 
 ## 1.234.4 (2026-12-23)
 
