@@ -411,6 +411,29 @@ final class Store
         }
     }
 
+    /** A message with its real text. */
+    public function message(int $id): ?array { return $this->realRows($this->q('SELECT * FROM messages WHERE id = ?', [$id])->fetchAll())[0] ?? null; }
+
+    /** The first message kept of a space, 0 when it has none. */
+    public function firstMessageId(int $space): int { return (int)$this->q('SELECT COALESCE(MIN(id),0) FROM messages WHERE space = ?', [$space])->fetchColumn(); }
+
+    /** What came after a message in its space: [id, role, channel], in order. */
+    public function messagesFollowing(int $id, int $space): array { return $this->q('SELECT id, role, channel FROM messages WHERE id > ? AND space = ? ORDER BY id', [$id, $space])->fetchAll(); }
+
+    /** How many messages there are after this one, in every space. */
+    public function countMessages(int $after = 0): int { return (int)$this->q('SELECT COUNT(*) FROM messages WHERE id > ?', [$after])->fetchColumn(); }
+
+    /** The messages of a space whose stored text matches one of these patterns (LIKE, « \\ » escapes), the newest first. */
+    public function messagesLike(array $patterns, int $space, int $limit): array
+    {
+        $where = implode(' OR ', array_fill(0, count($patterns), "content LIKE ? ESCAPE '\\'"));
+        return $this->realRows($this->q("SELECT id, role, channel, content, ts FROM messages WHERE space = ? AND ($where) ORDER BY id DESC LIMIT ?", [$space, ...$patterns, $limit])->fetchAll());
+    }
+
+    public function countSummaries(): int { return (int)$this->q('SELECT COUNT(*) FROM summaries')->fetchColumn(); }
+    /** The pieces the search reads. */
+    public function countDocs(): int { return (int)$this->q('SELECT COUNT(*) FROM docs')->fetchColumn(); }
+
     public function maxMessageId(): int { return (int)$this->db->query('SELECT COALESCE(MAX(id),0) FROM messages')->fetchColumn(); }
 
     /** Messages of one space after an id ($space null: every space). */
@@ -602,6 +625,16 @@ final class Store
         }
         $args[] = $limit;
         return $this->q('SELECT * FROM jobs' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY id DESC LIMIT ?', $args)->fetchAll();
+    }
+
+    public function archivedJobs(): int { return (int)$this->q('SELECT COUNT(*) FROM jobs WHERE archived = 1')->fetchColumn(); }
+
+    /** The routines that run a job again, by job. */
+    public function jobRoutines(): array
+    {
+        $out = [];
+        foreach ($this->q('SELECT id, job, cron, enabled FROM tasks WHERE job IS NOT NULL')->fetchAll() as $t) $out[(int)$t['job']][] = $t;
+        return $out;
     }
 
     /** Every tag used on jobs, with how many jobs carry it. */

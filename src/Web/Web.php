@@ -314,7 +314,7 @@ final class Web
                 $space = (int)($_GET['space'] ?? 0);
                 $list = isset($_GET['before']) ? $s->messagesBefore((int)$_GET['before'], 100, $space) : $s->messagesAfter((int)($_GET['after'] ?? 0), 200, $space);
                 if (!empty($_GET['read']) && ($_SERVER['HTTP_X_TALIXIO'] ?? '') === '1') $this->app->spaces()->markRead($space); // the user is looking at this conversation (the app's own request, not a link)
-                return ['messages' => $list, 'first_id' => (int)$s->q('SELECT COALESCE(MIN(id),0) FROM messages WHERE space = ?', [$space])->fetchColumn(),
+                return ['messages' => $list, 'first_id' => $s->firstMessageId($space),
                     'unread' => array_sum(array_map(fn($x) => $x['id'] !== $space ? $x['unread'] : 0, $this->app->spaces()->all()))];
             })(),
             $path === '/api/messages/search' => ['results' => $this->searchMessages((string)($_GET['q'] ?? ''), (int)($_GET['space'] ?? 0), ($_GET['mode'] ?? '') !== 'quick'),
@@ -416,7 +416,7 @@ final class Web
         return match (true) {
             $path === '/api/tasks' => ['tasks' => array_map(fn($t) => ['allow' => $this->app->routines()->grants((int)$t['id'])] + $t + ['next_text' => $t['next_run'] ? date('D j M, H:i', (int)$t['next_run']) : null,
                 'space_name' => (int)$t['space'] ? ($this->app->spaces()->get((int)$t['space'])['name'] ?? null) : null,
-                'feedback' => (int)$s->q('SELECT COUNT(*) FROM routine_feedback WHERE task = ?', [$t['id']])->fetchColumn()], $s->tasks())],
+                'feedback' => $this->app->routines()->feedbackCount((int)$t['id'])], $s->tasks())],
             (bool)preg_match('#^/api/tasks/(\d+)/allow$#', $path, $mm) && $m === 'POST' => (function () use ($mm, $b, $s) { // remove what a routine may do without asking
                 $s->task((int)$mm[1]) ?? $this->fail(404, 'no such task');
                 return ['ok' => $this->app->routines()->revoke((int)$mm[1], (string)($b['remove'] ?? '')), 'allow' => $this->app->routines()->grants((int)$mm[1])];
@@ -1340,8 +1340,7 @@ final class Web
         $likes = ['%' . addcslashes($q, '%_\\') . '%'];
         [, $masked] = $this->app->pii()->searchTerms($q); // 1.67.0: messages are stored masked: a known value is found by its placeholder (any variant)
         if ($masked !== $q) $likes[] = '%' . preg_replace('/<([A-Z]+)\\\\_(\d+)>/', '<$1\\\\_$2%', addcslashes($masked, '%_\\')) . '%';
-        $where = implode(' OR ', array_fill(0, count($likes), "content LIKE ? ESCAPE '\\'"));
-        foreach ($s->realRows($s->q("SELECT id, role, channel, content, ts FROM messages WHERE space = ? AND ($where) ORDER BY id DESC LIMIT 80", [$space, ...$likes])->fetchAll()) as $r) {
+        foreach ($s->messagesLike($likes, $space, 80) as $r) {
             if (count($out) >= 40 || mb_stripos($r['content'], $q) === false) continue;
             $out[(int)$r['id']] = ['id' => (int)$r['id'], 'role' => $r['role'], 'channel' => $r['channel'], 'ts' => (int)$r['ts'], 'snippet' => self::snippet($r['content'], $q), 'exact' => true];
         }
@@ -1349,8 +1348,7 @@ final class Web
             try {
                 foreach (Privacy::forPerson(fn() => $this->app->recall()->search($q, 20, PHP_INT_MAX, ['message'], null, $space, $meaning)) as $h) {
                     $id = (int)$h['ref'];
-                    if (isset($out[$id]) || !($r = $s->q('SELECT id, role, channel, content, ts FROM messages WHERE id = ?', [$id])->fetch())) continue;
-                    $r = $s->realRows([$r])[0];
+                    if (isset($out[$id]) || !($r = $s->message($id))) continue;
                     $out[$id] = ['id' => $id, 'role' => $r['role'], 'channel' => $r['channel'], 'ts' => (int)$r['ts'], 'snippet' => self::snippet($r['content'], $q), 'exact' => false];
                 }
             } catch (\Throwable $e) { Log::warn("message search: {$e->getMessage()}"); }
@@ -1374,10 +1372,9 @@ final class Web
     private function undoTurn(int $id): array
     {
         $s = $this->app->store;
-        $msg = $s->q('SELECT * FROM messages WHERE id = ?', [$id])->fetch();
-        if ($msg) $msg = $s->realRows([$msg])[0];
+        $msg = $s->message($id);
         if (!$msg || $msg['role'] !== 'user') $this->fail(404, 'No such message.');
-        $after = $s->q('SELECT id, role, channel FROM messages WHERE id > ? AND space = ? ORDER BY id', [$id, (int)$msg['space']])->fetchAll();
+        $after = $s->messagesFollowing($id, (int)$msg['space']);
         foreach ($after as $a) if ($a['role'] !== 'assistant' || $a['channel'] !== $msg['channel']) $this->fail(409, 'Only the latest message can be changed.');
         $lock = fopen($this->app->cfg->dataDir . '/agent.lock', 'c');
         if (!flock($lock, LOCK_EX | LOCK_NB)) $this->fail(409, 'Wait for the answer to finish (or stop it) first.');
@@ -1391,10 +1388,8 @@ final class Web
     private function digest(): array
     {
         $s = $this->app->store;
-        $levels = [];
-        foreach ($s->q('SELECT level, COUNT(*) n FROM summaries WHERE merged_into IS NULL GROUP BY level')->fetchAll() as $r) $levels[(int)$r['level']] = (int)$r['n'];
-        return ['digest' => (new Summarizer($this->app))->digest(), 'levels' => (object)$levels,
-            'waiting' => (int)$s->q('SELECT COUNT(*) FROM messages WHERE id > ?', [(int)$s->get('summarized_upto', '0')])->fetchColumn()];
+        $summaries = new Summarizer($this->app);
+        return ['digest' => $summaries->digest(), 'levels' => (object)$summaries->levels(), 'waiting' => $s->countMessages((int)$s->get('summarized_upto', '0'))];
     }
 
     private function activity(): array
@@ -1409,9 +1404,9 @@ final class Web
             'indicators' => $this->app->indicators()->report(), // 1.139.0 (J3-10)
             'quotas' => $this->app->quotas()->register() + ['names' => array_combine($ids = array_merge(ModelCatalog::providerIds(), ['max', 'other']), array_map([Quotas::class, 'providerName'], $ids))],
             'memory' => [
-                'messages' => (int)$s->q('SELECT COUNT(*) FROM messages')->fetchColumn(),
-                'summaries' => (int)$s->q('SELECT COUNT(*) FROM summaries')->fetchColumn(),
-                'docs' => (int)$s->q('SELECT COUNT(*) FROM docs')->fetchColumn(),
+                'messages' => $s->countMessages(),
+                'summaries' => $s->countSummaries(),
+                'docs' => $s->countDocs(),
                 'embedded' => $this->app->recall()->coverage()[0], 'embeddings_model' => $this->app->embeddings->enabled() ? $this->app->embeddings->model() : null,
                 'skills' => count($this->app->skills()->all()),
             ], 'backup' => ['last' => (int)$s->get('backup_last', '0') ?: null, 'file' => basename($s->get('backup_last_file')) ?: null, 'keep' => $this->app->cfg->backupKeep]];
@@ -2134,8 +2129,7 @@ final class Web
     {
         $s = $this->app->store;
         $jobs = $s->jobs(200, isset($_GET['space']) && $_GET['space'] !== '' ? (int)$_GET['space'] : null, (string)($_GET['tag'] ?? ''), !empty($_GET['archived']), (string)($_GET['q'] ?? ''));
-        $routines = [];
-        foreach ($s->q('SELECT id, job, cron, enabled FROM tasks WHERE job IS NOT NULL')->fetchAll() as $t) $routines[(int)$t['job']][] = $t;
+        $routines = $s->jobRoutines();
         foreach ($jobs as &$j) {
             $f = $j['report_file'] ? $this->app->files()->get((int)$j['report_file']) : null;
             $j['report'] = $j['report_file'] ? ($f && empty($f['deleted_at']) ? ['id' => (int)$f['id'], 'name' => $f['name'], 'folder' => $f['folder']] : ['deleted' => true]) : null;
@@ -2143,7 +2137,7 @@ final class Web
         }
         unset($j);
         $space = isset($_GET['space']) && $_GET['space'] !== '' ? (int)$_GET['space'] : null;
-        return ['jobs' => $jobs, 'directives' => $this->app->director()->board($space), 'tags' => $s->jobTags(), 'archived_count' => (int)$s->q('SELECT COUNT(*) FROM jobs WHERE archived = 1')->fetchColumn(), 'archive_days' => Jobs::ARCHIVE_DAYS];
+        return ['jobs' => $jobs, 'directives' => $this->app->director()->board($space), 'tags' => $s->jobTags(), 'archived_count' => $s->archivedJobs(), 'archive_days' => Jobs::ARCHIVE_DAYS];
     }
 
     private function taskAction(int $id, string $action): array
