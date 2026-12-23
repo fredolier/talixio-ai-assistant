@@ -1685,6 +1685,13 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     const at = await frame.evaluate(() => { let n; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       while ((n = w.nextNode())) { const i = n.data.indexOf('demain'); if (i >= 0) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 6); const b = r.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; } } });
     const fb = await (await page.$('#viewer-frame')).boundingBox();
+    // 1.242.1: right after a frame has loaded, Chromium may still give the mouse to the page around it for a few milliseconds
+    // (its map of the frames comes with the next picture): the double-click then selected nothing, about once in 150 with the
+    // full Chromium. The mouse is moved over the word until the document says it feels it; then one double-click, as before
+    await frame.evaluate(() => { window.__felt = false; document.addEventListener('mousemove', () => { window.__felt = true; }, { capture: true, once: true }); });
+    let felt = false;
+    for (let i = 0; i < 200 && !felt; i++) { await page.mouse.move(fb.x + at.x + i % 2, fb.y + at.y); felt = await frame.evaluate(() => window.__felt); if (!felt) await page.waitForTimeout(20); }
+    check('pii: the rendered view receives the mouse', felt);
     await page.mouse.dblclick(fb.x + at.x, fb.y + at.y);
     await page.waitForFunction(() => frameSelection === 'demain', null, { timeout: 4000 }).catch(() => {});
     await page.dispatchEvent('#pii-sel', 'mousedown'); await page.click('#pii-sel');

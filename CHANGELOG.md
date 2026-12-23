@@ -3,6 +3,14 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.242.1 (2026-12-23)
+- Two checks that failed now and then; nothing changes on screen. The browser check « a word selected in the rendered view
+  can be masked » failed now and then on GitHub. It double-clicked a few milliseconds after the document appeared, while Chromium still gave the mouse
+  to the page around it. It now waits until the document receives the mouse, then double-clicks once as before. Masking a
+  selected word was not at fault.
+- A connector that stops as soon as it starts could also leave a PHP warning (« Broken pipe ») in the log, besides the
+  message that says it stopped. Only the message is left.
+
 ## 1.242.0 (2026-12-23)
 - A prospect can be at the stage `signed_up`: on a waiting list or a trial, for an online sale, followed up two weeks
   later. « mes prospects » starts with the pipeline in one line (new 3 → contacted 2 → … ; won 0, lost 1), for the weekly point.

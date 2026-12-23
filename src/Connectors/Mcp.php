@@ -377,7 +377,7 @@ final class Mcp
         $proc = @proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', $err, 'w']], $pipes, $cwd, $env); // a missing command: said by the exception below, not as a PHP warning too
         if (!is_resource($proc)) throw new \RuntimeException("could not start {$s['command']}");
         try {
-            $send = fn(array $m) => fwrite($pipes[0], json_encode(['jsonrpc' => '2.0'] + $m, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
+            $send = fn(array $m) => @fwrite($pipes[0], json_encode(['jsonrpc' => '2.0'] + $m, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n"); // a server already stopped: said by $wait below ("the server stopped"), not as a PHP warning too
             stream_set_blocking($pipes[1], false);
             $deadline = microtime(true) + $timeout; $buf = '';
             $wait = function (int $id) use ($pipes, &$buf, $deadline, $proc, $err): array {
