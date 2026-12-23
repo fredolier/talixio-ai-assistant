@@ -89,6 +89,16 @@ fois : Actions → *Serveur web…*, puis cochez *FrankenPHP pour cet assistant*
 - Pour revenir : décochez, puis reconstruisez le conteneur. La personne ne peut pas le changer depuis
   son propre assistant.
 
+## Métier et quota d'IA, assistant par assistant
+Actions → *Métier et quota d'IA…* (depuis 1.244.0) :
+- **Métier** : ce avec quoi l'assistant de la personne démarre (voir *Votre métier*). Elle peut en changer.
+- **Quota d'IA** : l'IA que vous lui donnez chaque mois, en dollars aux prix publics des fournisseurs. Elle voit la part
+  restante, pas le montant, et ne peut pas l'augmenter. Une fois le quota épuisé, l'assistant n'appelle plus de modèle
+  jusqu'au 1er. Vide : pas de quota, elle apporte sa propre IA.
+- Donnez un quota seulement avec un modèle dont Talixio connaît le prix : un modèle sans prix n'est pas compté. Ce que la
+  personne dépense avec sa propre clé compte aussi.
+- Le changement s'applique quand l'assistant est recréé : *Reconstruire le conteneur*, ou la prochaine mise à jour.
+
 ## Plusieurs assistants pour une personne, une seule connexion
 Une personne peut avoir plusieurs assistants : un pour le travail et un privé, par exemple, chacun
 avec ses données, ses clés et son fournisseur. Talixio a alors deux niveaux : l'**assistant** (un

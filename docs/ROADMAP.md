@@ -132,6 +132,14 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left (small): LibreOffice run without access to the data folder nor the network, so that guests' Office files can be
   shown as PDF; a choice not to have guests' images and recordings read by a model.
 
+### Professions and the AI gauge (`docs/design/trades.md`)
+- Done (1.244.0): a profession chooses what shows, the starting settings and the words, *Lawyer* first; the gauge of the AI
+  left; a profession and an AI allowance per person on the admin page.
+- Left: other professions; server-written sentences in the profession's words; an allowance that does not count the person's own
+  key; topping up an allowance; a model without a known price refused when an allowance is given; folders and tasks a new
+  matter starts with.
+- To check: the lawyer's profile with a practising lawyer and a real European model; the admin dialog on a real server.
+
 ### Library (`docs/design/bibliotheque.md`)
 - Regex-search results joining the main selection bar (they still have their own bar).
 - Done (1.115.1): an agent's HTML page (kept under `/Agents/`) runs its own inline scripts, in a sandbox of its own

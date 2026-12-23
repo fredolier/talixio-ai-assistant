@@ -1,0 +1,171 @@
+<?php
+declare(strict_types=1);
+namespace Talixio;
+
+/**
+ * The profession the assistant is set up for (docs/design/trades.md): which features show, the settings it starts from, the words
+ * it uses. One entry of TRADES per profession; adding one needs no other code, only its French in web/public/i18n/fr.js.
+ *
+ * - Nothing chosen (the default): every feature, the usual settings and words, as before professions existed.
+ * - A feature out of sight is only out of sight: its page still opens by its address, its routines and jobs still run, its data
+ *   stays. The assistant is not offered its tools in a conversation.
+ * - A starting setting is a default (Settings::apply): it is never written, and never wins over a value the person or the server
+ *   set. Leaving the profession puts everything back.
+ */
+final class Trade
+{
+    /**
+     * The features one can put out of sight: label, what it is, its pages (web/app VIEWS), its groups on the Settings page, its
+     * tools (a name, or the start of names when it ends with _).
+     */
+    public const FEATURES = [
+        'mail' => ['Mail', 'New emails sorted, drafts prepared.', ['mail'], ['mailbox'], ['mail_']],
+        'people' => ['People', 'Your contacts and what was agreed with them.', ['people'], [], ['contact_']],
+        'automations' => ['Automations', 'Routines, reminders and background work.', ['tasks', 'jobs'], [], []],
+        'talia' => ['Talia', 'The assistant by voice.', ['talia'], [], []],
+        'law' => ['French & EU law', 'Légifrance, JudiLibre and EUR-Lex, with their sources.', [], ['legifrance'], ['legifrance_', 'judilibre_', 'eurlex_']],
+        'apps' => ['Apps', 'Small apps and dashboards made on request.', ['apps'], [], ['app_']],
+        'pilotage' => ['Pilotage', 'Coding agents, the agent team and their objectives.', ['pilotage'], ['team'], ['agents_', 'agent_', 'goal_', 'team_', 'direct', 'directive_', 'conductor_', 'ask_director', 'role_']],
+        'business' => ['Business figures', 'Visibility, spending budget, prospects, administrative deadlines.', [], ['business'], ['visibility', 'money_', 'prospect_', 'prospects', 'deadlines']],
+        'dolibarr' => ['Dolibarr', 'Invoices, quotes and customers from Dolibarr.', [], ['dolibarr'], ['dolibarr']],
+        'infra' => ['Infrastructure', 'The state of your machines.', [], ['infra'], ['infra_']],
+        'spotify' => ['Spotify', 'Music from the chat.', [], ['spotify'], ['spotify_']],
+        'assistants' => ['Other assistants', 'Exchanges with other people’s assistants.', [], [], ['peer_']],
+        'prediction' => ['Forecast and decisions', 'Specialised models for figures and choices.', [], ['prediction'], ['forecast', 'decide']],
+        'technical' => ['Technical tools', 'The sandboxed shell, connectors to install, program paths.', [], ['shell', 'advanced'], ['shell_', 'script_', 'connector_', 'site_api_']],
+    ];
+
+    /**
+     * name, about; off: the features out of sight; start: settings used while nobody chose otherwise; level: what a new space
+     * starts at, when the current model may read it; words: the interface's own texts said another way, per language, keyed by the
+     * English text; ideas: what an empty conversation proposes; prompt: what the assistant is told.
+     */
+    public const TRADES = [
+        'lawyer' => [
+            'name' => 'Lawyer', 'about' => 'A law firm in France: one space per matter, legal research with its sources, professional secrecy first.',
+            'off' => ['apps', 'pilotage', 'business', 'dolibarr', 'infra', 'spotify', 'assistants', 'prediction', 'technical'],
+            'start' => ['TALIXIO_SOVEREIGN_ONLY' => '1', 'TALIXIO_NOTIFY_NEUTRAL' => '1', 'TALIXIO_GUESTS' => '1'],
+            'level' => 'confidential',
+            'words' => [
+                'en' => [
+                    'Space' => 'Matter', 'Spaces' => 'Matters', 'New space' => 'New matter', 'New space here' => 'New matter here', 'Switch space' => 'Switch matter', 'Open space' => 'Open matter',
+                    'Edit this space…' => 'Edit this matter…', 'Import a space…' => 'Import a matter…', 'Space restored.' => 'Matter restored.', 'Space saved.' => 'Matter saved.', 'This space is archived' => 'This matter is archived',
+                    'Space archived: its conversation is kept.' => 'Matter archived: its conversation is kept.', 'Space deleted. Its documents are still in the library.' => 'Matter deleted. Its documents are still in the library.',
+                    'Instructions for this space' => 'Instructions for this matter',
+                    'A separate conversation for one subject, with its own documents folder, instructions and notes. It doesn\'t see your other spaces unless you ask.' => 'A separate conversation for one matter, with its own documents folder, instructions and notes. It doesn\'t see your other matters unless you ask.',
+                    'People' => 'Clients and contacts',
+                ],
+                'fr' => [
+                    'Space' => 'Affaire', 'Spaces' => 'Affaires', 'New space' => 'Nouvelle affaire', 'New space here' => 'Nouvelle affaire ici', 'Switch space' => 'Changer d’affaire', 'Open space' => 'Ouvrir l’affaire',
+                    'Edit this space…' => 'Modifier cette affaire…', 'Import a space…' => 'Importer une affaire…', 'Space restored.' => 'Affaire restaurée.', 'Space saved.' => 'Affaire enregistrée.', 'This space is archived' => 'Cette affaire est archivée',
+                    'Space archived: its conversation is kept.' => 'Affaire archivée : sa conversation est conservée.', 'Space deleted. Its documents are still in the library.' => 'Affaire supprimée. Ses documents sont toujours dans la bibliothèque.',
+                    'Instructions for this space' => 'Consignes pour cette affaire',
+                    'A separate conversation for one subject, with its own documents folder, instructions and notes. It doesn\'t see your other spaces unless you ask.' => 'Une conversation à part pour une affaire, avec son dossier de documents, ses consignes et ses notes. Elle ne voit pas vos autres affaires, sauf si vous le demandez.',
+                    'People' => 'Clients et contacts',
+                ],
+            ],
+            'ideas' => ['What can you do for my firm?', 'Find the case law on abusive termination of commercial relations, with links', 'Summarise the documents of this matter: facts, dates, claims', 'Remind me two weeks before each deadline of this matter'],
+            'prompt' => "The user is a lawyer practising in France. They call a space « une affaire » (a matter); say it that way too. "
+                . "Their files are covered by professional secrecy: put nothing from a matter (a name, a fact, a figure) in a web search or a form, and nothing from one matter in another.\n"
+                . "Law: look it up with the law tools (Légifrance, JudiLibre, EUR-Lex) rather than from memory. Give for each text or decision its exact reference and its link, and the date you read it. "
+                . "Never give a reference you did not find: say what you could not verify. Separate what the texts say from your own analysis.\n"
+                . "Drafts (letters, submissions, notes) are proposals the lawyer reviews and signs. A procedural time limit you work out is to be checked: show the rule, the starting point and the calculation.",
+        ],
+    ];
+
+    public static function known(string $id): string { return isset(self::TRADES[$id]) ? $id : ''; }
+
+    /** @return array<string,string> what the Settings page and TALIXIO_TRADE accept */
+    public static function choices(): array { return ['' => 'None (everything shows)'] + array_map(fn($t) => $t['name'], self::TRADES); }
+
+    /** @return array<string,string> id => label, for TALIXIO_FEATURES_OFF */
+    public static function featureNames(): array { return array_map(fn($f) => $f[0], self::FEATURES); }
+
+    /** The features out of sight: the list saved ('none' when every one was put back), else the profession's. @return string[] */
+    public static function off(string $trade, string $saved): array
+    {
+        $list = $saved === '' ? (self::TRADES[$trade]['off'] ?? []) : array_map('trim', explode(',', $saved));
+        return array_values(array_intersect(array_keys(self::FEATURES), $list));
+    }
+
+    /**
+     * The settings a profession starts from. The Europe lock only goes with a European provider: with another one it would leave
+     * the assistant without a model, so it is a step to do instead (steps()).
+     * @return array<string,string>
+     */
+    public static function start(string $trade, string $provider): array
+    {
+        $s = self::TRADES[$trade]['start'] ?? [];
+        if ($provider !== 'sovereign') unset($s['TALIXIO_SOVEREIGN_ONLY']);
+        return $s;
+    }
+
+    public function __construct(private App $app) {}
+
+    private function id(): string { return $this->app->cfg->trade; }
+
+    /** Whether a tool belongs to a feature out of sight. */
+    public static function hides(array $off, string $tool): bool
+    {
+        foreach ($off as $f) foreach (self::FEATURES[$f][4] ?? [] as $p) if (str_ends_with($p, '_') ? str_starts_with($tool, $p) : $tool === $p) return true;
+        return false;
+    }
+
+    /** What the page needs at its start: small, sent with every api/status. */
+    public function status(): array
+    {
+        $t = self::TRADES[$this->id()] ?? null; $off = $this->app->cfg->featuresOff;
+        $of = fn(int $i) => array_values(array_merge([], ...array_map(fn($f) => self::FEATURES[$f][$i], $off)));
+        return ['id' => $this->id(), 'off' => $off, 'views' => $of(2), 'groups' => $of(3), 'words' => (object)($t['words'] ?? []), 'ideas' => $t['ideas'] ?? [],
+            'level' => $t && $this->app->privacy()->modelBlocked($t['level']) === null ? $t['level'] : 'internal'];
+    }
+
+    /** What the assistant is told in a conversation: the profession, and what is out of sight. '' without either. */
+    public function prompt(): string
+    {
+        $t = self::TRADES[$this->id()] ?? null; $off = $this->app->cfg->featuresOff;
+        return ($t ? "\n\n## The user's profession\n" . $t['prompt'] : '')
+            . ($off ? "\n\n## Features the user does not see\n" . implode(', ', array_map(fn($f) => self::FEATURES[$f][0], $off))
+                . '. Do not propose them. If the user asks for one, say it can be shown again in Settings → Essentials → Your profession.' : '');
+    }
+
+    /** The Settings card: every profession with what choosing it would change here, the features, and what is left to do. */
+    public function page(): array
+    {
+        $c = $this->app->cfg; $fields = Settings::fields();
+        $trades = [];
+        foreach (['' => ['name' => self::choices()[''], 'about' => 'Every feature, the usual words and settings.', 'off' => []]] + self::TRADES as $id => $t) {
+            $changes = [];
+            $now = Settings::startValues($c->dataDir, $this->id()); $then = Settings::startValues($c->dataDir, $id);
+            foreach ($now + $then as $k => $_) if (($now[$k] ?? null) !== ($then[$k] ?? null)) $changes[] = ['key' => $k, 'label' => $fields[$k]['label'], 'on' => ($then[$k] ?? Settings::DEFAULTS[$k] ?? '0') === '1'];
+            $trades[] = ['id' => $id, 'name' => $t['name'], 'about' => $t['about'], 'off' => $t['off'], 'settings' => $changes];
+        }
+        $features = [];
+        foreach (self::FEATURES as $id => [$name, $about]) $features[] = ['id' => $id, 'name' => $name, 'about' => $about, 'on' => !in_array($id, $c->featuresOff, true)];
+        return ['trade' => $this->id(), 'trades' => $trades, 'features' => $features, 'steps' => $this->steps(), 'locked' => in_array('TALIXIO_TRADE', Settings::locked(), true)];
+    }
+
+    /** What only the person can do, with whether it is done. */
+    private function steps(): array
+    {
+        if ($this->id() !== 'lawyer') return [];
+        $c = $this->app->cfg;
+        return [
+            ['label' => 'Choose an AI hosted in Europe, or on your own server', 'href' => '#settings/model', 'done' => $c->provider === 'sovereign' || $c->localModels()],
+            ['label' => 'Mask names and personal data before they reach the AI', 'href' => '#privacy/masked', 'done' => $this->app->pii()->enabled()],
+            ['label' => 'Connect French law (a free PISTE account)', 'href' => '#settings/accounts', 'done' => $c->pisteClientId !== '' && $c->pisteClientSecret !== ''],
+            ['label' => 'Turn on two-step sign-in', 'href' => '#settings/security', 'done' => (Settings::load($c->dataDir)['TALIXIO_TOTP_SECRET'] ?? '') !== ''],
+        ];
+    }
+
+    /** Saves the choice. $off: the features put out of sight (null: the profession's own list). @return array errors by key */
+    public function save(string $trade, ?array $off): array
+    {
+        $own = self::TRADES[$trade]['off'] ?? [];
+        $off = $off === null ? $own : array_values(array_intersect(array_keys(self::FEATURES), array_map('strval', $off)));
+        $same = !array_diff($off, $own) && !array_diff($own, $off);
+        $errors = Settings::save($this->app->cfg->dataDir, ['TALIXIO_TRADE' => $trade] + ($same ? [] : ['TALIXIO_FEATURES_OFF' => $off]), $same ? ['TALIXIO_FEATURES_OFF'] : []);
+        if (!$errors) Settings::apply($this->app->cfg->dataDir);
+        return $errors;
+    }
+}

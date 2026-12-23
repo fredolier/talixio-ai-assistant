@@ -88,6 +88,16 @@ Actions → *Web server…*, then tick *FrankenPHP for this assistant*.
 - The way back: untick it, then rebuild the container. The person cannot change it from their own
   assistant.
 
+## Profession and AI allowance, assistant by assistant
+Actions → *Profession and AI allowance…* (since 1.244.0):
+- **Profession**: what the person's assistant starts with (see *Your profession*). They can change it.
+- **AI allowance**: the AI you give them each month, in dollars at the providers' list prices. They see the share left, not
+  the amount, and cannot raise it. When it is used up, the assistant stops calling models until the 1st. Empty: no
+  allowance, they bring their own AI.
+- Give an allowance only with a model whose price Talixio knows: a model without a price is not counted. What the person
+  spends on a key of their own counts too.
+- The change applies when the assistant is made again: *Rebuild the container*, or the next update.
+
 ## Several assistants for one person, one sign-in
 A person can have more than one assistant: a work one and a private one, for example, each with its
 own data, keys and provider. Talixio then has two levels: the **assistant** (a separate container,

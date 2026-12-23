@@ -136,7 +136,7 @@ function shortModel(m) {
 
 function emptyState() {
   const n = state.status?.name || 'Talixio';
-  const ideas = ['What can you do?', 'Remind me tomorrow at 9:00 to call the bank', 'Every weekday at 8:00, send me a short briefing', 'Research the 3 best-rated bakeries near me and compare them'];
+  const ideas = state.status?.trade?.ideas?.length ? state.status.trade.ideas : ['What can you do?', 'Remind me tomorrow at 9:00 to call the bank', 'Every weekday at 8:00, send me a short briefing', 'Research the 3 best-rated bakeries near me and compare them'];
   const el = document.createElement('div');
   el.className = 'empty'; el.id = 'empty';
   el.innerHTML = `<div class="mark" aria-hidden="true"><svg class="logo" aria-hidden="true"><use href="#logo-mark"/></svg></div><h3>Hi, I'm ${esc(n)}.</h3><p class="muted">I run on your server around the clock, remember what matters to you, and can message you first. Try one of these:</p><div class="suggest"></div>`;

@@ -294,7 +294,7 @@ function fieldHtml(f) {
     ${f.type === 'bool' ? fieldInput(f) : ''}
     <div class="fbody">
       <div class="top"><label for="set-${f.key}">${esc(f.label)}</label>
-        ${f.locked && f.key !== 'TALIXIO_NAME' ? `<span class="src">${esc(t('Set by your administrator'))}</span>` : f.source === 'app' ? `<span class="src">set in the app · <button type="button" data-reset="${f.key}">reset</button></span>` : f.source === 'file' ? '<span class="src">from the config file</span>' : ''}</div>
+        ${f.locked && f.key !== 'TALIXIO_NAME' ? `<span class="src">${esc(t('Set by your administrator'))}</span>` : f.source === 'app' ? `<span class="src">set in the app · <button type="button" data-reset="${f.key}">reset</button></span>` : f.source === 'file' ? '<span class="src">from the config file</span>' : f.source === 'trade' ? `<span class="src">${esc(t('from your profession'))}</span>` : ''}</div>
       ${f.type !== 'bool' ? fieldInput(f) : ''}
       ${f.help ? `<p class="help">${esc(f.help)}</p>` : ''}<p class="err" hidden></p>
     </div></div>`;
@@ -306,6 +306,7 @@ function renderGroups(groups) {
   const openAdv = new Set([...document.querySelectorAll('#view-settings .set-groups details.adv[open]')].map(d => d.dataset.id));
   document.querySelectorAll('#view-settings .set-groups').forEach(b => { b.innerHTML = ''; });
   for (const g of groups) {
+    if (g.id === 'trade' || state.status?.trade?.groups.includes(g.id)) continue; // the profession has its own card; a feature out of sight
     const box = document.querySelector(`#view-settings .set-groups[data-groups="${g.section}"]`); if (!box) continue;
     const main = g.fields.filter(f => !f.advanced), adv = g.fields.filter(f => f.advanced);
     const el = document.createElement('div'); el.className = 'card set-card group-card'; el.dataset.id = g.id;
@@ -478,7 +479,7 @@ async function loadSettings() {
   loadDav();
   loadEu(); loadAccCard(); loadPiiDict();
   loadModelCockpit().catch(e => { const b = $('#mb-models'); if (b) b.innerHTML = `<p class="bad small">${esc(e.message)}</p>`; });
-  renderAppearance();
+  renderAppearance(); loadTrade().catch(e => toast(e.message));
   loadConnectors();
   loadGoogle(); loadMicrosoft();
   loadSpotify(); loadLegifrance();

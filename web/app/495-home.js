@@ -80,8 +80,9 @@ function homeNumbers(d, busy) {
   if (d) cells.push({ go: 'day', n: `${d.tasks.done} / ${all}`, label: t('tasks done today'), bar: all ? d.tasks.done / all : 0 });
   cells.push({ go: '#pilotage', n: String(busy), label: t('agents at work') });
   if (u && u.week != null) cells.push({ go: '#pilotage', n: pc(u.week), label: u.elapsed != null ? t('of the Claude plan, {pct} of the week gone', { pct: u.elapsed + ' %' }) : t('of the Claude plan this week'), bar: u.week / 100, warn: u.ahead });
+  const g = state.status?.gauge; if (g) { cells.splice(0, cells.length, ...cells.filter(c => c.go === 'day' || c.go === '#pilotage' && !tradeOff().includes('pilotage'))); cells.push(gaugeCell(g)); }
   if (d) {
-    cells.push({ go: '#activity', n: usdf(d.budget.today), label: d.budget.daily_limit > 0 ? t('spent today, of {max}', { max: usdf(d.budget.daily_limit) }) : t('spent today'), bar: d.budget.daily_limit > 0 ? d.budget.today / d.budget.daily_limit : null, warn: d.budget.state !== 'ok' });
+    if (!g) cells.push({ go: '#activity', n: usdf(d.budget.today), label: d.budget.daily_limit > 0 ? t('spent today, of {max}', { max: usdf(d.budget.daily_limit) }) : t('spent today'), bar: d.budget.daily_limit > 0 ? d.budget.today / d.budget.daily_limit : null, warn: d.budget.state !== 'ok' });
     cells.push({ go: 'changes', n: String(d.changed), label: t('changed files not opened yet') });
   }
   homePart('home-nums', cells, box => {

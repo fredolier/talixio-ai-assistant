@@ -11,11 +11,12 @@ final class Budget
      */
     public function __construct(private Store $store, private float $daily, private float $monthly, private float $factor = 1.0, private ?\Closure $real = null) {}
 
-    public function status(): array
+    public function status(?int $now = null): array
     {
-        $today = $this->store->spentSince(strtotime('today')) * $this->factor;
-        $from = strtotime('first day of this month 00:00');
-        [$replaced, $real] = $this->real ? ($this->real)($from, time()) : [0.0, 0.0];
+        $now ??= time();
+        $today = $this->store->spentSince(strtotime('today', $now)) * $this->factor;
+        $from = strtotime('first day of this month 00:00', $now);
+        [$replaced, $real] = $this->real ? ($this->real)($from, $now) : [0.0, 0.0];
         $month = max(0.0, $this->store->spentSince($from) - $replaced) * $this->factor + $real;
         $ratio = max($this->daily > 0 ? $today / $this->daily : 0, $this->monthly > 0 ? $month / $this->monthly : 0);
         return ['today' => $today, 'month' => $month, 'daily_limit' => $this->daily, 'monthly_limit' => $this->monthly,

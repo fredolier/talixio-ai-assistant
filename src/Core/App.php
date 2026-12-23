@@ -230,6 +230,9 @@ final class App
     public function recall(): Recall { return new Recall($this->store, $this->embeddings, $this); }
     public function budget(): Budget
     {
+        // 1.244.0: an allowance given by the server is counted from the list prices alone: a bill typed in, or a billing key of the
+        // person's own, corrects their estimates and must not stretch what they were given
+        if (AiGauge::included()) return new Budget($this->store, $this->cfg->budgetDaily, $this->cfg->budgetMonthly);
         $b = $this->billing();
         return new Budget($this->store, $this->cfg->budgetDaily, $this->cfg->budgetMonthly, $this->calibration()->factor(), fn(int $from, int $to) => $b->adjust($from, $to));
     }
@@ -277,6 +280,8 @@ final class App
     public function mind(): Mind { return new Mind($this); }
     public function graph(): Graph { return new Graph($this); }
     public function shares(): Shares { return new Shares($this); }
+    public function trade(): Trade { return new Trade($this); }
+    public function aiGauge(): AiGauge { return new AiGauge($this); }
     public function guests(): Guests { return $this->guests ??= new Guests($this); }
     public function privacy(): Privacy { return $this->privacy ??= new Privacy($this); }
     public function backup(): Backup { return new Backup($this); }

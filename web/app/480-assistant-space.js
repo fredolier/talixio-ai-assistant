@@ -50,7 +50,7 @@ function asstNav() {
   nav.innerHTML = ASST.map(p => {
     const cur = p.id === w.page;
     return `<a class="an-page${cur ? ' on' : ''}" href="#${p.id}" data-page="${p.id}"${cur ? ' aria-current="true"' : ''}>${icon(NAV_ICONS[p.id])}<span>${esc(t(p.title))}</span>${icon(cur ? 'chevron-down' : 'chevron-right', 'an-chev')}</a>`
-      + (!cur ? '' : `<div class="an-secs">${p.items.filter(e => e.id !== 'scripts' || !state.memInfo.scriptsOff).map(e => {
+      + (!cur ? '' : `<div class="an-secs">${p.items.filter(e => (e.id !== 'scripts' || !state.memInfo.scriptsOff) && (e.id !== 'assistants' || e.id === w.id || !state.status?.trade?.off.includes('assistants'))).map(e => {
         const on = e.id === w.id, n = asstNote(e);
         return `<a class="an-sec${on ? ' on' : ''}" href="${e.href}" data-a="${e.id}" ${e.view === w.v ? `data-sec="${e.sec}"` : `data-go="${e.id}"`}${on ? ' aria-current="page"' : ''}>${icon(e.icon)}<span class="sn-t">${esc(t(e.title))}${n?.[1] ? `<small class="no-i18n">${esc(n[1])}</small>` : ''}</span>${n?.[0] ? `<i class="dot ${n[0]}" title="${esc(n[1] || '')}"></i>` : ''}</a>`;
       }).join('')}</div>`);
@@ -138,7 +138,7 @@ function asstNext() {
   const p = h3('privacy'), a = h3('activity');
   asstWrap('privacy', [['level', $('#pv-level')], ['spaces', p[0]], ['masked', p[1]], ['flows', p[2]], ['security', p[3]], ['journal', p[4]]]);
   // the periodic checks are Automations' (D11, ux-architecture §5 row 10): automationsNext() moves them out of Usage
-  asstWrap('activity', [['spending', $('#budget'), 'Spending'], ['usage', $('#usage'), 'Usage'], ['problems', a[0]], ['tools', a[1]]]);
+  asstWrap('activity', [['spending', $('#ai-gauge'), 'Spending'], ['usage', $('#usage'), 'Usage'], ['problems', a[0]], ['tools', a[1]]]);
   $('#pv-security').insertAdjacentHTML('afterend', `<p class="asst-link"><a class="btn small" href="#settings/security">${icon('key-round')}<span>${esc(t('Sign-in and permissions'))}</span></a></p>`);
   $('#budget').insertAdjacentHTML('afterend', `<p class="asst-link"><a class="btn small" href="#settings/budget" id="asst-budget">${icon('sliders-horizontal')}<span>${esc(t('Change the limits'))}</span></a></p>`);
   $('#asst-budget').onclick = e => { e.preventDefault(); asstGo(asstItems().find(x => x.id === 'budget')); };

@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.244.0 (2026-12-24)
+
+**An assistant set up for your profession**, *Lawyer* first. Nothing is chosen by default: your screens, settings and words stay
+as they are.
+
+- Settings → Essentials → *Your profession*: it chooses what shows, the settings the assistant starts from and its words (a
+  space becomes a matter). A setting you chose yourself stays; going back to *None* puts everything back.
+- *What shows*, on the same card: put a feature out of sight, with or without a profession. Its routines still run, its data stays.
+- **The AI you have left**, at the top of Usage: one gauge, when it starts again, and about how many questions are left.
+- Admin page → Actions → *Profession and AI allowance…*: what a person's assistant starts with, and the AI you give them
+  each month. They see the share left and cannot raise it.
+
 ## 1.242.0 (2026-12-23)
 - A prospect can be at the stage `signed_up`: on a waiting list or a trial, for an online sale, followed up two weeks
   later. « mes prospects » starts with the pipeline in one line (new 3 → contacted 2 → … ; won 0, lost 1), for the weekly point.

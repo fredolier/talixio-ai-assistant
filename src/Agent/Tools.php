@@ -65,6 +65,8 @@ final class Tools
     private array $tools = [];
     /** @var array<string,true>|null the tools sent to the model (null: all); the others still run when called by name */
     private ?array $shown = null;
+    /** @var array<string,true> the tools of features out of sight: not offered (offered()) */
+    private array $hidden = [];
     /** @var string[] */
     private array $shownGroups = [];
     /** @var array<string,callable> tool => fn(args): string summary; these tools wait for the user's approval */
@@ -1113,10 +1115,23 @@ final class Tools
         return $copy;
     }
 
+    /**
+     * What a conversation is offered (1.244.0): without the tools of the features out of sight (Trade). They still run when
+     * called, and a routine or a job, made while the feature showed, keeps them.
+     */
+    public function offered(): self
+    {
+        $off = $this->app->cfg->featuresOff;
+        if (!$off || $this->app->jobId || $this->app->routine) return $this;
+        $copy = clone $this;
+        $copy->hidden = array_fill_keys(array_filter(array_keys($this->tools), fn($n) => Trade::hides($off, $n)), true);
+        return $copy;
+    }
+
     /** @return string[] the tools of a group (a GROUPS key or a connector's server name) */
     private function groupTools(string $group): array
     {
-        if (isset(self::GROUPS[$group])) return array_values(array_filter(array_keys($this->tools),
+        if (isset(self::GROUPS[$group])) return array_values(array_filter(array_keys(array_diff_key($this->tools, $this->hidden)),
             fn($n) => (bool)array_filter(self::GROUPS[$group][0], fn($p) => str_ends_with($p, '_') ? str_starts_with($n, $p) : $n === $p)));
         return array_values(array_filter(array_keys($this->tools), fn($n) => str_starts_with($n, 'mcp_') && str_starts_with($this->tools[$n][0]['description'], "[$group]")));
     }
@@ -1287,7 +1302,7 @@ final class Tools
     /** Whether the provider's own web search may be offered: it runs at the provider, out of Talixio's sight and its gate,
      *  so not once the work is above Internal (its space, or what it read); Talixio's web_search and fetch_url still ask or refuse. */
     public function allowsWeb(): bool { return isset($this->tools['fetch_url']) && $this->app->privacy()->effective() === 'internal'; }
-    public function schemas(): array { return array_map(fn($t) => $t[0], array_values($this->shown === null ? $this->tools : array_intersect_key($this->tools, $this->shown))); }
+    public function schemas(): array { return array_map(fn($t) => $t[0], array_values(array_diff_key($this->shown === null ? $this->tools : array_intersect_key($this->tools, $this->shown), $this->hidden))); }
 
     /** agents_priorities: read, or replace with what the user said. */
     public function priorities(array $a): string

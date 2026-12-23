@@ -29,11 +29,11 @@ let paletteUi = null;
 const palette = () => paletteUi || (paletteUi = window.TalixioUI?.command({
   id: 'palette', label: t('Search everywhere'), placeholder: t('Search or jump to…'), empty: t('No results'), close: t('Close'),
   groups: () => [
-    { label: t('Go to'), items: PALETTE_VIEWS.map(([v, label, kw]) => ({ id: 'go:' + v, label: t(label), icon: icon(NAV_ICONS[v] || 'arrow-right'), keywords: `${label} ${v} ${kw}`, run: () => paletteGo(v) })) },
-    { label: t('Create'), items: NEW_ACTIONS().map(a => ({ ...a, icon: icon(a.icon) })) },
+    { label: t('Go to'), items: PALETTE_VIEWS.filter(([v]) => !tradeOff().includes(v)).map(([v, label, kw]) => ({ id: 'go:' + v, label: t(label), icon: icon(NAV_ICONS[v] || 'arrow-right'), keywords: `${label} ${v} ${kw}`, run: () => paletteGo(v) })) },
+    { label: t('Create'), items: NEW_ACTIONS().filter(a => a.id !== 'new:contact' || !tradeOff().includes('people')).map(a => ({ ...a, icon: icon(a.icon) })) },
     { label: t('Conversations'), limit: 5, items: (state.spaces || []).filter(sp => !sp.archived && sp.slug).map(sp => ({ id: 'space:' + sp.slug, label: sp.id ? sp.name : (state.status?.name || sp.name),
       raw: true, icon: icon('message-square'), keywords: 'chat conversation space', run: () => { location.hash = '#chat/' + sp.slug; } })) },
-    { label: t('Settings'), limit: 4, items: SET_SECTIONS.map(([id, title]) => ({ id: 'settings:' + id, label: t(title), hint: t('Settings'), icon: icon('settings'), keywords: `${title} ${id} settings`, run: () => { location.hash = '#settings/' + id; } })) },
+    { label: t('Settings'), limit: 4, items: SET_SECTIONS.filter(([id]) => id !== 'assistants' || !state.status?.trade?.off.includes('assistants')).map(([id, title]) => ({ id: 'settings:' + id, label: t(title), hint: t('Settings'), icon: icon('settings'), keywords: `${title} ${id} settings`, run: () => { location.hash = '#settings/' + id; } })) },
   ],
 }));
 function paletteNext() {

@@ -22,7 +22,11 @@
     return 'en';
   };
   const LANG = pick();
-  const dict = LANG === 'en' ? null : I18N[LANG];
+  // the profession's words (497-trade.js, Trade): the interface's own texts said another way, over the dictionary
+  const words = (() => {
+    try { const b = new URL(document.baseURI).pathname.replace(/\/$/, ''); return JSON.parse(localStorage.getItem((b ? b.slice(1) + ':' : '') + 'talixio.words') || 'null')?.[LANG] || null; } catch { return null; }
+  })();
+  const dict = words ? { ...(LANG === 'en' ? {} : I18N[LANG]), ...words } : LANG === 'en' ? null : I18N[LANG];
   const collect = window.I18N_COLLECT; // development: a Set that receives every text with no translation
   window.LANG = LANG;
   window.LOCALE = LANG === 'en' ? [] : [LANG]; // dates and numbers follow the interface language
@@ -61,7 +65,7 @@
    * when a value is a number; "http(s)" is left alone.
    */
   const agree = (out, values) => {
-    if (!dict || !/\((?:s|x|es)\)/.test(out)) return out;
+    if (!dict || LANG === 'en' || !/\((?:s|x|es)\)/.test(out)) return out;
     const n = values.map(v => String(v).replace(/[\s\u202f\u00a0]/g, '')).find(v => /^-?\d+([.,]\d+)?$/.test(v));
     if (n === undefined) return out;
     const many = Math.abs(parseFloat(n.replace(',', '.'))) >= 2;

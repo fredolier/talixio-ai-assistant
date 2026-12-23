@@ -110,6 +110,9 @@ final class Config
     public int $historyTokens = 12000;
     public string $shell = 'off';
     public string $autoFile = 'suggest';
+    public string $trade = ''; // 1.244.0: the profession it is set up for (Trade), '' = none
+    /** @var string[] features out of sight (Trade::FEATURES) */
+    public array $featuresOff = [];
     public bool $guests = false; // 1.240.0: people invited to folders of the library (Guests)
     public bool $mailTriage = true;
     public string $googleClientId = '';
@@ -401,6 +404,8 @@ final class Config
         $c->tasksGoogle = $e('TALIXIO_TASKS_GOOGLE', '1') !== '0';
         $c->mailTriage = $e('TALIXIO_MAIL_TRIAGE', '1') !== '0';
         $c->autoFile = in_array($e('TALIXIO_AUTO_FILE', 'suggest'), ['off', 'suggest', 'auto'], true) ? $e('TALIXIO_AUTO_FILE', 'suggest') : 'suggest';
+        $c->trade = Trade::known($e('TALIXIO_TRADE', ''));
+        $c->featuresOff = Trade::off($c->trade, $e('TALIXIO_FEATURES_OFF', ''));
         $c->guests = $e('TALIXIO_GUESTS', '0') === '1';
         $c->shell = in_array($e('TALIXIO_SHELL', 'off'), ['off', 'ask', 'auto'], true) ? $e('TALIXIO_SHELL', 'off') : 'off';
         $c->shellNetwork = $e('TALIXIO_SHELL_NETWORK', '0') === '1';

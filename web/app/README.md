@@ -66,6 +66,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `480-assistant-space.js` | The Assistant space: settings, memory, privacy, activity under one menu |
 | `490-inbox.js` | To handle: approvals, questions, notifications, mail |
 | `495-home.js` | Today: what waits, the agents at work, the day and its numbers, on one screen |
+| `497-trade.js` | The profession (what is out of sight, its words, its card) and the gauge of the AI left |
 | `500-accessibility.js` | Pilotage's heading, the accessibility pass, one heading per page |
 | `510-signin.js` | The start after sign-in, the sign-in form, the composer's and the search's wiring |
 | `520-quotas.js` | Real costs, indicators, quotas |
