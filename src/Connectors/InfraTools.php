@@ -249,7 +249,7 @@ final class InfraTools
 
         $host = mb_substr(preg_replace('/[^\w.\-]/u', '', $e['hostname']) ?? '', 0, 80);
         $to = strtoupper((string)($e['to'] ?? '?'));
-        $from = $e['from'] !== null ? strtoupper((string)$e['from']) : null;
+        $from = isset($e['from']) ? strtoupper((string)$e['from']) : null;
         $reasons = array_slice(array_map(fn($r) => mb_substr((string)$r, 0, 160), is_array($e['reasons'] ?? null) ? $e['reasons'] : []), 0, 5);
         $title = $to === 'OK' ? I18n::t($this->app, 'A machine is back to normal') : I18n::t($this->app, 'A machine needs attention');
         $text = (count($this->fleets()) > 1 ? '[' . $fleet . '] ' : '') . $host . ': ' . ($from ?? 'new') . ' → ' . $to . ($reasons ? ' (' . implode('; ', $reasons) . ')' : '');

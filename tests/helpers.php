@@ -4,6 +4,14 @@ declare(strict_types=1);
 require_once __DIR__ . '/../src/autoload.php';
 require_once __DIR__ . '/fakes/FakeClaudeCli.php'; // a test fake, kept out of src (1.68.1)
 
+/** Runs $fn with these environment variables, then puts back the ones that were there (a test file never leaks its settings into the next). */
+function with_env(array $env, callable $fn): mixed
+{
+    $was = [];
+    foreach ($env as $k => $v) { $was[$k] = getenv($k); putenv("$k=$v"); }
+    try { return $fn(); } finally { foreach ($was as $k => $v) putenv($v === false ? $k : "$k=$v"); }
+}
+
 $GLOBALS['fails'] ??= 0;
 $GLOBALS['skips'] ??= 0;
 // a PHP warning or notice in the code under test is a failure, not noise in the output (audit Q26); @-silenced ones are on purpose
@@ -93,8 +101,11 @@ function web_server_cmd(int $port, string $dataDir, ?string $router = null, bool
 {
     $root = dirname(__DIR__);
     if (test_server() === 'php') {
+        // a coverage run (tests/coverage.php) swaps the router for one that records, and its ini must reach the server too
+        $router = getenv('TALIXIO_TEST_ROUTER') ?: $router;
+        $ini = getenv('PHP_INI_SCAN_DIR') !== false ? ['PHP_INI_SCAN_DIR' => getenv('PHP_INI_SCAN_DIR')] : [];
         preg_match_all('/-d (\S+)/', $production ? (string)file_get_contents("$root/deploy/talixio-web.sh") : '', $m);
-        return [array_merge([PHP_BINARY], ...array_map(fn($v) => ['-d', $v], $m[1]), ...[['-S', "127.0.0.1:$port", '-t', "$root/web/public", $router ?? "$root/web/router.php"]]), []];
+        return [array_merge([PHP_BINARY], ...array_map(fn($v) => ['-d', $v], $m[1]), ...[['-S', "127.0.0.1:$port", '-t', "$root/web/public", $router ?? "$root/web/router.php"]]), $ini];
     }
     if ($router !== null && $router !== "$root/web/router.php") { fwrite(STDERR, "a custom router ($router) only runs on php -S\n"); exit(2); }
     $env = ['TALIXIO_WEB_SERVER' => 'frankenphp', 'TALIXIO_WEB_BIND' => "127.0.0.1:$port", 'TALIXIO_ROOT' => $root,
@@ -121,13 +132,10 @@ function web_app(string $dataDir, array $env = [], string $router = 'web/router.
 {
     $port = free_port();
     $root = dirname(__DIR__);
-    // a coverage run swaps the router for one that records, and its ini must reach the server too
-    $router = getenv('TALIXIO_TEST_ROUTER') ?: "$root/$router";
-    if (getenv('PHP_INI_SCAN_DIR') !== false) $env += ['PHP_INI_SCAN_DIR' => getenv('PHP_INI_SCAN_DIR')];
-    [$cmd, $senv] = web_server_cmd($port, $dataDir, $router);
+    [$cmd, $senv] = web_server_cmd($port, $dataDir, "$root/$router");
     $p = proc_open($cmd,
         [0 => ['file', '/dev/null', 'r'], 1 => ['file', "$dataDir/web.log", 'w'], 2 => ['file', "$dataDir/web.log", 'a']], $pp, null,
-        $senv + $env + ['TALIXIO_DATA_DIR' => $dataDir, 'TALIXIO_PROVIDER' => 'echo', 'TALIXIO_EMBEDDINGS' => 'off', 'TALIXIO_NOTIFY' => 'none', 'PATH' => getenv('PATH')]);
+        $env + $senv + ['TALIXIO_DATA_DIR' => $dataDir, 'TALIXIO_PROVIDER' => 'echo', 'TALIXIO_EMBEDDINGS' => 'off', 'TALIXIO_NOTIFY' => 'none', 'PATH' => getenv('PATH')]);
     register_shutdown_function(function () use ($p) { proc_terminate($p); proc_close($p); });
     wait_web($port);
     return function (string $path, ?array $body = null, string $jar = 'a', string $method = '', array $headers = []) use ($port, $dataDir) {

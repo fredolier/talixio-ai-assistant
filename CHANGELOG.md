@@ -11,6 +11,13 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - A client's file says the firm's name, how many people, and who manages them; `talixio-assistant mail` sets the account the
   server writes from.
 
+## 1.247.1 (2026-12-24)
+- The rules the code follows are written down, with the test that checks each one: `docs/CODE.md`. Nothing changes on screen.
+- `php tests/coverage.php` says which lines, and which branches, of `src/` no test goes through (`tests/README.md`).
+- Five new test files on what is reached from outside or decides who may do what: signed alerts, other people's assistants,
+  apps handed over and what they may read, masked values, notifications to phones, coding sessions.
+- An alert of a machine that says no previous state no longer leaves a PHP warning in the log.
+
 ## 1.247.0 (2026-12-24)
 - **Nothing technical for a lawyer.** With the profession *Lawyer*, model names, connectors, server names, set-up steps, token
   tables and updates are out of sight, on every page and in the settings. *Show technical details* (Settings → Essentials →
