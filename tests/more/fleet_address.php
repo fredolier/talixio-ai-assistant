@@ -44,6 +44,11 @@ check('address: nobody is welcomed without an address to write to', str_contains
 $try = fn(array $c, ?Fleet $on = null) => $throws(fn() => (new FleetDeployment($on ?? $f))->run($client($c), false, fn() => null));
 check('address: not another client\'s, nor the server\'s', str_contains($try(['domain' => 'a.example.com']), 'client "firm-e"') && str_contains($try(['domain' => 'team.example.com']), 'the server itself')
     && str_contains($try(['domain' => 'x.team.example.com'], $s), 'its people') && $try(['domain' => 'x.team.example.com']) === '', $try(['domain' => 'a.example.com']));
+// the admin page, or a tool, comes by Fleet itself: two sites of one name in the Caddyfile and Caddy never starts again
+$before = $f->state(); $said = [$throws(fn() => $f->setSettings(['domain' => 'A.example.com'])), $throws(fn() => $f->setSettings(['domain' => 'example.com', 'mode' => 'subdomain'])), $throws(fn() => $f->setSettings([], ['firm-c' => ['domain' => 'own-name.example']]))];
+check('address: the server\'s settings cannot take a firm\'s either, nor a firm another\'s, and nothing is written', str_contains($said[0], 'client "firm-a"') && str_contains($said[1], 'its people') && str_contains($said[2], 'client "firm-c"') && $f->state() === $before, json_encode($said));
+$g = $fleet($state); $g->setSettings(['domain' => 'a.example.com'], ['firm-a' => ['domain' => 'team.example.com'] + $state['clients']['firm-a']]);
+check('address: one file can exchange two of them', $g->url('ada') === 'https://team.example.com/ada/' && $g->url('zoe') === 'https://a.example.com/zoe/' && substr_count($g->caddyfile(), "\na.example.com {") === 1);
 $r = (new FleetDeployment($f))->run($client(['domain' => 'e.example.com']), false, fn() => null);
 check('address: a trial run says the address each would have', $r['created'][0]['url'] === 'https://e.example.com/eve/' && in_array('firm-e: domain "e.example.com"', $r['changes'], true), json_encode($r));
 

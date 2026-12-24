@@ -7,10 +7,12 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - **Looking after your colleagues with the code by email.** The manager of a firm no longer needs an authenticator app: their
   password, then a code sent to them, open the page to changes for ten minutes, on that device only.
 - **One address per firm.** On a server shared by several clients, each can have its own (`durand.example.com`): its people are there and
-  nowhere else, without the admin page nor anyone else's assistant.
-- **The first access by email.** A client's file can ask for it (`welcome`): each new person receives their link once the server can write.
+  nowhere else, without the admin page nor anyone else's assistant. Nothing, not even the server's settings, can give one address twice.
+- **The first access by email.** A client's file can ask for it (`welcome`): each new person receives their link once the server can write,
+  unless they were let in otherwise or a week has passed.
 - In a firm, the assistant no longer introduces itself with the person's own name.
 - The page where a password is chosen is signed by the firm. Collabora starts on a server without IPv6.
+- A server without the search engine no longer downloads it all the same (3.5 GB, 9 GB once on the disk).
 - `talixio-assistant apply --check` works before an update, when the server there does not know the new file yet.
 
 ## 1.253.0 (2026-12-24)

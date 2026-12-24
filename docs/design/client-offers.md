@@ -40,6 +40,7 @@ talixio-debian's settings: nothing here knows them.
   whatever the server's mode.
 - Collabora only opens files from the server's own name, so `/<id>/wopi/` alone stays open there: its token is what opens a file.
 - Two clients cannot have the same host, nor the server's; under a server in subdomain mode, a name that could be a person's is refused.
+  `Fleet::oneHostEach` holds it for the file and for the admin page's settings alike: two sites of one name would stop Caddy for everyone.
 - Behind another proxy, that proxy has to send the host here and hold its certificate; alone, Caddy asks for the certificate itself.
 - Sub-domains of one domain are *the same site* for a browser: `SameSite` does not separate them. What does: no cookie has a
   `Domain`, the application's API wants its own header, and the plain pages refuse a form from a neighbouring host (`Auth::fromOtherSite`).
@@ -48,6 +49,7 @@ talixio-debian's settings: nothing here knows them.
 ### The first access (1.254.0)
 `clients.<slug>.welcome` (`fr` or `en`, the language of the email): the agent sends each person the file makes their access link, one every
 ten seconds, once their assistant answers and the server has a mail account; one that did not leave is tried again ten minutes later.
+It is dropped once another link or a password was given, or after a week: a mail account set up late writes to nobody already at work.
 Without it, first passwords stay in root's files, to be given by hand.
 
 In a firm the assistant is not called after the person (`TALIXIO_PERSON_NAME` says who the account is): it keeps a name of its own.

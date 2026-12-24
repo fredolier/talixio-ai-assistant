@@ -147,7 +147,7 @@ d'administration : `sudo talixio-assistant apply client.json --check` dit ce qui
   `https://durand.example.com/<personne>/` et nulle part ailleurs ; les autres clients et la page d'administration n'y sont pas. Le nom
   doit mener à ce serveur, et au proxy placé devant s'il y en a un. Une personne qui avait déjà un assistant prend la nouvelle adresse.
 - **Le premier accès par mail** (depuis 1.254.0) : `welcome: fr` ou `en` sur un client. Chaque nouvelle personne reçoit un lien pour
-  choisir son mot de passe, dès que le serveur a sa boîte mail.
+  choisir son mot de passe, dès que le serveur a sa boîte mail. Au bout d'une semaine sans boîte, envoyez le lien depuis sa page.
 - **Pour sauvegarder tout le serveur** : `/var/lib/docker/volumes`, `/etc/talixio-assistant` et `/var/lib/talixio-assistant`. Sur une machine
   neuve, remettez-les avant que Docker démarre, installez le paquet et relancez `apply` avec le même fichier : chacun retrouve tout, son
   mot de passe compris.

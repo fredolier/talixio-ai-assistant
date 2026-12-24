@@ -129,11 +129,18 @@ final class FleetDeployment
             if (isset($state['instances'][$id]) && ($state['instances'][$id]['client'] ?? '') !== $client)
                 throw new \InvalidArgumentException("\"$id\" already exists on this server and does not come from the file of \"$client\": choose another identifier.");
 
-        self::hosts($want, $state);
+        Fleet::oneHostEach(['settings' => $want['settings'] + $state['settings'], 'clients' => $want['clients'] + ($state['clients'] ?? [])]);
 
         $set = array_filter($want['settings'], fn($v, $k) => ($state['settings'][$k] ?? null) !== $v, ARRAY_FILTER_USE_BOTH);
         foreach ($set as $k => $v) $changes[] = "setting $k: " . json_encode($v, JSON_UNESCAPED_SLASHES);
-        if ($do && $set) { $this->fleet->setSettings($set); $this->fleet->reloadCaddy(); if (isset($set['domain'])) (new FleetServices($this->fleet))->domainChanged(); }
+        foreach ($want['clients'] as $client => $c) {
+            $was = $state['clients'][$client] ?? [];
+            foreach (['name' => '', 'seats' => 0, 'domain' => ''] as $k => $none) if (($was[$k] ?? $none) !== $c[$k]) $changes[] = "$client: $k " . json_encode($c[$k], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        }
+        $moved = array_filter($want['clients'], fn($c, $client) => ($state['clients'][$client]['domain'] ?? '') !== $c['domain'], ARRAY_FILTER_USE_BOTH);
+        if ($do && ($set || $want['clients'])) $this->fleet->setSettings($set, $want['clients']); // before the people: a manager's container reads the firm's name
+        if ($do && ($set || $moved)) $this->fleet->reloadCaddy();
+        if ($do && isset($set['domain'])) (new FleetServices($this->fleet))->domainChanged();
 
         if ($want['services']) {
             $services = new FleetServices($this->fleet); $rows = array_column($services->rows(), null, 'id');
@@ -145,13 +152,6 @@ final class FleetDeployment
             }
         }
 
-        foreach ($want['clients'] as $client => $c) {
-            $was = $state['clients'][$client] ?? [];
-            foreach (['name' => '', 'seats' => 0, 'domain' => ''] as $k => $none) if (($was[$k] ?? $none) !== $c[$k]) $changes[] = "$client: $k " . json_encode($c[$k], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        }
-        if ($do && $want['clients']) $this->fleet->setClients($want['clients']); // before the people: a manager's container reads the firm's name
-        $moved = array_filter($want['clients'], fn($c, $client) => ($state['clients'][$client]['domain'] ?? '') !== $c['domain'], ARRAY_FILTER_USE_BOTH);
-        if ($do && $moved) $this->fleet->reloadCaddy();
         foreach ($want['people'] as $client => $people) {
             foreach ($state['instances'] as $id => $i) if (($i['client'] ?? '') === $client && !empty($i['added']) && !isset($people[$id])) {
                 $added[] = ['client' => $client, 'id' => $id, 'name' => $i['name'], 'email' => $i['email']];
@@ -180,19 +180,6 @@ final class FleetDeployment
         $warnings = array_values(array_filter(array_map(fn($id) => FleetSignin::missing($now, (string)$id), array_keys(array_filter($now['instances'], fn($i) => isset($want['people'][$i['client'] ?? '']))))));
         foreach ($now['instances'] as $id => $i) if (($i['welcome'] ?? '') !== '' && isset($want['people'][$i['client'] ?? '']) && !Fleet::mailOn($now['settings']['mail'])) $warnings[] = "$id: the first access link waits for the server's mail account.";
         return ['changes' => $changes, 'created' => $created, 'left' => $left, 'added' => $added, 'warnings' => $warnings];
-    }
-
-    /** One host, one client; and never the server's own, where the admin page is. */
-    private static function hosts(array $want, array $state): void
-    {
-        $settings = $want['settings'] + $state['settings']; $seen = [$settings['domain'] => 'the server itself'];
-        foreach ($want['clients'] + ($state['clients'] ?? []) as $client => $c) {
-            $h = (string)($c['domain'] ?? '');
-            if ($h === '') continue;
-            if (isset($seen[$h])) throw new \InvalidArgumentException("clients.$client.domain: \"$h\" is already the address of {$seen[$h]}");
-            if ($settings['mode'] === 'subdomain' && str_ends_with($h, '.' . $settings['domain'])) throw new \InvalidArgumentException("clients.$client.domain: the names under {$settings['domain']} are its people's on this server");
-            $seen[$h] = "the client \"$client\"";
-        }
     }
 
     private static function host(mixed $v, string $at): string
