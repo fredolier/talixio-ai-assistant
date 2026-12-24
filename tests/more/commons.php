@@ -119,6 +119,11 @@ check('commons: the journal says who did what', !array_diff(['add', 'change', 'd
 // ---- the attacks of the review, replayed ----
 $ann('/api/commons/note', ['folder' => '/Associates', 'name' => 'Bonus', 'text' => 'x']); $ann('/api/commons/folder-delete', ['folder' => '/Associates']);
 check('commons: a folder whose documents are in the trash is not replaced by an open one', $share($ann, 'Associates', 'read')['_code'] === 400 && $share($ann, 'associates', 'read')['_code'] === 400 && $ann('/api/commons/folder-rename', ['folder' => '/Templates', 'name' => 'Associates'])['_code'] === 400);
+// renamed between the deletion and the return: the documents go back under the new name, so that is the one kept
+$share($ann, 'Alpha', 'none', [], true, 'confidential'); $ann('/api/commons/folder', ['in' => '/Alpha', 'name' => 'sub']); $fee = $note($ann, '/Alpha/sub', 'Fees', 'secret fees')['file'];
+$ann('/api/commons/folder-delete', ['folder' => '/Alpha/sub']); $ann('/api/commons/folder-rename', ['folder' => '/Alpha', 'name' => 'Beta']); $ann('/api/commons/folder-delete', ['folder' => '/Beta']);
+$open = $share($ann, 'Beta', 'edit')['_code']; $ann('/api/commons/restore', ['id' => $fee['id']]);
+check('commons: nor when the folder was renamed after the deletion', $open === 400 && $bob("/api/commons/text/{$fee['id']}")['_code'] === 404 && $ann("/api/commons/text/{$fee['id']}")['_code'] === 200, "$open");
 check('commons: a name the library would cut is refused, or the rights would be on another folder', $share($ann, str_repeat('n', 81), 'read')['_code'] === 400 && $ann('/api/commons/folder-rename', ['folder' => '/Templates', 'name' => str_repeat('n', 90)])['_code'] === 400
     && $bob('/api/commons/folder', ['in' => '/Cases', 'name' => str_repeat('n', 81)])['_code'] === 400 && $share($ann, str_repeat('n', 80), 'read')['_code'] === 200);
 $n1 = $note($bob, '/Cases', str_repeat('z', 130), 'mine')['file']; $n2 = $note($cyd, '/Cases', str_repeat('z', 130), 'yours')['file'];

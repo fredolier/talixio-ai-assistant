@@ -2,14 +2,16 @@
 
 // A text saves by itself a moment after a change, from the content it started from (rev): the library refuses it when a colleague
 // saved meanwhile, and nothing is lost (commConflict). While it is open, each window says so, and shows who else is there.
-const COMM_BEAT = 20000, COMM_SAVE = 2000;
+const COMM_BEAT = 20000, COMM_SAVE = 2000, COMM_AGAIN = 5000;
+const commLeft = new Set(); // documents left whose last words are not saved yet
 let commDoc = null; // { f, level, rev, edit, text, ed, writing, dirty, saving, held, timers }
 
 /** Leaves the document on the screen, saved. */
 function commLeave() {
   const d = commDoc; if (!d) return;
   commDoc = null; clearInterval(d.beat); clearTimeout(d.wait);
-  commSave(d).finally(() => { d.ed?.destroy(); commDo('presence', { id: d.f.id, tab: TAB_ID, gone: true }).catch(() => {}); });
+  d.left = d.ed?.value; commLeft.add(d);
+  commSave(d).finally(() => { d.ed?.destroy(); if (!d.dirty) commLeft.delete(d); commDo('presence', { id: d.f.id, tab: TAB_ID, gone: true }).catch(() => {}); });
 }
 async function commOpen(id) {
   commLeave();
@@ -69,12 +71,25 @@ function commChanged(d) {
 async function commSave(d) {
   if (d.saving) { await d.saving; }
   if (!d.dirty || d.held || !d.edit) return;
-  const text = d.ed.value; d.dirty = false;
+  const text = d.left ?? d.ed.value; d.dirty = false;
   d.saving = commDo('note', { id: d.f.id, text, rev: d.rev, draft: TAB_ID }).then(r => {
-    d.rev = r.file.rev; d.text = text; if (!d.dirty) d.ed.saved?.();
+    d.rev = r.file.rev; d.text = text; if (d.left === undefined) { if (!d.dirty) d.ed.saved?.(); } else commLeft.delete(d);
     if (d === commDoc) $('#comm-state').textContent = '· ' + t('saved');
-  }, e => { d.dirty = true; if (e.status === 409) return commConflict(d, text); toast(e.message); }).finally(() => { d.saving = null; });
+  }, e => {
+    d.dirty = true;
+    if (e.status === 409) return commConflict(d, text);
+    if (e.status >= 400 && e.status < 500 && e.status !== 401) return commRefused(d, text, e.message);
+    toast(e.message); clearTimeout(d.wait); d.wait = setTimeout(() => commSave(d), COMM_AGAIN); // the network, the server restarting, a session to open again
+  }).finally(() => { d.saving = null; });
   await d.saving;
+}
+/** Refused for good (the right taken back, the document deleted): the text is shown, to be kept elsewhere. */
+async function commRefused(d, mine, why) {
+  d.held = true;
+  const v = await commAsk(t('“{name}” could not be saved', { name: d.f.name }), `<textarea class="no-i18n" rows="8" readonly aria-label="${esc(t('Your text'))}">${esc(mine)}</textarea>`, t('Copy my text'), { cancel: false, other: t('Leave it'), text: why });
+  if (!v?.other) await copyText(mine);
+  d.dirty = false; commLeft.delete(d);
+  if (d === commDoc) commOpen(d.f.id);
 }
 /** A colleague saved first. Both are kept, or theirs only: never decided by itself. */
 async function commConflict(d, mine) {
@@ -85,8 +100,8 @@ async function commConflict(d, mine) {
   if (both) try {
     const dot = d.f.name.lastIndexOf('.'), name = t('{name} (version of {who})', { name: dot > 0 ? d.f.name.slice(0, dot) : d.f.name, who: state.status?.assistant?.name || state.status?.name || '' }) + (dot > 0 ? d.f.name.slice(dot) : '');
     const { file } = await commDo('note', { folder: d.f.folder, name, text: mine }); toast(t('Yours was saved as {name}', { name: file.name }));
-  } catch (e) { toast(e.message); copyText(mine); }
-  d.dirty = false;
+  } catch (e) { return commRefused(d, mine, e.message); }
+  d.dirty = false; commLeft.delete(d);
   if (d === commDoc) commOpen(d.f.id);
 }
 
@@ -112,4 +127,4 @@ async function commVersions(d, may) {
     try { await commDo('version', { id: d.f.id, version: +b.dataset.v, rev: d.rev }); toast(t('Put back: what was there is kept as a version.')); commOpen(d.f.id); } catch (e) { toast(e.message); }
   });
 }
-addEventListener('beforeunload', e => { if (commDoc?.dirty) { commSave(commDoc); e.preventDefault(); } });
+addEventListener('beforeunload', e => { for (const d of [commDoc, ...commLeft]) if (d?.dirty) { commSave(d); e.preventDefault(); } });

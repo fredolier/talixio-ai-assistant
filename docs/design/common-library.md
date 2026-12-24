@@ -45,13 +45,14 @@ Decided in the library at each request, never in the browser nor in the person's
   journal. A folder one may not read answers as if it did not exist, in the lists, the search and the errors.
 - A folder is Normal or Confidential. A Confidential document does not move to a folder that is not. Secret is one person's: never here.
 - A folder brought back from the trash comes back closed.
-- A new folder cannot take the name of one whose documents are still in the trash: whoever reads the new one would read them.
+- A new folder cannot take the name of one whose documents are still in the trash, renamed since or not: whoever reads the new one would read them.
 - Saving a folder's rights drops those of people who are suspended or gone: reopened later, they do not find them again unseen.
 - A name too long is refused, never cut: a cut name could be another document's.
 
 ## Two people on one document
 A save names the content it started from (`rev`). If a colleague saved meanwhile it is refused, and the person chooses: keep both, or theirs.
 A text open on the screen follows what the others save, and says who has it open and who writes. What is replaced is kept 30 days.
+A save the network cut is tried again, the page left or not; one refused for good (a right taken back) hands the text back to its author.
 A document sent never replaces one of the same name.
 
 ## The assistant

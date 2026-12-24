@@ -310,7 +310,8 @@ final class Commons
     /** A new folder does not take the name of one whose documents are in the trash: brought back, they would be open to its people. */
     private function notInTrash(string $top): void
     {
-        foreach ($this->app->library()->trash() as $x) if (mb_strtolower(self::top((string)($x['path'] ?? $x['folder']))) === mb_strtolower($top)) throw new \InvalidArgumentException('Documents of a folder with this name are in the trash: bring them back, or choose another name.');
+        // the folder they go back to, which follows a rename; the one the trash shows is the one they were deleted from
+        foreach ($this->app->fileRepository()->trashed() as $f) if (mb_strtolower(self::top((string)$f['folder'])) === mb_strtolower($top)) throw new \InvalidArgumentException('Documents of a folder with this name are in the trash: bring them back, or choose another name.');
     }
 
     /** A folder at the top. Not the names an assistant gives a meaning to: a page in its /Agents may run scripts, its /FAQ is Talixio's own. */

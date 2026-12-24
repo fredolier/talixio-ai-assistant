@@ -81,6 +81,18 @@ export default async ({ browser, root, check }) => {
     await go(cyd, '#commons/in/%2FDossiers');
     check('commons 1.259: both texts are there', (await rows(cyd)).includes('Point du lundi (version de Cyd Fox).md') && (await rows(cyd)).includes('Point du lundi.md'), JSON.stringify(await rows(cyd)));
 
+    // the network cut, then the right taken back: what was typed is kept, tried again, or handed back
+    const typed = async word => { await go(bob, '#commons/doc/' + doc); await bob.waitForSelector('#comm-edit'); await bob.click('#comm-edit'); await bob.click('#comm-body [contenteditable=true]'); await bob.keyboard.type(word); };
+    const text = () => ann.evaluate(id => commGet('text/' + id).then(r => r.text), doc);
+    await typed('Coupure. '); await bob.route('**/api/commons/note', r => r.abort()); await go(bob, '#commons/in/%2FDossiers');
+    check('commons 1.259: the network cut, the text waits', await bob.evaluate(() => commLeft.size === 1) && !(await text()).includes('Coupure'));
+    await bob.unroute('**/api/commons/note'); await bob.waitForFunction(() => commLeft.size === 0, null, { timeout: 12000 });
+    check('commons 1.259: and is saved when it is back, the page left', (await text()).includes('Coupure'), await text());
+    await typed('Refus. '); await bob.route('**/api/commons/note', r => r.fulfill({ status: 403, contentType: 'application/json', body: '{"error":"You can read this folder, not change it."}' })); await go(bob, '#commons/in/%2FDossiers');
+    await bob.waitForSelector('#comm-dialog[open] textarea');
+    check('commons 1.259: refused for good, the text is handed back', (await bob.inputValue('#comm-form textarea')).includes('Refus') && (await bob.textContent('#comm-form')).includes('pas pu être enregistré'), await bob.textContent('#comm-form'));
+    await bob.click('#comm-form [data-a=other]'); await bob.unroute('**/api/commons/note'); check('commons 1.259: and nothing more is tried', await bob.evaluate(() => commLeft.size === 0));
+
     // what one may only read, and a page of a colleague's
     const files = await bob.evaluate(() => commGet('list', { folder: '/Dossiers' }).then(l => Object.fromEntries(l.files.map(f => [f.name, f.id]))));
     await go(cyd, '#commons/doc/' + files['page.html']); await cyd.waitForSelector('#comm-body textarea');
