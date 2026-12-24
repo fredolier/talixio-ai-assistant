@@ -47,6 +47,7 @@ final class Welcome
             $error = $pw !== $again ? 'The two passwords differ.' : (mb_strlen($pw) < Guests::MIN_PASSWORD ? 'The new password must be at least 12 characters.' : '');
             if ($error === '') {
                 $this->app->store->set(self::KEY, ''); // used
+                $this->app->links()->renewed();
                 Settings::setPassword($this->app->cfg->dataDir, $pw); // every device signs in again; two-step sign-in stays as it is
                 header('Cache-Control: no-store'); header('Location: ' . Config::basePath() . '/', true, 303);
                 return;

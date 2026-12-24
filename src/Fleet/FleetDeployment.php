@@ -72,12 +72,20 @@ final class FleetDeployment
                 self::keys($p, ['name', 'email', 'manager', ...self::OFFER], $at);
                 $manager = self::bool($p['manager'] ?? false, "$at.manager");
                 if ($manager && $seats === 0) throw new \InvalidArgumentException("$at.manager: say how many people they may have, in clients.$client.seats");
-                $people[$client][(string)$id] = ['name' => self::text($p['name'] ?? '', "$at.name", 80), 'email' => self::text($p['email'] ?? '', "$at.email", 200), 'manager' => $manager]
+                $people[$client][(string)$id] = ['manager' => $manager] + self::who($p, $at)
                     + self::offer(array_intersect_key($p, array_flip(self::OFFER)), $at) + $own;
             }
             if ($seats > 0 && count($people[$client]) > $seats) throw new \InvalidArgumentException("clients.$client: " . count($people[$client]) . " people for $seats seats");
         }
         return ['settings' => $settings, 'services' => $services, 'clients' => $clients, 'people' => $people];
+    }
+
+    /** 1.249.1: a name or an address the file does not give is left as it is: an empty one used to erase what the admin page had. */
+    private static function who(array $p, string $at): array
+    {
+        $out = [];
+        foreach (['name' => 80, 'email' => 200] as $k => $max) if (isset($p[$k])) $out[$k] = self::text($p[$k], "$at.$k", $max);
+        return $out;
     }
 
     /** @return array<string,mixed> the fields of fleet.json an offer gives */
@@ -143,7 +151,7 @@ final class FleetDeployment
                     $changes[] = "new assistant $id ($client)";
                     if (!$do) { $created[] = ['client' => $client, 'id' => $id, 'url' => $this->fleet->url($id, $want['settings'] + $state['settings'])]; continue; }
                     // one that fails must not lose the first passwords of those already made: said in the answer instead
-                    try { $r = $this->fleet->create($id, $p['name'], $p['email'], $p['memory_mb'] ?? null, $p['cpus'] ?? null, ['client' => $client] + $p); }
+                    try { $r = $this->fleet->create($id, $p['name'] ?? '', $p['email'] ?? '', $p['memory_mb'] ?? null, $p['cpus'] ?? null, ['client' => $client] + $p); }
                     catch (\Throwable $e) { return ['changes' => $changes, 'created' => $created, 'left' => $left, 'added' => $added, 'error' => "$id: " . $e->getMessage()]; }
                     $created[] = ['client' => $client] + $r;
                     continue;
@@ -154,7 +162,8 @@ final class FleetDeployment
             }
             foreach ($state['instances'] as $id => $i) if (($i['client'] ?? '') === $client && !isset($people[$id])) $left[] = "$id ($client) is no longer in the file: it still runs. Stop or remove it from the admin page.";
         }
-        if ($do) $this->fleet->sync(); // the containers this makes different, and only those
+        // the containers this makes different, and only those of the clients in the file: what waits on another assistant stays its own affair
+        if ($do) $this->fleet->sync($set ? null : $this->fleet->peopleOf(array_map('strval', array_keys($want['clients']))));
         return ['changes' => $changes, 'created' => $created, 'left' => $left, 'added' => $added];
     }
 

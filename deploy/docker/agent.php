@@ -43,7 +43,7 @@ try {
     match (true) {
         $path === '/instances' && $method === 'GET' => $json(['instances' => $fleet->list(), 'settings' => Fleet::publicSettings($fleet->state()['settings']), 'trades' => \Talixio\Trade::choices(), 'features' => array_intersect_key(\Talixio\Trade::featureNames(), \Talixio\Trade::AREAS)]),
         $path === '/instances' && $method === 'POST' => $json($fleet->create((string)($b['id'] ?? ''), (string)($b['name'] ?? ''), (string)($b['email'] ?? ''),
-            isset($b['memory_mb']) ? (int)$b['memory_mb'] : null, isset($b['cpus']) ? (float)$b['cpus'] : null)),
+            isset($b['memory_mb']) ? (int)$b['memory_mb'] : null, isset($b['cpus']) ? (float)$b['cpus'] : null, keptData: !empty($b['kept_data']))),
         (bool)preg_match('#^/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|offer|rename|remove|sandbox|web-server)$#', $path, $m) && $method === 'POST' => (function () use ($fleet, $m, $b, $json) {
             [, $id, $act] = $m;
             $r = match ($act) {
@@ -98,7 +98,7 @@ try {
         default => $json(['error' => 'not found'], 404),
     };
 } catch (\InvalidArgumentException $e) {
-    $json(['error' => $e->getMessage()], 400);
+    $json(['error' => $e->getMessage()], $e->getCode() === \Talixio\Fleet::KEPT_DATA ? 409 : 400);
 } catch (\Throwable $e) {
     error_log('agent: ' . $e->getMessage());
     $json(['error' => $e->getMessage()], 500);

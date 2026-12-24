@@ -258,6 +258,7 @@ final class Web
             $path === '/api/colleagues' && $m === 'POST' => $this->askColleagues($b),
             $path === '/api/home' && $m === 'GET' => (new HomePage($this->app))->data(), // 1.236.0: « Today »
             $path === '/api/assistants' && $m === 'GET' => ['current' => $this->app->links()->current(), 'assistants' => $this->app->links()->list()],
+            $path === '/api/assistants/confirm' && $m === 'POST' => $this->confirmLink(!empty($b['allow'])),
             $path === '/api/assistants/go' && $m === 'POST' => ['url' => $this->app->links()->ticket((string)($b['to'] ?? ''))],
             $path === '/api/claude-login/start' && $m === 'POST' => (new ClaudeLogin($this->app))->start(),
             $path === '/api/claude-login/code' && $m === 'POST' => (new ClaudeLogin($this->app))->finish((string)($b['code'] ?? '')),
@@ -1062,7 +1063,7 @@ final class Web
             'channels' => ['web' => true, 'telegram' => $c->telegramToken !== '', 'email' => $this->app->email()->canReceive(),
                 'signal' => $this->app->signal()->enabled(), 'ntfy' => $c->ntfyUrl !== ''],
             'heartbeat_minutes' => $c->heartbeatMinutes, 'paused' => Transfer::paused($this->app->store),
-            'model_problem' => $c->modelProblem(), 'claude_code' => ClaudeLogin::installed($c), 'assistants' => $this->app->links()->list(), 'assistant' => $this->app->links()->current(),
+            'model_problem' => $c->modelProblem(), 'claude_code' => ClaudeLogin::installed($c), 'assistants' => $this->app->links()->list(), 'assistant' => $this->app->links()->current(), 'link_ask' => $this->linkAsk(),
             'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet(), 'office' => $c->collaboraUrl !== '', 'trade' => $this->app->trade()->status(), 'colleagues' => Colleagues::on(), 'gauge' => $c->trade !== '' || AiGauge::included() ? $this->app->aiGauge()->data() : null];
     }
 
@@ -2413,15 +2414,38 @@ final class Web
         return ['ok' => true, 'self' => $id === self::device()];
     }
 
+    /** How long the question about another assistant waits for the person to sign in here. */
+    private const LINK_ASK = 900;
+
+    /** The assistant whose access was renewed and that would open this one: the person is asked, once signed in here. */
+    private function linkAsk(): ?array
+    {
+        $ask = $_SESSION['link_ask'] ?? null;
+        if (!$ask || $ask['until'] < time()) return null;
+        return current(array_filter($this->app->links()->list(), fn($x) => $x['id'] === $ask['from'])) ?: null;
+    }
+
+    private function confirmLink(bool $allow): array
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+        $ask = $_SESSION['link_ask'] ?? null; $known = $this->linkAsk();
+        unset($_SESSION['link_ask']);
+        session_write_close();
+        if (!$known) $this->fail(400, 'This question has ended. Open this assistant again from the other one.');
+        if ($allow) $this->app->links()->allow($ask['from'], $ask['renewal']);
+        return ['ok' => true];
+    }
+
     /** A ticket from the person's other assistant opens a session here (Links); without a valid one, the sign-in page. */
     private function ssoEnter(string $ticket): void
     {
         header('Cache-Control: no-store'); header('Referrer-Policy: no-referrer');
         $this->startSession();
-        if (($from = $this->app->links()->verify($ticket)) !== null) {
+        $links = $this->app->links();
+        if (($from = $links->verify($ticket)) !== null) {
             $this->signIn($this->devices()->add((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'link', $from, Auth::clientIp()));
             $_SESSION['sso_from'] = $from;
-        }
+        } elseif ($links->unconfirmed && empty($_GET['bg'])) $_SESSION['link_ask'] = $links->unconfirmed + ['until' => time() + self::LINK_ASK]; // asked once signed in
         session_write_close();
         if (!empty($_GET['bg'])) { http_response_code(204); return; } // 1.100.0: presented in the background by the sign-in to another assistant
         header('Location: ' . Config::basePath() . '/', true, 303);

@@ -12,10 +12,10 @@ export default async ({ browser, root, check }) => {
   const front = await free(), origin = `http://127.0.0.1:${front}`;
   const portal = execFileSync('php', ['-r', 'require "src/autoload.php"; echo Talixio\\Fleet::portal();'], { cwd: root }).toString();
   const keys = { fred: 'f'.repeat(64), thread: 'a'.repeat(64) }, names = { fred: 'Fred', thread: 'Thread' };
-  const ports = {}, procs = [];
+  const ports = {}, procs = [], dirs = {};
   for (const id of ['fred', 'thread']) {
     const other = id === 'fred' ? 'thread' : 'fred';
-    const data = mkdtempSync(join(tmpdir(), `talixio-one-${id}-`)); mkdirSync(join(data, 'store'));
+    const data = mkdtempSync(join(tmpdir(), `talixio-one-${id}-`)); mkdirSync(join(data, 'store')); dirs[id] = data;
     ports[id] = await free();
     procs.push(startWeb(root, ports[id], data, { ...process.env, TALIXIO_BASE_PATH: id, TALIXIO_DATA_DIR: data, TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw', TALIXIO_NOTIFY: 'none',
       TALIXIO_STORE: join(data, 'store'), TALIXIO_INSTANCE: id, TALIXIO_INSTANCE_NAME: names[id], TALIXIO_SSO_KEY: keys[id],
@@ -62,5 +62,21 @@ export default async ({ browser, root, check }) => {
     // a go= toward an assistant that is not linked does nothing
     await p.goto(`${origin}/fred/?go=zed#chat`); await p.waitForSelector('#shell:not([hidden])', { timeout: 8000 }); await idle(p);
     check('one sign-in: a go= toward an assistant that is not linked stays here, its query taken out', new URL(p.url()).pathname === '/fred/' && !new URL(p.url()).search, p.url());
+    // 1.249.1: Fred's password renewed. Signed in there, Thread is not opened with it: it asks for its own, then the question
+    const out = execFileSync('php', ['bin/talixio', 'password'], { cwd: root, input: '\n', env: { ...process.env, TALIXIO_DATA_DIR: dirs.fred, TALIXIO_PROVIDER: 'echo', TALIXIO_NOTIFY: 'none' } }).toString();
+    const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } }); await c2.addInitScript(track);
+    const q = await c2.newPage(), asked = []; q.on('dialog', d => { asked.push(d.message()); d.accept(); });
+    const enter = async pw => { await q.waitForSelector('#login:not([hidden]) #password', { timeout: 8000 }); await q.fill('#password', pw); await q.click('#login-form button[type=submit]'); await q.waitForSelector('#shell:not([hidden])', { timeout: 8000 }); await idle(q); };
+    const go = () => q.evaluate(() => openAssistant('thread'));
+    await q.goto(`${origin}/fred/#chat`); await enter(/New app password: (\S+)/.exec(out)[1]);
+    await go(); await q.waitForURL(u => new URL(u).pathname === '/thread/', { timeout: 8000 });
+    check('one sign-in: an assistant whose password was renewed does not open the other', await q.waitForSelector('#login:not([hidden])', { timeout: 8000 }).then(() => true, () => false));
+    await enter('pw');
+    check('one sign-in: … which asks once its own password was given', asked.length === 1 && asked[0].includes('Fred'), JSON.stringify(asked));
+    await q.evaluate(() => document.querySelector('#logout').click()); await q.waitForSelector('#login:not([hidden])', { timeout: 8000 });
+    await q.goto(`${origin}/fred/#chat`); await q.waitForSelector('#shell:not([hidden])', { timeout: 8000 }); await idle(q);
+    await go(); await q.waitForURL(u => new URL(u).pathname === '/thread/', { timeout: 8000 });
+    check('one sign-in: … and once accepted, opens as before', await q.waitForSelector('#shell:not([hidden])', { timeout: 8000 }).then(() => true, () => false) && asked.length === 1);
+    await c2.close();
   } finally { await ctx.close(); proxy.close(); for (const x of procs) x.kill(); }
 };

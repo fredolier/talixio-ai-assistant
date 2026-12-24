@@ -28,6 +28,9 @@ final class Fleet
     private const DOCKER_API = 'v1.44';        // Docker 25 and later
     public const RESERVED = ['admin', 'api', 'cal', 'share', 'static', 'assets', 'www', 'mail', 'caddy', 'agent', 'ollama', 'control', 'current', 'previous', 'whisper', 'store', 'collabora', 'models', 'piper', 'setup'];
 
+    /** The code of the refusal the admin page turns into a question: the data is there, whose is it? */
+    public const KEPT_DATA = 409;
+
     private string $socket;
     private string $stateFile;
 
@@ -294,12 +297,13 @@ final class Fleet
      * agent's code still runs, so what the new code puts in a container (its linked assistants, say) appears only now.
      * @return string[] the instances made again
      */
-    public function sync(): array
+    public function sync(?array $only = null): array
     {
-        return $this->exclusive(function () { // the agent's start and an update may both run it
+        return $this->exclusive(function () use ($only) { // the agent's start and an update may both run it
         $s = $this->state(); $done = [];
         if (empty($s['secret_root']) && $s['instances']) $s = $this->mutate(function (array &$s) { $s['secret_root'] ??= bin2hex(random_bytes(32)); return $s; }); // once: each assistant gets its key (audit S22)
         foreach (array_keys($s['instances']) as $id) {
+            if ($only !== null && !in_array($id, $only, true)) continue;
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
             if ($code !== 200 || !is_array($c)) continue; // not made yet, or Docker answers later: nothing to compare
             if (($c['Config']['Labels']['talixio.spec'] ?? '') === $this->spec($id, $s)['Labels']['talixio.spec']) continue;
@@ -394,6 +398,23 @@ final class Fleet
         if ($code >= 400 && !str_contains(is_array($d) ? ($d['message'] ?? '') : (string)$d, 'already exists')) throw new \RuntimeException("connect $container to $network: " . (is_array($d) ? ($d['message'] ?? '') : $d));
     }
 
+    /** The assistants of these clients, and those linked to them: a link carries the names on both sides. @return string[] */
+    public function peopleOf(array $clients): array
+    {
+        $s = $this->state(); $out = [];
+        foreach ($s['instances'] as $id => $i) if (in_array($i['client'] ?? '', $clients, true)) array_push($out, (string)$id, ...self::group($s, (string)$id));
+        return array_values(array_unique($out));
+    }
+
+    /** A volume under this identifier: someone's data. An answer that is neither yes nor no stops, rather than hand it over. */
+    public function hasData(string $id): bool
+    {
+        $r = $this->docker('GET', '/volumes/' . self::PREFIX . $id);
+        if ($r[0] === 404) return false;
+        $this->ok($r, 'read the volumes');
+        return true;
+    }
+
     private function createAndStart(string $id, array $s, ?string $image = null): void
     {
         $name = $this->containerName($id);
@@ -422,20 +443,30 @@ final class Fleet
     // ---------- actions ----------
 
     /** A new person. Returns the first password (shown once). $given: what a client's file adds (FleetClient, checked there). */
-    public function create(string $id, string $name = '', string $email = '', ?int $memoryMb = null, ?float $cpus = null, array $given = []): array
+    public function create(string $id, string $name = '', string $email = '', ?int $memoryMb = null, ?float $cpus = null, array $given = [], bool $keptData = false): array
     {
         if (!self::validId($id)) throw new \InvalidArgumentException('The identifier is 2 to 30 lower-case letters, digits or dashes, starting with a letter (not ' . implode(', ', array_slice(self::RESERVED, 0, 6)) . '…).');
         $password = self::password();
         $hash = password_hash($password, PASSWORD_DEFAULT);
-        $s = $this->mutate(function (array &$s) use ($id, $name, $email, $memoryMb, $cpus, $hash, $given) {
+        $old = $this->hasData($id);
+        $s = $this->mutate(function (array &$s) use ($id, $name, $email, $memoryMb, $cpus, $hash, $given, $old, $keptData) {
             if (isset($s['instances'][$id])) throw new \InvalidArgumentException("\"$id\" already exists.");
+            if ($old && !$keptData && !FleetKept::theirs($s, $id, $email, (string)($given['client'] ?? '')))
+                throw new \InvalidArgumentException("The server still holds the data of a former \"$id\". Choose another identifier, or say that this is the same person.", self::KEPT_DATA);
             $s['secret_root'] ??= bin2hex(random_bytes(32));
             $s['instances'][$id] = $given + ['name' => mb_substr(trim($name), 0, 80), 'email' => mb_substr(trim($email), 0, 200), 'memory_mb' => $memoryMb ?? $s['settings']['memory_mb'],
-                'cpus' => $cpus ?? $s['settings']['cpus'], 'created' => time(), 'password_hash' => $hash, 'reset' => '', 'timezone' => 'Europe/Paris', 'sandbox' => false, 'web_server' => 'php'];
+                'cpus' => $cpus ?? $s['settings']['cpus'], 'created' => time(), 'password_hash' => $hash,
+                'reset' => $old ? self::passwordReset($hash) : '', // data found again holds an older password: this one takes its place
+                'timezone' => 'Europe/Paris', 'sandbox' => false, 'web_server' => 'php'];
+            FleetKept::forget($s, $id);
             return $s;
         });
         try { $this->createAndStart($id, $s); }
-        catch (\Throwable $e) { $this->mutate(function (array &$s) use ($id) { unset($s['instances'][$id]); }); try { $this->removeContainer($id); } catch (\Throwable) {} throw $e; }
+        catch (\Throwable $e) {
+            $this->mutate(function (array &$s) use ($id, $old) { if ($old) FleetKept::remember($s, $id); unset($s['instances'][$id]); });
+            try { $this->removeContainer($id); if (!$old) $this->docker('DELETE', '/volumes/' . self::PREFIX . $id); } catch (\Throwable) {} // the reason told is the first one
+            throw $e;
+        }
         $this->reloadCaddy();
         return ['id' => $id, 'password' => $password, 'url' => $this->url($id)];
     }
@@ -656,11 +687,14 @@ final class Fleet
         foreach ([$id, ...self::group($s, $id)] as $x) $this->recreate($x);
     }
 
+    /** What the assistant applies once at its next start (Cli, boot). */
+    private static function passwordReset(string $hash): string { return bin2hex(random_bytes(6)) . ':password:' . $hash; }
+
     /** Forgotten password: a new one (shown once); every device signs in again. */
     public function resetPassword(string $id): string
     {
         $password = self::password();
-        $reset = bin2hex(random_bytes(6)) . ':password:' . password_hash($password, PASSWORD_DEFAULT);
+        $reset = self::passwordReset(password_hash($password, PASSWORD_DEFAULT));
         $this->mutate(function (array &$s) use ($id, $reset) { self::has($s, $id); $s['instances'][$id]['reset'] = $reset; });
         $this->recreate($id);
         return $password;
@@ -736,7 +770,8 @@ final class Fleet
         $this->docker('POST', "/networks/$net/disconnect", ['Container' => self::CADDY, 'Force' => true]);
         $this->docker('DELETE', "/networks/$net");
         if ($deleteData) $this->docker('DELETE', '/volumes/' . self::PREFIX . $id);
-        $this->mutate(function (array &$s) use ($id) {
+        $this->mutate(function (array &$s) use ($id, $deleteData) {
+            if ($deleteData) FleetKept::forget($s, $id); else FleetKept::remember($s, $id);
             unset($s['instances'][$id]);
             foreach ($s['instances'] as $x => $i) if (in_array($id, $i['links'] ?? [], true)) $s['instances'][$x]['links'] = array_values(array_diff($i['links'], [$id])); // recreated when next changed
         });

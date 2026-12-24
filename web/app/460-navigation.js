@@ -190,6 +190,16 @@ $('#account-btn').onclick = e => {
 document.addEventListener('click', e => { if (!e.target.closest('.account')) closeAccountMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#account-menu').hidden) { closeAccountMenu(); $('#account-btn').focus(); } });
 
+/** 1.249.1: another assistant, whose access was just renewed, wants to open this one: the person says whether it was them. */
+async function askLink(a) {
+  if (askLink.on) return; // the status comes back every minute
+  askLink.on = true;
+  try {
+    const allow = confirm(t('Let “{name}” open this assistant without signing in again? Its access was just renewed. Accept only if you are the one who did it.', { name: a.name }));
+    await post('api/assistants/confirm', { allow });
+  } catch (e) { toast(e.message); } finally { askLink.on = false; }
+}
+
 async function refreshStatus(known) { // known: the answer the start already has
   try {
     state.statusAt = Date.now();
@@ -198,6 +208,7 @@ async function refreshStatus(known) { // known: the answer the start already has
     tradeStatus(s.trade);
     renderAssistants(s.assistants, s.assistant);
     rememberAssistants(s.assistants, s.assistant);
+    if (s.link_ask) askLink(s.link_ask);
     renderAccount();
     const ch = Object.entries(s.channels).filter(([, on]) => on).map(([k]) => k[0].toUpperCase() + k.slice(1)).join(', ');
     const b = s.budget, lim = b.daily_limit > 0 ? ' · ' + t('{a} of {b} today', { a: usdf(b.today), b: usdf(b.daily_limit) }) : '';

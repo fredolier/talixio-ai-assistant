@@ -261,6 +261,17 @@ async function act(p, a) {
   load().catch(() => {});
 }
 
+/** A new assistant. The server refuses an identifier whose former person left their data (409): the administrator says whose it is. */
+async function create(v) {
+  try { return await api('api/instances', v); }
+  catch (e) {
+    if (e.status !== 409) throw e;
+    const same = await ask(t('Is {id} the same person as before?', { id: v.id }), { danger: true, ok: t('Yes, give them this data'),
+      html: `<p>${esc(t('This server still holds the data of a former {id}: conversations, files, memory and keys. Accept only for the same person; for anyone else, cancel and choose another identifier.', { id: v.id }))}</p>` });
+    return same && api('api/instances', { ...v, kept_data: true });
+  }
+}
+
 $('#new-btn').onclick = async () => {
   const st = state.settings;
   const v = await ask('New person', { ok: 'Create', fields: [
@@ -270,7 +281,8 @@ $('#new-btn').onclick = async () => {
   if (!v) return;
   try {
     toast('Creating… (a few seconds)');
-    const r = await api('api/instances', { ...v, memory_mb: +v.memory_mb, cpus: +v.cpus });
+    const r = await create({ ...v, memory_mb: +v.memory_mb, cpus: +v.cpus });
+    if (!r) return;
     await ask(`${v.name || v.id}'s assistant is ready`, { cancel: false, html: `<p>Send them:</p><p>Address: <a href="${esc(r.url)}" target="_blank">${esc(r.url)}</a></p><p class="secret">Password: <code>${esc(r.password)}</code></p>
       <p class="muted small">Shown only now. They add their own API keys in Settings (their costs are theirs), and can change the password and turn on two-step sign-in there.</p>` });
     load();

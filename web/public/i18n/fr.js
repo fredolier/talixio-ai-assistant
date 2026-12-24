@@ -5576,5 +5576,12 @@ window.I18N.fr = {
   "Calm: deep green on cream, titles in a book face.": "Calme : vert profond sur crème, titres en caractères de livre.",
   "Longer work the assistant does in the background. The report comes back in the chat.": "Les travaux longs que l’assistant mène en arrière-plan. Le compte rendu revient dans la discussion.",
   "a colour is expected, e.g. #1f3a5f":"une couleur est attendue, ex. #1f3a5f",
-  "a PNG, JPEG, WebP or SVG picture of 64 KB at most is expected": "une image PNG, JPEG, WebP ou SVG de 64 Ko au plus est attendue"
+  "a PNG, JPEG, WebP or SVG picture of 64 KB at most is expected": "une image PNG, JPEG, WebP ou SVG de 64 Ko au plus est attendue",
+  "Let “{name}” open this assistant without signing in again? Its access was just renewed. Accept only if you are the one who did it.": "Laisser « {name} » ouvrir cet assistant sans vous reconnecter ? Son accès vient d’être renouvelé. N’acceptez que si c’est vous.",
+  "This question has ended. Open this assistant again from the other one.": "Cette question n’est plus valable. Rouvrez cet assistant depuis l’autre.",
+  "Your access was reset": "Votre accès a été réinitialisé",
+  "The person who runs the server did it. If you did not ask for it, tell them.": "La personne qui gère le serveur l’a fait. Si vous ne l’avez pas demandé, dites-le-lui.",
+  "Is {id} the same person as before?": "{id} est-elle la même personne qu’avant ?",
+  "Yes, give them this data": "Oui, lui rendre ces données",
+  "This server still holds the data of a former {id}: conversations, files, memory and keys. Accept only for the same person; for anyone else, cancel and choose another identifier.": "Ce serveur garde encore les données de l’ancien {id} : conversations, fichiers, mémoire et clés. N’acceptez que pour la même personne ; sinon, annulez et choisissez un autre identifiant."
 };

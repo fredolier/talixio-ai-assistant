@@ -62,7 +62,7 @@ $running = ['State' => ['Status' => 'running', 'StartedAt' => '2026-10-14T08:00:
     'Config' => ['Image' => 'talixio:current'], 'HostConfig' => ['Memory' => 1073741824], 'RestartCount' => 1];
 $defaults = [
     ['GET', '#^/networks/#', 200, ['Name' => 'n']],
-    ['GET', '#^/volumes/#', 200, ['Name' => 'v']],
+    ['GET', '#^/volumes/#', 404, []], // a server where nobody's data is left behind
     ['POST', '#^/containers/create#', 201, ['Id' => 'c1']],
     ['POST', '#^/containers/[^/]+/(start|stop|restart)#', 204],
     ['POST', '#^/containers/[^/]+/exec$#', 201, ['Id' => 'e0']],
@@ -191,6 +191,36 @@ $bad = [['domian' => 'x'], ['clients' => ['firm-a' => ['people' => ['ada' => ['w
     ['clients' => ['firm-a' => ['name' => "Me\nX=1"]]], ['clients' => ['firm-a' => ['name' => ['x']]]]];
 $passed = array_filter($bad, fn($b) => $throws(fn() => \Talixio\FleetDeployment::check($b)) === '');
 check('client file: whatever it does not know stops it, a key written in it included', $passed === [], json_encode($passed));
+// 1.249.1: a file that gives no name or address leaves them; and what waits on another assistant waits for its own turn
+$cf->rename('bea', 'Bea Martin', 'bea@firm.example'); $cf->setOffer('byhand', 'lawyer', 0.0);
+$old = ['Config' => ['Labels' => ['talixio.spec' => 'older']]];
+$rules([['GET', '#^/containers/talixio-[a-z]+/json#', 200, $old]]); $dlog(); $r = $cd->run($doc, true, $quiet); $lg = $dlog();
+check('client file: a name and an address it does not give are kept', $cf->state()['instances']['bea']['name'] === 'Bea Martin' && $cf->state()['instances']['bea']['email'] === 'bea@firm.example', json_encode($r));
+check('client file: only its own assistants are made again, not the change waiting on another', $has($lg, 'POST', '#^/containers/create\?name=talixio-bea#') && !$has($lg, 'POST', '#^/containers/create\?name=talixio-byhand#'));
+$linked = $cf->state(); $linked['instances']['bea']['links'] = ['byhand']; file_put_contents("$d/client-st/fleet.json", json_encode($linked));
+check('client file: an assistant linked to one of theirs is told too', $cf->peopleOf(['firm-a']) === ['ada', 'bea', 'byhand'] && $cf->peopleOf(['firm-z']) === []);
+$linked['instances']['bea']['links'] = []; file_put_contents("$d/client-st/fleet.json", json_encode($linked)); $rules();
+
+// ---------- 1.249.1: the data of someone removed is not handed to the next person of the same identifier (FleetKept) ----------
+$kf = new Fleet("$d/kept-st", $sock); $kf->create('ann', 'Ann', 'Ann@acme.example'); $kf->remove('ann');
+$held = ['GET', '#^/volumes/talixio-(ann|lost)$#', 200, ['Name' => 'v']];
+$rules([$held]); $dlog(); $e = $throws(fn() => $kf->create('ann', 'Another Ann', 'other@acme.example')); $lg = $dlog();
+check('kept data: another person given the same identifier does not open it', str_contains($e, 'former "ann"') && !isset($kf->state()['instances']['ann']) && !$has($lg, 'POST', '#containers|volumes#') && !$has($lg, 'DELETE', '#.#'), $e);
+check('kept data: nor someone without an address, nor the same address at a client', str_contains($throws(fn() => $kf->create('ann', 'Ann')), 'former') && str_contains($throws(fn() => $kf->create('ann', 'Ann', 'ann@acme.example', given: ['client' => 'firm-a'])), 'former'));
+check('kept data: a volume nobody remembers is not handed over either', str_contains($throws(fn() => $kf->create('lost', 'Lost', 'lost@acme.example')), 'former "lost"'));
+$rules([['GET', '#^/volumes/talixio-ann#', 500, ['message' => 'busy']]]);
+check('kept data: when Docker does not say, nobody is made', $throws(fn() => $kf->create('ann', 'Ann', 'ann@acme.example')) !== '' && !isset($kf->state()['instances']['ann']));
+$rules([$held]); $r = $kf->create('ann', 'Ann', ' ANN@acme.example'); $i = $kf->state()['instances']['ann'];
+check('kept data: the same person finds it again, and the password shown is the one that works', preg_match('/^[0-9a-f]{12}:password:(.+)$/', $i['reset'], $pm) && password_verify($r['password'], $pm[1]) && !isset($kf->state()['kept']['ann']), $i['reset']);
+$kf->remove('ann'); $kf->create('ann', 'Ann B', 'b@acme.example', keptData: true);
+check('kept data: or whoever the administrator says it belongs to', $kf->state()['instances']['ann']['email'] === 'b@acme.example');
+$rules(); $kf->remove('ann', true); $kf->create('ann', 'New Ann', 'new@acme.example');
+check('kept data: once erased, the identifier is free', $kf->state()['instances']['ann']['reset'] === '');
+$rules([['POST', '#^/containers/create#', 500, ['message' => 'no space left']]]); $dlog(); $throws(fn() => $kf->create('eve', 'Eve', 'eve@acme.example')); $lg = $dlog();
+check('kept data: a creation that fails leaves no volume to stumble on', $has($lg, 'DELETE', '#^/volumes/talixio-eve$#'));
+$rules([$held, ['POST', '#^/containers/create#', 500, ['message' => 'no space left']]]); $kf->remove('ann'); $dlog(); $throws(fn() => $kf->create('ann', 'New Ann', 'new@acme.example')); $lg = $dlog();
+check('kept data: but it never erases what was there before', !$has($lg, 'DELETE', '#^/volumes#') && ($kf->state()['kept']['ann']['email'] ?? '') === 'new@acme.example');
+$rules();
 $rules([['POST', '#^/containers/create\?name=talixio-dan#', 500, ['message' => 'no space left']]]);
 $r = $cd->run(['clients' => ['firm-a' => ['people' => ['cid' => [], 'dan' => []]]]], true, $quiet);
 $th = $cf->state(); $th['instances']['ada']['theme'] = \Talixio\FleetDeployment::check(['clients' => ['firm-a' => ['defaults' => ['theme' => ['name' => 'cabinet', 'color' => '#1f3a5f']], 'people' => ['ada' => []]]]])['people']['firm-a']['ada']['theme'];
@@ -831,6 +861,12 @@ $pw = $a('/api/allow-ips', ['list' => "203.0.113.0/24\n127.0.0.1"]);
 check('admin: an allowed address that is a trusted proxy is flagged, when saved and in the state', ($pw['proxy_entries'] ?? null) === ['127.0.0.1']
     && ($a('/api/state')['proxy_entries'] ?? null) === ['127.0.0.1'] && ($al['proxy_entries'] ?? null) === [], json_encode([$pw['proxy_entries'] ?? null, $al['proxy_entries'] ?? null]));
 $a('/api/allow-ips', ['list' => '']);
+$rules([['GET', '#^/volumes/talixio-gina$#', 200, ['Name' => 'v']]]);
+$no = $a('/api/instances', ['id' => 'gina', 'name' => 'Gina', 'email' => 'gina@acme.example']);
+$yes = $a('/api/instances', ['id' => 'gina', 'name' => 'Gina', 'email' => 'gina@acme.example', 'kept_data' => true]); $rules();
+check('admin: data left under an identifier is a question for the administrator (409), and the answer is in the log', $no['_code'] === 409 && $yes['_code'] === 200 && $yes['id'] === 'gina'
+    && str_contains((string)file_get_contents("$d/adm/audit.log"), '"id":"gina","kept_data":true'), json_encode([$no, $yes]));
+$a('/api/instances/gina/remove', ['confirm' => 'gina', 'delete_data' => true]);
 $rm = $a('/api/instances/frank/remove', ['confirm' => 'frank', 'delete_data' => true]);
 check('admin: remove with the identifier confirmed', ($rm['ok'] ?? false) === true && $a('/api/state')['instances'] === []);
 $cu = $a('/api/check-update?branch=main');

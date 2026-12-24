@@ -78,6 +78,8 @@ final class Cli
                         [$nonce, $what, $hash] = array_pad(explode(':', $r, 3), 3, '');
                         if ($what === 'password' && $hash !== '') { $over['TALIXIO_WEB_PASSWORD_HASH'] = $hash; echo "password reset\n"; }
                         if ($what === 'totp') { unset($over['TALIXIO_TOTP_SECRET']); echo "two-step sign-in turned off\n"; }
+                        $app->links()->renewed(); // before the new password works
+                        $app->notifier()->notify(I18n::t($app, 'Your access was reset'), I18n::t($app, 'The person who runs the server did it. If you did not ask for it, tell them.'), type: 'security');
                         $over['TALIXIO_RESET_DONE'] = $nonce;
                     }
                     Settings::write($dir, $over);
@@ -166,6 +168,7 @@ final class Cli
                     $pw = stream_isatty(STDIN) ? '' : trim((string)fgets(STDIN));
                     if ($pw === '') $pw = substr(strtr(base64_encode(random_bytes(18)), '+/=', 'xyz'), 0, 20);
                     if (mb_strlen($pw) < 12) { fwrite(STDERR, "at least 12 characters\n"); return 1; }
+                    $app->links()->renewed();
                     Settings::setPassword($app->cfg->dataDir, $pw);
                     echo "New app password: $pw\nEvery device has to sign in again.\n";
                     return 0;

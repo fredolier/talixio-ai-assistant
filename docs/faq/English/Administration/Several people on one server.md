@@ -15,6 +15,7 @@ Ollama, the agent and the admin page, then shows a **setup code**.
 - **People**: *+ New person* (the address and a first password to pass on), start,
   stop, restart, check, back up, limits (memory, processors), new password,
   reset two-step sign-in, remove (with or without their data).
+  Data left behind is only given back to the same person: for a new one with the same identifier, the page asks first.
 - *From another server*: bring in an existing assistant (see *Moving an assistant to another server*).
 - **Services**: turn on memory search, transcription, Talia's voice, documents and forecasts (see *Services on the server*).
 - **Updates**, **Settings** (domain, addresses as /person or as subdomains, default
@@ -106,6 +107,7 @@ The Debian package `talixio-assistant` installs this server and its assistants f
 `sudo talixio-assistant apply client.json --check` says what would change, and the same without `--check` does it.
 talixio-debian writes that file from a client's configuration.
 - Applied again, it changes only what differs. Nobody is ever removed: who left the file is named in the answer.
+  A name or an email the file does not give is left as it is.
 - The first passwords are in `/etc/talixio-assistant/first-passwords/`, which only root reads. Delete each once it is given.
 - The admin page still works. For an assistant that shows *client*, change the file too: the next deployment puts back
   what the file says.
@@ -152,6 +154,8 @@ confidentiality level).
   one first. The list is kept by the browser, not by the server: a new device shows only *Open the
   address you were given.* With one address per assistant (`alex-work.example.com`), the root cannot
   see them and keeps that sentence.
+- **After an access link or a password reset (1.249.1):** that assistant no longer opens the others by itself. The first time, the
+  other one asks for its own sign-in, then whether to let it in again. Accept only if you are the one who renewed the access.
 - Removing a link changes the keys of the assistants concerned: tickets made before no longer work.
 
 ## Good to know

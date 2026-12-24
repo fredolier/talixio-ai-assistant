@@ -105,7 +105,7 @@ final class FleetColleagues
         $seats = (int)$s['clients'][$client]['seats'];
         if ($this->active($s, $client) >= $seats || count($own) >= self::KEPT * $seats) return 'full';
         if (count(array_filter($own, fn($i) => !empty($i['added']) && $i['created'] > time() - 86400)) >= self::ADDS_A_DAY) return 'later';
-        $id = self::idFor($name, $s['instances']);
+        $id = self::idFor($name, $s['instances'] + ($s['kept'] ?? []));
         $offer = $s['clients'][$client]['offer'] ?? [];
         // its first password is thrown away: the person chooses theirs with the link
         $this->fleet->create($id, $name, $email, $offer['memory_mb'] ?? null, $offer['cpus'] ?? null, ['client' => $client, 'added' => true] + $offer);

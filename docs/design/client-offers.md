@@ -23,6 +23,7 @@ gives the document to `fleetctl.php deploy` (`FleetDeployment`, where its form i
 - unknown keys stop it, so a key or password written there is refused rather than stored;
 - an assistant belongs to the client whose file made it: a file cannot take over another's, nor one made by hand;
 - nobody is removed: who left the file is named, the removal stays a person's act on the admin page;
+- a name or an email it does not give stays as it is, and only this client's assistants (and those linked to them) are made again;
 - first passwords and the setup code stay on the machine, in files of root's; the answer never holds them.
 
 A look (`theme`: name, colour, logo as a data address, organisation) goes to the container as `TALIXIO_THEME`, `_COLOR`, `_LOGO`
@@ -54,6 +55,13 @@ What remains possible: a manager who adds someone with an address they read them
 later link. The address on file shows on the page and is changed by the admin page or the file only, never by the manager.
 
 The server needs a mail account (`talixio-assistant mail`, `fleetctl.php mail`): without one the page only suspends and reopens.
+
+## Links and data left behind (1.249.1)
+- **An access link never opens more than one assistant.** After a link or a reset, the assistant's tickets carry a mark
+  (`Links::renewed`): a linked one refuses them until the person, signed in there with its own password, says yes. Otherwise a manager
+  who adds someone with an address they read themselves would enter whatever is linked to that assistant later.
+- **Data stays its owner's** (`FleetKept`): someone removed without erasing leaves a volume named after their identifier. Only the same
+  address of the same client finds it again; for anyone else the administrator has to say so.
 
 ## Limits
 - Tested against a fake Docker, not yet on a real machine.

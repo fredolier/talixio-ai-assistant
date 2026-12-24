@@ -136,6 +136,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.246.0): features an offer leaves out, refused by the server; a server and its assistants made from a client's file; the
   Debian package `talixio-assistant`.
 - Done (1.248.0): the page where a firm's manager looks after its people, the access link sent to each, the server's mail account.
+- Done (1.249.1): an access link or a reset no longer opens the linked assistants; data left behind is not handed to the next
+  person of the same identifier; a file keeps the names it does not give and restarts only its own assistants.
 - Left: publishing the package (a release workflow, then the private apt repository); a trial on a real machine; the mail account
   and the « manager » switch on the admin page; the date a person was last there, set aside on purpose (it would watch them); linking an assistant to its fleet from the file; a folder shared by a whole firm.
 - To check: a full installation from the package on a real machine (tested against a fake Docker only).

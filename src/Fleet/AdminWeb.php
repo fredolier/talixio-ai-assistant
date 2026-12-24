@@ -161,7 +161,7 @@ final class AdminWeb
         if ($code === 0) $this->fail(502, "The agent is not reachable: $e");
         $d = json_decode($out, true) ?: [];
         if ($code === 404 && ($d['error'] ?? '') === 'not found') $this->fail(502, 'The agent runs an older version than this page: run the update again from this page, or install-stack.sh on the server.');
-        if ($code >= 400) $this->fail($code === 400 ? 400 : 502, $d['error'] ?? "agent error $code");
+        if ($code >= 400) $this->fail(in_array($code, [400, Fleet::KEPT_DATA], true) ? $code : 502, $d['error'] ?? "agent error $code");
         return $d;
     }
 
@@ -286,8 +286,8 @@ final class AdminWeb
             return;
         }
         if ($path === '/api/instances' && $m === 'POST') {
-            $r = $this->agent('POST', '/instances', array_intersect_key($b, array_flip(['id', 'name', 'email', 'memory_mb', 'cpus'])));
-            $this->audit('instance created', ['id' => $r['id'] ?? '']);
+            $r = $this->agent('POST', '/instances', array_intersect_key($b, array_flip(['id', 'name', 'email', 'memory_mb', 'cpus', 'kept_data'])));
+            $this->audit('instance created', ['id' => $r['id'] ?? ''] + (!empty($b['kept_data']) ? ['kept_data' => true] : []));
             $this->json($r);
             return;
         }

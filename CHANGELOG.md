@@ -3,6 +3,13 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.249.1 (2026-12-24)
+- After an access link or a password reset, an assistant no longer opens the linked ones by itself: each asks once, on the first
+  visit, once you are signed in there. Whoever received the link does not get the rest with it.
+- A reset made from the server is told to the person, in their notices.
+- An identifier whose former person left their data is no longer given to someone else: the admin page asks whose data it is.
+- A client's file without a name or an email no longer erases them, and applying it restarts only that client's assistants.
+
 ## 1.248.0 (2026-12-24)
 - The person who manages a firm looks after its people from their own assistant: add someone within the offer, suspend or reopen
   an access, send a new access link. The page carries the firm's name (*Mon cabinet* for a lawyer without one). Each change asks
