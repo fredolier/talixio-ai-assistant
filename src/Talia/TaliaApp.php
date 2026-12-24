@@ -25,7 +25,7 @@ final class TaliaApp
     /**
      * 1.133.0: where the repository's CI puts the app unsigned (a release « talia-build », updated at each version), the
      * server signs it with its own key (ApkSigner) and serves it: the owner has nothing to do. On by itself on a server
-     * installed with install.sh (the updater's); elsewhere TALIXIO_TALIA_BUILD=on, or the address of another build (a
+     * installed with install.sh (the updater's) and, since 1.258.0, on a Docker server; elsewhere TALIXIO_TALIA_BUILD=on, or the address of another build (a
      * fork); « off » stops it.
      */
     public const BUILD = 'https://github.com/fredolier/talixio-ai-assistant/releases/download/talia-build/talia-unsigned.json';
@@ -33,7 +33,7 @@ final class TaliaApp
     public function buildUrl(): string
     {
         $u = $this->app->mainCfg->taliaBuild;
-        if ($u === '') return $this->app->updater()->installed() ? self::BUILD : '';
+        if ($u === '') return $this->app->updater()->installed() || Updater::managed() ? self::BUILD : '';
         return match ($u) { 'off' => '', 'on' => self::BUILD, default => $u };
     }
 

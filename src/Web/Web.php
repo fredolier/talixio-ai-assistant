@@ -110,15 +110,9 @@ final class Web
             if ($path === '/api/transcribe' && $method === 'POST') { $this->json($this->transcribe($body)); return; }
             if ($path === '/api/talia/hear' && $method === 'POST') { $this->json($this->taliaHear()); return; } // 1.131.0: the sentence in one request
             if ($path === '/api/talia/trial' && $method === 'POST') { $this->json($this->taliaTrial($body)); return; } // 1.114.0 (Talia, J0-2)
-            if ($path === '/api/talia/app' && $method === 'GET') { // 1.126.1 (J6-3); 1.133.0: none yet, the build is looked for (at most every 15 minutes)
-                $ta = $this->app->taliaApp(); $r = $ta->info()['available'] ? null : $ta->refresh();
-                $i = $ta->info(); // 1.219.0: when there is none, why, said on Talia's screen
-                $this->json($i + ($i['available'] || $r === null ? [] : ['why' => TaliaPc::why($this->app, $r)])); return;
-            }
-            if ($path === '/api/talia/pc' && $method === 'GET') { // 1.219.0: talia-pc.exe, served like the Android app
-                $tp = $this->app->taliaPc(); $r = $tp->info()['available'] ? null : $tp->refresh();
-                $i = $tp->info();
-                $this->json($i + ($i['available'] || $r === null ? [] : ['why' => TaliaPc::why($this->app, $r)])); return;
+            if (preg_match('#^/api/talia/(app|pc)$#', $path, $tg)) { // 1.258.0: GET what can be downloaded, POST takes the file now
+                if ($method === 'GET') { $this->json($this->app->taliaGet()->offer($tg[1])); return; }
+                if ($method === 'POST') { try { $this->json($this->app->taliaGet()->take($tg[1])); } catch (\RuntimeException $e) { $this->fail(502, $e->getMessage()); } return; }
             }
             if ($path === '/api/talia/pc.exe' && $method === 'GET') {
                 $tp = $this->app->taliaPc(); $i = $tp->info();

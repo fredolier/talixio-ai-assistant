@@ -16,7 +16,7 @@ function accountLine({ href, ic, title, hint = '', value = '', on = false, attrs
 }
 async function loadAccount() {
   if (!state.status) await refreshStatus();
-  accountHead(); accountAssistants(); accountDisplay();
+  accountHead(); accountAssistants(); accountDisplay(); accountTalia();
   await Promise.all([accountPart('#acct-signin', accountSignin), accountPart('#acct-devices', loadDevices), accountPart('#acct-ai', accountAi)]);
 }
 /** One part that cannot be read says so in its place; the others still show. It is hidden, not emptied: the next reading fills it again. */
@@ -51,6 +51,10 @@ $('#view-account').addEventListener('click', e => { const a = e.target.closest('
 async function accountAi() {
   $('#acct-ai').innerHTML = gaugeHtml(await api('api/gauge'), 'acct-gauge-h')
     + `<ul class="acct-rows">${accountLine({ href: '#activity', ic: icon('chart-column'), title: t('See what was used') })}</ul>`;
+}
+/** Talia is an app of its own, on the phone and the PC; inside it there is nothing left to get. */
+function accountTalia() {
+  $('#acct-talia').innerHTML = window.TaliaNative ? '' : accountLine({ href: '#talia/get', ic: icon('audio-lines'), title: t('Download Talia'), hint: t('Your assistant by voice, on your Android phone and your PC'), attrs: ' data-view="talia"' });
 }
 /** Language and theme, both kept on this device: on a phone there is no account menu to change them from. */
 function accountDisplay() {

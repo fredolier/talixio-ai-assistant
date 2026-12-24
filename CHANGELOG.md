@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.258.0 (2026-12-25)
+- **Talia can be downloaded on a Docker server.** The Android app and the program for the PC were only fetched on a server set up
+  with `install.sh`: on a Docker server, the page said « Not on this server yet » for ever. The buttons are now there from the
+  start: the first press makes your server fetch the file (and sign the Android app), then the download starts.
+  - *Download Talia* is also in *My account*, in Settings → Security → *Devices* and beside *Install the app*;
+  - on the phone, the three steps of the installation, with your assistant's address to copy and what to do when a Samsung
+    refuses the file;
+  - each assistant of a server keeps up to date only what its person downloaded once.
+- **Fix**: in Talia for Android, a file or Talia's own update downloads. Touching the link did nothing.
+
 ## 1.256.0 (2026-12-24)
 - **My account**: one page for what is yours. Your name at the bottom left, then *My account*; on a phone, *More* → *My account*.
   - your assistants, when several are linked: another one opens without signing in again;

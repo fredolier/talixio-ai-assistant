@@ -33,6 +33,12 @@ check('android: the wake word starts from the user\'s switch only, in the foregr
 foreach (['wakeSupported', 'wakeIsOn', 'wake', 'wakeIdle'] as $f)
     check("android: the bridge's $f() is offered by the app and used by the page", str_contains($kt, "@JavascriptInterface fun $f(") && preg_match('/\\b' . $f . '(\\?\\.)?\\(/', $js));
 
+// 1.258.0: a WebView downloads nothing by itself: Talia's update and the documents go through Android's download manager,
+// and the session's cookie is only ever sent to the assistant's own address
+$dl = (string)strstr($kt, 'private fun download(');
+check('android: the app downloads files, from the assistant only', str_contains($kt, 'web.setDownloadListener') && str_contains($dl, 'DownloadManager.Request(')
+    && strpos($dl, 'if (!sameOrigin(u)) return') < strpos($dl, '"Cookie"'));
+
 // 1.131.0: a test build before the owner's key exists, beside the signed app; the workflow falls back to it, never a key in the repository
 $wf = (string)@file_get_contents("$root/.github/workflows/android-release.yml");
 check('android: the test build has its own id and version, so it installs beside the signed app', str_contains($gradle, 'applicationIdSuffix = ".test"') && str_contains($gradle, 'versionNameSuffix = "-test"'));

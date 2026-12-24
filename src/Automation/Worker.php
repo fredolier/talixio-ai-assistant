@@ -90,9 +90,7 @@ final class Worker
         $this->guard('gestures', fn() => $app->gestures()->remind());
         if ($now - $this->lastQuotas >= 60) { $this->lastQuotas = $now; $this->guard('quotas', fn() => $app->quotas()->check()); $this->guard('AI allowance', fn() => $app->aiGauge()->check()); } // adds up the month: once a minute is enough
         if (!Transfer::paused($store)) $this->guard('watchers', fn() => $app->watchers()->tick($now)); // 1.135.0 (J3-8): pages, certificates, dates; no model
-        $this->guard('talia wake', fn() => $app->taliaWake()->refresh()); // 1.164.0 (J6-1): the wake word's models, beside the app's build
-        $this->guard('talia pc', fn() => $app->taliaPc()->refresh()); // 1.219.0: talia-pc.exe, beside the app's build
-        $this->guard('talia app', fn() => $app->taliaApp()->refresh()); // 1.133.0: the Android app's newest build, signed here // 1.130.0: a quota at 80 % or 100 % warns once a month // 1.129.0: a gesture only you make, reminded when it is due // 1.116.0: a « yes » said aloud goes ahead once « stop » can no longer cancel it
+        $this->guard('talia downloads', fn() => $app->taliaGet()->follow()); // the Android app, talia-pc.exe, the wake word's models
         $this->guard('conductor', function () use ($app) { $c = $app->conductor(); if ($c->busy()) $c->poll(); }); // advance Tier-D code sessions only when any is live
         $this->guard('pilot', fn() => $app->pilot()->tick($now)); // the assistant looks at agents' questions
         if (!Transfer::paused($store) && $now - $this->lastFed >= 60) { $this->lastFed = $now; $this->guard('federation', fn() => $app->federation()->tick($now)); } // other people's assistants: poll, and the daily digest

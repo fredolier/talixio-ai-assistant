@@ -26,8 +26,8 @@ A release APK is signed only with the owner's key, given to the build through `T
 
 On each push to `main` that touches `android/` or `VERSION`, the workflow *android build* publishes the unsigned
 release APK and a description (`talia-unsigned.json`: version, sha256) in the pre-release `talia-build`. A server
-installed with `install.sh` fetches it (`TaliaApp::refresh`, from the worker and from `/api/talia/app`; at once with
-`talixio talia-apk fetch`), checks the sha256, signs it with its own key (`ApkSigner`: RSA 3072, made once in
+installed with `install.sh`, or run with Docker (1.258.0), fetches it (`TaliaApp::refresh`, from the worker and from
+*Download Talia*, `TaliaGet`; at once with `talixio talia-apk fetch`), checks the sha256, signs it with its own key (`ApkSigner`: RSA 3072, made once in
 `<data>/android/`, never leaves the server) and serves it. Android installs it from the link; the next versions carry
 the same key and install over it.
 

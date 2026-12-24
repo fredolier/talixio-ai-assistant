@@ -4599,6 +4599,8 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .talia-get-row h4{margin:0 0 var(--sp-2)}
 .talia-get-row p{margin:var(--sp-2) 0 0}
 .talia-get-qr{width:calc(var(--sp-6) * 6);margin-top:var(--sp-2)}
+.talia-get-row [role=status],.talia-get-row a+span{display:block;margin-top:var(--sp-1)}
+.talia-get-steps{margin:var(--sp-3) 0 0;padding-left:var(--sp-5);display:grid;gap:var(--sp-2);color:var(--muted-foreground)} .talia-get-steps code{overflow-wrap:anywhere;color:var(--foreground)}
 .talia-pc-pair{margin-top:var(--sp-3)}
 .talia-pc-cmd-row{align-items:center;gap:var(--sp-2);flex-wrap:nowrap}
 .talia-pc-cmd{flex:1 1 auto;min-width:0;word-break:break-all;font-size:var(--fs-1);padding:var(--sp-1) var(--sp-2);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--muted)}
