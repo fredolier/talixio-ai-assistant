@@ -69,6 +69,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `496-look.js` | The customer's look: theme, colour, logo, name of their organisation, and its card |
 | `497-trade.js` | The profession (what is out of sight, its words, its card) and the gauge of the AI left |
 | `498-simple.js` | The simple display a profession asks for and the first steps on Today |
+| `499-colleagues.js` | The manager's page: the people of their firm, under the name the firm chose |
 | `500-accessibility.js` | Pilotage's heading, the accessibility pass, one heading per page |
 | `510-signin.js` | The start after sign-in, the sign-in form, the composer's and the search's wiring |
 | `520-quotas.js` | Real costs, indicators, quotas |

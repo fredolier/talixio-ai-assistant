@@ -37,7 +37,7 @@ final class Tools
         'director' => [['direct', 'directive_', 'conductor_', 'ask_director', 'check_inbox'], '/directive|director|directeu?r|équipe|\bteam\b|en parallèle|in parallel|plusieurs (agents|rôles|workers)|several (agents|roles|workers)|worker|mission|chantier|orchestr|fan.?out|à la (fois|chaîne)|chacun|chaque (poster|contrat|concurrent|produit|item)|claude.?code|code session|session de code|agent de code|coding agent|conductor|chef d.orchestre|\bfleet\b|flotte|cloud session|session distante|remote control|priorit(y|ies|és)|\bagents?\b|pilote/iu', 'the director: run a team of worker roles toward one goal, delegate one to a Claude Code session, or drive a cloud orchestrator over the wider fleet'],
         // 1.217.1: the agent team (Fleet), the agents on the user's machines and the machines themselves had no group: in a focused
         // answer (the default with the European providers) the model never saw them and fell back on the director
-        'team' => [['team_'], '/équipe|\bteam\b|\bfleet\b|flotte|mission|code.image|image des sessions|session de code|code session|claude.?code|agent de code|coding agent|objectif|objective|\bagents?\b|vend|vente|commerciali|prospect|campagne|marketing|\bseo\b|verticalis|carte blanche|pipeline|propos(ition|al)s? d.équipe|compose|visibilit/iu', 'my agent team (Talixio Agent Network, Fleet): missions, Claude Code sessions and development objectives on its code projects, the visibility objective, team proposals'],
+        'team' => [['team_', 'goal_point', 'goal_decision'], '/équipe|\bteam\b|\bfleet\b|flotte|mission|code.image|image des sessions|session de code|code session|claude.?code|agent de code|coding agent|objectif|objective|\bagents?\b|vend|vente|commerciali|prospect|campagne|marketing|\bseo\b|verticalis|carte blanche|pipeline|propos(ition|al)s? d.équipe|compose|visibilit/iu', 'my agent team (Talixio Agent Network, Fleet): missions, Claude Code sessions and development objectives on its code projects, the visibility objective, team proposals'],
         'agents' => [['agents_', 'agent_', 'goal_'], '/\bagents?\b|claude.?code|session|objectif|\bgoal|machine|poste|\bpc\b|ordinateur|computer|remote control|priorit(y|ies|és)|forfait|quota/iu', 'the Claude Code agents on the user\'s own machines: list, start, stop, answer them, their priorities and knowledge, a goal on a folder'],
         'infra' => [['infra_'], '/infra|serveur|server|machine|\bparc\b|fleet|cve|faille|vulnerab|paquet|package|\bapt\b|debian|mise à jour|mises à jour|update|proxmox|conteneur|container|\bvm\b|backup|sauvegarde|monitor|surveill/iu', 'the servers (talixio-debian): their state, CVEs, proposals, a simulated then approved action'],
         'shell' => [['shell_', 'script_'], '/script|outil|\btools?\b|simulat|commande|command|shell|code|python|calcul|comput|csv|excel|xlsx|json|convert|graph|chart|zip|statisti/iu', 'run code in a sandbox (calculations, files, conversions)'],
@@ -1487,6 +1487,20 @@ final class Tools
     }
 
     /** Runs a tool for real (after approval, or for tools that don't need one). */
+    /** 1.248.0: for an unknown tool name, the three closest that exist, and tools_more; '' when none is close. */
+    public static function nearest(string $name, array $names): string
+    {
+        $n = strtolower(preg_replace('/^(functions?|tools?)[.:]/i', '', $name));
+        $scored = [];
+        foreach ($names as $k) {
+            $d = levenshtein(substr($n, 0, 255), $k);
+            if ($d <= max(2, intdiv(strlen($k), 3)) || ($n !== '' && (str_contains($k, $n) || str_contains($n, $k)))) $scored[$k] = $d;
+        }
+        asort($scored);
+        $best = array_slice(array_keys($scored), 0, 3);
+        return ($best ? '. Did you mean: ' . implode(', ', $best) . '?' : '') . ' Call tools_more to see the other tools.';
+    }
+
     public function execute(string $name, array $args): string
     {
         if (Library::$by === '' && $this->app->jobId === null) { // files it changes show "by the assistant" in Recent changes
@@ -1494,7 +1508,7 @@ final class Tools
             try { return $this->execute($name, $args); } finally { Library::$by = ''; }
         }
         if (!isset($this->tools[$name])) {
-            $out = "error: unknown tool $name";
+            $out = "error: unknown tool $name" . self::nearest($name, array_keys($this->tools)); // 1.248.0: the names it may have meant
         } else {
             try { $out = self::badArgs($this->tools[$name][0]['parameters'], $args) ?? (string)($this->tools[$name][1])($args); }
             catch (\TypeError $e) { // a wrong argument that got past the schema check: its name only, never a path or a stack

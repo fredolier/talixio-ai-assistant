@@ -24,14 +24,30 @@ The files are named after their subject, not after a class:
 | `ui_*`, `assess_f`, `controls`, `selects` | the page's HTML and CSS, read without a browser |
 | `servers`, `frankenphp_config`, `web_*`, `threadsafe`, `bodycap` | the web server |
 | `fleet`, `admin*`, `stack_*`, `dockerignore` | the multi-user server |
-| `web1`, `web2`, `routes_census` | the routes of the web API |
+| `web1`, `web2`, `web_api`, `routes_census` | the routes of the web API |
 | `assess_*`, `sec_s1`, `lowsec` | the attacks found by a review, each replayed |
 
 `tests/fakes/` holds stand-ins for the outside services (mail, Google, a model…); nothing here calls a real one.
 
+## What do they go through?
+
+`php tests/coverage.php` runs the whole PHP suite, several files at a time, and gives the share of lines reached for each file
+and each folder of `src/`. It needs the extension pcov (`apt install php-pcov`), and nothing in the project.
+
+| To know | Command |
+|---|---|
+| Everything, in lines | `php tests/coverage.php` |
+| One class, and its lines that no test reaches | `php tests/coverage.php --class=Links sso web_api` |
+| Its branches too: each side of an `if`, a `?:`, an `&&` | the same with `--branches` (Xdebug: `apt install php-xdebug`) |
+
+Without a test file, all of them run. `--branches` on all of `src/` is far too slow: name the classes, `--class=Auth,Links`.
+The servers started by the tests are counted too; the browser suite is not, nor a process stopped by a signal. So a low figure
+is a question, not a verdict: `Web/InFlight.php` is tested in the browser only.
+
 ## Writing one
 
 - Start with `require_once __DIR__ . '/../helpers.php';`, then `check('subject: what must be true', $ok, $detail)`.
+- `with_env(['NAME' => 'value'], fn() => …)` sets variables for one call and puts them back.
 - `test_dir('name')` gives a folder removed at the end, `web_app($dir)` the web app on a free port, `FakeModel` a model.
 - Put back every environment variable you set: the files share one process in `run.php`.
 - A security fix comes with a check that replays the attack, seen failing before the fix.

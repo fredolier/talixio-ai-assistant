@@ -737,7 +737,7 @@ final class Privacy
         $auth = new Auth($this->app);
         $security = [
             ['label' => 'HTTPS', 'ok' => str_starts_with($this->app->shares()->baseUrl(), 'https://') || $this->app->shares()->baseUrl() === ''],
-            ['label' => 'Two-step sign-in', 'ok' => $auth->totpEnabled()],
+            ['label' => 'Two-step sign-in', 'ok' => $auth->twoSteps()],
             ['label' => 'Nightly backups'] + (function () { $b = $this->app->backup()->status(); return ['ok' => in_array($b['state'], ['ok', 'never'], true), 'state' => $b['state'], 'last' => $b['last'], 'error' => $b['error']]; })(), // its real state (audit Q15)
         ];
         $spaces = array_map(fn($s) => ['id' => (int)$s['id'], 'name' => $s['id'] ? $s['name'] : I18n::t($this->app, 'General'), 'level' => $s['privacy'] ?? 'internal', 'color' => $s['color']], $this->app->spaces()->all());

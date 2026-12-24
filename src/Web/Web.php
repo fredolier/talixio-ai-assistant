@@ -24,6 +24,7 @@ final class Web
         if (preg_match('#^/cal/tasks-([0-9a-f]{40})\.ics$#', $path, $cm) && $method === 'GET') { $this->tasksIcs($cm[1]); return; } // calendar apps have no session
         if (preg_match('#^/s/([A-Za-z0-9_-]{20,64})(?:/(view|download|thumb|zip)(?:/(\d+))?)?/?$#', $path, $sm)) { $this->sharePage($sm[1], $sm[2] ?? '', (int)($sm[3] ?? 0), $method); return; } // links for people outside
         if ($path === '/guest' || str_starts_with($path, '/guest/')) { (new GuestPages($this->app, $this))->handle($method, $path); return; } // people invited to folders: their own account and session
+        if (str_starts_with($path, Welcome::PATH)) { (new Welcome($this->app))->handle($this, $method, substr($path, strlen(Welcome::PATH))); return; } // the access link the server sent: no session yet
         if (str_starts_with($path, '/wopi/files/')) { $this->wopi($method, substr($path, strlen('/wopi/files'))); return; } // 1.96.0: Collabora calling back, its token instead of a session
         if ($path === '/sso' && $method === 'GET') { $this->ssoEnter((string)($_GET['t'] ?? '')); return; } // opened from the person's other assistant
         if ($path === '/theme/logo') { $this->app->theme()->send(); return; } // 1.247.0: the customer's logo, on the sign-in page too
@@ -85,9 +86,9 @@ final class Web
             $package = $path === '/api/spaces/import' && $method === 'POST'; // a .zip, read as a stream below
             $piece = $method === 'POST' && preg_match('#^/api/recordings/([a-f0-9]{16})/chunk$#', $path, $rm); // audio, not JSON
             $form = str_starts_with(strtolower((string)($_SERVER['CONTENT_TYPE'] ?? '')), 'multipart/form-data'); // parsed by PHP into $_POST and $_FILES
-            $signed = !empty($_SESSION['ok']) && ($_SESSION['gen'] ?? '') === $this->auth()->generation();
+            $signed = $this->sessionRight();
             $body = $package || $piece || $form ? [] : $this->jsonBody($signed ? self::MAX_JSON : self::MAX_JSON_PUBLIC);
-            if ($path === '/api/login' && $method === 'POST') { $this->login((string)($body['password'] ?? ''), (string)($body['code'] ?? '')); return; }
+            if ($path === '/api/login' && $method === 'POST') { $this->login((string)($body['password'] ?? ''), (string)($body['code'] ?? ''), $body); return; }
             if ($path === '/api/pair' && $method === 'POST') { $this->pairEnter((string)($body['token'] ?? '')); return; } // 1.102.0: a phone with the code another device shows
             if ($path === '/api/passkey/options' && $method === 'POST') { $this->passkeyOptions(); return; } // 1.108.0: sign in with a passkey
             if ($path === '/api/passkey/login' && $method === 'POST') { $this->passkeyEnter($body); return; }
@@ -225,7 +226,7 @@ final class Web
     {
         $area = explode('/', $path)[2] ?? '';
         return match ($area) {
-            'logout', 'devices', 'passkeys', 'status', 'home', 'assistants', 'claude-login', 'transfer', 'settings', 'trade', 'theme', 'gauge', 'sovereign', 'security', 'update', 'doctor', 'speed', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
+            'logout', 'devices', 'passkeys', 'status', 'home', 'assistants', 'claude-login', 'transfer', 'settings', 'trade', 'theme', 'colleagues', 'gauge', 'sovereign', 'security', 'update', 'doctor', 'speed', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
             'messages', 'chat', 'spaces', 'feedback', 'capture', 'search', 'approvals', 'team', 'conductor', 'pilot', 'federation' => $this->routeChat($m, $path, $b),
             'tasks', 'heartbeats', 'heartbeat', 'jobs', 'directives', 'mail', 'contacts' => $this->routeWork($m, $path, $b),
             'google', 'microsoft', 'spotify', 'oauth', 'legifrance', 'connectors', 'site-apis', 'mcp', 'store', 'shell', 'meaning', 'dav' => $this->routeConnectors($m, $path, $b),
@@ -246,15 +247,18 @@ final class Web
             $path === '/api/devices' && $m === 'GET' => ['current' => self::device(), 'devices' => $this->devices()->list()],
             $path === '/api/devices/pair' && $m === 'POST' => $this->devices()->pair(self::device(), $this->auth()->generation()),
             (bool)preg_match('#^/api/devices/pair/([0-9a-f]{16})$#', $path, $mm) && $m === 'GET' => $this->devices()->pairState($mm[1], self::device()) ?? $this->fail(404, 'Not found.'),
-            $path === '/api/devices/revoke-others' && $m === 'POST' => ['ok' => true, 'count' => $this->devices()->revokeOthers(self::device())],
+            $path === '/api/devices/revoke-others' && $m === 'POST' => ['ok' => true, 'count' => $this->revokeOtherDevices()],
             (bool)preg_match('#^/api/devices/([^/]{1,64})/revoke$#', $path, $mm) && $m === 'POST' => $this->revokeDevice($mm[1]),
             $path === '/api/passkeys' && $m === 'GET' => ['passkeys' => $this->passkeys()->list($this->auth()->passwordGeneration()), 'origin' => Auth::origin(), 'rp' => Passkeys::rpId(Auth::origin())],
             $path === '/api/passkeys/options' && $m === 'POST' => $this->passkeyCreateOptions(),
             $path === '/api/passkeys' && $m === 'POST' => $this->passkeyRegister($b),
             (bool)preg_match('#^/api/passkeys/([A-Za-z0-9_-]{16,1400})/delete$#', $path, $mm) && $m === 'POST' => $this->passkeys()->delete($mm[1]) ? ['ok' => true] : $this->fail(404, 'This passkey is no longer here.'),
             $path === '/api/status' => $this->status(),
+            $path === '/api/colleagues' && $m === 'GET' => $this->colleagues()->page(),
+            $path === '/api/colleagues' && $m === 'POST' => $this->askColleagues($b),
             $path === '/api/home' && $m === 'GET' => (new HomePage($this->app))->data(), // 1.236.0: « Today »
             $path === '/api/assistants' && $m === 'GET' => ['current' => $this->app->links()->current(), 'assistants' => $this->app->links()->list()],
+            $path === '/api/assistants/confirm' && $m === 'POST' => $this->confirmLink(!empty($b['allow'])),
             $path === '/api/assistants/go' && $m === 'POST' => ['url' => $this->app->links()->ticket((string)($b['to'] ?? ''))],
             $path === '/api/claude-login/start' && $m === 'POST' => (new ClaudeLogin($this->app))->start(),
             $path === '/api/claude-login/code' && $m === 'POST' => (new ClaudeLogin($this->app))->finish((string)($b['code'] ?? '')),
@@ -292,7 +296,8 @@ final class Web
             $path === '/api/sovereign/apply' && $m === 'POST' => $this->sovereignApply($b),
             $path === '/api/sovereign/lock' && $m === 'POST' => $this->sovereignLock($b),
             $path === '/api/settings/password' && $m === 'POST' => $this->changePassword($b),
-            $path === '/api/security' => ['totp' => $this->auth()->totpEnabled()],
+            $path === '/api/security' => ['totp' => $this->auth()->totpEnabled(), 'mail' => $this->mailStepState()],
+            (bool)preg_match('#^/api/security/mail/(setup|enable|disable)$#', $path, $mm) && $m === 'POST' => $this->mailStepChange($mm[1], $b),
             (bool)preg_match('#^/api/security/totp/(setup|enable|disable)$#', $path, $mm) && $m === 'POST' => $this->totp($mm[1], $b),
             $path === '/api/update' => ['installed' => $this->app->updater()->installed(), 'version' => $this->app->updater()->version(),
                 'status' => $this->app->updater()->status(), 'auto' => $this->app->cfg->autoUpdate],
@@ -1059,8 +1064,8 @@ final class Web
             'channels' => ['web' => true, 'telegram' => $c->telegramToken !== '', 'email' => $this->app->email()->canReceive(),
                 'signal' => $this->app->signal()->enabled(), 'ntfy' => $c->ntfyUrl !== ''],
             'heartbeat_minutes' => $c->heartbeatMinutes, 'paused' => Transfer::paused($this->app->store),
-            'model_problem' => $c->modelProblem(), 'claude_code' => ClaudeLogin::installed($c), 'assistants' => $this->app->links()->list(), 'assistant' => $this->app->links()->current(),
-            'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet(), 'office' => $c->collaboraUrl !== '', 'trade' => $this->app->trade()->status(), 'gauge' => $c->trade !== '' || AiGauge::included() ? $this->app->aiGauge()->data() : null];
+            'model_problem' => $c->modelProblem(), 'claude_code' => ClaudeLogin::installed($c), 'assistants' => $this->app->links()->list(), 'assistant' => $this->app->links()->current(), 'link_ask' => $this->linkAsk(),
+            'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet(), 'office' => $c->collaboraUrl !== '', 'trade' => $this->app->trade()->status(), 'colleagues' => Colleagues::on(), 'gauge' => $c->trade !== '' || AiGauge::included() ? $this->app->aiGauge()->data() : null];
     }
 
     private function channels(): array
@@ -1129,7 +1134,7 @@ final class Web
         // the session cookie is not always sent with a share (it comes from another app): without it,
         // shares are small and rate-limited, so nobody can fill the disk by posting here
         $signedIn = false;
-        if (isset($_COOKIE[self::cookie('talixio')])) { $this->startSession(); $signedIn = !empty($_SESSION['ok']) && ($_SESSION['gen'] ?? '') === $this->auth()->generation(); session_write_close(); }
+        if (isset($_COOKIE[self::cookie('talixio')])) { $this->startSession(); $signedIn = $this->sessionRight() && (($_SESSION['dev'] ?? '') === '' || $this->devices()->seen((string)$_SESSION['dev'], Auth::clientIp())); session_write_close(); }
         $ip = Auth::clientIp();
         if (!$signedIn) {
             if ($this->auth()->count("share:$ip", 3600) >= Auth::MAX_SHARES_HOUR) {
@@ -1350,6 +1355,60 @@ final class Web
         Settings::setTotp($dir, '');
         $this->renewSession();
         return ['ok' => true, 'totp' => false];
+    }
+
+    private function colleagues(): Colleagues { return Colleagues::on() ? new Colleagues($this->app) : $this->fail(404, 'not found'); }
+
+    /** What the manager asks for their people: confirmed each time by the sign-in code, so an open session is not enough. */
+    private function askColleagues(array $b): array
+    {
+        $c = $this->colleagues(); $auth = $this->auth(); $ip = Auth::clientIp();
+        if (!$auth->totpEnabled()) $this->fail(403, 'Turn on two-step sign-in first: its code confirms each change here.');
+        $c->check($b); // a mistake in the form does not use the code
+        if (($wait = $auth->lockedFor($ip)) > 0) $this->fail(429, 'Too many wrong passwords. Try again in ' . self::minutes($wait) . '.');
+        if (!$auth->checkCode($auth->totpSecret(), (string)($b['code'] ?? ''))) { $auth->failed($ip); $this->fail(403, 'Wrong code.'); }
+        return $c->ask($b);
+    }
+
+    /** 1.249.0: the code by email as Settings show it. */
+    private function mailStepState(): array
+    {
+        $email = $this->auth()->signinEmail();
+        return ['on' => $email !== '', 'email' => $email, 'suggested' => $this->app->cfg->emailTo, 'locked' => $this->auth()->signinEmailLocked(), 'can_send' => $this->app->email()->canSend()];
+    }
+
+    /** The code by email: setup (a code goes to the address, nothing changes yet), enable (with that code and the password), disable (with the password). */
+    private function mailStepChange(string $action, array $b): array
+    {
+        $auth = $this->auth(); $dir = $this->app->cfg->dataDir;
+        if ($auth->signinEmailLocked()) $this->fail(403, 'Set by your administrator on the admin page: it cannot be changed here.');
+        if ($action === 'setup') {
+            $email = trim((string)($b['email'] ?? ''));
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $this->fail(400, 'This is not an email address.');
+            session_start();
+            $pending = $this->sendMailCode($email, $_SESSION['mail_setup']['code'] ?? []);
+            $_SESSION['mail_setup'] = ['email' => $email, 'code' => $pending];
+            session_write_close();
+            return ['ok' => true, 'email' => $email];
+        }
+        $this->checkSecret((string)($b['password'] ?? '')); // a stolen session cannot lock the owner out with its own address, nor turn the code off
+        if ($action === 'disable') {
+            $was = $auth->signinEmail();
+            Settings::setSigninEmail($dir, '');
+            $this->renewSession();
+            if ($was !== '') $this->app->notifier()->notify('Sign-in code by email turned off', "Signing in to {$this->app->cfg->name} no longer asks for a code by email. If it wasn't you, change your password.", type: 'security');
+            return ['ok' => true, 'mail' => $this->mailStepState()];
+        }
+        session_start();
+        $setup = $_SESSION['mail_setup'] ?? ['email' => '', 'code' => []]; $code = $setup['code'];
+        $right = $this->mailCode()->check($code, (string)($b['code'] ?? ''), $auth->mailStepFor($setup['email']));
+        if ($right) unset($_SESSION['mail_setup']); else $_SESSION['mail_setup']['code'] = $code;
+        session_write_close();
+        if (!$right) $this->fail(400, 'Wrong code, or it is too old. Ask for another one.');
+        Settings::setSigninEmail($dir, $setup['email']);
+        $this->renewSession(); // this device stays signed in, the others sign in again with a code
+        $this->browsers()->remember(self::device());
+        return ['ok' => true, 'mail' => $this->mailStepState()];
     }
 
     private function auth(): Auth { return $this->auth ??= new Auth($this->app); }
@@ -2220,7 +2279,7 @@ final class Web
     }
 
     /** A cookie name of this instance: several instances under one address (fleet path mode) don't share cookies. */
-    private static function cookie(string $name): string
+    public static function cookie(string $name): string
     {
         $base = Config::basePath();
         return $base === '' ? $name : $name . '_' . substr(sha1($base), 0, 8);
@@ -2233,9 +2292,10 @@ final class Web
         session_save_path($dir);
         $base = Config::basePath();
         session_name(self::cookie('talixio')); // instances under one address keep separate sessions
-        session_set_cookie_params(['lifetime' => 60 * 60 * 24 * 30, 'httponly' => true, 'samesite' => 'Lax', 'path' => $base . '/', // 1.99.2: Lax, see the Sec-Fetch-Site check in handle()
+        $lasts = $this->app->cfg->sessionHours * 3600 ?: Devices::IDLE;
+        session_set_cookie_params(['lifetime' => $lasts, 'httponly' => true, 'samesite' => 'Lax', 'path' => $base . '/', // 1.99.2: Lax, see the Sec-Fetch-Site check in handle()
             'secure' => Auth::secureCookies($this->app->cfg->publicUrl)]);
-        ini_set('session.gc_maxlifetime', (string)(60 * 60 * 24 * 30));
+        ini_set('session.gc_maxlifetime', (string)max($lasts, Devices::IDLE));
         ini_set('session.use_strict_mode', '1'); // 1.68.3: an id this server did not make is replaced, never adopted
         session_start();
     }
@@ -2266,8 +2326,9 @@ final class Web
         return match (strtoupper(substr($v, -1))) { 'G' => $n << 30, 'M' => $n << 20, 'K' => $n << 10, default => $n };
     }
 
-    /** Password, then the authenticator code when two-step sign-in is on. Failed attempts lock the address for a while. */
-    private function login(string $password, string $code): void
+    /** Password, then the authenticator code when two-step sign-in is on, or a code by email when that is on and the browser is
+     *  not a known one. Failed attempts lock the address for a while. $b: resend, remember (the code by email). */
+    private function login(string $password, string $code, array $b = []): void
     {
         $auth = $this->auth(); $ip = Auth::clientIp();
         $tooMany = function (int $wait): void { header('Retry-After: ' . $wait); $this->fail(429, 'Too many failed attempts. Try again in ' . self::minutes($wait) . '.'); };
@@ -2277,7 +2338,7 @@ final class Web
         // the same answer as before, right password or not, so the pause gives nothing away.
         if (($all = $auth->lockedFor($ip)) > 0) {
             $ok = $auth->hasPassword() && $auth->checkPassword($password)
-                && ($auth->knownGood($ip) || ($auth->totpEnabled() && trim($code) !== '' && $auth->checkCode($auth->totpSecret(), $code)));
+                && ($auth->knownGood($ip) || $this->browsers()->known() || ($auth->totpEnabled() && trim($code) !== '' && $auth->checkCode($auth->totpSecret(), $code)));
             if (!$ok) $tooMany($all);
         }
         if (!$auth->hasPassword() || !$auth->checkPassword($password)) { $auth->failed($ip); $this->fail(401, 'Wrong password.'); }
@@ -2285,18 +2346,56 @@ final class Web
             if (trim($code) === '') { $this->json(['error' => 'Enter the 6-digit code from your authenticator app.', 'need_code' => true], 401); return; }
             if (!$auth->checkCode($auth->totpSecret(), $code)) { $auth->failed($ip); $this->json(['error' => 'Wrong code.', 'need_code' => true], 401); return; }
         }
-        $this->signedInWith('password');
+        elseif (!$auth->totpEnabled() && $auth->signinEmail() !== '' && !$this->browsers()->known() && !$this->mailStep($auth->signinEmail(), $code, !empty($b['resend']))) return;
+        $this->signedInWith('password', ($b['remember'] ?? true) !== false);
     }
+
+    /** The password was right in a browser this assistant does not know: a code by email. Answers, and says false, until it is right. */
+    private function mailStep(string $email, string $code, bool $resend): bool
+    {
+        $auth = $this->auth(); $ip = Auth::clientIp(); $for = $auth->mailStepFor($email);
+        $pending = $_SESSION['mail_code'] ?? [];
+        $ask = fn(string $error) => $this->json(['error' => $error, 'need_code' => true, 'by_mail' => MailCode::hidden($email), 'days' => $this->app->cfg->signinTrustDays], 401);
+        if (trim($code) !== '' && !$resend) {
+            $right = $this->mailCode()->check($pending, $code, $for);
+            if ($right) { unset($_SESSION['mail_code']); return true; }
+            $_SESSION['mail_code'] = $pending;
+            $auth->failed($ip);
+            $ask($this->mailCode()->alive($pending, $for) ? 'Wrong code.' : 'This code no longer works. Ask for another one.');
+            return false;
+        }
+        if ($resend || !$this->mailCode()->alive($pending, $for)) $_SESSION['mail_code'] = $this->sendMailCode($email, $pending);
+        $ask('Enter the 6-digit code sent to your email address.');
+        return false;
+    }
+
+    /** Sends a code; one that cannot leave is said to the person, with the reason in the server's log. */
+    private function sendMailCode(string $email, array $pending): array
+    {
+        try { return $this->mailCode()->send($email, $this->auth()->mailStepFor($email), $pending, Auth::clientIp()); }
+        catch (\InvalidArgumentException $e) { $this->fail(429, $e->getMessage()); }
+        catch (\RuntimeException $e) {
+            Log::warn("web: the sign-in code could not be sent: {$e->getMessage()}");
+            $this->fail(503, 'The code could not be sent. Use a passkey or a device already signed in, or ask whoever runs this server.');
+        }
+    }
+
+    private function mailCode(): MailCode { return new MailCode($this->app, $this->auth()); }
+    private function browsers(): KnownBrowsers { return $this->browsers ??= new KnownBrowsers($this->app, $this->auth()); }
+    private ?KnownBrowsers $browsers = null;
 
     /** The password (and code) or a passkey were right: this address is cleared, a new device signs in, and the person's
      *  linked assistants open too (1.100.0): a ticket for each, which the browser presents in the background (/sso?bg=1).
      *  Only these give them: a session opened by a ticket or a pairing hands out none. */
-    private function signedInWith(string $via): void
+    private function signedInWith(string $via, bool $remember = false): void
     {
         $auth = $this->auth(); $ip = Auth::clientIp();
         $auth->clear("login:$ip");
         $auth->rememberGood($ip);
-        $this->signIn($this->devices()->add((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), $via, '', $ip));
+        $dev = $this->devices()->add((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), $via, '', $ip);
+        $this->signIn($dev);
+        if ($this->browsers()->known()) $this->browsers()->moved($dev);
+        elseif ($remember) $this->browsers()->remember($dev);
         $open = [];
         foreach ($this->app->links()->list() as $l) {
             try { $open[] = ['id' => $l['id'], 'url' => $this->app->links()->ticket($l['id']) . '&bg=1']; } catch (\InvalidArgumentException) {}
@@ -2313,7 +2412,10 @@ final class Web
         $_SESSION['dev'] = $dev;
     }
 
-    private function devices(): Devices { return $this->devices ??= new Devices($this->app->store); }
+    /** Does this session hold a sign-in made under the current password (and second step)? Its device is checked apart. */
+    private function sessionRight(): bool { return !empty($_SESSION['ok']) && ($_SESSION['gen'] ?? '') === $this->auth()->generation(); }
+
+    private function devices(): Devices { return $this->devices ??= new Devices($this->app->store, $this->app->cfg->sessionHours * 3600); }
     private function passkeys(): Passkeys { return $this->passkeys ??= new Passkeys($this->app->store); }
     private ?Passkeys $passkeys = null;
 
@@ -2394,7 +2496,36 @@ final class Web
     private function revokeDevice(string $id): array
     {
         if (!$this->devices()->revoke($id)) $this->fail(404, 'This device is no longer signed in.');
+        $this->browsers()->forget($id); // 1.249.0: a lost device is asked for the emailed code again
         return ['ok' => true, 'self' => $id === self::device()];
+    }
+
+    /** How long the question about another assistant waits for the person to sign in here. */
+    private const LINK_ASK = 900;
+
+    /** The assistant whose access was renewed and that would open this one: the person is asked, once signed in here. */
+    private function linkAsk(): ?array
+    {
+        $ask = $_SESSION['link_ask'] ?? null;
+        if (!$ask || $ask['until'] < time()) return null;
+        return current(array_filter($this->app->links()->list(), fn($x) => $x['id'] === $ask['from'])) ?: null;
+    }
+
+    private function confirmLink(bool $allow): array
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+        $ask = $_SESSION['link_ask'] ?? null; $known = $this->linkAsk();
+        unset($_SESSION['link_ask']);
+        session_write_close();
+        if (!$known) $this->fail(400, 'This question has ended. Open this assistant again from the other one.');
+        if ($allow) $this->app->links()->allow($ask['from'], $ask['renewal']);
+        return ['ok' => true];
+    }
+
+    private function revokeOtherDevices(): int
+    {
+        $this->browsers()->forgetOthers(self::device());
+        return $this->devices()->revokeOthers(self::device());
     }
 
     /** A ticket from the person's other assistant opens a session here (Links); without a valid one, the sign-in page. */
@@ -2402,10 +2533,11 @@ final class Web
     {
         header('Cache-Control: no-store'); header('Referrer-Policy: no-referrer');
         $this->startSession();
-        if (($from = $this->app->links()->verify($ticket)) !== null) {
+        $links = $this->app->links();
+        if (($from = $links->verify($ticket)) !== null) {
             $this->signIn($this->devices()->add((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'link', $from, Auth::clientIp()));
             $_SESSION['sso_from'] = $from;
-        }
+        } elseif ($links->unconfirmed && empty($_GET['bg'])) $_SESSION['link_ask'] = $links->unconfirmed + ['until' => time() + self::LINK_ASK]; // asked once signed in
         session_write_close();
         if (!empty($_GET['bg'])) { http_response_code(204); return; } // 1.100.0: presented in the background by the sign-in to another assistant
         header('Location: ' . Config::basePath() . '/', true, 303);
@@ -2730,7 +2862,7 @@ final class Web
         $_SESSION['ok'] = true;
         $_SESSION['gen'] = $this->auth()->generation();
         session_write_close();
-        $this->devices()->revokeOthers(self::device()); // 1.102.0: the others are signed out: off the list too
+        $this->revokeOtherDevices(); // 1.102.0: the others are signed out: off the list too
     }
 
     private function logout(): array

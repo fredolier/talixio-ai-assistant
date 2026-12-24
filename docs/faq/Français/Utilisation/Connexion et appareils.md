@@ -35,5 +35,18 @@
   - **Clés d’accès** les liste, chacune avec son appareil et sa dernière utilisation ; **Supprimer** en retire une (cet
     appareil redemande le mot de passe). Le mot de passe marche toujours. Le changer supprime toutes les clés d’accès ;
     activer ou couper le code d’authentification les garde.
+- **Un code par mail (1.249.0) :** Réglages → *Sécurité*, onglet **Code par mail**.
+  - Après votre mot de passe, un navigateur que l’assistant ne connaît pas demande un code à 6 chiffres envoyé à votre adresse.
+    Tapez-le, il n’y a pas de bouton à presser. Quelqu’un qui apprend votre mot de passe ne peut toujours pas entrer.
+  - Il n’est plus demandé dans ce navigateur pendant 30 jours. Décochez la case sur un ordinateur qui n’est pas le vôtre.
+  - Le code sert une fois, pendant 10 minutes, dans le navigateur qui l’a demandé. *Envoyer un autre code* est possible après
+    30 secondes.
+  - Pour l’activer : votre adresse, le code reçu, votre mot de passe. Vos autres appareils se reconnectent une fois.
+  - La messagerie de l’assistant doit d’abord être réglée (*Canaux*). Quand votre administrateur exige le code, c’est le serveur
+    qui l’envoie, et il ne peut pas être désactivé ici.
+  - Avec une application d’authentification, c’est son code qui est demandé et aucun mail ne part. Une clé d’accès n’en a pas
+    besoin.
+- **Durée d’une connexion (1.249.0) :** même page, onglet **Durée d’une connexion** : de 8 heures à 90 jours, comptés depuis la
+  connexion, sur chaque appareil. Par défaut, vous restez connecté tant que vous revenez dans les 30 jours.
 - **Assistants liés :** un téléphone appairé à l’un de vos assistants peut entrer dans les autres par celui-ci (leur page
   de connexion le propose), voir *Plusieurs personnes sur un serveur*.

@@ -15,6 +15,7 @@ Ollama, l'agent et la page d'administration, puis affiche un **code de mise en r
 - **Personnes** : *+ Nouvelle personne* (l'adresse et un premier mot de passe à transmettre), démarrer,
   arrêter, redémarrer, vérifier, sauvegarder, limites (mémoire, processeurs), nouveau mot de passe,
   réinitialiser la connexion en deux étapes, retirer (avec ou sans ses données).
+  Des données laissées ne reviennent qu'à la même personne : pour une nouvelle personne au même identifiant, la page demande d'abord.
 - *Depuis un autre serveur* : faire venir un assistant existant (voir *Transférer un assistant*).
 - **Services** : activer la recherche dans la mémoire, la transcription, la voix de Talia, les documents et les prévisions (voir *Services du serveur*).
 - **Mises à jour**, **Réglages** (domaine, adresses en /personne ou en sous-domaines, limites par
@@ -102,6 +103,16 @@ Actions → *Métier, fonctions et quota d'IA…* (depuis 1.244.0) :
   personne dépense avec sa propre clé compte aussi.
 - Le changement s'applique quand l'assistant est recréé : *Reconstruire le conteneur*, ou la prochaine mise à jour.
 
+## La connexion, assistant par assistant (depuis 1.249.0)
+*Actions* → **Connexion…** :
+- **Code par mail** : un navigateur que l'assistant ne connaît pas donne, après le mot de passe, un code envoyé à l'adresse de la
+  personne. C'est le serveur qui l'envoie, avec sa propre boîte (`talixio-assistant mail`). Sans cette boîte, ou sans adresse, le
+  code n'est pas demandé, et la page le dit.
+- **Durée d'une connexion**, et combien de temps un navigateur reste reconnu.
+
+Ce que vous choisissez ici est verrouillé dans les Réglages de la personne. L'assistant redémarre. Le fichier d'un client règle la
+même chose avec `signin`.
+
 ## Un serveur installé depuis le fichier d'un client (depuis 1.246.0)
 Le paquet Debian `talixio-assistant` installe ce serveur et ses assistants à partir d'un seul fichier, sans la page
 d'administration : `sudo talixio-assistant apply client.json --check` dit ce qui changerait, et la même commande sans
@@ -157,6 +168,8 @@ avec les règles de leur niveau de confidentialité).
   dernier en premier. La liste est gardée par le navigateur, pas par le serveur : un nouvel appareil
   n'affiche que *Ouvrez l'adresse qu'on vous a donnée.* Avec une adresse par assistant
   (`alex-travail.example.com`), la racine ne les voit pas et garde cette phrase.
+- **Après un lien d'accès ou un nouveau mot de passe (1.249.1) :** cet assistant n'ouvre plus les autres tout seul. La première fois,
+  l'autre demande sa propre connexion, puis s'il faut le laisser entrer de nouveau. N'acceptez que si c'est vous qui avez renouvelé l'accès.
 - Retirer un lien change les clés des assistants concernés : les tickets faits avant ne marchent plus.
 
 ## Bon à savoir

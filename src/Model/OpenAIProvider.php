@@ -36,6 +36,7 @@ final class OpenAIProvider implements Provider
             $cached = (int)($usage['prompt_tokens_details']['cached_tokens'] ?? 0);
             $onUsage(['model' => $this->tier->model, 'in' => (int)($usage['prompt_tokens'] ?? 0) - $cached,
                 'out' => (int)($usage['completion_tokens'] ?? 0), 'cache_read' => $cached, 'cache_write' => 0, 'cost' => null]);
+            if (empty($m['tool_calls']) && ($calls = self::textToolCalls(self::text($m['content'] ?? ''), $tools->names()))) { $m['tool_calls'] = $calls; $m['content'] = null; } // 1.248.0
             if (empty($m['tool_calls'])) {
                 $text = self::text($m['content'] ?? '');
                 // 1.47.1: after its tools, gpt-oss (and other reasoning models) can end with nothing but reasoning: asked once for the answer
@@ -51,7 +52,8 @@ final class OpenAIProvider implements Provider
             $msgs[] = $m;
             $images = [];
             foreach ($m['tool_calls'] as $c) {
-                $args = json_decode($c['function']['arguments'] ?: '{}', true) ?: [];
+                $args = self::args($c['function']['arguments'] ?? '');
+                if (is_string($args)) { $msgs[] = ['role' => 'tool', 'tool_call_id' => $c['id'], 'content' => $args]; continue; } // 1.248.0: said to the model, not run with nothing
                 if ($onEvent) $onEvent(['type' => 'tool', 'name' => $c['function']['name'], 'input' => $args]);
                 [$out, $imgs] = Content::toolImages($tools->run($c['function']['name'], $args));
                 array_push($images, ...$imgs);
@@ -80,6 +82,53 @@ final class OpenAIProvider implements Provider
         $u = $r['usage'] ?? ['prompt_tokens' => (int)(strlen(json_encode($msgs)) / 4), 'completion_tokens' => 0];
         $onUsage(['model' => $this->tier->model, 'in' => (int)($u['prompt_tokens'] ?? 0), 'out' => (int)($u['completion_tokens'] ?? 0), 'cache_read' => 0, 'cache_write' => 0, 'cost' => null]);
         return self::text($r['choices'][0]['message']['content'] ?? '');
+    }
+
+    /**
+     * 1.248.0: a tool call's arguments as an array. Some models (open-weight ones behind vLLM, some European endpoints) send
+     * them fenced in ```json, with a trailing comma, or already decoded: repaired when that is all. Otherwise the error is
+     * returned as a string, for the model to call again: before, the tool ran with no arguments and failed further away.
+     */
+    public static function args(mixed $raw): array|string
+    {
+        if (is_array($raw)) return $raw;
+        $raw = trim((string)$raw);
+        if ($raw === '') return [];
+        $try = [$raw, preg_replace('/^```(?:json)?\s*|\s*```$/i', '', $raw)];
+        $try[] = preg_replace('/,\s*([}\]])/', '$1', (string)$try[1]);
+        foreach ($try as $t) {
+            $v = json_decode((string)$t, true);
+            if (is_string($v)) $v = json_decode($v, true); // an object encoded twice
+            if (is_array($v)) return $v;
+            if ($v === null && strtolower(trim((string)$t)) === 'null') return []; // « null » for a tool without arguments
+        }
+        $why = json_last_error() === JSON_ERROR_NONE ? 'not a JSON object' : 'not valid JSON (' . json_last_error_msg() . ')';
+        return "error: the arguments of this call are $why. Call the tool again with its arguments as one JSON object.";
+    }
+
+    /**
+     * 1.248.0: a tool call written in the text instead of the API's tool_calls, as some open-weight models do: the whole
+     * answer is `<tool_call>{"name": …, "arguments": {…}}</tool_call>` (one or more), or one such JSON object, fenced or
+     * not. Only names of tools offered to this answer count; a tool call quoted inside prose is left as text.
+     * @param string[] $known @return array the calls in the API's shape ([] when the text is not only calls)
+     */
+    public static function textToolCalls(string $text, array $known): array
+    {
+        $text = trim($text);
+        if ($text === '' || !str_contains($text, '"name"')) return [];
+        $blocks = [];
+        if (preg_match_all('#<tool_call>\s*(.*?)\s*</tool_call>#s', $text, $mm)) {
+            if (trim((string)preg_replace('#<tool_call>.*?</tool_call>#s', '', $text)) !== '') return [];
+            $blocks = $mm[1];
+        } else $blocks = [preg_replace('/^```(?:json)?\s*|\s*```$/i', '', $text)];
+        $calls = [];
+        foreach ($blocks as $i => $b) {
+            $v = json_decode((string)$b, true);
+            if (!is_array($v) || !is_string($v['name'] ?? null) || !in_array($v['name'], $known, true)) return [];
+            $a = $v['arguments'] ?? $v['parameters'] ?? [];
+            $calls[] = ['id' => 'text-' . ($i + 1), 'type' => 'function', 'function' => ['name' => $v['name'], 'arguments' => is_string($a) ? $a : json_encode((object)$a)]];
+        }
+        return $calls;
     }
 
     /** Message content as text: some servers (Mistral's reasoning models) send a list of chunks, thinking included. */

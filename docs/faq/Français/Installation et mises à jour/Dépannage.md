@@ -41,6 +41,10 @@ Rechargez, ou fermez et rouvrez l'app. Si rien n'y fait : dans le navigateur, pa
 ## Je ne peux plus me connecter
 - Mot de passe oublié : `sudo talixio password` (Docker : page d'administration → *Nouveau mot de passe*).
 - Téléphone perdu (deux étapes) : `sudo talixio totp off` (Docker : *Réinitialiser la connexion en deux étapes*).
+  Depuis la 1.249.0, tous les appareils sont déconnectés et les clés d'accès ne marchent plus. Si le téléphone était déverrouillé,
+  changez aussi le mot de passe.
+- Le code par mail n'arrive pas : regardez dans les indésirables, puis demandez-en un autre. Boîte mail perdue :
+  `sudo talixio signin-email off` (Docker : page d'administration → *Connexion…*, ou corrigez l'adresse avec *Nom et e-mail…*).
 - Après 5 erreurs en 15 minutes, l'adresse est bloquée un moment.
 
 ## L'app du téléphone redemande le mot de passe à chaque fois, ou « Se connecter » ne fait rien

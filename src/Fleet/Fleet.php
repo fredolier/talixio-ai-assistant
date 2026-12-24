@@ -28,6 +28,9 @@ final class Fleet
     private const DOCKER_API = 'v1.44';        // Docker 25 and later
     public const RESERVED = ['admin', 'api', 'cal', 'share', 'static', 'assets', 'www', 'mail', 'caddy', 'agent', 'ollama', 'control', 'current', 'previous', 'whisper', 'store', 'collabora', 'models', 'piper', 'setup'];
 
+    /** The code of the refusal the admin page turns into a question: the data is there, whose is it? */
+    public const KEPT_DATA = 409;
+
     private string $socket;
     private string $stateFile;
 
@@ -57,6 +60,7 @@ final class Fleet
             'eu_provider' => '', 'eu_key' => '', 'eu_url' => '', 'eu_only' => false, 'eu_lock_mode' => 'enforce', 'eu_lock_hosts' => '',
             // the optional services (FleetServices). null: not chosen in the admin page, install-stack.sh's options decide
             'models' => null, 'collabora' => null, 'whisper' => null, 'voice' => false,
+            'mail' => [], // the account the server writes from (mailSettings)
             'auto_update' => false, 'auto_update_tz' => '', 'auto_update_tell' => '']; // updates installed at night (FleetNight); eu_lock_mode, own-d: enforce by default (owner's decision)
         $s['instances'] = $s['instances'] ?? [];
         $s['image'] = $s['image'] ?? ['current' => self::IMAGE . ':current', 'previous' => null];
@@ -147,6 +151,7 @@ final class Fleet
         if (isset($d['eu_provider'])) { if ($d['eu_provider'] !== '' && !isset(Sovereign::SERVICES[$d['eu_provider']])) throw new \InvalidArgumentException('Unknown European provider.'); $set['eu_provider'] = (string)$d['eu_provider']; }
         if (isset($d['eu_key'])) $set['eu_key'] = mb_substr(trim((string)$d['eu_key']), 0, 300);
         if (isset($d['eu_url'])) { $u = rtrim(trim((string)$d['eu_url']), '/'); if ($u !== '' && !preg_match('#^https://\S{4,300}$#', $u)) throw new \InvalidArgumentException('The European provider\'s address starts with https://.'); $set['eu_url'] = $u; }
+        if (isset($d['mail'])) $set['mail'] = self::mailSettings((array)$d['mail'], $set['mail']);
         if (isset($d['auto_update'])) $set['auto_update'] = (bool)$d['auto_update'];
         if (isset($d['auto_update_tz'])) { if (!in_array($d['auto_update_tz'], \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true)) throw new \InvalidArgumentException('Unknown time zone.'); $set['auto_update_tz'] = $d['auto_update_tz']; }
         if (isset($d['auto_update_tell'])) { if ($d['auto_update_tell'] !== '') self::has($s, (string)$d['auto_update_tell']); $set['auto_update_tell'] = (string)$d['auto_update_tell']; }
@@ -170,6 +175,7 @@ final class Fleet
     public static function publicSettings(array $set): array
     {
         foreach (['google_client_secret', 'eu_key'] as $k) $set[$k] = ($set[$k] ?? '') !== '';
+        if (!empty($set['mail'])) $set['mail']['password'] = ($set['mail']['password'] ?? '') !== '';
         return $set;
     }
 
@@ -235,9 +241,14 @@ final class Fleet
             $env[] = 'TALIXIO_BUDGET_MONTHLY_USD=' . $i['ai_monthly'];
             array_push($locked, 'TALIXIO_BUDGET_MONTHLY_USD', 'TALIXIO_PRICES');
         }
+        [$signin, $fixed] = FleetSignin::env($s, $id); array_push($env, ...$signin); array_push($locked, ...$fixed); // 1.249.0: how long a sign-in lasts, the code by email
         if ($locked) $env[] = 'TALIXIO_ADMIN_LOCKED=' . implode(',', $locked);
         if (!empty($i['without'])) $env[] = 'TALIXIO_FEATURES_WITHHELD=' . implode(',', $i['without']); // 1.246.0: what the offer leaves out, refused by the assistant itself
         foreach (['name' => 'TALIXIO_THEME', 'color' => 'TALIXIO_THEME_COLOR', 'logo' => 'TALIXIO_THEME_LOGO'] as $k => $v) if (($i['theme'][$k] ?? '') !== '') $env[] = "$v={$i['theme'][$k]}"; // the client's look (FleetDeployment)
+        $firm = $s['clients'][$i['client'] ?? ''] ?? null;
+        if (!empty($i['manager']) && $firm) $env[] = 'TALIXIO_COLLEAGUES=1'; // 1.248.0: this person manages their firm's people (FleetColleagues)
+        $org = ($i['theme']['organisation'] ?? '') ?: ($firm['name'] ?? '');
+        if ($org !== '') $env[] = "TALIXIO_THEME_ORG=$org"; // the firm's name on the assistant's pages
         if (($i['trade'] ?? '') !== '') $env[] = 'TALIXIO_TRADE=' . $i['trade']; // where the person starts from; theirs to change
         // The sandbox (bubblewrap, for the shell and local connectors) needs a weaker kernel boundary: a seccomp profile that
         // allows user namespaces and mounts, no AppArmor profile (Ubuntu's forbids the mounts), and its own /proc. Only an
@@ -287,12 +298,13 @@ final class Fleet
      * agent's code still runs, so what the new code puts in a container (its linked assistants, say) appears only now.
      * @return string[] the instances made again
      */
-    public function sync(): array
+    public function sync(?array $only = null): array
     {
-        return $this->exclusive(function () { // the agent's start and an update may both run it
+        return $this->exclusive(function () use ($only) { // the agent's start and an update may both run it
         $s = $this->state(); $done = [];
         if (empty($s['secret_root']) && $s['instances']) $s = $this->mutate(function (array &$s) { $s['secret_root'] ??= bin2hex(random_bytes(32)); return $s; }); // once: each assistant gets its key (audit S22)
         foreach (array_keys($s['instances']) as $id) {
+            if ($only !== null && !in_array($id, $only, true)) continue;
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
             if ($code !== 200 || !is_array($c)) continue; // not made yet, or Docker answers later: nothing to compare
             if (($c['Config']['Labels']['talixio.spec'] ?? '') === $this->spec($id, $s)['Labels']['talixio.spec']) continue;
@@ -360,6 +372,12 @@ final class Fleet
         return [(int)($info['ExitCode'] ?? -1), $out];
     }
 
+    /** The assistant's own command line, run in its container. @return array{0:int,1:string} */
+    public function command(string $id, array $args, int $timeout = 30): array
+    {
+        return $this->exec($this->containerName($id), ['php', '/opt/talixio/bin/talixio', ...$args], $timeout);
+    }
+
     /**
      * The sandbox check, run in an assistant's container (sandboxWorks; tests/fleet-smoke.sh runs the same in CI). 1.72.26: the
      * assistant's own check (Shell::probe), the real sandbox's command line, not a list of its own: the earlier one lacked the
@@ -381,6 +399,23 @@ final class Fleet
         if ($code >= 400 && !str_contains(is_array($d) ? ($d['message'] ?? '') : (string)$d, 'already exists')) throw new \RuntimeException("connect $container to $network: " . (is_array($d) ? ($d['message'] ?? '') : $d));
     }
 
+    /** The assistants of these clients, and those linked to them: a link carries the names on both sides. @return string[] */
+    public function peopleOf(array $clients): array
+    {
+        $s = $this->state(); $out = [];
+        foreach ($s['instances'] as $id => $i) if (in_array($i['client'] ?? '', $clients, true)) array_push($out, (string)$id, ...self::group($s, (string)$id));
+        return array_values(array_unique($out));
+    }
+
+    /** A volume under this identifier: someone's data. An answer that is neither yes nor no stops, rather than hand it over. */
+    public function hasData(string $id): bool
+    {
+        $r = $this->docker('GET', '/volumes/' . self::PREFIX . $id);
+        if ($r[0] === 404) return false;
+        $this->ok($r, 'read the volumes');
+        return true;
+    }
+
     private function createAndStart(string $id, array $s, ?string $image = null): void
     {
         $name = $this->containerName($id);
@@ -390,7 +425,7 @@ final class Fleet
         [$code] = $this->docker('GET', '/volumes/' . self::STORE);
         if ($code === 404) $this->ok($this->docker('POST', '/volumes/create', ['Name' => self::STORE]), 'volume');
         $this->ok($this->docker('POST', '/containers/create', $this->spec($id, $s, $image), ['name' => $name]), "create $name");
-        $this->ok($this->docker('POST', "/containers/$name/start"), "start $name");
+        if (empty($s['instances'][$id]['suspended'])) $this->ok($this->docker('POST', "/containers/$name/start"), "start $name"); // suspended: made again by an update, still stopped
         $this->connect(self::PREFIX . 'i-' . $id, self::CADDY); // Caddy is the only other member of this network
     }
 
@@ -409,20 +444,30 @@ final class Fleet
     // ---------- actions ----------
 
     /** A new person. Returns the first password (shown once). $given: what a client's file adds (FleetClient, checked there). */
-    public function create(string $id, string $name = '', string $email = '', ?int $memoryMb = null, ?float $cpus = null, array $given = []): array
+    public function create(string $id, string $name = '', string $email = '', ?int $memoryMb = null, ?float $cpus = null, array $given = [], bool $keptData = false): array
     {
         if (!self::validId($id)) throw new \InvalidArgumentException('The identifier is 2 to 30 lower-case letters, digits or dashes, starting with a letter (not ' . implode(', ', array_slice(self::RESERVED, 0, 6)) . '…).');
         $password = self::password();
         $hash = password_hash($password, PASSWORD_DEFAULT);
-        $s = $this->mutate(function (array &$s) use ($id, $name, $email, $memoryMb, $cpus, $hash, $given) {
+        $old = $this->hasData($id);
+        $s = $this->mutate(function (array &$s) use ($id, $name, $email, $memoryMb, $cpus, $hash, $given, $old, $keptData) {
             if (isset($s['instances'][$id])) throw new \InvalidArgumentException("\"$id\" already exists.");
+            if ($old && !$keptData && !FleetKept::theirs($s, $id, $email, (string)($given['client'] ?? '')))
+                throw new \InvalidArgumentException("The server still holds the data of a former \"$id\". Choose another identifier, or say that this is the same person.", self::KEPT_DATA);
             $s['secret_root'] ??= bin2hex(random_bytes(32));
             $s['instances'][$id] = $given + ['name' => mb_substr(trim($name), 0, 80), 'email' => mb_substr(trim($email), 0, 200), 'memory_mb' => $memoryMb ?? $s['settings']['memory_mb'],
-                'cpus' => $cpus ?? $s['settings']['cpus'], 'created' => time(), 'password_hash' => $hash, 'reset' => '', 'timezone' => 'Europe/Paris', 'sandbox' => false, 'web_server' => 'php'];
+                'cpus' => $cpus ?? $s['settings']['cpus'], 'created' => time(), 'password_hash' => $hash,
+                'reset' => $old ? self::passwordReset($hash) : '', // data found again holds an older password: this one takes its place
+                'timezone' => 'Europe/Paris', 'sandbox' => false, 'web_server' => 'php'];
+            FleetKept::forget($s, $id);
             return $s;
         });
         try { $this->createAndStart($id, $s); }
-        catch (\Throwable $e) { $this->mutate(function (array &$s) use ($id) { unset($s['instances'][$id]); }); try { $this->removeContainer($id); } catch (\Throwable) {} throw $e; }
+        catch (\Throwable $e) {
+            $this->mutate(function (array &$s) use ($id, $old) { if ($old) FleetKept::remember($s, $id); unset($s['instances'][$id]); });
+            try { $this->removeContainer($id); if (!$old) $this->docker('DELETE', '/volumes/' . self::PREFIX . $id); } catch (\Throwable) {} // the reason told is the first one
+            throw $e;
+        }
         $this->reloadCaddy();
         return ['id' => $id, 'password' => $password, 'url' => $this->url($id)];
     }
@@ -504,9 +549,51 @@ final class Fleet
         return $out;
     }
 
-    public function start(string $id): void { $this->need($id); $this->ok($this->docker('POST', '/containers/' . $this->containerName($id) . '/start'), 'start'); }
+    public function start(string $id): void { if (!empty($this->need($id)['suspended'])) { $this->suspend($id, false); return; } $this->ok($this->docker('POST', '/containers/' . $this->containerName($id) . '/start'), 'start'); }
     public function stop(string $id): void { $this->need($id); $this->ok($this->docker('POST', '/containers/' . $this->containerName($id) . '/stop', null, ['t' => 15], 30), 'stop'); }
     public function restart(string $id): void { $this->need($id); $this->ok($this->docker('POST', '/containers/' . $this->containerName($id) . '/restart', null, ['t' => 15], 40), 'restart'); }
+
+    /**
+     * 1.248.0: an access closed, or open again, with nothing deleted: its container is stopped and stays so through the updates
+     * (createAndStart), and its address says so instead of failing (caddyfile).
+     */
+    public function suspend(string $id, bool $on): void
+    {
+        $this->mutate(function (array &$s) use ($id, $on) { self::has($s, $id); $s['instances'][$id]['suspended'] = $on; });
+        $c = '/containers/' . $this->containerName($id);
+        if ($on) $this->ok($this->docker('POST', "$c/stop", null, ['t' => 15], 30), 'stop'); else $this->ok($this->docker('POST', "$c/start"), 'start');
+        $this->reloadCaddy();
+    }
+
+    /** What a file says of its clients themselves (FleetDeployment): the firm's name, how many people, what a new person is given. */
+    public function setClients(array $clients): void
+    {
+        $this->mutate(function (array &$s) use ($clients) { $s['clients'] = $clients + ($s['clients'] ?? []); });
+    }
+
+    /** An email of the server itself (the access links of FleetColleagues). Its settings: talixio-assistant mail, or fleetctl.php mail. */
+    public function mail(string $to, string $subject, string $markdown, string $html): void
+    {
+        $m = $this->state()['settings']['mail'];
+        if (!self::mailOn($m)) throw new \RuntimeException('The server has no mail account.');
+        (new Smtp($m['host'], (int)$m['port'], $m['security'], $m['user'], $m['password']))->send($m['from'], $to, $subject, $markdown, [], [], $html);
+    }
+
+    public static function mailOn(array $m): bool { return ($m['host'] ?? '') !== '' && ($m['from'] ?? '') !== ''; }
+
+    /** The mail account, checked. An empty password keeps the one there, on the same server only: it is not sent to another. */
+    private static function mailSettings(array $d, array $was): array
+    {
+        $m = ['host' => strtolower(trim((string)($d['host'] ?? ''))), 'port' => (int)($d['port'] ?? 465), 'security' => (string)($d['security'] ?? 'auto'),
+            'user' => trim((string)($d['user'] ?? '')), 'password' => (string)($d['password'] ?? ''), 'from' => trim((string)($d['from'] ?? ''))];
+        if ($m['host'] === '') return [];
+        if (!preg_match('/^[a-z0-9]([a-z0-9.-]{0,198}[a-z0-9])?$/D', $m['host'])) throw new \InvalidArgumentException('The mail server looks like smtp.example.com.');
+        if ($m['port'] < 1 || $m['port'] > 65535) throw new \InvalidArgumentException('The mail server\'s port is a number such as 465 or 587.');
+        if (!in_array($m['security'], ['auto', 'tls', 'starttls'], true)) throw new \InvalidArgumentException('The mail server\'s security is auto, tls or starttls.');
+        if (!filter_var(Smtp::address($m['from']), FILTER_VALIDATE_EMAIL) || preg_match('/[\x00-\x1f\x7f]/', $m['from'] . $m['user'] . $m['password'])) throw new \InvalidArgumentException('Give the address the server writes from.');
+        if ($m['password'] === '' && $m['host'] === ($was['host'] ?? '') && $m['user'] === ($was['user'] ?? '')) $m['password'] = (string)($was['password'] ?? '');
+        return $m;
+    }
 
     /** Same data, container made again (new image, new limits, new settings). */
     public function recreate(string $id, ?string $image = null): void
@@ -565,6 +652,14 @@ final class Fleet
         });
     }
 
+    /** How this person signs in (1.249.0, FleetSignin::rules). It applies at once: a security rule does not wait for the next update. */
+    public function setSignin(string $id, array $rules): void
+    {
+        $rules = FleetSignin::rules($rules);
+        $this->mutate(function (array &$s) use ($id, $rules) { self::has($s, $id); $s['instances'][$id]['signin'] = $rules; });
+        $this->recreate($id);
+    }
+
     /**
      * 1.246.0: what a client's file declares for one person (FleetClient, which checked it), written in one go. sync() then makes
      * the containers again. The person must be of this client: a file never takes over someone else's assistant.
@@ -597,15 +692,18 @@ final class Fleet
             $s['instances'][$id]['name'] = $name; $s['instances'][$id]['email'] = $email;
             return [$i, $s];
         });
-        if (($i['name'] ?? '') === $name) return; // the email is only for the admin page
+        if (($i['name'] ?? '') === $name) { if (($i['email'] ?? '') !== $email && !empty($i['signin']['email_code'])) $this->recreate($id); return; } // the email is for the admin page, and the sign-in codes
         foreach ([$id, ...self::group($s, $id)] as $x) $this->recreate($x);
     }
+
+    /** What the assistant applies once at its next start (Cli, boot). */
+    private static function passwordReset(string $hash): string { return bin2hex(random_bytes(6)) . ':password:' . $hash; }
 
     /** Forgotten password: a new one (shown once); every device signs in again. */
     public function resetPassword(string $id): string
     {
         $password = self::password();
-        $reset = bin2hex(random_bytes(6)) . ':password:' . password_hash($password, PASSWORD_DEFAULT);
+        $reset = self::passwordReset(password_hash($password, PASSWORD_DEFAULT));
         $this->mutate(function (array &$s) use ($id, $reset) { self::has($s, $id); $s['instances'][$id]['reset'] = $reset; });
         $this->recreate($id);
         return $password;
@@ -681,7 +779,8 @@ final class Fleet
         $this->docker('POST', "/networks/$net/disconnect", ['Container' => self::CADDY, 'Force' => true]);
         $this->docker('DELETE', "/networks/$net");
         if ($deleteData) $this->docker('DELETE', '/volumes/' . self::PREFIX . $id);
-        $this->mutate(function (array &$s) use ($id) {
+        $this->mutate(function (array &$s) use ($id, $deleteData) {
+            if ($deleteData) FleetKept::forget($s, $id); else FleetKept::remember($s, $id);
             unset($s['instances'][$id]);
             foreach ($s['instances'] as $x => $i) if (in_array($id, $i['links'] ?? [], true)) $s['instances'][$x]['links'] = array_values(array_diff($i['links'], [$id])); // recreated when next changed
         });
@@ -708,8 +807,8 @@ final class Fleet
         return array_values(array_filter($lines, fn($l) => !preg_match('/\]\s\S+:\d+ (Accepted|Closing)$|\]\s\S+:\d+ \[[23]\d\d\]: /', $l)));
     }
 
-    public function doctor(string $id): string { $this->need($id); return $this->exec($this->containerName($id), ['php', '/opt/talixio/bin/talixio', 'doctor'], 120)[1]; }
-    public function backup(string $id): string { $this->need($id); [$code, $out] = $this->exec($this->containerName($id), ['php', '/opt/talixio/bin/talixio', 'backup'], 900); if ($code) throw new \RuntimeException(trim($out)); return trim($out); }
+    public function doctor(string $id): string { $this->need($id); return $this->command($id, ['doctor'], 120)[1]; }
+    public function backup(string $id): string { $this->need($id); [$code, $out] = $this->command($id, ['backup'], 900); if ($code) throw new \RuntimeException(trim($out)); return trim($out); }
 
     /** Every instance with its container state, memory and last activity (the last line it logged). */
     public function list(): array
@@ -718,7 +817,7 @@ final class Fleet
         foreach ($s['instances'] as $id => $i) {
             $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s['settings']), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null, 'sandbox_works' => null, 'sandbox_error' => null, 'sandbox_apparmor' => false,
                 'web_server' => self::webServer($i), 'web_server_running' => null, 'trade' => $i['trade'] ?? '', 'ai_monthly' => (float)($i['ai_monthly'] ?? 0), 'without' => $i['without'] ?? [], 'client' => $i['client'] ?? '',
-                'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
+                'signin' => (object)($i['signin'] ?? []), 'signin_missing' => FleetSignin::missing($s, $id), 'manager' => !empty($i['manager']), 'suspended' => !empty($i['suspended']), 'added' => !empty($i['added']), 'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
             if ($code === 200) {
                 $row['state'] = $c['State']['Status'] ?? '?';
@@ -940,6 +1039,8 @@ final class Fleet
     {
         $s ??= $this->state(); $set = $s['settings']; $dom = $set['domain'];
         $ids = array_keys($s['instances']); sort($ids);
+        $to = fn(string $id): string => empty($s['instances'][$id]['suspended']) ? "reverse_proxy {$this->containerName($id)}:" . self::WEB_PORT
+            : "header Content-Type \"text/plain; charset=utf-8\"\n\t\trespond \"This access is suspended. / Cet accès est suspendu.\" 503";
         $common = "\tencode zstd gzip\n\theader {\n\t\t-Server\n\t\tStrict-Transport-Security \"max-age=31536000\"\n\t\tX-Content-Type-Options nosniff\n\t\tReferrer-Policy same-origin\n\t}\n";
         $admin = "\tredir /admin /admin/\n\thandle_path /admin/* {\n\t\treverse_proxy talixio-admin:" . self::WEB_PORT . "\n\t}\n";
         // Windows' drive client (WebDAV) asks the server's root before an assistant's /<id>/dav/: a 404 there and it gives up
@@ -955,20 +1056,22 @@ final class Fleet
         if (self::collaboraOn($set)) $site .= "\thandle /collabora/* {\n\t\treverse_proxy talixio-collabora:" . self::COLLABORA_PORT . "\n\t}\n"; // 1.96.0: Collabora Online (its service root), for the browsers
         if ($set['mode'] === 'path') {
             // /<id> without its slash: a browser is sent to /<id>/, a network drive (PROPFIND, OPTIONS) reaches the assistant
-            foreach ($ids as $id) $site .= "\t@$id-bare {\n\t\tpath /$id\n\t\tmethod GET HEAD\n\t}\n\tredir @$id-bare /$id/\n\t@$id path /$id /$id/*\n\thandle @$id {\n\t\turi strip_prefix /$id\n\t\treverse_proxy {$this->containerName($id)}:" . self::WEB_PORT . "\n\t}\n";
+            foreach ($ids as $id) $site .= "\t@$id-bare {\n\t\tpath /$id\n\t\tmethod GET HEAD\n\t}\n\tredir @$id-bare /$id/\n\t@$id path /$id /$id/*\n\thandle @$id {\n\t\turi strip_prefix /$id\n\t\t" . $to($id) . "\n\t}\n";
         } elseif ($proxied) { // subdomains: the proxy in front sends *.domain here
-            foreach ($ids as $id) $site .= "\t@$id host $id.$dom\n\thandle @$id {\n\t\treverse_proxy {$this->containerName($id)}:" . self::WEB_PORT . "\n\t}\n";
+            foreach ($ids as $id) $site .= "\t@$id host $id.$dom\n\thandle @$id {\n\t\t" . $to($id) . "\n\t}\n";
         }
         $out .= $site . $home . "}\n\n";
         if ($set['mode'] === 'subdomain' && $dom !== 'localhost' && !$proxied) {
             $out .= "*.$dom {\n\ttls {\n\t\ton_demand\n\t}\n$common";
-            foreach ($ids as $id) $out .= "\t@$id host $id.$dom\n\thandle @$id {\n\t\treverse_proxy {$this->containerName($id)}:" . self::WEB_PORT . "\n\t}\n";
+            foreach ($ids as $id) $out .= "\t@$id host $id.$dom\n\thandle @$id {\n\t\t" . $to($id) . "\n\t}\n";
             $out .= $home . "}\n\n";
         }
         // Ollama for the instances: embeddings only (it has no password: nothing else gets through)
         $out .= "http://:" . self::OLLAMA_PORT . " {\n\t@embed path /api/embed /api/embeddings /api/tags /api/version\n\thandle @embed {\n\t\treverse_proxy talixio-ollama:" . self::OLLAMA_PORT . "\n\t}\n\trespond 403\n}\n";
         if (self::modelsOn($set)) // the TimesFM service for the instances: forecasts only (it has no password, so nothing else gets through)
             $out .= "http://:" . self::MODELS_PORT . " {\n\t@fc path /forecast /health\n\thandle @fc {\n\t\treverse_proxy talixio-models:" . self::MODELS_PORT . "\n\t}\n\trespond 403\n}\n";
+        if (self::mailOn($set['mail'] ?? [])) // the sign-in codes of the instances: this one address of the agent, which asks for the instance's own key
+            $out .= "http://:" . FleetSignin::PORT . " {\n\t@code {\n\t\tpath " . FleetSignin::PATH . "\n\t\tmethod POST\n\t}\n\thandle @code {\n\t\treverse_proxy talixio-agent:8090\n\t}\n\trespond 403\n}\n";
         if (self::collaboraOn($set)) // Collabora for the instances: its discovery only (the browser opens the rest on the main address)
             $out .= "http://:" . self::COLLABORA_PORT . " {\n\t@disc path /collabora/hosting/discovery\n\thandle @disc {\n\t\treverse_proxy talixio-collabora:" . self::COLLABORA_PORT . "\n\t}\n\trespond 403\n}\n";
         return $out;
@@ -1297,7 +1400,7 @@ final class Fleet
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
             if ($code !== 200 || ($c['State']['Status'] ?? '') !== 'running') continue;
             try {
-                [$code, $out] = $this->exec($this->containerName($id), ['php', '/opt/talixio/bin/talixio', 'store-outbox'], 30);
+                [$code, $out] = $this->command($id, ['store-outbox']);
                 $items = $code === 0 ? json_decode($out, true) : null;
                 if (is_array($items) && is_writable(rtrim((string)getenv('TALIXIO_STORE_DIR'), '/'))) $cat->collect($id, (string)($i['name'] ?? '') ?: $id, $items);
             } catch (\Throwable $e) { error_log("store-outbox $id: " . $e->getMessage()); }
@@ -1309,7 +1412,7 @@ final class Fleet
     {
         $sub = $this->needCatalog()->decide($id, $approve, $note);
         try { // the person sees the decision next to what they sent
-            $this->exec($this->containerName($sub['instance']), ['php', '/opt/talixio/bin/talixio', 'store-outbox', 'done', $sub['key'], $sub['hash'], $sub['status'], $sub['reason']], 30);
+            $this->command($sub['instance'], ['store-outbox', 'done', $sub['key'], $sub['hash'], $sub['status'], $sub['reason']]);
         } catch (\Throwable $e) { error_log("store-outbox done: " . $e->getMessage()); }
         return $sub;
     }
@@ -1511,8 +1614,9 @@ final class Fleet
         if ($err || $code >= 400 || $code === 0) throw new \RuntimeException($failed . ($err ?? "HTTP $code"));
     }
 
-    private function waitHealthy(string $id, int $seconds): bool
+    public function waitHealthy(string $id, int $seconds): bool
     {
+        if (!empty($this->need($id)['suspended'])) return true; // stopped on purpose: an update passes it
         for ($t = 0; $t < $seconds; $t += 3) {
             [, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
             $h = $c['State']['Health']['Status'] ?? '';

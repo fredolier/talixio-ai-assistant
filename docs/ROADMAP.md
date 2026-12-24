@@ -135,8 +135,14 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 ### Client offers (`docs/design/client-offers.md`)
 - Done (1.246.0): features an offer leaves out, refused by the server; a server and its assistants made from a client's file; the
   Debian package `talixio-assistant`.
-- Left: publishing the package (a release workflow, then the private apt repository); an access to the admin page limited to one
-  client's people, for a firm's manager; linking an assistant to its fleet from the file; a folder shared by a whole firm.
+- Done (1.248.0): the page where a firm's manager looks after its people, the access link sent to each, the server's mail account.
+- Done (1.249.0): the code by email and the length of a sign-in, set from the file or the admin page (`docs/design/signin-mail.md`); a
+  lost phone loses every way in.
+- Left (sign-in): the manager's page accepting the emailed code instead of an authenticator app's only; a trial with a real mail service.
+- Done (1.249.1): an access link or a reset no longer opens the linked assistants; data left behind is not handed to the next
+  person of the same identifier; a file keeps the names it does not give and restarts only its own assistants.
+- Left: publishing the package (a release workflow, then the private apt repository); a trial on a real machine; the mail account
+  and the « manager » switch on the admin page; the date a person was last there, set aside on purpose (it would watch them); linking an assistant to its fleet from the file; a folder shared by a whole firm.
 - To check: a full installation from the package on a real machine (tested against a fake Docker only).
 
 ### Professions and the AI gauge (`docs/design/trades.md`)
@@ -455,7 +461,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: an objective in free words, one approval of the team (1.239.0): `team_compose` then, the proposal announced, the work
   started once approved, and the assistant woken when a mission given from the chat ends (TALIXIO_TEAM_WAKE). Done since (1.243.0): the same wake
   for the development objectives, Monday's point of all running objectives taken up by the assistant, `goal_point` and `goal_decision`.
-  Also a wake for a visibility publication that failed, and TALIXIO_TEAM_WAKE=deep. Left: the decisions shown in Pilotage; deep by default (Fred's choice). Done too: prospects from the team's reports into the
+  Also a wake for a visibility publication that failed, and TALIXIO_TEAM_WAKE=deep. Left: the decisions shown in Pilotage; deep by default (Fred's choice). Done (1.250.0): provider-independent coordination, first part: tool calls written in the text, repaired arguments, the closest tool names, the coordination bench (tests/more/coordination.php). Left: a live run of the bench per provider (API calls: Fred's choice), a shorter system prompt for small-context models. Done too: prospects from the team's reports into the
   follow-up (the stages new → won/lost already existed).
 - Done: the stage signed_up (waiting list or trial) and the pipeline in one line (1.242.0); the team told how to write the
   site's page for one audience (« Page: avocats » through site-publish, served by the site kit at /avocats/, names allowed by the
@@ -501,9 +507,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   folder, Internal only, as stored, read only, counted (agent-network pack `assistant`). Left: search by meaning for
   the team (keywords only, so no embeddings call is made on its behalf); chats and memory notes stay closed on purpose.
 - Done: code sessions on the team from the assistant (1.160.0): To handle → My agent team → Code sessions, a Fleet
-  session's card on the board goes on with its branch, tool `team_code_session` (approved first). Left: a session is
-  not a live conversation (Claude Code runs headless, each step is a new session on the branch); the list of the
-  team's projects is typed, not read from the master (CODE_PROJECTS is a secret setting there).
+  session's card on the board goes on with its branch, tool `team_code_session` (approved first). Done (1.252.0): a session asks its question on the board
+  and goes on with the reply (agent-network 0.61.0, `ask=N`). Left: a second coding tool than Claude Code in those
+  sessions (OpenCode first), then a provider per project; the list of the team's projects is typed, not read from the master (CODE_PROJECTS is a secret setting there).
 - Done: the routes over several LLM providers, assistant side (1.145.0): To handle → My agent team lists each route,
   its models in order with their region, daily caps and today's use; `team_missions` with `routes` reads them.
 - Left from the routes: caps in euros and the plan's % (the registry of 1.130.0) are not yet pushed to the master as
@@ -1060,6 +1066,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     hover on every element a `:hover` rule names, the task editor with a field focused, the move sheet, the reader, the
     menus and dialogs, a drag on the board, the sign-in screen and a space tint: no difference but the inline pictures
     D15b removed, a toast still on screen in one run and the width of a time in the task history.
+
+### Code quality (`docs/CODE.md`)
+- Done (1.234.1 to 1.234.4, 1.247.1): the review of 2026-12-23 (folders, repositories, `app.js` in files), its rules written, the
+  coverage measured.
+- Left: `Web.php`, `Tools.php`, `Fleet.php` and `AgentHub.php` are still over 1,200 lines, taken apart as they are changed; the
+  least covered classes are `Cli`, `TeamTools` and `Updater`; the lines reached by the browser suite are not counted.
 
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - Done (1.214.0): security review of the day's agent-team surfaces (library gate, visibility, infrastructure pilot,

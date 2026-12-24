@@ -2,7 +2,7 @@
 
 // ---- two-step sign-in ----
 async function loadSecurity() {
-  try { showTotp((await api('api/security')).totp); } catch { /* shown elsewhere */ }
+  try { const s = await api('api/security'); showTotp(s.totp); showMailStep(s.mail); } catch { /* shown elsewhere */ }
 }
 function showTotp(on) {
   setInfo('totp', !!on);
@@ -38,6 +38,36 @@ $('#totp-disable').onsubmit = async e => {
   e.preventDefault();
   try { await post('api/security/totp/disable', { password: $('#totp-dis-pw').value, code: $('#totp-dis-code').value }); $('#totp-dis-pw').value = $('#totp-dis-code').value = ''; showTotp(false); toast('Two-step sign-in is off.'); }
   catch (err) { $('#totp-dis-state').textContent = err.message; }
+};
+
+// ---- the code by email (1.249.0) ----
+function showMailStep(m) {
+  setInfo('mailstep', m.on);
+  $('#mailstep-badge').textContent = m.on ? '· on' : '· off';
+  $('#mailstep-locked').hidden = !(m.on && m.locked); $('#mailstep-locked').textContent = t('Set by your administrator. The codes go to {email}.', { email: m.email });
+  $('#mailstep-nomail').hidden = m.on || m.can_send;
+  $('#mailstep-setup').hidden = m.on || !m.can_send; $('#mailstep-enable').hidden = true; $('#mailstep-disable').hidden = !m.on || m.locked;
+  $('#mailstep-to').textContent = t('On. The codes go to {email}.', { email: m.email });
+  if (!$('#mailstep-email').value) $('#mailstep-email').value = m.suggested || '';
+}
+$('#mailstep-setup').onsubmit = async e => {
+  e.preventDefault(); const st = $('#mailstep-setup-state'), b = e.submitter; st.textContent = t('Sending…'); if (b) b.disabled = true;
+  try {
+    const r = await post('api/security/mail/setup', { email: $('#mailstep-email').value });
+    st.textContent = ''; $('#mailstep-sent').textContent = t('A code was sent to {email}.', { email: r.email });
+    $('#mailstep-setup').hidden = true; $('#mailstep-enable').hidden = false; $('#mailstep-code').focus();
+  } catch (err) { st.textContent = err.message; } finally { if (b) b.disabled = false; }
+};
+$('#mailstep-back').onclick = () => { $('#mailstep-enable').hidden = true; $('#mailstep-setup').hidden = false; };
+$('#mailstep-enable').onsubmit = async e => {
+  e.preventDefault();
+  try { const r = await post('api/security/mail/enable', { code: $('#mailstep-code').value, password: $('#mailstep-pw').value }); $('#mailstep-code').value = $('#mailstep-pw').value = $('#mailstep-state').textContent = ''; showMailStep(r.mail); toast(t('The code by email is on.')); }
+  catch (err) { $('#mailstep-state').textContent = err.message; }
+};
+$('#mailstep-disable').onsubmit = async e => {
+  e.preventDefault();
+  try { const r = await post('api/security/mail/disable', { password: $('#mailstep-dis-pw').value }); $('#mailstep-dis-pw').value = $('#mailstep-dis-state').textContent = ''; showMailStep(r.mail); toast(t('The code by email is off.')); }
+  catch (err) { $('#mailstep-dis-state').textContent = err.message; }
 };
 
 // ---- devices (1.102.0): where you are signed in, each one signed out on its own; a phone paired by QR code ----

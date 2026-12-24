@@ -35,9 +35,16 @@
     <input id="password" type="password" autocomplete="current-password" required autofocus>
     <div id="code-row" hidden>
       <label for="login-code">Code from your authenticator app</label>
-      <input id="login-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="123456">
+      <input id="login-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7">
+      <div id="mail-code" class="login-mail" hidden>
+        <label id="login-remember-row" class="check"><input id="login-remember" type="checkbox" checked> <span id="login-remember-text"></span></label>
+      </div>
     </div>
     <button class="btn btn-primary" type="submit">Sign in</button>
+    <div id="mail-code-acts" class="login-mail-acts" hidden>
+      <button id="mail-code-again" class="btn btn-quiet small" type="button">Send another code</button>
+      <button id="mail-code-back" class="btn btn-quiet small" type="button">Back</button>
+    </div>
     <p id="login-error" class="error" role="alert"></p>
     <div id="login-via" class="login-via" hidden></div>
   </form>
@@ -68,6 +75,7 @@
       <button id="more-btn" class="more" type="button" aria-haspopup="menu" aria-expanded="false"><span>More</span></button>
       <div id="more-sheet" class="space-menu more-menu" role="menu" aria-label="More" hidden>
         <div id="more-assistants" class="more-assistants only-mobile" hidden></div>
+        <a id="more-colleagues" href="#colleagues" data-view="colleagues" class="only-mobile no-i18n" hidden></a>
         <a href="#tasks" data-view="tasks">Automations</a>
         <a href="#activity" data-view="activity">Activity and costs</a>
         <a href="#talia" data-view="talia">Talia</a>
@@ -826,6 +834,29 @@
               <p id="passkey-state" class="small" role="status"></p>
               <ul id="passkey-list" class="device-list"></ul>
             </div>
+            <div class="card set-card" id="mailstep-card">
+            <h4>Code by email <span id="mailstep-badge" class="muted small"></span></h4>
+            <div class="fields">
+              <p class="muted small">After your password, a browser this assistant does not know must give a 6-digit code sent to your email address. Someone who learns your password still can't get in. A passkey needs no code.</p>
+              <p id="mailstep-locked" class="small" hidden></p>
+              <p id="mailstep-nomail" class="small" hidden>Set up the assistant's email first, in <a href="#settings/channels">Channels</a>: the codes are sent with it.</p>
+              <form id="mailstep-setup" hidden>
+                <label for="mailstep-email">Email address</label><input id="mailstep-email" type="email" autocomplete="email" required>
+                <div class="row"><button class="btn btn-primary" type="submit">Send me a code</button><span id="mailstep-setup-state" class="muted small" role="status"></span></div>
+              </form>
+              <form id="mailstep-enable" hidden>
+                <p id="mailstep-sent" class="small"></p>
+                <label for="mailstep-code">Code received by email</label><input id="mailstep-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required>
+                <label for="mailstep-pw">Password</label><input id="mailstep-pw" type="password" autocomplete="current-password" required>
+                <div class="row"><button class="btn btn-primary" type="submit">Confirm and turn on</button><button id="mailstep-back" class="btn btn-quiet" type="button">Back</button><span id="mailstep-state" class="muted small" role="status"></span></div>
+              </form>
+              <form id="mailstep-disable" hidden>
+                <p id="mailstep-to" class="small"></p>
+                <label for="mailstep-dis-pw">Password</label><input id="mailstep-dis-pw" type="password" autocomplete="current-password" required>
+                <div class="row"><button class="btn danger" type="submit">Turn off</button><span id="mailstep-dis-state" class="muted small" role="status"></span></div>
+              </form>
+            </div>
+            </div>
             <div class="card set-card" id="totp-card">
             <h4>Two-step sign-in <span id="totp-badge" class="muted small"></span></h4>
             <div class="fields">
@@ -948,6 +979,15 @@
       <h3>Journal</h3>
       <div id="pv-journal" class="card pv-journal"></div>
       <div class="row wrap"><a class="btn" href="api/privacy/journal.csv" download>Export the journal (CSV)</a><a class="btn" href="api/privacy/register" download>Record of processing (GDPR)</a></div>
+    </section>
+
+    <section id="view-colleagues" class="view page" hidden>
+      <header class="page-head lib-head"><div><h2 id="coll-title" class="no-i18n">My organisation</h2><p id="coll-places" class="muted no-i18n"></p></div>
+        <div class="lib-actions"><button id="coll-add" class="btn btn-primary" type="button" hidden>Add a person</button></div></header>
+      <div id="coll-notes"></div>
+      <p id="coll-last" class="coll-last no-i18n" role="status"></p>
+      <ul id="coll-list" class="coll-list card"></ul>
+      <p class="muted small">Each person has an assistant of their own. You never see their documents or their conversations from here.</p>
     </section>
 
     <section id="view-notifications" class="view page" hidden>
@@ -1095,6 +1135,18 @@
   </main>
   <button id="talia-mini" class="talia-mini" type="button" data-state="veille" aria-label="Speak to Talia" title="Speak to Talia" hidden><span class="talia-mini-halo" aria-hidden="true"></span><span class="talia-mini-core" aria-hidden="true"></span><span class="talia-mini-dot" aria-hidden="true" hidden></span></button>
 </div>
+<dialog id="coll-dialog" class="dialog" aria-labelledby="coll-dlg-title">
+  <form id="coll-form">
+    <h3 id="coll-dlg-title" class="no-i18n"></h3><p id="coll-dlg-text" class="muted no-i18n"></p>
+    <div id="coll-new" class="fields">
+      <div class="field"><label for="coll-name">First and last name</label><input id="coll-name" type="text" maxlength="60" autocomplete="off"></div>
+      <div class="field"><label for="coll-email">Email address</label><input id="coll-email" type="email" maxlength="200" autocomplete="off"></div>
+    </div>
+    <div class="fields"><div class="field"><label for="coll-code">Your sign-in code (6 digits, from your phone)</label><input id="coll-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></div></div>
+    <p id="coll-err" class="error-text no-i18n" role="alert"></p>
+    <div class="row"><button id="coll-go" class="btn btn-primary no-i18n" type="submit"></button><button id="coll-cancel" class="btn" type="button">Cancel</button></div>
+  </form>
+</dialog>
 <dialog id="capture-dialog" class="dialog capture-dialog" aria-labelledby="cap-title">
   <form id="capture-form" method="dialog" class="fields">
     <div class="row wrap"><h3 id="cap-title">Quick capture</h3><span class="spacer"></span>

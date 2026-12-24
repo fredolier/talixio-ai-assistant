@@ -37,6 +37,8 @@ function abGoalFolders() {
   $('#ab-goal-start').disabled = !m?.folders?.length;
 }
 const abJobState = j => ({ queued: t('waiting for the machine'), sent: t('starting'), started: t('started, not reporting yet'), failed: t('could not start') })[j.state] || j.state;
+// a session that waits and says what it asks (1.252.0) shows it as its state
+const abState = s => s.state === 'waiting' && s.question ? t('asks you a question') : AB_STATE()[s.state] || s.state;
 const AB_STATE = () => ({ permission: t('asks for permission'), working: t('working'), waiting: t('finished its turn'), ready: t('started'), ended: t('ended'), stopped: t('stopped') });
 // a preview line: the Markdown marks dropped, the end of the message kept (that is where the question is)
 const abPlain = s => String(s || '').replace(/```[\s\S]*?```/g, ' ').replace(/^ {0,3}#{1,6}\s+/gm, '').replace(/[*_`>|]+/g, '').replace(/^\s*(?:[-+•]|\d+[.)])\s+/gm, '').replace(/\s+/g, ' ').trim();
@@ -59,8 +61,8 @@ function abJobCard(j) {
     <span class="ab-c-text no-i18n">${esc(abTail(abPlain(j.state === 'failed' && j.log ? j.log : j.prompt), 160))}</span></div>`;
 }
 function abCard(s, col) {
-  const st = AB_STATE()[s.state] || s.state, perm = s.state === 'permission';
-  const text = col === 'need' ? abTail(abPlain(s.last_message), 170) : '';
+  const st = abState(s), perm = s.state === 'permission';
+  const text = col === 'need' ? abTail(abPlain(!perm && s.question || s.last_message), 170) : '';
   return `<div class="ab-card ab-${esc(s.state)}${AB.sel === s.id ? ' on' : ''}" role="button" tabindex="0" data-ab="${esc(s.id)}">
     <span class="ab-c-top"><i class="ab-dot" aria-hidden="true"></i><b class="no-i18n">${esc(abTitle(s))}</b><span class="ab-c-time muted small">${esc(pilotAgo(s.updated))}</span></span>
     <span class="ab-c-meta muted small"><span class="no-i18n">${esc(abMeta(s))}</span>${abMeta(s) ? ' · ' : ''}${esc(st)}${s.stopping ? ' · ' + esc(t('stopping')) : ''}${s.pending ? ' · ' + esc(pN('1 answer queued', '{n} answers queued', s.pending)) : ''}</span>
@@ -133,7 +135,7 @@ async function abOpen(id, quiet) {
     const sys = SYS.includes(e.kind), mine = !sys && (e.who === 'you' || e.who === 'assistant');
     return `<div class="ab-ev ab-${esc(e.who)} ab-k-${esc(e.kind)}${sys ? ' ab-sys' : mine ? ' ab-mine' : ''}"><span class="ab-ev-meta muted small">${esc(who[e.who] || e.who)}${kind[e.kind] ? ' · ' + esc(kind[e.kind]) : ''} · ${esc(abWhen(e.ts))}</span>${body(e)}</div>`;
   }).join('');
-  const st = AB_STATE()[s.state] || s.state, over = ['ended', 'stopped'].includes(s.state);
+  const st = abState(s), over = ['ended', 'stopped'].includes(s.state);
   const others = AB.sessions.filter(x => x.column === 'need' && x.id !== s.id).length;
   const head = `<div class="ab-d-head"><button type="button" class="btn btn-quiet small ab-close" data-abact="close" aria-label="${esc(t('Close'))}"></button>
     <div class="ab-d-title"><h4 class="no-i18n">${esc(abTitle(s))}</h4><span class="ab-d-meta muted small no-i18n" title="${esc(s.cwd || '')}">${esc([abMeta(s), s.cwd].filter(Boolean).join(' · '))}</span></div>
@@ -150,7 +152,7 @@ async function abOpen(id, quiet) {
     box.dataset.id = id;
     box.innerHTML = `<div class="ab-d-top"></div><div class="ab-thread"></div><div class="ab-dock"><div class="ab-dock-top"></div>${over ? `<p class="muted small">${esc(s.state === 'stopped' ? t('This session was stopped.') : t('This session has ended.'))}</p>${s.agent === 'claude-code' && (s.state === 'ended' || s.job) ? `<div class="ab-reopen"><button type="button" class="btn small btn-primary" data-abact="reopen">${esc(t('Resume and re-read'))}</button>
         <span class="muted small">${esc(t('The assistant reads where it stopped and proposes what to do next. Your answer continues this same session on its machine (the listener must run there).'))}</span></div>` : ''}${abFleetGo(s)}`
-      : `<div class="ab-compose"><textarea id="ab-reply" rows="1" placeholder="${esc(t('Reply to this session…'))}"></textarea><button type="button" class="btn small btn-primary" data-abact="send">${esc(t('Send'))}</button></div>${s.agent === 'claude-code' && !s.job ? `<p class="ab-relay-note muted small">${esc(t('Claude Code takes this as a message passed on by its hook, not as typed in its window: for a sensitive step (a push, a change in another project) it may ask you to confirm there.'))}</p>` : ''}`}</div>`;
+      : `<div class="ab-compose"><textarea id="ab-reply" rows="1" placeholder="${esc(t('Reply to this session…'))}"></textarea><button type="button" class="btn small btn-primary" data-abact="send">${esc(t('Send'))}</button></div>${s.agent === 'claude-code' && !s.job ? `<p class="ab-relay-note muted small">${esc(t('Claude Code takes this as a message passed on by its hook, not as typed in its window: for a sensitive step (a push, a change in another project) it may ask you to confirm there.'))}</p>` : ''}${s.agent === 'fleet' ? `<p class="ab-relay-note muted small">${esc(t('A session of your agent team: it reads your reply within seconds when it asks you something, at the end of its turn otherwise. Without an answer it ends after a while (30 minutes, unless the project says otherwise); its branch stays.'))}</p>` : ''}`}</div>`;
   }
   const pct = x => Math.round(x.confidence * 100) + '%';
   const sug = d.suggestion ? `<div class="ab-sug"><b>💡 ${esc(d.suggestion.kind === 'next' ? t('Suggested next step') : t('Suggested answer'))}</b> <span class="muted small no-i18n">${esc(d.suggestion.level)} · ${esc(pct(d.suggestion))}</span>

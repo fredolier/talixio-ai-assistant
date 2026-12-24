@@ -176,6 +176,7 @@ With the team's `code` pack installed, **Code sessions** starts a Claude Code se
 project's name (as in the pack's `CODE_PROJECTS`), the brief, and optionally a branch `fleet/…` to go on with. The team
 runs it in a disposable container, on a branch `fleet/<topic>-<date>`, and pushes only that branch: merging stays yours.
 The session shows on Pilotage → Agents (with the pack's board settings), with its brief, result, branch and cost. When it
+needs a decision it asks you there, waits for your reply and goes on (1.252.0, see *Pilotage*). When it
 has ended, its card there offers **Start a session on this branch**: write what comes next (your remarks after a review,
 a next step) and a new session reads the branch's last commits and your brief, then pushes the branch again. This is how
 the team replaces companion containers. In the chat: « have my team fix … in demo » (the assistant asks you first).

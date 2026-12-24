@@ -9,24 +9,25 @@ namespace Talixio;
  *   { "domain": "...", "mode": "path", "services": { "search": true, "transcription": "small", ... }, "europe_only": true,
  *     "ai": { "provider": "mistral", "url": "" },
  *     "defaults": { "trade": "lawyer", "without": ["pilotage", "team"], "memory_mb": 2048 },
- *     "clients": { "cabinet-durand": { "people": { "durand": { "name": "Maître Durand", "email": "..." } } } } }
+ *     "clients": { "cabinet-durand": { "name": "Cabinet Durand", "seats": 5, "people": { "durand": { "name": "Maître Durand", "email": "...", "manager": true } } } } }
  *
  * The rules that keep it safe to run by itself:
  * - every key is known and checked before anything is done: a mistyped feature stops it, it is never ignored;
  * - an assistant belongs to the client whose file made it: a file cannot take over another client's, nor one made by hand;
+ * - the people a manager added from their own page (FleetColleagues) follow the offer, and are named in the answer so the file can take them;
  * - nobody is ever removed: a person who left the file is named in the answer, their removal stays a person's act;
  * - no secret is in it: a key found there is refused as an unknown key.
  */
 final class FleetDeployment
 {
     private const TOP = ['enabled', 'domain', 'email', 'behind_proxy', 'mode', 'services', 'europe_only', 'ai', 'defaults', 'clients'];
-    private const OFFER = ['trade', 'without', 'ai_monthly', 'memory_mb', 'cpus', 'sandbox', 'theme'];
+    private const OFFER = ['trade', 'without', 'ai_monthly', 'memory_mb', 'cpus', 'sandbox', 'theme', 'signin'];
     /** the word of the file => the service (FleetServices::LIST) */
     private const SERVICES = ['search' => 'ollama', 'transcription' => 'whisper', 'voice' => 'voice', 'documents' => 'collabora', 'forecasts' => 'models'];
 
     public function __construct(private Fleet $fleet) {}
 
-    /** The file, checked and with its defaults spread: ['settings' => ..., 'services' => [id => model|bool], 'people' => [client => [id => fields]]]. */
+    /** The file, checked and with its defaults spread: ['settings' => ..., 'services' => [id => model|bool], 'clients' => [client => name, seats, offer], 'people' => [client => [id => fields]]]. */
     public static function check(array $d): array
     {
         self::keys($d, self::TOP, 'the file');
@@ -54,23 +55,37 @@ final class FleetDeployment
             } else $services[$id] = self::bool($v, "services.$k") ? ($id === 'whisper' ? 'small' : true) : false;
         }
         $defaults = self::offer(self::map($d['defaults'] ?? [], 'defaults'), 'defaults');
-        $people = []; $seen = [];
+        $people = []; $seen = []; $clients = [];
         foreach (self::map($d['clients'] ?? [], 'clients') as $client => $c) {
             if (!preg_match('/^[a-z][a-z0-9-]{1,39}$/D', (string)$client)) throw new \InvalidArgumentException("clients: \"$client\" is not a client identifier (lower-case letters, digits, dashes)");
-            self::keys(self::map($c, "clients.$client"), ['defaults', 'people'], "clients.$client");
+            self::keys(self::map($c, "clients.$client"), ['name', 'seats', 'defaults', 'people'], "clients.$client");
             $own = self::offer(self::map($c['defaults'] ?? [], "clients.$client.defaults"), "clients.$client.defaults") + $defaults;
+            $seats = $c['seats'] ?? 0;
+            if (!is_int($seats) || $seats < 0 || $seats > 200) throw new \InvalidArgumentException("clients.$client.seats: how many people the offer allows, 200 at most");
+            $clients[$client] = ['name' => self::firm($c['name'] ?? '', "clients.$client.name"), 'seats' => $seats, 'offer' => $own];
             $people[$client] = [];
             foreach (self::map($c['people'] ?? [], "clients.$client.people") as $id => $p) {
                 $at = "clients.$client.people.$id"; $p = self::map($p ?? [], $at);
                 if (!Fleet::validId((string)$id)) throw new \InvalidArgumentException("$at: the identifier is 2 to 30 lower-case letters, digits or dashes, starting with a letter, and not a reserved name");
                 if (isset($seen[$id])) throw new \InvalidArgumentException("$at: \"$id\" is already in the client {$seen[$id]}");
                 $seen[$id] = $client;
-                self::keys($p, ['name', 'email', ...self::OFFER], $at);
-                $people[$client][(string)$id] = ['name' => self::text($p['name'] ?? '', "$at.name", 80), 'email' => self::text($p['email'] ?? '', "$at.email", 200)]
+                self::keys($p, ['name', 'email', 'manager', ...self::OFFER], $at);
+                $manager = self::bool($p['manager'] ?? false, "$at.manager");
+                if ($manager && $seats === 0) throw new \InvalidArgumentException("$at.manager: say how many people they may have, in clients.$client.seats");
+                $people[$client][(string)$id] = ['manager' => $manager] + self::who($p, $at)
                     + self::offer(array_intersect_key($p, array_flip(self::OFFER)), $at) + $own;
             }
+            if ($seats > 0 && count($people[$client]) > $seats) throw new \InvalidArgumentException("clients.$client: " . count($people[$client]) . " people for $seats seats");
         }
-        return ['settings' => $settings, 'services' => $services, 'people' => $people];
+        return ['settings' => $settings, 'services' => $services, 'clients' => $clients, 'people' => $people];
+    }
+
+    /** 1.249.1: a name or an address the file does not give is left as it is: an empty one used to erase what the admin page had. */
+    private static function who(array $p, string $at): array
+    {
+        $out = [];
+        foreach (['name' => 80, 'email' => 200] as $k => $max) if (isset($p[$k])) $out[$k] = self::text($p[$k], "$at.$k", $max);
+        return $out;
     }
 
     /** @return array<string,mixed> the fields of fleet.json an offer gives */
@@ -92,17 +107,18 @@ final class FleetDeployment
         if (isset($o['memory_mb'])) $out['memory_mb'] = (int)$num('memory_mb', 256, 16384);
         if (isset($o['cpus'])) $out['cpus'] = $num('cpus', 0.25, 16);
         if (isset($o['theme'])) $out['theme'] = self::theme(self::map($o['theme'], "$at.theme"), "$at.theme");
+        if (isset($o['signin'])) $out['signin'] = FleetSignin::rules(self::map($o['signin'], "$at.signin"), "$at.signin");
         if (isset($o['sandbox'])) $out['sandbox'] = self::bool($o['sandbox'], "$at.sandbox");
         return $out;
     }
 
     /**
      * What differs from the server, in sentences, and with $do the change itself. $progress is that of a service being installed.
-     * @return array{changes: string[], created: list<array{client:string,id:string,url:string,password?:string}>, left: string[], error?: string}
+     * @return array{changes: string[], created: list<array{client:string,id:string,url:string,password?:string}>, left: string[], added: list<array{client:string,id:string,name:string,email:string}>, warnings?: string[], error?: string}
      */
     public function run(array $file, bool $do, callable $progress): array
     {
-        $want = self::check($file); $state = $this->fleet->state(); $changes = []; $created = []; $left = [];
+        $want = self::check($file); $state = $this->fleet->state(); $changes = []; $created = []; $left = []; $added = [];
         foreach ($want['people'] as $client => $people) foreach ($people as $id => $_) // refused before anything is touched
             if (isset($state['instances'][$id]) && ($state['instances'][$id]['client'] ?? '') !== $client)
                 throw new \InvalidArgumentException("\"$id\" already exists on this server and does not come from the file of \"$client\": choose another identifier.");
@@ -121,14 +137,23 @@ final class FleetDeployment
             }
         }
 
+        foreach ($want['clients'] as $client => $c) {
+            $was = $state['clients'][$client] ?? [];
+            foreach (['name' => '', 'seats' => 0] as $k => $none) if (($was[$k] ?? $none) !== $c[$k]) $changes[] = "$client: $k " . json_encode($c[$k], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        }
+        if ($do && $want['clients']) $this->fleet->setClients($want['clients']); // before the people: a manager's container reads the firm's name
         foreach ($want['people'] as $client => $people) {
+            foreach ($state['instances'] as $id => $i) if (($i['client'] ?? '') === $client && !empty($i['added']) && !isset($people[$id])) {
+                $added[] = ['client' => $client, 'id' => $id, 'name' => $i['name'], 'email' => $i['email']];
+                $people[$id] = $want['clients'][$client]['offer']; // their name and email stay as the manager gave them
+            } elseif (!empty($i['added']) && isset($people[$id])) $people[$id]['added'] = false; // the file has them now
             foreach ($people as $id => $p) {
                 if (!isset($state['instances'][$id])) {
                     $changes[] = "new assistant $id ($client)";
                     if (!$do) { $created[] = ['client' => $client, 'id' => $id, 'url' => $this->fleet->url($id, $want['settings'] + $state['settings'])]; continue; }
                     // one that fails must not lose the first passwords of those already made: said in the answer instead
-                    try { $r = $this->fleet->create($id, $p['name'], $p['email'], $p['memory_mb'] ?? null, $p['cpus'] ?? null, ['client' => $client] + $p); }
-                    catch (\Throwable $e) { return ['changes' => $changes, 'created' => $created, 'left' => $left, 'error' => "$id: " . $e->getMessage()]; }
+                    try { $r = $this->fleet->create($id, $p['name'] ?? '', $p['email'] ?? '', $p['memory_mb'] ?? null, $p['cpus'] ?? null, ['client' => $client] + $p); }
+                    catch (\Throwable $e) { return ['changes' => $changes, 'created' => $created, 'left' => $left, 'added' => $added, 'error' => "$id: " . $e->getMessage()]; }
                     $created[] = ['client' => $client] + $r;
                     continue;
                 }
@@ -138,18 +163,32 @@ final class FleetDeployment
             }
             foreach ($state['instances'] as $id => $i) if (($i['client'] ?? '') === $client && !isset($people[$id])) $left[] = "$id ($client) is no longer in the file: it still runs. Stop or remove it from the admin page.";
         }
-        if ($do) $this->fleet->sync(); // the containers this makes different, and only those
-        return ['changes' => $changes, 'created' => $created, 'left' => $left];
+        // the containers this makes different, and only those of the clients in the file: what waits on another assistant stays its own affair
+        if ($do) $this->fleet->sync($set ? null : $this->fleet->peopleOf(array_map('strval', array_keys($want['clients']))));
+        $now = $this->fleet->state(); // 1.249.0: a rule of the file that does not hold yet is said, never passed over
+        $warnings = array_values(array_filter(array_map(fn($id) => FleetSignin::missing($now, (string)$id), array_keys(array_filter($now['instances'], fn($i) => isset($want['people'][$i['client'] ?? '']))))));
+        return ['changes' => $changes, 'created' => $created, 'left' => $left, 'added' => $added, 'warnings' => $warnings];
     }
 
     /** How the client's assistant looks: a theme of the application, their colour, their logo as a data address (talixio-debian reads the file). */
     private static function theme(array $t, string $at): array
     {
-        self::keys($t, ['name', 'color', 'logo'], $at);
-        foreach (['name' => ['/^[a-z][a-z0-9-]{1,29}$/D', 'the name of a theme'], 'color' => ['/^#[0-9a-fA-F]{6}$/D', 'a colour such as #1f3a5f'],
-            'logo' => ['#^data:image/(png|svg\+xml);base64,[A-Za-z0-9+/]+={0,2}$#D', 'an image as data:image/png or data:image/svg+xml, in base64']] as $k => [$re, $what])
-            if (isset($t[$k]) && (!is_string($t[$k]) || strlen($t[$k]) > 87500 || !preg_match($re, $t[$k]))) throw new \InvalidArgumentException("$at.$k: $what" . ($k === 'logo' ? ', 64 KB at most' : ''));
+        self::keys($t, ['name', 'color', 'logo', 'organisation'], $at);
+        if (isset($t['name']) && (!is_string($t['name']) || !preg_match('/^[a-z][a-z0-9-]{1,29}$/D', $t['name']))) throw new \InvalidArgumentException("$at.name: the name of a theme"); // one this version does not know is left out by the assistant
+        foreach (['color' => 'TALIXIO_THEME_COLOR', 'logo' => 'TALIXIO_THEME_LOGO', 'organisation' => 'TALIXIO_THEME_ORG'] as $k => $setting) {
+            $wrong = isset($t[$k]) ? (is_string($t[$k]) ? Theme::error($setting, $t[$k]) : 'a text is expected') : '';
+            if ($wrong !== '') throw new \InvalidArgumentException("$at.$k: $wrong");
+            if (isset($t[$k])) $t[$k] = trim($t[$k]);
+        }
         return $t;
+    }
+
+    /** The client's name is what their pages carry when the theme gives none: held to the same rule. */
+    private static function firm(mixed $v, string $at): string
+    {
+        $wrong = is_string($v) ? Theme::error('TALIXIO_THEME_ORG', $v) : 'a text is expected';
+        if ($wrong !== '') throw new \InvalidArgumentException("$at: $wrong");
+        return trim($v);
     }
 
     private static function keys(array $a, array $known, string $at): void

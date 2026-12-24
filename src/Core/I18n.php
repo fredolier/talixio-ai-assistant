@@ -101,6 +101,7 @@ final class I18n
         'An agent finished its turn' => 'Un agent a terminé son tour',
         'An agent sent a file' => 'Un agent a envoyé un fichier',
         'I answered an agent for you' => 'J’ai répondu à un agent à votre place',
+        'An agent asks you a question' => 'Un agent vous pose une question',
         'An agent waits for your decision' => 'Un agent attend votre décision',
         'Proposed:' => 'Proposition :',
         'Not sent by itself:' => 'Pas envoyé tout seul :',

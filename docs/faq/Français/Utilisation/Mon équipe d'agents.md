@@ -188,7 +188,8 @@ Si le paquet `code` de l'équipe est installé, **Sessions de code** lance une s
 projets : le nom du projet (celui de `CODE_PROJECTS` dans le paquet), la consigne et, si vous voulez, une branche
 `fleet/…` à poursuivre. L'équipe la fait tourner dans un conteneur jetable, sur une branche `fleet/<sujet>-<date>`, et ne
 pousse que cette branche : la fusion reste à vous. La session apparaît dans Pilotage → Agents (avec les réglages de
-tableau du paquet), avec sa consigne, son résultat, sa branche et son coût. Une fois finie, sa fiche propose **Lancer une
+tableau du paquet), avec sa consigne, son résultat, sa branche et son coût. Quand elle a besoin
+d'une décision, elle vous la demande là, attend votre réponse et reprend (1.252.0, voir *Pilotage*). Une fois finie, sa fiche propose **Lancer une
 session sur cette branche** : écrivez la suite (vos remarques après relecture, une étape suivante) et une nouvelle session
 lit les derniers commits de la branche et votre consigne, puis pousse à nouveau la branche. C'est ainsi que l'équipe
 remplace les conteneurs compagnons. Dans la discussion : « fais corriger … dans demo par mon équipe » (l'assistant vous

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 // talixio-assistant: the assistant's server of this machine, brought to what a file declares (docs/design/client-offers.md).
 //   talixio-assistant apply <file.json|-> [--check]     --check changes nothing
+//   talixio-assistant mail <file.json|->              the account the server writes from (access links): host, port, security, user,
+//                                                      password, from. Read from a file or stdin, never from the command line
 //   talixio-assistant status
 // The last line of the answer is JSON: changes, created, left, error. No password is ever in it: a new person's first one goes
 // to /etc/talixio-assistant/first-passwords/<id>, which only root reads. What the installation says is in the log below.
@@ -33,12 +35,18 @@ if ($cmd === 'status') {
     echo json_encode(['version' => $version, 'installed' => $done['version'] ?? null, 'running' => $agentUp()]), "\n";
     exit(0);
 }
-if ($cmd !== 'apply' || $from === '') { fwrite(STDERR, "usage: talixio-assistant apply <file.json|-> [--check] | status\n"); exit(2); }
+if (!in_array($cmd, ['apply', 'mail'], true) || $from === '') { fwrite(STDERR, "usage: talixio-assistant apply <file.json|-> [--check] | mail <file.json|-> | status\n"); exit(2); }
+$fleet = fn(array $args, array $doc): array => $run(['docker', 'exec', '-i', 'talixio-agent', 'php', '/opt/talixio/deploy/docker/fleetctl.php', ...$args], json_encode($doc, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 $lock = fopen("$var/lock", 'c'); if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) $say(['error' => 'another deployment is running on this machine'], 1);
 
 try {
     $file = json_decode((string)file_get_contents($from === '-' ? 'php://stdin' : $from), true);
     if (!is_array($file)) throw new \InvalidArgumentException('the file is not a JSON object');
+    if ($cmd === 'mail') {
+        if (!$agentUp()) throw new \RuntimeException('this machine has no assistant server yet: apply its file first');
+        if ($fleet(['mail'], $file)[0] !== 0) throw new \RuntimeException("the mail account was refused: see $log"); // what is wrong, never the password
+        $say(['changes' => ['mail account saved']]);
+    }
     FleetDeployment::check($file);
     // the stack: installed when its version or an option of its installation changed
     $opt = $done['options'] ?? [];
@@ -66,7 +74,7 @@ try {
         $say(['changes' => $changes]);
     }
     unset($file['email'], $file['behind_proxy']);
-    [$code, $out] = $run(array_merge(['docker', 'exec', '-i', 'talixio-agent', 'php', '/opt/talixio/deploy/docker/fleetctl.php', 'deploy'], $check ? ['--check'] : []), json_encode($file, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+    [$code, $out] = $fleet(['deploy', ...($check ? ['--check'] : [])], $file);
     $r = json_decode(trim((string)strrchr("\n" . trim($out), "\n")), true);
     if (!is_array($r)) $say(['changes' => $changes, 'error' => "the assistant's server refused the file or stopped (exit $code): see $log"], 1);
     foreach ($r['created'] ?? [] as $i => $c) {

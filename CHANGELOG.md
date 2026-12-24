@@ -3,6 +3,60 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.252.0 (2026-12-24)
+- Answer your agent team's code sessions from Pilotage → Agents. A session that needs a decision shows as « asks you a
+  question » in Needs you, with a notification (Notify me); your reply reaches it within seconds and it goes on where it
+  was. The assistant answers it instead when your autonomy settings let it. Needs the team in agent-network 0.61.0 or later.
+- The assistant's own summary of the board says « asks » for a question and « asks permission » only for a permission.
+
+## 1.250.0 (2026-12-24)
+- Leading an objective works as well whatever the AI provider. For the European and OpenAI-compatible models
+  (open-weight ones behind vLLM, Mistral, OVHcloud, AKI.IO…), a tool call that only Claude got right before is now read:
+  - a call written in the text (`<tool_call>{…}</tool_call>`, or one JSON object naming an offered tool) runs as a real
+    call, but not a call quoted in prose;
+  - arguments fenced in ```json or with a trailing comma are repaired; unreadable ones go back to the model as an error to
+    correct, instead of running the tool with nothing (`null` and an object encoded twice are still read);
+  - an unknown tool name gets the closest names and tools_more.
+- `goal_point` and `goal_decision` come with the team's tools when tools are focused, so a wake or a talk about an objective
+  always has them.
+- `tests/more/coordination.php`: the coordination bench, the same situations (Fred's free messages, an objective's point and
+  decisions, the wakes) checked for every provider, without a model.
+
+## 1.249.1 (2026-12-24)
+- After an access link or a password reset, an assistant no longer opens the linked ones by itself: each asks once, on the first
+  visit, once you are signed in there. Whoever received the link does not get the rest with it.
+- A reset made from the server is told to the person, in their notices.
+- An identifier whose former person left their data is no longer given to someone else: the admin page asks whose data it is.
+- A client's file without a name or an email no longer erases them, and applying it restarts only that client's assistants.
+
+## 1.249.0 (2026-12-24)
+- **A code by email when you sign in.** After the password, a browser the assistant does not know asks for a 6-digit code sent to
+  your address. It is not asked again there for 30 days. A passkey or an authenticator app stands for it. Off by default:
+  Settings → Security → *Code by email*. Turning it on signs your other devices out once.
+- **How long a sign-in lasts** is a setting: 8 hours to 90 days, counted from the sign-in, or 30 days without use as before.
+- On a server with several people, the admin page (*Sign-in…*) and the client's file (`signin`) set both, for a whole firm or one
+  person.
+- **Lost phone (security):** turning two-step sign-in off from the admin page, or with `talixio totp off`, left the phone's
+  passkey and open session working. It now signs every device out and drops the passkeys and notifications.
+- You are told when your administrator resets your password or your two-step sign-in.
+- `talixio signin-email off` turns the code by email off when the mailbox is lost.
+
+## 1.248.0 (2026-12-24)
+- The person who manages a firm looks after its people from their own assistant: add someone within the offer, suspend or reopen
+  an access, send a new access link. The page carries the firm's name (*Mon cabinet* for a lawyer without one). Each change asks
+  for the sign-in code, and nothing there deletes or shows a colleague's data.
+- An access link lets a person choose their own password, once, within three days. It goes to their email address only.
+- A client's file says the firm's name, how many people, and who manages them; `talixio-assistant mail` sets the account the
+  server writes from.
+
+## 1.247.1 (2026-12-24)
+- The rules the code follows are written down, with the test that checks each one: `docs/CODE.md`. Nothing changes on screen.
+- `php tests/coverage.php` says which lines, and which branches, of `src/` no test goes through (`tests/README.md`).
+- Five new test files on what is reached from outside or decides who may do what: signed alerts, other people's assistants,
+  apps handed over and what they may read, masked values, notifications to phones, coding sessions.
+- An alert of a machine that says no previous state no longer leaves a PHP warning in the log.
+- A coding session that stops without an answer is seen as finished in a container started without `tini`, instead of running for ever.
+
 ## 1.247.0 (2026-12-24)
 - **Nothing technical for a lawyer.** With the profession *Lawyer*, model names, connectors, server names, set-up steps, token
   tables and updates are out of sight, on every page and in the settings. *Show technical details* (Settings → Essentials →

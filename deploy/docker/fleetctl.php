@@ -3,6 +3,8 @@ declare(strict_types=1);
 // Agent commands for the install script (run inside the agent container):
 //   php fleetctl.php init                 write the Caddyfile (agent start), then heal in the background
 //   php fleetctl.php night                the updates installed at night, if the admin asked for them (started by init)
+//   php fleetctl.php colleagues           what the managers of the clients ask for their people (started by init, every ten seconds)
+//   php fleetctl.php mail                 the account the server writes from, JSON on stdin: host, port, security, user, password, from
 //   php fleetctl.php heal                 add the store volume to an agent made without it, else sync
 //   php fleetctl.php adopt <id> [name]    an existing installation, already copied into the volume talixio-<id>
 //   php fleetctl.php create <id> [name]   a new person (prints the address and first password)
@@ -25,7 +27,18 @@ try {
             try { $fleet->reloadCaddy(); } catch (Throwable) {} // Caddy may not be up yet: it reads the file when it starts
             if (file_exists(getenv('DOCKER_SOCKET') ?: '/var/run/docker.sock')) Talixio\Background::start([PHP_BINARY, __FILE__, 'heal'], (getenv('TALIXIO_STATE_DIR') ?: '/state') . '/heal.log');
             if (file_exists(getenv('DOCKER_SOCKET') ?: '/var/run/docker.sock')) Talixio\Background::start([PHP_BINARY, __FILE__, 'night'], (getenv('TALIXIO_STATE_DIR') ?: '/state') . '/night.log');
+            if (file_exists(getenv('DOCKER_SOCKET') ?: '/var/run/docker.sock')) Talixio\Background::start([PHP_BINARY, __FILE__, 'colleagues'], (getenv('TALIXIO_STATE_DIR') ?: '/state') . '/colleagues.log');
             break;
+        case 'colleagues': // the clock of the managers' pages; without a manager, one reading of fleet.json
+            $agent = new Talixio\FleetColleagues($fleet, getenv('TALIXIO_STATE_DIR') ?: '/state');
+            for (;;) {
+                sleep(10);
+                try { foreach ($agent->tick() as $l) echo date('c'), " $l\n"; } catch (Throwable $e) { echo date('c'), ' ', $e->getMessage(), "\n"; }
+            }
+        case 'mail':
+            $m = json_decode((string)stream_get_contents(STDIN), true);
+            if (!is_array($m)) throw new InvalidArgumentException('the mail account is not a JSON object');
+            $fleet->setSettings(['mail' => $m]); $fleet->reloadCaddy(); $fleet->sync(); echo "Mail account saved\n"; break;
         case 'night': // the clock of the updates installed at night: one turn every ten minutes, as long as the container lives
             for (;;) {
                 sleep(600);
@@ -53,7 +66,7 @@ try {
             echo json_encode($r, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n"; if (isset($r['error'])) exit(1); // holds the first passwords of new people: for talixio-assistant, which files them
             break;
         case 'list': foreach ($fleet->list() as $i) echo "{$i['id']}\t{$i['state']}\t{$i['url']}\n"; break;
-        default: fwrite(STDERR, "usage: fleetctl.php init|night|adopt|create|reload|sync|installed|chosen|choose|deploy|list\n"); exit(2);
+        default: fwrite(STDERR, "usage: fleetctl.php init|night|colleagues|mail|adopt|create|reload|sync|installed|chosen|choose|deploy|list\n"); exit(2);
     }
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . "\n");
