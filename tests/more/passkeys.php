@@ -173,6 +173,34 @@ $o = $A('/api/passkeys/options', [], 't1', '', $H);
 $A('/api/passkeys', (new PkAuthenticator())->create($o, $origin), 't1', '', $H); // the owner makes a new one: a challenge can be asked again
 $attack('a passkey made before the password change', fn($o) => ['id' => Passkeys::b64($thief->id)] + $thief->get($o, $origin));
 
+// 1.249.0: a lost phone holds a passkey, a session open and the notifications. « Turn off two-step sign-in (lost phone) » on the admin
+// page took the authenticator away and left all three.
+$lost = new PkAuthenticator(); $db->exec('DELETE FROM throttle');
+$o = $A('/api/passkeys/options', [], 't1', '', $H); $A('/api/passkeys', $lost->create($o, $origin), 't1', '', $H);
+$o = $A('/api/passkey/options', [], 'lost', '', $H); $in($o, $lost->get($o, $origin), 'lost');
+$db->exec("INSERT INTO push_subs(endpoint, p256dh, auth, ua, created) VALUES('https://push.example/lost', 'k', 'a', 'phone', 1)");
+$was = $A('/api/status', null, 'lost', '', $H)['_code'];
+$run = function (array $args, array $env = []) use ($w) {
+    $p = proc_open([PHP_BINARY, dirname(__DIR__, 2) . '/bin/talixio', ...$args], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pp, null, ['TALIXIO_DATA_DIR' => $w, 'PATH' => getenv('PATH'), 'TALIXIO_NOTIFY' => 'none'] + $env);
+    $out = stream_get_contents($pp[1]) . stream_get_contents($pp[2]); proc_close($p); return $out;
+};
+$run(['boot'], ['TALIXIO_RESET' => 'lost1:totp']);
+check('passkeys: a lost phone, reset by the administrator: its open session is refused', $was === 200 && $A('/api/status', null, 'lost', '', $H)['_code'] === 401);
+check('passkeys: … no passkey is offered any more, no notification goes to it', $A('/api/passkey/options', [], 'lost', '', $H)['_code'] === 404 && (int)$db->query('SELECT COUNT(*) FROM push_subs')->fetchColumn() === 0);
+check('passkeys: … the owner comes back with the password', $A('/api/login', ['password' => 'a-brand-new-password'], 'back', '', $H)['_code'] === 200 && count($A('/api/devices', null, 'back', '', $H)['devices']) === 1);
+$o = $A('/api/passkeys/options', [], 'back', '', $H); $A('/api/passkeys', (new PkAuthenticator())->create($o, $origin), 'back', '', $H);
+$attack('the lost phone\'s passkey, once the owner made a new one', fn($o) => ['id' => Passkeys::b64($lost->id)] + $lost->get($o, $origin));
+$told = fn() => (int)$db->query("SELECT COUNT(*) FROM notifications WHERE title = 'Two-step sign-in was turned off'")->fetchColumn();
+$e = ['TALIXIO_DATA_DIR' => $w, 'TALIXIO_NOTIFY' => 'none']; $old = array_map(getenv(...), array_combine(array_keys($e), array_keys($e)));
+foreach ($e as $k => $v) putenv("$k=$v");
+$n0 = $told(); (new Auth(\Talixio\App::fromEnv()))->tellReset(); $n1 = $told(); (new Auth(\Talixio\App::fromEnv()))->tellReset(); $n2 = $told();
+foreach ($old as $k => $v) putenv($v === false ? $k : "$k=$v");
+check('passkeys: … and is told, once, that the administrator did it', [$n0, $n1, $n2] === [0, 1, 1], json_encode([$n0, $n1, $n2]));
+$run(['boot'], ['TALIXIO_RESET' => 'lost1:totp']);
+check('passkeys: … the container started again signs nobody out', $A('/api/status', null, 'back', '', $H)['_code'] === 200);
+$run(['totp', 'off']);
+check('passkeys: « talixio totp off » does the same', $A('/api/status', null, 'back', '', $H)['_code'] === 401 && $A('/api/passkey/options', [], 'back', '', $H)['_code'] === 404);
+
 // wrong passkeys count like wrong passwords
 $w2 = test_dir('passkeys-lock');
 $B = web_app($w2, ['TALIXIO_WEB_PASSWORD' => 'pw-passkeys-123']);

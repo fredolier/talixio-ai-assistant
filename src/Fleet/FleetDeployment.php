@@ -21,7 +21,7 @@ namespace Talixio;
 final class FleetDeployment
 {
     private const TOP = ['enabled', 'domain', 'email', 'behind_proxy', 'mode', 'services', 'europe_only', 'ai', 'defaults', 'clients'];
-    private const OFFER = ['trade', 'without', 'ai_monthly', 'memory_mb', 'cpus', 'sandbox', 'theme'];
+    private const OFFER = ['trade', 'without', 'ai_monthly', 'memory_mb', 'cpus', 'sandbox', 'theme', 'signin'];
     /** the word of the file => the service (FleetServices::LIST) */
     private const SERVICES = ['search' => 'ollama', 'transcription' => 'whisper', 'voice' => 'voice', 'documents' => 'collabora', 'forecasts' => 'models'];
 
@@ -107,13 +107,14 @@ final class FleetDeployment
         if (isset($o['memory_mb'])) $out['memory_mb'] = (int)$num('memory_mb', 256, 16384);
         if (isset($o['cpus'])) $out['cpus'] = $num('cpus', 0.25, 16);
         if (isset($o['theme'])) $out['theme'] = self::theme(self::map($o['theme'], "$at.theme"), "$at.theme");
+        if (isset($o['signin'])) $out['signin'] = FleetSignin::rules(self::map($o['signin'], "$at.signin"), "$at.signin");
         if (isset($o['sandbox'])) $out['sandbox'] = self::bool($o['sandbox'], "$at.sandbox");
         return $out;
     }
 
     /**
      * What differs from the server, in sentences, and with $do the change itself. $progress is that of a service being installed.
-     * @return array{changes: string[], created: list<array{client:string,id:string,url:string,password?:string}>, left: string[], added: list<array{client:string,id:string,name:string,email:string}>, error?: string}
+     * @return array{changes: string[], created: list<array{client:string,id:string,url:string,password?:string}>, left: string[], added: list<array{client:string,id:string,name:string,email:string}>, warnings?: string[], error?: string}
      */
     public function run(array $file, bool $do, callable $progress): array
     {
@@ -164,7 +165,9 @@ final class FleetDeployment
         }
         // the containers this makes different, and only those of the clients in the file: what waits on another assistant stays its own affair
         if ($do) $this->fleet->sync($set ? null : $this->fleet->peopleOf(array_map('strval', array_keys($want['clients']))));
-        return ['changes' => $changes, 'created' => $created, 'left' => $left, 'added' => $added];
+        $now = $this->fleet->state(); // 1.249.0: a rule of the file that does not hold yet is said, never passed over
+        $warnings = array_values(array_filter(array_map(fn($id) => FleetSignin::missing($now, (string)$id), array_keys(array_filter($now['instances'], fn($i) => isset($want['people'][$i['client'] ?? '']))))));
+        return ['changes' => $changes, 'created' => $created, 'left' => $left, 'added' => $added, 'warnings' => $warnings];
     }
 
     /** How the client's assistant looks: a theme of the application, their colour, their logo as a data address (talixio-debian reads the file). */

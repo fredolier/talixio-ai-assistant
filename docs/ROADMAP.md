@@ -136,6 +136,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.246.0): features an offer leaves out, refused by the server; a server and its assistants made from a client's file; the
   Debian package `talixio-assistant`.
 - Done (1.248.0): the page where a firm's manager looks after its people, the access link sent to each, the server's mail account.
+- Done (1.249.0): the code by email and the length of a sign-in, set from the file or the admin page (`docs/design/signin-mail.md`); a
+  lost phone loses every way in.
+- Left (sign-in): the manager's page accepting the emailed code instead of an authenticator app's only; a trial with a real mail service.
 - Done (1.249.1): an access link or a reset no longer opens the linked assistants; data left behind is not handed to the next
   person of the same identifier; a file keeps the names it does not give and restarts only its own assistants.
 - Left: publishing the package (a release workflow, then the private apt repository); a trial on a real machine; the mail account

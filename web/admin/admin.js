@@ -182,7 +182,7 @@ function renderPeople() {
         ${p.state === 'running' ? '<option value="restart">Restart</option><option value="stop">Stop</option>' : '<option value="start">Start</option>'}
         <option value="rename">Name and email…</option><option value="reset-password">New password (forgotten)</option><option value="reset-totp">Turn off two-step sign-in (lost phone)</option>
         ${list.length > 1 ? '<option value="links">Their other assistants (one sign-in)…</option>' : ''}
-        <option value="offer">Profession, features and AI allowance…</option><option value="limits">Memory and CPU…</option><option value="sandbox">Sandbox…</option><option value="web-server">Web server…</option><option value="doctor">Check (doctor)</option><option value="logs">Log</option><option value="backup">Back up now</option>
+        <option value="offer">Profession, features and AI allowance…</option><option value="limits">Memory and CPU…</option><option value="signin">Sign-in…</option><option value="sandbox">Sandbox…</option><option value="web-server">Web server…</option><option value="doctor">Check (doctor)</option><option value="logs">Log</option><option value="backup">Back up now</option>
         <option value="recreate">Rebuild the container</option><option value="remove">Remove…</option></select></div>`;
     el.querySelector('select').onchange = e => { const a = e.target.value; e.target.value = ''; if (a) act(p, a); };
     box.append(el);
@@ -197,7 +197,7 @@ async function act(p, a) {
       const r = await run();
       await ask('New password', { html: `<p>Give it to ${esc(p.name || p.id)} (shown only now):</p><p class="secret"><code>${esc(r.password)}</code></p><p class="muted small">They can change it in Settings.</p>`, cancel: false });
     } else if (a === 'reset-totp') {
-      if (!await ask('Turn off two-step sign-in?', { html: '<p>For a lost phone: they sign in with their password only, then turn it on again in Settings.</p>', ok: 'Turn it off' })) return;
+      if (!await ask('Turn off two-step sign-in?', { html: '<p>For a lost phone: every device is signed out, the passkeys stop working and no device gets notifications any more. They sign in with their password, then turn it on again in Settings. If the phone may be unlocked, give them a new password too.</p>', ok: 'Turn it off' })) return;
       await run(); toast('Two-step sign-in is off for ' + p.id);
     } else if (a === 'rename') {
       const v = await ask(t('Name and email of {id}', { id: p.id }), { ok: 'Apply (restarts it)',
@@ -216,6 +216,16 @@ async function act(p, a) {
           { id: 'ai', type: 'number', label: 'AI allowance ($ per month, list prices)', value: p.ai_monthly || '', attrs: ' min="0" step="1"' },
           ...Object.entries(state.features || {}).map(([f, name]) => ({ id: 'w-' + f, type: 'checkbox', value: !(p.without || []).includes(f), label: esc(t(name)) }))] });
       if (!v) return; await run({ trade: v.trade, ai_monthly: +v.ai || 0, without: Object.keys(state.features || {}).filter(f => !v['w-' + f]) }); toast(t('Saved. It applies when the container is rebuilt.'));
+    } else if (a === 'signin') { // 1.249.0: a code by email, how long a sign-in lasts (FleetSignin)
+      const missing = !state.settings.mail?.host ? t('This server has no mail account yet: the code is asked for once it has one.') : !p.email ? t('This person has no email address: add it with Name and email first.') : '';
+      const v = await ask(t('Sign-in of {id}', { id: p.name || p.id }), { ok: 'Save and restart',
+        html: `<p>${esc(t('With the code by email, a browser the assistant does not know must give, after the password, a 6-digit code sent to {email}. A passkey or an authenticator app stands for it.', { email: p.email || '…' }))}</p>
+          ${missing ? `<p class="warn">${esc(missing)}</p>` : ''}
+          <p class="muted small">${esc(t('The assistant restarts to take the change; with the code by email newly on, its devices sign in again.'))}</p>${p.client ? `<p class="warn">${esc(t('This assistant comes from a client\'s file: change the file too, or the next deployment puts back what it says.'))}</p>` : ''}`,
+        fields: [{ id: 'code', type: 'checkbox', value: !!p.signin?.email_code, label: esc(t('Code by email')) },
+          { id: 'hours', type: 'select', label: 'Sign in again after', value: String(p.signin?.session_hours ?? 0), options: Object.entries(state.signin?.session_hours || {}) },
+          { id: 'trust', type: 'select', label: 'Ask a known browser for the emailed code again after', value: String(p.signin?.trust_days ?? 30), options: Object.entries(state.signin?.trust_days || {}) }] });
+      if (!v) return; await run({ signin: { email_code: v.code, session_hours: +v.hours, ...(v.code && { trust_days: +v.trust }) } }); toast(t('Saved.'));
     } else if (a === 'sandbox') {
       const v = await ask(t('Sandbox of {id}', { id: p.name || p.id }), { ok: 'Save',
         html: `<p>${esc(t('On, the assistant can use the sandboxed shell and local connectors; the cost is a weaker kernel boundary for its container (no AppArmor profile, a seccomp profile that allows the sandbox, its own /proc).'))}</p>

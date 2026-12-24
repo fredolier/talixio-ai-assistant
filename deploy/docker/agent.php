@@ -23,6 +23,13 @@ $json = function (mixed $d, int $code = 200): void {
 
 // Caddy, before getting a certificate for a subdomain: yes only for existing instances
 if ($path === '/ask') { http_response_code($fleet->ask(strtolower((string)($_GET['domain'] ?? ''))) ? 200 : 404); return; }
+// 1.249.0: an assistant's sign-in code to send, through Caddy's own door for it: the assistant's key, no token
+if ($path === Talixio\FleetSignin::PATH) {
+    $b = $method === 'POST' ? json_decode((string)file_get_contents('php://input', false, null, 0, 4096), true) : null;
+    try { $sent = is_array($b) && (new Talixio\FleetSignin($fleet, $state))->send($b); $json(['ok' => $sent], $sent ? 200 : 403); }
+    catch (\Throwable $e) { error_log('signin code: ' . $e->getMessage()); $json(['ok' => false], 422); }
+    return;
+}
 if ($path === '/health') { $json(['ok' => true]); return; }
 
 $token = (string)getenv('TALIXIO_AGENT_TOKEN');
@@ -41,10 +48,10 @@ $background = function (string $kind, string $arg = '') use ($state, $json, $fle
 try {
     $m = [];
     match (true) {
-        $path === '/instances' && $method === 'GET' => $json(['instances' => $fleet->list(), 'settings' => Fleet::publicSettings($fleet->state()['settings']), 'trades' => \Talixio\Trade::choices(), 'features' => array_intersect_key(\Talixio\Trade::featureNames(), \Talixio\Trade::AREAS)]),
+        $path === '/instances' && $method === 'GET' => $json(['instances' => $fleet->list(), 'settings' => Fleet::publicSettings($fleet->state()['settings']), 'trades' => \Talixio\Trade::choices(), 'signin' => ['session_hours' => \Talixio\Settings::SESSION_CHOICES, 'trust_days' => \Talixio\Settings::TRUST_CHOICES], 'features' => array_intersect_key(\Talixio\Trade::featureNames(), \Talixio\Trade::AREAS)]),
         $path === '/instances' && $method === 'POST' => $json($fleet->create((string)($b['id'] ?? ''), (string)($b['name'] ?? ''), (string)($b['email'] ?? ''),
             isset($b['memory_mb']) ? (int)$b['memory_mb'] : null, isset($b['cpus']) ? (float)$b['cpus'] : null, keptData: !empty($b['kept_data']))),
-        (bool)preg_match('#^/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|offer|rename|remove|sandbox|web-server)$#', $path, $m) && $method === 'POST' => (function () use ($fleet, $m, $b, $json) {
+        (bool)preg_match('#^/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|offer|signin|rename|remove|sandbox|web-server)$#', $path, $m) && $method === 'POST' => (function () use ($fleet, $m, $b, $json) {
             [, $id, $act] = $m;
             $r = match ($act) {
                 'start' => $fleet->start($id), 'stop' => $fleet->stop($id), 'restart' => $fleet->restart($id), 'recreate' => $fleet->recreate($id),
@@ -59,6 +66,7 @@ try {
                 'remove' => $fleet->remove($id, !empty($b['delete_data'])),
                 'sandbox' => $fleet->setSandbox($id, !empty($b['on'])),
                 'offer' => $fleet->setOffer($id, (string)($b['trade'] ?? ''), (float)($b['ai_monthly'] ?? 0), isset($b['without']) && is_array($b['without']) ? $b['without'] : null),
+                'signin' => $fleet->setSignin($id, (array)($b['signin'] ?? [])),
                 'web-server' => $fleet->setWebServer($id, (string)($b['server'] ?? '')),
             };
             $json(is_array($r) ? $r : ['ok' => true]);

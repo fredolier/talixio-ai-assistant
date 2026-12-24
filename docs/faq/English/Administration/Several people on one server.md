@@ -102,6 +102,15 @@ Actions → *Profession, features and AI allowance…* (since 1.244.0):
   spends on a key of their own counts too.
 - The change applies when the assistant is made again: *Rebuild the container*, or the next update.
 
+## Signing in, assistant by assistant (since 1.249.0)
+*Actions* → **Sign-in…**:
+- **Code by email**: a browser the assistant does not know gives, after the password, a code sent to the person's address. The
+  server sends it, with its own mail account (`talixio-assistant mail`). Without that account, or without an address, the code is
+  not asked, and the page says so.
+- **How long a sign-in lasts**, and for how long a browser stays known.
+
+What you choose here is locked in the person's Settings. The assistant restarts. A client's file sets the same with `signin`.
+
 ## A server set up from a client's file (since 1.246.0)
 The Debian package `talixio-assistant` installs this server and its assistants from one file, without the admin page:
 `sudo talixio-assistant apply client.json --check` says what would change, and the same without `--check` does it.

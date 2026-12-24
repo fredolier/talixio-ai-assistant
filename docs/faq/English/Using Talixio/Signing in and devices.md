@@ -28,5 +28,16 @@
   - **Passkeys** lists them, each with its device and when it was last used; **Delete** removes one (that device asks for
     the password again). The password always works. Changing it deletes every passkey; turning the authenticator code
     on or off keeps them.
+- **A code by email (1.249.0):** Settings → *Security*, tab **Code by email**.
+  - After your password, a browser the assistant does not know asks for a 6-digit code sent to your address. Type it, there is no
+    button to press. Someone who learns your password still can't get in.
+  - It is not asked again in that browser for 30 days. Untick the box on a computer that is not yours.
+  - The code works once, for 10 minutes, in the browser that asked for it. *Send another code* is possible after 30 seconds.
+  - To turn it on: your address, the code received there, your password. Your other devices sign in again once.
+  - The assistant's email must be set up first (*Channels*). When your administrator requires the code, it is sent by the server
+    and cannot be turned off here.
+  - With an authenticator app on, its code is asked instead and no email leaves. A passkey needs no code.
+- **How long a sign-in lasts (1.249.0):** same page, tab **How long a sign-in lasts**: 8 hours to 90 days, counted from the
+  sign-in, on every device. By default you stay signed in as long as you come back within 30 days.
 - **Linked assistants:** a phone paired with one of your assistants can come into the others through it (their sign-in
   page offers it), see *Several people on one server*.

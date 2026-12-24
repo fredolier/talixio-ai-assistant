@@ -38,7 +38,7 @@ try {
         case 'mail':
             $m = json_decode((string)stream_get_contents(STDIN), true);
             if (!is_array($m)) throw new InvalidArgumentException('the mail account is not a JSON object');
-            $fleet->setSettings(['mail' => $m]); echo "Mail account saved\n"; break;
+            $fleet->setSettings(['mail' => $m]); $fleet->reloadCaddy(); $fleet->sync(); echo "Mail account saved\n"; break;
         case 'night': // the clock of the updates installed at night: one turn every ten minutes, as long as the container lives
             for (;;) {
                 sleep(600);

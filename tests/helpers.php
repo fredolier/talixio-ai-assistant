@@ -142,7 +142,7 @@ function web_app(string $dataDir, array $env = [], string $router = 'web/router.
         $ch = curl_init("http://127.0.0.1:$port$path");
         $hdr = [];
         curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEJAR => "$dataDir/ck-$jar", CURLOPT_COOKIEFILE => "$dataDir/ck-$jar", CURLOPT_TIMEOUT => 20,
-            CURLOPT_HTTPHEADER => array_merge(['X-Talixio: 1', 'Content-Type: application/json', 'X-Forwarded-For: 203.0.113.7'], $headers),
+            CURLOPT_HTTPHEADER => array_merge(['X-Talixio: 1', 'Content-Type: application/json'], preg_grep('/^X-Forwarded-For:/i', $headers) ? [] : ['X-Forwarded-For: 203.0.113.7'], $headers),
             CURLOPT_HEADERFUNCTION => function ($c, $h) use (&$hdr) { if (str_contains($h, ':')) { [$k, $v] = explode(':', $h, 2); $hdr[strtolower(trim($k))] = trim($v); } return strlen($h); }]
             + ($body !== null ? [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode($body)] : [])
             + ($method !== '' ? [CURLOPT_CUSTOMREQUEST => $method] : []));
