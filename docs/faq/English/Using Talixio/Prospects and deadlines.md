@@ -17,7 +17,8 @@ sign-up, unless you give a date). « mes prospects » starts with the whole pipe
 - My agent team can look for new prospects (« demande à mon équipe de trouver dix agences web en Bretagne… »): what it
   finds is shown to you, and since 1.239.0 the companies it reports go into the prospects at the stage **new**, with the
   link they came from, once you have approved the mission. Nobody is written to; an address is kept only when the source
-  published it.
+  published it. Since 1.245.0 the same goes for a mission given to the team by Claude (the Fleet connector): its
+  companies come in once, with one notice.
 
 ## Administrative deadlines
 In **Settings → Connected accounts → Business figures → Administrative deadlines**, list what you declare, for example

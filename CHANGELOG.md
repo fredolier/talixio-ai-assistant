@@ -3,6 +3,11 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.245.0 (2026-12-24)
+- The prospects of a mission given to my agent team by Claude (the Fleet connector, `from` = claude) go into the
+  follow-up too: every ten minutes, its ended missions of the last 7 days are read once each, with the same limits
+  (50 at most, stage new, nobody written to, nothing at the Confidential level), and one notice says how many came in.
+
 ## 1.244.0 (2026-12-24)
 
 **An assistant set up for your profession**, *Lawyer* first. Nothing is chosen by default: your screens, settings and words stay

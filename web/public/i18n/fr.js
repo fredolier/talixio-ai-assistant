@@ -5470,5 +5470,6 @@ window.I18N.fr = {
   "Your objectives: the week": "Vos objectifs : la semaine",
   "Team proposal {n} approved": "Proposition d’équipe {n} approuvée",
   "Team proposal {n} not approved": "Proposition d’équipe {n} non approuvée",
-  "the assistant takes it up with its strongest model": "l’assistant prend le relais avec son modèle le plus fort"
+  "the assistant takes it up with its strongest model": "l’assistant prend le relais avec son modèle le plus fort",
+  "Found by my agent team in a mission given by Claude. Nobody was written to: see « my prospects ».": "Trouvés par mon équipe d’agents dans une mission donnée par Claude. Personne n’a été contacté : voyez « mes prospects »."
 };
