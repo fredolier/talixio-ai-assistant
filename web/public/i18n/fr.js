@@ -5874,6 +5874,7 @@ window.I18N.fr = {
   "This firm has a common library: put the document there.": "Votre organisation a une bibliothèque commune : mettez-y le document.",
   "“{name}” could not be saved": "« {name} » n’a pas pu être enregistré",
   "Copy my text": "Copier mon texte",
+  "Your text": "Votre texte",
   "Leave it": "Abandonner ce texte",
   "About you": "Vous",
   "Your sign-in, your devices, the AI you have left": "Votre connexion, vos appareils, l’IA qu’il vous reste",
