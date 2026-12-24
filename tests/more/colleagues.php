@@ -38,6 +38,8 @@ check('colleagues api: the status opens the page, the theme names it, and the pr
 $r = $api('/api/colleagues', $ann);
 check('colleagues api: without two-step sign-in nothing is asked', $r[0] === 403 && $api('/api/colleagues')[1]['code'] === false && !file_exists($file), json_encode($r));
 $secret = Auth::newSecret(); Settings::setTotp($d, $secret);
+// the code of the step before leaves this step's for what follows; it dies when the step turns, so not in its last seconds
+if (($left = 30 - time() % 30) < 5) sleep($left);
 $api('/api/login', ['password' => $pw, 'code' => Auth::totp($secret, intdiv(time(), 30) - 1)]);
 $codes = [$api('/api/colleagues', $ann)[0], $api('/api/colleagues', ['code' => '000000'] + $ann)[0], $api('/api/colleagues', ['do' => 'remove', 'who' => 'noe', 'code' => Auth::totp($secret, intdiv(time(), 30))])[0]];
 check('colleagues api: no code, a wrong code, an unknown request: refused, nothing written', $codes === [403, 403, 400] && !file_exists($file), json_encode($codes));
