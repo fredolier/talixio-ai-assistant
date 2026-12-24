@@ -301,6 +301,7 @@ document.addEventListener('click', e => {
 });
 $('#viewer-connector').onclick = () => connectorDialog(lib.file.id).catch(e => toast(e.message));
 $('#viewer-contribute').onclick = async () => {
+  if (commOn()) { moreActions(false); commPut(lib.file); return; }
   const b = $('#viewer-contribute'); b.disabled = true;
   try {
     const r = await post(`api/files/${lib.file.id}/contribute`, {});

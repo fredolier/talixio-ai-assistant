@@ -5021,3 +5021,33 @@ a.acct-row:hover b{color:var(--brand)}
 .acct-tip .i{flex:none;color:var(--warning)}
 .acct-err{margin:0;padding:var(--sp-3) 0;color:var(--muted-foreground)}
 #acct-logout{align-self:flex-start}
+
+/* the firm's common library (1.259.0) */
+.comm-where{align-self:flex-start;margin-bottom:var(--sp-3);max-width:100%}
+.comm-where button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.comm-tools{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-3)}
+.comm-tools .crumbs{flex:1;min-width:0}
+.comm-tools .crumbs li+li::before{content:'›';color:var(--muted-foreground);margin:0 var(--sp-2)}
+#view-library .comm-where{margin:var(--sp-3) var(--sp-3) 0}
+.comm-list.drop{outline:2px dashed var(--brand);outline-offset:-2px}
+.comm-list .placeholder,.comm-doc .placeholder{display:flex;flex-direction:column;align-items:center;gap:var(--sp-3)}
+.comm-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-3)}
+.comm-title{flex:1 1 var(--w-menu);min-width:0;overflow-wrap:anywhere}
+.comm-title :is(h3,p){margin:0}
+.comm-others{margin:0 0 var(--sp-3);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-sm);background:var(--brand-soft)}
+.comm-body{min-height:50vh}
+.comm-body textarea{width:100%;min-height:50vh}
+.comm-body .extracted{white-space:pre-wrap;overflow-wrap:anywhere}
+.comm-thumb{display:block;max-width:100%;max-height:60vh;margin:0 auto var(--sp-4);border:1px solid var(--border);border-radius:var(--r)}
+.comm-versions{margin-top:var(--sp-4)}
+:is(.comm-versions ul,.comm-lines,.comm-pick){list-style:none;margin:0;padding:0}
+:is(.comm-versions,.comm-lines) li{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2) 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.comm-dialog{width:min(560px,calc(100vw - 32px))}
+.comm-form{display:flex;flex-direction:column;gap:var(--sp-3)}
+.comm-form :is(h3,p){margin:0;overflow-wrap:anywhere}
+.comm-form label{display:flex;flex-direction:column;gap:var(--sp-1)}
+.comm-people{display:flex;flex-direction:column;gap:var(--sp-2);margin:0;padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r-sm)}
+.comm-people label{flex-direction:row;align-items:center;justify-content:space-between}
+.comm-pick,.comm-lines{max-height:50vh;overflow:auto}
+.comm-pick .btn{width:100%;justify-content:flex-start}
+@media (max-width:760px){.comm-tools{flex-wrap:wrap}.comm-tools .crumbs{flex-basis:100%}.comm-tools .search{flex:1}}

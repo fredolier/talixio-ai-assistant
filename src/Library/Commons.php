@@ -21,7 +21,7 @@ final class Commons
     public const LEVELS = ['internal', 'confidential'];  // Secret is one person's: it has no place in what is shared
     public const FOLDER_MAX = 200;                       // folders at the top
     private const LOG_DAYS = 365;
-    private const PIECE = 600;                           // seconds during which the pieces of one recording are one line of the journal
+    private const PIECE = 600;                           // seconds during which the pieces of a recording, or the saves of a text being written, are one line of the journal
 
     private CommonsRepository $rows;
 
@@ -136,7 +136,7 @@ final class Commons
     public function text(array $who, int $id): array
     {
         $f = $this->file($who, $id); $note = $f['note'] || $f['kind'] === 'text';
-        $this->log($who, 'view', self::label($f));
+        $this->logOnce($who, 'view', self::label($f));
         return $this->about($who, $id) + ['edit' => $note && $this->may($who, (string)$f['folder']) === 'edit',
             'text' => $note ? (string)@file_get_contents((string)$f['path']) : Files::withPageMarks($this->app->files()->text($id))];
     }
@@ -144,8 +144,7 @@ final class Commons
     /** Noted: a document looked at or downloaded. $piece: a part of a recording. */
     public function opened(array $who, array $f, string $how, bool $piece): void
     {
-        if ($piece && $this->rows->logged((string)$who['id'], $how, self::label($f), time() - self::PIECE)) return;
-        $this->log($who, $how, self::label($f));
+        $piece ? $this->logOnce($who, $how, self::label($f)) : $this->log($who, $how, self::label($f));
     }
 
     public function versions(array $who, int $id): array
@@ -178,8 +177,8 @@ final class Commons
         return $this->unchanged($f, $rev, fn() => $this->done($who, 'change', $this->by($who, fn() => $this->app->files()->replace((int)$f['id'], $tmp, $type))));
     }
 
-    /** A note written: a new one, or a new text for $id made from the one $rev names. */
-    public function note(array $who, string $folder, string $name, string $text, ?int $id, string $rev): array
+    /** A note written: a new one, or a new text for $id made from the one $rev names. $draft: the window it is written in, whose saves are one version. */
+    public function note(array $who, string $folder, string $name, string $text, ?int $id, string $rev, string $draft = ''): array
     {
         if ($id === null) {
             $folder = $this->place($who, $folder, true); $name = Library::cleanName($name);
@@ -190,7 +189,7 @@ final class Commons
         }
         $f = $this->file($who, $id, true);
         if ($rev === '') throw new Conflict('This document was changed by someone else since you opened it.');
-        try { return $this->done($who, 'change', $this->by($who, fn() => $this->app->library()->saveNote((string)$f['folder'], '', $text, (int)$f['id'], $rev))); }
+        try { return $this->done($who, 'change', $this->by($who, fn() => $this->app->library()->saveNote((string)$f['folder'], '', $text, (int)$f['id'], $rev, $draft === '' ? '' : "{$who['id']}:" . mb_substr($draft, 0, 100)))); }
         catch (Conflict) { throw new Conflict('This document was changed by someone else since you opened it.'); }
     }
 
@@ -318,7 +317,7 @@ final class Commons
 
     private function done(array $who, string $action, array $f): array
     {
-        $this->log($who, $action, self::label($f));
+        $action === 'change' ? $this->logOnce($who, $action, self::label($f)) : $this->log($who, $action, self::label($f));
         return $this->shown($f) + ['rev' => Library::rev($f)];
     }
 
@@ -338,6 +337,11 @@ final class Commons
             if ($rev === '' || !hash_equals(Library::rev($this->app->files()->get((int)$f['id']) ?? $f), $rev)) throw new Conflict('This document was changed by someone else since you opened it.');
             return $do();
         } finally { if ($lock) { flock($lock, LOCK_UN); fclose($lock); } }
+    }
+
+    private function logOnce(array $who, string $action, string $what): void
+    {
+        if (!$this->rows->logged((string)$who['id'], $action, $what, time() - self::PIECE)) $this->log($who, $action, $what);
     }
 
     private function log(array $who, string $action, string $what): void { $this->rows->log((string)$who['id'], (string)$who['name'], $action, $what); }

@@ -34,6 +34,8 @@ function people() {
 }
 const personOf = id => people().find(p => p.all.some(a => a.id === id));
 const assistant = id => state.instances.find(p => p.id === id);
+/** The common library of a client (FleetCommons): nobody's assistant, so never among the people. */
+const libraryOf = client => (state.libraries || []).find(p => p.client === client);
 const labelOf = p => nameParts(p)[1] || p.name || p.id;
 const clientName = id => state.clients?.[id]?.name || id;
 

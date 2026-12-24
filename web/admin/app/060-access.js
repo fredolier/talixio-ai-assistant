@@ -39,6 +39,12 @@ ACTS.rename = async id => {
     fields: [{ id: 'name', label: say('Name'), value: p.name || '' }, { id: 'email', label: say('Email'), type: 'email', value: p.email || '' }] });
   if (v) { await run(id, 'rename', v); toast(t('Saved.')); }
 };
+ACTS['library-remove'] = async id => {
+  const v = await ask(t('Remove the common library?'), { danger: true, ok: t('Remove'), html: `<p>${say('The people of this client no longer reach the documents they share.')}</p>`,
+    fields: [{ id: 'delete_data', type: 'checkbox', label: say('Also delete its documents. This cannot be undone. Unticked, they stay on the server and come back if the library is made again.') },
+      { id: 'confirm', label: say('Type {id} to confirm', { id }), placeholder: id }] });
+  if (v) { await run(id, 'remove', v); toast(t('Removed.')); }
+};
 ACTS.remove = async id => {
   const p = assistant(id);
   const v = await ask(t('Remove {name}?', { name: nameOf(p) }), { danger: true, ok: t('Remove'), html: `<p>${say('Their assistant disappears from the server.')}</p>`,

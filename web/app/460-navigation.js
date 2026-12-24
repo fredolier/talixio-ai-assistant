@@ -1,6 +1,6 @@
 // The address (route), your other assistants, the account menu, the menu on the left.
 
-const VIEWS = { chat: null, notifications: loadNotifications, board: loadBoard, library: loadLibrary, tasks: loadTasks, mail: loadMail, people: loadPeople, colleagues: loadColleagues, account: loadAccount, jobs: loadJobs, apps: loadApps, memory: loadMemory, settings: loadSettings, activity: loadActivity, privacy: loadPrivacy, pilotage: loadPilotage, talia: loadTalia };
+const VIEWS = { chat: null, notifications: loadNotifications, board: loadBoard, library: loadLibrary, commons: loadCommons, tasks: loadTasks, mail: loadMail, people: loadPeople, colleagues: loadColleagues, account: loadAccount, jobs: loadJobs, apps: loadApps, memory: loadMemory, settings: loadSettings, activity: loadActivity, privacy: loadPrivacy, pilotage: loadPilotage, talia: loadTalia };
 function route() {
   const fm = location.hash.match(/^#file\/(\d+)(?:\/p(\d+))?$/); // a document link from a mail
   if (fm) { openCited(+fm[1], +fm[2] || 0); return; }
@@ -10,6 +10,7 @@ function route() {
   document.querySelectorAll('.rail a').forEach(a => a.classList.toggle('active', a.dataset.view === v));
   // Routines and Background jobs share one rail entry ("Automations") and switch via the in-page subtabs.
   if (v === 'tasks' || v === 'jobs') document.querySelector('.rail a[data-view=tasks]')?.classList.add('active');
+  if (v === 'commons') document.querySelector('.rail a[data-view=library]')?.classList.add('active');
   document.querySelectorAll('.subtabs a').forEach(a => {
     const on = a.dataset.view === v; a.classList.toggle('active', on); a.setAttribute('aria-selected', on ? 'true' : 'false');
   });
@@ -20,6 +21,8 @@ function route() {
   }
   closeMore();
   if (v !== 'library') closeViewer();
+  if (v !== 'commons') commLeave();
+  if (v === 'library') commSwitch('library');
   if (v !== 'board') { clearTimeout(loadBoard.t); }
   VIEWS[v]?.().catch(e => toast(e.message));
   if (v === 'chat') {

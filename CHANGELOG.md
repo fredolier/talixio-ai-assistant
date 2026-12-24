@@ -3,6 +3,17 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.259.0 (2026-12-25)
+- **A common library for the firm.** Each person keeps their own documents, and all of them reach the firm's library from their own assistant,
+  beside *My documents* (*Files*). For the clients whose file asks for it (`library: true`); nothing changes for the others.
+  - the person who manages the firm's access opens folders and chooses who reads or changes them, or who does not see them;
+  - documents added, written, searched, copied to one's own, put there from one's own;
+  - two people on one text: each sees that the other is there, and nobody's words are lost;
+  - what is replaced or deleted is kept 30 days, and a journal says who did what;
+  - the assistant looks there too, with the person's own rights, and writes there only once they agree;
+  - someone suspended can no longer enter within seconds; what they shared stays with the firm.
+- It takes the place of *Share to the company knowledge base* where there is one: no copy to install, and nobody outside the firm reads the documents.
+
 ## 1.256.0 (2026-12-24)
 - **My account**: one page for what is yours. Your name at the bottom left, then *My account*; on a phone, *More* → *My account*.
   - your assistants, when several are linked: another one opens without signing in again;

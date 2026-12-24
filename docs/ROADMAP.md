@@ -132,6 +132,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left (small): LibreOffice run without access to the data folder nor the network, so that guests' Office files can be
   shown as PDF; a choice not to have guests' images and recordings read by a model.
 
+### The firm's common library (`docs/design/common-library.md`)
+- Done (1.259.0): the library, its rights, search, the assistant's tools, versions, trash, journal, made by the client's file.
+- Left: Word, Excel and PowerPoint edited there with Collabora; a network drive; a folder as a zip; notices when a document changes;
+  not tried on a real Docker server yet.
+
 ### Client offers (`docs/design/client-offers.md`)
 - Done (1.246.0): features an offer leaves out, refused by the server; a server and its assistants made from a client's file; the
   Debian package `talixio-assistant`.

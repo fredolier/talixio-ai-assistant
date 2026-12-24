@@ -58,6 +58,8 @@ check('commons rights: a folder kept for some does not exist for the others', ar
 $found = fn($who) => array_column($who('/api/commons/search?q=quixotic')['results'], 'name');
 $f = [$found($bob), $found($cyd)]; sort($f[0]);
 check('commons search: only in the folders open to the person', $f === [['Accounts.md', 'Letter.md'], ['Letter.md']], json_encode($f));
+$e = $note($bob, '/Cases', 'Empty', '')['file']; $e2 = $note($bob, '', '', 'Call the registry about zeugma.', $e['id'], $e['rev']); $z = $cyd('/api/commons/search?q=zeugma')['results'];
+check('commons search: a text just written is found', array_column($z, 'name') === ['Empty.md'], $e2['_raw'] . json_encode($z)); $bob('/api/commons/delete', ['id' => $e['id']]);
 check('commons rights: what is not a manager\'s to do', array_map(fn($p) => $bob("/api/commons/$p")['_code'], ['trash', 'journal']) === [403, 403] && $bob('/api/commons/folder-delete', ['folder' => '/Cases'])['_code'] === 403 && $bob('/api/commons/folder-rename', ['folder' => '/Cases', 'name' => 'Mine'])['_code'] === 403
     && $share($bob, 'Partners', 'edit', [], false)['_code'] === 403 && $bob('/api/commons/restore', ['id' => 1])['_code'] === 403);
 check('commons: nothing at the top but folders', $note($ann, '/', 'x', 'x')['_code'] === 404 && $list($ann, '/')['_code'] === 404 && $ann('/api/commons/folder', ['in' => '/', 'name' => 'x'])['_code'] === 404);
@@ -92,10 +94,10 @@ check('commons: a piece of it', $part['_code'] === 206 && $part['_raw'] === subs
 $n = $up('cyd', 'replace', 'page2.html', 'new content', ['id' => (string)$hid, 'rev' => $u['file']['rev']]);
 check('commons: a new content for it, made from the one that is there', $n['_code'] === 200 && $n['file']['id'] === $hid && $up('bob', 'replace', 'p.html', 'x', ['id' => (string)$hid, 'rev' => $u['file']['rev']])['_code'] === 409, json_encode($n));
 $k = $bob('/api/commons/take', ['id' => $tid]);
-check('commons: a copy in one\'s own documents', $k['_code'] === 200 && $bob("/api/files/{$k['id']}")['_raw'] !== '' && $bob("/api/files/{$k['id']}/text")['_code'] !== 500, $k['_raw']);
-$own = $bob('/api/library/note', ['folder' => '/Notes', 'name' => 'Own.md', 'text' => 'My own words.']); $ownId = $own['id'] ?? $own['file']['id'] ?? 0;
+check('commons: a copy in one\'s own documents', $k['_code'] === 200 && str_contains((string)($bob("/api/files/{$k['id']}/text")['text'] ?? ''), 'quixotic'), $k['_raw']);
+$own = $bob('/api/library/note', ['folder' => '/Notes', 'name' => 'Own.md', 'content' => 'My own words.']); $ownId = $own['id'] ?? $own['file']['id'] ?? 0;
 $put = $bob('/api/commons/put', ['file' => $ownId, 'folder' => '/Cases']);
-check('commons: a copy of one\'s own there', $ownId > 0 && $put['_code'] === 200 && in_array('Own.md', $names($list($cyd, '/Cases')), true) && $bob('/api/commons/put', ['file' => $ownId, 'folder' => '/Templates'])['_code'] === 403, $own['_raw'] . $put['_raw']);
+check('commons: a copy of one\'s own there', $ownId > 0 && $put['_code'] === 200 && $cyd("/api/commons/text/{$put['file']['id']}")['text'] === 'My own words.' && in_array('Own.md', $names($list($cyd, '/Cases')), true) && $bob('/api/commons/put', ['file' => $ownId, 'folder' => '/Templates'])['_code'] === 403, $own['_raw'] . $put['_raw']);
 
 // ---- moving, levels, folders ----
 $secretNote = $note($ann, '/Partners', 'Salaries', 'x')['file']['id'];

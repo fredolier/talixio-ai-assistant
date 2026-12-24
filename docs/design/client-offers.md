@@ -58,6 +58,10 @@ In a firm the assistant is not called after the person (`TALIXIO_PERSON_NAME` sa
 One container per person, as everywhere: memory, mail and approvals are one person's. The admin page is apart and shows no
 content, so no person's container is an administrator's.
 
+### The common library (1.259.0)
+`clients.<slug>.library: true` gives the firm a library its people share (`common-library.md`): one more container, made before the people,
+which takes no seat. It needs a manager among the people. Taken out of the file, it is named and stays, as people do.
+
 ### The manager's page (1.248.0)
 `clients.<slug>.seats` and `people.<id>.manager: true` give one person a page, in the account menu, to look after the others: add
 someone, suspend or reopen an access, send a new access link. It is called after the firm, else by the profession's word.

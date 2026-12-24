@@ -44,6 +44,9 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `260-library-shares.js` | Links for people outside |
 | `265-library-guests.js` | People invited to folders: accounts, rights, journal |
 | `270-library-list.js` | The library's rows: menus, sort, filters, selection, upload |
+| `272-commons.js` | The firm's common library: folders, documents, search, what is done to them |
+| `274-commons-doc.js` | One common document: read, written by several people, its versions |
+| `276-commons-manage.js` | The common library's rights, trash and journal, for the firm's manager |
 | `280-viewer.js` | A file open in the reader (openFile), a citation opened |
 | `290-viewer-pdf-office.js` | The PDF reader, Word, Excel and PowerPoint in Collabora, tables, comparisons |
 | `300-editor.js` | The Markdown editor: loading, saving by itself, closing |

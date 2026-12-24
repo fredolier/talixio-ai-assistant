@@ -77,7 +77,7 @@ final class CommonsApi
     {
         $c = $this->commons; $id = (int)($b['id'] ?? 0); $t = fn(string $k) => self::given($b, $k);
         return match ($what) {
-            'note' => ['file' => $c->note($who, $t('folder'), $t('name'), $t('text'), $id ?: null, $t('rev'))],
+            'note' => ['file' => $c->note($who, $t('folder'), $t('name'), $t('text'), $id ?: null, $t('rev'), $t('draft'))],
             'rename' => ['file' => $c->rename($who, $id, $t('name'))],
             'move' => ['file' => $c->move($who, $id, $t('folder'))],
             'version' => ['file' => $c->restoreVersion($who, $id, (int)($b['version'] ?? 0), $t('rev'))],

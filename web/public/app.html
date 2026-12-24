@@ -320,6 +320,7 @@
 
     <section id="view-library" class="view page wide" hidden>
       <h2 class="sr-only">Library</h2>
+      <div class="seg comm-where" role="group" aria-label="Which library" hidden></div>
       <input id="lib-upload-input" type="file" multiple hidden>
       <nav id="lib-tabs" class="ftabs" aria-label="Open files" hidden></nav>
       <div class="lib-toolbar" id="lib-toolbar">
@@ -368,6 +369,20 @@
         </div>
         <aside id="lib-prev" class="lib-prev" aria-label="Preview" hidden></aside>
       </div>
+    </section>
+
+    <section id="view-commons" class="view page wide" hidden>
+      <h2 class="sr-only">Common library</h2>
+      <input id="comm-upload" type="file" multiple hidden>
+      <div class="seg comm-where" role="group" aria-label="Which library" hidden></div>
+      <div id="comm-tools" class="comm-tools">
+        <ol id="comm-crumbs" class="crumbs" aria-label="Current folder"></ol>
+        <form id="comm-search" class="search" role="search"><input id="comm-q" type="search" placeholder="Search the common library…" aria-label="Search the common library"></form>
+        <button id="comm-more" class="btn btn-quiet icon" type="button" aria-haspopup="menu" aria-label="Manage the common library" title="Manage the common library" hidden></button>
+        <button id="comm-add" class="btn btn-primary" type="button" hidden>＋ <span>Add</span></button>
+      </div>
+      <div id="comm-list" class="lib-list comm-list"></div>
+      <div id="comm-doc" class="comm-doc" hidden></div>
     </section>
 
     <section id="view-board" class="view page board-page" hidden>
@@ -1329,6 +1344,7 @@
   <div id="shs-list" class="shs-list"></div>
   <div class="row"><span class="spacer"></span><button id="shs-close" class="btn" type="button">Close</button></div>
 </dialog>
+<dialog id="comm-dialog" class="dialog comm-dialog" aria-label="Common library"><form id="comm-form" class="comm-form"></form></dialog>
 <dialog id="guests-dialog" class="dialog shares-dialog" aria-labelledby="gu-title">
   <h3 id="gu-title">People invited</h3>
   <p class="muted small">Each one has their own account and sees the folders you open to them, their subfolders included, and nothing else: not your other documents, not the assistant.</p>

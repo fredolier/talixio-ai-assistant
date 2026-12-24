@@ -66,6 +66,13 @@ PAGES.assistant = { nav: 'people', list: peopleList, html(id) {
 } };
 
 /** A client: its places, its people, and what the contract fixes, read only: its file decides. */
+/** A client's common library: its state, and what is done to it. What it holds is nowhere on this page. */
+function libraryHtml(l) {
+  if (!l) return '';
+  const [level, words] = healthOf(l);
+  return section('Common library', rows(row({ title: say('Documents shared by the people of this client'), sub: `<span class="${level}">${esc(words)}</span>` }))
+    + `<div class="row wrap">${l.waiting ? btn(t('Apply'), 'apply', { id: l.id }) : ''}${btn(t('Restart'), 'restart', { id: l.id })}${btn(t('Remove'), 'library-remove', { id: l.id, cls: 'btn-quiet' })}</div>`);
+}
 PAGES.client = { nav: 'people', list: peopleList, html(id) {
   const c = state.clients?.[id], list = people().filter(p => p.client === id), o = c?.offer || {}, n = Object.keys(state.features || {}).length;
   if (!c && !list.length) return personHtml('');
@@ -73,6 +80,7 @@ PAGES.client = { nav: 'people', list: peopleList, html(id) {
   return back('people', t('People here')) + profile(avatar(id, clientName(id), 'sq big'), clientName(id), boss ? say('Looked after by {name}', { name: boss.name }) : say('Nobody of the client looks after its people'))
     + seatDots(id) + `<p class="muted">${esc(seatsText(id))}</p>` + (c ? btn(t('Add a person'), 'add', { id, cls: 'btn-primary large', off: full }) + (full ? `<p class="muted small">${say('All the places are taken: suspend someone, or add a place to the contract.')}</p>` : '') : '')
     + section('People here', rows(list.map(p => personRow(p)).join('')))
+    + libraryHtml(libraryOf(id))
     + (c ? section('Contract', rows(row({ title: say('Places'), value: c.seats || say('not counted') }) + row({ title: say('Profession'), value: say(state.trades?.[o.trade || ''] || '') }) + row({ title: say('AI allowance per person'), value: esc(o.ai_monthly ? t('{n} $ a month', { n: o.ai_monthly }) : t('Their own AI')) })
       + row({ title: say('Features'), value: esc(o.without?.length ? t('{n} of {all}', { n: n - o.without.length, all: n }) : t('All of them')) })), `${icon('lock', 'i-sm')} ${say('Set by the contract')}`) : '');
 } };
