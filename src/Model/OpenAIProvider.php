@@ -96,8 +96,14 @@ final class OpenAIProvider implements Provider
         if ($raw === '') return [];
         $try = [$raw, preg_replace('/^```(?:json)?\s*|\s*```$/i', '', $raw)];
         $try[] = preg_replace('/,\s*([}\]])/', '$1', (string)$try[1]);
-        foreach ($try as $t) { $v = json_decode((string)$t, true); if (is_array($v)) return $v; }
-        return 'error: the arguments of this call are not valid JSON (' . json_last_error_msg() . '). Call the tool again with its arguments as one JSON object.';
+        foreach ($try as $t) {
+            $v = json_decode((string)$t, true);
+            if (is_string($v)) $v = json_decode($v, true); // an object encoded twice
+            if (is_array($v)) return $v;
+            if ($v === null && strtolower(trim((string)$t)) === 'null') return []; // « null » for a tool without arguments
+        }
+        $why = json_last_error() === JSON_ERROR_NONE ? 'not a JSON object' : 'not valid JSON (' . json_last_error_msg() . ')';
+        return "error: the arguments of this call are $why. Call the tool again with its arguments as one JSON object.";
     }
 
     /**
