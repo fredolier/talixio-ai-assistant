@@ -3,6 +3,19 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.244.0 (2026-12-24)
+
+**An assistant set up for your profession**, *Lawyer* first. Nothing is chosen by default: your screens, settings and words stay
+as they are.
+
+- Settings → Essentials → *Your profession*: it chooses what shows, the settings the assistant starts from and its words (a
+  space becomes a matter). A setting you chose yourself stays; going back to *None* puts everything back.
+- *What shows*, on the same card: put a feature out of sight, with or without a profession. Its routines still run, its data stays.
+- **The AI you have left**, at the top of Usage: one gauge, when it starts again, and about how many questions are left.
+- Admin page → Actions → *Profession and AI allowance…*: what a person's assistant starts with, and the AI you give them
+  each month. They see the share left and cannot raise it.
+- A check on late invoices that failed when a second passed at the wrong moment; nothing changes on screen.
+
 ## 1.243.0 (2026-12-24)
 - The point of an objective: `goal_point` gives its state, the missions given for it from the chat, the team proposals
   waiting for the person and the decisions taken on it. `goal_decision` notes a decision (who, when), and an approved or
@@ -17,6 +30,16 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   one drifts, the decisions left to the person, in one message (a plain notice with the points when the wake is off).
 - Studies and long projects: three questions at most, only those that cannot be found or assumed, and the rest started
   meanwhile; `goal_point` read before asking anything about an objective.
+
+## 1.242.1 (2026-12-23)
+- Three checks that failed now and then; nothing changes on screen. The browser check « a word selected in the rendered
+  view can be masked » double-clicked a few milliseconds after the document appeared, while Chromium still gave the mouse
+  to the page around it. It now waits until the document receives the mouse, then double-clicks once as before. Masking a
+  selected word was not at fault.
+- A connector that stops as soon as it starts could also leave a PHP warning (« Broken pipe ») in the log, besides the
+  message that says it stopped. Only the message is left.
+- The check « the update goes to the guests, a removed guest is told it is cancelled » stopped its fake mail server before
+  it had written down the second message. It now waits for it. The messages to the guests were sent correctly.
 
 ## 1.242.0 (2026-12-23)
 - A prospect can be at the stage `signed_up`: on a waiting list or a trial, for an online sale, followed up two weeks

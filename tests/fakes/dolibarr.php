@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 if (($_SERVER['HTTP_DOLAPIKEY'] ?? '') !== 'good-key-0123456789') { http_response_code(401); echo '{"error":{"code":401}}'; return; }
 if ($path === '/api/index.php/invoices/42') { echo json_encode(['id' => '42', 'ref' => '(PROV42)', 'statut' => '0']); return; }
-$now = time();
+$now = time() - 60; // a minute back: the assistant reads its clock before asking, so a second passing in between made "40 days late" 39
 $day = 86400;
 $third = [1 => 'Acme SARL', 2 => 'Bistro du Port', 3 => 'Cabinet Martin'];
 $inv = [

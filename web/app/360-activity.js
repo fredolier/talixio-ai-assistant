@@ -162,7 +162,7 @@ function chartHover(chart) {
 }
 
 async function loadActivity() {
-  loadHeartbeats().catch(() => {});
+  loadHeartbeats().catch(() => {}); loadGauge().catch(() => {});
   const { usage, tools, budget, by_tier, by_source, memory, backup, calibration, billing, quotas, indicators, incidents = [] } = await api('api/activity');
   const meter = (label, spent, limit) => {
     const pct = limit > 0 ? Math.min(100, spent / limit * 100) : 0;

@@ -58,7 +58,7 @@ final class Cli
                     Privacy::$shareFile = (string)getenv('TALIXIO_TRUST_FILE'); // what the answer has read so far, both ways
                     Privacy::$confine = (string)getenv('TALIXIO_CONFINE'); // answering another person's assistant: its space's folder only
                     if (getenv('TALIXIO_PII_SHIELD') === '1') $app->tools->shield = ['local' => false]; // pseudonymisation: the CLI model gets masked results too
-                    (new McpServer($app->tools))->serve();
+                    (new McpServer($app->tools->offered()))->serve();
                     return 0;
                 case 'chat':
                     echo "{$app->cfg->name} (provider {$app->cfg->provider}). Same thread as the web app. Ctrl-D to quit.\n> ";

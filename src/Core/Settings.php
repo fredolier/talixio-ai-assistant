@@ -21,6 +21,11 @@ final class Settings
                 ['TALIXIO_HISTORY_MESSAGES', 'Recent messages kept word for word (max)', 'number', 'Older ones are compacted into summaries (weeks and months get shorter over time) and stay searchable.'],
                 ['TALIXIO_HISTORY_TOKENS', 'Size of the recent messages (tokens)', 'number', 'Long messages (pasted documents…) are shortened or left to memory search beyond this. Fewer tokens = cheaper answers.'],
             ]],
+            // 1.244.0: chosen from the card « Your profession » (Trade); kept as settings so that the server can choose them too. The card of these two is never shown.
+            'trade' => ['Your profession', 'What shows, the settings the assistant starts from and the words it uses.', [
+                ['TALIXIO_TRADE', 'Profession', 'select', 'Sets which features show, the starting settings and the words. None: everything, as usual.', Trade::choices()],
+                ['TALIXIO_FEATURES_OFF', 'Features out of sight', 'multi', 'Out of sight only: nothing is stopped or deleted. Empty: those of the profession.', Trade::featureNames()],
+            ]],
             'brain' => ['AI model', 'The assistant\'s brain. "Check configuration" makes one test call per tier.', [
                 ['TALIXIO_PROVIDER', 'Provider', 'select', 'claude-code uses your Claude Pro/Max plan (installed with --with-claude-code).', ['anthropic' => 'Claude (API)', 'claude-code' => 'Claude Code (Pro/Max plan)', 'gemini' => 'Gemini (API)', 'openai' => 'OpenAI or compatible server (Ollama…)', 'sovereign' => 'European provider (OVHcloud, Mistral…)', 'echo' => 'Echo (test, no model)']],
                 ['TALIXIO_SOVEREIGN', 'European provider', 'select', 'Hosted in Europe, under the GDPR. One key also does transcription and memory search.', ['ovhcloud' => 'OVHcloud AI Endpoints (France)', 'mistral' => 'Mistral AI (France)', 'scaleway' => 'Scaleway (France)', 'infomaniak' => 'Infomaniak (Switzerland)', 'aki' => 'AKI.IO (Germany)']],
@@ -249,7 +254,7 @@ final class Settings
 
     /** Where each group shows on the Settings page (its sections, in order). */
     public const SECTIONS = [
-        'assistant' => 'essentials', 'tasks' => 'essentials',
+        'assistant' => 'essentials', 'trade' => 'essentials', 'tasks' => 'essentials',
         'brain' => 'model', 'budget' => 'model', 'prediction' => 'model',
         'notify' => 'channels', 'email' => 'channels', 'signal' => 'channels', 'telegram' => 'channels',
         'mailbox' => 'accounts', 'calendar' => 'accounts', 'spotify' => 'accounts', 'legifrance' => 'accounts', 'team' => 'accounts', 'infra' => 'accounts', 'dolibarr' => 'accounts', 'business' => 'accounts',
@@ -356,7 +361,20 @@ final class Settings
             if (isset($locked[$k])) continue; // the admin's value wins over one saved before the lock (1.72.0)
             $in[$k] = (string)$v;
         }
-        Env::set($in);
+        $trade = Trade::known((string)($in['TALIXIO_TRADE'] ?? getenv('TALIXIO_TRADE')));
+        Env::set($in + self::startValues($dataDir, $trade, $over)); // 1.244.0: the profession's starting settings, under everything chosen
+    }
+
+    /**
+     * The starting settings of a profession that apply here: those neither the person nor the server set.
+     * @return array<string,string>
+     */
+    public static function startValues(string $dataDir, string $trade, ?array $over = null): array
+    {
+        if ($trade === '') return [];
+        $over ??= self::load($dataDir);
+        $free = fn(string $k) => !isset($over[$k]) && (string)getenv($k) === '';
+        return array_filter(Trade::start($trade, (string)($over['TALIXIO_PROVIDER'] ?? getenv('TALIXIO_PROVIDER'))), fn($v, $k) => $free($k), ARRAY_FILTER_USE_BOTH);
     }
 
     /** What the web app shows: values (secrets masked) and where they come from. */
@@ -373,7 +391,7 @@ final class Settings
                 $locked = isset($lockedKeys[$key]);
                 if ($locked && $key === 'TALIXIO_NAME') { $value = (string)getenv('TALIXIO_INSTANCE_NAME'); $f[3] = 'Set on the admin page (Actions → Name and email…), so every linked assistant shows the same name.'; }
                 elseif ($locked) $f[3] = 'Set by your administrator on the admin page: it cannot be changed here.';
-                $source = array_key_exists($key, $over) ? 'app' : (getenv($key) ? 'file' : 'default');
+                $source = array_key_exists($key, $over) ? 'app' : (getenv($key) ? 'file' : ($value !== '' && Env::saved($key) ? 'trade' : 'default')); // trade: a starting setting of the profession
                 $items[] = ['key' => $key, 'label' => $label, 'type' => $type, 'help' => $f[3] ?? '', 'options' => $f[4] ?? null, 'default' => $type === 'routes' ? Config::routesString(Notifier::routesDefault(array_map('trim', explode(',', (string)(Env::get('TALIXIO_NOTIFY') ?: self::DEFAULTS['TALIXIO_NOTIFY']))))) : (self::DEFAULTS[$key] ?? ''),
                     'value' => $type === 'secret' ? '' : $value, 'set' => $value !== '', 'source' => $source, 'advanced' => in_array($key, self::ADVANCED, true), 'locked' => $locked,
                     'hint' => $type === 'secret' && $value !== '' ? '•••• ' . (mb_strlen($value) > 12 ? mb_substr($value, -4) : '') : ''];

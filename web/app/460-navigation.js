@@ -147,7 +147,7 @@ function openAccountMenu() {
   const installable = !$('#install-btn').hidden;
   menu.innerHTML =
     accountRow('settings', 'Settings', { attrs: ' data-go="settings"' })
-    + accountRow('usage', 'Usage', { attrs: ' data-go="activity"' })
+    + accountRow('usage', 'Usage', { value: state.status?.gauge?.used != null ? gaugePct(state.status.gauge) + ' %' : '', attrs: ' data-go="activity"' })
     + accountRow('privacy', 'Privacy', { attrs: ' data-go="privacy"' })
     + accountRow('privacy', 'Masked data', { attrs: ' data-go="privacy/masked"' })
     + accountRow('memory', 'Memory', { attrs: ' data-go="memory"' })
@@ -193,6 +193,7 @@ async function refreshStatus(known) { // known: the answer the start already has
     state.statusAt = Date.now();
     const s = state.status = known || await api('api/status');
     const bn = $('#brand-name'); bn.textContent = bn.title = s.name; bn.classList.toggle('long', s.name.length > 14); document.title = s.name;
+    tradeStatus(s.trade);
     renderAssistants(s.assistants, s.assistant);
     rememberAssistants(s.assistants, s.assistant);
     renderAccount();

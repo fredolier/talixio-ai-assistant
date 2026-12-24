@@ -41,10 +41,10 @@ $background = function (string $kind, string $arg = '') use ($state, $json, $fle
 try {
     $m = [];
     match (true) {
-        $path === '/instances' && $method === 'GET' => $json(['instances' => $fleet->list(), 'settings' => Fleet::publicSettings($fleet->state()['settings'])]),
+        $path === '/instances' && $method === 'GET' => $json(['instances' => $fleet->list(), 'settings' => Fleet::publicSettings($fleet->state()['settings']), 'trades' => \Talixio\Trade::choices()]),
         $path === '/instances' && $method === 'POST' => $json($fleet->create((string)($b['id'] ?? ''), (string)($b['name'] ?? ''), (string)($b['email'] ?? ''),
             isset($b['memory_mb']) ? (int)$b['memory_mb'] : null, isset($b['cpus']) ? (float)$b['cpus'] : null)),
-        (bool)preg_match('#^/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|rename|remove|sandbox|web-server)$#', $path, $m) && $method === 'POST' => (function () use ($fleet, $m, $b, $json) {
+        (bool)preg_match('#^/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|offer|rename|remove|sandbox|web-server)$#', $path, $m) && $method === 'POST' => (function () use ($fleet, $m, $b, $json) {
             [, $id, $act] = $m;
             $r = match ($act) {
                 'start' => $fleet->start($id), 'stop' => $fleet->stop($id), 'restart' => $fleet->restart($id), 'recreate' => $fleet->recreate($id),
@@ -58,6 +58,7 @@ try {
                 'rename' => $fleet->rename($id, (string)($b['name'] ?? ''), (string)($b['email'] ?? '')),
                 'remove' => $fleet->remove($id, !empty($b['delete_data'])),
                 'sandbox' => $fleet->setSandbox($id, !empty($b['on'])),
+                'offer' => $fleet->setOffer($id, (string)($b['trade'] ?? ''), (float)($b['ai_monthly'] ?? 0)),
                 'web-server' => $fleet->setWebServer($id, (string)($b['server'] ?? '')),
             };
             $json(is_array($r) ? $r : ['ok' => true]);

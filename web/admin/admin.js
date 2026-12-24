@@ -18,6 +18,7 @@ function ask(title, { html = '', fields = [], ok = 'OK', danger = false, cancel 
   const d = $('#dlg');
   $('#dlg-body').innerHTML = `<h3>${esc(title)}</h3>${html}` + fields.map(f => f.type === 'checkbox'
     ? `<label class="check"><input id="f-${f.id}" type="checkbox"${f.value ? ' checked' : ''}> <span>${f.label}</span></label>`
+    : f.type === 'select' ? `<label>${f.label}<select id="f-${f.id}">${f.options.map(([v, l]) => `<option value="${esc(v)}"${v === f.value ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`
     : `<label>${f.label}<input id="f-${f.id}" type="${f.type || 'text'}" value="${esc(f.value ?? '')}" placeholder="${esc(f.placeholder ?? '')}"${f.attrs || ''}></label>`).join('');
   $('#dlg-ok').textContent = ok; $('#dlg-ok').className = 'btn ' + (danger ? 'danger' : 'primary'); $('#dlg-cancel').hidden = !cancel;
   return new Promise(res => {
@@ -181,7 +182,7 @@ function renderPeople() {
         ${p.state === 'running' ? '<option value="restart">Restart</option><option value="stop">Stop</option>' : '<option value="start">Start</option>'}
         <option value="rename">Name and email…</option><option value="reset-password">New password (forgotten)</option><option value="reset-totp">Turn off two-step sign-in (lost phone)</option>
         ${list.length > 1 ? '<option value="links">Their other assistants (one sign-in)…</option>' : ''}
-        <option value="limits">Memory and CPU…</option><option value="sandbox">Sandbox…</option><option value="web-server">Web server…</option><option value="doctor">Check (doctor)</option><option value="logs">Log</option><option value="backup">Back up now</option>
+        <option value="offer">Profession and AI allowance…</option><option value="limits">Memory and CPU…</option><option value="sandbox">Sandbox…</option><option value="web-server">Web server…</option><option value="doctor">Check (doctor)</option><option value="logs">Log</option><option value="backup">Back up now</option>
         <option value="recreate">Rebuild the container</option><option value="remove">Remove…</option></select></div>`;
     el.querySelector('select').onchange = e => { const a = e.target.value; e.target.value = ''; if (a) act(p, a); };
     box.append(el);
@@ -206,6 +207,13 @@ async function act(p, a) {
     } else if (a === 'limits') {
       const v = await ask(`Limits for ${p.id}`, { fields: [{ id: 'memory_mb', label: 'Memory (MB)', type: 'number', value: p.memory_mb }, { id: 'cpus', label: 'CPUs', type: 'number', value: p.cpus, attrs: ' step="0.25"' }], ok: 'Apply (restarts it)' });
       if (!v) return; await run({ memory_mb: +v.memory_mb, cpus: +v.cpus }); toast('Applied');
+    } else if (a === 'offer') {
+      const v = await ask(t('Profession and AI allowance of {id}', { id: p.name || p.id }), { ok: 'Save',
+        html: `<p>${esc(t('The profession chooses the features, starting settings and words this person begins with; they can change it. The allowance is the AI you give them each month: they see how much is left, cannot raise it, and the assistant stops answering when it is used up. Empty: no allowance, they bring their own AI.'))}</p>
+          <p class="muted small">${esc(t('The change applies when the assistant is made again: Rebuild the container, or the next update.'))}</p>`,
+        fields: [{ id: 'trade', type: 'select', label: 'Profession', value: p.trade || '', options: Object.entries(state.trades || {}) },
+          { id: 'ai', type: 'number', label: 'AI allowance ($ per month, list prices)', value: p.ai_monthly || '', attrs: ' min="0" step="1"' }] });
+      if (!v) return; await run({ trade: v.trade, ai_monthly: +v.ai || 0 }); toast(t('Saved. It applies when the container is rebuilt.'));
     } else if (a === 'sandbox') {
       const v = await ask(t('Sandbox of {id}', { id: p.name || p.id }), { ok: 'Save',
         html: `<p>${esc(t('On, the assistant can use the sandboxed shell and local connectors; the cost is a weaker kernel boundary for its container (no AppArmor profile, a seccomp profile that allows the sandbox, its own /proc).'))}</p>

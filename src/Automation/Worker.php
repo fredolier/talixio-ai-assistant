@@ -87,7 +87,7 @@ final class Worker
         $this->guard('jobs', fn() => $app->jobs()->dispatch());
         $this->guard('approvals', fn() => $app->approvals()->release());
         $this->guard('gestures', fn() => $app->gestures()->remind());
-        if ($now - $this->lastQuotas >= 60) { $this->lastQuotas = $now; $this->guard('quotas', fn() => $app->quotas()->check()); } // adds up the month: once a minute is enough
+        if ($now - $this->lastQuotas >= 60) { $this->lastQuotas = $now; $this->guard('quotas', fn() => $app->quotas()->check()); $this->guard('AI allowance', fn() => $app->aiGauge()->check()); } // adds up the month: once a minute is enough
         if (!Transfer::paused($store)) $this->guard('watchers', fn() => $app->watchers()->tick($now)); // 1.135.0 (J3-8): pages, certificates, dates; no model
         $this->guard('talia wake', fn() => $app->taliaWake()->refresh()); // 1.164.0 (J6-1): the wake word's models, beside the app's build
         $this->guard('talia pc', fn() => $app->taliaPc()->refresh()); // 1.219.0: talia-pc.exe, beside the app's build

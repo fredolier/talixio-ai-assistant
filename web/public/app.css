@@ -4893,3 +4893,26 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .speed-state.ok{color:var(--status-done)}
 .speed-state.slow{color:var(--status-waiting)}
 .speed-state.bad{color:var(--destructive);font-weight:600}
+/* === section: the profession in Settings, the gauge of the AI left (1.244.0) === */
+#trade-form{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-4)}
+#trade-form fieldset{margin:0;padding:0;border:0;min-width:0}
+#trade-form :is(.trade-list,.trade-grid){display:grid;gap:var(--sp-3);width:100%}
+#trade-form .trade-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--home-card)),1fr));margin-top:var(--sp-3)}
+#trade-form label.check{min-height:var(--h-btn-lg)}
+#trade-form label.check input{flex:none;width:var(--sp-4);height:var(--sp-4);margin:var(--sp-1) 0 0}
+#trade-form label.check b,#trade-form label.check small{display:block}
+#trade-form label.check b{font-weight:var(--fw-semibold)}
+#trade-form label.check small{font-size:var(--fs-2);line-height:var(--lh-2)}
+#trade-form :is(.trade-change,.trade-steps){width:100%;padding:var(--sp-3) var(--sp-4);border:1px solid var(--border);border-radius:var(--r);background:var(--muted);font-size:var(--fs-3)}
+#trade-form :is(.trade-change,.trade-steps) ul{margin:var(--sp-2) 0 0;padding:0;list-style:none;display:grid;gap:var(--sp-2)}
+#trade-form .trade-change p{margin:var(--sp-2) 0 0}
+#trade-form .trade-steps li{display:flex;align-items:center;gap:var(--sp-2)}
+#trade-form .trade-steps li.done{color:var(--muted-foreground)}
+#trade-form .trade-steps li.done svg{color:var(--status-done)}
+#trade-form .trade-feats{width:100%}
+#trade-form .trade-feats summary{cursor:pointer;min-height:var(--h-btn-sm);font-size:var(--fs-3);font-weight:var(--fw-semibold)}
+.ai-gauge{display:flex;flex-direction:column;gap:var(--sp-2);margin-bottom:var(--sp-3);padding:var(--sp-4);border:1px solid var(--border);border-radius:var(--r);background:var(--card)}
+.ai-gauge :is(h4,p){margin:0}
+.ai-gauge h4{font-size:var(--fs-3);font-weight:var(--fw-semibold)}
+.ai-gauge-n b{font-size:var(--fs-6);line-height:var(--lh-6);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.ai-gauge-n span,.ai-gauge-say{font-size:var(--fs-3);color:var(--muted-foreground)}

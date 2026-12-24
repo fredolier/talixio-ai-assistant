@@ -225,11 +225,18 @@ final class Fleet
             if ($set['eu_key'] !== '') $env[] = 'TALIXIO_SOVEREIGN_KEY=' . $set['eu_key'];
             if ($set['eu_url'] !== '') $env[] = 'TALIXIO_SOVEREIGN_URL=' . $set['eu_url'];
         }
+        $locked = []; // the settings the person cannot change (Settings::locked)
         if (!empty($set['eu_only'])) { // 1.72.0: the admin's Europe lock, with or without a provider; the person cannot undo it (Settings::locked)
             if ($set['eu_provider'] === '') $env[] = 'TALIXIO_SOVEREIGN_ONLY=1';
-            array_push($env, 'TALIXIO_EU_LOCK_MODE=' . ($set['eu_lock_mode'] ?? 'enforce'), 'TALIXIO_EU_LOCK_HOSTS=' . ($set['eu_lock_hosts'] ?? ''),
-                'TALIXIO_ADMIN_LOCKED=TALIXIO_SOVEREIGN_ONLY,TALIXIO_EU_LOCK_MODE,TALIXIO_EU_LOCK_HOSTS');
+            array_push($env, 'TALIXIO_EU_LOCK_MODE=' . ($set['eu_lock_mode'] ?? 'enforce'), 'TALIXIO_EU_LOCK_HOSTS=' . ($set['eu_lock_hosts'] ?? ''));
+            array_push($locked, 'TALIXIO_SOVEREIGN_ONLY', 'TALIXIO_EU_LOCK_MODE', 'TALIXIO_EU_LOCK_HOSTS');
         }
+        if (($i['ai_monthly'] ?? 0) > 0) { // 1.244.0: the AI given with this assistant, up to an allowance the person cannot raise, nor stretch with prices of their own
+            $env[] = 'TALIXIO_BUDGET_MONTHLY_USD=' . $i['ai_monthly'];
+            array_push($locked, 'TALIXIO_BUDGET_MONTHLY_USD', 'TALIXIO_PRICES');
+        }
+        if ($locked) $env[] = 'TALIXIO_ADMIN_LOCKED=' . implode(',', $locked);
+        if (($i['trade'] ?? '') !== '') $env[] = 'TALIXIO_TRADE=' . $i['trade']; // where the person starts from; theirs to change
         // The sandbox (bubblewrap, for the shell and local connectors) needs a weaker kernel boundary: a seccomp profile that
         // allows user namespaces and mounts, no AppArmor profile (Ubuntu's forbids the mounts), and its own /proc. Only an
         // assistant whose sandbox the admin turned on gets them; the others keep Docker's defaults (1.70.0, W3).
@@ -538,6 +545,21 @@ final class Fleet
         $this->mutate(function (array &$s) use ($id, $server) { self::has($s, $id); $s['instances'][$id]['web_server'] = $server; });
     }
 
+    /**
+     * What this assistant is given (1.244.0): the profession it starts with (Trade, '' = none) and the AI allowance in dollars a
+     * month (0 = none: the person brings their own AI, or spends without a limit of yours). Stored only, like the web server.
+     */
+    public function setOffer(string $id, string $trade, float $aiMonthly): void
+    {
+        if ($trade !== '' && Trade::known($trade) === '') throw new \RuntimeException('Unknown profession.');
+        if (!is_finite($aiMonthly) || $aiMonthly < 0 || $aiMonthly > 100000) throw new \RuntimeException('The allowance is an amount in dollars a month (0 = none).');
+        $this->mutate(function (array &$s) use ($id, $trade, $aiMonthly) {
+            self::has($s, $id);
+            $s['instances'][$id]['trade'] = $trade;
+            $s['instances'][$id]['ai_monthly'] = round($aiMonthly, 2);
+        });
+    }
+
     /** What fleet.json says, read safely: anything but frankenphp (missing, old, unknown) is php. */
     private static function webServer(array $i): string
     {
@@ -674,7 +696,7 @@ final class Fleet
         $s = $this->state(); $out = [];
         foreach ($s['instances'] as $id => $i) {
             $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s['settings']), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null, 'sandbox_works' => null, 'sandbox_error' => null, 'sandbox_apparmor' => false,
-                'web_server' => self::webServer($i), 'web_server_running' => null,
+                'web_server' => self::webServer($i), 'web_server_running' => null, 'trade' => $i['trade'] ?? '', 'ai_monthly' => (float)($i['ai_monthly'] ?? 0),
                 'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
             if ($code === 200) {

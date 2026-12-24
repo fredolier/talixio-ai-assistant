@@ -102,6 +102,7 @@ final class Agent
             . "\n\n## Your skills\n" . ($this->app->skills()->index() ?: '(none yet)')
             . ($this->app->shell()->enabled() ? "\n\n## Your scripts\nPython scripts you saved for mechanical tasks (run them with script_run; save a new one with script_save when you do the same mechanical work a second time).\n"
                 . ($this->app->scripts()->index() ?: '(none yet)') : '')
+            . $this->app->trade()->prompt()
             . $this->spaceSection()
             . $this->app->mind()->section($this->app->space)
             . (($digest = (new Summarizer($this->app))->digest($this->app->space)) !== ''
@@ -187,6 +188,7 @@ final class Agent
     private function toolsFor(string $toolset, array $history): Tools
     {
         $tools = $this->app->tools->only($toolset)->forAnswer();
+        if ($toolset === 'chat') $tools = $tools->offered();
         $mode = $this->app->cfg->tools;
         if ($mode === 'auto') $mode = in_array($this->app->cfg->provider, ['sovereign', 'openai'], true) ? 'focused' : 'all';
         if ($toolset !== 'chat' || $mode !== 'focused') return $tools;
@@ -589,6 +591,8 @@ final class Agent
                     : $this->failure($e)));
             } catch (Abort $e) {
                 if ($e->getMessage() === 'stopped by the user') $reply = (trim($partial) !== '' ? trim($partial) . "\n\n" : '') . I18n::t($this->app, '*(stopped)*');
+                elseif (str_starts_with($e->getMessage(), 'budget') && ($g = $this->app->aiGauge()->data())['kind'] === 'included')
+                    $reply = I18n::t($this->app, 'Your AI allowance is used up: I answer again on {date}. Your documents, tasks and searches still work.', ['date' => date('d/m', $g['resets'])]);
                 else $reply = I18n::t($this->app, "I've reached my spending limit, so I'm not calling the model right now. {budget}\nRaise TALIXIO_BUDGET_DAILY_USD / TALIXIO_BUDGET_MONTHLY_USD if needed.", ['budget' => $this->app->budget()->describe()]);
             } catch (\Throwable $e) {
                 Log::error("agent: {$e->getMessage()}");
