@@ -9,7 +9,7 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   - a call written in the text (`<tool_call>{…}</tool_call>`, or one JSON object naming an offered tool) runs as a real
     call, but not a call quoted in prose;
   - arguments fenced in ```json or with a trailing comma are repaired; unreadable ones go back to the model as an error to
-    correct, instead of running the tool with nothing;
+    correct, instead of running the tool with nothing (`null` and an object encoded twice are still read);
   - an unknown tool name gets the closest names and tools_more.
 - `goal_point` and `goal_decision` come with the team's tools when tools are focused, so a wake or a talk about an objective
   always has them.

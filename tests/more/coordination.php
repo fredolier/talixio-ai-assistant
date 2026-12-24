@@ -48,8 +48,10 @@ check('coordination bench: the focused answer sends fewer tools than the whole l
 
 // —— 2. Malformed tool calls from open-weight models ——
 check('tool args: a JSON object, fenced, with a trailing comma, or already decoded, is read', OpenAIProvider::args('{"a":1}') === ['a' => 1]
-    && OpenAIProvider::args("```json\n{\"a\":1}\n```") === ['a' => 1] && OpenAIProvider::args('{"a":[1,2,],}') === ['a' => [1, 2]] && OpenAIProvider::args(['a' => 1]) === ['a' => 1] && OpenAIProvider::args('') === []);
-check('tool args: what cannot be read goes back to the model as an error, the tool does not run with nothing', str_starts_with((string)OpenAIProvider::args('{name: x'), 'error: the arguments of this call are not valid JSON'));
+    && OpenAIProvider::args("```json\n{\"a\":1}\n```") === ['a' => 1] && OpenAIProvider::args('{"a":[1,2,],}') === ['a' => [1, 2]] && OpenAIProvider::args(['a' => 1]) === ['a' => 1] && OpenAIProvider::args('') === []
+    && OpenAIProvider::args('null') === [] && OpenAIProvider::args(json_encode('{"a":1}')) === ['a' => 1]); // as before 1.250.0: null, and an object encoded twice
+check('tool args: what cannot be read goes back to the model as an error, the tool does not run with nothing', str_starts_with((string)OpenAIProvider::args('{name: x'), 'error: the arguments of this call are not valid JSON')
+    && str_starts_with((string)OpenAIProvider::args('5'), 'error: the arguments of this call are not a JSON object'));
 $known = ['list_tasks', 'goal_point'];
 $tc = OpenAIProvider::textToolCalls("<tool_call>\n{\"name\": \"goal_point\", \"arguments\": {\"name\": \"avocats\"}}\n</tool_call>", $known);
 check('text tool call: a <tool_call> block naming an offered tool becomes a call', count($tc) === 1 && $tc[0]['function']['name'] === 'goal_point' && json_decode($tc[0]['function']['arguments'], true) === ['name' => 'avocats'], json_encode($tc));
