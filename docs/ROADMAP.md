@@ -142,6 +142,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.249.1): an access link or a reset no longer opens the linked assistants; data left behind is not handed to the next
   person of the same identifier; a file keeps the names it does not give and restarts only its own assistants.
 - Done (1.253.0): the admin page by person and by client, the access link and the mail account from it (`docs/design/admin.md`).
+- Done (1.256.0): *My account*, the person's own page. Left there: changing one's name or address, asking for more AI.
 - Left: publishing the package (a release workflow, then the private apt repository); a trial on a real machine; the « manager »
   switch on the admin page; the date a person was last there, set aside on purpose (it would watch them); linking an assistant to its fleet from the file; a folder shared by a whole firm.
 - To check: a full installation from the package on a real machine (tested against a fake Docker only).

@@ -751,18 +751,12 @@ button.mark:disabled{cursor:default}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 .qr svg{width:180px;height:180px;background:#fff;border-radius:var(--r-sm);display:block;margin:.4rem 0}
-/* 1.102.0: */ /* the devices signed in (Settings → Security) */
-#devices-card .device-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-#devices-card .device{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--border)}
-#devices-card .device:first-child{border-top:0}
-#devices-card .device > .i{flex:none;color:var(--muted-foreground)}
-#devices-card .device-main{flex:1;min-width:0}
-/* 1.108.0: the passkeys, listed like the devices */
-#passkeys-card .device-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-#passkeys-card .device{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--border)}
-#passkeys-card .device:first-child{border-top:0}
-#passkeys-card .device > .i{flex:none;color:var(--muted-foreground)}
-#passkeys-card .device-main{flex:1;min-width:0}
+/* 1.102.0: */ /* the devices signed in, and the passkeys (Settings → Security, My account) */
+.device-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.device-list .device{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--border)}
+.device-list .device:first-child{border-top:0}
+.device-list .device > .i{flex:none;color:var(--muted-foreground)}
+.device-list .device-main{flex:1;min-width:0}
 #devices-card .pair-box{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
 
 /* message actions, stop, find in the conversation */
@@ -4995,3 +4989,30 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .coll-last:empty,#coll-new[hidden]{display:none}
 #more-colleagues[hidden]{display:none!important}
 #coll-title{overflow-wrap:anywhere}
+
+/* my account (1.256.0) */
+.acct{display:flex;flex-direction:column;gap:var(--sp-6);width:100%;max-width:var(--w-sheet);margin:0 auto}
+.acct>section{display:flex;flex-direction:column;gap:var(--sp-2)}
+.acct h3{margin:0;font-size:var(--fs-2);font-weight:var(--fw-medium);color:var(--muted-foreground)}
+.acct .card{gap:0;margin:0;padding:0 var(--sp-4)}
+.acct-who{display:flex;align-items:center;gap:var(--sp-3)}
+.acct-who .avatar{width:var(--contact-avatar-lg);height:var(--contact-avatar-lg);border-radius:var(--r-pill);font-size:var(--fs-4)}
+.acct-who div{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.acct-who b{font-size:var(--fs-4);font-weight:var(--fw-semibold)}
+.acct-rows{list-style:none;margin:0;padding:0}
+.acct-row{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--h-btn-lg);padding:var(--sp-3) 0;color:inherit;text-decoration:none}
+.acct-rows li+li,.acct-row+.acct-row,.ai-gauge+.acct-rows{border-top:1px solid var(--border)}
+.acct-row>.i{flex:none;color:var(--muted-foreground)}
+.acct-row label{flex:1}
+.acct-t{display:flex;flex-direction:column;flex:1;min-width:0;overflow-wrap:anywhere}
+.acct-t b{font-weight:var(--fw-medium)}
+.acct-t small,.acct-v{font-size:var(--fs-2);color:var(--muted-foreground)}
+.acct-v{flex:none}
+.acct-v.on{color:var(--status-done)}
+a.acct-row:hover b{color:var(--brand)}
+.acct-acts{padding:var(--sp-3) 0;border-top:1px solid var(--border)}
+.acct .ai-gauge{margin:0;padding:var(--sp-4) 0;border:0;background:none}
+.acct-tip{display:flex;gap:var(--sp-2);margin:0;padding:var(--sp-3) 0;border-bottom:1px solid var(--border)}
+.acct-tip .i{flex:none;color:var(--warning)}
+.acct-err{margin:0;padding:var(--sp-3) 0;color:var(--muted-foreground)}
+#acct-logout{align-self:flex-start}

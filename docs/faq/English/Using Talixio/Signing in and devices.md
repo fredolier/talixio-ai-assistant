@@ -1,5 +1,9 @@
 # Signing in and devices
 
+- **All of it on one page (1.256.0):** your name at the bottom left → **My account** (on a phone, *More* → *My account*). It shows your
+  linked assistants, how you sign in and what is on, your devices, what is left of your AI, the language and the theme.
+  Touch a line to change it. « Your password alone opens this assistant » means that nothing else protects it: add a passkey or a
+  code by email.
 - **Where you are signed in:** *Privacy* → *Sign-in and permissions* (or
   Settings → *Security*), tab **Devices**. Each sign-in is a device,
   named after its browser and system (« Chrome on Android », « Firefox on Linux »), with how it came in (the password, a

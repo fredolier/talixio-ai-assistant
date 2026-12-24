@@ -37,6 +37,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `200-settings-services.js` | Signing in with Claude, moving to another server, Spotify, Google, Outlook |
 | `210-connectors.js` | Connectors (MCP), their store, the sandbox and its scripts |
 | `220-settings-security.js` | Two-step sign-in, devices, passkeys |
+| `225-account.js` | My account: the person's assistants, sign-in, devices, AI left, language and theme, on one page |
 | `230-settings-accounts.js` | The network drive, Europe only, AI accounts |
 | `240-memory.js` | The memory page: skills, scripts, digest, notes |
 | `250-library.js` | The library: folders, tree, pins, preview pane, trash, recent changes |

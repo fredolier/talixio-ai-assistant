@@ -49,13 +49,14 @@ microphone, and transcription turned on (see *Audio and meeting recordings*).
 On a computer, the menu on the left has eight entries: **Chat**, **Tasks**, **Files** (the library), **Apps**,
 **Notifications**, **Mail**, **People** and, last, **Pilotage** (see *Pilotage*).
 - **⋯ More** holds **Automations** (its **Routines** and **Missions** tabs: scheduled tasks and background work) and **Activity and costs**.
-- Your name at the bottom opens the **account menu**: Settings, Usage (Activity and costs), Privacy, Memory, Language,
+- Your name at the bottom opens the **account menu**: *My account*, Settings, Usage (Activity and costs), Privacy, Memory, Language,
   Theme, *Install app* when your browser offers it, *Get help* (this FAQ) and Sign out.
 
 On a phone, the bottom bar shows **Chat**, **Tasks**, **Files**, **Notifications** and **Pilotage**. **⋯ More** holds the
 rest: Automations, Activity and costs, **Apps**, **Mail to handle**, **People**, **Memory**, **Privacy**, **Settings**,
 *Install app* (when offered) and **Sign out**. There is no account menu on a phone: the theme is also in
-**Settings → Essentials → Appearance**; Language and *Get help* are only in the account menu on a computer.
+**Settings → Essentials → Appearance**, and the language and the theme are both in *More* → **My account**. *Get help* is only in the
+account menu on a computer.
 
 When the server cannot be reached as you sign out, the app says « Not signed out » and stays where it is: your session
 is still open on the server, so try again before you leave a shared computer.
@@ -77,5 +78,5 @@ know*, then **Save**. The card also shows their recent emails, where they appear
 conversations. **Ask about this person** starts a question in the chat; **Delete** asks you to confirm.
 
 ## Is the interface in the wrong language?
-Account menu (on a computer) → **Language** (Automatic / Français / English): the choice is remembered in this browser.
+Account menu (on a computer) or **My account** (also on a phone) → **Language** (Automatic / Français / English): the choice is remembered in this browser.
 The assistant itself answers in the language you write to it in. The **Theme** entry cycles System → Light → Dark.

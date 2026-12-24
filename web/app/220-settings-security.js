@@ -81,27 +81,30 @@ function deviceVia(d, all) {
   if (d.via === 'passkey') return t('signed in with a passkey');
   return t('signed in with the password');
 }
+/** The devices, in both places that list them: Settings → Security and My account. */
 async function loadDevices() {
-  let r; try { r = await api('api/devices'); } catch { return; }
-  const list = r.devices || [], box = $('#device-list');
-  box.innerHTML = list.map(d => `<li class="device${d.id === r.current ? ' current' : ''}">
+  const r = await api('api/devices'), list = r.devices || [];
+  const rows = list.map(d => `<li class="device${d.id === r.current ? ' current' : ''}">
     ${icon(['Android', 'iPhone', 'iPad'].includes(d.os) ? 'smartphone' : 'monitor')}
     <div class="device-main"><b class="no-i18n">${esc(signedDeviceName(d))}</b>${d.id === r.current ? ` <span class="muted small">· ${esc(t('this device'))}</span>` : ''}
       <div class="muted small">${esc(deviceVia(d, list))} · ${esc(t('last active {when}', { when: pilotAgo(d.last) }))}</div></div>
     ${d.id === r.current ? '' : `<button class="btn small btn-quiet danger" type="button" data-revoke="${esc(d.id)}">${esc(t('Sign out'))}</button>`}</li>`).join('');
-  box.querySelectorAll('[data-revoke]').forEach(b => b.onclick = async () => {
+  document.querySelectorAll('[data-devices]').forEach(box => { box.innerHTML = rows; });
+  document.querySelectorAll('[data-devices] [data-revoke]').forEach(b => b.onclick = async () => {
     const d = list.find(x => x.id === b.dataset.revoke);
     if (!confirm(t('Sign out {name}? It will ask for the password again.', { name: signedDeviceName(d) }))) return;
     try { await post(`api/devices/${encodeURIComponent(b.dataset.revoke)}/revoke`); toast(t('Signed out.')); } catch (e) { toast(e.message); }
-    loadDevices();
+    devicesAgain();
   });
-  $('#devices-others').hidden = list.length < 2;
+  document.querySelectorAll('[data-devices-others]').forEach(b => { b.hidden = list.length < 2; });
 }
-$('#devices-others').onclick = async () => {
+const devicesAgain = () => loadDevices().catch(e => toast(e.message));
+const signOutOthers = async () => {
   if (!confirm(t('Sign out every device but this one? They will ask for the password again.'))) return;
   try { const r = await post('api/devices/revoke-others'); toast(t('{n} devices signed out.', { n: r.count })); } catch (e) { toast(e.message); }
-  loadDevices();
+  devicesAgain();
 };
+document.querySelectorAll('[data-devices-others]').forEach(b => { b.onclick = signOutOthers; });
 const pairing = { timer: 0 };
 function pairStop() { clearInterval(pairing.timer); pairing.timer = 0; }
 $('#pair-start').onclick = async () => {
@@ -123,7 +126,7 @@ $('#pair-start').onclick = async () => {
     let s; try { s = await api('api/devices/pair/' + p.id); } catch { return; }
     if (s.state === 'done') {
       pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = $('#pair-pc').hidden = $('#pair-cmd-row').hidden = true;
-      state_.textContent = t('{name} is connected.', { name: signedDeviceName(s.device) }); loadDevices();
+      state_.textContent = t('{name} is connected.', { name: signedDeviceName(s.device) }); devicesAgain();
     } else if (s.state === 'expired' || left === 0) {
       pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = $('#pair-pc').hidden = $('#pair-cmd-row').hidden = true; state_.textContent = t('The code expired. Show a new one.');
     } else state_.textContent = t('Waiting for the phone… {n} s left', { n: left });

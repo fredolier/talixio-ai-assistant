@@ -32,8 +32,15 @@ night, never during a mission, and leaves alone one that is stopped. *Apply now*
 
 `ADMIN_SHOTS=<folder> SUITES=admin1253 node tests/browser/run.mjs` also writes a picture of every page.
 
+## My account (1.256.0)
+The person's side, in the assistant (`web/app/225-account.js`): their linked assistants, ways in, devices, AI left, language and theme.
+It adds no route and keeps nothing: it reads what Settings → Security and Usage read, and each line leads to the card where the thing is
+changed, so that each has one place. The devices are drawn by one function in both (`[data-devices]`). The line on what the server's
+administrator sees shows only where there is one (`TALIXIO_INSTANCE`).
+
 ## Left
 - The « manager » switch, and the places of a client, from the page: today, the client's file only.
-- The assistant's own *My account* page (name, sign-in, devices, allowance left), as in the mockup.
+- On *My account*: changing one's name or address, asking for more AI. The address opens the account, so its change needs a proof from
+  a known device and a word to the old one; asking for more waits for who shares out the allowance.
 - Who keeps the files of someone who leaves a firm, and who shares out its AI allowance: to be decided first.
 - A trial on a real server: the tests answer in Docker's place.

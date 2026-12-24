@@ -75,6 +75,7 @@
       <button id="more-btn" class="more" type="button" aria-haspopup="menu" aria-expanded="false"><span>More</span></button>
       <div id="more-sheet" class="space-menu more-menu" role="menu" aria-label="More" hidden>
         <div id="more-assistants" class="more-assistants only-mobile" hidden></div>
+        <a href="#account" data-view="account" class="only-mobile">My account</a>
         <a id="more-colleagues" href="#colleagues" data-view="colleagues" class="only-mobile no-i18n" hidden></a>
         <a href="#tasks" data-view="tasks">Automations</a>
         <a href="#activity" data-view="activity">Activity and costs</a>
@@ -805,7 +806,7 @@
             <p id="pii-dict-state" class="small"></p>
             <div class="row wrap"><button id="pii-dict-get" class="btn" type="button">Download the first names</button><button id="pii-dict-remove" class="btn btn-quiet" type="button" hidden>Remove</button></div>
             </div>
-            <div class="card set-card">
+            <div class="card set-card" id="pw-card">
             <h4>App password</h4>
             <form id="pw-form" class="fields">
               <label for="pw-current">Current password</label><input id="pw-current" type="password" autocomplete="current-password" required>
@@ -825,8 +826,8 @@
                 <p id="pair-state" class="small" role="status"></p>
                 <div class="row"><button id="pair-cancel" class="btn btn-quiet" type="button">Close</button></div>
               </div>
-              <ul id="device-list" class="device-list"></ul>
-              <div class="row"><button id="devices-others" class="btn btn-quiet danger" type="button" hidden>Sign out the other devices</button></div>
+              <ul id="device-list" class="device-list" data-devices></ul>
+              <div class="row"><button id="devices-others" class="btn btn-quiet danger" type="button" data-devices-others hidden>Sign out the other devices</button></div>
             </div>
             <div class="card set-card" id="passkeys-card">
               <div class="row between"><h4>Passkeys</h4><button id="passkey-add" class="btn" type="button">Create a passkey on this device</button></div>
@@ -988,6 +989,27 @@
       <p id="coll-last" class="coll-last no-i18n" role="status"></p>
       <ul id="coll-list" class="coll-list card"></ul>
       <p class="muted small">Each person has an assistant of their own. You never see their documents or their conversations from here.</p>
+    </section>
+
+    <section id="view-account" class="view page" hidden>
+      <div class="acct">
+        <header class="page-head"><h2>My account</h2></header>
+        <div id="acct-who" class="acct-who"></div>
+        <section id="acct-assistants-sec" hidden><h3>My assistants</h3><ul id="acct-assistants" class="card acct-rows"></ul></section>
+        <section><h3>Sign-in</h3><div id="acct-signin" class="card"></div></section>
+        <section><h3>My devices</h3><div class="card">
+          <div id="acct-devices"><ul class="device-list" data-devices></ul></div>
+          <div class="row wrap acct-acts"><a class="btn" href="#settings/security" data-card="devices-card">Connect a phone</a><button class="btn btn-quiet danger" type="button" data-devices-others hidden>Sign out the other devices</button></div>
+        </div></section>
+        <section><h3>My AI</h3><div id="acct-ai" class="card"></div></section>
+        <section><h3>Display on this device</h3><div class="card">
+          <div class="acct-row"><label for="acct-lang">Language</label><select id="acct-lang"></select></div>
+          <div class="acct-row"><label for="acct-theme">Theme</label><select id="acct-theme"></select></div>
+        </div></section>
+        <ul id="acct-links" class="card acct-rows"></ul>
+        <p id="acct-note" class="muted small" hidden>Whoever runs the server manages your access. None of their screens show your documents or your conversations, and you are told when they change how you sign in.</p>
+        <button id="acct-logout" class="btn" type="button">Sign out</button>
+      </div>
     </section>
 
     <section id="view-notifications" class="view page" hidden>

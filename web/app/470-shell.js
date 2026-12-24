@@ -8,7 +8,7 @@
 const PALETTE_VIEWS = [['home', 'Today', 'home day agents live numbers'], ['chat', 'Chat', 'conversation message'], ['inbox', 'To handle', 'inbox approvals agents questions waiting'], ['notifications', 'Notifications', 'inbox to handle'], ['board', 'Tasks', 'board kanban todo'],
   ['library', 'Files', 'library documents'], ['people', 'People', 'contacts'], ['mail', 'Mail', 'email inbox'], ['tasks', 'Automations', 'routines schedules reminders'],
   ['jobs', 'Background work', 'background jobs missions'], ['pilotage', 'Pilotage', 'director roles'], ['apps', 'Apps', 'applications'], ['memory', 'Memory', 'remember'],
-  ['privacy', 'Privacy', 'confidentiality masking'], ['activity', 'Usage', 'activity costs budget'], ['settings', 'Settings', 'preferences configuration']];
+  ['privacy', 'Privacy', 'confidentiality masking'], ['activity', 'Usage', 'activity costs budget'], ['account', 'My account', 'sign-in devices password passkeys language theme sign out'], ['settings', 'Settings', 'preferences configuration']];
 /** Goes to a view (unless it is the one shown), then resolves once the router has run. */
 const paletteGo = v => new Promise(r => {
   if ((location.hash.slice(1).split('/')[0] || 'chat') === v) return r();

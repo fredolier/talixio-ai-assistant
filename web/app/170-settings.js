@@ -476,7 +476,7 @@ async function loadSettings() {
   loadChannels().catch(e => toast(e.message));
   loadUpdate().catch(() => {});
   loadSecurity();
-  loadDevices(); loadPasskeys();
+  devicesAgain(); loadPasskeys();
   loadDav();
   loadEu(); loadAccCard(); loadPiiDict();
   loadModelCockpit().catch(e => { const b = $('#mb-models'); if (b) b.innerHTML = `<p class="bad small">${esc(e.message)}</p>`; });

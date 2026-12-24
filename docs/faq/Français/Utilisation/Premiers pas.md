@@ -51,14 +51,14 @@ Sur ordinateur, le menu à gauche a huit entrées : **Chat**, **Tâches**, **Fic
 **Notifications**, **Mails**, **Contacts** et, en dernier, **Pilotage** (voir *Pilotage*).
 - **⋯ Plus** contient les **Automatisations** (onglets **Routines** et **Missions** : tâches planifiées et travail en
   arrière-plan) et **Activité et coûts**.
-- Votre nom en bas ouvre le **menu du compte** : Réglages, Utilisation (Activité et coûts), Confidentialité, Mémoire, Langue,
+- Votre nom en bas ouvre le **menu du compte** : *Mon compte*, Réglages, Utilisation (Activité et coûts), Confidentialité, Mémoire, Langue,
   Thème, *Installer l'app* si votre navigateur le propose, *Obtenir de l'aide* (cette FAQ) et Se déconnecter.
 
 Sur téléphone, la barre du bas affiche **Chat**, **Tâches**, **Fichiers**, **Notifications** et **Pilotage**. **⋯ Plus**
 contient le reste : Automatisations, Activité et coûts, **Apps**, **Mails à traiter**, **Contacts**, **Mémoire**,
 **Confidentialité**, **Réglages**, *Installer l'app* (si proposé) et **Se déconnecter**. Il n'y a pas de menu du compte sur
-téléphone : le thème est aussi dans **Réglages → Essentiel → Apparence** ; Langue et *Obtenir de l'aide* ne sont que dans
-le menu du compte, sur ordinateur.
+téléphone : le thème est aussi dans **Réglages → Essentiel → Apparence**, et la langue et le thème sont tous deux dans *Plus* →
+**Mon compte**. *Obtenir de l'aide* n'est que dans le menu du compte, sur ordinateur.
 
 Si le serveur ne répond pas au moment où vous vous déconnectez, l'app affiche « Déconnexion non faite » et reste où elle
 est : votre session est encore ouverte sur le serveur, réessayez avant de quitter un ordinateur partagé.
@@ -82,5 +82,5 @@ elle apparaît dans vos documents et dans vos discussions. **Poser une question 
 dans le chat ; **Supprimer** demande confirmation.
 
 ## L'interface est en anglais ?
-Menu du compte (sur ordinateur) → **Langue** (Automatique / Français / English) : le choix est mémorisé dans ce navigateur.
+Menu du compte (sur ordinateur) ou **Mon compte** (aussi sur téléphone) → **Langue** (Automatique / Français / English) : le choix est mémorisé dans ce navigateur.
 L'assistant, lui, répond dans la langue où vous lui écrivez. L'entrée **Thème** fait défiler Système → Clair → Sombre.

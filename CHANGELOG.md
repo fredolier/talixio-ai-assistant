@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.256.0 (2026-12-24)
+- **My account**: one page for what is yours. Your name at the bottom left, then *My account*; on a phone, *More* → *My account*.
+  - your assistants, when several are linked: another one opens without signing in again;
+  - how you sign in (passkeys, code by email, authenticator app, password), with what is on, and a warning when the password
+    alone opens the assistant. Each line opens the place where it is changed;
+  - your devices, signed out one by one or all but this one;
+  - what is left of your AI, and when it starts again;
+  - the language and the theme. The language could not be changed on a phone until now.
+
 ## 1.253.0 (2026-12-24)
 - **The server's admin page is new**, with the look of the assistant, in the light and in the dark, on a computer and on a phone. Three
   places: *People*, *Server* and *Settings*.

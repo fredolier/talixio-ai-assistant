@@ -5750,5 +5750,21 @@ window.I18N.fr = {
   "To review": "À valider",
   "A word for the person (optional)": "Un mot pour la personne (facultatif)",
   "Why (the person sees it)": "Pourquoi (la personne le lit)",
-  "Refused.": "Refusé."
+  "Refused.": "Refusé.",
+  "My account": "Mon compte",
+  "My assistants": "Mes assistants",
+  "My AI": "Mon IA",
+  "Display on this device": "Affichage sur cet appareil",
+  "You are here": "Vous êtes ici",
+  "Authenticator app": "Application d’authentification",
+  "Your fingerprint or your face, instead of the password": "Votre empreinte ou votre visage, à la place du mot de passe",
+  "Asked in a browser this assistant does not know": "Demandé dans un navigateur que cet assistant ne connaît pas",
+  "A code from your phone, after the password": "Un code sur votre téléphone, après le mot de passe",
+  "Changing it signs out your other devices": "Le changer déconnecte vos autres appareils",
+  "This could not be read: {e}": "Lecture impossible : {e}",
+  "See what was used": "Voir ce qui a été utilisé",
+  "All the settings": "Tous les réglages",
+  "The people of your firm and their access": "Les personnes de votre cabinet ou société, et leur accès",
+  "Your password alone opens this assistant. Add a passkey or a code by email.": "Votre mot de passe suffit pour ouvrir cet assistant. Ajoutez une clé d’accès ou un code par mail.",
+  "Whoever runs the server manages your access. None of their screens show your documents or your conversations, and you are told when they change how you sign in.": "La personne qui gère le serveur gère votre accès. Aucun de ses écrans ne montre vos documents ni vos conversations, et un message vous prévient quand elle change votre façon de vous connecter."
 };

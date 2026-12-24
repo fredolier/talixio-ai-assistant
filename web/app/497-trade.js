@@ -82,11 +82,12 @@ function gaugeSay(g) {
   return [g.questions != null ? t('About {n} question(s) left.', { n: g.questions }) : '', g.ends ? t('At this pace it runs out around {date}.', { date: gaugeDay(g.ends) }) : '',
     g.state === 'low' && g.kind !== 'plan' ? t('The assistant now uses its lighter model, to make it last.') : '', back].filter(Boolean);
 }
-function gaugeHtml(g) {
+/** $id: the heading's, one per place that shows the gauge. */
+function gaugeHtml(g, id = 'ai-gauge-h') {
   const cls = { over: 'blocked', low: 'low' }[g.state] || '';
-  return `<section class="ai-gauge" aria-labelledby="ai-gauge-h"><h4 id="ai-gauge-h">${esc(t(GAUGE_TITLE[g.kind]))}</h4>
+  return `<section class="ai-gauge" aria-labelledby="${id}"><h4 id="${id}">${esc(t(GAUGE_TITLE[g.kind]))}</h4>
     ${g.used == null ? '' : `<p class="ai-gauge-n"><b class="no-i18n">${gaugePct(g)} %</b> <span>${esc(t(g.period === 'day' ? 'used today' : g.period === 'week' ? 'used this week' : 'used this month'))}</span></p>
-    <div class="track ${cls}" role="meter" aria-labelledby="ai-gauge-h" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${gaugePct(g)}"><i style="width:${gaugePct(g)}%"></i></div>`}
+    <div class="track ${cls}" role="meter" aria-labelledby="${id}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${gaugePct(g)}"><i style="width:${gaugePct(g)}%"></i></div>`}
     <p class="ai-gauge-say">${esc(gaugeSay(g).join(' '))}</p></section>`;
 }
 async function loadGauge() {
