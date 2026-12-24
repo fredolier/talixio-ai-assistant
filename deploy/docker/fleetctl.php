@@ -10,7 +10,8 @@ declare(strict_types=1);
 //   php fleetctl.php sync                 remake the containers this code would make differently (after an update)
 //   php fleetctl.php installed <branch>  record the image install-stack.sh just built (shown in the admin page)
 //   php fleetctl.php chosen               the services chosen in the admin page, for install-stack.sh (KEY=value lines)
-//   php fleetctl.php choose <service> <value>   what install-stack.sh was asked: models|collabora 1, whisper <model>
+//   php fleetctl.php choose <service> <value>   what install-stack.sh was asked: models|collabora 1, ollama 0|1, whisper <model>
+//   php fleetctl.php deploy [--check]     the assistants a client's file declares, JSON on stdin (FleetDeployment): what changed, as JSON
 //   php fleetctl.php list
 require __DIR__ . '/../../src/autoload.php';
 
@@ -42,9 +43,17 @@ try {
             foreach (['models', 'collabora'] as $k) if ($set[$k] !== null) echo $k, '=', $set[$k] ? 1 : 0, "\n";
             if ($set['whisper'] !== null) echo 'whisper=', $set['whisper'] === '' ? 'none' : $set['whisper'], "\n";
             break;
-        case 'choose': $fleet->choose([$id => $id === 'whisper' ? ($name === 'none' ? '' : $name) : $name === '1']); break;
+        case 'choose':
+            if ($id === 'ollama') { $fleet->setSettings(['ollama' => $name === '1']); break; }
+            $fleet->choose([$id => $id === 'whisper' ? ($name === 'none' ? '' : $name) : $name === '1']); break;
+        case 'deploy':
+            $file = json_decode((string)stream_get_contents(STDIN), true);
+            if (!is_array($file)) throw new InvalidArgumentException('the file is not a JSON object');
+            $r = (new Talixio\FleetDeployment($fleet))->run($file, $id !== '--check', fn(string $phase, string $m, array $v = []) => fwrite(STDERR, strtr($m, array_combine(array_map(fn($k) => '{' . $k . '}', array_keys($v)), array_map('strval', $v))) . "\n"));
+            echo json_encode($r, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n"; if (isset($r['error'])) exit(1); // holds the first passwords of new people: for talixio-assistant, which files them
+            break;
         case 'list': foreach ($fleet->list() as $i) echo "{$i['id']}\t{$i['state']}\t{$i['url']}\n"; break;
-        default: fwrite(STDERR, "usage: fleetctl.php init|night|adopt|create|reload|sync|installed|chosen|choose|list\n"); exit(2);
+        default: fwrite(STDERR, "usage: fleetctl.php init|night|adopt|create|reload|sync|installed|chosen|choose|deploy|list\n"); exit(2);
     }
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . "\n");

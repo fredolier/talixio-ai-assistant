@@ -1,0 +1,82 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+// talixio-assistant: the assistant's server of this machine, brought to what a file declares (docs/design/client-offers.md).
+//   talixio-assistant apply <file.json|-> [--check]     --check changes nothing
+//   talixio-assistant status
+// The last line of the answer is JSON: changes, created, left, error. No password is ever in it: a new person's first one goes
+// to /etc/talixio-assistant/first-passwords/<id>, which only root reads. What the installation says is in the log below.
+namespace Talixio;
+
+const HOME = __DIR__ . '/../lib/talixio-assistant';
+$root = getenv('TALIXIO_ASSISTANT_ROOT') ?: ''; // the tests' own folder; '' on a machine
+$lib = $root !== '' ? (string)getenv('TALIXIO_ASSISTANT_LIB') : HOME;
+$etc = "$root/etc/talixio-assistant"; $var = "$root/var/lib/talixio-assistant"; $log = "$root/var/log/talixio-assistant.log";
+require "$lib/src/autoload.php";
+umask(077);
+
+$say = function (array $a, int $code = 0): never { echo json_encode($a + ['changes' => [], 'created' => [], 'left' => []], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n"; exit($code); };
+$run = function (array $argv, string $in = '', array $env = []) use ($log): array { // no shell; errors go to the log
+    $p = proc_open($argv, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', $log, 'a']], $pipes, null, $env + getenv());
+    if (!is_resource($p)) return [127, ''];
+    fwrite($pipes[0], $in); fclose($pipes[0]); $out = (string)stream_get_contents($pipes[1]);
+    return [proc_close($p), $out];
+};
+$agentUp = fn(): bool => trim($run(['docker', 'inspect', '-f', '{{.State.Running}}', 'talixio-agent'])[1]) === 'true';
+$version = trim((string)file_get_contents("$lib/VERSION"));
+[$cmd, $from] = [$argv[1] ?? '', $argv[2] ?? ''];
+$check = in_array('--check', $argv, true);
+foreach ([$etc, $var, dirname($log)] as $x) if (!is_dir($x) && !@mkdir($x, 0700, true)) $say(['error' => 'run as root (sudo)'], 1);
+$done = json_decode((string)@file_get_contents("$var/installed"), true) ?: [];
+
+if ($cmd === 'status') {
+    echo json_encode(['version' => $version, 'installed' => $done['version'] ?? null, 'running' => $agentUp()]), "\n";
+    exit(0);
+}
+if ($cmd !== 'apply' || $from === '') { fwrite(STDERR, "usage: talixio-assistant apply <file.json|-> [--check] | status\n"); exit(2); }
+$lock = fopen("$var/lock", 'c'); if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) $say(['error' => 'another deployment is running on this machine'], 1);
+
+try {
+    $file = json_decode((string)file_get_contents($from === '-' ? 'php://stdin' : $from), true);
+    if (!is_array($file)) throw new \InvalidArgumentException('the file is not a JSON object');
+    FleetDeployment::check($file);
+    // the stack: installed when its version or an option of its installation changed
+    $opt = $done['options'] ?? [];
+    foreach (['domain', 'email', 'behind_proxy'] as $k) if (isset($file[$k])) $opt[$k] = is_string($file[$k]) ? $file[$k] : throw new \InvalidArgumentException("$k: a text");
+    if (isset($file['services']['search'])) $opt['search'] = $file['services']['search'];
+    if (empty($opt['domain'])) throw new \InvalidArgumentException('this machine has no assistant server yet: its first file must give a domain');
+    ksort($opt);
+    $up = $agentUp(); $changes = [];
+    if (!$up || ($done['version'] ?? '') !== $version || ($done['options'] ?? []) !== $opt) {
+        $changes[] = "server: version $version" . (isset($done['version']) ? " (was {$done['version']})" : ', first installation');
+        if (!$check) {
+            $a = ["$lib/deploy/docker/install-stack.sh", '--domain', $opt['domain']];
+            if (!empty($opt['email'])) array_push($a, '--email', $opt['email']);
+            if (!empty($opt['behind_proxy'])) array_push($a, '--behind-proxy', $opt['behind_proxy']);
+            if (isset($opt['search'])) $a[] = $opt['search'] ? '--with-search' : '--without-search';
+            if (!$done) array_push($a, '--whisper-model', 'none'); // the model the file names is downloaded with its services
+            [$code, $out] = $run($a, '', ['TALIXIO_STACK_ENV' => "$etc/stack.env", 'TALIXIO_SOURCE_SHA' => "package-$version"]);
+            file_put_contents($log, $out, FILE_APPEND); // may hold the setup code of the admin page: the log is root's (umask)
+            if ($code !== 0) $say(['changes' => $changes, 'error' => "the installation stopped (exit $code): see $log"], 1);
+            file_put_contents("$var/installed.new", json_encode(['version' => $version, 'options' => $opt])); rename("$var/installed.new", "$var/installed");
+        }
+    }
+    if ($check && !$up) {
+        foreach ($file['clients'] ?? [] as $client => $c) foreach (array_keys($c['people'] ?? []) as $id) $changes[] = "new assistant $id ($client)";
+        $say(['changes' => $changes]);
+    }
+    unset($file['email'], $file['behind_proxy']);
+    [$code, $out] = $run(array_merge(['docker', 'exec', '-i', 'talixio-agent', 'php', '/opt/talixio/deploy/docker/fleetctl.php', 'deploy'], $check ? ['--check'] : []), json_encode($file, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+    $r = json_decode(trim((string)strrchr("\n" . trim($out), "\n")), true);
+    if (!is_array($r)) $say(['changes' => $changes, 'error' => "the assistant's server refused the file or stopped (exit $code): see $log"], 1);
+    foreach ($r['created'] ?? [] as $i => $c) {
+        if (!isset($c['password'])) continue;
+        if (!is_dir("$etc/first-passwords")) mkdir("$etc/first-passwords", 0700);
+        file_put_contents("$etc/first-passwords/{$c['id']}", $c['password'] . "\n");
+        unset($r['created'][$i]['password']);
+        $r['changes'][] = "first password of {$c['id']}: in $etc/first-passwords/{$c['id']} on this machine";
+    }
+    $say(['changes' => array_merge($changes, $r['changes'] ?? [])] + $r, $code === 0 ? 0 : 1);
+} catch (\Throwable $e) {
+    $say(['error' => $e->getMessage()], 1);
+}

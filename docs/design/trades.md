@@ -8,7 +8,8 @@ assistant starts from and some words. Nothing is chosen by default, and an assis
   ideas for an empty conversation, what the assistant is told). A new one needs its French in the interface's dictionary, no other code.
 - **A feature** (`Trade::FEATURES`) is a menu page, a group of settings and tools. Out of sight, its links go and the
   assistant is not offered its tools in a conversation. Its page still opens by its address; its routines, its jobs and its
-  data stay. It is a matter of comfort, **not a right**: what must be refused is refused elsewhere (levels, approvals).
+  data stay. It is a matter of comfort, **not a right**: what must be refused is refused elsewhere (levels, approvals, and what an
+  offer leaves out: `client-offers.md`).
 - **Starting settings are defaults.** They are never written, and lose to any value the person or the server set
   (`Settings::startValues`, source `trade`). Leaving the profession puts everything back.
 - **The Europe lock** is a starting setting only with a European provider: with another one it would leave the assistant
@@ -36,4 +37,4 @@ the admin's choice, assistant by assistant.
 - A model whose price is not known is not counted. Give an allowance only with a model of the price list.
 - With an allowance, what the person spends on a key of their own counts too.
 - Sentences the server writes itself (a notice, a reply without the model) keep the usual words, *space* included.
-- The profession and allowance set on the admin page apply when the container is rebuilt.
+- The profession, features and allowance set on the admin page apply when the container is rebuilt.

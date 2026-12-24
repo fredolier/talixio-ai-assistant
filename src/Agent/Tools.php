@@ -67,6 +67,8 @@ final class Tools
     private ?array $shown = null;
     /** @var array<string,true> the tools of features out of sight: not offered (offered()) */
     private array $hidden = [];
+    /** @var ?string[] the features this assistant's offer leaves out (Trade::withheld) */
+    private ?array $withheld = null;
     /** @var string[] */
     private array $shownGroups = [];
     /** @var array<string,callable> tool => fn(args): string summary; these tools wait for the user's approval */
@@ -1067,6 +1069,7 @@ final class Tools
 
     public function register(string $name, string $desc, array $props, array $required, callable $fn, ?callable $approval = null): void
     {
+        if (Trade::hides($this->withheld ??= Trade::withheld(), $name)) return; // 1.246.0: not in this assistant's offer: the tool does not exist, for a routine or a job either
         if ($approval) $this->approval[$name] = $approval; else unset($this->approval[$name]);
         $this->tools[$name] = [[
             'name' => $name, 'description' => $desc,
