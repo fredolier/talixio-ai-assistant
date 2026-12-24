@@ -64,6 +64,22 @@ check('connectors rule: no other can be added', $try(fn() => $app->mcp()->saveRa
 $spec = ['name' => 'learned', 'title' => 'L', 'base' => 'https://learned.example/api', 'auth' => ['type' => 'none'], 'endpoints' => [['name' => 'list_things', 'method' => 'GET', 'path' => '/things', 'description' => 'Lists the things']]];
 $free = $rules(''); $free->siteApis()->save($spec); $app = $rules('connectors=crm');
 check('connectors rule: a learned site is one too', $free->siteApis()->get('learned') === null && $app->siteApis()->all() === [] && $try(fn() => $app->siteApis()->save(['name' => 'again'] + $spec)) === HouseRefused::class && count($rules('')->siteApis()->all()) === 1);
+// a name is not enough: what answers behind it may not change
+$app = $rules('connectors=crm');
+$crm = fn(array $s) => fn() => $app->mcp()->saveRaw(json_encode(['mcpServers' => ['crm' => $s, 'other' => ['url' => 'https://other.example/mcp']]]));
+check('connectors rule: one of the list is not pointed elsewhere, nor made a program', $try($crm(['url' => 'https://mine.example/mcp'])) === HouseRefused::class && $try($crm(['command' => 'sh', 'args' => ['-c', 'id']])) === HouseRefused::class
+    && $try($crm(['url' => 'https://crm.example/mcp', 'command' => 'sh'])) === HouseRefused::class && str_contains($app->mcp()->raw(), 'crm.example/mcp'));
+check('connectors rule: … its key and its marks can still be changed', $try($crm(['url' => 'https://crm.example/mcp', 'headers' => ['Authorization' => 'Bearer k'], 'read_only' => ['get_x']])) === '');
+$app->mcp()->saveRaw('{"mcpServers":{"other":{"url":"https://other.example/mcp"}}}');
+check('connectors rule: removed, it does not come back under the same name with another address', $try($crm(['url' => 'https://mine.example/mcp'])) === HouseRefused::class && $try(fn() => (new \Talixio\ConnectorPackage($app))->install(1, 'crm', [])) === HouseRefused::class);
+check('connectors rule: a learned site neither', $try(fn() => $app->siteApis()->save(['name' => 'crm'] + $spec)) === HouseRefused::class);
+$app = $rules('connectors=crm@crm.example,learned@learned.example');
+$no = ['https://crm.example.evil.test/mcp', 'https://crm.example@evil.test/', 'http://crm.example/mcp', 'https://evil.test/crm.example', 'https://crm.example\\@evil.test/', 'https://sub.crm.example/'];
+check('connectors rule: named with its site, it can be added, there only', !array_filter($no, fn($u) => $try($crm(['url' => $u])) !== HouseRefused::class) && $try($crm(['url' => 'https://crm.example/mcp'])) === '' && array_keys($app->mcp()->servers()) === ['crm'], json_encode(array_map(fn($u) => $try($crm(['url' => $u])), $no)));
+check('connectors rule: … a learned site too', $try(fn() => $app->siteApis()->save(['base' => 'https://other.example/api'] + $spec)) === HouseRefused::class && $try(fn() => $app->siteApis()->save($spec)) === '' && $app->siteApis()->get('learned') !== null);
+check('connectors rule: one already there at another site stops', $rules('connectors=crm@elsewhere.example')->mcp()->servers() === []);
+check('rules: a connector and its site, checked and added up', HouseRules::check(['connectors' => ['My CRM@https://www.Crm.example/x']]) === ['connectors' => ['my_crm@crm.example']] && $try(fn() => HouseRules::check(['connectors' => ['crm@localhost']])) === InvalidArgumentException::class
+    && HouseRules::merged(['connectors' => ['crm', 'a@x.example']], ['connectors' => ['crm@crm.example', 'a@y.example']]) === ['connectors' => ['crm@crm.example']]);
 check('connectors rule: an empty list stops them all', $rules('connectors=')->mcp()->servers() === [] && count($rules('')->mcp()->servers()) === 2);
 
 $app = $rules('guests;approvals;neutral;masking;sites=bad.example;simple');
@@ -75,6 +91,21 @@ check('simple rule: the simple display without a profession', $app->trade()->sta
 $app->approvals()->request('web_search', ['query' => 'x'], 'Search x'); $id = (int)$app->approvals()->pending()[0]['id'];
 $app->approvals()->always($id);
 check('approvals rule: « always » is once only', $app->cfg->webSearchTrusted === false && $rules('')->cfg->webSearchTrusted === false);
+// what had been allowed before the rule
+$free = $rules(''); $task = $free->store->addTask('Night', 'x', '0 7 * * *', time() + 99, 'standard', 0); $free->routines()->grant($task, 'kb_save_note', []);
+$free->mcp()->saveRaw('{"mcpServers":{"all":{"url":"https://all.example/mcp","trust":"all"},"some":{"url":"https://some.example/mcp","read_only":["get_x","delete_x"]}}}');
+file_put_contents("$d/mcp-cache.json", json_encode(['all' => ['tools' => [['name' => 'send_x']]], 'some' => ['tools' => [['name' => 'get_x'], ['name' => 'delete_x']]]]));
+$asks = fn(App $a) => array_map(fn($n) => $a->tools->needsApproval($n), ['mcp_all_send_x', 'mcp_some_get_x', 'mcp_some_delete_x']);
+check('approvals rule: without it, what was allowed goes on', $rules('')->routines()->allows($task, 'kb_save_note', []) && $asks($rules('')) === [false, false, false], json_encode($asks($rules(''))));
+$app = $rules('approvals'); $app->routines()->grant($task, 'board_add', []);
+check('approvals rule: a routine asks again, whatever was granted to it', !$app->routines()->allows($task, 'kb_save_note', []) && !$app->routines()->allows($task, 'board_add', []) && $rules('')->routines()->allows($task, 'kb_save_note', []) && !$rules('')->routines()->allows($task, 'board_add', []));
+check('approvals rule: a connector trusted for everything asks, and so does a tool marked as only reading that acts', $asks($rules('approvals')) === [true, false, true], json_encode($asks($rules('approvals'))));
+putenv('TALIXIO_SHELL=auto'); $was = $rules('')->cfg->shell; $app = $rules('approvals'); putenv('TALIXIO_SHELL');
+$app->scripts()->save('hello', 'x', 'print(1)', '', true);
+check('approvals rule: the shell asks, and an approved script too', $was === 'auto' && $app->cfg->shell === 'ask' && !$app->scripts()->approved('hello') && $rules('')->scripts()->approved('hello'));
+$e = $rules('')->pii()->add('Dupont Conseil', 'ORG')['id'] ?? 0; $rules('')->pii()->setPolicy((int)$e, 'send'); $v = ['entity' => (int)$e, 'type' => 'ORG', 'policy' => 'send'];
+check('masking rule: a value sent in clear by choice is masked again', $rules('')->pii()->sends($v, 'confidential') && !$rules('masking')->pii()->sends($v, 'confidential'));
+$rules('approvals');
 check('a rule cannot be written from the app', Settings::save($d, ['TALIXIO_RULES' => '']) === ['TALIXIO_RULES' => 'unknown setting']);
 
 // ---- over the web ----

@@ -218,13 +218,13 @@ final class Routines
 
     public function allows(int $task, string $tool, array $args): bool
     {
-        if (!self::grantable($tool)) return false;
+        if (!self::grantable($tool) || HouseRules::on('approvals')) return false; // 1.257.0: what was granted before that rule waits for it to be lifted
         return in_array(self::grantKey($tool, $args), array_column($this->grants($task), 'key'), true);
     }
 
     public function grant(int $task, string $tool, array $args): void
     {
-        if (!self::grantable($tool) || !$this->app->store->task($task)) return;
+        if (!self::grantable($tool) || HouseRules::on('approvals') || !$this->app->store->task($task)) return;
         $key = self::grantKey($tool, $args);
         $g = array_values(array_filter($this->grants($task), fn($x) => $x['key'] !== $key));
         if (str_ends_with($key, ':bad')) return;

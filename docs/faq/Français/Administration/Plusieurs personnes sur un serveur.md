@@ -206,6 +206,9 @@ avec les règles de leur niveau de confidentialité).
 ## Règles et formules d'IA (1.257.0)
 - **Réglages → Règles** valent pour tout le serveur. **Règles**, sur la page d'une personne, valent pour elle ; sur la page d'un client, pour
   tout ce client. Elles s'ajoutent : aucune n'en assouplit une autre. Sans règle, chacun règle tout lui-même.
+- **Seulement ces connecteurs** : personne ne peut ajouter un connecteur ni changer l'adresse d'un autre. Pour laisser chacun en ajouter un, écrivez
+  son site après son nom : `crm@mcp.example.com`. **Toujours demander avant d'agir** suspend aussi ce qui était déjà autorisé : routines, connecteurs
+  de confiance, scripts approuvés.
 - **Réglages → Formules d'IA** : un fournisseur, sa clé, ses modèles et la transcription de la voix. Donnez une formule sur la page d'une
   personne, ou nommez-la dans le fichier d'un client (`ai_pack`). La personne n'a alors rien à régler et ne peut pas utiliser une autre IA. La
   clé reste sur le serveur.

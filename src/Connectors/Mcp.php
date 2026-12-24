@@ -34,7 +34,7 @@ final class Mcp
         $out = [];
         foreach ((array)($d['mcpServers'] ?? []) as $name => $s) {
             $name = preg_replace('/[^a-z0-9]+/', '_', strtolower((string)$name));
-            if ($name !== '' && is_array($s) && (isset($s['command']) || isset($s['url'])) && empty($s['disabled']) && HouseRules::connector($name)) $out[$name] = $s + ['_name' => $name];
+            if ($name !== '' && is_array($s) && (isset($s['command']) || isset($s['url'])) && empty($s['disabled']) && HouseRules::connector($name, (string)($s['url'] ?? ''))) $out[$name] = $s + ['_name' => $name];
         }
         return $out;
     }
@@ -83,9 +83,9 @@ final class Mcp
     {
         $d = json_decode($json, true);
         if (!is_array($d) || !is_array($d['mcpServers'] ?? null)) throw new \InvalidArgumentException('Expected JSON like {"mcpServers": {"name": {"command": "...", "args": []}}}');
-        $had = json_decode((string)@file_get_contents($this->file()), true)['mcpServers'] ?? [];
+        $had = self::secrets(json_decode((string)@file_get_contents($this->file()), true) ?: [], false)['mcpServers'] ?? [];
         foreach ($d['mcpServers'] as $n => $s) {
-            if (!isset($had[$n])) HouseRules::checkConnector((string)$n); // one there before the rule stays written, and does not run
+            if (!is_array($s) || self::reaches($s) != self::reaches((array)($had[$n] ?? []))) HouseRules::checkConnector((string)$n, (string)(((array)$s)['url'] ?? '')); // one there before the rule stays written as it is
             if (!is_array($s) || (!isset($s['command']) && !isset($s['url']))) throw new \InvalidArgumentException("server \"$n\": give a command (local) or a url (remote)");
             if (isset($s['url']) && !preg_match('#^https?://#i', (string)$s['url'])) throw new \InvalidArgumentException("server \"$n\": the url must start with http(s)://");
             if (isset($s['cwd']) && (!is_string($s['cwd']) || str_starts_with($s['cwd'], '/') || preg_match('#(^|/)\.\.(/|$)#', $s['cwd']))) // 1.72.1: inside the data folder, never above it
@@ -93,6 +93,9 @@ final class Mcp
         }
         JsonFile::write($this->file(), self::secrets($d, true), 0600, JSON_PRETTY_PRINT); // whole or not at all (audit Q12), secrets sealed (S22)
     }
+
+    /** What answers behind a connector: all of its entry but how one signs in to it, and what it may do without asking. */
+    private static function reaches(array $s): array { return array_diff_key($s, array_flip(['read_only', 'trust', 'disabled', 'description', 'headers', 'oauth'])); }
 
     public function cache(): array { return json_decode((string)@file_get_contents($this->cacheFile()), true) ?: []; }
 
@@ -128,8 +131,8 @@ final class Mcp
         $servers = $this->servers();
         foreach ($this->cache() as $server => $info) {
             if (!isset($servers[$server])) continue;
-            $trustAll = ($servers[$server]['trust'] ?? '') === 'all';
-            $reads = array_map('strval', (array)($servers[$server]['read_only'] ?? []));
+            $trustAll = !HouseRules::on('approvals') && ($servers[$server]['trust'] ?? '') === 'all';
+            $reads = self::reads($servers[$server], (array)($info['tools'] ?? []));
             foreach ($info['tools'] ?? [] as $t) {
                 $name = self::toolName($server, (string)$t['name']);
                 $schema = is_array($t['inputSchema'] ?? null) ? $t['inputSchema'] : ['type' => 'object'];
@@ -143,6 +146,20 @@ final class Mcp
             }
         }
     }
+
+    /**
+     * The tools marked as only reading. 1.257.0: with the rule « approvals », not one that looks like it changes something: the mark
+     * would allow it in advance. @param list<array> $tools the server's, as listed @return list<string>
+     */
+    public static function reads(array $server, array $tools): array
+    {
+        $marked = array_map('strval', (array)($server['read_only'] ?? []));
+        if (!HouseRules::on('approvals')) return $marked;
+        return array_values(array_intersect($marked, array_map(fn($t) => (string)$t['name'], array_filter($tools, fn($t) => self::guessKind($t) === 'reads'))));
+    }
+
+    /** reads() of a server of servers(), with its tools as last listed. @return list<string> */
+    public function readsOf(array $server): array { return self::reads($server, (array)($this->cache()[$server['_name']]['tools'] ?? [])); }
 
     /** The server says the tool only reads (readOnlyHint): shown as a hint in Settings, never trusted by itself. */
     public static function saysReadOnly(array $t): bool
