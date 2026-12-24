@@ -63,7 +63,9 @@ Si un captcha est demandé : https://signalcaptchas.org/registration/generate.ht
 Les messages de l'assistant (routines, briefing, rapports, réponses) arrivent mis en page : une carte avec le titre,
 l'espace et sa couleur, les titres, listes, tableaux et liens du message, et un bouton qui ouvre l'app.
 Pour que les liens et le bouton fonctionnent, l'app doit connaître son adresse : l'ouvrir une fois dans le navigateur suffit
-(ou Réglages → adresse publique). Les e-mails envoyés en votre nom depuis votre boîte restent sobres, sans ce cadre.
+(ou Réglages → adresse publique). Un e-mail que l'assistant vous envoie à vous seul depuis votre propre boîte (un récap
+d'actualités) a la même présentation ; ceux envoyés en votre nom à d'autres personnes restent sobres, sans ce cadre. Tous suivent
+la largeur de l'écran, téléphone ou ordinateur ; une longue adresse web dans le texte s'affiche sous le nom de son site.
 
 **Expéditeurs vérifiés.** Avec *Exiger un expéditeur vérifié (SPF/DKIM)* coché (par défaut), l'assistant ne répond qu'aux
 e-mails vérifiés par votre serveur de mail. Depuis la 1.35.35, il lui faut aussi le *Nom de votre serveur de mail dans

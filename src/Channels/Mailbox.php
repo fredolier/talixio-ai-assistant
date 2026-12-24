@@ -128,13 +128,24 @@ final class Mailbox
         $c = $this->app->cfg;
         if ($cc !== '') $headers['Cc'] = $cc;
         $smtp = $this->smtp();
-        $id = $smtp->send($c->mailboxFrom, $to, $subject, $body, $headers, $cc !== '' ? array_map('trim', explode(',', $cc)) : []);
+        $copies = $cc !== '' ? array_map('trim', explode(',', $cc)) : [];
+        $html = $this->onlyToSelf([$to, ...$copies]) ? $this->app->email()->html($body, ['title' => $subject, 'url' => '#chat']) : null;
+        $id = $smtp->send($c->mailboxFrom, $to, $subject, $body, $headers, $copies, $html);
         try {
-            $this->imap()->append($this->folder('\\Sent', $c->mailboxSent), Smtp::build($c->mailboxFrom, $to, $subject, $body, $id, $headers), '\\Seen');
+            $this->imap()->append($this->folder('\\Sent', $c->mailboxSent), Smtp::build($c->mailboxFrom, $to, $subject, $body, $id, $headers, $html), '\\Seen');
         } catch (\Throwable $e) {
             Log::warn("mailbox: sent, but could not save a copy in Sent: {$e->getMessage()}");
         }
         return "sent to $to" . ($cc !== '' ? " (cc $cc)" : '') . ": \"$subject\"";
+    }
+
+    /** A mail the user has the assistant send to themselves (a news recap, a report) is the assistant's: it gets its layout. */
+    private function onlyToSelf(array $to): bool
+    {
+        $c = $this->app->cfg;
+        $own = array_filter(array_map(fn($a) => strtolower(Smtp::address($a)), [$c->mailboxFrom, $c->mailboxUser, ...explode(',', $c->emailTo)]));
+        foreach ($to as $a) if (!in_array(strtolower(Smtp::address($a)), $own, true)) return false;
+        return true;
     }
 
     /** Who a mail would go to (a reply: the address it answers), for the approval that comes before sending it (audit S19). */

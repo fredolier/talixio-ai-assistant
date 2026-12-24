@@ -1317,6 +1317,8 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   still waiting for api/approvals", one shard ran 1/7945 lines of app.js), then passed alone and in every parallel
   run since. Cause not found; note it if it comes back.
 - **Phones and browsers other than Chromium:** Safari and Firefox for the 1.62.0 layout and 1.66.0 selection.
+- **The emails' layout in real mail apps (1.245.1):** checked in Chromium at phone and computer widths, also without the
+  styles some apps remove; not in AquaMail, Outlook nor Gmail themselves.
 - **Pseudonymisation at scale:** the pass on thousands of messages (1.67.0); Telegram, e-mail and Signal end to
   end.
 - **Real Claude Code sessions on your VM:**
