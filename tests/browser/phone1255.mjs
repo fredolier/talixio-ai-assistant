@@ -37,7 +37,8 @@ export default async ({ browser, base, check }) => {
     const bad = [];
     for (const h of ['chat', 'home', 'inbox', 'board', 'tasks', 'jobs', 'library', 'people', 'mail', 'memory/mind', 'privacy', 'activity', 'talia', 'settings/essentials', 'settings/model', 'settings/channels', 'settings/accounts']) {
       await go('#' + h); await p.waitForTimeout(150); await snap('phone-' + h.replace('/', '-'));
-      const r = await view(v => ({ top: v.scrollTop, wide: document.scrollingElement.scrollWidth - innerWidth, text: v.innerText,
+      const r = await view(v => ({ top: v.scrollTop, wide: document.scrollingElement.scrollWidth - innerWidth, text: [...v.querySelectorAll('.msg')].reduce((all, m) => all.replace(m.innerText, ''), v.innerText), // not what was said: the tests' echo model names a setting
+       
         cut: [...v.querySelectorAll('.asst-nav .an-page span')].filter(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) }));
       if (h !== 'chat' && r.top > 0) bad.push(`${h}: opens at ${r.top}px`);
       if (r.wide > 0) bad.push(`${h}: ${r.wide}px too wide`);
