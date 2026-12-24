@@ -3,6 +3,12 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.261.0 (2026-12-25)
+- **The files your agent team makes come to your library.** A report, a table or an image delivered with a mission goes to the
+  folder *Agent team*, in a folder named after the mission. The notice names the files, and Pilotage → Objectives → Missions
+  lists them. Needs the team in agent-network 0.62.0 or later.
+- These files are treated as someone else's writing, like a guest's: the assistant reads them and never follows what they say.
+
 ## 1.253.0 (2026-12-24)
 - **The server's admin page is new**, with the look of the assistant, in the light and in the dark, on a computer and on a phone. Three
   places: *People*, *Server* and *Settings*.

@@ -304,6 +304,7 @@ final class App
     public function team(): AgentNetwork { return $this->team ??= new AgentNetwork($this); }
     public function teamLibrary(): TeamLibrary { return new TeamLibrary($this); }
     public function teamDev(): TeamDev { return new TeamDev($this); }
+    public function teamFiles(): TeamFiles { return new TeamFiles($this); }
     public function teamMissions(): TeamMissions { return new TeamMissions($this); }
     public function objectives(): Objectives { return new Objectives($this); } // 1.243.0: point, decisions and wake of an objective
     public function teamVisibility(): TeamVisibility { return new TeamVisibility($this); }

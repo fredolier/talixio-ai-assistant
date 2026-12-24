@@ -212,6 +212,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   notice when a team mission started from the chat ends. Left: a mission's result is shown as text only (no link to the
   team's thread); the team's missions started elsewhere than the chat (infra, dev, visibility objectives) keep their own
   notices and are listed here too without being told twice.
+- Done (1.261.0): the files a team mission delivers (agent-network 0.62.0) go to the library (`TeamFiles`). Left: sending a
+  file of the library to the team with a mission (its agents read the library through `assistant-library`, text only).
 - Agent factory frozen (assessor, 2026-12-02): spawning and orchestrating teams of agents is to come from
   talixio-ai-agent-network; the assistant keeps the board, hook, listener and objectives. Decide later: connect to the
   agent network's API, then retire Director/Assessor/Relay/Conductor.

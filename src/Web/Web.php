@@ -395,7 +395,7 @@ final class Web
                 return ['message' => $msg, 'messages' => $this->app->store->messagesAfter($before)];
             })(),
             // 1.138.0: my agent team (Talixio Agent Network): what its commands wait for, answered by the person only
-            $path === '/api/team' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->approvals() + ['missions' => array_slice($t->missions(), 0, 20), 'library' => $this->app->teamLibrary()->stats()]),
+            $path === '/api/team' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->approvals() + ['missions' => $this->app->teamFiles()->with(array_slice($t->missions(), 0, 20)), 'library' => $this->app->teamLibrary()->stats()]),
             // 1.160.0: a code session on the team, started or gone on with by the person
             $path === '/api/team/code' && $m === 'POST' => $this->team(fn($t) => ['configured' => true, 'mission' => $t->codeSession((string)($b['project'] ?? ''), (string)($b['brief'] ?? ''), (string)($b['branch'] ?? ''))]),
             (bool)preg_match('#^/api/team/approvals/(ap-[0-9a-f]{12})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->answer($mm[1],
@@ -1922,7 +1922,7 @@ final class Web
                 if ($tmp === false || !copy($f['path'], $tmp)) $this->fail(500, 'could not copy the file');
                 // 1.99.1: a page of the FAQ (read only) is copied into /Documents; the copy never stays behind on a refusal
                 $to = Library::readonly((string)$f['folder']) ? '/Documents' : (string)$f['folder'];
-                try { $new = $this->app->files()->save($tmp, (string)$f['name'], (string)$f['mime'], $to, false, $f['origin'] === 'guest' ? 'guest' : ''); }
+                try { $new = $this->app->files()->save($tmp, (string)$f['name'], (string)$f['mime'], $to, false, FileRepository::carried($f)); }
                 finally { if (is_file($tmp)) @unlink($tmp); }
                 return ['file' => $this->fileInfo($this->app->files()->get($new) ?? $this->fail(404, 'not found'))];
             })(),
@@ -2120,7 +2120,7 @@ final class Web
         $id = (int)$f['id'];
         if ($how === 'thumb') $this->servePreview($id, 0);
         elseif ($how === 'download') $this->serveFile($id, true);
-        elseif ($f['kind'] === 'office' && Files::officeBinary() && ($f['origin'] ?? '') !== 'guest') $this->serveOfficePdf($id); // a guest's file does not reach LibreOffice for them: what it links to could be on this server
+        elseif ($f['kind'] === 'office' && Files::officeBinary() && !FileRepository::outside($f)) $this->serveOfficePdf($id); // a file written by someone else does not reach LibreOffice for them: what it links to could be on this server
         elseif (Preview::renders($f)) $this->serveView($id, true);
         else $this->serveFile($id);
     }

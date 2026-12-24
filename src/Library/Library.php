@@ -404,7 +404,7 @@ final class Library
         if (!$keep) self::guard((string)$s['folder']);
         $tmp = tempnam(sys_get_temp_dir(), 'rep');
         if (!is_file($s['path']) || !copy($s['path'], $tmp)) throw new \RuntimeException('could not read the file');
-        try { $files->replace($target, $tmp, (string)$s['mime'], false, $s['origin'] === 'guest' ? 'guest' : ''); }
+        try { $files->replace($target, $tmp, (string)$s['mime'], false, FileRepository::carried($s)); }
         finally { if (is_file($tmp)) @unlink($tmp); }
         if ($s['note']) $this->app->fileRepository()->set($target, ['note' => 1]);
         if (!$keep) $this->absorb($target, $s);

@@ -90,7 +90,7 @@ final class Files
     {
         $f = $this->get($id) ?? throw new \InvalidArgumentException("no file $id");
         Library::guard((string)$f['folder']);
-        if ($f['origin'] === 'guest') $origin = 'guest'; // written by someone invited: correcting a word does not make it yours
+        if (FileRepository::outside($f)) $origin = (string)$f['origin']; // written by someone else (invited, or my agent team): correcting a word does not make it yours
         $path = (string)$f['path'];
         if (is_file($path) && filesize($path) === filesize($tmp) && sha1_file($path) === sha1_file($tmp)) { @unlink($tmp); return $f; } // nothing new
         if (is_file($path) && ($draft ?? !($quiet && $this->recentVersion($id)))) $this->keepVersion($f);

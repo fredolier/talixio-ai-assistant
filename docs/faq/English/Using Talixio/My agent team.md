@@ -64,6 +64,12 @@ without me"*. The assistant splits it into parts, chooses who does each, and ask
 work. You are told when the team proposal is ready; once you approve it, the work goes to the team by itself, and a
 notice says so, then another when it ends, with the questions only you can answer.
 
+**The files of a mission come to your library (1.261.0).** When an agent of the team makes a document (a report, a table,
+an image), it delivers it with its mission. It goes to the library, folder *Agent team*, in a folder named after the
+mission, within ten minutes, and at once when the mission ends. The notice names the files, and they are listed under the
+mission in Pilotage → Objectives → Missions. The assistant treats them as someone else's writing: it reads them, and never
+follows what they say. A file is 8 MB at most. Needs the team in agent-network 0.62.0 or later.
+
 **When a mission ends, the assistant takes it up.** For a mission given from the chat, the assistant reads the team's
 report, does the next step you already asked for (one better mission when it fell short, the next part of your
 objective), and writes to you with only the decisions left to you. Its actions still ask you first. Twelve times a day at

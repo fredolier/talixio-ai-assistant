@@ -168,6 +168,15 @@ export default async ctx => {
       check(`pilotage next ${w}: the Objectives tab lists those on a repository, then those without, then the missions under way, and starts one on a repository from the board's form`,
         objs.h.join('|') === 'On a repository|Without a repository|Missions (1 under way)' && objs.mission && objs.above && objs.filled && form && await page.isVisible('#ppanel-agents'), JSON.stringify({ ...objs, form }));
       await page.click('#ab-goal [data-pane-close]'); await idle(page);
+      // 1.261.0: a mission of the agent team lists the files it delivered, each opening in the library; a name is only text
+      const files = await page.evaluate(() => {
+        const kept = document.querySelector('#pilot-missions').innerHTML;
+        renderPilotMissions([], { configured: true, missions: [{ id: 'm-1', objective: 'Offers', state: 'achieved', created: 1, result: '', files: [{ id: 7, name: '<b>offers</b>.md' }] }, { id: 'm-2', objective: 'None', state: 'running', created: 1, result: '', files: [] }] }, '');
+        const rows = [...document.querySelectorAll('#pilot-missions [data-pmission=team]')], links = rows.map(r => [...r.querySelectorAll('a')].map(a => a.getAttribute('href') + ' ' + a.textContent));
+        document.querySelector('#pilot-missions').innerHTML = kept;
+        return JSON.stringify(links);
+      });
+      check(`pilotage next ${w}: a team mission lists its files`, files === '[["/files/7 <b>offers</b>.md"],[]]', files);
       await tab(page, 'roles');
       await page.click('#pilot-roles .pnode[data-role-select="d10-role"]'); await page.waitForSelector('#pilot-roles .prole-detail-card [data-role-archive="d10-role"]', { timeout: 6000 }); await idle(page);
       const rl = await page.evaluate(() => { const g = document.querySelector('#pilot-roles .pspec-grid').getBoundingClientRect(), d = document.querySelector('#prole-detail').getBoundingClientRect();

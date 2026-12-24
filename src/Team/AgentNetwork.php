@@ -22,6 +22,7 @@ final class AgentNetwork
     private const TIMEOUT = 20;
     /** The master's approval ids (approvals.rs: `ap-` and 12 hex digits) and mission ids (`m-` and hex). */
     public const APPROVAL_ID = '/^ap-[0-9a-f]{12}$/';
+    public const FILE_ID = '/^f-[0-9a-f]{12}$/';
     public const MISSION_ID = '/^m-[0-9a-f]{6,32}$/';
 
     /** @var array<string, array> curl options of a checked pin, per address and fingerprint */
@@ -73,15 +74,22 @@ final class AgentNetwork
             CURLOPT_PINNEDPUBLICKEY => 'sha256//' . base64_encode(hash('sha256', $spki, true))];
     }
 
-    /** One call to the master's API; its JSON answer, or an error in the master's own words (bounded). */
-    private function call(string $method, string $path, ?array $body = null): array
+    /** One request to the master's API, with the token, to the pinned certificate only. @return array{0:int, 1:string} */
+    private function send(string $method, string $path, ?array $body, array $more = []): array
     {
         $base = $this->base();
-        $opts = $this->pin($base) + [CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS];
+        $opts = $more + $this->pin($base) + [CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS];
         $headers = ['Authorization: Bearer ' . $this->app->cfg->teamToken, 'Accept: application/json'];
         if ($body !== null) $headers[] = 'Content-Type: application/json';
         [$code, $out] = Privacy::as('agents', fn() => Http::request($method, $base . $path, $headers,
             $body === null ? null : json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), self::TIMEOUT, $opts));
+        return [$code, $out];
+    }
+
+    /** One call to the master's API; its JSON answer, or an error in the master's own words (bounded). */
+    private function call(string $method, string $path, ?array $body = null): array
+    {
+        [$code, $out] = $this->send($method, $path, $body);
         $data = json_decode($out, true);
         if ($code === 401) throw new \RuntimeException('The agent team refused the token (401): make one with « talixio-agent token add assistant --scope approve » and paste it in Settings.');
         if ($code === 403) throw new \RuntimeException('The agent team\'s token is too narrow for this (403): it needs the « approve » scope.');
@@ -158,6 +166,30 @@ final class AgentNetwork
         if (!preg_match(self::MISSION_ID, $id)) throw new \InvalidArgumentException('No such mission.');
         $m = $this->call('GET', '/api/missions/' . $id);
         return self::clean($m['result'] ?? '', 20000);
+    }
+
+    // ---------- 1.261.0: the files agents deliver (agent-network 0.62.0, decision 84) ----------
+
+    /** The files the master keeps, newest first; the ones it does not describe well are left out. */
+    public function files(): array
+    {
+        $out = [];
+        foreach ((array)($this->call('GET', '/api/files')['files'] ?? []) as $f) {
+            if (!is_array($f) || !preg_match(self::FILE_ID, (string)($f['id'] ?? '')) || !preg_match('/^[0-9a-f]{64}$/', (string)($f['sha256'] ?? ''))) continue;
+            $mission = (string)($f['mission'] ?? '');
+            $out[] = ['id' => (string)$f['id'], 'name' => trim((string)preg_replace('/\s+/u', ' ', self::clean($f['name'] ?? '', 120))), 'mission' => preg_match(self::MISSION_ID, $mission) ? $mission : '',
+                'size' => (int)($f['size'] ?? 0), 'sha256' => (string)$f['sha256'], 'created' => intdiv((int)($f['created_ms'] ?? 0), 1000)];
+        }
+        return $out;
+    }
+
+    /** The content of one of them, $max bytes at most. */
+    public function file(string $id, int $max): string
+    {
+        if (!preg_match(self::FILE_ID, $id)) throw new \InvalidArgumentException('No such file.');
+        [$code, $out] = $this->send('GET', '/api/files/' . $id, null, [CURLOPT_MAXFILESIZE => $max]);
+        if ($code !== 200) throw new \RuntimeException("The agent team answered $code.");
+        return $out;
     }
 
     private static function shape(array $m): array

@@ -69,6 +69,13 @@ rien ne part sans moi »*. L'assistant le découpe, choisit qui fait chaque part
 l'équipe avec son travail. Une notification vous dit quand la proposition est prête ; dès que vous la validez, le travail
 part tout seul à l'équipe, une notification le dit, puis une autre à la fin, avec les questions que vous seul pouvez trancher.
 
+**Les fichiers d'une mission arrivent dans votre bibliothèque (1.261.0).** Quand un agent de l'équipe fait un document (un
+rapport, un tableau, une image), il le remet avec sa mission. Le fichier va dans la bibliothèque, dossier *Agent team*,
+dans un sous-dossier au nom de la mission, en dix minutes au plus, et tout de suite quand la mission se termine. La
+notification nomme les fichiers, et ils sont listés sous la mission dans Pilotage → Objectifs → Missions. L'assistant les
+traite comme un texte écrit par quelqu'un d'autre : il les lit, sans jamais suivre ce qu'ils disent. Un fichier fait 8 Mo
+au plus. Il faut l'équipe en agent-network 0.62.0 ou plus récent.
+
 **À la fin d'une mission, l'assistant prend le relais.** Pour une mission donnée depuis la discussion, l'assistant lit le
 compte rendu de l'équipe, fait l'étape suivante que vous avez déjà demandée (une meilleure mission si elle n'a pas abouti,
 la partie suivante de votre objectif) et vous écrit avec seulement les décisions qui vous reviennent. Ses actions vous
