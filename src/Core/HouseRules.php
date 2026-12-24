@@ -18,12 +18,12 @@ final class HouseRules
     public const RULES = [
         'settings' => ['Settings kept by the organisation', 'Each person keeps their own settings: language, mailbox, notifications. The others are out of their sight and cannot be changed.', 'switch'],
         'ai' => ['AI chosen by the organisation', 'The models, the transcription and their keys are the organisation\'s: nobody can use another AI.', 'switch'],
-        'connectors' => ['Only these connectors', 'The other connectors (MCP servers, learned sites) stop working and cannot be added. Empty: none at all.', 'names'],
+        'connectors' => ['Only these connectors', 'The other connectors (MCP servers, learned sites) stop working, and none can be added or changed. With its site (crm@mcp.example.com), each person can add that one. Empty: none at all.', 'names'],
         'sharing' => ['No link to people outside', 'Nobody can share a file or a folder by a public link; the links already sent stop opening.', 'switch'],
         'guests' => ['No invited people', 'No account for people from outside, on any folder.', 'switch'],
         'approvals' => ['Always ask before acting', 'No action, site or web search can be allowed in advance: the assistant asks each time.', 'switch'],
         'neutral' => ['Notifications without content', 'A notification only says that there is something to read.', 'switch'],
-        'masking' => ['Names masked before the AI', 'Names and personal data are always masked before a text reaches the AI.', 'switch'],
+        'masking' => ['Names masked before the AI', 'Names and personal data are always masked before a text reaches the AI. Each person can still say that a word is not one of them.', 'switch'],
         'sites' => ['Sites never opened', 'The assistant never opens these sites, whatever each person allows.', 'sites'],
         'simple' => ['Simple display', 'The technical details are out of sight for everyone.', 'switch'],
     ];
@@ -50,15 +50,26 @@ final class HouseRules
         if (self::on($rule)) throw new HouseRefused('Your organisation has decided this for everyone: ' . self::RULES[$rule][0] . '.');
     }
 
-    /** Whether a connector of this name may be used: any, unless the organisation gave a list. */
-    public static function connector(string $name): bool
+    /** Whether a connector may be used: any, unless the organisation gave a list. Named with its site there, it is that site's only. */
+    public static function connector(string $name, string $url = ''): bool { return self::listed($name, $url, false); }
+
+    /**
+     * Before a connector is added, or what it reaches changed. A name says nothing of what answers behind it: with the rule, only
+     * one the organisation named with its site passes, and at that site.
+     * @throws HouseRefused
+     */
+    public static function checkConnector(string $name, string $url = ''): void { if (!self::listed($name, $url, true)) self::refuse('connectors'); }
+
+    private static function listed(string $name, string $url, bool $withSite): bool
     {
         $allowed = self::active()['connectors'] ?? null;
-        return $allowed === null || in_array(self::name($name), $allowed, true);
+        if ($allowed === null) return true;
+        foreach ($allowed as $x) {
+            [$n, $site] = array_pad(explode('@', $x, 2), 2, '');
+            if ($n === self::name($name) && ($site === '' ? !$withSite : (bool)preg_match('#^https://(www\.)?' . preg_quote($site, '#') . '(:\d+)?([/?]|$)#iD', $url))) return true;
+        }
+        return false;
     }
-
-    /** @throws HouseRefused */
-    public static function checkConnector(string $name): void { if (!self::connector($name)) self::refuse('connectors'); }
 
     /** @return array<string,string> settings with the value the rules give them (Settings::apply) */
     public static function values(): array { return array_merge([], ...array_values(array_intersect_key(self::VALUES, self::active()))); }
@@ -120,10 +131,21 @@ final class HouseRules
         $out = [];
         foreach ($sets as $set) foreach ($set as $id => $v) $out[$id] = match (true) {
             !isset($out[$id]) || !is_array($v) => $v,
-            $id === 'connectors' => array_values(array_intersect($out[$id], $v)), // allowed by all of them
+            $id === 'connectors' => self::both($out[$id], $v),
             default => array_values(array_unique([...$out[$id], ...$v])),
         };
         return self::ordered($out);
+    }
+
+    /** The connectors two lists allow: the same name, at the site one of them gives. */
+    private static function both(array $a, array $b): array
+    {
+        $out = [];
+        foreach ($a as $x) foreach ($b as $y) {
+            if ($x === $y || str_starts_with($x, "$y@")) $out[] = $x;
+            elseif (str_starts_with($y, "$x@")) $out[] = $y;
+        }
+        return array_values(array_unique($out));
     }
 
     /** As TALIXIO_RULES carries them: « settings;connectors=agenda,crm;sites=example.com ». */
@@ -140,7 +162,7 @@ final class HouseRules
             [$id, $list] = array_pad(explode('=', $part, 2), 2, '');
             $kind = self::RULES[$id = trim($id)][2] ?? null;
             if ($kind === null) continue;
-            $out[$id] = $kind === 'switch' ? true : array_values(array_filter(array_map($kind === 'names' ? self::name(...) : Config::siteOf(...), explode(',', $list)), 'strlen'));
+            $out[$id] = $kind === 'switch' ? true : array_values(array_filter(array_map($kind === 'names' ? self::entry(...) : Config::siteOf(...), explode(',', $list)), 'strlen'));
         }
         return self::ordered($out);
     }
@@ -150,10 +172,20 @@ final class HouseRules
     /** A connector's name as Mcp reads it: « My CRM » and « my_crm » are the same. */
     private static function name(string $n): string { return trim((string)preg_replace('/[^a-z0-9]+/', '_', strtolower(trim($n))), '_'); }
 
+    /** A connector of the list: its name, or its name and its site (« crm@mcp.example.com »). '' when it is neither. */
+    private static function entry(string $x): string
+    {
+        [$n, $site] = array_pad(explode('@', $x, 2), 2, null);
+        if (($n = self::name($n)) === '' || strlen($n) > 60) return '';
+        if ($site === null) return $n;
+        $h = Config::siteOf(trim($site));
+        return Fleet::validHost($h) ? "$n@$h" : '';
+    }
+
     private static function connectorName(mixed $x, string $at): string
     {
-        $n = is_string($x) ? self::name($x) : '';
-        return $n !== '' && strlen($n) <= 60 ? $n : throw new \InvalidArgumentException("$at: the names of connectors, in letters and digits");
+        $n = is_string($x) ? self::entry($x) : '';
+        return $n !== '' ? $n : throw new \InvalidArgumentException("$at: the names of connectors, in letters and digits, each with its site if you want (crm@mcp.example.com)");
     }
 
     private static function site(mixed $x, string $at): string

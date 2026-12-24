@@ -276,7 +276,7 @@ final class Pii
     public function sends(array $v, string $level): bool
     {
         $p = isset($this->entities[$v['entity']]) ? (string)$this->entities[$v['entity']]['policy'] : $v['policy'];
-        if ($p === 'send' || $p === 'ignore') return true;
+        if ($p === 'ignore' || ($p === 'send' && !HouseRules::on('masking'))) return true; // 1.257.0: that rule keeps nothing in clear by choice
         if ($p === 'mask') return false;
         if ($level === 'secret') return true; // only local models read a Secret space
         return $v['type'] === 'ORG' && $level === 'internal';

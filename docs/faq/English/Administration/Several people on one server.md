@@ -192,6 +192,8 @@ confidentiality level).
 ## Rules and AI packs (1.257.0)
 - **Settings → Rules** hold for everyone on the server. **Rules**, on a person's page, hold for them; on a client's page, for that firm. They add
   up: one never loosens another. Without any, each person sets everything themselves.
+- **Only these connectors**: nobody can add a connector or change where one leads. To let people add one themselves, write its site after its name:
+  `crm@mcp.example.com`. **Always ask before acting** also suspends what was allowed before it: routines, trusted connectors, approved scripts.
 - **Settings → AI packs**: a provider, its key, its models and how the voice is transcribed. Give a pack on a person's page, or name it in a
   client's file (`ai_pack`). The person then has nothing to set up and cannot use another AI. The key stays on the server.
 - On a client's page you can also paste the AI the client brings, and its French law account (PISTE).

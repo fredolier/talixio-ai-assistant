@@ -186,6 +186,8 @@ final class FleetDeployment
         $mine = array_map('strval', array_keys(array_filter($now['instances'], fn($i) => isset($want['people'][$i['client'] ?? '']))));
         $warnings = array_values(array_filter(array_merge([], ...array_map(fn($id) => [FleetSignin::missing($now, $id), FleetRules::missing($now, $id)], $mine))));
         foreach ($now['instances'] as $id => $i) if (($i['welcome'] ?? '') !== '' && isset($want['people'][$i['client'] ?? '']) && !Fleet::mailOn($now['settings']['mail'])) $warnings[] = "$id: the first access link waits for the server's mail account.";
+        foreach ($want['people'] as $people) foreach ($people as $id => $p) foreach (['rules' => '{}', 'ai_pack' => '""'] as $k => $none) // 1.257.0: a protection is not lifted by leaving it out
+            if (!isset($p[$k]) && !empty($now['instances'][$id][$k])) $warnings[] = "$id: \"$k\" is not in the file and stays as it is. Write it empty ($none) to lift it.";
         return ['changes' => $changes, 'created' => $created, 'left' => $left, 'added' => $added, 'warnings' => $warnings];
     }
 

@@ -22,12 +22,12 @@ from the real environment only: saved among the app's settings, it does nothing.
 |---|---|
 | `settings` | `Settings::locked()`: the organisation's and the server's settings cannot be written, and what was saved before is not read |
 | `ai` | the AI's settings locked; `Accounts`, `Routing`, `ClaudeLogin`, the Europe form refuse |
-| `connectors` | `Mcp::servers`, `ConnectorPackage`, `SiteApis`: the others are neither listed, called nor added |
+| `connectors` | `Mcp::servers`, `ConnectorPackage`, `SiteApis`: the others are neither listed, called nor added. A name says nothing of what answers behind it, so with this rule no connector is added and no address, command or package changed; `crm@mcp.example.com` in the list lets each person add that one, at that https site only |
 | `sharing` | `Shares`: none made, those sent stop opening |
 | `guests` | `TALIXIO_GUESTS=0` |
-| `approvals` | nothing allowed in advance; « always » counts for once (`Approvals`) |
+| `approvals` | nothing allowed in advance; « always » counts for once (`Approvals`), what was granted to a routine, `"trust": "all"`, a « only reads » mark on a tool that looks like it acts and an approved script no longer count, the shell asks |
 | `neutral` | `TALIXIO_NOTIFY_NEUTRAL=1` |
-| `masking` | `Pii`: on, whatever is saved |
+| `masking` | `Pii`: on, whatever is saved, and no value sent in clear by choice. A person can still say that a word is not personal data: a mistake of the detection has to be put right |
 | `sites` | added to the blocked sites (`Config`) |
 | `simple` | the simple display (`Trade`): a comfort, the only one that is not a protection |
 
@@ -38,6 +38,8 @@ connector answers again. The screen follows (`web/app/485-settings-home.js`) but
 Three voices: the server (Settings on the admin page), the contract (an offer or a person of the client's file, or a person's page), the firm (its
 manager, or its page on the admin side). `HouseRules::merged` adds them up and only makes a rule stricter: two lists of connectors
 give what both allow, two lists of sites give all of them.
+
+A file that stops naming `rules` or `ai_pack` leaves them in place, and `client:apply` says so: written empty, they are lifted.
 
 The firm's own come through the manager's page: same request file, same confirmation code as for the people (`client-offers.md`). The
 server decides again: a manager never loosens what is above them.
