@@ -19,7 +19,8 @@ premier contact, trois jours après une réponse, deux semaines après une inscr
 - Mon équipe d'agents peut chercher de nouveaux prospects (« demande à mon équipe de trouver dix agences web en
   Bretagne… ») : ce qu'elle trouve vous est montré et, depuis la 1.239.0, les entreprises qu'elle rapporte entrent dans les
   prospects à l'étape **nouveau**, avec le lien d'où elles viennent, une fois la mission approuvée. Personne n'est contacté ;
-  une adresse n'est gardée que si la source l'a publiée.
+  une adresse n'est gardée que si la source l'a publiée. Depuis la 1.245.0, il en va de même pour une mission donnée à
+  l'équipe par Claude (le connecteur Fleet) : ses cabinets arrivent une fois, avec une notification.
 
 ## Les échéances administratives
 Dans **Réglages → Comptes connectés → Chiffres Business → Échéances administratives**, listez ce que vous déclarez, par

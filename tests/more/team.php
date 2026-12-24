@@ -337,6 +337,20 @@ check('team prospects: the report\'s « Prospect: » lines go into the follow-up
     && $pr[0]['name'] === 'Cabinet Martin' && $pr[0]['email'] === 'contact@martin-avocat.fr' && $pr[0]['stage'] === 'new' && str_contains($pr[0]['source'], 'annuaire-entreprises')
     && str_contains($pr[0]['notes'], 'Lyon; sole lawyer') && $pr[1]['email'] === '' && $pr[1]['source'] === 'my agent team'
     && str_contains($ma->store->q('SELECT body FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), '2 prospect(s) added to the follow-up.'), json_encode($pr));
+// 1.245.0: the prospects of a mission Claude gave (Fleet connector, from = claude) come in once; others' missions are not read
+$now5 = time();
+file_put_contents("$log.missions", json_encode([
+    ['id' => 'm-00aa11bb22e1', 'objective' => 'x', 'state' => 'achieved', 'from' => 'claude', 'created_ms' => $now5 * 1000, 'result' => "Prospect: Cabinet Lefèvre | Lefèvre Avocats | Paris | - | 12 people, data protection | https://annuaire-entreprises.data.gouv.fr/x"],
+    ['id' => 'm-00aa11bb22e2', 'objective' => 'x', 'state' => 'achieved', 'from' => 'web', 'created_ms' => $now5 * 1000, 'result' => "Prospect: Cabinet Ignoré | X | Lyon | - | y | -"],
+    ['id' => 'm-00aa11bb22e3', 'objective' => 'x', 'state' => 'running', 'from' => 'claude', 'created_ms' => $now5 * 1000, 'result' => ''],
+]));
+$ma->store->set('team.missions.others', '{}');
+$cnt = fn() => (int)$ma->store->q('SELECT COUNT(*) FROM prospects')->fetchColumn(); $before = $cnt();
+check('team prospects from Claude: an ended mission given by Claude adds its prospects once, with one notice; another giver\'s is not read',
+    $tmm->fromOthers($now5) === 1 && $cnt() === $before + 1 && $tmm->fromOthers($now5 + 700) === 0 && $cnt() === $before + 1
+    && (int)$ma->store->q("SELECT COUNT(*) FROM prospects WHERE name = 'Cabinet Ignoré'")->fetchColumn() === 0 && $tmm->fromOthers($now5 + 800) === 0
+    && str_contains((string)$ma->store->q('SELECT body FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), 'Nobody was written to'));
+@unlink("$log.missions");
 check('team wake: counted against one daily cap for every wake (the development objective\'s above, this mission\'s)', \Talixio\TeamMissions::WAKES_A_DAY === 12 && $ma->objectives()->wakesToday(time()) === 2, $ma->store->get('team.missions.wakes', '{}'));
 @unlink("$log.missions"); @unlink("$log.teams");
 // 1.209.0 (PRD J5-1): the infrastructure pilot: a critical machine becomes a mission for the team's infra/watcher

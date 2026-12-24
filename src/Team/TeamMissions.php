@@ -121,6 +121,40 @@ final class TeamMissions
     }
 
     public const WAKES_A_DAY = Objectives::WAKES_A_DAY;
+    /** 1.245.0: the givers whose ended missions have their « Prospect: » lines read too (Claude, through the Fleet connector). */
+    public const PROSPECTS_FROM = ['claude'];
+    private const OTHERS_EVERY = 600;
+    private const OTHERS_KEY = 'team.missions.others';
+
+    /**
+     * 1.245.0: a mission given to the team by Claude (the Fleet connector, `from` = claude) is not followed here, so its
+     * prospects did not reach the follow-up. Every ten minutes, the ended missions of these givers from the last 7 days are
+     * read once each (the whole result), with the same limits: 50 at most, stage new, nobody written to, nothing at the
+     * Confidential level. One notice says how many came in. @return int notices given
+     */
+    public function fromOthers(?int $now = null): int
+    {
+        $now ??= time();
+        if (!$this->app->team()->configured()) return 0;
+        $seen = json_decode($this->app->store->get(self::OTHERS_KEY, '{}'), true);
+        $seen = is_array($seen) ? $seen : [];
+        if ($now - (int)($seen['at'] ?? 0) < self::OTHERS_EVERY) return 0;
+        $seen['at'] = $now; $ids = array_values(array_filter((array)($seen['ids'] ?? []), 'is_string'));
+        $added = 0;
+        foreach ($this->app->team()->missions() as $m) {
+            if (!in_array($m['from'] ?? '', self::PROSPECTS_FROM, true) || in_array($m['state'], ['running', ''], true) || in_array($m['id'], $ids, true)) continue;
+            $ids[] = $m['id'];
+            if ((int)$m['created'] < $now - 7 * 86400 || !str_contains((string)$m['result'], 'rospect')) continue;
+            try { $result = $this->app->team()->result($m['id']); } catch (\Throwable $e) { $result = (string)$m['result']; }
+            $added += $this->importProspects($result, $now);
+        }
+        $seen['ids'] = array_slice($ids, -300);
+        $this->app->store->set(self::OTHERS_KEY, json_encode($seen));
+        if ($added === 0) return 0;
+        try { $this->app->notifier()->notify(I18n::t($this->app, '{n} prospect(s) added to the follow-up.', ['n' => $added]),
+            I18n::t($this->app, 'Found by my agent team in a mission given by Claude. Nobody was written to: see « my prospects ».'), level: 'internal', type: 'agent'); return 1; }
+        catch (\Throwable $e) { Log::info('team missions: notice failed: ' . $e->getMessage()); return 0; }
+    }
     private const MAX_PROSPECTS = 50;
 
     /**

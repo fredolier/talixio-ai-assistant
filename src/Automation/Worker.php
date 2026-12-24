@@ -139,6 +139,7 @@ final class Worker
             $this->lastTeamDev = $now;
             $this->guard('team dev', fn() => $app->teamDev()->follow($now));
             $this->guard('team missions', fn() => $app->teamMissions()->follow($now)); // 1.226.0: a mission given from the chat, its end said once
+            $this->guard('team prospects', fn() => $app->teamMissions()->fromOthers($now)); // 1.245.0: the prospects of the missions Claude gave
             $this->guard('team visibility', fn() => $app->teamVisibility()->tick($now)); // the visibility objective: today's publication, its follow-up, Monday's point
             $this->guard('objectives week', fn() => $app->objectives()->week($now)); // 1.243.0: Monday's point of all running objectives, taken up by the assistant
         }

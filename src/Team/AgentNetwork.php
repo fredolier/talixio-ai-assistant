@@ -164,7 +164,8 @@ final class AgentNetwork
     {
         return ['id' => self::clean($m['id'] ?? '', 40), 'objective' => self::clean($m['objective'] ?? '', 2000), 'criterion' => self::clean($m['criterion'] ?? '', 1000),
             'state' => self::clean($m['state'] ?? '', 20), 'result' => self::headTail(self::clean($m['result'] ?? '', 20000), 4000), 'evidence' => self::clean($m['evidence'] ?? '', 2000),
-            'tokens_spent' => (int)($m['tokens_spent'] ?? 0), 'created' => intdiv((int)($m['created_ms'] ?? 0), 1000)];
+            'tokens_spent' => (int)($m['tokens_spent'] ?? 0), 'created' => intdiv((int)($m['created_ms'] ?? 0), 1000),
+            'from' => self::clean($m['from'] ?? '', 60)]; // 1.245.0: who gave it (the master's token label, e.g. « claude »)
     }
 
     /**
