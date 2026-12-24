@@ -160,6 +160,9 @@ final class Trade
             'level' => $t && $this->app->privacy()->modelBlocked($t['level']) === null ? $t['level'] : 'internal'];
     }
 
+    /** Someone without a model is sent to a European provider: the lock refuses the others, or the profession expects one. */
+    public function european(): bool { return $this->app->cfg->sovereignOnly || !empty(self::TRADES[$this->id()]['simple']); }
+
     /** What the assistant is told in a conversation: the profession, and what is out of sight. '' without either. */
     public function prompt(): string
     {

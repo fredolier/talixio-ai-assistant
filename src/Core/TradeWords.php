@@ -11,6 +11,10 @@ final class TradeWords
     public const LANGS = ['en' => 0, 'fr' => 1];
 
     public const LAWYER = [
+        'No AI model is set up yet' => ['Your AI is not chosen yet', 'Votre IA n’est pas encore choisie'],
+        'No AI model is set up yet, so I cannot answer. In Settings → AI model: choose an AI hosted in Europe, then paste the key its provider gives you.' => [
+            'Your AI is not chosen yet, so I cannot answer. In Settings → AI: choose one hosted in Europe, then paste the key its provider gives you.',
+            'Votre IA n’est pas encore choisie : je ne peux pas répondre. Dans Réglages → IA, choisissez-en une hébergée en Europe, puis collez la clé que son fournisseur vous donne.'],
         'AI watch' => ['Legal watch', 'Veille juridique'],
         'add a task: repaint the kitchen before December, about 2 days' => ['add a task: file the reply brief before January 15, about 2 days', 'ajoute une tâche : déposer les conclusions en réponse avant le 15 janvier, environ 2 jours'],
         'Space' => ['Matter', 'Affaire'],

@@ -18,6 +18,8 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - **A lawyer reads *matter* everywhere**, in the messages the server writes too.
 - **On a phone**: a page or a settings section opens at its top, *Privacy* is no longer cut in the settings' tabs, and the first steps are
   easier to tap. For a lawyer, the choice of a model leaves the menu of matters and Talia's page no longer names a server setting.
+- **Without an AI yet, a lawyer or an assistant locked to Europe is sent to a European provider**, no longer to a Claude, Gemini or OpenAI key
+  that the lock refuses.
 - *Watch and draft* shows that it opens.
 - **Security**: a logo in SVG that names a file or an address is refused.
 

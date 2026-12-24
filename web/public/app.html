@@ -131,8 +131,9 @@
       <div id="archived-note" class="paused-note" role="status" hidden><b>This space is archived</b> <span>It is no longer in the spaces list; its conversation, notes and tasks are kept.</span> <button id="archived-restore" class="btn small btn-primary" type="button">Restore</button></div>
       <div id="setup-model" class="setup-model" role="status" hidden>
         <b>No AI model is set up yet</b>
-        <p class="small">The assistant needs one to answer. The simplest: sign in with your Claude account (Pro or Max plan). Or paste an API key (Claude, Gemini or OpenAI).</p>
-        <div class="row wrap"><button id="setup-claude" class="btn btn-primary" type="button">Sign in with Claude</button><a class="btn" href="#settings/brain">Use an API key</a></div>
+        <p class="small" data-eu="yes">The assistant needs one to answer. Choose an AI hosted in Europe, then paste the key its provider gives you.</p>
+        <p class="small" data-eu="no">The assistant needs one to answer. The simplest: sign in with your Claude account (Pro or Max plan). Or paste an API key (Claude, Gemini or OpenAI).</p>
+        <div class="row wrap"><button id="setup-claude" class="btn btn-primary" type="button">Sign in with Claude</button><a class="btn btn-primary" href="#settings/model" data-eu="yes">Choose the AI</a><a class="btn" href="#settings/brain" data-eu="no">Use an API key</a></div>
       </div>
       <div id="thread" class="thread" aria-live="polite"></div>
       <div id="approvals" class="approvals" hidden></div>

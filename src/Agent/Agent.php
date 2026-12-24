@@ -582,7 +582,8 @@ final class Agent
             } catch (PrivacyBlocked $e) {
                 $reply = in_array($e->getMessage(), ['no-key', 'no-claude-code'], true) ? I18n::t($this->app, $e->getMessage() === 'no-claude-code'
                     ? 'Claude Code is not installed on this server, so your Claude plan cannot be used. Choose another model in Settings → AI model, or install it (sudo ./install.sh --with-claude-code).'
-                    : 'No AI model is set up yet, so I cannot answer. In Settings → AI model: sign in with your Claude account (Pro/Max plan), or paste an API key (Claude, Gemini or OpenAI).')
+                    : ($this->app->trade()->european() ? 'No AI model is set up yet, so I cannot answer. In Settings → AI model: choose an AI hosted in Europe, then paste the key its provider gives you.'
+                    : 'No AI model is set up yet, so I cannot answer. In Settings → AI model: sign in with your Claude account (Pro/Max plan), or paste an API key (Claude, Gemini or OpenAI).'))
                     : ($e->getMessage() === 'sovereign-only' ? I18n::t($this->app, 'Only European providers may be used (Settings → AI model), and the current model is not one. Choose Mistral, Scaleway, OVHcloud, Infomaniak or AKI.IO, or turn that setting off.')
                     : (in_array($e->getMessage(), ['secret', 'confidential'], true) && $e->getMessage() === $level
                     ? I18n::t($this->app, $level === 'secret'

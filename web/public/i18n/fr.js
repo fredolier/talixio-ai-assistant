@@ -53,6 +53,8 @@ window.I18N.fr = {
   "A law firm in France: every matter in its place, legal research with its sources, professional secrecy first.": "Un cabinet d’avocats en France : chaque affaire à sa place, la recherche juridique avec ses sources, le secret professionnel d’abord.",
   "Business": "Entreprise",
   "AI watch": "Fil IA",
+  "The assistant needs one to answer. Choose an AI hosted in Europe, then paste the key its provider gives you.": "L’assistant en a besoin pour répondre. Choisissez une IA hébergée en Europe, puis collez la clé que son fournisseur vous donne.",
+  "Choose the AI": "Choisir l’IA",
   "It chooses what shows, the settings the assistant starts from and the words it uses. You can change it at any time: nothing is deleted.": "Il choisit ce qui s’affiche, les réglages de départ de l’assistant et les mots qu’il emploie. Vous pouvez en changer à tout moment : rien n’est supprimé.",
   "Settings that change": "Réglages qui changent",
   "Those you set yourself stay as they are.": "Ceux que vous avez choisis vous-même restent comme ils sont.",

@@ -54,6 +54,13 @@ export default async ({ browser, base, check }) => {
     check('phone 1.255: the legal watch shows that it opens', await p.isVisible('#watch-card>summary>svg'));
     await p.click('#watch-card>summary'); await p.waitForFunction(() => document.querySelector('#watch-name').value, null, { timeout: 3000 }).catch(() => {});
     check('phone 1.255: ... with its own name in it', await p.inputValue('#watch-name') === 'Veille juridique', await p.inputValue('#watch-name'));
+    let eu = true; // the banner of an assistant without a model, for a lawyer then for anyone else
+    await p.route('**/api/status*', async r => { const res = await r.fetch(), b = await res.json(); await r.fulfill({ response: res, json: { ...b, model_problem: 'no key', claude_code: true, eu_model: eu } }); });
+    const setup = async () => { await p.reload(); await ready(); await go('#chat'); await p.waitForSelector('#setup-model:not([hidden])', { timeout: 10000 }); return p.innerText('#setup-model'); };
+    const forLawyer = await setup(); await snap('phone-no-model');
+    check('phone 1.255: without a model, a lawyer is sent to a European one only', /Europe/.test(forLawyer) && !/Claude|Gemini|OpenAI/.test(forLawyer), forLawyer);
+    eu = false; const forOthers = await setup();
+    check('phone 1.255: ... and anyone else has the usual choice', /Claude/.test(forOthers) && !/Europe/.test(forOthers), forOthers); await p.unroute('**/api/status*');
     check('phone 1.255: no error on the page', errors.length === 0, errors.join(' | '));
   } finally {
     await p.evaluate(async () => { try { await post('api/trade', { trade: '', off: [] }); await post('api/settings', { changes: {}, reset: ['TALIXIO_THEME', 'TALIXIO_THEME_ORG', 'TALIXIO_THEME_COLOR', 'TALIXIO_THEME_LOGO'] }); } catch { /* the page is gone */ } });
