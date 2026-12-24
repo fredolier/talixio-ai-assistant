@@ -1118,7 +1118,8 @@ final class Fleet
         } elseif ($proxied) { // subdomains: the proxy in front sends *.domain here
             foreach ($ids as $id) $site .= "\t@$id host $id.$dom\n\thandle @$id {\n\t\t" . $to($id) . "\n\t}\n";
         }
-        $out .= $site . $home() . "}\n\n";
+        $theirs = array_unique(array_map(fn($id) => (string)($s['instances'][$id]['client'] ?? ''), $ids)); // a server of one client: its first page is theirs too
+        $out .= $site . $home(count($theirs) === 1 ? (string)($s['clients'][reset($theirs)]['name'] ?? '') : '') . "}\n\n";
         foreach ($firms as $host => $client) { // no admin page there, and none of the other clients' people
             $out .= ($proxied ? "http://$host" : $host) . " {\n$common$office";
             foreach ($away as $id) if (($s['instances'][$id]['client'] ?? '') === $client) $out .= $under($id);

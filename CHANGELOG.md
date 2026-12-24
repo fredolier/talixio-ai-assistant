@@ -11,7 +11,7 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - **The first access by email.** A client's file can ask for it (`welcome`): each new person receives their link once the server can write,
   unless they were let in otherwise or a week has passed.
 - In a firm, the assistant no longer introduces itself with the person's own name.
-- The page where a password is chosen is signed by the firm. Collabora starts on a server without IPv6.
+- The page where a password is chosen is signed by the firm, and so is the first page of a server that has only one. Collabora starts on a server without IPv6.
 - A server without the search engine no longer downloads it all the same (3.5 GB, 9 GB once on the disk).
 - `talixio-assistant apply --check` works before an update, when the server there does not know the new file yet.
 
