@@ -650,6 +650,9 @@ check('agent: once a month the turn asks for the real bill', (int)date('j') < 3 
 $aapp->store->q('DELETE FROM usage');
 $aapp->cfg->anthropicKey = '';
 check('agent: no key says how to set one up', str_starts_with($ag->chat('web', 'hello'), 'No AI model is set up yet'));
+$aapp->cfg->trade = 'lawyer'; $euText = $ag->chat('web', 'hello');
+check('agent: a lawyer without a model is sent to a European one, not to a key the lock refuses', str_contains($euText, 'hosted in Europe') && !preg_match('/Claude|Gemini|OpenAI/', $euText), $euText);
+$aapp->cfg->trade = '';
 $aapp->cfg->anthropicKey = 'sk-test-not-a-key';
 $anext = fn() => 'HEARTBEAT_OK - nothing due for Acme.';
 check('agent: a quiet heartbeat sends nothing and keeps its note', $ag->heartbeat() === null && $aapp->store->heartbeats(1)[0]['outcome'] === 'quiet' && $aapp->store->heartbeats(1)[0]['note'] === 'nothing due for Acme.');

@@ -182,6 +182,8 @@ final class I18n
         // no model yet
         'No AI model is set up yet, so I cannot answer. In Settings → AI model: sign in with your Claude account (Pro/Max plan), or paste an API key (Claude, Gemini or OpenAI).' =>
             "Aucun modèle d'IA n'est encore configuré : je ne peux pas répondre. Dans Réglages → Modèle d'IA : connectez-vous avec votre compte Claude (offre Pro/Max), ou collez une clé d'API (Claude, Gemini ou OpenAI).",
+        'No AI model is set up yet, so I cannot answer. In Settings → AI model: choose an AI hosted in Europe, then paste the key its provider gives you.' =>
+            "Aucun modèle d'IA n'est encore configuré : je ne peux pas répondre. Dans Réglages → Modèle d'IA : choisissez une IA hébergée en Europe, puis collez la clé que son fournisseur vous donne.",
         'Claude Code is not installed on this server, so your Claude plan cannot be used. Choose another model in Settings → AI model, or install it (sudo ./install.sh --with-claude-code).' =>
             "Claude Code n'est pas installé sur ce serveur : votre abonnement Claude ne peut pas être utilisé. Choisissez un autre modèle dans Réglages → Modèle d'IA, ou installez-le (sudo ./install.sh --with-claude-code).",
         // moving to another server

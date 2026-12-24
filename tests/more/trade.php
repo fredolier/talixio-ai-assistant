@@ -18,6 +18,8 @@ $a = $fresh(); $all = $names($a->tools);
 $st = $a->trade()->status();
 check('trade: nothing chosen, nothing out of sight, no word changed, no setting added', $a->cfg->trade === '' && $a->cfg->featuresOff === [] && $st['views'] === [] && (array)$st['words'] === [] && $st['ideas'] === []
     && $st['level'] === 'internal' && $a->trade()->prompt() === '' && !Env::saved('TALIXIO_GUESTS') && !$a->cfg->guests && $a->tools->offered() === $a->tools, json_encode($st));
+$env(['TALIXIO_PROVIDER' => 'echo', 'TALIXIO_SOVEREIGN_ONLY' => '1']); $locked = $fresh()->trade()->european(); $env(['TALIXIO_PROVIDER' => 'echo', 'TALIXIO_TRADE' => 'lawyer']);
+check('trade: the Europe lock or a lawyer asks for a European model, nothing else does', !$a->trade()->european() && $locked && $fresh()->trade()->european()); $env(['TALIXIO_PROVIDER' => 'echo']);
 $plain = $a->agent()->systemPrompt();
 
 // --- every profession is made of what exists

@@ -220,7 +220,8 @@ async function refreshStatus(known) { // known: the answer the start already has
     if (s.notifications_unread !== state.notifUnread) { state.notifUnread = s.notifications_unread; setBadge(); if (!$('#view-notifications').hidden) loadNotifications(); }
     if (typeof s.agents_need === 'number' && s.agents_need !== state.agentsNeed) { state.agentsNeed = s.agents_need; setFleetBadge(); }
     $('#setup-model').hidden = !s.model_problem;
-    $('#setup-claude').hidden = !s.claude_code;
+    $('#setup-model').querySelectorAll('[data-eu]').forEach(e => { e.hidden = (e.dataset.eu === 'yes') !== s.eu_model; });
+    $('#setup-claude').hidden = !s.claude_code || s.eu_model;
     if (JSON.stringify(s.paused || null) !== $('#paused').dataset.p) { $('#paused').dataset.p = JSON.stringify(s.paused || null); renderPaused(s.paused); }
     updateDirBar(s.directives || []);
   } catch {}
