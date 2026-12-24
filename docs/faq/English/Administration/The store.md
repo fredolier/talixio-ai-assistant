@@ -1,6 +1,6 @@
 # The store (several people on one server)
 
-When several people share one server, the admin page has a **Store** tab: apps and connectors that everyone on the
+When several people share one server, the admin page has a **Store** page (**Settings** → *Store*): apps and connectors that everyone on the
 server can install. Each assistant sees the store in **Apps** (*From the store*) and in **Settings → Connected accounts → Connectors (MCP)**.
 
 ## Sending something to the store
@@ -18,7 +18,7 @@ Sending a changed app again sends a new version; once approved, it replaces the 
 ## Reviewing (admin)
 
 In **Store**, each item waiting for review shows who sent it, their note and everything it contains (code, sources,
-connectors) before you **Approve** or **Reject** it, with an optional note sent back. Nothing reaches the store before
+connectors) before you **Accept** or **Refuse** it, with an optional note sent back. Nothing reaches the store before
 you approve it. You can also publish an app from a `.talixio-app.json` file or a connector from its GitHub repository
 or address yourself, and remove anything: people who installed it keep their copy.
 **Add the connectors listed in the FAQ** fills the store with the whole *Connector list* in one click (only those
@@ -36,4 +36,4 @@ Apps of a Secret space never leave it, so they cannot be sent to the store.
 
 ## I don't see the store
 
-The store needs a server run from the admin page. If the store section says it is not set up, the assistant was made by a version older than the store: update the server again, or choose **Rebuild the container** for that assistant on the admin page. From 0.28.73, the agent also repairs this by itself when it starts.
+The store needs a server run from the admin page. If the store section says it is not set up, the assistant was made by a version older than the store: update the server again, or choose **Make its container again** on the person's page (*Technical*) of the admin page. From 0.28.73, the agent also repairs this by itself when it starts.

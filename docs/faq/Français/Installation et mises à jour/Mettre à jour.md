@@ -18,13 +18,12 @@
 - Page d'administration → **Mises à jour** : l'image est reconstruite depuis le dépôt, puis chaque
   assistant passe dessus l'un après l'autre. Si l'un ne démarre pas, il revient à la version précédente
   et la mise à jour s'arrête. *Revenir à la version précédente* annule la dernière.
-- **Installer les mises à jour automatiquement la nuit** (1.238.0), dans le même onglet, désactivé tant que vous ne cochez pas
-  la case : ce qui est fusionné dans la branche en service est installé entre 2 h et 5 h du matin, à votre heure, jamais
+- **La nuit** → *Installer tout seul* (1.238.0), sur la même page, désactivé tant que vous ne l'activez pas : ce qui est fusionné dans la branche en service est installé entre 2 h et 5 h du matin, à votre heure, jamais
   pendant qu'un assistant a une mission en cours. Un assistant qui ne démarre pas revient à la version précédente, et
   cette version n'est plus retentée ; une version que vous annulez à la main n'est pas réinstallée non plus. Un
   téléchargement ou une construction qui échoue est retenté la nuit suivante. L'assistant que vous choisissez vous dit
   le matin comment ça s'est passé.
-- L'onglet indique s'il existe une version plus récente sur la branche, et ce qui change. En fin de mise
+- La page indique s'il existe une version plus récente sur la branche, et ce qui change. En fin de mise
   à jour, la page d'administration et son agent passent aussi sur la nouvelle version (depuis 0.19.6) :
   rechargez la page quelques secondes après.
 - L'image est faite en deux étages. Les **dépendances** (paquets système, Chromium, LibreOffice,
@@ -36,10 +35,10 @@
 - Place disque : depuis 1.63.0, chaque mise à jour (et chaque `install-stack.sh`) supprime les anciennes images datées
   (`talixio:20260101-120000`) et les anciennes images `talixio-base`, en gardant `talixio:current`, `talixio:previous` et
   les dépendances utilisées. Depuis 1.234.0, elle supprime aussi le cache de construction inutilisé depuis une semaine.
-- **Libérer de la place** : page d'administration → **Contacts** → *Disque*. Le bouton supprime tout le cache de
+- **Libérer de la place** : page d'administration → **Serveur** → *Statut*. Le bouton supprime tout le cache de
   construction de Docker, les images sans nom que rien n'utilise et les anciennes versions. Il ne touche jamais aux données,
-  aux modèles, aux services ni à la version précédente. Sous 7 Go libres, la page affiche un avertissement sur tous les
-  onglets, avec le même bouton.
+  aux modèles, aux services ni à la version précédente. Sous 7 Go libres, la page affiche un avertissement partout,
+  avec le même bouton.
 - Quand le disque est trop juste pour une mise à jour ou un service, le serveur fait d'abord ce ménage. Si cela ne suffit
   pas, il refuse avant de toucher à un assistant et dit combien il manque.
 - En ligne de commande : `git pull`, puis `sudo deploy/docker/install-stack.sh` (sans autre option :

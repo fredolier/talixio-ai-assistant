@@ -11,7 +11,7 @@ l'assistant et le code (`tx-…`) : il n'est affiché qu'une fois et vaut 24 heu
 (un nouveau code remplace l'ancien ; *Annuler* le désactive). L'ancien serveur doit être en version 0.15 ou plus.
 
 ## 2. Sur le nouveau serveur
-- **Docker** : page d'administration → Personnes → **Depuis un autre serveur** : l'adresse, le code,
+- **Docker** : page d'administration → Personnes → **Faire venir un assistant d'un autre serveur** : l'adresse, le code,
   l'identifiant ici (ex. `fred`) et le nom. Le suivi s'affiche dans l'onglet Mises à jour.
 - **Installation simple** : `sudo talixio transfer-pull https://ancien.example.com/fred tx-… --url https://nouveau.example.com`
   (l'app est arrêtée pendant la copie, puis redémarrée).

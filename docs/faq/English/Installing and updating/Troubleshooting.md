@@ -37,11 +37,11 @@ Routines, Telegram and background tasks are stopped. Simple install:
 Reload, or close and reopen the app. If nothing helps: in the browser, site settings → clear data.
 
 ## I can no longer sign in
-- Forgotten password: `sudo talixio password` (Docker: admin page → *New password*).
+- Forgotten password: `sudo talixio password` (Docker: admin page → the person → *Lost phone or password*).
 - Lost phone (two-step sign-in): `sudo talixio totp off` (Docker: *Turn off two-step sign-in (lost phone)*).
   Since 1.249.0 every device is signed out and the passkeys stop working. If the phone was unlocked, change the password too.
 - The code by email does not arrive: look in the junk mail, then ask for another one. Mailbox lost: `sudo talixio signin-email off`
-  (Docker: admin page → *Sign-in…*, or correct the address with *Name and email…*).
+  (Docker: admin page → the person → *Sign-in*, or correct the address with *Name and email*).
 - After 5 failed attempts in 15 minutes, the address is blocked for a while.
 
 ## The app on my phone asks for the password every time, or « Sign in » does nothing
@@ -55,7 +55,7 @@ Reading happens in the background, in the worker: check that it is running. For 
 open it and choose *Read again*.
 
 ## Local transcription fails
-- "not enough memory": under Docker, give the person 2 GB (admin page → limits),
+- "not enough memory": under Docker, give the person 2 GB (admin page → the person → *Technical* → *Memory and processors*),
   or choose the `small` model.
 - "model file not found": run `sudo ./install.sh --with-whisper` again (under Docker: admin page → Services → Transcription).
 

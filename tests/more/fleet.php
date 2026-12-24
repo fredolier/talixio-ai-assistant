@@ -290,6 +290,23 @@ $firm['clients']['firm-m']['seats'] = 4; $firm['clients']['firm-m']['people']['z
 $r = $cd->run($firm, true, $quiet);
 check('colleagues: once in the file, they are the file\'s', $r['added'] === [] && $r['created'] === [] && $cf->state()['instances']['zoe-martin']['added'] === false && $cd->run($firm, true, $quiet)['changes'] === [], json_encode($r));
 
+// ---------- 1.253.0: the same gestures from the admin page, by the administrator ----------
+$cf->setSettings(['mail' => ['host' => 'smtp.example.com', 'user' => 'u', 'password' => 'smtp-secret', 'from' => 'no-reply@example.com']]);
+$rules(); $dlog(); $mails = [];
+check('admin gestures: nobody more than the client has places, suspended people not counted', $co->addTo('firm-m', ['name' => 'Ugo', 'email' => 'ugo@firm.example']) === 'ok' && $co->addTo('firm-m', ['name' => 'Eve', 'email' => 'eve@firm.example']) === 'full'
+    && $co->resume('noe') === 'full' && !empty($cf->state()['instances']['noe']['suspended']), json_encode(array_map(fn($i) => $i['suspended'] ?? false, $cf->state()['instances'])));
+$ugo = $cf->state()['instances']['ugo'];
+check('admin gestures: the person added has the firm\'s offer and gets the link alone', $ugo['client'] === 'firm-m' && $ugo['trade'] === 'lawyer' && empty($ugo['manager']) && array_column($mails, 0) === ['ugo@firm.example']);
+check('admin gestures: an unknown client or person is refused, a name or an address that is not one too', str_contains($throws(fn() => $co->addTo('nobody', ['name' => 'A', 'email' => 'a@b.example'])), 'no client') && str_contains($throws(fn() => $co->resume('nobody')), 'no instance')
+    && str_contains($throws(fn() => $co->access('nobody', 'fr')), 'no instance') && $co->addTo('firm-n', ['name' => 'See http://evil.example', 'email' => 'x@y.example']) === 'refused' && $co->addTo('firm-n', ['name' => 'Ann', 'email' => ['x']]) === 'refused');
+check('admin gestures: a client without a number of places is not counted', $cf->state()['clients']['firm-n']['seats'] === 0 && $co->addTo('firm-n', ['name' => 'Abel', 'email' => 'abel@other.example']) === 'ok' && $cf->suspend('nora', true) !== false && $co->resume('nora') === 'ok');
+check('admin gestures: a manager can be suspended and sent a link, which their own page never allows', $co->access('mia', 'fr') === 'ok' && end($mails)[0] === 'mia@firm.example' && $co->access('mia', 'fr') === 'later' && $co->access('noe', 'fr') === 'suspended');
+$madeAt = fn(string $id, int $at) => file_put_contents("$d/client-st/fleet.json", json_encode(array_replace_recursive($cf->state(), ['instances' => [$id => ['created' => $at]]])));
+$kindOf = function () use ($dlog): string { foreach ($dlog() as $x) if (preg_match('/"access-link","[0-9a-f]{64}","\d+","(new|again)"/', $x['b'], $k)) return $k[1]; return ''; };
+$madeAt('nora', time() - 86400); $dlog(); $co->access('nora', 'fr', true);
+check('admin gestures: a link said to be the first one, for someone already there, is a renewed one: they are told', $kindOf() === 'again');
+foreach (['ugo', 'abel'] as $id) $cf->remove($id, true);
+
 // ---------- 1.249.0: how a client's people sign in (FleetSignin, docs/design/signin-mail.md) ----------
 $sign = fn(array $r) => \Talixio\FleetDeployment::check(['clients' => ['firm-a' => ['people' => ['ada' => ['signin' => $r]]]]])['people']['firm-a']['ada']['signin'];
 $bad = [['email_code' => 'yes'], ['session_hours' => 13], ['session_hours' => '12'], ['trust_days' => 365], ['password' => 'x'], ['email' => 'thief@evil.example']];
@@ -664,7 +681,10 @@ check('fleet: the branch is fetched again only when it moved', is_file("$d/st/la
 $paris = fn(string $at) => (new DateTimeImmutable($at, new DateTimeZone('Europe/Paris')))->getTimestamp();
 $ran = []; $night = new Talixio\FleetNight($f, "$d/st", function (string $b) use (&$ran) { $ran[] = $b; });
 $jobIs = fn(?array $j) => $j ? file_put_contents("$d/st/job.json", json_encode($j)) : @unlink("$d/st/job.json");
-$runs = fn(string $sha, string $v, string $busy = '0') => $rules([['POST', '#^/containers/talixio-[a-z]+/exec#', 201, ['Id' => 'ev1'], 'body' => '#VERSION\.json#'], ['POST', '#^/containers/talixio-[a-z]+/exec#', 201, ['Id' => 'ev2'], 'body' => '#VERSION"#'],
+// each container as its record asks for: nothing set by day waits for the night, except on the assistants named
+$asSet = fn(array $late = [], string $state = 'running') => array_map(fn($id) => ['GET', "#^/containers/talixio-$id/json#", 200, array_replace_recursive($running, ['State' => ['Status' => $state],
+    'Config' => ['Labels' => ['talixio.spec' => in_array($id, $late, true) ? 'before' : $f->spec($id, $f->state())['Labels']['talixio.spec']]]])], array_keys($f->state()['instances']));
+$runs = fn(string $sha, string $v, string $busy = '0', array $late = [], string $state = 'running') => $rules([...$asSet($late, $state), ['POST', '#^/containers/talixio-[a-z]+/exec#', 201, ['Id' => 'ev1'], 'body' => '#VERSION\.json#'], ['POST', '#^/containers/talixio-[a-z]+/exec#', 201, ['Id' => 'ev2'], 'body' => '#VERSION"#'],
     ['POST', '#^/containers/talixio-[a-z]+/exec#', 201, ['Id' => 'ev3'], 'body' => '#"drain"#'], ['POST', '#^/containers/talixio-[a-z]+/exec#', 201, ['Id' => 'ev4'], 'body' => '#"tell-update"#'],
     ['POST', '#^/exec/ev1/start#', 200, 'frames' => [json_encode(['sha' => $sha])]], ['POST', '#^/exec/ev2/start#', 200, 'frames' => ["$v\n"]], ['POST', '#^/exec/ev3/start#', 200, 'frames' => ["$busy\n"]]]);
 $old = str_repeat('1', 40); $jobIs(null); $runs($old, '1.0.0');
@@ -695,6 +715,17 @@ check('fleet night: a version undone by hand is not installed again', $night->ti
 unlink("$d/st/night.json"); $runs($old, '9.0.0');
 check('fleet night: never an older version', $night->tick($paris('2026-12-30 03:00')) === 'nothing to install' && count($ran) === 3);
 $jobIs(null); $f->setSettings(['auto_update' => false]);
+// 1.253.0: what was set by day and needs a restart is applied at night, updates asked for or not
+$again = fn() => array_values(array_filter($dlog(), fn($x) => str_starts_with($x['p'], '/containers/create')));
+unlink("$d/st/night.json"); $runs($old, '1.0.0', '0', ['alice']); $dlog();
+check('fleet night: a change set by day waits for the night', $night->tick($paris('2027-01-04 15:00')) === 'not now' && $again() === []);
+$runs($old, '1.0.0', '1', ['alice']);
+check('fleet night: ... and for the end of a mission', $night->tick($paris('2027-01-05 02:10')) === 'a mission is running' && $again() === []);
+$runs($old, '1.0.0', '0', ['alice']);
+check('fleet night: ... then its assistant alone is made again', $night->tick($paris('2027-01-05 02:20')) === 'applied: alice' && count($l = $again()) === 1 && str_contains($l[0]['p'], 'talixio-alice'));
+check('fleet night: ... once a night, even if it did not help', $night->tick($paris('2027-01-05 02:30')) === 'not now' && $again() === []);
+$runs($old, '1.0.0', '0', ['alice'], 'exited');
+check('fleet night: ... and an assistant that is stopped stays so', $night->tick($paris('2027-01-06 02:20')) === 'not now' && $again() === []);
 $rules([['POST', '#^/containers/talixio-alice/exec#', 201, ['Id' => 'ev1'], 'body' => '#VERSION\.json#'], ['GET', '#^/containers/talixio-erin/json#', 404, []]]);
 
 check('fleet: an unknown branch is said so', str_contains($throws(fn() => $f->checkUpdate('nope')), 'No branch nope'));
@@ -825,6 +856,10 @@ $h = $a('/');
 check('admin: the page carries its base and strict headers', $h['_code'] === 200 && str_contains($h['_raw'], '<head><base href="/">') && $h['_headers']['x-frame-options'] === 'DENY' && str_contains($h['_headers']['content-security-policy'], "default-src 'self'"));
 $js = $a('/admin.js');
 check('admin: static files with their types', $js['_code'] === 200 && str_starts_with($js['_headers']['content-type'], 'text/javascript') && $js['_raw'] !== '');
+preg_match('#src="(v/[^"/]+/)admin\.js"#', $h['_raw'], $v); $vj = $a('/' . ($v[1] ?? '') . 'admin.js');
+check('admin: the page names its files by version, kept by the browser; the plain address is asked again each time', $vj['_raw'] === $js['_raw'] && str_contains($vj['_headers']['cache-control'], 'immutable') && !str_contains($js['_headers']['cache-control'], 'immutable'));
+check('admin: the assistant\'s look is served, nothing else of its files', str_starts_with($a('/' . $v[1] . 'app.css')['_headers']['content-type'], 'text/css') && str_starts_with($a('/v/0/admin.js')['_headers']['content-type'], 'text/html')
+    && str_starts_with($a('/' . $v[1] . '../../src/Fleet/Fleet.php')['_headers']['content-type'], 'text/html') && str_starts_with($a('/app/010-core.js')['_headers']['content-type'], 'text/html'));
 $me = $a('/api/me');
 check('admin: not configured, not signed in', $me['configured'] === false && $me['signed_in'] === false);
 check('admin: a POST without the request header is refused', $a('/api/setup', ['setup_code' => $setup], '203.0.113.7', [])['_code'] === 403);
@@ -897,6 +932,18 @@ $no = $a('/api/instances', ['id' => 'gina', 'name' => 'Gina', 'email' => 'gina@a
 $yes = $a('/api/instances', ['id' => 'gina', 'name' => 'Gina', 'email' => 'gina@acme.example', 'kept_data' => true]); $rules();
 check('admin: data left under an identifier is a question for the administrator (409), and the answer is in the log', $no['_code'] === 409 && $yes['_code'] === 200 && $yes['id'] === 'gina'
     && str_contains((string)file_get_contents("$d/adm/audit.log"), '"id":"gina","kept_data":true'), json_encode([$no, $yes]));
+// 1.253.0: suspend, open again and the access link, from the page
+$off = $a('/api/instances/gina/suspend', []); $row = fn() => array_column($a('/api/state')['instances'], null, 'id')['gina'];
+check('admin: suspended from the page, nothing removed, the link refused meanwhile', ($off['ok'] ?? false) === true && $row()['suspended'] === true && $a('/api/instances/gina/access-link', ['lang' => 'fr'])['answer'] === 'suspended');
+$rules(); $dlog(); $no = $a('/api/instances/gina/restart', []); $lg = $dlog();
+check('admin: ... and a restart does not start it again behind the closed access', $no['_code'] >= 400 && $no['error'] === 'This access is suspended: reopen it first.' && !$has($lg, 'POST', '#/restart#'), json_encode($no));
+check('admin: ... and open again; without a mail account the link says so', $a('/api/instances/gina/resume', [])['answer'] === 'ok' && $row()['suspended'] === false && $a('/api/instances/gina/access-link', [])['answer'] === 'no_mail');
+$bad = [$a('/api/instances/nobody/suspend', []), $a('/api/instances/nobody/resume', []), $a('/api/instances/nobody/access-link', []), $a('/api/clients/nobody/add', ['name' => 'Ann', 'email' => 'ann@acme.example'])];
+check('admin: an unknown person or client is refused', !array_filter($bad, fn($x) => $x['_code'] < 400), json_encode(array_column($bad, 'error')));
+check('admin: only the listed gestures exist', $a('/api/instances/gina/exec', ['cmd' => 'id'])['_code'] === 404 && $a('/api/clients/nobody/remove', [])['_code'] === 404);
+$a('/api/settings', ['mail' => ['host' => 'smtp.example.com', 'user' => 'u', 'password' => 'smtp-secret', 'from' => 'no-reply@example.com']]); $st = $a('/api/state');
+check('admin: the mail account is set from the page, its password neither shown nor logged', $st['settings']['mail']['host'] === 'smtp.example.com' && $st['settings']['mail']['password'] === true && !str_contains($st['_raw'], 'smtp-secret') && !str_contains((string)file_get_contents("$d/adm/audit.log"), 'smtp-secret'));
+$a('/api/settings', ['mail' => ['host' => '']]);
 $a('/api/instances/gina/remove', ['confirm' => 'gina', 'delete_data' => true]);
 $rm = $a('/api/instances/frank/remove', ['confirm' => 'frank', 'delete_data' => true]);
 check('admin: remove with the identifier confirmed', ($rm['ok'] ?? false) === true && $a('/api/state')['instances'] === []);

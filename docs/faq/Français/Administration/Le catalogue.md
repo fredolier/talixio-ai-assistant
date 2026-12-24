@@ -1,6 +1,6 @@
 # Le catalogue (plusieurs personnes sur un serveur)
 
-Quand plusieurs personnes partagent un serveur, la page d'administration a un onglet **Catalogue** : les apps et les
+Quand plusieurs personnes partagent un serveur, la page d'administration a une page **Catalogue** (**Réglages** → *Catalogue*) : les apps et les
 connecteurs que tout le monde sur le serveur peut installer. Chaque assistant voit le catalogue dans **Apps**
 (*Depuis le catalogue*) et dans **Réglages → Comptes connectés → Connecteurs (MCP)**.
 
@@ -39,4 +39,4 @@ Les apps d'un espace Secret n'en sortent jamais : elles ne peuvent pas être env
 
 ## Je ne vois pas le catalogue
 
-Le catalogue a besoin d'un serveur géré depuis la page d'administration. Si la section du catalogue indique qu'il n'est pas en place, l'assistant a été créé par une version antérieure au catalogue : mettez à jour le serveur à nouveau, ou choisissez **Reconstruire le conteneur** pour cet assistant dans la page d'administration. Depuis la 0.28.73, l'agent corrige aussi cela tout seul à son démarrage.
+Le catalogue a besoin d'un serveur géré depuis la page d'administration. Si la section du catalogue indique qu'il n'est pas en place, l'assistant a été créé par une version antérieure au catalogue : mettez à jour le serveur à nouveau, ou choisissez **Refaire son conteneur** sur la fiche de la personne (*Technique*) dans la page d'administration. Depuis la 0.28.73, l'agent corrige aussi cela tout seul à son démarrage.

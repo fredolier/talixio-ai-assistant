@@ -9,8 +9,11 @@ namespace Talixio;
  */
 final class AppScript
 {
+    /** The two pages written this way: the assistant's, and the server's admin page (1.253.0). */
+    public const APP = 'web/app', ADMIN = 'web/admin/app';
+
     /** The files, in the order they run. */
-    public static function files(): array { return glob(dirname(__DIR__, 2) . '/web/app/*.js') ?: []; }
+    public static function files(string $of = self::APP): array { return glob(dirname(__DIR__, 2) . "/$of/*.js") ?: []; }
 
     /**
      * How long the browser may keep a script or a style. Under the address of the version served now, a year: what it
@@ -23,10 +26,10 @@ final class AppScript
     }
 
     /** app.js: the files one after the other, each under its name (the browser's console gives lines of the whole). */
-    public static function source(): string
+    public static function source(string $of = self::APP): string
     {
         $out = "'use strict';\n";
-        foreach (self::files() as $f) $out .= "\n// ======== web/app/" . basename($f) . " ========\n" . file_get_contents($f);
+        foreach (self::files($of) as $f) $out .= "\n// ======== $of/" . basename($f) . " ========\n" . file_get_contents($f);
         return $out;
     }
 }

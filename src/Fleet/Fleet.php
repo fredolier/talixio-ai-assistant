@@ -26,6 +26,8 @@ final class Fleet
     public const MODELS_PORT = 8765;           // the forecast service
     public const COLLABORA_PORT = 9980;
     private const DOCKER_API = 'v1.44';        // Docker 25 and later
+    /** What the admin page can ask for one assistant (AdminWeb, deploy/docker/agent.php): this list and nothing else. */
+    public const ACTIONS = 'start|stop|suspend|resume|restart|recreate|access-link|reset-password|reset-totp|doctor|logs|backup|limits|links|offer|signin|rename|remove|sandbox|web-server';
     public const RESERVED = ['admin', 'api', 'cal', 'share', 'static', 'assets', 'www', 'mail', 'caddy', 'agent', 'ollama', 'control', 'current', 'previous', 'whisper', 'store', 'collabora', 'models', 'piper', 'setup'];
 
     /** The code of the refusal the admin page turns into a question: the data is there, whose is it? */
@@ -307,12 +309,15 @@ final class Fleet
             if ($only !== null && !in_array($id, $only, true)) continue;
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
             if ($code !== 200 || !is_array($c)) continue; // not made yet, or Docker answers later: nothing to compare
-            if (($c['Config']['Labels']['talixio.spec'] ?? '') === $this->spec($id, $s)['Labels']['talixio.spec']) continue;
+            if (!$this->differs($id, $s, $c)) continue;
             $this->recreate($id); $done[] = $id;
         }
         return $done;
         });
     }
+
+    /** Was this container made from another spec than the settings now give: a change waits for it to be made again. */
+    private function differs(string $id, array $s, array $c): bool { return ($c['Config']['Labels']['talixio.spec'] ?? '') !== $this->spec($id, $s)['Labels']['talixio.spec']; }
 
     /** @var resource|null */
     private $lock = null;
@@ -551,7 +556,11 @@ final class Fleet
 
     public function start(string $id): void { if (!empty($this->need($id)['suspended'])) { $this->suspend($id, false); return; } $this->ok($this->docker('POST', '/containers/' . $this->containerName($id) . '/start'), 'start'); }
     public function stop(string $id): void { $this->need($id); $this->ok($this->docker('POST', '/containers/' . $this->containerName($id) . '/stop', null, ['t' => 15], 30), 'stop'); }
-    public function restart(string $id): void { $this->need($id); $this->ok($this->docker('POST', '/containers/' . $this->containerName($id) . '/restart', null, ['t' => 15], 40), 'restart'); }
+    public function restart(string $id): void
+    {
+        if (!empty($this->need($id)['suspended'])) throw new \RuntimeException('This access is suspended: reopen it first.'); // Docker would start its container again
+        $this->ok($this->docker('POST', '/containers/' . $this->containerName($id) . '/restart', null, ['t' => 15], 40), 'restart');
+    }
 
     /**
      * 1.248.0: an access closed, or open again, with nothing deleted: its container is stopped and stays so through the updates
@@ -569,6 +578,12 @@ final class Fleet
     public function setClients(array $clients): void
     {
         $this->mutate(function (array &$s) use ($clients) { $s['clients'] = $clients + ($s['clients'] ?? []); });
+    }
+
+    /** The clients as the admin page shows them: their name, their places, what their contract gives each person (never the logo's bytes). */
+    public static function publicClients(array $s): array
+    {
+        return array_map(fn(array $c) => ['name' => $c['name'] ?? '', 'seats' => (int)($c['seats'] ?? 0), 'offer' => array_intersect_key($c['offer'] ?? [], array_flip(['trade', 'ai_monthly', 'without']))], $s['clients'] ?? []);
     }
 
     /** An email of the server itself (the access links of FleetColleagues). Its settings: talixio-assistant mail, or fleetctl.php mail. */
@@ -817,12 +832,13 @@ final class Fleet
         foreach ($s['instances'] as $id => $i) {
             $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s['settings']), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null, 'sandbox_works' => null, 'sandbox_error' => null, 'sandbox_apparmor' => false,
                 'web_server' => self::webServer($i), 'web_server_running' => null, 'trade' => $i['trade'] ?? '', 'ai_monthly' => (float)($i['ai_monthly'] ?? 0), 'without' => $i['without'] ?? [], 'client' => $i['client'] ?? '',
-                'signin' => (object)($i['signin'] ?? []), 'signin_missing' => FleetSignin::missing($s, $id), 'manager' => !empty($i['manager']), 'suspended' => !empty($i['suspended']), 'added' => !empty($i['added']), 'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
+                'signin' => (object)($i['signin'] ?? []), 'signin_missing' => FleetSignin::missing($s, $id), 'manager' => !empty($i['manager']), 'suspended' => !empty($i['suspended']), 'added' => !empty($i['added']), 'waiting' => false, 'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
             if ($code === 200) {
                 $row['state'] = $c['State']['Status'] ?? '?';
                 $row['health'] = $c['State']['Health']['Status'] ?? '';
                 $row['image'] = $c['Config']['Image'] ?? '';
+                $row['waiting'] = $this->differs($id, $s, $c);
                 $row['sandbox_running'] = in_array('apparmor=unconfined', (array)($c['HostConfig']['SecurityOpt'] ?? []), true); // what the container has now
                 $row['web_server_running'] = in_array('TALIXIO_WEB_SERVER=frankenphp', (array)($c['Config']['Env'] ?? []), true) ? 'frankenphp' : 'php';
                 $row['started'] = $c['State']['StartedAt'] ?? null;

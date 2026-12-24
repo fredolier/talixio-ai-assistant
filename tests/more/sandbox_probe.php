@@ -71,6 +71,6 @@ check('sandbox probe: the admin page maps 0 / 1 / other to starts / cannot start
 foreach ($keep as $k => $v) $v === false ? putenv($k) : putenv("$k=$v");
 
 // ---- elsewhere the row words it neutrally and points to the FAQ (install-stack.sh only where the host restricts) ----
-$js = (string)file_get_contents("$root/web/admin/admin.js");
+$js = Talixio\AppScript::source(Talixio\AppScript::ADMIN);
 check('sandbox probe: without the host restriction, the row points to the FAQ instead of install-stack.sh',
     str_contains($js, "p.sandbox_apparmor ? ' (' + esc(t('run install-stack.sh once')) + ')' : ' (' + esc(t('see the FAQ, Several people on one server')) + ')'"));

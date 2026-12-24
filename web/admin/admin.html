@@ -2,160 +2,59 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Talixio admin</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="admin.css">
 </head>
-<body>
+<body class="admin">
 <main id="gate" class="gate" hidden>
-  <form id="login" class="box" hidden>
+  <form id="login" class="card" hidden>
+    <span class="mark"><svg class="logo" aria-hidden="true"><use href="#logo-mark"/></svg></span>
     <h1>Talixio admin</h1>
-    <label>Password<input id="l-pw" type="password" autocomplete="current-password" required></label>
-    <label>Code from your authenticator app<input id="l-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></label>
-    <button class="btn primary" type="submit">Sign in</button>
-    <p id="l-err" class="err"></p>
+    <div class="field"><label for="l-pw">Password</label><input id="l-pw" type="password" autocomplete="current-password" required></div>
+    <div class="field"><label for="l-code">Code from your authenticator app</label><input id="l-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></div>
+    <button class="btn btn-primary large" type="submit">Sign in</button>
+    <p id="l-err" class="error" role="alert"></p>
   </form>
-  <form id="setup" class="box" hidden>
+  <form id="setup" class="card" hidden>
+    <span class="mark"><svg class="logo" aria-hidden="true"><use href="#logo-mark"/></svg></span>
     <h1>Set up the admin</h1>
     <p class="muted">Use the setup code shown in the server logs: <code>docker logs talixio-admin</code>.</p>
-    <label>Setup code<input id="s-code" autocomplete="off" required></label>
-    <div id="s-step2" hidden>
+    <div class="field"><label for="s-code">Setup code</label><input id="s-code" autocomplete="off" required></div>
+    <div id="s-step2" class="fields" hidden>
       <p>Scan this with an authenticator app (Google Authenticator, Aegis, 1Password…). Signing in will always need its code.</p>
       <div id="s-qr" class="qr"></div>
       <p class="muted small">Or type this key: <code id="s-secret"></code></p>
-      <label>Admin password (12 characters or more)<input id="s-pw" type="password" autocomplete="new-password" minlength="12"></label>
-      <label>The code shown by the app<input id="s-totp" inputmode="numeric" maxlength="8"></label>
+      <div class="field"><label for="s-pw">Admin password (12 characters or more)</label><input id="s-pw" type="password" autocomplete="new-password" minlength="12"></div>
+      <div class="field"><label for="s-totp">The code shown by the app</label><input id="s-totp" inputmode="numeric" maxlength="8"></div>
     </div>
-    <button class="btn primary" type="submit" id="s-btn">Continue</button>
-    <p id="s-err" class="err"></p>
+    <button class="btn btn-primary large" type="submit" id="s-btn">Continue</button>
+    <p id="s-err" class="error" role="alert"></p>
   </form>
 </main>
 
-<div id="app" hidden>
-  <header class="top">
-    <h1>Talixio admin</h1>
-    <div id="server" class="server muted small"></div>
-    <button id="logout" class="btn ghost small" type="button">Sign out</button>
-  </header>
-  <nav class="tabs" role="tablist">
-    <button data-tab="people" class="on">People</button><button data-tab="services">Services</button><button data-tab="update">Updates</button><button data-tab="settings">Settings</button><button data-tab="store">Store</button><button data-tab="security">Security</button><button data-tab="activity">Activity</button>
-  </nav>
-  <div id="disk" class="job" aria-live="polite" hidden></div>
-
-  <section id="tab-people" class="tab">
-    <div class="row"><h2>People</h2><span class="spacer"></span><button id="transfer-btn" class="btn" type="button">From another server</button><button id="new-btn" class="btn primary" type="button">+ New person</button></div>
-    <section id="host" class="host" aria-label="Server" hidden></section>
-    <p class="muted small">Each person has their own assistant, data and API keys. You manage their container, never their content.</p>
-    <div id="people" class="people"></div>
-  </section>
-
-  <section id="tab-services" class="tab" hidden>
-    <h2>Services</h2>
-    <p class="muted">What this server does by itself for every assistant. Turn a service on and the server downloads what it needs, starts it and connects the assistants: no command to type.</p>
-    <p id="svc-free" class="small"></p>
-    <div id="svc-job" class="job" aria-live="polite" hidden></div>
-    <div id="svc-list" class="svc-list"></div>
-  </section>
-
-  <section id="tab-update" class="tab" hidden>
-    <h2>Updates</h2>
-    <p id="version" class="muted"></p>
-    <div id="latest" class="latest"><span id="latest-msg" class="muted small"></span> <button id="check-btn" class="btn small" type="button">Check now</button>
-      <details id="latest-changes" hidden><summary>What changes</summary><pre class="out"></pre></details></div>
-    <div class="row wrap"><label class="inline">Branch <input id="branch" value="" size="28" spellcheck="false" autocomplete="off"></label>
-      <button id="update-btn" class="btn primary" type="button">Build and update everyone</button>
-      <button id="rollback-btn" class="btn" type="button">Back to the previous version</button></div>
-    <p class="muted small">The new version is built from the git repository, then each assistant is moved to it one by one. If one does not start, it goes back to the previous version and the update stops.</p>
-    <div id="night" class="form" hidden>
-      <label class="check"><input id="night-on" type="checkbox"> <span><b>Install updates automatically at night</b>, between 2 and 5 in the morning</span></label>
-      <p class="muted small">What is merged into the branch in service is installed the next night, never while an assistant has a mission running. If an assistant does not start, it goes back to the previous version, and that version is not tried again. Going back by hand counts too.</p>
-      <label class="inline">Tell how it went, in the morning, to <select id="night-tell"></select></label>
-      <p id="night-last" class="small" hidden></p>
-    </div>
-    <div id="job" class="job" hidden></div>
-  </section>
-
-  <section id="tab-settings" class="tab" hidden>
-    <h2>Settings</h2>
-    <form id="settings" class="form">
-      <fieldset><legend>Addresses</legend>
-        <label>Domain<input id="st-domain" placeholder="assistant.example.com"></label>
-        <label class="check"><input type="radio" name="mode" value="path"> <span><b>One address</b>: assistant.example.com/<i>person</i>/ (no DNS change)</span></label>
-        <label class="check"><input type="radio" name="mode" value="subdomain"> <span><b>Subdomains</b>: <i>person</i>.assistant.example.com (needs a DNS record <code>*.assistant.example.com</code> pointing to this server; certificates come at the first visit)</span></label>
-        <p class="muted small">With one address, every assistant and this admin page share one web origin: someone who can run code in their own assistant could reach the others' sessions. Choose <b>Subdomains</b> unless everyone on this server trusts each other.</p>
-        <p class="muted small">Changing these restarts every assistant (a few seconds). People keep their data; their app must be opened at the new address (and installed again on phones).</p>
-      </fieldset>
-      <fieldset><legend>New assistants get</legend>
-        <div class="row wrap"><label class="inline">Memory (MB)<input id="st-mem" type="number" min="256" step="128"></label><label class="inline">CPUs<input id="st-cpus" type="number" min="0.25" step="0.25"></label></div>
-      </fieldset>
-      <fieldset><legend>Google Calendar for everyone (optional)</legend>
-        <p class="muted small">One Google OAuth client for all the assistants: each person then just presses "Connect" in their Settings. Add each address below as an authorised redirect URI of the client.</p>
-        <label>Client ID<input id="st-gid" autocomplete="off"></label>
-        <label>Client secret<input id="st-gsecret" type="password" autocomplete="off" placeholder="unchanged"></label>
-        <pre id="st-redirects" class="small"></pre>
-      </fieldset>
-      <fieldset><legend>Incoming email for everyone (optional)</legend>
-        <p class="muted small">The name your mail server writes first in the Authentication-Results line of a received email (e.g. mx.example.com). The assistants answer an email only when this line comes from your server. Set here, it serves every assistant; a person can still set their own in Settings. Not needed for Gmail and Microsoft 365.</p>
-        <label>Mail server name<input id="st-authserv" autocomplete="off" placeholder="mx.example.com"></label>
-      </fieldset>
-      <fieldset><legend>AI in Europe for everyone (optional)</legend>
-        <p class="muted small">One account with a European provider for all the assistants: their messages, documents and recordings stay with a provider hosted in Europe, under the GDPR. Each person can still choose otherwise in their Settings.</p>
-        <label>Provider<select id="st-eu"><option value="">None (each person sets their own)</option><option value="ovhcloud">OVHcloud AI Endpoints (France)</option><option value="mistral">Mistral AI (France)</option><option value="scaleway">Scaleway (France)</option><option value="infomaniak">Infomaniak (Switzerland)</option></select></label>
-        <label>API key<input id="st-eu-key" type="password" autocomplete="off" placeholder="unchanged"></label>
-        <label>Address (optional; Infomaniak: from your AI Tools dashboard)<input id="st-eu-url" type="url" placeholder="https://…/v1"></label>
-        <label class="check"><input id="st-eu-only" type="checkbox"> <span>Lock: assistants never send anything to an AI or search service outside Europe.</span></label>
-        <label>Lock: addresses not known to be in Europe<select id="st-eu-mode"><option value="enforce" selected>Refuse</option><option value="observe">Observe (let them through, list them on each assistant's Privacy page)</option></select></label>
-        <label>Lock: allowed addresses (your own model servers…; subdomains included)<input id="st-eu-hosts" type="text" class="no-i18n" placeholder="llm.example.eu, models.example.org"></label>
-        <p class="muted small">With the lock on, the people cannot turn it off, change its mode or its addresses; they can still choose another European provider.</p>
-        <p class="muted small">Usage is billed to this one account. Set each person's budget in their Settings.</p>
-      </fieldset>
-      <fieldset><legend>Sandboxes</legend>
-        <p class="muted small">The sandbox is set for each assistant (Actions, Sandbox…).</p>
-      </fieldset>
-      <button class="btn primary" type="submit">Save</button> <span id="st-msg" class="muted small"></span>
-    </form>
-  </section>
-
-  <section id="tab-security" class="tab" hidden>
-    <h2>Security</h2>
-    <form id="ips" class="form"><fieldset><legend>Addresses allowed to open this page</legend>
-      <p class="muted small">One per line (IP or range, e.g. 203.0.113.7 or 10.8.0.0/24). Empty = from anywhere (password and code still needed). Your address now: <code id="my-ip"></code></p>
-      <textarea id="ips-list" rows="4"></textarea>
-      <p id="ips-warn" class="small" hidden></p>
-      <button class="btn" type="submit">Save</button> <span id="ips-msg" class="muted small"></span></fieldset></form>
-    <form id="pw" class="form"><fieldset><legend>Admin password</legend>
-      <label>Current password<input id="pw-cur" type="password" autocomplete="current-password"></label>
-      <label>New password (12 characters or more)<input id="pw-new" type="password" autocomplete="new-password" minlength="12"></label>
-      <label>Authenticator code<input id="pw-code" inputmode="numeric" maxlength="8"></label>
-      <button class="btn" type="submit">Change</button> <span id="pw-msg" class="muted small"></span></fieldset></form>
-  </section>
-
-  <section id="tab-store" class="tab" hidden>
-    <h2>Store</h2>
-    <p class="muted">Apps and connectors every assistant on this server can install. People send theirs for review; nothing reaches the store before you approve it. An app installed from the store still waits for its owner's approval before it runs.</p>
-    <div id="store-note"></div>
-    <h3>Waiting for review</h3>
-    <div id="store-pending" class="store-list"></div>
-    <h3>In the store</h3>
-    <div id="store-items" class="store-list"></div>
-    <div class="row wrap"><label class="btn">Add an app from a file<input id="store-file" type="file" accept=".json,application/json" hidden></label><button id="store-add-conn" class="btn" type="button">Add a connector</button><button id="store-add-faq" class="btn" type="button">Add the connectors listed in the FAQ</button></div>
-    <h3>Recent decisions</h3>
-    <div id="store-done" class="store-list"></div>
-  </section>
-
-  <section id="tab-activity" class="tab" hidden>
-    <h2>Activity</h2>
-    <div id="audit" class="audit"></div>
-  </section>
+<div id="app" class="shell adm" hidden>
+  <aside class="rail">
+    <div class="brand"><span class="mark"><svg class="logo" aria-hidden="true"><use href="#logo-mark"/></svg></span><span id="brand-name">Talixio admin</span></div>
+    <nav id="side" class="nav" aria-label="Administration"></nav>
+    <div class="rail-foot"><button class="btn btn-quiet" data-act="logout" type="button">Sign out</button></div>
+  </aside>
+  <main id="view" class="adm-view">
+    <div id="list" class="adm-list" hidden></div>
+    <div id="pane" class="adm-pane"><div id="notice" aria-live="polite"></div><div id="page" class="adm-page"></div></div>
+  </main>
+  <nav id="tabbar" class="adm-tabbar" aria-label="Administration"></nav>
 </div>
 
-<dialog id="dlg" class="dialog"><form method="dialog" id="dlg-form"><div id="dlg-body"></div>
-  <div class="row"><span class="spacer"></span><button id="dlg-cancel" class="btn" value="cancel" type="button">Cancel</button><button id="dlg-ok" class="btn primary" value="ok">OK</button></div></form></dialog>
-<div id="toast" class="toast" hidden></div>
+<dialog id="dlg" class="dialog adm-dialog" aria-labelledby="dlg-title"><form method="dialog" id="dlg-form" class="dialog-body"><h3 id="dlg-title"></h3><div id="dlg-body" class="fields"></div>
+  <div class="adm-foot"><button id="dlg-cancel" class="btn" value="cancel" type="button">Cancel</button><button id="dlg-ok" class="btn btn-primary" value="ok">OK</button></div></form></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
 <script src="i18n/fr.js"></script>
 <script src="i18n.js"></script>
+<script src="icons.js"></script>
 <script src="qrcode.js"></script>
 <script src="admin.js"></script>
 </body>

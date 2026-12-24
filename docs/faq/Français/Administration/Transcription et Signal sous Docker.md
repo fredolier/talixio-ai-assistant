@@ -5,7 +5,7 @@
   seule par tous les assistants. La page d'administration le remplit (**Services** → *Transcription*), ou `install-stack.sh` (`--whisper-model large-v3-turbo-q5_0`
   par défaut, `small`, `medium`, ou `none`). Un modèle déjà installé sur le serveur est copié.
 - Le modèle large a besoin d'environ 1 Go pendant la transcription : donnez 2 Go à la personne
-  (page d'administration → limites), ou choisissez `small`.
+  (page d'administration → la personne → *Technique* → *Mémoire et processeurs*), ou choisissez `small`.
 - Une réunion d'une heure prend 30 à 60 minutes sur 2 processeurs.
 
 ## Signal

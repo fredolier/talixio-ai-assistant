@@ -39,12 +39,12 @@ Les routines, Telegram et les missions sont arrêtés. Installation simple :
 Rechargez, ou fermez et rouvrez l'app. Si rien n'y fait : dans le navigateur, paramètres du site → effacer les données.
 
 ## Je ne peux plus me connecter
-- Mot de passe oublié : `sudo talixio password` (Docker : page d'administration → *Nouveau mot de passe*).
+- Mot de passe oublié : `sudo talixio password` (Docker : page d'administration → la personne → *Téléphone ou mot de passe perdu*).
 - Téléphone perdu (deux étapes) : `sudo talixio totp off` (Docker : *Réinitialiser la connexion en deux étapes*).
   Depuis la 1.249.0, tous les appareils sont déconnectés et les clés d'accès ne marchent plus. Si le téléphone était déverrouillé,
   changez aussi le mot de passe.
 - Le code par mail n'arrive pas : regardez dans les indésirables, puis demandez-en un autre. Boîte mail perdue :
-  `sudo talixio signin-email off` (Docker : page d'administration → *Connexion…*, ou corrigez l'adresse avec *Nom et e-mail…*).
+  `sudo talixio signin-email off` (Docker : page d'administration → la personne → *Connexion*, ou corrigez l'adresse avec *Nom et adresse mail*).
 - Après 5 erreurs en 15 minutes, l'adresse est bloquée un moment.
 
 ## L'app du téléphone redemande le mot de passe à chaque fois, ou « Se connecter » ne fait rien
@@ -59,7 +59,7 @@ La lecture se fait en arrière-plan par le processus d'arrière-plan : vérifiez
 ouvrez-le et choisissez *Relire*.
 
 ## La transcription locale échoue
-- « not enough memory » : sous Docker, donnez 2 Go à la personne (page d'administration → limites),
+- « not enough memory » : sous Docker, donnez 2 Go à la personne (page d'administration → la personne → *Technique* → *Mémoire et processeurs*),
   ou choisissez le modèle `small`.
 - « model file not found » : relancez `sudo ./install.sh --with-whisper` (sous Docker : page d'administration → Services → Transcription).
 

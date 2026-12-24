@@ -73,7 +73,7 @@ Authentication-Results* (réglages avancés) : le premier mot de la ligne `Authe
 à un e-mail reçu (ouvrez la source d'un e-mail reçu, par ex. `mx.example.com`). Sans lui, aucun e-mail n'obtient de réponse
 et *Réglages → Canaux* le signale, avec le nom donné par le dernier e-mail reçu : un expéditeur pourrait sinon écrire une ligne qui imite
 celle de votre serveur. Inutile avec Gmail et Microsoft 365 (reconnus au nom du serveur IMAP). Sur un serveur à plusieurs,
-la page d'administration peut le renseigner une fois pour tous (*Réglages* → *E-mail entrant pour tous*) ; le réglage de
+la page d'administration peut le renseigner une fois pour tous (*Réglages* → *Mails reçus*) ; le réglage de
 chacun l'emporte.
 Les e-mails de l'assistant ne chargent aucune image extérieure à l'ouverture : une image apparaît comme un lien vers elle.
 
