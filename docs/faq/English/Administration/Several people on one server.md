@@ -139,7 +139,7 @@ talixio-debian writes that file from a client's configuration.
   `https://durand.example.com/<person>/` and nowhere else; the other clients and the admin page are not there. The name must point to
   this server, and to a proxy in front of it if there is one. Someone who already had an assistant has to use the new address.
 - **The first access by email** (since 1.254.0): `welcome: fr` or `en` on a client. Each new person receives a link to choose their
-  password, as soon as the server has its mail account.
+  password, as soon as the server has its mail account. After a week without one, send the link from the person's page.
 - **To save the whole server**: `/var/lib/docker/volumes`, `/etc/talixio-assistant` and `/var/lib/talixio-assistant`. On a new machine, put
   them back before Docker starts, install the package and run `apply` with the same file: everyone finds everything again, their
   password included.

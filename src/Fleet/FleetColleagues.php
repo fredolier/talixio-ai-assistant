@@ -25,6 +25,7 @@ final class FleetColleagues
     private const LINK_EVERY = 600;      // seconds between two links for one person
     private const JUST_MADE = 3600;      // an assistant made less than an hour ago gets its first link, not a renewed one
     private const WELCOME_EVERY = 600;   // seconds between two tries at a first link that did not leave
+    private const WELCOME_FOR = 7 * 86400; // a first link that could not leave for so long never does: they came in otherwise since
     private const LINK_LIFE = 3 * 86400;
     /** Accounts of a client, the suspended included: seats free up when someone is suspended, not without end. */
     private const KEPT = 3;
@@ -55,6 +56,7 @@ final class FleetColleagues
     private function welcome(): array
     {
         $s = $this->fleet->state();
+        foreach ($s['instances'] as $id => $i) if (($i['welcome'] ?? '') !== '' && (int)$i['created'] < time() - self::WELCOME_FOR) { $this->fleet->note((string)$id, ['welcome' => '']); $s['instances'][$id]['welcome'] = ''; }
         if (!Fleet::mailOn($s['settings']['mail'])) return [];
         $tried = JsonFile::read($this->file)['welcome'] ?? [];
         foreach ($s['instances'] as $id => $i) {
@@ -63,7 +65,7 @@ final class FleetColleagues
             JsonFile::update($this->file, function (array $d) use ($id) { $d['welcome'][$id] = time(); return [$d, null]; });
             try { $answer = $this->fleet->waitHealthy($id, 120) ? $this->link($s, (string)($i['client'] ?? ''), $id, $i['welcome'], true) : 'no_link'; }
             catch (\Throwable $e) { $answer = 'failed'; error_log("welcome $id: " . $e->getMessage()); }
-            if ($answer === 'ok' || $answer === 'no_email') $this->fleet->note($id, ['welcome' => '']);
+            if ($answer === 'no_email') $this->fleet->note($id, ['welcome' => '']);
             return ["$id welcome $answer"];
         }
         return [];
@@ -181,6 +183,7 @@ final class FleetColleagues
         $foot = $t('This link is for you alone: nobody else received it, not even at {firm}.');
         ($this->mail)($to, $title, "$text\n\n$url\n\n$foot", MailTemplate::page($text, ['title' => $title, 'app' => $s['clients'][$client]['name'] ?? '', 'url' => $url, 'button' => $t('Choose my password'), 'footer' => $foot] + Theme::mailLook($this->stateDir, $i['theme'] ?? [])));
         JsonFile::update($this->file, function (array $d) use ($id) { $d['sent'][$id] = time(); return [$d, null]; });
+        if (($i['welcome'] ?? '') !== '') $this->fleet->note($id, ['welcome' => '']); // whoever asked for it, they have their link
         return 'ok';
     }
 

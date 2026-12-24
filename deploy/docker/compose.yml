@@ -29,6 +29,7 @@ services:
   ollama:                     # embeddings for everyone's memory search; reachable only through Caddy
     image: ollama/ollama:latest
     container_name: talixio-ollama
+    profiles: ["search"]     # not with install-stack.sh --without-search: its image alone is 3.5 GB to download, 9 GB on the disk
     restart: unless-stopped
     environment:
       OLLAMA_NUM_PARALLEL: "2"

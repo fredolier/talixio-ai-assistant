@@ -133,10 +133,10 @@ final class Fleet
         });
     }
 
-    /** Domain, path or subdomains, default limits, shared services. */
-    public function setSettings(array $d): array
+    /** Domain, path or subdomains, default limits, shared services; with a file's clients ($clients, FleetDeployment), in one go: an address may pass from one to the other. */
+    public function setSettings(array $d, array $clients = []): array
     {
-        return $this->mutate(function (array &$s) use ($d) {
+        return $this->mutate(function (array &$s) use ($d, $clients) {
         $set = $s['settings'];
         if (isset($d['domain'])) {
             $dom = strtolower(trim((string)$d['domain']));
@@ -168,7 +168,9 @@ final class Fleet
             }
             $set['eu_lock_hosts'] = implode(',', array_keys($hosts));
         }
-        $s['settings'] = $set;
+        $next = ['settings' => $set, 'clients' => $clients + ($s['clients'] ?? [])];
+        if ($clients || isset($d['domain']) || isset($d['mode'])) self::oneHostEach($next);
+        $s = $next + $s;
         return $set;
         });
     }
@@ -217,6 +219,19 @@ final class Fleet
         $out = [];
         foreach ($s['clients'] ?? [] as $client => $c) if (($c['domain'] ?? '') !== '') $out[$c['domain']] = (string)$client;
         return $out;
+    }
+
+    /** One host, one client, and never the server's own: two sites of one name, and Caddy starts no more, for anyone. @throws \InvalidArgumentException */
+    public static function oneHostEach(array $s): void
+    {
+        $set = $s['settings']; $seen = [$set['domain'] => 'the server itself'];
+        foreach ($s['clients'] ?? [] as $client => $c) {
+            $h = (string)($c['domain'] ?? '');
+            if ($h === '') continue;
+            if (isset($seen[$h])) throw new \InvalidArgumentException("\"$h\" would be the address of both {$seen[$h]} and the client \"$client\"");
+            if ($set['mode'] === 'subdomain' && str_ends_with($h, '.' . $set['domain'])) throw new \InvalidArgumentException("\"$h\" is the address of the client \"$client\": on this server, the names under {$set['domain']} are its people's");
+            $seen[$h] = "the client \"$client\"";
+        }
     }
 
     // ---------- the locked template ----------
@@ -595,12 +610,6 @@ final class Fleet
         $this->reloadCaddy();
     }
 
-    /** What a file says of its clients themselves (FleetDeployment): the firm's name, its address, how many people, what a new person is given. */
-    public function setClients(array $clients): void
-    {
-        $this->mutate(function (array &$s) use ($clients) { $s['clients'] = $clients + ($s['clients'] ?? []); });
-    }
-
     /** One assistant's own fields in fleet.json, when they change nothing of its container. */
     public function note(string $id, array $fields): void
     {
@@ -746,7 +755,7 @@ final class Fleet
     {
         $password = self::password();
         $reset = self::passwordReset(password_hash($password, PASSWORD_DEFAULT));
-        $this->mutate(function (array &$s) use ($id, $reset) { self::has($s, $id); $s['instances'][$id]['reset'] = $reset; });
+        $this->mutate(function (array &$s) use ($id, $reset) { self::has($s, $id); $s['instances'][$id] = ['reset' => $reset, 'welcome' => ''] + $s['instances'][$id]; }); // given by hand: no first link after that
         $this->recreate($id);
         return $password;
     }
@@ -1109,7 +1118,8 @@ final class Fleet
         } elseif ($proxied) { // subdomains: the proxy in front sends *.domain here
             foreach ($ids as $id) $site .= "\t@$id host $id.$dom\n\thandle @$id {\n\t\t" . $to($id) . "\n\t}\n";
         }
-        $out .= $site . $home() . "}\n\n";
+        $theirs = array_unique(array_map(fn($id) => (string)($s['instances'][$id]['client'] ?? ''), $ids)); // a server of one client: its first page is theirs too
+        $out .= $site . $home(count($theirs) === 1 ? (string)($s['clients'][reset($theirs)]['name'] ?? '') : '') . "}\n\n";
         foreach ($firms as $host => $client) { // no admin page there, and none of the other clients' people
             $out .= ($proxied ? "http://$host" : $host) . " {\n$common$office";
             foreach ($away as $id) if (($s['instances'][$id]['client'] ?? '') === $client) $out .= $under($id);

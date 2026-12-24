@@ -23,6 +23,8 @@ check('address: suspended there too', str_contains($b, 'This access is suspended
 check('address: at the server\'s own, they are no more; the admin page and the others stay', !preg_match('/handle @(ada|bob) /', $main) && str_contains($main, 'handle @cid {') && str_contains($main, 'handle @zoe {') && str_contains($main, 'talixio-admin'), $main);
 check('address: only the files Collabora opens with their token still pass there', str_contains($main, "@ada-office path /ada/wopi/*\n") && !str_contains($a, 'office path') && str_contains($a, 'handle /collabora/*'));
 check('address: its first page carries the firm\'s name, as a text Caddy cannot take for its own', str_contains($a, '<h1>Firm A &amp; Co</h1>') && substr_count($a, '`') === substr_count($main, '`') && !str_contains($main, 'Firm'), $a);
+$own = $state; unset($own['instances']['zoe']); $mix = $own; unset($mix['instances']['cid']);
+check('address: a server of one client carries its name on its first page, no other does', str_contains($site($fleet($own)->caddyfile(), 'team.example.com'), '<h1>Firm C</h1>') && str_contains($site($fleet($mix)->caddyfile(), 'team.example.com'), '<h1>Talixio</h1>') && str_contains($main, '<h1>Talixio</h1>'));
 $e = $env($f, 'ada'); $links = json_decode(substr((string)current(preg_grep('/^TALIXIO_LINKS=/', $env($f, 'zoe'))), 14), true);
 check('address: documents are opened from there, and read through the server\'s own name', in_array('TALIXIO_COLLABORA_URL=https://a.example.com/collabora', $e, true) && in_array('TALIXIO_COLLABORA_WOPI_URL=https://team.example.com/ada', $e, true)
     && in_array('TALIXIO_COLLABORA_URL=https://team.example.com/collabora', $env($f, 'cid'), true) && !preg_grep('/WOPI/', $env($f, 'cid')), json_encode($e));
@@ -44,6 +46,11 @@ check('address: nobody is welcomed without an address to write to', str_contains
 $try = fn(array $c, ?Fleet $on = null) => $throws(fn() => (new FleetDeployment($on ?? $f))->run($client($c), false, fn() => null));
 check('address: not another client\'s, nor the server\'s', str_contains($try(['domain' => 'a.example.com']), 'client "firm-e"') && str_contains($try(['domain' => 'team.example.com']), 'the server itself')
     && str_contains($try(['domain' => 'x.team.example.com'], $s), 'its people') && $try(['domain' => 'x.team.example.com']) === '', $try(['domain' => 'a.example.com']));
+// the admin page, or a tool, comes by Fleet itself: two sites of one name in the Caddyfile and Caddy never starts again
+$before = $f->state(); $said = [$throws(fn() => $f->setSettings(['domain' => 'A.example.com'])), $throws(fn() => $f->setSettings(['domain' => 'example.com', 'mode' => 'subdomain'])), $throws(fn() => $f->setSettings([], ['firm-c' => ['domain' => 'own-name.example']]))];
+check('address: the server\'s settings cannot take a firm\'s either, nor a firm another\'s, and nothing is written', str_contains($said[0], 'client "firm-a"') && str_contains($said[1], 'its people') && str_contains($said[2], 'client "firm-c"') && $f->state() === $before, json_encode($said));
+$g = $fleet($state); $g->setSettings(['domain' => 'a.example.com'], ['firm-a' => ['domain' => 'team.example.com'] + $state['clients']['firm-a']]);
+check('address: one file can exchange two of them', $g->url('ada') === 'https://team.example.com/ada/' && $g->url('zoe') === 'https://a.example.com/zoe/' && substr_count($g->caddyfile(), "\na.example.com {") === 1);
 $r = (new FleetDeployment($f))->run($client(['domain' => 'e.example.com']), false, fn() => null);
 check('address: a trial run says the address each would have', $r['created'][0]['url'] === 'https://e.example.com/eve/' && in_array('firm-e: domain "e.example.com"', $r['changes'], true), json_encode($r));
 

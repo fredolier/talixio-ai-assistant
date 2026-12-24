@@ -322,6 +322,13 @@ $wd->run($wfile, true, $quiet); $wf->suspend('wes', true); $t1 = $wc->tick(); $r
 $rules([['POST', '#^/containers/talixio-wes/exec#', 500, ['message' => 'stopped']], $healthy]); $t2 = $wc->tick(); $rules([$healthy]); $t3 = $wc->tick();
 \Talixio\JsonFile::update("$d/welcome-st/colleagues.json", function (array $j) { $j['welcome']['wes'] -= 600; return [$j, null]; }); $t4 = $wc->tick();
 check('welcome: not to someone suspended; one that did not leave is tried again ten minutes later', $t1 === [] && count($t2) === 1 && !str_ends_with($t2[0], ' ok') && $t3 === [] && $t4 === ['wes welcome ok'], json_encode([$t1, $t2, $t3, $t4]));
+// one who came in otherwise never gets, months later, a mail telling them to choose a password
+$waits = fn(string $id): string => $wf->state()['instances'][$id]['welcome'] ?? ''; $wsent = count($wm); $wmail = $wf->state()['settings']['mail']; $wf->setSettings(['mail' => ['host' => '']]);
+foreach (['wat', 'wok', 'wry'] as $id) $wfile['clients']['firm-w']['people'][$id] = ['email' => "$id@w.example"];
+$wd->run($wfile, true, $quiet); $had = array_map($waits, ['wat', 'wok', 'wry']);
+$wf->resetPassword('wat'); $wf->note('wok', ['created' => time() - 8 * 86400]); $wc->tick(); $still = array_map($waits, ['wat', 'wok', 'wry']);
+$wf->setSettings(['mail' => $wmail]); $a = $wc->access('wry', 'fr'); $t1 = $wc->tick();
+check('welcome: dropped once their password was given by hand, a link was asked for otherwise, or a week has passed', $had === ['fr', 'fr', 'fr'] && $still === ['', '', 'fr'] && $a === 'ok' && $waits('wry') === '' && $t1 === [] && count($wm) === $wsent + 1, json_encode([$had, $still, $a, $t1, count($wm) - $wsent]));
 $rules(); $dlog();
 
 // ---------- 1.249.0: how a client's people sign in (FleetSignin, docs/design/signin-mail.md) ----------
