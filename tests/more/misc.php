@@ -419,8 +419,8 @@ check('cli: boot does not set the first password again', $sj['TALIXIO_WEB_PASSWO
 $sj = json_decode((string)file_get_contents("$bdir/settings.json"), true);
 check('cli: boot applies a password reset', str_contains($o, 'password reset') && $sj['TALIXIO_WEB_PASSWORD_HASH'] === '$2y$hash3' && $sj['TALIXIO_RESET_DONE'] === 'n1', $o);
 $kv = fn(string $k): string => (string)(new PDO("sqlite:$bdir/talixio.db"))->query("SELECT v FROM kv WHERE k = '$k'")->fetchColumn();
-check('cli: a reset holds this assistant\'s tickets to the linked ones, and tells the person', strlen($renewal = $kv('access_renewed')) === 16
-    && (int)(new PDO("sqlite:$bdir/talixio.db"))->query("SELECT COUNT(*) FROM notifications")->fetchColumn() === 1, $renewal);
+check('cli: a reset holds this assistant\'s tickets to the linked ones', strlen($renewal = $kv('access_renewed')) === 16
+    && $kv('signin_reset') === 'password', $renewal);
 $sj['TALIXIO_TOTP_SECRET'] = 'ABCDEFGH'; file_put_contents("$bdir/settings.json", json_encode($sj));
 [$c, $o] = $cli(['boot'], ['TALIXIO_RESET' => 'n1:totp'], null, $bdir);
 check('cli: boot does not apply the same reset twice', $o === '' && json_decode((string)file_get_contents("$bdir/settings.json"), true)['TALIXIO_TOTP_SECRET'] === 'ABCDEFGH', $o);
