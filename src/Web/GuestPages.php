@@ -38,9 +38,7 @@ final class GuestPages
         if (!$this->guests->on()) { $this->page(404, $this->t('Not found'), ''); return; }
         if (!in_array($method, ['GET', 'HEAD', 'POST'], true)) { $this->page(405, $this->t('Not allowed'), ''); return; }
         $post = $method === 'POST';
-        // a form sent from another site, or from a neighbouring one, is refused by what the browser says of it
-        $site = strtolower((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
-        if ($post && $site !== '' && $site !== 'same-origin' && $site !== 'none') { $this->page(403, $this->t('Not allowed'), ''); return; }
+        if ($post && Auth::fromOtherSite()) { $this->page(403, $this->t('Not allowed'), ''); return; }
         if (preg_match('#^/guest/join/([A-Za-z0-9_-]{40,64})$#', $path, $m)) { $this->join($m[1], $post); return; }
         $g = $this->guests->current($this->token);
         if (!$g) { $this->signIn($post && $path === '/guest', $path !== '/guest'); return; }

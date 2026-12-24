@@ -5,6 +5,8 @@ namespace Talixio;
 /** All settings come from environment variables (see config/talixio.env.example). */
 final class Config
 {
+    public const MAX_SESSION_HOURS = 2160;      // 90 days
+    public const MAX_TRUST_DAYS = 90;
     /** The providers' own addresses, written once: a server of your own replaces them by its setting, never here. */
     public const OPENAI_API = 'https://api.openai.com/v1';
     public const ANTHROPIC_API = 'https://api.anthropic.com';
@@ -175,6 +177,10 @@ final class Config
     public bool $shellNetwork = false;
     public int $shellTimeout = 120;
     public string $webPassword = '';
+    public string $signinEmail = '';            // 1.249.0: the server asks for a code sent to this address (Auth::signinEmail)
+    public string $signinMailer = '';           // the server's agent, which sends it (FleetSignin); '' = the assistant's own mail account
+    public int $signinTrustDays = 30;           // how long a browser that gave the code is not asked again; 0 = every sign-in
+    public int $sessionHours = 0;               // a sign-in lasts this long, whatever the activity; 0 = as long as the browser keeps it (30 days)
     public string $telegramToken = '';
     /** @var int[] */ public array $telegramAllowed = [];
     public string $ntfyUrl = '';
@@ -418,6 +424,10 @@ final class Config
         $c->shellNetwork = $e('TALIXIO_SHELL_NETWORK', '0') === '1';
         $c->shellTimeout = max(5, min(3600, (int)$e('TALIXIO_SHELL_TIMEOUT', '120')));
         $c->webPassword = $e('TALIXIO_WEB_PASSWORD');
+        $c->signinEmail = trim((string)getenv('TALIXIO_SIGNIN_EMAIL')); // the server's word only, never a saved setting
+        $c->signinMailer = (string)getenv('TALIXIO_SIGNIN_MAILER');
+        $c->signinTrustDays = max(0, min(self::MAX_TRUST_DAYS, (int)$e('TALIXIO_SIGNIN_TRUST_DAYS', '30')));
+        $c->sessionHours = max(0, min(self::MAX_SESSION_HOURS, (int)$e('TALIXIO_SESSION_HOURS', '0')));
         $c->telegramToken = $e('TALIXIO_TELEGRAM_TOKEN');
         $c->telegramAllowed = array_map('intval', array_filter(array_map('trim', explode(',', $e('TALIXIO_TELEGRAM_ALLOWED_IDS'))), 'strlen'));
         $c->ntfyUrl = $e('TALIXIO_NTFY_URL');

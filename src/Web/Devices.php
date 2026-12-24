@@ -12,7 +12,8 @@ final class Devices
     public const IDLE = 60 * 60 * 24 * 30; // the session cookie's lifetime: a device unseen for longer has no session left
     private const TOUCH = 300;            // the last activity is written at most every 5 minutes
 
-    public function __construct(private Store $store)
+    /** @param int $lasts seconds a sign-in lasts, whatever the activity (1.249.0, TALIXIO_SESSION_HOURS); 0 = no such limit */
+    public function __construct(private Store $store, private int $lasts = 0)
     {
         $store->q('CREATE TABLE IF NOT EXISTS devices(id TEXT PRIMARY KEY, browser TEXT NOT NULL, os TEXT NOT NULL, via TEXT NOT NULL,
             by_dev TEXT NOT NULL DEFAULT \'\', created INTEGER NOT NULL, last INTEGER NOT NULL, ip TEXT NOT NULL DEFAULT \'\')');
@@ -32,16 +33,18 @@ final class Devices
     /** Is this device still signed in? Its last activity is noted on the way (at most every TOUCH seconds). */
     public function seen(string $id, string $ip = ''): bool
     {
-        $last = $this->store->q('SELECT last FROM devices WHERE id = ?', [$id])->fetchColumn();
-        if ($last === false) return false;
-        if ((int)$last < time() - self::TOUCH) $this->store->q('UPDATE devices SET last = ?, ip = ? WHERE id = ?', [time(), $ip, $id]);
+        $d = $this->store->q('SELECT created, last FROM devices WHERE id = ?', [$id])->fetch();
+        if (!$d) return false;
+        if ($this->lasts > 0 && (int)$d['created'] <= time() - $this->lasts) { $this->revoke($id); return false; }
+        if ((int)$d['last'] < time() - self::TOUCH) $this->store->q('UPDATE devices SET last = ?, ip = ? WHERE id = ?', [time(), $ip, $id]);
         return true;
     }
 
     /** The devices, the most recently active first; the ones unseen for longer than a session lasts are dropped. */
     public function list(): array
     {
-        $this->store->q('DELETE FROM devices WHERE last < ?', [time() - self::IDLE]);
+        $this->store->q('DELETE FROM devices WHERE last < ?', [time() - max(self::IDLE, $this->lasts)]);
+        if ($this->lasts > 0) $this->store->q('DELETE FROM devices WHERE created <= ?', [time() - $this->lasts]);
         return array_map(fn($d) => ['id' => $d['id'], 'browser' => $d['browser'], 'os' => $d['os'], 'via' => $d['via'], 'by' => $d['by_dev'],
             'created' => (int)$d['created'], 'last' => (int)$d['last'], 'ip' => $d['ip']],
             $this->store->q('SELECT * FROM devices ORDER BY last DESC, created DESC')->fetchAll());

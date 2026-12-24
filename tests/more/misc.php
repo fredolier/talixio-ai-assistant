@@ -418,6 +418,9 @@ check('cli: boot does not set the first password again', $sj['TALIXIO_WEB_PASSWO
 [$c, $o] = $cli(['boot'], ['TALIXIO_RESET' => 'n1:password:$2y$hash3'], null, $bdir);
 $sj = json_decode((string)file_get_contents("$bdir/settings.json"), true);
 check('cli: boot applies a password reset', str_contains($o, 'password reset') && $sj['TALIXIO_WEB_PASSWORD_HASH'] === '$2y$hash3' && $sj['TALIXIO_RESET_DONE'] === 'n1', $o);
+$kv = fn(string $k): string => (string)(new PDO("sqlite:$bdir/talixio.db"))->query("SELECT v FROM kv WHERE k = '$k'")->fetchColumn();
+check('cli: a reset holds this assistant\'s tickets to the linked ones', strlen($renewal = $kv('access_renewed')) === 16
+    && $kv('signin_reset') === 'password', $renewal);
 $sj['TALIXIO_TOTP_SECRET'] = 'ABCDEFGH'; file_put_contents("$bdir/settings.json", json_encode($sj));
 [$c, $o] = $cli(['boot'], ['TALIXIO_RESET' => 'n1:totp'], null, $bdir);
 check('cli: boot does not apply the same reset twice', $o === '' && json_decode((string)file_get_contents("$bdir/settings.json"), true)['TALIXIO_TOTP_SECRET'] === 'ABCDEFGH', $o);
@@ -442,7 +445,7 @@ check('cli: an empty password makes one up', $c === 0 && preg_match('/New app pa
 [$c, $o] = $cli(['totp']);
 check('cli: totp says whether two-step sign-in is on', $c === 0 && str_contains($o, 'Two-step sign-in is off.'), $o);
 [$c, $o] = $cli(['totp', 'off']);
-check('cli: totp off turns it off', $c === 0 && str_contains($o, 'Two-step sign-in is off. Turn it on again'), $o);
+check('cli: totp off turns it off', $c === 0 && str_contains($o, 'Two-step sign-in is off, the passkeys no longer work'), $o);
 [$c, , $e] = $cli(['signal', 'register']);
 check('cli: signal without a number is refused', $c === 1 && str_contains($e, 'Settings → Signal'), $e);
 $sent = "$d/signal-sent.txt"; @unlink($sent);

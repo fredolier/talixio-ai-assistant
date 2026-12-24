@@ -51,7 +51,7 @@ function setNotes() {
     model: s.model_problem ? ['w', t('to set up')] : i.budget ? ['w', t('budget reached')] : simpleOn() ? null : ['o', shortModel(s.model || '')],
     channels: i.channels != null && !(simpleOn() && !i.channels) ? [i.channels ? 'o' : 'w', t('{n} active', { n: i.channels })] : null,
     accounts: i.accounts != null ? [i.accounts ? 'o' : '', t('{n} connected', { n: i.accounts })] : null,
-    security: i.totp != null ? (i.totp ? ['o', t('two-step on')] : ['w', t('two-step off')]) : null,
+    security: i.totp != null ? (i.totp || i.mailstep ? ['o', t('two-step on')] : ['w', t('two-step off')]) : null,
     system: i.update ? ['w', t('update available')] : null,
   };
 }
@@ -66,7 +66,7 @@ function setHealth() {
   if (s.budget?.state === 'blocked') pts.push(['model', t('The budget is reached')]);
   if (state.status && !s.worker_online) simpleOn() || pts.push(['system', t('The background worker is not running')]);
   if (i.update && !simpleOn()) pts.push(['system', t('An update is available')]);
-  if (i.totp === false) pts.push(['security', t('Two-step sign-in is off')]);
+  if (i.totp === false && !i.mailstep) pts.push(['security', t('Two-step sign-in is off')]);
   const b = $('#set-health');
   b.hidden = simpleOn() && !pts.length; b.classList.toggle('warn', pts.length > 0); b.classList.toggle('ok', !pts.length && !!state.status);
   $('#sh-title').textContent = !state.status ? t('Checking…') : pts.length ? (pts.length === 1 ? t('1 point to review') : t('{n} points to review', { n: pts.length })) : t('Everything looks fine');

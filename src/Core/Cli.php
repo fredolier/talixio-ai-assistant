@@ -73,14 +73,16 @@ final class Cli
                     if (($h = (string)getenv('TALIXIO_INIT_PASSWORD_HASH')) !== '' && ($over['TALIXIO_WEB_PASSWORD_HASH'] ?? '') === '' && !isset($over['TALIXIO_INIT_DONE'])) {
                         $over['TALIXIO_WEB_PASSWORD_HASH'] = $h; $over['TALIXIO_INIT_DONE'] = '1';
                     }
-                    $r = (string)getenv('TALIXIO_RESET'); // "<nonce>:password:<hash>" or "<nonce>:totp", applied once
+                    $reset = ''; $r = (string)getenv('TALIXIO_RESET'); // "<nonce>:password:<hash>" or "<nonce>:totp", applied once
                     if ($r !== '' && ($over['TALIXIO_RESET_DONE'] ?? '') !== strtok($r, ':')) {
                         [$nonce, $what, $hash] = array_pad(explode(':', $r, 3), 3, '');
                         if ($what === 'password' && $hash !== '') { $over['TALIXIO_WEB_PASSWORD_HASH'] = $hash; echo "password reset\n"; }
-                        if ($what === 'totp') { unset($over['TALIXIO_TOTP_SECRET']); echo "two-step sign-in turned off\n"; }
-                        $over['TALIXIO_RESET_DONE'] = $nonce;
+                        if ($what === 'totp') { $over = Settings::lostPhone($over); echo "two-step sign-in turned off\n"; }
+                        $app->links()->renewed(); // before the new password works: the linked assistants ask before opening from here
+                        $over['TALIXIO_RESET_DONE'] = $nonce; $reset = $what;
                     }
                     Settings::write($dir, $over);
+                    if ($reset !== '') (new Auth($app))->afterReset($reset);
                     return 0;
                 case 'drain': // before an update: start no new job, print how many are still running
                     if (($argv[2] ?? '') === 'off') { @unlink(Jobs::drainFile($app->cfg->dataDir)); return 0; }
@@ -158,17 +160,30 @@ final class Cli
                     if (($argv[2] ?? '') === 'done') return $st->mark((string)($argv[3] ?? ''), (string)($argv[4] ?? ''), (string)($argv[5] ?? ''), (string)($argv[6] ?? '')) ? 0 : 1;
                     echo json_encode($st->outbox(true), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
                     return 0;
+                case 'colleagues': // run by the server's agent: what the manager's page shows, and the requests it answered
+                    return (new Colleagues($app))->told((string)($argv[2] ?? '')) ? 0 : 1;
+                case 'access-link': // run by the server's agent: HASH UNTIL new|again: the link that lets this person choose a password, once
+                    return (new Welcome($app))->open((string)($argv[2] ?? ''), (int)($argv[3] ?? 0), ($argv[4] ?? '') === 'new') ? 0 : 1;
                 case 'password': // reset the web app password (forgotten), read from stdin or generated
                     $pw = stream_isatty(STDIN) ? '' : trim((string)fgets(STDIN));
                     if ($pw === '') $pw = substr(strtr(base64_encode(random_bytes(18)), '+/=', 'xyz'), 0, 20);
                     if (mb_strlen($pw) < 12) { fwrite(STDERR, "at least 12 characters\n"); return 1; }
+                    $app->links()->renewed();
                     Settings::setPassword($app->cfg->dataDir, $pw);
                     echo "New app password: $pw\nEvery device has to sign in again.\n";
                     return 0;
                 case 'totp': // "totp off": turn two-step sign-in off (lost phone)
                     if (($argv[2] ?? '') !== 'off') { echo 'Two-step sign-in is ' . ((new Auth($app))->totpEnabled() ? 'on' : 'off') . ". Turn it off with: talixio totp off\n"; return 0; }
-                    Settings::setTotp($app->cfg->dataDir, '');
-                    echo "Two-step sign-in is off. Turn it on again in Settings.\n";
+                    Settings::write($app->cfg->dataDir, Settings::lostPhone(Settings::load($app->cfg->dataDir)));
+                    (new Auth($app))->signOutAll(true);
+                    echo "Two-step sign-in is off, the passkeys no longer work and every device is signed out. Turn it on again in Settings.\n";
+                    return 0;
+                case 'signin-email': // "signin-email off": no code by email any more (the mailbox is lost, or the mail server is down)
+                    $a = new Auth($app);
+                    if (($argv[2] ?? '') !== 'off') { echo 'The sign-in code by email is ' . ($a->signinEmail() !== '' ? 'on' : 'off') . ". Turn it off with: talixio signin-email off\n"; return 0; }
+                    if ($a->signinEmailLocked()) { fwrite(STDERR, "It is set on this server's admin page: turn it off there.\n"); return 1; }
+                    Settings::setSigninEmail($app->cfg->dataDir, '');
+                    echo "The sign-in code by email is off. Turn it on again in Settings.\n";
                     return 0;
                 case 'signal': // signal-cli for the assistant's number (register, verify, link...); in the container, where Settings hold the number
                     $c = $app->cfg;
@@ -177,7 +192,7 @@ final class Cli
                     $p = proc_open(array_merge([$c->signalCli, '--config', $c->dataDir . '/signal', '-a', $c->signalNumber], array_slice($argv, 2)), [STDIN, STDOUT, STDERR], $pipes);
                     return is_resource($p) ? proc_close($p) : 1;
                 default:
-                    fwrite(STDERR, "usage: talixio version|worker|chat|doctor|sandbox-check|tell-update ok/failed VERSION|cleanup|backup|password|totp [off]|signal ARGS|transfer-pull URL CODE [--final] [--url URL]|mcp|index|job ID|drain [off]|store-outbox [done KEY HASH STATUS NOTE]\n");
+                    fwrite(STDERR, "usage: talixio version|worker|chat|doctor|sandbox-check|tell-update ok/failed VERSION|cleanup|backup|password|totp [off]|signin-email [off]|signal ARGS|transfer-pull URL CODE [--final] [--url URL]|mcp|index|job ID|drain [off]|store-outbox [done KEY HASH STATUS NOTE]\n");
                     return 2;
             }
         } catch (\Throwable $e) {
