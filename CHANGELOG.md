@@ -3,6 +3,19 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.250.0 (2026-12-24)
+- Leading an objective works as well whatever the AI provider. For the European and OpenAI-compatible models
+  (open-weight ones behind vLLM, Mistral, OVHcloud, AKI.IO…), a tool call that only Claude got right before is now read:
+  - a call written in the text (`<tool_call>{…}</tool_call>`, or one JSON object naming an offered tool) runs as a real
+    call, but not a call quoted in prose;
+  - arguments fenced in ```json or with a trailing comma are repaired; unreadable ones go back to the model as an error to
+    correct, instead of running the tool with nothing;
+  - an unknown tool name gets the closest names and tools_more.
+- `goal_point` and `goal_decision` come with the team's tools when tools are focused, so a wake or a talk about an objective
+  always has them.
+- `tests/more/coordination.php`: the coordination bench, the same situations (Fred's free messages, an objective's point and
+  decisions, the wakes) checked for every provider, without a model.
+
 ## 1.247.0 (2026-12-24)
 - **Nothing technical for a lawyer.** With the profession *Lawyer*, model names, connectors, server names, set-up steps, token
   tables and updates are out of sight, on every page and in the settings. *Show technical details* (Settings → Essentials →
