@@ -43,7 +43,7 @@ async function commOpen(id) {
     d.ed = await makeMdEditor(body, r.text, { reading: true, locked: !r.edit, onChange: () => commChanged(d) });
     if (commDoc !== d) { d.ed.destroy(); return; }
   } else if (note) {
-    body.innerHTML = `<textarea class="md-src editor no-i18n" readonly aria-label="${esc(f.name)}"></textarea>`;
+    body.innerHTML = `<textarea class="md-src editor no-i18n" rows="20" readonly aria-label="${esc(f.name)}"></textarea>`;
     const a = body.firstChild; a.value = r.text; a.oninput = () => commChanged(d);
     d.ed = { get value() { return a.value; }, read: on => { a.readOnly = on; }, focus: () => a.focus(), saved() {}, destroy() {}, sync(x) { a.value = x; } };
   } else body.innerHTML = (['image', 'pdf'].includes(f.kind) ? `<img class="comm-thumb" src="api/commons/${f.kind === 'image' ? 'view' : 'thumb'}/${f.id}" alt="">` : '')

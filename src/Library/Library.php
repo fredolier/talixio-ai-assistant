@@ -562,7 +562,7 @@ final class Library
      * $draft (1.229.0): the editing session of a save made by itself while the person types. One version is kept per session
      * (what the file was before it), and the text is read and indexed once the typing pauses (Files::replace).
      */
-    public function saveNote(string $folder, string $name, string $content, ?int $id = null, ?string $rev = null, string $draft = ''): array
+    public function saveNote(string $folder, string $name, string $content, ?int $id = null, ?string $rev = null, string $draft = '', bool $new = false): array
     {
         $files = $this->app->files();
         if ($id !== null) {
@@ -593,7 +593,7 @@ final class Library
             if (!isset(self::TEXT_TYPES[strtolower(pathinfo($name, PATHINFO_EXTENSION))])) $name .= '.md';
             $tmp = tempnam(sys_get_temp_dir(), 'note');
             file_put_contents($tmp, $content);
-            $id = $files->save($tmp, $name, self::textMime($name), $folder, true); // same name: a new version of that file
+            $id = $files->save($tmp, $name, self::textMime($name), $folder, !$new); // same name: a new version of that file; $new: always another one, numbered
             if (self::isNoteName($name)) $this->app->fileRepository()->set($id, ['note' => 1]);
         }
         $files->text($id); // small: index right away

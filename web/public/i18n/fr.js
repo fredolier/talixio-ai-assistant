@@ -5863,6 +5863,8 @@ window.I18N.fr = {
   "Unknown right.": "Droit inconnu.",
   "There are too many folders here: put this one inside another.": "Il y a trop de dossiers ici : placez celui-ci dans un autre.",
   "Give the folder a name.": "Donnez un nom au dossier.",
+  "This name is too long, or there are too many folders inside one another.": "Ce nom est trop long, ou il y a trop de dossiers les uns dans les autres.",
+  "Documents of a folder with this name are in the trash: bring them back, or choose another name.": "Des documents d’un dossier de ce nom sont dans la corbeille : remettez-les en place, ou choisissez un autre nom.",
   "Choose another name for this folder.": "Choisissez un autre nom pour ce dossier.",
   "Your access to the common library is closed.": "Votre accès à la bibliothèque commune est fermé.",
   "The common library does not answer. Try again in a moment.": "La bibliothèque commune ne répond pas. Réessayez dans un instant.",

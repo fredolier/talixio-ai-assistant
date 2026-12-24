@@ -1330,7 +1330,7 @@ final class Tools
     }
 
     /** Never allowed without asking, whatever TALIXIO_AUTO_APPROVE says: installing on the user's machines (talixio-debian D-8). */
-    public const ALWAYS_ASK = ['infra_execute', 'dolibarr_invoice_draft', 'money_spend_over'];
+    public const ALWAYS_ASK = ['common_save', 'infra_execute', 'dolibarr_invoice_draft', 'money_spend_over'];
 
     /** Called by the model. Sensitive tools become approval requests. */
     /** Set by ShieldedProvider while a model runs (pseudonymisation): arguments restored, results masked for it. */
@@ -1370,6 +1370,7 @@ final class Tools
         if ($name === 'connector_install_github' && empty($args['commit'])) { // what the user approves is pinned to the commit the address points to now (audit S6)
             try { $args['commit'] = ConnectorPackage::commitOf((string)($args['url'] ?? '')); } catch (\Throwable $e) { return 'error: ' . $e->getMessage(); }
         }
+        if ($name === 'common_save') $args['from'] = $this->app->privacy()->effective(); // what was read, kept until the approval (CommonsTools::mayPut)
         $guard = isset($this->tools[$name]) && !$this->needsApproval($name) ? $this->afterUntrusted($name, $args) ?? $this->intoGuests($name, $args) : null;
         if (isset($this->tools[$name]) && ($this->needsApproval($name) || $guard !== null)) {
             $routine = $guard !== null && Routines::grantable($name) ? $this->app->routine : 0; // "always allow" can then grant it to the routine

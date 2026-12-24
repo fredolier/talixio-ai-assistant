@@ -30,7 +30,7 @@ final class CommonsTools
             ['folder' => ['type' => 'string']], [],
             function (array $a) use ($lib) {
                 $folder = trim((string)($a['folder'] ?? ''));
-                if ($folder === '' || $folder === '/') return self::DATA . "\n" . (implode("\n", array_map(fn($f) => "- {$f['path']} ({$f['total']} documents, {$f['level']}, " . ($f['edit'] ? 'the user can edit' : 'read only') . ')', $lib()->get('home')['folders'])) ?: 'no folder is open to the user yet');
+                if ($folder === '' || $folder === '/') return self::DATA . "\n" . (implode("\n", array_map(fn($f) => "- {$f['path']} ({$f['total']} documents, {$f['level']}, " . ($f['edit'] ? 'the user can edit' : 'read only') . ')', array_filter($lib()->get('home')['folders'], fn($f) => $this->app->privacy()->mayRead($f['level'])))) ?: 'no folder that this conversation may read is open to the user');
                 $l = $lib()->get('list', ['folder' => $folder]);
                 if (!$this->readable([['level' => $l['level'], 'name' => $folder]])) return $this->closed();
                 return self::DATA . "\n" . (implode("\n", [...array_map(fn($d) => "- {$d['path']}/", $l['folders']), ...array_map(fn($f) => "- {$f['name']} (common document {$f['id']}, changed " . date('Y-m-d', $f['changed']) . " by {$f['by']})", $l['files'])]) ?: 'empty');
@@ -46,12 +46,22 @@ final class CommonsTools
         $this->tools->register('common_save', "Write a note (Markdown) in the common library of the user's firm, where colleagues will read it. Only when the user asks. It is always a new document. The user approves first.",
             ['folder' => ['type' => 'string', 'description' => 'a folder the user can edit, from common_list'], 'name' => ['type' => 'string'], 'content' => ['type' => 'string', 'description' => 'Markdown']], ['folder', 'name', 'content'],
             function (array $a) use ($lib) {
-                $folder = (string)$a['folder'];
-                CommonsClient::mayPut($this->app->privacy()->effective(), (string)$lib()->get('list', ['folder' => $folder])['level']);
+                $folder = (string)$a['folder']; $this->mayPut($a);
                 $f = $lib()->post('note', ['folder' => $folder, 'name' => (string)$a['name'], 'text' => (string)$a['content']])['file'];
                 return 'saved in the common library: ' . self::link($f);
             },
-            fn(array $a) => 'Write « ' . mb_substr((string)($a['name'] ?? ''), 0, 120) . ' » in the common library, in ' . mb_substr((string)($a['folder'] ?? ''), 0, 200) . ". Your colleagues will read it:\n" . mb_substr((string)($a['content'] ?? ''), 0, 1200));
+            fn(array $a) => $this->mayPut($a) . 'Write « ' . mb_substr((string)($a['name'] ?? ''), 0, 120) . ' » in the common library, in ' . mb_substr((string)($a['folder'] ?? ''), 0, 200) . ". Your colleagues will read it:\n" . mb_substr((string)($a['content'] ?? ''), 0, 1200));
+    }
+
+    /**
+     * Refused before the person is asked, while what this work read is known; and again when they have agreed, in another request, from the
+     * level kept with it ($a['from'], Tools::runInner): the folder may have changed meanwhile.
+     */
+    private function mayPut(array $a): string
+    {
+        $now = $this->app->privacy()->effective(); $from = (string)($a['from'] ?? $now);
+        CommonsClient::mayPut(Privacy::rank($from) > Privacy::rank($now) ? $from : $now, (string)$this->app->commonsClient()->get('list', ['folder' => (string)$a['folder']])['level']);
+        return '';
     }
 
     private static function link(array $f): string { return '[' . preg_replace('/[\[\]]/', '', (string)$f['name']) . "](/commons/{$f['id']})"; }

@@ -20,6 +20,8 @@ final class Commons
     public const MAY = ['none', 'read', 'edit'];
     public const LEVELS = ['internal', 'confidential'];  // Secret is one person's: it has no place in what is shared
     public const FOLDER_MAX = 200;                       // folders at the top
+    private const FOLDERS_ALL = 5000;                    // … and in all
+    private const NAME_MAX = 100;
     private const LOG_DAYS = 365;
     private const PIECE = 600;                           // seconds during which the pieces of a recording, or the saves of a text being written, are one line of the journal
 
@@ -99,7 +101,8 @@ final class Commons
     /** The folders at the top open to this person; to a manager, with who may do what in them. */
     public function home(array $who): array
     {
-        $count = array_column($this->app->library()->tree(), 'total', 'path'); $out = [];
+        $count = []; $out = [];
+        foreach ($this->app->fileRepository()->folders() as $r) $count[self::top((string)$r['folder'])] = ($count[self::top((string)$r['folder'])] ?? 0) + (int)$r['n'];
         foreach ($this->rows->folders() as $f) {
             $may = $this->may($who, $f['path']);
             if ($may === 'none') continue;
@@ -183,9 +186,8 @@ final class Commons
         if ($id === null) {
             $folder = $this->place($who, $folder, true); $name = Library::cleanName($name);
             if ($name === '') throw new \InvalidArgumentException('Give the document a name.');
-            if (!Library::isNoteName($name)) $name .= '.md';
-            $name = $this->app->library()->freeName($folder, $name); // never over a colleague's
-            return $this->done($who, 'add', $this->by($who, fn() => $this->app->library()->saveNote($folder, $name, $text)));
+            if (!Library::isNoteName($name)) $name = mb_substr($name, 0, self::NAME_MAX) . '.md';
+            return $this->done($who, 'add', $this->by($who, fn() => $this->app->library()->saveNote($folder, $name, $text, new: true)));
         }
         $f = $this->file($who, $id, true);
         if ($rev === '') throw new Conflict('This document was changed by someone else since you opened it.');
@@ -224,7 +226,8 @@ final class Commons
     /** A folder inside one that can be edited. */
     public function createFolder(array $who, string $in, string $name): string
     {
-        $path = Library::join($this->place($who, $in, true), self::folderName($name));
+        $path = self::whole(Library::join($this->place($who, $in, true), self::folderName($name)));
+        if ((int)$this->app->store->q('SELECT COUNT(*) FROM folders')->fetchColumn() >= self::FOLDERS_ALL) throw new \InvalidArgumentException('There are too many folders here: put this one inside another.');
         if ($this->app->library()->exists($path)) throw new \InvalidArgumentException('A folder has this name already.');
         $this->log($who, 'folder', $path);
         return $this->app->library()->createFolder($path);
@@ -234,9 +237,10 @@ final class Commons
     {
         $folder = $this->place($who, $folder, true); $top = self::top($folder) === $folder;
         if ($top) $this->manager($who);
-        $to = $top ? self::topPath($name) : Library::join(Library::parent($folder), self::folderName($name));
+        $to = $top ? self::topPath($name) : self::whole(Library::join(Library::parent($folder), self::folderName($name)));
         if ($to === $folder) return $folder;
         if ($this->app->library()->exists($to)) throw new \InvalidArgumentException('A folder has this name already.');
+        if ($top) $this->notInTrash($to);
         $this->app->library()->moveFolder($folder, $to);
         if ($top) $this->rows->renameFolder($folder, $to); // between the two nobody finds it: closed, never open to the wrong people
         $this->log($who, 'rename', "$folder → $to");
@@ -265,6 +269,7 @@ final class Commons
         foreach ($people as $id => $may) if (!in_array((string)$id, $known, true) || !in_array($may, ['read', 'edit'], true)) throw new \InvalidArgumentException('Unknown right.');
         $was = $this->rows->folder($path);
         if ($new === (bool)$was) throw new \InvalidArgumentException($new ? 'A folder has this name already.' : 'This folder does not exist, or is not open to you.');
+        if ($new) $this->notInTrash($path);
         if ($new && count($this->rows->folders()) >= self::FOLDER_MAX) throw new \InvalidArgumentException('There are too many folders here: put this one inside another.');
         $this->app->library()->createFolder($path);
         $this->rows->setFolder($path, $everyone, $level, $people);
@@ -278,7 +283,7 @@ final class Commons
     public function restore(array $who, int $id, string $folder, int $at): string
     {
         $this->manager($who);
-        $to = (string)$this->app->library()->restore($id ?: null, $folder, $at)['folder']; $top = self::top($to);
+        $to = (string)$this->by($who, fn() => $this->app->library()->restore($id ?: null, $folder, $at))['folder']; $top = self::top($to);
         if (!$this->rows->folder($top)) $this->rows->setFolder($top, 'none', 'confidential', []);
         $this->log($who, 'restore', $to);
         return $to;
@@ -299,10 +304,19 @@ final class Commons
         return $n !== '' && $n !== '.' && $n !== '..' ? $n : throw new \InvalidArgumentException('Give the folder a name.');
     }
 
+    /** A path the library keeps as it is: it cuts the long ones, and the rights would be on another folder than the documents. */
+    private static function whole(string $path): string { return Library::normalize($path) === $path ? $path : throw new \InvalidArgumentException('This name is too long, or there are too many folders inside one another.'); }
+
+    /** A new folder does not take the name of one whose documents are in the trash: brought back, they would be open to its people. */
+    private function notInTrash(string $top): void
+    {
+        foreach ($this->app->library()->trash() as $x) if (mb_strtolower(self::top((string)($x['path'] ?? $x['folder']))) === mb_strtolower($top)) throw new \InvalidArgumentException('Documents of a folder with this name are in the trash: bring them back, or choose another name.');
+    }
+
     /** A folder at the top. Not the names an assistant gives a meaning to: a page in its /Agents may run scripts, its /FAQ is Talixio's own. */
     private static function topPath(string $name): string
     {
-        $path = '/' . self::folderName($name);
+        $path = self::whole('/' . self::folderName($name));
         return in_array(mb_strtolower($path), ['/agents', '/faq'], true) ? throw new \InvalidArgumentException('Choose another name for this folder.') : $path;
     }
 

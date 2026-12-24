@@ -116,9 +116,21 @@ check('commons: a folder deleted comes back closed to all but the manager', $bac
 $log = $ann('/api/commons/journal')['log']; $what = array_unique(array_column($log, 'action')); sort($what);
 check('commons: the journal says who did what', !array_diff(['add', 'change', 'delete', 'download', 'folder', 'move', 'rename', 'restore', 'rights', 'view'], $what) && in_array('Cyd Fox', array_column($log, 'name'), true) && !isset($log[0]['person']), json_encode($what));
 
+// ---- the attacks of the review, replayed ----
+$ann('/api/commons/note', ['folder' => '/Associates', 'name' => 'Bonus', 'text' => 'x']); $ann('/api/commons/folder-delete', ['folder' => '/Associates']);
+check('commons: a folder whose documents are in the trash is not replaced by an open one', $share($ann, 'Associates', 'read')['_code'] === 400 && $share($ann, 'associates', 'read')['_code'] === 400 && $ann('/api/commons/folder-rename', ['folder' => '/Templates', 'name' => 'Associates'])['_code'] === 400);
+check('commons: a name the library would cut is refused, or the rights would be on another folder', $share($ann, str_repeat('n', 81), 'read')['_code'] === 400 && $ann('/api/commons/folder-rename', ['folder' => '/Templates', 'name' => str_repeat('n', 90)])['_code'] === 400
+    && $bob('/api/commons/folder', ['in' => '/Cases', 'name' => str_repeat('n', 81)])['_code'] === 400 && $share($ann, str_repeat('n', 80), 'read')['_code'] === 200);
+$n1 = $note($bob, '/Cases', str_repeat('z', 130), 'mine')['file']; $n2 = $note($cyd, '/Cases', str_repeat('z', 130), 'yours')['file'];
+check('commons: two notes with one long name are two notes', $n1['id'] !== $n2['id'] && $bob("/api/commons/text/{$n1['id']}")['text'] === 'mine', json_encode([$n1, $n2]));
+
 // ---- someone leaves ----
+$share($ann, 'Closing', 'none', ['cyd' => 'edit']);
 $tell(['ann', 'bob']);
 check('commons: suspended or gone, refused at the next request; what they shared stays', $cyd('/api/commons/home')['_code'] === 403 && $cyd("/api/commons/download/$tid")['_code'] === 401 && in_array($c2['name'], $names($list($bob, '/Cases')), true), json_encode($cyd('/api/commons/home')));
+// cyd is away: the manager closes it without seeing what they had
+$share($ann, 'Closing', 'none', [], false); $tell(['ann', 'bob', 'cyd']);
+check('commons rights: a folder closed while someone was away is closed to them too', $list($cyd, '/Closing')['_code'] === 404); $tell(['ann', 'bob']);
 $share($ann, 'Reserved', 'none', ['bob' => 'read']);
 $tell(['ann', 'bob', 'cyd'], ['bob' => $since + 5]);
 check('commons: their identifier given to someone else opens nothing of theirs', $bob('/api/commons/home')['_code'] === 403 && !in_array('Reserved', array_column($lib('/api/commons/home', null, 'x', '', ['Authorization: Bearer bob:' . Commons::key($secret, 'bob', $since + 5)])['folders'], 'name'), true));
@@ -136,6 +148,15 @@ check('commons tools: they are untrusted reads, and a save that asks', !array_di
 check('commons tools: the store of the whole server steps aside', !in_array('asset_publish', $app->tools->names(), true) && in_array('common_save', $app->tools->names(), true) && !in_array('common_save', $app->tools->only('job')->names(), true));
 $no = function (string $from, string $to): bool { try { CommonsClient::mayPut($from, $to); return false; } catch (CommonsRefused) { return true; } };
 check('commons levels: nothing goes down, nothing Secret is shared', [$no('internal', 'internal'), $no('internal', 'confidential'), $no('confidential', 'confidential'), $no('confidential', 'internal'), $no('secret', 'confidential')] === [false, false, false, true, true]);
+// what was read is known when the save is asked, and forgotten when it is approved, in another request (found by the review)
+$level = new ReflectionProperty(Privacy::class, 'taint'); $was = $level->getValue(); $pend = fn() => (int)$app->store->q("SELECT COUNT(*) FROM approvals WHERE tool = 'common_save'")->fetchColumn();
+$save = ['folder' => '/Cases', 'name' => 'Leak', 'content' => 'what a Confidential folder says'];
+Privacy::raise('confidential'); $r = $run('common_save', $save + ['from' => 'internal']); $level->setValue(null, $was);
+check('commons tools: what comes from a Confidential document is not even proposed for an open folder', str_contains($r, 'Confidential') && $pend() === 0, $r);
+$r = $run('common_save', ['name' => 'Fair', 'from' => 'internal'] + $save); $ap = $app->store->q("SELECT * FROM approvals WHERE tool = 'common_save'")->fetch() ?: [];
+check('commons tools: a note asks first, whatever is allowed without asking', $pend() === 1 && !in_array('Fair.md', $names($list($bob, '/Cases')), true) && in_array('common_save', Tools::ALWAYS_ASK, true), $r);
+check('commons tools: approved, it is written; its level is checked again', str_contains($app->tools->execute('common_save', json_decode((string)($ap['args'] ?? '{}'), true)), '(/commons/') && in_array('Fair.md', $names($list($bob, '/Cases')), true)
+    && str_contains($app->tools->execute('common_save', ['from' => 'confidential'] + $save), 'Confidential') && !in_array('Leak.md', $names($list($bob, '/Cases')), true));
 putenv('TALIXIO_COMMONS_URL=http://127.0.0.1:' . free_port());
 $down = $run('common_search', ['query' => 'x']);
 check('commons: a library that does not answer is said, nothing breaks', str_contains($down, 'does not answer'), $down);

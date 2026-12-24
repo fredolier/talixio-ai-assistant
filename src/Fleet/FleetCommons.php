@@ -14,6 +14,7 @@ namespace Talixio;
 final class FleetCommons
 {
     public const PORT = 8767;            // Caddy's door for the assistants (Fleet::caddyfile)
+    public const PREFIX = 'lib-';        // of a library's identifier, given to nobody
     private const NAME = 'Common library';
     /** What the admin page does to a library: the rest is for somebody's assistant. */
     public const ACTIONS = ['start', 'stop', 'restart', 'recreate', 'logs', 'doctor', 'backup', 'limits', 'remove'];
@@ -23,7 +24,7 @@ final class FleetCommons
     public function __construct(private Fleet $fleet, string $stateDir) { $this->file = "$stateDir/commons.json"; }
 
     /** The identifier of a client's library, the same at each application of its file. */
-    private static function idFor(string $client): string { return 'lib-' . (strlen($client) <= 26 ? $client : substr($client, 0, 17) . '-' . substr(sha1($client), 0, 8)); }
+    private static function idFor(string $client): string { return self::PREFIX . (strlen($client) <= 26 ? $client : substr($client, 0, 17) . '-' . substr(sha1($client), 0, 8)); }
 
     public static function is(array $i): bool { return !empty($i['library']); }
 

@@ -370,9 +370,11 @@ check('common library: no longer in the file, it is named and stays', str_contai
 // removed without its documents: only the same client's library finds them again, never a person given that name
 $lf->remove('lib-firm-l'); $rules([['GET', '#^/volumes/talixio-lib-firm-l#', 200, ['Name' => 'v']]]);
 $stolen = $throws(fn() => $lf->create('lib-firm-l', 'Me', 'me@x.example')); $r = $ld->run($lfile, true, $quiet);
-check('common library: made again, it finds its documents, and nobody else does', str_contains($stolen, 'former') && ($r['error'] ?? '') === '' && !empty($lf->state()['instances']['lib-firm-l']['library']), $stolen . json_encode($r));
-$rules(); $lf->remove('lib-firm-l', true); $lf->create('lib-firm-l', 'By Hand'); $r = $ld->run($lfile, true, $quiet);
+check('common library: made again, it finds its documents, and nobody else does', str_contains($stolen, 'common library') && ($r['error'] ?? '') === '' && !empty($lf->state()['instances']['lib-firm-l']['library']), $stolen . json_encode($r));
+$rules(); $lf->remove('lib-firm-l', true); $throws(fn() => \Talixio\JsonFile::update("$d/library-st/fleet.json", function (array $j) { $j['instances']['lib-firm-l'] = ['name' => 'By Hand', 'email' => '', 'memory_mb' => 512, 'cpus' => 1, 'created' => 1]; return [$j, null]; })); $r = $ld->run($lfile, true, $quiet);
 check('common library: it does not take the place of an assistant of that name', str_contains($r['error'] ?? '', 'already exists') && empty($lf->state()['instances']['lib-firm-l']['library']), json_encode($r));
+$cid = (new ReflectionMethod(\Talixio\FleetColleagues::class, 'idFor'))->invoke(null, 'Lib Firm-Z', []);
+check('common library: a colleague\'s name cannot take the identifier of another firm\'s', $cid === 'p-lib-firm-z', $cid);
 $long = str_repeat('a', 40); $ids = array_map(fn($c) => (new ReflectionMethod(\Talixio\FleetCommons::class, 'idFor'))->invoke(null, $c), [$long, substr($long, 1) . 'b']);
 check('common library: a long client name still gives a name Docker and the agent accept', count(array_unique($ids)) === 2 && !array_filter($ids, fn($i) => !Fleet::validId($i)), json_encode($ids));
 $rules(); $dlog();

@@ -52,7 +52,7 @@ final class CommonsRepository
     {
         $this->together(function () use ($path, $everyone, $level, $given) {
             $this->q('INSERT INTO commons_folders(path, everyone, level) VALUES(?,?,?) ON CONFLICT(path) DO UPDATE SET everyone = excluded.everyone, level = excluded.level', [$path, $everyone, $level]);
-            $this->q('DELETE FROM commons_rights WHERE folder = ? AND person IN (SELECT id FROM commons_people)', [$path]); // someone suspended is not in the list: what they had stays
+            $this->q('DELETE FROM commons_rights WHERE folder = ?', [$path]); // someone suspended too: the manager does not see what they had, it must not come back by itself
             foreach ($given as $id => $may) $this->q('INSERT OR REPLACE INTO commons_rights(folder, person, since, may) SELECT ?, id, created, ? FROM commons_people WHERE id = ?', [$path, $may, (string)$id]);
         });
     }

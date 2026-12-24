@@ -148,6 +148,9 @@ d'administration : `sudo talixio-assistant apply client.json --check` dit ce qui
   doit mener à ce serveur, et au proxy placé devant s'il y en a un. Une personne qui avait déjà un assistant prend la nouvelle adresse.
 - **Le premier accès par mail** (depuis 1.254.0) : `welcome: fr` ou `en` sur un client. Chaque nouvelle personne reçoit un lien pour
   choisir son mot de passe, dès que le serveur a sa boîte mail. Au bout d'une semaine sans boîte, envoyez le lien depuis sa page.
+- **Une bibliothèque commune** (depuis 1.259.0) : `library: true` sur un client donne à ses personnes une bibliothèque partagée, à côté de leurs
+  propres documents. L'une d'elles doit avoir `manager: true`. C'est un conteneur de plus, qui ne prend aucune place de l'offre ; la page du
+  client, dans l'administration, montre son état.
 - **Pour sauvegarder tout le serveur** : `/var/lib/docker/volumes`, `/etc/talixio-assistant` et `/var/lib/talixio-assistant`. Sur une machine
   neuve, remettez-les avant que Docker démarre, installez le paquet et relancez `apply` avec le même fichier : chacun retrouve tout, son
   mot de passe compris.

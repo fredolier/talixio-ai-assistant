@@ -140,6 +140,8 @@ talixio-debian writes that file from a client's configuration.
   this server, and to a proxy in front of it if there is one. Someone who already had an assistant has to use the new address.
 - **The first access by email** (since 1.254.0): `welcome: fr` or `en` on a client. Each new person receives a link to choose their
   password, as soon as the server has its mail account. After a week without one, send the link from the person's page.
+- **A common library** (since 1.259.0): `library: true` on a client gives its people a library they share, beside their own documents. One of
+  them must have `manager: true`. It is one more container, which takes no place of the offer; the client's page on the admin page shows its state.
 - **To save the whole server**: `/var/lib/docker/volumes`, `/etc/talixio-assistant` and `/var/lib/talixio-assistant`. On a new machine, put
   them back before Docker starts, install the package and run `apply` with the same file: everyone finds everything again, their
   password included.

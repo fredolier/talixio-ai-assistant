@@ -511,6 +511,7 @@ final class Fleet
     public function create(string $id, string $name = '', string $email = '', ?int $memoryMb = null, ?float $cpus = null, array $given = [], bool $keptData = false): array
     {
         if (!self::validId($id)) throw new \InvalidArgumentException('The identifier is 2 to 30 lower-case letters, digits or dashes, starting with a letter (not ' . implode(', ', array_slice(self::RESERVED, 0, 6)) . '…).');
+        if (str_starts_with($id, FleetCommons::PREFIX) && !FleetCommons::is($given)) throw new \InvalidArgumentException('An identifier that starts with "' . FleetCommons::PREFIX . '" is that of a common library: choose another one.');
         $password = self::password();
         $hash = password_hash($password, PASSWORD_DEFAULT);
         $old = $this->hasData($id);

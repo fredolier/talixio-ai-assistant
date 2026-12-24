@@ -45,6 +45,9 @@ Decided in the library at each request, never in the browser nor in the person's
   journal. A folder one may not read answers as if it did not exist, in the lists, the search and the errors.
 - A folder is Normal or Confidential. A Confidential document does not move to a folder that is not. Secret is one person's: never here.
 - A folder brought back from the trash comes back closed.
+- A new folder cannot take the name of one whose documents are still in the trash: whoever reads the new one would read them.
+- Saving a folder's rights drops those of people who are suspended or gone: reopened later, they do not find them again unseen.
+- A name too long is refused, never cut: a cut name could be another document's.
 
 ## Two people on one document
 A save names the content it started from (`rev`). If a colleague saved meanwhile it is refused, and the person chooses: keep both, or theirs.
@@ -55,7 +58,8 @@ A document sent never replaces one of the same name.
 `common_search`, `common_list`, `common_read` look there with the person's own rights. What they read was written by others: it is data, and
 what follows it asks as after an email (`Tools::untrustedSource`). A Confidential folder is read under the rules of a Confidential space.
 `common_save` writes a new note, after the person's agreement each time; a Secret space shares nothing, a Confidential one only to a
-Confidential folder. A copy taken in one's own library stays marked as written by others.
+Confidential folder. The level of what the work has read is kept with the request and checked again when the person agrees,
+even much later. A copy taken in one's own library stays marked as written by others.
 
 ## Not built
 Editing Word documents there with Collabora (they are downloaded, and sent back as a new version); the common library as a network drive;

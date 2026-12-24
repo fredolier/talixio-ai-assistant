@@ -108,7 +108,7 @@ final class Web
             if ($method === 'GET') Shares::remember($this->app); // the address for links sent outside: only as seen by the signed-in user, never by a stranger's Host header
             if ($path === '/api/chat' && $method === 'POST' && !empty($body['stream'])) { $this->chatStream($body); return; }
             if ($path === '/api/files' && $method === 'POST') { $this->json($this->upload()); return; }
-            if ($path === '/api/commons' || str_starts_with($path, '/api/commons/')) { (new CommonsPages($this->app, $this))->handle($method, substr($path, strlen('/api/commons')), $body); return; } // 1.259.0: the firm's common library
+            if (str_starts_with($path, '/api/commons')) { (new CommonsPages($this->app, $this))->handle($method, substr($path, strlen('/api/commons')), $body); return; } // 1.259.0: the firm's common library
             if ($path === '/api/transcribe' && $method === 'POST') { $this->json($this->transcribe($body)); return; }
             if ($path === '/api/talia/hear' && $method === 'POST') { $this->json($this->taliaHear()); return; } // 1.131.0: the sentence in one request
             if ($path === '/api/talia/trial' && $method === 'POST') { $this->json($this->taliaTrial($body)); return; } // 1.114.0 (Talia, J0-2)

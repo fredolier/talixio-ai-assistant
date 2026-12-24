@@ -216,6 +216,7 @@ final class FleetColleagues
         $plain = (string)preg_replace('/&([a-z]{1,2})(?:acute|grave|circ|uml|cedil|tilde|ring|slash|caron|lig);/i', '$1', htmlentities($name, ENT_NOQUOTES)); // é → e
         $base = trim((string)preg_replace('/[^a-z0-9]+/', '-', strtolower($plain)), '-');
         $base = rtrim(substr($base, 0, 24), '-');
+        $base = (string)preg_replace('/^' . FleetCommons::PREFIX . '/', 'p-' . FleetCommons::PREFIX, $base); // those are the common libraries' names
         if (!Fleet::validId($base) || isset($taken[$base])) do { $id = (preg_match('/^[a-z]/', $base) ? $base : 'p') . '-' . bin2hex(random_bytes(2)); } while (isset($taken[$id]) || !Fleet::validId($id));
         return $id ?? $base;
     }

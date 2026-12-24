@@ -121,6 +121,10 @@ export default async ({ browser, root, check: ok }) => {
     await go(pc, 'people'); await pc.click('#list [data-act=add]'); await pc.waitForSelector('#dlg[open]'); await pc.fill('#f-name', 'Élise Paté'); await pc.fill('#f-email', 'elise@example.com'); await yes(pc); await pc.waitForTimeout(500);
     check('someone new: an identifier from the name, and the access sent at once, no password shown', asked.at(-2)[1].id === 'elise-pate' && asked.at(-1)[0] === '/instances/elise-pate/access-link' && asked.at(-1)[1].new === true && !await pc.isVisible('#dlg') && await pc.evaluate(() => location.hash) === '#person/elise-pate', JSON.stringify(asked.slice(-2)));
     await go(pc, 'client/favre'); check('a firm: its places, who looks after it, its contract', /2 places utilisées sur 5/.test(await text(pc, '#page')) && /Inès Favre/.test(await text(pc, '#page .adm-who')) && !await pc.$('#page [data-set]'), (await text(pc, '#page')).slice(0, 160));
+    check('a firm: without a common library, nothing of one', !/Bibliothèque commune/.test(await text(pc, '#page')));
+    w.libraries = [one('lib-favre', 'Common library', { client: 'favre', library: true, url: '' })]; await pc.reload(); await go(pc, 'client/favre');
+    check('a firm: its common library, apart from its people and its places', /Bibliothèque commune/.test(await text(pc, '#page')) && /2 places utilisées sur 5/.test(await text(pc, '#page')) && !/lib-favre/.test(await text(pc, '#page')) && !!await pc.$('#page [data-act=library-remove]'));
+    w.libraries = [];
     await pc.click('#page [data-act=add]'); await pc.waitForSelector('#dlg[open]'); await pc.fill('#f-name', 'Luc Petit'); await pc.fill('#f-email', 'luc@example.com'); await yes(pc); check('someone added to a firm goes through its places', asked.at(-1)[0] === '/clients/favre/add' && asked.at(-1)[1].email === 'luc@example.com');
 
     await go(pc, 'services'); await pc.click('[data-set=service][data-id=voice]'); await pc.waitForSelector('#dlg[open]'); await pc.click('#dlg-cancel'); await settle(pc); check('a service not confirmed stays off', !await pc.isChecked('[data-set=service][data-id=voice]') && asked.at(-1)[0] !== '/service');
