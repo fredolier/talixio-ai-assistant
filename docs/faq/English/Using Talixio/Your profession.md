@@ -28,8 +28,8 @@ run and its data stays. The assistant stops proposing it.
 - To see the technical part again, on one device: Settings → Essentials → Appearance → *Show technical details*.
 
 ## Your colours and your logo
-Settings → Essentials → *Your colours*, with or without a profession: a theme (*Talixio*, or *Chambers*: midnight blue, titles in
-a book face), your own main colour and your logo (64 KB at most). They show on all your devices, on the sign-in page, and on
+Settings → Essentials → *Your colours*, with or without a profession: the name of your organisation, a theme (*Talixio*,
+*Chambers*, *Robe*, *Courthouse*, *Counsel* or *Study*), your own main colour and your logo (64 KB at most). They show on all your devices, on the sign-in page, and on
 the pages you share. A light colour is darkened so that text can be read on it. The colour of a space, or the one chosen for a
 device, still comes first. If your provider set them for you, they are locked here.
 

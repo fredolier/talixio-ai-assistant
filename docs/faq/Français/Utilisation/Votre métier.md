@@ -29,8 +29,8 @@ ses routines tournent encore et ses données restent. L'assistant ne la propose 
 - Pour revoir la partie technique, sur un appareil : Réglages → Essentiel → Apparence → *Afficher les détails techniques*.
 
 ## Vos couleurs et votre logo
-Réglages → Essentiel → *Vos couleurs*, avec ou sans métier : un thème (*Talixio*, ou *Cabinet* : bleu nuit, titres en caractères
-de livre), votre couleur principale et votre logo (64 Ko au plus). Ils s'affichent sur tous vos appareils, sur la page de
+Réglages → Essentiel → *Vos couleurs*, avec ou sans métier : le nom de votre organisation, un thème (*Talixio*,
+*Cabinet*, *Robe noire*, *Palais*, *Conseil* ou *Étude*), votre couleur principale et votre logo (64 Ko au plus). Ils s'affichent sur tous vos appareils, sur la page de
 connexion et sur les pages que vous partagez. Une couleur claire est foncée pour que le texte s'y lise. La couleur d'un espace,
 ou celle choisie pour un appareil, passe avant. Si votre fournisseur les a fixés pour vous, ils sont verrouillés ici.
 

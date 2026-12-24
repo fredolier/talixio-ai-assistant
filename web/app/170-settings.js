@@ -305,7 +305,7 @@ function renderGroups(groups) {
   for (const id of ['google-card', 'microsoft-card', 'spotify-card']) pool.append($('#' + id));
   const openAdv = new Set([...document.querySelectorAll('#view-settings .set-groups details.adv[open]')].map(d => d.dataset.id));
   document.querySelectorAll('#view-settings .set-groups').forEach(b => { b.innerHTML = ''; });
-  lookCard(groups);
+  lookCard(groups).catch(e => toast(e.message));
   for (const g of groups) {
     if (g.id === 'trade' || g.id === 'theme' || state.status?.trade?.groups.includes(g.id)) continue; // the profession has its own card; a feature out of sight
     const box = document.querySelector(`#view-settings .set-groups[data-groups="${g.section}"]`); if (!box) continue;

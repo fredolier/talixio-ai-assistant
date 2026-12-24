@@ -42,16 +42,20 @@ colours*, or by the server, for a customer's file in talixio-debian:
 
 | Variable | Value |
 |---|---|
-| `TALIXIO_THEME` | `cabinet`, or empty for Talixio's look. A profession can start from one |
+| `TALIXIO_THEME` | A name of `Theme::THEMES` (`cabinet`, `robe`, `palais`, `conseil`, `etude`), or empty for Talixio's look. A profession can start from one; an unknown name is ignored |
 | `TALIXIO_THEME_COLOR` | `#rrggbb`. Darkened until white text can be read on it (4.5:1) |
 | `TALIXIO_THEME_LOGO` | `data:image/png`, `jpeg`, `webp` or `svg+xml`, in base64, 64 KB at most |
+| `TALIXIO_THEME_ORG` | The name of their organisation, 60 characters at most, without `<` or `>` |
 
-- **A theme** is an entry of `Theme::THEMES` and its `:root[data-skin=<id>]` rules, which only set tokens (letters, corners, papers).
+- **A theme** is an entry of `Theme::THEMES` and its `[data-skin=<id>]` rule: a paper colour, corners, and book letters or not. The shades,
+  light and dark, are mixed from the paper. `for` names the professions it was drawn for: they are shown it first, everyone can take it.
 - **A space's own colour** and the device's accent still win over the customer's.
 - **The logo** is only drawn as a picture, never put in the page: an SVG could hold a script. One that does is refused, and its
   address (`/theme/logo`, open, as the sign-in page shows it) answers with a policy that lets nothing run. Checked when saved and again when read.
 - Shared links and the pages of people invited take the colour and the logo.
-- With a colour or a logo of their own, the sign-in page shows the assistant's name (`TALIXIO_NAME`) in place of Talixio.
+- **Their name** replaces the assistant's at the top of the menu and on the sign-in page; without one, a customer with a colour or a
+  logo sees `TALIXIO_NAME` there. What a page calls the organisation is `orgName()` (`Theme::organisation()` on the server): the name,
+  else the profession's word for *My organisation* (*My firm* for a lawyer).
 
 ## The gauge
 `AiGauge` gives one share, when it comes back, and about how many questions are left (from the last 30 days, ten at least).

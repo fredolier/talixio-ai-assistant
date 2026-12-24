@@ -1,4 +1,4 @@
-// The simple display a profession asks for, the first steps on Today, and the look (theme, colour, logo) of one customer.
+// The simple display a profession asks for, and the first steps on Today.
 
 // ---- the simple display (1.247.0, docs/design/trades.md) ----
 // A profession can ask for it (Trade, 'simple'): what only concerns whoever runs the server goes out of sight (models, connectors,
@@ -71,41 +71,4 @@ async function homeFirstSteps() {
 }
 $('#home-nums').insertAdjacentHTML('beforebegin', '<section id="home-start" class="hm-first card" hidden></section>');
 
-// ---- the look: theme, colour and logo (Theme) ----
-const LOOK = { logo: null };
-function lookCard(groups) {
-  const f = Object.fromEntries((groups.find(g => g.id === 'theme')?.fields || []).map(x => [x.key.replace('TALIXIO_THEME', '').slice(1) || 'id', x])); if (!f.id) return;
-  let card = $('#look-card'); if (!card) { $('#appearance-card').insertAdjacentHTML('beforebegin', '<div class="card set-card" id="look-card"></div>'); card = $('#look-card'); }
-  LOOK.logo = null;
-  const off = x => x.locked ? ' disabled' : '', hex = /^#[0-9a-f]{6}$/i.test(f.COLOR.value) ? f.COLOR.value : '';
-  card.innerHTML = `<h4>${esc(t('Your colours'))}</h4><p class="muted small">${esc(t('The look of the app on all your devices, on the sign-in page and on the pages you share.'))}</p>
-    <form id="look-form" class="fields"><label for="look-id">${esc(t('Theme'))}</label><select id="look-id"${off(f.id)}>${Object.entries(f.id.options).map(([v, l]) => `<option value="${esc(v)}"${v === f.id.value ? ' selected' : ''}>${esc(t(l))}</option>`).join('')}</select>
-      <label class="check"><input id="look-own" type="checkbox"${hex ? ' checked' : ''}${off(f.COLOR)}> <span>${esc(t('A main colour of your own'))}</span></label>
-      <input id="look-color" type="color" value="${esc(hex || document.documentElement.dataset.house || '#0f766e')}" aria-label="${esc(t('Main colour'))}"${off(f.COLOR)}${hex ? '' : ' hidden'}>
-      <p class="muted small">${esc(t('A light colour is darkened, so that white text can be read on it.'))}</p>
-      <label for="look-pick">${esc(t('Logo'))}</label><div class="row wrap"><img id="look-img" alt="" hidden><button id="look-pick" class="btn small" type="button"${off(f.LOGO)}>${esc(t('Choose a picture'))}</button><input id="look-logo" type="file" hidden accept="image/png,image/jpeg,image/webp,image/svg+xml"${off(f.LOGO)}>
-        <button id="look-none" class="btn btn-quiet small" type="button"${f.LOGO.set && !f.LOGO.locked ? '' : ' hidden'}>${esc(t('Remove the logo'))}</button></div>
-      <p class="muted small">${esc(t('PNG, JPEG, WebP or SVG, 64 KB at most. A square picture reads best.'))}</p>
-      <p class="error" role="alert"></p><div class="row"><button class="btn btn-primary" type="submit">${esc(t('Save'))}</button></div></form>`;
-  const form = $('#look-form'), err = form.querySelector('.error'), img = $('#look-img');
-  const url = getComputedStyle(document.documentElement).getPropertyValue('--logo').match(/url\(["']?(.+?)["']?\)/)?.[1]; if (url) { img.src = url; img.hidden = false; }
-  $('#look-pick').onclick = () => $('#look-logo').click();
-  $('#look-own').onchange = e => { $('#look-color').hidden = !e.target.checked; };
-  $('#look-none').onclick = () => { LOOK.logo = ''; img.hidden = true; $('#look-logo').value = ''; $('#look-none').hidden = true; };
-  $('#look-logo').onchange = e => {
-    const file = e.target.files[0]; err.textContent = ''; if (!file) return;
-    if (file.size > 65536) { err.textContent = t('This picture is too big: 64 KB at most.'); e.target.value = ''; return; }
-    const r = new FileReader(); r.onload = () => { LOOK.logo = r.result; img.src = r.result; img.hidden = false; }; r.readAsDataURL(file);
-  };
-  form.onsubmit = async e => {
-    e.preventDefault(); err.textContent = '';
-    const values = { TALIXIO_THEME: $('#look-id').value, TALIXIO_THEME_COLOR: $('#look-own').checked ? $('#look-color').value : '', ...(LOOK.logo !== null ? { TALIXIO_THEME_LOGO: LOOK.logo } : {}) };
-    for (const [k, x] of [['TALIXIO_THEME', f.id], ['TALIXIO_THEME_COLOR', f.COLOR], ['TALIXIO_THEME_LOGO', f.LOGO]]) if (x.locked || (k in values && k !== 'TALIXIO_THEME_LOGO' && values[k] === x.value)) delete values[k];
-    if (!Object.keys(values).length) return;
-    const b = form.querySelector('[type=submit]'); b.disabled = true;
-    try { await post('api/settings', { changes: values }); location.reload(); } // drawn by the server
-    catch (x) { err.textContent = x.message; b.disabled = false; }
-  };
-}
-// ---- end of the look ----
 simpleApply();

@@ -114,6 +114,7 @@ final class Config
     public string $theme = ''; // 1.247.0: the look (Theme): a theme's name, the customer's colour and logo; '' = Talixio's
     public string $themeColor = '';
     public string $themeLogo = '';
+    public string $themeOrg = '';
     public string $trade = ''; // 1.244.0: the profession it is set up for (Trade), '' = none
     /** @var string[] features out of sight (Trade::FEATURES) */
     public array $featuresOff = [];
@@ -410,7 +411,7 @@ final class Config
         $c->mailTriage = $e('TALIXIO_MAIL_TRIAGE', '1') !== '0';
         $c->autoFile = in_array($e('TALIXIO_AUTO_FILE', 'suggest'), ['off', 'suggest', 'auto'], true) ? $e('TALIXIO_AUTO_FILE', 'suggest') : 'suggest';
         $c->trade = Trade::known($e('TALIXIO_TRADE', ''));
-        $c->theme = Theme::known($e('TALIXIO_THEME', '')); $c->themeColor = $e('TALIXIO_THEME_COLOR', ''); $c->themeLogo = $e('TALIXIO_THEME_LOGO', '');
+        $c->theme = Theme::known($e('TALIXIO_THEME', '')); $c->themeColor = $e('TALIXIO_THEME_COLOR', ''); $c->themeLogo = $e('TALIXIO_THEME_LOGO', ''); $c->themeOrg = $e('TALIXIO_THEME_ORG', '');
         $c->featuresOff = array_values(array_unique(array_merge(Trade::off($c->trade, $e('TALIXIO_FEATURES_OFF', '')), Trade::withheld())));
         $c->guests = $e('TALIXIO_GUESTS', '0') === '1';
         $c->shell = in_array($e('TALIXIO_SHELL', 'off'), ['off', 'ask', 'auto'], true) ? $e('TALIXIO_SHELL', 'off') : 'off';

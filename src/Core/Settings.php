@@ -31,6 +31,7 @@ final class Settings
                 ['TALIXIO_THEME', 'Theme', 'select', 'The look the app starts from.', Theme::choices()],
                 ['TALIXIO_THEME_COLOR', 'Main colour', 'text', 'e.g. #1f3a5f. Darkened if white text could not be read on it. Empty: the theme\'s.'],
                 ['TALIXIO_THEME_LOGO', 'Logo', 'text', 'A PNG, JPEG, WebP or SVG picture of 64 KB at most, as a data: address. Empty: the app\'s.'],
+                ['TALIXIO_THEME_ORG', 'Name of your organisation', 'text', 'Shown at the top of the menu and on the sign-in page. Empty: the assistant\'s name.'],
             ]],
             'brain' => ['AI model', 'The assistant\'s brain. "Check configuration" makes one test call per tier.', [
                 ['TALIXIO_PROVIDER', 'Provider', 'select', 'claude-code uses your Claude Pro/Max plan (installed with --with-claude-code).', ['anthropic' => 'Claude (API)', 'claude-code' => 'Claude Code (Pro/Max plan)', 'gemini' => 'Gemini (API)', 'openai' => 'OpenAI or compatible server (Ollama…)', 'sovereign' => 'European provider (OVHcloud, Mistral…)', 'echo' => 'Echo (test, no model)']],

@@ -38,8 +38,8 @@ final class Web
             header('X-Frame-Options: SAMEORIGIN'); // no other site can frame the app and trick a click (older browsers read this one)
             $html = (string)file_get_contents(dirname(__DIR__, 2) . '/web/public/app.html');
             // data-session: whether this browser holds a session at all, so the page shows the sign-in without a refused request first (audit U14)
-            $html = preg_replace('/<html lang="en">/', '<html lang="en" data-lang="' . htmlspecialchars($this->app->cfg->lang) . '" data-session="' . (isset($_COOKIE[self::cookie('talixio')]) ? '1' : '0') . '"' . $this->app->theme()->attributes() . '>', $html, 1); // the interface language (i18n.js); the look (Theme)
-            if ($this->app->theme()->own()) $html = str_replace(['<title>Talixio</title>', '<h1>Talixio</h1>'], ['<title>' . htmlspecialchars($this->app->cfg->name) . '</title>', '<h1 class="no-i18n">' . htmlspecialchars($this->app->cfg->name) . '</h1>'], $html);
+            $html = str_replace('<html lang="en">', '<html lang="en" data-lang="' . htmlspecialchars($this->app->cfg->lang) . '" data-session="' . (isset($_COOKIE[self::cookie('talixio')]) ? '1' : '0') . '"' . $this->app->theme()->attributes() . '>', $html); // the interface language (i18n.js); the look (Theme)
+            if ($this->app->theme()->own()) $html = str_replace(['<title>Talixio</title>', '<h1>Talixio</h1>'], ['<title>' . $this->app->theme()->shownName() . '</title>', '<h1 class="no-i18n">' . $this->app->theme()->shownName() . '</h1>'], $html);
             if ($this->app->cfg->lang === 'auto') I18n::remember($this->app, (string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
             // the scripts' address carries the version (v/<version>/app.js, served by router.php, kept by the browser): a page always gets the
             // scripts of its own version, never older ones from an installed app's cache, even an older service worker's
@@ -225,7 +225,7 @@ final class Web
     {
         $area = explode('/', $path)[2] ?? '';
         return match ($area) {
-            'logout', 'devices', 'passkeys', 'status', 'home', 'assistants', 'claude-login', 'transfer', 'settings', 'trade', 'gauge', 'sovereign', 'security', 'update', 'doctor', 'speed', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
+            'logout', 'devices', 'passkeys', 'status', 'home', 'assistants', 'claude-login', 'transfer', 'settings', 'trade', 'theme', 'gauge', 'sovereign', 'security', 'update', 'doctor', 'speed', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
             'messages', 'chat', 'spaces', 'feedback', 'capture', 'search', 'approvals', 'team', 'conductor', 'pilot', 'federation' => $this->routeChat($m, $path, $b),
             'tasks', 'heartbeats', 'heartbeat', 'jobs', 'directives', 'mail', 'contacts' => $this->routeWork($m, $path, $b),
             'google', 'microsoft', 'spotify', 'oauth', 'legifrance', 'connectors', 'site-apis', 'mcp', 'store', 'shell', 'meaning', 'dav' => $this->routeConnectors($m, $path, $b),
@@ -284,6 +284,7 @@ final class Web
             str_starts_with($path, '/api/pii') => $this->pii($path, $m, $b), // pseudonymisation (1.65.0)
             $path === '/api/trade' && $m === 'GET' => $this->app->trade()->page(), // 1.244.0: the profession, and the features that show
             $path === '/api/trade' && $m === 'POST' => ($errors = $this->app->trade()->save((string)($b['trade'] ?? ''), isset($b['off']) && is_array($b['off']) ? $b['off'] : null)) ? ['errors' => $errors, 'error' => implode(' ', $errors)] : ['ok' => true],
+            $path === '/api/theme' && $m === 'GET' => $this->app->theme()->page(),
             $path === '/api/gauge' && $m === 'GET' => $this->app->aiGauge()->data(),
             $path === '/api/settings' && $m === 'POST' => $this->saveSettings($b),
             $path === '/api/sovereign' && $m === 'GET' => $this->sovereign($this->app),
@@ -2125,7 +2126,7 @@ final class Web
             . 'button{font:inherit;padding:8px 12px;border:0;border-radius:8px;background:var(--accent);color:var(--accent-ink);cursor:pointer}.err{color:#b42318}.who{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.who span{margin-right:auto}button.btn{background:var(--card);color:var(--ink);border:1px solid var(--line)}.acts.left{justify-content:flex-start}'
             . '.qr{width:200px;background:#fff;border-radius:8px;padding:8px}.qr svg{display:block;width:100%;height:auto}code{overflow-wrap:anywhere}@media (prefers-color-scheme:dark){.err{color:#ff9c8f}}footer{margin-top:32px;color:var(--muted);font-size:.8rem}'
             . '.logo{display:block;max-width:180px;max-height:64px;margin:0 0 16px}' . $this->app->theme()->outsideCss()
-            . "@media (max-width:520px){.files li{flex-wrap:wrap}.acts{width:100%;justify-content:flex-start}}</style></head><body><main>" . ($logo !== '' ? '<img class="logo" src="' . htmlspecialchars($logo) . '" alt="' . htmlspecialchars($this->app->cfg->name) . '">' : '') . "<h1>$t</h1>$body<footer>"
+            . "@media (max-width:520px){.files li{flex-wrap:wrap}.acts{width:100%;justify-content:flex-start}}</style></head><body><main>" . ($logo !== '' ? '<img class="logo" src="' . htmlspecialchars($logo) . '" alt="' . $this->app->theme()->shownName() . '">' : '') . "<h1>$t</h1>$body<footer>"
             . htmlspecialchars(I18n::tl($lang, 'Shared with Talixio.')) . '</footer></main>' . ($qr ? "<script src=\"$base/vendor/qrcode.js\"></script><script src=\"$base/guest.js\"></script>" : '') . '</body></html>';
     }
 

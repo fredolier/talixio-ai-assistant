@@ -9,12 +9,17 @@ namespace Talixio;
  */
 final class Theme
 {
-    /** id => name, about, colour, mark: '' for Talixio's. The rest of a theme (letters, corners, papers) is in app.css, :root[data-skin=<id>]. */
+    /** id => name, about, colour ('' for Talixio's), for: the professions it was drawn for. Letters, corners and papers: app.css, [data-skin=<id>]. */
     public const THEMES = [
-        '' => ['name' => 'Talixio', 'about' => 'The usual look.', 'color' => ''],
-        'cabinet' => ['name' => 'Chambers', 'about' => 'Sober: midnight blue, titles in a book face, square corners.', 'color' => '#1f3a5f'],
+        '' => ['name' => 'Talixio', 'about' => 'The usual look.', 'color' => '', 'for' => []],
+        'cabinet' => ['name' => 'Chambers', 'about' => 'Sober: midnight blue, titles in a book face, square corners.', 'color' => '#1f3a5f', 'for' => ['lawyer']],
+        'robe' => ['name' => 'Robe', 'about' => 'Black and white, like the gown and its bands. Titles in a book face.', 'color' => '#1d1d20', 'for' => ['lawyer']],
+        'palais' => ['name' => 'Courthouse', 'about' => 'Burgundy on warm stone, titles in a book face.', 'color' => '#6d1f2c', 'for' => ['lawyer']],
+        'conseil' => ['name' => 'Counsel', 'about' => 'Modern: petrol blue, clear letters, soft corners.', 'color' => '#0f5566', 'for' => ['lawyer']],
+        'etude' => ['name' => 'Study', 'about' => 'Calm: deep green on cream, titles in a book face.', 'color' => '#24513d', 'for' => ['lawyer']],
     ];
     public const LOGO_MAX = 65536;
+    public const ORG_MAX = 60;
     /** Light text is read on the colour (4.5:1, WCAG AA): a lighter colour is darkened to it. */
     private const CONTRAST = 4.5;
     private const TYPES = ['image/png' => "\x89PNG\r\n", 'image/jpeg' => "\xFF\xD8\xFF", 'image/webp' => 'RIFF', 'image/svg+xml' => ''];
@@ -63,11 +68,19 @@ final class Theme
         return [$m[1], $bytes];
     }
 
+    /** The name of an organisation, '' when it is not one. */
+    public static function org(string $v): string
+    {
+        $v = trim($v);
+        return mb_check_encoding($v, 'UTF-8') && mb_strlen($v) <= self::ORG_MAX && !preg_match('/[<>\x00-\x1F\x7F]/', $v) ? $v : '';
+    }
+
     /** What is wrong with a value from the settings, '' when nothing. */
     public static function error(string $key, string $v): string
     {
         if ($v === '') return '';
         if ($key === 'TALIXIO_THEME_COLOR') return self::hex($v) === '' ? 'a colour is expected, e.g. #1f3a5f' : '';
+        if ($key === 'TALIXIO_THEME_ORG') return self::org($v) === '' ? 'a name of 60 characters at most is expected, without < or >' : '';
         if ($key === 'TALIXIO_THEME_LOGO') return self::logo($v) === null ? 'a PNG, JPEG, WebP or SVG picture of 64 KB at most is expected' : '';
         return '';
     }
@@ -85,16 +98,30 @@ final class Theme
         return self::logo($this->cfg->themeLogo) ? Config::basePath() . '/theme/logo?' . substr(hash('sha256', $this->cfg->themeLogo), 0, 12) : '';
     }
 
+    /** The customer's organisation as they call it, '' when they gave no name (the page then says « My organisation »). */
+    public function organisation(): string { return self::org($this->cfg->themeOrg); }
+
+    /** The name at the top of the pages, as HTML: the organisation's, else the assistant's. */
+    public function shownName(): string { return htmlspecialchars($this->organisation() ?: $this->cfg->name); }
+
+    /** For the card of the settings: the themes, those drawn for the profession first. */
+    public function page(): array
+    {
+        $themes = array_map(fn($id, $t) => ['id' => $id, 'name' => $t['name'], 'about' => $t['about'], 'color' => $t['color'], 'first' => in_array($this->cfg->trade, $t['for'], true)], array_keys(self::THEMES), self::THEMES);
+        usort($themes, fn($a, $b) => $b['first'] <=> $a['first']); // stable: the order of THEMES otherwise
+        return ['themes' => $themes, 'logo_max' => self::LOGO_MAX];
+    }
+
     /** What the page's <html> carries; '' with Talixio's look. */
     public function attributes(): string
     {
         $color = $this->color(); $logo = $this->logoUrl(); $style = ($color !== '' ? "--tint:$color;" : '') . ($logo !== '' ? "--logo:url('$logo')" : '');
         return ($this->cfg->theme !== '' ? " data-skin=\"{$this->cfg->theme}\"" : '') . ($color !== '' ? " class=\"tinted\" data-house=\"$color\"" : '')
-            . ($logo !== '' ? ' data-logo="1"' : '') . ($style !== '' ? ' style="' . htmlspecialchars($style) . '"' : '');
+            . ($logo !== '' ? ' data-logo="1"' : '') . ($this->organisation() !== '' ? ' data-org="' . htmlspecialchars($this->organisation()) . '"' : '') . ($style !== '' ? ' style="' . htmlspecialchars($style) . '"' : '');
     }
 
-    /** The customer gave a colour or a logo: their name shows before anyone signs in. */
-    public function own(): bool { return self::hex($this->cfg->themeColor) !== '' || $this->logoUrl() !== ''; }
+    /** The customer gave a name, a colour or a logo: their name shows before anyone signs in. */
+    public function own(): bool { return $this->organisation() !== '' || self::hex($this->cfg->themeColor) !== '' || $this->logoUrl() !== ''; }
 
     /** For the pages people outside open (shareHtml): the colour over theirs, '' with Talixio's look. */
     public function outsideCss(): string

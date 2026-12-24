@@ -192,7 +192,7 @@ async function refreshStatus(known) { // known: the answer the start already has
   try {
     state.statusAt = Date.now();
     const s = state.status = known || await api('api/status');
-    const bn = $('#brand-name'); bn.textContent = bn.title = s.name; bn.classList.toggle('long', s.name.length > 14); document.title = s.name;
+    const bn = $('#brand-name'), shown = lookOrg() || s.name; bn.textContent = bn.title = shown; bn.classList.toggle('long', shown.length > 14); document.title = shown;
     tradeStatus(s.trade);
     renderAssistants(s.assistants, s.assistant);
     rememberAssistants(s.assistants, s.assistant);
