@@ -236,14 +236,14 @@ final class Fleet
 
     // ---------- the locked template ----------
 
-    /** The only container shape this agent ever creates. */
-    public function spec(string $id, array $s, ?string $image = null): array
+    /** What an assistant's container is told: its person, their offer, the services of the server. @return string[] */
+    private function assistantEnv(string $id, array $s): array
     {
         $i = $s['instances'][$id]; $set = $s['settings'];
         $env = ['TALIXIO_BASE_PATH=' . (self::byPath($s, $id) ? $id : ''), 'TALIXIO_INSTANCE=' . $id, 'TZ=' . ($i['timezone'] ?? 'Europe/Paris'), 'TALIXIO_TIMEZONE=' . ($i['timezone'] ?? 'Europe/Paris'), 'TALIXIO_TRUSTED_PROXIES=private']; // only Caddy reaches it, on the private network
         if (!empty($i['password_hash'])) $env[] = 'TALIXIO_INIT_PASSWORD_HASH=' . $i['password_hash']; // written once into the volume, then the person's own
         if (!empty($i['reset'])) $env[] = 'TALIXIO_RESET=' . $i['reset'];                                // a new password or 2-step reset, applied once
-        if ($set['ollama']) array_push($env, 'TALIXIO_EMBEDDINGS=ollama', 'TALIXIO_EMBEDDINGS_MODEL=' . $set['ollama_model'], 'TALIXIO_OLLAMA_URL=http://' . self::CADDY . ':' . self::OLLAMA_PORT);
+        if ($set['ollama']) array_push($env, ...self::ollamaEnv($set));
         if (self::modelsOn($set)) $env[] = 'TALIXIO_FORECAST_URL=http://' . self::CADDY . ':' . self::MODELS_PORT; // the TimesFM service (admin page → Services, or install-stack.sh --with-models), through Caddy
         if (self::collaboraOn($set)) array_push($env, 'TALIXIO_COLLABORA_URL=' . (self::hostOf($s, $id) === 'localhost' ? 'http' : 'https') . '://' . self::hostOf($s, $id) . '/collabora', // 1.96.0: Collabora (--with-collabora), for the browser
             'TALIXIO_COLLABORA_INTERNAL_URL=http://' . self::CADDY . ':' . self::COLLABORA_PORT . '/collabora'); // … and its discovery, from the assistant, through Caddy
@@ -288,6 +288,29 @@ final class Fleet
         $org = ($i['theme']['organisation'] ?? '') ?: ($firm['name'] ?? '');
         if ($org !== '') $env[] = "TALIXIO_THEME_ORG=$org"; // the firm's name on the assistant's pages
         if (($i['trade'] ?? '') !== '') $env[] = 'TALIXIO_TRADE=' . $i['trade']; // where the person starts from; theirs to change
+        array_push($env, ...FleetCommons::env($s, $id)); // 1.259.0: the common library of their firm
+        return $env;
+    }
+
+    /** What the container of a firm's common library is told (FleetCommons): no provider, no sign-in, no key of anybody's. @return string[] */
+    private function commonsEnv(string $id, array $s): array
+    {
+        $set = $s['settings'];
+        $env = ['TALIXIO_BASE_PATH=', 'TALIXIO_INSTANCE=' . $id, 'TZ=Europe/Paris', 'TALIXIO_TIMEZONE=Europe/Paris', 'TALIXIO_TRUSTED_PROXIES=private'];
+        if ($set['ollama']) array_push($env, ...self::ollamaEnv($set));
+        if (!empty($set['eu_only'])) array_push($env, 'TALIXIO_SOVEREIGN_ONLY=1', 'TALIXIO_EU_LOCK_MODE=' . ($set['eu_lock_mode'] ?? 'enforce'), 'TALIXIO_EU_LOCK_HOSTS=' . ($set['eu_lock_hosts'] ?? ''));
+        if (!empty($s['secret_root'])) $env[] = 'TALIXIO_SECRET_KEY=' . self::secretKey($s, $id);
+        return [...$env, ...FleetCommons::env($s, $id)];
+    }
+
+    /** @return string[] */
+    private static function ollamaEnv(array $set): array { return ['TALIXIO_EMBEDDINGS=ollama', 'TALIXIO_EMBEDDINGS_MODEL=' . $set['ollama_model'], 'TALIXIO_OLLAMA_URL=http://' . self::CADDY . ':' . self::OLLAMA_PORT]; }
+
+    /** The only container shape this agent ever creates. */
+    public function spec(string $id, array $s, ?string $image = null): array
+    {
+        $i = $s['instances'][$id]; $set = $s['settings'];
+        $env = FleetCommons::is($i) ? $this->commonsEnv($id, $s) : $this->assistantEnv($id, $s);
         // The sandbox (bubblewrap, for the shell and local connectors) needs a weaker kernel boundary: a seccomp profile that
         // allows user namespaces and mounts, no AppArmor profile (Ubuntu's forbids the mounts), and its own /proc. Only an
         // assistant whose sandbox the admin turned on gets them; the others keep Docker's defaults (1.70.0, W3).
@@ -802,7 +825,7 @@ final class Fleet
         self::has($s, $id);
         foreach ($ids as $to) {
             if ($to === $id) throw new \InvalidArgumentException('an assistant cannot link to itself');
-            if (!isset($s['instances'][$to])) throw new \InvalidArgumentException("no instance $to");
+            if (!isset($s['instances'][$to]) || FleetCommons::is($s['instances'][$to])) throw new \InvalidArgumentException("no instance $to");
         }
         $s['sso_key'] ??= bin2hex(random_bytes(32));
         $before = $s['instances'][$id]['links'] ?? [];
@@ -861,12 +884,19 @@ final class Fleet
     public function doctor(string $id): string { $this->need($id); return $this->command($id, ['doctor'], 120)[1]; }
     public function backup(string $id): string { $this->need($id); [$code, $out] = $this->command($id, ['backup'], 900); if ($code) throw new \RuntimeException(trim($out)); return trim($out); }
 
+    /** What the admin page shows: the people's assistants, and apart the common libraries of the clients, which are nobody's. */
+    public function shown(): array
+    {
+        $all = $this->list();
+        return ['instances' => array_values(array_filter($all, fn($r) => !$r['library'])), 'libraries' => array_values(array_filter($all, fn($r) => $r['library']))];
+    }
+
     /** Every instance with its container state, memory and last activity (the last line it logged). */
     public function list(): array
     {
         $s = $this->state(); $out = [];
         foreach ($s['instances'] as $id => $i) {
-            $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null, 'sandbox_works' => null, 'sandbox_error' => null, 'sandbox_apparmor' => false,
+            $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'library' => FleetCommons::is($i), 'url' => FleetCommons::is($i) ? '' : $this->url($id, $s), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null, 'sandbox_works' => null, 'sandbox_error' => null, 'sandbox_apparmor' => false,
                 'web_server' => self::webServer($i), 'web_server_running' => null, 'trade' => $i['trade'] ?? '', 'ai_monthly' => (float)($i['ai_monthly'] ?? 0), 'without' => $i['without'] ?? [], 'client' => $i['client'] ?? '',
                 'signin' => (object)($i['signin'] ?? []), 'signin_missing' => FleetSignin::missing($s, $id), 'manager' => !empty($i['manager']), 'suspended' => !empty($i['suspended']), 'added' => !empty($i['added']), 'waiting' => false, 'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
@@ -1091,7 +1121,7 @@ final class Fleet
     public function caddyfile(?array $s = null): string
     {
         $s ??= $this->state(); $set = $s['settings']; $dom = $set['domain'];
-        $ids = array_keys($s['instances']); sort($ids);
+        $ids = array_keys(array_filter($s['instances'], fn($i) => !FleetCommons::is($i))); sort($ids); // a common library has no address of its own
         $to = fn(string $id): string => empty($s['instances'][$id]['suspended']) ? "reverse_proxy {$this->containerName($id)}:" . self::WEB_PORT
             : "header Content-Type \"text/plain; charset=utf-8\"\n\t\trespond \"This access is suspended. / Cet accès est suspendu.\" 503";
         $common = "\tencode zstd gzip\n\theader {\n\t\t-Server\n\t\tStrict-Transport-Security \"max-age=31536000\"\n\t\tX-Content-Type-Options nosniff\n\t\tReferrer-Policy same-origin\n\t}\n";
@@ -1136,6 +1166,7 @@ final class Fleet
             $out .= "http://:" . self::MODELS_PORT . " {\n\t@fc path /forecast /health\n\thandle @fc {\n\t\treverse_proxy talixio-models:" . self::MODELS_PORT . "\n\t}\n\trespond 403\n}\n";
         if (self::mailOn($set['mail'] ?? [])) // the sign-in codes of the instances: this one address of the agent, which asks for the instance's own key
             $out .= "http://:" . FleetSignin::PORT . " {\n\t@code {\n\t\tpath " . FleetSignin::PATH . "\n\t\tmethod POST\n\t}\n\thandle @code {\n\t\treverse_proxy talixio-agent:8090\n\t}\n\trespond 403\n}\n";
+        $out .= FleetCommons::door($s, $to); // the common libraries, for the assistants of their firms
         if (self::collaboraOn($set)) // Collabora for the instances: its discovery only (the browser opens the rest on the main address)
             $out .= "http://:" . self::COLLABORA_PORT . " {\n\t@disc path /collabora/hosting/discovery\n\thandle @disc {\n\t\treverse_proxy talixio-collabora:" . self::COLLABORA_PORT . "\n\t}\n\trespond 403\n}\n";
         return $out;
@@ -1154,7 +1185,8 @@ final class Fleet
     {
         $s = $this->state(); $dom = $s['settings']['domain'];
         if ($s['settings']['mode'] !== 'subdomain' || !str_ends_with($host, ".$dom")) return false;
-        return isset($s['instances'][substr($host, 0, -strlen(".$dom"))]);
+        $i = $s['instances'][substr($host, 0, -strlen(".$dom"))] ?? null;
+        return $i !== null && !FleetCommons::is($i);
     }
 
     public function reloadCaddy(): void
@@ -1461,6 +1493,7 @@ final class Fleet
         if (!$cat) return ['available' => false, 'catalog' => ['apps' => [], 'connectors' => []], 'submissions' => []];
         $s = $this->state();
         foreach ($s['instances'] as $id => $i) {
+            if (FleetCommons::is($i)) continue; // nobody there to send anything
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
             if ($code !== 200 || ($c['State']['Status'] ?? '') !== 'running') continue;
             try {

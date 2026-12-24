@@ -44,6 +44,9 @@ final class FileRepository
         return $folder === false ? null : (string)$folder;
     }
 
+    /** A document written by others was added (origin « guest »): from now on names are looked at too (namesGuestFile). */
+    public function hasGuestFiles(): void { $this->store->set('guest_files', '1'); }
+
     /** Whether $text names a document added by someone invited (its name was chosen by them). */
     public function namesGuestFile(string $text): bool
     {

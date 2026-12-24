@@ -331,6 +331,52 @@ $wf->setSettings(['mail' => $wmail]); $a = $wc->access('wry', 'fr'); $t1 = $wc->
 check('welcome: dropped once their password was given by hand, a link was asked for otherwise, or a week has passed', $had === ['fr', 'fr', 'fr'] && $still === ['', '', 'fr'] && $a === 'ok' && $waits('wry') === '' && $t1 === [] && count($wm) === $wsent + 1, json_encode([$had, $still, $a, $t1, count($wm) - $wsent]));
 $rules(); $dlog();
 
+// ---------- 1.259.0: a client's common library (FleetCommons, docs/design/common-library.md); what it answers: tests/more/commons.php ----------
+$lf = new Fleet("$d/library-st", $sock); $ld = new \Talixio\FleetDeployment($lf); $lc = new \Talixio\FleetCommons($lf, "$d/library-st");
+$lfile = ['clients' => ['firm-l' => ['name' => 'Firm L', 'seats' => 2, 'domain' => 'l.example.com', 'people' => ['lea' => ['name' => 'Lea', 'email' => 'lea@l.example', 'manager' => true], 'leo' => ['name' => 'Leo', 'email' => 'leo@l.example']]], 'firm-n' => ['people' => ['nia' => []]]]];
+$ld->run($lfile, true, $quiet); $env = fn(string $id): array => $lf->spec($id, $lf->state())['Env']; $specs = fn(array $ids) => array_map(fn($id) => $lf->spec($id, $lf->state())['Labels']['talixio.spec'], $ids);
+$was = $specs(['lea', 'nia']);
+check('common library: without one, nothing of it anywhere', !preg_grep('/COMMONS/', $env('lea')) && !str_contains($lf->caddyfile(), 'commons') && $lc->tick() === [] && $lf->shown()['libraries'] === []);
+$noBoss = $lfile; $noBoss['clients']['firm-n']['library'] = true; $odd = $lfile; $odd['clients']['firm-l']['library'] = 'yes';
+check('common library: the file has a manager for it, and says yes or no', str_contains($throws(fn() => \Talixio\FleetDeployment::check($noBoss)), 'needs a manager') && str_contains($throws(fn() => \Talixio\FleetDeployment::check($odd)), 'true or false'));
+$lfile['clients']['firm-l']['library'] = true; $dlog(); $r = $ld->run($lfile, false, $quiet);
+check('common library: a trial run says it and makes nothing', in_array('common library (firm-l)', $r['changes'], true) && !isset($lf->state()['instances']['lib-firm-l']) && !array_filter($dlog(), fn($x) => $x['m'] !== 'GET'), json_encode($r));
+$r = $ld->run($lfile, true, $quiet); $si = $lf->state(); $e = $env('lib-firm-l');
+check('common library: made once, no password of it is given', isset($si['instances']['lib-firm-l']) && $r['created'] === [] && $r['left'] === [] && $ld->run($lfile, true, $quiet)['changes'] === [], json_encode($r));
+$give = fn(string $id, string $k): string => substr((string)current(preg_grep("/^$k=/", $env($id))), strlen($k) + 1);
+check('common library: its container is told its secret and nothing of a person or an AI', $give('lib-firm-l', 'TALIXIO_COMMONS_SERVES') !== '' && !preg_grep('/PROVIDER|_SOVEREIGN(_KEY)?=|PASSWORD|PERSON|SSO|LINKS|COLLABORA|GOOGLE|MAIL|TALIXIO_COMMONS_(URL|KEY)/', $e), json_encode($e));
+$keys = [$give('lea', 'TALIXIO_COMMONS_KEY'), $give('leo', 'TALIXIO_COMMONS_KEY')]; $secret = $give('lib-firm-l', 'TALIXIO_COMMONS_SERVES');
+check('common library: each colleague has the way in and a key of their own, never the secret', $give('lea', 'TALIXIO_COMMONS_URL') === 'http://talixio-caddy:8767/lib-firm-l' && $keys[0] === \Talixio\Commons::key($secret, 'lea', $si['instances']['lea']['created']) && $keys[0] !== $keys[1] && !str_contains(json_encode($env('lea')), $secret));
+check('common library: the assistants of the other clients are what they were', $specs(['nia']) === [$was[1]] && $specs(['lea']) !== [$was[0]] && !preg_grep('/COMMONS/', $env('nia')));
+$c = $lf->caddyfile(); $door = preg_match('/^http:\/\/:8767 \{\n(.*?)^\}/ms', $c, $m) ? $m[1] : '';
+check('common library: one door, inside the server, to its own addresses only', str_contains($door, "@lib-firm-l path /lib-firm-l/api/commons/*\n") && str_contains($door, 'reverse_proxy talixio-lib-firm-l:') && str_ends_with($door, "\trespond 403\n") && !str_contains(str_replace($door, '', $c), 'lib-firm-l'), $c);
+$mode = $si; $mode['settings']['mode'] = 'subdomain'; $mode['settings']['domain'] = 'team.example.com'; $mode['clients']['firm-l']['domain'] = '';
+check('common library: no name of its own either', !preg_match('/host lib-firm-l/', $lf->caddyfile($mode)) && str_contains($lf->caddyfile($mode), 'host lea.team.example.com'));
+$t1 = $lc->tick(); $said = array_values(array_filter($dlog(), fn($x) => str_contains($x['b'], 'commons-people')));
+check('common library: told of its people, once', $t1 === ['lib-firm-l told of 2 people'] && $lc->tick() === [] && str_contains($said[0]['p'], 'talixio-lib-firm-l') && str_contains($said[0]['b'], 'Lea') && !str_contains($said[0]['b'], 'l.example') && !str_contains($said[0]['b'], 'nia'), json_encode([$t1, $said]));
+$lf->suspend('leo', true); $dlog(); $t1 = $lc->tick(); $said = implode('', array_column(array_filter($dlog(), fn($x) => str_contains($x['b'], 'commons-people')), 'b'));
+check('common library: someone suspended is out of it at the next turn', $t1 === ['lib-firm-l told of 1 people'] && !str_contains($said, 'leo'), $said);
+$rules([['GET', '#^/exec/[^/]+/json#', 200, ['ExitCode' => 1]]]); $lf->suspend('leo', false); $t1 = $lc->tick(); $rules(); $t2 = $lc->tick();
+check('common library: one that did not hear is told again', $t1 === [] && $t2 === ['lib-firm-l told of 2 people'], json_encode([$t1, $t2]));
+// it takes nobody's place, and nobody takes it for someone
+$lm = new \Talixio\FleetColleagues($lf, "$d/library-st", fn() => null); $seat = fn(string $id): string => (function () use ($id) { return $this->do('firm-l', 'lea', ['do' => 'suspend', 'who' => $id]); })->call($lm);
+$lf->suspend('leo', true);
+check('common library: it takes no place of the offer, and a manager cannot suspend it', $lm->resume('leo') === 'ok' && $seat('lib-firm-l') === 'refused' && empty($lf->state()['instances']['lib-firm-l']['suspended']));
+$sh = $lf->shown();
+check('common library: apart from the people on the admin page, without an address', array_column($sh['instances'], 'id') === ['lea', 'leo', 'nia'] && array_column($sh['libraries'], 'id') === ['lib-firm-l'] && $sh['libraries'][0]['url'] === '', json_encode(array_column($sh['instances'], 'id')));
+check('common library: no sign-in leads to it', str_contains($throws(fn() => $lf->setLinks('lea', ['lib-firm-l'])), 'no instance'));
+$off = $lfile; unset($off['clients']['firm-l']['library']); $r = $ld->run($off, true, $quiet);
+check('common library: no longer in the file, it is named and stays', str_contains($r['left'][0] ?? '', 'lib-firm-l') && count($r['left']) === 1 && isset($lf->state()['instances']['lib-firm-l']), json_encode($r));
+// removed without its documents: only the same client's library finds them again, never a person given that name
+$lf->remove('lib-firm-l'); $rules([['GET', '#^/volumes/talixio-lib-firm-l#', 200, ['Name' => 'v']]]);
+$stolen = $throws(fn() => $lf->create('lib-firm-l', 'Me', 'me@x.example')); $r = $ld->run($lfile, true, $quiet);
+check('common library: made again, it finds its documents, and nobody else does', str_contains($stolen, 'former') && ($r['error'] ?? '') === '' && !empty($lf->state()['instances']['lib-firm-l']['library']), $stolen . json_encode($r));
+$rules(); $lf->remove('lib-firm-l', true); $lf->create('lib-firm-l', 'By Hand'); $r = $ld->run($lfile, true, $quiet);
+check('common library: it does not take the place of an assistant of that name', str_contains($r['error'] ?? '', 'already exists') && empty($lf->state()['instances']['lib-firm-l']['library']), json_encode($r));
+$long = str_repeat('a', 40); $ids = array_map(fn($c) => (new ReflectionMethod(\Talixio\FleetCommons::class, 'idFor'))->invoke(null, $c), [$long, substr($long, 1) . 'b']);
+check('common library: a long client name still gives a name Docker and the agent accept', count(array_unique($ids)) === 2 && !array_filter($ids, fn($i) => !Fleet::validId($i)), json_encode($ids));
+$rules(); $dlog();
+
 // ---------- 1.249.0: how a client's people sign in (FleetSignin, docs/design/signin-mail.md) ----------
 $sign = fn(array $r) => \Talixio\FleetDeployment::check(['clients' => ['firm-a' => ['people' => ['ada' => ['signin' => $r]]]]])['people']['firm-a']['ada']['signin'];
 $bad = [['email_code' => 'yes'], ['session_hours' => 13], ['session_hours' => '12'], ['trust_days' => 365], ['password' => 'x'], ['email' => 'thief@evil.example']];

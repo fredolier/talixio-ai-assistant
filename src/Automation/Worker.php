@@ -35,7 +35,7 @@ final class Worker
         $this->app->jobs()->recoverInterrupted();
         $this->app->files()->recoverInterrupted();
         try { (new Auth($this->app))->tellReset(); } catch (\Throwable $e) { Log::warn("sign-in reset: {$e->getMessage()}"); }
-        try { (new Faq($this->app))->sync(); } catch (\Throwable $e) { Log::warn("faq: {$e->getMessage()}"); } // the notes about this version, in /FAQ
+        if (!Commons::serves()) try { (new Faq($this->app))->sync(); } catch (\Throwable $e) { Log::warn("faq: {$e->getMessage()}"); } // the notes about this version, in /FAQ
         if ($this->app->store->get('briefing_tasks') === '') { // once: the morning briefing also lists the tasks board
             $this->app->store->q("UPDATE tasks SET prompt = REPLACE(prompt, ?, ?) WHERE title = 'Morning briefing'", ["3. Reminders and deadlines today and in the next 3 days (list_tasks, memory).",
                 "3. Tasks (board_list with all_spaces): overdue, due today and in the next 3 days, blocked ones; then the next routines and reminders (list_tasks)."]);
@@ -83,6 +83,7 @@ final class Worker
 
     private function work(int $now): void
     {
+        if (Commons::serves()) { $this->keepCommons($now); return; }
         $app = $this->app;
         $store = $app->store;
         $this->guard('jobs', fn() => $app->jobs()->dispatch());
@@ -193,6 +194,17 @@ final class Worker
         $this->guard('tasks calendar', fn() => $app->board()->syncGoogle());
         $this->guard('tasks reminder', fn() => $app->board()->remind($now));
         $this->guard('loose ends', fn() => $app->looseEnds()->nudge($now)); // 1.172.0: what newly hangs, once a day, no model
+    }
+
+    /** 1.259.0: a firm's common library has nobody of its own: its documents are read, indexed and saved, nothing else runs. */
+    private function keepCommons(int $now): void
+    {
+        $app = $this->app;
+        if (App::$inWorker) $this->guard('library', fn() => $app->files()->startIndexer());
+        if ($now >= $this->nextEmbed) $this->guard('embeddings', function () use ($app, $now) { if ($app->recall()->embedPending() === 0) $this->nextEmbed = $now + self::EMBED_REST; });
+        if ($app->backup()->due($now)) $this->guard('backup', fn() => Log::info('backup: ' . $app->backup()->nightly($now)));
+        if ($this->every('hourly', 3600, $now)) $this->guard('library trash', fn() => $app->library()->purgeTrash());
+        if ($this->every('daily', 86400, $now)) $this->guard('journal', fn() => $app->commons()->purge());
     }
 
     /** 1.237.0: the indexes an update adds to a big database, built beside the worker: nothing waits for them. */

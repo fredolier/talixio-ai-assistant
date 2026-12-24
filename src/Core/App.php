@@ -284,6 +284,8 @@ final class App
     public function trade(): Trade { return new Trade($this); }
     public function aiGauge(): AiGauge { return new AiGauge($this); }
     public function guests(): Guests { return $this->guests ??= new Guests($this); }
+    public function commons(): Commons { return new Commons($this); } // the container that holds a firm's common library
+    public function commonsClient(): CommonsClient { return new CommonsClient($this); } // … and a colleague's assistant, which asks it
     public function privacy(): Privacy { return $this->privacy ??= new Privacy($this); }
     public function backup(): Backup { return new Backup($this); }
     public function updater(): Updater { return new Updater($this); }

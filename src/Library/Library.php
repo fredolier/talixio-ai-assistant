@@ -610,11 +610,11 @@ final class Library
     /** 1.99.0: what a file's content is, to tell whether it changed since it was opened (the bytes on disk, not the time). */
     public static function rev(array $f): string { return is_file((string)$f['path']) ? (string)hash_file('xxh3', (string)$f['path']) : ''; }
 
-    /** Search the library (optionally one folder and its subfolders). $meaning false: keywords only (instant). */
-    public function search(string $query, string $folder = '/', int $limit = 10, bool $meaning = true): array
+    /** Search the library (optionally one folder and its subfolders, or several). $meaning false: keywords only (instant). */
+    public function search(string $query, string|array $folder = '/', int $limit = 10, bool $meaning = true): array
     {
-        $folder = self::normalize($folder);
-        $hits = $this->app->recall()->search($query, $limit, PHP_INT_MAX, ['file', 'transcript'], $folder === '/' ? null : $this->fileIds($folder), null, $meaning);
+        $only = is_array($folder) ? array_merge(...array_map($this->fileIds(...), array_values($folder))) : (self::normalize($folder) === '/' ? null : $this->fileIds(self::normalize($folder)));
+        $hits = $this->app->recall()->search($query, $limit, PHP_INT_MAX, ['file', 'transcript'], $only, null, $meaning);
         $out = [];
         foreach ($hits as $h) {
             $f = $this->app->files()->get((int)$h['ref']);

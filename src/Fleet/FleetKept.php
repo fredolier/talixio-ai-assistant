@@ -13,7 +13,7 @@ final class FleetKept
     public static function remember(array &$s, string $id): void
     {
         $i = $s['instances'][$id] ?? [];
-        $s['kept'][$id] = ['email' => self::address((string)($i['email'] ?? '')), 'client' => (string)($i['client'] ?? ''), 'at' => time()];
+        $s['kept'][$id] = ['email' => self::address((string)($i['email'] ?? '')), 'client' => (string)($i['client'] ?? ''), 'at' => time()] + (FleetCommons::is($i) ? ['library' => true] : []);
     }
 
     public static function forget(array &$s, string $id): void { unset($s['kept'][$id]); }
@@ -22,7 +22,7 @@ final class FleetKept
     public static function theirs(array $s, string $id, string $email, string $client): bool
     {
         $kept = $s['kept'][$id] ?? null;
-        return $kept && $kept['email'] !== '' && $kept['email'] === self::address($email) && $kept['client'] === $client;
+        return $kept && empty($kept['library']) && $kept['email'] !== '' && $kept['email'] === self::address($email) && $kept['client'] === $client;
     }
 
     private static function address(string $email): string { return strtolower(trim($email)); }

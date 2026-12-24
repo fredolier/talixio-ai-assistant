@@ -162,6 +162,8 @@ final class Cli
                     return 0;
                 case 'colleagues': // run by the server's agent: what the manager's page shows, and the requests it answered
                     return (new Colleagues($app))->told((string)($argv[2] ?? '')) ? 0 : 1;
+                case 'commons-people': // run by the server's agent, in the container of a common library: the firm's people
+                    return Commons::serves() && $app->commons()->told((string)($argv[2] ?? '')) ? 0 : 1;
                 case 'access-link': // run by the server's agent: HASH UNTIL new|again: the link that lets this person choose a password, once
                     return (new Welcome($app))->open((string)($argv[2] ?? ''), (int)($argv[3] ?? 0), ($argv[4] ?? '') === 'new') ? 0 : 1;
                 case 'password': // reset the web app password (forgotten), read from stdin or generated

@@ -17,6 +17,7 @@ final class Web
             && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > self::iniBytes((string)ini_get('post_max_size'))) $this->fail(413, 'File too large.');
         if (Trade::refused($method, $path)) $this->fail(403, I18n::t($this->app, 'This feature is not part of your assistant.')); // 1.246.0: before any route, those without a session included
         if ($path === '/sw.js') { $this->serviceWorker(); return; }
+        if (Commons::serves()) { (new CommonsApi($this->app, $this))->handle($method, $path); return; } // 1.259.0: a firm's common library: its people's assistants, and nothing else of this application
         if ($method === 'PROPFIND' && $path === '/') { http_response_code(207); header('Content-Type: application/xml; charset=utf-8'); echo str_replace('<d:href>/</d:href>', '<d:href>' . htmlspecialchars(Config::basePath() . '/', ENT_XML1) . '</d:href>', Fleet::DAV_ROOT); return; } // Windows looks at the folder above /dav/ too
         if ($method === 'OPTIONS' && $path === '/') { header('DAV: 1, 2'); header('MS-Author-Via: DAV'); header('Allow: OPTIONS, GET, HEAD, POST'); header('Content-Length: 0'); return; } // Windows asks the root before /dav/
         if ($path === '/dav' || str_starts_with($path, '/dav/')) { (new Dav($this->app))->handle($method, substr($path, 4)); return; } // the library as a network drive: its own password, no session
@@ -107,6 +108,7 @@ final class Web
             if ($method === 'GET') Shares::remember($this->app); // the address for links sent outside: only as seen by the signed-in user, never by a stranger's Host header
             if ($path === '/api/chat' && $method === 'POST' && !empty($body['stream'])) { $this->chatStream($body); return; }
             if ($path === '/api/files' && $method === 'POST') { $this->json($this->upload()); return; }
+            if ($path === '/api/commons' || str_starts_with($path, '/api/commons/')) { (new CommonsPages($this->app, $this))->handle($method, substr($path, strlen('/api/commons')), $body); return; } // 1.259.0: the firm's common library
             if ($path === '/api/transcribe' && $method === 'POST') { $this->json($this->transcribe($body)); return; }
             if ($path === '/api/talia/hear' && $method === 'POST') { $this->json($this->taliaHear()); return; } // 1.131.0: the sentence in one request
             if ($path === '/api/talia/trial' && $method === 'POST') { $this->json($this->taliaTrial($body)); return; } // 1.114.0 (Talia, J0-2)
@@ -197,6 +199,8 @@ final class Web
             $this->json(['error' => $e->getMessage(), 'conflict' => true], 409);
         } catch (NotFound $e) {
             $this->json(['error' => $e->getMessage()], 404);
+        } catch (CommonsRefused $e) {
+            $this->json(['error' => $e->getMessage()], 403);
         } catch (PrivacyBlocked $e) { // 1.96.0: an outside service the space's level or the Europe lock refuses (Collabora)
             $this->json(['error' => $e->getMessage(), 'blocked' => true], 403);
         } catch (\InvalidArgumentException $e) {
@@ -1069,7 +1073,7 @@ final class Web
                 'signal' => $this->app->signal()->enabled(), 'ntfy' => $c->ntfyUrl !== ''],
             'heartbeat_minutes' => $c->heartbeatMinutes, 'paused' => Transfer::paused($this->app->store),
             'model_problem' => $c->modelProblem(), 'eu_model' => $this->app->trade()->european(), 'claude_code' => ClaudeLogin::installed($c), 'assistants' => $this->app->links()->list(), 'assistant' => $this->app->links()->current(), 'link_ask' => $this->linkAsk(),
-            'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet(), 'office' => $c->collaboraUrl !== '', 'trade' => $this->app->trade()->status(), 'colleagues' => Colleagues::on(), 'gauge' => $c->trade !== '' || AiGauge::included() ? $this->app->aiGauge()->data() : null];
+            'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet(), 'office' => $c->collaboraUrl !== '', 'trade' => $this->app->trade()->status(), 'colleagues' => Colleagues::on(), 'commons' => CommonsClient::on(), 'gauge' => $c->trade !== '' || AiGauge::included() ? $this->app->aiGauge()->data() : null];
     }
 
     private function channels(): array
@@ -1895,6 +1899,7 @@ final class Web
      */
     private function fileContribute(int $id, array $b): array
     {
+        if (CommonsClient::on()) $this->fail(400, 'This firm has a common library: put the document there.'); // 1.259.0
         $store = new AppStore($this->app);
         if (!$store->available()) $this->fail(400, 'This assistant has no company knowledge base.');
         if ($this->app->privacy()->effective() !== 'internal') $this->fail(403, 'This space is confidential or secret, so it cannot share to the company knowledge base.');
@@ -2932,7 +2937,7 @@ final class Web
         exit;
     }
 
-    private function json(array $data, int $code = 200): void
+    public function json(array $data, int $code = 200): void
     {
         while (ob_get_level() > 0) {
             $stray = ob_get_clean();

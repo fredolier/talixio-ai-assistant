@@ -107,7 +107,7 @@ final class FleetColleagues
         $do = $r['do'] ?? '';
         if ($do === 'add') return $this->add($s, $client, $r, $lang);
         $id = $r['who'] ?? null; $i = is_string($id) ? ($s['instances'][$id] ?? null) : null;
-        if (!in_array($do, self::DO, true) || !$i || ($i['client'] ?? '') !== $client || !empty($i['manager'])) return 'refused';
+        if (!in_array($do, self::DO, true) || !$i || ($i['client'] ?? '') !== $client || !empty($i['manager']) || FleetCommons::is($i)) return 'refused';
         if ($do === 'suspend') { $this->fleet->suspend($id, true); return 'ok'; }
         return $do === 'resume' ? $this->resume($id) : $this->access($id, $lang);
     }
@@ -152,7 +152,7 @@ final class FleetColleagues
         $name = is_string($r['name'] ?? null) ? trim($r['name']) : ''; $email = is_string($r['email'] ?? null) ? strtolower(trim($r['email'])) : '';
         if (!self::validName($name) || !self::validEmail($email)) return 'refused';
         if (!Fleet::mailOn($s['settings']['mail'])) return 'no_mail'; // nobody could be given their access
-        $own = array_filter($s['instances'], fn($i) => ($i['client'] ?? '') === $client);
+        $own = FleetCommons::people($s, $client);
         foreach ($own as $i) if (strtolower($i['email'] ?? '') === $email) return 'known';
         $seats = (int)$s['clients'][$client]['seats'];
         if (!$this->room($s, $client) || ($seats > 0 && count($own) >= self::KEPT * $seats)) return 'full';
@@ -191,7 +191,7 @@ final class FleetColleagues
     private function tell(string $manager, string $client, array $done): void
     {
         $s = $this->fleet->state(); $c = $s['clients'][$client]; $sent = JsonFile::read($this->file)['sent'] ?? []; $people = [];
-        foreach ($s['instances'] as $id => $i) if (($i['client'] ?? '') === $client)
+        foreach (FleetCommons::people($s, $client) as $id => $i)
             $people[] = ['id' => (string)$id, 'name' => $i['name'], 'email' => $i['email'], 'manager' => !empty($i['manager']), 'suspended' => !empty($i['suspended']), 'since' => (int)$i['created'], 'sent' => $sent[$id] ?? null];
         $page = json_encode(['name' => $c['name'], 'seats' => (int)$c['seats'], 'mail' => Fleet::mailOn($s['settings']['mail']), 'people' => $people, 'done' => (object)array_slice($done, -30, null, true)], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $hash = sha1($page);
@@ -202,7 +202,7 @@ final class FleetColleagues
 
     private function active(array $s, string $client): int
     {
-        return count(array_filter($s['instances'], fn($i) => ($i['client'] ?? '') === $client && empty($i['suspended'])));
+        return count(array_filter(FleetCommons::people($s, $client), fn($i) => empty($i['suspended'])));
     }
 
     /** A person's name goes in an email the server signs: letters and what names are made of, so neither a link nor an address. */
