@@ -23,13 +23,15 @@
 #   --with-collabora
 #                 also start Collabora Online (about 2 GB of memory): Word, Excel and PowerPoint files are then edited
 #                 in the assistants, under https://<domain>/collabora. Each save is a new version of the file.
-# These three can also be turned on and off later in the admin page → Services, without this script: it keeps what was
+#   --without-search | --with-search
+#                 leave out the shared memory search (Ollama: 9 GB of disk, 1.5 GB of memory), or put it back
+# These can also be turned on and off later in the admin page → Services, without this script: it keeps what was
 # chosen there, unless one of the options above is given again.
 # Run it again to rebuild the image from this clone and restart the stack (the data stays).
 set -euo pipefail
 cd "$(dirname "$0")"
 STACK="$PWD"; REPO="$(cd ../.. && pwd)"
-DOMAIN=""; EMAIL=""; MIGRATE=""; NAME=""; PROXY=""; WMODEL=""; REBUILD_BASE=""; WITH_MODELS=""; WITH_COLLABORA=""; ASKED_WMODEL=""
+DOMAIN=""; EMAIL=""; MIGRATE=""; NAME=""; PROXY=""; WMODEL=""; REBUILD_BASE=""; WITH_MODELS=""; WITH_COLLABORA=""; ASKED_WMODEL=""; ASKED_SEARCH=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --domain) DOMAIN="$2"; shift 2 ;;
@@ -41,6 +43,8 @@ while [ $# -gt 0 ]; do
     --rebuild-base) REBUILD_BASE=1; shift ;;
     --with-models) WITH_MODELS=1; shift ;;
     --with-collabora) WITH_COLLABORA=1; shift ;;
+    --with-search) ASKED_SEARCH=1; shift ;;
+    --without-search) ASKED_SEARCH=0; shift ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
 done
@@ -81,7 +85,7 @@ AA
   apparmor_parser -r /etc/apparmor.d/talixio-bwrap || echo "    AppArmor did not load the profile: the sandbox may not start (the admin page says so)" >&2
 fi
 
-ENV="$STACK/.env"
+ENV="${TALIXIO_STACK_ENV:-$STACK/.env}" # the package talixio-assistant keeps it in /etc: its own folder is replaced by each version
 if [ ! -f "$ENV" ]; then
   [ -n "$DOMAIN" ] || { echo "First run: give --domain (and --email)." >&2; exit 2; }
   say "Writing $ENV"
@@ -106,6 +110,7 @@ else # updates from the admin page build the branch this clone is on
     if grep -q '^GIT_BRANCH=' "$ENV"; then sed -i "s|^GIT_BRANCH=.*|GIT_BRANCH=$BR|" "$ENV"; else echo "GIT_BRANCH=$BR" >> "$ENV"; fi
   fi
 fi
+case "$ASKED_SEARCH" in 0) sed -i '/^WITHOUT_SEARCH=/d' "$ENV"; echo 'WITHOUT_SEARCH=1' >> "$ENV" ;; 1) sed -i '/^WITHOUT_SEARCH=/d' "$ENV" ;; esac
 # Ollama (search by meaning for everyone) gets half the processors: indexing a library would otherwise take them all
 grep -q '^OLLAMA_CPUS=' "$ENV" || echo "OLLAMA_CPUS=$(n=$(nproc); [ "$n" -gt 1 ] && echo $((n / 2)) || echo 1)" >> "$ENV"
 if [ -n "$PROXY" ]; then # HTTPS is done by another proxy: plain HTTP on this port, 443 kept to this machine
@@ -148,8 +153,8 @@ set -a; . "$ENV"; set +a
 docker tag "$BASE_TAG" talixio-base:current
 say "Building the Talixio image"
 docker build -t talixio:current --build-arg BASE_IMAGE="$BASE_TAG" \
-  --build-arg VERSION_SHA="$(git -C "$REPO" rev-parse HEAD 2>/dev/null || echo unknown)" \
-  --build-arg VERSION_DATE="$(git -C "$REPO" log -1 --format=%cI 2>/dev/null || true)" \
+  --build-arg VERSION_SHA="${TALIXIO_SOURCE_SHA:-$(git -C "$REPO" rev-parse HEAD 2>/dev/null || echo unknown)}" \
+  --build-arg VERSION_DATE="${TALIXIO_SOURCE_DATE:-$(git -C "$REPO" log -1 --format=%cI 2>/dev/null || true)}" \
   --build-arg VERSION_SUBJECT="$(git -C "$REPO" log -1 --format=%s 2>/dev/null || true)" "$REPO"
 
 # the whisper.cpp model, in a volume every assistant reads: taken from this server when install.sh put it here
@@ -193,9 +198,10 @@ if systemctl is-active -q ollama 2>/dev/null; then
 fi
 
 say "Starting the stack"
-docker compose -f "$STACK/compose.yml" --env-file "$ENV" up -d --remove-orphans
+docker compose -f "$STACK/compose.yml" --env-file "$ENV" up -d --remove-orphans ${WITHOUT_SEARCH:+--scale ollama=0}
 for i in $(seq 1 30); do docker exec talixio-agent php -r 'exit(0);' 2>/dev/null && break; sleep 1; done
 
+[ -z "$ASKED_SEARCH" ] || docker exec talixio-agent php /opt/talixio/deploy/docker/fleetctl.php choose ollama "$ASKED_SEARCH"
 # what was asked with an option is now the choice the admin page shows
 [ -z "$ASKED_MODELS" ] || docker exec talixio-agent php /opt/talixio/deploy/docker/fleetctl.php choose models 1
 [ -z "$ASKED_COLLABORA" ] || docker exec talixio-agent php /opt/talixio/deploy/docker/fleetctl.php choose collabora 1

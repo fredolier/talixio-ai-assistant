@@ -9,6 +9,7 @@ namespace Talixio;
  * - Nothing chosen (the default): every feature, the usual settings and words, as before professions existed.
  * - A feature out of sight is only out of sight: its page still opens by its address, its routines and jobs still run, its data
  *   stays. The assistant is not offered its tools in a conversation.
+ * - A feature the offer does not include (withheld()) is another matter: the server refuses it (docs/design/client-offers.md).
  * - A starting setting is a default (Settings::apply): it is never written, and never wins over a value the person or the server
  *   set. Leaving the profession puts everything back.
  */
@@ -25,7 +26,8 @@ final class Trade
         'talia' => ['Talia', 'The assistant by voice.', ['talia'], [], []],
         'law' => ['French & EU law', 'Légifrance, JudiLibre and EUR-Lex, with their sources.', [], ['legifrance'], ['legifrance_', 'judilibre_', 'eurlex_']],
         'apps' => ['Apps', 'Small apps and dashboards made on request.', ['apps'], [], ['app_']],
-        'pilotage' => ['Pilotage', 'Coding agents, the agent team and their objectives.', ['pilotage'], ['team'], ['agents_', 'agent_', 'goal_', 'team_', 'direct', 'directive_', 'conductor_', 'ask_director', 'role_']],
+        'pilotage' => ['Pilotage', 'Coding agents and their objectives.', ['pilotage'], [], ['agents_', 'agent_', 'goal_', 'direct', 'directive_', 'conductor_', 'ask_director', 'role_']],
+        'team' => ['My agent team', 'Long missions given to a team of agents (Talixio Fleet).', [], ['team'], ['team_']],
         'business' => ['Business figures', 'Visibility, spending budget, prospects, administrative deadlines.', [], ['business'], ['visibility', 'money_', 'prospect_', 'prospects', 'deadlines']],
         'dolibarr' => ['Dolibarr', 'Invoices, quotes and customers from Dolibarr.', [], ['dolibarr'], ['dolibarr']],
         'infra' => ['Infrastructure', 'The state of your machines.', [], ['infra'], ['infra_']],
@@ -36,6 +38,16 @@ final class Trade
     ];
 
     /**
+     * 1.246.0: the API of each feature, for what the offer leaves out (withheld()): refused() closes the areas below. 'automations'
+     * is not there: reminders and background work are part of every assistant.
+     */
+    public const AREAS = [
+        'mail' => ['mail'], 'people' => ['contacts'], 'talia' => ['talia'], 'law' => ['legifrance'], 'apps' => ['apps'],
+        'pilotage' => ['agents', 'pilot', 'conductor', 'directives', 'roles'], 'team' => ['team'], 'business' => [], 'dolibarr' => [], 'infra' => ['infra'],
+        'spotify' => ['spotify'], 'assistants' => ['federation'], 'prediction' => [], 'technical' => ['shell', 'connectors', 'site-apis', 'mcp', 'store', 'scripts'],
+    ];
+
+    /**
      * name, about; off: the features out of sight; start: settings used while nobody chose otherwise; level: what a new space
      * starts at, when the current model may read it; words: the interface's own texts said another way, per language, keyed by the
      * English text; ideas: what an empty conversation proposes; prompt: what the assistant is told.
@@ -43,7 +55,7 @@ final class Trade
     public const TRADES = [
         'lawyer' => [
             'name' => 'Lawyer', 'about' => 'A law firm in France: one space per matter, legal research with its sources, professional secrecy first.',
-            'off' => ['apps', 'pilotage', 'business', 'dolibarr', 'infra', 'spotify', 'assistants', 'prediction', 'technical'],
+            'off' => ['apps', 'pilotage', 'team', 'business', 'dolibarr', 'infra', 'spotify', 'assistants', 'prediction', 'technical'],
             'start' => ['TALIXIO_SOVEREIGN_ONLY' => '1', 'TALIXIO_NOTIFY_NEUTRAL' => '1', 'TALIXIO_GUESTS' => '1'],
             'level' => 'confidential',
             'words' => [
@@ -89,6 +101,47 @@ final class Trade
     }
 
     /**
+     * The features the offer does not include (TALIXIO_FEATURES_WITHHELD, written by the server for one assistant: the admin page or
+     * the client's file). Unlike « out of sight » this is a limit: the tools do not exist, the API refuses, the settings are locked.
+     * Read from the server's environment only, never from what is saved in the app. @return string[]
+     */
+    public static function withheld(): array
+    {
+        return array_values(array_intersect(array_keys(self::AREAS), array_map('trim', explode(',', (string)getenv('TALIXIO_FEATURES_WITHHELD')))));
+    }
+
+    /** The list as the admin or a client's file gives it, checked. @return string[] */
+    public static function withholdable(array $list): array
+    {
+        $list = array_values(array_unique(array_map('strval', $list)));
+        foreach ($list as $f) if (!isset(self::AREAS[$f])) throw new \InvalidArgumentException("Unknown feature, or one every assistant has: \"$f\" (" . implode(', ', array_keys(self::AREAS)) . ').');
+        return array_values(array_intersect(array_keys(self::AREAS), $list));
+    }
+
+    /** The settings of the features withheld: the person cannot fill them in (Settings::locked). @return string[] */
+    public static function withheldSettings(): array
+    {
+        $keys = []; $schema = null;
+        foreach (self::withheld() as $f) foreach (self::FEATURES[$f][3] as $g) foreach (($schema ??= Settings::schema())[$g][2] ?? [] as $field) $keys[] = $field[0];
+        return $keys;
+    }
+
+    /**
+     * Whether the API refuses this request because its feature is withheld. Reading what is already there stays possible (other
+     * pages read it too, and data is never held back); the doors open without a session (a coding agent's hook, the team's reading
+     * of the library, another person's assistant, a mini-app received) are closed whatever the method.
+     */
+    public static function refused(string $method, string $path): bool
+    {
+        $withheld = self::withheld();
+        if (!$withheld || !str_starts_with($path, '/api/')) return false;
+        $area = explode('/', $path)[2] ?? '';
+        foreach ($withheld as $f) if (in_array($area, self::AREAS[$f], true))
+            return $method !== 'GET' || (bool)preg_match('#^/api/(agents/(install|hook|wait|next|job|file|check|usage|gesture)|team/library|federation/(pair|push|pull|bye|ask|queries)|apps/receive|infra/alert)$#', $path);
+        return false;
+    }
+
+    /**
      * The settings a profession starts from. The Europe lock only goes with a European provider: with another one it would leave
      * the assistant without a model, so it is a step to do instead (steps()).
      * @return array<string,string>
@@ -116,16 +169,18 @@ final class Trade
     {
         $t = self::TRADES[$this->id()] ?? null; $off = $this->app->cfg->featuresOff;
         $of = fn(int $i) => array_values(array_merge([], ...array_map(fn($f) => self::FEATURES[$f][$i], $off)));
-        return ['id' => $this->id(), 'off' => $off, 'views' => $of(2), 'groups' => $of(3), 'words' => (object)($t['words'] ?? []), 'ideas' => $t['ideas'] ?? [],
+        return ['id' => $this->id(), 'withheld' => self::withheld(), 'off' => $off, 'views' => $of(2), 'groups' => $of(3), 'words' => (object)($t['words'] ?? []), 'ideas' => $t['ideas'] ?? [],
             'level' => $t && $this->app->privacy()->modelBlocked($t['level']) === null ? $t['level'] : 'internal'];
     }
 
     /** What the assistant is told in a conversation: the profession, and what is out of sight. '' without either. */
     public function prompt(): string
     {
-        $t = self::TRADES[$this->id()] ?? null; $off = $this->app->cfg->featuresOff;
+        $t = self::TRADES[$this->id()] ?? null; $not = self::withheld(); $off = array_diff($this->app->cfg->featuresOff, $not);
+        $names = fn(array $l) => implode(', ', array_map(fn($f) => self::FEATURES[$f][0], $l));
         return ($t ? "\n\n## The user's profession\n" . $t['prompt'] : '')
-            . ($off ? "\n\n## Features the user does not see\n" . implode(', ', array_map(fn($f) => self::FEATURES[$f][0], $off))
+            . ($not ? "\n\n## Not part of this assistant\n" . $names($not) . '. Do not propose them. If the user asks for one, say their offer does not include it and that whoever provides this assistant can add it.' : '')
+            . ($off ? "\n\n## Features the user does not see\n" . $names($off)
                 . '. Do not propose them. If the user asks for one, say it can be shown again in Settings → Essentials → Your profession.' : '');
     }
 
@@ -141,7 +196,7 @@ final class Trade
             $trades[] = ['id' => $id, 'name' => $t['name'], 'about' => $t['about'], 'off' => $t['off'], 'settings' => $changes];
         }
         $features = [];
-        foreach (self::FEATURES as $id => [$name, $about]) $features[] = ['id' => $id, 'name' => $name, 'about' => $about, 'on' => !in_array($id, $c->featuresOff, true)];
+        foreach (self::FEATURES as $id => [$name, $about]) $features[] = ['id' => $id, 'name' => $name, 'about' => $about, 'on' => !in_array($id, $c->featuresOff, true), 'included' => !in_array($id, self::withheld(), true)];
         return ['trade' => $this->id(), 'trades' => $trades, 'features' => $features, 'steps' => $this->steps(), 'locked' => in_array('TALIXIO_TRADE', Settings::locked(), true)];
     }
 
@@ -163,6 +218,8 @@ final class Trade
     {
         $own = self::TRADES[$trade]['off'] ?? [];
         $off = $off === null ? $own : array_values(array_intersect(array_keys(self::FEATURES), array_map('strval', $off)));
+        $not = self::withheld(); // not the person's choice: not written with it, so that it comes back as it was when the offer includes it
+        $off = array_values(array_unique(array_merge(array_diff($off, $not), array_intersect($own, $not))));
         $same = !array_diff($off, $own) && !array_diff($own, $off);
         $errors = Settings::save($this->app->cfg->dataDir, ['TALIXIO_TRADE' => $trade] + ($same ? [] : ['TALIXIO_FEATURES_OFF' => $off]), $same ? ['TALIXIO_FEATURES_OFF'] : []);
         if (!$errors) Settings::apply($this->app->cfg->dataDir);

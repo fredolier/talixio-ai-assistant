@@ -15,6 +15,7 @@ final class Web
         // anything over 510 MB before PHP runs (request_body max_size).
         if ($method === 'POST' && preg_match('#^multipart/form-data#i', (string)($_SERVER['CONTENT_TYPE'] ?? ''))
             && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > self::iniBytes((string)ini_get('post_max_size'))) $this->fail(413, 'File too large.');
+        if (Trade::refused($method, $path)) $this->fail(403, I18n::t($this->app, 'This feature is not part of your assistant.')); // 1.246.0: before any route, those without a session included
         if ($path === '/sw.js') { $this->serviceWorker(); return; }
         if ($method === 'PROPFIND' && $path === '/') { http_response_code(207); header('Content-Type: application/xml; charset=utf-8'); echo str_replace('<d:href>/</d:href>', '<d:href>' . htmlspecialchars(Config::basePath() . '/', ENT_XML1) . '</d:href>', Fleet::DAV_ROOT); return; } // Windows looks at the folder above /dav/ too
         if ($method === 'OPTIONS' && $path === '/') { header('DAV: 1, 2'); header('MS-Author-Via: DAV'); header('Allow: OPTIONS, GET, HEAD, POST'); header('Content-Length: 0'); return; } // Windows asks the root before /dav/
