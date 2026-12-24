@@ -19,9 +19,12 @@ async function loadAccount() {
   accountHead(); accountAssistants(); accountDisplay();
   await Promise.all([accountPart('#acct-signin', accountSignin), accountPart('#acct-devices', loadDevices), accountPart('#acct-ai', accountAi)]);
 }
-/** One part that cannot be read says so in its place; the others still show. */
+/** One part that cannot be read says so in its place; the others still show. It is hidden, not emptied: the next reading fills it again. */
 async function accountPart(sel, load) {
-  try { await load(); } catch (e) { $(sel).innerHTML = `<p class="acct-err">${esc(t('This could not be read: {e}', { e: e.message }))}</p>`; }
+  const box = $(sel); let err = '';
+  try { await load(); } catch (e) { err = t('This could not be read: {e}', { e: e.message }); }
+  box.parentElement.querySelector('.acct-err')?.remove(); box.hidden = !!err;
+  if (err) box.insertAdjacentHTML('beforebegin', `<p class="acct-err">${esc(err)}</p>`);
 }
 function accountHead() {
   const me = state.status?.assistant || {}, name = me.name || state.status?.name || '';

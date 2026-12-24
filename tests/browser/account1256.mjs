@@ -29,6 +29,7 @@ export default async ({ browser, root, check }) => {
   });
   await p.route('**/api/assistants/go', async r => { opened = r.request().postDataJSON().to; await r.fulfill({ status: 400, json: { error: 'stopped by the test' } }); });
   await p.route('**/api/gauge', async r => (broken ? r.fulfill({ status: 500, json: { error: 'no figures' } }) : gauge ? r.fulfill({ json: gauge }) : r.continue()));
+  await p.route('**/api/devices', async r => (broken ? r.fulfill({ status: 500, json: { error: 'no list' } }) : r.continue()));
   await p.route('**/api/security', async r => (security ? r.fulfill({ json: security }) : r.continue()));
   try {
     await signIn(p); await signIn(q);
@@ -60,8 +61,10 @@ export default async ({ browser, root, check }) => {
     check('account 1.256: the code by email is on, its address is under the name, and the warning is gone', /Code par mail.*activé/.test(await text('#acct-signin')) && await text('#acct-mail') === 'mia@firm.example' && !await p.$('.acct-tip'));
     check('account 1.256: the AI left this month, in questions', /52 %/.test(await text('#acct-ai')) && /140 questions/.test(await text('#acct-ai')) && await p.evaluate(() => document.querySelectorAll('#acct-gauge-h').length === 1));
     check('account 1.256: a manager finds their people, everyone reads who sees what', await p.evaluate(() => !!document.querySelector('#acct-links a[href="#colleagues"]')) && /Aucun de ses écrans/.test(await text('#acct-note')));
-    broken = true; await p.evaluate(() => loadAccount()); await p.waitForSelector('#acct-ai .acct-err');
-    check('account 1.256: a part that cannot be read says so, the others stay', /Lecture impossible/.test(await text('#acct-ai')) && await p.isVisible('#acct-signin .acct-row') && await p.isVisible('#acct-devices .device')); broken = false;
+    broken = true; await p.evaluate(() => loadAccount()); await p.waitForFunction(() => document.querySelectorAll('#view-account .acct-err').length === 2);
+    check('account 1.256: a part that cannot be read says so, the others stay', /Lecture impossible : no list/.test(await text('#view-account .acct-err')) && await p.isVisible('#acct-signin .acct-row') && !await p.isVisible('#acct-ai') && !await p.isVisible('#acct-devices'));
+    broken = false; await p.evaluate(() => loadAccount()); await idle(p);
+    check('account 1.256: read again, it comes back where it was', !await p.$('#view-account .acct-err') && await p.isVisible('#acct-devices .device') && await p.isVisible('#acct-ai .ai-gauge'));
 
     await p.selectOption('#acct-theme', 'dark'); check('account 1.256: the theme changes at once', await p.evaluate(() => themePref().mode === 'dark'));
     await p.setViewportSize({ width: 390, height: 844 }); await p.click('#more-btn'); await p.click('#more-sheet a[href="#account"]'); await idle(p); await open(); await snap('telephone-sombre');
