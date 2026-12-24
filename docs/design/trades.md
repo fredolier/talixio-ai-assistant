@@ -57,7 +57,7 @@ colours*, or by the server, for a customer's file in talixio-debian:
 - **Outside the page (1.255.0)** a phone and a mail app want a PNG. `ThemeIcon` draws it from the logo (an SVG by ffmpeg, which has
   librsvg), on a white tile unless the logo is a full square; without a logo, `icon.svg` in the colour. Kept in `<data>/theme`, under
   a mark made of the logo and the colour. If it cannot be drawn, the shipped icon stays.
-  `AppManifest` writes `/manifest.json` (name, colour, icons), the page's icon links and the notifications' icon; without a look the
+  `AppManifest` writes `/manifest.json` (name, colour, icons), the page's icon links; a push names its icon (`WebPush`), so that a new logo does not change the worker; without a look the
   shipped file goes out byte for byte. Since the logo is now drawn on the server, an SVG that names a file or an address is refused.
 - **Emails**: `Theme::mailLook` gives `MailTemplate` the colour and the logo, for the assistant's own and for those the server's agent
   sends. `Smtp::build` attaches the picture (`cid:`), as mail apps do not show a `data:` address.

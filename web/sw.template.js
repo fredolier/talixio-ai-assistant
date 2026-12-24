@@ -41,7 +41,7 @@ self.addEventListener('push', e => {
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
   e.waitUntil(Promise.all([
     self.registration.showNotification(d.title || 'Talixio', {
-      body: d.body || '', icon: ROOT + '__ICON__', badge: ROOT + 'icons/badge-96.png', data: { url: d.url || '#chat' }, tag: 'talixio', renotify: true,
+      body: d.body || '', icon: ROOT + (d.icon || 'icons/icon-192.png'), badge: ROOT + 'icons/badge-96.png', data: { url: d.url || '#chat' }, tag: 'talixio', renotify: true,
     }),
     self.navigator?.setAppBadge ? (Number.isInteger(d.unread) ? (d.unread > 0 ? self.navigator.setAppBadge(d.unread) : self.navigator.clearAppBadge()) : self.navigator.setAppBadge()).catch(() => {}) : null,
   ]));

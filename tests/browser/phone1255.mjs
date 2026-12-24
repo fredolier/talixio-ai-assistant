@@ -33,6 +33,7 @@ export default async ({ browser, base, check }) => {
     });
     check('phone 1.255: with the firm\'s, the app installs under its name and logo', JSON.stringify(drawn) === JSON.stringify({ name: 'Cabinet Durand', sizes: [192, 512, 192, 512], tab: 32 }), JSON.stringify(drawn));
 
+    check('phone 1.255: ... and no new version is announced for it', await p.evaluate(() => !document.querySelector('#banner') || document.querySelector('#banner').hidden));
     const bad = [];
     for (const h of ['chat', 'home', 'inbox', 'board', 'tasks', 'jobs', 'library', 'people', 'mail', 'memory/mind', 'privacy', 'activity', 'talia', 'settings/essentials', 'settings/model', 'settings/channels', 'settings/accounts']) {
       await go('#' + h); await p.waitForTimeout(150); await snap('phone-' + h.replace('/', '-'));

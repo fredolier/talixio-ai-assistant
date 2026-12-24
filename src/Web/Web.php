@@ -1104,7 +1104,7 @@ final class Web
     {
         header('Content-Type: text/javascript; charset=utf-8');
         header('Cache-Control: no-cache');
-        echo str_replace(['__VERSION__', '__ICON__'], [self::assetVersion(), (new AppManifest($this->app))->icon(192)], (string)file_get_contents(dirname(__DIR__, 2) . '/web/sw.template.js'));
+        echo str_replace('__VERSION__', self::assetVersion(), (string)file_get_contents(dirname(__DIR__, 2) . '/web/sw.template.js'));
     }
 
     /** A fingerprint of the app's files: the page asks for its scripts with it, and the service worker caches them under it. */

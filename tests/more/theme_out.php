@@ -43,14 +43,15 @@ check('logo: one that holds its own picture, or reuses a part of itself, is not'
 $pub = dirname(__DIR__, 2) . '/web/public';
 $plain = web_app(test_dir('theme-out-plain'), ['TALIXIO_WEB_PASSWORD' => 'pw']); $raw = $plain('/manifest.json');
 check('app: without a look, the manifest is the shipped one, byte for byte', $raw['_raw'] === file_get_contents("$pub/manifest.json") && str_contains($raw['_headers']['content-type'], 'manifest+json'));
-check('app: ... the page keeps its icons, and there is no other', str_contains($plain('/')['_raw'], 'href="icon.svg"') && str_contains($plain('/')['_raw'], 'icons/apple-touch-icon.png') && $plain('/theme/icon/192')['_code'] === 404 && str_contains($plain('/sw.js')['_raw'], "icon: ROOT + 'icons/icon-192.png'"));
+check('app: ... the page keeps its icons, and there is no other', str_contains($plain('/')['_raw'], 'href="icon.svg"') && str_contains($plain('/')['_raw'], 'icons/apple-touch-icon.png') && $plain('/theme/icon/192')['_code'] === 404);
 $firm = web_app(test_dir('theme-out-firm'), ['TALIXIO_WEB_PASSWORD' => 'pw', 'TALIXIO_TRADE' => 'lawyer', 'TALIXIO_THEME_ORG' => 'Cabinet Durand & Fils', 'TALIXIO_THEME_COLOR' => '#7a1f2b', 'TALIXIO_THEME_LOGO' => $uri('image/svg+xml', $square)]);
 $m = $firm('/manifest.json');
 check('app: installed, it carries the firm\'s name and colour', $m['name'] === 'Cabinet Durand & Fils' && $m['short_name'] === $m['name'] && $m['theme_color'] === '#7a1f2b' && $m['start_url'] === './?source=app#chat', $m['_raw']);
 $bad = array_filter($m['icons'], function ($i) use ($firm) { $r = $firm('/' . $i['src']); return $r['_code'] !== 200 || $r['_headers']['content-type'] !== 'image/png' || !str_contains($r['_headers']['cache-control'], 'immutable'); });
 check('app: its icons are the firm\'s, for the phone that asks without a session', count($m['icons']) === 4 && $bad === [] && array_unique(array_column($m['icons'], 'purpose')) !== ['any'], json_encode($bad));
-$html = $firm('/')['_raw']; $sw = $firm('/sw.js')['_raw'];
-check('app: the tab, the iPhone and the notifications have it too', !str_contains($html, 'icon.svg"') && preg_match('~rel="icon"[^>]*href="theme/icon/32\?~', $html) === 1 && preg_match('~rel="apple-touch-icon"[^>]*href="theme/icon/180\?~', $html) === 1 && str_contains($sw, "theme/icon/192?") && !str_contains($sw, "icon: ROOT + 'icons/"));
+$html = $firm('/')['_raw'];
+check('app: the tab and the iPhone have it too', !str_contains($html, 'icon.svg"') && preg_match('~rel="icon"[^>]*href="theme/icon/32\?~', $html) === 1 && preg_match('~rel="apple-touch-icon"[^>]*href="theme/icon/180\?~', $html) === 1);
+check('app: a new logo is not announced as a new version (the worker does not change)', $firm('/sw.js')['_raw'] === $plain('/sw.js')['_raw']);
 check('app: no size but those', $firm('/theme/icon/4000')['_code'] === 404);
 
 // ---------- the emails ----------
