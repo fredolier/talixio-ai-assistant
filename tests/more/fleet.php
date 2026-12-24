@@ -354,8 +354,13 @@ $mode = $si; $mode['settings']['mode'] = 'subdomain'; $mode['settings']['domain'
 check('common library: no name of its own either', !preg_match('/host lib-firm-l/', $lf->caddyfile($mode)) && str_contains($lf->caddyfile($mode), 'host lea.team.example.com'));
 $t1 = $lc->tick(); $said = array_values(array_filter($dlog(), fn($x) => str_contains($x['b'], 'commons-people')));
 check('common library: told of its people, once', $t1 === ['lib-firm-l told of 2 people'] && $lc->tick() === [] && str_contains($said[0]['p'], 'talixio-lib-firm-l') && str_contains($said[0]['b'], 'Lea') && !str_contains($said[0]['b'], 'l.example') && !str_contains($said[0]['b'], 'nia'), json_encode([$t1, $said]));
-$lf->suspend('leo', true); $dlog(); $t1 = $lc->tick(); $said = implode('', array_column(array_filter($dlog(), fn($x) => str_contains($x['b'], 'commons-people')), 'b'));
-check('common library: someone suspended is out of it at the next turn', $t1 === ['lib-firm-l told of 1 people'] && !str_contains($said, 'leo'), $said);
+$dlog(); $lf->suspend('leo', true); $log = $dlog(); $t1 = $lc->tick(); $said = implode('', array_column(array_filter($log, fn($x) => str_contains($x['b'], 'commons-people')), 'b')); $paths = array_column($log, 'p');
+check('common library: someone suspended is out of it at once, before anything else', $t1 === [] && str_contains($said, 'Lea') && !str_contains($said, 'leo') && array_search('/containers/talixio-lib-firm-l/exec', $paths, true) < array_search('/containers/talixio-leo/stop', array_map(fn($p) => strtok($p, '?'), $paths), true), json_encode($paths));
+// its volume put back from a backup, or lost: it holds the people of another day, and nothing here has changed
+$again = $running; $again['State']['StartedAt'] = '2026-10-15T09:00:00.000Z'; $rules([['GET', '#^/containers/talixio-lib-firm-l/json#', 200, $again]]);
+$t1 = $lc->tick(); $t2 = $lc->tick();
+\Talixio\JsonFile::update("$d/library-st/commons.json", function (array $j) { $j['lib-firm-l']['at'] -= 600; return [$j, null]; }); $dlog(); $t3 = $lc->tick(); $said = preg_grep('/commons-people/', array_column($dlog(), 'b')); $dlog(); $lc->tick(); $still = preg_grep('/commons-people/', array_column($dlog(), 'b'));
+check('common library: told again when its container restarted, and now and then anyway', $t1 === ['lib-firm-l told of 1 people'] && $t2 === [] && $t3 === [] && count($said) === 1 && !$still, json_encode([$t1, $t2, $t3, $said, $still]));
 $rules([['GET', '#^/exec/[^/]+/json#', 200, ['ExitCode' => 1]]]); $lf->suspend('leo', false); $t1 = $lc->tick(); $rules(); $t2 = $lc->tick();
 check('common library: one that did not hear is told again', $t1 === [] && $t2 === ['lib-firm-l told of 2 people'], json_encode([$t1, $t2]));
 // it takes nobody's place, and nobody takes it for someone
@@ -365,6 +370,8 @@ check('common library: it takes no place of the offer, and a manager cannot susp
 $sh = $lf->shown();
 check('common library: apart from the people on the admin page, without an address', array_column($sh['instances'], 'id') === ['lea', 'leo', 'nia'] && array_column($sh['libraries'], 'id') === ['lib-firm-l'] && $sh['libraries'][0]['url'] === '', json_encode(array_column($sh['instances'], 'id')));
 check('common library: no sign-in leads to it', str_contains($throws(fn() => $lf->setLinks('lea', ['lib-firm-l'])), 'no instance'));
+$noAi = $lfile; $noAi['clients']['firm-l']['defaults']['rules'] = ['ai' => true]; $w = implode("\n", $ld->run($noAi, true, $quiet)['warnings']);
+check('common library: a rule about the AI is not asked of it', str_contains($w, 'lea: the AI') && !str_contains($w, 'lib-firm-l'), $w);
 $off = $lfile; unset($off['clients']['firm-l']['library']); $r = $ld->run($off, true, $quiet);
 check('common library: no longer in the file, it is named and stays', str_contains($r['left'][0] ?? '', 'lib-firm-l') && count($r['left']) === 1 && isset($lf->state()['instances']['lib-firm-l']), json_encode($r));
 // removed without its documents: only the same client's library finds them again, never a person given that name
