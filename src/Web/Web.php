@@ -27,6 +27,8 @@ final class Web
         if (str_starts_with($path, Welcome::PATH)) { (new Welcome($this->app))->handle($this, $method, substr($path, strlen(Welcome::PATH))); return; } // the access link the server sent: no session yet
         if (str_starts_with($path, '/wopi/files/')) { $this->wopi($method, substr($path, strlen('/wopi/files'))); return; } // 1.96.0: Collabora calling back, its token instead of a session
         if ($path === '/sso' && $method === 'GET') { $this->ssoEnter((string)($_GET['t'] ?? '')); return; } // opened from the person's other assistant
+        if ($path === '/manifest.json') { (new AppManifest($this->app))->send(); return; }
+        if (preg_match('#^/theme/icon/(\d+)(/maskable)?$#D', $path, $im)) { (new AppManifest($this->app))->sendIcon((int)$im[1], isset($im[2])); return; }
         if ($path === '/theme/logo') { $this->app->theme()->send(); return; } // 1.247.0: the customer's logo, on the sign-in page too
         if ($path === '/' || !str_starts_with($path, '/api/')) {
             header('Cache-Control: no-cache');
@@ -40,6 +42,7 @@ final class Web
             $html = (string)file_get_contents(dirname(__DIR__, 2) . '/web/public/app.html');
             // data-session: whether this browser holds a session at all, so the page shows the sign-in without a refused request first (audit U14)
             $html = str_replace('<html lang="en">', '<html lang="en" data-lang="' . htmlspecialchars($this->app->cfg->lang) . '" data-session="' . (isset($_COOKIE[self::cookie('talixio')]) ? '1' : '0') . '"' . $this->app->theme()->attributes() . '>', $html); // the interface language (i18n.js); the look (Theme)
+            $html = (new AppManifest($this->app))->links($html);
             if ($this->app->theme()->own()) $html = str_replace(['<title>Talixio</title>', '<h1>Talixio</h1>'], ['<title>' . $this->app->theme()->shownName() . '</title>', '<h1 class="no-i18n">' . $this->app->theme()->shownName() . '</h1>'], $html);
             if ($this->app->cfg->lang === 'auto') I18n::remember($this->app, (string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
             // the scripts' address carries the version (v/<version>/app.js, served by router.php, kept by the browser): a page always gets the
@@ -1079,7 +1082,7 @@ final class Web
         $mask = fn(string $v) => strlen($v) > 6 ? substr($v, 0, 3) . str_repeat('•', strlen($v) - 5) . substr($v, -2) : $v; // phone numbers
         return ['notify_on' => $c->notify, 'channels' => [
             ['id' => 'webpush', 'name' => 'Push notifications (this app)', 'state' => $notify['webpush'], 'error' => $err('webpush'),
-             'detail' => $this->app->webPush()->count() . ' device(s) subscribed', 'chat' => false],
+             'detail' => ($n = $this->app->webPush()->count()) ? "$n device(s) subscribed" : '', 'chat' => false],
             ['id' => 'email', 'name' => 'Email', 'state' => $this->app->email()->canSend() ? ($this->app->email()->canReceive() ? 'on' : 'notifications only') : 'not configured',
              'error' => $err('email') ?? $authErr, 'chat' => $this->app->email()->canReceive(),
              'detail' => $c->smtpHost ? "From {$c->emailFrom}" . ($c->emailTo ? " · notifications to {$c->emailTo}" : '') . ($c->imapHost ? ' · answers ' . implode(', ', $c->emailAllowed) : '') : 'Set it up in Settings → Channels → Assistant\'s email'],

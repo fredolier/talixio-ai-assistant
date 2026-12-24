@@ -203,7 +203,11 @@ final class I18n
 
     public static function tl(string $lang, string $text, array $vars = []): string
     {
-        $out = $lang === 'fr' ? (self::FR[$text] ?? self::web()[$text] ?? $text) : $text;
+        return self::fill($lang, $lang === 'fr' ? (self::FR[$text] ?? self::web()[$text] ?? $text) : $text, $vars);
+    }
+
+    private static function fill(string $lang, string $out, array $vars): string
+    {
         foreach ($vars as $k => $v) $out = str_replace('{' . $k . '}', (string)$v, $out);
         return $lang === 'fr' ? self::agree($out, $vars) : $out;
     }
@@ -252,5 +256,10 @@ final class I18n
         if ($app->store->get('ui_lang') !== $l) $app->store->set('ui_lang', $l);
     }
 
-    public static function t(App $app, string $text, array $vars = []): string { return self::tl(self::lang($app), $text, $vars); }
+    /** To the person themselves, in the words of their profession (Trade). */
+    public static function t(App $app, string $text, array $vars = []): string
+    {
+        $lang = self::lang($app); $word = Trade::word($app->cfg->trade, $lang, $text);
+        return $word === null ? self::tl($lang, $text, $vars) : self::fill($lang, $word, $vars);
+    }
 }

@@ -394,7 +394,7 @@ th,td{text-align:left;padding:var(--sp-2) var(--sp-3);border-bottom:1px solid va
 td{max-width:320px;overflow-wrap:anywhere} td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
 td code{font-family:var(--font-mono);font-size:var(--fs-2)}
 tr:last-child td{border-bottom:0}
-.banner{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:var(--sp-3);align-items:center;padding:var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);border-radius:var(--r);z-index:11;max-width:calc(100% - 32px)}
+.banner{width:max-content;position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:var(--sp-3);align-items:center;padding:var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);border-radius:var(--r);z-index:11;max-width:calc(100% - 32px)}
 
 .sheet{position:fixed;inset:0;display:grid;place-items:end center;z-index:12;padding:var(--sp-4)}
 .sheet-card{border-radius:var(--r);padding:var(--sp-5);width:min(100%,440px);display:flex;flex-direction:column;gap:var(--sp-3);margin-bottom:env(safe-area-inset-bottom,0px)}
@@ -909,7 +909,7 @@ ul.plain{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;g
 .board-summary .chip{color:var(--foreground)}
 .board-summary .space-dot{width:8px;height:8px}
 .late{color:var(--destructive)}
-.board{display:flex;gap:var(--sp-3);overflow-x:auto;align-items:flex-start;padding-bottom:var(--sp-3);min-height:60vh;scroll-snap-type:x proximity}
+.board{scroll-margin-top:999vh;display:flex;gap:var(--sp-3);overflow-x:auto;align-items:flex-start;padding-bottom:var(--sp-3);min-height:60vh;scroll-snap-type:x proximity}
 .kcol{flex:1 1 210px;min-width:200px;max-width:340px;background:var(--muted);border-radius:var(--r);padding:var(--sp-2);display:flex;flex-direction:column;gap:var(--sp-2);max-height:calc(100vh - 210px);scroll-snap-align:start}
 .kcol header{display:flex;justify-content:space-between;align-items:baseline;padding:var(--sp-1) var(--sp-2) 0}
 .kcol.s-done .kcard{opacity:.75} .kcol.s-done .kc-title{text-decoration:line-through;text-decoration-color:var(--muted-foreground)}
@@ -3973,8 +3973,8 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   :is(#view-settings,#view-memory,#view-privacy,#view-activity) > .page-head{min-height:var(--h-topbar-mobile);padding:var(--sp-2) var(--sp-4)}
   #view-settings #set-search,#view-memory #search-q,#view-memory .mem-search{width:100%}
   #view-memory .mem-search{flex-basis:100%}
-  :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:var(--sp-2) var(--sp-4) var(--sp-3)}
-  :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page{justify-content:center;gap:0;padding:0 var(--sp-1);font-size:var(--fs-2)}
+  :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav{padding:var(--sp-2) var(--sp-4) var(--sp-3)}
+  :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page{flex:1 1 auto;justify-content:center;gap:0;padding:0 var(--sp-1);font-size:var(--fs-2)}
   :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page svg.i{display:none}
   :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-secs{grid-column:1 / -1;display:flex}
@@ -4024,9 +4024,13 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #view-tasks .au-templates .briefing-card>div:first-child>p{grid-column:1/-1;margin:0;font-size:var(--fs-2);color:var(--muted-foreground)}
 #view-tasks .au-templates .briefing-card>.row{gap:var(--sp-2);align-items:center}
 #view-tasks .au-templates .briefing-card label{font-size:var(--fs-2);color:var(--muted-foreground)}
-#view-tasks .au-templates .watch-card>summary{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sp-2) var(--sp-3);list-style:none;border-radius:var(--r-sm)}
+#view-tasks .au-templates .watch-card>summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--sp-2) var(--sp-3);list-style:none;border-radius:var(--r-sm)}
 #view-tasks .au-templates .watch-card>summary::-webkit-details-marker{display:none}
 #view-tasks .au-templates .watch-card>summary>span:not(.au-tile){grid-column:1/-1;font-size:var(--fs-2);color:var(--muted-foreground)}
+/* the address names these lists too (#tasks, #jobs): the browser goes to them, which must stay the top of the page */
+:is(#view-tasks #tasks,#view-jobs #jobs){scroll-margin-top:999vh}
+#view-tasks .au-templates .watch-card>summary>svg.i{color:var(--muted-foreground)}
+#view-tasks .au-templates .watch-card[open]>summary>svg.i{transform:rotate(180deg)}
 #view-tasks .au-templates .watch-card[open]{grid-column:1/-1}
 #view-tasks .au-templates .watch-card .fields{gap:var(--sp-2);margin:0}
 #view-tasks .au-templates .watch-card .fields label{font-size:var(--fs-2);color:var(--muted-foreground)}
@@ -4924,7 +4928,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 :root.simple #view-activity :is(.asst-sec:not([data-asec=spending]),#budget,#calib,#quotas,.asst-link,#indicators){display:none!important}
 :root.simple #channels .channel:not([data-id=webpush]):is([data-state="not configured"],[data-id=ntfy]){display:none!important}
 :root.simple :is(#eu-tiers,#eu-about,.connect[data-ready=no] .row){display:none!important}
-:root:not(.simple) .simple-only{display:none!important}
+:root:not(.simple) .simple-only,:root.simple :is(.tech-only,#space-menu .gen-tier){display:none!important}
 /* the mailbox in three questions: the servers only for a service that is not in the list */
 :root.simple #view-settings .group-card.mail-other .field:is([data-key$=_IMAP_HOST],[data-key$=_IMAP_PORT],[data-key$=_SMTP_HOST],[data-key$=_SMTP_PORT]){display:block!important}
 :root.simple #view-settings .group-card.mail-other details.adv{display:block!important}
@@ -4938,6 +4942,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .hm-first-head :is(h3,p){margin:0}
 .hm-first ul{list-style:none;margin:var(--sp-4) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--w-popover)),1fr));gap:var(--sp-3) var(--sp-6)}
 .hm-first li{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-3)}
+.hm-first li a{padding:var(--sp-2) 0}
 .hm-first li svg{flex:none;color:var(--muted-foreground)}
 .hm-first li.done{color:var(--muted-foreground)} .hm-first li.done svg{color:var(--success)}
 

@@ -12,6 +12,15 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   - what is left of your AI, and when it starts again;
   - the language and the theme. The language could not be changed on a phone until now.
 
+## 1.255.0 (2026-12-24)
+- **Your logo on the installed app and in the emails.** With a logo, a colour or a name (Settings → Essentials → *Your colours*), the app
+  installs under your name with your logo, the browser tab shows it, and the assistant's emails carry it. Without them, nothing changes.
+- **A lawyer reads *matter* everywhere**, in the messages the server writes too.
+- **On a phone**: a page or a settings section opens at its top, *Privacy* is no longer cut in the settings' tabs, and the first steps are
+  easier to tap. For a lawyer, the choice of a model leaves the menu of matters and Talia's page no longer names a server setting.
+- *Watch and draft* shows that it opens.
+- **Security**: a logo in SVG that names a file or an address is refused.
+
 ## 1.253.0 (2026-12-24)
 - **The server's admin page is new**, with the look of the assistant, in the light and in the dark, on a computer and on a phone. Three
   places: *People*, *Server* and *Settings*.

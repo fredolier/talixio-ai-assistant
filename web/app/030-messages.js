@@ -205,7 +205,7 @@ async function jumpTo(id) {
 
 function notifyBrowser(m) {
   if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
-  try { new Notification(state.status?.name || 'Talixio', { body: m.content.slice(0, 180), icon: 'icon.svg', tag: 'talixio-' + m.id }); } catch {}
+  try { new Notification(state.status?.name || 'Talixio', { body: m.content.slice(0, 180), icon: document.querySelector('link[href="icon.svg"], link[rel="apple-touch-icon"]')?.href, tag: 'talixio-' + m.id }); } catch {}
 }
 
 async function poll() {

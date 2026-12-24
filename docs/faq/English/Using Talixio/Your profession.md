@@ -14,7 +14,7 @@ On the same card, open *What shows* and tick what you want. An unticked feature 
 run and its data stays. The assistant stops proposing it.
 
 ## Lawyer
-- A space is called a *matter*, and *People* becomes *Clients and contacts*.
+- A space is called a *matter* everywhere, messages and notices included, and *People* becomes *Clients and contacts*.
 - A new matter starts at the level *Confidential*, if your AI may read it.
 - Notices no longer quote the content, and you can invite people to a folder.
 - With an AI hosted in Europe, everything stays in Europe. With another one, the card asks you to choose one first.
@@ -31,7 +31,13 @@ run and its data stays. The assistant stops proposing it.
 Settings → Essentials → *Your colours*, with or without a profession: the name of your organisation, a theme (*Talixio*,
 *Chambers*, *Robe*, *Courthouse*, *Counsel* or *Study*), your own main colour and your logo (64 KB at most). They show on all your devices, on the sign-in page, and on
 the pages you share. A light colour is darkened so that text can be read on it. The colour of a space, or the one chosen for a
-device, still comes first. If your provider set them for you, they are locked here.
+device, still comes first.
+
+They leave the page too: your emails carry your logo, your name and your colour, and the installed app takes your logo and your name
+(without a logo, Talixio's drawing in your colour). An app already installed may keep its old icon for a few days; to have it at
+once, remove it and install it again.
+
+If your provider set them for you, they are locked here.
 
 ## The AI you have left
 Usage → Spending opens with a gauge: the share used, when it starts again, and about how many questions are left (after ten

@@ -30,7 +30,7 @@ final class FleetColleagues
     /** @var callable(string $to, string $subject, string $markdown, string $html): void */
     private $mail;
 
-    public function __construct(private Fleet $fleet, string $stateDir, ?callable $mail = null)
+    public function __construct(private Fleet $fleet, private string $stateDir, ?callable $mail = null)
     {
         $this->file = "$stateDir/colleagues.json";
         $this->mail = $mail ?? $this->fleet->mail(...);
@@ -158,7 +158,7 @@ final class FleetColleagues
             : 'Hello {name}, {firm} asked for a new access link for you. It lets you choose a new password: it works once, for three days. If you did not expect it, do nothing: your password stays as it is.');
         $url = rtrim($this->fleet->url($id, $s['settings']), '/') . Welcome::PATH . $token;
         $foot = $t('This link is for you alone: nobody else received it, not even at {firm}.');
-        ($this->mail)($to, $title, "$text\n\n$url\n\n$foot", MailTemplate::page($text, ['title' => $title, 'app' => $s['clients'][$client]['name'] ?? '', 'color' => $i['theme']['color'] ?? '', 'url' => $url, 'button' => $t('Choose my password'), 'footer' => $foot]));
+        ($this->mail)($to, $title, "$text\n\n$url\n\n$foot", MailTemplate::page($text, ['title' => $title, 'app' => $s['clients'][$client]['name'] ?? '', 'url' => $url, 'button' => $t('Choose my password'), 'footer' => $foot] + Theme::mailLook($this->stateDir, $i['theme'] ?? [])));
         JsonFile::update($this->file, function (array $d) use ($id) { $d['sent'][$id] = time(); return [$d, null]; });
         return 'ok';
     }

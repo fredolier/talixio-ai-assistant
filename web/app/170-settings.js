@@ -30,6 +30,11 @@ function setSection() {
   const id = SET_ALIAS[p] || p;
   return SET_SECTIONS.some(s => s[0] === id) ? id : (state.setSection || 'essentials');
 }
+/** Another section starts at its top: under the page's head, or on a phone from the bar that says where one is. */
+function sectionTop(page) {
+  const top = matchMedia('(max-width: 760px)').matches ? 0 : page.querySelector('.set-layout').offsetTop - 8;
+  if (page.scrollTop > top) page.scrollTop = top;
+}
 function showSection(id, scroll = true) {
   id = SET_ALIAS[id] || id;
   if (!SET_SECTIONS.some(s => s[0] === id)) id = 'essentials';
@@ -41,7 +46,7 @@ function showSection(id, scroll = true) {
   document.querySelectorAll('#set-nav a, #set-chips a').forEach(a => { a.classList.toggle('on', a.dataset.sec === id); a.setAttribute('aria-current', a.dataset.sec === id ? 'page' : 'false'); });
   $('#set-chips a.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (location.hash !== '#settings/' + id) history.replaceState(null, '', '#settings/' + id);
-  if (scroll) { const pg = $('#view-settings'); const top = $('#view-settings .set-layout').offsetTop; if (pg.scrollTop > top) pg.scrollTop = top - 8; }
+  if (scroll) { sectionTop($('#view-settings')); }
   asstNav();
 }
 /** Each section's word on its state: [dot class, text]. */
@@ -471,7 +476,7 @@ async function loadPiiDict() {
   };
 }
 async function loadSettings() {
-  showSection(setSection(), false);
+  showSection(setSection(), setSection() !== state.setSection);
   setHealth();
   loadChannels().catch(e => toast(e.message));
   loadUpdate().catch(() => {});
