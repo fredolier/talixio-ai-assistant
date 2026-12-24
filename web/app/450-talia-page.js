@@ -119,8 +119,8 @@ async function taliaAndroid() {
  * the press of the same button, then downloaded.
  */
 const TALIA_GET = {
-  app: { box: '#talia-get-android', href: 'api/talia/app.apk', label: 'Download Talia for Android', ready: 'Download Talia for Android (version {v})', then: taliaGetAndroid },
-  pc: { box: '#talia-get-pc', href: 'api/talia/pc.exe', label: 'Download talia-pc.exe', ready: 'Download talia-pc.exe (version {v})', then: taliaGetPc },
+  app: { box: '#talia-get-android', take: 'api/talia/app', href: 'api/talia/app.apk', label: 'Download Talia for Android', ready: 'Download Talia for Android (version {v})', then: taliaGetAndroid },
+  pc: { box: '#talia-get-pc', take: 'api/talia/pc', href: 'api/talia/pc.exe', label: 'Download talia-pc.exe', ready: 'Download talia-pc.exe (version {v})', then: taliaGetPc },
 };
 async function taliaGet(app) {
   const pc = await api('api/talia/pc').catch(() => ({ available: false }));
@@ -140,7 +140,7 @@ function taliaGetPart(what, x) {
 async function taliaGetTake(what, button, say) {
   button.disabled = true; say.textContent = t('Your server is preparing it: a few seconds.');
   try {
-    taliaGetPart(what, await post('api/talia/' + what));
+    taliaGetPart(what, await post(TALIA_GET[what].take));
     $(TALIA_GET[what].box + ' a[download]').click();
   } catch (e) { button.disabled = false; say.textContent = e.message; }
 }
