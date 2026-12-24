@@ -33,7 +33,7 @@ function collShow(d) {
 function collDraw(d) {
   const open = d.people.filter(p => !p.suspended).length, full = open >= d.seats, busy = id => d.waiting.some(w => w.who === id);
   $('#coll-title').textContent = orgName();
-  $('#coll-places').textContent = d.ready ? t('{n} of {all} places used', { n: open, all: d.seats }) : t('One moment: the list is being prepared.');
+  $('#coll-places').textContent = d.ready ? t(open === 1 ? '1 of {all} places used' : '{n} of {all} places used', { n: open, all: d.seats }) : t('One moment: the list is being prepared.');
   $('#coll-add').hidden = !d.ready; $('#coll-add').disabled = !d.code || !d.mail || full;
   const last = d.last && (COLL_ANSWERS[d.last.do]?.[d.last.answer] || COLL_ANSWERS.any[d.last.answer]);
   const notes = [!d.code && `${esc(t('Turn on two-step sign-in first: its code confirms each change here.'))} <a href="#settings/security">${esc(t('Turn it on'))}</a>`,
@@ -49,26 +49,52 @@ function collDraw(d) {
       <div class="coll-acts">${p.manager || busy(p.id) ? '' : p.suspended ? act(p, 'resume', 'Reopen') : (d.mail && p.email ? act(p, 'access', 'Send a new access') : '') + act(p, 'suspend', 'Suspend')}</div></li>`).join('')
     + d.waiting.filter(w => w.do === 'add').map(w => `<li class="coll-row">${who(w.name, w.name, w.email)}<span class="coll-state muted small">${esc(t('being prepared, about a minute…'))}</span></li>`).join('');
 }
-/** Each change is confirmed by the sign-in code: an open session left on a desk is not enough. */
+/** What the dialog asks to confirm: 'code' (the app's), 'password' then 'mailed' (a code by email), or '' while that code keeps the page open. */
+function collStep(step, sent = '') {
+  const f = $('#coll-form'), code = step === 'code' || step === 'mailed';
+  f.dataset.step = step;
+  $('#coll-pw-field').hidden = step !== 'password'; $('#coll-pw').required = step === 'password';
+  $('#coll-code-field').hidden = !code; $('#coll-code').required = code; $('#coll-code').value = '';
+  $('#coll-again').hidden = step !== 'mailed';
+  $('label[for=coll-code]').textContent = step === 'mailed' ? t('Code sent to {email}', { email: sent }) : t('Your sign-in code (6 digits, from your phone)');
+  $('#coll-go').textContent = step === 'password' ? t('Send me a code') : t(COLL_DO[f.dataset.do][2]);
+}
+async function collSendCode() {
+  collStep('mailed', (await post('api/colleagues/code', { password: $('#coll-pw').value })).sent);
+  $('#coll-code').focus();
+}
+/** Each change is confirmed: an open session left on a desk is not enough. */
 function collAsk(kind, who) {
-  const p = COLL.d.people.find(x => x.id === who), [title, text, go] = COLL_DO[kind], form = $('#coll-form');
+  const p = COLL.d.people.find(x => x.id === who), [title, text] = COLL_DO[kind], form = $('#coll-form');
   form.reset(); form.dataset.do = kind; form.dataset.who = who || '';
   $('#coll-dlg-title').textContent = t(title, { name: p?.name || who || '' }); $('#coll-dlg-text').textContent = t(text);
   $('#coll-new').hidden = kind !== 'add';
   for (const i of ['#coll-name', '#coll-email']) $(i).required = kind === 'add';
-  $('#coll-err').textContent = ''; $('#coll-go').textContent = t(go);
-  $('#coll-dialog').showModal(); (kind === 'add' ? $('#coll-name') : $('#coll-code')).focus();
+  $('#coll-err').textContent = '';
+  collStep(COLL.d.code !== 'mail' ? 'code' : COLL.d.open ? '' : 'password');
+  $('#coll-dialog').showModal(); (kind === 'add' ? $('#coll-name') : $({ code: '#coll-code', password: '#coll-pw' }[form.dataset.step] || '#coll-go')).focus();
 }
 $('#coll-add').onclick = () => collAsk('add');
 $('#coll-list').onclick = e => { const b = e.target.closest('[data-coll]'); if (b) collAsk(b.dataset.coll, b.dataset.who); };
 $('#coll-cancel').onclick = () => $('#coll-dialog').close();
-$('#coll-form').onsubmit = async e => {
+$('#coll-again').onclick = () => collTry(collSendCode);
+$('#coll-form').onsubmit = e => {
   e.preventDefault();
-  const f = e.target, b = $('#coll-go'); b.disabled = true;
-  try {
+  const f = e.target;
+  collTry(async () => {
+    if (f.dataset.step === 'password') { await collSendCode(); return; }
     collShow(await post('api/colleagues', { do: f.dataset.do, who: f.dataset.who, name: $('#coll-name').value, email: $('#coll-email').value, code: $('#coll-code').value, lang: LANG }));
     $('#coll-dialog').close();
-  } catch (err) { $('#coll-err').textContent = t(err.message); $('#coll-code').value = ''; }
-  finally { b.disabled = false; }
+  });
 };
+/** Its error is said in the dialog; what was typed stays, but the code. */
+async function collTry(work) {
+  const b = $('#coll-go'); b.disabled = true; $('#coll-err').textContent = '';
+  try { await work(); }
+  catch (err) {
+    $('#coll-err').textContent = t(err.message); $('#coll-code').value = '';
+    if (err.status === 403 && !$('#coll-form').dataset.step) collStep('password'); // the ten minutes ended meanwhile
+  }
+  finally { b.disabled = false; }
+}
 // ---- end of the manager's page ----

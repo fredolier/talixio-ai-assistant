@@ -33,7 +33,7 @@ final class Welcome
     {
         header('X-Robots-Tag: noindex, nofollow'); header('Referrer-Policy: no-referrer');
         $lang = I18n::visitor((string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '')); $t = fn(string $s, array $v = []) => htmlspecialchars(I18n::tl($lang, $s, $v), ENT_QUOTES);
-        $page = fn(int $code, string $title, string $body) => $web->shareHtml($code, $lang, I18n::tl($lang, $title), $body);
+        $page = fn(int $code, string $title, string $body) => $web->shareHtml($code, $lang, I18n::tl($lang, $title), $body, foot: $this->app->theme()->shownName());
         if (!in_array($method, ['GET', 'HEAD', 'POST'], true)) { $page(405, 'Not allowed', ''); return; }
         $post = $method === 'POST';
         if ($post && Auth::fromOtherSite()) { $page(403, 'Not allowed', ''); return; }

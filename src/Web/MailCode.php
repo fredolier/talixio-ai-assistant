@@ -15,6 +15,10 @@ final class MailCode
     public const MAX_SENT_HOUR = 5;       // per address: only someone with the right password gets here
     public const MAX_SENT_HOUR_ALL = 20;  // from all addresses together
 
+    /** What a code is for, said in its email: to sign in, or to look after the people of one's firm (ManagerCode). */
+    public const SIGNIN = 'signin';
+    public const PEOPLE = 'people';
+
     public function __construct(private App $app, private Auth $auth) {}
 
     /**
@@ -23,14 +27,14 @@ final class MailCode
      * @param array $pending what the session holds ([] = nothing)
      * @return array what the session must hold from now on
      */
-    public function send(string $email, string $for, array $pending, string $ip): array
+    public function send(string $email, string $for, array $pending, string $ip, string $what = self::SIGNIN): array
     {
         if ($this->alive($pending, $for) && $pending['sent'] > time() - self::RESEND) return $pending;
         if ($this->auth->count("mailcode:$ip", 3600) >= self::MAX_SENT_HOUR || $this->auth->count('mailcode:*', 3600) >= self::MAX_SENT_HOUR_ALL)
             throw new \InvalidArgumentException('Too many codes were sent. Try again in an hour, or use a device already signed in.');
         $this->auth->hit("mailcode:$ip"); $this->auth->hit('mailcode:*');
         $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $this->mail($email, $code);
+        $this->mail($email, $code, $what);
         $salt = bin2hex(random_bytes(16));
         return ['salt' => $salt, 'hash' => self::hash($salt, $code), 'for' => $for, 'sent' => time(), 'tries' => 0];
     }
@@ -59,26 +63,27 @@ final class MailCode
     private static function hash(string $salt, string $code): string { return hash('sha256', "$salt|$code"); }
 
     /** The email: [subject, text, MailTemplate::page options]. $name: the firm, else the assistant. */
-    public static function message(string $lang, string $name, string $code): array
+    public static function message(string $lang, string $name, string $code, string $what = self::SIGNIN): array
     {
+        $people = $what === self::PEOPLE;
         $t = fn(string $s, array $v = []) => I18n::tl($lang, $s, $v);
-        return [$t('{code} is your sign-in code', ['code' => $code]),
-            $t('Your code to sign in to {name}:', ['name' => $name]) . "\n\n# $code\n\n" . $t('It works for {n} minutes, once, in the browser that asked for it.', ['n' => intdiv(self::TTL, 60)])
+        return [$t($people ? '{code} is your code to manage your people' : '{code} is your sign-in code', ['code' => $code]),
+            $t($people ? 'Your code to manage the people of {name}:' : 'Your code to sign in to {name}:', ['name' => $name]) . "\n\n# $code\n\n" . $t('It works for {n} minutes, once, in the browser that asked for it.', ['n' => intdiv(self::TTL, 60)])
             . "\n\n" . $t('You did not ask for it? Someone knows your password: give this code to nobody, and change your password.'),
-            ['title' => $t('Sign-in code'), 'app' => $name, 'url' => '', 'footer' => '']];
+            ['title' => $t($people ? 'Your people' : 'Sign-in code'), 'app' => $name, 'url' => '', 'footer' => '']];
     }
 
     /** By the server's agent when it asks for the code itself (FleetSignin), else with the assistant's own mail account. */
-    private function mail(string $email, string $code): void
+    private function mail(string $email, string $code, string $what): void
     {
         $app = $this->app; $c = $app->cfg; $lang = I18n::lang($app);
         if ($c->signinMailer !== '') {
-            [$status] = Http::request('POST', $c->signinMailer, ['Content-Type: application/json'], json_encode(['id' => Links::self(), 'key' => (string)getenv('TALIXIO_SIGNIN_KEY'), 'code' => $code, 'lang' => $lang]), 40);
+            [$status] = Http::request('POST', $c->signinMailer, ['Content-Type: application/json'], json_encode(['id' => Links::self(), 'key' => (string)getenv('TALIXIO_SIGNIN_KEY'), 'code' => $code, 'lang' => $lang, 'what' => $what]), 40);
             if ($status !== 200) throw new \RuntimeException("the server's agent answered $status");
             return;
         }
         if (!$app->email()->canSend()) throw new \RuntimeException('no mail server is set up');
-        [$subject, $text, $page] = self::message($lang, $app->theme()->organisation() ?: $c->name, $code);
+        [$subject, $text, $page] = self::message($lang, $app->theme()->organisation() ?: $c->name, $code, $what);
         Privacy::as('signin', fn() => $app->email()->send($email, $subject, $text, [], $page));
     }
 }

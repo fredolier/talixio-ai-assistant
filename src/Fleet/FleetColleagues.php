@@ -12,6 +12,8 @@ namespace Talixio;
  * - the number of people is the file's (clients.<slug>.seats); what the request itself says of it is not read;
  * - the access link goes to the address on file for that person, and to nobody else: the manager is told it left, never the link.
  *   Until it is used the person's password stays as it was; two-step sign-in stays on.
+ *
+ * 1.254.0: it also sends the first access link of the people a client's file made with "welcome", once the server can write emails.
  */
 final class FleetColleagues
 {
@@ -22,6 +24,7 @@ final class FleetColleagues
     private const ADDS_A_DAY = 10;       // per client
     private const LINK_EVERY = 600;      // seconds between two links for one person
     private const JUST_MADE = 3600;      // an assistant made less than an hour ago gets its first link, not a renewed one
+    private const WELCOME_EVERY = 600;   // seconds between two tries at a first link that did not leave
     private const LINK_LIFE = 3 * 86400;
     /** Accounts of a client, the suspended included: seats free up when someone is suspended, not without end. */
     private const KEPT = 3;
@@ -39,13 +42,31 @@ final class FleetColleagues
     /** One turn: each manager's requests done, their page brought up to date. @return string[] what was done, for the log */
     public function tick(): array
     {
-        $log = [];
+        $log = $this->welcome();
         foreach ($this->fleet->state()['instances'] as $id => $i) {
             if (empty($i['manager']) || !empty($i['suspended'])) continue;
             try { array_push($log, ...$this->turn((string)$id)); }
             catch (\Throwable $e) { $log[] = "$id: " . $e->getMessage(); }
         }
         return $log;
+    }
+
+    /** The first access link of those who wait for it, one a turn (their assistant may still be starting); $i['welcome'] is its language. */
+    private function welcome(): array
+    {
+        $s = $this->fleet->state();
+        if (!Fleet::mailOn($s['settings']['mail'])) return [];
+        $tried = JsonFile::read($this->file)['welcome'] ?? [];
+        foreach ($s['instances'] as $id => $i) {
+            $id = (string)$id;
+            if (($i['welcome'] ?? '') === '' || !empty($i['suspended']) || time() - (int)($tried[$id] ?? 0) < self::WELCOME_EVERY) continue;
+            JsonFile::update($this->file, function (array $d) use ($id) { $d['welcome'][$id] = time(); return [$d, null]; });
+            try { $answer = $this->fleet->waitHealthy($id, 120) ? $this->link($s, (string)($i['client'] ?? ''), $id, $i['welcome'], true) : 'no_link'; }
+            catch (\Throwable $e) { $answer = 'failed'; error_log("welcome $id: " . $e->getMessage()); }
+            if ($answer === 'ok' || $answer === 'no_email') $this->fleet->note($id, ['welcome' => '']);
+            return ["$id welcome $answer"];
+        }
+        return [];
     }
 
     private function turn(string $manager): array
@@ -156,7 +177,7 @@ final class FleetColleagues
         $title = $t($new ? 'Your assistant is ready' : 'Your access to your assistant');
         $text = $t($new ? 'Hello {name}, {firm} has opened an assistant for you. Choose your password to enter: this link works once, for three days.'
             : 'Hello {name}, {firm} asked for a new access link for you. It lets you choose a new password: it works once, for three days. If you did not expect it, do nothing: your password stays as it is.');
-        $url = rtrim($this->fleet->url($id, $s['settings']), '/') . Welcome::PATH . $token;
+        $url = rtrim($this->fleet->url($id, $s), '/') . Welcome::PATH . $token;
         $foot = $t('This link is for you alone: nobody else received it, not even at {firm}.');
         ($this->mail)($to, $title, "$text\n\n$url\n\n$foot", MailTemplate::page($text, ['title' => $title, 'app' => $s['clients'][$client]['name'] ?? '', 'url' => $url, 'button' => $t('Choose my password'), 'footer' => $foot] + Theme::mailLook($this->stateDir, $i['theme'] ?? [])));
         JsonFile::update($this->file, function (array $d) use ($id) { $d['sent'][$id] = time(); return [$d, null]; });

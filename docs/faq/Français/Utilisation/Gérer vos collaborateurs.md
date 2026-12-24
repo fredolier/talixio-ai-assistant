@@ -11,7 +11,9 @@ quelqu'un d'autre s'en occupe chez vous.
 - **Renvoyer l'accès** : pour un mot de passe perdu. Le lien part à son adresse e-mail, sert une seule fois et se termine au
   bout de trois jours. Tant qu'il n'est pas utilisé, son mot de passe reste le même. Téléphone perdu (code de connexion) :
   demandez à la société qui vous fournit l'assistant.
-- Chaque changement demande votre code de connexion : activez d'abord la connexion en deux étapes (Réglages → Sécurité).
+- Chaque changement est confirmé. Avec une application d'authentification, par son code, à chaque fois. Avec le code de connexion par
+  mail, par votre mot de passe puis un code qui vous est envoyé : la page reste ensuite ouverte à vos changements pendant dix
+  minutes, sur cet appareil seulement. Sans l'un ni l'autre, activez-en un d'abord (Réglages → Sécurité).
 
 Vous ne voyez jamais le mot de passe d'un collègue, son lien, ses documents ni ses conversations, ni quand il travaille.
 Supprimer un assistant, changer une adresse e-mail ou votre offre passe par la société qui vous fournit l'assistant.

@@ -9,13 +9,16 @@ namespace Talixio;
  *   { "domain": "...", "mode": "path", "services": { "search": true, "transcription": "small", ... }, "europe_only": true,
  *     "ai": { "provider": "mistral", "url": "" },
  *     "defaults": { "trade": "lawyer", "without": ["pilotage", "team"], "memory_mb": 2048 },
- *     "clients": { "cabinet-durand": { "name": "Cabinet Durand", "seats": 5, "people": { "durand": { "name": "Maître Durand", "email": "...", "manager": true } } } } }
+ *     "clients": { "cabinet-durand": { "name": "Cabinet Durand", "seats": 5, "domain": "durand.example.com", "welcome": "fr",
+ *       "people": { "durand": { "name": "Maître Durand", "email": "...", "manager": true } } } } }
  *
  * The rules that keep it safe to run by itself:
  * - every key is known and checked before anything is done: a mistyped feature stops it, it is never ignored;
  * - an assistant belongs to the client whose file made it: a file cannot take over another client's, nor one made by hand;
  * - the people a manager added from their own page (FleetColleagues) follow the offer, and are named in the answer so the file can take them;
  * - nobody is ever removed: a person who left the file is named in the answer, their removal stays a person's act;
+ * - a client's "domain" is its own address on a server it shares (1.254.0): its people are there and nowhere else. Two clients never have the same;
+ * - "welcome" (fr or en) has the agent send each new person their first access link, as soon as the server can write emails (FleetColleagues);
  * - no secret is in it: a key found there is refused as an unknown key.
  */
 final class FleetDeployment
@@ -58,11 +61,13 @@ final class FleetDeployment
         $people = []; $seen = []; $clients = [];
         foreach (self::map($d['clients'] ?? [], 'clients') as $client => $c) {
             if (!preg_match('/^[a-z][a-z0-9-]{1,39}$/D', (string)$client)) throw new \InvalidArgumentException("clients: \"$client\" is not a client identifier (lower-case letters, digits, dashes)");
-            self::keys(self::map($c, "clients.$client"), ['name', 'seats', 'defaults', 'people'], "clients.$client");
+            self::keys(self::map($c, "clients.$client"), ['name', 'seats', 'domain', 'welcome', 'defaults', 'people'], "clients.$client");
             $own = self::offer(self::map($c['defaults'] ?? [], "clients.$client.defaults"), "clients.$client.defaults") + $defaults;
             $seats = $c['seats'] ?? 0;
             if (!is_int($seats) || $seats < 0 || $seats > 200) throw new \InvalidArgumentException("clients.$client.seats: how many people the offer allows, 200 at most");
-            $clients[$client] = ['name' => self::firm($c['name'] ?? '', "clients.$client.name"), 'seats' => $seats, 'offer' => $own];
+            $clients[$client] = ['name' => self::firm($c['name'] ?? '', "clients.$client.name"), 'seats' => $seats, 'domain' => self::host($c['domain'] ?? '', "clients.$client.domain"), 'offer' => $own];
+            $welcome = $c['welcome'] ?? '';
+            if (!in_array($welcome, ['', 'fr', 'en'], true)) throw new \InvalidArgumentException("clients.$client.welcome: fr or en, the language of the email with the first access link");
             $people[$client] = [];
             foreach (self::map($c['people'] ?? [], "clients.$client.people") as $id => $p) {
                 $at = "clients.$client.people.$id"; $p = self::map($p ?? [], $at);
@@ -72,9 +77,10 @@ final class FleetDeployment
                 self::keys($p, ['name', 'email', 'manager', ...self::OFFER], $at);
                 $manager = self::bool($p['manager'] ?? false, "$at.manager");
                 if ($manager && $seats === 0) throw new \InvalidArgumentException("$at.manager: say how many people they may have, in clients.$client.seats");
-                $people[$client][(string)$id] = ['manager' => $manager] + self::who($p, $at)
+                $people[$client][(string)$id] = ['manager' => $manager, 'welcome' => $welcome] + self::who($p, $at)
                     + self::offer(array_intersect_key($p, array_flip(self::OFFER)), $at) + $own;
             }
+            if ($welcome !== '') foreach ($people[$client] as $id => $p) if (($p['email'] ?? '') === '') throw new \InvalidArgumentException("clients.$client.people.$id.email: \"welcome\" writes to each person, their address is missing");
             if ($seats > 0 && count($people[$client]) > $seats) throw new \InvalidArgumentException("clients.$client: " . count($people[$client]) . " people for $seats seats");
         }
         return ['settings' => $settings, 'services' => $services, 'clients' => $clients, 'people' => $people];
@@ -123,6 +129,8 @@ final class FleetDeployment
             if (isset($state['instances'][$id]) && ($state['instances'][$id]['client'] ?? '') !== $client)
                 throw new \InvalidArgumentException("\"$id\" already exists on this server and does not come from the file of \"$client\": choose another identifier.");
 
+        self::hosts($want, $state);
+
         $set = array_filter($want['settings'], fn($v, $k) => ($state['settings'][$k] ?? null) !== $v, ARRAY_FILTER_USE_BOTH);
         foreach ($set as $k => $v) $changes[] = "setting $k: " . json_encode($v, JSON_UNESCAPED_SLASHES);
         if ($do && $set) { $this->fleet->setSettings($set); $this->fleet->reloadCaddy(); if (isset($set['domain'])) (new FleetServices($this->fleet))->domainChanged(); }
@@ -139,20 +147,23 @@ final class FleetDeployment
 
         foreach ($want['clients'] as $client => $c) {
             $was = $state['clients'][$client] ?? [];
-            foreach (['name' => '', 'seats' => 0] as $k => $none) if (($was[$k] ?? $none) !== $c[$k]) $changes[] = "$client: $k " . json_encode($c[$k], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            foreach (['name' => '', 'seats' => 0, 'domain' => ''] as $k => $none) if (($was[$k] ?? $none) !== $c[$k]) $changes[] = "$client: $k " . json_encode($c[$k], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         }
         if ($do && $want['clients']) $this->fleet->setClients($want['clients']); // before the people: a manager's container reads the firm's name
+        $moved = array_filter($want['clients'], fn($c, $client) => ($state['clients'][$client]['domain'] ?? '') !== $c['domain'], ARRAY_FILTER_USE_BOTH);
+        if ($do && $moved) $this->fleet->reloadCaddy();
         foreach ($want['people'] as $client => $people) {
             foreach ($state['instances'] as $id => $i) if (($i['client'] ?? '') === $client && !empty($i['added']) && !isset($people[$id])) {
                 $added[] = ['client' => $client, 'id' => $id, 'name' => $i['name'], 'email' => $i['email']];
                 $people[$id] = $want['clients'][$client]['offer']; // their name and email stay as the manager gave them
             } elseif (!empty($i['added']) && isset($people[$id])) $people[$id]['added'] = false; // the file has them now
             foreach ($people as $id => $p) {
+                $welcome = $p['welcome'] ?? ''; unset($p['welcome']); // of a new person only: nobody already there is written to
                 if (!isset($state['instances'][$id])) {
                     $changes[] = "new assistant $id ($client)";
-                    if (!$do) { $created[] = ['client' => $client, 'id' => $id, 'url' => $this->fleet->url($id, $want['settings'] + $state['settings'])]; continue; }
+                    if (!$do) { $created[] = ['client' => $client, 'id' => $id, 'url' => $this->fleet->url($id, ['settings' => $want['settings'] + $state['settings'], 'clients' => $want['clients'], 'instances' => [$id => ['client' => $client]]])]; continue; }
                     // one that fails must not lose the first passwords of those already made: said in the answer instead
-                    try { $r = $this->fleet->create($id, $p['name'] ?? '', $p['email'] ?? '', $p['memory_mb'] ?? null, $p['cpus'] ?? null, ['client' => $client] + $p); }
+                    try { $r = $this->fleet->create($id, $p['name'] ?? '', $p['email'] ?? '', $p['memory_mb'] ?? null, $p['cpus'] ?? null, ['client' => $client, 'welcome' => $welcome] + $p); }
                     catch (\Throwable $e) { return ['changes' => $changes, 'created' => $created, 'left' => $left, 'added' => $added, 'error' => "$id: " . $e->getMessage()]; }
                     $created[] = ['client' => $client] + $r;
                     continue;
@@ -167,7 +178,27 @@ final class FleetDeployment
         if ($do) $this->fleet->sync($set ? null : $this->fleet->peopleOf(array_map('strval', array_keys($want['clients']))));
         $now = $this->fleet->state(); // 1.249.0: a rule of the file that does not hold yet is said, never passed over
         $warnings = array_values(array_filter(array_map(fn($id) => FleetSignin::missing($now, (string)$id), array_keys(array_filter($now['instances'], fn($i) => isset($want['people'][$i['client'] ?? '']))))));
+        foreach ($now['instances'] as $id => $i) if (($i['welcome'] ?? '') !== '' && isset($want['people'][$i['client'] ?? '']) && !Fleet::mailOn($now['settings']['mail'])) $warnings[] = "$id: the first access link waits for the server's mail account.";
         return ['changes' => $changes, 'created' => $created, 'left' => $left, 'added' => $added, 'warnings' => $warnings];
+    }
+
+    /** One host, one client; and never the server's own, where the admin page is. */
+    private static function hosts(array $want, array $state): void
+    {
+        $settings = $want['settings'] + $state['settings']; $seen = [$settings['domain'] => 'the server itself'];
+        foreach ($want['clients'] + ($state['clients'] ?? []) as $client => $c) {
+            $h = (string)($c['domain'] ?? '');
+            if ($h === '') continue;
+            if (isset($seen[$h])) throw new \InvalidArgumentException("clients.$client.domain: \"$h\" is already the address of {$seen[$h]}");
+            if ($settings['mode'] === 'subdomain' && str_ends_with($h, '.' . $settings['domain'])) throw new \InvalidArgumentException("clients.$client.domain: the names under {$settings['domain']} are its people's on this server");
+            $seen[$h] = "the client \"$client\"";
+        }
+    }
+
+    private static function host(mixed $v, string $at): string
+    {
+        $h = strtolower(self::text($v, $at, 200));
+        return $h === '' || Fleet::validHost($h) ? $h : throw new \InvalidArgumentException("$at: a host name such as durand.example.com");
     }
 
     /** How the client's assistant looks: a theme of the application, their colour, their logo as a data address (talixio-debian reads the file). */

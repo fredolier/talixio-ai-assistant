@@ -21,6 +21,16 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - *Watch and draft* shows that it opens.
 - **Security**: a logo in SVG that names a file or an address is refused.
 
+## 1.254.0 (2026-12-24)
+- **Looking after your colleagues with the code by email.** The manager of a firm no longer needs an authenticator app: their
+  password, then a code sent to them, open the page to changes for ten minutes, on that device only.
+- **One address per firm.** On a server shared by several clients, each can have its own (`durand.example.com`): its people are there and
+  nowhere else, without the admin page nor anyone else's assistant.
+- **The first access by email.** A client's file can ask for it (`welcome`): each new person receives their link once the server can write.
+- In a firm, the assistant no longer introduces itself with the person's own name.
+- The page where a password is chosen is signed by the firm. Collabora starts on a server without IPv6.
+- `talixio-assistant apply --check` works before an update, when the server there does not know the new file yet.
+
 ## 1.253.0 (2026-12-24)
 - **The server's admin page is new**, with the look of the assistant, in the light and in the dark, on a computer and on a phone. Three
   places: *People*, *Server* and *Settings*.

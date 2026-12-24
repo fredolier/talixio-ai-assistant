@@ -1164,7 +1164,10 @@
       <div class="field"><label for="coll-name">First and last name</label><input id="coll-name" type="text" maxlength="60" autocomplete="off"></div>
       <div class="field"><label for="coll-email">Email address</label><input id="coll-email" type="email" maxlength="200" autocomplete="off"></div>
     </div>
-    <div class="fields"><div class="field"><label for="coll-code">Your sign-in code (6 digits, from your phone)</label><input id="coll-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></div></div>
+    <div class="fields">
+      <div id="coll-pw-field" class="field" hidden><label for="coll-pw">Password</label><input id="coll-pw" type="password" autocomplete="current-password"><p class="muted small">A code then goes to your email address. It opens this page for ten minutes, on this device only.</p></div>
+      <div id="coll-code-field" class="field"><label for="coll-code">Your sign-in code (6 digits, from your phone)</label><input id="coll-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7"><button id="coll-again" class="btn btn-quiet small" type="button" hidden>Send another code</button></div>
+    </div>
     <p id="coll-err" class="error-text no-i18n" role="alert"></p>
     <div class="row"><button id="coll-go" class="btn btn-primary no-i18n" type="submit"></button><button id="coll-cancel" class="btn" type="button">Cancel</button></div>
   </form>

@@ -36,7 +36,7 @@ $api('/api/login', ['password' => $pw]);
 $st = $api('/api/status')[1];
 check('colleagues api: the status opens the page, the theme names it, and the profession has a word for it', $st['colleagues'] === true && $app->theme()->organisation() === 'Cabinet M' && ((array)$st['trade']['words'])['fr']['My organisation'] === 'Mon cabinet');
 $r = $api('/api/colleagues', $ann);
-check('colleagues api: without two-step sign-in nothing is asked', $r[0] === 403 && $api('/api/colleagues')[1]['code'] === false && !file_exists($file), json_encode($r));
+check('colleagues api: without two-step sign-in nothing is asked', $r[0] === 403 && $api('/api/colleagues')[1]['code'] === '' && !file_exists($file), json_encode($r));
 $secret = Auth::newSecret(); Settings::setTotp($d, $secret);
 // the code of the step before leaves this step's for what follows; it dies when the step turns, so not in its last seconds
 if (($left = 30 - time() % 30) < 5) sleep($left);
