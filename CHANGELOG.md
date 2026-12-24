@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.245.1 (2026-12-24)
+- An email the assistant sends you through your own mailbox (a news recap, a report) has its layout again: the card with the
+  title, headings, lists and the button. Only its notices had it; one sent with `mail_send` arrived as raw text.
+- That layout holds even when the model writes plain text: titles in capitals become headings, « • » lists, and a long
+  address in a sentence shows as the name of its site (the link is the same).
+- The assistant's emails follow the width of the screen, up to 760 px on a computer: a long address is cut and a wide table
+  scrolls by itself, so a phone no longer scrolls sideways.
+- Emails sent to other people stay without a frame, on a white background; their line breaks (a signature) are kept.
+
 ## 1.245.0 (2026-12-24)
 - The prospects of a mission given to my agent team by Claude (the Fleet connector, `from` = claude) go into the
   follow-up too: every ten minutes, its ended missions of the last 7 days are read once each, with the same limits

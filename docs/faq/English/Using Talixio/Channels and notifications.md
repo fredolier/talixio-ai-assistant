@@ -60,7 +60,9 @@ To write to the assistant by email and receive its messages: Settings → *Assis
 The assistant's messages (scheduled tasks, briefing, reports, replies) arrive formatted: a card with the title,
 the space and its color, the message's headings, lists, tables and links, and a button that opens the app.
 For the links and the button to work, the app must know its address: opening it once in the browser is enough
-(or Settings → *Public address*). Emails sent on your behalf from your mailbox stay plain, without this frame.
+(or Settings → *Public address*). An email the assistant sends to you alone from your own mailbox (a news recap) looks the
+same; those sent on your behalf to other people stay plain, without this frame. They all follow the width of the screen, phone
+or computer; a long web address in the text shows as the name of its site.
 
 **Verified senders.** With *Require a verified sender (SPF/DKIM)* ticked (the default), the assistant only answers an email
 your mail server has checked. Since 1.35.35 it also needs *Name of your mail server in Authentication-Results*

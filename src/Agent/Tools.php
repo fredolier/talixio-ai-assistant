@@ -754,6 +754,7 @@ final class Tools
                 });
         }
         if ($this->app->mailbox()->enabled()) {
+            $body = ['type' => 'string', 'description' => 'Markdown, sent formatted. To a person: simple paragraphs. A recap or a report: ## headings, - lists, and links as [the source\'s name](address), never a bare address in the text.'];
             $this->register('mail_list', "List emails in the user's own mailbox (newest first, nothing is marked read). query: words to search; unread: only unread; days: how far back (default 7).",
                 ['query' => ['type' => 'string'], 'unread' => ['type' => 'boolean'], 'days' => ['type' => 'integer'], 'limit' => ['type' => 'integer']], [],
                 fn(array $a) => $this->app->mailbox()->list((string)($a['query'] ?? ''), (bool)($a['unread'] ?? false), (int)($a['days'] ?? 7), (int)($a['limit'] ?? 15)));
@@ -762,10 +763,10 @@ final class Tools
             $this->register('mail_triage', "The user's emails waiting, already sorted: to answer, to do (with due dates), to read. Use for briefings and \"what do I need to answer?\". Read one with mail_read (uid).",
                 [], [], fn() => $this->app->triage()->describe());
             $this->register('mail_draft', "Save an email draft in the user's Drafts folder (nothing is sent). For a reply give reply_to_uid; to/subject are then filled in.",
-                ['to' => ['type' => 'string'], 'subject' => ['type' => 'string'], 'body' => ['type' => 'string'], 'reply_to_uid' => ['type' => 'integer']], ['body'],
+                ['to' => ['type' => 'string'], 'subject' => ['type' => 'string'], 'body' => $body, 'reply_to_uid' => ['type' => 'integer']], ['body'],
                 fn(array $a) => $this->app->mailbox()->draft((string)($a['to'] ?? ''), (string)($a['subject'] ?? ''), $a['body'], (int)($a['reply_to_uid'] ?? 0)));
             $this->register('mail_send', "Send an email as the user (asks the user to approve first). For a reply give reply_to_uid.",
-                ['to' => ['type' => 'string'], 'subject' => ['type' => 'string'], 'body' => ['type' => 'string'], 'reply_to_uid' => ['type' => 'integer'], 'cc' => ['type' => 'string']], ['body'],
+                ['to' => ['type' => 'string'], 'subject' => ['type' => 'string'], 'body' => $body, 'reply_to_uid' => ['type' => 'integer'], 'cc' => ['type' => 'string']], ['body'],
                 fn(array $a) => $this->app->mailbox()->send((string)($a['to'] ?? ''), (string)($a['subject'] ?? ''), $a['body'], (int)($a['reply_to_uid'] ?? 0), (string)($a['cc'] ?? '')),
                 fn(array $a) => 'Send email' . (($rcpt = $this->app->mailbox()->recipient((string)($a['to'] ?? ''), (int)($a['reply_to_uid'] ?? 0))) !== '' ? " to $rcpt" : '') // the address, not only "reply to uid N" (audit S19)
                     . (!empty($a['reply_to_uid']) ? " (reply to email uid {$a['reply_to_uid']})" : '')
