@@ -260,7 +260,7 @@ final class Trade
             ['label' => 'Connect your mailbox', 'href' => '#settings/accounts', 'done' => $c->mailboxImapHost !== ''],
             ['label' => 'Open your first matter', 'href' => '#new-space', 'done' => count($this->app->spaces()->all(true)) > 1],
             ['label' => 'Connect French law (a free PISTE account)', 'href' => '#settings/accounts', 'done' => $c->pisteClientId !== '' && $c->pisteClientSecret !== ''],
-            ['label' => 'Turn on two-step sign-in', 'href' => '#settings/security', 'done' => (Settings::load($c->dataDir)['TALIXIO_TOTP_SECRET'] ?? '') !== ''],
+            ['label' => 'Turn on two-step sign-in', 'href' => '#settings/security', 'done' => (new Auth($this->app))->twoSteps()],
         ];
         return array_values(array_filter($steps, fn($s) => !in_array(['Connect your mailbox' => 'mail', 'Connect French law (a free PISTE account)' => 'law'][$s['label']] ?? '', $c->featuresOff, true))); // not what is out of sight
     }

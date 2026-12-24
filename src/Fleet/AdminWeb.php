@@ -161,7 +161,7 @@ final class AdminWeb
         if ($code === 0) $this->fail(502, "The agent is not reachable: $e");
         $d = json_decode($out, true) ?: [];
         if ($code === 404 && ($d['error'] ?? '') === 'not found') $this->fail(502, 'The agent runs an older version than this page: run the update again from this page, or install-stack.sh on the server.');
-        if ($code >= 400) $this->fail($code === 400 ? 400 : 502, $d['error'] ?? "agent error $code");
+        if ($code >= 400) $this->fail(in_array($code, [400, Fleet::KEPT_DATA], true) ? $code : 502, $d['error'] ?? "agent error $code");
         return $d;
     }
 
@@ -286,20 +286,21 @@ final class AdminWeb
             return;
         }
         if ($path === '/api/instances' && $m === 'POST') {
-            $r = $this->agent('POST', '/instances', array_intersect_key($b, array_flip(['id', 'name', 'email', 'memory_mb', 'cpus'])));
-            $this->audit('instance created', ['id' => $r['id'] ?? '']);
+            $r = $this->agent('POST', '/instances', array_intersect_key($b, array_flip(['id', 'name', 'email', 'memory_mb', 'cpus', 'kept_data'])));
+            $this->audit('instance created', ['id' => $r['id'] ?? ''] + (!empty($b['kept_data']) ? ['kept_data' => true] : []));
             $this->json($r);
             return;
         }
-        if (preg_match('#^/api/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|offer|rename|remove|sandbox|web-server)$#', $path, $mm) && $m === 'POST') {
+        if (preg_match('#^/api/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|offer|signin|rename|remove|sandbox|web-server)$#', $path, $mm) && $m === 'POST') {
             [, $id, $act] = $mm;
             if ($act === 'remove' && ($b['confirm'] ?? '') !== $id) $this->fail(400, "Type the identifier ($id) to confirm.");
-            $r = $this->agent('POST', "/instances/$id/$act", array_intersect_key($b, array_flip(['memory_mb', 'cpus', 'delete_data', 'all', 'links', 'name', 'email', 'on', 'server', 'trade', 'ai_monthly', 'without'])), 1000);
+            $r = $this->agent('POST', "/instances/$id/$act", array_intersect_key($b, array_flip(['memory_mb', 'cpus', 'delete_data', 'all', 'links', 'name', 'email', 'on', 'server', 'trade', 'ai_monthly', 'without', 'signin'])), 1000);
             $this->audit("instance $act", ['id' => $id] + ($act === 'remove' ? ['delete_data' => !empty($b['delete_data'])] : []) + ($act === 'limits' ? array_intersect_key($b, array_flip(['memory_mb', 'cpus'])) : [])
                 + ($act === 'rename' ? ['name' => mb_substr(trim((string)($b['name'] ?? '')), 0, 80)] : [])
                 + ($act === 'links' ? ['links' => array_values(array_map('strval', (array)($b['links'] ?? [])))] : [])
                 + ($act === 'sandbox' ? ['on' => !empty($b['on'])] : [])
                 + ($act === 'offer' ? ['trade' => mb_substr((string)($b['trade'] ?? ''), 0, 40), 'ai_monthly' => (float)($b['ai_monthly'] ?? 0), 'without' => implode(',', array_map(fn($f) => mb_substr((string)$f, 0, 20), array_slice((array)($b['without'] ?? []), 0, 20)))] : [])
+                + ($act === 'signin' ? ['rules' => mb_substr((string)json_encode($b['signin'] ?? []), 0, 200)] : [])
                 + ($act === 'web-server' ? ['server' => mb_substr((string)($b['server'] ?? ''), 0, 20)] : []));
             $this->json($r);
             return;

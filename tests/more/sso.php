@@ -75,4 +75,26 @@ check('sso web: linked assistants under a path widen the app to the whole addres
 $web3 = web_app(test_dir('sso-web-alone'), ['TALIXIO_WEB_PASSWORD' => 'pw', 'TALIXIO_BASE_PATH' => 'solo']);
 check('sso web: an assistant under a path with no links keeps its own scope', ($web3('/manifest.json')['scope'] ?? '') === './');
 
+// ---- 1.249.1: the attack. Someone who reads the address of an assistant gets its access link, or a reset password, signs in there
+// and opens the person's other assistants. Its tickets no longer do, until the person says so from the other one.
+$as('work', $ka, [['id' => 'home', 'name' => 'Private', 'url' => 'https://acme.example/home/', 'key' => $kb]]);
+$app->links()->renewed();
+$stolen = $tq($app->links()->ticket('home')); $bg = $tq($app->links()->ticket('home')); $space = $app->links()->importTicket('home')['t'];
+$r1 = $web('/sso?t=' . $stolen, null, 'thief');
+check('sso renewed: a ticket from an assistant whose access was renewed opens nothing', $r1['_code'] === 303 && $web('/api/status', null, 'thief')['_code'] === 401);
+check('sso renewed: ... and the thief cannot answer the question without signing in', $web('/api/assistants/confirm', ['allow' => true], 'thief')['_code'] === 401);
+check('sso renewed: nor can it push a space', $web('/api/spaces/receive?t=' . $space, [], 'thief')['_code'] === 403);
+$web('/sso?t=' . $bg . '&bg=1', null, 'y');
+check('sso renewed: a ticket presented in the background asks nothing', $web('/api/status', null, 'y')['link_ask'] === null);
+$t3 = $tq($app->links()->ticket('home')); $web('/sso?t=' . $t3, null, 'y'); $q = $web('/api/status', null, 'y');
+check('sso renewed: the person, signed in here, is asked which assistant it is, without its key', ($q['link_ask']['name'] ?? '') === 'Work' && !str_contains($q['_raw'], $ka), json_encode($q['link_ask'] ?? null));
+check('sso renewed: a no changes nothing', $web('/api/assistants/confirm', ['allow' => false], 'y')['_code'] === 200 && $web('/api/status', null, 'y')['link_ask'] === null
+    && $web('/sso?t=' . $tq($app->links()->ticket('home')), null, 'thief2')['_code'] === 303 && $web('/api/status', null, 'thief2')['_code'] === 401);
+check('sso renewed: a question already answered is not answered twice', $web('/api/assistants/confirm', ['allow' => true], 'y')['_code'] === 400);
+$web('/sso?t=' . $tq($app->links()->ticket('home')), null, 'y'); $web('/api/assistants/confirm', ['allow' => true], 'y');
+$web('/sso?t=' . $tq($app->links()->ticket('home')), null, 'again');
+check('sso renewed: a yes opens it as before', $web('/api/status', null, 'again')['_code'] === 200);
+$app->links()->renewed(); $web('/sso?t=' . $tq($app->links()->ticket('home')), null, 'later');
+check('sso renewed: until the access is renewed once more', $web('/api/status', null, 'later')['_code'] === 401);
+
 foreach ($keep as $k => $v) putenv($v === false ? $k : "$k=$v");

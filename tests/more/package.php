@@ -8,8 +8,9 @@ $root = dirname(__DIR__, 2); $d = test_dir('package');
 file_put_contents("$d/lib/deploy/docker/install-stack.sh", "#!/bin/sh\necho \"\$TALIXIO_STACK_ENV \$*\" >> $d/installs\necho 'setup code: ABC'\n[ -e $d/broken ] && exit 3\ntouch $d/up\n"); chmod("$d/lib/deploy/docker/install-stack.sh", 0755);
 file_put_contents("$d/bin/docker", "#!/bin/sh\nif [ \"\$1\" = inspect ]; then [ -e $d/up ] && echo true; exit 0; fi\necho \"\$*\" >> $d/execs\ncat > $d/sent\ncat $d/answer\n"); chmod("$d/bin/docker", 0755);
 file_put_contents("$d/answer", '{"changes":["new assistant ada (firm-a)"],"created":[{"client":"firm-a","id":"ada","password":"FIRST-SECRET","url":"u"}],"left":[]}' . "\n");
-$go = function (array $file, string ...$more) use ($root, $d): array {
-    $p = proc_open([PHP_BINARY, "$root/packaging/talixio-assistant", 'apply', '-', ...$more], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $io, null, ['PATH' => "$d/bin:" . getenv('PATH'), 'TALIXIO_ASSISTANT_ROOT' => "$d/m", 'TALIXIO_ASSISTANT_LIB' => "$d/lib"]);
+$cmd = 'apply';
+$go = function (array $file, string ...$more) use ($root, $d, &$cmd): array {
+    $p = proc_open([PHP_BINARY, "$root/packaging/talixio-assistant", $cmd, '-', ...$more], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $io, null, ['PATH' => "$d/bin:" . getenv('PATH'), 'TALIXIO_ASSISTANT_ROOT' => "$d/m", 'TALIXIO_ASSISTANT_LIB' => "$d/lib"]);
     fwrite($io[0], json_encode($file)); fclose($io[0]); $out = (string)stream_get_contents($io[1]); $code = proc_close($p);
     return [$code, json_decode($out, true) ?? [], $out];
 };
@@ -28,3 +29,6 @@ check('package: a new version is installed, with the options kept, without turni
 touch("$d/broken"); file_put_contents("$d/lib/VERSION", "9.2.0\n"); [$c, $r] = $go($doc); $x = $n('execs'); unlink("$d/broken"); $go($doc);
 check('package: an installation that stops is an error, and is done again the next time', $c === 1 && str_contains($r['error'] ?? '', 'exit 3') && $x === 4 && $n('installs') === 4);
 [$c, $r] = $go(['clients' => ['firm-a' => ['people' => ['ada' => ['without' => ['teem']]]]]]); check('package: a mistyped feature stops it before anything', $c === 1 && str_contains($r['error'] ?? '', 'teem') && $n('execs') === 5);
+$cmd = 'mail'; [$c, $r, $out] = $go(['host' => 'smtp.example.com', 'from' => 'a@example.com', 'password' => 'MAIL-SECRET']); $ex = (string)file_get_contents("$d/execs");
+check('package: the mail account goes by stdin, its password neither on a command line nor in the answer', $c === 0 && $r['changes'] === ['mail account saved'] && str_contains((string)file_get_contents("$d/sent"), 'MAIL-SECRET') && str_contains($ex, 'fleetctl.php mail') && !str_contains($ex . $out, 'MAIL-SECRET'), $out);
+unlink("$d/up"); [$c, $r] = $go(['host' => 'smtp.example.com']); check('package: no mail account on a machine without a server', $c === 1 && str_contains($r['error'] ?? '', 'no assistant server'));

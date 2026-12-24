@@ -34,14 +34,35 @@ async function signedInNow(r) {
   for (const o of r?.open || []) if (/^https?:\/\//.test(String(o.url || ''))) fetch(o.url, { mode: 'no-cors', credentials: 'include', cache: 'no-store', keepalive: true }).catch(() => {});
   await start(); if (!previewId) handleLaunch();
 }
+/** 1.249.0: the sign-in form asking for the code sent by email (d: the server's answer), or back to the password (null). */
+function mailCodeStep(d, said = '') {
+  const again = $('#login-form').classList.contains('mail-code');
+  $('#login-form').classList.toggle('mail-code', !!d); $('#mail-code').hidden = $('#mail-code-acts').hidden = !d;
+  $('#login-form label[for=login-code]').textContent = d ? t('Code sent to {email}', { email: d.by_mail }) : t('Code from your authenticator app');
+  if (!d) { $('#code-row').hidden = true; $('#login-code').value = ''; return; }
+  $('#login-remember-row').hidden = !d.days;
+  $('#login-remember-text').textContent = t('Do not ask again in this browser for {n} days', { n: d.days });
+  $('#login-error').textContent = again ? said : ''; // the first time, the label says it
+}
+$('#mail-code-again').onclick = async () => {
+  const b = $('#mail-code-again'); b.disabled = true;
+  try { await post('api/login', { password: $('#password').value, resend: true }); }
+  catch (err) { $('#login-error').textContent = err.data?.by_mail ? t('A new code is on its way. Only the last one works.') : err.message; }
+  $('#login-code').value = ''; $('#login-code').focus();
+  setTimeout(() => { b.disabled = false; }, 30000); // MailCode::RESEND
+};
+$('#mail-code-back').onclick = () => { mailCodeStep(null); $('#login-error').textContent = ''; $('#password').value = ''; $('#password').focus(); };
+$('#login-code').addEventListener('input', () => { // the six digits typed or filled in by the phone: no button to press
+  if ($('#login-form').classList.contains('mail-code') && /^\d{6}$/.test($('#login-code').value.replace(/\s/g, '')) && !$('#login-form button[type=submit]').disabled) $('#login-form').requestSubmit();
+});
 $('#login-form').onsubmit = async e => {
   e.preventDefault(); $('#login-error').textContent = '';
   const btn = $('#login-form button[type=submit]'); btn.disabled = true; // 1.99.2: a tap is seen at once, and not sent twice
   let signedIn = false;
   try {
-    const r = await post('api/login', { password: $('#password').value, code: $('#login-code').value });
+    const r = await post('api/login', { password: $('#password').value, code: $('#login-code').value, remember: $('#login-remember').checked });
     signedIn = true;
-    $('#password').value = $('#login-code').value = ''; $('#code-row').hidden = true;
+    $('#password').value = $('#login-code').value = ''; mailCodeStep(null); $('#code-row').hidden = true;
     await signedInNow(r);
     offerPasskey();
   } catch (err) {
@@ -50,6 +71,7 @@ $('#login-form').onsubmit = async e => {
     $('#login-error').textContent = signedIn && err.status === 401
       ? t('The password is right, but this window does not keep the sign-in. Open the address in the browser, sign in there, then install the app again from its menu.')
       : err.message;
+    if (err.data?.by_mail) mailCodeStep(err.data, err.message);
     if (err.data?.need_code) { $('#code-row').hidden = false; $('#login-code').value = ''; $('#login-code').focus(); }
   } finally { btn.disabled = false; }
 };

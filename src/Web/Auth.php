@@ -110,9 +110,59 @@ final class Auth
     /** Changes with the password and the two-step secret (1.67.4): sessions opened before either changed stop working. */
     /** 1.108.0: the password's own generation (not the authenticator's): passkeys are made under it, and a password change
      *  drops them. Turning the authenticator code on or off keeps them. */
-    public function passwordGeneration(): string { return substr(hash('sha256', 'passkeys|' . $this->hash() . '|' . $this->app->cfg->webPassword), 0, 16); }
+    public function passwordGeneration(): string { return substr(hash('sha256', 'passkeys|' . $this->hash() . '|' . $this->app->cfg->webPassword . $this->epoch()), 0, 16); }
 
-    public function generation(): string { return substr(hash('sha256', $this->hash() . '|' . $this->app->cfg->webPassword . '|' . $this->totpSecret()), 0, 16); }
+    /** Changed when a phone is lost (Settings::lostPhone, 1.249.0); nothing for who never lost one, whose generations stay as they were. */
+    private function epoch(): string
+    {
+        $e = (string)(Settings::load($this->app->cfg->dataDir)['TALIXIO_SIGNIN_EPOCH'] ?? '');
+        return $e !== '' ? "|epoch:$e" : '';
+    }
+
+    /** What boot leaves for the worker to say: a reset asked from the admin page ("password" or "totp"). */
+    private const RESET = 'signin_reset';
+
+    /** After a reset asked by the administrator: the devices are signed out, and the worker tells the person. */
+    public function afterReset(string $what): void
+    {
+        $this->signOutAll($what === 'totp');
+        $this->app->store->set(self::RESET, $what);
+    }
+
+    /** Every device off the list; with a phone lost, no notification shows on it any more either (turned on again on each device). */
+    public function signOutAll(bool $phoneLost): void
+    {
+        (new Devices($this->app->store))->revokeOthers('');
+        if ($phoneLost) $this->app->store->q('DELETE FROM push_subs');
+    }
+
+    /** Says once, in the inbox and by the security channels, that the administrator changed how one signs in: it may not be what the person asked. */
+    public function tellReset(): void
+    {
+        $what = (string)$this->app->store->get(self::RESET);
+        if ($what === '') return;
+        $this->app->store->set(self::RESET, '');
+        $this->app->notifier()->notify(I18n::t($this->app, $what === 'password' ? 'Your password was reset' : 'Two-step sign-in was turned off'),
+            I18n::t($this->app, 'Your administrator did this from the server\'s admin page, and every device was signed out. If you did not ask for it, tell them.'), type: 'security');
+    }
+
+    public function generation(): string
+    {
+        $mail = $this->signinEmail(); // 1.249.0: sessions opened before the emailed code was asked for, or with another address, sign in again
+        return substr(hash('sha256', $this->hash() . '|' . $this->app->cfg->webPassword . '|' . $this->totpSecret() . ($mail !== '' ? "|mail:$mail" : '') . $this->epoch()), 0, 16);
+    }
+
+    /** Does signing in with the password ask for something more: the authenticator app's code, or one sent by email? */
+    public function twoSteps(): bool { return $this->totpEnabled() || $this->signinEmail() !== ''; }
+
+    // --- a code by email (1.249.0) ---
+    /** The address the sign-in codes go to: the server's when it set one, else the person's; '' = no code by email. */
+    public function signinEmail(): string { return $this->app->cfg->signinEmail ?: (string)(Settings::load($this->app->cfg->dataDir)['TALIXIO_SIGNIN_EMAIL'] ?? ''); }
+
+    public function signinEmailLocked(): bool { return $this->app->cfg->signinEmail !== ''; }
+
+    /** What a code sent to $email, and a browser that gave it, are good for: this password and this address. */
+    public function mailStepFor(string $email): string { return hash('sha256', $this->passwordGeneration() . '|' . strtolower($email)); }
 
     // --- failed attempts ---
     public function hit(string $key): void { $this->app->store->q('INSERT INTO throttle(k, ts) VALUES(?,?)', [$key, time()]); }
@@ -156,6 +206,12 @@ final class Auth
     {
         $ts = (json_decode($this->app->store->get('login_good', ''), true) ?: [])[hash('sha256', $ip)] ?? 0;
         return $ts > time() - 30 * 86400;
+    }
+
+    /** A form sent from another site, or from a neighbouring one, by what the browser says of it (the plain pages, without the app's header). */
+    public static function fromOtherSite(): bool
+    {
+        return !in_array(strtolower((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '')), ['', 'same-origin', 'none'], true);
     }
 
     /** Record a failed sign-in; tells the user once when an address gets locked out. */

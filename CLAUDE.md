@@ -35,10 +35,12 @@ step for the frontend — the files are served as-is. UI language is **French**
 - Ad-hoc Playwright: `require('/opt/node-tools/node_modules/playwright')`,
   `chromium.launch({ executablePath:'/opt/pw-browsers/chromium' })`. Put scripts
   in the scratchpad.
+- **Coverage** of the classes you changed: `php tests/coverage.php --class=Name` (`tests/README.md`); test what they refuse.
 - Lint quickly: `php -l <file>`, `node --check <file.js>`.
 
 ## Conventions / gotchas
 
+- **Code rules: read `docs/CODE.md` before writing code** (services, repositories, no copy, no hard-coded value, tests).
 - **Versioning:** `VERSION` = `^\d+\.\d+\.\d+$` with a trailing `\n`. Each
   delivery bumps it and adds a `CHANGELOG.md` entry `## <version> (<date>)` —
   the space after the version is required by the test. History is forward-only
@@ -48,7 +50,6 @@ step for the frontend — the files are served as-is. UI language is **French**
   library. Any delivery that changes what a user sees or does (a page, tab, menu, setting, behaviour)
   updates the matching FAQ page **in both languages** in the same commit; a new feature area gets a
   new page. "What's new" pages are generated from `CHANGELOG.md`, but the how-to pages are not.
-- **No value written twice:** addresses, default models: `Config`; prices: `ModelCatalog`; settings: `Config::fromEnv()`, not `getenv`.
 - **Backlog (`docs/ROADMAP.md`):** the list of what was explored or promised and is not built yet. Read it before
   starting a feature. Each delivery moves what it completes to *Done (version)*, and adds what it leaves for later
   and the ideas set aside.
