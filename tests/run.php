@@ -3957,6 +3957,6 @@ $gag->chat('web', 'Une question', 'fast'); $inc = $ga->store->incidents(5);
 check('model problems: an empty answer is recorded too, with the model that answered instead', $inc[0]['kind'] === 'Empty answer' && $inc[0]['outcome'] === 'Answered by {model}', json_encode($inc[0] ?? null));
 
 exec('rm -rf ' . escapeshellarg($dir));
-// the more focused files, each also runnable alone
-foreach (glob(__DIR__ . '/more/*.php') as $more) (function () use ($more) { require $more; })();
+// the more focused files, each also runnable alone (--core leaves them out: tests/coverage.php runs them beside this one)
+if (!in_array('--core', $argv, true)) foreach (glob(__DIR__ . '/more/*.php') as $more) (function () use ($more) { require $more; })();
 tests_done();

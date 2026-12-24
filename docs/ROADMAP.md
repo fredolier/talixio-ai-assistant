@@ -1066,6 +1066,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
     menus and dialogs, a drag on the board, the sign-in screen and a space tint: no difference but the inline pictures
     D15b removed, a toast still on screen in one run and the width of a time in the task history.
 
+### Code quality (`docs/CODE.md`)
+- Done (1.234.1 to 1.234.4, 1.247.1): the review of 2026-12-23 (folders, repositories, `app.js` in files), its rules written, the
+  coverage measured.
+- Left: `Web.php`, `Tools.php`, `Fleet.php` and `AgentHub.php` are still over 1,200 lines, taken apart as they are changed; the
+  least covered classes are `Cli`, `TeamTools` and `Updater`; the lines reached by the browser suite are not counted.
+
 ### Operations and security leftovers (`docs/audit/2026-11-12-plan.md`)
 - Done (1.214.0): security review of the day's agent-team surfaces (library gate, visibility, infrastructure pilot,
   `/api/team/*`, the team overview): an ask-mode search gave file text without asking (fixed), the visibility tool was
