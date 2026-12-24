@@ -72,7 +72,10 @@ final class ShellClaudeCli implements ClaudeCli
     private function alive(int $pid): bool
     {
         if ($pid <= 0) return false;
+        // A finished process its parent has not collected yet (a container started without tini) still answers signal 0.
+        $stat = @file_get_contents("/proc/$pid/stat");
+        if ($stat !== false && str_starts_with(ltrim(substr($stat, (int)strrpos($stat, ')') + 1)), 'Z')) return false;
         if (function_exists('posix_kill')) return @posix_kill($pid, 0);
-        return is_dir("/proc/$pid");
+        return $stat !== false;
     }
 }
