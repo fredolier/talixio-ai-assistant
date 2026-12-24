@@ -43,7 +43,7 @@ async function loadPrivacy() {
   const L = { local: ['Local', 'Nothing leaves your server.'], business: ['Business', 'Only services under business terms, which do not train on your data, receive anything.'],
     personal: ['Personal', 'Some services may use your data or read it: fine for personal use, not for clients\' data.'] };
   const idx = ['local', 'business', 'personal'].indexOf(d.level);
-  $('#pv-level').innerHTML = `<div class="pv-gauge">${['local', 'business', 'personal'].map((k, i) => `<div class="g ${k}${i === idx ? ' on' : ''}"><i></i><span>${L[k][0]}</span></div>`).join('')}</div>
+  $('#pv-level').innerHTML = `<div class="pv-gauge">${['local', 'business', 'personal'].map((k, i) => `<div class="g ${k}${i === idx ? ' on' : ''}"><i></i><span>${esc(t(L[k][0]))}</span></div>`).join('')}</div>
     <h3 class="pv-title">${d.level === 'local' ? 'Level: Local' : d.level === 'business' ? 'Level: Business' : 'Level: Personal'}</h3><p>${L[d.level][1]}</p>
     ${d.issues ? `<p class="muted small">${esc(t(d.issues === 1 ? '1 point to look at below.' : '{n} points to look at below.', { n: d.issues }))}</p>` : ''}`;
   $('#pv-spaces').innerHTML = d.spaces.map(s => `<div class="pv-space"><i class="space-dot" style="background:${esc(s.color || 'var(--muted-foreground)')}"></i><span class="no-i18n">${esc(s.id ? s.name : t('General'))}</span>

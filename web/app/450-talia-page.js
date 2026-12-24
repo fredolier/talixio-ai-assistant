@@ -120,6 +120,7 @@ async function taliaAndroid() {
 async function taliaGet(app) {
   const pc = await api('api/talia/pc').catch(() => ({ available: false }));
   const onPhone = /Android/i.test(navigator.userAgent), size = n => Math.max(1, Math.round(n / 1048576)) + ' MB';
+  const missing = x => `<p class="muted">${esc(t('Not on this server yet.'))} <span class="no-i18n tech-only">${esc(x.why || '')}</span></p>`;
   const andro = $('#talia-get-android');
   if (app.available) {
     andro.innerHTML = `<a class="btn small" href="api/talia/app.apk" download>${esc(t('Download Talia for Android (version {v})', { v: app.version }))}</a> <span class="muted no-i18n">${esc(size(app.size))}</span>`
@@ -128,7 +129,7 @@ async function taliaGet(app) {
     if (!onPhone) {
       try { await loadScript('vendor/qrcode.js'); const qr = qrcode(0, 'M'); qr.addData(new URL('./#talia', document.baseURI).href); qr.make(); $('#talia-get-qr').innerHTML = qr.createSvgTag({ cellSize: 3, margin: 2, scalable: true }); } catch {}
     }
-  } else andro.innerHTML = `<p class="muted">${esc(t('Not on this server yet.'))} <span class="no-i18n">${esc(app.why || '')}</span></p>`;
+  } else andro.innerHTML = missing(app);
   const pcBox = $('#talia-get-pc');
   if (pc.available) {
     pcBox.innerHTML = `<a class="btn small" href="api/talia/pc.exe" download>${esc(t('Download talia-pc.exe (version {v})', { v: pc.version }))}</a> <span class="muted no-i18n">${esc(size(pc.size))}</span>`
@@ -140,6 +141,6 @@ async function taliaGet(app) {
       $('#talia-pc-pair').hidden = false;
     };
     $('#talia-pc-copy').onclick = () => navigator.clipboard?.writeText($('#talia-pc-cmd').textContent).then(() => toast(t('Copied')), () => {});
-  } else pcBox.innerHTML = `<p class="muted">${esc(t('Not on this server yet.'))} <span class="no-i18n">${esc(pc.why || '')}</span></p>`;
-  $('#talia-get').hidden = false;
+  } else pcBox.innerHTML = missing(pc);
+  $('#talia-get').hidden = simpleOn() && !app.available && !pc.available; // nothing this person could do about it
 }

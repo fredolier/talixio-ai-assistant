@@ -14,7 +14,8 @@ assistant starts from and some words. Nothing is chosen by default, and an assis
   (`Settings::startValues`, source `trade`). Leaving the profession puts everything back.
 - **The Europe lock** is a starting setting only with a European provider: with another one it would leave the assistant
   without a model. The card then lists it under *Left to do*.
-- **Words** are the interface's own texts said another way, by their English key, kept on the device (`talixio.words`). The
+- **Words** (`TradeWords`) are the interface's own texts and the server's (`I18n::t`), said another way in each language, by their
+  English key; the page's are kept on the device (`talixio.words`). The
   sign-in page of a device that never signed in does not tell the profession, but it carries the theme, colour and logo below.
 
 ## Lawyer, the first one
@@ -53,6 +54,13 @@ colours*, or by the server, for a customer's file in talixio-debian:
 - **The logo** is only drawn as a picture, never put in the page: an SVG could hold a script. One that does is refused, and its
   address (`/theme/logo`, open, as the sign-in page shows it) answers with a policy that lets nothing run. Checked when saved and again when read.
 - Shared links and the pages of people invited take the colour and the logo.
+- **Outside the page (1.255.0)** a phone and a mail app want a PNG. `ThemeIcon` draws it from the logo (an SVG by ffmpeg, which has
+  librsvg), on a white tile unless the logo is a full square; without a logo, `icon.svg` in the colour. Kept in `<data>/theme`, under
+  a mark made of the logo and the colour. If it cannot be drawn, the shipped icon stays.
+  `AppManifest` writes `/manifest.json` (name, colour, icons), the page's icon links and the notifications' icon; without a look the
+  shipped file goes out byte for byte. Since the logo is now drawn on the server, an SVG that names a file or an address is refused.
+- **Emails**: `Theme::mailLook` gives `MailTemplate` the colour and the logo, for the assistant's own and for those the server's agent
+  sends. `Smtp::build` attaches the picture (`cid:`), as mail apps do not show a `data:` address.
 - **Their name** replaces the assistant's at the top of the menu and on the sign-in page; without one, a customer with a colour or a
   logo sees `TALIXIO_NAME` there. What a page calls the organisation is `orgName()` (`Theme::organisation()` on the server): the name,
   else the profession's word for *My organisation* (*My firm* for a lawyer).
@@ -70,5 +78,6 @@ the admin's choice, assistant by assistant.
 ## Limits
 - A model whose price is not known is not counted. Give an allowance only with a model of the price list.
 - With an allowance, what the person spends on a key of their own counts too.
-- Sentences the server writes itself (a notice, a reply without the model) keep the usual words, *space* included.
+- An installed app takes a new icon when the phone checks it again (Android: some days; an iPhone: only when installed again).
+- The pages and emails sent to someone outside keep the usual words: the person reading them may not be of the profession.
 - The profession, features and allowance set on the admin page apply when the container is rebuilt.

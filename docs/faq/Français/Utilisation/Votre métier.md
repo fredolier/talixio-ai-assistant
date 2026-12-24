@@ -14,7 +14,7 @@ Sur la même carte, ouvrez *Ce qui s'affiche* et cochez ce que vous voulez. Une 
 ses routines tournent encore et ses données restent. L'assistant ne la propose plus.
 
 ## Avocat
-- Un espace s'appelle une *affaire*, et *Contacts* devient *Clients et contacts*.
+- Un espace s'appelle une *affaire* partout, messages et notifications compris, et *Contacts* devient *Clients et contacts*.
 - Une nouvelle affaire commence au niveau *Confidentiel*, si votre IA a le droit de le lire.
 - Les notifications ne citent plus le contenu, et vous pouvez inviter des personnes dans un dossier.
 - Avec une IA hébergée en Europe, tout reste en Europe. Avec une autre, la carte vous demande d'abord d'en choisir une.
@@ -32,7 +32,13 @@ ses routines tournent encore et ses données restent. L'assistant ne la propose 
 Réglages → Essentiel → *Vos couleurs*, avec ou sans métier : le nom de votre organisation, un thème (*Talixio*,
 *Cabinet*, *Robe noire*, *Palais*, *Conseil* ou *Étude*), votre couleur principale et votre logo (64 Ko au plus). Ils s'affichent sur tous vos appareils, sur la page de
 connexion et sur les pages que vous partagez. Une couleur claire est foncée pour que le texte s'y lise. La couleur d'un espace,
-ou celle choisie pour un appareil, passe avant. Si votre fournisseur les a fixés pour vous, ils sont verrouillés ici.
+ou celle choisie pour un appareil, passe avant.
+
+Ils sortent aussi de la page : vos mails portent votre logo, votre nom et votre couleur, et l'appli installée prend votre logo et
+votre nom (sans logo, le dessin de Talixio dans votre couleur). Une appli déjà installée peut garder son ancienne icône quelques
+jours ; pour l'avoir tout de suite, retirez-la et installez-la de nouveau.
+
+Si votre fournisseur les a fixés pour vous, ils sont verrouillés ici.
 
 ## L'IA qu'il vous reste
 Utilisation → Dépenses commence par une jauge : la part utilisée, la date où elle repart, et le nombre approximatif de

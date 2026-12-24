@@ -151,9 +151,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   left; a profession and an AI allowance per person on the admin page.
 - Done (1.247.0): the simple display (nothing technical in sight for a lawyer), the first steps on Today, the mailbox in three
   questions, and a look per customer (five themes, colour, logo, name).
-- Left (look): themes drawn for other professions; the installed app's icon and the emails in the customer's logo and colour; server
-  messages that name a model or a setting; Google and Microsoft sign-in ready for every customer without a step of theirs.
-- Left: other professions; server-written sentences in the profession's words; an allowance that does not count the person's own
+- Left (look): themes drawn for other professions; server messages that name a model or a setting; Google and Microsoft sign-in ready for every customer without a step of theirs.
+- Done (1.255.0): the look on the installed app's icon and name, and in the emails; the server's sentences in the profession's words;
+  the lawyer's pages gone over on a phone.
+- Left: other professions; an allowance that does not count the person's own
   key; topping up an allowance; a model without a known price refused when an allowance is given; folders and tasks a new
   matter starts with.
 - To check: the lawyer's profile with a practising lawyer and a real European model; the admin dialog on a real server.

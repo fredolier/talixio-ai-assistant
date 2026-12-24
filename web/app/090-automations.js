@@ -40,13 +40,14 @@ $('#watch-every').onchange = () => { $('#watch-day').hidden = $('#watch-every').
 $('#watch-name').oninput = () => { $('#watch-folder').placeholder = '/Drafts/' + ($('#watch-name').value.trim() || '…'); };
 function fillWatch(w) {
   $('#watch-id').value = w?.id ?? '';
-  for (const k of ['name', 'topics', 'sources', 'audience', 'format', 'every', 'time', 'folder']) $('#watch-' + k).value = w ? (w[k] ?? '') : ({ name: 'Fil IA', every: 'weekly', time: '08:00' }[k] ?? '');
+  for (const k of ['name', 'topics', 'sources', 'audience', 'format', 'every', 'time', 'folder']) $('#watch-' + k).value = w ? (w[k] ?? '') : ({ name: t('AI watch'), every: 'weekly', time: '08:00' }[k] ?? '');
   $('#watch-day').value = String(w?.day ?? 1);
   $('#watch-every').onchange(); $('#watch-name').oninput();
   $('#watch-save').textContent = t(w ? 'Update' : 'Set up');
   $('#watch-new').hidden = !w;
   $('#watch-state').textContent = w ? t('Editing "{name}"', { name: w.name }) : '';
 }
+$('#watch-card').addEventListener('toggle', () => { if (!$('#watch-id').value && !$('#watch-name').value) fillWatch(null); });
 $('#watch-new').onclick = () => fillWatch(null);
 $('#watch-form').onsubmit = async e => {
   e.preventDefault();
@@ -441,6 +442,7 @@ function automationsNext() {
     const c = $('#' + id); tpl.append(c);
     c.querySelector('b').insertAdjacentHTML('beforebegin', `<span class="au-tile">${icon(ic)}</span>`);
   }
+  $('#watch-card b').insertAdjacentHTML('afterend', icon('chevron-down')); // the one card that opens instead of having its button
   $('#tasks').before(Object.assign(document.createElement('h3'), { className: 'au-h', textContent: t('Your automations') }));
   // the periodic checks, moved from Usage: the same nodes (#hb-run, #hb-info, #heartbeats keep their handlers)
   const checks = document.createElement('section'); checks.className = 'au-checks';
