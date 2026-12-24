@@ -38,6 +38,10 @@ It adds no route and keeps nothing: it reads what Settings → Security and Usag
 changed, so that each has one place. The devices are drawn by one function in both (`[data-devices]`). The line on what the server's
 administrator sees shows only where there is one (`TALIXIO_INSTANCE`).
 
+## Rules and AI packs (1.257.0)
+*What is decided for them* on a person's page, *Decided by the client* on a client's, *Decided for everyone* and *AI packs* in Settings: the same
+dialogs (`web/admin/app/070-rules.js`), sent to three addresses. What they mean, and where each is applied: `house-rules.md`.
+
 ## Left
 - The « manager » switch, and the places of a client, from the page: today, the client's file only.
 - On *My account*: changing one's name or address, asking for more AI. The address opens the account, so its change needs a proof from

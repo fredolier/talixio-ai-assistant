@@ -31,6 +31,7 @@ final class Accounts
     /** Add (no id) or change an account. A key or token left empty keeps the one saved. */
     public function save(array $d, ?string $id = null): array
     {
+        HouseRules::refuse('ai');
         $all = $this->raw();
         $old = $id !== null ? ($all[$id] ?? throw new \InvalidArgumentException('no such account')) : null;
         $name = trim(mb_substr((string)($d['name'] ?? ''), 0, 60));
@@ -142,6 +143,7 @@ final class Accounts
     /** @return array<string,array> */
     private function raw(): array
     {
+        if (HouseRules::on('ai')) return []; // the organisation's AI: an account of the person's is kept, not used
         $all = json_decode($this->app->store->get(self::KEY, ''), true);
         $all = is_array($all) ? array_filter($all, fn($a) => is_array($a) && isset($a['id'], $a['kind'], $a['name'])) : [];
         return array_map(fn(array $a) => Secrets::sealKeys($a, self::SECRETS, false), $all);

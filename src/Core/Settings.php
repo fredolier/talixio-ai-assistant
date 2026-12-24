@@ -365,7 +365,7 @@ final class Settings
     {
         $keys = array_map('trim', explode(',', (string)getenv('TALIXIO_ADMIN_LOCKED')));
         if ((string)getenv('TALIXIO_INSTANCE_NAME') !== '') $keys[] = 'TALIXIO_NAME';
-        return array_values(array_intersect(array_keys(self::fields()), array_merge($keys, Trade::withheldSettings()))); // 1.246.0: and those of the features the offer does not include
+        return array_values(array_intersect(array_keys(self::fields()), array_merge($keys, Trade::withheldSettings(), HouseRules::locked()))); // 1.246.0: and those of the features the offer does not include; 1.257.0: and what the organisation decided
     }
 
     /**
@@ -374,17 +374,16 @@ final class Settings
      */
     public static function apply(string $dataDir): void
     {
-        $over = self::load($dataDir);
         $locked = array_flip(self::locked());
+        $over = array_diff_key(self::load($dataDir), $locked); // the admin's value wins over one saved before the lock (1.72.0)
         $fields = self::fields();
         $in = [];
         foreach ($over as $k => $v) {
             if (!isset($fields[$k]) && $k !== 'TALIXIO_WEB_PASSWORD') continue; // the hash and the TOTP secret stay out of the environment
-            if (isset($locked[$k])) continue; // the admin's value wins over one saved before the lock (1.72.0)
             $in[$k] = (string)$v;
         }
         $trade = Trade::known((string)($in['TALIXIO_TRADE'] ?? getenv('TALIXIO_TRADE')));
-        Env::set($in + self::startValues($dataDir, $trade, $over)); // 1.244.0: the profession's starting settings, under everything chosen
+        Env::set(HouseRules::values() + $in + self::startValues($dataDir, $trade, $over)); // 1.244.0: the profession's starting settings, under everything chosen
     }
 
     /**

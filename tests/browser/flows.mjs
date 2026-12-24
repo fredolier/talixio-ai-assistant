@@ -287,7 +287,7 @@ const flows = {
     await page.fill('#set-search', 'theme');
     await idle(page);
     await page.press('#set-search', 'Escape');
-    await page.click('.set-sec[data-sec="essentials"] .set-tabs .tab:has-text("Appearance")');
+    await page.click('#set-home a[data-card="appearance-card"]');
     check('settings: one card per tab', await page.isVisible('#theme-mode') && !(await page.isVisible('#install-card')));
     await page.selectOption('#theme-mode', 'dark');
     await idle(page);
@@ -1595,7 +1595,7 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     const items = await page.textContent('#account-menu');
     check('account: the menu holds the account-level settings',
       /Settings|Réglages/.test(items) && /Usage|Utilisation/.test(items)
-      && /Privacy|Confidentialité/.test(items) && /Sign out|déconnecter/.test(items));
+      && /My account|Mon compte/.test(items) && /Sign out|déconnecter/.test(items));
     check('account: the Claude-only entries (plans, guest passes, API keys) are left out',
       !/forfaits|passes invités|clés d.API|API keys|guest passes/i.test(items));
     const beforeTheme = await page.getAttribute('html', 'data-theme');
@@ -1610,10 +1610,11 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     await page.click('#account-menu [data-back]');
     await page.waitForSelector('#account-menu [data-act=theme]', { timeout: 2000 });
     check('account: Back returns from the language sub-panel to the main menu', await page.isVisible('#account-menu [data-sub=lang]'));
-    await page.click('#account-menu [data-go=privacy]');
+    await page.click('#account-menu [data-go=activity]');
     await page.waitForSelector('#account-menu', { state: 'hidden', timeout: 4000 });
-    check('account: a menu entry navigates (Confidentialité → Privacy) and closes the menu',
-      (await page.evaluate(() => location.hash)) === '#privacy');
+    await page.waitForFunction(() => location.hash.startsWith('#activity'));
+    check('account: a menu entry navigates (Utilisation → Usage) and closes the menu',
+      (await page.evaluate(() => location.hash)).startsWith('#activity'));
     await page.evaluate(() => { try { saveTheme({ ...themePref(), mode: '' }); } catch {} }); // leave the theme as later flows expect
   },
   async pii({ page, check, errors }) {
@@ -1628,14 +1629,15 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     await page.waitForSelector('#pii-table tbody tr', { timeout: 10000 });
     const table = await page.textContent('#pii-table');
     check('pii: the Privacy page lists the masked values with their marker', table.includes('Bérénice Quillard') && /PERSON_\d+/.test(table) && table.includes('bq.flow@exemple.fr'));
-    // 1.67.2: the list is one click away (account menu, Settings → Security), and the page opens on it
+    // 1.67.2: the list is close at hand (the settings' front page, Settings → Security), and the page opens on it
     await go(page, 'chat');
     await page.click('#account-btn');
-    await page.click('#account-menu [data-go="privacy/masked"]');
+    await page.click('#account-menu [data-go=settings]');
+    await page.click('#set-home [data-entry=masked]');
     await page.waitForFunction(() => location.hash === '#privacy/masked' && document.querySelector('#pv-level')?.textContent.trim(), null, { timeout: 10000 });
     await idle(page);
     const top = await page.evaluate(() => document.querySelector('#pv-pii').getBoundingClientRect().top);
-    check('pii: "Masked data" in the account menu opens the Privacy page on the masked values', top >= -5 && top < 250, String(top));
+    check('pii: "Masked data" on the settings\' front page opens the Privacy page on the masked values', top >= -5 && top < 250, String(top));
     // 1.67.3: wide enough for the whole table, and a letter bar
     const cardW = await page.evaluate(() => document.querySelector('#pv-pii').getBoundingClientRect().width);
     check('pii: the Privacy page uses the wide layout (the table needs the room)', cardW > 880, String(cardW));
@@ -1756,9 +1758,9 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     check('mobile: the More menu flies up fully on-screen (not pushed off the right edge)',
       moreGeom.w > 120 && moreGeom.h > 120 && moreGeom.left >= 0 && moreGeom.right <= moreGeom.vw + 1
       && moreGeom.top >= 0 && moreGeom.bottom <= moreGeom.vh + 1);
-    check('mobile: the More menu reaches the account surfaces (Settings, Privacy, Sign out)', await page.evaluate(() => {
+    check('mobile: the More menu reaches the account surfaces (Settings, My account, Sign out)', await page.evaluate(() => {
       const t = document.querySelector('#more-sheet').textContent;
-      return /Settings|Réglages/.test(t) && /Privacy|Confidentialité/.test(t) && /Sign out|déconnecter/i.test(t);
+      return /Settings|Réglages/.test(t) && /My account|Mon compte/.test(t) && /Sign out|déconnecter/i.test(t);
     }));
     await page.setViewportSize({ width: 1280, height: 860 });
   },

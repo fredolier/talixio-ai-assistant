@@ -19,15 +19,18 @@ const totp = (secret, at = Date.now()) => {
 };
 const now = Math.floor(Date.now() / 1000), hour = 3600;
 const one = (id, name, more = {}) => ({ id, name, email: `${id.split('-')[0]}@example.com`, memory_mb: 1024, cpus: 1.5, created: now - 90 * 24 * hour, url: `https://assistant.example.com/${id}/`, links: [], sandbox: true, sandbox_running: true, sandbox_works: true, web_server: 'php', web_server_running: 'php',
-  trade: '', ai_monthly: 0, without: [], client: '', signin: {}, signin_missing: '', manager: false, suspended: false, waiting: false, state: 'running', health: 'healthy', mem_used_mb: 212, check_ms: 41, last_activity: now - 2 * hour, ...more });
-const firm = { client: 'favre', trade: 'lawyer', ai_monthly: 30, without: ['coding'], signin: { email_code: true, session_hours: 12 } };
+  trade: '', ai_monthly: 0, without: [], rules: {}, rules_missing: '', ai_pack: '', client: '', signin: {}, signin_missing: '', manager: false, suspended: false, waiting: false, state: 'running', health: 'healthy', mem_used_mb: 212, check_ms: 41, last_activity: now - 2 * hour, ...more });
+const firm = { client: 'favre', rules: { settings: true }, ai_pack: 'europe', trade: 'lawyer', ai_monthly: 30, without: ['coding'], signin: { email_code: true, session_hours: 12 } };
 /** What the agent holds: invented people, a firm of five places, one who does not answer. */
 export const world = () => ({
   instances: [one('camille', 'Camille Roy — Travail', { links: ['camille-prive'], waiting: true }), one('camille-prive', 'Camille Roy — Privé', { links: ['camille'], email: 'camille@example.com', last_activity: now - 30 * hour }),
     one('hugo', 'Hugo Lenoir', { ...firm, health: 'unhealthy', check_error: 'curl: (28) timed out' }), one('ines', 'Inès Favre', { ...firm, manager: true }), one('jeanne', 'Jeanne Morel', { ...firm, suspended: true, state: 'exited' }), one('marc', 'Marc Duval', { trade: '' })],
-  clients: { favre: { name: 'Cabinet Favre', seats: 5, offer: { trade: 'lawyer', ai_monthly: 30, without: ['coding'] } } },
-  settings: { domain: 'assistant.example.com', mode: 'subdomain', memory_mb: 1024, cpus: 1.5, google_client_id: '', google_client_secret: false, email_authserv: '', eu_provider: 'ovhcloud', eu_key: true, eu_url: '', eu_only: true, eu_lock_mode: 'enforce', eu_lock_hosts: '', auto_update: true, auto_update_tell: 'camille',
+  clients: { favre: { name: 'Cabinet Favre', seats: 5, offer: { trade: 'lawyer', ai_monthly: 30, without: ['coding'], rules: { settings: true }, ai_pack: 'europe' }, rules: { sharing: true }, ai: '', law: false } },
+  settings: { rules: {}, law: {}, ai_packs: { europe: { name: 'Europe', provider: 'mistral', url: '', key: true, models: { fast: '', standard: 'mistral-large', deep: '' }, transcription: 'provider', transcription_model: '' } }, domain: 'assistant.example.com', mode: 'subdomain', memory_mb: 1024, cpus: 1.5, google_client_id: '', google_client_secret: false, email_authserv: '', eu_provider: 'ovhcloud', eu_key: true, eu_url: '', eu_only: true, eu_lock_mode: 'enforce', eu_lock_hosts: '', auto_update: true, auto_update_tell: 'camille',
     mail: { host: 'smtp.example.com', port: 465, security: 'auto', user: 'talixio', password: true, from: 'Talixio <assistant@example.com>' } },
+  rules: [{ id: 'settings', name: 'Settings kept by the organisation', about: 'Each person keeps their own settings: language, mailbox, notifications. The others are out of their sight and cannot be changed.', kind: 'switch' },
+    { id: 'connectors', name: 'Only these connectors', about: 'The other connectors (MCP servers, learned sites) stop working and cannot be added. Empty: none at all.', kind: 'names' }, { id: 'sharing', name: 'No link to people outside', about: 'Nobody can share a file or a folder by a public link; the links already sent stop opening.', kind: 'switch' }],
+  ai_providers: [{ id: 'mistral', name: 'Mistral AI' }, { id: 'ovhcloud', name: 'OVHcloud AI Endpoints' }, { id: 'anthropic', name: 'Claude' }],
   trades: { '': 'None (everything shows)', lawyer: 'Lawyer' }, features: { coding: 'Development', talia: 'Talia (voice)', apps: 'Apps' },
   signin: { session_hours: { 0: '30 days (default)', 8: '8 hours', 12: '12 hours', 24: '1 day', 168: '7 days', 2160: '90 days' }, trust_days: { 0: 'Every sign-in', 7: '7 days', 30: '30 days', 90: '90 days' } },
   server: { memory_mb: { MemTotal: 15900, MemAvailable: 6100, SwapTotal: 4096, SwapFree: 3900 }, cpu: { cores: 4, load: [0.42, 0.55, 0.48], busy_pct: 12 }, disk: { total_gb: 460, free_gb: 112, images_gb: 9.4, volumes_gb: 38, cache_gb: 3.1, cleanable_gb: 4.2, low: false }, host: { os: 'Debian GNU/Linux 13', docker: '28.1', uptime_s: 41 * 86400 },
@@ -51,10 +54,12 @@ function agent(w, asked) {
       else if (path === '/instances') { w.instances.push(one(b.id, b.name, { email: b.email })); out = { id: b.id, url: `https://assistant.example.com/${b.id}/`, password: 'only-once' }; }
       else if (path === '/server') out = w.server; else if (path === '/job') out = w.job; else if (path === '/night') out = w.night; else if (path === '/check-update') out = w.update; else if (path === '/store') out = w.store;
       else if (path === '/settings') { Object.assign(w.settings, b); out = { settings: w.settings, recreated: false }; }
+      else if (path === '/clients/favre/house') w.clients.favre[b.what] = b.what === 'rules' ? b.value : b.what === 'ai' ? b.value.provider || '' : !!b.value.id;
+      else if (path.startsWith('/ai-packs/')) { const k = path.slice(10); if (b.pack) w.settings.ai_packs[k] = { ...b.pack, key: true }; else delete w.settings.ai_packs[k]; }
       else if (path === '/clients/favre/add') out = { answer: w.instances.filter(x => x.client && !x.suspended).length > 4 ? 'full' : 'ok' };
       else if (p) {
         const does = { suspend: () => Object.assign(p, { suspended: true, state: 'exited' }), resume: () => { Object.assign(p, { suspended: false, state: 'running' }); return { answer: 'ok' }; }, restart: () => { p.health = 'healthy'; }, recreate: () => { p.waiting = false; }, 'access-link': () => ({ answer: 'ok' }),
-          offer: () => { Object.assign(p, b, { waiting: true }); }, signin: () => { p.signin = b.signin; }, 'reset-password': () => ({ password: 'only-once' }), logs: () => ({ text: '<img src=x onerror="window.stolen = 1">' }), links: () => { p.links = b.links; for (const x of w.instances) if (b.links.includes(x.id)) x.links = [p.id]; } };
+          rules: () => { Object.assign(p, b); }, offer: () => { Object.assign(p, b, { waiting: true }); }, signin: () => { p.signin = b.signin; }, 'reset-password': () => ({ password: 'only-once' }), logs: () => ({ text: '<img src=x onerror="window.stolen = 1">' }), links: () => { p.links = b.links; for (const x of w.instances) if (b.links.includes(x.id)) x.links = [p.id]; } };
         if (m[2] === 'sandbox') { code = 400; out = { error: 'not on this server' }; } else out = { ok: true, ...(does[m[2]]?.() || {}) };
       }
       r.writeHead(code, { 'Content-Type': 'application/json' }); r.end(JSON.stringify(out));
@@ -89,7 +94,7 @@ export default async ({ browser, root, check: ok }) => {
   const text = (p, s) => p.evaluate(s => document.querySelector(s)?.innerText || '', s), last = () => JSON.stringify(asked.at(-1)), settle = p => p.waitForTimeout(350);
   const snap = async (p, n) => { if (shots) await p.screenshot({ path: `${shots}/${n}.png` }); };
   const yes = async p => { await p.waitForSelector('#dlg[open]'); await p.click('#dlg-ok'); await settle(p); };
-  const PAGES = ['people', 'person/camille', 'assistant/camille', 'person/hugo', 'person/jeanne', 'person/marc', 'client/favre', 'server', 'services', 'updates', 'activity', 'settings', 'settings/addresses', 'settings/ai', 'settings/mail', 'settings/new', 'settings/google', 'settings/incoming', 'security', 'store'];
+  const PAGES = ['people', 'person/camille', 'assistant/camille', 'person/hugo', 'person/jeanne', 'person/marc', 'client/favre', 'server', 'services', 'updates', 'activity', 'settings', 'packs', 'settings/addresses', 'settings/ai', 'settings/mail', 'settings/new', 'settings/google', 'settings/incoming', 'security', 'store'];
   try {
     const pc = await open({ width: 1280, height: 900 });
     const list = await text(pc, '#list'), lines = await pc.$$eval('#list .adm-row b', e => e.map(x => x.textContent));
@@ -123,13 +128,27 @@ export default async ({ browser, root, check: ok }) => {
     await go(pc, 'client/favre'); check('a firm: its places, who looks after it, its contract', /2 places utilisées sur 5/.test(await text(pc, '#page')) && /Inès Favre/.test(await text(pc, '#page .adm-who')) && !await pc.$('#page [data-set]'), (await text(pc, '#page')).slice(0, 160));
     await pc.click('#page [data-act=add]'); await pc.waitForSelector('#dlg[open]'); await pc.fill('#f-name', 'Luc Petit'); await pc.fill('#f-email', 'luc@example.com'); await yes(pc); check('someone added to a firm goes through its places', asked.at(-1)[0] === '/clients/favre/add' && asked.at(-1)[1].email === 'luc@example.com');
 
+    // 1.257.0: what is decided for people, the packs, the client's own choices
+    await go(pc, 'assistant/marc'); await pc.click('#page [data-act=rules]'); await pc.waitForSelector('#dlg[open]'); await snap(pc, 'regles'); await pc.check('#f-connectors'); await pc.fill('#f-connectors-list', 'agenda, crm'); await pc.check('#f-sharing'); await yes(pc);
+    check('the rules of a person: a switch is yes, a list is a list, the pack stays', JSON.stringify(asked.at(-1)) === '["/instances/marc/rules",{"lang":"fr","rules":{"connectors":["agenda","crm"],"sharing":true},"ai_pack":""}]', last());
+    await pc.click('#page [data-act=pack-of]'); await pc.selectOption('#f-pack', 'europe'); await yes(pc);
+    check('… the pack chosen keeps the rules', asked.at(-1)[1].ai_pack === 'europe' && asked.at(-1)[1].rules.sharing === true && /Europe/.test(await text(pc, '#page')), last());
+    await go(pc, 'person/ines'); check('the rules of a contract are shown, not offered to change', !await pc.$('#page [data-act=rules]') && /Réglages gardés/.test(await text(pc, '#page')));
+    await go(pc, 'client/favre'); await pc.click('#page [data-act=house-ai]'); await pc.waitForSelector('#dlg[open]'); await pc.selectOption('#f-provider', 'mistral'); await pc.fill('#f-key', 'sk-client-9'); await yes(pc);
+    check('the AI a client brings', asked.at(-1)[0] === '/clients/favre/house' && asked.at(-1)[1].what === 'ai' && asked.at(-1)[1].value.key === 'sk-client-9' && !/sk-client-9/.test(await pc.content()), last());
+    await pc.click('#page [data-act=house-law]'); await pc.fill('#f-id', 'piste-id'); await pc.fill('#f-secret', 's-1'); await yes(pc); check('… and its law account', asked.at(-1)[1].what === 'law' && asked.at(-1)[1].value.id === 'piste-id', last()); await snap(pc, 'client-regles');
+    await go(pc, 'packs'); await pc.click('#page .btn-primary[data-act=pack]'); await pc.waitForSelector('#dlg[open]'); await pc.fill('#f-name', 'Tout compris'); await pc.selectOption('#f-provider', 'ovhcloud'); await pc.fill('#f-key', 'k-2'); await pc.fill('#f-standard', 'gpt-oss-120b'); await snap(pc, 'formule'); await yes(pc);
+    check('a pack: named once, its models and its voice with it', asked.at(-1)[0] === '/ai-packs/tout-compris' && asked.at(-1)[1].pack.models.standard === 'gpt-oss-120b' && asked.at(-1)[1].pack.transcription === 'auto' && /Tout compris/.test(await text(pc, '#page')), last()); await snap(pc, 'formules');
+    await pc.click('#page [data-act=pack][data-id=tout-compris]'); await pc.waitForSelector('#dlg[open]'); await pc.check('#f-none'); await yes(pc); check('… and removed', asked.at(-1)[1].pack === null);
+    await go(pc, 'settings'); await pc.click('#page [data-act=all-rules]'); await pc.waitForSelector('#dlg[open]'); await pc.check('#f-settings'); await yes(pc); check('a rule for everyone', JSON.stringify(asked.at(-1)) === '["/settings",{"rules":{"settings":true}}]', last()); await snap(pc, 'reglages-regles');
+
     await go(pc, 'services'); await pc.click('[data-set=service][data-id=voice]'); await pc.waitForSelector('#dlg[open]'); await pc.click('#dlg-cancel'); await settle(pc); check('a service not confirmed stays off', !await pc.isChecked('[data-set=service][data-id=voice]') && asked.at(-1)[0] !== '/service');
     await pc.click('[data-set=service][data-id=voice]'); await yes(pc); check('a service is turned on by its switch', asked.at(-1)[0] === '/service' && asked.at(-1)[1].id === 'voice' && asked.at(-1)[1].on === true, last());
     w.job = { kind: 'service', service: 'voice', state: 'running', message: 'x', updated: now }; await pc.evaluate(() => load()); await go(pc, 'settings'); check('a long job is said on the other pages', !!await pc.$('#notice a[href="#services"]')); w.job = { state: 'none' };
     await go(pc, 'updates'); await pc.waitForFunction(() => /1\.254\.0/.test(document.querySelector('#page').innerText)); check('a newer version is announced', /disponible/.test(await text(pc, '#page')));
     await go(pc, 'settings/mail'); await pc.fill('#st-mail-host', 'smtp2.example.com'); await pc.click('#page [type=submit]'); await settle(pc);
     check('one subject saved sends that subject only', Object.keys(asked.at(-1)[1]).join() === 'mail' && asked.at(-1)[1].mail.host === 'smtp2.example.com' && asked.at(-1)[1].mail.password === '', last());
-    await go(pc, 'activity'); await settle(pc); const acts = await text(pc, '#page'); check('the activity says who and what, in words', /Accès envoyé/.test(acts) && /Accès suspendu/.test(acts) && !/instance /.test(acts), acts.slice(0, 200));
+    await go(pc, 'activity'); await settle(pc); await pc.evaluate(() => { auditAll = true; draw(true); }); const acts = await text(pc, '#page'); check('the activity says who and what, in words', /Accès envoyé/.test(acts) && /Accès suspendu/.test(acts) && !/instance /.test(acts), acts.slice(0, 200));
     await go(pc, 'store'); await settle(pc); check('the store opens on what waits, and its code does not run', /Suivi des audiences/.test(await text(pc, '#page')) && !await pc.evaluate(() => window.stolen));
     await pc.click('[data-act=store-yes]'); await yes(pc); check('… accepted', asked.at(-1)[0] === '/store/decide' && asked.at(-1)[1].approve === true);
 

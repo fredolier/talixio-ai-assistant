@@ -5,6 +5,7 @@ Android et un programme pour Windows.
 
 ## Où la télécharger
 - Votre nom en bas à gauche → *Mon compte* → **Télécharger Talia** (sur téléphone : *Plus* → *Mon compte*).
+- Ou *Réglages* → **Télécharger Talia**, en haut de la page.
 - Ou sur l'écran de Talia, sous la lumière. Si vous avez touché *Plus tard*, le bloc est dans ses réglages (la roue dentée),
   *Mes appareils*.
 

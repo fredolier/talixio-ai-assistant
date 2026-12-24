@@ -52,7 +52,11 @@ export default async ({ page, base, check }) => {
       else {
         if (!await page.isVisible('#more-btn')) { miss.push(v); continue; }
         await page.click('#more-btn');
-        const it = await page.$(`#more-sheet a[data-view=${v}]`);
+        let it = await page.$(`#more-sheet a[data-view=${v}]`);
+        if (!it) { // 1.257.0: Memory and Privacy are lines of the settings' front page
+          await page.click('#more-sheet a[data-view=settings]'); await idle(page);
+          it = await page.$(`#set-home a[href^="#${v}"]`);
+        }
         if (!it || !await it.isVisible()) { miss.push(v); await page.keyboard.press('Escape'); continue; }
         await it.click();
       }

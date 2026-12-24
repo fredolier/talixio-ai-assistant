@@ -50,7 +50,7 @@ function libFileMenu(btn, f) {
       { label: t('Duplicate'), run: () => libDuplicate(f) },
     ]),
     { label: t('Download'), href: `api/files/${f.id}/file/${encodeURIComponent(f.name)}?download=1`, download: f.name },
-    { label: t('Share…'), run: () => openShare({ file: f.id }, f.name) },
+    ...(houseRules().includes('sharing') ? [] : [{ label: t('Share…'), run: () => openShare({ file: f.id }, f.name) }]),
     ...(ro ? [] : [{ sep: true },
       { label: t('Delete'), danger: true, run: async () => { try { await post(`api/files/${f.id}/delete`); toast(t('Moved to the trash')); ftabRemove(f.id); libRefresh(); } catch (e) { toast(e.message); } } }]),
   ]);

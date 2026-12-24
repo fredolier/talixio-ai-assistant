@@ -66,5 +66,11 @@ export default async ({ browser, base, check }) => {
     if (process.env.GET_SHOTS) { await p.locator('#acct-talia').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${process.env.GET_SHOTS}/mon-compte.png` }); }
     await p.click('#acct-talia a'); await p.waitForSelector('#talia-sheet:not([hidden])', { timeout: 5000 });
     check('get 1.258: the same link opens it a second time', await inView().catch(() => true));
+    await p.click('#talia-sheet-close'); await p.evaluate(() => { location.hash = '#settings'; }); await p.waitForSelector('#set-home a[data-entry="#talia/get"]'); await idle(p);
+    if (process.env.GET_SHOTS) await p.screenshot({ path: `${process.env.GET_SHOTS}/reglages.png` });
+    await p.click('#set-home a[data-entry="#talia/get"]'); await p.waitForSelector('#talia-sheet:not([hidden])', { timeout: 5000 });
+    check('get 1.258: the settings\' front page leads there too', await p.isVisible('#talia-get-android a'));
+    await p.evaluate(() => { state.status.trade = { ...state.status.trade, views: ['talia'] }; tradeHide(); location.hash = '#settings'; }); await idle(p);
+    check('get 1.258: Talia out of sight for a profession, her download is too', await p.evaluate(() => { setHome(); return !document.querySelector('#set-home a[data-entry="#talia/get"]'); }));
   } finally { await ctx.close(); }
 };

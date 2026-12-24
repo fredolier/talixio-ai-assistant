@@ -189,6 +189,15 @@ confidentiality level).
   other one asks for its own sign-in, then whether to let it in again. Accept only if you are the one who renewed the access.
 - Removing a link changes the keys of the assistants concerned: tickets made before no longer work.
 
+## Rules and AI packs (1.257.0)
+- **Settings → Rules** hold for everyone on the server. **Rules**, on a person's page, hold for them; on a client's page, for that firm. They add
+  up: one never loosens another. Without any, each person sets everything themselves.
+- **Settings → AI packs**: a provider, its key, its models and how the voice is transcribed. Give a pack on a person's page, or name it in a
+  client's file (`ai_pack`). The person then has nothing to set up and cannot use another AI. The key stays on the server.
+- On a client's page you can also paste the AI the client brings, and its French law account (PISTE).
+- *AI chosen by the organisation* waits until an AI is given: the page says so.
+- A change restarts the assistants concerned for a few seconds.
+
 ## Good to know
 - Each assistant is limited (1 GB and 1.5 processors by default); Ollama takes up to 1.5 GB and half the processors; turned off in **Services**, it is stopped.
 - Local transcription (large model) needs 2 GB for the person.

@@ -26,6 +26,7 @@ final class Shares
      */
     public function create(array $what, array $o = []): array
     {
+        HouseRules::refuse('sharing');
         $st = $this->app->store;
         $fileId = null; $folder = null;
         if (isset($what['file'])) {
@@ -97,6 +98,7 @@ final class Shares
     /** Change a link: label, message, days (from now; 0 = no end), password ('' removes it), download, notify. */
     public function update(int $id, array $o): array
     {
+        HouseRules::refuse('sharing');
         $s = $this->get($id) ?? throw new \InvalidArgumentException('No such link.');
         $set = [];
         if (array_key_exists('label', $o)) $set['label'] = mb_substr(trim((string)$o['label']), 0, 120);
@@ -147,7 +149,7 @@ final class Shares
     /** The link behind a token, if it can still be used. */
     public function byToken(string $token): ?array
     {
-        if (!preg_match('/^[A-Za-z0-9_-]{20,64}$/', $token)) return null;
+        if (HouseRules::on('sharing') || !preg_match('/^[A-Za-z0-9_-]{20,64}$/', $token)) return null; // a rule closes the links already sent too
         $s = $this->app->store->q('SELECT * FROM shares WHERE token = ?', [$token])->fetch();
         if (!$s || $s['revoked'] || ($s['expires'] && (int)$s['expires'] < time())) return null;
         return $s;

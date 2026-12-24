@@ -5,6 +5,7 @@ Windows.
 
 ## Where to download her
 - Your name at the bottom left → *My account* → **Download Talia** (on a phone: *More* → *My account*).
+- Or *Settings* → **Download Talia**, at the top of the page.
 - Or on Talia's screen, under the light. If you touched *Later*, the block is in her settings (the gear), *My devices*.
 
 The first time, your server fetches the file: a few seconds, then the download starts by itself.

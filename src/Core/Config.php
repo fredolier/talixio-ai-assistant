@@ -521,7 +521,7 @@ final class Config
         $c->mailboxDrafts = $e('TALIXIO_MAILBOX_DRAFTS', 'Drafts');
         $c->mailboxSent = $e('TALIXIO_MAILBOX_SENT', 'Sent');
         $c->autoApprove = $list($e('TALIXIO_AUTO_APPROVE'));
-        $c->webBlocked = array_values(array_filter(array_map(fn($h) => self::siteOf($h), $list($e('TALIXIO_WEB_BLOCKED'))), 'strlen'));
+        $c->webBlocked = array_values(array_unique(array_filter([...array_map(fn($h) => self::siteOf($h), $list($e('TALIXIO_WEB_BLOCKED'))), ...(HouseRules::active()['sites'] ?? [])], 'strlen'))); // theirs, and the organisation's
         $c->webTrusted = array_values(array_filter(array_map(fn($h) => self::siteOf($h), $list($e('TALIXIO_WEB_TRUSTED'))), 'strlen'));
         $c->webSearchTrusted = $e('TALIXIO_WEB_SEARCH_TRUSTED', '0') === '1';
         $c->euLockMode = strtolower($e('TALIXIO_EU_LOCK_MODE', 'enforce')) === 'observe' ? 'observe' : 'enforce'; // anything but observe refuses

@@ -6,6 +6,7 @@ namespace Talixio;
  * 1.246.0 (docs/design/client-offers.md): the assistants of this server as a file declares them, written by talixio-debian from a
  * client's configuration. Applying it again changes nothing; what it does not name is left alone:
  *
+ *   (an offer may also carry "rules": { "sharing": true, "connectors": [] } and "ai_pack": "the-id", HouseRules and FleetAi)
  *   { "domain": "...", "mode": "path", "services": { "search": true, "transcription": "small", ... }, "europe_only": true,
  *     "ai": { "provider": "mistral", "url": "" },
  *     "defaults": { "trade": "lawyer", "without": ["pilotage", "team"], "memory_mb": 2048 },
@@ -24,7 +25,7 @@ namespace Talixio;
 final class FleetDeployment
 {
     private const TOP = ['enabled', 'domain', 'email', 'behind_proxy', 'mode', 'services', 'europe_only', 'ai', 'defaults', 'clients'];
-    private const OFFER = ['trade', 'without', 'ai_monthly', 'memory_mb', 'cpus', 'sandbox', 'theme', 'signin'];
+    private const OFFER = ['trade', 'without', 'ai_monthly', 'memory_mb', 'cpus', 'sandbox', 'theme', 'signin', 'rules', 'ai_pack'];
     /** the word of the file => the service (FleetServices::LIST) */
     private const SERVICES = ['search' => 'ollama', 'transcription' => 'whisper', 'voice' => 'voice', 'documents' => 'collabora', 'forecasts' => 'models'];
 
@@ -114,6 +115,8 @@ final class FleetDeployment
         if (isset($o['cpus'])) $out['cpus'] = $num('cpus', 0.25, 16);
         if (isset($o['theme'])) $out['theme'] = self::theme(self::map($o['theme'], "$at.theme"), "$at.theme");
         if (isset($o['signin'])) $out['signin'] = FleetSignin::rules(self::map($o['signin'], "$at.signin"), "$at.signin");
+        if (isset($o['rules'])) $out['rules'] = HouseRules::check(self::map($o['rules'], "$at.rules"), "$at.rules");
+        if (isset($o['ai_pack'])) $out['ai_pack'] = self::text($o['ai_pack'], "$at.ai_pack", 30); // whether this server has it: run()
         if (isset($o['sandbox'])) $out['sandbox'] = self::bool($o['sandbox'], "$at.sandbox");
         return $out;
     }
@@ -129,6 +132,9 @@ final class FleetDeployment
             if (isset($state['instances'][$id]) && ($state['instances'][$id]['client'] ?? '') !== $client)
                 throw new \InvalidArgumentException("\"$id\" already exists on this server and does not come from the file of \"$client\": choose another identifier.");
 
+        $then = ['settings' => $want['settings'] + $state['settings']] + $state;
+        foreach ($want['people'] as $people) foreach ($people as $p) FleetAi::known($then, $p['ai_pack'] ?? '');
+        foreach ($want['clients'] as $c) FleetAi::known($then, $c['offer']['ai_pack'] ?? '');
         Fleet::oneHostEach(['settings' => $want['settings'] + $state['settings'], 'clients' => $want['clients'] + ($state['clients'] ?? [])]);
 
         $set = array_filter($want['settings'], fn($v, $k) => ($state['settings'][$k] ?? null) !== $v, ARRAY_FILTER_USE_BOTH);
@@ -177,7 +183,8 @@ final class FleetDeployment
         // the containers this makes different, and only those of the clients in the file: what waits on another assistant stays its own affair
         if ($do) $this->fleet->sync($set ? null : $this->fleet->peopleOf(array_map('strval', array_keys($want['clients']))));
         $now = $this->fleet->state(); // 1.249.0: a rule of the file that does not hold yet is said, never passed over
-        $warnings = array_values(array_filter(array_map(fn($id) => FleetSignin::missing($now, (string)$id), array_keys(array_filter($now['instances'], fn($i) => isset($want['people'][$i['client'] ?? '']))))));
+        $mine = array_map('strval', array_keys(array_filter($now['instances'], fn($i) => isset($want['people'][$i['client'] ?? '']))));
+        $warnings = array_values(array_filter(array_merge([], ...array_map(fn($id) => [FleetSignin::missing($now, $id), FleetRules::missing($now, $id)], $mine))));
         foreach ($now['instances'] as $id => $i) if (($i['welcome'] ?? '') !== '' && isset($want['people'][$i['client'] ?? '']) && !Fleet::mailOn($now['settings']['mail'])) $warnings[] = "$id: the first access link waits for the server's mail account.";
         return ['changes' => $changes, 'created' => $created, 'left' => $left, 'added' => $added, 'warnings' => $warnings];
     }
