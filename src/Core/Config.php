@@ -411,7 +411,7 @@ final class Config
         $c->autoFile = in_array($e('TALIXIO_AUTO_FILE', 'suggest'), ['off', 'suggest', 'auto'], true) ? $e('TALIXIO_AUTO_FILE', 'suggest') : 'suggest';
         $c->trade = Trade::known($e('TALIXIO_TRADE', ''));
         $c->theme = Theme::known($e('TALIXIO_THEME', '')); $c->themeColor = $e('TALIXIO_THEME_COLOR', ''); $c->themeLogo = $e('TALIXIO_THEME_LOGO', '');
-        $c->featuresOff = Trade::off($c->trade, $e('TALIXIO_FEATURES_OFF', ''));
+        $c->featuresOff = array_values(array_unique(array_merge(Trade::off($c->trade, $e('TALIXIO_FEATURES_OFF', '')), Trade::withheld())));
         $c->guests = $e('TALIXIO_GUESTS', '0') === '1';
         $c->shell = in_array($e('TALIXIO_SHELL', 'off'), ['off', 'ask', 'auto'], true) ? $e('TALIXIO_SHELL', 'off') : 'off';
         $c->shellNetwork = $e('TALIXIO_SHELL_NETWORK', '0') === '1';

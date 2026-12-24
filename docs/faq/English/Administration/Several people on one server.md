@@ -88,15 +88,28 @@ Actions → *Web server…*, then tick *FrankenPHP for this assistant*.
 - The way back: untick it, then rebuild the container. The person cannot change it from their own
   assistant.
 
-## Profession and AI allowance, assistant by assistant
-Actions → *Profession and AI allowance…* (since 1.244.0):
+## Profession, features and AI allowance, assistant by assistant
+Actions → *Profession, features and AI allowance…* (since 1.244.0):
 - **Profession**: what the person's assistant starts with (see *Your profession*). They can change it.
+- **Features** (since 1.246.0): untick what is not part of their offer. Unlike the profession, it is a limit: the server refuses
+  it, its settings are locked, and their page *Your profession* shows it as not part of their assistant. What was already
+  there is kept and can still be read. Automations cannot be left out.
 - **AI allowance**: the AI you give them each month, in dollars at the providers' list prices. They see the share left, not
   the amount, and cannot raise it. When it is used up, the assistant stops calling models until the 1st. Empty: no
   allowance, they bring their own AI.
 - Give an allowance only with a model whose price Talixio knows: a model without a price is not counted. What the person
   spends on a key of their own counts too.
 - The change applies when the assistant is made again: *Rebuild the container*, or the next update.
+
+## A server set up from a client's file (since 1.246.0)
+The Debian package `talixio-assistant` installs this server and its assistants from one file, without the admin page:
+`sudo talixio-assistant apply client.json --check` says what would change, and the same without `--check` does it.
+talixio-debian writes that file from a client's configuration.
+- Applied again, it changes only what differs. Nobody is ever removed: who left the file is named in the answer.
+- The first passwords are in `/etc/talixio-assistant/first-passwords/`, which only root reads. Delete each once it is given.
+- The admin page still works. For an assistant that shows *client*, change the file too: the next deployment puts back
+  what the file says.
+- Updates come with the package (`apt upgrade`, then `apply` again), not from the admin page.
 
 ## Several assistants for one person, one sign-in
 A person can have more than one assistant: a work one and a private one, for example, each with its

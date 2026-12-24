@@ -356,7 +356,7 @@ final class Settings
     {
         $keys = array_map('trim', explode(',', (string)getenv('TALIXIO_ADMIN_LOCKED')));
         if ((string)getenv('TALIXIO_INSTANCE_NAME') !== '') $keys[] = 'TALIXIO_NAME';
-        return array_values(array_intersect(array_keys(self::fields()), $keys));
+        return array_values(array_intersect(array_keys(self::fields()), array_merge($keys, Trade::withheldSettings()))); // 1.246.0: and those of the features the offer does not include
     }
 
     /**

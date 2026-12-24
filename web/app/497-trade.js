@@ -38,7 +38,7 @@ async function loadTrade() {
 }
 function tradeCard() {
   const d = TRADE.d, cur = d.trades.find(x => x.id === TRADE.pick), changed = TRADE.pick !== d.trade;
-  const on = f => changed ? !cur.off.includes(f.id) : f.on;
+  const on = f => f.included && (changed ? !cur.off.includes(f.id) : f.on);
   $('#trade-card').innerHTML = `<h4>${esc(t('Your profession'))}</h4>
     <p class="muted small">${esc(t('It chooses what shows, the settings the assistant starts from and the words it uses. You can change it at any time: nothing is deleted.'))}</p>
     <form id="trade-form">
@@ -49,7 +49,7 @@ function tradeCard() {
       ${!changed && d.steps.length ? `<div class="trade-steps"><b>${esc(t('Left to do'))}</b><ul>${d.steps.map(s => `<li class="${s.done ? 'done' : ''}">${icon(s.done ? 'circle-check-big' : 'circle-dashed')}${s.done ? `<span>${esc(t(s.label))}</span><span class="sr-only">${esc(t('done'))}</span>` : `<a href="${esc(s.href)}">${esc(t(s.label))}</a>`}</li>`).join('')}</ul></div>` : ''}
       <details class="trade-feats"${changed || TRADE.open ? ' open' : ''}><summary>${esc(t('What shows'))} <span class="muted small">${esc(t('{n} of {all}', { n: d.features.filter(on).length, all: d.features.length }))}</span></summary>
         <p class="muted small">${esc(t('Unticked, a feature is only out of sight: its routines still run and its data stays.'))}</p>
-        <div class="trade-grid">${d.features.map(f => `<label class="check"><input type="checkbox" name="feature" value="${esc(f.id)}"${on(f) ? ' checked' : ''}><span><b>${esc(t(f.name))}</b><small class="muted">${esc(t(f.about))}</small></span></label>`).join('')}</div></details>
+        <div class="trade-grid">${d.features.map(f => `<label class="check"><input type="checkbox" name="feature" value="${esc(f.id)}"${on(f) ? ' checked' : ''}${f.included ? '' : ' disabled'}><span><b>${esc(t(f.name))}</b><small class="muted">${esc(t(f.included ? f.about : 'Not part of your assistant.'))}</small></span></label>`).join('')}</div></details>
       <button class="btn btn-primary" type="submit">${esc(t('Save'))}</button>
     </form>`;
   const form = $('#trade-form');

@@ -89,15 +89,30 @@ fois : Actions → *Serveur web…*, puis cochez *FrankenPHP pour cet assistant*
 - Pour revenir : décochez, puis reconstruisez le conteneur. La personne ne peut pas le changer depuis
   son propre assistant.
 
-## Métier et quota d'IA, assistant par assistant
-Actions → *Métier et quota d'IA…* (depuis 1.244.0) :
+## Métier, fonctions et quota d'IA, assistant par assistant
+Actions → *Métier, fonctions et quota d'IA…* (depuis 1.244.0) :
 - **Métier** : ce avec quoi l'assistant de la personne démarre (voir *Votre métier*). Elle peut en changer.
+- **Fonctions** (depuis 1.246.0) : décochez ce qui n'est pas compris dans son offre. À la différence du métier, c'est une
+  limite : le serveur refuse la fonction, ses réglages sont verrouillés, et sa page *Votre métier* indique qu'elle ne fait
+  pas partie de l'assistant. Ce qui existait est gardé et reste lisible. Les automatisations ne peuvent pas être retirées.
 - **Quota d'IA** : l'IA que vous lui donnez chaque mois, en dollars aux prix publics des fournisseurs. Elle voit la part
   restante, pas le montant, et ne peut pas l'augmenter. Une fois le quota épuisé, l'assistant n'appelle plus de modèle
   jusqu'au 1er. Vide : pas de quota, elle apporte sa propre IA.
 - Donnez un quota seulement avec un modèle dont Talixio connaît le prix : un modèle sans prix n'est pas compté. Ce que la
   personne dépense avec sa propre clé compte aussi.
 - Le changement s'applique quand l'assistant est recréé : *Reconstruire le conteneur*, ou la prochaine mise à jour.
+
+## Un serveur installé depuis le fichier d'un client (depuis 1.246.0)
+Le paquet Debian `talixio-assistant` installe ce serveur et ses assistants à partir d'un seul fichier, sans la page
+d'administration : `sudo talixio-assistant apply client.json --check` dit ce qui changerait, et la même commande sans
+`--check` le fait. C'est talixio-debian qui écrit ce fichier, à partir de la configuration d'un client.
+- Relancée, la commande ne change que ce qui diffère. Personne n'est jamais supprimé : ceux qui ont quitté le fichier sont
+  nommés dans la réponse.
+- Les premiers mots de passe sont dans `/etc/talixio-assistant/first-passwords/`, lisible par root seul. Supprimez chacun
+  une fois transmis.
+- La page d'administration fonctionne toujours. Pour un assistant qui affiche *client*, modifiez aussi le fichier : le
+  prochain déploiement remet ce qu'il indique.
+- Les mises à jour viennent avec le paquet (`apt upgrade`, puis `apply` à nouveau), pas de la page d'administration.
 
 ## Plusieurs assistants pour une personne, une seule connexion
 Une personne peut avoir plusieurs assistants : un pour le travail et un privé, par exemple, chacun

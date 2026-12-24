@@ -163,6 +163,39 @@ check('fleet: an adopted install starts with its sandbox off (1.70.0)', ($f->sta
 putenv('CADDY_CONFIG_DIR'); if ($envKeep['CADDY_CONFIG_DIR'] !== false) putenv('CADDY_CONFIG_DIR=' . $envKeep['CADDY_CONFIG_DIR']);
 putenv("CADDY_CONFIG_DIR=$d/no-caddy");
 
+// ---------- 1.246.0: the assistants a client's file declares (FleetDeployment, docs/design/client-offers.md) ----------
+$rules(); $dlog();
+$cf = new Fleet("$d/client-st", $sock); $cd = new \Talixio\FleetDeployment($cf); $quiet = function () {};
+$cf->create('byhand', 'By Hand');
+$doc = ['domain' => 'Firm.example.com', 'europe_only' => true, 'defaults' => ['trade' => 'lawyer', 'without' => ['team', 'infra']],
+    'clients' => ['firm-a' => ['defaults' => ['memory_mb' => 2048], 'people' => ['ada' => ['name' => 'Ada', 'without' => ['team']], 'bea' => []]]]];
+$dlog(); $r = $cd->run($doc, false, $quiet); $lg = $dlog();
+check('client file: a check says what would change and changes nothing', count($r['created']) === 2 && in_array('new assistant ada (firm-a)', $r['changes'], true) && !isset($cf->state()['instances']['ada']) && !array_filter($lg, fn($x) => $x['m'] !== 'GET'), json_encode($r));
+$r = $cd->run($doc, true, $quiet); $si = $cf->state();
+check('client file: its people are made, with their offer', strlen($r['created'][0]['password'] ?? '') === 20 && $si['instances']['ada']['client'] === 'firm-a' && $si['instances']['ada']['without'] === ['team'] && $si['instances']['bea']['without'] === ['team', 'infra']
+    && $si['instances']['bea']['memory_mb'] === 2048 && $si['instances']['bea']['trade'] === 'lawyer' && $si['settings']['domain'] === 'firm.example.com' && $si['settings']['eu_only'] === true, json_encode($si['instances']));
+check('client file: the container carries what is withheld', in_array('TALIXIO_FEATURES_WITHHELD=team,infra', $cf->spec('bea', $si)['Env'], true));
+$dlog(); $r = $cd->run($doc, true, $quiet);
+check('client file: applied again, nothing changes and no password is made', $r['changes'] === [] && $r['created'] === [] && $cf->state()['instances']['ada']['password_hash'] === $si['instances']['ada']['password_hash'], json_encode($r));
+$doc2 = $doc; unset($doc2['clients']['firm-a']['people']['bea']); $doc2['clients']['firm-a']['people']['ada']['without'] = [];
+$r = $cd->run($doc2, true, $quiet);
+check('client file: a feature sold later is given; who left the file is named, never removed', $cf->state()['instances']['ada']['without'] === [] && isset($cf->state()['instances']['bea']) && str_contains($r['left'][0] ?? '', 'bea'), json_encode($r));
+$before = $cf->state();
+$e1 = $throws(fn() => $cd->run(['clients' => ['firm-b' => ['people' => ['new' => [], 'ada' => []]]]], true, $quiet));
+$e2 = $throws(fn() => $cd->run(['clients' => ['firm-a' => ['people' => ['byhand' => []]]]], true, $quiet));
+check('client file: it cannot take another client\'s assistant, nor one made by hand, and nothing before it is done', str_contains($e1, 'ada') && str_contains($e2, 'byhand') && $cf->state() == $before, "$e1 | $e2");
+$bad = [['domian' => 'x'], ['clients' => ['firm-a' => ['people' => ['ada' => ['without' => ['teem']]]]]], ['clients' => ['Firm A' => []]], ['ai' => ['key' => 'sk-1']], ['services' => ['transcription' => 'huge']], ['domain' => "a.example.com\nX=1"],
+    ['clients' => ['firm-a' => ['people' => ['zoe' => []]], 'firm-b' => ['people' => ['zoe' => []]]]], ['clients' => ['firm-a' => ['people' => ['admin' => []]]]], ['defaults' => ['trade' => 'astronaut']],
+    ['defaults' => ['theme' => ['color' => 'red']]], ['defaults' => ['theme' => ['logo' => 'data:text/html;base64,PHNjcmlwdD4=']]], ['defaults' => ['theme' => ['name' => "cabinet\nX=1"]]]];
+$passed = array_filter($bad, fn($b) => $throws(fn() => \Talixio\FleetDeployment::check($b)) === '');
+check('client file: whatever it does not know stops it, a key written in it included', $passed === [], json_encode($passed));
+$rules([['POST', '#^/containers/create\?name=talixio-dan#', 500, ['message' => 'no space left']]]);
+$r = $cd->run(['clients' => ['firm-a' => ['people' => ['cid' => [], 'dan' => []]]]], true, $quiet);
+$th = $cf->state(); $th['instances']['ada']['theme'] = \Talixio\FleetDeployment::check(['clients' => ['firm-a' => ['defaults' => ['theme' => ['name' => 'cabinet', 'color' => '#1f3a5f']], 'people' => ['ada' => []]]]])['people']['firm-a']['ada']['theme'];
+check('client file: the client\'s look reaches the container', !array_diff(['TALIXIO_THEME=cabinet', 'TALIXIO_THEME_COLOR=#1f3a5f'], $cf->spec('ada', $th)['Env']));
+check('client file: one that fails keeps the first password of those already made', str_contains($r['error'] ?? '', 'no space left') && strlen($r['created'][0]['password'] ?? '') === 20 && !isset($cf->state()['instances']['dan']), json_encode($r));
+$rules(); $dlog();
+
 // simple actions
 $dlog();
 $f->start('alice'); $f->stop('alice'); $f->restart('alice');
@@ -399,7 +432,7 @@ $git = fn(string ...$a) => exec('git -C ' . escapeshellarg($repo) . ' -c user.na
 $git('init', '-q', '-b', 'main'); $git('add', '.'); $git('commit', '-q', '-m', 'Release 1.2.0');
 $url = "file://$repo";
 
-check('fleet: no repository, no update or check', str_contains($throws(fn() => $f->update('main', $prog)), 'TALIXIO_GIT_URL is not set') && str_contains($throws(fn() => $f->checkUpdate('main')), 'TALIXIO_GIT_URL is not set'));
+check('fleet: no repository, no update or check', str_contains($throws(fn() => $f->update('main', $prog)), 'updated by its package') && str_contains($throws(fn() => $f->checkUpdate('main')), 'updated by its package'));
 putenv("TALIXIO_GIT_URL=$url");
 check('fleet: bad branch names are refused', str_contains($throws(fn() => $f->update('main; rm', $prog)), 'bad branch') && str_contains($throws(fn() => $f->checkUpdate('a b')), 'bad branch'));
 check('fleet: a missing branch cannot be fetched', str_contains($throws(fn() => $f->update('nope', $prog)), 'Could not fetch the code'));

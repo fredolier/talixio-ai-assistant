@@ -175,14 +175,14 @@ function renderPeople() {
         <div class="muted small">${esc([p.state === 'running' && p.check_ms != null ? t('checked in {ms} ms', { ms: p.check_ms }) : '', p.restarts ? t('{n} restarts', { n: p.restarts }) : '',
           p.oom && healthWords(p)[0] === 'off' ? t('stopped once for lack of memory') : ''].filter(Boolean).join(' · '))}</div></div>
       <div class="small"><div>${p.mem_used_mb != null ? p.mem_used_mb + ' MB' : '—'} <span class="muted">/ ${p.memory_mb} MB · ${p.cpus} CPU</span></div><div class="muted">${p.last_activity ? 'active ' + ago(p.last_activity) : (p.state === 'running' ? 'not used for hours' : '')}</div>
-        <div class="muted">${esc(t(p.sandbox ? 'sandbox on' : 'sandbox off'))}${p.sandbox_running != null && p.sandbox_running !== p.sandbox ? ' · ' + esc(t('applies when rebuilt')) : ''}</div>
+        <div class="muted">${p.client ? `${esc(t('client'))} <span class="no-i18n">${esc(p.client)}</span> · ` : ''}${p.without?.length ? esc(t('{n} features not included', { n: p.without.length })) + ' · ' : ''}${esc(t(p.sandbox ? 'sandbox on' : 'sandbox off'))}${p.sandbox_running != null && p.sandbox_running !== p.sandbox ? ' · ' + esc(t('applies when rebuilt')) : ''}</div>
         ${p.sandbox_works === false ? `<div class="warn">${esc(t('the sandbox cannot start on this server'))}${p.sandbox_apparmor ? ' (' + esc(t('run install-stack.sh once')) + ')' : ' (' + esc(t('see the FAQ, Several people on one server')) + ')'}${p.sandbox_error ? `: <span class="no-i18n">${esc(p.sandbox_error)}</span>` : ''}</div>` : ''}
         ${p.web_server === 'frankenphp' || (p.web_server_running && p.web_server_running !== p.web_server) ? `<div class="muted">${esc(t(p.web_server === 'frankenphp' ? 'web server: FrankenPHP' : 'web server: php -S'))}${p.web_server_running && p.web_server_running !== p.web_server ? ' · ' + esc(t('applies when rebuilt')) : ''}</div>` : ''}</div>
       <div class="acts"><select aria-label="Action"><option value="">Actions…</option>
         ${p.state === 'running' ? '<option value="restart">Restart</option><option value="stop">Stop</option>' : '<option value="start">Start</option>'}
         <option value="rename">Name and email…</option><option value="reset-password">New password (forgotten)</option><option value="reset-totp">Turn off two-step sign-in (lost phone)</option>
         ${list.length > 1 ? '<option value="links">Their other assistants (one sign-in)…</option>' : ''}
-        <option value="offer">Profession and AI allowance…</option><option value="limits">Memory and CPU…</option><option value="sandbox">Sandbox…</option><option value="web-server">Web server…</option><option value="doctor">Check (doctor)</option><option value="logs">Log</option><option value="backup">Back up now</option>
+        <option value="offer">Profession, features and AI allowance…</option><option value="limits">Memory and CPU…</option><option value="sandbox">Sandbox…</option><option value="web-server">Web server…</option><option value="doctor">Check (doctor)</option><option value="logs">Log</option><option value="backup">Back up now</option>
         <option value="recreate">Rebuild the container</option><option value="remove">Remove…</option></select></div>`;
     el.querySelector('select').onchange = e => { const a = e.target.value; e.target.value = ''; if (a) act(p, a); };
     box.append(el);
@@ -208,12 +208,14 @@ async function act(p, a) {
       const v = await ask(`Limits for ${p.id}`, { fields: [{ id: 'memory_mb', label: 'Memory (MB)', type: 'number', value: p.memory_mb }, { id: 'cpus', label: 'CPUs', type: 'number', value: p.cpus, attrs: ' step="0.25"' }], ok: 'Apply (restarts it)' });
       if (!v) return; await run({ memory_mb: +v.memory_mb, cpus: +v.cpus }); toast('Applied');
     } else if (a === 'offer') {
-      const v = await ask(t('Profession and AI allowance of {id}', { id: p.name || p.id }), { ok: 'Save',
+      const v = await ask(t('Profession, features and AI allowance of {id}', { id: p.name || p.id }), { ok: 'Save',
         html: `<p>${esc(t('The profession chooses the features, starting settings and words this person begins with; they can change it. The allowance is the AI you give them each month: they see how much is left, cannot raise it, and the assistant stops answering when it is used up. Empty: no allowance, they bring their own AI.'))}</p>
-          <p class="muted small">${esc(t('The change applies when the assistant is made again: Rebuild the container, or the next update.'))}</p>`,
+          <p>${esc(t('Untick a feature that is not part of their offer: their assistant refuses it, and they cannot turn it on.'))}</p>
+          <p class="muted small">${esc(t('The change applies when the assistant is made again: Rebuild the container, or the next update.'))}</p>${p.client ? `<p class="warn">${esc(t('This assistant comes from a client\'s file: change the file too, or the next deployment puts back what it says.'))}</p>` : ''}`,
         fields: [{ id: 'trade', type: 'select', label: 'Profession', value: p.trade || '', options: Object.entries(state.trades || {}) },
-          { id: 'ai', type: 'number', label: 'AI allowance ($ per month, list prices)', value: p.ai_monthly || '', attrs: ' min="0" step="1"' }] });
-      if (!v) return; await run({ trade: v.trade, ai_monthly: +v.ai || 0 }); toast(t('Saved. It applies when the container is rebuilt.'));
+          { id: 'ai', type: 'number', label: 'AI allowance ($ per month, list prices)', value: p.ai_monthly || '', attrs: ' min="0" step="1"' },
+          ...Object.entries(state.features || {}).map(([f, name]) => ({ id: 'w-' + f, type: 'checkbox', value: !(p.without || []).includes(f), label: esc(t(name)) }))] });
+      if (!v) return; await run({ trade: v.trade, ai_monthly: +v.ai || 0, without: Object.keys(state.features || {}).filter(f => !v['w-' + f]) }); toast(t('Saved. It applies when the container is rebuilt.'));
     } else if (a === 'sandbox') {
       const v = await ask(t('Sandbox of {id}', { id: p.name || p.id }), { ok: 'Save',
         html: `<p>${esc(t('On, the assistant can use the sandboxed shell and local connectors; the cost is a weaker kernel boundary for its container (no AppArmor profile, a seccomp profile that allows the sandbox, its own /proc).'))}</p>

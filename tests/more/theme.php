@@ -53,5 +53,7 @@ $steps = fn() => array_column(App::fromEnv()->trade()->page()['steps'], 'done', 
 $env(['TALIXIO_PROVIDER' => 'echo', 'TALIXIO_TRADE' => 'lawyer']); $before = $steps(); App::fromEnv()->spaces()->save(['name' => 'Martin v. Durand', 'privacy' => 'internal']);
 check('simple: the first steps follow what is done', $before['Open your first matter'] === false && $steps()['Open your first matter'] === true && $steps()['Connect your mailbox'] === false, json_encode($steps()));
 
+App::fromEnv()->trade()->save('lawyer', ['mail', 'law']); check('simple: no step for a feature out of sight', count($steps()) === 4 && !isset($steps()['Connect your mailbox']), json_encode($steps()));
+
 foreach ($keep as $k => $v) putenv($v === false ? $k : "$k=$v");
 Env::set([]);

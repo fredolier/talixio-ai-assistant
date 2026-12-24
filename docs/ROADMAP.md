@@ -132,6 +132,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left (small): LibreOffice run without access to the data folder nor the network, so that guests' Office files can be
   shown as PDF; a choice not to have guests' images and recordings read by a model.
 
+### Client offers (`docs/design/client-offers.md`)
+- Done (1.246.0): features an offer leaves out, refused by the server; a server and its assistants made from a client's file; the
+  Debian package `talixio-assistant`.
+- Left: publishing the package (a release workflow, then the private apt repository); an access to the admin page limited to one
+  client's people, for a firm's manager; linking an assistant to its fleet from the file; a folder shared by a whole firm.
+- To check: a full installation from the package on a real machine (tested against a fake Docker only).
+
 ### Professions and the AI gauge (`docs/design/trades.md`)
 - Done (1.244.0): a profession chooses what shows, the starting settings and the words, *Lawyer* first; the gauge of the AI
   left; a profession and an AI allowance per person on the admin page.

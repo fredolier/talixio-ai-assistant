@@ -14,6 +14,15 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   your logo, on the app, the sign-in page and the pages you share. A server can set them for a customer (`TALIXIO_THEME`,
   `TALIXIO_THEME_COLOR`, `TALIXIO_THEME_LOGO`).
 
+## 1.246.0 (2026-12-24)
+- An assistant can be given with only the features of its offer: the admin page (*Profession, features and AI allowance…*) or a
+  client's file leaves the others out. The server refuses them, their tools do not exist and their settings are locked; the
+  person sees them as not part of their assistant.
+- *My agent team* is now a feature of its own, apart from *Pilotage*.
+- A server and its assistants can be set up from one file, without the admin page: the Debian package `talixio-assistant`
+  (`apply`, with `--check` to look first). It never removes anyone, and keeps first passwords in files only root reads.
+- `install-stack.sh --without-search` leaves out the shared memory search (9 GB of disk).
+
 ## 1.245.1 (2026-12-24)
 - An email the assistant sends you through your own mailbox (a news recap, a report) has its layout again: the card with the
   title, headings, lists and the button. Only its notices had it; one sent with `mail_send` arrived as raw text.

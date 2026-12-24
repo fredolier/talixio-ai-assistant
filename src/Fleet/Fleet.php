@@ -236,6 +236,8 @@ final class Fleet
             array_push($locked, 'TALIXIO_BUDGET_MONTHLY_USD', 'TALIXIO_PRICES');
         }
         if ($locked) $env[] = 'TALIXIO_ADMIN_LOCKED=' . implode(',', $locked);
+        if (!empty($i['without'])) $env[] = 'TALIXIO_FEATURES_WITHHELD=' . implode(',', $i['without']); // 1.246.0: what the offer leaves out, refused by the assistant itself
+        foreach (['name' => 'TALIXIO_THEME', 'color' => 'TALIXIO_THEME_COLOR', 'logo' => 'TALIXIO_THEME_LOGO'] as $k => $v) if (($i['theme'][$k] ?? '') !== '') $env[] = "$v={$i['theme'][$k]}"; // the client's look (FleetDeployment)
         if (($i['trade'] ?? '') !== '') $env[] = 'TALIXIO_TRADE=' . $i['trade']; // where the person starts from; theirs to change
         // The sandbox (bubblewrap, for the shell and local connectors) needs a weaker kernel boundary: a seccomp profile that
         // allows user namespaces and mounts, no AppArmor profile (Ubuntu's forbids the mounts), and its own /proc. Only an
@@ -406,16 +408,16 @@ final class Fleet
 
     // ---------- actions ----------
 
-    /** A new person. Returns the first password (shown once). */
-    public function create(string $id, string $name = '', string $email = '', ?int $memoryMb = null, ?float $cpus = null): array
+    /** A new person. Returns the first password (shown once). $given: what a client's file adds (FleetClient, checked there). */
+    public function create(string $id, string $name = '', string $email = '', ?int $memoryMb = null, ?float $cpus = null, array $given = []): array
     {
         if (!self::validId($id)) throw new \InvalidArgumentException('The identifier is 2 to 30 lower-case letters, digits or dashes, starting with a letter (not ' . implode(', ', array_slice(self::RESERVED, 0, 6)) . '…).');
         $password = self::password();
         $hash = password_hash($password, PASSWORD_DEFAULT);
-        $s = $this->mutate(function (array &$s) use ($id, $name, $email, $memoryMb, $cpus, $hash) {
+        $s = $this->mutate(function (array &$s) use ($id, $name, $email, $memoryMb, $cpus, $hash, $given) {
             if (isset($s['instances'][$id])) throw new \InvalidArgumentException("\"$id\" already exists.");
             $s['secret_root'] ??= bin2hex(random_bytes(32));
-            $s['instances'][$id] = ['name' => mb_substr(trim($name), 0, 80), 'email' => mb_substr(trim($email), 0, 200), 'memory_mb' => $memoryMb ?? $s['settings']['memory_mb'],
+            $s['instances'][$id] = $given + ['name' => mb_substr(trim($name), 0, 80), 'email' => mb_substr(trim($email), 0, 200), 'memory_mb' => $memoryMb ?? $s['settings']['memory_mb'],
                 'cpus' => $cpus ?? $s['settings']['cpus'], 'created' => time(), 'password_hash' => $hash, 'reset' => '', 'timezone' => 'Europe/Paris', 'sandbox' => false, 'web_server' => 'php'];
             return $s;
         });
@@ -548,15 +550,34 @@ final class Fleet
     /**
      * What this assistant is given (1.244.0): the profession it starts with (Trade, '' = none) and the AI allowance in dollars a
      * month (0 = none: the person brings their own AI, or spends without a limit of yours). Stored only, like the web server.
+     * $without: the features their offer leaves out (1.246.0, Trade::withheld); null leaves the list as it is.
      */
-    public function setOffer(string $id, string $trade, float $aiMonthly): void
+    public function setOffer(string $id, string $trade, float $aiMonthly, ?array $without = null): void
     {
+        if ($without !== null) $without = Trade::withholdable($without);
         if ($trade !== '' && Trade::known($trade) === '') throw new \RuntimeException('Unknown profession.');
         if (!is_finite($aiMonthly) || $aiMonthly < 0 || $aiMonthly > 100000) throw new \RuntimeException('The allowance is an amount in dollars a month (0 = none).');
-        $this->mutate(function (array &$s) use ($id, $trade, $aiMonthly) {
+        $this->mutate(function (array &$s) use ($id, $trade, $aiMonthly, $without) {
             self::has($s, $id);
             $s['instances'][$id]['trade'] = $trade;
             $s['instances'][$id]['ai_monthly'] = round($aiMonthly, 2);
+            if ($without !== null) $s['instances'][$id]['without'] = $without;
+        });
+    }
+
+    /**
+     * 1.246.0: what a client's file declares for one person (FleetClient, which checked it), written in one go. sync() then makes
+     * the containers again. The person must be of this client: a file never takes over someone else's assistant.
+     * @return string[] the fields that changed
+     */
+    public function declared(string $client, string $id, array $fields): array
+    {
+        return $this->mutate(function (array &$s) use ($client, $id, $fields) {
+            self::has($s, $id);
+            if (($s['instances'][$id]['client'] ?? '') !== $client) throw new \InvalidArgumentException("\"$id\" already exists and does not come from the file of \"$client\": choose another identifier.");
+            $changed = [];
+            foreach ($fields as $k => $v) if (($s['instances'][$id][$k] ?? (is_array($v) ? [] : (is_string($v) ? '' : 0))) != $v) { $s['instances'][$id][$k] = $v; $changed[] = $k; }
+            return $changed;
         });
     }
 
@@ -696,7 +717,7 @@ final class Fleet
         $s = $this->state(); $out = [];
         foreach ($s['instances'] as $id => $i) {
             $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s['settings']), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null, 'sandbox_works' => null, 'sandbox_error' => null, 'sandbox_apparmor' => false,
-                'web_server' => self::webServer($i), 'web_server_running' => null, 'trade' => $i['trade'] ?? '', 'ai_monthly' => (float)($i['ai_monthly'] ?? 0),
+                'web_server' => self::webServer($i), 'web_server_running' => null, 'trade' => $i['trade'] ?? '', 'ai_monthly' => (float)($i['ai_monthly'] ?? 0), 'without' => $i['without'] ?? [], 'client' => $i['client'] ?? '',
                 'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
             if ($code === 200) {
@@ -985,7 +1006,7 @@ final class Fleet
     public function update(string $branch, callable $progress): void
     {
         $url = getenv('TALIXIO_GIT_URL') ?: '';
-        if ($url === '') throw new \RuntimeException('TALIXIO_GIT_URL is not set (in the stack\'s .env).');
+        if ($url === '') throw new \RuntimeException('This server is updated by its package (apt upgrade), not from here. For updates from this page, set GIT_URL in the stack\'s .env.');
         if (!preg_match('/^[A-Za-z0-9._\/-]{1,100}$/', $branch)) throw new \InvalidArgumentException('bad branch name');
         $tag = self::IMAGE . ':' . date('Ymd-His');
         $progress('building', "Fetching {$branch}…");
@@ -1379,7 +1400,7 @@ final class Fleet
     public function checkUpdate(string $branch): array
     {
         $url = getenv('TALIXIO_GIT_URL') ?: '';
-        if ($url === '') throw new \RuntimeException('TALIXIO_GIT_URL is not set (in the stack\'s .env).');
+        if ($url === '') throw new \RuntimeException('This server is updated by its package (apt upgrade), not from here. For updates from this page, set GIT_URL in the stack\'s .env.');
         if (!preg_match('/^[A-Za-z0-9._\/-]{1,100}$/', $branch)) throw new \InvalidArgumentException('bad branch name');
         $current = $this->running();
         [$code, $out] = self::run(['git', 'ls-remote', '--', $url, "refs/heads/$branch"], self::gitEnv());
@@ -1519,6 +1540,10 @@ final class Fleet
     /** The shared Ollama: turned off in the admin page = stopped, its memory and processors go to the assistants. */
     public function setOllama(bool $on): void
     {
+        if ($this->ollamaState() === 'missing') { // installed with --without-search: nothing to stop, and only the script makes it
+            if ($on) throw new \RuntimeException('Memory search was left out when this server was installed. Run install-stack.sh --with-search (or services.search: true in the client\'s file) once.');
+            return;
+        }
         $this->ok($this->docker('POST', '/containers/talixio-ollama/' . ($on ? 'start' : 'stop'), null, [], 60), ($on ? 'start' : 'stop') . ' Ollama', [204, 304]);
     }
 
