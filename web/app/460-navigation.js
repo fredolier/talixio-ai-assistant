@@ -135,7 +135,7 @@ function renderAccount() {
   $('#more-colleagues').hidden = !state.status?.colleagues; $('#more-colleagues').textContent = orgName(); // on a phone, the manager's page is under More
 }
 // the account menu's icons: the sidebar's own for the pages it opens (NAV_ICONS)
-const accountIcon = { account: 'user', colleagues: 'users', settings: 'settings', usage: 'chart-column', privacy: 'shield', memory: 'brain', lang: 'languages', theme: 'sun', install: 'download', help: 'circle-help', logout: 'log-out',
+const accountIcon = { account: 'user', colleagues: 'users', settings: 'settings', usage: 'chart-column', lang: 'languages', theme: 'sun', install: 'download', help: 'circle-help', logout: 'log-out',
   back: 'chevron-left', check: 'check' };
 function accountRow(name, label, { hint = '', value = '', cls = '', attrs = '' } = {}) {
   return `<button class="space-item${cls ? ' ' + cls : ''}" role="menuitem" type="button"${attrs}>`
@@ -154,9 +154,6 @@ function openAccountMenu() {
     + (state.status?.colleagues ? accountRow('colleagues', orgName(), { attrs: ' data-go="colleagues"' }) : '')
     + accountRow('settings', 'Settings', { attrs: ' data-go="settings"' })
     + accountRow('usage', 'Usage', { value: state.status?.gauge?.used != null ? gaugePct(state.status.gauge) + ' %' : '', attrs: ' data-go="activity"' })
-    + accountRow('privacy', 'Privacy', { attrs: ' data-go="privacy"' })
-    + accountRow('privacy', 'Masked data', { attrs: ' data-go="privacy/masked"' })
-    + accountRow('memory', 'Memory', { attrs: ' data-go="memory"' })
     + '<hr>'
     + accountRow('lang', 'Language', { value: t(LANG_LABEL[langPref()]), attrs: ' data-sub="lang"' })
     + accountRow('theme', 'Theme', { value: t(THEME_LABEL[themePref().mode || '']), attrs: ' data-act="theme"' })
@@ -209,7 +206,7 @@ async function refreshStatus(known) { // known: the answer the start already has
     state.statusAt = Date.now();
     const s = state.status = known || await api('api/status');
     const bn = $('#brand-name'), shown = lookOrg() || s.name; bn.textContent = bn.title = shown; bn.classList.toggle('long', shown.length > 14); document.title = shown;
-    tradeStatus(s.trade);
+    tradeStatus(s.trade); houseApply();
     renderAssistants(s.assistants, s.assistant);
     rememberAssistants(s.assistants, s.assistant);
     if (s.link_ask) askLink(s.link_ask);

@@ -76,12 +76,13 @@ final class Pii
     /** On by default. TALIXIO_PII=0/1 in the server's environment overrides the setting of the Privacy page. */
     public function enabled(): bool
     {
+        if (HouseRules::on('masking')) return true;
         $env = getenv('TALIXIO_PII');
         if ($env !== false && $env !== '') return $env === '1';
         return $this->app->store->get('pii_on', '1') === '1';
     }
 
-    public function forced(): bool { $env = getenv('TALIXIO_PII'); return $env !== false && $env !== ''; }
+    public function forced(): bool { if (HouseRules::on('masking')) return true; $env = getenv('TALIXIO_PII'); return $env !== false && $env !== ''; }
 
     public function setEnabled(bool $on): void
     {

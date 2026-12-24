@@ -62,6 +62,10 @@ content, so no person's container is an administrator's.
 `clients.<slug>.library: true` gives the firm a library its people share (`common-library.md`): one more container, made before the people,
 which takes no seat. It needs a manager among the people. Taken out of the file, it is named and stays, as people do.
 
+### Rules and AI (1.257.0)
+An offer or a person of the file takes `rules` and `ai_pack`; a pack is named, never described: its key would be in the file. An unknown pack or rule
+stops the deployment before anything changes. What the firm decided on its page stays when its file is applied again. See `house-rules.md`.
+
 ### The manager's page (1.248.0)
 `clients.<slug>.seats` and `people.<id>.manager: true` give one person a page, in the account menu, to look after the others: add
 someone, suspend or reopen an access, send a new access link. It is called after the firm, else by the profession's word.
@@ -69,7 +73,7 @@ someone, suspend or reopen an access, send a new access link. It is called after
 - The assistant writes the request in its own volume (`Colleagues`, `colleagues/requests.json`) once a code confirmed
   it: the authenticator app's, or one by email after the password (`signin-mail.md`). It has no way to the agent, Docker or the admin page. No tool of the model reaches it.
 - The agent passes every ten seconds (`fleetctl.php colleagues`, `FleetColleagues`), reads at most 64 KB and decides from
-  `fleet.json` alone: same client, not a manager, seats, a closed list of four requests. Each request is done once.
+  `fleet.json` alone: same client, not a manager, seats, a closed list of seven requests (three hold for the whole firm: rules, AI, law account). Each request is done once.
 - A person added gets the client's offer. The next deployment names them (`added`) so the file can take them; until then they
   follow the offer. The file stays the reference: a lower number of seats suspends nobody.
 - A suspended person's container is stopped and stays so through updates; their address says so. They free a seat; a client keeps

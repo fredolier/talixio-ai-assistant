@@ -31,7 +31,7 @@ final class Routing
     {
         $raw = json_decode($this->app->store->get(self::KEY, ''), true);
         $out = ['global' => [], 'spaces' => []];
-        if (!is_array($raw)) return $out;
+        if (!is_array($raw) || HouseRules::on('ai')) return $out; // the organisation's AI answers everything
         foreach ((array)($raw['global'] ?? []) as $u => $bind) if (($b = self::clean($u, $bind)) !== null) $out['global'][$u] = $b;
         foreach ((array)($raw['spaces'] ?? []) as $sid => $binds) {
             if (!ctype_digit((string)$sid) || !is_array($binds)) continue;
@@ -56,6 +56,7 @@ final class Routing
      */
     public function set(?int $space, string $usage, ?string $account, string $model = '', string $via = ''): array
     {
+        HouseRules::refuse('ai');
         if (!in_array($usage, self::USAGES, true)) throw new \InvalidArgumentException('usage: ' . implode(', ', self::USAGES));
         if ($account !== null && $account !== '' && !$this->app->accounts()->get($account)) throw new \InvalidArgumentException('no such AI account');
         if ($space !== null && $this->app->spaces()->get($space) === null) throw new \InvalidArgumentException('no such space');

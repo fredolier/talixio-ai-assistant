@@ -203,6 +203,16 @@ avec les règles de leur niveau de confidentialité).
   l'autre demande sa propre connexion, puis s'il faut le laisser entrer de nouveau. N'acceptez que si c'est vous qui avez renouvelé l'accès.
 - Retirer un lien change les clés des assistants concernés : les tickets faits avant ne marchent plus.
 
+## Règles et formules d'IA (1.257.0)
+- **Réglages → Règles** valent pour tout le serveur. **Règles**, sur la page d'une personne, valent pour elle ; sur la page d'un client, pour
+  tout ce client. Elles s'ajoutent : aucune n'en assouplit une autre. Sans règle, chacun règle tout lui-même.
+- **Réglages → Formules d'IA** : un fournisseur, sa clé, ses modèles et la transcription de la voix. Donnez une formule sur la page d'une
+  personne, ou nommez-la dans le fichier d'un client (`ai_pack`). La personne n'a alors rien à régler et ne peut pas utiliser une autre IA. La
+  clé reste sur le serveur.
+- Sur la page d'un client, vous pouvez aussi coller l'IA qu'il apporte, et son compte de droit français (PISTE).
+- *IA choisie par l'organisation* attend qu'une IA soit donnée : la page le dit.
+- Un changement redémarre quelques secondes les assistants concernés.
+
 ## Bon à savoir
 - Chaque assistant est limité (1 Go et 1,5 processeur par défaut) ; Ollama prend jusqu'à 1,5 Go et la moitié des processeurs ; désactivé dans **Services**, il est arrêté.
 - La transcription locale (modèle large) a besoin de 2 Go pour la personne.

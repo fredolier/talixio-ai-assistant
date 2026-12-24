@@ -36,7 +36,7 @@ final class SiteApis
     public function all(): array
     {
         $d = JsonFile::read($this->file(), false);
-        return is_array($d['apis'] ?? null) ? $d['apis'] : [];
+        return is_array($d['apis'] ?? null) ? array_filter($d['apis'], fn($name) => HouseRules::connector((string)$name), ARRAY_FILTER_USE_KEY) : [];
     }
 
     public function get(string $name): ?array { return $this->all()[$name] ?? null; }
@@ -163,6 +163,7 @@ final class SiteApis
     public function save(array $spec): array
     {
         $s = self::validate($spec, $this->app->cfg->browserAllowPrivate);
+        HouseRules::checkConnector($s['name']);
         if (isset($this->app->mcp()->servers()[$s['name']])) throw new \InvalidArgumentException("name: \"{$s['name']}\" is already a connector in mcp.json: choose another name");
         return JsonFile::update($this->file(), function (array $d) use ($s) {
             $old = $d['apis'][$s['name']] ?? null;

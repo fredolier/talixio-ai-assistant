@@ -34,6 +34,7 @@ final class ClaudeLogin
     /** Start a sign-in: returns the link to open (waits for Claude Code to print it). */
     public function start(): array
     {
+        HouseRules::refuse('ai');
         $c = $this->app->cfg;
         if (!self::installed($c)) throw new \InvalidArgumentException('Claude Code is not installed on this server (sudo ./install.sh --with-claude-code; it is in the Docker image).');
         $dir = self::dir($c->dataDir);
@@ -54,6 +55,7 @@ final class ClaudeLogin
     /** The code from Claude's page: Claude Code exchanges it for a token; on success the assistant uses the plan. */
     public function finish(string $code): array
     {
+        HouseRules::refuse('ai');
         $code = trim($code);
         if ($code === '' || strlen($code) > 400 || preg_match('/\s/', $code)) throw new \InvalidArgumentException('Paste the code shown on Claude\'s page after signing in.');
         $c = $this->app->cfg; $dir = self::dir($c->dataDir);

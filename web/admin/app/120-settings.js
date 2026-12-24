@@ -35,7 +35,7 @@ const secret = (field, key) => $(field).value ? { [key]: $(field).value.trim() }
 
 PAGES.settings = { html(id) {
   const s = state.settings, x = SECTIONS[id];
-  if (!x) return head(say('Settings'), say('What every assistant of this server shares.')) + rows(Object.entries(SECTIONS).map(([k, [title, ic, now]]) => row({ title: say(title), sub: now(s), lead: icon(ic), go: 'settings/' + k })).join(''))
+  if (!x) return head(say('Settings'), say('What every assistant of this server shares.')) + rows(Object.entries(SECTIONS).map(([k, [title, ic, now]]) => row({ title: say(title), sub: now(s), lead: icon(ic), go: 'settings/' + k })).join('')) + decidedSection()
     + `<div class="adm-only-phone">${rows(NAV[2].pages.slice(1).map(([k, label, ic]) => row({ title: say(label), lead: icon(ic), go: k })).join(''))}</div>`;
   return back('settings', t('Settings')) + head(say(x[0])) + `<form class="card fields adm-form" data-form="settings" data-id="${esc(id)}">${x[3](s)}<div class="adm-save"><button class="btn btn-primary" type="submit">${say('Save')}</button>${x[5] ? `<span class="muted small">${say(x[5])}</span>` : ''}</div></form>`;
 } };

@@ -411,6 +411,59 @@ check('signin rules: from the admin page they apply at once, and what is missing
 check('signin rules: … a wrong one is refused', str_contains($throws(fn() => $cf->setSignin('ada', ['session_hours' => 5])), 'one of'));
 $dlog(); $cf->rename('mia', $mia['name'], 'mia.new@firm.example'); $l = $dlog();
 check('signin code: a new address on file reaches the container', $has($l, 'POST', '#^/containers/create\?name=talixio-mia#') && in_array('TALIXIO_SIGNIN_EMAIL=mia.new@firm.example', $cf->spec('mia', $cf->state())['Env'], true));
+
+// ---------- 1.257.0: what the server, the contract and the firm decide (FleetRules), and the AI given ready to use (FleetAi) ----------
+$rules(); $dlog(); $plain = $cf->state(); $envOf = fn(string $id) => $cf->spec($id, $cf->state())['Env']; $var = fn(string $id, string $k) => substr((string)(array_values(preg_grep("/^$k=/", $envOf($id)))[0] ?? ''), strlen($k) + 1);
+check('house rules: none set, the containers are as before', !preg_grep('/^TALIXIO_(RULES|PISTE|TRANSCRIBE|MODEL)/', $envOf('mia')) && !preg_grep('/^TALIXIO_RULES/', $envOf('byhand')));
+$cf->setSettings(['rules' => ['sharing' => true, 'connectors' => ['crm', 'agenda']]]);
+$dlog(); $cf->setHouse('firm-m', 'rules', ['neutral' => true, 'connectors' => ['crm', 'other']]); $l = $dlog();
+check('house rules: the firm adds to the server\'s, for its people only, at once', $var('noe', 'TALIXIO_RULES') === 'connectors=crm;sharing;neutral' && $var('byhand', 'TALIXIO_RULES') === 'connectors=crm,agenda;sharing'
+    && $has($l, 'POST', '#^/containers/create\?name=talixio-mia#') && $has($l, 'POST', '#^/containers/create\?name=talixio-noe#') && !$has($l, 'POST', '#^/containers/create\?name=talixio-byhand#'), $var('noe', 'TALIXIO_RULES'));
+$dlog(); $cf->setRules('noe', ['settings' => true], ''); $l = $dlog();
+check('house rules: one person\'s own, at once; an unknown one is refused', $var('noe', 'TALIXIO_RULES') === 'settings;connectors=crm;sharing;neutral' && $has($l, 'POST', '#^/containers/create\?name=talixio-noe#') && str_contains($throws(fn() => $cf->setRules('noe', ['teem' => true], '')), 'unknown rule'));
+$cd->run($firm, true, $quiet);
+check('house rules: the file applied again keeps what the firm decided', $cf->state()['clients']['firm-m']['rules'] === ['connectors' => ['crm', 'other'], 'neutral' => true] && $var('noe', 'TALIXIO_RULES') === 'settings;connectors=crm;sharing;neutral');
+// the AI: never closed without one, given by a pack, brought by the firm
+$cf->setSettings(['rules' => ['ai' => true]]);
+check('house AI: the rule waits until there is one, and says so', !str_contains($var('noe', 'TALIXIO_RULES'), 'ai') && str_contains(array_column($cf->list(), null, 'id')['noe']['rules_missing'], 'no AI is given'));
+$cf->setSettings(['eu_provider' => 'mistral', 'eu_key' => 'server-key']);
+check('house AI: with the server\'s provider it holds', str_contains($var('noe', 'TALIXIO_RULES'), ';ai') && $var('noe', 'TALIXIO_SOVEREIGN_KEY') === 'server-key' && array_column($cf->list(), null, 'id')['noe']['rules_missing'] === '');
+$cf->setSettings(['rules' => []]);
+$pack = ['name' => 'All in', 'provider' => 'scaleway', 'key' => 'pack-key', 'models' => ['fast' => 'small-1', 'deep' => 'big-1'], 'transcription' => 'provider'];
+$cf->setAiPack('all-in', $pack);
+$wrong = [['Bad Id', $pack], ['x1', ['name' => ''] + $pack], ['x1', ['provider' => 'nowhere'] + $pack], ['x1', ['key' => ''] + $pack], ['x1', ['url' => 'http://plain.example/v1'] + $pack], ['x1', ['models' => ['fast' => 'a b']] + $pack], ['x1', ['models' => 'x'] + $pack], ['x1', ['transcription' => 'maybe'] + $pack],
+    ['x1', ['provider' => 'anthropic', 'transcription' => 'provider'] + $pack], ['x1', ['key' => "k\nX=1"] + $pack], ['x1', ['provider' => 'infomaniak'] + $pack]];
+check('AI packs: one that would not work is refused', !array_filter($wrong, fn($w) => $throws(fn() => $cf->setAiPack(...$w)) === '') && array_keys($cf->state()['settings']['ai_packs']) === ['all-in']);
+$cf->setAiPack('all-in', ['key' => '', 'name' => 'All included'] + $pack);
+check('AI packs: a key left empty stays, for the same provider only, and is never shown', $cf->state()['settings']['ai_packs']['all-in']['key'] === 'pack-key' && str_contains($throws(fn() => $cf->setAiPack('all-in', ['key' => '', 'provider' => 'mistral'] + $pack)), 'Paste the API key')
+    && !str_contains(json_encode(Fleet::publicSettings($cf->state()['settings'])), 'pack-key') && Fleet::publicSettings($cf->state()['settings'])['ai_packs']['all-in']['key'] === true);
+$cf->setRules('byhand', [], 'all-in');
+check('AI packs: given to a person, it sets their AI and closes it', $var('byhand', 'TALIXIO_PROVIDER') === 'sovereign' && $var('byhand', 'TALIXIO_SOVEREIGN') === 'scaleway' && $var('byhand', 'TALIXIO_SOVEREIGN_KEY') === 'pack-key' && $var('byhand', 'TALIXIO_MODEL_FAST') === 'small-1' && $var('byhand', 'TALIXIO_MODEL') === ''
+    && $var('byhand', 'TALIXIO_TRANSCRIBE') === 'sovereign' && $var('byhand', 'TALIXIO_RULES') === 'ai' && !str_contains(implode("\n", $envOf('byhand')), 'server-key'));
+check('AI packs: one in use is not removed, one unknown is not given', str_contains($throws(fn() => $cf->setAiPack('all-in', null)), 'byhand') && str_contains($throws(fn() => $cf->setRules('byhand', [], 'other')), 'No AI pack'));
+$offer = $firm; $offer['clients']['firm-m']['defaults'] += ['ai_pack' => 'all-in', 'rules' => ['guests' => true]];
+$no = $offer; $no['clients']['firm-m']['defaults']['ai_pack'] = 'none-such'; $before = $cf->state();
+check('AI packs: a client\'s file names one, never its key; an unknown one stops it before anything is done', str_contains($throws(fn() => $cd->run($no, true, $quiet)), 'none-such') && $cf->state() == $before
+    && $throws(fn() => \Talixio\FleetDeployment::check(['defaults' => ['ai_pack' => ['key' => 'k']]])) !== '' && $throws(fn() => \Talixio\FleetDeployment::check(['defaults' => ['rules' => ['sharing' => 'yes']]])) !== '');
+// the manager's requests
+$seal = function (string $id, string $v) use ($cf): string { $was = getenv('TALIXIO_SECRET_KEY'); putenv('TALIXIO_SECRET_KEY=' . Fleet::secretKey($cf->state(), $id)); $x = \Talixio\Secrets::seal($v); putenv($was === false ? 'TALIXIO_SECRET_KEY' : "TALIXIO_SECRET_KEY=$was"); return $x; };
+$mine = ['provider' => 'mistral', 'url' => '', 'key' => $seal('mia', 'firm-key')];
+[$r, , $told] = $turn(['do' => 'rules', 'value' => ['approvals' => true]], ['do' => 'ai', 'value' => $mine], ['do' => 'law', 'value' => ['id' => 'piste-1', 'secret' => $seal('mia', 'piste-secret')]]);
+check('the manager decides for the firm: its rules, its AI, its law account', $r === ['rules ok', 'ai ok', 'law ok'] && $var('noe', 'TALIXIO_SOVEREIGN_KEY') === 'firm-key' && str_contains($var('noe', 'TALIXIO_RULES'), 'ai') && str_contains($var('noe', 'TALIXIO_RULES'), 'approvals') && $var('noe', 'TALIXIO_PISTE_CLIENT_SECRET') === 'piste-secret'
+    && str_contains($var('noe', 'TALIXIO_ADMIN_LOCKED'), 'TALIXIO_PISTE_CLIENT_ID') && $var('ada', 'TALIXIO_PISTE_CLIENT_ID') === '' && $var('ada', 'TALIXIO_SOVEREIGN_KEY') === 'server-key', json_encode([$r, $envOf('noe')]));
+check('the manager\'s page is told what holds, never a key', $told['house']['ai']['from'] === 'firm' && $told['house']['ai']['name'] === 'Mistral AI' && $told['house']['law'] === ['from' => 'firm', 'id' => 'piste-1'] && $told['house']['rules'] === ['approvals' => true] && !preg_match('/firm-key|piste-secret|server-key|pack-key/', json_encode($told)), json_encode($told['house'] ?? null));
+$before = $cf->state();
+[$r] = $turn(['do' => 'ai', 'value' => ['key' => 'in-clear'] + $mine], ['do' => 'ai', 'value' => ['key' => $seal('nora', 'x')] + $mine], ['do' => 'ai', 'value' => ['key' => ['x']] + $mine], ['do' => 'ai', 'value' => ['provider' => 'nowhere'] + $mine], ['do' => 'ai'], ['do' => 'rules', 'value' => 'none'], ['do' => 'rules', 'value' => ['teem' => true]], ['do' => 'law', 'value' => ['id' => "a\nX=1", 'secret' => '']]);
+check('the manager\'s requests: a key not sealed by their own assistant, or anything unknown, is refused', !array_filter($r, fn($x) => !str_ends_with($x, ' refused')) && count($r) === 8 && $cf->state() == $before, json_encode($r));
+$cd->run($offer, true, $quiet);
+check('the contract\'s pack wins over the firm\'s AI, and the manager cannot replace it nor lift its rules', $var('noe', 'TALIXIO_SOVEREIGN_KEY') === 'pack-key' && $turn(['do' => 'ai', 'value' => $mine], ['do' => 'rules', 'value' => []])[0] === ['ai refused', 'rules ok'] && str_contains($var('noe', 'TALIXIO_RULES'), 'guests') && !str_contains($var('noe', 'TALIXIO_RULES'), 'approvals'), $var('noe', 'TALIXIO_RULES'));
+check('the server\'s Europe lock refuses an AI from elsewhere', (function () use ($cf, $pack, $throws) { $cf->setSettings(['eu_only' => true]); $e = [$throws(fn() => $cf->setAiPack('us', ['provider' => 'openai', 'transcription' => 'auto'] + $pack)), $throws(fn() => $cf->setHouse('firm-m', 'ai', ['provider' => 'anthropic', 'key' => 'k']))]; $cf->setSettings(['eu_only' => false]); return !array_filter($e, fn($x) => !str_contains($x, 'only allows AI in Europe')); })());
+$cf->setAiPack('us', ['provider' => 'openai', 'url' => 'https://llm.example/v1', 'transcription' => 'server', 'models' => []] + $pack); $cf->setRules('byhand', [], 'us');
+check('AI packs: another provider, with its address, and the voice on this server', $var('byhand', 'TALIXIO_PROVIDER') === 'openai' && $var('byhand', 'OPENAI_BASE_URL') === 'https://llm.example/v1' && $var('byhand', 'OPENAI_API_KEY') === 'pack-key' && $var('byhand', 'TALIXIO_TRANSCRIBE') === 'local' && !preg_grep('/SOVEREIGN/', $envOf('byhand')));
+$cf->setHouse('firm-m', 'ai', []); $cf->setHouse('firm-m', 'law', []); $cf->setSettings(['law' => ['id' => 'srv', 'secret' => 'srv-secret']]);
+check('the law account of the server serves everyone when the firm has none', $var('noe', 'TALIXIO_PISTE_CLIENT_ID') === 'srv' && $var('byhand', 'TALIXIO_PISTE_CLIENT_ID') === 'srv' && Fleet::publicSettings($cf->state()['settings'])['law'] === ['id' => 'srv', 'secret' => true] && !isset($cf->state()['clients']['firm-m']['ai'])
+    && str_contains($throws(fn() => $cf->setHouse('nobody', 'rules', [])), 'no client') && str_contains($throws(fn() => $cf->setHouse('firm-m', 'offer', [])), 'rules, ai or law'));
+file_put_contents("$d/client-st/fleet.json", json_encode($plain)); $rules(); $dlog();
 $rules(); $dlog();
 
 // simple actions
@@ -990,6 +1043,15 @@ $rules();
 check('admin: removing needs the identifier typed again', str_contains($a('/api/instances/frank/remove', ['confirm' => 'nope'])['error'] ?? '', 'Type the identifier (frank)'));
 $se = $a('/api/settings', ['domain' => 'team.acme.example', 'eu_key' => 'sk-hidden', 'shell' => 'x']);
 check('admin: settings go to the agent; secrets do not come back', ($se['settings']['domain'] ?? '') === 'team.acme.example' && $se['settings']['eu_key'] === true && $se['recreated'] === true, json_encode($se));
+// 1.257.0: the rules and the AI packs through the page's API: no key comes back, nor goes in the log
+$pk = $a('/api/ai-packs/europe', ['pack' => ['name' => 'Europe', 'provider' => 'mistral', 'key' => 'sk-pack-hidden']]); $ru = $a('/api/instances/frank/rules', ['rules' => ['sharing' => true], 'ai_pack' => 'europe']); $al2 = $a('/api/settings', ['rules' => ['guests' => true], 'law' => ['id' => 'piste', 'secret' => 'law-hidden']]);
+$stR = $a('/api/state'); $fr = array_values(array_filter($stR['instances'], fn($i) => $i['id'] === 'frank'))[0];
+check('admin: rules and packs are set, their keys only said to be there', ($pk['ok'] ?? false) && ($ru['ok'] ?? false) && $fr['ai_pack'] === 'europe' && $fr['rules'] == ['sharing' => true] && $stR['settings']['ai_packs']['europe']['key'] === true
+    && $stR['settings']['rules'] == ['guests' => true] && $stR['settings']['law'] == ['id' => 'piste', 'secret' => true] && count($stR['rules']) === count(\Talixio\HouseRules::RULES) && $stR['ai_providers'] !== [] && !preg_match('/pack-hidden|law-hidden/', json_encode($stR) . json_encode($a('/api/audit'))), json_encode([$pk, $ru, $fr['rules'] ?? null]));
+$noR = [$a('/api/instances/frank/rules', ['rules' => ['root' => true]]), $a('/api/instances/frank/rules', ['ai_pack' => 'none-such']), $a('/api/ai-packs/europe', []), $a('/api/ai-packs/bad', ['pack' => ['name' => 'x', 'provider' => 'mistral']]), $a('/api/clients/nobody/house', ['what' => 'rules', 'value' => []])];
+check('admin: an unknown rule or pack, a pack in use, a pack without a key, an unknown client: refused with the reason', array_unique(array_column($noR, '_code')) === [400], json_encode($noR));
+$a('/api/instances/frank/rules', ['rules' => [], 'ai_pack' => '']); $a('/api/ai-packs/europe', []); $a('/api/settings', ['rules' => [], 'law' => []]);
+check('admin: … and lifted, nothing of them is left', empty($a('/api/state')['settings']['ai_packs']) && empty($a('/api/state')['settings']['rules']));
 check('admin: an address that is not one is refused', str_contains($a('/api/allow-ips', ['list' => '10.0.0.0/8, nonsense'])['error'] ?? '', 'Not an address: nonsense'));
 check('admin: a list without my own address would lock me out', str_contains($a('/api/allow-ips', ['list' => '10.0.0.0/8'])['error'] ?? '', 'you would lock yourself out'));
 $al = $a('/api/allow-ips', ['list' => "203.0.113.0/24\n2001:db8::/32"]);

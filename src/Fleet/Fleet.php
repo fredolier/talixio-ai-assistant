@@ -27,7 +27,7 @@ final class Fleet
     public const COLLABORA_PORT = 9980;
     private const DOCKER_API = 'v1.44';        // Docker 25 and later
     /** What the admin page can ask for one assistant (AdminWeb, deploy/docker/agent.php): this list and nothing else. */
-    public const ACTIONS = 'start|stop|suspend|resume|restart|recreate|access-link|reset-password|reset-totp|doctor|logs|backup|limits|links|offer|signin|rename|remove|sandbox|web-server';
+    public const ACTIONS = 'start|stop|suspend|resume|restart|recreate|access-link|reset-password|reset-totp|doctor|logs|backup|limits|links|offer|rules|signin|rename|remove|sandbox|web-server';
     public const RESERVED = ['admin', 'api', 'cal', 'share', 'static', 'assets', 'www', 'mail', 'caddy', 'agent', 'ollama', 'control', 'current', 'previous', 'whisper', 'store', 'collabora', 'models', 'piper', 'setup'];
 
     /** The code of the refusal the admin page turns into a question: the data is there, whose is it? */
@@ -168,6 +168,9 @@ final class Fleet
             }
             $set['eu_lock_hosts'] = implode(',', array_keys($hosts));
         }
+        if (isset($d['rules'])) $set['rules'] = HouseRules::check((array)$d['rules']); // 1.257.0: for everyone here
+        if (isset($d['law'])) $set['law'] = FleetRules::checkLaw((array)$d['law'], $set['law'] ?? []);
+        foreach ($clients as $id => $c) $clients[$id] = $c + ($s['clients'][$id] ?? []); // what the firm itself decided (its rules, its AI) stays
         $next = ['settings' => $set, 'clients' => $clients + ($s['clients'] ?? [])];
         if ($clients || isset($d['domain']) || isset($d['mode'])) self::oneHostEach($next);
         $s = $next + $s;
@@ -179,6 +182,8 @@ final class Fleet
     public static function publicSettings(array $set): array
     {
         foreach (['google_client_secret', 'eu_key'] as $k) $set[$k] = ($set[$k] ?? '') !== '';
+        if (!empty($set['ai_packs'])) $set['ai_packs'] = array_map(FleetAi::shown(...), $set['ai_packs']);
+        if (!empty($set['law'])) $set['law']['secret'] = true;
         if (!empty($set['mail'])) $set['mail']['password'] = ($set['mail']['password'] ?? '') !== '';
         return $set;
     }
@@ -264,14 +269,9 @@ final class Fleet
                 $links[] = ['id' => $to, 'name' => $s['instances'][$to]['name'] ?: $to, 'url' => $this->url($to, $s), 'key' => self::ssoKey($s, $to)];
             if ($links) array_push($env, 'TALIXIO_SSO_KEY=' . self::ssoKey($s, $id), 'TALIXIO_LINKS=' . json_encode($links, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
         }
-        if ($set['eu_provider'] !== '') { // a European AI provider for everyone, unless a person picks another in their Settings
-            array_push($env, 'TALIXIO_PROVIDER=sovereign', 'TALIXIO_SOVEREIGN=' . $set['eu_provider'], 'TALIXIO_SOVEREIGN_ONLY=' . ($set['eu_only'] ? '1' : '0'));
-            if ($set['eu_key'] !== '') $env[] = 'TALIXIO_SOVEREIGN_KEY=' . $set['eu_key'];
-            if ($set['eu_url'] !== '') $env[] = 'TALIXIO_SOVEREIGN_URL=' . $set['eu_url'];
-        }
+        array_push($env, ...FleetAi::env($s, $id));
         $locked = []; // the settings the person cannot change (Settings::locked)
         if (!empty($set['eu_only'])) { // 1.72.0: the admin's Europe lock, with or without a provider; the person cannot undo it (Settings::locked)
-            if ($set['eu_provider'] === '') $env[] = 'TALIXIO_SOVEREIGN_ONLY=1';
             array_push($env, 'TALIXIO_EU_LOCK_MODE=' . ($set['eu_lock_mode'] ?? 'enforce'), 'TALIXIO_EU_LOCK_HOSTS=' . ($set['eu_lock_hosts'] ?? ''));
             array_push($locked, 'TALIXIO_SOVEREIGN_ONLY', 'TALIXIO_EU_LOCK_MODE', 'TALIXIO_EU_LOCK_HOSTS');
         }
@@ -280,6 +280,7 @@ final class Fleet
             array_push($locked, 'TALIXIO_BUDGET_MONTHLY_USD', 'TALIXIO_PRICES');
         }
         [$signin, $fixed] = FleetSignin::env($s, $id); array_push($env, ...$signin); array_push($locked, ...$fixed); // 1.249.0: how long a sign-in lasts, the code by email
+        [$rules, $fixed] = FleetRules::env($s, $id); array_push($env, ...$rules); array_push($locked, ...$fixed); // 1.257.0: what the server, the contract and the firm decided
         if ($locked) $env[] = 'TALIXIO_ADMIN_LOCKED=' . implode(',', $locked);
         if (!empty($i['without'])) $env[] = 'TALIXIO_FEATURES_WITHHELD=' . implode(',', $i['without']); // 1.246.0: what the offer leaves out, refused by the assistant itself
         foreach (['name' => 'TALIXIO_THEME', 'color' => 'TALIXIO_THEME_COLOR', 'logo' => 'TALIXIO_THEME_LOGO'] as $k => $v) if (($i['theme'][$k] ?? '') !== '') $env[] = "$v={$i['theme'][$k]}"; // the client's look (FleetDeployment)
@@ -643,7 +644,8 @@ final class Fleet
     /** The clients as the admin page shows them: their name, their places, what their contract gives each person (never the logo's bytes). */
     public static function publicClients(array $s): array
     {
-        return array_map(fn(array $c) => ['name' => $c['name'] ?? '', 'seats' => (int)($c['seats'] ?? 0), 'offer' => array_intersect_key($c['offer'] ?? [], array_flip(['trade', 'ai_monthly', 'without']))], $s['clients'] ?? []);
+        return array_map(fn(array $c) => ['name' => $c['name'] ?? '', 'seats' => (int)($c['seats'] ?? 0), 'offer' => array_intersect_key($c['offer'] ?? [], array_flip(['trade', 'ai_monthly', 'without', 'rules', 'ai_pack'])),
+            'rules' => (object)($c['rules'] ?? []), 'ai' => isset($c['ai']) ? FleetAi::label($c['ai']) : '', 'law' => !empty($c['law'])], $s['clients'] ?? []);
     }
 
     /** An email of the server itself (the access links of FleetColleagues). Its settings: talixio-assistant mail, or fleetctl.php mail. */
@@ -725,6 +727,42 @@ final class Fleet
             $s['instances'][$id]['ai_monthly'] = round($aiMonthly, 2);
             if ($without !== null) $s['instances'][$id]['without'] = $without;
         });
+    }
+
+    /** 1.257.0: what is decided for this person, and the AI they are given (FleetRules, FleetAi). At once, as every rule. */
+    public function setRules(string $id, array $rules, string $pack): void
+    {
+        $rules = HouseRules::check($rules);
+        $this->mutate(function (array &$s) use ($id, $rules, $pack) {
+            self::has($s, $id);
+            $s['instances'][$id]['ai_pack'] = FleetAi::known($s, $pack);
+            $s['instances'][$id]['rules'] = $rules;
+        });
+        $this->recreate($id);
+    }
+
+    /** What a firm decides for its people (its manager, or the administrator): 'rules', 'ai' or 'law', checked; an empty one is none. */
+    public function setHouse(string $client, string $what, array $value): void
+    {
+        $this->mutate(function (array &$s) use ($client, $what, $value) {
+            $c = $s['clients'][$client] ?? throw new \InvalidArgumentException("no client $client");
+            $new = match ($what) {
+                'rules' => HouseRules::check($value),
+                'ai' => $value ? FleetAi::check($value, $c['ai'] ?? []) : [],
+                'law' => FleetRules::checkLaw($value, $c['law'] ?? []),
+                default => throw new \InvalidArgumentException('rules, ai or law'),
+            };
+            if ($what === 'ai' && $new) FleetAi::allowed($s, $new);
+            if ($new) $s['clients'][$client][$what] = $new; else unset($s['clients'][$client][$what]);
+        });
+        $this->sync($this->peopleOf([$client]));
+    }
+
+    /** One of the AI packs of this server, made, changed, or removed ($pack null). Those who have it are made again. */
+    public function setAiPack(string $id, ?array $pack): void
+    {
+        $this->mutate(function (array &$s) use ($id, $pack) { $s['settings']['ai_packs'] = FleetAi::withPack($s, $id, $pack); });
+        $this->sync(array_map('strval', array_keys(array_filter($this->state()['instances'], fn($i) => ($i['ai_pack'] ?? '') === $id))));
     }
 
     /** How this person signs in (1.249.0, FleetSignin::rules). It applies at once: a security rule does not wait for the next update. */
@@ -899,7 +937,7 @@ final class Fleet
         foreach ($s['instances'] as $id => $i) {
             $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'library' => FleetCommons::is($i), 'url' => FleetCommons::is($i) ? '' : $this->url($id, $s), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null, 'sandbox_works' => null, 'sandbox_error' => null, 'sandbox_apparmor' => false,
                 'web_server' => self::webServer($i), 'web_server_running' => null, 'trade' => $i['trade'] ?? '', 'ai_monthly' => (float)($i['ai_monthly'] ?? 0), 'without' => $i['without'] ?? [], 'client' => $i['client'] ?? '',
-                'signin' => (object)($i['signin'] ?? []), 'signin_missing' => FleetSignin::missing($s, $id), 'manager' => !empty($i['manager']), 'suspended' => !empty($i['suspended']), 'added' => !empty($i['added']), 'waiting' => false, 'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
+                'signin' => (object)($i['signin'] ?? []), 'signin_missing' => FleetSignin::missing($s, $id), 'rules' => (object)($i['rules'] ?? []), 'rules_missing' => FleetRules::missing($s, $id), 'ai_pack' => $i['ai_pack'] ?? '', 'manager' => !empty($i['manager']), 'suspended' => !empty($i['suspended']), 'added' => !empty($i['added']), 'waiting' => false, 'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
             if ($code === 200) {
                 $row['state'] = $c['State']['Status'] ?? '?';

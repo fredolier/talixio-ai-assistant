@@ -34,7 +34,7 @@ final class Mcp
         $out = [];
         foreach ((array)($d['mcpServers'] ?? []) as $name => $s) {
             $name = preg_replace('/[^a-z0-9]+/', '_', strtolower((string)$name));
-            if ($name !== '' && is_array($s) && (isset($s['command']) || isset($s['url'])) && empty($s['disabled'])) $out[$name] = $s + ['_name' => $name];
+            if ($name !== '' && is_array($s) && (isset($s['command']) || isset($s['url'])) && empty($s['disabled']) && HouseRules::connector($name)) $out[$name] = $s + ['_name' => $name];
         }
         return $out;
     }
@@ -83,7 +83,9 @@ final class Mcp
     {
         $d = json_decode($json, true);
         if (!is_array($d) || !is_array($d['mcpServers'] ?? null)) throw new \InvalidArgumentException('Expected JSON like {"mcpServers": {"name": {"command": "...", "args": []}}}');
+        $had = json_decode((string)@file_get_contents($this->file()), true)['mcpServers'] ?? [];
         foreach ($d['mcpServers'] as $n => $s) {
+            if (!isset($had[$n])) HouseRules::checkConnector((string)$n); // one there before the rule stays written, and does not run
             if (!is_array($s) || (!isset($s['command']) && !isset($s['url']))) throw new \InvalidArgumentException("server \"$n\": give a command (local) or a url (remote)");
             if (isset($s['url']) && !preg_match('#^https?://#i', (string)$s['url'])) throw new \InvalidArgumentException("server \"$n\": the url must start with http(s)://");
             if (isset($s['cwd']) && (!is_string($s['cwd']) || str_starts_with($s['cwd'], '/') || preg_match('#(^|/)\.\.(/|$)#', $s['cwd']))) // 1.72.1: inside the data folder, never above it

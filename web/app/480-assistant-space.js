@@ -57,6 +57,7 @@ function asstNav() {
   }).join('');
   nav.querySelectorAll('a').forEach(a => a.onclick = ev => {
     ev.preventDefault();
+    if (a.dataset.page === 'settings' && w.v === 'settings') { showSection('home'); return; }
     asstGo(a.dataset.page ? ASST.find(p => p.id === a.dataset.page).items[0] : asstItems().find(x => x.id === a.dataset.a));
   });
   const crumb = document.querySelector(`#view-${w.v} .asst-crumb`); if (crumb) crumb.textContent = w.title ? t(w.title) : '';

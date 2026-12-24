@@ -78,6 +78,15 @@ export default async ({ page, base, check }) => {
     await goto(page, base, hash, w, h);
     await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
     await page.waitForFunction(v => document.querySelector(`#view-${v} .asst-nav .an-sec`), v, { timeout: 5000 }).catch(() => {});
+    if (w === 390) { // 1.257.0: one level on a phone: the settings' front page is the menu, an arrow leads back to it
+      const ph = await page.evaluate(v => ({ nav: !!document.querySelector(`#view-${v} .asst-nav`).getClientRects().length, back: document.querySelector(`#view-${v} .asst-back`).getBoundingClientRect().height, crumb: document.querySelector(`#view-${v} .asst-crumb`).textContent }), v);
+      check(`${at}: no bar, an arrow back, the name of the page`, !ph.nav && ph.back >= 40 && ph.crumb.length > 2, JSON.stringify(ph));
+      const wide = await page.evaluate(overflow, v); check(`${at}: nothing overflows sideways`, wide.length === 0, wide.slice(0, 4).join(' | '));
+      const con = await page.evaluate(contrastOf, { crumb: `#view-${v} .asst-crumb`, back: `#view-${v} .asst-back span` }); check(`${at}: the head's text reaches 4.5:1`, Object.values(con).every(x => x >= 4.5), JSON.stringify(con));
+      const small = await page.evaluate(smallTargets, `#view-${v} > .page-head`); check(`${at}: every target of the head is 40 px or more`, small.length === 0, small.slice(0, 6).join(' | '));
+      if (theme === 'light') { await page.evaluate(() => { document.activeElement?.blur(); }); await page.focus(`#view-${v} .asst-back`); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); const ring = await page.evaluate(ringOf); check(`${at}: the focus shows on the arrow`, !!ring && ring.fv && ring.outline, JSON.stringify(ring)); await page.evaluate(() => document.activeElement?.blur()); }
+      continue;
+    }
     const sh = await page.evaluate(shape, v);
     check(`${at}: the navigation has the four pages, the current one open on its sections, the entry and the breadcrumb the address's`,
       !!sh && sh.pages === 'settings,memory,privacy,activity' && sh.cur === v && sh.secs >= 5 && sh.on === FIRST[v] && sh.crumb.length > 2, JSON.stringify(sh));
@@ -90,10 +99,6 @@ export default async ({ page, base, check }) => {
     if (w >= 1440 && v !== 'activity') sels.note = `#view-${v} .asst-nav .an-sec .sn-t small`;
     const con = await page.evaluate(contrastOf, sels);
     check(`${at}: the navigation's and the head's text reach 4.5:1`, Object.values(con).every(x => x >= 4.5), JSON.stringify(con));
-    if (w === 390) {
-      const small = [...await page.evaluate(smallTargets, `#view-${v} .asst-nav`), ...await page.evaluate(smallTargets, `#view-${v} > .page-head`)];
-      check(`${at}: every target of the navigation and the head is 40 px or more`, small.length === 0, small.slice(0, 6).join(' | '));
-    }
     if (theme === 'light') { // the focus: the first entry of the navigation, reached with Tab
       await page.evaluate(v => document.querySelector(`#view-${v} .asst-nav .an-page.on`)?.focus(), v); await page.keyboard.press('Tab');
       const ring = await page.evaluate(ringOf);
@@ -102,11 +107,11 @@ export default async ({ page, base, check }) => {
     }
   }
 
-  // on a phone the current section's chip is in view, even the last one
-  await goto(page, base, 'settings/system', 390, 844);
+  // below a computer's width the current section's chip is in view, even the last one
+  await goto(page, base, 'settings/system', 800, 900);
   const chip = await page.evaluate(() => { const r = document.querySelector('#set-nav .an-secs')?.getBoundingClientRect(), c = document.querySelector('#set-nav .an-sec.on')?.getBoundingClientRect();
     return r && c ? { in: c.left >= r.left - 1 && c.right <= r.right + 1, l: Math.round(c.left), r: Math.round(c.right) } : null; });
-  check('assistant 390 settings/system: the current section\'s chip is brought into view', !!chip?.in, JSON.stringify(chip));
+  check('assistant 800 settings/system: the current section\'s chip is brought into view', !!chip?.in, JSON.stringify(chip));
 
   // ---- the actions still work (1280 px, as the flows run) ----
   const at = 'assistant next';

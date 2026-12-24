@@ -7,7 +7,8 @@ namespace Talixio;
  * done by the agent. The manager's assistant only writes the request in its own data (Colleagues); it has no way to the agent, to
  * Docker nor to the admin page. The agent comes to read it, and decides here, from fleet.json alone:
  *
- * - four requests exist: add a person, suspend, resume, send an access link. Nothing deletes, changes an offer or reads anything;
+ * - seven requests exist: add a person, suspend, resume, send an access link, and (1.257.0) the firm's rules, its AI, its law account.
+ *   Nothing deletes, changes an offer or reads anything; what the server or the contract decided is never loosened (FleetRules);
  * - the person must be of the manager's own client, and not a manager: anyone else is answered as unknown;
  * - the number of people is the file's (clients.<slug>.seats); what the request itself says of it is not read;
  * - the access link goes to the address on file for that person, and to nobody else: the manager is told it left, never the link.
@@ -17,7 +18,11 @@ namespace Talixio;
  */
 final class FleetColleagues
 {
-    public const DO = ['add', 'suspend', 'resume', 'access'];
+    public const DO = ['add', 'suspend', 'resume', 'access', ...self::HOUSE];
+    /** What a manager decides for the whole firm (Fleet::setHouse). */
+    public const HOUSE = ['rules', 'ai', 'law'];
+    /** The secrets of these requests, sealed by the manager's assistant with the key only it and the server have. */
+    public const SEALED = ['ai' => 'key', 'law' => 'secret'];
     private const REQUESTS = '/data/colleagues/requests.json'; // written by Colleagues, in the assistant's volume
     private const READ_MAX = 65536;      // of the file of requests, whatever the assistant wrote there
     public const AT_ONCE = 20;           // requests waiting, for one manager
@@ -106,10 +111,34 @@ final class FleetColleagues
         $s = $this->fleet->state(); $lang = ($r['lang'] ?? '') === 'fr' ? 'fr' : 'en';
         $do = $r['do'] ?? '';
         if ($do === 'add') return $this->add($s, $client, $r, $lang);
+        if (in_array($do, self::HOUSE, true)) return $this->house($s, $client, $manager, $do, $r['value'] ?? null);
         $id = $r['who'] ?? null; $i = is_string($id) ? ($s['instances'][$id] ?? null) : null;
         if (!in_array($do, self::DO, true) || !$i || ($i['client'] ?? '') !== $client || !empty($i['manager']) || FleetCommons::is($i)) return 'refused';
         if ($do === 'suspend') { $this->fleet->suspend($id, true); return 'ok'; }
         return $do === 'resume' ? $this->resume($id) : $this->access($id, $lang);
+    }
+
+    /** 1.257.0: what the firm decides for all its people. Its secret arrives sealed: one that is not, or not by this manager's assistant, is refused. */
+    private function house(array $s, string $client, string $manager, string $what, mixed $value): string
+    {
+        if (!is_array($value) || ($what === 'ai' && $value && !FleetAi::firmMay($s, $manager))) return 'refused';
+        $k = self::SEALED[$what] ?? '';
+        if (($value[$k] ?? '') !== '') {
+            $value[$k] = is_string($value[$k]) ? Secrets::openWith($value[$k], Fleet::secretKey($s, $manager)) : null;
+            if ($value[$k] === null) return 'refused';
+        }
+        try { $this->fleet->setHouse($client, $what, $value); } catch (\InvalidArgumentException) { return 'refused'; }
+        return 'ok';
+    }
+
+    /** What the page says of the firm's own choices; a key is never in it. */
+    private static function houseOf(array $s, string $client, string $manager): array
+    {
+        $c = $s['clients'][$client]; $ai = FleetAi::of($s, $manager); $law = FleetRules::law($s, $client); $eu = (string)($s['settings']['eu_provider'] ?? '');
+        return ['rules' => (object)($c['rules'] ?? []), 'above' => (object)FleetRules::above($s, $manager), 'europe' => !empty($s['settings']['eu_only']),
+            'ai' => ['from' => $ai['from'] ?? ($eu !== '' ? 'server' : ''), 'name' => $ai ? FleetAi::label($ai) : ($eu !== '' ? Sovereign::info($eu)['name'] : ''), 'pack' => ($ai['from'] ?? '') === 'contract' ? $ai['name'] : '',
+                'provider' => ($c['ai'] ?? [])['provider'] ?? '', 'url' => ($c['ai'] ?? [])['url'] ?? '', 'open' => FleetAi::firmMay($s, $manager)],
+            'law' => ['from' => !empty($c['law']) ? 'firm' : ($law ? 'server' : ''), 'id' => ($c['law'] ?? [])['id'] ?? '']];
     }
 
     /** An access open again, within the places the client has (1.253.0: the admin page's button too). */
@@ -193,7 +222,7 @@ final class FleetColleagues
         $s = $this->fleet->state(); $c = $s['clients'][$client]; $sent = JsonFile::read($this->file)['sent'] ?? []; $people = [];
         foreach (FleetCommons::people($s, $client) as $id => $i)
             $people[] = ['id' => (string)$id, 'name' => $i['name'], 'email' => $i['email'], 'manager' => !empty($i['manager']), 'suspended' => !empty($i['suspended']), 'since' => (int)$i['created'], 'sent' => $sent[$id] ?? null];
-        $page = json_encode(['name' => $c['name'], 'seats' => (int)$c['seats'], 'mail' => Fleet::mailOn($s['settings']['mail']), 'people' => $people, 'done' => (object)array_slice($done, -30, null, true)], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $page = json_encode(['name' => $c['name'], 'seats' => (int)$c['seats'], 'mail' => Fleet::mailOn($s['settings']['mail']), 'house' => self::houseOf($s, $client, $manager), 'people' => $people, 'done' => (object)array_slice($done, -30, null, true)], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $hash = sha1($page);
         if ((JsonFile::read($this->file)['told'][$manager] ?? '') === $hash) return;
         [$code] = $this->fleet->command($manager, ['colleagues', $page]);
