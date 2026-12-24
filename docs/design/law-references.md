@@ -33,4 +33,5 @@ Only numbers, dates of version and names of codes. The person asked for it, so i
   references come out "to check by hand", not "not found".
 - An article of a law, a decree or an order is not read: the text is found, the article is to check by hand. An article of a European
   text is, when it stands on a line of its own.
+- A document of the common library is not checked there: it is copied to one's own library first.
 - The saved version of the document is read. What is written in an unusual way may be missed, and the page says so.

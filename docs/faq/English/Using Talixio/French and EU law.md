@@ -29,7 +29,7 @@ decisions and European texts it cites, looks each one up, and sorts them:
   makes it say: read it.
 
 A reference written in an unusual way may not be listed, and an article of a contract is not a legal reference. The saved version of the
-document is read. No AI is used and only the numbers are sent to the official sites, never the document; from a Secret space nothing is
+document is read, and a document of the common library is to be copied to your own first. No AI is used and only the numbers are sent to the official sites, never the document; from a Secret space nothing is
 sent. **Copy the report** gives the list as text. The button is there if your profession uses the law, or once your PISTE account is
 connected; without that account, only European texts can be looked up.
 

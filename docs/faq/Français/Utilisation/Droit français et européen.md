@@ -29,7 +29,7 @@ articles, les lois, les décisions de justice et les textes européens cités, c
   fait dire : lisez-le.
 
 Une référence écrite de façon inhabituelle peut manquer dans la liste, et l'article d'un contrat n'est pas une référence juridique. C'est la
-version enregistrée du document qui est lue. Aucune IA n'est utilisée, et seuls les numéros sont envoyés aux sites officiels, jamais le
+version enregistrée du document qui est lue ; un document de la bibliothèque commune est à copier d'abord dans la vôtre. Aucune IA n'est utilisée, et seuls les numéros sont envoyés aux sites officiels, jamais le
 document ; depuis un espace Secret, rien n'est envoyé. **Copier le compte rendu** donne la liste en texte. Le bouton est là si votre métier
 utilise le droit, ou dès que votre compte PISTE est connecté ; sans ce compte, seuls les textes européens peuvent être cherchés.
 
