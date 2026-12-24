@@ -74,6 +74,17 @@ compte rendu de l'équipe, fait l'étape suivante que vous avez déjà demandée
 la partie suivante de votre objectif) et vous écrit avec seulement les décisions qui vous reviennent. Ses actions vous
 demandent toujours votre accord. Douze fois par jour au plus ; au-delà, ou avec Réglages → Mon équipe d'agents → À la fin
 d'une mission réglé sur « une simple notification », vous recevez la notification seule.
+Depuis la 1.243.0, il en va de même à la fin d'un objectif de développement (ce qui a été fait, sa pull request, un
+meilleur objectif s'il n'a pas abouti ; la fusion reste à vous), et chaque lundi à partir de 9 h l'assistant passe en revue
+tous vos objectifs en cours : où en est chacun, ce qu'il change quand l'un dérive, et les décisions qui vous reviennent,
+en un seul message. Une publication de visibilité qui n'est pas partie est reprise aussi (un texte corrigé quand la cause
+est dans le texte). Le choix « l'assistant prend le relais avec son modèle le plus fort » utilise votre niveau profond pour
+ces tours seulement.
+
+**Le point d'un objectif, et ses décisions (1.243.0).** Demandez « fais le point sur l'objectif avocats » : l'assistant
+donne son état, les missions données pour lui, les propositions d'équipe qui vous attendent et les décisions prises (qui,
+quand). Ce que vous décidez sur un objectif (« pas de prix sur le site pour l'instant ») est noté, et une proposition
+d'équipe approuvée ou refusée l'est d'elle-même, pour qu'on ne vous redemande pas.
 
 Vous n'avez pas à écrire les rôles de l'équipe. Dites à l'assistant ou à Talia : *« compose l'équipe pour faire
 l'inventaire du parc Talixio et le gérer depuis talixio-debian »*. Vous pouvez ajouter où chercher ou ce qui existe déjà.

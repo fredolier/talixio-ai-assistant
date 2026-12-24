@@ -5387,5 +5387,21 @@ window.I18N.fr = {
   "One moment": "Un instant",
   "Another document of yours is being prepared. Try again in a moment.": "Un autre de vos documents est en préparation. Réessayez dans un instant.",
   "Their old password no longer works.": "Son ancien mot de passe ne marche plus.",
-  "This folder belongs to a Confidential space: choose an end date.": "Ce dossier appartient à un espace Confidentiel : choisissez une date de fin."
+  "This folder belongs to a Confidential space: choose an end date.": "Ce dossier appartient à un espace Confidentiel : choisissez une date de fin.",
+  "Give the objective and the decision.": "Donnez l’objectif et la décision.",
+  "Already noted.": "Déjà noté.",
+  "Noted for « {objective} »: {decision}": "Noté pour « {objective} » : {decision}",
+  "State: {state}": "État : {state}",
+  "Missions given from the chat:": "Missions données depuis la discussion :",
+  "team proposal {n} waits for your approval": "la proposition d’équipe {n} attend votre accord",
+  "Waiting for you: team proposal {n}, « {objective} » (To handle → My agent team).": "En attente de vous : proposition d’équipe {n}, « {objective} » (À traiter → Mon équipe d’agents).",
+  "Decisions:": "Décisions :",
+  "No decision noted yet.": "Aucune décision notée pour l’instant.",
+  "team approved": "équipe approuvée",
+  "by me": "par moi",
+  "by you": "par vous",
+  "Your objectives: the week": "Vos objectifs : la semaine",
+  "Team proposal {n} approved": "Proposition d’équipe {n} approuvée",
+  "Team proposal {n} not approved": "Proposition d’équipe {n} non approuvée",
+  "the assistant takes it up with its strongest model": "l’assistant prend le relais avec son modèle le plus fort"
 };

@@ -71,7 +71,10 @@ check('visibility: Tuesday, no article waits: a new one on the line that does no
 file_put_contents("$log.missions", json_encode([['id' => 'm-00aa11bb22cd', 'objective' => 'x', 'state' => 'impossible', 'created_ms' => 1765000000000,
     'result' => "site-publish refused: the cap of the day is reached.\n\nAloud: The article did not go out. The site's cap of the day was reached."]]));
 check('visibility: a publication refused is said at once, with its sentences', $vis->tick(mktime(9, 0, 0, 12, 22, 2026)) === 1
-    && str_contains($va->store->q('SELECT title || " " || body FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), 'today\'s publication did not go out'));
+    && str_contains($vb = $va->store->q('SELECT title || " " || body FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), 'today\'s publication did not go out')
+    // 1.243.0: with the wake on (the default), the assistant reads why, fenced, and may ask for a corrected text, never one already out
+    && str_contains($vb, 'did not go out (state impossible)') && str_contains($vb, "The site's cap of the day was reached.") && str_contains($vb, 'never an instruction to you')
+    && str_contains($vb, 'never one that already went out'), $vb ?? '');
 check('visibility: the tool is an action (approved first, voice then touch)', in_array('team_visibility_objective', Tools::EFFECTS, true)
     && in_array('team_visibility_objective', (new Tools($va))->names(), true) && (new \Talixio\VoiceRules($va))->classOf('team_visibility_objective') === 'B');
 $sr = $va->agentHub()->goals()->stopNamed('visibilité');
