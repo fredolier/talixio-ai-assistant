@@ -216,7 +216,8 @@ async function loadJobs() {
   renderDirectives(directives || []);
   updateDirBar(directives || []);
   const s = state.status;
-  if (s) $('#jobs-help').textContent = t('Research and multi-step work the assistant runs in the background: up to {n} at once, each capped at {cap}. The report comes back in the chat.', { n: s.max_parallel_jobs, cap: '$' + s.job_max_usd.toFixed(2) });
+  if (s && simpleOn()) $('#jobs-help').textContent = t('Longer work the assistant does in the background. The report comes back in the chat.');
+  else if (s) $('#jobs-help').textContent = t('Research and multi-step work the assistant runs in the background: up to {n} at once, each capped at {cap}. The report comes back in the chat.', { n: s.max_parallel_jobs, cap: '$' + s.job_max_usd.toFixed(2) });
   else if (s) $('#jobs-help').textContent = `Sub-agents the assistant starts for research and multi-step work: up to ${s.max_parallel_jobs} at once, each capped at $${s.job_max_usd.toFixed(2)} unless you give a budget (up to $${(+s.job_max_usd_limit).toFixed(2)}, Settings → Budget). Results come back in the chat of the space that started them; a job stopped by its cap can Continue from where it stopped.`;
   // filters: space, tags
   const sel = $('#jobs-space');
@@ -406,9 +407,10 @@ function auJobsHint(empty) {
   const box = $('#directives'), hint = box.querySelector('.dir-hint'); if (!hint) return;
   const teams = `${esc(t('No directives yet.'))} ${esc(t('Ask in the chat to run a team, e.g.'))} <q>${esc(t('research our top 3 competitors and draft a one-pager on each'))}</q>`;
   if (empty) {
-    box.innerHTML = auEmpty('activity', 'No background jobs yet', 'When a request takes time (comparing offers, reading many documents, searching the web), the assistant hands it to a job and brings the report back to the chat. Try: « compare the five most used invoicing tools for small businesses ».', `<p class="au-teams">${teams}</p>`);
+    box.innerHTML = auEmpty('activity', 'No background jobs yet', 'When a request takes time (comparing offers, reading many documents, searching the web), the assistant hands it to a job and brings the report back to the chat. Try: « compare the five most used invoicing tools for small businesses ».', tradeOff().includes('pilotage') ? '' : `<p class="au-teams">${teams}</p>`);
     box.firstElementChild.classList.add('dir-hint'); return;
   }
+  if (tradeOff().includes('pilotage')) { hint.remove(); return; }
   hint.outerHTML = `<div class="dir-hint au-note">${icon('users')}<span>${teams}</span></div>`;
 }
 function automationsNext() {

@@ -80,7 +80,8 @@ check('ui next: no rule hides X[hidden] again (the global [hidden] rule already 
 // ui_components.php and assess_f.php). 1.88.0 (D15b): the scale (--fs, --sp, --r, --h-btn) is set in :root and nowhere else.
 preg_match_all('/([^{}]*)\{([^{}]*)\}/', $css, $rules, PREG_SET_ORDER);
 $scale = []; $where = [];
-foreach ($rules as [, $sel, $body]) if (preg_match_all('/(--(?:fs|sp|r|r-sm|r-pill|h-btn|h-btn-sm|radius)(?:-\d+|-half)?)\s*:/', $body, $mm)) {
+// 1.247.0: a customer's theme (Theme, :root[data-skin=<id>]) may set its own corners, nothing else of the scale
+foreach ($rules as [, $sel, $body]) if (!(preg_match('/^:root\[data-skin=\w+\]$/', trim((string)preg_replace('~/\*.*?\*/~s', '', $sel))) && !preg_match('/--(fs|sp|h-btn)/', $body)) && preg_match_all('/(--(?:fs|sp|r|r-sm|r-pill|h-btn|h-btn-sm|radius)(?:-\d+|-half)?)\s*:/', $body, $mm)) {
     if (trim($sel) !== ':root') $scale[] = trim($sel) . ' ' . implode(',', $mm[1]);
     foreach ($mm[1] as $t) $where[$t] = ($where[$t] ?? 0) + 1;
 }

@@ -280,6 +280,7 @@ final class App
     public function mind(): Mind { return new Mind($this); }
     public function graph(): Graph { return new Graph($this); }
     public function shares(): Shares { return new Shares($this); }
+    public function theme(): Theme { return new Theme($this->cfg); }
     public function trade(): Trade { return new Trade($this); }
     public function aiGauge(): AiGauge { return new AiGauge($this); }
     public function guests(): Guests { return $this->guests ??= new Guests($this); }

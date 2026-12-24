@@ -14,13 +14,43 @@ assistant starts from and some words. Nothing is chosen by default, and an assis
 - **The Europe lock** is a starting setting only with a European provider: with another one it would leave the assistant
   without a model. The card then lists it under *Left to do*.
 - **Words** are the interface's own texts said another way, by their English key, kept on the device (`talixio.words`). The
-  sign-in page of a device that never signed in does not tell the profession.
+  sign-in page of a device that never signed in does not tell the profession, but it carries the theme, colour and logo below.
 
 ## Lawyer, the first one
 Shown: mail, clients and contacts, automations, Talia, French and EU law, beside the chat, tasks, files and matters. A new
 matter starts at *Confidential* when the current model may read it. Notices do not quote the content; folders can be opened to
 people invited. The assistant is told: nothing from a matter in a web search, a reference for each text cited, never a reference
 it did not find, a time limit always to be checked.
+
+## The simple display (1.247.0)
+A profession with `'simple' => true` hides what only concerns whoever runs the server: model names, providers, connectors, server
+names and ports, set-up steps, logs, updates, token tables.
+- **On the page only.** Nothing stops, no address closes, the server does not know: like the features, comfort and not a right.
+- **One way back:** *Show technical details* (Settings → Essentials → Appearance), on the device where it is ticked. That is what
+  someone helping the lawyer uses; the lawyer's own screen does not change.
+- `Settings::SIMPLE` lists the settings that stay: a new setting is out of sight until it is added there. `web/app/498-simple.js`
+  holds the rest (`simpleOn()`), with the `:root.simple` rules in `app.css`. `tests/browser/simple1247.mjs` reads every page
+  and fails on a technical word.
+- **The mailbox** asks which service, which address, which password, and fills in the servers (`MAIL_SERVICES`). Google and
+  Microsoft calendars need an application set up on the server: without it, one line says who can turn it on.
+- **The first steps** are those of the profession's card (`Trade::steps`), at the top of Today until done or hidden.
+
+## The look of a customer (1.247.0)
+`Theme` holds what the server gives the page: a theme shipped with the app, a colour, a logo. Set in Settings → Essentials → *Your
+colours*, or by the server, for a customer's file in talixio-debian:
+
+| Variable | Value |
+|---|---|
+| `TALIXIO_THEME` | `cabinet`, or empty for Talixio's look. A profession can start from one |
+| `TALIXIO_THEME_COLOR` | `#rrggbb`. Darkened until white text can be read on it (4.5:1) |
+| `TALIXIO_THEME_LOGO` | `data:image/png`, `jpeg`, `webp` or `svg+xml`, in base64, 64 KB at most |
+
+- **A theme** is an entry of `Theme::THEMES` and its `:root[data-skin=<id>]` rules, which only set tokens (letters, corners, papers).
+- **A space's own colour** and the device's accent still win over the customer's.
+- **The logo** is only drawn as a picture, never put in the page: an SVG could hold a script. One that does is refused, and its
+  address (`/theme/logo`, open, as the sign-in page shows it) answers with a policy that lets nothing run. Checked when saved and again when read.
+- Shared links and the pages of people invited take the colour and the logo.
+- With a colour or a logo of their own, the sign-in page shows the assistant's name (`TALIXIO_NAME`) in place of Talixio.
 
 ## The gauge
 `AiGauge` gives one share, when it comes back, and about how many questions are left (from the last 30 days, ten at least).

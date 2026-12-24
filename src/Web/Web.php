@@ -25,6 +25,7 @@ final class Web
         if ($path === '/guest' || str_starts_with($path, '/guest/')) { (new GuestPages($this->app, $this))->handle($method, $path); return; } // people invited to folders: their own account and session
         if (str_starts_with($path, '/wopi/files/')) { $this->wopi($method, substr($path, strlen('/wopi/files'))); return; } // 1.96.0: Collabora calling back, its token instead of a session
         if ($path === '/sso' && $method === 'GET') { $this->ssoEnter((string)($_GET['t'] ?? '')); return; } // opened from the person's other assistant
+        if ($path === '/theme/logo') { $this->app->theme()->send(); return; } // 1.247.0: the customer's logo, on the sign-in page too
         if ($path === '/' || !str_starts_with($path, '/api/')) {
             header('Cache-Control: no-cache');
             header('Content-Type: text/html; charset=utf-8');
@@ -36,7 +37,8 @@ final class Web
             header('X-Frame-Options: SAMEORIGIN'); // no other site can frame the app and trick a click (older browsers read this one)
             $html = (string)file_get_contents(dirname(__DIR__, 2) . '/web/public/app.html');
             // data-session: whether this browser holds a session at all, so the page shows the sign-in without a refused request first (audit U14)
-            $html = preg_replace('/<html lang="en">/', '<html lang="en" data-lang="' . htmlspecialchars($this->app->cfg->lang) . '" data-session="' . (isset($_COOKIE[self::cookie('talixio')]) ? '1' : '0') . '">', $html, 1); // the interface language (i18n.js)
+            $html = preg_replace('/<html lang="en">/', '<html lang="en" data-lang="' . htmlspecialchars($this->app->cfg->lang) . '" data-session="' . (isset($_COOKIE[self::cookie('talixio')]) ? '1' : '0') . '"' . $this->app->theme()->attributes() . '>', $html, 1); // the interface language (i18n.js); the look (Theme)
+            if ($this->app->theme()->own()) $html = str_replace(['<title>Talixio</title>', '<h1>Talixio</h1>'], ['<title>' . htmlspecialchars($this->app->cfg->name) . '</title>', '<h1 class="no-i18n">' . htmlspecialchars($this->app->cfg->name) . '</h1>'], $html);
             if ($this->app->cfg->lang === 'auto') I18n::remember($this->app, (string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
             // the scripts' address carries the version (v/<version>/app.js, served by router.php, kept by the browser): a page always gets the
             // scripts of its own version, never older ones from an installed app's cache, even an older service worker's
@@ -2108,7 +2110,7 @@ final class Web
         header('Cache-Control: no-store');
         header('X-Content-Type-Options: nosniff');
         header("Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" . ($qr ? "; script-src 'self'" : ''));
-        $t = htmlspecialchars($title); $base = htmlspecialchars(Config::basePath());
+        $t = htmlspecialchars($title); $base = htmlspecialchars(Config::basePath()); $logo = $this->app->theme()->logoUrl();
         echo "<!doctype html><html lang=\"$lang\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>$t</title><style>"
             . ':root{--bg:#f2f5f4;--card:#fff;--ink:#16211e;--muted:#5d6b67;--line:#dfe6e3;--accent:#0e7c6b;--accent-ink:#fff;color-scheme:light dark}'
             . '@media (prefers-color-scheme:dark){:root{--bg:#0d1412;--card:#141d1a;--ink:#e6efec;--muted:#93a39e;--line:#26332f;--accent:#3dc9a7;--accent-ink:#06231c}}'
@@ -2121,7 +2123,8 @@ final class Web
             . '.pw{display:flex;flex-direction:column;gap:8px;max-width:340px}input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}'
             . 'button{font:inherit;padding:8px 12px;border:0;border-radius:8px;background:var(--accent);color:var(--accent-ink);cursor:pointer}.err{color:#b42318}.who{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.who span{margin-right:auto}button.btn{background:var(--card);color:var(--ink);border:1px solid var(--line)}.acts.left{justify-content:flex-start}'
             . '.qr{width:200px;background:#fff;border-radius:8px;padding:8px}.qr svg{display:block;width:100%;height:auto}code{overflow-wrap:anywhere}@media (prefers-color-scheme:dark){.err{color:#ff9c8f}}footer{margin-top:32px;color:var(--muted);font-size:.8rem}'
-            . "@media (max-width:520px){.files li{flex-wrap:wrap}.acts{width:100%;justify-content:flex-start}}</style></head><body><main><h1>$t</h1>$body<footer>"
+            . '.logo{display:block;max-width:180px;max-height:64px;margin:0 0 16px}' . $this->app->theme()->outsideCss()
+            . "@media (max-width:520px){.files li{flex-wrap:wrap}.acts{width:100%;justify-content:flex-start}}</style></head><body><main>" . ($logo !== '' ? '<img class="logo" src="' . htmlspecialchars($logo) . '" alt="' . htmlspecialchars($this->app->cfg->name) . '">' : '') . "<h1>$t</h1>$body<footer>"
             . htmlspecialchars(I18n::tl($lang, 'Shared with Talixio.')) . '</footer></main>' . ($qr ? "<script src=\"$base/vendor/qrcode.js\"></script><script src=\"$base/guest.js\"></script>" : '') . '</body></html>';
     }
 

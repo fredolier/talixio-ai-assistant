@@ -26,6 +26,12 @@ final class Settings
                 ['TALIXIO_TRADE', 'Profession', 'select', 'Sets which features show, the starting settings and the words. None: everything, as usual.', Trade::choices()],
                 ['TALIXIO_FEATURES_OFF', 'Features out of sight', 'multi', 'Out of sight only: nothing is stopped or deleted. Empty: those of the profession.', Trade::featureNames()],
             ]],
+            // 1.247.0: the look, one theme per customer (Theme). Its own card in Essentials.
+            'theme' => ['Look', 'The colours, letters and logo of this assistant.', [
+                ['TALIXIO_THEME', 'Theme', 'select', 'The look the app starts from.', Theme::choices()],
+                ['TALIXIO_THEME_COLOR', 'Main colour', 'text', 'e.g. #1f3a5f. Darkened if white text could not be read on it. Empty: the theme\'s.'],
+                ['TALIXIO_THEME_LOGO', 'Logo', 'text', 'A PNG, JPEG, WebP or SVG picture of 64 KB at most, as a data: address. Empty: the app\'s.'],
+            ]],
             'brain' => ['AI model', 'The assistant\'s brain. "Check configuration" makes one test call per tier.', [
                 ['TALIXIO_PROVIDER', 'Provider', 'select', 'claude-code uses your Claude Pro/Max plan (installed with --with-claude-code).', ['anthropic' => 'Claude (API)', 'claude-code' => 'Claude Code (Pro/Max plan)', 'gemini' => 'Gemini (API)', 'openai' => 'OpenAI or compatible server (Ollama…)', 'sovereign' => 'European provider (OVHcloud, Mistral…)', 'echo' => 'Echo (test, no model)']],
                 ['TALIXIO_SOVEREIGN', 'European provider', 'select', 'Hosted in Europe, under the GDPR. One key also does transcription and memory search.', ['ovhcloud' => 'OVHcloud AI Endpoints (France)', 'mistral' => 'Mistral AI (France)', 'scaleway' => 'Scaleway (France)', 'infomaniak' => 'Infomaniak (Switzerland)', 'aki' => 'AKI.IO (Germany)']],
@@ -98,7 +104,7 @@ final class Settings
                 ['TALIXIO_EMAIL_REQUIRE_AUTH', 'Require a verified sender (SPF/DKIM)', 'bool', 'Ignores email with a forged sender. Untick only if your emails get no answer.'],
                 ['TALIXIO_EMAIL_AUTHSERV_ID', 'Name of your mail server in Authentication-Results', 'text', 'Needed to answer emails when a verified sender is required: the first word your mail server writes in the Authentication-Results line of a received email (e.g. mx.example.com). Not needed for Gmail and Microsoft 365. If emails get no answer, Channels shows the name the last one gave.'],
             ]],
-            'mailbox' => ['Your mailbox', 'Your own mailbox (e.g. frederic@talixio.com): reads without marking as read, writes drafts, sends only after your approval.', [
+            'mailbox' => ['Your mailbox', 'Your own mailbox (e.g. first.last@example.com): reads without marking as read, writes drafts, sends only after your approval.', [
                 ['TALIXIO_MAILBOX_IMAP_HOST', 'IMAP server', 'text', 'OVH: ssl0.ovh.net, Gmail: imap.gmail.com. Empty = off.'],
                 ['TALIXIO_MAILBOX_IMAP_PORT', 'IMAP port', 'number', ''],
                 ['TALIXIO_MAILBOX_SMTP_HOST', 'SMTP server', 'text', 'Empty = same server as IMAP (Gmail: smtp.gmail.com).'],
@@ -106,7 +112,7 @@ final class Settings
                 ['TALIXIO_MAILBOX_AUTH', 'Sign-in', 'select', 'Outlook / Microsoft 365: choose Microsoft, save, then press "Connect with Microsoft". Uses the app set up under Calendar.', ['password' => 'Password', 'microsoft' => 'Microsoft 365 account (OAuth)']],
                 ['TALIXIO_MAILBOX_USER', 'Username', 'text', 'Your full address.'],
                 ['TALIXIO_MAILBOX_PASSWORD', 'Password', 'secret', 'Gmail: an app password (myaccount.google.com/apppasswords), not your Google password.'],
-                ['TALIXIO_MAILBOX_FROM', 'Your name and address', 'text', 'Frédéric <frederic@talixio.com>'],
+                ['TALIXIO_MAILBOX_FROM', 'Your name and address', 'text', 'Camille Martin <camille.martin@example.com>'],
                 ['TALIXIO_MAIL_TRIAGE', 'Sort new emails', 'bool', 'Every 15 minutes: to answer / to do / to read / low priority (Mail page, morning briefing). Learns from your corrections; the fast model only when unsure.'],
                 ['TALIXIO_MAIL_DAYS', 'Keep sorted emails (days)', 'number', 'What the sorting keeps of each email (sender, subject, the start of the text, its label and summary). Older ones are removed; the emails stay in your mailbox. 0 = keep everything.'],
             ]],
@@ -254,7 +260,7 @@ final class Settings
 
     /** Where each group shows on the Settings page (its sections, in order). */
     public const SECTIONS = [
-        'assistant' => 'essentials', 'trade' => 'essentials', 'tasks' => 'essentials',
+        'assistant' => 'essentials', 'trade' => 'essentials', 'theme' => 'essentials', 'tasks' => 'essentials',
         'brain' => 'model', 'budget' => 'model', 'prediction' => 'model',
         'notify' => 'channels', 'email' => 'channels', 'signal' => 'channels', 'telegram' => 'channels',
         'mailbox' => 'accounts', 'calendar' => 'accounts', 'spotify' => 'accounts', 'legifrance' => 'accounts', 'team' => 'accounts', 'infra' => 'accounts', 'dolibarr' => 'accounts', 'business' => 'accounts',
@@ -278,6 +284,13 @@ final class Settings
         'TALIXIO_BROWSER_LANG', 'TALIXIO_BROWSER_ALLOW_PRIVATE', 'TALIXIO_BROWSER_NO_SANDBOX', 'TALIXIO_APPROVAL_WAIT_SECONDS',
         'TALIXIO_SHELL_TIMEOUT', 'TALIXIO_BACKUP_DIR',
         'TALIXIO_CLAUDE_BIN', 'TALIXIO_SIGNAL_CLI', 'TALIXIO_CHROME_BIN', 'TALIXIO_RECALL_MIN_SIMILARITY',
+    ];
+
+    /** What is left on the Settings page when a profession shows the simple display (Trade, 'simple'): what the person decides, not what whoever runs the server sets. */
+    public const SIMPLE = [
+        'TALIXIO_NAME', 'TALIXIO_LANG', 'TALIXIO_TASK_REMINDER', 'TALIXIO_TASKS_GOOGLE', 'TALIXIO_NOTIFY_NEUTRAL', 'TALIXIO_LOOSE_ENDS_AT',
+        'TALIXIO_MAILBOX_USER', 'TALIXIO_MAILBOX_PASSWORD', 'TALIXIO_MAILBOX_FROM', 'TALIXIO_MAIL_TRIAGE', 'TALIXIO_CALENDAR_ICS',
+        'TALIXIO_PISTE_CLIENT_ID', 'TALIXIO_PISTE_CLIENT_SECRET', 'TALIXIO_WEB_TRUSTED', 'TALIXIO_WEB_BLOCKED',
     ];
 
     private const EFFORT_CHOICES = ['' => 'default', 'low' => 'low', 'medium' => 'medium', 'high' => 'high', 'xhigh' => 'very high', 'max' => 'max'];
@@ -393,7 +406,7 @@ final class Settings
                 elseif ($locked) $f[3] = 'Set by your administrator on the admin page: it cannot be changed here.';
                 $source = array_key_exists($key, $over) ? 'app' : (getenv($key) ? 'file' : ($value !== '' && Env::saved($key) ? 'trade' : 'default')); // trade: a starting setting of the profession
                 $items[] = ['key' => $key, 'label' => $label, 'type' => $type, 'help' => $f[3] ?? '', 'options' => $f[4] ?? null, 'default' => $type === 'routes' ? Config::routesString(Notifier::routesDefault(array_map('trim', explode(',', (string)(Env::get('TALIXIO_NOTIFY') ?: self::DEFAULTS['TALIXIO_NOTIFY']))))) : (self::DEFAULTS[$key] ?? ''),
-                    'value' => $type === 'secret' ? '' : $value, 'set' => $value !== '', 'source' => $source, 'advanced' => in_array($key, self::ADVANCED, true), 'locked' => $locked,
+                    'value' => $type === 'secret' || $key === 'TALIXIO_THEME_LOGO' ? '' : $value, 'set' => $value !== '', 'source' => $source, 'advanced' => in_array($key, self::ADVANCED, true), 'locked' => $locked, 'simple' => in_array($key, self::SIMPLE, true),
                     'hint' => $type === 'secret' && $value !== '' ? '•••• ' . (mb_strlen($value) > 12 ? mb_substr($value, -4) : '') : ''];
             }
             $groups[] = ['id' => $g, 'title' => $title, 'intro' => $intro, 'section' => self::SECTIONS[$g] ?? 'system', 'fields' => $items];
@@ -448,6 +461,7 @@ final class Settings
             }
             if ($f['type'] === 'list') $v = implode(',', array_filter(array_map('trim', preg_split('/[,\n]+/', $v)), 'strlen'));
             if ($f['type'] === 'url' && $v !== '' && !preg_match('#^https?://#i', $v)) { $errors[$k] = 'an http(s) address is expected'; continue; }
+            if (($bad = Theme::error($k, $v)) !== '') { $errors[$k] = $bad; continue; }
             if ($k === 'TALIXIO_TIMEZONE' && $v !== '' && !in_array($v, \DateTimeZone::listIdentifiers(), true)) { $errors[$k] = 'unknown time zone, e.g. Europe/Paris'; continue; }
             if (preg_match('/[\r\n]/', $v)) { $errors[$k] = 'a single line'; continue; }
             $over[$k] = $v;

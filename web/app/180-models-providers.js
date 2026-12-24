@@ -95,6 +95,11 @@ function wireMbTabs() {
 }
 /** The tabs show one face of the page: the catalogue, the provider cards, or the budget settings. */
 function mbApplyTab() {
+  if (simpleOn()) { // one card: which AI, hosted in Europe, and its key
+    for (const s of ['#mb-tabs', '#mb-models', '#mb-phelp', '#mb-pgrid', '#acc-card']) $(s).hidden = true;
+    document.querySelectorAll('#view-settings .set-groups[data-groups="model"] .group-card').forEach(c => { c.hidden = true; });
+    $('#eu-card').hidden = false; return;
+  }
   const tab = state.mb.tab;
   $('#mb-tabs')?.querySelectorAll('.mb-tab').forEach(b => { b.classList.toggle('on', b.dataset.mtab === tab); b.setAttribute('aria-selected', String(b.dataset.mtab === tab)); });
   const show = (sel, on) => document.querySelectorAll(sel).forEach(e => { e.hidden = !on; });

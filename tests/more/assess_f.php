@@ -29,8 +29,8 @@ check('assess Q8: --r-sm is 6px, --r 12px, --r-pill a pill', (bool)preg_match('/
 $steps = [];
 for ($i = 1; $i <= 7; $i++) $steps[] = preg_match_all('/--fs-' . $i . ':\s*([\d.]+)rem/', $noComments, $n) === 1 ? (float)$n[1][0] * 16 : null;
 check('assess Q8 (1.74.0 decision, 1.88.0): the type scale is the socle\'s, 12/13/14/16/20/24/32 px, each step defined once', $steps === [12.0, 13.0, 14.0, 16.0, 20.0, 24.0, 32.0], json_encode($steps));
-$one = [];
-foreach (['--fs-1', '--sp-1', '--r', '--h-btn', '--h-btn-sm'] as $tk) if (preg_match_all('/(?<![\w-])' . preg_quote($tk, '/') . ':/', $noComments) !== 1) $one[] = $tk;
+$one = []; $shared = preg_replace('/:root\[data-skin=[^{}]*\{[^{}]*\}/', '', $noComments); // 1.247.0: a customer's theme (Theme) may set its own radii
+foreach (['--fs-1', '--sp-1', '--r', '--h-btn', '--h-btn-sm'] as $tk) if (preg_match_all('/(?<![\w-])' . preg_quote($tk, '/') . ':/', $shared) !== 1) $one[] = $tk;
 check('assess Q8 (1.88.0): no scale token is defined twice, and no :root.ui-next is left', $one === [] && !str_contains($noComments, 'ui-next'), json_encode($one));
 preg_match_all('/([^{}]+)\{([^{}]*)\}/', $noComments, $ruleSets, PREG_SET_ORDER);
 $decls = function (string $prop) use ($ruleSets): array {

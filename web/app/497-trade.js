@@ -9,6 +9,7 @@ const tradeStored = k => { try { return JSON.parse(localStorage.getItem(k) || 'n
 const tradeOff = () => (state.status?.trade || tradeStored(TRADE_KEY))?.views || [];
 /** Out of sight: every link to these pages. The pages themselves still open by their address (a notice, an old bookmark). */
 function tradeHide() {
+  simpleApply();
   const off = tradeOff();
   let st = document.getElementById('trade-style'); if (!st) { st = document.createElement('style'); st.id = 'trade-style'; document.head.append(st); }
   st.textContent = off.length ? `:is(${off.map(v => `a[data-view="${v}"],a[href="#${v}"]`).join(',')}):not(.subtabs a){display:none!important}` : '';
@@ -23,7 +24,7 @@ function tradeStatus(tr) {
   const first = !tradeKnown; tradeKnown = true;
   const mine = w => JSON.stringify(w?.[LANG] || {}), before = mine(tradeStored(WORDS_KEY));
   try {
-    localStorage.setItem(TRADE_KEY, JSON.stringify({ views: tr.views }));
+    localStorage.setItem(TRADE_KEY, JSON.stringify({ views: tr.views, simple: tr.simple }));
     if (mine(tr.words) !== '{}') localStorage.setItem(WORDS_KEY, JSON.stringify(tr.words)); else localStorage.removeItem(WORDS_KEY);
   } catch { /* no storage: the usual words */ }
   tradeHide();
@@ -43,7 +44,7 @@ function tradeCard() {
     <form id="trade-form">
       <fieldset class="trade-list"${d.locked ? ' disabled' : ''}><legend class="sr-only">${esc(t('Your profession'))}</legend>${d.trades.map(x => `<label class="check"><input type="radio" name="trade" value="${esc(x.id)}"${x.id === TRADE.pick ? ' checked' : ''}>
         <span><b>${esc(t(x.name))}</b><small class="muted">${esc(t(x.about))}</small></span></label>`).join('')}</fieldset>
-      ${changed && cur.settings.length ? `<div class="trade-change" role="status"><b>${esc(t('Settings that change'))}</b><ul>${cur.settings.map(s => `<li>${esc(t(s.label))} : <b>${esc(t(s.on ? 'on' : 'off'))}</b></li>`).join('')}</ul>
+      ${changed && cur.settings.length ? `<div class="trade-change" role="status"><b>${esc(t('Settings that change'))}</b><ul>${cur.settings.map(s => `<li>${esc(t(s.label))} : <b>${esc(t(s.value))}</b></li>`).join('')}</ul>
         <p class="muted small">${esc(t('Those you set yourself stay as they are.'))}</p></div>` : ''}
       ${!changed && d.steps.length ? `<div class="trade-steps"><b>${esc(t('Left to do'))}</b><ul>${d.steps.map(s => `<li class="${s.done ? 'done' : ''}">${icon(s.done ? 'circle-check-big' : 'circle-dashed')}${s.done ? `<span>${esc(t(s.label))}</span><span class="sr-only">${esc(t('done'))}</span>` : `<a href="${esc(s.href)}">${esc(t(s.label))}</a>`}</li>`).join('')}</ul></div>` : ''}
       <details class="trade-feats"${changed || TRADE.open ? ' open' : ''}><summary>${esc(t('What shows'))} <span class="muted small">${esc(t('{n} of {all}', { n: d.features.filter(on).length, all: d.features.length }))}</span></summary>

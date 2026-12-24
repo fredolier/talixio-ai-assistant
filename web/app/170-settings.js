@@ -48,8 +48,8 @@ function showSection(id, scroll = true) {
 function setNotes() {
   const i = state.setInfo, s = state.status || {};
   return {
-    model: s.model_problem ? ['w', t('to set up')] : i.budget ? ['w', t('budget reached')] : ['o', shortModel(s.model || '')],
-    channels: i.channels != null ? [i.channels ? 'o' : 'w', t('{n} active', { n: i.channels })] : null,
+    model: s.model_problem ? ['w', t('to set up')] : i.budget ? ['w', t('budget reached')] : simpleOn() ? null : ['o', shortModel(s.model || '')],
+    channels: i.channels != null && !(simpleOn() && !i.channels) ? [i.channels ? 'o' : 'w', t('{n} active', { n: i.channels })] : null,
     accounts: i.accounts != null ? [i.accounts ? 'o' : '', t('{n} connected', { n: i.accounts })] : null,
     security: i.totp != null ? (i.totp ? ['o', t('two-step on')] : ['w', t('two-step off')]) : null,
     system: i.update ? ['w', t('update available')] : null,
@@ -64,11 +64,11 @@ function setHealth() {
   const s = state.status || {}, i = state.setInfo, pts = [];
   if (s.model_problem) pts.push(['model', t('The AI model is not set up')]);
   if (s.budget?.state === 'blocked') pts.push(['model', t('The budget is reached')]);
-  if (state.status && !s.worker_online) pts.push(['system', t('The background worker is not running')]);
-  if (i.update) pts.push(['system', t('An update is available')]);
+  if (state.status && !s.worker_online) simpleOn() || pts.push(['system', t('The background worker is not running')]);
+  if (i.update && !simpleOn()) pts.push(['system', t('An update is available')]);
   if (i.totp === false) pts.push(['security', t('Two-step sign-in is off')]);
   const b = $('#set-health');
-  b.classList.toggle('warn', pts.length > 0); b.classList.toggle('ok', !pts.length && !!state.status);
+  b.hidden = simpleOn() && !pts.length; b.classList.toggle('warn', pts.length > 0); b.classList.toggle('ok', !pts.length && !!state.status);
   $('#sh-title').textContent = !state.status ? t('Checking…') : pts.length ? (pts.length === 1 ? t('1 point to review') : t('{n} points to review', { n: pts.length })) : t('Everything looks fine');
   $('#sh-list').innerHTML = pts.map(([sec, txt]) => `<a href="#settings/${sec}" data-sec="${sec}">${esc(txt)}</a>`).join(' · ');
   $('#sh-list').querySelectorAll('a').forEach(a => a.onclick = e => { e.preventDefault(); showSection(a.dataset.sec); });
@@ -290,7 +290,7 @@ function setDirty() {
   return n;
 }
 function fieldHtml(f) {
-  return `<div class="field ${f.type === 'bool' ? 'bool' : ''}" data-key="${f.key}">
+  return `<div class="field ${f.type === 'bool' ? 'bool' : ''}${f.simple ? '' : ' expert'}" data-key="${f.key}">
     ${f.type === 'bool' ? fieldInput(f) : ''}
     <div class="fbody">
       <div class="top"><label for="set-${f.key}">${esc(f.label)}</label>
@@ -305,8 +305,9 @@ function renderGroups(groups) {
   for (const id of ['google-card', 'microsoft-card', 'spotify-card']) pool.append($('#' + id));
   const openAdv = new Set([...document.querySelectorAll('#view-settings .set-groups details.adv[open]')].map(d => d.dataset.id));
   document.querySelectorAll('#view-settings .set-groups').forEach(b => { b.innerHTML = ''; });
+  lookCard(groups);
   for (const g of groups) {
-    if (g.id === 'trade' || state.status?.trade?.groups.includes(g.id)) continue; // the profession has its own card; a feature out of sight
+    if (g.id === 'trade' || g.id === 'theme' || state.status?.trade?.groups.includes(g.id)) continue; // the profession has its own card; a feature out of sight
     const box = document.querySelector(`#view-settings .set-groups[data-groups="${g.section}"]`); if (!box) continue;
     const main = g.fields.filter(f => !f.advanced), adv = g.fields.filter(f => f.advanced);
     const el = document.createElement('div'); el.className = 'card set-card group-card'; el.dataset.id = g.id;
@@ -332,7 +333,7 @@ function renderGroups(groups) {
   }
   const page = $('#view-settings');
   page.oninput = page.onchange = e => { if (e.target.closest('.set-groups')) setDirty(); };
-  setDirty(); setAccounts(); showMsMail(); sectionTabs(state.setSection);
+  simpleSettings(); setDirty(); setAccounts(); showMsMail(); sectionTabs(state.setSection);
   if ($('#set-search').value) setSearch();
   if (state.mb?.cat) mbApplyTab(); // keep the Models/Providers/Budget tabs showing the right cards after a re-render
 }

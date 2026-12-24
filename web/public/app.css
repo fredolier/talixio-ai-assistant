@@ -4916,3 +4916,41 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .ai-gauge h4{font-size:var(--fs-3);font-weight:var(--fw-semibold)}
 .ai-gauge-n b{font-size:var(--fs-6);line-height:var(--lh-6);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
 .ai-gauge-n span,.ai-gauge-say{font-size:var(--fs-3);color:var(--muted-foreground)}
+
+/* ---- the simple display a profession asks for (1.247.0, web/app/498-simple.js): what only concerns whoever runs the server ---- */
+:root.simple :is(.field.expert,details.adv,.connect .steps,#set-search,#speed-open,#doctor-run,#speed,#doctor,#eu-stamp,#install-card code,#app-version,#more-version,#status.on,#pair-pc,.pair-cmd-row,#jobs-tags){display:none!important}
+:root.simple #view-tasks .au-tabs{display:none!important}
+:root.simple #space-form :is(label[for=sp-code],#sp-code,label[for=sp-tier],#sp-tier,#sp-account-row,#sp-hub-row){display:none!important}
+:root.simple #view-activity :is(.asst-sec:not([data-asec=spending]),#budget,#calib,#quotas,.asst-link,#indicators){display:none!important}
+:root.simple #channels .channel:not([data-id=webpush]):is([data-state="not configured"],[data-id=ntfy]){display:none!important}
+:root.simple :is(#eu-tiers,#eu-about,.connect[data-ready=no] .row){display:none!important}
+:root:not(.simple) .simple-only{display:none!important}
+/* the mailbox in three questions: the servers only for a service that is not in the list */
+:root.simple #view-settings .group-card.mail-other .field:is([data-key$=_IMAP_HOST],[data-key$=_IMAP_PORT],[data-key$=_SMTP_HOST],[data-key$=_SMTP_PORT]){display:block!important}
+:root.simple #view-settings .group-card.mail-other details.adv{display:block!important}
+:root.simple #view-settings .group-card.mail-ms .field[data-key$=_PASSWORD]{display:none!important}
+:root.simple .group-card .field[data-key=TALIXIO_MAILBOX_PASSWORD] .help{display:none} /* the service's own line says it */
+:root.simple #view-settings .group-card.mail-none .field:not(.simple-only){display:none!important}
+
+/* ---- the first steps, on Today ---- */
+#view-home .hm-first{padding:var(--sp-5);margin-bottom:var(--sp-5)}
+.hm-first-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-3)}
+.hm-first-head :is(h3,p){margin:0}
+.hm-first ul{list-style:none;margin:var(--sp-4) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--w-popover)),1fr));gap:var(--sp-3) var(--sp-6)}
+.hm-first li{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-3)}
+.hm-first li svg{flex:none;color:var(--muted-foreground)}
+.hm-first li.done{color:var(--muted-foreground)} .hm-first li.done svg{color:var(--success)}
+
+/* ---- the look of a customer (Theme): their logo in place of the app's, wherever it is drawn ---- */
+:root{--logo:none} /* the page's own style gives it (Theme::attributes) */
+:root[data-logo] svg.logo{background:var(--logo) center/contain no-repeat}
+:root[data-logo] svg.logo > use{display:none}
+:root[data-logo] .mark:not(.avatar){background:none}
+#look-img{width:var(--tile-lg);height:var(--tile-lg);object-fit:contain}
+#look-color{width:var(--tile-lg);padding:var(--sp-half)}
+
+/* theme « cabinet » : ivory paper, titles in a book face, square corners */
+:root[data-skin=cabinet]{--font-title:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--r-sm:3px;--r:4px}
+:root[data-skin=cabinet]:not([data-theme=dark]){--background:#fdfcfa;--sidebar:#f7f5f0;--sidebar-border:#e6e1d6;--border:#e6e1d6;--border-strong:#d3ccbd;--muted:#f5f2ec;--accent:#f3efe7;--secondary:#f3efe7;--sidebar-accent:#ece7dc}
+@media (prefers-color-scheme:dark){:root[data-skin=cabinet]:not([data-theme=light]){--background:#0a0a0b;--sidebar:#0f0f11;--sidebar-border:#1f1f23;--border:#27272a;--border-strong:#3a3a40;--muted:#1b1b1e;--accent:#1f1f23;--secondary:#1f1f23;--sidebar-accent:#1c1c1f}}
+:root[data-skin=cabinet] :is(h1,h2,h3,.page-head h2,.brand,#home-title){font-family:var(--font-title);letter-spacing:0}

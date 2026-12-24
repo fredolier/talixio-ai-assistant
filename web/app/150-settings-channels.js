@@ -31,7 +31,7 @@ async function loadChannels() {
   const box = $('#channels'); box.innerHTML = '';
   for (const c of channels) {
     const on = c.state === 'on', partial = ['notifications only', 'read only'].includes(c.state);
-    const el = document.createElement('div'); el.className = 'channel';
+    const el = document.createElement('div'); el.className = 'channel'; el.dataset.id = c.id; el.dataset.state = c.state;
     const uses = [c.chat ? 'chat' : null, notify_on.includes(c.id) ? 'notifications' : null].filter(Boolean).join(' + ');
     el.innerHTML = `<h3>${esc(c.name)} <span class="pill ${on ? 'on' : partial ? 'partial' : 'off'}">${esc(c.state)}</span>${uses && (on || partial) ? `<span class="chip">${uses}</span>` : ''}</h3>
       <div class="actions"></div>
