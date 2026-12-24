@@ -68,6 +68,7 @@
       <button id="more-btn" class="more" type="button" aria-haspopup="menu" aria-expanded="false"><span>More</span></button>
       <div id="more-sheet" class="space-menu more-menu" role="menu" aria-label="More" hidden>
         <div id="more-assistants" class="more-assistants only-mobile" hidden></div>
+        <a id="more-colleagues" href="#colleagues" data-view="colleagues" class="only-mobile no-i18n" hidden></a>
         <a href="#tasks" data-view="tasks">Automations</a>
         <a href="#activity" data-view="activity">Activity and costs</a>
         <a href="#talia" data-view="talia">Talia</a>
@@ -950,6 +951,15 @@
       <div class="row wrap"><a class="btn" href="api/privacy/journal.csv" download>Export the journal (CSV)</a><a class="btn" href="api/privacy/register" download>Record of processing (GDPR)</a></div>
     </section>
 
+    <section id="view-colleagues" class="view page" hidden>
+      <header class="page-head lib-head"><div><h2 id="coll-title" class="no-i18n">My organisation</h2><p id="coll-places" class="muted no-i18n"></p></div>
+        <div class="lib-actions"><button id="coll-add" class="btn btn-primary" type="button" hidden>Add a person</button></div></header>
+      <div id="coll-notes"></div>
+      <p id="coll-last" class="coll-last no-i18n" role="status"></p>
+      <ul id="coll-list" class="coll-list card"></ul>
+      <p class="muted small">Each person has an assistant of their own. You never see their documents or their conversations from here.</p>
+    </section>
+
     <section id="view-notifications" class="view page" hidden>
       <header class="page-head"><h2>Notifications</h2><p class="muted">What the assistant sent to your phone and other channels: reminders, scheduled tasks, job reports and approvals.</p></header>
       <div class="notif-bar"><button id="notif-all-read" class="btn small" type="button">Mark all read</button><button id="notif-clear" class="btn small btn-quiet" type="button">Clear</button></div>
@@ -1095,6 +1105,18 @@
   </main>
   <button id="talia-mini" class="talia-mini" type="button" data-state="veille" aria-label="Speak to Talia" title="Speak to Talia" hidden><span class="talia-mini-halo" aria-hidden="true"></span><span class="talia-mini-core" aria-hidden="true"></span><span class="talia-mini-dot" aria-hidden="true" hidden></span></button>
 </div>
+<dialog id="coll-dialog" class="dialog" aria-labelledby="coll-dlg-title">
+  <form id="coll-form">
+    <h3 id="coll-dlg-title" class="no-i18n"></h3><p id="coll-dlg-text" class="muted no-i18n"></p>
+    <div id="coll-new" class="fields">
+      <div class="field"><label for="coll-name">First and last name</label><input id="coll-name" type="text" maxlength="60" autocomplete="off"></div>
+      <div class="field"><label for="coll-email">Email address</label><input id="coll-email" type="email" maxlength="200" autocomplete="off"></div>
+    </div>
+    <div class="fields"><div class="field"><label for="coll-code">Your sign-in code (6 digits, from your phone)</label><input id="coll-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></div></div>
+    <p id="coll-err" class="error-text no-i18n" role="alert"></p>
+    <div class="row"><button id="coll-go" class="btn btn-primary no-i18n" type="submit"></button><button id="coll-cancel" class="btn" type="button">Cancel</button></div>
+  </form>
+</dialog>
 <dialog id="capture-dialog" class="dialog capture-dialog" aria-labelledby="cap-title">
   <form id="capture-form" method="dialog" class="fields">
     <div class="row wrap"><h3 id="cap-title">Quick capture</h3><span class="spacer"></span>

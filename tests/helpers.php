@@ -50,6 +50,8 @@ if (PHP_SAPI === 'cli' && dirname((string)realpath((string)($_SERVER['SCRIPT_FIL
 function tests_done(): void
 {
     $GLOBALS['done'] = true;
+    $me = (string)realpath((string)$_SERVER['SCRIPT_FILENAME']); $by = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 1)[0]['file'] ?? $me; // no file: called at the end of the script
+    if (is_file($me)) check('every file of the suite ran: only the one started ends it', $by === $me, basename($by) . ' stopped the others'); // not for php -r
     $sk = $GLOBALS['skips'] ? " ({$GLOBALS['skips']} skipped)" : '';
     echo $GLOBALS['fails'] ? "\n{$GLOBALS['fails']} FAILED$sk\n" : "\nall passed$sk\n";
     exit($GLOBALS['fails'] ? 1 : 0);

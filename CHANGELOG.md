@@ -3,6 +3,14 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.248.0 (2026-12-24)
+- The person who manages a firm looks after its people from their own assistant: add someone within the offer, suspend or reopen
+  an access, send a new access link. The page carries the firm's name (*Mon cabinet* for a lawyer without one). Each change asks
+  for the sign-in code, and nothing there deletes or shows a colleague's data.
+- An access link lets a person choose their own password, once, within three days. It goes to their email address only.
+- A client's file says the firm's name, how many people, and who manages them; `talixio-assistant mail` sets the account the
+  server writes from.
+
 ## 1.247.0 (2026-12-24)
 - **Nothing technical for a lawyer.** With the profession *Lawyer*, model names, connectors, server names, set-up steps, token
   tables and updates are out of sight, on every page and in the settings. *Show technical details* (Settings → Essentials →

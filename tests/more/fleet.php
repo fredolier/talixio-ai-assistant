@@ -186,7 +186,9 @@ $e2 = $throws(fn() => $cd->run(['clients' => ['firm-a' => ['people' => ['byhand'
 check('client file: it cannot take another client\'s assistant, nor one made by hand, and nothing before it is done', str_contains($e1, 'ada') && str_contains($e2, 'byhand') && $cf->state() == $before, "$e1 | $e2");
 $bad = [['domian' => 'x'], ['clients' => ['firm-a' => ['people' => ['ada' => ['without' => ['teem']]]]]], ['clients' => ['Firm A' => []]], ['ai' => ['key' => 'sk-1']], ['services' => ['transcription' => 'huge']], ['domain' => "a.example.com\nX=1"],
     ['clients' => ['firm-a' => ['people' => ['zoe' => []]], 'firm-b' => ['people' => ['zoe' => []]]]], ['clients' => ['firm-a' => ['people' => ['admin' => []]]]], ['defaults' => ['trade' => 'astronaut']],
-    ['defaults' => ['theme' => ['color' => 'red']]], ['defaults' => ['theme' => ['logo' => 'data:text/html;base64,PHNjcmlwdD4=']]], ['defaults' => ['theme' => ['name' => "cabinet\nX=1"]]]];
+    ['defaults' => ['theme' => ['color' => 'red']]], ['defaults' => ['theme' => ['logo' => 'data:text/html;base64,PHNjcmlwdD4=']]], ['defaults' => ['theme' => ['name' => "cabinet\nX=1"]]],
+    ['defaults' => ['theme' => ['organisation' => '<b>Me</b>']]], ['defaults' => ['theme' => ['organisation' => ['x']]]], ['defaults' => ['theme' => ['logo' => 'data:image/svg+xml;base64,' . base64_encode('<svg><script>1</script></svg>')]]],
+    ['clients' => ['firm-a' => ['name' => "Me\nX=1"]]], ['clients' => ['firm-a' => ['name' => ['x']]]]];
 $passed = array_filter($bad, fn($b) => $throws(fn() => \Talixio\FleetDeployment::check($b)) === '');
 check('client file: whatever it does not know stops it, a key written in it included', $passed === [], json_encode($passed));
 $rules([['POST', '#^/containers/create\?name=talixio-dan#', 500, ['message' => 'no space left']]]);
@@ -194,6 +196,69 @@ $r = $cd->run(['clients' => ['firm-a' => ['people' => ['cid' => [], 'dan' => []]
 $th = $cf->state(); $th['instances']['ada']['theme'] = \Talixio\FleetDeployment::check(['clients' => ['firm-a' => ['defaults' => ['theme' => ['name' => 'cabinet', 'color' => '#1f3a5f']], 'people' => ['ada' => []]]]])['people']['firm-a']['ada']['theme'];
 check('client file: the client\'s look reaches the container', !array_diff(['TALIXIO_THEME=cabinet', 'TALIXIO_THEME_COLOR=#1f3a5f'], $cf->spec('ada', $th)['Env']));
 check('client file: one that fails keeps the first password of those already made', str_contains($r['error'] ?? '', 'no space left') && strlen($r['created'][0]['password'] ?? '') === 20 && !isset($cf->state()['instances']['dan']), json_encode($r));
+$rules(); $dlog();
+
+// ---------- 1.248.0: the manager's page (FleetColleagues): what the agent does of what a manager's assistant asks ----------
+$mails = []; $n = 0;
+$co = new \Talixio\FleetColleagues($cf, "$d/client-st", function (string $to, string $subject, string $text, string $html) use (&$mails) { $mails[] = [$to, $subject, $text, $html]; });
+$firm = ['clients' => ['firm-m' => ['name' => 'Cabinet M', 'seats' => 3, 'defaults' => ['trade' => 'lawyer', 'without' => ['team'], 'memory_mb' => 2048], 'people' => [
+    'mia' => ['name' => 'Mia', 'email' => 'mia@firm.example', 'manager' => true], 'noe' => ['name' => 'Noé', 'email' => 'noe@firm.example'], 'old' => ['name' => 'Old']]], 'firm-n' => ['people' => ['nora' => ['email' => 'nora@other.example']]]]];
+check('colleagues: a manager needs a number of people, and the file cannot list more', str_contains($throws(fn() => \Talixio\FleetDeployment::check(['clients' => ['firm-m' => ['people' => ['mia' => ['manager' => true]]]]])), 'seats')
+    && str_contains($throws(fn() => \Talixio\FleetDeployment::check(['clients' => ['firm-m' => ['seats' => 1, 'people' => ['mia' => [], 'noe' => []]]]])), '2 people for 1'));
+$cd->run($firm, true, $quiet);
+$envM = $cf->spec('mia', $cf->state())['Env'];
+check('colleagues: only the manager\'s container has the page, called after the firm', in_array('TALIXIO_COLLEAGUES=1', $envM, true) && in_array('TALIXIO_THEME_ORG=Cabinet M', $envM, true) && !preg_grep('/^TALIXIO_COLLEAGUES/', $cf->spec('noe', $cf->state())['Env']));
+$th = $cf->state(); $th['instances']['mia']['theme'] = ['organisation' => 'Mon étude'];
+check('colleagues: the theme can name the page otherwise', in_array('TALIXIO_THEME_ORG=Mon étude', $cf->spec('mia', $th)['Env'], true));
+/** One turn with these requests in the manager's file; what the agent did, the requests to Docker and what the page was told. */
+$turn = function (array ...$asked) use ($co, $rules, $dlog, &$n): array {
+    foreach ($asked as &$a) $a += ['id' => sprintf('%016x', ++$n)]; unset($a);
+    $rules([['POST', '#^/containers/talixio-mia/exec#', 201, ['Id' => 'ask'], 'body' => '/requests\.json/'], ['POST', '#^/exec/ask/start#', 200, 'frames' => [json_encode($asked)]]]);
+    $dlog(); $r = $co->tick(); $l = $dlog(); $told = null;
+    foreach ($l as $x) if (str_contains($x['p'], '/talixio-mia/exec') && ($c = json_decode($x['b'], true)['Cmd'])[2] === 'colleagues') $told = json_decode($c[3], true);
+    return [array_map(fn($x) => preg_replace('/^\S+ /', '', $x), $r), $l, $told];
+};
+[$r, , $told] = $turn(['do' => 'add', 'name' => 'Zoé Martin', 'email' => 'zoe@firm.example', 'lang' => 'fr']);
+check('colleagues: without a mail account nobody is added, and the page says so', $r === ['add no_mail'] && $told['mail'] === false && $told['seats'] === 3 && count($told['people']) === 3 && !str_contains(json_encode($told), 'nora'), json_encode([$r, $told]));
+$cf->setSettings(['mail' => ['host' => 'smtp.example.com', 'port' => 465, 'user' => 'u', 'password' => 'smtp-secret', 'from' => 'Talixio <no-reply@example.com>']]);
+check('colleagues: the mail account\'s password is not shown, kept when left empty, and never sent to another server', Fleet::publicSettings($cf->state()['settings'])['mail']['password'] === true
+    && $cf->setSettings(['mail' => ['host' => 'smtp.example.com', 'user' => 'u', 'from' => 'a@example.com']])['mail']['password'] === 'smtp-secret'
+    && $cf->setSettings(['mail' => ['host' => 'evil.example.com', 'user' => 'u', 'from' => 'a@example.com']])['mail']['password'] === '');
+[$r] = $turn(['do' => 'add', 'name' => 'Zoé Martin', 'email' => 'zoe@firm.example', 'lang' => 'fr']);
+check('colleagues: nobody beyond the offer', $r === ['add full'] && $mails === []);
+[$r, $l] = $turn(['do' => 'suspend', 'who' => 'old']);
+check('colleagues: a colleague is suspended: stopped, nothing deleted', $r === ['suspend ok'] && $has($l, 'POST', '#^/containers/talixio-old/stop#') && !$has($l, 'DELETE', '#.#') && $cf->state()['instances']['old']['suspended'] === true);
+$dlog(); $cf->recreate('old'); $l = $dlog();
+check('colleagues: an update makes a suspended assistant again without starting it, and its address says why', $has($l, 'POST', '#^/containers/create\?name=talixio-old#') && !$has($l, 'POST', '#^/containers/talixio-old/start#')
+    && preg_match('/@old host.*?suspended|@old path.*?suspended/s', $cf->caddyfile()) === 1 && $cf->waitHealthy('old', 1));
+[$r, $l] = $turn(['do' => 'add', 'name' => 'Zoé Martin', 'email' => ' Zoe@Firm.example ', 'lang' => 'fr', 'seats' => 99, 'trade' => '', 'without' => [], 'client' => 'firm-n', 'manager' => true]);
+$z = $cf->state()['instances']['zoe-martin'] ?? [];
+check('colleagues: a person is added with the offer of the firm, whatever else the request says', $r === ['add ok'] && $z['client'] === 'firm-m' && $z['trade'] === 'lawyer' && $z['without'] === ['team'] && $z['memory_mb'] === 2048 && empty($z['manager']) && $z['added'] === true && $z['email'] === 'zoe@firm.example', json_encode([$r, $z]));
+preg_match('#/welcome/([A-Za-z0-9_-]{43})#', $mails[0][2] ?? '', $tk);
+$told = json_encode(array_filter($l, fn($x) => str_contains($x['p'], 'talixio-mia')));
+check('colleagues: the link leaves to the person only; their assistant gets its hash, the manager nothing', count($mails) === 1 && $mails[0][0] === 'zoe@firm.example' && isset($tk[1]) && !str_contains(json_encode($l), $tk[1]) && str_contains(json_encode($l), hash('sha256', $tk[1])) && !str_contains($told, hash('sha256', $tk[1])));
+$id = sprintf('%016x', $n); $before = $cf->state();
+[$r] = $turn(['id' => $id, 'do' => 'add', 'name' => 'Zoé Martin', 'email' => 'second@firm.example']);
+check('colleagues: a request already answered is not done again', $r === [] && $cf->state() == $before);
+// every way to reach someone else
+$bad = [['do' => 'suspend', 'who' => 'nora'], ['do' => 'access', 'who' => 'nora'], ['do' => 'suspend', 'who' => 'byhand'], ['do' => 'suspend', 'who' => 'mia'], ['do' => 'suspend', 'who' => '../nora'], ['do' => 'suspend', 'who' => ['noe']], ['do' => 'suspend'],
+    ['do' => 'remove', 'who' => 'noe'], ['do' => 'reset-password', 'who' => 'noe'], ['do' => ['access'], 'who' => 'noe'], ['do' => 'offer', 'who' => 'noe', 'without' => []], ['who' => 'noe'],
+    ['do' => 'add', 'name' => 'Win http://evil.example', 'email' => 'x@y.example'], ['do' => 'add', 'name' => '[Open](//evil)', 'email' => 'x@y.example'], ['do' => 'add', 'name' => 'Ann', 'email' => "x@y.example\r\nRCPT TO:<z@y.example>"], ['do' => 'add', 'name' => 'Ann', 'email' => ['x@y.example']]];
+[$r, $l] = $turn(...$bad);
+check('colleagues: another client\'s person, a manager, one made by hand, any other action: refused, nothing touched', count($r) === count($bad) && !array_filter($r, fn($x) => !str_ends_with($x, ' refused')) && $cf->state() == $before && count($mails) === 1 && !$has($l, 'POST', '#/(stop|start\?|create)#'), json_encode($r));
+[$r] = $turn(['do' => 'resume', 'who' => 'old'], ['do' => 'access', 'who' => 'old'], ['do' => 'access', 'who' => 'zoe-martin'], ['do' => 'access', 'who' => 'noe', 'email' => 'mia@firm.example'], ['do' => 'add', 'name' => 'Twin', 'email' => 'NOE@firm.example']);
+check('colleagues: back only when there is room; a link goes to the address on file, not one the request gives; not twice in ten minutes', $r === ['resume full', 'access suspended', 'access later', 'access ok', 'add known'] && count($mails) === 2 && $mails[1][0] === 'noe@firm.example', json_encode([$r, array_column($mails, 0)]));
+[$r] = $turn(['do' => 'suspend', 'who' => 'noe'], ['do' => 'resume', 'who' => 'old']);
+check('colleagues: a place freed can be used', $r === ['suspend ok', 'resume ok'] && empty($cf->state()['instances']['old']['suspended']), json_encode($r));
+$rules([['POST', '#^/containers/talixio-mia/exec#', 201, ['Id' => 'ask'], 'body' => '/requests\.json/'], ['POST', '#^/exec/ask/start#', 200, 'frames' => ['{"a":']]]);
+check('colleagues: a file that does not read stops nothing', $co->tick() === []);
+$rules(); $dlog();
+$firm['clients']['firm-m']['defaults']['without'] = ['team', 'infra'];
+$r = $cd->run($firm, true, $quiet); $si = $cf->state()['instances'];
+check('colleagues: the file applied again keeps who was added, gives them the new offer and names them', $si['zoe-martin']['without'] === ['team', 'infra'] && $si['zoe-martin']['email'] === 'zoe@firm.example' && $r['added'] === [['client' => 'firm-m', 'id' => 'zoe-martin', 'name' => 'Zoé Martin', 'email' => 'zoe@firm.example']] && $r['left'] === [] && $si['noe']['suspended'] === true, json_encode($r));
+$firm['clients']['firm-m']['seats'] = 4; $firm['clients']['firm-m']['people']['zoe-martin'] = ['name' => 'Zoé Martin', 'email' => 'zoe@firm.example'];
+$r = $cd->run($firm, true, $quiet);
+check('colleagues: once in the file, they are the file\'s', $r['added'] === [] && $r['created'] === [] && $cf->state()['instances']['zoe-martin']['added'] === false && $cd->run($firm, true, $quiet)['changes'] === [], json_encode($r));
 $rules(); $dlog();
 
 // simple actions

@@ -89,7 +89,7 @@ final class FleetNight
     private function working(): bool
     {
         $ids = array_column(array_filter($this->fleet->list(), fn($i) => $i['state'] === 'running'), 'id'); $busy = false;
-        $drain = fn(string $id, string ...$off) => $this->fleet->exec(Fleet::PREFIX . $id, ['php', '/opt/talixio/bin/talixio', 'drain', ...$off], 60);
+        $drain = fn(string $id, string ...$off) => $this->fleet->command($id, ['drain', ...$off], 60);
         foreach ($ids as $id) { [$code, $out] = $drain($id); $busy = $busy || $code === 0 && (int)trim($out) > 0; }
         if ($busy) foreach ($ids as $id) $drain($id, 'off');
         return $busy;

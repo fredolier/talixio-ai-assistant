@@ -4916,7 +4916,6 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .ai-gauge h4{font-size:var(--fs-3);font-weight:var(--fw-semibold)}
 .ai-gauge-n b{font-size:var(--fs-6);line-height:var(--lh-6);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
 .ai-gauge-n span,.ai-gauge-say{font-size:var(--fs-3);color:var(--muted-foreground)}
-
 /* ---- the simple display a profession asks for (1.247.0, web/app/498-simple.js): what only concerns whoever runs the server ---- */
 :root.simple :is(.field.expert,details.adv,.connect .steps,#set-search,#speed-open,#doctor-run,#speed,#doctor,#eu-stamp,#install-card code,#app-version,#more-version,#status.on,#pair-pc,.pair-cmd-row,#jobs-tags){display:none!important}
 :root.simple #view-tasks .au-tabs{display:none!important}
@@ -4975,3 +4974,17 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 [data-skin=palais]{--paper:#cdb8a4;--r-sm:4px;--r:6px}
 [data-skin=conseil]{--font-title:var(--font-sans);--paper:#b9c9ce;--r-sm:8px;--r:14px}
 [data-skin=etude]{--paper:#cfc7a2;--r-sm:4px;--r:8px}
+
+/* the manager's page (1.248.0) */
+.coll-list{list-style:none;margin:0;gap:0;padding:0 var(--sp-4)}
+.coll-row{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) 0;flex-wrap:wrap}
+.coll-row+.coll-row{border-top:1px solid var(--border)}
+.coll-row.off :is(.avatar,.coll-who){opacity:.6}
+.coll-who{display:flex;flex-direction:column;min-width:0;flex:1 1 var(--w-menu)}
+.coll-who :is(b,span){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.coll-acts{display:flex;gap:var(--sp-2)}
+.coll-note{margin:0 0 var(--sp-2);padding:var(--sp-3) var(--sp-4);border:1px solid var(--border);border-radius:var(--r);background:var(--muted)}
+.coll-last{margin:0;font-weight:var(--fw-medium)}
+.coll-last:empty,#coll-new[hidden]{display:none}
+#more-colleagues[hidden]{display:none!important}
+#coll-title{overflow-wrap:anywhere}

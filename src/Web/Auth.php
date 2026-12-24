@@ -158,6 +158,12 @@ final class Auth
         return $ts > time() - 30 * 86400;
     }
 
+    /** A form sent from another site, or from a neighbouring one, by what the browser says of it (the plain pages, without the app's header). */
+    public static function fromOtherSite(): bool
+    {
+        return !in_array(strtolower((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '')), ['', 'same-origin', 'none'], true);
+    }
+
     /** Record a failed sign-in; tells the user once when an address gets locked out. */
     public function failed(string $ip): void
     {
