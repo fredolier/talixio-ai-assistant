@@ -135,6 +135,14 @@ talixio-debian writes that file from a client's configuration.
 - The admin page still works. For someone who belongs to a client, change the file too: the next deployment puts back
   what the file says.
 - Updates come with the package (`apt upgrade`, then `apply` again), not from the admin page.
+- **An address of its own** (since 1.254.0): `domain` on a client, `durand.example.com` for instance. Its people are then at
+  `https://durand.example.com/<person>/` and nowhere else; the other clients and the admin page are not there. The name must point to
+  this server, and to a proxy in front of it if there is one. Someone who already had an assistant has to use the new address.
+- **The first access by email** (since 1.254.0): `welcome: fr` or `en` on a client. Each new person receives a link to choose their
+  password, as soon as the server has its mail account.
+- **To save the whole server**: `/var/lib/docker/volumes`, `/etc/talixio-assistant` and `/var/lib/talixio-assistant`. On a new machine, put
+  them back before Docker starts, install the package and run `apply` with the same file: everyone finds everything again, their
+  password included.
 
 ## Several assistants for one person, one sign-in
 A person can have more than one assistant: a work one and a private one, for example, each with its

@@ -67,7 +67,7 @@ final class FleetSignin
         });
         if (!$ok) return false;
         $firm = (string)($s['clients'][$i['client'] ?? '']['name'] ?? '');
-        [$subject, $text, $page] = MailCode::message(($b['lang'] ?? '') === 'fr' ? 'fr' : 'en', ($i['theme']['organisation'] ?? '') ?: $firm ?: ($i['name'] ?: 'Talixio'), $code);
+        [$subject, $text, $page] = MailCode::message(($b['lang'] ?? '') === 'fr' ? 'fr' : 'en', ($i['theme']['organisation'] ?? '') ?: $firm ?: ($i['name'] ?: 'Talixio'), $code, ($b['what'] ?? '') === MailCode::PEOPLE ? MailCode::PEOPLE : MailCode::SIGNIN);
         ($mail ?? $this->fleet->mail(...))((string)$i['email'], $subject, $text, MailTemplate::page($text, $page + ['color' => $i['theme']['color'] ?? '']));
         return true;
     }

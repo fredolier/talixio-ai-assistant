@@ -307,6 +307,23 @@ $madeAt('nora', time() - 86400); $dlog(); $co->access('nora', 'fr', true);
 check('admin gestures: a link said to be the first one, for someone already there, is a renewed one: they are told', $kindOf() === 'again');
 foreach (['ugo', 'abel'] as $id) $cf->remove($id, true);
 
+// ---------- 1.254.0: the first access link of the people a file makes ("welcome"), once the server can write emails ----------
+$wm = []; $wf = new Fleet("$d/welcome-st", $sock); $wc = new \Talixio\FleetColleagues($wf, "$d/welcome-st", function (string ...$m) use (&$wm) { $wm[] = $m; });
+$wd = new \Talixio\FleetDeployment($wf); $wfile = ['clients' => ['firm-w' => ['name' => 'Firm W', 'domain' => 'w.example.com', 'welcome' => 'fr', 'people' => ['wil' => ['name' => 'Wil', 'email' => 'wil@w.example'], 'wen' => ['name' => 'Wen', 'email' => 'wen@w.example']]]]];
+$healthy = ['GET', '#^/containers/talixio-[a-z]+/json#', 200, ['State' => ['Running' => true, 'Health' => ['Status' => 'healthy']]]]; $rules([$healthy]);
+$r = $wd->run($wfile, true, $quiet);
+check('welcome: without a mail account nothing leaves, and the answer says who waits', $wc->tick() === [] && $wm === [] && count(preg_grep('/first access link waits/', $r['warnings'])) === 2, json_encode($r['warnings']));
+$wf->setSettings(['mail' => ['host' => 'smtp.example.com', 'user' => 'u', 'password' => 'p', 'from' => 'a@example.com']]);
+$t1 = $wc->tick(); $t2 = $wc->tick(); $t3 = $wc->tick(); $wd->run($wfile, true, $quiet); $t4 = $wc->tick();
+check('welcome: with one, each gets their link at their firm\'s address, in the language of the file, once', $t1 === ['wil welcome ok'] && $t2 === ['wen welcome ok'] && $t3 === [] && $t4 === [] && array_column($wm, 0) === ['wil@w.example', 'wen@w.example']
+    && $wm[0][1] === 'Votre assistant est prêt' && str_contains($wm[0][2], 'https://w.example.com/wil/welcome/'), json_encode([$t1, $t2, $t3, $t4, $wm]));
+$wfile['clients']['firm-w']['people']['wes'] = ['email' => 'wes@w.example']; $rules([['GET', '#^/containers/talixio-wes/json#', 200, ['State' => ['Running' => false]]], $healthy, ['POST', '#^/containers/talixio-wes/exec#', 500, ['message' => 'stopped']]]);
+$wd->run($wfile, true, $quiet); $wf->suspend('wes', true); $t1 = $wc->tick(); $rules([$healthy]); $wf->suspend('wes', false);
+$rules([['POST', '#^/containers/talixio-wes/exec#', 500, ['message' => 'stopped']], $healthy]); $t2 = $wc->tick(); $rules([$healthy]); $t3 = $wc->tick();
+\Talixio\JsonFile::update("$d/welcome-st/colleagues.json", function (array $j) { $j['welcome']['wes'] -= 600; return [$j, null]; }); $t4 = $wc->tick();
+check('welcome: not to someone suspended; one that did not leave is tried again ten minutes later', $t1 === [] && count($t2) === 1 && !str_ends_with($t2[0], ' ok') && $t3 === [] && $t4 === ['wes welcome ok'], json_encode([$t1, $t2, $t3, $t4]));
+$rules(); $dlog();
+
 // ---------- 1.249.0: how a client's people sign in (FleetSignin, docs/design/signin-mail.md) ----------
 $sign = fn(array $r) => \Talixio\FleetDeployment::check(['clients' => ['firm-a' => ['people' => ['ada' => ['signin' => $r]]]]])['people']['firm-a']['ada']['signin'];
 $bad = [['email_code' => 'yes'], ['session_hours' => 13], ['session_hours' => '12'], ['trust_days' => 365], ['password' => 'x'], ['email' => 'thief@evil.example']];
@@ -330,6 +347,8 @@ $bad = [['key' => $keyOf('noe')], ['key' => ''], ['key' => ['x']], ['id' => 'noe
 check('signin code: another\'s key, an unknown person, anything but six digits: refused, no mail', !array_filter($bad, fn($b) => $post($b + $right)) && count($out) === 1);
 $post(['to' => 'thief@evil.example', 'email' => 'thief@evil.example'] + $right);
 check('signin code: the request cannot choose where it goes', count($out) === 2 && $out[1][0] === $mia['email']);
+$post(['what' => \Talixio\MailCode::PEOPLE] + $right); $post(['what' => 'Click https://evil.example'] + $right); $post(['what' => ['people']] + $right); // 1.254.0
+check('signin code: a manager\'s code says what it is for; any other purpose is a sign-in code', count($out) === 5 && $out[2][1] === '123456 est votre code pour gérer vos collaborateurs' && $out[3][1] === $out[0][1] && $out[4][1] === $out[0][1] && !str_contains(json_encode($out), 'evil'), json_encode(array_column($out, 1)));
 for ($i = 0; $i < 30; $i++) $post($right);
 check('signin code: so many an hour for a person, whoever asks', count($out) === \Talixio\MailCode::MAX_SENT_HOUR_ALL, (string)count($out));
 $dlog(); $cf->setSignin('ada', ['email_code' => true]); $l = $dlog(); $row = array_column($cf->list(), null, 'id')['ada'];

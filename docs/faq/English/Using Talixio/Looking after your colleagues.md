@@ -9,7 +9,9 @@ the bottom left (under *More* on a phone). It carries the name of the firm. If y
   everything back.
 - **Send a new access**: for a lost password. The link goes to their email address, works once, and ends after three days. Until
   it is used, their password stays as it is. Lost phone (sign-in code): ask whoever provides your assistant.
-- Each change asks for your sign-in code: turn on two-step sign-in first (Settings → Security).
+- Each change is confirmed. With an authenticator app, by its code, each time. With the sign-in code by email, by your password then a
+  code sent to you: the page then stays open to your changes for ten minutes, on that device only. With neither, turn one on first
+  (Settings → Security).
 
 You never see a colleague's password, link, documents or conversations, nor when they work. Deleting an assistant, changing an
 email address or your offer goes through whoever provides your assistant.

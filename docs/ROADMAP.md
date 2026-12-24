@@ -138,13 +138,16 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.248.0): the page where a firm's manager looks after its people, the access link sent to each, the server's mail account.
 - Done (1.249.0): the code by email and the length of a sign-in, set from the file or the admin page (`docs/design/signin-mail.md`); a
   lost phone loses every way in.
-- Left (sign-in): the manager's page accepting the emailed code instead of an authenticator app's only; a trial with a real mail service.
+- Done (1.254.0): the emailed code on the manager's page; an address per client on a shared server; the first access link sent by itself.
+- Left (sign-in): a trial with a real mail service.
 - Done (1.249.1): an access link or a reset no longer opens the linked assistants; data left behind is not handed to the next
   person of the same identifier; a file keeps the names it does not give and restarts only its own assistants.
 - Done (1.253.0): the admin page by person and by client, the access link and the mail account from it (`docs/design/admin.md`).
 - Left: publishing the package (a release workflow, then the private apt repository); a trial on a real machine; the « manager »
   switch on the admin page; the date a person was last there, set aside on purpose (it would watch them); linking an assistant to its fleet from the file; a folder shared by a whole firm.
-- To check: a full installation from the package on a real machine (tested against a fake Docker only).
+- To check: a full installation from the package on a real machine (rehearsed in a container with a real Docker, see *Limits*).
+- Left (seen in the rehearsal): on a server from the package, the admin page still offers an update it cannot do; under the Europe lock, the
+  note « No AI model is set up yet » names Claude, Gemini and OpenAI; a new Word file is marked as English; Collabora's free edition opens on its own welcome window.
 
 ### Professions and the AI gauge (`docs/design/trades.md`)
 - Done (1.244.0): a profession chooses what shows, the starting settings and the words, *Lawyer* first; the gauge of the AI

@@ -20,7 +20,7 @@ final class Colleagues
     {
         $d = JsonFile::read($this->file('state')); $done = (array)($d['done'] ?? []); $last = JsonFile::read($this->file('answers'));
         return ['ready' => isset($d['people']), 'seats' => (int)($d['seats'] ?? 0), 'mail' => !empty($d['mail']), 'people' => $d['people'] ?? [],
-            'code' => (new Auth($this->app))->totpEnabled(), 'waiting' => array_values(array_filter(JsonFile::read($this->file('requests')), fn($r) => !isset($done[$r['id']]))), 'last' => $last['last'] ?? null];
+            'waiting' => array_values(array_filter(JsonFile::read($this->file('requests')), fn($r) => !isset($done[$r['id']]))), 'last' => $last['last'] ?? null];
     }
 
     /** The request as it will be written, or what is wrong with it. */
@@ -40,7 +40,7 @@ final class Colleagues
         throw new \InvalidArgumentException('This person is not in your list.');
     }
 
-    public function ask(array $b): array
+    public function ask(array $b): void
     {
         $r = ['id' => bin2hex(random_bytes(8)), 'at' => time()] + $this->check($b);
         $this->dir();
@@ -49,7 +49,6 @@ final class Colleagues
             foreach ($l as $x) if (array_diff_key($x, ['id' => 0, 'at' => 0]) == array_diff_key($r, ['id' => 0, 'at' => 0])) return [null, null]; // asked twice
             return [[...$l, $r], null];
         });
-        return $this->page();
     }
 
     /** The agent's word: the people, and the requests done, which leave the file. */

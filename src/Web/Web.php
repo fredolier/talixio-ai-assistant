@@ -254,8 +254,9 @@ final class Web
             $path === '/api/passkeys' && $m === 'POST' => $this->passkeyRegister($b),
             (bool)preg_match('#^/api/passkeys/([A-Za-z0-9_-]{16,1400})/delete$#', $path, $mm) && $m === 'POST' => $this->passkeys()->delete($mm[1]) ? ['ok' => true] : $this->fail(404, 'This passkey is no longer here.'),
             $path === '/api/status' => $this->status(),
-            $path === '/api/colleagues' && $m === 'GET' => $this->colleagues()->page(),
+            $path === '/api/colleagues' && $m === 'GET' => $this->colleaguesPage(),
             $path === '/api/colleagues' && $m === 'POST' => $this->askColleagues($b),
+            $path === '/api/colleagues/code' && $m === 'POST' => $this->sendManagerCode($b),
             $path === '/api/home' && $m === 'GET' => (new HomePage($this->app))->data(), // 1.236.0: « Today »
             $path === '/api/assistants' && $m === 'GET' => ['current' => $this->app->links()->current(), 'assistants' => $this->app->links()->list()],
             $path === '/api/assistants/confirm' && $m === 'POST' => $this->confirmLink(!empty($b['allow'])),
@@ -1359,16 +1360,39 @@ final class Web
 
     private function colleagues(): Colleagues { return Colleagues::on() ? new Colleagues($this->app) : $this->fail(404, 'not found'); }
 
-    /** What the manager asks for their people: confirmed each time by the sign-in code, so an open session is not enough. */
+    /** The manager's page, and how they confirm a change there (ManagerCode). */
+    private function colleaguesPage(): array { $c = $this->managerCode(); return $this->colleagues()->page() + ['code' => $c->way(), 'open' => $c->open($_SESSION ?? [])]; }
+
+    /** What the manager asks for their people: confirmed by a code, so an open session is not enough. */
     private function askColleagues(array $b): array
     {
-        $c = $this->colleagues(); $auth = $this->auth(); $ip = Auth::clientIp();
-        if (!$auth->totpEnabled()) $this->fail(403, 'Turn on two-step sign-in first: its code confirms each change here.');
+        $c = $this->colleagues(); $auth = $this->auth(); $ip = Auth::clientIp(); $by = $this->managerCode();
+        if ($by->way() === '') $this->fail(403, 'Turn on two-step sign-in first: its code confirms each change here.');
         $c->check($b); // a mistake in the form does not use the code
-        if (($wait = $auth->lockedFor($ip)) > 0) $this->fail(429, 'Too many wrong passwords. Try again in ' . self::minutes($wait) . '.');
-        if (!$auth->checkCode($auth->totpSecret(), (string)($b['code'] ?? ''))) { $auth->failed($ip); $this->fail(403, 'Wrong code.'); }
-        return $c->ask($b);
+        if (!$by->open($_SESSION ?? [])) {
+            if (($wait = $auth->lockedFor($ip)) > 0) $this->fail(429, 'Too many wrong passwords. Try again in ' . self::minutes($wait) . '.');
+            $code = (string)($b['code'] ?? '');
+            if ($by->way() === 'app') $right = $auth->checkCode($auth->totpSecret(), $code);
+            else { session_start(); $right = $by->give($_SESSION, $code); session_write_close(); }
+            if (!$right) { $auth->failed($ip); $this->fail(403, 'Wrong code.'); }
+        }
+        $c->ask($b);
+        return $this->colleaguesPage();
     }
+
+    /** The code emailed to the manager who has no authenticator app: for the password. */
+    private function sendManagerCode(array $b): array
+    {
+        $by = $this->managerCode(); $this->colleagues();
+        if ($by->way() !== 'mail') $this->fail(403, 'Your authenticator app gives the code.');
+        $this->checkSecret((string)($b['password'] ?? ''));
+        session_start();
+        $this->mailed(function () use ($by) { $by->send($_SESSION, Auth::clientIp()); });
+        session_write_close();
+        return ['sent' => MailCode::hidden($this->auth()->signinEmail())];
+    }
+
+    private function managerCode(): ManagerCode { return new ManagerCode($this->auth(), $this->mailCode()); }
 
     /** 1.249.0: the code by email as Settings show it. */
     private function mailStepState(): array
@@ -2162,8 +2186,8 @@ final class Web
         return $b < 1024 ? "$b B" : ($b < 1048576 ? round($b / 1024) . ' KB' : number_format($b / 1048576, 1) . ' MB');
     }
 
-    /** $qr: the one page with a script, which draws a code to scan (guest.js). */
-    public function shareHtml(int $code, string $lang, string $title, string $body, bool $qr = false): void
+    /** $qr: the one page with a script, which draws a code to scan (guest.js). $foot: its last line, when nothing is shared there. */
+    public function shareHtml(int $code, string $lang, string $title, string $body, bool $qr = false, ?string $foot = null): void
     {
         while (ob_get_level() > 0) ob_end_clean();
         http_response_code($code);
@@ -2181,12 +2205,12 @@ final class Web
             . '.th{width:48px;height:48px;object-fit:cover;border-radius:6px;flex:none;background:var(--bg)}.ext{display:grid;place-items:center;font-size:.7rem;font-weight:700;color:var(--muted)}'
             . '.meta{flex:1;min-width:0;display:flex;flex-direction:column}.meta b{overflow-wrap:anywhere}.meta span{color:var(--muted);font-size:.85rem}.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}'
             . '.btn{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font-size:.9rem;background:var(--card)}.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}'
-            . '.pw{display:flex;flex-direction:column;gap:8px;max-width:340px}input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}'
+            . '.pw{display:flex;flex-direction:column;gap:8px;max-width:340px}.pw label input{box-sizing:border-box;width:100%}input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}'
             . 'button{font:inherit;padding:8px 12px;border:0;border-radius:8px;background:var(--accent);color:var(--accent-ink);cursor:pointer}.err{color:#b42318}.who{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.who span{margin-right:auto}button.btn{background:var(--card);color:var(--ink);border:1px solid var(--line)}.acts.left{justify-content:flex-start}'
             . '.qr{width:200px;background:#fff;border-radius:8px;padding:8px}.qr svg{display:block;width:100%;height:auto}code{overflow-wrap:anywhere}@media (prefers-color-scheme:dark){.err{color:#ff9c8f}}footer{margin-top:32px;color:var(--muted);font-size:.8rem}'
             . '.logo{display:block;max-width:180px;max-height:64px;margin:0 0 16px}' . $this->app->theme()->outsideCss()
             . "@media (max-width:520px){.files li{flex-wrap:wrap}.acts{width:100%;justify-content:flex-start}}</style></head><body><main>" . ($logo !== '' ? '<img class="logo" src="' . htmlspecialchars($logo) . '" alt="' . $this->app->theme()->shownName() . '">' : '') . "<h1>$t</h1>$body<footer>"
-            . htmlspecialchars(I18n::tl($lang, 'Shared with Talixio.')) . '</footer></main>' . ($qr ? "<script src=\"$base/vendor/qrcode.js\"></script><script src=\"$base/guest.js\"></script>" : '') . '</body></html>';
+            . ($foot ?? htmlspecialchars(I18n::tl($lang, 'Shared with Talixio.'))) . '</footer></main>' . ($qr ? "<script src=\"$base/vendor/qrcode.js\"></script><script src=\"$base/guest.js\"></script>" : '') . '</body></html>';
     }
 
     /** The journal of requests to the outside (90 days), as CSV: never the content, only who, what for and how much. */
@@ -2369,10 +2393,15 @@ final class Web
         return false;
     }
 
-    /** Sends a code; one that cannot leave is said to the person, with the reason in the server's log. */
     private function sendMailCode(string $email, array $pending): array
     {
-        try { return $this->mailCode()->send($email, $this->auth()->mailStepFor($email), $pending, Auth::clientIp()); }
+        return $this->mailed(fn() => $this->mailCode()->send($email, $this->auth()->mailStepFor($email), $pending, Auth::clientIp()));
+    }
+
+    /** Sends a code; one that cannot leave is said to the person, with the reason in the server's log. */
+    private function mailed(callable $send): mixed
+    {
+        try { return $send(); }
         catch (\InvalidArgumentException $e) { $this->fail(429, $e->getMessage()); }
         catch (\RuntimeException $e) {
             Log::warn("web: the sign-in code could not be sent: {$e->getMessage()}");

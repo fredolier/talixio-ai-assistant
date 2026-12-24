@@ -140,7 +140,7 @@ final class Fleet
         $set = $s['settings'];
         if (isset($d['domain'])) {
             $dom = strtolower(trim((string)$d['domain']));
-            if (!preg_match('/^(?=.{1,200}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$|^localhost$/', $dom)) throw new \InvalidArgumentException('Give a domain name like assistant.example.com.');
+            if ($dom !== 'localhost' && !self::validHost($dom)) throw new \InvalidArgumentException('Give a domain name like assistant.example.com.');
             $set['domain'] = $dom;
         }
         if (isset($d['mode'])) { if (!in_array($d['mode'], ['path', 'subdomain'], true)) throw new \InvalidArgumentException('mode: path or subdomain'); $set['mode'] = $d['mode']; }
@@ -181,6 +181,9 @@ final class Fleet
         return $set;
     }
 
+    /** A public host name, in lower case: assistant.example.com. */
+    public static function validHost(string $h): bool { return (bool)preg_match('/^(?=.{1,200}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/D', $h); }
+
     public static function validId(string $id): bool
     {
         return (bool)preg_match('/^[a-z][a-z0-9-]{1,29}$/', $id) && !str_ends_with($id, '-') && !in_array($id, self::RESERVED, true);
@@ -193,11 +196,27 @@ final class Fleet
         return $i;
     }
 
-    /** Where the person opens their assistant. */
-    public function url(string $id, ?array $set = null): string
+    /** Where the person opens their assistant. $s: a state other than this server's present one. */
+    public function url(string $id, ?array $s = null): string
     {
-        $set ??= $this->state()['settings'];
-        return $set['mode'] === 'subdomain' ? "https://$id.{$set['domain']}/" : "https://{$set['domain']}/$id/";
+        $s ??= $this->state();
+        return self::byPath($s, $id) ? 'https://' . self::hostOf($s, $id) . "/$id/" : "https://$id.{$s['settings']['domain']}/";
+    }
+
+    /** 1.254.0: the host this person's assistant is on: their firm's own (clients.<slug>.domain), else the server's. */
+    private static function hostOf(array $s, string $id): string { return self::firmHost($s, $id) ?: $s['settings']['domain']; }
+
+    private static function firmHost(array $s, string $id): string { return (string)($s['clients'][$s['instances'][$id]['client'] ?? '']['domain'] ?? ''); }
+
+    /** Its address is a path under that host; a firm with a host of its own always has it so. */
+    private static function byPath(array $s, string $id): bool { return $s['settings']['mode'] === 'path' || self::firmHost($s, $id) !== ''; }
+
+    /** The hosts of the clients that have one of their own. @return array<string,string> host => client */
+    private static function firmHosts(array $s): array
+    {
+        $out = [];
+        foreach ($s['clients'] ?? [] as $client => $c) if (($c['domain'] ?? '') !== '') $out[$c['domain']] = (string)$client;
+        return $out;
     }
 
     // ---------- the locked template ----------
@@ -206,26 +225,28 @@ final class Fleet
     public function spec(string $id, array $s, ?string $image = null): array
     {
         $i = $s['instances'][$id]; $set = $s['settings'];
-        $env = ['TALIXIO_BASE_PATH=' . ($set['mode'] === 'path' ? $id : ''), 'TALIXIO_INSTANCE=' . $id, 'TZ=' . ($i['timezone'] ?? 'Europe/Paris'), 'TALIXIO_TIMEZONE=' . ($i['timezone'] ?? 'Europe/Paris'), 'TALIXIO_TRUSTED_PROXIES=private']; // only Caddy reaches it, on the private network
+        $env = ['TALIXIO_BASE_PATH=' . (self::byPath($s, $id) ? $id : ''), 'TALIXIO_INSTANCE=' . $id, 'TZ=' . ($i['timezone'] ?? 'Europe/Paris'), 'TALIXIO_TIMEZONE=' . ($i['timezone'] ?? 'Europe/Paris'), 'TALIXIO_TRUSTED_PROXIES=private']; // only Caddy reaches it, on the private network
         if (!empty($i['password_hash'])) $env[] = 'TALIXIO_INIT_PASSWORD_HASH=' . $i['password_hash']; // written once into the volume, then the person's own
         if (!empty($i['reset'])) $env[] = 'TALIXIO_RESET=' . $i['reset'];                                // a new password or 2-step reset, applied once
         if ($set['ollama']) array_push($env, 'TALIXIO_EMBEDDINGS=ollama', 'TALIXIO_EMBEDDINGS_MODEL=' . $set['ollama_model'], 'TALIXIO_OLLAMA_URL=http://' . self::CADDY . ':' . self::OLLAMA_PORT);
         if (self::modelsOn($set)) $env[] = 'TALIXIO_FORECAST_URL=http://' . self::CADDY . ':' . self::MODELS_PORT; // the TimesFM service (admin page → Services, or install-stack.sh --with-models), through Caddy
-        if (self::collaboraOn($set)) array_push($env, 'TALIXIO_COLLABORA_URL=' . ($set['domain'] === 'localhost' ? 'http' : 'https') . '://' . $set['domain'] . '/collabora', // 1.96.0: Collabora (--with-collabora), for the browser
+        if (self::collaboraOn($set)) array_push($env, 'TALIXIO_COLLABORA_URL=' . (self::hostOf($s, $id) === 'localhost' ? 'http' : 'https') . '://' . self::hostOf($s, $id) . '/collabora', // 1.96.0: Collabora (--with-collabora), for the browser
             'TALIXIO_COLLABORA_INTERNAL_URL=http://' . self::CADDY . ':' . self::COLLABORA_PORT . '/collabora'); // … and its discovery, from the assistant, through Caddy
         // 1.102.5: behind another proxy the public address may not answer from this server: Collabora reads and saves the
         // files on Caddy's plain-HTTP site, the domain being Caddy's name on their network (compose.yml). Subdomains: not yet
         if (!empty($set['voice'])) array_push($env, 'TALIXIO_PIPER=' . FleetServices::PIPER_DIR . '/piper/piper', 'TALIXIO_SHARED_VOICES=' . FleetServices::PIPER_DIR . '/voices'); // Talia's voice, made on this server
-        if (self::collaboraOn($set) && self::behindProxy() && $set['mode'] === 'path') $env[] = 'TALIXIO_COLLABORA_WOPI_URL=http://' . $set['domain'] . '/' . $id;
+        if (self::collaboraOn($set) && self::behindProxy() && self::byPath($s, $id)) $env[] = 'TALIXIO_COLLABORA_WOPI_URL=http://' . $set['domain'] . '/' . $id;
+        elseif (self::collaboraOn($set) && self::firmHost($s, $id) !== '') $env[] = 'TALIXIO_COLLABORA_WOPI_URL=https://' . $set['domain'] . '/' . $id; // Collabora only opens files from the server's own domain
         if (($set['email_authserv'] ?? '') !== '') $env[] = 'TALIXIO_EMAIL_AUTHSERV_ID=' . $set['email_authserv']; // everyone's, unless a person sets their own in Settings
         if ($set['google_client_id'] !== '') array_push($env, 'TALIXIO_GOOGLE_CLIENT_ID=' . $set['google_client_id'], 'TALIXIO_GOOGLE_CLIENT_SECRET=' . $set['google_client_secret']);
-        $env[] = 'TALIXIO_INSTANCE_NAME=' . ($i['name'] ?? '');
+        // the person's name is their assistant's, but in a firm: there it says who the account is, and the assistant keeps a name of its own (1.254.0)
+        $env[] = (($i['client'] ?? '') === '' ? 'TALIXIO_INSTANCE_NAME=' : 'TALIXIO_PERSON_NAME=') . ($i['name'] ?? '');
         $env[] = 'TALIXIO_STORE=/store';
         if (!empty($s['secret_root'])) $env[] = 'TALIXIO_SECRET_KEY=' . self::secretKey($s, $id); // its secrets encrypted at rest; the key is not in its volume (audit S22)
         if (!empty($i['links']) && !empty($s['sso_key'])) { // the person's other assistants: one sign-in opens them all (Links)
             $links = [];
             foreach (self::group($s, $id) as $to)
-                $links[] = ['id' => $to, 'name' => $s['instances'][$to]['name'] ?: $to, 'url' => $this->url($to, $set), 'key' => self::ssoKey($s, $to)];
+                $links[] = ['id' => $to, 'name' => $s['instances'][$to]['name'] ?: $to, 'url' => $this->url($to, $s), 'key' => self::ssoKey($s, $to)];
             if ($links) array_push($env, 'TALIXIO_SSO_KEY=' . self::ssoKey($s, $id), 'TALIXIO_LINKS=' . json_encode($links, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
         }
         if ($set['eu_provider'] !== '') { // a European AI provider for everyone, unless a person picks another in their Settings
@@ -574,10 +595,16 @@ final class Fleet
         $this->reloadCaddy();
     }
 
-    /** What a file says of its clients themselves (FleetDeployment): the firm's name, how many people, what a new person is given. */
+    /** What a file says of its clients themselves (FleetDeployment): the firm's name, its address, how many people, what a new person is given. */
     public function setClients(array $clients): void
     {
         $this->mutate(function (array &$s) use ($clients) { $s['clients'] = $clients + ($s['clients'] ?? []); });
+    }
+
+    /** One assistant's own fields in fleet.json, when they change nothing of its container. */
+    public function note(string $id, array $fields): void
+    {
+        $this->mutate(function (array &$s) use ($id, $fields) { self::has($s, $id); $s['instances'][$id] = $fields + $s['instances'][$id]; });
     }
 
     /** The clients as the admin page shows them: their name, their places, what their contract gives each person (never the logo's bytes). */
@@ -830,7 +857,7 @@ final class Fleet
     {
         $s = $this->state(); $out = [];
         foreach ($s['instances'] as $id => $i) {
-            $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s['settings']), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null, 'sandbox_works' => null, 'sandbox_error' => null, 'sandbox_apparmor' => false,
+            $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null, 'sandbox_works' => null, 'sandbox_error' => null, 'sandbox_apparmor' => false,
                 'web_server' => self::webServer($i), 'web_server_running' => null, 'trade' => $i['trade'] ?? '', 'ai_monthly' => (float)($i['ai_monthly'] ?? 0), 'without' => $i['without'] ?? [], 'client' => $i['client'] ?? '',
                 'signin' => (object)($i['signin'] ?? []), 'signin_missing' => FleetSignin::missing($s, $id), 'manager' => !empty($i['manager']), 'suspended' => !empty($i['suspended']), 'added' => !empty($i['added']), 'waiting' => false, 'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
@@ -1032,13 +1059,14 @@ final class Fleet
      * of this site: in path mode the assistants share its origin; elsewhere the list is empty and the page says what it
      * said before. No {word} and no backtick: Caddy would read them as a placeholder or the end of the text.
      */
-    public static function portal(): string
+    public static function portal(string $firm = ''): string
     {
-        return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Talixio</title>'
+        $title = htmlspecialchars(str_replace(['{', '}', '`'], '', $firm)) ?: 'Talixio';
+        return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' . $title . '</title>'
             . '<style>body{ font:16px system-ui,sans-serif;margin:3em auto;max-width:30em;padding:0 1em;color:#0f172a }'
             . '#l a{ display:block;padding:12px 16px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px;color:#0f766e;text-decoration:none;font-weight:600 }'
             . '#l small{ color:#64748b;font-weight:400 }</style>'
-            . '<h1>Talixio</h1><p id="m">Open the address you were given.</p><div id="l"></div>'
+            . '<h1>' . $title . '</h1><p id="m">Open the address you were given.</p><div id="l"></div>'
             . '<script>(function () { var fr = /^fr/i.test(navigator.language || ""), v = [];'
             . ' try { var o = JSON.parse(localStorage.getItem("talixio.visited") || "[]"); if (Array.isArray(o)) v = o; } catch (e) { }'
             . ' v = v.filter(function (a) { return a && typeof a.name === "string" && typeof a.url === "string" && a.url.indexOf(location.origin + "/") === 0; });'
@@ -1062,25 +1090,35 @@ final class Fleet
         // Windows' drive client (WebDAV) asks the server's root before an assistant's /<id>/dav/: a 404 there and it gives up
         $davRoot = "\t@davopt {\n\t\tmethod OPTIONS\n\t\tpath /\n\t}\n\thandle @davopt {\n\t\theader DAV \"1, 2\"\n\t\theader MS-Author-Via DAV\n\t\theader Allow \"OPTIONS, GET, HEAD\"\n\t\trespond 200\n\t}\n"
             . "\t@davfind {\n\t\tmethod PROPFIND\n\t\tpath /\n\t}\n\thandle @davfind {\n\t\theader Content-Type \"application/xml; charset=utf-8\"\n\t\trespond `" . self::DAV_ROOT . "` 207\n\t}\n";
-        $home = $davRoot . "\thandle {\n\t\theader Content-Type \"text/html; charset=utf-8\"\n\t\theader Cache-Control no-store\n\t\trespond `" . self::portal() . "` 200\n\t}\n";
+        $home = fn(string $firm = ''): string => $davRoot . "\thandle {\n\t\theader Content-Type \"text/html; charset=utf-8\"\n\t\theader Cache-Control no-store\n\t\trespond `" . self::portal($firm) . "` 200\n\t}\n";
+        // /<id> without its slash: a browser is sent to /<id>/, a network drive (PROPFIND, OPTIONS) reaches the assistant
+        $under = fn(string $id): string => "\t@$id-bare {\n\t\tpath /$id\n\t\tmethod GET HEAD\n\t}\n\tredir @$id-bare /$id/\n\t@$id path /$id /$id/*\n\thandle @$id {\n\t\turi strip_prefix /$id\n\t\t" . $to($id) . "\n\t}\n";
+        $firms = self::firmHosts($s); $away = array_filter($ids, fn($id) => self::firmHost($s, (string)$id) !== ''); $ids = array_diff($ids, $away);
         $proxied = self::behindProxy();
         $out = "# managed by the Talixio agent: changes here are overwritten\n{\n" . ($proxied
                 // another proxy in front does HTTPS: plain HTTP here, and the visitor's address from its headers
                 ? "\tauto_https off\n\tservers {\n\t\ttrusted_proxies static private_ranges\n\t}\n"
                 : "\temail " . (getenv('ACME_EMAIL') ?: 'admin@' . $dom) . "\n" . ($set['mode'] === 'subdomain' ? "\ton_demand_tls {\n\t\task http://talixio-agent:8090/ask\n\t}\n" : '')) . "}\n\n";
         $site = ($proxied ? ':80' : ($dom === 'localhost' ? 'http://localhost' : $dom)) . " {\n$common$admin";
-        if (self::collaboraOn($set)) $site .= "\thandle /collabora/* {\n\t\treverse_proxy talixio-collabora:" . self::COLLABORA_PORT . "\n\t}\n"; // 1.96.0: Collabora Online (its service root), for the browsers
+        $office = self::collaboraOn($set) ? "\thandle /collabora/* {\n\t\treverse_proxy talixio-collabora:" . self::COLLABORA_PORT . "\n\t}\n" : ''; // 1.96.0: Collabora Online (its service root), for the browsers
+        $site .= $office;
+        // 1.254.0: the people of a firm with an address of its own are there and nowhere else; here, only the files Collabora reads and saves (their token opens them)
+        if ($office !== '') foreach ($away as $id) $site .= "\t@$id-office path /$id/wopi/*\n\thandle @$id-office {\n\t\turi strip_prefix /$id\n\t\t" . $to($id) . "\n\t}\n";
         if ($set['mode'] === 'path') {
-            // /<id> without its slash: a browser is sent to /<id>/, a network drive (PROPFIND, OPTIONS) reaches the assistant
-            foreach ($ids as $id) $site .= "\t@$id-bare {\n\t\tpath /$id\n\t\tmethod GET HEAD\n\t}\n\tredir @$id-bare /$id/\n\t@$id path /$id /$id/*\n\thandle @$id {\n\t\turi strip_prefix /$id\n\t\t" . $to($id) . "\n\t}\n";
+            foreach ($ids as $id) $site .= $under($id);
         } elseif ($proxied) { // subdomains: the proxy in front sends *.domain here
             foreach ($ids as $id) $site .= "\t@$id host $id.$dom\n\thandle @$id {\n\t\t" . $to($id) . "\n\t}\n";
         }
-        $out .= $site . $home . "}\n\n";
+        $out .= $site . $home() . "}\n\n";
+        foreach ($firms as $host => $client) { // no admin page there, and none of the other clients' people
+            $out .= ($proxied ? "http://$host" : $host) . " {\n$common$office";
+            foreach ($away as $id) if (($s['instances'][$id]['client'] ?? '') === $client) $out .= $under($id);
+            $out .= $home((string)($s['clients'][$client]['name'] ?? '')) . "}\n\n";
+        }
         if ($set['mode'] === 'subdomain' && $dom !== 'localhost' && !$proxied) {
             $out .= "*.$dom {\n\ttls {\n\t\ton_demand\n\t}\n$common";
             foreach ($ids as $id) $out .= "\t@$id host $id.$dom\n\thandle @$id {\n\t\t" . $to($id) . "\n\t}\n";
-            $out .= $home . "}\n\n";
+            $out .= $home() . "}\n\n";
         }
         // Ollama for the instances: embeddings only (it has no password: nothing else gets through)
         $out .= "http://:" . self::OLLAMA_PORT . " {\n\t@embed path /api/embed /api/embeddings /api/tags /api/version\n\thandle @embed {\n\t\treverse_proxy talixio-ollama:" . self::OLLAMA_PORT . "\n\t}\n\trespond 403\n}\n";

@@ -96,7 +96,7 @@ Word, Excel or PowerPoint file opens on an Edit tab; each save is a new version 
 files at the instances' own address (WOPI): on their shared network the domain is an alias of Caddy (1.102.4: not
 through the host, whose firewall may drop it). Behind `--behind-proxy` Caddy has no HTTPS, so each instance gets
 `TALIXIO_COLLABORA_WOPI_URL=http://<domain>/<name>` (1.102.5, path mode only). Its `aliasgroup1` allows `https://` and
-`http://` on `<domain>` and `*.<domain>`. Being on this server, it is not an outside request for the levels.
+`http://` on `<domain>` and `*.<domain>`. A client with an address of its own (1.254.0) reads and saves through `<domain>` too. Being on this server, it is not an outside request for the levels.
 
 ### Signal
 

@@ -143,6 +143,14 @@ d'administration : `sudo talixio-assistant apply client.json --check` dit ce qui
 - La page d'administration fonctionne toujours. Pour une personne qui appartient à un client, modifiez aussi le fichier : le
   prochain déploiement remet ce qu'il indique.
 - Les mises à jour viennent avec le paquet (`apt upgrade`, puis `apply` à nouveau), pas de la page d'administration.
+- **Une adresse à lui** (depuis 1.254.0) : `domain` sur un client, par exemple `durand.example.com`. Ses personnes sont alors à
+  `https://durand.example.com/<personne>/` et nulle part ailleurs ; les autres clients et la page d'administration n'y sont pas. Le nom
+  doit mener à ce serveur, et au proxy placé devant s'il y en a un. Une personne qui avait déjà un assistant prend la nouvelle adresse.
+- **Le premier accès par mail** (depuis 1.254.0) : `welcome: fr` ou `en` sur un client. Chaque nouvelle personne reçoit un lien pour
+  choisir son mot de passe, dès que le serveur a sa boîte mail.
+- **Pour sauvegarder tout le serveur** : `/var/lib/docker/volumes`, `/etc/talixio-assistant` et `/var/lib/talixio-assistant`. Sur une machine
+  neuve, remettez-les avant que Docker démarre, installez le paquet et relancez `apply` avec le même fichier : chacun retrouve tout, son
+  mot de passe compris.
 
 ## Plusieurs assistants pour une personne, une seule connexion
 Une personne peut avoir plusieurs assistants : un pour le travail et un privé, par exemple, chacun

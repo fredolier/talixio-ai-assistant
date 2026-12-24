@@ -38,7 +38,7 @@ final class Links
     /** This assistant as the switcher shows it. */
     public function current(): array
     {
-        return ['id' => self::self(), 'name' => (string)getenv('TALIXIO_INSTANCE_NAME') ?: $this->app->cfg->name];
+        return ['id' => self::self(), 'name' => (string)getenv('TALIXIO_INSTANCE_NAME') ?: (string)getenv('TALIXIO_PERSON_NAME') ?: $this->app->cfg->name];
     }
 
     /** The address that opens $to signed in, valid once for a minute. */

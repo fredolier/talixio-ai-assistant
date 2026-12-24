@@ -48,7 +48,7 @@ function personRow(p, on) {
     go: 'person/' + p.id, cls: p.id === on ? 'on' : '' });
 }
 const seatsOf = id => ({ used: state.instances.filter(p => p.client === id && !p.suspended).length, all: state.clients?.[id]?.seats || 0 });
-const seatsText = id => { const s = seatsOf(id); return s.all ? t('{n} of {all} places used', { n: s.used, all: s.all }) : t('{n} people', { n: s.used }); };
+const seatsText = id => { const s = seatsOf(id); return s.all ? t(s.used === 1 ? '1 of {all} places used' : '{n} of {all} places used', { n: s.used, all: s.all }) : t('{n} people', { n: s.used }); };
 const seatDots = id => { const s = seatsOf(id); return s.all && s.all <= 20 ? `<div class="adm-seats" aria-hidden="true">${Array.from({ length: s.all }, (_, i) => `<i${i < s.used ? ' class="f"' : ''}></i>`).join('')}</div>` : ''; };
 
 function peopleList(arg) {
