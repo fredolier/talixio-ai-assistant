@@ -14,6 +14,16 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   - someone suspended can no longer enter within seconds; what they shared stays with the firm.
 - It takes the place of *Share to the company knowledge base* where there is one: no copy to install, and nobody outside the firm reads the documents.
 
+## 1.258.0 (2026-12-25)
+- **Talia can be downloaded on a Docker server.** The Android app and the program for the PC were only fetched on a server set up
+  with `install.sh`: on a Docker server, the page said « Not on this server yet » for ever. The buttons are now there from the
+  start: the first press makes your server fetch the file (and sign the Android app), then the download starts.
+  - *Download Talia* is also on the settings' front page, in *My account*, in Settings → Security → *Devices* and beside *Install the app*;
+  - on the phone, the three steps of the installation, with your assistant's address to copy and what to do when a Samsung
+    refuses the file;
+  - each assistant of a server keeps up to date only what its person downloaded once.
+- **Fix**: in Talia for Android, a file or Talia's own update downloads. Touching the link did nothing.
+
 ## 1.257.0 (2026-12-25)
 - **The settings open on a front page**: everything that can be set, one line each, in plain words, under *About you*, *Your assistant*,
   *Your services*, *Your data*, *Use and costs* and *The server*. Nothing moved nor went away: each line leads to the place that existed.

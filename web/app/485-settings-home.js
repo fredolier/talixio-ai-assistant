@@ -7,6 +7,7 @@
 const SET_HOME = [
   ['About you', [
     ['My account', 'Your sign-in, your devices, the AI you have left', 'user', '#account'],
+    ['Download Talia', 'Your assistant by voice, on your Android phone and your PC', 'audio-lines', '#talia/get'],
     ['Display', 'Light or dark, the main colour, the app on your devices', 'sun', 'essentials', 'appearance-card'],
     ['Your profession', 'Your words, and the features you see', 'tag', 'essentials', 'trade-card'],
     ['Notifications', 'How the assistant reaches you: this device, email, Telegram, Signal', 'bell', 'channels'],
@@ -57,6 +58,7 @@ const houseRules = () => state.status?.house?.rules || [];
 function houseApply() { for (const r of ['settings', 'ai', 'connectors', 'sharing']) document.documentElement.classList.toggle('house-' + r, houseRules().includes(r)); }
 /** A line shows when its page is there, and its card too: a profession, the simple display or a rule can leave them out. */
 function setHomeShown(entry, card) {
+  if (entry === '#talia/get') return !window.TaliaNative && !tradeOff().includes('talia');
   if (entry[0] === '#') return true;
   if (simpleHides(entry) || (entry === 'scripts' && state.memInfo.scriptsOff) || (entry === 'assistants' && tradeOff().includes('assistants'))) return false;
   const e = asstItems().find(x => x.id === entry); if (e.view !== 'settings') return true;

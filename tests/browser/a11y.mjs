@@ -313,10 +313,11 @@ export async function cleanupC2({ page, check, root, data }) {
   check('a11y C2 chat at 200 %: with an approval docked, the thread keeps 100 px, the approvals scroll and their buttons can be reached',
     z.n >= 1 && z.thread >= 100 && z.after === z.thread && z.scrolls && z.reach, JSON.stringify(z));
   await page.evaluate(async () => { for (const x of (await api('api/approvals')).approvals.filter(a => JSON.stringify(a).includes('zoom check (C2)'))) await post(`api/approvals/${x.id}/reject`).catch(() => {}); });
-  // ---- the shell's pictures come from the sprite: no drawing of its own left in the page ----
+  // ---- the shell's pictures come from the sprite: no drawing of its own left in the page (a QR code is
+  // made for its address: on a server that can give Talia, her page holds one) ----
   await at(1440, 900); await reload();
   const own = [];
-  const drawn = () => [...document.querySelectorAll('svg')].filter(s => !s.matches('body > svg') && !s.closest('symbol, .logo') && !s.matches('.logo, .pring, .pspark') && !s.querySelector('use[href^="#i-"]'))
+  const drawn = () => [...document.querySelectorAll('svg')].filter(s => !s.matches('body > svg') && !s.closest('symbol, .logo, .qr') && !s.matches('.logo, .pring, .pspark') && !s.querySelector('use[href^="#i-"]'))
     .map(s => { const p = []; for (let x = s.parentElement; x && x !== document.body && p.length < 2; x = x.parentElement) p.unshift(x.tagName.toLowerCase() + (x.id ? '#' + x.id : '')); return p.join('>'); });
   for (const v of VIEWS) { await show(page, v); own.push(...await page.evaluate(drawn)); }
   await show(page, 'chat');

@@ -276,6 +276,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.219.0, Fred could not find where to get Talia): Talia's screen offers the Android app and talia-pc.exe (served
   by the assistant, `TaliaPc`, `/api/talia/pc(.exe)`) with the command that connects the PC, and says why either is
   missing. Left: no installer for the PC (a plain program, no start menu entry); the QR code opens the page, not the APK.
+- Done (1.258.0): the same downloads on a Docker server (`TaliaGet`), taken at the press of the button; links from My account
+  and Settings (`#talia/get`); downloads inside the Android app. Left: each assistant of a server keeps its own copy and
+  its own signing key; Google extends its developer verification to every Android in 2027: an APK that is not registered may
+  then need Android's « advanced flow » to install, so the owner should register the app (or put it on Google Play) before
+  Talia is sold; the installation was not tried on a real phone.
 - Done (1.225.0, Talia's redesign, lot 5 of `docs/design/talia/presence.md`, the last): on a screen of 1 100 px and more,
   three zones (the presence on the left, 200 px light that never moves, the sentence at 24 px; the canvas in the middle,
   the answer's cards side by side; « For you » / « Objectives » as a right column); on a phone the wrappers vanish

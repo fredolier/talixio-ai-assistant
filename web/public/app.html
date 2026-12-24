@@ -602,6 +602,7 @@
             <div class="card set-card" id="install-card">
               <div class="row between"><h4>App on your devices</h4><button id="install-card-btn" class="btn btn-primary" type="button">Install the app</button></div>
               <p class="muted small" id="install-card-text">Install Talixio like a native app on your computer and phone: its own window and icon, notifications, and "Share to Talixio" from other apps on Android.</p>
+              <p class="small"><a href="#talia/get" data-view="talia">Download Talia for your phone and your PC</a></p>
             </div>
           </div>
 
@@ -831,7 +832,7 @@
             <div class="card set-card" id="devices-card">
               <div class="row between"><h4>Devices</h4><button id="pair-start" class="btn" type="button">Connect a phone</button></div>
               <p class="muted small">Where you are signed in. Sign out a device you lost or no longer use: it is asked for the password again.</p>
-              <p class="small"><a href="#talia">Talia for Android and for the PC: download them on Talia's screen</a></p>
+              <p class="small"><a href="#talia/get" data-view="talia">Download Talia for your phone and your PC</a></p>
               <div id="pair-box" class="pair-box" hidden>
                 <p id="pair-howto" class="small">Scan this code with the phone's camera, then tap <b>Connect this device</b> on the phone. It works once, for 2 minutes. No password to type.</p>
                 <div id="pair-qr" class="qr"></div>
@@ -1014,6 +1015,7 @@
         <section><h3>Sign-in</h3><div class="card"><div id="acct-signin"></div></div></section>
         <section><h3>My devices</h3><div class="card">
           <div id="acct-devices"><ul class="device-list" data-devices></ul></div>
+          <ul id="acct-talia" class="acct-rows"></ul>
           <div class="row wrap acct-acts"><a class="btn" href="#settings/security" data-card="devices-card">Connect a phone</a><button class="btn btn-quiet danger" type="button" data-devices-others hidden>Sign out the other devices</button></div>
         </div></section>
         <section><h3>My AI</h3><div class="card"><div id="acct-ai"></div></div></section>
