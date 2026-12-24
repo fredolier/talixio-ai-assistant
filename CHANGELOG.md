@@ -17,6 +17,7 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - Five new test files on what is reached from outside or decides who may do what: signed alerts, other people's assistants,
   apps handed over and what they may read, masked values, notifications to phones, coding sessions.
 - An alert of a machine that says no previous state no longer leaves a PHP warning in the log.
+- A coding session that stops without an answer is seen as finished in a container started without `tini`, instead of running for ever.
 
 ## 1.247.0 (2026-12-24)
 - **Nothing technical for a lawyer.** With the profession *Lawyer*, model names, connectors, server names, set-up steps, token
