@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.253.0 (2026-12-24)
+- **The server's admin page is new**, with the look of the assistant, in the light and in the dark, on a computer and on a phone. Three
+  places: *People*, *Server* and *Settings*.
+- **One line per person.** Assistants linked by one sign-in are together, who needs you comes first, and a person's page gives the
+  one button that helps now. What only concerns the machine is folded at the end.
+- **Suspend** closes someone's access without deleting anything; *Remove* comes after. A client's page shows its places, its people and
+  what its contract fixes.
+- **An access by email**: a person receives a link to choose their password, and you never see it. The server's mail account is set in
+  *Settings → Emails of the server*.
+- **A change that needs a restart applies at night**, when no mission runs, or at once with *Apply now*. It used to wait for the next update.
+- Services, updates, activity, security and the store are redrawn the same way.
+
 ## 1.252.0 (2026-12-24)
 - Answer your agent team's code sessions from Pilotage → Agents. A session that needs a decision shows as « asks you a
   question » in Needs you, with a notification (Notify me); your reply reaches it within seconds and it goes on where it

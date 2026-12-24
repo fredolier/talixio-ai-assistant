@@ -48,13 +48,16 @@ $background = function (string $kind, string $arg = '') use ($state, $json, $fle
 try {
     $m = [];
     match (true) {
-        $path === '/instances' && $method === 'GET' => $json(['instances' => $fleet->list(), 'settings' => Fleet::publicSettings($fleet->state()['settings']), 'trades' => \Talixio\Trade::choices(), 'signin' => ['session_hours' => \Talixio\Settings::SESSION_CHOICES, 'trust_days' => \Talixio\Settings::TRUST_CHOICES], 'features' => array_intersect_key(\Talixio\Trade::featureNames(), \Talixio\Trade::AREAS)]),
+        $path === '/instances' && $method === 'GET' => $json(['instances' => $fleet->list(), 'clients' => (object)Fleet::publicClients($fleet->state()), 'settings' => Fleet::publicSettings($fleet->state()['settings']), 'trades' => \Talixio\Trade::choices(), 'signin' => ['session_hours' => \Talixio\Settings::SESSION_CHOICES, 'trust_days' => \Talixio\Settings::TRUST_CHOICES], 'features' => array_intersect_key(\Talixio\Trade::featureNames(), \Talixio\Trade::AREAS)]),
         $path === '/instances' && $method === 'POST' => $json($fleet->create((string)($b['id'] ?? ''), (string)($b['name'] ?? ''), (string)($b['email'] ?? ''),
             isset($b['memory_mb']) ? (int)$b['memory_mb'] : null, isset($b['cpus']) ? (float)$b['cpus'] : null, keptData: !empty($b['kept_data']))),
-        (bool)preg_match('#^/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|offer|signin|rename|remove|sandbox|web-server)$#', $path, $m) && $method === 'POST' => (function () use ($fleet, $m, $b, $json) {
-            [, $id, $act] = $m;
+        (bool)preg_match('#^/instances/([a-z0-9-]+)/(' . Fleet::ACTIONS . ')$#', $path, $m) && $method === 'POST' => (function () use ($fleet, $state, $m, $b, $json) {
+            [, $id, $act] = $m; $colleagues = new Talixio\FleetColleagues($fleet, $state); $lang = ($b['lang'] ?? '') === 'fr' ? 'fr' : 'en';
             $r = match ($act) {
                 'start' => $fleet->start($id), 'stop' => $fleet->stop($id), 'restart' => $fleet->restart($id), 'recreate' => $fleet->recreate($id),
+                'suspend' => $fleet->suspend($id, true),
+                'resume' => ['answer' => $colleagues->resume($id)],
+                'access-link' => ['answer' => $colleagues->access($id, $lang, !empty($b['new']))],
                 'reset-password' => ['password' => $fleet->resetPassword($id)],
                 'reset-totp' => $fleet->resetTotp($id),
                 'doctor' => ['text' => $fleet->doctor($id)],
@@ -71,6 +74,7 @@ try {
             };
             $json(is_array($r) ? $r : ['ok' => true]);
         })(),
+        (bool)preg_match('#^/clients/([a-z0-9-]+)/add$#', $path, $m) && $method === 'POST' => $json(['answer' => (new Talixio\FleetColleagues($fleet, $state))->addTo($m[1], $b)]),
         $path === '/settings' && $method === 'POST' => (function () use ($fleet, $b, $json) {
             $before = $fleet->state()['settings'];
             $after = $fleet->setSettings($b);

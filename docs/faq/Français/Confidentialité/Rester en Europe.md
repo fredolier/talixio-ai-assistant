@@ -94,7 +94,7 @@ autorisez ce que vous connaissez, puis revenez à Refuser. Les mises à jour, no
 que vous demandez ne sont pas concernés.
 
 ## Sur un serveur partagé : un verrou réglé dans l'administration (1.72.0)
-Quand l'administrateur active le verrou Europe pour les assistants (page d'administration, Réglages, *Verrou*), il est
+Quand l'administrateur active le verrou Europe pour les assistants (page d'administration, Réglages, *IA en Europe*), il est
 réglé dans l'administration et la personne ne peut pas le défaire : dans les Réglages, **Europe uniquement**, **Verrou
 Europe : adresses inconnues** et **Verrou Europe : adresses autorisées** montrent les valeurs de l'administrateur, en
 lecture seule, avec *Réglé par votre administrateur*. Le bouton du verrou de l'onglet *Modèles* et celui de *Utiliser un
@@ -109,7 +109,7 @@ fournisseur soit réglé dans l'administration pour s'appliquer.
 Par défaut, ce qui tourne déjà sur votre serveur y reste : la recherche par le sens avec Ollama, et la transcription
 locale. Pour libérer de la mémoire, choisissez le modèle d'embeddings du fournisseur européen dans Réglages → *Recherche par le
 sens* : la bibliothèque et la mémoire sont réindexées en arrière-plan avec lui, et le serveur n'a plus de modèle à faire
-tourner. En multi-utilisateur, décochez ensuite Ollama dans l'administration : c'est ce qui consomme le plus de mémoire.
+tourner. En multi-utilisateur, désactivez ensuite la *Recherche dans la mémoire* dans l'administration (**Services**) : c'est ce qui consomme le plus de mémoire.
 
 ## Les clés hors d'Europe ne servent-elles vraiment à rien ?
 Avec le verrou, chaque requête vers Anthropic, OpenAI, Gemini, Voyage, Brave ou Tavily est **refusée au
@@ -151,7 +151,7 @@ traitements (page Confidentialité). Les prix affichés pour ces modèles sont a
 grille du fournisseur.
 
 ## Plusieurs personnes sur un serveur
-Page d'administration → Réglages → **AI in Europe for everyone** : un compte européen commun à tous
+Page d'administration → Réglages → **IA en Europe** : un compte européen commun à tous
 les assistants (fournisseur, clé, adresse, verrou). La clé n'est jamais réaffichée. Les assistants sont
 recréés pour la prendre en compte.
 

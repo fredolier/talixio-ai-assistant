@@ -12,14 +12,10 @@ Ollama, the agent and the admin page, then shows a **setup code**.
 
 ## The admin page (`https://<domain>/admin/`)
 - First visit: the code, then your admin password and the authenticator app.
-- **People**: *+ New person* (the address and a first password to pass on), start,
-  stop, restart, check, back up, limits (memory, processors), new password,
-  reset two-step sign-in, remove (with or without their data).
-  Data left behind is only given back to the same person: for a new one with the same identifier, the page asks first.
-- *From another server*: bring in an existing assistant (see *Moving an assistant to another server*).
-- **Services**: turn on memory search, transcription, Talia's voice, documents and forecasts (see *Services on the server*).
-- **Updates**, **Settings** (domain, addresses as /person or as subdomains, default
-  limits, Google client, the mail server's name for incoming email, shared European provider, and the Europe lock with its mode and allowed addresses: the people cannot undo it, see *Staying in Europe*), **Security** (allowed addresses, password), **Activity** (log).
+- Three places (since 1.253.0): **People**, **Server** (status, services, updates, activity) and **Settings** (general, security,
+  store). On a phone they are at the bottom of the screen.
+- You manage the accesses. No screen here shows what people write or keep.
+- **Security** holds the allowed addresses and the password of this page.
   The allowed addresses apply to every visitor; only the admin container's own health check, from inside the container,
   gets past them, and it receives nothing but « ok ».
   Behind a second proxy (one of your own in front of the server), the page sees the address of the person, not the
@@ -32,8 +28,28 @@ Ollama, the agent and the admin page, then shows a **setup code**.
   data) is damaged: the page stays closed rather than starting a new setup without your allowed addresses. The
   container log says which file; mend it, or remove it to set the admin page up again with a new setup code.
 
+## The people (since 1.253.0)
+There is one line per person: assistants linked by one sign-in are together. Who needs you comes first, under *To look at*.
+Press a name to open the person's page. It says how their assistant is, and gives the one button that helps now:
+*Send a new access*, *Restart it* or *Reopen the access*.
+- **Add**: a name and an email address. When the server has a mail account (**Settings** → *Emails of the server*), the person gets a
+  link to choose their password, and you never see it. Without one, the page shows a first password to pass on, once.
+- **Lost phone or password**: say what was lost. A lost phone loses its code, its passkeys and every open session at once.
+- **Suspend**: the person cannot enter any more, and their reminders and routines stop. Nothing is deleted. *Reopen the access*
+  brings everything back.
+- **Remove**: offered once the access is suspended, or when the assistant no longer answers. You choose whether the data goes
+  too. Data left behind is only given back to the same person: for someone new with the same identifier, the page asks first.
+- **What applies when**: the sign-in, the name and the limits apply at once. The profession, the AI allowance, the features, the
+  sandbox and the web server apply at night, between 2 and 5, when no mission runs. *Apply now* does it at once: the assistant
+  restarts for a few seconds.
+- **Technical**, folded at the end of the page: memory and processors, programs, web server, check, backup, log.
+- *Bring an assistant from another server*, under the list: see *Moving an assistant to another server*.
+
+**A client** (a firm set up from a file) has its own page: its places, its people, and what its contract fixes, which
+is read only. *Add a person* gives the offer of the contract, within the places.
+
 ## Is the server the right size?
-At the top of the People tab, the **Server** panel shows:
+**Server** → *Status* shows:
 - memory, processors (load over 1, 5 and 15 minutes) and disk (images, data, build cache);
 - the **shared services** (Caddy, Ollama, agent, admin): whether they answer, how fast,
   their restarts and their memory;
@@ -42,7 +58,7 @@ At the top of the People tab, the **Server** panel shows:
   swap and free disk. It also says how many more people you can add.
 
 For each person: whether their assistant answers, the time of its last check, its restarts, and
-whether it was stopped for lack of memory. If so, raise its limit (Actions → Memory and CPU…).
+whether it was stopped for lack of memory. If so, raise its limit (the person's page → *Technical* → *Memory and processors*).
 
 ## Addresses
 `https://<domain>/<person>/` by default, or `https://<person>.<domain>/` (this needs a wildcard DNS record).
@@ -55,20 +71,19 @@ the sandbox on a shared server.
 The sandboxed shell and local connectors run in a sandbox (bubblewrap) inside the assistant's
 container. For it to start, the container needs a weaker kernel boundary: no AppArmor profile, a
 seccomp profile that allows the sandbox, and its own `/proc`. So it is set for each assistant:
-Actions → *Sandbox…*.
+the person's page → *Technical* → *Run programs*.
 - **On**: the shell and local connectors work. The container has those weaker protections.
 - **Off** (the default for a new assistant): the container keeps Docker's own protections. The shell
   and local connectors are refused, with a message telling the person to ask you to turn the sandbox on.
   Remote connectors (an address) and the browser still work.
-- The change applies when the assistant is made again: Actions → *Rebuild the container*, or the next
-  update. Its row says *applies when rebuilt* until then.
+- The change applies at night, or at once with *Apply now*.
 - Ubuntu 24.04 and later refuse the sandbox's user namespaces to a program without an AppArmor profile.
   Since 1.72.23, `install-stack.sh` installs one for bubblewrap on such a server (the same as `install.sh`); it never
   changes the server's setting, and does nothing on a server without it (Debian).
-- An assistant whose sandbox cannot start says *the sandbox cannot start on this server* on its row, followed by
-  bubblewrap's own message. Where the server restricts user namespaces, the row also says *run install-stack.sh once*:
-  do so, then rebuild its container. Elsewhere (Debian), the cause is something else: the message says what, and the
-  row points to this page.
+- An assistant whose sandbox cannot start says *the sandbox cannot start on this server* under that choice, followed by
+  bubblewrap's own message. Where the server restricts user namespaces, it also says *run install-stack.sh once*:
+  do so, then press *Make its container again*. Elsewhere (Debian), the cause is something else: the message says what, and
+  points to this page.
 - The check is the assistant's own sandbox, started with nothing to run. You can run it yourself on the server:
   `docker exec talixio-<id> php /opt/talixio/bin/talixio sandbox-check` (exit 0: it starts; 1: bubblewrap was refused,
   with its message; 3: it cannot be told). Only a refusal from bubblewrap itself shows the warning.
@@ -81,16 +96,15 @@ system and an unprivileged user, whether the sandbox is on or off.
 
 ## The web server, assistant by assistant
 Since 1.72.9, each assistant can be served by FrankenPHP instead of `php -S`, one assistant at a time:
-Actions → *Web server…*, then tick *FrankenPHP for this assistant*.
+the person's page → *Technical* → *Web server*.
 - **php -S** (the default, and the setting of every assistant made before 1.72.9): nothing changes.
 - **FrankenPHP**: the same image, the same limits and protections; only the web server differs.
-- The change applies when the assistant is made again: *Rebuild the container*, or the next update.
-  Until then, its row says *applies when rebuilt*.
-- The way back: untick it, then rebuild the container. The person cannot change it from their own
+- The change applies at night, or at once with *Apply now*.
+- The way back: choose *php -S* again. The person cannot change it from their own
   assistant.
 
 ## Profession, features and AI allowance, assistant by assistant
-Actions → *Profession, features and AI allowance…* (since 1.244.0):
+On the person's page, under *Offer* (since 1.244.0). For someone in a client's file, the contract sets it and it is read only:
 - **Profession**: what the person's assistant starts with (see *Your profession*). They can change it.
 - **Features** (since 1.246.0): untick what is not part of their offer. Unlike the profession, it is a limit: the server refuses
   it, its settings are locked, and their page *Your profession* shows it as not part of their assistant. What was already
@@ -100,12 +114,12 @@ Actions → *Profession, features and AI allowance…* (since 1.244.0):
   allowance, they bring their own AI.
 - Give an allowance only with a model whose price Talixio knows: a model without a price is not counted. What the person
   spends on a key of their own counts too.
-- The change applies when the assistant is made again: *Rebuild the container*, or the next update.
+- The change applies at night, or at once with *Apply now*.
 
 ## Signing in, assistant by assistant (since 1.249.0)
-*Actions* → **Sign-in…**:
+On the person's page, under **Sign-in**:
 - **Code by email**: a browser the assistant does not know gives, after the password, a code sent to the person's address. The
-  server sends it, with its own mail account (`talixio-assistant mail`). Without that account, or without an address, the code is
+  server sends it, with its own mail account (**Settings** → *Emails of the server*, or `talixio-assistant mail`). Without that account, or without an address, the code is
   not asked, and the page says so.
 - **How long a sign-in lasts**, and for how long a browser stays known.
 
@@ -118,7 +132,7 @@ talixio-debian writes that file from a client's configuration.
 - Applied again, it changes only what differs. Nobody is ever removed: who left the file is named in the answer.
   A name or an email the file does not give is left as it is.
 - The first passwords are in `/etc/talixio-assistant/first-passwords/`, which only root reads. Delete each once it is given.
-- The admin page still works. For an assistant that shows *client*, change the file too: the next deployment puts back
+- The admin page still works. For someone who belongs to a client, change the file too: the next deployment puts back
   what the file says.
 - Updates come with the package (`apt upgrade`, then `apply` again), not from the admin page.
 
@@ -127,8 +141,8 @@ A person can have more than one assistant: a work one and a private one, for exa
 own data, keys and provider. Talixio then has two levels: the **assistant** (a separate container,
 nothing shared) and, inside it, its **spaces** (one memory and library, with the rules of their
 confidentiality level).
-- On the admin page: the person's assistant → Actions → *Their other assistants (one sign-in)…*,
-  then tick the assistants it opens. A link works both ways, and the affected assistants restart.
+- On the admin page, on the person's page: **Add an assistant** makes one more, already linked. To link assistants that
+  exist, press *One sign-in for several assistants*, then tick those it opens. Only for one same person. A link works both ways, and the affected assistants restart.
   Links also pass through: link *Work* and *PIA* to *Private*, and *Work* opens *PIA* too, so every
   assistant lists all of the person's others.
 - In the app, the assistant's name (top left, or in *More* on a phone) lists the others. Choosing
@@ -142,7 +156,7 @@ confidentiality level).
   same colour and letters on every assistant, so you can tell at a glance which one you are in.
   The list shows each assistant's name and id, the current one first.
 - The names in that list come from the admin page, and are also each assistant's own name (in
-  emails and notifications): its *Name* in Settings shows it, read-only. To change one, choose **Name and email…** in its *Actions* menu on the admin page
+  emails and notifications): its *Name* in Settings shows it, read-only. To change one, open the person's page on the admin page, then **Name and email**
   (`Alex — Work`, `Alex — Private`): that assistant and the ones linked to it restart, a few
   seconds each, to show the new name.
 - The browser carries a ticket signed for that assistant only, valid once and for one minute. The
@@ -168,6 +182,6 @@ confidentiality level).
 - Removing a link changes the keys of the assistants concerned: tickets made before no longer work.
 
 ## Good to know
-- Each assistant is limited (1 GB and 1.5 processors by default); Ollama takes up to 1.5 GB and half the processors; unticked in the admin settings, it is stopped.
+- Each assistant is limited (1 GB and 1.5 processors by default); Ollama takes up to 1.5 GB and half the processors; turned off in **Services**, it is stopped.
 - Local transcription (large model) needs 2 GB for the person.
 - The administrator can technically access the data volumes.

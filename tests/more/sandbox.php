@@ -83,12 +83,12 @@ foreach ($keep as $k => $v) $v === false ? putenv($k) : putenv("$k=$v");
 // ---- the admin page: a toggle per assistant, through the agent ----
 $agent = (string)file_get_contents("$root/deploy/docker/agent.php");
 $aw = (string)file_get_contents("$root/src/Fleet/AdminWeb.php");
-$js = (string)file_get_contents("$root/web/admin/admin.js");
-check('sandbox: the agent and the admin page have a per-assistant sandbox action', (bool)preg_match('/\|rename\|remove\|sandbox(\|web-server)?\)\$#/', $agent) && str_contains($agent, "'sandbox' => \$fleet->setSandbox(\$id, !empty(\$b['on']))")
-    && (bool)preg_match('/\|rename\|remove\|sandbox(\|web-server)?\)\$#/', $aw) && str_contains($aw, "'email', 'on'"));
+$js = Talixio\AppScript::source(Talixio\AppScript::ADMIN);
+check('sandbox: the agent and the admin page have a per-assistant sandbox action', in_array('sandbox', explode('|', Talixio\Fleet::ACTIONS), true) && str_contains($agent, 'Fleet::ACTIONS') && str_contains($agent, "'sandbox' => \$fleet->setSandbox(\$id, !empty(\$b['on']))")
+    && str_contains($aw, 'Fleet::ACTIONS') && str_contains($aw, "'email', 'on'"));
 check('sandbox: the admin page says what it allows, what it costs, and when it applies',
-    str_contains($js, 'value="sandbox"') && str_contains($js, 'the sandboxed shell and local connectors') && str_contains($js, 'weaker kernel boundary') && str_contains($js, 'when the assistant is made again'));
-check('sandbox: the global AppArmor checkbox is gone from the settings', !str_contains((string)file_get_contents("$root/web/admin/admin.html"), 'st-apparmor') && !str_contains($js, 'apparmor_unconfined'));
+    str_contains($js, 'data-set="sandbox"') && str_contains($js, 'the shell and local connectors') && str_contains($js, 'weaker kernel boundary') && str_contains($js, 'What you changed applies tonight'));
+check('sandbox: the global AppArmor checkbox is gone from the settings', !str_contains($js, 'st-apparmor') && !str_contains($js, 'apparmor_unconfined'));
 foreach (['English/Administration/Several people on one server.md' => '## The sandbox, assistant by assistant', 'Français/Administration/Plusieurs personnes sur un serveur.md' => '## Le bac à sable, assistant par assistant'] as $faq => $head)
     check("sandbox: the FAQ ($faq) explains the per-assistant sandbox", str_contains($t = (string)file_get_contents("$root/docs/faq/$faq"), $head) && str_contains($t, 'AppArmor') && str_contains($t, '1.70.0'));
 // 1.71.1 (the assessor): with the old setting off, a server without AppArmor still had a working sandbox; it is off now

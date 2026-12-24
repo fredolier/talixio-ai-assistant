@@ -12,14 +12,10 @@ Ollama, l'agent et la page d'administration, puis affiche un **code de mise en r
 
 ## La page d'administration (`https://<domaine>/admin/`)
 - Première visite : le code, puis votre mot de passe administrateur et l'application d'authentification.
-- **Personnes** : *+ Nouvelle personne* (l'adresse et un premier mot de passe à transmettre), démarrer,
-  arrêter, redémarrer, vérifier, sauvegarder, limites (mémoire, processeurs), nouveau mot de passe,
-  réinitialiser la connexion en deux étapes, retirer (avec ou sans ses données).
-  Des données laissées ne reviennent qu'à la même personne : pour une nouvelle personne au même identifiant, la page demande d'abord.
-- *Depuis un autre serveur* : faire venir un assistant existant (voir *Transférer un assistant*).
-- **Services** : activer la recherche dans la mémoire, la transcription, la voix de Talia, les documents et les prévisions (voir *Services du serveur*).
-- **Mises à jour**, **Réglages** (domaine, adresses en /personne ou en sous-domaines, limites par
-  défaut, client Google, nom du serveur de mail pour l'e-mail entrant, fournisseur européen commun, et le verrou Europe avec son mode et ses adresses autorisées : les personnes ne peuvent pas le défaire, voir *Rester en Europe*), **Sécurité** (adresses autorisées, mot de passe), **Activité** (journal).
+- Trois endroits (depuis 1.253.0) : **Personnes**, **Serveur** (statut, services, mises à jour, activité) et **Réglages** (général,
+  sécurité, catalogue). Sur un téléphone, ils sont en bas de l'écran.
+- Vous gérez les accès. Aucun écran ne montre ici ce que les gens écrivent ou gardent.
+- **Sécurité** contient les adresses autorisées et le mot de passe de cette page.
   Les adresses autorisées s'appliquent à chaque visiteur ; seul le contrôle de santé du conteneur d'administration, depuis
   l'intérieur du conteneur, passe outre, et il ne reçoit que « ok ».
   Derrière un second proxy (un des vôtres, devant le serveur), la page voit l'adresse de la personne, pas celle du
@@ -33,8 +29,31 @@ Ollama, l'agent et la page d'administration, puis affiche un **code de mise en r
   adresses autorisées. Le journal du conteneur dit quel fichier ; réparez-le, ou supprimez-le pour réinstaller la page
   d'administration avec un nouveau code d'installation.
 
+## Les personnes (depuis 1.253.0)
+Il y a une ligne par personne : les assistants reliés par une seule connexion sont ensemble. Ceux qui ont besoin de vous passent
+en premier, sous *À regarder*. Appuyez sur un nom pour ouvrir la fiche de la personne. Elle dit comment va son assistant, et donne
+le seul bouton utile du moment : *Renvoyer l'accès*, *Relancer* ou *Rouvrir l'accès*.
+- **Ajouter** : un nom et une adresse mail. Quand le serveur a une boîte mail (**Réglages** → *Mails du serveur*), la personne reçoit
+  un lien pour choisir son mot de passe, et vous ne le voyez jamais. Sinon, la page montre une fois un premier mot de passe à
+  transmettre.
+- **Téléphone ou mot de passe perdu** : dites ce qui est perdu. Un téléphone perdu perd aussitôt son code, ses clés d'accès et toutes
+  ses sessions ouvertes.
+- **Suspendre** : la personne ne peut plus entrer, ses rappels et ses routines s'arrêtent. Rien n'est effacé. *Rouvrir l'accès*
+  remet tout en place.
+- **Supprimer** : proposé une fois l'accès suspendu, ou quand l'assistant ne répond plus. Vous choisissez si les données partent
+  aussi. Des données laissées ne reviennent qu'à la même personne : pour quelqu'un d'autre au même identifiant, la page demande
+  d'abord.
+- **Quand un changement s'applique** : la connexion, le nom et les limites, tout de suite. Le métier, le budget d'IA, les fonctions, le
+  bac à sable et le serveur web, la nuit entre 2 h et 5 h, quand aucune mission ne tourne. *Appliquer maintenant* le fait tout de
+  suite : l'assistant redémarre quelques secondes.
+- **Technique**, replié en bas de la fiche : mémoire et processeurs, programmes, serveur web, vérification, sauvegarde, journal.
+- *Faire venir un assistant d'un autre serveur*, sous la liste : voir *Transférer un assistant vers un autre serveur*.
+
+**Un client** (un cabinet installé depuis un fichier) a sa propre page : ses places, ses personnes, et ce que fixe son contrat, en
+lecture seule. *Ajouter une personne* donne l'offre du contrat, dans la limite des places.
+
 ## Le serveur est-il bien dimensionné ?
-En haut de l'onglet Personnes, le panneau **Serveur** montre :
+**Serveur** → *Statut* montre :
 - la mémoire, les processeurs (charge sur 1, 5 et 15 minutes) et le disque (images, données, cache de construction) ;
 - les **services communs** (Caddy, Ollama, agent, administration) : s'ils répondent, en combien de temps,
   leurs redémarrages et leur mémoire ;
@@ -43,7 +62,7 @@ En haut de l'onglet Personnes, le panneau **Serveur** montre :
   le swap et le disque libre. Il indique aussi combien de personnes on peut encore ajouter.
 
 Pour chaque personne : si son assistant répond, le temps de son dernier contrôle, ses redémarrages et
-s'il a été arrêté par manque de mémoire. Dans ce cas, augmentez sa limite (Actions → Mémoire et processeurs).
+s'il a été arrêté par manque de mémoire. Dans ce cas, augmentez sa limite (fiche de la personne → *Technique* → *Mémoire et processeurs*).
 
 ## Adresses
 `https://<domaine>/<personne>/` par défaut, ou `https://<personne>.<domaine>/` (il faut alors un DNS en joker).
@@ -56,20 +75,20 @@ serveur se fait confiance. Sur un serveur partagé, les connecteurs locaux tourn
 Le shell en bac à sable et les connecteurs locaux tournent dans un bac à sable (bubblewrap) à
 l'intérieur du conteneur de l'assistant. Pour qu'il démarre, le conteneur a besoin d'une frontière
 avec le noyau plus faible : pas de profil AppArmor, un profil seccomp qui permet le bac à sable, et
-son propre `/proc`. Il se règle donc pour chaque assistant : Actions → *Bac à sable…*.
+son propre `/proc`. Il se règle donc pour chaque assistant : fiche de la personne → *Technique* →
+*Exécuter des programmes*.
 - **Activé** : le shell et les connecteurs locaux fonctionnent. Le conteneur a ces protections plus faibles.
 - **Désactivé** (par défaut pour un nouvel assistant) : le conteneur garde les protections de Docker.
   Le shell et les connecteurs locaux sont refusés, avec un message qui dit à la personne de vous demander
   d'activer le bac à sable. Les connecteurs distants (une adresse) et le navigateur fonctionnent toujours.
-- Le changement s'applique quand l'assistant est recréé : Actions → *Reconstruire le conteneur*, ou à la
-  prochaine mise à jour. Sa ligne affiche *s'applique à la reconstruction* jusque-là.
+- Le changement s'applique la nuit, ou tout de suite avec *Appliquer maintenant*.
 - Ubuntu 24.04 et suivants refusent les espaces de noms utilisateur du bac à sable à un programme sans profil
   AppArmor. Depuis 1.72.23, `install-stack.sh` en installe un pour bubblewrap sur un tel serveur (le même que
   `install.sh`) ; il ne change jamais le réglage du serveur, et ne fait rien sur un serveur qui ne l'a pas (Debian).
-- Un assistant dont le bac à sable ne peut pas démarrer affiche *le bac à sable ne peut pas démarrer sur ce serveur* sur
-  sa ligne, suivi du message de bubblewrap. Là où le serveur restreint les espaces de noms utilisateur, la ligne ajoute
-  *lancez install-stack.sh une fois* : faites-le, puis reconstruisez son conteneur. Ailleurs (Debian), la cause est
-  autre : le message dit laquelle, et la ligne renvoie à cette page.
+- Un assistant dont le bac à sable ne peut pas démarrer affiche *le bac à sable ne peut pas démarrer sur ce serveur* sous
+  ce choix, suivi du message de bubblewrap. Là où le serveur restreint les espaces de noms utilisateur, la page ajoute
+  *lancez install-stack.sh une fois* : faites-le, puis appuyez sur *Refaire son conteneur*. Ailleurs (Debian), la cause est
+  autre : le message dit laquelle, et renvoie à cette page.
 - La vérification est le bac à sable de l’assistant lui-même, lancé sans rien à exécuter. Vous pouvez la faire sur le
   serveur : `docker exec talixio-<id> php /opt/talixio/bin/talixio sandbox-check` (code 0 : il démarre ; 1 : bubblewrap a
   été refusé, avec son message ; 3 : on ne peut pas le savoir). Seul un refus de bubblewrap lui-même affiche l’alerte.
@@ -82,31 +101,31 @@ privilèges, avec un système en lecture seule et un utilisateur sans privilège
 
 ## Le serveur web, assistant par assistant
 Depuis 1.72.9, chaque assistant peut être servi par FrankenPHP au lieu de `php -S`, un assistant à la
-fois : Actions → *Serveur web…*, puis cochez *FrankenPHP pour cet assistant*.
+fois : fiche de la personne → *Technique* → *Serveur web*.
 - **php -S** (par défaut, et le réglage de tout assistant créé avant 1.72.9) : rien ne change.
 - **FrankenPHP** : la même image, les mêmes limites et protections ; seul le serveur web change.
-- Le changement s'applique quand l'assistant est recréé : *Reconstruire le conteneur*, ou la prochaine
-  mise à jour. D'ici là, sa ligne indique *s'applique à la reconstruction*.
-- Pour revenir : décochez, puis reconstruisez le conteneur. La personne ne peut pas le changer depuis
+- Le changement s'applique la nuit, ou tout de suite avec *Appliquer maintenant*.
+- Pour revenir : choisissez de nouveau *php -S*. La personne ne peut pas le changer depuis
   son propre assistant.
 
-## Métier, fonctions et quota d'IA, assistant par assistant
-Actions → *Métier, fonctions et quota d'IA…* (depuis 1.244.0) :
+## Métier, fonctions et budget d'IA, assistant par assistant
+Sur la fiche de la personne, sous *Offre* (depuis 1.244.0). Pour une personne du fichier d'un client, c'est le contrat qui les fixe, en
+lecture seule :
 - **Métier** : ce avec quoi l'assistant de la personne démarre (voir *Votre métier*). Elle peut en changer.
 - **Fonctions** (depuis 1.246.0) : décochez ce qui n'est pas compris dans son offre. À la différence du métier, c'est une
   limite : le serveur refuse la fonction, ses réglages sont verrouillés, et sa page *Votre métier* indique qu'elle ne fait
   pas partie de l'assistant. Ce qui existait est gardé et reste lisible. Les automatisations ne peuvent pas être retirées.
-- **Quota d'IA** : l'IA que vous lui donnez chaque mois, en dollars aux prix publics des fournisseurs. Elle voit la part
-  restante, pas le montant, et ne peut pas l'augmenter. Une fois le quota épuisé, l'assistant n'appelle plus de modèle
-  jusqu'au 1er. Vide : pas de quota, elle apporte sa propre IA.
-- Donnez un quota seulement avec un modèle dont Talixio connaît le prix : un modèle sans prix n'est pas compté. Ce que la
+- **Budget d'IA** : l'IA que vous lui donnez chaque mois, en dollars aux prix publics des fournisseurs. Elle voit la part
+  restante, pas le montant, et ne peut pas l'augmenter. Une fois le budget épuisé, l'assistant n'appelle plus de modèle
+  jusqu'au 1er. Vide : pas de budget, elle apporte sa propre IA.
+- Donnez un budget seulement avec un modèle dont Talixio connaît le prix : un modèle sans prix n'est pas compté. Ce que la
   personne dépense avec sa propre clé compte aussi.
-- Le changement s'applique quand l'assistant est recréé : *Reconstruire le conteneur*, ou la prochaine mise à jour.
+- Le changement s'applique la nuit, ou tout de suite avec *Appliquer maintenant*.
 
 ## La connexion, assistant par assistant (depuis 1.249.0)
-*Actions* → **Connexion…** :
+Sur la fiche de la personne, sous **Connexion** :
 - **Code par mail** : un navigateur que l'assistant ne connaît pas donne, après le mot de passe, un code envoyé à l'adresse de la
-  personne. C'est le serveur qui l'envoie, avec sa propre boîte (`talixio-assistant mail`). Sans cette boîte, ou sans adresse, le
+  personne. C'est le serveur qui l'envoie, avec sa propre boîte (**Réglages** → *Mails du serveur*, ou `talixio-assistant mail`). Sans cette boîte, ou sans adresse, le
   code n'est pas demandé, et la page le dit.
 - **Durée d'une connexion**, et combien de temps un navigateur reste reconnu.
 
@@ -121,7 +140,7 @@ d'administration : `sudo talixio-assistant apply client.json --check` dit ce qui
   nommés dans la réponse.
 - Les premiers mots de passe sont dans `/etc/talixio-assistant/first-passwords/`, lisible par root seul. Supprimez chacun
   une fois transmis.
-- La page d'administration fonctionne toujours. Pour un assistant qui affiche *client*, modifiez aussi le fichier : le
+- La page d'administration fonctionne toujours. Pour une personne qui appartient à un client, modifiez aussi le fichier : le
   prochain déploiement remet ce qu'il indique.
 - Les mises à jour viennent avec le paquet (`apt upgrade`, puis `apply` à nouveau), pas de la page d'administration.
 
@@ -130,8 +149,9 @@ Une personne peut avoir plusieurs assistants : un pour le travail et un privé, 
 avec ses données, ses clés et son fournisseur. Talixio a alors deux niveaux : l'**assistant** (un
 conteneur à part, rien de partagé) et, dedans, ses **espaces** (une mémoire et une bibliothèque,
 avec les règles de leur niveau de confidentialité).
-- Sur la page d'administration : l'assistant de la personne → Actions → *Ses autres assistants
-  (une seule connexion)…*, puis cochez les assistants qu'il ouvre. Un lien vaut dans les deux sens,
+- Sur la fiche de la personne, dans la page d'administration : **Ajouter un assistant** en crée un de plus, déjà relié. Pour
+  relier des assistants qui existent, appuyez sur *Une seule connexion pour plusieurs assistants*, puis cochez ceux
+  qu'il ouvre. Seulement pour une même personne. Un lien vaut dans les deux sens,
   et les assistants concernés redémarrent. Les liens se suivent aussi : reliez *Travail* et *PIA* à
   *Privé*, et *Travail* ouvre aussi *PIA* ; chaque assistant liste donc tous les autres de la personne.
 - Dans l'application, le nom de l'assistant (en haut à gauche, ou dans *Plus* sur un téléphone)
@@ -147,8 +167,8 @@ avec les règles de leur niveau de confidentialité).
   La liste montre le nom et l'identifiant de chaque assistant, l'actuel en premier.
 - Les noms de cette liste viennent de la page d'administration, et sont aussi le nom propre de
   chaque assistant (dans les e-mails et les notifications) : son *Nom* dans les Réglages l'affiche, en
-  lecture seule. Pour en changer un, choisissez **Nom et e-mail…** dans son menu *Actions* sur la
-  page d'administration (`Alex — Travail`, `Alex — Perso`) : cet assistant et ceux qui lui sont liés
+  lecture seule. Pour en changer un, ouvrez la fiche de la personne sur la
+  page d'administration, puis **Nom et adresse mail** (`Alex — Travail`, `Alex — Perso`) : cet assistant et ceux qui lui sont liés
   redémarrent, quelques secondes chacun, pour afficher le nouveau nom.
 - Le navigateur transporte un ticket signé pour cet assistant seulement, valable une fois et une
   minute. Les assistants ne se parlent jamais.
@@ -173,6 +193,6 @@ avec les règles de leur niveau de confidentialité).
 - Retirer un lien change les clés des assistants concernés : les tickets faits avant ne marchent plus.
 
 ## Bon à savoir
-- Chaque assistant est limité (1 Go et 1,5 processeur par défaut) ; Ollama prend jusqu'à 1,5 Go et la moitié des processeurs ; décoché dans les réglages de l'admin, il est arrêté.
+- Chaque assistant est limité (1 Go et 1,5 processeur par défaut) ; Ollama prend jusqu'à 1,5 Go et la moitié des processeurs ; désactivé dans **Services**, il est arrêté.
 - La transcription locale (modèle large) a besoin de 2 Go pour la personne.
 - L'administrateur peut techniquement accéder aux volumes de données.

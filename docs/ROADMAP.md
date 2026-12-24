@@ -141,8 +141,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left (sign-in): the manager's page accepting the emailed code instead of an authenticator app's only; a trial with a real mail service.
 - Done (1.249.1): an access link or a reset no longer opens the linked assistants; data left behind is not handed to the next
   person of the same identifier; a file keeps the names it does not give and restarts only its own assistants.
-- Left: publishing the package (a release workflow, then the private apt repository); a trial on a real machine; the mail account
-  and the « manager » switch on the admin page; the date a person was last there, set aside on purpose (it would watch them); linking an assistant to its fleet from the file; a folder shared by a whole firm.
+- Done (1.253.0): the admin page by person and by client, the access link and the mail account from it (`docs/design/admin.md`).
+- Left: publishing the package (a release workflow, then the private apt repository); a trial on a real machine; the « manager »
+  switch on the admin page; the date a person was last there, set aside on purpose (it would watch them); linking an assistant to its fleet from the file; a folder shared by a whole firm.
 - To check: a full installation from the package on a real machine (tested against a fake Docker only).
 
 ### Professions and the AI gauge (`docs/design/trades.md`)
@@ -823,9 +824,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   uses the socle's « T. » icons (D1): pinned by the test, manifest unchanged. Tests: `tests/more/ui_apps.php`,
   `tests/browser/apps.mjs` (+ `apps-old.json`).
 - Left from D13:
-  - **The admin page** (`web/admin/`, served by `src/Fleet/AdminWeb.php`) has its own `admin.css` and does not load `app.css`:
-    it gets the new look by loading the D1 tokens and components (a shared `tokens.css` both pages load, or a copy of the
-    `:root.ui-next` blocks in `admin.css`) and its own `ui-next` flag; not forked here.
+  - ~~The admin page has its own look.~~ Done (1.253.0): it loads `app.css` and the icons (`docs/design/admin.md`).
   - The PWA icons with no socle source: `icon-maskable-192.png`, `apple-touch-icon.png` and `badge-96.png` (the socle
     has a maskable 512 only, and no touch icon or notification badge); the manifest's colours stay those of the old
     interface until the switch-over.
@@ -1171,7 +1170,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   `admin.php clear-allow-ips` empties the list from the server.
 - Done 1.69.5: the warning flags only an entry that holds a proxy the request came through.
 - Left from 1.69.4:
-  - the admin page has no browser test, so the warning is checked through its API only.
+  - ~~the admin page has no browser test, so the warning is checked through its API only.~~ Done (1.253.0): `tests/browser/admin1253.mjs`.
 - Done 1.70.0: the sandbox's relaxed container options are set per assistant (W3); new assistants start without them.
 - Left from 1.70.0:
   - checked on real Docker without AppArmor only; on an AppArmor host (Ubuntu), check that *off* gets `docker-default`
@@ -1179,7 +1178,6 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   - ~~with the sandbox off, Chromium runs without its own sandbox (its fallback), held by the container's defaults; a
     per-assistant browser switch was not asked for;~~ Looked at in S3: not possible with the container's defaults (see
     Left from S3), so the fallback stays;
-  - the admin page's toggle has no browser test (its route and wording are checked from the source);
   - `tests/run.php`'s « a muted folder is left out of the digest » failed once, not reproduced: its detail now says
     what was counted.
 - Left from S3:

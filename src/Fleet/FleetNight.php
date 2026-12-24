@@ -52,7 +52,14 @@ final class FleetNight
         if (($job['state'] ?? '') === 'running') return 'busy';
         if (isset($n['try'])) $n['last'] = $this->result($n['try'], $job, $now);
         if (isset($n['last']) && empty($n['last']['told']) && $hour >= self::TELL_FROM && $hour < self::TELL_TO) return $this->tell($n['last'], (string)$set['auto_update_tell']);
-        if (!$set['auto_update'] || $hour < self::FROM || $hour >= self::TO || ($n['day'] ?? '') === $day) return 'not now';
+        if ($hour < self::FROM || $hour >= self::TO) return 'not now';
+        if (($n['applied'] ?? '') !== $day && ($wait = $this->waiting())) { // 1.253.0: what was set by day and needs a restart
+            if ($this->working()) return 'a mission is running';
+            $this->save(['applied' => $day]); // once a night, whatever happens: one that cannot be made again is not restarted all night
+            $this->fleet->sync($wait);
+            return 'applied: ' . implode(', ', $wait);
+        }
+        if (!$set['auto_update'] || ($n['day'] ?? '') === $day) return 'not now';
 
         $branch = (string)($this->fleet->state()['image']['branch'] ?? '') ?: (getenv('TALIXIO_GIT_BRANCH') ?: 'main');
         $u = $this->fleet->checkUpdate($branch);
@@ -84,6 +91,9 @@ final class FleetNight
         [$code, $out] = $this->fleet->exec(Fleet::PREFIX . $id, ['php', '/opt/talixio/bin/talixio', 'tell-update', $last['ok'] ? 'ok' : 'failed', $last['to']], 60);
         return $code === 0 ? 'told' : 'could not tell: ' . trim($out);
     }
+
+    /** The assistants a change waits for. One that is stopped waits until it is started: the night starts nothing. */
+    private function waiting(): array { return array_map('strval', array_column(array_filter($this->fleet->list(), fn($i) => $i['waiting'] && $i['state'] === 'running'), 'id')); }
 
     /** Asks each running assistant to start no new mission (for 15 minutes at most); true, and the hold is lifted, if one still runs. */
     private function working(): bool

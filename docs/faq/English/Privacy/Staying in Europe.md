@@ -87,7 +87,7 @@ the list. If you would rather see first what would be refused, switch to Observe
 to Refuse. Updates, notifications, calendars, mail and web pages you ask for are not concerned.
 
 ## On a shared server: a lock set on the admin page (1.72.0)
-When the administrator turns on the Europe lock for the assistants (admin page, Settings, *Lock*), it is set on the admin
+When the administrator turns on the Europe lock for the assistants (admin page, Settings, *AI in Europe*), it is set on the admin
 page and the person cannot undo it: in Settings, **Europe only**, **Europe lock: unknown addresses** and **Europe lock:
 allowed addresses** show the administrator's values, read-only, marked *Set by your administrator*. The lock toggle of the
 *Models* tab and of *Use a European provider* cannot turn it off, and on the Privacy page **Allow this host** becomes
@@ -101,7 +101,7 @@ the admin page to apply.
 By default, what already runs on your server stays there: search by meaning with Ollama, and local transcription.
 To free the memory, choose the European provider's embedding model in Settings → *Search by meaning*: the library and memory
 are re-indexed in the background with it, and the server no longer has a model to run. With several people,
-then untick Ollama in the admin page: it is what uses the most memory.
+then turn *Memory search* off in the admin page (**Services**): it is what uses the most memory.
 
 ## Are keys for providers outside Europe really unused?
 With the lock, every request to Anthropic, OpenAI, Gemini, Voyage, Brave or Tavily is **refused at the
@@ -143,7 +143,7 @@ processing (Privacy page). The prices shown for these models are approximate: ch
 provider's price list.
 
 ## Several people on one server
-Admin page → Settings → **AI in Europe for everyone**: one European account shared by all
+Admin page → Settings → **AI in Europe**: one European account shared by all
 the assistants (provider, key, address, lock). The key is never shown again. The assistants are
 recreated to pick it up.
 

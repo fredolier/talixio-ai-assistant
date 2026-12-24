@@ -21,6 +21,7 @@ final class FleetColleagues
     public const AT_ONCE = 20;           // requests waiting, for one manager
     private const ADDS_A_DAY = 10;       // per client
     private const LINK_EVERY = 600;      // seconds between two links for one person
+    private const JUST_MADE = 3600;      // an assistant made less than an hour ago gets its first link, not a renewed one
     private const LINK_LIFE = 3 * 86400;
     /** Accounts of a client, the suspended included: seats free up when someone is suspended, not without end. */
     private const KEPT = 3;
@@ -85,14 +86,42 @@ final class FleetColleagues
         $id = $r['who'] ?? null; $i = is_string($id) ? ($s['instances'][$id] ?? null) : null;
         if (!in_array($do, self::DO, true) || !$i || ($i['client'] ?? '') !== $client || !empty($i['manager'])) return 'refused';
         if ($do === 'suspend') { $this->fleet->suspend($id, true); return 'ok'; }
-        if ($do === 'resume') {
-            if (empty($i['suspended'])) return 'ok';
-            if ($this->active($s, $client) >= $s['clients'][$client]['seats']) return 'full';
-            $this->fleet->suspend($id, false);
-            return 'ok';
-        }
+        return $do === 'resume' ? $this->resume($id) : $this->access($id, $lang);
+    }
+
+    /** An access open again, within the places the client has (1.253.0: the admin page's button too). */
+    public function resume(string $id): string
+    {
+        $s = $this->fleet->state(); $i = $s['instances'][$id] ?? throw new \InvalidArgumentException("no instance $id");
+        if (empty($i['suspended'])) return 'ok';
+        if (!$this->room($s, (string)($i['client'] ?? ''))) return 'full';
+        $this->fleet->suspend($id, false);
+        return 'ok';
+    }
+
+    /** The access link, sent to the person alone. $new: their assistant was just made, it may still be starting. */
+    public function access(string $id, string $lang, bool $new = false): string
+    {
+        $s = $this->fleet->state(); $i = $s['instances'][$id] ?? throw new \InvalidArgumentException("no instance $id");
         if (!empty($i['suspended'])) return 'suspended';
-        return $this->link($s, $client, $id, $lang, false);
+        $new = $new && ($i['created'] ?? 0) > time() - self::JUST_MADE; // someone already there is always told that a link was asked for
+        if ($new && !$this->fleet->waitHealthy($id, 120)) return 'no_link';
+        return $this->link($s, (string)($i['client'] ?? ''), $id, $lang, $new);
+    }
+
+    /** Someone more in a client, asked from the admin page: the same rules and the same places as the manager's own page. */
+    public function addTo(string $client, array $r): string
+    {
+        $s = $this->fleet->state();
+        if (!isset($s['clients'][$client])) throw new \InvalidArgumentException("no client $client");
+        return $this->add($s, $client, $r, ($r['lang'] ?? '') === 'fr' ? 'fr' : 'en');
+    }
+
+    /** Is there a place left? A client whose file gives no number is not counted (only one with a manager has to have it). */
+    private function room(array $s, string $client): bool
+    {
+        $seats = (int)($s['clients'][$client]['seats'] ?? 0);
+        return $seats === 0 || $this->active($s, $client) < $seats;
     }
 
     private function add(array $s, string $client, array $r, string $lang): string
@@ -103,7 +132,7 @@ final class FleetColleagues
         $own = array_filter($s['instances'], fn($i) => ($i['client'] ?? '') === $client);
         foreach ($own as $i) if (strtolower($i['email'] ?? '') === $email) return 'known';
         $seats = (int)$s['clients'][$client]['seats'];
-        if ($this->active($s, $client) >= $seats || count($own) >= self::KEPT * $seats) return 'full';
+        if (!$this->room($s, $client) || ($seats > 0 && count($own) >= self::KEPT * $seats)) return 'full';
         if (count(array_filter($own, fn($i) => !empty($i['added']) && $i['created'] > time() - 86400)) >= self::ADDS_A_DAY) return 'later';
         $id = self::idFor($name, $s['instances'] + ($s['kept'] ?? []));
         $offer = $s['clients'][$client]['offer'] ?? [];

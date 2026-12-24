@@ -55,12 +55,12 @@ check('web server: the container reads it from its own environment, set by the f
 // ---- the agent and the admin page ----
 $agent = (string)file_get_contents("$root/deploy/docker/agent.php");
 $admin = (string)file_get_contents("$root/src/Fleet/AdminWeb.php");
-$js = (string)file_get_contents("$root/web/admin/admin.js");
-check('web server: the agent has a per-assistant action', (bool)preg_match('/\|sandbox\|web-server\)\$#/', $agent) && str_contains($agent, "'web-server' => \$fleet->setWebServer(\$id, (string)(\$b['server'] ?? ''))"));
-check('web server: the admin page passes it through and logs it', (bool)preg_match('/\|sandbox\|web-server\)\$#/', $admin) && str_contains($admin, "'server'")
+$js = Talixio\AppScript::source(Talixio\AppScript::ADMIN);
+check('web server: the agent has a per-assistant action', in_array('web-server', explode('|', Talixio\Fleet::ACTIONS), true) && str_contains($agent, 'Fleet::ACTIONS') && str_contains($agent, "'web-server' => \$fleet->setWebServer(\$id, (string)(\$b['server'] ?? ''))"));
+check('web server: the admin page passes it through and logs it', str_contains($admin, 'Fleet::ACTIONS') && str_contains($admin, "'server'")
     && str_contains($admin, "(\$act === 'web-server' ? ['server' =>"));
-check('web server: Actions → Web server…, with when it applies and the way back', str_contains($js, '<option value="web-server">Web server…</option>')
-    && str_contains($js, "t('Web server of {id}'") && str_contains($js, 'applies when the assistant is made again') && str_contains($js, 'php -S'));
-check('web server: the row shows FrankenPHP and when it waits for a rebuild', str_contains($js, "p.web_server === 'frankenphp'") && str_contains($js, 'p.web_server_running'));
+check('web server: a choice on the person\'s page, with when it applies and the way back', str_contains($js, 'data-set="web-server"')
+    && str_contains($js, 'What you changed applies tonight') && str_contains($js, 'php -S'));
+check('web server: the choice shows what is set, and the page says when a change waits', str_contains($js, "['frankenphp', 'FrankenPHP']], p.web_server)") && str_contains($js, 'p.waiting'));
 foreach (['English/Administration/Several people on one server.md' => '## The web server, assistant by assistant', 'Français/Administration/Plusieurs personnes sur un serveur.md' => '## Le serveur web, assistant par assistant'] as $faq => $head)
     check("web server: the FAQ ($faq) explains it", str_contains($t = (string)@file_get_contents("$root/docs/faq/$faq"), $head) && str_contains($t, 'FrankenPHP') && str_contains($t, '1.72.9'));

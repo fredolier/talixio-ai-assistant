@@ -11,7 +11,7 @@ address and the code (`tx-…`): it is shown only once and works for 24 hours an
 (a new code replaces the old one; *Cancel it* turns it off). The old server must run version 0.15 or later.
 
 ## 2. On the new server
-- **Docker**: admin page → People → **From another server**: the address, the code,
+- **Docker**: admin page → People → **Bring an assistant from another server**: the address, the code,
   the identifier here (e.g. `fred`) and the name. Progress shows in the Updates tab.
 - **Simple install**: `sudo talixio transfer-pull https://old.example.com/fred tx-… --url https://new.example.com`
   (the app is stopped during the copy, then restarted).

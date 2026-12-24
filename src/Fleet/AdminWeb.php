@@ -183,11 +183,16 @@ final class AdminWeb
         header('Referrer-Policy: same-origin');
         if (!str_starts_with($path, '/api/')) {
             $root = dirname(__DIR__, 2) . '/web';
-            $static = ['/admin.js' => ['admin/admin.js', 'text/javascript'], '/admin.css' => ['admin/admin.css', 'text/css'], '/qrcode.js' => ['public/vendor/qrcode.js', 'text/javascript'], '/icon.svg' => ['public/icon.svg', 'image/svg+xml'],
-                '/i18n.js' => ['public/i18n.js', 'text/javascript'], '/i18n/fr.js' => ['public/i18n/fr.js', 'text/javascript']];
-            if (isset($static[$path])) { header('Content-Type: ' . $static[$path][1] . '; charset=utf-8'); header('Cache-Control: no-cache'); readfile("$root/" . $static[$path][0]); return; }
+            $file = str_replace('/v/' . Web::assetVersion() . '/', '/', $path); // the address of this version, kept by the browser (AppScript)
+            if ($file === '/admin.js') { header('Content-Type: text/javascript; charset=utf-8'); header('Cache-Control: ' . AppScript::cacheControl($path)); echo AppScript::source(AppScript::ADMIN); return; }
+            $static = ['/admin.css' => ['admin/admin.css', 'text/css'], '/qrcode.js' => ['public/vendor/qrcode.js', 'text/javascript'], '/icon.svg' => ['public/icon.svg', 'image/svg+xml'],
+                '/i18n.js' => ['public/i18n.js', 'text/javascript'], '/i18n/fr.js' => ['public/i18n/fr.js', 'text/javascript'],
+                '/app.css' => ['public/app.css', 'text/css'], '/icons.js' => ['public/icons.js', 'text/javascript']]; // the assistant's own look and icons
+            foreach (['geist-latin-wght-normal', 'geist-mono-latin-wght-normal'] as $font) $static["/vendor/geist-5.3.0/$font.woff2"] = ["public/vendor/geist-5.3.0/$font.woff2", 'font/woff2'];
+            if (isset($static[$file])) { header('Content-Type: ' . $static[$file][1] . '; charset=utf-8'); header('Cache-Control: ' . AppScript::cacheControl($path)); readfile("$root/" . $static[$file][0]); return; }
             header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-cache');
-            echo preg_replace('/<head>/', '<head><base href="' . htmlspecialchars(Config::basePath() . '/') . '">', (string)file_get_contents("$root/admin/admin.html"), 1);
+            $html = str_replace(['src="', 'stylesheet" href="'], ['src="v/' . Web::assetVersion() . '/', 'stylesheet" href="v/' . Web::assetVersion() . '/'], (string)file_get_contents("$root/admin/admin.html"));
+            echo preg_replace('/<head>/', '<head><base href="' . htmlspecialchars(Config::basePath() . '/') . '">', $html, 1);
             return;
         }
         $this->startSession();
@@ -291,10 +296,10 @@ final class AdminWeb
             $this->json($r);
             return;
         }
-        if (preg_match('#^/api/instances/([a-z0-9-]+)/(start|stop|restart|recreate|reset-password|reset-totp|doctor|logs|backup|limits|links|offer|signin|rename|remove|sandbox|web-server)$#', $path, $mm) && $m === 'POST') {
+        if (preg_match('#^/api/instances/([a-z0-9-]+)/(' . Fleet::ACTIONS . ')$#', $path, $mm) && $m === 'POST') {
             [, $id, $act] = $mm;
             if ($act === 'remove' && ($b['confirm'] ?? '') !== $id) $this->fail(400, "Type the identifier ($id) to confirm.");
-            $r = $this->agent('POST', "/instances/$id/$act", array_intersect_key($b, array_flip(['memory_mb', 'cpus', 'delete_data', 'all', 'links', 'name', 'email', 'on', 'server', 'trade', 'ai_monthly', 'without', 'signin'])), 1000);
+            $r = $this->agent('POST', "/instances/$id/$act", array_intersect_key($b, array_flip(['memory_mb', 'cpus', 'delete_data', 'all', 'links', 'name', 'email', 'on', 'server', 'trade', 'ai_monthly', 'without', 'signin', 'lang', 'new'])), 1000);
             $this->audit("instance $act", ['id' => $id] + ($act === 'remove' ? ['delete_data' => !empty($b['delete_data'])] : []) + ($act === 'limits' ? array_intersect_key($b, array_flip(['memory_mb', 'cpus'])) : [])
                 + ($act === 'rename' ? ['name' => mb_substr(trim((string)($b['name'] ?? '')), 0, 80)] : [])
                 + ($act === 'links' ? ['links' => array_values(array_map('strval', (array)($b['links'] ?? [])))] : [])
@@ -305,8 +310,14 @@ final class AdminWeb
             $this->json($r);
             return;
         }
+        if (preg_match('#^/api/clients/([a-z0-9-]+)/add$#', $path, $mm) && $m === 'POST') { // someone more in a client, within its places: the agent checks (FleetColleagues)
+            $r = $this->agent('POST', "/clients/$mm[1]/add", array_intersect_key($b, array_flip(['name', 'email', 'lang'])), 1000);
+            $this->audit('person added to a client', ['id' => $mm[1], 'answer' => (string)($r['answer'] ?? '')]);
+            $this->json($r);
+            return;
+        }
         if ($path === '/api/settings' && $m === 'POST') {
-            $r = $this->agent('POST', '/settings', array_intersect_key($b, array_flip(['domain', 'mode', 'memory_mb', 'cpus', 'ollama', 'ollama_model', 'google_client_id', 'google_client_secret', 'email_authserv', 'eu_provider', 'eu_key', 'eu_url', 'eu_only', 'eu_lock_mode', 'eu_lock_hosts', 'auto_update', 'auto_update_tz', 'auto_update_tell'])), 1000);
+            $r = $this->agent('POST', '/settings', array_intersect_key($b, array_flip(['domain', 'mode', 'memory_mb', 'cpus', 'ollama', 'ollama_model', 'google_client_id', 'google_client_secret', 'email_authserv', 'eu_provider', 'eu_key', 'eu_url', 'eu_only', 'eu_lock_mode', 'eu_lock_hosts', 'auto_update', 'auto_update_tz', 'auto_update_tell', 'mail'])), 1000);
             $this->audit('settings changed', ['keys' => array_keys($b)]); // names only, never the values
             $this->json($r);
             return;
