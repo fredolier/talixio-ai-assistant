@@ -3,6 +3,21 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.257.0 (2026-12-25)
+- **The settings open on a front page**: everything that can be set, one line each, in plain words, under *About you*, *Your assistant*,
+  *Your services*, *Your data*, *Use and costs* and *The server*. Nothing moved nor went away: each line leads to the place that existed.
+- **On a phone there is one menu instead of three.** The front page is it, every page has an arrow back to it, and the cards of a section are on
+  one line. *Memory* and *Privacy* leave *More*, and the account menu no longer repeats what the front page holds.
+- **An organisation decides for its people.** Ten rules, on the server's admin page, in a client's contract, or by whoever looks after a
+  firm on its page: settings kept by the organisation, its AI only, only these connectors, no link to people outside, no invited people,
+  always ask before acting, notifications without content, names masked before the AI, sites never opened, simple display. The assistant
+  itself applies them; nobody lifts one from their settings, and each person can read what was decided. Lifted, everything comes back as it was.
+- **AI packs**: a provider, its models and the transcription of the voice, prepared once on the admin page and given to a person or named in
+  a contract. The person has nothing to set up. No pack is written in Talixio: their names and contents are yours.
+- **A firm can bring its own AI**: its manager pastes the key once, it is tried with the provider, and everyone uses it without seeing it.
+- **One French law account per client** (PISTE), set by the administrator or by the firm, no longer by each person.
+- Without a rule, nothing changes: an assistant of one's own keeps every setting.
+
 ## 1.256.0 (2026-12-24)
 - **My account**: one page for what is yours. Your name at the bottom left, then *My account*; on a phone, *More* → *My account*.
   - your assistants, when several are linked: another one opens without signing in again;

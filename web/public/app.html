@@ -83,8 +83,6 @@
         <a href="#apps" data-view="apps" class="only-mobile">Apps</a>
         <a href="#mail" data-view="mail" class="only-mobile">Mail to handle</a>
         <a href="#people" data-view="people" class="only-mobile">People</a>
-        <a href="#memory" data-view="memory" class="only-mobile">Memory</a>
-        <a href="#privacy" data-view="privacy" class="only-mobile">Privacy</a>
         <a href="#settings" data-view="settings" class="only-mobile">Settings</a>
         <button id="more-install" class="btn btn-primary only-mobile" type="button" hidden>Install app</button>
         <button id="more-logout" class="btn only-mobile" type="button">Sign out</button>
@@ -989,6 +987,7 @@
       <div id="coll-notes"></div>
       <p id="coll-last" class="coll-last no-i18n" role="status"></p>
       <ul id="coll-list" class="coll-list card"></ul>
+      <section id="coll-house" class="coll-house" hidden></section>
       <p class="muted small">Each person has an assistant of their own. You never see their documents or their conversations from here.</p>
     </section>
 
@@ -1161,6 +1160,7 @@
 <dialog id="coll-dialog" class="dialog" aria-labelledby="coll-dlg-title">
   <form id="coll-form">
     <h3 id="coll-dlg-title" class="no-i18n"></h3><p id="coll-dlg-text" class="muted no-i18n"></p>
+    <div id="coll-value" class="fields coll-value"></div>
     <div id="coll-new" class="fields">
       <div class="field"><label for="coll-name">First and last name</label><input id="coll-name" type="text" maxlength="60" autocomplete="off"></div>
       <div class="field"><label for="coll-email">Email address</label><input id="coll-email" type="email" maxlength="200" autocomplete="off"></div>

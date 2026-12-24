@@ -197,6 +197,8 @@ final class Web
             $this->json(['error' => $e->getMessage(), 'conflict' => true], 409);
         } catch (NotFound $e) {
             $this->json(['error' => $e->getMessage()], 404);
+        } catch (HouseRefused $e) { // 1.257.0: a rule of the organisation
+            $this->json(['error' => $e->getMessage(), 'house' => true], 403);
         } catch (PrivacyBlocked $e) { // 1.96.0: an outside service the space's level or the Europe lock refuses (Collabora)
             $this->json(['error' => $e->getMessage(), 'blocked' => true], 403);
         } catch (\InvalidArgumentException $e) {
@@ -229,7 +231,7 @@ final class Web
     {
         $area = explode('/', $path)[2] ?? '';
         return match ($area) {
-            'logout', 'devices', 'passkeys', 'status', 'home', 'assistants', 'claude-login', 'transfer', 'settings', 'trade', 'theme', 'colleagues', 'gauge', 'sovereign', 'security', 'update', 'doctor', 'speed', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
+            'logout', 'devices', 'passkeys', 'status', 'home', 'assistants', 'claude-login', 'transfer', 'settings', 'trade', 'theme', 'colleagues', 'house', 'gauge', 'sovereign', 'security', 'update', 'doctor', 'speed', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
             'messages', 'chat', 'spaces', 'feedback', 'capture', 'search', 'approvals', 'team', 'conductor', 'pilot', 'federation' => $this->routeChat($m, $path, $b),
             'tasks', 'heartbeats', 'heartbeat', 'jobs', 'directives', 'mail', 'contacts' => $this->routeWork($m, $path, $b),
             'google', 'microsoft', 'spotify', 'oauth', 'legifrance', 'connectors', 'site-apis', 'mcp', 'store', 'shell', 'meaning', 'dav' => $this->routeConnectors($m, $path, $b),
@@ -295,6 +297,7 @@ final class Web
             $path === '/api/theme' && $m === 'GET' => $this->app->theme()->page(),
             $path === '/api/gauge' && $m === 'GET' => $this->app->aiGauge()->data(),
             $path === '/api/settings' && $m === 'POST' => $this->saveSettings($b),
+            $path === '/api/house' && $m === 'GET' => HouseRules::page(),
             $path === '/api/sovereign' && $m === 'GET' => $this->sovereign($this->app),
             $path === '/api/sovereign/test' && $m === 'POST' => $this->withPrices(Sovereign::test((string)($b['service'] ?? ''), $this->sovereignKey($b), (string)($b['url'] ?? ''))),
             $path === '/api/sovereign/apply' && $m === 'POST' => $this->sovereignApply($b),
@@ -1069,7 +1072,7 @@ final class Web
                 'signal' => $this->app->signal()->enabled(), 'ntfy' => $c->ntfyUrl !== ''],
             'heartbeat_minutes' => $c->heartbeatMinutes, 'paused' => Transfer::paused($this->app->store),
             'model_problem' => $c->modelProblem(), 'eu_model' => $this->app->trade()->european(), 'claude_code' => ClaudeLogin::installed($c), 'assistants' => $this->app->links()->list(), 'assistant' => $this->app->links()->current(), 'link_ask' => $this->linkAsk(),
-            'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet(), 'office' => $c->collaboraUrl !== '', 'trade' => $this->app->trade()->status(), 'colleagues' => Colleagues::on(), 'gauge' => $c->trade !== '' || AiGauge::included() ? $this->app->aiGauge()->data() : null];
+            'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet(), 'office' => $c->collaboraUrl !== '', 'trade' => $this->app->trade()->status(), 'colleagues' => Colleagues::on(), 'house' => HouseRules::status($c), 'gauge' => $c->trade !== '' || AiGauge::included() ? $this->app->aiGauge()->data() : null];
     }
 
     private function channels(): array
@@ -1275,6 +1278,7 @@ final class Web
     /** One click: the model, transcription, memory search and web search to Europe (what runs on this server stays, unless asked). */
     private function sovereignApply(array $b): array
     {
+        HouseRules::refuse('ai');
         $service = (string)($b['service'] ?? ''); $url = trim((string)($b['url'] ?? ''));
         $lockedOnly = in_array('TALIXIO_SOVEREIGN_ONLY', Settings::locked(), true); // 1.72.0: the provider stays free, the lock does not
         if ($lockedOnly && empty($b['only']) !== !$this->app->cfg->sovereignOnly) $this->fail(403, 'The Europe lock is set by your administrator.');

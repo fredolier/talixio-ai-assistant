@@ -272,7 +272,7 @@ final class Approvals
     {
         $a = $this->get($id);
         $args = json_decode((string)($a['args'] ?? ''), true) ?: [];
-        if ($a && $a['status'] === 'pending') {
+        if ($a && $a['status'] === 'pending' && !HouseRules::on('approvals')) { // 1.257.0: with that rule, this once only
             $c = $this->app->cfg;
             if (in_array($a['tool'], ['fetch_url', 'browser_open'], true) && ($site = Config::siteOf((string)($args['url'] ?? ''))) !== '') {
                 $c->webTrusted = array_values(array_unique([...$c->webTrusted, $site]));

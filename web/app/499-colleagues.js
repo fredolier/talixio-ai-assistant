@@ -40,6 +40,7 @@ function collDraw(d) {
     d.ready && !d.mail && esc(t(COLL_ANSWERS.any.no_mail)), d.ready && d.mail && full && esc(t(COLL_ANSWERS.add.full))].filter(Boolean);
   $('#coll-notes').innerHTML = notes.map(n => `<p class="coll-note">${n}</p>`).join('');
   $('#coll-last').textContent = last && !d.waiting.length ? t(last, { name: d.last.name || '' }) : '';
+  collHouse(d);
   const act = (p, k, label) => `<button class="btn small${k === 'access' ? ' btn-quiet' : ''}" type="button" data-coll="${k}" data-who="${esc(p.id)}"${d.code ? '' : ' disabled'} aria-label="${esc(t(COLL_DO[k][0], { name: p.name || p.id }))}">${esc(t(label))}</button>`;
   const who = (id, name, mail) => `${avatarHtml(id)}<div class="coll-who"><b class="no-i18n">${esc(name || id)}</b><span class="muted small no-i18n">${esc(mail)}</span></div>`;
   const say = p => p.manager ? t('you manage this page') : busy(p.id) ? t('in progress…') : p.suspended ? t('access suspended')
@@ -68,7 +69,7 @@ function collAsk(kind, who) {
   const p = COLL.d.people.find(x => x.id === who), [title, text] = COLL_DO[kind], form = $('#coll-form');
   form.reset(); form.dataset.do = kind; form.dataset.who = who || '';
   $('#coll-dlg-title').textContent = t(title, { name: p?.name || who || '' }); $('#coll-dlg-text').textContent = t(text);
-  $('#coll-new').hidden = kind !== 'add';
+  $('#coll-new').hidden = kind !== 'add'; houseOpen(kind);
   for (const i of ['#coll-name', '#coll-email']) $(i).required = kind === 'add';
   $('#coll-err').textContent = '';
   collStep(COLL.d.code !== 'mail' ? 'code' : COLL.d.open ? '' : 'password');
@@ -83,7 +84,7 @@ $('#coll-form').onsubmit = e => {
   const f = e.target;
   collTry(async () => {
     if (f.dataset.step === 'password') { await collSendCode(); return; }
-    collShow(await post('api/colleagues', { do: f.dataset.do, who: f.dataset.who, name: $('#coll-name').value, email: $('#coll-email').value, code: $('#coll-code').value, lang: LANG }));
+    collShow(await post('api/colleagues', { do: f.dataset.do, who: f.dataset.who, name: $('#coll-name').value, email: $('#coll-email').value, value: houseValue(f.dataset.do), code: $('#coll-code').value, lang: LANG }));
     $('#coll-dialog').close();
   });
 };

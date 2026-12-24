@@ -249,7 +249,7 @@ export async function cleanupC2({ page, check, root, data }) {
     }
   }
   // ---- Settings' section tabs: 44 px on a phone ----
-  await at(390, 844); await show(page, 'settings');
+  await at(390, 844); await show(page, 'settings/security');
   const tabs = await page.evaluate(() => [...document.querySelectorAll('#view-settings .set-tabs [role=tab]')].filter(e => e.getClientRects().length).map(e => Math.round(e.getBoundingClientRect().height)));
   check('a11y C2 settings 390: the section tabs are 44 px high', tabs.length >= 2 && Math.min(...tabs) >= 44, JSON.stringify(tabs));
   // ---- a chart's dates stay inside their column and the chart, in English and in French ----

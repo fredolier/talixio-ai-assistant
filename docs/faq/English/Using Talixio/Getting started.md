@@ -49,14 +49,23 @@ microphone, and transcription turned on (see *Audio and meeting recordings*).
 On a computer, the menu on the left has eight entries: **Chat**, **Tasks**, **Files** (the library), **Apps**,
 **Notifications**, **Mail**, **People** and, last, **Pilotage** (see *Pilotage*).
 - **⋯ More** holds **Automations** (its **Routines** and **Missions** tabs: scheduled tasks and background work) and **Activity and costs**.
-- Your name at the bottom opens the **account menu**: *My account*, Settings, Usage (Activity and costs), Privacy, Memory, Language,
+- Your name at the bottom opens the **account menu**: *My account*, Settings, Usage (Activity and costs), Language,
   Theme, *Install app* when your browser offers it, *Get help* (this FAQ) and Sign out.
 
 On a phone, the bottom bar shows **Chat**, **Tasks**, **Files**, **Notifications** and **Pilotage**. **⋯ More** holds the
-rest: Automations, Activity and costs, **Apps**, **Mail to handle**, **People**, **Memory**, **Privacy**, **Settings**,
+rest: Automations, Activity and costs, **Apps**, **Mail to handle**, **People**, **My account**, **Settings**,
 *Install app* (when offered) and **Sign out**. There is no account menu on a phone: the theme is also in
 **Settings → Essentials → Appearance**, and the language and the theme are both in *More* → **My account**. *Get help* is only in the
 account menu on a computer.
+
+## The settings
+**Settings** opens on a front page (1.257.0): one line for each thing you can set, in plain words. *About you* (display, notifications,
+sign-in), *Your assistant* (its name, its AI, what it may do alone, its memory), *Your services* (mailbox, calendar, law, connectors),
+*Your data* (privacy, masked data, journal), *Use and costs*, *The server*. Memory, Privacy and Usage are there too. On a phone, the arrow at
+the top left of any page comes back to it. The search finds a setting by its name.
+
+If your assistant was given to you by an organisation, some lines may be missing, and *Decided by your organisation* at the end of the
+page says what was chosen for everyone. Nobody can change that from their own assistant: ask whoever looks after it.
 
 When the server cannot be reached as you sign out, the app says « Not signed out » and stays where it is: your session
 is still open on the server, so try again before you leave a shared computer.

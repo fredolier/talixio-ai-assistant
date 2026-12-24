@@ -13,5 +13,13 @@ the bottom left (under *More* on a phone). It carries the name of the firm. If y
   code sent to you: the page then stays open to your changes for ten minutes, on that device only. With neither, turn one on first
   (Settings → Security).
 
+## What is decided for everyone (1.257.0)
+Under the list of people, three lines hold for the whole firm. Each change is confirmed like the others, and the assistants restart for a few seconds.
+- **Rules**: for instance no link to people outside, always ask before acting, or settings kept by the organisation. A rule already set by
+  your contract shows ticked and cannot be lifted here. Turned off, a rule leaves everything as it was before.
+- **AI**: paste the key of your own provider. It is tried at once, then everyone uses it and nobody sees it again. If your contract comes with
+  an AI, this line is closed. *None* removes yours.
+- **French law**: the client ID and secret of one application made on [PISTE](https://piste.gouv.fr), so that every assistant can search Légifrance.
+
 You never see a colleague's password, link, documents or conversations, nor when they work. Deleting an assistant, changing an
 email address or your offer goes through whoever provides your assistant.

@@ -203,7 +203,7 @@ function libFolderToolsMenu(btn) {
     ...(folder === '/' || lib.readonly ? [] : [owner ? { label: t('Open space'), run: () => { location.hash = '#chat/' + owner.slug; } } : { label: t('New space here'), run: () => openSpaceEditor(null, { folder, name }) }]),
     { label: t('Download zip'), href: `api/library/zip?folder=${encodeURIComponent(folder)}`, download: zipName },
     ...(folder === '/' || lib.readonly ? [] : [
-      { label: t('Share…'), run: () => openShare({ folder }, name) },
+      ...(houseRules().includes('sharing') ? [] : [{ label: t('Share…'), run: () => openShare({ folder }, name) }]),
       ...(lib.guests ? [{ label: t('Invite someone to this folder…'), run: () => openGuests(folder) }] : []),
       { label: t('Rename or move'), run: () => libInline(folder, t('Folder path'), async v => { const { folder: nf } = await post('api/library/folder/move', { from: folder, to: v }); toast(t('Folder renamed')); libGo(nf); }) },
     ]),
@@ -211,7 +211,7 @@ function libFolderToolsMenu(btn) {
     { label: t('Sort by'), head: true },
     sortItem('name', 'Name'), sortItem('kind', 'Type'), sortItem('size', 'Size'), sortItem('changed', 'Modified'),
     { sep: true },
-    { label: t('Shares'), run: () => openSharesManager() },
+    ...(houseRules().includes('sharing') ? [] : [{ label: t('Shares'), run: () => openSharesManager() }]),
     ...(lib.guests ? [{ label: t('People invited'), run: () => openGuests() }] : []),
     { label: t('Recent changes'), run: () => showLibRecent() },
     { label: lib.trash ? t('Trash ({n})', { n: lib.trash }) : t('Trash'), run: () => showLibTrash() },
