@@ -4969,7 +4969,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   --border:light-dark(color-mix(in srgb,var(--paper) 46%,#fff),color-mix(in srgb,var(--paper) 15%,#0a0a0b));--sidebar-border:var(--border);
   --border-strong:light-dark(color-mix(in srgb,var(--paper) 80%,#fff),color-mix(in srgb,var(--paper) 25%,#0a0a0b))}
 :is([data-skin=cabinet],[data-skin=robe],[data-skin=palais],[data-skin=etude]){--font-title:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
-:root[data-skin]:not([data-skin=""]) :is(h1,h2,h3,.brand){font-family:var(--font-title);letter-spacing:0}
+:root[data-skin]:not([data-skin=""]) :is(h1,h2,h3,.brand,#home-title){font-family:var(--font-title);letter-spacing:0}
 [data-skin=cabinet]{--paper:#c9bfa9;--r-sm:3px;--r:4px}
 [data-skin=robe]{--paper:#c4c4c8;--r-sm:0;--r:0}
 [data-skin=palais]{--paper:#cdb8a4;--r-sm:4px;--r:6px}
