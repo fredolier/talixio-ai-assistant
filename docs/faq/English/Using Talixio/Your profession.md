@@ -27,6 +27,12 @@ run and its data stays. The assistant stops proposing it.
   are filled in for you; *Another one* asks for them.
 - To see the technical part again, on one device: Settings → Essentials → Appearance → *Show technical details*.
 
+## Try it on a made-up matter
+For a lawyer, *Today* (or Settings → Essentials → *Your profession*) offers a **demonstration matter**: a dismissal, with five
+documents and three tasks. Everything in it is fictional. The first document says what to try; the draft holds two false references for
+*Check the legal references* to find. *Take away the demonstration matter*, in the same settings, sends its documents and tasks to the trash
+and erases its conversation. If you put files of your own in it, move them first.
+
 ## Your colours and your logo
 Settings → Essentials → *Your colours*, with or without a profession: the name of your organisation, a theme (*Talixio*,
 *Chambers*, *Robe*, *Courthouse*, *Counsel* or *Study*), your own main colour and your logo (64 KB at most). They show on all your devices, on the sign-in page, and on

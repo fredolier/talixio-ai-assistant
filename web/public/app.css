@@ -4925,6 +4925,9 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #trade-form :is(.trade-change,.trade-steps){width:100%;padding:var(--sp-3) var(--sp-4);border:1px solid var(--border);border-radius:var(--r);background:var(--muted);font-size:var(--fs-3)}
 #trade-form :is(.trade-change,.trade-steps) ul{margin:var(--sp-2) 0 0;padding:0;list-style:none;display:grid;gap:var(--sp-2)}
 #trade-form .trade-change p{margin:var(--sp-2) 0 0}
+/* 1.260.0: the made-up matter to try the assistant on */
+.demo-card{margin-top:var(--sp-4);display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);font-size:var(--fs-3)}
+.demo-card p{margin:0;flex:1 1 var(--w-popover)}
 #trade-form .trade-steps li{display:flex;align-items:center;gap:var(--sp-2)}
 #trade-form .trade-steps li.done{color:var(--muted-foreground)}
 #trade-form .trade-steps li.done svg{color:var(--status-done)}

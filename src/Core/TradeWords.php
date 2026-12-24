@@ -138,6 +138,11 @@ final class TradeWords
         'This document is in a Secret space: nothing leaves the server.' => [
             'This document is in a Secret matter: nothing leaves the server.',
             'Ce document est dans une affaire secrète : rien ne sort du serveur.'],
+        'Try it on a made-up example: its documents, its tasks, nothing real. You can take it away at any time.' => [
+            'Try it on a made-up matter: its documents, its tasks, nothing real. You can take it away at any time.',
+            'Essayez sur une affaire fictive : ses documents, ses tâches, rien de réel. Vous pouvez la retirer à tout moment.'],
+        'Open the demonstration' => ['Open the demonstration matter', 'Ouvrir l’affaire de démonstration'],
+        'Take away the demonstration' => ['Take away the demonstration matter', 'Retirer l’affaire de démonstration'],
         'Secret space: nothing from it can be shared outside.' => [
             'Secret matter: nothing from it can be shared outside.',
             'Affaire secrète : rien ne peut en être partagé à l’extérieur.'],

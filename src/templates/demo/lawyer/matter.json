@@ -1,0 +1,11 @@
+{
+  "name": "Démonstration (affaire fictive)",
+  "folder": "/Affaire de démonstration",
+  "color": "#2563eb",
+  "instructions": "Affaire entièrement fictive, pour essayer l'assistant. Aucune personne, société ou décision de juge n'y est réelle, sauf les textes de loi cités. Le cabinet défend la salariée, Camille Exemple.",
+  "tasks": [
+    { "title": "Relire le projet de conclusions et vérifier ses références", "days": 3 },
+    { "title": "Demander à la cliente ses relevés de badge", "days": 7 },
+    { "title": "Communiquer les pièces à la partie adverse", "days": 21 }
+  ]
+}

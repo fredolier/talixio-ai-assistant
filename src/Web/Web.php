@@ -290,8 +290,9 @@ final class Web
             $path === '/api/channels' => $this->channels(),
             $path === '/api/settings' && $m === 'GET' => ['groups' => Settings::describe($this->app->cfg->dataDir)],
             str_starts_with($path, '/api/pii') => $this->pii($path, $m, $b), // pseudonymisation (1.65.0)
-            $path === '/api/trade' && $m === 'GET' => $this->app->trade()->page(), // 1.244.0: the profession, and the features that show
+            $path === '/api/trade' && $m === 'GET' => $this->app->trade()->page() + ['demo' => $this->app->demoMatter()->state()], // 1.244.0: the profession, and the features that show
             $path === '/api/trade' && $m === 'POST' => ($errors = $this->app->trade()->save((string)($b['trade'] ?? ''), isset($b['off']) && is_array($b['off']) ? $b['off'] : null)) ? ['errors' => $errors, 'error' => implode(' ', $errors)] : ['ok' => true],
+            $path === '/api/trade/demo' && $m === 'POST' => empty($b['remove']) ? $this->app->demoMatter()->create() : $this->app->demoMatter()->remove(), // 1.260.0
             $path === '/api/theme' && $m === 'GET' => $this->app->theme()->page(),
             $path === '/api/gauge' && $m === 'GET' => $this->app->aiGauge()->data(),
             $path === '/api/settings' && $m === 'POST' => $this->saveSettings($b),

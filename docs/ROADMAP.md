@@ -159,6 +159,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.255.0): the look on the installed app's icon and name, and in the emails; the server's sentences in the profession's words;
   the lawyer's pages gone over on a phone.
 - Done (1.260.0): the legal references of a document looked up at their source (`docs/design/law-references.md`).
+- Done (1.260.0): a made-up matter to try the assistant on (`DemoMatter`; its texts in `src/templates/demo/<profession>/`), in French only.
 - Left (references): the European Court of Human Rights and the administrative courts of first instance, which no source here holds; an article
   of a law, read in its text; the reference shown in the document itself; the same check asked in the conversation or by voice.
 - To check: the references with a real PISTE account (the names of its search fields come from public documentation).

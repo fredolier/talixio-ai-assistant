@@ -142,7 +142,7 @@ final class Trade
 
     public function __construct(private App $app) {}
 
-    private function id(): string { return $this->app->cfg->trade; }
+    public function id(): string { return $this->app->cfg->trade; }
 
     /** Whether a tool belongs to a feature out of sight. */
     public static function hides(array $off, string $tool): bool

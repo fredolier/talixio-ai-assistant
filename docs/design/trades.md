@@ -65,6 +65,12 @@ colours*, or by the server, for a customer's file in talixio-debian:
   logo sees `TALIXIO_NAME` there. What a page calls the organisation is `orgName()` (`Theme::organisation()` on the server): the name,
   else the profession's word for *My organisation* (*My firm* for a lawyer).
 
+## A made-up matter (1.260.0)
+`DemoMatter` makes a fictional space for a profession that has one, from data: `src/templates/demo/<profession>/` (its name, folder, colour and
+tasks in `matter.json`, its documents beside it; `{day:-48}` is a day counted from today). It is made only when asked for, and taken away whole.
+It refuses to go while the person's own files are in it: without the space, they would lose its level. Another profession gets
+one by adding its folder. Its texts are in French only.
+
 ## The gauge
 `AiGauge` gives one share, when it comes back, and about how many questions are left (from the last 30 days, ten at least).
 It adds nothing up: the figures are those of `Budget`, or of the Claude plan's week without a budget. Four cases: `included`,

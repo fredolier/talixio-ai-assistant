@@ -28,6 +28,12 @@ ses routines tournent encore et ses données restent. L'assistant ne la propose 
   passe. Les serveurs sont remplis pour vous ; *Une autre* vous les demande.
 - Pour revoir la partie technique, sur un appareil : Réglages → Essentiel → Apparence → *Afficher les détails techniques*.
 
+## Essayer sur une affaire fictive
+Pour un avocat, *Aujourd'hui* (ou Réglages → Essentiel → *Votre métier*) propose une **affaire de démonstration** : un licenciement, avec
+cinq documents et trois tâches. Tout y est fictif. Le premier document dit quoi essayer ; le projet de conclusions contient deux références
+fausses, à trouver avec *Vérifier les références juridiques*. *Retirer l'affaire de démonstration*, dans les mêmes réglages, envoie ses
+documents et ses tâches à la corbeille et efface sa conversation. Si vous y avez mis vos propres fichiers, déplacez-les d'abord.
+
 ## Vos couleurs et votre logo
 Réglages → Essentiel → *Vos couleurs*, avec ou sans métier : le nom de votre organisation, un thème (*Talixio*,
 *Cabinet*, *Robe noire*, *Palais*, *Conseil* ou *Étude*), votre couleur principale et votre logo (64 Ko au plus). Ils s'affichent sur tous vos appareils, sur la page de

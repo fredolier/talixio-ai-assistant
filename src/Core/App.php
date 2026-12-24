@@ -283,6 +283,7 @@ final class App
     public function shares(): Shares { return new Shares($this); }
     public function theme(): Theme { return new Theme($this->cfg); }
     public function trade(): Trade { return new Trade($this); }
+    public function demoMatter(): DemoMatter { return new DemoMatter($this); }
     public function aiGauge(): AiGauge { return new AiGauge($this); }
     public function guests(): Guests { return $this->guests ??= new Guests($this); }
     public function privacy(): Privacy { return $this->privacy ??= new Privacy($this); }

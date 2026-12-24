@@ -51,7 +51,8 @@ function tradeCard() {
         <p class="muted small">${esc(t('Unticked, a feature is only out of sight: its routines still run and its data stays.'))}</p>
         <div class="trade-grid">${d.features.map(f => `<label class="check"><input type="checkbox" name="feature" value="${esc(f.id)}"${on(f) ? ' checked' : ''}${f.included ? '' : ' disabled'}><span><b>${esc(t(f.name))}</b><small class="muted">${esc(t(f.included ? f.about : 'Not part of your assistant.'))}</small></span></label>`).join('')}</div></details>
       <button class="btn btn-primary" type="submit">${esc(t('Save'))}</button>
-    </form>`;
+    </form>${changed ? '' : demoCard(d.demo)}`;
+  demoWire($('#trade-card'));
   const form = $('#trade-form');
   form.querySelectorAll('[name=trade]').forEach(r => r.onchange = () => { TRADE.pick = r.value; tradeCard(); $(`#trade-form [name=trade]:checked`).focus(); });
   form.querySelector('details').ontoggle = e => { if (!changed) TRADE.open = e.target.open; };

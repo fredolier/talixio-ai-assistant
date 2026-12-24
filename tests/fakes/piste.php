@@ -28,7 +28,7 @@ $answer = function (array $results, string $total) use ($mode): void {
 $in = json_decode($body, true); $crit = $in['recherche']['champs'][0]['criteres'][0] ?? [];
 if (($crit['typeRecherche'] ?? '') === 'EXACTE') {
     $filters = array_column($in['recherche']['filtres'], null, 'facette'); $code = $filters['NOM_CODE']['valeurs'][0] ?? '';
-    $articles = ['Code civil' => ['1103' => 'VIGUEUR', '1240' => 'VIGUEUR', '1382-9' => 'ABROGE'], 'Code du travail' => ['L1221-1' => 'VIGUEUR', 'L1234-5' => 'VIGUEUR'], 'Code de procédure civile' => ['700' => 'VIGUEUR']];
+    $articles = ['Code civil' => ['1103' => 'VIGUEUR', '1240' => 'VIGUEUR', '1382-9' => 'ABROGE'], 'Code du travail' => ['L1221-1' => 'VIGUEUR', 'L1234-5' => 'VIGUEUR', 'L1232-1' => 'VIGUEUR', 'L1232-6' => 'VIGUEUR', 'L1234-9' => 'VIGUEUR', 'L1235-1' => 'VIGUEUR', 'L1235-3' => 'VIGUEUR'], 'Code de procédure civile' => ['700' => 'VIGUEUR']];
     $titles = [
         'LODA_ETAT' => ['78-17' => ['LEGITEXT000000000078', 'Loi n° 78-17 du 6 janvier 1978 relative à l\'informatique, aux fichiers et aux libertés']],
         'JORF' => ['2016-1321' => ['JORFTEXT000000001321', 'LOI n° 2016-1321 du 7 octobre 2016 pour une République numérique (1)']],
@@ -45,7 +45,7 @@ if (($crit['typeRecherche'] ?? '') === 'EXACTE') {
     $answer($t ? [['titles' => [['id' => $t[0], 'title' => $t[1]]]]] : [], 'totalResultNumber'); return;
 }
 if ($path === '/cassation/judilibre/v1.0/search' && ($q['operator'] ?? '') === 'exact') {
-    $of = ['cc' => [['id' => 'dec-1', 'number' => '21-12.345', 'decision_date' => '2022-03-15'], ['id' => 'dec-2', 'number' => '05-13.255', 'decision_date' => '2006-10-06']],
+    $of = ['cc' => [['id' => 'dec-1', 'number' => '21-12.345', 'decision_date' => '2022-03-15'], ['id' => 'dec-4', 'number' => '21-14.490', 'decision_date' => '2022-05-11'], ['id' => 'dec-2', 'number' => '05-13.255', 'decision_date' => '2006-10-06']],
         'ca' => [['id' => 'dec-3', 'number' => '21/01234', 'decision_date' => '2023-01-12']], 'tj' => []];
     $answer(array_values(array_filter($of[$q['jurisdiction'] ?? 'cc'] ?? [], fn($d) => $d['number'] === $q['query'])), 'total'); return;
 }

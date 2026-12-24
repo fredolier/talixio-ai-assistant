@@ -11,6 +11,8 @@ and with `talixio version`. Each delivery raises it and adds a line here.
     *to check by hand*. *Found* means that the text exists, not that it says what the document makes it say.
   - No AI is used, and only the numbers are sent, never the document. From a Secret space, nothing is.
   - The button shows for a profession with French & EU law, or once a PISTE account is connected.
+- **A made-up matter to try the assistant on**, for a lawyer: five documents and three tasks, all fictional, with two false references
+  to find. Made on request from *Today* or Settings → Essentials → *Your profession*, and taken away from there.
 
 ## 1.256.0 (2026-12-24)
 - **My account**: one page for what is yours. Your name at the bottom left, then *My account*; on a phone, *More* → *My account*.

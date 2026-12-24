@@ -76,6 +76,24 @@ export default async ({ browser, root, check }) => {
     broken = false; await p.click('#viewer-refs [data-vr=go]'); await p.waitForFunction(() => !document.querySelector('#viewer-refs [data-verdict=""]') && document.querySelector('#viewer-refs [data-vr=again]'));
     check('references 1260: the others are looked up afterwards', (await group('missing')).length === 2 && !await p.$('#viewer-refs .va-err'));
 
+    // the demonstration: made from Today, its draft holds two false references; taken away from the profession's card
+    await p.evaluate(() => { fullViewer(false); ftabLeave(); location.hash = '#home'; }); await idle(p);
+    await p.waitForSelector('#home-start [data-demo=open]'); await snap('4-aujourdhui');
+    await p.click('#home-start [data-demo=open]'); await p.waitForFunction(() => lib.file?.name.startsWith('1 - ') && !document.querySelector('#viewer').hidden, null, { timeout: 15000 }); await idle(p);
+    check('demo 1260: the made-up matter opens on what to read first, in its own space', await p.evaluate(() => spaceOf(state.space).name === 'Démonstration (affaire fictive)' && lib.file.folder === spaceOf(state.space).folder) && /Confidentiel/.test(await p.textContent('#viewer-status')));
+    await snap('5-demonstration');
+    await p.evaluate(async () => openFile((await api('api/library?folder=' + encodeURIComponent(lib.file.folder))).files.find(f => f.name.startsWith('5 - ')).id)); await p.waitForFunction(() => lib.file.name.startsWith('5 - ')); await idle(p);
+    await p.click('#viewer-refs-btn'); await done();
+    const demo = await group('missing');
+    check('demo 1260: the two references false on purpose are not found', demo.includes('art. L. 1235-99, Code du travail') && demo.includes('Cour de cassation, 14/02/2019, n° 17-99.999'), JSON.stringify(demo));
+    await snap('6-demonstration-references');
+    await p.evaluate(() => { ftabLeave(); location.hash = '#settings/essentials'; }); await p.waitForSelector('#trade-card [data-demo=remove]', { state: 'attached' });
+    p.once('dialog', d => d.accept());
+    await p.evaluate(() => document.querySelector('#trade-card [data-demo=remove]').click());
+    await p.waitForFunction(() => !document.querySelector('#trade-card [data-demo=remove]') && !state.spaces.some(s => /fictive/.test(s.name)), null, { timeout: 10000 });
+    check('demo 1260: taken away, the assistant is back in General', await p.evaluate(() => state.space === 0));
+    await p.evaluate(() => { location.hash = '#library/Affaire Exemple'; }); await idle(p); await open(brief); if (!await p.isVisible('#viewer-refs')) await p.click('#viewer-refs-btn');
+
     await p.setViewportSize({ width: 390, height: 844 }); await idle(p);
     const wide = await p.evaluate(() => { const b = document.querySelector('#viewer-refs').getBoundingClientRect(); return { w: Math.round(b.width), out: document.documentElement.scrollWidth - innerWidth, cut: [...document.querySelectorAll('#viewer-refs *')].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1).length }; });
     check('references 1260: on a phone the panel takes the width, nothing is cut', wide.w >= 380 && wide.out <= 0 && wide.cut === 0, JSON.stringify(wide));
