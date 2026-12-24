@@ -48,6 +48,8 @@ final class Welcome
             if ($error === '') {
                 $this->app->store->set(self::KEY, ''); // used
                 Settings::setPassword($this->app->cfg->dataDir, $pw); // every device signs in again; two-step sign-in stays as it is
+                $auth = new Auth($this->app); // 1.249.0: the link came by email to the address the codes go to: this browser proved it reads it
+                if ($auth->signinEmailLocked()) (new KnownBrowsers($this->app, $auth))->remember('');
                 header('Cache-Control: no-store'); header('Location: ' . Config::basePath() . '/', true, 303);
                 return;
             }

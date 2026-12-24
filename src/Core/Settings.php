@@ -217,6 +217,10 @@ final class Settings
                 ['TALIXIO_TEAM_WAKE', 'When a mission ends', 'select', 'On: the assistant reads the report of a mission given from the chat, does the next step you already asked for, and writes to you with only the decisions left to you. Off: a plain notice.', ['on' => 'the assistant takes it up', 'deep' => 'the assistant takes it up with its strongest model', 'off' => 'a plain notice']],
                 ['TALIXIO_TEAM_LIBRARY_FOLDER', 'Library folder open to the team', 'text', 'One folder and its subfolders, for example /Talixio. Empty: the whole library (a Confidential or Secret space\'s folder always stays out).'],
             ]],
+            'signin' => ['How long a sign-in lasts', '', [
+                ['TALIXIO_SESSION_HOURS', 'Sign in again after', 'select', 'Counted from the sign-in, on every device. Shorter is safer on a computer others can reach.', self::SESSION_CHOICES],
+                ['TALIXIO_SIGNIN_TRUST_DAYS', 'Ask a known browser for the emailed code again after', 'select', 'With the code by email on.', self::TRUST_CHOICES],
+            ]],
             'browser' => ['Browser and approvals', '', [
                 ['TALIXIO_BROWSER', 'Browser', 'select', 'Installed with install.sh --with-browser.', ['auto' => 'on when installed', 'off' => 'off']],
                 ['TALIXIO_BROWSER_LANG', 'Browser language', 'text', 'fr-FR'],
@@ -266,9 +270,13 @@ final class Settings
         'notify' => 'channels', 'email' => 'channels', 'signal' => 'channels', 'telegram' => 'channels',
         'mailbox' => 'accounts', 'calendar' => 'accounts', 'spotify' => 'accounts', 'legifrance' => 'accounts', 'team' => 'accounts', 'infra' => 'accounts', 'dolibarr' => 'accounts', 'business' => 'accounts',
         'search' => 'library', 'documents' => 'library', 'models' => 'model', 'learning' => 'learning',
-        'browser' => 'security', 'shell' => 'security', 'privacy' => 'security',
+        'signin' => 'security', 'browser' => 'security', 'shell' => 'security', 'privacy' => 'security',
         'maintenance' => 'system', 'advanced' => 'system',
     ];
+
+    /** 1.249.0: how long a sign-in lasts (hours), and how long a browser that gave the emailed code is known (days). The server's admin page and a client's file take the same values. */
+    public const SESSION_CHOICES = ['0' => '30 days (default)', '8' => '8 hours', '12' => '12 hours', '24' => '1 day', '168' => '7 days', '2160' => '90 days'];
+    public const TRUST_CHOICES = ['0' => 'Every sign-in', '7' => '7 days', '30' => '30 days', '90' => '90 days'];
 
     /** Rarely changed: folded under "Advanced settings" in their group. */
     public const ADVANCED = [
@@ -307,7 +315,7 @@ final class Settings
         'TALIXIO_BROWSER' => 'auto', 'TALIXIO_BROWSER_LANG' => 'en-US', 'TALIXIO_BROWSER_ALLOW_PRIVATE' => '0', 'TALIXIO_BROWSER_NO_SANDBOX' => '0',
         'TALIXIO_APPROVAL_WAIT_SECONDS' => '600', 'TALIXIO_LEARN' => '1', 'TALIXIO_MIND' => '1', 'TALIXIO_GRAPH' => '0', 'TALIXIO_GRAPH_DAILY' => '100', 'TALIXIO_GEMINI_PAID' => '0', 'TALIXIO_NOTIFY_NEUTRAL' => '0', 'TALIXIO_LEARN_MIN_STEPS' => '4', 'TALIXIO_BACKUP_KEEP' => '7',
         'TALIXIO_BACKUP_FILES' => '1', 'TALIXIO_AUTO_UPDATE' => '0', 'TALIXIO_CLAUDE_BIN' => 'claude', 'TALIXIO_SIGNAL_CLI' => 'signal-cli',
-        'TALIXIO_RECALL_MIN_SIMILARITY' => '0.5', 'TALIXIO_SHELL' => 'off', 'TALIXIO_AUTO_FILE' => 'suggest', 'TALIXIO_GUESTS' => '0', 'TALIXIO_MAIL_TRIAGE' => '1', 'TALIXIO_SHELL_NETWORK' => '0', 'TALIXIO_SHELL_TIMEOUT' => '120', 'TALIXIO_DEEP_REASONING_EFFORT' => '',
+        'TALIXIO_RECALL_MIN_SIMILARITY' => '0.5', 'TALIXIO_SESSION_HOURS' => '0', 'TALIXIO_SIGNIN_TRUST_DAYS' => '30', 'TALIXIO_SHELL' => 'off', 'TALIXIO_AUTO_FILE' => 'suggest', 'TALIXIO_GUESTS' => '0', 'TALIXIO_MAIL_TRIAGE' => '1', 'TALIXIO_SHELL_NETWORK' => '0', 'TALIXIO_SHELL_TIMEOUT' => '120', 'TALIXIO_DEEP_REASONING_EFFORT' => '',
         'TALIXIO_SOVEREIGN' => 'ovhcloud', 'TALIXIO_SOVEREIGN_ONLY' => '0', 'TALIXIO_EU_LOCK_MODE' => 'enforce', 'TALIXIO_MISTRAL_BATCH' => '1',
         'TALIXIO_TOOL_LOG_DAYS' => '90', 'TALIXIO_AGENT_MESSAGES_DAYS' => '30', 'TALIXIO_FED_QUESTIONS_DAYS' => '90', 'TALIXIO_FED_INBOX_DAYS' => '180', 'TALIXIO_MIND_DAYS' => '365', 'TALIXIO_USAGE_DETAIL_DAYS' => '90', 'TALIXIO_MAIL_DAYS' => '90', 'TALIXIO_TOOLS' => 'auto', 'TALIXIO_ESCALATE' => 'auto',
     ];
@@ -495,6 +503,20 @@ final class Settings
     public static function setTotp(string $dataDir, string $secret): void
     {
         self::change($dataDir, function (array $over) use ($secret) { if ($secret === '') unset($over['TALIXIO_TOTP_SECRET']); else $over['TALIXIO_TOTP_SECRET'] = $secret; return [$over, null]; });
+    }
+
+    /** A phone was lost (1.249.0): nothing asked after the password any more, and a new epoch, which every way in is made
+     *  under (Auth::passwordGeneration): the sessions, passkeys and known browsers from before stop working. */
+    public static function lostPhone(array $over): array
+    {
+        unset($over['TALIXIO_TOTP_SECRET'], $over['TALIXIO_SIGNIN_EMAIL']);
+        return ['TALIXIO_SIGNIN_EPOCH' => bin2hex(random_bytes(8))] + $over;
+    }
+
+    /** The address the sign-in codes go to ('' turns them off). Changed with the password and a code only, so not a field of the page. */
+    public static function setSigninEmail(string $dataDir, string $email): void
+    {
+        self::change($dataDir, function (array $over) use ($email) { if ($email === '') unset($over['TALIXIO_SIGNIN_EMAIL']); else $over['TALIXIO_SIGNIN_EMAIL'] = $email; return [$over, null]; });
     }
 
     public static function write(string $dataDir, array $over): void

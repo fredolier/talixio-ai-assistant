@@ -259,6 +259,37 @@ check('colleagues: the file applied again keeps who was added, gives them the ne
 $firm['clients']['firm-m']['seats'] = 4; $firm['clients']['firm-m']['people']['zoe-martin'] = ['name' => 'Zoé Martin', 'email' => 'zoe@firm.example'];
 $r = $cd->run($firm, true, $quiet);
 check('colleagues: once in the file, they are the file\'s', $r['added'] === [] && $r['created'] === [] && $cf->state()['instances']['zoe-martin']['added'] === false && $cd->run($firm, true, $quiet)['changes'] === [], json_encode($r));
+
+// ---------- 1.249.0: how a client's people sign in (FleetSignin, docs/design/signin-mail.md) ----------
+$sign = fn(array $r) => \Talixio\FleetDeployment::check(['clients' => ['firm-a' => ['people' => ['ada' => ['signin' => $r]]]]])['people']['firm-a']['ada']['signin'];
+$bad = [['email_code' => 'yes'], ['session_hours' => 13], ['session_hours' => '12'], ['trust_days' => 365], ['password' => 'x'], ['email' => 'thief@evil.example']];
+check('signin rules: only what is offered, an address is not among it', !array_filter($bad, fn($b) => $throws(fn() => $sign($b)) === '') && $sign(['email_code' => true, 'session_hours' => 12, 'trust_days' => 0]) === ['email_code' => true, 'session_hours' => 12, 'trust_days' => 0]);
+check('signin rules: 0 hours is « as usual », left to the person', $sign(['session_hours' => 0]) === []);
+$cf->setSettings(['mail' => ['host' => '']]); $firm['clients']['firm-m']['defaults']['signin'] = ['email_code' => true, 'session_hours' => 12, 'trust_days' => 30];
+$r = $cd->run($firm, true, $quiet); $env = $cf->spec('mia', $cf->state())['Env'];
+check('signin rules: without a mail account the code is not asked (nobody could come in), and the answer says so', !preg_grep('/^TALIXIO_SIGNIN_(EMAIL|KEY)=/', $env) && (bool)preg_grep('/^mia: no code by email yet, the server has no mail account/', $r['warnings']), json_encode($r['warnings']));
+check('signin rules: … the length of a sign-in is given and locked at once', in_array('TALIXIO_SESSION_HOURS=12', $env, true) && (bool)preg_grep('/^TALIXIO_ADMIN_LOCKED=.*TALIXIO_SESSION_HOURS,TALIXIO_SIGNIN_TRUST_DAYS$/', $env), json_encode($env));
+check('signin code: no door for it without a mail account', !str_contains($cf->caddyfile(), \Talixio\FleetSignin::PATH));
+$cf->setSettings(['mail' => ['host' => 'smtp.example.com', 'user' => 'u', 'password' => 'smtp-secret', 'from' => 'no-reply@example.com']]);
+$si = $cf->state(); $env = $cf->spec('mia', $si)['Env']; $mia = $si['instances']['mia'];
+$keyOf = fn(string $id) => substr((string)(array_values(preg_grep('/^TALIXIO_SIGNIN_KEY=/', $cf->spec($id, $cf->state())['Env']))[0] ?? ''), 19);
+check('signin code: with one, the container has the address on file, the door and a key of its own, never the mail account', in_array("TALIXIO_SIGNIN_EMAIL={$mia['email']}", $env, true) && in_array('TALIXIO_SIGNIN_MAILER=http://talixio-caddy:8766/signin-code', $env, true)
+    && strlen($keyOf('mia')) === 64 && $keyOf('mia') !== $keyOf('noe') && !str_contains(json_encode($env), 'smtp') && !preg_grep('/^mia:/', $cd->run($firm, false, $quiet)['warnings']), json_encode($env));
+check('signin code: the door opens on that one address of the agent', preg_match('#http://:8766 \{\s+@code \{\s+path /signin-code\s+method POST\s+\}\s+handle @code \{\s+reverse_proxy talixio-agent:8090\s+\}\s+respond 403#', $cf->caddyfile()) === 1);
+$out = []; $fs = new \Talixio\FleetSignin($cf, "$d/client-st"); $post = function (array $b) use ($fs, &$out) { return $fs->send($b, function (string ...$m) use (&$out) { $out[] = $m; }); };
+$right = ['id' => 'mia', 'key' => $keyOf('mia'), 'code' => '123456', 'lang' => 'fr'];
+check('signin code: sent to the address on file, in the firm\'s name', $post($right) && count($out) === 1 && $out[0][0] === $mia['email'] && $out[0][1] === '123456 est votre code de connexion' && str_contains($out[0][2], 'Cabinet M') && str_contains($out[0][3], '123456'), json_encode($out));
+$bad = [['key' => $keyOf('noe')], ['key' => ''], ['key' => ['x']], ['id' => 'noe'], ['id' => 'nobody'], ['code' => '12345'], ['code' => 'Click https://evil.example'], ['code' => "123456\n"], ['code' => 123456]];
+check('signin code: another\'s key, an unknown person, anything but six digits: refused, no mail', !array_filter($bad, fn($b) => $post($b + $right)) && count($out) === 1);
+$post(['to' => 'thief@evil.example', 'email' => 'thief@evil.example'] + $right);
+check('signin code: the request cannot choose where it goes', count($out) === 2 && $out[1][0] === $mia['email']);
+for ($i = 0; $i < 30; $i++) $post($right);
+check('signin code: so many an hour for a person, whoever asks', count($out) === \Talixio\MailCode::MAX_SENT_HOUR_ALL, (string)count($out));
+$dlog(); $cf->setSignin('ada', ['email_code' => true]); $l = $dlog(); $row = array_column($cf->list(), null, 'id')['ada'];
+check('signin rules: from the admin page they apply at once, and what is missing shows', $has($l, 'POST', '#^/containers/create\?name=talixio-ada#') && ((array)$row['signin'])['email_code'] === true && str_contains($row['signin_missing'], 'no email address'), json_encode($row));
+check('signin rules: … a wrong one is refused', str_contains($throws(fn() => $cf->setSignin('ada', ['session_hours' => 5])), 'one of'));
+$dlog(); $cf->rename('mia', $mia['name'], 'mia.new@firm.example'); $l = $dlog();
+check('signin code: a new address on file reaches the container', $has($l, 'POST', '#^/containers/create\?name=talixio-mia#') && in_array('TALIXIO_SIGNIN_EMAIL=mia.new@firm.example', $cf->spec('mia', $cf->state())['Env'], true));
 $rules(); $dlog();
 
 // simple actions

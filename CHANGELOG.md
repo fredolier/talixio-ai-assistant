@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.249.0 (2026-12-24)
+- **A code by email when you sign in.** After the password, a browser the assistant does not know asks for a 6-digit code sent to
+  your address. It is not asked again there for 30 days. A passkey or an authenticator app stands for it. Off by default:
+  Settings → Security → *Code by email*. Turning it on signs your other devices out once.
+- **How long a sign-in lasts** is a setting: 8 hours to 90 days, counted from the sign-in, or 30 days without use as before.
+- On a server with several people, the admin page (*Sign-in…*) and the client's file (`signin`) set both, for a whole firm or one
+  person.
+- **Lost phone (security):** turning two-step sign-in off from the admin page, or with `talixio totp off`, left the phone's
+  passkey and open session working. It now signs every device out and drops the passkeys and notifications.
+- You are told when your administrator resets your password or your two-step sign-in.
+- `talixio signin-email off` turns the code by email off when the mailbox is lost.
+
 ## 1.248.0 (2026-12-24)
 - The person who manages a firm looks after its people from their own assistant: add someone within the offer, suspend or reopen
   an access, send a new access link. The page carries the firm's name (*Mon cabinet* for a lawyer without one). Each change asks

@@ -35,9 +35,16 @@
     <input id="password" type="password" autocomplete="current-password" required autofocus>
     <div id="code-row" hidden>
       <label for="login-code">Code from your authenticator app</label>
-      <input id="login-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="123456">
+      <input id="login-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7">
+      <div id="mail-code" class="login-mail" hidden>
+        <label id="login-remember-row" class="check"><input id="login-remember" type="checkbox" checked> <span id="login-remember-text"></span></label>
+      </div>
     </div>
     <button class="btn btn-primary" type="submit">Sign in</button>
+    <div id="mail-code-acts" class="login-mail-acts" hidden>
+      <button id="mail-code-again" class="btn btn-quiet small" type="button">Send another code</button>
+      <button id="mail-code-back" class="btn btn-quiet small" type="button">Back</button>
+    </div>
     <p id="login-error" class="error" role="alert"></p>
     <div id="login-via" class="login-via" hidden></div>
   </form>
@@ -826,6 +833,29 @@
               <p class="muted small">Sign in with your fingerprint, your face or the device's PIN, instead of the password and the authenticator code. The key stays on the device (on Android, in Google Password Manager); this server keeps only its public part. The password still works. Changing it deletes every passkey.</p>
               <p id="passkey-state" class="small" role="status"></p>
               <ul id="passkey-list" class="device-list"></ul>
+            </div>
+            <div class="card set-card" id="mailstep-card">
+            <h4>Code by email <span id="mailstep-badge" class="muted small"></span></h4>
+            <div class="fields">
+              <p class="muted small">After your password, a browser this assistant does not know must give a 6-digit code sent to your email address. Someone who learns your password still can't get in. A passkey needs no code.</p>
+              <p id="mailstep-locked" class="small" hidden></p>
+              <p id="mailstep-nomail" class="small" hidden>Set up the assistant's email first, in <a href="#settings/channels">Channels</a>: the codes are sent with it.</p>
+              <form id="mailstep-setup" hidden>
+                <label for="mailstep-email">Email address</label><input id="mailstep-email" type="email" autocomplete="email" required>
+                <div class="row"><button class="btn btn-primary" type="submit">Send me a code</button><span id="mailstep-setup-state" class="muted small" role="status"></span></div>
+              </form>
+              <form id="mailstep-enable" hidden>
+                <p id="mailstep-sent" class="small"></p>
+                <label for="mailstep-code">Code received by email</label><input id="mailstep-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required>
+                <label for="mailstep-pw">Password</label><input id="mailstep-pw" type="password" autocomplete="current-password" required>
+                <div class="row"><button class="btn btn-primary" type="submit">Confirm and turn on</button><button id="mailstep-back" class="btn btn-quiet" type="button">Back</button><span id="mailstep-state" class="muted small" role="status"></span></div>
+              </form>
+              <form id="mailstep-disable" hidden>
+                <p id="mailstep-to" class="small"></p>
+                <label for="mailstep-dis-pw">Password</label><input id="mailstep-dis-pw" type="password" autocomplete="current-password" required>
+                <div class="row"><button class="btn danger" type="submit">Turn off</button><span id="mailstep-dis-state" class="muted small" role="status"></span></div>
+              </form>
+            </div>
             </div>
             <div class="card set-card" id="totp-card">
             <h4>Two-step sign-in <span id="totp-badge" class="muted small"></span></h4>

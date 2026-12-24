@@ -102,6 +102,16 @@ Actions → *Métier, fonctions et quota d'IA…* (depuis 1.244.0) :
   personne dépense avec sa propre clé compte aussi.
 - Le changement s'applique quand l'assistant est recréé : *Reconstruire le conteneur*, ou la prochaine mise à jour.
 
+## La connexion, assistant par assistant (depuis 1.249.0)
+*Actions* → **Connexion…** :
+- **Code par mail** : un navigateur que l'assistant ne connaît pas donne, après le mot de passe, un code envoyé à l'adresse de la
+  personne. C'est le serveur qui l'envoie, avec sa propre boîte (`talixio-assistant mail`). Sans cette boîte, ou sans adresse, le
+  code n'est pas demandé, et la page le dit.
+- **Durée d'une connexion**, et combien de temps un navigateur reste reconnu.
+
+Ce que vous choisissez ici est verrouillé dans les Réglages de la personne. L'assistant redémarre. Le fichier d'un client règle la
+même chose avec `signin`.
+
 ## Un serveur installé depuis le fichier d'un client (depuis 1.246.0)
 Le paquet Debian `talixio-assistant` installe ce serveur et ses assistants à partir d'un seul fichier, sans la page
 d'administration : `sudo talixio-assistant apply client.json --check` dit ce qui changerait, et la même commande sans

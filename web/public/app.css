@@ -1387,6 +1387,7 @@ a.cite.folder svg{fill:none;stroke:currentColor;stroke-width:2}
 #eu-card .row{flex-wrap:wrap} #eu-card #eu-state:not(:empty){flex-basis:100%} 
 #eu-card .ok{color:var(--brand)} #eu-card .bad{color:var(--destructive)} #eu-card ul{margin:4px 0 0;padding-left:var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-1)} #eu-card #eu-outside p{margin:8px 0 0}
 .set-card .fields{margin-top:4px}
+.set-card .fields>form{display:grid;gap:var(--sp-3)} .set-card .fields>form>*{margin:0}
 .field .fbody{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0;flex:1}
 .field.cond-off,.nomatch{display:none!important}
 details.adv{border-top:1px solid var(--border);margin-top:4px;padding-top:var(--sp-2)}
@@ -3676,6 +3677,12 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #login .login-card button[type=submit]{width:100%}
 #login .login-card p.login-or{margin:var(--sp-1) 0 0;font-size:var(--fs-2);text-align:center}
 #login #login-form.pairing > #passkey-go, #login #login-form.pairing > #passkey-or{display:none}
+/* 1.249.0: the code sent by email: the password steps aside */
+#login #login-form.mail-code > label[for=password], #login #login-form.mail-code > #password, #login #login-form.mail-code > #passkey-go, #login #login-form.mail-code > #passkey-or{display:none}
+#login #code-row{display:flex;flex-direction:column;gap:var(--sp-2)}
+#login #login-form.mail-code #login-code{font-size:var(--fs-6);letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
+#login .login-card .login-mail .check{display:flex;align-items:center;gap:var(--sp-2);font-weight:400}
+#login .login-mail-acts{display:flex;justify-content:space-between;gap:var(--sp-2)}
 #login #login-error{font-size:var(--fs-2);color:var(--destructive)}
 
 /* the assistant's mark beside an answer: left of the reading column, from 1024 px (no room on a phone) */

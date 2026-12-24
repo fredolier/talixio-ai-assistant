@@ -55,6 +55,11 @@ later link. The address on file shows on the page and is changed by the admin pa
 
 The server needs a mail account (`talixio-assistant mail`, `fleetctl.php mail`): without one the page only suspends and reopens.
 
+## Signing in (1.249.0)
+`signin` in the offer or on a person: a code by email, how long a sign-in lasts, how long a browser stays known
+(`docs/design/signin-mail.md`). It needs the server's mail account and an address per person; `warnings` in the answer names who
+is without.
+
 ## Limits
 - Tested against a fake Docker, not yet on a real machine.
 - The admin page has one account that can do everything: do not give it to a client.

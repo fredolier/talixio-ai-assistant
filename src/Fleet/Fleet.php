@@ -238,6 +238,7 @@ final class Fleet
             $env[] = 'TALIXIO_BUDGET_MONTHLY_USD=' . $i['ai_monthly'];
             array_push($locked, 'TALIXIO_BUDGET_MONTHLY_USD', 'TALIXIO_PRICES');
         }
+        [$signin, $fixed] = FleetSignin::env($s, $id); array_push($env, ...$signin); array_push($locked, ...$fixed); // 1.249.0: how long a sign-in lasts, the code by email
         if ($locked) $env[] = 'TALIXIO_ADMIN_LOCKED=' . implode(',', $locked);
         if (!empty($i['without'])) $env[] = 'TALIXIO_FEATURES_WITHHELD=' . implode(',', $i['without']); // 1.246.0: what the offer leaves out, refused by the assistant itself
         foreach (['name' => 'TALIXIO_THEME', 'color' => 'TALIXIO_THEME_COLOR', 'logo' => 'TALIXIO_THEME_LOGO'] as $k => $v) if (($i['theme'][$k] ?? '') !== '') $env[] = "$v={$i['theme'][$k]}"; // the client's look (FleetDeployment)
@@ -620,6 +621,14 @@ final class Fleet
         });
     }
 
+    /** How this person signs in (1.249.0, FleetSignin::rules). It applies at once: a security rule does not wait for the next update. */
+    public function setSignin(string $id, array $rules): void
+    {
+        $rules = FleetSignin::rules($rules);
+        $this->mutate(function (array &$s) use ($id, $rules) { self::has($s, $id); $s['instances'][$id]['signin'] = $rules; });
+        $this->recreate($id);
+    }
+
     /**
      * 1.246.0: what a client's file declares for one person (FleetClient, which checked it), written in one go. sync() then makes
      * the containers again. The person must be of this client: a file never takes over someone else's assistant.
@@ -652,7 +661,7 @@ final class Fleet
             $s['instances'][$id]['name'] = $name; $s['instances'][$id]['email'] = $email;
             return [$i, $s];
         });
-        if (($i['name'] ?? '') === $name) return; // the email is only for the admin page
+        if (($i['name'] ?? '') === $name) { if (($i['email'] ?? '') !== $email && !empty($i['signin']['email_code'])) $this->recreate($id); return; } // the email is for the admin page, and the sign-in codes
         foreach ([$id, ...self::group($s, $id)] as $x) $this->recreate($x);
     }
 
@@ -773,7 +782,7 @@ final class Fleet
         foreach ($s['instances'] as $id => $i) {
             $row = ['id' => $id, 'name' => $i['name'], 'email' => $i['email'], 'memory_mb' => $i['memory_mb'], 'cpus' => $i['cpus'], 'created' => $i['created'], 'url' => $this->url($id, $s['settings']), 'links' => $i['links'] ?? [], 'sandbox' => !empty($i['sandbox']), 'sandbox_running' => null, 'sandbox_works' => null, 'sandbox_error' => null, 'sandbox_apparmor' => false,
                 'web_server' => self::webServer($i), 'web_server_running' => null, 'trade' => $i['trade'] ?? '', 'ai_monthly' => (float)($i['ai_monthly'] ?? 0), 'without' => $i['without'] ?? [], 'client' => $i['client'] ?? '',
-                'manager' => !empty($i['manager']), 'suspended' => !empty($i['suspended']), 'added' => !empty($i['added']), 'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
+                'signin' => (object)($i['signin'] ?? []), 'signin_missing' => FleetSignin::missing($s, $id), 'manager' => !empty($i['manager']), 'suspended' => !empty($i['suspended']), 'added' => !empty($i['added']), 'state' => 'missing', 'health' => '', 'image' => '', 'mem_used_mb' => null, 'last_activity' => null, 'version' => null];
             [$code, $c] = $this->docker('GET', '/containers/' . $this->containerName($id) . '/json');
             if ($code === 200) {
                 $row['state'] = $c['State']['Status'] ?? '?';
@@ -1026,6 +1035,8 @@ final class Fleet
         $out .= "http://:" . self::OLLAMA_PORT . " {\n\t@embed path /api/embed /api/embeddings /api/tags /api/version\n\thandle @embed {\n\t\treverse_proxy talixio-ollama:" . self::OLLAMA_PORT . "\n\t}\n\trespond 403\n}\n";
         if (self::modelsOn($set)) // the TimesFM service for the instances: forecasts only (it has no password, so nothing else gets through)
             $out .= "http://:" . self::MODELS_PORT . " {\n\t@fc path /forecast /health\n\thandle @fc {\n\t\treverse_proxy talixio-models:" . self::MODELS_PORT . "\n\t}\n\trespond 403\n}\n";
+        if (self::mailOn($set['mail'] ?? [])) // the sign-in codes of the instances: this one address of the agent, which asks for the instance's own key
+            $out .= "http://:" . FleetSignin::PORT . " {\n\t@code {\n\t\tpath " . FleetSignin::PATH . "\n\t\tmethod POST\n\t}\n\thandle @code {\n\t\treverse_proxy talixio-agent:8090\n\t}\n\trespond 403\n}\n";
         if (self::collaboraOn($set)) // Collabora for the instances: its discovery only (the browser opens the rest on the main address)
             $out .= "http://:" . self::COLLABORA_PORT . " {\n\t@disc path /collabora/hosting/discovery\n\thandle @disc {\n\t\treverse_proxy talixio-collabora:" . self::COLLABORA_PORT . "\n\t}\n\trespond 403\n}\n";
         return $out;

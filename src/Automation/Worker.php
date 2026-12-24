@@ -34,6 +34,7 @@ final class Worker
         try { Secrets::migrate($this->app); } catch (\Throwable $e) { Log::warn("secrets: {$e->getMessage()}"); } // before the settings' date is taken below
         $this->app->jobs()->recoverInterrupted();
         $this->app->files()->recoverInterrupted();
+        try { (new Auth($this->app))->tellReset(); } catch (\Throwable $e) { Log::warn("sign-in reset: {$e->getMessage()}"); }
         try { (new Faq($this->app))->sync(); } catch (\Throwable $e) { Log::warn("faq: {$e->getMessage()}"); } // the notes about this version, in /FAQ
         if ($this->app->store->get('briefing_tasks') === '') { // once: the morning briefing also lists the tasks board
             $this->app->store->q("UPDATE tasks SET prompt = REPLACE(prompt, ?, ?) WHERE title = 'Morning briefing'", ["3. Reminders and deadlines today and in the next 3 days (list_tasks, memory).",

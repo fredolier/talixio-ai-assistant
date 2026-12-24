@@ -442,7 +442,7 @@ check('cli: an empty password makes one up', $c === 0 && preg_match('/New app pa
 [$c, $o] = $cli(['totp']);
 check('cli: totp says whether two-step sign-in is on', $c === 0 && str_contains($o, 'Two-step sign-in is off.'), $o);
 [$c, $o] = $cli(['totp', 'off']);
-check('cli: totp off turns it off', $c === 0 && str_contains($o, 'Two-step sign-in is off. Turn it on again'), $o);
+check('cli: totp off turns it off', $c === 0 && str_contains($o, 'Two-step sign-in is off, the passkeys no longer work'), $o);
 [$c, , $e] = $cli(['signal', 'register']);
 check('cli: signal without a number is refused', $c === 1 && str_contains($e, 'Settings → Signal'), $e);
 $sent = "$d/signal-sent.txt"; @unlink($sent);

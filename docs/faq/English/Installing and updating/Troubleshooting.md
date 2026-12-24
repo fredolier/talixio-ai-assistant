@@ -39,6 +39,9 @@ Reload, or close and reopen the app. If nothing helps: in the browser, site sett
 ## I can no longer sign in
 - Forgotten password: `sudo talixio password` (Docker: admin page → *New password*).
 - Lost phone (two-step sign-in): `sudo talixio totp off` (Docker: *Turn off two-step sign-in (lost phone)*).
+  Since 1.249.0 every device is signed out and the passkeys stop working. If the phone was unlocked, change the password too.
+- The code by email does not arrive: look in the junk mail, then ask for another one. Mailbox lost: `sudo talixio signin-email off`
+  (Docker: admin page → *Sign-in…*, or correct the address with *Name and email…*).
 - After 5 failed attempts in 15 minutes, the address is blocked for a while.
 
 ## The app on my phone asks for the password every time, or « Sign in » does nothing

@@ -164,7 +164,9 @@ day) an address is blocked for a while and you get a notification. The client ad
 `TALIXIO_TRUSTED_PROXIES` (default `loopback`, a proxy on this machine; also `private`, or addresses
 and ranges such as `10.0.0.5, 192.168.1.0/24`). **Two-step sign-in** (Settings → *Two-step
 sign-in*) adds a 6-digit code from an authenticator app. Changing the password signs out other devices.
-Forgot the password: `sudo talixio password`. Lost the phone: `sudo talixio totp off`.
+Forgot the password: `sudo talixio password`. Lost the phone: `sudo talixio totp off` (every device is
+signed out). *Code by email* asks a browser it does not know for a code sent to your address (`sudo talixio signin-email off` if
+that mailbox is lost).
 Shares from other apps (Android share sheet) arriving without a session are limited to 25 MB and
 10 per hour. Chat channels only answer allowlisted senders.
 If your reverse proxy is on another machine, the hop between it and the VM is plain HTTP: bind to
