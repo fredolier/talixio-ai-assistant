@@ -97,7 +97,8 @@ async function openFile(id, opts = {}) {
   for (const b of ['#viewer-rename', '#viewer-move', '#viewer-reindex', '#viewer-delete']) $(b).hidden = ro;
   $('#viewer-connector').hidden = !/\.zip$/i.test(lib.file?.name || '');
   $('#viewer-script').hidden = !/\.py$/i.test(lib.file?.name || '');
-  $('#viewer-contribute').hidden = !(state.status?.fleet && spaceOf(state.space)?.hub_contribute && (f.kind === 'image' || f.note || f.kind === 'text'));
+  $('#viewer-contribute').textContent = t(commOn() ? 'Put in the common library…' : 'Share to the company knowledge base');
+  $('#viewer-contribute').hidden = !commOn() && !(state.status?.fleet && spaceOf(state.space)?.hub_contribute && (f.kind === 'image' || f.note || f.kind === 'text'));
   const hasText = !editable && (f.kind === 'office' || f.kind === 'pdf' || /\.(html?|eml)$/i.test(f.name)) && d.text && !/^\(No text found/.test(d.text);
   const paged = officePages || (f.kind === 'pdf' && d.pages);
   const office = !!d.office; // 1.96.0: Collabora Online opens it (docs/design/explorateur.md, 3.4): its tab comes first

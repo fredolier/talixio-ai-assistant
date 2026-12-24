@@ -156,7 +156,7 @@ final class Trade
     {
         $t = self::TRADES[$this->id()] ?? null; $off = $this->app->cfg->featuresOff;
         $of = fn(int $i) => array_values(array_merge([], ...array_map(fn($f) => self::FEATURES[$f][$i], $off)));
-        return ['id' => $this->id(), 'withheld' => self::withheld(), 'off' => $off, 'views' => $of(2), 'groups' => $of(3), 'words' => (object)($t ? array_map(fn($l) => TradeWords::in($l, $t['words']), array_combine(I18n::LANGS, I18n::LANGS)) : []), 'ideas' => $t['ideas'] ?? [], 'simple' => $t['simple'] ?? false,
+        return ['id' => $this->id(), 'withheld' => self::withheld(), 'off' => $off, 'views' => $of(2), 'groups' => $of(3), 'words' => (object)($t ? array_map(fn($l) => TradeWords::in($l, $t['words']), array_combine(I18n::LANGS, I18n::LANGS)) : []), 'ideas' => $t['ideas'] ?? [], 'simple' => ($t['simple'] ?? false) || HouseRules::on('simple'),
             'level' => $t && $this->app->privacy()->modelBlocked($t['level']) === null ? $t['level'] : 'internal'];
     }
 
@@ -214,10 +214,12 @@ final class Trade
     {
         $own = self::TRADES[$trade]['off'] ?? [];
         $off = $off === null ? $own : array_values(array_intersect(array_keys(self::FEATURES), array_map('strval', $off)));
+        $fixed = in_array('TALIXIO_TRADE', Settings::locked(), true); // 1.257.0: the organisation's; what is out of sight stays theirs
+        if ($fixed && $trade !== $this->id()) return ['TALIXIO_TRADE' => 'set on the admin page'];
         $not = self::withheld(); // not the person's choice: not written with it, so that it comes back as it was when the offer includes it
         $off = array_values(array_unique(array_merge(array_diff($off, $not), array_intersect($own, $not))));
         $same = !array_diff($off, $own) && !array_diff($own, $off);
-        $errors = Settings::save($this->app->cfg->dataDir, ['TALIXIO_TRADE' => $trade] + ($same ? [] : ['TALIXIO_FEATURES_OFF' => $off]), $same ? ['TALIXIO_FEATURES_OFF'] : []);
+        $errors = Settings::save($this->app->cfg->dataDir, ($fixed ? [] : ['TALIXIO_TRADE' => $trade]) + ($same ? [] : ['TALIXIO_FEATURES_OFF' => $off]), $same ? ['TALIXIO_FEATURES_OFF'] : []);
         if (!$errors) Settings::apply($this->app->cfg->dataDir);
         return $errors;
     }

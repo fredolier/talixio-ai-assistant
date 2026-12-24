@@ -14,6 +14,42 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - **A made-up matter to try the assistant on**, for a lawyer: five documents and three tasks, all fictional, with two false references
   to find. Made on request from *Today* or Settings → Essentials → *Your profession*, and taken away from there.
 
+## 1.259.0 (2026-12-25)
+- **A common library for the firm.** Each person keeps their own documents, and all of them reach the firm's library from their own assistant,
+  beside *My documents* (*Files*). For the clients whose file asks for it (`library: true`); nothing changes for the others.
+  - the person who manages the firm's access opens folders and chooses who reads or changes them, or who does not see them;
+  - documents added, written, searched, copied to one's own, put there from one's own;
+  - two people on one text: each sees that the other is there, and nobody's words are lost;
+  - what is replaced or deleted is kept 30 days, and a journal says who did what;
+  - the assistant looks there too, with the person's own rights, and writes there only once they agree;
+  - someone suspended can no longer enter within seconds; what they shared stays with the firm.
+- It takes the place of *Share to the company knowledge base* where there is one: no copy to install, and nobody outside the firm reads the documents.
+
+## 1.258.0 (2026-12-25)
+- **Talia can be downloaded on a Docker server.** The Android app and the program for the PC were only fetched on a server set up
+  with `install.sh`: on a Docker server, the page said « Not on this server yet » for ever. The buttons are now there from the
+  start: the first press makes your server fetch the file (and sign the Android app), then the download starts.
+  - *Download Talia* is also on the settings' front page, in *My account*, in Settings → Security → *Devices* and beside *Install the app*;
+  - on the phone, the three steps of the installation, with your assistant's address to copy and what to do when a Samsung
+    refuses the file;
+  - each assistant of a server keeps up to date only what its person downloaded once.
+- **Fix**: in Talia for Android, a file or Talia's own update downloads. Touching the link did nothing.
+
+## 1.257.0 (2026-12-25)
+- **The settings open on a front page**: everything that can be set, one line each, in plain words, under *About you*, *Your assistant*,
+  *Your services*, *Your data*, *Use and costs* and *The server*. Nothing moved nor went away: each line leads to the place that existed.
+- **On a phone there is one menu instead of three.** The front page is it, every page has an arrow back to it, and the cards of a section are on
+  one line. *Memory* and *Privacy* leave *More*, and the account menu no longer repeats what the front page holds.
+- **An organisation decides for its people.** Ten rules, on the server's admin page, in a client's contract, or by whoever looks after a
+  firm on its page: settings kept by the organisation, its AI only, only these connectors, no link to people outside, no invited people,
+  always ask before acting, notifications without content, names masked before the AI, sites never opened, simple display. The assistant
+  itself applies them; nobody lifts one from their settings, and each person can read what was decided. Lifted, everything comes back as it was.
+- **AI packs**: a provider, its models and the transcription of the voice, prepared once on the admin page and given to a person or named in
+  a contract. The person has nothing to set up. No pack is written in Talixio: their names and contents are yours.
+- **A firm can bring its own AI**: its manager pastes the key once, it is tried with the provider, and everyone uses it without seeing it.
+- **One French law account per client** (PISTE), set by the administrator or by the firm, no longer by each person.
+- Without a rule, nothing changes: an assistant of one's own keeps every setting.
+
 ## 1.256.0 (2026-12-24)
 - **My account**: one page for what is yours. Your name at the bottom left, then *My account*; on a phone, *More* → *My account*.
   - your assistants, when several are linked: another one opens without signing in again;

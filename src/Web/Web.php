@@ -17,6 +17,7 @@ final class Web
             && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > self::iniBytes((string)ini_get('post_max_size'))) $this->fail(413, 'File too large.');
         if (Trade::refused($method, $path)) $this->fail(403, I18n::t($this->app, 'This feature is not part of your assistant.')); // 1.246.0: before any route, those without a session included
         if ($path === '/sw.js') { $this->serviceWorker(); return; }
+        if (Commons::serves()) { (new CommonsApi($this->app, $this))->handle($method, $path); return; } // 1.259.0: a firm's common library: its people's assistants, and nothing else of this application
         if ($method === 'PROPFIND' && $path === '/') { http_response_code(207); header('Content-Type: application/xml; charset=utf-8'); echo str_replace('<d:href>/</d:href>', '<d:href>' . htmlspecialchars(Config::basePath() . '/', ENT_XML1) . '</d:href>', Fleet::DAV_ROOT); return; } // Windows looks at the folder above /dav/ too
         if ($method === 'OPTIONS' && $path === '/') { header('DAV: 1, 2'); header('MS-Author-Via: DAV'); header('Allow: OPTIONS, GET, HEAD, POST'); header('Content-Length: 0'); return; } // Windows asks the root before /dav/
         if ($path === '/dav' || str_starts_with($path, '/dav/')) { (new Dav($this->app))->handle($method, substr($path, 4)); return; } // the library as a network drive: its own password, no session
@@ -107,18 +108,13 @@ final class Web
             if ($method === 'GET') Shares::remember($this->app); // the address for links sent outside: only as seen by the signed-in user, never by a stranger's Host header
             if ($path === '/api/chat' && $method === 'POST' && !empty($body['stream'])) { $this->chatStream($body); return; }
             if ($path === '/api/files' && $method === 'POST') { $this->json($this->upload()); return; }
+            if (str_starts_with($path, '/api/commons')) { (new CommonsPages($this->app, $this))->handle($method, substr($path, strlen('/api/commons')), $body); return; } // 1.259.0: the firm's common library
             if ($path === '/api/transcribe' && $method === 'POST') { $this->json($this->transcribe($body)); return; }
             if ($path === '/api/talia/hear' && $method === 'POST') { $this->json($this->taliaHear()); return; } // 1.131.0: the sentence in one request
             if ($path === '/api/talia/trial' && $method === 'POST') { $this->json($this->taliaTrial($body)); return; } // 1.114.0 (Talia, J0-2)
-            if ($path === '/api/talia/app' && $method === 'GET') { // 1.126.1 (J6-3); 1.133.0: none yet, the build is looked for (at most every 15 minutes)
-                $ta = $this->app->taliaApp(); $r = $ta->info()['available'] ? null : $ta->refresh();
-                $i = $ta->info(); // 1.219.0: when there is none, why, said on Talia's screen
-                $this->json($i + ($i['available'] || $r === null ? [] : ['why' => TaliaPc::why($this->app, $r)])); return;
-            }
-            if ($path === '/api/talia/pc' && $method === 'GET') { // 1.219.0: talia-pc.exe, served like the Android app
-                $tp = $this->app->taliaPc(); $r = $tp->info()['available'] ? null : $tp->refresh();
-                $i = $tp->info();
-                $this->json($i + ($i['available'] || $r === null ? [] : ['why' => TaliaPc::why($this->app, $r)])); return;
+            if (preg_match('#^/api/talia/(app|pc)$#', $path, $tg)) { // 1.258.0: GET what can be downloaded, POST takes the file now
+                if ($method === 'GET') { $this->json($this->app->taliaGet()->offer($tg[1])); return; }
+                if ($method === 'POST') { try { $this->json($this->app->taliaGet()->take($tg[1])); } catch (\RuntimeException $e) { $this->fail(502, $e->getMessage()); } return; }
             }
             if ($path === '/api/talia/pc.exe' && $method === 'GET') {
                 $tp = $this->app->taliaPc(); $i = $tp->info();
@@ -197,6 +193,10 @@ final class Web
             $this->json(['error' => $e->getMessage(), 'conflict' => true], 409);
         } catch (NotFound $e) {
             $this->json(['error' => $e->getMessage()], 404);
+        } catch (CommonsRefused $e) {
+            $this->json(['error' => $e->getMessage()], 403);
+        } catch (HouseRefused $e) { // 1.257.0: a rule of the organisation
+            $this->json(['error' => $e->getMessage(), 'house' => true], 403);
         } catch (PrivacyBlocked $e) { // 1.96.0: an outside service the space's level or the Europe lock refuses (Collabora)
             $this->json(['error' => $e->getMessage(), 'blocked' => true], 403);
         } catch (\InvalidArgumentException $e) {
@@ -229,7 +229,7 @@ final class Web
     {
         $area = explode('/', $path)[2] ?? '';
         return match ($area) {
-            'logout', 'devices', 'passkeys', 'status', 'home', 'assistants', 'claude-login', 'transfer', 'settings', 'trade', 'theme', 'colleagues', 'gauge', 'sovereign', 'security', 'update', 'doctor', 'speed', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
+            'logout', 'devices', 'passkeys', 'status', 'home', 'assistants', 'claude-login', 'transfer', 'settings', 'trade', 'theme', 'colleagues', 'house', 'gauge', 'sovereign', 'security', 'update', 'doctor', 'speed', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
             'messages', 'chat', 'spaces', 'feedback', 'capture', 'search', 'approvals', 'team', 'conductor', 'pilot', 'federation' => $this->routeChat($m, $path, $b),
             'tasks', 'heartbeats', 'heartbeat', 'jobs', 'directives', 'mail', 'contacts' => $this->routeWork($m, $path, $b),
             'google', 'microsoft', 'spotify', 'oauth', 'legifrance', 'connectors', 'site-apis', 'mcp', 'store', 'shell', 'meaning', 'dav' => $this->routeConnectors($m, $path, $b),
@@ -296,6 +296,7 @@ final class Web
             $path === '/api/theme' && $m === 'GET' => $this->app->theme()->page(),
             $path === '/api/gauge' && $m === 'GET' => $this->app->aiGauge()->data(),
             $path === '/api/settings' && $m === 'POST' => $this->saveSettings($b),
+            $path === '/api/house' && $m === 'GET' => HouseRules::page(),
             $path === '/api/sovereign' && $m === 'GET' => $this->sovereign($this->app),
             $path === '/api/sovereign/test' && $m === 'POST' => $this->withPrices(Sovereign::test((string)($b['service'] ?? ''), $this->sovereignKey($b), (string)($b['url'] ?? ''))),
             $path === '/api/sovereign/apply' && $m === 'POST' => $this->sovereignApply($b),
@@ -1073,7 +1074,7 @@ final class Web
                 'signal' => $this->app->signal()->enabled(), 'ntfy' => $c->ntfyUrl !== ''],
             'heartbeat_minutes' => $c->heartbeatMinutes, 'paused' => Transfer::paused($this->app->store),
             'model_problem' => $c->modelProblem(), 'eu_model' => $this->app->trade()->european(), 'claude_code' => ClaudeLogin::installed($c), 'assistants' => $this->app->links()->list(), 'assistant' => $this->app->links()->current(), 'link_ask' => $this->linkAsk(),
-            'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet(), 'office' => $c->collaboraUrl !== '', 'trade' => $this->app->trade()->status(), 'law_check' => $this->app->lawCheck()->offered(), 'colleagues' => Colleagues::on(), 'gauge' => $c->trade !== '' || AiGauge::included() ? $this->app->aiGauge()->data() : null];
+            'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet(), 'office' => $c->collaboraUrl !== '', 'trade' => $this->app->trade()->status(), 'law_check' => $this->app->lawCheck()->offered(), 'colleagues' => Colleagues::on(), 'commons' => CommonsClient::on(), 'house' => HouseRules::status($c), 'gauge' => $c->trade !== '' || AiGauge::included() ? $this->app->aiGauge()->data() : null];
     }
 
     private function channels(): array
@@ -1279,6 +1280,7 @@ final class Web
     /** One click: the model, transcription, memory search and web search to Europe (what runs on this server stays, unless asked). */
     private function sovereignApply(array $b): array
     {
+        HouseRules::refuse('ai');
         $service = (string)($b['service'] ?? ''); $url = trim((string)($b['url'] ?? ''));
         $lockedOnly = in_array('TALIXIO_SOVEREIGN_ONLY', Settings::locked(), true); // 1.72.0: the provider stays free, the lock does not
         if ($lockedOnly && empty($b['only']) !== !$this->app->cfg->sovereignOnly) $this->fail(403, 'The Europe lock is set by your administrator.');
@@ -1899,6 +1901,7 @@ final class Web
      */
     private function fileContribute(int $id, array $b): array
     {
+        if (CommonsClient::on()) $this->fail(400, 'This firm has a common library: put the document there.'); // 1.259.0
         $store = new AppStore($this->app);
         if (!$store->available()) $this->fail(400, 'This assistant has no company knowledge base.');
         if ($this->app->privacy()->effective() !== 'internal') $this->fail(403, 'This space is confidential or secret, so it cannot share to the company knowledge base.');
@@ -2936,7 +2939,7 @@ final class Web
         exit;
     }
 
-    private function json(array $data, int $code = 200): void
+    public function json(array $data, int $code = 200): void
     {
         while (ob_get_level() > 0) {
             $stray = ob_get_clean();

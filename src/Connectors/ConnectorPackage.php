@@ -199,6 +199,7 @@ final class ConnectorPackage
     public function install(int $fileId, string $name, array $env, bool $background = true): array
     {
         $name = self::slug($name);
+        HouseRules::checkConnector($name);
         $info = $this->inspect($fileId);
         if (!$info['entry'] && !$info['build']) throw new \InvalidArgumentException('No server found in this .zip (package.json with "bin" or "main", src/server.js, server.js, index.js or server.py).');
         if ($info['runtime'] === 'node' && trim((string)shell_exec('command -v node 2>/dev/null')) === '') throw new \RuntimeException('Node.js is not installed on this server (sudo ./install.sh --with-node; it is in the Docker image).');

@@ -151,6 +151,7 @@ final class MailTemplate
         if (preg_match('#^https?://([^/]*\.)?example(\.(com|org|net))?(:\d+)?(/.*)?$#i', $href, $m)) $href = ($m[5] ?? '') !== '' ? $m[5] : '/';
         if ($href === '' || preg_match('#^(https?:|mailto:|tel:)#i', $href)) return $href;
         if (preg_match('#^(?:/[\w-]+)?/files/(\d+)(?:\#p(\d+))?#', $href, $m)) $href = "#file/{$m[1]}" . (isset($m[2]) ? "/p{$m[2]}" : ''); // a document of the library: opened in the app
+        if (preg_match('#^(?:/[\w-]+)?/commons/(\d+)$#', $href, $m)) $href = "#commons/doc/{$m[1]}"; // … of the common library
         if ($base === '' || !preg_match('#^https?://#i', $base)) return '';
         $base = rtrim($base, '/');
         if (str_starts_with($href, '#')) return "$base/$href";

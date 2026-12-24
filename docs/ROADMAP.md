@@ -132,6 +132,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left (small): LibreOffice run without access to the data folder nor the network, so that guests' Office files can be
   shown as PDF; a choice not to have guests' images and recordings read by a model.
 
+### The firm's common library (`docs/design/common-library.md`)
+- Done (1.259.0): the library, its rights, search, the assistant's tools, versions, trash, journal, made by the client's file.
+- Left: Word, Excel and PowerPoint edited there with Collabora; a network drive; a folder as a zip; notices when a document changes;
+  no limit of size per person; not tried on a real Docker server yet.
+- To check (found by its security review): a note saved in one's own library after an approval forgets, like the common library first did, that
+  the work had read something Confidential (`kb_save_note`, `CommonsTools::mayPut` is the pattern).
+
 ### Client offers (`docs/design/client-offers.md`)
 - Done (1.246.0): features an offer leaves out, refused by the server; a server and its assistants made from a client's file; the
   Debian package `talixio-assistant`.
@@ -144,6 +151,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   person of the same identifier; a file keeps the names it does not give and restarts only its own assistants.
 - Done (1.253.0): the admin page by person and by client, the access link and the mail account from it (`docs/design/admin.md`).
 - Done (1.256.0): *My account*, the person's own page. Left there: changing one's name or address, asking for more AI.
+- Done (1.257.0): the settings' front page, the rules of an organisation, AI packs, the AI a firm brings, one law account per client (`docs/design/house-rules.md`).
+- Left (rules): how long recordings and conversations are kept, web search allowed or not, learning allowed or not; a rule that a person
+  asks to see lifted; the cost of a pack compared with what the client pays; a trial of each provider with a real key.
+- Set aside: a second « expert » mode in the settings (the simple display and the search are enough); prices or names of offers in the code.
 - Left: publishing the package (a release workflow, then the private apt repository); a trial on a real machine; the « manager »
   switch on the admin page; the date a person was last there, set aside on purpose (it would watch them); linking an assistant to its fleet from the file; a folder shared by a whole firm.
 - To check: a full installation from the package on a real machine (rehearsed in a container with a real Docker, see *Limits*).
@@ -270,6 +281,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.219.0, Fred could not find where to get Talia): Talia's screen offers the Android app and talia-pc.exe (served
   by the assistant, `TaliaPc`, `/api/talia/pc(.exe)`) with the command that connects the PC, and says why either is
   missing. Left: no installer for the PC (a plain program, no start menu entry); the QR code opens the page, not the APK.
+- Done (1.258.0): the same downloads on a Docker server (`TaliaGet`), taken at the press of the button; links from My account
+  and Settings (`#talia/get`); downloads inside the Android app. Left: each assistant of a server keeps its own copy and
+  its own signing key; Google extends its developer verification to every Android in 2027: an APK that is not registered may
+  then need Android's « advanced flow » to install, so the owner should register the app (or put it on Google Play) before
+  Talia is sold; the installation was not tried on a real phone.
 - Done (1.225.0, Talia's redesign, lot 5 of `docs/design/talia/presence.md`, the last): on a screen of 1 100 px and more,
   three zones (the presence on the left, 200 px light that never moves, the sentence at 24 px; the canvas in the middle,
   the answer's cards side by side; « For you » / « Objectives » as a right column); on a phone the wrappers vanish

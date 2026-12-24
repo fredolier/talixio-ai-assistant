@@ -356,7 +356,7 @@ final class Guests
         $id = (int)$g['id']; $bytes = (int)filesize($tmp);
         $day = $this->q("SELECT COUNT(*) n, COALESCE(SUM(bytes), 0) b FROM guest_log WHERE guest = ? AND action = 'add' AND ts > ?", [$id, time() - 86400])->fetch();
         if ((int)$day['n'] >= self::FILES_DAY || (int)$day['b'] + $bytes > self::BYTES_DAY) throw new \InvalidArgumentException('Too many files for one day. Try again tomorrow.');
-        $this->app->store->set('guest_files', '1');
+        $this->app->fileRepository()->hasGuestFiles();
         $quiet = (bool)$this->q("SELECT 1 FROM guest_log WHERE guest = ? AND action = 'add' AND ts > ? LIMIT 1", [$id, time() - 900])->fetchColumn();
         $was = Library::$by;
         Library::$by = 'guest: ' . $g['name'];

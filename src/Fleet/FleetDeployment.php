@@ -6,6 +6,7 @@ namespace Talixio;
  * 1.246.0 (docs/design/client-offers.md): the assistants of this server as a file declares them, written by talixio-debian from a
  * client's configuration. Applying it again changes nothing; what it does not name is left alone:
  *
+ *   (an offer may also carry "rules": { "sharing": true, "connectors": [] } and "ai_pack": "the-id", HouseRules and FleetAi)
  *   { "domain": "...", "mode": "path", "services": { "search": true, "transcription": "small", ... }, "europe_only": true,
  *     "ai": { "provider": "mistral", "url": "" },
  *     "defaults": { "trade": "lawyer", "without": ["pilotage", "team"], "memory_mb": 2048 },
@@ -24,7 +25,7 @@ namespace Talixio;
 final class FleetDeployment
 {
     private const TOP = ['enabled', 'domain', 'email', 'behind_proxy', 'mode', 'services', 'europe_only', 'ai', 'defaults', 'clients'];
-    private const OFFER = ['trade', 'without', 'ai_monthly', 'memory_mb', 'cpus', 'sandbox', 'theme', 'signin'];
+    private const OFFER = ['trade', 'without', 'ai_monthly', 'memory_mb', 'cpus', 'sandbox', 'theme', 'signin', 'rules', 'ai_pack'];
     /** the word of the file => the service (FleetServices::LIST) */
     private const SERVICES = ['search' => 'ollama', 'transcription' => 'whisper', 'voice' => 'voice', 'documents' => 'collabora', 'forecasts' => 'models'];
 
@@ -58,10 +59,10 @@ final class FleetDeployment
             } else $services[$id] = self::bool($v, "services.$k") ? ($id === 'whisper' ? 'small' : true) : false;
         }
         $defaults = self::offer(self::map($d['defaults'] ?? [], 'defaults'), 'defaults');
-        $people = []; $seen = []; $clients = [];
+        $people = []; $seen = []; $clients = []; $libraries = [];
         foreach (self::map($d['clients'] ?? [], 'clients') as $client => $c) {
             if (!preg_match('/^[a-z][a-z0-9-]{1,39}$/D', (string)$client)) throw new \InvalidArgumentException("clients: \"$client\" is not a client identifier (lower-case letters, digits, dashes)");
-            self::keys(self::map($c, "clients.$client"), ['name', 'seats', 'domain', 'welcome', 'defaults', 'people'], "clients.$client");
+            self::keys(self::map($c, "clients.$client"), ['name', 'seats', 'domain', 'welcome', 'library', 'defaults', 'people'], "clients.$client");
             $own = self::offer(self::map($c['defaults'] ?? [], "clients.$client.defaults"), "clients.$client.defaults") + $defaults;
             $seats = $c['seats'] ?? 0;
             if (!is_int($seats) || $seats < 0 || $seats > 200) throw new \InvalidArgumentException("clients.$client.seats: how many people the offer allows, 200 at most");
@@ -80,10 +81,14 @@ final class FleetDeployment
                 $people[$client][(string)$id] = ['manager' => $manager, 'welcome' => $welcome] + self::who($p, $at)
                     + self::offer(array_intersect_key($p, array_flip(self::OFFER)), $at) + $own;
             }
+            if (self::bool($c['library'] ?? false, "clients.$client.library")) { // 1.259.0: someone has to open its folders to the others
+                if (!array_filter($people[$client], fn($p) => $p['manager'])) throw new \InvalidArgumentException("clients.$client.library: a common library needs a manager among the people");
+                $libraries[] = (string)$client;
+            }
             if ($welcome !== '') foreach ($people[$client] as $id => $p) if (($p['email'] ?? '') === '') throw new \InvalidArgumentException("clients.$client.people.$id.email: \"welcome\" writes to each person, their address is missing");
             if ($seats > 0 && count($people[$client]) > $seats) throw new \InvalidArgumentException("clients.$client: " . count($people[$client]) . " people for $seats seats");
         }
-        return ['settings' => $settings, 'services' => $services, 'clients' => $clients, 'people' => $people];
+        return ['settings' => $settings, 'services' => $services, 'clients' => $clients, 'people' => $people, 'libraries' => $libraries];
     }
 
     /** 1.249.1: a name or an address the file does not give is left as it is: an empty one used to erase what the admin page had. */
@@ -114,6 +119,8 @@ final class FleetDeployment
         if (isset($o['cpus'])) $out['cpus'] = $num('cpus', 0.25, 16);
         if (isset($o['theme'])) $out['theme'] = self::theme(self::map($o['theme'], "$at.theme"), "$at.theme");
         if (isset($o['signin'])) $out['signin'] = FleetSignin::rules(self::map($o['signin'], "$at.signin"), "$at.signin");
+        if (isset($o['rules'])) $out['rules'] = HouseRules::check(self::map($o['rules'], "$at.rules"), "$at.rules");
+        if (isset($o['ai_pack'])) $out['ai_pack'] = self::text($o['ai_pack'], "$at.ai_pack", 30); // whether this server has it: run()
         if (isset($o['sandbox'])) $out['sandbox'] = self::bool($o['sandbox'], "$at.sandbox");
         return $out;
     }
@@ -129,6 +136,9 @@ final class FleetDeployment
             if (isset($state['instances'][$id]) && ($state['instances'][$id]['client'] ?? '') !== $client)
                 throw new \InvalidArgumentException("\"$id\" already exists on this server and does not come from the file of \"$client\": choose another identifier.");
 
+        $then = ['settings' => $want['settings'] + $state['settings']] + $state;
+        foreach ($want['people'] as $people) foreach ($people as $p) FleetAi::known($then, $p['ai_pack'] ?? '');
+        foreach ($want['clients'] as $c) FleetAi::known($then, $c['offer']['ai_pack'] ?? '');
         Fleet::oneHostEach(['settings' => $want['settings'] + $state['settings'], 'clients' => $want['clients'] + ($state['clients'] ?? [])]);
 
         $set = array_filter($want['settings'], fn($v, $k) => ($state['settings'][$k] ?? null) !== $v, ARRAY_FILTER_USE_BOTH);
@@ -152,7 +162,13 @@ final class FleetDeployment
             }
         }
 
+        foreach ($want['libraries'] as $client) { // before the people: their assistants are told where it is
+            try { if (FleetCommons::ensure($this->fleet, $client, $do)) $changes[] = "common library ($client)"; }
+            catch (\Throwable $e) { return ['changes' => $changes, 'created' => $created, 'left' => $left, 'added' => $added, 'error' => $e->getMessage()]; }
+        }
         foreach ($want['people'] as $client => $people) {
+            $library = FleetCommons::of($state, (string)$client);
+            if ($library !== '' && !in_array((string)$client, $want['libraries'], true)) $left[] = "$library ($client): the file no longer asks for a common library, it still runs with its documents. Remove it from the admin page.";
             foreach ($state['instances'] as $id => $i) if (($i['client'] ?? '') === $client && !empty($i['added']) && !isset($people[$id])) {
                 $added[] = ['client' => $client, 'id' => $id, 'name' => $i['name'], 'email' => $i['email']];
                 $people[$id] = $want['clients'][$client]['offer']; // their name and email stay as the manager gave them
@@ -172,12 +188,13 @@ final class FleetDeployment
                 foreach ($p as $k => $v) if (($was[$k] ?? (is_array($v) ? [] : (is_string($v) ? '' : 0))) != $v) $changes[] = "$id: $k " . mb_substr(json_encode($v, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 0, 200);
                 if ($do) $this->fleet->declared($client, $id, $p);
             }
-            foreach ($state['instances'] as $id => $i) if (($i['client'] ?? '') === $client && !isset($people[$id])) $left[] = "$id ($client) is no longer in the file: it still runs. Stop or remove it from the admin page.";
+            foreach ($state['instances'] as $id => $i) if (($i['client'] ?? '') === $client && !isset($people[$id]) && !FleetCommons::is($i)) $left[] = "$id ($client) is no longer in the file: it still runs. Stop or remove it from the admin page.";
         }
         // the containers this makes different, and only those of the clients in the file: what waits on another assistant stays its own affair
         if ($do) $this->fleet->sync($set ? null : $this->fleet->peopleOf(array_map('strval', array_keys($want['clients']))));
         $now = $this->fleet->state(); // 1.249.0: a rule of the file that does not hold yet is said, never passed over
-        $warnings = array_values(array_filter(array_map(fn($id) => FleetSignin::missing($now, (string)$id), array_keys(array_filter($now['instances'], fn($i) => isset($want['people'][$i['client'] ?? '']))))));
+        $mine = array_map('strval', array_keys(array_filter($now['instances'], fn($i) => isset($want['people'][$i['client'] ?? '']))));
+        $warnings = array_values(array_filter(array_merge([], ...array_map(fn($id) => [FleetSignin::missing($now, $id), FleetRules::missing($now, $id)], $mine))));
         foreach ($now['instances'] as $id => $i) if (($i['welcome'] ?? '') !== '' && isset($want['people'][$i['client'] ?? '']) && !Fleet::mailOn($now['settings']['mail'])) $warnings[] = "$id: the first access link waits for the server's mail account.";
         return ['changes' => $changes, 'created' => $created, 'left' => $left, 'added' => $added, 'warnings' => $warnings];
     }

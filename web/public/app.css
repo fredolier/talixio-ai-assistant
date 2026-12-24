@@ -3883,7 +3883,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
    - the content sits at --asst-form-w; a setting is a row of the group card, its control on the right at --asst-ctl-w
      (a container query: a narrow column keeps them stacked);
    - the Save bar is the socle's floating bar (popover, shadow-lg). */
-:root{--asst-nav-w:264px; --asst-form-w:960px; --asst-ctl-w:320px; --asst-find-w:280px}
+:root{--asst-home-col:320px; --asst-nav-w:264px; --asst-form-w:960px; --asst-ctl-w:320px; --asst-find-w:280px}
 /* the four pages: full bleed, the top bar, the navigation and the content */
 :is(#view-settings,#view-memory,#view-privacy,#view-activity).page{padding:0;gap:0}
 :is(#view-settings,#view-memory,#view-privacy,#view-activity) > .page-head{position:sticky;top:0;z-index:4;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;
@@ -4613,6 +4613,8 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .talia-get-row h4{margin:0 0 var(--sp-2)}
 .talia-get-row p{margin:var(--sp-2) 0 0}
 .talia-get-qr{width:calc(var(--sp-6) * 6);margin-top:var(--sp-2)}
+.talia-get-row [role=status],.talia-get-row a+span{display:block;margin-top:var(--sp-1)}
+.talia-get-steps{margin:var(--sp-3) 0 0;padding-left:var(--sp-5);display:grid;gap:var(--sp-2);color:var(--muted-foreground)} .talia-get-steps code{overflow-wrap:anywhere;color:var(--foreground)}
 .talia-pc-pair{margin-top:var(--sp-3)}
 .talia-pc-cmd-row{align-items:center;gap:var(--sp-2);flex-wrap:nowrap}
 .talia-pc-cmd{flex:1 1 auto;min-width:0;word-break:break-all;font-size:var(--fs-1);padding:var(--sp-1) var(--sp-2);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--muted)}
@@ -5038,3 +5040,70 @@ a.acct-row:hover b{color:var(--brand)}
 .acct-tip .i{flex:none;color:var(--warning)}
 .acct-err{margin:0;padding:var(--sp-3) 0;color:var(--muted-foreground)}
 #acct-logout{align-self:flex-start}
+
+/* the firm's common library (1.259.0) */
+.comm-where{align-self:flex-start;margin-bottom:var(--sp-3);max-width:100%}
+.comm-where button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.comm-tools{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-3)}
+.comm-tools .crumbs{flex:1;min-width:0}
+.comm-tools .crumbs li+li::before{content:'›';color:var(--muted-foreground);margin:0 var(--sp-2)}
+#view-library .comm-where{margin:var(--sp-3) var(--sp-3) 0}
+.comm-list.drop{outline:2px dashed var(--brand);outline-offset:-2px}
+.comm-list .placeholder,.comm-doc .placeholder{display:flex;flex-direction:column;align-items:center;gap:var(--sp-3)}
+.comm-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-3)}
+.comm-title{flex:1 1 var(--w-menu);min-width:0;overflow-wrap:anywhere}
+.comm-title :is(h3,p){margin:0}
+.comm-others{margin:0 0 var(--sp-3);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-sm);background:var(--brand-soft)}
+.comm-body{min-height:50vh}
+
+.comm-body .extracted{white-space:pre-wrap;overflow-wrap:anywhere}
+.comm-thumb{display:block;max-width:100%;max-height:60vh;margin:0 auto var(--sp-4);border:1px solid var(--border);border-radius:var(--r)}
+.comm-versions{margin-top:var(--sp-4)}
+:is(.comm-versions ul,.comm-lines,.comm-pick){list-style:none;margin:0;padding:0}
+:is(.comm-versions,.comm-lines) li{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2) 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.comm-form{display:flex;flex-direction:column;gap:var(--sp-3)}
+.comm-form :is(h3,p){margin:0;overflow-wrap:anywhere}
+.comm-form label{display:flex;flex-direction:column;gap:var(--sp-1)}
+.comm-people{display:flex;flex-direction:column;gap:var(--sp-2);margin:0;padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r-sm)}
+.comm-people label{flex-direction:row;align-items:center;justify-content:space-between}
+.comm-pick,.comm-lines{max-height:50vh;overflow:auto}
+.comm-pick .btn{width:100%;justify-content:flex-start}
+@media (max-width:760px){.comm-tools{flex-wrap:wrap}.comm-tools .crumbs{flex-basis:100%}.comm-tools .search{flex:1}}
+
+/* what a manager decides for the firm (1.257.0, web/app/505-house.js) */
+.coll-house{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-6)}
+.coll-house h3{margin:0;font-size:var(--fs-3);font-weight:var(--fw-semibold)}
+.coll-house .card{gap:0;margin:0;padding:0 var(--sp-4)}
+.coll-house button.acct-row{width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
+.coll-house button.acct-row:disabled{cursor:default}
+.coll-value:empty{display:none}
+.coll-value{max-height:50dvh;overflow-y:auto;gap:var(--sp-3)}
+.coll-value label.check{align-items:flex-start}
+.coll-value .house-names{margin-left:var(--sp-6);width:auto}
+
+/* the settings' front page and what an organisation decided (1.257.0, web/app/485-settings-home.js) */
+.set-home{columns:2 var(--asst-home-col);column-gap:var(--sp-5)}
+.set-home-g{gap:0;margin:0 0 var(--sp-5);break-inside:avoid;padding:var(--sp-4) var(--sp-4) 0}
+.set-home-g h4{margin:0 0 var(--sp-1);font-size:var(--fs-2);line-height:var(--lh-2);font-weight:var(--fw-medium);color:var(--muted-foreground)}
+.set-home-g .acct-v{max-width:40%;text-align:right}
+.set-home-g .acct-row{min-height:var(--h-row)}
+.house-rules{list-style:none;margin:0;padding:0}
+.house-rules li{display:flex;gap:var(--sp-3);padding:var(--sp-3) 0}
+.house-rules li+li{border-top:1px solid var(--border)}
+.house-rules .i{flex:none;margin-top:var(--sp-half);color:var(--muted-foreground)}
+.settings-page.searching .set-sec[data-sec=home],:root:not(.house-ai) #house-ai{display:none!important}
+.house-settings :is(#speed-open,#doctor-run),.house-connectors :is(#conn-install,#store-conn,#mcp-config),.house-sharing #viewer-share{display:none!important}
+.asst-back{display:none}
+/* the simple display: one way in, the front page, instead of four entries that say nearly the same */
+:root.simple .rail .nav a:is([data-view=memory],[data-view=privacy],[data-view=activity]){display:none}
+@media (max-width:760px){
+  /* a phone has room for one level: the front page is the menu, each page leads back to it, the cards of a section on one line */
+  :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav{display:none}
+  :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-path:has(.asst-crumb:not(:empty)){flex:1 1 100%}
+  :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-path:has(.asst-crumb:not(:empty)) :is(.asst-page,.asst-page + .i){display:none}
+  .asst-path:has(.asst-crumb:not(:empty)) .asst-back{display:inline-flex;align-items:center;gap:var(--sp-1);min-height:var(--h-btn-lg);padding-right:var(--sp-2);color:var(--brand);text-decoration:none}
+  #view-settings:has(.asst-crumb:not(:empty)) :is(#set-health,.set-sec:not([hidden]) > header > h3){position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%)}
+  #view-settings:not(.searching):has(.asst-crumb:not(:empty)) #set-search{display:none}
+  #view-settings .set-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  #view-settings .set-tabs .tab{flex:none}
+}

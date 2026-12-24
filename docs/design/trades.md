@@ -87,3 +87,7 @@ the admin's choice, assistant by assistant.
 - An installed app takes a new icon when the phone checks it again (Android: some days; an iPhone: only when installed again).
 - The pages and emails sent to someone outside keep the usual words: the person reading them may not be of the profession.
 - The profession, features and allowance set on the admin page apply when the container is rebuilt.
+
+## With an organisation's rules (1.257.0)
+A profession is a comfort: words, features out of sight, the simple display. A rule is an obligation, applied by the server
+(`house-rules.md`). The rule `simple` turns the simple display on without a profession; `settings` keeps the profession as it was given.

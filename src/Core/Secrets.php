@@ -90,6 +90,15 @@ final class Secrets
         return null;
     }
 
+    /** A value sealed with a key that is not this server's: what a manager's assistant seals for the agent (FleetColleagues). null: another key, or not sealed. */
+    public static function openWith(string $v, string $hexKey): ?string
+    {
+        $k = self::parse($hexKey); $bin = self::sealed($v) ? base64_decode(substr($v, strlen(self::PREFIX)), true) : false;
+        if ($k === null || $bin === false || strlen($bin) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) return null;
+        $p = sodium_crypto_secretbox_open(substr($bin, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($bin, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $k);
+        return $p === false ? null : $p;
+    }
+
     /** Values that could not be opened since the start (the doctor shows it; the log says it once). */
     public static int $unreadable = 0;
 
