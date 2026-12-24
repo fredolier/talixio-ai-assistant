@@ -136,8 +136,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.259.0): the library, its rights, search, the assistant's tools, versions, trash, journal, made by the client's file.
 - Left: Word, Excel and PowerPoint edited there with Collabora; a network drive; a folder as a zip; notices when a document changes;
   no limit of size per person; not tried on a real Docker server yet.
-- To check (found by its security review): a note saved in one's own library after an approval forgets, like the common library first did, that
-  the work had read something Confidential (`kb_save_note`, `CommonsTools::mayPut` is the pattern).
+- Done (1.260.1): a request keeps the confidentiality level of the work that made it, until the approval (`tests/more/approval_level.php`).
 
 ### Client offers (`docs/design/client-offers.md`)
 - Done (1.246.0): features an offer leaves out, refused by the server; a server and its assistants made from a client's file; the
