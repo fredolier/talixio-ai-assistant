@@ -14,6 +14,7 @@ as they are.
 - **The AI you have left**, at the top of Usage: one gauge, when it starts again, and about how many questions are left.
 - Admin page → Actions → *Profession and AI allowance…*: what a person's assistant starts with, and the AI you give them
   each month. They see the share left and cannot raise it.
+- A check on late invoices that failed when a second passed at the wrong moment; nothing changes on screen.
 
 ## 1.243.0 (2026-12-24)
 - The point of an objective: `goal_point` gives its state, the missions given for it from the chat, the team proposals
