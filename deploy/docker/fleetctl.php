@@ -69,6 +69,7 @@ try {
         default: fwrite(STDERR, "usage: fleetctl.php init|night|colleagues|mail|adopt|create|reload|sync|installed|chosen|choose|deploy|list\n"); exit(2);
     }
 } catch (Throwable $e) {
+    if ($cmd === 'deploy') echo json_encode(['changes' => [], 'error' => $e->getMessage()], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n"; // said to whoever applies the file, not only in the log
     fwrite(STDERR, $e->getMessage() . "\n");
     exit(1);
 }

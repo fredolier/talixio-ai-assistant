@@ -1129,6 +1129,12 @@ $ctl = function (string ...$args) use ($d, $root, $sock) {
 };
 $c0 = $ctl('chosen'); $ctl('choose', 'collabora', '1'); $ctl('choose', 'whisper', 'none'); $c1 = $ctl('chosen');
 check('services: fleetctl gives install-stack.sh what was chosen, and nothing before a choice', $c0 === '' && $c1 === "collabora=1\nwhisper=none\n", $c1);
+$dep = function (string $in) use ($root, $d, $sock): array {
+    $p = proc_open([PHP_BINARY, "$root/deploy/docker/fleetctl.php", 'deploy', '--check'], [['pipe', 'r'], ['pipe', 'w'], ['file', '/dev/null', 'w']], $pp, null, ['TALIXIO_STATE_DIR' => "$d/chosen", 'DOCKER_SOCKET' => $sock] + getenv());
+    fwrite($pp[0], $in); fclose($pp[0]); $o = (string)stream_get_contents($pp[1]); return [proc_close($p), json_decode($o, true)];
+};
+[$x1, $r1] = $dep('{"clients":{"firm-x":{"people":{"xan":{"name":"Xan","email":"xan@x.example","ai_pack":"none-such"}}}}}'); [$x2, $r2] = $dep('nothing');
+check('fleetctl deploy: a refused file is answered with its reason, as JSON', $x1 === 1 && ($r1["changes"] ?? null) === [] && str_contains((string)($r1["error"] ?? ""), 'none-such') && $x2 === 1 && str_contains((string)($r2["error"] ?? ""), "JSON object"), json_encode([$x1, $r1, $x2, $r2]));
 $frJs = (string)file_get_contents("$root/web/public/i18n/fr.js"); $lost = [];
 foreach (Talixio\FleetServices::LIST as $x) foreach ([$x['name'], $x['what']] as $k) if (!str_contains($frJs, json_encode($k, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ':')) $lost[] = $k;
 check('services: each service is named and explained in French', $lost === [], json_encode($lost));
