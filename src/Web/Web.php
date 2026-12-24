@@ -780,6 +780,9 @@ final class Web
             (bool)preg_match('#^/api/files/(\d+)/pdf-save$#', $path, $mm) && $m === 'POST' => $this->pdfSave((int)$mm[1]),
             // 1.98.0: the assistant's change to the open document, given back whole (DocEdit); nothing is written
             (bool)preg_match('#^/api/files/(\d+)/propose$#', $path, $mm) && $m === 'POST' => $this->app->docEdit()->propose((int)$mm[1], (string)($b['instruction'] ?? ''), (string)($b['content'] ?? ''), (int)($b['space'] ?? 0), (string)($b['passage'] ?? '')),
+            // 1.260.0: the legal references of a document, then their answer at the source, a few at a time (LawCheck)
+            (bool)preg_match('#^/api/files/(\d+)/references$#', $path, $mm) && $m === 'GET' => $this->app->lawCheck()->references((int)$mm[1]),
+            (bool)preg_match('#^/api/files/(\d+)/references/check$#', $path, $mm) && $m === 'POST' => $this->app->lawCheck()->check((int)$mm[1], array_map('strval', (array)($b['ids'] ?? []))),
             $path === '/api/files/office-new' && $m === 'POST' => ['file' => $this->fileInfo($this->app->collabora()->create((string)($b['folder'] ?? ''), (string)($b['name'] ?? ''), (string)($b['kind'] ?? '')))], // 1.97.0
             (bool)preg_match('#^/api/files/(\d+)/office$#', $path, $mm) && $m === 'POST' => $this->app->collabora()->open((int)$mm[1], $this->wopiBase(), I18n::lang($this->app), (string)($b['device'] ?? '')),
             (bool)preg_match('#^/api/files/(\d+)/annotations$#', $path, $mm) => $m === 'POST' ? $this->app->annotations()->add((int)$mm[1], $b) : $this->app->annotations()->list((int)$mm[1]),
@@ -1069,7 +1072,7 @@ final class Web
                 'signal' => $this->app->signal()->enabled(), 'ntfy' => $c->ntfyUrl !== ''],
             'heartbeat_minutes' => $c->heartbeatMinutes, 'paused' => Transfer::paused($this->app->store),
             'model_problem' => $c->modelProblem(), 'eu_model' => $this->app->trade()->european(), 'claude_code' => ClaudeLogin::installed($c), 'assistants' => $this->app->links()->list(), 'assistant' => $this->app->links()->current(), 'link_ask' => $this->linkAsk(),
-            'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet(), 'office' => $c->collaboraUrl !== '', 'trade' => $this->app->trade()->status(), 'colleagues' => Colleagues::on(), 'gauge' => $c->trade !== '' || AiGauge::included() ? $this->app->aiGauge()->data() : null];
+            'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet(), 'office' => $c->collaboraUrl !== '', 'trade' => $this->app->trade()->status(), 'law_check' => $this->app->lawCheck()->offered(), 'colleagues' => Colleagues::on(), 'gauge' => $c->trade !== '' || AiGauge::included() ? $this->app->aiGauge()->data() : null];
     }
 
     private function channels(): array

@@ -118,7 +118,7 @@ function libNext() {
   for (const [sel, name] of [['#lib-tree-btn', 'panel-left'], ['#lib-back', 'chevron-left'], ['#lib-up', 'chevron-up'], ['#lib-search-toggle', 'search'],
     ['#lib-search .lib-search-go', 'search'], ['.lib-views [data-view=details]', 'list'], ['.lib-views [data-view=list]', 'menu'], ['.lib-views [data-view=tiles]', 'layout-grid'],
     ['#lib-prev-btn', 'panel-right'], ['#lib-changes', 'history'], ['#lib-view-btn', 'sliders-horizontal'], ['#lib-folder-menu', 'ellipsis-vertical'], ['#viewer-close', 'x'], ['#viewer-fs', 'maximize'], ['#viewer-assist-btn', 'sparkles'],
-    ['#viewer-ask', 'message-square'], ['#viewer-download', 'download'], ['#viewer-share', 'link']]) swap(sel, name);
+    ['#viewer-ask', 'message-square'], ['#viewer-download', 'download'], ['#viewer-share', 'link'], ['#viewer-refs-btn', 'list-checks']]) swap(sel, name);
   for (const sel of ['#lib-add', '#lib-sel-clear']) { // a text glyph (＋, ✕) becomes the icon; the label span stays
     const b = $(sel), glyph = [...b.childNodes].find(n => n.nodeType === 3 && /[＋✕]/.test(n.data));
     if (glyph) glyph.replaceWith(document.createRange().createContextualFragment(icon(sel === '#lib-add' ? 'plus' : 'x')));

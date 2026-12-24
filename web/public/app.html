@@ -1379,6 +1379,7 @@
   <div class="viewer-actions">
     <button id="viewer-ask" class="btn btn-primary small" type="button">Ask about this</button>
     <a id="viewer-download" class="btn small" download>Download</a>
+    <button id="viewer-refs-btn" class="btn small" type="button" aria-expanded="false" aria-controls="viewer-refs" hidden>Check the legal references</button>
     <button id="viewer-more" class="btn small viewer-more" type="button" aria-expanded="false">More</button>
     <a id="viewer-open" class="btn small" target="_blank" rel="noopener">Open in a new tab</a>
     <button id="viewer-share" class="btn small" type="button">Share</button>
@@ -1392,7 +1393,7 @@
   </div>
   <form id="viewer-form" class="lib-inline" hidden><input id="viewer-input" list="folder-list" required><button class="btn btn-primary small" type="submit">OK</button><button id="viewer-form-cancel" class="btn small" type="button">Cancel</button></form>
   <div class="viewer-main"><nav id="viewer-outline" class="viewer-outline" aria-label="Outline" hidden></nav>
-  <div id="viewer-body" class="viewer-body"></div><aside id="viewer-assist" class="viewer-assist" aria-label="Assistant" hidden></aside></div>
+  <div id="viewer-body" class="viewer-body"></div><aside id="viewer-assist" class="viewer-assist" aria-label="Assistant" hidden></aside><aside id="viewer-refs" class="viewer-assist" aria-label="Legal references" hidden></aside></div>
   <div id="viewer-status" class="viewer-status" hidden></div>
 </aside>
 <datalist id="folder-list"></datalist>

@@ -253,6 +253,7 @@ final class App
     public function documents(): Documents { return new Documents($this); }
     public function legifrance(): Legifrance { return new Legifrance($this); }
     public function eurlex(): Eurlex { return new Eurlex($this); }
+    public function lawCheck(): LawCheck { return new LawCheck($this); }
     public function approvals(): Approvals { return new Approvals($this); }
     public function voiceRules(): VoiceRules { return new VoiceRules($this); }
     public function taliaQuestions(): TaliaQuestions { return new TaliaQuestions($this); }

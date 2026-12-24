@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.260.0 (2026-12-25)
+- **Check the legal references of a document.** In the reader, *Check the legal references* lists the articles, laws, decisions and
+  European texts a document cites, and looks each one up at its source (Légifrance, JudiLibre, EUR-Lex). Each is *found*, with the
+  link to read it, *not found*, or *to check by hand*, with the reason. The report can be copied.
+  - A reference is only *not found* when the source answered completely without it. An error, a source not connected or a doubt is
+    *to check by hand*. *Found* means that the text exists, not that it says what the document makes it say.
+  - No AI is used, and only the numbers are sent, never the document. From a Secret space, nothing is.
+  - The button shows for a profession with French & EU law, or once a PISTE account is connected.
+
 ## 1.256.0 (2026-12-24)
 - **My account**: one page for what is yours. Your name at the bottom left, then *My account*; on a phone, *More* → *My account*.
   - your assistants, when several are linked: another one opens without signing in again;

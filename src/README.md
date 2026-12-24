@@ -7,6 +7,7 @@
 | `Model` | The AI models: one class per provider, prices, budget, routing, embeddings, transcription |
 | `Privacy` | What may leave the server, and what is masked before it does |
 | `Connectors` | Outside services: MCP servers, calendars, Spotify, law, Dolibarr, other people's assistants, the small apps |
+| `Law` | The legal references of a document, found and looked up at their source |
 | `Library` | Files and folders, previews, documents, shares, recordings, the network drive |
 | `Channels` | Email, Telegram, Signal, push, and the people behind them |
 | `Automation` | What runs by itself: the worker, jobs, routines, tasks, watchers, business follow-up |

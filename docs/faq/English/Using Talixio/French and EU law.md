@@ -19,4 +19,18 @@ Ask "lis le RGPD", "le règlement IA (AI Act)", or search by title. It uses **EU
 needs **no key**. Read any document by its CELEX number (e.g. 32016R0679 for the GDPR, 32024R1689 for the AI Act).
 EU content is reused under Commission Decision 2011/833/EU.
 
+## Check the references of a document
+Open a document and press **Check the legal references** (on a phone: **More** first). The assistant lists the articles, laws, court
+decisions and European texts it cites, looks each one up, and sorts them:
+- **Not found at the source**: the source answered, and has nothing under this number. Look at it first.
+- **To check by hand**: the reason is written under it, for example another date, an article no longer in force, a decision too recent, a
+  source that did not answer, or courts whose decisions are not published there.
+- **Found at the source**: the text or the decision exists, and a link opens it. It does not mean that it says what the document
+  makes it say: read it.
+
+A reference written in an unusual way may not be listed, and an article of a contract is not a legal reference. The saved version of the
+document is read. No AI is used and only the numbers are sent to the official sites, never the document; from a Secret space nothing is
+sent. **Copy the report** gives the list as text. The button is there if your profession uses the law, or once your PISTE account is
+connected; without that account, only European texts can be looked up.
+
 This is general information, not legal advice.

@@ -204,5 +204,6 @@ async function openFile(id, opts = {}) {
   if (f.kind === 'pdf' && d.pages) mountPdf(f, opts.page, ro); // 1.94.0: the PDF drawn by PDF.js, with its annotations
   viewerChrome();
   assistRender(); // 1.93.0: the assistant beside the file follows it
+  refsFollow(); // 1.260.0
   presenceStart(f, editable ? tab : null); // 1.99.0: who else has it open, and whether it changed elsewhere
 }

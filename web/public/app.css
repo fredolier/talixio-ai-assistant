@@ -3235,6 +3235,20 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .viewer-assist .va-del mark{background:none;color:var(--status-failed);text-decoration:line-through;font-weight:var(--fw-semibold)}
 #viewer .viewer-assist .va-add mark{background:none;color:var(--status-done);text-decoration:underline;font-weight:var(--fw-semibold)}
 #viewer .viewer-assist .va-hunk .btn[aria-pressed=true]{background:var(--accent);border-color:var(--border-strong)}
+/* 1.260.0: the legal references beside the open document, grouped by answer (345-viewer-references.js) */
+#viewer .viewer-assist .va-thread p{margin:0}
+#viewer .viewer-assist .vr-sum progress{width:100%;margin-top:var(--sp-2);accent-color:var(--brand)}
+#viewer .viewer-assist .vr-group h4{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-2);font-size:var(--fs-2)}
+#viewer .viewer-assist .vr-group[data-verdict=missing] h4 .i{color:var(--status-failed)}
+#viewer .viewer-assist .vr-group[data-verdict=check] h4 .i{color:var(--status-waiting)}
+#viewer .viewer-assist .vr-group[data-verdict=found] h4 .i{color:var(--status-done)}
+#viewer .viewer-assist .vr-group ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--sp-2)}
+#viewer .viewer-assist .vr-item{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r-sm);overflow-wrap:anywhere}
+#viewer .viewer-assist [data-verdict=missing] .vr-item{border-color:var(--status-failed)}
+#viewer .viewer-assist .vr-label{font-weight:var(--fw-medium)}
+#viewer .viewer-assist .vr-item q{display:block;padding:var(--sp-1) 0;color:var(--muted-foreground)}
+#viewer .viewer-assist .vr-item a{display:inline-flex;align-items:center;gap:var(--sp-1)}
+#viewer .viewer-assist .vr-acts{padding:var(--sp-3) var(--sp-4) var(--sp-2);border-top:1px solid var(--border)}
 @media (max-width:1279px){#viewer:not(.full) .viewer-main{position:relative}#viewer:not(.full) .viewer-assist{position:absolute;inset:0;z-index:2;width:auto;border-left:0}}
 /* a phone, while writing: the tools at the very bottom, over the keyboard; the rest comes back with reading */
 @media (max-width:767px){#viewer:has(.mde-tools:not([hidden])) :is(.viewer-actions,.viewer-status,#viewer-pii,#viewer-versions){display:none}}

@@ -88,6 +88,36 @@ final class Legifrance
         return implode("\n", $out);
     }
 
+    /**
+     * 1.260.0 (LawCheck): what Légifrance holds under an exact number (field: NUM_ARTICLE, NUM, ALL…) in one body of law.
+     * complete: the answer holds every result, so what is not in it is not at the source. An answer of another shape is an
+     * error, never "nothing". @return array{complete:bool, results:list<array>}
+     */
+    public function exact(string $fond, string $field, string $value, array $filters = []): array
+    {
+        $r = $this->api('POST', $this->legiUrl('/search'), ['fond' => $fond, 'recherche' => [
+            'champs' => [['typeChamp' => $field, 'operateur' => 'ET', 'criteres' => [['valeur' => $value, 'typeRecherche' => 'EXACTE', 'operateur' => 'ET']]]],
+            'filtres' => $filters, 'pageNumber' => 1, 'pageSize' => self::EXACT_MAX,
+            'operateur' => 'ET', 'sort' => 'PERTINENCE', 'typePagination' => 'DEFAUT']]);
+        return self::whole($r, 'totalResultNumber', 'Légifrance');
+    }
+
+    /** 1.260.0 (LawCheck): the court decisions JudiLibre holds under a number, in one kind of court (cc, ca, tj). @return array{complete:bool, results:list<array>} */
+    public function decisions(string $number, string $jurisdiction): array
+    {
+        $r = $this->api('GET', $this->judiUrl('/search?' . http_build_query(['query' => $number, 'operator' => 'exact', 'jurisdiction' => $jurisdiction, 'page_size' => self::EXACT_MAX])));
+        return self::whole($r, 'total', 'JudiLibre');
+    }
+
+    /** Results asked for when a number is looked up. */
+    private const EXACT_MAX = 50;
+
+    private static function whole(array $r, string $total, string $source): array
+    {
+        if (!is_array($r['results'] ?? null) || !is_numeric($r[$total] ?? null)) throw new \RuntimeException("$source answered in a way this version does not understand.");
+        return ['complete' => (int)$r[$total] <= count($r['results']), 'results' => array_values($r['results'])];
+    }
+
     /** Read a Légifrance text in full by its id (LEGIARTI…, LEGITEXT…, JURITEXT…, CNILTEXT…). */
     public function getLegi(string $id): string
     {

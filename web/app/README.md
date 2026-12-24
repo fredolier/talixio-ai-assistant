@@ -51,6 +51,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `320-viewer-tabs.js` | The files open as tabs, the outline |
 | `330-viewer-new.js` | Ctrl+P, the New dialog |
 | `340-viewer-assistant.js` | The assistant beside a file: changes proposed, read and applied |
+| `345-viewer-references.js` | The legal references of the open file, looked up at their source |
 | `350-people-mail.js` | People, mail to handle |
 | `360-activity.js` | The heartbeat, the watchers, the charts of the Activity page |
 | `370-apps.js` | The small apps: list, store, sharing, the frame they run in |

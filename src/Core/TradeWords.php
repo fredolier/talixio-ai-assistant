@@ -135,6 +135,9 @@ final class TradeWords
         'This belongs to a Confidential space: the password needs at least 10 characters.' => [
             'This belongs to a Confidential matter: the password needs at least 10 characters.',
             'Ceci appartient à une affaire confidentielle : le mot de passe doit faire au moins 10 caractères.'],
+        'This document is in a Secret space: nothing leaves the server.' => [
+            'This document is in a Secret matter: nothing leaves the server.',
+            'Ce document est dans une affaire secrète : rien ne sort du serveur.'],
         'Secret space: nothing from it can be shared outside.' => [
             'Secret matter: nothing from it can be shared outside.',
             'Affaire secrète : rien ne peut en être partagé à l’extérieur.'],
