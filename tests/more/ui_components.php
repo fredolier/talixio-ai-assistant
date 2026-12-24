@@ -47,7 +47,8 @@ check('ui components: every component has a rule in the redesign\'s part', $next
 $named = 'white|black|red|green|blue|gray|grey|silver|orange|yellow|purple|pink|teal|navy';
 $raw = [];
 foreach ($next as [$sel, $body]) {
-    if (preg_match('/^:root(?![\w-])/', $sel) && !preg_match('/^[^,]*\s/', $sel)) { // a token block: only custom properties
+    $theme = preg_match('/^(\.look-paper|:is\()?\[data-skin[^\s]*$/', $sel); // 1.247.0: a customer's theme (Theme) sets tokens too
+    if ($theme || (preg_match('/^:root(?![\w-])/', $sel) && !preg_match('/^[^,]*\s/', $sel))) { // a token block: only custom properties
         foreach (explode(';', $body) as $d) if (trim($d) !== '' && !preg_match('/^\s*--[\w-]+\s*:/', $d) && !preg_match('/^\s*color-scheme\s*:/', $d)) $raw[] = "$sel: " . trim($d);
         continue;
     }

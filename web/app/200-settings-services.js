@@ -91,7 +91,7 @@ function showGoogle(g) {
   $('#google-status').innerHTML = g.connected
     ? `<p class="small">Reads ${g.calendars.length ? esc(g.calendars.join(', ')) : 'your calendars'}; adds events to your main calendar after your approval.</p>${g.error ? `<p class="error small">${esc(g.error)}</p>` : ''}`
     : '';
-  $('#google-steps').hidden = g.connected;
+  $('#google-steps').hidden = g.connected; simpleReady('google', g);
   $('#google-connect').hidden = g.connected; $('#google-disconnect').hidden = !g.connected;
   $('#google-connect').disabled = !g.configured; $('#google-connect').title = g.configured ? '' : 'Fill in the client ID and secret first (step 5)';
 }
@@ -107,7 +107,7 @@ function showMicrosoft(g) {
   $('#microsoft-badge').textContent = g.connected ? `· connected${g.email ? ' as ' + g.email : ''}` : g.configured ? '· not connected' : '· not set up';
   $('#microsoft-redirect').textContent = g.redirect;
   $('#microsoft-status').innerHTML = g.connected ? '<p class="small">Reads your Outlook calendar; adds events to it after your approval.</p>' : g.error ? lastError(g.error, 'Last sign-in failed') : '';
-  $('#microsoft-steps').hidden = g.connected;
+  $('#microsoft-steps').hidden = g.connected; simpleReady('microsoft', g);
   $('#microsoft-connect').hidden = g.connected; $('#microsoft-disconnect').hidden = !g.connected;
   $('#microsoft-connect').disabled = !g.configured; $('#microsoft-connect').title = g.configured ? '' : 'Fill in the application ID and secret first (step 5)';
 }

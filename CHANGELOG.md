@@ -3,6 +3,17 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.247.0 (2026-12-24)
+- **Nothing technical for a lawyer.** With the profession *Lawyer*, model names, connectors, server names, set-up steps, token
+  tables and updates are out of sight, on every page and in the settings. *Show technical details* (Settings → Essentials →
+  Appearance) brings them back on one device. Nothing changes without a profession.
+- Today opens with the first steps (AI, masking, mailbox, first matter, French law, two-step sign-in) until they are done or hidden.
+- The mailbox is set up in three questions: your mail service, your address, your password. The servers are filled in.
+- More of the lawyer's own words: greeting, legal watch, examples.
+- **Your colours:** five themes drawn for law firms (*Chambers*, *Robe*, *Courthouse*, *Counsel*, *Study*), your main colour, your
+  logo and the name of your firm, on the app, the sign-in page and the pages you share. A server can set them for a customer (`TALIXIO_THEME`,
+  `TALIXIO_THEME_COLOR`, `TALIXIO_THEME_LOGO`, `TALIXIO_THEME_ORG`).
+
 ## 1.246.0 (2026-12-24)
 - An assistant can be given with only the features of its offer: the admin page (*Profession, features and AI allowance…*) or a
   client's file leaves the others out. The server refuses them, their tools do not exist and their settings are locked; the

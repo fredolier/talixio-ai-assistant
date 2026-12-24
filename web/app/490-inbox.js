@@ -32,7 +32,8 @@ function inboxTeamCount() {
   IX.teamAt = Date.now();
   api('api/team').then(d => { IX.team = !!d.configured; IX.teamN = (d.approvals || []).length; inboxBadge(); inboxTeamTab(); }).catch(() => {});
 }
-function inboxTeamTab() { const b = $('#inbox-tab-team'); if (b) b.hidden = !IX.team; }
+function inboxTeamTab() { const b = $('#inbox-tab-team'); if (b) b.hidden = !IX.team;
+  const a = $('#inbox-tab-agents'); if (a) a.hidden = tradeOff().includes('pilotage') && !state.agentsNeed; }
 /** Called after every badge update: the inbox's badge follows, and the page reloads when a count it shows changed. */
 function inboxChanged() {
   inboxBadge(); inboxMailCount(); inboxTeamCount();

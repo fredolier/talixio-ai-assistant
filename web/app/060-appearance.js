@@ -9,9 +9,10 @@ function applyTheme() {
   if (mode === 'light' || mode === 'dark') document.documentElement.dataset.theme = mode; else delete document.documentElement.dataset.theme;
   applyTint();
 }
+const TALIXIO_GREEN = '#0e7c6b'; // the app's own colour, as a swatch
 function applyTint() {
   const sp = state.spaces?.length ? spaceOf(state.space) : null;
-  const tint = (sp && sp.id && sp.color) || themePref().accent || '';
+  const tint = (sp && sp.id && sp.color) || themePref().accent || document.documentElement.dataset.house || ''; // house: the customer's colour (Theme)
   document.documentElement.classList.toggle('tinted', !!tint);
   if (tint) document.documentElement.style.setProperty('--tint', tint); else document.documentElement.style.removeProperty('--tint');
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
@@ -20,8 +21,8 @@ function applyTint() {
 function renderAppearance() {
   const t = themePref();
   $('#theme-mode').value = t.mode || '';
-  const colors = ['', ...(state.spaceColors || [])];
-  $('#theme-colors').innerHTML = colors.map(c => `<button type="button" class="swatch" role="radio" aria-checked="${(t.accent || '') === c}" aria-label="${c || 'default'}" title="${c || 'Default green'}" style="background:${c || '#0e7c6b'}" data-c="${c}"></button>`).join('');
+  const t0 = document.documentElement.dataset.house ? 'Default colour' : 'Default green', colors = ['', ...(state.spaceColors || [])];
+  $('#theme-colors').innerHTML = colors.map(c => `<button type="button" class="swatch" role="radio" aria-checked="${(t.accent || '') === c}" aria-label="${c || 'default'}" title="${c || t0}" style="background:${c || document.documentElement.dataset.house || TALIXIO_GREEN}" data-c="${c}"></button>`).join('');
   $('#theme-colors').querySelectorAll('.swatch').forEach(b => b.onclick = () => saveTheme({ ...themePref(), accent: b.dataset.c }));
 }
 function saveTheme(t) { try { localStorage.setItem(LSK + 'talixio.theme', JSON.stringify(t)); } catch {} applyTheme(); renderAppearance(); }

@@ -20,7 +20,19 @@ ses routines tournent encore et ses données restent. L'assistant ne la propose 
 - Avec une IA hébergée en Europe, tout reste en Europe. Avec une autre, la carte vous demande d'abord d'en choisir une.
 - L'assistant cherche dans Légifrance, JudiLibre et EUR-Lex, et donne la référence et le lien de chaque texte. Il peut se
   tromper : vérifiez une référence ou un délai avant de vous y fier.
-- *Reste à faire* liste ce que vous seul pouvez faire : l'IA, le masquage des noms, le compte PISTE, la connexion en deux étapes.
+- *Reste à faire* liste ce que vous seul pouvez faire : l'IA, le masquage des noms, votre boîte mail,
+  votre première affaire, le compte PISTE, la connexion en deux étapes. La même liste ouvre *Aujourd'hui* jusqu'à ce que tout
+  soit fait, ou que vous la masquiez.
+- Ce qui ne concerne que la personne qui gère le serveur est hors de vue : noms des modèles, connecteurs, serveurs, mises à jour.
+- **Votre boîte mail** (Réglages → Comptes connectés) : choisissez votre messagerie, puis donnez votre adresse et votre mot de
+  passe. Les serveurs sont remplis pour vous ; *Une autre* vous les demande.
+- Pour revoir la partie technique, sur un appareil : Réglages → Essentiel → Apparence → *Afficher les détails techniques*.
+
+## Vos couleurs et votre logo
+Réglages → Essentiel → *Vos couleurs*, avec ou sans métier : le nom de votre organisation, un thème (*Talixio*,
+*Cabinet*, *Robe noire*, *Palais*, *Conseil* ou *Étude*), votre couleur principale et votre logo (64 Ko au plus). Ils s'affichent sur tous vos appareils, sur la page de
+connexion et sur les pages que vous partagez. Une couleur claire est foncée pour que le texte s'y lise. La couleur d'un espace,
+ou celle choisie pour un appareil, passe avant. Si votre fournisseur les a fixés pour vous, ils sont verrouillés ici.
 
 ## L'IA qu'il vous reste
 Utilisation → Dépenses commence par une jauge : la part utilisée, la date où elle repart, et le nombre approximatif de

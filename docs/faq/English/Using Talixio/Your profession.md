@@ -20,7 +20,18 @@ run and its data stays. The assistant stops proposing it.
 - With an AI hosted in Europe, everything stays in Europe. With another one, the card asks you to choose one first.
 - The assistant searches Légifrance, JudiLibre and EUR-Lex, and gives the reference and the link of each text. It can be wrong:
   check a reference or a time limit before you rely on it.
-- *Left to do* lists what only you can do: the AI, masking of names, the PISTE account, two-step sign-in.
+- *Left to do* lists what only you can do: the AI, masking of names, your mailbox, your first
+  matter, the PISTE account, two-step sign-in. The same list opens *Today* until all is done, or until you hide it.
+- What only concerns whoever runs the server is out of sight: model names, connectors, server names, updates.
+- **Your mailbox** (Settings → Connected accounts): choose your mail service, then give your address and password. The servers
+  are filled in for you; *Another one* asks for them.
+- To see the technical part again, on one device: Settings → Essentials → Appearance → *Show technical details*.
+
+## Your colours and your logo
+Settings → Essentials → *Your colours*, with or without a profession: the name of your organisation, a theme (*Talixio*,
+*Chambers*, *Robe*, *Courthouse*, *Counsel* or *Study*), your own main colour and your logo (64 KB at most). They show on all your devices, on the sign-in page, and on
+the pages you share. A light colour is darkened so that text can be read on it. The colour of a space, or the one chosen for a
+device, still comes first. If your provider set them for you, they are locked here.
 
 ## The AI you have left
 Usage → Spending opens with a gauge: the share used, when it starts again, and about how many questions are left (after ten

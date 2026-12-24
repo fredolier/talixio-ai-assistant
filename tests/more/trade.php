@@ -67,8 +67,8 @@ $a = $fresh(); check('trade: features ticked one by one, an unknown one dropped'
 $a->trade()->save('lawyer', []); check('trade: every feature put back while staying a lawyer', $fresh()->cfg->featuresOff === [] && $fresh()->cfg->trade === 'lawyer');
 $a->trade()->save('lawyer', Trade::TRADES['lawyer']['off']); check('trade: the profession\'s own list is not written: it follows the versions', !isset(Settings::load($dir)['TALIXIO_FEATURES_OFF']));
 $page = $fresh()->trade()->page(); $none = array_values(array_filter($page['trades'], fn($t) => $t['id'] === ''))[0];
-check('trade: before leaving, the page says which settings go back', in_array(['key' => 'TALIXIO_GUESTS', 'label' => 'Invite people to folders', 'on' => false], $none['settings'], true), json_encode($none['settings']));
-check('trade: what is left to do is said', count($page['steps']) === 4 && $page['steps'][0]['done'] === false);
+check('trade: before leaving, the page says which settings go back', in_array(['key' => 'TALIXIO_GUESTS', 'label' => 'Invite people to folders', 'value' => 'off'], $none['settings'], true), json_encode($none['settings']));
+check('trade: what is left to do is said', count($page['steps']) === 6 && $page['steps'][0]['done'] === false);
 check('trade: an unknown profession is refused', $a->trade()->save('astronaut', null) !== [] && $fresh()->cfg->trade === 'lawyer');
 $a->trade()->save('', null); $a = $fresh();
 check('trade: leaving puts everything back', $a->cfg->trade === '' && !$a->cfg->guests && !$a->cfg->notifyNeutral && $names($a->tools->offered()) === $all && $a->agent()->systemPrompt() === $plain);

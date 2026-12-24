@@ -192,14 +192,14 @@ async function refreshStatus(known) { // known: the answer the start already has
   try {
     state.statusAt = Date.now();
     const s = state.status = known || await api('api/status');
-    const bn = $('#brand-name'); bn.textContent = bn.title = s.name; bn.classList.toggle('long', s.name.length > 14); document.title = s.name;
+    const bn = $('#brand-name'), shown = lookOrg() || s.name; bn.textContent = bn.title = shown; bn.classList.toggle('long', shown.length > 14); document.title = shown;
     tradeStatus(s.trade);
     renderAssistants(s.assistants, s.assistant);
     rememberAssistants(s.assistants, s.assistant);
     renderAccount();
     const ch = Object.entries(s.channels).filter(([, on]) => on).map(([k]) => k[0].toUpperCase() + k.slice(1)).join(', ');
     const b = s.budget, lim = b.daily_limit > 0 ? ' · ' + t('{a} of {b} today', { a: usdf(b.today), b: usdf(b.daily_limit) }) : '';
-    $('#chat-sub').textContent = `${shortModel(s.model)} · ${ch}${lim}${b.state === 'low' ? ' · budget low' : b.state === 'blocked' ? ' · budget reached' : ''}`;
+    $('#chat-sub').textContent = simpleOn() ? '' : `${shortModel(s.model)} · ${ch}${lim}${b.state === 'low' ? ' · budget low' : b.state === 'blocked' ? ' · budget reached' : ''}`;
     const st = $('#status'); st.className = 'status ' + (s.worker_online ? 'on' : 'off');
     st.querySelector('span').textContent = s.worker_online ? 'Running' : 'Worker offline';
     st.title = s.worker_online ? 'Background worker is running: schedules and chat apps work.' : 'Background worker is not running: schedules and Telegram are paused. Check: systemctl status talixio-worker';

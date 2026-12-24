@@ -4916,3 +4916,62 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .ai-gauge h4{font-size:var(--fs-3);font-weight:var(--fw-semibold)}
 .ai-gauge-n b{font-size:var(--fs-6);line-height:var(--lh-6);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
 .ai-gauge-n span,.ai-gauge-say{font-size:var(--fs-3);color:var(--muted-foreground)}
+
+/* ---- the simple display a profession asks for (1.247.0, web/app/498-simple.js): what only concerns whoever runs the server ---- */
+:root.simple :is(.field.expert,details.adv,.connect .steps,#set-search,#speed-open,#doctor-run,#speed,#doctor,#eu-stamp,#install-card code,#app-version,#more-version,#status.on,#pair-pc,.pair-cmd-row,#jobs-tags){display:none!important}
+:root.simple #view-tasks .au-tabs{display:none!important}
+:root.simple #space-form :is(label[for=sp-code],#sp-code,label[for=sp-tier],#sp-tier,#sp-account-row,#sp-hub-row){display:none!important}
+:root.simple #view-activity :is(.asst-sec:not([data-asec=spending]),#budget,#calib,#quotas,.asst-link,#indicators){display:none!important}
+:root.simple #channels .channel:not([data-id=webpush]):is([data-state="not configured"],[data-id=ntfy]){display:none!important}
+:root.simple :is(#eu-tiers,#eu-about,.connect[data-ready=no] .row){display:none!important}
+:root:not(.simple) .simple-only{display:none!important}
+/* the mailbox in three questions: the servers only for a service that is not in the list */
+:root.simple #view-settings .group-card.mail-other .field:is([data-key$=_IMAP_HOST],[data-key$=_IMAP_PORT],[data-key$=_SMTP_HOST],[data-key$=_SMTP_PORT]){display:block!important}
+:root.simple #view-settings .group-card.mail-other details.adv{display:block!important}
+:root.simple #view-settings .group-card.mail-ms .field[data-key$=_PASSWORD]{display:none!important}
+:root.simple .group-card .field[data-key=TALIXIO_MAILBOX_PASSWORD] .help{display:none} /* the service's own line says it */
+:root.simple #view-settings .group-card.mail-none .field:not(.simple-only){display:none!important}
+
+/* ---- the first steps, on Today ---- */
+#view-home .hm-first{padding:var(--sp-5);margin-bottom:var(--sp-5)}
+.hm-first-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-3)}
+.hm-first-head :is(h3,p){margin:0}
+.hm-first ul{list-style:none;margin:var(--sp-4) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--w-popover)),1fr));gap:var(--sp-3) var(--sp-6)}
+.hm-first li{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-3)}
+.hm-first li svg{flex:none;color:var(--muted-foreground)}
+.hm-first li.done{color:var(--muted-foreground)} .hm-first li.done svg{color:var(--success)}
+
+/* ---- the look of a customer (Theme): their logo in place of the app's, wherever it is drawn ---- */
+:root{--logo:none} /* the page's own style gives it (Theme::attributes) */
+:root[data-logo] svg.logo{background:var(--logo) center/contain no-repeat}
+:root[data-logo] svg.logo > use{display:none}
+:root[data-logo] .mark:not(.avatar){background:none}
+#look-img{width:var(--tile-lg);height:var(--tile-lg);object-fit:contain}
+#look-color{width:var(--tile-lg);padding:var(--sp-half)}
+
+/* the card: one tile per theme, drawn with the theme's own papers and letters */
+#look-form .look-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--home-card)),1fr));gap:var(--sp-3);width:100%;margin:0;padding:0;border:0}
+.look-tile{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:var(--sp-3);padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r);cursor:pointer}
+.look-tile:has(:checked){border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.look-tile :is(b,small){display:block}
+.look-tile small{font-size:var(--fs-2);line-height:var(--lh-2)}
+.look-paper{display:grid;grid-template-columns:var(--sp-3) 1fr;align-items:center;width:var(--tile-lg);height:var(--tile-lg);overflow:hidden;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--background);color:var(--foreground)}
+.look-paper i{height:100%}
+.look-paper b{text-align:center;font-family:var(--font-title,var(--font-sans));font-size:var(--fs-4)}
+.look-paper[data-skin=""]{--background:light-dark(#fff,#0a0a0b);--font-title:var(--font-sans)} /* Talixio's own, whatever the page wears */
+
+/* the themes (Theme::THEMES). A theme gives its paper, its letters and its corners; the shades, light and dark, come from the paper */
+[data-skin]:not([data-skin=""]){--background:light-dark(color-mix(in srgb,var(--paper) 8%,#fff),color-mix(in srgb,var(--paper) 2%,#0a0a0b));
+  --sidebar:light-dark(color-mix(in srgb,var(--paper) 17%,#fff),color-mix(in srgb,var(--paper) 4%,#0a0a0b));
+  --sidebar-accent:light-dark(color-mix(in srgb,var(--paper) 34%,#fff),color-mix(in srgb,var(--paper) 10%,#0a0a0b));
+  --muted:light-dark(color-mix(in srgb,var(--paper) 20%,#fff),color-mix(in srgb,var(--paper) 8%,#0a0a0b));
+  --accent:light-dark(color-mix(in srgb,var(--paper) 25%,#fff),color-mix(in srgb,var(--paper) 10%,#0a0a0b));--secondary:var(--accent);
+  --border:light-dark(color-mix(in srgb,var(--paper) 46%,#fff),color-mix(in srgb,var(--paper) 15%,#0a0a0b));--sidebar-border:var(--border);
+  --border-strong:light-dark(color-mix(in srgb,var(--paper) 80%,#fff),color-mix(in srgb,var(--paper) 25%,#0a0a0b))}
+:is([data-skin=cabinet],[data-skin=robe],[data-skin=palais],[data-skin=etude]){--font-title:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
+:root[data-skin]:not([data-skin=""]) :is(h1,h2,h3,.brand,#home-title){font-family:var(--font-title);letter-spacing:0}
+[data-skin=cabinet]{--paper:#c9bfa9;--r-sm:3px;--r:4px}
+[data-skin=robe]{--paper:#c4c4c8;--r-sm:0;--r:0}
+[data-skin=palais]{--paper:#cdb8a4;--r-sm:4px;--r:6px}
+[data-skin=conseil]{--font-title:var(--font-sans);--paper:#b9c9ce;--r-sm:8px;--r:14px}
+[data-skin=etude]{--paper:#cfc7a2;--r-sm:4px;--r:8px}

@@ -49,14 +49,16 @@ final class Trade
 
     /**
      * name, about; off: the features out of sight; start: settings used while nobody chose otherwise; level: what a new space
-     * starts at, when the current model may read it; words: the interface's own texts said another way, per language, keyed by the
+     * starts at, when the current model may read it; simple: what only concerns whoever runs the server is out of sight
+     * (web/app/498-simple.js, Settings::SIMPLE); words: the interface's own texts said another way, per language, keyed by the
      * English text; ideas: what an empty conversation proposes; prompt: what the assistant is told.
      */
     public const TRADES = [
         'lawyer' => [
             'name' => 'Lawyer', 'about' => 'A law firm in France: one space per matter, legal research with its sources, professional secrecy first.',
             'off' => ['apps', 'pilotage', 'team', 'business', 'dolibarr', 'infra', 'spotify', 'assistants', 'prediction', 'technical'],
-            'start' => ['TALIXIO_SOVEREIGN_ONLY' => '1', 'TALIXIO_NOTIFY_NEUTRAL' => '1', 'TALIXIO_GUESTS' => '1'],
+            'start' => ['TALIXIO_SOVEREIGN_ONLY' => '1', 'TALIXIO_NOTIFY_NEUTRAL' => '1', 'TALIXIO_GUESTS' => '1', 'TALIXIO_THEME' => 'cabinet'],
+            'simple' => true,
             'level' => 'confidential',
             'words' => [
                 'en' => [
@@ -66,6 +68,28 @@ final class Trade
                     'Instructions for this space' => 'Instructions for this matter',
                     'A separate conversation for one subject, with its own documents folder, instructions and notes. It doesn\'t see your other spaces unless you ask.' => 'A separate conversation for one matter, with its own documents folder, instructions and notes. It doesn\'t see your other matters unless you ask.',
                     'People' => 'Clients and contacts',
+                    'My organisation' => 'My firm', 'Name of your organisation' => 'Name of the firm',
+                    'Every 15 minutes: to answer / to do / to read / low priority (Mail page, morning briefing). Learns from your corrections; the fast model only when unsure.' => 'To answer, to do, to read, or can wait: on the Mail page and in the morning briefing. It learns when you move an email.',
+                    'Google Calendar or Outlook: follow the steps, fill in your app\'s ID and secret in the fields below, save, then press "Connect". Other calendars: iCal links to read, CalDAV to add events. Events are always added after your approval.' => 'Your appointments and hearings, read by the assistant; it adds one only after your approval.',
+                    'At this time (e.g. 09:00), a notification lists what newly hangs: objectives without news, emails to answer, tasks past their date, your gestures, requests, the agent team\'s open missions. Said once, again after a week. Empty = off. No model call.' => 'At this time (e.g. 09:00), a notification lists what is left hanging: emails to answer, tasks past their date, requests. Empty = off.',
+                    'What waits for you, in every space: approvals, agents’ questions, mail to deal with and unread notifications. Each one opens where it comes from.' => 'What waits for you, in every matter: approvals, emails to deal with and unread notifications.',
+                    'Your own mailbox (e.g. first.last@example.com): reads without marking as read, writes drafts, sends only after your approval.' => 'The assistant sorts your emails and prepares your replies. Nothing leaves without your approval.',
+                    'Model' => 'AI',
+                    'Model and budget' => 'Your AI',
+                    'The assistant\'s brain, and how much it may spend.' => 'The AI that reads your questions and documents. Choose one hosted in Europe.',
+                    'Channels' => 'Notifications',
+                    'Where the assistant reaches you, and where you can write to it.' => 'How the assistant lets you know.',
+                    'The services the assistant uses for you: your mailbox, calendar, music and other tools.' => 'Your mailbox, your calendar and the legal databases.',
+                    'I run on your server around the clock, remember what matters to you, and can message you first. Try one of these:' => 'I know your matters, your documents and your deadlines, and I look up the law with its sources. Where shall we start?',
+                    'Watch and draft' => 'Legal watch',
+                    'Follows topics for you (a newsletter, a market, a technology…) and writes the draft of the next issue in your library.' => 'Follows your areas of law (case law, statutes, reforms) and writes a note with its sources in your library.',
+                    'AI news that matters for small businesses: new models, tools, regulation…' => 'Commercial leases: rulings of the Cour de cassation, reforms, notable appeal decisions…',
+                    'Business owners, not technical' => 'The firm\'s partners and associates',
+                    'A title, a 2-line intro, 5 items with a short comment and the link' => 'For each ruling: court, date, number, what it changes, and the link',
+                    'Home, Client Alice, Health…' => 'Martin v. Durand, SCI des Lilas (lease)…',
+                    '/Home (optional)' => '/Martin v. Durand (optional)',
+                    'Turn on a template above, or just ask in the chat: « remind me tomorrow at 9 to call the bank », « every Friday at 5 pm, list my pending quotes ».' => 'Turn on a template above, or just ask in the chat: « remind me two weeks before the hearing », « every Friday at 5 pm, list the deadlines of the coming week ».',
+                    'When a request takes time (comparing offers, reading many documents, searching the web), the assistant hands it to a job and brings the report back to the chat. Try: « compare the five most used invoicing tools for small businesses ».' => 'When a request takes time (reading a whole file, looking up case law), the assistant works on it in the background and brings the report back to the chat. Try: « find the rulings of the last three years on hidden defects in used cars ».',
                 ],
                 'fr' => [
                     'Space' => 'Affaire', 'Spaces' => 'Affaires', 'New space' => 'Nouvelle affaire', 'New space here' => 'Nouvelle affaire ici', 'Switch space' => 'Changer d’affaire', 'Open space' => 'Ouvrir l’affaire',
@@ -74,6 +98,28 @@ final class Trade
                     'Instructions for this space' => 'Consignes pour cette affaire',
                     'A separate conversation for one subject, with its own documents folder, instructions and notes. It doesn\'t see your other spaces unless you ask.' => 'Une conversation à part pour une affaire, avec son dossier de documents, ses consignes et ses notes. Elle ne voit pas vos autres affaires, sauf si vous le demandez.',
                     'People' => 'Clients et contacts',
+                    'My organisation' => 'Mon cabinet', 'Name of your organisation' => 'Nom du cabinet',
+                    'Every 15 minutes: to answer / to do / to read / low priority (Mail page, morning briefing). Learns from your corrections; the fast model only when unsure.' => 'À répondre, à faire, à lire, ou peut attendre : dans la page Mails et le briefing du matin. Il apprend quand vous déplacez un mail.',
+                    'Google Calendar or Outlook: follow the steps, fill in your app\'s ID and secret in the fields below, save, then press "Connect". Other calendars: iCal links to read, CalDAV to add events. Events are always added after your approval.' => 'Vos rendez-vous et vos audiences, lus par l’assistant ; il n’en ajoute un qu’avec votre accord.',
+                    'At this time (e.g. 09:00), a notification lists what newly hangs: objectives without news, emails to answer, tasks past their date, your gestures, requests, the agent team\'s open missions. Said once, again after a week. Empty = off. No model call.' => 'À cette heure (par ex. 09:00), une notification liste ce qui traîne : mails à répondre, tâches en retard, demandes. Vide = désactivé.',
+                    'What waits for you, in every space: approvals, agents’ questions, mail to deal with and unread notifications. Each one opens where it comes from.' => 'Ce qui vous attend, dans toutes vos affaires : validations, mails à traiter et notifications non lues.',
+                    'Your own mailbox (e.g. first.last@example.com): reads without marking as read, writes drafts, sends only after your approval.' => 'L’assistant trie vos mails et prépare vos réponses. Rien ne part sans votre accord.',
+                    'Model' => 'IA',
+                    'Model and budget' => 'Votre IA',
+                    'The assistant\'s brain, and how much it may spend.' => 'L’IA qui lit vos questions et vos documents. Choisissez-la hébergée en Europe.',
+                    'Channels' => 'Notifications',
+                    'Where the assistant reaches you, and where you can write to it.' => 'Comment l’assistant vous prévient.',
+                    'The services the assistant uses for you: your mailbox, calendar, music and other tools.' => 'Votre boîte mail, votre agenda et les bases de droit.',
+                    'I run on your server around the clock, remember what matters to you, and can message you first. Try one of these:' => 'Je connais vos affaires, vos documents et vos échéances, et je cherche le droit avec ses sources. Par où commençons-nous ?',
+                    'Watch and draft' => 'Veille juridique',
+                    'Follows topics for you (a newsletter, a market, a technology…) and writes the draft of the next issue in your library.' => 'Suit vos domaines (jurisprudence, textes, réformes) et rédige une note avec ses sources dans votre bibliothèque.',
+                    'AI news that matters for small businesses: new models, tools, regulation…' => 'Baux commerciaux : arrêts de la Cour de cassation, réformes, décisions d’appel marquantes…',
+                    'Business owners, not technical' => 'Les associés et collaborateurs du cabinet',
+                    'A title, a 2-line intro, 5 items with a short comment and the link' => 'Pour chaque arrêt : juridiction, date, numéro, ce qu’il change, et le lien',
+                    'Home, Client Alice, Health…' => 'Martin c. Durand, SCI des Lilas (bail)…',
+                    '/Home (optional)' => '/Martin c. Durand (facultatif)',
+                    'Turn on a template above, or just ask in the chat: « remind me tomorrow at 9 to call the bank », « every Friday at 5 pm, list my pending quotes ».' => 'Activez un modèle ci-dessus, ou demandez simplement dans la discussion : « rappelle-moi l’audience deux semaines avant », « chaque vendredi à 17 h, liste les échéances de la semaine à venir ».',
+                    'When a request takes time (comparing offers, reading many documents, searching the web), the assistant hands it to a job and brings the report back to the chat. Try: « compare the five most used invoicing tools for small businesses ».' => 'Quand une demande prend du temps (lire tout un dossier, chercher la jurisprudence), l’assistant y travaille en arrière-plan et rapporte le compte rendu dans la discussion. Essayez : « trouve les arrêts des trois dernières années sur le vice caché d’une voiture d’occasion ».',
                 ],
             ],
             'ideas' => ['What can you do for my firm?', 'Find the case law on abusive termination of commercial relations, with links', 'Summarise the documents of this matter: facts, dates, claims', 'Remind me two weeks before each deadline of this matter'],
@@ -169,7 +215,7 @@ final class Trade
     {
         $t = self::TRADES[$this->id()] ?? null; $off = $this->app->cfg->featuresOff;
         $of = fn(int $i) => array_values(array_merge([], ...array_map(fn($f) => self::FEATURES[$f][$i], $off)));
-        return ['id' => $this->id(), 'withheld' => self::withheld(), 'off' => $off, 'views' => $of(2), 'groups' => $of(3), 'words' => (object)($t['words'] ?? []), 'ideas' => $t['ideas'] ?? [],
+        return ['id' => $this->id(), 'withheld' => self::withheld(), 'off' => $off, 'views' => $of(2), 'groups' => $of(3), 'words' => (object)($t['words'] ?? []), 'ideas' => $t['ideas'] ?? [], 'simple' => $t['simple'] ?? false,
             'level' => $t && $this->app->privacy()->modelBlocked($t['level']) === null ? $t['level'] : 'internal'];
     }
 
@@ -192,7 +238,7 @@ final class Trade
         foreach (['' => ['name' => self::choices()[''], 'about' => 'Every feature, the usual words and settings.', 'off' => []]] + self::TRADES as $id => $t) {
             $changes = [];
             $now = Settings::startValues($c->dataDir, $this->id()); $then = Settings::startValues($c->dataDir, $id);
-            foreach ($now + $then as $k => $_) if (($now[$k] ?? null) !== ($then[$k] ?? null)) $changes[] = ['key' => $k, 'label' => $fields[$k]['label'], 'on' => ($then[$k] ?? Settings::DEFAULTS[$k] ?? '0') === '1'];
+            foreach ($now + $then as $k => $_) if (($now[$k] ?? null) !== ($then[$k] ?? null)) $changes[] = ['key' => $k, 'label' => $fields[$k]['label'], 'value' => self::said($fields[$k], $then[$k] ?? Settings::DEFAULTS[$k] ?? '')];
             $trades[] = ['id' => $id, 'name' => $t['name'], 'about' => $t['about'], 'off' => $t['off'], 'settings' => $changes];
         }
         $features = [];
@@ -200,17 +246,23 @@ final class Trade
         return ['trade' => $this->id(), 'trades' => $trades, 'features' => $features, 'steps' => $this->steps(), 'locked' => in_array('TALIXIO_TRADE', Settings::locked(), true)];
     }
 
+    /** A starting value as the card says it: on, off, or the choice's name. */
+    private static function said(array $field, string $v): string { return $field['type'] === 'select' ? (string)($field['options'][$v] ?? $v) : ($v === '1' ? 'on' : 'off'); }
+
     /** What only the person can do, with whether it is done. */
     private function steps(): array
     {
         if ($this->id() !== 'lawyer') return [];
         $c = $this->app->cfg;
-        return [
+        $steps = [
             ['label' => 'Choose an AI hosted in Europe, or on your own server', 'href' => '#settings/model', 'done' => $c->provider === 'sovereign' || $c->localModels()],
             ['label' => 'Mask names and personal data before they reach the AI', 'href' => '#privacy/masked', 'done' => $this->app->pii()->enabled()],
+            ['label' => 'Connect your mailbox', 'href' => '#settings/accounts', 'done' => $c->mailboxImapHost !== ''],
+            ['label' => 'Open your first matter', 'href' => '#new-space', 'done' => count($this->app->spaces()->all(true)) > 1],
             ['label' => 'Connect French law (a free PISTE account)', 'href' => '#settings/accounts', 'done' => $c->pisteClientId !== '' && $c->pisteClientSecret !== ''],
             ['label' => 'Turn on two-step sign-in', 'href' => '#settings/security', 'done' => (Settings::load($c->dataDir)['TALIXIO_TOTP_SECRET'] ?? '') !== ''],
         ];
+        return array_values(array_filter($steps, fn($s) => !in_array(['Connect your mailbox' => 'mail', 'Connect French law (a free PISTE account)' => 'law'][$s['label']] ?? '', $c->featuresOff, true))); // not what is out of sight
     }
 
     /** Saves the choice. $off: the features put out of sight (null: the profession's own list). @return array errors by key */

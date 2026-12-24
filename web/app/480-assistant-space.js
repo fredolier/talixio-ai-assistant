@@ -50,7 +50,7 @@ function asstNav() {
   nav.innerHTML = ASST.map(p => {
     const cur = p.id === w.page;
     return `<a class="an-page${cur ? ' on' : ''}" href="#${p.id}" data-page="${p.id}"${cur ? ' aria-current="true"' : ''}>${icon(NAV_ICONS[p.id])}<span>${esc(t(p.title))}</span>${icon(cur ? 'chevron-down' : 'chevron-right', 'an-chev')}</a>`
-      + (!cur ? '' : `<div class="an-secs">${p.items.filter(e => (e.id !== 'scripts' || !state.memInfo.scriptsOff) && (e.id !== 'assistants' || e.id === w.id || !state.status?.trade?.off.includes('assistants'))).map(e => {
+      + (!cur ? '' : `<div class="an-secs">${p.items.filter(e => (e.id === w.id || !simpleHides(e.id)) && (e.id !== 'scripts' || !state.memInfo.scriptsOff) && (e.id !== 'assistants' || e.id === w.id || !state.status?.trade?.off.includes('assistants'))).map(e => {
         const on = e.id === w.id, n = asstNote(e);
         return `<a class="an-sec${on ? ' on' : ''}" href="${e.href}" data-a="${e.id}" ${e.view === w.v ? `data-sec="${e.sec}"` : `data-go="${e.id}"`}${on ? ' aria-current="page"' : ''}>${icon(e.icon)}<span class="sn-t">${esc(t(e.title))}${n?.[1] ? `<small class="no-i18n">${esc(n[1])}</small>` : ''}</span>${n?.[0] ? `<i class="dot ${n[0]}" title="${esc(n[1] || '')}"></i>` : ''}</a>`;
       }).join('')}</div>`);
@@ -150,6 +150,7 @@ function asstNext() {
   $('#ui-tech').onchange = e => {
     document.documentElement.classList.toggle('show-tech', e.target.checked);
     try { if (e.target.checked) localStorage.setItem(LSK + 'talixio.tech', '1'); else localStorage.removeItem(LSK + 'talixio.tech'); } catch {}
+    if (state.status?.trade?.simple) location.reload(); // the settings and lists are drawn again, with or without
   };
 }
 asstNext();
