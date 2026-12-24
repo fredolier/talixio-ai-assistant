@@ -501,9 +501,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   folder, Internal only, as stored, read only, counted (agent-network pack `assistant`). Left: search by meaning for
   the team (keywords only, so no embeddings call is made on its behalf); chats and memory notes stay closed on purpose.
 - Done: code sessions on the team from the assistant (1.160.0): To handle → My agent team → Code sessions, a Fleet
-  session's card on the board goes on with its branch, tool `team_code_session` (approved first). Left: a session is
-  not a live conversation (Claude Code runs headless, each step is a new session on the branch); the list of the
-  team's projects is typed, not read from the master (CODE_PROJECTS is a secret setting there).
+  session's card on the board goes on with its branch, tool `team_code_session` (approved first). Done (1.252.0): a session asks its question on the board
+  and goes on with the reply (agent-network 0.61.0, `ask=N`). Left: a second coding tool than Claude Code in those
+  sessions (OpenCode first), then a provider per project; the list of the team's projects is typed, not read from the master (CODE_PROJECTS is a secret setting there).
 - Done: the routes over several LLM providers, assistant side (1.145.0): To handle → My agent team lists each route,
   its models in order with their region, daily caps and today's use; `team_missions` with `routes` reads them.
 - Left from the routes: caps in euros and the plan's % (the registry of 1.130.0) are not yet pushed to the master as

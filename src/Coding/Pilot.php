@@ -351,6 +351,7 @@ final class Pilot
         if ($kind === 'next' && $this->app->agentHub()->goals()->covers((string)$row['id'])) $kind = '';
         if (!in_array($kind, ['answer', 'next'], true) || $answer === '') { // done, nothing asked, or no usable answer: remember the turn, do nothing
             $this->mutate(function (array $s) use ($key) { $s['board_seen'][$key] = time(); $s['board_seen'] = array_slice($s['board_seen'], -200, null, true); return [$s, null]; });
+            if ((string)($row['question'] ?? '') !== '') $this->app->agentHub()->notifyQuestion($row); // 1.252.0: it does ask, whatever the model read
             return 'no_question';
         }
         $level = self::levelOf((string)($j['level'] ?? ''));
@@ -403,6 +404,9 @@ final class Pilot
 
     /** 1.57.0: does the assistant read the agents' turns at all? */
     public function boardReads(): bool { return self::reads($this->state()); }
+
+    /** Will the assistant read the next finished turn: its reading is on and the budget allows it (1.252.0)? */
+    public function boardReading(): bool { return $this->boardReads() && $this->app->budget()->status()['state'] === 'ok'; }
 
     /** 1.59.0: does it read an objective's turns now (it reads, and the budget allows a model call)? */
     public function goalReads(): bool

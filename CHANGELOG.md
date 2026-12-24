@@ -3,6 +3,12 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.252.0 (2026-12-24)
+- Answer your agent team's code sessions from Pilotage → Agents. A session that needs a decision shows as « asks you a
+  question » in Needs you, with a notification (Notify me); your reply reaches it within seconds and it goes on where it
+  was. The assistant answers it instead when your autonomy settings let it. Needs the team in agent-network 0.61.0 or later.
+- The assistant's own summary of the board says « asks » for a question and « asks permission » only for a permission.
+
 ## 1.250.0 (2026-12-24)
 - Leading an objective works as well whatever the AI provider. For the European and OpenAI-compatible models
   (open-weight ones behind vLLM, Mistral, OVHcloud, AKI.IO…), a tool call that only Claude got right before is now read:

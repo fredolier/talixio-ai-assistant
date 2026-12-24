@@ -15,6 +15,7 @@ namespace Talixio;
 final class AgentHub
 {
     public const MAX_TEXT = 8000;
+    private const MAX_QUESTION = 500;
     /** The largest file an agent can send to the board (1.47.0). */
     public const MAX_FILE = 25_000_000;
     /** What reaches your phone and inbox (1.43.0): permission requests (default), also finished turns, or nothing. */
@@ -281,9 +282,12 @@ final class AgentHub
                 break;
             case 'Stop':
                 $last = (string)($e['last_assistant_message'] ?? '');
-                $set += ['state' => 'waiting', 'question' => '', 'last_message' => mb_substr($last, 0, self::MAX_TEXT), 'seen' => 0, 'doing' => '']; $bump = true;
+                // 1.252.0: a code session of my agent team says apart what it asks, and holds its container open for the answer
+                $asked = $stop ? '' : mb_substr(trim((string)($e['question'] ?? '')), 0, self::MAX_QUESTION);
+                $set += ['state' => 'waiting', 'question' => $asked, 'last_message' => mb_substr($last, 0, self::MAX_TEXT), 'seen' => 0, 'doing' => '']; $bump = true;
                 if ($last !== '') $this->log($id, 'agent', 'message', $last);
-                if ($this->notifyMode() === 'all' && !$stop) $this->app->notifier()->notify(I18n::t($this->app, 'An agent finished its turn'), self::label($s) . ': ' . mb_substr(trim($last), -300), type: 'agent');
+                if ($asked !== '' && !$this->app->pilot()->boardReading()) $this->notifyQuestion(['question' => $asked] + $s); // read by the assistant: it says so itself if it leaves it to you
+                elseif ($this->notifyMode() === 'all' && !$stop) $this->app->notifier()->notify(I18n::t($this->app, 'An agent finished its turn'), self::label($s) . ': ' . mb_substr(trim($last), -300), type: 'agent');
                 break;
             case 'SessionEnd':
                 // 1.52.2: a session the board started runs claude -p, which ends with every turn: a turn that ended
@@ -383,7 +387,7 @@ final class AgentHub
         $c = $this->app->store->q("SELECT * FROM agent_commands WHERE session = ? AND delivered IS NULL AND kind = 'reply' ORDER BY id", [$id])->fetchAll();
         if (!$c) return [204, ''];
         foreach (array_slice($c, 1) as $more) $this->deliver($more, []);
-        $this->deliver($c[0], ['state' => 'working', 'seq' => (int)$s['seq'] + 1]);
+        $this->deliver($c[0], ['state' => 'working', 'question' => '', 'seq' => (int)$s['seq'] + 1]);
         return [200, implode("\n\n", array_column($c, 'text'))];
     }
 
@@ -712,6 +716,12 @@ final class AgentHub
 
     public function notifyMode(): string { $m = (string)$this->app->store->get('agents.notify'); return in_array($m, self::NOTIFY, true) ? $m : 'permission'; }
 
+    /** A session asks the person something and waits (1.252.0): said on their phone, unless they turned the board's notices off. */
+    public function notifyQuestion(array $s): void
+    {
+        if ($this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An agent asks you a question'), self::label($s) . ': ' . $s['question'], type: 'agent');
+    }
+
     public function setNotify(string $mode): array
     {
         if (!in_array($mode, self::NOTIFY, true)) throw new \InvalidArgumentException('unknown notify mode: ' . $mode);
@@ -799,7 +809,7 @@ final class AgentHub
         foreach ($b as $s) {
             $line = "- {$s['id']} [{$s['column']}] {$s['state']}" . ($s['stopping'] ? ' (stop asked)' : '') . ($s['doing'] !== '' ? " (now: " . mb_substr($s['doing'], 0, 120) . ')' : '') . ($s['machine'] !== '' ? " on {$s['machine']}" : '') . ($s['cwd'] !== '' ? " in {$s['cwd']}" : '')
                 . ', updated ' . date('Y-m-d H:i', $s['updated']);
-            if ($s['question'] !== '') $line .= "\n  asks permission: " . mb_substr($s['question'], 0, 300);
+            if ($s['question'] !== '') $line .= "\n  " . ($s['state'] === 'permission' ? 'asks permission: ' : 'asks: ') . mb_substr($s['question'], 0, 300);
             elseif ($s['last_message'] !== '') $line .= "\n  last message: " . mb_substr(preg_replace('/\s+/', ' ', $s['last_message']), 0, 600);
             $lines[] = $line;
         }
@@ -859,7 +869,7 @@ final class AgentHub
             $this->app->store->q('UPDATE agent_jobs SET stop = 1, updated = ? WHERE id = ?', [time(), $j['id']]);
             $how = 'kill';
         }
-        if (in_array($s['state'], ['waiting', 'ready'], true)) { $this->update($id, ['state' => 'stopped', 'stop' => 0, 'doing' => '', 'seq' => (int)$s['seq'] + 1]); if ($how === 'next') $how = 'now'; }
+        if (in_array($s['state'], ['waiting', 'ready'], true)) { $this->update($id, ['state' => 'stopped', 'question' => '', 'stop' => 0, 'doing' => '', 'seq' => (int)$s['seq'] + 1]); if ($how === 'next') $how = 'now'; }
         else $this->update($id, ['stop' => 1]);
         $this->log($id, $by, 'stop', '');
         $this->bumpRev();

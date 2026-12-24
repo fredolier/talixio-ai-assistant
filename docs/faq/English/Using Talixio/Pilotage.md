@@ -159,6 +159,14 @@ The board updates by itself every few seconds while you look at it.
   on its machine with `claude -p --resume <session>`, its whole history included: no need to start a new one. Its
   machine's listener must run. A session typed in a terminal that you stopped from here is not taken over (it may still
   be open there).
+- **A code session of your agent team asks you something** (1.252.0). A session your team started (see *My agent team*,
+  *Code sessions*) that needs a decision shows in **Needs you** as *asks you a question*, and you get a notification unless
+  *Notify me* is on *Nothing*. Reply on its card like for any session: it reads your answer within seconds and goes on with
+  what it was doing. When the assistant reads your agents' turns, it reads this one first: it answers within the limits you
+  set in *Autonomy*, or proposes an answer. Its commits are pushed before it waits; without an answer it ends after 30
+  minutes (the team's rule `ask=N` on the project changes that) and its card then offers **Start a session on this branch**.
+  What you write while it works is read at the end of its turn, and **Stop** stops it. This needs the team in
+  agent-network 0.61.0 or later, its session image rebuilt, and the board's settings in its `code` pack.
 - **Connect a machine** (button at the top): give the machine a name, tick **Also install the listener** if you want
   to start sessions from here, then **Get the install command** and run the line it shows in a terminal on that machine:
   `curl -fsSL '<this assistant>/api/agents/install?c=…' | sh`. It saves the script as `~/.talixio/agent-hook.sh` (and

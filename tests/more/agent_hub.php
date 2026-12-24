@@ -151,5 +151,24 @@ check('agent hub: after reading an agent\'s thread, changing the rules waits for
 check('agent hub: agents_list with an unknown session says so', str_contains($T->run('agents_list', ['session' => 'nope']), 'no such agent session'));
 \Talixio\Privacy::trustAgain();
 
+// 1.252.0: a code session of the agent team says apart what it asks and waits for the answer
+$fleet = fn(array $e) => $hub->event($e + ['session_id' => 'cs-0123456789ab', 'cwd' => '/fleet/shop', 'agent' => 'fleet'], 'fleet');
+$app->pilot()->setPolicy(['analyse' => false, 'enabled' => false]); $hub->setNotify('permission');
+$fleet(['hook_event_name' => 'UserPromptSubmit', 'prompt' => 'Add the export']);
+[, $r] = $fleet(['hook_event_name' => 'Stop', 'last_assistant_message' => "pushed to fleet/export-20261224-1900\nCSV or Excel?", 'question' => "CSV or Excel?" . str_repeat('x', 600)]);
+$s = $col('fleet:cs-0123456789ab');
+check('agent hub: a team session\'s question is kept apart, cut, in Needs you', $s['column'] === 'need' && $s['state'] === 'waiting' && str_starts_with($s['question'], 'CSV or Excel?') && mb_strlen($s['question']) === 500);
+check('agent hub: a question is notified even when finished turns are not', $nn('An agent asks you a question') === 1);
+check('agent hub: the summary says it asks, not that it asks permission', str_contains($hub->summary(), 'asks: CSV or Excel?') && !str_contains($hub->summary(), 'asks permission: CSV'));
+$hub->command('fleet:cs-0123456789ab', 'reply', 'CSV.');
+check('agent hub: the reply reaches the team session, and its question is over', $hub->wait('fleet', 'cs-0123456789ab', 'reply', $r['seq'], 'fleet') === [200, 'CSV.']
+    && $col('fleet:cs-0123456789ab')['question'] === '' && $col('fleet:cs-0123456789ab')['state'] === 'working');
+$hub->setNotify('off');
+[, $r] = $fleet(['hook_event_name' => 'Stop', 'last_assistant_message' => 'Header?', 'question' => 'Header?']);
+check('agent hub: « off » silences questions too', $nn('An agent asks you a question') === 1);
+$hub->stop('fleet:cs-0123456789ab');
+check('agent hub: stopping it while it asks ends the wait and the question', $hub->wait('fleet', 'cs-0123456789ab', 'reply', $r['seq'], 'fleet')[0] === 410
+    && $col('fleet:cs-0123456789ab')['state'] === 'stopped' && $col('fleet:cs-0123456789ab')['question'] === '');
+
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");
 if (realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) tests_done();

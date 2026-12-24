@@ -972,7 +972,7 @@ const flows = {
     check('agent board: the script downloads with the machine name', /M='testbox'/.test(script) && /^U='http/m.test(script), script.slice(0, 400));
     const sh = join(data, 'agent-hook.sh'); writeFileSync(sh, script);
     const run = (mode, ev) => new Promise(res => {
-      const p = spawn('sh', [sh, mode], { env: { ...process.env, TALIXIO_WAIT: '20' } }); let out = '', err = '';
+      const p = spawn('sh', [sh, mode], { env: { ...process.env, TALIXIO_WAIT: '20', TALIXIO_AGENT: ev.agent || 'claude-code' } }); let out = '', err = '';
       p.stdout.on('data', d => out += d); p.stderr.on('data', d => err += d); p.on('close', code => res({ code, out, err }));
       p.stdin.end(JSON.stringify({ session_id: 'bt-1', cwd: '/work/webshop', ...ev }));
     });
@@ -1064,6 +1064,14 @@ const flows = {
     const p3 = await late(perm2, 15000);
     let dec3 = null; try { dec3 = JSON.parse(p3.out).hookSpecificOutput.decision.behavior; } catch {}
     check('agent board: Allow on the card answers the hook, without opening the session', p3.code === 0 && dec3 === 'allow', JSON.stringify(p3));
+    // 1.252.0: a code session of the agent team says apart what it asks: its state and its card say so, and the reply box says how long it waits
+    await run('event', { session_id: 'cs-000000000001', agent: 'fleet', cwd: '/fleet/export', hook_event_name: 'Stop', last_assistant_message: 'pushed to fleet/export-20261224-1900\nCSV or Excel?', question: 'CSV or Excel?' });
+    const asks = page.locator('#ab-cols [data-col=need] .ab-card', { hasText: 'CSV or Excel?' });
+    await asks.waitFor({ timeout: 8000 });
+    check('agent board: a team session that asks shows its question, not its report', /asks you a question/.test(await asks.textContent()) && !/pushed to/.test(await asks.textContent()), await asks.textContent());
+    await asks.click(); await page.waitForSelector('#ab-detail .ab-relay-note', { timeout: 6000 });
+    check('agent board: its reply box says when the reply is read', /within seconds/.test(await page.textContent('#ab-detail .ab-relay-note')));
+    await page.click('#ab-detail [data-abact=close]');
   },
   async agentKnowledge({ page, check, root, data }) {
     // 1.44.0: what the director learned from the board (after agentBoard: a reply and a denied permission in webshop on testbox)

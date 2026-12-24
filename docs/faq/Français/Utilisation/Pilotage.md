@@ -176,6 +176,15 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   **cette même session** sur sa machine avec `claude -p --resume <session>`, avec tout son historique : inutile d'en
   lancer une nouvelle. L'écouteur de sa machine doit tourner. Une session tapée dans un terminal et arrêtée d'ici n'est
   pas reprise (elle y est peut-être encore ouverte).
+- **Une session de code de votre équipe d'agents vous pose une question** (1.252.0). Une session lancée par votre équipe
+  (voir *Mon équipe d'agents*, *Sessions de code*) qui a besoin d'une décision apparaît dans **À vous** avec *vous pose une
+  question*, et vous recevez une notification, sauf si *Me notifier* est sur *Aucun*. Répondez sur sa carte comme à toute
+  session : elle lit votre réponse en quelques secondes et reprend ce qu'elle faisait. Quand l'assistant lit les tours de vos
+  agents, il lit celui-ci d'abord : il répond dans les limites réglées dans *Autonomie*, ou propose une réponse. Ses commits
+  sont poussés avant qu'elle attende ; sans réponse, elle se termine au bout de 30 minutes (la règle `ask=N` du projet, côté
+  équipe, change ce délai) et sa carte propose alors **Lancer une session sur cette branche**. Ce que vous écrivez pendant
+  qu'elle travaille est lu à la fin de son tour, et **Arrêter** l'arrête. Il faut l'équipe en version 0.61.0 (agent-network)
+  ou plus, l'image de ses sessions reconstruite, et les réglages du tableau dans son paquet `code`.
 - **Connecter une machine** (bouton en haut) : donnez un nom à la machine, cochez **Installer aussi l'écouteur** si
   vous voulez lancer des sessions d'ici, puis **Obtenir la commande d'installation** et lancez la ligne affichée dans un
   terminal sur cette machine : `curl -fsSL '<cet assistant>/api/agents/install?c=…' | sh`. Elle enregistre le script sous

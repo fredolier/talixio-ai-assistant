@@ -386,6 +386,8 @@ window.I18N.fr = {
 "sent a file": "a envoyé un fichier",
 "working": "au travail",
 "finished its turn": "a terminé son tour",
+"asks you a question": "vous pose une question",
+"A session of your agent team: it reads your reply within seconds when it asks you something, at the end of its turn otherwise. Without an answer it ends after a while (30 minutes, unless the project says otherwise); its branch stays.": "Une session de votre équipe d'agents : elle lit votre réponse en quelques secondes quand elle vous pose une question, sinon à la fin de son tour. Sans réponse, elle se termine au bout d'un moment (30 minutes, sauf réglage du projet) ; sa branche reste.",
 "started": "démarrée",
 "ended": "terminée",
 "1 answer queued": "1 réponse en attente",
