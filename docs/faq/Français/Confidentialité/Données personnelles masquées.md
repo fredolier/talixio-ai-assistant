@@ -55,7 +55,7 @@ tout est masqué, sauf les noms de sociétés dans les espaces Internes. Un espa
 installé sur ce serveur, qui lit donc les vraies valeurs.
 
 ## Voir ce qui est masqué
-- Dans le chat, les valeurs masquées d'un message sont surlignées de la même façon.
+- Dans le chat, les valeurs masquées d'un message sont soulignées : en jaune si elles sont masquées, en pointillés bleus si elles partent telles quelles.
 - Dans la bibliothèque, une note ou un document montre ses valeurs masquées en surbrillance : en jaune quand le
   modèle voit le marqueur, en bleu pointillé quand elle est envoyée telle quelle. Survolez une valeur pour voir
   son marqueur.

@@ -76,8 +76,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: tests/fleet-smoke.sh talixio:ci ${{ matrix.server }}
 
-  # Talia for Android (android/, 1.123.0): the runner's own Android SDK, JDK 17 and Gradle build the debug APK, so a
-  # change that breaks the app shows here. No key and no upload: the signed APK is the owner's (android/README.md).
+  # Talia for Android (android/, 1.123.0): the runner's own Android SDK, JDK 17 and Gradle build the app and run its
+  # tests, so a change that breaks it shows here. No key and no upload: the signed APK is the owner's (android/README.md).
   android:
     name: android app
     runs-on: ubuntu-24.04
@@ -86,13 +86,14 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - name: Build the debug APK
+      - name: Build the APKs, run the app's tests
         working-directory: android
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
           gradle --version
           # 1.135.0: a download refused for a while (Maven Central's 429) is tried again, twice, after a pause
-          for n in 1 2 3; do gradle --no-daemon assembleDebug assembleRelease && break; [ $n = 3 ] && exit 1; sleep $((n * 60)); done
+          for n in 1 2 3; do gradle --no-daemon assembleDebug assembleRelease :core:testClasses :app:compileDebugUnitTestKotlin && break; [ $n = 3 ] && exit 1; sleep $((n * 60)); done
+          gradle --no-daemon :core:test :app:testDebugUnitTest
           ls -l app/build/outputs/apk/debug/ app/build/outputs/apk/release/
       - name: Sign the release APK as the assistant's server does, and check it with Android's own verifier
         run: |

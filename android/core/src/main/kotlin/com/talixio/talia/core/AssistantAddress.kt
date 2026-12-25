@@ -1,25 +1,21 @@
-package com.talixio.talia
+package com.talixio.talia.core
 
-import android.content.Context
-import android.net.Uri
 import java.io.IOException
 import java.io.Reader
 import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URISyntaxException
 import java.net.URL
 import org.json.JSONException
 import org.json.JSONObject
 
-/**
- * The address of the assistant the app shows (1.265.0): what a person typed made regular, what is found there, and the
- * address the assistant wrote into the app it served (ApkSigner), so that nothing is typed.
- */
+/** The address of the assistant: what a person typed made regular, and what is found there. */
 object AssistantAddress {
     enum class State { ASSISTANT, SOMETHING_ELSE, UNREACHABLE }
 
     /** [address]: where the assistant answered, a redirect followed. */
-    class Found(val state: State, val address: String)
+    data class Found(val state: State, val address: String)
 
-    private const val WRITTEN = "assistant.txt" // ApkSigner::ADDRESS, in assets/
     private const val MANIFEST = "/manifest.json"
     private const val MARK = "talixio" // web/public/manifest.json
     private const val WAIT_MS = 10_000
@@ -29,17 +25,13 @@ object AssistantAddress {
     fun tidy(typed: String): String {
         val t = typed.trim()
         if (t.isEmpty() || t.any { it.isWhitespace() }) return ""
-        val u = Uri.parse(if (t.contains("://")) t else "https://$t")
+        val u = try { URI(if (t.contains("://")) t else "https://$t") } catch (e: URISyntaxException) { return "" }
         val host = u.host?.lowercase()
-        if (u.scheme?.lowercase() != "https" || host.isNullOrEmpty()) return ""
-        return "https://" + host + (if (u.port > 0) ":" + u.port else "") + (u.encodedPath ?: "").trimEnd('/')
+        if (u.scheme?.lowercase() != "https" || host.isNullOrEmpty() || u.rawUserInfo != null) return ""
+        return "https://" + host + (if (u.port > 0) ":" + u.port else "") + (u.rawPath ?: "").trimEnd('/')
     }
 
-    /** The address of the assistant this app was downloaded from; empty for a build that carries none. */
-    fun written(c: Context): String =
-        try { tidy(c.assets.open(WRITTEN).bufferedReader().use { it.readText() }) } catch (e: IOException) { "" }
-
-    /** Asks the address whether it is a Talixio assistant; nothing of the person's is sent. Not on the main thread. */
+    /** Asks the address whether it is a Talixio assistant; nothing of the person's is sent. */
     fun check(address: String): Found {
         val http = try { URL(address + MANIFEST).openConnection() as HttpURLConnection } catch (e: IOException) { return Found(State.UNREACHABLE, address) }
         try {

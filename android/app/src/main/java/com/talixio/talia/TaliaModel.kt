@@ -1,0 +1,412 @@
+package com.talixio.talia
+
+import android.Manifest
+import android.app.Application
+import android.app.KeyguardManager
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.Network
+import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.talixio.talia.core.Answer
+import com.talixio.talia.core.AssistantAddress
+import com.talixio.talia.core.AssistantApi
+import com.talixio.talia.core.Held
+import com.talixio.talia.core.Pairing
+import com.talixio.talia.core.Piece
+import com.talixio.talia.core.Refused
+import com.talixio.talia.core.Reply
+import com.talixio.talia.core.SentenceFeeder
+import com.talixio.talia.core.Speech
+import com.talixio.talia.core.SpokenWords
+import com.talixio.talia.core.Versions
+import com.talixio.talia.core.Waits
+import java.io.IOException
+import java.net.ConnectException
+import java.net.UnknownHostException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+enum class Screen { WELCOME, SCAN, ADDRESS, CONFIRM, LINKED, ACCESS, HOME, SETTINGS }
+/** What the light shows: who speaks, and whether Talia waits for the person. */
+enum class Light { REST, LISTENING, THINKING, SPEAKING, WAITING, FAILED }
+
+/** What an answer put on the screen. [card]: what the person can answer with a touch. */
+data class Shown(val heard: String, val said: String, val pieces: List<Piece> = emptyList(), val card: Reply? = null)
+
+/** One turn after another: listen, understand, answer aloud, show; and the pairing before that. */
+class TaliaModel(app: Application) : AndroidViewModel(app) {
+    val session = Session(app).also { it.adoptEarlier() }
+    private val voice = Voice(app)
+    private val ear = Ear()
+    private val tones = Tones(app)
+    private val keyguard = app.getSystemService(KeyguardManager::class.java)
+    private val network = app.getSystemService(ConnectivityManager::class.java)
+
+    var screen by mutableStateOf(if (session.paired) Screen.HOME else Screen.WELCOME); private set
+    var light by mutableStateOf(Light.REST); private set
+    var level by mutableFloatStateOf(0f); private set
+    var heard by mutableStateOf(""); private set
+    var shown by mutableStateOf<Shown?>(null); private set
+    var held by mutableStateOf<Held?>(null); private set
+    /** What to do or to know, under the light; empty at rest. */
+    var hint by mutableStateOf(""); private set
+    var online by mutableStateOf(network.activeNetwork != null); private set
+    var driving by mutableStateOf(false); private set
+    var waiting by mutableIntStateOf(0); private set
+    var locked by mutableStateOf(false); private set
+    /** The version the assistant offers, when it is newer than this app. */
+    var update by mutableStateOf(""); private set
+    /** The microphone is asked for by the activity, then [listen] again. */
+    var askMicrophone by mutableStateOf(false)
+    /** Sentences said without a network: they leave when it is back, while the app is open. */
+    val kept = mutableStateListOf<ByteArray>()
+
+    // the pairing
+    var invitation by mutableStateOf<Pairing.Invitation?>(null); private set
+    var pairAddress by mutableStateOf(session.address); private set
+    var pairFound by mutableStateOf(false); private set
+    var pairBusy by mutableStateOf(false); private set
+    var pairError by mutableStateOf(""); private set
+
+    private var turn: Job? = null
+    private var last = ""
+
+    private val connection = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(n: Network) { viewModelScope.launch { online = true; sendKept() } }
+        override fun onLost(n: Network) { viewModelScope.launch { online = network.activeNetwork != null } }
+    }
+
+    init { network.registerDefaultNetworkCallback(connection) }
+
+    override fun onCleared() {
+        network.unregisterNetworkCallback(connection)
+        voice.close()
+    }
+
+    private fun text(@StringRes id: Int, vararg with: Any) = getApplication<Application>().getString(id, *with)
+    private fun now() = System.currentTimeMillis() / 1000
+    private fun play(tone: Tone) { if (session.sounds) tones.play(tone) }
+    private suspend fun <T> away(call: () -> T): T = withContext(Dispatchers.IO) { call() }
+
+    // ---- the pairing ----
+
+    fun go(to: Screen) { pairError = ""; if (to != Screen.HOME) halt(); screen = to }
+
+    fun back() {
+        pairError = ""
+        when (screen) {
+            Screen.SCAN, Screen.CONFIRM -> screen = home()
+            Screen.ADDRESS -> { pairFound = false; screen = home() }
+            Screen.SETTINGS -> screen = Screen.HOME
+            else -> clear()
+        }
+    }
+    private fun home() = if (session.paired) Screen.SETTINGS else Screen.WELCOME
+
+    /** Read by the camera, pointed at the assistant's own screen: connected at once. */
+    fun scanned(text: String) {
+        if (pairBusy) return
+        val i = Pairing.scanned(text)
+        if (i == null) pairError = text(R.string.scan_other) else pair(i.address, i.code)
+    }
+
+    /** Come by a link: any page could make one, so the address is shown and the person decides. */
+    fun invited(address: String?, code: String?) {
+        invitation = Pairing.invitation(address, code) ?: return
+        go(Screen.CONFIRM)
+    }
+    fun accept() { invitation?.let { pair(it.address, it.code) } }
+
+    fun typeAddress(typed: String) { pairAddress = typed; pairFound = false; pairError = "" }
+
+    fun checkAddress() {
+        val address = AssistantAddress.tidy(pairAddress)
+        if (address.isEmpty()) { pairError = text(R.string.server_bad); return }
+        busy {
+            val found = away { AssistantAddress.check(address) }
+            when (found.state) {
+                AssistantAddress.State.ASSISTANT -> { pairAddress = found.address; pairFound = true }
+                AssistantAddress.State.SOMETHING_ELSE -> pairError = text(R.string.server_other)
+                AssistantAddress.State.UNREACHABLE -> pairError = text(R.string.server_unreachable)
+            }
+        }
+    }
+
+    fun typeCode(typed: String) {
+        val code = Pairing.short(typed)
+        if (code.isEmpty()) pairError = text(R.string.code_length) else pair(pairAddress, code)
+    }
+
+    private fun pair(address: String, code: String) = busy {
+        try {
+            val cookie = away { AssistantApi.pair(address, code, Session.agent(getApplication())) }
+            session.pair(address, cookie)
+            pairAddress = address; pairFound = false; invitation = null; shown = null
+            play(Tone.DONE)
+            screen = Screen.LINKED
+        } catch (e: Refused) {
+            pairError = if (e.signedOut) text(R.string.code_over) else e.message ?: ""
+        } catch (e: IOException) { pairError = text(R.string.server_unreachable) }
+    }
+
+    private fun busy(work: suspend () -> Unit) {
+        if (pairBusy) return
+        pairBusy = true; pairError = ""
+        viewModelScope.launch { try { work() } finally { pairBusy = false } }
+    }
+
+    fun disconnect() {
+        halt()
+        WakeService.stop(getApplication())
+        val api = session.api
+        viewModelScope.launch { try { away { api.signOut() } } catch (e: IOException) { /* the phone forgets it all the same */ } }
+        session.forget()
+        clear()
+        screen = Screen.WELCOME
+    }
+
+    private fun signedOut() {
+        session.forget()
+        clear()
+        pairError = text(R.string.signed_out)
+        screen = Screen.WELCOME
+    }
+
+    // ---- a turn ----
+
+    /** The light, or the headset's button. */
+    fun touch() {
+        if (!session.paired) return
+        when (light) {
+            Light.LISTENING -> ear.finish()
+            Light.THINKING, Light.SPEAKING -> halt()
+            else -> listen()
+        }
+    }
+
+    fun listen() {
+        if (!session.paired) return
+        val app = getApplication<Application>()
+        if (app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { askMicrophone = true; return }
+        screen = Screen.HOME
+        begin { oneSentence() }
+    }
+
+    /** Typed instead of said. */
+    fun write(typed: String) { if (typed.isNotBlank()) begin { ask(typed.trim(), spoken = false) } }
+
+    /** One of the examples under the light: said by a touch, answered aloud. */
+    fun say(words: String) = begin { ask(words) }
+
+    private fun begin(work: suspend () -> Unit) {
+        turn?.cancel()
+        voice.stop()
+        WakeService.pause(getApplication())
+        turn = viewModelScope.launch {
+            try { work() } catch (e: CancellationException) { throw e } catch (e: Refused) {
+                if (e.signedOut) signedOut() else fail(e.message ?: "")
+            } catch (e: IOException) { fail(text(R.string.cut)) }
+        }
+    }
+
+    /** Quiet, at once. What was approved aloud and is held is cancelled too, as with the word « stop ». */
+    fun halt() {
+        if (turn?.isActive != true) return
+        turn?.cancel()
+        voice.stop()
+        rest()
+        if (held != null) cancelHeld()
+    }
+
+    private fun rest(why: String = "") {
+        light = Light.REST; level = 0f; hint = why
+        WakeService.resume(getApplication())
+        refresh()
+    }
+
+    private fun fail(why: String) { play(Tone.FAILED); rest(why); light = Light.FAILED }
+
+    private suspend fun oneSentence() {
+        play(Tone.LISTENING)
+        light = Light.LISTENING; hint = ""; heard = ""
+        val sound = ear.listen { level = it }
+        level = 0f
+        if (sound == null) { rest(); return }
+        if (!online) { keep(sound); return }
+        hear(sound)
+    }
+
+    private fun keep(sound: ByteArray) { kept += sound; shown = null; play(Tone.DONE); rest() }
+
+    private suspend fun hear(sound: ByteArray) {
+        light = Light.THINKING
+        val said = try { away { session.api.hear(sound) } } catch (e: Refused) { throw e } catch (e: IOException) {
+            // nothing was asked yet: the sentence can leave again without doing anything twice
+            kept += sound; rest(text(R.string.kept_unreachable)); return
+        }
+        if (said.isEmpty()) rest(text(R.string.not_understood)) else ask(said)
+    }
+
+    /** Asked again by the person, or when the network is back. */
+    fun sendKept() {
+        if (kept.isEmpty() || turn?.isActive == true || !session.paired) return
+        val sound = kept.removeAt(0)
+        begin { hear(sound); if (kept.isNotEmpty() && light == Light.REST) viewModelScope.launch { delay(NEXT_MS); sendKept() } }
+    }
+
+    private suspend fun ask(words: String, spoken: Boolean = true) {
+        heard = words
+        when (if (spoken) SpokenWords.of(words) else SpokenWords.Word.NONE) {
+            SpokenWords.Word.STOP -> { val said = away { session.api.stop() }; held = null; tell(said.ifEmpty { text(R.string.stopped) }) }
+            SpokenWords.Word.SILENCE -> rest(text(R.string.quiet))
+            SpokenWords.Word.REPEAT -> tell(last.ifEmpty { text(R.string.nothing_to_repeat) })
+            SpokenWords.Word.MEETING -> tell(text(R.string.meeting_later))
+            SpokenWords.Word.DRIVE_ON -> { driving = true; tell(text(R.string.driving_on)) }
+            SpokenWords.Word.DRIVE_OFF -> { driving = false; answer(text(R.string.ask_waiting), true) }
+            SpokenWords.Word.NONE -> answer(words, spoken)
+        }
+    }
+
+    /** A sentence of the app's own. */
+    private suspend fun tell(words: String) {
+        shown = Shown(heard, words)
+        light = Light.SPEAKING
+        if (session.aloud && voice.say(words)) voice.said()
+        rest()
+    }
+
+    private suspend fun answer(words: String, spoken: Boolean) {
+        light = Light.THINKING; shown = null; held = null; hint = ""
+        val feeder = SentenceFeeder()
+        val aloud = session.aloud && spoken
+        var private = false // locked at some point of the answer: all of it waits
+        val job = kotlin.coroutines.coroutineContext.job
+        fun speak(part: String) { if (part.isNotEmpty() && voice.say(part)) light = Light.SPEAKING }
+        val slow = viewModelScope.launch { delay(SLOW_MS); if (light == Light.THINKING) hint = text(R.string.still_thinking) }
+        val reply = try {
+            away {
+                session.api.chat(words, driving, session.quick, spoken) { piece ->
+                    job.ensureActive()
+                    val part = feeder.feed(piece)
+                    // before the phone is unlocked, what is private is neither said nor shown
+                    if (keyguard.isKeyguardLocked) private = true
+                    if (aloud && !private) speak(part) else feeder.forget(part)
+                }
+            }
+        } catch (e: Exception) {
+            if (e !is UnknownHostException && e !is ConnectException) throw e
+            rest(text(R.string.server_unreachable)); return // the sentence never left
+        } finally { slow.cancel() }
+        hint = ""
+        if (reply.text.isBlank()) { fail(text(R.string.no_answer)); return }
+        unlocked()
+        last = Speech.spoken(reply.text)
+        shown = Shown(words, last, Answer.shown(reply.text), reply)
+        if (aloud) speak(feeder.finish(reply.text))
+        light = Light.SPEAKING
+        val next = if (reply.question != null) AssistantApi.Pending(Waits.ANSWER, emptyList())
+            else try { away { session.api.pending(now()) } } catch (e: Refused) { throw e } catch (e: IOException) { AssistantApi.Pending(Waits.NOTHING, emptyList()) }
+        voice.said()
+        next.held.firstOrNull()?.let(::hold)
+        if (next.waits == Waits.NOTHING) { rest(); return }
+        play(Tone.YOUR_TURN)
+        light = Light.WAITING
+        hint = text(if (next.waits == Waits.STOP) R.string.say_stop else R.string.your_turn)
+        if (spoken && session.again) { delay(TONE_MS); followUp() }
+    }
+
+    /** Listens for the answer; nothing said: the card stays, waiting for a touch. */
+    private suspend fun followUp() {
+        light = Light.LISTENING
+        val sound = ear.listen { level = it }
+        level = 0f
+        if (sound != null) { hear(sound); return }
+        rest()
+        if (shown?.card.waits()) light = Light.WAITING
+    }
+
+    private suspend fun unlocked() {
+        if (!keyguard.isKeyguardLocked) return
+        locked = true; light = Light.WAITING; hint = text(R.string.unlock)
+        play(Tone.YOUR_TURN)
+        while (keyguard.isKeyguardLocked) delay(UNLOCK_LOOK_MS)
+        locked = false; hint = ""
+    }
+
+    // ---- the cards ----
+
+    private fun hold(h: Held) {
+        held = h
+        viewModelScope.launch {
+            delay((h.until - now()).coerceAtLeast(0) * 1000 + 500)
+            if (held?.id != h.id) return@launch
+            held = null
+            // asking what waits is also what lets it go ahead at once (Approvals::release)
+            try { away { session.api.pending(now()) }; play(Tone.DONE); shown = Shown(heard, text(R.string.gone_ahead)) } catch (e: IOException) { hint = text(R.string.cut) }
+        }
+    }
+
+    fun cancelHeld() {
+        held = null
+        act { session.api.stop().ifEmpty { text(R.string.too_late) } }
+    }
+
+    fun decide(id: Int, yes: Boolean) = act(done = yes) { session.api.decide(id, yes) }
+    fun choose(session_: String, key: String) = act(done = true) { session.api.answer(session_, key); text(R.string.sent) }
+    fun close(gesture: Int, done: Boolean) = act(done) { session.api.close(gesture, done); text(if (done) R.string.gesture_done else R.string.gesture_dropped) }
+
+    /** A touch on a card: what the assistant says of it replaces the card. */
+    private fun act(done: Boolean = false, call: () -> String) {
+        turn?.cancel(); voice.stop()
+        light = Light.THINKING
+        turn = viewModelScope.launch {
+            try {
+                val said = away(call)
+                shown = Shown(heard, said)
+                if (done) play(Tone.DONE)
+                rest()
+            } catch (e: Refused) { if (e.signedOut) signedOut() else fail(e.message ?: "") } catch (e: IOException) { fail(text(R.string.cut)) }
+        }
+    }
+
+    // ---- around ----
+
+    /** Back to the empty screen. */
+    fun clear() { if (turn?.isActive == true) halt(); shown = null; heard = ""; hint = ""; if (light != Light.REST) light = Light.REST }
+
+    /** What waits for the person, and a newer version of this app. */
+    fun refresh() {
+        if (!session.paired) return
+        val api = session.api
+        viewModelScope.launch {
+            try {
+                waiting = away { api.waiting() }
+                val offer = away { api.offer() }
+                update = if (offer.available && Versions.newer(offer.version, Session.version(getApplication()))) offer.version else ""
+            } catch (e: Refused) { if (e.signedOut && session.paired) signedOut() } catch (e: IOException) { /* the last count stays */ }
+        }
+    }
+
+    private companion object {
+        const val SLOW_MS = 5_000L
+        const val TONE_MS = 400L
+        const val NEXT_MS = 1_500L
+        const val UNLOCK_LOOK_MS = 300L
+    }
+}
+
+fun Reply?.waits() = this != null && (confirm != null || decision != null || question != null || gesture != null)

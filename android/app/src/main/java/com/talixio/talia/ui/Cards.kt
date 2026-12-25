@@ -1,0 +1,228 @@
+package com.talixio.talia.ui
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import com.talixio.talia.R
+import com.talixio.talia.TaliaModel
+import com.talixio.talia.core.Decision
+import com.talixio.talia.core.Figures
+import com.talixio.talia.core.Gesture
+import com.talixio.talia.core.Held
+import com.talixio.talia.core.Markdown
+import com.talixio.talia.core.Piece
+import com.talixio.talia.core.Question
+
+private const val ROWS_SHOWN = 5
+
+/** The answer: what was heard, what is said, then what can only be shown. Driving, nothing but what is said. */
+@Composable
+fun Answered(m: TaliaModel) {
+    val s = m.shown
+    if (s != null) {
+        if (s.heard.isNotEmpty()) Say("« ${s.heard} »", style = Type.small, color = Ink.quiet)
+        SelectionContainer { Say(s.said, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, Type.title) }
+    }
+    m.held?.let { HeldCard(it, m::cancelHeld) }
+    if (s == null || m.driving) return
+    for (p in s.pieces) when (p) {
+        is Piece.Text -> Details(p.text, m.session.address)
+        is Piece.Code -> Code(p.text)
+        is Piece.Figure -> Figure(p)
+        is Piece.Curve -> Curve(p)
+        is Piece.Table -> Table(p)
+    }
+    val r = s.card ?: return
+    r.decision?.let { DecisionCard(it, m) }
+    r.confirm?.let { id -> if (r.decision == null) Card { YesNo(stringResource(R.string.confirm), { m.decide(id, true) }) { m.decide(id, false) } } }
+    r.question?.let { QuestionCard(it, m) }
+    r.gesture?.let { GestureCard(it, m) }
+}
+
+@Composable
+private fun Title(text: String) { if (text.isNotEmpty()) Say(text, style = Type.small, color = Ink.quiet) }
+
+@Composable
+private fun YesNo(yes: String, onYes: () -> Unit, onNo: () -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Press(stringResource(R.string.no), Modifier.weight(1f), Look.SECOND, onClick = onNo)
+    Press(yes, Modifier.weight(1f), onClick = onYes)
+}
+
+@Composable
+private fun DecisionCard(d: Decision, m: TaliaModel) = Card {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Say(d.what, style = Type.title); if (d.detail.isNotEmpty()) Say(d.detail, color = Ink.quiet) }
+    if (d.how == Decision.How.ASSISTANT_ONLY) {
+        val web = LocalUriHandler.current
+        Say(stringResource(R.string.assistant_only), style = Type.small, color = Ink.quiet)
+        Press(stringResource(R.string.open_assistant), Modifier.fillMaxWidth(), Look.SECOND) { web.openUri(m.session.address + "/#chat") }
+    } else {
+        YesNo(stringResource(R.string.yes), { m.decide(d.id, true) }) { m.decide(d.id, false) }
+        Say(stringResource(if (d.how == Decision.How.VOICE) R.string.or_aloud else R.string.touch_only), style = Type.tiny, color = Ink.quiet)
+    }
+}
+
+@Composable
+private fun QuestionCard(q: Question, m: TaliaModel) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    for (o in q.options) Column(Modifier.fillMaxWidth().clip(Shape.card).background(Ink.card).border(1.dp, if (o.recommended) Ink.brand else Ink.line, Shape.card)
+        .clickable(role = Role.Button) { m.choose(q.session, o.key) }.padding(20.dp)) {
+        Say(o.text, style = Type.strong)
+        if (o.recommended) Say(stringResource(R.string.recommended), style = Type.tiny, color = Ink.brand)
+    }
+}
+
+@Composable
+private fun GestureCard(g: Gesture, m: TaliaModel) = Card {
+    val c = LocalContext.current
+    val web = LocalUriHandler.current
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Title(stringResource(R.string.only_you)); Say(g.title, style = Type.title); if (g.where.isNotEmpty()) Say(g.where, style = Type.small, color = Ink.quiet) }
+    if (g.command.isNotEmpty()) {
+        Code(g.command)
+        Press(stringResource(R.string.copy), Modifier.fillMaxWidth(), Look.SECOND) { c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(g.title, g.command)) }
+    }
+    if (g.link.isNotEmpty()) Press(stringResource(R.string.open), Modifier.fillMaxWidth(), Look.SECOND) { web.openUri(g.link) }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Press(stringResource(R.string.not_to_do), Modifier.weight(1f), Look.QUIET) { m.close(g.id, false) }
+        Press(stringResource(R.string.is_done), Modifier.weight(1f)) { m.close(g.id, true) }
+    }
+}
+
+/** A « yes » said aloud: the seconds left to change one's mind. */
+@Composable
+private fun HeldCard(h: Held, onCancel: () -> Unit) = Card {
+    val full = remember(h.id) { ((h.until * 1000 - System.currentTimeMillis()).coerceIn(0, HOLD_MS)).toInt() }
+    val left = remember(h.id) { Animatable(full / HOLD_MS.toFloat()) }
+    LaunchedEffect(h.id) { left.animateTo(0f, tween(full, easing = LinearEasing)) }
+    Say(h.summary, style = Type.title)
+    val name = stringResource(R.string.time_left)
+    Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Ink.strong).semantics { contentDescription = name }) { Box(Modifier.fillMaxWidth(left.value).height(4.dp).background(Ink.brand)) }
+    Press(stringResource(R.string.cancel), Modifier.fillMaxWidth(), Look.SECOND, onClick = onCancel)
+}
+private const val HOLD_MS = 10_000L // Approvals::HOLD
+
+@Composable
+private fun Figure(f: Piece.Figure) = Card {
+    Column {
+        Title(f.title)
+        Say(if (f.unit.isEmpty()) f.value else "${f.value} ${f.unit}", style = Type.figure)
+        if (f.delta.isNotEmpty()) Say(f.delta, style = Type.strong, color = Ink.brand)
+        if (f.note.isNotEmpty()) Say(f.note, style = Type.small, color = Ink.quiet)
+    }
+}
+
+@Composable
+private fun Curve(p: Piece.Curve) = Card {
+    Title(p.title)
+    val color = Ink.brand
+    val low = p.points.minOf { it.second }
+    val high = p.points.maxOf { it.second }
+    val unit = if (p.unit.isEmpty()) "" else " " + p.unit
+    val label = "${p.title}: ${p.points.first().first} ${Figures.write(p.points.first().second)}$unit → ${p.points.last().first} ${Figures.write(p.points.last().second)}$unit"
+    Canvas(Modifier.fillMaxWidth().height(120.dp).semantics { contentDescription = label }) {
+        val edge = 3.dp.toPx()
+        val span = (high - low).takeIf { it > 0 } ?: 1.0
+        val line = Path()
+        p.points.forEachIndexed { i, (_, v) ->
+            val at = Offset(edge + i * (size.width - 2 * edge) / (p.points.size - 1), (size.height - edge - (v - low) / span * (size.height - 2 * edge)).toFloat())
+            if (i == 0) line.moveTo(at.x, at.y) else line.lineTo(at.x, at.y)
+        }
+        drawPath(line, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+    Row {
+        Say(p.points.first().first, Modifier.weight(1f), Type.tiny, Ink.quiet)
+        Say("${Figures.write(low)} – ${Figures.write(high)}$unit", style = Type.tiny, color = Ink.quiet)
+        Say(p.points.last().first, Modifier.weight(1f), Type.tiny, Ink.quiet, TextAlign.End)
+    }
+}
+
+/** A table on a narrow screen: each row is a line, its first cell the name, its last the figure, the others under the name. */
+@Composable
+private fun Table(t: Piece.Table) = Card {
+    var all by remember(t) { mutableStateOf(t.rows.size <= ROWS_SHOWN + 1) }
+    Column {
+        Title(t.title)
+        for (row in if (all) t.rows else t.rows.take(ROWS_SHOWN)) Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Say(row.firstOrNull() ?: "", style = Type.strong)
+                // each figure with its column's name, or it would mean nothing under the name
+                val more = row.drop(1).dropLast(1).mapIndexedNotNull { i, v -> v.takeIf { it.isNotBlank() }?.let { listOfNotNull(t.columns.getOrNull(i + 1)?.takeIf { n -> n.isNotBlank() }, it).joinToString(" : ") } }
+                if (more.isNotEmpty()) Say(more.joinToString(" · "), style = Type.tiny, color = Ink.quiet)
+            }
+            if (row.size > 1) Say(row.last(), Modifier.weight(.6f), Type.strong, align = TextAlign.End)
+        }
+    }
+    if (!all) Press(stringResource(R.string.more_rows, t.rows.size - ROWS_SHOWN), Modifier.fillMaxWidth(), Look.QUIET) { all = true }
+}
+
+@Composable
+private fun Code(text: String) = Box(Modifier.fillMaxWidth().clip(Shape.card).background(Ink.calm).horizontalScroll(rememberScrollState()).padding(16.dp)) {
+    SelectionContainer { Say(text, style = Type.small.copy(fontFamily = FontFamily.Monospace)) }
+}
+
+@Composable
+private fun Details(text: String, address: String) = SelectionContainer {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val look = TextLinkStyles(SpanStyle(color = Ink.brand))
+        for (l in Markdown.lines(text)) {
+            val words = buildAnnotatedString {
+                if (l.kind == Markdown.Kind.BULLET) append("•  ")
+                for (s in l.spans) when {
+                    s.link.isNotEmpty() -> withLink(LinkAnnotation.Url(if (s.link.contains("://")) s.link else address + "/" + s.link.trimStart('/'), look)) { append(s.text) }
+                    s.bold -> withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(s.text) }
+                    else -> append(s.text)
+                }
+            }
+            BasicText(words, style = (if (l.kind == Markdown.Kind.HEADING) Type.strong else Type.body).copy(color = Ink.text))
+        }
+    }
+}

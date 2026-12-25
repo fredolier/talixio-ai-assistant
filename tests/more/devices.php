@@ -47,6 +47,24 @@ $phone = $l['current'] ?? '';
 $row = current(array_filter($l['devices'] ?? [], fn($d) => $d['id'] === $phone)) ?: [];
 check('devices: the list has both, the phone paired by the computer', count($l['devices'] ?? []) === 2 && ($row['via'] ?? '') === 'pair' && ($row['by'] ?? '') === $pc, $l['_raw']);
 
+// 1.266.0: the short code written under the QR code, typed in Talia's Android app
+$talia = ['User-Agent: Talia/1.266.0 (Android 16; SM-S938B)'];
+check('devices: Talia\'s Android app has its own name', Devices::describe(substr($talia[0], 12)) === ['Talia', 'Android']);
+$ds = new Devices(new Talixio\Store(test_dir('devices-short') . '/t.db'));
+$me = $ds->add('', 'password');
+$c = $ds->pair($me, 'g');
+check('devices: a short code of six clear signs comes with the long one', preg_match('/^[2-9A-HJKMNP-Z]{6}$/', $c['short']) === 1, $c['short']);
+check('devices: … kept hashed', !in_array($c['short'], $ds->pairState($c['id'], $me) ?? [], true));
+$wrong = $c['short'] === 'AAAAAA' ? 'BBBBBB' : 'AAAAAA';
+check('devices: … a wrong one opens nothing, the right one signs in, once', $ds->claim($wrong, 'g', '') === null && $ds->claim(strtolower($c['short']), 'g', substr($talia[0], 12)) !== null
+    && $ds->claim($c['short'], 'g', '') === null && $ds->claim($c['token'], 'g', '') === null);
+$c = $ds->pair($me, 'g');
+check('devices: … not after a password change', $ds->claim($c['short'], 'other', '') === null);
+for ($i = 0; $i < Devices::SHORT_TRIES; $i++) $ds->claim($wrong, 'g', '');
+check('devices: … tried at random, it stops working for everyone; the QR code still does', $ds->claim($c['short'], 'g', '') === null && $ds->claim($c['token'], 'g', '') !== null);
+$c = $ds->pair($me, 'g'); $ds->revoke($me);
+check('devices: … nor from a device signed out since', $ds->claim($c['short'], 'g', '') === null);
+
 // signing a device out from another one
 $o = $A("/api/devices/$phone/revoke", [], 'pc', '', $ff);
 check('devices: the computer signs the phone out', $o['_code'] === 200 && count($A('/api/devices', null, 'pc', '', $ff)['devices'] ?? []) === 1, $o['_raw']);

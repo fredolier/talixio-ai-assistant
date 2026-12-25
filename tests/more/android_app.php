@@ -1,59 +1,90 @@
 <?php
 declare(strict_types=1);
-// 1.123.0 (Talia, J6a): the Android app (android/) and the page it shows agree. The bridge's names are the same on both
-// sides; the app shows only the assistant's own address (any other link opens in the browser, so no other site gets the
-// bridge or the microphone); its version is the assistant's VERSION; no signing key in the repository.
+// Talia for Android (android/): what the app and the assistant must agree on, read on both sides. Its own screens since
+// 1.266.0; how it behaves is tested in Kotlin (android/core/src/test, android/app/src/test), run by the CI job « android app ».
 require_once __DIR__ . '/../helpers.php';
 
+use Talixio\{ApkSigner, AppScript, Fleet};
+
 $root = dirname(__DIR__, 2);
-$kt = (string)@file_get_contents("$root/android/app/src/main/java/com/talixio/talia/MainActivity.kt");
-$js = Talixio\AppScript::source();
-$gradle = (string)@file_get_contents("$root/android/app/build.gradle.kts");
-$manifest = (string)@file_get_contents("$root/android/app/src/main/AndroidManifest.xml");
-check('android: the app is there', $kt !== '' && $gradle !== '' && $manifest !== '');
-foreach (['ready', 'speak', 'stop'] as $f)
-    check("android: the bridge's $f() is offered by the app and used by the page", str_contains($kt, "@JavascriptInterface fun $f(") && (str_contains($js, "TaliaNative.$f(") || str_contains($js, "TaliaNative?.$f?.(")));
-check('android: the page is told when the voice ends, under the name the app calls', str_contains($kt, 'taliaSpokenNative(') && str_contains($js, 'window.taliaSpokenNative ='));
-check('android: the shortcut and the headset button call a global taliaToggle', str_contains($kt, 'taliaToggle()') && preg_match('/^async function taliaToggle\(/m', $js));
-check('android: only the assistant\'s own https address inside; the microphone for it only', str_contains($kt, 'shouldOverrideUrlLoading') && str_contains($kt, 'u.scheme == "https"')
-    && str_contains($kt, '!sameOrigin(request.origin)') && str_contains($manifest, 'android:usesCleartextTraffic="false"'));
-check('android: its version is the assistant\'s VERSION', str_contains($gradle, 'rootProject.file("../VERSION")'));
-$keys = array_merge(glob("$root/android/**/*.jks") ?: [], glob("$root/android/*.jks") ?: [], glob("$root/android/*.keystore") ?: [], glob("$root/android/app/*.keystore") ?: [], glob("$root/android/app/*.jks") ?: []);
-check('android: no signing key in the repository (the owner signs in CI)', !$keys && !preg_match('/storePassword\s*=\s*"/', $gradle), implode(', ', $keys));
-check('android: the permanent notification opens Talia listening, an immutable intent (1.124.0)', str_contains($kt, 'setOngoing(true)')
-    && str_contains($kt, 'PendingIntent.FLAG_IMMUTABLE') && str_contains($kt, 'setAction(SPEAK)'));
+$read = fn(string $f): string => (string)@file_get_contents("$root/$f");
+$app = fn(string $f): string => $read("android/app/src/main/java/com/talixio/talia/$f.kt");
+$core = fn(string $f): string => $read("android/core/src/main/kotlin/com/talixio/talia/core/$f.kt");
+$main = $app('MainActivity');
+$gradle = $read('android/app/build.gradle.kts');
+$manifest = $read('android/app/src/main/AndroidManifest.xml');
+check('android: the app is there', $main !== '' && $gradle !== '' && $manifest !== '');
+
+// the app's own screens: no page of the assistant inside, so no page can reach the phone
+$all = '';
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$root/android", FilesystemIterator::SKIP_DOTS)) as $f)
+    if ($f->getExtension() === 'kt' && str_contains($f->getPathname(), '/src/main/')) $all .= file_get_contents($f->getPathname());
+check('android: no web page inside the app, no bridge offered to one', !str_contains($all, 'WebView(') && !str_contains($all, 'JavascriptInterface'));
+
+// the session goes to the assistant's address only, over https
+$api = $core('AssistantApi');
+check('android: https only, and no redirect followed with the session', str_contains($manifest, 'android:usesCleartextTraffic="false"') && str_contains($core('AssistantAddress'), '!= "https"')
+    && str_contains($api, 'instanceFollowRedirects = false') && substr_count($api, '"Cookie"') === 1);
+check('android: the session is never backed up', str_contains($manifest, 'android:allowBackup="false"'));
+
+// every address the app asks is one the assistant answers
+$web = '';
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$root/src", FilesystemIterator::SKIP_DOTS)) as $f) if ($f->getExtension() === 'php') $web .= file_get_contents($f->getPathname());
+preg_match_all('#"(api/[a-z/]+[a-z])[/"]#', $api, $asked);
+$unknown = array_filter(array_unique($asked[1]), fn($p) => !str_contains($web, "/$p"));
+check('android: every address the app asks is known to the assistant', count($asked[1]) >= 10 && !$unknown, implode(', ', $unknown));
+
+// the pairing: the code on the assistant's screen, the link on its page
+$js = AppScript::source();
+check('android: the page\'s « on this phone » link is the one the app takes', str_contains($manifest, 'android:scheme="talia" android:host="pair"') && str_contains($js, 'intent://pair#Intent;scheme=talia;package=com.talixio.talia;')
+    && str_contains($js, "extra('address',") && str_contains($js, "extra('code',") && str_contains($main, 'getStringExtra("address")') && str_contains($main, 'getStringExtra("code")'));
+check('android: a link never connects by itself, the person is asked first', str_contains($main, 'Intent.ACTION_VIEW -> talia.invited(') && preg_match('/fun invited\(.*?\n    }/s', $app('TaliaModel'), $m) && str_contains($m[0], 'Screen.CONFIRM') && !str_contains($m[0], 'pair('));
+check('android: the QR code\'s mark is the same on both sides', str_contains($js, '#pair=') && str_contains($core('Pairing'), '#pair='));
+
+// 1.265.0: a wrong address kept the app on the server's root page, with no way back but to uninstall it
+$ad = $core('AssistantAddress');
+check('android: what the app looks for is what the assistant says, and the server\'s root page does not', str_contains($ad, 'MARK = "talixio"') && str_contains($ad, 'MANIFEST = "/manifest.json"')
+    && isset(json_decode($read('web/public/manifest.json'), true)['talixio']) && json_decode(Fleet::portal(), true) === null);
+check('android: the address the server writes is read by the app', ApkSigner::ADDRESS === 'assets/assistant.txt' && str_contains($app('Session'), 'WRITTEN = "assistant.txt"'));
+check('android: the address can be changed from the icon and from the settings', str_contains($read('android/app/src/main/res/xml/shortcuts.xml'), 'com.talixio.talia.ADDRESS') && str_contains($main, 'ADDRESS -> talia.go(Screen.ADDRESS)')
+    && str_contains($app('ui/Settings'), 'm.go(Screen.SCAN)') && str_contains($app('ui/Welcome'), 'm.go(Screen.ADDRESS)'));
+
+// 1.124.0: the permanent notification opens Talia listening, an immutable intent
+$notices = $app('Notices');
+check('android: the permanent notification opens Talia listening, an immutable intent', str_contains($notices, 'setOngoing(true)') && str_contains($notices, 'PendingIntent.FLAG_IMMUTABLE') && str_contains($notices, 'setAction(MainActivity.SPEAK)'));
+
 // 1.164.0 (J6-1): one service only, the wake word's: not reachable by other apps, a microphone service, started only by
-// the user's switch (or again at launch once they turned it on), shown by its notification with a way to stop it
-$svc = (string)@file_get_contents("$root/android/app/src/main/java/com/talixio/talia/WakeService.kt");
+// the person's switch (or again at launch once they turned it on), shown by its notification with a way to stop it
+$svc = $app('WakeService');
 preg_match_all('/<service\b[^>]*>/', $manifest, $services);
 check('android: the only service is the wake word\'s, not exported, of the microphone type', count($services[0]) === 1 && str_contains($services[0][0], 'android:name=".WakeService"')
     && str_contains($services[0][0], 'android:exported="false"') && str_contains($services[0][0], 'android:foregroundServiceType="microphone"'));
-check('android: the wake word starts from the user\'s switch only, in the foreground with a notice to stop it', substr_count($kt, 'WakeService.start(') === 2 && str_contains($kt, 'getBoolean("wake", false)')
-    && str_contains($svc, 'startForeground(') && str_contains($svc, 'R.string.wake_stop') && !str_contains($svc, 'FileOutputStream') && !preg_match('/\bPOST\b|setDoOutput/', $svc));
-foreach (['wakeSupported', 'wakeIsOn', 'wake', 'wakeIdle'] as $f)
-    check("android: the bridge's $f() is offered by the app and used by the page", str_contains($kt, "@JavascriptInterface fun $f(") && preg_match('/\\b' . $f . '(\\?\\.)?\\(/', $js));
+check('android: the wake word starts from the person\'s switch only, in the foreground with a notice to stop it', substr_count($all, 'WakeService.start(') === 2 && str_contains($main, 'talia.session.wake && !WakeService.running') && str_contains($app('Session'), 'Choice("wake", false)')
+    && str_contains($svc, 'startForeground(') && str_contains($svc, 'R.string.wake_stop'));
+check('android: what the wake word hears is neither recorded nor sent', !str_contains($svc, 'FileOutputStream') && !preg_match('/\bPOST\b|\.hear\(|\.chat\(/', $svc) && preg_match_all('/\bapi\.(\w+)\(/', $svc, $calls) && !array_diff($calls[1], ['wakeModels', 'wakeModel']));
 
-// 1.258.0: a WebView downloads nothing by itself: Talia's update and the documents go through Android's download manager,
-// and the session's cookie is only ever sent to the assistant's own address
-$dl = (string)strstr($kt, 'private fun download(');
-check('android: the app downloads files, from the assistant only', str_contains($kt, 'web.setDownloadListener') && str_contains($dl, 'DownloadManager.Request(')
-    && strpos($dl, 'if (!sameOrigin(u)) return') < strpos($dl, '"Cookie"'));
+// Talia looks the same on the phone and in the assistant: its colours are the dark theme's
+preg_match('/^:root\[data-theme=dark\]\{\s*color-scheme:dark;(.*?)\n\}/ms', $read('web/public/app.css'), $dark);
+preg_match_all('/<color name="(\w+)">(#[0-9a-f]{6})</', $read('android/app/src/main/res/values/colors.xml'), $colors, PREG_SET_ORDER);
+$off = array_filter($colors, fn($c) => !str_contains($dark[1] ?? '', '--' . str_replace('_', '-', $c[1]) . ':' . $c[2] . ';'));
+check('android: its colours are those of the assistant\'s dark theme', count($colors) >= 10 && !$off, implode(', ', array_column($off, 1)));
 
-// 1.265.0: a wrong address kept the app on the server's root page, with no way back but to uninstall it
-$ad = (string)@file_get_contents("$root/android/app/src/main/java/com/talixio/talia/AssistantAddress.kt");
-$sc = (string)@file_get_contents("$root/android/app/src/main/res/xml/shortcuts.xml");
-check('android: a typed address is kept only once an assistant answered there', substr_count($kt, 'keep(') === 3 && str_contains($kt, 'State.ASSISTANT -> { d.dismiss(); keep(found.address); open() }'));
-check('android: what the app looks for is what the assistant says, and the server\'s root page does not', str_contains($ad, 'MARK = "talixio"') && str_contains($ad, 'MANIFEST = "/manifest.json"')
-    && isset(json_decode((string)file_get_contents("$root/web/public/manifest.json"), true)['talixio']) && json_decode(Talixio\Fleet::portal(), true) === null);
-check('android: a page that is no assistant\'s is recognised', str_contains($kt, "getElementById('talia-orb')") && str_contains((string)file_get_contents("$root/web/public/app.html"), 'id="talia-orb"') && !str_contains(Talixio\Fleet::portal(), 'talia-orb'));
-check('android: the address the server writes is read by the app', Talixio\ApkSigner::ADDRESS === 'assets/assistant.txt' && str_contains($ad, 'WRITTEN = "assistant.txt"'));
-check('android: the address can be changed from the page, the icon, and when nothing answers', str_contains($kt, '@JavascriptInterface fun changeAddress(') && str_contains($js, 'TaliaNative.changeAddress(')
-    && str_contains($sc, 'com.talixio.talia.ADDRESS') && str_contains($kt, 'ADDRESS = "com.talixio.talia.ADDRESS"') && substr_count($kt, 'unreachable()') === 3 && str_contains($kt, 'R.string.server_change'));
-foreach (['values', 'values-fr'] as $l) preg_match_all('/<string name="(\w+)"/', (string)file_get_contents("$root/android/app/src/main/res/$l/strings.xml"), $names[$l]);
-check('android: every text of the app is in both languages', $names['values'][1] === $names['values-fr'][1], implode(', ', array_diff($names['values'][1], $names['values-fr'][1])));
+foreach (['values', 'values-fr'] as $l) {
+    preg_match_all('/<string name="(\w+)"[^>]*>(.*?)<\/string>/s', $read("android/app/src/main/res/$l/strings.xml"), $found);
+    $texts[$l] = array_combine($found[1], $found[2]);
+}
+check('android: every text of the app is in both languages', $texts['values'] && array_keys($texts['values']) === array_keys($texts['values-fr']), implode(', ', array_keys(array_diff_key($texts['values'], $texts['values-fr']))));
+$holes = fn(string $s): array => preg_match_all('/%\d\$[sd]/', $s, $h) ? (sort($h[0]) ? $h[0] : []) : [];
+check('android: a translation has the same blanks to fill', !array_filter(array_keys($texts['values']), fn($k) => $holes($texts['values'][$k]) !== $holes($texts['values-fr'][$k] ?? '')));
+
+check('android: its version is the assistant\'s VERSION', str_contains($gradle, 'rootProject.file("../VERSION")'));
+$keys = [];
+foreach (['jks', 'keystore'] as $e) foreach (['', 'app/', 'core/'] as $d) $keys = array_merge($keys, glob("$root/android/$d*.$e") ?: []);
+check('android: no signing key in the repository (the owner signs in CI)', !$keys && !preg_match('/storePassword\s*=\s*"/', $gradle), implode(', ', $keys));
 
 // 1.131.0: a test build before the owner's key exists, beside the signed app; the workflow falls back to it, never a key in the repository
-$wf = (string)@file_get_contents("$root/.github/workflows/android-release.yml");
+$wf = $read('.github/workflows/android-release.yml');
 check('android: the test build has its own id and version, so it installs beside the signed app', str_contains($gradle, 'applicationIdSuffix = ".test"') && str_contains($gradle, 'versionNameSuffix = "-test"'));
 check('android: without the secrets, the release workflow makes a test pre-release, never a signed one', str_contains($wf, 'assembleDebug') && str_contains($wf, '--prerelease') && str_contains($wf, 'talia-$v-test')
     && !preg_match('/-----BEGIN|keystore.*=\s*[A-Za-z0-9+\/]{40,}/', $wf));
+check('android: the CI runs the app\'s own tests', str_contains($read('.github/workflows/tests.yml'), ':core:test :app:testDebugUnitTest'));
