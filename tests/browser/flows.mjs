@@ -373,12 +373,13 @@ const flows = {
       return route.fulfill({ json: { on: true, at: 1798185600, error: '', items: [item] } });
     });
     await go(page, 'settings');
-    await page.evaluate(() => { location.hash = '#settings/model'; return mbRenderUpdates(); });
-    await page.waitForSelector('.mb-update');
+    await page.evaluate(() => { location.hash = '#settings/model'; });
+    await page.waitForSelector('#mb-models .mb-table'); await idle(page); // the page's own reading is over: it would draw the card again under the clicks
+    await page.evaluate(() => mbRenderUpdates());
     check('models that stop: the day and the proposed models are shown', /2027/.test(await page.textContent('.mb-update')) && await page.locator('.mb-update option').count() === 2);
     await page.selectOption('.mb-update select', 'other-tl5');
     await page.click('.mb-update [data-act="use"]'); await idle(page);
-    check('models that stop: the model chosen is sent, and the row says it is used', posted[0]?.to === 'other-tl5' && posted[0].model === 'old-tl5' && /other-tl5/.test(await page.textContent('.mb-update span')));
+    check('models that stop: the model chosen is sent, and the row says it is used', posted[0]?.to === 'other-tl5' && posted[0].model === 'old-tl5' && /other-tl5/.test(await page.textContent('.mb-update span')), JSON.stringify(posted));
     await page.click('.mb-update [data-act="keep"]'); await idle(page);
     check('models that stop: going back asks for the old one', posted[1]?.to === null);
     await page.unroute('**/api/catalogue/updates');
