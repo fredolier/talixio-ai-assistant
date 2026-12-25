@@ -73,6 +73,8 @@ final class Tools
     private array $shownGroups = [];
     /** @var array<string,callable> tool => fn(args): string summary; these tools wait for the user's approval */
     private array $approval = [];
+    /** @var array<string,callable> tool => fn(args): args, what the words said name, fixed before the request: what is approved is what runs (1.273.0) */
+    private array $pin = [];
     /** @var string[] connector (MCP) tools marked read-only: also given to background jobs and the heartbeat */
     public array $readOnly = [];
     /** Calls made in the current answer (name + arguments => count): a model calling the same thing again and again is stopped. */
@@ -1060,7 +1062,7 @@ final class Tools
         });
     }
 
-    /** $approval: fn(args): summary. When given, the tool waits for the user's approval instead of running. */
+    /** $approval: fn(args): summary. When given, the tool waits for the user's approval instead of running. $pin: see the property. */
     /**
      * A coding agent's model runs outside the assistant (1.41.2): what is sent to a board session, like a delegated code
      * session (Conductor::guard), cannot come from a confidential or secret space, or from one that read such content.
@@ -1074,10 +1076,11 @@ final class Tools
             . ' level, and a coding agent runs outside the assistant. Do it from an internal space instead.';
     }
 
-    public function register(string $name, string $desc, array $props, array $required, callable $fn, ?callable $approval = null): void
+    public function register(string $name, string $desc, array $props, array $required, callable $fn, ?callable $approval = null, ?callable $pin = null): void
     {
         if (Trade::hides($this->withheld ??= Trade::withheld(), $name)) return; // 1.246.0: not in this assistant's offer: the tool does not exist, for a routine or a job either
         if ($approval) $this->approval[$name] = $approval; else unset($this->approval[$name]);
+        if ($pin) $this->pin[$name] = $pin; else unset($this->pin[$name]);
         $this->tools[$name] = [[
             'name' => $name, 'description' => $desc,
             'parameters' => ['type' => 'object', 'properties' => (object)$props, 'required' => $required],
@@ -1369,6 +1372,10 @@ final class Tools
         }
         if ($name === 'connector_install_github' && empty($args['commit'])) { // what the user approves is pinned to the commit the address points to now (audit S6)
             try { $args['commit'] = ConnectorPackage::commitOf((string)($args['url'] ?? '')); } catch (\Throwable $e) { return 'error: ' . $e->getMessage(); }
+        }
+        if (isset($this->pin[$name])) { // nothing found, or several: said now, and nothing is asked
+            try { $args = ($this->pin[$name])($args); }
+            catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
         }
         if ($name === 'common_save') $args['from'] = $this->app->privacy()->effective(); // what was read, kept until the approval (CommonsTools::mayPut)
         $guard = isset($this->tools[$name]) && !$this->needsApproval($name) && !$this->goesDown($name, $args) ? $this->afterUntrusted($name, $args) ?? $this->intoGuests($name, $args) : null;
