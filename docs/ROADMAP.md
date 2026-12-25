@@ -494,6 +494,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   auditors (`oversight/auditor`).
 - Done: the team's update from To handle → My agent team (1.268.0, with agent-network 0.66.0, decision 89 there), by the
   person only. A team that updates by itself: a notice a day before, and a stop (1.269.0, agent-network 0.67.0, decision 90).
+  Its version first on the page, the last look and « Check now » (1.272.0, agent-network 0.73.0, decision 95).
   Left: asking for it by voice, and a notice when a new version is out and only the button installs it.
 - Done: the visibility objective (1.206.0): `team_visibility_objective`, a mission a publication day for the team's
   `publish/publisher` (text waiting in `/Visibility/posts|articles` or a new one), refusals said, a delay with a hold (J5-4a: prepared,

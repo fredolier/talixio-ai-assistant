@@ -58,7 +58,9 @@ Under the requests, the same tab shows:
 This needs Talixio Agent Network 0.36.0 or later on the master.
 
 ## Updating the team (The team's version)
-**The team's version**, in the same tab, says which version the team runs and whether a newer one is out. **Update the
+**The team's version**, at the top of the same tab, says which version the team runs, when a new one was last looked for and
+whether one is out. The team's machine looks every hour; **Check now** looks at once, five minutes apart at most (1.272.0,
+team 0.73.0 or later). **Update the
 team** installs it: the team stops answering for a few minutes, then comes back. The package is checked before anything
 changes, and the version before is put back if something that worked no longer does. The page says how it went.
 

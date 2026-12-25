@@ -63,7 +63,9 @@ Sous les demandes, le même onglet montre :
 Il faut Talixio Agent Network 0.36.0 ou plus récent sur le maître.
 
 ## Mettre l'équipe à jour (Version de l'équipe)
-**Version de l'équipe**, dans le même onglet, dit quelle version tourne et si une plus récente est sortie. **Mettre
+**Version de l'équipe**, en haut du même onglet, dit quelle version tourne, quand une nouvelle a été cherchée pour la dernière
+fois et si une plus récente est sortie. La machine de l'équipe cherche toutes les heures ; **Vérifier maintenant** cherche tout
+de suite, au plus toutes les cinq minutes (1.272.0, équipe 0.73.0 ou plus récente). **Mettre
 l'équipe à jour** l'installe : l'équipe cesse de répondre quelques minutes, puis revient. Le paquet est contrôlé avant tout
 changement, et la version d'avant est remise si quelque chose qui marchait ne marche plus. La page dit comment cela s'est passé.
 

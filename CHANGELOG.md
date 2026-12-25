@@ -3,6 +3,12 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.272.0 (2026-12-25)
+- **My agent team's version is the first thing on its page** (To handle → My agent team). It was at the very bottom. It always says
+  which version runs and when a new one was last looked for.
+- **Check now** looks for a new version at once instead of within the hour. It installs nothing more than usual. The button needs
+  version 0.73.0 of the team.
+
 ## 1.271.0 (2026-12-25)
 - **"Open a session on my-project" is enough.** Said to Talia or typed, it opens a Claude Code session through my agent team, at once
   and without a model. Its link in the Claude app follows as a notice, about half a minute later. The repository's name can be said
