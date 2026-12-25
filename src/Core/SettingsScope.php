@@ -25,7 +25,7 @@ final class SettingsScope
     public const GROUPS = [
         'assistant' => self::PERSON, 'trade' => self::HOUSE, 'theme' => self::HOUSE, 'brain' => self::AI, 'budget' => self::HOUSE, 'notify' => self::PERSON,
         'email' => self::SERVER, 'mailbox' => self::PERSON, 'calendar' => self::PERSON, 'spotify' => self::PERSON, 'legifrance' => self::HOUSE, 'infra' => self::HOUSE,
-        'dolibarr' => self::HOUSE, 'business' => self::HOUSE, 'signal' => self::PERSON, 'telegram' => self::PERSON, 'search' => self::HOUSE, 'prediction' => self::AI,
+        'dolibarr' => self::HOUSE, 'business' => self::HOUSE, 'signal' => self::PERSON, 'telegram' => self::PERSON, 'search' => self::HOUSE, 'prediction' => self::AI, 'inventory' => self::AI,
         'tasks' => self::PERSON, 'documents' => self::PERSON, 'models' => self::AI, 'team' => self::HOUSE, 'signin' => self::HOUSE, 'browser' => self::PERSON,
         'shell' => self::SERVER, 'learning' => self::PERSON, 'maintenance' => self::SERVER, 'privacy' => self::HOUSE, 'advanced' => self::SERVER,
     ];

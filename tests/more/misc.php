@@ -659,13 +659,14 @@ Sovereign::apply($sc, $sa->store);
 check('sovereign: no address: the fallbacks, nothing asked', $sc->tiers['deep']->model === 'qwen3-235b-a22b-instruct-2507');
 $was = $sc->sovereign; $sc->sovereign = 'aki'; $routes([]);
 $sc->tiers['fast']->model = 'kolibri-1-tl5'; $sc->tiers['standard']->model = 'deepseek-v4.1-flash-1017-tl5'; $sc->tiers['deep']->model = 'glm5.3-tl5';
+$swap = fn() => $sa->modelUpdates()->apply($sc, $xmas); // what the app does right after Sovereign::apply
 $noted = fn() => $sa->store->get('sovereign_replaced_' . md5('aki|deepseek-v4.1-flash-1017-tl5|deepseek-v4.1-flash-1214-tl5')) . $sa->store->get('sovereign_replaced_' . md5('aki|glm5.3-tl5|deepseek-v4.1-flash-1214-tl5'));
-Sovereign::apply($sc, $sa->store); $seen = $noted();
-$sc->tiers['standard']->model = 'deepseek-v4.1-flash-1017-tl5'; Sovereign::apply($sc, $sa->store);
+$swap(); $seen = $noted();
+$sc->tiers['standard']->model = 'deepseek-v4.1-flash-1017-tl5'; $sc->tiers['standard']->asked = ''; $swap();
 check('sovereign: an assistant set to a model AKI stops moves to its replacement by itself, noted once in the log',
     $sc->tiers['fast']->model === 'kolibri-1-tl5' && $sc->tiers['standard']->model === 'deepseek-v4.1-flash-1214-tl5' && $sc->tiers['deep']->model === 'deepseek-v4.1-flash-1214-tl5'
     && $seen === '11' && $noted() === '11' && $calls() === [], json_encode([$sc->tiers['fast']->model, $sc->tiers['standard']->model, $sc->tiers['deep']->model, $seen, $noted(), $calls()]));
-$sc->sovereign = $was;
+$sc->sovereign = $was; foreach ($sc->tiers as $t) $t->asked = '';
 // what still leaves Europe
 $oa = $mkApp(['TALIXIO_PROVIDER' => 'anthropic', 'ANTHROPIC_API_KEY' => 'k', 'TALIXIO_TRANSCRIBE' => 'openai', 'TALIXIO_EMBEDDINGS' => 'voyage', 'TALIXIO_SEARCH' => 'brave',
     'TALIXIO_NOTIFY' => 'telegram', 'TALIXIO_TELEGRAM_TOKEN' => '123:abc', 'TALIXIO_GOOGLE_CLIENT_ID' => 'g', 'TALIXIO_GOOGLE_CLIENT_SECRET' => 'gs',

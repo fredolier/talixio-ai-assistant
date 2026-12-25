@@ -114,7 +114,7 @@ function mbApplyTab() {
   if (tab !== 'providers') accClose();
   show('#acc-card', tab === 'providers' && !$('#acc-form').hidden);
   document.querySelectorAll('#view-settings .set-groups[data-groups="model"] .group-card').forEach(c => {
-    c.hidden = !(tab === 'budget' && c.dataset.id === 'budget');
+    c.hidden = !(tab === 'budget' && c.dataset.id === 'budget' || tab === 'models' && c.dataset.id === 'inventory');
   });
   if (tab === 'providers') mbRenderProviders();
   if (tab === 'budget') mbBudgetSnapshot();

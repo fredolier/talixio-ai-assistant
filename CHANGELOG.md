@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.263.0 (2026-12-25)
+- **The assistant follows the models that stop.** Give it the address of a model inventory (Talixio Cloud Inventory) in Settings →
+  Model and budget → *Models that stop*. Once a day it reads the current prices, the end dates and the replacements.
+  - A model in use with an equivalent (same provider, same region, same abilities, a close price) is replaced two weeks before its
+    end, and you are told. Otherwise you are asked, with a suggestion; it is used if you have not answered the day after the end.
+  - The Models tab lists them, with another choice and the way back. A setting makes the assistant always ask.
+  - Only the names and prices of the models are sent. If the inventory cannot be reached, its last answer stays in use.
+  - Without an inventory, the list of 1.262.0 decides as before; it never overrides your own choice.
+
 ## 1.262.0 (2026-12-25)
 - **Newer models by default.** On AKI.IO the assistant uses DeepSeek V4.1 Flash 1214 (the 1017 release stops on 7 January
   2027). On Mistral, Mistral 5 Flash does the everyday work and Large 4 the hard turns, instead of Small and Medium 3.5

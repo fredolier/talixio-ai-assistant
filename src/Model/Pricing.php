@@ -4,7 +4,7 @@ namespace Talixio;
 
 /**
  * Estimated cost per call in USD, per million tokens. Looked for in this order: TALIXIO_PRICES="pattern=in/out,…" (your
- * own), the models page's price for that exact model (ModelCatalog), then the first pattern below contained in the name,
+ * own), the price read in the model inventory (ModelUpdates, passed as $inventory), the models page's price for that exact model (ModelCatalog), then the first pattern below contained in the name,
  * for the models that page does not list. List prices as known when this was written: check your provider's page.
  */
 final class Pricing
@@ -28,7 +28,7 @@ final class Pricing
     /** @var array<string,true> models without a price, said once in the log */
     private static array $unknown = [];
 
-    public function __construct(string $overrides = '', private bool $localModels = false)
+    public function __construct(string $overrides = '', private bool $localModels = false, private ?\Closure $inventory = null)
     {
         $custom = [];
         foreach (array_filter(array_map('trim', explode(',', $overrides))) as $item) {
@@ -42,6 +42,7 @@ final class Pricing
     {
         $m = strtolower($model);
         foreach ($this->custom as $pattern => $p) if (str_contains($m, (string)$pattern)) return $p;
+        if ($this->inventory !== null && $p = ($this->inventory)($m)) return [$p['in'], $p['out']];
         if ($p = ModelCatalog::price($m)) return $p['long'] && $input > $p['long'][0] ? [$p['long'][1], $p['long'][2]] : [$p['pin'], $p['pout']];
         foreach (self::DEFAULTS as $pattern => $p) if (str_contains($m, $pattern)) return $p;
         return $this->localModels ? [0.0, 0.0] : null;

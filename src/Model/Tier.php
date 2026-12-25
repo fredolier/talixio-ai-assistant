@@ -17,5 +17,8 @@ final class Tier
         public string $reasoningEffort = '', // one of EFFORTS ('' = the model's default; OpenAI-compatible servers get low|medium|high)
     ) {}
 
+    /** The model that was set, when one that stops was replaced (ModelUpdates); '' otherwise. */
+    public string $asked = '';
+
     public function label(): string { return $this->model !== '' ? $this->model : $this->name; }
 }

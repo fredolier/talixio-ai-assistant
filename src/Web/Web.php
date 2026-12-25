@@ -278,8 +278,10 @@ final class Web
             (bool)preg_match('#^/api/accounts/([a-z0-9-]+)/delete$#', $path, $mm) && $m === 'POST' => (function () use ($mm) { $this->app->accounts()->delete($mm[1]); return ['ok' => true]; })(),
             $path === '/api/routing' && $m === 'GET' => $this->routingView(isset($_GET['space']) && $_GET['space'] !== '' && $_GET['space'] !== 'global' ? (int)$_GET['space'] : null),
             $path === '/api/routing' && $m === 'POST' => $this->setRouting($b),
-            $path === '/api/catalogue' && $m === 'GET' => $this->app->catalogue()->catalogue(),
-            $path === '/api/catalogue/refresh' && $m === 'POST' => $this->app->catalogue()->refresh(time()),
+            $path === '/api/catalogue' && $m === 'GET' => $this->app->modelUpdates()->mark($this->app->catalogue()->catalogue()),
+            $path === '/api/catalogue/refresh' && $m === 'POST' => $this->app->modelUpdates()->mark($this->app->catalogue()->refresh(time())),
+            $path === '/api/catalogue/updates' && $m === 'GET' => $this->app->modelUpdates()->view(), // the models that stop
+            $path === '/api/catalogue/updates' && $m === 'POST' => $this->modelUpdates($b),
             $path === '/api/activity' => $this->activity(),
             $path === '/api/quotas' && $m === 'POST' => ['limits' => $this->app->quotas()->setLimits($b), 'quotas' => $this->app->quotas()->register()], // 1.130.0 (S-5)
             $path === '/api/bill' && $m === 'POST' => (function () use ($b) {
@@ -1249,6 +1251,20 @@ final class Web
             }
         }
         return $this->routingView($space);
+    }
+
+    /** Read the inventory now, or choose what replaces a model that stops (`to` null: keep the old one). */
+    private function modelUpdates(array $b): array
+    {
+        $u = $this->app->modelUpdates();
+        try {
+            if (!empty($b['refresh'])) { HouseRules::refuse('ai'); $u->refresh(time()); }
+            else $u->decide((string)($b['provider'] ?? ''), (string)($b['model'] ?? ''), isset($b['to']) ? (string)$b['to'] : null, time());
+        } catch (\RuntimeException | \InvalidArgumentException $e) {
+            if ($e instanceof HouseRefused) throw $e;
+            $this->fail(400, $e->getMessage());
+        }
+        return $u->view();
     }
 
     /** The "Europe only" card: the providers, what is set, and what still leaves Europe. */

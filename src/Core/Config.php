@@ -195,6 +195,9 @@ final class Config
     public string $searxngUrl = '';
     public string $forecastModel = 'timesfm-2.5'; // which model the service runs (timesfm-2.5, chronos-2)
     public string $forecastUrl = '';            // a TimesFM service (deploy/docker/models.Dockerfile); empty = the built-in simple method
+    public string $inventoryUrl = '';           // Talixio Cloud Inventory: which models stop, their prices and replacements (ModelUpdates)
+    public string $inventoryKey = '';
+    public string $modelSwitch = 'auto';        // a model that stops: auto = replaced when an equivalent exists | ask
     public string $decisionUrl = '';            // a System One decision model (Jev / Kev / Rizzo Flow…): POST /v1/systemone
     public string $decisionKey = '';
     public string $decisionModel = '';
@@ -439,6 +442,9 @@ final class Config
         $c->searxngUrl = rtrim($e('SEARXNG_URL'), '/');
         $c->forecastUrl = rtrim($e('TALIXIO_FORECAST_URL'), '/');
         $c->forecastModel = in_array($e('TALIXIO_FORECAST_MODEL'), ['timesfm-2.5', 'chronos-2'], true) ? $e('TALIXIO_FORECAST_MODEL') : 'timesfm-2.5';
+        $c->inventoryUrl = rtrim($e('TALIXIO_INVENTORY_URL'), '/');
+        $c->inventoryKey = $e('TALIXIO_INVENTORY_KEY');
+        $c->modelSwitch = $e('TALIXIO_MODEL_SWITCH', 'auto') === 'ask' ? 'ask' : 'auto';
         $c->decisionUrl = rtrim($e('TALIXIO_DECISION_URL'), '/');
         $c->decisionKey = $e('TALIXIO_DECISION_KEY');
         $c->decisionModel = $e('TALIXIO_DECISION_MODEL');

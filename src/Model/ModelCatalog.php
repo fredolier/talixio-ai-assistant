@@ -287,6 +287,13 @@ final class ModelCatalog
         return self::BY_PROVIDER[$c->provider] ?? null;
     }
 
+    /** The type of a listed model (LLM, Embedding…), or null when the list does not have it. */
+    public static function typeOf(string $provider, string $model): ?string
+    {
+        foreach (self::MODELS as $m) if ($m['prov'] === $provider && strcasecmp($m['id'] ?? $m['name'], $model) === 0) return $m['type'];
+        return self::classify($model);
+    }
+
     /** The seed provider ids, for validation elsewhere. @return list<string> */
     public static function providerIds(): array { return array_column(self::PROVIDERS, 'id'); }
 

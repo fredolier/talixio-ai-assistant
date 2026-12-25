@@ -37,8 +37,8 @@ final class Sovereign
 
     /**
      * Models the provider stops, with the day it stops them (provider's model pages, read on 2026-12-25). From
-     * RETIRE_AHEAD days before that day, a tier set to one of them moves to the provider's fallback for that tier, and
-     * an automatic pick skips it. Each rule: service, pattern on the model id, last day.
+     * RETIRE_AHEAD days before that day, an automatic pick skips it, and a tier set to one of them moves to the
+     * provider's fallback for that tier, unless a model inventory or the person decides (ModelUpdates). Each rule: service, pattern on the model id, last day.
      */
     public const RETIRED = [
         ['aki', '/^(?=.*tl5).*deepseek-v4[.-]1-flash-1017/i', '2027-01-07'],   // replaced by the 1214 release (DE, TL5)
@@ -52,18 +52,18 @@ final class Sovereign
     /** v3: Mistral 5 Flash and Large on Mistral, newest DeepSeek on AKI, stopped models skipped. */
     private const CACHE_V = 3;
 
-    /** The day a model stops, when it stops within RETIRE_AHEAD days or already has ('' otherwise). */
-    public static function retiring(string $service, string $model, ?int $now = null): string
+    /** The day a model stops, when it stops within $ahead days or already has ('' otherwise). */
+    public static function retiring(string $service, string $model, ?int $now = null, int $ahead = self::RETIRE_AHEAD): string
     {
-        $soon = date('Y-m-d', ($now ?? time()) + self::RETIRE_AHEAD * 86400);
+        $soon = date('Y-m-d', ($now ?? time()) + $ahead * 86400);
         foreach (self::RETIRED as [$svc, $re, $end]) if ($svc === $service && $end <= $soon && preg_match($re, $model)) return $end;
         return '';
     }
 
     /** The model to use in place of one the provider stops (the same model otherwise). */
-    public static function current(string $service, string $tier, string $model, ?int $now = null): string
+    public static function current(string $service, string $tier, string $model, ?int $now = null, int $ahead = self::RETIRE_AHEAD): string
     {
-        return self::retiring($service, $model, $now) !== '' ? (self::info($service)['fallback'][$tier] ?? $model) : $model;
+        return self::retiring($service, $model, $now, $ahead) !== '' ? (self::info($service)['fallback'][$tier] ?? $model) : $model;
     }
 
     /** The order they are offered in. */
@@ -74,6 +74,9 @@ final class Sovereign
 
     public static function info(string $service): array { return self::SERVICES[$service] ?? self::SERVICES['mistral']; }
 
+    /** Whether this model of this provider is processed in the provider's own country (AKI.IO: only those tagged TL5). */
+    public static function stays(string $service, string $model): bool { return $service !== 'aki' || stripos($model, 'tl5') !== false; }
+
     /** @param string[] $ids model ids as listed @return array<string,string> tier => model */
     public static function choose(string $service, array $ids, ?int $now = null): array
     {
@@ -81,7 +84,7 @@ final class Sovereign
         $chat = array_values(array_filter($ids, fn($i) => !preg_match(self::NOT_CHAT, $i) && self::retiring($service, $i, $now) === ''));
         // AKI: only models tagged TL5 are processed in Germany; the rest can leave Europe (Alibaba Cloud, Singapore).
         // When the key lists any TL5 model, keep the sovereign ones so an AKI assistant stays in Germany by default.
-        if ($service === 'aki') { $tl5 = array_values(array_filter($chat, fn($i) => stripos($i, 'tl5') !== false)); if ($tl5) $chat = $tl5; }
+        if ($service === 'aki') { $tl5 = array_values(array_filter($chat, fn($i) => self::stays('aki', $i))); if ($tl5) $chat = $tl5; }
         if (!$chat) return $fb;
         if ($service === 'aki') {
             // DeepSeek follows tools best of the German-resident models: its newest release (MMDD suffix) does the work,
@@ -125,7 +128,6 @@ final class Sovereign
     /** Fill in tier models that aren't set explicitly. */
     public static function apply(Config $c, Store $store, string $cacheKey = 'sovereign_models'): void
     {
-        self::replaceRetired($c, $store);
         $missing = array_filter($c->tiers, fn(Tier $t) => $t->model === '');
         if (!$missing) return;
         $fb = self::info($c->sovereign)['fallback'];
@@ -149,17 +151,6 @@ final class Sovereign
 
     /** What a saved list of models is marked with, so an older one is asked again. */
     public static function cacheEntry(string $id, array $tiers): array { return ['id' => $id, 'ts' => time(), 'v' => self::CACHE_V, 'tiers' => $tiers]; }
-
-    /** A tier set to a model the provider stops moves to its replacement; the change is written to the log once. */
-    private static function replaceRetired(Config $c, Store $store): void
-    {
-        foreach ($c->tiers as $name => $t) {
-            if ($t->model === '' || ($new = self::current($c->sovereign, $name, $t->model)) === $t->model) continue;
-            $key = 'sovereign_replaced_' . md5($c->sovereign . '|' . $t->model . '|' . $new);
-            if ($store->get($key) === '') { Log::warn("{$c->sovereign}: {$t->model} stops on " . self::retiring($c->sovereign, $t->model) . "; the $name tier uses $new"); $store->set($key, '1'); }
-            $t->model = $new;
-        }
-    }
 
 
     /** What the Settings page offers. */
