@@ -15,7 +15,7 @@ function loadScript(src) {
     const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.append(s);
   });
 }
-/** A QR code as an <svg>, with the white border of 4 squares the standard asks for: thinner, phones' cameras miss it on a dark page. */
+/** A QR code as an SVG, with the white border of 4 squares the standard asks for: thinner, phones' cameras miss it on a dark page. */
 async function qrSvg(text) {
   await loadScript('vendor/qrcode.js');
   const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
