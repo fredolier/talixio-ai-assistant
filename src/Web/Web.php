@@ -124,7 +124,7 @@ final class Web
             if ($path === '/api/talia/app.apk' && $method === 'GET') {
                 $ta = $this->app->taliaApp(); $i = $ta->info();
                 if (!$i['available']) $this->fail(404, 'The Android app is not on this server yet.');
-                self::sendPath($ta->path(), 'application/vnd.android.package-archive', self::disposition('attachment', "talia-{$i['version']}.apk"), "default-src 'none'; sandbox", false); return;
+                self::sendPath($ta->download(), 'application/vnd.android.package-archive', self::disposition('attachment', "talia-{$i['version']}.apk"), "default-src 'none'; sandbox", false); return;
             }
             if ($path === '/api/talia/wake' && $method === 'GET') { // 1.164.0 (J6-1): the wake word's models for the Android app
                 $tw = $this->app->taliaWake(); if (!$tw->info()['available']) $tw->refresh();

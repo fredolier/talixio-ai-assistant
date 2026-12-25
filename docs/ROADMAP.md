@@ -286,7 +286,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   and Settings (`#talia/get`); downloads inside the Android app. Left: each assistant of a server keeps its own copy and
   its own signing key; Google extends its developer verification to every Android in 2027: an APK that is not registered may
   then need Android's « advanced flow » to install, so the owner should register the app (or put it on Google Play) before
-  Talia is sold; the installation was not tried on a real phone.
+  Talia is sold.
+- Done (1.265.0, after the first installation on a real phone): the app knows the address of the assistant that served it, checks
+  one that is typed and lets it be changed anywhere; QR codes with the standard's border. Left: a single QR code that also signs
+  the phone in (address and one-use code), for the native app.
 - Done (1.225.0, Talia's redesign, lot 5 of `docs/design/talia/presence.md`, the last): on a screen of 1 100 px and more,
   three zones (the presence on the left, 200 px light that never moves, the sentence at 24 px; the canvas in the middle,
   the answer's cards side by side; « For you » / « Objectives » as a right column); on a phone the wrappers vanish

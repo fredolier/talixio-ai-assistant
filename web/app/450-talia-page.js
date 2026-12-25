@@ -113,6 +113,9 @@ async function taliaAndroid() {
   box.hidden = false;
 }
 
+/** 1.265.0: in the Android app, a way to change the assistant's address, on Talia's settings and on the sign-in page. */
+if (window.TaliaNative?.changeAddress) document.querySelectorAll('.talia-address').forEach(b => { b.hidden = false; b.onclick = () => window.TaliaNative.changeAddress(); });
+
 /**
  * 1.219.0: « Talia on your phone and your PC », on Talia's screen: the Android app (on a computer, a QR code to open this
  * on the phone), talia-pc.exe and the command that connects it. 1.258.0: a file this server does not hold yet is taken at
@@ -149,9 +152,9 @@ function taliaGetAndroid(box) {
   box.insertAdjacentHTML('beforeend', (onPhone ? '' : `<p class="muted">${esc(t('On your phone: scan this code, sign in, then tap the same button there.'))}</p><div id="talia-get-qr" class="qr talia-get-qr"></div>`)
     + `<ol class="talia-get-steps"><li>${esc(t('Open the downloaded file, and allow installs from this browser when Android asks.'))}</li>`
     + `<li>${esc(t('A Samsung may refuse: turn off Settings → Security and privacy → Auto Blocker, install, then turn it on again.'))}</li>`
-    + `<li>${esc(t('When it opens, Talia asks for your assistant\'s address:'))} <code class="no-i18n">${esc(address)}</code> <button class="btn small btn-quiet" type="button">${esc(t('Copy'))}</button></li></ol>`);
+    + `<li>${esc(t('Talia opens on your assistant by itself. If it asks for the address:'))} <code class="no-i18n">${esc(address)}</code> <button class="btn small btn-quiet" type="button">${esc(t('Copy'))}</button></li></ol>`);
   box.querySelector('.talia-get-steps button').onclick = () => navigator.clipboard?.writeText(address).then(() => toast(t('Copied')), () => {});
-  if (!onPhone) loadScript('vendor/qrcode.js').then(() => { const qr = qrcode(0, 'M'); qr.addData(new URL('./#talia/get', document.baseURI).href); qr.make(); $('#talia-get-qr').innerHTML = qr.createSvgTag({ cellSize: 3, margin: 2, scalable: true }); }).catch(() => { /* without the code, the steps still say where to go */ });
+  if (!onPhone) qrSvg(new URL('./#talia/get', document.baseURI).href).then(svg => { $('#talia-get-qr').innerHTML = svg; }).catch(() => { /* without the code, the steps still say where to go */ });
 }
 function taliaGetPc(box) {
   box.insertAdjacentHTML('beforeend', ` <button id="talia-pc-connect" class="btn small btn-quiet" type="button">${esc(t('Connect this PC'))}</button>`

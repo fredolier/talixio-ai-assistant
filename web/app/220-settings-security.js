@@ -15,6 +15,12 @@ function loadScript(src) {
     const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.append(s);
   });
 }
+/** A QR code as an <svg>, with the white border of 4 squares the standard asks for: thinner, phones' cameras miss it on a dark page. */
+async function qrSvg(text) {
+  await loadScript('vendor/qrcode.js');
+  const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
+  return qr.createSvgTag({ cellSize: 4, scalable: true });
+}
 $('#totp-setup').onclick = async () => {
   try {
     const d = await post('api/security/totp/setup');
@@ -22,9 +28,7 @@ $('#totp-setup').onclick = async () => {
     $('#totp-link').href = d.uri;
     $('#totp-off').hidden = true; $('#totp-enable').hidden = false; $('#totp-state').textContent = '';
     try {
-      await loadScript('vendor/qrcode.js');
-      const qr = qrcode(0, 'M'); qr.addData(d.uri); qr.make();
-      $('#totp-qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+      $('#totp-qr').innerHTML = await qrSvg(d.uri);
     } catch { $('#totp-qr').textContent = ''; }
     $('#totp-code').focus();
   } catch (e) { toast(e.message); }
@@ -112,9 +116,7 @@ $('#pair-start').onclick = async () => {
   let p; try { p = await post('api/devices/pair'); } catch (e) { toast(e.message); return; }
   const url = new URL('./#pair=' + p.token, document.baseURI).href; // the hash never reaches a server log nor a Referer
   try {
-    await loadScript('vendor/qrcode.js');
-    const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
-    $('#pair-qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+    $('#pair-qr').innerHTML = await qrSvg(url);
   } catch { $('#pair-qr').textContent = url; }
   // 1.205.0: the same code for a PC's talia-pc (Talia's ears on Windows), as a command to paste
   $('#pair-cmd').textContent = `talia-pc pair ${new URL('./', document.baseURI).href.replace(/\/$/, '')} ${p.token}`;

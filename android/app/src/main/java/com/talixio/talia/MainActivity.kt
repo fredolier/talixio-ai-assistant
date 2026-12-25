@@ -25,10 +25,14 @@ import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.URLUtil
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import java.util.Locale
 
@@ -44,6 +48,8 @@ class MainActivity : Activity() {
     private var ttsReady = false
     private var origin = ""
     private var speakOnLoad = false
+    private var opening = false // the assistant's address was just loaded: what it shows is looked at once
+    private var dialog: AlertDialog? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(state: Bundle?) {
@@ -61,7 +67,14 @@ class MainActivity : Activity() {
                 return true
             }
             override fun onPageFinished(view: WebView, url: String) {
+                if (opening) { opening = false; view.clearHistory(); lookAtPage() }
                 if (speakOnLoad && sameOrigin(Uri.parse(url))) { speakOnLoad = false; listen() }
+            }
+            override fun onReceivedError(view: WebView, req: WebResourceRequest, error: WebResourceError) {
+                if (req.isForMainFrame) unreachable()
+            }
+            override fun onReceivedHttpError(view: WebView, req: WebResourceRequest, response: WebResourceResponse) {
+                if (req.isForMainFrame && response.statusCode >= 500) unreachable()
             }
         }
         web.webChromeClient = object : WebChromeClient() {
@@ -93,7 +106,10 @@ class MainActivity : Activity() {
         if (speakOnLoad) wakeOver()
         notifyAlways()
         origin = getPreferences(MODE_PRIVATE).getString("origin", "") ?: ""
+        // 1.265.0: the app its assistant served already knows it; an address chosen by hand is never replaced
+        if (origin.isEmpty()) AssistantAddress.written(this).let { if (it.isNotEmpty()) keep(it) }
         if (origin.isEmpty()) askServer() else open()
+        if (intent?.action == ADDRESS && origin.isNotEmpty()) askServer()
         // 1.164.0 (J6-1): the wake word stays on across launches once the user turned it on
         if (origin.isNotEmpty() && !WakeService.running && getSharedPreferences(WakeService.PREFS, MODE_PRIVATE).getBoolean("wake", false)
             && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) WakeService.start(this, origin)
@@ -114,6 +130,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.action == SPEAK) { wakeOver(); listen() }
+        if (intent.action == ADDRESS) askServer()
     }
 
     /** The headset's button (a wired or Bluetooth headset, while the app is in front): Talia listens, or stops. */
@@ -147,6 +164,7 @@ class MainActivity : Activity() {
     private var wakeAfterMic = false
 
     override fun onDestroy() {
+        dialog?.dismiss()
         tts?.shutdown()
         web.destroy()
         super.onDestroy()
@@ -203,28 +221,75 @@ class MainActivity : Activity() {
     }
 
     private fun open() {
+        opening = true
         web.loadUrl("$origin/#talia")
+    }
+
+    private fun keep(address: String) {
+        origin = address
+        getPreferences(MODE_PRIVATE).edit().putString("origin", origin).apply()
+        WakeService.moved(this, origin)
     }
 
     private fun listen() {
         web.evaluateJavascript("location.hash='#talia'; window.taliaToggle && taliaToggle().catch(()=>{});", null)
     }
 
-    private fun askServer() {
+    private fun show(b: AlertDialog.Builder): AlertDialog? {
+        if (isFinishing || isDestroyed) return null
+        dialog?.dismiss()
+        return b.show().also { dialog = it }
+    }
+
+    /** The page is the assistant's when it holds Talia's screen (web/public/app.html): the server's root page, say, does not. */
+    private fun lookAtPage() {
+        if (dialog?.isShowing == true) return // it could not be reached: said already
+        web.evaluateJavascript("!!document.getElementById('talia-orb')") { if (it == "false") askServer(R.string.server_other) }
+    }
+
+    /** Offline, or the server does not answer: try again, or change the address; the back button leaves the app. */
+    private fun unreachable() {
+        opening = false
+        show(AlertDialog.Builder(this).setTitle(R.string.server_unreachable).setMessage(origin)
+            .setPositiveButton(R.string.retry) { _, _ -> opening = true; web.reload() }
+            .setNeutralButton(R.string.server_change) { _, _ -> askServer() }
+            .setOnCancelListener { finish() })
+    }
+
+    /**
+     * The assistant's address: typed the first time, or changed at any time (Talia's settings, the sign-in page, a long
+     * press on the icon, a page that is no assistant's). It is kept only once a Talixio assistant answered there.
+     */
+    private fun askServer(why: Int = 0) {
         val input = EditText(this)
         input.hint = getString(R.string.server_hint)
-        input.inputType = InputType.TYPE_TEXT_VARIATION_URI
-        AlertDialog.Builder(this).setTitle(R.string.server_title).setView(input).setCancelable(false)
-            .setPositiveButton(R.string.ok) { _, _ ->
-                val v = input.text.toString().trim().trimEnd('/')
-                val u = Uri.parse(v)
-                if (u.scheme != "https" || u.host.isNullOrEmpty()) {
-                    Toast.makeText(this, R.string.server_bad, Toast.LENGTH_LONG).show(); askServer(); return@setPositiveButton
-                }
-                origin = "https://" + u.host + (if (u.port > 0) ":" + u.port else "") + (u.path ?: "").trimEnd('/')
-                getPreferences(MODE_PRIVATE).edit().putString("origin", origin).apply()
-                open()
-            }.show()
+        input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        input.setText(if (why == 0) origin else AssistantAddress.written(this).ifEmpty { origin })
+        input.setSelection(input.text.length)
+        val note = TextView(this)
+        if (why != 0) note.setText(why)
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0); addView(note); addView(input) }
+        val b = AlertDialog.Builder(this).setTitle(R.string.server_title).setView(box).setPositiveButton(R.string.ok, null)
+        if (origin.isEmpty()) b.setOnCancelListener { finish() } else b.setNegativeButton(R.string.cancel, null)
+        val d = show(b) ?: return
+        val ok = d.getButton(AlertDialog.BUTTON_POSITIVE) // set here: the dialog stays open while the address is checked
+        ok.setOnClickListener {
+            val address = AssistantAddress.tidy(input.text.toString())
+            if (address.isEmpty()) { note.setText(R.string.server_bad); return@setOnClickListener }
+            ok.isEnabled = false
+            note.setText(R.string.server_checking)
+            Thread {
+                val found = AssistantAddress.check(address)
+                runOnUiThread { if (d.isShowing) { ok.isEnabled = true; answered(found, d, note) } }
+            }.start()
+        }
+    }
+
+    private fun answered(found: AssistantAddress.Found, d: AlertDialog, note: TextView) = when (found.state) {
+        AssistantAddress.State.ASSISTANT -> { d.dismiss(); keep(found.address); open() }
+        AssistantAddress.State.SOMETHING_ELSE -> note.setText(R.string.server_other)
+        AssistantAddress.State.UNREACHABLE -> note.setText(R.string.server_unreachable)
     }
 
     private fun spoken(id: String) {
@@ -254,6 +319,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun wakeIsOn(): Boolean = WakeService.running
         @JavascriptInterface fun wake(on: Boolean) { runOnUiThread { if (on) wakeOn() else WakeService.stop(this@MainActivity) } }
         @JavascriptInterface fun wakeIdle() { WakeService.resume(this@MainActivity) }
+        // 1.265.0: from Talia's settings and the sign-in page
+        @JavascriptInterface fun changeAddress() { runOnUiThread { askServer() } }
         @JavascriptInterface fun version(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
         // 1.224.0 (lot 4): the states felt in the hand: « 25 », « 25,90,25 » (on/off/on, ms), the sounds' grammar
         @JavascriptInterface fun vibrate(pattern: String) {
@@ -268,6 +335,7 @@ class MainActivity : Activity() {
 
     companion object {
         const val SPEAK = "com.talixio.talia.SPEAK"
+        const val ADDRESS = "com.talixio.talia.ADDRESS"
         const val MIC = 7
         const val NOTIFY = 8
         const val CHANNEL = "talia"

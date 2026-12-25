@@ -1,6 +1,7 @@
 // The address of the app, api() and post(), the toast, esc().
 // The app can live under a prefix (assistant.example.com/fred/): the server sets <base>, every address here is relative.
 const BASE = new URL(document.baseURI).pathname.replace(/\/$/, ''); // '' at the root, '/fred' under a prefix
+const OPENED_AT = location.href; // before anything reads and tidies the address
 const LSK = BASE ? BASE.slice(1) + ':' : ''; // this browser's preferences, kept apart per instance
 // The interface (docs/design/redesign/tech-components.md §5) loads the icons and ui.js (same server, same version as this
 // file). 1.88.0 (D15b): there is only this one; Classic, ?ui= and its class on <html> are gone, and the choice a browser kept

@@ -17,7 +17,7 @@ $('#setup').onsubmit = async e => {
     if ($('#s-step2').hidden) {
       const d = await api('api/setup', { setup_code: $('#s-code').value });
       $('#s-secret').textContent = d.secret.replace(/(.{4})/g, '$1 ').trim();
-      const qr = qrcode(0, 'M'); qr.addData(d.uri); qr.make(); $('#s-qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+      const qr = qrcode(0, 'M'); qr.addData(d.uri); qr.make(); $('#s-qr').innerHTML = qr.createSvgTag({ cellSize: 4, scalable: true });
       $('#s-step2').hidden = false; $('#s-btn').textContent = t('Finish'); $('#s-pw').focus();
     } else {
       await api('api/setup', { setup_code: $('#s-code').value, password: $('#s-pw').value, code: $('#s-totp').value });

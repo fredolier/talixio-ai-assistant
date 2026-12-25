@@ -18,11 +18,20 @@ $pc = function (array $args) use ($d): array {
 $base = 'http://127.0.0.1:' . $web('/api/status')['_port'];
 [$code, $out] = $pc(['--say', 'bonjour']);
 check('talia pc: not paired, it says how to pair', $code !== 0 && str_contains($out, 'talia-pc pair'), $out);
+// 1.265.0: a wrong address is told, before the code is sent, and nothing of it is kept
+$wrong = test_dir('talia-pc-wrong'); file_put_contents("$wrong/r.php", '<?php file_put_contents(__DIR__ . "/hits.txt", $_SERVER["REQUEST_METHOD"] . " " . $_SERVER["REQUEST_URI"] . "\n", FILE_APPEND); echo "<!doctype html><title>Talixio</title>";');
+$wport = free_port(); $wp = proc_open([PHP_BINARY, '-S', "127.0.0.1:$wport", "$wrong/r.php"], [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $wpp); wait_port($wport);
+[$code, $out] = $pc(['pair', "http://127.0.0.1:$wport", 'a-one-use-code']);
+$hits = (string)file_get_contents("$wrong/hits.txt");
+check('talia pc: an address that is no assistant is refused, the code not sent', $code !== 0 && str_contains($out, 'not a Talixio assistant') && str_contains($hits, 'GET /manifest.json') && !str_contains($hits, 'POST'), $out . $hits);
+proc_terminate($wp); proc_close($wp);
+[$code, $out] = $pc(['pair', "http://127.0.0.1:$wport", 'a-one-use-code']);
+check('talia pc: nothing answers there: said in words, no traceback, and no address kept', $code !== 0 && str_contains($out, 'does not answer') && !str_contains($out, 'Traceback') && !is_file("$d/pc/Talia/config.json"), $out);
 $devs = new Talixio\Devices(new Talixio\Store(test_dir('talia-pc-codes') . '/t.db'));
 $codes = array_map(fn() => $devs->pair('', 'x')['token'], range(1, 400));
 check('talia pc: no code begins with « - », which would be read as an option', !preg_grep('/^-/', $codes));
 $code1 = $web('/api/devices/pair', [])['token'] ?? '';
-[$code, $out] = $pc(['pair', $base, $code1]);
+[$code, $out] = $pc(['pair', " $base/#talia", $code1]); // copied with what follows it
 check('talia pc: paired with the code the app shows', $code === 0 && str_contains($out, 'signed in to'), $out);
 check('talia pc: the session is kept in the profile folder, readable by its owner only, and no password', is_file("$d/pc/Talia/cookies.txt")
     && (fileperms("$d/pc/Talia/cookies.txt") & 0o077) === 0 && !str_contains((string)file_get_contents("$d/pc/Talia/config.json"), 'password'));

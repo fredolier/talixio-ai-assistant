@@ -3,7 +3,13 @@
     <string name="speak">Speak</string>
     <string name="server_title">Your assistant\'s address</string>
     <string name="server_hint">https://assistant.example.com</string>
-    <string name="server_bad">The address must start with https://</string>
+    <string name="server_bad">This is not an address. It looks like https://assistant.example.com</string>
+    <string name="server_other">This address is not a Talixio assistant. Use the one written on the page where you downloaded Talia, to the last character.</string>
+    <string name="server_unreachable">The assistant does not answer: check the address and your connection.</string>
+    <string name="server_checking">Checking…</string>
+    <string name="server_change">Change the address</string>
+    <string name="retry">Try again</string>
+    <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
     <string name="mic_refused">Talia needs the microphone to hear you.</string>
     <string name="channel">Talia, always at hand</string>

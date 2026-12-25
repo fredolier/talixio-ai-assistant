@@ -39,6 +39,19 @@ $dl = (string)strstr($kt, 'private fun download(');
 check('android: the app downloads files, from the assistant only', str_contains($kt, 'web.setDownloadListener') && str_contains($dl, 'DownloadManager.Request(')
     && strpos($dl, 'if (!sameOrigin(u)) return') < strpos($dl, '"Cookie"'));
 
+// 1.265.0: a wrong address kept the app on the server's root page, with no way back but to uninstall it
+$ad = (string)@file_get_contents("$root/android/app/src/main/java/com/talixio/talia/AssistantAddress.kt");
+$sc = (string)@file_get_contents("$root/android/app/src/main/res/xml/shortcuts.xml");
+check('android: a typed address is kept only once an assistant answered there', substr_count($kt, 'keep(') === 3 && str_contains($kt, 'State.ASSISTANT -> { d.dismiss(); keep(found.address); open() }'));
+check('android: what the app looks for is what the assistant says, and the server\'s root page does not', str_contains($ad, 'MARK = "talixio"') && str_contains($ad, 'MANIFEST = "/manifest.json"')
+    && isset(json_decode((string)file_get_contents("$root/web/public/manifest.json"), true)['talixio']) && json_decode(Talixio\Fleet::portal(), true) === null);
+check('android: a page that is no assistant\'s is recognised', str_contains($kt, "getElementById('talia-orb')") && str_contains((string)file_get_contents("$root/web/public/app.html"), 'id="talia-orb"') && !str_contains(Talixio\Fleet::portal(), 'talia-orb'));
+check('android: the address the server writes is read by the app', Talixio\ApkSigner::ADDRESS === 'assets/assistant.txt' && str_contains($ad, 'WRITTEN = "assistant.txt"'));
+check('android: the address can be changed from the page, the icon, and when nothing answers', str_contains($kt, '@JavascriptInterface fun changeAddress(') && str_contains($js, 'TaliaNative.changeAddress(')
+    && str_contains($sc, 'com.talixio.talia.ADDRESS') && str_contains($kt, 'ADDRESS = "com.talixio.talia.ADDRESS"') && substr_count($kt, 'unreachable()') === 3 && str_contains($kt, 'R.string.server_change'));
+foreach (['values', 'values-fr'] as $l) preg_match_all('/<string name="(\w+)"/', (string)file_get_contents("$root/android/app/src/main/res/$l/strings.xml"), $names[$l]);
+check('android: every text of the app is in both languages', $names['values'][1] === $names['values-fr'][1], implode(', ', array_diff($names['values'][1], $names['values-fr'][1])));
+
 // 1.131.0: a test build before the owner's key exists, beside the signed app; the workflow falls back to it, never a key in the repository
 $wf = (string)@file_get_contents("$root/.github/workflows/android-release.yml");
 check('android: the test build has its own id and version, so it installs beside the signed app', str_contains($gradle, 'applicationIdSuffix = ".test"') && str_contains($gradle, 'versionNameSuffix = "-test"'));

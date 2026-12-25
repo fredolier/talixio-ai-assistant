@@ -121,11 +121,42 @@ final class TaliaApp
         $tmp = tempnam(sys_get_temp_dir(), 'talia-apk') . '.apk';
         try {
             file_put_contents($tmp, $apk);
-            $this->signer()->sign($tmp);
-            $out = $this->install($tmp, $v, 'server');
+            $out = $this->signed($tmp, $v);
         } finally { @unlink($tmp); }
         Log::info("talia app: version $v signed here and served");
         return ['state' => 'updated', 'info' => $out];
+    }
+
+    /** Signs the APK $file here, with this assistant's address in it, and serves it. */
+    private function signed(string $file, string $version): array
+    {
+        $address = $this->address();
+        $this->signer()->sign($file, $address);
+        return $this->install($file, $version, 'server', $address);
+    }
+
+    /** What the app opens by itself once installed: https only, the app shows nothing else. */
+    private function address(): string
+    {
+        $url = $this->app->shares()->baseUrl();
+        return str_starts_with($url, 'https://') ? $url : '';
+    }
+
+    /**
+     * 1.265.0: the file to download now. Signed here before the assistant's address was known, or since moved, it is signed
+     * again with the address of today; the owner's own APK stays as it is.
+     */
+    public function download(): string
+    {
+        $meta = JsonFile::read($this->dir() . '/talia.json'); $address = $this->address();
+        if (($meta['signer'] ?? 'owner') === 'owner' || $address === '' || ($meta['address'] ?? '') === $address) return $this->path();
+        $tmp = tempnam(sys_get_temp_dir(), 'talia-apk');
+        try {
+            if (!copy($this->path(), $tmp)) throw new \RuntimeException('Could not copy the APK.');
+            $this->signed($tmp, (string)$meta['version']);
+        } catch (\Throwable $e) { Log::info('talia app: served without the address: ' . $e->getMessage()); } // the app asks for it, then
+        finally { @unlink($tmp); }
+        return $this->path();
     }
 
     public function signer(): ApkSigner { return new ApkSigner($this->dir()); }
@@ -134,7 +165,7 @@ final class TaliaApp
     public static function newer(string $a, string $b): bool { return version_compare($a, $b, '>'); }
 
     /** Puts an APK in place. A file that is no APK (a zip holding AndroidManifest.xml) or a bad version is refused. */
-    public function install(string $file, string $version, string $signer = 'owner'): array
+    public function install(string $file, string $version, string $signer = 'owner', string $address = ''): array
     {
         if (!preg_match('/^\d+\.\d+\.\d+$/', $version)) throw new \InvalidArgumentException('The version is x.y.z, as in VERSION.');
         if (!is_file($file) || filesize($file) > 200 * 1048576) throw new \InvalidArgumentException('No such file, or larger than 200 MB.');
@@ -144,7 +175,7 @@ final class TaliaApp
         @mkdir($this->dir(), 0700, true);
         $tmp = $this->path() . '.tmp';
         if (!copy($file, $tmp) || !rename($tmp, $this->path())) throw new \RuntimeException('Could not copy the APK.');
-        JsonFile::write($this->dir() . '/talia.json', ['version' => $version, 'sha256' => hash_file('sha256', $this->path()), 'at' => time(), 'signer' => $signer]);
+        JsonFile::write($this->dir() . '/talia.json', ['version' => $version, 'sha256' => hash_file('sha256', $this->path()), 'at' => time(), 'signer' => $signer, 'address' => $address]);
         return $this->info();
     }
 }

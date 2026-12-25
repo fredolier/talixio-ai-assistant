@@ -750,7 +750,7 @@ button.mark:disabled{cursor:default}
   .msg{max-width:94%}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
-.qr svg{width:180px;height:180px;background:#fff;border-radius:var(--r-sm);display:block;margin:.4rem 0}
+.qr svg{width:220px;height:220px;background:#fff;border-radius:var(--r-sm);display:block;margin:.4rem 0}
 /* 1.102.0: */ /* the devices signed in, and the passkeys (Settings → Security, My account) */
 .device-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .device-list .device{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--border)}
@@ -4630,7 +4630,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .talia-get-row{border:1px solid var(--border);border-radius:var(--r-sm);padding:var(--sp-3);background:var(--card)}
 .talia-get-row h4{margin:0 0 var(--sp-2)}
 .talia-get-row p{margin:var(--sp-2) 0 0}
-.talia-get-qr{width:calc(var(--sp-6) * 6);margin-top:var(--sp-2)}
+.talia-get-qr{margin-top:var(--sp-2)}
 .talia-get-row [role=status],.talia-get-row a+span{display:block;margin-top:var(--sp-1)}
 .talia-get-steps{margin:var(--sp-3) 0 0;padding-left:var(--sp-5);display:grid;gap:var(--sp-2);color:var(--muted-foreground)} .talia-get-steps code{overflow-wrap:anywhere;color:var(--foreground)}
 .talia-pc-pair{margin-top:var(--sp-3)}

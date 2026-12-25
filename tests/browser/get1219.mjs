@@ -73,4 +73,40 @@ export default async ({ browser, base, check }) => {
     await p.evaluate(() => { location.hash = '#settings'; }); await p.waitForSelector('#set-home a[data-entry="#talia/get"]', { state: 'visible' }); await idle(p);
     check('get 1.258: Talia out of sight for a profession, her download is too', await p.evaluate(() => { state.status.trade = { ...state.status.trade, views: ['talia'] }; setHome(); return !document.querySelector('#set-home a[data-entry="#talia/get"]'); }));
   } finally { await ctx.close(); }
+
+  // 1.265.0: the QR code's white border is 4 squares wide, the standard's: thinner, a camera misses it on a dark page
+  const boxes = { available: true, version: '1.265.0', size: 9e6 };
+  [ctx, p] = await open({ viewport: { width: 1280, height: 900 }, colorScheme: 'dark' }, boxes, boxes);
+  try {
+    await p.waitForSelector('#talia-get-qr svg');
+    const q = await p.evaluate(() => { const s = document.querySelector('#talia-get-qr svg'), d = s.querySelector('path:last-of-type').getAttribute('d'); return { first: +d.match(/^M(\d+)/)[1], width: s.getBoundingClientRect().width }; });
+    check('get 1.265: the QR code has its border of 4 squares, and is large enough', q.first === 16 && q.width >= 200, JSON.stringify(q));
+    check('get 1.265: no way to change an address outside the Android app', await p.locator('.talia-address:not([hidden])').count() === 0);
+  } finally { await ctx.close(); }
+
+  // Talixio installed and open, then opened by the QR code: the browser only gives the address (launchQueue)
+  ctx = await browser.newContext({ locale: 'fr-FR', viewport: { width: 412, height: 915 } }); await ctx.addInitScript(track);
+  await ctx.addInitScript(() => {
+    window.changed = 0; window.TaliaNative = { changeAddress: () => { window.changed++; } };
+    Object.defineProperty(window, 'launchQueue', { value: { setConsumer: f => { window.launch = u => f({ targetURL: u }); f({ targetURL: location.href }); } } });
+  });
+  p = await ctx.newPage();
+  try {
+    await p.goto(`${base}/`); await p.waitForSelector('#login:not([hidden])');
+    await p.click('#login .talia-address');
+    check('get 1.265: in the Android app, the sign-in page lets the address be changed, in French', await p.evaluate(() => window.changed) === 1 && /Changer l’adresse/.test(await p.textContent('#login .talia-address')));
+    await p.fill('#password', 'pw'); await p.click('#login-form button[type=submit]'); await p.waitForSelector('#shell:not([hidden])'); await idle(p);
+    await p.evaluate(() => { window.here = 1; location.hash = '#board'; }); await idle(p);
+    await p.evaluate(b => window.launch(b + '/?source=app#chat'), base); await idle(p);
+    check('get 1.265: the app\'s icon leaves the person where they were', await p.evaluate(() => location.hash) === '#board');
+    await p.evaluate(b => window.launch(b + '/#talia/get'), base); await p.waitForSelector('#view-talia:not([hidden])', { timeout: 5000 });
+    check('get 1.265: a link scanned while the app is open goes where it leads, without reloading', await p.evaluate(() => window.here) === 1 && await p.evaluate(() => location.hash) === '#talia');
+    await p.evaluate(b => window.launch(b + '/?source=shortcut#library'), base); await p.waitForSelector('#view-library:not([hidden])', { timeout: 5000 });
+    check('get 1.265: and so does a shortcut', await p.evaluate(() => location.search + location.hash) === '#library');
+    await p.evaluate(() => window.launch('https://elsewhere.example/#board')); await idle(p);
+    check('get 1.265: another site\'s address is ignored', await p.evaluate(() => window.here) === 1 && await p.evaluate(() => location.hash) === '#library');
+    // the way out when signed in: the pairing link opens the page anew
+    await Promise.all([p.waitForEvent('load'), p.evaluate(b => window.launch(b + '/#pair=' + 'x'.repeat(30)), base)]); await idle(p);
+    check('get 1.265: the code of another device opens the page anew, and leaves the address', await p.evaluate(() => window.here) === undefined && !/pair=/.test(p.url()), p.url());
+  } finally { await ctx.close(); }
 };

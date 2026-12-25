@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.265.0 (2026-12-25)
+- **Talia for Android knows your assistant's address.** The app you download from your assistant opens on it: nothing to type.
+- **A wrong address no longer blocks the app.** The address is checked before it is kept: it must be a Talixio assistant. It can be
+  changed at any time: in Talia's settings (*My devices*), on the sign-in page, or with a long press on Talia's icon. When the assistant
+  does not answer, or the page is not an assistant's, the app says so and offers to change the address.
+- **The QR codes are easier to scan**: a wider white border and larger squares. A link opened while the Talixio app is
+  already open on the phone now goes where it leads; before, the window only came to the front.
+- On a PC, `talia-pc pair` checks the address before it sends the code, and says plainly when nothing answers there.
+
 ## 1.264.0 (2026-12-25)
 - **Several developments at once, given to your agent team.** From Pilotage → Objectives → *With my agent team*, or in the chat
   (« lance ces trois développements »), with one approval that shows each of them. Six at most; the team runs a few at once and
