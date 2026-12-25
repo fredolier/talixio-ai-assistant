@@ -8,6 +8,7 @@ const TU_LAST = { // how the last one went, by the state the machine wrote
   updated: 'The last update went well: {from} → {to}.',
   failed: 'The update to {to} did not go through. The version before is in place.',
   busy: 'The update to {to} did not start: the team was at work.',
+  held: 'Version {to} is set aside: it is installed only if you ask.',
   interrupted: 'An update was cut half way: someone has to look at the master.',
 };
 const tuBusy = u => !!u && (u.asked || u.last?.state === 'running');
@@ -37,9 +38,16 @@ function teamUpdateRender() {
     : u.available ? `<p>${esc(t('Version {v} is out; the team is on {now}.', { v: u.available, now: u.version }))}</p>` : line(t('Version {v}, the latest one.', { v: u.version }))}
     ${!busy && how ? `${line(t(how, { from: last.from, to: last.to }))}${last.detail ? `<div class="team-text no-i18n muted">${esc(last.detail)}</div>` : ''}` : ''}
     ${u.check_error ? line(t('The latest version could not be looked up at the last try.')) : ''}
-    ${u.mode === 'auto' ? line(t('It also updates by itself when no mission runs and no agent is at work.')) : ''}
-    ${!busy && u.available ? `<div class="team-acts"><button id="team-update-go" class="btn small btn-primary" type="button">${esc(t('Update the team'))}</button></div>` : ''}`;
-  const go = $('#team-update-go');
+    ${!busy && u.planned_at ? `<p><strong>${esc(t('It will be installed by itself from {time}, once nothing runs.', { time: new Date(u.planned_at * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) }))}</strong> ${esc(t('If you did not publish this version, stop it.'))}</p>`
+      : u.mode === 'auto' ? line(t('It also updates by itself, a day after announcing the version here.')) : ''}
+    ${!busy && u.available ? `<div class="team-acts"><button id="team-update-go" class="btn small btn-primary" type="button">${esc(t('Update the team'))}</button>
+      ${u.planned_at && !u.holding ? `<button id="team-update-hold" class="btn small" type="button">${esc(t('Do not install it'))}</button>` : ''}</div>` : ''}`;
+  const go = $('#team-update-go'), hold = $('#team-update-hold');
+  if (hold) hold.onclick = async () => {
+    hold.disabled = true;
+    try { await post('api/team/update/hold', {}); toast(t('Stopped. It will not be installed by itself.')); TU.info.holding = true; TU.info.planned_at = 0; teamUpdateRender(); }
+    catch (e) { toast(e.message); hold.disabled = false; }
+  };
   if (go) go.onclick = async () => {
     go.disabled = true;
     try { await post('api/team/update', {}); TU.until = Date.now() + 120000; teamUpdateLoad(true); }

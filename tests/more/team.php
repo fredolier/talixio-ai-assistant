@@ -160,6 +160,22 @@ $r = $web('/api/team/update', ['version' => '0.1.0']);
 check('team web: asking sends nothing but the request, no version', $r['_code'] === 200 && $r['asked'] === true && $lastReq()['path'] === '/api/update' && in_array($lastReq()['body'], ['[]', '{}'], true), json_encode($lastReq()));
 $r = $web('/api/team/update', []);
 check('team web: a refusal is given in the master\'s words', $r['_code'] === 502 && str_contains($r['error'], 'already asked for'), $r['_raw']);
+// 1.269.0: a team that updates by itself: announced once, again when its file changed, stopped by the person
+$planned = fn(int $at, string $mode = 'auto', ?array $last = null) => file_put_contents("$log.update", json_encode(['version' => '0.67.0', 'mode' => $mode, 'available' => '0.68.0', 'planned_at' => $at * 1000, 'last' => $last]));
+$planned(1766700000, 'button');
+check('team update: nothing is said when the person presses the button themselves', $qa->team()->noticeUpdate() === false);
+$planned(1766700000);
+$first = $qa->team()->noticeUpdate();
+$said = $qa->store->q('SELECT title, body FROM notifications ORDER BY id DESC LIMIT 1')->fetch();
+check('team update: the version announced is said once, with its moment', $first && !$qa->team()->noticeUpdate() && $said['title'] === 'Your agent team will move to version 0.68.0'
+    && str_contains($said['body'], date('d/m H:i', 1766700000)), json_encode($said));
+$planned(1766790000);
+check('team update: said again when the moment moved (its file was replaced)', $qa->team()->noticeUpdate());
+$planned(0, last: ['state' => 'failed', 'from' => '0.67.0', 'to' => '0.68.0', 'at' => 1, 'detail' => 'no']);
+check('team update: a failure is said once', $qa->team()->noticeUpdate() && !$qa->team()->noticeUpdate());
+$planned(1766790000);
+$r = $web('/api/team/update/hold', []);
+check('team web: the version announced is stopped', $web('/api/team/update')['planned_at'] === 1766790000 && $r['_code'] === 200 && $r['holding'] === true, $r['_raw']);
 check('team: no tool lets the model update the team', array_filter($tools->names(), fn($n) => str_contains($n, 'team') && str_contains($n, 'update')) === []);
 @unlink("$log.update");
 $r = $web('/api/team/improvements/7', ['decision' => 'accept', 'note' => 'yes']);

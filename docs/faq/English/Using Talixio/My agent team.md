@@ -64,8 +64,12 @@ changes, and the version before is put back if something that worked no longer d
 
 It is off until someone allows it once, on the team's machine:
 - `sudo fleet-auto button`: a new version is installed when you press the button;
-- `sudo fleet-auto auto`: it is also installed by itself, once no mission runs and no agent is at work;
+- `sudo fleet-auto auto`: it is also installed by itself, a day after it is announced, once no mission runs and no
+  agent is at work;
 - `sudo fleet-auto off`: neither.
+
+With `auto`, you get a notice a day before, and this page says from when. **Do not install it** sets that version aside: use
+it for a version you did not publish. **Update the team** installs it without waiting (1.269.0, team 0.67.0 or later).
 
 Nothing starts while a mission runs. A version that failed is not tried again by itself. Only you press this button: the
 assistant's model has no way to. This needs Talixio Agent Network 0.66.0 or later; before that, `sudo fleet-update` on its machine.
