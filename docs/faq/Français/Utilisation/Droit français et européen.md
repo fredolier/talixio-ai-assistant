@@ -23,7 +23,8 @@ pour le RGPD, 32024R1689 pour le règlement IA). Le contenu européen est réuti
 Ouvrez un document et appuyez sur **Vérifier les références juridiques** (sur téléphone : **Plus** d'abord). L'assistant relève les
 articles, les lois, les décisions de justice et les textes européens cités, cherche chacun à la source et les classe :
 - **Introuvables à la source** : la source a répondu, et n'a rien sous ce numéro. À regarder en premier.
-- **À vérifier à la main** : la raison est écrite dessous, par exemple une autre date, un article qui n'est plus en vigueur, une décision
+- **À vérifier à la main** : la raison est écrite dessous, par exemple une autre date, un article qui n'est plus en vigueur,
+  une version antérieure, une date illisible, le code d'un autre pays, une décision
   trop récente, une source qui n'a pas répondu, ou des juridictions dont les décisions n'y sont pas publiées.
 - **Trouvées à la source** : le texte ou la décision existe, et un lien l'ouvre. Cela ne veut pas dire qu'il dit ce que le document lui
   fait dire : lisez-le.

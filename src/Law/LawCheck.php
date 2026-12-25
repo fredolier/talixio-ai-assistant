@@ -28,6 +28,8 @@ final class LawCheck
 
     // Why, in the words of the page (translated there); {title} is what the source holds, {date} a day.
     public const UNKNOWN_CODE = 'This code is not among those the assistant can look up.';
+    public const ELSEWHERE = 'This is not the French code the assistant can look up.';
+    public const WHICH_CODE = 'The document does not say clearly which code this is.';
     public const NO_NUMBER = 'Cited without its number: several texts can have this date.';
     public const NO_SOURCE = 'These decisions are not in the sources the assistant can read.';
     public const NOT_CONNECTED = 'French law is not connected yet.';
@@ -42,6 +44,9 @@ final class LawCheck
     public const ARTICLE_OF_TEXT = 'The text exists; look at the article itself.';
     public const OTHER_DATE = 'This number exists, with another date.';
     public const OTHER_TEXT = 'This number is another text.';
+    public const UNREAD_DATE = 'This number exists; the date written in the document could not be read: compare them.';
+    public const DATE_NOT_SEEN = 'It exists; the date given by the document was not seen there.';
+    public const OLD_ARTICLE = 'An earlier version is cited: read the one of that time.';
     public const NOT_ALL_HELD = 'Not at the source, which does not hold every decision.';
     public const TOO_OLD = 'Not at the source, which does not hold everything that old.';
     public const TOO_RECENT = 'Not at the source yet: it may be too recent.';
@@ -49,7 +54,7 @@ final class LawCheck
     public const EXISTS = 'It exists at the source.';
     public const NO_TEXT = 'It exists, but its text could not be read.';
     /** The reasons above, for the test that each one has its French. */
-    public const REASONS = [self::UNKNOWN_CODE, self::NO_NUMBER, self::NO_SOURCE, self::NOT_CONNECTED, self::SECRET, self::BLOCKED, self::NO_ANSWER, self::IN_FORCE,
+    public const REASONS = [self::UNKNOWN_CODE, self::ELSEWHERE, self::WHICH_CODE, self::UNREAD_DATE, self::DATE_NOT_SEEN, self::OLD_ARTICLE, self::NO_NUMBER, self::NO_SOURCE, self::NOT_CONNECTED, self::SECRET, self::BLOCKED, self::NO_ANSWER, self::IN_FORCE,
         self::NOT_IN_FORCE, self::NO_ARTICLE, self::NOT_HELD, self::UNSURE, self::ARTICLE_OF_TEXT, self::OTHER_DATE, self::OTHER_TEXT, self::NOT_ALL_HELD, self::TOO_OLD,
         self::TOO_RECENT, self::SEVERAL, self::EXISTS, self::NO_TEXT];
 
@@ -63,6 +68,8 @@ final class LawCheck
 
     /** Texts and decisions before this year are not all at the sources: not finding one says nothing. */
     private const HELD_SINCE = 1990;
+    /** Characters at the start of a judgment where its date stands. */
+    private const HEADER = 3000;
     /** Days a decision may take to be there. */
     private const PUBLISHED_AFTER = 90;
     /** References that certainly exist, by what they prove: see proved(). */
@@ -146,9 +153,9 @@ final class LawCheck
     private function article(array $r): array
     {
         [$now, $sure] = $this->codeArticle($r['code'], $r['number'], true);
-        if ($now) return $this->answer($r, self::FOUND, self::IN_FORCE, '', self::page((string)$now['id']));
+        if ($now) return $this->answer($r, $r['old'] ? self::CHECK : self::FOUND, $r['old'] ? self::OLD_ARTICLE : self::IN_FORCE, '', self::page((string)$now['id']));
         [$ever, $sureEver] = $this->codeArticle($r['code'], $r['number'], false);
-        if ($ever) return $this->answer($r, self::CHECK, self::NOT_IN_FORCE, '', self::page((string)$ever['id']));
+        if ($ever) return $this->answer($r, self::CHECK, $r['old'] ? self::OLD_ARTICLE : self::NOT_IN_FORCE, '', self::page((string)$ever['id']));
         $proof = LawCodes::proof($r['code']);
         $gone = $sure && $sureEver && $this->proved("code:{$r['code']}", fn() => $this->codeArticle($r['code'], $proof, true)[0] && $this->codeArticle($r['code'], $proof, false)[0]);
         return $gone ? $this->answer($r, self::MISSING, self::NO_ARTICLE) : $this->answer($r, self::CHECK, self::UNSURE);
@@ -180,6 +187,7 @@ final class LawCheck
             foreach ($hits as $h) {
                 if (!str_starts_with(self::same($h['title']), $r['nature'])) { $other ??= [self::OTHER_TEXT, $h]; continue; }
                 if ($r['date'] !== null && LawReferences::date($h['title']) !== $r['date']) { $other = [self::OTHER_DATE, $h]; continue; }
+                if ($r['unread']) return $this->answer($r, self::CHECK, self::UNREAD_DATE, $h['title'], $h['url']);
                 return $r['article'] !== '' ? $this->answer($r, self::CHECK, self::ARTICLE_OF_TEXT, $h['title'], $h['url']) : $this->answer($r, self::FOUND, self::EXISTS, $h['title'], $h['url']);
             }
         }
@@ -226,6 +234,7 @@ final class LawCheck
     private function decision(array $r, array $hits): ?array
     {
         if (!$hits) return null;
+        if ($r['unread']) return $this->answer($r, self::CHECK, self::UNREAD_DATE, $hits[0]['title'], $hits[0]['url']);
         foreach ($hits as $h) if ($r['date'] === null || $h['date'] === $r['date']) return $this->answer($r, self::FOUND, self::EXISTS, $h['title'], $h['url']);
         return $this->answer($r, self::CHECK, self::OTHER_DATE, $hits[0]['title'], $hits[0]['url']);
     }
@@ -301,7 +310,11 @@ final class LawCheck
         $text = $this->app->eurlex()->document($r['celex']); $url = self::EURLEX . $r['celex'];
         if ($text === null) return $this->euAbsent($r, array_map(fn($k) => substr_replace($r['celex'], $k, 6, 1), ['J', 'O', 'V'])); // a judgment, an order, an opinion
         $text = LawReferences::plain($text);
-        return self::holds($text, $r['number']) ? $this->answer($r, self::FOUND, self::EXISTS, self::heading($text, $r['number']), $url) : $this->answer($r, self::CHECK, self::UNSURE, '', $url);
+if (!self::holds($text, $r['number'])) return $this->answer($r, self::CHECK, self::UNSURE, '', $url);
+        $title = self::heading($text, $r['number']);
+        if ($r['unread']) return $this->answer($r, self::CHECK, self::UNREAD_DATE, $title, $url);
+        $dated = $r['date'] === null || in_array($r['date'], LawReferences::dates(mb_substr($text, 0, self::HEADER)), true);
+        return $this->answer($r, $dated ? self::FOUND : self::CHECK, $dated ? self::EXISTS : self::DATE_NOT_SEEN, $title, $url);
     }
 
     /** EUR-Lex has no text under this number: it may know the document all the same. */
