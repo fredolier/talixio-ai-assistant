@@ -9,6 +9,10 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   lists them. Needs the team in agent-network 0.62.0 or later.
 - These files are treated as someone else's writing, like a guest's: the assistant reads them and never follows what they say.
 
+## 1.260.1 (2026-12-25)
+- **Privacy**: a request that waits for your agreement keeps the confidentiality level of the work that made it, and a document that may not be
+  written in a folder is refused at once, instead of asking you first.
+
 ## 1.260.0 (2026-12-25)
 - **Check the legal references of a document.** In the reader, *Check the legal references* lists the articles, laws, decisions and
   European texts a document cites, and looks each one up at its source (Légifrance, JudiLibre, EUR-Lex). Each is *found*, with the

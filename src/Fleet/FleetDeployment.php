@@ -193,7 +193,7 @@ final class FleetDeployment
         // the containers this makes different, and only those of the clients in the file: what waits on another assistant stays its own affair
         if ($do) $this->fleet->sync($set ? null : $this->fleet->peopleOf(array_map('strval', array_keys($want['clients']))));
         $now = $this->fleet->state(); // 1.249.0: a rule of the file that does not hold yet is said, never passed over
-        $mine = array_map('strval', array_keys(array_filter($now['instances'], fn($i) => isset($want['people'][$i['client'] ?? '']))));
+        $mine = array_map('strval', array_keys(array_filter($now['instances'], fn($i) => isset($want['people'][$i['client'] ?? '']) && !FleetCommons::is($i))));
         $warnings = array_values(array_filter(array_merge([], ...array_map(fn($id) => [FleetSignin::missing($now, $id), FleetRules::missing($now, $id)], $mine))));
         foreach ($now['instances'] as $id => $i) if (($i['welcome'] ?? '') !== '' && isset($want['people'][$i['client'] ?? '']) && !Fleet::mailOn($now['settings']['mail'])) $warnings[] = "$id: the first access link waits for the server's mail account.";
         foreach ($want['people'] as $people) foreach ($people as $id => $p) foreach (['rules' => '{}', 'ai_pack' => '""'] as $k => $none) // 1.257.0: a protection is not lifted by leaving it out

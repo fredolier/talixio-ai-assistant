@@ -16,6 +16,9 @@ The page never says "valid": *found* says that the text exists, not that it says
 reference look invented. So before saying "not found", `LawCheck::proved()` asks for something certain in the same way (article 1240 of the
 Code civil, a known decision). If the source does not find it either, the answer is "to check by hand". The proof is kept for the day.
 
+What the document leaves unclear is to check by hand too, and never taken for the nearest French text: another country's code, "the same
+code" when the last one named is not known here, an earlier version ("ancien article 1382"), a date written but impossible to read.
+
 Never "not found", whatever the source says: what is older than 1990 or less than three months old, orders (*arrêtés*), courts of appeal and
 administrative courts (their decisions are not all published), and the courts no source here holds.
 
@@ -34,4 +37,6 @@ Only numbers, dates of version and names of codes. The person asked for it, so i
 - An article of a law, a decree or an order is not read: the text is found, the article is to check by hand. An article of a European
   text is, when it stands on a line of its own.
 - A document of the common library is not checked there: it is copied to one's own library first.
-- The saved version of the document is read. What is written in an unusual way may be missed, and the page says so.
+- The saved version of the document is read. What is written in an unusual way may be missed, and the page says so (an appeal number
+  cut in two, "n° 78 825").
+- A document whose search for references gives up (thousands of figures in a row) shows an error, never a shorter list.

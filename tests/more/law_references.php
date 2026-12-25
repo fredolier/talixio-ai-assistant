@@ -18,12 +18,25 @@ $finds('Markdown emphasis and the hyphens of a word processor', '**Article L. 12
 $finds('laws and decrees, the date on either side, and an article of one', "la loi n° 78-17 du 6 janvier 1978, le décret du 30 juin 2023 n° 2023-552, l'article 5 de la loi nº 89-462 du 6 juillet 1989, la loi du 29 juillet 1881",
     ['loi n° 78-17 du 06/01/1978', 'décret n° 2023-552 du 30/06/2023', 'art. 5, loi n° 89-462 du 06/07/1989', 'loi du 29/07/1881']);
 $finds('French decisions, each with its own date', "Cass. soc., 15 mars 2022, n° 21-12.345 ; Cass. com., 1er févr. 2018, pourvoi 16-26926 ; CA Paris, 12/01/2023, RG n° 21/01234 ; CE, 21 avril 2021, French Data Network, n° 393099 ; CAA Paris, 3 mars 2022, n° 21PA01234 ; TA Lyon, 2 juin 2021, n° 2001234 ; Cons. const., 28 mai 2010, n° 2010-1 QPC ; CEDH, 12 mars 2003, Öcalan, n° 46221/99",
-    ['Cour de cassation, 15/03/2022, n° 21-12.345', 'Cour de cassation, 01/02/2018, n° 16-26.926', 'RG n° 21/01234, 12/01/2023', "Conseil d'État, 21/04/2021, n° 393099", "Cour administrative d'appel, 03/03/2022, n° 21PA01234", 'Tribunal administratif, 02/06/2021, n° 2001234', 'Conseil constitutionnel, n° 2010-1 QPC, 28/05/2010', 'CEDH, 12/03/2003, n° 46221/99']);
+    ['Cour de cassation, 15/03/2022, n° 21-12.345', 'Cour de cassation, 01/02/2018, n° 16-26.926', 'RG, 12/01/2023, n° 21/01234', "Conseil d'État, 21/04/2021, n° 393099", "Cour administrative d'appel, 03/03/2022, n° 21PA01234", 'Tribunal administratif, 02/06/2021, n° 2001234', 'Conseil constitutionnel, 28/05/2010, n° 2010-1 QPC', 'CEDH, 12/03/2003, n° 46221/99']);
 $eu = array_column(LawReferences::find("règlement (UE) 2016/679 ; article 6 du RGPD ; règlement (CE) n° 44/2001 ; règlement n° 1408/71 ; directive 93/13/CEE ; article 3 de la directive 2011/83/UE ; CJUE, C‑362/14 ; T-201/04 ; règlement (UE) n° 1215/2012 ; règlement 12/3 ; directive 12/3"), 'celex', 'label');
 check('law references: the CELEX number of European texts and cases, whichever way round they are numbered', $eu === ['règlement 2016/679' => '32016R0679', 'art. 6, règlement 2016/679' => '32016R0679', 'règlement 44/2001' => '32001R0044',
-    'règlement 1408/71' => '31971R1408', 'directive 93/13' => '31993L0013', 'art. 3, directive 2011/83' => '32011L0083', 'CJUE, C-362/14' => '62014CJ0362', "Tribunal de l'UE, T-201/04" => '62004TJ0201', 'règlement 1215/2012' => '32012R1215'], json_encode($eu, JSON_UNESCAPED_UNICODE));
+    'règlement 1408/71' => '31971R1408', 'directive 93/13' => '31993L0013', 'art. 3, directive 2011/83' => '32011L0083', 'CJUE, n° C-362/14' => '62014CJ0362', "Tribunal de l'UE, n° T-201/04" => '62004TJ0201', 'règlement 1215/2012' => '32012R1215'], json_encode($eu, JSON_UNESCAPED_UNICODE));
 $finds('nothing in what only looks like one', "L'article 5 du contrat et l'article 12 des statuts. Facture n° 2024-118, tél. 06 12 34 56 78, 69003 Lyon, le 01/02/2024. La réforme de 2016 du code civil. Le code source. Une loi votée hier.", []);
-$finds('an impossible date is not taken for one', 'Cass. soc., 31 février 2022, n° 21-12.345', ['Cour de cassation, n° 21-12.345']);
+foreach (['31 février 2022', '15 mars 22', 'mars 2022', '32/01/2022'] as $w) $finds("a date that cannot be read is said ($w)", "Cass. soc., $w, n° 21-12.345", ['Cour de cassation, date ?, n° 21-12.345']);
+$finds('a date with hyphens', 'Cass. soc., 15-03-2022, n° 21-12.345 ; loi n° 78-17 du 32 janvier 1978', ['Cour de cassation, 15/03/2022, n° 21-12.345', 'loi n° 78-17 (date ?)']);
+$finds('a date after the number, whatever letters follow', 'Cass., n° 21-12.345 du 4 avril 2024 ' . str_repeat('é', 30) . '. Cass., n° 21-12.346 du 5 avril 2024.' . str_repeat('é', 31), ['Cour de cassation, 04/04/2024, n° 21-12.345', 'Cour de cassation, 05/04/2024, n° 21-12.346']);
+$finds('"the same code" is the last one named, looked up here or not', "Art. 1240 du code civil. Art. 12 du code de la famille. Art. 5 du même code. Le code pénal le dit aussi : l'article 121-3 du même code. Le code civil belge diffère, article 7 du même code. Les CP sont dus, article 8 du même code.",
+    ['art. 1240, Code civil', 'art. 12, code de la famille', 'art. 5, code de la famille', 'art. 121-3, Code pénal', 'art. 7, Code civil belge', 'art. 8, Code pénal ?']);
+$finds('the code of another country is not the French one', 'article 1240 du code civil belge ; article 41 du code civil (suisse) ; Code civil du Québec, art. 1457 ; article 1240 du code civil français', ['art. 1240, Code civil belge', 'art. 41, Code civil suisse', 'art. 1457, Code civil Québec', 'art. 1240, Code civil']);
+$finds('an earlier article is not today\'s', "l'art. 1382 ancien du code civil, l'ancien article 1147 du code civil, article 1382 anc. C. civ.", ['art. 1382 ancien, Code civil', 'art. 1147 ancien, Code civil']);
+$finds('a paragraph in Roman figures is not part of the number', "l'article L. 441-10 II du code de commerce, l'article 39 I du CGI, les articles 199 undecies B et 81 A du CGI", ['art. L. 441-10, Code de commerce', 'art. 39, Code général des impôts', 'art. 199 undecies B, Code général des impôts', 'art. 81 A, Code général des impôts']);
+$finds('two articles, each with its code', "l'article 1240 du code civil et 700 du CPC", ['art. 1240, Code civil', 'art. 700, Code de procédure civile']);
+$finds('an old way to write a number', 'Cass. 1re civ., 3 janv. 1980, n° 78-11 193', ['Cour de cassation, 03/01/1980, n° 78-11.193']);
+foreach ([str_repeat('I ', 400), implode(' ', array_map(fn($i) => chr(97 + $i % 26) . ')', range(0, 400))), str_repeat('1, ', 2000), str_repeat('alinéa 2 ', 500)] as $long)
+    $finds('a long run of paragraphs hides nothing (' . substr($long, 0, 5) . '…)', "article 1240 du code civil. article 12 $long. article 700 du CPC", ['art. 1240, Code civil', 'art. 700, Code de procédure civile']);
+$cut = ''; try { LawReferences::find("Vu l'article 1240 du code civil, article 12 " . str_repeat('1, ', 20000)); } catch (\RuntimeException $e) { $cut = $e->getMessage(); }
+check('law references: a search that gives up is an error, not a shorter list', $cut === LawReferences::NOT_READ, $cut);
 $twice = LawReferences::find("L'article 1240 du code civil. " . str_repeat('Des mots avant la suite. ', 8) . 'Selon C. civ., art. 1240, il faut réparer.');
 check('law references: cited twice, listed once with its count and the words around it', count($twice) === 1 && $twice[0]['count'] === 2 && str_starts_with($twice[0]['quote'], "L'article 1240 du code civil") && str_ends_with($twice[0]['quote'], '…'), json_encode($twice, JSON_UNESCAPED_UNICODE));
 $unknown = LawReferences::find("l'article 6 du code de déontologie");
@@ -67,6 +80,7 @@ $is = function (string $what, array $r, string $verdict, string $reason, string 
 $text = "Le dossier de Mme Durand. Article 1240 du code civil, article 1382-9 du code civil, article 9999 du code civil, article L. 1234-5 du code du travail.\n"
     . "Loi n° 78-17 du 6 janvier 1978 ; loi n° 78-17 du 7 janvier 1978 ; décret n° 2016-1321 ; loi n° 2015-99999 du 3 mars 2015 ; article 2 de la loi n° 2016-1321 ; loi n° 65-557 du 10 juillet 1965 ; arrêté n° 2012-15 du 3 mai 2012.\n"
     . "Cass. soc., 15 mars 2022, n° 21-12.345 ; Cass. 2e civ., 4 juin 2020, n° 19-10.001 ; Cass. com., 3 mars 2020, n° 18-99.999 ; Cass. soc., 16 mars 2022, n° 21-12.345.\n"
+    . 'Cass. soc., mars 2022, n° 21-12.345 ; loi n° 78-17 du 32 janvier 1978 ; CJUE, 7 octobre 2015, C-362/14 ; CJUE, 6 octobre 2015, C-362/14 ; article 1240 ancien du code civil. '
     . 'CA Paris, 12 janvier 2023, RG 21/01234 ; TJ Lyon, 1 mars 2023, RG 21/01234 ; RG 22/09999. CE, 21 avril 2021, n° 393099 ; CE, 2 mai 2021, n° 123456. Cons. const., n° 2010-1 QPC ; n° 2011-999 QPC. ' . "\n"
     . "Règlement (UE) 2016/679, article 1 du RGPD, article 99 du RGPD, directive 93/13/CEE, directive 2099/12/UE, règlement (UE) 2019/9999, CJUE C-362/14, C-999/15. CEDH, n° 46221/99.\nCass. soc., 2 décembre " . date('Y') . ', n° ' . date('y') . '-10.123.';
 $a = $answers($text);
@@ -85,11 +99,16 @@ $is('a decision of the Cour de cassation is found on JudiLibre', $a['Cour de cas
 $is('… with a wrong date it is to check', $a['Cour de cassation, 16/03/2022, n° 21-12.345'], LawCheck::CHECK, LawCheck::OTHER_DATE);
 $is('… or found on Légifrance when JudiLibre has not got it', $a['Cour de cassation, 04/06/2020, n° 19-10.001'], LawCheck::FOUND, LawCheck::EXISTS, '/juri/id/JURITEXT');
 $is('… or missing when neither has it', $a['Cour de cassation, 03/03/2020, n° 18-99.999'], LawCheck::MISSING, LawCheck::NOT_HELD);
+$is('… a date that cannot be read never makes it found', $a['Cour de cassation, date ?, n° 21-12.345'], LawCheck::CHECK, LawCheck::UNREAD_DATE);
+$is('… nor a law', $a['loi n° 78-17 (date ?)'], LawCheck::CHECK, LawCheck::UNREAD_DATE);
+$is('an earlier version of an article is to check, even when today\'s exists', $a['art. 1240 ancien, Code civil'], LawCheck::CHECK, LawCheck::OLD_ARTICLE);
+$is('a judgment of the Court of Justice with its date is found', $a['CJUE, 06/10/2015, n° C-362/14'], LawCheck::FOUND, LawCheck::EXISTS);
+$is('… with another date it is to check', $a['CJUE, 07/10/2015, n° C-362/14'], LawCheck::CHECK, LawCheck::DATE_NOT_SEEN);
 $recent = array_values(array_filter($a, fn($k) => str_contains($k, date('y') . '-10.123'), ARRAY_FILTER_USE_KEY))[0];
 $is('a recent decision not found may not be published yet', $recent, LawCheck::CHECK, LawCheck::TOO_RECENT);
-$is('a court of appeal decision is found with its number and its date', $a['RG n° 21/01234, 12/01/2023'], LawCheck::FOUND, LawCheck::EXISTS);
-$is('… with the number only, it may be another court\'s', $a['RG n° 21/01234, 01/03/2023'], LawCheck::CHECK, LawCheck::SEVERAL);
-$is('… and is never missing', $a['RG n° 22/09999'], LawCheck::CHECK, LawCheck::NOT_ALL_HELD);
+$is('a court of appeal decision is found with its number and its date', $a['RG, 12/01/2023, n° 21/01234'], LawCheck::FOUND, LawCheck::EXISTS);
+$is('… with the number only, it may be another court\'s', $a['RG, 01/03/2023, n° 21/01234'], LawCheck::CHECK, LawCheck::SEVERAL);
+$is('… and is never missing', $a['RG, n° 22/09999'], LawCheck::CHECK, LawCheck::NOT_ALL_HELD);
 $is('a decision of the Conseil d\'État is found', $a["Conseil d'État, 21/04/2021, n° 393099"], LawCheck::FOUND, LawCheck::EXISTS, '/ceta/id/');
 $is('… and never missing: not all are published', $a["Conseil d'État, 02/05/2021, n° 123456"], LawCheck::CHECK, LawCheck::NOT_ALL_HELD);
 $is('a decision of the Conseil constitutionnel is found', $a['Conseil constitutionnel, n° 2010-1 QPC'], LawCheck::FOUND, LawCheck::EXISTS, '/cons/id/');
@@ -99,8 +118,8 @@ $is('… and an article of it, read in its text', $a['art. 1, règlement 2016/67
 $is('… an article its text does not show is to check', $a['art. 99, règlement 2016/679'], LawCheck::CHECK, LawCheck::ARTICLE_OF_TEXT);
 $is('a directive known without its text is to check', $a['directive 93/13'], LawCheck::CHECK, LawCheck::NO_TEXT, 'CELEX:31993L0013');
 $is('a regulation EUR-Lex does not know is missing', $a['règlement 2019/9999'], LawCheck::MISSING, LawCheck::NOT_HELD);
-$is('a judgment of the Court of Justice is found', $a['CJUE, C-362/14'], LawCheck::FOUND, LawCheck::EXISTS);
-$is('… or missing', $a['CJUE, C-999/15'], LawCheck::MISSING, LawCheck::NOT_HELD);
+$is('a judgment of the Court of Justice is found', $a['CJUE, n° C-362/14'], LawCheck::FOUND, LawCheck::EXISTS);
+$is('… or missing', $a['CJUE, n° C-999/15'], LawCheck::MISSING, LawCheck::NOT_HELD);
 $is('Strasbourg is not a source here: where to look is given', $a['CEDH, n° 46221/99'], LawCheck::CHECK, LawCheck::NO_SOURCE, LawCheck::HUDOC);
 check('law check: a directive of a year to come is not a reference', !isset($a['directive 2099/12']));
 $sent = (string)file_get_contents($log);
@@ -141,5 +160,5 @@ check('law check: a file that is gone is said so', $gone !== null);
 $out = with_env(['TALIXIO_FEATURES_WITHHELD' => 'law'], function () use ($app, $id) { try { $app->lawCheck()->references($id); } catch (NotFound $e) { return $e->getMessage(); } return ''; });
 check('law check: an assistant sold without the law does not have it', str_contains($out, 'does not include'), $out);
 $fr = (string)file_get_contents(dirname(__DIR__, 2) . '/web/public/i18n/fr.js');
-$no = array_filter(LawCheck::REASONS, fn($s) => !str_contains($fr, json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ':'));
+$no = array_filter([...LawCheck::REASONS, LawReferences::NOT_READ], fn($s) => !str_contains($fr, json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ':'));
 check('law check: every reason has its French', !$no, implode(' | ', $no));

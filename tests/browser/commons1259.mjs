@@ -91,7 +91,8 @@ export default async ({ browser, root, check }) => {
     await typed('Refus. '); await bob.route('**/api/commons/note', r => r.fulfill({ status: 403, contentType: 'application/json', body: '{"error":"You can read this folder, not change it."}' })); await go(bob, '#commons/in/%2FDossiers');
     await bob.waitForSelector('#comm-dialog[open] textarea');
     check('commons 1.259: refused for good, the text is handed back', (await bob.inputValue('#comm-form textarea')).includes('Refus') && (await bob.textContent('#comm-form')).includes('pas pu être enregistré'), await bob.textContent('#comm-form'));
-    await bob.click('#comm-form [data-a=other]'); await bob.unroute('**/api/commons/note'); check('commons 1.259: and nothing more is tried', await bob.evaluate(() => commLeft.size === 0));
+    await bob.click('#comm-form [data-a=other]'); await bob.unroute('**/api/commons/note'); // the dialog says it closed a moment after the press
+    check('commons 1.259: and nothing more is tried', await bob.waitForFunction(() => commLeft.size === 0).then(() => true, () => false));
 
     // what one may only read, and a page of a colleague's
     const files = await bob.evaluate(() => commGet('list', { folder: '/Dossiers' }).then(l => Object.fromEntries(l.files.map(f => [f.name, f.id]))));

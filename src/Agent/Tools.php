@@ -1371,7 +1371,7 @@ final class Tools
             try { $args['commit'] = ConnectorPackage::commitOf((string)($args['url'] ?? '')); } catch (\Throwable $e) { return 'error: ' . $e->getMessage(); }
         }
         if ($name === 'common_save') $args['from'] = $this->app->privacy()->effective(); // what was read, kept until the approval (CommonsTools::mayPut)
-        $guard = isset($this->tools[$name]) && !$this->needsApproval($name) ? $this->afterUntrusted($name, $args) ?? $this->intoGuests($name, $args) : null;
+        $guard = isset($this->tools[$name]) && !$this->needsApproval($name) && !$this->goesDown($name, $args) ? $this->afterUntrusted($name, $args) ?? $this->intoGuests($name, $args) : null;
         if (isset($this->tools[$name]) && ($this->needsApproval($name) || $guard !== null)) {
             $routine = $guard !== null && Routines::grantable($name) ? $this->app->routine : 0; // "always allow" can then grant it to the routine
             try { $out = $this->app->approvals()->request($name, $args, $guard ?? ($this->approval[$name])($args), $routine); }
@@ -1470,13 +1470,25 @@ final class Tools
 
     private static function guestsSee(string $folder): string { return "\n\nThe people you invited to $folder will see it."; }
 
+    /** The folder a library tool writes to. */
+    private function writtenTo(string $name, array $args): string
+    {
+        $folder = Library::normalize((string)($args['folder'] ?? ($this->spaceFolder() !== '' ? $this->spaceFolder() . '/Notes' : ($name === 'kb_make_document' ? Library::INBOX : Library::NOTES))));
+        return $name !== 'kb_move' && isset($args['id']) ? (string)($this->app->files()->get((int)$args['id'], true)['folder'] ?? $folder) : $folder;
+    }
+
+    /** A document this work may not write there: the tool refuses it by itself, the person is not asked for nothing. */
+    private function goesDown(string $name, array $args): bool
+    {
+        return in_array($name, ['kb_save_note', 'kb_make_document'], true) && $this->app->privacy()->writeDown($this->writtenTo($name, $args), $this->app->privacy()->effective()) !== null;
+    }
+
     /** The folder a tool writes a document to, when people invited (Guests) read it. */
     private function readByGuests(string $name, array $args): ?string
     {
         if (!$this->app->cfg->guests || !in_array($name, ['kb_save_note', 'kb_make_document', 'kb_move', 'kb_trash', 'kb_versions'], true)) return null;
         if (in_array($name, ['kb_trash', 'kb_versions'], true) && ($args['action'] ?? 'list') !== 'restore') return null;
-        $folder = Library::normalize((string)($args['folder'] ?? ($this->spaceFolder() !== '' ? $this->spaceFolder() . '/Notes' : ($name === 'kb_make_document' ? Library::INBOX : Library::NOTES))));
-        if ($name !== 'kb_move' && isset($args['id'])) $folder = (string)($this->app->files()->get((int)$args['id'], true)['folder'] ?? $folder);
+        $folder = $this->writtenTo($name, $args);
         return $this->app->guests()->reads($folder) ? $folder : null;
     }
 

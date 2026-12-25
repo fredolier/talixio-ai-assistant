@@ -23,7 +23,8 @@ EU content is reused under Commission Decision 2011/833/EU.
 Open a document and press **Check the legal references** (on a phone: **More** first). The assistant lists the articles, laws, court
 decisions and European texts it cites, looks each one up, and sorts them:
 - **Not found at the source**: the source answered, and has nothing under this number. Look at it first.
-- **To check by hand**: the reason is written under it, for example another date, an article no longer in force, a decision too recent, a
+- **To check by hand**: the reason is written under it, for example another date, an article no longer in force,
+  an earlier version, a date that could not be read, another country's code, a decision too recent, a
   source that did not answer, or courts whose decisions are not published there.
 - **Found at the source**: the text or the decision exists, and a link opens it. It does not mean that it says what the document
   makes it say: read it.

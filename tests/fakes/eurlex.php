@@ -22,7 +22,7 @@ if ($path === '/sparql') {
 }
 if (preg_match('#^/resource/celex/(.+)$#', $path, $mm)) {
     $celex = rawurldecode($mm[1]);
-    if ($celex === '62014CJ0362') { header('Content-Type: text/html; charset=utf-8'); echo '<p>ARRÊT DE LA COUR (grande chambre)</p><p>Dans l’affaire C‑362/14,</p>'; return; }
+    if ($celex === '62014CJ0362') { header('Content-Type: text/html; charset=utf-8'); echo '<p>ARRÊT DE LA COUR (grande chambre)</p><p>6 octobre 2015</p><p>Dans l’affaire C‑362/14,</p>'; return; }
     if ($celex !== '32016R0679') { http_response_code(404); echo 'Not found'; return; }
     header('Content-Type: text/html; charset=utf-8');
     echo '<html><body><h1>Regulation (EU) 2016/679 (GDPR)</h1><p>Article&nbsp;1<br/>This Regulation lays down rules&hellip;</p><script>x()</script></body></html>'; return;

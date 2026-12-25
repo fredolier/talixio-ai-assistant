@@ -33,8 +33,9 @@ Each assistant has a key of its own: HMAC of its identifier *and the date it was
 the server's. An identifier given again to someone else opens nothing. A stolen key opens what that person may open, and nothing once they
 are off the list.
 
-The agent tells the library who the people are (`talixio commons-people`), every time that changes, within ten seconds. Someone suspended or
-removed is not in the list: refused at the next request. What they shared stays, signed with their name: it is the firm's.
+The agent tells the library who the people are (`talixio commons-people`), at once when someone is suspended, let back in or removed, and
+otherwise within ten seconds. It says it again when the library's container started again, and every ten minutes: a volume put back from a
+backup holds the people of that day. Someone who is not in the list is refused at the next request. What they shared stays, signed with their name: it is the firm's.
 
 ## Who may do what
 Decided in the library at each request, never in the browser nor in the person's assistant.
