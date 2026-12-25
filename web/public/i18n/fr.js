@@ -6227,7 +6227,7 @@ window.I18N.fr = {
   "No repository matches.": "Aucun dépôt ne correspond.",
   "{name} is marked as a client's. Open it all the same? Its code will go through your Claude account.": "{name} est marqué comme celui d'un client. L'ouvrir quand même ? Son code passera par votre compte Claude.",
   "Open {name}? The team will use the token you gave for {via}. If that token is your own GitLab one, it can write to every branch: protect main in GitLab.": "Ouvrir {name} ? L'équipe emploiera le jeton donné pour {via}. Si c'est votre jeton GitLab personnel, il peut écrire sur toutes les branches : protégez main dans GitLab.",
-  "Open {name} to Claude Code sessions? Each works on its own branch; merging stays yours.": "Ouvrir {name} aux sessions Claude Code ? Chacune travaille sur sa branche ; la fusion reste à vous.",
+  "Open {name} to Claude Code sessions? Each works on its own branch; merging stays yours. Its CI runs on those branches with its secrets, and the work is public if the repository is.": "Ouvrir {name} aux sessions Claude Code ? Chacune travaille sur sa branche ; la fusion reste à vous. Sa CI tourne sur ces branches avec ses secrets, et le travail est public si le dépôt l'est.",
   "Open. Say « open a session on {name} ».": "Ouvert. Dites « lance une session sur {name} ».",
   "Saved. Sessions already open there go on until you stop them.": "Enregistré. Les sessions déjà ouvertes continuent tant que vous ne les arrêtez pas.",
   "« {name} » is not the address of a repository.": "« {name} » n'est pas l'adresse d'un dépôt.",

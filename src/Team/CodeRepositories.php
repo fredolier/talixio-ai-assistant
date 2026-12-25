@@ -51,14 +51,18 @@ final class CodeRepositories
     public function named(string $said): array
     {
         $all = $this->all()['repositories'];
-        $exact = array_values(array_filter($all, fn($r) => strcasecmp($r['path'], trim($said, " /")) === 0 || strcasecmp($r['address'], trim($said)) === 0));
+        $words = trim($said, " /");
+        $exact = array_values(array_filter($all, fn($r) => array_filter([$r['path'], $r['address'], "{$r['forge']}/{$r['path']}", self::full($r)], fn($way) => strcasecmp($way, $words) === 0)));
         $names = CodeSessions::closest($said, array_column($all, 'name'));
         $fits = $exact ?: array_values(array_filter($all, fn($r) => in_array($r['name'], $names, true)));
         if (count($fits) === 1) return $fits[0];
         throw new \InvalidArgumentException($fits
-            ? $this->t('Several repositories match « {name} »: {list}. Say which.', ['name' => $said, 'list' => implode(', ', array_slice(array_column($fits, 'path'), 0, 6))])
+            ? $this->t('Several repositories match « {name} »: {list}. Say which.', ['name' => $said, 'list' => implode(', ', array_slice(array_map(self::full(...), $fits), 0, 6))])
             : $this->t('My agent team reaches no repository « {name} ».', ['name' => $said]));
     }
+
+    /** A repository as it is told to a person: two forges may hold the same path. */
+    public static function full(array $r): string { return "{$r['path']} ({$r['forge']})"; }
 
     private function call(string $method, ?array $body = null): array
     {

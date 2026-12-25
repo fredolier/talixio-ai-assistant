@@ -7,6 +7,7 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - **"+ Git repository"** on Pilotage → Agents: every repository your agent team can reach, GitHub and GitLab, with a search. Open one,
   and "open a session on it" is enough; close it, or mark it as a client's. No terminal, no line to write.
 - The same by voice or in the chat: "add the repository cards", "cards belongs to a client". You approve first, with the repository's full name.
+- An approval holds exactly what it showed: a repository, a project or a session that takes the same name before your yes is not the one opened or stopped.
 - What the team's own settings refuse (a client's, one that stays in Europe) is shown, and only changed there.
 - It needs version 0.75.0 of the team. A repository missing from the list is one its git tokens do not reach.
 

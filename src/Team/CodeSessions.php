@@ -157,8 +157,8 @@ final class CodeSessions
             'links' => array_values(array_map(fn($s) => "[{$s['name']}, {$s['project']}]({$s['address']})", array_filter($open, fn($s) => $s['address'] !== '')))];
     }
 
-    /** Stops the one open session these words name (its name, its project, or both); with none said, the only one there. */
-    public function stop(string $said): string
+    /** The one open session these words name (its name, its project, or both); with none said, the only one there. */
+    public function session(string $said): array
     {
         $open = $this->running();
         $label = fn(array $s) => $this->t('{name} on {project}', $s);
@@ -167,10 +167,17 @@ final class CodeSessions
         $hit = $said === '' ? $open : $this->named($said, $open);
         if (!$hit) throw new \InvalidArgumentException($this->t('No open session matches « {name} ». Open: {list}.', ['name' => $said, 'list' => $all]));
         if (count($hit) > 1) throw new \InvalidArgumentException($this->t('Several sessions are open: {list}. Say which.', ['list' => implode(', ', array_map($label, $hit))]));
-        $result = AgentNetwork::clean($this->app->team()->call('POST', "/api/sessions/{$hit[0]['id']}/stop", [], self::STOP_WAIT)['result'] ?? '', self::MAX_RESULT);
+        return $hit[0];
+    }
+
+    /** Stops the session these words name. */
+    public function stop(string $said): string
+    {
+        $s = $this->session($said);
+        $result = AgentNetwork::clean($this->app->team()->call('POST', "/api/sessions/{$s['id']}/stop", [], self::STOP_WAIT)['result'] ?? '', self::MAX_RESULT);
         // the master answers the same way when the session was cut or its push refused: what it says is what is told
-        if (!preg_match(self::PUSHED, $result)) return $this->t('The session {name} on {project} is stopped, but nothing says that all its work is on the branch {branch}. The team says: {why}', $hit[0] + ['why' => $result !== '' ? $result : '-']);
-        return $this->t('The session {name} on {project} is stopped, and its work is pushed on the branch {branch}. Opened again under this name, it takes up its conversation.', $hit[0]);
+        if (!preg_match(self::PUSHED, $result)) return $this->t('The session {name} on {project} is stopped, but nothing says that all its work is on the branch {branch}. The team says: {why}', $s + ['why' => $result !== '' ? $result : '-']);
+        return $this->t('The session {name} on {project} is stopped, and its work is pushed on the branch {branch}. Opened again under this name, it takes up its conversation.', $s);
     }
 
     private function named(string $said, array $open): array
