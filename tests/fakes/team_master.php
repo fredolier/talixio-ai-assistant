@@ -40,6 +40,12 @@ while (true) {
     elseif ($method === 'GET' && $path === '/api/missions' && is_file("$log.missions")) $send(200, ['missions' => json_decode((string)file_get_contents("$log.missions"), true)]); // 1.173.0: a test sets them
     elseif ($method === 'POST' && preg_match('#^/api/missions/(m-[0-9a-f]{12})/stop$#', $path, $m)) $send(200, ['id' => $m[1], 'objective' => 'x', 'state' => 'stopped', 'created_ms' => 1765000000000]);
     elseif ($method === 'GET' && $path === '/api/missions') $send(200, ['missions' => [['id' => 'm-00aa11bb22cc', 'objective' => 'Survey hosting', 'criterion' => 'three offers', 'state' => 'running', 'tokens_spent' => 1200, 'created_ms' => 1765000000000]]]);
+    // 1.262.0: several missions at once: a test asks for one id each, and one whose objective says so is refused
+    elseif ($method === 'POST' && $path === '/api/missions' && is_file("$log.many")) {
+        $d = json_decode($body, true); $id = sprintf('m-%012x', $given = ($given ?? 0) + 1);
+        str_contains($d['objective'], 'REFUSED BY THE TEAM') ? $send(409, ['error' => '20 missions are already running'])
+            : $send(201, ['id' => $id, 'objective' => $d['objective'], 'criterion' => $d['criterion'], 'state' => 'running', 'tokens_spent' => 0, 'created_ms' => 1765000000000]);
+    }
     elseif ($method === 'POST' && $path === '/api/missions') { $d = json_decode($body, true); $send(201, ['id' => 'm-00aa11bb22cd', 'objective' => $d['objective'], 'criterion' => $d['criterion'], 'state' => 'running', 'tokens_spent' => 0, 'created_ms' => 1765000000000]); }
     elseif ($method === 'GET' && str_starts_with($path, '/api/spend')) $send(200, ['days' => 7, 'lines' => [['day' => '2026-12-17', 'alias' => 'fast', 'model' => 'mistral-small', 'calls' => 3, 'input' => 900, 'output' => 300]],
         'total' => ['calls' => 3, 'failed' => 0, 'input' => 900, 'output' => 300]]);
@@ -89,7 +95,8 @@ while (true) {
     }
     elseif ($method === 'GET' && str_starts_with($path, '/api/missions/review')) $send(200, ['days' => 30, 'closed' => 12, 'drawn' => [['id' => 'm-00aa11bb22ce', 'objective' => 'Count the offers',
         'criterion' => 'a number', 'state' => 'achieved', 'result' => 'There are 42.', 'evidence' => 'wc -l: 42', 'tokens_spent' => 300, 'created_ms' => 1765000000000, 'thread' => [['text' => 'master tool: wc']]]]]);
-    elseif ($method === 'GET' && $path === '/api/models') $send(200, ['default' => 'fast', 'models' => [], 'routes' => [['name' => "smart\u{202E}", 'europe_only' => true, 'models' => [
+    elseif ($method === 'GET' && $path === '/api/models') $send(200, ['default' => 'fast', 'models' => [['alias' => 'fast', 'model' => 'mistral-small', 'host' => 'api.mistral.ai', 'nature' => 'llm', 'has_key' => true],
+        ['alias' => 'glm-5.3', 'model' => "glm\u{202E}-5.3", 'host' => 'models.example', 'nature' => 'llm'], ['alias' => 'ears', 'model' => 'whisper', 'nature' => 'transcription'], ['alias' => '"><b>', 'model' => 'x', 'nature' => 'llm'], 'junk'], 'routes' => [['name' => "smart\u{202E}", 'europe_only' => true, 'models' => [
         ['alias' => 'eu', 'europe' => true, 'calls_per_day' => 2, 'tokens_per_day' => null, 'calls_today' => 2, 'tokens_today' => 900, 'at_cap' => true],
         ['alias' => 'local', 'europe' => true, 'calls_per_day' => null, 'tokens_per_day' => 50000, 'calls_today' => 1, 'tokens_today' => 300, 'at_cap' => false]]]]]);
     else $send(404, ['error' => 'not found']);

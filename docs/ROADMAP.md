@@ -521,9 +521,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   (« lance un objectif de dev sur le projet X », voice class B), the team's `code/lead` runs up to N sessions on one
   branch, the session opens the pull request (`CODE_OPEN_PR`), `TeamDev` follows the mission every 2 minutes while it
   runs and says its end once (the lead's « Aloud: » paragraph + the pull request); « où en est / arrête l'objectif X »
-  and the morning point cover it. Left: the team's code projects listed in the assistant (the master keeps
-  `CODE_PROJECTS` as a secret: an unknown project is said by the master), a page listing these objectives (they show
-  among the team's missions), the pull request's review comments brought back to a next session by voice.
+  and the morning point cover it. Done (1.262.0): several at once
+  (`team_dev_group`, `TeamDev::startAll`), who codes each (Claude Code, or the team's own `code/worker` with a model of the team, or
+  both to compare: `DevTask`), and their list in Pilotage → Objectives. Left: the team's projects read from the master (it keeps
+  `CODE_PROJECTS` as a secret: those already used are offered), the tokens of one mission alone (the master counts the whole team's while
+  it runs), these missions also listed under Missions, the pull request's review comments brought back to a next session.
 - Done: proactive analyses (1.172.0, PRD Fleet): the loose ends said each day at `TALIXIO_LOOSE_ENDS_AT` (09:00), only
   what is new, again after a week, the team's missions open for 3 days included; no model. Left: follow-ups owed by
   others (an email you sent without an answer: needs the sent folder in the mail sorting), drafting the reminder email

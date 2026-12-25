@@ -155,6 +155,23 @@ function web_app(string $dataDir, array $env = [], string $router = 'web/router.
     };
 }
 
+/**
+ * A fake master of my agent team (tests/fakes/team_master.php), with a certificate made here as the master makes its own;
+ * stopped when the process ends. @return array{0:int, 1:string, 2:string} its port, its certificate's fingerprint, its log
+ */
+function team_master(string $d): array
+{
+    $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+    $cert = openssl_csr_sign(openssl_csr_new(['commonName' => 'talixio-master'], $key, ['digest_alg' => 'sha256']), null, $key, 2, ['digest_alg' => 'sha256']);
+    openssl_x509_export($cert, $certPem); openssl_pkey_export($key, $keyPem);
+    file_put_contents("$d/master.pem", $certPem . $keyPem);
+    $port = free_port(); $log = "$d/requests.log"; touch($log);
+    $p = proc_open([PHP_BINARY, __DIR__ . '/fakes/team_master.php', (string)$port, "$d/master.pem", $log], [1 => ['file', '/dev/null', 'w'], 2 => ['file', "$d/err", 'w']], $pipes);
+    register_shutdown_function(function () use ($p) { proc_terminate($p); proc_close($p); });
+    wait_port($port);
+    return [$port, hash('sha256', base64_decode(preg_replace('/-----[^-]+-----|\s+/', '', $certPem))), $log];
+}
+
 /** A scriptable model: $fake->script = fn($last, $tools, $onUsage, $context, $messages, $onEvent) => 'reply'. */
 final class FakeModel implements \Talixio\Provider {
     public array $calls = [];

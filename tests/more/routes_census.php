@@ -43,7 +43,7 @@ function census_matches(string $p, array $routes): bool
 {
     [$lits, $rxs, $pres] = $routes;
     // what a ${…} part stands for: an id, a hex key, a name, or one of the words a route pattern allows there (tasks/${id}/${op})
-    $fills = ['1', 'a1b2c3d4e5f60718', 'x', 'ap-0123456789ab']; // 1.138.0: my agent team's approval ids
+    $fills = ['1', 'a1b2c3d4e5f60718', 'x', 'ap-0123456789ab', 'm-0123456789ab']; // 1.138.0: my agent team's approval ids, 1.262.0: its missions
     foreach ($rxs as $rx) if (preg_match_all('/\(([a-z-]+(?:\|[a-z-]+)+)\)/', $rx, $w)) foreach ($w[1] as $alt) array_push($fills, ...explode('|', $alt));
     $fills = array_values(array_unique($fills));
     $tries = [''];

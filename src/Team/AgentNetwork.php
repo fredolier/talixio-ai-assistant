@@ -25,6 +25,10 @@ final class AgentNetwork
     public const FILE_ID = '/^f-[0-9a-f]{12}$/';
     public const MISSION_ID = '/^m-[0-9a-f]{6,32}$/';
 
+    /** A project's name in the code pack's CODE_PROJECTS, and a model's name on the master. */
+    public const PROJECT = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,59}$/D';
+    public const MODEL = '#^[A-Za-z0-9][A-Za-z0-9._:/-]{0,59}$#D';
+
     /** @var array<string, array> curl options of a checked pin, per address and fingerprint */
     private static array $pins = [];
 
@@ -196,7 +200,7 @@ final class AgentNetwork
     {
         return ['id' => self::clean($m['id'] ?? '', 40), 'objective' => self::clean($m['objective'] ?? '', 2000), 'criterion' => self::clean($m['criterion'] ?? '', 1000),
             'state' => self::clean($m['state'] ?? '', 20), 'result' => self::headTail(self::clean($m['result'] ?? '', 20000), 4000), 'evidence' => self::clean($m['evidence'] ?? '', 2000),
-            'tokens_spent' => (int)($m['tokens_spent'] ?? 0), 'created' => intdiv((int)($m['created_ms'] ?? 0), 1000),
+            'tokens_spent' => (int)($m['tokens_spent'] ?? 0), 'created' => intdiv((int)($m['created_ms'] ?? 0), 1000), 'ended' => intdiv((int)($m['finished_ms'] ?? 0), 1000),
             'from' => self::clean($m['from'] ?? '', 60)]; // 1.245.0: who gave it (the master's token label, e.g. « claude »)
     }
 
@@ -251,7 +255,7 @@ final class AgentNetwork
     public function codeSession(string $project, string $brief, string $branch = ''): array
     {
         $project = trim($project); $brief = trim($brief); $branch = trim($branch);
-        if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,59}$/', $project)) throw new \InvalidArgumentException('A project is a name from the team\'s code projects (letters, digits, . _ -).');
+        if (!preg_match(self::PROJECT, $project)) throw new \InvalidArgumentException('A project is a name from the team\'s code projects (letters, digits, . _ -).');
         if ($branch !== '' && !preg_match('#^fleet/[A-Za-z0-9][A-Za-z0-9._-]{0,79}$#', $branch)) throw new \InvalidArgumentException('A branch to go on with is one the team made: fleet/<topic>-<date>.');
         if ($brief === '') throw new \InvalidArgumentException('Write the brief: what the session should do.');
         $brief = self::fenced($brief, 7000, 'The brief');
@@ -302,6 +306,15 @@ final class AgentNetwork
                 'calls_per_day' => $n($m['calls_per_day'] ?? null), 'tokens_per_day' => $n($m['tokens_per_day'] ?? null),
                 'calls_today' => (int)$n($m['calls_today'] ?? 0), 'tokens_today' => (int)$n($m['tokens_today'] ?? 0), 'at_cap' => !empty($m['at_cap'])],
                 array_slice(array_filter((array)($r['models'] ?? []), 'is_array'), 0, 8)))], array_slice(array_filter((array)($d['routes'] ?? []), 'is_array'), 0, 50)))];
+    }
+
+    /** 1.262.0: the language models an agent of the team can be given, by the name the master knows them by, with who serves them. */
+    public function languageModels(): array
+    {
+        $d = $this->call('GET', '/api/models');
+        $llm = array_filter((array)($d['models'] ?? []), fn($m) => is_array($m) && ($m['nature'] ?? 'llm') === 'llm' && preg_match(self::MODEL, (string)($m['alias'] ?? '')));
+        return ['default' => self::clean($d['default'] ?? '', 60), 'models' => array_values(array_map(fn($m) => ['alias' => (string)$m['alias'],
+            'model' => self::clean($m['model'] ?? '', 80), 'host' => self::clean($m['host'] ?? '', 80)], array_slice($llm, 0, 60)))];
     }
 
     /**

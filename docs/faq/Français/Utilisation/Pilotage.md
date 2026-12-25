@@ -436,6 +436,8 @@ soit atteint, avec ou sans dépôt :
   conférence, une étude). Chaque carte montre sa priorité, son avancement et son coût, ses agents dessous. **Nouvel
   objectif sans dépôt** met « Nouvel objectif, sans dépôt : » dans la zone de saisie : dites ce que vous voulez, le
   directeur l'organise.
+- **Avec mon équipe d'agents** (1.262.0, si elle est connectée) : les développements confiés à l'équipe, plusieurs à la fois si vous
+  voulez, codés par Claude Code ou par l'agent de l'équipe. Voir *Mon équipe d'agents*.
 - **Missions** (1.226.0) : le travail que la discussion confie quand elle dit « mission » : une mission donnée à **mon
   équipe d'agents** (son état, son âge, ses jetons, et son **Résultat** à déplier une fois finie) et un **assistant en
   arrière-plan** (une étude ou une recherche menée par un sous-agent, avec sa note de rapport une fois écrite ; **Tous les

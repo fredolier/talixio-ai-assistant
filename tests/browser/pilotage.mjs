@@ -166,7 +166,7 @@ export default async ctx => {
       const form = await page.isVisible('#ab-goal');
       // 1.226.0: the missions handed off from the chat show there too, under the objectives
       check(`pilotage next ${w}: the Objectives tab lists those on a repository, then those without, then the missions under way, and starts one on a repository from the board's form`,
-        objs.h.join('|') === 'On a repository|Without a repository|Missions (1 under way)' && objs.mission && objs.above && objs.filled && form && await page.isVisible('#ppanel-agents'), JSON.stringify({ ...objs, form }));
+        objs.h.join('|') === 'On a repository|With my agent team|Without a repository|Missions (1 under way)' && objs.mission && objs.above && objs.filled && form && await page.isVisible('#ppanel-agents'), JSON.stringify({ ...objs, form }));
       await page.click('#ab-goal [data-pane-close]'); await idle(page);
       // 1.261.0: a mission of the agent team lists the files it delivered, each opening in the library; a name is only text
       const files = await page.evaluate(() => {
