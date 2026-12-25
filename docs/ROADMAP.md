@@ -521,7 +521,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   (« lance un objectif de dev sur le projet X », voice class B), the team's `code/lead` runs up to N sessions on one
   branch, the session opens the pull request (`CODE_OPEN_PR`), `TeamDev` follows the mission every 2 minutes while it
   runs and says its end once (the lead's « Aloud: » paragraph + the pull request); « où en est / arrête l'objectif X »
-  and the morning point cover it. Done (1.262.0): several at once
+  and the morning point cover it. Done (1.264.0): several at once
   (`team_dev_group`, `TeamDev::startAll`), who codes each (Claude Code, or the team's own `code/worker` with a model of the team, or
   both to compare: `DevTask`), and their list in Pilotage → Objectives. Left: the team's projects read from the master (it keeps
   `CODE_PROJECTS` as a secret: those already used are offered), the tokens of one mission alone (the master counts the whole team's while
@@ -583,6 +583,14 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 ### Models and budget
 - Forecast models marked *soon*: Granite TTM-r2, Toto, TiRex (`src/Model/ModelCatalog.php`).
 - The Chronos-2 / TimesFM image, tried with real weights (audit 9.3).
+- Done (1.262.0): new default models (AKI.IO DeepSeek V4.1 Flash 1214; Mistral 5 Flash and Large 4) and a tier set to a
+  model the provider stops moves to its replacement by itself (`Sovereign::RETIRED`).
+- Done (1.263.0): the stop dates, prices and replacements are read from a model inventory (`src/Model/ModelUpdates.php`,
+  talixio-cloud-inventory); `RETIRED` stays for an assistant without one. Left: a space cannot choose a different replacement
+  from the others; the embedding model is only marked as stopping (a new one means indexing the library again).
+  AKI.IO ids come from its API docs: whether the older names without `-tl5` still answer is to confirm on a real key.
+  Other stops seen by the inventory and not handled here (dates disputed between sources): Gemini 2.5, gpt-5.1, the
+  Mistral `-latest` aliases, voxtral-mini-latest.
 
 ### Mail, calendar, contacts, channels
 - Audit 8.4 (D8): mail, calendar and contacts at the centre:

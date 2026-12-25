@@ -1743,6 +1743,11 @@ table.mb-table{border-collapse:collapse;width:100%;font-size:var(--fs-2);min-wid
 .mb-models .note{margin:8px 0}
 
 .mb-bsnap{margin:4px 0 12px}
+.mb-updates{margin-bottom:var(--sp-4)}
+.mb-update{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);padding:var(--sp-3) 0;border-bottom:1px solid var(--border)}
+.mb-update>:first-child{flex:1 1 18rem;overflow-wrap:anywhere}
+.mb-update-act{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;max-width:100%}
+.mb-update-act select{width:auto;min-width:0;max-width:100%;text-overflow:ellipsis}
 .mb-bsnap .bbar{height:12px;border-radius:var(--r-pill);background:var(--muted);overflow:hidden;margin:8px 0}
 .mb-bsnap .bbar i{display:block;height:100%;background:var(--brand)}
 .mb-bsnap .krow{display:flex;gap:var(--sp-5);flex-wrap:wrap}

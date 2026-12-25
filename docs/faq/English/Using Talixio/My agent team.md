@@ -154,7 +154,7 @@ the pull request shown below them), without a model; « arrête l'objectif expor
 The objective is followed every two minutes while it runs, with one call to the team.
 
 ### Several at once, and who codes
-Since 1.262.0, Pilotage → Objectives → *With my agent team* → **New developments** starts up to six in one go: for each, the
+Since 1.264.0, Pilotage → Objectives → *With my agent team* → **New developments** starts up to six in one go: for each, the
 project, a short name, what to do and how to tell it is done. The chat does it too (« lance ces trois développements »),
 with one approval that shows them all. Each works on its own branch: do not give two that change the same files. The team
 runs a few at once (`CODE_MAX_PARALLEL` on its side) and the others wait their turn.

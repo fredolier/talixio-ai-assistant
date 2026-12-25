@@ -165,7 +165,7 @@ l'objectif export » l'arrête. Le point du matin le cite. L'objectif est suivi 
 avec un seul appel à l'équipe.
 
 ### Plusieurs à la fois, et qui code
-Depuis la 1.262.0, Pilotage → Objectifs → *Avec mon équipe d'agents* → **Nouveaux développements** en lance jusqu'à six d'un
+Depuis la 1.264.0, Pilotage → Objectifs → *Avec mon équipe d'agents* → **Nouveaux développements** en lance jusqu'à six d'un
 coup : pour chacun, le projet, un nom court, ce qu'il faut faire et à quoi on voit que c'est fini. La discussion le fait aussi
 (« lance ces trois développements »), avec un seul accord qui les montre tous. Chacun travaille sur sa branche : n'en donnez pas
 deux qui changent les mêmes fichiers. L'équipe en mène quelques-uns à la fois (`CODE_MAX_PARALLEL` de son côté), les autres attendent leur tour.

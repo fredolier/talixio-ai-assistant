@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.262.0: several developments given to my agent team at once, and who codes each: Claude Code sessions (code/lead) or
+// 1.264.0: several developments given to my agent team at once, and who codes each: Claude Code sessions (code/lead) or
 // the team's own agent (code/worker) with one of its models, or both on the same work to compare them.
 require_once __DIR__ . '/../helpers.php';
 use Talixio\{App, DevTask, TeamDev, Tools, VoiceRules};

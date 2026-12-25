@@ -398,7 +398,7 @@ is met, and it can live with or without a repository:
 - **Without a repository:** the director's directives, a team of roles that works in parallel (a watch, a conference,
   a study). Each card shows its priority, its progress and its cost, its workers underneath. **New objective without a
   repository** puts « New objective, without a repository: » in the chat box: say what you want, the director plans it.
-- **With my agent team** (1.262.0, when it is connected): the developments given to the team, several at once if you like, coded by
+- **With my agent team** (1.264.0, when it is connected): the developments given to the team, several at once if you like, coded by
   Claude Code or by the team's own agent. See *My agent team*.
 - **Missions** (1.226.0): the work the chat hands off when it says « mission »: a mission given to **my agent team**
   (its state, its age, its tokens, and its **Result** to unfold once it ends) and a **background helper** (a study or a

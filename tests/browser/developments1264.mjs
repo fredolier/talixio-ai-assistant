@@ -1,4 +1,4 @@
-// 1.262.0: Pilotage → Objectives, the developments given to my agent team: hidden while the team is not connected, several
+// 1.264.0: Pilotage → Objectives, the developments given to my agent team: hidden while the team is not connected, several
 // started from one form (who codes and the model for each), then each with its state, its pull request and a stop.
 import { idle } from './flows.mjs';
 

@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Talixio;
 
 /**
- * The tools that give my agent team developments: one (1.173.0), or several with one approval (1.262.0). Who codes is
+ * The tools that give my agent team developments: one (1.173.0), or several with one approval (1.264.0). Who codes is
  * chosen each time: Claude Code sessions, the team's own agent with one of its models, or both to compare.
  */
 final class TeamDevTools

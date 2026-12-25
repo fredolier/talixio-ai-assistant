@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.262.0 (2026-12-25)
+## 1.264.0 (2026-12-25)
 - **Several developments at once, given to your agent team.** From Pilotage → Objectives → *With my agent team*, or in the chat
   (« lance ces trois développements »), with one approval that shows each of them. Six at most; the team runs a few at once and
   the others wait their turn. Each has its own branch and pull request, and merging stays yours.
@@ -11,6 +11,27 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   the same work to each and shows them side by side. The team's own agent needs agent-network 0.64.0 and a project opened to it.
 - Each development shows its state, how long it worked, its pull request, what was asked and the report, and can be stopped there. The
   tokens shown are those of the whole team while it ran, not the cost of that development alone.
+
+## 1.263.0 (2026-12-25)
+- **The assistant follows the models that stop.** Give it the address of a model inventory (Talixio Cloud Inventory) in Settings →
+  Model and budget → *Models that stop*. Once a day it reads the current prices, the end dates and the replacements.
+  - A model in use with an equivalent (same provider, same region, same abilities, a close price) is replaced two weeks before its
+    end, and you are told. Otherwise you are asked, with a suggestion; it is used if you have not answered the day after the end.
+  - The Models tab lists them, with another choice and the way back. A setting makes the assistant always ask.
+  - Only the names and prices of the models are sent. If the inventory cannot be reached, its last answer stays in use.
+  - Without an inventory, the list of 1.262.0 decides as before; it never overrides your own choice.
+
+## 1.262.0 (2026-12-25)
+- **Newer models by default.** On AKI.IO the assistant uses DeepSeek V4.1 Flash 1214 (the 1017 release stops on 7 January
+  2027). On Mistral, Mistral 5 Flash does the everyday work and Large 4 the hard turns, instead of Small and Medium 3.5
+  (which Mistral is retiring, and which cost three times more than Large).
+- **A model the provider stops is replaced by itself.** From 30 days before a provider stops a model, a tier set to it moves to
+  the provider's current model for that tier, and the automatic picks skip it. The server log notes the change once.
+  Known stops: AKI.IO's German-resident DeepSeek V4.1 Flash 1017, GPT-OSS 120B, Mistral Small 4, Qwen 3.8 27B (7 January)
+  and GLM 5.3 (15 January); Mistral Medium 3.5 (30 April).
+- **Corrected prices**, so spending is no longer shown too low: AKI.IO's models at the prices on its page (GLM 5.3 costs
+  about 2.5 times what was listed), under their exact TL5 names (the older names still find their price); Mistral Large 4;
+  Mistral 5 Flash added. DeepSeek's own deepseek-chat, which DeepSeek ended in July, is marked as stopped.
 
 ## 1.261.0 (2026-12-25)
 - **The files your agent team makes come to your library.** A report, a table or an image delivered with a mission goes to the

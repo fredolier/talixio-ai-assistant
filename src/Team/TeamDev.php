@@ -46,7 +46,7 @@ final class TeamDev
     }
 
     /**
-     * 1.262.0: several developments given at once, after one approval. All are checked before the first is sent, so that a
+     * 1.264.0: several developments given at once, after one approval. All are checked before the first is sent, so that a
      * mistake in one starts none. The team may still refuse one of them (too many missions): what started goes on, and
      * the others are said with the team's reason.
      * @return array{started: list<array>, refused: list<array{title: string, why: string}>}

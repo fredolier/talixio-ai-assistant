@@ -598,14 +598,33 @@ check('config: the base path is cleaned, a bad one ignored', $bp1 === '/fred' &&
 check('sovereign: Mistral with dated names only picks the newest of each family', Sovereign::choose('mistral', ['mistral-small-2501', 'mistral-small-2506', 'mistral-large-2411'])
     === ['fast' => 'mistral-small-2506', 'standard' => 'mistral-small-2506', 'deep' => 'mistral-large-2411']);
 check('sovereign: Mistral without Small or Medium keeps the fallbacks for those', Sovereign::choose('mistral', ['mistral-large-2411', 'open-mistral-nemo'])
-    === ['fast' => 'mistral-small-latest', 'standard' => 'mistral-small-latest', 'deep' => 'mistral-large-2411']);
+    === ['fast' => 'mistral-small-latest', 'standard' => 'mistral-5-flash', 'deep' => 'mistral-large-2411']);
 check('sovereign: only non-chat models: the fallbacks', Sovereign::choose('scaleway', ['bge-m3', 'whisper-large-v3']) === Sovereign::info('scaleway')['fallback']);
 check('sovereign: no sizes in the names: the listed fallbacks, else the first model', Sovereign::choose('infomaniak', ['qwen3', 'llama'])
     === ['fast' => 'qwen3', 'standard' => 'qwen3', 'deep' => 'qwen3'] && Sovereign::choose('infomaniak', ['mistral3', 'other']) === ['fast' => 'mistral3', 'standard' => 'mistral3', 'deep' => 'mistral3']);
 check('sovereign: small models only: the smallest for fast, the middle one for standard', Sovereign::choose('scaleway', ['tiny-1b', 'small-3b', 'mid-7b'])
     === ['fast' => 'tiny-1b', 'standard' => 'small-3b', 'deep' => 'mid-7b']);
-check('sovereign: Mistral\'s moving -latest names come first', Sovereign::choose('mistral', ['mistral-small-latest', 'mistral-small-2506', 'mistral-medium-latest'])
+check('sovereign: Mistral\'s moving -latest names come first', Sovereign::choose('mistral', ['mistral-small-latest', 'mistral-small-2506', 'mistral-medium-latest'], strtotime('2026-12-25'))
     === ['fast' => 'mistral-small-latest', 'standard' => 'mistral-small-latest', 'deep' => 'mistral-medium-latest']);
+// models the provider stops (25/12/2026: AKI's older TL5 DeepSeek ends on 7/1, its TL5 GLM 5.3 on 15/1; Mistral Medium 3.5 on 30/4)
+$xmas = strtotime('2026-12-25 12:00');
+check('sovereign: on AKI the newest TL5 DeepSeek does the work and Kolibri the housekeeping, the stopping ones are skipped',
+    Sovereign::choose('aki', ['gpt-oss-120b-tl5', 'gemma4-26b-tl5', 'deepseek-v4.1-flash-1017-tl5', 'deepseek-v4.1-flash-1214-tl5', 'glm5.3-tl5', 'kolibri-1-tl5', 'qwen3.8-27b-tl5'], $xmas)
+    === ['fast' => 'kolibri-1-tl5', 'standard' => 'deepseek-v4.1-flash-1214-tl5', 'deep' => 'deepseek-v4.1-flash-1214-tl5']);
+check('sovereign: without DeepSeek, AKI still ranks what is left by size, the stopping ones left out',
+    Sovereign::choose('aki', ['gpt-oss-120b-tl5', 'gemma4-26b-tl5', 'qwen3.8-27b-tl5'], $xmas) === ['fast' => 'gemma4-26b-tl5', 'standard' => 'gemma4-26b-tl5', 'deep' => 'gemma4-26b-tl5']);
+check('sovereign: a model that stops within 30 days is replaced by the tier\'s default, others kept',
+    Sovereign::current('aki', 'standard', 'deepseek-v4.1-flash-1017-tl5', $xmas) === 'deepseek-v4.1-flash-1214-tl5'
+    && Sovereign::current('aki', 'fast', 'mistral4-119b-tl5', $xmas) === 'kolibri-1-tl5'
+    && Sovereign::current('aki', 'deep', 'glm5.3-tl5', $xmas) === 'deepseek-v4.1-flash-1214-tl5'
+    && Sovereign::current('aki', 'deep', 'glm5.3-flash-tl5', $xmas) === 'glm5.3-flash-tl5'
+    && Sovereign::current('aki', 'standard', 'deepseek-v4.1-flash-1017', $xmas) === 'deepseek-v4.1-flash-1017' // outside Germany: not stopped
+    && Sovereign::current('mistral', 'deep', 'mistral-medium-latest', $xmas) === 'mistral-medium-latest'
+    && Sovereign::current('mistral', 'deep', 'mistral-medium-latest', strtotime('2027-04-01')) === 'mistral-large-latest'
+    && Sovereign::retiring('aki', 'glm5.3-tl5', $xmas) === '2027-01-15');
+check('sovereign: AKI.IO prices from its page (in dollars), found under the older names without the TL5 suffix too',
+    \Talixio\ModelCatalog::price('glm5.3-tl5')['pin'] === 1.09 && \Talixio\ModelCatalog::price('gemma4-26b') === \Talixio\ModelCatalog::price('gemma4-26b-tl5')
+    && \Talixio\ModelCatalog::price('deepseek-v4.1-flash-1214-tl5')['pout'] === 1.30 && \Talixio\ModelCatalog::price('nothing-like-it') === null);
 $cat = Sovereign::catalog();
 check('sovereign: the Settings catalog lists each service with its address, no internals', count($cat) >= 3 && isset($cat[0]['id'], $cat[0]['name'], $cat[0]['url'], $cat[0]['fallback']) && !isset($cat[0]['embed']));
 check('sovereign: an unknown service reads as Mistral', Sovereign::info('nope')['name'] === 'Mistral AI');
@@ -638,6 +657,16 @@ check('sovereign: a failing list falls back to the known models', $sc->tiers['st
 $blank(); $sc->sovereignUrl = ''; $sc->sovereignKey = '';
 Sovereign::apply($sc, $sa->store);
 check('sovereign: no address: the fallbacks, nothing asked', $sc->tiers['deep']->model === 'qwen3-235b-a22b-instruct-2507');
+$was = $sc->sovereign; $sc->sovereign = 'aki'; $routes([]);
+$sc->tiers['fast']->model = 'kolibri-1-tl5'; $sc->tiers['standard']->model = 'deepseek-v4.1-flash-1017-tl5'; $sc->tiers['deep']->model = 'glm5.3-tl5';
+$swap = fn() => $sa->modelUpdates()->apply($sc, $xmas); // what the app does right after Sovereign::apply
+$noted = fn() => $sa->store->get('sovereign_replaced_' . md5('aki|deepseek-v4.1-flash-1017-tl5|deepseek-v4.1-flash-1214-tl5')) . $sa->store->get('sovereign_replaced_' . md5('aki|glm5.3-tl5|deepseek-v4.1-flash-1214-tl5'));
+$swap(); $seen = $noted();
+$sc->tiers['standard']->model = 'deepseek-v4.1-flash-1017-tl5'; $sc->tiers['standard']->asked = ''; $swap();
+check('sovereign: an assistant set to a model AKI stops moves to its replacement by itself, noted once in the log',
+    $sc->tiers['fast']->model === 'kolibri-1-tl5' && $sc->tiers['standard']->model === 'deepseek-v4.1-flash-1214-tl5' && $sc->tiers['deep']->model === 'deepseek-v4.1-flash-1214-tl5'
+    && $seen === '11' && $noted() === '11' && $calls() === [], json_encode([$sc->tiers['fast']->model, $sc->tiers['standard']->model, $sc->tiers['deep']->model, $seen, $noted(), $calls()]));
+$sc->sovereign = $was; foreach ($sc->tiers as $t) $t->asked = '';
 // what still leaves Europe
 $oa = $mkApp(['TALIXIO_PROVIDER' => 'anthropic', 'ANTHROPIC_API_KEY' => 'k', 'TALIXIO_TRANSCRIBE' => 'openai', 'TALIXIO_EMBEDDINGS' => 'voyage', 'TALIXIO_SEARCH' => 'brave',
     'TALIXIO_NOTIFY' => 'telegram', 'TALIXIO_TELEGRAM_TOKEN' => '123:abc', 'TALIXIO_GOOGLE_CLIENT_ID' => 'g', 'TALIXIO_GOOGLE_CLIENT_SECRET' => 'gs',

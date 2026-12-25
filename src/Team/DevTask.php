@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Talixio;
 
 /**
- * One development given to my agent team (1.262.0): what the person asked, checked, and the mission's text made from it.
+ * One development given to my agent team (1.264.0): what the person asked, checked, and the mission's text made from it.
  * Two ways to code it, chosen by the person: Claude Code sessions led by `code/lead`, or the team's own agent
  * (`code/worker`, agent-network 0.64.0) with one of the team's models. Both are asked for the same report, so that the
  * same work given to both can be compared.

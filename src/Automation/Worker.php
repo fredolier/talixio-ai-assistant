@@ -170,6 +170,7 @@ final class Worker
             $store->set('catalogue_last', (string)$now);
             $this->guard('catalogue', fn() => $app->catalogue()->refresh($now));
         }
+        if ($app->modelUpdates()->enabled() && $this->every('models', 86400, $now)) $this->guard('model inventory', fn() => $app->modelUpdates()->tick($now)); // which models stop
         if ($now >= $this->nextEmbed) $this->guard('small vectors', fn() => $app->recall()->shrinkPending());
         if ($now >= $this->nextEmbed) $this->guard('embeddings', function () use ($app, $now) { if ($app->recall()->embedPending() === 0) $this->nextEmbed = $now + self::EMBED_REST; });
         if (App::$inWorker && $now - $this->started >= 900) $this->guard('speed', fn() => (new SpeedCheck($app))->due() && Background::start([PHP_BINARY, dirname(__DIR__, 2) . '/bin/talixio', 'speed'], '/dev/null'));

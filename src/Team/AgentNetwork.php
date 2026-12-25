@@ -308,7 +308,7 @@ final class AgentNetwork
                 array_slice(array_filter((array)($r['models'] ?? []), 'is_array'), 0, 8)))], array_slice(array_filter((array)($d['routes'] ?? []), 'is_array'), 0, 50)))];
     }
 
-    /** 1.262.0: the language models an agent of the team can be given, by the name the master knows them by, with who serves them. */
+    /** 1.264.0: the language models an agent of the team can be given, by the name the master knows them by, with who serves them. */
     public function languageModels(): array
     {
         $d = $this->call('GET', '/api/models');

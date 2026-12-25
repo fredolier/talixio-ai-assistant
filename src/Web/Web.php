@@ -278,8 +278,10 @@ final class Web
             (bool)preg_match('#^/api/accounts/([a-z0-9-]+)/delete$#', $path, $mm) && $m === 'POST' => (function () use ($mm) { $this->app->accounts()->delete($mm[1]); return ['ok' => true]; })(),
             $path === '/api/routing' && $m === 'GET' => $this->routingView(isset($_GET['space']) && $_GET['space'] !== '' && $_GET['space'] !== 'global' ? (int)$_GET['space'] : null),
             $path === '/api/routing' && $m === 'POST' => $this->setRouting($b),
-            $path === '/api/catalogue' && $m === 'GET' => $this->app->catalogue()->catalogue(),
-            $path === '/api/catalogue/refresh' && $m === 'POST' => $this->app->catalogue()->refresh(time()),
+            $path === '/api/catalogue' && $m === 'GET' => $this->app->modelUpdates()->mark($this->app->catalogue()->catalogue()),
+            $path === '/api/catalogue/refresh' && $m === 'POST' => $this->app->modelUpdates()->mark($this->app->catalogue()->refresh(time())),
+            $path === '/api/catalogue/updates' && $m === 'GET' => $this->app->modelUpdates()->view(), // the models that stop
+            $path === '/api/catalogue/updates' && $m === 'POST' => $this->modelUpdates($b),
             $path === '/api/activity' => $this->activity(),
             $path === '/api/quotas' && $m === 'POST' => ['limits' => $this->app->quotas()->setLimits($b), 'quotas' => $this->app->quotas()->register()], // 1.130.0 (S-5)
             $path === '/api/bill' && $m === 'POST' => (function () use ($b) {
@@ -404,7 +406,7 @@ final class Web
             $path === '/api/team' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->approvals() + ['missions' => $this->app->teamFiles()->with(array_slice($t->missions(), 0, 20)), 'library' => $this->app->teamLibrary()->stats()]),
             // 1.160.0: a code session on the team, started or gone on with by the person
             $path === '/api/team/code' && $m === 'POST' => $this->team(fn($t) => ['configured' => true, 'mission' => $t->codeSession((string)($b['project'] ?? ''), (string)($b['brief'] ?? ''), (string)($b['branch'] ?? ''))]),
-            $path === '/api/team/dev' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $this->app->teamDev()->page()), // 1.262.0: the developments given to the team
+            $path === '/api/team/dev' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $this->app->teamDev()->page()), // 1.264.0: the developments given to the team
             $path === '/api/team/dev' && $m === 'POST' => $this->team(fn($t) => $this->app->teamDev()->startAll((array)($b['developments'] ?? []))),
             $path === '/api/team/dev/models' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->languageModels()),
             (bool)preg_match('#^/api/team/dev/(m-[0-9a-f]{6,32})/stop$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => ['said' => $this->app->teamDev()->stopId($mm[1])]),
@@ -1255,6 +1257,20 @@ final class Web
         return $this->routingView($space);
     }
 
+    /** Read the inventory now, or choose what replaces a model that stops (`to` null: keep the old one). */
+    private function modelUpdates(array $b): array
+    {
+        $u = $this->app->modelUpdates();
+        try {
+            if (!empty($b['refresh'])) { HouseRules::refuse('ai'); $u->refresh(time()); }
+            else $u->decide((string)($b['provider'] ?? ''), (string)($b['model'] ?? ''), isset($b['to']) ? (string)$b['to'] : null, time());
+        } catch (\RuntimeException | \InvalidArgumentException $e) {
+            if ($e instanceof HouseRefused) throw $e;
+            $this->fail(400, $e->getMessage());
+        }
+        return $u->view();
+    }
+
     /** The "Europe only" card: the providers, what is set, and what still leaves Europe. */
     private function sovereign(App $app): array
     {
@@ -1302,7 +1318,7 @@ final class Web
         if ($c->search !== 'searxng') $changes['TALIXIO_SEARCH'] = 'auto';
         $errors = Settings::save($c->dataDir, $changes, []);
         if ($errors) { return ['errors' => $errors, 'error' => 'Some values are not valid.']; }
-        $this->app->store->set('sovereign_models', json_encode(['id' => $service . '|' . rtrim($url !== '' ? $url : Sovereign::SERVICES[$service]['url'], '/'), 'ts' => time(), 'tiers' => $test['tiers']]));
+        $this->app->store->set('sovereign_models', json_encode(Sovereign::cacheEntry($service . '|' . rtrim($url !== '' ? $url : Sovereign::SERVICES[$service]['url'], '/'), $test['tiers'])));
         $app = new App(Config::fromEnv()); // the new settings, to say what still leaves Europe
         return ['ok' => true, 'test' => $test] + $this->sovereign($app);
     }

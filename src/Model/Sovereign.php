@@ -13,8 +13,8 @@ final class Sovereign
     public const SERVICES = [
         'mistral' => ['name' => 'Mistral AI', 'country' => 'France', 'url' => 'https://api.mistral.ai/v1', 'hosts' => ['api.mistral.ai'],
             'terms' => 'https://mistral.ai/terms', 'embed' => 'mistral-embed', 'transcribe' => 'voxtral-mini-latest', 'key' => true,
-            'fallback' => ['fast' => 'mistral-small-latest', 'standard' => 'mistral-small-latest', 'deep' => 'mistral-medium-latest'],
-            'keys' => 'https://console.mistral.ai/api-keys', 'about' => 'Mistral\'s own models (Small, Medium, Large), voice with Voxtral. Pay as you go.',
+            'fallback' => ['fast' => 'mistral-small-latest', 'standard' => 'mistral-5-flash', 'deep' => 'mistral-large-latest'],
+            'keys' => 'https://console.mistral.ai/api-keys', 'about' => 'Mistral\'s own models (Small, Mistral 5 Flash, Large), voice with Voxtral. Pay as you go.',
             'note' => 'On the free Experiment plan, Mistral may use what you send for training: turn it off in the admin console, or use a paid plan.'],
         'scaleway' => ['name' => 'Scaleway', 'country' => 'France', 'url' => 'https://api.scaleway.ai/v1', 'hosts' => ['api.scaleway.ai'],
             'terms' => 'https://www.scaleway.com/en/contracts/', 'embed' => 'qwen3-embedding-8b', 'transcribe' => 'whisper-large-v3', 'key' => true,
@@ -30,10 +30,41 @@ final class Sovereign
             'keys' => 'https://manager.infomaniak.com/', 'about' => 'Open models hosted in Switzerland. Paste the address shown in your AI Tools dashboard (it holds your product id).'],
         'aki' => ['name' => 'AKI.IO', 'country' => 'Germany', 'url' => 'https://aki.io/openai/v1', 'hosts' => ['aki.io'],
             'terms' => 'https://aki.io/terms-of-use', 'embed' => 'bge-m3', 'transcribe' => 'whisper', 'key' => true, // no transcription endpoint: 'whisper' matches none of its models, so test() reports it unavailable
-            'fallback' => ['fast' => 'kolibri-1-tl5', 'standard' => 'deepseek-v4.1-flash-1017-tl5', 'deep' => 'deepseek-v4.1-flash-1017-tl5'], // TL5 = processed in Germany
+            'fallback' => ['fast' => 'kolibri-1-tl5', 'standard' => 'deepseek-v4.1-flash-1214-tl5', 'deep' => 'deepseek-v4.1-flash-1214-tl5'], // TL5 = processed in Germany
             'keys' => 'https://aki.io/login', 'about' => 'Open models hosted in Germany. Talixio picks the TL5 (German-resident) models for you. Pay as you go.',
             'note' => 'Only models tagged TL5 are processed in Germany, so those are the ones used by default — AKI\'s other models can be served from Alibaba Cloud in Singapore, which leaves Europe. Set a non-TL5 model only if you accept that.'],
     ];
+
+    /**
+     * Models the provider stops, with the day it stops them (provider's model pages, read on 2026-12-25). From
+     * RETIRE_AHEAD days before that day, an automatic pick skips it, and a tier set to one of them moves to the
+     * provider's fallback for that tier, unless a model inventory or the person decides (ModelUpdates). Each rule: service, pattern on the model id, last day.
+     */
+    public const RETIRED = [
+        ['aki', '/^(?=.*tl5).*deepseek-v4[.-]1-flash-1017/i', '2027-01-07'],   // replaced by the 1214 release (DE, TL5)
+        ['aki', '/^(?=.*tl5).*gpt-oss-120b/i', '2027-01-07'],
+        ['aki', '/^(?=.*tl5).*mistral-?(small-?)?4/i', '2027-01-07'],
+        ['aki', '/^(?=.*tl5).*qwen-?3[.-]8-27b/i', '2027-01-07'],
+        ['aki', '/^(?=.*tl5)(?!.*flash).*glm-?5[.-]3/i', '2027-01-15'],       // the German-resident GLM 5.3
+        ['mistral', '/^mistral-medium-(latest|3-5|\d{4})$/', '2027-04-30'], // Medium 3.5, deprecated for Large 4
+    ];
+    public const RETIRE_AHEAD = 30;
+    /** v3: Mistral 5 Flash and Large on Mistral, newest DeepSeek on AKI, stopped models skipped. */
+    private const CACHE_V = 3;
+
+    /** The day a model stops, when it stops within $ahead days or already has ('' otherwise). */
+    public static function retiring(string $service, string $model, ?int $now = null, int $ahead = self::RETIRE_AHEAD): string
+    {
+        $soon = date('Y-m-d', ($now ?? time()) + $ahead * 86400);
+        foreach (self::RETIRED as [$svc, $re, $end]) if ($svc === $service && $end <= $soon && preg_match($re, $model)) return $end;
+        return '';
+    }
+
+    /** The model to use in place of one the provider stops (the same model otherwise). */
+    public static function current(string $service, string $tier, string $model, ?int $now = null, int $ahead = self::RETIRE_AHEAD): string
+    {
+        return self::retiring($service, $model, $now, $ahead) !== '' ? (self::info($service)['fallback'][$tier] ?? $model) : $model;
+    }
 
     /** The order they are offered in. */
     public const ORDER = ['ovhcloud', 'mistral', 'scaleway', 'infomaniak', 'aki'];
@@ -43,15 +74,26 @@ final class Sovereign
 
     public static function info(string $service): array { return self::SERVICES[$service] ?? self::SERVICES['mistral']; }
 
+    /** Whether this model of this provider is processed in the provider's own country (AKI.IO: only those tagged TL5). */
+    public static function stays(string $service, string $model): bool { return $service !== 'aki' || stripos($model, 'tl5') !== false; }
+
     /** @param string[] $ids model ids as listed @return array<string,string> tier => model */
-    public static function choose(string $service, array $ids): array
+    public static function choose(string $service, array $ids, ?int $now = null): array
     {
         $fb = self::info($service)['fallback'];
-        $chat = array_values(array_filter($ids, fn($i) => !preg_match(self::NOT_CHAT, $i)));
+        $chat = array_values(array_filter($ids, fn($i) => !preg_match(self::NOT_CHAT, $i) && self::retiring($service, $i, $now) === ''));
         // AKI: only models tagged TL5 are processed in Germany; the rest can leave Europe (Alibaba Cloud, Singapore).
         // When the key lists any TL5 model, keep the sovereign ones so an AKI assistant stays in Germany by default.
-        if ($service === 'aki') { $tl5 = array_values(array_filter($chat, fn($i) => stripos($i, 'tl5') !== false)); if ($tl5) $chat = $tl5; }
+        if ($service === 'aki') { $tl5 = array_values(array_filter($chat, fn($i) => self::stays('aki', $i))); if ($tl5) $chat = $tl5; }
         if (!$chat) return $fb;
+        if ($service === 'aki') {
+            // DeepSeek follows tools best of the German-resident models: its newest release (MMDD suffix) does the work,
+            // Kolibri the housekeeping; the size ranking below only when the key lists neither
+            $ds = array_values(array_filter($chat, fn($i) => stripos($i, 'deepseek') !== false));
+            usort($ds, fn($a, $b) => strnatcasecmp($b, $a));
+            $ko = array_values(array_filter($chat, fn($i) => stripos($i, 'kolibri') !== false));
+            if ($ds) return ['fast' => $ko[0] ?? $ds[0], 'standard' => $ds[0], 'deep' => $ds[0]];
+        }
         if ($service === 'mistral') {
             $pick = function (string $family) use ($chat): ?string {
                 if (in_array("mistral-$family-latest", $chat, true)) return "mistral-$family-latest"; // Mistral's moving alias
@@ -60,8 +102,12 @@ final class Sovereign
                 return $c[0] ?? null;
             };
             $small = $pick('small'); $medium = $pick('medium'); $large = $pick('large');
-            // Small for everyday work (Medium costs ten times more); Medium takes over when a turn needs more (Agent::escalate)
-            return ['fast' => $small ?? $medium ?? $fb['fast'], 'standard' => $small ?? $medium ?? $fb['standard'], 'deep' => $medium ?? $large ?? $fb['deep']];
+            $flash = array_values(array_filter($chat, fn($i) => preg_match('/^mistral-5(-\d+)?-flash/', $i)));
+            usort($flash, fn($a, $b) => strlen($a) <=> strlen($b) ?: strcmp($b, $a)); // the moving name (mistral-5-flash) first
+            // Small for housekeeping, Mistral 5 Flash for everyday work (Small otherwise); Large takes over when a turn
+            // needs more (Agent::escalate): Large 4 costs a third of Medium 3.5, which Mistral is retiring
+            return ['fast' => $small ?? $flash[0] ?? $medium ?? $fb['fast'], 'standard' => $flash[0] ?? $small ?? $medium ?? $fb['standard'],
+                'deep' => $large ?? $medium ?? $fb['deep']];
         }
         // the others serve open models: rank them by size (parameters in the name; a mixture of experts by its total)
         $sized = [];
@@ -87,13 +133,13 @@ final class Sovereign
         $fb = self::info($c->sovereign)['fallback'];
         $id = $c->sovereign . '|' . $c->sovereignUrl;
         $cached = json_decode($store->get($cacheKey), true);
-        if (!is_array($cached) || ($cached['id'] ?? '') !== $id || ($cached['ts'] ?? 0) < time() - 86400 || ($cached['v'] ?? 1) < 2) { // v2: Small for standard on Mistral
+        if (!is_array($cached) || ($cached['id'] ?? '') !== $id || ($cached['ts'] ?? 0) < time() - 86400 || ($cached['v'] ?? 1) < self::CACHE_V) {
             try {
                 if ($c->sovereignUrl === '') throw new \RuntimeException('no address');
                 [$code, $body] = Http::request('GET', $c->sovereignUrl . '/models', $c->sovereignKey !== '' ? ['Authorization: Bearer ' . $c->sovereignKey] : [], null, 15);
                 $ids = array_column(json_decode($body, true)['data'] ?? [], 'id');
                 if ($code >= 400 || !$ids) throw new \RuntimeException("HTTP $code");
-                $cached = ['id' => $id, 'ts' => time(), 'v' => 2, 'tiers' => self::choose($c->sovereign, $ids)];
+                $cached = ['id' => $id, 'ts' => time(), 'v' => self::CACHE_V, 'tiers' => self::choose($c->sovereign, $ids)];
                 $store->set($cacheKey, json_encode($cached));
             } catch (\Throwable $e) {
                 Log::warn("{$c->sovereign}: could not list models ({$e->getMessage()}); using " . implode(', ', $fb));
@@ -102,6 +148,9 @@ final class Sovereign
         }
         foreach ($missing as $name => $t) $t->model = $cached['tiers'][$name] ?? $fb[$name];
     }
+
+    /** What a saved list of models is marked with, so an older one is asked again. */
+    public static function cacheEntry(string $id, array $tiers): array { return ['id' => $id, 'ts' => time(), 'v' => self::CACHE_V, 'tiers' => $tiers]; }
 
 
     /** What the Settings page offers. */
