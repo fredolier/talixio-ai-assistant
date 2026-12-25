@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.262.0 (2026-12-25)
+- **Newer models by default.** On AKI.IO the assistant uses DeepSeek V4.1 Flash 1214 (the 1017 release stops on 7 January
+  2027). On Mistral, Mistral 5 Flash does the everyday work and Large 4 the hard turns, instead of Small and Medium 3.5
+  (which Mistral is retiring, and which cost three times more than Large).
+- **A model the provider stops is replaced by itself.** From 30 days before a provider stops a model, a tier set to it moves to
+  the provider's current model for that tier, and the automatic picks skip it. The server log notes the change once.
+  Known stops: AKI.IO's German-resident DeepSeek V4.1 Flash 1017, GPT-OSS 120B, Mistral Small 4, Qwen 3.8 27B (7 January)
+  and GLM 5.3 (15 January); Mistral Medium 3.5 (30 April).
+- **Corrected prices**, so spending is no longer shown too low: AKI.IO's models at the prices on its page (GLM 5.3 costs
+  about 2.5 times what was listed), under their exact TL5 names (the older names still find their price); Mistral Large 4;
+  Mistral 5 Flash added. DeepSeek's own deepseek-chat, which DeepSeek ended in July, is marked as stopped.
+
 ## 1.261.0 (2026-12-25)
 - **The files your agent team makes come to your library.** A report, a table or an image delivered with a mission goes to the
   folder *Agent team*, in a folder named after the mission. The notice names the files, and Pilotage → Objectives → Missions

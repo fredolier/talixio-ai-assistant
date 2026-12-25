@@ -2913,7 +2913,7 @@ window.I18N.fr = {
 "Enter the key first.": "Entrez d'abord la clé.",
 "{p} connected.": "{p} connecté.",
 "Open models (Mistral, gpt-oss, Qwen, Llama) hosted in France. Pay as you go; works without a key with low limits, to try it.": "Modèles ouverts (Mistral, gpt-oss, Qwen, Llama) hébergés en France. Paiement à l'usage ; fonctionne sans clé avec des limites basses, pour essayer.",
-"Mistral's own models (Small, Medium, Large), voice with Voxtral. Pay as you go.": "Les modèles de Mistral (Small, Medium, Large), la voix avec Voxtral. Paiement à l'usage.",
+"Mistral's own models (Small, Mistral 5 Flash, Large), voice with Voxtral. Pay as you go.": "Les modèles de Mistral (Small, Mistral 5 Flash, Large), la voix avec Voxtral. Paiement à l'usage.",
 "On the free Experiment plan, Mistral may use what you send for training: turn it off in the admin console, or use a paid plan.": "Avec l'offre gratuite Experiment, Mistral peut utiliser ce que vous envoyez pour l'entraînement : désactivez-le dans la console d'administration, ou prenez une offre payante.",
 "Open models (Mistral, Qwen, gpt-oss, Llama) hosted in Paris. Pay as you go.": "Modèles ouverts (Mistral, Qwen, gpt-oss, Llama) hébergés à Paris. Paiement à l'usage.",
 "Open models hosted in Switzerland. Paste the address shown in your AI Tools dashboard (it holds your product id).": "Modèles ouverts hébergés en Suisse. Collez l'adresse indiquée dans votre tableau de bord AI Tools (elle contient votre identifiant de produit).",

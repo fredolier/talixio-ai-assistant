@@ -83,6 +83,17 @@ providers and makes Privacy refuse any non-European AI or search service.
 ### AKI.IO
 When your AKI.IO key lists models tagged **TL5**, the fast/standard/deep picks are drawn only from those, so the
 assistant is processed in Germany with no extra step. Choosing a non-TL5 model by hand opts out.
+Among them the newest **DeepSeek V4.1 Flash** does the everyday and the hard work, and **Kolibri** the housekeeping.
+
+### Mistral
+On Mistral, **Small** does the housekeeping, **Mistral 5 Flash** the everyday work and **Large** (Large 4) the hard
+turns. Large costs about a third of Medium 3.5, which Mistral is retiring.
+
+### When a provider stops a model
+Providers retire models on a set day. From 30 days before that day, a tier set to such a model moves by itself to
+the provider's current model for that tier (since 1.262.0), and the automatic picks skip it; the server log notes the
+change once. Known so far: on AKI.IO, the TL5 versions of DeepSeek V4.1 Flash 1017, GPT-OSS 120B, Mistral Small 4 and
+Qwen 3.8 27B stop on 7 January 2027 and GLM 5.3 on 15 January 2027; on Mistral, Medium 3.5 stops on 30 April 2027.
 
 Reasoning models such as **gpt-oss** sometimes finish their work without a word: what they meant to say stays in their
 reasoning. The assistant then asks them once for the answer. If they still say nothing, the reply lists the actions run

@@ -1298,7 +1298,7 @@ final class Web
         if ($c->search !== 'searxng') $changes['TALIXIO_SEARCH'] = 'auto';
         $errors = Settings::save($c->dataDir, $changes, []);
         if ($errors) { return ['errors' => $errors, 'error' => 'Some values are not valid.']; }
-        $this->app->store->set('sovereign_models', json_encode(['id' => $service . '|' . rtrim($url !== '' ? $url : Sovereign::SERVICES[$service]['url'], '/'), 'ts' => time(), 'tiers' => $test['tiers']]));
+        $this->app->store->set('sovereign_models', json_encode(Sovereign::cacheEntry($service . '|' . rtrim($url !== '' ? $url : Sovereign::SERVICES[$service]['url'], '/'), $test['tiers'])));
         $app = new App(Config::fromEnv()); // the new settings, to say what still leaves Europe
         return ['ok' => true, 'test' => $test] + $this->sovereign($app);
     }

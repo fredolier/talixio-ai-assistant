@@ -581,6 +581,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 ### Models and budget
 - Forecast models marked *soon*: Granite TTM-r2, Toto, TiRex (`src/Model/ModelCatalog.php`).
 - The Chronos-2 / TimesFM image, tried with real weights (audit 9.3).
+- Done (1.262.0): new default models (AKI.IO DeepSeek V4.1 Flash 1214; Mistral 5 Flash and Large 4) and a tier set to a
+  model the provider stops moves to its replacement by itself (`Sovereign::RETIRED`). Left: the stop dates are written by
+  hand from the providers' pages; reading them from a model inventory (talixio-cloud-inventory) would keep them current.
+  AKI.IO ids come from its API docs: whether the older names without `-tl5` still answer is to confirm on a real key.
+  Other stops seen by the inventory and not handled here (dates disputed between sources): Gemini 2.5, gpt-5.1, the
+  Mistral `-latest` aliases, voxtral-mini-latest.
 
 ### Mail, calendar, contacts, channels
 - Audit 8.4 (D8): mail, calendar and contacts at the centre:

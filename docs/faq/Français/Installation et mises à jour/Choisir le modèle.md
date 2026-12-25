@@ -86,6 +86,18 @@ non conformes et fait refuser par Confidentialité tout service d'IA ou de reche
 ### AKI.IO
 Quand votre clé AKI.IO liste des modèles étiquetés **TL5**, les choix rapide/standard/approfondi sont pris uniquement parmi
 eux : l'assistant est donc traité en Allemagne sans rien faire de plus. Choisir à la main un modèle non TL5 désactive ce choix.
+Parmi eux, le **DeepSeek V4.1 Flash** le plus récent fait le travail courant et difficile, et **Kolibri** les petites tâches.
+
+### Mistral
+Chez Mistral, **Small** fait les petites tâches, **Mistral 5 Flash** le travail courant et **Large** (Large 4) les tours
+difficiles. Large coûte environ trois fois moins que Medium 3.5, que Mistral arrête.
+
+### Quand un fournisseur arrête un modèle
+Les fournisseurs arrêtent leurs modèles à une date fixée. Dès 30 jours avant cette date, un niveau réglé sur un tel
+modèle passe tout seul au modèle actuel du fournisseur pour ce niveau (depuis 1.262.0), et les choix automatiques
+l'écartent ; le journal du serveur note le changement une fois. Connus à ce jour : chez AKI.IO, les versions TL5 de
+DeepSeek V4.1 Flash 1017, GPT-OSS 120B, Mistral Small 4 et Qwen 3.8 27B s'arrêtent le 7 janvier 2027, et GLM 5.3 le
+15 janvier 2027 ; chez Mistral, Medium 3.5 s'arrête le 30 avril 2027.
 
 Les modèles qui raisonnent, comme **gpt-oss**, terminent parfois leur travail sans un mot : ce qu'ils voulaient dire reste
 dans leur raisonnement. L'assistant leur demande alors une fois leur réponse. S'ils ne disent toujours rien, la réponse
