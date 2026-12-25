@@ -53,6 +53,7 @@ async function rpSet(address, state) {
 }
 function rpWire() {
   $('#ab-repos-btn').onclick = () => abTool('ab-repos', () => { rpLoad(); $('#ab-repos-q').focus(); });
+  gtWire();
   $('#ab-repos-q').oninput = e => { RP.q = e.target.value; rpRender(); };
   $('#ab-repos-body').addEventListener('click', e => {
     if (e.target.closest('[data-rp-again]')) { rpLoad(); return; }
