@@ -123,8 +123,10 @@ class AssistantApi(val address: String, private val cookie: String, private val 
         fun pair(address: String, code: String, agent: String): String {
             val http = AssistantApi(address, "", agent).post("api/pair", JSONObject().put("token", code))
             json(http)
-            val cookies = http.headerFields.entries.filter { it.key.equals("Set-Cookie", true) }.flatMap { it.value }
-                .map { it.substringBefore(';').trim() }.filter { it.contains('=') }
+            // by position: headerFields gives a repeated header's values in another order on some Java versions
+            val cookies = generateSequence(0) { it + 1 }.takeWhile { http.getHeaderField(it) != null }
+                .filter { http.getHeaderFieldKey(it).equals("Set-Cookie", true) }.map { http.getHeaderField(it) }
+                .map { it.substringBefore(';').trim() }.filter { it.contains('=') }.toList()
             // the last one of a name is the one that counts (the session's id changes when it signs in)
             val jar = LinkedHashMap<String, String>()
             for (c in cookies) jar[c.substringBefore('=')] = c.substringAfter('=')
