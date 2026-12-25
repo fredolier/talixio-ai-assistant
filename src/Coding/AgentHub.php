@@ -29,6 +29,12 @@ final class AgentHub
     public const LEARN_AT = 3;
     private const AGENTS = '/^[a-z0-9][a-z0-9._-]{0,39}$/';
 
+    /** A tool named without saying on what: a session of the agent team followed from outside only knows that it works */
+    private const DOING_UNKNOWN = 'Claude Code: …';
+    /** The events that put a session to work: from the first one after its last answer, it has been working */
+    private const TURN_OPENS = "'started', 'prompt', 'delivered', 'reopened', 'task_done', 'task_failed', 'task_stopped'";
+    private const TURN_ENDS = "'message', 'stopped', 'end'";
+
     /** What agent-hook.sh puts before a reply it hands to the session (keep the two in step) */
     public const RELAYED = 'Message from the user, sent from Talixio:';
 
@@ -233,9 +239,12 @@ final class AgentHub
             case 'SessionStart':
                 $set += ['state' => 'ready']; $bump = true;
                 break;
-            case 'UserPromptSubmit': // typed in the session itself: shown, and any wait for an answer from here is over (and a stop asked earlier: the person took over)
-                $set += ['state' => 'working', 'question' => '', 'stop' => 0, 'doing' => '']; $bump = true;
-                $p = (string)($e['prompt'] ?? '');
+            case 'UserPromptSubmit': // typed in the session itself (or a note of Claude Code to itself, 1.274.0): shown, and any wait for an answer from here is over (and a stop asked earlier: the person took over)
+                ['words' => $p, 'notes' => $notes] = HarnessNote::split((string)($e['prompt'] ?? ''));
+                $set += ['state' => 'working', 'question' => '', 'doing' => '']; $bump = true;
+                foreach ($notes as $n) $this->log($id, 'agent', $n['kind'], $n['text']);
+                if ($notes && $p === '') break; // 1.274.0: the session woke by itself: nobody answered it, nor took it over
+                $set += ['stop' => 0];
                 // 1.49.1: a reply sent from here reaches Claude Code as the Stop hook's feedback, and comes back as a prompt:
                 // it is already in the thread (queued, then delivered) and was already counted as your answer
                 if (str_contains($p, self::RELAYED)) break;
@@ -252,7 +261,7 @@ final class AgentHub
             case 'PostToolUse': // 1.68.2: the tool ran
                 if (!$stop) {
                     $tq = self::describeTool((string)($e['tool_name'] ?? ''), (array)($e['tool_input'] ?? []));
-                    if ($kind === 'PreToolUse') $set += ['doing' => mb_substr($tq, 0, 300), 'updated' => $now];
+                    if ($kind === 'PreToolUse') $set += ['doing' => $tq === self::DOING_UNKNOWN ? '' : mb_substr($tq, 0, 300), 'updated' => $now];
                     if ($s['state'] !== 'permission') { if ($kind === 'PreToolUse') $set += ['state' => 'working']; }
                     // 1.68.2: the same tool as the one it asked for: answered in the terminal, it goes on (the card left « asks permission » only at Stop)
                     elseif ($tq === $s['question']) { $set += ['state' => 'working', 'question' => '', 'rules' => '']; $bump = true; }
@@ -734,7 +743,7 @@ final class AgentHub
         $s = $this->get($id) ?? throw new \InvalidArgumentException('no such agent session');
         $ev = array_reverse($this->app->store->q('SELECT id, ts, who, kind, text FROM agent_events WHERE session = ? ORDER BY id DESC LIMIT ?', [$id, $limit])->fetchAll());
         $pilot = $this->app->pilot();
-        return ['session' => $this->shape($s), 'events' => $ev, 'suggestion' => $s['state'] === 'waiting' ? $pilot->boardSuggestion($id, (int)$s['seq']) : null,
+        return ['session' => $this->shape($s), 'events' => HarnessNote::reread($ev), 'suggestion' => $s['state'] === 'waiting' ? $pilot->boardSuggestion($id, (int)$s['seq']) : null,
             'judge' => $pilot->boardSent($id)];
     }
 
@@ -1279,10 +1288,17 @@ final class AgentHub
         return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'agent' => $s['agent'], 'machine' => $s['machine'], 'cwd' => $s['cwd'], 'project' => basename((string)$s['cwd']),
             'state' => $s['state'], 'column' => $col, 'last_message' => $s['last_message'], 'question' => $s['question'],
             'started' => (int)$s['started'], 'updated' => (int)$s['updated'], 'pending' => $pending,
-            'doing' => (string)$s['doing'], 'stopping' => (int)$s['stop'] === 1, 'job' => (int)$s['job'],
+            'since' => $s['state'] === 'working' ? $this->workingSince($s) : 0, 'doing' => (string)$s['doing'], 'stopping' => (int)$s['stop'] === 1, 'job' => (int)$s['job'],
             'safety' => $s['state'] === 'permission' ? (string)$s['safety'] : '',
             'rules' => $s['state'] === 'permission' ? array_map([PermCheck::class, 'show'], (array)(json_decode((string)$s['rules'], true) ?: [])) : [],
             'listening' => $this->listening($s, $s['state'] === 'permission' ? 'permission' : 'reply')];
+    }
+
+    /** 1.274.0: when the turn under way began, for « working for 4 min ». */
+    private function workingSince(array $s): int
+    {
+        return (int)($this->app->store->q('SELECT MIN(ts) FROM agent_events WHERE session = ? AND kind IN (' . self::TURN_OPENS . ')
+            AND id > COALESCE((SELECT MAX(id) FROM agent_events WHERE session = ? AND kind IN (' . self::TURN_ENDS . ')), 0)', [$s['id'], $s['id']])->fetchColumn() ?: $s['started']);
     }
 
     private static function label(array $s): string

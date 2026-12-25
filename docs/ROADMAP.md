@@ -557,6 +557,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   chat (`CodeSessionAsk`, `CodeSessions`, tools `team_session_*`). Left: signing Claude Code in again from the assistant when the
   sign-in expires; the sessions opened again after a restart of their machine; several machines for sessions, and the load between
   them; a list with buttons on Pilotage → Agents.
+- Done: the repositories those sessions may be opened on, chosen on Pilotage → Agents, « + Git repository », or by a sentence (1.273.0,
+  agent-network 0.75.0, `CodeRepositories`). Left: the git token of a new forge, typed on the master's own page (never here: it would go
+  through the assistant); a session opened from the list with one button; whether `main` is protected, said for each repository.
+- Done: a session's screen on a phone (1.274.0): the sign that it works, staying at the end, Claude Code's notes to itself told apart
+  (`HarnessNote`). Left: what a session open in the Claude app runs right now (agent-network does not say it yet); the first message
+  as its title; projects in the manner of Claude's.
 - Done: code sessions on the team from the assistant (1.160.0): To handle → My agent team → Code sessions, a Fleet
   session's card on the board goes on with its branch, tool `team_code_session` (approved first). Done (1.252.0): a session asks its question on the board
   and goes on with the reply (agent-network 0.61.0, `ask=N`). Left: a second coding tool than Claude Code in those
@@ -609,6 +615,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.263.0): the stop dates, prices and replacements are read from a model inventory (`src/Model/ModelUpdates.php`,
   talixio-cloud-inventory); `RETIRED` stays for an assistant without one. Left: a space cannot choose a different replacement
   from the others; the embedding model is only marked as stopping (a new one means indexing the library again).
+- Done (1.275.0): the inventory knows which models are in use and what the assistant is made of (`src/Core/Components.php`), for the
+  published flaws of its libraries. Left: PHP, the web server and Claude Code, which come from the machine or the image, are not in that list.
   AKI.IO ids come from its API docs: whether the older names without `-tl5` still answer is to confirm on a real key.
   Other stops seen by the inventory and not handled here (dates disputed between sources): Gemini 2.5, gpt-5.1, the
   Mistral `-latest` aliases, voxtral-mini-latest.

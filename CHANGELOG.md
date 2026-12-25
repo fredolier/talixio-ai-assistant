@@ -8,6 +8,30 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   `talixio-assistant_<version>_all.deb` and its fingerprint in `SHA256SUMS`. It is built twice, installed and tried before it is
   published, and a published version is never replaced.
 
+## 1.275.0 (2026-12-25)
+- **One list of what to update.** With a model inventory set (Settings → Model and budget → *Models that stop*), its page "À mettre à
+  jour" now shows the known security flaws of the libraries this assistant is made of, with the version that fixes each. The
+  assistant sends their public names and versions once a day (`src/Core/Components.php`). It takes inventory 1.4.0; an older one ignores them.
+- The inventory is told which models you really use, so it no longer puts forward the end of a model that only appears in the catalogue.
+
+## 1.274.0 (2026-12-25)
+- **You see that an agent works.** On Pilotage → Agents, an open session says it above the reply box, with three moving dots: "Working
+  for 4 min", and what it runs when it tells. Silent for five minutes, the dots stop and it says when its last sign came.
+- **An agent's conversation stays at its end.** On a phone it opened at the top each time. It now opens on the last message and
+  follows what is written, the keyboard open too. Scroll up to read and nothing moves: a button leads back, and says when something came.
+- **What Claude Code writes to itself is no longer shown as your words.** A background command that ends is one line, to unfold. It is
+  no longer counted as your answer to the agent either, and no longer cancels a stop you asked for.
+- The list is shorter: sessions finished for more than an hour are folded under one line, with the branch each left. A session of your
+  agent team says so once, no longer "fleet · fleet".
+
+## 1.273.0 (2026-12-25)
+- **"+ Git repository"** on Pilotage → Agents: every repository your agent team can reach, GitHub and GitLab, with a search. Open one,
+  and "open a session on it" is enough; close it, or mark it as a client's. No terminal, no line to write.
+- The same by voice or in the chat: "add the repository cards", "cards belongs to a client". You approve first, with the repository's full name.
+- An approval holds exactly what it showed: a repository, a project or a session that takes the same name before your yes is not the one opened or stopped.
+- What the team's own settings refuse (a client's, one that stays in Europe) is shown, and only changed there.
+- It needs version 0.75.0 of the team. A repository missing from the list is one its git tokens do not reach.
+
 ## 1.272.0 (2026-12-25)
 - **My agent team's version is the first thing on its page** (To handle → My agent team). It was at the very bottom. It always says
   which version runs and when a new one was last looked for.
