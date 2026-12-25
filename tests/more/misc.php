@@ -613,15 +613,10 @@ check('sovereign: on AKI the newest TL5 DeepSeek does the work and Kolibri the h
     === ['fast' => 'kolibri-1-tl5', 'standard' => 'deepseek-v4.1-flash-1214-tl5', 'deep' => 'deepseek-v4.1-flash-1214-tl5']);
 check('sovereign: without DeepSeek, AKI still ranks what is left by size, the stopping ones left out',
     Sovereign::choose('aki', ['gpt-oss-120b-tl5', 'gemma4-26b-tl5', 'qwen3.8-27b-tl5'], $xmas) === ['fast' => 'gemma4-26b-tl5', 'standard' => 'gemma4-26b-tl5', 'deep' => 'gemma4-26b-tl5']);
-check('sovereign: a model that stops within 30 days is replaced by the tier\'s default, others kept',
-    Sovereign::current('aki', 'standard', 'deepseek-v4.1-flash-1017-tl5', $xmas) === 'deepseek-v4.1-flash-1214-tl5'
-    && Sovereign::current('aki', 'fast', 'mistral4-119b-tl5', $xmas) === 'kolibri-1-tl5'
-    && Sovereign::current('aki', 'deep', 'glm5.3-tl5', $xmas) === 'deepseek-v4.1-flash-1214-tl5'
-    && Sovereign::current('aki', 'deep', 'glm5.3-flash-tl5', $xmas) === 'glm5.3-flash-tl5'
-    && Sovereign::current('aki', 'standard', 'deepseek-v4.1-flash-1017', $xmas) === 'deepseek-v4.1-flash-1017' // outside Germany: not stopped
-    && Sovereign::current('mistral', 'deep', 'mistral-medium-latest', $xmas) === 'mistral-medium-latest'
-    && Sovereign::current('mistral', 'deep', 'mistral-medium-latest', strtotime('2027-04-01')) === 'mistral-large-latest'
-    && Sovereign::retiring('aki', 'glm5.3-tl5', $xmas) === '2027-01-15');
+check('sovereign: the list says which models stop within 30 days, others are left alone',
+    Sovereign::retiring('aki', 'glm5.3-tl5', $xmas) === '2027-01-15' && Sovereign::retiring('aki', 'mistral4-119b-tl5', $xmas) === '2027-01-07'
+    && Sovereign::retiring('aki', 'glm5.3-flash-tl5', $xmas) === '' && Sovereign::retiring('aki', 'deepseek-v4.1-flash-1017', $xmas) === '' // outside Germany: not stopped
+    && Sovereign::retiring('mistral', 'mistral-medium-latest', $xmas) === '' && Sovereign::retiring('mistral', 'mistral-medium-latest', strtotime('2027-04-01')) === '2027-04-30');
 check('sovereign: AKI.IO prices from its page (in dollars), found under the older names without the TL5 suffix too',
     \Talixio\ModelCatalog::price('glm5.3-tl5')['pin'] === 1.09 && \Talixio\ModelCatalog::price('gemma4-26b') === \Talixio\ModelCatalog::price('gemma4-26b-tl5')
     && \Talixio\ModelCatalog::price('deepseek-v4.1-flash-1214-tl5')['pout'] === 1.30 && \Talixio\ModelCatalog::price('nothing-like-it') === null);
@@ -657,16 +652,6 @@ check('sovereign: a failing list falls back to the known models', $sc->tiers['st
 $blank(); $sc->sovereignUrl = ''; $sc->sovereignKey = '';
 Sovereign::apply($sc, $sa->store);
 check('sovereign: no address: the fallbacks, nothing asked', $sc->tiers['deep']->model === 'qwen3-235b-a22b-instruct-2507');
-$was = $sc->sovereign; $sc->sovereign = 'aki'; $routes([]);
-$sc->tiers['fast']->model = 'kolibri-1-tl5'; $sc->tiers['standard']->model = 'deepseek-v4.1-flash-1017-tl5'; $sc->tiers['deep']->model = 'glm5.3-tl5';
-$swap = fn() => $sa->modelUpdates()->apply($sc, $xmas); // what the app does right after Sovereign::apply
-$noted = fn() => $sa->store->get('sovereign_replaced_' . md5('aki|deepseek-v4.1-flash-1017-tl5|deepseek-v4.1-flash-1214-tl5')) . $sa->store->get('sovereign_replaced_' . md5('aki|glm5.3-tl5|deepseek-v4.1-flash-1214-tl5'));
-$swap(); $seen = $noted();
-$sc->tiers['standard']->model = 'deepseek-v4.1-flash-1017-tl5'; $sc->tiers['standard']->asked = ''; $swap();
-check('sovereign: an assistant set to a model AKI stops moves to its replacement by itself, noted once in the log',
-    $sc->tiers['fast']->model === 'kolibri-1-tl5' && $sc->tiers['standard']->model === 'deepseek-v4.1-flash-1214-tl5' && $sc->tiers['deep']->model === 'deepseek-v4.1-flash-1214-tl5'
-    && $seen === '11' && $noted() === '11' && $calls() === [], json_encode([$sc->tiers['fast']->model, $sc->tiers['standard']->model, $sc->tiers['deep']->model, $seen, $noted(), $calls()]));
-$sc->sovereign = $was; foreach ($sc->tiers as $t) $t->asked = '';
 // what still leaves Europe
 $oa = $mkApp(['TALIXIO_PROVIDER' => 'anthropic', 'ANTHROPIC_API_KEY' => 'k', 'TALIXIO_TRANSCRIBE' => 'openai', 'TALIXIO_EMBEDDINGS' => 'voyage', 'TALIXIO_SEARCH' => 'brave',
     'TALIXIO_NOTIFY' => 'telegram', 'TALIXIO_TELEGRAM_TOKEN' => '123:abc', 'TALIXIO_GOOGLE_CLIENT_ID' => 'g', 'TALIXIO_GOOGLE_CLIENT_SECRET' => 'gs',

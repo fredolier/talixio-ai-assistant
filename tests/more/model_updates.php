@@ -95,14 +95,41 @@ $fresh(['TALIXIO_INVENTORY_URL' => ''], function (App $app) use ($now, $models) 
     check('no inventory set: nothing is sent, nothing changes', str_contains($no, 'no model inventory') && !$app->modelUpdates()->enabled() && $models($app)['standard'] === 'old-tl5' && $app->modelUpdates()->view()['items'] === []);
 });
 
-// ---- the list written in the code (Sovereign::RETIRED): alone without an inventory, a last resort with one
-$glm = ['TALIXIO_MODEL' => 'glm5.3-tl5', 'TALIXIO_MODEL_DEEP' => 'glm5.3-tl5']; $end = strtotime('2027-01-15 09:00:00');
-$standard = function (App $app, int $at) use ($models): string { $app->modelUpdates()->apply($app->mainCfg, $at); return $models($app)['standard']; };
-$fresh($glm + ['TALIXIO_INVENTORY_URL' => ''], fn(App $app) => check('no inventory: a model on the list is replaced ahead of its end', $standard($app, $end - 9 * 86400) === 'deepseek-v4.1-flash-1214-tl5'));
-$says($stop(['auto' => false, 'model' => 'kolibri-1-tl5'], ['model' => 'glm5.3-tl5', 'ends_on' => '2027-01-15']));
-$fresh($glm, function (App $app) use ($standard, $end, $now) {
-    check('with an inventory, the list does not decide before the person', $standard($app, $end) === 'glm5.3-tl5');
-    check('nobody decided and the model has stopped: the list replaces it', $standard($app, $end + 3 * 86400) === 'deepseek-v4.1-flash-1214-tl5');
-    $app->modelUpdates()->tick($now); $app->modelUpdates()->decide('aki', 'glm5.3-tl5', 'kolibri-1-tl5', $now);
-    check('the choice of the person wins over the list', $standard($app, $end + 3 * 86400) === 'kolibri-1-tl5');
+// ---- nothing dearer, elsewhere or of an unknown price without a yes
+$late = $now + 6 * 86400;
+$refuses = function (string $what, array $r, array $f = []) use ($fresh, $says, $stop, $now, $late, $models) {
+    foreach ([true, false] as $auto) { // called equivalent by the inventory, or asked and left without an answer
+        $says($stop(['auto' => $auto] + $r, $f));
+        $fresh([], function (App $app) use ($what, $now, $late, $models, $auto, $says, $stop, $r, $f) {
+            $u = $app->modelUpdates(); $first = $u->tick($now);
+            check("$what: the page does not announce a replacement", array_filter(array_column($u->view()['items'], 'auto')) === []);
+            $says($stop(['auto' => $auto] + $r, ['verdict' => 'ended'] + $f)); $then = $u->tick($late); $u->tick($late + 86400);
+            $told = array_column($app->store->q('SELECT title FROM notifications')->fetchAll(), 'title');
+            check("$what: never by itself, even once stopped" . ($auto ? ', even called equivalent' : ''), $first['switched'] === [] && $then['switched'] === [] && !in_array('new-tl5', $models($app), true), json_encode([$first, $then]));
+            check("$what: asked, then alerted once", count(array_filter($told, fn($t) => str_contains($t, 'choose the next one'))) === 1 && count(array_filter($told, fn($t) => str_contains($t, 'nothing replaces it'))) === 1, json_encode($told));
+        });
+    }
+};
+$refuses('an input price clearly higher', ['usd' => ['price_in' => 0.6, 'price_out' => 1.1]]);
+$refuses('an output price clearly higher', ['usd' => ['price_in' => 0.27, 'price_out' => 2.2]]);
+$refuses('an unknown price', ['usd' => null]);
+$says($stop(['auto' => false], ['model' => 'old-tl1'])); // a model AKI.IO may process anywhere: where it was is not known
+$fresh(['TALIXIO_MODEL' => 'old-tl1', 'TALIXIO_MODEL_DEEP' => 'old-tl1'], fn(App $app) => check('from a region that is not known: never by itself', $app->modelUpdates()->tick($now)['switched'] === [] && $app->modelUpdates()->tick($late)['switched'] === [] && $models($app)['standard'] === 'old-tl1'));
+
+// ---- the list written in the code (Sovereign::RETIRED), without an inventory or for a model it does not know
+$end = strtotime('2027-01-07 09:00:00');
+$alone = fn(string $model) => ['TALIXIO_MODEL' => $model, 'TALIXIO_MODEL_DEEP' => $model, 'TALIXIO_INVENTORY_URL' => ''];
+$fresh($alone('gpt-oss-120b-tl5'), function (App $app) use ($models, $end) {
+    $u = $app->modelUpdates();
+    check('no inventory: the person is asked, nothing is replaced ahead', $u->tick($end - 9 * 86400) === ['switched' => [], 'asked' => ['aki/gpt-oss-120b-tl5']] && $models($app)['standard'] === 'gpt-oss-120b-tl5');
+    check('no inventory: once stopped, the model at a close price is used', $u->tick($end + 86400)['switched'] === ['aki/gpt-oss-120b-tl5'] && $models($app)['standard'] === 'kolibri-1-tl5', json_encode($models($app)));
 });
+foreach (['', 'http://127.0.0.1:' . $port . '/'] as $url) {
+    $says(['provider' => 'aki', 'model' => 'glm5.3-tl5', 'verdict' => 'unknown']);
+    $fresh(['TALIXIO_INVENTORY_URL' => $url] + $alone('glm5.3-tl5'), function (App $app) use ($models, $end, $url) {
+        $u = $app->modelUpdates();
+        check('on the list only' . ($url ? ', unknown to the inventory' : '') . ': asked, and the choice of the person is used', $u->tick($end)['asked'] === ['aki/glm5.3-tl5'] && $u->decide('aki', 'glm5.3-tl5', 'kolibri-1-tl5', $end) === null && $models($app)['deep'] === 'kolibri-1-tl5');
+    });
+}
+
+if (realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) tests_done();

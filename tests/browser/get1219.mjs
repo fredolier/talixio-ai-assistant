@@ -106,7 +106,8 @@ export default async ({ browser, base, check }) => {
     await p.evaluate(() => window.launch('https://elsewhere.example/#board')); await idle(p);
     check('get 1.265: another site\'s address is ignored', await p.evaluate(() => window.here) === 1 && await p.evaluate(() => location.hash) === '#library');
     // the way out when signed in: the pairing link opens the page anew
-    await Promise.all([p.waitForEvent('load'), p.evaluate(b => window.launch(b + '/#pair=' + 'x'.repeat(30)), base)]); await idle(p);
+    await Promise.all([p.waitForEvent('load'), p.evaluate(b => window.launch(b + '/#pair=' + 'x'.repeat(30)), base)]);
+    await p.waitForSelector('#shell:not([hidden])'); // not idle(): a reload can leave the page's earlier scripts counted as loading
     check('get 1.265: the code of another device opens the page anew, and leaves the address', await p.evaluate(() => window.here) === undefined && !/pair=/.test(p.url()), p.url());
   } finally { await ctx.close(); }
 };

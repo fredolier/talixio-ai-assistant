@@ -287,6 +287,13 @@ final class ModelCatalog
         return self::BY_PROVIDER[$c->provider] ?? null;
     }
 
+    /** The listed price of this provider's model, in dollars per million tokens. @return array{in:float,out:float}|null */
+    public static function priceAt(string $provider, string $model): ?array
+    {
+        foreach (self::MODELS as $m) if ($m['prov'] === $provider && isset($m['pin'], $m['pout']) && strcasecmp($m['id'] ?? $m['name'], $model) === 0) return ['in' => (float)$m['pin'], 'out' => (float)$m['pout']];
+        return null;
+    }
+
     /** The type of a listed model (LLM, Embedding…), or null when the list does not have it. */
     public static function typeOf(string $provider, string $model): ?string
     {

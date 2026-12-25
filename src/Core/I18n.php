@@ -145,6 +145,8 @@ final class I18n
         '{model} stops on {date}, and its provider has nothing equivalent. Choose another model in Model and budget.' => '{model} s’arrête le {date}, et son fournisseur n’a rien d’équivalent. Choisissez un autre modèle dans Modèle et budget.',
         'An AI model stopped: replaced' => 'Un modèle d’IA s’est arrêté : remplacé',
         '{model} stopped on {date}, and nobody had chosen. Your assistant now uses {to}. To choose another: Model and budget.' => '{model} s’est arrêté le {date}, et personne n’avait choisi. Votre assistant utilise maintenant {to}. Pour en choisir un autre : Modèle et budget.',
+        'An AI model stopped: nothing replaces it' => 'Un modèle d’IA s’est arrêté : rien ne le remplace',
+        '{model} stopped on {date}. Nothing was changed without you: no replacement is sure to stay in the same region at a close price. What uses {model} fails until you choose another in Model and budget.' => '{model} s’est arrêté le {date}. Rien n’a été changé sans vous : aucun remplaçant n’est sûr de rester dans la même région à un prix proche. Ce qui utilise {model} échoue tant que vous n’en choisissez pas un autre dans Modèle et budget.',
         'an unknown date' => 'une date inconnue',
         'This waits for you ({level}): {summary}' => 'Ceci vous attend ({level}) : {summary}',
         'An objective waits for you: {title}' => 'Un objectif vous attend : {title}',

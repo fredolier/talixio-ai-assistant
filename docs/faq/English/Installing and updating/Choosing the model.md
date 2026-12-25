@@ -90,9 +90,8 @@ On Mistral, **Small** does the housekeeping, **Mistral 5 Flash** the everyday wo
 turns. Large costs about a third of Medium 3.5, which Mistral is retiring.
 
 ### When a provider stops a model
-Providers retire models on a set day. From 30 days before that day, a tier set to such a model moves by itself to
-the provider's current model for that tier (since 1.262.0), and the automatic picks skip it; the server log notes the
-change once. Known so far: on AKI.IO, the TL5 versions of DeepSeek V4.1 Flash 1017, GPT-OSS 120B, Mistral Small 4 and
+Providers retire models on a set day. From 30 days before that day, the assistant asks you what should replace a model you chose, with
+a suggestion, and its automatic picks skip that model. Known so far: on AKI.IO, the TL5 versions of DeepSeek V4.1 Flash 1017, GPT-OSS 120B, Mistral Small 4 and
 Qwen 3.8 27B stop on 7 January 2027 and GLM 5.3 on 15 January 2027; on Mistral, Medium 3.5 stops on 30 April 2027.
 
 That list is written in the program, so it only changes with an update. **With a model inventory** (Talixio Cloud Inventory,
@@ -103,7 +102,8 @@ current prices, the end dates and what replaces each model. Then, for a model yo
 - **an equivalent exists** (same provider, same region, same abilities, a close price): it is replaced two weeks before the
   end, and you are told. Set *When a model in use stops* to *always ask me* if you would rather decide each time;
 - **nothing is equivalent**: you are asked, with a suggestion, from 30 days before the end. If you have not answered the day
-  after the model stopped, the suggestion is used, so the assistant does not go silent.
+  after the model stopped, the suggestion is used only if it stays with the same provider, in the same region, and costs at most
+  a quarter more. Otherwise nothing is changed: you get an alert, and what uses that model fails until you choose.
 
 The top of the Models tab lists these models. There you can take another of the proposed models, or go back to the old one while
 it still answers. An embedding model is never replaced by itself, because the library would have to be indexed again. On AKI.IO only
