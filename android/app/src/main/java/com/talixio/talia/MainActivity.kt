@@ -30,10 +30,12 @@ import com.talixio.talia.ui.Access
 import com.talixio.talia.ui.Address
 import com.talixio.talia.ui.Allowed
 import com.talixio.talia.ui.Confirm
+import com.talixio.talia.ui.Goals
 import com.talixio.talia.ui.Home
 import com.talixio.talia.ui.Ink
 import com.talixio.talia.ui.Linked
 import com.talixio.talia.ui.Scan
+import com.talixio.talia.ui.Todos
 import com.talixio.talia.ui.Welcome
 
 /**
@@ -83,6 +85,8 @@ class MainActivity : ComponentActivity() {
                 Screen.LINKED -> Linked(talia)
                 Screen.ACCESS -> Access(talia, a)
                 Screen.HOME -> Home(talia)
+                Screen.TODO, Screen.TODO_ONE -> Todos(talia)
+                Screen.GOALS, Screen.GOAL_ONE -> Goals(talia)
                 Screen.SETTINGS -> com.talixio.talia.ui.Settings(talia, a)
             }
         }

@@ -95,17 +95,49 @@ class AssistantApiTest {
 
     @Test fun `the session never follows a redirect`() {
         a.on("/api/talia/todo", "", 302, headers = listOf("Location" to a.address + "/elsewhere"))
-        assertEquals(302, assertFailsWith<Refused> { api.waiting() }.code)
+        assertEquals(302, assertFailsWith<Refused> { api.todo() }.code)
         assertEquals(1, a.asked.size)
     }
 
     @Test fun `the small things around`() {
-        a.on("/api/talia/todo", """{"items":[{},{}]}""")
         a.on("/api/talia/app", """{"available":true,"version":"1.300.0"}""")
         a.on("/api/logout", "{}")
-        assertEquals(2, api.waiting())
         assertEquals(AssistantApi.Offer(true, "1.300.0"), api.offer())
         api.signOut()
         assertTrue(!Refused(500, "x").signedOut)
+    }
+
+    @Test fun `what waits, of every kind, one that is unknown included`() {
+        a.on("/api/talia/todo", """{"items":[
+            {"kind":"approval","at":5,"approval":{"id":7,"what":"Send the reminder","detail":"To Morel","how":"b"}},
+            {"kind":"question","at":6,"question":{"id":"claude-code:q","kind":"question","project":"site","ask":"Keep the field?","say":"site: Keep the field?","options":{"A":"Keep","B":"Remove"},"recommended":"A"}},
+            {"kind":"question","at":7,"question":{"id":"claude-code:f","kind":"question","project":"site","ask":"Which town?","say":"x","options":[],"recommended":null}},
+            {"kind":"question","at":8,"question":{"id":"claude-code:p","kind":"permission","project":"site","ask":"make deploy","say":"x","options":[]}},
+            {"kind":"gesture","at":9,"gesture":{"id":3,"title":"Merge","project":"site","command":"gh pr merge 3"}},
+            {"kind":"vote","at":10}]}""")
+        val l = api.todo()
+        assertEquals(listOf(Todo.Kind.APPROVAL, Todo.Kind.QUESTION, Todo.Kind.QUESTION, Todo.Kind.ELSEWHERE, Todo.Kind.GESTURE, Todo.Kind.ELSEWHERE), l.map { it.kind })
+        assertEquals("Send the reminder", l[0].card.decision!!.what)
+        assertEquals("Keep the field?" to "site", l[1].title to l[1].place)
+        assertEquals("A", l[1].card.question!!.options.single { it.recommended }.key)
+        assertEquals("claude-code:f" to null, l[2].session to l[2].card.question)
+        assertEquals(null, l[3].card.question)
+        assertEquals("gh pr merge 3", l[4].card.gesture!!.command)
+        assertEquals(6, l.map { it.key }.toSet().size)
+    }
+
+    @Test fun `the objectives, with a progress only when it is known`() {
+        a.on("/api/talia/goals", """{"goals":[
+            {"id":"session-3","title":"Site","place":"site","state":"working","look":"works","ago":"2 h ago","step":"run 3 of 20","progress":"1 of 2 checks pass","done":1,"of":2,"note":"","facts":[{"what":"make test","look":"done","ago":""}],"can_stop":true},
+            {"id":"visibility-v-1","title":"Be known","look":"new look","done":0,"of":0}]}""")
+        a.on("/api/talia/goals/session-3/stop", """{"say":"Stopped."}""")
+        val (site, known) = api.goals()
+        assertEquals(.5f, site.part)
+        assertEquals(Goal.Fact("make test", Goal.Look.DONE, ""), site.facts.single())
+        assertTrue(site.canStop)
+        assertEquals(null, known.part)
+        assertEquals(Goal.Look.WORKS, known.look)
+        assertTrue(!known.canStop)
+        assertEquals("Stopped.", api.stopGoal(site.id))
     }
 }

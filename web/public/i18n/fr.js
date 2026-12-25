@@ -18,6 +18,7 @@ window.I18N.fr = {
   "Talia opens on your assistant by itself. If it asks for the address:": "Talia s’ouvre toute seule sur votre assistant. Si elle demande l’adresse :",
   "Change the assistant's address": "Changer l’adresse de l’assistant",
   "30 days (default)": "30 jours (par défaut)",
+  "{n} publications so far": "{n} publications jusqu'ici",
   "8 hours": "8 heures",
   "12 hours": "12 heures",
   "1 day": "1 jour",

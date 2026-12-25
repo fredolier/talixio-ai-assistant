@@ -29,7 +29,7 @@ final class TaliaQuestions
         $project = AgentHub::projectOf((string)$s['cwd']) ?: (string)$s['agent'];
         if ($s['state'] === 'permission') {
             $say = I18n::t($this->app, '{project} asks to run: {what}. Allow it on the board; you can say no.', ['project' => $project, 'what' => mb_substr((string)$s['question'], 0, 160)]);
-            return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'permission', 'say' => $say, 'options' => [], 'recommended' => null];
+            return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'permission', 'ask' => mb_substr((string)$s['question'], 0, 160), 'say' => $say, 'options' => [], 'recommended' => null];
         }
         $msg = (string)$s['last_message'];
         $options = self::options($msg);
@@ -43,7 +43,7 @@ final class TaliaQuestions
         if ($options) $parts[] = I18n::t($this->app, 'The options: {list}', ['list' => implode('; ', array_map($word, $options))]);
         if ($rec) $parts[] = I18n::t($this->app, 'I would lean towards: {option}', ['option' => $word($options[$rec])]);
         $parts[] = I18n::t($this->app, 'Your answer?');
-        return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'question', 'say' => implode('. ', $parts), 'options' => $options, 'recommended' => $rec];
+        return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'question', 'ask' => $question, 'say' => implode('. ', $parts), 'options' => $options, 'recommended' => $rec];
     }
 
     /** « A) … », « **B.** … », « - C : … » lines: ['A' => '…', 'B' => '…']; fewer than two is no choice. */
