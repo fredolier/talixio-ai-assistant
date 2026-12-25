@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The Debian package talixio-assistant, from the last commit: packaging/build-deb.sh [folder]   (docs/design/client-offers.md)
 # It carries the application's source and the command; the image is built on the machine by install-stack.sh.
+# One commit gives one file (its dates are the commit's): built twice with the same tools, the bytes are the same.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="$(realpath "${1:-.}")"; V="$(cat VERSION)"; W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
@@ -22,4 +23,5 @@ Description: Talixio AI assistant, for several people on one server (Docker)
  Installs nothing by itself: "talixio-assistant apply <file>" builds and starts the server
  and makes the assistants a client's file declares. Docker is installed when it is missing.
 C
+SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"; export SOURCE_DATE_EPOCH
 dpkg-deb --root-owner-group -Zxz --build "$W" "$OUT/talixio-assistant_${V}_all.deb"

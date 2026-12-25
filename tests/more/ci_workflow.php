@@ -8,17 +8,14 @@ declare(strict_types=1);
 require_once __DIR__ . '/../helpers.php';
 
 $root = dirname(__DIR__, 2);
-$wf = (string)@file_get_contents("$root/.github/workflows/tests.yml");
-$code = (string)preg_replace('/^\s*#.*$/m', '', $wf); // without comment lines
-check('ci: the workflow is there', $wf !== '');
+$code = workflow_code('tests');
+check('ci: the workflow is there', $code !== '');
 check('ci: it runs on pull requests and pushes to main, never pull_request_target', !str_contains($code, 'pull_request_target')
     && (bool)preg_match('/^on:\s*\n\s+pull_request:\s*\n\s+branches: \[main\]\s*\n\s+push:\s*\n\s+branches: \[main\]\s*$/m', $code));
 check('ci: its token reads the code and nothing else', (bool)preg_match('/^permissions:\s*\n\s+contents: read\s*\n(?!\s+\w)/m', $code)
     && substr_count($code, 'permissions:') === 1 && !preg_match('/:\s*write\b/', $code));
 check('ci: no secrets', !preg_match('/secrets\.|GITHUB_TOKEN|github\.token/', $code));
-preg_match_all('/uses:\s*(\S+)(.*)$/m', $code, $u, PREG_SET_ORDER);
-$loose = array_filter($u, fn($x) => !preg_match('#^[\w.-]+/[\w.-]+@[0-9a-f]{40}$#', $x[1]) || !preg_match('/#\s*v\d/', $x[2]));
-check('ci: every action is pinned by its full commit, with the version beside it', $u !== [] && $loose === [], json_encode(array_column($loose, 0)));
+check('ci: every action is pinned by its full commit, with the version beside it', workflow_loose_actions($code) === [], json_encode(workflow_loose_actions($code)));
 check('ci: both servers, neither cancelling the other', (bool)preg_match('/server:\s*\[php, frankenphp\]/', $code) && (bool)preg_match('/fail-fast:\s*false/', $code));
 check('ci: a failure is never hidden', !preg_match('/continue-on-error|\|\|\s*true|set \+e/', $code));
 check('ci: the suites run in the image built from deploy/docker', str_contains($code, 'deploy/docker/base.Dockerfile') && (bool)preg_match('/docker build[^\n]*BASE_IMAGE=/', $code));

@@ -10,6 +10,11 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   security notice each time one changes.
 - It needs version 0.77.0 of the team.
 
+## 1.276.0 (2026-12-25)
+- **The server's Debian package can be downloaded.** Each version on the main branch gets its release on GitHub, `v<version>`, with
+  `talixio-assistant_<version>_all.deb` and its fingerprint in `SHA256SUMS`. It is built twice, installed and tried before it is
+  published, and a published version is never replaced.
+
 ## 1.275.0 (2026-12-25)
 - **One list of what to update.** With a model inventory set (Settings → Model and budget → *Models that stop*), its page "À mettre à
   jour" now shows the known security flaws of the libraries this assistant is made of, with the version that fixes each. The
