@@ -19,6 +19,8 @@ final class FleetCommons
     /** What the admin page does to a library: the rest is for somebody's assistant. */
     public const ACTIONS = ['start', 'stop', 'restart', 'recreate', 'logs', 'doctor', 'backup', 'limits', 'remove'];
 
+    private const AGAIN = 600;           // told again of the same people, in seconds
+
     private string $file;
 
     public function __construct(private Fleet $fleet, string $stateDir) { $this->file = "$stateDir/commons.json"; }
@@ -70,7 +72,10 @@ final class FleetCommons
         return $out === '' ? '' : 'http://:' . self::PORT . " {\n$out\trespond 403\n}\n";
     }
 
-    /** One turn: each library told of its people when they changed. @return string[] what was done, for the log */
+    /**
+     * One turn: each library told of its people when they changed, when its container started again, and every AGAIN seconds anyway: a
+     * volume put back from a backup holds the people of that day, those who left since included. @return string[] what was done, for the log
+     */
     public function tick(): array
     {
         $s = $this->fleet->state(); $log = [];
@@ -78,12 +83,14 @@ final class FleetCommons
             if (!self::is($i) || !empty($i['suspended'])) continue;
             $lib = (string)$lib; $people = [];
             foreach (self::people($s, (string)$i['client']) as $id => $p) if (empty($p['suspended'])) $people[] = ['id' => (string)$id, 'name' => (string)($p['name'] ?: $id), 'manager' => !empty($p['manager']), 'created' => (int)$p['created']];
-            $said = json_encode(['people' => $people], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); $hash = sha1($i['created'] . $said);
-            if ((JsonFile::read($this->file)[$lib] ?? '') === $hash) continue;
+            $said = json_encode(['people' => $people], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); 
+            try { [, $c] = $this->fleet->docker('GET', '/containers/' . Fleet::PREFIX . $lib . '/json'); } catch (\Throwable) { $c = []; } // no answer: it is told, which says so itself
+            $hash = sha1($i['created'] . ($c['State']['StartedAt'] ?? '') . $said); $was = JsonFile::read($this->file)[$lib] ?? []; $same = ($was['told'] ?? '') === $hash;
+            if ($same && time() - (int)$was['at'] < self::AGAIN) continue;
             try { [$code] = $this->fleet->command($lib, ['commons-people', $said]); } catch (\Throwable $e) { $log[] = "$lib: " . $e->getMessage(); continue; }
             if ($code !== 0) continue; // still starting: at the next turn
-            JsonFile::update($this->file, function (array $d) use ($lib, $hash) { $d[$lib] = $hash; return [$d, null]; });
-            $log[] = "$lib told of " . count($people) . ' people';
+            JsonFile::update($this->file, function (array $d) use ($lib, $hash) { $d[$lib] = ['told' => $hash, 'at' => time()]; return [$d, null]; });
+            if (!$same) $log[] = "$lib told of " . count($people) . ' people';
         }
         return $log;
     }

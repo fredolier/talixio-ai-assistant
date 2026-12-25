@@ -630,10 +630,14 @@ final class Fleet
     public function suspend(string $id, bool $on): void
     {
         $this->mutate(function (array &$s) use ($id, $on) { self::has($s, $id); $s['instances'][$id]['suspended'] = $on; });
+        $this->tellCommons();
         $c = '/containers/' . $this->containerName($id);
         if ($on) $this->ok($this->docker('POST', "$c/stop", null, ['t' => 15], 30), 'stop'); else $this->ok($this->docker('POST', "$c/start"), 'start');
         $this->reloadCaddy();
     }
+
+    /** The firm's common library told at once that someone left or came back; one that does not hear is told at the next turn of the clock. */
+    private function tellCommons(): void { (new FleetCommons($this, $this->stateDir))->tick(); }
 
     /** One assistant's own fields in fleet.json, when they change nothing of its container. */
     public function note(string $id, array $fields): void
@@ -897,6 +901,7 @@ final class Fleet
             unset($s['instances'][$id]);
             foreach ($s['instances'] as $x => $i) if (in_array($id, $i['links'] ?? [], true)) $s['instances'][$x]['links'] = array_values(array_diff($i['links'], [$id])); // recreated when next changed
         });
+        $this->tellCommons();
         $this->reloadCaddy();
     }
 
