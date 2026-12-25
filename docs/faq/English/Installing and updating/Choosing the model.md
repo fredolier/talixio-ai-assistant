@@ -96,7 +96,7 @@ Qwen 3.8 27B stop on 7 January 2027 and GLM 5.3 on 15 January 2027; on Mistral, 
 
 That list is written in the program, so it only changes with an update. **With a model inventory** (Talixio Cloud Inventory,
 since 1.263.0) the assistant learns of each stop by itself. Set its address and a read-only key in Settings → Model and
-budget → *Models that stop*. Once a day the assistant sends the names and prices of its models, nothing else, and reads the
+budget → *Models that stop*. Once a day the assistant sends the names and prices of its models and which ones you use, and reads the
 current prices, the end dates and what replaces each model. Then, for a model you use:
 
 - **an equivalent exists** (same provider, same region, same abilities, a close price): it is replaced two weeks before the
@@ -108,6 +108,10 @@ current prices, the end dates and what replaces each model. Then, for a model yo
 The top of the Models tab lists these models. There you can take another of the proposed models, or go back to the old one while
 it still answers. An embedding model is never replaced by itself, because the library would have to be indexed again. On AKI.IO only
 models processed in Germany are proposed. If the inventory cannot be reached, its last answer stays in use.
+
+Since 1.275.0 the assistant also tells the inventory which public libraries it is made of (their names and versions, nothing of
+yours). The inventory's page *À mettre à jour* then shows those with a known security flaw, and the version that fixes each. You
+have nothing to do: the fix comes with an update of the assistant.
 
 Reasoning models such as **gpt-oss** sometimes finish their work without a word: what they meant to say stays in their
 reasoning. The assistant then asks them once for the answer. If they still say nothing, the reply lists the actions run

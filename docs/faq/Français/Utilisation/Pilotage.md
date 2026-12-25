@@ -20,12 +20,21 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   en ce moment. À droite, la session ouverte, ou l'outil ouvert par les boutons du haut (Nouvelle session, Connecter une
   machine, Autonomie, Ce que je sais ; ✕ le ferme). Sur téléphone, la liste prend l'écran, et ce que vous ouvrez la
   recouvre, avec ‹ pour revenir.
+  Les sessions terminées depuis plus d'une heure sont repliées sous une ligne (*3 sessions terminées*), avec la branche
+  laissée par celles de votre équipe d'agents (depuis la 1.274.0).
 - **Autoriser / Refuser depuis la liste.** Une carte de demande d'autorisation porte ses propres boutons *Autoriser* et
   *Refuser* : inutile d'ouvrir la session.
 - **Cliquez une carte** (ou Entrée dessus) pour lire le fil de la session à droite (vos demandes, ses réponses, mises en
   forme comme écrites, avec listes, titres et code ; les demandes d'autorisation ; ce que vous avez envoyé d'ici et quand
   c'est arrivé) et lui répondre dans la zone fixée en bas (sur ordinateur, Entrée envoie et Maj+Entrée va à la ligne). Une session ouverte
   depuis *À vous* y reste pendant que vous la lisez, au lieu de filer dans Au calme sous vos yeux.
+  - **Voir qu'elle travaille** (1.274.0) : au-dessus de la zone de réponse, trois points animés et *Au travail depuis 4 min*,
+    avec ce qu'elle exécute quand elle le dit. Sans nouvelles depuis cinq minutes, les points s'arrêtent et l'heure de son
+    dernier signe s'affiche : une longue commande, ou une session coupée.
+  - **Rester à la fin** (1.274.0) : la conversation s'ouvre sur le dernier message et suit ce qui s'écrit. Remontez pour
+    lire, elle ne bouge plus ; *Nouveaux messages* vous ramène à la fin.
+  - **Tâche en arrière-plan terminée** ou **échouée** : une note que Claude Code s'écrit à lui-même quand une commande
+    lancée à côté se termine. Touchez la ligne pour voir laquelle. Rien ne vous est demandé.
   - **Répondre** : le texte part à la session. Une session qui a terminé son tour est réveillée et reprend le travail ; une
     session encore occupée le reçoit à la fin de son tour en cours. Le message après l'envoi dit lequel (*Envoyé* ou
     *En attente*).

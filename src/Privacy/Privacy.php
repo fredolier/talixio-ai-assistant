@@ -429,7 +429,7 @@ final class Privacy
         $level = $this->effective();
         $allowed = self::$allowOnce || $purpose === 'notify' // notifications say nothing at these levels
             || $purpose === 'billing' // reads the provider's own cost figures, sends no content
-            || $purpose === 'inventory' // names and prices of models (ModelUpdates), sends no content
+            || $purpose === 'inventory' // names and prices of models, names of public libraries (ModelUpdates), sends no content
             || $level === 'internal'
             || ($level === 'confidential' && in_array($purpose, ['model', 'vision'], true) && $svc['id'] === $this->modelService() && $this->modelBlocked('confidential') === null)
             || ($level === 'confidential' && in_array($purpose, ['embeddings', 'transcription'], true) && self::isSovereign($svc['id'])) // stays in Europe, business terms

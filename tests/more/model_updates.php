@@ -7,7 +7,8 @@ use Talixio\{App, HouseRefused, ModelUpdates};
 $dir = test_dir('model-updates');
 $port = free_port(); $answer = "$dir/answer.json"; $seen = "$dir/seen.json";
 file_put_contents("$dir/inventory.php", '<?php
-file_put_contents(' . var_export($seen, true) . ', json_encode(["path" => $_SERVER["REQUEST_URI"], "auth" => $_SERVER["HTTP_AUTHORIZATION"] ?? "", "body" => json_decode(file_get_contents("php://input"), true)]));
+file_put_contents(' . var_export($seen, true) . ' . (str_ends_with($_SERVER["REQUEST_URI"], "/software") ? ".software" : ""), json_encode(["path" => $_SERVER["REQUEST_URI"], "auth" => $_SERVER["HTTP_AUTHORIZATION"] ?? "", "body" => json_decode(file_get_contents("php://input"), true)]));
+if (str_ends_with($_SERVER["REQUEST_URI"], "/software")) { http_response_code(404); exit("{}"); }
 $a = file_get_contents(' . var_export($answer, true) . '); if ($a === "") http_response_code(500); header("Content-Type: application/json"); echo $a;');
 $srv = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", "$dir/inventory.php"], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
 register_shutdown_function(function () use ($srv) { proc_terminate($srv); });
@@ -29,12 +30,18 @@ $says($stop());
 $fresh([], function (App $app) use ($now, $seen, $models, $env) {
     $u = $app->modelUpdates();
     $r = $u->tick($now); $s = json_decode(file_get_contents($seen), true);
-    check('the inventory receives names and prices, with the key', $s['path'] === '/api/v1/models/check' && $s['auth'] === 'Bearer tix_read' && in_array(['provider' => 'aki', 'model' => 'old-tl5'], $s['body']['models'], true)
-        && !array_diff(array_unique(array_merge(...array_map('array_keys', $s['body']['models']))), ['provider', 'model', 'kind', 'price_in', 'price_out']) && array_keys($s['body']) === ['models'], json_encode($s['path']));
+    check('the inventory receives names and prices, with the key', $s['path'] === '/api/v1/models/check' && $s['auth'] === 'Bearer tix_read' && in_array(['provider' => 'aki', 'model' => 'old-tl5', 'used' => true], $s['body']['models'], true)
+        && !array_diff(array_unique(array_merge(...array_map('array_keys', $s['body']['models']))), ['provider', 'model', 'kind', 'price_in', 'price_out', 'used']) && array_keys($s['body']) === ['models'], json_encode($s['path']));
+    $used = fn(array $s) => array_values(array_map(fn($m) => $m['model'], array_filter($s['body']['models'], fn($m) => ($m['used'] ?? null) === true)));
+    check('the models in use are marked, the rest of the catalogue is not', count($s['body']['models']) > 10 && !array_diff($used($s), ['old-tl5', 'kolibri-1-tl5']) && count($used($s)) === 2, json_encode($used($s)));
+    $made = json_decode(file_get_contents("$seen.software"), true);
+    check('the inventory is told what the assistant is made of, and nothing else', $made['path'] === '/api/v1/software' && $made['auth'] === 'Bearer tix_read' && $made['body'] === Talixio\Components::all(), json_encode(array_keys($made['body'])));
     check('no local model is sent', !array_filter($s['body']['models'], fn($m) => $m['provider'] === 'local'));
     check('an equivalent model replaces the one that stops, everywhere it is used', $r['switched'] === ['aki/old-tl5'] && $models($app) === ['fast' => 'kolibri-1-tl5', 'standard' => 'new-tl5', 'deep' => 'new-tl5'], json_encode([$r, $models($app)]));
     check('after a restart it is still replaced', $models(App::fromEnv())['standard'] === 'new-tl5');
     check('the second day says nothing more', $u->tick($now + 86400) === ['switched' => [], 'asked' => []]);
+    $day2 = $used(json_decode(file_get_contents($seen), true));
+    check('once replaced, the new model is the one in use', in_array('new-tl5', $day2, true) && !in_array('old-tl5', $day2, true), json_encode($day2));
     check('the page shows it, with what else could replace it', ($i = $u->view()['items'][0]) && $i['to'] === 'new-tl5' && $i['by'] === 'auto' && array_column($i['choices'], 'model') === ['new-tl5', 'other-tl5'], json_encode($i));
     check('a budget counts the price read in the inventory', $app->pricingFor($app->mainCfg)->priceFor('new-tl5') === [0.3, 1.2]);
     $u->decide('aki', 'old-tl5', null, $now);
