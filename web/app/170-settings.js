@@ -28,11 +28,16 @@ const fold = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '
 function setSection() {
   const p = location.hash.split('/')[1] || '';
   const id = SET_ALIAS[p] || p;
-  return SET_SECTIONS.some(s => s[0] === id) ? id : (state.setSection || 'essentials');
+  return SET_SECTIONS.some(s => s[0] === id) ? id : location.hash.startsWith('#settings') ? 'home' : state.setSection || 'home';
+}
+/** Another section starts at its top: under the page's head, or on a phone from the bar that says where one is. */
+function sectionTop(page) {
+  const top = matchMedia('(max-width: 760px)').matches ? 0 : page.querySelector('.set-layout').offsetTop - 8;
+  if (page.scrollTop > top) page.scrollTop = top;
 }
 function showSection(id, scroll = true) {
   id = SET_ALIAS[id] || id;
-  if (!SET_SECTIONS.some(s => s[0] === id)) id = 'essentials';
+  if (!SET_SECTIONS.some(s => s[0] === id)) id = 'home';
   state.setSection = id;
   if ($('#set-search').value) { $('#set-search').value = ''; setSearch(); }
   document.querySelectorAll('#view-settings .set-sec').forEach(s => { s.hidden = s.dataset.sec !== id; });
@@ -40,8 +45,8 @@ function showSection(id, scroll = true) {
   if (id === 'assistants') fedLoad();
   document.querySelectorAll('#set-nav a, #set-chips a').forEach(a => { a.classList.toggle('on', a.dataset.sec === id); a.setAttribute('aria-current', a.dataset.sec === id ? 'page' : 'false'); });
   $('#set-chips a.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  if (location.hash !== '#settings/' + id) history.replaceState(null, '', '#settings/' + id);
-  if (scroll) { const pg = $('#view-settings'); const top = $('#view-settings .set-layout').offsetTop; if (pg.scrollTop > top) pg.scrollTop = top - 8; }
+  const at = id === 'home' ? '#settings' : '#settings/' + id; if (location.hash !== at) history.replaceState(null, '', at);
+  if (scroll) { sectionTop($('#view-settings')); }
   asstNav();
 }
 /** Each section's word on its state: [dot class, text]. */
@@ -61,11 +66,11 @@ function renderSetNav() {
 }
 /** The band at the top: what needs a look, each point opening its section. */
 function setHealth() {
-  const s = state.status || {}, i = state.setInfo, pts = [];
+  const s = state.status || {}, i = state.setInfo, pts = [], server = !simpleOn() && !houseRules().includes('settings'); // the server is someone else's
   if (s.model_problem) pts.push(['model', t('The AI model is not set up')]);
   if (s.budget?.state === 'blocked') pts.push(['model', t('The budget is reached')]);
-  if (state.status && !s.worker_online) simpleOn() || pts.push(['system', t('The background worker is not running')]);
-  if (i.update && !simpleOn()) pts.push(['system', t('An update is available')]);
+  if (server && state.status && !s.worker_online) pts.push(['system', t('The background worker is not running')]);
+  if (i.update && server) pts.push(['system', t('An update is available')]);
   if (i.totp === false && !i.mailstep) pts.push(['security', t('Two-step sign-in is off')]);
   const b = $('#set-health');
   b.hidden = simpleOn() && !pts.length; b.classList.toggle('warn', pts.length > 0); b.classList.toggle('ok', !pts.length && !!state.status);
@@ -333,12 +338,13 @@ function renderGroups(groups) {
   }
   const page = $('#view-settings');
   page.oninput = page.onchange = e => { if (e.target.closest('.set-groups')) setDirty(); };
-  simpleSettings(); setDirty(); setAccounts(); showMsMail(); sectionTabs(state.setSection);
+  houseSettings(); simpleSettings(); setDirty(); setAccounts(); showMsMail(); sectionTabs(state.setSection);
   if ($('#set-search').value) setSearch();
   if (state.mb?.cat) mbApplyTab(); // keep the Models/Providers/Budget tabs showing the right cards after a re-render
 }
 /** Each settings section: one tab per card, one card at a time (all of them while searching). */
 function sectionTabs(id, pick) {
+  if (id === 'home') return setHome();
   if (id === 'model') return; // the model section has its own Models/Providers/Budget tabs (mb-tabs)
   const sec = $(`#view-settings .set-sec[data-sec="${id}"]`); if (!sec) return;
   const cards = [...sec.querySelectorAll(':scope > .set-card, .set-groups > .set-card')];
@@ -359,6 +365,7 @@ function sectionTabs(id, pick) {
     b.setAttribute('aria-selected', String(key(c, i) === cur)); b.textContent = (h?.textContent || '').trim() || t('More');
     b.onclick = () => sectionTabs(id, key(c, i)); bar.append(b);
   });
+  const on = bar.querySelector('[aria-selected=true]'); if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft; // one line of tabs on a phone
 }
 /** "Connect with Microsoft" under a mail group's Sign-in choice: Outlook / Microsoft 365 mail needs OAuth (XOAUTH2), not a password. */
 function msMailRow(purpose) {
@@ -471,12 +478,12 @@ async function loadPiiDict() {
   };
 }
 async function loadSettings() {
-  showSection(setSection(), false);
+  showSection(setSection(), setSection() !== state.setSection);
   setHealth();
   loadChannels().catch(e => toast(e.message));
   loadUpdate().catch(() => {});
   loadSecurity();
-  loadDevices(); loadPasskeys();
+  devicesAgain(); loadPasskeys();
   loadDav();
   loadEu(); loadAccCard(); loadPiiDict();
   loadModelCockpit().catch(e => { const b = $('#mb-models'); if (b) b.innerHTML = `<p class="bad small">${esc(e.message)}</p>`; });

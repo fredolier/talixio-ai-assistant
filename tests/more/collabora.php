@@ -253,6 +253,11 @@ check('stack: Collabora finds the domain on Caddy on their shared network, not t
     && str_contains($stack, "/^CADDY_DOMAIN_ALIAS=/d") // 1.102.4 wrote it behind a proxy: the public name does not answer from the server (1.102.5)
     && str_contains($cb[0], 'aliasgroup1: https://${DOMAIN}:443,https://.*\\.${DOMAIN}:443,http://${DOMAIN}:80,http://.*\\.${DOMAIN}:80'));
 check('stack: install-stack.sh --with-collabora keeps both profiles when models are on too', str_contains($inst, '--with-collabora) WITH_COLLABORA=1') && str_contains($inst, 'COMPOSE_PROFILES=') && str_contains($inst, 'WITH_COLLABORA=1'));
+// 1.254.0: "--scale ollama=0" started nothing but compose downloaded its image all the same: 3.5 GB for a server that never asked for it
+preg_match('/^PROFILES=.*$/m', $inst, $pl);
+$profiles = function (string $env, string $var = '') use ($w, $pl): string { file_put_contents("$w/stack.env", $env); return (string)shell_exec('WITHOUT_SEARCH=' . $var . ' ENV=' . escapeshellarg("$w/stack.env") . ' bash -euo pipefail -c ' . escapeshellarg($pl[0] . '; printf %s "$PROFILES"')); };
+check('stack: the search engine is there unless left out, and then its image is not even downloaded', preg_match('/\n  ollama:.*?profiles: \["search"\].*?\n\n/s', $compose) && !str_contains($inst, '--scale')
+    && $profiles('') === 'search,' && $profiles('', '1') === '' && $profiles("WITH_MODELS=1\nWITH_COLLABORA=1\n") === 'models,collabora,search,', $profiles(''));
 // 3.3: the stack's Collabora is reached at its address on this server: not an outside request, whatever the level
 putenv("TALIXIO_DATA_DIR=$w"); putenv('TALIXIO_COLLABORA_URL=https://office.example.com'); putenv("TALIXIO_COLLABORA_INTERNAL_URL=$coll");
 $app = App::fromEnv(); $app->setSpace((int)$vault['id']);

@@ -421,6 +421,7 @@ final class Config
         $c->featuresOff = array_values(array_unique(array_merge(Trade::off($c->trade, $e('TALIXIO_FEATURES_OFF', '')), Trade::withheld())));
         $c->guests = $e('TALIXIO_GUESTS', '0') === '1';
         $c->shell = in_array($e('TALIXIO_SHELL', 'off'), ['off', 'ask', 'auto'], true) ? $e('TALIXIO_SHELL', 'off') : 'off';
+        if ($c->shell === 'auto' && HouseRules::on('approvals')) $c->shell = 'ask'; // 1.257.0
         $c->shellNetwork = $e('TALIXIO_SHELL_NETWORK', '0') === '1';
         $c->shellTimeout = max(5, min(3600, (int)$e('TALIXIO_SHELL_TIMEOUT', '120')));
         $c->webPassword = $e('TALIXIO_WEB_PASSWORD');
@@ -521,7 +522,7 @@ final class Config
         $c->mailboxDrafts = $e('TALIXIO_MAILBOX_DRAFTS', 'Drafts');
         $c->mailboxSent = $e('TALIXIO_MAILBOX_SENT', 'Sent');
         $c->autoApprove = $list($e('TALIXIO_AUTO_APPROVE'));
-        $c->webBlocked = array_values(array_filter(array_map(fn($h) => self::siteOf($h), $list($e('TALIXIO_WEB_BLOCKED'))), 'strlen'));
+        $c->webBlocked = array_values(array_unique(array_filter([...array_map(fn($h) => self::siteOf($h), $list($e('TALIXIO_WEB_BLOCKED'))), ...(HouseRules::active()['sites'] ?? [])], 'strlen'))); // theirs, and the organisation's
         $c->webTrusted = array_values(array_filter(array_map(fn($h) => self::siteOf($h), $list($e('TALIXIO_WEB_TRUSTED'))), 'strlen'));
         $c->webSearchTrusted = $e('TALIXIO_WEB_SEARCH_TRUSTED', '0') === '1';
         $c->euLockMode = strtolower($e('TALIXIO_EU_LOCK_MODE', 'enforce')) === 'observe' ? 'observe' : 'enforce'; // anything but observe refuses

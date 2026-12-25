@@ -253,6 +253,7 @@ final class App
     public function documents(): Documents { return new Documents($this); }
     public function legifrance(): Legifrance { return new Legifrance($this); }
     public function eurlex(): Eurlex { return new Eurlex($this); }
+    public function lawCheck(): LawCheck { return new LawCheck($this); }
     public function approvals(): Approvals { return new Approvals($this); }
     public function voiceRules(): VoiceRules { return new VoiceRules($this); }
     public function taliaQuestions(): TaliaQuestions { return new TaliaQuestions($this); }
@@ -260,6 +261,7 @@ final class App
     public function taliaWake(): TaliaWake { return new TaliaWake($this); }
     public function taliaVoice(): TaliaVoice { return new TaliaVoice($this); }
     public function taliaPc(): TaliaPc { return new TaliaPc($this); }
+    public function taliaGet(): TaliaGet { return new TaliaGet($this); }
     public function gestures(): Gestures { return new Gestures($this); }
     public function quotas(): Quotas { return new Quotas($this); }
     public function watchers(): Watchers { return new Watchers($this); }
@@ -282,8 +284,11 @@ final class App
     public function shares(): Shares { return new Shares($this); }
     public function theme(): Theme { return new Theme($this->cfg); }
     public function trade(): Trade { return new Trade($this); }
+    public function demoMatter(): DemoMatter { return new DemoMatter($this); }
     public function aiGauge(): AiGauge { return new AiGauge($this); }
     public function guests(): Guests { return $this->guests ??= new Guests($this); }
+    public function commons(): Commons { return new Commons($this); } // the container that holds a firm's common library
+    public function commonsClient(): CommonsClient { return new CommonsClient($this); } // … and a colleague's assistant, which asks it
     public function privacy(): Privacy { return $this->privacy ??= new Privacy($this); }
     public function backup(): Backup { return new Backup($this); }
     public function updater(): Updater { return new Updater($this); }

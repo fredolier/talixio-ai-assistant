@@ -232,7 +232,7 @@ function mdAutosave(rte, f, tab) {
 /** What the open page has not saved yet, saved now (it is left, or the server is about to be asked for its text). */
 const viewerFlush = () => (viewerEd?.save && ftabOf(lib.file?.id)?.dirty ? viewerEd.save() : Promise.resolve(true));
 document.addEventListener('visibilitychange', () => { if (document.hidden) viewerFlush(); });
-$('#viewer').addEventListener('pointerdown', e => { if (e.target.closest('.viewer-actions, #viewer-versions, #viewer-assist, #viewer-pii')) viewerFlush(); });
+$('#viewer').addEventListener('pointerdown', e => { if (e.target.closest('.viewer-actions, #viewer-versions, #viewer-assist, #viewer-refs, #viewer-pii')) viewerFlush(); });
 addEventListener('beforeunload', e => { // what cannot be sent on its own, or was refused: the browser asks before leaving
   const L = ftabs.list.filter(x => x.auto && x.dirty);
   if (!L.length || (L.length === 1 && L[0].id === lib.file?.id && viewerEd?.last?.())) return;

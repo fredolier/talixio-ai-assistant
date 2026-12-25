@@ -136,6 +136,7 @@ final class Scripts
     /** Has the user approved this exact code (it may have been changed since, on disk or by a newer save)? */
     public function approved(string $name): bool
     {
+        if (HouseRules::on('approvals')) return false; // 1.257.0: asked each time
         $c = $this->read($name);
         return $c !== null && hash_equals($this->app->store->get('script_ok_' . Skills::slug($name)), hash('sha256', $c));
     }

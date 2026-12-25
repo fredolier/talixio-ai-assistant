@@ -147,7 +147,7 @@ if [ -n "$WITH_COLLABORA" ] || grep -q '^WITH_COLLABORA=1' "$ENV" 2>/dev/null; t
   sed -i '/^WITH_COLLABORA=/d' "$ENV"; echo 'WITH_COLLABORA=1' >> "$ENV"
 fi
 # the optional services asked for, together (compose reads one list)
-PROFILES="$(grep -q '^WITH_MODELS=1' "$ENV" && printf 'models,'; grep -q '^WITH_COLLABORA=1' "$ENV" && printf 'collabora,'; true)"
+PROFILES="$(grep -q '^WITH_MODELS=1' "$ENV" && printf 'models,'; grep -q '^WITH_COLLABORA=1' "$ENV" && printf 'collabora,'; [ -n "${WITHOUT_SEARCH:-}" ] || printf 'search,'; true)"
 sed -i '/^COMPOSE_PROFILES=/d' "$ENV"; unset COMPOSE_PROFILES; [ -n "$PROFILES" ] && echo "COMPOSE_PROFILES=${PROFILES%,}" >> "$ENV"
 set -a; . "$ENV"; set +a
 docker tag "$BASE_TAG" talixio-base:current
@@ -198,7 +198,7 @@ if systemctl is-active -q ollama 2>/dev/null; then
 fi
 
 say "Starting the stack"
-docker compose -f "$STACK/compose.yml" --env-file "$ENV" up -d --remove-orphans ${WITHOUT_SEARCH:+--scale ollama=0}
+docker compose -f "$STACK/compose.yml" --env-file "$ENV" up -d --remove-orphans
 for i in $(seq 1 30); do docker exec talixio-agent php -r 'exit(0);' 2>/dev/null && break; sleep 1; done
 
 [ -z "$ASKED_SEARCH" ] || docker exec talixio-agent php /opt/talixio/deploy/docker/fleetctl.php choose ollama "$ASKED_SEARCH"

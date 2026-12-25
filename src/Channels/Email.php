@@ -54,8 +54,10 @@ final class Email
     {
         $app = $this->app;
         $base = $app->shares()->baseUrl();
-        return MailTemplate::page($markdown, $page + [
-            'app' => $app->cfg->name, 'base' => $base, 'url' => '',
+        $theme = $app->theme(); $shown = $theme->organisation() ?: $app->cfg->name;
+        if (($page['color'] ?? '') === '') unset($page['color']); // not in a space, or a space without a colour: the customer's
+        return MailTemplate::page($markdown, $page + $theme->forMail() + [
+            'app' => $shown, 'base' => $base, 'url' => '',
             'button' => I18n::t($app, 'Open {name}', ['name' => $app->cfg->name]),
             'footer' => I18n::t($app, 'Sent by {name}, your assistant.', ['name' => $app->cfg->name]),
         ]);

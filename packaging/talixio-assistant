@@ -56,7 +56,8 @@ try {
     ksort($opt);
     $up = $agentUp(); $changes = [];
     if (!$up || ($done['version'] ?? '') !== $version || ($done['options'] ?? []) !== $opt) {
-        $changes[] = "server: version $version" . (isset($done['version']) ? " (was {$done['version']})" : ', first installation');
+        $was = $done['version'] ?? '';
+        $changes[] = "server: version $version" . match (true) { $was === '' => ', first installation', $was !== $version => " (was $was)", !$up => ', started again', default => ', other options' };
         if (!$check) {
             $a = ["$lib/deploy/docker/install-stack.sh", '--domain', $opt['domain']];
             if (!empty($opt['email'])) array_push($a, '--email', $opt['email']);
@@ -69,8 +70,10 @@ try {
             file_put_contents("$var/installed.new", json_encode(['version' => $version, 'options' => $opt])); rename("$var/installed.new", "$var/installed");
         }
     }
-    if ($check && !$up) {
-        foreach ($file['clients'] ?? [] as $client => $c) foreach (array_keys($c['people'] ?? []) as $id) $changes[] = "new assistant $id ($client)";
+    if ($check && $changes) { // a server not there yet, or of another version: it may not know what this file says
+        $there = $up ? array_map(fn($l) => strtok($l, "\t"), explode("\n", trim($fleet(['list'], [])[1]))) : [];
+        foreach ($file['clients'] ?? [] as $client => $c) foreach (array_keys($c['people'] ?? []) as $id) if (!in_array((string)$id, $there, true)) $changes[] = "new assistant $id ($client)";
+        if ($up) $changes[] = 'the other changes of the file are known once the server has this version';
         $say(['changes' => $changes]);
     }
     unset($file['email'], $file['behind_proxy']);

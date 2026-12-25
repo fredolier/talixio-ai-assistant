@@ -22,14 +22,15 @@ final class MailTemplate
     private const TABLE = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed';
 
     /**
-     * @param array{title?:string, app?:string, space?:string, color?:string, url?:string, button?:string, footer?:string, base?:string} $o
+     * @param array{title?:string, app?:string, space?:string, color?:string, url?:string, button?:string, footer?:string, base?:string, logo?:string} $o
+     * logo: the customer's, as a data: address (ThemeIcon::mail), in place of the coloured dot.
      * base: the app's address, to turn relative links (#lib/…, /fred/…) into ones that work from a mail app.
      */
     public static function page(string $markdown, array $o = []): string
     {
         $e = fn(string $s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
         $accent = preg_match('/^#[0-9a-f]{6}$/i', $o['color'] ?? '') ? strtolower($o['color']) : self::ACCENT;
-        $title = trim($o['title'] ?? '');
+        $title = trim($o['title'] ?? ''); $logo = str_starts_with($o['logo'] ?? '', 'data:image/png;base64,') ? $o['logo'] : '';
         $md = self::dropTitle(self::headings(self::bullets($markdown)), $title);
         $body = self::shortLinks(self::body($md, $accent, $o['base'] ?? ''));
         // the assistant's mail loads nothing from outside when it is opened: an image becomes a link to it (1.41.4)
@@ -43,7 +44,7 @@ final class MailTemplate
               . $e($o['button'] ?? 'Open') . '</a></td></tr></table>'
             : '';
         $head = $label === '' ? '' : '<tr><td style="padding:0 6px 12px;font-family:' . self::FONT . ';font-size:13px;font-weight:600;color:' . self::MUTED . '">'
-            . '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' . $accent . ';margin-right:7px;vertical-align:1px"></span>' . $e($label) . '</td></tr>';
+            . ($logo !== '' ? '<img src="' . $e($logo) . '" alt="" height="' . intdiv(ThemeIcon::MAIL_HEIGHT, 2) . '" style="height:' . intdiv(ThemeIcon::MAIL_HEIGHT, 2) . 'px;width:auto;max-width:180px;border:0;border-radius:6px;vertical-align:middle;margin-right:12px">' : '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' . $accent . ';margin-right:7px;vertical-align:1px"></span>') . $e($label) . '</td></tr>';
         $h1 = $title === '' ? '' : '<h1 style="margin:0 0 18px;font-family:' . self::FONT . ';font-size:22px;line-height:1.3;font-weight:700;color:' . self::INK . '">' . $e($title) . '</h1>';
         $footer = trim($o['footer'] ?? '');
         return self::document($title, self::preheader($md),
@@ -150,6 +151,7 @@ final class MailTemplate
         if (preg_match('#^https?://([^/]*\.)?example(\.(com|org|net))?(:\d+)?(/.*)?$#i', $href, $m)) $href = ($m[5] ?? '') !== '' ? $m[5] : '/';
         if ($href === '' || preg_match('#^(https?:|mailto:|tel:)#i', $href)) return $href;
         if (preg_match('#^(?:/[\w-]+)?/files/(\d+)(?:\#p(\d+))?#', $href, $m)) $href = "#file/{$m[1]}" . (isset($m[2]) ? "/p{$m[2]}" : ''); // a document of the library: opened in the app
+        if (preg_match('#^(?:/[\w-]+)?/commons/(\d+)$#', $href, $m)) $href = "#commons/doc/{$m[1]}"; // … of the common library
         if ($base === '' || !preg_match('#^https?://#i', $base)) return '';
         $base = rtrim($base, '/');
         if (str_starts_with($href, '#')) return "$base/$href";

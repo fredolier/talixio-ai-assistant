@@ -8,7 +8,7 @@
 const PALETTE_VIEWS = [['home', 'Today', 'home day agents live numbers'], ['chat', 'Chat', 'conversation message'], ['inbox', 'To handle', 'inbox approvals agents questions waiting'], ['notifications', 'Notifications', 'inbox to handle'], ['board', 'Tasks', 'board kanban todo'],
   ['library', 'Files', 'library documents'], ['people', 'People', 'contacts'], ['mail', 'Mail', 'email inbox'], ['tasks', 'Automations', 'routines schedules reminders'],
   ['jobs', 'Background work', 'background jobs missions'], ['pilotage', 'Pilotage', 'director roles'], ['apps', 'Apps', 'applications'], ['memory', 'Memory', 'remember'],
-  ['privacy', 'Privacy', 'confidentiality masking'], ['activity', 'Usage', 'activity costs budget'], ['settings', 'Settings', 'preferences configuration']];
+  ['privacy', 'Privacy', 'confidentiality masking'], ['activity', 'Usage', 'activity costs budget'], ['account', 'My account', 'sign-in devices password passkeys language theme sign out'], ['settings', 'Settings', 'preferences configuration']];
 /** Goes to a view (unless it is the one shown), then resolves once the router has run. */
 const paletteGo = v => new Promise(r => {
   if ((location.hash.slice(1).split('/')[0] || 'chat') === v) return r();
@@ -117,8 +117,8 @@ function libNext() {
   const swap = (sel, name) => document.querySelectorAll(sel).forEach(b => { const old = b.querySelector(':scope > svg'); if (old) old.outerHTML = icon(name); else b.insertAdjacentHTML('afterbegin', icon(name)); });
   for (const [sel, name] of [['#lib-tree-btn', 'panel-left'], ['#lib-back', 'chevron-left'], ['#lib-up', 'chevron-up'], ['#lib-search-toggle', 'search'],
     ['#lib-search .lib-search-go', 'search'], ['.lib-views [data-view=details]', 'list'], ['.lib-views [data-view=list]', 'menu'], ['.lib-views [data-view=tiles]', 'layout-grid'],
-    ['#lib-prev-btn', 'panel-right'], ['#lib-changes', 'history'], ['#lib-view-btn', 'sliders-horizontal'], ['#lib-folder-menu', 'ellipsis-vertical'], ['#viewer-close', 'x'], ['#viewer-fs', 'maximize'], ['#viewer-assist-btn', 'sparkles'],
-    ['#viewer-ask', 'message-square'], ['#viewer-download', 'download'], ['#viewer-share', 'link']]) swap(sel, name);
+    ['#lib-prev-btn', 'panel-right'], ['#lib-changes', 'history'], ['#lib-view-btn', 'sliders-horizontal'], ['#lib-folder-menu', 'ellipsis-vertical'], ['#comm-more', 'ellipsis-vertical'], ['#viewer-close', 'x'], ['#viewer-fs', 'maximize'], ['#viewer-assist-btn', 'sparkles'],
+    ['#viewer-ask', 'message-square'], ['#viewer-download', 'download'], ['#viewer-share', 'link'], ['#viewer-refs-btn', 'list-checks']]) swap(sel, name);
   for (const sel of ['#lib-add', '#lib-sel-clear']) { // a text glyph (＋, ✕) becomes the icon; the label span stays
     const b = $(sel), glyph = [...b.childNodes].find(n => n.nodeType === 3 && /[＋✕]/.test(n.data));
     if (glyph) glyph.replaceWith(document.createRange().createContextualFragment(icon(sel === '#lib-add' ? 'plus' : 'x')));

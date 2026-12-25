@@ -194,7 +194,7 @@ final class Apps
             if ($s['type'] !== 'mcp') continue;
             $srv = $servers[$s['server']] ?? null;
             $out[$s['server']] ??= ['server' => $s['server'], 'installed' => $srv !== null, 'recipe' => $a['origin']['connectors'][$s['server']] ?? null, 'tools' => []];
-            $out[$s['server']]['tools'][$s['tool']] = ['tool' => $s['tool'], 'allowed' => $srv !== null && in_array($s['tool'], array_map('strval', (array)($srv['read_only'] ?? [])), true)];
+            $out[$s['server']]['tools'][$s['tool']] = ['tool' => $s['tool'], 'allowed' => $srv !== null && in_array($s['tool'], $this->app->mcp()->readsOf($srv), true)];
         }
         return array_values(array_map(fn($n) => ['tools' => array_values($n['tools'])] + $n, $out));
     }
@@ -349,7 +349,7 @@ final class Apps
             $mcp = $this->app->mcp();
             $srv = $mcp->servers()[$src['server']] ?? throw new \RuntimeException("no connector {$src['server']}");
             // only a tool you marked as only reading, in Settings → Connectors: an app never changes anything through a connector
-            if (!in_array($src['tool'], array_map('strval', (array)($srv['read_only'] ?? [])), true))
+            if (!in_array($src['tool'], $mcp->readsOf($srv), true))
                 throw new \RuntimeException("the tool {$src['tool']} of {$src['server']} is not marked as only reading (Settings → Connectors)");
             $args = array_map(fn($v) => is_string($v) ? self::fill($v, $params, false) : $v, $src['args']);
             $body = $mcp->call($src['server'], $src['tool'], $args);
@@ -360,6 +360,7 @@ final class Apps
         } else {
             $s = $this->app->scripts();
             if (!$this->app->shell()->enabled() || $s->read($src['script']) === null) throw new \RuntimeException("no script named '{$src['script']}'");
+            HouseRules::refuse('approvals'); // a script asks each time, and nobody is there to answer
             if (!$s->approved($src['script']) && $this->app->cfg->shell === 'ask') throw new \RuntimeException("the script {$src['script']} changed since you approved it: run it once in the chat");
             $args = array_map(fn($a) => self::fill($a, $params, false), $src['args']);
             foreach ($args as $a) if (str_starts_with($a, '-')) throw new \InvalidArgumentException('a script argument may not start with -');

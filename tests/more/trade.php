@@ -18,6 +18,8 @@ $a = $fresh(); $all = $names($a->tools);
 $st = $a->trade()->status();
 check('trade: nothing chosen, nothing out of sight, no word changed, no setting added', $a->cfg->trade === '' && $a->cfg->featuresOff === [] && $st['views'] === [] && (array)$st['words'] === [] && $st['ideas'] === []
     && $st['level'] === 'internal' && $a->trade()->prompt() === '' && !Env::saved('TALIXIO_GUESTS') && !$a->cfg->guests && $a->tools->offered() === $a->tools, json_encode($st));
+$env(['TALIXIO_PROVIDER' => 'echo', 'TALIXIO_SOVEREIGN_ONLY' => '1']); $locked = $fresh()->trade()->european(); $env(['TALIXIO_PROVIDER' => 'echo', 'TALIXIO_TRADE' => 'lawyer']);
+check('trade: the Europe lock or a lawyer asks for a European model, nothing else does', !$a->trade()->european() && $locked && $fresh()->trade()->european()); $env(['TALIXIO_PROVIDER' => 'echo']);
 $plain = $a->agent()->systemPrompt();
 
 // --- every profession is made of what exists
@@ -32,8 +34,12 @@ $fr = fn(string $s) => \Talixio\I18n::tl('fr', $s);
 foreach (Trade::TRADES as $id => $t) {
     foreach (array_diff($t['off'], array_keys(Trade::FEATURES)) as $x) $bad[] = "$id: feature $x";
     foreach ($t['start'] as $k => $v) if (!isset($settings[$k]) || $settings[$k]['type'] === 'secret') $bad[] = "$id: setting $k";
-    if (array_keys($t['words']['en']) !== array_keys($t['words']['fr'])) $bad[] = "$id: words of the two languages";
-    foreach (array_keys($t['words']['fr']) as $w) if ($fr($w) === $w) $bad[] = "$id: « $w » is not a text of the interface";
+    foreach ($t['words'] as $w => $said) {
+        if ($fr($w) === $w) $bad[] = "$id: « $w » is not a text of the interface";
+        $holes = fn(string $x) => preg_match_all('/\{\w+\}/', $x, $m) ? (sort($m[0]) ? $m[0] : []) : [];
+        if (count($said) !== 2 || array_filter($said, fn($x) => trim($x) === '' || $holes($x) !== $holes($w))) $bad[] = "$id: « $w » is not said in the two languages, with the same {placeholders}";
+        if ($id === 'lawyer' && preg_match('/\bspaces?\b(?! name| general)/i', str_replace('/space', '', $said[0])) || $id === 'lawyer' && preg_match('/\bespaces?\b/iu', str_replace('/espace', '', $said[1]))) $bad[] = "$id: « $w » still says space";
+    }
     foreach ([$t['name'], $t['about'], ...$t['ideas']] as $s) if ($fr($s) === $s) $bad[] = "$id: « $s » has no French";
 }
 foreach (Trade::FEATURES as [$label, $about]) if ($fr($about) === $about) $bad[] = "« $about » has no French";

@@ -31,9 +31,11 @@ try {
             break;
         case 'colleagues': // the clock of the managers' pages; without a manager, one reading of fleet.json
             $agent = new Talixio\FleetColleagues($fleet, getenv('TALIXIO_STATE_DIR') ?: '/state');
+            $commons = new Talixio\FleetCommons($fleet, getenv('TALIXIO_STATE_DIR') ?: '/state'); // … and each firm's common library told of its people
             for (;;) {
                 sleep(10);
-                try { foreach ($agent->tick() as $l) echo date('c'), " $l\n"; } catch (Throwable $e) { echo date('c'), ' ', $e->getMessage(), "\n"; }
+                foreach ([$commons, $agent] as $clock)
+                    try { foreach ($clock->tick() as $l) echo date('c'), " $l\n"; } catch (Throwable $e) { echo date('c'), ' ', $e->getMessage(), "\n"; }
             }
         case 'mail':
             $m = json_decode((string)stream_get_contents(STDIN), true);

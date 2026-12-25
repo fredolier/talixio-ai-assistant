@@ -68,7 +68,21 @@ final class Smtp
             . rtrim(chunk_split(base64_encode($body), 76, "\r\n")) . "\r\n";
         $more = '';
         foreach ($parts as $type => $body) $more .= $part($type, $body);
-        return $out . "\r\n" . $part('text/plain', $markdown) . $part('text/html', $html) . $more . "--$b--";
+        return $out . "\r\n" . $part('text/plain', $markdown) . self::htmlPart($html, $b, $part) . $more . "--$b--";
+    }
+
+    /** The HTML and the pictures written in it (data: addresses, which mail apps do not show), attached and named by it. */
+    private static function htmlPart(string $html, string $b, callable $part): string
+    {
+        $pics = [];
+        $html = (string)preg_replace_callback('#(<img\b[^>]*\bsrc=")data:(image/(?:png|jpeg|gif));base64,([A-Za-z0-9+/=]+)"#', function ($m) use (&$pics) {
+            $id = 'p' . substr(hash('sha256', $m[3]), 0, 16) . '@talixio'; $pics[$id] = [$m[2], $m[3]];
+            return $m[1] . "cid:$id\"";
+        }, $html);
+        if (!$pics) return $part('text/html', $html);
+        $r = 'r' . substr($b, 1); $out = "--$b\r\nContent-Type: multipart/related; type=\"text/html\"; boundary=\"$r\"\r\n\r\n" . str_replace("--$b\r\n", "--$r\r\n", $part('text/html', $html));
+        foreach ($pics as $id => [$type, $data]) $out .= "--$r\r\nContent-Type: $type\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <$id>\r\nContent-Disposition: inline\r\n\r\n" . rtrim(chunk_split($data, 76, "\r\n")) . "\r\n";
+        return "$out--$r--\r\n";
     }
 
     private static function encodeMailbox(string $m): string

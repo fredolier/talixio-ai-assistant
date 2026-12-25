@@ -34,6 +34,8 @@ function people() {
 }
 const personOf = id => people().find(p => p.all.some(a => a.id === id));
 const assistant = id => state.instances.find(p => p.id === id);
+/** The common library of a client (FleetCommons): nobody's assistant, so never among the people. */
+const libraryOf = client => (state.libraries || []).find(p => p.client === client);
 const labelOf = p => nameParts(p)[1] || p.name || p.id;
 const clientName = id => state.clients?.[id]?.name || id;
 
@@ -48,7 +50,7 @@ function personRow(p, on) {
     go: 'person/' + p.id, cls: p.id === on ? 'on' : '' });
 }
 const seatsOf = id => ({ used: state.instances.filter(p => p.client === id && !p.suspended).length, all: state.clients?.[id]?.seats || 0 });
-const seatsText = id => { const s = seatsOf(id); return s.all ? t('{n} of {all} places used', { n: s.used, all: s.all }) : t('{n} people', { n: s.used }); };
+const seatsText = id => { const s = seatsOf(id); return s.all ? t(s.used === 1 ? '1 of {all} places used' : '{n} of {all} places used', { n: s.used, all: s.all }) : t('{n} people', { n: s.used }); };
 const seatDots = id => { const s = seatsOf(id); return s.all && s.all <= 20 ? `<div class="adm-seats" aria-hidden="true">${Array.from({ length: s.all }, (_, i) => `<i${i < s.used ? ' class="f"' : ''}></i>`).join('')}</div>` : ''; };
 
 function peopleList(arg) {

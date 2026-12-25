@@ -83,7 +83,7 @@ final class TeamFiles
         $tmp = tempnam(sys_get_temp_dir(), 'team');
         try {
             if (file_put_contents($tmp, $bytes) !== strlen($bytes)) throw new \RuntimeException('no room to store it');
-            $this->app->store->set('guest_files', '1'); // from now on, what the library's tools read is checked against such files
+            $this->app->fileRepository()->hasGuestFiles(); // from now on, what the library's tools read is checked against such files
             return $this->app->files()->save($tmp, $f['name'], '', self::folder($f, $objective), false, 'team');
         } finally { @unlink($tmp); }
     }

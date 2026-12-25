@@ -35,7 +35,7 @@ final class Worker
         $this->app->jobs()->recoverInterrupted();
         $this->app->files()->recoverInterrupted();
         try { (new Auth($this->app))->tellReset(); } catch (\Throwable $e) { Log::warn("sign-in reset: {$e->getMessage()}"); }
-        try { (new Faq($this->app))->sync(); } catch (\Throwable $e) { Log::warn("faq: {$e->getMessage()}"); } // the notes about this version, in /FAQ
+        if (!Commons::serves()) try { (new Faq($this->app))->sync(); } catch (\Throwable $e) { Log::warn("faq: {$e->getMessage()}"); } // the notes about this version, in /FAQ
         if ($this->app->store->get('briefing_tasks') === '') { // once: the morning briefing also lists the tasks board
             $this->app->store->q("UPDATE tasks SET prompt = REPLACE(prompt, ?, ?) WHERE title = 'Morning briefing'", ["3. Reminders and deadlines today and in the next 3 days (list_tasks, memory).",
                 "3. Tasks (board_list with all_spaces): overdue, due today and in the next 3 days, blocked ones; then the next routines and reminders (list_tasks)."]);
@@ -83,6 +83,7 @@ final class Worker
 
     private function work(int $now): void
     {
+        if (Commons::serves()) { $this->keepCommons($now); return; }
         $app = $this->app;
         $store = $app->store;
         $this->guard('jobs', fn() => $app->jobs()->dispatch());
@@ -90,9 +91,7 @@ final class Worker
         $this->guard('gestures', fn() => $app->gestures()->remind());
         if ($now - $this->lastQuotas >= 60) { $this->lastQuotas = $now; $this->guard('quotas', fn() => $app->quotas()->check()); $this->guard('AI allowance', fn() => $app->aiGauge()->check()); } // adds up the month: once a minute is enough
         if (!Transfer::paused($store)) $this->guard('watchers', fn() => $app->watchers()->tick($now)); // 1.135.0 (J3-8): pages, certificates, dates; no model
-        $this->guard('talia wake', fn() => $app->taliaWake()->refresh()); // 1.164.0 (J6-1): the wake word's models, beside the app's build
-        $this->guard('talia pc', fn() => $app->taliaPc()->refresh()); // 1.219.0: talia-pc.exe, beside the app's build
-        $this->guard('talia app', fn() => $app->taliaApp()->refresh()); // 1.133.0: the Android app's newest build, signed here // 1.130.0: a quota at 80 % or 100 % warns once a month // 1.129.0: a gesture only you make, reminded when it is due // 1.116.0: a « yes » said aloud goes ahead once « stop » can no longer cancel it
+        $this->guard('talia downloads', fn() => $app->taliaGet()->follow()); // the Android app, talia-pc.exe, the wake word's models
         $this->guard('conductor', function () use ($app) { $c = $app->conductor(); if ($c->busy()) $c->poll(); }); // advance Tier-D code sessions only when any is live
         $this->guard('pilot', fn() => $app->pilot()->tick($now)); // the assistant looks at agents' questions
         if (!Transfer::paused($store) && $now - $this->lastFed >= 60) { $this->lastFed = $now; $this->guard('federation', fn() => $app->federation()->tick($now)); } // other people's assistants: poll, and the daily digest
@@ -194,6 +193,17 @@ final class Worker
         $this->guard('tasks calendar', fn() => $app->board()->syncGoogle());
         $this->guard('tasks reminder', fn() => $app->board()->remind($now));
         $this->guard('loose ends', fn() => $app->looseEnds()->nudge($now)); // 1.172.0: what newly hangs, once a day, no model
+    }
+
+    /** 1.259.0: a firm's common library has nobody of its own: its documents are read, indexed and saved, nothing else runs. */
+    private function keepCommons(int $now): void
+    {
+        $app = $this->app;
+        if (App::$inWorker) $this->guard('library', fn() => $app->files()->startIndexer());
+        if ($now >= $this->nextEmbed) $this->guard('embeddings', function () use ($app, $now) { if ($app->recall()->embedPending() === 0) $this->nextEmbed = $now + self::EMBED_REST; });
+        if ($app->backup()->due($now)) $this->guard('backup', fn() => Log::info('backup: ' . $app->backup()->nightly($now)));
+        if ($this->every('hourly', 3600, $now)) $this->guard('library trash', fn() => $app->library()->purgeTrash());
+        if ($this->every('daily', 86400, $now)) $this->guard('journal', fn() => $app->commons()->purge());
     }
 
     /** 1.237.0: the indexes an update adds to a big database, built beside the worker: nothing waits for them. */

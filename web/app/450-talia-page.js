@@ -5,7 +5,7 @@ async function loadTalia() {
   taliaMeetingBar();
   if (window.TaliaNative?.wakeIsOn) $('#talia-wake').checked = !!window.TaliaNative.wakeIsOn();
   taliaCtx(); talia.todoAt = Date.now(); taliaTodoCount();
-  if (talia.wired) return;
+  if (talia.wired) { taliaGetOpen(); return; }
   talia.wired = true;
   $('#talia-settings').innerHTML = icon('settings');
   $('#talia-todo .talia-dock-i').innerHTML = icon('inbox');
@@ -29,7 +29,8 @@ async function loadTalia() {
   $('#talia-orb').onclick = () => taliaToggle().catch(e => taliaSet('erreur', e.message));
   $('#talia-stop').onclick = () => taliaHalt();
   $('#talia-drive').onchange = e => taliaDriving(e.target.checked);
-  taliaAndroid().catch(() => {});
+  talia.offers = taliaAndroid().catch(() => {});
+  taliaGetOpen();
   taliaWakeRow();
   taliaVoices().catch(() => {});
   // 1.200.0: « Quick answers »: what is said aloud goes to the fast model (Settings → Model and budget), kept on this device
@@ -102,7 +103,7 @@ const newerVersion = (a, b) => { const x = String(a).split('.').map(Number), y =
 async function taliaAndroid() {
   const box = $('#talia-android');
   const info = await api('api/talia/app');
-  if (!window.TaliaNative) taliaGet(info).catch(() => {}); // 1.219.0: where to get Talia, on the phone and the PC
+  if (!window.TaliaNative) await taliaGet(info).catch(() => {}); // 1.219.0: where to get Talia, on the phone and the PC
   if (!info.available) return;
   const mine = window.TaliaNative?.version?.() || '';
   const link = text => `<a href="api/talia/app.apk" download>${esc(text)}</a>`;
@@ -113,33 +114,61 @@ async function taliaAndroid() {
 }
 
 /**
- * 1.219.0: « Talia on your phone and your PC », on Talia's screen (Fred could not find where to get them): the Android
- * app's link (on a computer, a QR code to open this page on the phone), talia-pc.exe and the command that connects it,
- * or why either is not there yet.
+ * 1.219.0: « Talia on your phone and your PC », on Talia's screen: the Android app (on a computer, a QR code to open this
+ * on the phone), talia-pc.exe and the command that connects it. 1.258.0: a file this server does not hold yet is taken at
+ * the press of the same button, then downloaded.
  */
+const TALIA_GET = {
+  app: { box: '#talia-get-android', take: 'api/talia/app', href: 'api/talia/app.apk', label: 'Download Talia for Android', ready: 'Download Talia for Android (version {v})', then: taliaGetAndroid },
+  pc: { box: '#talia-get-pc', take: 'api/talia/pc', href: 'api/talia/pc.exe', label: 'Download talia-pc.exe', ready: 'Download talia-pc.exe (version {v})', then: taliaGetPc },
+};
 async function taliaGet(app) {
   const pc = await api('api/talia/pc').catch(() => ({ available: false }));
-  const onPhone = /Android/i.test(navigator.userAgent), size = n => Math.max(1, Math.round(n / 1048576)) + ' MB';
-  const andro = $('#talia-get-android');
-  if (app.available) {
-    andro.innerHTML = `<a class="btn small" href="api/talia/app.apk" download>${esc(t('Download Talia for Android (version {v})', { v: app.version }))}</a> <span class="muted no-i18n">${esc(size(app.size))}</span>`
-      + `<p class="muted">${esc(onPhone ? t('Then open the downloaded file and allow installs from this browser once.') : t('On your phone: open this page signed in (scan the code), tap the link, then open the file and allow installs from the browser once.'))}</p>`
-      + (onPhone ? '' : '<div id="talia-get-qr" class="qr talia-get-qr"></div>');
-    if (!onPhone) {
-      try { await loadScript('vendor/qrcode.js'); const qr = qrcode(0, 'M'); qr.addData(new URL('./#talia', document.baseURI).href); qr.make(); $('#talia-get-qr').innerHTML = qr.createSvgTag({ cellSize: 3, margin: 2, scalable: true }); } catch {}
-    }
-  } else andro.innerHTML = `<p class="muted">${esc(t('Not on this server yet.'))} <span class="no-i18n">${esc(app.why || '')}</span></p>`;
-  const pcBox = $('#talia-get-pc');
-  if (pc.available) {
-    pcBox.innerHTML = `<a class="btn small" href="api/talia/pc.exe" download>${esc(t('Download talia-pc.exe (version {v})', { v: pc.version }))}</a> <span class="muted no-i18n">${esc(size(pc.size))}</span>`
-      + ` <button id="talia-pc-connect" class="btn small btn-quiet" type="button">${esc(t('Connect this PC'))}</button>`
-      + `<p class="muted">${esc(t('It listens for « Talia » on the PC\'s microphone and answers aloud; nothing leaves the PC before the word.'))}</p>`;
-    $('#talia-pc-connect').onclick = async () => {
-      let p; try { p = await post('api/devices/pair'); } catch (e) { toast(e.message); return; }
-      $('#talia-pc-cmd').textContent = `talia-pc pair ${new URL('./', document.baseURI).href.replace(/\/$/, '')} ${p.token}`;
-      $('#talia-pc-pair').hidden = false;
-    };
-    $('#talia-pc-copy').onclick = () => navigator.clipboard?.writeText($('#talia-pc-cmd').textContent).then(() => toast(t('Copied')), () => {});
-  } else pcBox.innerHTML = `<p class="muted">${esc(t('Not on this server yet.'))} <span class="no-i18n">${esc(pc.why || '')}</span></p>`;
-  $('#talia-get').hidden = false;
+  taliaGetPart('app', app); taliaGetPart('pc', pc);
+  $('#talia-get').hidden = simpleOn() && ![app, pc].some(x => x.available || x.can); // nothing this person could do about it
+}
+function taliaGetPart(what, x) {
+  const g = TALIA_GET[what], box = $(g.box), size = n => Math.max(1, Math.round(n / 1048576)) + ' MB';
+  if (x.available) box.innerHTML = `<a class="btn small btn-primary" href="${g.href}" download>${esc(t(g.ready, { v: x.version }))}</a> <span class="muted no-i18n">${esc(size(x.size))}</span>`;
+  else if (x.can) {
+    box.innerHTML = `<button class="btn small btn-primary" type="button">${esc(t(g.label))}</button> <span class="muted" role="status"></span>`;
+    box.querySelector('button').onclick = e => taliaGetTake(what, e.target, box.querySelector('[role=status]'));
+  } else { box.innerHTML = `<p class="muted">${esc(t('Not on this server yet.'))} <span class="no-i18n tech-only">${esc(x.why || '')}</span></p>`; return; }
+  g.then(box);
+}
+/** The server takes the file (a few seconds), then the download starts by itself; the link stays, to start it again. */
+async function taliaGetTake(what, button, say) {
+  button.disabled = true; say.textContent = t('Your server is preparing it: a few seconds.');
+  try {
+    taliaGetPart(what, await post(TALIA_GET[what].take));
+    $(TALIA_GET[what].box + ' a[download]').click();
+  } catch (e) { button.disabled = false; say.textContent = e.message; }
+}
+function taliaGetAndroid(box) {
+  const onPhone = /Android/i.test(navigator.userAgent), address = new URL('./', document.baseURI).href.replace(/\/$/, '');
+  box.insertAdjacentHTML('beforeend', (onPhone ? '' : `<p class="muted">${esc(t('On your phone: scan this code, sign in, then tap the same button there.'))}</p><div id="talia-get-qr" class="qr talia-get-qr"></div>`)
+    + `<ol class="talia-get-steps"><li>${esc(t('Open the downloaded file, and allow installs from this browser when Android asks.'))}</li>`
+    + `<li>${esc(t('A Samsung may refuse: turn off Settings → Security and privacy → Auto Blocker, install, then turn it on again.'))}</li>`
+    + `<li>${esc(t('When it opens, Talia asks for your assistant\'s address:'))} <code class="no-i18n">${esc(address)}</code> <button class="btn small btn-quiet" type="button">${esc(t('Copy'))}</button></li></ol>`);
+  box.querySelector('.talia-get-steps button').onclick = () => navigator.clipboard?.writeText(address).then(() => toast(t('Copied')), () => {});
+  if (!onPhone) loadScript('vendor/qrcode.js').then(() => { const qr = qrcode(0, 'M'); qr.addData(new URL('./#talia/get', document.baseURI).href); qr.make(); $('#talia-get-qr').innerHTML = qr.createSvgTag({ cellSize: 3, margin: 2, scalable: true }); }).catch(() => { /* without the code, the steps still say where to go */ });
+}
+function taliaGetPc(box) {
+  box.insertAdjacentHTML('beforeend', ` <button id="talia-pc-connect" class="btn small btn-quiet" type="button">${esc(t('Connect this PC'))}</button>`
+    + `<p class="muted">${esc(t('It listens for « Talia » on the PC\'s microphone and answers aloud; nothing leaves the PC before the word.'))}</p>`);
+  $('#talia-pc-connect').onclick = async () => {
+    let p; try { p = await post('api/devices/pair'); } catch (e) { toast(e.message); return; }
+    $('#talia-pc-cmd').textContent = `talia-pc pair ${new URL('./', document.baseURI).href.replace(/\/$/, '')} ${p.token}`;
+    $('#talia-pc-pair').hidden = false;
+  };
+  $('#talia-pc-copy').onclick = () => navigator.clipboard?.writeText($('#talia-pc-cmd').textContent).then(() => toast(t('Copied')), () => {});
+}
+/** #talia/get (My account, Settings, the QR code): straight to the downloads, wherever « Later » put them. */
+async function taliaGetOpen() {
+  if (location.hash !== '#talia/get') return;
+  history.replaceState(null, '', '#talia'); // the same link touched again opens them again
+  await talia.offers;
+  const get = $('#talia-get'); if (get.hidden) return;
+  if ($('#talia-sheet').contains(get)) taliaSheet(true);
+  get.scrollIntoView({ block: 'start' });
 }

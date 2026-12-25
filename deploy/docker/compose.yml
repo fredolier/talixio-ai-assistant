@@ -29,6 +29,7 @@ services:
   ollama:                     # embeddings for everyone's memory search; reachable only through Caddy
     image: ollama/ollama:latest
     container_name: talixio-ollama
+    profiles: ["search"]     # not with install-stack.sh --without-search: its image alone is 3.5 GB to download, 9 GB on the disk
     restart: unless-stopped
     environment:
       OLLAMA_NUM_PARALLEL: "2"
@@ -59,7 +60,7 @@ services:
     restart: unless-stopped
     environment:
       aliasgroup1: https://${DOMAIN}:443,https://.*\.${DOMAIN}:443,http://${DOMAIN}:80,http://.*\.${DOMAIN}:80   # the assistants it may open files from (WOPI hosts; http: on Caddy behind a proxy)
-      extra_params: --o:ssl.enable=false --o:ssl.termination=true --o:net.service_root=/collabora --o:admin_console.enable=false --o:welcome.enable=false
+      extra_params: --o:ssl.enable=false --o:ssl.termination=true --o:net.proto=IPv4 --o:net.service_root=/collabora --o:admin_console.enable=false --o:welcome.enable=false
       dictionaries: fr_FR en_GB en_US de_DE es_ES it_IT
     networks: [ollama]                         # no port of its own: Caddy serves it under /collabora; the domain is Caddy here (its alias)
     mem_limit: ${OFFICE_MEM:-2g}

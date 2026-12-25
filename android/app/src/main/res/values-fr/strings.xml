@@ -8,6 +8,7 @@
     <string name="mic_refused">Talia a besoin du micro pour vous entendre.</string>
     <string name="channel">Talia, toujours à portée</string>
     <string name="touch_to_speak">Touchez pour parler</string>
+    <string name="downloading">Téléchargement en cours : ouvrez le fichier depuis la notification une fois terminé.</string>
     <string name="later">Plus tard</string>
     <string name="wake_no_model">Pas encore de modèle de mot d\'éveil sur votre assistant : « Talia » ne peut pas être écoutée.</string>
     <string name="wake_channel">Écoute de « Talia »</string>

@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.DownloadManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -13,13 +14,16 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.text.InputType
 import android.view.KeyEvent
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
+import android.webkit.URLUtil
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -72,6 +76,7 @@ class MainActivity : Activity() {
                 }
             }
         }
+        web.setDownloadListener { url, agent, disposition, type, _ -> download(url, agent, disposition, type) }
         // 1.167.0: Google's speech engine when the phone has it (Samsung's own read French with a Spanish accent)
         val google = try { packageManager.getPackageInfo("com.google.android.tts", 0); "com.google.android.tts" } catch (e: Exception) { null }
         tts = TextToSpeech(this, { status ->
@@ -170,6 +175,26 @@ class MainActivity : Activity() {
             .addAction(Notification.Action.Builder(null, getString(R.string.speak), open).build())
             .build()
         nm.notify(1, n)
+    }
+
+    /**
+     * 1.258.0: a file of the assistant's (Talia's own update, a document). A WebView downloads nothing by itself: Android's
+     * download manager does, with the page's session, and its notification opens the file. The session goes to the
+     * assistant's own address only.
+     */
+    private fun download(url: String, agent: String?, disposition: String?, type: String?) {
+        val u = Uri.parse(url)
+        if (!sameOrigin(u)) return
+        val name = URLUtil.guessFileName(url, disposition, type)
+        val req = DownloadManager.Request(u).setTitle(name).setMimeType(type)
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+        CookieManager.getInstance().getCookie(url)?.let { req.addRequestHeader("Cookie", it) }
+        agent?.let { req.addRequestHeader("User-Agent", it) }
+        // before Android 10 the shared folder asks for one more permission: the app's own folder there
+        if (Build.VERSION.SDK_INT >= 29) req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
+        else req.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, name)
+        getSystemService(DownloadManager::class.java).enqueue(req)
+        Toast.makeText(this, R.string.downloading, Toast.LENGTH_LONG).show()
     }
 
     private fun sameOrigin(u: Uri): Boolean {

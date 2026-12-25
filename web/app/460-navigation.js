@@ -1,6 +1,6 @@
 // The address (route), your other assistants, the account menu, the menu on the left.
 
-const VIEWS = { chat: null, notifications: loadNotifications, board: loadBoard, library: loadLibrary, tasks: loadTasks, mail: loadMail, people: loadPeople, colleagues: loadColleagues, jobs: loadJobs, apps: loadApps, memory: loadMemory, settings: loadSettings, activity: loadActivity, privacy: loadPrivacy, pilotage: loadPilotage, talia: loadTalia };
+const VIEWS = { chat: null, notifications: loadNotifications, board: loadBoard, library: loadLibrary, commons: loadCommons, tasks: loadTasks, mail: loadMail, people: loadPeople, colleagues: loadColleagues, account: loadAccount, jobs: loadJobs, apps: loadApps, memory: loadMemory, settings: loadSettings, activity: loadActivity, privacy: loadPrivacy, pilotage: loadPilotage, talia: loadTalia };
 function route() {
   const fm = location.hash.match(/^#file\/(\d+)(?:\/p(\d+))?$/); // a document link from a mail
   if (fm) { openCited(+fm[1], +fm[2] || 0); return; }
@@ -10,16 +10,19 @@ function route() {
   document.querySelectorAll('.rail a').forEach(a => a.classList.toggle('active', a.dataset.view === v));
   // Routines and Background jobs share one rail entry ("Automations") and switch via the in-page subtabs.
   if (v === 'tasks' || v === 'jobs') document.querySelector('.rail a[data-view=tasks]')?.classList.add('active');
+  if (v === 'commons') document.querySelector('.rail a[data-view=library]')?.classList.add('active');
   document.querySelectorAll('.subtabs a').forEach(a => {
     const on = a.dataset.view === v; a.classList.toggle('active', on); a.setAttribute('aria-selected', on ? 'true' : 'false');
   });
-  $('#more-btn').classList.toggle('active', ['tasks', 'jobs', 'activity', 'talia', 'home', 'colleagues'].includes(v));
+  $('#more-btn').classList.toggle('active', ['tasks', 'jobs', 'activity', 'talia', 'home', 'colleagues', 'account'].includes(v));
   taliaMini(v);
   if (document.documentElement.classList.contains('talia-dark') !== (v === 'talia')) { // 1.220.0: Talia's screen is dark unless the light theme is chosen
     document.documentElement.classList.toggle('talia-dark', v === 'talia'); applyTheme();
   }
   closeMore();
   if (v !== 'library') closeViewer();
+  if (v !== 'commons') commLeave();
+  if (v === 'library') commSwitch('library');
   if (v !== 'board') { clearTimeout(loadBoard.t); }
   VIEWS[v]?.().catch(e => toast(e.message));
   if (v === 'chat') {
@@ -132,7 +135,7 @@ function renderAccount() {
   $('#more-colleagues').hidden = !state.status?.colleagues; $('#more-colleagues').textContent = orgName(); // on a phone, the manager's page is under More
 }
 // the account menu's icons: the sidebar's own for the pages it opens (NAV_ICONS)
-const accountIcon = { colleagues: 'users', settings: 'settings', usage: 'chart-column', privacy: 'shield', memory: 'brain', lang: 'languages', theme: 'sun', install: 'download', help: 'circle-help', logout: 'log-out',
+const accountIcon = { account: 'user', colleagues: 'users', settings: 'settings', usage: 'chart-column', lang: 'languages', theme: 'sun', install: 'download', help: 'circle-help', logout: 'log-out',
   back: 'chevron-left', check: 'check' };
 function accountRow(name, label, { hint = '', value = '', cls = '', attrs = '' } = {}) {
   return `<button class="space-item${cls ? ' ' + cls : ''}" role="menuitem" type="button"${attrs}>`
@@ -147,12 +150,10 @@ function openAccountMenu() {
   const menu = $('#account-menu');
   const installable = !$('#install-btn').hidden;
   menu.innerHTML =
-    (state.status?.colleagues ? accountRow('colleagues', orgName(), { attrs: ' data-go="colleagues"' }) : '')
+    accountRow('account', 'My account', { attrs: ' data-go="account"' })
+    + (state.status?.colleagues ? accountRow('colleagues', orgName(), { attrs: ' data-go="colleagues"' }) : '')
     + accountRow('settings', 'Settings', { attrs: ' data-go="settings"' })
     + accountRow('usage', 'Usage', { value: state.status?.gauge?.used != null ? gaugePct(state.status.gauge) + ' %' : '', attrs: ' data-go="activity"' })
-    + accountRow('privacy', 'Privacy', { attrs: ' data-go="privacy"' })
-    + accountRow('privacy', 'Masked data', { attrs: ' data-go="privacy/masked"' })
-    + accountRow('memory', 'Memory', { attrs: ' data-go="memory"' })
     + '<hr>'
     + accountRow('lang', 'Language', { value: t(LANG_LABEL[langPref()]), attrs: ' data-sub="lang"' })
     + accountRow('theme', 'Theme', { value: t(THEME_LABEL[themePref().mode || '']), attrs: ' data-act="theme"' })
@@ -205,7 +206,7 @@ async function refreshStatus(known) { // known: the answer the start already has
     state.statusAt = Date.now();
     const s = state.status = known || await api('api/status');
     const bn = $('#brand-name'), shown = lookOrg() || s.name; bn.textContent = bn.title = shown; bn.classList.toggle('long', shown.length > 14); document.title = shown;
-    tradeStatus(s.trade);
+    tradeStatus(s.trade); houseApply();
     renderAssistants(s.assistants, s.assistant);
     rememberAssistants(s.assistants, s.assistant);
     if (s.link_ask) askLink(s.link_ask);
@@ -220,7 +221,8 @@ async function refreshStatus(known) { // known: the answer the start already has
     if (s.notifications_unread !== state.notifUnread) { state.notifUnread = s.notifications_unread; setBadge(); if (!$('#view-notifications').hidden) loadNotifications(); }
     if (typeof s.agents_need === 'number' && s.agents_need !== state.agentsNeed) { state.agentsNeed = s.agents_need; setFleetBadge(); }
     $('#setup-model').hidden = !s.model_problem;
-    $('#setup-claude').hidden = !s.claude_code;
+    $('#setup-model').querySelectorAll('[data-eu]').forEach(e => { e.hidden = (e.dataset.eu === 'yes') !== s.eu_model; });
+    $('#setup-claude').hidden = !s.claude_code || s.eu_model;
     if (JSON.stringify(s.paused || null) !== $('#paused').dataset.p) { $('#paused').dataset.p = JSON.stringify(s.paused || null); renderPaused(s.paused); }
     updateDirBar(s.directives || []);
   } catch {}
@@ -251,7 +253,7 @@ $('#rail-toggle').onclick = () => {
 // entries in labelled groups, Automations, Memory, Privacy, Usage and Settings as entries of their own (More is the phone's
 // fifth tab only), and Pilotage in More on a phone. Icons only from 761 to 1279 px, whatever the toggle says.
 const NAV_ICONS = { home: 'house', inbox: 'inbox', chat: 'message-square', board: 'square-check-big', library: 'folder', apps: 'layers', notifications: 'bell', mail: 'mail', people: 'users',
-  pilotage: 'gauge', tasks: 'workflow', jobs: 'activity', activity: 'chart-column', memory: 'brain', privacy: 'shield', settings: 'settings', talia: 'audio-lines' };
+  pilotage: 'gauge', tasks: 'workflow', jobs: 'activity', activity: 'chart-column', memory: 'brain', privacy: 'shield', settings: 'settings', talia: 'audio-lines', account: accountIcon.account };
 function shellNext() {
   const rail = $('.rail'), more = rail.querySelector('.more-wrap');
   const entry = v => rail.querySelector(`:scope > a[data-view=${v}]`);

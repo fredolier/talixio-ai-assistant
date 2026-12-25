@@ -37,12 +37,16 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `200-settings-services.js` | Signing in with Claude, moving to another server, Spotify, Google, Outlook |
 | `210-connectors.js` | Connectors (MCP), their store, the sandbox and its scripts |
 | `220-settings-security.js` | Two-step sign-in, devices, passkeys |
+| `225-account.js` | My account: the person's assistants, sign-in, devices, AI left, language and theme, on one page |
 | `230-settings-accounts.js` | The network drive, Europe only, AI accounts |
 | `240-memory.js` | The memory page: skills, scripts, digest, notes |
 | `250-library.js` | The library: folders, tree, pins, preview pane, trash, recent changes |
 | `260-library-shares.js` | Links for people outside |
 | `265-library-guests.js` | People invited to folders: accounts, rights, journal |
 | `270-library-list.js` | The library's rows: menus, sort, filters, selection, upload |
+| `272-commons.js` | The firm's common library: folders, documents, search, what is done to them |
+| `274-commons-doc.js` | One common document: read, written by several people, its versions |
+| `276-commons-manage.js` | The common library's rights, trash and journal, for the firm's manager |
 | `280-viewer.js` | A file open in the reader (openFile), a citation opened |
 | `290-viewer-pdf-office.js` | The PDF reader, Word, Excel and PowerPoint in Collabora, tables, comparisons |
 | `300-editor.js` | The Markdown editor: loading, saving by itself, closing |
@@ -50,6 +54,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `320-viewer-tabs.js` | The files open as tabs, the outline |
 | `330-viewer-new.js` | Ctrl+P, the New dialog |
 | `340-viewer-assistant.js` | The assistant beside a file: changes proposed, read and applied |
+| `345-viewer-references.js` | The legal references of the open file, looked up at their source |
 | `350-people-mail.js` | People, mail to handle |
 | `360-activity.js` | The heartbeat, the watchers, the charts of the Activity page |
 | `370-apps.js` | The small apps: list, store, sharing, the frame they run in |
@@ -64,12 +69,15 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `460-navigation.js` | The address (route), your other assistants, the account menu, the menu on the left |
 | `470-shell.js` | The command palette, New, the icons of each page |
 | `480-assistant-space.js` | The Assistant space: settings, memory, privacy, activity under one menu |
+| `485-settings-home.js` | The settings' front page, and what an organisation decided for its people |
 | `490-inbox.js` | To handle: approvals, questions, notifications, mail |
+| `494-demo.js` | The demonstration of a profession: made, opened, taken away |
 | `495-home.js` | Today: what waits, the agents at work, the day and its numbers, on one screen |
 | `496-look.js` | The customer's look: theme, colour, logo, name of their organisation, and its card |
 | `497-trade.js` | The profession (what is out of sight, its words, its card) and the gauge of the AI left |
 | `498-simple.js` | The simple display a profession asks for and the first steps on Today |
 | `499-colleagues.js` | The manager's page: the people of their firm, under the name the firm chose |
+| `505-house.js` | The manager's page: the firm's rules, its AI, its law account |
 | `500-accessibility.js` | Pilotage's heading, the accessibility pass, one heading per page |
 | `510-signin.js` | The start after sign-in, the sign-in form, the composer's and the search's wiring |
 | `520-quotas.js` | Real costs, indicators, quotas |
