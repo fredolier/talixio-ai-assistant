@@ -176,6 +176,14 @@ check('team update: a failure is said once', $qa->team()->noticeUpdate() && !$qa
 $planned(1766790000);
 $r = $web('/api/team/update/hold', []);
 check('team web: the version announced is stopped', $web('/api/team/update')['planned_at'] === 1766790000 && $r['_code'] === 200 && $r['holding'] === true, $r['_raw']);
+// 1.272.0: when its machine last looked, and a look now; a master before 0.73.0 does not say whether it can be asked for
+file_put_contents("$log.update", json_encode(['version' => '0.73.0', 'mode' => 'auto', 'checked_at' => 1766700000000, 'can_check' => false]));
+$new = $web('/api/team/update');
+file_put_contents("$log.update", json_encode(['version' => '0.72.0', 'mode' => 'auto']));
+$old = $web('/api/team/update');
+check('team web: the last look, and whether one may be asked for', $new['checked_at'] === 1766700000 && $new['can_check'] === false && $old['checked_at'] === 0 && $old['can_check'] === null, $new['_raw'] . $old['_raw']);
+$r = $web('/api/team/update/check', ['version' => '0.1.0']);
+check('team web: a look now sends nothing but the request', $r['_code'] === 200 && $r['checking'] === true && $lastReq()['path'] === '/api/update/check' && in_array($lastReq()['body'], ['[]', '{}'], true), $r['_raw']);
 check('team: no tool lets the model update the team', array_filter($tools->names(), fn($n) => str_contains($n, 'team') && str_contains($n, 'update')) === []);
 @unlink("$log.update");
 $r = $web('/api/team/improvements/7', ['decision' => 'accept', 'note' => 'yes']);

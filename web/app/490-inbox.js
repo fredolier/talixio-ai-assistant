@@ -238,7 +238,10 @@ function teamMoreRender() {
     ${(tm?.roles || []).length ? `<details class="what-args"><summary>${esc(t('Team roles in force ({n})', { n: tm.roles.length }))}</summary><ul class="team-roles">${tm.roles.map(r => `<li><b class="no-i18n">${esc(r.name)}</b> <span class="chip">${esc(t('version {v}', { v: r.version }))}</span> <span class="no-i18n">${esc(r.role.description)}</span>
       <div class="ix-meta">${Object.entries(r.agents || {}).map(([k, v]) => `<span class="no-i18n">${esc(k)}: ${v}</span>`).join('')}</div></li>`).join('')}</ul></details>` : ''}
     ${teamAuditHtml(tm)}`;
-  box.innerHTML = `${teamsHtml}
+  // 1.272.0: its version first: at the bottom of this long page, nobody found it
+  box.innerHTML = `${head('team-h-version', 'The team\'s version')}
+    <div id="team-update"></div>
+    ${teamsHtml}
     ${head('team-h-audit', 'How the team is doing')}
     ${a?.error ? `<p class="inbox-intro no-i18n" role="status">${esc(a.error)}</p>` : !au ? `<p class="muted small">${esc(t('Loading…'))}</p>`
       : `<pre class="team-summary no-i18n">${esc(au.summary)}</pre>${agents ? `<details class="what-args"><summary>${esc(t('Each agent ({n})', { n: au.agents.length }))}</summary>
@@ -259,8 +262,6 @@ function teamMoreRender() {
     ${head('team-h-notes', 'Improvement notebook', open.length)}
     <p class="muted small">${esc(t('The agents propose changes to their roles, tools or the way the team works. Accepting writes your decision; you apply the change yourself.'))}</p>
     ${open.length || done.length ? `<ul class="team-list">${open.concat(done).map(note).join('')}</ul>` : `<p class="muted small">${esc(t('No proposal yet.'))}</p>`}
-    ${head('team-h-version', 'The team\'s version')}
-    <div id="team-update"></div>
     ${head('team-h-review', 'Monthly review')}
     <p class="muted small">${esc(t('Five missions closed this month, drawn at random: check that what was claimed holds.'))}</p>
     <p><button id="team-review" class="btn small" type="button">${icon('refresh-cw')}${esc(t(rv ? 'Draw again' : 'Draw five missions'))}</button></p>

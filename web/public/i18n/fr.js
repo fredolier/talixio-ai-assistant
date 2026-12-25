@@ -6202,5 +6202,7 @@ window.I18N.fr = {
   "The session {name} on {project} is stopped, and its work is pushed on the branch {branch}. Opened again under this name, it takes up its conversation.": "La session {name} sur {project} est arrêtée, et son travail est envoyé sur la branche {branch}. Rouverte sous ce nom, elle reprendra sa conversation.",
   "The session {name} on {project} is open": "La session {name} sur {project} est ouverte",
   "The session {name} on {project} did not open": "La session {name} sur {project} ne s'est pas ouverte",
-  "It may be that the team's Claude sign-in has expired: it is made again on the sessions machine with « sudo bash fleet-live-login.sh ».": "La connexion Claude de l'équipe a peut-être expiré : elle se refait sur la machine des sessions avec « sudo bash fleet-live-login.sh »."
+  "It may be that the team's Claude sign-in has expired: it is made again on the sessions machine with « sudo bash fleet-live-login.sh ».": "La connexion Claude de l'équipe a peut-être expiré : elle se refait sur la machine des sessions avec « sudo bash fleet-live-login.sh ».",
+  "Last look for a new version: {time}.": "Dernière recherche d'une nouvelle version : {time}.",
+  "No look for a new version yet.": "Aucune recherche de nouvelle version pour l'instant."
 };

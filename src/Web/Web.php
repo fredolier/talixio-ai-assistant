@@ -424,6 +424,7 @@ final class Web
             $path === '/api/team/update' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->update()),
             $path === '/api/team/update' && $m === 'POST' => $this->team(fn($t) => $t->askUpdate()),
             $path === '/api/team/update/hold' && $m === 'POST' => $this->team(fn($t) => $t->holdUpdate()), // 1.269.0: not the version announced
+            $path === '/api/team/update/check' && $m === 'POST' => $this->team(fn($t) => $t->checkUpdate()), // 1.272.0: look for a new one now
             // 1.135.0 (PRD J7): how my agent team is doing, its improvement notebook (decided by the person), the monthly review
             $path === '/api/team/audit' && $m === 'GET' => $this->team(fn($t) => ['configured' => true, 'audit' => $t->audit(), 'improvements' => $t->improvements(),
                 'models' => (function () use ($t) { try { return $t->routes(); } catch (\RuntimeException $e) { return ['error' => $e->getMessage()]; } })()]),

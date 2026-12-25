@@ -362,6 +362,7 @@ final class AgentNetwork
         $short = fn($v) => self::clean($v ?? '', 40);
         return ['supported' => true, 'version' => $short($d['version'] ?? ''), 'mode' => in_array($d['mode'] ?? '', ['button', 'auto'], true) ? $d['mode'] : 'off',
             'available' => $short($d['available'] ?? ''), 'asked' => !empty($d['asked']), 'holding' => !empty($d['holding']),
+            'checked_at' => intdiv((int)($d['checked_at'] ?? 0), 1000), 'can_check' => isset($d['can_check']) ? (bool)$d['can_check'] : null, // null: a master before 0.73.0
             'planned_at' => intdiv((int)($d['planned_at'] ?? 0), 1000), 'check_error' => self::clean($d['check_error'] ?? '', 400),
             'last' => $last === [] ? null : ['state' => $short($last['state'] ?? ''), 'from' => $short($last['from'] ?? ''), 'to' => $short($last['to'] ?? ''),
                 'at' => intdiv((int)($last['at'] ?? 0), 1000), 'detail' => self::clean($last['detail'] ?? '', 400)]];
@@ -372,6 +373,13 @@ final class AgentNetwork
     {
         $this->call('POST', '/api/update', []);
         return ['asked' => true];
+    }
+
+    /** 1.272.0 (agent-network 0.73.0): its machine looks for a new version now, not within the hour. The page only, never a tool. */
+    public function checkUpdate(): array
+    {
+        $this->call('POST', '/api/update/check', []);
+        return ['checking' => true];
     }
 
     /** 1.269.0 (agent-network 0.67.0): the version it announced is not installed by itself. The page only, never a tool. */
