@@ -489,6 +489,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from the team factory: deciding by voice (today the page only, as for the notebook); a notification when a
   reviewed proposal waits. Done since: the cost in euros per team and per role (estimated, 1.216.0) and drills for the
   auditors (`oversight/auditor`).
+- Done: the team's update from To handle → My agent team (1.268.0, with agent-network 0.66.0, decision 89 there), by the
+  person only. Left: asking for it by voice, and a notice when a new version is out.
 - Done: the visibility objective (1.206.0): `team_visibility_objective`, a mission a publication day for the team's
   `publish/publisher` (text waiting in `/Visibility/posts|articles` or a new one), refusals said, a delay with a hold (J5-4a: prepared,
   said, « annule la publication », then out as written), a point every Monday

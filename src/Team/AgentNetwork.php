@@ -99,7 +99,7 @@ final class AgentNetwork
         if ($code === 403) throw new \RuntimeException('The agent team\'s token is too narrow for this (403): it needs the « approve » scope.');
         if ($code >= 400 || !is_array($data)) {
             $why = is_array($data) && isset($data['error']) ? (string)$data['error'] : mb_substr($out, 0, 200);
-            throw new \RuntimeException("The agent team answered $code: " . self::clean($why, 300));
+            throw new \RuntimeException("The agent team answered $code: " . self::clean($why, 300), $code);
         }
         return $data;
     }
@@ -349,6 +349,28 @@ final class AgentNetwork
             try { $this->app->notifier()->notify($title, $text, type: 'system'); $n++; } catch (\Throwable $e) { Log::info('team quotas: notice failed: ' . $e->getMessage()); }
         }
         return $n;
+    }
+
+    // ---------- 1.268.0: the team's own version (agent-network 0.66.0, decision 89) ----------
+
+    /** Its version, the one it could move to, and how its last update went. A master before 0.66.0 has no such route. */
+    public function update(): array
+    {
+        try { $d = $this->call('GET', '/api/update'); }
+        catch (\RuntimeException $e) { if ($e->getCode() === 404) return ['supported' => false]; throw $e; }
+        $last = (array)($d['last'] ?? []);
+        $short = fn($v) => self::clean($v ?? '', 40);
+        return ['supported' => true, 'version' => $short($d['version'] ?? ''), 'mode' => in_array($d['mode'] ?? '', ['button', 'auto'], true) ? $d['mode'] : 'off',
+            'available' => $short($d['available'] ?? ''), 'asked' => !empty($d['asked']), 'check_error' => self::clean($d['check_error'] ?? '', 400),
+            'last' => $last === [] ? null : ['state' => $short($last['state'] ?? ''), 'from' => $short($last['from'] ?? ''), 'to' => $short($last['to'] ?? ''),
+                'at' => intdiv((int)($last['at'] ?? 0), 1000), 'detail' => self::clean($last['detail'] ?? '', 400)]];
+    }
+
+    /** Asks for it (the page only, never a tool). Nothing is chosen here: the machine installs the latest published version. */
+    public function askUpdate(): array
+    {
+        $this->call('POST', '/api/update', []);
+        return ['asked' => true];
     }
 
     // ---------- audit (1.135.0, PRD J7): how the team is doing, the notebook, the monthly review ----------

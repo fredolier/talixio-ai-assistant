@@ -1,0 +1,48 @@
+// The agent team's own version: is there a newer one, install it, how the last update went (To handle → My agent team).
+/**
+ * 1.268.0 (agent-network 0.66.0): the master cannot install anything itself: this asks its machine for the latest published
+ * version, which is checked there and undone if something no longer works. Off until the person allowed it on that machine.
+ */
+const TU = { info: null, at: 0, until: 0, timer: 0 };
+const TU_LAST = { // how the last one went, by the state the machine wrote
+  updated: 'The last update went well: {from} → {to}.',
+  failed: 'The update to {to} did not go through. The version before is in place.',
+  busy: 'The update to {to} did not start: the team was at work.',
+  interrupted: 'An update was cut half way: someone has to look at the master.',
+};
+const tuBusy = u => !!u && (u.asked || u.last?.state === 'running');
+function teamUpdateLoad(force = false) {
+  if (!force && TU.info && Date.now() - TU.at < 60000) return teamUpdateRender();
+  TU.at = Date.now();
+  // while it is being installed the master is stopped: no answer is then expected, not an error
+  api('api/team/update').then(u => { TU.info = u; if (tuBusy(u)) TU.until = Date.now() + 180000; }).catch(e => { if (Date.now() > TU.until) TU.info = { error: e.message }; })
+    .finally(() => { teamUpdateRender(); teamUpdateFollow(); });
+}
+/** Every five seconds while an update is under way and this page is looked at. */
+function teamUpdateFollow() {
+  clearTimeout(TU.timer);
+  if (Date.now() < TU.until && $('#team-update')) TU.timer = setTimeout(() => teamUpdateLoad(true), 5000);
+}
+function teamUpdateRender() {
+  const box = $('#team-update'), u = TU.info; if (!box || !u) return;
+  const line = (text, cls = 'muted small') => `<p class="${cls}">${esc(text)}</p>`;
+  if (u.error) { box.innerHTML = `<p class="inbox-intro no-i18n" role="status">${esc(u.error)}</p>`; return; }
+  if (!u.supported) { box.innerHTML = line(t('The team is updated by hand on its machine (sudo fleet-update). From its version 0.66.0 it can be done from here.')); return; }
+  if (u.mode === 'off') {
+    box.innerHTML = line(t('Version {v}. To update it from here, someone allows it once on its machine: sudo fleet-auto button (you press) or sudo fleet-auto auto (by itself when nothing runs).', { v: u.version }));
+    return;
+  }
+  const last = u.last, how = last && TU_LAST[last.state], busy = tuBusy(u);
+  box.innerHTML = `${busy ? `<p role="status">${esc(t('Update under way. The team stops answering for a few minutes, then comes back.'))}</p>`
+    : u.available ? `<p>${esc(t('Version {v} is out; the team is on {now}.', { v: u.available, now: u.version }))}</p>` : line(t('Version {v}, the latest one.', { v: u.version }))}
+    ${!busy && how ? `${line(t(how, { from: last.from, to: last.to }))}${last.detail ? `<div class="team-text no-i18n muted">${esc(last.detail)}</div>` : ''}` : ''}
+    ${u.check_error ? line(t('The latest version could not be looked up at the last try.')) : ''}
+    ${u.mode === 'auto' ? line(t('It also updates by itself when no mission runs and no agent is at work.')) : ''}
+    ${!busy && u.available ? `<div class="team-acts"><button id="team-update-go" class="btn small btn-primary" type="button">${esc(t('Update the team'))}</button></div>` : ''}`;
+  const go = $('#team-update-go');
+  if (go) go.onclick = async () => {
+    go.disabled = true;
+    try { await post('api/team/update', {}); TU.until = Date.now() + 120000; teamUpdateLoad(true); }
+    catch (e) { toast(e.message); go.disabled = false; }
+  };
+}

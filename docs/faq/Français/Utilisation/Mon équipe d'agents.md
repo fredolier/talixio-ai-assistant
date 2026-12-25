@@ -62,6 +62,20 @@ Sous les demandes, le même onglet montre :
 
 Il faut Talixio Agent Network 0.36.0 ou plus récent sur le maître.
 
+## Mettre l'équipe à jour (Version de l'équipe)
+**Version de l'équipe**, dans le même onglet, dit quelle version tourne et si une plus récente est sortie. **Mettre
+l'équipe à jour** l'installe : l'équipe cesse de répondre quelques minutes, puis revient. Le paquet est contrôlé avant tout
+changement, et la version d'avant est remise si quelque chose qui marchait ne marche plus. La page dit comment cela s'est passé.
+
+C'est éteint tant que personne ne l'a autorisé, une fois, sur la machine de l'équipe :
+- `sudo fleet-auto button` : une nouvelle version s'installe quand vous appuyez sur le bouton ;
+- `sudo fleet-auto auto` : elle s'installe aussi toute seule, quand aucune mission ne tourne et qu'aucun agent ne travaille ;
+- `sudo fleet-auto off` : ni l'un ni l'autre.
+
+Rien ne démarre pendant une mission. Une version qui a échoué n'est pas retentée toute seule. Vous seul appuyez sur ce
+bouton : le modèle de l'assistant n'en a aucun moyen. Il faut Talixio Agent Network 0.66.0 ou plus récent ; avant,
+`sudo fleet-update` sur sa machine.
+
 ## L'équipe qui se compose elle-même (Propositions d'équipe)
 **Donnez un objectif avec vos mots (1.239.0).** Expliquez ce que vous voulez comme à un collègue, en un message ou en
 plusieurs : *« vends Talixio en ligne aux avocats : une page, des articles, LinkedIn, la recherche de prospects, le suivi ;

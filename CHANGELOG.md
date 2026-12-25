@@ -3,6 +3,13 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.268.0 (2026-12-25)
+- **My agent team is updated with a button.** *To handle* → *My agent team* → *The team's version* says which version it runs and
+  whether a newer one is out. *Update the team* asks its machine to install it: the package is checked, and the version before comes
+  back if something no longer works. Nothing starts while a mission runs.
+- It is off until someone allows it, once, on the team's machine: `sudo fleet-auto button` (you press) or `sudo fleet-auto auto` (by
+  itself when nothing runs). Needs version 0.66.0 of the team.
+
 ## 1.266.0 (2026-12-25)
 - **Talia for Android is an app of its own.** It no longer shows the assistant's page: its home, the light you speak to, the answers and
   the settings are its own screens. What Talia knows and does stays on your assistant.

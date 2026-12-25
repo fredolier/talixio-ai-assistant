@@ -414,6 +414,9 @@ final class Web
                 match ((string)($b['decision'] ?? '')) { 'approve' => true, 'refuse' => false, default => $this->fail(400, 'decision: approve or refuse') }, (string)($b['note'] ?? ''))),
             // 1.208.0 (PRD J3-2): my agent team on the Agents board: its agents, what they spent today, what waits for the person
             $path === '/api/team/overview' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->overview()),
+            // 1.268.0: the team's own version, updated when the person asks
+            $path === '/api/team/update' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->update()),
+            $path === '/api/team/update' && $m === 'POST' => $this->team(fn($t) => $t->askUpdate()),
             // 1.135.0 (PRD J7): how my agent team is doing, its improvement notebook (decided by the person), the monthly review
             $path === '/api/team/audit' && $m === 'GET' => $this->team(fn($t) => ['configured' => true, 'audit' => $t->audit(), 'improvements' => $t->improvements(),
                 'models' => (function () use ($t) { try { return $t->routes(); } catch (\RuntimeException $e) { return ['error' => $e->getMessage()]; } })()]),
