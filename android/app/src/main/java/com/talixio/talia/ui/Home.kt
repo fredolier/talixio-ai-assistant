@@ -42,7 +42,6 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -56,7 +55,6 @@ import com.talixio.talia.Screen
 import com.talixio.talia.TaliaModel
 import java.util.Calendar
 
-private val DOCK = 112.dp
 private const val EVENING = 18
 
 /** Talia's own screen: the light at rest in the middle; in the dock once there is an answer to read. */
@@ -80,10 +78,8 @@ fun Home(m: TaliaModel) = BoxWithConstraints(Modifier.fillMaxSize().systemBarsPa
         IconPress(Draw.SETTINGS, stringResource(R.string.settings)) { m.go(Screen.SETTINGS) }
     }
 
-    val label = stringResource(if (busy || m.light == Light.SPEAKING) R.string.stop_talia else R.string.speak_talia)
-    Box(Modifier.align(Alignment.TopCenter).offset(y = middle - size / 2).size(size).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { m.touch() }.semantics { contentDescription = label }) {
-        Orb(m.light, m.level, m.online, size)
-    }
+    Dock(m, Modifier.align(Alignment.BottomCenter))
+    LightPress(m, size, Modifier.align(Alignment.TopCenter).offset(y = middle - size / 2))
     val under = m.hint.ifEmpty { stringResource(when {
         m.light == Light.LISTENING -> R.string.listening
         m.light == Light.THINKING -> R.string.thinking
@@ -95,11 +91,11 @@ fun Home(m: TaliaModel) = BoxWithConstraints(Modifier.fillMaxSize().systemBarsPa
     if (!answered) Say(under, Modifier.align(Alignment.TopCenter).offset(y = middle + 118.dp).padding(horizontal = 32.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = Ink.quiet, align = TextAlign.Center)
     else if (under.isNotEmpty()) Say(under, Modifier.align(Alignment.BottomCenter).padding(bottom = 104.dp).background(Ink.sheet, CircleShape).padding(horizontal = 16.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, Type.small, Ink.quiet)
 
-    if (!answered && !busy && m.online && m.light == Light.REST) Row(Modifier.align(Alignment.BottomStart).padding(bottom = 24.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp)) {
+    if (!answered && !busy && m.online && m.light == Light.REST) Row(Modifier.align(Alignment.BottomStart).padding(bottom = DOCK).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp)) {
         for (e in stringArrayResource(R.array.examples)) Say(e, Modifier.clip(CircleShape).background(Ink.calm).clickable(role = Role.Button) { m.say(e) }.padding(horizontal = 16.dp, vertical = 12.dp), Type.small)
     }
     if (!m.online && m.kept.isNotEmpty() || m.online && m.kept.isNotEmpty() && m.light != Light.THINKING)
-        Press(stringResource(R.string.send_kept), Modifier.align(Alignment.BottomCenter).padding(20.dp).fillMaxWidth(), Look.SECOND, m.online, m::sendKept)
+        Press(stringResource(R.string.send_kept), Modifier.align(Alignment.BottomCenter).padding(start = 20.dp, end = 20.dp, bottom = DOCK).fillMaxWidth(), Look.SECOND, m.online, m::sendKept)
     Writing(writing, { writing = false }) { writing = false; m.write(it) }
 }
 
@@ -117,10 +113,8 @@ private fun Greeting(m: TaliaModel) = Column(Modifier.padding(start = 24.dp, end
     Heading(stringResource(when { n > 0 -> R.string.kept; !m.online -> R.string.no_network; hour >= EVENING -> R.string.evening; else -> R.string.morning }), style = Type.display)
     if (n > 0) Say(pluralStringResource(R.plurals.kept_more, n, n), color = Ink.quiet)
     else if (!m.online) Say(stringResource(R.string.no_network_more), color = Ink.quiet)
-    else if (m.waiting > 0) {
-        val ask = stringResource(R.string.ask_waiting)
-        Say(pluralStringResource(R.plurals.waiting, m.waiting, m.waiting), Modifier.clickable(role = Role.Button) { m.say(ask) }.padding(vertical = 4.dp), color = Ink.waiting)
-    } else Say(stringResource(R.string.nothing_waits), color = Ink.quiet)
+    else if (m.waiting > 0) Say(pluralStringResource(R.plurals.waiting, m.waiting, m.waiting), Modifier.clickable(role = Role.Button) { m.openList(Screen.TODO) }.padding(vertical = 4.dp), color = Ink.waiting)
+    else Say(stringResource(R.string.nothing_waits), color = Ink.quiet)
 }
 
 /** For the moments when nothing can be said aloud. */

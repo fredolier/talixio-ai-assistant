@@ -197,4 +197,87 @@ class TaliaTest {
         assertEquals(Light.REST, talia.light)
         scenario.onActivity { assertEquals("android.permission.RECORD_AUDIO", shadowOf(it).lastRequestedPermission.requestedPermissions.single()) }
     }
+
+    private val waiting = """{"items":[
+        {"kind":"question","at":${System.currentTimeMillis() / 1000 - 3600},"question":{"id":"claude-code:q","kind":"question","project":"conference","ask":"Garder le champ « région » dans l'inscription ?","options":{"A":"Le garder, sans le rendre obligatoire","B":"Le retirer"},"recommended":"A"}},
+        {"kind":"approval","at":${System.currentTimeMillis() / 1000 - 600},"approval":{"id":7,"what":"Envoyer la relance à Atelier Morel","detail":"Bonjour, la facture de novembre reste à régler.","how":"b"}},
+        {"kind":"question","at":5,"question":{"id":"claude-code:p","kind":"permission","project":"site","ask":"make deploy","options":[]}}]}"""
+
+    @Test fun `what waits is opened, decided, and leaves the list`() {
+        assistant.on("/api/talia/todo", waiting)
+        assistant.on("/api/approvals/7/approve", """{"message":"Envoyé à Atelier Morel."}""")
+        open(paired = true)
+        until("count") { talia.waiting == 3 }
+        shot("14-accueil-attente")
+        ui.onNodeWithText("À toi").performClick(); time()
+        assertEquals(Screen.TODO, talia.screen)
+        shot("15-a-toi")
+        ui.onNodeWithText("Envoyer la relance à Atelier Morel").performScrollTo().performClick(); time()
+        shot("16-a-toi-demande")
+        assistant.on("/api/talia/todo", """{"items":[]}""")
+        ui.onNodeWithText("Oui").performScrollTo().performClick()
+        until("decided") { talia.listNote == "Envoyé à Atelier Morel." }
+        assertEquals(Screen.TODO, talia.screen)
+        assertEquals(1, asked("/api/approvals/7/approve").size)
+        ui.onNodeWithText("Rien ne t'attend.").assertIsDisplayed()
+    }
+
+    @Test fun `a question is answered by an option or in one's own words, a permission only in the assistant`() {
+        assistant.on("/api/talia/todo", waiting)
+        assistant.on("/api/agents/s/claude-code%3Aq/reply", "{}")
+        assistant.on("/api/agents/s/claude-code:q/reply", "{}")
+        open(paired = true)
+        until("count") { talia.waiting == 3 }
+        talia.openList(Screen.TODO); time()
+        talia.open(talia.todo!![0]); time(); shot("17-a-toi-question")
+        ui.onNodeWithText("Le garder, sans le rendre obligatoire").performScrollTo().performClick()
+        until("answered") { talia.listNote.isNotEmpty() }
+        assertEquals("""{"text":"A"}""", asked("/api/agents/s/claude-code:q/reply").single().text)
+        talia.open(talia.todo!![2]); time()
+        ui.onNodeWithText("Ouvrir mon assistant").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Oui").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Répondre avec tes mots").assertDoesNotExist()
+    }
+
+    @Test fun `a refusal keeps the thing open, in the assistant's words`() {
+        assistant.on("/api/talia/todo", waiting)
+        assistant.on("/api/approvals/7/reject", """{"error":"Cette demande a déjà été traitée."}""", 409)
+        open(paired = true)
+        until("count") { talia.waiting == 3 }
+        talia.openList(Screen.TODO); time()
+        talia.open(talia.todo!![1]); talia.settle(talia.todo!![1], yes = false)
+        until("refused") { talia.listNote == "Cette demande a déjà été traitée." }
+        assertEquals(Screen.TODO_ONE, talia.screen)
+        assertFalse(talia.listBusy)
+    }
+
+    @Test fun `the objectives show what is known, and stop after two touches`() {
+        assistant.on("/api/talia/goals", """{"goals":[
+            {"id":"session-3","title":"Conférence de printemps","place":"conference","state":"travaille","look":"works","ago":"il y a 2 h","step":"tour 3 sur 20","progress":"2 vérifications sur 5 passent","done":2,"of":5,"note":"Trois salles comparées à Lyon. La date reste à choisir.","facts":[{"what":"Trois salles comparées","look":"done","ago":""},{"what":"Programme en première version","look":"works","ago":""}],"can_stop":true},
+            {"id":"visibility-v","title":"Faire connaître Talixio","place":"Mon équipe d'agents","state":"travaille","look":"works","ago":"il y a 1 h","step":"4 publications","progress":"","done":0,"of":0,"note":"","facts":[],"can_stop":true},
+            {"id":"roles-2","title":"Des serveurs à jour","place":"Une équipe de rôles","state":"terminé","look":"done","ago":"il y a 3 h","step":"","progress":"3 sur 3 finis","done":3,"of":3,"note":"","facts":[],"can_stop":false}]}""")
+        assistant.on("/api/talia/goals/session-3/stop", """{"say":"Objectif arrêté."}""")
+        open(paired = true)
+        ui.onNodeWithText("Objectifs").performClick()
+        until("goals") { talia.goals?.size == 3 }
+        shot("18-objectifs")
+        ui.onNodeWithText("Conférence de printemps").performClick(); time()
+        shot("19-objectif")
+        ui.onNodeWithText("Arrêter cet objectif").performScrollTo().performClick(); time()
+        assertEquals(0, asked("/api/talia/goals/session-3/stop").size)
+        ui.onNodeWithText("Touche encore pour arrêter").performScrollTo().performClick()
+        until("stopped") { talia.listNote == "Objectif arrêté." }
+        assertEquals(Screen.GOALS, talia.screen)
+    }
+
+    @Test fun `over the lock screen, the lists wait for the unlocking`() {
+        val lock = shadowOf(app.getSystemService(android.app.KeyguardManager::class.java))
+        open(paired = true)
+        lock.setKeyguardLocked(true)
+        talia.openList(Screen.TODO); time()
+        assertEquals(Screen.HOME, talia.screen)
+        assertTrue(talia.locked)
+        lock.setKeyguardLocked(false)
+        until("unlocked") { talia.screen == Screen.TODO }
+    }
 }

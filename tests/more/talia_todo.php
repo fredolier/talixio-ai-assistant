@@ -23,6 +23,7 @@ check('talia todo: the three kinds in one list, the oldest first', array_column(
 check('talia todo: a request comes as its decision card (how to say yes, what, what leaves)', ($items[2]['approval']['what'] ?? '') === 'Send an email to paul@example.com: Devis'
     && in_array($items[2]['approval']['how'] ?? '', ['a', 'b', 'c'], true) && str_contains($items[2]['approval']['detail'] ?? '', 'Bonjour Paul'), json_encode($items[2]));
 check('talia todo: a question comes with its project, what to say and its options', ($items[0]['question']['project'] ?? '') === 'agriswap' && count($items[0]['question']['options'] ?? []) === 2, json_encode($items[0]));
+check('talia todo: the question alone too, for a screen that shows its options as buttons', ($items[0]['question']['ask'] ?? '') === 'Le champ ?', json_encode($items[0]));
 check('talia todo: a gesture comes with its command (shown, never run)', ($items[1]['gesture']['command'] ?? '') === 'gh pr merge 12', json_encode($items[1]));
 check('talia todo: the list only reads (nothing approved, nothing sent)', $app->approvals()->pending() !== [] && !$app->store->q('SELECT COUNT(*) FROM agent_commands')->fetchColumn());
 

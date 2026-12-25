@@ -74,6 +74,7 @@ private fun type(size: Int, line: Int, w: FontWeight = FontWeight.Normal) =
     TextStyle(fontFamily = Geist, fontSize = size.sp, lineHeight = line.sp, fontWeight = w, letterSpacing = if (size >= 20) (-0.02).em else 0.em)
 
 object Type {
+    val badge = type(11, 14, FontWeight.SemiBold)
     val tiny = type(13, 18)
     val small = type(14, 20)
     val body = type(16, 24)
@@ -112,6 +113,8 @@ object Draw {
     const val BACK = "M19 12H5M12 19l-7-7 7-7"
     const val KEYBOARD = "M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M18 12h.01M10 12h.01M14 12h.01M7 15.5h10"
     const val SETTINGS = "M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M5 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0"
+    const val INBOX = "M4 13l2.5-7h11L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 13h4.5l1 2h5l1-2H20"
+    const val GOALS = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M7.5 12a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0"
     const val CHECK = "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M8 12l3 3 5-6"
 }
 

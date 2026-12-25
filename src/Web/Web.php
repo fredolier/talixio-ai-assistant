@@ -148,6 +148,12 @@ final class Web
             // 1.224.0 (lot 4 of docs/design/talia/presence.md): « For you », one list on Talia's screen: the requests to approve
             // (as decision cards), the agents' questions, the gestures only you make; the oldest first
             if ($path === '/api/talia/todo' && $method === 'GET') { $this->json(['items' => $this->app->taliaTodo()]); return; }
+            if ($path === '/api/talia/goals' && $method === 'GET') { $this->json(['goals' => $this->app->taliaGoals()->all()]); return; } // 1.267.0
+            if (preg_match('#^/api/talia/goals/([\w-]+)/stop$#', $path, $tg) && $method === 'POST') {
+                try { $this->json(['say' => $this->app->taliaGoals()->stop($tg[1])]); }
+                catch (\InvalidArgumentException $e) { $this->fail(404, I18n::t($this->app, $e->getMessage())); }
+                return;
+            }
             // 1.129.0 (J3-6): the gestures only you make, on Talia's screen; « done » and « drop » are yours alone
             if ($path === '/api/gestures' && $method === 'GET') { $gs = $this->app->gestures(); $this->json(['waiting' => $gs->waiting(true), 'recent' => $gs->recent()]); return; }
             if (preg_match('#^/api/gestures/(\d+)/(done|drop)$#', $path, $gm) && $method === 'POST') {

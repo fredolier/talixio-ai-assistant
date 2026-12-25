@@ -266,6 +266,7 @@ final class App
     public function taliaWake(): TaliaWake { return new TaliaWake($this); }
     public function taliaVoice(): TaliaVoice { return new TaliaVoice($this); }
     public function taliaPc(): TaliaPc { return new TaliaPc($this); }
+    public function taliaGoals(): TaliaGoals { return new TaliaGoals($this); }
     public function taliaGet(): TaliaGet { return new TaliaGet($this); }
     public function gestures(): Gestures { return new Gestures($this); }
     public function quotas(): Quotas { return new Quotas($this); }
@@ -348,7 +349,7 @@ final class App
         $q = $this->taliaQuestions();
         foreach ($q->pending() as $s) {
             $c = $q->card($s);
-            $items[] = ['kind' => 'question', 'at' => (int)$s['updated'], 'question' => ['id' => $c['id'], 'kind' => $c['kind'], 'project' => $c['project'], 'say' => $c['say'],
+            $items[] = ['kind' => 'question', 'at' => (int)$s['updated'], 'question' => ['id' => $c['id'], 'kind' => $c['kind'], 'project' => $c['project'], 'ask' => $c['ask'], 'say' => $c['say'],
                 'options' => $c['options'], 'recommended' => $c['recommended']]];
         }
         foreach ($this->gestures()->waiting(true) as $g) $items[] = ['kind' => 'gesture', 'at' => (int)($g['created'] ?? $g['due'] ?? 0), 'gesture' => $g];
