@@ -1,0 +1,147 @@
+package com.talixio.talia.core
+
+import java.io.IOException
+import java.io.OutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.UUID
+import org.json.JSONException
+import org.json.JSONObject
+
+/** The assistant refused, in its own words ([message]); [signedOut]: this device is no longer connected to it. */
+class Refused(val code: Int, message: String) : IOException(message) { val signedOut get() = code == HttpURLConnection.HTTP_UNAUTHORIZED }
+
+/**
+ * The assistant's web API, as this device uses it. Every call blocks: not on the main thread. The [cookie] is the
+ * session the pairing gave; it goes to [address] only: no redirect is followed.
+ */
+class AssistantApi(val address: String, private val cookie: String, private val agent: String) {
+
+    /** What this app needs to know of the server's Android build. */
+    data class Offer(val available: Boolean, val version: String)
+    data class Pending(val waits: Waits, val held: List<Held>)
+
+    // ---- a spoken turn ----
+
+    /** The words of a recording; the assistant does not keep it. */
+    fun hear(wav: ByteArray): String {
+        val mark = "talia-" + UUID.randomUUID()
+        val head = "--$mark\r\nContent-Disposition: form-data; name=\"file\"; filename=\"talia.wav\"\r\nContent-Type: audio/wav\r\n\r\n".toByteArray()
+        val tail = "\r\n--$mark--\r\n".toByteArray()
+        return json(call("api/talia/hear", "multipart/form-data; boundary=$mark") { it.write(head); it.write(wav); it.write(tail) }).optString("text").trim()
+    }
+
+    /** One sentence said to the assistant; [onText] gets the answer as it is written. */
+    fun chat(text: String, driving: Boolean, quick: Boolean, spoken: Boolean = true, onText: (String) -> Unit): Reply {
+        val body = JSONObject().put("text", text).put("voice", spoken).put("drive", driving).put("stream", true)
+        if (quick) body.put("tier", "fast")
+        val http = post("api/chat", body, ANSWER_MS)
+        try {
+            if ((http.contentType ?: "").startsWith("application/json")) return Reply.of(json(http))
+            val events = EventStream(http.inputStream.bufferedReader())
+            while (true) {
+                val e = events.next() ?: throw IOException("The answer was cut")
+                val d = JSONObject(e.data)
+                when (e.name) {
+                    "text" -> onText(d.optString("text"))
+                    "tool" -> onText("\n\n")
+                    "done" -> return Reply.of(d)
+                    "fail" -> throw Refused(HttpURLConnection.HTTP_INTERNAL_ERROR, d.optString("error"))
+                }
+            }
+        } catch (e: JSONException) { throw IOException(e) } finally { http.disconnect() }
+    }
+
+    /** What the assistant waits for now: a « yes » or « no » to what it has just read, or a « stop » to what is held. */
+    fun pending(now: Long): Pending {
+        val r = json(get("api/approvals"))
+        val held = objects(r.optJSONArray("held")).map { Held(it.getInt("id"), it.optString("summary").lineSequence().first(), it.optLong("hold_until")) }.filter { it.until > now }
+        val asked = objects(r.optJSONArray("approvals")).any { it.text("read_channel") == CHANNEL && it.optLong("read_at") > now - READ_WINDOW }
+        return Pending(if (asked) Waits.ANSWER else if (held.isNotEmpty()) Waits.STOP else Waits.NOTHING, held)
+    }
+
+    /** Cancels what was just approved aloud; what to tell the person, empty when there was nothing to cancel. */
+    fun stop(): String {
+        val r = json(post("api/talia/stop", JSONObject()))
+        return if ((r.optJSONArray("stopped")?.length() ?: 0) + (r.optJSONArray("gone")?.length() ?: 0) > 0) r.optString("say") else ""
+    }
+
+    // ---- the cards ----
+
+    fun decide(id: Int, yes: Boolean): String = json(post("api/approvals/$id/" + if (yes) "approve" else "reject", JSONObject())).optString("message").lineSequence().first()
+    fun answer(session: String, option: String) { json(post("api/agents/s/${encoded(session)}/reply", JSONObject().put("text", option))) }
+    fun close(gesture: Int, done: Boolean) { json(post("api/gestures/$gesture/" + if (done) "done" else "drop", JSONObject())) }
+
+    // ---- around ----
+
+    /** How many things wait for the person. */
+    fun waiting(): Int = json(get("api/talia/todo")).optJSONArray("items")?.length() ?: 0
+    fun offer(): Offer = json(get("api/talia/app")).let { Offer(it.optBoolean("available"), it.text("version")) }
+    fun wakeModels(): JSONObject = json(get("api/talia/wake"))
+    fun wakeModel(name: String): ByteArray = body(get("api/talia/wake/$name"))
+    /** This device leaves the assistant's list. */
+    fun signOut() { json(post("api/logout", JSONObject())) }
+
+    // ---- the calls ----
+
+    private fun get(path: String) = open(path, WAIT_MS).also(::checked)
+
+    private fun post(path: String, body: JSONObject, wait: Int = WAIT_MS): HttpURLConnection {
+        val b = body.toString().toByteArray()
+        return call(path, "application/json", wait) { it.write(b) }
+    }
+
+    private fun call(path: String, type: String, wait: Int = WAIT_MS, write: (OutputStream) -> Unit): HttpURLConnection {
+        val http = open(path, wait)
+        http.requestMethod = "POST"
+        http.setRequestProperty("Content-Type", type)
+        http.doOutput = true
+        http.outputStream.use(write)
+        checked(http)
+        return http
+    }
+
+    private fun open(path: String, wait: Int) = (URL("$address/$path").openConnection() as HttpURLConnection).apply {
+        connectTimeout = CONNECT_MS
+        readTimeout = wait
+        instanceFollowRedirects = false
+        setRequestProperty(OWN_HEADER, "1")
+        setRequestProperty("User-Agent", agent)
+        if (cookie.isNotEmpty()) setRequestProperty("Cookie", cookie)
+    }
+
+    companion object {
+        const val CHANNEL = "web"          // the device is one of the web's: the « yes » is given where the request was read
+        const val READ_WINDOW = 30L        // Approvals::SPOKEN_WINDOW
+        private const val OWN_HEADER = "X-Talixio"
+        private const val CONNECT_MS = 15_000
+        private const val WAIT_MS = 60_000
+        private const val ANSWER_MS = 300_000 // a long piece of work says nothing for a while
+
+        /** Gives the one-use code to the assistant; the session's cookie. */
+        fun pair(address: String, code: String, agent: String): String {
+            val http = AssistantApi(address, "", agent).post("api/pair", JSONObject().put("token", code))
+            json(http)
+            val cookies = http.headerFields.entries.filter { it.key.equals("Set-Cookie", true) }.flatMap { it.value }
+                .map { it.substringBefore(';').trim() }.filter { it.contains('=') }
+            // the last one of a name is the one that counts (the session's id changes when it signs in)
+            val jar = LinkedHashMap<String, String>()
+            for (c in cookies) jar[c.substringBefore('=')] = c.substringAfter('=')
+            if (jar.isEmpty()) throw IOException("No session came with the answer")
+            return jar.entries.joinToString("; ") { "${it.key}=${it.value}" }
+        }
+
+        private fun encoded(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+        private fun body(http: HttpURLConnection): ByteArray = try { http.inputStream.use { it.readBytes() } } finally { http.disconnect() }
+        private fun json(http: HttpURLConnection): JSONObject = try { JSONObject(String(body(http))) } catch (e: JSONException) { throw IOException(e) }
+
+        private fun checked(http: HttpURLConnection) {
+            val code = http.responseCode
+            if (code == HttpURLConnection.HTTP_OK) return
+            val said = try { JSONObject(http.errorStream?.use { String(it.readBytes()) } ?: "").optString("error") } catch (e: JSONException) { "" }
+            http.disconnect()
+            throw Refused(code, said.ifEmpty { "HTTP $code" })
+        }
+    }
+}

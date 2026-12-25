@@ -110,4 +110,14 @@ export default async ({ browser, base, check }) => {
     await p.waitForSelector('#shell:not([hidden])'); // not idle(): a reload can leave the page's earlier scripts counted as loading
     check('get 1.265: the code of another device opens the page anew, and leaves the address', await p.evaluate(() => window.here) === undefined && !/pair=/.test(p.url()), p.url());
   } finally { await ctx.close(); }
+  // 1.266.0: Talia's own app on this same phone, which cannot scan its own screen: a link that only this app can receive
+  [ctx, p] = await open({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (Linux; Android 16; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36' }, { available: true, version: '1.266.0', size: 9e6 }, { available: false });
+  try {
+    await p.evaluate(() => addEventListener('click', e => { const l = e.target.closest('a[href^=intent]'); if (l) { window.went = l.href; e.preventDefault(); } }, true));
+    const resp = p.waitForResponse(r => r.url().endsWith('/api/devices/pair') && r.request().method() === 'POST');
+    await p.click('#talia-get-android [data-pair]');
+    const { token } = await (await resp).json();
+    const went = await (await p.waitForFunction(() => window.went, null, { timeout: 5000 })).jsonValue();
+    check('get 1.266: « Connect Talia on this phone » hands the address and the code to Talia\'s app only', went.includes('scheme=talia;package=com.talixio.talia;') && went.includes('S.address=' + encodeURIComponent(base)) && went.includes('S.code=' + token), went);
+  } finally { await ctx.close(); }
 };

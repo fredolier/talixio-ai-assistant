@@ -288,8 +288,14 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   then need Android's « advanced flow » to install, so the owner should register the app (or put it on Google Play) before
   Talia is sold.
 - Done (1.265.0, after the first installation on a real phone): the app knows the address of the assistant that served it, checks
-  one that is typed and lets it be changed anywhere; QR codes with the standard's border. Left: a single QR code that also signs
-  the phone in (address and one-use code), for the native app.
+  one that is typed and lets it be changed anywhere; QR codes with the standard's border. The single QR code that also signs
+  the phone in came with 1.266.0.
+- Done (1.266.0, `android/`, Fred expected a real app and not a page): step 1 « Speak » of Talia's own Android app, in Kotlin and Compose:
+  pairing by QR code, short code or link, home, voice, answers as cards, decisions, settings, wake word. `:core` holds what the
+  watch will share. Left, in this order: step 2 « Decide » (To you and Objectives as lists, notifications), step 3 « At hand » (the side
+  button as the phone's assistant, offline), step 4 meetings (recorded in the browser until then), step 5 the watch. Also left: the server's
+  Piper voices and the day's thread are not in the app; the page's `TaliaNative` bridge serves only the apps before 1.266.0,
+  to delete once they are gone; voice, camera and wake word are to be tried on Fred's phone.
 - Done (1.225.0, Talia's redesign, lot 5 of `docs/design/talia/presence.md`, the last): on a screen of 1 100 px and more,
   three zones (the presence on the left, 200 px light that never moves, the sentence at 24 px; the canvas in the middle,
   the answer's cards side by side; « For you » / « Objectives » as a right column); on a phone the wrappers vanish

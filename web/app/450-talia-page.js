@@ -152,9 +152,24 @@ function taliaGetAndroid(box) {
   box.insertAdjacentHTML('beforeend', (onPhone ? '' : `<p class="muted">${esc(t('On your phone: scan this code, sign in, then tap the same button there.'))}</p><div id="talia-get-qr" class="qr talia-get-qr"></div>`)
     + `<ol class="talia-get-steps"><li>${esc(t('Open the downloaded file, and allow installs from this browser when Android asks.'))}</li>`
     + `<li>${esc(t('A Samsung may refuse: turn off Settings → Security and privacy → Auto Blocker, install, then turn it on again.'))}</li>`
-    + `<li>${esc(t('Talia opens on your assistant by itself. If it asks for the address:'))} <code class="no-i18n">${esc(address)}</code> <button class="btn small btn-quiet" type="button">${esc(t('Copy'))}</button></li></ol>`);
-  box.querySelector('.talia-get-steps button').onclick = () => navigator.clipboard?.writeText(address).then(() => toast(t('Copied')), () => {});
+    + `<li>${esc(onPhone ? t('Once it is installed, connect it to your assistant with this button.') : t('Open Talia and scan the code of Settings → Security → Connect a phone.'))}`
+    + (onPhone ? ` <button class="btn small" type="button" data-pair>${esc(t('Connect Talia on this phone'))}</button>` : '') + `</li>`
+    + `<li>${esc(t('If Talia asks for the address:'))} <code class="no-i18n">${esc(address)}</code> <button class="btn small btn-quiet" type="button" data-copy>${esc(t('Copy'))}</button></li></ol>`);
+  if (onPhone) box.querySelector('[data-pair]').onclick = () => taliaPairHere(address);
+  box.querySelector('[data-copy]').onclick = () => navigator.clipboard?.writeText(address).then(() => toast(t('Copied')), () => {});
   if (!onPhone) qrSvg(new URL('./#talia/get', document.baseURI).href).then(svg => { $('#talia-get-qr').innerHTML = svg; }).catch(() => { /* without the code, the steps still say where to go */ });
+}
+/**
+ * The app on this same phone, which cannot scan its own screen: a one-use code handed to it. The link names the app's
+ * package, so no other app can take the code; the app shows the address and asks before it connects.
+ */
+async function taliaPairHere(address) {
+  let p; try { p = await post('api/devices/pair'); } catch (e) { toast(e.message); return; }
+  const extra = (k, v) => `S.${k}=${encodeURIComponent(v)};`;
+  const a = document.createElement('a');
+  a.href = 'intent://pair#Intent;scheme=talia;package=com.talixio.talia;' + extra('address', address) + extra('code', p.token)
+    + extra('browser_fallback_url', new URL('./#talia/get', document.baseURI).href) + 'end';
+  document.body.append(a); a.click(); a.remove();
 }
 function taliaGetPc(box) {
   box.insertAdjacentHTML('beforeend', ` <button id="talia-pc-connect" class="btn small btn-quiet" type="button">${esc(t('Connect this PC'))}</button>`

@@ -3,6 +3,17 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.266.0 (2026-12-25)
+- **Talia for Android is an app of its own.** It no longer shows the assistant's page: its home, the light you speak to, the answers and
+  the settings are its own screens. What Talia knows and does stays on your assistant.
+- **Your phone is connected with a code**, once: open the assistant on your PC, *Settings* → *Security* → *Connect a phone*, and scan.
+  Without the camera, type the address and the six-sign code shown under the QR code. Already on the phone? *Connect Talia on this
+  phone*, on the download page. If you were signed in to the earlier app, the update keeps the connection.
+- **Answers come as you speak**: a sentence, then cards (a figure, a list, a table). A decision has its own card, with *Yes* and *No*; an
+  action said by voice waits ten seconds, shown, and can be cancelled. You can also write.
+- **The six-sign code** works once, for two minutes, and stops after five wrong tries.
+- Not in the app yet: *To you* and *Objectives* as lists, and recording a meeting. They stay in the assistant, in the browser.
+
 ## 1.265.0 (2026-12-25)
 - **Talia for Android knows your assistant's address.** The app you download from your assistant opens on it: nothing to type.
 - **A wrong address no longer blocks the app.** The address is checked before it is kept: it must be a Talixio assistant. It can be

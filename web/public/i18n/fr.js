@@ -6156,5 +6156,10 @@ window.I18N.fr = {
   "Model inventory": "Inventaire des modèles",
   "Choose one of the models proposed.": "Choisissez un des modèles proposés.",
   "This model was not replaced.": "Ce modèle n’a pas été remplacé.",
-  "no model inventory is set (Settings → Model and budget → Models that stop)": "aucun inventaire des modèles n’est réglé (Réglages → Modèle et budget → Modèles qui s’arrêtent)"
+  "no model inventory is set (Settings → Model and budget → Models that stop)": "aucun inventaire des modèles n’est réglé (Réglages → Modèle et budget → Modèles qui s’arrêtent)",
+  "In the Talia app, scan the same code, or type:": "Dans l’appli Talia, scannez le même code, ou tapez :",
+  "Once it is installed, connect it to your assistant with this button.": "Une fois installée, reliez-la à votre assistant avec ce bouton.",
+  "Connect Talia on this phone": "Relier Talia sur ce téléphone",
+  "Open Talia and scan the code of Settings → Security → Connect a phone.": "Ouvrez Talia et scannez le code de Réglages → Sécurité → Connecter un téléphone.",
+  "If Talia asks for the address:": "Si Talia demande l’adresse :"
 };

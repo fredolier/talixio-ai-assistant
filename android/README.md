@@ -1,26 +1,40 @@
 # Talia for Android
 
-A small app around the assistant's Talia screen (task J6a, `docs/design/talia/`): the page `#talia` of your assistant in
-a WebView, signed in like in the browser, plus what a WebView cannot do by itself:
+Talia's own app (1.266.0): her screens and her voice are on the phone; what she knows and does stays on the person's
+assistant, reached through its API. No page of the assistant is shown inside.
 
-- the phone's voice (Android TextToSpeech), offered to the page as `window.TaliaNative` (`ready()`, `speak(text, lang,
-  id)`, `stop()`); the page is told when the voice ends with `taliaSpokenNative(id)`;
-- the microphone permission, for the assistant's own address only;
-- a **Speak** shortcut on the home screen (long press on the icon), and the headset's button while the app is open:
-  both call `taliaToggle()`;
-- only your assistant's `https` address is shown inside; any other link opens in the browser;
-- a permanent notification « Talia · Touch to speak » (1.124.0), in the shade and on the lock screen: a touch opens Talia
-  over the lock screen, listening. Posted by the app itself: no service, nothing runs in the background.
+| Part | What it holds |
+| --- | --- |
+| `core/` | Plain Kotlin, no Android: the pairing, the API, the answer cut into cards, the end of speech. The watch will share it. |
+| `app/TaliaModel.kt` | What is on the screen and the turn: listen, transcribe, ask, speak, wait. |
+| `app/Session.kt` | The assistant's address, its session and the person's choices, in the app's own files. |
+| `app/Ear.kt`, `Voice.kt`, `Tones.kt` | The microphone, the phone's voice, the small sounds and vibrations. |
+| `app/Notices.kt`, `WakeService.kt` | The permanent notification; the wake word. |
+| `app/ui/` | The screens. Colours: `res/values/colors.xml`, those of the dark theme of `web/public/app.css`. |
 
-The assistant writes its own address into the app it serves (`assets/assistant.txt`, `ApkSigner::ADDRESS`): the first launch
-opens on it. A build without it asks. An address typed is kept only when `<address>/manifest.json` holds the member `talixio`
-(`AssistantAddress.check`); it can be changed from Talia's settings and the sign-in page (`TaliaNative.changeAddress()`), a long
-press on the icon, and whenever the page cannot be reached or is not an assistant's. Its version is the assistant's `VERSION`.
+## Connecting
+
+The code of `POST /api/devices/pair` (two minutes, one use) is exchanged for a session by `POST /api/pair`. It comes by:
+
+- the QR code (`<address>/#pair=<code>`), read by the camera: connected at once, the person aimed at their own screen;
+- the short code of six signs, typed with the address (five wrong tries end it);
+- a link from the assistant's page (`talia://pair`): any page can make one, so the app shows the address and asks first.
+
+The assistant writes its address into the app it serves (`assets/assistant.txt`, `ApkSigner::ADDRESS`), so it is already there
+when it has to be typed. An address is kept only when `<address>/manifest.json` holds the member `talixio`
+(`AssistantAddress.check`). The session goes to that address only, over https, and no redirect is followed. An update from the app
+before 1.266.0 takes its session over (`Session.adoptEarlier`). The app's version is the assistant's `VERSION`.
+
+## Tests
+
+`gradle :core:test :app:testDebugUnitTest`: `core` against a small assistant (`FakeAssistant`), then the screens on the computer
+(Robolectric). `-Dtalia.shots=<folder>` also writes each screen as a picture. What no test here covers: a real microphone, voice,
+camera, and the wake word.
 
 ## Building
 
-No Android SDK in the assistant's image: the CI job `android app` (`.github/workflows/tests.yml`) builds the debug APK
-with the runner's SDK, JDK 17 and Gradle. Locally, with an Android SDK: `cd android && gradle assembleDebug`.
+No Android SDK in the assistant's image: the CI job `android app` (`.github/workflows/tests.yml`) builds the app and
+runs its tests with the runner's SDK, JDK 17 and Gradle. Locally, with an Android SDK: `cd android && gradle assembleDebug`.
 
 A release APK is signed only with the owner's key, given to the build through `TALIA_KEYSTORE`,
 `TALIA_KEYSTORE_PASSWORD`, `TALIA_KEY_ALIAS` and `TALIA_KEY_PASSWORD`. No key ever goes in this public repository.
@@ -56,20 +70,16 @@ test build has another key, so uninstall it before installing the next one. The 
 
 ## Not yet
 
-- The headset button with the screen off (a media session in a foreground service), and listening without opening
-  the screen (the WebView does not record in the background).
-- The wake word (J6b).
+*To you*, *Objectives*, meetings, the phone's side button and the headset's button with the screen off: `docs/ROADMAP.md` (1.266.0).
 
 ## The wake word « Talia » (1.164.0)
 
-`WakeService` (a foreground service, only while the user has ticked *Wake word* on Talia's screen) reads the microphone
+`WakeService` (a foreground service, only while the person has *Answer when I say « Talia »* on) reads the microphone
 80 ms at a time and gives each chunk to `WakeDetector`: openWakeWord's pipeline on ONNX Runtime (melspectrogram →
 embedding → the word's model), the same arithmetic as openWakeWord's Python streaming code. The three models come from
-the assistant (`GET /api/talia/wake`, then `/api/talia/wake/<name>.onnx`, with the page's session cookie) and are kept
+the assistant (`GET /api/talia/wake`, then `/api/talia/wake/<name>.onnx`, with the app's session) and are kept
 by their sha256 in the app's files. On the word, the service releases the microphone and opens Talia listening
-(straight with *Display over other apps*, otherwise through a full-screen notice); Talia's page calls
-`TaliaNative.wakeIdle()` when it is back to rest, and the service listens again (after a minute at most otherwise).
-The page's bridge: `wakeSupported()`, `wakeIsOn()`, `wake(on)`, `wakeIdle()`. Only `arm64-v8a` is built (ONNX Runtime's
+(straight with *Display over other apps*, otherwise through a full-screen notice); it listens again when Talia is back to rest (`WakeService.resume`). Only `arm64-v8a` is built (ONNX Runtime's
 native library); it is compressed in the APK so that the server's re-signing keeps it valid.
 
 The model is trained by `tools/wakeword/train.py` (synthetic voices: espeak-ng, and Piper's when present) in the

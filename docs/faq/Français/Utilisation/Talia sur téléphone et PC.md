@@ -17,17 +17,36 @@ La première fois, votre serveur va chercher le fichier : quelques secondes, pui
 3. **Un Samsung refuse ?** Le *Bloqueur automatique* arrête les applis qui ne viennent pas d'un magasin : Paramètres →
    *Sécurité et confidentialité* → *Bloqueur automatique*, désactivez-le, installez, puis réactivez-le. Il peut aussi arrêter les mises
    à jour de Talia : même geste.
-4. Talia s'ouvre toute seule sur votre assistant. Connectez-vous comme dans le navigateur. Si elle demande l'adresse, elle est
-   écrite sous le bouton, avec *Copier*.
+4. Ouvrez Talia et reliez-la, une seule fois (ci-dessous).
+
+### Relier le téléphone
+- **Avec un PC** : ouvrez-y l'assistant, *Réglages* → *Sécurité* → *Connecter un téléphone*. Dans Talia, touchez *Scanner le code* et
+  visez l'écran.
+- **Avec le téléphone seul** : sur la page de téléchargement, touchez *Connecter Talia sur ce téléphone*. Talia montre l'adresse et demande
+  avant de se relier.
+- **Sans l'appareil photo** : dans Talia, *Saisir l'adresse à la main*, puis le code de six signes écrit sous le QR code.
+
+Un code sert une fois, pendant deux minutes. Après la mise à jour d'une ancienne Talia, le téléphone reste en général relié.
+
+Autorisez ensuite le micro, puis touchez la lumière pour parler. Le clavier, en haut, permet d'écrire à la place.
+
+### Ce que fait l'appli
+- Elle dit une réponse courte et montre le reste en cartes. Une décision montre *Oui* et *Non*.
+- Une action acceptée à la voix attend dix secondes : dites « stop » ou touchez *Annuler*.
+- Dans ses réglages (en haut à droite) : répondre au mot « Talia », lire à voix haute, réécouter toute seule, réponses rapides, sons.
+- Les listes *À toi* et *Objectifs*, les fichiers et l'enregistrement d'une réunion sont dans l'assistant : réglages, *L'assistant complet*.
+
+### Déconnecter
+Dans les réglages de Talia, *Déconnecter ce téléphone*. Téléphone perdu : sur votre PC, *Réglages* → *Sécurité*, retirez « Talia ».
 
 ### Changer l'adresse
-Si Talia montre une mauvaise page, ou si votre assistant a déménagé :
-- dans Talia : la roue dentée, *Mes appareils*, **Changer l'adresse de l'assistant** (aussi sur la page de connexion) ;
+Si votre assistant a déménagé, ou si vous en utilisez un autre :
+- dans Talia : les réglages, *Mon assistant*, **Changer** ;
 - ou gardez le doigt sur l'icône de Talia, sur l'écran d'accueil, puis **Changer d'adresse**.
 
 Talia ne garde une adresse que si un assistant y répond. Pas besoin de désinstaller.
 
-Quand une nouvelle version existe, l'appli la propose dans les réglages de Talia, *Mes appareils*.
+Quand une nouvelle version existe, l'appli la propose dans ses réglages.
 
 *Installer l'application* (Réglages → Essentiel) est autre chose : cela met l'assistant lui-même sur votre écran d'accueil.
 

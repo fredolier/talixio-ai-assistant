@@ -111,6 +111,7 @@ const signOutOthers = async () => {
 document.querySelectorAll('[data-devices-others]').forEach(b => { b.onclick = signOutOthers; });
 const pairing = { timer: 0 };
 function pairStop() { clearInterval(pairing.timer); pairing.timer = 0; }
+const pairShown = on => { for (const id of ['#pair-qr', '#pair-howto', '#pair-short', '#pair-pc', '#pair-cmd-row']) $(id).hidden = !on; };
 $('#pair-start').onclick = async () => {
   pairStop();
   let p; try { p = await post('api/devices/pair'); } catch (e) { toast(e.message); return; }
@@ -118,22 +119,25 @@ $('#pair-start').onclick = async () => {
   try {
     $('#pair-qr').innerHTML = await qrSvg(url);
   } catch { $('#pair-qr').textContent = url; }
+  $('#pair-short-code').textContent = p.short.replace(/(...)/, '$1 '); // typed in Talia's Android app when the camera cannot
   // 1.205.0: the same code for a PC's talia-pc (Talia's ears on Windows), as a command to paste
   $('#pair-cmd').textContent = `talia-pc pair ${new URL('./', document.baseURI).href.replace(/\/$/, '')} ${p.token}`;
   $('#pair-cmd-copy').onclick = () => navigator.clipboard?.writeText($('#pair-cmd').textContent).then(() => toast(t('Copied')), () => {});
-  $('#pair-qr').hidden = $('#pair-howto').hidden = $('#pair-pc').hidden = $('#pair-cmd-row').hidden = false; $('#pair-box').hidden = false; $('#pair-start').textContent = t('Show a new code');
+  pairShown(true); $('#pair-box').hidden = false; $('#pair-start').textContent = t('Show a new code');
   const state_ = $('#pair-state');
+  const secondsLeft = () => Math.max(0, p.expires - Math.floor(Date.now() / 1000));
+  const waiting = left => { state_.textContent = t('Waiting for the phone… {n} s left', { n: left }); };
   const tick = async () => {
-    const left = Math.max(0, p.expires - Math.floor(Date.now() / 1000));
+    const left = secondsLeft();
     let s; try { s = await api('api/devices/pair/' + p.id); } catch { return; }
     if (s.state === 'done') {
-      pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = $('#pair-pc').hidden = $('#pair-cmd-row').hidden = true;
+      pairStop(); pairShown(false);
       state_.textContent = t('{name} is connected.', { name: signedDeviceName(s.device) }); devicesAgain();
     } else if (s.state === 'expired' || left === 0) {
-      pairStop(); $('#pair-qr').hidden = $('#pair-howto').hidden = $('#pair-pc').hidden = $('#pair-cmd-row').hidden = true; state_.textContent = t('The code expired. Show a new one.');
-    } else state_.textContent = t('Waiting for the phone… {n} s left', { n: left });
+      pairStop(); pairShown(false); state_.textContent = t('The code expired. Show a new one.');
+    } else waiting(left);
   };
-  state_.textContent = ''; tick(); pairing.timer = setInterval(tick, 2000);
+  waiting(secondsLeft()); tick(); pairing.timer = setInterval(tick, 2000);
 };
 $('#pair-cancel').onclick = () => { pairStop(); $('#pair-box').hidden = true; $('#pair-qr').innerHTML = ''; $('#pair-start').textContent = t('Connect a phone'); };
 window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#settings')) $('#pair-cancel').click(); });

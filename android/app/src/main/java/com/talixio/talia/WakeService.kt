@@ -18,20 +18,16 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
-import android.webkit.CookieManager
 import android.widget.Toast
-import org.json.JSONObject
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 
 /**
- * Listening for « Talia » (J6-1, 1.164.0): a foreground service, on only when the user turns it on from Talia's screen,
+ * Listening for « Talia » (J6-1, 1.164.0): a foreground service, on only when the user turns it on in Talia's settings,
  * with its notification (and Android's microphone marker) the whole time. Its three models come from the assistant
- * (GET /api/talia/wake, signed in like the page), kept by their sha256. The sound stays in memory, 80 ms at a time:
+ * (GET /api/talia/wake), kept by their sha256. The sound stays in memory, 80 ms at a time:
  * nothing is recorded or sent. On the word, the microphone is released and Talia opens listening, as with the button;
- * it listens again when Talia's screen is back to rest (TaliaNative.wakeIdle), or after a minute at most.
+ * it listens again when Talia is back to rest, or after a minute at most.
  */
 class WakeService : Service() {
     @Volatile private var stop = false
@@ -45,13 +41,13 @@ class WakeService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             STOP -> { shutdown(); return START_NOT_STICKY }
+            PAUSE -> { resumeAt = SystemClock.elapsedRealtime() + LONGEST_TURN_MS; paused = true; return START_STICKY }
             RESUME -> { paused = false; return START_STICKY }
         }
         startForeground(2, notice())
         if (worker == null) {
-            val origin = intent?.getStringExtra("origin") ?: getSharedPreferences(PREFS, MODE_PRIVATE).getString("origin", "") ?: ""
             stop = false
-            worker = Thread({ run(origin) }, "talia-wake").also { it.start() }
+            worker = Thread(::listen, "talia-wake").also { it.start() }
         }
         running = true
         return START_STICKY
@@ -66,7 +62,7 @@ class WakeService : Service() {
     private fun shutdown() {
         stop = true
         running = false
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("wake", false).apply()
+        Session(this).wake = false
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -74,8 +70,8 @@ class WakeService : Service() {
     private fun say(id: Int) = main.post { Toast.makeText(this, id, Toast.LENGTH_LONG).show() }
 
     @SuppressLint("MissingPermission")
-    private fun run(origin: String) {
-        val det = try { models(origin) } catch (e: Exception) { null }
+    private fun listen() {
+        val det = try { models() } catch (e: Exception) { null }
         if (det == null) { say(R.string.wake_no_model); main.post { shutdown() }; return }
         val threshold = getSharedPreferences(PREFS, MODE_PRIVATE).getFloat("threshold", 0.5f)
         val patience = getSharedPreferences(PREFS, MODE_PRIVATE).getInt("patience", 1) // chunks in a row at the threshold
@@ -111,7 +107,7 @@ class WakeService : Service() {
                     last = now
                     paused = true
                     resumeAt = now + 60_000
-                    rec?.let { r -> r.stop(); r.release() }; rec = null // the microphone, for Talia's page
+                    rec?.let { r -> r.stop(); r.release() }; rec = null // the microphone, for Talia's own listening
                     main.post { wake() }
                 }
             }
@@ -120,20 +116,9 @@ class WakeService : Service() {
     }
 
     /** The three models from the assistant, downloaded only when their sha256 changed. */
-    private fun models(origin: String): WakeDetector? {
-        if (!origin.startsWith("https://")) return null
-        val cookie = CookieManager.getInstance().getCookie(origin) ?: ""
-        val get = { path: String ->
-            val c = URL("$origin/$path").openConnection() as HttpURLConnection
-            c.setRequestProperty("Cookie", cookie)
-            c.setRequestProperty("X-Talixio", "1")
-            c.connectTimeout = 15000; c.readTimeout = 60000
-            try {
-                if (c.responseCode != 200) throw IllegalStateException("HTTP ${c.responseCode}")
-                c.inputStream.use { it.readBytes() }
-            } finally { c.disconnect() }
-        }
-        val info = JSONObject(String(get("api/talia/wake")))
+    private fun models(): WakeDetector? {
+        val api = Session(this).takeIf { it.paired }?.api ?: return null
+        val info = api.wakeModels()
         if (!info.optBoolean("available")) return null
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putFloat("threshold", info.optDouble("threshold", 0.5).toFloat())
             .putInt("patience", info.optInt("patience", 1).coerceIn(1, 5)).apply()
@@ -145,7 +130,7 @@ class WakeService : Service() {
             val f = File(dir, name)
             var b = if (f.exists()) f.readBytes() else null
             if (b == null || sha256(b) != sha) {
-                b = get("api/talia/wake/$name")
+                b = api.wakeModel(name)
                 if (sha256(b) != sha) throw IllegalStateException("$name does not match")
                 f.writeBytes(b)
             }
@@ -181,6 +166,8 @@ class WakeService : Service() {
     companion object {
         const val STOP = "com.talixio.talia.WAKE_STOP"
         const val RESUME = "com.talixio.talia.WAKE_RESUME"
+        const val PAUSE = "com.talixio.talia.WAKE_PAUSE"
+        private const val LONGEST_TURN_MS = 300_000L
         const val CHANNEL = "talia_wake"
         const val HEARD = "talia_heard"
         const val PREFS = "talia_wake"
@@ -188,13 +175,13 @@ class WakeService : Service() {
 
         fun sha256(b: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 
-        fun start(c: Context, origin: String) {
-            c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("wake", true).putString("origin", origin).apply()
-            c.startForegroundService(Intent(c, WakeService::class.java).putExtra("origin", origin))
+        fun start(c: Context) {
+            Session(c).wake = true
+            c.startForegroundService(Intent(c, WakeService::class.java))
         }
-        /** The assistant's address changed: its models are read there from the next start (those loaded keep listening). */
-        fun moved(c: Context, origin: String) { c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("origin", origin).apply() }
         fun stop(c: Context) { c.startService(Intent(c, WakeService::class.java).setAction(STOP)) }
+        /** Talia listens or speaks: the word is not listened for until she is back to rest. */
+        fun pause(c: Context) { if (running) c.startService(Intent(c, WakeService::class.java).setAction(PAUSE)) }
         fun resume(c: Context) { if (running) c.startService(Intent(c, WakeService::class.java).setAction(RESUME)) }
     }
 }

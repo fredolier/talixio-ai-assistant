@@ -10,6 +10,11 @@ final class Devices
 {
     public const PAIR_TTL = 120;
     public const IDLE = 60 * 60 * 24 * 30; // the session cookie's lifetime: a device unseen for longer has no session left
+    /** The code written under the QR code, typed on a phone that cannot scan it: no 0/O, 1/I/L. */
+    public const SHORT_LENGTH = 6;
+    private const SHORT_SIGNS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+    /** Wrong short codes, from anywhere, before those shown stop working: 1 chance in 170 million to guess one. */
+    public const SHORT_TRIES = 5;
     private const TOUCH = 300;            // the last activity is written at most every 5 minutes
 
     /** @param int $lasts seconds a sign-in lasts, whatever the activity (1.249.0, TALIXIO_SESSION_HOURS); 0 = no such limit */
@@ -19,6 +24,8 @@ final class Devices
             by_dev TEXT NOT NULL DEFAULT \'\', created INTEGER NOT NULL, last INTEGER NOT NULL, ip TEXT NOT NULL DEFAULT \'\')');
         $store->q('CREATE TABLE IF NOT EXISTS pairings(id TEXT PRIMARY KEY, hash TEXT NOT NULL UNIQUE, by_dev TEXT NOT NULL, gen TEXT NOT NULL,
             expires INTEGER NOT NULL, used_by TEXT NOT NULL DEFAULT \'\')');
+        $store->addColumn('pairings', 'short', "TEXT NOT NULL DEFAULT ''");
+        $store->addColumn('pairings', 'tries', 'INTEGER NOT NULL DEFAULT 0');
     }
 
     /** A new device: $via is password, pair, link (a ticket from another assistant) or earlier (a session from before 1.102.0). */
@@ -75,8 +82,20 @@ final class Devices
         $this->store->q('DELETE FROM pairings WHERE expires < ?', [time() - 3600]);
         do $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '='); while ($token[0] === '-'); // typed after « talia-pc pair », it would be read as an option
         $id = bin2hex(random_bytes(8)); $expires = time() + self::PAIR_TTL;
-        $this->store->q('INSERT INTO pairings(id, hash, by_dev, gen, expires) VALUES(?,?,?,?,?)', [$id, hash('sha256', $token), $by, $gen, $expires]);
-        return ['id' => $id, 'token' => $token, 'expires' => $expires];
+        $short = '';
+        for ($i = 0; $i < self::SHORT_LENGTH; $i++) $short .= self::SHORT_SIGNS[random_int(0, strlen(self::SHORT_SIGNS) - 1)];
+        $this->store->q('INSERT INTO pairings(id, hash, short, by_dev, gen, expires) VALUES(?,?,?,?,?,?)', [$id, hash('sha256', $token), hash('sha256', $short), $by, $gen, $expires]);
+        return ['id' => $id, 'token' => $token, 'short' => $short, 'expires' => $expires];
+    }
+
+    /** The pairing a code opens. A wrong short code counts against every one that is shown: SHORT_TRIES, then they only scan. */
+    private function pairing(string $code): array|false
+    {
+        if (strlen($code) !== self::SHORT_LENGTH) return $this->store->q('SELECT id, by_dev FROM pairings WHERE hash = ?', [hash('sha256', $code)])->fetch();
+        $p = $this->store->q("SELECT id, by_dev FROM pairings WHERE short = ? AND used_by = '' AND expires >= ? AND tries < ? ORDER BY expires DESC LIMIT 1",
+            [hash('sha256', strtoupper($code)), time(), self::SHORT_TRIES])->fetch();
+        if (!$p) $this->store->q("UPDATE pairings SET tries = tries + 1 WHERE used_by = '' AND expires >= ?", [time()]);
+        return $p;
     }
 
     /** The phone presents the code: a new device paired by the one that showed it, or null (unknown, used, expired, from a
@@ -84,7 +103,7 @@ final class Devices
     public function claim(string $token, string $gen, string $ua, string $ip = ''): ?string
     {
         if ($token === '' || strlen($token) > 200) return null;
-        $p = $this->store->q('SELECT id, by_dev FROM pairings WHERE hash = ?', [hash('sha256', $token)])->fetch();
+        $p = $this->pairing($token);
         if (!$p || $this->store->q('SELECT 1 FROM devices WHERE id = ?', [$p['by_dev']])->fetchColumn() === false) return null;
         $dev = bin2hex(random_bytes(8));
         $won = $this->store->q("UPDATE pairings SET used_by = ? WHERE id = ? AND used_by = '' AND expires >= ? AND gen = ?", [$dev, $p['id'], time(), $gen])->rowCount() === 1;
@@ -107,6 +126,7 @@ final class Devices
     public static function describe(string $ua): array
     {
         $browser = match (true) {
+            str_starts_with($ua, 'Talia/') => 'Talia', // the Android app (android/)
             str_contains($ua, 'Edg/') || str_contains($ua, 'EdgA/') || str_contains($ua, 'EdgiOS/') => 'Edge',
             str_contains($ua, 'SamsungBrowser/') => 'Samsung Internet',
             str_contains($ua, 'OPR/') || str_contains($ua, 'Opera') => 'Opera',

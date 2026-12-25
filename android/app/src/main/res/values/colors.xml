@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dark theme of web/public/app.css, under the same names (tests/more/android_app.php compares them). -->
+<resources>
+    <color name="background">#0a0a0b</color>
+    <color name="foreground">#fafafa</color>
+    <color name="card">#111113</color>
+    <color name="popover">#161618</color>
+    <color name="muted">#1b1b1e</color>
+    <color name="muted_foreground">#a1a1aa</color>
+    <color name="brand">#2dd4bf</color>
+    <color name="brand_foreground">#042f2e</color>
+    <color name="destructive">#ff7a7a</color>
+    <color name="border">#27272a</color>
+    <color name="border_strong">#3a3a40</color>
+    <color name="input">#6b6b74</color>
+    <color name="status_waiting">#f5b544</color>
+    <color name="status_done">#4ed08e</color>
+</resources>

@@ -757,6 +757,7 @@ button.mark:disabled{cursor:default}
 .device-list .device:first-child{border-top:0}
 .device-list .device > .i{flex:none;color:var(--muted-foreground)}
 .device-list .device-main{flex:1;min-width:0}
+.pair-short{font-family:var(--font-mono);font-size:var(--fs-5);white-space:nowrap}
 #devices-card .pair-box{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
 
 /* message actions, stop, find in the conversation */

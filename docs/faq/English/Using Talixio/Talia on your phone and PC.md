@@ -15,17 +15,35 @@ The first time, your server fetches the file: a few seconds, then the download s
 2. Open the downloaded file. Android asks once to allow installs from this browser: accept.
 3. **A Samsung refuses?** *Auto Blocker* stops apps that do not come from a store: Settings → *Security and privacy* → *Auto
    Blocker*, turn it off, install, then turn it on again. It may also stop Talia's updates: do the same.
-4. Talia opens on your assistant by itself. Sign in as in the browser. If it asks for the address, it is written under the
-   button, with *Copy*.
+4. Open Talia and connect it, once (below).
+
+### Connecting the phone
+- **With a PC**: open the assistant there, *Settings* → *Security* → *Connect a phone*. In Talia, touch *Scan the code* and aim at
+  the screen.
+- **On the phone alone**: on the download page, touch *Connect Talia on this phone*. Talia shows the address and asks before connecting.
+- **Without the camera**: in Talia, *Type the address by hand*, then the six-sign code written under the QR code.
+
+A code works once, for two minutes. After an update from an earlier Talia, the phone usually stays connected.
+
+Then allow the microphone, and touch the light to speak. The keyboard at the top lets you write instead.
+
+### What the app does
+- It says a short answer and shows the rest as cards. A decision shows *Yes* and *No*.
+- An action you agree to by voice waits ten seconds: say « stop » or touch *Cancel*.
+- In its settings (top right): answer to the word « Talia », read aloud, listen again by itself, faster answers, sounds.
+- *To you* and *Objectives* as lists, files and meeting recording are in the assistant: settings, *The whole assistant*.
+
+### Disconnecting
+In Talia's settings, *Disconnect this phone*. If the phone is lost: on your PC, *Settings* → *Security*, remove « Talia ».
 
 ### Changing the address
-If Talia shows the wrong page, or your assistant moved:
-- in Talia: the gear, *My devices*, **Change the assistant's address** (it is on the sign-in page too);
+If your assistant moved, or you use another one:
+- in Talia: the settings, *My assistant*, **Change**;
 - or keep your finger on Talia's icon, on the home screen, then **Change the address**.
 
 Talia keeps an address only when an assistant answers there. No need to uninstall.
 
-When there is a new version, the app offers it in Talia's settings, *My devices*.
+When there is a new version, the app offers it in its settings.
 
 *Install the app* (Settings → Essentials) is something else: it puts the assistant itself on your home screen.
 
