@@ -14,6 +14,12 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - **The six-sign code** works once, for two minutes, and stops after five wrong tries.
 - Not in the app yet: *To you* and *Objectives* as lists, and recording a meeting. They stay in the assistant, in the browser.
 
+## 1.265.1 (2026-12-25)
+- **The messages of your routines read normally again on a phone.** In a line shown as a card, each bold, masked or linked word took a
+  column of its own, and words were cut in the middle. The text now runs across the whole card.
+- The two votes are drawn like the other icons, at the end of the line, and are easier to touch on a phone.
+- In the conversation, masked data is underlined instead of filled in yellow. The documents' reader keeps its highlight.
+
 ## 1.265.0 (2026-12-25)
 - **Talia for Android knows your assistant's address.** The app you download from your assistant opens on it: nothing to type.
 - **A wrong address no longer blocks the app.** The address is checked before it is kept: it must be a Talixio assistant. It can be

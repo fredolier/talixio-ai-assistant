@@ -1288,6 +1288,8 @@ ul.plain{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;g
 :root[data-theme=dark]{--pii:#5a4a14;--pii-line:#d9b04a;--pii-sent:#1f3550;--pii-sent-line:#7aa7e0}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--pii:#5a4a14;--pii-line:#d9b04a;--pii-sent:#1f3550;--pii-sent-line:#7aa7e0}}
 mark.pii{background:var(--pii);border-bottom:2px solid var(--pii-line);border-radius:var(--r-sm);padding:0 2px;color:inherit}
+/* in the conversation, only the line under the word: it is read before it is checked; on two lines, each has its own */
+.bubble mark.pii{background:none;border-radius:0;padding:0;border-bottom-width:1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 mark.pii.sent{background:var(--pii-sent);border-bottom:2px dotted var(--pii-sent-line)}
 .pv-pii{display:grid;gap:var(--sp-3)} .pii-switch{align-items:flex-start;gap:var(--sp-4)} .pii-switch p{margin:4px 0 0}
 .pii-toggle{display:inline-flex;align-items:center;gap:var(--sp-2);white-space:nowrap;font-weight:600}
@@ -1339,12 +1341,14 @@ mark.pii.sent{background:var(--pii-sent);border-bottom:2px dotted var(--pii-sent
 
 /* routines: rated lines, watch card, quick capture */
 .bubble.routine ul,.bubble.routine ol{list-style:none;padding-left:0;display:flex;flex-direction:column;gap:var(--sp-2)}
-.bubble.routine li{display:flex;align-items:flex-start;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r);background:var(--card);margin:0}
-.bubble.routine li>.rate{margin-left:auto}
+/* 1.265.1: the line's text flows as a text (as a flex box, each bold, masked or linked word was a column of its own); the votes
+   float at the end of its last line, or under it when there is no room */
+.bubble.routine li{display:flow-root;padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r);background:var(--card);margin:0}
+.bubble.routine li>.rate{float:right;margin-left:var(--sp-2)}
 .rate{display:inline-flex;gap:2px;flex:none}
-.rate button{border:0;background:none;cursor:pointer;font-size:var(--fs-3);padding:2px var(--sp-1);border-radius:var(--r-sm);opacity:.45;filter:grayscale(1)}
-.rate button:hover{opacity:.9;filter:none;background:var(--muted)}
-.rate button.on{opacity:1;filter:none;background:var(--brand-soft)}
+.rate button{display:inline-flex;align-items:center;justify-content:center;width:var(--h-btn-sm);height:var(--h-btn-sm);border:0;background:none;color:var(--muted-foreground);cursor:pointer;padding:0;border-radius:var(--r-sm)}
+.rate button:hover{background:var(--accent);color:var(--foreground)}
+.rate button.on{background:var(--brand-soft);color:var(--brand)}
 .watch-card summary{cursor:pointer;display:flex;flex-direction:column;gap:2px}
 .watch-card .row input{width:auto}
 .feedback-list{margin-top:8px;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-sm);background:var(--muted)}
@@ -2643,6 +2647,8 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   .chat-view .topbar .btn.icon,.chat-view .privacy-badge:has(span:empty){width:var(--h-btn-lg);height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
   .chat-view .topbar .btn.icon svg.i,.chat-view .privacy-badge svg.i{width:var(--icon-lg);height:var(--icon-lg)}
   .chat-view .act{width:var(--h-btn-lg);height:var(--h-btn-lg)}
+  .chat-view .rate button{width:var(--h-btn-lg);height:var(--h-btn-lg)}
+  .chat-view .bubble.routine li>.rate{margin:calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) var(--sp-2)} /* a finger's target, without a taller line */
   .chat-view .trace-btn{min-height:var(--h-btn-lg)}
   .chat-view .msg .attachments .fchip{min-height:var(--h-btn-lg)}
   .chat-view .jobcard summary{min-height:var(--h-btn-lg);display:flex;align-items:center}
