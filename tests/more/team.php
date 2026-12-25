@@ -303,7 +303,10 @@ check('team files: a name never leaves the folder, and a page never runs its scr
 check('team files: content that is not what the master listed, a file too large or an odd id are left out', $inLibrary('swapped.txt') === [] && $inLibrary('huge.bin') === [] && $inLibrary('path.txt') === []
     && !array_filter(array_slice($requests(), $n), fn($r) => str_contains($r['path'], 'secrets') || str_contains($r['path'], 'a4')));
 check('team files: what reads one is reading someone else\'s words', $ma->fileRepository()->namesGuestFile('found in offers.md, page 1') && \Talixio\FileRepository::carried($row) === 'team');
-for ($i = 1; $i < 8; $i++) $tf->collect($t0 + 700 + $i * 700);
+for ($i = 1; $i < 8; $i++) $tf->collect($t0 + 700 + $i * 700); // 80 minutes: a master restarting costs a file three tries, not all of them
+$tries = count(array_filter(array_slice($requests(), $n), fn($r) => $r['path'] === '/api/files/f-0000000000a3'));
+check('team files: one that did not come right is asked again, later each time', $tries === 3, (string)$tries);
+for ($i = 1; $i < 8; $i++) $tf->collect($t0 + $i * 86400);
 $tries = count(array_filter(array_slice($requests(), $n), fn($r) => $r['path'] === '/api/files/f-0000000000a3'));
 check('team files: once each, and one that never comes right is given up', count($inLibrary('offers.md')) === 1 && $tries === 5, (string)$tries);
 $shown = $tf->with([['id' => 'm-00aa11bb22e1'], ['id' => 'm-00aa11bb22e2']]);
@@ -315,7 +318,7 @@ check('team files: the end of a mission brings its last files, and its notice na
     && str_contains((string)$ma->store->q('SELECT body FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), 'Its files, in the library: offers.md, prices.csv'));
 file_put_contents("$log.files", json_encode([$delivered('f-0000000000a6', 'late.txt', 'x')]));
 \Talixio\Privacy::raise('confidential');
-check('team files: nothing is written at the Confidential level', $tf->collect($t0 + 90000) === 0 && $inLibrary('late.txt') === []);
+check('team files: nothing is written at the Confidential level', $tf->collect($t0 + 9 * 86400) === 0 && $inLibrary('late.txt') === []);
 \Talixio\Privacy::begin();
 @unlink("$log.files"); @unlink("$log.missions");
 // 1.239.0: a team asked for from the chat with its work (team_compose then): the proposal said when ready, the work started once approved

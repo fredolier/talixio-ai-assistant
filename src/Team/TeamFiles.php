@@ -16,7 +16,11 @@ final class TeamFiles
     private const AT_ONCE = 10;
     /** The master takes 8 MiB at most (delivery.rs). */
     private const MAX_BYTES = 8 * 1024 * 1024;
-    private const TRIES = 5;
+    /**
+     * Seconds before a file that could not be taken is asked again, longer each time: over two days in all, so that a master
+     * down for a night loses nothing, and a file that never comes right is given up.
+     */
+    private const AGAIN = [600, 2400, 9600, 38400, 153600];
     private const KEY = 'team.files';
     private const KEEP = 400;
 
@@ -48,12 +52,13 @@ final class TeamFiles
         $this->save($s);
         try { $list = $this->app->team()->files(); }
         catch (\RuntimeException $e) { Log::info('team files: ' . $e->getMessage()); return 0; } // a master before 0.62.0 has none
-        $new = array_slice(array_filter($list, fn($f) => empty($s['files'][$f['id']]['file']) && ($s['files'][$f['id']]['tries'] ?? 0) < self::TRIES), 0, self::AT_ONCE);
+        $new = array_slice(array_filter($list, fn($f) => self::due($s['files'][$f['id']] ?? [], $now)), 0, self::AT_ONCE);
         if (!$new) return 0;
         $objectives = array_column($this->app->team()->missions(), 'objective', 'id');
         $got = [];
         foreach ($new as $f) {
-            $row = ['mission' => $f['mission'], 'tries' => ($s['files'][$f['id']]['tries'] ?? 0) + 1, 'file' => 0];
+            $tries = (int)($s['files'][$f['id']]['tries'] ?? 0);
+            $row = ['mission' => $f['mission'], 'tries' => $tries + 1, 'next' => $now + self::AGAIN[$tries], 'file' => 0];
             try {
                 $row['file'] = $this->store($f, $objectives[$f['mission']] ?? '');
                 $got[$f['mission']][] = $f['name'];
@@ -62,6 +67,12 @@ final class TeamFiles
             $this->save($s);
         }
         return $this->tell($got);
+    }
+
+    /** @param array $row what is known of a file: nothing yet, taken, or tried */
+    private static function due(array $row, int $now): bool
+    {
+        return empty($row['file']) && ($row['tries'] ?? 0) < count(self::AGAIN) && ($row['next'] ?? 0) <= $now;
     }
 
     private function store(array $f, string $objective): int
