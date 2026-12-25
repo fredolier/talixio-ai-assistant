@@ -22,6 +22,7 @@ function abWire() {
     if ((el = e.target.closest('[data-auto-save]'))) plSaveAuto();
   });
   $('#ab-connect').onclick = () => abTool('ab-setup', abSetupLoad);
+  rpWire();
   // the tools' ✕ and the empty pane's buttons
   $('#ab-pane').addEventListener('click', e => {
     if (e.target.closest('[data-pane-close]')) { abToolClose(); return; }
@@ -235,7 +236,7 @@ function abKnowRender() {
 }
 function abNotifyShow(mode) { const sel = $('#ab-notify'); if (sel && mode && document.activeElement !== sel) sel.value = mode; }
 // 1.49.0: one pane on the right shows the open conversation, or one tool (New session, Connect, Autonomy, What I know)
-const AB_TOOLS = { 'ab-new': 'ab-new-btn', 'ab-goal': 'ab-goal-btn', 'ab-setup': 'ab-connect', 'ab-auto': 'ab-auto-btn', 'ab-know': 'ab-know-btn' };
+const AB_TOOLS = { 'ab-new': 'ab-new-btn', 'ab-goal': 'ab-goal-btn', 'ab-setup': 'ab-connect', 'ab-auto': 'ab-auto-btn', 'ab-know': 'ab-know-btn', 'ab-repos': 'ab-repos-btn' };
 function abPane(which) {
   AB.pane = which;
   for (const id of ['ab-empty', 'ab-detail', ...Object.keys(AB_TOOLS)]) $('#' + id).hidden = id !== which;
@@ -329,7 +330,7 @@ function abTeam(now) {
 }
 function abTeamRender(d) {
   const box = $('#ab-team'); if (!box) return;
-  box.hidden = !d.configured; if (box.hidden) return;
+  box.hidden = $('#ab-repos-btn').hidden = !d.configured; if (box.hidden) return;
   const nf = x => Number(x).toLocaleString(LOCALE), ags = d.agents || [];
   const bits = d.error ? [t('not reachable')] : [
     pN('1 agent', '{n} agents', ags.length + (d.more || 0)),

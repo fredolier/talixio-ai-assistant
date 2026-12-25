@@ -136,7 +136,7 @@ $tools->run('team_session_open', ['project' => 'demo', 'name' => 'Thème']);
 check('sessions: the tool waits for the person\'s yes', count($posts()) === $n);
 $refusal = function (callable $fn): string { try { $fn(); } catch (\InvalidArgumentException $e) { return $e->getMessage(); } return ''; };
 $s = $app->codeSessions();
-check('sessions: a client\'s project, one unknown, a branch that is an option, a task too long are refused before anything is sent', str_contains($refusal(fn() => $s->open('acme')), 'companion') && str_contains($refusal(fn() => $s->open('zzz')), 'has no project')
+check('sessions: a client\'s project, one unknown, a branch that is an option, a task too long are refused before anything is sent', str_contains($refusal(fn() => $s->open('acme')), 'a client') && str_contains($refusal(fn() => $s->open('zzz')), 'has no project')
     && str_contains($refusal(fn() => $s->open('demo', '', '--upload-pack=x')), 'not a branch') && str_contains($refusal(fn() => $s->open('demo', '', '', str_repeat('x', 8001))), 'too long') && count($posts()) === $n);
 
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

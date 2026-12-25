@@ -104,8 +104,8 @@ final class CodeSessions
         $projects = array_column($this->projects(), 'open', 'name');
         $fits = self::closest($said, array_map('strval', array_keys($projects)));
         if (count($fits) > 1) throw new \InvalidArgumentException($this->t('Several projects match « {name} »: {list}. Say which.', ['name' => $said, 'list' => implode(', ', array_slice($fits, 0, 6))]));
-        if (!$fits) throw new \InvalidArgumentException($this->t('My agent team has no project « {name} ». It has: {list}.', ['name' => $said, 'list' => implode(', ', array_slice(array_keys($projects), 0, 12)) ?: '-']));
-        if (!$projects[$fits[0]]) throw new \InvalidArgumentException($this->t('« {name} » does not take sessions that stay open: its line in the team\'s settings (CODE_PROJECTS) lacks the rule « companion », or it is a client\'s.', ['name' => $fits[0]]));
+        if (!$fits) throw new \InvalidArgumentException($this->t('My agent team has no project « {name} ». It has: {list}. To add one: Pilotage → Agents, « + Git repository ».', ['name' => $said, 'list' => implode(', ', array_slice(array_keys($projects), 0, 12)) ?: '-']));
+        if (!$projects[$fits[0]]) throw new \InvalidArgumentException($this->t('« {name} » does not take sessions that stay open: it is closed, a client\'s, or not open yet. See Pilotage → Agents, « + Git repository ».', ['name' => $fits[0]]));
         return $fits[0];
     }
 

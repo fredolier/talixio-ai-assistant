@@ -29,6 +29,37 @@ final class CodeSessionTools
             ['session' => ['type' => 'string']], ['session'],
             fn(array $a) => $this->said(fn($s) => ['say' => $s->stop(trim((string)$a['session'])), 'links' => []]),
             fn(array $a) => 'Stop the Claude Code session ' . mb_substr((string)($a['session'] ?? ''), 0, 80) . ' of my agent team (its work is pushed)');
+        $this->tools->register('team_repository_list', 'The git repositories (GitHub, GitLab) my agent team can reach, and whether Claude Code sessions may be opened on each: open, closed, a client\'s, or not decided yet.', [], [],
+            fn(array $a) => $this->told(function () {
+                $all = $this->app->codeRepositories()->all();
+                return implode("\n", array_map(fn($r) => "{$r['path']} ({$r['forge']}): " . ($r['state'] === 'new' ? 'not open' : $r['state']), $all['repositories']))
+                    . implode('', array_map(fn($s) => "\n{$s['forge']} did not answer.", $all['silent']));
+            }));
+        $this->tools->register('team_repository_set', 'Open one of the user\'s git repositories to my agent team\'s Claude Code sessions, close it, or mark it as a client\'s (never opened to Claude): « ajoute le dépôt X », « ouvre X aux sessions », « ferme X aux sessions », « X est à un client ». The user approves first. Never ask for a git token, nor take one: it is typed on the team\'s machine.',
+            ['repository' => ['type' => 'string', 'description' => 'its name, or group/name when several share it'], 'state' => ['type' => 'string', 'enum' => CodeRepositories::STATES]], ['repository', 'state'],
+            function (array $a) {
+                if (($g = $this->tools->outsideRuntime('Choose the repositories of my agent team')) !== null) return $g;
+                return $this->told(function () use ($a) {
+                    $r = $this->app->codeRepositories()->named((string)$a['repository']);
+                    $this->app->codeRepositories()->set($r['address'], (string)$a['state']);
+                    return "{$r['path']} ({$r['forge']}): " . (string)$a['state'] . '.';
+                });
+            },
+            fn(array $a) => match ((string)($a['state'] ?? '')) { 'open' => 'Open to Claude Code sessions: ', 'client' => 'Mark as a client\'s, closed to Claude: ', default => 'Close to Claude Code sessions: ' } . $this->repository((string)($a['repository'] ?? '')));
+    }
+
+    /** The repository that will be changed, for the person to approve: the one found, in full, and whose token serves it. */
+    private function repository(string $said): string
+    {
+        try { $r = $this->app->codeRepositories()->named($said); }
+        catch (\InvalidArgumentException | \RuntimeException) { return mb_substr($said, 0, 100); } // said again, in full, when it is carried out
+        return "{$r['path']} ({$r['forge']})" . ($r['via'] !== '' ? ", with the token given for {$r['via']}" : '') . ($r['state'] === 'client' ? ', marked as a client\'s until now' : '');
+    }
+
+    private function told(callable $do): string
+    {
+        try { return $do(); }
+        catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
     }
 
     /** The project that will be opened, for the person to approve: the one found, with the words that led to it when they differ. */
