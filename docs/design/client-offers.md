@@ -90,8 +90,9 @@ The server needs a mail account (`talixio-assistant mail`, `fleetctl.php mail`):
 ## The published package (1.276.0)
 At each new `VERSION` on the main branch, `.github/workflows/package.yml` makes the release `v<version>` with
 `talixio-assistant_<version>_all.deb` and `SHA256SUMS`. talixio-debian notes the address and the sha256 of one version, checks the
-file and puts it in its private apt repository. So the name keeps its shape, and a published version is never replaced: a mistake is
-corrected by the next version. By hand: Actions, *package*, *Run workflow*, on the main branch.
+file and puts it in its private apt repository. It carries the application and, of the
+documents, the FAQ only: no working note. The name keeps its shape, and a published version is never replaced: a mistake is corrected
+by the next version. By hand: Actions, *package*, *Run workflow*, on the main branch.
 
 ## Links and data left behind (1.249.1)
 - **An access link never opens more than one assistant.** After a link or a reset, the assistant's tickets carry a mark

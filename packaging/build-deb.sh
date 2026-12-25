@@ -8,7 +8,9 @@ OUT="$(realpath "${1:-.}")"; V="$(cat VERSION)"; W="$(mktemp -d)"; trap 'rm -rf 
 [ -z "$(git status --porcelain)" ] || echo "note: what is not committed is not in the package" >&2
 LIB="$W/usr/lib/talixio-assistant"; mkdir -p "$LIB" "$W/usr/sbin" "$W/DEBIAN"
 git archive HEAD | tar -x -C "$LIB"
-rm -rf "$LIB"/{tests,android,packaging,research,.github,.claude,docs/design,docs/screenshots}
+rm -rf "$LIB"/{tests,android,packaging,research,tools,.github,.claude,CLAUDE.md,.gitignore}
+# of the documents, only the ones people read in the application: a new working note stays out without a line here
+find "$LIB/docs" -mindepth 1 -maxdepth 1 ! -name faq -exec rm -rf {} +
 git show HEAD:packaging/talixio-assistant > "$W/usr/sbin/talixio-assistant"
 chmod -R u=rwX,go=rX "$W"; chmod 755 "$W/usr/sbin/talixio-assistant" "$LIB/deploy/docker/install-stack.sh"
 cat > "$W/DEBIAN/control" <<C
