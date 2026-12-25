@@ -79,21 +79,21 @@ final class AgentNetwork
     }
 
     /** One request to the master's API, with the token, to the pinned certificate only. @return array{0:int, 1:string} */
-    private function send(string $method, string $path, ?array $body, array $more = []): array
+    private function send(string $method, string $path, ?array $body, array $more = [], int $timeout = self::TIMEOUT): array
     {
         $base = $this->base();
         $opts = $more + $this->pin($base) + [CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS];
         $headers = ['Authorization: Bearer ' . $this->app->cfg->teamToken, 'Accept: application/json'];
         if ($body !== null) $headers[] = 'Content-Type: application/json';
         [$code, $out] = Privacy::as('agents', fn() => Http::request($method, $base . $path, $headers,
-            $body === null ? null : json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), self::TIMEOUT, $opts));
+            $body === null ? null : json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), $timeout, $opts));
         return [$code, $out];
     }
 
-    /** One call to the master's API; its JSON answer, or an error in the master's own words (bounded). */
-    private function call(string $method, string $path, ?array $body = null): array
+    /** One call to the master's API; its JSON answer, or an error in the master's own words (bounded). For the classes of this folder. */
+    public function call(string $method, string $path, ?array $body = null, int $timeout = self::TIMEOUT): array
     {
-        [$code, $out] = $this->send($method, $path, $body);
+        [$code, $out] = $this->send($method, $path, $body, [], $timeout);
         $data = json_decode($out, true);
         if ($code === 401) throw new \RuntimeException('The agent team refused the token (401): make one with « talixio-agent token add assistant --scope approve » and paste it in Settings.');
         if ($code === 403) throw new \RuntimeException('The agent team\'s token is too narrow for this (403): it needs the « approve » scope.');

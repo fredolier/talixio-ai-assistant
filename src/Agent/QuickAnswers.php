@@ -36,7 +36,7 @@ final class QuickAnswers
         return $this->later() ?? $this->sessionAnswer() ?? $this->spokenYes() ?? $this->yesBut()
             ?? $this->nightAndMorning() ?? $this->looseEnds() ?? $this->indicators() ?? $this->unpaid() ?? $this->money() ?? $this->business() ?? $this->visibility()
             ?? $this->prepareAction() ?? $this->machines() ?? $this->cveAndUpdates()
-            ?? $this->goalStatus() ?? $this->stopGoal() ?? $this->stop() ?? $this->waiting()
+            ?? $this->goalStatus() ?? $this->stopGoal() ?? $this->codeSession() ?? $this->stop() ?? $this->waiting()
             ?? $this->typedYes() ?? $this->capture();
     }
 
@@ -264,6 +264,39 @@ final class QuickAnswers
         if ($this->channel === 'email' || ($name = self::parseStopGoal($this->plain)) === null) return null;
         $this->heard();
         return $this->say($this->app->agentHub()->goals()->stopNamed($name), ['goal_stop' => true]);
+    }
+
+    /**
+     * 1.271.0: « lance-moi une session Claude sur tel projet », « quelles sessions sont ouvertes ? », « arrête la session export »:
+     * done at once, the person's own words being the go-ahead. What the team does not know (an older team, a project that is
+     * not its own, or not to be kept open) goes to the model, which has other ways to start a session.
+     */
+    private function codeSession(): ?string
+    {
+        if (!$this->attended() || !$this->mayName()) return null;
+        $open = CodeSessionAsk::open($this->plain); $stop = $open ? null : CodeSessionAsk::stop($this->plain);
+        if (!$open && $stop === null && !CodeSessionAsk::list($this->plain)) return null;
+        $sessions = $this->app->codeSessions();
+        if (!$sessions->available() || ($open && $this->app->tools->outsideRuntime('Open a Claude Code session on my agent team') !== null)) return null;
+        try {
+            if ($open) {
+                $known = array_column(array_filter($sessions->projects(), fn($p) => $p['open']), 'name');
+                if (!CodeSessions::closest($open['project'], $known)) return null;
+            } elseif ($stop !== null && !$sessions->running()) return null; // a session of one of the person's machines, then
+        } catch (\RuntimeException $e) {
+            if ($e->getCode() === 404) return null;
+            $this->heard();
+            return $this->say($e->getMessage(), ['code_session' => true]);
+        }
+        $this->heard();
+        try {
+            $r = match (true) {
+                $open !== null => $sessions->open($open['project'], $open['name'], $open['branch'], $open['task'], $open['another']),
+                $stop !== null => ['say' => $sessions->stop($stop), 'links' => []],
+                default => $sessions->listed(),
+            };
+        } catch (\InvalidArgumentException | \RuntimeException $e) { $r = ['say' => $e->getMessage(), 'links' => []]; }
+        return $this->say($r['say'] . ($r['links'] ? "\n---\n" . implode("\n", $r['links']) : ''), ['code_session' => true]); // after ---: shown, not read
     }
 
     // ---------- what waits, « yes », notes ----------

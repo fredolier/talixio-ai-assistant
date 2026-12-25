@@ -1,0 +1,116 @@
+<?php
+declare(strict_types=1);
+// 1.271.0: the Claude Code sessions my agent team keeps open, opened, listed and stopped by a sentence, without a model; the
+// link that comes later as a notice; the model's own tools, asked first.
+require_once __DIR__ . '/../helpers.php';
+use Talixio\{Agent, App, CodeSessionAsk, CodeSessions, Tools, VoiceRules};
+
+// —— what is understood, and what is left to the model ——
+$ask = fn(string $project, string $name = '', string $branch = '', string $task = '', bool $another = false) => compact('project', 'name', 'branch', 'task', 'another');
+foreach ([
+    'lance-moi une session sur demo' => $ask('demo'),
+    'Tiens, lance-moi une session à un agent Claude Code via la flotte pour le projet talixio anki, et mets-le-moi en remote pour que je puisse y accéder.' => $ask('talixio anki'),
+    'Talia, ouvre une session Claude pour le dépôt « Site-Web »' => $ask('Site-Web'),
+    'tu peux démarrer une session de code en remote sur demo ?' => $ask('demo'),
+    'ouvre une autre session sur demo sur la branche feature/export.csv' => $ask('demo', '', 'feature/export.csv', '', true),
+    'lance une nouvelle session nommée export sur demo depuis la branche develop' => $ask('demo', 'export', 'develop', '', true),
+    'lance une session sur demo appelée gros export pour ajouter le fichier HELLO.md, tests compris' => $ask('demo', 'gros export', '', 'ajouter le fichier HELLO.md, tests compris'),
+    'open a session on demo from the branch develop: fix the totals' => $ask('demo', '', 'develop', 'fix the totals'),
+    'lance une session sur demo et dis-moi quand elle a fini' => null,
+    'lance une session de kiné sur demo' => null,
+    'lance la session' => null,
+    'lance trois sessions sur demo' => null,
+    'ouvre le document sur demo' => null,
+    'comment lancer une session sur demo' => null,
+] as $said => $want) check("sessions: « $said »", CodeSessionAsk::open($said) === $want, json_encode(CodeSessionAsk::open($said), JSON_UNESCAPED_UNICODE));
+foreach (['Quelles sessions sont ouvertes ?' => true, 'liste mes sessions Claude' => true, 'quelles sessions de code tournent' => true, 'liste mes sessions de sport' => false, 'quelles sessions' => false] as $said => $want)
+    check("sessions: listed? « $said »", CodeSessionAsk::list($said) === $want);
+foreach (['arrête la session export' => 'export', 'ferme la session Claude Code export de demo.' => 'export de demo', 'arrête la session' => '', 'stop the session on demo' => 'demo', "arrête l'objectif demo" => null, 'arrête toutes les sessions' => null] as $said => $want)
+    check("sessions: stop « $said »", CodeSessionAsk::stop($said) === $want, var_export(CodeSessionAsk::stop($said), true));
+$names = ['demo', 'talixio-anki', 'talixio-site', 'site-web'];
+foreach (['Talixio Anki' => ['talixio-anki'], 'anki' => ['talixio-anki'], 'démo' => ['demo'], 'dema' => ['demo'], 'talixio' => ['talixio-anki', 'talixio-site'], 'si' => [], 'banque' => [], '…' => []] as $said => $want)
+    check("sessions: the project said « $said »", CodeSessions::closest((string)$said, $names) === $want, json_encode(CodeSessions::closest((string)$said, $names)));
+
+if (!function_exists('openssl_pkey_new')) { echo "  (code sessions: no openssl extension, the rest skipped)\n"; return; }
+$d = test_dir('code-sessions');
+$keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS', 'TALIXIO_TEAM_URL', 'TALIXIO_TEAM_TOKEN', 'TALIXIO_TEAM_FINGERPRINT', 'TALIXIO_FEATURES_WITHHELD'];
+$saved = array_combine($keys, array_map(fn($k) => getenv($k), $keys));
+[$port, $fp, $log] = team_master($d);
+$posts = fn() => array_values(array_filter(array_map(fn($l) => json_decode($l, true), array_filter(explode("\n", (string)file_get_contents($log)))), fn($r) => $r['method'] === 'POST'));
+putenv("TALIXIO_DATA_DIR=$d"); putenv('TALIXIO_PROVIDER=echo'); putenv('TALIXIO_NOTIFY=none'); putenv('TALIXIO_EMBEDDINGS=off');
+putenv("TALIXIO_TEAM_URL=https://127.0.0.1:$port"); putenv('TALIXIO_TEAM_TOKEN=txa_scoped'); putenv("TALIXIO_TEAM_FINGERPRINT=$fp"); putenv('TALIXIO_FEATURES_WITHHELD');
+$app = App::fromEnv(); $app->cfg->notify = [];
+$last = fn() => array_slice($posts(), -1)[0];
+$say = fn(string $t, string $channel = 'web') => $app->agent()->chat($channel, $t);
+
+// —— a team that has no such route yet: the message goes to the model, as before ——
+$say('lance une session sur demo');
+check('sessions: an older team, the model answers', $posts() === []);
+
+$site = fn(array $more) => $more + ['branch' => 'fleet/x', 'state' => 'running', 'started' => time() - 7200, 'open' => true, 'live' => true, 'address' => 'https://claude.ai/code/session_01A'];
+$set = fn(array $sessions) => file_put_contents("$log.sessions", json_encode(['sessions' => $sessions, 'projects' => [
+    ['name' => 'demo', 'rules' => ['companion', 'pr=draft']], ['name' => 'talixio-anki', 'rules' => ['live=30']], ['name' => 'talixio-site', 'rules' => ['companion']],
+    ['name' => 'acme', 'rules' => ['companion', 'client=claude']], ['name' => 'plain', 'rules' => []], ['name' => "x\"><b>", 'rules' => ['companion']], 'junk']]));
+$set([]);
+check('sessions: the projects, those of a client or without the rule not to be kept open, a name that is not one left out', $app->codeSessions()->projects() === [['name' => 'demo', 'open' => true],
+    ['name' => 'talixio-anki', 'open' => true], ['name' => 'talixio-site', 'open' => true], ['name' => 'acme', 'open' => false], ['name' => 'plain', 'open' => false]]);
+
+// —— opened by a sentence, said aloud or typed ——
+$r = $say(Agent::SPOKEN . ' Lance-moi une session via la flotte pour le projet Anki, et mets-le-moi en remote.');
+check('sessions: opened at once, on the project its name was near', json_decode($posts()[0]['body'], true) === ['project' => 'talixio-anki', 'name' => 'companion'] && str_contains($r, 'companion on talixio-anki') && !$app->approvals()->pending(), $r);
+check('sessions: no address yet, nothing is said', $app->codeSessions()->follow() === 0);
+$all = json_decode((string)file_get_contents("$log.sessions"), true)['sessions'];
+$set([['address' => 'https://claude.ai/code/session_01Z'] + $all[0]]);
+check('sessions: its link is sent once', $app->codeSessions()->follow() === 1 && $app->codeSessions()->follow() === 0);
+
+$r = $say('lance une session sur anki');
+check('sessions: the same one again is not opened twice, its link is given, not read aloud', str_contains($r, 'already open') && str_ends_with($r, "\n---\nhttps://claude.ai/code/session_01Z"), $r);
+$r = $say('ouvre une autre session sur anki');
+check('sessions: another one takes the next name', json_decode($last()['body'], true)['name'] === 'session-2', $r);
+$r = $say('lance une session sur demo depuis la branche feature/Export-CSV pour ajouter le total');
+check('sessions: named after its branch, with its task', json_decode($posts()[3]['body'], true) === ['project' => 'demo', 'name' => 'export-csv', 'branch' => 'feature/Export-CSV', 'task' => 'ajouter le total'], $posts()[3]['body']);
+$n = count($posts());
+$r = $say('lance une session sur talixio');
+check('sessions: two projects fit: it asks, opens nothing', str_contains($r, 'talixio-anki, talixio-site') && count($posts()) === $n, $r);
+$say('lance une session sur inconnu'); $say('lance une session sur acme'); $say('ouvre une session sur demo', 'email'); $say('lance une session sur demo', 'schedule');
+check('sessions: a project the team does not have, a client\'s, an e-mail or a routine: never opened by the sentence alone', count($posts()) === $n);
+$r = $say('lance une session sur demo pour TOO MANY');
+check('sessions: the team\'s refusal is said', str_contains($r, '5 sessions are already open'), $r);
+putenv('TALIXIO_FEATURES_WITHHELD=team');
+check('sessions: an assistant whose offer has no agent team', $app->codeSessions()->available() === false);
+putenv('TALIXIO_FEATURES_WITHHELD');
+
+// —— listed, stopped ——
+$set([$site(['id' => 'cs-00000000000a', 'project' => 'demo', 'name' => 'export']), $site(['id' => 'cs-00000000000b', 'project' => 'talixio-anki', 'name' => 'export', 'address' => 'https://evil.example/x']),
+    $site(['id' => 'cs-00000000000c', 'project' => 'demo', 'name' => 'theme']), $site(['id' => 'cs-00000000000d', 'project' => 'demo', 'name' => 'old', 'state' => 'ended']), $site(['id' => 'cs-00000000000e', 'project' => 'demo', 'name' => 'alone', 'live' => false]), $site(['id' => '../x', 'project' => 'demo', 'name' => 'bad'])]);
+$r = $say('quelles sessions sont ouvertes ?');
+check('sessions: listed, their links after the line that is read; an address that is not Claude\'s is not shown', str_contains($r, 'Sessions open: 3.') && str_contains($r, "\n---\n[export, demo](https://claude.ai/code/session_01A)") && !str_contains($r, 'evil') && !str_contains($r, 'alone'), $r);
+$n = count($posts());
+$r = $say('arrête la session export');
+check('sessions: two of that name: it asks, stops nothing', str_contains($r, 'Say which') && count($posts()) === $n, $r);
+$r = $say('arrête la session machin');
+check('sessions: none of that name: what is open is said', str_contains($r, 'theme on demo') && count($posts()) === $n, $r);
+$r = $say(Agent::SPOKEN . ' arrête la session export de demo');
+check('sessions: one named with its project is stopped', $last()['path'] === '/api/sessions/cs-00000000000a/stop' && str_contains($r, 'fleet/x'), $r);
+$r = $say('ferme la session sur demo');
+check('sessions: the only one left of a project is stopped by the project\'s name', $last()['path'] === '/api/sessions/cs-00000000000c/stop', $r);
+
+// —— it did not open ——
+$app->store->set('team.sessions.opening', json_encode([['id' => 'cs-00000000000d', 'name' => 'old', 'project' => 'demo', 'at' => time()], ['id' => 'cs-0000000000ff', 'name' => 'lost', 'project' => 'demo', 'at' => time() - 301], 'junk']));
+check('sessions: one that ended, or that shows no address after five minutes, is said', $app->codeSessions()->follow() === 2 && $app->store->get('team.sessions.opening') === '[]');
+
+// —— the model's tools ——
+$tools = new Tools($app);
+check('sessions: the tools are classified, asked first, and a spoken yes may approve them', in_array('team_session_list', Tools::READS, true) && in_array('team_session_open', Tools::EFFECTS, true) && in_array('team_session_stop', Tools::EFFECTS, true)
+    && $tools->needsApproval('team_session_open') && $tools->needsApproval('team_session_stop') && $app->voiceRules()->classOf('team_session_open') === 'A' && Tools::untrustedSource('team_session_list'));
+check('sessions: a session asked in other words brings the tools', (bool)preg_match(Tools::GROUPS['team'][1], 'il me faudrait une session sur le dépôt demo'));
+check('sessions: the tool lists the projects', $tools->run('team_session_list', ['projects' => true]) === 'Projects a session can stay open on: demo, talixio-anki, talixio-site.');
+$n = count($posts());
+$tools->run('team_session_open', ['project' => 'demo', 'name' => 'Thème']);
+check('sessions: the tool waits for the person\'s yes', count($posts()) === $n);
+$refusal = function (callable $fn): string { try { $fn(); } catch (\InvalidArgumentException $e) { return $e->getMessage(); } return ''; };
+$s = $app->codeSessions();
+check('sessions: a client\'s project, one unknown, a branch that is an option, a task too long are refused before anything is sent', str_contains($refusal(fn() => $s->open('acme')), 'companion') && str_contains($refusal(fn() => $s->open('zzz')), 'has no project')
+    && str_contains($refusal(fn() => $s->open('demo', '', '--upload-pack=x')), 'not a branch') && str_contains($refusal(fn() => $s->open('demo', '', '', str_repeat('x', 8001))), 'too long') && count($posts()) === $n);
+
+foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

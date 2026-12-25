@@ -222,6 +222,24 @@ the team replaces companion containers. In the chat: « have my team fix … in 
 After a team update, « rebuild the session image » (or « run code-image ») has the team rebuild the image its
 sessions run in; the assistant asks you first, and the team reports the image it built or the error.
 
+## Sessions that stay open
+Say it to Talia, or type it: « open a session on demo ». Your team opens a Claude Code session on that repository, and you talk to
+it in the Claude app (tab Code), on your phone or your computer. Its link comes as a notice about half a minute later. Nothing asks
+for your approval: your sentence is the go-ahead.
+
+- **Several at once**, also on one project: « another session on demo », « a session on demo from the branch develop », « a session
+  on demo named export », « a session on demo to add the total ». Each has its own branch `fleet/<name>` and its own conversation.
+- **The name can be said loosely**: « anki » finds the one repository that holds it. When several do, you are asked which.
+- « **Which sessions are open?** » lists them with their links. « **Stop the session export** » (or « … export on demo ») pushes its
+  work, then ends it. Opened again under the same name, it takes up its conversation.
+- They also show on Pilotage → Agents, where you can answer them. Merging stays yours.
+- Said in other words, the assistant understands too, and asks for your approval first.
+
+What it takes, once: version 0.71.0 of the team, one Claude sign-in on the sessions machine (`sudo bash fleet-live-login.sh`), and
+one line in the team's `CODE_PROJECTS` that opens all your repositories: `mine=https://github.com/<you>/*|companion|pr=draft`. Write a
+client's repository on a line of its own, with `client`: it is then never opened this way. A restart of the sessions machine ends
+the sessions; ask for them again.
+
 ## Models and routes
 The same tab lists the team's **routes**: a route names several models in order of preference (for example a European
 model first, then another provider). For each model: its region (Europe or outside Europe), the calls and tokens it took

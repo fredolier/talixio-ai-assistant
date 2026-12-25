@@ -7,6 +7,7 @@ final class Worker
 {
     private int $lastSummary = 0;
     private int $lastTeamDev = 0;
+    private int $lastSessions = 0;
     private int $lastInfraTeam = 0;
     private int $lastBatch = 0;
     private int $lastFed = 0;
@@ -135,6 +136,10 @@ final class Worker
         if (!$paused && $now - $this->lastInfraTeam >= InfraTeam::FOLLOW_EVERY && $app->team()->configured()) { // 1.209.0 (J5-1): the infrastructure pilot's reports
             $this->lastInfraTeam = $now;
             $this->guard('infra team', fn() => $app->infraTeam()->follow($now));
+        }
+        if (!$paused && $now - $this->lastSessions >= CodeSessions::FOLLOW_EVERY) { // 1.271.0: the link of a session just opened
+            $this->lastSessions = $now;
+            $this->guard('team sessions', fn() => $app->codeSessions()->follow($now));
         }
         if (!$paused && $now - $this->lastTeamDev >= TeamDev::FOLLOW_EVERY && $app->team()->configured()) { // 1.173.0: a development objective given to the team, its end said once
             $this->lastTeamDev = $now;

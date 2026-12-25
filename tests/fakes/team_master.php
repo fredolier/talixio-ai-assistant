@@ -103,6 +103,29 @@ while (true) {
         ['alias' => 'glm-5.3', 'model' => "glm\u{202E}-5.3", 'host' => 'models.example', 'nature' => 'llm'], ['alias' => 'ears', 'model' => 'whisper', 'nature' => 'transcription'], ['alias' => '"><b>', 'model' => 'x', 'nature' => 'llm'], 'junk'], 'routes' => [['name' => "smart\u{202E}", 'europe_only' => true, 'models' => [
         ['alias' => 'eu', 'europe' => true, 'calls_per_day' => 2, 'tokens_per_day' => null, 'calls_today' => 2, 'tokens_today' => 900, 'at_cap' => true],
         ['alias' => 'local', 'europe' => true, 'calls_per_day' => null, 'tokens_per_day' => 50000, 'calls_today' => 1, 'tokens_today' => 300, 'at_cap' => false]]]]]);
+    // 1.271.0: the sessions that stay open (agent-network 0.71.0); a test sets them, a master before has no such route
+    elseif (str_starts_with($path, '/api/sessions') && is_file("$log.sessions")) {
+        $all = json_decode((string)file_get_contents("$log.sessions"), true);
+        if ($method === 'GET' && $path === '/api/sessions') $send(200, ['sessions' => $all['sessions']]);
+        elseif ($method === 'GET' && $path === '/api/sessions/projects') $send(200, ['projects' => $all['projects']]);
+        elseif ($method === 'POST' && $path === '/api/sessions') {
+            $d = json_decode($body, true); $name = $d['name'] ?? 'companion';
+            $there = array_values(array_filter($all['sessions'], fn($s) => ($s['project'] ?? '') === $d['project'] && ($s['name'] ?? '') === $name && $s['state'] === 'running'))[0] ?? null;
+            if (str_contains($d['task'] ?? '', 'TOO MANY')) $send(400, ['error' => '5 sessions are already open']);
+            else {
+                $id = $there['id'] ?? sprintf('cs-%012x', count($all['sessions']) + 100);
+                if (!$there) $all['sessions'][] = ['id' => $id, 'project' => $d['project'], 'name' => $name, 'branch' => "fleet/$name", 'state' => 'running', 'started' => time(), 'open' => true, 'live' => true, 'address' => null];
+                file_put_contents("$log.sessions", json_encode($all));
+                $send(200, ['id' => $id, 'project' => $d['project'], 'name' => $name, 'branch' => "fleet/$name", 'already' => $there !== null]);
+            }
+        }
+        elseif (preg_match('#^/api/sessions/(cs-[0-9a-f]{12})/stop$#', $path, $m)) {
+            foreach ($all['sessions'] as &$s) if (($s['id'] ?? '') === $m[1]) $s['state'] = 'ended';
+            unset($s); file_put_contents("$log.sessions", json_encode($all));
+            $send(200, ['id' => $m[1], 'result' => 'stopped']);
+        }
+        else $send(404, ['error' => 'not found']);
+    }
     else $send(404, ['error' => 'not found']);
     fclose($c);
 }
