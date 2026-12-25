@@ -76,6 +76,13 @@ Quand Collabora Online est configuré, les types proposent aussi un **document W
 **présentation PowerPoint** vierges : ils s'ouvrent dans l'éditeur de documents (voir plus bas). Un nom déjà pris en
 reçoit un libre.
 
+## Filtrer un tableau
+La case au-dessus d'un tableau (un fichier CSV) garde les lignes qui ont tous les mots tapés. Elle peut aussi interroger une colonne :
+- `ville:paris` : le mot est dans cette colonne ; `ville=paris` : c'est toute la cellule ; `ville!=paris` : ce ne l'est pas ; `ville:` seul : la cellule est vide.
+- `montant>100`, `montant<=80`, `date>=2027-01-31` (ou `31/01/2027`) : les nombres et les dates sont comparés.
+- `ville=paris|lyon` : l'un ou l'autre ; `-lyon` : les lignes sans ce mot ; `"rue haute"` : les mots ensemble.
+- Une colonne se nomme par son en-tête, entre guillemets s'il a des espaces (`"date de vente":2027`), ou par sa lettre (`B>100`).
+
 ## L'assistant à côté d'un fichier
 Le bouton **✦** en haut d'un fichier ouvert affiche l'assistant à sa droite. Posez une question sur le fichier
 (« résume-le », « que dit-il de l'échéance ? », « écris un paragraphe sur le budget ») : il lit le fichier tel

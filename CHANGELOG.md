@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.270.0 (2026-12-25)
+- **Two people can change a long page at the same time.** From about 2,000 lines, changes made in different places were taken for the
+  same one, and one person's were lost unless that side was chosen. Both are kept now. The assistant's changes to a long file show one
+  by one too, no longer as a single block.
+- **The quick-add line of the tasks reads periods and hours.** "Fair from 3 to 5 March", "from 2pm to 4pm", "at noon", "in 2 hours",
+  "end of the month", "next month", in French too. "De 14h à 16h" was read as 14 hours of work at 4 pm.
+- **The filter above a table asks a column.** `city:paris`, `amount>100`, `date>=2027-01-31`, `city=paris|lyon`, `-lyon`,
+  `"two words"`. Plain words work as before.
+
 ## 1.269.0 (2026-12-25)
 - **An agent team that updates by itself tells you a day before.** You get a notice, and *To handle* → *My agent team* says from
   when. *Do not install it* sets the version aside, for instance one you did not publish. A failed update is said too.

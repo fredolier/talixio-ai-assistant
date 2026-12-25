@@ -4,34 +4,86 @@
    are marked. Loaded with app.js, used by its assistant panel (assistPropose). */
 (() => {
   'use strict';
+  const SMALL = 4e6; // compared cell by cell up to this many pairs
+  const REACH = 1500; // beyond, changes looked for one by one up to this many
+
+  /** The steps from a[s..ea) to b[s..eb) for short texts: 'e' same, 'd' taken out, 'a' put in. */
+  function table(a, b, s, r, ea, eb, put) {
+    const n = ea - s, m = eb - r, w = m + 1, L = new Uint32Array((n + 1) * w);
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+      L[i * w + j] = a[s + i] === b[r + j] ? L[(i + 1) * w + j + 1] + 1 : Math.max(L[(i + 1) * w + j], L[i * w + j + 1]);
+    let i = 0, j = 0;
+    while (i < n && j < m) {
+      if (a[s + i] === b[r + j]) { put('e', 1); i++; j++; }
+      else if (L[(i + 1) * w + j] >= L[i * w + j + 1]) { put('d', 1); i++; }
+      else { put('a', 1); j++; }
+    }
+    put('d', n - i); put('a', m - j);
+  }
+  /** The shortest way from a[s..ea) to b[r..eb) (Myers), null when it takes out and puts in more than REACH. */
+  function shortest(a, b, s, r, ea, eb) {
+    const n = ea - s, m = eb - r, V = new Int32Array(2 * REACH + 3), at = REACH + 1, trace = [];
+    if (Math.abs(n - m) > REACH) return null;
+    for (let d = 0; d <= REACH; d++) {
+      for (let k = -d; k <= d; k += 2) {
+        let x = k === -d || (k !== d && V[at + k - 1] < V[at + k + 1]) ? V[at + k + 1] : V[at + k - 1] + 1, y = x - k;
+        while (x < n && y < m && a[s + x] === b[r + y]) { x++; y++; }
+        V[at + k] = x;
+        if (x >= n && y >= m) {
+          const back = [];
+          let i = n, j = m;
+          for (let e = d; e > 0; e--) {
+            const P = trace[e - 1], c = e - 1, q = i - j, before = z => (z < -c || z > c ? -1 : P[z + c]);
+            const down = q === -e || (q !== e && before(q - 1) < before(q + 1)), pk = down ? q + 1 : q - 1, px = before(pk), py = px - pk;
+            const from = down ? px : px + 1;
+            if (i > from) back.push(['e', i - from]);
+            back.push([down ? 'a' : 'd', 1]); i = px; j = py;
+          }
+          if (i) back.push(['e', i]);
+          return back.reverse();
+        }
+      }
+      trace.push(V.slice(at - d, at + d + 1));
+    }
+    return null;
+  }
+  /** Lines that each text holds once, in the same order in both: the places where long texts surely meet. */
+  function meeting(a, b, s, r, ea, eb) {
+    const once = (T, from, to) => { const seen = new Map(); for (let i = from; i < to; i++) seen.set(T[i], seen.has(T[i]) ? -1 : i); return seen; };
+    const A = once(a, s, ea), B = once(b, r, eb), tails = [], prev = new Map();
+    for (const [v, i] of A) {
+      const j = i < 0 ? -1 : B.get(v) ?? -1; if (j < 0) continue;
+      let lo = 0, hi = tails.length; while (lo < hi) { const c = (lo + hi) >> 1; if (tails[c][1] < j) lo = c + 1; else hi = c; }
+      prev.set(i, lo ? tails[lo - 1] : null); tails[lo] = [i, j];
+    }
+    const out = []; for (let p = tails[tails.length - 1]; p; p = prev.get(p[0])) out.push(p);
+    return out.reverse();
+  }
+  function steps(a, b, s, r, ea, eb, put) {
+    const from = s; while (s < ea && r < eb && a[s] === b[r]) { s++; r++; } put('e', s - from);
+    let tail = 0; while (ea > s && eb > r && a[ea - 1] === b[eb - 1]) { ea--; eb--; tail++; }
+    const n = ea - s, m = eb - r;
+    if (n * m <= SMALL) table(a, b, s, r, ea, eb, put);
+    else {
+      const way = shortest(a, b, s, r, ea, eb);
+      if (way) way.forEach(([o, k]) => put(o, k));
+      else {
+        const meet = meeting(a, b, s, r, ea, eb);
+        if (!meet.length) { put('d', n); put('a', m); }
+        else { for (const [i, j] of meet) { if (i > s || j > r) steps(a, b, s, r, i, j, put); put('e', 1); s = i + 1; r = j + 1; } steps(a, b, s, r, ea, eb, put); }
+      }
+    }
+    put('e', tail);
+  }
   /** a, b: arrays of lines. The changes: { at: index in a, del: lines of a taken out, add: lines of b put in }. */
   function hunks(a, b) {
-    let s = 0, ea = a.length, eb = b.length;
-    while (s < ea && s < eb && a[s] === b[s]) s++;
-    while (ea > s && eb > s && a[ea - 1] === b[eb - 1]) { ea--; eb--; }
-    const n = ea - s, m = eb - s, ops = []; // 'e' same, 'd' taken out, 'a' put in
-    if (n * m > 4e6) { // too long to compare line by line: one change for the whole middle
-      for (let i = 0; i < n; i++) ops.push('d');
-      for (let j = 0; j < m; j++) ops.push('a');
-    } else {
-      const w = m + 1, L = new Uint32Array((n + 1) * w);
-      for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
-        L[i * w + j] = a[s + i] === b[s + j] ? L[(i + 1) * w + j + 1] + 1 : Math.max(L[(i + 1) * w + j], L[i * w + j + 1]);
-      let i = 0, j = 0;
-      while (i < n && j < m) {
-        if (a[s + i] === b[s + j]) { ops.push('e'); i++; j++; }
-        else if (L[(i + 1) * w + j] >= L[i * w + j + 1]) { ops.push('d'); i++; }
-        else { ops.push('a'); j++; }
-      }
-      while (i++ < n) ops.push('d');
-      while (j++ < m) ops.push('a');
-    }
-    const out = []; let i = s, j = s, cur = null;
-    for (const o of ops) {
-      if (o === 'e') { cur = null; i++; j++; continue; }
+    const out = []; let i = 0, j = 0, cur = null;
+    steps(a, b, 0, 0, a.length, b.length, (o, k) => {
+      if (!k) return;
+      if (o === 'e') { cur = null; i += k; j += k; return; }
       if (!cur) { cur = { at: i, del: [], add: [] }; out.push(cur); }
-      if (o === 'd') cur.del.push(a[i++]); else cur.add.push(b[j++]);
-    }
+      while (k--) if (o === 'd') cur.del.push(a[i++]); else cur.add.push(b[j++]);
+    });
     return out;
   }
   /** The document with the changes accepted (ok[k] true) put in, the others left as they were. */
@@ -49,7 +101,6 @@
   function words(x, y) {
     const cut = s => s.match(/[\p{L}\p{N}_]+|\s+|[^\p{L}\p{N}_\s]/gu) || [];
     const A = cut(x), B = cut(y);
-    if (A.length * B.length > 250000) return [[[x, true]], [[y, true]]];
     const h = hunks(A, B); let i = 0;
     const ra = [], rb = [];
     h.forEach(c => { while (i < c.at) { ra.push([A[i], false]); i++; } c.del.forEach(t => ra.push([t, true])); i += c.del.length; });

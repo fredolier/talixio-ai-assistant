@@ -6,6 +6,9 @@
 | Everything in PHP | `php tests/run.php 2>&1 \| cat > /tmp/tests.log` | many minutes |
 | The interface, in a real browser | `node tests/browser/run.mjs` | many minutes |
 
+What the interface computes, without a page and with a clock you set: `app({ now, lang })` of `tests/browser/script.cjs`
+(used by `reading1270.mjs`).
+
 Each file of `tests/more/` runs on its own and exits 1 when a check fails. `run.php` holds the oldest checks, then runs all
 of `tests/more/`. Both must say `all passed` before a push.
 

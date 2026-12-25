@@ -82,6 +82,10 @@ export default async ({ page, base, check }) => {
   await page.waitForFunction(() => /of 3/.test(document.querySelector('#viewer .csv-foot').textContent), null, { timeout: 3000 }).catch(() => {});
   g = await grid(page);
   check('csv: the filter keeps the rows that match, accents and case ignored', g.rows.length === 1 && g.rows[0].includes('Chloé') && /1 of 3/.test(g.foot), JSON.stringify(g));
+  await page.fill('#viewer .csv-filter', 'ville:paris|lyon montant>100');
+  await page.waitForFunction(() => /Alice/.test(document.querySelector('#viewer .csv-grid tbody').textContent), null, { timeout: 3000 }).catch(() => {});
+  g = await grid(page);
+  check('csv: the filter asks a column, and compares numbers', g.rows.length === 1 && g.rows[0].includes('Alice'), JSON.stringify(g));
   await page.fill('#viewer .csv-filter', '');
   await page.waitForFunction(() => document.querySelectorAll('#viewer .csv-grid tbody tr[data-r]').length === 3, null, { timeout: 3000 }).catch(() => {});
 

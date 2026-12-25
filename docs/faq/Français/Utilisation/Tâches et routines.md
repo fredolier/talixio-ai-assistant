@@ -8,6 +8,8 @@ ou plusieurs agents, qui revient avec un rapport.
 - Colonnes Idées / À faire / En cours / Bloquée / Terminé ; codes par espace (MAI-12), priorité P1 à P5,
   dates de début et d'échéance, charge, temps passé, étiquettes, description, dépendances (même entre espaces).
 - Vue **Aujourd'hui** (en retard, aujourd'hui, à suivre) et ajout en une ligne : « Appeler Alex demain à 9h #ventes 30m p2 ».
+  Elle lit aussi plusieurs jours (« salon du 3 au 5 mars », « du lundi au mercredi »), des heures (« de 14h à 16h », « à midi »), un
+  moment (« dans 2 heures »), et « fin du mois », « le mois prochain » ou « dans 2 mois ». Ce qui est lu s'affiche sous la ligne ; un clic le garde en texte.
 - **Tableau** avec *Tous les espaces* : une rangée par espace, que l'on peut replier ; glissez une carte dans la
   rangée d'un autre espace pour l'y déplacer.
 - Vue **Ordre global** : toutes les tâches ouvertes de tous vos espaces en une seule liste classée, ce qu'il faut faire

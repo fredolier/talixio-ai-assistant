@@ -1551,6 +1551,8 @@ What the tests could not prove (the CHANGELOG's *Not tried* lines):
   of a Markdown file, status bar with type, words and level, Ctrl/Cmd+S), Full screen in the preview pane. Left for
   1.93.0: context menu, Ctrl P, New dialog, assistant beside the file, favourites and recents. Set aside: making the
   preview pane the default (it stays opt-in), a warning when the browser tab closes with unsaved drafts.
+- Done (1.270.0): the table's filter asks a column (`TalixioCsv.filter`), and long texts are compared line by line (`docdiff.js`:
+  a merge keeps both sides, the assistant's changes show one by one). Left: nothing says what the side not chosen loses.
 - Done (1.90.0): **CSV files as a table** (`web/public/csv.js`), in the spirit of Smooth CSV: separator found, header
   row, row numbers, numbers on the right, cells edited in place, keyboard as in a spreadsheet, copy and paste with
   Excel or Sheets, sort, filter, rows and columns added or removed, undo and redo, the text one click away, only the
