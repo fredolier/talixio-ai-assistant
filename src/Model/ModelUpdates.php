@@ -3,8 +3,9 @@ declare(strict_types=1);
 namespace Talixio;
 
 /**
- * The models that stop. Once a day the assistant sends its list of models (names and prices, nothing else) to a model
- * inventory (the check route of Talixio Cloud Inventory) and keeps the answer: prices, end dates, replacements.
+ * The models that stop. Once a day the assistant sends its list of models (names, prices, and which ones it uses) to a model
+ * inventory (the check route of Talixio Cloud Inventory) and keeps the answer: prices, end dates, replacements. It also says what
+ * it is made of (Components), for the published security flaws; nothing else leaves.
  *
  * A model in use that is about to stop is replaced by itself when the inventory says the replacement is equivalent
  * (`auto`: same provider, same region, same abilities, a close price) and its day has come; otherwise the person is asked,
@@ -25,6 +26,7 @@ final class ModelUpdates
     private const SWITCHES = 'model_switches';
     private const ASKED = 'model_asked';
     private const CHECK = '/api/v1/models/check';
+    private const SOFTWARE = '/api/v1/software';
     /** Asked about only this many days before the end: earlier, the answer may still change. */
     private const ASK_DAYS = 30;
     /** Seconds the person has to answer about a model that has stopped already. */
@@ -49,7 +51,7 @@ final class ModelUpdates
         if (!$this->enabled()) throw new \RuntimeException('no model inventory is set (Settings → Model and budget → Models that stop)');
         $sent = $this->toCheck();
         try {
-            $r = Privacy::as('inventory', fn() => Http::json($c->inventoryUrl . self::CHECK, ['models' => array_values($sent)], $c->inventoryKey !== '' ? ["Authorization: Bearer {$c->inventoryKey}"] : [], 30));
+            $r = $this->send(self::CHECK, ['models' => array_values($sent)]);
             if (!is_array($r['data']['findings'] ?? null)) throw new \RuntimeException('unexpected answer');
         } catch (\RuntimeException $e) {
             $this->app->store->set(self::ANSWER, json_encode(['error' => mb_substr($e->getMessage(), 0, 200), 'tried' => $now] + $this->answer()));
@@ -61,10 +63,24 @@ final class ModelUpdates
             if (isset($sent[$k])) $found[$k] = self::finding($f); // only about what was asked
         }
         $this->app->store->set(self::ANSWER, json_encode(['at' => $now, 'tried' => $now, 'found' => $found]));
+        $this->tellComponents();
         return $found;
     }
 
-    /** The catalogue's models and those in use, each once. @return array<string,array> */
+    private function send(string $route, array $body): array
+    {
+        $c = $this->app->mainCfg;
+        return Privacy::as('inventory', fn() => Http::json($c->inventoryUrl . $route, $body, $c->inventoryKey !== '' ? ["Authorization: Bearer {$c->inventoryKey}"] : [], 30));
+    }
+
+    /** What the assistant is made of. A refusal changes nothing here: the models were read, and an older inventory does not know the route. */
+    private function tellComponents(): void
+    {
+        try { $this->send(self::SOFTWARE, Components::all()); }
+        catch (\RuntimeException $e) { if (!str_starts_with($e->getMessage(), 'API error 404')) Log::warn('model inventory: the list of components was not taken: ' . $e->getMessage()); }
+    }
+
+    /** The catalogue's models and those in use (`used`), each once. @return array<string,array> */
     private function toCheck(): array
     {
         $out = [];
@@ -72,7 +88,12 @@ final class ModelUpdates
             if (!empty($m['live']) || $m['prov'] === 'local' || !in_array($m['type'], self::KINDS, true)) continue;
             $out[self::key($m['prov'], $m['id'])] = array_filter(['provider' => $m['prov'], 'model' => $m['id'], 'kind' => $m['type'], 'price_in' => $m['pin'] ?? null, 'price_out' => $m['pout'] ?? null], fn($v) => $v !== null);
         }
-        foreach ($this->used() as $u) $out[self::key($u['provider'], $u['model'])] ??= ['provider' => $u['provider'], 'model' => $u['model']];
+        foreach ($this->used() as $u) {
+            $model = $this->current($u['provider'], $u['model']); // the one that answers, once replaced
+            $out[self::key($u['provider'], $u['model'])] ??= ['provider' => $u['provider'], 'model' => $u['model']];
+            $k = self::key($u['provider'], $model);
+            $out[$k] = ($out[$k] ?? ['provider' => $u['provider'], 'model' => $model]) + ['used' => true];
+        }
         return $out;
     }
 

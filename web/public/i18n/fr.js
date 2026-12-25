@@ -6159,7 +6159,7 @@ window.I18N.fr = {
   "It could not be read last time: {error}": "La dernière lecture a échoué : {error}",
   "Read it now": "Le lire maintenant",
   "Models that stop": "Modèles qui s’arrêtent",
-  "Providers retire their models. Once a day, the assistant asks a model inventory (Talixio Cloud Inventory) which of its models stop, what replaces them and what they cost now. Only the names and prices of the models are sent.": "Les fournisseurs retirent leurs modèles. Une fois par jour, l’assistant demande à un inventaire des modèles (Talixio Cloud Inventory) lesquels des siens s’arrêtent, par quoi les remplacer et leur prix du moment. Seuls les noms et les prix des modèles sont envoyés.",
+  "Providers retire their models. Once a day, the assistant asks a model inventory (Talixio Cloud Inventory) which of its models stop, what replaces them and what they cost now. Only the names and prices of the models, which ones you use, and the public libraries the assistant is made of are sent: the inventory watches their security flaws.": "Les fournisseurs retirent leurs modèles. Une fois par jour, l’assistant demande à un inventaire des modèles (Talixio Cloud Inventory) lesquels des siens s’arrêtent, par quoi les remplacer et leur prix du moment. Partent seulement les noms et les prix des modèles, ceux que vous utilisez, et les bibliothèques publiques dont l’assistant est fait : l’inventaire surveille leurs failles de sécurité.",
   "Model inventory address": "Adresse de l’inventaire des modèles",
   "e.g. https://inventory.example.com. Empty = off.": "ex. https://inventory.example.com. Vide = désactivé.",
   "Model inventory key": "Clé de l’inventaire des modèles",

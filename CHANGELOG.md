@@ -3,6 +3,12 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.275.0 (2026-12-25)
+- **One list of what to update.** With a model inventory set (Settings → Model and budget → *Models that stop*), its page "À mettre à
+  jour" now shows the known security flaws of the libraries this assistant is made of, with the version that fixes each. The
+  assistant sends their public names and versions once a day (`src/Core/Components.php`). It takes inventory 1.4.0; an older one ignores them.
+- The inventory is told which models you really use, so it no longer puts forward the end of a model that only appears in the catalogue.
+
 ## 1.274.0 (2026-12-25)
 - **You see that an agent works.** On Pilotage → Agents, an open session says it above the reply box, with three moving dots: "Working
   for 4 min", and what it runs when it tells. Silent for five minutes, the dots stop and it says when its last sign came.
